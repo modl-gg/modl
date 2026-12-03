@@ -6,7 +6,7 @@ work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 
 fail() {
-  echo "::error::$1"
+  echo "::error::$1" >&2
   exit 1
 }
 
@@ -54,9 +54,9 @@ nested_keys() {
 }
 expected="$(cat "$KEYS_FILE")"
 [ "$(keys_in "$DIST_DIR/modl-$VERSION.jar" gg/modl/update/release-keys.txt)" = "$expected" ] || fail "The plugin jar carries other keys"
-[ "$(nested_keys "$DIST_DIR/modl-server-$VERSION.jar" '^BOOT-INF/lib/update-protocol-.*\.jar$')" = "$expected" ] \
-  || fail "The server jar carries other keys"
-[ "$(nested_keys "$DIST_DIR/modl-embedded-$VERSION.zip" '^lib/update-protocol-.*\.jar$')" = "$expected" ] \
-  || fail "The embedded payload carries other keys"
+server_keys="$(nested_keys "$DIST_DIR/modl-server-$VERSION.jar" '^BOOT-INF/lib/update-protocol-.*\.jar$')"
+[ "$server_keys" = "$expected" ] || fail "The server jar carries other keys"
+embedded_keys="$(nested_keys "$DIST_DIR/modl-embedded-$VERSION.zip" '^lib/update-protocol-.*\.jar$')"
+[ "$embedded_keys" = "$expected" ] || fail "The embedded payload carries other keys"
 
 java -jar "$DIST_DIR/modl-server-$VERSION.jar" update --verify "$ENVELOPE" --files "$DIST_DIR"

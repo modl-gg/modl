@@ -107,6 +107,7 @@ include(":minecraft:platforms:bungee")
 include(":minecraft:distribution")
 
 include(":libs:address-scope")
+include(":libs:command-redaction")
 include(":libs:update-protocol")
 include(":libs:replay-format")
 include(":libs:replay-recording")

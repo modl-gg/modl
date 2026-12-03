@@ -13,7 +13,7 @@ RUN npm run build
 
 FROM --platform=$BUILDPLATFORM eclipse-temurin:21-jdk AS server
 WORKDIR /workspace
-COPY gradlew settings.gradle.kts build.gradle.kts gradle.properties ./
+COPY gradlew settings.gradle.kts build.gradle.kts gradle.properties lombok.config ./
 COPY gradle gradle
 COPY build-logic build-logic
 COPY LICENSE THIRD_PARTY_NOTICES.md ./
