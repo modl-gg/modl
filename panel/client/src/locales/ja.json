@@ -112,8 +112,6 @@
     "sending": "送信中...",
     "sendCode": "認証コードを送信",
     "change": "変更",
-    "passkeyTab": "パスキー",
-    "emailCodeTab": "メールコード",
     "verificationCode": "認証コード",
     "verificationCodePlaceholder": "000000",
     "verificationCodeDesc": "メールに送信された6桁のコードを入力してください。",
@@ -285,7 +283,8 @@
       "articleDeleteFailed": "記事を削除できませんでした。",
       "editCategory": "カテゴリを編集",
       "hiddenArticle": "非表示",
-      "noCategories": "カテゴリはまだありません。"
+      "noCategories": "カテゴリはまだありません。",
+      "loadFailed": "ナレッジベースのカテゴリを読み込めませんでした。"
     },
     "passkey": {
       "passkeys": "パスキー",
@@ -297,6 +296,7 @@
       "registerFailed": "パスキーを登録できませんでした。",
       "renameFailed": "パスキーの名前を変更できませんでした。",
       "removeFailed": "パスキーを削除できませんでした。",
+      "limitReached": "パスキーの上限に達しました。先に1つ削除してください。",
       "never": "なし",
       "addedDate": "{{date}} に追加",
       "lastUsed": "最終使用日 {{date}}",
@@ -455,6 +455,9 @@
       "required": "必須",
       "options": "オプション",
       "addOptionPlaceholder": "オプションを追加...",
+      "addOption": "オプションを追加",
+      "removeOption": "オプション {{n}} を削除",
+      "optionN": "オプション {{n}}",
       "editSection": "セクションを編集",
       "addSection": "セクションを追加",
       "sectionTitle": "セクションのタイトル",
@@ -514,6 +517,7 @@
       "punishmentTypeOption": "{{name}}（{{category}}）"
     },
     "webhook": {
+      "loadFailed": "ウェブフックの設定を読み込めませんでした。",
       "testFailedDesc": "Discordウェブフックにテストメッセージを送信できませんでした。",
       "enableWebhook": "Discord Webhook",
       "test": "ウェブフックをテスト",
@@ -565,6 +569,13 @@
       "hideUrl": "Webhook URL を隠す",
       "removeField": "フィールドを削除",
       "useColor": "色 {{color}}",
+      "sample": {
+        "ticketTitle": "ログインの問題",
+        "ticketType": "サポート",
+        "punishmentType": "一時的な BAN",
+        "punishmentReason": "他のプレイヤーへの荒らし行為",
+        "auditAction": "{{player}} に {{type}} を適用"
+      },
       "removeWebhookUrlTitle": "Webhook URL を削除しますか？",
       "removeWebhookUrlDesc": "保存すると Discord へのメッセージ送信が停止します。"
     },
@@ -857,8 +868,6 @@
       "fieldDescriptionPlaceholder": "このフィールドのヘルプテキスト",
       "section": "セクション",
       "selectSection": "セクションを選択",
-      "dropdownOptions": "ドロップダウンの選択肢",
-      "multipleChoiceOptions": "複数選択の選択肢",
       "optionNavigationDesc": "各オプションが選択されたときに表示するセクションを設定します。",
       "noNavigation": "ナビゲーションなし",
       "updateField": "フィールドを更新",
@@ -1139,6 +1148,9 @@
         "DATABASE_NOT_REACHED_AT_START": "modl の再起動時に新しいデータベースに接続できなかったため、以前のデータベースのままです ({{detail}})。",
         "DATABASE_IMPORT_RUNNING": "インポートが終わるまで待ってから、もう一度移動してください。",
         "DATABASE_STORAGE_MOVING": "アップロードされたファイルの移動が終わるまで待ってから、もう一度移動してください。",
+        "DATABASE_UPDATE_INSTALLING": "アップデートのインストールが終わるまで待ってから、もう一度移動してください。",
+        "DATABASE_MOVE_RUNNING": "データベースはすでに移動中です。",
+        "DATABASE_RESTART_NOT_ACKNOWLEDGED": "移動を完了するために modl を自分で再起動することを確認してください。",
         "DATABASE_COPY_MISSING_AT_START": "modl の再起動時に新しいデータベースにコピーが残っていなかったため、modl は以前のデータベースを使い続けました ({{detail}})。"
       },
       "moveConfirmExit": "modl がすべてを {{target}} にコピーする間、変更は一時停止されます。その後 modl は終了し、コンテナーの再起動ポリシーによって新しいデータベースで起動します。現在のデータベースはそのまま残ります。",
@@ -1270,8 +1282,7 @@
     "recentTickets": {
       "title": "最近開かれたチケット",
       "empty": "表示する最近のチケットはありません",
-      "priorityHigh": "高",
-      "priorityUrgent": "緊急"
+      "priorityHigh": "高"
     },
     "recentPunishments": {
       "title": "最近発行された処罰",
@@ -1292,6 +1303,7 @@
     "title": "チケット",
     "searchTickets": "チケットを検索...",
     "noTickets": "現在のフィルターに一致するチケットはありません。",
+    "listLoadFailed": "チケットを読み込めませんでした。",
     "label": "ラベル",
     "assignee": "担当者",
     "unassigned": "未割り当て",
@@ -1373,7 +1385,14 @@
       "unknownPunishment": "不明な処罰",
       "appliedAutomatically": "AIの提案は自動的に適用されました",
       "appliedByStaff": "AIの提案はスタッフによって適用されました",
-      "dismissedStatus": "AIの提案は却下されました"
+      "dismissedStatus": "AIの提案は却下されました",
+      "errors": {
+        "handled": "このAIの提案はすでに適用または却下されています。",
+        "closed": "このチケットはすでにクローズされています。",
+        "missing": "このチケットにはAIの提案がありません。",
+        "typeIneligible": "提案された処罰タイプはAIの提案で有効になっていません。",
+        "playerInvalid": "報告されたプレイヤーが無効です。"
+      }
     },
     "appeal": {
       "attachedReports": "添付された通報",
@@ -1390,7 +1409,8 @@
       "type": "種類",
       "missingTarget": "この異議申し立ては処罰に紐づいていないため、判断を適用できません。",
       "approvalNeedsPardon": "異議申し立てを承認するには、処罰を赦免する権限が必要です。",
-      "reductionNeedsPardon": "処罰を軽減するには、期間を変更する権限と処罰を赦免する権限が必要です。"
+      "reductionNeedsPardon": "処罰を軽減するには、期間を変更する権限と処罰を赦免する権限が必要です。",
+      "reductionNotShorter": "軽減では処罰の終了を早める必要があります。"
     },
     "assignment": {
       "assigned": "割り当て済み",
@@ -1403,9 +1423,7 @@
     },
     "avatarAlt": "{{name}} のアバター",
     "badge": {
-      "closed": "クローズ",
-      "madePermanent": "永久に変更",
-      "reducedTo": "{{value}} {{unit}} に短縮"
+      "closed": "クローズ"
     },
     "chatLog": {
       "title_one": "チャットログ ({{count}} 件のメッセージ)",
@@ -1446,8 +1464,7 @@
       "title": "{{player}} を処罰"
     },
     "reduce": {
-      "invalidDuration": "0より大きい期間を入力するか、処罰を永久にしてください。",
-      "permanentBan": "永久BAN"
+      "invalidDuration": "0より大きい期間を入力してください。"
     },
     "removeFile": "{{name}} を削除",
     "reopen": {
@@ -1658,11 +1675,6 @@
     "notFound": {
       "title": "ページが見つかりません",
       "returnHome": "ホームに戻る"
-    },
-    "rateLimit": {
-      "title": "レート制限超過",
-      "wait": "{{time}} お待ちください",
-      "returnToDashboard": "ダッシュボードに戻る"
     },
     "verify": {
       "title": "スタッフ認証",
@@ -1976,6 +1988,9 @@
           "storageNotOwned": "ファイルストレージは別の modl インストールのものです。",
           "wrongState": "インポートの状態が変わりました。ページを再読み込みしてください。",
           "uploadOffset": "アップロードの位置がずれました。もう一度再開してください。",
+          "uploadIncomplete": "アップロードが完了していません。もう一度再開してください。",
+          "chunkTooLarge": "アップロードの一部が大きすぎます。もう一度お試しください。",
+          "notFound": "このインポートはもう存在しません。ページを再読み込みしてください。",
           "unknown": "問題が発生しました。もう一度お試しください。"
         },
         "issues": {
@@ -2265,6 +2280,7 @@
     },
     "durationAmountPlaceholder": "数値（0で永久）",
     "linkedBans": "関連するBAN",
+    "linkedBansLoadFailed": "関連するBANを読み込めませんでした。",
     "newDurationValue": "新しい期間: {{duration}}",
     "notePlaceholder": "ここにメモを入力...",
     "punishmentIdLabel": "ID: {{id}}",
@@ -2321,9 +2337,6 @@
     "days": "日",
     "weeks": "週間",
     "months": "ヶ月",
-    "kickSameIp": "同じIPのプレイヤーをキックする",
-    "banLinkedAccounts": "関連アカウントを BAN する",
-    "wipeAccount": "期限切れ後アカウントをワイプする",
     "searchToLink": "リンクする処罰を検索",
     "altBlocking": "サブアカウントブロック",
     "altBlockingDesc": "サブアカウントの接続を防止します",
@@ -2342,6 +2355,7 @@
     "missingInfo": "情報が不足しています",
     "selectCategory": "処罰カテゴリを選択してください。",
     "selectSeverityLevel": "重要度レベルを選択してください。",
+    "selectLinkedBan": "リンクするBANを選択してください。",
     "invalidDuration": "無効な期間",
     "invalidDurationDesc": "0より大きい期間を指定するか、「永久」を選択してください。",
     "invalidType": "無効な処罰タイプ",
@@ -2445,12 +2459,8 @@
     "uploading": "アップロード中...",
     "attachFiles": "ファイルを添付",
     "uploadFiles": "ファイルをアップロード",
-    "uploadingFiles": "ファイルをアップロード中...",
-    "dragAndDrop": "ファイルをここにドラッグ＆ドロップするか、クリックしてファイルを選択してください",
-    "maxFiles": "最大 {{count}} 個のファイル、各ファイル最大 {{size}}",
     "attachmentRemoved": "添付ファイルを削除しました",
     "attachmentRemovedDesc": "{{name}} はこのセッションから削除されました。",
-    "attachmentsNotAvailable": "ファイルの添付は利用できません。メディアストレージが設定されていません。",
     "attachments": "添付ファイル",
     "storageUnavailable": "メディアストレージを利用できません。サーバー構成のストレージ設定を確認してください。",
     "removeAttachment": "添付ファイルを外す",
@@ -2483,7 +2493,6 @@
     "notFoundDesc": "このチケットは存在しないか、アクセス権がありません。",
     "verificationRequired": "認証が必要です",
     "verificationRequiredDesc": "このチケットにアクセスするにはメール認証が必要です。",
-    "codeSentTo": "認証コードを {{email}} に送信しました。",
     "codeSent": "コードを送信しました",
     "codeSentDesc": "メールで認証コードを確認してください。",
     "codeFailed": "コードを送信できませんでした",
@@ -2509,7 +2518,6 @@
     "linkMinecraftAccount": "Minecraftアカウントを連携",
     "staffBadge": "スタッフ",
     "systemBadge": "システム",
-    "unverifiedBadge": "未認証",
     "replyLabel": "返信",
     "sendReply": "返信を送信",
     "selectedFile": "選択されたファイル: {{name}}（送信時にアップロードされます）",
@@ -2517,11 +2525,22 @@
     "submitting": "送信中...",
     "noSubject": "件名なし",
     "defaultCategory": "サポート",
-    "downloadFile": "{{name}} をダウンロード",
-    "unverifiedExplanation": "この返信は、チケット作成者とは異なるブラウザまたはデバイスから送信されたか、ブラウザのデータが消去されています。同じ人物が別のデバイスを使っている可能性もあれば、チケット作成者へのなりすましの可能性もあります。"
+    "downloadFile": "{{name}} をダウンロード"
   },
   "appeals": {
+    "validation": {
+      "required": "{{label}}は必須です",
+      "tooShort_one": "{{label}}は{{count}}文字以上で入力してください",
+      "tooShort_other": "{{label}}は{{count}}文字以上で入力してください",
+      "mustBeChecked": "{{label}}にチェックを入れてください",
+      "selectAtLeastOne": "{{label}}の選択肢を1つ以上選択してください",
+      "explanationTooShort_one": "詳しい説明を入力してください（{{count}}文字以上）",
+      "explanationTooShort_other": "詳しい説明を入力してください（{{count}}文字以上）",
+      "banIdTooShort_one": "BAN IDは{{count}}文字以上で入力してください",
+      "banIdTooShort_other": "BAN IDは{{count}}文字以上で入力してください"
+    },
     "punishmentNotStarted": "この処罰はまだ開始されていないため、不服申し立てはできません。",
+    "lookupFailed": "不服申し立ての詳細を読み込めませんでした。もう一度お試しください。",
     "cannotAppeal": "この処罰に対する不服申し立てはできません",
     "cannotAppealDesc": "この処罰タイプは不服申し立ての対象外です。これがエラーだと思われる場合は、サポートにお問い合わせください。",
     "cannotAppealInactive": "無効な処罰に対する不服申し立てはできません",
@@ -2551,7 +2570,6 @@
     "appealStatus": "不服申し立てステータス",
     "appealIdLabel": "不服申し立て ID",
     "submittedLabel": "送信日時",
-    "lastUpdateLabel": "最終更新日",
     "appealApproved": "不服申し立て承認",
     "appealApprovedDesc": "処罰は解除または軽減されました。",
     "repliesLocked": "返信ロック",
@@ -2687,9 +2705,6 @@
     "media": "メディア",
     "viewFullSize": "フルサイズで表示",
     "openInNewTab": "新しいタブで開く",
-    "bold": "太字",
-    "italic": "斜体",
-    "link": "リンク",
     "enterContent": "内容を入力...",
     "editorLabel": "Markdown コンテンツエディター",
     "supportedNotice": "Markdown に対応しています。",
@@ -2716,7 +2731,7 @@
       "backup": "まずデータベースをバックアップします。新しいバージョンが起動しない場合、modl は {{version}} に戻りバックアップを復元します。",
       "backupDisabled": "更新前のバックアップはオフです。更新に失敗した場合、ご自身のバックアップが必要になることがあります。",
       "pluginTitle": "すべての Minecraft サーバーを更新してください",
-      "pluginWarning": "以下のサーバーは modl プラグインが {{line}}.x になるまでログインを拒否します。",
+      "pluginWarning": "以下のサーバーは modl プラグインが {{versions}} になるまでログインを拒否します。",
       "acknowledge": "すべてのサーバーでプラグインを更新します",
       "confirm": "更新して再起動"
     },
@@ -2743,6 +2758,7 @@
       "notInstallable": "このアップデートはパネルからインストールできません。手順に従ってください。",
       "acknowledgementRequired": "すべてのサーバーでプラグインを更新することを確認してください。",
       "inProgress": "すでにアップデートをインストール中です。",
+      "databaseMoving": "データベースを移動中です。移動が終わってから modl をアップデートしてください。",
       "generic": "アップデートで問題が発生しました。後でもう一度お試しください。"
     }
   },
@@ -2827,6 +2843,7 @@
       "notes": "メモ",
       "submit": "ラベルを送信",
       "submitFailed": "ラベルを送信できませんでした。",
+      "alreadyLabeled": "このリプレイは他の人がすでにラベル付けしています",
       "range": "{{start}} から {{end}}",
       "discardTitle": "ラベルを破棄しますか?",
       "discardDescription": "まだ送信していないラベルは失われます。",

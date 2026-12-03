@@ -60,14 +60,15 @@ export function useStatusThresholdsDraft() {
     fallback: DEFAULT_STATUS_THRESHOLDS,
     save: patchThresholds.mutateAsync,
   });
-  return { draft, saved: thresholdsQuery.data?.value ?? DEFAULT_STATUS_THRESHOLDS, isLoading: thresholdsQuery.isPending };
+  return { draft, saved: thresholdsQuery.data?.value ?? DEFAULT_STATUS_THRESHOLDS, load: thresholdsQuery };
 }
 
 export function usePunishmentTypesState() {
   const { t } = useTranslation();
   const { toast } = useToast();
   const { canLoadSettingsData } = usePermissions();
-  const { data: punishmentTypes = NO_PUNISHMENT_TYPES } = usePunishmentTypeConfigs({ enabled: canLoadSettingsData('punishmentTypes') });
+  const typesQuery = usePunishmentTypeConfigs({ enabled: canLoadSettingsData('punishmentTypes') });
+  const punishmentTypes = typesQuery.data ?? NO_PUNISHMENT_TYPES;
   const createType = useCreatePunishmentType();
   const deleteType = useDeletePunishmentType();
   const updateType = useUpdatePunishmentType();
@@ -123,6 +124,7 @@ export function usePunishmentTypesState() {
   };
 
   return {
+    load: typesQuery,
     punishmentTypes,
     isCreating,
     openCreator: () => {

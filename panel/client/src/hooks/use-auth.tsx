@@ -20,27 +20,20 @@ import { DEFAULT_DATE_FORMAT, setDateLocale, setDateFormat } from "@/utils/date-
 import { startAuthentication, type PublicKeyCredentialRequestOptionsJSON } from "@simplewebauthn/browser";
 import { isWebAuthnCancellation, publicKeyRequestOptionsSchema } from "@/utils/webauthn";
 import i18n from "@/lib/i18n";
-import { isRateLimitedError, readResponseErrorMessage } from "@/lib/http-error";
+import { isRateLimitedError, parseRetryAfterSeconds, readResponseErrorCode } from "@/lib/http-error";
+import { authFailureKey, minutesUntilRetry } from "@/lib/auth-errors";
 import { signedInStatusOf } from "@/lib/signed-in-status";
-
-export interface PasskeyLoginChallenge {
-  challengeId: string;
-  options: PublicKeyCredentialRequestOptionsJSON;
-}
-
-export type PasskeyLoginOptions = { hasPasskeys: false } | ({ hasPasskeys: true } & PasskeyLoginChallenge);
 
 const passkeyLoginChallengeSchema = z.object({
   challengeId: z.string().min(1),
   options: publicKeyRequestOptionsSchema,
 });
 
-const passkeyLoginOptionsSchema = z.discriminatedUnion('hasPasskeys', [
-  z.object({ hasPasskeys: z.literal(false) }),
-  passkeyLoginChallengeSchema.extend({ hasPasskeys: z.literal(true) }),
-]);
-
-const NO_PASSKEYS: PasskeyLoginOptions = { hasPasskeys: false };
+async function authFailureDescription(response: Response, fallbackKey: string): Promise<string> {
+  const code = await readResponseErrorCode(response);
+  const minutes = minutesUntilRetry(parseRetryAfterSeconds(response.headers.get('Retry-After')));
+  return i18n.t(authFailureKey(code, fallbackKey), { minutes });
+}
 
 interface AuthContextType {
   user: SignedInUser | null;
@@ -57,9 +50,7 @@ interface AuthContextType {
   logout: () => void;
   signOutAllSessions: () => void;
   requestEmailVerification: (email: string) => Promise<boolean>;
-  checkPasskeyOptions: (email: string) => Promise<PasskeyLoginOptions>;
-  loginWithPasskey: (challengeId: string, optionsJson: PublicKeyCredentialRequestOptionsJSON) => Promise<boolean>;
-  loginWithDiscoverablePasskey: () => Promise<boolean>;
+  loginWithPasskey: (secondFactorChallenge?: string) => Promise<boolean>;
 }
 
 const AuthContext = createContext<AuthContextType | null>(null);
@@ -105,10 +96,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         body: { email },
       });
       if (!response.ok) {
-        const serverMessage = await readResponseErrorMessage(response);
         toast({
           title: i18n.t('toast.error'),
-          description: serverMessage ?? i18n.t('toast.sendCodeFailed'),
+          description: await authFailureDescription(response, 'toast.sendCodeFailed'),
           variant: "destructive",
         });
         return false;
@@ -184,22 +174,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [receiveSignInResponse, toast]);
 
-  const checkPasskeyOptions = useCallback(async (email: string): Promise<PasskeyLoginOptions> => {
-    try {
-      const response = await apiFetch('/v1/panel/auth/webauthn/login/options', {
-        method: 'POST',
-        body: { email },
-      });
-      if (!response.ok) {
-        return NO_PASSKEYS;
-      }
-      const parsed = passkeyLoginOptionsSchema.safeParse(await response.json());
-      return parsed.success ? parsed.data : NO_PASSKEYS;
-    } catch {
-      return NO_PASSKEYS;
-    }
-  }, []);
-
   const verifyPasskeyAssertion = useCallback(async (challengeId: string, optionsJson: PublicKeyCredentialRequestOptionsJSON): Promise<boolean> => {
     const assertionResponse = await startAuthentication({ optionsJSON: optionsJson });
     const response = await apiFetch('/v1/panel/auth/webauthn/login/verify', {
@@ -208,10 +182,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
 
     if (!response.ok) {
-      const serverMessage = await readResponseErrorMessage(response);
       toast({
         title: i18n.t('toast.loginFailed'),
-        description: serverMessage ?? i18n.t('toast.passkeyFailed'),
+        description: await authFailureDescription(response, 'toast.passkeyFailed'),
         variant: 'destructive',
       });
       return false;
@@ -229,18 +202,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
   }, [toast]);
 
-  const loginWithPasskey = useCallback(async (challengeId: string, optionsJson: PublicKeyCredentialRequestOptionsJSON): Promise<boolean> => {
+  const loginWithPasskey = useCallback(async (secondFactorChallenge?: string): Promise<boolean> => {
     try {
-      return await verifyPasskeyAssertion(challengeId, optionsJson);
-    } catch (error) {
-      reportPasskeyError(error);
-      return false;
-    }
-  }, [verifyPasskeyAssertion, reportPasskeyError]);
-
-  const loginWithDiscoverablePasskey = useCallback(async (): Promise<boolean> => {
-    try {
-      const startRes = await apiFetch('/v1/panel/auth/webauthn/login/start', { method: 'POST' });
+      const startRes = await apiFetch('/v1/panel/auth/webauthn/login/start', secondFactorChallenge === undefined
+        ? { method: 'POST' }
+        : { method: 'POST', body: { challenge: secondFactorChallenge } });
       if (!startRes.ok) {
         toast({
           title: i18n.t('toast.loginError'),
@@ -272,9 +238,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
 
     if (!response.ok) {
-      const serverMessage = await readResponseErrorMessage(response);
+      const description = await authFailureDescription(response, 'toast.logoutErrorDesc');
       await resyncAfterFailedSignOut();
-      reportFailure(serverMessage ?? i18n.t('toast.logoutErrorDesc'));
+      reportFailure(description);
       return;
     }
 
@@ -306,9 +272,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     logout,
     signOutAllSessions,
     requestEmailVerification,
-    checkPasskeyOptions,
     loginWithPasskey,
-    loginWithDiscoverablePasskey,
   }), [
     user,
     isLoading,
@@ -324,9 +288,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     logout,
     signOutAllSessions,
     requestEmailVerification,
-    checkPasskeyOptions,
     loginWithPasskey,
-    loginWithDiscoverablePasskey,
   ]);
 
   return (

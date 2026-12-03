@@ -19,11 +19,6 @@ const MarkdownEditor: React.FC<MarkdownEditorProps> = ({
   const { t } = useTranslation();
   return (
     <div className="bg-background p-1 border rounded-md shadow-xs">
-      <div className="flex space-x-1 p-1 border-b mb-1">
-        <button type="button" className="text-xs p-1 hover:bg-muted rounded" title={t('markdown.bold')}>B</button>
-        <button type="button" className="text-xs p-1 hover:bg-muted rounded" title={t('markdown.italic')}>I</button>
-        <button type="button" className="text-xs p-1 hover:bg-muted rounded" title={t('markdown.link')}>{t('markdown.link')}</button>
-      </div>
       <textarea
         value={value}
         onChange={(e) => onChange(e.target.value)}

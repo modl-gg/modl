@@ -1,0 +1,16 @@
+import { PUBLIC_HOMEPAGE_CARDS_QUERY_KEY } from './homepage-query-keys.ts';
+
+export const KNOWLEDGEBASE_CATEGORIES_QUERY_KEY = ['knowledgebaseCategories'] as const;
+
+export const PUBLIC_KNOWLEDGEBASE_PATH = '/v1/public/knowledgebase';
+export const PUBLIC_CATEGORIES_PATH = `${PUBLIC_KNOWLEDGEBASE_PATH}/categories`;
+export const PUBLIC_SEARCH_PATH = `${PUBLIC_KNOWLEDGEBASE_PATH}/search`;
+export const PUBLIC_ARTICLES_PATH = `${PUBLIC_KNOWLEDGEBASE_PATH}/articles`;
+
+export const KNOWLEDGEBASE_CONTENT_QUERY_KEYS = [
+  KNOWLEDGEBASE_CATEGORIES_QUERY_KEY,
+  [PUBLIC_CATEGORIES_PATH],
+  [PUBLIC_ARTICLES_PATH],
+  [PUBLIC_SEARCH_PATH],
+  PUBLIC_HOMEPAGE_CARDS_QUERY_KEY,
+] as const;

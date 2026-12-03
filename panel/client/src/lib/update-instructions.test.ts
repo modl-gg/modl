@@ -27,6 +27,14 @@ await test('a blocked jar update explains the blocker instead of offering the bu
   assert.equal(canUpdateNow({ ...patch, availability: 'java' }), false);
 });
 
+await test('an unsupported upgrade path wins over the docker and unmanaged instructions', () => {
+  const docker = updateInstructions('docker', { ...patch, availability: 'upgradePath', minUpgradeFrom: '3.0.5' });
+  assert.deepEqual(docker.map((step) => step.key), ['upgradePath']);
+  assert.equal(docker[0]?.values['version'], '3.0.5');
+  const unmanaged = updateInstructions('unmanaged', { ...patch, availability: 'upgradePath', minUpgradeFrom: '3.0.5' });
+  assert.deepEqual(unmanaged.map((step) => step.key), ['upgradePath']);
+});
+
 await test('the plugin needs its jar replaced for another line', () => {
   const steps = updateInstructions('embedded', { ...patch, version: '3.1.0', availability: 'pluginJarRequired' });
   assert.deepEqual(steps.map((step) => step.key), ['plugin']);

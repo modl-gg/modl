@@ -68,10 +68,6 @@ export function apiErrorBodyMessage(bodyText: string): string | null {
   return body?.message ?? body?.error ?? null;
 }
 
-export async function readResponseErrorMessage(response: Response): Promise<string | null> {
-  return apiErrorBodyMessage(await response.text().catch(() => ''));
-}
-
 export function serverErrorMessage(error: unknown): string | null {
   return error instanceof ApiHttpError ? apiErrorBodyMessage(error.bodyText) : null;
 }
@@ -83,6 +79,10 @@ export function describeError(error: unknown, fallback: string): string {
 
 export function apiErrorBodyCode(bodyText: string): string | null {
   return parseApiErrorBody(bodyText)?.code ?? null;
+}
+
+export async function readResponseErrorCode(response: Response): Promise<string | null> {
+  return apiErrorBodyCode(await response.text().catch(() => ''));
 }
 
 export function apiErrorCode(error: unknown): string | null {

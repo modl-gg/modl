@@ -16,6 +16,7 @@ import {
 import { useToast } from '@/hooks/use-toast';
 import { useConnectedServers } from '@/hooks/data/servers';
 import { useInstallUpdate, type AvailableUpdate, type UpdateStatus } from '@/hooks/data/updates';
+import { compatiblePluginVersions, pluginRunsWith } from '@/lib/release-versions';
 import { updateErrorKey } from './update-errors';
 
 interface UpdateNowDialogProps {
@@ -25,13 +26,9 @@ interface UpdateNowDialogProps {
   onOpenChange: (open: boolean) => void;
 }
 
-function lineOf(version: string): string {
-  return version.split('.').slice(0, 2).join('.');
-}
-
-function ServersToUpdate({ line }: { line: string }) {
+function ServersToUpdate({ release }: { release: string }) {
   const servers = useConnectedServers();
-  const behind = (servers.data ?? []).filter((server) => lineOf(server.pluginVersion) !== line);
+  const behind = (servers.data ?? []).filter((server) => !pluginRunsWith(server.pluginVersion, release));
   if (behind.length === 0) return null;
   return (
     <ul className="max-h-40 overflow-y-auto rounded border text-sm">
@@ -51,14 +48,18 @@ export function UpdateNowDialog({ status, release, open, onOpenChange }: UpdateN
   const install = useInstallUpdate();
   const [acknowledged, setAcknowledged] = useState(false);
   const needsAcknowledgement = release.requiresPluginUpdate;
-  const line = lineOf(release.version);
+
+  const changeOpen = (next: boolean) => {
+    if (!next) setAcknowledged(false);
+    onOpenChange(next);
+  };
 
   const confirm = () => {
     install.mutate(
       { version: release.version, acknowledgePluginUpdate: acknowledged },
       {
         onSuccess: () => {
-          onOpenChange(false);
+          changeOpen(false);
         },
         onError: (error) => {
           toast({ title: t(updateErrorKey(error)), variant: 'destructive' });
@@ -68,7 +69,7 @@ export function UpdateNowDialog({ status, release, open, onOpenChange }: UpdateN
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={changeOpen}>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{t('updates.dialog.title', { version: release.version })}</DialogTitle>
@@ -82,9 +83,9 @@ export function UpdateNowDialog({ status, release, open, onOpenChange }: UpdateN
         {needsAcknowledgement && (
           <div className="space-y-3">
             <Notice variant="warning" title={t('updates.dialog.pluginTitle')}>
-              {t('updates.dialog.pluginWarning', { line })}
+              {t('updates.dialog.pluginWarning', { versions: compatiblePluginVersions(release.version) })}
             </Notice>
-            <ServersToUpdate line={line} />
+            <ServersToUpdate release={release.version} />
             <div className="flex items-center gap-2">
               <Checkbox
                 id="update-plugin-acknowledgement"
@@ -101,7 +102,7 @@ export function UpdateNowDialog({ status, release, open, onOpenChange }: UpdateN
           <Button
             variant="outline"
             onClick={() => {
-              onOpenChange(false);
+              changeOpen(false);
             }}
           >
             {t('common.cancel')}

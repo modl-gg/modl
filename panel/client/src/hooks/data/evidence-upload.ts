@@ -1,6 +1,6 @@
 import { skipToken, useMutation, useQuery } from '@tanstack/react-query';
 import { z } from 'zod';
-import { apiFetch } from '@/lib/api';
+import { apiFetch, type ApiRequestOptions } from '@/lib/api';
 import { apiErrorBodyMessage, parseJsonOrNull } from '@/lib/http-error';
 import i18n from '@/lib/i18n';
 import { uploadObject, type UploadProgress } from '@/lib/object-upload';
@@ -70,11 +70,32 @@ async function readEvidenceResponse<Schema extends z.ZodType>(
   return parsed.data;
 }
 
-async function fetchEvidenceUploadToken(token: string): Promise<EvidenceUploadTokenInfo> {
-  const response = await apiFetch(evidenceUploadPath(token)).catch(() => {
-    throw new EvidenceUploadError(i18n.t('evidence.validateFailed'));
+interface EvidenceFailureMessages {
+  readonly unreachable: string;
+  readonly rejected: string;
+}
+
+function evidenceFailure(message: string): EvidenceFailureMessages {
+  return { unreachable: message, rejected: message };
+}
+
+async function requestEvidence<Schema extends z.ZodType>(
+  path: string,
+  options: ApiRequestOptions,
+  schema: Schema,
+  messages: EvidenceFailureMessages,
+): Promise<z.infer<Schema>> {
+  const response = await apiFetch(path, options).catch(() => {
+    throw new EvidenceUploadError(messages.unreachable);
   });
-  return readEvidenceResponse(response, tokenInfoSchema, i18n.t('evidence.invalidToken'));
+  return readEvidenceResponse(response, schema, messages.rejected);
+}
+
+async function fetchEvidenceUploadToken(token: string): Promise<EvidenceUploadTokenInfo> {
+  return requestEvidence(evidenceUploadPath(token), {}, tokenInfoSchema, {
+    unreachable: i18n.t('evidence.validateFailed'),
+    rejected: i18n.t('evidence.invalidToken'),
+  });
 }
 
 export function useEvidenceUploadToken(token: string) {
@@ -88,19 +109,21 @@ export function useEvidenceUploadToken(token: string) {
 }
 
 async function presignEvidenceUpload(token: string, file: File) {
-  const response = await apiFetch(evidenceUploadPath(token, '/presign'), {
-    method: 'POST',
-    body: { fileName: file.name, contentType: file.type, fileSize: file.size },
-  });
-  return readEvidenceResponse(response, presignSchema, i18n.t('evidence.presignFailed'));
+  return requestEvidence(
+    evidenceUploadPath(token, '/presign'),
+    { method: 'POST', body: { fileName: file.name, contentType: file.type, fileSize: file.size } },
+    presignSchema,
+    evidenceFailure(i18n.t('evidence.presignFailed')),
+  );
 }
 
 async function confirmEvidenceUpload(token: string, key: string): Promise<UploadedEvidence> {
-  const response = await apiFetch(evidenceUploadPath(token, '/confirm'), {
-    method: 'POST',
-    body: { key },
-  });
-  return readEvidenceResponse(response, confirmSchema, i18n.t('evidence.confirmFailed'));
+  return requestEvidence(
+    evidenceUploadPath(token, '/confirm'),
+    { method: 'POST', body: { key } },
+    confirmSchema,
+    evidenceFailure(i18n.t('evidence.confirmFailed')),
+  );
 }
 
 export async function uploadEvidenceFile(
@@ -120,14 +143,12 @@ export async function uploadEvidenceFile(
 const submitSchema = z.object({});
 
 async function submitEvidence(token: string, evidence: EvidenceSubmission[]): Promise<void> {
-  const failedMessage = i18n.t('evidence.submitFailed');
-  const response = await apiFetch(evidenceUploadPath(token, '/submit'), {
-    method: 'POST',
-    body: { evidence },
-  }).catch(() => {
-    throw new EvidenceUploadError(failedMessage);
-  });
-  await readEvidenceResponse(response, submitSchema, failedMessage);
+  await requestEvidence(
+    evidenceUploadPath(token, '/submit'),
+    { method: 'POST', body: { evidence } },
+    submitSchema,
+    evidenceFailure(i18n.t('evidence.submitFailed')),
+  );
 }
 
 export function useSubmitEvidence(token: string) {

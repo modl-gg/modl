@@ -3,6 +3,7 @@ import { PublicHomepageCardsResponseSchema, type HomepageCardResponse } from '@p
 import { optionalField } from '@/lib/defined-fields';
 import { protoFetch } from '@/lib/proto-fetch';
 import { mapPublicArticleStub, type PublicKnowledgebaseArticleStub } from './knowledgebase';
+import { PUBLIC_HOMEPAGE_CARDS_PATH, PUBLIC_HOMEPAGE_CARDS_QUERY_KEY } from './homepage-query-keys';
 
 export type HomepageCardActionType = 'url' | 'category_dropdown';
 
@@ -49,9 +50,6 @@ function mapPublicHomepageCard(card: HomepageCardResponse): PublicHomepageCard {
     }),
   };
 }
-
-const PUBLIC_HOMEPAGE_CARDS_PATH = '/v1/public/homepage-cards';
-export const PUBLIC_HOMEPAGE_CARDS_QUERY_KEY = [PUBLIC_HOMEPAGE_CARDS_PATH] as const;
 
 async function fetchPublicHomepageCards(): Promise<PublicHomepageCard[]> {
   const response = await protoFetch(PublicHomepageCardsResponseSchema, PUBLIC_HOMEPAGE_CARDS_PATH);

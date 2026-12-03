@@ -1,3 +1,4 @@
+import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { StatusBadge, type StatusIntent } from '@/components/ui/status-badge';
 
@@ -15,6 +16,7 @@ const SEVERITY_LABEL_KEYS: ReadonlyMap<string, string> = new Map([
   ['regular', 'punishment.severityRegular'],
   ['medium', 'punishment.severityRegular'],
   ['aggravated', 'punishment.severityAggravated'],
+  ['severe', 'punishment.severityAggravated'],
   ['high', 'punishment.severityAggravated'],
 ]);
 
@@ -39,19 +41,27 @@ function offenseStatusTone(status: string): LevelTone {
   return status === 'medium' ? 'medium' : 'high';
 }
 
-function LevelBadge({ value, tone, labelKey }: { value: string; tone: LevelTone; labelKey: string | undefined }) {
-  const { t } = useTranslation();
-  return <StatusBadge intent={TONE_INTENTS[tone]}>{labelKey === undefined ? value : t(labelKey)}</StatusBadge>;
+function labelOf(value: string, labelKeys: ReadonlyMap<string, string>, t: TFunction): string {
+  const key = labelKeys.get(value.toLowerCase());
+  return key === undefined ? value : t(key);
+}
+
+export function severityLabel(severity: string, t: TFunction): string {
+  return labelOf(severity, SEVERITY_LABEL_KEYS, t);
+}
+
+function LevelBadge({ label, tone }: { label: string; tone: LevelTone }) {
+  return <StatusBadge intent={TONE_INTENTS[tone]}>{label}</StatusBadge>;
 }
 
 export function SeverityBadge({ severity }: { severity: string }) {
-  const normalized = severity.toLowerCase();
-  return <LevelBadge value={severity} tone={severityTone(normalized)} labelKey={SEVERITY_LABEL_KEYS.get(normalized)} />;
+  const { t } = useTranslation();
+  return <LevelBadge label={severityLabel(severity, t)} tone={severityTone(severity.toLowerCase())} />;
 }
 
 export function OffenseStatusBadge({ status }: { status: string }) {
-  const normalized = status.toLowerCase();
-  return <LevelBadge value={status} tone={offenseStatusTone(normalized)} labelKey={OFFENSE_STATUS_LABEL_KEYS.get(normalized)} />;
+  const { t } = useTranslation();
+  return <LevelBadge label={labelOf(status, OFFENSE_STATUS_LABEL_KEYS, t)} tone={offenseStatusTone(status.toLowerCase())} />;
 }
 
 export function PunishmentOptionBadges({ altBlocking, statWiping }: { altBlocking: boolean; statWiping: boolean }) {

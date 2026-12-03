@@ -39,14 +39,11 @@ function ThemedPublicMain({ page, children }: { page: PublicPageId; children: Re
   );
 }
 
-export function PublicMain({ children, withSourceLink }: { children: ReactNode; withSourceLink: boolean }) {
+export function PublicMain({ children }: { children: ReactNode }) {
   const [location] = useLocation();
   const page = publicPageOf(location);
   if (page !== null) {
     return <ThemedPublicMain page={page}>{children}</ThemedPublicMain>;
-  }
-  if (!withSourceLink) {
-    return <main className="h-full bg-background">{children}</main>;
   }
   return (
     <main className="flex min-h-dvh flex-col bg-background">

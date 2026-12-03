@@ -80,14 +80,13 @@ function Enrollment() {
 
 function VerificationOptions() {
   const { t } = useTranslation();
-  const { user } = useAuth();
   const proceed = useContinueWithFullAccess();
   const passkey = usePasskeySignIn(proceed);
 
   if (!arePasskeysAvailable()) return <Notice variant="info">{t('pages.secondFactor.passkeyNeedsHttps')}</Notice>;
 
   return (
-    <Button type="button" className="w-full" disabled={passkey.pending} onClick={() => { void passkey.signIn(user?.email ?? ''); }}>
+    <Button type="button" className="w-full" disabled={passkey.pending} onClick={() => { void passkey.signIn(); }}>
       {t('pages.secondFactor.usePasskey')}
     </Button>
   );

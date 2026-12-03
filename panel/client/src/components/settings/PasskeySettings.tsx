@@ -25,10 +25,9 @@ import {
 } from '@/components/ui/alert-dialog';
 import { arePasskeysAvailable } from '@/lib/passkeys';
 import { CredentialProofDialog } from '@/components/auth/CredentialProofDialog';
-import { useAccountSecurity } from '@/hooks/data/sign-in';
 import { useCredentialProof } from '@/hooks/use-credential-proof';
 import { proofKindFor, type ProofFactors } from '@/lib/reauthentication';
-import { authFailureKey } from '@/lib/auth-errors';
+import { AUTH_FAILURE_KEYS, authFailureKey, authFailureOf } from '@/lib/auth-errors';
 import { apiErrorCode, describeError } from '@/lib/http-error';
 import {
   classifyPasskeyRegistrationError,
@@ -41,7 +40,11 @@ import {
   type PendingPasskeyRegistration,
 } from '@/hooks/data/passkeys';
 
-const PasskeyManager = () => {
+interface PasskeySettingsProps {
+  readonly security: ProofFactors;
+}
+
+const PasskeyManager = ({ security }: PasskeySettingsProps) => {
   const { t } = useTranslation();
   const { toast } = useToast();
   const { data: credentials = [], isLoading: loading } = usePasskeyCredentials();
@@ -59,17 +62,25 @@ const PasskeyManager = () => {
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<PasskeyCredential | null>(null);
 
-  const { data: security } = useAccountSecurity();
   const { run, request: proofRequest } = useCredentialProof((error) => {
     switch (classifyPasskeyRegistrationError(error)) {
       case 'cancelled':
         return;
       case 'not-started':
-        toast({ title: t('toast.error'), description: t('settings.passkey.startRegistrationFailed'), variant: 'destructive' });
+        toast({
+          title: t('toast.error'),
+          description: t(authFailureKey(apiErrorCode(error), 'settings.passkey.startRegistrationFailed')),
+          variant: 'destructive',
+        });
         return;
       case 'failed':
         toast({ title: t('toast.error'), description: t('settings.passkey.registrationCancelledOrFailed'), variant: 'destructive' });
     }
+  });
+
+  const { run: runRemoval, request: removalProofRequest } = useCredentialProof((error) => {
+    const key = authFailureKey(apiErrorCode(error), 'settings.passkey.removeFailed');
+    toast({ title: t('toast.error'), description: t(key), variant: 'destructive' });
   });
 
   const addPasskey = (factors: ProofFactors) => {
@@ -89,7 +100,11 @@ const PasskeyManager = () => {
       name: credentialName || t('settings.passkey.defaultPasskeyName'),
     }, {
       onError: (error) => {
-        toast({ title: t('toast.error'), description: describeError(error, t('settings.passkey.registerFailed')), variant: 'destructive' });
+        const failure = authFailureOf(apiErrorCode(error));
+        const description = failure === null
+          ? describeError(error, t('settings.passkey.registerFailed'))
+          : t(AUTH_FAILURE_KEYS[failure]);
+        toast({ title: t('toast.error'), description, variant: 'destructive' });
       },
     });
     setNameDialogOpen(false);
@@ -111,14 +126,12 @@ const PasskeyManager = () => {
   const handleDelete = () => {
     if (!deleteTarget) return;
 
-    deletePasskey.mutate(deleteTarget.id, {
-      onError: (error) => {
-        const key = authFailureKey(apiErrorCode(error), 'settings.passkey.removeFailed');
-        toast({ title: t('toast.error'), description: t(key), variant: 'destructive' });
-      },
-    });
+    const credentialId = deleteTarget.id;
     setDeleteDialogOpen(false);
     setDeleteTarget(null);
+    void runRemoval(proofKindFor('remove-credential', security), async (proof) => {
+      await deletePasskey.mutateAsync({ credentialId, proof });
+    });
   };
 
   const formatDate = (dateStr: string | null) => {
@@ -136,8 +149,8 @@ const PasskeyManager = () => {
           icon={registering ? Loader2 : Plus}
           iconClassName={registering ? 'animate-spin' : undefined}
           label={t('settings.passkey.addPasskey')}
-          disabled={registering || !security}
-          onClick={() => { if (security) addPasskey(security); }}
+          disabled={registering}
+          onClick={() => { addPasskey(security); }}
         />
       </div>
 
@@ -248,10 +261,11 @@ const PasskeyManager = () => {
         </AlertDialogContent>
       </AlertDialog>
       <CredentialProofDialog request={proofRequest} />
+      <CredentialProofDialog request={removalProofRequest} />
     </section>
   );
 };
 
-const PasskeySettings = () => (arePasskeysAvailable() ? <PasskeyManager /> : null);
+const PasskeySettings = ({ security }: PasskeySettingsProps) => (arePasskeysAvailable() ? <PasskeyManager security={security} /> : null);
 
 export default PasskeySettings;

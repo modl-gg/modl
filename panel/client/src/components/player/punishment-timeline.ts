@@ -29,7 +29,7 @@ function expiryTimeline(expiry: string | Date, now: number): PunishmentTimeline 
   return remainingMs > 0 ? { kind: 'expires', at, remainingMs } : { kind: 'expired', at, elapsedMs: -remainingMs };
 }
 
-function pastExpiryTimeline(expiry: string, now: number): PunishmentTimeline | null {
+function pastExpiryTimeline(expiry: string | Date, now: number): PunishmentTimeline | null {
   const at = validDate(expiry);
   if (at === null || at.getTime() >= now) return null;
   return { kind: 'expired', at, elapsedMs: now - at.getTime() };
@@ -47,14 +47,15 @@ export function punishmentTimeline(entry: PunishmentHistoryEntry, now: number): 
     return { kind: end.kind, at, elapsedMs: at === null ? 0 : now - at.getTime() };
   }
   if (isRecordedPunishment(entry) && !hasStarted(punishment.started)) return { kind: 'waiting' };
-  if (!effectiveState.effectiveActive && punishment.expires !== null) return pastExpiryTimeline(punishment.expires, now);
-  const effectiveExpiry = effectiveState.effectiveExpiry;
-  if (effectiveState.hasModifications && effectiveExpiry !== null && effectiveExpiry !== undefined) return expiryTimeline(effectiveExpiry, now);
-  const effectiveDuration = effectiveState.effectiveDuration;
-  if (effectiveState.hasModifications && effectiveDuration !== null && effectiveDuration !== undefined) {
-    return effectiveDuration <= 0 ? { kind: 'permanent' } : { kind: 'duration', durationMs: effectiveDuration };
+  const expiry = effectiveState.effectiveExpiry;
+  if (expiry !== null && expiry !== undefined) {
+    return effectiveState.effectiveActive ? expiryTimeline(expiry, now) : pastExpiryTimeline(expiry, now);
   }
-  return punishment.expires === null ? null : expiryTimeline(punishment.expires, now);
+  const duration = effectiveState.effectiveDuration;
+  if (effectiveState.hasModifications && duration !== null && duration !== undefined) {
+    return duration <= 0 ? { kind: 'permanent' } : { kind: 'duration', durationMs: duration };
+  }
+  return null;
 }
 
 export function formatCompactDuration(durationMs: number, t: TFunction): string {

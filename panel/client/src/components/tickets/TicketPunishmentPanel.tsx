@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { PunishmentType } from '@proto/modl/v1/settings_pb.ts';
 import PlayerPunishment, { type PlayerPunishmentData } from '@/components/ui/player-punishment';
+import { usePlayer } from '@/hooks/data/players';
 import { usePunishmentTypeCatalog } from '@/hooks/use-punishment-type-catalog';
 import { usePunishmentSubmission } from '@/hooks/use-punishment-submission';
 
@@ -17,10 +18,8 @@ const INITIAL_PUNISHMENT_FORM: PlayerPunishmentData = {
   altBlocking: false,
   statWiping: false,
   silentPunishment: false,
-  kickSameIP: false,
   attachReports: [],
   banToLink: '',
-  banLinkedAccounts: false,
 };
 
 interface TicketPunishmentPanelProps {
@@ -34,6 +33,7 @@ export function TicketPunishmentPanel({ ticketId, playerUuid, playerName, punish
   const { t } = useTranslation();
   const [form, setForm] = useState<PlayerPunishmentData>(INITIAL_PUNISHMENT_FORM);
   const catalog = usePunishmentTypeCatalog(punishmentTypes);
+  const { data: player } = usePlayer(playerUuid);
   const submit = usePunishmentSubmission({
     playerUuid,
     punishmentTypes: catalog.punishmentTypes,
@@ -59,7 +59,7 @@ export function TicketPunishmentPanel({ ticketId, playerUuid, playerName, punish
       <PlayerPunishment
         playerId={playerUuid}
         playerName={playerName}
-        playerStatus="Offline"
+        isOnline={player?.presence.isOnline === true}
         data={form}
         onChange={setForm}
         onApply={apply}

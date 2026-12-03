@@ -12,7 +12,8 @@ export type AuthFailure =
   | 'enrollment-expired'
   | 'last-factor'
   | 'owner-password-required'
-  | 'owner-factor-required';
+  | 'owner-factor-required'
+  | 'passkey-limit';
 
 const FAILURES_BY_CODE: ReadonlyMap<string, AuthFailure> = new Map<string, AuthFailure>([
   ['INVALID_CREDENTIALS', 'invalid-credentials'],
@@ -21,6 +22,7 @@ const FAILURES_BY_CODE: ReadonlyMap<string, AuthFailure> = new Map<string, AuthF
   ['PASSWORD_HASHING_BUSY', 'busy'],
   ['SIGN_IN_METHOD_DISABLED', 'method-changed'],
   ['SECOND_FACTOR_INVALID', 'code-invalid'],
+  ['LOGIN_CODE_INVALID', 'code-invalid'],
   ['SIGN_IN_CHALLENGE_EXPIRED', 'challenge-expired'],
   ['RESET_LINK_INVALID', 'reset-link-invalid'],
   ['PASSWORD_POLICY', 'password-policy'],
@@ -30,6 +32,7 @@ const FAILURES_BY_CODE: ReadonlyMap<string, AuthFailure> = new Map<string, AuthF
   ['LAST_SECOND_FACTOR', 'last-factor'],
   ['OWNER_PASSWORD_REQUIRED', 'owner-password-required'],
   ['OWNER_SECOND_FACTOR_REQUIRED', 'owner-factor-required'],
+  ['PASSKEY_LIMIT_REACHED', 'passkey-limit'],
 ]);
 
 export const AUTH_FAILURE_KEYS: Readonly<Record<AuthFailure, string>> = {
@@ -47,6 +50,7 @@ export const AUTH_FAILURE_KEYS: Readonly<Record<AuthFailure, string>> = {
   'last-factor': 'settings.authenticator.lastFactor',
   'owner-password-required': 'settings.signIn.ownerPasswordRequired',
   'owner-factor-required': 'settings.signIn.ownerFactorRequired',
+  'passkey-limit': 'settings.passkey.limitReached',
 };
 
 export function authFailureOf(code: string | null): AuthFailure | null {
@@ -56,4 +60,10 @@ export function authFailureOf(code: string | null): AuthFailure | null {
 export function authFailureKey(code: string | null, fallbackKey: string): string {
   const failure = authFailureOf(code);
   return failure === null ? fallbackKey : AUTH_FAILURE_KEYS[failure];
+}
+
+const SECONDS_PER_MINUTE = 60;
+
+export function minutesUntilRetry(retryAfterSeconds: number | null): number {
+  return Math.max(1, Math.ceil((retryAfterSeconds ?? SECONDS_PER_MINUTE) / SECONDS_PER_MINUTE));
 }

@@ -9,6 +9,13 @@ import { SimpleResponseSchema } from '@proto/modl/v1/common_pb.ts';
 import { toNum } from '@/lib/proto-ui';
 import { mapPunishment } from '@/lib/punishment-mapping';
 import {
+  PANEL_PLAYERS_PATH,
+  linkedAccountSearchQueryKey,
+  linkedPlayersQueryKey,
+  playerQueryKey,
+  playerReplaysQueryKey,
+} from './player-query-keys';
+import {
   CreatePlayerNoteRequestSchema,
   PlayerDetailResponseSchema,
   PanelLinkedAccountsResponseSchema,
@@ -46,7 +53,6 @@ const playerPresenceSchema = z.object({
   isOnline: z.boolean().catch(false),
   firstJoin: presenceText,
   lastLogout: presenceText,
-  lastDisconnect: presenceText,
 });
 
 function playerPresence(data: JsonObject | undefined): PlayerPresence {
@@ -55,7 +61,7 @@ function playerPresence(data: JsonObject | undefined): PlayerPresence {
   return {
     isOnline: parsed.data.isOnline,
     firstJoined: parsed.data.firstJoin ?? null,
-    lastSeen: parsed.data.lastLogout ?? parsed.data.lastDisconnect ?? null,
+    lastSeen: parsed.data.lastLogout ?? null,
   };
 }
 
@@ -103,9 +109,9 @@ const mapReplay = (replay: PlayerReplayResponse): PlayerReplaySummary => ({
 
 export function usePlayer(uuid: string) {
   return useQuery({
-    queryKey: ['/v1/panel/players', uuid],
+    queryKey: playerQueryKey(uuid),
     queryFn: async () => {
-      const response = await protoFetchOrNull(PlayerDetailResponseSchema, `/v1/panel/players/${encodeURIComponent(uuid)}`);
+      const response = await protoFetchOrNull(PlayerDetailResponseSchema, `${PANEL_PLAYERS_PATH}/${encodeURIComponent(uuid)}`);
       return response ? mapPlayerDetail(response) : null;
     },
     enabled: !!uuid,
@@ -116,11 +122,11 @@ export function usePlayer(uuid: string) {
 
 export function useLinkedAccounts(uuid: string) {
   return useQuery({
-    queryKey: ['/v1/panel/players/linked', uuid],
+    queryKey: linkedPlayersQueryKey(uuid),
     queryFn: async () => {
       const response = await protoFetchOrNull(
         PanelLinkedAccountsResponseSchema,
-        `/v1/panel/players/${encodeURIComponent(uuid)}/linked`,
+        `${PANEL_PLAYERS_PATH}/${encodeURIComponent(uuid)}/linked`,
       );
       return { linkedAccounts: response?.linkedAccounts ?? [] };
     },
@@ -132,15 +138,15 @@ export function useLinkedAccounts(uuid: string) {
 
 function linkedAccountSearchQuery(minecraftUuid: string) {
   return queryOptions({
-    queryKey: ['/v1/panel/players/find-linked', minecraftUuid],
+    queryKey: linkedAccountSearchQueryKey(minecraftUuid),
     queryFn: async () => {
       const result = await protoFetch(
         PanelFindAndLinkAccountsResponseSchema,
-        `/v1/panel/players/${encodeURIComponent(minecraftUuid)}/find-linked`,
+        `${PANEL_PLAYERS_PATH}/${encodeURIComponent(minecraftUuid)}/find-linked`,
         { method: 'POST' },
       );
-      void queryClient.invalidateQueries({ queryKey: ['/v1/panel/players/linked', minecraftUuid] });
-      void queryClient.invalidateQueries({ queryKey: ['/v1/panel/players', minecraftUuid], exact: true });
+      void queryClient.invalidateQueries({ queryKey: linkedPlayersQueryKey(minecraftUuid) });
+      void queryClient.invalidateQueries({ queryKey: playerQueryKey(minecraftUuid), exact: true });
       return result;
     },
     staleTime: Infinity,
@@ -160,19 +166,19 @@ export function useAddPlayerNote() {
   return useMutation({
     mutationFn: async ({ uuid, text }: { uuid: string; text: string }) => {
       const request = create(CreatePlayerNoteRequestSchema, { text });
-      return protoSend('POST', `/v1/panel/players/${encodeURIComponent(uuid)}/notes`, CreatePlayerNoteRequestSchema, request, SimpleResponseSchema);
+      return protoSend('POST', `${PANEL_PLAYERS_PATH}/${encodeURIComponent(uuid)}/notes`, CreatePlayerNoteRequestSchema, request, SimpleResponseSchema);
     },
     onSuccess: (_data, variables) => {
-      void queryClient.invalidateQueries({ queryKey: ['/v1/panel/players', variables.uuid] });
+      void queryClient.invalidateQueries({ queryKey: playerQueryKey(variables.uuid) });
     }
   });
 }
 
 export function usePlayerReplays(uuid: string) {
   return useQuery<PlayerReplaySummary[]>({
-    queryKey: ['/v1/panel/players', uuid, 'replays'],
+    queryKey: playerReplaysQueryKey(uuid),
     queryFn: async () => {
-      const response = await protoFetchOrNull(PlayerReplaysResponseSchema, `/v1/panel/players/${encodeURIComponent(uuid)}/replays`);
+      const response = await protoFetchOrNull(PlayerReplaysResponseSchema, `${PANEL_PLAYERS_PATH}/${encodeURIComponent(uuid)}/replays`);
       return response ? response.items.map(mapReplay) : [];
     },
     enabled: !!uuid,
@@ -203,7 +209,7 @@ export function usePlayerSearch(searchQuery: string): PlayerSearch {
     queryFn: async ({ signal }) => {
       const response = await protoFetch(
         PlayerSearchResultsResponseSchema,
-        `/v1/panel/players?search=${encodeURIComponent(debouncedQuery)}`,
+        `${PANEL_PLAYERS_PATH}?search=${encodeURIComponent(debouncedQuery)}`,
         { signal },
       );
       return response.items;

@@ -16,7 +16,15 @@ import { optionalField } from '@/lib/defined-fields';
 import { isConflictError } from '@/lib/http-error';
 import { protoFetch, protoSend } from '@/lib/proto-fetch';
 import { RATE_LIMIT_AWARE_RETRY } from '@/lib/query-retry';
-import { PUBLIC_HOMEPAGE_CARDS_QUERY_KEY, type HomepageCardActionType } from './homepage';
+import type { HomepageCardActionType } from './homepage';
+import {
+  PANEL_HOMEPAGE_SETTINGS_PATH,
+  PANEL_HOMEPAGE_SETTINGS_QUERY_KEY,
+  PUBLIC_HOMEPAGE_PATH,
+  PUBLIC_HOMEPAGE_QUERY_KEY,
+  PUBLIC_HOMEPAGE_QUERY_KEYS,
+} from './homepage-query-keys';
+import { invalidateQueryKeys } from './invalidating-mutation';
 import type { SettingsWrite, VersionedSettings } from './settings';
 
 export const FOOTER_LINK_KINDS = ['discord', 'store', 'website', 'vote', 'other'] as const;
@@ -28,6 +36,9 @@ export const MAX_TAGLINE_LENGTH = 160;
 export const MAX_SERVER_ADDRESS_LENGTH = 255;
 export const MAX_FOOTER_LINK_LABEL_LENGTH = 48;
 export const MAX_FOOTER_LINK_URL_LENGTH = 2048;
+export const MAX_HOMEPAGE_CARD_TITLE_LENGTH = 128;
+export const MAX_HOMEPAGE_CARD_DESCRIPTION_LENGTH = 500;
+export const MAX_HOMEPAGE_CARD_URL_LENGTH = 2048;
 
 export interface FooterLink {
   label: string;
@@ -72,9 +83,6 @@ export const DEFAULT_HOMEPAGE_SETTINGS: HomepageSettings = {
 
 export const MAX_HOMEPAGE_CARDS = 50;
 
-const PANEL_HOMEPAGE_SETTINGS_PATH = '/v1/panel/settings/homepage';
-const PUBLIC_HOMEPAGE_PATH = '/v1/public/homepage';
-const PUBLIC_HOMEPAGE_QUERY_KEY = [PUBLIC_HOMEPAGE_PATH] as const;
 const PLAYER_COUNT_REFRESH_MS = 30_000;
 
 const KINDS: readonly (readonly [HomepageFooterLinkKind, FooterLinkKind])[] = [
@@ -147,7 +155,7 @@ function toHomepageSettingsInit(settings: HomepageSettings): MessageInitShape<ty
 
 export function useHomepageSettings() {
   return useQuery({
-    queryKey: [PANEL_HOMEPAGE_SETTINGS_PATH],
+    queryKey: PANEL_HOMEPAGE_SETTINGS_QUERY_KEY,
     queryFn: async (): Promise<VersionedSettings<HomepageSettings>> => {
       const envelope = await protoFetch(HomepageSettingsEnvelopeSchema, PANEL_HOMEPAGE_SETTINGS_PATH);
       return { value: toHomepageSettings(envelope.data), version: Number(envelope.meta?.version ?? 0n) };
@@ -166,14 +174,11 @@ export function useSaveHomepageSettings() {
       return { value: toHomepageSettings(envelope.data), version: Number(envelope.meta?.version ?? 0n) };
     },
     onSuccess: async (saved) => {
-      queryClient.setQueryData([PANEL_HOMEPAGE_SETTINGS_PATH], saved);
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: PUBLIC_HOMEPAGE_QUERY_KEY }),
-        queryClient.invalidateQueries({ queryKey: PUBLIC_HOMEPAGE_CARDS_QUERY_KEY }),
-      ]);
+      queryClient.setQueryData(PANEL_HOMEPAGE_SETTINGS_QUERY_KEY, saved);
+      await invalidateQueryKeys(queryClient, PUBLIC_HOMEPAGE_QUERY_KEYS);
     },
     onError: async (error) => {
-      if (isConflictError(error)) await queryClient.invalidateQueries({ queryKey: [PANEL_HOMEPAGE_SETTINGS_PATH] });
+      if (isConflictError(error)) await queryClient.invalidateQueries({ queryKey: PANEL_HOMEPAGE_SETTINGS_QUERY_KEY });
     },
   });
 }

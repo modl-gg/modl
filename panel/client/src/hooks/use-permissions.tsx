@@ -2,16 +2,14 @@ import { useMemo, useCallback } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from './use-auth';
 import { PanelPermissionsResponseSchema } from '@proto/modl/v1/auth_pb.ts';
-import { buildRoleHierarchy, canModifyRole, canRemoveUser, type RoleHierarchyInfo } from '@/utils/role-hierarchy';
+import { SUPER_ADMIN_ROLE, buildRoleHierarchy, canRemoveUser, grantableRoles, hasHigherAuthority, type RoleDefinition } from '@/utils/role-hierarchy';
 import { protoFetch } from '@/lib/proto-fetch';
 import { RATE_LIMIT_AWARE_RETRY } from '@/lib/query-retry';
-import { PERMISSIONS, canViewPlayers } from '@/lib/permissions';
+import { PERMISSIONS, canAttachTicketsAtCreation, canViewPlayers } from '@/lib/permissions';
 import { shouldLoadSettingsData, type SettingsAccess, type SettingsData } from '@/lib/settings-access';
 import { useRoles } from '@/hooks/data/staff';
 
-export { PERMISSIONS };
-
-export const SUPER_ADMIN_ROLE = 'Super Admin';
+export { PERMISSIONS, SUPER_ADMIN_ROLE };
 
 const NO_PERMISSIONS: readonly string[] = [];
 
@@ -85,27 +83,20 @@ export function usePermissions() {
   const canAssignTickets = hasPermission(PERMISSIONS.TICKET_REPLY_ALL);
   const canAddPlayerNotes = hasPermission(PERMISSIONS.PLAYER_NOTE);
   const canModifyPunishments = hasPermission(PERMISSIONS.PUNISHMENT_MODIFY);
+  const canAttachTicketsToNewPunishment = useMemo(
+    () => user !== null && canAttachTicketsAtCreation(userPermissions),
+    [user, userPermissions]
+  );
 
   const { data: rolesData } = useRoles({ enabled: hasPermission(PERMISSIONS.ADMIN_STAFF_MANAGE_ROLES) });
 
   const roles = rolesData?.roles;
-  const roleHierarchy = useMemo(
-    () => (roles ? buildRoleHierarchy(roles) : new Map<string, RoleHierarchyInfo>()),
-    [roles]
-  );
+  const roleHierarchy = useMemo(() => buildRoleHierarchy(roles ?? []), [roles]);
 
-  const canModifyUserRole = (targetUserRole: string, newRole?: string, _targetUserId?: string): boolean => {
+  const canModifyUserRole = (targetUserRole: string): boolean => {
     if (!user) return false;
-    if (!newRole) {
-      if (isSuperAdmin && targetUserRole !== SUPER_ADMIN_ROLE) {
-        return true;
-      }
-      const currentRoleInfo = roleHierarchy.get(user.role);
-      const targetRoleInfo = roleHierarchy.get(targetUserRole);
-      if (!currentRoleInfo || !targetRoleInfo) return false;
-      return currentRoleInfo.order < targetRoleInfo.order;
-    }
-    return canModifyRole(user.role, targetUserRole, newRole, roleHierarchy);
+    if (isSuperAdmin && targetUserRole !== SUPER_ADMIN_ROLE) return true;
+    return hasHigherAuthority(user.role, targetUserRole, roleHierarchy);
   };
 
   const canRemoveStaffUser = (targetUserRole: string): boolean => {
@@ -115,6 +106,11 @@ export function usePermissions() {
 
   const canAssignStaffMinecraftPlayer = (targetUserRole: string): boolean =>
     isSuperAdmin || canModifyUserRole(targetUserRole);
+
+  const grantableRolesOf = useCallback(
+    <Role extends RoleDefinition>(candidates: readonly Role[]): Role[] => (user ? grantableRoles(user.role, candidates) : []),
+    [user]
+  );
 
   return {
     userPermissions,
@@ -135,9 +131,11 @@ export function usePermissions() {
     canAssignTickets,
     canAddPlayerNotes,
     canModifyPunishments,
+    canAttachTicketsToNewPunishment,
     canModifyUserRole,
     canRemoveStaffUser,
     canAssignStaffMinecraftPlayer,
+    grantableRolesOf,
     roleHierarchy,
   };
 }

@@ -18,6 +18,7 @@ interface ActionStyle {
 }
 
 const ACTION_STYLES: readonly ActionStyle[] = [
+  { matches: ['reduce'], variant: 'outline', icon: 'reduced' },
   { matches: ['pardon'], variant: 'success', icon: 'pardoned' },
   { matches: ['reject', 'denied'], variant: 'destructive', icon: 'rejected' },
   { matches: ['accept', 'fixed', 'completed', 'resolved'], variant: 'success', icon: 'accepted' },
@@ -25,8 +26,6 @@ const ACTION_STYLES: readonly ActionStyle[] = [
   { matches: ['duplicate'], variant: 'secondary', icon: 'generic' },
   { matches: ['escalat'], variant: 'outline', icon: 'escalated' },
 ];
-
-const REDUCED_DURATION_PATTERN = /reduced the punishment to (\d+) (\w+)/;
 
 export function humanizeActionLabel(action: string): string {
   return action.includes('_')
@@ -37,23 +36,12 @@ export function humanizeActionLabel(action: string): string {
     : action;
 }
 
-function reducedBadgeText(content: string, actionLabel: string, t: TFunction): string {
-  const durationMatch = REDUCED_DURATION_PATTERN.exec(content);
-  if (durationMatch) {
-    return t('ticket.badge.reducedTo', { value: durationMatch[1] ?? '', unit: durationMatch[2] ?? '' });
-  }
-  return content.includes('permanent') ? t('ticket.badge.madePermanent') : actionLabel;
-}
-
-export function actionBadgeOf(action: string, content: string, t: TFunction): ActionBadge {
+export function actionBadgeOf(action: string, t: TFunction): ActionBadge {
   const actionLabel = humanizeActionLabel(action);
   if (action === CLOSE_ACTION) {
     return { text: t('ticket.badge.closed'), variant: 'secondary', icon: 'closed' };
   }
   const actionLower = action.toLowerCase();
-  if (actionLower.includes('reduce')) {
-    return { text: reducedBadgeText(content, actionLabel, t), variant: 'outline', icon: 'reduced' };
-  }
   const style = ACTION_STYLES.find(({ matches }) => matches.some((match) => actionLower.includes(match)));
   return { text: actionLabel, variant: style?.variant ?? 'outline', icon: style?.icon ?? 'generic' };
 }

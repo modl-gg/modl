@@ -24,7 +24,10 @@ await test('plain http without a port uses port 80 on the same machine', () => {
 });
 
 await test('loopback urls only reach the same machine', () => {
-  for (const url of ['http://localhost:8080', 'http://127.0.0.1:8080', 'http://[::1]:8080']) {
+  const loopbackUrls = [
+    'http://localhost:8080', 'http://127.0.0.1:8080', 'http://[::1]:8080', 'http://0.0.0.0:8080', 'http://panel.localhost:8080',
+  ];
+  for (const url of loopbackUrls) {
     assert.deepEqual(planConnectionUrl('', url), { primary: url, sameMachine: null, loopbackOnly: true });
   }
 });

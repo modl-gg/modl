@@ -1,9 +1,8 @@
+import { useCallback } from 'react';
 import { keepPreviousData, queryOptions, useQuery, useMutation } from '@tanstack/react-query';
 import { create, type JsonObject } from '@bufbuild/protobuf';
-import { z } from 'zod';
 import { queryClient } from '../../lib/queryClient';
 import { useDebouncedValue } from '../use-debounced-value';
-import { apiFetch } from '@/lib/api';
 import i18n from '@/lib/i18n';
 import { protoFetch, protoSend, protoFetchOrNull } from '@/lib/proto-fetch';
 import { SimpleResponseSchema } from '@proto/modl/v1/common_pb.ts';
@@ -15,6 +14,7 @@ import {
   ModifyPunishmentTicketsRequestSchema,
   PunishmentResponseSchema,
   PunishmentPreviewResponseSchema,
+  PunishmentSearchResultsResponseSchema,
   type PanelCreatePunishmentRequest,
 } from '@proto/modl/v1/punishment_pb.ts';
 import { mapPunishment } from '@/lib/punishment-mapping';
@@ -34,36 +34,57 @@ import {
   PanelPunishmentTypesResponseSchema,
 } from '@proto/modl/v1/settings_pb.ts';
 import type { QueryGate } from './query-gate';
+import { PUNISHMENT_SUMMARY_QUERY_ROOTS } from './audit-query-keys';
+import {
+  PANEL_PUNISHMENTS_PATH,
+  activePunishmentSearchQueryKey,
+  linkedBansQueryKey,
+  punishmentQueryKey,
+} from './punishment-query-keys';
+import { PANEL_TICKETS_QUERY_ROOT } from './ticket-query-keys';
+import { PANEL_PLAYERS_PATH, playerQueryKey, punishmentPreviewQueryKey } from './player-query-keys';
+import { invalidateQueryKeys } from './invalidating-mutation';
+import { toAddReplyRequest, type TicketReplyInput } from './tickets';
 
 const ACTIVE_PUNISHMENT_SEARCH_MIN_LENGTH = 2;
 const ACTIVE_PUNISHMENT_SEARCH_DEBOUNCE_MS = 300;
 
-const activePunishmentSearchResultsSchema = z.array(z.object({
-  id: z.string(),
-  playerName: z.string().nullish(),
-  status: z.string().nullish(),
-  typeOrdinal: z.number().nullish(),
-}));
+export interface ActivePunishmentSearchResult {
+  readonly id: string;
+  readonly playerName: string | undefined;
+  readonly status: string;
+  readonly typeOrdinal: number;
+}
 
-export type ActivePunishmentSearchResult = z.infer<typeof activePunishmentSearchResultsSchema>[number];
+export type ActivePunishmentSearch =
+  | { readonly state: 'inactive' }
+  | { readonly state: 'pending' }
+  | { readonly state: 'failed'; readonly retry: () => void }
+  | { readonly state: 'settled'; readonly results: readonly ActivePunishmentSearchResult[] };
 
-const NO_ACTIVE_PUNISHMENTS: readonly ActivePunishmentSearchResult[] = [];
+const INACTIVE_ACTIVE_PUNISHMENT_SEARCH: ActivePunishmentSearch = { state: 'inactive' };
+const PENDING_ACTIVE_PUNISHMENT_SEARCH: ActivePunishmentSearch = { state: 'pending' };
+
+function invalidatePunishmentSummaries(): void {
+  void invalidateQueryKeys(queryClient, PUNISHMENT_SUMMARY_QUERY_ROOTS);
+}
 
 function invalidatePunishmentQueries(playerUuid: string, punishmentId: string): void {
-  void queryClient.invalidateQueries({ queryKey: ['/v1/panel/players', playerUuid] });
-  void queryClient.invalidateQueries({ queryKey: ['/v1/panel/players/punishments', punishmentId] });
+  void queryClient.invalidateQueries({ queryKey: playerQueryKey(playerUuid) });
+  void queryClient.invalidateQueries({ queryKey: punishmentQueryKey(punishmentId) });
+  invalidatePunishmentSummaries();
 }
 
 export function usePunishmentPreview(uuid: string | undefined, typeOrdinal: number | undefined, offenseLevel?: OffenseLevel) {
   return useQuery({
-    queryKey: ['/v1/panel/players', uuid, 'punishment-preview', typeOrdinal, offenseLevel ?? null],
+    queryKey: punishmentPreviewQueryKey(uuid, typeOrdinal, offenseLevel ?? null),
     queryFn: async () => {
       if (uuid === undefined || typeOrdinal === undefined) return null;
       const query = new URLSearchParams({ typeOrdinal: String(typeOrdinal) });
       if (offenseLevel !== undefined) query.set('offenseLevel', offenseLevel);
       return protoFetchOrNull(
         PunishmentPreviewResponseSchema,
-        `/v1/panel/players/${encodeURIComponent(uuid)}/punishments/preview?${query.toString()}`,
+        `${PANEL_PLAYERS_PATH}/${encodeURIComponent(uuid)}/punishments/preview?${query.toString()}`,
       );
     },
     enabled: uuid !== undefined && uuid !== '' && typeOrdinal !== undefined && isCustomPunishmentOrdinal(typeOrdinal),
@@ -76,8 +97,6 @@ function punishmentDataJson(data: PunishmentApplicationData): JsonObject {
     silent: data.silent,
     altBlocking: data.altBlocking,
     wipeAfterExpiry: data.wipeAfterExpiry,
-    banLinkedAccounts: data.banLinkedAccounts,
-    kickSameIP: data.kickSameIP,
     linkedBanId: data.linkedBanId,
   });
 }
@@ -108,16 +127,16 @@ export function useApplyPunishment() {
     mutationFn: async ({ uuid, request }: { uuid: string; request: PunishmentApplicationRequest }) => {
       return protoSend(
         'POST',
-        `/v1/panel/players/${encodeURIComponent(uuid)}/punishments`,
+        `${PANEL_PLAYERS_PATH}/${encodeURIComponent(uuid)}/punishments`,
         PanelCreatePunishmentRequestSchema,
         createPunishmentRequest(request),
         SimpleResponseSchema,
       );
     },
     onSuccess: (_data, variables) => {
-      void queryClient.invalidateQueries({ queryKey: ['/v1/panel/players', variables.uuid] });
-      void queryClient.invalidateQueries({ queryKey: ['/v1/panel/tickets'] });
-      void queryClient.invalidateQueries({ queryKey: ['/v1/panel/tickets/player', variables.uuid] });
+      void queryClient.invalidateQueries({ queryKey: playerQueryKey(variables.uuid) });
+      void queryClient.invalidateQueries({ queryKey: PANEL_TICKETS_QUERY_ROOT });
+      invalidatePunishmentSummaries();
     }
   });
 }
@@ -138,22 +157,31 @@ export function useModifyPunishment() {
       modificationType,
       reason,
       newDuration,
-      appealTicketId
+      appealTicketId,
+      appealReply
     }: {
       uuid: string,
       punishmentId: string,
       modificationType: string,
-      reason: string,
+      reason?: string | undefined,
       newDuration?: { value: number; unit: string } | undefined,
-      appealTicketId?: string | undefined
+      appealTicketId?: string | undefined,
+      appealReply?: TicketReplyInput | undefined
     }) => {
       const request = create(PanelAddModificationRequestSchema, {
-        type: modificationType,
-        reason
+        type: modificationType
       });
+
+      if (reason !== undefined) {
+        request.reason = reason;
+      }
 
       if (appealTicketId) {
         request.appealTicketId = appealTicketId;
+      }
+
+      if (appealReply !== undefined) {
+        request.appealReply = toAddReplyRequest(appealReply);
       }
 
       if ((modificationType === 'MANUAL_DURATION_CHANGE' || modificationType === 'APPEAL_DURATION_CHANGE') && newDuration) {
@@ -162,7 +190,7 @@ export function useModifyPunishment() {
 
       return protoSend(
         'POST',
-        `/v1/panel/players/${encodeURIComponent(uuid)}/punishments/${encodeURIComponent(punishmentId)}/modifications`,
+        `${PANEL_PLAYERS_PATH}/${encodeURIComponent(uuid)}/punishments/${encodeURIComponent(punishmentId)}/modifications`,
         PanelAddModificationRequestSchema,
         request,
         SimpleResponseSchema,
@@ -170,6 +198,9 @@ export function useModifyPunishment() {
     },
     onSuccess: (_data, variables) => {
       invalidatePunishmentQueries(variables.uuid, variables.punishmentId);
+      if (variables.appealTicketId !== undefined) {
+        void queryClient.invalidateQueries({ queryKey: PANEL_TICKETS_QUERY_ROOT });
+      }
     }
   });
 }
@@ -191,7 +222,7 @@ export function useAddPunishmentNote() {
 
       return protoSend(
         'POST',
-        `/v1/panel/players/${encodeURIComponent(uuid)}/punishments/${encodeURIComponent(punishmentId)}/notes`,
+        `${PANEL_PLAYERS_PATH}/${encodeURIComponent(uuid)}/punishments/${encodeURIComponent(punishmentId)}/notes`,
         PanelAddPunishmentNoteRequestSchema,
         request,
         SimpleResponseSchema,
@@ -234,7 +265,7 @@ export function useAddPunishmentEvidence() {
 
       return protoSend(
         'POST',
-        `/v1/panel/players/${encodeURIComponent(uuid)}/punishments/${encodeURIComponent(punishmentId)}/evidence`,
+        `${PANEL_PLAYERS_PATH}/${encodeURIComponent(uuid)}/punishments/${encodeURIComponent(punishmentId)}/evidence`,
         PanelAddEvidenceRequestSchema,
         request,
         SimpleResponseSchema,
@@ -270,7 +301,7 @@ export function useModifyPunishmentTickets() {
 
       return protoSend(
         'POST',
-        `/v1/panel/players/${encodeURIComponent(uuid)}/punishments/${encodeURIComponent(punishmentId)}/tickets`,
+        `${PANEL_PLAYERS_PATH}/${encodeURIComponent(uuid)}/punishments/${encodeURIComponent(punishmentId)}/tickets`,
         ModifyPunishmentTicketsRequestSchema,
         request,
         SimpleResponseSchema,
@@ -278,43 +309,53 @@ export function useModifyPunishmentTickets() {
     },
     onSuccess: (_data, variables) => {
       invalidatePunishmentQueries(variables.uuid, variables.punishmentId);
-      void queryClient.invalidateQueries({ queryKey: ['/v1/panel/tickets'] });
-      void queryClient.invalidateQueries({ queryKey: ['/v1/panel/tickets/player', variables.uuid] });
+      void queryClient.invalidateQueries({ queryKey: PANEL_TICKETS_QUERY_ROOT });
     }
   });
 }
 
-async function searchActivePunishments(query: string): Promise<ActivePunishmentSearchResult[]> {
-  const response = await apiFetch(`/v1/panel/players/punishments/search?q=${encodeURIComponent(query)}&activeOnly=true`);
-  if (!response.ok) {
-    return [];
-  }
-  const results = activePunishmentSearchResultsSchema.safeParse(await response.json());
-  return results.success ? results.data : [];
+async function searchActivePunishments(query: string, signal: AbortSignal): Promise<ActivePunishmentSearchResult[]> {
+  const response = await protoFetch(
+    PunishmentSearchResultsResponseSchema,
+    `${PANEL_PUNISHMENTS_PATH}/search?q=${encodeURIComponent(query)}&activeOnly=true`,
+    { signal },
+  );
+  return response.results.map((result) => ({
+    id: result.id,
+    playerName: result.playerName,
+    status: result.status,
+    typeOrdinal: result.typeOrdinal,
+  }));
 }
 
-export function useActivePunishmentSearch(query: string): readonly ActivePunishmentSearchResult[] {
+export function useActivePunishmentSearch(query: string): ActivePunishmentSearch {
   const trimmedQuery = query.trim();
   const debouncedQuery = useDebouncedValue(trimmedQuery, ACTIVE_PUNISHMENT_SEARCH_DEBOUNCE_MS);
   const enabled = trimmedQuery.length >= ACTIVE_PUNISHMENT_SEARCH_MIN_LENGTH
     && debouncedQuery.length >= ACTIVE_PUNISHMENT_SEARCH_MIN_LENGTH;
-  const { data } = useQuery({
-    queryKey: ['/v1/panel/players/punishments', 'search', debouncedQuery],
-    queryFn: async () => searchActivePunishments(debouncedQuery),
+  const search = useQuery({
+    queryKey: activePunishmentSearchQueryKey(debouncedQuery),
+    queryFn: async ({ signal }) => searchActivePunishments(debouncedQuery, signal),
     enabled,
     placeholderData: keepPreviousData,
   });
-  return enabled ? data ?? NO_ACTIVE_PUNISHMENTS : NO_ACTIVE_PUNISHMENTS;
+  const { refetch } = search;
+  const retry = useCallback(() => { void refetch(); }, [refetch]);
+
+  if (!enabled) return INACTIVE_ACTIVE_PUNISHMENT_SEARCH;
+  if (search.isError && search.data === undefined) return { state: 'failed', retry };
+  if (search.data === undefined) return PENDING_ACTIVE_PUNISHMENT_SEARCH;
+  return { state: 'settled', results: search.data };
 }
 
 export function usePunishmentById(punishmentId: string | null) {
   return useQuery({
-    queryKey: ['/v1/panel/players/punishments', punishmentId],
+    queryKey: punishmentQueryKey(punishmentId),
     queryFn: async () => {
       if (!punishmentId) return null;
       const response = await protoFetchOrNull(
         PunishmentResponseSchema,
-        `/v1/panel/players/punishments/${punishmentId}`,
+        `${PANEL_PUNISHMENTS_PATH}/${encodeURIComponent(punishmentId)}`,
       );
       return response ? mapPunishment(response) : null;
     },
@@ -325,12 +366,12 @@ export function usePunishmentById(punishmentId: string | null) {
 
 export function useLinkedBansForPunishment(punishmentId: string | null) {
   return useQuery({
-    queryKey: ['/v1/panel/players/punishments', punishmentId, 'linked-bans'],
+    queryKey: linkedBansQueryKey(punishmentId),
     queryFn: async () => {
       if (!punishmentId) return [];
       const response = await protoFetchOrNull(
         PanelLinkedBansResponseSchema,
-        `/v1/panel/players/punishments/${encodeURIComponent(punishmentId)}/linked-bans`,
+        `${PANEL_PUNISHMENTS_PATH}/${encodeURIComponent(punishmentId)}/linked-bans`,
       );
       return response?.linkedBans ?? [];
     },

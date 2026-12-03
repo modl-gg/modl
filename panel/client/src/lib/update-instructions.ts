@@ -72,6 +72,9 @@ function blockedInstructions(release: InstructionRelease): UpdateInstruction[] {
 }
 
 export function updateInstructions(deployment: InstructionDeployment, release: InstructionRelease): UpdateInstruction[] {
+  if (release.availability === 'upgradePath') {
+    return blockedInstructions(release);
+  }
   if (deployment === 'docker' || release.availability === 'docker') {
     return dockerInstructions(release);
   }

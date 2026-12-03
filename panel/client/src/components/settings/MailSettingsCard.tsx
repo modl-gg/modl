@@ -27,6 +27,7 @@ import {
 } from '@/hooks/data/settings';
 import { trimmedEmail } from '@/lib/form-schemas';
 import { optionalField } from '@/lib/defined-fields';
+import { needsPasswordEntry } from '@/lib/mail-password-reuse';
 import { useBeforeContinue, useContinueReady } from '@/hooks/use-before-continue';
 import { useSettingsSaveSource } from './save/settings-save-scope';
 
@@ -64,14 +65,6 @@ function isValidPort(value: string): boolean {
   return port >= MIN_PORT && port <= MAX_PORT;
 }
 
-function storedPasswordStillApplies(values: { host: string; port: string; username: string }, stored: MailSettingsState): boolean {
-  const settings = stored.settings;
-  return settings !== null
-    && values.host.trim() === settings.host
-    && Number(values.port) === settings.port
-    && values.username.trim() === settings.username;
-}
-
 function useMailSchema(stored: MailSettingsState) {
   const { t } = useTranslation();
   return useMemo(() => z.object({
@@ -82,7 +75,7 @@ function useMailSchema(stored: MailSettingsState) {
     from: trimmedEmail(t('settings.mail.fromInvalid')),
     starttls: z.boolean(),
   }).superRefine((values, context) => {
-    if (stored.passwordSet && values.password.length === 0 && !storedPasswordStillApplies(values, stored)) {
+    if (values.password.length === 0 && needsPasswordEntry({ ...values, port: Number(values.port) }, stored)) {
       context.addIssue({ code: 'custom', path: ['password'], message: t('settings.mail.passwordRequired') });
     }
   }), [t, stored]);
@@ -160,6 +153,10 @@ function MailSettingsForm({ state }: { state: MailSettingsState }) {
     const failure = classifyMailSaveFailure(error);
     if (failure.kind === 'refused') {
       setFeedback({ kind: 'failure', titleKey: 'settings.mail.saveRefused', reason: failure.reason, detail: failure.detail });
+      return;
+    }
+    if (failure.kind === 'password-required') {
+      form.setError('password', { type: 'server', message: t('settings.mail.passwordRequired') }, { shouldFocus: true });
       return;
     }
     setFeedback({ kind: 'error', messageKey: failure.kind === 'managed-by-config' ? 'settings.mail.managedNow' : 'settings.mail.saveFailed' });

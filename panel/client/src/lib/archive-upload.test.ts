@@ -102,3 +102,14 @@ await test('an aborted upload sends nothing more', async () => {
   await assert.rejects(upload(plan(5 * MEBIBYTE), abortingSend, controller.signal), { name: 'AbortError' });
   assert.equal(sent.length, 1);
 });
+
+await test('an abort that lands with a 429 ends the upload at once', async () => {
+  const controller = new AbortController();
+  const abortingSend: ChunkSender<UploadProgress> = async () => {
+    controller.abort();
+    return Promise.resolve({ status: 429, retryAfterSeconds: 60, state: null });
+  };
+  const started = performance.now();
+  await assert.rejects(upload(plan(MEBIBYTE), abortingSend, controller.signal), { name: 'AbortError' });
+  assert.ok(performance.now() - started < 1_000);
+});

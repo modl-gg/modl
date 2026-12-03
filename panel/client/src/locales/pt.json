@@ -112,8 +112,6 @@
     "sending": "Enviando...",
     "sendCode": "Enviar código de verificação",
     "change": "Alterar",
-    "passkeyTab": "Chave de acesso",
-    "emailCodeTab": "Código por E-mail",
     "verificationCode": "Código de Verificação",
     "verificationCodePlaceholder": "000000",
     "verificationCodeDesc": "Insira o código de 6 dígitos enviado para o seu e-mail.",
@@ -285,7 +283,8 @@
       "articleDeleteFailed": "Não foi possível excluir o artigo.",
       "editCategory": "Editar categoria",
       "hiddenArticle": "Oculto",
-      "noCategories": "Nenhuma categoria ainda."
+      "noCategories": "Nenhuma categoria ainda.",
+      "loadFailed": "Não foi possível carregar as categorias da base de conhecimento."
     },
     "passkey": {
       "passkeys": "Chaves de Acesso (Passkeys)",
@@ -297,6 +296,7 @@
       "registerFailed": "Não foi possível registrar a chave de acesso.",
       "renameFailed": "Não foi possível renomear a chave de acesso.",
       "removeFailed": "Não foi possível remover a chave de acesso.",
+      "limitReached": "O limite de chaves de acesso foi atingido. Remova uma primeiro.",
       "never": "Nunca",
       "addedDate": "Adicionada em {{date}}",
       "lastUsed": "Último uso em {{date}}",
@@ -455,6 +455,9 @@
       "required": "Obrigatório",
       "options": "Opções",
       "addOptionPlaceholder": "Adicionar opção...",
+      "addOption": "Adicionar opção",
+      "removeOption": "Remover opção {{n}}",
+      "optionN": "Opção {{n}}",
       "editSection": "Editar Seção",
       "addSection": "Adicionar Seção",
       "sectionTitle": "Título da Seção",
@@ -514,6 +517,7 @@
       "punishmentTypeOption": "{{name}} ({{category}})"
     },
     "webhook": {
+      "loadFailed": "Não foi possível carregar as configurações do webhook.",
       "testFailedDesc": "Não foi possível enviar a mensagem de teste para o webhook do Discord.",
       "enableWebhook": "Webhook do Discord",
       "test": "Testar Webhook",
@@ -565,6 +569,13 @@
       "hideUrl": "Ocultar URL do webhook",
       "removeField": "Remover campo",
       "useColor": "Cor {{color}}",
+      "sample": {
+        "ticketTitle": "Problemas de login",
+        "ticketType": "Suporte",
+        "punishmentType": "Banimento temporário",
+        "punishmentReason": "Griefing contra outros jogadores",
+        "auditAction": "{{type}} aplicado a {{player}}"
+      },
       "removeWebhookUrlTitle": "Remover a URL do webhook?",
       "removeWebhookUrlDesc": "As mensagens no Discord param assim que você salvar."
     },
@@ -857,8 +868,6 @@
       "fieldDescriptionPlaceholder": "Texto de ajuda para este campo",
       "section": "Seção",
       "selectSection": "Selecione a seção",
-      "dropdownOptions": "Opções do Menu Suspenso",
-      "multipleChoiceOptions": "Opções de Múltipla Escolha",
       "optionNavigationDesc": "Configure qual seção mostrar quando cada opção for selecionada.",
       "noNavigation": "Sem navegação",
       "updateField": "Atualizar Campo",
@@ -1140,6 +1149,9 @@
         "DATABASE_NOT_REACHED_AT_START": "O novo banco de dados não estava acessível quando o modl reiniciou, então o modl continuou no anterior ({{detail}}).",
         "DATABASE_IMPORT_RUNNING": "Aguarde a importação terminar e mova novamente.",
         "DATABASE_STORAGE_MOVING": "Aguarde os arquivos enviados serem movidos e mova novamente.",
+        "DATABASE_UPDATE_INSTALLING": "Aguarde a atualização ser instalada e mova novamente.",
+        "DATABASE_MOVE_RUNNING": "O banco de dados já está sendo movido.",
+        "DATABASE_RESTART_NOT_ACKNOWLEDGED": "Confirme que você vai reiniciar o modl para concluir a mudança.",
         "DATABASE_COPY_MISSING_AT_START": "O novo banco de dados não tinha mais a cópia quando o modl reiniciou, então o modl continuou no anterior ({{detail}})."
       },
       "moveConfirmExit": "As alterações ficam pausadas enquanto o modl copia tudo para {{target}}; depois o modl encerra e a política de reinício do contêiner o inicia no novo banco de dados. O banco de dados atual é mantido sem alterações.",
@@ -1271,8 +1283,7 @@
     "recentTickets": {
       "title": "Tickets Abertos Recentemente",
       "empty": "Nenhum ticket recente para exibir",
-      "priorityHigh": "Alta",
-      "priorityUrgent": "Urgente"
+      "priorityHigh": "Alta"
     },
     "recentPunishments": {
       "title": "Punições Aplicadas Recentemente",
@@ -1293,6 +1304,7 @@
     "title": "Tickets",
     "searchTickets": "Buscar tickets...",
     "noTickets": "Nenhum ticket corresponde aos seus filtros atuais.",
+    "listLoadFailed": "Não foi possível carregar os tickets.",
     "label": "Etiqueta",
     "assignee": "Responsável",
     "unassigned": "Não atribuído",
@@ -1374,7 +1386,14 @@
       "unknownPunishment": "Punição desconhecida",
       "appliedAutomatically": "A sugestão da IA foi aplicada automaticamente",
       "appliedByStaff": "A sugestão da IA foi aplicada pela equipe",
-      "dismissedStatus": "A sugestão da IA foi descartada"
+      "dismissedStatus": "A sugestão da IA foi descartada",
+      "errors": {
+        "handled": "Esta sugestão da IA já foi aplicada ou descartada.",
+        "closed": "Este ticket já está fechado.",
+        "missing": "Este ticket não tem nenhuma sugestão da IA.",
+        "typeIneligible": "O tipo de punição sugerido não está ativado para sugestões da IA.",
+        "playerInvalid": "O jogador denunciado não é válido."
+      }
     },
     "appeal": {
       "attachedReports": "Denúncias anexadas",
@@ -1391,7 +1410,8 @@
       "type": "Tipo",
       "missingTarget": "Esta apelação não está vinculada a nenhuma punição, então a decisão não pode ser aplicada.",
       "approvalNeedsPardon": "Para aprovar uma apelação, é necessária a permissão para perdoar punições.",
-      "reductionNeedsPardon": "Para reduzir uma punição, são necessárias as permissões para alterar a duração e para perdoar punições."
+      "reductionNeedsPardon": "Para reduzir uma punição, são necessárias as permissões para alterar a duração e para perdoar punições.",
+      "reductionNotShorter": "Uma redução deve fazer a punição terminar mais cedo."
     },
     "assignment": {
       "assigned": "Atribuído",
@@ -1404,9 +1424,7 @@
     },
     "avatarAlt": "Avatar de {{name}}",
     "badge": {
-      "closed": "Fechado",
-      "madePermanent": "Tornada permanente",
-      "reducedTo": "Reduzida para {{value}} {{unit}}"
+      "closed": "Fechado"
     },
     "chatLog": {
       "title_one": "Registro do chat ({{count}} mensagem)",
@@ -1447,8 +1465,7 @@
       "title": "Punir {{player}}"
     },
     "reduce": {
-      "invalidDuration": "Insira uma duração maior que zero ou torne a punição permanente.",
-      "permanentBan": "Banimento permanente"
+      "invalidDuration": "Insira uma duração maior que zero."
     },
     "removeFile": "Remover {{name}}",
     "reopen": {
@@ -1666,11 +1683,6 @@
     "notFound": {
       "title": "Página Não Encontrada",
       "returnHome": "Voltar para o Início"
-    },
-    "rateLimit": {
-      "title": "Limite de Taxa Excedido",
-      "wait": "Aguarde {{time}}",
-      "returnToDashboard": "Voltar ao Painel"
     },
     "verify": {
       "title": "Verificação de Equipe",
@@ -1984,6 +1996,9 @@
           "storageNotOwned": "O armazenamento de arquivos pertence a outra instalação do modl.",
           "wrongState": "A importação mudou. Recarregue a página.",
           "uploadOffset": "O envio saiu de sincronia. Continue-o.",
+          "uploadIncomplete": "O envio não está completo. Continue-o.",
+          "chunkTooLarge": "Uma parte do envio era grande demais. Tente novamente.",
+          "notFound": "A importação não existe mais. Recarregue a página.",
           "unknown": "Algo deu errado. Tente novamente."
         },
         "issues": {
@@ -2273,6 +2288,7 @@
     },
     "durationAmountPlaceholder": "Quantidade (0 para permanente)",
     "linkedBans": "Banimentos vinculados",
+    "linkedBansLoadFailed": "Não foi possível carregar os banimentos vinculados.",
     "newDurationValue": "Nova duração: {{duration}}",
     "notePlaceholder": "Digite sua nota aqui...",
     "punishmentIdLabel": "ID: {{id}}",
@@ -2329,9 +2345,6 @@
     "days": "Dias",
     "weeks": "Semanas",
     "months": "Meses",
-    "kickSameIp": "Expulsar jogadores com o mesmo IP",
-    "banLinkedAccounts": "Banir contas vinculadas",
-    "wipeAccount": "Limpar conta após a expiração",
     "searchToLink": "Buscar punição para vincular",
     "altBlocking": "Bloqueio de contas secundárias",
     "altBlockingDesc": "Impede a conexão de contas alternativas",
@@ -2350,6 +2363,7 @@
     "missingInfo": "Informações ausentes",
     "selectCategory": "Selecione uma categoria de punição.",
     "selectSeverityLevel": "Selecione um nível de gravidade.",
+    "selectLinkedBan": "Selecione o banimento a vincular.",
     "invalidDuration": "Duração inválida",
     "invalidDurationDesc": "Informe uma duração maior que 0 ou selecione 'Permanente'.",
     "invalidType": "Tipo de punição inválido",
@@ -2453,12 +2467,8 @@
     "uploading": "Enviando...",
     "attachFiles": "Anexar arquivos",
     "uploadFiles": "Enviar arquivos",
-    "uploadingFiles": "Enviando arquivos...",
-    "dragAndDrop": "Arraste e solte arquivos aqui, ou clique para selecionar arquivos",
-    "maxFiles": "Máximo de {{count}} arquivos, até {{size}} cada",
     "attachmentRemoved": "Anexo removido",
     "attachmentRemovedDesc": "{{name}} foi removido desta sessão.",
-    "attachmentsNotAvailable": "Anexos de arquivos não estão disponíveis. O armazenamento de mídia não está configurado.",
     "attachments": "Anexos",
     "storageUnavailable": "O armazenamento de mídia não está disponível. Verifique as configurações de armazenamento na configuração do servidor.",
     "removeAttachment": "Remover anexo",
@@ -2491,7 +2501,6 @@
     "notFoundDesc": "Este ticket não existe ou você não tem acesso a ele.",
     "verificationRequired": "Verificação necessária",
     "verificationRequiredDesc": "Este ticket requer verificação de e-mail para acesso.",
-    "codeSentTo": "Um código de verificação foi enviado para {{email}}.",
     "codeSent": "Código enviado",
     "codeSentDesc": "Verifique seu e-mail para obter o código de verificação.",
     "codeFailed": "Não foi possível enviar o código",
@@ -2517,7 +2526,6 @@
     "linkMinecraftAccount": "Vincular sua conta Minecraft",
     "staffBadge": "Equipe",
     "systemBadge": "Sistema",
-    "unverifiedBadge": "NÃO VERIFICADO",
     "replyLabel": "Resposta",
     "sendReply": "Enviar resposta",
     "selectedFile": "Arquivo selecionado: {{name}} (será enviado ao submeter)",
@@ -2525,11 +2533,22 @@
     "submitting": "Enviando...",
     "noSubject": "Sem Assunto",
     "defaultCategory": "Suporte",
-    "downloadFile": "Baixar {{name}}",
-    "unverifiedExplanation": "Esta resposta foi enviada de um navegador ou dispositivo diferente do criador original do ticket, ou os dados do navegador foram apagados. Pode ser a mesma pessoa usando outro dispositivo ou uma tentativa de se passar pelo criador original do ticket."
+    "downloadFile": "Baixar {{name}}"
   },
   "appeals": {
+    "validation": {
+      "required": "{{label}} é obrigatório",
+      "tooShort_one": "{{label}} deve ter pelo menos {{count}} caractere",
+      "tooShort_other": "{{label}} deve ter pelo menos {{count}} caracteres",
+      "mustBeChecked": "{{label}} deve estar marcado",
+      "selectAtLeastOne": "Selecione pelo menos uma opção para {{label}}",
+      "explanationTooShort_one": "Forneça uma explicação detalhada (pelo menos {{count}} caractere)",
+      "explanationTooShort_other": "Forneça uma explicação detalhada (pelo menos {{count}} caracteres)",
+      "banIdTooShort_one": "O ID do banimento deve ter pelo menos {{count}} caractere",
+      "banIdTooShort_other": "O ID do banimento deve ter pelo menos {{count}} caracteres"
+    },
     "punishmentNotStarted": "Esta punição ainda não começou e não pode ser apelada.",
+    "lookupFailed": "Não foi possível carregar os detalhes da apelação. Tente novamente.",
     "cannotAppeal": "Não é possível apelar desta punição",
     "cannotAppealDesc": "Este tipo de punição não é elegível para apelação. Entre em contato com o suporte se achar que isso é um erro.",
     "cannotAppealInactive": "Não é possível apelar de punição inativa",
@@ -2559,7 +2578,6 @@
     "appealStatus": "Status da apelação",
     "appealIdLabel": "ID da apelação",
     "submittedLabel": "Enviado",
-    "lastUpdateLabel": "Última atualização",
     "appealApproved": "Apelação aprovada",
     "appealApprovedDesc": "Sua punição foi removida ou reduzida.",
     "repliesLocked": "Respostas bloqueadas",
@@ -2695,9 +2713,6 @@
     "media": "Mídia",
     "viewFullSize": "Ver em tamanho real",
     "openInNewTab": "Abrir em nova aba",
-    "bold": "Negrito",
-    "italic": "Itálico",
-    "link": "Link",
     "enterContent": "Digite o conteúdo...",
     "editorLabel": "Editor de conteúdo Markdown",
     "supportedNotice": "Markdown é suportado.",
@@ -2724,7 +2739,7 @@
       "backup": "Primeiro é feito um backup do banco de dados. Se a nova versão não iniciar, o modl volta para {{version}} e restaura o backup.",
       "backupDisabled": "Os backups antes das atualizações estão desativados. Uma atualização com falha pode exigir seu próprio backup.",
       "pluginTitle": "Atualize cada servidor Minecraft",
-      "pluginWarning": "Os servidores abaixo recusam logins até que o plugin modl deles use {{line}}.x.",
+      "pluginWarning": "Os servidores abaixo recusam logins até que o plugin modl deles use {{versions}}.",
       "acknowledge": "Vou atualizar o plugin em cada servidor",
       "confirm": "Atualizar e reiniciar"
     },
@@ -2751,6 +2766,7 @@
       "notInstallable": "Esta atualização não pode ser instalada pelo painel. Siga as instruções.",
       "acknowledgementRequired": "Confirme que você vai atualizar o plugin em cada servidor.",
       "inProgress": "Uma atualização já está sendo instalada.",
+      "databaseMoving": "O banco de dados está sendo movido. Atualize o modl quando a movimentação terminar.",
       "generic": "Algo deu errado com a atualização. Tente novamente mais tarde."
     }
   },
@@ -2835,6 +2851,7 @@
       "notes": "Notas",
       "submit": "Enviar rótulos",
       "submitFailed": "Não foi possível enviar os rótulos.",
+      "alreadyLabeled": "Outra pessoa já rotulou este replay",
       "range": "{{start}} a {{end}}",
       "discardTitle": "Descartar seus rótulos?",
       "discardDescription": "Os rótulos que você não enviou serão perdidos.",

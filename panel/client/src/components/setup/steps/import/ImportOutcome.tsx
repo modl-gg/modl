@@ -11,9 +11,10 @@ import {
   useResumeImport,
   type ImportState,
 } from '@/hooks/data/hosted-import';
+import { apiErrorCode } from '@/lib/http-error';
 import { ImportCounts, ImportIssues } from './ImportIssues';
 import { ImportProgress } from './ImportTransfer';
-import { reasonKey } from './import-labels';
+import { errorKey, reasonKey } from './import-labels';
 
 const FOLLOW_UP_KEYS: Readonly<Record<string, string>> = {
   apiKey: 'pages.setup.import.followUp.apiKey',
@@ -44,6 +45,7 @@ export function ImportPaused({ state }: { state: ImportState }) {
   const abandon = useAbandonImport();
   const finish = useFinishImport();
   const [confirming, setConfirming] = useState<PausedExit | null>(null);
+  const failure = resume.error ?? abandon.error ?? finish.error;
   return (
     <div className="space-y-3">
       <ImportProgress state={state} />
@@ -77,6 +79,7 @@ export function ImportPaused({ state }: { state: ImportState }) {
           </Button>
         </div>
       )}
+      {failure !== null && <Notice variant="error" announce>{t(errorKey(apiErrorCode(failure)))}</Notice>}
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient, type InfiniteData, type QueryClient } from '@tanstack/react-query';
 import { create } from '@bufbuild/protobuf';
 import { timestampDate, type Timestamp } from '@bufbuild/protobuf/wkt';
 import {
@@ -22,6 +22,7 @@ import {
 } from '@proto/modl/v1/hosted_import_pb.ts';
 import { protoFetch, protoSend } from '@/lib/proto-fetch';
 import { optionalField } from '@/lib/defined-fields';
+import { importSettled } from '@/lib/import-settlement';
 
 export const IMPORT_PATH = '/v1/panel/setup/import';
 const IMPORT_QUERY_KEY = [IMPORT_PATH] as const;
@@ -163,6 +164,11 @@ export interface StaffCandidate {
   blockedCode: string;
 }
 
+interface StaffCandidatePage {
+  staff: StaffCandidate[];
+  nextCursor: string | undefined;
+}
+
 export interface ImportReportView {
   status: ImportStatusId;
   exportId: string;
@@ -255,11 +261,27 @@ export function isImportInProgress(state: ImportState | undefined): boolean {
   return state !== undefined && IN_PROGRESS.has(state.status);
 }
 
+function refreshAfterSettlement(queryClient: QueryClient, next: ImportState): void {
+  const previous = queryClient.getQueryData<ImportState>(IMPORT_QUERY_KEY);
+  if (importSettled(previous?.status, next.status)) {
+    void queryClient.invalidateQueries({ predicate: (query) => query.queryKey[0] !== IMPORT_PATH });
+  }
+}
+
+function recordImportState(queryClient: QueryClient, next: ImportState): void {
+  refreshAfterSettlement(queryClient, next);
+  queryClient.setQueryData(IMPORT_QUERY_KEY, next);
+}
+
 export function useHostedImport({ enabled = true }: { enabled?: boolean } = {}) {
   return useQuery({
     queryKey: IMPORT_QUERY_KEY,
     enabled,
-    queryFn: async () => toState(await protoFetch(HostedImportStateSchema, IMPORT_PATH)),
+    queryFn: async ({ client }) => {
+      const next = toState(await protoFetch(HostedImportStateSchema, IMPORT_PATH));
+      refreshAfterSettlement(client, next);
+      return next;
+    },
     refetchInterval: (query) => (query.state.data && POLLED.has(query.state.data.status) ? ACTIVE_POLL_MS : false),
     refetchIntervalInBackground: false,
     retry: 1,
@@ -294,12 +316,17 @@ export function useHostedImportPreview(enabled: boolean) {
   });
 }
 
-export function useHostedImportStaff(enabled: boolean, cursor: string) {
-  return useQuery({
-    queryKey: [STAFF_QUERY_KEY, cursor],
+function flattenStaffPages(data: InfiniteData<StaffCandidatePage>): StaffCandidate[] {
+  return data.pages.flatMap((page) => page.staff);
+}
+
+export function useHostedImportStaff(enabled: boolean) {
+  return useInfiniteQuery({
+    queryKey: [STAFF_QUERY_KEY],
     enabled,
-    queryFn: async () => {
-      const page = await protoFetch(HostedImportStaffPageSchema, `${STAFF_QUERY_KEY}?cursor=${encodeURIComponent(cursor)}`);
+    initialPageParam: '',
+    queryFn: async ({ pageParam }): Promise<StaffCandidatePage> => {
+      const page = await protoFetch(HostedImportStaffPageSchema, `${STAFF_QUERY_KEY}?cursor=${encodeURIComponent(pageParam)}`);
       return {
         staff: page.staff.map((candidate): StaffCandidate => ({
           sourceId: candidate.sourceId,
@@ -311,9 +338,11 @@ export function useHostedImportStaff(enabled: boolean, cursor: string) {
           selectable: candidate.selectable,
           blockedCode: candidate.blockedCode,
         })),
-        nextCursor: page.nextCursor,
+        nextCursor: page.nextCursor === '' ? undefined : page.nextCursor,
       };
     },
+    getNextPageParam: (lastPage) => lastPage.nextCursor,
+    select: flattenStaffPages,
     staleTime: 60_000,
   });
 }
@@ -347,8 +376,11 @@ function useImportMutation<Input>(send: (input: Input) => Promise<HostedImportSt
   return useMutation({
     mutationFn: async (input: Input) => toState(await send(input)),
     onSuccess: (state) => {
-      queryClient.setQueryData(IMPORT_QUERY_KEY, state);
+      recordImportState(queryClient, state);
       void queryClient.invalidateQueries({ queryKey: PREVIEW_QUERY_KEY });
+    },
+    onError: () => {
+      void queryClient.invalidateQueries({ queryKey: IMPORT_QUERY_KEY });
     },
   });
 }
@@ -404,18 +436,13 @@ export function useStartImport() {
         retention: RETENTION_CHOICES[input.retention],
         confirmed: true,
       }), HostedImportStateSchema)),
-    onSuccess: (state) => queryClient.setQueryData(IMPORT_QUERY_KEY, state),
+    onSuccess: (state) => {
+      recordImportState(queryClient, state);
+    },
   });
 }
 
 export function useImportUploadProgress() {
   const queryClient = useQueryClient();
   return (state: HostedImportState) => queryClient.setQueryData(IMPORT_QUERY_KEY, toState(state));
-}
-
-export function useInvalidateAfterImport() {
-  const queryClient = useQueryClient();
-  return () => {
-    void queryClient.invalidateQueries();
-  };
 }

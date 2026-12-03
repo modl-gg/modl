@@ -81,7 +81,7 @@ export function PasswordLoginForm({ onSignedIn }: { onSignedIn: () => void }) {
             variant="outline"
             className="w-full"
             disabled={passkey.pending}
-            onClick={() => { void passkey.signIn(form.getValues().email.trim()); }}
+            onClick={() => { void passkey.signIn(); }}
           >
             {t('auth.signInPasskey')}
           </Button>

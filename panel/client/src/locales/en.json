@@ -112,8 +112,6 @@
     "sending": "Sending...",
     "sendCode": "Send code",
     "change": "Change",
-    "passkeyTab": "Passkey",
-    "emailCodeTab": "Email code",
     "verificationCode": "Verification code",
     "verificationCodePlaceholder": "000000",
     "verificationCodeDesc": "Enter the 6-digit code sent to your email.",
@@ -285,7 +283,8 @@
       "articleDeleteFailed": "Could not delete the article.",
       "editCategory": "Edit category",
       "hiddenArticle": "Hidden",
-      "noCategories": "No categories yet."
+      "noCategories": "No categories yet.",
+      "loadFailed": "Could not load the knowledge base categories."
     },
     "passkey": {
       "passkeys": "Passkeys",
@@ -297,6 +296,7 @@
       "registerFailed": "Could not register the passkey.",
       "renameFailed": "Could not rename the passkey.",
       "removeFailed": "Could not remove the passkey.",
+      "limitReached": "The limit of passkeys is reached. Remove one first.",
       "never": "Never",
       "addedDate": "Added {{date}}",
       "lastUsed": "Last used {{date}}",
@@ -455,6 +455,9 @@
       "required": "Required",
       "options": "Options",
       "addOptionPlaceholder": "Add option...",
+      "addOption": "Add option",
+      "removeOption": "Remove option {{n}}",
+      "optionN": "Option {{n}}",
       "editSection": "Edit section",
       "addSection": "Add section",
       "sectionTitle": "Section title",
@@ -514,6 +517,7 @@
       "punishmentTypeOption": "{{name}} ({{category}})"
     },
     "webhook": {
+      "loadFailed": "Could not load the webhook settings.",
       "testFailedDesc": "Could not send a test message to the Discord webhook.",
       "enableWebhook": "Discord webhook",
       "test": "Send test",
@@ -565,6 +569,13 @@
       "hideUrl": "Hide webhook URL",
       "removeField": "Remove field",
       "useColor": "Color {{color}}",
+      "sample": {
+        "ticketTitle": "Login issues",
+        "ticketType": "Support",
+        "punishmentType": "Temporary ban",
+        "punishmentReason": "Griefing other players",
+        "auditAction": "{{type}} issued for {{player}}"
+      },
       "removeWebhookUrlTitle": "Remove the webhook URL?",
       "removeWebhookUrlDesc": "Discord messages stop once you save."
     },
@@ -857,8 +868,6 @@
       "fieldDescriptionPlaceholder": "Help text for this field",
       "section": "Section",
       "selectSection": "Select section",
-      "dropdownOptions": "Dropdown options",
-      "multipleChoiceOptions": "Multiple choice options",
       "optionNavigationDesc": "Configure which section to show when each option is selected.",
       "noNavigation": "No navigation",
       "updateField": "Update field",
@@ -1139,6 +1148,9 @@
         "DATABASE_NOT_REACHED_AT_START": "The new database could not be reached when modl restarted, so modl stayed on the previous one ({{detail}}).",
         "DATABASE_IMPORT_RUNNING": "Wait until the import finishes, then move again.",
         "DATABASE_STORAGE_MOVING": "Wait until the uploaded files are moved, then move again.",
+        "DATABASE_UPDATE_INSTALLING": "Wait until the update is installed, then move again.",
+        "DATABASE_MOVE_RUNNING": "The database is already being moved.",
+        "DATABASE_RESTART_NOT_ACKNOWLEDGED": "Confirm that you will restart modl yourself to finish the move.",
         "DATABASE_COPY_MISSING_AT_START": "The new database no longer held the copy when modl restarted, so modl stayed on the previous one ({{detail}})."
       },
       "moveConfirmExit": "Changes pause while modl copies everything to {{target}}, then modl exits and its container restart policy starts it on the new database. The current database is kept unchanged.",
@@ -1270,8 +1282,7 @@
     "recentTickets": {
       "title": "Recently opened tickets",
       "empty": "No recent tickets",
-      "priorityHigh": "High",
-      "priorityUrgent": "Urgent"
+      "priorityHigh": "High"
     },
     "recentPunishments": {
       "title": "Recent punishments",
@@ -1292,6 +1303,7 @@
     "title": "Tickets",
     "searchTickets": "Search tickets...",
     "noTickets": "No tickets match your current filters.",
+    "listLoadFailed": "Could not load the tickets.",
     "label": "Label",
     "assignee": "Assignee",
     "unassigned": "Unassigned",
@@ -1373,7 +1385,14 @@
       "unknownPunishment": "Unknown punishment",
       "appliedAutomatically": "AI suggestion was automatically applied",
       "appliedByStaff": "AI suggestion was applied by staff",
-      "dismissedStatus": "AI suggestion was dismissed"
+      "dismissedStatus": "AI suggestion was dismissed",
+      "errors": {
+        "handled": "This AI suggestion was already applied or dismissed.",
+        "closed": "This ticket is already closed.",
+        "missing": "This ticket has no AI suggestion.",
+        "typeIneligible": "The suggested punishment type is not enabled for AI suggestions.",
+        "playerInvalid": "The reported player is not valid."
+      }
     },
     "appeal": {
       "attachedReports": "Attached reports",
@@ -1390,7 +1409,8 @@
       "type": "Type",
       "missingTarget": "This appeal is not linked to a punishment, so the decision cannot be applied.",
       "approvalNeedsPardon": "Approving an appeal requires the permission to pardon punishments.",
-      "reductionNeedsPardon": "Reducing a punishment requires the permissions to change its duration and to pardon punishments."
+      "reductionNeedsPardon": "Reducing a punishment requires the permissions to change its duration and to pardon punishments.",
+      "reductionNotShorter": "A reduction must make the punishment end earlier."
     },
     "assignment": {
       "assigned": "Assigned",
@@ -1403,9 +1423,7 @@
     },
     "avatarAlt": "{{name}} avatar",
     "badge": {
-      "closed": "Closed",
-      "madePermanent": "Made permanent",
-      "reducedTo": "Reduced to {{value}} {{unit}}"
+      "closed": "Closed"
     },
     "chatLog": {
       "title_one": "Chat log ({{count}} message)",
@@ -1446,8 +1464,7 @@
       "title": "Punish {{player}}"
     },
     "reduce": {
-      "invalidDuration": "Enter a duration greater than zero or make the punishment permanent.",
-      "permanentBan": "Permanent ban"
+      "invalidDuration": "Enter a duration greater than zero."
     },
     "removeFile": "Remove {{name}}",
     "reopen": {
@@ -1658,11 +1675,6 @@
     "notFound": {
       "title": "Page not found",
       "returnHome": "Return home"
-    },
-    "rateLimit": {
-      "title": "Rate limit exceeded",
-      "wait": "Wait {{time}}",
-      "returnToDashboard": "Return to dashboard"
     },
     "verify": {
       "title": "Staff verification",
@@ -1977,6 +1989,9 @@
           "storageNotOwned": "The file storage belongs to another modl installation.",
           "wrongState": "The import changed. Reload the page.",
           "uploadOffset": "The upload got out of step. Continue it again.",
+          "uploadIncomplete": "The upload is not complete. Continue it again.",
+          "chunkTooLarge": "Part of the upload was too large. Try again.",
+          "notFound": "The import no longer exists. Reload the page.",
           "unknown": "Something went wrong. Try again."
         },
         "issues": {
@@ -2265,6 +2280,7 @@
     },
     "durationAmountPlaceholder": "Amount (0 for permanent)",
     "linkedBans": "Linked bans",
+    "linkedBansLoadFailed": "Could not load the linked bans.",
     "newDurationValue": "New duration: {{duration}}",
     "notePlaceholder": "Enter your note here...",
     "punishmentIdLabel": "ID: {{id}}",
@@ -2321,9 +2337,6 @@
     "days": "Days",
     "weeks": "Weeks",
     "months": "Months",
-    "kickSameIp": "Kick players with the same IP",
-    "banLinkedAccounts": "Ban linked accounts",
-    "wipeAccount": "Wipe account after expiry",
     "searchToLink": "Punishment to link",
     "altBlocking": "Alt-blocking",
     "altBlockingDesc": "Prevents alternative accounts from connecting",
@@ -2343,6 +2356,7 @@
     "missingInfo": "Missing information",
     "selectCategory": "Select a punishment category.",
     "selectSeverityLevel": "Select a severity level.",
+    "selectLinkedBan": "Select the ban to link.",
     "invalidDuration": "Invalid duration",
     "invalidDurationDesc": "Enter a duration greater than 0 or select 'Permanent'.",
     "invalidType": "Invalid punishment type",
@@ -2445,12 +2459,8 @@
     "uploading": "Uploading...",
     "attachFiles": "Attach files",
     "uploadFiles": "Upload files",
-    "uploadingFiles": "Uploading files...",
-    "dragAndDrop": "Drag and drop files here, or click to select files",
-    "maxFiles": "Maximum {{count}} files, up to {{size}} each",
     "attachmentRemoved": "Attachment removed",
     "attachmentRemovedDesc": "{{name}} has been removed from this session.",
-    "attachmentsNotAvailable": "File attachments are not available. Media storage is not configured.",
     "attachments": "Attachments",
     "storageUnavailable": "Media storage is not available. Check the storage settings in the server configuration.",
     "removeAttachment": "Remove attachment",
@@ -2483,7 +2493,6 @@
     "notFoundDesc": "This ticket doesn't exist or you don't have access to it.",
     "verificationRequired": "Verification required",
     "verificationRequiredDesc": "This ticket requires email verification to access.",
-    "codeSentTo": "A verification code has been sent to {{email}}.",
     "codeSent": "Code sent",
     "codeSentDesc": "Check your email for the verification code.",
     "codeFailed": "Could not send the code",
@@ -2509,7 +2518,6 @@
     "linkMinecraftAccount": "Link your Minecraft account",
     "staffBadge": "Staff",
     "systemBadge": "System",
-    "unverifiedBadge": "UNVERIFIED",
     "replyLabel": "Reply",
     "sendReply": "Send reply",
     "selectedFile": "Selected file: {{name}} (uploads on submit)",
@@ -2517,11 +2525,22 @@
     "submitting": "Submitting...",
     "noSubject": "No subject",
     "defaultCategory": "Support",
-    "downloadFile": "Download {{name}}",
-    "unverifiedExplanation": "This reply was made from a different browser or device than the original ticket creator, or the browser data was cleared. It could still be the same person using a different device, or it could be an attempt at impersonating the original ticket creator."
+    "downloadFile": "Download {{name}}"
   },
   "appeals": {
+    "validation": {
+      "required": "{{label}} is required",
+      "tooShort_one": "{{label}} must be at least {{count}} character",
+      "tooShort_other": "{{label}} must be at least {{count}} characters",
+      "mustBeChecked": "{{label}} must be checked",
+      "selectAtLeastOne": "Select at least one option for {{label}}",
+      "explanationTooShort_one": "Please provide a detailed explanation (at least {{count}} character)",
+      "explanationTooShort_other": "Please provide a detailed explanation (at least {{count}} characters)",
+      "banIdTooShort_one": "Ban ID must be at least {{count}} character",
+      "banIdTooShort_other": "Ban ID must be at least {{count}} characters"
+    },
     "punishmentNotStarted": "This punishment has not been started yet and cannot be appealed.",
+    "lookupFailed": "Could not load the appeal details. Try again.",
     "cannotAppeal": "Cannot appeal this punishment",
     "cannotAppealDesc": "This punishment type is not eligible for appeals. Contact support if you believe this is an error.",
     "cannotAppealInactive": "Cannot appeal inactive punishment",
@@ -2551,7 +2570,6 @@
     "appealStatus": "Appeal status",
     "appealIdLabel": "Appeal ID",
     "submittedLabel": "Submitted",
-    "lastUpdateLabel": "Last update",
     "appealApproved": "Appeal approved",
     "appealApprovedDesc": "Your punishment was lifted or reduced.",
     "repliesLocked": "Replies locked",
@@ -2687,9 +2705,6 @@
     "media": "Media",
     "viewFullSize": "View full size",
     "openInNewTab": "Open in new tab",
-    "bold": "Bold",
-    "italic": "Italic",
-    "link": "Link",
     "enterContent": "Enter content...",
     "editorLabel": "Markdown content editor",
     "supportedNotice": "Markdown is supported.",
@@ -2716,7 +2731,7 @@
       "backup": "The database is backed up first. If the new version does not start, modl returns to {{version}} and restores the backup.",
       "backupDisabled": "Pre-update backups are turned off. A failed update may need your own backup.",
       "pluginTitle": "Update every Minecraft server",
-      "pluginWarning": "Servers below deny logins until their modl plugin runs {{line}}.x.",
+      "pluginWarning": "Servers below deny logins until their modl plugin runs {{versions}}.",
       "acknowledge": "I will update the plugin on every server",
       "confirm": "Update and restart"
     },
@@ -2743,6 +2758,7 @@
       "notInstallable": "This update cannot be installed from the panel. Follow the instructions instead.",
       "acknowledgementRequired": "Confirm that you will update the plugin on every server.",
       "inProgress": "An update is already being installed.",
+      "databaseMoving": "The database is being moved. Update modl once the move is done.",
       "generic": "Something went wrong with the update. Try again later."
     }
   },
@@ -2827,6 +2843,7 @@
       "notes": "Notes",
       "submit": "Submit labels",
       "submitFailed": "The labels could not be submitted.",
+      "alreadyLabeled": "Someone else already labeled this replay",
       "range": "{{start}} to {{end}}",
       "discardTitle": "Discard your labels?",
       "discardDescription": "The labels you have not submitted will be lost.",

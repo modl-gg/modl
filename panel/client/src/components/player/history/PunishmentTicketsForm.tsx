@@ -8,6 +8,7 @@ import { StatusBadge } from '@/components/ui/status-badge';
 import { useModifyPunishmentTickets } from '@/hooks/data/punishments';
 import type { PlayerTicket } from '@/hooks/data/tickets';
 import { toast } from '@/hooks/use-toast';
+import { attachableTickets } from '@/lib/attachable-tickets';
 import { describeError } from '@/lib/http-error';
 import type { PunishmentHistoryEntry } from '../player-profile';
 import { ActionFormPanel } from './ActionFormPanel';
@@ -35,7 +36,7 @@ function AttachedTicketRow({ ticketId, ticket, isNew, onRemove }: {
   return (
     <div className={`flex items-center justify-between gap-2 rounded-md px-2 py-1 text-sm ${isNew ? 'bg-success/10' : ''}`}>
       <span className="flex min-w-0 items-center gap-2 truncate">
-        {ticket === undefined ? shortTicketId(ticketId) : t('player.ticketWithType', { id: shortTicketId(ticketId), type: ticket.type ?? '' })}
+        {ticket === undefined ? shortTicketId(ticketId) : t('player.ticketWithType', { id: shortTicketId(ticketId), type: ticket.type })}
         {ticket !== undefined && (
           <StatusBadge>{ticket.locked ? t('player.ticketClosed') : t('player.ticketOpen')}</StatusBadge>
         )}
@@ -55,11 +56,7 @@ export function PunishmentTicketsForm({ playerId, entry, tickets, onClose }: Pun
   const [modifyAssociated, setModifyAssociated] = useState(true);
   const fieldId = useId();
   const effectiveIds = [...entry.punishment.attachedTicketIds.filter((id) => !removed.includes(id)), ...added];
-  const available = tickets.flatMap((ticket) => (
-    ticket.id !== undefined && !effectiveIds.includes(ticket.id) && ticket.reportedPlayerUuid === playerId && !ticket.locked
-      ? [{ id: ticket.id, type: ticket.type ?? '' }]
-      : []
-  ));
+  const available = attachableTickets(tickets, playerId).filter((ticket) => !effectiveIds.includes(ticket.id));
 
   const detach = (ticketId: string) => {
     if (added.includes(ticketId)) {

@@ -1,8 +1,13 @@
 import React, { useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { ArrowUpRight, Loader2, AlertCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { usePlayerWindow } from '@/contexts/PlayerWindowContext';
-import { usePlayerLookup, extractPlayerIdentifier } from '@/hooks/use-player-lookup';
+import { playerLookupQueryOptions } from '@/hooks/use-player-lookup';
+import { useToast } from '@/hooks/use-toast';
+import { describeError } from '@/lib/http-error';
+import { extractPlayerIdentifier } from '@/lib/player-lookup';
 import { cn } from '@/lib/utils';
 
 interface ClickablePlayerProps {
@@ -25,16 +30,34 @@ export function ClickablePlayer({
   size = 'md'
 }: ClickablePlayerProps) {
   const [isLookingUp, setIsLookingUp] = useState(false);
+  const [lookupFailed, setLookupFailed] = useState(false);
   const { openPlayerWindow } = usePlayerWindow();
-  
-  const identifier = (uuid?.trim()) || extractPlayerIdentifier(playerText);
-  
-  const { data: playerData, error, refetch } = usePlayerLookup(identifier);
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+  const { t } = useTranslation();
+
+  const knownUuid = uuid?.trim() ?? '';
+  const identifier = knownUuid || extractPlayerIdentifier(playerText);
 
   const openLookedUpPlayer = async () => {
-    const player = playerData ?? (await refetch()).data;
-    if (player) {
+    try {
+      const player = await queryClient.query(playerLookupQueryOptions(identifier));
+      if (player === null) {
+        setLookupFailed(true);
+        toast({ title: t('player.notFound'), variant: 'destructive' });
+        return;
+      }
+      setLookupFailed(false);
       openPlayerWindow(player.uuid, player.username);
+    } catch (error) {
+      setLookupFailed(true);
+      toast({
+        title: t('player.notFound'),
+        description: describeError(error, t('player.notFoundDesc')),
+        variant: 'destructive',
+      });
+    } finally {
+      setIsLookingUp(false);
     }
   };
 
@@ -44,16 +67,13 @@ export function ClickablePlayer({
 
     if (!identifier) return;
 
-    const knownUuid = uuid?.trim();
     if (knownUuid) {
       openPlayerWindow(knownUuid, playerText);
       return;
     }
 
     setIsLookingUp(true);
-    void openLookedUpPlayer().finally(() => {
-      setIsLookingUp(false);
-    });
+    void openLookedUpPlayer();
   };
 
   if (variant === 'button') {
@@ -70,7 +90,7 @@ export function ClickablePlayer({
           <span className="ml-1">
             {isLookingUp ? (
               <Loader2 className="h-3 w-3 animate-spin" />
-            ) : error ? (
+            ) : lookupFailed ? (
               <AlertCircle className="h-3 w-3 text-destructive-text" />
             ) : (
               <ArrowUpRight className="h-3 w-3" />
@@ -81,30 +101,37 @@ export function ClickablePlayer({
     );
   }
 
+  if (!identifier) {
+    return (
+      <span className={cn('inline-flex items-center gap-1 text-muted-foreground', className)}>
+        {children}
+      </span>
+    );
+  }
+
   return (
     <span
       className={cn(
         'cursor-pointer hover:underline text-primary hover:text-primary/80',
         'inline-flex items-center gap-1',
-        !identifier && 'cursor-default hover:no-underline text-muted-foreground',
         className
       )}
       onClick={handleClick}
-      role={identifier ? 'button' : 'text'}
-      tabIndex={identifier ? 0 : -1}
+      role="button"
+      tabIndex={0}
       onKeyDown={(e) => {
-        if (identifier && (e.key === 'Enter' || e.key === ' ')) {
+        if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
           handleClick(e);
         }
       }}
     >
       {children}
-      {showIcon && identifier && (
+      {showIcon && (
         <span className="inline-flex items-center">
           {isLookingUp ? (
             <Loader2 className="h-3 w-3 animate-spin ml-1" />
-          ) : error ? (
+          ) : lookupFailed ? (
             <AlertCircle className="h-3 w-3 text-destructive-text ml-1" />
           ) : (
             <ArrowUpRight className="h-3 w-3 ml-1" />

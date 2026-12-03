@@ -1,5 +1,5 @@
 import type { AppealDecision } from '../components/tickets/quick-actions.ts';
-import { findEnforcementEnd, type PunishmentModificationLike } from '../utils/punishment-status.ts';
+import { findEnforcementEnd, latestDurationChange, type PunishmentModificationLike } from '../utils/punishment-status.ts';
 import { PERMISSIONS } from './permissions.ts';
 import { isPermanentUntilIdentityChange, type PunishmentTypeConfig } from './punishment-preview.ts';
 
@@ -13,8 +13,10 @@ export type ModificationType =
 
 export const APPROVAL_NEEDS_PARDON_CODE = 'APPEAL_APPROVAL_NEEDS_PARDON';
 export const SHORTENING_NEEDS_PARDON_CODE = 'PUNISHMENT_SHORTENING_NEEDS_PARDON';
+export const APPEAL_REDUCTION_NOT_SHORTER_CODE = 'APPEAL_REDUCTION_NOT_SHORTER';
 
 const KICK_ORDINAL = 0;
+const LATEST_END = Date.parse('9999-12-31T23:59:59.999Z');
 
 export type PermissionCheck = (permission: string) => boolean;
 
@@ -26,7 +28,8 @@ interface PunishmentOptions {
 export interface ShortenablePunishment {
   readonly typeOrdinal: number;
   readonly started?: string | null | undefined;
-  readonly expires?: string | null | undefined;
+  readonly duration?: number | null | undefined;
+  readonly unstarted?: boolean | undefined;
   readonly modifications: readonly PunishmentModificationLike[];
 }
 
@@ -59,15 +62,41 @@ export function canShorten(has: PermissionCheck): boolean {
   return SHORTENING_PERMISSIONS.every((permission) => has(permission));
 }
 
+function timed(durationMs: number | null | undefined): number | null {
+  return durationMs !== null && durationMs !== undefined && durationMs > 0 ? durationMs : null;
+}
+
+function saturatedPlus(base: number, durationMs: number): number {
+  return base >= LATEST_END || durationMs > LATEST_END - base ? LATEST_END : base + durationMs;
+}
+
+function currentDuration(punishment: ShortenablePunishment, durationChange: PunishmentModificationLike | undefined): number | null {
+  return timed(durationChange === undefined ? punishment.duration : durationChange.effectiveDuration);
+}
+
+function timeOfModification(modification: PunishmentModificationLike): number | null {
+  const { date } = modification;
+  return date instanceof Date ? date.getTime() : timeOf(date);
+}
+
+function clockStart(started: number, durationChange: PunishmentModificationLike | undefined): number {
+  const changedAt = durationChange === undefined ? null : timeOfModification(durationChange);
+  return changedAt !== null && changedAt > started ? changedAt : started;
+}
+
 export function endsEarlierWith(punishment: ShortenablePunishment, newDurationMs: number, now: number): boolean {
-  if (punishment.typeOrdinal === KICK_ORDINAL || findEnforcementEnd(punishment.modifications) !== undefined || newDurationMs <= 0) {
+  const newDuration = timed(newDurationMs);
+  if (punishment.typeOrdinal === KICK_ORDINAL || findEnforcementEnd(punishment.modifications) !== undefined || newDuration === null) {
     return false;
   }
-  const expires = timeOf(punishment.expires);
-  if (expires === null) return true;
+  const durationChange = latestDurationChange(punishment.modifications);
+  const duration = currentDuration(punishment, durationChange);
+  if (duration === null) return true;
   const started = timeOf(punishment.started);
-  const newStart = started !== null && started > now ? started : now;
-  return newStart + newDurationMs < expires;
+  if (started === null || punishment.unstarted === true) return newDuration < duration;
+  const currentEnd = saturatedPlus(clockStart(started, durationChange), duration);
+  const newEnd = saturatedPlus(started > now ? started : now, newDuration);
+  return newEnd < currentEnd;
 }
 
 function onlyShortensFurther(punishment: ShortenablePunishment, now: number): boolean {

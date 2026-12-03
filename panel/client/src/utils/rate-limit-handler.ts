@@ -2,7 +2,6 @@ import { z } from 'zod';
 import i18n from '@/lib/i18n';
 
 const rateLimitResponseSchema = z.object({
-  timeRemaining: z.string().optional().catch(undefined),
   retryAfterSeconds: z.number().int().positive().optional().catch(undefined),
 });
 
@@ -16,9 +15,7 @@ function formatSeconds(seconds: number): string {
 }
 
 function waitTime(body: RateLimitResponse): string | null {
-  if (body.timeRemaining) return body.timeRemaining;
-  if (body.retryAfterSeconds !== undefined) return formatSeconds(body.retryAfterSeconds);
-  return null;
+  return body.retryAfterSeconds === undefined ? null : formatSeconds(body.retryAfterSeconds);
 }
 
 export async function handleRateLimitResponse(response: Response): Promise<void> {

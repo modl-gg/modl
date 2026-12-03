@@ -12,7 +12,7 @@ import { useCredentialProof } from '@/hooks/use-credential-proof';
 import { useEmailDelivery } from '@/hooks/use-public-settings';
 import { useToast } from '@/hooks/use-toast';
 import { codeDeliveryHintKey } from '@/lib/code-delivery';
-import { proofKindFor, type ProofFactors } from '@/lib/reauthentication';
+import type { ProofFactors } from '@/lib/reauthentication';
 import { navigationAllowed } from '@/lib/guarded-location';
 import { describeError } from '@/lib/http-error';
 import { PANEL_SIGN_IN_PATH } from '@/lib/return-path';
@@ -65,7 +65,7 @@ function EmailField() {
   };
 
   const confirm = (factors: ProofFactors) => {
-    void run(proofKindFor('change-email', factors), async (proof) => {
+    void run(factors.emailChangeProof, async (proof) => {
       await confirmChange.mutateAsync({ newEmail: email.trim(), code, proof });
       toast({ title: t('settings.emailUpdated') });
       cancel();

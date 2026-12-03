@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, type ReactElement } from 'react';
+import { useState, useMemo, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'wouter';
 import { Loader2 } from 'lucide-react';
@@ -6,7 +6,6 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import {
   useAddTicketReply,
@@ -17,21 +16,20 @@ import {
   type PublicTicket,
   type PublicTicketReplyAttachment,
 } from '@/hooks/data/tickets';
-import { useSettings } from '@/hooks/data/settings';
 import TicketAttachments, { type TicketAttachment } from '@/components/TicketAttachments';
 import { TicketStatusBadge } from '@/components/ui/ticket-status-badge';
 import { TicketFormBody, TicketSubjectInput } from '@/components/tickets/TicketFormBody';
-import { getAvatarUrl } from '@/lib/api';
+import { closingActionOf, senderTypeOfReplyType, type TicketSenderType } from '@/components/tickets/ticket-reply-kind';
+import { ActionBadge } from '@/components/tickets/ActionBadge';
 import { safeExternalHref } from '@/lib/utils';
 import { toast } from '@/hooks/use-toast';
 import MarkdownRenderer from '@/components/ui/markdown-renderer';
 import MarkdownHelp from '@/components/ui/markdown-help';
 import { formatDate } from '@/utils/date-utils';
-import { getCreatorIdentifier } from '@/utils/creator-verification';
 import { Notice } from '@/components/ui/notice';
 import { useMediaUpload } from '@/hooks/use-media-upload';
 import { resolveTicketEmailPolicy } from '@/utils/ticket-email-policy';
-import { useEmailDelivery } from '@/hooks/use-public-settings';
+import { useEmailDelivery, usePublicSettings } from '@/hooks/use-public-settings';
 import { usePublicRecordAccessKey } from '@/hooks/use-public-record-access';
 import { PrivateRecordNotice } from '@/components/public/PrivateRecordNotice';
 import { ClaimTicketNotice } from '@/components/tickets/ClaimTicketNotice';
@@ -53,11 +51,6 @@ import {
 import { useTicketFormDraft, useTicketFormNotices } from '@/hooks/use-ticket-form-draft';
 import type { TicketFormSettings } from '@/types/forms';
 
-const EMAIL_FIELD_ORDER = 1;
-const UNKNOWN_SENDER_NAME = 'Unknown';
-
-type TicketSenderType = 'user' | 'staff' | 'system';
-
 const SENDER_HOOKS: Readonly<Record<TicketSenderType, PublicMessageSender>> = {
   user: 'player',
   staff: 'staff',
@@ -78,9 +71,8 @@ interface TicketMessage {
   timestamp: string;
   staff: boolean;
   attachments: MessageAttachment[];
-  closedAs: string;
+  closedAs: string | undefined;
   avatar: string;
-  creatorIdentifier: string;
 }
 
 interface TicketDetails {
@@ -93,14 +85,6 @@ interface TicketDetails {
   type: string;
   messages: TicketMessage[];
   locked: boolean;
-}
-
-const NON_CLOSING_ACTIONS: ReadonlySet<string> = new Set(['Comment', 'Reopen']);
-
-function senderTypeOf(type: string): TicketSenderType {
-  if (type === 'staff') return 'staff';
-  if (type === 'system') return 'system';
-  return 'user';
 }
 
 function toTicketDetails(ticket: PublicTicket): TicketDetails {
@@ -118,13 +102,12 @@ function toTicketDetails(ticket: PublicTicket): TicketDetails {
       return {
         id,
         sender: reply.name,
-        senderType: senderTypeOf(reply.type),
+        senderType: senderTypeOfReplyType(reply.type),
         content: reply.content,
         timestamp: reply.created ?? new Date().toISOString(),
         staff: reply.staff,
         attachments: toMessageAttachments(reply.attachments, id),
-        closedAs: NON_CLOSING_ACTIONS.has(reply.action) ? '' : reply.action,
-        creatorIdentifier: reply.creatorIdentifier,
+        closedAs: closingActionOf(reply.action),
         avatar: reply.avatar,
       };
     }),
@@ -172,17 +155,13 @@ const AvatarImage = ({ src, alt, initials, fallback }: { src: string; alt: strin
   );
 };
 
-const MessageAvatar = ({ message, creatorUuid }: { message: TicketMessage, creatorUuid: string }) => {
+const MessageAvatar = ({ message }: { message: TicketMessage }) => {
   const { t } = useTranslation();
   const alt = t('appeals.avatarAlt', { name: message.sender });
   const senderInitials = message.sender.substring(0, 2);
 
   if (message.senderType === 'user') {
-    const initials = senderInitials || 'U';
-    const fallback = <AvatarFallback initials={initials} className="bg-primary/15" textClassName="text-primary" />;
-    return creatorUuid !== ''
-      ? <AvatarImage key={creatorUuid} src={getAvatarUrl(creatorUuid, 32, true)} alt={alt} initials={initials} fallback={fallback} />
-      : fallback;
+    return <AvatarFallback initials={senderInitials || 'U'} className="bg-primary/15" textClassName="text-primary" />;
   }
 
   if (message.senderType === 'staff' || message.staff) {
@@ -215,7 +194,7 @@ const PlayerTicket = () => {
   const { data: ticketData, isLoading: isLoadingTicket, isError } = ticketQuery;
   const isLoading = isLoadingTicket || !accessKeyAdopted;
 
-  const { data: settingsData, isLoading: isLoadingSettings } = useSettings();
+  const { data: publicSettings, isLoading: isLoadingSettings } = usePublicSettings();
   const addReplyMutation = useAddTicketReply();
   const submitFormMutation = useSubmitTicketForm();
   const requestVerificationMutation = useRequestTicketVerification();
@@ -228,18 +207,12 @@ const PlayerTicket = () => {
   const loadedTicket = ticketData && !('requiresVerification' in ticketData) ? ticketData : null;
   const loadedTicketDetails = useMemo(() => (loadedTicket ? toTicketDetails(loadedTicket) : null), [loadedTicket]);
 
-  const ticketForms = settingsData?.settings.ticketForms;
+  const ticketForms = publicSettings?.ticketForms;
   const ticketType = loadedTicketDetails?.type;
   const formConfig = useMemo(
     () => (ticketType === undefined ? null : ticketFormFor(ticketForms, ticketType)),
     [ticketForms, ticketType],
   );
-
-  useEffect(() => {
-    if (loadedTicketDetails?.id) {
-      getCreatorIdentifier(loadedTicketDetails.id);
-    }
-  }, [loadedTicketDetails?.id]);
 
   if (isLoading) {
     return (
@@ -310,7 +283,7 @@ const PlayerTicket = () => {
             <CardTitle>{t('playerTicket.verificationRequired')}</CardTitle>
             {ticketData.emailHint && (
               <CardDescription>
-                {t('playerTicket.verificationRequiredDesc')} {t('playerTicket.codeSentTo', { email: ticketData.emailHint })}
+                {t('playerTicket.verificationRequiredDesc')}
               </CardDescription>
             )}
           </CardHeader>
@@ -362,20 +335,17 @@ const PlayerTicket = () => {
   const isApplication = isApplicationTicketType(ticketDetails.type);
 
   const sendReply = async (content: string, attachments: TicketAttachment[]) => {
-    const senderName = ticketDetails.creatorName || UNKNOWN_SENDER_NAME;
-    const creatorIdentifier = getCreatorIdentifier(ticketDetails.id);
     const timestamp = new Date().toISOString();
     const pendingMessage: TicketMessage = {
       id: `pending-${Date.now()}`,
-      sender: senderName,
+      sender: ticketDetails.creatorName || t('common.unknown'),
       senderType: 'user',
       content,
       timestamp,
       staff: false,
       attachments: attachments.map((attachment) => ({ key: attachment.id, url: attachment.url, fileName: attachment.fileName })),
-      closedAs: '',
+      closedAs: undefined,
       avatar: '',
-      creatorIdentifier,
     };
     const removePendingMessage = () => {
       setPendingMessages((prev) => prev.filter((message) => message.id !== pendingMessage.id));
@@ -391,7 +361,6 @@ const PlayerTicket = () => {
         reply: {
           content,
           attachments: attachments.map((attachment) => attachment.url),
-          creatorIdentifier,
         },
       });
       await ticketQuery.refetch({ cancelRefetch: false });
@@ -434,11 +403,11 @@ const PlayerTicket = () => {
         formData: prepared.formData,
         fieldLabels: prepared.fieldLabels,
         attachments: prepared.attachments,
-        creatorIdentifier: getCreatorIdentifier(ticketDetails.id)
       }
     });
 
-    window.location.reload();
+    await ticketQuery.refetch({ cancelRefetch: false });
+    setFormSubject('');
   };
 
   const submitForm = async (config: TicketFormSettings) => {
@@ -456,7 +425,7 @@ const PlayerTicket = () => {
     }
 
     const emailPolicy = resolveTicketEmailPolicy(config, emailDelivery);
-    const emailField = ticketEmailField(t('submitTicket.emailAddress'), t('submitTicket.emailAddressDesc'), emailPolicy.emailRequired, EMAIL_FIELD_ORDER);
+    const emailField = ticketEmailField(t('submitTicket.emailAddress'), t('submitTicket.emailAddressDesc'), emailPolicy.emailRequired);
     const validation = validateTicketForm(config, formData, emailPolicy, emailField);
 
     if (validation.kind !== 'valid') {
@@ -500,7 +469,7 @@ const PlayerTicket = () => {
     const fields = fieldsWithEmail(
       formConfig,
       renderEmailPolicy,
-      ticketEmailField(t('submitTicket.emailAddress'), emailDescription, renderEmailPolicy.emailRequired, EMAIL_FIELD_ORDER),
+      ticketEmailField(t('submitTicket.emailAddress'), emailDescription, renderEmailPolicy.emailRequired),
     );
 
     if (fields.length === 0) {
@@ -544,17 +513,7 @@ const PlayerTicket = () => {
     }
   };
 
-
-  const originalCreatorId = messages.find((message) => message.senderType === 'user' && message.creatorIdentifier !== '')?.creatorIdentifier ?? '';
-  const isUnverifiedReply = (message: TicketMessage, index: number) =>
-    index > 0
-    && message.senderType === 'user'
-    && originalCreatorId !== ''
-    && message.creatorIdentifier !== ''
-    && message.creatorIdentifier !== originalCreatorId;
-
   return (
-    <TooltipProvider>
       <div className="min-h-screen p-6">
         <div className="max-w-5xl mx-auto">
         {!ticketData.emailAuthEnabled && (
@@ -601,10 +560,10 @@ const PlayerTicket = () => {
                 )}
               </div>
               <div data-modl="message-list" className="divide-y">
-                {messages.map((message, index) => (
+                {messages.map((message) => (
                   <div data-modl="message" data-modl-sender={SENDER_HOOKS[message.senderType]} key={message.id} className="p-4">
                     <div className="flex items-start gap-3">
-                      <MessageAvatar message={message} creatorUuid={ticketData.creatorUuid} />
+                      <MessageAvatar message={message} />
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2 mb-1">
                           <span className="font-medium text-sm">{message.sender || t('common.unknown')}</span>
@@ -621,27 +580,7 @@ const PlayerTicket = () => {
                               {t('playerTicket.systemBadge')}
                             </Badge>
                           )}
-                          {message.closedAs && (
-                            <Badge variant="outline">
-                              {message.closedAs}
-                            </Badge>
-                          )}
-                          {isUnverifiedReply(message, index) && (
-                            <Tooltip delayDuration={300}>
-                              <TooltipTrigger asChild>
-                                <Badge
-                                  variant="destructive"
-                                  className="cursor-help"
-                                  tabIndex={0}
-                                >
-                                  {t('playerTicket.unverifiedBadge')}
-                                </Badge>
-                              </TooltipTrigger>
-                              <TooltipContent className="max-w-xs p-3 z-50" side="top">
-                                <p className="text-sm">{t('playerTicket.unverifiedExplanation')}</p>
-                              </TooltipContent>
-                            </Tooltip>
-                          )}
+                          {message.closedAs !== undefined && <ActionBadge action={message.closedAs} />}
                         </div>
                         <div className="text-sm">
                           <MarkdownRenderer content={message.content} disableClickablePlayers={true} />
@@ -722,7 +661,6 @@ const PlayerTicket = () => {
         )}
         </div>
       </div>
-    </TooltipProvider>
   );
 };
 

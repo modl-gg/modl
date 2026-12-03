@@ -8,14 +8,11 @@ import {
   MarkTicketSubscriptionReadResponseSchema,
 } from '@proto/modl/v1/ticket_pb.ts';
 
-// Consumers render the bare updates array and feed replyAt through formatTimeAgo
-// (which calls `new Date(...)`). The legacy JSON delivered replyAt as a Date string,
-// while proto decodes int64 epoch millis to bigint - convert it back to an ISO string.
-function mapUpdate(update: SubscriptionUpdateResponse) {
+function withIsoReplyAt(update: SubscriptionUpdateResponse) {
   return { ...update, replyAt: new Date(Number(update.replyAt)).toISOString() };
 }
 
-export type TicketSubscriptionUpdate = ReturnType<typeof mapUpdate>;
+export type TicketSubscriptionUpdate = ReturnType<typeof withIsoReplyAt>;
 
 export function useTicketSubscriptionUpdates(limit = 10) {
   return useQuery({
@@ -25,7 +22,7 @@ export function useTicketSubscriptionUpdates(limit = 10) {
         SubscriptionUpdatesResponseSchema,
         `/v1/panel/ticket-subscriptions/updates?limit=${limit}`,
       );
-      return response.updates.map(mapUpdate);
+      return response.updates.map(withIsoReplyAt);
     },
     staleTime: 30 * 1000,
     refetchOnWindowFocus: true,
@@ -39,7 +36,7 @@ export function useUnsubscribeFromTicket() {
     mutationFn: async (ticketId: string) =>
       protoFetch(
         DeleteTicketSubscriptionResponseSchema,
-        `/v1/panel/ticket-subscriptions/${ticketId}`,
+        `/v1/panel/ticket-subscriptions/${encodeURIComponent(ticketId)}`,
         { method: 'DELETE' },
       ),
     onSuccess: () => {
@@ -91,7 +88,7 @@ export function useAssignedTicketUpdates(limit = 10) {
         SubscriptionUpdatesResponseSchema,
         `/v1/panel/ticket-subscriptions/assigned-updates?limit=${limit}`,
       );
-      return response.updates.map(mapUpdate);
+      return response.updates.map(withIsoReplyAt);
     },
     staleTime: 30 * 1000,
     refetchOnWindowFocus: false,

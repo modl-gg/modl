@@ -18,15 +18,16 @@ import {
   EMPTY_WEBHOOK_EMBED_TEMPLATES,
   useGeneralSettings,
   useSaveWebhookSettings,
-  useSettings,
   useTestWebhook,
-  webhookSettingsOf,
+  useWebhookSettings,
   type VersionedSettings,
   type WebhookConfiguration,
   type WebhookEmbedTemplatesConfig,
 } from '@/hooks/data/settings';
 import { formatDate } from '@/utils/date-utils';
-import { FIELD_WIDTH, SettingsLoading, SettingsSection, SettingsSections } from './layout/SettingsSections';
+import { useSettingsPageCanModify } from './layout/SettingsPageFrame';
+import { FIELD_WIDTH, SettingsLoadPlaceholder, SettingsSection, SettingsSections } from './layout/SettingsSections';
+import { isSettingsLoadReady } from './layout/settings-load';
 import { useSettingsDraft } from './save/use-settings-draft';
 import EmbedTemplateEditor, {
   toEditableEmbedTemplate,
@@ -165,20 +166,19 @@ export default function WebhookSettings() {
   const { t } = useTranslation();
   const testWebhook = useTestWebhook();
   const saveWebhook = useSaveWebhookSettings();
-  const { data: snapshot } = useSettings({ enabled: canLoadSettingsData('general') });
-  const { data: general } = useGeneralSettings({ enabled: hasPermission(PERMISSIONS.ADMIN_SETTINGS_VIEW) });
+  const webhookQuery = useWebhookSettings({ enabled: canLoadSettingsData('general') });
+  const generalQuery = useGeneralSettings({ enabled: hasPermission(PERMISSIONS.ADMIN_SETTINGS_VIEW) });
+  const general = generalQuery.data;
   const panelIconUrl = general?.panelIconUrl;
-  const webhookSettings = snapshot === undefined ? undefined : webhookSettingsOf(snapshot) ?? null;
-  const canModify = hasPermission(PERMISSIONS.ADMIN_SETTINGS_MODIFY);
+  const webhookSettings = webhookQuery.data;
+  const canModify = useSettingsPageCanModify();
 
   const draft = useSettingsDraft({
     snapshot: canModify && general !== undefined ? webhookSettings ?? undefined : undefined,
     fallback: webhookDraftOf(webhookSettings?.value ?? null, panelIconUrl),
     valueOf: (saved: VersionedSettings<WebhookConfiguration>) => webhookDraftOf(saved.value, panelIconUrl),
-    save: async (value, base) => {
-      const { saved } = await saveWebhook.mutateAsync({ expectedVersion: base.version, value: webhookConfigurationOfDraft(value, base.value, panelIconUrl) });
-      return saved;
-    },
+    save: async (value, base) =>
+      saveWebhook.mutateAsync({ expectedVersion: base.version, value: webhookConfigurationOfDraft(value, base.value, panelIconUrl) }),
   });
   const settings = draft.value;
   const stored = webhookSettings?.value;
@@ -231,7 +231,8 @@ export default function WebhookSettings() {
     if (confirmed) handleInputChange('replacementWebhookUrl', '');
   };
 
-  if (snapshot === undefined) return <SettingsLoading />;
+  const loads = canModify ? [webhookQuery, generalQuery] : [webhookQuery];
+  if (!isSettingsLoadReady(loads)) return <SettingsLoadPlaceholder loads={loads} failureMessage={t('settings.webhook.loadFailed')} />;
 
   return (
     <SettingsSections>

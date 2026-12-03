@@ -7,7 +7,15 @@ import { IconAction } from '@/components/ui/icon-action';
 import { useConfirmation } from '@/hooks/use-confirmation';
 import { useFlipList } from '@/hooks/use-flip';
 import { useSortable } from '@/hooks/use-sortable';
-import { movedItem, renumbered } from '@/lib/move-item';
+import {
+  movedAction,
+  movedCategory,
+  upsertedAction,
+  upsertedCategory,
+  withCategory,
+  withoutAction,
+  withoutCategory,
+} from '@/lib/quick-response-config';
 import type { QuickResponseAction, QuickResponseCategory, QuickResponsesConfiguration } from '@/types/quickResponses';
 import { SettingsPageAction, SettingsPageActionButton, useSettingsPageCanModify } from './layout/SettingsPageFrame';
 import { SettingsDndProvider } from './save/SettingsDndProvider';
@@ -17,42 +25,6 @@ const ACTION_DRAG_TYPE = 'quick-response-action';
 const CATEGORY_DRAG_TYPE = 'quick-response-category';
 
 type QuickResponsesUpdate = (update: (config: QuickResponsesConfiguration) => QuickResponsesConfiguration) => void;
-
-function withCategory(
-  config: QuickResponsesConfiguration,
-  categoryId: string,
-  update: (category: QuickResponseCategory) => QuickResponseCategory,
-): QuickResponsesConfiguration {
-  return { ...config, categories: config.categories.map((category) => (category.id === categoryId ? update(category) : category)) };
-}
-
-function movedAction(category: QuickResponseCategory, dragIndex: number, hoverIndex: number): QuickResponseCategory {
-  return { ...category, actions: renumbered(movedItem(category.actions, dragIndex, hoverIndex)) };
-}
-
-function movedCategory(config: QuickResponsesConfiguration, dragIndex: number, hoverIndex: number): QuickResponsesConfiguration {
-  return { ...config, categories: renumbered(movedItem(config.categories, dragIndex, hoverIndex)) };
-}
-
-function upsertedAction(category: QuickResponseCategory, action: QuickResponseAction): QuickResponseCategory {
-  const exists = category.actions.some((candidate) => candidate.id === action.id);
-  return {
-    ...category,
-    actions: exists
-      ? category.actions.map((candidate) => (candidate.id === action.id ? action : candidate))
-      : [...category.actions, action],
-  };
-}
-
-function upsertedCategory(config: QuickResponsesConfiguration, category: QuickResponseCategory): QuickResponsesConfiguration {
-  const exists = config.categories.some((candidate) => candidate.id === category.id);
-  return {
-    ...config,
-    categories: exists
-      ? config.categories.map((candidate) => (candidate.id === category.id ? category : candidate))
-      : [...config.categories, category],
-  };
-}
 
 interface QuickResponseActionRowProps {
   action: QuickResponseAction;
@@ -207,12 +179,9 @@ interface QuickResponseSettingsProps {
 function withoutDeleted(config: QuickResponsesConfiguration, deletion: QuickResponseDeletion): QuickResponsesConfiguration {
   switch (deletion.kind) {
     case 'action':
-      return withCategory(config, deletion.categoryId, (category) => ({
-        ...category,
-        actions: category.actions.filter((action) => action.id !== deletion.action.id),
-      }));
+      return withCategory(config, deletion.categoryId, (category) => withoutAction(category, deletion.action.id));
     case 'category':
-      return { ...config, categories: config.categories.filter((category) => category.id !== deletion.category.id) };
+      return withoutCategory(config, deletion.category.id);
   }
 }
 
@@ -288,7 +257,6 @@ export default function QuickResponseSettings({ quickResponses, onQuickResponses
       {categoryEditor !== null && (
         <QuickResponseCategoryDialog
           category={categoryEditor.category}
-          order={quickResponses.categories.length}
           onSubmit={(category) => {
             onQuickResponsesChange((config) => upsertedCategory(config, category));
             setCategoryEditor(null);

@@ -81,10 +81,8 @@ function StaffSelection({ preview, selected, onChange }: {
   onChange: (next: Set<string>) => void;
 }) {
   const { t } = useTranslation();
-  const [cursor, setCursor] = useState('');
-  const page = useHostedImportStaff(preview.staffTotal > 0, cursor);
-  const candidates = page.data?.staff ?? [];
-  const nextCursor = page.data?.nextCursor ?? '';
+  const staff = useHostedImportStaff(preview.staffTotal > 0);
+  const candidates = staff.data ?? [];
   const selectable = candidates.filter((candidate) => candidate.selectable);
 
   const toggle = (sourceId: string, checked: boolean) => {
@@ -99,7 +97,7 @@ function StaffSelection({ preview, selected, onChange }: {
     <fieldset className="space-y-2">
       <legend className="text-sm font-medium">{t('pages.setup.import.staff.title')}</legend>
       <div className="flex flex-wrap gap-2">
-        <Button type="button" variant="outline" size="sm"
+        <Button type="button" variant="outline" size="sm" disabled={staff.hasNextPage}
           onClick={() => onChange(new Set([...selected, ...selectable.map((candidate) => candidate.sourceId)]))}>
           {t('pages.setup.import.staff.selectAll')}
         </Button>
@@ -108,7 +106,7 @@ function StaffSelection({ preview, selected, onChange }: {
         </Button>
         <span className="self-center text-xs text-muted-foreground">{t('pages.setup.import.staff.selected', { count: selected.size })}</span>
       </div>
-      {page.isLoading && <LoadingSpinner className="h-4 w-4" />}
+      {staff.isLoading && <LoadingSpinner className="h-4 w-4" />}
       <ul className="space-y-1">
         {candidates.map((candidate) => (
           <li key={candidate.sourceId} className="flex items-start gap-2 rounded-md border p-2 text-sm">
@@ -132,8 +130,9 @@ function StaffSelection({ preview, selected, onChange }: {
           </li>
         ))}
       </ul>
-      {nextCursor !== '' && (
-        <Button type="button" variant="ghost" size="sm" onClick={() => setCursor(nextCursor)}>
+      {staff.hasNextPage && (
+        <Button type="button" variant="ghost" size="sm" disabled={staff.isFetchingNextPage}
+          onClick={() => { void staff.fetchNextPage(); }}>
           {t('pages.setup.import.staff.loadMore')}
         </Button>
       )}

@@ -13,12 +13,10 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from '@/hooks/use-toast';
-import { useSettings } from "@/hooks/data/settings";
 import { useCreatePublicTicket } from '@/hooks/data/tickets';
-import { getCreatorIdentifier } from '@/utils/creator-verification';
 import { useMediaUpload } from '@/hooks/use-media-upload';
 import { resolveTicketEmailPolicy } from '@/utils/ticket-email-policy';
-import { useEmailDelivery } from '@/hooks/use-public-settings';
+import { useEmailDelivery, usePublicSettings } from '@/hooks/use-public-settings';
 import { Notice } from '@/components/ui/notice';
 import { TicketFormBody, TicketSubjectInput } from '@/components/tickets/TicketFormBody';
 import { describeError } from '@/lib/http-error';
@@ -45,7 +43,6 @@ const SELECTABLE_TYPES = ['support', 'bug', 'staff'] as const;
 type SelectableTicketType = typeof SELECTABLE_TYPES[number];
 
 const CREATOR_NAME_MAX_LENGTH = 16;
-const EMAIL_FIELD_ORDER = 2;
 
 function selectableType(value: string | undefined): SelectableTicketType | undefined {
   return SELECTABLE_TYPES.find((type) => type === value);
@@ -73,12 +70,12 @@ const SubmitTicketPage = () => {
   const emailDelivery = useEmailDelivery();
   const createTicketMutation = useCreatePublicTicket();
 
-  const { data: settingsData, isLoading: isLoadingSettings } = useSettings();
+  const { data: publicSettings, isLoading: isLoadingSettings } = usePublicSettings();
 
   const effectiveType = selectedType ?? selectableType(urlType === undefined ? undefined : TYPE_ALIASES.get(urlType.toLowerCase()));
   const apiTicketType = effectiveType === 'staff' ? 'application' : effectiveType;
   const isApplication = effectiveType !== undefined && isApplicationTicketType(effectiveType);
-  const ticketForms = settingsData?.settings.ticketForms;
+  const ticketForms = publicSettings?.ticketForms;
   const formConfig = useMemo(
     () => (effectiveType === undefined ? null : ticketFormFor(ticketForms, effectiveType)),
     [ticketForms, effectiveType],
@@ -88,6 +85,7 @@ const SubmitTicketPage = () => {
     form: TicketFormSettings,
     ticketType: string,
     subject: string,
+    creatorName: string,
     visibleSections: ReadonlySet<string>,
     email: string | null,
     emailAuthSelected: boolean,
@@ -99,12 +97,11 @@ const SubmitTicketPage = () => {
     const created = await createTicketMutation.mutateAsync({
       type: ticketType,
       subject,
-      creatorName: displayName.trim().slice(0, CREATOR_NAME_MAX_LENGTH),
+      creatorName,
       creatorEmail: email,
       formData: prepared.formData,
       fieldLabels: prepared.fieldLabels,
       attachments: prepared.attachments,
-      creatorIdentifier: getCreatorIdentifier(`temp-${Date.now()}`),
       emailAuthEnabled: emailAuthSelected,
     });
 
@@ -120,8 +117,9 @@ const SubmitTicketPage = () => {
   const submitForm = async () => {
     if (effectiveType === undefined || apiTicketType === undefined) return;
 
+    const creatorName = displayName.trim();
     const finalSubject = isApplication
-      ? t('submitTicket.staffApplicationSubject', { name: displayName.trim() || t('submitTicket.defaultApplicantName') })
+      ? t('submitTicket.staffApplicationSubject', { name: creatorName || t('submitTicket.defaultApplicantName') })
       : formSubject.trim();
 
     if (!isApplication && !finalSubject) {
@@ -142,7 +140,7 @@ const SubmitTicketPage = () => {
       return;
     }
 
-    if (!displayName.trim()) {
+    if (!creatorName) {
       toast({
         title: t('submitTicket.nameRequired'),
         description: t('submitTicket.nameRequiredDesc'),
@@ -152,7 +150,7 @@ const SubmitTicketPage = () => {
     }
 
     const emailPolicy = resolveTicketEmailPolicy(formConfig, emailDelivery);
-    const emailField = ticketEmailField(t('submitTicket.emailAddress'), t('submitTicket.emailAddressDesc'), emailPolicy.emailRequired, 1);
+    const emailField = ticketEmailField(t('submitTicket.emailAddress'), t('submitTicket.emailAddressDesc'), emailPolicy.emailRequired);
     const validation = validateTicketForm(formConfig, formData, emailPolicy, emailField);
 
     if (validation.kind !== 'valid') {
@@ -162,7 +160,7 @@ const SubmitTicketPage = () => {
 
     setIsSubmitting(true);
     try {
-      await createTicket(formConfig, apiTicketType, finalSubject, validation.visibleSections, validation.email, validation.emailAuthSelected);
+      await createTicket(formConfig, apiTicketType, finalSubject, creatorName, validation.visibleSections, validation.email, validation.emailAuthSelected);
     } catch (error) {
       toast({
         title: t('toast.error'),
@@ -200,7 +198,7 @@ const SubmitTicketPage = () => {
     const fields = fieldsWithEmail(
       formConfig,
       renderEmailPolicy,
-      ticketEmailField(t('submitTicket.emailAddress'), emailDescription, renderEmailPolicy.emailRequired, EMAIL_FIELD_ORDER),
+      ticketEmailField(t('submitTicket.emailAddress'), emailDescription, renderEmailPolicy.emailRequired),
     );
 
     if (fields.length === 0) {
@@ -236,6 +234,7 @@ const SubmitTicketPage = () => {
                 autoComplete="name"
                 value={displayName}
                 onChange={(e) => setDisplayName(e.target.value)}
+                maxLength={CREATOR_NAME_MAX_LENGTH}
                 required
               />
             </div>
@@ -265,7 +264,7 @@ const SubmitTicketPage = () => {
         <div className="max-w-5xl mx-auto">
           <Card data-modl="form-card" className="mb-6 shadow-card">
             <CardHeader>
-              {!urlType && (
+              {selectedType !== null && (
                 <Button
                   variant="ghost"
                   size="sm"

@@ -112,8 +112,6 @@
     "sending": "भेजा जा रहा है...",
     "sendCode": "सत्यापन कोड भेजें",
     "change": "बदलें",
-    "passkeyTab": "पासकी",
-    "emailCodeTab": "ईमेल कोड",
     "verificationCode": "सत्यापन कोड",
     "verificationCodePlaceholder": "000000",
     "verificationCodeDesc": "अपने ईमेल पर भेजा गया 6-अंकों का कोड दर्ज करें।",
@@ -285,7 +283,8 @@
       "articleDeleteFailed": "लेख नहीं हटाया जा सका।",
       "editCategory": "श्रेणी संपादित करें",
       "hiddenArticle": "छिपा हुआ",
-      "noCategories": "अभी कोई श्रेणी नहीं।"
+      "noCategories": "अभी कोई श्रेणी नहीं।",
+      "loadFailed": "नॉलेज बेस की श्रेणियाँ लोड नहीं की जा सकीं।"
     },
     "passkey": {
       "passkeys": "पासकी (Passkeys)",
@@ -297,6 +296,7 @@
       "registerFailed": "पासकी पंजीकृत नहीं की जा सकी।",
       "renameFailed": "पासकी का नाम नहीं बदला जा सका।",
       "removeFailed": "पासकी नहीं हटाई जा सकी।",
+      "limitReached": "पासकी की सीमा पूरी हो गई है। पहले एक हटाएं।",
       "never": "कभी नहीं",
       "addedDate": "{{date}} को जोड़ा गया",
       "lastUsed": "अंतिम बार उपयोग किया गया {{date}}",
@@ -455,6 +455,9 @@
       "required": "आवश्यक",
       "options": "विकल्प",
       "addOptionPlaceholder": "विकल्प जोड़ें...",
+      "addOption": "विकल्प जोड़ें",
+      "removeOption": "विकल्प {{n}} हटाएँ",
+      "optionN": "विकल्प {{n}}",
       "editSection": "अनुभाग संपादित करें",
       "addSection": "अनुभाग जोड़ें",
       "sectionTitle": "अनुभाग का शीर्षक",
@@ -514,6 +517,7 @@
       "punishmentTypeOption": "{{name}} ({{category}})"
     },
     "webhook": {
+      "loadFailed": "वेबहुक सेटिंग्स लोड नहीं हो सकीं।",
       "testFailedDesc": "डिस्कॉर्ड वेबहुक पर परीक्षण संदेश नहीं भेजा जा सका।",
       "enableWebhook": "Discord वेबहुक",
       "test": "वेबहुक का परीक्षण करें",
@@ -565,6 +569,13 @@
       "hideUrl": "वेबहुक URL छिपाएं",
       "removeField": "फ़ील्ड हटाएं",
       "useColor": "रंग {{color}}",
+      "sample": {
+        "ticketTitle": "लॉगिन समस्याएँ",
+        "ticketType": "सहायता",
+        "punishmentType": "अस्थायी प्रतिबंध",
+        "punishmentReason": "अन्य खिलाड़ियों को ग्रीफ़ करना",
+        "auditAction": "{{player}} पर {{type}} लगाया गया"
+      },
       "removeWebhookUrlTitle": "वेबहुक URL निकालें?",
       "removeWebhookUrlDesc": "सहेजने के बाद Discord संदेश भेजना बंद हो जाएगा।"
     },
@@ -857,8 +868,6 @@
       "fieldDescriptionPlaceholder": "इस फ़ील्ड के लिए सहायता पाठ",
       "section": "अनुभाग",
       "selectSection": "अनुभाग चुनें",
-      "dropdownOptions": "ड्रॉपडाउन विकल्प",
-      "multipleChoiceOptions": "बहुविकल्पीय विकल्प",
       "optionNavigationDesc": "कॉन्फ़िगर करें कि प्रत्येक विकल्प चुने जाने पर कौन सा अनुभाग दिखाया जाए।",
       "noNavigation": "कोई नेविगेशन नहीं",
       "updateField": "फ़ील्ड अपडेट करें",
@@ -1139,6 +1148,9 @@
         "DATABASE_NOT_REACHED_AT_START": "modl के फिर से शुरू होने पर नए डेटाबेस तक नहीं पहुँचा जा सका, इसलिए modl पिछले डेटाबेस पर ही रहा ({{detail}})।",
         "DATABASE_IMPORT_RUNNING": "आयात पूरा होने तक रुकें, फिर दोबारा ले जाएँ।",
         "DATABASE_STORAGE_MOVING": "अपलोड की गई फ़ाइलें ले जाए जाने तक रुकें, फिर दोबारा ले जाएँ।",
+        "DATABASE_UPDATE_INSTALLING": "अपडेट स्थापित होने तक रुकें, फिर दोबारा ले जाएँ।",
+        "DATABASE_MOVE_RUNNING": "डेटाबेस पहले से ले जाया जा रहा है।",
+        "DATABASE_RESTART_NOT_ACKNOWLEDGED": "पुष्टि करें कि ले जाना पूरा करने के लिए आप modl को स्वयं फिर से शुरू करेंगे।",
         "DATABASE_COPY_MISSING_AT_START": "modl के पुनः आरंभ होने पर नए डेटाबेस में कॉपी नहीं थी, इसलिए modl पिछले डेटाबेस पर ही रहा ({{detail}})।"
       },
       "moveConfirmExit": "जब तक modl सब कुछ {{target}} में कॉपी करता है, बदलाव रुके रहते हैं; फिर modl बंद हो जाता है और उसके कंटेनर की रीस्टार्ट नीति उसे नए डेटाबेस पर फिर से शुरू करती है। मौजूदा डेटाबेस बिना बदले रखा जाता है।",
@@ -1270,8 +1282,7 @@
     "recentTickets": {
       "title": "हाल ही में खोले गए टिकट",
       "empty": "प्रदर्शित करने के लिए कोई हालिया टिकट नहीं",
-      "priorityHigh": "उच्च",
-      "priorityUrgent": "अत्यावश्यक"
+      "priorityHigh": "उच्च"
     },
     "recentPunishments": {
       "title": "हाल ही में जारी किए गए दंड",
@@ -1292,6 +1303,7 @@
     "title": "टिकट",
     "searchTickets": "टिकट खोजें...",
     "noTickets": "आपके वर्तमान फ़िल्टर से कोई टिकट मेल नहीं खाता।",
+    "listLoadFailed": "टिकट लोड नहीं किए जा सके।",
     "label": "लेबल",
     "assignee": "सौंपा गया",
     "unassigned": "असाइन नहीं किया गया",
@@ -1373,7 +1385,14 @@
       "unknownPunishment": "अज्ञात सजा",
       "appliedAutomatically": "AI सुझाव स्वचालित रूप से लागू किया गया",
       "appliedByStaff": "AI सुझाव स्टाफ द्वारा लागू किया गया",
-      "dismissedStatus": "AI सुझाव खारिज कर दिया गया"
+      "dismissedStatus": "AI सुझाव खारिज कर दिया गया",
+      "errors": {
+        "handled": "यह AI सुझाव पहले ही लागू या खारिज किया जा चुका है।",
+        "closed": "यह टिकट पहले ही बंद है।",
+        "missing": "इस टिकट पर कोई AI सुझाव नहीं है।",
+        "typeIneligible": "सुझाया गया दंड प्रकार AI सुझावों के लिए सक्षम नहीं है।",
+        "playerInvalid": "रिपोर्ट किया गया खिलाड़ी मान्य नहीं है।"
+      }
     },
     "appeal": {
       "attachedReports": "संलग्न रिपोर्ट",
@@ -1390,7 +1409,8 @@
       "type": "प्रकार",
       "missingTarget": "यह अपील किसी सजा से जुड़ी नहीं है, इसलिए निर्णय लागू नहीं किया जा सकता।",
       "approvalNeedsPardon": "अपील स्वीकार करने के लिए दंड माफ़ करने की अनुमति आवश्यक है।",
-      "reductionNeedsPardon": "दंड घटाने के लिए उसकी अवधि बदलने और दंड माफ़ करने, दोनों की अनुमति आवश्यक है।"
+      "reductionNeedsPardon": "दंड घटाने के लिए उसकी अवधि बदलने और दंड माफ़ करने, दोनों की अनुमति आवश्यक है।",
+      "reductionNotShorter": "दंड घटाने पर वह पहले समाप्त होना चाहिए।"
     },
     "assignment": {
       "assigned": "असाइन किया गया",
@@ -1403,9 +1423,7 @@
     },
     "avatarAlt": "{{name}} का अवतार",
     "badge": {
-      "closed": "बंद",
-      "madePermanent": "स्थायी किया गया",
-      "reducedTo": "{{value}} {{unit}} तक घटाया गया"
+      "closed": "बंद"
     },
     "chatLog": {
       "title_one": "चैट लॉग ({{count}} संदेश)",
@@ -1446,8 +1464,7 @@
       "title": "{{player}} को सजा दें"
     },
     "reduce": {
-      "invalidDuration": "शून्य से अधिक अवधि दर्ज करें या सजा को स्थायी करें।",
-      "permanentBan": "स्थायी प्रतिबंध"
+      "invalidDuration": "शून्य से अधिक अवधि दर्ज करें।"
     },
     "removeFile": "{{name}} हटाएँ",
     "reopen": {
@@ -1658,11 +1675,6 @@
     "notFound": {
       "title": "पृष्ठ नहीं मिला",
       "returnHome": "होम पर वापस जाएं"
-    },
-    "rateLimit": {
-      "title": "दर सीमा समाप्त",
-      "wait": "{{time}} प्रतीक्षा करें",
-      "returnToDashboard": "डैशबोर्ड पर लौटें"
     },
     "verify": {
       "title": "कर्मचारी सत्यापन",
@@ -1976,6 +1988,9 @@
           "storageNotOwned": "फ़ाइल स्टोरेज किसी और modl इंस्टॉलेशन का है।",
           "wrongState": "इम्पोर्ट बदल गया है। पेज फिर से लोड करें।",
           "uploadOffset": "अपलोड का क्रम बिगड़ गया। इसे फिर से जारी रखें।",
+          "uploadIncomplete": "अपलोड पूरा नहीं हुआ है। इसे फिर से जारी रखें।",
+          "chunkTooLarge": "अपलोड का एक हिस्सा बहुत बड़ा था। फिर से कोशिश करें।",
+          "notFound": "यह इम्पोर्ट अब मौजूद नहीं है। पेज फिर से लोड करें।",
           "unknown": "कुछ गलत हो गया। फिर से कोशिश करें।"
         },
         "issues": {
@@ -2265,6 +2280,7 @@
     },
     "durationAmountPlaceholder": "मात्रा (स्थायी के लिए 0)",
     "linkedBans": "लिंक किए गए प्रतिबंध",
+    "linkedBansLoadFailed": "लिंक किए गए प्रतिबंध लोड नहीं हो सके।",
     "newDurationValue": "नई अवधि: {{duration}}",
     "notePlaceholder": "अपना नोट यहाँ लिखें...",
     "punishmentIdLabel": "ID: {{id}}",
@@ -2321,9 +2337,6 @@
     "days": "दिन",
     "weeks": "सप्ताह",
     "months": "महीने",
-    "kickSameIp": "समान आईपी वाले खिलाड़ियों को किक करें",
-    "banLinkedAccounts": "लिंक किए गए खातों को प्रतिबंधित करें",
-    "wipeAccount": "समाप्ति के बाद खाता साफ करें",
     "searchToLink": "लिंक करने के लिए सजा खोजें",
     "altBlocking": "ऑल्ट-ब्लॉकिंग",
     "altBlockingDesc": "वैकल्पिक खातों को जुड़ने से रोकता है",
@@ -2342,6 +2355,7 @@
     "missingInfo": "जानकारी गायब है",
     "selectCategory": "सजा की श्रेणी चुनें।",
     "selectSeverityLevel": "गंभीरता का स्तर चुनें।",
+    "selectLinkedBan": "लिंक करने के लिए बैन चुनें।",
     "invalidDuration": "अमान्य अवधि",
     "invalidDurationDesc": "0 से अधिक अवधि दर्ज करें या 'स्थायी' चुनें।",
     "invalidType": "अमान्य सजा का प्रकार",
@@ -2445,12 +2459,8 @@
     "uploading": "अपलोड हो रहा है...",
     "attachFiles": "फ़ाइलें संलग्न करें",
     "uploadFiles": "फ़ाइलें अपलोड करें",
-    "uploadingFiles": "फ़ाइलें अपलोड की जा रही हैं...",
-    "dragAndDrop": "फ़ाइलें यहाँ खींचें और छोड़ें, या फ़ाइलें चुनने के लिए क्लिक करें",
-    "maxFiles": "अधिकतम {{count}} फ़ाइलें, प्रत्येक {{size}} तक",
     "attachmentRemoved": "संलग्नक हटा दिया गया",
     "attachmentRemovedDesc": "{{name}} को इस सत्र से हटा दिया गया है।",
-    "attachmentsNotAvailable": "फ़ाइल संलग्नक उपलब्ध नहीं हैं। मीडिया स्टोरेज कॉन्फ़िगर नहीं है।",
     "attachments": "संलग्नक",
     "storageUnavailable": "मीडिया स्टोरेज उपलब्ध नहीं है। सर्वर कॉन्फ़िगरेशन में स्टोरेज सेटिंग्स जांचें।",
     "removeAttachment": "संलग्नक निकालें",
@@ -2483,7 +2493,6 @@
     "notFoundDesc": "यह टिकट मौजूद नहीं है या आपके पास इस तक पहुंच नहीं है।",
     "verificationRequired": "सत्यापन आवश्यक",
     "verificationRequiredDesc": "पहुंच के लिए इस टिकट को ईमेल सत्यापन की आवश्यकता है।",
-    "codeSentTo": "एक सत्यापन कोड {{email}} पर भेजा गया है।",
     "codeSent": "कोड भेजा गया",
     "codeSentDesc": "सत्यापन कोड के लिए अपना ईमेल जांचें।",
     "codeFailed": "कोड नहीं भेजा जा सका",
@@ -2509,7 +2518,6 @@
     "linkMinecraftAccount": "अपना Minecraft खाता लिंक करें",
     "staffBadge": "स्टाफ",
     "systemBadge": "सिस्टम",
-    "unverifiedBadge": "असत्यापित",
     "replyLabel": "उत्तर",
     "sendReply": "उत्तर भेजें",
     "selectedFile": "चयनित फ़ाइल: {{name}} (सबमिट करने पर अपलोड होगी)",
@@ -2517,11 +2525,22 @@
     "submitting": "सबमिट किया जा रहा है...",
     "noSubject": "कोई विषय नहीं",
     "defaultCategory": "सहायता",
-    "downloadFile": "{{name}} डाउनलोड करें",
-    "unverifiedExplanation": "यह जवाब मूल टिकट निर्माता से अलग ब्राउज़र या डिवाइस से भेजा गया था, या ब्राउज़र डेटा साफ़ कर दिया गया था। यह वही व्यक्ति किसी दूसरे डिवाइस से हो सकता है, या मूल टिकट निर्माता का रूप धरने का प्रयास हो सकता है।"
+    "downloadFile": "{{name}} डाउनलोड करें"
   },
   "appeals": {
+    "validation": {
+      "required": "{{label}} आवश्यक है",
+      "tooShort_one": "{{label}} में कम से कम {{count}} अक्षर होना चाहिए",
+      "tooShort_other": "{{label}} में कम से कम {{count}} अक्षर होने चाहिए",
+      "mustBeChecked": "{{label}} को चेक करना आवश्यक है",
+      "selectAtLeastOne": "{{label}} के लिए कम से कम एक विकल्प चुनें",
+      "explanationTooShort_one": "कृपया विस्तृत विवरण दें (कम से कम {{count}} अक्षर)",
+      "explanationTooShort_other": "कृपया विस्तृत विवरण दें (कम से कम {{count}} अक्षर)",
+      "banIdTooShort_one": "बैन ID में कम से कम {{count}} अक्षर होना चाहिए",
+      "banIdTooShort_other": "बैन ID में कम से कम {{count}} अक्षर होने चाहिए"
+    },
     "punishmentNotStarted": "यह सजा अभी शुरू नहीं हुई है और इस पर अपील नहीं की जा सकती।",
+    "lookupFailed": "अपील का विवरण लोड नहीं किया जा सका। दोबारा प्रयास करें।",
     "cannotAppeal": "इस सजा पर अपील नहीं की जा सकती",
     "cannotAppealDesc": "यह सजा का प्रकार अपील के योग्य नहीं है। यदि आपको लगता है कि यह कोई त्रुटि है तो सहायता टीम से संपर्क करें।",
     "cannotAppealInactive": "निष्क्रिय सजा के खिलाफ अपील नहीं कर सकते",
@@ -2551,7 +2570,6 @@
     "appealStatus": "अपील की स्थिति",
     "appealIdLabel": "अपील आईडी",
     "submittedLabel": "सबमिट किया गया",
-    "lastUpdateLabel": "अंतिम अद्यतन",
     "appealApproved": "अपील स्वीकृत",
     "appealApprovedDesc": "आपकी सज़ा हटा दी गई या कम कर दी गई।",
     "repliesLocked": "उत्तर लॉक किए गए",
@@ -2687,9 +2705,6 @@
     "media": "मीडिया",
     "viewFullSize": "पूरे आकार में देखें",
     "openInNewTab": "नए टैब में खोलें",
-    "bold": "बोल्ड",
-    "italic": "इटैलिक",
-    "link": "लिंक",
     "enterContent": "सामग्री दर्ज करें...",
     "editorLabel": "Markdown सामग्री संपादक",
     "supportedNotice": "Markdown समर्थित है।",
@@ -2716,7 +2731,7 @@
       "backup": "पहले डेटाबेस का बैकअप लिया जाता है। यदि नया संस्करण शुरू नहीं होता, तो modl {{version}} पर लौटता है और बैकअप पुनर्स्थापित करता है।",
       "backupDisabled": "अपडेट से पहले के बैकअप बंद हैं। असफल अपडेट के लिए आपका अपना बैकअप चाहिए हो सकता है।",
       "pluginTitle": "हर Minecraft सर्वर अपडेट करें",
-      "pluginWarning": "नीचे दिए सर्वर तब तक लॉगिन अस्वीकार करते हैं जब तक उनका modl प्लगइन {{line}}.x न चलाए।",
+      "pluginWarning": "नीचे दिए सर्वर तब तक लॉगिन अस्वीकार करते हैं जब तक उनका modl प्लगइन {{versions}} न चलाए।",
       "acknowledge": "मैं हर सर्वर पर प्लगइन अपडेट करूँगा",
       "confirm": "अपडेट करें और दोबारा शुरू करें"
     },
@@ -2743,6 +2758,7 @@
       "notInstallable": "यह अपडेट पैनल से स्थापित नहीं किया जा सकता। निर्देशों का पालन करें।",
       "acknowledgementRequired": "पुष्टि करें कि आप हर सर्वर पर प्लगइन अपडेट करेंगे।",
       "inProgress": "एक अपडेट पहले से स्थापित हो रहा है।",
+      "databaseMoving": "डेटाबेस ले जाया जा रहा है। ले जाना पूरा होने के बाद modl अपडेट करें।",
       "generic": "अपडेट में कुछ गलत हो गया। बाद में फिर कोशिश करें।"
     }
   },
@@ -2827,6 +2843,7 @@
       "notes": "नोट्स",
       "submit": "लेबल भेजें",
       "submitFailed": "लेबल नहीं भेजे जा सके।",
+      "alreadyLabeled": "किसी और ने इस रीप्ले को पहले ही लेबल कर दिया है",
       "range": "{{start}} से {{end}}",
       "discardTitle": "अपने लेबल छोड़ दें?",
       "discardDescription": "जो लेबल आपने अभी तक सबमिट नहीं किए हैं, वे खो जाएँगे।",

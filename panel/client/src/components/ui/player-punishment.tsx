@@ -1,5 +1,5 @@
 import type React from 'react';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { PUNISHMENT_CATEGORY_LABEL_KEYS } from '@/lib/punishment-category-labels';
 import { z } from 'zod';
@@ -8,6 +8,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { ArrowLeft } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { LoadFailure } from '@/components/ui/load-failure';
 import { Textarea } from '@/components/ui/textarea';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -20,11 +21,17 @@ import {
   punishmentOptionsLayout,
   reasonPlaceholderKey,
   requiresOnlinePlayer,
-  type ManualPunishmentToggle,
   type PunishmentOptionsLayout,
 } from '@/lib/manual-punishments';
+import type { AttachableTicket } from '@/lib/attachable-tickets';
 import { describeError } from '@/lib/http-error';
-import { PUNISHMENT_FORM_ISSUE_KEYS, PunishmentFormError, punishmentFormIssue } from '@/lib/punishment-request';
+import {
+  PUNISHMENT_FORM_ISSUE_KEYS,
+  PunishmentFormError,
+  durationInputValue,
+  parseDurationInput,
+  punishmentFormIssue,
+} from '@/lib/punishment-request';
 import {
   DURATION_UNITS,
   OFFENSE_LEVELS,
@@ -47,48 +54,22 @@ export interface PlayerPunishmentData extends PunishmentSelection {
   altBlocking?: boolean | undefined;
   statWiping?: boolean | undefined;
   silentPunishment?: boolean | undefined;
-  kickSameIP?: boolean | undefined;
   attachReports?: string[] | undefined;
   banToLink?: string | undefined;
-  banLinkedAccounts?: boolean | undefined;
 }
 
 interface PlayerPunishmentProps {
   playerId?: string;
   playerName?: string;
-  playerStatus?: string;
+  isOnline: boolean;
   data: PlayerPunishmentData;
   onChange: (data: PlayerPunishmentData) => void;
   onApply: (data: PlayerPunishmentData) => Promise<void>;
   punishmentTypesByCategory: PunishmentTypesByCategory;
   isLoading?: boolean;
   compact?: boolean;
-  availableTickets?: {id: string; subject: string; type: string; status: string; locked?: boolean}[];
+  availableTickets?: readonly AttachableTicket[];
 }
-
-interface ToggleBinding {
-  readonly labelKey: string;
-  readonly isChecked: (data: PlayerPunishmentData) => boolean | undefined;
-  readonly update: (checked: boolean) => Partial<PlayerPunishmentData>;
-}
-
-const TOGGLE_BINDINGS = {
-  kickSameIP: {
-    labelKey: 'punishment.kickSameIp',
-    isChecked: (data) => data.kickSameIP,
-    update: (checked) => ({ kickSameIP: checked }),
-  },
-  banLinkedAccounts: {
-    labelKey: 'punishment.banLinkedAccounts',
-    isChecked: (data) => data.banLinkedAccounts,
-    update: (checked) => ({ banLinkedAccounts: checked }),
-  },
-  wipeAccount: {
-    labelKey: 'punishment.wipeAccount',
-    isChecked: (data) => data.statWiping,
-    update: (checked) => ({ statWiping: checked }),
-  },
-} as const satisfies Record<ManualPunishmentToggle, ToggleBinding>;
 
 type TypeSpecificOptions = Required<Pick<
   PlayerPunishmentData,
@@ -99,9 +80,7 @@ type TypeSpecificOptions = Required<Pick<
   | 'altBlocking'
   | 'statWiping'
   | 'silentPunishment'
-  | 'kickSameIP'
   | 'banToLink'
-  | 'banLinkedAccounts'
 >>;
 
 const NO_TYPE_SPECIFIC_OPTIONS: TypeSpecificOptions = {
@@ -112,9 +91,7 @@ const NO_TYPE_SPECIFIC_OPTIONS: TypeSpecificOptions = {
   altBlocking: false,
   statWiping: false,
   silentPunishment: false,
-  kickSameIP: false,
   banToLink: '',
-  banLinkedAccounts: false,
 };
 
 const EMPTY_PUNISHMENT_FORM: PlayerPunishmentData = {
@@ -147,7 +124,7 @@ function evidenceDisplayValue(evidence: string): string {
 
 const PlayerPunishment: React.FC<PlayerPunishmentProps> = ({
   playerId,
-  playerStatus = 'Offline',
+  isOnline,
   data,
   onChange,
   onApply,
@@ -158,10 +135,11 @@ const PlayerPunishment: React.FC<PlayerPunishmentProps> = ({
 }) => {
   const { t } = useTranslation();
   const { toast } = useToast();
+  const formId = useId();
   const [isApplying, setIsApplying] = useState(false);
   const [linkedBanSearch, setLinkedBanSearch] = useState('');
   const [linkedBanQuery, setLinkedBanQuery] = useState('');
-  const linkedBanSearchResults = useActivePunishmentSearch(linkedBanQuery);
+  const linkedBanLookup = useActivePunishmentSearch(linkedBanQuery);
 
   const evidence = data.evidence ?? [];
   const evidenceRows = useStableRowKeys(evidence.length);
@@ -247,7 +225,6 @@ const PlayerPunishment: React.FC<PlayerPunishmentProps> = ({
 
   const resolvePunishmentTypeName = (result: ActivePunishmentSearchResult): string => {
     const ordinal = result.typeOrdinal;
-    if (ordinal === undefined || ordinal === null) return '';
     const match = allPunishmentTypes.find((type) => type.ordinal === ordinal || type.id === ordinal);
     return match?.name ?? String(ordinal);
   };
@@ -274,7 +251,7 @@ const PlayerPunishment: React.FC<PlayerPunishmentProps> = ({
               variant="outline"
               size="sm"
               className="text-xs"
-              disabled={requiresOnlinePlayer(type.name) && playerStatus !== 'Online'}
+              disabled={requiresOnlinePlayer(type.name) && !isOnline}
               onClick={() => handleCategorySelect(type)}
             >
               {type.name}
@@ -336,13 +313,14 @@ const PlayerPunishment: React.FC<PlayerPunishmentProps> = ({
   const renderDurationControls = (punishmentType: PunishmentTypeConfig) => {
     if (!hasStaffChosenDuration(punishmentType.name)) return null;
 
-    const permanentCheckboxId = `permanent-${punishmentType.name.toLowerCase().replace(' ', '-')}`;
+    const permanentCheckboxId = `${formId}-permanent`;
+    const durationInputId = `${formId}-duration`;
     const durationUnit = data.duration?.unit ?? 'hours';
 
     return (
       <div className="space-y-2">
         <div className="flex items-center justify-between">
-          <Label htmlFor={`${permanentCheckboxId}-value`}>{t('punishment.duration')}</Label>
+          <Label htmlFor={durationInputId}>{t('punishment.duration')}</Label>
           <div className="flex items-center">
             <Checkbox
               id={permanentCheckboxId}
@@ -366,13 +344,13 @@ const PlayerPunishment: React.FC<PlayerPunishmentProps> = ({
         {!data.isPermanent && (
           <div className="flex gap-2">
             <Input
-              id={`${permanentCheckboxId}-value`}
+              id={durationInputId}
               type="number"
               className="flex-1"
-              value={data.duration?.value ?? ''}
+              value={durationInputValue(data.duration?.value)}
               onChange={(e) => updateData({
                 duration: {
-                  value: Number.parseInt(e.target.value, 10) || 1,
+                  value: parseDurationInput(e.target.value),
                   unit: durationUnit
                 }
               })}
@@ -407,21 +385,21 @@ const PlayerPunishment: React.FC<PlayerPunishmentProps> = ({
   };
 
   const renderOptionCheckbox = (
-    id: string,
+    name: string,
     checked: boolean | undefined,
     onCheckedChange: (checked: boolean) => void,
     label: string,
     description?: string
   ) => (
-    <div key={id} className="flex items-start gap-2">
+    <div key={name} className="flex items-start gap-2">
       <Checkbox
-        id={id}
+        id={`${formId}-${name}`}
         className="mt-0.5"
         checked={checked ?? false}
         onCheckedChange={(state) => onCheckedChange(state === true)}
       />
       <div className="grid gap-0.5">
-        <Label htmlFor={id} className="font-normal">{label}</Label>
+        <Label htmlFor={`${formId}-${name}`} className="font-normal">{label}</Label>
         {description !== undefined && <p className="text-xs text-muted-foreground">{description}</p>}
       </div>
     </div>
@@ -430,20 +408,21 @@ const PlayerPunishment: React.FC<PlayerPunishmentProps> = ({
   const renderLinkedBanSearch = () => (
     <div className="space-y-3">
       <div className="space-y-2">
-        <Label htmlFor="linked-ban-search">{t('punishment.searchToLink')}</Label>
+        <Label htmlFor={`${formId}-linked-ban-search`}>{t('punishment.searchToLink')}</Label>
         <div className="relative">
           <Input
-            id="linked-ban-search"
+            id={`${formId}-linked-ban-search`}
             placeholder={t('punishment.linkedBanSearchPlaceholder')}
             value={linkedBanSearch}
             onChange={(e) => {
               setLinkedBanSearch(e.target.value);
               setLinkedBanQuery(e.target.value);
+              updateData({ banToLink: '' });
             }}
           />
-          {linkedBanSearchResults.length > 0 && (
+          {linkedBanLookup.state === 'settled' && linkedBanLookup.results.length > 0 && (
             <div className="absolute top-full left-0 right-0 z-10 bg-background border border-border rounded-md shadow-lg max-h-32 overflow-y-auto">
-              {linkedBanSearchResults.map((punishment) => (
+              {linkedBanLookup.results.map((punishment) => (
                 <button
                   type="button"
                   key={punishment.id}
@@ -459,6 +438,9 @@ const PlayerPunishment: React.FC<PlayerPunishmentProps> = ({
             </div>
           )}
         </div>
+        {linkedBanLookup.state === 'failed' && (
+          <LoadFailure className="py-2" message={t('search.failed')} onRetry={linkedBanLookup.retry} />
+        )}
         {data.banToLink && (
           <p className="text-xs text-muted-foreground">{t('punishment.selectedLinkedBan', { id: data.banToLink })}</p>
         )}
@@ -475,11 +457,6 @@ const PlayerPunishment: React.FC<PlayerPunishmentProps> = ({
       options.push(renderOptionCheckbox('statWiping', data.statWiping, (checked) => updateData({ statWiping: checked }), t('punishment.statWiping'), t('punishment.statWipingDesc')));
     }
     return options;
-  };
-
-  const renderToggle = (toggle: ManualPunishmentToggle) => {
-    const binding: ToggleBinding = TOGGLE_BINDINGS[toggle];
-    return renderOptionCheckbox(toggle, binding.isChecked(data), (checked) => updateData(binding.update(checked)), t(binding.labelKey));
   };
 
   const renderOptionList = (options: React.ReactNode[]) => (
@@ -500,14 +477,11 @@ const PlayerPunishment: React.FC<PlayerPunishmentProps> = ({
         return null;
       case 'configured':
         return renderOptionList(configuredTypeOptions(punishmentType));
-      case 'toggles':
-        return renderOptionList(layout.toggles.map(renderToggle));
     }
   };
 
   const renderTicketSelection = () => {
-    const openTickets = availableTickets.filter(ticket => !ticket.locked);
-    if (openTickets.length === 0) return null;
+    if (availableTickets.length === 0) return null;
     const attachedReports = data.attachReports ?? [];
 
     return (
@@ -515,10 +489,10 @@ const PlayerPunishment: React.FC<PlayerPunishmentProps> = ({
         <legend className="mb-1 text-sm font-medium">{t('punishment.linkTickets')}</legend>
         <p className="text-xs text-muted-foreground">{t('punishment.linkTicketsDesc')}</p>
         <div className="space-y-1.5 max-h-32 overflow-y-auto">
-          {openTickets.map(ticket => (
+          {availableTickets.map(ticket => (
             <div key={ticket.id} className="flex items-center gap-2">
               <Checkbox
-                id={`ticket-${ticket.id}`}
+                id={`${formId}-ticket-${ticket.id}`}
                 checked={attachedReports.includes(ticket.id)}
                 onCheckedChange={(checked) => {
                   updateData({
@@ -528,7 +502,7 @@ const PlayerPunishment: React.FC<PlayerPunishmentProps> = ({
                   });
                 }}
               />
-              <label htmlFor={`ticket-${ticket.id}`} className="text-sm cursor-pointer flex-1">
+              <label htmlFor={`${formId}-ticket-${ticket.id}`} className="text-sm cursor-pointer flex-1">
                 <span className="font-medium">{ticket.id}</span>
                 <span className="text-muted-foreground ml-2">{ticket.subject || ticket.type}</span>
               </label>
@@ -545,9 +519,9 @@ const PlayerPunishment: React.FC<PlayerPunishmentProps> = ({
 
     return (
       <div className="space-y-2">
-        <Label htmlFor="punishment-reason">{t('punishment.reason')}</Label>
+        <Label htmlFor={`${formId}-reason`}>{t('punishment.reason')}</Label>
         <Textarea
-          id="punishment-reason"
+          id={`${formId}-reason`}
           className="min-h-[60px]"
           placeholder={t(placeholderKey)}
           value={data.reason ?? ''}
@@ -581,6 +555,7 @@ const PlayerPunishment: React.FC<PlayerPunishmentProps> = ({
 
               <MediaUpload
                 uploadType="evidence"
+                attachedCount={uploaded ? 1 : 0}
                 onUploadComplete={(result, file) => {
                   updateEvidenceAt(index, JSON.stringify({
                     url: result.url,
@@ -624,9 +599,9 @@ const PlayerPunishment: React.FC<PlayerPunishmentProps> = ({
       {renderReasonField(punishmentType)}
       {renderEvidenceFields()}
       <div className="space-y-2">
-        <Label htmlFor="punishment-staff-notes">{t('punishment.staffNotes')}</Label>
+        <Label htmlFor={`${formId}-staff-notes`}>{t('punishment.staffNotes')}</Label>
         <Textarea
-          id="punishment-staff-notes"
+          id={`${formId}-staff-notes`}
           className="min-h-[60px]"
           value={data.staffNotes ?? ''}
           onChange={(e) => updateData({ staffNotes: e.target.value })}
@@ -684,7 +659,7 @@ const PlayerPunishment: React.FC<PlayerPunishmentProps> = ({
           ? t('punishment.applying')
           : t('punishment.applyWithPreview', { preview: punishmentDescription || t('punishment.selectOptions') })}
       </Button>
-      {playerStatus !== 'Online' && (
+      {!isOnline && (
         <p className="text-xs text-muted-foreground text-center">
           {t('punishment.offlineTimerNotice')}
         </p>

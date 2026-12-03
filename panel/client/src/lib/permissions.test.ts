@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { PERMISSIONS, canViewPlayers, ticketNoteAccess } from './permissions.ts';
+import { PERMISSIONS, canAttachTicketsAtCreation, canViewPlayers, dashboardFeedAccess, ticketNoteAccess } from './permissions.ts';
 
 await test('view, modify or any apply permission views players', () => {
   for (const granted of ['punishment.view', 'punishment.modify', 'punishment.apply.7']) {
@@ -20,8 +20,23 @@ await test('other permissions do not view players', () => {
   ]), false);
 });
 
+await test('each dashboard feed needs the dashboard permission plus the permission for its content', () => {
+  const dashboard = PERMISSIONS.ADMIN_AUDIT_VIEW_DASHBOARD;
+  assert.deepEqual(dashboardFeedAccess([dashboard]), { tickets: false, punishments: false });
+  assert.deepEqual(dashboardFeedAccess([dashboard, PERMISSIONS.TICKET_VIEW_ALL]), { tickets: true, punishments: false });
+  assert.deepEqual(dashboardFeedAccess([dashboard, 'punishment.apply.3']), { tickets: false, punishments: true });
+  assert.deepEqual(dashboardFeedAccess([PERMISSIONS.TICKET_VIEW_ALL, PERMISSIONS.PUNISHMENT_VIEW]), { tickets: false, punishments: false });
+});
+
 await test('ticket notes need their own permissions, not the ticket view and reply permissions', () => {
   assert.deepEqual(ticketNoteAccess([PERMISSIONS.TICKET_VIEW_ALL, PERMISSIONS.TICKET_REPLY_ALL]), { canView: false, canAdd: false });
   assert.deepEqual(ticketNoteAccess([PERMISSIONS.TICKET_VIEW_ALL, PERMISSIONS.TICKET_VIEW_ALL_NOTES]), { canView: true, canAdd: false });
   assert.deepEqual(ticketNoteAccess([PERMISSIONS.TICKET_REPLY_ALL_NOTES]), { canView: false, canAdd: true });
+});
+
+await test('attaching tickets to a new punishment needs both the link and the ticket status permissions', () => {
+  assert.equal(canAttachTicketsAtCreation([]), false);
+  assert.equal(canAttachTicketsAtCreation([PERMISSIONS.PUNISHMENT_MODIFY_TICKETS]), false);
+  assert.equal(canAttachTicketsAtCreation([PERMISSIONS.TICKET_CLOSE_ALL]), false);
+  assert.equal(canAttachTicketsAtCreation([PERMISSIONS.PUNISHMENT_MODIFY_TICKETS, PERMISSIONS.TICKET_CLOSE_ALL]), true);
 });

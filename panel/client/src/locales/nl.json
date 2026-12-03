@@ -112,8 +112,6 @@
     "sending": "Versturen...",
     "sendCode": "Verificatiecode versturen",
     "change": "Wijzigen",
-    "passkeyTab": "Passkey",
-    "emailCodeTab": "E-mailcode",
     "verificationCode": "Verificatiecode",
     "verificationCodePlaceholder": "000000",
     "verificationCodeDesc": "Voer de 6-cijferige code in die naar je e-mail is gestuurd.",
@@ -285,7 +283,8 @@
       "articleDeleteFailed": "Kan het artikel niet verwijderen.",
       "editCategory": "Categorie bewerken",
       "hiddenArticle": "Verborgen",
-      "noCategories": "Nog geen categorieën."
+      "noCategories": "Nog geen categorieën.",
+      "loadFailed": "Kan de categorieën van de kennisbank niet laden."
     },
     "passkey": {
       "passkeys": "Passkeys",
@@ -297,6 +296,7 @@
       "registerFailed": "Kan de passkey niet registreren.",
       "renameFailed": "Kan de passkey niet hernoemen.",
       "removeFailed": "Kan de passkey niet verwijderen.",
+      "limitReached": "De limiet van passkeys is bereikt. Verwijder er eerst een.",
       "never": "Nooit",
       "addedDate": "Toegevoegd op {{date}}",
       "lastUsed": "Laatst gebruikt op {{date}}",
@@ -454,6 +454,9 @@
       "required": "Verplicht",
       "options": "Opties",
       "addOptionPlaceholder": "Optie toevoegen...",
+      "addOption": "Optie toevoegen",
+      "removeOption": "Optie {{n}} verwijderen",
+      "optionN": "Optie {{n}}",
       "editSection": "Sectie bewerken",
       "addSection": "Sectie toevoegen",
       "sectionTitle": "Sectietitel",
@@ -514,6 +517,7 @@
       "punishmentTypeOption": "{{name}} ({{category}})"
     },
     "webhook": {
+      "loadFailed": "De webhookinstellingen konden niet worden geladen.",
       "testFailedDesc": "Kan het testbericht niet naar de Discord-webhook versturen.",
       "enableWebhook": "Discord-webhook",
       "test": "Webhook testen",
@@ -565,6 +569,13 @@
       "hideUrl": "Webhook-URL verbergen",
       "removeField": "Veld verwijderen",
       "useColor": "Kleur {{color}}",
+      "sample": {
+        "ticketTitle": "Inlogproblemen",
+        "ticketType": "Ondersteuning",
+        "punishmentType": "Tijdelijke ban",
+        "punishmentReason": "Griefen van andere spelers",
+        "auditAction": "{{type}} gegeven aan {{player}}"
+      },
       "removeWebhookUrlTitle": "Webhook-URL verwijderen?",
       "removeWebhookUrlDesc": "Na het opslaan worden er geen Discord-berichten meer verstuurd."
     },
@@ -857,8 +868,6 @@
       "fieldDescriptionPlaceholder": "Hulptekst voor dit veld",
       "section": "Sectie",
       "selectSection": "Sectie selecteren",
-      "dropdownOptions": "Dropdown-opties",
-      "multipleChoiceOptions": "Meerkeuze-opties",
       "optionNavigationDesc": "Stel in welke sectie wordt getoond wanneer een optie wordt geselecteerd.",
       "noNavigation": "Geen navigatie",
       "updateField": "Veld bijwerken",
@@ -1139,6 +1148,9 @@
         "DATABASE_NOT_REACHED_AT_START": "De nieuwe database was niet bereikbaar toen modl opnieuw startte, dus modl bleef op de vorige ({{detail}}).",
         "DATABASE_IMPORT_RUNNING": "Wacht tot de import klaar is en verplaats dan opnieuw.",
         "DATABASE_STORAGE_MOVING": "Wacht tot de geüploade bestanden verplaatst zijn en verplaats dan opnieuw.",
+        "DATABASE_UPDATE_INSTALLING": "Wacht tot de update geïnstalleerd is en verplaats dan opnieuw.",
+        "DATABASE_MOVE_RUNNING": "De database wordt al verplaatst.",
+        "DATABASE_RESTART_NOT_ACKNOWLEDGED": "Bevestig dat je modl zelf opnieuw start om het verplaatsen af te ronden.",
         "DATABASE_COPY_MISSING_AT_START": "De nieuwe database bevatte de kopie niet meer toen modl herstartte, dus modl bleef op de vorige ({{detail}})."
       },
       "moveConfirmExit": "Wijzigingen worden gepauzeerd terwijl modl alles naar {{target}} kopieert; daarna stopt modl en start het herstartbeleid van de container het op de nieuwe database. De huidige database blijft ongewijzigd bewaard.",
@@ -1270,8 +1282,7 @@
     "recentTickets": {
       "title": "Recent geopende tickets",
       "empty": "Geen recente tickets om te tonen",
-      "priorityHigh": "Hoog",
-      "priorityUrgent": "Dringend"
+      "priorityHigh": "Hoog"
     },
     "recentPunishments": {
       "title": "Recent opgelegde straffen",
@@ -1292,6 +1303,7 @@
     "title": "Tickets",
     "searchTickets": "Tickets zoeken...",
     "noTickets": "Geen tickets komen overeen met je huidige filters.",
+    "listLoadFailed": "De tickets konden niet worden geladen.",
     "label": "Label",
     "assignee": "Toegewezen aan",
     "unassigned": "Niet toegewezen",
@@ -1373,7 +1385,14 @@
       "unknownPunishment": "Onbekende straf",
       "appliedAutomatically": "Het AI-voorstel is automatisch toegepast",
       "appliedByStaff": "Het AI-voorstel is door de staf toegepast",
-      "dismissedStatus": "Het AI-voorstel is genegeerd"
+      "dismissedStatus": "Het AI-voorstel is genegeerd",
+      "errors": {
+        "handled": "Dit AI-voorstel is al toegepast of genegeerd.",
+        "closed": "Dit ticket is al gesloten.",
+        "missing": "Dit ticket heeft geen AI-voorstel.",
+        "typeIneligible": "Het voorgestelde straftype is niet ingeschakeld voor AI-voorstellen.",
+        "playerInvalid": "De gerapporteerde speler is ongeldig."
+      }
     },
     "appeal": {
       "attachedReports": "Bijgevoegde meldingen",
@@ -1390,7 +1409,8 @@
       "type": "Type",
       "missingTarget": "Dit beroep is niet aan een straf gekoppeld, dus de beslissing kan niet worden toegepast.",
       "approvalNeedsPardon": "Om een beroep goed te keuren heb je het recht nodig om straffen kwijt te schelden.",
-      "reductionNeedsPardon": "Om een straf te verminderen heb je de rechten nodig om de duur te wijzigen en om straffen kwijt te schelden."
+      "reductionNeedsPardon": "Om een straf te verminderen heb je de rechten nodig om de duur te wijzigen en om straffen kwijt te schelden.",
+      "reductionNotShorter": "Een vermindering moet de straf eerder laten eindigen."
     },
     "assignment": {
       "assigned": "Toegewezen",
@@ -1403,9 +1423,7 @@
     },
     "avatarAlt": "Avatar van {{name}}",
     "badge": {
-      "closed": "Gesloten",
-      "madePermanent": "Permanent gemaakt",
-      "reducedTo": "Verlaagd naar {{value}} {{unit}}"
+      "closed": "Gesloten"
     },
     "chatLog": {
       "title_one": "Chatlog ({{count}} bericht)",
@@ -1446,8 +1464,7 @@
       "title": "{{player}} straffen"
     },
     "reduce": {
-      "invalidDuration": "Voer een duur groter dan nul in of maak de straf permanent.",
-      "permanentBan": "Permanente ban"
+      "invalidDuration": "Voer een duur groter dan nul in."
     },
     "removeFile": "{{name}} verwijderen",
     "reopen": {
@@ -1658,11 +1675,6 @@
     "notFound": {
       "title": "Pagina niet gevonden",
       "returnHome": "Terug naar home"
-    },
-    "rateLimit": {
-      "title": "Aanvraagslimiet overschreden",
-      "wait": "Wacht {{time}}",
-      "returnToDashboard": "Terug naar dashboard"
     },
     "verify": {
       "title": "Stafverificatie",
@@ -1976,6 +1988,9 @@
           "storageNotOwned": "De bestandsopslag hoort bij een andere modl-installatie.",
           "wrongState": "De import is veranderd. Laad de pagina opnieuw.",
           "uploadOffset": "De upload liep uit de pas. Hervat hem.",
+          "uploadIncomplete": "De upload is niet compleet. Hervat hem.",
+          "chunkTooLarge": "Een deel van de upload was te groot. Probeer het opnieuw.",
+          "notFound": "De import bestaat niet meer. Laad de pagina opnieuw.",
           "unknown": "Er ging iets mis. Probeer het opnieuw."
         },
         "issues": {
@@ -2265,6 +2280,7 @@
     },
     "durationAmountPlaceholder": "Aantal (0 voor permanent)",
     "linkedBans": "Gekoppelde bans",
+    "linkedBansLoadFailed": "De gekoppelde bans konden niet worden geladen.",
     "newDurationValue": "Nieuwe duur: {{duration}}",
     "notePlaceholder": "Voer hier je notitie in...",
     "punishmentIdLabel": "ID: {{id}}",
@@ -2321,9 +2337,6 @@
     "days": "Dagen",
     "weeks": "Weken",
     "months": "Maanden",
-    "kickSameIp": "Spelers met hetzelfde IP kicken",
-    "banLinkedAccounts": "Gekoppelde accounts bannen",
-    "wipeAccount": "Account wissen na vervaldatum",
     "searchToLink": "Zoek naar te koppelen straf",
     "altBlocking": "Altblokkering",
     "altBlockingDesc": "Voorkomt dat alternatieve accounts verbinding maken",
@@ -2342,6 +2355,7 @@
     "missingInfo": "Ontbrekende informatie",
     "selectCategory": "Selecteer een strafcategorie.",
     "selectSeverityLevel": "Selecteer een ernstniveau.",
+    "selectLinkedBan": "Selecteer de ban om te koppelen.",
     "invalidDuration": "Ongeldige duur",
     "invalidDurationDesc": "Geef een duur groter dan 0 op of selecteer 'Permanent'.",
     "invalidType": "Ongeldig straftype",
@@ -2445,12 +2459,8 @@
     "uploading": "Uploaden...",
     "attachFiles": "Bestanden bijvoegen",
     "uploadFiles": "Bestanden uploaden",
-    "uploadingFiles": "Bestanden uploaden...",
-    "dragAndDrop": "Sleep bestanden hier naartoe of klik om bestanden te selecteren",
-    "maxFiles": "Maximaal {{count}} bestanden, tot {{size}} elk",
     "attachmentRemoved": "Bijlage verwijderd",
     "attachmentRemovedDesc": "{{name}} is verwijderd uit deze sessie.",
-    "attachmentsNotAvailable": "Bestandsbijlagen zijn niet beschikbaar. Media-opslag is niet geconfigureerd.",
     "attachments": "Bijlagen",
     "storageUnavailable": "Media-opslag is niet beschikbaar. Controleer de opslaginstellingen in de serverconfiguratie.",
     "removeAttachment": "Bijlage weghalen",
@@ -2483,7 +2493,6 @@
     "notFoundDesc": "Dit ticket bestaat niet of je hebt er geen toegang toe.",
     "verificationRequired": "Verificatie vereist",
     "verificationRequiredDesc": "Dit ticket vereist e-mailverificatie voor toegang.",
-    "codeSentTo": "Er is een verificatiecode verstuurd naar {{email}}.",
     "codeSent": "Code verstuurd",
     "codeSentDesc": "Controleer je e-mail voor de verificatiecode.",
     "codeFailed": "Kan de code niet versturen",
@@ -2509,7 +2518,6 @@
     "linkMinecraftAccount": "Je Minecraft-account koppelen",
     "staffBadge": "Staf",
     "systemBadge": "Systeem",
-    "unverifiedBadge": "NIET GEVERIFIEERD",
     "replyLabel": "Antwoord",
     "sendReply": "Antwoord versturen",
     "selectedFile": "Geselecteerd bestand: {{name}} (wordt geüpload bij indiening)",
@@ -2517,11 +2525,22 @@
     "submitting": "Indienen...",
     "noSubject": "Geen onderwerp",
     "defaultCategory": "Ondersteuning",
-    "downloadFile": "{{name}} downloaden",
-    "unverifiedExplanation": "Dit antwoord is verstuurd vanaf een andere browser of een ander apparaat dan dat van de oorspronkelijke maker van het ticket, of de browsergegevens zijn gewist. Het kan dezelfde persoon op een ander apparaat zijn, of een poging om de oorspronkelijke maker van het ticket na te bootsen."
+    "downloadFile": "{{name}} downloaden"
   },
   "appeals": {
+    "validation": {
+      "required": "{{label}} is verplicht",
+      "tooShort_one": "{{label}} moet minstens {{count}} teken bevatten",
+      "tooShort_other": "{{label}} moet minstens {{count}} tekens bevatten",
+      "mustBeChecked": "{{label}} moet aangevinkt zijn",
+      "selectAtLeastOne": "Selecteer minstens één optie voor {{label}}",
+      "explanationTooShort_one": "Geef een uitgebreide uitleg (minstens {{count}} teken)",
+      "explanationTooShort_other": "Geef een uitgebreide uitleg (minstens {{count}} tekens)",
+      "banIdTooShort_one": "De ban-ID moet minstens {{count}} teken bevatten",
+      "banIdTooShort_other": "De ban-ID moet minstens {{count}} tekens bevatten"
+    },
     "punishmentNotStarted": "Deze straf is nog niet gestart en kan niet worden aangevochten.",
+    "lookupFailed": "De details van het beroep konden niet worden geladen. Probeer het opnieuw.",
     "cannotAppeal": "Deze straf kan niet worden aangevochten",
     "cannotAppealDesc": "Dit straftype komt niet in aanmerking voor beroepen. Neem contact op met ondersteuning als je denkt dat dit een fout is.",
     "cannotAppealInactive": "Inactieve straf kan niet worden aangevochten",
@@ -2551,7 +2570,6 @@
     "appealStatus": "Beroepsstatus",
     "appealIdLabel": "Beroeps-ID",
     "submittedLabel": "Ingediend",
-    "lastUpdateLabel": "Laatste update",
     "appealApproved": "Beroep goedgekeurd",
     "appealApprovedDesc": "Je straf is opgeheven of verlaagd.",
     "appealConversation": "Beroepsgesprek",
@@ -2687,9 +2705,6 @@
     "media": "Media",
     "viewFullSize": "Op volledige grootte bekijken",
     "openInNewTab": "Openen in nieuw tabblad",
-    "bold": "Vet",
-    "italic": "Cursief",
-    "link": "Link",
     "enterContent": "Voer inhoud in...",
     "editorLabel": "Markdown-inhoudseditor",
     "supportedNotice": "Markdown wordt ondersteund.",
@@ -2716,7 +2731,7 @@
       "backup": "Eerst wordt er een back-up van de database gemaakt. Start de nieuwe versie niet, dan keert modl terug naar {{version}} en zet de back-up terug.",
       "backupDisabled": "Back-ups vóór updates staan uit. Een mislukte update kan je eigen back-up nodig hebben.",
       "pluginTitle": "Werk elke Minecraft-server bij",
-      "pluginWarning": "De servers hieronder weigeren inloggen totdat hun modl-plugin {{line}}.x draait.",
+      "pluginWarning": "De servers hieronder weigeren inloggen totdat hun modl-plugin {{versions}} draait.",
       "acknowledge": "Ik werk de plugin op elke server bij",
       "confirm": "Bijwerken en herstarten"
     },
@@ -2743,6 +2758,7 @@
       "notInstallable": "Deze update kan niet via het panel worden geïnstalleerd. Volg de instructies.",
       "acknowledgementRequired": "Bevestig dat je de plugin op elke server bijwerkt.",
       "inProgress": "Er wordt al een update geïnstalleerd.",
+      "databaseMoving": "De database wordt verplaatst. Werk modl bij zodra het verplaatsen klaar is.",
       "generic": "Er ging iets mis met de update. Probeer het later opnieuw."
     }
   },
@@ -2827,6 +2843,7 @@
       "notes": "Notities",
       "submit": "Labels versturen",
       "submitFailed": "De labels konden niet worden verstuurd.",
+      "alreadyLabeled": "Iemand anders heeft deze replay al gelabeld",
       "range": "{{start}} tot {{end}}",
       "discardTitle": "Je labels weggooien?",
       "discardDescription": "De labels die je nog niet hebt verstuurd, gaan verloren.",

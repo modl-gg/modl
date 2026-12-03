@@ -7,6 +7,7 @@ import {
   CompleteSecondFactorRequestSchema,
   ConfirmTotpRequestSchema,
   DisableTotpRequestSchema,
+  EmailChangeProof,
   InspectInvitationRequestSchema,
   InspectInvitationResponseSchema,
   InspectPasswordResetRequestSchema,
@@ -26,9 +27,11 @@ import {
   type AccountSecurityResponse,
   type SignInSettingsResponse,
 } from '@proto/modl/v1/sign_in_pb.ts';
-import { protoFetch, protoSend } from '@/lib/proto-fetch';
+import { apiFetch } from '@/lib/api';
+import { protoFetch, protoHttpErrorOf, protoSend } from '@/lib/proto-fetch';
 import { optionalField } from '@/lib/defined-fields';
 import { PUBLIC_SETTINGS_QUERY_KEY } from '@/lib/public-queries';
+import type { EmailChangeProofKind } from '@/lib/reauthentication';
 import type { SecondFactorOption, SignInChallenge } from '@/lib/sign-in-outcome';
 
 export type SignInMethodId = 'email-code' | 'password';
@@ -48,6 +51,7 @@ export interface AccountSecurity {
   passkeyCount: number;
   secondFactorRequired: boolean;
   state: SecondFactorStateId;
+  emailChangeProof: EmailChangeProofKind;
 }
 
 export interface TotpEnrollment {
@@ -91,6 +95,13 @@ const STATES: ReadonlyMap<SecondFactorState, SecondFactorStateId> = new Map<Seco
   [SecondFactorState.VERIFICATION_REQUIRED, 'verification-required'],
 ]);
 
+const EMAIL_CHANGE_PROOFS: ReadonlyMap<EmailChangeProof, EmailChangeProofKind> = new Map<EmailChangeProof, EmailChangeProofKind>([
+  [EmailChangeProof.UNSPECIFIED, 'email-code'],
+  [EmailChangeProof.AUTHENTICATOR, 'code'],
+  [EmailChangeProof.PASSWORD, 'password'],
+  [EmailChangeProof.CURRENT_ADDRESS_CODE, 'email-code'],
+]);
+
 const OPTIONS: ReadonlyMap<SecondFactorMethod, SecondFactorOption | null> = new Map<SecondFactorMethod, SecondFactorOption | null>([
   [SecondFactorMethod.UNSPECIFIED, null],
   [SecondFactorMethod.TOTP, 'totp'],
@@ -128,6 +139,7 @@ function toAccountSecurity(response: AccountSecurityResponse): AccountSecurity {
     passkeyCount: response.passkeyCount,
     secondFactorRequired: response.secondFactorRequired,
     state: toSecondFactorState(response.state),
+    emailChangeProof: EMAIL_CHANGE_PROOFS.get(response.emailChangeProof) ?? 'email-code',
   };
 }
 
@@ -161,6 +173,13 @@ export async function sendSecondFactorCode(challenge: string, code: string): Pro
     PanelAuthResponseSchema,
     CALLER_RENDERS_LIMIT,
   );
+}
+
+export async function sendReauthenticationCode(): Promise<void> {
+  const response = await apiFetch('/v1/panel/auth/reauthentication/code', { method: 'POST' });
+  if (!response.ok) {
+    throw await protoHttpErrorOf(response);
+  }
 }
 
 export function useAccountSecurity() {

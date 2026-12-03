@@ -13,7 +13,11 @@ await test('a staff member who cannot use the bulk route sees no bulk action', (
 });
 
 await test('bulk labels also need the tag permission', () => {
-  assert.deepEqual(bulkTicketActions(holding('ticket.close.all')), { changeStatus: true, label: false, assign: true });
-  assert.deepEqual(bulkTicketActions(holding('ticket.close.all', 'ticket.manage.tags')),
+  assert.deepEqual(bulkTicketActions(holding('ticket.close.all', 'ticket.reply.all')), { changeStatus: true, label: false, assign: true });
+  assert.deepEqual(bulkTicketActions(holding('ticket.close.all', 'ticket.reply.all', 'ticket.manage.tags')),
     { changeStatus: true, label: true, assign: true });
+});
+
+await test('bulk assignment also needs the reply permission', () => {
+  assert.deepEqual(bulkTicketActions(holding('ticket.close.all')), { changeStatus: true, label: false, assign: false });
 });

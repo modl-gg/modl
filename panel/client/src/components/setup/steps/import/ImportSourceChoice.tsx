@@ -31,7 +31,7 @@ export function ImportSourceChoice({ onUploadStarted }: ImportSourceChoiceProps)
   const [link, setLink] = useState('');
   const [checksum, setChecksum] = useState('');
   const checksumValid = checksum.trim() === '' || SHA256.test(checksum.trim());
-  const failure = beginUpload.error ?? startDownload.error;
+  const failure = source === 'file' ? beginUpload.error : startDownload.error;
   const pending = beginUpload.isPending || startDownload.isPending;
 
   const chooseFile = (event: ChangeEvent<HTMLInputElement>) => setFile(event.target.files?.item(0) ?? null);
@@ -42,9 +42,7 @@ export function ImportSourceChoice({ onUploadStarted }: ImportSourceChoiceProps)
   };
 
   const download = () => {
-    const url = link.trim();
-    setLink('');
-    startDownload.mutate({ url, expectedSha256: checksum.trim() });
+    startDownload.mutate({ url: link.trim(), expectedSha256: checksum.trim() }, { onSuccess: () => { setLink(''); } });
   };
 
   return (

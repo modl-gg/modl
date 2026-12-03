@@ -76,6 +76,7 @@ export function PunishmentEvidenceForm({ playerId, punishmentId, onClose }: Puni
         )}
         <MediaUpload
           uploadType="evidence"
+          attachedCount={uploadedFile === null ? 0 : 1}
           onUploadComplete={(result, file) => {
             setUploadedFile({
               url: result.url,

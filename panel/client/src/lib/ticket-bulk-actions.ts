@@ -12,6 +12,6 @@ export function bulkTicketActions(has: PermissionCheck): BulkTicketActions {
   return {
     changeStatus: mayBulkUpdate,
     label: mayBulkUpdate && has(PERMISSIONS.TICKET_MANAGE_TAGS),
-    assign: mayBulkUpdate,
+    assign: mayBulkUpdate && has(PERMISSIONS.TICKET_REPLY_ALL),
   };
 }

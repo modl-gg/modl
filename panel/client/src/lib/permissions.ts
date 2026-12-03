@@ -61,6 +61,23 @@ export function punishmentApplyPermission(punishmentTypeOrdinal: number): string
   return `${PUNISHMENT_APPLY_PREFIX}${punishmentTypeOrdinal.toString()}`;
 }
 
+export function canAttachTicketsAtCreation(granted: readonly string[]): boolean {
+  return granted.includes(PERMISSIONS.PUNISHMENT_MODIFY_TICKETS) && granted.includes(PERMISSIONS.TICKET_CLOSE_ALL);
+}
+
+export interface DashboardFeedAccess {
+  readonly tickets: boolean;
+  readonly punishments: boolean;
+}
+
+export function dashboardFeedAccess(granted: readonly string[]): DashboardFeedAccess {
+  const dashboard = granted.includes(PERMISSIONS.ADMIN_AUDIT_VIEW_DASHBOARD);
+  return {
+    tickets: dashboard && granted.includes(PERMISSIONS.TICKET_VIEW_ALL),
+    punishments: dashboard && canViewPlayers(granted),
+  };
+}
+
 export interface TicketNoteAccess {
   readonly canView: boolean;
   readonly canAdd: boolean;

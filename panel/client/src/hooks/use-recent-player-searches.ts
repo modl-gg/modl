@@ -1,15 +1,17 @@
-import { useState } from 'react';
+import { useSyncExternalStore } from 'react';
 import {
-  readRecentPlayerSearches,
-  withRecentPlayer,
+  recentPlayerSearchesSnapshot,
+  rememberRecentPlayer,
+  subscribeRecentPlayerSearches,
   type RecentPlayer,
   type RecentPlayerSearch,
 } from '@/lib/recent-player-searches';
 
+function rememberNow(player: RecentPlayer): void {
+  rememberRecentPlayer(player, Date.now());
+}
+
 export function useRecentPlayerSearches(): [RecentPlayerSearch[], (player: RecentPlayer) => void] {
-  const [searches, setSearches] = useState(readRecentPlayerSearches);
-  const remember = (player: RecentPlayer) => {
-    setSearches(withRecentPlayer(searches, player, Date.now()));
-  };
-  return [searches, remember];
+  const searches = useSyncExternalStore(subscribeRecentPlayerSearches, recentPlayerSearchesSnapshot);
+  return [searches, rememberNow];
 }

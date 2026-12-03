@@ -1,10 +1,6 @@
 import { ApiHttpError, apiErrorBodyCode, parseRetryAfterSeconds } from './http-error';
 import { attachSessionKey, observeSessionResponse } from './panel-session';
 
-export function getAvatarUrl(uuid: string, size = 32, _overlay = true): string {
-  return `https://mc-heads.net/avatar/${uuid}/${size}`;
-}
-
 export type RequestMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
 export type RateLimitFeedback = 'toast' | 'caller';

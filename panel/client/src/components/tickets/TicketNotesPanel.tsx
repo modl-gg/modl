@@ -124,6 +124,7 @@ function NoteComposer({ ticketId, onClose }: NoteComposerProps) {
       <div className="flex justify-between items-center gap-2">
         <MediaUpload
           uploadType="ticket"
+          attachedCount={attachments.length}
           onUploadComplete={(result, file) => {
             setAttachments((previous) => [...previous, {
               key: result.key || result.url,

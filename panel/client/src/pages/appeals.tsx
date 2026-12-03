@@ -3,12 +3,12 @@ import type { PublicMessageSender } from '@/lib/public-style-hooks';
 import { useTranslation } from 'react-i18next';
 import { useLocation } from 'wouter';
 import { z } from 'zod';
-import { useForm, useWatch } from 'react-hook-form';
+import { useForm, useWatch, type Resolver } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { JsonObject } from '@bufbuild/protobuf';
 import { File, Image, Video, FileText } from 'lucide-react';
 import { formatDate } from '../utils/date-utils';
-import { getAvatarUrl } from '@/lib/api';
+import { getAvatarUrl } from '@/lib/avatars';
 import { openExternalUrl, toInAppPath } from '@/lib/utils';
 import { PrivateRecordNotice } from '@/components/public/PrivateRecordNotice';
 import { Label } from "@/components/ui/label";
@@ -42,6 +42,7 @@ import { Chip, ChipAction, ChipButton, ChipRemoveButton } from '@/components/ui/
 import {
   fetchPublicAppeal,
   fetchPunishmentAppealInfo,
+  isPunishmentNotActiveError,
   postPublicAppealReply,
   useCreateAppeal,
   useRequestAppealVerification,
@@ -53,33 +54,43 @@ import {
 import { useEmailDelivery } from '@/hooks/use-public-settings';
 import { resolveAppealEmailPolicy } from '@/utils/ticket-email-policy';
 import { deriveAppealStatus, isTerminalAppealStatus, type NormalizedAppealStatus } from '@/lib/ticket-enums';
-import type { AppealFormField, AppealFormSection, AppealFormSettings } from '@/types/forms';
+import type { AppealFormField, AppealFormSettings } from '@/types/forms';
 import {
   FALLBACK_REASON_FIELD_ID,
+  OCTET_STREAM,
   appealFieldDefaults,
   appealFieldSchemas,
+  appealSubmission,
+  lastPathSegment,
   selectedOptions,
   textValue,
   uploadedFiles,
+  visibleAppealSections,
   type AppealFieldFile,
-  type AppealFieldValue,
   type AppealFormValues,
+  type AppealValidationMessages,
 } from '@/lib/appeal-form';
 import { trimmedEmail } from '@/lib/form-schemas';
 import { byOrder } from '@/lib/form-definition';
-import { ApiHttpError, describeError } from '@/lib/http-error';
+import { ApiHttpError, describeError, serverErrorMessage } from '@/lib/http-error';
 import { isThreadFullError } from '@/lib/public-reply';
 import { PublicReplyInput } from '@/components/public/PublicReplyInput';
 
-const banIdSchema = z.string().min(6, { error: "Ban ID must be at least 6 characters" });
+const BAN_ID_MIN_LENGTH = 6;
 
-const searchSchema = z.object({
-  banId: banIdSchema,
-});
+function banIdSchema(error: string) {
+  return z.string().min(BAN_ID_MIN_LENGTH, { error });
+}
 
-type SearchFormValues = z.infer<typeof searchSchema>;
+function searchSchema(banIdError: string) {
+  return z.object({
+    banId: banIdSchema(banIdError),
+  });
+}
 
-const OCTET_STREAM = 'application/octet-stream';
+type SearchFormValues = z.infer<ReturnType<typeof searchSchema>>;
+
+const NO_APPEAL_FORM: AppealFormSettings = { fields: [], sections: [] };
 const APPEAL_STATUS_LABEL_KEYS: Readonly<Record<NormalizedAppealStatus, string>> = {
   open: 'appeals.state.open',
   under_review: 'appeals.state.underReview',
@@ -88,9 +99,6 @@ const APPEAL_STATUS_LABEL_KEYS: Readonly<Record<NormalizedAppealStatus, string>>
   rejected: 'appeals.state.rejected',
   closed: 'appeals.state.closed',
 };
-const SYSTEM_FIELD_IDS: ReadonlySet<string> = new Set(['banId', 'email']);
-const REASON_FIELD_IDS: ReadonlySet<string> = new Set(['reason', 'appeal_reason', 'why_appeal', 'explanation']);
-const EVIDENCE_FIELD_IDS: ReadonlySet<string> = new Set(['evidence', 'proof', 'screenshots', 'links']);
 
 interface AppealMessageAttachment extends PublicAppealAttachment {
   key: string;
@@ -111,7 +119,6 @@ interface AppealInfo {
   submittedOn: string;
   status: NormalizedAppealStatus;
   locked: boolean;
-  lastUpdate: string | null;
   messages: AppealMessage[];
 }
 
@@ -123,7 +130,6 @@ interface ReplyAttachment {
   fileType: string;
   fileSize: number;
   uploadedAt: string;
-  uploadedBy: string;
 }
 
 function replyAttachmentJson(attachment: ReplyAttachment): JsonObject {
@@ -135,12 +141,7 @@ function replyAttachmentJson(attachment: ReplyAttachment): JsonObject {
     fileType: attachment.fileType,
     fileSize: attachment.fileSize,
     uploadedAt: attachment.uploadedAt,
-    uploadedBy: attachment.uploadedBy,
   };
-}
-
-function lastPathSegment(url: string): string {
-  return url.split('/').pop() || 'file';
 }
 
 function fileIcon(type: string) {
@@ -175,34 +176,6 @@ function toAppealMessage(reply: PublicAppealReply, index: number): AppealMessage
   };
 }
 
-function fileFieldAttachment(file: string | AppealFieldFile): JsonObject[] {
-  if (typeof file === 'string') {
-    return file.trim() ? [{ url: file, fileName: lastPathSegment(file), fileType: OCTET_STREAM }] : [];
-  }
-  if (!file.url) return [];
-  return [{
-    url: file.url,
-    fileName: file.fileName || lastPathSegment(file.url),
-    fileType: file.fileType || OCTET_STREAM,
-    fileSize: file.fileSize,
-  }];
-}
-
-function fileFieldAttachments(value: AppealFieldValue | undefined): JsonObject[] {
-  const files: (string | AppealFieldFile)[] = typeof value === 'string' ? [value] : Array.isArray(value) ? value : [];
-  return files.flatMap(fileFieldAttachment);
-}
-
-function isReasonField(field: AppealFormField): boolean {
-  const label = field.label.toLowerCase();
-  return REASON_FIELD_IDS.has(field.id.toLowerCase()) || label.includes('reason') || label.includes('why');
-}
-
-function isEvidenceField(field: AppealFormField): boolean {
-  const label = field.label.toLowerCase();
-  return EVIDENCE_FIELD_IDS.has(field.id.toLowerCase()) || label.includes('evidence') || label.includes('proof');
-}
-
 const MessageAvatar = ({ message, playerUuid }: { message: AppealMessage; playerUuid: string }) => {
   const { t } = useTranslation();
   const [avatarError, setAvatarError] = useState(false);
@@ -221,7 +194,7 @@ const MessageAvatar = ({ message, playerUuid }: { message: AppealMessage; player
     return (
       <div className="relative h-8 w-8 bg-muted rounded-md flex items-center justify-center overflow-hidden shrink-0">
         <img
-          src={getAvatarUrl(playerUuid, 32, true)}
+          src={getAvatarUrl(playerUuid, 32)}
           alt={t('appeals.avatarAlt', { name: message.senderName })}
           className={`w-full h-full object-cover transition-opacity duration-200 ${avatarLoading ? 'opacity-0' : 'opacity-100'}`}
           onError={() => {
@@ -253,6 +226,7 @@ const AppealsPage = () => {
   const { t } = useTranslation();
   const [, navigate] = useLocation();
   const { toast } = useToast();
+  const lookupFailureMessage = (error: unknown): string => serverErrorMessage(error) ?? t('appeals.lookupFailed');
   const [banInfo, setBanInfo] = useState<PublicPunishmentAppealInfo | null>(null);
   const [appealInfo, setAppealInfo] = useState<AppealInfo | null>(null);
   const [showAppealForm, setShowAppealForm] = useState(false);
@@ -275,14 +249,26 @@ const AppealsPage = () => {
   const appealEmailSchema = appealEmailPolicy.emailRequired ? validEmail : z.union([z.literal(''), validEmail]).optional();
   const verifyCodeMutation = useVerifyAppealCode();
 
-  const dynamicSchema: z.ZodType<AppealFormValues, AppealFormValues> = z.object({
-    ...appealFieldSchemas(appealFormSettings?.fields ?? []),
-    banId: banIdSchema,
+  const banIdTooShort = t('appeals.validation.banIdTooShort', { count: BAN_ID_MIN_LENGTH });
+  const validationMessages: AppealValidationMessages = {
+    required: (label) => t('appeals.validation.required', { label }),
+    tooShort: (label, count) => t('appeals.validation.tooShort', { label, count }),
+    mustBeChecked: (label) => t('appeals.validation.mustBeChecked', { label }),
+    selectAtLeastOne: (label) => t('appeals.validation.selectAtLeastOne', { label }),
+    explanationTooShort: (count) => t('appeals.validation.explanationTooShort', { count }),
+  };
+
+  const appealSchema = (values: AppealFormValues): z.ZodType<AppealFormValues, AppealFormValues> => z.object({
+    ...appealFieldSchemas(appealFormSettings ?? NO_APPEAL_FORM, values, validationMessages),
+    banId: banIdSchema(banIdTooShort),
     email: appealEmailSchema,
   });
 
+  const appealResolver: Resolver<AppealFormValues, unknown> = async (values, context, options) =>
+    zodResolver(appealSchema(values))(values, context, options);
+
   const appealForm = useForm<AppealFormValues>({
-    resolver: zodResolver(dynamicSchema),
+    resolver: appealResolver,
     defaultValues: {
       banId: "",
       email: "",
@@ -291,7 +277,7 @@ const AppealsPage = () => {
   });
 
   const searchForm = useForm<SearchFormValues>({
-    resolver: zodResolver(searchSchema),
+    resolver: zodResolver(searchSchema(banIdTooShort)),
     defaultValues: {
       banId: "",
     },
@@ -327,8 +313,8 @@ const AppealsPage = () => {
     });
   };
 
-  const loadAppealDetails = async (appealId: string, fallbackPunishmentId: string) => {
-    const appealData = await fetchPublicAppeal(appealId).catch(() => null);
+  const loadAppealDetails = async (appealId: string, punishmentId: string) => {
+    const appealData = await fetchPublicAppeal(appealId);
     if (appealData === null) return;
     if ('requiresVerification' in appealData) {
       setVerificationNeeded(true);
@@ -338,13 +324,24 @@ const AppealsPage = () => {
     setVerificationNeeded(false);
     setAppealInfo({
       id: appealData.id,
-      banId: appealData.punishmentId || fallbackPunishmentId,
+      banId: punishmentId,
       submittedOn: appealData.created ?? '',
       status: deriveAppealStatus(appealData.appealWorkflowStatus, appealData.status),
       locked: appealData.locked,
-      lastUpdate: appealData.created,
       messages: appealData.messages.map(toAppealMessage),
     });
+  };
+
+  const refreshAppealDetails = async (appealId: string, punishmentId: string) => {
+    try {
+      await loadAppealDetails(appealId, punishmentId);
+    } catch (error) {
+      toast({
+        title: t('appeals.error'),
+        description: lookupFailureMessage(error),
+        variant: "destructive"
+      });
+    }
   };
 
   const showPunishment = async (info: PublicPunishmentAppealInfo) => {
@@ -360,7 +357,6 @@ const AppealsPage = () => {
         submittedOn: existingAppeal.submittedDate,
         status,
         locked: existingAppeal.locked,
-        lastUpdate: existingAppeal.submittedDate || null,
         messages: []
       });
       setShowAppealForm(false);
@@ -389,6 +385,18 @@ const AppealsPage = () => {
     }
   };
 
+  const clearPunishment = () => {
+    setBanInfo(null);
+    setAppealInfo(null);
+    setShowAppealForm(false);
+    setAppealFormSettings(undefined);
+    appealForm.reset({
+      banId: '',
+      email: appealForm.getValues('email') ?? '',
+      ...appealFieldDefaults([]),
+    });
+  };
+
   const onSearchSubmit = async (values: SearchFormValues) => {
     const normalizedBanId = values.banId.toUpperCase().replace(/\s/g, '');
     setIsLoadingPunishment(true);
@@ -401,18 +409,21 @@ const AppealsPage = () => {
     try {
       const lookup = await fetchPunishmentAppealInfo(normalizedBanId);
       switch (lookup.kind) {
+        case 'notFound':
+          clearPunishment();
+          setPunishmentError(t('appeals.punishmentNotFound', { id: normalizedBanId }));
+          break;
         case 'notStarted':
+          clearPunishment();
           setPunishmentError(t('appeals.punishmentNotStarted'));
           break;
         case 'found':
           await showPunishment(lookup.info);
           break;
       }
-    } catch {
-      setBanInfo(null);
-      setAppealInfo(null);
-      setShowAppealForm(false);
-      setPunishmentError(t('appeals.punishmentNotFound', { id: normalizedBanId }));
+    } catch (error) {
+      clearPunishment();
+      setPunishmentError(lookupFailureMessage(error));
     } finally {
       setIsLoadingPunishment(false);
     }
@@ -421,34 +432,15 @@ const AppealsPage = () => {
   const onAppealSubmit = (values: AppealFormValues) => {
     if (!banInfo) return;
 
-    const fields = appealFormSettings?.fields ?? [];
-    const reasonField = fields.find(isReasonField);
-    const evidenceField = fields.find(isEvidenceField);
-
-    const attachments = fields
-      .filter((field) => field.type === 'file_upload')
-      .flatMap((field) => fileFieldAttachments(values[field.id]));
-
-    const additionalData = Object.fromEntries(
-      Object.entries(values).filter((entry): entry is [string, AppealFieldValue] =>
-        entry[1] !== undefined &&
-        !SYSTEM_FIELD_IDS.has(entry[0]) &&
-        entry[0] !== reasonField?.id &&
-        entry[0] !== evidenceField?.id
-      )
-    );
-
-    const fieldLabels = Object.fromEntries(fields.map((field) => [field.id, field.label]));
+    const submission = appealSubmission(appealFormSettings ?? NO_APPEAL_FORM, values, t('appeals.appealReason'));
 
     createAppealMutation.mutate({
       punishmentId: values.banId,
       playerUuid: banInfo.playerUuid,
       email: typeof values.email === 'string' ? values.email.trim() : '',
-      reason: reasonField ? values[reasonField.id] : '',
-      evidence: evidenceField ? values[evidenceField.id] : '',
-      additionalData,
-      attachments,
-      fieldLabels,
+      additionalData: submission.additionalData,
+      attachments: submission.attachments,
+      fieldLabels: submission.fieldLabels,
     }, {
       onSuccess: (created) => {
         toast({
@@ -462,7 +454,16 @@ const AppealsPage = () => {
         }
         void onSearchSubmit({ banId: values.banId });
       },
-      onError: () => {
+      onError: (error) => {
+        if (isPunishmentNotActiveError(error)) {
+          setShowAppealForm(false);
+          toast({
+            title: t('appeals.cannotAppealInactive'),
+            description: t('appeals.cannotAppealInactiveDesc'),
+            variant: "destructive"
+          });
+          return;
+        }
         toast({
           title: t('appeals.error'),
           description: t('appeals.submitFailed'),
@@ -505,7 +506,7 @@ const AppealsPage = () => {
         toast({
           title: t('playerTicket.verified'),
         });
-        void loadAppealDetails(id, banId);
+        void refreshAppealDetails(id, banId);
       },
       onError: (error) => {
         toast({
@@ -520,19 +521,17 @@ const AppealsPage = () => {
   const sendReply = async (appeal: AppealInfo, content: string) => {
     try {
       await postPublicAppealReply(appeal.id, {
-        name: 'You',
         content,
-        staff: false,
         attachments: replyAttachments.map(replyAttachmentJson),
       });
     } catch (replyError) {
       if (replyError instanceof ApiHttpError && replyError.status === 409) {
-        await loadAppealDetails(appeal.id, appeal.banId);
+        await refreshAppealDetails(appeal.id, appeal.banId);
       }
       throw replyError;
     }
 
-    await loadAppealDetails(appeal.id, appeal.banId);
+    await refreshAppealDetails(appeal.id, appeal.banId);
     setNewReply("");
     setReplyAttachments([]);
 
@@ -562,24 +561,6 @@ const AppealsPage = () => {
   const appealAcceptsReplies = appealInfo !== null && !appealInfo.locked && !isTerminalAppealStatus(appealInfo.status);
 
   const watchedValues = useWatch({ control: appealForm.control });
-
-  const watchedText = (fieldId: string): string => {
-    const value = watchedValues[fieldId];
-    return typeof value === 'string' ? value : '';
-  };
-
-  const isSectionVisible = (section: AppealFormSection, fields: readonly AppealFormField[]): boolean => {
-    let isVisible = section.hideByDefault !== true;
-
-    if (section.showIfFieldId && section.showIfValue) {
-      isVisible = watchedText(section.showIfFieldId) === section.showIfValue;
-    } else if (section.showIfFieldId && section.showIfValues) {
-      isVisible = section.showIfValues.includes(watchedText(section.showIfFieldId));
-    }
-
-    if (isVisible) return true;
-    return fields.some((field) => field.optionSectionMapping?.[watchedText(field.id)] === section.id);
-  };
 
   const renderFormField = (field: AppealFormField) => {
     switch (field.type) {
@@ -783,10 +764,11 @@ const AppealsPage = () => {
             name={field.id}
             render={({ field: formField }) => {
               const currentFiles = uploadedFiles(formField.value);
+              const latestFiles = () => uploadedFiles(appealForm.getValues(field.id));
 
               const handleFileUpload = (result: { url: string; key: string }, file?: File) => {
                 const newFile: AppealFieldFile = {
-                  id: Date.now().toString(),
+                  id: result.key,
                   url: result.url,
                   key: result.key,
                   fileName: file?.name || lastPathSegment(result.url),
@@ -794,11 +776,11 @@ const AppealsPage = () => {
                   fileSize: file?.size ?? 0
                 };
 
-                formField.onChange([...currentFiles, newFile]);
+                formField.onChange([...latestFiles(), newFile]);
               };
 
               const handleRemoveFile = (fileToRemove: AppealFieldFile) => {
-                formField.onChange(currentFiles.filter((file) => file.id !== fileToRemove.id));
+                formField.onChange(latestFiles().filter((file) => file.id !== fileToRemove.id));
               };
 
               return (
@@ -808,6 +790,7 @@ const AppealsPage = () => {
                     <div className="space-y-2">
                       <MediaUpload
                         uploadType="appeal"
+                        attachedCount={currentFiles.length}
                         onUploadComplete={handleFileUpload}
                         metadata={{
                           entityId: 'new',
@@ -890,6 +873,7 @@ const AppealsPage = () => {
 
   const formFields = appealFormSettings?.fields ?? [];
   const formSections = appealFormSettings?.sections ?? [];
+  const visibleSections = visibleAppealSections(appealFormSettings ?? NO_APPEAL_FORM, watchedValues);
 
   return (
     <div className="min-h-screen p-4 sm:p-6">
@@ -994,12 +978,6 @@ const AppealsPage = () => {
                       {t(APPEAL_STATUS_LABEL_KEYS[appealInfo.status])}
                     </Badge>
                   </div>
-                  {appealInfo.lastUpdate && (
-                    <div className="flex items-center justify-between gap-4">
-                      <span className="text-sm text-muted-foreground">{t('appeals.lastUpdateLabel')}</span>
-                      <span className="text-sm">{formatDate(appealInfo.lastUpdate)}</span>
-                    </div>
-                  )}
                 </div>
 
                 {renderAppealStatusBanner(appealInfo.status)}
@@ -1010,7 +988,7 @@ const AppealsPage = () => {
                       <h2 className="text-base font-semibold">{t('playerTicket.verificationRequired')}</h2>
                       {verificationEmailHint && (
                         <p className="text-sm text-muted-foreground">
-                          {t('appeals.verificationRequiredDesc')} {t('playerTicket.codeSentTo', { email: verificationEmailHint })}
+                          {t('appeals.verificationRequiredDesc')}
                         </p>
                       )}
                     </div>
@@ -1127,6 +1105,7 @@ const AppealsPage = () => {
                             <div className="flex items-center justify-between">
                               <MediaUpload
                                 uploadType="appeal"
+                                attachedCount={replyAttachments.length}
                                 onUploadComplete={(result, file) => {
                                   if (file) {
                                     const newAttachment: ReplyAttachment = {
@@ -1137,7 +1116,6 @@ const AppealsPage = () => {
                                       fileType: file.type,
                                       fileSize: file.size,
                                       uploadedAt: new Date().toISOString(),
-                                      uploadedBy: 'You'
                                     };
                                     setReplyAttachments(prev => [...prev, newAttachment]);
                                   }
@@ -1169,7 +1147,7 @@ const AppealsPage = () => {
             {showAppealForm && banInfo && (
               <>
                 {!banInfo.appealable && (
-                  <StatusBanner variant="error" title={t('appeals.appealNotAvailable')}>
+                  <StatusBanner variant="error" announce title={t('appeals.appealNotAvailable')}>
                     {t('appeals.appealNotAvailableDesc')}
                   </StatusBanner>
                 )}
@@ -1200,7 +1178,7 @@ const AppealsPage = () => {
                       )}
 
                       {byOrder(formSections)
-                        .filter((section) => isSectionVisible(section, formFields))
+                        .filter((section) => visibleSections.has(section.id))
                         .map((section) => (
                           <section data-modl="form-section" key={section.id} className="space-y-4 border-t pt-4">
                             <div>

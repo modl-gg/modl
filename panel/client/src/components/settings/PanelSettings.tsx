@@ -1,16 +1,16 @@
 import { useTranslation } from 'react-i18next';
 import { PanelUrlInput } from './PanelUrlField';
 import { DefaultLanguageField, ServerIconsField, ServerNameField } from './ServerIdentityFields';
-import { SettingsLoading, SettingsSection, SettingsSections } from './layout/SettingsSections';
+import { SettingsLoadPlaceholder, SettingsSection, SettingsSections } from './layout/SettingsSections';
 import { isPublicUrlValid, isServerNameValid } from '@/lib/settings-identity';
 import { usePanelIdentityDraft } from './use-general-settings-state';
 
 export default function PanelSettings() {
   const { t } = useTranslation();
-  const { snapshot, draft, iconUpload, removeIcon, confirmationDialog } = usePanelIdentityDraft();
+  const { snapshot, load, draft, iconUpload, removeIcon, confirmationDialog } = usePanelIdentityDraft();
   const identity = draft.value;
 
-  if (snapshot === undefined) return <SettingsLoading />;
+  if (snapshot === undefined) return <SettingsLoadPlaceholder loads={[load]} />;
 
   return (
     <SettingsSections>

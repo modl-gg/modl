@@ -8,7 +8,7 @@ import { Notice } from '@/components/ui/notice';
 import { checkPassed, useCheckOutcome, type CheckOutcome } from '@/hooks/use-check-outcome';
 import { useConfirmation } from '@/hooks/use-confirmation';
 import { useToast } from '@/hooks/use-toast';
-import { PERMISSIONS, usePermissions } from '@/hooks/use-permissions';
+import { usePermissions } from '@/hooks/use-permissions';
 import { describeError } from '@/lib/http-error';
 import { isS3Complete } from '@/lib/s3-connection';
 import { formatFileSize } from '@/utils/file-utils';
@@ -30,6 +30,7 @@ import {
   type StorageSettings as StorageSettingsData,
   type StorageTransfer,
 } from '@/hooks/data/operations';
+import { useSettingsPageCanModify } from './layout/SettingsPageFrame';
 import { FIELD_WIDTH, SettingsLoading, SettingsSection, SettingsSections } from './layout/SettingsSections';
 import { useSettingsDraft } from './save/use-settings-draft';
 
@@ -48,11 +49,6 @@ const S3_FAILURE_CODES: ReadonlySet<string> = new Set([
   'S3_NOT_OWNED',
   'S3_FAILED',
 ]);
-
-function useCanModifyStorage(): boolean {
-  const { isSuperAdmin, hasPermission } = usePermissions();
-  return isSuperAdmin || hasPermission(PERMISSIONS.ADMIN_SETTINGS_MODIFY_STORAGE) || hasPermission(PERMISSIONS.ADMIN_SETTINGS_MODIFY);
-}
 
 function parseLimit(value: string, limit: OperatorLimitSetting): number | null {
   if (!/^\d+$/.test(value.trim())) return null;
@@ -358,7 +354,7 @@ function SwitchBackend({ settings, s3Unsaved }: { settings: StorageSettingsData;
 
 const StorageSettings = () => {
   const { t } = useTranslation();
-  const canModify = useCanModifyStorage();
+  const canModify = useSettingsPageCanModify();
   const { isSuperAdmin } = usePermissions();
   const { data, isLoading, isError, refetch } = useStorageSettings();
 

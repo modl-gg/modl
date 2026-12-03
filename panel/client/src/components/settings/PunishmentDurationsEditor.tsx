@@ -12,6 +12,7 @@ import {
   type OffenseDurations,
   type OffenseLevel,
 } from '@/hooks/data/punishment-types';
+import { DURATION_VALUE_RANGE, PUNISHMENT_POINTS_RANGE, wholeNumberInputValue } from '@/lib/punishment-type-limits';
 
 const OFFENSE_LABEL_KEYS: Record<OffenseLevel, string> = {
   first: 'settings.punishmentTypeDialog.firstOffense',
@@ -80,10 +81,12 @@ export function OffenseDurationsEditor({
               <Input
                 id={inputId}
                 type="number"
-                min="0"
+                min={DURATION_VALUE_RANGE.min}
+                max={DURATION_VALUE_RANGE.max}
                 value={setting.value === 0 ? '' : setting.value}
                 onChange={(event) => {
-                  onChange(level, { ...setting, value: Number(event.target.value) });
+                  const value = wholeNumberInputValue(event.target.value, DURATION_VALUE_RANGE);
+                  if (value !== null) onChange(level, { ...setting, value });
                 }}
                 disabled={locked}
                 className={`h-9 w-16 shrink-0 ${lockedClass}`}
@@ -142,10 +145,12 @@ export function PointsInput({ id, value, onChange }: PointsInputProps) {
       <Input
         id={id}
         type="number"
-        min="0"
+        min={PUNISHMENT_POINTS_RANGE.min}
+        max={PUNISHMENT_POINTS_RANGE.max}
         value={value === undefined || value === 0 ? '' : value}
         onChange={(event) => {
-          onChange(Number(event.target.value));
+          const points = wholeNumberInputValue(event.target.value, PUNISHMENT_POINTS_RANGE);
+          if (points !== null) onChange(points);
         }}
         className="h-9 w-20"
       />

@@ -4,7 +4,6 @@ import { Chip, ChipRemoveButton } from '@/components/ui/chip';
 import { truncateFileName } from '@/components/tickets/file-names';
 import { useToast } from '@/hooks/use-toast';
 import MediaUpload from './MediaUpload';
-import { useMediaUpload } from '@/hooks/use-media-upload';
 
 const MAX_CHIP_FILE_NAME_LENGTH = 20;
 
@@ -35,7 +34,6 @@ function FileIcon({ type }: { type: string }) {
 
 export function TicketAttachments({ ticketId, ticketType = 'general', attachments, onAdd, onRemove }: TicketAttachmentsProps) {
   const { t } = useTranslation();
-  const { config } = useMediaUpload();
   const { toast } = useToast();
 
   const handleUploadComplete = (result: { url: string; key: string }, file?: File) => {
@@ -58,20 +56,11 @@ export function TicketAttachments({ ticketId, ticketType = 'general', attachment
     });
   };
 
-  if (!config?.storageConfigured) {
-    return (
-      <div className="p-4 bg-muted/50 rounded-lg">
-        <p className="text-sm text-muted-foreground">
-          {t('upload.attachmentsNotAvailable')}
-        </p>
-      </div>
-    );
-  }
-
   return (
     <div className="flex items-center gap-2">
       <MediaUpload
         uploadType="ticket"
+        attachedCount={attachments.length}
         onUploadComplete={handleUploadComplete}
         metadata={{ ticketId, ticketType }}
         variant="button-only"

@@ -1,4 +1,5 @@
 import { useApplyPunishment } from '@/hooks/data/punishments';
+import { usePermissions } from '@/hooks/use-permissions';
 import {
   buildPunishmentRequest,
   PunishmentFormError,
@@ -14,11 +15,12 @@ interface PunishmentSubmissionTarget {
 
 export function usePunishmentSubmission(target: PunishmentSubmissionTarget) {
   const applyPunishment = useApplyPunishment();
+  const { canAttachTicketsToNewPunishment } = usePermissions();
 
   return async (data: PunishmentRequestForm): Promise<void> => {
-    const result = buildPunishmentRequest(data, {
+    const result = buildPunishmentRequest(canAttachTicketsToNewPunishment ? data : { ...data, attachReports: [] }, {
       punishmentTypes: target.punishmentTypes,
-      ticketIds: target.ticketIds,
+      ticketIds: canAttachTicketsToNewPunishment ? target.ticketIds : undefined,
     });
     if (!result.ok) {
       throw new PunishmentFormError(result.issue);

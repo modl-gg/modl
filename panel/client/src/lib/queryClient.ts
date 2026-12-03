@@ -1,5 +1,5 @@
 import { QueryClient } from "@tanstack/react-query";
-import { isRetryableHttpError } from "./http-error";
+import { isRetryableHttpError } from "./http-error.ts";
 
 export const queryClient = new QueryClient({
   defaultOptions: {
@@ -13,6 +13,7 @@ export const queryClient = new QueryClient({
     },
     mutations: {
       retry: false,
+      gcTime: 0,
     },
   },
 });

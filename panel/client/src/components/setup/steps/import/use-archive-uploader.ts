@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { IMPORT_PATH, useCompleteImportUpload, useImportUploadProgress, type ImportState } from '@/hooks/data/hosted-import';
 import { httpChunkSender } from '@/lib/archive-chunk-sender';
 import { uploadArchive } from '@/lib/archive-upload';
@@ -22,6 +22,8 @@ export function useArchiveUploader(): ArchiveUploader {
   const [file, setFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
   const [failedKey, setFailedKey] = useState<string | null>(null);
+
+  useEffect(() => () => { controllerRef.current?.abort(); }, []);
 
   const run = async (archive: File, state: ImportState) => {
     const abort = new AbortController();

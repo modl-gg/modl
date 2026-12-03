@@ -49,6 +49,42 @@ await test('a pardon takes precedence over a rollback', () => {
   assert.equal(derivePunishmentStatus({ started: STARTED, modifications }), 'pardoned');
 });
 
+await test('a duration change made before the start keeps the server expiry and active flag', () => {
+  const expires = new Date(Date.now() + 22 * HOUR).toISOString();
+  const punishment = {
+    active: true,
+    started: new Date(Date.now() - 2 * HOUR).toISOString(),
+    expires,
+    duration: 7 * 24 * HOUR,
+    modifications: [{ type: 'MANUAL_DURATION_CHANGE', date: new Date(Date.now() - 72 * HOUR).toISOString(), effectiveDuration: 24 * HOUR }],
+  };
+  const state = getEffectivePunishmentState(punishment);
+  assert.equal(state.effectiveActive, true);
+  assert.equal(state.effectiveExpiry, expires);
+  assert.equal(state.effectiveDuration, 24 * HOUR);
+  assert.equal(derivePunishmentStatus(punishment), 'active');
+});
+
+await test('a permanent duration change does not activate a punishment the server reports inactive', () => {
+  const punishment = {
+    active: false,
+    started: STARTED,
+    expires: null,
+    modifications: [{ type: 'MANUAL_DURATION_CHANGE', date: CHANGED, effectiveDuration: 0 }],
+  };
+  assert.equal(getEffectivePunishmentState(punishment).effectiveActive, false);
+  assert.equal(derivePunishmentStatus(punishment), 'inactive');
+});
+
+await test('the latest duration change decides the effective duration', () => {
+  const modifications = [
+    { type: 'MANUAL_DURATION_CHANGE', date: STARTED, effectiveDuration: 48 * HOUR },
+    { type: 'APPEAL_DURATION_CHANGE', date: CHANGED, effectiveDuration: 12 * HOUR },
+  ];
+  assert.equal(getEffectivePunishmentState({ duration: 24 * HOUR, modifications }).effectiveDuration, 12 * HOUR);
+  assert.equal(getEffectivePunishmentState({ duration: 24 * HOUR, modifications: [] }).effectiveDuration, 24 * HOUR);
+});
+
 await test('a modification that ends nothing leaves the status to the active flag', () => {
   for (const type of ['APPEAL_REJECT', 'MANUAL_DURATION_CHANGE']) {
     assert.equal(derivePunishmentStatus({ active: true, started: STARTED, modifications: [{ type }] }), 'active');

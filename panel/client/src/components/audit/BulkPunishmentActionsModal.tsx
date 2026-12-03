@@ -42,7 +42,7 @@ export function BulkPunishmentActionsModal() {
   const [operation, setOperation] = useState<BulkOperation>('pardon');
   const [selectedTypes, setSelectedTypes] = useState<ReadonlySet<number>>(() => new Set());
   const [reason, setReason] = useState('');
-  const [durationValue, setDurationValue] = useState<number>(1);
+  const [durationText, setDurationText] = useState('1');
   const [durationUnit, setDurationUnit] = useState<DurationUnit>('days');
   const [isPermanent, setIsPermanent] = useState(false);
   const [open, setOpen] = useState(false);
@@ -57,6 +57,10 @@ export function BulkPunishmentActionsModal() {
   const previewCount = affectedTypes
     .filter((type) => selectedTypes.has(type.ordinal))
     .reduce((sum, type) => sum + affectedCount(type), 0);
+  const durationAmount = Number(durationText);
+  const durationValid = operation !== 'set-expiration'
+    || isPermanent
+    || (durationText.trim() !== '' && Number.isSafeInteger(durationAmount) && durationAmount >= 1);
 
   const toggleType = (ordinal: number) => {
     setSelectedTypes(prev => {
@@ -81,7 +85,7 @@ export function BulkPunishmentActionsModal() {
           kind: 'set-expiration',
           typeOrdinals,
           reason: trimmedReason,
-          newDurationMs: isPermanent ? 0 : durationValue * DURATION_UNIT_MS[durationUnit],
+          newDurationMs: isPermanent ? 0 : durationAmount * DURATION_UNIT_MS[durationUnit],
         };
     }
   };
@@ -107,11 +111,6 @@ export function BulkPunishmentActionsModal() {
         });
       },
     });
-  };
-
-  const handleDurationValueChange = (value: string) => {
-    const parsed = Number.parseInt(value, 10);
-    setDurationValue(Number.isNaN(parsed) ? 1 : Math.max(1, parsed));
   };
 
   const handleDurationUnitChange = (value: string) => {
@@ -205,8 +204,10 @@ export function BulkPunishmentActionsModal() {
                   <Input
                     type="number"
                     min={1}
-                    value={durationValue}
-                    onChange={e => handleDurationValueChange(e.target.value)}
+                    step={1}
+                    value={durationText}
+                    onChange={e => setDurationText(e.target.value)}
+                    aria-invalid={!durationValid}
                     className="w-20"
                     aria-label={t('audit.bulk.newDuration')}
                   />
@@ -239,7 +240,7 @@ export function BulkPunishmentActionsModal() {
             variant="destructive"
             className="w-full"
             onClick={() => { setConfirmOpen(true); }}
-            disabled={isSubmitting || !isComplete || selectedTypes.size === 0 || !reason.trim()}
+            disabled={isSubmitting || !isComplete || selectedTypes.size === 0 || !reason.trim() || !durationValid}
           >
             {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" />}
             {operation === 'pardon'

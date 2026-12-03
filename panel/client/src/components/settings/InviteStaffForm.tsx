@@ -14,7 +14,7 @@ import { describeError } from '@/lib/http-error';
 import { useRoles } from '@/hooks/use-data';
 import { useInviteStaff, type InviteLink } from '@/hooks/data/staff';
 import { useEmailDelivery } from '@/hooks/use-public-settings';
-import { SUPER_ADMIN_ROLE } from '@/hooks/use-permissions';
+import { usePermissions } from '@/hooks/use-permissions';
 import { useContinueGateActive } from '@/hooks/use-before-continue';
 
 export function useInviteCopy() {
@@ -47,7 +47,8 @@ export function InviteStaffForm({ onInvited, onCancel }: InviteStaffFormProps) {
   const copy = useInviteCopy();
   const insideSetup = useContinueGateActive();
   const { data: rolesData } = useRoles();
-  const availableRoles = (rolesData?.roles ?? []).filter((role) => role.name !== SUPER_ADMIN_ROLE);
+  const { grantableRolesOf } = usePermissions();
+  const availableRoles = grantableRolesOf(rolesData?.roles ?? []);
 
   const inviteSchema = useMemo(() => z.object({
     email: signInEmail(t('settings.staff.invalidEmail')),

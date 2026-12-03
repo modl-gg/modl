@@ -30,7 +30,7 @@ import { describeError } from '@/lib/http-error';
 import type { KnowledgebaseArticleStub, KnowledgebaseCategory } from '@/types/knowledgebase';
 import ArticleListItem from './ArticleListItem';
 import { SettingsPageAction, SettingsPageActionButton, useSettingsPageCanModify } from './layout/SettingsPageFrame';
-import { SettingsLoading } from './layout/SettingsSections';
+import { SettingsLoadPlaceholder } from './layout/SettingsSections';
 import { SettingsDndProvider } from './save/SettingsDndProvider';
 import { useSavedOrder } from './save/use-saved-order';
 
@@ -241,7 +241,8 @@ export default function KnowledgebaseSettings() {
   const [loadingArticleId, setLoadingArticleId] = useState<string | null>(null);
   const confirmation = useConfirmation();
 
-  const { data: categories, isLoading: isLoadingCategories } = useKnowledgebaseCategories();
+  const categoriesLoad = useKnowledgebaseCategories();
+  const categories = categoriesLoad.data;
 
   const createCategoryMutation = useCreateKnowledgebaseCategory();
   const updateCategoryMutation = useUpdateKnowledgebaseCategory();
@@ -257,15 +258,18 @@ export default function KnowledgebaseSettings() {
   const saveCategory = (draft: CategoryDraft) => {
     const name = draft.name.trim();
     if (name === '') return;
-    const fields = { name, ...optionalField('description', draft.description.trim() || undefined) };
+    const description = draft.description.trim();
     const callbacks = (failureKey: string) => ({
       onSuccess: () => { setCategoryDraft(null); },
       onError: (error: unknown) => { toastFailure(error, failureKey); },
     });
     if (draft.id === null) {
-      createCategoryMutation.mutate(fields, callbacks('settings.knowledgebase.categoryCreateFailed'));
+      createCategoryMutation.mutate(
+        { name, ...optionalField('description', description || undefined) },
+        callbacks('settings.knowledgebase.categoryCreateFailed'),
+      );
     } else {
-      updateCategoryMutation.mutate({ id: draft.id, ...fields }, callbacks('settings.knowledgebase.categoryUpdateFailed'));
+      updateCategoryMutation.mutate({ id: draft.id, name, description }, callbacks('settings.knowledgebase.categoryUpdateFailed'));
     }
   };
 
@@ -328,7 +332,9 @@ export default function KnowledgebaseSettings() {
     });
   };
 
-  if (isLoadingCategories) return <SettingsLoading />;
+  if (categories === undefined) {
+    return <SettingsLoadPlaceholder loads={[categoriesLoad]} failureMessage={t('settings.knowledgebase.loadFailed')} />;
+  }
 
   return (
     <SettingsDndProvider>

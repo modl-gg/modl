@@ -6,10 +6,11 @@ import { Button } from '@/components/ui/button';
 import { StatusBanner } from '@/components/ui/status-banner';
 import { usePermissions } from '@/hooks/use-permissions';
 import { useToast } from '@/hooks/use-toast';
-import { useDismissUpdate, useUpdateStatus } from '@/hooks/data/updates';
+import { isInstalling, useDismissUpdate, useUpdateStatus } from '@/hooks/data/updates';
 import { canUpdateNow } from '@/lib/update-instructions';
 import { settingsPagePath } from '@/lib/settings-access';
 import { UpdateNowDialog } from './UpdateNowDialog';
+import { UpdateProgress } from './UpdateProgress';
 import { updateErrorKey } from './update-errors';
 import { useInstalledVersionReload } from './use-installed-version-reload';
 
@@ -32,7 +33,8 @@ function SuperAdminUpdateBanner() {
   const current = status.data;
   if (current === undefined) return null;
   const release = current.release;
-  const showRelease = release !== null && !current.dismissed;
+  const busy = isInstalling(current);
+  const showRelease = release !== null && (!current.dismissed || busy);
 
   return (
     <>
@@ -50,6 +52,7 @@ function SuperAdminUpdateBanner() {
               {canUpdateNow(release) ? (
                 <Button
                   size="sm"
+                  disabled={busy}
                   onClick={() => {
                     setDialogOpen(true);
                   }}
@@ -64,7 +67,7 @@ function SuperAdminUpdateBanner() {
               <Button
                 size="sm"
                 variant="outline"
-                disabled={dismiss.isPending}
+                disabled={dismiss.isPending || busy}
                 onClick={() => {
                   dismiss.mutate(release.version, {
                     onError: (error) => {
@@ -78,11 +81,14 @@ function SuperAdminUpdateBanner() {
             </div>
           }
         >
-          {t('updates.banner.current', { version: current.currentVersion })}
+          <div className="space-y-2">
+            <p>{t('updates.banner.current', { version: current.currentVersion })}</p>
+            <UpdateProgress status={current} unreachable={status.isError} />
+          </div>
         </StatusBanner>
       )}
       {showRelease && (
-        <UpdateNowDialog status={current} release={release} open={dialogOpen} onOpenChange={setDialogOpen} />
+        <UpdateNowDialog key={release.version} status={current} release={release} open={dialogOpen} onOpenChange={setDialogOpen} />
       )}
     </>
   );

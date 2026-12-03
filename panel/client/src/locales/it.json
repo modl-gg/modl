@@ -112,8 +112,6 @@
     "sending": "Invio in corso...",
     "sendCode": "Invia codice di verifica",
     "change": "Cambia",
-    "passkeyTab": "Passkey",
-    "emailCodeTab": "Codice email",
     "verificationCode": "Codice di verifica",
     "verificationCodePlaceholder": "000000",
     "verificationCodeDesc": "Inserisci il codice a 6 cifre inviato alla tua email.",
@@ -285,7 +283,8 @@
       "articleDeleteFailed": "Impossibile eliminare l'articolo.",
       "editCategory": "Modifica categoria",
       "hiddenArticle": "Nascosto",
-      "noCategories": "Nessuna categoria."
+      "noCategories": "Nessuna categoria.",
+      "loadFailed": "Impossibile caricare le categorie della knowledge base."
     },
     "passkey": {
       "passkeys": "Passkey",
@@ -297,6 +296,7 @@
       "registerFailed": "Impossibile registrare la passkey.",
       "renameFailed": "Impossibile rinominare la passkey.",
       "removeFailed": "Impossibile rimuovere la passkey.",
+      "limitReached": "Limite di passkey raggiunto. Rimuovine prima una.",
       "never": "Mai",
       "addedDate": "Aggiunta il {{date}}",
       "lastUsed": "Ultimo utilizzo {{date}}",
@@ -455,6 +455,9 @@
       "required": "Obbligatorio",
       "options": "Opzioni",
       "addOptionPlaceholder": "Aggiungi opzione...",
+      "addOption": "Aggiungi opzione",
+      "removeOption": "Rimuovi opzione {{n}}",
+      "optionN": "Opzione {{n}}",
       "editSection": "Modifica sezione",
       "addSection": "Aggiungi sezione",
       "sectionTitle": "Titolo sezione",
@@ -514,6 +517,7 @@
       "punishmentTypeOption": "{{name}} ({{category}})"
     },
     "webhook": {
+      "loadFailed": "Impossibile caricare le impostazioni del webhook.",
       "testFailedDesc": "Impossibile inviare il messaggio di prova al webhook Discord.",
       "enableWebhook": "Webhook Discord",
       "test": "Testa webhook",
@@ -565,6 +569,13 @@
       "hideUrl": "Nascondi URL del webhook",
       "removeField": "Rimuovi campo",
       "useColor": "Colore {{color}}",
+      "sample": {
+        "ticketTitle": "Problemi di accesso",
+        "ticketType": "Supporto",
+        "punishmentType": "Ban temporaneo",
+        "punishmentReason": "Griefing ai danni di altri giocatori",
+        "auditAction": "{{type}} applicato a {{player}}"
+      },
       "removeWebhookUrlTitle": "Rimuovere l'URL del webhook?",
       "removeWebhookUrlDesc": "I messaggi Discord si interrompono dopo il salvataggio."
     },
@@ -857,8 +868,6 @@
       "fieldDescriptionPlaceholder": "Testo di aiuto per questo campo",
       "section": "Sezione",
       "selectSection": "Seleziona una sezione",
-      "dropdownOptions": "Opzioni del menu a discesa",
-      "multipleChoiceOptions": "Opzioni a scelta multipla",
       "optionNavigationDesc": "Configura quale sezione mostrare quando viene selezionata ciascuna opzione.",
       "noNavigation": "Nessuna navigazione",
       "updateField": "Aggiorna campo",
@@ -1140,6 +1149,9 @@
         "DATABASE_NOT_REACHED_AT_START": "Il nuovo database non era raggiungibile al riavvio di modl, quindi modl è rimasto su quello precedente ({{detail}}).",
         "DATABASE_IMPORT_RUNNING": "Attendi la fine dell'importazione, poi sposta di nuovo.",
         "DATABASE_STORAGE_MOVING": "Attendi che i file caricati siano spostati, poi sposta di nuovo.",
+        "DATABASE_UPDATE_INSTALLING": "Attendi che l'aggiornamento sia installato, poi sposta di nuovo.",
+        "DATABASE_MOVE_RUNNING": "Il database è già in fase di spostamento.",
+        "DATABASE_RESTART_NOT_ACKNOWLEDGED": "Conferma che riavvierai modl tu stesso per completare lo spostamento.",
         "DATABASE_COPY_MISSING_AT_START": "Al riavvio di modl il nuovo database non conteneva più la copia, quindi modl è rimasto su quello precedente ({{detail}})."
       },
       "moveConfirmExit": "Le modifiche sono sospese mentre modl copia tutto in {{target}}, poi modl si chiude e il criterio di riavvio del suo container lo avvia sul nuovo database. Il database attuale resta invariato.",
@@ -1271,8 +1283,7 @@
     "recentTickets": {
       "title": "Ticket aperti di recente",
       "empty": "Nessun ticket recente da mostrare",
-      "priorityHigh": "Alta",
-      "priorityUrgent": "Urgente"
+      "priorityHigh": "Alta"
     },
     "recentPunishments": {
       "title": "Punizioni emesse di recente",
@@ -1293,6 +1304,7 @@
     "title": "Ticket",
     "searchTickets": "Cerca ticket...",
     "noTickets": "Nessun ticket corrisponde ai filtri attuali.",
+    "listLoadFailed": "Impossibile caricare i ticket.",
     "label": "Etichetta",
     "assignee": "Assegnatario",
     "unassigned": "Non assegnato",
@@ -1374,7 +1386,14 @@
       "unknownPunishment": "Punizione sconosciuta",
       "appliedAutomatically": "Il suggerimento IA è stato applicato automaticamente",
       "appliedByStaff": "Il suggerimento IA è stato applicato dallo staff",
-      "dismissedStatus": "Il suggerimento IA è stato ignorato"
+      "dismissedStatus": "Il suggerimento IA è stato ignorato",
+      "errors": {
+        "handled": "Questo suggerimento IA è già stato applicato o ignorato.",
+        "closed": "Questo ticket è già chiuso.",
+        "missing": "Questo ticket non ha alcun suggerimento IA.",
+        "typeIneligible": "Il tipo di sanzione suggerito non è abilitato per i suggerimenti IA.",
+        "playerInvalid": "Il giocatore segnalato non è valido."
+      }
     },
     "appeal": {
       "attachedReports": "Segnalazioni allegate",
@@ -1391,7 +1410,8 @@
       "type": "Tipo",
       "missingTarget": "Questo appello non è collegato a nessuna punizione, quindi la decisione non può essere applicata.",
       "approvalNeedsPardon": "Per accettare un appello è necessario il permesso di graziare le punizioni.",
-      "reductionNeedsPardon": "Per ridurre una punizione sono necessari i permessi per cambiarne la durata e per graziare le punizioni."
+      "reductionNeedsPardon": "Per ridurre una punizione sono necessari i permessi per cambiarne la durata e per graziare le punizioni.",
+      "reductionNotShorter": "Una riduzione deve far terminare prima la punizione."
     },
     "assignment": {
       "assigned": "Assegnato",
@@ -1404,9 +1424,7 @@
     },
     "avatarAlt": "Avatar di {{name}}",
     "badge": {
-      "closed": "Chiuso",
-      "madePermanent": "Resa permanente",
-      "reducedTo": "Ridotta a {{value}} {{unit}}"
+      "closed": "Chiuso"
     },
     "chatLog": {
       "title_one": "Registro chat ({{count}} messaggio)",
@@ -1447,8 +1465,7 @@
       "title": "Punisci {{player}}"
     },
     "reduce": {
-      "invalidDuration": "Inserisci una durata maggiore di zero oppure rendi la punizione permanente.",
-      "permanentBan": "Ban permanente"
+      "invalidDuration": "Inserisci una durata maggiore di zero."
     },
     "removeFile": "Rimuovi {{name}}",
     "reopen": {
@@ -1666,11 +1683,6 @@
     "notFound": {
       "title": "Pagina non trovata",
       "returnHome": "Torna alla home"
-    },
-    "rateLimit": {
-      "title": "Limite di richieste superato",
-      "wait": "Attendi {{time}}",
-      "returnToDashboard": "Torna alla dashboard"
     },
     "verify": {
       "title": "Verifica staff",
@@ -1984,6 +1996,9 @@
           "storageNotOwned": "L'archiviazione dei file appartiene a un'altra installazione modl.",
           "wrongState": "L'importazione è cambiata. Ricarica la pagina.",
           "uploadOffset": "Il caricamento è fuori sincrono. Riprendilo.",
+          "uploadIncomplete": "Il caricamento non è completo. Riprendilo.",
+          "chunkTooLarge": "Una parte del caricamento era troppo grande. Riprova.",
+          "notFound": "L'importazione non esiste più. Ricarica la pagina.",
           "unknown": "Qualcosa è andato storto. Riprova."
         },
         "issues": {
@@ -2273,6 +2288,7 @@
     },
     "durationAmountPlaceholder": "Quantità (0 per permanente)",
     "linkedBans": "Ban collegati",
+    "linkedBansLoadFailed": "Impossibile caricare i ban collegati.",
     "newDurationValue": "Nuova durata: {{duration}}",
     "notePlaceholder": "Inserisci qui la tua nota...",
     "punishmentIdLabel": "ID: {{id}}",
@@ -2329,9 +2345,6 @@
     "days": "Giorni",
     "weeks": "Settimane",
     "months": "Mesi",
-    "kickSameIp": "Kicka i giocatori con lo stesso IP",
-    "banLinkedAccounts": "Banna gli account collegati",
-    "wipeAccount": "Azzera l'account dopo la scadenza",
     "searchToLink": "Cerca una punizione da collegare",
     "altBlocking": "Blocco account alt",
     "altBlockingDesc": "Impedisce agli account alt di connettersi",
@@ -2350,6 +2363,7 @@
     "missingInfo": "Informazioni mancanti",
     "selectCategory": "Seleziona una categoria di punizione.",
     "selectSeverityLevel": "Seleziona un livello di gravità.",
+    "selectLinkedBan": "Seleziona il ban da collegare.",
     "invalidDuration": "Durata non valida",
     "invalidDurationDesc": "Indica una durata maggiore di 0 oppure seleziona 'Permanente'.",
     "invalidType": "Tipo di punizione non valido",
@@ -2453,12 +2467,8 @@
     "uploading": "Caricamento in corso...",
     "attachFiles": "Allega file",
     "uploadFiles": "Carica file",
-    "uploadingFiles": "Caricamento file in corso...",
-    "dragAndDrop": "Trascina i file qui, oppure clicca per selezionarli",
-    "maxFiles": "Massimo {{count}} file, fino a {{size}} ciascuno",
     "attachmentRemoved": "Allegato rimosso",
     "attachmentRemovedDesc": "{{name}} è stato rimosso da questa sessione.",
-    "attachmentsNotAvailable": "Gli allegati non sono disponibili. L'archiviazione multimediale non è configurata.",
     "attachments": "Allegati",
     "storageUnavailable": "L'archiviazione multimediale non è disponibile. Controlla le impostazioni di archiviazione nella configurazione del server.",
     "removeAttachment": "Rimuovi allegato",
@@ -2491,7 +2501,6 @@
     "notFoundDesc": "Questo ticket non esiste o non hai accesso ad esso.",
     "verificationRequired": "Verifica richiesta",
     "verificationRequiredDesc": "Questo ticket richiede la verifica dell'email per essere consultato.",
-    "codeSentTo": "Un codice di verifica è stato inviato a {{email}}.",
     "codeSent": "Codice inviato",
     "codeSentDesc": "Controlla la tua email per il codice di verifica.",
     "codeFailed": "Impossibile inviare il codice",
@@ -2517,7 +2526,6 @@
     "linkMinecraftAccount": "Collega il tuo account Minecraft",
     "staffBadge": "Staff",
     "systemBadge": "Sistema",
-    "unverifiedBadge": "NON VERIFICATO",
     "replyLabel": "Risposta",
     "sendReply": "Invia risposta",
     "selectedFile": "File selezionato: {{name}} (verrà caricato all'invio)",
@@ -2525,11 +2533,22 @@
     "submitting": "Invio in corso...",
     "noSubject": "Nessun oggetto",
     "defaultCategory": "Supporto",
-    "downloadFile": "Scarica {{name}}",
-    "unverifiedExplanation": "Questa risposta è stata inviata da un browser o dispositivo diverso da quello del creatore originale del ticket, oppure i dati del browser sono stati cancellati. Potrebbe essere la stessa persona su un altro dispositivo o un tentativo di impersonare il creatore originale del ticket."
+    "downloadFile": "Scarica {{name}}"
   },
   "appeals": {
+    "validation": {
+      "required": "{{label}} è obbligatorio",
+      "tooShort_one": "{{label}} deve contenere almeno {{count}} carattere",
+      "tooShort_other": "{{label}} deve contenere almeno {{count}} caratteri",
+      "mustBeChecked": "{{label}} deve essere selezionato",
+      "selectAtLeastOne": "Seleziona almeno un'opzione per {{label}}",
+      "explanationTooShort_one": "Fornisci una spiegazione dettagliata (almeno {{count}} carattere)",
+      "explanationTooShort_other": "Fornisci una spiegazione dettagliata (almeno {{count}} caratteri)",
+      "banIdTooShort_one": "L'ID del ban deve contenere almeno {{count}} carattere",
+      "banIdTooShort_other": "L'ID del ban deve contenere almeno {{count}} caratteri"
+    },
     "punishmentNotStarted": "Questa punizione non è ancora iniziata e non può essere appellata.",
+    "lookupFailed": "Impossibile caricare i dettagli dell'appello. Riprova.",
     "cannotAppeal": "Impossibile appellare questa punizione",
     "cannotAppealDesc": "Questo tipo di punizione non è idoneo per un appello. Contatta il supporto se ritieni che si tratti di un errore.",
     "cannotAppealInactive": "Impossibile appellare una punizione inattiva",
@@ -2559,7 +2578,6 @@
     "appealStatus": "Stato dell'appello",
     "appealIdLabel": "ID appello",
     "submittedLabel": "Inviato il",
-    "lastUpdateLabel": "Ultimo aggiornamento",
     "appealApproved": "Appello approvato",
     "appealApprovedDesc": "La tua sanzione è stata rimossa o ridotta.",
     "repliesLocked": "Risposte bloccate",
@@ -2695,9 +2713,6 @@
     "media": "Media",
     "viewFullSize": "Visualizza a dimensione intera",
     "openInNewTab": "Apri in una nuova scheda",
-    "bold": "Grassetto",
-    "italic": "Corsivo",
-    "link": "Link",
     "enterContent": "Inserisci il contenuto...",
     "editorLabel": "Editor di contenuti Markdown",
     "supportedNotice": "Markdown è supportato.",
@@ -2724,7 +2739,7 @@
       "backup": "Prima viene fatto un backup del database. Se la nuova versione non si avvia, modl torna a {{version}} e ripristina il backup.",
       "backupDisabled": "I backup prima degli aggiornamenti sono disattivati. Un aggiornamento fallito può richiedere un tuo backup.",
       "pluginTitle": "Aggiorna ogni server Minecraft",
-      "pluginWarning": "I server qui sotto rifiutano gli accessi finché il loro plugin modl non usa {{line}}.x.",
+      "pluginWarning": "I server qui sotto rifiutano gli accessi finché il loro plugin modl non usa {{versions}}.",
       "acknowledge": "Aggiornerò il plugin su ogni server",
       "confirm": "Aggiorna e riavvia"
     },
@@ -2751,6 +2766,7 @@
       "notInstallable": "Questo aggiornamento non può essere installato dal pannello. Segui le istruzioni.",
       "acknowledgementRequired": "Conferma che aggiornerai il plugin su ogni server.",
       "inProgress": "Un aggiornamento è già in fase di installazione.",
+      "databaseMoving": "Il database è in fase di spostamento. Aggiorna modl al termine dello spostamento.",
       "generic": "Qualcosa è andato storto con l’aggiornamento. Riprova più tardi."
     }
   },
@@ -2835,6 +2851,7 @@
       "notes": "Note",
       "submit": "Invia etichette",
       "submitFailed": "Impossibile inviare le etichette.",
+      "alreadyLabeled": "Qualcun altro ha già etichettato questo replay",
       "range": "da {{start}} a {{end}}",
       "discardTitle": "Scartare le etichette?",
       "discardDescription": "Le etichette che non hai inviato andranno perse.",

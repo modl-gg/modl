@@ -1,15 +1,10 @@
 import { Button } from "@/components/ui/button";
 import { useLocation } from "wouter";
-import { useEffect } from "react";
 import { useTranslation } from 'react-i18next';
 
 export default function NotFound() {
   const { t } = useTranslation();
   const [, setLocation] = useLocation();
-
-  useEffect(() => {
-    document.title = t('pages.notFound.title');
-  }, [t]);
 
   const handleReturnHome = () => {
     const currentPath = window.location.pathname;

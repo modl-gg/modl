@@ -112,8 +112,6 @@
     "sending": "Wird gesendet...",
     "sendCode": "Bestätigungscode senden",
     "change": "Ändern",
-    "passkeyTab": "Passkey",
-    "emailCodeTab": "E-Mail-Code",
     "verificationCode": "Bestätigungscode",
     "verificationCodePlaceholder": "000000",
     "verificationCodeDesc": "Gib den 6-stelligen Code ein, der an deine E-Mail-Adresse gesendet wurde.",
@@ -285,7 +283,8 @@
       "articleDeleteFailed": "Artikel konnte nicht gelöscht werden.",
       "editCategory": "Kategorie bearbeiten",
       "hiddenArticle": "Ausgeblendet",
-      "noCategories": "Noch keine Kategorien."
+      "noCategories": "Noch keine Kategorien.",
+      "loadFailed": "Die Kategorien der Wissensdatenbank konnten nicht geladen werden."
     },
     "passkey": {
       "passkeys": "Passkeys",
@@ -297,6 +296,7 @@
       "registerFailed": "Passkey konnte nicht registriert werden.",
       "renameFailed": "Passkey konnte nicht umbenannt werden.",
       "removeFailed": "Passkey konnte nicht entfernt werden.",
+      "limitReached": "Das Limit für Passkeys ist erreicht. Entferne zuerst einen.",
       "never": "Nie",
       "addedDate": "Hinzugefügt am {{date}}",
       "lastUsed": "Zuletzt verwendet am {{date}}",
@@ -454,6 +454,9 @@
       "required": "Erforderlich",
       "options": "Optionen",
       "addOptionPlaceholder": "Option hinzufügen...",
+      "addOption": "Option hinzufügen",
+      "removeOption": "Option {{n}} entfernen",
+      "optionN": "Option {{n}}",
       "editSection": "Abschnitt bearbeiten",
       "addSection": "Abschnitt hinzufügen",
       "sectionTitle": "Abschnittstitel",
@@ -514,6 +517,7 @@
       "punishmentTypeOption": "{{name}} ({{category}})"
     },
     "webhook": {
+      "loadFailed": "Die Webhook-Einstellungen konnten nicht geladen werden.",
       "testFailedDesc": "Testnachricht konnte nicht an Discord-Webhook gesendet werden.",
       "enableWebhook": "Discord-Webhook",
       "test": "Webhook testen",
@@ -565,6 +569,13 @@
       "hideUrl": "Webhook-URL ausblenden",
       "removeField": "Feld entfernen",
       "useColor": "Farbe {{color}}",
+      "sample": {
+        "ticketTitle": "Anmeldeprobleme",
+        "ticketType": "Support",
+        "punishmentType": "Temporärer Bann",
+        "punishmentReason": "Griefing bei anderen Spielern",
+        "auditAction": "{{type}} für {{player}} verhängt"
+      },
       "removeWebhookUrlTitle": "Webhook-URL entfernen?",
       "removeWebhookUrlDesc": "Nach dem Speichern werden keine Discord-Nachrichten mehr gesendet."
     },
@@ -857,8 +868,6 @@
       "fieldDescriptionPlaceholder": "Hilfetext für dieses Feld",
       "section": "Abschnitt",
       "selectSection": "Abschnitt auswählen",
-      "dropdownOptions": "Dropdown-Optionen",
-      "multipleChoiceOptions": "Mehrfachauswahl-Optionen",
       "optionNavigationDesc": "Lege fest, welcher Abschnitt angezeigt wird, wenn eine Option ausgewählt wird.",
       "noNavigation": "Keine Navigation",
       "updateField": "Feld aktualisieren",
@@ -1139,6 +1148,9 @@
         "DATABASE_NOT_REACHED_AT_START": "Die neue Datenbank war beim Neustart nicht erreichbar, daher läuft modl weiter auf der bisherigen ({{detail}}).",
         "DATABASE_IMPORT_RUNNING": "Warte, bis der Import fertig ist, und verschiebe dann erneut.",
         "DATABASE_STORAGE_MOVING": "Warte, bis die hochgeladenen Dateien verschoben sind, und verschiebe dann erneut.",
+        "DATABASE_UPDATE_INSTALLING": "Warte, bis das Update installiert ist, und verschiebe dann erneut.",
+        "DATABASE_MOVE_RUNNING": "Die Datenbank wird bereits verschoben.",
+        "DATABASE_RESTART_NOT_ACKNOWLEDGED": "Bestätige, dass du modl selbst neu startest, um das Verschieben abzuschließen.",
         "DATABASE_COPY_MISSING_AT_START": "Die neue Datenbank enthielt die Kopie beim Neustart von modl nicht mehr, daher blieb modl bei der vorherigen ({{detail}})."
       },
       "moveConfirmExit": "Änderungen pausieren, während modl alles nach {{target}} kopiert; danach beendet sich modl und die Neustart-Richtlinie des Containers startet es auf der neuen Datenbank. Die aktuelle Datenbank bleibt unverändert erhalten.",
@@ -1270,8 +1282,7 @@
     "recentTickets": {
       "title": "Kürzlich geöffnete Tickets",
       "empty": "Keine aktuellen Tickets anzuzeigen",
-      "priorityHigh": "Hoch",
-      "priorityUrgent": "Dringend"
+      "priorityHigh": "Hoch"
     },
     "recentPunishments": {
       "title": "Kürzlich ausgestellte Strafen",
@@ -1292,6 +1303,7 @@
     "title": "Tickets",
     "searchTickets": "Tickets suchen...",
     "noTickets": "Keine Tickets entsprechen deinen aktuellen Filtern.",
+    "listLoadFailed": "Die Tickets konnten nicht geladen werden.",
     "label": "Label",
     "assignee": "Zugewiesen an",
     "unassigned": "Nicht zugewiesen",
@@ -1373,7 +1385,14 @@
       "unknownPunishment": "Unbekannte Strafe",
       "appliedAutomatically": "Der KI-Vorschlag wurde automatisch angewendet",
       "appliedByStaff": "Der KI-Vorschlag wurde vom Personal angewendet",
-      "dismissedStatus": "Der KI-Vorschlag wurde verworfen"
+      "dismissedStatus": "Der KI-Vorschlag wurde verworfen",
+      "errors": {
+        "handled": "Dieser KI-Vorschlag wurde bereits angewendet oder verworfen.",
+        "closed": "Dieses Ticket ist bereits geschlossen.",
+        "missing": "Dieses Ticket hat keinen KI-Vorschlag.",
+        "typeIneligible": "Der vorgeschlagene Straftyp ist für KI-Vorschläge nicht aktiviert.",
+        "playerInvalid": "Der gemeldete Spieler ist ungültig."
+      }
     },
     "appeal": {
       "attachedReports": "Angehängte Meldungen",
@@ -1390,7 +1409,8 @@
       "type": "Typ",
       "missingTarget": "Dieser Einspruch ist mit keiner Strafe verknüpft, daher kann die Entscheidung nicht angewendet werden.",
       "approvalNeedsPardon": "Um einer Berufung stattzugeben, benötigst du die Berechtigung, Strafen zu begnadigen.",
-      "reductionNeedsPardon": "Um eine Strafe zu verkürzen, brauchst du die Berechtigungen, ihre Dauer zu ändern und Strafen zu begnadigen."
+      "reductionNeedsPardon": "Um eine Strafe zu verkürzen, brauchst du die Berechtigungen, ihre Dauer zu ändern und Strafen zu begnadigen.",
+      "reductionNotShorter": "Eine Verkürzung muss die Strafe früher enden lassen."
     },
     "assignment": {
       "assigned": "Zugewiesen",
@@ -1403,9 +1423,7 @@
     },
     "avatarAlt": "Avatar von {{name}}",
     "badge": {
-      "closed": "Geschlossen",
-      "madePermanent": "Permanent gemacht",
-      "reducedTo": "Reduziert auf {{value}} {{unit}}"
+      "closed": "Geschlossen"
     },
     "chatLog": {
       "title_one": "Chatverlauf ({{count}} Nachricht)",
@@ -1446,8 +1464,7 @@
       "title": "{{player}} bestrafen"
     },
     "reduce": {
-      "invalidDuration": "Gib eine Dauer größer als null ein oder mache die Strafe permanent.",
-      "permanentBan": "Permanenter Ban"
+      "invalidDuration": "Gib eine Dauer größer als null ein."
     },
     "removeFile": "{{name}} entfernen",
     "reopen": {
@@ -1658,11 +1675,6 @@
     "notFound": {
       "title": "Seite nicht gefunden",
       "returnHome": "Zur Startseite"
-    },
-    "rateLimit": {
-      "title": "Rate-Limit überschritten",
-      "wait": "Warte {{time}}",
-      "returnToDashboard": "Zurück zum Dashboard"
     },
     "verify": {
       "title": "Personal-Verifizierung",
@@ -1976,6 +1988,9 @@
           "storageNotOwned": "Der Dateispeicher gehört einer anderen modl-Installation.",
           "wrongState": "Der Import hat sich geändert. Lade die Seite neu.",
           "uploadOffset": "Der Upload ist aus dem Takt geraten. Setze ihn fort.",
+          "uploadIncomplete": "Der Upload ist nicht vollständig. Setze ihn fort.",
+          "chunkTooLarge": "Ein Teil des Uploads war zu groß. Versuche es erneut.",
+          "notFound": "Den Import gibt es nicht mehr. Lade die Seite neu.",
           "unknown": "Etwas ist schiefgelaufen. Versuche es erneut."
         },
         "issues": {
@@ -2265,6 +2280,7 @@
     },
     "durationAmountPlaceholder": "Anzahl (0 für permanent)",
     "linkedBans": "Verknüpfte Bans",
+    "linkedBansLoadFailed": "Die verknüpften Bans konnten nicht geladen werden.",
     "newDurationValue": "Neue Dauer: {{duration}}",
     "notePlaceholder": "Notiz hier eingeben...",
     "punishmentIdLabel": "ID: {{id}}",
@@ -2321,9 +2337,6 @@
     "days": "Tage",
     "weeks": "Wochen",
     "months": "Monate",
-    "kickSameIp": "Spieler mit gleicher IP kicken",
-    "banLinkedAccounts": "Verknüpfte Konten sperren",
-    "wipeAccount": "Konto nach Ablauf löschen",
     "searchToLink": "Zu verknüpfende Strafe suchen",
     "altBlocking": "Alt-Sperrung",
     "altBlockingDesc": "Verhindert die Verbindung von Alternativkonten",
@@ -2342,6 +2355,7 @@
     "missingInfo": "Fehlende Informationen",
     "selectCategory": "Wähle eine Strafkategorie aus.",
     "selectSeverityLevel": "Wähle einen Schweregrad aus.",
+    "selectLinkedBan": "Wähle den Bann aus, der verknüpft werden soll.",
     "invalidDuration": "Ungültige Dauer",
     "invalidDurationDesc": "Gib eine Dauer größer als 0 an oder wähle 'Permanent'.",
     "invalidType": "Ungültiger Straftyp",
@@ -2445,12 +2459,8 @@
     "uploading": "Wird hochgeladen...",
     "attachFiles": "Dateien anhängen",
     "uploadFiles": "Dateien hochladen",
-    "uploadingFiles": "Dateien werden hochgeladen...",
-    "dragAndDrop": "Dateien hier hineinziehen oder klicken, um Dateien auszuwählen",
-    "maxFiles": "Maximal {{count}} Dateien, bis zu {{size}} pro Datei",
     "attachmentRemoved": "Anhang entfernt",
     "attachmentRemovedDesc": "{{name}} wurde aus dieser Sitzung entfernt.",
-    "attachmentsNotAvailable": "Dateianhänge sind nicht verfügbar. Medienspeicher ist nicht konfiguriert.",
     "attachments": "Anhänge",
     "storageUnavailable": "Der Medienspeicher ist nicht verfügbar. Prüfe die Speichereinstellungen in der Serverkonfiguration.",
     "removeAttachment": "Anhang entfernen",
@@ -2483,7 +2493,6 @@
     "notFoundDesc": "Dieses Ticket existiert nicht oder du hast keinen Zugriff darauf.",
     "verificationRequired": "Verifizierung erforderlich",
     "verificationRequiredDesc": "Dieses Ticket erfordert eine E-Mail-Verifizierung zum Zugriff.",
-    "codeSentTo": "Ein Bestätigungscode wurde an {{email}} gesendet.",
     "codeSent": "Code gesendet",
     "codeSentDesc": "Überprüfe deine E-Mail auf den Bestätigungscode.",
     "codeFailed": "Code konnte nicht gesendet werden",
@@ -2509,7 +2518,6 @@
     "linkMinecraftAccount": "Minecraft-Konto verknüpfen",
     "staffBadge": "Personal",
     "systemBadge": "System",
-    "unverifiedBadge": "UNVERIFIZIERT",
     "replyLabel": "Antwort",
     "sendReply": "Antwort senden",
     "selectedFile": "Ausgewählte Datei: {{name}} (wird beim Absenden hochgeladen)",
@@ -2517,11 +2525,22 @@
     "submitting": "Wird eingereicht...",
     "noSubject": "Kein Betreff",
     "defaultCategory": "Support",
-    "downloadFile": "{{name}} herunterladen",
-    "unverifiedExplanation": "Diese Antwort wurde von einem anderen Browser oder Gerät als dem des ursprünglichen Ticket-Erstellers gesendet, oder die Browserdaten wurden gelöscht. Es kann dieselbe Person auf einem anderen Gerät sein oder ein Versuch, sich als der ursprüngliche Ticket-Ersteller auszugeben."
+    "downloadFile": "{{name}} herunterladen"
   },
   "appeals": {
+    "validation": {
+      "required": "{{label}} ist erforderlich",
+      "tooShort_one": "{{label}} muss mindestens {{count}} Zeichen lang sein",
+      "tooShort_other": "{{label}} muss mindestens {{count}} Zeichen lang sein",
+      "mustBeChecked": "{{label}} muss angehakt sein",
+      "selectAtLeastOne": "Wähle mindestens eine Option für {{label}} aus",
+      "explanationTooShort_one": "Bitte gib eine ausführliche Erklärung an (mindestens {{count}} Zeichen)",
+      "explanationTooShort_other": "Bitte gib eine ausführliche Erklärung an (mindestens {{count}} Zeichen)",
+      "banIdTooShort_one": "Die Bann-ID muss mindestens {{count}} Zeichen lang sein",
+      "banIdTooShort_other": "Die Bann-ID muss mindestens {{count}} Zeichen lang sein"
+    },
     "punishmentNotStarted": "Diese Strafe wurde noch nicht gestartet und kann nicht angefochten werden.",
+    "lookupFailed": "Die Berufungsdetails konnten nicht geladen werden. Versuche es erneut.",
     "cannotAppeal": "Diese Strafe kann nicht angefochten werden",
     "cannotAppealDesc": "Dieser Straftyp ist nicht für Berufungen berechtigt. Kontaktiere den Support, wenn du glaubst, dass dies ein Fehler ist.",
     "cannotAppealInactive": "Inaktive Strafe kann nicht angefochten werden",
@@ -2551,7 +2570,6 @@
     "appealStatus": "Berufungsstatus",
     "appealIdLabel": "Berufungs-ID",
     "submittedLabel": "Eingereicht",
-    "lastUpdateLabel": "Letzte Aktualisierung",
     "appealApproved": "Berufung angenommen",
     "appealApprovedDesc": "Deine Strafe wurde aufgehoben oder reduziert.",
     "appealConversation": "Berufungsgespräch",
@@ -2687,9 +2705,6 @@
     "media": "Medien",
     "viewFullSize": "In voller Größe anzeigen",
     "openInNewTab": "In neuem Tab öffnen",
-    "bold": "Fett",
-    "italic": "Kursiv",
-    "link": "Link",
     "enterContent": "Inhalt eingeben...",
     "editorLabel": "Markdown-Inhaltseditor",
     "supportedNotice": "Markdown wird unterstützt.",
@@ -2716,7 +2731,7 @@
       "backup": "Die Datenbank wird zuerst gesichert. Startet die neue Version nicht, kehrt modl zu {{version}} zurück und stellt die Sicherung wieder her.",
       "backupDisabled": "Sicherungen vor Updates sind ausgeschaltet. Ein fehlgeschlagenes Update kann deine eigene Sicherung erfordern.",
       "pluginTitle": "Jeden Minecraft-Server aktualisieren",
-      "pluginWarning": "Die Server unten lehnen Logins ab, bis ihr modl-Plugin {{line}}.x verwendet.",
+      "pluginWarning": "Die Server unten lehnen Logins ab, bis ihr modl-Plugin {{versions}} verwendet.",
       "acknowledge": "Ich aktualisiere das Plugin auf jedem Server",
       "confirm": "Aktualisieren und neu starten"
     },
@@ -2743,6 +2758,7 @@
       "notInstallable": "Dieses Update kann nicht über das Panel installiert werden. Folge stattdessen der Anleitung.",
       "acknowledgementRequired": "Bestätige, dass du das Plugin auf jedem Server aktualisierst.",
       "inProgress": "Es wird bereits ein Update installiert.",
+      "databaseMoving": "Die Datenbank wird gerade verschoben. Aktualisiere modl, sobald das Verschieben fertig ist.",
       "generic": "Beim Update ist etwas schiefgelaufen. Versuche es später erneut."
     }
   },
@@ -2827,6 +2843,7 @@
       "notes": "Notizen",
       "submit": "Bewertungen senden",
       "submitFailed": "Die Bewertungen konnten nicht gesendet werden.",
+      "alreadyLabeled": "Jemand anderes hat diese Aufzeichnung bereits bewertet",
       "range": "{{start}} bis {{end}}",
       "discardTitle": "Bewertungen verwerfen?",
       "discardDescription": "Die Bewertungen, die du noch nicht gesendet hast, gehen verloren.",

@@ -28,7 +28,7 @@ export function useQuickResponsesDraft() {
   const query = useQuickResponsesConfiguration({ enabled: canLoadSettingsData('quickResponses') });
   const patch = usePatchQuickResponses();
   const draft = useVersionedSettingsDraft({ persisted: query.data, fallback: defaultQuickResponsesConfig, save: patch.mutateAsync });
-  return { draft, isLoading: query.isPending };
+  return { draft, load: query };
 }
 
 export function useTicketLabelsDraft() {
@@ -36,7 +36,7 @@ export function useTicketLabelsDraft() {
   const query = useTicketLabels({ enabled: canLoadSettingsData('ticketLabels') });
   const patch = usePatchTicketLabels();
   const draft = useVersionedSettingsDraft({ persisted: query.data, fallback: NO_LABELS, save: patch.mutateAsync });
-  return { draft, isLoading: query.isPending };
+  return { draft, load: query };
 }
 
 export function useTicketFormsDraft() {
@@ -44,5 +44,5 @@ export function useTicketFormsDraft() {
   const query = useTicketFormsDocument({ enabled: canLoadSettingsData('ticketForms') });
   const patch = usePatchTicketForms();
   const draft = useVersionedSettingsDraft({ persisted: query.data, fallback: EMPTY_TICKET_FORMS, save: patch.mutateAsync });
-  return { draft, isLoading: query.isPending };
+  return { draft, load: query };
 }

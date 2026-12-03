@@ -22,5 +22,5 @@ export function useAiModerationDraft() {
     save: saveSettings.mutateAsync,
     describeRejection: (error) => (isAiPunishmentTypeIneligible(error) ? t('settings.tickets.aiPunishmentTypeIneligible') : null),
   });
-  return { draft, isLoading: query.isPending };
+  return { draft, load: query };
 }

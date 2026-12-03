@@ -18,9 +18,10 @@ import { ticketsQuery } from "@/hooks/data/tickets";
 import { punishmentTypesQuery } from "@/hooks/data/punishments";
 import { queryClient } from "@/lib/queryClient";
 import { isNavPathActive } from "@/lib/nav-active";
+import { dashboardFeedAccess, type DashboardFeedAccess } from "@/lib/permissions";
 import { SETTINGS_ROOT_PATH } from "@/lib/settings-access";
 import { LOOKUP_PATH } from "@/lib/player-links";
-import { recentPlayerOf, type RecentPlayer } from "@/lib/recent-player-searches";
+import { isPlayerOnline, recentPlayerOf, type RecentPlayer } from "@/lib/recent-player-searches";
 import { cn } from "@/lib/utils";
 import { SourceCodeLink } from "./SourceCodeLink";
 
@@ -39,13 +40,11 @@ interface NavItem {
   permission?: string;
 }
 
-function prefetchRouteData(path: string, canPrefetchDashboard: boolean, canPrefetchPunishmentTypes: boolean) {
+function prefetchRouteData(path: string, dashboardFeeds: DashboardFeedAccess, canPrefetchPunishmentTypes: boolean) {
   switch (path) {
     case "/panel":
-      if (canPrefetchDashboard) {
-        queryClient.query(recentTicketsQuery(3)).catch(noop);
-        queryClient.query(recentPunishmentsQuery(5)).catch(noop);
-      }
+      if (dashboardFeeds.tickets) queryClient.query(recentTicketsQuery(3)).catch(noop);
+      if (dashboardFeeds.punishments) queryClient.query(recentPunishmentsQuery(5)).catch(noop);
       return;
     case "/panel/tickets":
       queryClient.query(ticketsQuery()).catch(noop);
@@ -62,13 +61,19 @@ function SectionLabel({ children }: { children: ReactNode }) {
   return <div className="mb-2 px-2 py-1 text-xs text-muted-foreground">{children}</div>;
 }
 
-function PlayerResult({ player, onSelect }: { player: RecentPlayer; onSelect: (player: RecentPlayer) => void }) {
+function PlayerResult({ player, isOnline, onSelect }: {
+  player: RecentPlayer;
+  isOnline?: boolean;
+  onSelect: (player: RecentPlayer) => void;
+}) {
   const { t } = useTranslation();
   return (
     <Button variant="ghost" className="mb-1 h-auto w-full justify-start px-3 py-2 text-xs" onClick={() => { onSelect(player); }}>
       <div className="flex flex-col items-start">
         <span className="font-medium">{player.username || t("search.unknown")}</span>
-        <span className="text-[10px] text-muted-foreground">{player.isOnline ? t("search.online") : t("search.offline")}</span>
+        {isOnline !== undefined && (
+          <span className="text-[10px] text-muted-foreground">{isOnline ? t("search.online") : t("search.offline")}</span>
+        )}
       </div>
     </Button>
   );
@@ -113,7 +118,9 @@ function PlayerLookupResults({ search, query, recentPlayers, onSelect }: {
       ) : (
         <>
           <SectionLabel>{t("search.playersFound")}</SectionLabel>
-          {search.players.map((player) => <PlayerResult key={player.uuid} player={recentPlayerOf(player)} onSelect={onSelect} />)}
+          {search.players.map((player) => (
+            <PlayerResult key={player.uuid} player={recentPlayerOf(player)} isOnline={isPlayerOnline(player)} onSelect={onSelect} />
+          ))}
         </>
       );
   }
@@ -276,7 +283,7 @@ const Sidebar = ({ showSourceLink }: { showSourceLink: boolean }) => {
   const { t } = useTranslation();
   const { openPlayerWindow, openPlayerPunishment } = usePlayerWindow();
   const [location, navigate] = useLocation();
-  const { hasPermission, isPermissionsLoading, canLoadSettingsData } = usePermissions();
+  const { userPermissions, hasPermission, isPermissionsLoading, canLoadSettingsData } = usePermissions();
   const [recentSearches, rememberPlayer] = useRecentPlayerSearches();
   const lookup = useLookupPanel();
 
@@ -347,7 +354,7 @@ const Sidebar = ({ showSourceLink }: { showSourceLink: boolean }) => {
                             onClick={isLookup ? lookup.toggle : () => { navigateTo(item.path); }}
                             onKeyDown={isLookup ? lookup.closeOnEscape : undefined}
                             onMouseEnter={isLookup ? lookup.preview : () => {
-                              prefetchRouteData(item.path, hasPermission(PERMISSIONS.ADMIN_AUDIT_VIEW_DASHBOARD), canLoadSettingsData("punishmentTypes"));
+                              prefetchRouteData(item.path, dashboardFeedAccess(userPermissions), canLoadSettingsData("punishmentTypes"));
                             }}
                             onMouseLeave={isLookup ? lookup.leave : undefined}
                           >

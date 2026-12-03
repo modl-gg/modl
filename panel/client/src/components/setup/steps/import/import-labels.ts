@@ -89,6 +89,9 @@ const ERROR_KEYS: Readonly<Record<string, string>> = {
   IMPORT_STORAGE_NOT_OWNED: 'pages.setup.import.errors.storageNotOwned',
   IMPORT_WRONG_STATE: 'pages.setup.import.errors.wrongState',
   IMPORT_UPLOAD_OFFSET: 'pages.setup.import.errors.uploadOffset',
+  IMPORT_UPLOAD_INCOMPLETE: 'pages.setup.import.errors.uploadIncomplete',
+  IMPORT_CHUNK_TOO_LARGE: 'pages.setup.import.errors.chunkTooLarge',
+  IMPORT_NOT_FOUND: 'pages.setup.import.errors.notFound',
 };
 
 export type IssueDetails = 'none' | 'list' | 'settings';

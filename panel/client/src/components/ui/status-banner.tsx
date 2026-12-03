@@ -4,6 +4,7 @@ import { cva, type VariantProps } from "class-variance-authority"
 import { AlertTriangle, AlertCircle, CheckCircle, Info, X } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { isRenderable } from "@/components/ui/renderable"
+import { announcementRole } from "@/components/ui/announcement-role"
 
 const statusBannerVariants = cva(
   "relative flex items-start gap-2 rounded-md border px-3 py-2 text-foreground",
@@ -58,6 +59,7 @@ interface StatusBannerProps
   dismissible?: boolean
   onDismiss?: () => void
   action?: React.ReactNode
+  announce?: boolean
 }
 
 function StatusBanner({
@@ -69,18 +71,20 @@ function StatusBanner({
   dismissible,
   onDismiss,
   action,
+  announce = false,
   children,
   ...props
 }: StatusBannerProps) {
   const { t } = useTranslation()
-  const DefaultIcon = defaultIcons[variant || "info"]
+  const resolvedVariant = variant ?? "info"
+  const DefaultIcon = defaultIcons[resolvedVariant]
   const IconComponent = icon ?? (
     <DefaultIcon className={cn(iconVariants({ variant, size: iconSize }))} />
   )
 
   return (
     <div
-      role="alert"
+      role={announcementRole(resolvedVariant, announce)}
       className={cn(statusBannerVariants({ variant }), className)}
       {...props}
     >

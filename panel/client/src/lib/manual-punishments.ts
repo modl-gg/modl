@@ -4,13 +4,10 @@ export type ManualPunishmentAction = 'kick' | 'mute' | 'ban' | 'blacklist';
 
 export type ManualDurationMode = 'none' | 'staffChosen' | 'permanent';
 
-export type ManualPunishmentToggle = 'kickSameIP' | 'banLinkedAccounts' | 'wipeAccount';
-
 export type PunishmentOptionsLayout =
   | { readonly kind: 'none' }
   | { readonly kind: 'linkedBanSearch' }
-  | { readonly kind: 'configured' }
-  | { readonly kind: 'toggles'; readonly toggles: readonly ManualPunishmentToggle[] };
+  | { readonly kind: 'configured' };
 
 export interface ManualPunishmentDescriptor {
   readonly name: ManualPunishmentName;
@@ -38,7 +35,7 @@ export const MANUAL_PUNISHMENTS = {
     reasonPlaceholderKey: 'punishment.reasonPlaceholderKick',
     requiresOnlinePlayer: true,
     configurableInSettings: false,
-    options: { kind: 'toggles', toggles: ['kickSameIP'] },
+    options: CONFIGURED_OPTIONS,
   },
   'Manual Mute': {
     name: 'Manual Mute',
@@ -58,7 +55,7 @@ export const MANUAL_PUNISHMENTS = {
     reasonPlaceholderKey: 'punishment.reasonPlaceholderBan',
     requiresOnlinePlayer: false,
     configurableInSettings: true,
-    options: { kind: 'toggles', toggles: ['banLinkedAccounts', 'wipeAccount'] },
+    options: CONFIGURED_OPTIONS,
   },
   'Security Ban': {
     name: 'Security Ban',

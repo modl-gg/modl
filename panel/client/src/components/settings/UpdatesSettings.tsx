@@ -22,6 +22,7 @@ import { updateErrorKey } from '@/components/updates/update-errors';
 import { useInstalledVersionReload } from '@/components/updates/use-installed-version-reload';
 import { SettingsLoading, SettingsSection, SettingsSections } from './layout/SettingsSections';
 import { useSettingsDraft } from './save/use-settings-draft';
+import { formatDateWithTime } from '@/utils/date-utils';
 
 const REFUSED_KEYS: Record<RefusedServer['compatibility'], string> = {
   pluginOlder: 'settings.servers.compatibilityPluginOlder',
@@ -29,13 +30,9 @@ const REFUSED_KEYS: Record<RefusedServer['compatibility'], string> = {
   unknown: 'settings.servers.compatibilityUnknown',
 };
 
-function formatDateTime(iso: string | null, language: string): string | null {
-  return iso === null ? null : new Intl.DateTimeFormat(language, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(iso));
-}
-
 function CheckSummary({ status }: { status: UpdateStatus }) {
-  const { t, i18n } = useTranslation();
-  const lastChecked = formatDateTime(status.lastCheckedAt, i18n.language);
+  const { t } = useTranslation();
+  const lastChecked = status.lastCheckedAt === null ? null : formatDateWithTime(status.lastCheckedAt);
   const failure = status.lastOutcome === 'succeeded' ? null : status.lastOutcome;
   return (
     <div className="space-y-1 text-sm">
@@ -183,7 +180,7 @@ export default function UpdatesSettings() {
               </div>
             )}
             <UpdateInstructions deployment={current.deployment} release={release} />
-            <UpdateNowDialog status={current} release={release} open={dialogOpen} onOpenChange={setDialogOpen} />
+            <UpdateNowDialog key={release.version} status={current} release={release} open={dialogOpen} onOpenChange={setDialogOpen} />
           </div>
         )}
       </SettingsSection>

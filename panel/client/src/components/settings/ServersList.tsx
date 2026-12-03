@@ -23,6 +23,7 @@ import {
   type ServerKeyRole,
 } from '@/hooks/data/server-keys';
 import { isRowConnected, lastUsedAt, needsServerKey, serverRows, type ServerRow } from '@/lib/server-rows';
+import { formatDateWithTime } from '@/utils/date-utils';
 import { createKeyErrorKey, IssuedServerKeyDialog } from './IssuedServerKey';
 
 const KEY_ROLE_KEYS: Record<ServerKeyRole, string> = {
@@ -46,10 +47,6 @@ const COMPATIBILITY_KEYS: Record<ServerVersionCompatibility, string | null> = {
 function compatibilityKey(connection: ConnectedServer): string | null {
   if (connection.role === 'refused' && connection.compatibility === 'unknown') return 'settings.servers.compatibilityUnknown';
   return COMPATIBILITY_KEYS[connection.compatibility];
-}
-
-function formatDateTime(iso: string, language: string): string {
-  return new Intl.DateTimeFormat(language, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(iso));
 }
 
 function ConnectionDetails({ connection }: { connection: ConnectedServer }) {
@@ -124,8 +121,8 @@ function ProxyCommandsSwitch({ serverKey }: { serverKey: ServerKey }) {
 }
 
 function LastUsed({ at }: { at: string }) {
-  const { t, i18n } = useTranslation();
-  return <p className="text-xs text-muted-foreground">{t('settings.servers.keyLastSeen', { time: formatDateTime(at, i18n.language) })}</p>;
+  const { t } = useTranslation();
+  return <p className="text-xs text-muted-foreground">{t('settings.servers.keyLastSeen', { time: formatDateWithTime(at) })}</p>;
 }
 
 interface KeyCreation {

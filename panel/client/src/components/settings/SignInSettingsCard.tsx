@@ -7,7 +7,7 @@ import { useAuthFailureMessage } from '@/hooks/use-auth-failure-message';
 import { useEmailDelivery } from '@/hooks/use-public-settings';
 import { SignInMethodField } from './SignInMethodField';
 import { StaffSecurityList } from './StaffSecurityList';
-import { SettingsLoading, SettingsSection, SettingsSections } from './layout/SettingsSections';
+import { SettingsLoadPlaceholder, SettingsSection, SettingsSections } from './layout/SettingsSections';
 import { useConfirmation } from '@/hooks/use-confirmation';
 import { useSettingsDraft } from './save/use-settings-draft';
 
@@ -25,7 +25,8 @@ function policyOf(settings: SignInSettings): SignInPolicy {
 export function SignInSettingsCard() {
   const { t } = useTranslation();
   const failureMessage = useAuthFailureMessage();
-  const { data: settings } = useSignInSettings();
+  const settingsQuery = useSignInSettings();
+  const settings = settingsQuery.data;
   const update = useUpdateSignInSettings();
   const confirmation = useConfirmation();
   const emailDelivery = useEmailDelivery();
@@ -48,7 +49,7 @@ export function SignInSettingsCard() {
     },
   });
 
-  if (settings === undefined) return <SettingsLoading />;
+  if (settings === undefined) return <SettingsLoadPlaceholder loads={[settingsQuery]} />;
 
   return (
     <SettingsSections>

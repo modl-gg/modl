@@ -1,6 +1,6 @@
 import { memo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { getAvatarUrl } from '@/lib/api';
+import { getAvatarUrl } from '@/lib/avatars';
 import type { StaffMember } from '@/hooks/data/staff';
 import type { TicketMessageView } from './ticket-view';
 
@@ -67,7 +67,7 @@ interface TicketMessageAvatarProps {
 function staffAvatarUrl(message: TicketMessageView, staff: readonly StaffMember[] | undefined): string {
   if (message.avatar) return message.avatar;
   const minecraftUuid = staff?.find((member) => member.username === message.sender)?.assignedMinecraftUuid;
-  return minecraftUuid ? getAvatarUrl(minecraftUuid, AVATAR_SIZE, true) : '';
+  return minecraftUuid ? getAvatarUrl(minecraftUuid, AVATAR_SIZE) : '';
 }
 
 function TicketMessageAvatarView({ message, creatorUuid, staff }: TicketMessageAvatarProps) {
@@ -78,7 +78,7 @@ function TicketMessageAvatarView({ message, creatorUuid, staff }: TicketMessageA
     const initials = message.sender.substring(0, 2) || t('ticket.initials.user');
     const fallback = { initials, className: 'bg-blue-100', textClassName: 'text-blue-600' };
     return creatorUuid
-      ? <AvatarImage key={creatorUuid} src={getAvatarUrl(creatorUuid, AVATAR_SIZE, true)} alt={alt} initials={initials} fallback={fallback} />
+      ? <AvatarImage key={creatorUuid} src={getAvatarUrl(creatorUuid, AVATAR_SIZE)} alt={alt} initials={initials} fallback={fallback} />
       : <AvatarFallback {...fallback} />;
   }
 

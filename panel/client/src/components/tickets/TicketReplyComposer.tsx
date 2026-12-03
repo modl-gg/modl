@@ -39,7 +39,12 @@ export function TicketReplyComposer({ ticket, category, punishmentTypes, reply }
   const { draft, updateDraft, isSubmitting } = reply;
   const pendingFiles = draft.files;
 
-  const quickActions = quickActionsFor(quickResponses?.data, category, (decision) => showsAppealDecision(hasPermission, decision));
+  const quickActions = quickActionsFor(
+    quickResponses?.data,
+    category,
+    (decision) => showsAppealDecision(hasPermission, decision),
+    canCloseTickets,
+  );
   const needsPardon = (action: QuickResponseAction) => {
     const decision = appealDecisionOf(action);
     return decision !== undefined && appealDecisionNeedsPardon(hasPermission, decision);
@@ -47,10 +52,10 @@ export function TicketReplyComposer({ ticket, category, punishmentTypes, reply }
   const refusedDecisions = new Set(quickActions.filter(needsPardon).map((action) => appealDecisionOf(action)));
   const selectedConfig = quickActions.find((action) => action.name === draft.selectedAction);
   const isActionReply = draft.selectedAction !== '' && draft.selectedAction !== COMMENT_ACTION;
-  const showReduceFields = isActionReply && isReduceAction(draft.selectedAction, selectedConfig);
+  const showReduceFields = isActionReply && isReduceAction(selectedConfig);
   const showPunishment = isReportCategory(category) && selectedConfig?.showPunishment === true;
   const canSend = (selectedConfig === undefined || !needsPardon(selectedConfig))
-    && (draft.text.trim() !== '' || pendingFiles.length > 0 || isActionReply);
+    && draft.text.trim() !== '';
   const placeholder = draft.selectedAction !== CLOSE_ACTION && selectedConfig?.message
     ? fillQuickResponseMessage(selectedConfig.message, ticket.reportedPlayer)
     : t('ticket.replyLabel');
@@ -150,6 +155,7 @@ export function TicketReplyComposer({ ticket, category, punishmentTypes, reply }
           <div className="flex flex-wrap items-center gap-2">
             <MediaUpload
               uploadType="ticket"
+              attachedCount={pendingFiles.length}
               autoUpload={false}
               onFilesSelected={(files) => {
                 updateDraft((previous) => ({ ...previous, files: [...previous.files, ...files] }));

@@ -20,7 +20,7 @@ import { useSettingsPageCanModify } from './layout/SettingsPageFrame';
 import { aiPunishmentConfigKey, canToggleAiReview, selectableAiPunishmentTypes } from '@/lib/ai-moderation';
 import { useAiStatus } from '@/hooks/data/ai';
 import { usePunishmentTypes } from '@/hooks/data/punishments';
-import { SettingsLoading, SettingsSection, SettingsSections } from './layout/SettingsSections';
+import { SettingsLoadGate, SettingsSection, SettingsSections } from './layout/SettingsSections';
 import { useAiModerationDraft } from './use-ai-moderation-state';
 
 export interface AIPunishmentConfig {
@@ -36,7 +36,7 @@ const TicketAiModerationSettings = () => {
   const { t } = useTranslation();
   const { canLoadSettingsData } = usePermissions();
   const { data: punishmentTypes = NO_PUNISHMENT_TYPES } = usePunishmentTypes({ enabled: canLoadSettingsData('punishmentTypes') });
-  const { draft, isLoading } = useAiModerationDraft();
+  const { draft, load } = useAiModerationDraft();
   const { data: aiStatus } = useAiStatus(true);
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [editedConfig, setEditedConfig] = useState<AIPunishmentConfig | null>(null);
@@ -66,7 +66,7 @@ const TicketAiModerationSettings = () => {
         <AiProviderSettings />
       </SettingsSection>
 
-      {isLoading ? <SettingsLoading /> : (
+      <SettingsLoadGate loads={[load]}>
         <SettingsSection title={t('settings.tickets.reviewTitle')}>
           <div className="flex items-center justify-between gap-4">
             <Label htmlFor="ai-review-enabled">{t('settings.tickets.enableAIModeration')}</Label>
@@ -139,7 +139,7 @@ const TicketAiModerationSettings = () => {
             </>
           )}
         </SettingsSection>
-      )}
+      </SettingsLoadGate>
 
       {isAddDialogOpen && (
         <AddAIPunishmentDialog

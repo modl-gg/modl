@@ -1,4 +1,5 @@
 import i18n from '@/lib/i18n';
+import { relativeTimeTier } from './relative-time';
 
 export const PRETTY_DATE_FORMAT = 'MMM D, YYYY';
 export const DEFAULT_DATE_FORMAT = PRETTY_DATE_FORMAT;
@@ -9,8 +10,6 @@ let _dateLocale = 'en';
 export const setDateFormat = (fmt: string) => {
   _dateFormat = fmt;
 };
-
-export const getDateFormat = () => _dateFormat;
 
 export const setDateLocale = (lang: string) => {
   _dateLocale = lang || 'en';
@@ -96,7 +95,7 @@ const formatDateParts = (date: Date, includeTime: boolean): string => {
     case 'YYYY-MM-DD':
       datePart = `${yyyy}-${mm}-${dd}`;
       break;
-    default: // MM/DD/YYYY
+    default:
       datePart = `${mm}/${dd}/${yyyy}`;
       break;
   }
@@ -165,32 +164,13 @@ export const formatDateWithTime = (date: Date | string | null | undefined): stri
 export const formatTimeAgo = (dateString: string | Date): string => {
   try {
     const date = new Date(dateString);
-    const now = new Date();
 
     if (isNaN(date.getTime())) {
       return unknownDateText();
     }
 
-    const diffInMinutes = Math.floor((now.getTime() - date.getTime()) / (1000 * 60));
-
-    if (diffInMinutes < 1) return i18n.t('common.justNow');
-    if (diffInMinutes < 60) return formatRelative(-diffInMinutes, 'minute');
-
-    const diffInHours = Math.floor(diffInMinutes / 60);
-    if (diffInHours < 24) return formatRelative(-diffInHours, 'hour');
-
-    const diffInDays = Math.floor(diffInHours / 24);
-    if (diffInDays < 7) return formatRelative(-diffInDays, 'day');
-
-    // Cover up to 30 days in the weeks tier so the 28-29 day gap (where floor(days/30) is 0,
-    // but floor(days/7) is already 4) doesn't produce a nonsensical "0mo ago".
-    if (diffInDays < 30) return formatRelative(-Math.floor(diffInDays / 7), 'week');
-
-    const diffInMonths = Math.floor(diffInDays / 30);
-    if (diffInMonths < 12) return formatRelative(-diffInMonths, 'month');
-
-    const diffInYears = Math.floor(diffInDays / 365);
-    return formatRelative(-diffInYears, 'year');
+    const tier = relativeTimeTier(Date.now() - date.getTime());
+    return tier.kind === 'justNow' ? i18n.t('common.justNow') : formatRelative(-tier.value, tier.unit);
   } catch {
     return unknownDateText();
   }

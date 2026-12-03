@@ -14,7 +14,8 @@ import { canEditRole, editableRoleOrder, type RoleEditor } from '@/lib/role-orde
 import { RoleCard } from './RoleCard';
 import { RoleEditorDialog } from './RoleEditorDialog';
 import { SettingsPageAction, SettingsPageActionButton, useSettingsPageCanModify } from './layout/SettingsPageFrame';
-import { SettingsLoading } from './layout/SettingsSections';
+import { SettingsLoading, SettingsLoadPlaceholder } from './layout/SettingsSections';
+import { isSettingsLoadReady } from './layout/settings-load';
 import { SettingsDndProvider } from './save/SettingsDndProvider';
 import { useSavedOrder } from './save/use-saved-order';
 
@@ -33,8 +34,10 @@ function isSuperAdminRole(role: StaffRole): boolean {
 export default function StaffRolesCard() {
   const { t } = useTranslation();
   const { toast } = useToast();
-  const { data: rolesData, isLoading: rolesLoading } = useRoles();
-  const { data: permissionsData, isLoading: permissionsLoading } = usePermissions();
+  const rolesQuery = useRoles();
+  const permissionsQuery = usePermissions();
+  const rolesData = rolesQuery.data;
+  const permissionsData = permissionsQuery.data;
   const { user } = useAuth();
   const { hasPermission, isSuperAdmin } = useUserPermissions();
   const deleteRole = useDeleteRole();
@@ -59,7 +62,8 @@ export default function StaffRolesCard() {
   }, isRoleEditable);
   const roleList = useFlipList<HTMLDivElement>(roleOrder.items.map((role) => role.id));
 
-  if (user === null || rolesLoading || permissionsLoading) return <SettingsLoading />;
+  if (user === null) return <SettingsLoading />;
+  if (!isSettingsLoadReady([rolesQuery, permissionsQuery])) return <SettingsLoadPlaceholder loads={[rolesQuery, permissionsQuery]} />;
 
   const canGrant = (permissionId: string) => isSuperAdmin || hasPermission(permissionId);
 

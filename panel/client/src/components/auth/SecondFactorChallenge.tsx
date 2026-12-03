@@ -20,7 +20,7 @@ export function SecondFactorChallenge({ challenge, onSignedIn }: SecondFactorCha
   const { t } = useTranslation();
   const { cancelChallenge, completeSecondFactor } = useAuth();
   const failureMessage = useAuthFailureMessage();
-  const passkey = usePasskeySignIn(onSignedIn);
+  const passkey = usePasskeySignIn(onSignedIn, challenge.challenge);
   const [usesRecoveryCode, setUsesRecoveryCode] = useState(false);
   const [code, setCode] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -85,7 +85,7 @@ export function SecondFactorChallenge({ challenge, onSignedIn }: SecondFactorCha
           variant="outline"
           className="w-full"
           disabled={passkey.pending}
-          onClick={() => { void passkey.signIn(challenge.email); }}
+          onClick={() => { void passkey.signIn(); }}
         >
           {t('pages.secondFactor.usePasskey')}
         </Button>

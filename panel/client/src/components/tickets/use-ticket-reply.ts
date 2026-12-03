@@ -2,12 +2,21 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { QuickResponseAction } from '@proto/modl/v1/settings_pb.ts';
 import { apiErrorCode } from '@/lib/http-error';
-import { APPROVAL_NEEDS_PARDON_CODE, SHORTENING_NEEDS_PARDON_CODE } from '@/lib/punishment-actions';
+import {
+  APPEAL_REDUCTION_NOT_SHORTER_CODE,
+  APPROVAL_NEEDS_PARDON_CODE,
+  SHORTENING_NEEDS_PARDON_CODE,
+} from '@/lib/punishment-actions';
 import { useAuth } from '@/hooks/use-auth';
 import { useMediaUpload } from '@/hooks/use-media-upload';
 import { useToast } from '@/hooks/use-toast';
 import { useModifyPunishment } from '@/hooks/data/punishments';
-import { useUpdateTicket, type PanelTicket, type TicketAttachmentInput } from '@/hooks/data/tickets';
+import {
+  useUpdateTicket,
+  type PanelTicket,
+  type TicketAttachmentInput,
+  type TicketReplyInput,
+} from '@/hooks/data/tickets';
 import { appealModificationOf, type AppealModification } from './appeal-decision';
 import { appealDecisionOf, CLOSE_ACTION, COMMENT_ACTION } from './quick-actions';
 import type { ReduceDuration } from './ReduceDurationFields';
@@ -25,7 +34,7 @@ export interface ReplyDraft {
 export const INITIAL_REPLY_DRAFT: ReplyDraft = {
   text: '',
   selectedAction: COMMENT_ACTION,
-  reduceDuration: { value: 0, unit: 'days', isPermanent: false },
+  reduceDuration: { value: 0, unit: 'days' },
   files: [],
 };
 
@@ -79,18 +88,19 @@ export function useTicketReply(ticket: PanelTicket): TicketReply {
   const appealRefusalMessage = (code: string | null): string => {
     if (code === APPROVAL_NEEDS_PARDON_CODE) return t('ticket.appeal.approvalNeedsPardon');
     if (code === SHORTENING_NEEDS_PARDON_CODE) return t('ticket.appeal.reductionNeedsPardon');
+    if (code === APPEAL_REDUCTION_NOT_SHORTER_CODE) return t('ticket.appeal.reductionNotShorter');
     return t('ticket.appealActionFailed');
   };
 
-  const applyModification = async (modification: AppealModification): Promise<boolean> => {
+  const decideAppeal = async (modification: AppealModification, appealReply: TicketReplyInput): Promise<boolean> => {
     try {
       await modifyPunishment.mutateAsync({
         uuid: modification.playerUuid,
         punishmentId: modification.punishmentId,
         modificationType: modification.modificationType,
-        reason: modification.reason,
         newDuration: modification.newDuration,
         appealTicketId: ticket.id,
+        appealReply,
       });
     } catch (error) {
       const description = appealRefusalMessage(apiErrorCode(error));
@@ -117,8 +127,13 @@ export function useTicketReply(ticket: PanelTicket): TicketReply {
       return false;
     }
 
-    if (modification !== undefined && !(await applyModification(modification))) {
-      return false;
+    const newReply: TicketReplyInput = {
+      content: sent.text.trim(),
+      action: sent.selectedAction,
+      attachments,
+    };
+    if (modification !== undefined) {
+      return decideAppeal(modification, newReply);
     }
 
     await updateTicket.mutateAsync({
@@ -126,11 +141,7 @@ export function useTicketReply(ticket: PanelTicket): TicketReply {
       author: user?.username ?? '',
       data: {
         ...(closesTicket(sent, actionConfig) ? { locked: true, status: 'Closed' } : {}),
-        newReply: {
-          content: sent.text.trim(),
-          action: sent.selectedAction,
-          attachments,
-        },
+        newReply,
       },
     });
     return true;
