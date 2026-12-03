@@ -37,11 +37,15 @@ final class LegacyChunkFormat {
         return raw.length >= 11 && raw[8] != 0 && raw[9] == 0 && raw[10] == 0;
     }
 
+    static int singleMask(byte[] raw) {
+        return ((raw[9] & 0xFF) << 8) | (raw[10] & 0xFF);
+    }
+
     static DecodedColumn decodeSingle(byte[] raw) {
         int chunkX = readInt(raw, 0);
         int chunkZ = readInt(raw, 4);
         boolean groundUp = raw[8] != 0;
-        int mask = ((raw[9] & 0xFF) << 8) | (raw[10] & 0xFF);
+        int mask = singleMask(raw);
         VarIntCursor cursor = new VarIntCursor(raw, 11);
         int size = cursor.next();
         boolean skyLight = size == dataLength(mask, true, groundUp);

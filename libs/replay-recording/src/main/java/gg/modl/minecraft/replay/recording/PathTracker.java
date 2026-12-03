@@ -37,9 +37,7 @@ final class PathTracker extends ForwardingVisitor {
         int chunkX = BlockPositions.chunkX(chunkKey);
         int chunkZ = BlockPositions.chunkZ(chunkKey);
         for (Long seen : chunks) {
-            if (Math.abs(BlockPositions.chunkX(seen) - chunkX) <= radiusChunks && Math.abs(BlockPositions.chunkZ(seen) - chunkZ) <= radiusChunks) {
-                return true;
-            }
+            if (BlockPositions.chunkDistance(seen, chunkX, chunkZ) <= radiusChunks) return true;
         }
         return false;
     }

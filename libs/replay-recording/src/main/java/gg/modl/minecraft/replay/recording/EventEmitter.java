@@ -57,6 +57,7 @@ final class EventEmitter extends ForwardingVisitor {
     private final FileTables tables;
     private final ModelProtos protos;
     private final SectionWriter sections;
+    private final ColumnHistory history;
     private final Map<Integer, WorldSegment> segments;
     private final long windowStart;
     private final long startEpochMs;
@@ -73,7 +74,7 @@ final class EventEmitter extends ForwardingVisitor {
     private long keyframeCount;
 
     EventEmitter(WorldModel model, BoundedReplayWriter writer, FileTables tables, ModelProtos protos, SectionWriter sections,
-                 Map<Integer, WorldSegment> segments, long windowStart, long startEpochMs, long captureTime,
+                 ColumnHistory history, Map<Integer, WorldSegment> segments, long windowStart, long startEpochMs, long captureTime,
                  Function<ReplayHeader.Builder, ReplayHeader> header) {
         super(model);
         this.model = model;
@@ -81,6 +82,7 @@ final class EventEmitter extends ForwardingVisitor {
         this.tables = tables;
         this.protos = protos;
         this.sections = sections;
+        this.history = history;
         this.segments = segments;
         this.windowStart = windowStart;
         this.startEpochMs = startEpochMs;
@@ -101,12 +103,28 @@ final class EventEmitter extends ForwardingVisitor {
     }
 
     void finish(long captureTime) throws IOException {
+        replayPartialsThrough(captureTime);
         if (!started) begin(Math.max(windowStart, captureTime));
         flushBatch();
         if (keyframeCount == 0) writeKeyframe(start);
     }
 
     private boolean live(long time) {
+        replayPartialsThrough(time);
+        return enter(time);
+    }
+
+    private void replayPartialsThrough(long time) {
+        for (long at = history.nextPartialTime(); at <= time; at = history.nextPartialTime()) {
+            long partialTime = at;
+            boolean entered = enter(partialTime);
+            history.replayNextPartial((segment, x, y, z, state) -> {
+                if (entered && segment == model.getSegment() && enter(partialTime)) emitBlockChange(partialTime, x, y, z, state);
+            });
+        }
+    }
+
+    private boolean enter(long time) {
         if (started) {
             beforeEvent(time);
             return true;
@@ -258,6 +276,10 @@ final class EventEmitter extends ForwardingVisitor {
         if (!known || !live) return;
         emit(time, ReplayEvent.newBuilder().setEntityMetadata(ReplayEntityMetadataUpdate.newBuilder().setEntityId(entityId)
                 .setMetadata(protos.metadata(values))));
+        Float absorption = values.getAbsorption();
+        if (entityId == model.getTargetEntityId() && absorption != null) {
+            emit(time, ReplayEvent.newBuilder().setTargetAttributes(ReplayTargetAttributes.newBuilder().setAbsorption(absorption)));
+        }
     }
 
     @Override
@@ -293,8 +315,10 @@ final class EventEmitter extends ForwardingVisitor {
     @Override
     public void entityDeath(long time, int entityId) {
         boolean live = live(time);
+        ModelEntity entity = model.entity(entityId);
+        boolean alreadyDead = entity != null && entity.isDead();
         super.entityDeath(time, entityId);
-        if (live) emit(time, ReplayEvent.newBuilder().setEntityDeath(ReplayEntityDeath.newBuilder().setEntityId(entityId)));
+        if (live && !alreadyDead) emit(time, ReplayEvent.newBuilder().setEntityDeath(ReplayEntityDeath.newBuilder().setEntityId(entityId)));
     }
 
     @Override
@@ -341,10 +365,13 @@ final class EventEmitter extends ForwardingVisitor {
     public void blockChange(long time, int x, int y, int z, int state) {
         boolean live = live(time);
         super.blockChange(time, x, y, z, state);
-        if (live && sections.wrote(model.getSegment(), x, z)) {
-            emit(time, ReplayEvent.newBuilder().setBlockChange(ReplayBlockChange.newBuilder().setX(x).setY(y).setZ(z)
-                    .setState(tables.block(state))));
-        }
+        history.blockChanged(model.getSegment(), x, y, z, state);
+        if (live && sections.wrote(model.getSegment(), x, z)) emitBlockChange(time, x, y, z, state);
+    }
+
+    private void emitBlockChange(long time, int x, int y, int z, int state) {
+        emit(time, ReplayEvent.newBuilder().setBlockChange(ReplayBlockChange.newBuilder().setX(x).setY(y).setZ(z)
+                .setState(tables.block(state))));
     }
 
     @Override

@@ -72,6 +72,21 @@ class RecordingTest {
     }
 
     @Test
+    void aRecordingOpensNoWorldBeyondTheLastSegmentAChunkKeyHolds() {
+        Recording recording = recording(new MemoryBudget(Long.MAX_VALUE), new AtomicInteger(64));
+        for (int segment = 1; segment <= BlockPositions.MAX_SEGMENT; segment++) {
+            recording.enterWorld(WorldPackets.OVERWORLD, "world-" + segment, -64, 384, true, null, 42);
+        }
+        assertEquals(BlockPositions.MAX_SEGMENT, recording.currentSegment());
+        assertFalse(recording.snapshot(recording.now()).isTruncated());
+
+        recording.enterWorld(WorldPackets.NETHER, "world_nether", 0, 256, false, null, 42);
+
+        assertEquals(-1, recording.currentSegment());
+        assertTrue(recording.snapshot(recording.now()).isTruncated());
+    }
+
+    @Test
     void theRadiusInChunksCoversEveryBlockOfTheRadius() {
         assertEquals(0, RadiusChunks.of(0));
         assertEquals(1, RadiusChunks.of(1));

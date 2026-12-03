@@ -7,6 +7,7 @@ import lombok.Value;
 @Value
 @Builder(toBuilder = true)
 class ReplayBounds {
+    static final int MAX_PARTIAL_SECTIONS = 512;
     static final ReplayBounds UPLOAD = ReplayBounds.builder()
             .compressedBytes(ReplayLimits.MAX_COMPRESSED_BYTES)
             .uncompressedBytes(ReplayLimits.MAX_UNCOMPRESSED_BYTES)
@@ -16,6 +17,7 @@ class ReplayBounds {
             .blockStates(ReplayLimits.MAX_BLOCK_STATES)
             .strings(ReplayLimits.MAX_STRINGS)
             .blockEntities(ReplayLimits.MAX_BLOCK_ENTITIES)
+            .partialSections(MAX_PARTIAL_SECTIONS)
             .build();
 
     long compressedBytes;
@@ -26,4 +28,5 @@ class ReplayBounds {
     int blockStates;
     int strings;
     int blockEntities;
+    int partialSections;
 }

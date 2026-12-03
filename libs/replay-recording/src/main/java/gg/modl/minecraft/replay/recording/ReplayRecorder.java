@@ -32,6 +32,7 @@ import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.Consumer;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -143,12 +144,8 @@ public final class ReplayRecorder implements AutoCloseable {
         return recordings.containsKey(target);
     }
 
-    public boolean start(UUID target, String name) {
-        return startRecording(target, name, RecordingCause.AUTO_RECORD) != null;
-    }
-
-    public @Nullable RecordingSeed startSeeded(UUID target, String name, RecordingCause cause) {
-        Recording recording = startRecording(target, name, cause);
+    public @Nullable RecordingSeed start(UUID target, String name, RecordingCause cause, RecordingPlacement placement) {
+        Recording recording = startRecording(target, name, cause, placement::place);
         return recording == null ? null : new RecordingSeed(recording, context);
     }
 
@@ -172,12 +169,11 @@ public final class ReplayRecorder implements AutoCloseable {
         return recording == null ? Optional.empty() : Optional.of(new RecordingStatus(recording.rank(), recording.now()));
     }
 
-    public @Nullable RecordingSeed seedIfUnplaced(UUID target) {
-        Recording recording = recordings.get(target);
-        return recording == null || recording.currentSegment() >= 0 ? null : new RecordingSeed(recording, context);
+    private @Nullable Recording startRecording(UUID target, String name, RecordingCause cause) {
+        return startRecording(target, name, cause, recording -> { });
     }
 
-    private @Nullable Recording startRecording(UUID target, String name, RecordingCause cause) {
+    private @Nullable Recording startRecording(UUID target, String name, RecordingCause cause, Consumer<Recording> placement) {
         synchronized (admission) {
             if (closed || (cause == RecordingCause.AUTO_RECORD && !recordsEveryPlayer)) return null;
             Recording existing = recordings.get(target);
@@ -192,6 +188,7 @@ public final class ReplayRecorder implements AutoCloseable {
             budgetFullNoticed = false;
             Recording created = new Recording(target, name, cause, context.getPlayerType(), budget, ingest,
                     () -> RadiusChunks.of(settings.getRadiusBlocks()), e -> failures.record("replay task", e));
+            placement.accept(created);
             recordings.put(target, created);
             return created;
         }
@@ -252,6 +249,10 @@ public final class ReplayRecorder implements AutoCloseable {
     private void snapshotAndQueue(Recording recording, String reason, long id, CompletableFuture<ReplayCapture> result) {
         if (closed) {
             finish(id, result, ReplayCapture.refused(ReplayCapture.Refusal.STOPPED), null);
+            return;
+        }
+        if (recording.cleared()) {
+            finish(id, result, ReplayCapture.refused(ReplayCapture.Refusal.NOT_RECORDING), null);
             return;
         }
         LeasedSnapshot leased = null;

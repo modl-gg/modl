@@ -5,7 +5,6 @@ import com.github.retrooper.packetevents.protocol.entity.type.EntityType;
 import com.github.retrooper.packetevents.protocol.entity.type.EntityTypes;
 import com.github.retrooper.packetevents.protocol.item.ItemStack;
 import com.github.retrooper.packetevents.protocol.player.EquipmentSlot;
-import com.github.retrooper.packetevents.protocol.player.User;
 import com.github.retrooper.packetevents.protocol.player.UserProfile;
 import org.jspecify.annotations.Nullable;
 
@@ -21,15 +20,6 @@ public final class RecordingSeed {
     RecordingSeed(Recording recording, TranslationContext context) {
         this.recording = recording;
         this.context = context;
-    }
-
-    public RecordingSeed world(String key, String worldName, @Nullable User user, int entityId) {
-        int minY = user == null ? 0 : user.getMinWorldHeight();
-        int height = user == null ? 256 : user.getTotalWorldHeight();
-        boolean fallbackSky = !WorldPackets.NETHER.equals(key) && !WorldPackets.END.equals(key);
-        boolean skyLight = (user != null && user.getDimensionType() != null) ? user.getDimensionType().hasSkyLight() : fallbackSky;
-        recording.enterWorld(key, worldName, minY, height, skyLight, user == null ? null : user.getDimensionType(), entityId);
-        return this;
     }
 
     public RecordingSeed position(double x, double y, double z, float yaw, float pitch, boolean onGround) {

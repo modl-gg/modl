@@ -11,8 +11,11 @@ import com.github.retrooper.packetevents.protocol.player.GameMode;
 import com.github.retrooper.packetevents.protocol.player.User;
 import com.github.retrooper.packetevents.protocol.player.UserProfile;
 import com.github.retrooper.packetevents.protocol.world.Difficulty;
+import com.github.retrooper.packetevents.protocol.world.Location;
 import com.github.retrooper.packetevents.protocol.world.dimension.DimensionTypes;
 import com.github.retrooper.packetevents.wrapper.PacketWrapper;
+import com.github.retrooper.packetevents.wrapper.play.client.WrapperPlayClientHeldItemChange;
+import com.github.retrooper.packetevents.wrapper.play.client.WrapperPlayClientPlayerFlying;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerJoinGame;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerTimeUpdate;
 import io.netty.channel.ChannelInboundHandlerAdapter;
@@ -23,7 +26,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.List;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
@@ -121,7 +126,8 @@ class PacketTapTest {
         EmbeddedChannel closed = openChannel();
         closed.close().syncUninterruptibly();
         User live = user(openChannel());
-        assertTrue(recorder.start(live.getUUID(), live.getName()));
+        assertNotNull(recorder.start(live.getUUID(), live.getName(), RecordingCause.AUTO_RECORD,
+                new RecordingPlacement(WorldPackets.OVERWORLD, "world", null, 7)));
 
         joinGame(user(closed), 43);
         joinGame(live, 42);
@@ -166,6 +172,76 @@ class PacketTapTest {
 
         assertFalse(recorder.isRecording(TARGET));
         assertEquals(0, recorder.activeRecordings());
+    }
+
+    @Test
+    void clientSlotsAndPositionsTheServerWouldRefuseAreNotRecorded() throws PacketProcessException {
+        User player = user(openChannel());
+        Recording recording = recorder.joining(player);
+        assertNotNull(recording);
+        joinGame(player, 42);
+
+        receive(player, PacketType.Play.Client.HELD_ITEM_CHANGE, new WrapperPlayClientHeldItemChange(-1));
+        receive(player, PacketType.Play.Client.HELD_ITEM_CHANGE, new WrapperPlayClientHeldItemChange(9));
+        receive(player, PacketType.Play.Client.PLAYER_POSITION, position(Double.NaN, 65, 0));
+        receive(player, PacketType.Play.Client.PLAYER_POSITION, position(1e300, 65, 0));
+        receive(player, PacketType.Play.Client.PLAYER_POSITION, position(0, 65, Double.POSITIVE_INFINITY));
+
+        TargetClaims refused = claims(recording);
+        assertEquals(Collections.emptyList(), refused.slots);
+        assertEquals(Collections.emptyList(), refused.positions);
+
+        receive(player, PacketType.Play.Client.HELD_ITEM_CHANGE, new WrapperPlayClientHeldItemChange(4));
+        receive(player, PacketType.Play.Client.PLAYER_POSITION, position(40.5, 65, -20.5));
+
+        TargetClaims accepted = claims(recording);
+        assertEquals(Collections.singletonList(4), accepted.slots);
+        assertEquals(Collections.singletonList(Fixed.of(40.5)), accepted.positions);
+        assertEquals(4, accepted.model.getTarget().getSelectedSlot());
+        assertEquals(Fixed.of(-20.5), accepted.model.targetEntity().getZ());
+    }
+
+    private static WrapperPlayClientPlayerFlying position(double x, double y, double z) {
+        return new WrapperPlayClientPlayerFlying(true, false, true, new Location(x, y, z, 0F, 0F));
+    }
+
+    private void receive(User player, PacketTypeCommon type, PacketWrapper<?> packet) throws PacketProcessException {
+        Object buffer = TestPacketEvents.encoded(packet);
+        try {
+            tap.onPacketReceive(TestPacketEvents.received(type, VERSION, player, buffer));
+        } finally {
+            ByteBufHelper.release(buffer);
+        }
+    }
+
+    private static TargetClaims claims(Recording recording) {
+        RecordingSnapshot snapshot = recording.snapshot(recording.now());
+        TargetClaims claims = new TargetClaims(snapshot.getBaseline());
+        for (JournalBlock block : snapshot.getBlocks()) block.replay(claims);
+        return claims;
+    }
+
+    private static final class TargetClaims extends ForwardingVisitor {
+        private final WorldModel model;
+        private final List<Integer> slots = new ArrayList<>();
+        private final List<Long> positions = new ArrayList<>();
+
+        private TargetClaims(WorldModel model) {
+            super(model);
+            this.model = model;
+        }
+
+        @Override
+        public void targetSlot(long time, int slot) {
+            slots.add(slot);
+            super.targetSlot(time, slot);
+        }
+
+        @Override
+        public void targetMove(long time, int mask, long x, long y, long z, float yaw, float pitch, boolean onGround) {
+            if ((mask & Records.MOVE_POSITION) != 0) positions.add(x);
+            super.targetMove(time, mask, x, y, z, yaw, pitch, onGround);
+        }
     }
 
     private void joinGame(User player, int entityId) throws PacketProcessException {

@@ -1,6 +1,8 @@
 package gg.modl.minecraft.replay.recording;
 
 final class BlockPositions {
+    static final int MAX_SEGMENT = 0xFFFF;
+
     private BlockPositions() {
     }
 
@@ -21,7 +23,8 @@ final class BlockPositions {
     }
 
     static long chunkKey(int segment, int chunkX, int chunkZ) {
-        return ((long) (segment & 0xFFFF) << 48) | ((long) (chunkX & 0xFFFFFF) << 24) | (chunkZ & 0xFFFFFF);
+        if (segment < 0 || segment > MAX_SEGMENT) throw new IllegalArgumentException("World segment out of range: " + segment);
+        return ((long) segment << 48) | ((long) (chunkX & 0xFFFFFF) << 24) | (chunkZ & 0xFFFFFF);
     }
 
     static int chunkSegment(long key) {
@@ -34,5 +37,9 @@ final class BlockPositions {
 
     static int chunkZ(long key) {
         return (int) (key << 40 >> 40);
+    }
+
+    static long chunkDistance(long key, int chunkX, int chunkZ) {
+        return Math.max(Math.abs(chunkX(key) - (long) chunkX), Math.abs(chunkZ(key) - (long) chunkZ));
     }
 }

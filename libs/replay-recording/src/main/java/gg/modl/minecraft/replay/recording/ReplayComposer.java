@@ -87,13 +87,15 @@ final class ReplayComposer {
         Map<Integer, WorldSegment> segments = new HashMap<>();
         for (WorldSegment segment : snapshot.getSegments()) segments.put(segment.getId(), segment);
         BiomeNames biomes = new BiomeNames(serverVersion.toClientVersion(), snapshot.getRegistries());
-        SectionWriter sections = new SectionWriter(snapshot.getChunks(), segments, path, decoder, biomes, request.getRadiusBlocks(), logger);
+        ColumnHistory history = new ColumnHistory(decoder, path, windowStart, logger);
+        SectionWriter sections = new SectionWriter(snapshot.getChunks(), segments, path, history, biomes, request.getRadiusBlocks(), logger);
+        history.requireWithin(bounds);
 
         FileTables tables = new FileTables(names, blockNames);
         ModelProtos protos = new ModelProtos(tables, new LegacyStates(serverVersion, fallingBlockType));
         try (BoundedReplayWriter writer = new BoundedReplayWriter(target, bounds)) {
             WorldModel model = snapshot.getBaseline().copy();
-            EventEmitter emitter = new EventEmitter(model, writer, tables, protos, sections, segments, windowStart,
+            EventEmitter emitter = new EventEmitter(model, writer, tables, protos, sections, history, segments, windowStart,
                     snapshot.getStartEpochMs(), snapshot.getCaptureTime(), header -> header(header, request, snapshot, model, segments));
             for (JournalBlock block : snapshot.getBlocks()) block.replay(emitter);
             emitter.finish(snapshot.getCaptureTime());

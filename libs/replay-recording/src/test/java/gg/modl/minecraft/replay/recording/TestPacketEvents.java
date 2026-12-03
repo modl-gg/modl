@@ -2,6 +2,7 @@ package gg.modl.minecraft.replay.recording;
 
 import com.github.retrooper.packetevents.PacketEvents;
 import com.github.retrooper.packetevents.PacketEventsAPI;
+import com.github.retrooper.packetevents.event.PacketReceiveEvent;
 import com.github.retrooper.packetevents.event.PacketSendEvent;
 import com.github.retrooper.packetevents.exception.PacketProcessException;
 import com.github.retrooper.packetevents.injector.ChannelInjector;
@@ -37,6 +38,12 @@ final class TestPacketEvents extends PacketEventsAPI<Object> {
 
     static PacketSendEvent sent(PacketTypeCommon type, ServerVersion serverVersion, User user, Object buffer) throws PacketProcessException {
         return new PacketSendEvent(0, type, serverVersion, user.getChannel(), user, null, buffer) {
+        };
+    }
+
+    static PacketReceiveEvent received(PacketTypeCommon type, ServerVersion serverVersion, User user, Object buffer)
+            throws PacketProcessException {
+        return new PacketReceiveEvent(0, type, serverVersion, user.getChannel(), user, null, buffer) {
         };
     }
 

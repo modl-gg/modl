@@ -2,8 +2,15 @@ package gg.modl.minecraft.replay.recording;
 
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ChunkStoreTest {
@@ -64,6 +71,56 @@ class ChunkStoreTest {
         assertEquals(47, store.size());
         store.shedFarthest(0, 0, 0, 46, Long.MAX_VALUE);
         assertEquals(47, store.size());
+    }
+
+    @Test
+    void foldedBlockChangesKeepTheTimeOfTheirLatestChange() {
+        ChunkStore store = new ChunkStore(new RecordingMemory(new MemoryBudget(Long.MAX_VALUE)));
+        store.store(0, 1, 1, packet(256), -1, 10);
+        store.fold(0, 5, 17, 70, 18, 1);
+        store.fold(0, 20, 17, 70, 18, 2);
+        store.fold(0, 30, 17, 70, 18, 3);
+        store.fold(0, 25, 20, 64, 30, 4);
+
+        StoredChunk chunk = store.snapshot(RecordingMemory.identitySet()).get(BlockPositions.chunkKey(0, 1, 1));
+        assertNotNull(chunk);
+        List<String> entries = new ArrayList<>();
+        chunk.overlay().forEach((position, state, time) -> entries.add(BlockPositions.x(position) + "," + BlockPositions.y(position) + ","
+                + BlockPositions.z(position) + "=" + state + "@" + time));
+        Collections.sort(entries);
+        assertEquals(Arrays.asList("17,70,18=3@30", "20,64,30=4@25"), entries);
+    }
+
+    @Test
+    void theRadiusPassKeepsTheSameSquareTheCaptureIncludes() {
+        MemoryBudget budget = new MemoryBudget(Long.MAX_VALUE);
+        ChunkStore store = new ChunkStore(new RecordingMemory(budget));
+        store.store(0, 2, 2, packet(256), -1, 0);
+        store.store(0, -2, 2, packet(256), -1, 0);
+        store.store(0, 3, 0, packet(256), -1, 0);
+
+        assertTrue(store.shedFarthest(0, 0, 0, 2, Long.MAX_VALUE) > 0);
+
+        assertEquals(2, store.size());
+        assertEquals(0, store.shedFarthest(0, 0, 0, 2, Long.MAX_VALUE));
+        assertEquals(2, BlockPositions.chunkDistance(BlockPositions.chunkKey(0, 2, 2), 0, 0));
+        assertEquals(budget.usedBytes(), store.retainedBytes());
+    }
+
+    @Test
+    void chunkKeysKeepTheirWorldSegmentAndPosition() {
+        for (int segment : new int[]{0, 1, 4096, BlockPositions.MAX_SEGMENT}) {
+            long key = BlockPositions.chunkKey(segment, -5, 7);
+            assertEquals(segment, BlockPositions.chunkSegment(key));
+            assertEquals(-5, BlockPositions.chunkX(key));
+            assertEquals(7, BlockPositions.chunkZ(key));
+        }
+    }
+
+    @Test
+    void aChunkKeyNeedsASegmentItCanHold() {
+        assertThrows(IllegalArgumentException.class, () -> BlockPositions.chunkKey(-1, 0, 0));
+        assertThrows(IllegalArgumentException.class, () -> BlockPositions.chunkKey(BlockPositions.MAX_SEGMENT + 1, 0, 0));
     }
 
     @Test

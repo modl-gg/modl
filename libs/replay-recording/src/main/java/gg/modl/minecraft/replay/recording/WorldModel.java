@@ -165,6 +165,8 @@ final class WorldModel implements RecordVisitor {
 
     @Override
     public void entityDeath(long time, int entityId) {
+        ModelEntity entity = entities.get(entityId);
+        if (entity != null) entity.die();
     }
 
     @Override
@@ -193,7 +195,6 @@ final class WorldModel implements RecordVisitor {
 
     @Override
     public void itemPickup(long time, int collected, int collector, int count) {
-        entities.remove(collected);
     }
 
     @Override
@@ -233,6 +234,8 @@ final class WorldModel implements RecordVisitor {
     @Override
     public void targetHealth(long time, float health, int food, float saturation) {
         target.health(health, food, saturation);
+        ModelEntity self = entities.get(targetEntityId);
+        if (self != null && health > 0F) self.revive();
     }
 
     @Override
