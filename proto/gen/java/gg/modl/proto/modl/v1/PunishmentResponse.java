@@ -761,6 +761,17 @@ private static final long serialVersionUID = 0L;
     return duration_;
   }
 
+  public static final int UNSTARTED_FIELD_NUMBER = 23;
+  private boolean unstarted_ = false;
+  /**
+   * <code>bool unstarted = 23 [json_name = "unstarted"];</code>
+   * @return The unstarted.
+   */
+  @java.lang.Override
+  public boolean getUnstarted() {
+    return unstarted_;
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -840,6 +851,9 @@ private static final long serialVersionUID = 0L;
     }
     if (((bitField0_ & 0x00000400) != 0)) {
       output.writeInt64(22, duration_);
+    }
+    if (unstarted_ != false) {
+      output.writeBool(23, unstarted_);
     }
     getUnknownFields().writeTo(output);
   }
@@ -943,6 +957,10 @@ private static final long serialVersionUID = 0L;
       size += com.google.protobuf.CodedOutputStream
         .computeInt64Size(22, duration_);
     }
+    if (unstarted_ != false) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeBoolSize(23, unstarted_);
+    }
     return size;
   }
   @java.lang.Override
@@ -1044,6 +1062,8 @@ private static final long serialVersionUID = 0L;
       if (getDuration()
           != other.getDuration()) return false;
     }
+    if (getUnstarted()
+        != other.getUnstarted()) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -1137,6 +1157,9 @@ private static final long serialVersionUID = 0L;
       hash = (53 * hash) + com.google.protobuf.Internal.hashLong(
           getDuration());
     }
+    hash = (37 * hash) + UNSTARTED_FIELD_NUMBER;
+    hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
+        getUnstarted());
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
     return hash;
@@ -1309,6 +1332,7 @@ private static final long serialVersionUID = 0L;
       attachedTicketIds_ =
           com.google.protobuf.LazyStringArrayList.emptyList();
       duration_ = 0L;
+      unstarted_ = false;
       return this;
     }
 
@@ -1442,6 +1466,9 @@ private static final long serialVersionUID = 0L;
       if (((from_bitField0_ & 0x00200000) != 0)) {
         result.duration_ = duration_;
         to_bitField0_ |= 0x00000400;
+      }
+      if (((from_bitField0_ & 0x00400000) != 0)) {
+        result.unstarted_ = unstarted_;
       }
       result.bitField0_ |= to_bitField0_;
     }
@@ -1618,6 +1645,9 @@ private static final long serialVersionUID = 0L;
       if (other.hasDuration()) {
         setDuration(other.getDuration());
       }
+      if (other.getUnstarted() != false) {
+        setUnstarted(other.getUnstarted());
+      }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
       return this;
@@ -1776,6 +1806,11 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00200000;
               break;
             } // case 176
+            case 184: {
+              unstarted_ = input.readBool();
+              bitField0_ |= 0x00400000;
+              break;
+            } // case 184
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -3620,6 +3655,38 @@ private static final long serialVersionUID = 0L;
     public Builder clearDuration() {
       bitField0_ = (bitField0_ & ~0x00200000);
       duration_ = 0L;
+      onChanged();
+      return this;
+    }
+
+    private boolean unstarted_ ;
+    /**
+     * <code>bool unstarted = 23 [json_name = "unstarted"];</code>
+     * @return The unstarted.
+     */
+    @java.lang.Override
+    public boolean getUnstarted() {
+      return unstarted_;
+    }
+    /**
+     * <code>bool unstarted = 23 [json_name = "unstarted"];</code>
+     * @param value The unstarted to set.
+     * @return This builder for chaining.
+     */
+    public Builder setUnstarted(boolean value) {
+
+      unstarted_ = value;
+      bitField0_ |= 0x00400000;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>bool unstarted = 23 [json_name = "unstarted"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearUnstarted() {
+      bitField0_ = (bitField0_ & ~0x00400000);
+      unstarted_ = false;
       onChanged();
       return this;
     }

@@ -32,9 +32,9 @@ private static final long serialVersionUID = 0L;
     email_ = "";
     username_ = "";
     role_ = "";
-    status_ = "";
     assignedMinecraftUuid_ = "";
     assignedMinecraftUsername_ = "";
+    kind_ = 0;
   }
 
   public static final com.google.protobuf.Descriptors.Descriptor
@@ -211,45 +211,6 @@ private static final long serialVersionUID = 0L;
     }
   }
 
-  public static final int STATUS_FIELD_NUMBER = 5;
-  @SuppressWarnings("serial")
-  private volatile java.lang.Object status_ = "";
-  /**
-   * <code>string status = 5 [json_name = "status"];</code>
-   * @return The status.
-   */
-  @java.lang.Override
-  public java.lang.String getStatus() {
-    java.lang.Object ref = status_;
-    if (ref instanceof java.lang.String) {
-      return (java.lang.String) ref;
-    } else {
-      com.google.protobuf.ByteString bs = 
-          (com.google.protobuf.ByteString) ref;
-      java.lang.String s = bs.toStringUtf8();
-      status_ = s;
-      return s;
-    }
-  }
-  /**
-   * <code>string status = 5 [json_name = "status"];</code>
-   * @return The bytes for status.
-   */
-  @java.lang.Override
-  public com.google.protobuf.ByteString
-      getStatusBytes() {
-    java.lang.Object ref = status_;
-    if (ref instanceof java.lang.String) {
-      com.google.protobuf.ByteString b = 
-          com.google.protobuf.ByteString.copyFromUtf8(
-              (java.lang.String) ref);
-      status_ = b;
-      return b;
-    } else {
-      return (com.google.protobuf.ByteString) ref;
-    }
-  }
-
   public static final int ASSIGNED_MINECRAFT_UUID_FIELD_NUMBER = 6;
   @SuppressWarnings("serial")
   private volatile java.lang.Object assignedMinecraftUuid_ = "";
@@ -339,6 +300,24 @@ private static final long serialVersionUID = 0L;
     return createdAt_;
   }
 
+  public static final int KIND_FIELD_NUMBER = 9;
+  private int kind_ = 0;
+  /**
+   * <code>.modl.v1.StaffMemberKind kind = 9 [json_name = "kind"];</code>
+   * @return The enum numeric value on the wire for kind.
+   */
+  @java.lang.Override public int getKindValue() {
+    return kind_;
+  }
+  /**
+   * <code>.modl.v1.StaffMemberKind kind = 9 [json_name = "kind"];</code>
+   * @return The kind.
+   */
+  @java.lang.Override public gg.modl.proto.modl.v1.StaffMemberKind getKind() {
+    gg.modl.proto.modl.v1.StaffMemberKind result = gg.modl.proto.modl.v1.StaffMemberKind.forNumber(kind_);
+    return result == null ? gg.modl.proto.modl.v1.StaffMemberKind.UNRECOGNIZED : result;
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -365,9 +344,6 @@ private static final long serialVersionUID = 0L;
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(role_)) {
       com.google.protobuf.GeneratedMessage.writeString(output, 4, role_);
     }
-    if (!com.google.protobuf.GeneratedMessage.isStringEmpty(status_)) {
-      com.google.protobuf.GeneratedMessage.writeString(output, 5, status_);
-    }
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(assignedMinecraftUuid_)) {
       com.google.protobuf.GeneratedMessage.writeString(output, 6, assignedMinecraftUuid_);
     }
@@ -376,6 +352,9 @@ private static final long serialVersionUID = 0L;
     }
     if (createdAt_ != 0L) {
       output.writeInt64(8, createdAt_);
+    }
+    if (kind_ != gg.modl.proto.modl.v1.StaffMemberKind.STAFF_MEMBER_KIND_UNSPECIFIED.getNumber()) {
+      output.writeEnum(9, kind_);
     }
     getUnknownFields().writeTo(output);
   }
@@ -393,9 +372,6 @@ private static final long serialVersionUID = 0L;
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(role_)) {
       size += com.google.protobuf.GeneratedMessage.computeStringSize(4, role_);
     }
-    if (!com.google.protobuf.GeneratedMessage.isStringEmpty(status_)) {
-      size += com.google.protobuf.GeneratedMessage.computeStringSize(5, status_);
-    }
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(assignedMinecraftUuid_)) {
       size += com.google.protobuf.GeneratedMessage.computeStringSize(6, assignedMinecraftUuid_);
     }
@@ -405,6 +381,10 @@ private static final long serialVersionUID = 0L;
     if (createdAt_ != 0L) {
       size += com.google.protobuf.CodedOutputStream
         .computeInt64Size(8, createdAt_);
+    }
+    if (kind_ != gg.modl.proto.modl.v1.StaffMemberKind.STAFF_MEMBER_KIND_UNSPECIFIED.getNumber()) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeEnumSize(9, kind_);
     }
     return size;
   }
@@ -438,14 +418,13 @@ private static final long serialVersionUID = 0L;
         .equals(other.getUsername())) return false;
     if (!getRole()
         .equals(other.getRole())) return false;
-    if (!getStatus()
-        .equals(other.getStatus())) return false;
     if (!getAssignedMinecraftUuid()
         .equals(other.getAssignedMinecraftUuid())) return false;
     if (!getAssignedMinecraftUsername()
         .equals(other.getAssignedMinecraftUsername())) return false;
     if (getCreatedAt()
         != other.getCreatedAt()) return false;
+    if (kind_ != other.kind_) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -465,8 +444,6 @@ private static final long serialVersionUID = 0L;
     hash = (53 * hash) + getUsername().hashCode();
     hash = (37 * hash) + ROLE_FIELD_NUMBER;
     hash = (53 * hash) + getRole().hashCode();
-    hash = (37 * hash) + STATUS_FIELD_NUMBER;
-    hash = (53 * hash) + getStatus().hashCode();
     hash = (37 * hash) + ASSIGNED_MINECRAFT_UUID_FIELD_NUMBER;
     hash = (53 * hash) + getAssignedMinecraftUuid().hashCode();
     hash = (37 * hash) + ASSIGNED_MINECRAFT_USERNAME_FIELD_NUMBER;
@@ -474,6 +451,8 @@ private static final long serialVersionUID = 0L;
     hash = (37 * hash) + CREATED_AT_FIELD_NUMBER;
     hash = (53 * hash) + com.google.protobuf.Internal.hashLong(
         getCreatedAt());
+    hash = (37 * hash) + KIND_FIELD_NUMBER;
+    hash = (53 * hash) + kind_;
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
     return hash;
@@ -609,10 +588,10 @@ private static final long serialVersionUID = 0L;
       email_ = "";
       username_ = "";
       role_ = "";
-      status_ = "";
       assignedMinecraftUuid_ = "";
       assignedMinecraftUsername_ = "";
       createdAt_ = 0L;
+      kind_ = 0;
       return this;
     }
 
@@ -659,16 +638,16 @@ private static final long serialVersionUID = 0L;
         result.role_ = role_;
       }
       if (((from_bitField0_ & 0x00000010) != 0)) {
-        result.status_ = status_;
-      }
-      if (((from_bitField0_ & 0x00000020) != 0)) {
         result.assignedMinecraftUuid_ = assignedMinecraftUuid_;
       }
-      if (((from_bitField0_ & 0x00000040) != 0)) {
+      if (((from_bitField0_ & 0x00000020) != 0)) {
         result.assignedMinecraftUsername_ = assignedMinecraftUsername_;
       }
-      if (((from_bitField0_ & 0x00000080) != 0)) {
+      if (((from_bitField0_ & 0x00000040) != 0)) {
         result.createdAt_ = createdAt_;
+      }
+      if (((from_bitField0_ & 0x00000080) != 0)) {
+        result.kind_ = kind_;
       }
     }
 
@@ -704,23 +683,21 @@ private static final long serialVersionUID = 0L;
         bitField0_ |= 0x00000008;
         onChanged();
       }
-      if (!other.getStatus().isEmpty()) {
-        status_ = other.status_;
-        bitField0_ |= 0x00000010;
-        onChanged();
-      }
       if (!other.getAssignedMinecraftUuid().isEmpty()) {
         assignedMinecraftUuid_ = other.assignedMinecraftUuid_;
-        bitField0_ |= 0x00000020;
+        bitField0_ |= 0x00000010;
         onChanged();
       }
       if (!other.getAssignedMinecraftUsername().isEmpty()) {
         assignedMinecraftUsername_ = other.assignedMinecraftUsername_;
-        bitField0_ |= 0x00000040;
+        bitField0_ |= 0x00000020;
         onChanged();
       }
       if (other.getCreatedAt() != 0L) {
         setCreatedAt(other.getCreatedAt());
+      }
+      if (other.kind_ != 0) {
+        setKindValue(other.getKindValue());
       }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
@@ -766,26 +743,26 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000008;
               break;
             } // case 34
-            case 42: {
-              status_ = input.readStringRequireUtf8();
-              bitField0_ |= 0x00000010;
-              break;
-            } // case 42
             case 50: {
               assignedMinecraftUuid_ = input.readStringRequireUtf8();
-              bitField0_ |= 0x00000020;
+              bitField0_ |= 0x00000010;
               break;
             } // case 50
             case 58: {
               assignedMinecraftUsername_ = input.readStringRequireUtf8();
-              bitField0_ |= 0x00000040;
+              bitField0_ |= 0x00000020;
               break;
             } // case 58
             case 64: {
               createdAt_ = input.readInt64();
-              bitField0_ |= 0x00000080;
+              bitField0_ |= 0x00000040;
               break;
             } // case 64
+            case 72: {
+              kind_ = input.readEnum();
+              bitField0_ |= 0x00000080;
+              break;
+            } // case 72
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -1091,78 +1068,6 @@ private static final long serialVersionUID = 0L;
       return this;
     }
 
-    private java.lang.Object status_ = "";
-    /**
-     * <code>string status = 5 [json_name = "status"];</code>
-     * @return The status.
-     */
-    public java.lang.String getStatus() {
-      java.lang.Object ref = status_;
-      if (!(ref instanceof java.lang.String)) {
-        com.google.protobuf.ByteString bs =
-            (com.google.protobuf.ByteString) ref;
-        java.lang.String s = bs.toStringUtf8();
-        status_ = s;
-        return s;
-      } else {
-        return (java.lang.String) ref;
-      }
-    }
-    /**
-     * <code>string status = 5 [json_name = "status"];</code>
-     * @return The bytes for status.
-     */
-    public com.google.protobuf.ByteString
-        getStatusBytes() {
-      java.lang.Object ref = status_;
-      if (ref instanceof String) {
-        com.google.protobuf.ByteString b = 
-            com.google.protobuf.ByteString.copyFromUtf8(
-                (java.lang.String) ref);
-        status_ = b;
-        return b;
-      } else {
-        return (com.google.protobuf.ByteString) ref;
-      }
-    }
-    /**
-     * <code>string status = 5 [json_name = "status"];</code>
-     * @param value The status to set.
-     * @return This builder for chaining.
-     */
-    public Builder setStatus(
-        java.lang.String value) {
-      java.util.Objects.requireNonNull(value);
-      status_ = value;
-      bitField0_ |= 0x00000010;
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>string status = 5 [json_name = "status"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearStatus() {
-      status_ = getDefaultInstance().getStatus();
-      bitField0_ = (bitField0_ & ~0x00000010);
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>string status = 5 [json_name = "status"];</code>
-     * @param value The bytes for status to set.
-     * @return This builder for chaining.
-     */
-    public Builder setStatusBytes(
-        com.google.protobuf.ByteString value) {
-      java.util.Objects.requireNonNull(value);
-      checkByteStringIsUtf8(value);
-      status_ = value;
-      bitField0_ |= 0x00000010;
-      onChanged();
-      return this;
-    }
-
     private java.lang.Object assignedMinecraftUuid_ = "";
     /**
      * <code>string assigned_minecraft_uuid = 6 [json_name = "assignedMinecraftUuid"];</code>
@@ -1206,7 +1111,7 @@ private static final long serialVersionUID = 0L;
         java.lang.String value) {
       java.util.Objects.requireNonNull(value);
       assignedMinecraftUuid_ = value;
-      bitField0_ |= 0x00000020;
+      bitField0_ |= 0x00000010;
       onChanged();
       return this;
     }
@@ -1216,7 +1121,7 @@ private static final long serialVersionUID = 0L;
      */
     public Builder clearAssignedMinecraftUuid() {
       assignedMinecraftUuid_ = getDefaultInstance().getAssignedMinecraftUuid();
-      bitField0_ = (bitField0_ & ~0x00000020);
+      bitField0_ = (bitField0_ & ~0x00000010);
       onChanged();
       return this;
     }
@@ -1230,7 +1135,7 @@ private static final long serialVersionUID = 0L;
       java.util.Objects.requireNonNull(value);
       checkByteStringIsUtf8(value);
       assignedMinecraftUuid_ = value;
-      bitField0_ |= 0x00000020;
+      bitField0_ |= 0x00000010;
       onChanged();
       return this;
     }
@@ -1278,7 +1183,7 @@ private static final long serialVersionUID = 0L;
         java.lang.String value) {
       java.util.Objects.requireNonNull(value);
       assignedMinecraftUsername_ = value;
-      bitField0_ |= 0x00000040;
+      bitField0_ |= 0x00000020;
       onChanged();
       return this;
     }
@@ -1288,7 +1193,7 @@ private static final long serialVersionUID = 0L;
      */
     public Builder clearAssignedMinecraftUsername() {
       assignedMinecraftUsername_ = getDefaultInstance().getAssignedMinecraftUsername();
-      bitField0_ = (bitField0_ & ~0x00000040);
+      bitField0_ = (bitField0_ & ~0x00000020);
       onChanged();
       return this;
     }
@@ -1302,7 +1207,7 @@ private static final long serialVersionUID = 0L;
       java.util.Objects.requireNonNull(value);
       checkByteStringIsUtf8(value);
       assignedMinecraftUsername_ = value;
-      bitField0_ |= 0x00000040;
+      bitField0_ |= 0x00000020;
       onChanged();
       return this;
     }
@@ -1324,7 +1229,7 @@ private static final long serialVersionUID = 0L;
     public Builder setCreatedAt(long value) {
 
       createdAt_ = value;
-      bitField0_ |= 0x00000080;
+      bitField0_ |= 0x00000040;
       onChanged();
       return this;
     }
@@ -1333,8 +1238,60 @@ private static final long serialVersionUID = 0L;
      * @return This builder for chaining.
      */
     public Builder clearCreatedAt() {
-      bitField0_ = (bitField0_ & ~0x00000080);
+      bitField0_ = (bitField0_ & ~0x00000040);
       createdAt_ = 0L;
+      onChanged();
+      return this;
+    }
+
+    private int kind_ = 0;
+    /**
+     * <code>.modl.v1.StaffMemberKind kind = 9 [json_name = "kind"];</code>
+     * @return The enum numeric value on the wire for kind.
+     */
+    @java.lang.Override public int getKindValue() {
+      return kind_;
+    }
+    /**
+     * <code>.modl.v1.StaffMemberKind kind = 9 [json_name = "kind"];</code>
+     * @param value The enum numeric value on the wire for kind to set.
+     * @return This builder for chaining.
+     */
+    public Builder setKindValue(int value) {
+      kind_ = value;
+      bitField0_ |= 0x00000080;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>.modl.v1.StaffMemberKind kind = 9 [json_name = "kind"];</code>
+     * @return The kind.
+     */
+    @java.lang.Override
+    public gg.modl.proto.modl.v1.StaffMemberKind getKind() {
+      gg.modl.proto.modl.v1.StaffMemberKind result = gg.modl.proto.modl.v1.StaffMemberKind.forNumber(kind_);
+      return result == null ? gg.modl.proto.modl.v1.StaffMemberKind.UNRECOGNIZED : result;
+    }
+    /**
+     * <code>.modl.v1.StaffMemberKind kind = 9 [json_name = "kind"];</code>
+     * @param value The kind to set.
+     * @throws IllegalArgumentException if UNRECOGNIZED is provided.
+     * @return This builder for chaining.
+     */
+    public Builder setKind(gg.modl.proto.modl.v1.StaffMemberKind value) {
+      java.util.Objects.requireNonNull(value);
+      bitField0_ |= 0x00000080;
+      kind_ = value.getNumber();
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>.modl.v1.StaffMemberKind kind = 9 [json_name = "kind"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearKind() {
+      bitField0_ = (bitField0_ & ~0x00000080);
+      kind_ = 0;
       onChanged();
       return this;
     }

@@ -37,36 +37,4 @@ public interface PanelInvalidatedEventOrBuilder extends
    */
   com.google.protobuf.ByteString
       getResourceIdBytes();
-
-  /**
-   * <pre>
-   * Invalidation hint only; tenant is already implied by the subscription's
-   * server scope, included for client-side assertion/debugging.
-   * </pre>
-   *
-   * <code>optional string tenant_id = 3 [json_name = "tenantId"];</code>
-   * @return Whether the tenantId field is set.
-   */
-  boolean hasTenantId();
-  /**
-   * <pre>
-   * Invalidation hint only; tenant is already implied by the subscription's
-   * server scope, included for client-side assertion/debugging.
-   * </pre>
-   *
-   * <code>optional string tenant_id = 3 [json_name = "tenantId"];</code>
-   * @return The tenantId.
-   */
-  java.lang.String getTenantId();
-  /**
-   * <pre>
-   * Invalidation hint only; tenant is already implied by the subscription's
-   * server scope, included for client-side assertion/debugging.
-   * </pre>
-   *
-   * <code>optional string tenant_id = 3 [json_name = "tenantId"];</code>
-   * @return The bytes for tenantId.
-   */
-  com.google.protobuf.ByteString
-      getTenantIdBytes();
 }

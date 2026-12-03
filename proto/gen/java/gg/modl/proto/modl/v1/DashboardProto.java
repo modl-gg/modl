@@ -32,16 +32,6 @@ public final class DashboardProto extends com.google.protobuf.GeneratedFile {
     com.google.protobuf.GeneratedMessage.FieldAccessorTable
       internal_static_modl_v1_DashboardMetricsResponse_fieldAccessorTable;
   static final com.google.protobuf.Descriptors.Descriptor
-    internal_static_modl_v1_ActivityItemResponse_descriptor;
-  static final 
-    com.google.protobuf.GeneratedMessage.FieldAccessorTable
-      internal_static_modl_v1_ActivityItemResponse_fieldAccessorTable;
-  static final com.google.protobuf.Descriptors.Descriptor
-    internal_static_modl_v1_ActivityAction_descriptor;
-  static final 
-    com.google.protobuf.GeneratedMessage.FieldAccessorTable
-      internal_static_modl_v1_ActivityAction_fieldAccessorTable;
-  static final com.google.protobuf.Descriptors.Descriptor
     internal_static_modl_v1_MinecraftDashboardResponse_descriptor;
   static final 
     com.google.protobuf.GeneratedMessage.FieldAccessorTable
@@ -71,11 +61,6 @@ public final class DashboardProto extends com.google.protobuf.GeneratedFile {
   static final 
     com.google.protobuf.GeneratedMessage.FieldAccessorTable
       internal_static_modl_v1_DashboardRecentPunishmentsResponse_fieldAccessorTable;
-  static final com.google.protobuf.Descriptors.Descriptor
-    internal_static_modl_v1_DashboardActivityResponse_descriptor;
-  static final 
-    com.google.protobuf.GeneratedMessage.FieldAccessorTable
-      internal_static_modl_v1_DashboardActivityResponse_fieldAccessorTable;
 
   public static com.google.protobuf.Descriptors.FileDescriptor
       getDescriptor() {
@@ -94,48 +79,38 @@ public final class DashboardProto extends com.google.protobuf.GeneratedFile {
       "\005 \001(\003R\021activePunishments\022\037\n\013total_staff\030" +
       "\006 \001(\003R\ntotalStaff\022#\n\rtickets_trend\030\007 \001(\005" +
       "R\014ticketsTrend\022#\n\rplayers_trend\030\010 \001(\005R\014p" +
-      "layersTrend\"\317\001\n\024ActivityItemResponse\022\016\n\002" +
-      "id\030\001 \001(\tR\002id\022\022\n\004type\030\002 \001(\tR\004type\022\024\n\005colo" +
-      "r\030\003 \001(\tR\005color\022\024\n\005title\030\004 \001(\tR\005title\022\022\n\004" +
-      "time\030\005 \001(\003R\004time\022 \n\013description\030\006 \001(\tR\013d" +
-      "escription\0221\n\007actions\030\007 \003(\0132\027.modl.v1.Ac" +
-      "tivityActionR\007actions\"T\n\016ActivityAction\022" +
-      "\024\n\005label\030\001 \001(\tR\005label\022\022\n\004link\030\002 \001(\tR\004lin" +
-      "k\022\030\n\007primary\030\003 \001(\010R\007primary\"t\n\032Minecraft" +
-      "DashboardResponse\022\026\n\006status\030\001 \001(\005R\006statu" +
-      "s\022>\n\005stats\030\002 \001(\0132(.modl.v1.MinecraftDash" +
-      "boardStatsResponseR\005stats\"\354\002\n\037MinecraftD" +
-      "ashboardStatsResponse\022-\n\022unresolved_repo" +
-      "rts\030\001 \001(\003R\021unresolvedReports\022-\n\022unresolv" +
-      "ed_tickets\030\002 \001(\003R\021unresolvedTickets\022!\n\014o" +
-      "nline_staff\030\003 \001(\003R\013onlineStaff\022%\n\016online" +
-      "_players\030\004 \001(\003R\ronlinePlayers\022\037\n\013active_" +
-      "bans\030\005 \001(\003R\nactiveBans\022!\n\014active_mutes\030\006" +
-      " \001(\003R\013activeMutes\0228\n\030total_active_punish" +
-      "ments\030\007 \001(\003R\026totalActivePunishments\022#\n\rt" +
-      "otal_players\030\010 \001(\003R\014totalPlayers\"\351\001\n\030Rec" +
-      "entPunishmentResponse\022\016\n\002id\030\001 \001(\tR\002id\022\037\n" +
-      "\013player_name\030\002 \001(\tR\nplayerName\022\037\n\013player" +
-      "_uuid\030\003 \001(\tR\nplayerUuid\022\022\n\004type\030\004 \001(\tR\004t" +
-      "ype\022\026\n\006reason\030\005 \001(\tR\006reason\022\037\n\013issuer_na" +
-      "me\030\006 \001(\tR\nissuerName\022\026\n\006issued\030\007 \001(\003R\006is" +
-      "sued\022\026\n\006active\030\010 \001(\010R\006active\"\355\001\n\024RecentT" +
-      "icketResponse\022\016\n\002id\030\001 \001(\tR\002id\022\024\n\005title\030\002" +
-      " \001(\tR\005title\022\'\n\017initial_message\030\003 \001(\tR\016in" +
-      "itialMessage\022\026\n\006status\030\004 \001(\tR\006status\022\032\n\010" +
-      "priority\030\005 \001(\tR\010priority\022\035\n\ncreated_at\030\006" +
-      " \001(\003R\tcreatedAt\022\037\n\013player_name\030\007 \001(\tR\npl" +
-      "ayerName\022\022\n\004type\030\010 \001(\tR\004type\"Y\n\036Dashboar" +
-      "dRecentTicketsResponse\0227\n\007tickets\030\001 \003(\0132" +
-      "\035.modl.v1.RecentTicketResponseR\007tickets\"" +
-      "i\n\"DashboardRecentPunishmentsResponse\022C\n" +
-      "\013punishments\030\001 \003(\0132!.modl.v1.RecentPunis" +
-      "hmentResponseR\013punishments\"V\n\031DashboardA" +
-      "ctivityResponse\0229\n\010activity\030\001 \003(\0132\035.modl" +
-      ".v1.ActivityItemResponseR\010activityBd\n\025gg" +
-      ".modl.proto.modl.v1B\016DashboardProtoP\001\242\002\003" +
-      "MXX\252\002\007Modl.V1\312\002\007Modl\\V1\342\002\023Modl\\V1\\GPBMet" +
-      "adata\352\002\010Modl::V1b\006proto3"
+      "layersTrend\"t\n\032MinecraftDashboardRespons" +
+      "e\022\026\n\006status\030\001 \001(\005R\006status\022>\n\005stats\030\002 \001(\013" +
+      "2(.modl.v1.MinecraftDashboardStatsRespon" +
+      "seR\005stats\"\354\002\n\037MinecraftDashboardStatsRes" +
+      "ponse\022-\n\022unresolved_reports\030\001 \001(\003R\021unres" +
+      "olvedReports\022-\n\022unresolved_tickets\030\002 \001(\003" +
+      "R\021unresolvedTickets\022!\n\014online_staff\030\003 \001(" +
+      "\003R\013onlineStaff\022%\n\016online_players\030\004 \001(\003R\r" +
+      "onlinePlayers\022\037\n\013active_bans\030\005 \001(\003R\nacti" +
+      "veBans\022!\n\014active_mutes\030\006 \001(\003R\013activeMute" +
+      "s\0228\n\030total_active_punishments\030\007 \001(\003R\026tot" +
+      "alActivePunishments\022#\n\rtotal_players\030\010 \001" +
+      "(\003R\014totalPlayers\"\351\001\n\030RecentPunishmentRes" +
+      "ponse\022\016\n\002id\030\001 \001(\tR\002id\022\037\n\013player_name\030\002 \001" +
+      "(\tR\nplayerName\022\037\n\013player_uuid\030\003 \001(\tR\npla" +
+      "yerUuid\022\022\n\004type\030\004 \001(\tR\004type\022\026\n\006reason\030\005 " +
+      "\001(\tR\006reason\022\037\n\013issuer_name\030\006 \001(\tR\nissuer" +
+      "Name\022\026\n\006issued\030\007 \001(\003R\006issued\022\026\n\006active\030\010" +
+      " \001(\010R\006active\"\355\001\n\024RecentTicketResponse\022\016\n" +
+      "\002id\030\001 \001(\tR\002id\022\024\n\005title\030\002 \001(\tR\005title\022\'\n\017i" +
+      "nitial_message\030\003 \001(\tR\016initialMessage\022\026\n\006" +
+      "status\030\004 \001(\tR\006status\022\032\n\010priority\030\005 \001(\tR\010" +
+      "priority\022\035\n\ncreated_at\030\006 \001(\003R\tcreatedAt\022" +
+      "\037\n\013player_name\030\007 \001(\tR\nplayerName\022\022\n\004type" +
+      "\030\010 \001(\tR\004type\"Y\n\036DashboardRecentTicketsRe" +
+      "sponse\0227\n\007tickets\030\001 \003(\0132\035.modl.v1.Recent" +
+      "TicketResponseR\007tickets\"i\n\"DashboardRece" +
+      "ntPunishmentsResponse\022C\n\013punishments\030\001 \003" +
+      "(\0132!.modl.v1.RecentPunishmentResponseR\013p" +
+      "unishmentsBd\n\025gg.modl.proto.modl.v1B\016Das" +
+      "hboardProtoP\001\242\002\003MXX\252\002\007Modl.V1\312\002\007Modl\\V1\342" +
+      "\002\023Modl\\V1\\GPBMetadata\352\002\010Modl::V1b\006proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,
@@ -147,60 +122,42 @@ public final class DashboardProto extends com.google.protobuf.GeneratedFile {
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_DashboardMetricsResponse_descriptor,
         new java.lang.String[] { "TotalTickets", "OpenTickets", "TotalPlayers", "TotalPunishments", "ActivePunishments", "TotalStaff", "TicketsTrend", "PlayersTrend", });
-    internal_static_modl_v1_ActivityItemResponse_descriptor =
-      getDescriptor().getMessageType(1);
-    internal_static_modl_v1_ActivityItemResponse_fieldAccessorTable = new
-      com.google.protobuf.GeneratedMessage.FieldAccessorTable(
-        internal_static_modl_v1_ActivityItemResponse_descriptor,
-        new java.lang.String[] { "Id", "Type", "Color", "Title", "Time", "Description", "Actions", });
-    internal_static_modl_v1_ActivityAction_descriptor =
-      getDescriptor().getMessageType(2);
-    internal_static_modl_v1_ActivityAction_fieldAccessorTable = new
-      com.google.protobuf.GeneratedMessage.FieldAccessorTable(
-        internal_static_modl_v1_ActivityAction_descriptor,
-        new java.lang.String[] { "Label", "Link", "Primary", });
     internal_static_modl_v1_MinecraftDashboardResponse_descriptor =
-      getDescriptor().getMessageType(3);
+      getDescriptor().getMessageType(1);
     internal_static_modl_v1_MinecraftDashboardResponse_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_MinecraftDashboardResponse_descriptor,
         new java.lang.String[] { "Status", "Stats", });
     internal_static_modl_v1_MinecraftDashboardStatsResponse_descriptor =
-      getDescriptor().getMessageType(4);
+      getDescriptor().getMessageType(2);
     internal_static_modl_v1_MinecraftDashboardStatsResponse_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_MinecraftDashboardStatsResponse_descriptor,
         new java.lang.String[] { "UnresolvedReports", "UnresolvedTickets", "OnlineStaff", "OnlinePlayers", "ActiveBans", "ActiveMutes", "TotalActivePunishments", "TotalPlayers", });
     internal_static_modl_v1_RecentPunishmentResponse_descriptor =
-      getDescriptor().getMessageType(5);
+      getDescriptor().getMessageType(3);
     internal_static_modl_v1_RecentPunishmentResponse_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_RecentPunishmentResponse_descriptor,
         new java.lang.String[] { "Id", "PlayerName", "PlayerUuid", "Type", "Reason", "IssuerName", "Issued", "Active", });
     internal_static_modl_v1_RecentTicketResponse_descriptor =
-      getDescriptor().getMessageType(6);
+      getDescriptor().getMessageType(4);
     internal_static_modl_v1_RecentTicketResponse_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_RecentTicketResponse_descriptor,
         new java.lang.String[] { "Id", "Title", "InitialMessage", "Status", "Priority", "CreatedAt", "PlayerName", "Type", });
     internal_static_modl_v1_DashboardRecentTicketsResponse_descriptor =
-      getDescriptor().getMessageType(7);
+      getDescriptor().getMessageType(5);
     internal_static_modl_v1_DashboardRecentTicketsResponse_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_DashboardRecentTicketsResponse_descriptor,
         new java.lang.String[] { "Tickets", });
     internal_static_modl_v1_DashboardRecentPunishmentsResponse_descriptor =
-      getDescriptor().getMessageType(8);
+      getDescriptor().getMessageType(6);
     internal_static_modl_v1_DashboardRecentPunishmentsResponse_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_DashboardRecentPunishmentsResponse_descriptor,
         new java.lang.String[] { "Punishments", });
-    internal_static_modl_v1_DashboardActivityResponse_descriptor =
-      getDescriptor().getMessageType(9);
-    internal_static_modl_v1_DashboardActivityResponse_fieldAccessorTable = new
-      com.google.protobuf.GeneratedMessage.FieldAccessorTable(
-        internal_static_modl_v1_DashboardActivityResponse_descriptor,
-        new java.lang.String[] { "Activity", });
     descriptor.resolveAllFeaturesImmutable();
   }
 

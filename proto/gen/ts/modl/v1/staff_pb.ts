@@ -2,8 +2,8 @@
 // @generated from file modl/v1/staff.proto (package modl.v1, syntax proto3)
 /* eslint-disable */
 
-import type { GenFile, GenMessage } from "@bufbuild/protobuf/codegenv2";
-import { fileDesc, messageDesc } from "@bufbuild/protobuf/codegenv2";
+import type { GenEnum, GenFile, GenMessage } from "@bufbuild/protobuf/codegenv2";
+import { enumDesc, fileDesc, messageDesc } from "@bufbuild/protobuf/codegenv2";
 import { file_buf_validate_validate } from "../../buf/validate/validate_pb";
 import type { Timestamp } from "@bufbuild/protobuf/wkt";
 import { file_google_protobuf_timestamp } from "@bufbuild/protobuf/wkt";
@@ -13,56 +13,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file modl/v1/staff.proto.
  */
 export const file_modl_v1_staff: GenFile = /*@__PURE__*/
-  fileDesc("ChNtb2RsL3YxL3N0YWZmLnByb3RvEgdtb2RsLnYxInMKEkNyZWF0ZVN0YWZmUmVxdWVzdBIbCgVlbWFpbBgBIAEoCUIMukgJcgcQARj+AWABEhsKCHVzZXJuYW1lGAIgASgJQgm6SAZyBBABGEASGgoEcm9sZRgDIAEoCUIHukgEcgIYQEgAiAEBQgcKBV9yb2xlImEKElVwZGF0ZVN0YWZmUmVxdWVzdBIcCgVlbWFpbBgBIAEoCUIIukgFcgMY/gFIAIgBARIaCgRyb2xlGAIgASgJQge6SARyAhhASAGIAQFCCAoGX2VtYWlsQgcKBV9yb2xlIjkKFlVwZGF0ZVN0YWZmUm9sZVJlcXVlc3QSHwoEcm9sZRgBIAEoCUIRukgOcgwQARhAMgYuKlxTLioidgoSSW52aXRlU3RhZmZSZXF1ZXN0EhwKBWVtYWlsGAEgASgJQgi6SAVyAxj+AUgAiAEBEh8KBmVtYWlscxgCIAMoCUIPukgMkgEJEDIiBXIDGP4BEhcKBHJvbGUYAyABKAlCCbpIBnIEEAEYQEIICgZfZW1haWwiYgoXQWNjZXB0SW52aXRhdGlvblJlcXVlc3QSGQoFdG9rZW4YASABKAlCCrpIB3IFEAEYgAESHwoIcGFzc3dvcmQYAiABKAlCCLpIBXIDGIAISACIAQFCCwoJX3Bhc3N3b3JkIuUBChxBc3NpZ25NaW5lY3JhZnRQbGF5ZXJSZXF1ZXN0EnEKDm1pbmVjcmFmdF91dWlkGAEgASgJQlS6SFFyTzJNXlswLTlhLWZBLUZdezh9LVswLTlhLWZBLUZdezR9LVswLTlhLWZBLUZdezR9LVswLTlhLWZBLUZdezR9LVswLTlhLWZBLUZdezEyfSRIAIgBARIoChJtaW5lY3JhZnRfdXNlcm5hbWUYAiABKAlCB7pIBHICGEBIAYgBAUIRCg9fbWluZWNyYWZ0X3V1aWRCFQoTX21pbmVjcmFmdF91c2VybmFtZSKuAQoWU3RhZmZEaXNjb25uZWN0UmVxdWVzdBJuCg5taW5lY3JhZnRfdXVpZBgBIAEoCUJWukhTclEQATJNXlswLTlhLWZBLUZdezh9LVswLTlhLWZBLUZdezR9LVswLTlhLWZBLUZdezR9LVswLTlhLWZBLUZdezR9LVswLTlhLWZBLUZdezEyfSQSJAoTc2Vzc2lvbl9kdXJhdGlvbl9tcxgCIAEoA0IHukgEIgIoACJsCgtSb2xlUmVxdWVzdBIXCgRuYW1lGAEgASgJQgm6SAZyBBABGEASHQoLZGVzY3JpcHRpb24YAiABKAlCCLpIBXIDGIACEiUKC3Blcm1pc3Npb25zGAMgAygJQhC6SA2SAQoQyAEiBXIDGIABIlMKHFVwZGF0ZVJvbGVQZXJtaXNzaW9uc1JlcXVlc3QSMwoLcGVybWlzc2lvbnMYASADKAlCHrpIG5IBGBDIASITchEQARiAATIKKD9zKS4qXFMuKiKVAQoTUmVvcmRlclJvbGVzUmVxdWVzdBJJCgpyb2xlX29yZGVyGAEgAygLMioubW9kbC52MS5SZW9yZGVyUm9sZXNSZXF1ZXN0LlJvbGVPcmRlckl0ZW1CCbpIBpIBAxDIARozCg1Sb2xlT3JkZXJJdGVtEhMKAmlkGAEgASgJQge6SARyAhhAEg0KBW9yZGVyGAIgASgFIicKFUNoZWNrVXNlcm5hbWVSZXNwb25zZRIOCgZleGlzdHMYASABKAgitAEKDVN0YWZmUmVzcG9uc2USCgoCaWQYASABKAkSDQoFZW1haWwYAiABKAkSEAoIdXNlcm5hbWUYAyABKAkSDAoEcm9sZRgEIAEoCRIOCgZzdGF0dXMYBSABKAkSHwoXYXNzaWduZWRfbWluZWNyYWZ0X3V1aWQYBiABKAkSIwobYXNzaWduZWRfbWluZWNyYWZ0X3VzZXJuYW1lGAcgASgJEhIKCmNyZWF0ZWRfYXQYCCABKAMiPwoWUGFuZWxTdGFmZkxpc3RSZXNwb25zZRIlCgVzdGFmZhgBIAMoCzIWLm1vZGwudjEuU3RhZmZSZXNwb25zZSKwAgodTWluZWNyYWZ0U3RhZmZTdW1tYXJ5UmVzcG9uc2USCgoCaWQYASABKAkSEAoIdXNlcm5hbWUYAiABKAkSDQoFZW1haWwYAyABKAkSDAoEcm9sZRgEIAEoCRIWCg5taW5lY3JhZnRfdXVpZBgFIAEoCRIaChJtaW5lY3JhZnRfdXNlcm5hbWUYBiABKAkSEwoLcGVybWlzc2lvbnMYByADKAkSEQoJbGFzdF9zZWVuGAggASgDEhkKEXRvdGFsX3BsYXl0aW1lX21zGAkgASgDEhMKC2xhc3Rfc2VydmVyGAogASgJEiAKGHB1bmlzaG1lbnRzX2lzc3VlZF9jb3VudBgLIAEoBRISCgpjcmVhdGVkX2F0GAwgASgDEhIKCnVwZGF0ZWRfYXQYDSABKAMiuQEKIU1pbmVjcmFmdFN0YWZmUGVybWlzc2lvbnNSZXNwb25zZRIWCg5taW5lY3JhZnRfdXVpZBgBIAEoCRIaChJtaW5lY3JhZnRfdXNlcm5hbWUYAiABKAkSFgoOc3RhZmZfdXNlcm5hbWUYAyABKAkSEAoIc3RhZmZfaWQYBCABKAkSEgoKc3RhZmZfcm9sZRgFIAEoCRITCgtwZXJtaXNzaW9ucxgGIAMoCRINCgVlbWFpbBgHIAEoCSI5ChdBdmFpbGFibGVQbGF5ZXJSZXNwb25zZRIMCgR1dWlkGAEgASgJEhAKCHVzZXJuYW1lGAIgASgJIk0KGEF2YWlsYWJsZVBsYXllcnNSZXNwb25zZRIxCgdwbGF5ZXJzGAEgAygLMiAubW9kbC52MS5BdmFpbGFibGVQbGF5ZXJSZXNwb25zZSKNAgoUSW52aXRlUmVzdWx0UmVzcG9uc2USDwoHbWVzc2FnZRgBIAEoCRIPCgdzdWNjZXNzGAIgAygJEjoKBmZhaWxlZBgDIAMoCzIqLm1vZGwudjEuSW52aXRlUmVzdWx0UmVzcG9uc2UuRmFpbGVkSW52aXRlEj4KDGludml0ZV9saW5rcxgEIAMoCzIoLm1vZGwudjEuSW52aXRlUmVzdWx0UmVzcG9uc2UuSW52aXRlTGluaxotCgxGYWlsZWRJbnZpdGUSDQoFZW1haWwYASABKAkSDgoGcmVhc29uGAIgASgJGigKCkludml0ZUxpbmsSDQoFZW1haWwYASABKAkSCwoDdXJsGAIgASgJIjIKFVN0YWZmMmZhVmVyaWZ5UmVxdWVzdBIZCgV0b2tlbhgBIAEoCUIKukgHcgUQARiAASJDCh9TdGFmZjJmYVBlbmRpbmdBcHByb3ZhbFJlc3BvbnNlEgoKAmlwGAEgASgJEhQKDHJlcXVlc3RlZF9hdBgCIAEoAyIoChZTdGFmZjJmYVZlcmlmeVJlc3BvbnNlEg4KBnN0YXR1cxgBIAEoCSJsChVTdGFmZk11dGF0aW9uUmVzcG9uc2USDwoHbWVzc2FnZRgBIAEoCRIxCgxzdGFmZl9tZW1iZXIYAiABKAsyFi5tb2RsLnYxLlN0YWZmUmVzcG9uc2VIAIgBAUIPCg1fc3RhZmZfbWVtYmVyIloKEVN0YWZmTGlzdFJlc3BvbnNlEg4KBnN0YXR1cxgBIAEoBRI1CgVzdGFmZhgCIAMoCzImLm1vZGwudjEuTWluZWNyYWZ0U3RhZmZTdW1tYXJ5UmVzcG9uc2UiywEKHFN0YWZmUGVybWlzc2lvbnNMaXN0UmVzcG9uc2USDgoGc3RhdHVzGAEgASgFEkgKBGRhdGEYAiABKAsyOi5tb2RsLnYxLlN0YWZmUGVybWlzc2lvbnNMaXN0UmVzcG9uc2UuU3RhZmZQZXJtaXNzaW9uc0RhdGEaUQoUU3RhZmZQZXJtaXNzaW9uc0RhdGESOQoFc3RhZmYYASADKAsyKi5tb2RsLnYxLk1pbmVjcmFmdFN0YWZmUGVybWlzc2lvbnNSZXNwb25zZSJkCh9NaW5lY3JhZnRTdGFmZk9wZXJhdGlvblJlc3BvbnNlEg4KBnN0YXR1cxgBIAEoBRIPCgdzdWNjZXNzGAIgASgIEhQKB21lc3NhZ2UYAyABKAlIAIgBAUIKCghfbWVzc2FnZSKxAQoMUm9sZVJlc3BvbnNlEgoKAmlkGAEgASgJEgwKBG5hbWUYAiABKAkSEwoLZGVzY3JpcHRpb24YAyABKAkSEwoLcGVybWlzc2lvbnMYBCADKAkSEgoKaXNfZGVmYXVsdBgFIAEoCBINCgVvcmRlchgGIAEoBRISCgp1c2VyX2NvdW50GAcgASgFEhIKCmNyZWF0ZWRfYXQYCCABKAMSEgoKdXBkYXRlZF9hdBgJIAEoAyI5ChJSb2xlRGV0YWlsUmVzcG9uc2USIwoEcm9sZRgBIAEoCzIVLm1vZGwudjEuUm9sZVJlc3BvbnNlIloKFFJvbGVNdXRhdGlvblJlc3BvbnNlEg8KB21lc3NhZ2UYASABKAkSKAoEcm9sZRgCIAEoCzIVLm1vZGwudjEuUm9sZVJlc3BvbnNlSACIAQFCBwoFX3JvbGUiPQoVUGFuZWxSb2xlTGlzdFJlc3BvbnNlEiQKBXJvbGVzGAEgAygLMhUubW9kbC52MS5Sb2xlUmVzcG9uc2Ui1gEKDU1pbmVjcmFmdFJvbGUSCgoCaWQYASABKAkSDAoEbmFtZRgCIAEoCRITCgtkZXNjcmlwdGlvbhgDIAEoCRITCgtwZXJtaXNzaW9ucxgEIAMoCRISCgppc19kZWZhdWx0GAUgASgIEg0KBW9yZGVyGAYgASgFEi4KCmNyZWF0ZWRfYXQYByABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEi4KCnVwZGF0ZWRfYXQYCCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wIowBChlNaW5lY3JhZnRSb2xlTGlzdFJlc3BvbnNlEg4KBnN0YXR1cxgBIAEoBRIlCgVyb2xlcxgCIAMoCzIWLm1vZGwudjEuTWluZWNyYWZ0Um9sZRI4ChJwZXJtaXNzaW9uX2NhdGFsb2cYAyADKAsyHC5tb2RsLnYxLk1pbmVjcmFmdFBlcm1pc3Npb24igQEKE01pbmVjcmFmdFBlcm1pc3Npb24SCgoCaWQYASABKAkSDAoEbmFtZRgCIAEoCRIQCghjYXRlZ29yeRgDIAEoCRIWCglwYXJlbnRfaWQYBCABKAlIAIgBARIYChBzdXBlcl9hZG1pbl9vbmx5GAUgASgIQgwKCl9wYXJlbnRfaWQiUwobTWluZWNyYWZ0Um9sZURldGFpbFJlc3BvbnNlEg4KBnN0YXR1cxgBIAEoBRIkCgRyb2xlGAIgASgLMhYubW9kbC52MS5NaW5lY3JhZnRSb2xlIlEKHU1pbmVjcmFmdFJvbGVNdXRhdGlvblJlc3BvbnNlEg4KBnN0YXR1cxgBIAEoBRIPCgdzdWNjZXNzGAIgASgIEg8KB21lc3NhZ2UYAyABKAkivQIKE1Blcm1pc3Npb25zUmVzcG9uc2USPAoLcGVybWlzc2lvbnMYASADKAsyJy5tb2RsLnYxLlBlcm1pc3Npb25zUmVzcG9uc2UuUGVybWlzc2lvbhJACgpjYXRlZ29yaWVzGAIgAygLMiwubW9kbC52MS5QZXJtaXNzaW9uc1Jlc3BvbnNlLkNhdGVnb3JpZXNFbnRyeRoxCg9DYXRlZ29yaWVzRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJOgI4ARpzCgpQZXJtaXNzaW9uEgoKAmlkGAEgASgJEgwKBG5hbWUYAiABKAkSEwoLZGVzY3JpcHRpb24YAyABKAkSEAoIY2F0ZWdvcnkYBCABKAkSFgoJcGFyZW50X2lkGAUgASgJSACIAQFCDAoKX3BhcmVudF9pZEJgChVnZy5tb2RsLnByb3RvLm1vZGwudjFCClN0YWZmUHJvdG9QAaICA01YWKoCB01vZGwuVjHKAgdNb2RsXFYx4gITTW9kbFxWMVxHUEJNZXRhZGF0YeoCCE1vZGw6OlYxYgZwcm90bzM", [file_buf_validate_validate, file_google_protobuf_timestamp]);
-
-/**
- * @generated from message modl.v1.CreateStaffRequest
- */
-export type CreateStaffRequest = Message<"modl.v1.CreateStaffRequest"> & {
-  /**
-   * @generated from field: string email = 1;
-   */
-  email: string;
-
-  /**
-   * @generated from field: string username = 2;
-   */
-  username: string;
-
-  /**
-   * @generated from field: optional string role = 3;
-   */
-  role?: string | undefined;
-};
-
-/**
- * Describes the message modl.v1.CreateStaffRequest.
- * Use `create(CreateStaffRequestSchema)` to create a new message.
- */
-export const CreateStaffRequestSchema: GenMessage<CreateStaffRequest> = /*@__PURE__*/
-  messageDesc(file_modl_v1_staff, 0);
-
-/**
- * @generated from message modl.v1.UpdateStaffRequest
- */
-export type UpdateStaffRequest = Message<"modl.v1.UpdateStaffRequest"> & {
-  /**
-   * @generated from field: optional string email = 1;
-   */
-  email?: string | undefined;
-
-  /**
-   * @generated from field: optional string role = 2;
-   */
-  role?: string | undefined;
-};
-
-/**
- * Describes the message modl.v1.UpdateStaffRequest.
- * Use `create(UpdateStaffRequestSchema)` to create a new message.
- */
-export const UpdateStaffRequestSchema: GenMessage<UpdateStaffRequest> = /*@__PURE__*/
-  messageDesc(file_modl_v1_staff, 1);
+  fileDesc("ChNtb2RsL3YxL3N0YWZmLnByb3RvEgdtb2RsLnYxIjkKFlVwZGF0ZVN0YWZmUm9sZVJlcXVlc3QSHwoEcm9sZRgBIAEoCUIRukgOcgwQARhAMgYuKlxTLioiggEKH01pbmVjcmFmdFVwZGF0ZVN0YWZmUm9sZVJlcXVlc3QSHwoEcm9sZRgBIAEoCUIRukgOcgwQARhAMgYuKlxTLioSHwoJaXNzdWVyX2lkGAIgASgJQge6SARyAhhASACIAQESDwoHY29uc29sZRgDIAEoCEIMCgpfaXNzdWVyX2lkInYKEkludml0ZVN0YWZmUmVxdWVzdBIcCgVlbWFpbBgBIAEoCUIIukgFcgMY/gFIAIgBARIfCgZlbWFpbHMYAiADKAlCD7pIDJIBCRAyIgVyAxj+ARIXCgRyb2xlGAMgASgJQgm6SAZyBBABGEBCCAoGX2VtYWlsImIKF0FjY2VwdEludml0YXRpb25SZXF1ZXN0EhkKBXRva2VuGAEgASgJQgq6SAdyBRABGIABEh8KCHBhc3N3b3JkGAIgASgJQgi6SAVyAxiACEgAiAEBQgsKCV9wYXNzd29yZCLlAQocQXNzaWduTWluZWNyYWZ0UGxheWVyUmVxdWVzdBJxCg5taW5lY3JhZnRfdXVpZBgBIAEoCUJUukhRck8yTV5bMC05YS1mQS1GXXs4fS1bMC05YS1mQS1GXXs0fS1bMC05YS1mQS1GXXs0fS1bMC05YS1mQS1GXXs0fS1bMC05YS1mQS1GXXsxMn0kSACIAQESKAoSbWluZWNyYWZ0X3VzZXJuYW1lGAIgASgJQge6SARyAhhASAGIAQFCEQoPX21pbmVjcmFmdF91dWlkQhUKE19taW5lY3JhZnRfdXNlcm5hbWUiowEKFlN0YWZmRGlzY29ubmVjdFJlcXVlc3QSbgoObWluZWNyYWZ0X3V1aWQYASABKAlCVrpIU3JREAEyTV5bMC05YS1mQS1GXXs4fS1bMC05YS1mQS1GXXs0fS1bMC05YS1mQS1GXXs0fS1bMC05YS1mQS1GXXs0fS1bMC05YS1mQS1GXXsxMn0kSgQIAhADUhNzZXNzaW9uX2R1cmF0aW9uX21zImwKC1JvbGVSZXF1ZXN0EhcKBG5hbWUYASABKAlCCbpIBnIEEAEYQBIdCgtkZXNjcmlwdGlvbhgCIAEoCUIIukgFcgMYgAISJQoLcGVybWlzc2lvbnMYAyADKAlCELpIDZIBChDIASIFcgMYgAEikwEKHFVwZGF0ZVJvbGVQZXJtaXNzaW9uc1JlcXVlc3QSMwoLcGVybWlzc2lvbnMYASADKAlCHrpIG5IBGBDIASITchEQARiAATIKKD9zKS4qXFMuKhIfCglpc3N1ZXJfaWQYAiABKAlCB7pIBHICGEBIAIgBARIPCgdjb25zb2xlGAMgASgIQgwKCl9pc3N1ZXJfaWQilQEKE1Jlb3JkZXJSb2xlc1JlcXVlc3QSSQoKcm9sZV9vcmRlchgBIAMoCzIqLm1vZGwudjEuUmVvcmRlclJvbGVzUmVxdWVzdC5Sb2xlT3JkZXJJdGVtQgm6SAaSAQMQyAEaMwoNUm9sZU9yZGVySXRlbRITCgJpZBgBIAEoCUIHukgEcgIYQBINCgVvcmRlchgCIAEoBSLaAQoNU3RhZmZSZXNwb25zZRIKCgJpZBgBIAEoCRINCgVlbWFpbBgCIAEoCRIQCgh1c2VybmFtZRgDIAEoCRIMCgRyb2xlGAQgASgJEh8KF2Fzc2lnbmVkX21pbmVjcmFmdF91dWlkGAYgASgJEiMKG2Fzc2lnbmVkX21pbmVjcmFmdF91c2VybmFtZRgHIAEoCRISCgpjcmVhdGVkX2F0GAggASgDEiYKBGtpbmQYCSABKA4yGC5tb2RsLnYxLlN0YWZmTWVtYmVyS2luZEoECAUQBlIGc3RhdHVzIj8KFlBhbmVsU3RhZmZMaXN0UmVzcG9uc2USJQoFc3RhZmYYASADKAsyFi5tb2RsLnYxLlN0YWZmUmVzcG9uc2UirAIKHU1pbmVjcmFmdFN0YWZmU3VtbWFyeVJlc3BvbnNlEgoKAmlkGAEgASgJEhAKCHVzZXJuYW1lGAIgASgJEgwKBHJvbGUYBCABKAkSFgoObWluZWNyYWZ0X3V1aWQYBSABKAkSGgoSbWluZWNyYWZ0X3VzZXJuYW1lGAYgASgJEhEKCWxhc3Rfc2VlbhgIIAEoAxIZChF0b3RhbF9wbGF5dGltZV9tcxgJIAEoAxITCgtsYXN0X3NlcnZlchgKIAEoCRIgChhwdW5pc2htZW50c19pc3N1ZWRfY291bnQYCyABKAUSEgoKY3JlYXRlZF9hdBgMIAEoAxISCgp1cGRhdGVkX2F0GA0gASgDSgQIAxAESgQIBxAIUgVlbWFpbFILcGVybWlzc2lvbnMitwEKIU1pbmVjcmFmdFN0YWZmUGVybWlzc2lvbnNSZXNwb25zZRIWCg5taW5lY3JhZnRfdXVpZBgBIAEoCRIaChJtaW5lY3JhZnRfdXNlcm5hbWUYAiABKAkSFgoOc3RhZmZfdXNlcm5hbWUYAyABKAkSEAoIc3RhZmZfaWQYBCABKAkSEgoKc3RhZmZfcm9sZRgFIAEoCRITCgtwZXJtaXNzaW9ucxgGIAMoCUoECAcQCFIFZW1haWwijQIKFEludml0ZVJlc3VsdFJlc3BvbnNlEg8KB21lc3NhZ2UYASABKAkSDwoHc3VjY2VzcxgCIAMoCRI6CgZmYWlsZWQYAyADKAsyKi5tb2RsLnYxLkludml0ZVJlc3VsdFJlc3BvbnNlLkZhaWxlZEludml0ZRI+CgxpbnZpdGVfbGlua3MYBCADKAsyKC5tb2RsLnYxLkludml0ZVJlc3VsdFJlc3BvbnNlLkludml0ZUxpbmsaLQoMRmFpbGVkSW52aXRlEg0KBWVtYWlsGAEgASgJEg4KBnJlYXNvbhgCIAEoCRooCgpJbnZpdGVMaW5rEg0KBWVtYWlsGAEgASgJEgsKA3VybBgCIAEoCSIyChVTdGFmZjJmYVZlcmlmeVJlcXVlc3QSGQoFdG9rZW4YASABKAlCCrpIB3IFEAEYgAEiQwofU3RhZmYyZmFQZW5kaW5nQXBwcm92YWxSZXNwb25zZRIKCgJpcBgBIAEoCRIUCgxyZXF1ZXN0ZWRfYXQYAiABKAMiKAoWU3RhZmYyZmFWZXJpZnlSZXNwb25zZRIOCgZzdGF0dXMYASABKAkibAoVU3RhZmZNdXRhdGlvblJlc3BvbnNlEg8KB21lc3NhZ2UYASABKAkSMQoMc3RhZmZfbWVtYmVyGAIgASgLMhYubW9kbC52MS5TdGFmZlJlc3BvbnNlSACIAQFCDwoNX3N0YWZmX21lbWJlciJaChFTdGFmZkxpc3RSZXNwb25zZRIOCgZzdGF0dXMYASABKAUSNQoFc3RhZmYYAiADKAsyJi5tb2RsLnYxLk1pbmVjcmFmdFN0YWZmU3VtbWFyeVJlc3BvbnNlIssBChxTdGFmZlBlcm1pc3Npb25zTGlzdFJlc3BvbnNlEg4KBnN0YXR1cxgBIAEoBRJICgRkYXRhGAIgASgLMjoubW9kbC52MS5TdGFmZlBlcm1pc3Npb25zTGlzdFJlc3BvbnNlLlN0YWZmUGVybWlzc2lvbnNEYXRhGlEKFFN0YWZmUGVybWlzc2lvbnNEYXRhEjkKBXN0YWZmGAEgAygLMioubW9kbC52MS5NaW5lY3JhZnRTdGFmZlBlcm1pc3Npb25zUmVzcG9uc2UiZAofTWluZWNyYWZ0U3RhZmZPcGVyYXRpb25SZXNwb25zZRIOCgZzdGF0dXMYASABKAUSDwoHc3VjY2VzcxgCIAEoCBIUCgdtZXNzYWdlGAMgASgJSACIAQFCCgoIX21lc3NhZ2UisQEKDFJvbGVSZXNwb25zZRIKCgJpZBgBIAEoCRIMCgRuYW1lGAIgASgJEhMKC2Rlc2NyaXB0aW9uGAMgASgJEhMKC3Blcm1pc3Npb25zGAQgAygJEhIKCmlzX2RlZmF1bHQYBSABKAgSDQoFb3JkZXIYBiABKAUSEgoKdXNlcl9jb3VudBgHIAEoBRISCgpjcmVhdGVkX2F0GAggASgDEhIKCnVwZGF0ZWRfYXQYCSABKAMiOQoSUm9sZURldGFpbFJlc3BvbnNlEiMKBHJvbGUYASABKAsyFS5tb2RsLnYxLlJvbGVSZXNwb25zZSJaChRSb2xlTXV0YXRpb25SZXNwb25zZRIPCgdtZXNzYWdlGAEgASgJEigKBHJvbGUYAiABKAsyFS5tb2RsLnYxLlJvbGVSZXNwb25zZUgAiAEBQgcKBV9yb2xlIj0KFVBhbmVsUm9sZUxpc3RSZXNwb25zZRIkCgVyb2xlcxgBIAMoCzIVLm1vZGwudjEuUm9sZVJlc3BvbnNlItYBCg1NaW5lY3JhZnRSb2xlEgoKAmlkGAEgASgJEgwKBG5hbWUYAiABKAkSEwoLZGVzY3JpcHRpb24YAyABKAkSEwoLcGVybWlzc2lvbnMYBCADKAkSEgoKaXNfZGVmYXVsdBgFIAEoCBINCgVvcmRlchgGIAEoBRIuCgpjcmVhdGVkX2F0GAcgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIuCgp1cGRhdGVkX2F0GAggASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCKMAQoZTWluZWNyYWZ0Um9sZUxpc3RSZXNwb25zZRIOCgZzdGF0dXMYASABKAUSJQoFcm9sZXMYAiADKAsyFi5tb2RsLnYxLk1pbmVjcmFmdFJvbGUSOAoScGVybWlzc2lvbl9jYXRhbG9nGAMgAygLMhwubW9kbC52MS5NaW5lY3JhZnRQZXJtaXNzaW9uIoEBChNNaW5lY3JhZnRQZXJtaXNzaW9uEgoKAmlkGAEgASgJEgwKBG5hbWUYAiABKAkSEAoIY2F0ZWdvcnkYAyABKAkSFgoJcGFyZW50X2lkGAQgASgJSACIAQESGAoQc3VwZXJfYWRtaW5fb25seRgFIAEoCEIMCgpfcGFyZW50X2lkIlMKG01pbmVjcmFmdFJvbGVEZXRhaWxSZXNwb25zZRIOCgZzdGF0dXMYASABKAUSJAoEcm9sZRgCIAEoCzIWLm1vZGwudjEuTWluZWNyYWZ0Um9sZSJRCh1NaW5lY3JhZnRSb2xlTXV0YXRpb25SZXNwb25zZRIOCgZzdGF0dXMYASABKAUSDwoHc3VjY2VzcxgCIAEoCBIPCgdtZXNzYWdlGAMgASgJIr0CChNQZXJtaXNzaW9uc1Jlc3BvbnNlEjwKC3Blcm1pc3Npb25zGAEgAygLMicubW9kbC52MS5QZXJtaXNzaW9uc1Jlc3BvbnNlLlBlcm1pc3Npb24SQAoKY2F0ZWdvcmllcxgCIAMoCzIsLm1vZGwudjEuUGVybWlzc2lvbnNSZXNwb25zZS5DYXRlZ29yaWVzRW50cnkaMQoPQ2F0ZWdvcmllc0VudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoCToCOAEacwoKUGVybWlzc2lvbhIKCgJpZBgBIAEoCRIMCgRuYW1lGAIgASgJEhMKC2Rlc2NyaXB0aW9uGAMgASgJEhAKCGNhdGVnb3J5GAQgASgJEhYKCXBhcmVudF9pZBgFIAEoCUgAiAEBQgwKCl9wYXJlbnRfaWQqdAoPU3RhZmZNZW1iZXJLaW5kEiEKHVNUQUZGX01FTUJFUl9LSU5EX1VOU1BFQ0lGSUVEEAASHAoYU1RBRkZfTUVNQkVSX0tJTkRfQUNUSVZFEAESIAocU1RBRkZfTUVNQkVSX0tJTkRfSU5WSVRBVElPThACQmAKFWdnLm1vZGwucHJvdG8ubW9kbC52MUIKU3RhZmZQcm90b1ABogIDTVhYqgIHTW9kbC5WMcoCB01vZGxcVjHiAhNNb2RsXFYxXEdQQk1ldGFkYXRh6gIITW9kbDo6VjFiBnByb3RvMw", [file_buf_validate_validate, file_google_protobuf_timestamp]);
 
 /**
  * @generated from message modl.v1.UpdateStaffRoleRequest
@@ -79,7 +30,34 @@ export type UpdateStaffRoleRequest = Message<"modl.v1.UpdateStaffRoleRequest"> &
  * Use `create(UpdateStaffRoleRequestSchema)` to create a new message.
  */
 export const UpdateStaffRoleRequestSchema: GenMessage<UpdateStaffRoleRequest> = /*@__PURE__*/
-  messageDesc(file_modl_v1_staff, 2);
+  messageDesc(file_modl_v1_staff, 0);
+
+/**
+ * @generated from message modl.v1.MinecraftUpdateStaffRoleRequest
+ */
+export type MinecraftUpdateStaffRoleRequest = Message<"modl.v1.MinecraftUpdateStaffRoleRequest"> & {
+  /**
+   * @generated from field: string role = 1;
+   */
+  role: string;
+
+  /**
+   * @generated from field: optional string issuer_id = 2;
+   */
+  issuerId?: string | undefined;
+
+  /**
+   * @generated from field: bool console = 3;
+   */
+  console: boolean;
+};
+
+/**
+ * Describes the message modl.v1.MinecraftUpdateStaffRoleRequest.
+ * Use `create(MinecraftUpdateStaffRoleRequestSchema)` to create a new message.
+ */
+export const MinecraftUpdateStaffRoleRequestSchema: GenMessage<MinecraftUpdateStaffRoleRequest> = /*@__PURE__*/
+  messageDesc(file_modl_v1_staff, 1);
 
 /**
  * @generated from message modl.v1.InviteStaffRequest
@@ -106,7 +84,7 @@ export type InviteStaffRequest = Message<"modl.v1.InviteStaffRequest"> & {
  * Use `create(InviteStaffRequestSchema)` to create a new message.
  */
 export const InviteStaffRequestSchema: GenMessage<InviteStaffRequest> = /*@__PURE__*/
-  messageDesc(file_modl_v1_staff, 3);
+  messageDesc(file_modl_v1_staff, 2);
 
 /**
  * @generated from message modl.v1.AcceptInvitationRequest
@@ -128,7 +106,7 @@ export type AcceptInvitationRequest = Message<"modl.v1.AcceptInvitationRequest">
  * Use `create(AcceptInvitationRequestSchema)` to create a new message.
  */
 export const AcceptInvitationRequestSchema: GenMessage<AcceptInvitationRequest> = /*@__PURE__*/
-  messageDesc(file_modl_v1_staff, 4);
+  messageDesc(file_modl_v1_staff, 3);
 
 /**
  * @generated from message modl.v1.AssignMinecraftPlayerRequest
@@ -150,7 +128,7 @@ export type AssignMinecraftPlayerRequest = Message<"modl.v1.AssignMinecraftPlaye
  * Use `create(AssignMinecraftPlayerRequestSchema)` to create a new message.
  */
 export const AssignMinecraftPlayerRequestSchema: GenMessage<AssignMinecraftPlayerRequest> = /*@__PURE__*/
-  messageDesc(file_modl_v1_staff, 5);
+  messageDesc(file_modl_v1_staff, 4);
 
 /**
  * @generated from message modl.v1.StaffDisconnectRequest
@@ -160,11 +138,6 @@ export type StaffDisconnectRequest = Message<"modl.v1.StaffDisconnectRequest"> &
    * @generated from field: string minecraft_uuid = 1;
    */
   minecraftUuid: string;
-
-  /**
-   * @generated from field: int64 session_duration_ms = 2;
-   */
-  sessionDurationMs: bigint;
 };
 
 /**
@@ -172,7 +145,7 @@ export type StaffDisconnectRequest = Message<"modl.v1.StaffDisconnectRequest"> &
  * Use `create(StaffDisconnectRequestSchema)` to create a new message.
  */
 export const StaffDisconnectRequestSchema: GenMessage<StaffDisconnectRequest> = /*@__PURE__*/
-  messageDesc(file_modl_v1_staff, 6);
+  messageDesc(file_modl_v1_staff, 5);
 
 /**
  * @generated from message modl.v1.RoleRequest
@@ -199,7 +172,7 @@ export type RoleRequest = Message<"modl.v1.RoleRequest"> & {
  * Use `create(RoleRequestSchema)` to create a new message.
  */
 export const RoleRequestSchema: GenMessage<RoleRequest> = /*@__PURE__*/
-  messageDesc(file_modl_v1_staff, 7);
+  messageDesc(file_modl_v1_staff, 6);
 
 /**
  * @generated from message modl.v1.UpdateRolePermissionsRequest
@@ -209,6 +182,16 @@ export type UpdateRolePermissionsRequest = Message<"modl.v1.UpdateRolePermission
    * @generated from field: repeated string permissions = 1;
    */
   permissions: string[];
+
+  /**
+   * @generated from field: optional string issuer_id = 2;
+   */
+  issuerId?: string | undefined;
+
+  /**
+   * @generated from field: bool console = 3;
+   */
+  console: boolean;
 };
 
 /**
@@ -216,7 +199,7 @@ export type UpdateRolePermissionsRequest = Message<"modl.v1.UpdateRolePermission
  * Use `create(UpdateRolePermissionsRequestSchema)` to create a new message.
  */
 export const UpdateRolePermissionsRequestSchema: GenMessage<UpdateRolePermissionsRequest> = /*@__PURE__*/
-  messageDesc(file_modl_v1_staff, 8);
+  messageDesc(file_modl_v1_staff, 7);
 
 /**
  * @generated from message modl.v1.ReorderRolesRequest
@@ -233,7 +216,7 @@ export type ReorderRolesRequest = Message<"modl.v1.ReorderRolesRequest"> & {
  * Use `create(ReorderRolesRequestSchema)` to create a new message.
  */
 export const ReorderRolesRequestSchema: GenMessage<ReorderRolesRequest> = /*@__PURE__*/
-  messageDesc(file_modl_v1_staff, 9);
+  messageDesc(file_modl_v1_staff, 8);
 
 /**
  * @generated from message modl.v1.ReorderRolesRequest.RoleOrderItem
@@ -255,24 +238,7 @@ export type ReorderRolesRequest_RoleOrderItem = Message<"modl.v1.ReorderRolesReq
  * Use `create(ReorderRolesRequest_RoleOrderItemSchema)` to create a new message.
  */
 export const ReorderRolesRequest_RoleOrderItemSchema: GenMessage<ReorderRolesRequest_RoleOrderItem> = /*@__PURE__*/
-  messageDesc(file_modl_v1_staff, 9, 0);
-
-/**
- * @generated from message modl.v1.CheckUsernameResponse
- */
-export type CheckUsernameResponse = Message<"modl.v1.CheckUsernameResponse"> & {
-  /**
-   * @generated from field: bool exists = 1;
-   */
-  exists: boolean;
-};
-
-/**
- * Describes the message modl.v1.CheckUsernameResponse.
- * Use `create(CheckUsernameResponseSchema)` to create a new message.
- */
-export const CheckUsernameResponseSchema: GenMessage<CheckUsernameResponse> = /*@__PURE__*/
-  messageDesc(file_modl_v1_staff, 10);
+  messageDesc(file_modl_v1_staff, 8, 0);
 
 /**
  * @generated from message modl.v1.StaffResponse
@@ -299,11 +265,6 @@ export type StaffResponse = Message<"modl.v1.StaffResponse"> & {
   role: string;
 
   /**
-   * @generated from field: string status = 5;
-   */
-  status: string;
-
-  /**
    * @generated from field: string assigned_minecraft_uuid = 6;
    */
   assignedMinecraftUuid: string;
@@ -317,6 +278,11 @@ export type StaffResponse = Message<"modl.v1.StaffResponse"> & {
    * @generated from field: int64 created_at = 8;
    */
   createdAt: bigint;
+
+  /**
+   * @generated from field: modl.v1.StaffMemberKind kind = 9;
+   */
+  kind: StaffMemberKind;
 };
 
 /**
@@ -324,7 +290,7 @@ export type StaffResponse = Message<"modl.v1.StaffResponse"> & {
  * Use `create(StaffResponseSchema)` to create a new message.
  */
 export const StaffResponseSchema: GenMessage<StaffResponse> = /*@__PURE__*/
-  messageDesc(file_modl_v1_staff, 11);
+  messageDesc(file_modl_v1_staff, 9);
 
 /**
  * @generated from message modl.v1.PanelStaffListResponse
@@ -341,7 +307,7 @@ export type PanelStaffListResponse = Message<"modl.v1.PanelStaffListResponse"> &
  * Use `create(PanelStaffListResponseSchema)` to create a new message.
  */
 export const PanelStaffListResponseSchema: GenMessage<PanelStaffListResponse> = /*@__PURE__*/
-  messageDesc(file_modl_v1_staff, 12);
+  messageDesc(file_modl_v1_staff, 10);
 
 /**
  * @generated from message modl.v1.MinecraftStaffSummaryResponse
@@ -358,11 +324,6 @@ export type MinecraftStaffSummaryResponse = Message<"modl.v1.MinecraftStaffSumma
   username: string;
 
   /**
-   * @generated from field: string email = 3;
-   */
-  email: string;
-
-  /**
    * @generated from field: string role = 4;
    */
   role: string;
@@ -376,11 +337,6 @@ export type MinecraftStaffSummaryResponse = Message<"modl.v1.MinecraftStaffSumma
    * @generated from field: string minecraft_username = 6;
    */
   minecraftUsername: string;
-
-  /**
-   * @generated from field: repeated string permissions = 7;
-   */
-  permissions: string[];
 
   /**
    * @generated from field: int64 last_seen = 8;
@@ -418,7 +374,7 @@ export type MinecraftStaffSummaryResponse = Message<"modl.v1.MinecraftStaffSumma
  * Use `create(MinecraftStaffSummaryResponseSchema)` to create a new message.
  */
 export const MinecraftStaffSummaryResponseSchema: GenMessage<MinecraftStaffSummaryResponse> = /*@__PURE__*/
-  messageDesc(file_modl_v1_staff, 13);
+  messageDesc(file_modl_v1_staff, 11);
 
 /**
  * @generated from message modl.v1.MinecraftStaffPermissionsResponse
@@ -453,11 +409,6 @@ export type MinecraftStaffPermissionsResponse = Message<"modl.v1.MinecraftStaffP
    * @generated from field: repeated string permissions = 6;
    */
   permissions: string[];
-
-  /**
-   * @generated from field: string email = 7;
-   */
-  email: string;
 };
 
 /**
@@ -465,46 +416,7 @@ export type MinecraftStaffPermissionsResponse = Message<"modl.v1.MinecraftStaffP
  * Use `create(MinecraftStaffPermissionsResponseSchema)` to create a new message.
  */
 export const MinecraftStaffPermissionsResponseSchema: GenMessage<MinecraftStaffPermissionsResponse> = /*@__PURE__*/
-  messageDesc(file_modl_v1_staff, 14);
-
-/**
- * @generated from message modl.v1.AvailablePlayerResponse
- */
-export type AvailablePlayerResponse = Message<"modl.v1.AvailablePlayerResponse"> & {
-  /**
-   * @generated from field: string uuid = 1;
-   */
-  uuid: string;
-
-  /**
-   * @generated from field: string username = 2;
-   */
-  username: string;
-};
-
-/**
- * Describes the message modl.v1.AvailablePlayerResponse.
- * Use `create(AvailablePlayerResponseSchema)` to create a new message.
- */
-export const AvailablePlayerResponseSchema: GenMessage<AvailablePlayerResponse> = /*@__PURE__*/
-  messageDesc(file_modl_v1_staff, 15);
-
-/**
- * @generated from message modl.v1.AvailablePlayersResponse
- */
-export type AvailablePlayersResponse = Message<"modl.v1.AvailablePlayersResponse"> & {
-  /**
-   * @generated from field: repeated modl.v1.AvailablePlayerResponse players = 1;
-   */
-  players: AvailablePlayerResponse[];
-};
-
-/**
- * Describes the message modl.v1.AvailablePlayersResponse.
- * Use `create(AvailablePlayersResponseSchema)` to create a new message.
- */
-export const AvailablePlayersResponseSchema: GenMessage<AvailablePlayersResponse> = /*@__PURE__*/
-  messageDesc(file_modl_v1_staff, 16);
+  messageDesc(file_modl_v1_staff, 12);
 
 /**
  * @generated from message modl.v1.InviteResultResponse
@@ -536,7 +448,7 @@ export type InviteResultResponse = Message<"modl.v1.InviteResultResponse"> & {
  * Use `create(InviteResultResponseSchema)` to create a new message.
  */
 export const InviteResultResponseSchema: GenMessage<InviteResultResponse> = /*@__PURE__*/
-  messageDesc(file_modl_v1_staff, 17);
+  messageDesc(file_modl_v1_staff, 13);
 
 /**
  * @generated from message modl.v1.InviteResultResponse.FailedInvite
@@ -558,7 +470,7 @@ export type InviteResultResponse_FailedInvite = Message<"modl.v1.InviteResultRes
  * Use `create(InviteResultResponse_FailedInviteSchema)` to create a new message.
  */
 export const InviteResultResponse_FailedInviteSchema: GenMessage<InviteResultResponse_FailedInvite> = /*@__PURE__*/
-  messageDesc(file_modl_v1_staff, 17, 0);
+  messageDesc(file_modl_v1_staff, 13, 0);
 
 /**
  * @generated from message modl.v1.InviteResultResponse.InviteLink
@@ -580,7 +492,7 @@ export type InviteResultResponse_InviteLink = Message<"modl.v1.InviteResultRespo
  * Use `create(InviteResultResponse_InviteLinkSchema)` to create a new message.
  */
 export const InviteResultResponse_InviteLinkSchema: GenMessage<InviteResultResponse_InviteLink> = /*@__PURE__*/
-  messageDesc(file_modl_v1_staff, 17, 1);
+  messageDesc(file_modl_v1_staff, 13, 1);
 
 /**
  * @generated from message modl.v1.Staff2faVerifyRequest
@@ -597,7 +509,7 @@ export type Staff2faVerifyRequest = Message<"modl.v1.Staff2faVerifyRequest"> & {
  * Use `create(Staff2faVerifyRequestSchema)` to create a new message.
  */
 export const Staff2faVerifyRequestSchema: GenMessage<Staff2faVerifyRequest> = /*@__PURE__*/
-  messageDesc(file_modl_v1_staff, 18);
+  messageDesc(file_modl_v1_staff, 14);
 
 /**
  * @generated from message modl.v1.Staff2faPendingApprovalResponse
@@ -619,7 +531,7 @@ export type Staff2faPendingApprovalResponse = Message<"modl.v1.Staff2faPendingAp
  * Use `create(Staff2faPendingApprovalResponseSchema)` to create a new message.
  */
 export const Staff2faPendingApprovalResponseSchema: GenMessage<Staff2faPendingApprovalResponse> = /*@__PURE__*/
-  messageDesc(file_modl_v1_staff, 19);
+  messageDesc(file_modl_v1_staff, 15);
 
 /**
  * @generated from message modl.v1.Staff2faVerifyResponse
@@ -636,7 +548,7 @@ export type Staff2faVerifyResponse = Message<"modl.v1.Staff2faVerifyResponse"> &
  * Use `create(Staff2faVerifyResponseSchema)` to create a new message.
  */
 export const Staff2faVerifyResponseSchema: GenMessage<Staff2faVerifyResponse> = /*@__PURE__*/
-  messageDesc(file_modl_v1_staff, 20);
+  messageDesc(file_modl_v1_staff, 16);
 
 /**
  * @generated from message modl.v1.StaffMutationResponse
@@ -658,7 +570,7 @@ export type StaffMutationResponse = Message<"modl.v1.StaffMutationResponse"> & {
  * Use `create(StaffMutationResponseSchema)` to create a new message.
  */
 export const StaffMutationResponseSchema: GenMessage<StaffMutationResponse> = /*@__PURE__*/
-  messageDesc(file_modl_v1_staff, 21);
+  messageDesc(file_modl_v1_staff, 17);
 
 /**
  * @generated from message modl.v1.StaffListResponse
@@ -680,7 +592,7 @@ export type StaffListResponse = Message<"modl.v1.StaffListResponse"> & {
  * Use `create(StaffListResponseSchema)` to create a new message.
  */
 export const StaffListResponseSchema: GenMessage<StaffListResponse> = /*@__PURE__*/
-  messageDesc(file_modl_v1_staff, 22);
+  messageDesc(file_modl_v1_staff, 18);
 
 /**
  * @generated from message modl.v1.StaffPermissionsListResponse
@@ -702,7 +614,7 @@ export type StaffPermissionsListResponse = Message<"modl.v1.StaffPermissionsList
  * Use `create(StaffPermissionsListResponseSchema)` to create a new message.
  */
 export const StaffPermissionsListResponseSchema: GenMessage<StaffPermissionsListResponse> = /*@__PURE__*/
-  messageDesc(file_modl_v1_staff, 23);
+  messageDesc(file_modl_v1_staff, 19);
 
 /**
  * @generated from message modl.v1.StaffPermissionsListResponse.StaffPermissionsData
@@ -719,7 +631,7 @@ export type StaffPermissionsListResponse_StaffPermissionsData = Message<"modl.v1
  * Use `create(StaffPermissionsListResponse_StaffPermissionsDataSchema)` to create a new message.
  */
 export const StaffPermissionsListResponse_StaffPermissionsDataSchema: GenMessage<StaffPermissionsListResponse_StaffPermissionsData> = /*@__PURE__*/
-  messageDesc(file_modl_v1_staff, 23, 0);
+  messageDesc(file_modl_v1_staff, 19, 0);
 
 /**
  * @generated from message modl.v1.MinecraftStaffOperationResponse
@@ -746,7 +658,7 @@ export type MinecraftStaffOperationResponse = Message<"modl.v1.MinecraftStaffOpe
  * Use `create(MinecraftStaffOperationResponseSchema)` to create a new message.
  */
 export const MinecraftStaffOperationResponseSchema: GenMessage<MinecraftStaffOperationResponse> = /*@__PURE__*/
-  messageDesc(file_modl_v1_staff, 24);
+  messageDesc(file_modl_v1_staff, 20);
 
 /**
  * @generated from message modl.v1.RoleResponse
@@ -803,7 +715,7 @@ export type RoleResponse = Message<"modl.v1.RoleResponse"> & {
  * Use `create(RoleResponseSchema)` to create a new message.
  */
 export const RoleResponseSchema: GenMessage<RoleResponse> = /*@__PURE__*/
-  messageDesc(file_modl_v1_staff, 25);
+  messageDesc(file_modl_v1_staff, 21);
 
 /**
  * @generated from message modl.v1.RoleDetailResponse
@@ -820,7 +732,7 @@ export type RoleDetailResponse = Message<"modl.v1.RoleDetailResponse"> & {
  * Use `create(RoleDetailResponseSchema)` to create a new message.
  */
 export const RoleDetailResponseSchema: GenMessage<RoleDetailResponse> = /*@__PURE__*/
-  messageDesc(file_modl_v1_staff, 26);
+  messageDesc(file_modl_v1_staff, 22);
 
 /**
  * @generated from message modl.v1.RoleMutationResponse
@@ -842,7 +754,7 @@ export type RoleMutationResponse = Message<"modl.v1.RoleMutationResponse"> & {
  * Use `create(RoleMutationResponseSchema)` to create a new message.
  */
 export const RoleMutationResponseSchema: GenMessage<RoleMutationResponse> = /*@__PURE__*/
-  messageDesc(file_modl_v1_staff, 27);
+  messageDesc(file_modl_v1_staff, 23);
 
 /**
  * @generated from message modl.v1.PanelRoleListResponse
@@ -859,7 +771,7 @@ export type PanelRoleListResponse = Message<"modl.v1.PanelRoleListResponse"> & {
  * Use `create(PanelRoleListResponseSchema)` to create a new message.
  */
 export const PanelRoleListResponseSchema: GenMessage<PanelRoleListResponse> = /*@__PURE__*/
-  messageDesc(file_modl_v1_staff, 28);
+  messageDesc(file_modl_v1_staff, 24);
 
 /**
  * @generated from message modl.v1.MinecraftRole
@@ -911,7 +823,7 @@ export type MinecraftRole = Message<"modl.v1.MinecraftRole"> & {
  * Use `create(MinecraftRoleSchema)` to create a new message.
  */
 export const MinecraftRoleSchema: GenMessage<MinecraftRole> = /*@__PURE__*/
-  messageDesc(file_modl_v1_staff, 29);
+  messageDesc(file_modl_v1_staff, 25);
 
 /**
  * @generated from message modl.v1.MinecraftRoleListResponse
@@ -938,7 +850,7 @@ export type MinecraftRoleListResponse = Message<"modl.v1.MinecraftRoleListRespon
  * Use `create(MinecraftRoleListResponseSchema)` to create a new message.
  */
 export const MinecraftRoleListResponseSchema: GenMessage<MinecraftRoleListResponse> = /*@__PURE__*/
-  messageDesc(file_modl_v1_staff, 30);
+  messageDesc(file_modl_v1_staff, 26);
 
 /**
  * @generated from message modl.v1.MinecraftPermission
@@ -975,7 +887,7 @@ export type MinecraftPermission = Message<"modl.v1.MinecraftPermission"> & {
  * Use `create(MinecraftPermissionSchema)` to create a new message.
  */
 export const MinecraftPermissionSchema: GenMessage<MinecraftPermission> = /*@__PURE__*/
-  messageDesc(file_modl_v1_staff, 31);
+  messageDesc(file_modl_v1_staff, 27);
 
 /**
  * @generated from message modl.v1.MinecraftRoleDetailResponse
@@ -997,7 +909,7 @@ export type MinecraftRoleDetailResponse = Message<"modl.v1.MinecraftRoleDetailRe
  * Use `create(MinecraftRoleDetailResponseSchema)` to create a new message.
  */
 export const MinecraftRoleDetailResponseSchema: GenMessage<MinecraftRoleDetailResponse> = /*@__PURE__*/
-  messageDesc(file_modl_v1_staff, 32);
+  messageDesc(file_modl_v1_staff, 28);
 
 /**
  * @generated from message modl.v1.MinecraftRoleMutationResponse
@@ -1024,7 +936,7 @@ export type MinecraftRoleMutationResponse = Message<"modl.v1.MinecraftRoleMutati
  * Use `create(MinecraftRoleMutationResponseSchema)` to create a new message.
  */
 export const MinecraftRoleMutationResponseSchema: GenMessage<MinecraftRoleMutationResponse> = /*@__PURE__*/
-  messageDesc(file_modl_v1_staff, 33);
+  messageDesc(file_modl_v1_staff, 29);
 
 /**
  * @generated from message modl.v1.PermissionsResponse
@@ -1046,7 +958,7 @@ export type PermissionsResponse = Message<"modl.v1.PermissionsResponse"> & {
  * Use `create(PermissionsResponseSchema)` to create a new message.
  */
 export const PermissionsResponseSchema: GenMessage<PermissionsResponse> = /*@__PURE__*/
-  messageDesc(file_modl_v1_staff, 34);
+  messageDesc(file_modl_v1_staff, 30);
 
 /**
  * @generated from message modl.v1.PermissionsResponse.Permission
@@ -1083,5 +995,31 @@ export type PermissionsResponse_Permission = Message<"modl.v1.PermissionsRespons
  * Use `create(PermissionsResponse_PermissionSchema)` to create a new message.
  */
 export const PermissionsResponse_PermissionSchema: GenMessage<PermissionsResponse_Permission> = /*@__PURE__*/
-  messageDesc(file_modl_v1_staff, 34, 0);
+  messageDesc(file_modl_v1_staff, 30, 0);
+
+/**
+ * @generated from enum modl.v1.StaffMemberKind
+ */
+export enum StaffMemberKind {
+  /**
+   * @generated from enum value: STAFF_MEMBER_KIND_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * @generated from enum value: STAFF_MEMBER_KIND_ACTIVE = 1;
+   */
+  ACTIVE = 1,
+
+  /**
+   * @generated from enum value: STAFF_MEMBER_KIND_INVITATION = 2;
+   */
+  INVITATION = 2,
+}
+
+/**
+ * Describes the enum modl.v1.StaffMemberKind.
+ */
+export const StaffMemberKindSchema: GenEnum<StaffMemberKind> = /*@__PURE__*/
+  enumDesc(file_modl_v1_staff, 0);
 

@@ -52,7 +52,7 @@ private static final long serialVersionUID = 0L;
   public static final int SOCIAL_FIELD_NUMBER = 1;
   private gg.modl.proto.modl.v1.CategoryThresholds social_;
   /**
-   * <code>.modl.v1.CategoryThresholds social = 1 [json_name = "social"];</code>
+   * <code>.modl.v1.CategoryThresholds social = 1 [json_name = "social", (.buf.validate.field) = { ... }</code>
    * @return Whether the social field is set.
    */
   @java.lang.Override
@@ -60,7 +60,7 @@ private static final long serialVersionUID = 0L;
     return ((bitField0_ & 0x00000001) != 0);
   }
   /**
-   * <code>.modl.v1.CategoryThresholds social = 1 [json_name = "social"];</code>
+   * <code>.modl.v1.CategoryThresholds social = 1 [json_name = "social", (.buf.validate.field) = { ... }</code>
    * @return The social.
    */
   @java.lang.Override
@@ -68,7 +68,7 @@ private static final long serialVersionUID = 0L;
     return social_ == null ? gg.modl.proto.modl.v1.CategoryThresholds.getDefaultInstance() : social_;
   }
   /**
-   * <code>.modl.v1.CategoryThresholds social = 1 [json_name = "social"];</code>
+   * <code>.modl.v1.CategoryThresholds social = 1 [json_name = "social", (.buf.validate.field) = { ... }</code>
    */
   @java.lang.Override
   public gg.modl.proto.modl.v1.CategoryThresholdsOrBuilder getSocialOrBuilder() {
@@ -78,7 +78,7 @@ private static final long serialVersionUID = 0L;
   public static final int GAMEPLAY_FIELD_NUMBER = 2;
   private gg.modl.proto.modl.v1.CategoryThresholds gameplay_;
   /**
-   * <code>.modl.v1.CategoryThresholds gameplay = 2 [json_name = "gameplay"];</code>
+   * <code>.modl.v1.CategoryThresholds gameplay = 2 [json_name = "gameplay", (.buf.validate.field) = { ... }</code>
    * @return Whether the gameplay field is set.
    */
   @java.lang.Override
@@ -86,7 +86,7 @@ private static final long serialVersionUID = 0L;
     return ((bitField0_ & 0x00000002) != 0);
   }
   /**
-   * <code>.modl.v1.CategoryThresholds gameplay = 2 [json_name = "gameplay"];</code>
+   * <code>.modl.v1.CategoryThresholds gameplay = 2 [json_name = "gameplay", (.buf.validate.field) = { ... }</code>
    * @return The gameplay.
    */
   @java.lang.Override
@@ -94,7 +94,7 @@ private static final long serialVersionUID = 0L;
     return gameplay_ == null ? gg.modl.proto.modl.v1.CategoryThresholds.getDefaultInstance() : gameplay_;
   }
   /**
-   * <code>.modl.v1.CategoryThresholds gameplay = 2 [json_name = "gameplay"];</code>
+   * <code>.modl.v1.CategoryThresholds gameplay = 2 [json_name = "gameplay", (.buf.validate.field) = { ... }</code>
    */
   @java.lang.Override
   public gg.modl.proto.modl.v1.CategoryThresholdsOrBuilder getGameplayOrBuilder() {
@@ -460,14 +460,14 @@ private static final long serialVersionUID = 0L;
     private com.google.protobuf.SingleFieldBuilder<
         gg.modl.proto.modl.v1.CategoryThresholds, gg.modl.proto.modl.v1.CategoryThresholds.Builder, gg.modl.proto.modl.v1.CategoryThresholdsOrBuilder> socialBuilder_;
     /**
-     * <code>.modl.v1.CategoryThresholds social = 1 [json_name = "social"];</code>
+     * <code>.modl.v1.CategoryThresholds social = 1 [json_name = "social", (.buf.validate.field) = { ... }</code>
      * @return Whether the social field is set.
      */
     public boolean hasSocial() {
       return ((bitField0_ & 0x00000001) != 0);
     }
     /**
-     * <code>.modl.v1.CategoryThresholds social = 1 [json_name = "social"];</code>
+     * <code>.modl.v1.CategoryThresholds social = 1 [json_name = "social", (.buf.validate.field) = { ... }</code>
      * @return The social.
      */
     public gg.modl.proto.modl.v1.CategoryThresholds getSocial() {
@@ -478,7 +478,7 @@ private static final long serialVersionUID = 0L;
       }
     }
     /**
-     * <code>.modl.v1.CategoryThresholds social = 1 [json_name = "social"];</code>
+     * <code>.modl.v1.CategoryThresholds social = 1 [json_name = "social", (.buf.validate.field) = { ... }</code>
      */
     public Builder setSocial(gg.modl.proto.modl.v1.CategoryThresholds value) {
       if (socialBuilder_ == null) {
@@ -492,7 +492,7 @@ private static final long serialVersionUID = 0L;
       return this;
     }
     /**
-     * <code>.modl.v1.CategoryThresholds social = 1 [json_name = "social"];</code>
+     * <code>.modl.v1.CategoryThresholds social = 1 [json_name = "social", (.buf.validate.field) = { ... }</code>
      */
     public Builder setSocial(
         gg.modl.proto.modl.v1.CategoryThresholds.Builder builderForValue) {
@@ -506,7 +506,7 @@ private static final long serialVersionUID = 0L;
       return this;
     }
     /**
-     * <code>.modl.v1.CategoryThresholds social = 1 [json_name = "social"];</code>
+     * <code>.modl.v1.CategoryThresholds social = 1 [json_name = "social", (.buf.validate.field) = { ... }</code>
      */
     public Builder mergeSocial(gg.modl.proto.modl.v1.CategoryThresholds value) {
       if (socialBuilder_ == null) {
@@ -527,7 +527,7 @@ private static final long serialVersionUID = 0L;
       return this;
     }
     /**
-     * <code>.modl.v1.CategoryThresholds social = 1 [json_name = "social"];</code>
+     * <code>.modl.v1.CategoryThresholds social = 1 [json_name = "social", (.buf.validate.field) = { ... }</code>
      */
     public Builder clearSocial() {
       bitField0_ = (bitField0_ & ~0x00000001);
@@ -540,7 +540,7 @@ private static final long serialVersionUID = 0L;
       return this;
     }
     /**
-     * <code>.modl.v1.CategoryThresholds social = 1 [json_name = "social"];</code>
+     * <code>.modl.v1.CategoryThresholds social = 1 [json_name = "social", (.buf.validate.field) = { ... }</code>
      */
     public gg.modl.proto.modl.v1.CategoryThresholds.Builder getSocialBuilder() {
       bitField0_ |= 0x00000001;
@@ -548,7 +548,7 @@ private static final long serialVersionUID = 0L;
       return internalGetSocialFieldBuilder().getBuilder();
     }
     /**
-     * <code>.modl.v1.CategoryThresholds social = 1 [json_name = "social"];</code>
+     * <code>.modl.v1.CategoryThresholds social = 1 [json_name = "social", (.buf.validate.field) = { ... }</code>
      */
     public gg.modl.proto.modl.v1.CategoryThresholdsOrBuilder getSocialOrBuilder() {
       if (socialBuilder_ != null) {
@@ -559,7 +559,7 @@ private static final long serialVersionUID = 0L;
       }
     }
     /**
-     * <code>.modl.v1.CategoryThresholds social = 1 [json_name = "social"];</code>
+     * <code>.modl.v1.CategoryThresholds social = 1 [json_name = "social", (.buf.validate.field) = { ... }</code>
      */
     private com.google.protobuf.SingleFieldBuilder<
         gg.modl.proto.modl.v1.CategoryThresholds, gg.modl.proto.modl.v1.CategoryThresholds.Builder, gg.modl.proto.modl.v1.CategoryThresholdsOrBuilder> 
@@ -579,14 +579,14 @@ private static final long serialVersionUID = 0L;
     private com.google.protobuf.SingleFieldBuilder<
         gg.modl.proto.modl.v1.CategoryThresholds, gg.modl.proto.modl.v1.CategoryThresholds.Builder, gg.modl.proto.modl.v1.CategoryThresholdsOrBuilder> gameplayBuilder_;
     /**
-     * <code>.modl.v1.CategoryThresholds gameplay = 2 [json_name = "gameplay"];</code>
+     * <code>.modl.v1.CategoryThresholds gameplay = 2 [json_name = "gameplay", (.buf.validate.field) = { ... }</code>
      * @return Whether the gameplay field is set.
      */
     public boolean hasGameplay() {
       return ((bitField0_ & 0x00000002) != 0);
     }
     /**
-     * <code>.modl.v1.CategoryThresholds gameplay = 2 [json_name = "gameplay"];</code>
+     * <code>.modl.v1.CategoryThresholds gameplay = 2 [json_name = "gameplay", (.buf.validate.field) = { ... }</code>
      * @return The gameplay.
      */
     public gg.modl.proto.modl.v1.CategoryThresholds getGameplay() {
@@ -597,7 +597,7 @@ private static final long serialVersionUID = 0L;
       }
     }
     /**
-     * <code>.modl.v1.CategoryThresholds gameplay = 2 [json_name = "gameplay"];</code>
+     * <code>.modl.v1.CategoryThresholds gameplay = 2 [json_name = "gameplay", (.buf.validate.field) = { ... }</code>
      */
     public Builder setGameplay(gg.modl.proto.modl.v1.CategoryThresholds value) {
       if (gameplayBuilder_ == null) {
@@ -611,7 +611,7 @@ private static final long serialVersionUID = 0L;
       return this;
     }
     /**
-     * <code>.modl.v1.CategoryThresholds gameplay = 2 [json_name = "gameplay"];</code>
+     * <code>.modl.v1.CategoryThresholds gameplay = 2 [json_name = "gameplay", (.buf.validate.field) = { ... }</code>
      */
     public Builder setGameplay(
         gg.modl.proto.modl.v1.CategoryThresholds.Builder builderForValue) {
@@ -625,7 +625,7 @@ private static final long serialVersionUID = 0L;
       return this;
     }
     /**
-     * <code>.modl.v1.CategoryThresholds gameplay = 2 [json_name = "gameplay"];</code>
+     * <code>.modl.v1.CategoryThresholds gameplay = 2 [json_name = "gameplay", (.buf.validate.field) = { ... }</code>
      */
     public Builder mergeGameplay(gg.modl.proto.modl.v1.CategoryThresholds value) {
       if (gameplayBuilder_ == null) {
@@ -646,7 +646,7 @@ private static final long serialVersionUID = 0L;
       return this;
     }
     /**
-     * <code>.modl.v1.CategoryThresholds gameplay = 2 [json_name = "gameplay"];</code>
+     * <code>.modl.v1.CategoryThresholds gameplay = 2 [json_name = "gameplay", (.buf.validate.field) = { ... }</code>
      */
     public Builder clearGameplay() {
       bitField0_ = (bitField0_ & ~0x00000002);
@@ -659,7 +659,7 @@ private static final long serialVersionUID = 0L;
       return this;
     }
     /**
-     * <code>.modl.v1.CategoryThresholds gameplay = 2 [json_name = "gameplay"];</code>
+     * <code>.modl.v1.CategoryThresholds gameplay = 2 [json_name = "gameplay", (.buf.validate.field) = { ... }</code>
      */
     public gg.modl.proto.modl.v1.CategoryThresholds.Builder getGameplayBuilder() {
       bitField0_ |= 0x00000002;
@@ -667,7 +667,7 @@ private static final long serialVersionUID = 0L;
       return internalGetGameplayFieldBuilder().getBuilder();
     }
     /**
-     * <code>.modl.v1.CategoryThresholds gameplay = 2 [json_name = "gameplay"];</code>
+     * <code>.modl.v1.CategoryThresholds gameplay = 2 [json_name = "gameplay", (.buf.validate.field) = { ... }</code>
      */
     public gg.modl.proto.modl.v1.CategoryThresholdsOrBuilder getGameplayOrBuilder() {
       if (gameplayBuilder_ != null) {
@@ -678,7 +678,7 @@ private static final long serialVersionUID = 0L;
       }
     }
     /**
-     * <code>.modl.v1.CategoryThresholds gameplay = 2 [json_name = "gameplay"];</code>
+     * <code>.modl.v1.CategoryThresholds gameplay = 2 [json_name = "gameplay", (.buf.validate.field) = { ... }</code>
      */
     private com.google.protobuf.SingleFieldBuilder<
         gg.modl.proto.modl.v1.CategoryThresholds, gg.modl.proto.modl.v1.CategoryThresholds.Builder, gg.modl.proto.modl.v1.CategoryThresholdsOrBuilder> 

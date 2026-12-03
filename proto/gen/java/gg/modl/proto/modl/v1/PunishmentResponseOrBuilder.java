@@ -323,4 +323,10 @@ public interface PunishmentResponseOrBuilder extends
    * @return The duration.
    */
   long getDuration();
+
+  /**
+   * <code>bool unstarted = 23 [json_name = "unstarted"];</code>
+   * @return The unstarted.
+   */
+  boolean getUnstarted();
 }

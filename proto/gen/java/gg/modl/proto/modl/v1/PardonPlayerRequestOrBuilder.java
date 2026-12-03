@@ -11,12 +11,12 @@ public interface PardonPlayerRequestOrBuilder extends
     com.google.protobuf.MessageOrBuilder {
 
   /**
-   * <code>string player_name = 1 [json_name = "playerName"];</code>
+   * <code>string player_name = 1 [json_name = "playerName", (.buf.validate.field) = { ... }</code>
    * @return The playerName.
    */
   java.lang.String getPlayerName();
   /**
-   * <code>string player_name = 1 [json_name = "playerName"];</code>
+   * <code>string player_name = 1 [json_name = "playerName", (.buf.validate.field) = { ... }</code>
    * @return The bytes for playerName.
    */
   com.google.protobuf.ByteString

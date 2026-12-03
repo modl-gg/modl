@@ -105,7 +105,8 @@ message SyncActiveStaffMember {
   string minecraft_username = 2;
   string staff_username = 3;
   string staff_role = 4;
-  string email = 5;
+  reserved 5;
+  reserved "email";
   string staff_id = 6;
   repeated string permissions = 7;
   optional bool two_factor_session_valid = 8;

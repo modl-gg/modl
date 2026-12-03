@@ -120,31 +120,6 @@ public interface UpdateTicketRequestOrBuilder extends
   boolean getHidden();
 
   /**
-   * <code>repeated string assigned_to = 8 [json_name = "assignedTo", (.buf.validate.field) = { ... }</code>
-   * @return A list containing the assignedTo.
-   */
-  java.util.List<java.lang.String>
-      getAssignedToList();
-  /**
-   * <code>repeated string assigned_to = 8 [json_name = "assignedTo", (.buf.validate.field) = { ... }</code>
-   * @return The count of assignedTo.
-   */
-  int getAssignedToCount();
-  /**
-   * <code>repeated string assigned_to = 8 [json_name = "assignedTo", (.buf.validate.field) = { ... }</code>
-   * @param index The index of the element to return.
-   * @return The assignedTo at the given index.
-   */
-  java.lang.String getAssignedTo(int index);
-  /**
-   * <code>repeated string assigned_to = 8 [json_name = "assignedTo", (.buf.validate.field) = { ... }</code>
-   * @param index The index of the value to return.
-   * @return The bytes of the assignedTo at the given index.
-   */
-  com.google.protobuf.ByteString
-      getAssignedToBytes(int index);
-
-  /**
    * <code>.modl.v1.TicketAssignees assignees = 9 [json_name = "assignees"];</code>
    * @return Whether the assignees field is set.
    */

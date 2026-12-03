@@ -28,23 +28,6 @@ public interface ClientHelloOrBuilder extends
   int getProtocolVersion();
 
   /**
-   * <code>optional string server_id = 3 [json_name = "serverId"];</code>
-   * @return Whether the serverId field is set.
-   */
-  boolean hasServerId();
-  /**
-   * <code>optional string server_id = 3 [json_name = "serverId"];</code>
-   * @return The serverId.
-   */
-  java.lang.String getServerId();
-  /**
-   * <code>optional string server_id = 3 [json_name = "serverId"];</code>
-   * @return The bytes for serverId.
-   */
-  com.google.protobuf.ByteString
-      getServerIdBytes();
-
-  /**
    * <code>optional string server_name = 4 [json_name = "serverName"];</code>
    * @return Whether the serverName field is set.
    */
@@ -60,23 +43,6 @@ public interface ClientHelloOrBuilder extends
    */
   com.google.protobuf.ByteString
       getServerNameBytes();
-
-  /**
-   * <code>optional string tenant_id = 5 [json_name = "tenantId"];</code>
-   * @return Whether the tenantId field is set.
-   */
-  boolean hasTenantId();
-  /**
-   * <code>optional string tenant_id = 5 [json_name = "tenantId"];</code>
-   * @return The tenantId.
-   */
-  java.lang.String getTenantId();
-  /**
-   * <code>optional string tenant_id = 5 [json_name = "tenantId"];</code>
-   * @return The bytes for tenantId.
-   */
-  com.google.protobuf.ByteString
-      getTenantIdBytes();
 
   /**
    * <code>repeated .modl.v1.Topic supported_topics = 6 [json_name = "supportedTopics"];</code>
@@ -108,31 +74,16 @@ public interface ClientHelloOrBuilder extends
   int getSupportedTopicsValue(int index);
 
   /**
-   * <pre>
-   * Identifies this plugin process for hybrid presence. Backends use it to
-   * isolate ordering between multiple server instances for the same tenant.
-   * </pre>
-   *
    * <code>optional string server_instance_id = 7 [json_name = "serverInstanceId"];</code>
    * @return Whether the serverInstanceId field is set.
    */
   boolean hasServerInstanceId();
   /**
-   * <pre>
-   * Identifies this plugin process for hybrid presence. Backends use it to
-   * isolate ordering between multiple server instances for the same tenant.
-   * </pre>
-   *
    * <code>optional string server_instance_id = 7 [json_name = "serverInstanceId"];</code>
    * @return The serverInstanceId.
    */
   java.lang.String getServerInstanceId();
   /**
-   * <pre>
-   * Identifies this plugin process for hybrid presence. Backends use it to
-   * isolate ordering between multiple server instances for the same tenant.
-   * </pre>
-   *
    * <code>optional string server_instance_id = 7 [json_name = "serverInstanceId"];</code>
    * @return The bytes for serverInstanceId.
    */

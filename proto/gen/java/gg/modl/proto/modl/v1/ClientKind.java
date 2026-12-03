@@ -20,10 +20,6 @@ public enum ClientKind
    */
   CLIENT_KIND_PANEL(1),
   /**
-   * <code>CLIENT_KIND_BACKEND = 2;</code>
-   */
-  CLIENT_KIND_BACKEND(2),
-  /**
    * <code>CLIENT_KIND_MINECRAFT_PLUGIN = 3;</code>
    */
   CLIENT_KIND_MINECRAFT_PLUGIN(3),
@@ -47,10 +43,6 @@ public enum ClientKind
    * <code>CLIENT_KIND_PANEL = 1;</code>
    */
   public static final int CLIENT_KIND_PANEL_VALUE = 1;
-  /**
-   * <code>CLIENT_KIND_BACKEND = 2;</code>
-   */
-  public static final int CLIENT_KIND_BACKEND_VALUE = 2;
   /**
    * <code>CLIENT_KIND_MINECRAFT_PLUGIN = 3;</code>
    */
@@ -83,7 +75,6 @@ public enum ClientKind
     switch (value) {
       case 0: return CLIENT_KIND_UNSPECIFIED;
       case 1: return CLIENT_KIND_PANEL;
-      case 2: return CLIENT_KIND_BACKEND;
       case 3: return CLIENT_KIND_MINECRAFT_PLUGIN;
       default: return null;
     }

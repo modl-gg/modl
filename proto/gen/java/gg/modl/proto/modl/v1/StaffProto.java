@@ -27,20 +27,15 @@ public final class StaffProto extends com.google.protobuf.GeneratedFile {
         (com.google.protobuf.ExtensionRegistryLite) registry);
   }
   static final com.google.protobuf.Descriptors.Descriptor
-    internal_static_modl_v1_CreateStaffRequest_descriptor;
-  static final 
-    com.google.protobuf.GeneratedMessage.FieldAccessorTable
-      internal_static_modl_v1_CreateStaffRequest_fieldAccessorTable;
-  static final com.google.protobuf.Descriptors.Descriptor
-    internal_static_modl_v1_UpdateStaffRequest_descriptor;
-  static final 
-    com.google.protobuf.GeneratedMessage.FieldAccessorTable
-      internal_static_modl_v1_UpdateStaffRequest_fieldAccessorTable;
-  static final com.google.protobuf.Descriptors.Descriptor
     internal_static_modl_v1_UpdateStaffRoleRequest_descriptor;
   static final 
     com.google.protobuf.GeneratedMessage.FieldAccessorTable
       internal_static_modl_v1_UpdateStaffRoleRequest_fieldAccessorTable;
+  static final com.google.protobuf.Descriptors.Descriptor
+    internal_static_modl_v1_MinecraftUpdateStaffRoleRequest_descriptor;
+  static final 
+    com.google.protobuf.GeneratedMessage.FieldAccessorTable
+      internal_static_modl_v1_MinecraftUpdateStaffRoleRequest_fieldAccessorTable;
   static final com.google.protobuf.Descriptors.Descriptor
     internal_static_modl_v1_InviteStaffRequest_descriptor;
   static final 
@@ -82,11 +77,6 @@ public final class StaffProto extends com.google.protobuf.GeneratedFile {
     com.google.protobuf.GeneratedMessage.FieldAccessorTable
       internal_static_modl_v1_ReorderRolesRequest_RoleOrderItem_fieldAccessorTable;
   static final com.google.protobuf.Descriptors.Descriptor
-    internal_static_modl_v1_CheckUsernameResponse_descriptor;
-  static final 
-    com.google.protobuf.GeneratedMessage.FieldAccessorTable
-      internal_static_modl_v1_CheckUsernameResponse_fieldAccessorTable;
-  static final com.google.protobuf.Descriptors.Descriptor
     internal_static_modl_v1_StaffResponse_descriptor;
   static final 
     com.google.protobuf.GeneratedMessage.FieldAccessorTable
@@ -106,16 +96,6 @@ public final class StaffProto extends com.google.protobuf.GeneratedFile {
   static final 
     com.google.protobuf.GeneratedMessage.FieldAccessorTable
       internal_static_modl_v1_MinecraftStaffPermissionsResponse_fieldAccessorTable;
-  static final com.google.protobuf.Descriptors.Descriptor
-    internal_static_modl_v1_AvailablePlayerResponse_descriptor;
-  static final 
-    com.google.protobuf.GeneratedMessage.FieldAccessorTable
-      internal_static_modl_v1_AvailablePlayerResponse_fieldAccessorTable;
-  static final com.google.protobuf.Descriptors.Descriptor
-    internal_static_modl_v1_AvailablePlayersResponse_descriptor;
-  static final 
-    com.google.protobuf.GeneratedMessage.FieldAccessorTable
-      internal_static_modl_v1_AvailablePlayersResponse_fieldAccessorTable;
   static final com.google.protobuf.Descriptors.Descriptor
     internal_static_modl_v1_InviteResultResponse_descriptor;
   static final 
@@ -242,151 +222,148 @@ public final class StaffProto extends com.google.protobuf.GeneratedFile {
     java.lang.String[] descriptorData = {
       "\n\023modl/v1/staff.proto\022\007modl.v1\032\033buf/vali" +
       "date/validate.proto\032\037google/protobuf/tim" +
-      "estamp.proto\"\212\001\n\022CreateStaffRequest\022\"\n\005e" +
-      "mail\030\001 \001(\tB\014\272H\tr\007\020\001\030\376\001`\001R\005email\022%\n\010usern" +
-      "ame\030\002 \001(\tB\t\272H\006r\004\020\001\030@R\010username\022 \n\004role\030\003" +
-      " \001(\tB\007\272H\004r\002\030@H\000R\004role\210\001\001B\007\n\005_role\"n\n\022Upd" +
-      "ateStaffRequest\022#\n\005email\030\001 \001(\tB\010\272H\005r\003\030\376\001" +
-      "H\000R\005email\210\001\001\022 \n\004role\030\002 \001(\tB\007\272H\004r\002\030@H\001R\004r" +
-      "ole\210\001\001B\010\n\006_emailB\007\n\005_role\"?\n\026UpdateStaff" +
-      "RoleRequest\022%\n\004role\030\001 \001(\tB\021\272H\016r\014\020\001\030@2\006.*" +
-      "\\S.*R\004role\"\213\001\n\022InviteStaffRequest\022#\n\005ema" +
-      "il\030\001 \001(\tB\010\272H\005r\003\030\376\001H\000R\005email\210\001\001\022\'\n\006emails" +
-      "\030\002 \003(\tB\017\272H\014\222\001\t\0202\"\005r\003\030\376\001R\006emails\022\035\n\004role\030" +
-      "\003 \001(\tB\t\272H\006r\004\020\001\030@R\004roleB\010\n\006_email\"s\n\027Acce" +
-      "ptInvitationRequest\022 \n\005token\030\001 \001(\tB\n\272H\007r" +
-      "\005\020\001\030\200\001R\005token\022)\n\010password\030\002 \001(\tB\010\272H\005r\003\030\200" +
-      "\010H\000R\010password\210\001\001B\013\n\t_password\"\210\002\n\034Assign" +
-      "MinecraftPlayerRequest\022\200\001\n\016minecraft_uui" +
-      "d\030\001 \001(\tBT\272HQrO2M^[0-9a-fA-F]{8}-[0-9a-fA" +
-      "-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-" +
-      "9a-fA-F]{12}$H\000R\rminecraftUuid\210\001\001\022;\n\022min" +
-      "ecraft_username\030\002 \001(\tB\007\272H\004r\002\030@H\001R\021minecr" +
-      "aftUsername\210\001\001B\021\n\017_minecraft_uuidB\025\n\023_mi" +
-      "necraft_username\"\320\001\n\026StaffDisconnectRequ" +
-      "est\022}\n\016minecraft_uuid\030\001 \001(\tBV\272HSrQ\020\0012M^[" +
-      "0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]" +
-      "{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$R\rmin" +
-      "ecraftUuid\0227\n\023session_duration_ms\030\002 \001(\003B" +
-      "\007\272H\004\"\002(\000R\021sessionDurationMs\"\214\001\n\013RoleRequ" +
-      "est\022\035\n\004name\030\001 \001(\tB\t\272H\006r\004\020\001\030@R\004name\022*\n\013de" +
-      "scription\030\002 \001(\tB\010\272H\005r\003\030\200\002R\013description\0222" +
-      "\n\013permissions\030\003 \003(\tB\020\272H\r\222\001\n\020\310\001\"\005r\003\030\200\001R\013p" +
-      "ermissions\"`\n\034UpdateRolePermissionsReque" +
-      "st\022@\n\013permissions\030\001 \003(\tB\036\272H\033\222\001\030\020\310\001\"\023r\021\020\001" +
-      "\030\200\0012\n(?s).*\\S.*R\013permissions\"\253\001\n\023Reorder" +
-      "RolesRequest\022T\n\nrole_order\030\001 \003(\0132*.modl." +
-      "v1.ReorderRolesRequest.RoleOrderItemB\t\272H" +
-      "\006\222\001\003\020\310\001R\troleOrder\032>\n\rRoleOrderItem\022\027\n\002i" +
-      "d\030\001 \001(\tB\007\272H\004r\002\030@R\002id\022\024\n\005order\030\002 \001(\005R\005ord" +
-      "er\"/\n\025CheckUsernameResponse\022\026\n\006exists\030\001 " +
-      "\001(\010R\006exists\"\224\002\n\rStaffResponse\022\016\n\002id\030\001 \001(" +
-      "\tR\002id\022\024\n\005email\030\002 \001(\tR\005email\022\032\n\010username\030" +
-      "\003 \001(\tR\010username\022\022\n\004role\030\004 \001(\tR\004role\022\026\n\006s" +
-      "tatus\030\005 \001(\tR\006status\0226\n\027assigned_minecraf" +
-      "t_uuid\030\006 \001(\tR\025assignedMinecraftUuid\022>\n\033a" +
-      "ssigned_minecraft_username\030\007 \001(\tR\031assign" +
-      "edMinecraftUsername\022\035\n\ncreated_at\030\010 \001(\003R" +
-      "\tcreatedAt\"F\n\026PanelStaffListResponse\022,\n\005" +
-      "staff\030\001 \003(\0132\026.modl.v1.StaffResponseR\005sta" +
-      "ff\"\317\003\n\035MinecraftStaffSummaryResponse\022\016\n\002" +
-      "id\030\001 \001(\tR\002id\022\032\n\010username\030\002 \001(\tR\010username" +
-      "\022\024\n\005email\030\003 \001(\tR\005email\022\022\n\004role\030\004 \001(\tR\004ro" +
-      "le\022%\n\016minecraft_uuid\030\005 \001(\tR\rminecraftUui" +
-      "d\022-\n\022minecraft_username\030\006 \001(\tR\021minecraft" +
-      "Username\022 \n\013permissions\030\007 \003(\tR\013permissio" +
-      "ns\022\033\n\tlast_seen\030\010 \001(\003R\010lastSeen\022*\n\021total" +
-      "_playtime_ms\030\t \001(\003R\017totalPlaytimeMs\022\037\n\013l" +
-      "ast_server\030\n \001(\tR\nlastServer\0228\n\030punishme" +
-      "nts_issued_count\030\013 \001(\005R\026punishmentsIssue" +
-      "dCount\022\035\n\ncreated_at\030\014 \001(\003R\tcreatedAt\022\035\n" +
-      "\nupdated_at\030\r \001(\003R\tupdatedAt\"\222\002\n!Minecra" +
-      "ftStaffPermissionsResponse\022%\n\016minecraft_" +
-      "uuid\030\001 \001(\tR\rminecraftUuid\022-\n\022minecraft_u" +
-      "sername\030\002 \001(\tR\021minecraftUsername\022%\n\016staf" +
-      "f_username\030\003 \001(\tR\rstaffUsername\022\031\n\010staff" +
-      "_id\030\004 \001(\tR\007staffId\022\035\n\nstaff_role\030\005 \001(\tR\t" +
-      "staffRole\022 \n\013permissions\030\006 \003(\tR\013permissi" +
-      "ons\022\024\n\005email\030\007 \001(\tR\005email\"I\n\027AvailablePl" +
-      "ayerResponse\022\022\n\004uuid\030\001 \001(\tR\004uuid\022\032\n\010user" +
-      "name\030\002 \001(\tR\010username\"V\n\030AvailablePlayers" +
-      "Response\022:\n\007players\030\001 \003(\0132 .modl.v1.Avai" +
-      "lablePlayerResponseR\007players\"\317\002\n\024InviteR" +
-      "esultResponse\022\030\n\007message\030\001 \001(\tR\007message\022" +
-      "\030\n\007success\030\002 \003(\tR\007success\022B\n\006failed\030\003 \003(" +
-      "\0132*.modl.v1.InviteResultResponse.FailedI" +
-      "nviteR\006failed\022K\n\014invite_links\030\004 \003(\0132(.mo" +
-      "dl.v1.InviteResultResponse.InviteLinkR\013i" +
-      "nviteLinks\032<\n\014FailedInvite\022\024\n\005email\030\001 \001(" +
-      "\tR\005email\022\026\n\006reason\030\002 \001(\tR\006reason\0324\n\nInvi" +
-      "teLink\022\024\n\005email\030\001 \001(\tR\005email\022\020\n\003url\030\002 \001(" +
-      "\tR\003url\"9\n\025Staff2faVerifyRequest\022 \n\005token" +
-      "\030\001 \001(\tB\n\272H\007r\005\020\001\030\200\001R\005token\"T\n\037Staff2faPen" +
-      "dingApprovalResponse\022\016\n\002ip\030\001 \001(\tR\002ip\022!\n\014" +
-      "requested_at\030\002 \001(\003R\013requestedAt\"0\n\026Staff" +
-      "2faVerifyResponse\022\026\n\006status\030\001 \001(\tR\006statu" +
-      "s\"\202\001\n\025StaffMutationResponse\022\030\n\007message\030\001" +
-      " \001(\tR\007message\022>\n\014staff_member\030\002 \001(\0132\026.mo" +
-      "dl.v1.StaffResponseH\000R\013staffMember\210\001\001B\017\n" +
-      "\r_staff_member\"i\n\021StaffListResponse\022\026\n\006s" +
-      "tatus\030\001 \001(\005R\006status\022<\n\005staff\030\002 \003(\0132&.mod" +
-      "l.v1.MinecraftStaffSummaryResponseR\005staf" +
-      "f\"\340\001\n\034StaffPermissionsListResponse\022\026\n\006st" +
-      "atus\030\001 \001(\005R\006status\022N\n\004data\030\002 \001(\0132:.modl." +
-      "v1.StaffPermissionsListResponse.StaffPer" +
-      "missionsDataR\004data\032X\n\024StaffPermissionsDa" +
-      "ta\022@\n\005staff\030\001 \003(\0132*.modl.v1.MinecraftSta" +
-      "ffPermissionsResponseR\005staff\"~\n\037Minecraf" +
-      "tStaffOperationResponse\022\026\n\006status\030\001 \001(\005R" +
-      "\006status\022\030\n\007success\030\002 \001(\010R\007success\022\035\n\007mes" +
-      "sage\030\003 \001(\tH\000R\007message\210\001\001B\n\n\010_message\"\210\002\n" +
-      "\014RoleResponse\022\016\n\002id\030\001 \001(\tR\002id\022\022\n\004name\030\002 " +
-      "\001(\tR\004name\022 \n\013description\030\003 \001(\tR\013descript" +
-      "ion\022 \n\013permissions\030\004 \003(\tR\013permissions\022\035\n" +
-      "\nis_default\030\005 \001(\010R\tisDefault\022\024\n\005order\030\006 " +
-      "\001(\005R\005order\022\035\n\nuser_count\030\007 \001(\005R\tuserCoun" +
-      "t\022\035\n\ncreated_at\030\010 \001(\003R\tcreatedAt\022\035\n\nupda" +
-      "ted_at\030\t \001(\003R\tupdatedAt\"?\n\022RoleDetailRes" +
-      "ponse\022)\n\004role\030\001 \001(\0132\025.modl.v1.RoleRespon" +
-      "seR\004role\"i\n\024RoleMutationResponse\022\030\n\007mess" +
-      "age\030\001 \001(\tR\007message\022.\n\004role\030\002 \001(\0132\025.modl." +
-      "v1.RoleResponseH\000R\004role\210\001\001B\007\n\005_role\"D\n\025P" +
-      "anelRoleListResponse\022+\n\005roles\030\001 \003(\0132\025.mo" +
-      "dl.v1.RoleResponseR\005roles\"\242\002\n\rMinecraftR" +
-      "ole\022\016\n\002id\030\001 \001(\tR\002id\022\022\n\004name\030\002 \001(\tR\004name\022" +
+      "estamp.proto\"?\n\026UpdateStaffRoleRequest\022%" +
+      "\n\004role\030\001 \001(\tB\021\272H\016r\014\020\001\030@2\006.*\\S.*R\004role\"\233\001" +
+      "\n\037MinecraftUpdateStaffRoleRequest\022%\n\004rol" +
+      "e\030\001 \001(\tB\021\272H\016r\014\020\001\030@2\006.*\\S.*R\004role\022)\n\tissu" +
+      "er_id\030\002 \001(\tB\007\272H\004r\002\030@H\000R\010issuerId\210\001\001\022\030\n\007c" +
+      "onsole\030\003 \001(\010R\007consoleB\014\n\n_issuer_id\"\213\001\n\022" +
+      "InviteStaffRequest\022#\n\005email\030\001 \001(\tB\010\272H\005r\003" +
+      "\030\376\001H\000R\005email\210\001\001\022\'\n\006emails\030\002 \003(\tB\017\272H\014\222\001\t\020" +
+      "2\"\005r\003\030\376\001R\006emails\022\035\n\004role\030\003 \001(\tB\t\272H\006r\004\020\001\030" +
+      "@R\004roleB\010\n\006_email\"s\n\027AcceptInvitationReq" +
+      "uest\022 \n\005token\030\001 \001(\tB\n\272H\007r\005\020\001\030\200\001R\005token\022)" +
+      "\n\010password\030\002 \001(\tB\010\272H\005r\003\030\200\010H\000R\010password\210\001" +
+      "\001B\013\n\t_password\"\210\002\n\034AssignMinecraftPlayer" +
+      "Request\022\200\001\n\016minecraft_uuid\030\001 \001(\tBT\272HQrO2" +
+      "M^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA" +
+      "-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$H\000" +
+      "R\rminecraftUuid\210\001\001\022;\n\022minecraft_username" +
+      "\030\002 \001(\tB\007\272H\004r\002\030@H\001R\021minecraftUsername\210\001\001B" +
+      "\021\n\017_minecraft_uuidB\025\n\023_minecraft_usernam" +
+      "e\"\262\001\n\026StaffDisconnectRequest\022}\n\016minecraf" +
+      "t_uuid\030\001 \001(\tBV\272HSrQ\020\0012M^[0-9a-fA-F]{8}-[" +
+      "0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]" +
+      "{4}-[0-9a-fA-F]{12}$R\rminecraftUuidJ\004\010\002\020" +
+      "\003R\023session_duration_ms\"\214\001\n\013RoleRequest\022\035" +
+      "\n\004name\030\001 \001(\tB\t\272H\006r\004\020\001\030@R\004name\022*\n\013descrip" +
+      "tion\030\002 \001(\tB\010\272H\005r\003\030\200\002R\013description\0222\n\013per" +
+      "missions\030\003 \003(\tB\020\272H\r\222\001\n\020\310\001\"\005r\003\030\200\001R\013permis" +
+      "sions\"\263\001\n\034UpdateRolePermissionsRequest\022@" +
+      "\n\013permissions\030\001 \003(\tB\036\272H\033\222\001\030\020\310\001\"\023r\021\020\001\030\200\0012" +
+      "\n(?s).*\\S.*R\013permissions\022)\n\tissuer_id\030\002 " +
+      "\001(\tB\007\272H\004r\002\030@H\000R\010issuerId\210\001\001\022\030\n\007console\030\003" +
+      " \001(\010R\007consoleB\014\n\n_issuer_id\"\253\001\n\023ReorderR" +
+      "olesRequest\022T\n\nrole_order\030\001 \003(\0132*.modl.v" +
+      "1.ReorderRolesRequest.RoleOrderItemB\t\272H\006" +
+      "\222\001\003\020\310\001R\troleOrder\032>\n\rRoleOrderItem\022\027\n\002id" +
+      "\030\001 \001(\tB\007\272H\004r\002\030@R\002id\022\024\n\005order\030\002 \001(\005R\005orde" +
+      "r\"\270\002\n\rStaffResponse\022\016\n\002id\030\001 \001(\tR\002id\022\024\n\005e" +
+      "mail\030\002 \001(\tR\005email\022\032\n\010username\030\003 \001(\tR\010use" +
+      "rname\022\022\n\004role\030\004 \001(\tR\004role\0226\n\027assigned_mi" +
+      "necraft_uuid\030\006 \001(\tR\025assignedMinecraftUui" +
+      "d\022>\n\033assigned_minecraft_username\030\007 \001(\tR\031" +
+      "assignedMinecraftUsername\022\035\n\ncreated_at\030" +
+      "\010 \001(\003R\tcreatedAt\022,\n\004kind\030\t \001(\0162\030.modl.v1" +
+      ".StaffMemberKindR\004kindJ\004\010\005\020\006R\006status\"F\n\026" +
+      "PanelStaffListResponse\022,\n\005staff\030\001 \003(\0132\026." +
+      "modl.v1.StaffResponseR\005staff\"\267\003\n\035Minecra" +
+      "ftStaffSummaryResponse\022\016\n\002id\030\001 \001(\tR\002id\022\032" +
+      "\n\010username\030\002 \001(\tR\010username\022\022\n\004role\030\004 \001(\t" +
+      "R\004role\022%\n\016minecraft_uuid\030\005 \001(\tR\rminecraf" +
+      "tUuid\022-\n\022minecraft_username\030\006 \001(\tR\021minec" +
+      "raftUsername\022\033\n\tlast_seen\030\010 \001(\003R\010lastSee" +
+      "n\022*\n\021total_playtime_ms\030\t \001(\003R\017totalPlayt" +
+      "imeMs\022\037\n\013last_server\030\n \001(\tR\nlastServer\0228" +
+      "\n\030punishments_issued_count\030\013 \001(\005R\026punish" +
+      "mentsIssuedCount\022\035\n\ncreated_at\030\014 \001(\003R\tcr" +
+      "eatedAt\022\035\n\nupdated_at\030\r \001(\003R\tupdatedAtJ\004" +
+      "\010\003\020\004J\004\010\007\020\010R\005emailR\013permissions\"\211\002\n!Minec" +
+      "raftStaffPermissionsResponse\022%\n\016minecraf" +
+      "t_uuid\030\001 \001(\tR\rminecraftUuid\022-\n\022minecraft" +
+      "_username\030\002 \001(\tR\021minecraftUsername\022%\n\016st" +
+      "aff_username\030\003 \001(\tR\rstaffUsername\022\031\n\010sta" +
+      "ff_id\030\004 \001(\tR\007staffId\022\035\n\nstaff_role\030\005 \001(\t" +
+      "R\tstaffRole\022 \n\013permissions\030\006 \003(\tR\013permis" +
+      "sionsJ\004\010\007\020\010R\005email\"\317\002\n\024InviteResultRespo" +
+      "nse\022\030\n\007message\030\001 \001(\tR\007message\022\030\n\007success" +
+      "\030\002 \003(\tR\007success\022B\n\006failed\030\003 \003(\0132*.modl.v" +
+      "1.InviteResultResponse.FailedInviteR\006fai" +
+      "led\022K\n\014invite_links\030\004 \003(\0132(.modl.v1.Invi" +
+      "teResultResponse.InviteLinkR\013inviteLinks" +
+      "\032<\n\014FailedInvite\022\024\n\005email\030\001 \001(\tR\005email\022\026" +
+      "\n\006reason\030\002 \001(\tR\006reason\0324\n\nInviteLink\022\024\n\005" +
+      "email\030\001 \001(\tR\005email\022\020\n\003url\030\002 \001(\tR\003url\"9\n\025" +
+      "Staff2faVerifyRequest\022 \n\005token\030\001 \001(\tB\n\272H" +
+      "\007r\005\020\001\030\200\001R\005token\"T\n\037Staff2faPendingApprov" +
+      "alResponse\022\016\n\002ip\030\001 \001(\tR\002ip\022!\n\014requested_" +
+      "at\030\002 \001(\003R\013requestedAt\"0\n\026Staff2faVerifyR" +
+      "esponse\022\026\n\006status\030\001 \001(\tR\006status\"\202\001\n\025Staf" +
+      "fMutationResponse\022\030\n\007message\030\001 \001(\tR\007mess" +
+      "age\022>\n\014staff_member\030\002 \001(\0132\026.modl.v1.Staf" +
+      "fResponseH\000R\013staffMember\210\001\001B\017\n\r_staff_me" +
+      "mber\"i\n\021StaffListResponse\022\026\n\006status\030\001 \001(" +
+      "\005R\006status\022<\n\005staff\030\002 \003(\0132&.modl.v1.Minec" +
+      "raftStaffSummaryResponseR\005staff\"\340\001\n\034Staf" +
+      "fPermissionsListResponse\022\026\n\006status\030\001 \001(\005" +
+      "R\006status\022N\n\004data\030\002 \001(\0132:.modl.v1.StaffPe" +
+      "rmissionsListResponse.StaffPermissionsDa" +
+      "taR\004data\032X\n\024StaffPermissionsData\022@\n\005staf" +
+      "f\030\001 \003(\0132*.modl.v1.MinecraftStaffPermissi" +
+      "onsResponseR\005staff\"~\n\037MinecraftStaffOper" +
+      "ationResponse\022\026\n\006status\030\001 \001(\005R\006status\022\030\n" +
+      "\007success\030\002 \001(\010R\007success\022\035\n\007message\030\003 \001(\t" +
+      "H\000R\007message\210\001\001B\n\n\010_message\"\210\002\n\014RoleRespo" +
+      "nse\022\016\n\002id\030\001 \001(\tR\002id\022\022\n\004name\030\002 \001(\tR\004name\022" +
       " \n\013description\030\003 \001(\tR\013description\022 \n\013per" +
       "missions\030\004 \003(\tR\013permissions\022\035\n\nis_defaul" +
       "t\030\005 \001(\010R\tisDefault\022\024\n\005order\030\006 \001(\005R\005order" +
-      "\0229\n\ncreated_at\030\007 \001(\0132\032.google.protobuf.T" +
-      "imestampR\tcreatedAt\0229\n\nupdated_at\030\010 \001(\0132" +
-      "\032.google.protobuf.TimestampR\tupdatedAt\"\256" +
-      "\001\n\031MinecraftRoleListResponse\022\026\n\006status\030\001" +
-      " \001(\005R\006status\022,\n\005roles\030\002 \003(\0132\026.modl.v1.Mi" +
-      "necraftRoleR\005roles\022K\n\022permission_catalog" +
-      "\030\003 \003(\0132\034.modl.v1.MinecraftPermissionR\021pe" +
-      "rmissionCatalog\"\257\001\n\023MinecraftPermission\022" +
-      "\016\n\002id\030\001 \001(\tR\002id\022\022\n\004name\030\002 \001(\tR\004name\022\032\n\010c" +
-      "ategory\030\003 \001(\tR\010category\022 \n\tparent_id\030\004 \001" +
-      "(\tH\000R\010parentId\210\001\001\022(\n\020super_admin_only\030\005 " +
-      "\001(\010R\016superAdminOnlyB\014\n\n_parent_id\"a\n\033Min" +
-      "ecraftRoleDetailResponse\022\026\n\006status\030\001 \001(\005" +
-      "R\006status\022*\n\004role\030\002 \001(\0132\026.modl.v1.Minecra" +
-      "ftRoleR\004role\"k\n\035MinecraftRoleMutationRes" +
-      "ponse\022\026\n\006status\030\001 \001(\005R\006status\022\030\n\007success" +
-      "\030\002 \001(\010R\007success\022\030\n\007message\030\003 \001(\tR\007messag" +
-      "e\"\216\003\n\023PermissionsResponse\022I\n\013permissions" +
-      "\030\001 \003(\0132\'.modl.v1.PermissionsResponse.Per" +
-      "missionR\013permissions\022L\n\ncategories\030\002 \003(\013" +
-      "2,.modl.v1.PermissionsResponse.Categorie" +
-      "sEntryR\ncategories\032=\n\017CategoriesEntry\022\020\n" +
-      "\003key\030\001 \001(\tR\003key\022\024\n\005value\030\002 \001(\tR\005value:\0028" +
-      "\001\032\236\001\n\nPermission\022\016\n\002id\030\001 \001(\tR\002id\022\022\n\004name" +
-      "\030\002 \001(\tR\004name\022 \n\013description\030\003 \001(\tR\013descr" +
-      "iption\022\032\n\010category\030\004 \001(\tR\010category\022 \n\tpa" +
-      "rent_id\030\005 \001(\tH\000R\010parentId\210\001\001B\014\n\n_parent_" +
-      "idB`\n\025gg.modl.proto.modl.v1B\nStaffProtoP" +
-      "\001\242\002\003MXX\252\002\007Modl.V1\312\002\007Modl\\V1\342\002\023Modl\\V1\\GP" +
-      "BMetadata\352\002\010Modl::V1b\006proto3"
+      "\022\035\n\nuser_count\030\007 \001(\005R\tuserCount\022\035\n\ncreat" +
+      "ed_at\030\010 \001(\003R\tcreatedAt\022\035\n\nupdated_at\030\t \001" +
+      "(\003R\tupdatedAt\"?\n\022RoleDetailResponse\022)\n\004r" +
+      "ole\030\001 \001(\0132\025.modl.v1.RoleResponseR\004role\"i" +
+      "\n\024RoleMutationResponse\022\030\n\007message\030\001 \001(\tR" +
+      "\007message\022.\n\004role\030\002 \001(\0132\025.modl.v1.RoleRes" +
+      "ponseH\000R\004role\210\001\001B\007\n\005_role\"D\n\025PanelRoleLi" +
+      "stResponse\022+\n\005roles\030\001 \003(\0132\025.modl.v1.Role" +
+      "ResponseR\005roles\"\242\002\n\rMinecraftRole\022\016\n\002id\030" +
+      "\001 \001(\tR\002id\022\022\n\004name\030\002 \001(\tR\004name\022 \n\013descrip" +
+      "tion\030\003 \001(\tR\013description\022 \n\013permissions\030\004" +
+      " \003(\tR\013permissions\022\035\n\nis_default\030\005 \001(\010R\ti" +
+      "sDefault\022\024\n\005order\030\006 \001(\005R\005order\0229\n\ncreate" +
+      "d_at\030\007 \001(\0132\032.google.protobuf.TimestampR\t" +
+      "createdAt\0229\n\nupdated_at\030\010 \001(\0132\032.google.p" +
+      "rotobuf.TimestampR\tupdatedAt\"\256\001\n\031Minecra" +
+      "ftRoleListResponse\022\026\n\006status\030\001 \001(\005R\006stat" +
+      "us\022,\n\005roles\030\002 \003(\0132\026.modl.v1.MinecraftRol" +
+      "eR\005roles\022K\n\022permission_catalog\030\003 \003(\0132\034.m" +
+      "odl.v1.MinecraftPermissionR\021permissionCa" +
+      "talog\"\257\001\n\023MinecraftPermission\022\016\n\002id\030\001 \001(" +
+      "\tR\002id\022\022\n\004name\030\002 \001(\tR\004name\022\032\n\010category\030\003 " +
+      "\001(\tR\010category\022 \n\tparent_id\030\004 \001(\tH\000R\010pare" +
+      "ntId\210\001\001\022(\n\020super_admin_only\030\005 \001(\010R\016super" +
+      "AdminOnlyB\014\n\n_parent_id\"a\n\033MinecraftRole" +
+      "DetailResponse\022\026\n\006status\030\001 \001(\005R\006status\022*" +
+      "\n\004role\030\002 \001(\0132\026.modl.v1.MinecraftRoleR\004ro" +
+      "le\"k\n\035MinecraftRoleMutationResponse\022\026\n\006s" +
+      "tatus\030\001 \001(\005R\006status\022\030\n\007success\030\002 \001(\010R\007su" +
+      "ccess\022\030\n\007message\030\003 \001(\tR\007message\"\216\003\n\023Perm" +
+      "issionsResponse\022I\n\013permissions\030\001 \003(\0132\'.m" +
+      "odl.v1.PermissionsResponse.PermissionR\013p" +
+      "ermissions\022L\n\ncategories\030\002 \003(\0132,.modl.v1" +
+      ".PermissionsResponse.CategoriesEntryR\nca" +
+      "tegories\032=\n\017CategoriesEntry\022\020\n\003key\030\001 \001(\t" +
+      "R\003key\022\024\n\005value\030\002 \001(\tR\005value:\0028\001\032\236\001\n\nPerm" +
+      "ission\022\016\n\002id\030\001 \001(\tR\002id\022\022\n\004name\030\002 \001(\tR\004na" +
+      "me\022 \n\013description\030\003 \001(\tR\013description\022\032\n\010" +
+      "category\030\004 \001(\tR\010category\022 \n\tparent_id\030\005 " +
+      "\001(\tH\000R\010parentId\210\001\001B\014\n\n_parent_id*t\n\017Staf" +
+      "fMemberKind\022!\n\035STAFF_MEMBER_KIND_UNSPECI" +
+      "FIED\020\000\022\034\n\030STAFF_MEMBER_KIND_ACTIVE\020\001\022 \n\034" +
+      "STAFF_MEMBER_KIND_INVITATION\020\002B`\n\025gg.mod" +
+      "l.proto.modl.v1B\nStaffProtoP\001\242\002\003MXX\252\002\007Mo" +
+      "dl.V1\312\002\007Modl\\V1\342\002\023Modl\\V1\\GPBMetadata\352\002\010" +
+      "Modl::V1b\006proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,
@@ -394,62 +371,56 @@ public final class StaffProto extends com.google.protobuf.GeneratedFile {
           com.buf.validate.ValidateProto.getDescriptor(),
           com.google.protobuf.TimestampProto.getDescriptor(),
         });
-    internal_static_modl_v1_CreateStaffRequest_descriptor =
-      getDescriptor().getMessageType(0);
-    internal_static_modl_v1_CreateStaffRequest_fieldAccessorTable = new
-      com.google.protobuf.GeneratedMessage.FieldAccessorTable(
-        internal_static_modl_v1_CreateStaffRequest_descriptor,
-        new java.lang.String[] { "Email", "Username", "Role", });
-    internal_static_modl_v1_UpdateStaffRequest_descriptor =
-      getDescriptor().getMessageType(1);
-    internal_static_modl_v1_UpdateStaffRequest_fieldAccessorTable = new
-      com.google.protobuf.GeneratedMessage.FieldAccessorTable(
-        internal_static_modl_v1_UpdateStaffRequest_descriptor,
-        new java.lang.String[] { "Email", "Role", });
     internal_static_modl_v1_UpdateStaffRoleRequest_descriptor =
-      getDescriptor().getMessageType(2);
+      getDescriptor().getMessageType(0);
     internal_static_modl_v1_UpdateStaffRoleRequest_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_UpdateStaffRoleRequest_descriptor,
         new java.lang.String[] { "Role", });
+    internal_static_modl_v1_MinecraftUpdateStaffRoleRequest_descriptor =
+      getDescriptor().getMessageType(1);
+    internal_static_modl_v1_MinecraftUpdateStaffRoleRequest_fieldAccessorTable = new
+      com.google.protobuf.GeneratedMessage.FieldAccessorTable(
+        internal_static_modl_v1_MinecraftUpdateStaffRoleRequest_descriptor,
+        new java.lang.String[] { "Role", "IssuerId", "Console", });
     internal_static_modl_v1_InviteStaffRequest_descriptor =
-      getDescriptor().getMessageType(3);
+      getDescriptor().getMessageType(2);
     internal_static_modl_v1_InviteStaffRequest_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_InviteStaffRequest_descriptor,
         new java.lang.String[] { "Email", "Emails", "Role", });
     internal_static_modl_v1_AcceptInvitationRequest_descriptor =
-      getDescriptor().getMessageType(4);
+      getDescriptor().getMessageType(3);
     internal_static_modl_v1_AcceptInvitationRequest_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_AcceptInvitationRequest_descriptor,
         new java.lang.String[] { "Token", "Password", });
     internal_static_modl_v1_AssignMinecraftPlayerRequest_descriptor =
-      getDescriptor().getMessageType(5);
+      getDescriptor().getMessageType(4);
     internal_static_modl_v1_AssignMinecraftPlayerRequest_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_AssignMinecraftPlayerRequest_descriptor,
         new java.lang.String[] { "MinecraftUuid", "MinecraftUsername", });
     internal_static_modl_v1_StaffDisconnectRequest_descriptor =
-      getDescriptor().getMessageType(6);
+      getDescriptor().getMessageType(5);
     internal_static_modl_v1_StaffDisconnectRequest_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_StaffDisconnectRequest_descriptor,
-        new java.lang.String[] { "MinecraftUuid", "SessionDurationMs", });
+        new java.lang.String[] { "MinecraftUuid", });
     internal_static_modl_v1_RoleRequest_descriptor =
-      getDescriptor().getMessageType(7);
+      getDescriptor().getMessageType(6);
     internal_static_modl_v1_RoleRequest_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_RoleRequest_descriptor,
         new java.lang.String[] { "Name", "Description", "Permissions", });
     internal_static_modl_v1_UpdateRolePermissionsRequest_descriptor =
-      getDescriptor().getMessageType(8);
+      getDescriptor().getMessageType(7);
     internal_static_modl_v1_UpdateRolePermissionsRequest_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_UpdateRolePermissionsRequest_descriptor,
-        new java.lang.String[] { "Permissions", });
+        new java.lang.String[] { "Permissions", "IssuerId", "Console", });
     internal_static_modl_v1_ReorderRolesRequest_descriptor =
-      getDescriptor().getMessageType(9);
+      getDescriptor().getMessageType(8);
     internal_static_modl_v1_ReorderRolesRequest_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_ReorderRolesRequest_descriptor,
@@ -460,50 +431,32 @@ public final class StaffProto extends com.google.protobuf.GeneratedFile {
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_ReorderRolesRequest_RoleOrderItem_descriptor,
         new java.lang.String[] { "Id", "Order", });
-    internal_static_modl_v1_CheckUsernameResponse_descriptor =
-      getDescriptor().getMessageType(10);
-    internal_static_modl_v1_CheckUsernameResponse_fieldAccessorTable = new
-      com.google.protobuf.GeneratedMessage.FieldAccessorTable(
-        internal_static_modl_v1_CheckUsernameResponse_descriptor,
-        new java.lang.String[] { "Exists", });
     internal_static_modl_v1_StaffResponse_descriptor =
-      getDescriptor().getMessageType(11);
+      getDescriptor().getMessageType(9);
     internal_static_modl_v1_StaffResponse_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_StaffResponse_descriptor,
-        new java.lang.String[] { "Id", "Email", "Username", "Role", "Status", "AssignedMinecraftUuid", "AssignedMinecraftUsername", "CreatedAt", });
+        new java.lang.String[] { "Id", "Email", "Username", "Role", "AssignedMinecraftUuid", "AssignedMinecraftUsername", "CreatedAt", "Kind", });
     internal_static_modl_v1_PanelStaffListResponse_descriptor =
-      getDescriptor().getMessageType(12);
+      getDescriptor().getMessageType(10);
     internal_static_modl_v1_PanelStaffListResponse_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_PanelStaffListResponse_descriptor,
         new java.lang.String[] { "Staff", });
     internal_static_modl_v1_MinecraftStaffSummaryResponse_descriptor =
-      getDescriptor().getMessageType(13);
+      getDescriptor().getMessageType(11);
     internal_static_modl_v1_MinecraftStaffSummaryResponse_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_MinecraftStaffSummaryResponse_descriptor,
-        new java.lang.String[] { "Id", "Username", "Email", "Role", "MinecraftUuid", "MinecraftUsername", "Permissions", "LastSeen", "TotalPlaytimeMs", "LastServer", "PunishmentsIssuedCount", "CreatedAt", "UpdatedAt", });
+        new java.lang.String[] { "Id", "Username", "Role", "MinecraftUuid", "MinecraftUsername", "LastSeen", "TotalPlaytimeMs", "LastServer", "PunishmentsIssuedCount", "CreatedAt", "UpdatedAt", });
     internal_static_modl_v1_MinecraftStaffPermissionsResponse_descriptor =
-      getDescriptor().getMessageType(14);
+      getDescriptor().getMessageType(12);
     internal_static_modl_v1_MinecraftStaffPermissionsResponse_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_MinecraftStaffPermissionsResponse_descriptor,
-        new java.lang.String[] { "MinecraftUuid", "MinecraftUsername", "StaffUsername", "StaffId", "StaffRole", "Permissions", "Email", });
-    internal_static_modl_v1_AvailablePlayerResponse_descriptor =
-      getDescriptor().getMessageType(15);
-    internal_static_modl_v1_AvailablePlayerResponse_fieldAccessorTable = new
-      com.google.protobuf.GeneratedMessage.FieldAccessorTable(
-        internal_static_modl_v1_AvailablePlayerResponse_descriptor,
-        new java.lang.String[] { "Uuid", "Username", });
-    internal_static_modl_v1_AvailablePlayersResponse_descriptor =
-      getDescriptor().getMessageType(16);
-    internal_static_modl_v1_AvailablePlayersResponse_fieldAccessorTable = new
-      com.google.protobuf.GeneratedMessage.FieldAccessorTable(
-        internal_static_modl_v1_AvailablePlayersResponse_descriptor,
-        new java.lang.String[] { "Players", });
+        new java.lang.String[] { "MinecraftUuid", "MinecraftUsername", "StaffUsername", "StaffId", "StaffRole", "Permissions", });
     internal_static_modl_v1_InviteResultResponse_descriptor =
-      getDescriptor().getMessageType(17);
+      getDescriptor().getMessageType(13);
     internal_static_modl_v1_InviteResultResponse_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_InviteResultResponse_descriptor,
@@ -521,37 +474,37 @@ public final class StaffProto extends com.google.protobuf.GeneratedFile {
         internal_static_modl_v1_InviteResultResponse_InviteLink_descriptor,
         new java.lang.String[] { "Email", "Url", });
     internal_static_modl_v1_Staff2faVerifyRequest_descriptor =
-      getDescriptor().getMessageType(18);
+      getDescriptor().getMessageType(14);
     internal_static_modl_v1_Staff2faVerifyRequest_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_Staff2faVerifyRequest_descriptor,
         new java.lang.String[] { "Token", });
     internal_static_modl_v1_Staff2faPendingApprovalResponse_descriptor =
-      getDescriptor().getMessageType(19);
+      getDescriptor().getMessageType(15);
     internal_static_modl_v1_Staff2faPendingApprovalResponse_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_Staff2faPendingApprovalResponse_descriptor,
         new java.lang.String[] { "Ip", "RequestedAt", });
     internal_static_modl_v1_Staff2faVerifyResponse_descriptor =
-      getDescriptor().getMessageType(20);
+      getDescriptor().getMessageType(16);
     internal_static_modl_v1_Staff2faVerifyResponse_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_Staff2faVerifyResponse_descriptor,
         new java.lang.String[] { "Status", });
     internal_static_modl_v1_StaffMutationResponse_descriptor =
-      getDescriptor().getMessageType(21);
+      getDescriptor().getMessageType(17);
     internal_static_modl_v1_StaffMutationResponse_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_StaffMutationResponse_descriptor,
         new java.lang.String[] { "Message", "StaffMember", });
     internal_static_modl_v1_StaffListResponse_descriptor =
-      getDescriptor().getMessageType(22);
+      getDescriptor().getMessageType(18);
     internal_static_modl_v1_StaffListResponse_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_StaffListResponse_descriptor,
         new java.lang.String[] { "Status", "Staff", });
     internal_static_modl_v1_StaffPermissionsListResponse_descriptor =
-      getDescriptor().getMessageType(23);
+      getDescriptor().getMessageType(19);
     internal_static_modl_v1_StaffPermissionsListResponse_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_StaffPermissionsListResponse_descriptor,
@@ -563,67 +516,67 @@ public final class StaffProto extends com.google.protobuf.GeneratedFile {
         internal_static_modl_v1_StaffPermissionsListResponse_StaffPermissionsData_descriptor,
         new java.lang.String[] { "Staff", });
     internal_static_modl_v1_MinecraftStaffOperationResponse_descriptor =
-      getDescriptor().getMessageType(24);
+      getDescriptor().getMessageType(20);
     internal_static_modl_v1_MinecraftStaffOperationResponse_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_MinecraftStaffOperationResponse_descriptor,
         new java.lang.String[] { "Status", "Success", "Message", });
     internal_static_modl_v1_RoleResponse_descriptor =
-      getDescriptor().getMessageType(25);
+      getDescriptor().getMessageType(21);
     internal_static_modl_v1_RoleResponse_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_RoleResponse_descriptor,
         new java.lang.String[] { "Id", "Name", "Description", "Permissions", "IsDefault", "Order", "UserCount", "CreatedAt", "UpdatedAt", });
     internal_static_modl_v1_RoleDetailResponse_descriptor =
-      getDescriptor().getMessageType(26);
+      getDescriptor().getMessageType(22);
     internal_static_modl_v1_RoleDetailResponse_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_RoleDetailResponse_descriptor,
         new java.lang.String[] { "Role", });
     internal_static_modl_v1_RoleMutationResponse_descriptor =
-      getDescriptor().getMessageType(27);
+      getDescriptor().getMessageType(23);
     internal_static_modl_v1_RoleMutationResponse_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_RoleMutationResponse_descriptor,
         new java.lang.String[] { "Message", "Role", });
     internal_static_modl_v1_PanelRoleListResponse_descriptor =
-      getDescriptor().getMessageType(28);
+      getDescriptor().getMessageType(24);
     internal_static_modl_v1_PanelRoleListResponse_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_PanelRoleListResponse_descriptor,
         new java.lang.String[] { "Roles", });
     internal_static_modl_v1_MinecraftRole_descriptor =
-      getDescriptor().getMessageType(29);
+      getDescriptor().getMessageType(25);
     internal_static_modl_v1_MinecraftRole_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_MinecraftRole_descriptor,
         new java.lang.String[] { "Id", "Name", "Description", "Permissions", "IsDefault", "Order", "CreatedAt", "UpdatedAt", });
     internal_static_modl_v1_MinecraftRoleListResponse_descriptor =
-      getDescriptor().getMessageType(30);
+      getDescriptor().getMessageType(26);
     internal_static_modl_v1_MinecraftRoleListResponse_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_MinecraftRoleListResponse_descriptor,
         new java.lang.String[] { "Status", "Roles", "PermissionCatalog", });
     internal_static_modl_v1_MinecraftPermission_descriptor =
-      getDescriptor().getMessageType(31);
+      getDescriptor().getMessageType(27);
     internal_static_modl_v1_MinecraftPermission_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_MinecraftPermission_descriptor,
         new java.lang.String[] { "Id", "Name", "Category", "ParentId", "SuperAdminOnly", });
     internal_static_modl_v1_MinecraftRoleDetailResponse_descriptor =
-      getDescriptor().getMessageType(32);
+      getDescriptor().getMessageType(28);
     internal_static_modl_v1_MinecraftRoleDetailResponse_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_MinecraftRoleDetailResponse_descriptor,
         new java.lang.String[] { "Status", "Role", });
     internal_static_modl_v1_MinecraftRoleMutationResponse_descriptor =
-      getDescriptor().getMessageType(33);
+      getDescriptor().getMessageType(29);
     internal_static_modl_v1_MinecraftRoleMutationResponse_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_MinecraftRoleMutationResponse_descriptor,
         new java.lang.String[] { "Status", "Success", "Message", });
     internal_static_modl_v1_PermissionsResponse_descriptor =
-      getDescriptor().getMessageType(34);
+      getDescriptor().getMessageType(30);
     internal_static_modl_v1_PermissionsResponse_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_PermissionsResponse_descriptor,

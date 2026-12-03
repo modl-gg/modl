@@ -65,21 +65,6 @@ message PunishmentAnalyticsResponse {
   }
 }
 
-message AuditLogsAnalyticsResponse {
-  repeated LevelCount by_level = 1;
-  repeated HourlyCount hourly_trend = 2;
-
-  message LevelCount {
-    string level = 1;
-    int32 count = 2;
-  }
-
-  message HourlyCount {
-    string hour = 1;
-    int32 count = 2;
-  }
-}
-
 message PlayerActivityResponse {
   repeated DailyCount new_players_trend = 1;
   repeated CountryCount logins_by_country = 2;
@@ -96,7 +81,8 @@ message PlayerActivityResponse {
   }
 
   message SuspiciousActivity {
-    int32 proxy_count = 1;
+    reserved 1;
+    reserved "proxy_count";
     int32 hosting_count = 2;
     int32 vpn_yes_count = 3;
     int32 vpn_no_count = 4;

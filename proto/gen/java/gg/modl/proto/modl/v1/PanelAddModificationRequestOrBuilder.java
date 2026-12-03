@@ -66,4 +66,19 @@ public interface PanelAddModificationRequestOrBuilder extends
    */
   com.google.protobuf.ByteString
       getAppealTicketIdBytes();
+
+  /**
+   * <code>optional .modl.v1.AddReplyRequest appeal_reply = 7 [json_name = "appealReply"];</code>
+   * @return Whether the appealReply field is set.
+   */
+  boolean hasAppealReply();
+  /**
+   * <code>optional .modl.v1.AddReplyRequest appeal_reply = 7 [json_name = "appealReply"];</code>
+   * @return The appealReply.
+   */
+  gg.modl.proto.modl.v1.AddReplyRequest getAppealReply();
+  /**
+   * <code>optional .modl.v1.AddReplyRequest appeal_reply = 7 [json_name = "appealReply"];</code>
+   */
+  gg.modl.proto.modl.v1.AddReplyRequestOrBuilder getAppealReplyOrBuilder();
 }

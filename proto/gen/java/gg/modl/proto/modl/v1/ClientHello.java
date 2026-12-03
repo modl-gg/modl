@@ -29,9 +29,7 @@ private static final long serialVersionUID = 0L;
   }
   private ClientHello() {
     clientKind_ = 0;
-    serverId_ = "";
     serverName_ = "";
-    tenantId_ = "";
     supportedTopics_ = emptyIntList();
     serverInstanceId_ = "";
     sessionKey_ = "";
@@ -87,53 +85,6 @@ private static final long serialVersionUID = 0L;
     return protocolVersion_;
   }
 
-  public static final int SERVER_ID_FIELD_NUMBER = 3;
-  @SuppressWarnings("serial")
-  private volatile java.lang.Object serverId_ = "";
-  /**
-   * <code>optional string server_id = 3 [json_name = "serverId"];</code>
-   * @return Whether the serverId field is set.
-   */
-  @java.lang.Override
-  public boolean hasServerId() {
-    return ((bitField0_ & 0x00000001) != 0);
-  }
-  /**
-   * <code>optional string server_id = 3 [json_name = "serverId"];</code>
-   * @return The serverId.
-   */
-  @java.lang.Override
-  public java.lang.String getServerId() {
-    java.lang.Object ref = serverId_;
-    if (ref instanceof java.lang.String) {
-      return (java.lang.String) ref;
-    } else {
-      com.google.protobuf.ByteString bs = 
-          (com.google.protobuf.ByteString) ref;
-      java.lang.String s = bs.toStringUtf8();
-      serverId_ = s;
-      return s;
-    }
-  }
-  /**
-   * <code>optional string server_id = 3 [json_name = "serverId"];</code>
-   * @return The bytes for serverId.
-   */
-  @java.lang.Override
-  public com.google.protobuf.ByteString
-      getServerIdBytes() {
-    java.lang.Object ref = serverId_;
-    if (ref instanceof java.lang.String) {
-      com.google.protobuf.ByteString b = 
-          com.google.protobuf.ByteString.copyFromUtf8(
-              (java.lang.String) ref);
-      serverId_ = b;
-      return b;
-    } else {
-      return (com.google.protobuf.ByteString) ref;
-    }
-  }
-
   public static final int SERVER_NAME_FIELD_NUMBER = 4;
   @SuppressWarnings("serial")
   private volatile java.lang.Object serverName_ = "";
@@ -143,7 +94,7 @@ private static final long serialVersionUID = 0L;
    */
   @java.lang.Override
   public boolean hasServerName() {
-    return ((bitField0_ & 0x00000002) != 0);
+    return ((bitField0_ & 0x00000001) != 0);
   }
   /**
    * <code>optional string server_name = 4 [json_name = "serverName"];</code>
@@ -175,53 +126,6 @@ private static final long serialVersionUID = 0L;
           com.google.protobuf.ByteString.copyFromUtf8(
               (java.lang.String) ref);
       serverName_ = b;
-      return b;
-    } else {
-      return (com.google.protobuf.ByteString) ref;
-    }
-  }
-
-  public static final int TENANT_ID_FIELD_NUMBER = 5;
-  @SuppressWarnings("serial")
-  private volatile java.lang.Object tenantId_ = "";
-  /**
-   * <code>optional string tenant_id = 5 [json_name = "tenantId"];</code>
-   * @return Whether the tenantId field is set.
-   */
-  @java.lang.Override
-  public boolean hasTenantId() {
-    return ((bitField0_ & 0x00000004) != 0);
-  }
-  /**
-   * <code>optional string tenant_id = 5 [json_name = "tenantId"];</code>
-   * @return The tenantId.
-   */
-  @java.lang.Override
-  public java.lang.String getTenantId() {
-    java.lang.Object ref = tenantId_;
-    if (ref instanceof java.lang.String) {
-      return (java.lang.String) ref;
-    } else {
-      com.google.protobuf.ByteString bs = 
-          (com.google.protobuf.ByteString) ref;
-      java.lang.String s = bs.toStringUtf8();
-      tenantId_ = s;
-      return s;
-    }
-  }
-  /**
-   * <code>optional string tenant_id = 5 [json_name = "tenantId"];</code>
-   * @return The bytes for tenantId.
-   */
-  @java.lang.Override
-  public com.google.protobuf.ByteString
-      getTenantIdBytes() {
-    java.lang.Object ref = tenantId_;
-    if (ref instanceof java.lang.String) {
-      com.google.protobuf.ByteString b = 
-          com.google.protobuf.ByteString.copyFromUtf8(
-              (java.lang.String) ref);
-      tenantId_ = b;
       return b;
     } else {
       return (com.google.protobuf.ByteString) ref;
@@ -291,24 +195,14 @@ private static final long serialVersionUID = 0L;
   @SuppressWarnings("serial")
   private volatile java.lang.Object serverInstanceId_ = "";
   /**
-   * <pre>
-   * Identifies this plugin process for hybrid presence. Backends use it to
-   * isolate ordering between multiple server instances for the same tenant.
-   * </pre>
-   *
    * <code>optional string server_instance_id = 7 [json_name = "serverInstanceId"];</code>
    * @return Whether the serverInstanceId field is set.
    */
   @java.lang.Override
   public boolean hasServerInstanceId() {
-    return ((bitField0_ & 0x00000008) != 0);
+    return ((bitField0_ & 0x00000002) != 0);
   }
   /**
-   * <pre>
-   * Identifies this plugin process for hybrid presence. Backends use it to
-   * isolate ordering between multiple server instances for the same tenant.
-   * </pre>
-   *
    * <code>optional string server_instance_id = 7 [json_name = "serverInstanceId"];</code>
    * @return The serverInstanceId.
    */
@@ -326,11 +220,6 @@ private static final long serialVersionUID = 0L;
     }
   }
   /**
-   * <pre>
-   * Identifies this plugin process for hybrid presence. Backends use it to
-   * isolate ordering between multiple server instances for the same tenant.
-   * </pre>
-   *
    * <code>optional string server_instance_id = 7 [json_name = "serverInstanceId"];</code>
    * @return The bytes for serverInstanceId.
    */
@@ -358,7 +247,7 @@ private static final long serialVersionUID = 0L;
    */
   @java.lang.Override
   public boolean hasSessionKey() {
-    return ((bitField0_ & 0x00000010) != 0);
+    return ((bitField0_ & 0x00000004) != 0);
   }
   /**
    * <code>optional string session_key = 8 [json_name = "sessionKey"];</code>
@@ -423,7 +312,7 @@ private static final long serialVersionUID = 0L;
    */
   @java.lang.Override
   public boolean hasPluginVersion() {
-    return ((bitField0_ & 0x00000020) != 0);
+    return ((bitField0_ & 0x00000008) != 0);
   }
   /**
    * <code>optional string plugin_version = 10 [json_name = "pluginVersion", (.buf.validate.field) = { ... }</code>
@@ -483,13 +372,7 @@ private static final long serialVersionUID = 0L;
       output.writeUInt32(2, protocolVersion_);
     }
     if (((bitField0_ & 0x00000001) != 0)) {
-      com.google.protobuf.GeneratedMessage.writeString(output, 3, serverId_);
-    }
-    if (((bitField0_ & 0x00000002) != 0)) {
       com.google.protobuf.GeneratedMessage.writeString(output, 4, serverName_);
-    }
-    if (((bitField0_ & 0x00000004) != 0)) {
-      com.google.protobuf.GeneratedMessage.writeString(output, 5, tenantId_);
     }
     if (getSupportedTopicsList().size() > 0) {
       output.writeUInt32NoTag(50);
@@ -498,16 +381,16 @@ private static final long serialVersionUID = 0L;
     for (int i = 0; i < supportedTopics_.size(); i++) {
       output.writeEnumNoTag(supportedTopics_.getInt(i));
     }
-    if (((bitField0_ & 0x00000008) != 0)) {
+    if (((bitField0_ & 0x00000002) != 0)) {
       com.google.protobuf.GeneratedMessage.writeString(output, 7, serverInstanceId_);
     }
-    if (((bitField0_ & 0x00000010) != 0)) {
+    if (((bitField0_ & 0x00000004) != 0)) {
       com.google.protobuf.GeneratedMessage.writeString(output, 8, sessionKey_);
     }
     if (serverRole_ != gg.modl.proto.modl.v1.ServerRole.SERVER_ROLE_UNSPECIFIED.getNumber()) {
       output.writeEnum(9, serverRole_);
     }
-    if (((bitField0_ & 0x00000020) != 0)) {
+    if (((bitField0_ & 0x00000008) != 0)) {
       com.google.protobuf.GeneratedMessage.writeString(output, 10, pluginVersion_);
     }
     getUnknownFields().writeTo(output);
@@ -523,13 +406,7 @@ private static final long serialVersionUID = 0L;
         .computeUInt32Size(2, protocolVersion_);
     }
     if (((bitField0_ & 0x00000001) != 0)) {
-      size += com.google.protobuf.GeneratedMessage.computeStringSize(3, serverId_);
-    }
-    if (((bitField0_ & 0x00000002) != 0)) {
       size += com.google.protobuf.GeneratedMessage.computeStringSize(4, serverName_);
-    }
-    if (((bitField0_ & 0x00000004) != 0)) {
-      size += com.google.protobuf.GeneratedMessage.computeStringSize(5, tenantId_);
     }
     {
       int dataSize = 0;
@@ -543,17 +420,17 @@ private static final long serialVersionUID = 0L;
           .computeUInt32SizeNoTag(dataSize);
       }supportedTopicsMemoizedSerializedSize = dataSize;
     }
-    if (((bitField0_ & 0x00000008) != 0)) {
+    if (((bitField0_ & 0x00000002) != 0)) {
       size += com.google.protobuf.GeneratedMessage.computeStringSize(7, serverInstanceId_);
     }
-    if (((bitField0_ & 0x00000010) != 0)) {
+    if (((bitField0_ & 0x00000004) != 0)) {
       size += com.google.protobuf.GeneratedMessage.computeStringSize(8, sessionKey_);
     }
     if (serverRole_ != gg.modl.proto.modl.v1.ServerRole.SERVER_ROLE_UNSPECIFIED.getNumber()) {
       size += com.google.protobuf.CodedOutputStream
         .computeEnumSize(9, serverRole_);
     }
-    if (((bitField0_ & 0x00000020) != 0)) {
+    if (((bitField0_ & 0x00000008) != 0)) {
       size += com.google.protobuf.GeneratedMessage.computeStringSize(10, pluginVersion_);
     }
     return size;
@@ -583,20 +460,10 @@ private static final long serialVersionUID = 0L;
     if (clientKind_ != other.clientKind_) return false;
     if (getProtocolVersion()
         != other.getProtocolVersion()) return false;
-    if (hasServerId() != other.hasServerId()) return false;
-    if (hasServerId()) {
-      if (!getServerId()
-          .equals(other.getServerId())) return false;
-    }
     if (hasServerName() != other.hasServerName()) return false;
     if (hasServerName()) {
       if (!getServerName()
           .equals(other.getServerName())) return false;
-    }
-    if (hasTenantId() != other.hasTenantId()) return false;
-    if (hasTenantId()) {
-      if (!getTenantId()
-          .equals(other.getTenantId())) return false;
     }
     if (!supportedTopics_.equals(other.supportedTopics_)) return false;
     if (hasServerInstanceId() != other.hasServerInstanceId()) return false;
@@ -630,17 +497,9 @@ private static final long serialVersionUID = 0L;
     hash = (53 * hash) + clientKind_;
     hash = (37 * hash) + PROTOCOL_VERSION_FIELD_NUMBER;
     hash = (53 * hash) + getProtocolVersion();
-    if (hasServerId()) {
-      hash = (37 * hash) + SERVER_ID_FIELD_NUMBER;
-      hash = (53 * hash) + getServerId().hashCode();
-    }
     if (hasServerName()) {
       hash = (37 * hash) + SERVER_NAME_FIELD_NUMBER;
       hash = (53 * hash) + getServerName().hashCode();
-    }
-    if (hasTenantId()) {
-      hash = (37 * hash) + TENANT_ID_FIELD_NUMBER;
-      hash = (53 * hash) + getTenantId().hashCode();
     }
     if (getSupportedTopicsCount() > 0) {
       hash = (37 * hash) + SUPPORTED_TOPICS_FIELD_NUMBER;
@@ -793,9 +652,7 @@ private static final long serialVersionUID = 0L;
       bitField0_ = 0;
       clientKind_ = 0;
       protocolVersion_ = 0;
-      serverId_ = "";
       serverName_ = "";
-      tenantId_ = "";
       supportedTopics_ = emptyIntList();
       serverInstanceId_ = "";
       sessionKey_ = "";
@@ -842,35 +699,27 @@ private static final long serialVersionUID = 0L;
       }
       int to_bitField0_ = 0;
       if (((from_bitField0_ & 0x00000004) != 0)) {
-        result.serverId_ = serverId_;
+        result.serverName_ = serverName_;
         to_bitField0_ |= 0x00000001;
       }
       if (((from_bitField0_ & 0x00000008) != 0)) {
-        result.serverName_ = serverName_;
-        to_bitField0_ |= 0x00000002;
-      }
-      if (((from_bitField0_ & 0x00000010) != 0)) {
-        result.tenantId_ = tenantId_;
-        to_bitField0_ |= 0x00000004;
-      }
-      if (((from_bitField0_ & 0x00000020) != 0)) {
         supportedTopics_.makeImmutable();
         result.supportedTopics_ = supportedTopics_;
       }
-      if (((from_bitField0_ & 0x00000040) != 0)) {
+      if (((from_bitField0_ & 0x00000010) != 0)) {
         result.serverInstanceId_ = serverInstanceId_;
-        to_bitField0_ |= 0x00000008;
+        to_bitField0_ |= 0x00000002;
       }
-      if (((from_bitField0_ & 0x00000080) != 0)) {
+      if (((from_bitField0_ & 0x00000020) != 0)) {
         result.sessionKey_ = sessionKey_;
-        to_bitField0_ |= 0x00000010;
+        to_bitField0_ |= 0x00000004;
       }
-      if (((from_bitField0_ & 0x00000100) != 0)) {
+      if (((from_bitField0_ & 0x00000040) != 0)) {
         result.serverRole_ = serverRole_;
       }
-      if (((from_bitField0_ & 0x00000200) != 0)) {
+      if (((from_bitField0_ & 0x00000080) != 0)) {
         result.pluginVersion_ = pluginVersion_;
-        to_bitField0_ |= 0x00000020;
+        to_bitField0_ |= 0x00000008;
       }
       result.bitField0_ |= to_bitField0_;
     }
@@ -893,26 +742,16 @@ private static final long serialVersionUID = 0L;
       if (other.getProtocolVersion() != 0) {
         setProtocolVersion(other.getProtocolVersion());
       }
-      if (other.hasServerId()) {
-        serverId_ = other.serverId_;
-        bitField0_ |= 0x00000004;
-        onChanged();
-      }
       if (other.hasServerName()) {
         serverName_ = other.serverName_;
-        bitField0_ |= 0x00000008;
-        onChanged();
-      }
-      if (other.hasTenantId()) {
-        tenantId_ = other.tenantId_;
-        bitField0_ |= 0x00000010;
+        bitField0_ |= 0x00000004;
         onChanged();
       }
       if (!other.supportedTopics_.isEmpty()) {
         if (supportedTopics_.isEmpty()) {
           supportedTopics_ = other.supportedTopics_;
           supportedTopics_.makeImmutable();
-          bitField0_ |= 0x00000020;
+          bitField0_ |= 0x00000008;
         } else {
           ensureSupportedTopicsIsMutable();
           supportedTopics_.addAll(other.supportedTopics_);
@@ -921,12 +760,12 @@ private static final long serialVersionUID = 0L;
       }
       if (other.hasServerInstanceId()) {
         serverInstanceId_ = other.serverInstanceId_;
-        bitField0_ |= 0x00000040;
+        bitField0_ |= 0x00000010;
         onChanged();
       }
       if (other.hasSessionKey()) {
         sessionKey_ = other.sessionKey_;
-        bitField0_ |= 0x00000080;
+        bitField0_ |= 0x00000020;
         onChanged();
       }
       if (other.serverRole_ != 0) {
@@ -934,7 +773,7 @@ private static final long serialVersionUID = 0L;
       }
       if (other.hasPluginVersion()) {
         pluginVersion_ = other.pluginVersion_;
-        bitField0_ |= 0x00000200;
+        bitField0_ |= 0x00000080;
         onChanged();
       }
       this.mergeUnknownFields(other.getUnknownFields());
@@ -971,21 +810,11 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000002;
               break;
             } // case 16
-            case 26: {
-              serverId_ = input.readStringRequireUtf8();
-              bitField0_ |= 0x00000004;
-              break;
-            } // case 26
             case 34: {
               serverName_ = input.readStringRequireUtf8();
-              bitField0_ |= 0x00000008;
+              bitField0_ |= 0x00000004;
               break;
             } // case 34
-            case 42: {
-              tenantId_ = input.readStringRequireUtf8();
-              bitField0_ |= 0x00000010;
-              break;
-            } // case 42
             case 48: {
               int tmpRaw = input.readEnum();
               ensureSupportedTopicsIsMutable();
@@ -1004,22 +833,22 @@ private static final long serialVersionUID = 0L;
             } // case 50
             case 58: {
               serverInstanceId_ = input.readStringRequireUtf8();
-              bitField0_ |= 0x00000040;
+              bitField0_ |= 0x00000010;
               break;
             } // case 58
             case 66: {
               sessionKey_ = input.readStringRequireUtf8();
-              bitField0_ |= 0x00000080;
+              bitField0_ |= 0x00000020;
               break;
             } // case 66
             case 72: {
               serverRole_ = input.readEnum();
-              bitField0_ |= 0x00000100;
+              bitField0_ |= 0x00000040;
               break;
             } // case 72
             case 82: {
               pluginVersion_ = input.readStringRequireUtf8();
-              bitField0_ |= 0x00000200;
+              bitField0_ |= 0x00000080;
               break;
             } // case 82
             default: {
@@ -1123,92 +952,13 @@ private static final long serialVersionUID = 0L;
       return this;
     }
 
-    private java.lang.Object serverId_ = "";
-    /**
-     * <code>optional string server_id = 3 [json_name = "serverId"];</code>
-     * @return Whether the serverId field is set.
-     */
-    public boolean hasServerId() {
-      return ((bitField0_ & 0x00000004) != 0);
-    }
-    /**
-     * <code>optional string server_id = 3 [json_name = "serverId"];</code>
-     * @return The serverId.
-     */
-    public java.lang.String getServerId() {
-      java.lang.Object ref = serverId_;
-      if (!(ref instanceof java.lang.String)) {
-        com.google.protobuf.ByteString bs =
-            (com.google.protobuf.ByteString) ref;
-        java.lang.String s = bs.toStringUtf8();
-        serverId_ = s;
-        return s;
-      } else {
-        return (java.lang.String) ref;
-      }
-    }
-    /**
-     * <code>optional string server_id = 3 [json_name = "serverId"];</code>
-     * @return The bytes for serverId.
-     */
-    public com.google.protobuf.ByteString
-        getServerIdBytes() {
-      java.lang.Object ref = serverId_;
-      if (ref instanceof String) {
-        com.google.protobuf.ByteString b = 
-            com.google.protobuf.ByteString.copyFromUtf8(
-                (java.lang.String) ref);
-        serverId_ = b;
-        return b;
-      } else {
-        return (com.google.protobuf.ByteString) ref;
-      }
-    }
-    /**
-     * <code>optional string server_id = 3 [json_name = "serverId"];</code>
-     * @param value The serverId to set.
-     * @return This builder for chaining.
-     */
-    public Builder setServerId(
-        java.lang.String value) {
-      java.util.Objects.requireNonNull(value);
-      serverId_ = value;
-      bitField0_ |= 0x00000004;
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>optional string server_id = 3 [json_name = "serverId"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearServerId() {
-      serverId_ = getDefaultInstance().getServerId();
-      bitField0_ = (bitField0_ & ~0x00000004);
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>optional string server_id = 3 [json_name = "serverId"];</code>
-     * @param value The bytes for serverId to set.
-     * @return This builder for chaining.
-     */
-    public Builder setServerIdBytes(
-        com.google.protobuf.ByteString value) {
-      java.util.Objects.requireNonNull(value);
-      checkByteStringIsUtf8(value);
-      serverId_ = value;
-      bitField0_ |= 0x00000004;
-      onChanged();
-      return this;
-    }
-
     private java.lang.Object serverName_ = "";
     /**
      * <code>optional string server_name = 4 [json_name = "serverName"];</code>
      * @return Whether the serverName field is set.
      */
     public boolean hasServerName() {
-      return ((bitField0_ & 0x00000008) != 0);
+      return ((bitField0_ & 0x00000004) != 0);
     }
     /**
      * <code>optional string server_name = 4 [json_name = "serverName"];</code>
@@ -1252,7 +1002,7 @@ private static final long serialVersionUID = 0L;
         java.lang.String value) {
       java.util.Objects.requireNonNull(value);
       serverName_ = value;
-      bitField0_ |= 0x00000008;
+      bitField0_ |= 0x00000004;
       onChanged();
       return this;
     }
@@ -1262,7 +1012,7 @@ private static final long serialVersionUID = 0L;
      */
     public Builder clearServerName() {
       serverName_ = getDefaultInstance().getServerName();
-      bitField0_ = (bitField0_ & ~0x00000008);
+      bitField0_ = (bitField0_ & ~0x00000004);
       onChanged();
       return this;
     }
@@ -1276,86 +1026,7 @@ private static final long serialVersionUID = 0L;
       java.util.Objects.requireNonNull(value);
       checkByteStringIsUtf8(value);
       serverName_ = value;
-      bitField0_ |= 0x00000008;
-      onChanged();
-      return this;
-    }
-
-    private java.lang.Object tenantId_ = "";
-    /**
-     * <code>optional string tenant_id = 5 [json_name = "tenantId"];</code>
-     * @return Whether the tenantId field is set.
-     */
-    public boolean hasTenantId() {
-      return ((bitField0_ & 0x00000010) != 0);
-    }
-    /**
-     * <code>optional string tenant_id = 5 [json_name = "tenantId"];</code>
-     * @return The tenantId.
-     */
-    public java.lang.String getTenantId() {
-      java.lang.Object ref = tenantId_;
-      if (!(ref instanceof java.lang.String)) {
-        com.google.protobuf.ByteString bs =
-            (com.google.protobuf.ByteString) ref;
-        java.lang.String s = bs.toStringUtf8();
-        tenantId_ = s;
-        return s;
-      } else {
-        return (java.lang.String) ref;
-      }
-    }
-    /**
-     * <code>optional string tenant_id = 5 [json_name = "tenantId"];</code>
-     * @return The bytes for tenantId.
-     */
-    public com.google.protobuf.ByteString
-        getTenantIdBytes() {
-      java.lang.Object ref = tenantId_;
-      if (ref instanceof String) {
-        com.google.protobuf.ByteString b = 
-            com.google.protobuf.ByteString.copyFromUtf8(
-                (java.lang.String) ref);
-        tenantId_ = b;
-        return b;
-      } else {
-        return (com.google.protobuf.ByteString) ref;
-      }
-    }
-    /**
-     * <code>optional string tenant_id = 5 [json_name = "tenantId"];</code>
-     * @param value The tenantId to set.
-     * @return This builder for chaining.
-     */
-    public Builder setTenantId(
-        java.lang.String value) {
-      java.util.Objects.requireNonNull(value);
-      tenantId_ = value;
-      bitField0_ |= 0x00000010;
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>optional string tenant_id = 5 [json_name = "tenantId"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearTenantId() {
-      tenantId_ = getDefaultInstance().getTenantId();
-      bitField0_ = (bitField0_ & ~0x00000010);
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>optional string tenant_id = 5 [json_name = "tenantId"];</code>
-     * @param value The bytes for tenantId to set.
-     * @return This builder for chaining.
-     */
-    public Builder setTenantIdBytes(
-        com.google.protobuf.ByteString value) {
-      java.util.Objects.requireNonNull(value);
-      checkByteStringIsUtf8(value);
-      tenantId_ = value;
-      bitField0_ |= 0x00000010;
+      bitField0_ |= 0x00000004;
       onChanged();
       return this;
     }
@@ -1365,7 +1036,7 @@ private static final long serialVersionUID = 0L;
       if (!supportedTopics_.isModifiable()) {
         supportedTopics_ = makeMutableCopy(supportedTopics_);
       }
-      bitField0_ |= 0x00000020;
+      bitField0_ |= 0x00000008;
     }
     /**
      * <code>repeated .modl.v1.Topic supported_topics = 6 [json_name = "supportedTopics"];</code>
@@ -1438,7 +1109,7 @@ private static final long serialVersionUID = 0L;
      */
     public Builder clearSupportedTopics() {
       supportedTopics_ = emptyIntList();
-      bitField0_ = (bitField0_ & ~0x00000020);
+      bitField0_ = (bitField0_ & ~0x00000008);
       onChanged();
       return this;
     }
@@ -1500,23 +1171,13 @@ private static final long serialVersionUID = 0L;
 
     private java.lang.Object serverInstanceId_ = "";
     /**
-     * <pre>
-     * Identifies this plugin process for hybrid presence. Backends use it to
-     * isolate ordering between multiple server instances for the same tenant.
-     * </pre>
-     *
      * <code>optional string server_instance_id = 7 [json_name = "serverInstanceId"];</code>
      * @return Whether the serverInstanceId field is set.
      */
     public boolean hasServerInstanceId() {
-      return ((bitField0_ & 0x00000040) != 0);
+      return ((bitField0_ & 0x00000010) != 0);
     }
     /**
-     * <pre>
-     * Identifies this plugin process for hybrid presence. Backends use it to
-     * isolate ordering between multiple server instances for the same tenant.
-     * </pre>
-     *
      * <code>optional string server_instance_id = 7 [json_name = "serverInstanceId"];</code>
      * @return The serverInstanceId.
      */
@@ -1533,11 +1194,6 @@ private static final long serialVersionUID = 0L;
       }
     }
     /**
-     * <pre>
-     * Identifies this plugin process for hybrid presence. Backends use it to
-     * isolate ordering between multiple server instances for the same tenant.
-     * </pre>
-     *
      * <code>optional string server_instance_id = 7 [json_name = "serverInstanceId"];</code>
      * @return The bytes for serverInstanceId.
      */
@@ -1555,11 +1211,6 @@ private static final long serialVersionUID = 0L;
       }
     }
     /**
-     * <pre>
-     * Identifies this plugin process for hybrid presence. Backends use it to
-     * isolate ordering between multiple server instances for the same tenant.
-     * </pre>
-     *
      * <code>optional string server_instance_id = 7 [json_name = "serverInstanceId"];</code>
      * @param value The serverInstanceId to set.
      * @return This builder for chaining.
@@ -1568,31 +1219,21 @@ private static final long serialVersionUID = 0L;
         java.lang.String value) {
       java.util.Objects.requireNonNull(value);
       serverInstanceId_ = value;
-      bitField0_ |= 0x00000040;
+      bitField0_ |= 0x00000010;
       onChanged();
       return this;
     }
     /**
-     * <pre>
-     * Identifies this plugin process for hybrid presence. Backends use it to
-     * isolate ordering between multiple server instances for the same tenant.
-     * </pre>
-     *
      * <code>optional string server_instance_id = 7 [json_name = "serverInstanceId"];</code>
      * @return This builder for chaining.
      */
     public Builder clearServerInstanceId() {
       serverInstanceId_ = getDefaultInstance().getServerInstanceId();
-      bitField0_ = (bitField0_ & ~0x00000040);
+      bitField0_ = (bitField0_ & ~0x00000010);
       onChanged();
       return this;
     }
     /**
-     * <pre>
-     * Identifies this plugin process for hybrid presence. Backends use it to
-     * isolate ordering between multiple server instances for the same tenant.
-     * </pre>
-     *
      * <code>optional string server_instance_id = 7 [json_name = "serverInstanceId"];</code>
      * @param value The bytes for serverInstanceId to set.
      * @return This builder for chaining.
@@ -1602,7 +1243,7 @@ private static final long serialVersionUID = 0L;
       java.util.Objects.requireNonNull(value);
       checkByteStringIsUtf8(value);
       serverInstanceId_ = value;
-      bitField0_ |= 0x00000040;
+      bitField0_ |= 0x00000010;
       onChanged();
       return this;
     }
@@ -1613,7 +1254,7 @@ private static final long serialVersionUID = 0L;
      * @return Whether the sessionKey field is set.
      */
     public boolean hasSessionKey() {
-      return ((bitField0_ & 0x00000080) != 0);
+      return ((bitField0_ & 0x00000020) != 0);
     }
     /**
      * <code>optional string session_key = 8 [json_name = "sessionKey"];</code>
@@ -1657,7 +1298,7 @@ private static final long serialVersionUID = 0L;
         java.lang.String value) {
       java.util.Objects.requireNonNull(value);
       sessionKey_ = value;
-      bitField0_ |= 0x00000080;
+      bitField0_ |= 0x00000020;
       onChanged();
       return this;
     }
@@ -1667,7 +1308,7 @@ private static final long serialVersionUID = 0L;
      */
     public Builder clearSessionKey() {
       sessionKey_ = getDefaultInstance().getSessionKey();
-      bitField0_ = (bitField0_ & ~0x00000080);
+      bitField0_ = (bitField0_ & ~0x00000020);
       onChanged();
       return this;
     }
@@ -1681,7 +1322,7 @@ private static final long serialVersionUID = 0L;
       java.util.Objects.requireNonNull(value);
       checkByteStringIsUtf8(value);
       sessionKey_ = value;
-      bitField0_ |= 0x00000080;
+      bitField0_ |= 0x00000020;
       onChanged();
       return this;
     }
@@ -1701,7 +1342,7 @@ private static final long serialVersionUID = 0L;
      */
     public Builder setServerRoleValue(int value) {
       serverRole_ = value;
-      bitField0_ |= 0x00000100;
+      bitField0_ |= 0x00000040;
       onChanged();
       return this;
     }
@@ -1722,7 +1363,7 @@ private static final long serialVersionUID = 0L;
      */
     public Builder setServerRole(gg.modl.proto.modl.v1.ServerRole value) {
       java.util.Objects.requireNonNull(value);
-      bitField0_ |= 0x00000100;
+      bitField0_ |= 0x00000040;
       serverRole_ = value.getNumber();
       onChanged();
       return this;
@@ -1732,7 +1373,7 @@ private static final long serialVersionUID = 0L;
      * @return This builder for chaining.
      */
     public Builder clearServerRole() {
-      bitField0_ = (bitField0_ & ~0x00000100);
+      bitField0_ = (bitField0_ & ~0x00000040);
       serverRole_ = 0;
       onChanged();
       return this;
@@ -1744,7 +1385,7 @@ private static final long serialVersionUID = 0L;
      * @return Whether the pluginVersion field is set.
      */
     public boolean hasPluginVersion() {
-      return ((bitField0_ & 0x00000200) != 0);
+      return ((bitField0_ & 0x00000080) != 0);
     }
     /**
      * <code>optional string plugin_version = 10 [json_name = "pluginVersion", (.buf.validate.field) = { ... }</code>
@@ -1788,7 +1429,7 @@ private static final long serialVersionUID = 0L;
         java.lang.String value) {
       java.util.Objects.requireNonNull(value);
       pluginVersion_ = value;
-      bitField0_ |= 0x00000200;
+      bitField0_ |= 0x00000080;
       onChanged();
       return this;
     }
@@ -1798,7 +1439,7 @@ private static final long serialVersionUID = 0L;
      */
     public Builder clearPluginVersion() {
       pluginVersion_ = getDefaultInstance().getPluginVersion();
-      bitField0_ = (bitField0_ & ~0x00000200);
+      bitField0_ = (bitField0_ & ~0x00000080);
       onChanged();
       return this;
     }
@@ -1812,7 +1453,7 @@ private static final long serialVersionUID = 0L;
       java.util.Objects.requireNonNull(value);
       checkByteStringIsUtf8(value);
       pluginVersion_ = value;
-      bitField0_ |= 0x00000200;
+      bitField0_ |= 0x00000080;
       onChanged();
       return this;
     }

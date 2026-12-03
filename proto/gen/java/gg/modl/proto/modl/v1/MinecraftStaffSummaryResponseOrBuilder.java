@@ -35,18 +35,6 @@ public interface MinecraftStaffSummaryResponseOrBuilder extends
       getUsernameBytes();
 
   /**
-   * <code>string email = 3 [json_name = "email"];</code>
-   * @return The email.
-   */
-  java.lang.String getEmail();
-  /**
-   * <code>string email = 3 [json_name = "email"];</code>
-   * @return The bytes for email.
-   */
-  com.google.protobuf.ByteString
-      getEmailBytes();
-
-  /**
    * <code>string role = 4 [json_name = "role"];</code>
    * @return The role.
    */
@@ -81,31 +69,6 @@ public interface MinecraftStaffSummaryResponseOrBuilder extends
    */
   com.google.protobuf.ByteString
       getMinecraftUsernameBytes();
-
-  /**
-   * <code>repeated string permissions = 7 [json_name = "permissions"];</code>
-   * @return A list containing the permissions.
-   */
-  java.util.List<java.lang.String>
-      getPermissionsList();
-  /**
-   * <code>repeated string permissions = 7 [json_name = "permissions"];</code>
-   * @return The count of permissions.
-   */
-  int getPermissionsCount();
-  /**
-   * <code>repeated string permissions = 7 [json_name = "permissions"];</code>
-   * @param index The index of the element to return.
-   * @return The permissions at the given index.
-   */
-  java.lang.String getPermissions(int index);
-  /**
-   * <code>repeated string permissions = 7 [json_name = "permissions"];</code>
-   * @param index The index of the value to return.
-   * @return The bytes of the permissions at the given index.
-   */
-  com.google.protobuf.ByteString
-      getPermissionsBytes(int index);
 
   /**
    * <code>int64 last_seen = 8 [json_name = "lastSeen"];</code>

@@ -6,30 +6,22 @@ import "google/protobuf/timestamp.proto";
 
 // --- Staff Requests ---
 
-message CreateStaffRequest {
-  string email = 1 [(buf.validate.field).string = {
-    min_len: 1
-    max_len: 254
-    email: true
-  }];
-  string username = 2 [(buf.validate.field).string = {
-    min_len: 1
-    max_len: 64
-  }];
-  optional string role = 3 [(buf.validate.field).string.max_len = 64];
-}
-
-message UpdateStaffRequest {
-  optional string email = 1 [(buf.validate.field).string.max_len = 254];
-  optional string role = 2 [(buf.validate.field).string.max_len = 64];
-}
-
 message UpdateStaffRoleRequest {
   string role = 1 [(buf.validate.field).string = {
     min_len: 1
     max_len: 64
     pattern: ".*\\S.*"
   }];
+}
+
+message MinecraftUpdateStaffRoleRequest {
+  string role = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 64
+    pattern: ".*\\S.*"
+  }];
+  optional string issuer_id = 2 [(buf.validate.field).string.max_len = 64];
+  bool console = 3;
 }
 
 message InviteStaffRequest {
@@ -67,10 +59,8 @@ message StaffDisconnectRequest {
       pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
     }
   ];
-  int64 session_duration_ms = 2 [
-    json_name = "sessionDurationMs",
-    (buf.validate.field).int64.gte = 0
-  ];
+  reserved 2;
+  reserved "session_duration_ms";
 }
 
 // --- Role Requests ---
@@ -102,6 +92,8 @@ message UpdateRolePermissionsRequest {
       }
     }
   }];
+  optional string issuer_id = 2 [(buf.validate.field).string.max_len = 64];
+  bool console = 3;
 }
 
 message ReorderRolesRequest {
@@ -115,8 +107,10 @@ message ReorderRolesRequest {
 
 // --- Staff Responses ---
 
-message CheckUsernameResponse {
-  bool exists = 1;
+enum StaffMemberKind {
+  STAFF_MEMBER_KIND_UNSPECIFIED = 0;
+  STAFF_MEMBER_KIND_ACTIVE = 1;
+  STAFF_MEMBER_KIND_INVITATION = 2;
 }
 
 message StaffResponse {
@@ -124,10 +118,12 @@ message StaffResponse {
   string email = 2;
   string username = 3;
   string role = 4;
-  string status = 5;
+  reserved 5;
+  reserved "status";
   string assigned_minecraft_uuid = 6;
   string assigned_minecraft_username = 7;
   int64 created_at = 8;
+  StaffMemberKind kind = 9;
 }
 
 message PanelStaffListResponse {
@@ -137,11 +133,11 @@ message PanelStaffListResponse {
 message MinecraftStaffSummaryResponse {
   string id = 1;
   string username = 2;
-  string email = 3;
+  reserved 3, 7;
+  reserved "email", "permissions";
   string role = 4;
   string minecraft_uuid = 5;
   string minecraft_username = 6;
-  repeated string permissions = 7;
   int64 last_seen = 8;
   int64 total_playtime_ms = 9;
   string last_server = 10;
@@ -157,16 +153,8 @@ message MinecraftStaffPermissionsResponse {
   string staff_id = 4;
   string staff_role = 5;
   repeated string permissions = 6;
-  string email = 7;
-}
-
-message AvailablePlayerResponse {
-  string uuid = 1;
-  string username = 2;
-}
-
-message AvailablePlayersResponse {
-  repeated AvailablePlayerResponse players = 1;
+  reserved 7;
+  reserved "email";
 }
 
 message InviteResultResponse {

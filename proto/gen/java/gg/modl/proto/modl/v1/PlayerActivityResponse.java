@@ -1233,12 +1233,6 @@ private static final long serialVersionUID = 0L;
       com.google.protobuf.MessageOrBuilder {
 
     /**
-     * <code>int32 proxy_count = 1 [json_name = "proxyCount"];</code>
-     * @return The proxyCount.
-     */
-    int getProxyCount();
-
-    /**
      * <code>int32 hosting_count = 2 [json_name = "hostingCount"];</code>
      * @return The hostingCount.
      */
@@ -1304,17 +1298,6 @@ private static final long serialVersionUID = 0L;
               gg.modl.proto.modl.v1.PlayerActivityResponse.SuspiciousActivity.class, gg.modl.proto.modl.v1.PlayerActivityResponse.SuspiciousActivity.Builder.class);
     }
 
-    public static final int PROXY_COUNT_FIELD_NUMBER = 1;
-    private int proxyCount_ = 0;
-    /**
-     * <code>int32 proxy_count = 1 [json_name = "proxyCount"];</code>
-     * @return The proxyCount.
-     */
-    @java.lang.Override
-    public int getProxyCount() {
-      return proxyCount_;
-    }
-
     public static final int HOSTING_COUNT_FIELD_NUMBER = 2;
     private int hostingCount_ = 0;
     /**
@@ -1373,9 +1356,6 @@ private static final long serialVersionUID = 0L;
     @java.lang.Override
     public void writeTo(com.google.protobuf.CodedOutputStream output)
                         throws java.io.IOException {
-      if (proxyCount_ != 0) {
-        output.writeInt32(1, proxyCount_);
-      }
       if (hostingCount_ != 0) {
         output.writeInt32(2, hostingCount_);
       }
@@ -1392,10 +1372,6 @@ private static final long serialVersionUID = 0L;
     }
     private int computeSerializedSize_0() {
       int size = 0;
-      if (proxyCount_ != 0) {
-        size += com.google.protobuf.CodedOutputStream
-          .computeInt32Size(1, proxyCount_);
-      }
       if (hostingCount_ != 0) {
         size += com.google.protobuf.CodedOutputStream
           .computeInt32Size(2, hostingCount_);
@@ -1436,8 +1412,6 @@ private static final long serialVersionUID = 0L;
       }
       gg.modl.proto.modl.v1.PlayerActivityResponse.SuspiciousActivity other = (gg.modl.proto.modl.v1.PlayerActivityResponse.SuspiciousActivity) obj;
 
-      if (getProxyCount()
-          != other.getProxyCount()) return false;
       if (getHostingCount()
           != other.getHostingCount()) return false;
       if (getVpnYesCount()
@@ -1457,8 +1431,6 @@ private static final long serialVersionUID = 0L;
       }
       int hash = 41;
       hash = (19 * hash) + getDescriptor().hashCode();
-      hash = (37 * hash) + PROXY_COUNT_FIELD_NUMBER;
-      hash = (53 * hash) + getProxyCount();
       hash = (37 * hash) + HOSTING_COUNT_FIELD_NUMBER;
       hash = (53 * hash) + getHostingCount();
       hash = (37 * hash) + VPN_YES_COUNT_FIELD_NUMBER;
@@ -1598,7 +1570,6 @@ private static final long serialVersionUID = 0L;
       public Builder clear() {
         super.clear();
         bitField0_ = 0;
-        proxyCount_ = 0;
         hostingCount_ = 0;
         vpnYesCount_ = 0;
         vpnNoCount_ = 0;
@@ -1637,18 +1608,15 @@ private static final long serialVersionUID = 0L;
       private void buildPartial0(gg.modl.proto.modl.v1.PlayerActivityResponse.SuspiciousActivity result) {
         int from_bitField0_ = bitField0_;
         if (((from_bitField0_ & 0x00000001) != 0)) {
-          result.proxyCount_ = proxyCount_;
-        }
-        if (((from_bitField0_ & 0x00000002) != 0)) {
           result.hostingCount_ = hostingCount_;
         }
-        if (((from_bitField0_ & 0x00000004) != 0)) {
+        if (((from_bitField0_ & 0x00000002) != 0)) {
           result.vpnYesCount_ = vpnYesCount_;
         }
-        if (((from_bitField0_ & 0x00000008) != 0)) {
+        if (((from_bitField0_ & 0x00000004) != 0)) {
           result.vpnNoCount_ = vpnNoCount_;
         }
-        if (((from_bitField0_ & 0x00000010) != 0)) {
+        if (((from_bitField0_ & 0x00000008) != 0)) {
           result.vpnUnknownCount_ = vpnUnknownCount_;
         }
       }
@@ -1665,9 +1633,6 @@ private static final long serialVersionUID = 0L;
 
       public Builder mergeFrom(gg.modl.proto.modl.v1.PlayerActivityResponse.SuspiciousActivity other) {
         if (other == gg.modl.proto.modl.v1.PlayerActivityResponse.SuspiciousActivity.getDefaultInstance()) return this;
-        if (other.getProxyCount() != 0) {
-          setProxyCount(other.getProxyCount());
-        }
         if (other.getHostingCount() != 0) {
           setHostingCount(other.getHostingCount());
         }
@@ -1704,29 +1669,24 @@ private static final long serialVersionUID = 0L;
               case 0:
                 done = true;
                 break;
-              case 8: {
-                proxyCount_ = input.readInt32();
-                bitField0_ |= 0x00000001;
-                break;
-              } // case 8
               case 16: {
                 hostingCount_ = input.readInt32();
-                bitField0_ |= 0x00000002;
+                bitField0_ |= 0x00000001;
                 break;
               } // case 16
               case 24: {
                 vpnYesCount_ = input.readInt32();
-                bitField0_ |= 0x00000004;
+                bitField0_ |= 0x00000002;
                 break;
               } // case 24
               case 32: {
                 vpnNoCount_ = input.readInt32();
-                bitField0_ |= 0x00000008;
+                bitField0_ |= 0x00000004;
                 break;
               } // case 32
               case 40: {
                 vpnUnknownCount_ = input.readInt32();
-                bitField0_ |= 0x00000010;
+                bitField0_ |= 0x00000008;
                 break;
               } // case 40
               default: {
@@ -1746,38 +1706,6 @@ private static final long serialVersionUID = 0L;
       }
       private int bitField0_;
 
-      private int proxyCount_ ;
-      /**
-       * <code>int32 proxy_count = 1 [json_name = "proxyCount"];</code>
-       * @return The proxyCount.
-       */
-      @java.lang.Override
-      public int getProxyCount() {
-        return proxyCount_;
-      }
-      /**
-       * <code>int32 proxy_count = 1 [json_name = "proxyCount"];</code>
-       * @param value The proxyCount to set.
-       * @return This builder for chaining.
-       */
-      public Builder setProxyCount(int value) {
-
-        proxyCount_ = value;
-        bitField0_ |= 0x00000001;
-        onChanged();
-        return this;
-      }
-      /**
-       * <code>int32 proxy_count = 1 [json_name = "proxyCount"];</code>
-       * @return This builder for chaining.
-       */
-      public Builder clearProxyCount() {
-        bitField0_ = (bitField0_ & ~0x00000001);
-        proxyCount_ = 0;
-        onChanged();
-        return this;
-      }
-
       private int hostingCount_ ;
       /**
        * <code>int32 hosting_count = 2 [json_name = "hostingCount"];</code>
@@ -1795,7 +1723,7 @@ private static final long serialVersionUID = 0L;
       public Builder setHostingCount(int value) {
 
         hostingCount_ = value;
-        bitField0_ |= 0x00000002;
+        bitField0_ |= 0x00000001;
         onChanged();
         return this;
       }
@@ -1804,7 +1732,7 @@ private static final long serialVersionUID = 0L;
        * @return This builder for chaining.
        */
       public Builder clearHostingCount() {
-        bitField0_ = (bitField0_ & ~0x00000002);
+        bitField0_ = (bitField0_ & ~0x00000001);
         hostingCount_ = 0;
         onChanged();
         return this;
@@ -1827,7 +1755,7 @@ private static final long serialVersionUID = 0L;
       public Builder setVpnYesCount(int value) {
 
         vpnYesCount_ = value;
-        bitField0_ |= 0x00000004;
+        bitField0_ |= 0x00000002;
         onChanged();
         return this;
       }
@@ -1836,7 +1764,7 @@ private static final long serialVersionUID = 0L;
        * @return This builder for chaining.
        */
       public Builder clearVpnYesCount() {
-        bitField0_ = (bitField0_ & ~0x00000004);
+        bitField0_ = (bitField0_ & ~0x00000002);
         vpnYesCount_ = 0;
         onChanged();
         return this;
@@ -1859,7 +1787,7 @@ private static final long serialVersionUID = 0L;
       public Builder setVpnNoCount(int value) {
 
         vpnNoCount_ = value;
-        bitField0_ |= 0x00000008;
+        bitField0_ |= 0x00000004;
         onChanged();
         return this;
       }
@@ -1868,7 +1796,7 @@ private static final long serialVersionUID = 0L;
        * @return This builder for chaining.
        */
       public Builder clearVpnNoCount() {
-        bitField0_ = (bitField0_ & ~0x00000008);
+        bitField0_ = (bitField0_ & ~0x00000004);
         vpnNoCount_ = 0;
         onChanged();
         return this;
@@ -1891,7 +1819,7 @@ private static final long serialVersionUID = 0L;
       public Builder setVpnUnknownCount(int value) {
 
         vpnUnknownCount_ = value;
-        bitField0_ |= 0x00000010;
+        bitField0_ |= 0x00000008;
         onChanged();
         return this;
       }
@@ -1900,7 +1828,7 @@ private static final long serialVersionUID = 0L;
        * @return This builder for chaining.
        */
       public Builder clearVpnUnknownCount() {
-        bitField0_ = (bitField0_ & ~0x00000010);
+        bitField0_ = (bitField0_ & ~0x00000008);
         vpnUnknownCount_ = 0;
         onChanged();
         return this;

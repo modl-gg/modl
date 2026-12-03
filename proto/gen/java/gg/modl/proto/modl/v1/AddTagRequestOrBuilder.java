@@ -21,21 +21,4 @@ public interface AddTagRequestOrBuilder extends
    */
   com.google.protobuf.ByteString
       getTagBytes();
-
-  /**
-   * <code>optional string staff_name = 2 [json_name = "staffName"];</code>
-   * @return Whether the staffName field is set.
-   */
-  boolean hasStaffName();
-  /**
-   * <code>optional string staff_name = 2 [json_name = "staffName"];</code>
-   * @return The staffName.
-   */
-  java.lang.String getStaffName();
-  /**
-   * <code>optional string staff_name = 2 [json_name = "staffName"];</code>
-   * @return The bytes for staffName.
-   */
-  com.google.protobuf.ByteString
-      getStaffNameBytes();
 }

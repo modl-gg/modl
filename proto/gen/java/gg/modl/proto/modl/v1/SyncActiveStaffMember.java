@@ -32,7 +32,6 @@ private static final long serialVersionUID = 0L;
     minecraftUsername_ = "";
     staffUsername_ = "";
     staffRole_ = "";
-    email_ = "";
     staffId_ = "";
     permissions_ =
         com.google.protobuf.LazyStringArrayList.emptyList();
@@ -213,45 +212,6 @@ private static final long serialVersionUID = 0L;
     }
   }
 
-  public static final int EMAIL_FIELD_NUMBER = 5;
-  @SuppressWarnings("serial")
-  private volatile java.lang.Object email_ = "";
-  /**
-   * <code>string email = 5 [json_name = "email"];</code>
-   * @return The email.
-   */
-  @java.lang.Override
-  public java.lang.String getEmail() {
-    java.lang.Object ref = email_;
-    if (ref instanceof java.lang.String) {
-      return (java.lang.String) ref;
-    } else {
-      com.google.protobuf.ByteString bs = 
-          (com.google.protobuf.ByteString) ref;
-      java.lang.String s = bs.toStringUtf8();
-      email_ = s;
-      return s;
-    }
-  }
-  /**
-   * <code>string email = 5 [json_name = "email"];</code>
-   * @return The bytes for email.
-   */
-  @java.lang.Override
-  public com.google.protobuf.ByteString
-      getEmailBytes() {
-    java.lang.Object ref = email_;
-    if (ref instanceof java.lang.String) {
-      com.google.protobuf.ByteString b = 
-          com.google.protobuf.ByteString.copyFromUtf8(
-              (java.lang.String) ref);
-      email_ = b;
-      return b;
-    } else {
-      return (com.google.protobuf.ByteString) ref;
-    }
-  }
-
   public static final int STAFF_ID_FIELD_NUMBER = 6;
   @SuppressWarnings("serial")
   private volatile java.lang.Object staffId_ = "";
@@ -373,9 +333,6 @@ private static final long serialVersionUID = 0L;
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(staffRole_)) {
       com.google.protobuf.GeneratedMessage.writeString(output, 4, staffRole_);
     }
-    if (!com.google.protobuf.GeneratedMessage.isStringEmpty(email_)) {
-      com.google.protobuf.GeneratedMessage.writeString(output, 5, email_);
-    }
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(staffId_)) {
       com.google.protobuf.GeneratedMessage.writeString(output, 6, staffId_);
     }
@@ -400,9 +357,6 @@ private static final long serialVersionUID = 0L;
     }
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(staffRole_)) {
       size += com.google.protobuf.GeneratedMessage.computeStringSize(4, staffRole_);
-    }
-    if (!com.google.protobuf.GeneratedMessage.isStringEmpty(email_)) {
-      size += com.google.protobuf.GeneratedMessage.computeStringSize(5, email_);
     }
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(staffId_)) {
       size += com.google.protobuf.GeneratedMessage.computeStringSize(6, staffId_);
@@ -451,8 +405,6 @@ private static final long serialVersionUID = 0L;
         .equals(other.getStaffUsername())) return false;
     if (!getStaffRole()
         .equals(other.getStaffRole())) return false;
-    if (!getEmail()
-        .equals(other.getEmail())) return false;
     if (!getStaffId()
         .equals(other.getStaffId())) return false;
     if (!getPermissionsList()
@@ -481,8 +433,6 @@ private static final long serialVersionUID = 0L;
     hash = (53 * hash) + getStaffUsername().hashCode();
     hash = (37 * hash) + STAFF_ROLE_FIELD_NUMBER;
     hash = (53 * hash) + getStaffRole().hashCode();
-    hash = (37 * hash) + EMAIL_FIELD_NUMBER;
-    hash = (53 * hash) + getEmail().hashCode();
     hash = (37 * hash) + STAFF_ID_FIELD_NUMBER;
     hash = (53 * hash) + getStaffId().hashCode();
     if (getPermissionsCount() > 0) {
@@ -629,7 +579,6 @@ private static final long serialVersionUID = 0L;
       minecraftUsername_ = "";
       staffUsername_ = "";
       staffRole_ = "";
-      email_ = "";
       staffId_ = "";
       permissions_ =
           com.google.protobuf.LazyStringArrayList.emptyList();
@@ -680,17 +629,14 @@ private static final long serialVersionUID = 0L;
         result.staffRole_ = staffRole_;
       }
       if (((from_bitField0_ & 0x00000010) != 0)) {
-        result.email_ = email_;
-      }
-      if (((from_bitField0_ & 0x00000020) != 0)) {
         result.staffId_ = staffId_;
       }
-      if (((from_bitField0_ & 0x00000040) != 0)) {
+      if (((from_bitField0_ & 0x00000020) != 0)) {
         permissions_.makeImmutable();
         result.permissions_ = permissions_;
       }
       int to_bitField0_ = 0;
-      if (((from_bitField0_ & 0x00000080) != 0)) {
+      if (((from_bitField0_ & 0x00000040) != 0)) {
         result.twoFactorSessionValid_ = twoFactorSessionValid_;
         to_bitField0_ |= 0x00000001;
       }
@@ -729,20 +675,15 @@ private static final long serialVersionUID = 0L;
         bitField0_ |= 0x00000008;
         onChanged();
       }
-      if (!other.getEmail().isEmpty()) {
-        email_ = other.email_;
-        bitField0_ |= 0x00000010;
-        onChanged();
-      }
       if (!other.getStaffId().isEmpty()) {
         staffId_ = other.staffId_;
-        bitField0_ |= 0x00000020;
+        bitField0_ |= 0x00000010;
         onChanged();
       }
       if (!other.permissions_.isEmpty()) {
         if (permissions_.isEmpty()) {
           permissions_ = other.permissions_;
-          bitField0_ |= 0x00000040;
+          bitField0_ |= 0x00000020;
         } else {
           ensurePermissionsIsMutable();
           permissions_.addAll(other.permissions_);
@@ -796,14 +737,9 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000008;
               break;
             } // case 34
-            case 42: {
-              email_ = input.readStringRequireUtf8();
-              bitField0_ |= 0x00000010;
-              break;
-            } // case 42
             case 50: {
               staffId_ = input.readStringRequireUtf8();
-              bitField0_ |= 0x00000020;
+              bitField0_ |= 0x00000010;
               break;
             } // case 50
             case 58: {
@@ -813,7 +749,7 @@ private static final long serialVersionUID = 0L;
             } // case 58
             case 64: {
               twoFactorSessionValid_ = input.readBool();
-              bitField0_ |= 0x00000080;
+              bitField0_ |= 0x00000040;
               break;
             } // case 64
             default: {
@@ -1121,78 +1057,6 @@ private static final long serialVersionUID = 0L;
       return this;
     }
 
-    private java.lang.Object email_ = "";
-    /**
-     * <code>string email = 5 [json_name = "email"];</code>
-     * @return The email.
-     */
-    public java.lang.String getEmail() {
-      java.lang.Object ref = email_;
-      if (!(ref instanceof java.lang.String)) {
-        com.google.protobuf.ByteString bs =
-            (com.google.protobuf.ByteString) ref;
-        java.lang.String s = bs.toStringUtf8();
-        email_ = s;
-        return s;
-      } else {
-        return (java.lang.String) ref;
-      }
-    }
-    /**
-     * <code>string email = 5 [json_name = "email"];</code>
-     * @return The bytes for email.
-     */
-    public com.google.protobuf.ByteString
-        getEmailBytes() {
-      java.lang.Object ref = email_;
-      if (ref instanceof String) {
-        com.google.protobuf.ByteString b = 
-            com.google.protobuf.ByteString.copyFromUtf8(
-                (java.lang.String) ref);
-        email_ = b;
-        return b;
-      } else {
-        return (com.google.protobuf.ByteString) ref;
-      }
-    }
-    /**
-     * <code>string email = 5 [json_name = "email"];</code>
-     * @param value The email to set.
-     * @return This builder for chaining.
-     */
-    public Builder setEmail(
-        java.lang.String value) {
-      java.util.Objects.requireNonNull(value);
-      email_ = value;
-      bitField0_ |= 0x00000010;
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>string email = 5 [json_name = "email"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearEmail() {
-      email_ = getDefaultInstance().getEmail();
-      bitField0_ = (bitField0_ & ~0x00000010);
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>string email = 5 [json_name = "email"];</code>
-     * @param value The bytes for email to set.
-     * @return This builder for chaining.
-     */
-    public Builder setEmailBytes(
-        com.google.protobuf.ByteString value) {
-      java.util.Objects.requireNonNull(value);
-      checkByteStringIsUtf8(value);
-      email_ = value;
-      bitField0_ |= 0x00000010;
-      onChanged();
-      return this;
-    }
-
     private java.lang.Object staffId_ = "";
     /**
      * <code>string staff_id = 6 [json_name = "staffId"];</code>
@@ -1236,7 +1100,7 @@ private static final long serialVersionUID = 0L;
         java.lang.String value) {
       java.util.Objects.requireNonNull(value);
       staffId_ = value;
-      bitField0_ |= 0x00000020;
+      bitField0_ |= 0x00000010;
       onChanged();
       return this;
     }
@@ -1246,7 +1110,7 @@ private static final long serialVersionUID = 0L;
      */
     public Builder clearStaffId() {
       staffId_ = getDefaultInstance().getStaffId();
-      bitField0_ = (bitField0_ & ~0x00000020);
+      bitField0_ = (bitField0_ & ~0x00000010);
       onChanged();
       return this;
     }
@@ -1260,7 +1124,7 @@ private static final long serialVersionUID = 0L;
       java.util.Objects.requireNonNull(value);
       checkByteStringIsUtf8(value);
       staffId_ = value;
-      bitField0_ |= 0x00000020;
+      bitField0_ |= 0x00000010;
       onChanged();
       return this;
     }
@@ -1271,7 +1135,7 @@ private static final long serialVersionUID = 0L;
       if (!permissions_.isModifiable()) {
         permissions_ = new com.google.protobuf.LazyStringArrayList(permissions_);
       }
-      bitField0_ |= 0x00000040;
+      bitField0_ |= 0x00000020;
     }
     /**
      * <code>repeated string permissions = 7 [json_name = "permissions"];</code>
@@ -1317,7 +1181,7 @@ private static final long serialVersionUID = 0L;
       java.util.Objects.requireNonNull(value);
       ensurePermissionsIsMutable();
       permissions_.set(index, value);
-      bitField0_ |= 0x00000040;
+      bitField0_ |= 0x00000020;
       onChanged();
       return this;
     }
@@ -1331,7 +1195,7 @@ private static final long serialVersionUID = 0L;
       java.util.Objects.requireNonNull(value);
       ensurePermissionsIsMutable();
       permissions_.add(value);
-      bitField0_ |= 0x00000040;
+      bitField0_ |= 0x00000020;
       onChanged();
       return this;
     }
@@ -1345,7 +1209,7 @@ private static final long serialVersionUID = 0L;
       ensurePermissionsIsMutable();
       com.google.protobuf.AbstractMessageLite.Builder.addAll(
           values, permissions_);
-      bitField0_ |= 0x00000040;
+      bitField0_ |= 0x00000020;
       onChanged();
       return this;
     }
@@ -1356,7 +1220,7 @@ private static final long serialVersionUID = 0L;
     public Builder clearPermissions() {
       permissions_ =
         com.google.protobuf.LazyStringArrayList.emptyList();
-      bitField0_ = (bitField0_ & ~0x00000040);;
+      bitField0_ = (bitField0_ & ~0x00000020);;
       onChanged();
       return this;
     }
@@ -1371,7 +1235,7 @@ private static final long serialVersionUID = 0L;
       checkByteStringIsUtf8(value);
       ensurePermissionsIsMutable();
       permissions_.add(value);
-      bitField0_ |= 0x00000040;
+      bitField0_ |= 0x00000020;
       onChanged();
       return this;
     }
@@ -1383,7 +1247,7 @@ private static final long serialVersionUID = 0L;
      */
     @java.lang.Override
     public boolean hasTwoFactorSessionValid() {
-      return ((bitField0_ & 0x00000080) != 0);
+      return ((bitField0_ & 0x00000040) != 0);
     }
     /**
      * <code>optional bool two_factor_session_valid = 8 [json_name = "twoFactorSessionValid"];</code>
@@ -1401,7 +1265,7 @@ private static final long serialVersionUID = 0L;
     public Builder setTwoFactorSessionValid(boolean value) {
 
       twoFactorSessionValid_ = value;
-      bitField0_ |= 0x00000080;
+      bitField0_ |= 0x00000040;
       onChanged();
       return this;
     }
@@ -1410,7 +1274,7 @@ private static final long serialVersionUID = 0L;
      * @return This builder for chaining.
      */
     public Builder clearTwoFactorSessionValid() {
-      bitField0_ = (bitField0_ & ~0x00000080);
+      bitField0_ = (bitField0_ & ~0x00000040);
       twoFactorSessionValid_ = false;
       onChanged();
       return this;

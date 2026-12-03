@@ -172,36 +172,6 @@ public interface RealtimeEnvelopeOrBuilder extends
   gg.modl.proto.modl.v1.ReconnectAdviceOrBuilder getReconnectAdviceOrBuilder();
 
   /**
-   * <code>.modl.v1.TicketChangedEvent ticket_changed = 30 [json_name = "ticketChanged"];</code>
-   * @return Whether the ticketChanged field is set.
-   */
-  boolean hasTicketChanged();
-  /**
-   * <code>.modl.v1.TicketChangedEvent ticket_changed = 30 [json_name = "ticketChanged"];</code>
-   * @return The ticketChanged.
-   */
-  gg.modl.proto.modl.v1.TicketChangedEvent getTicketChanged();
-  /**
-   * <code>.modl.v1.TicketChangedEvent ticket_changed = 30 [json_name = "ticketChanged"];</code>
-   */
-  gg.modl.proto.modl.v1.TicketChangedEventOrBuilder getTicketChangedOrBuilder();
-
-  /**
-   * <code>.modl.v1.AssignedTicketSubscriptionChangedEvent assigned_ticket_subscription_changed = 31 [json_name = "assignedTicketSubscriptionChanged"];</code>
-   * @return Whether the assignedTicketSubscriptionChanged field is set.
-   */
-  boolean hasAssignedTicketSubscriptionChanged();
-  /**
-   * <code>.modl.v1.AssignedTicketSubscriptionChangedEvent assigned_ticket_subscription_changed = 31 [json_name = "assignedTicketSubscriptionChanged"];</code>
-   * @return The assignedTicketSubscriptionChanged.
-   */
-  gg.modl.proto.modl.v1.AssignedTicketSubscriptionChangedEvent getAssignedTicketSubscriptionChanged();
-  /**
-   * <code>.modl.v1.AssignedTicketSubscriptionChangedEvent assigned_ticket_subscription_changed = 31 [json_name = "assignedTicketSubscriptionChanged"];</code>
-   */
-  gg.modl.proto.modl.v1.AssignedTicketSubscriptionChangedEventOrBuilder getAssignedTicketSubscriptionChangedOrBuilder();
-
-  /**
    * <code>.modl.v1.PermissionInvalidatedEvent permission_invalidated = 50 [json_name = "permissionInvalidated"];</code>
    * @return Whether the permissionInvalidated field is set.
    */
@@ -230,111 +200,6 @@ public interface RealtimeEnvelopeOrBuilder extends
    * <code>.modl.v1.PunishmentTypeInvalidatedEvent punishment_type_invalidated = 51 [json_name = "punishmentTypeInvalidated"];</code>
    */
   gg.modl.proto.modl.v1.PunishmentTypeInvalidatedEventOrBuilder getPunishmentTypeInvalidatedOrBuilder();
-
-  /**
-   * <code>.modl.v1.StaffNotificationEvent staff_notification = 52 [json_name = "staffNotification"];</code>
-   * @return Whether the staffNotification field is set.
-   */
-  boolean hasStaffNotification();
-  /**
-   * <code>.modl.v1.StaffNotificationEvent staff_notification = 52 [json_name = "staffNotification"];</code>
-   * @return The staffNotification.
-   */
-  gg.modl.proto.modl.v1.StaffNotificationEvent getStaffNotification();
-  /**
-   * <code>.modl.v1.StaffNotificationEvent staff_notification = 52 [json_name = "staffNotification"];</code>
-   */
-  gg.modl.proto.modl.v1.StaffNotificationEventOrBuilder getStaffNotificationOrBuilder();
-
-  /**
-   * <code>.modl.v1.PresenceSnapshotEvent presence_snapshot = 53 [json_name = "presenceSnapshot"];</code>
-   * @return Whether the presenceSnapshot field is set.
-   */
-  boolean hasPresenceSnapshot();
-  /**
-   * <code>.modl.v1.PresenceSnapshotEvent presence_snapshot = 53 [json_name = "presenceSnapshot"];</code>
-   * @return The presenceSnapshot.
-   */
-  gg.modl.proto.modl.v1.PresenceSnapshotEvent getPresenceSnapshot();
-  /**
-   * <code>.modl.v1.PresenceSnapshotEvent presence_snapshot = 53 [json_name = "presenceSnapshot"];</code>
-   */
-  gg.modl.proto.modl.v1.PresenceSnapshotEventOrBuilder getPresenceSnapshotOrBuilder();
-
-  /**
-   * <code>.modl.v1.PresenceDeltaEvent presence_delta = 54 [json_name = "presenceDelta"];</code>
-   * @return Whether the presenceDelta field is set.
-   */
-  boolean hasPresenceDelta();
-  /**
-   * <code>.modl.v1.PresenceDeltaEvent presence_delta = 54 [json_name = "presenceDelta"];</code>
-   * @return The presenceDelta.
-   */
-  gg.modl.proto.modl.v1.PresenceDeltaEvent getPresenceDelta();
-  /**
-   * <code>.modl.v1.PresenceDeltaEvent presence_delta = 54 [json_name = "presenceDelta"];</code>
-   */
-  gg.modl.proto.modl.v1.PresenceDeltaEventOrBuilder getPresenceDeltaOrBuilder();
-
-  /**
-   * <code>.modl.v1.PresenceInvalidatedEvent presence_invalidated = 55 [json_name = "presenceInvalidated"];</code>
-   * @return Whether the presenceInvalidated field is set.
-   */
-  boolean hasPresenceInvalidated();
-  /**
-   * <code>.modl.v1.PresenceInvalidatedEvent presence_invalidated = 55 [json_name = "presenceInvalidated"];</code>
-   * @return The presenceInvalidated.
-   */
-  gg.modl.proto.modl.v1.PresenceInvalidatedEvent getPresenceInvalidated();
-  /**
-   * <code>.modl.v1.PresenceInvalidatedEvent presence_invalidated = 55 [json_name = "presenceInvalidated"];</code>
-   */
-  gg.modl.proto.modl.v1.PresenceInvalidatedEventOrBuilder getPresenceInvalidatedOrBuilder();
-
-  /**
-   * <code>.modl.v1.PunishmentNotificationEvent punishment_notification = 56 [json_name = "punishmentNotification"];</code>
-   * @return Whether the punishmentNotification field is set.
-   */
-  boolean hasPunishmentNotification();
-  /**
-   * <code>.modl.v1.PunishmentNotificationEvent punishment_notification = 56 [json_name = "punishmentNotification"];</code>
-   * @return The punishmentNotification.
-   */
-  gg.modl.proto.modl.v1.PunishmentNotificationEvent getPunishmentNotification();
-  /**
-   * <code>.modl.v1.PunishmentNotificationEvent punishment_notification = 56 [json_name = "punishmentNotification"];</code>
-   */
-  gg.modl.proto.modl.v1.PunishmentNotificationEventOrBuilder getPunishmentNotificationOrBuilder();
-
-  /**
-   * <code>.modl.v1.PlayerNotificationEvent player_notification = 57 [json_name = "playerNotification"];</code>
-   * @return Whether the playerNotification field is set.
-   */
-  boolean hasPlayerNotification();
-  /**
-   * <code>.modl.v1.PlayerNotificationEvent player_notification = 57 [json_name = "playerNotification"];</code>
-   * @return The playerNotification.
-   */
-  gg.modl.proto.modl.v1.PlayerNotificationEvent getPlayerNotification();
-  /**
-   * <code>.modl.v1.PlayerNotificationEvent player_notification = 57 [json_name = "playerNotification"];</code>
-   */
-  gg.modl.proto.modl.v1.PlayerNotificationEventOrBuilder getPlayerNotificationOrBuilder();
-
-  /**
-   * <code>.modl.v1.StaffTwoFactorEvent staff_two_factor = 58 [json_name = "staffTwoFactor"];</code>
-   * @return Whether the staffTwoFactor field is set.
-   */
-  boolean hasStaffTwoFactor();
-  /**
-   * <code>.modl.v1.StaffTwoFactorEvent staff_two_factor = 58 [json_name = "staffTwoFactor"];</code>
-   * @return The staffTwoFactor.
-   */
-  gg.modl.proto.modl.v1.StaffTwoFactorEvent getStaffTwoFactor();
-  /**
-   * <code>.modl.v1.StaffTwoFactorEvent staff_two_factor = 58 [json_name = "staffTwoFactor"];</code>
-   */
-  gg.modl.proto.modl.v1.StaffTwoFactorEventOrBuilder getStaffTwoFactorOrBuilder();
 
   /**
    * <code>.modl.v1.PanelInvalidatedEvent panel_invalidated = 60 [json_name = "panelInvalidated"];</code>
@@ -425,21 +290,6 @@ public interface RealtimeEnvelopeOrBuilder extends
    * <code>.modl.v1.Staff2faPushEvent staff_2fa_push = 65 [json_name = "staff2faPush"];</code>
    */
   gg.modl.proto.modl.v1.Staff2faPushEventOrBuilder getStaff2FaPushOrBuilder();
-
-  /**
-   * <code>.modl.v1.ActiveStaffPushEvent active_staff_push = 67 [json_name = "activeStaffPush"];</code>
-   * @return Whether the activeStaffPush field is set.
-   */
-  boolean hasActiveStaffPush();
-  /**
-   * <code>.modl.v1.ActiveStaffPushEvent active_staff_push = 67 [json_name = "activeStaffPush"];</code>
-   * @return The activeStaffPush.
-   */
-  gg.modl.proto.modl.v1.ActiveStaffPushEvent getActiveStaffPush();
-  /**
-   * <code>.modl.v1.ActiveStaffPushEvent active_staff_push = 67 [json_name = "activeStaffPush"];</code>
-   */
-  gg.modl.proto.modl.v1.ActiveStaffPushEventOrBuilder getActiveStaffPushOrBuilder();
 
   /**
    * <code>.modl.v1.SyncRequestedEvent sync_requested = 68 [json_name = "syncRequested"];</code>

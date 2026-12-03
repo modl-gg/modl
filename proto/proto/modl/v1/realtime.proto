@@ -18,8 +18,11 @@ message RealtimeEnvelope {
   string event_id = 1;
   uint32 protocol_version = 2;
   google.protobuf.Timestamp timestamp = 3;
-  reserved 32, 59, 66;
+  reserved 30, 31, 32, 52 to 59, 66, 67;
   reserved "migration_status_changed", "migration_task_hint", "migration_task_push";
+  reserved "ticket_changed", "assigned_ticket_subscription_changed", "staff_notification";
+  reserved "presence_snapshot", "presence_delta", "presence_invalidated";
+  reserved "punishment_notification", "player_notification", "staff_two_factor", "active_staff_push";
   oneof payload {
     ClientHello client_hello = 10;
     ServerHello server_hello = 11;
@@ -29,24 +32,14 @@ message RealtimeEnvelope {
     Subscribe subscribe = 15;
     Unsubscribe unsubscribe = 16;
     ReconnectAdvice reconnect_advice = 17;
-    TicketChangedEvent ticket_changed = 30;
-    AssignedTicketSubscriptionChangedEvent assigned_ticket_subscription_changed = 31;
     PermissionInvalidatedEvent permission_invalidated = 50;
     PunishmentTypeInvalidatedEvent punishment_type_invalidated = 51;
-    StaffNotificationEvent staff_notification = 52;
-    PresenceSnapshotEvent presence_snapshot = 53;
-    PresenceDeltaEvent presence_delta = 54;
-    PresenceInvalidatedEvent presence_invalidated = 55;
-    PunishmentNotificationEvent punishment_notification = 56;
-    PlayerNotificationEvent player_notification = 57;
-    StaffTwoFactorEvent staff_two_factor = 58;
     PanelInvalidatedEvent panel_invalidated = 60;
     PunishmentPushEvent punishment_push = 61;
     PlayerNotificationPushEvent player_notification_push = 62;
     StaffNotificationPushEvent staff_notification_push = 63;
     StatWipePushEvent stat_wipe_push = 64;
     Staff2faPushEvent staff_2fa_push = 65;
-    ActiveStaffPushEvent active_staff_push = 67;
     SyncRequestedEvent sync_requested = 68;
     ModerationStateEvent moderation_state = 70;
     MemberActionRequest member_action = 71;
@@ -64,12 +57,10 @@ message RealtimeEnvelope {
 message ClientHello {
   ClientKind client_kind = 1;
   uint32 protocol_version = 2;
-  optional string server_id = 3;
+  reserved 3, 5;
+  reserved "server_id", "tenant_id";
   optional string server_name = 4;
-  optional string tenant_id = 5;
   repeated Topic supported_topics = 6;
-  // Identifies this plugin process for hybrid presence. Backends use it to
-  // isolate ordering between multiple server instances for the same tenant.
   optional string server_instance_id = 7;
   optional string session_key = 8 [json_name = "sessionKey"];
   ServerRole server_role = 9 [json_name = "serverRole"];
@@ -120,28 +111,14 @@ message ReconnectAdvice {
   string message = 4;
 }
 
-message TicketChangedEvent {
-  string ticket_id = 1;
-  optional string change_kind = 2;
-  // Invalidation hint only; clients must refetch ticket state over HTTP.
-  optional string tenant_id = 3;
-}
-
-message AssignedTicketSubscriptionChangedEvent {
-  optional string staff_id = 1;
-  // Invalidation hint only; clients must refetch assigned-ticket state.
-  optional string tenant_id = 2;
-}
-
 // Generic panel cache-invalidation signal. Carries no domain data; the panel
 // refetches the affected resource over HTTP. resource selects which React Query
 // keys to invalidate; resource_id optionally narrows invalidation to one entity.
 message PanelInvalidatedEvent {
   PanelResource resource = 1;
   optional string resource_id = 2;
-  // Invalidation hint only; tenant is already implied by the subscription's
-  // server scope, included for client-side assertion/debugging.
-  optional string tenant_id = 3;
+  reserved 3;
+  reserved "tenant_id";
 }
 
 enum PanelResource {
@@ -172,75 +149,6 @@ message PunishmentTypeInvalidatedEvent {
   optional string server_name = 2;
 }
 
-message StaffNotificationEvent {
-  string notification_id = 1;
-  string type = 2;
-  string message = 3;
-  optional google.protobuf.Struct data = 4;
-  optional int64 timestamp = 5;
-}
-
-// Snapshot payloads are advisory cache state. A snapshot re-baselines one
-// server instance; stale deltas for the same server_instance_id with an older
-// presence_sequence must be ignored. HTTP sync remains authoritative.
-message PresenceSnapshotEvent {
-  repeated PresenceEntry players = 1;
-  optional string server_name = 2;
-  string server_instance_id = 3;
-  uint64 snapshot_revision = 4;
-}
-
-// Delta payloads are best-effort acceleration between snapshots. Consumers must
-// ignore stale deltas for the same server_instance_id and recover missed state
-// from the next snapshot or HTTP sync.
-message PresenceDeltaEvent {
-  repeated PresenceEntry joined = 1;
-  repeated PresenceEntry updated = 2;
-  repeated string left_minecraft_uuids = 3;
-  optional string server_name = 4;
-  string server_instance_id = 5;
-  uint64 presence_sequence = 6;
-}
-
-message PresenceInvalidatedEvent {
-  optional string server_name = 1;
-  repeated string minecraft_uuids = 2;
-  optional string server_instance_id = 3;
-  optional uint64 presence_sequence = 4;
-}
-
-message PresenceEntry {
-  string minecraft_uuid = 1;
-  string username = 2;
-  optional string server_name = 3;
-  optional int64 seen_at = 4;
-}
-
-message PunishmentNotificationEvent {
-  string punishment_id = 1;
-  string minecraft_uuid = 2;
-  optional string username = 3;
-  optional string action = 4;
-  // Non-authoritative hint; plugins must confirm durable state through sync.
-  optional google.protobuf.Struct data = 5;
-}
-
-message PlayerNotificationEvent {
-  string notification_id = 1;
-  string minecraft_uuid = 2;
-  string message = 3;
-  optional string type = 4;
-  optional google.protobuf.Struct data = 5;
-}
-
-message StaffTwoFactorEvent {
-  string minecraft_uuid = 1;
-  optional string staff_id = 2;
-  optional bool session_valid = 3;
-  // Hint only; staff auth state remains authoritative in sync/HTTP state.
-  optional string reason = 4;
-}
-
 // --- Authoritative minecraft push events (replace the 2s poll) ---
 // Each wraps the exact sync.proto data message so the plugin applies the same
 // shape it would have received from the HTTP baseline sync.
@@ -265,20 +173,12 @@ message StaffNotificationPushEvent {
 }
 
 message StatWipePushEvent {
-  repeated SyncPendingStatWipe stat_wipes = 1;
+  repeated SyncPendingStatWipe stat_wipes = 1 [(buf.validate.field).repeated.max_items = 100];
   optional string server_name = 2;
 }
 
 message Staff2faPushEvent {
   repeated SyncStaff2faVerification verifications = 1;
-  optional string server_name = 2;
-}
-
-// Active-staff roster delta. Pushed when staff perms/roster change so the plugin
-// updates its in-memory staff list without a poll. Full roster on (re)baseline
-// comes from the HTTP sync; this carries incremental updates.
-message ActiveStaffPushEvent {
-  repeated SyncActiveStaffMember active_staff_members = 1;
   optional string server_name = 2;
 }
 
@@ -516,7 +416,8 @@ message NetworkMember {
 enum ClientKind {
   CLIENT_KIND_UNSPECIFIED = 0;
   CLIENT_KIND_PANEL = 1;
-  CLIENT_KIND_BACKEND = 2;
+  reserved 2;
+  reserved "CLIENT_KIND_BACKEND";
   CLIENT_KIND_MINECRAFT_PLUGIN = 3;
 }
 
@@ -575,11 +476,10 @@ enum RealtimeCloseCode {
 }
 
 enum Topic {
-  reserved 3, 17;
-  reserved "TOPIC_PANEL_MIGRATIONS", "TOPIC_MINECRAFT_MIGRATION_TASKS";
+  reserved 2, 3, 13, 17;
+  reserved "TOPIC_PANEL_MIGRATIONS", "TOPIC_MINECRAFT_MIGRATION_TASKS", "TOPIC_PANEL_ASSIGNED_TICKETS", "TOPIC_MINECRAFT_PRESENCE";
   TOPIC_UNSPECIFIED = 0;
   TOPIC_PANEL_TICKETS = 1;
-  TOPIC_PANEL_ASSIGNED_TICKETS = 2;
   TOPIC_PANEL_PLAYERS = 4;
   TOPIC_PANEL_PUNISHMENTS = 5;
   TOPIC_PANEL_STAFF = 6;
@@ -589,7 +489,6 @@ enum Topic {
   TOPIC_MINECRAFT_PERMISSIONS = 10;
   TOPIC_MINECRAFT_PUNISHMENT_TYPES = 11;
   TOPIC_MINECRAFT_STAFF_NOTIFICATIONS = 12;
-  TOPIC_MINECRAFT_PRESENCE = 13;
   TOPIC_MINECRAFT_PUNISHMENTS = 14;
   TOPIC_MINECRAFT_PLAYER_NOTIFICATIONS = 15;
   TOPIC_MINECRAFT_STAFF_2FA = 16;

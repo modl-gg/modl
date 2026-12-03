@@ -11,7 +11,7 @@ public interface UpdateReplaySettingsRequestOrBuilder extends
     com.google.protobuf.MessageOrBuilder {
 
   /**
-   * <code>int64 expected_version = 1 [json_name = "expectedVersion"];</code>
+   * <code>int64 expected_version = 1 [json_name = "expectedVersion", (.buf.validate.field) = { ... }</code>
    * @return The expectedVersion.
    */
   long getExpectedVersion();

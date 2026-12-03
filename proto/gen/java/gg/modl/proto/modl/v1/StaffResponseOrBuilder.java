@@ -59,18 +59,6 @@ public interface StaffResponseOrBuilder extends
       getRoleBytes();
 
   /**
-   * <code>string status = 5 [json_name = "status"];</code>
-   * @return The status.
-   */
-  java.lang.String getStatus();
-  /**
-   * <code>string status = 5 [json_name = "status"];</code>
-   * @return The bytes for status.
-   */
-  com.google.protobuf.ByteString
-      getStatusBytes();
-
-  /**
    * <code>string assigned_minecraft_uuid = 6 [json_name = "assignedMinecraftUuid"];</code>
    * @return The assignedMinecraftUuid.
    */
@@ -99,4 +87,15 @@ public interface StaffResponseOrBuilder extends
    * @return The createdAt.
    */
   long getCreatedAt();
+
+  /**
+   * <code>.modl.v1.StaffMemberKind kind = 9 [json_name = "kind"];</code>
+   * @return The enum numeric value on the wire for kind.
+   */
+  int getKindValue();
+  /**
+   * <code>.modl.v1.StaffMemberKind kind = 9 [json_name = "kind"];</code>
+   * @return The kind.
+   */
+  gg.modl.proto.modl.v1.StaffMemberKind getKind();
 }

@@ -17,25 +17,25 @@ public interface PatchTicketLabelSettingsRequestOrBuilder extends
   long getExpectedVersion();
 
   /**
-   * <code>repeated .modl.v1.Label labels = 2 [json_name = "labels"];</code>
+   * <code>repeated .modl.v1.Label labels = 2 [json_name = "labels", (.buf.validate.field) = { ... }</code>
    */
   java.util.List<gg.modl.proto.modl.v1.Label> 
       getLabelsList();
   /**
-   * <code>repeated .modl.v1.Label labels = 2 [json_name = "labels"];</code>
+   * <code>repeated .modl.v1.Label labels = 2 [json_name = "labels", (.buf.validate.field) = { ... }</code>
    */
   gg.modl.proto.modl.v1.Label getLabels(int index);
   /**
-   * <code>repeated .modl.v1.Label labels = 2 [json_name = "labels"];</code>
+   * <code>repeated .modl.v1.Label labels = 2 [json_name = "labels", (.buf.validate.field) = { ... }</code>
    */
   int getLabelsCount();
   /**
-   * <code>repeated .modl.v1.Label labels = 2 [json_name = "labels"];</code>
+   * <code>repeated .modl.v1.Label labels = 2 [json_name = "labels", (.buf.validate.field) = { ... }</code>
    */
   java.util.List<? extends gg.modl.proto.modl.v1.LabelOrBuilder> 
       getLabelsOrBuilderList();
   /**
-   * <code>repeated .modl.v1.Label labels = 2 [json_name = "labels"];</code>
+   * <code>repeated .modl.v1.Label labels = 2 [json_name = "labels", (.buf.validate.field) = { ... }</code>
    */
   gg.modl.proto.modl.v1.LabelOrBuilder getLabelsOrBuilder(
       int index);
