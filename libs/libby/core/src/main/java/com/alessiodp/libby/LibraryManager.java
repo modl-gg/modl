@@ -1,7 +1,8 @@
 package com.alessiodp.libby;
 
-import com.alessiodp.libby.classloader.IsolatedClassLoader;
+import com.alessiodp.libby.classloader.ClassLoaderHelper;
 import com.alessiodp.libby.download.ArtifactDownloader;
+import com.alessiodp.libby.download.AtomicFiles;
 import com.alessiodp.libby.download.TransferListener;
 import com.alessiodp.libby.logging.LogLevel;
 import com.alessiodp.libby.logging.Logger;
@@ -9,41 +10,23 @@ import com.alessiodp.libby.relocation.Relocation;
 import com.alessiodp.libby.relocation.RelocationHelper;
 import com.alessiodp.libby.logging.adapters.LogAdapter;
 import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
-import org.w3c.dom.Document;
-import org.w3c.dom.Element;
-import org.w3c.dom.Node;
-import org.w3c.dom.NodeList;
-import org.xml.sax.SAXException;
 
-import javax.xml.parsers.DocumentBuilder;
-import javax.xml.parsers.DocumentBuilderFactory;
-import javax.xml.parsers.ParserConfigurationException;
-import java.io.FileNotFoundException;
 import java.io.IOException;
-import java.io.InputStream;
 import java.io.UncheckedIOException;
-import java.net.MalformedURLException;
-import java.net.SocketTimeoutException;
-import java.net.URL;
-import java.net.URLConnection;
-import java.net.UnknownHostException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.DirectoryStream;
 import java.nio.file.FileVisitResult;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.nio.file.SimpleFileVisitor;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.LinkedList;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -67,6 +50,14 @@ import static java.util.Objects.requireNonNull;
  * @see Library
  */
 public abstract class LibraryManager {
+    private static final List<Library> TOOLS = Collections.unmodifiableList(
+            Stream.concat(RelocationHelper.LIBRARIES.stream(), ClassLoaderHelper.AGENT_LIBRARIES.stream())
+                    .collect(Collectors.toList()));
+    private static final String RELOCATION_DIGEST_SUFFIX = ".sha256";
+    private static final int RELOCATION_DIGEST_LENGTH = 64;
+    private static final String PARTIAL_SUFFIX = ".part";
+    private static final char[] HEX_DIGITS = "0123456789abcdef".toCharArray();
+
     /**
      * Wrapped logger
      */
@@ -84,26 +75,7 @@ public abstract class LibraryManager {
      */
     protected final Set<String> repositories = new LinkedHashSet<>();
 
-    /**
-     * Lazily-initialized relocation helper that uses reflection to call into
-     * Luck's Jar Relocator
-     */
-    protected RelocationHelper relocator;
-
-    /**
-     * Global isolated class loader for libraries
-     */
-    protected final IsolatedClassLoader globalIsolatedClassLoader = new IsolatedClassLoader();
-
-    /**
-     * Map of isolated class loaders and theirs id
-     */
-    protected final Map<String, IsolatedClassLoader> isolatedLibraries = new HashMap<>();
-    
-    /**
-     * Repository resolution mode for libraries
-     */
-    protected RepositoryResolutionMode repositoryResolutionMode = RepositoryResolutionMode.DEFAULT;
+    private RelocationHelper relocator;
 
     /**
      * Creates a new library manager.
@@ -138,44 +110,6 @@ public abstract class LibraryManager {
      * @param file the file to add
      */
     protected abstract void addToClasspath(@NotNull Path file);
-
-    /**
-     * Adds a file to the isolated class loader
-     *
-     * @param library the library to add
-     * @param file    the file to add
-     */
-    protected void addToIsolatedClasspath(@NotNull Library library, @NotNull Path file) {
-        IsolatedClassLoader classLoader;
-        String loaderId = library.getLoaderId();
-        if (loaderId != null) {
-            classLoader = isolatedLibraries.computeIfAbsent(loaderId, s -> new IsolatedClassLoader());
-        } else {
-            classLoader = globalIsolatedClassLoader;
-        }
-        classLoader.addPath(file);
-    }
-    
-    /**
-     * Get the global isolated class loader for libraries
-     *
-     * @return the isolated class loader
-     */
-    @NotNull
-    public IsolatedClassLoader getGlobalIsolatedClassLoader() {
-        return globalIsolatedClassLoader;
-    }
-    
-    /**
-     * Get the isolated class loader of the library
-     *
-     * @param loaderId the id of the loader
-     * @return the isolated class loader associated with the provided id
-     */
-    @Nullable
-    public IsolatedClassLoader getIsolatedClassLoaderById(@NotNull String loaderId) {
-        return isolatedLibraries.get(loaderId);
-    }
 
     /**
      * Gets the logging level for this library manager.
@@ -216,8 +150,8 @@ public abstract class LibraryManager {
     /**
      * Gets the currently added repositories used to resolve artifacts.
      * <p>
-     * For each library this list is traversed to download artifacts after the
-     * direct download URLs have been attempted.
+     * For each library without direct download URLs this list is traversed
+     * to download artifacts.
      *
      * @return current repositories
      */
@@ -247,244 +181,47 @@ public abstract class LibraryManager {
     }
 
     /**
-     * Adds the current user's local Maven repository.
-     */
-    public void addMavenLocal() {
-        addRepository(Paths.get(System.getProperty("user.home")).resolve(".m2/repository").toUri().toString());
-    }
-
-    /**
      * Adds the Maven Central repository.
      */
     public void addMavenCentral() {
         addRepository(Repositories.MAVEN_CENTRAL);
     }
 
-    /**
-     * Adds the Sonatype OSS repository.
-     */
-    public void addSonatype() {
-        addRepository(Repositories.SONATYPE);
-    }
-
-    /**
-     * Adds the Bintray JCenter repository.
-     */
-    public void addJCenter() {
-        addRepository(Repositories.JCENTER);
-    }
-
-    /**
-     * Adds the JitPack repository.
-     */
-    public void addJitPack() {
-        addRepository(Repositories.JITPACK);
-    }
-
-    /**
-     * Get the repository resolution mode.
-     *
-     * @return the repository resolution mode
-     */
-    public RepositoryResolutionMode getRepositoryResolutionMode() {
-        return repositoryResolutionMode;
-    }
-    
-    /**
-     * Set the repository resolution mode.
-     *
-     * @param repositoryResolutionMode the repository resolution mode
-     */
-    public void setRepositoryResolutionMode(RepositoryResolutionMode repositoryResolutionMode) {
-        this.repositoryResolutionMode = repositoryResolutionMode;
-    }
-    
-    /**
-     * Gets all the possible download URLs for this library. Entries are
-     * ordered by direct download URLs first and then repository download URLs.
-     * <br>This method also resolves SNAPSHOT artifacts URLs.
-     *
-     * @param library the library to resolve
-     * @return download URLs
-     */
     @NotNull
     public Collection<String> resolveLibrary(@NotNull Library library) {
-        Set<String> urls = new LinkedHashSet<>(requireNonNull(library, "library").getUrls());
-        boolean snapshot = library.isSnapshot();
-        Collection<String> repos = resolveRepositories(library);
-
-        for (String repository : repos) {
-            if (snapshot) {
-                String url = resolveSnapshot(repository, library);
-                if (url != null)
-                    urls.add(repository + url);
-            } else {
-                urls.add(repository + library.getPath());
-            }
+        Collection<String> direct = requireNonNull(library, "library").getUrls();
+        if (!direct.isEmpty()) {
+            return direct;
         }
-
+        Set<String> urls = new LinkedHashSet<>();
+        for (String repository : resolveRepositories(library)) {
+            urls.add(repository + library.getPath());
+        }
         return Collections.unmodifiableSet(urls);
     }
-    
-    /**
-     * Resolves the repository URLs for this library.
-     *
-     * @param library the library to resolve repositories for
-     * @return the resolved repositories
-     */
-    public Collection<String> resolveRepositories(@NotNull Library library) {
-        switch (getRepositoryResolutionMode()) {
-            case GLOBAL_FIRST:
-                return Stream.of(
-                        getRepositories(),
-                        library.getRepositories(),
-                        library.getFallbackRepositories()
-                ).flatMap(Collection::stream).collect(Collectors.toCollection(LinkedHashSet::new));
-            case LIBRARY_FIRST:
-                return Stream.of(
-                        library.getRepositories(),
-                        library.getFallbackRepositories(),
-                        getRepositories()
-                ).flatMap(Collection::stream).collect(Collectors.toCollection(LinkedHashSet::new));
-            case DEFAULT:
-            default:
-                return Stream.of(
-                        library.getRepositories(),
-                        getRepositories(),
-                        library.getFallbackRepositories()
-                ).flatMap(Collection::stream).collect(Collectors.toCollection(LinkedHashSet::new));
-        }
-    }
 
-    /**
-     * Resolves the URL of the artifact of a snapshot library.
-     *
-     * @param repository The repository to query for snapshot information
-     * @param library    The library
-     * @return The URl of the artifact of a snapshot library or null if no information could be gathered from the
-     * provided repository
-     */
-    @Nullable
-    protected String resolveSnapshot(@NotNull String repository, @NotNull Library library) {
-        String mavenMetadata = repository.startsWith("file") ? "maven-metadata-local.xml" : "maven-metadata.xml";
-        String url = requireNonNull(repository, "repository") + requireNonNull(library, "library").getPartialPath() + mavenMetadata;
-        try {
-            URLConnection connection = new URL(requireNonNull(url, "url")).openConnection();
-
-            connection.setConnectTimeout(5000);
-            connection.setReadTimeout(5000);
-            connection.setRequestProperty("User-Agent", LibbyProperties.HTTP_USER_AGENT);
-
-            try (InputStream in = connection.getInputStream()) {
-                return getURLFromMetadata(in, library);
-            }
-        } catch (MalformedURLException e) {
-            throw new IllegalArgumentException(e);
-        } catch (IOException e) {
-            if (e instanceof FileNotFoundException) {
-                logger.debug("File not found: " + url);
-            } else if (e instanceof SocketTimeoutException) {
-                logger.debug("Connect timed out: " + url);
-            } else if (e instanceof UnknownHostException) {
-                logger.debug("Unknown host: " + url);
-            } else {
-                logger.debug("Unexpected IOException", e);
-            }
-
-            return null;
-        }
-    }
-
-    /**
-     * Gets the URL of the artifact of a snapshot library from the provided InputStream, which should be opened to the
-     * library's maven-metadata.xml.
-     *
-     * @param inputStream The InputStream opened to the library's maven-metadata.xml
-     * @param library     The library
-     * @return The URl of the artifact of a snapshot library or null if no information could be gathered from the
-     * provided inputStream
-     * @throws IOException If any IO errors occur
-     */
-    @Nullable
-    protected String getURLFromMetadata(@NotNull InputStream inputStream, @NotNull Library library) throws IOException {
-        requireNonNull(inputStream, "inputStream");
-        requireNonNull(library, "library");
-
-        String version = library.getVersion();
-        try {
-            // This reads the maven-metadata.xml file and gets the snapshot info from the <snapshot> tag.
-            // Example tag:
-            // <snapshot>
-            //     <timestamp>20220617.013635</timestamp>
-            //     <buildNumber>12</buildNumber>
-            // </snapshot>
-
-            DocumentBuilderFactory dbFactory = DocumentBuilderFactory.newInstance();
-            DocumentBuilder dBuilder = dbFactory.newDocumentBuilder();
-            Document doc = dBuilder.parse(inputStream);
-            doc.getDocumentElement().normalize();
-
-            NodeList nodes = doc.getElementsByTagName("snapshot");
-            if (nodes.getLength() == 0) {
-                return null;
-            }
-            Node snapshot = nodes.item(0);
-            if (snapshot.getNodeType() != Node.ELEMENT_NODE) {
-                return null;
-            }
-            Node localCopyNode = ((Element) snapshot).getElementsByTagName("localCopy").item(0);
-            if (localCopyNode == null || localCopyNode.getNodeType() != Node.ELEMENT_NODE) {
-                // Resolve with snapshot number instead of base name
-                Node timestampNode = ((Element) snapshot).getElementsByTagName("timestamp").item(0);
-                if (timestampNode == null || timestampNode.getNodeType() != Node.ELEMENT_NODE) {
-                    return null;
-                }
-                Node buildNumberNode = ((Element) snapshot).getElementsByTagName("buildNumber").item(0);
-                if (buildNumberNode == null || buildNumberNode.getNodeType() != Node.ELEMENT_NODE) {
-                    return null;
-                }
-                Node timestampChild = timestampNode.getFirstChild();
-                if (timestampChild == null || timestampChild.getNodeType() != Node.TEXT_NODE) {
-                    return null;
-                }
-                Node buildNumberChild = buildNumberNode.getFirstChild();
-                if (buildNumberChild == null || buildNumberChild.getNodeType() != Node.TEXT_NODE) {
-                    return null;
-                }
-                String timestamp = timestampChild.getNodeValue();
-                String buildNumber = buildNumberChild.getNodeValue();
-
-                version = library.getVersion();
-                // Call .substring(...) only on versions ending in "-SNAPSHOT".
-                // It should never happen that a snapshot version doesn't end in "-SNAPSHOT", but better be sure
-                if (version.endsWith("-SNAPSHOT")) {
-                    version = version.substring(0, version.length() - "-SNAPSHOT".length());
-                }
-
-                version = version + '-' + timestamp + '-' + buildNumber;
-            }
-        } catch (ParserConfigurationException | SAXException e) {
-            logger.debug("Invalid maven-metadata.xml", e);
-            return null;
-        }
-        return Util.craftPath(library.getPartialPath(), library.getArtifactId(), version, library.getClassifier());
+    private Collection<String> resolveRepositories(Library library) {
+        return Stream.of(library.getRepositories(), getRepositories(), library.getFallbackRepositories())
+                .flatMap(Collection::stream)
+                .collect(Collectors.toCollection(LinkedHashSet::new));
     }
 
     @NotNull
     public Path downloadLibrary(@NotNull Library library) {
         Path file = saveDirectory.resolve(requireNonNull(library, "library").getPath());
-        if (library.isSnapshot() || !isIntact(file, library)) {
+        if (!isIntact(file, library)) {
             fetch(library, file);
         }
         return library.hasRelocations() ? relocate(file, library.getRelocatedPath(), library.getRelocations()) : file;
     }
 
     public void retainOnly(@NotNull Collection<Library> libraries) {
+        releaseRelocator();
         Set<Path> retained = new HashSet<>();
         for (Library library : requireNonNull(libraries, "libraries")) {
             retain(retained, library);
         }
-        for (Library tool : RelocationHelper.LIBRARIES) {
+        for (Library tool : TOOLS) {
             retain(retained, tool);
         }
         if (!Files.isDirectory(saveDirectory)) {
@@ -500,7 +237,9 @@ public abstract class LibraryManager {
     private void retain(Set<Path> retained, Library library) {
         retained.add(saveDirectory.resolve(library.getPath()).normalize());
         if (library.hasRelocations()) {
-            retained.add(saveDirectory.resolve(library.getRelocatedPath()).normalize());
+            Path relocated = saveDirectory.resolve(library.getRelocatedPath()).normalize();
+            retained.add(relocated);
+            retained.add(relocationDigest(relocated));
         }
     }
 
@@ -572,7 +311,7 @@ public abstract class LibraryManager {
             throw new RuntimeException("Library '" + library + "' couldn't be resolved, add a repository");
         }
         try {
-            downloader.download(library.toString(), urls, library.getChecksum(), ArtifactDownloader.UNKNOWN_SIZE, file,
+            downloader.download(library.toString(), urls, library.getChecksum(), library.getSize(), file,
                     TransferListener.NONE);
         } catch (IOException e) {
             throw new RuntimeException("Failed to download library '" + library + "': " + e.getMessage(), e);
@@ -596,34 +335,96 @@ public abstract class LibraryManager {
         requireNonNull(relocations, "relocations");
 
         Path file = saveDirectory.resolve(out);
-        if (Files.exists(file)) {
+        Path digestFile = relocationDigest(file);
+        if (isIntactRelocation(file, digestFile)) {
             return file;
         }
 
-        Path tmpOut = file.resolveSibling(file.getFileName() + ".tmp");
-        tmpOut.toFile().deleteOnExit();
-
-        synchronized (this) {
-            if (relocator == null) {
-                relocator = new RelocationHelper(this);
-            }
-        }
-
         try {
-            relocator.relocate(in, tmpOut, relocations);
-            Files.move(tmpOut, file);
+            Files.createDirectories(file.getParent());
+            writeDurably(file, partial -> applyRelocations(in, partial, relocations));
+            byte[] digest = hex(ArtifactDownloader.sha256(file)).getBytes(StandardCharsets.US_ASCII);
+            writeDurably(digestFile, partial -> Files.write(partial, digest));
 
             logger.info("Relocations applied to " + in.getFileName());
 
             return file;
         } catch (IOException e) {
             throw new UncheckedIOException(e);
+        }
+    }
+
+    protected void applyRelocations(@NotNull Path in, @NotNull Path out, @NotNull Collection<Relocation> relocations) {
+        synchronized (this) {
+            if (relocator == null) {
+                relocator = new RelocationHelper(this);
+            }
+            relocator.relocate(in, out, relocations);
+        }
+    }
+
+    private void releaseRelocator() {
+        RelocationHelper released;
+        synchronized (this) {
+            released = relocator;
+            relocator = null;
+        }
+        if (released == null) {
+            return;
+        }
+        try {
+            released.close();
+        } catch (IOException e) {
+            logger.debug("Could not close the relocation tools", e);
+        }
+    }
+
+    private static Path relocationDigest(Path relocated) {
+        return relocated.resolveSibling(relocated.getFileName() + RELOCATION_DIGEST_SUFFIX);
+    }
+
+    private boolean isIntactRelocation(Path file, Path digestFile) {
+        if (!Files.isRegularFile(file) || !Files.isRegularFile(digestFile)) {
+            return false;
+        }
+        try {
+            if (Files.size(digestFile) != RELOCATION_DIGEST_LENGTH) {
+                return false;
+            }
+            String recorded = new String(Files.readAllBytes(digestFile), StandardCharsets.US_ASCII);
+            return recorded.equals(hex(ArtifactDownloader.sha256(file)));
+        } catch (IOException e) {
+            logger.debug("Could not read " + file, e);
+            return false;
+        }
+    }
+
+    private void writeDurably(Path target, PartialWriter writer) throws IOException {
+        Path partial = Files.createTempFile(target.getParent(), target.getFileName() + ".", PARTIAL_SUFFIX);
+        try {
+            writer.write(partial);
+            AtomicFiles.forceToDisk(partial);
+            AtomicFiles.moveIntoPlace(partial, target);
         } finally {
             try {
-                Files.deleteIfExists(tmpOut);
-            } catch (IOException ignored) {
+                Files.deleteIfExists(partial);
+            } catch (IOException e) {
+                logger.debug("Could not remove the partial file " + partial, e);
             }
         }
+    }
+
+    private static String hex(byte[] bytes) {
+        StringBuilder text = new StringBuilder(bytes.length * 2);
+        for (byte value : bytes) {
+            text.append(HEX_DIGITS[(value >> 4) & 0xF]).append(HEX_DIGITS[value & 0xF]);
+        }
+        return text.toString();
+    }
+
+    @FunctionalInterface
+    private interface PartialWriter {
+        void write(Path partial) throws IOException;
     }
 
     /**
@@ -638,13 +439,7 @@ public abstract class LibraryManager {
      */
     public void loadLibrary(@NotNull Library library) {
         logger.info("Loading library " + library);
-        Path file = downloadLibrary(requireNonNull(library, "library"));
-
-        if (library.isIsolatedLoad()) {
-            addToIsolatedClasspath(library, file);
-        } else {
-            addToClasspath(file);
-        }
+        addToClasspath(downloadLibrary(requireNonNull(library, "library")));
     }
 
     /**

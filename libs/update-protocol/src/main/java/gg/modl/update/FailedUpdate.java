@@ -8,7 +8,6 @@ import java.util.Map;
 
 public final class FailedUpdate {
     public static final int FORMAT = 1;
-    public static final int MAX_REASON_LENGTH = 1000;
 
     private final ReleaseVersion from;
     private final ReleaseVersion to;
@@ -20,7 +19,7 @@ public final class FailedUpdate {
         this.from = from;
         this.to = to;
         this.failedAt = failedAt;
-        this.reason = reason == null || reason.length() <= MAX_REASON_LENGTH ? reason : reason.substring(0, MAX_REASON_LENGTH);
+        this.reason = FailureText.bound(reason);
         this.restored = restored;
     }
 

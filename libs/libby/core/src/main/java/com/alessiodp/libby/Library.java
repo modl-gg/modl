@@ -1,5 +1,6 @@
 package com.alessiodp.libby;
 
+import com.alessiodp.libby.download.ArtifactDownloader;
 import com.alessiodp.libby.relocation.Relocation;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -12,7 +13,6 @@ import java.util.LinkedList;
 
 import static com.alessiodp.libby.Util.craftPartialPath;
 import static com.alessiodp.libby.Util.craftPath;
-import static com.alessiodp.libby.Util.hexStringToByteArray;
 import static com.alessiodp.libby.Util.replaceWithDots;
 import static java.util.Objects.requireNonNull;
 
@@ -72,6 +72,8 @@ public class Library {
      */
     private final byte @Nullable [] checksum;
 
+    private final long size;
+
     /**
      * Jar relocations to apply
      */
@@ -97,17 +99,6 @@ public class Library {
     private final String relocatedPath;
 
     /**
-     * Should this library be loaded in an isolated class loader?
-     */
-    private final boolean isolatedLoad;
-    
-    /**
-     * The isolated loader id for this library
-     */
-    @Nullable
-    private final String loaderId;
-
-    /**
      * Creates a new library.
      *
      * @param urls         direct download URLs
@@ -118,8 +109,6 @@ public class Library {
      * @param classifier   artifact classifier or null
      * @param checksum     binary SHA-256 checksum or null
      * @param relocations  jar relocations or null
-     * @param isolatedLoad isolated load for this library
-     * @param loaderId     the loader ID for this library
      */
     private Library(@Nullable Collection<String> urls,
                     @Nullable Collection<String> repositories,
@@ -129,9 +118,8 @@ public class Library {
                     @NotNull String version,
                     @Nullable String classifier,
                     byte @Nullable [] checksum,
-                    @Nullable Collection<Relocation> relocations,
-                    boolean isolatedLoad,
-                    @Nullable String loaderId) {
+                    long size,
+                    @Nullable Collection<Relocation> relocations) {
 
         this.urls = urls != null ? Collections.unmodifiableList(new LinkedList<>(urls)) : Collections.emptyList();
         this.groupId = replaceWithDots(requireNonNull(groupId, "groupId"));
@@ -139,6 +127,7 @@ public class Library {
         this.version = requireNonNull(version, "version");
         this.classifier = classifier;
         this.checksum = checksum;
+        this.size = size;
         this.relocations = relocations != null ? Collections.unmodifiableList(new LinkedList<>(relocations)) : Collections.emptyList();
 
         this.partialPath = craftPartialPath(this.artifactId, this.groupId, version);
@@ -147,8 +136,6 @@ public class Library {
         this.repositories = repositories != null ? Collections.unmodifiableList(new LinkedList<>(repositories)) : Collections.emptyList();
         this.fallbackRepositories = fallbackRepositories != null ? Collections.unmodifiableList(new LinkedList<>(fallbackRepositories)) : Collections.emptyList();
         relocatedPath = hasRelocations() ? path + RELOCATED_INFIX + Math.abs(31 * this.relocations.hashCode() + Arrays.hashCode(checksum)) + ".jar" : null;
-        this.isolatedLoad = isolatedLoad;
-        this.loaderId = loaderId;
     }
 
     /**
@@ -248,6 +235,10 @@ public class Library {
         return checksum != null;
     }
 
+    public long getSize() {
+        return size;
+    }
+
     /**
      * Gets the jar relocations to apply to this library.
      *
@@ -295,34 +286,6 @@ public class Library {
     @Nullable
     public String getRelocatedPath() {
         return relocatedPath;
-    }
-
-    /**
-     * Is the library loaded isolated?
-     *
-     * @return true if the library is loaded isolated
-     */
-    public boolean isIsolatedLoad() {
-        return isolatedLoad;
-    }
-    
-    /**
-     * Get the isolated loader ID
-     *
-     * @return the loader ID
-     */
-    @Nullable
-    public String getLoaderId() {
-        return loaderId;
-    }
-    
-    /**
-     * Whether the library is a snapshot.
-     *
-     * @return whether the library is a snapshot.
-     */
-    public boolean isSnapshot() {
-        return version.endsWith("-SNAPSHOT");
     }
 
     /**
@@ -395,15 +358,7 @@ public class Library {
          */
         private byte[] checksum;
 
-        /**
-         * Isolated load
-         */
-        private boolean isolatedLoad;
-        
-        /**
-         * Loader ID
-         */
-        private String loaderId;
+        private long size = ArtifactDownloader.UNKNOWN_SIZE;
 
         /**
          * Jar relocations to apply
@@ -515,17 +470,6 @@ public class Library {
         }
 
         /**
-         * Sets the SHA-256 checksum for this library.
-         *
-         * @param checksum SHA-256 checksum
-         * @return this builder
-         */
-        @NotNull
-        public Builder checksum(@Nullable String checksum) {
-            return checksum != null ? checksum(hexStringToByteArray(checksum)) : this;
-        }
-
-        /**
          * Sets the Base64 hexadecimal bytes encoded SHA-256 checksum for this library.
          *
          * @param checksum Base64 binary encoded SHA-256 checksum
@@ -536,27 +480,12 @@ public class Library {
             return checksum != null ? checksum(Base64.getDecoder().decode(checksum)) : this;
         }
 
-        /**
-         * Sets the isolated load for this library.
-         *
-         * @param isolatedLoad the isolated load boolean
-         * @return this builder
-         */
         @NotNull
-        public Builder isolatedLoad(boolean isolatedLoad) {
-            this.isolatedLoad = isolatedLoad;
-            return this;
-        }
-        
-        /**
-         * Sets the loader ID for this library.
-         *
-         * @param loaderId the ID
-         * @return this builder
-         */
-        @NotNull
-        public Builder loaderId(@Nullable String loaderId) {
-            this.loaderId = loaderId;
+        public Builder size(long size) {
+            if (size < 0) {
+                throw new IllegalArgumentException("A library size cannot be negative: " + size);
+            }
+            this.size = size;
             return this;
         }
 
@@ -594,7 +523,7 @@ public class Library {
          */
         @NotNull
         public Library build() {
-            return new Library(urls, repositories, fallbackRepositories, groupId, artifactId, version, classifier, checksum, relocations, isolatedLoad, loaderId);
+            return new Library(urls, repositories, fallbackRepositories, groupId, artifactId, version, classifier, checksum, size, relocations);
         }
     }
 }

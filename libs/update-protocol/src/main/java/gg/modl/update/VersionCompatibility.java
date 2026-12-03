@@ -16,7 +16,7 @@ public enum VersionCompatibility {
         if (plugin == null || server == null) {
             return UNKNOWN;
         }
-        if (plugin.sameLine(server)) {
+        if (plugin.compatibleWith(server)) {
             return COMPATIBLE;
         }
         return plugin.isOlderThan(server) ? PLUGIN_OLDER : SERVER_OLDER;

@@ -9,6 +9,7 @@ import java.io.OutputStream;
 import java.nio.channels.Channels;
 import java.nio.channels.FileChannel;
 import java.nio.file.AtomicMoveNotSupportedException;
+import java.nio.file.DirectoryIteratorException;
 import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
 import java.nio.file.NoSuchFileException;
@@ -16,9 +17,13 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
 import java.nio.file.attribute.PosixFilePermission;
+import java.util.ArrayList;
 import java.util.EnumSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.TimeUnit;
+import java.util.function.UnaryOperator;
 
 public final class UpdateFiles {
     public static final String DIRECTORY = "updates";
@@ -30,6 +35,8 @@ public final class UpdateFiles {
     public static final int MAX_STATE_BYTES = 64 * 1024;
 
     private static final String TEMPORARY_SUFFIX = ".tmp";
+    private static final long STALE_TEMPORARY_MILLIS = TimeUnit.MINUTES.toMillis(10);
+    private static final String PENDING_MONITOR = "modl update state ";
     private static final Set<PosixFilePermission> OWNER_ONLY =
         EnumSet.of(PosixFilePermission.OWNER_READ, PosixFilePermission.OWNER_WRITE);
 
@@ -107,11 +114,42 @@ public final class UpdateFiles {
     }
 
     public void writePending(UpdateTransaction transaction) throws IOException {
-        writeAtomically(pendingFile(), json.write(transaction.toJson()));
+        synchronized (pendingMonitor()) {
+            writeAtomically(pendingFile(), json.write(transaction.toJson()));
+        }
+    }
+
+    public UpdateTransaction replacePending(UpdateTransaction transaction) throws IOException {
+        synchronized (pendingMonitor()) {
+            UpdateTransaction written = transaction.keepingTimeoutOf(readPending());
+            writeAtomically(pendingFile(), json.write(written.toJson()));
+            return written;
+        }
+    }
+
+    public @Nullable UpdateTransaction updatePending(String transactionId, UnaryOperator<UpdateTransaction> change)
+            throws IOException {
+        synchronized (pendingMonitor()) {
+            UpdateTransaction current = readPending();
+            if (current == null || !current.id().equals(transactionId)) {
+                return null;
+            }
+            UpdateTransaction changed = change.apply(current);
+            if (changed != current) {
+                writeAtomically(pendingFile(), json.write(changed.toJson()));
+            }
+            return changed;
+        }
     }
 
     public void deletePending() throws IOException {
-        deleteDurably(pendingFile());
+        synchronized (pendingMonitor()) {
+            deleteDurably(pendingFile());
+        }
+    }
+
+    private Object pendingMonitor() {
+        return (PENDING_MONITOR + pendingFile()).intern();
     }
 
     public @Nullable CommittedUpdate readCommitted() throws UpdateStateException {
@@ -160,33 +198,83 @@ public final class UpdateFiles {
     public void writeAtomically(Path target, byte[] content) throws IOException {
         Path directory = parentOf(target);
         Files.createDirectories(directory);
-        Path temporary = directory.resolve(target.getFileName() + TEMPORARY_SUFFIX);
-        try (FileChannel channel = FileChannel.open(temporary, StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING,
-            StandardOpenOption.WRITE)) {
-            restrictToOwner(temporary);
-            OutputStream output = Channels.newOutputStream(channel);
-            output.write(content);
-            output.flush();
-            channel.force(true);
+        Path temporary = Files.createTempFile(directory, target.getFileName() + ".", TEMPORARY_SUFFIX);
+        try {
+            try (FileChannel channel = FileChannel.open(temporary, StandardOpenOption.WRITE)) {
+                restrictToOwner(temporary);
+                OutputStream output = Channels.newOutputStream(channel);
+                output.write(content);
+                output.flush();
+                channel.force(true);
+            }
+            moveAtomically(temporary, target);
+        } catch (IOException | RuntimeException e) {
+            discard(temporary, e);
+            throw e;
         }
-        moveAtomically(temporary, target);
         syncDirectory(directory);
+        deleteStaleTemporaries(directory, target.getFileName().toString());
     }
 
-    public void deleteVersionsExcept(Set<ReleaseVersion> kept) {
-        Path versions = root.resolve(VERSIONS);
-        if (!Files.isDirectory(versions)) {
+    private static void deleteStaleTemporaries(Path directory, String targetName) {
+        long staleBefore = System.currentTimeMillis() - STALE_TEMPORARY_MILLIS;
+        String prefix = targetName + ".";
+        DirectoryStream.Filter<Path> temporaries = entry -> {
+            String name = entry.getFileName().toString();
+            return name.startsWith(prefix) && name.endsWith(TEMPORARY_SUFFIX);
+        };
+        try (DirectoryStream<Path> entries = Files.newDirectoryStream(directory, temporaries)) {
+            for (Path entry : entries) {
+                deleteIfOlder(entry, staleBefore);
+            }
+        } catch (IOException | DirectoryIteratorException unlisted) {
             return;
+        }
+    }
+
+    private static void deleteIfOlder(Path file, long staleBefore) {
+        try {
+            if (Files.getLastModifiedTime(file).toMillis() < staleBefore) {
+                Files.deleteIfExists(file);
+            }
+        } catch (IOException undeletable) {
+            return;
+        }
+    }
+
+    public List<Path> deleteVersionsExcept(Set<ReleaseVersion> kept) {
+        Path versions = root.resolve(VERSIONS);
+        List<Path> remaining = new ArrayList<Path>();
+        if (!Files.isDirectory(versions)) {
+            return remaining;
         }
         try (DirectoryStream<Path> entries = Files.newDirectoryStream(versions)) {
             for (Path entry : entries) {
                 ReleaseVersion version = ReleaseVersion.tryParse(entry.getFileName().toString());
-                if (version == null || !kept.contains(version)) {
-                    deleteTree(entry);
+                if ((version == null || !kept.contains(version)) && !deletedTree(entry)) {
+                    remaining.add(entry);
                 }
             }
-        } catch (IOException ignored) {
-            return;
+        } catch (IOException | DirectoryIteratorException unlisted) {
+            remaining.add(versions);
+        }
+        return remaining;
+    }
+
+    private static boolean deletedTree(Path entry) {
+        try {
+            deleteTree(entry);
+            return true;
+        } catch (IOException undeletable) {
+            return false;
+        }
+    }
+
+    private static void discard(Path temporary, Exception failure) {
+        try {
+            Files.deleteIfExists(temporary);
+        } catch (IOException e) {
+            failure.addSuppressed(e);
         }
     }
 

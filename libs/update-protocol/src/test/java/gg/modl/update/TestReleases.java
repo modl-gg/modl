@@ -38,8 +38,8 @@ final class TestReleases {
         manifest.put("critical", false);
         manifest.put("minUpgradeFrom", "3.0.0");
         manifest.put("minJava", 21);
-        manifest.put("launcherApi", 1);
-        manifest.put("embeddedHostApi", 1);
+        manifest.put("launcherApi", EmbeddedUpdateContract.LAUNCHER_API);
+        manifest.put("embeddedHostApi", EmbeddedUpdateContract.HOST_API);
         Map<String, Object> artifacts = new LinkedHashMap<>();
         for (ArtifactKind kind : ArtifactKind.values()) {
             Map<String, Object> artifact = new LinkedHashMap<>();
