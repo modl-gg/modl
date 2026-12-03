@@ -47,10 +47,4 @@ public class SimpleMenu extends AbstractMenu {
     public void handleClose() {
 
     }
-
-    @Override
-    public SimpleMenu copy() {
-        //    return new SimpleMenu(this.schematic.copy(), new LinkedList<>(this.actionHandlers));
-        throw new AbstractMethodError("Not implemented yet");
-    }
 }

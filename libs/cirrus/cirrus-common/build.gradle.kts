@@ -10,6 +10,7 @@ dependencies {
     testImplementation(libs.packetevents.api)
     testImplementation(libs.packetevents.netty.common)
     testRuntimeOnly(libs.spigot.legacy.netty)
+    testRuntimeOnly(libs.gson)
     testImplementation(libs.adventure.api)
     testImplementation(libs.adventure.nbt)
     testImplementation(libs.jspecify)

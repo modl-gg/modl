@@ -2,7 +2,6 @@ package dev.simplix.cirrus.common.packet;
 
 import com.github.retrooper.packetevents.PacketEventsAPI;
 import com.github.retrooper.packetevents.injector.ChannelInjector;
-import com.github.retrooper.packetevents.manager.player.PlayerManager;
 import com.github.retrooper.packetevents.manager.protocol.ProtocolManager;
 import com.github.retrooper.packetevents.manager.server.ServerManager;
 import com.github.retrooper.packetevents.manager.server.ServerVersion;
@@ -13,6 +12,7 @@ final class TestPacketEventsApi extends PacketEventsAPI<Object> {
 
     private final NettyManager nettyManager = new NettyManagerImpl();
     private final ServerManager serverManager = () -> ServerVersion.V_1_21_4;
+    private final RecordingPlayerManager playerManager = new RecordingPlayerManager();
 
     @Override
     public void load() {
@@ -57,8 +57,8 @@ final class TestPacketEventsApi extends PacketEventsAPI<Object> {
     }
 
     @Override
-    public PlayerManager getPlayerManager() {
-        return null;
+    public RecordingPlayerManager getPlayerManager() {
+        return playerManager;
     }
 
     @Override
