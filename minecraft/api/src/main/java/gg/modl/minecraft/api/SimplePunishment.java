@@ -2,46 +2,39 @@ package gg.modl.minecraft.api;
 
 import lombok.AllArgsConstructor;
 import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
+import lombok.With;
 import org.jspecify.annotations.Nullable;
 
 import java.time.Instant;
 
-@Getter @NoArgsConstructor @AllArgsConstructor
+@Getter @AllArgsConstructor
 public class SimplePunishment {
-    private static final String CATEGORY_BAN = "BAN", CATEGORY_MUTE = "MUTE", CATEGORY_KICK = "KICK";
+    private static final String CATEGORY_BAN = "BAN", CATEGORY_MUTE = "MUTE";
 
-    private String type;
-    private @Nullable String category;
-    private @Setter @Nullable Long expiration;
-    private String description;
-    private String id;
-    private @Nullable String issuerName;
-    private @Nullable Long issuedAt;
-    private @Nullable String playerDescription;
-    private boolean started;
-    private int ordinal;
-    private boolean silent;
+    private final String type;
+    private final @Nullable String category;
+    private final @With @Nullable Long expiration;
+    private final String description;
+    private final String id;
+    private final @Nullable String issuerName;
+    private final @Nullable Long issuedAt;
+    private final @Nullable String playerDescription;
+    private final boolean started;
+    private final int ordinal;
+    private final boolean silent;
 
     public boolean isBan() {
         if (category != null) return CATEGORY_BAN.equalsIgnoreCase(category);
-        PunishmentTypeClassifier classifier = PunishmentTypeClassifiers.active();
-        if (classifier.isPopulated()) return classifier.isBan(ordinal);
-        if (ordinal >= PunishmentTypeClassifier.ORDINAL_BAN && ordinal <= PunishmentTypeClassifier.ORDINAL_BLACKLIST) return true;
-        return CATEGORY_BAN.equalsIgnoreCase(type);
+        return PunishmentTypeClassifiers.active().isBan(ordinal);
     }
 
     public boolean isMute() {
         if (category != null) return CATEGORY_MUTE.equalsIgnoreCase(category);
-        PunishmentTypeClassifier classifier = PunishmentTypeClassifiers.active();
-        if (classifier.isPopulated()) return classifier.isMute(ordinal);
-        if (ordinal == PunishmentTypeClassifier.ORDINAL_MUTE) return true;
-        return CATEGORY_MUTE.equalsIgnoreCase(type);
+        return PunishmentTypeClassifiers.active().isMute(ordinal);
     }
 
     public boolean isKick() {
-        return PunishmentTypeClassifiers.active().isKick(ordinal) || CATEGORY_KICK.equalsIgnoreCase(type);
+        return PunishmentTypeClassifiers.active().isKick(ordinal);
     }
 
     public @Nullable String getPlayerFacingReason() {

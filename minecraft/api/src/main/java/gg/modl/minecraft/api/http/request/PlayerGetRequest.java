@@ -5,4 +5,5 @@ import lombok.Value;
 @Value
 public class PlayerGetRequest {
     String minecraftUuid;
+    boolean queryMojang;
 }
