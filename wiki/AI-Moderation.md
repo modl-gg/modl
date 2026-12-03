@@ -36,7 +36,7 @@ embedded:
 
 ## Behavior
 
-On the same page, staff with `admin.settings.modify` turn on AI review (suggestions shown on the ticket) and automated actions (suggestions applied on their own), and pick which punishment types the AI may suggest, each with a description for the model. Staff apply a suggestion from the ticket.
+On the same page, staff with `admin.settings.modify` turn on AI review (suggestions shown on the ticket) and automated actions (suggestions applied on their own), and pick which punishment types the AI may suggest, each with a description for the model. Changes on this page are recorded in the audit log. Staff with `ticket.close.all` and the suggested type's `punishment.apply.<ordinal>` apply a suggestion from the ticket, which closes and locks the report; staff with `ticket.reply.all` dismiss it.
 
 The owner changes these limits under AI provider > Usage limits.
 

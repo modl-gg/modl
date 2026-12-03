@@ -2,7 +2,7 @@
 
 ## In-game messages
 
-Put only the keys you change in `plugins/modl/locale/<locale>.yml`; they are merged over the bundled text. Run `/modl reload`.
+Put only the keys you change in `plugins/modl/locale/<locale>.yml`; they are merged over the bundled text, so later updates still reach every other message. Run `/modl reload`. Bundled texts: `minecraft/core/src/main/resources/locale/` in the repository.
 
 - Colors: `&` codes (`&c`, `&l`), or MiniMessage color and style tags: `<red>`, `<bold>`, `<#ff8800>`, `<color:#ff8800>`. Other MiniMessage tags (click, hover, gradients) are removed.
 - Placeholders are `{name}`. A message only receives the placeholders its default text uses.
@@ -14,7 +14,7 @@ Put only the keys you change in `plugins/modl/locale/<locale>.yml`; they are mer
 
 | Placeholder | Player | Public | Value |
 |---|---|---|---|
-| `{target}` | yes | yes | Player name (`You` for the player) |
+| `{target}` | yes | yes | Player name (for the player, the word in `punishment_words.you`) |
 | `{reason}`, `{description}` | yes | yes | Player-facing reason |
 | `{duration}` | yes | yes | Time left, or the permanent word |
 | `{id}` | yes | yes | Punishment id |
@@ -28,7 +28,7 @@ Put only the keys you change in `plugins/modl/locale/<locale>.yml`; they are mer
 | `{will_expire}` | yes | | Expiry line on timed punishments, empty otherwise |
 | `{duration_formatted}`, `{mute_duration_formatted}` | yes | | Alternative expiry texts |
 
-The words behind `{tense}`, `{temp}` and the expiry texts are in `punishment_words`.
+The words behind `{target}` for the player, `{tense}`, `{temp}`, and the expiry texts are in `punishment_words`.
 
 ### Other messages
 
@@ -43,7 +43,7 @@ Other messages take the placeholders their default text in `en_US.yml` uses. Sta
 | `server-features.yml` `stat-wipe-commands` | `{player}`, `{uuid}` |
 | `staff_mode.yml` `staff_scoreboard` | `{player_name}`, `{server}`, `{online}`, `{max_players}`, `{date}`, `{vanish}`, `{vanish_status}`, `{vanished}`, `{staff_online}` |
 | `staff_mode.yml` `target_scoreboard` | the above plus `{target_name}`, `{target_health}`, `{target_ping}`, `{freeze_status}` |
-| `punish_gui.yml` slot `description` | `{staff-description}`, `{social-status}`, `{gameplay-status}`, `{social-points}`, `{gameplay-points}` |
+| `punish_gui.yml` slot `description` | `{staff-description}`, `{social-status}`, `{gameplay-status}`, `{social-status-line}`, `{gameplay-status-line}`, `{social-points}`, `{gameplay-points}` |
 
 ## Panel
 

@@ -2,26 +2,36 @@
 
 ## Version rule
 
-The panel and every plugin must run the same MAJOR.MINOR version (3.0.x with 3.0.y is fine). A plugin on another line is refused: players cannot join a standalone server or proxy until both match, and a server behind a proxy keeps its staff tools off. Update the panel first, then every plugin.
+The panel and every plugin must run the same MAJOR.MINOR version (3.0.x with 3.0.y is fine). A release candidate (such as `3.0.0-rc.1`) matches only itself: the panel and every plugin run exactly that version. A plugin that does not match is refused: players cannot join a standalone server or proxy until both match, and a server behind a proxy keeps its staff tools off. For a new MAJOR.MINOR, update the panel first, then every plugin; to, from, or between release candidates, follow [Release candidates](#release-candidates).
 
 Back up before a MAJOR.MINOR update ([Backups and Restore](Backups-and-Restore)).
 
 ## How
 
-| Setup | Patch release (same line) | New MAJOR.MINOR |
+| Setup | Patch release (same line) | New MAJOR.MINOR or a release candidate |
 |---|---|---|
 | Docker | Set `MODL_IMAGE_TAG=<version>@sha256:<digest>` in `.env` (shown in Settings > System > Updates and in the console), then `docker compose pull && docker compose up -d` | same |
 | Docker built from source | `git pull`, then `docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build` | same |
 | Jar | Settings > System > Updates > Update now, or `java -jar modl-server.jar update` | same, or replace the jar and restart |
-| Built-in panel (plugin) | Settings > System > Updates > Update now | Replace the plugin jar on every server and restart; the new jar downloads its own `modl-embedded-<version>.zip` (or takes it from `plugins/modl/server/`) |
+| Built-in panel (plugin) | Settings > System > Updates > Update now | Replace the plugin jar on every server and restart; the new jar downloads its own `modl-embedded-<version>.zip` (or takes it from `plugins/modl/server/`). Update now is refused. |
 | Plugin on any server | Replace `modl-<version>.jar` and restart | same |
 
 - Update now on a built-in panel restarts only the panel; players cannot join for a few seconds and online players stay. If the console asks for it, restart the Minecraft server to finish or roll back.
-- `java -jar modl-server.jar update` downloads and verifies the release; start modl as usual to finish. Flags: `--check`, `--version <v>`, `--prerelease`, `--acknowledge-plugin-update` (needed for another MAJOR.MINOR). A jar updated this way runs under a small supervisor, so two JVMs run; count `-Xms` twice.
+- `java -jar modl-server.jar update` downloads and verifies the release; start modl as usual to finish. Flags: `--check`, `--version <v>`, `--prerelease`, `--acknowledge-plugin-update` (needed for another MAJOR.MINOR or a release candidate). A jar updated this way runs under a small supervisor, so two JVMs run; count `-Xms` twice.
 - Release candidates (versions such as `3.0.0-rc.2`) are offered only with Settings > System > Updates > Include pre-releases on (Super Admin), or with `--prerelease` on the `update` command; Docker shows the `MODL_IMAGE_TAG` line to set.
 - The Docker digest is the one the signed release names, so a moved tag cannot change what you run.
 - Releases are signed. Only a release signed with a key built into your modl installs; a build without keys shows no updates, and you replace files by hand.
 - Update checks: a conditional check of the signed release file about every 12 hours, identified only by `User-Agent: modl/<version>`. Turn them off in Settings > System > Updates or with `MODL_UPDATE_CHECK=false`.
+
+## Release candidates
+
+Moving to, from, or between release candidates (for example `3.0.0-rc.1` to `3.0.0-rc.2` or `3.0.0`) changes the exact version every side must run:
+
+1. Stop every Minecraft server that runs modl.
+2. Update the panel: Docker sets `MODL_IMAGE_TAG=<version>@sha256:<digest>` and runs `docker compose pull && docker compose up -d`; a jar uses Update now or the `update` command with `--acknowledge-plugin-update`; a built-in panel is updated by the plugin jar in step 3.
+3. Replace `modl-<version>.jar` on every server with the same version, then start them again.
+
+While you run a release candidate in Docker, keep `MODL_IMAGE_TAG` pinned to it: the default `3.0` tag follows the newest release, so `docker compose pull` without the pin moves the panel away from your plugins.
 
 ## What happens on the first start of a new version
 

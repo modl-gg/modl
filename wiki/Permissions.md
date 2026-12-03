@@ -34,7 +34,7 @@ https://github.com/user-attachments/assets/86094b75-3b7e-4f5d-bbb5-5a3705dfe535
 | `admin.staff.manage.members` | Invite, remove, and reassign staff | yes | yes | | |
 | `admin.staff.manage.roles` | Create, edit, and delete roles, in the panel and in game | yes | yes | | |
 | `admin.audit.view` | All three below | yes | yes | | |
-| `admin.audit.view.dashboard` | Dashboard | yes | yes | | |
+| `admin.audit.view.dashboard` | Dashboard; its recent tickets also need `ticket.view.all`, its recent punishments the player view rule | yes | yes | | |
 | `admin.audit.view.analytics` | Analytics | yes | yes | | |
 | `admin.audit.view.logs` | Audit log | yes | yes | | |
 | `admin.audit.rollback` | Roll back punishments and run bulk audit actions (rollback all, by date range, bulk pardon, bulk expiry); owner only, cannot be granted | yes | | | |
@@ -45,17 +45,17 @@ https://github.com/user-attachments/assets/86094b75-3b7e-4f5d-bbb5-5a3705dfe535
 | `punishment.modify.note` | Notes on punishments | yes | yes | yes | |
 | `punishment.modify.evidence` | Add evidence | yes | yes | yes | |
 | `punishment.modify.options` | Toggle alt-blocking and stat wipe | yes | yes | yes | |
-| `punishment.modify.tickets` | Link tickets to punishments | yes | yes | yes | |
+| `punishment.modify.tickets` | Link tickets to punishments, also when issuing one; closing or reopening the linked reports also needs `ticket.close.all` | yes | yes | yes | |
 | `punishment.apply.<ordinal>` | Issue that punishment type (one per type) | yes | yes | all but 5 | |
 | `player.note` | Notes on player profiles | yes | yes | yes | yes |
 | `player.warn` | `/warn` | yes | yes | yes | yes |
 | `replay.share` | Create and revoke public replay links ([Replays](Replays#share-links)); also needs the player view rule | yes | yes | | |
-| `ticket.view.all` | View tickets and appeals, without internal notes; receive ticket and report alerts in game | yes | yes | yes | yes |
+| `ticket.view.all` | View tickets and appeals, without internal notes; receive ticket and report alerts in game; open the in-game Reports and Tickets menus, linked tickets, and `/reports` | yes | yes | yes | yes |
 | `ticket.view.all.notes` | View internal staff notes on tickets (granted on its own) | yes | yes | yes | yes |
-| `ticket.reply.all` | Reply to tickets, create tickets | yes | yes | yes | yes |
+| `ticket.reply.all` | Reply to tickets, create tickets, dismiss AI suggestions | yes | yes | yes | yes |
 | `ticket.reply.all.notes` | Add internal staff notes to tickets (granted on its own) | yes | yes | yes | yes |
 | `appeal.modify` | Reply to and decide appeals | yes | yes | yes | yes |
-| `ticket.close.all` | Close, reopen, and lock tickets; resolve and dismiss reports in game | yes | yes | yes | |
+| `ticket.close.all` | Close, reopen, and lock tickets; resolve and dismiss reports in game; apply AI suggestions | yes | yes | yes | |
 | `ticket.manage` | Both below | yes | yes | yes | |
 | `ticket.manage.tags` | Add and remove ticket tags | yes | yes | yes | |
 | `ticket.manage.hide` | Hide tickets | yes | yes | yes | |
@@ -72,7 +72,8 @@ Owner only, whatever the role: Settings > General > Panel (including server icon
 Notes:
 - Viewing players needs `punishment.view`, `punishment.modify`, or any `punishment.apply.<ordinal>`. The same rule opens replays; a replay is public only through a share link, which `replay.share` creates and revokes.
 - Replying to an appeal also works with `ticket.reply.all`.
-- Each ticket change needs its own permission: replying, assigning, and editing details `ticket.reply.all`, status and lock `ticket.close.all`, visibility `ticket.manage.hide`, tags `ticket.manage.tags`, internal notes `ticket.reply.all.notes`; bulk ticket changes need `ticket.close.all`.
+- Each ticket change needs its own permission: replying, assigning, and editing details `ticket.reply.all`, status and lock `ticket.close.all`, visibility `ticket.manage.hide`, tags `ticket.manage.tags`, internal notes `ticket.reply.all.notes`; bulk ticket changes need `ticket.close.all` plus the permission of each change (assigning in bulk also needs `ticket.reply.all`).
+- Linking a report to a punishment closes it, and unlinking reopens it, only when the report names the punished player.
 - Shortening a punishment (including an appeal reduction, and switching alt-blocking off while it holds automatic linked bans) needs `punishment.modify.duration` and `punishment.modify.pardon`. The console may always shorten.
 - In game, punishment, pardon, and warning notices reach only staff who can view players; ticket and report alerts only staff with `ticket.view.all`.
 

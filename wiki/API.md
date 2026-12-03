@@ -32,6 +32,8 @@ Writes (punishments, pardons, notes, evidence, duration, ticket links, report re
 
 Neither or both: 400 `MINECRAFT_ISSUER_REQUIRED`.
 
+Staff role changes (`PATCH /v1/minecraft/staff/<id>/role`) and role permission changes (`PATCH /v1/minecraft/roles/<id>/permissions`) name the issuer the same way, but only a staff member with staff or role management can make them; `"console": true` is refused with 403.
+
 ## Examples
 
 ```bash
@@ -114,7 +116,7 @@ Success bodies carry `"status": 200` and the data. Errors (those from filters, s
 | Status | Code | Meaning |
 |---|---|---|
 | 400 | `INVALID_ARGUMENT`, `MINECRAFT_ISSUER_REQUIRED`, `PLAYER_NOTE_KIND_REQUIRED` | Bad input |
-| 401 | `UNAUTHENTICATED` | Missing, wrong or revoked key |
+| 401 | `UNAUTHENTICATED` | Missing, wrong, or revoked key |
 | 403 | `PERMISSION_DENIED`, `SERVER_KEY_SCOPE` | Issuer lacks the permission, or key scope |
 | 404 | `NOT_FOUND` | Player or record not found |
 | 409 | `CONFLICT`, `VERSION_MISMATCH` | Conflict; `VERSION_MISMATCH` only when you send `X-Modl-Plugin-Version` (do not) |

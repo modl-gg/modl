@@ -13,7 +13,7 @@ Where each setting lives. A value set in `connection.yml` or an environment vari
 | AI | `embedded.ai` | `MODL_AI_*` | Settings > Tickets > AI moderation |
 | Database | `embedded.database` | `MODL_DATABASE_*` | Settings > System > Database |
 | Upload storage, S3, upload limits, backups | | `MODL_STORAGE`, `MODL_S3_*`, `MODL_MAX_*`, `MODL_BACKUP_*` | Settings > System > Storage |
-| IP history, notifications, log and replay retention | | `MODL_IP_HISTORY_DAYS`, `MODL_NOTIFICATION_EXPIRY_DAYS` | Settings > System > Data retention |
+| IP history, notifications, log, and replay retention | | `MODL_IP_HISTORY_DAYS`, `MODL_NOTIFICATION_EXPIRY_DAYS` | Settings > System > Data retention |
 | IP lookups, shared address limit | | | Settings > Moderation > Player addresses |
 | Everything else | defaults below | environment variables | |
 
@@ -35,7 +35,7 @@ embedded:                    # only for mode: embedded
   trusted-proxy: "private"   # private, or loopback for a proxy or tunnel agent on this machine
   download-url: ""           # mirror of the modl GitHub releases; empty uses GitHub
   database:                  # empty url = built-in SQLite
-    url: ""                  # jdbc:mysql://, jdbc:mariadb:// or jdbc:postgresql://, no credentials
+    url: ""                  # jdbc:mysql://, jdbc:mariadb://, or jdbc:postgresql://, no credentials
     username: ""
     password: ""
     sqlite-native-dir: ""    # only when plugins/modl/data is mounted noexec

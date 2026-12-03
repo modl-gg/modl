@@ -32,6 +32,7 @@ The panel address must be the `https://` hostname from step 3; modl refuses to s
 | Network defaults while on | `bind-address` `127.0.0.1`, `trust-proxy-headers` on, `trusted-proxy` `loopback`. Plugin: a `bind-address` other than `0.0.0.0` wins, the other two are fixed. Docker and jar: any `MODL_BIND_ADDRESS`, `MODL_TRUST_PROXY_HEADERS`, or `MODL_TRUSTED_PROXY` you set wins |
 | Docker | The panel listens on `127.0.0.1` inside the container, so the published port no longer answers |
 | Proxy networks | Backend servers use the `https://` address as `remote.url` |
+| Request size | Cloudflare refuses requests above 100 MB on Free and Pro plans: keep the upload limit at 100 MB or less, and import from another plugin on the server that runs the panel or through another address |
 | Platforms | Linux amd64 and arm64, Windows amd64 |
 
 The token stays in the configuration: it is never shown in the panel, in `/modl status`, or in logs.
@@ -44,7 +45,7 @@ The token stays in the configuration: it is never shown in the panel, in `/modl 
 
 If the host gives no extra ports, use the [built-in Cloudflare Tunnel](#built-in-cloudflare-tunnel), another tunnel (below), or run the panel separately ([Separate Panel](Separate-Panel)).
 
-`The built-in panel is listening on port ...` only means the panel runs; on a game host modl adds a line naming the allocation to add. After setup, modl opens its own Panel URL once at start (with the built-in tunnel, once it connects) and prints `This server could not open the panel at ...` when that fails. Networks that cannot reach their own public address show this even when the page works.
+`The built-in panel is listening on port ...` only means the panel runs; on a game host modl adds a line naming the allocation to add. After setup, modl opens its own Panel URL once at start (with the built-in tunnel, once it connects, or at start when modl has no cloudflared build for the host) and prints `This server could not open the panel at ...` when that fails. Networks that cannot reach their own public address show this even when the page works.
 
 ## Other tunnels
 

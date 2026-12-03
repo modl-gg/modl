@@ -41,19 +41,20 @@ Players see `The moderation system on this server is not running`, `is being upd
 |---|---|
 | `Failed to connect to the modl server at <url>, retrying in <n>s (<cause>)` | Panel down or unreachable from this server; check `remote.url`, firewall, DNS. |
 | `The modl server at <url> rejected the API key` | Copy the key again; it was regenerated or revoked. |
-| `This plugin is modl <a>, but the modl server at <url> runs <b>.` | Run the same MAJOR.MINOR on both ([Updating](Updating)). |
+| `This plugin is modl <a>, but the modl server at <url> runs <b>.` | Run the same MAJOR.MINOR on both, or the same release candidate exactly ([Updating](Updating)). |
 | `remote.url <url> sends the API key without encryption to a public address` | Use `https://` ([HTTPS and Reverse Proxy](HTTPS-and-Reverse-Proxy)). |
 | `[network] This server has no server key yet` | Create a Behind a proxy key, paste it into `remote.api-key`, and run `/modlserver reload`. Players can join meanwhile. |
 | `[network] The modl server rejected the server key; retrying` | The key was revoked or belongs to another panel; create a new one. |
 | `[network] Another server connected to the modl network as <name> with this server key, so this server was disconnected` | Two servers use the same key or name. Give every server its own key ([Proxy Network](Proxy-Network)). |
 | `[network] ... its websocket could not be opened` | Your reverse proxy blocks websocket upgrades on `/v1/realtime/ws`. |
+| `[Realtime] No answer from the backend within <n>s; reconnecting` | The panel accepted the live-update connection but did not answer it. Check that a reverse proxy passes websocket traffic on `/v1/realtime/ws`, and read the panel's `server.log`. |
 | `[server-features] server-name is empty in server-features.yml` | Set it to the server's name in the proxy config. |
 | `[network] /proxycmd is disabled for this server's key` | Allow `/proxycmd` for that key in Settings > General > Minecraft servers. |
 | `This server has a maximum heap of <n> MiB` | Give the server at least 2 GB (`-Xmx2G`). |
 | `The built-in panel is listening on port <n>`, but the page does not open | The host does not forward that port ([Panel Port and Tunnels](Panel-Port-and-Tunnels)). |
 | `This server could not open the panel at <url>` | Same cause, or a tunnel that is down. Networks that cannot reach their own public address show it even when the page works. |
 | `This server could not open the panel at <url>. Nothing answers at that address on this machine` | The Panel URL is a local address: start the panel or the proxy in front of it, or fix the Panel URL. |
-| `modl <a> is available (this plugin is <b>).` | An update is out ([Updating](Updating)). |
+| `modl <a> is available (this plugin is <b>).` or `modl <a> is available (this server runs <b>).` | An update is out ([Updating](Updating)). |
 | `Players are connecting from <kind> addresses, so their real IPs are not being forwarded` | Turn on real-IP forwarding (PROXY protocol) in the tunnel or DDoS protection in front of your server or proxy. |
 
 ## Cloudflare Tunnel
@@ -98,6 +99,7 @@ Players see `The moderation system on this server is not running`, `is being upd
 | `An update from modl <a> to <b> is unfinished` | Start `<a>` to roll back or `<b>` to finish. |
 | `The backup before updating modl from <a> to <b> failed` | Free disk space or fix `backups/`; nothing was changed. |
 | `modl <b> has been starting for more than 15 minutes after the update from <a>` | It keeps running. Read the log; the line says how to go back ([Updating](Updating)). |
+| `The stored <name> settings cannot be read by this version of modl` | Those settings were saved by another modl version or edited by hand. Start the version that saved them, or restore a backup ([Updating](Updating#going-back-after-a-completed-update)); until then they show their defaults and saving them is refused. |
 
 On Velocity 3 with Java 24 or newer, loading SQLite prints four harmless `WARNING:` lines about a restricted method.
 
@@ -108,13 +110,14 @@ On Velocity 3 with Java 24 or newer, loading SQLite prints four harmless `WARNIN
 | `Moving the uploaded files to <kind> storage stopped` | Press Retry in Settings > System > Storage. Files stay available meanwhile. |
 | `Moved the uploaded files to <kind> storage (...). The old copies were kept` | Remove them in Settings > System > Storage once you no longer need them. |
 | `MODL_STORAGE selects <kind> storage, but files uploaded earlier are still in the storage chosen in the panel` | They stay readable. To move them, remove `MODL_STORAGE`, move them in Settings > System > Storage, then set it again. |
+| `modl cannot read the versioning state of the S3 bucket <bucket>` | Allow `s3:GetBucketVersioning` for the modl keys ([Database and Storage](Database-and-Storage)). Until then, deleted files may stay in the bucket as old versions. |
 
 ## Sign-in
 
 | Symptom | Fix |
 |---|---|
 | No email arrives | Without SMTP, codes are in the console. With SMTP, use the test in Settings > General > Email. |
-| `Codes are not sent to <address> for the next <time>` | 20 wrong codes in 24 hours; wait, or sign in another way. |
+| `Codes are not sent to <address> for the next <time>` | 200 wrong codes in 24 hours; wait, or sign in another way. |
 | Setup code expired or locked | Restart the server that hosts the panel ([First Run](First-Run)). |
 | Passkey option missing or failing | Use HTTPS on the panel's own domain. |
 | `In-game panel login is disabled because this server does not verify player accounts.` | Offline-mode server or BungeeCord forwarding; see `panel_login.allow_offline_mode`. |
@@ -130,6 +133,7 @@ On Velocity 3 with Java 24 or newer, loading SQLite prints four harmless `WARNIN
 | `Punishment types not loaded.` | The plugin has not reached the panel yet; check the connection lines above. |
 | Muted players still chat on a backend server | Install modl on every backend server ([Proxy Network](Proxy-Network#signed-chat-and-mutes)). |
 | Bans apply only at next login | `realtime.enabled` is off, or the websocket is blocked. |
+| `[stat-wipe] Failed for <name>, will retry at the player's next login` | The stat-wipe commands did not run: on a proxy no server behind it was connected, or a command in `stat-wipe-commands` (`server-features.yml`) is unknown or was refused. It runs again when the player next joins. |
 | Players hang on "Encrypting..." behind a proxy with LimboAPI | Keep `proxy.packet_interception: auto` (or `disabled`). |
 | Discord messages do not arrive | Settings > General > Webhooks shows the last failure until a restart. Only Discord webhook URLs are accepted. |
 | `proxycheck.io without a key reached its limit of 100 lookups today` | New addresses stay unknown until tomorrow (UTC); save a free key in Settings > Moderation > Player addresses. |
@@ -140,6 +144,7 @@ On Velocity 3 with Java 24 or newer, loading SQLite prints four harmless `WARNIN
 | `<source> is running and keeps its database file open` | Remove that plugin's jar (keep its folder), restart, and import again ([Migrating from Other Plugins](Migrating-from-Other-Plugins)). |
 | `Uploaded files are being moved to another storage` | Wait for the move in Settings > System > Storage, then import. |
 | `modl is moving to another database` | Wait for the move in Settings > System > Database, then import. |
+| `The import from modl.gg is waiting: <reason>. modl keeps trying for up to <n> minutes.` | Free disk space or make the database reachable; the import continues on its own. After that time it pauses; resume it on the import page that the pause line names. |
 | `Missing locale: <key>` | A bundled message is missing; report it with the key. Your own `locale/<locale>.yml` cannot cause it. |
 
 Still stuck: open an [issue](https://github.com/modl-gg/modl/issues) with the version, platform, mode, and log lines, without keys or emails. `/modl status` prints a report without them.

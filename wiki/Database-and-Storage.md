@@ -12,7 +12,7 @@
 |---|---|
 | `database/` | SQLite: `modl.db`, `modl.db-wal`, `modl.db-shm`, `modl.lock` |
 | `storage/` | Uploads (evidence, replays, icons) with the hidden `storage/.meta/` |
-| `backups/` | Nightly, pre-update and pre-restore backups ([Backups and Restore](Backups-and-Restore)) |
+| `backups/` | Nightly, pre-update, and pre-restore backups ([Backups and Restore](Backups-and-Restore)) |
 | `updates/` | Update state and downloaded versions ([Updating](Updating)) |
 | `imports/`, `tmp/` | Import files and temporary files |
 | `database-connection.json` | The database chosen in Settings > System > Database, with its password; readable only by modl's user |
@@ -51,9 +51,10 @@ Tested: MySQL 8.4+, MariaDB 10.11+, PostgreSQL 15+.
 Rules:
 - Never put credentials in the URL; modl refuses to start.
 - Do not add `useAffectedRows=true`.
+- Do not add `sessionVariables` or `options`; modl sets its own session settings. On PostgreSQL choose the schema with `currentSchema` or the role's `search_path`.
 - Use TLS to a database on another machine.
 - Connect directly or through a session-mode pooler, not a transaction-mode pooler.
-- modl's tables, indexes and migration history (`modl_schema_history`) start with `modl_`; other tables in the database are left alone.
+- modl's tables, indexes, and migration history (`modl_schema_history`) start with `modl_`; other tables in the database are left alone.
 - modl writes no nightly backups for external databases; schedule `backup` or your database's own tools.
 
 modl warns at start about each of these that is off:
@@ -78,7 +79,7 @@ In Settings > System > Database the owner picks SQLite, MySQL, MariaDB, or Postg
   | Docker image | exits; the container's restart policy starts it on the new database (the compose file sets `restart: unless-stopped`; without a policy, start the container again) |
   | Anything else | asks you to confirm that you restart modl yourself, prints `Restart modl to finish the move` and stays paused until you restart |
 
-- While paused, changes answer 503 `DATABASE_MOVING` with `Retry-After`, players cannot join (they are told modl is moving its data) and nobody can sign in; reading works. Imports and storage moves cannot start (409 `IMPORT_DATABASE_MOVING`, `STORAGE_DATABASE_MOVING`), and a move cannot start while one of them runs.
+- While paused, changes answer 503 `DATABASE_MOVING` with `Retry-After`, players cannot join (they are told modl is moving its data) and nobody can sign in; reading works. Imports, storage moves, and Update now cannot start (409 `IMPORT_DATABASE_MOVING`, `STORAGE_DATABASE_MOVING`, `UPDATE_DATABASE_MOVING`), and a move cannot start while one of them runs.
 - If anything fails before the restart, the pause ends and modl keeps the current database; press Move again. If the new database does not answer within 90 seconds of the first start, or another modl server still holds it after 130 seconds (long enough for the lock of a crashed server to expire), modl returns to the previous one and says so; it also returns when the new database no longer holds the copy it made. The previous database is never deleted. modl marks it as moved, so it stops receiving changes and refuses to start on it later (`MODL_DATABASE_REOPEN` with the move id from that refusal overrides it). To go back, move back in the panel, which replaces the old copy and its mark.
 - `embedded.database` or `MODL_DATABASE_URL` win over the choice and make the page read-only; modl then renames `database-connection.json` to `database-connection.superseded.json`, so removing them later starts on SQLite.
 
@@ -91,9 +92,11 @@ Local by default, in `storage/`. Settings > System > Storage shows the space use
 In Settings > System > Storage, the owner enters, tests, and saves the S3 connection, then chooses Move uploads to S3. Or set `MODL_STORAGE=s3` and the `MODL_S3_*` variables ([Configuration](Configuration)); the page is then read-only.
 
 - A move copies and checks every file in the background. Files stay available from the old place until it finishes; new uploads go to the new place at once. It finishes once every upload started before the move has landed or expired, at least one minute after the switch. If the copy stops, the page offers Retry the copy and Move uploads back.
-- The old place keeps its copies: they are never served, deletes still reach them, and the owner removes them with Remove old copies. After 4 old places, remove them before the next move.
+- The old place keeps its copies: they are never served, deletes still reach them, and the owner removes them with Remove old copies. After 4 old places, remove them before the next move. An old place whose bucket was deleted counts as empty, so Remove old copies forgets it.
+- File links point at the panel (`/v1/storage/objects/...`), which serves local files and redirects to the bucket for S3, so links keep working after a move and after Remove old copies.
 - With `MODL_STORAGE` set, files left in the storage chosen in the panel stay readable; the console says how to move them.
 - The provider must support conditional writes (`If-None-Match: *`); AWS S3, MinIO, and Cloudflare R2 do.
+- The keys need to put, get, delete, and list objects and read the versioning state (`s3:GetBucketVersioning`); on a versioned bucket also `s3:ListBucketVersions` and `s3:DeleteObjectVersion`, or deleted files stay behind as old versions. The connection test fails as access denied without them.
 - Browsers and servers upload straight to the bucket, so its CORS rules must allow `PUT` from the panel's origin with the headers `Content-Type` and `If-None-Match`.
 - Use one bucket per modl installation; keys start with `modl_instance`. modl marks the bucket and refuses one that another installation uses. The secret key is write-only.
 - Never make `modl_instance/replays/` public-read. Replays are served only through the panel and share links; a public-read bucket policy must exclude that prefix.

@@ -46,7 +46,7 @@ https://github.com/user-attachments/assets/624395db-d5af-4c94-8408-900165f51c13
 | `/history` | `hist` | `<player> [-p [page]]` | view players |
 | `/notes` | | `<player> [-p [page]]` | view players |
 | `/alts` | `alt` | `<player> [-p [page]]` | view players |
-| `/reports` | | `[player] [-p [page]]` | staff |
+| `/reports` | | `[player] [-p [page]]` | `ticket.view.all`; with a player also view players |
 | `/punish` | `p` | `<player> [type] [reason] [flags]` | `punishment.apply.<ordinal>` of the type |
 | `/ban` | | `<player> [duration] [reason] [flags]` | `punishment.apply.2` |
 | `/mute` | | `<player> [duration] [reason] [flags]` | `punishment.apply.1` |
@@ -101,7 +101,7 @@ In the console of the server that runs the core, not through RCON or `/proxycmd`
 
 | Command | Who | Does |
 |---|---|---|
-| `/modlserver reload` | Bukkit permission `modl.server.reload` (op) | Reload `server-features.yml` and `staff_mode.yml` |
+| `/modlserver reload` | Bukkit permission `modl.server.reload` (op) | Reload `server-features.yml` and `staff_mode.yml`; behind a proxy also the `remote` settings of `connection.yml` and the `locale` messages |
 | `/proxycmd <command>` | console or RCON of a server behind a proxy | Run a modl command on the proxy, if its key allows it |
 
 ## Punishment arguments
@@ -113,6 +113,6 @@ In the console of the server that runs the core, not through RCON or `/proxycmd`
 | `-sw`, `-stat-wipe` | `/ban`, `/blacklist`, `/punish` | Wipe stats when it ends; `/punish` refuses it if the type does not allow it |
 | `-lenient`, `-regular` (`-normal`), `-severe`, `-severity <level>` | `/punish` | Severity, default regular. Levels: `low`, `lenient`, `regular`, `normal`, `severe`, `aggravated`. Refused on single-severity and until-change types. The offense level comes from the player's history. |
 
-- `/ban` and `/mute` take a duration: a number with a unit, combinable (`1d12h`): `s`, `m` (minutes), `h`, `d`, `w`, `mo` (30 days). The first word that reads as a duration is taken, anywhere in the arguments. Without one they are permanent.
+- `/ban` and `/mute` take a duration: a number with a unit, combinable (`1d12h`): `s`, `m` (minutes), `h`, `d`, `w`, `mo` (30 days). The first word made only of such terms is taken, anywhere in the arguments; other words (`h4x`, `m8`) stay in the reason. Without one they are permanent.
 - `/punish` always uses the type's configured duration; a duration word becomes part of the reason.
 - `/punish` takes the configurable types (ordinal 6 and up, [Permissions](Permissions#punishment-types)); names match case-insensitively and may have up to 4 words: `/punish Steve Chat Abuse spam in chat -severe`. Use `/kick`, `/mute`, `/ban`, and `/blacklist` for the fixed types.

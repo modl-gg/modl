@@ -21,7 +21,7 @@ Run the panel with Docker or the jar, then point your servers at it. Settings ar
 
 | Item | Value |
 |---|---|
-| Image | `ghcr.io/modl-gg/modl:${MODL_IMAGE_TAG:-3.0}`, following 3.0 patch releases ([Updating](Updating)) |
+| Image | `ghcr.io/modl-gg/modl:${MODL_IMAGE_TAG:-3.0}`, following 3.0 patch releases, and the newest release candidate until 3.0.0 is out; pin `MODL_IMAGE_TAG` while you run a release candidate ([Updating](Updating#release-candidates)) |
 | Data | volume `modl-data` at `/data` (database, uploads, backups) |
 | User | uid 1001 |
 | Health check | `GET /actuator/health` |
