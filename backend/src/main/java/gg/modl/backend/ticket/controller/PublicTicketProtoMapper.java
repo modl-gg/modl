@@ -1,12 +1,9 @@
 package gg.modl.backend.ticket.controller;
 
-import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.addAll;
-import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.asMap;
 import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.setOptionalString;
 import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.stringValue;
 import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.structListToObjects;
 import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.structToMap;
-import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.toStruct;
 import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.toTimestamp;
 
 import gg.modl.backend.infrastructure.proto.PublicDataRedactor;
@@ -52,7 +49,7 @@ final class PublicTicketProtoMapper {
         String creatorName = ticket.creatorName() != null ? ticket.creatorName() : "";
         List<PublicTicketReply> publicReplies =
             (ticket.messages() == null ? List.<TicketReply>of() : ticket.messages()).stream()
-                .map(PublicTicketProtoMapper::toPublicReply)
+                .map(PanelTicketProtoMapper::toAnonymousPublicTicketReply)
                 .toList();
 
         PublicTicketResponse.Builder builder = PublicTicketResponse.newBuilder()
@@ -63,13 +60,11 @@ final class PublicTicketProtoMapper {
             .setStatus(stringValue(ticket.status()))
             .setCreatorName(creatorName)
             .setCreator(creatorName)
-            .setCreatorUuid("")
             .setCreatorLinked(ticket.creatorLinked())
             .setReportedBy(ticket.reportedBy() != null ? ticket.reportedBy() : "")
             .setCategory(stringValue(ticket.category()))
             .setLocked(ticket.locked())
             .setReportedPlayer(ticket.reportedPlayer() != null ? ticket.reportedPlayer() : "")
-            .setReportedPlayerUuid("")
             .setEmailAuthEnabled(ticket.emailAuthEnabled())
             .setData(PublicDataRedactor.toPublicStruct(
                 Objects.requireNonNullElse(ticket.data(), Map.of()), PublicDataRedactor.SYSTEM_DATA_ALLOWLIST))
@@ -83,7 +78,6 @@ final class PublicTicketProtoMapper {
             builder.setCreated(toTimestamp(ticket.date()));
             builder.setDate(toTimestamp(ticket.date()));
         }
-        addAll(ticket.tags(), value -> value, builder::addTags);
 
         if (emailVerified && rawTicket.isEmailAuthEnabled() && ticket.chatMessages() != null) {
             ticket.chatMessages().forEach(message -> builder.addChatMessages(
@@ -151,22 +145,6 @@ final class PublicTicketProtoMapper {
             request.getFieldLabelsMap().isEmpty() ? null : Map.copyOf(request.getFieldLabelsMap()),
             request.hasEmailAuthEnabled() ? request.getEmailAuthEnabled() : null
         );
-    }
-
-    static PublicTicketReply toPublicReply(TicketReply reply) {
-        PublicTicketReply.Builder builder = PublicTicketReply.newBuilder()
-            .setId(stringValue(reply.getId()))
-            .setName(stringValue(reply.getName()))
-            .setAvatar(stringValue(reply.getAvatar()))
-            .setContent(stringValue(reply.getContent()))
-            .setType(stringValue(reply.getType()))
-            .setStaff(reply.isStaff())
-            .setAction(stringValue(reply.getAction()));
-        if (reply.getCreated() != null) {
-            builder.setCreated(toTimestamp(reply.getCreated()));
-        }
-        addAll(reply.getAttachments(), value -> toStruct(asMap(value)), builder::addAttachments);
-        return builder.build();
     }
 
     @Nullable

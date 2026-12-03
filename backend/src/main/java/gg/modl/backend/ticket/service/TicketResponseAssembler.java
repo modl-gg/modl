@@ -3,9 +3,11 @@ package gg.modl.backend.ticket.service;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.staff.data.Staff;
 import gg.modl.backend.staff.repository.StaffRepository;
+import gg.modl.backend.storage.service.StoredMediaLinks;
 import gg.modl.backend.ticket.data.AppealWorkflowStatus;
 import gg.modl.backend.ticket.data.Ticket;
 import gg.modl.backend.ticket.data.TicketCategory;
+import gg.modl.backend.ticket.data.TicketNote;
 import gg.modl.backend.ticket.data.TicketReply;
 import gg.modl.backend.ticket.data.TicketStatus;
 import gg.modl.backend.ticket.dto.response.TicketResponse;
@@ -23,6 +25,7 @@ import org.springframework.stereotype.Component;
 public class TicketResponseAssembler {
     private final StaffRepository staffRepository;
     private final TicketPublicLinks ticketPublicLinks;
+    private final StoredMediaLinks mediaLinks;
 
     public TicketResponse toTicketResponse(Server server, Ticket ticket) {
         return toTicketResponse(ticket, staffAvatars(List.of(ticket)));
@@ -62,9 +65,9 @@ public class TicketResponseAssembler {
             ticket.getCreated(),
             ticket.isLocked(),
             processedReplies,
-            ticket.getNotes(),
+            currentNotes(ticket.getNotes()),
             ticket.getTags(),
-            ticket.getFormData(),
+            mediaLinks.inMap(ticket.getFormData()),
             ticket.getData(),
             ticket.getChatMessages(),
             ticket.getAiAnalysis(),
@@ -102,6 +105,18 @@ public class TicketResponseAssembler {
                 (first, second) -> first));
     }
 
+    private List<TicketNote> currentNotes(@Nullable List<TicketNote> notes) {
+        if (notes == null) {
+            return List.of();
+        }
+        return notes.stream()
+            .map(note -> note.toBuilder()
+                .text(mediaLinks.inText(note.getText()))
+                .attachments(mediaLinks.inList(note.getAttachments()))
+                .build())
+            .toList();
+    }
+
     private List<TicketReply> processRepliesWithNames(Ticket ticket, Map<String, String> staffAvatars) {
         if (ticket.getReplies() == null || ticket.getReplies().isEmpty()) {
             return ticket.getReplies();
@@ -125,7 +140,13 @@ public class TicketResponseAssembler {
                         avatar = staffAvatar;
                     }
                 }
-                return reply.toBuilder().name(name).type(type).avatar(avatar).build();
+                return reply.toBuilder()
+                    .name(name)
+                    .type(type)
+                    .avatar(avatar)
+                    .content(mediaLinks.inTextIfPresent(reply.getContent()))
+                    .attachments(mediaLinks.inList(reply.getAttachments()))
+                    .build();
             }).toList();
     }
 }

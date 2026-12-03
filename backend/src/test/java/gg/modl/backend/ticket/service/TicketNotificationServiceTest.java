@@ -5,26 +5,34 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import gg.modl.backend.database.UnitOfWork;
 import gg.modl.backend.email.EmailHTMLTemplate;
 import gg.modl.backend.email.EmailService;
+import gg.modl.backend.instance.InstanceContext;
+import gg.modl.backend.instance.InstanceProperties;
 import gg.modl.backend.instance.PublicUrls;
 import gg.modl.backend.player.data.Player;
 import gg.modl.backend.player.repository.PlayerNotification;
 import gg.modl.backend.player.repository.PlayerRepository;
+import gg.modl.backend.player.service.PlayerNotificationLinks;
 import gg.modl.backend.player.service.SyncProtoFactory;
 import gg.modl.backend.realtime.publish.RealtimeEventPublisher;
 import gg.modl.backend.support.MutableClock;
 import gg.modl.backend.support.TestServers;
 import gg.modl.backend.ticket.TicketHarness;
 import gg.modl.backend.ticket.config.NotificationExpiry;
+import gg.modl.backend.ticket.data.Ticket;
+import gg.modl.backend.ticket.data.TicketCategory;
 import gg.modl.backend.ticket.data.TicketNote;
 import gg.modl.backend.ticket.data.TicketReply;
+import gg.modl.proto.modl.v1.SyncPlayerNotification;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
@@ -51,7 +59,7 @@ class TicketNotificationServiceTest {
         when(urls.ticket(any(), any())).thenReturn("https://panel.example.com/ticket/A-1");
         TicketNotificationService service = new TicketNotificationService(players, unitOfWork, new MutableClock(NOW),
             mock(EmailService.class), urls, new TicketPublicLinks(urls), mock(RealtimeEventPublisher.class),
-            new SyncProtoFactory(), NotificationExpiry.ofDays(90));
+            new SyncProtoFactory(), NotificationExpiry.ofDays(90), new PlayerNotificationLinks(urls));
 
         service.notifyTicketClosed(TestServers.server("server", "admin@example.com"),
             TicketHarness.ticket("A-1").creatorUuid(CREATOR).build());
@@ -62,6 +70,55 @@ class TicketNotificationServiceTest {
         assertEquals(NOW.plus(Duration.ofDays(90)), stored.getValue().expiresAt());
         assertEquals("TICKET_CLOSED", stored.getValue().payload().get("type"));
         assertEquals(stored.getValue().id(), stored.getValue().payload().get("id"));
+    }
+
+    @Test
+    void theStoredNotificationKeepsOnlyTheTicketPathAndThePushCarriesTheCurrentLink() {
+        PlayerRepository players = mock(PlayerRepository.class);
+        Player player = Player.builder().id("player-1").minecraftUuid(UUID.fromString(CREATOR)).build();
+        when(players.findByMinecraftUuid(CREATOR)).thenReturn(Optional.of(player));
+        UnitOfWork unitOfWork = mock(UnitOfWork.class);
+        Mockito.doAnswer(invocation -> {
+            invocation.<Runnable>getArgument(0).run();
+            return null;
+        }).when(unitOfWork).write(any(Runnable.class));
+        RealtimeEventPublisher realtime = mock(RealtimeEventPublisher.class);
+        PublicUrls urls = new PublicUrls(new InstanceProperties("https://panel.example.com", null, null, null, null, null),
+            mock(InstanceContext.class), 8080);
+        TicketNotificationService service = new TicketNotificationService(players, unitOfWork, new MutableClock(NOW),
+            mock(EmailService.class), urls, new TicketPublicLinks(urls), realtime, new SyncProtoFactory(),
+            NotificationExpiry.ofDays(90), new PlayerNotificationLinks(urls));
+
+        service.notifyTicketClosed(TestServers.server("server", "admin@example.com"),
+            TicketHarness.ticket("A-1").creatorUuid(CREATOR).build());
+
+        String path = "/ticket/A-1?key=" + TicketHarness.ACCESS_KEY;
+        ArgumentCaptor<PlayerNotification> stored = ArgumentCaptor.forClass(PlayerNotification.class);
+        verify(players).addNotification(eq("player-1"), stored.capture());
+        assertEquals(Map.of("ticketId", "A-1", PlayerNotificationLinks.TICKET_PATH, path), stored.getValue().payload().get("data"));
+        verify(realtime).pushPlayerNotifications(any(), argThat(pushed -> pushed.size() == 1
+            && pushedTicketUrl(pushed.getFirst()).equals("https://panel.example.com" + path)
+            && !pushed.getFirst().getData().getFieldsMap().containsKey(PlayerNotificationLinks.TICKET_PATH)));
+    }
+
+    private static String pushedTicketUrl(SyncPlayerNotification notification) {
+        return notification.getData().getFieldsMap().get("ticketUrl").getStringValue();
+    }
+
+    @Test
+    void anAutomatedReportNotifiesNoPlayerWhenStaffReplyOrCloseIt() {
+        PlayerRepository players = mock(PlayerRepository.class);
+        EmailService emails = mock(EmailService.class);
+        RealtimeEventPublisher realtime = mock(RealtimeEventPublisher.class);
+        TicketNotificationService service = service(players, emails, realtime);
+        Ticket automated = TicketHarness.ticket("PLAYER-1").type(TicketCategory.PLAYER)
+            .creatorName("Anti-cheat").reportedPlayerUuid(CREATOR).build();
+
+        service.notifyTicketReply(TestServers.server("server", "admin@example.com"), automated,
+            TicketHarness.reply("2").type("staff").staff(true).content("confirmed").build());
+        service.notifyTicketClosed(TestServers.server("server", "admin@example.com"), automated);
+
+        verifyNoInteractions(players, emails, realtime);
     }
 
     @Test
@@ -83,11 +140,36 @@ class TicketNotificationServiceTest {
         assertFalse(transcript.contains("informant is Alex"));
     }
 
+    @Test
+    void ticketEmailsCarryTheRawServerNameInTheSubjectAndEscapeTheBody() {
+        EmailService emails = mock(EmailService.class);
+        TicketNotificationService service = service(mock(PlayerRepository.class), emails, mock(RealtimeEventPublisher.class));
+        Ticket ticket = TicketHarness.ticket("A-1").subject("R&D <b>question</b>")
+            .data(Map.of("creatorEmail", "player@example.com"))
+            .replies(List.of(TicketHarness.reply("1").content("<script>x</script>").build())).build();
+
+        service.notifyTicketReply(TestServers.server("Tom & Jerry's", "admin@example.com"), ticket,
+            TicketHarness.reply("2").name("Mod").type("staff").staff(true).content("a < b").build());
+        service.notifyTicketClosed(TestServers.server("Tom & Jerry's", "admin@example.com"), ticket);
+
+        ArgumentCaptor<EmailHTMLTemplate.HTMLEmail> sent = ArgumentCaptor.forClass(EmailHTMLTemplate.HTMLEmail.class);
+        verify(emails, Mockito.times(2)).send(eq("player@example.com"), sent.capture());
+        EmailHTMLTemplate.HTMLEmail reply = sent.getAllValues().getFirst();
+        EmailHTMLTemplate.HTMLEmail transcript = sent.getAllValues().get(1);
+        assertEquals("Tom & Jerry's | Someone replied to Ticket #A-1", reply.subject());
+        assertEquals("Tom & Jerry's | Ticket #A-1 Transcript", transcript.subject());
+        assertTrue(reply.body().contains("R&amp;D &lt;b&gt;question&lt;/b&gt;") && reply.body().contains("a &lt; b"));
+        assertFalse(reply.body().contains("&amp;amp;"));
+        assertTrue(transcript.body().contains("&lt;script&gt;x&lt;/script&gt;"));
+        assertFalse(transcript.body().contains("<script>") || transcript.body().contains("&amp;lt;"));
+    }
+
     private static TicketNotificationService service(PlayerRepository players, EmailService emails,
                                                      RealtimeEventPublisher realtime) {
         PublicUrls urls = mock(PublicUrls.class);
         when(urls.ticket(any(), any())).thenReturn("https://panel.example.com/ticket/A-1");
         return new TicketNotificationService(players, mock(UnitOfWork.class), new MutableClock(NOW), emails, urls,
-            new TicketPublicLinks(urls), realtime, new SyncProtoFactory(), NotificationExpiry.ofDays(90));
+            new TicketPublicLinks(urls), realtime, new SyncProtoFactory(), NotificationExpiry.ofDays(90),
+            new PlayerNotificationLinks(urls));
     }
 }

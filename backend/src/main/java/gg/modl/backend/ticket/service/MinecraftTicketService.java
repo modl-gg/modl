@@ -13,7 +13,6 @@ import gg.modl.backend.ticket.data.TicketCategory;
 import gg.modl.backend.ticket.data.TicketPriority;
 import gg.modl.backend.ticket.data.TicketReply;
 import gg.modl.backend.ticket.data.TicketStatus;
-import gg.modl.backend.ticket.dto.request.AssignReportRequest;
 import gg.modl.backend.ticket.dto.request.MinecraftClaimTicketRequest;
 import gg.modl.backend.ticket.dto.request.MinecraftCreateTicketRequest;
 import gg.modl.backend.ticket.dto.response.MinecraftPlayerTicketView;
@@ -27,8 +26,8 @@ import gg.modl.backend.ticket.repository.ListedTicket;
 import gg.modl.backend.ticket.repository.ThreadDigest;
 import gg.modl.backend.ticket.repository.TicketHeaderPatch;
 import gg.modl.backend.ticket.repository.TicketRepository;
-import gg.modl.backend.ticket.util.TicketAssigneeUtil;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalTime;
 import java.time.OffsetDateTime;
@@ -54,6 +53,8 @@ public class MinecraftTicketService {
     private static final Pattern CHAT_LINE_PATTERN =
         Pattern.compile("^(?:(\\d{1,2}:\\d{2}:\\d{2})\\s+)?([^:]{1,48}):\\s(.*)$", Pattern.DOTALL);
     private static final DateTimeFormatter CHAT_TIME_FORMAT = DateTimeFormatter.ofPattern("H:mm:ss");
+    private static final Duration HALF_DAY = Duration.ofHours(12);
+    private static final String STATUS_FILTER_ALL = "all";
 
     private final TicketRepository ticketRepository;
     private final TicketNotificationService notificationService;
@@ -62,6 +63,7 @@ public class MinecraftTicketService {
     private final TicketPublicLinks ticketPublicLinks;
     private final PublicRecordAccessService recordAccessService;
     private final MinecraftIssuerAuthorizer issuerAuthorizer;
+    private final TicketMessages ticketMessages;
     private final UnitOfWork unitOfWork;
     private final Clock clock;
 
@@ -70,8 +72,9 @@ public class MinecraftTicketService {
     }
 
     private Ticket createMinecraftTicketInternal(Server server, MinecraftCreateTicketRequest request, boolean unfinished) {
-        TicketCategory ticketCategory = TicketCategory.fromCanonicalId(request.type());
+        TicketCategory ticketCategory = TicketCategory.fromRequest(request.type());
         TicketCategories.requireOpenableAsTicket(ticketCategory);
+        MinecraftTicketAuthor author = MinecraftTicketAuthor.of(request, ticketCategory, unfinished);
         Instant now = clock.instant();
 
         List<Ticket.ChatMessage> chatMessages = new ArrayList<>();
@@ -94,8 +97,8 @@ public class MinecraftTicketService {
             .subject(request.subject())
             .status(unfinished ? TicketStatus.UNFINISHED : TicketStatus.OPEN)
             .appealWorkflowStatus(ticketCategory.isAppeal() ? AppealWorkflowStatus.OPEN : null)
-            .creatorUuid(UuidUtils.normalize(request.creatorUuid()))
-            .creatorName(request.creatorName())
+            .creatorUuid(author.playerUuid())
+            .creatorName(author.name())
             .reportedPlayer(request.reportedPlayerName())
             .reportedPlayerUuid(UuidUtils.normalizeIfPresent(request.reportedPlayerUuid()))
             .tags(request.tags() != null ? new ArrayList<>(request.tags()) : new ArrayList<>())
@@ -115,8 +118,8 @@ public class MinecraftTicketService {
             TicketReply initialReply = TicketReply.builder()
                 .id(EntityIds.next())
                 .content(request.description())
-                .name(request.creatorName() != null ? request.creatorName() : "Player")
-                .creatorIdentifier(UuidUtils.normalize(request.creatorUuid()))
+                .name(author.replyName())
+                .creatorIdentifier(author.playerUuid())
                 .staff(false)
                 .type("user")
                 .created(now)
@@ -141,7 +144,15 @@ public class MinecraftTicketService {
     }
 
     public List<ListedTicket> getMinecraftTickets(Server server, @Nullable String status, @Nullable String type, int limit) {
-        return ticketRepository.findMinecraftTickets(status, type, limit);
+        return ticketRepository.findMinecraftTickets(requestedStatus(status), type, limit);
+    }
+
+    @Nullable
+    private static TicketStatus requestedStatus(@Nullable String status) {
+        if (status == null || status.isBlank() || STATUS_FILTER_ALL.equalsIgnoreCase(status)) {
+            return null;
+        }
+        return TicketStatus.fromRequest(status);
     }
 
     public Optional<Ticket> getMinecraftTicket(Server server, String ticketId) {
@@ -233,7 +244,7 @@ public class MinecraftTicketService {
     }
 
     public List<MinecraftReportView> getMinecraftReports(Server server, String status, int limit) {
-        return ticketRepository.findReports(status, null, limit, true)
+        return ticketRepository.findReports(requestedStatus(status), null, limit)
             .stream()
             .map(this::toMinecraftReport)
             .toList();
@@ -266,7 +277,7 @@ public class MinecraftTicketService {
     }
 
     public List<MinecraftReportView> getMinecraftReportsForPlayer(Server server, String playerUuid, String status, int limit) {
-        return ticketRepository.findReports(status, UuidUtils.normalize(playerUuid), limit, false)
+        return ticketRepository.findReports(requestedStatus(status), UuidUtils.normalize(playerUuid), limit)
             .stream()
             .map(this::toMinecraftReport)
             .toList();
@@ -313,15 +324,7 @@ public class MinecraftTicketService {
                 .locked(true)
                 .data(data.isEmpty() ? null : data)
                 .build());
-            TicketReply reply = TicketReply.builder()
-                .id(EntityIds.next())
-                .name(staffName != null ? staffName : "Staff")
-                .content(closeMessage)
-                .type("reply")
-                .created(now)
-                .staff(true)
-                .action("close")
-                .build();
+            TicketReply reply = ticketMessages.staffReply(staffName != null ? staffName : "Staff", closeMessage, "close", null, now);
             ticketRepository.appendReply(ticket.getId(), reply, now);
 
             Ticket saved = ticketRepository.findById(ticket.getId()).orElseThrow();
@@ -364,23 +367,6 @@ public class MinecraftTicketService {
                     data.put("linkedPunishmentId", punishmentId);
                 }
             });
-    }
-
-    public ReportOperationResult assignMinecraftReport(Server server, String ticketId, AssignReportRequest request) {
-        return unitOfWork.write(() -> {
-            Ticket ticket = findReport(ticketId).orElse(null);
-            if (ticket == null) {
-                return new ReportOperationResult(ReportOperationStatus.NOT_FOUND, null);
-            }
-            ticketRepository.replaceAssignees(
-                ticket.getId(), TicketAssigneeUtil.normalizeAssignment(request.assignee()), clock.instant());
-            return new ReportOperationResult(
-                ReportOperationStatus.SUCCESS, ticketRepository.findById(ticket.getId()).orElseThrow());
-        });
-    }
-
-    public ReportOperationResult assignMinecraftReport(Server server, String ticketId, String assignee) {
-        return assignMinecraftReport(server, ticketId, new AssignReportRequest(assignee));
     }
 
     public MinecraftTicketListItemView toTicketListItem(ListedTicket listed) {
@@ -507,11 +493,14 @@ public class MinecraftTicketService {
         try {
             LocalTime messageTime = LocalTime.parse(timeOfDay, CHAT_TIME_FORMAT);
             OffsetDateTime report = reportTime.atOffset(ZoneOffset.UTC);
-            OffsetDateTime messageMoment = report.with(messageTime);
-            if (messageMoment.isAfter(report)) {
-                messageMoment = messageMoment.minusDays(1);
+            OffsetDateTime candidate = report.with(messageTime);
+            if (candidate.isAfter(report.plus(HALF_DAY))) {
+                return candidate.minusDays(1).toInstant();
             }
-            return messageMoment.toInstant();
+            if (candidate.isBefore(report.minus(HALF_DAY))) {
+                return candidate.plusDays(1).toInstant();
+            }
+            return candidate.toInstant();
         } catch (DateTimeParseException e) {
             return reportTime;
         }

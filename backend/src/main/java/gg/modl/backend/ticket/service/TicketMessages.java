@@ -16,6 +16,7 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class TicketMessages {
     private static final String STAFF_TYPE = "staff";
+    private static final String LEGACY_STAFF_CLOSE_TYPE = "reply";
     private static final String PLAYER_TYPE = "user";
     private static final String SYSTEM_TYPE = "system";
     private static final String SYSTEM_AUTHOR = "System";
@@ -61,6 +62,10 @@ public class TicketMessages {
             .attachments(contentService.normalizeAttachments(request.attachments()))
             .date(now)
             .build();
+    }
+
+    public static @Nullable String storedType(boolean staff, @Nullable String type) {
+        return staff && LEGACY_STAFF_CLOSE_TYPE.equals(type) ? STAFF_TYPE : type;
     }
 
     public static TicketReply systemReply(@Nullable String author, String content, String action, Instant now) {

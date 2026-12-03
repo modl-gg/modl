@@ -1,7 +1,6 @@
 package gg.modl.backend.ticket.service;
 
 import gg.modl.backend.role.service.PermissionService;
-import gg.modl.backend.settings.data.QuickResponseSettings;
 import gg.modl.backend.ticket.dto.request.BulkTicketUpdateRequest;
 import gg.modl.backend.ticket.dto.request.UpdateTicketRequest;
 import org.jspecify.annotations.Nullable;
@@ -59,6 +58,9 @@ public enum TicketChange {
         if (request.locked() != null) {
             changes.add(STATUS);
         }
+        if (request.assignTo() != null) {
+            changes.add(ASSIGNMENT);
+        }
         if (request.hidden() != null) {
             changes.add(VISIBILITY);
         }
@@ -66,10 +68,6 @@ public enum TicketChange {
             changes.add(TAGS);
         }
         return changes;
-    }
-
-    public static Set<TicketChange> requestedBy(QuickResponseSettings.Action action) {
-        return Boolean.TRUE.equals(action.getCloseTicket()) ? EnumSet.of(STATUS) : EnumSet.noneOf(TicketChange.class);
     }
 
     private static boolean hasAny(@Nullable Collection<String> values) {

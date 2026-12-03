@@ -56,7 +56,7 @@ public class MinecraftTicketsController {
         MinecraftCreateTicketRequest request = memberRequestPolicy.admitTicket(httpRequest, submitted);
         Ticket ticket = minecraftTicketService.createMinecraftTicket(server, request);
 
-        if (TicketCategory.fromCanonicalId(request.type()) == TicketCategory.CHAT
+        if (TicketCategory.fromRequest(request.type()) == TicketCategory.CHAT
             && request.chatMessages() != null
             && !request.chatMessages().isEmpty()) {
             aiTicketAnalysisService.analyzeTicketAsync(server, ticket.getId());
@@ -149,10 +149,6 @@ public class MinecraftTicketsController {
         @RequestBody @Valid MinecraftTicketsByIdsRequest request,
         HttpServletRequest httpRequest
     ) {
-        if (request.ids() == null || request.ids().isEmpty()) {
-            return ResponseEntity.ok(new MinecraftV1Response.TicketLookupList(200, List.of()));
-        }
-
         Server server = RequestUtil.getRequestServer(httpRequest);
         List<MinecraftTicketLookupView> ticketList = minecraftTicketService.getMinecraftTicketsByIds(server, request.ids())
             .stream()

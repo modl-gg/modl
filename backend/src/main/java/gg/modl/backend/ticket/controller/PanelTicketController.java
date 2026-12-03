@@ -1,21 +1,19 @@
 package gg.modl.backend.ticket.controller;
 
+import gg.modl.backend.ai.service.AITicketAnalysisService;
 import gg.modl.backend.infrastructure.authorization.RequiresPanelPermission;
 import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.infrastructure.rest.RESTMappingV1;
 import gg.modl.backend.infrastructure.rest.RequestUtil;
 import gg.modl.backend.role.service.PermissionService;
-import gg.modl.backend.log.service.PanelActionAuditor;
 import gg.modl.backend.player.service.IssuerNameResolver;
 import gg.modl.backend.realtime.publish.RealtimeEventPublisher;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.ticket.data.TicketReply;
 import gg.modl.backend.ticket.dto.request.BulkTicketUpdateRequest;
 import gg.modl.backend.ticket.dto.request.CreateTicketRequest;
-import gg.modl.backend.ticket.dto.request.QuickResponseRequest;
 import gg.modl.backend.ticket.dto.request.UpdateTicketRequest;
 import gg.modl.backend.ticket.dto.response.PaginatedTicketsResponse;
-import gg.modl.backend.ticket.dto.response.QuickResponseResult;
 import gg.modl.backend.ticket.dto.response.TicketResponse;
 import gg.modl.backend.ticket.service.TicketNoteVisibility;
 import gg.modl.backend.ticket.service.TicketReplyService;
@@ -23,12 +21,14 @@ import gg.modl.backend.ticket.service.TicketSearchService;
 import gg.modl.backend.ticket.service.TicketService;
 import gg.modl.backend.ticket.service.TicketSubscriptionService;
 import gg.modl.backend.infrastructure.validation.RequestValidationLimits;
+import gg.modl.proto.modl.v1.AISuggestionActionResponse;
 import gg.modl.proto.modl.v1.AddNoteRequest;
 import gg.modl.proto.modl.v1.AddReplyRequest;
 import gg.modl.proto.modl.v1.AddTagRequest;
 import gg.modl.proto.modl.v1.AddTicketReplyResponse;
 import gg.modl.proto.modl.v1.BulkTicketUpdateResponse;
 import gg.modl.proto.modl.v1.PanelResource;
+import gg.modl.proto.modl.v1.PlayerTicketsResponse;
 import gg.modl.proto.modl.v1.TicketCountsResponse;
 import gg.modl.proto.modl.v1.TicketNote;
 import gg.modl.proto.modl.v1.TicketTagsResponse;
@@ -63,9 +63,9 @@ public class PanelTicketController {
     private final TicketReplyService ticketReplyService;
     private final TicketSubscriptionService subscriptionService;
     private final RealtimeEventPublisher realtimeEventPublisher;
-    private final PanelActionAuditor panelActionAuditor;
     private final IssuerNameResolver issuerNameResolver;
     private final TicketNoteVisibility noteVisibility;
+    private final AITicketAnalysisService aiTicketAnalysisService;
 
     @GetMapping
     public ResponseEntity<gg.modl.proto.modl.v1.PaginatedTicketsResponse> searchTickets(
@@ -115,7 +115,6 @@ public class PanelTicketController {
         }
         int updatedCount = ticketService.bulkUpdateTickets(server, command, staffEmail);
         realtimeEventPublisher.invalidatePanel(server, PanelResource.PANEL_RESOURCE_TICKETS);
-        panelActionAuditor.recordStaffAction(server, staffEmail, "Bulk updated " + updatedCount + " ticket(s)");
         return ResponseEntity.ok(PanelTicketProtoMapper.toBulkTicketUpdateResponse(
             updatedCount, "Successfully updated " + updatedCount + " tickets"));
     }
@@ -162,7 +161,6 @@ public class PanelTicketController {
             updateRequest, sessionStaffName(server, request));
         TicketResponse ticket = ticketService.updateTicket(server, id, command, staffEmail);
         realtimeEventPublisher.invalidatePanel(server, PanelResource.PANEL_RESOURCE_TICKETS, ticket.id());
-        panelActionAuditor.recordStaffAction(server, staffEmail, "Updated ticket " + id);
         return ResponseEntity.ok(PanelTicketProtoMapper.toTicketResponse(noteVisibility.visibleTo(server, staffEmail, ticket)));
     }
 
@@ -180,7 +178,6 @@ public class PanelTicketController {
             ticketReplyService.addNote(server, id,
                 PanelTicketProtoMapper.fromAddNoteRequest(noteRequest), sessionStaffName(server, request), staffEmail);
         realtimeEventPublisher.invalidatePanel(server, PanelResource.PANEL_RESOURCE_TICKETS, id);
-        panelActionAuditor.recordStaffAction(server, staffEmail, "Added a staff note to ticket " + id);
         return ResponseEntity.status(HttpStatus.CREATED).body(PanelTicketProtoMapper.toTicketNoteResponse(note));
     }
 
@@ -195,11 +192,10 @@ public class PanelTicketController {
 
         gg.modl.backend.ticket.dto.request.AddReplyRequest command =
             PanelTicketProtoMapper.fromAddReplyRequest(replyRequest, sessionStaffName(server, request));
-        TicketReply reply = ticketReplyService.addReply(server, id, command);
+        TicketReply reply = ticketReplyService.addReply(server, id, command, staffEmail);
         subscriptionService.ensureSubscription(server, id, staffEmail);
 
         realtimeEventPublisher.invalidatePanel(server, PanelResource.PANEL_RESOURCE_TICKETS, id);
-        panelActionAuditor.recordStaffAction(server, staffEmail, "Replied to ticket " + id);
         return ResponseEntity.status(HttpStatus.CREATED).body(PanelTicketProtoMapper.toAddReplyResponse(reply));
     }
 
@@ -232,41 +228,36 @@ public class PanelTicketController {
     }
 
     @GetMapping("/player/{uuid}")
-    public ResponseEntity<?> getTicketsByPlayer(
+    public ResponseEntity<PlayerTicketsResponse> getTicketsByPlayer(
         @PathVariable String uuid,
         HttpServletRequest request
     ) {
         Server server = RequestUtil.getRequestServer(request);
-        return ResponseEntity.ok(ticketSearchService.getTicketsByPlayer(server, uuid));
+        return ResponseEntity.ok(PanelTicketProtoMapper.toPlayerTicketsResponse(ticketSearchService.getTicketsByPlayer(server, uuid)));
     }
 
-    @GetMapping("/tag/{tag}")
-    public ResponseEntity<?> getTicketsByTag(
-        @PathVariable String tag,
-        HttpServletRequest request
-    ) {
-        Server server = RequestUtil.getRequestServer(request);
-        return ResponseEntity.ok(ticketSearchService.getTicketsByTag(server, tag));
-    }
-
-    @PostMapping("/{id}/quick-response")
-    public ResponseEntity<gg.modl.proto.modl.v1.QuickResponseResult> quickResponse(
+    @PostMapping("/{id}/ai-suggestion/apply")
+    @RequiresPanelPermission(PermissionService.TICKET_VIEW_ALL)
+    public ResponseEntity<AISuggestionActionResponse> applyAiSuggestion(
         @PathVariable String id,
-        @RequestBody gg.modl.proto.modl.v1.QuickResponseRequest quickRequest,
         HttpServletRequest request
     ) {
         Server server = RequestUtil.getRequestServer(request);
-        String staffEmail = RequestUtil.requireSessionEmail(request);
-        QuickResponseRequest command = PanelTicketProtoMapper.fromQuickResponseRequest(quickRequest);
-        QuickResponseResult result =
-            ticketService.processQuickResponse(server, id, command, staffEmail, sessionStaffName(server, request));
-
-        if (!result.success()) {
-            return ResponseEntity.badRequest().body(PanelTicketProtoMapper.toQuickResponseResult(result));
-        }
-
+        aiTicketAnalysisService.applyAISuggestion(server, id, RequestUtil.requireSessionEmail(request));
         realtimeEventPublisher.invalidatePanel(server, PanelResource.PANEL_RESOURCE_TICKETS, id);
-        return ResponseEntity.ok(PanelTicketProtoMapper.toQuickResponseResult(result));
+        return ResponseEntity.ok(AISuggestionActionResponse.getDefaultInstance());
+    }
+
+    @PostMapping("/{id}/ai-suggestion/dismiss")
+    @RequiresPanelPermission(PermissionService.TICKET_VIEW_ALL)
+    public ResponseEntity<AISuggestionActionResponse> dismissAiSuggestion(
+        @PathVariable String id,
+        HttpServletRequest request
+    ) {
+        Server server = RequestUtil.getRequestServer(request);
+        aiTicketAnalysisService.dismissAISuggestion(server, id, RequestUtil.requireSessionEmail(request));
+        realtimeEventPublisher.invalidatePanel(server, PanelResource.PANEL_RESOURCE_TICKETS, id);
+        return ResponseEntity.ok(AISuggestionActionResponse.getDefaultInstance());
     }
 
     private String sessionStaffName(Server server, HttpServletRequest request) {

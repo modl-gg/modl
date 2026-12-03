@@ -12,18 +12,21 @@ import gg.modl.backend.infrastructure.rest.RequestAttribute;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.support.ApplicationJson;
 import gg.modl.backend.ticket.data.Ticket;
-import gg.modl.backend.ticket.dto.request.AssignReportRequest;
 import gg.modl.backend.ticket.dto.request.DismissReportRequest;
 import gg.modl.backend.ticket.dto.request.MinecraftClaimTicketRequest;
 import gg.modl.backend.ticket.dto.request.MinecraftCreateTicketRequest;
 import gg.modl.backend.ticket.dto.request.MinecraftTicketsByIdsRequest;
 import gg.modl.backend.ticket.dto.request.ResolveReportRequest;
 import gg.modl.backend.ticket.dto.response.MinecraftTicketDetailView;
+import gg.modl.backend.ticket.dto.response.MinecraftTicketLookupView;
 import gg.modl.backend.ticket.dto.response.MinecraftV1Response;
+import gg.modl.backend.ticket.repository.ListedTicket;
+import gg.modl.backend.ticket.repository.ThreadDigest;
 import gg.modl.backend.ticket.service.MinecraftTicketService;
 import gg.modl.backend.replay.repository.ReplayRepository;
 import gg.modl.backend.serverkey.service.MemberRequestPolicy;
 import jakarta.servlet.http.HttpServletRequest;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
@@ -212,13 +215,20 @@ class MinecraftTicketV1EnvelopeGoldenTest {
     }
 
     @Test
-    void getTicketsByIdsEmptyRequestRendersEmptyEnvelope() throws Exception {
-        MinecraftTicketsByIdsRequest byIds = mock(MinecraftTicketsByIdsRequest.class);
-        when(byIds.ids()).thenReturn(List.of());
+    void getTicketsByIdsWrapsTheFoundTicketsInTheLookupEnvelope() throws Exception {
+        ListedTicket listed = new ListedTicket(mock(Ticket.class), ThreadDigest.EMPTY);
+        when(ticketService.getMinecraftTicketsByIds(any(), eq(List.of("t-1")))).thenReturn(List.of(listed));
+        when(ticketService.toTicketLookupItem(listed)).thenReturn(new MinecraftTicketLookupView(
+            "t-1", "support", "support", "Help me", "Open", "Steve", "uuid-1",
+            Instant.parse("2026-06-15T14:00:00Z"), "First message"));
 
-        ResponseEntity<MinecraftV1Response> response = ticketsController.getTicketsByIds(byIds, request);
+        ResponseEntity<MinecraftV1Response> response = ticketsController.getTicketsByIds(
+            new MinecraftTicketsByIdsRequest(List.of("t-1")), request);
 
-        assertEnvelope(response, 200, "{\"status\":200,\"tickets\":[]}");
+        assertEnvelope(response, 200,
+            "{\"status\":200,\"tickets\":[{\"id\":\"t-1\",\"type\":\"support\",\"category\":\"support\","
+                + "\"subject\":\"Help me\",\"status\":\"Open\",\"playerName\":\"Steve\",\"playerUuid\":\"uuid-1\","
+                + "\"createdAt\":\"2026-06-15T14:00:00.000Z\",\"firstReplyContent\":\"First message\"}]}");
     }
 
     @Test
@@ -264,18 +274,6 @@ class MinecraftTicketV1EnvelopeGoldenTest {
             "r-1", new ResolveReportRequest("Mod", null, "p-1", null, true), request);
 
         assertEnvelope(response, 200, "{\"status\":200,\"success\":true,\"message\":\"Report resolved\"}");
-    }
-
-    @Test
-    void assignReportSuccessRendersFrozenEnvelope() throws Exception {
-        when(ticketService.assignMinecraftReport(any(), eq("r-1"), any(AssignReportRequest.class)))
-            .thenReturn(new MinecraftTicketService.ReportOperationResult(
-                MinecraftTicketService.ReportOperationStatus.SUCCESS, null));
-
-        ResponseEntity<MinecraftV1Response> response = reportsController.assignReport(
-            "r-1", mock(AssignReportRequest.class), request);
-
-        assertEnvelope(response, 200, "{\"status\":200,\"success\":true,\"message\":\"Report assigned\"}");
     }
 
     @Test

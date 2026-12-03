@@ -2,7 +2,6 @@ package gg.modl.backend.ticket.controller;
 
 import gg.modl.backend.infrastructure.exception.ResourceNotFoundException;
 import gg.modl.backend.infrastructure.authorization.RequiresPanelPermission;
-import gg.modl.backend.infrastructure.exception.UnauthorizedException;
 import gg.modl.backend.infrastructure.rest.RESTMappingV1;
 import gg.modl.backend.infrastructure.rest.RequestUtil;
 import gg.modl.backend.realtime.publish.RealtimeEventPublisher;
@@ -23,7 +22,6 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
-import org.jspecify.annotations.Nullable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -46,10 +44,7 @@ public class TicketSubscriptionController {
     @GetMapping
     public ResponseEntity<TicketSubscriptionsResponse> getSubscriptions(HttpServletRequest request) {
         Server server = RequestUtil.getRequestServer(request);
-        String staffEmail = sessionEmail(request);
-        if (staffEmail == null) {
-            return ResponseEntity.status(401).build();
-        }
+        String staffEmail = RequestUtil.requireSessionEmail(request);
 
         List<TicketSubscriptionResponse> subscriptions = subscriptionService.getSubscriptions(server, staffEmail);
         return ResponseEntity.ok(PanelTicketProtoMapper.toTicketSubscriptionsResponse(subscriptions));
@@ -61,10 +56,7 @@ public class TicketSubscriptionController {
         HttpServletRequest request
     ) {
         Server server = RequestUtil.getRequestServer(request);
-        String staffEmail = sessionEmail(request);
-        if (staffEmail == null) {
-            throw new UnauthorizedException("Not authenticated");
-        }
+        String staffEmail = RequestUtil.requireSessionEmail(request);
 
         if (!subscriptionService.unsubscribe(server, staffEmail, ticketId)) {
             throw new ResourceNotFoundException("Subscription not found");
@@ -79,10 +71,7 @@ public class TicketSubscriptionController {
         HttpServletRequest request
     ) {
         Server server = RequestUtil.getRequestServer(request);
-        String staffEmail = sessionEmail(request);
-        if (staffEmail == null) {
-            return ResponseEntity.status(401).build();
-        }
+        String staffEmail = RequestUtil.requireSessionEmail(request);
 
         List<SubscriptionUpdateResponse> updates = subscriptionService.getUpdates(server, staffEmail, limit);
         return ResponseEntity.ok(PanelTicketProtoMapper.toSubscriptionUpdatesResponse(updates));
@@ -94,10 +83,7 @@ public class TicketSubscriptionController {
         HttpServletRequest request
     ) {
         Server server = RequestUtil.getRequestServer(request);
-        String staffEmail = sessionEmail(request);
-        if (staffEmail == null) {
-            throw new UnauthorizedException("Not authenticated");
-        }
+        String staffEmail = RequestUtil.requireSessionEmail(request);
 
         boolean result = subscriptionService.markAsRead(server, staffEmail, updateId);
         realtimeEventPublisher.invalidatePanel(server, PanelResource.PANEL_RESOURCE_NOTIFICATIONS);
@@ -110,10 +96,7 @@ public class TicketSubscriptionController {
         HttpServletRequest request
     ) {
         Server server = RequestUtil.getRequestServer(request);
-        String staffEmail = sessionEmail(request);
-        if (staffEmail == null) {
-            throw new UnauthorizedException("Not authenticated");
-        }
+        String staffEmail = RequestUtil.requireSessionEmail(request);
 
         subscriptionService.markTicketAsRead(server, ticketId, staffEmail);
         realtimeEventPublisher.invalidatePanel(server, PanelResource.PANEL_RESOURCE_NOTIFICATIONS, ticketId);
@@ -126,18 +109,9 @@ public class TicketSubscriptionController {
         HttpServletRequest request
     ) {
         Server server = RequestUtil.getRequestServer(request);
-        String staffEmail = sessionEmail(request);
-        if (staffEmail == null) {
-            return ResponseEntity.status(401).build();
-        }
+        String staffEmail = RequestUtil.requireSessionEmail(request);
 
         List<SubscriptionUpdateResponse> updates = subscriptionService.getAssignedTicketUpdates(server, staffEmail, limit);
         return ResponseEntity.ok(PanelTicketProtoMapper.toSubscriptionUpdatesResponse(updates));
-    }
-
-    @Nullable
-    private String sessionEmail(HttpServletRequest request) {
-        String staffEmail = RequestUtil.getSessionEmail(request);
-        return staffEmail == null || staffEmail.isBlank() ? null : staffEmail;
     }
 }

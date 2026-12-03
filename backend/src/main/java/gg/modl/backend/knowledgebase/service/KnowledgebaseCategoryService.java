@@ -15,8 +15,11 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -38,8 +41,14 @@ public class KnowledgebaseCategoryService {
         return categoryRepository.findById(id);
     }
 
-    public List<KnowledgebaseCategory> getCategoriesByIds(Server server, Collection<String> ids) {
+    public Map<String, KnowledgebaseCategory> getCategoriesByIds(Collection<String> ids) {
         return categoryRepository.findByIds(ids);
+    }
+
+    public Map<String, KnowledgebaseCategory> getVisibleCategoriesByIds(Server server, Collection<String> ids) {
+        return categoryRepository.findByIds(ids).entrySet().stream()
+            .filter(entry -> entry.getValue().isVisible())
+            .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
     }
 
     public KnowledgebaseCategory createCategory(Server server, CreateCategoryRequest request) {
@@ -52,7 +61,7 @@ public class KnowledgebaseCategoryService {
         categoryRepository.insert(KnowledgebaseCategory.builder()
             .id(id)
             .name(request.getName())
-            .slug(KnowledgebaseSlugs.of(request.getName(), KNOWLEDGEBASE_CATEGORIES.SLUG))
+            .slug(unusedSlug(request.getName(), id, null))
             .description(request.hasDescription() ? request.getDescription() : null)
             .ordinal(categoryRepository.findMaxOrdinal() + 1)
             .isVisible(true)
@@ -64,14 +73,18 @@ public class KnowledgebaseCategoryService {
 
     public Optional<KnowledgebaseCategory> updateCategory(Server server, String id, UpdateCategoryRequest request) {
         String name = RequiredText.notBlankIfPresent(request.hasName() ? request.getName() : null, "The category name");
-        KnowledgebaseCategoryPatch patch = KnowledgebaseCategoryPatch.builder()
+        return unitOfWork.write(() -> categoryRepository.update(id, KnowledgebaseCategoryPatch.builder()
             .name(name)
-            .slug(name != null ? KnowledgebaseSlugs.of(name, KNOWLEDGEBASE_CATEGORIES.SLUG) : null)
+            .slug(name != null ? unusedSlug(name, id, id) : null)
             .description(request.hasDescription() ? request.getDescription() : null)
             .visible(request.hasIsVisible() ? request.getIsVisible() : null)
             .updatedAt(clock.instant())
-            .build();
-        return unitOfWork.write(() -> categoryRepository.update(id, patch));
+            .build()));
+    }
+
+    private String unusedSlug(String name, String categoryId, @Nullable String excludedId) {
+        return KnowledgebaseSlugs.unused(name, categoryId, KNOWLEDGEBASE_CATEGORIES.SLUG,
+            slug -> categoryRepository.existsBySlug(slug, excludedId));
     }
 
     public boolean deleteCategory(Server server, String id) {

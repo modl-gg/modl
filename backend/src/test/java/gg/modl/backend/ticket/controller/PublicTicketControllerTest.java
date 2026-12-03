@@ -16,6 +16,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import gg.modl.backend.infrastructure.web.ClientIpResolver;
+import gg.modl.backend.infrastructure.exception.ConflictException;
 import gg.modl.backend.infrastructure.exception.GlobalExceptionHandler;
 import gg.modl.backend.infrastructure.proto.ProtoBinaryHttpMessageConverter;
 import gg.modl.backend.infrastructure.proto.ProtoJsonHttpMessageConverter;
@@ -27,6 +28,8 @@ import gg.modl.backend.instance.PublicUrls;
 import gg.modl.backend.realtime.publish.RealtimeEventPublisher;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.staff.repository.StaffRepository;
+import gg.modl.backend.storage.ObjectStorage;
+import gg.modl.backend.storage.service.StoredMediaLinks;
 import gg.modl.backend.support.TestServers;
 import gg.modl.backend.ticket.data.Ticket;
 import gg.modl.backend.ticket.data.Ticket.ChatMessage;
@@ -45,6 +48,7 @@ import gg.modl.backend.ticket.service.TicketPublicLinks;
 import gg.modl.backend.ticket.service.TicketReplyService;
 import gg.modl.backend.ticket.service.TicketResponseAssembler;
 import gg.modl.backend.ticket.service.TicketService;
+import gg.modl.proto.modl.v1.PublicTicketResponse;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -77,7 +81,8 @@ class PublicTicketControllerTest {
         PublicUrls publicUrls = mock(PublicUrls.class);
         when(publicUrls.ticket(any(), any())).thenAnswer(invocation ->
             "https://panel.example.com/ticket/" + invocation.getArgument(0) + "?key=" + invocation.getArgument(1));
-        assembler = new TicketResponseAssembler(mock(StaffRepository.class), new TicketPublicLinks(publicUrls));
+        assembler = new TicketResponseAssembler(mock(StaffRepository.class), new TicketPublicLinks(publicUrls),
+            new StoredMediaLinks(mock(ObjectStorage.class)));
         PublicRecordAccessService recordAccessService = new PublicRecordAccessService(
             new TicketAccessKeys(new IdGenerator()), verificationService, () -> true);
         PublicRecordVerificationService recordVerificationService =
@@ -185,8 +190,13 @@ class PublicTicketControllerTest {
                 .andExpect(jsonPath("$.messages.length()").value(1))
                 .andExpect(jsonPath("$.replies[0].content").value("my question"))
                 .andExpect(jsonPath("$.messages[0].content").value("my question"))
-                .andExpect(jsonPath("$.notes").isEmpty());
+                .andExpect(jsonPath("$.notes").doesNotExist());
         }
+    }
+
+    @Test
+    void publicTicketResponseHasNoSlotForStaffNotes() {
+        assertNull(PublicTicketResponse.getDescriptor().findFieldByName("notes"));
     }
 
     @Test
@@ -297,9 +307,9 @@ class PublicTicketControllerTest {
             .andExpect(jsonPath("$.data.contact_email").doesNotExist())
             .andExpect(jsonPath("$.data.playerUuid").doesNotExist())
             .andExpect(jsonPath("$.replies[0].creatorIdentifier").value(""))
-            .andExpect(jsonPath("$.creatorUuid").value(""))
+            .andExpect(jsonPath("$.creatorUuid").doesNotExist())
             .andExpect(jsonPath("$.reportedPlayer").value("Reported"))
-            .andExpect(jsonPath("$.reportedPlayerUuid").value(""))
+            .andExpect(jsonPath("$.reportedPlayerUuid").doesNotExist())
             .andExpect(jsonPath("$.chatMessages[0].content").value("message"))
             .andExpect(jsonPath("$.publicUrl").doesNotExist())
             .andExpect(jsonPath("$.publicAccessKey").doesNotExist());
@@ -349,6 +359,21 @@ class PublicTicketControllerTest {
             .andExpect(status().isForbidden());
 
         verify(ticketService, never()).submitTicketForm(any(), any(), any(), anyBoolean());
+    }
+
+    @Test
+    void resubmittingAClosedTicketIsTheServiceConflict() throws Exception {
+        Ticket ticket = ticket().status(TicketStatus.CLOSED).locked(true).data(Map.of()).build();
+        when(ticketService.getTicketRaw(server, "TICKET-1")).thenReturn(Optional.of(ticket));
+        when(ticketService.submitTicketForm(eq(server), eq("TICKET-1"), any(SubmitTicketFormRequest.class), anyBoolean()))
+            .thenThrow(new ConflictException("This ticket was already submitted", "TICKET_ALREADY_SUBMITTED"));
+
+        mockMvc.perform(post(RESTMappingV1.PUBLIC_TICKETS + "/TICKET-1/submit")
+                .param("token", ACCESS_KEY)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"subject\":\"Need help\"}"))
+            .andExpect(status().isConflict())
+            .andExpect(jsonPath("$.code").value("TICKET_ALREADY_SUBMITTED"));
     }
 
     @Test

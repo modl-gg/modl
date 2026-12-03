@@ -4,7 +4,6 @@ import gg.modl.backend.infrastructure.rest.RESTMappingV1;
 import gg.modl.backend.infrastructure.rest.RequestUtil;
 import gg.modl.backend.role.service.MinecraftIssuer;
 import gg.modl.backend.server.data.Server;
-import gg.modl.backend.ticket.dto.request.AssignReportRequest;
 import gg.modl.backend.ticket.dto.request.DismissReportRequest;
 import gg.modl.backend.ticket.dto.request.ResolveReportRequest;
 import gg.modl.backend.ticket.dto.response.MinecraftReportView;
@@ -91,21 +90,6 @@ public class MinecraftReportsController {
         Server server = RequestUtil.getRequestServer(httpRequest);
         List<MinecraftReportView> reports = minecraftTicketService.getMinecraftReportsForPlayer(server, uuid, status, limit);
         return ResponseEntity.ok(new MinecraftV1Response.ReportList(200, reports));
-    }
-
-    @PostMapping("/{id}/assign")
-    public ResponseEntity<MinecraftV1Response> assignReport(
-        @PathVariable String id,
-        @RequestBody @Valid AssignReportRequest request,
-        HttpServletRequest httpRequest
-    ) {
-        Server server = RequestUtil.getRequestServer(httpRequest);
-        MinecraftTicketService.ReportOperationResult result = minecraftTicketService.assignMinecraftReport(server, id, request);
-        if (result.status() == MinecraftTicketService.ReportOperationStatus.NOT_FOUND) {
-            return reportNotFound();
-        }
-
-        return ResponseEntity.ok(new MinecraftV1Response.ReportOperation(200, true, "Report assigned"));
     }
 
     private ResponseEntity<MinecraftV1Response> reportNotFound() {

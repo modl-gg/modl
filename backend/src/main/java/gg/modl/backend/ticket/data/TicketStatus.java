@@ -3,6 +3,8 @@ package gg.modl.backend.ticket.data;
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
 import gg.modl.backend.infrastructure.util.CanonicalAliasIndex;
+import org.jspecify.annotations.Nullable;
+import java.util.Optional;
 
 public enum TicketStatus {
     UNFINISHED("unfinished", "Unfinished"),
@@ -31,11 +33,19 @@ public enum TicketStatus {
 
     @JsonCreator
     public static TicketStatus fromValue(String value) {
-        return fromCanonicalId(value);
+        return fromRequest(value);
     }
 
-    public static TicketStatus fromCanonicalId(String value) {
-        return INDEX.resolve(value);
+    public static Optional<TicketStatus> find(@Nullable String value) {
+        return INDEX.find(value);
+    }
+
+    public static TicketStatus fromRequest(@Nullable String value) {
+        return INDEX.requireRequested(value);
+    }
+
+    public static TicketStatus fromStored(String value) {
+        return INDEX.require(value);
     }
 
     @JsonValue

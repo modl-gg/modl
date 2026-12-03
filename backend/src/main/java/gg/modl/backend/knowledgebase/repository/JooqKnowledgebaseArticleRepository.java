@@ -1,8 +1,10 @@
 package gg.modl.backend.knowledgebase.repository;
 
 import static gg.modl.backend.database.jooq.Tables.KNOWLEDGEBASE_ARTICLES;
+import static gg.modl.backend.database.jooq.Tables.KNOWLEDGEBASE_CATEGORIES;
 
 import gg.modl.backend.content.ContentRows;
+import gg.modl.backend.database.ColumnLookups;
 import gg.modl.backend.database.ConcurrentUpdateException;
 import gg.modl.backend.database.FreeText;
 import gg.modl.backend.database.InClauseChunks;
@@ -66,24 +68,36 @@ public class JooqKnowledgebaseArticleRepository implements KnowledgebaseArticleR
     }
 
     @Override
-    public List<KnowledgebaseArticle> findVisibleByCategoryOrdered(String categoryId) {
-        return findOrdered(KNOWLEDGEBASE_ARTICLES.CATEGORY_ID.eq(categoryId).and(KNOWLEDGEBASE_ARTICLES.IS_VISIBLE.eq(true)));
+    public List<KnowledgebaseArticle> findPublicByCategoryOrdered(String categoryId) {
+        return findOrdered(ColumnLookups.matches(KNOWLEDGEBASE_ARTICLES.CATEGORY_ID, categoryId).and(publiclyVisible()));
     }
 
     @Override
-    public List<KnowledgebaseArticle> findVisibleByCategoryIdsOrdered(Collection<String> categoryIds) {
-        return InClauseChunks.<String, KnowledgebaseArticle>collect(categoryIds, chunk -> findOrdered(
-            KNOWLEDGEBASE_ARTICLES.CATEGORY_ID.in(chunk).and(KNOWLEDGEBASE_ARTICLES.IS_VISIBLE.eq(true))));
+    public List<KnowledgebaseArticle> findPublicByCategoryIdsOrdered(Collection<String> categoryIds) {
+        return InClauseChunks.<String, KnowledgebaseArticle>collect(
+            ColumnLookups.matchable(KNOWLEDGEBASE_ARTICLES.CATEGORY_ID, categoryIds),
+            chunk -> findOrdered(KNOWLEDGEBASE_ARTICLES.CATEGORY_ID.in(chunk).and(publiclyVisible())));
+    }
+
+    @Override
+    public Optional<KnowledgebaseArticle> findPublicByIdOrSlug(String idOrSlug) {
+        return findOne(ColumnLookups.matches(KNOWLEDGEBASE_ARTICLES.ID, idOrSlug).and(publiclyVisible()))
+            .or(() -> findOne(ColumnLookups.matches(KNOWLEDGEBASE_ARTICLES.SLUG, idOrSlug).and(publiclyVisible())));
     }
 
     @Override
     public Optional<KnowledgebaseArticle> findById(String id) {
-        return findOne(KNOWLEDGEBASE_ARTICLES.ID.eq(id));
+        return findOne(ColumnLookups.matches(KNOWLEDGEBASE_ARTICLES.ID, id));
+    }
+
+    @Override
+    public Optional<KnowledgebaseArticle> findInCategory(String categoryId, String id) {
+        return findOne(inCategory(categoryId, id));
     }
 
     @Override
     public Optional<KnowledgebaseArticle> findBySlug(String slug) {
-        return findOne(KNOWLEDGEBASE_ARTICLES.SLUG.eq(slug));
+        return findOne(ColumnLookups.matches(KNOWLEDGEBASE_ARTICLES.SLUG, slug));
     }
 
     @Override
@@ -103,7 +117,7 @@ public class JooqKnowledgebaseArticleRepository implements KnowledgebaseArticleR
     }
 
     @Override
-    public Optional<KnowledgebaseArticle> update(String id, KnowledgebaseArticlePatch patch) {
+    public Optional<KnowledgebaseArticle> update(String categoryId, String id, KnowledgebaseArticlePatch patch) {
         Map<Field<?>, Object> changes = new LinkedHashMap<>();
         changes.put(KNOWLEDGEBASE_ARTICLES.UPDATED_AT, patch.updatedAt());
         ContentRows.putIfPresent(changes, KNOWLEDGEBASE_ARTICLES.TITLE,
@@ -115,13 +129,13 @@ public class JooqKnowledgebaseArticleRepository implements KnowledgebaseArticleR
         if (patch.changesText()) {
             changes.put(KNOWLEDGEBASE_ARTICLES.IS_STARTER, false);
         }
-        dsl.update(KNOWLEDGEBASE_ARTICLES).set(changes).where(KNOWLEDGEBASE_ARTICLES.ID.eq(id)).execute();
-        return findById(id);
+        dsl.update(KNOWLEDGEBASE_ARTICLES).set(changes).where(inCategory(categoryId, id)).execute();
+        return findInCategory(categoryId, id);
     }
 
     @Override
-    public boolean deleteById(String id) {
-        return dsl.deleteFrom(KNOWLEDGEBASE_ARTICLES).where(KNOWLEDGEBASE_ARTICLES.ID.eq(id)).execute() > 0;
+    public boolean deleteInCategory(String categoryId, String id) {
+        return dsl.deleteFrom(KNOWLEDGEBASE_ARTICLES).where(inCategory(categoryId, id)).execute() > 0;
     }
 
     @Override
@@ -130,11 +144,11 @@ public class JooqKnowledgebaseArticleRepository implements KnowledgebaseArticleR
     }
 
     @Override
-    public List<KnowledgebaseArticle> searchVisible(String searchQuery, int limit) {
+    public List<KnowledgebaseArticle> searchPublic(String searchQuery, int limit) {
         Condition matches = FreeText.contains(KNOWLEDGEBASE_ARTICLES.TITLE, searchQuery)
             .or(FreeText.contains(KNOWLEDGEBASE_ARTICLES.CONTENT, searchQuery));
         return unitOfWork.report(() -> dsl.selectFrom(KNOWLEDGEBASE_ARTICLES)
-            .where(KNOWLEDGEBASE_ARTICLES.IS_VISIBLE.eq(true).and(matches))
+            .where(publiclyVisible().and(matches))
             .orderBy(DISPLAY_ORDER)
             .limit(limit)
             .fetch()
@@ -145,6 +159,16 @@ public class JooqKnowledgebaseArticleRepository implements KnowledgebaseArticleR
     public void reorder(String categoryId, List<String> ids) {
         ContentRows.renumber(dsl, KNOWLEDGEBASE_ARTICLES, KNOWLEDGEBASE_ARTICLES.ID, KNOWLEDGEBASE_ARTICLES.ORDINAL,
             ids, KNOWLEDGEBASE_ARTICLES.CATEGORY_ID.eq(categoryId));
+    }
+
+    private static Condition publiclyVisible() {
+        return KNOWLEDGEBASE_ARTICLES.IS_VISIBLE.eq(true).and(KNOWLEDGEBASE_ARTICLES.CATEGORY_ID.in(
+            DSL.select(KNOWLEDGEBASE_CATEGORIES.ID).from(KNOWLEDGEBASE_CATEGORIES).where(KNOWLEDGEBASE_CATEGORIES.IS_VISIBLE.eq(true))));
+    }
+
+    private static Condition inCategory(String categoryId, String id) {
+        return ColumnLookups.matches(KNOWLEDGEBASE_ARTICLES.ID, id)
+            .and(ColumnLookups.matches(KNOWLEDGEBASE_ARTICLES.CATEGORY_ID, categoryId));
     }
 
     private List<KnowledgebaseArticle> findOrdered(Condition condition) {

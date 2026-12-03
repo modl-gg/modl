@@ -3,6 +3,7 @@ package gg.modl.backend.ticket.repository;
 import gg.modl.backend.ticket.data.Ticket;
 import gg.modl.backend.ticket.data.TicketNote;
 import gg.modl.backend.ticket.data.TicketReply;
+import gg.modl.backend.ticket.data.TicketStatus;
 import org.jspecify.annotations.Nullable;
 import java.time.Instant;
 import java.util.Collection;
@@ -26,13 +27,11 @@ public interface TicketRepository {
 
     List<Ticket> findByPlayer(String playerUuid);
 
-    List<Ticket> findByTag(String tag);
-
     List<Ticket> findReportedPlayerTickets(String reportedPlayerUuid, int limit);
 
-    List<ListedTicket> findMinecraftTickets(@Nullable String status, @Nullable String type, int limit);
+    List<ListedTicket> findMinecraftTickets(@Nullable TicketStatus status, @Nullable String type, int limit);
 
-    List<ListedTicket> findReports(@Nullable String status, @Nullable String playerUuid, int limit, boolean sortByCreatedDesc);
+    List<ListedTicket> findReports(@Nullable TicketStatus status, @Nullable String playerUuid, int limit);
 
     List<Ticket> findRecentByCreator(String creatorUuid, int limit);
 
@@ -42,7 +41,7 @@ public interface TicketRepository {
 
     List<TicketSummary> findAppealSummariesByPunishmentId(String punishmentId);
 
-    List<Ticket> findCreatedAfterExcludingUnfinished(Instant after, int limit);
+    List<Ticket> findNewestCreatedSince(Instant since, int limit);
 
     List<TicketSummary> findRecentActiveWithRepliesByIds(Collection<String> ids, int limit);
 
@@ -75,9 +74,7 @@ public interface TicketRepository {
     Map<String, TicketReply> firstReplies(Collection<String> ticketIds);
 
 
-    Optional<ThreadSize> findThreadSize(String id);
+    Optional<ThreadSize> lockThreadSize(String id);
 
     int storedCharacters(TicketReply reply);
-
-    int closeIfUnlocked(Collection<String> ids, Instant now);
 }

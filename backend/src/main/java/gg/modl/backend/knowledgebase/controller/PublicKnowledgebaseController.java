@@ -14,7 +14,6 @@ import gg.modl.proto.modl.v1.PublicKnowledgebaseCategoriesResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -35,7 +34,7 @@ public class PublicKnowledgebaseController {
     public ResponseEntity<PublicKnowledgebaseCategoriesResponse> getCategories(HttpServletRequest request) {
         Server server = RequestUtil.getRequestServer(request);
         List<KnowledgebaseCategory> categories = categoryService.getVisibleCategories(server);
-        Map<String, List<KnowledgebaseArticle>> articlesByCategory = articleService.getVisibleArticlesGroupedByCategoryIds(
+        Map<String, List<KnowledgebaseArticle>> articlesByCategory = articleService.getPublicArticlesGroupedByCategoryIds(
             server, categories.stream().map(KnowledgebaseCategory::getId).toList());
         return ResponseEntity.ok(mapper.toPublicCategoriesResponse(
             categories,
@@ -49,7 +48,7 @@ public class PublicKnowledgebaseController {
     ) {
         Server server = RequestUtil.getRequestServer(request);
         return ResponseEntity.ok(mapper.toArticlesResponse(
-            articleService.getVisibleArticlesByCategory(server, categoryId)));
+            articleService.getPublicArticlesByCategory(server, categoryId)));
     }
 
     @GetMapping("/articles/{idOrSlug}")
@@ -58,14 +57,7 @@ public class PublicKnowledgebaseController {
         HttpServletRequest request
     ) {
         Server server = RequestUtil.getRequestServer(request);
-
-        Optional<KnowledgebaseArticle> article = articleService.getArticleById(server, idOrSlug);
-        if (article.isEmpty()) {
-            article = articleService.getArticleBySlug(server, idOrSlug);
-        }
-
-        return article
-            .filter(KnowledgebaseArticle::isVisible)
+        return articleService.getPublicArticle(server, idOrSlug)
             .map(found -> ResponseEntity.ok(mapper.toArticleResponse(found)))
             .orElseGet(() -> ResponseEntity.notFound().build());
     }
@@ -76,6 +68,6 @@ public class PublicKnowledgebaseController {
         HttpServletRequest request
     ) {
         Server server = RequestUtil.getRequestServer(request);
-        return ResponseEntity.ok(mapper.toSearchResponse(articleService.searchArticles(server, q)));
+        return ResponseEntity.ok(mapper.toSearchResponse(articleService.searchPublicArticles(server, q)));
     }
 }

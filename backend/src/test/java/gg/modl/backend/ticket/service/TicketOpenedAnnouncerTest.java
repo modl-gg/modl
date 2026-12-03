@@ -75,7 +75,7 @@ class TicketOpenedAnnouncerTest {
     void anUnfinishedTicketIsAnnouncedOnlyWhenItsFormIsSubmitted(DialectTarget target) {
         try (TicketHarness harness = start(target)) {
             Ticket unfinished = harness.minecraftService().createUnfinishedMinecraftTicket(server, new MinecraftCreateTicketRequest(
-                REPORTER, "Alex", "support", null, null, null, null, null, null, null, "survival", null));
+                REPORTER, "Alex", "support", null, null, null, null, null, null, null, "survival", null, null));
             verifyNoInteractions(harness.webhooks(), harness.realtime());
 
             harness.ticketService().submitTicketForm(server, unfinished.getId(), new SubmitTicketFormRequest(
@@ -125,7 +125,7 @@ class TicketOpenedAnnouncerTest {
 
     private static MinecraftCreateTicketRequest gameplayReport() {
         return new MinecraftCreateTicketRequest(REPORTER, "Alex", "player", "Player report", "flying around spawn",
-            REPORTED, "Steve", List.of(), List.of(), null, "survival", null);
+            REPORTED, "Steve", List.of(), List.of(), null, "survival", null, null);
     }
 
     private static CreateTicketRequest panelTicket(String subject) {

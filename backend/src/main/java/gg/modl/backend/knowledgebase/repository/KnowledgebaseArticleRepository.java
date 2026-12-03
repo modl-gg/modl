@@ -13,11 +13,15 @@ public interface KnowledgebaseArticleRepository {
 
     List<KnowledgebaseArticle> findByCategoryOrdered(String categoryId);
 
-    List<KnowledgebaseArticle> findVisibleByCategoryOrdered(String categoryId);
+    List<KnowledgebaseArticle> findPublicByCategoryOrdered(String categoryId);
 
-    List<KnowledgebaseArticle> findVisibleByCategoryIdsOrdered(Collection<String> categoryIds);
+    List<KnowledgebaseArticle> findPublicByCategoryIdsOrdered(Collection<String> categoryIds);
+
+    Optional<KnowledgebaseArticle> findPublicByIdOrSlug(String idOrSlug);
 
     Optional<KnowledgebaseArticle> findById(String id);
+
+    Optional<KnowledgebaseArticle> findInCategory(String categoryId, String id);
 
     Optional<KnowledgebaseArticle> findBySlug(String slug);
 
@@ -25,13 +29,13 @@ public interface KnowledgebaseArticleRepository {
 
     boolean existsBySlug(String slug, @Nullable String excludedId);
 
-    Optional<KnowledgebaseArticle> update(String id, KnowledgebaseArticlePatch patch);
+    Optional<KnowledgebaseArticle> update(String categoryId, String id, KnowledgebaseArticlePatch patch);
 
-    boolean deleteById(String id);
+    boolean deleteInCategory(String categoryId, String id);
 
     long deleteByCategoryId(String categoryId);
 
-    List<KnowledgebaseArticle> searchVisible(String searchQuery, int limit);
+    List<KnowledgebaseArticle> searchPublic(String searchQuery, int limit);
 
     void reorder(String categoryId, List<String> ids);
 }

@@ -4,10 +4,12 @@ import gg.modl.backend.infrastructure.util.UuidUtils;
 import org.jspecify.annotations.Nullable;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 public record AppealSubject(String punishmentId, String playerUuid) {
-    static final String PUNISHMENT_ID_KEY = "punishmentId";
-    static final String PLAYER_UUID_KEY = "playerUuid";
+    private static final String PUNISHMENT_ID_KEY = "punishmentId";
+    private static final String PLAYER_UUID_KEY = "playerUuid";
+    public static final Set<String> DATA_KEYS = Set.of(PUNISHMENT_ID_KEY, PLAYER_UUID_KEY);
 
     public AppealSubject {
         playerUuid = UuidUtils.normalize(playerUuid);

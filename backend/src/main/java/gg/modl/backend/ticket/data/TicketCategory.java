@@ -3,7 +3,9 @@ package gg.modl.backend.ticket.data;
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
 import gg.modl.backend.infrastructure.util.CanonicalAliasIndex;
+import org.jspecify.annotations.Nullable;
 import java.util.List;
+import java.util.Optional;
 
 public enum TicketCategory {
     BUG("bug", "Bug Report", "BUG"),
@@ -58,11 +60,19 @@ public enum TicketCategory {
 
     @JsonCreator
     public static TicketCategory fromValue(String value) {
-        return fromCanonicalId(value);
+        return fromRequest(value);
     }
 
-    public static TicketCategory fromCanonicalId(String value) {
-        return INDEX.resolve(value);
+    public static Optional<TicketCategory> find(@Nullable String value) {
+        return INDEX.find(value);
+    }
+
+    public static TicketCategory fromRequest(@Nullable String value) {
+        return INDEX.requireRequested(value);
+    }
+
+    public static TicketCategory fromStored(String value) {
+        return INDEX.require(value);
     }
 
     @JsonValue

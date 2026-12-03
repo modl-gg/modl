@@ -9,25 +9,22 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.doReturn;
-import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import gg.modl.backend.infrastructure.exception.ConflictException;
-import gg.modl.backend.infrastructure.exception.ForbiddenException;
 import gg.modl.backend.infrastructure.exception.ValidationException;
-import gg.modl.backend.player.service.PunishmentModificationAuthorizer;
-import gg.modl.backend.player.service.Shortenings;
+import gg.modl.backend.infrastructure.validation.RequestValidationLimits;
 import gg.modl.backend.server.data.Server;
-import gg.modl.backend.settings.data.QuickResponseSettings;
 import gg.modl.backend.settings.data.TicketFormSettings;
+import gg.modl.backend.storage.StorageNamespace;
 import gg.modl.backend.support.TestServers;
 import gg.modl.backend.support.sql.DialectTarget;
 import gg.modl.backend.support.sql.RetryInjection;
@@ -42,15 +39,14 @@ import gg.modl.backend.ticket.dto.request.AddNoteRequest;
 import gg.modl.backend.ticket.dto.request.AddReplyRequest;
 import gg.modl.backend.ticket.dto.request.BulkTicketUpdateRequest;
 import gg.modl.backend.ticket.dto.request.CreateTicketRequest;
-import gg.modl.backend.ticket.dto.request.QuickResponseRequest;
 import gg.modl.backend.ticket.dto.request.SubmitTicketFormRequest;
 import gg.modl.backend.ticket.dto.request.UpdateTicketRequest;
-import gg.modl.backend.ticket.dto.response.QuickResponseResult;
 import gg.modl.backend.ticket.repository.TicketAttachmentLimits;
 import gg.modl.backend.webhook.WebhookEvent;
 import java.nio.file.Path;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -58,6 +54,9 @@ import java.util.stream.IntStream;
 import org.junit.jupiter.api.io.TempDir;
 
 class TicketServiceTest {
+    private static final String REPORTED = "11111111-2222-3333-4444-555555555555";
+    private static final String SOMEONE_ELSE = "66666666-7777-8888-9999-000000000000";
+
     private final Server server = TestServers.server("server", "admin@example.com");
 
     @TempDir
@@ -70,6 +69,18 @@ class TicketServiceTest {
                 () -> harness.ticketService().createTicket(server, create("support", "Help", "not-an-email", null, null)));
 
             assertEquals("A valid email address is required", rejection.getMessage());
+            assertEquals(0, harness.tickets().findMinecraftTickets(null, null, 10).size());
+        }
+    }
+
+    @SqlContractTest
+    void createTicketRejectsAnUnknownTypeAsInvalidArgument(DialectTarget target) {
+        try (TicketHarness harness = start(target)) {
+            ValidationException rejection = assertThrows(ValidationException.class,
+                () -> harness.ticketService().createTicket(server, create("<script>", "Help", null, null, null)));
+
+            assertEquals("INVALID_ARGUMENT", rejection.getMachineCode());
+            assertFalse(rejection.getMessage().contains("<script>"));
             assertEquals(0, harness.tickets().findMinecraftTickets(null, null, 10).size());
         }
     }
@@ -107,7 +118,8 @@ class TicketServiceTest {
     @SqlContractTest
     void createTicketKeepsLocalUploadsFromAttachmentsAndFormFields(DialectTarget target) {
         try (TicketHarness harness = start(target)) {
-            String formUpload = TicketHarness.OBJECTS_PREFIX + "instance/tickets/new/log.txt";
+            String formUploadKey = StorageNamespace.KEY_PREFIX + "tickets/new/log.txt";
+            String formUpload = TicketHarness.OBJECTS_PREFIX + formUploadKey;
 
             String id = harness.ticketService().createTicket(server, create("support", "Help", null,
                 Map.of("file_upload", formUpload), List.of(Map.of("url", UPLOAD_URL)))).id();
@@ -115,7 +127,7 @@ class TicketServiceTest {
             assertEquals(List.of(UPLOAD_URL, formUpload), attachedUrls(harness.stored(id)));
             assertEquals(formUpload, harness.stored(id).getFormData().get("file_upload"));
             verify(harness.storageFiles(), atLeastOnce())
-                .markAttached(eq(Set.of(UPLOAD_KEY, "instance/tickets/new/log.txt")));
+                .markAttached(eq(Set.of(UPLOAD_KEY, formUploadKey)));
         }
     }
 
@@ -458,103 +470,26 @@ class TicketServiceTest {
     }
 
     @SqlContractTest
-    void processQuickResponseRepliesAndCloses(DialectTarget target) {
+    void anUpdateOverItsLimitsIsRefusedBeforeAnythingChanges(DialectTarget target) {
         try (TicketHarness harness = start(target)) {
             harness.insert(ticket("SUPPORT-1"));
-            QuickResponseSettings settings = QuickResponseSettings.builder().build();
-            QuickResponseSettings.Action action = QuickResponseSettings.Action.builder()
-                .id("close").name("Close").message("Resolved").closeTicket(true).appealAction("none").build();
-            when(harness.quickResponses().getQuickResponseSettings(server)).thenReturn(settings);
-            when(harness.quickResponses().findAction(settings, "general", "close")).thenReturn(action);
+            TicketService service = harness.ticketService();
+            List<String> tooManyTags = IntStream.range(0, RequestValidationLimits.TICKET_TAGS_MAX_ENTRIES + 1)
+                .mapToObj(index -> "tag-" + index).toList();
+            String longAssignee = "a".repeat(RequestValidationLimits.TICKET_ASSIGNEE_MAX_LENGTH + 1);
 
-            QuickResponseResult result = harness.ticketService().processQuickResponse(server, "SUPPORT-1",
-                new QuickResponseRequest("close", "general", null, null, null, null), "mod@example.com", "Moderator");
+            assertThrows(ValidationException.class, () -> service.updateTicket(server, "SUPPORT-1",
+                new UpdateTicketRequest(null, null, null, null, tooManyTags, null, null, null, "Mod"), "mod@example.com"));
+            assertThrows(ValidationException.class, () -> service.updateTicket(server, "SUPPORT-1",
+                new UpdateTicketRequest(null, null, null, null,
+                    List.of("x".repeat(RequestValidationLimits.TICKET_TAG_MAX_LENGTH + 1)), null, null, null, "Mod"),
+                "mod@example.com"));
+            assertThrows(ValidationException.class, () -> service.updateTicket(server, "SUPPORT-1",
+                update(null, null, null, List.of(longAssignee)), "mod@example.com"));
 
-            assertTrue(result.success());
             Ticket stored = harness.stored("SUPPORT-1");
-            assertEquals(TicketStatus.CLOSED, stored.getStatus());
-            assertTrue(stored.isLocked());
-            assertEquals("Moderator", stored.getReplies().getFirst().getName());
-            verify(harness.notifications(), times(1)).notifyTicketReply(eq(server), any(), any());
-            verify(harness.notifications(), times(1)).notifyTicketClosed(eq(server), any());
-        }
-    }
-
-    @SqlContractTest
-    void aClosingQuickResponseNeedsTheClosePermissionAndChangesNothingWithoutIt(DialectTarget target) {
-        try (TicketHarness harness = start(target)) {
-            harness.insert(ticket("APPEAL-1").type(TicketCategory.APPEAL));
-            QuickResponseSettings settings = QuickResponseSettings.builder().build();
-            QuickResponseSettings.Action action = QuickResponseSettings.Action.builder()
-                .id("close").name("Close").message("Denied").closeTicket(true).appealAction("reject").build();
-            when(harness.quickResponses().getQuickResponseSettings(server)).thenReturn(settings);
-            when(harness.quickResponses().findAction(settings, "appeal", "close")).thenReturn(action);
-            TicketChangeAuthorizer authorizer = mock(TicketChangeAuthorizer.class);
-            doThrow(new ForbiddenException("denied"))
-                .when(authorizer).requirePermitted(server, "helper@example.com", Set.of(TicketChange.STATUS));
-
-            assertThrows(ForbiddenException.class, () -> harness.ticketService(authorizer).processQuickResponse(server, "APPEAL-1",
-                new QuickResponseRequest("close", "appeal", null, null, null, null), "helper@example.com", "Helper"));
-
-            Ticket stored = harness.stored("APPEAL-1");
-            assertEquals(TicketStatus.OPEN, stored.getStatus());
-            assertFalse(stored.isLocked());
-            assertTrue(stored.getReplies().isEmpty());
-        }
-    }
-
-    @SqlContractTest
-    void aPardoningQuickResponseNeedsThePardonPermissionAndChangesNothingWithoutIt(DialectTarget target) {
-        try (TicketHarness harness = start(target)) {
-            harness.insert(ticket("APPEAL-1").type(TicketCategory.APPEAL));
-            quickResponse(harness, "pardon");
-            PunishmentModificationAuthorizer pardon = mock(PunishmentModificationAuthorizer.class);
-            doThrow(new ForbiddenException("denied")).when(pardon).requireAppealApproval(server, "helper@example.com");
-            TicketService service = harness.ticketService(mock(TicketChangeAuthorizer.class), pardon);
-
-            assertThrows(ForbiddenException.class, () -> service.processQuickResponse(server, "APPEAL-1",
-                new QuickResponseRequest("decide", "appeal", null, null, null, null), "helper@example.com", "Helper"));
-
-            Ticket stored = harness.stored("APPEAL-1");
-            assertEquals(TicketStatus.OPEN, stored.getStatus());
-            assertTrue(stored.getReplies().isEmpty());
-
-            assertTrue(service.processQuickResponse(server, "APPEAL-1",
-                new QuickResponseRequest("decide", "appeal", null, null, null, null), "mod@example.com", "Mod").success());
-            verify(pardon).requireAppealApproval(server, "mod@example.com");
-        }
-    }
-
-    @SqlContractTest
-    void aReducingQuickResponseIsAShorteningAndChangesNothingWithoutBothPermissions(DialectTarget target) {
-        try (TicketHarness harness = start(target)) {
-            harness.insert(ticket("APPEAL-1").type(TicketCategory.APPEAL));
-            quickResponse(harness, "reduce");
-            PunishmentModificationAuthorizer authorizer = mock(PunishmentModificationAuthorizer.class);
-            when(authorizer.shorteningBy(server, "helper@example.com")).thenReturn(Shortenings.REFUSED);
-            when(authorizer.shorteningBy(server, "mod@example.com")).thenReturn(Shortenings.PERMITTED);
-            TicketService service = harness.ticketService(mock(TicketChangeAuthorizer.class), authorizer);
-
-            assertThrows(ForbiddenException.class, () -> service.processQuickResponse(server, "APPEAL-1",
-                new QuickResponseRequest("decide", "appeal", null, null, null, null), "helper@example.com", "Helper"));
-            assertTrue(harness.stored("APPEAL-1").getReplies().isEmpty());
-
-            assertTrue(service.processQuickResponse(server, "APPEAL-1",
-                new QuickResponseRequest("decide", "appeal", null, null, null, null), "mod@example.com", "Mod").success());
-        }
-    }
-
-    @SqlContractTest
-    void aRejectingQuickResponseNeedsNoPardonPermission(DialectTarget target) {
-        try (TicketHarness harness = start(target)) {
-            harness.insert(ticket("APPEAL-1").type(TicketCategory.APPEAL));
-            quickResponse(harness, "reject");
-            PunishmentModificationAuthorizer pardon = mock(PunishmentModificationAuthorizer.class);
-
-            assertTrue(harness.ticketService(mock(TicketChangeAuthorizer.class), pardon).processQuickResponse(server, "APPEAL-1",
-                new QuickResponseRequest("decide", "appeal", null, null, null, null), "helper@example.com", "Helper").success());
-
-            verifyNoInteractions(pardon);
+            assertTrue(stored.getTags().isEmpty());
+            assertTrue(stored.getAssignedTo().isEmpty());
         }
     }
 
@@ -573,14 +508,6 @@ class TicketServiceTest {
         }
     }
 
-    private void quickResponse(TicketHarness harness, String appealAction) {
-        QuickResponseSettings settings = QuickResponseSettings.builder().build();
-        QuickResponseSettings.Action action = QuickResponseSettings.Action.builder()
-            .id("decide").name("Decide").message("Decided").closeTicket(true).appealAction(appealAction).build();
-        when(harness.quickResponses().getQuickResponseSettings(server)).thenReturn(settings);
-        when(harness.quickResponses().findAction(settings, "appeal", "decide")).thenReturn(action);
-    }
-
     @SqlContractTest
     void everyPanelStatusChangeAsksTheChangeAuthorizer(DialectTarget target) {
         try (TicketHarness harness = start(target)) {
@@ -591,24 +518,100 @@ class TicketServiceTest {
             service.updateTicket(server, "SUPPORT-1", update("closed", null, null, null), "mod@example.com");
             service.bulkUpdateTickets(server,
                 new BulkTicketUpdateRequest(List.of("SUPPORT-1"), false, null, null, null, true), "mod@example.com");
+            service.bulkUpdateTickets(server,
+                new BulkTicketUpdateRequest(List.of("SUPPORT-1"), null, null, null, "bob", null), "mod@example.com");
 
             verify(authorizer).requirePermitted(server, "mod@example.com", Set.of(TicketChange.STATUS));
             verify(authorizer).requirePermitted(server, "mod@example.com", Set.of(TicketChange.STATUS, TicketChange.VISIBILITY));
+            verify(authorizer).requirePermitted(server, "mod@example.com", Set.of(TicketChange.ASSIGNMENT));
         }
     }
 
     @SqlContractTest
     void closingForAPunishmentIsIdempotent(DialectTarget target) {
         try (TicketHarness harness = start(target)) {
-            harness.insert(ticket("PLAYER-1").type(TicketCategory.PLAYER));
+            harness.insert(ticket("PLAYER-1").type(TicketCategory.PLAYER).reportedPlayerUuid(REPORTED));
 
-            harness.ticketService().closeTicketForPunishment(server, "PLAYER-1", "Mod");
-            harness.ticketService().closeTicketForPunishment(server, "PLAYER-1", "Mod");
-            harness.ticketService().closeTicketForPunishment(server, "PLAYER-404", "Mod");
+            harness.ticketService().closeTicketForPunishment(server, "PLAYER-1", REPORTED, "Mod");
+            harness.ticketService().closeTicketForPunishment(server, "PLAYER-1", REPORTED, "Mod");
+            harness.ticketService().closeTicketForPunishment(server, "PLAYER-404", REPORTED, "Mod");
 
             assertEquals(TicketStatus.CLOSED, harness.stored("PLAYER-1").getStatus());
+            assertTrue(harness.stored("PLAYER-1").isLocked());
             assertEquals(1, harness.stored("PLAYER-1").getReplies().size());
+            verify(harness.notifications(), times(1)).notifyTicketReply(eq(server),
+                argThat(ticket -> "PLAYER-1".equals(ticket.getId()) && ticket.isLocked()),
+                argThat(reply -> "report_accepted".equals(reply.getAction()) && reply.isStaff()));
+            verify(harness.notifications(), times(1))
+                .notifyTicketClosed(eq(server), argThat(ticket -> "PLAYER-1".equals(ticket.getId()) && ticket.isLocked()));
+        }
+    }
+
+    @SqlContractTest
+    void aPunishmentNotifiesNoOneForATicketThatIsNotAReport(DialectTarget target) {
+        try (TicketHarness harness = start(target)) {
+            harness.insert(ticket("SUPPORT-1").reportedPlayerUuid(REPORTED));
+
+            harness.ticketService().closeTicketForPunishment(server, "SUPPORT-1", REPORTED, "Mod");
+
+            assertEquals(TicketStatus.OPEN, harness.stored("SUPPORT-1").getStatus());
+            verify(harness.notifications(), never()).notifyTicketReply(any(), any(), any());
             verify(harness.notifications(), never()).notifyTicketClosed(any(), any());
+        }
+    }
+
+    @SqlContractTest
+    void aPunishmentLeavesAClosedReportAndItsReporterAlone(DialectTarget target) {
+        try (TicketHarness harness = start(target)) {
+            harness.insert(ticket("PLAYER-1").type(TicketCategory.PLAYER).reportedPlayerUuid(REPORTED)
+                .status(TicketStatus.CLOSED).locked(true));
+
+            harness.ticketService().closeTicketForPunishment(server, "PLAYER-1", REPORTED, "Mod");
+
+            assertTrue(harness.stored("PLAYER-1").getReplies().isEmpty());
+            assertEquals(0, harness.stored("PLAYER-1").getVersion());
+            verify(harness.notifications(), never()).notifyTicketReply(any(), any(), any());
+            verify(harness.notifications(), never()).notifyTicketClosed(any(), any());
+        }
+    }
+
+    @SqlContractTest
+    void aPunishmentClosesOnlyReportsAboutThePunishedPlayer(DialectTarget target) {
+        try (TicketHarness harness = start(target)) {
+            harness.insert(ticket("PLAYER-1").type(TicketCategory.PLAYER).reportedPlayerUuid(SOMEONE_ELSE),
+                ticket("PLAYER-2").type(TicketCategory.PLAYER),
+                ticket("PLAYER-3").type(TicketCategory.PLAYER).reportedPlayerUuid(REPORTED.toUpperCase(Locale.ROOT)));
+
+            harness.ticketService().closeTicketForPunishment(server, "PLAYER-1", REPORTED, "Mod");
+            harness.ticketService().closeTicketForPunishment(server, "PLAYER-2", REPORTED, "Mod");
+            harness.ticketService().closeTicketForPunishment(server, "PLAYER-3", REPORTED, "Mod");
+
+            assertEquals(TicketStatus.OPEN, harness.stored("PLAYER-1").getStatus());
+            assertTrue(harness.stored("PLAYER-1").getReplies().isEmpty());
+            assertEquals(TicketStatus.OPEN, harness.stored("PLAYER-2").getStatus());
+            assertEquals(TicketStatus.CLOSED, harness.stored("PLAYER-3").getStatus());
+        }
+    }
+
+    @SqlContractTest
+    void removingAReportFromAPunishmentReopensOnlyAClosedReportAboutThatPlayerAndSaysSo(DialectTarget target) {
+        try (TicketHarness harness = start(target)) {
+            harness.insert(
+                ticket("PLAYER-1").type(TicketCategory.PLAYER).reportedPlayerUuid(SOMEONE_ELSE).status(TicketStatus.CLOSED).locked(true),
+                ticket("PLAYER-2").type(TicketCategory.PLAYER).reportedPlayerUuid(REPORTED).status(TicketStatus.CLOSED).locked(true),
+                ticket("PLAYER-3").type(TicketCategory.PLAYER).reportedPlayerUuid(REPORTED));
+
+            harness.ticketService().reopenTicketForPunishment(server, "PLAYER-1", REPORTED, "Mod");
+            harness.ticketService().reopenTicketForPunishment(server, "PLAYER-2", REPORTED, "Mod");
+            harness.ticketService().reopenTicketForPunishment(server, "PLAYER-3", REPORTED, "Mod");
+
+            assertEquals(TicketStatus.CLOSED, harness.stored("PLAYER-1").getStatus());
+            assertTrue(harness.stored("PLAYER-1").getReplies().isEmpty());
+            assertEquals(TicketStatus.OPEN, harness.stored("PLAYER-2").getStatus());
+            assertFalse(harness.stored("PLAYER-2").isLocked());
+            assertEquals("REOPENED", harness.stored("PLAYER-2").getReplies().getFirst().getAction());
+            assertEquals(TicketStatus.OPEN, harness.stored("PLAYER-3").getStatus());
+            assertTrue(harness.stored("PLAYER-3").getReplies().isEmpty());
         }
     }
 

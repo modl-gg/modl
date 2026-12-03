@@ -59,11 +59,11 @@ class JooqKnowledgebaseArticleRepositoryContractTest {
 
             assertThat(repository.findByCategoryOrdered("one")).extracting(KnowledgebaseArticle::getId)
                 .containsExactly("hidden", "a", "b", "late");
-            assertThat(repository.findVisibleByCategoryOrdered("one")).extracting(KnowledgebaseArticle::getId)
+            assertThat(repository.findPublicByCategoryOrdered("one")).extracting(KnowledgebaseArticle::getId)
                 .containsExactly("a", "b", "late");
-            assertThat(repository.findVisibleByCategoryIdsOrdered(List.of("two", "one"))).extracting(KnowledgebaseArticle::getId)
+            assertThat(repository.findPublicByCategoryIdsOrdered(List.of("two", "one"))).extracting(KnowledgebaseArticle::getId)
                 .containsExactly("a", "b", "late", "other");
-            assertThat(repository.findVisibleByCategoryIdsOrdered(List.of())).isEmpty();
+            assertThat(repository.findPublicByCategoryIdsOrdered(List.of())).isEmpty();
             assertThat(repository.findAll()).extracting(KnowledgebaseArticle::getId)
                 .containsExactly("hidden", "a", "b", "late", "other");
             assertThat(repository.findMaxOrdinalInCategory("one")).isEqualTo(1);
@@ -109,14 +109,79 @@ class JooqKnowledgebaseArticleRepositoryContractTest {
             database.unitOfWork().write(() -> repository.insert(article));
 
             KnowledgebaseArticlePatch patch = KnowledgebaseArticlePatch.builder().content("").visible(false).updatedAt(LATER).build();
-            Optional<KnowledgebaseArticle> updated = database.unitOfWork().write(() -> repository.update("article", patch));
+            Optional<KnowledgebaseArticle> updated = database.unitOfWork().write(() -> repository.update("category", "article", patch));
 
             article.setContent("");
             article.setVisible(false);
             article.setUpdatedAt(LATER);
             assertThat(updated).contains(article);
-            Optional<KnowledgebaseArticle> missing = database.unitOfWork().write(() -> repository.update("missing", patch));
+            Optional<KnowledgebaseArticle> missing = database.unitOfWork().write(() -> repository.update("category", "missing", patch));
             assertThat(missing).isEmpty();
+        }
+    }
+
+    @SqlContractTest
+    void anArticleIsReachedOnlyThroughItsOwnCategory(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
+            JooqKnowledgebaseArticleRepository repository = repository(database);
+            insertCategory(database, "home");
+            insertCategory(database, "elsewhere");
+            KnowledgebaseArticle article = article("article", "home", 0, NOW, true);
+            database.unitOfWork().write(() -> repository.insert(article));
+            KnowledgebaseArticlePatch patch = KnowledgebaseArticlePatch.builder().content("Changed").updatedAt(LATER).build();
+
+            assertThat(repository.findInCategory("home", "article")).contains(article);
+            assertThat(repository.findInCategory("elsewhere", "article")).isEmpty();
+            Optional<KnowledgebaseArticle> misrouted =
+                database.unitOfWork().write(() -> repository.update("elsewhere", "article", patch));
+            assertThat(misrouted).isEmpty();
+            assertThat(database.unitOfWork().write(() -> repository.deleteInCategory("elsewhere", "article")).booleanValue()).isFalse();
+            assertThat(repository.findById("article")).contains(article);
+        }
+    }
+
+    @SqlContractTest
+    void articlesOfAHiddenCategoryAreNeverPublic(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
+            JooqKnowledgebaseArticleRepository repository = repository(database);
+            insertCategory(database, "shown");
+            insertCategory(database, "hidden", false);
+            database.unitOfWork().write(() -> {
+                repository.insert(withContent(article("public", "shown", 0, NOW, true), "Shared words"));
+                repository.insert(withContent(article("secret", "hidden", 0, NOW, true), "Shared words"));
+            });
+
+            assertThat(repository.findPublicByCategoryOrdered("hidden")).isEmpty();
+            assertThat(ids(repository.findPublicByCategoryOrdered("shown"))).containsExactly("public");
+            assertThat(ids(repository.findPublicByCategoryIdsOrdered(List.of("shown", "hidden")))).containsExactly("public");
+            assertThat(ids(repository.searchPublic("Shared", 20))).containsExactly("public");
+            assertThat(ids(repository.searchPublic("", 20))).containsExactly("public");
+            assertThat(repository.findPublicByIdOrSlug("secret")).isEmpty();
+            assertThat(repository.findPublicByIdOrSlug("public")).map(KnowledgebaseArticle::getId).contains("public");
+        }
+    }
+
+    @SqlContractTest
+    void aPublicArticleIsFoundByIdBeforeSlug(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
+            JooqKnowledgebaseArticleRepository repository = repository(database);
+            insertCategory(database, "category");
+            KnowledgebaseArticle bySlug = article("first", "category", 0, NOW, true);
+            bySlug.setSlug("second");
+            KnowledgebaseArticle byId = article("second", "category", 1, NOW, true);
+            byId.setSlug("other");
+            KnowledgebaseArticle hidden = article("draft", "category", 2, NOW, false);
+            database.unitOfWork().write(() -> {
+                repository.insert(bySlug);
+                repository.insert(byId);
+                repository.insert(hidden);
+            });
+
+            assertThat(repository.findPublicByIdOrSlug("second")).contains(byId);
+            assertThat(repository.findPublicByIdOrSlug("other")).contains(byId);
+            assertThat(repository.findPublicByIdOrSlug("first")).contains(bySlug);
+            assertThat(repository.findPublicByIdOrSlug("draft")).isEmpty();
+            assertThat(repository.findPublicByIdOrSlug("x".repeat(1000))).isEmpty();
         }
     }
 
@@ -151,7 +216,7 @@ class JooqKnowledgebaseArticleRepositoryContractTest {
                 repository.insert(article("cascaded", "three", 0, NOW, true));
             });
 
-            assertThat(database.unitOfWork().write(() -> repository.deleteById("single")).booleanValue()).isTrue();
+            assertThat(database.unitOfWork().write(() -> repository.deleteInCategory("one", "single")).booleanValue()).isTrue();
             assertThat(database.unitOfWork().write(() -> repository.deleteByCategoryId("two")).longValue()).isEqualTo(1);
             database.unitOfWork().write(() -> database.dsl().deleteFrom(KNOWLEDGEBASE_CATEGORIES).execute());
 
@@ -171,12 +236,12 @@ class JooqKnowledgebaseArticleRepositoryContractTest {
                 repository.insert(withContent(article("hidden", "category", 3, NOW, false), "100% snake_case Hello!"));
             });
 
-            assertThat(ids(repository.searchVisible("%", 20))).containsExactly("percent");
-            assertThat(ids(repository.searchVisible("_", 20))).containsExactly("underscore");
-            assertThat(ids(repository.searchVisible("!", 20))).containsExactly("bang");
-            assertThat(ids(repository.searchVisible("hELLO", 20))).containsExactly("bang");
-            assertThat(ids(repository.searchVisible("TITLE UNDERSCORE", 20))).containsExactly("underscore");
-            assertThat(repository.searchVisible("no such words", 20)).isEmpty();
+            assertThat(ids(repository.searchPublic("%", 20))).containsExactly("percent");
+            assertThat(ids(repository.searchPublic("_", 20))).containsExactly("underscore");
+            assertThat(ids(repository.searchPublic("!", 20))).containsExactly("bang");
+            assertThat(ids(repository.searchPublic("hELLO", 20))).containsExactly("bang");
+            assertThat(ids(repository.searchPublic("TITLE UNDERSCORE", 20))).containsExactly("underscore");
+            assertThat(repository.searchPublic("no such words", 20)).isEmpty();
         }
     }
 
@@ -188,9 +253,9 @@ class JooqKnowledgebaseArticleRepositoryContractTest {
             database.unitOfWork().write(
                 () -> repository.insert(withContent(article("accent", "category", 0, NOW, true), "École")));
 
-            assertThat(ids(repository.searchVisible("ÉCOLE", 20))).containsExactly("accent");
+            assertThat(ids(repository.searchPublic("ÉCOLE", 20))).containsExactly("accent");
             List<String> folded = target.dialect().isMysqlFamily() ? List.of("accent") : List.of();
-            assertThat(ids(repository.searchVisible("école", 20))).isEqualTo(folded);
+            assertThat(ids(repository.searchPublic("école", 20))).isEqualTo(folded);
         }
     }
 
@@ -202,7 +267,7 @@ class JooqKnowledgebaseArticleRepositoryContractTest {
             database.unitOfWork().write(() -> IntStream.range(0, 6)
                 .forEach(index -> repository.insert(article("article-" + index, "category", 5 - index, NOW, true))));
 
-            assertThat(ids(repository.searchVisible("title", 3))).containsExactly("article-5", "article-4", "article-3");
+            assertThat(ids(repository.searchPublic("title", 3))).containsExactly("article-5", "article-4", "article-3");
         }
     }
 
@@ -234,10 +299,15 @@ class JooqKnowledgebaseArticleRepositoryContractTest {
     }
 
     private static void insertCategory(SqlTestDatabase database, String id) {
+        insertCategory(database, id, true);
+    }
+
+    private static void insertCategory(SqlTestDatabase database, String id, boolean visible) {
         KnowledgebaseCategoriesRecord row = new KnowledgebaseCategoriesRecord();
         row.setId(id);
         row.setName(id);
         row.setSlug(id);
+        row.setIsVisible(visible);
         row.setCreatedAt(NOW);
         row.setUpdatedAt(NOW);
         database.unitOfWork().write(() -> database.dsl().insertInto(KNOWLEDGEBASE_CATEGORIES).set(row).execute());

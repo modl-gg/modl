@@ -18,6 +18,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import gg.modl.backend.infrastructure.exception.ForbiddenException;
+import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.role.service.MinecraftIssuer;
 import gg.modl.backend.role.service.MinecraftIssuerAuthorizer;
 import gg.modl.backend.role.service.PermissionService;
@@ -33,7 +34,6 @@ import gg.modl.backend.ticket.data.TicketNote;
 import gg.modl.backend.ticket.data.TicketPriority;
 import gg.modl.backend.ticket.data.TicketStatus;
 import gg.modl.backend.ticket.repository.ListedTicket;
-import gg.modl.backend.ticket.dto.request.AssignReportRequest;
 import gg.modl.backend.ticket.dto.request.MinecraftClaimTicketRequest;
 import gg.modl.backend.ticket.dto.request.MinecraftCreateTicketRequest;
 import gg.modl.backend.ticket.service.MinecraftTicketService.MinecraftTicketClaimStatus;
@@ -59,7 +59,7 @@ class MinecraftTicketServiceTest {
         try (TicketHarness harness = start(target)) {
             Ticket created = harness.minecraftService().createMinecraftTicket(server, new MinecraftCreateTicketRequest(
                 CLAIMER.toUpperCase(Locale.ROOT), "PlayerOne", "chat", "Chat report", "reported bad chat", OTHER, "PlayerTwo",
-                List.of("hello world"), List.of("report"), null, "survival", null));
+                List.of("hello world"), List.of("report"), null, "survival", null, null));
 
             Ticket stored = harness.stored(created.getId());
             assertEquals(TicketCategory.CHAT, stored.getType());
@@ -69,6 +69,41 @@ class MinecraftTicketServiceTest {
             assertEquals(1, stored.getReplies().size());
             assertEquals(1, stored.getChatMessages().size());
             assertEquals("survival", stored.getData().get("createdServer"));
+        }
+    }
+
+    @SqlContractTest
+    void anAutomatedReportHasNoPlayerCreatorSoTheReportedPlayerCannotReachIt(DialectTarget target) {
+        try (TicketHarness harness = start(target)) {
+            Ticket created = harness.minecraftService().createMinecraftTicket(server, automatedReport("player"));
+
+            Ticket stored = harness.stored(created.getId());
+            assertNull(stored.getCreatorUuid());
+            assertEquals("Anti-cheat", stored.getCreatorName());
+            assertEquals(OTHER, stored.getReportedPlayerUuid());
+            assertEquals("Anti-cheat", stored.getReplies().getFirst().getName());
+            assertNull(stored.getReplies().getFirst().getCreatorIdentifier());
+            assertTrue(harness.minecraftService().getMinecraftTicketsByCreator(server, OTHER, 10).isEmpty());
+            assertEquals(MinecraftTicketClaimStatus.NOT_FOUND, harness.minecraftService().claimMinecraftTicket(
+                server, created.getId(), new MinecraftClaimTicketRequest(OTHER, "PlayerTwo", null)).status());
+        }
+    }
+
+    @SqlContractTest
+    void aTicketNamesExactlyOneAuthorAndOnlyPlayerReportsMayBeAutomated(DialectTarget target) {
+        try (TicketHarness harness = start(target)) {
+            MinecraftTicketService service = harness.minecraftService();
+            List<MinecraftCreateTicketRequest> refused = List.of(
+                automatedReport("support"),
+                new MinecraftCreateTicketRequest(CLAIMER, "PlayerOne", "player", "Anti-cheat report", "Fly (x3)", OTHER,
+                    "PlayerTwo", null, null, null, null, null, "Anti-cheat"),
+                new MinecraftCreateTicketRequest(null, null, "player", "Report", "body", OTHER, "PlayerTwo", null, null,
+                    null, null, null, null));
+
+            for (MinecraftCreateTicketRequest request : refused) {
+                assertThrows(ValidationException.class, () -> service.createMinecraftTicket(server, request));
+            }
+            assertThrows(ValidationException.class, () -> service.createUnfinishedMinecraftTicket(server, automatedReport("player")));
         }
     }
 
@@ -158,6 +193,7 @@ class MinecraftTicketServiceTest {
             assertEquals(TicketStatus.CLOSED, stored.getStatus());
             assertEquals(1, stored.getReplies().size());
             assertEquals("Moderator", stored.getReplies().getFirst().getName());
+            assertEquals("staff", stored.getReplies().getFirst().getType());
             assertEquals("Insufficient evidence", stored.getData().get("dismissReason"));
             assertEquals(TicketHarness.NOW.toEpochMilli(), ((Number) stored.getData().get("dismissedAt")).longValue());
             verify(harness.notifications(), times(1)).notifyTicketReply(eq(server), any(), any());
@@ -201,41 +237,16 @@ class MinecraftTicketServiceTest {
     }
 
     @SqlContractTest
-    void assignmentRefusesAppealsAndOtherNonReportTickets(DialectTarget target) {
-        try (TicketHarness harness = start(target)) {
-            harness.insert(ticket("APPEAL-1").type(TicketCategory.APPEAL), ticket("SUPPORT-1"), ticket("BUG-1").type(TicketCategory.BUG));
-            MinecraftTicketService service = harness.minecraftService();
-
-            for (String id : List.of("APPEAL-1", "SUPPORT-1", "BUG-1")) {
-                assertEquals(ReportOperationStatus.NOT_FOUND,
-                    service.assignMinecraftReport(server, id, new AssignReportRequest("Moderator")).status(), id);
-                assertEquals(List.of(), harness.stored(id).getAssignedTo(), id);
-            }
-        }
-    }
-
-    @SqlContractTest
     void aChatReportCanBeResolved(DialectTarget target) {
         try (TicketHarness harness = start(target)) {
             harness.insert(ticket("CHAT-1").type(TicketCategory.CHAT));
 
             assertEquals(ReportOperationStatus.SUCCESS,
                 harness.minecraftService().resolveMinecraftReport(server, "CHAT-1", CONSOLE, "Moderator", "Punished", "PUNISH01").status());
-            assertEquals(TicketStatus.CLOSED, harness.stored("CHAT-1").getStatus());
-        }
-    }
-
-    @SqlContractTest
-    void assignmentSplitsNormalisesAndClears(DialectTarget target) {
-        try (TicketHarness harness = start(target)) {
-            harness.insert(ticket("PLAYER-1").type(TicketCategory.PLAYER));
-            MinecraftTicketService service = harness.minecraftService();
-
-            service.assignMinecraftReport(server, "PLAYER-1", new AssignReportRequest(" Bob,amy, BOB "));
-            assertEquals(List.of("amy", "bob"), harness.stored("PLAYER-1").getAssignedTo());
-
-            service.assignMinecraftReport(server, "PLAYER-1", new AssignReportRequest("none"));
-            assertEquals(List.of(), harness.stored("PLAYER-1").getAssignedTo());
+            Ticket stored = harness.stored("CHAT-1");
+            assertEquals(TicketStatus.CLOSED, stored.getStatus());
+            assertEquals("staff", stored.getReplies().getFirst().getType());
+            assertTrue(stored.getReplies().getFirst().isStaff());
         }
     }
 
@@ -250,6 +261,38 @@ class MinecraftTicketServiceTest {
             assertEquals(1, service.getMinecraftTicketsByCreator(server, CLAIMER.toUpperCase(Locale.ROOT), 25).size());
             assertEquals(1, service.getMinecraftReportsForPlayer(server, CLAIMER.toUpperCase(Locale.ROOT), "open", 10).size());
         }
+    }
+
+    @SqlContractTest
+    void listStatusFiltersAcceptAllAndAliasesAndRefuseUnknownValues(DialectTarget target) {
+        try (TicketHarness harness = start(target)) {
+            harness.insert(
+                ticket("PLAYER-1").type(TicketCategory.PLAYER).reportedPlayerUuid(OTHER),
+                ticket("PLAYER-2").type(TicketCategory.PLAYER).reportedPlayerUuid(OTHER).status(TicketStatus.CLOSED));
+            MinecraftTicketService service = harness.minecraftService();
+
+            assertEquals(2, service.getMinecraftReports(server, null, 10).size());
+            assertEquals(2, service.getMinecraftReports(server, "ALL", 10).size());
+            assertEquals(1, service.getMinecraftReports(server, "Open", 10).size());
+            assertEquals(1, service.getMinecraftReports(server, "closed", 10).size());
+            assertEquals(1, service.getMinecraftReportsForPlayer(server, OTHER, "resolved", 10).size());
+            assertEquals(2, service.getMinecraftTickets(server, "all", "player", 10).size());
+
+            ValidationException reports = assertThrows(ValidationException.class,
+                () -> service.getMinecraftReports(server, "Pending-Review", 10));
+            ValidationException forPlayer = assertThrows(ValidationException.class,
+                () -> service.getMinecraftReportsForPlayer(server, OTHER, "Pending-Review", 10));
+            ValidationException tickets = assertThrows(ValidationException.class,
+                () -> service.getMinecraftTickets(server, "Pending-Review", null, 10));
+            for (ValidationException refusal : List.of(reports, forPlayer, tickets)) {
+                assertEquals("INVALID_ARGUMENT", refusal.getMachineCode());
+            }
+        }
+    }
+
+    private static MinecraftCreateTicketRequest automatedReport(String type) {
+        return new MinecraftCreateTicketRequest(null, null, type, "Anti-cheat report", "Fly (x3)", OTHER, "PlayerTwo",
+            null, null, null, "survival", null, "Anti-cheat");
     }
 
     private MinecraftTicketClaimStatus claim(TicketHarness harness, String uuid, String key) {

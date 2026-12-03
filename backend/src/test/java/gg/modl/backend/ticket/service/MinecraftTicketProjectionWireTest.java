@@ -2,7 +2,6 @@ package gg.modl.backend.ticket.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -46,6 +45,7 @@ class MinecraftTicketProjectionWireTest {
         new TicketPublicLinks(publicUrls()),
         mock(PublicRecordAccessService.class),
         mock(MinecraftIssuerAuthorizer.class),
+        new TicketMessages(mock(TicketContentService.class)),
         mock(UnitOfWork.class),
         Clock.systemUTC()
     );
@@ -93,7 +93,7 @@ class MinecraftTicketProjectionWireTest {
     }
 
     private Object firstReport(Ticket ticket) {
-        when(ticketRepository.findReports(any(), any(), anyInt(), anyBoolean())).thenReturn(List.of(listed(ticket)));
+        when(ticketRepository.findReports(any(), any(), anyInt())).thenReturn(List.of(listed(ticket)));
         return service.getMinecraftReports(server, "open", 50).get(0);
     }
 

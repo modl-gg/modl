@@ -8,16 +8,19 @@ import gg.modl.backend.database.WriteAttemptHook;
 import gg.modl.backend.email.EmailCapability;
 import gg.modl.backend.infrastructure.util.IdGenerator;
 import gg.modl.backend.instance.PublicUrls;
+import gg.modl.backend.log.service.PanelActionAuditor;
+import gg.modl.backend.player.repository.PunishmentRepository;
 import gg.modl.backend.player.service.PlayerStatusCalculator;
-import gg.modl.backend.player.service.PunishmentModificationAuthorizer;
 import gg.modl.backend.player.service.StaffNotices;
 import gg.modl.backend.player.service.SyncProtoFactory;
 import gg.modl.backend.realtime.publish.RealtimeEventPublisher;
 import gg.modl.backend.role.service.MinecraftIssuerAuthorizer;
-import gg.modl.backend.settings.service.QuickResponseSettingsService;
 import gg.modl.backend.settings.service.TicketFormSettingsService;
 import gg.modl.backend.staff.repository.StaffRepository;
+import gg.modl.backend.storage.ObjectStorage;
+import gg.modl.backend.storage.StorageNamespace;
 import gg.modl.backend.storage.repository.StorageFileRepository;
+import gg.modl.backend.storage.service.StoredMediaLinks;
 import gg.modl.backend.storage.service.StoredObjectUrlResolver;
 import gg.modl.backend.support.sql.DialectTarget;
 import gg.modl.backend.support.sql.SqlTestDatabase;
@@ -31,6 +34,7 @@ import gg.modl.backend.ticket.service.AppealWorkflowTransitionService;
 import gg.modl.backend.ticket.service.ContactEmailPolicy;
 import gg.modl.backend.ticket.service.MinecraftTicketService;
 import gg.modl.backend.ticket.service.PublicRecordAccessService;
+import gg.modl.backend.ticket.service.ReportCloser;
 import gg.modl.backend.ticket.service.TicketAccessKeys;
 import gg.modl.backend.ticket.service.TicketChangeAuthorizer;
 import gg.modl.backend.ticket.service.TicketContentService;
@@ -59,7 +63,7 @@ public record TicketHarness(
     StaffRepository staff,
     StorageFileRepository storageFiles,
     TicketFormSettingsService forms,
-    QuickResponseSettingsService quickResponses,
+    PunishmentRepository punishments,
     WebhookPublisher webhooks,
     RealtimeEventPublisher realtime,
     TicketNotificationService notifications,
@@ -68,7 +72,7 @@ public record TicketHarness(
     public static final Instant NOW = SqlTestDatabase.START;
     public static final String ACCESS_KEY = "k3y-0f-th3-t1ck3t-k3y-0f-th3-t1ck3t-k3y-0f";
     public static final String OBJECTS_PREFIX = "/v1/storage/objects/";
-    public static final String UPLOAD_KEY = "instance/tickets/new/shot.png";
+    public static final String UPLOAD_KEY = StorageNamespace.KEY_PREFIX + "tickets/new/shot.png";
     public static final String UPLOAD_URL = OBJECTS_PREFIX + UPLOAD_KEY;
     public static final String STAFF_TICKETS = "https://panel.example.com/panel/tickets/";
 
@@ -90,7 +94,7 @@ public record TicketHarness(
             mock(StaffRepository.class),
             storageFiles,
             mock(TicketFormSettingsService.class),
-            mock(QuickResponseSettingsService.class),
+            mock(PunishmentRepository.class),
             mock(WebhookPublisher.class),
             mock(RealtimeEventPublisher.class),
             mock(TicketNotificationService.class),
@@ -140,7 +144,7 @@ public record TicketHarness(
     }
 
     public TicketResponseAssembler assembler() {
-        return new TicketResponseAssembler(staff, links());
+        return new TicketResponseAssembler(staff, links(), new StoredMediaLinks(mock(ObjectStorage.class)));
     }
 
     public TicketService ticketService() {
@@ -148,15 +152,16 @@ public record TicketHarness(
     }
 
     public TicketService ticketService(TicketChangeAuthorizer changeAuthorizer) {
-        return ticketService(changeAuthorizer, mock(PunishmentModificationAuthorizer.class));
-    }
-
-    public TicketService ticketService(TicketChangeAuthorizer changeAuthorizer,
-                                       PunishmentModificationAuthorizer modificationAuthorizer) {
-        return new TicketService(tickets, assembler(), quickResponses, forms, notifications, inserter(), content(), messages(),
-            uploads(), announcer(), new ContactEmailPolicy(DELIVERY), changeAuthorizer, modificationAuthorizer, transitions(),
+        return new TicketService(tickets, assembler(), forms, notifications, inserter(), content(), messages(),
+            uploads(), announcer(), new ContactEmailPolicy(DELIVERY), changeAuthorizer, transitions(),
+            reportCloser(),
+            mock(PanelActionAuditor.class),
             database.unitOfWork(),
             database.clock());
+    }
+
+    public ReportCloser reportCloser() {
+        return new ReportCloser(tickets, notifications, database.unitOfWork(), database.clock());
     }
 
     public TicketReplyAppender appender() {
@@ -169,7 +174,7 @@ public record TicketHarness(
 
     public TicketReplyService replyService(TicketChangeAuthorizer changeAuthorizer) {
         return new TicketReplyService(tickets, notifications, messages(), appender(), uploads(), changeAuthorizer,
-            database.unitOfWork(), database.clock());
+            mock(PanelActionAuditor.class), database.unitOfWork(), database.clock());
     }
 
     public MinecraftTicketService minecraftService() {
@@ -180,11 +185,12 @@ public record TicketHarness(
         PublicRecordAccessService access = new PublicRecordAccessService(
             new TicketAccessKeys(new IdGenerator()), verificationService, DELIVERY);
         return new MinecraftTicketService(tickets, notifications, inserter(), announcer(), links(), access, issuerAuthorizer,
-            database.unitOfWork(), database.clock());
+            messages(), database.unitOfWork(), database.clock());
     }
 
     public AppealWorkflowTransitionService transitions() {
-        return new AppealWorkflowTransitionService(tickets, notifications, database.unitOfWork(), database.clock());
+        return new AppealWorkflowTransitionService(tickets, punishments, notifications, messages(), appender(),
+            database.unitOfWork(), database.clock());
     }
 
     public TicketSubscriptionService subscriptions() {

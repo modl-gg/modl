@@ -168,16 +168,6 @@ public class JooqTicketRepository implements TicketRepository {
     }
 
     @Override
-    public List<Ticket> findByTag(String tag) {
-        return unitOfWork.read(() -> listed(dsl.selectFrom(TICKETS)
-            .where(TICKETS.ID.in(DSL.select(TICKET_TAGS.TICKET_ID).from(TICKET_TAGS)
-                .where(ColumnLookups.matches(TICKET_TAGS.TAG, tag))))
-            .orderBy(TICKETS.CREATED_AT.desc(), TICKETS.ID.desc())
-            .limit(UNPAGED_LIST_LIMIT)
-            .fetch()));
-    }
-
-    @Override
     public List<Ticket> findReportedPlayerTickets(String reportedPlayerUuid, int limit) {
         return unitOfWork.read(() -> listed(dsl.selectFrom(TICKETS)
             .where(isPlayer(TICKETS.REPORTED_PLAYER_UUID, reportedPlayerUuid))
@@ -187,28 +177,25 @@ public class JooqTicketRepository implements TicketRepository {
     }
 
     @Override
-    public List<ListedTicket> findMinecraftTickets(@Nullable String status, @Nullable String type, int limit) {
+    public List<ListedTicket> findMinecraftTickets(@Nullable TicketStatus status, @Nullable String type, int limit) {
         return unitOfWork.read(() -> withDigests(dsl.selectFrom(TICKETS)
             .where(TicketConditions.minecraftType(type))
-            .and(TicketConditions.status(status))
+            .and(TicketConditions.minecraftStatus(status))
             .orderBy(TICKETS.CREATED_AT.desc(), TICKETS.ID.desc())
             .limit(Math.min(limit, MINECRAFT_LIST_LIMIT))
             .fetch()));
     }
 
     @Override
-    public List<ListedTicket> findReports(@Nullable String status, @Nullable String playerUuid, int limit, boolean sortByCreatedDesc) {
+    public List<ListedTicket> findReports(@Nullable TicketStatus status, @Nullable String playerUuid, int limit) {
         Condition reportedPlayer = playerUuid == null || playerUuid.isBlank()
             ? DSL.noCondition()
             : isPlayer(TICKETS.REPORTED_PLAYER_UUID, playerUuid);
-        List<SortField<?>> order = sortByCreatedDesc
-            ? List.of(TICKETS.CREATED_AT.desc(), TICKETS.ID.desc())
-            : List.of(TICKETS.CREATED_AT.asc(), TICKETS.ID.asc());
         return unitOfWork.read(() -> withDigests(dsl.selectFrom(TICKETS)
             .where(TICKETS.TYPE.in(TicketCategory.reportCategoryIds()))
             .and(reportedPlayer)
-            .and(TicketConditions.status(status))
-            .orderBy(order)
+            .and(TicketConditions.minecraftStatus(status))
+            .orderBy(TICKETS.CREATED_AT.desc(), TICKETS.ID.desc())
             .limit(Math.min(limit, MINECRAFT_LIST_LIMIT))
             .fetch()));
     }
@@ -247,11 +234,11 @@ public class JooqTicketRepository implements TicketRepository {
     }
 
     @Override
-    public List<Ticket> findCreatedAfterExcludingUnfinished(Instant after, int limit) {
+    public List<Ticket> findNewestCreatedSince(Instant since, int limit) {
         return unitOfWork.read(() -> listed(dsl.selectFrom(TICKETS)
-            .where(TICKETS.CREATED_AT.ge(after))
+            .where(TICKETS.CREATED_AT.ge(since))
             .and(TicketConditions.notUnfinished())
-            .orderBy(TICKETS.CREATED_AT, TICKETS.ID)
+            .orderBy(TICKETS.CREATED_AT.desc(), TICKETS.ID.desc())
             .limit(limit)
             .fetch()));
     }
@@ -402,19 +389,6 @@ public class JooqTicketRepository implements TicketRepository {
     }
 
     @Override
-    public int closeIfUnlocked(Collection<String> ids, Instant now) {
-        List<String> keys = ticketKeys(ids);
-        return unitOfWork.write(() -> InClauseChunks.<String>sum(keys, chunk -> dsl.update(TICKETS)
-            .set(TICKETS.STATUS, TicketStatus.CLOSED.getId())
-            .set(TICKETS.IS_LOCKED, true)
-            .set(TICKETS.UPDATED_AT, now)
-            .set(TICKETS.VERSION, TICKETS.VERSION.plus(1))
-            .where(TICKETS.ID.in(chunk))
-            .and(TICKETS.IS_LOCKED.eq(false))
-            .execute()));
-    }
-
-    @Override
     public long clearReplayReferences(Collection<String> replayIds) {
         List<String> keys = replayKeys(replayIds);
         Supplier<Integer> clearing = () -> InClauseChunks.<String>sum(keys, chunk -> dsl.update(TICKETS)
@@ -456,7 +430,11 @@ public class JooqTicketRepository implements TicketRepository {
     }
 
     @Override
-    public Optional<ThreadSize> findThreadSize(String id) {
+    public Optional<ThreadSize> lockThreadSize(String id) {
+        if (!TextLimits.canMatch(TICKETS.ID, id)) {
+            return Optional.empty();
+        }
+        childRows.lockRow(TICKETS, TICKETS.ID, id);
         Field<Integer> playerCharacters = DSL.coalesce(DSL.sum(DSL.coalesce(DSL.charLength(TICKET_REPLIES.CONTENT), 0)
             .plus(DSL.coalesce(DSL.charLength(TICKET_REPLIES.ATTACHMENTS_JSON), 0))), DSL.inline(0)).cast(Integer.class);
         return dsl.select(TICKETS.REPLY_COUNT, TICKETS.IS_LOCKED)

@@ -8,10 +8,10 @@ public final class StarterArticles {
 
     public static final List<StarterArticle> ALL = List.of(
         new StarterArticle("rules-policies", "Server rules", "server-rules", """
-            These are the rules of our server. Breaking them can lead to a warning, a mute or a ban.
+            These are the rules of our server. Breaking them can lead to a warning, a mute, or a ban.
 
-            1. Be respectful. No harassment, hate speech or targeting other players.
-            2. No cheating. Hacked clients, x-ray and exploits are not allowed.
+            1. Be respectful. No harassment, hate speech, or targeting other players.
+            2. No cheating. Hacked clients, x-ray, and exploits are not allowed.
             3. No griefing or stealing from other players.
             4. No spam or advertising other servers.
             5. Keep usernames and skins appropriate.
@@ -38,7 +38,7 @@ public final class StarterArticles {
             Staff will review every report.
             """),
         new StarterArticle("news-updates", "Welcome", "welcome", """
-            Welcome to our server's help center. Here you can read the rules, find guides, appeal punishments and contact staff.
+            Welcome to our server's help center. Here you can read the rules, find guides, appeal punishments, and contact staff.
             """)
     );
 

@@ -8,6 +8,7 @@ import gg.modl.backend.email.EmailService;
 import gg.modl.backend.player.data.Player;
 import gg.modl.backend.player.repository.PlayerNotification;
 import gg.modl.backend.player.repository.PlayerRepository;
+import gg.modl.backend.player.service.PlayerNotificationLinks;
 import gg.modl.backend.player.service.SyncProtoFactory;
 import gg.modl.backend.realtime.publish.RealtimeEventPublisher;
 import gg.modl.backend.server.data.Server;
@@ -31,7 +32,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
-import org.springframework.web.util.HtmlUtils;
 
 @Service
 @Slf4j
@@ -47,11 +47,12 @@ public class TicketNotificationService {
     private final TicketPublicLinks ticketPublicLinks;
     private final RealtimeEventPublisher realtimeEventPublisher;
     private final SyncProtoFactory syncProtoFactory;
+    private final PlayerNotificationLinks playerNotificationLinks;
 
     public TicketNotificationService(PlayerRepository playerRepository, UnitOfWork unitOfWork, Clock clock,
                                      EmailService emailService, PublicUrls publicUrls, TicketPublicLinks ticketPublicLinks,
                                      RealtimeEventPublisher realtimeEventPublisher, SyncProtoFactory syncProtoFactory,
-                                     NotificationExpiry notificationExpiry) {
+                                     NotificationExpiry notificationExpiry, PlayerNotificationLinks playerNotificationLinks) {
         this.playerRepository = playerRepository;
         this.unitOfWork = unitOfWork;
         this.clock = clock;
@@ -61,6 +62,7 @@ public class TicketNotificationService {
         this.realtimeEventPublisher = realtimeEventPublisher;
         this.syncProtoFactory = syncProtoFactory;
         this.notificationExpiry = notificationExpiry;
+        this.playerNotificationLinks = playerNotificationLinks;
     }
 
     @Async
@@ -83,9 +85,9 @@ public class TicketNotificationService {
 
     private void sendEmailNotification(Server server, Ticket ticket, TicketReply reply, String toEmail) {
         try {
-            EscapedTicketHeader header = buildEscapedHeader(server, ticket);
-            String replyAuthor = HtmlUtils.htmlEscape(reply.getName() != null ? reply.getName() : "Staff");
-            String replyContent = HtmlUtils.htmlEscape(reply.getContent() != null ? reply.getContent() : "");
+            TicketHeader header = buildHeader(server, ticket);
+            String replyAuthor = reply.getName() != null ? reply.getName() : "Staff";
+            String replyContent = reply.getContent() != null ? reply.getContent() : "";
 
             EmailHTMLTemplate.HTMLEmail email = EmailHTMLTemplate.TICKET_REPLY_TEMPLATE.build(
                 header.serverName(),
@@ -151,7 +153,7 @@ public class TicketNotificationService {
     }
 
     private void pushPlayerNotification(Server server, Map<String, Object> notification) {
-        SyncPlayerNotification payload = syncProtoFactory.toPlayerNotification(notification);
+        SyncPlayerNotification payload = syncProtoFactory.toPlayerNotification(playerNotificationLinks.forDelivery(notification));
         realtimeEventPublisher.pushPlayerNotifications(server, List.of(payload));
     }
 
@@ -195,28 +197,13 @@ public class TicketNotificationService {
 
     private void sendTranscriptEmail(Server server, Ticket ticket, String toEmail) {
         try {
-            EscapedTicketHeader header = buildEscapedHeader(server, ticket);
-
-            StringBuilder messagesHtml = new StringBuilder();
-            for (TicketReply reply : ticket.ensureReplies()) {
-                String author = HtmlUtils.htmlEscape(reply.getName() != null ? reply.getName() : (reply.isStaff() ? "Staff" : "Player"));
-                String date = HtmlUtils.htmlEscape(reply.getCreated() != null ? TRANSCRIPT_TIME_FORMAT.format(reply.getCreated()) : "");
-                String content = HtmlUtils.htmlEscape(reply.getContent() != null ? reply.getContent() : "").replace("\n", "<br>");
-                String roleLabel = reply.isStaff() ? " (Staff)" : "";
-
-                messagesHtml.append("""
-                    <div style=\"border: 1px solid #e9ecef; border-radius: 4px; padding: 12px; margin: 10px 0;\">
-                      <div style=\"margin-bottom: 8px;\">
-                        <strong style=\"color: #333;\">%s%s</strong>
-                        <span style=\"color: #888; font-size: 12px; margin-left: 8px;\">%s</span>
-                      </div>
-                      <div style=\"color: #555; font-size: 14px;\">%s</div>
-                    </div>
-                    """.formatted(author, roleLabel, date, content));
-            }
+            TicketHeader header = buildHeader(server, ticket);
+            List<EmailHTMLTemplate.TranscriptEntry> entries = ticket.ensureReplies().stream()
+                .map(TicketNotificationService::transcriptEntry)
+                .toList();
 
             EmailHTMLTemplate.HTMLEmail email = EmailHTMLTemplate.TICKET_TRANSCRIPT_TEMPLATE.build(
-                header.serverName(), header.playerName(), header.ticketType(), header.ticketId(), header.ticketSubject(), messagesHtml.toString(), header.ticketUrl()
+                header.serverName(), header.playerName(), header.ticketType(), header.ticketId(), header.ticketSubject(), entries, header.ticketUrl()
             );
 
             emailService.send(toEmail, email);
@@ -244,14 +231,18 @@ public class TicketNotificationService {
         }
     }
 
-    private EscapedTicketHeader buildEscapedHeader(Server server, Ticket ticket) {
-        String serverName = HtmlUtils.htmlEscape(server.getServerName() != null ? server.getServerName() : "Server");
-        String playerName = HtmlUtils.htmlEscape(ticket.getCreatorName() != null ? ticket.getCreatorName() : "Player");
-        String ticketType = HtmlUtils.htmlEscape(resolveTicketLabel(ticket));
-        String ticketId = HtmlUtils.htmlEscape(ticket.getId());
-        String ticketSubject = HtmlUtils.htmlEscape(ticket.getSubject() != null ? ticket.getSubject() : "No Subject");
-        String ticketUrl = buildTicketUrl(ticket);
-        return new EscapedTicketHeader(serverName, playerName, ticketType, ticketId, ticketSubject, ticketUrl);
+    private static EmailHTMLTemplate.TranscriptEntry transcriptEntry(TicketReply reply) {
+        String author = reply.getName() != null ? reply.getName() : (reply.isStaff() ? "Staff" : "Player");
+        String date = reply.getCreated() != null ? TRANSCRIPT_TIME_FORMAT.format(reply.getCreated()) : "";
+        String content = reply.getContent() != null ? reply.getContent() : "";
+        return new EmailHTMLTemplate.TranscriptEntry(author, reply.isStaff(), date, content);
+    }
+
+    private TicketHeader buildHeader(Server server, Ticket ticket) {
+        String serverName = server.getServerName() != null ? server.getServerName() : "Server";
+        String playerName = ticket.getCreatorName() != null ? ticket.getCreatorName() : "Player";
+        String ticketSubject = ticket.getSubject() != null ? ticket.getSubject() : "No Subject";
+        return new TicketHeader(serverName, playerName, resolveTicketLabel(ticket), ticket.getId(), ticketSubject, buildTicketUrl(ticket));
     }
 
     private Map<String, Object> buildNotification(String type, String message, Map<String, Object> data) {
@@ -267,11 +258,11 @@ public class TicketNotificationService {
     private Map<String, Object> buildNotificationData(Ticket ticket) {
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("ticketId", ticket.getId());
-        data.put("ticketUrl", buildTicketUrl(ticket));
+        data.put(PlayerNotificationLinks.TICKET_PATH, Objects.requireNonNullElse(ticketPublicLinks.path(ticket), "/"));
         return data;
     }
 
-    private record EscapedTicketHeader(
+    private record TicketHeader(
         String serverName,
         String playerName,
         String ticketType,

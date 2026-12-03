@@ -11,29 +11,27 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.atLeastOnce;
-import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-import gg.modl.backend.appeal.dto.request.AddAppealReplyRequest;
 import gg.modl.backend.appeal.dto.request.CreateAppealRequest;
-import gg.modl.backend.appeal.dto.request.UpdateAppealStatusRequest;
 import gg.modl.backend.infrastructure.exception.ConflictException;
-import gg.modl.backend.infrastructure.exception.ForbiddenException;
 import gg.modl.backend.infrastructure.exception.ResourceNotFoundException;
 import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.player.data.punishment.Punishment;
+import gg.modl.backend.player.data.punishment.PunishmentModification;
+import gg.modl.backend.player.data.punishment.PunishmentModificationType;
 import gg.modl.backend.player.repository.PunishmentPatch;
 import gg.modl.backend.player.repository.PunishmentRecord;
 import gg.modl.backend.player.repository.PunishmentRepository;
-import gg.modl.backend.player.service.PunishmentLifecycleService;
-import gg.modl.backend.player.service.PunishmentModificationAuthorizer;
+import gg.modl.backend.player.service.PlayerStatusCalculator;
 import gg.modl.backend.player.service.PunishmentMutationService;
 import gg.modl.backend.server.data.Server;
+import gg.modl.backend.settings.service.OffenderThresholdSettingsService;
 import gg.modl.backend.settings.service.PunishmentTypeService;
+import gg.modl.backend.storage.StorageNamespace;
 import gg.modl.backend.support.TestServers;
 import gg.modl.backend.support.sql.DialectTarget;
 import gg.modl.backend.support.sql.RetryInjection;
@@ -42,13 +40,13 @@ import gg.modl.backend.ticket.TicketHarness;
 import gg.modl.backend.ticket.data.AppealWorkflowStatus;
 import gg.modl.backend.ticket.data.Ticket;
 import gg.modl.backend.ticket.data.TicketCategory;
-import gg.modl.backend.ticket.data.TicketReply;
 import gg.modl.backend.ticket.repository.TicketAttachmentLimits;
 import gg.modl.backend.ticket.service.ContactEmailPolicy;
 import gg.modl.backend.ticket.service.TicketInputLimits;
 import gg.modl.backend.webhook.WebhookEvent;
 import gg.modl.proto.modl.v1.SyncStaffNotification;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -59,7 +57,7 @@ import org.junit.jupiter.api.io.TempDir;
 import org.mockito.ArgumentCaptor;
 
 class AppealServiceTest {
-    private static final String STAFF_EMAIL = "staff@example.com";
+    private static final int BAN_TYPE_ORDINAL = 2;
     private static final String PUNISHMENT = "BANAAAAA";
     private static final String PLAYER_UUID = "0f8fad5b-d9cb-469f-a165-70867728950e";
     private static final String VICTIM_UUID = "11111111-2222-3333-4444-555555555555";
@@ -67,8 +65,6 @@ class AppealServiceTest {
     private final Server server = TestServers.server("Demo", "admin@example.com");
     private final PunishmentRepository punishments = mock(PunishmentRepository.class);
     private final PunishmentMutationService mutations = mock(PunishmentMutationService.class);
-    private final PunishmentLifecycleService lifecycle = mock(PunishmentLifecycleService.class);
-    private final PunishmentModificationAuthorizer authorizer = mock(PunishmentModificationAuthorizer.class);
     private final PunishmentTypeService appealTypes = mock(PunishmentTypeService.class);
 
     @TempDir
@@ -133,7 +129,8 @@ class AppealServiceTest {
     void appealAnswersKeepLocalUploads(DialectTarget target) {
         try (TicketHarness harness = start(target)) {
             startedPunishment(false);
-            String listed = TicketHarness.OBJECTS_PREFIX + "instance/appeal/new/listed.png";
+            String listedKey = StorageNamespace.KEY_PREFIX + "appeal/new/listed.png";
+            String listed = TicketHarness.OBJECTS_PREFIX + listedKey;
 
             String id = service(harness).createAppeal(server, request(null,
                 Map.of("proof_file", UPLOAD_URL, "field-1", List.of(Map.of("url", listed, "fileName", "listed.png"))),
@@ -144,7 +141,7 @@ class AppealServiceTest {
             assertEquals(List.of(Map.of("url", listed, "fileName", "listed.png")), appeal.getFormData().get("field-1"));
             assertEquals(UPLOAD_URL, ((Map<?, ?>) appeal.getReplies().getFirst().getAttachments().getFirst()).get("url"));
             verify(harness.storageFiles(), atLeastOnce())
-                .markAttached(eq(Set.of(UPLOAD_KEY, "instance/appeal/new/listed.png")));
+                .markAttached(eq(Set.of(UPLOAD_KEY, listedKey)));
         }
     }
 
@@ -158,8 +155,6 @@ class AppealServiceTest {
 
             assertThrows(ValidationException.class,
                 () -> service(harness).addPublicReply(server, "APPEAL-100001", "reply", tooLarge));
-            assertThrows(ValidationException.class, () -> service(harness).addReply(server, "APPEAL-100001",
-                new AddAppealReplyRequest("Mod", "reply", null, tooLarge)));
             assertEquals(List.of(), harness.stored("APPEAL-100001").getReplies());
         }
     }
@@ -250,84 +245,38 @@ class AppealServiceTest {
     }
 
     @SqlContractTest
-    void approvalPardonsTheAppealedPunishmentFromTheSystemData(DialectTarget target) {
+    void aPunishmentNoLongerInForceCannotBeAppealed(DialectTarget target) {
         try (TicketHarness harness = start(target)) {
-            startedPunishment(true);
-            harness.insert(appeal().formData(Map.of("punishmentId", "victim-ban", "playerUuid", VICTIM_UUID)));
+            when(appealTypes.isAppealable(any(), anyInt())).thenReturn(true);
+            List<Punishment> ended = List.of(
+                timed(Duration.ofDays(2), Duration.ofDays(1)),
+                endedBy(PunishmentModificationType.MANUAL_PARDON),
+                endedBy(PunishmentModificationType.APPEAL_ACCEPT));
 
-            service(harness).updateStatus(server, "APPEAL-100001", new UpdateAppealStatusRequest("approved", null, "Admin", null),
-                STAFF_EMAIL);
+            for (Punishment punishment : ended) {
+                stubPunishment(punishment);
 
-            verify(mutations, atLeastOnce()).applyAppealApproval(eq(server), eq(PLAYER_UUID), eq(PUNISHMENT),
-                any(), any(), eq("APPEAL-100001"));
-            verify(lifecycle, atLeastOnce()).cascadePardonLinkedBans(server, PUNISHMENT);
-            Ticket stored = harness.stored("APPEAL-100001");
-            assertEquals(AppealWorkflowStatus.APPROVED, stored.getAppealWorkflowStatus());
-            assertEquals(true, stored.isLocked());
-            assertEquals(List.of("APPEAL_STATUS_APPROVED"), stored.getReplies().stream().map(TicketReply::getAction).toList());
-        }
-    }
+                PunishmentNotActiveException rejection = assertThrows(PunishmentNotActiveException.class,
+                    () -> service(harness).createAppeal(server, request(null, Map.of(), List.of())));
 
-    @SqlContractTest
-    void approvalWithoutThePardonPermissionChangesNothing(DialectTarget target) {
-        try (TicketHarness harness = start(target)) {
-            startedPunishment(true);
-            harness.insert(appeal());
-            doThrow(new ForbiddenException("denied")).when(authorizer).requireAppealApproval(server, STAFF_EMAIL);
-
-            for (String alias : List.of("approved", "approve", "accepted", "accept", "APPROVED")) {
-                assertThrows(ForbiddenException.class, () -> service(harness).updateStatus(server, "APPEAL-100001",
-                    new UpdateAppealStatusRequest(alias, null, "Helper", "Pardoned"), STAFF_EMAIL));
+                assertEquals("PUNISHMENT_NOT_ACTIVE", rejection.getMachineCode());
             }
 
-            Ticket stored = harness.stored("APPEAL-100001");
-            assertEquals(AppealWorkflowStatus.OPEN, stored.getAppealWorkflowStatus());
-            assertThat(stored.getReplies()).isEmpty();
-            assertThat(stored.getData()).doesNotContainKey("resolution");
-            verify(mutations, never()).applyAppealApproval(any(), any(), any(), any(), any(), any());
-            verify(lifecycle, never()).cascadePardonLinkedBans(any(), any());
+            assertEquals(0, harness.tickets().findAppealsByPunishmentId(PUNISHMENT).size());
+            verify(punishments, never()).patch(any(), anyInt(), any());
+            verify(mutations, never()).linkAppealToPunishment(any(), any(), any(), any(), any());
         }
     }
 
     @SqlContractTest
-    void rejectingNeedsNoPardonPermission(DialectTarget target) {
+    void aTimedPunishmentStillInForceCanBeAppealed(DialectTarget target) {
         try (TicketHarness harness = start(target)) {
-            startedPunishment(false);
-            harness.insert(appeal());
+            when(appealTypes.isAppealable(any(), anyInt())).thenReturn(true);
+            stubPunishment(timed(Duration.ofHours(1), Duration.ofDays(1)));
 
-            service(harness).updateStatus(server, "APPEAL-100001",
-                new UpdateAppealStatusRequest("rejected", null, "Helper", null), STAFF_EMAIL);
+            String id = service(harness).createAppeal(server, request(null, Map.of(), List.of())).id();
 
-            assertEquals(AppealWorkflowStatus.REJECTED, harness.stored("APPEAL-100001").getAppealWorkflowStatus());
-            verifyNoInteractions(authorizer);
-        }
-    }
-
-    @SqlContractTest
-    void approvalWithoutAltBlockingDoesNotCascade(DialectTarget target) {
-        try (TicketHarness harness = start(target)) {
-            startedPunishment(false);
-            harness.insert(appeal());
-
-            service(harness).updateStatus(server, "APPEAL-100001", new UpdateAppealStatusRequest("approved", null, "Admin", null),
-                STAFF_EMAIL);
-
-            verify(lifecycle, never()).cascadePardonLinkedBans(any(), any());
-        }
-    }
-
-    @SqlContractTest
-    void aFreeTextResolutionNeverBecomesTheAction(DialectTarget target) {
-        try (TicketHarness harness = start(target)) {
-            harness.insert(appeal());
-            String resolution = "Reduced because of ".repeat(20);
-
-            service(harness).updateStatus(server, "APPEAL-100001", new UpdateAppealStatusRequest(null, null, "Admin", resolution),
-                STAFF_EMAIL);
-
-            Ticket stored = harness.stored("APPEAL-100001");
-            assertEquals(resolution, stored.getData().get("resolution"));
-            assertEquals(List.of("RESOLUTION_SET"), stored.getReplies().stream().map(TicketReply::getAction).toList());
+            assertEquals(AppealWorkflowStatus.OPEN, harness.stored(id).getAppealWorkflowStatus());
         }
     }
 
@@ -346,10 +295,26 @@ class AppealServiceTest {
     private static Punishment punishment(boolean altBlocking) {
         Punishment punishment = new Punishment();
         punishment.setId(PUNISHMENT);
+        punishment.setTypeOrdinal(BAN_TYPE_ORDINAL);
         punishment.setIssued(NOW);
         punishment.setModifications(new ArrayList<>());
         punishment.setNotes(new ArrayList<>());
         punishment.replaceData(new HashMap<>(Map.of("altBlocking", altBlocking)));
+        return punishment;
+    }
+
+    private static Punishment timed(Duration sinceStart, Duration length) {
+        Punishment punishment = punishment(false);
+        punishment.setStarted(NOW.minus(sinceStart));
+        punishment.replaceData(new HashMap<>(Map.of("altBlocking", false, "duration", length.toMillis())));
+        return punishment;
+    }
+
+    private static Punishment endedBy(PunishmentModificationType type) {
+        Punishment punishment = punishment(false);
+        punishment.setStarted(NOW);
+        punishment.getModifications().add(new PunishmentModification(
+            "M1", type.name(), NOW, "Mod", null, "Ended", null, null, null));
         return punishment;
     }
 
@@ -361,7 +326,9 @@ class AppealServiceTest {
     }
 
     private AppealService service(TicketHarness harness) {
-        return new AppealService(harness.tickets(), punishments, mutations, lifecycle, authorizer, harness.inserter(), harness.announcer(),
+        PlayerStatusCalculator statusCalculator = new PlayerStatusCalculator(
+            appealTypes, mock(OffenderThresholdSettingsService.class), harness.database().clock());
+        return new AppealService(harness.tickets(), punishments, mutations, statusCalculator, harness.inserter(), harness.announcer(),
             harness.transitions(), harness.content(), harness.messages(), harness.appender(), harness.uploads(), harness.assembler(),
             new ContactEmailPolicy(() -> false), appealTypes, harness.database().unitOfWork(), harness.database().clock());
     }

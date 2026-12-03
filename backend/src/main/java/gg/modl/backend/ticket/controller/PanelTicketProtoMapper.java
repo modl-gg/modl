@@ -15,7 +15,6 @@ import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.toTimestam
 import gg.modl.backend.ai.data.AIAnalysisResult;
 import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.infrastructure.validation.RegExpConstants;
-import gg.modl.backend.infrastructure.validation.RequestValidationLimits;
 import gg.modl.backend.ticket.data.Ticket;
 import gg.modl.backend.ticket.data.TicketNote;
 import gg.modl.backend.ticket.data.TicketReply;
@@ -23,12 +22,24 @@ import gg.modl.backend.ticket.dto.request.AddNoteRequest;
 import gg.modl.backend.ticket.dto.request.AddReplyRequest;
 import gg.modl.backend.ticket.dto.request.BulkTicketUpdateRequest;
 import gg.modl.backend.ticket.dto.request.CreateTicketRequest;
-import gg.modl.backend.ticket.dto.request.QuickResponseRequest;
 import gg.modl.backend.ticket.dto.request.UpdateTicketRequest;
 import gg.modl.backend.ticket.dto.response.PaginatedTicketsResponse;
-import gg.modl.backend.ticket.dto.response.QuickResponseResult;
+import gg.modl.backend.ticket.dto.response.PlayerTicketResponse;
 import gg.modl.backend.ticket.dto.response.TicketListItemResponse;
 import gg.modl.backend.ticket.dto.response.TicketResponse;
+import gg.modl.proto.modl.v1.AddTicketReplyResponse;
+import gg.modl.proto.modl.v1.BulkTicketUpdateResponse;
+import gg.modl.proto.modl.v1.DeleteTicketSubscriptionResponse;
+import gg.modl.proto.modl.v1.MarkSubscriptionUpdateReadResponse;
+import gg.modl.proto.modl.v1.MarkTicketSubscriptionReadResponse;
+import gg.modl.proto.modl.v1.PlayerTicketItem;
+import gg.modl.proto.modl.v1.PlayerTicketsResponse;
+import gg.modl.proto.modl.v1.PublicTicketReply;
+import gg.modl.proto.modl.v1.SubscriptionUpdatesResponse;
+import gg.modl.proto.modl.v1.TicketChatMessage;
+import gg.modl.proto.modl.v1.TicketCountsResponse;
+import gg.modl.proto.modl.v1.TicketSubscriptionsResponse;
+import gg.modl.proto.modl.v1.TicketTagsResponse;
 import org.jspecify.annotations.Nullable;
 import java.util.List;
 import java.util.Map;
@@ -104,43 +115,55 @@ public final class PanelTicketProtoMapper {
         return builder.build();
     }
 
-    static gg.modl.proto.modl.v1.TicketCountsResponse toTicketCountsResponse(Map<String, Long> counts) {
-        return gg.modl.proto.modl.v1.TicketCountsResponse.newBuilder()
+    static TicketCountsResponse toTicketCountsResponse(Map<String, Long> counts) {
+        return TicketCountsResponse.newBuilder()
             .setOpen(longValue(counts.get("open")))
             .setClosed(longValue(counts.get("closed")))
             .build();
     }
 
-    static gg.modl.proto.modl.v1.BulkTicketUpdateResponse toBulkTicketUpdateResponse(int updated, String message) {
-        return gg.modl.proto.modl.v1.BulkTicketUpdateResponse.newBuilder()
+    static BulkTicketUpdateResponse toBulkTicketUpdateResponse(int updated, String message) {
+        return BulkTicketUpdateResponse.newBuilder()
             .setUpdated(updated)
             .setMessage(stringValue(message))
             .build();
     }
 
-    static gg.modl.proto.modl.v1.QuickResponseResult toQuickResponseResult(QuickResponseResult result) {
-        return gg.modl.proto.modl.v1.QuickResponseResult.newBuilder()
-            .setSuccess(result.success())
-            .setMessage(stringValue(result.message()))
-            .setTicketId(stringValue(result.ticketId()))
-            .setActionName(stringValue(result.actionName()))
-            .setTicketClosed(result.ticketClosed())
-            .setPunishmentIssued(result.punishmentIssued())
-            .setAppealOutcome(stringValue(result.appealOutcome()))
-            .build();
-    }
-
-    static gg.modl.proto.modl.v1.AddTicketReplyResponse toAddReplyResponse(TicketReply reply) {
-        return gg.modl.proto.modl.v1.AddTicketReplyResponse.newBuilder()
+    static AddTicketReplyResponse toAddReplyResponse(TicketReply reply) {
+        return AddTicketReplyResponse.newBuilder()
             .setSuccess(true)
             .setReply(toPublicTicketReply(reply))
             .build();
     }
 
-    static gg.modl.proto.modl.v1.TicketTagsResponse toTagsResponse(List<String> tags) {
-        gg.modl.proto.modl.v1.TicketTagsResponse.Builder builder =
-            gg.modl.proto.modl.v1.TicketTagsResponse.newBuilder();
+    static TicketTagsResponse toTagsResponse(List<String> tags) {
+        TicketTagsResponse.Builder builder =
+            TicketTagsResponse.newBuilder();
         addAll(tags, value -> value, builder::addTags);
+        return builder.build();
+    }
+
+    static PlayerTicketsResponse toPlayerTicketsResponse(List<PlayerTicketResponse> tickets) {
+        PlayerTicketsResponse.Builder builder =
+            PlayerTicketsResponse.newBuilder();
+        addAll(tickets, PanelTicketProtoMapper::toPlayerTicketItem, builder::addTickets);
+        return builder.build();
+    }
+
+    private static PlayerTicketItem toPlayerTicketItem(PlayerTicketResponse ticket) {
+        PlayerTicketItem.Builder builder = PlayerTicketItem.newBuilder()
+            .setId(ticket.id())
+            .setStatus(ticket.status())
+            .setType(ticket.type())
+            .setLocked(ticket.locked())
+            .setCreated(toTimestamp(ticket.created()));
+        setOptionalString(builder::setSubject, ticket.subject());
+        setOptionalString(builder::setCreatorName, ticket.creatorName());
+        setOptionalString(builder::setCreatorUuid, ticket.creatorUuid());
+        setOptionalString(builder::setReportedPlayer, ticket.reportedPlayer());
+        setOptionalString(builder::setReportedPlayerUuid, ticket.reportedPlayerUuid());
+        addAll(ticket.tags(), value -> value, builder::addTags);
+        addAll(ticket.assignedTo(), value -> value, builder::addAssignedTo);
         return builder.build();
     }
 
@@ -148,39 +171,39 @@ public final class PanelTicketProtoMapper {
         return toTicketNote(note);
     }
 
-    static gg.modl.proto.modl.v1.TicketSubscriptionsResponse toTicketSubscriptionsResponse(
+    static TicketSubscriptionsResponse toTicketSubscriptionsResponse(
         List<gg.modl.backend.ticket.dto.response.TicketSubscriptionResponse> subscriptions
     ) {
-        gg.modl.proto.modl.v1.TicketSubscriptionsResponse.Builder builder =
-            gg.modl.proto.modl.v1.TicketSubscriptionsResponse.newBuilder();
+        TicketSubscriptionsResponse.Builder builder =
+            TicketSubscriptionsResponse.newBuilder();
         addAll(subscriptions, PanelTicketProtoMapper::toTicketSubscription, builder::addSubscriptions);
         return builder.build();
     }
 
-    static gg.modl.proto.modl.v1.SubscriptionUpdatesResponse toSubscriptionUpdatesResponse(
+    static SubscriptionUpdatesResponse toSubscriptionUpdatesResponse(
         List<gg.modl.backend.ticket.dto.response.SubscriptionUpdateResponse> updates
     ) {
-        gg.modl.proto.modl.v1.SubscriptionUpdatesResponse.Builder builder =
-            gg.modl.proto.modl.v1.SubscriptionUpdatesResponse.newBuilder();
+        SubscriptionUpdatesResponse.Builder builder =
+            SubscriptionUpdatesResponse.newBuilder();
         addAll(updates, PanelTicketProtoMapper::toSubscriptionUpdate, builder::addUpdates);
         return builder.build();
     }
 
-    static gg.modl.proto.modl.v1.DeleteTicketSubscriptionResponse toDeleteSubscriptionResponse(String message) {
-        return gg.modl.proto.modl.v1.DeleteTicketSubscriptionResponse.newBuilder()
+    static DeleteTicketSubscriptionResponse toDeleteSubscriptionResponse(String message) {
+        return DeleteTicketSubscriptionResponse.newBuilder()
             .setMessage(stringValue(message))
             .build();
     }
 
-    static gg.modl.proto.modl.v1.MarkSubscriptionUpdateReadResponse toMarkUpdateReadResponse(String message, boolean modified) {
-        return gg.modl.proto.modl.v1.MarkSubscriptionUpdateReadResponse.newBuilder()
+    static MarkSubscriptionUpdateReadResponse toMarkUpdateReadResponse(String message, boolean modified) {
+        return MarkSubscriptionUpdateReadResponse.newBuilder()
             .setMessage(stringValue(message))
             .setModified(modified)
             .build();
     }
 
-    static gg.modl.proto.modl.v1.MarkTicketSubscriptionReadResponse toMarkTicketReadResponse(String message) {
-        return gg.modl.proto.modl.v1.MarkTicketSubscriptionReadResponse.newBuilder()
+    static MarkTicketSubscriptionReadResponse toMarkTicketReadResponse(String message) {
+        return MarkTicketSubscriptionReadResponse.newBuilder()
             .setMessage(stringValue(message))
             .build();
     }
@@ -246,30 +269,13 @@ public final class PanelTicketProtoMapper {
 
     static UpdateTicketRequest fromUpdateTicketRequest(gg.modl.proto.modl.v1.UpdateTicketRequest request,
                                                        String staffName) {
-        List<String> tags = request.getTagsList().isEmpty() ? null : List.copyOf(request.getTagsList());
-        if (tags != null) {
-            if (tags.size() > RequestValidationLimits.TICKET_TAGS_MAX_ENTRIES) {
-                throw new ValidationException("tags exceeds maximum of " + RequestValidationLimits.TICKET_TAGS_MAX_ENTRIES + " entries");
-            }
-            for (String tag : tags) {
-                if (tag != null && tag.length() > RequestValidationLimits.TICKET_TAG_MAX_LENGTH) {
-                    throw new ValidationException("tag exceeds maximum length of " + RequestValidationLimits.TICKET_TAG_MAX_LENGTH);
-                }
-            }
-        }
-
-        Map<String, Object> data = request.hasData() ? structToMap(request.getData()) : null;
-        if (data != null && data.size() > RequestValidationLimits.TICKET_DATA_MAX_ENTRIES) {
-            throw new ValidationException("data exceeds maximum of " + RequestValidationLimits.TICKET_DATA_MAX_ENTRIES + " entries");
-        }
-
         return new UpdateTicketRequest(
             request.hasStatus() ? request.getStatus() : null,
             request.hasLocked() ? request.getLocked() : null,
             request.hasNewReply() ? fromAddReplyRequest(request.getNewReply(), staffName) : null,
             request.hasNewNote() ? fromAddNoteRequest(request.getNewNote()) : null,
-            tags,
-            data,
+            request.getTagsList().isEmpty() ? null : List.copyOf(request.getTagsList()),
+            request.hasData() ? structToMap(request.getData()) : null,
             request.hasHidden() ? request.getHidden() : null,
             assignedTo(request),
             staffName
@@ -278,21 +284,10 @@ public final class PanelTicketProtoMapper {
 
     @Nullable
     private static List<String> assignedTo(gg.modl.proto.modl.v1.UpdateTicketRequest request) {
-        List<String> assignees = request.hasAssignees()
-            ? request.getAssignees().getNamesList()
-            : request.getAssignedToList();
-        if (assignees.isEmpty() && !request.hasAssignees()) {
-            return null;
-        }
-        for (String assignee : assignees) {
-            if (assignee.codePointCount(0, assignee.length()) > RequestValidationLimits.TICKET_ASSIGNEE_MAX_LENGTH) {
-                throw new ValidationException("assignee exceeds maximum length of " + RequestValidationLimits.TICKET_ASSIGNEE_MAX_LENGTH);
-            }
-        }
-        return List.copyOf(assignees);
+        return request.hasAssignees() ? List.copyOf(request.getAssignees().getNamesList()) : null;
     }
 
-    static AddReplyRequest fromAddReplyRequest(gg.modl.proto.modl.v1.AddReplyRequest request, String staffName) {
+    public static AddReplyRequest fromAddReplyRequest(gg.modl.proto.modl.v1.AddReplyRequest request, String staffName) {
         return new AddReplyRequest(
             staffName,
             request.getContent(),
@@ -316,17 +311,6 @@ public final class PanelTicketProtoMapper {
             request.getRemoveLabelsList().isEmpty() ? null : List.copyOf(request.getRemoveLabelsList()),
             request.hasAssignTo() ? request.getAssignTo() : null,
             request.hasHidden() ? request.getHidden() : null
-        );
-    }
-
-    static QuickResponseRequest fromQuickResponseRequest(gg.modl.proto.modl.v1.QuickResponseRequest request) {
-        return new QuickResponseRequest(
-            request.getActionId(),
-            request.getCategoryId(),
-            request.hasPunishmentTypeId() ? request.getPunishmentTypeId() : null,
-            request.hasPunishmentSeverity() ? request.getPunishmentSeverity() : null,
-            request.hasCustomValues() ? structToMap(request.getCustomValues()) : null,
-            request.hasAppealAction() ? request.getAppealAction() : null
         );
     }
 
@@ -368,8 +352,8 @@ public final class PanelTicketProtoMapper {
         return builder.build();
     }
 
-    public static gg.modl.proto.modl.v1.PublicTicketReply toPublicTicketReply(TicketReply reply) {
-        gg.modl.proto.modl.v1.PublicTicketReply.Builder builder = gg.modl.proto.modl.v1.PublicTicketReply.newBuilder()
+    public static PublicTicketReply toPublicTicketReply(TicketReply reply) {
+        PublicTicketReply.Builder builder = PublicTicketReply.newBuilder()
             .setId(stringValue(reply.getId()))
             .setName(stringValue(reply.getName()))
             .setAvatar(stringValue(reply.getAvatar()))
@@ -385,6 +369,18 @@ public final class PanelTicketProtoMapper {
         return builder.build();
     }
 
+    public static PublicTicketReply toAnonymousPublicTicketReply(TicketReply reply) {
+        return toPublicTicketReply(withoutCreatorIdentifier(reply));
+    }
+
+    public static gg.modl.proto.modl.v1.TicketReply toAnonymousTicketReply(TicketReply reply) {
+        return toTicketReply(withoutCreatorIdentifier(reply));
+    }
+
+    private static TicketReply withoutCreatorIdentifier(TicketReply reply) {
+        return reply.toBuilder().creatorIdentifier(null).build();
+    }
+
     private static gg.modl.proto.modl.v1.TicketNote toTicketNote(TicketNote note) {
         gg.modl.proto.modl.v1.TicketNote.Builder builder = gg.modl.proto.modl.v1.TicketNote.newBuilder()
             .setText(stringValue(note.getText()))
@@ -394,8 +390,8 @@ public final class PanelTicketProtoMapper {
         return builder.build();
     }
 
-    private static gg.modl.proto.modl.v1.TicketChatMessage toChatMessage(Ticket.ChatMessage message) {
-        return gg.modl.proto.modl.v1.TicketChatMessage.newBuilder()
+    private static TicketChatMessage toChatMessage(Ticket.ChatMessage message) {
+        return TicketChatMessage.newBuilder()
             .setContent(stringValue(message.getContent()))
             .setTimestamp(longValue(message.getTimestamp()))
             .setSender(stringValue(message.getSender()))

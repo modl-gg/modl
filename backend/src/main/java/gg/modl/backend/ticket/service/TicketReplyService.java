@@ -2,6 +2,7 @@ package gg.modl.backend.ticket.service;
 
 import gg.modl.backend.database.UnitOfWork;
 import gg.modl.backend.infrastructure.exception.ResourceNotFoundException;
+import gg.modl.backend.log.service.PanelActionAuditor;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.ticket.data.Ticket;
 import gg.modl.backend.ticket.data.TicketNote;
@@ -30,15 +31,17 @@ public class TicketReplyService {
     private final TicketReplyAppender replyAppender;
     private final TicketUploads ticketUploads;
     private final TicketChangeAuthorizer changeAuthorizer;
+    private final PanelActionAuditor auditor;
     private final UnitOfWork unitOfWork;
     private final Clock clock;
 
-    public TicketReply addReply(Server server, String ticketId, AddReplyRequest request) {
+    public TicketReply addReply(Server server, String ticketId, AddReplyRequest request, @Nullable String staffEmail) {
         return unitOfWork.write(() -> {
             Ticket ticket = loadTicket(ticketId);
             Instant now = clock.instant();
             TicketReply reply = replyAppender.appendUnlessLocked(
                 ticket, ticketMessages.staffReply(request, now), LOCKED_MESSAGE, now);
+            auditor.recordStaffAction(server, staffEmail, "Replied to ticket " + ticketId);
             unitOfWork.afterCommit(() -> notificationService.notifyTicketReply(server, ticket, reply));
             return reply;
         });
@@ -61,6 +64,7 @@ public class TicketReplyService {
             TicketNote note = ticketMessages.requestedNote(request, issuerName, now);
             note.setAttachments(ticketUploads.attach(note.getAttachments()));
             ticketRepository.appendNote(ticket.getId(), note, now);
+            auditor.recordStaffAction(server, staffEmail, "Added a staff note to ticket " + ticketId);
             return note;
         });
     }

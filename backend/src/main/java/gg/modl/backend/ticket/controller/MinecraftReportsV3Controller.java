@@ -1,5 +1,6 @@
 package gg.modl.backend.ticket.controller;
 
+import static gg.modl.backend.infrastructure.proto.ProtoValidationSupport.error;
 import static gg.modl.backend.infrastructure.proto.ProtoValidationSupport.fieldViolation;
 import static gg.modl.backend.infrastructure.proto.ProtoValidationSupport.optionalString;
 import static gg.modl.backend.infrastructure.proto.ProtoValidationSupport.validationError;
@@ -12,10 +13,8 @@ import gg.modl.backend.role.service.MinecraftIssuer;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.ticket.dto.response.MinecraftReportView;
 import gg.modl.backend.ticket.service.MinecraftTicketService;
-import gg.modl.proto.modl.v1.AssignReportRequest;
 import gg.modl.proto.modl.v1.DismissReportRequest;
 import gg.modl.proto.modl.v1.FieldViolation;
-import gg.modl.proto.modl.v1.MinecraftReportOperationResponse;
 import gg.modl.proto.modl.v1.ReportsResponse;
 import gg.modl.proto.modl.v1.ResolveReportRequest;
 import jakarta.servlet.http.HttpServletRequest;
@@ -113,7 +112,7 @@ public class MinecraftReportsV3Controller {
         List<FieldViolation> violations = new ArrayList<>();
         validateRequiredString(violations, "resolved_by", request.getResolvedBy(), RequestValidationLimits.REPORT_STAFF_NAME_MAX_LENGTH);
         validateOptionalString(violations, "resolution", true, request.getResolution(), RequestValidationLimits.REPORT_REASON_MAX_LENGTH);
-        validateRequiredString(violations, "punishment_id", request.getPunishmentId(), RequestValidationLimits.REPORT_PUNISHMENT_ID_MAX_LENGTH);
+        validateRequiredString(violations, "punishment_id", request.getPunishmentId(), RequestValidationLimits.PUNISHMENT_ID_MAX_LENGTH);
         if (!violations.isEmpty()) {
             return validationError(violations);
         }
@@ -130,41 +129,12 @@ public class MinecraftReportsV3Controller {
         return reportOperationResponse(result, "Report resolved");
     }
 
-    @PostMapping(
-        value = "/{id}/assign",
-        consumes = ProtobufMediaTypes.APPLICATION_X_PROTOBUF_VALUE,
-        produces = ProtobufMediaTypes.APPLICATION_X_PROTOBUF_VALUE
-    )
-    public ResponseEntity<?> assignReport(
-        @PathVariable String id,
-        @RequestBody @Valid AssignReportRequest request,
-        HttpServletRequest httpRequest
-    ) {
-        List<FieldViolation> violations = new ArrayList<>();
-        validateRequiredString(violations, "assignee", request.getAssignee(), RequestValidationLimits.REPORT_ASSIGNEE_MAX_LENGTH);
-        if (!violations.isEmpty()) {
-            return validationError(violations);
-        }
-
-        Server server = RequestUtil.getRequestServer(httpRequest);
-        MinecraftTicketService.ReportOperationResult result = minecraftTicketService.assignMinecraftReport(
-            server,
-            id,
-            request.getAssignee()
-        );
-        return reportOperationResponse(result, "Report assigned");
-    }
-
-    private static ResponseEntity<MinecraftReportOperationResponse> reportOperationResponse(
+    private static ResponseEntity<?> reportOperationResponse(
         MinecraftTicketService.ReportOperationResult result,
         String successMessage
     ) {
         if (result.status() == MinecraftTicketService.ReportOperationStatus.NOT_FOUND) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(MinecraftTicketProtoMapper.toReportOperationResponse(
-                404,
-                false,
-                "Report not found"
-            ));
+            return error(HttpStatus.NOT_FOUND, "NOT_FOUND", "Report not found");
         }
 
         return ResponseEntity.ok(MinecraftTicketProtoMapper.toReportOperationResponse(200, true, successMessage));

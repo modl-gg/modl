@@ -69,7 +69,7 @@ public class MinecraftTicketsV3Controller {
             memberRequestPolicy.admitTicket(httpRequest, MinecraftTicketProtoMapper.toCreateTicketRequest(request))
         );
 
-        if (TicketCategory.fromCanonicalId(request.getType()) == TicketCategory.CHAT
+        if (TicketCategory.fromRequest(request.getType()) == TicketCategory.CHAT
             && request.getChatMessagesCount() > 0) {
             aiTicketAnalysisService.analyzeTicketAsync(server, ticket.getId());
         }
@@ -242,10 +242,10 @@ public class MinecraftTicketsV3Controller {
 
     private static List<FieldViolation> validateCreateTicketRequest(MinecraftCreateTicketRequest request) {
         List<FieldViolation> violations = new ArrayList<>();
-        if (isBlank(request.getCreatorUuid()) || !request.getCreatorUuid().matches(RegExpConstants.UUID)) {
+        if (request.hasCreatorUuid() && !request.getCreatorUuid().matches(RegExpConstants.UUID)) {
             violations.add(fieldViolation("creator_uuid", "creator_uuid must be a valid UUID"));
         }
-        if (request.hasCreatorName() && !request.getCreatorName().matches(RegExpConstants.MINECRAFT_USERNAME)) {
+        if (isInvalidPlayerName(request.hasCreatorName(), request.getCreatorName())) {
             violations.add(fieldViolation("creator_name", "creator_name must be a valid Minecraft username"));
         }
         if (isBlank(request.getType()) || !isKnownTicketType(request.getType())) {
@@ -260,9 +260,8 @@ public class MinecraftTicketsV3Controller {
         if (request.hasReportedPlayerUuid() && !request.getReportedPlayerUuid().matches(RegExpConstants.UUID)) {
             violations.add(fieldViolation("reported_player_uuid", "reported_player_uuid must be a valid UUID"));
         }
-        if (request.hasReportedPlayerName()
-            && request.getReportedPlayerName().length() > RequestValidationLimits.LOG_USERNAME_MAX_LENGTH) {
-            violations.add(fieldViolation("reported_player_name", "reported_player_name is too long"));
+        if (isInvalidPlayerName(request.hasReportedPlayerName(), request.getReportedPlayerName())) {
+            violations.add(fieldViolation("reported_player_name", "reported_player_name must be a valid Minecraft username"));
         }
         if (request.getChatMessagesCount() > RequestValidationLimits.MC_TICKET_CHAT_MESSAGES_MAX_ENTRIES) {
             violations.add(fieldViolation("chat_messages", "too many chat messages"));
@@ -297,7 +296,7 @@ public class MinecraftTicketsV3Controller {
         if (isBlank(request.getPlayerUuid()) || !request.getPlayerUuid().matches(RegExpConstants.UUID)) {
             violations.add(fieldViolation("player_uuid", "player_uuid must be a valid UUID"));
         }
-        if (isBlank(request.getPlayerName()) || !request.getPlayerName().matches(RegExpConstants.MINECRAFT_USERNAME)) {
+        if (isInvalidPlayerName(true, request.getPlayerName())) {
             violations.add(fieldViolation("player_name", "player_name must be a valid Minecraft username"));
         }
         if (request.getAccessKey().length() > RequestValidationLimits.TICKET_ACCESS_KEY_MAX_LENGTH) {
@@ -307,12 +306,11 @@ public class MinecraftTicketsV3Controller {
     }
 
     private static boolean isKnownTicketType(String type) {
-        try {
-            TicketCategory.fromCanonicalId(type);
-            return true;
-        } catch (IllegalArgumentException ex) {
-            return false;
-        }
+        return TicketCategory.find(type).isPresent();
+    }
+
+    private static boolean isInvalidPlayerName(boolean present, String name) {
+        return present && !name.matches(RegExpConstants.MINECRAFT_USERNAME);
     }
 
 }

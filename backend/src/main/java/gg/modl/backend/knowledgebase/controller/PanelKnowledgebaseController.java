@@ -126,7 +126,7 @@ public class PanelKnowledgebaseController {
         HttpServletRequest request
     ) {
         Server server = RequestUtil.getRequestServer(request);
-        return articleService.getArticleById(server, articleId)
+        return articleService.getArticle(server, categoryId, articleId)
             .map(article -> ResponseEntity.ok(mapper.toArticleResponse(article)))
             .orElseGet(() -> ResponseEntity.notFound().build());
     }
@@ -151,7 +151,7 @@ public class PanelKnowledgebaseController {
         HttpServletRequest request
     ) {
         Server server = RequestUtil.getRequestServer(request);
-        return articleService.updateArticle(server, articleId, updateRequest)
+        return articleService.updateArticle(server, categoryId, articleId, updateRequest)
             .map(article -> {
                 publisher.invalidatePanel(server, PanelResource.PANEL_RESOURCE_KNOWLEDGEBASE, article.getId());
                 return ResponseEntity.ok(mapper.toArticleResponse(article));
@@ -166,7 +166,7 @@ public class PanelKnowledgebaseController {
         HttpServletRequest request
     ) {
         Server server = RequestUtil.getRequestServer(request);
-        boolean deleted = articleService.deleteArticle(server, articleId);
+        boolean deleted = articleService.deleteArticle(server, categoryId, articleId);
         if (deleted) {
             publisher.invalidatePanel(server, PanelResource.PANEL_RESOURCE_KNOWLEDGEBASE, articleId);
             return ResponseEntity.ok(mapper.message("Article deleted"));
