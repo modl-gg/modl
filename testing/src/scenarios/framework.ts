@@ -195,6 +195,7 @@ export class ScenarioContext {
     if (this.current) this.current.checks.push(record);
     else this.report.notes.push(`${condition ? "ok" : "FAILED"}: ${name}`);
     if (!condition) this.logger.warn(`check failed: ${name} ${truncate(JSON.stringify(evidence ?? null), 400)}`);
+    if (!condition && this.current === null) throw new StepFailure(`check failed outside a step: ${name}`);
     return condition;
   }
 

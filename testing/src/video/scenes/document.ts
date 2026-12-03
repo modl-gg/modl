@@ -41,7 +41,7 @@ export function windowFrame(title: string, content: string, className = ""): str
   return `<section class="window ${className}"><header>${escapeHtml(title)}</header><div class="body">${content}</div></section>`;
 }
 
-export type SceneMethod = "reveal" | "mark" | "focus" | "add" | "openInput" | "input" | "closeInput" | "show" | "tip" | "closeMenus" | "chat";
+export type SceneMethod = "reveal" | "mark" | "focus";
 
 export function sceneCall(method: SceneMethod, ...args: readonly (number | string)[]): string {
   return `window.scene.${method}(${args.map((arg) => JSON.stringify(arg)).join(",")})`;

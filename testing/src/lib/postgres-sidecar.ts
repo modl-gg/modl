@@ -1,7 +1,6 @@
 import { pullIfMissing, removeSidecar, runDocker, startSidecar } from "./docker";
 import { randomSecret, sleep } from "./util";
 
-const CONTAINER = "modl-testing-postgres";
 const IMAGE = "postgres:17-alpine";
 const ALIAS = "modl-postgres";
 const PORT = 5432;
@@ -21,28 +20,34 @@ export interface PostgresConnection {
   password: string;
 }
 
-async function psql(sql: string, database = "postgres"): Promise<void> {
-  await runDocker(["exec", CONTAINER, "psql", "-v", "ON_ERROR_STOP=1", "-U", "postgres", "-d", database, "-c", sql], { timeoutMs: 30_000 });
+function postgresContainer(project: string): string {
+  return `${project}-postgres`;
 }
 
-async function awaitReady(): Promise<void> {
+async function psql(container: string, sql: string, database = "postgres"): Promise<void> {
+  await runDocker(["exec", container, "psql", "-v", "ON_ERROR_STOP=1", "-U", "postgres", "-d", database, "-c", sql], { timeoutMs: 30_000 });
+}
+
+async function awaitReady(container: string): Promise<void> {
   const deadline = Date.now() + READY_TIMEOUT_MS;
   while (Date.now() < deadline) {
-    const probe = await runDocker(["exec", CONTAINER, "pg_isready", "-h", "127.0.0.1", "-p", String(PORT), "-U", "postgres"], {
+    const probe = await runDocker(["exec", container, "pg_isready", "-h", "127.0.0.1", "-p", String(PORT), "-U", "postgres"], {
       allowFailure: true,
       timeoutMs: 10_000,
     });
     if (probe.code === 0) return;
     await sleep(1000);
   }
-  throw new Error(`${CONTAINER} did not accept connections within ${READY_TIMEOUT_MS}ms`);
+  throw new Error(`${container} did not accept connections within ${READY_TIMEOUT_MS}ms`);
 }
 
 export class PostgresSidecar {
   readonly connection: PostgresConnection;
+  private readonly container: string;
 
-  private constructor(connection: PostgresConnection) {
+  private constructor(connection: PostgresConnection, container: string) {
     this.connection = connection;
+    this.container = container;
   }
 
   static async pull(): Promise<void> {
@@ -51,8 +56,9 @@ export class PostgresSidecar {
 
   static async start(project: string): Promise<PostgresSidecar> {
     const password = randomSecret(16);
+    const container = postgresContainer(project);
     await startSidecar({
-      name: CONTAINER,
+      name: container,
       image: IMAGE,
       network: `${project}_default`,
       alias: ALIAS,
@@ -63,21 +69,21 @@ export class PostgresSidecar {
       environment: { POSTGRES_PASSWORD: randomSecret(16), PGDATA: `${DATA_MOUNT}/pgdata` },
       command: ["postgres"],
     });
-    await awaitReady();
-    await psql(`CREATE ROLE ${ROLE} LOGIN PASSWORD '${password}'`);
-    await psql(`CREATE DATABASE ${DATABASE}`);
-    await psql(`CREATE SCHEMA ${ROLE} AUTHORIZATION ${ROLE}`, DATABASE);
-    await psql(`ALTER ROLE ${ROLE} IN DATABASE ${DATABASE} SET search_path = ${ROLE}`, DATABASE);
-    return new PostgresSidecar({ host: ALIAS, port: PORT, database: DATABASE, username: ROLE, password });
+    await awaitReady(container);
+    await psql(container, `CREATE ROLE ${ROLE} LOGIN PASSWORD '${password}'`);
+    await psql(container, `CREATE DATABASE ${DATABASE}`);
+    await psql(container, `CREATE SCHEMA ${ROLE} AUTHORIZATION ${ROLE}`, DATABASE);
+    await psql(container, `ALTER ROLE ${ROLE} IN DATABASE ${DATABASE} SET search_path = ${ROLE}`, DATABASE);
+    return new PostgresSidecar({ host: ALIAS, port: PORT, database: DATABASE, username: ROLE, password }, container);
   }
 
-  static async stop(): Promise<void> {
-    await removeSidecar(CONTAINER);
+  static async stop(project: string): Promise<void> {
+    await removeSidecar(postgresContainer(project));
   }
 
   async modlTables(): Promise<number> {
     const result = await runDocker(
-      ["exec", CONTAINER, "psql", "-U", "postgres", "-d", DATABASE, "-tAc", `SELECT count(*) FROM pg_tables WHERE schemaname = '${ROLE}' AND tablename LIKE 'modl\\_%'`],
+      ["exec", this.container, "psql", "-U", "postgres", "-d", DATABASE, "-tAc", `SELECT count(*) FROM pg_tables WHERE schemaname = '${ROLE}' AND tablename LIKE 'modl\\_%'`],
       { timeoutMs: 30_000 },
     );
     return Number(result.stdout.trim());

@@ -1,5 +1,5 @@
 import type { Ffmpeg } from "../ffmpeg";
-import { MediaProbe } from "./probe";
+import { loudnessFromLog, MediaProbe } from "./probe";
 
 const SHORT_TERM_SECONDS = 3;
 const MOMENTARY_SECONDS = 0.4;
@@ -120,7 +120,7 @@ export class MixInspector {
 
   async measure(file: string): Promise<MeasuredMix> {
     const log = await this.ffmpeg.measure(["-i", this.ffmpeg.path(file), "-map", "0:a", "-af", "ebur128=peak=true", "-f", "null", "-"]);
-    return { frames: frames(log), seconds: await this.probe.seconds(file), truePeakDbtp: (await this.probe.loudness(file)).truePeakDbtp };
+    return { frames: frames(log), seconds: await this.probe.seconds(file), truePeakDbtp: loudnessFromLog(log).truePeakDbtp };
   }
 
   async inspect(file: string, sections: readonly QaSection[], truePeakCeilingDbtp: number): Promise<MixQa> {

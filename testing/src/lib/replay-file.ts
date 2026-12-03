@@ -46,6 +46,7 @@ export function parseReplay(file: Buffer): ParsedReplay {
   let headerSeen = false;
   while (offset < body.length) {
     const { value: length, next } = readVarint(body, offset);
+    if (next + length > body.length) throw new Error("the replay ends inside a frame");
     const frame = fromBinary(ReplayFrameSchema, body.subarray(next, next + length));
     offset = next + length;
     parsed.frameCount++;

@@ -33,6 +33,25 @@ export function errnoCode(error: unknown): string | undefined {
   return error instanceof Error && "code" in error && typeof error.code === "string" ? error.code : undefined;
 }
 
+type ProcessProbe = "ours" | "another-user" | "gone";
+
+function probeProcess(pid: number): ProcessProbe {
+  try {
+    process.kill(pid, 0);
+    return "ours";
+  } catch (error) {
+    return errnoCode(error) === "EPERM" ? "another-user" : "gone";
+  }
+}
+
+export function processExists(pid: number): boolean {
+  return probeProcess(pid) !== "gone";
+}
+
+export function ownProcessAlive(pid: number): boolean {
+  return probeProcess(pid) === "ours";
+}
+
 export function readTextFile(file: string): string | null {
   try {
     return readFileSync(file, "utf8");

@@ -14,7 +14,6 @@ async function seedData(t: ScenarioContext, prefix: string): Promise<Seed> {
   await t.bot(bannedPlayer);
   t.quitBot(bannedPlayer);
   await t.consoleExpect(ConsoleCommands.ban(bannedPlayer, "harness persistence"), punishmentIssued("ban", bannedPlayer));
-  await t.sleep(3000);
   return { bannedPlayer, ownerEmail: session.profile.email, minecraftUuid: session.profile.minecraftUuid };
 }
 

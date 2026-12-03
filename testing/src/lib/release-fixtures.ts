@@ -1,8 +1,8 @@
 import { createPrivateKey, createPublicKey, createHash, generateKeyPairSync, sign, type KeyObject } from "node:crypto";
 import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join, posix } from "node:path";
+import { z } from "zod";
 import { runInJdkContainer } from "./jdk-container";
-import { PANEL_JAVA_VERSION } from "./java-runtime";
 import type { Logger } from "./log";
 import { GRADLE_WRAPPER, REPO_ROOT, UPDATE_FIXTURE_DIR } from "./paths";
 import { runProcess } from "./process";
@@ -156,9 +156,27 @@ async function manifestArtifact(path: string, file: string): Promise<{ file: str
   return { file, sha256: await sha256OfFile(path), size: statSync(path).size };
 }
 
+const RELEASE_CONTRACT_FILE = "release-contract.json";
+
+const RELEASE_CONTRACT = z.object({
+  minJava: z.number().int(),
+  launcherApi: z.number().int(),
+  embeddedHostApi: z.number().int(),
+});
+
+function releaseContract(fixture: ReleaseFixture): z.infer<typeof RELEASE_CONTRACT> {
+  const file = join(fixture.directory, RELEASE_CONTRACT_FILE);
+  const text = readTextFile(file);
+  if (text === null) throw new Error(`${file} is missing: the ${fixture.version} test release build wrote no release contract`);
+  const parsed = RELEASE_CONTRACT.safeParse(JSON.parse(text));
+  if (!parsed.success) throw new Error(`${file} is not a valid release contract: ${parsed.error.message}`);
+  return parsed.data;
+}
+
 async function signRelease(name: ReleaseName, privateKey: KeyObject): Promise<void> {
   const fixture = releaseFixture(name);
   const { version } = fixture;
+  const contract = releaseContract(fixture);
   const manifest = {
     format: 1,
     product: "modl",
@@ -168,9 +186,9 @@ async function signRelease(name: ReleaseName, privateKey: KeyObject): Promise<vo
     publishedAt: FIXTURE_PUBLISHED_AT,
     critical: false,
     minUpgradeFrom: releaseVersion("base"),
-    minJava: PANEL_JAVA_VERSION,
-    launcherApi: 1,
-    embeddedHostApi: 1,
+    minJava: contract.minJava,
+    launcherApi: contract.launcherApi,
+    embeddedHostApi: contract.embeddedHostApi,
     artifacts: {
       server: await manifestArtifact(fixture.server, `modl-server-${version}.jar`),
       embedded: await manifestArtifact(fixture.embedded, `modl-embedded-${version}.zip`),

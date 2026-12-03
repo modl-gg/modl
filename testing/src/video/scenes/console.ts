@@ -31,16 +31,6 @@ export function consoleLine(raw: string, pick: ConsolePick): ConsoleLine {
   return { meta: match?.[1] ?? "", text, highlight, name: pick.name ?? null };
 }
 
-export function consoleRange(lines: readonly LogLine[], from: RegExp, to: RegExp, names: readonly ConsolePick[]): ConsoleLine[] {
-  const start = lines.findIndex((line) => from.test(line.text));
-  const end = lines.findIndex((line, index) => index >= start && to.test(line.text));
-  if (start === -1 || end === -1) throw new Error(`no console lines run from ${from.toString()} to ${to.toString()}`);
-  return lines
-    .slice(start, end + 1)
-    .filter((line) => line.text.trim() !== "")
-    .map((line) => consoleLine(line.text, names.find((pick) => pick.pattern.test(line.text)) ?? { pattern: /./ }));
-}
-
 export function pickConsoleLines(lines: readonly LogLine[], picks: readonly ConsolePick[]): ConsoleLine[] {
   const found = picks.map((pick) => {
     const index = lines.findIndex((line) => pick.pattern.test(line.text));

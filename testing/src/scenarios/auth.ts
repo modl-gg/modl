@@ -3,7 +3,6 @@ import { HttpStatus, apiErrorCode, jsonArray, jsonField, jsonString, type HttpRe
 import {
   HARNESS_OWNER_PASSWORD,
   SignInClient,
-  SignInEndpoints,
   SignInErrors,
   SignInMethods,
   challengeOf,
@@ -62,7 +61,7 @@ export const passwordLogin = defineScenario({
         await ensureOwnerPassword(t, owner);
         const switched = await owner.updateSettings(SignInMethods.password, false);
         t.check("the switch is accepted", switched.status === HttpStatus.ok, { status: switched.status, code: apiErrorCode(switched) });
-        const settings = await t.instance.anonymousSession().request(SignInEndpoints.publicSettings, { auth: "none" });
+        const settings = await t.instance.anonymousSession().request(Endpoints.publicSettings, { auth: "none" });
         t.check("public settings announce password sign-in", jsonString(settings.json, "signInMethod") === SignInMethods.password, settings.json);
       });
 
@@ -83,7 +82,7 @@ export const passwordLogin = defineScenario({
       });
 
       await t.step("email codes are refused while password sign-in is on", async () => {
-        const sent = await t.instance.anonymousSession().request(SignInEndpoints.sendEmailCode, {
+        const sent = await t.instance.anonymousSession().request(Endpoints.sendEmailCode, {
           method: "POST", auth: "none", json: { email: t.instance.ownerEmail },
         });
         t.check("send-email-code answers 409 SIGN_IN_METHOD_DISABLED", sent.status === HttpStatus.conflict
@@ -95,7 +94,7 @@ export const passwordLogin = defineScenario({
         const second = await other.passwordLogin(t.instance.ownerEmail, HARNESS_OWNER_PASSWORD);
         t.require(second.status === HttpStatus.ok, "the second session could not sign in");
         await ensureOwnerPassword(t, owner);
-        const after = await other.request(SignInEndpoints.security);
+        const after = await other.request(Endpoints.security);
         t.check("the second session is gone", after.status === 401, { status: after.status });
       });
 
@@ -199,8 +198,11 @@ export const secondFactorRequired = defineScenario({
       });
 
       await t.step("the owner's own factor cannot be reset from the staff security page", async () => {
-        const listed = await owner.request(SignInEndpoints.staffSecurity);
-        t.check("the staff security list loads", listed.status === HttpStatus.ok, { status: listed.status });
+        const refused = await owner.request(Endpoints.staffSecondFactorReset(await ownerStaffId(t, owner)), "DELETE");
+        t.check("403 OWNER_ACCOUNT_PROTECTED", refused.status === FORBIDDEN && apiErrorCode(refused) === SignInErrors.ownerAccountProtected, outcome(refused));
+        const security = await owner.request(Endpoints.security);
+        t.check("the owner's authenticator is still enabled", security.status === HttpStatus.ok
+          && jsonField(security.json, "totpEnabled") === true, outcome(security));
       });
     } finally {
       await restoreDefaults(t, device);
@@ -221,12 +223,12 @@ function fragmentToken(link: string | null): string | null {
 }
 
 async function announcedMethod(t: ScenarioContext): Promise<string | null> {
-  const result = await t.instance.anonymousSession().request(SignInEndpoints.publicSettings, { auth: "none" });
+  const result = await t.instance.anonymousSession().request(Endpoints.publicSettings, { auth: "none" });
   return jsonString(result.json, "signInMethod");
 }
 
 async function staffIdOf(t: ScenarioContext, owner: SignInClient, email: string): Promise<string | null> {
-  const listed = await owner.request(SignInEndpoints.staffSecurity);
+  const listed = await owner.request(Endpoints.staffSecurity);
   t.require(listed.status === HttpStatus.ok, `the staff security list answered ${listed.status}`);
   const entry = jsonArray(listed.json, "entries").find((candidate) => jsonString(candidate, "email")?.toLowerCase() === email.toLowerCase());
   return jsonString(entry, "staffId");
@@ -235,7 +237,7 @@ async function staffIdOf(t: ScenarioContext, owner: SignInClient, email: string)
 async function ownerStaffId(t: ScenarioContext, owner: SignInClient): Promise<string> {
   const existing = await staffIdOf(t, owner, t.instance.ownerEmail);
   if (existing !== null) return existing;
-  const saved = await t.instance.api(SignInEndpoints.ownProfile, { method: "PATCH", json: { language: "en" } });
+  const saved = await t.instance.api(Endpoints.ownProfile, { method: "PATCH", json: { language: "en" } });
   t.require(saved.status === HttpStatus.ok, `saving the owner's profile answered ${saved.status}`);
   const created = await staffIdOf(t, owner, t.instance.ownerEmail);
   t.require(created !== null, "the owner has no staff id");
@@ -279,10 +281,10 @@ export const setupPasswordClaim = defineScenario({
       });
 
       await t.step("the owner signs out and back in with the password", async () => {
-        const signedOut = await t.instance.api(SignInEndpoints.logout, { method: "POST" });
+        const signedOut = await t.instance.api(Endpoints.logout, { method: "POST" });
         t.check("the sign-out is accepted", signedOut.status === HttpStatus.ok || signedOut.status === HttpStatus.noContent, outcome(signedOut));
         t.instance.http.clearSession();
-        const login = await t.instance.api(SignInEndpoints.passwordLogin, {
+        const login = await t.instance.api(Endpoints.passwordLogin, {
           method: "POST",
           json: { email: t.instance.ownerEmail, password: HARNESS_OWNER_PASSWORD },
         });
@@ -293,7 +295,7 @@ export const setupPasswordClaim = defineScenario({
       await t.step("a login code is neither sent nor printed", async () => {
         const notices = t.env.log(t.noticeServer);
         const since = await notices.mark();
-        const sent = await t.instance.anonymousSession().request(SignInEndpoints.sendEmailCode, {
+        const sent = await t.instance.anonymousSession().request(Endpoints.sendEmailCode, {
           method: "POST", auth: "none", json: { email: t.instance.ownerEmail },
         });
         t.check("409 SIGN_IN_METHOD_DISABLED", sent.status === HttpStatus.conflict && apiErrorCode(sent) === SignInErrors.methodDisabled, outcome(sent));
@@ -331,10 +333,10 @@ export const passwordStaff = defineScenario({
         t.require(invited.status === HttpStatus.created, `the invitation answered ${invited.status}`);
         const token = queryToken(jsonString(jsonArray(invited.json, "inviteLinks")[0], "url"));
         t.require(token !== null, "the invitation has no link");
-        const inspected = await staff.request(SignInEndpoints.invitationInspect, "POST", { token });
+        const inspected = await staff.request(Endpoints.invitationInspect, "POST", { token });
         t.check("the invitation names the address and asks for a password", inspected.status === HttpStatus.ok
           && jsonString(inspected.json, "email") === email && jsonString(inspected.json, "method") === SignInMethods.password, outcome(inspected));
-        const accepted = await staff.request(SignInEndpoints.invitationAccept, "POST", { token, password: STAFF_PASSWORD });
+        const accepted = await staff.request(Endpoints.invitationAccept, "POST", { token, password: STAFF_PASSWORD });
         t.check("accepting issues a session key", accepted.status === HttpStatus.ok && issuedSessionKey(accepted) !== null, outcome(accepted));
         const id = await staffIdOf(t, owner, email);
         cleanup.staffId = id;
@@ -344,36 +346,36 @@ export const passwordStaff = defineScenario({
 
       await t.step("staff can manage neither sign-in settings nor other accounts' credentials", async () => {
         const refusals = {
-          list: await staff.request(SignInEndpoints.staffSecurity),
-          reset: await staff.request(SignInEndpoints.staffPasswordReset(staffId), "POST"),
-          settings: await staff.request(SignInEndpoints.signInSettings),
+          list: await staff.request(Endpoints.staffSecurity),
+          reset: await staff.request(Endpoints.staffPasswordReset(staffId), "POST"),
+          settings: await staff.request(Endpoints.signInSettings),
         };
         for (const [name, refused] of Object.entries(refusals)) t.check(`${name} is 403`, refused.status === FORBIDDEN, outcome(refused));
       });
 
       await t.step("the owner's own account cannot get a reset link", async () => {
-        const refused = await owner.request(SignInEndpoints.staffPasswordReset(await ownerStaffId(t, owner)), "POST");
+        const refused = await owner.request(Endpoints.staffPasswordReset(await ownerStaffId(t, owner)), "POST");
         t.check("403 OWNER_ACCOUNT_PROTECTED", refused.status === FORBIDDEN && apiErrorCode(refused) === SignInErrors.ownerAccountProtected, outcome(refused));
       });
 
       await t.step("a reset link works once and ends the old sessions", async () => {
-        const created = await owner.request(SignInEndpoints.staffPasswordReset(staffId), "POST");
+        const created = await owner.request(Endpoints.staffPasswordReset(staffId), "POST");
         const token = fragmentToken(jsonString(created.json, "url"));
         t.require(created.status === HttpStatus.ok && token !== null, `the reset link answered ${created.status}`);
         const { client: visitor } = freshClient(t);
-        const used = await visitor.request(SignInEndpoints.passwordReset, "POST", { token, password: STAFF_RESET_PASSWORD });
+        const used = await visitor.request(Endpoints.passwordReset, "POST", { token, password: STAFF_RESET_PASSWORD });
         t.check("the link sets the password", used.status === HttpStatus.ok && issuedSessionKey(used) === null, { ...outcome(used), sessionKeyIssued: issuedSessionKey(used) !== null, body: used.json });
-        const reused = await visitor.request(SignInEndpoints.passwordReset, "POST", { token, password: STAFF_RESET_PASSWORD });
+        const reused = await visitor.request(Endpoints.passwordReset, "POST", { token, password: STAFF_RESET_PASSWORD });
         t.check("a second use is 400 RESET_LINK_INVALID", reused.status === HttpStatus.badRequest
           && apiErrorCode(reused) === SignInErrors.resetLinkInvalid, outcome(reused));
-        const old = await staff.request(SignInEndpoints.security);
+        const old = await staff.request(Endpoints.security);
         t.check("the old session is gone", old.status === HttpStatus.unauthorized, outcome(old));
         const login = await visitor.passwordLogin(email, STAFF_RESET_PASSWORD);
         t.check("the new password signs in", login.status === HttpStatus.ok && issuedSessionKey(login) !== null, outcome(login));
       }, { timeoutMs: RATE_LIMITED_STEP_TIMEOUT_MS });
     } finally {
       if (cleanup.staffId !== null) {
-        const removed = await owner.request(SignInEndpoints.staffMember(cleanup.staffId), "DELETE");
+        const removed = await owner.request(Endpoints.staffMember(cleanup.staffId), "DELETE");
         t.evidence("remove the invited staff member", outcome(removed));
       }
       await restoreDefaults(t, null);
@@ -410,7 +412,7 @@ export const passwordRestart = defineScenario({
         t.require(challenge !== null && device !== null, "the password sign-in was not challenged");
         const completed = await client.completeSecondFactor(challenge, await device.nextCode());
         t.check("the authenticator completes the sign-in", completed.status === HttpStatus.ok && issuedSessionKey(completed) !== null, outcome(completed));
-        const security = await client.request(SignInEndpoints.security);
+        const security = await client.request(Endpoints.security);
         t.check("the account still has its password and authenticator", jsonField(security.json, "hasPassword") === true
           && jsonField(security.json, "totpEnabled") === true, outcome(security));
         t.check("the recovery codes are still there", jsonField(security.json, "recoveryCodesRemaining") === RECOVERY_CODE_COUNT, outcome(security));

@@ -19,6 +19,18 @@ function numberAfter(text: string, pattern: RegExp, what: string): number {
   return value;
 }
 
+export function loudnessFromLog(log: string): Loudness {
+  const tail = log.slice(log.lastIndexOf("Summary:"));
+  const end = tail.indexOf("\n[");
+  const summary = end === -1 ? tail : tail.slice(0, end);
+  return {
+    integratedLufs: numberAfter(summary, /I:\s+(-?[\d.]+) LUFS/, "integrated loudness"),
+    rangeLu: numberAfter(summary, /LRA:\s+(-?[\d.]+) LU/, "loudness range"),
+    truePeakDbtp: numberAfter(summary, /True peak:\s+Peak:\s+(-?[\d.]+|-inf) dBFS/, "true peak"),
+    summary: summary.trim(),
+  };
+}
+
 export class MediaProbe {
   private readonly ffmpeg: Ffmpeg;
 
@@ -28,16 +40,8 @@ export class MediaProbe {
 
   async loudness(file: string, range: Interval | null = null): Promise<Loudness> {
     const window = range === null ? [] : ["-ss", range.start.toFixed(3), "-t", (range.end - range.start).toFixed(3)];
-    const log = await this.ffmpeg.measure([...window, "-i", this.ffmpeg.path(file), "-af", "ebur128=peak=true", "-f", "null", "-"]);
-    const tail = log.slice(log.lastIndexOf("Summary:"));
-    const end = tail.indexOf("\n[");
-    const summary = end === -1 ? tail : tail.slice(0, end);
-    return {
-      integratedLufs: numberAfter(summary, /I:\s+(-?[\d.]+) LUFS/, "integrated loudness"),
-      rangeLu: numberAfter(summary, /LRA:\s+(-?[\d.]+) LU/, "loudness range"),
-      truePeakDbtp: numberAfter(summary, /True peak:\s+Peak:\s+(-?[\d.]+|-inf) dBFS/, "true peak"),
-      summary: summary.trim(),
-    };
+    const log = await this.ffmpeg.measure([...window, "-i", this.ffmpeg.path(file), "-map", "0:a", "-af", "ebur128=peak=true", "-f", "null", "-"]);
+    return loudnessFromLog(log);
   }
 
   async peakDb(file: string): Promise<number> {

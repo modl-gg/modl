@@ -104,7 +104,7 @@ The `setup-*` scenarios need a fresh instance in a given setup phase (`setup-wiz
 | `mute-chat` | standalone, network, remote | console mute blocks chat for other players, unmute restores it |
 | `gui` | standalone, network, network-bungee, remote | `/standing`, `/report` and `/punish` menus open, render items and react to clicks |
 | `report` | standalone, network, remote | report through the menus, ticket id in chat, the linked owner online in game gets the report alert, ticket visible through the panel API |
-| `alts` | standalone, network, remote | two accounts from one address listed by `/alts -p` |
+| `alts` | standalone, network, remote | two accounts from one public address listed by `/alts -p`, two from one private address not listed |
 | `replay` | standalone, network, network-bungee, remote (every line) | builds the replay reference scene (`fixtures/replay-scene/`, legacy 64 blocks higher), records a player who watches a second player, a summoned zombie, a dropped item, a placed and broken block and chat, captures it from the console, reads the metadata and the file through `GET /v1/panel/replays/<id>` and `/file` (both 401 without a session, the file `no-store`), parses the v5 file with the generated TS proto (`src/lib/replay-file.ts`) and asserts every scene block's name and properties, entities, equipment, player names, event order and the overworld height; on 1.18+ also a nether run (min y 0, height 256). A share link created through the API opens the metadata and the identical file logged out (ranges answered, two views counted) and answers 404 `REPLAY_SHARE_NOT_FOUND` after it is revoked. On standalone and network (where the scene is on survival and the commands run on the proxy console) the panel settings switch replays off (`/replay record` refused, the connected servers list reports replays inactive) and back on for on-demand recording only (record every player and record at flags off, restored afterwards) without a restart, no storage URL serves the stored replay file (404), `/replay status` shows nothing recorded, `/replay record` starts the recording and the status names `/replay record` and the memory, and `/replay stop` ends it at the end. Files land in `reports/replays/` |
 | `replay-load` | standalone, remote (latest, 1.21, folia) | 30 players spread to fresh chunks and gather, first with replays off, then with every player auto-recorded (server restarted between); average MSPT grows by at most 5 percent of a 50 ms tick (2.5 ms), 20 TPS, resident memory growth within the replay budget, and a replay captured under load |
 | `network-members` | network, network-bungee | `mode: behind-proxy` auto-detection, both servers listed as members linked to the hub (`GET /v1/panel/servers/connected`), `/proxycmd modl import litebans` refused, `/target` across servers in staff mode, hotbar vanish as a staff action, freeze within 5 seconds (latency recorded), a replay captured on survival through the hub and uploaded by survival, a stat wipe (1 minute `-stat-wipe` ban, rejoin, `Executed 1 stat-wipe command(s)` on a member, `statWipeCompleted` on the punishment) |
@@ -168,6 +168,10 @@ for line in latest 1.21 folia; do
   for topology in standalone network remote; do
     npm run scenario -- setup-no-console --up "$topology" --line "$line" --defer-setup --down
     npm run scenario -- setup-config-claim --up "$topology" --line "$line" --defer-setup --admin-email owner@modl.test --down
+    npm run scenario -- setup-password-claim --up "$topology" --line "$line" --defer-setup --down
+  done
+  for topology in standalone remote; do
+    npm run scenario -- hosted-import --up "$topology" --line "$line" --defer-setup --down
   done
 done
 npm run scenario -- all --up network-bungee --line legacy --down
@@ -271,9 +275,10 @@ npm run serve                           # keep the seeded panel up (owner@modl.t
 npm run verify                          # the gates for the uncommitted changes (add --e2e for the quick matrix)
 ```
 
-- Matrix jobs run with `--fresh --down --retry-failed`; each lane (`MODL_TEST_LANE`) keeps its state in `runtime-lanes/<lane>/`. A scenario that only passes on its second attempt is listed as flaky. The summary is `reports/matrix/<time>/summary.md`.
+- Matrix jobs run with `--fresh --down --retry-failed`; each lane (`MODL_TEST_LANE`) keeps its state in `runtime-lanes/<lane>/`. A scenario that only passes on its second attempt is listed as flaky. A job that is interrupted, runs past 60 minutes, or exits non-zero counts as failed. Ctrl-C, SIGTERM, or SIGHUP stops the running jobs and starts no further job; the jobs not started are listed as such and fail the matrix. The summary is `reports/matrix/<time>/summary.md`.
 - Screenshots run beside any topology (compose project `modl-shots`, port 18130 or the next free one). The panel's clock is faked with libfaketime, so every run starts at the same virtual time, and the data is a snapshot of `src/seed/dataset.ts` played through the real API over 30 virtual days (cached in `.shots/datasets/`, rebuilt when the seed, the SQLite migrations or the version change, or with `--rebuild-dataset`). Baselines live in `.shots/baseline/` and change only through Approve (or `--baseline`). Comments from the review page are collected in `reports/review/feedback.md`. `--only <id>` captures matching screens, `--check` only reports render problems.
 - Flows write `reports/flows/<time>/flows.md` with a screenshot of every failure.
+- Verify maps every changed path to its gates: `lombok.config` and the Gradle wrapper run the full Java build, the Docker files (`Dockerfile`, `.dockerignore`, both compose files, and `.github/scripts/image-smoke.sh`) run the image build and smoke, and a path no gate covers (workflows, `dev/`, and other repository files) is reported and leaves the diff unverified.
 
 ## Seed data for the dev backend
 
@@ -283,7 +288,7 @@ npm run seed -- --replace               # the same, moving the existing dev/.dat
 npm run seed -- --live                  # add the sample data to the running dev backend at the current time
 ```
 
-`npm run seed` plays the dataset of `src/seed/dataset.ts` (the example player byteful and 40 seed players with logins and shared addresses for alt links, chat logs, manual and severity punishments issued by the console, player notes, tickets, staff replies, and an appeal) through the real API over the 30 days before now, against `dist/modl-server-<v>.jar` under the screenshot pipeline's faked clock (compose project `modl-shots`, so not while `npm run shots` or `npm run serve` runs; it needs Docker and `./gradlew dist`), and installs the resulting SQLite database and storage (with its `.meta` records) as `dev/.data`, so first joins, punishments, tickets, and charts spread over a month and continue at real time when `dev/server.sh` starts. It refuses while anything listens on port 18080 and while `dev/.data` holds data, unless `--replace` is given, which moves that data to `.seed/dev-backups/<time>/` (the newest 3 are kept). The seeded instance is set up with the owner `owner@modl.test` (sign in at `http://localhost:3000` with the email code the `dev/server.sh` log prints) and its own API key, so a Minecraft server connected to the previous dev data needs the new key. `--live` keeps the old behavior: it posts the minecraft API part of the dataset to the running backend with every timestamp at the current time; the API key is read from `dev/.data/database/modl.db` with `sqlite3`; set `MODL_SEED_URL` and `MODL_SEED_API_KEY` for another backend. A rerun with `--live` adds more punishments, notes, and tickets.
+`npm run seed` plays the dataset of `src/seed/dataset.ts` (the example player byteful and 40 seed players with logins and shared addresses for alt links, chat logs, manual and severity punishments issued by the console, player notes, tickets, staff replies, and an appeal) through the real API over the 30 days before now, against `dist/modl-server-<v>.jar` under the screenshot pipeline's faked clock (compose project `modl-shots`, so not while `npm run shots` or `npm run serve` runs; it needs Docker and `./gradlew dist`), and installs the resulting SQLite database and storage (with its `.meta` records) as `dev/.data`, so first joins, punishments, tickets, and charts spread over a month and continue at real time when `dev/server.sh` starts. It refuses while anything listens on port 18080 and while `dev/.data` holds data, unless `--replace` is given, which moves that data to `.seed/dev-backups/<time>/` (the newest 3 are kept). The seeded instance is set up with the owner `owner@modl.test` (sign in at `http://localhost:3000` with the email code the `dev/server.sh` log prints) and its own API key, so a Minecraft server connected to the previous dev data needs the new key. `--live` keeps the old behavior: it posts the minecraft API part of the dataset to the running backend with every timestamp at the current time; the API key is read from `dev/.data/database/modl.db` with `sqlite3`; set `MODL_SEED_URL` and `MODL_SEED_API_KEY` for another backend (both are refused without `--live`). A rerun with `--live` adds more punishments, notes, and tickets.
 
 ## Wiki videos
 
@@ -341,14 +346,24 @@ testing/
   src/botd.ts                 bot daemon behind the CLI bot commands
   src/lib/                    artifacts, docker, topologies, consoles and logs, console policy, panel client, bots
   src/lib/contract.ts         product contract the harness relies on: console lines, commands, endpoints
+  src/lib/setup-choices.ts    setup steps and the choices the harness makes in the wizard (part of the screenshot dataset key)
   src/scenarios/              scenario framework and scenarios
   fixtures/litebans/          LiteBans stand-in plugin, a standalone Gradle build on the repository's build-logic
+  fixtures/hosted-import/     raw BSON audit line for hosted-import and GenerateBsonLines.java, which writes it and the backend hosted-import goldens
   src/devnet/                 the permanent dev network (npm run dev)
   src/video/                  wiki video recorder: studio (screencast, cursor and labels), footage (real client window and screen recording), scenes, scripts per video, ffmpeg composer, manifest
   .cache/                     pinned server jars, the pre-patched Paper bundle and the console leak index
   runtime/                    state, and per topology and line the compose file and server directories
   reports/                    scenario reports and archived console logs
   .dev/                       the dev network: state, compose file, server folders (worlds, plugins, panel data)
+```
+
+`fixtures/hosted-import/GenerateBsonLines.java` writes `backend/src/test/resources/golden/hosted-import/form-a.ndjson`, `form-b.ndjson`, `form-b-only.ndjson`, and `fixtures/hosted-import/form-b-audit.ndjson`. Run it from `selfhost/` with Java 21 or newer and `org.mongodb:bson` 5.6.1 (later versions write `form-a.ndjson` differently, for example `1.5E+20` for `1.5E20`), then check that `git diff` shows only the intended change and run the golden test:
+
+```sh
+curl -fsSLo /tmp/bson-5.6.1.jar https://repo1.maven.org/maven2/org/mongodb/bson/5.6.1/bson-5.6.1.jar
+java -cp /tmp/bson-5.6.1.jar testing/fixtures/hosted-import/GenerateBsonLines.java .
+./gradlew :backend:test -Pmodl.skipPanel=true --tests 'gg.modl.backend.hostedimport.archive.OrgBsonGoldenTest'
 ```
 
 `npm run check` (type-check and ESLint) is the gate for changes here.

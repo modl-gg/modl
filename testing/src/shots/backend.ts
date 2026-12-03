@@ -107,12 +107,12 @@ export class ShotsBackend {
     this.logger = logger;
   }
 
-  static async open(logger: Logger): Promise<ShotsBackend> {
+  static async open(logger: Logger, preferredPort: number | null = null): Promise<ShotsBackend> {
     if ((await containerState(CONTAINER)).status === "running") {
       throw new Error(`a screenshot panel is already running (${CONTAINER}, for example npm run serve); stop it first`);
     }
     await compose(PROJECT, SHOTS_COMPOSE_FILE, ["down", "--volumes", "--timeout", "30"], { allowFailure: true, timeoutMs: 120_000 });
-    return new ShotsBackend(await nearestFreePort(PREFERRED_PORT, new Set()), logger);
+    return new ShotsBackend(await nearestFreePort(preferredPort ?? PREFERRED_PORT, new Set()), logger);
   }
 
   get baseUrl(): string {

@@ -37,6 +37,8 @@ export const ConsolePatterns = {
     /Could not remove the old copies in (?:S3|local) storage: .+\. Open Panel > Settings > System > Storage to try again\.|Removing the old copies of the uploaded files failed\. Open Panel > Settings > System > Storage to try again\./,
   storagePanelChoiceKept:
     /MODL_STORAGE selects (?:S3|local) storage, but files uploaded earlier are still in the storage chosen in the panel\. They stay readable from there; to move them, remove MODL_STORAGE, move the files in Panel > Settings > System > Storage, then set it again\./,
+  storageVersioningUnknown:
+    /modl cannot read the versioning state of the S3 bucket \S+; deleted files may remain as old versions\. Allow s3:GetBucketVersioning for the modl keys\./,
   tunnelConnected: /Cloudflare Tunnel connected: https:\/\/\S+/,
   tunnelNotConnected:
     /Cloudflare Tunnel is not connected after 1 minute\. Check the tunnel token \(MODL_TUNNEL_TOKEN or connection\.yml embedded\.tunnel\.token\) and that this host allows outbound connections to Cloudflare on port 7844; modl keeps retrying\./,
@@ -54,6 +56,13 @@ export const ConsolePatterns = {
   memberModeDetected: /Proxy forwarding is enabled on this server \([^)]*\), so \S+ was created with mode: behind-proxy\./,
   networkProxyCommandRunning: /\[network\] Running \/(\S+) for (\S+) console/,
   statWipeExecuted: /Executed (\d+) stat-wipe command\(s\) for (\w+) \(punishment: ([\w-]+)\)/,
+  statWipeCommandRefused: /Stat-wipe command '.+' is unknown or was refused; check stat-wipe-commands in server-features\.yml/,
+  statWipeNotDone:
+    /\[stat-wipe\] (?:Failed for \S+, will retry at the player's next login|Failed to acknowledge for \S+: |Skipped a stat wipe with an invalid player (?:id|name or punishment id from the modl network))|Refused a stat wipe(?: without a punishment id|: the player name is not safe to put in a console command)|No stat-wipe-commands configured/,
+  realtimeHandshakeTimeout: /\[Realtime\] No answer from the backend within \d+s; reconnecting/,
+  commandTaskRefused: /Refused a command task because all \d+ async command threads and \d+ queue slots are busy\./,
+  syncRefreshFailed: /Failed to refresh punishment types: |(?:Staff permissions|Punishment types) refresh could not start: /,
+  moderationReconcilerStopTimeout: /\[server-features\] The moderation reconciler did not stop within \d+ seconds/,
   statWipeRelog: /Your statistics are being reset pursuant to a recently expired ban/,
   networkUnknownServerName: /\[network\] .+ is not a server name in the proxy config/,
   networkRefusedStaffAction: /\[network\] Refused a staff action from /,
@@ -96,10 +105,14 @@ export const ConsolePatterns = {
     /A restore of .+ stopped before it finished replacing the uploaded files, so the database and the uploaded files may not match\. Stop modl and run the same restore again, or delete .+ to keep both as they are\./,
   databaseNotIncremental:
     /The database file does not return freed space to the disk\. Restore it from a nightly backup with `restore --input` to convert it\./,
+  settingsUnreadable:
+    /The stored \S+ settings cannot be read by this version of modl, so they show their defaults and cannot be changed\. Start the modl version that saved them, or restore a backup\./,
   sqliteNativeAccessWarning:
     /WARNING: (?:A restricted method in java\.lang\.System has been called|java\.lang\.System::load has been called by org\.sqlite\.SQLiteJDBCLoader in an unnamed module.*|Use --enable-native-access=ALL-UNNAMED to avoid a warning for callers in this module|Restricted methods will be blocked in a future release unless native access is enabled)/,
   importUnreadablePlayer: new RegExp(`${IMPORT_SOURCE} import could not read player \\S+: `),
   replayLink: /\/replay\?id=([A-Za-z0-9_-]+)/,
+  anticheatTicketFailed: /\[anticheat\] (?:Failed to create|Error creating) report ticket: /,
+  replayNotDelivered: /\[replay\] (?:No replay of .+ was captured: |Replay upload failed for .+: |The replay of .+ was not (?:uploaded: |captured: the replay uploader is not connected))/,
 } as const;
 
 export const HostedImportEndpoints = {
@@ -173,6 +186,7 @@ export const ImportMessages = {
 export const HostedImportMessages = {
   started: /Importing data from modl\.gg\. Bans and mutes take effect as they are imported\./,
   resumed: /Resuming the import from modl\.gg after a restart\./,
+  waiting: /The import from modl\.gg is waiting: .+\. modl keeps trying for up to \d+ minutes\./,
   paused: /The import from modl\.gg paused: .+\. Open \S+ to resume it\./,
   finished: /The import from modl\.gg finished: (\d+) players, (\d+) punishments, (\d+) tickets, and (\d+) files\. See the report at \S+\./,
 } as const;
@@ -242,8 +256,8 @@ export const DatabaseMoveEnums = {
 
 export const CompatibilityMessages = {
   mismatch: /This plugin is modl \S+, but the modl server at \S+ runs .+\./,
-  pluginOlder: /Update the modl plugin to \S+\.x on this server and restart it\./,
-  serverOlder: /Update the modl server to \S+\.x\. modl reconnects on its own afterwards\./,
+  pluginOlder: /Update the modl plugin to (?:\d+\.\d+\.x|\d+\.\d+\.\d+-[0-9A-Za-z.]+) on this server and restart it\./,
+  serverOlder: /Update the modl server to (?:\d+\.\d+\.x|\d+\.\d+\.\d+-[0-9A-Za-z.]+)\. modl reconnects on its own afterwards\./,
   unknown: /Run the same MAJOR\.MINOR version of modl on both sides\./,
   acceptedAgain: /The modl server accepts this plugin again\./,
   playerRefusal: /being updated/i,
@@ -428,6 +442,7 @@ export const Endpoints = {
   serverKey: (id: string) => `/v1/panel/settings/server-keys/${encodeURIComponent(id)}`,
   minecraftStartup: "/v2/minecraft/startup",
   minecraftSyncV3: "/v3/minecraft/players/sync",
+  minecraftPlayerLogin: "/v1/minecraft/players/login",
   generalSettings: "/v1/panel/settings/general",
   playerAddressSettings: "/v1/panel/settings/player-addresses",
   webhookSettings: "/v1/panel/settings/webhooks",
@@ -443,6 +458,24 @@ export const Endpoints = {
   sendEmailCode: "/v1/panel/auth/send-email-code",
   verifyEmailCode: "/v1/panel/auth/verify-email-code",
   profile: "/v1/panel/auth/me",
+  ownProfile: "/v1/panel/auth/profile",
+  ownPassword: "/v1/panel/auth/password",
+  passwordLogin: "/v1/panel/auth/password/login",
+  passwordReset: "/v1/panel/auth/password/reset",
+  secondFactor: "/v1/panel/auth/sign-in/second-factor",
+  security: "/v1/panel/auth/security",
+  totp: "/v1/panel/auth/totp",
+  totpConfirm: "/v1/panel/auth/totp/confirm",
+  totpDisable: "/v1/panel/auth/totp/disable",
+  logout: "/v1/panel/auth/logout",
+  signInSettings: "/v1/panel/settings/sign-in",
+  publicSettings: "/v1/public/settings",
+  staffSecurity: "/v1/panel/staff-security",
+  staffPasswordReset: (staffId: string) => `/v1/panel/staff-security/${encodeURIComponent(staffId)}/password-reset`,
+  staffSecondFactorReset: (staffId: string) => `/v1/panel/staff-security/${encodeURIComponent(staffId)}/second-factor`,
+  staffMember: (staffId: string) => `/v1/panel/staff/${encodeURIComponent(staffId)}`,
+  invitationInspect: "/v1/public/staff/invitations/inspect",
+  invitationAccept: "/v1/public/staff/invitations/accept",
   consumeLoginLink: "/v1/panel/auth/link",
   minecraftLink: "/v1/panel/account/minecraft-link",
   revealApiKey: "/v1/panel/settings/api-keys/panel/reveal",
@@ -540,8 +573,6 @@ export const RECORD_EVERY_PLAYER: ReplaySettings = {
   anticheatName: "Anti-cheat",
 };
 
-export const SETUP_REPLAY_CHOICE: Partial<ReplaySettings> = { enabled: false, anticheatIntegration: false };
-
 export const ReplayErrors = {
   shareNotFound: "REPLAY_SHARE_NOT_FOUND",
   notChosen: "SETUP_REPLAYS_NOT_CHOSEN",
@@ -550,27 +581,6 @@ export const ReplayErrors = {
 export const ReplayShareExpiries = { sevenDays: "REPLAY_SHARE_EXPIRY_SEVEN_DAYS" } as const;
 
 export const REPLAY_FILE_MAGIC = "MODL";
-
-export const SETUP_STEPS = [
-  "account",
-  "import",
-  "identity",
-  "address",
-  "email",
-  "servers",
-  "minecraft-account",
-  "staff",
-  "player-addresses",
-  "ai",
-  "replays",
-  "content",
-] as const;
-
-export type SetupStep = (typeof SETUP_STEPS)[number];
-
-export function setupStepEnum(step: SetupStep): string {
-  return `SETUP_STEP_${step.toUpperCase().replace(/-/g, "_")}`;
-}
 
 export const SetupStepStatuses = {
   pending: "SETUP_STEP_STATUS_PENDING",

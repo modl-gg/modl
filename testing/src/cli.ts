@@ -2,7 +2,7 @@ import { z } from "zod";
 import { artifactStatuses, ensureArtifacts, ARTIFACT_IDS } from "./lib/artifacts";
 import { BOT_ACTIONS } from "./lib/bots/actions";
 import { CancelledError } from "./lib/cancellation";
-import { flagNumber, flagSet, flagText, parseArgs, printOut, type ParsedArgs } from "./lib/cli-args";
+import { flagPositiveInteger, flagSet, flagText, parseArgs, printOut, type ParsedArgs } from "./lib/cli-args";
 import { botDaemonStatus, botRequest, stopBotDaemon } from "./lib/bots/daemon-client";
 import { Environment } from "./lib/environment";
 import { down, status, up } from "./lib/lifecycle";
@@ -17,7 +17,7 @@ import { isMatrixTier, MATRIX_TIERS, runMatrix } from "./matrix";
 
 const logger = createLogger("modl-testing");
 
-const BOOLEAN_FLAGS = new Set(["fresh", "keep-data", "down", "since-mark", "without-proxy-packetevents", "defer-setup", "update-fixture", "file", "help", "retry-failed"]);
+const BOOLEAN_FLAGS = new Set(["fresh", "keep-data", "down", "since-mark", "without-proxy-packetevents", "defer-setup", "update-fixture", "file", "help", "retry-failed", "real-client"]);
 
 function upRequestFrom(flags: ParsedArgs["flags"]): Omit<UpRequest, "topology"> {
   return {
@@ -52,10 +52,18 @@ class SignalInterruption extends CancelledError {
   }
 }
 
+const REPEAT_SIGNAL_WINDOW_MS = 1_000;
+
 function interruptOnSignal(interruption: AbortController): () => void {
+  let firstSignalAt: number | null = null;
   const handler = (signal: NodeJS.Signals) => {
-    if (interruption.signal.aborted) process.exit(new SignalInterruption(signal).exitCode);
-    logger.warn(`${signal} received: stopping and tearing the environment down (send it again to exit at once)`);
+    const now = Date.now();
+    if (firstSignalAt !== null) {
+      if (now - firstSignalAt >= REPEAT_SIGNAL_WINDOW_MS) process.exit(new SignalInterruption(signal).exitCode);
+      return;
+    }
+    firstSignalAt = now;
+    logger.warn(`${signal} received: stopping and tearing the environment down (send it again at least ${String(REPEAT_SIGNAL_WINDOW_MS / 1_000)} s later to exit at once)`);
     interruption.abort(new SignalInterruption(signal));
   };
   process.on("SIGINT", handler);
@@ -75,6 +83,7 @@ Environment
      [--backend jar|compose] [--without-proxy-packetevents] [--java <feature version, at least the line's>]
      [--defer-setup]                    leave the claim (or owner sign-in) to a scenario or the panel; see connect
      [--update-fixture]                 build and sign test releases and add their mirror; the update scenarios need it
+     [--real-client]                    add ViaVersion and ViaBackwards to the standalone Paper for a newer real client
   lines                                 platform lines: pins, Java, topologies and the scenarios that apply
   down [--keep-data]                    stop everything, verify nothing is left (data removed unless --keep-data)
   status | doctor
@@ -210,7 +219,7 @@ async function main(argv: readonly string[]): Promise<number> {
       out(
         await env.console(flagText(flags, "server")).run(rest.join(" "), {
           expect: expect ? new RegExp(expect, "i") : undefined,
-          timeoutMs: flagNumber(flags, "timeout"),
+          timeoutMs: flagPositiveInteger(flags, "timeout"),
         }),
       );
       return 0;
@@ -226,7 +235,7 @@ async function main(argv: readonly string[]): Promise<number> {
       const level = flagText(flags, "level");
       const lines = await queryLogs(env, {
         server: rest[0] ?? env.state.coreServer,
-        tail: flagNumber(flags, "tail"),
+        tail: flagPositiveInteger(flags, "tail"),
         grep: flagText(flags, "grep"),
         sinceMark: flagSet(flags, "since-mark"),
         level: level === "warn" || level === "error" ? level : undefined,
@@ -289,7 +298,7 @@ async function main(argv: readonly string[]): Promise<number> {
     case "matrix": {
       const tier = flagText(flags, "tier") ?? "quick";
       if (!isMatrixTier(tier)) throw new Error(`--tier must be one of ${MATRIX_TIERS.join(", ")}`);
-      const report = await runMatrix(tier, flagNumber(flags, "lanes") ?? 2, logger);
+      const report = await runMatrix(tier, flagPositiveInteger(flags, "lanes") ?? 2, logger);
       out(report);
       return report.ok ? 0 : 1;
     }

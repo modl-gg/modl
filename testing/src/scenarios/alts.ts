@@ -1,8 +1,15 @@
-import { ConsoleCommands } from "../lib/contract";
+import { randomInt } from "node:crypto";
+import { ConsoleCommands, Endpoints } from "../lib/contract";
+import { HttpStatus } from "../lib/http";
+import { offlineUuid } from "../lib/util";
 import { defineScenario, type ScenarioContext } from "./framework";
 
 const PAGE_FOOTER = /Page (\d+)\/(\d+)/i;
 const NO_ALTS = /No linked accounts/i;
+
+function freshPublicAddress(): string {
+  return `81.${String(randomInt(1, 255))}.${String(randomInt(1, 255))}.${String(randomInt(1, 255))}`;
+}
 
 async function altPages(t: ScenarioContext, player: string): Promise<string[]> {
   const ending = new RegExp(`${PAGE_FOOTER.source}|${NO_ALTS.source}`, "i");
@@ -15,25 +22,49 @@ async function altPages(t: ScenarioContext, player: string): Promise<string[]> {
   return lines;
 }
 
+function lists(lines: readonly string[], player: string): boolean {
+  return lines.some((line) => line.toLowerCase().includes(player.toLowerCase()));
+}
+
+async function loginThroughApi(t: ScenarioContext, player: string, ip: string): Promise<void> {
+  const result = await t.instance.apiWithCredentials(Endpoints.minecraftPlayerLogin, {
+    method: "POST",
+    auth: "api-key",
+    json: { minecraftUUID: offlineUuid(player), username: player, ip },
+  });
+  t.check(`the first login of ${player} creates the player`, result.status === HttpStatus.created, { status: result.status, body: result.text });
+}
+
 export const alts = defineScenario({
   name: "alts",
-  description: "two accounts joining from the same IP are linked as alts and listed by /alts",
+  description: "accounts sharing a public address are listed as alts by /alts, accounts sharing a private address are not",
   topologies: ["standalone", "network", "remote"],
   async run(t: ScenarioContext) {
     const first = t.playerName("AltA");
     const second = t.playerName("AltB");
-    await t.step("both accounts join from the same address", async () => {
+    const publicFirst = t.playerName("AltC");
+    const publicSecond = t.playerName("AltD");
+
+    await t.step("both accounts join from the same private address", async () => {
       await t.bot(first);
       await t.bot(second);
     });
 
-    await t.step("console /alts lists the second account for the first", async () => {
-      let listed = false;
-      for (let attempt = 0; attempt < 5 && !listed; attempt += 1) {
-        await t.sleep(attempt === 0 ? 4000 : 3000);
-        listed = (await altPages(t, first)).some((line) => line.toLowerCase().includes(second.toLowerCase()));
-      }
-      t.check(`${second} is listed as an alt of ${first}`, listed);
+    await t.step("two other accounts log in from the same public address", async () => {
+      const address = freshPublicAddress();
+      await loginThroughApi(t, publicFirst, address);
+      await loginThroughApi(t, publicSecond, address);
+    });
+
+    await t.step("console /alts lists the account that shares the public address", async () => {
+      const lines = await altPages(t, publicFirst);
+      t.check(`${publicSecond} is listed as an alt of ${publicFirst}`, lists(lines, publicSecond), lines);
+    });
+
+    await t.step("console /alts does not list the account that shares only the private address", async () => {
+      const lines = await altPages(t, first);
+      t.check(`${second} is not listed as an alt of ${first}`, !lists(lines, second), lines);
+      t.check(`/alts reports no linked accounts for ${first}`, lines.some((line) => NO_ALTS.test(line)), lines);
     });
   },
 });

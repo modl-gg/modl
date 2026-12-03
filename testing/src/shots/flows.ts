@@ -108,6 +108,14 @@ async function saveSettings(page: Page, context: FlowContext): Promise<void> {
   if (outcome !== null) throw new Error(`the save was refused: ${outcome.replace(/\s+/g, " ").trim()}`);
 }
 
+async function shownInScrollContainer(page: Page, text: string): Promise<boolean> {
+  const item = page.getByText(text).first();
+  const container = page.locator("div.overflow-y-auto", { has: item }).last();
+  const [itemBox, containerBox] = await Promise.all([item.boundingBox(), container.boundingBox()]);
+  if (itemBox === null || containerBox === null) return false;
+  return itemBox.y >= containerBox.y - 1 && itemBox.y + itemBox.height <= containerBox.y + containerBox.height + 1;
+}
+
 async function eventually(check: () => Promise<boolean>, message: string): Promise<void> {
   const deadline = Date.now() + STEP_TIMEOUT_MS;
   while (Date.now() < deadline) {
@@ -123,6 +131,7 @@ export interface Flow {
 }
 
 const OTHER_PLAYER = seedPlayers().find((player) => player.name === "TNTnoob");
+const PARDONED_PLAYER = seedPlayers().find((player) => player.name === "OakLeaf");
 
 const SIGN_IN: Flow = {
   name: "sign in with an email code",
@@ -193,13 +202,24 @@ const TICKET_REPLY: Flow = {
   name: "reply to a ticket",
   async run(context) {
     const reply = "Flow: we restored your items.";
+    const attachment = "flow-restored-items.txt";
     const id = await context.ticketIdWithSubject("Lost my items");
     const page = await context.page(true);
     await context.open(page, `/panel/tickets/${encodeURIComponent(id)}`);
+    const send = page.getByRole("button", { name: context.t("ticket.send") });
+    const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.getByRole("button", { name: context.t("upload.attachFiles") }).click()]);
+    await chooser.setFiles({ name: attachment, mimeType: "text/plain", buffer: Buffer.from("restored items\n") });
+    await visible(page.getByText(context.t("ticket.pendingFile")));
+    expect(await send.isDisabled(), "Send is enabled with an attachment and no text");
     await page.getByRole("textbox", { name: context.t("ticket.replyLabel") }).fill(reply);
-    await page.getByRole("button", { name: context.t("ticket.send") }).click();
-    await eventually(async () => (await context.api(`/v1/panel/tickets/${encodeURIComponent(id)}`)).text.includes(reply), "the reply is not on the ticket");
+    await eventually(async () => send.isEnabled(), "Send stays disabled after typing the reply");
+    await send.click();
+    await eventually(async () => {
+      const text = (await context.api(`/v1/panel/tickets/${encodeURIComponent(id)}`)).text;
+      return text.includes(reply) && text.includes(attachment);
+    }, "the reply with its attachment is not on the ticket");
     await visible(page.getByText(reply));
+    await eventually(async () => shownInScrollContainer(page, reply), "the new reply is scrolled out of the ticket's message list");
   },
 };
 
@@ -221,30 +241,43 @@ const ACCEPT_REPORT: Flow = {
   },
 };
 
+async function banToAppeal(context: FlowContext, playerUuid: string, reason: string): Promise<string> {
+  const created = await context.minecraft("/v1/minecraft/punishments/dynamic", {
+    targetUuid: playerUuid,
+    issuerName: "Console",
+    type_ordinal: 2,
+    reason,
+    duration: 7 * 86_400_000,
+    console: true,
+  });
+  const punishmentId = jsonString(created, "punishmentId");
+  if (punishmentId === null) throw new Error(`the ban answered without an id: ${JSON.stringify(created).slice(0, 200)}`);
+  await context.minecraft("/v1/minecraft/punishments/acknowledge", { punishmentId, playerUuid, success: true });
+  return punishmentId;
+}
+
+async function appealPublicly(context: FlowContext, visitor: Page, punishmentId: string): Promise<string> {
+  await context.open(visitor, "/appeal");
+  await visitor.getByRole("textbox", { name: context.t("appeals.punishmentId") }).fill(punishmentId);
+  await visitor.getByRole("button", { name: context.t("appeals.checkStatus") }).click();
+  await visitor.locator("textarea").first().fill("Flow: I was banned by mistake.");
+  await visitor.getByRole("button", { name: context.t("appeals.submitAppeal") }).click();
+  await visitor.waitForURL((url) => url.pathname.startsWith("/ticket/"));
+  const appealPath = new URL(visitor.url()).pathname;
+  return decodeURIComponent(appealPath.slice("/ticket/".length));
+}
+
+function occurrences(text: string, needle: string): number {
+  return text.split(needle).length - 1;
+}
+
 const APPEAL: Flow = {
   name: "appeal a ban publicly and answer it as staff",
   async run(context) {
     if (OTHER_PLAYER === undefined) throw new Error("the seed has no TNTnoob");
-    const created = await context.minecraft("/v1/minecraft/punishments/dynamic", {
-      targetUuid: OTHER_PLAYER.uuid,
-      issuerName: "Console",
-      type_ordinal: 2,
-      reason: "Flow: ban to appeal",
-      duration: 7 * 86_400_000,
-      console: true,
-    });
-    const punishmentId = jsonString(created, "punishmentId");
-    if (punishmentId === null) throw new Error(`the ban answered without an id: ${JSON.stringify(created).slice(0, 200)}`);
-    await context.minecraft("/v1/minecraft/punishments/acknowledge", { punishmentId, playerUuid: OTHER_PLAYER.uuid, success: true });
+    const punishmentId = await banToAppeal(context, OTHER_PLAYER.uuid, "Flow: ban to appeal");
     const visitor = await context.page(false);
-    await context.open(visitor, "/appeal");
-    await visitor.getByRole("textbox", { name: context.t("appeals.punishmentId") }).fill(punishmentId);
-    await visitor.getByRole("button", { name: context.t("appeals.checkStatus") }).click();
-    await visitor.locator("textarea").first().fill("Flow: I was banned by mistake.");
-    await visitor.getByRole("button", { name: context.t("appeals.submitAppeal") }).click();
-    await visitor.waitForURL((url) => url.pathname.startsWith("/ticket/"));
-    const appealPath = new URL(visitor.url()).pathname;
-    const appealId = decodeURIComponent(appealPath.slice("/ticket/".length));
+    const appealId = await appealPublicly(context, visitor, punishmentId);
     const staff = await context.page(true);
     await context.open(staff, `/panel/tickets/${encodeURIComponent(appealId)}`);
     const answer = "Flow: we reviewed the appeal.";
@@ -253,6 +286,29 @@ const APPEAL: Flow = {
     await eventually(async () => (await context.api(`/v1/panel/tickets/${encodeURIComponent(appealId)}`)).text.includes(answer), "the staff answer is not on the appeal");
     await visitor.reload();
     await visible(visitor.getByText(answer));
+  },
+};
+
+const PARDON_APPEAL: Flow = {
+  name: "pardon an appeal from the ticket with one request",
+  async run(context) {
+    if (PARDONED_PLAYER === undefined) throw new Error("the seed has no OakLeaf");
+    const pardonMessage = "we have decided to remove the punishment completely";
+    const punishmentId = await banToAppeal(context, PARDONED_PLAYER.uuid, "Flow: ban to pardon on appeal");
+    const visitor = await context.page(false);
+    const appealId = await appealPublicly(context, visitor, punishmentId);
+    const staff = await context.page(true);
+    await context.open(staff, `/panel/tickets/${encodeURIComponent(appealId)}`);
+    await staff.getByRole("combobox", { name: context.t("ticket.replyAction") }).click();
+    await staff.getByRole("option", { name: "Pardon", exact: true }).click();
+    await staff.getByRole("button", { name: context.t("ticket.send") }).click();
+    await eventually(async () => jsonField((await context.api(`/v1/panel/tickets/${encodeURIComponent(appealId)}`)).json, "locked") === true, "the appeal was not closed by the pardon");
+    const appeal = (await context.api(`/v1/panel/tickets/${encodeURIComponent(appealId)}`)).text;
+    expect(occurrences(appeal, pardonMessage) === 1, `the appeal holds the pardon reply ${String(occurrences(appeal, pardonMessage))} times`);
+    const player = await context.playerText(PARDONED_PLAYER.uuid);
+    expect(occurrences(player, "APPEAL_ACCEPT") === 1, `the ban holds ${String(occurrences(player, "APPEAL_ACCEPT"))} appeal approvals`);
+    await visitor.reload();
+    await visible(visitor.getByText(pardonMessage));
   },
 };
 
@@ -344,7 +400,7 @@ function settingsFlow(edit: SettingsEdit): Flow {
   };
 }
 
-export const FLOWS: readonly Flow[] = [SIGN_IN, PLAYER_WINDOW, PUNISH, PUNISH_WITHOUT_REASON, TICKET_REPLY, ACCEPT_REPORT, APPEAL, INVITE, MAIL_REFUSED, DRAFT_ACROSS_LAYOUTS, ...SETTINGS_EDITS.map(settingsFlow)];
+export const FLOWS: readonly Flow[] = [SIGN_IN, PLAYER_WINDOW, PUNISH, PUNISH_WITHOUT_REASON, TICKET_REPLY, ACCEPT_REPORT, APPEAL, PARDON_APPEAL, INVITE, MAIL_REFUSED, DRAFT_ACROSS_LAYOUTS, ...SETTINGS_EDITS.map(settingsFlow)];
 
 export interface FlowResult {
   name: string;

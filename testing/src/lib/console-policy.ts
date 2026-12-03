@@ -129,11 +129,12 @@ export const EXPECTED_MODL_LINES: readonly PatternRule[] = [
   { id: "storage-old-copies-removed", pattern: ConsolePatterns.storageOldCopiesRemoved },
   { id: "storage-old-copies-not-removed", pattern: ConsolePatterns.storageOldCopiesNotRemoved },
   { id: "storage-panel-choice-kept", pattern: ConsolePatterns.storagePanelChoiceKept },
+  { id: "storage-versioning-unknown", pattern: ConsolePatterns.storageVersioningUnknown },
   { id: "setup-code", pattern: ConsolePatterns.setupCode },
   { id: "setup-code-file", pattern: new RegExp(`${ConsolePatterns.setupCodeFile.source}|${ConsolePatterns.setupConfigFallback.source}`) },
   { id: "api-key-generated", pattern: /API key generated\. View it in Panel > Settings > General > Minecraft servers\./ },
   { id: "panel-url-unset", pattern: /The Panel URL is not set, so in-game and email links point to \S+\. / },
-  { id: "console-email", pattern: /(?:Login code|Email change code|Staff invitation) for \S+: / },
+  { id: "console-email", pattern: /(?:Login code|Email change code|Email change approval code|Sign-in method confirmation code|Staff invitation) for \S+: / },
   { id: "login-code-lockout", pattern: /Codes are not sent to \S+ for the next \d+ (?:second|minute|hour)s?: too many incorrect codes were entered for this address\./ },
   { id: "database-lock-wait", pattern: ConsolePatterns.databaseLockWait },
   {
@@ -145,6 +146,7 @@ export const EXPECTED_MODL_LINES: readonly PatternRule[] = [
   { id: "database-move", pattern: new RegExp(Object.values(DatabaseMoveMessages).map((pattern) => pattern.source).join("|")) },
   { id: "restore-uploads-pending", pattern: ConsolePatterns.restoreUploadsPending },
   { id: "database-not-incremental", pattern: ConsolePatterns.databaseNotIncremental },
+  { id: "settings-unreadable", pattern: ConsolePatterns.settingsUnreadable },
   { id: "nightly-backup-failed", pattern: /The nightly database backup to \S+ failed: / },
   { id: "nightly-backup-made-room", pattern: /Disk space is low: removed \d+ older nightly backup\(s\) in \S+ to make room for the new one/ },
   { id: "server-start-failed", pattern: /The modl server failed to start: .+ \(details in \S+\)/ },
@@ -171,7 +173,7 @@ export const EXPECTED_MODL_LINES: readonly PatternRule[] = [
     pattern: /Refused a panel live-update connection from \S+\. The panel URL is \S+: open the panel there, or change the Panel URL in Panel > Settings > General > Panel\./,
   },
   { id: "panel-stop-timeout", pattern: /The built-in panel did not stop within \d+ seconds\./ },
-  { id: "unreadable-local-config", pattern: /Ignoring \S+ for the login message because it could not be read: |Could not read the locale from config\.yml, using \S+: / },
+  { id: "unreadable-local-config", pattern: /Ignoring \S+ because it could not be read: |Could not read the locale from config\.yml, using \S+: |Unknown locale \S+, using en_US|locale in config\.yml must be a locale name; using \S+\./ },
   { id: "remote-url-override", pattern: /remote\.url overridden to \S+ \(via / },
   { id: "plain-http-notice", pattern: ConsolePatterns.plainHttpNotice },
   { id: "player-addresses-not-forwarded", pattern: ConsolePatterns.playerAddressesNotForwarded },
@@ -227,7 +229,8 @@ export const EXPECTED_MODL_LINES: readonly PatternRule[] = [
     pattern: new RegExp(
       [
         /Usage: \/modl import <source>, then |Found here: [a-z, ]+\. Supported: |No data of a supported plugin was found here\. Supported: |\S+ is not a supported source\. Supported: /.source,
-        `${IMPORT_SOURCE} has (?:\\d+ bans, \\d+ mutes, \\d+ warnings, \\d+ kicks and \\d+ notes for \\d+ players\\.|no players or punishments to import\\.|too many players for one import)`,
+        ImportMessages.previewCounts.source,
+        `${IMPORT_SOURCE} has (?:no players or punishments to import\\.|too many players for one import)`,
         /Not imported: \d+ punishments without a player account\.|\d+ IP-wide and \d+ server-scoped punishments\. widen: |\d+ IP history entries \(about \d+ MB\) are older than \d+ days\. keep: |An earlier import keeps old IP history\.|Back up modl first\. Imported records stay |To start, run within 60 seconds: |Nothing is left to import with these choices\.|Finish the modl setup in the panel first\.|An earlier import's kept IP history is still being released\.|Uploaded files are being moved to another storage\.|An import check or import is already running here\.|An import started on .+ is running\. See |Run \/modl import [a-z]+ first, then confirm within 60 seconds\./.source,
       ].join("|"),
     ),
@@ -259,7 +262,7 @@ export const EXPECTED_MODL_LINES: readonly PatternRule[] = [
   {
     id: "hosted-import",
     pattern: new RegExp(
-      [HostedImportMessages.started, HostedImportMessages.resumed, HostedImportMessages.paused, HostedImportMessages.finished]
+      Object.values(HostedImportMessages)
         .map((pattern) => pattern.source)
         .join("|"),
     ),
@@ -271,11 +274,28 @@ export const EXPECTED_MODL_LINES: readonly PatternRule[] = [
   },
   {
     id: "anticheat-operations",
-    pattern: /\[anticheat\] (?:Creating report ticket for |Report ticket created: |Replay captured for auto-report: )/,
+    pattern: /\[anticheat\] (?:Report ticket created: |Replay captured for auto-report: )/,
   },
+  { id: "anticheat-ticket-failures", pattern: ConsolePatterns.anticheatTicketFailed },
+  { id: "replay-delivery-failures", pattern: ConsolePatterns.replayNotDelivered },
   {
     id: "backend-server-operations",
     pattern: /Hooked into \S+|Forwarded \/\S+ to the proxy\.|Auto-report triggered for |Dispatching command: |Executed \d+ stat-wipe command\(s\) for /,
+  },
+  { id: "stat-wipe-command-refused", pattern: ConsolePatterns.statWipeCommandRefused },
+  { id: "stat-wipe-not-done", pattern: ConsolePatterns.statWipeNotDone },
+  {
+    id: "plugin-runtime-pressure",
+    pattern: new RegExp(
+      [
+        ConsolePatterns.realtimeHandshakeTimeout,
+        ConsolePatterns.commandTaskRefused,
+        ConsolePatterns.syncRefreshFailed,
+        ConsolePatterns.moderationReconcilerStopTimeout,
+      ]
+        .map((pattern) => pattern.source)
+        .join("|"),
+    ),
   },
   {
     id: "server-features-server-name",

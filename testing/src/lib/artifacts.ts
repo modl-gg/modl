@@ -1,4 +1,6 @@
-import { copyFileSync, createWriteStream, existsSync, mkdirSync, readdirSync, renameSync, rmSync } from "node:fs";
+import { randomUUID } from "node:crypto";
+import { createWriteStream, existsSync, mkdirSync, readdirSync, renameSync, rmSync } from "node:fs";
+import { copyFile } from "node:fs/promises";
 import { join } from "node:path";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
@@ -7,7 +9,7 @@ import { requestSignal } from "./cancellation";
 import type { Logger } from "./log";
 import { ARTIFACT_DIR } from "./paths";
 import { settings } from "./settings";
-import { sha256OfFile } from "./util";
+import { processExists, sha256OfFile } from "./util";
 
 type FillProject = "paper" | "folia" | "velocity";
 
@@ -213,12 +215,40 @@ async function matchesPin(file: string, pin: ArtifactPin): Promise<boolean> {
   return existsSync(file) && (await sha256OfFile(file)) === pin.sha256;
 }
 
+const PARTIAL_SUFFIX = /^\.(?:(\d+)\.[0-9a-f-]+\.)?part$/;
+
+function isAbandonedPartial(file: string, artifactFile: string): boolean {
+  if (!file.startsWith(artifactFile)) return false;
+  const match = PARTIAL_SUFFIX.exec(file.slice(artifactFile.length));
+  if (!match) return false;
+  const owner = match[1];
+  return owner === undefined || !processExists(Number(owner));
+}
+
+function removeAbandonedPartials(pin: ArtifactPin): void {
+  for (const file of readdirSync(ARTIFACT_DIR)) {
+    if (isAbandonedPartial(file, pin.file)) rmSync(join(ARTIFACT_DIR, file), { force: true });
+  }
+}
+
+async function installVerified(pin: ArtifactPin, destination: string, write: (temporary: string) => Promise<void>): Promise<void> {
+  const temporary = `${destination}.${String(process.pid)}.${randomUUID()}.part`;
+  try {
+    await write(temporary);
+    const actual = await sha256OfFile(temporary);
+    if (actual !== pin.sha256) throw new Error(`sha256 mismatch for ${pin.file}: got ${actual}, pinned ${pin.sha256}`);
+    renameSync(temporary, destination);
+  } finally {
+    rmSync(temporary, { force: true });
+  }
+}
+
 async function seedFromDirectory(pin: ArtifactPin, destination: string): Promise<boolean> {
   const seedDir = settings().artifactSeedDir;
   if (!seedDir) return false;
   const candidate = join(seedDir, pin.file);
   if (!(await matchesPin(candidate, pin))) return false;
-  copyFileSync(candidate, destination);
+  await installVerified(pin, destination, async (temporary) => copyFile(candidate, temporary));
   return true;
 }
 
@@ -226,21 +256,15 @@ export async function ensureArtifact(id: ArtifactId, logger: Logger): Promise<st
   const pin: ArtifactPin = ARTIFACTS[id];
   const destination = artifactPath(id);
   mkdirSync(ARTIFACT_DIR, { recursive: true });
+  removeAbandonedPartials(pin);
   if (await matchesPin(destination, pin)) return destination;
-  rmSync(destination, { force: true });
   if (await seedFromDirectory(pin, destination)) {
     logger.info(`seeded ${pin.file} from ${settings().artifactSeedDir ?? ""}`);
     return destination;
   }
-  const partial = `${destination}.part`;
   logger.info(`downloading ${pin.file}`);
-  await download(await resolveDownloadUrl(pin), partial);
-  const actual = await sha256OfFile(partial);
-  if (actual !== pin.sha256) {
-    rmSync(partial, { force: true });
-    throw new Error(`sha256 mismatch for ${pin.file}: got ${actual}, pinned ${pin.sha256}`);
-  }
-  renameSync(partial, destination);
+  const url = await resolveDownloadUrl(pin);
+  await installVerified(pin, destination, async (temporary) => download(url, temporary));
   return destination;
 }
 

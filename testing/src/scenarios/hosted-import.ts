@@ -10,8 +10,8 @@ import {
   HostedImportStatuses,
   SetupPhases,
   SetupStepStatuses,
-  setupStepEnum,
 } from "../lib/contract";
+import { setupStepEnum } from "../lib/setup-choices";
 import { apiErrorCode, HttpStatus, jsonArray, jsonField, jsonString, type HttpResult } from "../lib/http";
 import { HostedImportClient } from "../lib/hosted-import-client";
 import { createHostedImportFixture, type HostedImportFixture, type HostedImportSeed } from "../lib/hosted-import-fixture";

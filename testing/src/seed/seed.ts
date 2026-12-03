@@ -32,6 +32,8 @@ function parseFlags(args: readonly string[]): SeedFlags {
   }
   const flags = { live: args.includes("--live"), replace: args.includes("--replace") };
   if (flags.live && flags.replace) throw new Error("--replace applies only to the history seed, not to --live");
+  const targeted = process.env["MODL_SEED_URL"] !== undefined || process.env["MODL_SEED_API_KEY"] !== undefined;
+  if (!flags.live && targeted) throw new Error("MODL_SEED_URL and MODL_SEED_API_KEY apply only to --live");
   return flags;
 }
 

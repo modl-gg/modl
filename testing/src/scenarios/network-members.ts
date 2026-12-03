@@ -1,4 +1,5 @@
-import { ConsoleCommands, ConsolePatterns, Endpoints, HotbarItems, ImportMessages, PlayerCommands, ProxyCommandMessages, punishmentIssued, SETUP_REPLAY_CHOICE, StaffMessages } from "../lib/contract";
+import { ConsoleCommands, ConsolePatterns, Endpoints, HotbarItems, ImportMessages, PlayerCommands, ProxyCommandMessages, punishmentIssued, StaffMessages } from "../lib/contract";
+import { SETUP_REPLAY_CHOICE } from "../lib/setup-choices";
 import { z } from "zod";
 import { HttpStatus } from "../lib/http";
 import type { TestBot } from "../lib/bots/bot";
