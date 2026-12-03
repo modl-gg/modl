@@ -48,6 +48,31 @@ class SqlDatabasePropertiesTest {
 
     @ParameterizedTest
     @ValueSource(strings = {
+        "jdbc:mysql://db.example.com/modl?sessionVariables=time_zone='+00:00'",
+        "jdbc:mysql://db.example.com/modl?useSSL=true&SESSIONVARIABLES=sql_mode=''",
+        "jdbc:mariadb://db.example.com/modl?sslMode=verify-full;sessionvariables=wait_timeout=60",
+        "jdbc:postgresql://db.example.com/modl?options=-c%20search_path%3Dmodl",
+        "jdbc:postgresql://db.example.com/modl?sslmode=verify-full&OPTIONS=-c%20lock_timeout%3D0",
+        "jdbc:postgresql://db.example.com/modl;Options=-c%20synchronous_commit%3Doff"
+    })
+    void aUrlThatReplacesModlSessionSettingsIsRejected(String url) {
+        IllegalArgumentException failure = assertThrows(IllegalArgumentException.class, () -> withUrl(url));
+
+        assertTrue(failure.getMessage().contains("sessionVariables or options"), failure.getMessage());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+        "jdbc:postgresql://db.example.com/modl?currentSchema=modl&sslmode=verify-full",
+        "jdbc:mariadb://db.example.com/modl?sslMode=verify-full&connectionAttributes=program:modl",
+        "jdbc:mysql://db.example.com/modl?sslMode=VERIFY_IDENTITY"
+    })
+    void aUrlWithoutSessionSettingsIsAccepted(String url) {
+        assertEquals(Optional.of(url), withUrl(url).externalUrl());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
         "jdbc:mysql://db.example.com/modl?useAffectedRows=false",
         "jdbc:mariadb://db.example.com/modl?useAffectedRows=false&sslMode=trust"
     })

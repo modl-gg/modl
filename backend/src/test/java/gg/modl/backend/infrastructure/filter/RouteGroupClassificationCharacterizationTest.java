@@ -280,6 +280,7 @@ class RouteGroupClassificationCharacterizationTest {
         assertEquals(RateLimitTier.AUTH_LOGIN_LINK, tier(config, "/v1/panel/auth/link", "POST"));
         assertEquals(RateLimitTier.AUTH_SEND_CODE, tier(config, "/v1/panel/auth/send-email-code", "POST"));
         assertEquals(RateLimitTier.AUTH_SEND_CODE, tier(config, "/v1/panel/auth/email/send-code", "POST"));
+        assertEquals(RateLimitTier.AUTH_SEND_CODE, tier(config, "/v1/panel/auth/reauthentication/code", "POST"));
         assertEquals(RateLimitTier.AUTH, tier(config, "/v1/panel/auth/verify-email-code", "POST"));
         assertEquals(RateLimitTier.AUTH, tier(config, "/v1/panel/auth/webauthn/login/verify", "POST"));
         assertEquals(RateLimitTier.AUTH, tier(config, "/v1/panel/auth/webauthn/login/start", "POST"));

@@ -65,6 +65,27 @@ class HttpOriginTest {
     }
 
     @Test
+    void rejectsMalformedIpv6Literals() {
+        assertTrue(HttpOrigin.parseExact("http://[1::2::3]").isEmpty());
+        assertTrue(HttpOrigin.parseExact("http://[:::]").isEmpty());
+        assertTrue(HttpOrigin.parseExact("http://[1.2.3.4]").isEmpty());
+        assertTrue(HttpOrigin.parseExact("http://[fe80::1%25eth0]").isEmpty());
+        assertEquals("has an invalid IPv6 address",
+            assertThrows(IllegalArgumentException.class, () -> HttpOrigin.requireExact("http://[1::2::3]")).getMessage());
+        assertEquals("has an invalid IPv6 address",
+            assertThrows(IllegalArgumentException.class, () -> HttpOrigin.requireExact("http://[fe80::1%25eth0]")).getMessage());
+    }
+
+    @Test
+    void normalizesIpv6LiteralsToOneSpelling() {
+        HttpOrigin expanded = HttpOrigin.parseExact("http://[0:0:0:0:0:0:0:1]:8080").orElseThrow();
+        assertEquals("[::1]", expanded.host());
+        assertTrue(expanded.isLoopback());
+        assertEquals(HttpOrigin.parseExact("http://[2001:DB8::1]").orElseThrow(),
+            HttpOrigin.parseExact("http://[2001:db8:0::1]").orElseThrow());
+    }
+
+    @Test
     void requireExactExplainsWhatIsWrong() {
         assertEquals("has port 70000, which is outside 1 to 65535",
             assertThrows(IllegalArgumentException.class, () -> HttpOrigin.requireExact("http://panel.example.com:70000")).getMessage());
@@ -89,9 +110,15 @@ class HttpOriginTest {
         bare.setServerName("::1");
         bare.setServerPort(8080);
 
+        MockHttpServletRequest expanded = new MockHttpServletRequest();
+        expanded.setScheme("http");
+        expanded.setServerName("0:0:0:0:0:0:0:1");
+        expanded.setServerPort(8080);
+
         HttpOrigin parsed = HttpOrigin.parseExact("http://[::1]:8080").orElseThrow();
         assertEquals(parsed, HttpOrigin.of(bracketed));
         assertEquals(parsed, HttpOrigin.of(bare));
+        assertEquals(parsed, HttpOrigin.of(expanded));
     }
 
     @Test
@@ -101,6 +128,8 @@ class HttpOriginTest {
         assertTrue(HttpOrigin.parseExact("http://127.0.0.1:8080").orElseThrow().isLoopback());
         assertTrue(HttpOrigin.parseExact("http://127.1.2.3").orElseThrow().isLoopback());
         assertTrue(HttpOrigin.parseExact("http://[::1]:8080").orElseThrow().isLoopback());
+        assertTrue(HttpOrigin.parseExact("http://[::ffff:127.0.0.1]").orElseThrow().isLoopback());
+        assertFalse(HttpOrigin.parseExact("http://[2001:db8::1]").orElseThrow().isLoopback());
         assertFalse(HttpOrigin.parseExact("http://127.example.com").orElseThrow().isLoopback());
         assertFalse(HttpOrigin.parseExact("https://panel.example.com").orElseThrow().isLoopback());
         assertFalse(HttpOrigin.parseExact("http://192.168.1.5:8080").orElseThrow().isLoopback());

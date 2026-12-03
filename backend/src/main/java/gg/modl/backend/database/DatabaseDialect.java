@@ -42,7 +42,7 @@ public enum DatabaseDialect {
             .filter(dialect -> dialect.urlPrefix != null && lowerCase.startsWith(dialect.urlPrefix))
             .findFirst()
             .orElseThrow(() -> new IllegalArgumentException("MODL_DATABASE_URL must start with jdbc:mysql://, "
-                + "jdbc:mariadb:// or jdbc:postgresql://; leave it empty to use the built-in SQLite database"));
+                + "jdbc:mariadb://, or jdbc:postgresql://; leave it empty to use the built-in SQLite database"));
     }
 
     public String displayName() {

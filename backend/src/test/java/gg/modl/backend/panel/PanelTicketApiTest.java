@@ -49,46 +49,28 @@ class PanelTicketApiTest {
             "description", "Created by automated test",
             "creatorName", "TestBot"
         ));
-        int createStatus = createResponse.statusCode();
-        assertTrue(createStatus == 200 || createStatus == 201, "Expected 200 or 201 but got " + createStatus);
+        String ticketId = JsonHelper.createdId(createResponse);
 
-        var json = JsonHelper.parseObject(createResponse.body());
-        String ticketId = null;
-        if (json.has("id")) {
-            ticketId = json.get("id").getAsString();
-        } else if (json.has("_id")) {
-            ticketId = json.get("_id").getAsString();
-        }
-
-        assertNotNull(ticketId, "The response must carry the created id");
-        // DB VERIFICATION: confirm ticket created
-        if (TestDatabase.isAvailable() && ticketId != null) {
+        if (TestDatabase.isAvailable()) {
             var dbTicket = TestDatabase.getInstance().findTicketById(ticketId);
             assertNotNull(dbTicket, "Ticket should exist in DB after creation");
         }
 
-        if (ticketId != null) {
-            // Cleanup: close ticket
-            api.panelPatch("/v1/panel/tickets/" + ticketId, Map.of("status", "closed"));
-        }
+        api.panelPatch("/v1/panel/tickets/" + ticketId, Map.of("status", "closed"));
     }
 
     @Test
     void getTicketById() throws Exception {
-        // Create
         var createResponse = api.panelPost("/v1/panel/tickets", Map.of(
             "type", "bug_report",
             "subject", "Panel API Test - get by id"
         ));
-        var json = JsonHelper.parseObject(createResponse.body());
-        String ticketId = json.has("id") ? json.get("id").getAsString() :
-                          json.has("_id") ? json.get("_id").getAsString() : null;
-        assertNotNull(ticketId);
+        String ticketId = JsonHelper.createdId(createResponse);
 
         var response = api.panelGet("/v1/panel/tickets/" + ticketId);
         JsonHelper.assertStatus(response, 200);
+        assertEquals(ticketId, JsonHelper.parseObject(response.body()).get("id").getAsString());
 
-        // Cleanup
         api.panelPatch("/v1/panel/tickets/" + ticketId, Map.of("status", "closed"));
     }
 
@@ -98,10 +80,7 @@ class PanelTicketApiTest {
             "type", "bug_report",
             "subject", "Panel API Test - update"
         ));
-        var json = JsonHelper.parseObject(createResponse.body());
-        String ticketId = json.has("id") ? json.get("id").getAsString() :
-                          json.has("_id") ? json.get("_id").getAsString() : null;
-        assertNotNull(ticketId);
+        String ticketId = JsonHelper.createdId(createResponse);
 
         var response = api.panelPatch("/v1/panel/tickets/" + ticketId, Map.of(
             "status", "in_progress"
@@ -125,10 +104,7 @@ class PanelTicketApiTest {
             "type", "bug_report",
             "subject", "Panel API Test - add note"
         ));
-        var json = JsonHelper.parseObject(createResponse.body());
-        String ticketId = json.has("id") ? json.get("id").getAsString() :
-                          json.has("_id") ? json.get("_id").getAsString() : null;
-        assertNotNull(ticketId);
+        String ticketId = JsonHelper.createdId(createResponse);
 
         var response = api.panelPost("/v1/panel/tickets/" + ticketId + "/notes", Map.of(
             "text", "Panel API test note",
@@ -147,10 +123,7 @@ class PanelTicketApiTest {
             "type", "bug_report",
             "subject", "Panel API Test - add reply"
         ));
-        var json = JsonHelper.parseObject(createResponse.body());
-        String ticketId = json.has("id") ? json.get("id").getAsString() :
-                          json.has("_id") ? json.get("_id").getAsString() : null;
-        assertNotNull(ticketId);
+        String ticketId = JsonHelper.createdId(createResponse);
 
         var response = api.panelPost("/v1/panel/tickets/" + ticketId + "/replies", Map.of(
             "name", "TestBot",
@@ -178,10 +151,7 @@ class PanelTicketApiTest {
             "type", "bug_report",
             "subject", "Panel API Test - tags"
         ));
-        var json = JsonHelper.parseObject(createResponse.body());
-        String ticketId = json.has("id") ? json.get("id").getAsString() :
-                          json.has("_id") ? json.get("_id").getAsString() : null;
-        assertNotNull(ticketId);
+        String ticketId = JsonHelper.createdId(createResponse);
 
         var response = api.panelPost("/v1/panel/tickets/" + ticketId + "/tags", Map.of(
             "tag", "api-test"
@@ -217,12 +187,8 @@ class PanelTicketApiTest {
             "type", "bug_report",
             "subject", "Panel API Test - remove tag"
         ));
-        var json = JsonHelper.parseObject(createResponse.body());
-        String ticketId = json.has("id") ? json.get("id").getAsString() :
-                          json.has("_id") ? json.get("_id").getAsString() : null;
-        assertNotNull(ticketId);
+        String ticketId = JsonHelper.createdId(createResponse);
 
-        // Add then remove
         api.panelPost("/v1/panel/tickets/" + ticketId + "/tags", Map.of("tag", "temp-tag"));
         var response = api.panelDelete("/v1/panel/tickets/" + ticketId + "/tags/temp-tag");
         JsonHelper.assertStatus(response, 200);
@@ -235,32 +201,26 @@ class PanelTicketApiTest {
     void getTicketsByPlayer() throws Exception {
         var response = api.panelGet("/v1/panel/tickets/player/" + testUuid);
         JsonHelper.assertStatus(response, 200);
+        var json = JsonHelper.parseObject(response.body());
+        assertTrue(!json.has("tickets") || json.get("tickets").isJsonArray());
     }
 
     @Test
-    void getTicketsByTag() throws Exception {
+    void theTicketsByTagRouteNoLongerExists() throws Exception {
         var response = api.panelGet("/v1/panel/tickets/tag/api-test");
-        JsonHelper.assertStatus(response, 200);
+        assertTrue(response.statusCode() >= 400 && response.statusCode() < 500);
     }
 
     @Test
     void bulkUpdate() throws Exception {
-        // Create two tickets
-        var r1 = api.panelPost("/v1/panel/tickets", Map.of("type", "bug_report", "subject", "Bulk test 1"));
-        var r2 = api.panelPost("/v1/panel/tickets", Map.of("type", "bug_report", "subject", "Bulk test 2"));
-        var j1 = JsonHelper.parseObject(r1.body());
-        var j2 = JsonHelper.parseObject(r2.body());
-        String id1 = j1.has("id") ? j1.get("id").getAsString() : j1.has("_id") ? j1.get("_id").getAsString() : null;
-        String id2 = j2.has("id") ? j2.get("id").getAsString() : j2.has("_id") ? j2.get("_id").getAsString() : null;
-        assertNotNull(id1);
-        assertNotNull(id2);
+        String id1 = JsonHelper.createdId(api.panelPost("/v1/panel/tickets", Map.of("type", "bug_report", "subject", "Bulk test 1")));
+        String id2 = JsonHelper.createdId(api.panelPost("/v1/panel/tickets", Map.of("type", "bug_report", "subject", "Bulk test 2")));
 
         var response = api.panelPost("/v1/panel/tickets/bulk", Map.of(
             "ticketIds", List.of(id1, id2)
         ));
         JsonHelper.assertStatus(response, 200);
 
-        // Cleanup
         api.panelPatch("/v1/panel/tickets/" + id1, Map.of("status", "closed"));
         api.panelPatch("/v1/panel/tickets/" + id2, Map.of("status", "closed"));
     }

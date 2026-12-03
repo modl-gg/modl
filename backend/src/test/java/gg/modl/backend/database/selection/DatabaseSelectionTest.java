@@ -144,7 +144,7 @@ class DatabaseSelectionTest {
         Thread.currentThread().interrupt();
         try {
             assertThatThrownBy(() -> DatabaseSelection.resolve(SqlDatabaseProperties.builtIn(), dataDirectory, UNREACHABLE,
-                ArrivalWait.atStart(), new OperatorNotice()))
+                ArrivalWait.atStart(StartupHeartbeat.NONE), new OperatorNotice()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("MySQL at db:3306/modl");
             assertThat(Thread.currentThread().isInterrupted()).isTrue();
@@ -332,6 +332,33 @@ class DatabaseSelectionTest {
         assertThat(file.read().orElseThrow().failure().failure().code()).isEqualTo(DatabaseSelection.NOT_REACHED_CODE);
     }
 
+    @ParameterizedTest
+    @EnumSource(value = PendingTargetCheck.Outcome.class, names = {"UNREACHABLE", "HELD"})
+    void everyRetryReportsProgressToTheHost(PendingTargetCheck.Outcome outcome) throws IOException {
+        file.write(movedTo(PanelDatabaseChoice.initial(), MYSQL));
+        FakeTime time = new FakeTime();
+        AtomicInteger attempts = new AtomicInteger();
+        PendingTargetProbe neverReady = (database, token) -> {
+            attempts.incrementAndGet();
+            return new Result(outcome, "waiting");
+        };
+
+        DatabaseSelection.resolve(SqlDatabaseProperties.builtIn(), dataDirectory, neverReady, time.waiting(), new OperatorNotice());
+
+        assertThat(time.heartbeats).hasValue(attempts.get() - 1);
+        assertThat(time.heartbeats.get()).isPositive();
+    }
+
+    @Test
+    void aDatabaseReadyAtOnceReportsNoProgress() throws IOException {
+        file.write(movedTo(PanelDatabaseChoice.initial(), MYSQL));
+        FakeTime time = new FakeTime();
+
+        DatabaseSelection.resolve(SqlDatabaseProperties.builtIn(), dataDirectory, REACHABLE, time.waiting(), new OperatorNotice());
+
+        assertThat(time.heartbeats).hasValue(0);
+    }
+
     @Test
     void anUnreachableTargetStopsWaitingAtItsOwnBudgetEvenAfterALockWasHeld() throws IOException {
         file.write(movedTo(PanelDatabaseChoice.initial(), MYSQL));
@@ -354,9 +381,10 @@ class DatabaseSelectionTest {
     private static final class FakeTime {
         private final AtomicLong nanos = new AtomicLong(TimeUnit.DAYS.toNanos(1));
         private final long start = nanos.get();
+        private final AtomicInteger heartbeats = new AtomicInteger();
 
         ArrivalWait waiting() {
-            return new ArrivalWait(nanos::get, pause -> nanos.addAndGet(pause.toNanos()));
+            return new ArrivalWait(nanos::get, pause -> nanos.addAndGet(pause.toNanos()), heartbeats::incrementAndGet);
         }
 
         Duration elapsed() {

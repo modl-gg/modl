@@ -1,12 +1,10 @@
 package gg.modl.backend.infrastructure.config;
 
-import java.util.concurrent.Executors;
-import lombok.extern.slf4j.Slf4j;
+import java.time.Duration;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.core.task.AsyncTaskExecutor;
-import org.springframework.core.task.support.TaskExecutorAdapter;
+import org.springframework.core.task.SimpleAsyncTaskExecutor;
 import org.springframework.scheduling.annotation.EnableAsync;
 import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
@@ -14,15 +12,19 @@ import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 @Configuration
 @EnableAsync
 @EnableScheduling
-@Slf4j
 public class AsyncConfig {
 
+    private static final Duration APPLICATION_TASK_TERMINATION_TIMEOUT = Duration.ofSeconds(20);
+
     @Bean
-    public AsyncTaskExecutor applicationTaskExecutor() {
-        return new TaskExecutorAdapter(Executors.newVirtualThreadPerTaskExecutor());
+    public SimpleAsyncTaskExecutor applicationTaskExecutor() {
+        SimpleAsyncTaskExecutor executor = new SimpleAsyncTaskExecutor("modl-async-");
+        executor.setVirtualThreads(true);
+        executor.setTaskTerminationTimeout(APPLICATION_TASK_TERMINATION_TIMEOUT.toMillis());
+        return executor;
     }
 
-    @Bean(autowireCandidate = false)
+    @Bean(defaultCandidate = false)
     public ThreadPoolTaskExecutor emailTaskExecutor(
         @Value("${modl.email.executor.core-pool-size:2}") int corePoolSize,
         @Value("${modl.email.executor.max-pool-size:8}") int maxPoolSize,
@@ -34,8 +36,6 @@ public class AsyncConfig {
         executor.setMaxPoolSize(maxPoolSize);
         executor.setQueueCapacity(queueCapacity);
         executor.setThreadNamePrefix("email-");
-        executor.setRejectedExecutionHandler((task, rejectingExecutor) ->
-            log.warn("Email executor saturated; dropping queued email send"));
         executor.setWaitForTasksToCompleteOnShutdown(true);
         executor.setAwaitTerminationSeconds(awaitTerminationSeconds);
         return executor;

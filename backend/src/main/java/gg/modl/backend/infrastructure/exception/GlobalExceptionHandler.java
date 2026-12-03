@@ -8,6 +8,7 @@ import gg.modl.backend.database.ReferenceViolationException;
 import gg.modl.backend.database.StaleClientVersionException;
 import gg.modl.backend.database.UnstorableTextException;
 import gg.modl.backend.database.ValueTooLongException;
+import gg.modl.backend.infrastructure.filter.RequestBodyTooLargeException;
 import gg.modl.backend.infrastructure.proto.ProtoValidationException;
 import gg.modl.backend.infrastructure.proto.ProtobufErrorResponseWriter;
 import gg.modl.backend.infrastructure.proto.ProtobufMediaTypes;
@@ -172,7 +173,28 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<?> handleNotReadable(HttpMessageNotReadableException ex, HttpServletRequest request) {
+        if (causedByOversizedBody(ex)) {
+            return bodyTooLarge(request);
+        }
         return respond(request, HttpStatus.BAD_REQUEST, "INVALID_ARGUMENT", INVALID_DATA_MESSAGE);
+    }
+
+    @ExceptionHandler(RequestBodyTooLargeException.class)
+    public ResponseEntity<?> handleBodyTooLarge(RequestBodyTooLargeException ex, HttpServletRequest request) {
+        return bodyTooLarge(request);
+    }
+
+    private ResponseEntity<?> bodyTooLarge(HttpServletRequest request) {
+        return respond(request, HttpStatus.CONTENT_TOO_LARGE, RequestBodyTooLargeException.CODE, RequestBodyTooLargeException.MESSAGE);
+    }
+
+    private static boolean causedByOversizedBody(Throwable failure) {
+        for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
+            if (cause instanceof RequestBodyTooLargeException) {
+                return true;
+            }
+        }
+        return false;
     }
 
     @ExceptionHandler(HttpMediaTypeNotSupportedException.class)

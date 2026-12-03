@@ -9,9 +9,11 @@ import java.time.Duration;
 import java.util.Optional;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 import javax.sql.DataSource;
@@ -21,10 +23,10 @@ import org.jspecify.annotations.Nullable;
 @Slf4j
 final class AdvisoryInstanceLock implements InstanceLock {
     record Timing(Duration acquireBudget, Duration acquireRetry, Duration unreachableBudget, Duration heartbeatInterval,
-                  boolean announcesWait) {
+                  boolean announcesWait, Duration releaseWait) {
         static final Timing DEFAULT = new Timing(AdvisoryLockStatements.SESSION_TIMEOUT.plus(Duration.ofSeconds(30)),
             Duration.ofSeconds(5), Duration.ofSeconds(30),
-            Duration.ofSeconds(10), true);
+            Duration.ofSeconds(10), true, Duration.ofSeconds(5));
     }
 
     static final String LOST_NOTICE = "modl lost its database lock and stopped serving to protect your data. Restart the server.";
@@ -102,13 +104,36 @@ final class AdvisoryInstanceLock implements InstanceLock {
             }
             return;
         }
+        Future<?> released;
         try {
-            heartbeats.execute(this::endSession);
+            released = heartbeats.submit(this::endSessionAndReleaseDrivers);
             heartbeats.shutdown();
         } catch (RejectedExecutionException e) {
             log.debug("The database lock heartbeat had already stopped", e);
+            release.releaseDrivers();
+            return;
         }
-        release.releaseDrivers();
+        awaitRelease(released);
+    }
+
+    private void endSessionAndReleaseDrivers() {
+        try {
+            endSession();
+        } finally {
+            release.releaseDrivers();
+        }
+    }
+
+    private void awaitRelease(Future<?> released) {
+        try {
+            released.get(timing.releaseWait().toNanos(), TimeUnit.NANOSECONDS);
+        } catch (TimeoutException e) {
+            log.debug("The database lock is released in the background after a stuck heartbeat", e);
+        } catch (ExecutionException e) {
+            log.warn("Releasing the database lock failed", e.getCause());
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
     }
 
     void heartbeat() {
@@ -136,8 +161,7 @@ final class AdvisoryInstanceLock implements InstanceLock {
             }
             case RETAINED -> {
                 if (release.connectionsClosed()) {
-                    endSession();
-                    release.releaseDrivers();
+                    endSessionAndReleaseDrivers();
                 } else {
                     keepLock();
                 }

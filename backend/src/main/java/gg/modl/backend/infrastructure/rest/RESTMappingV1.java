@@ -10,7 +10,6 @@ public final class RESTMappingV1 {
     public static final String HEALTH = V1 + "/health";
     private static final String PLAYERS = "/players";
     public static final String PANEL_PLAYERS = PREFIX_PANEL + PLAYERS;
-    public static final String PUBLIC_PLAYERS = PREFIX_PUBLIC + PLAYERS;
     public static final String MINECRAFT_PLAYERS = PREFIX_MINECRAFT + PLAYERS;
     private static final String AUTH = "/auth";
     public static final String PANEL_AUTH = PREFIX_PANEL + AUTH;
@@ -27,6 +26,7 @@ public final class RESTMappingV1 {
     public static final String PANEL_AUTH_SESSIONS = PANEL_AUTH + "/sessions";
     public static final String PANEL_AUTH_EMAIL = PANEL_AUTH + "/email";
     public static final String PANEL_AUTH_SECURITY = PANEL_AUTH + "/security";
+    public static final String PANEL_AUTH_REAUTHENTICATION_CODE = PANEL_AUTH + "/reauthentication/code";
     public static final String PANEL_AUTH_PASSWORD = PANEL_AUTH + "/password";
     public static final String PANEL_AUTH_PASSWORD_LOGIN = PANEL_AUTH_PASSWORD + "/login";
     public static final String PANEL_AUTH_PASSWORD_RESET = PANEL_AUTH_PASSWORD + "/reset";

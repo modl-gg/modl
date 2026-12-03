@@ -7,6 +7,7 @@ import gg.modl.backend.auth.controller.MinecraftPanelLinkController.LinkAccountR
 import gg.modl.backend.auth.controller.MinecraftPanelLinkController.LoginLinkRequest;
 import gg.modl.backend.infrastructure.validation.RequestValidationLimits;
 import gg.modl.backend.replay.dto.InitReplayUploadRequest;
+import gg.modl.backend.ticket.dto.request.MinecraftCreateTicketRequest;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
@@ -75,5 +76,22 @@ class RequestDtoValidationTest {
     @Test
     void loginLinkRequestRejectsInvalidUuid() {
         assertHasViolation(validator.validate(new LoginLinkRequest("not-a-uuid")), "minecraftUuid");
+    }
+
+    @Test
+    void minecraftTicketRequestRejectsAReportedPlayerNameOutsideThePlayerNameRule() {
+        assertHasViolation(validator.validate(playerReport("x;op me")), "reportedPlayerName");
+        assertHasViolation(validator.validate(playerReport("a b")), "reportedPlayerName");
+    }
+
+    @Test
+    void minecraftTicketRequestAcceptsJavaAndBedrockReportedPlayerNames() {
+        assertTrue(validator.validate(playerReport("Notch_123")).isEmpty());
+        assertTrue(validator.validate(playerReport(".BedrockPlayer")).isEmpty());
+    }
+
+    private static MinecraftCreateTicketRequest playerReport(String reportedPlayerName) {
+        return new MinecraftCreateTicketRequest(VALID_UUID, "byteful", "player", "Player report", "cheating", VALID_UUID,
+            reportedPlayerName, null, null, null, null, null, null);
     }
 }

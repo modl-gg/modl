@@ -23,6 +23,7 @@ import gg.modl.backend.support.sql.DialectTarget;
 import gg.modl.backend.support.sql.ExternalDialectTest;
 import gg.modl.backend.support.sql.SqlTestDatabase;
 import gg.modl.backend.support.sql.TestDialects;
+import gg.modl.backend.update.UpdateProperties;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -351,6 +352,27 @@ class ModlCliTest {
         assertThat(archive).doesNotExist();
     }
 
+    @Test
+    void updateSettingsBindToTheirDefaultsWithoutAnyVariable() {
+        UpdateProperties properties = updateProperties(Map.of());
+
+        assertThat(properties.baseUrl()).isEqualTo(UpdateProperties.DEFAULT_BASE_URL);
+        assertThat(properties.check()).isNull();
+        assertThat(properties.backsUpBeforeUpdating()).isTrue();
+        assertThat(properties.allowsDowngrade()).isFalse();
+    }
+
+    @Test
+    void updateSettingsFollowTheDotenvFile() {
+        UpdateProperties properties = updateProperties(Map.of(
+            "MODL_UPDATE_BASE_URL", "https://mirror.example/releases",
+            "MODL_UPDATE_CHECK", "false"
+        ));
+
+        assertThat(properties.baseUrl()).isEqualTo("https://mirror.example/releases");
+        assertThat(properties.checksForcedOff()).isTrue();
+    }
+
     @ExternalDialectTest
     void copyDatabaseMovesEveryRowToAnExternalDatabaseAndBack(DialectTarget target) throws Exception {
         Map<String, List<String>> saved;
@@ -424,6 +446,11 @@ class ModlCliTest {
 
     private int run(String... arguments) {
         return ModlCli.run(arguments, environment);
+    }
+
+    private static UpdateProperties updateProperties(Map<String, Object> dotenv) {
+        PrintStream silent = new PrintStream(OutputStream.nullOutputStream());
+        return UpdateCommand.updateProperties(new CliContext(CliSettings.resolve(dotenv), silent, Clock.systemUTC()));
     }
 
     private Map<String, Object> with(String name, Object value) {

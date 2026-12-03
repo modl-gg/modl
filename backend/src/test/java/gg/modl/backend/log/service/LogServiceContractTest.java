@@ -2,7 +2,6 @@ package gg.modl.backend.log.service;
 
 import static gg.modl.backend.database.jooq.Tables.AUDIT_LOGS;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
@@ -43,13 +42,13 @@ class LogServiceContractTest {
     }
 
     @SqlContractTest
-    void anActionInsideAUnitIsRecordedOnceAfterThatUnitCommits(DialectTarget target) {
+    void aStaffEntryIsWrittenInTheUnitOfTheActionExactlyOnceDespiteARetry(DialectTarget target) {
         try (SqlTestDatabase database = SqlTestDatabase.start(target, directory, new RetryInjection())) {
             LogService logs = service(database);
 
             database.unitOfWork().write(() -> {
                 logs.recordStaffAction(server, AuditActor.named("Moderator"), "Changed a role");
-                assertThat(database.dsl().fetchCount(AUDIT_LOGS)).isZero();
+                assertThat(database.dsl().fetchCount(AUDIT_LOGS)).isEqualTo(1);
             });
 
             assertThat(logs.getLogs(server, 10)).singleElement().extracting(SystemLogResponse::level).isEqualTo("info");
@@ -89,13 +88,19 @@ class LogServiceContractTest {
     }
 
     @SqlContractTest
-    void aFailedEntryDoesNotFailTheCommittedAction(DialectTarget target) {
+    void aFailedEntryFailsAndRollsBackTheAction(DialectTarget target) {
         try (SqlTestDatabase database = SqlTestDatabase.start(target, directory)) {
             AuditLogRepository failing = mock(AuditLogRepository.class);
             doThrow(new IllegalStateException("down")).when(failing).insert(any());
-            LogService logs = new LogService(failing, database.unitOfWork(), database.clock());
+            LogService failingLogs = new LogService(failing, database.unitOfWork(), database.clock());
+            LogService logs = service(database);
 
-            assertThatCode(() -> logs.recordStaffAction(server, AuditActor.named("Moderator"), "Changed a role")).doesNotThrowAnyException();
+            assertThatThrownBy(() -> database.unitOfWork().write(() -> {
+                logs.recordModerationAction(server, AuditActor.named("Moderator"), "Ban issued for Player");
+                failingLogs.recordStaffAction(server, AuditActor.named("Moderator"), "Changed a role");
+            })).hasMessageContaining("down");
+
+            assertThat(database.dsl().fetchCount(AUDIT_LOGS)).isZero();
         }
     }
 

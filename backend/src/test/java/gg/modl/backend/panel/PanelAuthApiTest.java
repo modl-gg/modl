@@ -8,6 +8,7 @@ import gg.modl.backend.support.ApiClient;
 import gg.modl.backend.support.CapturedOperatorNotices;
 import gg.modl.backend.support.HttpIntegrationTest;
 import gg.modl.backend.support.JsonHelper;
+import gg.modl.backend.support.StaffInvitations;
 import gg.modl.backend.support.TestServerCredentials;
 import java.util.Map;
 import java.util.regex.Pattern;
@@ -51,8 +52,7 @@ class PanelAuthApiTest {
 
     private static ApiClient signInWithEmailCode(String email) throws Exception {
         assumeFalse(TestServerCredentials.usesExternalServer(), "Reading the login code needs the in-process server");
-        JsonHelper.assertSuccess(api.panelPost("/v1/panel/staff", Map.of(
-            "email", email, "username", email.substring(0, email.indexOf('@')).replace("-", ""), "role", "Helper")));
+        StaffInvitations.inviteAndAccept(api, email, "Helper");
         String code;
         try (CapturedOperatorNotices notices = new CapturedOperatorNotices()) {
             JsonHelper.assertStatus(api.publicPost("/v1/panel/auth/send-email-code", Map.of("email", email)), 200);

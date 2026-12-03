@@ -10,6 +10,7 @@
     <logger name="gg.modl.backend.BackendApplication" level="WARN"/>
     <logger name="org.apache.catalina.loader.WebappClassLoaderBase" level="ERROR"/>
     <logger name="modl.notice" level="INFO"/>
+    <logger name="modl.tunnel.cloudflared" level="INFO"/>
 
     <root level="WARN">
         <appender-ref ref="CONSOLE"/>

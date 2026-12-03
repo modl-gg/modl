@@ -26,7 +26,13 @@ public final class FilterErrorResponse {
 
     public static void writeJsonRetryingAfter(HttpServletResponse response, HttpStatus status, String message, long retryAfterSeconds)
         throws IOException {
+        writeJsonRetryingAfter(response, status, message, HttpErrorMapping.machineCode(status), retryAfterSeconds);
+    }
+
+    public static void writeJsonRetryingAfter(HttpServletResponse response, HttpStatus status, String message, String code,
+                                              long retryAfterSeconds) throws IOException {
         Map<String, Object> body = body(status, message);
+        body.put("code", code);
         body.put("retryAfterSeconds", retryAfterSeconds);
         write(response, status, body);
     }

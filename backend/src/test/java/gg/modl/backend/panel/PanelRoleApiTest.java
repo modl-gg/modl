@@ -1,5 +1,6 @@
 package gg.modl.backend.panel;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -9,6 +10,7 @@ import gg.modl.backend.support.ApiClient;
 import gg.modl.backend.support.HttpIntegrationTest;
 import gg.modl.backend.support.JsonHelper;
 import gg.modl.backend.support.TestDatabase;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeAll;
@@ -16,6 +18,7 @@ import org.junit.jupiter.api.Test;
 
 @HttpIntegrationTest
 class PanelRoleApiTest {
+    private static final String SUPER_ADMIN_ROLE_ID = "super-admin";
 
     static ApiClient api;
 
@@ -123,15 +126,35 @@ class PanelRoleApiTest {
         var roles = JsonHelper.parseObject(listResponse.body()).getAsJsonArray("roles");
         assertTrue(roles.size() >= 2, "The fixture must provide at least 2 entries");
 
-        // Build roleOrder with id and order pairs
-        List<Map<String, Object>> roleOrder = new java.util.ArrayList<>();
+        List<Map<String, Object>> roleOrder = new ArrayList<>();
         for (int i = 0; i < roles.size(); i++) {
             String id = roles.get(i).getAsJsonObject().get("id").getAsString();
-            roleOrder.add(Map.of("id", id, "order", i));
+            if (!SUPER_ADMIN_ROLE_ID.equals(id)) {
+                roleOrder.add(Map.of("id", id, "order", roleOrder.size() + 1));
+            }
         }
 
         var response = api.panelPost("/v1/panel/roles/reorder", Map.of("roleOrder", roleOrder));
         JsonHelper.assertStatus(response, 200);
+    }
+
+    @Test
+    void reorderingTheSuperAdminRoleOrToOrderZeroIsRefused() throws Exception {
+        JsonHelper.assertStatus(api.panelPost("/v1/panel/roles/reorder",
+            Map.of("roleOrder", List.of(Map.of("id", SUPER_ADMIN_ROLE_ID, "order", 5)))), 403);
+        JsonHelper.assertStatus(api.panelPost("/v1/panel/roles/reorder",
+            Map.of("roleOrder", List.of(Map.of("id", "helper", "order", 0)))), 400);
+    }
+
+    @Test
+    void aMissingRoleAnswersNotFoundWithAMachineCode() throws Exception {
+        String path = "/v1/panel/roles/custom-missing-role";
+        Map<String, Object> body = Map.of("name", "Missing " + System.currentTimeMillis(), "permissions", List.of());
+
+        for (var response : List.of(api.panelGet(path), api.panelPut(path, body), api.panelDelete(path))) {
+            JsonHelper.assertStatus(response, 404);
+            assertEquals("NOT_FOUND", JsonHelper.parseObject(response.body()).get("code").getAsString());
+        }
     }
 }
 

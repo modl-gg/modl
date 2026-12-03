@@ -18,7 +18,10 @@ import gg.modl.backend.knowledgebase.data.StarterArticles.StarterArticle;
 import gg.modl.backend.knowledgebase.repository.KnowledgebaseArticleRepository;
 import gg.modl.backend.knowledgebase.repository.KnowledgebaseCategoryRepository;
 import gg.modl.backend.role.service.RoleService;
+import gg.modl.backend.settings.data.AIModerationSettings;
+import gg.modl.backend.settings.data.SettingsType;
 import gg.modl.backend.settings.service.PunishmentTypeEditor;
+import gg.modl.backend.settings.service.SettingsCodec;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -32,8 +35,8 @@ import org.junit.jupiter.api.io.TempDir;
 import org.mockito.ArgumentCaptor;
 
 class ServerProvisioningServiceTest {
-    private static final List<String> SEEDED_TYPES =
-        List.of("aiModerationSettings", "ticketForms", "quickResponses", "general", "ticketLabels");
+    private static final List<String> SEEDED_TYPES = List.of(SettingsType.AI_MODERATION, SettingsType.TICKET_FORMS,
+        SettingsType.QUICK_RESPONSES, SettingsType.GENERAL, SettingsType.TICKET_LABELS).stream().map(SettingsType::id).toList();
 
     @TempDir
     Path dataDirectory;
@@ -65,6 +68,21 @@ class ServerProvisioningServiceTest {
 
         assertThat(SEEDED_TYPES).allSatisfy(type -> assertThat(kit.version(type)).isEqualTo(1));
         assertThat(kit.stored("general")).doesNotContainKey("serverDisplayName");
+    }
+
+    @Test
+    void theSeededAiModerationDocumentIsTheSingleSetOfDefaults() {
+        service.provision(kit.server());
+
+        Map<String, Object> stored = kit.stored(SettingsType.AI_MODERATION.id());
+        AIModerationSettings decoded =
+            SettingsCodec.of(AIModerationSettings.class, AIModerationSettings::defaults).decodeStrict(stored);
+
+        assertThat(decoded).isEqualTo(AIModerationSettings.defaults());
+        assertThat(stored).isEqualTo(SettingsCodec.toDocument(AIModerationSettings.defaults()));
+        assertThat(decoded.getAiPunishmentConfigs()).containsOnlyKeys("6", "7");
+        assertThat(decoded.isEnableAIReview()).isFalse();
+        assertThat(decoded.isEnableAutomatedActions()).isFalse();
     }
 
     @Test

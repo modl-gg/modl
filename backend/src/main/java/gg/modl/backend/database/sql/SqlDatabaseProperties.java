@@ -18,6 +18,8 @@ public record SqlDatabaseProperties(
 
     private static final Pattern CREDENTIAL_PARAMETER = Pattern.compile("(?i)[?&;(,](user|password[1-3]?)=");
     private static final Pattern AFFECTED_ROWS = Pattern.compile("(?i)[?&;(,]useAffectedRows=(?!false(?:[&;),]|$))");
+    private static final Pattern SESSION_SETTINGS = Pattern.compile("(?i)[?&;(,](" + ExternalSessions.MYSQL_SESSION_VARIABLES_PROPERTY
+        + "|" + ExternalSessions.POSTGRESQL_OPTIONS_PROPERTY + ")=");
     private static final Pattern USER_INFO = Pattern.compile("(?is)[a-z]+://[^/?#]*@.*");
     private static final String JDBC_PREFIX = "jdbc:";
 
@@ -29,6 +31,7 @@ public record SqlDatabaseProperties(
         sqlite = sqlite == null ? new Sqlite(null) : sqlite;
         requireNoCredentialsInUrl(url);
         requireMatchedRowCounts(url);
+        requireModlSessionSettings(url);
         requireValidPoolSize(poolSize);
         DatabaseDialect.ofUrl(url);
     }
@@ -78,6 +81,17 @@ public record SqlDatabaseProperties(
         if (AFFECTED_ROWS.matcher(url).find()) {
             throw new IllegalArgumentException("MODL_DATABASE_URL must not set useAffectedRows; "
                 + "modl needs the number of matched rows, which is the driver default");
+        }
+    }
+
+    private static void requireModlSessionSettings(@Nullable String url) {
+        if (url == null) {
+            return;
+        }
+        if (SESSION_SETTINGS.matcher(url).find()) {
+            throw new IllegalArgumentException("MODL_DATABASE_URL must not set " + ExternalSessions.MYSQL_SESSION_VARIABLES_PROPERTY
+                + " or " + ExternalSessions.POSTGRESQL_OPTIONS_PROPERTY + "; modl sets its own session settings. "
+                + "On PostgreSQL choose the schema with currentSchema or the role's search_path");
         }
     }
 

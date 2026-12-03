@@ -143,7 +143,7 @@ class DepartureGuardTest {
 
     private DatabaseSelection selection() {
         return DatabaseSelection.resolve(SqlDatabaseProperties.builtIn(), dataDirectory,
-            (target, token) -> PendingTargetCheck.Result.READY, ArrivalWait.atStart(), new OperatorNotice());
+            (target, token) -> PendingTargetCheck.Result.READY, ArrivalWait.atStart(StartupHeartbeat.NONE), new OperatorNotice());
     }
 
     private DepartureGuard guard(DatabaseSelection selection, @Nullable String reopenedMove) {

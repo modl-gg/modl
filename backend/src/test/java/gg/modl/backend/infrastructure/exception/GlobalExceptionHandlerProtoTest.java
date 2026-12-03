@@ -9,6 +9,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import gg.modl.backend.database.StaleClientVersionException;
+import gg.modl.backend.infrastructure.filter.RequestBodyTooLargeException;
 import gg.modl.backend.infrastructure.proto.ProtoBinaryHttpMessageConverter;
 import gg.modl.backend.infrastructure.proto.ProtoJsonHttpMessageConverter;
 import gg.modl.backend.infrastructure.proto.ProtoValidationAdvice;
@@ -17,21 +18,25 @@ import gg.modl.backend.infrastructure.proto.ProtobufMediaTypes;
 import gg.modl.backend.infrastructure.rest.RESTMappingV3;
 import gg.modl.backend.support.ApplicationJson;
 import gg.modl.proto.modl.v1.ApiError;
-import gg.modl.proto.modl.v1.CreatePlayerRequest;
 import gg.modl.proto.modl.v1.FieldViolation;
+import gg.modl.proto.modl.v1.PlayerLoginRequest;
 import gg.modl.proto.modl.v1.SimpleResponse;
 import jakarta.servlet.RequestDispatcher;
 import jakarta.validation.ConstraintViolationException;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import java.io.IOException;
 import java.time.Duration;
+import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.http.converter.json.JacksonJsonHttpMessageConverter;
+import org.springframework.mock.http.MockHttpInputMessage;
 import org.springframework.stereotype.Controller;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.test.web.servlet.MockMvc;
@@ -111,12 +116,12 @@ class GlobalExceptionHandlerProtoTest {
 
     @Test
     void v3ProtoValidationFailureReturnsBinaryApiErrorWithFieldViolations() throws Exception {
-        CreatePlayerRequest invalidRequest = CreatePlayerRequest.newBuilder()
+        PlayerLoginRequest invalidRequest = PlayerLoginRequest.newBuilder()
             .setMinecraftUuid("not-a-uuid")
             .setUsername("invalid name")
             .build();
 
-        MvcResult result = mockMvc.perform(post(RESTMappingV3.PREFIX_MINECRAFT + "/create-player")
+        MvcResult result = mockMvc.perform(post(RESTMappingV3.PREFIX_MINECRAFT + "/player-login")
                 .contentType(ProtobufMediaTypes.APPLICATION_X_PROTOBUF)
                 .accept(ProtobufMediaTypes.APPLICATION_X_PROTOBUF)
                 .content(invalidRequest.toByteArray()))
@@ -192,6 +197,57 @@ class GlobalExceptionHandlerProtoTest {
         assertEquals(400, error.getStatusCode());
         assertEquals("INVALID_ARGUMENT", error.getCode());
         assertEquals("Invalid data provided.", error.getMessage());
+    }
+
+    @Test
+    void v3BodyCutOffAtTheCapReturnsBinaryPayloadTooLarge() {
+        MockHttpServletRequest request = new MockHttpServletRequest("POST", RESTMappingV3.PREFIX_MINECRAFT + "/echo");
+        request.addHeader("Accept", ProtobufMediaTypes.APPLICATION_X_PROTOBUF_VALUE);
+
+        ResponseEntity<?> response = new GlobalExceptionHandler(new ProtobufErrorResponseWriter())
+            .handleNotReadable(oversizedBodyFailure(), request);
+
+        assertEquals(413, response.getStatusCode().value());
+        assertEquals(ProtobufMediaTypes.APPLICATION_X_PROTOBUF, response.getHeaders().getContentType());
+        ApiError error = (ApiError) response.getBody();
+        assertEquals(413, error.getStatusCode());
+        assertEquals(RequestBodyTooLargeException.CODE, error.getCode());
+        assertEquals(RequestBodyTooLargeException.MESSAGE, error.getMessage());
+    }
+
+    @Test
+    void v1BodyCutOffAtTheCapReturnsJsonPayloadTooLarge() {
+        MockHttpServletRequest request = new MockHttpServletRequest("POST", "/v1/panel/settings/ticket-forms");
+        request.addHeader("Accept", MediaType.APPLICATION_JSON_VALUE);
+        GlobalExceptionHandler handler = new GlobalExceptionHandler(new ProtobufErrorResponseWriter());
+
+        for (ResponseEntity<?> response : List.of(
+            handler.handleNotReadable(oversizedBodyFailure(), request),
+            handler.handleBodyTooLarge(new RequestBodyTooLargeException(), request))) {
+            assertEquals(413, response.getStatusCode().value());
+            ErrorResponseDTO error = (ErrorResponseDTO) response.getBody();
+            assertEquals(413, error.status());
+            assertEquals(RequestBodyTooLargeException.CODE, error.code());
+            assertEquals(RequestBodyTooLargeException.MESSAGE, error.message());
+        }
+    }
+
+    @Test
+    void anUnreadableBodyWithinTheCapStaysAnInvalidArgument() {
+        MockHttpServletRequest request = new MockHttpServletRequest("POST", "/v1/panel/settings/ticket-forms");
+        request.addHeader("Accept", MediaType.APPLICATION_JSON_VALUE);
+
+        ResponseEntity<?> response = new GlobalExceptionHandler(new ProtobufErrorResponseWriter()).handleNotReadable(
+            new HttpMessageNotReadableException("bad", new IOException("broken"), new MockHttpInputMessage(new byte[0])),
+            request);
+
+        assertEquals(400, response.getStatusCode().value());
+        assertEquals("INVALID_ARGUMENT", ((ErrorResponseDTO) response.getBody()).code());
+    }
+
+    private static HttpMessageNotReadableException oversizedBodyFailure() {
+        return new HttpMessageNotReadableException("I/O error while reading input message",
+            new RequestBodyTooLargeException(), new MockHttpInputMessage(new byte[0]));
     }
 
     @Test
@@ -362,12 +418,12 @@ class GlobalExceptionHandlerProtoTest {
         }
 
         @PostMapping(
-            value = RESTMappingV3.PREFIX_MINECRAFT + "/create-player",
+            value = RESTMappingV3.PREFIX_MINECRAFT + "/player-login",
             consumes = "application/x-protobuf",
             produces = "application/x-protobuf"
         )
         @ResponseBody
-        SimpleResponse createPlayer(@RequestBody CreatePlayerRequest request) {
+        SimpleResponse playerLogin(@RequestBody PlayerLoginRequest request) {
             return SimpleResponse.newBuilder().setSuccess(true).build();
         }
 

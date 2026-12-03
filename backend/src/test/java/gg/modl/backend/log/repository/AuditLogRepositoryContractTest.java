@@ -9,7 +9,6 @@ import gg.modl.backend.support.sql.DialectTarget;
 import gg.modl.backend.support.sql.SqlContractTest;
 import gg.modl.backend.support.sql.SqlTestDatabase;
 import java.nio.file.Path;
-import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -72,36 +71,13 @@ class AuditLogRepositoryContractTest {
     }
 
     @SqlContractTest
-    void evidenceUploadsAreCountedPerSourceAndWindow(DialectTarget target) {
+    void aSourceAtTheColumnLimitRoundTrips(DialectTarget target) {
         try (SqlTestDatabase database = SqlTestDatabase.start(target, directory)) {
             AuditLogRepository logs = repository(database);
-            logs.insert(entry("info", "Moderator", "added EVIDENCE", START, null));
-            database.clock().advance(Duration.ofDays(1));
-            Instant now = database.clock().instant();
-            logs.insert(entry("moderation", "Moderator", "Upload finished", now, null));
-            logs.insert(entry("info", "Moderator", "added an Attachment", now, null));
-            logs.insert(entry("moderation", "Moderator", "added an attachment", now, null));
-            logs.insert(entry("info", "moderator", "removed a file", now, null));
-            logs.insert(entry("info", "Moderator", "changed a label", now, null));
-
-            assertThat(logs.countEvidenceUploads("Moderator", null)).isEqualTo(3);
-            assertThat(logs.countEvidenceUploads("Moderator", now)).isEqualTo(2);
-            assertThat(logs.countEvidenceUploads("moderator", null)).isEqualTo(1);
-        }
-    }
-
-    @SqlContractTest
-    void aSourceTooLongToStoreCountsNothingInsteadOfFailing(DialectTarget target) {
-        try (SqlTestDatabase database = SqlTestDatabase.start(target, directory)) {
-            AuditLogRepository logs = repository(database);
-            int limit = TextLimits.limit(AUDIT_LOGS.SOURCE);
-            String widest = "\ud83d\ude00".repeat(limit);
+            String widest = "\ud83d\ude00".repeat(TextLimits.limit(AUDIT_LOGS.SOURCE));
             logs.insert(entry("info", widest, "uploaded evidence", START, null));
 
-            assertThat(logs.countEvidenceUploads(widest, null)).isEqualTo(1);
-            assertThat(logs.countEvidenceUploads(widest + "x", null)).isZero();
-            assertThat(logs.countEvidenceUploads(widest + "x", START)).isZero();
-            assertThat(logs.countEvidenceUploads("x".repeat(limit * 10), null)).isZero();
+            assertThat(logs.findRecent(1).getFirst().getSource()).isEqualTo(widest);
         }
     }
 

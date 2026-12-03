@@ -1,15 +1,18 @@
 package gg.modl.backend.infrastructure.util;
 
+import gg.modl.backend.infrastructure.exception.ValidationException;
 import org.jspecify.annotations.Nullable;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.function.Function;
 import java.util.regex.Pattern;
 
 public final class CanonicalAliasIndex<E extends Enum<E>> {
     private static final Pattern NON_ALPHANUMERIC = Pattern.compile("[^a-z0-9]+");
     private static final Pattern EDGE_UNDERSCORES = Pattern.compile("^_+|_+$");
+    private static final String INVALID_ARGUMENT = "INVALID_ARGUMENT";
 
     private final Map<String, E> byCanonicalId = new LinkedHashMap<>();
     private final String entityName;
@@ -31,12 +34,16 @@ public final class CanonicalAliasIndex<E extends Enum<E>> {
         return this;
     }
 
-    public E resolve(String value) {
-        E resolved = byCanonicalId.get(normalize(value));
-        if (resolved == null) {
-            throw new IllegalArgumentException("Unknown " + entityName + ": " + value);
-        }
-        return resolved;
+    public Optional<E> find(@Nullable String value) {
+        return Optional.ofNullable(byCanonicalId.get(normalize(value)));
+    }
+
+    public E require(String value) {
+        return find(value).orElseThrow(() -> new IllegalStateException("Unknown stored " + entityName));
+    }
+
+    public E requireRequested(@Nullable String value) {
+        return find(value).orElseThrow(() -> new ValidationException("Unknown " + entityName, INVALID_ARGUMENT));
     }
 
     public static String normalize(@Nullable String value) {

@@ -1,5 +1,6 @@
 package gg.modl.backend.database.sql;
 
+import gg.modl.backend.backup.BackupDiskSpace;
 import gg.modl.backend.database.DatabaseDialect;
 import java.io.IOException;
 import java.nio.file.Path;
@@ -77,7 +78,7 @@ final class ExternalRestoreTarget implements RestoreTarget {
     }
 
     @Override
-    public void replaceWith(SqliteFile verified, Set<String> newerVersionTables) throws IOException {
+    public void replaceWith(SqliteFile verified, Set<String> newerVersionTables, BackupDiskSpace diskSpace) throws IOException {
         access.requireNoOpenConnections();
         verified.read(view -> {
             replacement.replace(view, newerVersionTables);

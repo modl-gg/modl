@@ -3,9 +3,11 @@ package gg.modl.backend.database;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
+import java.util.stream.Stream;
 import lombok.extern.slf4j.Slf4j;
 import org.jooq.DSLContext;
 import org.jooq.Field;
+import org.jooq.OrderField;
 import org.jooq.Record;
 import org.jooq.RowN;
 import org.jooq.impl.DSL;
@@ -60,7 +62,7 @@ public final class ExpiredRowSweeper {
         List<RowN> expired = dsl.select(key)
             .from(rows.table())
             .where(rows.expiresAt().lt(now))
-            .orderBy(rows.expiresAt())
+            .orderBy(oldestFirst(rows.expiresAt(), key))
             .limit(BATCH_SIZE)
             .fetch()
             .map(ExpiredRowSweeper::keyRow);
@@ -72,6 +74,10 @@ public final class ExpiredRowSweeper {
             .and(rows.expiresAt().lt(now))
             .execute();
         return expired.size();
+    }
+
+    private static List<OrderField<?>> oldestFirst(Field<Instant> expiresAt, List<Field<?>> key) {
+        return Stream.<OrderField<?>>concat(Stream.of(expiresAt), key.stream()).toList();
     }
 
     private static RowN keyRow(Record key) {

@@ -31,10 +31,10 @@ class InstanceLockTest {
     private static final Duration SHORT_WAIT = Duration.ofMillis(750);
     private static final AdvisoryInstanceLock.Timing SHORT_TIMING =
         new AdvisoryInstanceLock.Timing(Duration.ofSeconds(2), Duration.ofMillis(250), Duration.ofSeconds(30),
-            Duration.ofHours(1), true);
+            Duration.ofHours(1), true, Duration.ofSeconds(5));
     private static final AdvisoryInstanceLock.Timing PATIENT_TIMING =
         new AdvisoryInstanceLock.Timing(Duration.ofSeconds(20), Duration.ofMillis(250), Duration.ofSeconds(30),
-            Duration.ofHours(1), true);
+            Duration.ofHours(1), true, Duration.ofSeconds(5));
     private static final String OTHER_PROCESS_REMEDY = "Another process is using";
     private static final String RESTART_REMEDY = "has not released its database";
     private static final String EXTERNAL_HELD_REMEDY = "Another modl server is using this database";

@@ -4,7 +4,6 @@ import gg.modl.backend.audit.data.AuditLog;
 import gg.modl.backend.database.UnitOfWork;
 import java.time.Instant;
 import java.util.List;
-import org.jspecify.annotations.Nullable;
 import org.springframework.context.annotation.Primary;
 import org.springframework.stereotype.Repository;
 
@@ -32,11 +31,6 @@ public class ObservedAuditLogRepository implements AuditLogRepository {
     @Override
     public List<AuditLog> findRecent(int limit) {
         return delegate.findRecent(limit);
-    }
-
-    @Override
-    public long countEvidenceUploads(String username, @Nullable Instant startDate) {
-        return delegate.countEvidenceUploads(username, startDate);
     }
 
     @Override

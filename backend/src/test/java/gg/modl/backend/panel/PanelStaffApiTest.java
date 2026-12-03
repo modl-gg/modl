@@ -10,9 +10,12 @@ import com.google.gson.JsonObject;
 import gg.modl.backend.support.ApiClient;
 import gg.modl.backend.support.HttpIntegrationTest;
 import gg.modl.backend.support.JsonHelper;
+import gg.modl.backend.support.StaffInvitations;
 import gg.modl.backend.support.TestDatabase;
+import java.net.http.HttpResponse;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.stream.StreamSupport;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -21,6 +24,7 @@ import org.junit.jupiter.api.Test;
 class PanelStaffApiTest {
 
     private static final String FIXTURE_STAFF = "helper";
+    private static final Set<Integer> REMOVED_ROUTE_STATUSES = Set.of(403, 404, 405);
 
     static ApiClient api;
 
@@ -38,63 +42,37 @@ class PanelStaffApiTest {
     }
 
     @Test
-    void getStaffByUsername() throws Exception {
-        String username = persistedStaffUsername();
+    void invitedStaffJoinAndCanBeRemoved() throws Exception {
+        long suffix = System.currentTimeMillis();
+        String testEmail = "api-test-" + suffix + "@example.com";
+        String testUsername = "api_test_" + suffix;
 
-        var response = api.panelGet("/v1/panel/staff/" + username);
-        JsonHelper.assertStatus(response, 200);
-    }
+        String staffId = StaffInvitations.inviteAndAccept(api, testEmail, "Moderator");
 
-    @Test
-    void checkUsername() throws Exception {
-        var response = api.panelGet("/v1/panel/staff/check-username/nonexistent-test-user-12345");
-        JsonHelper.assertStatus(response, 200);
-        var json = JsonHelper.parseObject(response.body());
-        assertTrue(json.has("exists"));
-    }
-
-    @Test
-    void createAndDeleteStaff() throws Exception {
-        String testUsername = "apitest" + System.currentTimeMillis();
-        String testEmail = "api-test-" + System.currentTimeMillis() + "@example.com";
-        var createResponse = api.panelPost("/v1/panel/staff", Map.of(
-            "email", testEmail,
-            "username", testUsername,
-            "role", "Moderator"
-        ));
-        int status = createResponse.statusCode();
-        assertTrue(status == 200 || status == 201, "Expected 200 or 201 but got " + status);
-
-        // DB VERIFICATION: confirm staff created
         if (TestDatabase.isAvailable()) {
-            var dbStaff = TestDatabase.getInstance().findStaffByUsername(testUsername);
-            assertNotNull(dbStaff, "Staff should exist in DB after creation");
+            assertNotNull(TestDatabase.getInstance().findStaffByUsername(testUsername), "Staff should exist in DB after joining");
         }
 
-        var json = JsonHelper.parseObject(createResponse.body());
-        String staffId = json.has("id") ? json.get("id").getAsString() : null;
-        assertNotNull(staffId, "The response must carry the created id");
-        if (staffId != null) {
-            // Cleanup: delete
-            api.panelDelete("/v1/panel/staff/" + staffId);
+        JsonHelper.assertStatus(api.panelDelete("/v1/panel/staff/" + staffId), 200);
 
-            // DB VERIFICATION: confirm staff deleted
-            if (TestDatabase.isAvailable()) {
-                var dbStaff = TestDatabase.getInstance().findStaffByUsername(testUsername);
-                assertNull(dbStaff, "Staff should not exist in DB after deletion");
-            }
+        if (TestDatabase.isAvailable()) {
+            assertNull(TestDatabase.getInstance().findStaffByUsername(testUsername), "Staff should not exist in DB after deletion");
         }
     }
 
     @Test
-    void updateStaff() throws Exception {
+    void removedStaffRoutesAreGone() throws Exception {
         String username = persistedStaffUsername();
 
-        // Idempotent update
-        var response = api.panelPatch("/v1/panel/staff/" + username, Map.of(
-            "username", username
-        ));
-        JsonHelper.assertStatus(response, 200);
+        assertRefused(api.panelPost("/v1/panel/staff", Map.of("email", "direct@example.com", "username", "direct")));
+        assertRefused(api.panelPatch("/v1/panel/staff/" + username, Map.of("username", username)));
+        assertRefused(api.panelGet("/v1/panel/staff/check-username/" + username));
+        assertRefused(api.panelGet("/v1/panel/staff/available-players"));
+    }
+
+    private static void assertRefused(HttpResponse<String> response) {
+        assertTrue(REMOVED_ROUTE_STATUSES.contains(response.statusCode()),
+            () -> response.uri() + " answered " + response.statusCode());
     }
 
     @Test
@@ -137,14 +115,6 @@ class PanelStaffApiTest {
 
         var response = api.panelPatch("/v1/panel/staff/" + email + "/minecraft-player", Map.of());
         JsonHelper.assertStatus(response, 200);
-    }
-
-    @Test
-    void getAvailablePlayers() throws Exception {
-        var response = api.panelGet("/v1/panel/staff/available-players");
-        JsonHelper.assertStatus(response, 200);
-        var json = JsonHelper.parseObject(response.body());
-        assertTrue(json.has("players"));
     }
 
     private static String persistedStaffUsername() throws Exception {

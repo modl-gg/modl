@@ -6,8 +6,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import gg.modl.backend.infrastructure.proto.ProtobufErrorResponseWriter;
 import jakarta.servlet.ServletRequest;
 import jakarta.servlet.http.HttpServletRequestWrapper;
-import java.io.IOException;
+import java.io.BufferedReader;
 import java.io.InputStream;
+import java.io.Writer;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockFilterChain;
 import org.springframework.mock.web.MockHttpServletRequest;
@@ -42,7 +43,23 @@ class RequestBodyLimitFilterTest {
         ServletRequest passed = chain.getRequest();
         assertThat(passed).isNotNull();
         try (InputStream body = passed.getInputStream()) {
-            assertThatThrownBy(body::readAllBytes).isInstanceOf(IOException.class);
+            assertThatThrownBy(body::readAllBytes).isInstanceOf(RequestBodyTooLargeException.class);
+        }
+    }
+
+    @Test
+    void aReaderOverABodyWithoutALengthIsCutOffAtTheCapToo() throws Exception {
+        MockHttpServletRequest request = request("/v1/panel/settings/ticket-forms", "application/json");
+        request.setContent(new byte[(int) RequestBodyLimitFilter.MAX_BODY_BYTES + 1]);
+        request.removeHeader("Content-Length");
+        MockFilterChain chain = new MockFilterChain();
+
+        filter.doFilter(new UnknownLengthRequest(request), new MockHttpServletResponse(), chain);
+
+        ServletRequest passed = chain.getRequest();
+        assertThat(passed).isNotNull();
+        try (BufferedReader reader = passed.getReader()) {
+            assertThatThrownBy(() -> reader.transferTo(Writer.nullWriter())).isInstanceOf(RequestBodyTooLargeException.class);
         }
     }
 

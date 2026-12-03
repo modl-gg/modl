@@ -20,6 +20,7 @@ class PanelLogApiTest {
     void getLogs() throws Exception {
         var response = api.panelGet("/v1/panel/logs?limit=10");
         JsonHelper.assertStatus(response, 200);
+        JsonHelper.assertJsonHas(response, "logs");
     }
 }
 

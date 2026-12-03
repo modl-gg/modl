@@ -74,6 +74,7 @@ public class RateLimitConfig {
         Map.entry(RESTMappingV1.PANEL_AUTH_LOGIN_LINK, RateLimitTier.AUTH_LOGIN_LINK),
         Map.entry(RESTMappingV1.PANEL_AUTH_SEND_EMAIL_CODE, RateLimitTier.AUTH_SEND_CODE),
         Map.entry(RESTMappingV1.PANEL_AUTH_EMAIL_CHANGE_SEND_CODE, RateLimitTier.AUTH_SEND_CODE),
+        Map.entry(RESTMappingV1.PANEL_AUTH_REAUTHENTICATION_CODE, RateLimitTier.AUTH_SEND_CODE),
         Map.entry(RESTMappingV1.PANEL_ACCOUNT + "/minecraft-link", RateLimitTier.ACCOUNT_MINECRAFT_LINK)
     );
     private static final PathContainer.Options DECODED_PATH = PathContainer.Options.create('/', false);

@@ -19,7 +19,6 @@ import java.util.Set;
 import javax.sql.DataSource;
 import org.jspecify.annotations.Nullable;
 import org.jooq.DSLContext;
-import org.jooq.impl.DSL;
 
 public record PreMigrationState(boolean hasModlTables, @Nullable String lastRunVersion, @Nullable String schemaVersion,
                                 String databaseId) {
@@ -29,7 +28,7 @@ public record PreMigrationState(boolean hasModlTables, @Nullable String lastRunV
     public static PreMigrationState read(DataSource migration, DatabaseDialect dialect, DataDirectoryProperties dataDirectory) {
         try (Connection connection = migration.getConnection()) {
             Set<String> tables = SchemaCatalog.allTableNames(connection, dialect);
-            DSLContext dsl = queries(connection, dialect);
+            DSLContext dsl = JooqConfiguration.unlistened(connection, dialect);
             String schema = tables.contains(ModlSchema.HISTORY_TABLE) && tables.contains(INSTANCE_SECRETS.getName())
                 ? ModlSchema.currentVersion(dsl).orElse(null)
                 : null;
@@ -47,7 +46,7 @@ public record PreMigrationState(boolean hasModlTables, @Nullable String lastRunV
 
     public static void recordRunningVersion(DataSource migration, DatabaseDialect dialect, String version, Instant now) {
         try (Connection connection = migration.getConnection()) {
-            DSLContext dsl = queries(connection, dialect);
+            DSLContext dsl = JooqConfiguration.unlistened(connection, dialect);
             Optional<String> stored = dsl.select(INSTANCE_STATE.LAST_RUN_VERSION).from(INSTANCE_STATE)
                 .where(INSTANCE_STATE.ID.eq(1)).fetchOptional(INSTANCE_STATE.LAST_RUN_VERSION);
             if (stored.isEmpty()) {
@@ -72,10 +71,6 @@ public record PreMigrationState(boolean hasModlTables, @Nullable String lastRunV
         } catch (SQLException e) {
             throw new IllegalStateException("The running modl version could not be recorded", e);
         }
-    }
-
-    private static DSLContext queries(Connection connection, DatabaseDialect dialect) {
-        return DSL.using(connection, dialect.sqlDialect(), JooqConfiguration.settings());
     }
 
     private static String databaseId(Connection connection, DatabaseDialect dialect, DSLContext dsl, boolean modlTables, Path sqliteFile)

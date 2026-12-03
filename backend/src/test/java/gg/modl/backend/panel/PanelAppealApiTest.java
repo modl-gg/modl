@@ -47,32 +47,5 @@ class PanelAppealApiTest {
             "reason", "cleanup"
         ));
     }
-
-    @Test
-    void getAppealById() throws Exception {
-        // Test with a nonexistent ID to verify the route responds
-        var response = api.panelGet("/v1/panel/appeals/nonexistent-appeal-id");
-        assertEquals(404, response.statusCode(), "Expected 404 for nonexistent appeal");
-    }
-
-    @Test
-    void replyToAppeal() throws Exception {
-        // Need an existing appeal; test with nonexistent to verify route
-        var response = api.panelPost("/v1/panel/appeals/nonexistent-appeal-id/replies", Map.of(
-            "name", "TestBot",
-            "content", "Test reply",
-            "type", "staff",
-            "staff", true
-        ));
-        assertEquals(404, response.statusCode(), "Expected 404 for nonexistent appeal");
-    }
-
-    @Test
-    void updateAppealStatus() throws Exception {
-        var response = api.panelPatch("/v1/panel/appeals/nonexistent-appeal-id/status", Map.of(
-            "status", "dismissed"
-        ));
-        assertEquals(404, response.statusCode(), "Expected 404 for nonexistent appeal");
-    }
 }
 

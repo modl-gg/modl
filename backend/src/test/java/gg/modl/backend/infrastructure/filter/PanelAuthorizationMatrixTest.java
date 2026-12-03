@@ -54,7 +54,7 @@ class PanelAuthorizationMatrixTest {
         "/v1;x=y/panel;a=b/settings/api-keys/panel/reveal"
     );
 
-    private enum Kind { PERMISSION, PERMISSION_PREFIX, PERMIT, PLAYER_READ, APPEAL_REPLY, REPLAY_SHARING, SUPER_ADMIN }
+    private enum Kind { PERMISSION, PERMISSION_PREFIX, PERMIT, PLAYER_READ, REPLAY_SHARING, SUPER_ADMIN }
 
     private record Row(String method, String path, Kind kind, String permission) {
         static Row permission(String method, String path, String permission) {
@@ -73,10 +73,6 @@ class PanelAuthorizationMatrixTest {
             return new Row("GET", path, Kind.PLAYER_READ, null);
         }
 
-        static Row appealReply(String path) {
-            return new Row("POST", path, Kind.APPEAL_REPLY, null);
-        }
-
         static Row replaySharing(String method, String path) {
             return new Row(method, path, Kind.REPLAY_SHARING, null);
         }
@@ -88,10 +84,12 @@ class PanelAuthorizationMatrixTest {
 
     private static final List<Row> MATRIX = List.of(
         Row.permission("GET", "/v1/panel/staff", "admin.staff.manage.members"),
-        Row.permission("POST", "/v1/panel/staff", "admin.staff.manage.members"),
+        Row.permission("POST", "/v1/panel/staff/invite", "admin.staff.manage.members"),
         Row.permission("GET", "/v1/panel/roles", "admin.staff.manage.roles"),
         Row.permission("POST", "/v1/panel/roles", "admin.staff.manage.roles"),
         Row.permission("GET", "/v1/panel/dashboard/metrics", "admin.audit.view.dashboard"),
+        Row.permission("GET", "/v1/panel/dashboard/recent-tickets", "admin.audit.view.dashboard"),
+        Row.permission("GET", "/v1/panel/dashboard/recent-punishments", "admin.audit.view.dashboard"),
         Row.permission("GET", "/v1/panel/analytics/tickets", "admin.audit.view.analytics"),
         Row.permission("GET", "/v1/panel/audit/staff-performance", "admin.audit.view.logs"),
         Row.permission("GET", "/v1/panel/audit/punishments", "admin.audit.view.logs"),
@@ -113,9 +111,6 @@ class PanelAuthorizationMatrixTest {
         Row.permission("POST", "/v1/panel/players/uuid1/punishments/p1/evidence", "punishment.modify.evidence"),
         Row.permission("POST", "/v1/panel/players/uuid1/punishments/p1/tickets", "punishment.modify.tickets"),
         Row.permission("POST", "/v1/panel/players/uuid1/punishments/p1/modifications", "punishment.modify.pardon"),
-        Row.permission("POST", "/v1/panel/players", "punishment.modify"),
-        Row.permission("POST", "/v1/panel/players/uuid1/usernames", "punishment.modify"),
-        Row.permission("POST", "/v1/panel/players/uuid1/ips", "punishment.modify"),
         Row.permission("POST", "/v1/panel/players/uuid1/find-linked", "punishment.modify"),
         Row.permission("GET", "/v1/panel/tickets", "ticket.view.all"),
         Row.permission("POST", "/v1/panel/tickets", "ticket.reply.all"),
@@ -123,10 +118,11 @@ class PanelAuthorizationMatrixTest {
         Row.permission("PATCH", "/v1/panel/tickets/t1", "ticket.view.all"),
         Row.permission("POST", "/v1/panel/tickets/t1/notes", "ticket.view.all"),
         Row.permission("POST", "/v1/panel/tickets/t1/replies", "ticket.reply.all"),
+        Row.permission("POST", "/v1/panel/tickets/t1/ai-suggestion/apply", "ticket.view.all"),
+        Row.permission("POST", "/v1/panel/tickets/t1/ai-suggestion/dismiss", "ticket.view.all"),
         Row.permission("GET", "/v1/panel/ticket-subscriptions", "ticket.view.all"),
         Row.permission("POST", "/v1/panel/ticket-subscriptions/updates/u1/read", "ticket.reply.all"),
-        Row.permission("GET", "/v1/panel/appeals/a1", "ticket.view.all"),
-        Row.permission("PATCH", "/v1/panel/appeals/a1/status", "appeal.modify"),
+        Row.permission("GET", "/v1/panel/appeals/punishment/p1", "ticket.view.all"),
         Row.permission("GET", "/v1/panel/knowledgebase/categories", "admin.settings.view.content"),
         Row.permission("POST", "/v1/panel/knowledgebase/categories", "admin.settings.modify.content"),
         Row.permit("GET", "/v1/panel/media/config"),
@@ -169,13 +165,18 @@ class PanelAuthorizationMatrixTest {
         Row.superAdminOnly("GET", "/v1/panel/settings/database"),
         Row.superAdminOnly("POST", "/v1/panel/settings/database/test"),
         Row.superAdminOnly("POST", "/v1/panel/settings/database/move"),
+        Row.superAdminOnly("GET", "/v1/panel/settings/status"),
+        Row.superAdminOnly("GET", "/v1/panel/updates"),
+        Row.superAdminOnly("POST", "/v1/panel/updates/check"),
+        Row.superAdminOnly("POST", "/v1/panel/updates/dismiss"),
+        Row.superAdminOnly("PUT", "/v1/panel/updates/settings"),
+        Row.superAdminOnly("POST", "/v1/panel/updates/install"),
         Row.permission("GET", "/v1/panel/settings/replay-retention", "admin.settings.view"),
         Row.superAdminOnly("PATCH", "/v1/panel/settings/replay-retention"),
         Row.permission("GET", "/v1/panel/settings/replays", "admin.settings.view"),
         Row.permission("PUT", "/v1/panel/settings/replays", "admin.settings.modify"),
         Row.permission("GET", "/v1/panel/settings/ai-moderation", "admin.settings.view"),
         Row.permission("PATCH", "/v1/panel/settings/ai-moderation", "admin.settings.modify"),
-        Row.permission("POST", "/v1/panel/settings/ai-dismiss-suggestion/t1", "admin.settings.modify.punishments"),
         Row.permission("GET", "/v1/panel/settings/punishment-types", "admin.settings.view.punishments"),
         Row.permission("POST", "/v1/panel/settings/punishment-types", "admin.settings.modify.punishments"),
         Row.playerRead("/v1/panel/settings/punishment-types"),
@@ -230,14 +231,11 @@ class PanelAuthorizationMatrixTest {
         Row.superAdminOnly("PATCH", "/v1/panel/settings/server-keys/k1"),
         Row.superAdminOnly("DELETE", "/v1/panel/settings/server-keys/k1"),
         Row.permit("POST", "/v1/panel/players/uuid1/punishments"),
-        Row.permit("POST", "/v1/panel/settings/ai-apply-punishment/t1"),
         Row.playerRead("/v1/panel/players"),
         Row.playerRead("/v1/panel/players/uuid1"),
         Row.playerRead("/v1/panel/players/uuid1/punishments/active"),
         Row.playerRead("/v1/panel/players/punishments/search"),
-        Row.superAdminOnly("GET", "/v1/panel/audit/database/players"),
-        Row.superAdminOnly("GET", "/v1/panel/settings/api-keys/panel/reveal"),
-        Row.appealReply("/v1/panel/appeals/a1/replies")
+        Row.superAdminOnly("GET", "/v1/panel/settings/api-keys/panel/reveal")
     );
 
     @Test
@@ -245,6 +243,9 @@ class PanelAuthorizationMatrixTest {
         List<String> failures = new ArrayList<>();
 
         for (Row row : MATRIX) {
+            if (POLICY_RESOLVER.resolvePolicies(new MockHttpServletRequest(row.method(), row.path())).isEmpty()) {
+                failures.add(describe(row, "mapping", "no panel handler resolves this route"));
+            }
             if (row.kind() == Kind.SUPER_ADMIN) {
                 assertDenied(row, "holding-every-permission", staffWith(row), failures);
             } else {
@@ -259,6 +260,26 @@ class PanelAuthorizationMatrixTest {
 
         assertDenied(Row.permission("GET", "/v1/panel/does-not-exist", "admin.settings.view"),
             "unmapped-panel-route", staffWith(Row.permission("GET", "/v1/panel/does-not-exist", "admin.settings.view")), failures);
+        for (Row removed : List.of(
+            Row.permission("POST", "/v1/panel/players/uuid1/usernames", "punishment.modify"),
+            Row.permission("POST", "/v1/panel/players/uuid1/ips", "punishment.modify"))) {
+            assertDenied(removed, "removed-player-write-route", staffWith(removed), failures);
+        }
+        Row removedStaffRoute = Row.permission("GET", "/v1/panel/staff/check-username/someone", "admin.staff.manage.members");
+        assertDenied(removedStaffRoute, "removed-staff-route", staffWith(removedStaffRoute), failures);
+        Row removedActivityRoute = Row.permission("GET", "/v1/panel/dashboard/activity/recent", "admin.audit.view.dashboard");
+        assertDenied(removedActivityRoute, "removed-dashboard-activity-route", staffWith(removedActivityRoute), failures);
+        for (Row removed : List.of(
+            Row.permission("GET", "/v1/panel/audit/database/players", "admin.audit.view.logs"),
+            Row.permission("GET", "/v1/panel/analytics/audit-logs", "admin.audit.view.analytics"))) {
+            assertDenied(removed, "removed-audit-read-route", staffWith(removed), failures);
+        }
+        for (Row removed : List.of(
+            Row.permission("GET", "/v1/panel/appeals/a1", "ticket.view.all"),
+            Row.permission("POST", "/v1/panel/appeals/a1/replies", "appeal.modify"),
+            Row.permission("PATCH", "/v1/panel/appeals/a1/status", "appeal.modify"))) {
+            assertDenied(removed, "removed-appeal-route", staffWith(removed), failures);
+        }
 
         if (!failures.isEmpty()) {
             Assertions.fail("Authorization matrix mismatches:\n" + String.join("\n", failures));
@@ -430,8 +451,7 @@ class PanelAuthorizationMatrixTest {
     void eachPunishmentPermissionOpensOnlyItsOwnPlayerWriteRoute() {
         String player = "/v1/panel/players/uuid1";
         String punishment = player + "/punishments/p1";
-        List<String> fullOnly = List.of("/v1/panel/players", player + "/usernames", player + "/ips",
-            player + "/find-linked");
+        List<String> fullOnly = List.of(player + "/find-linked");
         Map<String, List<String>> opened = Map.of(
             "punishment.modify.pardon", List.of(punishment + "/modifications"),
             "punishment.modify.duration", List.of(punishment + "/modifications"),
@@ -486,7 +506,6 @@ class PanelAuthorizationMatrixTest {
                 .when(permissionService.hasAnyPermissionWithPrefix(mocks.server(), ROLE, row.permission())).thenReturn(true);
             case PERMIT -> { }
             case PLAYER_READ -> lenient().when(permissionService.hasPermission(mocks.server(), ROLE, "punishment.view")).thenReturn(true);
-            case APPEAL_REPLY -> lenient().when(permissionService.hasPermission(mocks.server(), ROLE, "appeal.modify")).thenReturn(true);
             case REPLAY_SHARING -> {
                 lenient().when(permissionService.hasPermission(mocks.server(), ROLE, "punishment.view")).thenReturn(true);
                 lenient().when(permissionService.hasPermission(mocks.server(), ROLE, "replay.share")).thenReturn(true);
@@ -497,8 +516,7 @@ class PanelAuthorizationMatrixTest {
     }
 
     private void setSession(Mocks mocks, String email) {
-        AuthSessionData session = new AuthSessionData();
-        session.setEmail(email);
+        AuthSessionData session = AuthSessionData.builder().email(email).build();
         mocks.request().setAttribute(RequestAttribute.SESSION, session);
     }
 

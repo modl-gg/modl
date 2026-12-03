@@ -89,6 +89,17 @@ final class SharedDatabase {
         return rows;
     }
 
+    List<String> primaryKeyColumns(String table) throws SQLException {
+        List<String> columns = new ArrayList<>();
+        try (Connection connection = connect();
+             ResultSet keys = connection.getMetaData().getPrimaryKeys(connection.getCatalog(), connection.getSchema(), table)) {
+            while (keys.next()) {
+                columns.add(keys.getString("COLUMN_NAME"));
+            }
+        }
+        return columns;
+    }
+
     boolean hasTable(String table) throws SQLException {
         try (Connection connection = connect()) {
             return SchemaCatalog.allTableNames(connection, database.dialect()).contains(table);

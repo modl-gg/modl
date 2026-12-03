@@ -7,8 +7,6 @@ import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.Optional;
 import javax.sql.DataSource;
-import org.jooq.DSLContext;
-import org.jooq.impl.DSL;
 
 public final class DepartureMarks {
     private static final String TABLE = DATABASE_DEPARTURE.getName();
@@ -44,7 +42,7 @@ public final class DepartureMarks {
     }
 
     private static void delete(Connection connection, DatabaseDialect dialect) throws SQLException {
-        queries(connection, dialect).deleteFrom(DATABASE_DEPARTURE).where(DATABASE_DEPARTURE.ID.eq(ROW_ID)).execute();
+        JooqConfiguration.unlistened(connection, dialect).deleteFrom(DATABASE_DEPARTURE).where(DATABASE_DEPARTURE.ID.eq(ROW_ID)).execute();
         if (!connection.getAutoCommit()) {
             connection.commit();
         }
@@ -54,14 +52,10 @@ public final class DepartureMarks {
         if (!SchemaCatalog.allTableNames(connection, dialect).contains(TABLE)) {
             return Optional.empty();
         }
-        return queries(connection, dialect)
+        return JooqConfiguration.unlistened(connection, dialect)
             .select(DATABASE_DEPARTURE.MOVE_TOKEN, DATABASE_DEPARTURE.MOVED_TO, DATABASE_DEPARTURE.MOVED_AT)
             .from(DATABASE_DEPARTURE)
             .where(DATABASE_DEPARTURE.ID.eq(ROW_ID))
             .fetchOptional(row -> new DatabaseDeparture(row.value1(), row.value2(), row.value3()));
-    }
-
-    private static DSLContext queries(Connection connection, DatabaseDialect dialect) {
-        return DSL.using(connection, dialect.sqlDialect(), JooqConfiguration.settings());
     }
 }

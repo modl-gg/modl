@@ -49,7 +49,7 @@ public final class BackupTestData {
 
     public static PlayersRecord player(String id, boolean online) {
         return new PlayersRecord(id, UUID.nameUUIDFromBytes(id.getBytes(StandardCharsets.UTF_8)).toString(), id, id, online, null, NOW, null, null, 5L,
-            null, null, null, NOW);
+            null, null, null, NOW, null);
     }
 
     public static Map<String, List<String>> contents(SqlTestDatabase database) {

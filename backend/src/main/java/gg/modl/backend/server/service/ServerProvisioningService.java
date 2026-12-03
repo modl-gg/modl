@@ -13,8 +13,11 @@ import gg.modl.backend.knowledgebase.repository.KnowledgebaseArticleRepository;
 import gg.modl.backend.knowledgebase.repository.KnowledgebaseCategoryRepository;
 import gg.modl.backend.role.service.RoleService;
 import gg.modl.backend.server.data.Server;
+import gg.modl.backend.settings.data.AIModerationSettings;
+import gg.modl.backend.settings.data.SettingsType;
 import gg.modl.backend.settings.repository.SettingsRepository;
 import gg.modl.backend.settings.service.PunishmentTypeEditor;
+import gg.modl.backend.settings.service.SettingsCodec;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -31,9 +34,6 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 @Slf4j
 public class ServerProvisioningService {
-    private static final String AI_CHAT_ABUSE_CONFIG_ID = "6";
-    private static final String AI_ANTI_SOCIAL_CONFIG_ID = "7";
-
     private final SettingsRepository settingsRepository;
     private final KnowledgebaseCategoryRepository knowledgebaseCategoryRepository;
     private final KnowledgebaseArticleRepository knowledgebaseArticleRepository;
@@ -82,49 +82,26 @@ public class ServerProvisioningService {
     }
 
     private void seedAIModerationSettings() {
-        if (settingsExist("aiModerationSettings")) {
+        if (settingsExist(SettingsType.AI_MODERATION)) {
             return;
         }
 
-        Map<String, Object> chatAbuseConfig = new LinkedHashMap<>();
-        chatAbuseConfig.put("id", AI_CHAT_ABUSE_CONFIG_ID);
-        chatAbuseConfig.put("name", "Chat Abuse");
-        chatAbuseConfig.put("aiDescription",
-            "Chat abuse is the act of spamming, excessive profanity, abusive language, inappropriate topics or jokes, and misleading information");
-        chatAbuseConfig.put("enabled", true);
-
-        Map<String, Object> antiSocialConfig = new LinkedHashMap<>();
-        antiSocialConfig.put("id", AI_ANTI_SOCIAL_CONFIG_ID);
-        antiSocialConfig.put("name", "Anti-Social");
-        antiSocialConfig.put("aiDescription",
-            "Anti-social behavior is the act of harassing, threatening, black-mailing, or otherwise abusing another player or group of players. This includes bigotry and other forms of discrimination against protected classes.");
-        antiSocialConfig.put("enabled", true);
-
-        Map<String, Object> aiPunishmentConfigs = new LinkedHashMap<>();
-        aiPunishmentConfigs.put(AI_CHAT_ABUSE_CONFIG_ID, chatAbuseConfig);
-        aiPunishmentConfigs.put(AI_ANTI_SOCIAL_CONFIG_ID, antiSocialConfig);
-
-        Map<String, Object> data = new LinkedHashMap<>();
-        data.put("enableAIReview", false);
-        data.put("enableAutomatedActions", false);
-        data.put("aiPunishmentConfigs", aiPunishmentConfigs);
-
-        storeIfAbsent("aiModerationSettings", data);
+        storeIfAbsent(SettingsType.AI_MODERATION, SettingsCodec.toDocument(AIModerationSettings.defaults()));
     }
 
-    private boolean settingsExist(String type) {
-        return settingsRepository.find(type).isPresent();
+    private boolean settingsExist(SettingsType type) {
+        return settingsRepository.find(type.id()).isPresent();
     }
 
-    private void storeIfAbsent(String type, Map<String, Object> data) {
+    private void storeIfAbsent(SettingsType type, Map<String, Object> data) {
         String json = jsonColumns.write(data);
         unitOfWork.write(() -> {
-            settingsRepository.insertIfAbsent(type, json);
+            settingsRepository.insertIfAbsent(type.id(), json);
         });
     }
 
     private void seedTicketForms() {
-        if (settingsExist("ticketForms")) {
+        if (settingsExist(SettingsType.TICKET_FORMS)) {
             return;
         }
 
@@ -156,7 +133,7 @@ public class ServerProvisioningService {
         data.put("support", supportForm);
         data.put("application", applicationForm);
 
-        storeIfAbsent("ticketForms", data);
+        storeIfAbsent(SettingsType.TICKET_FORMS, data);
     }
 
     private Map<String, Object> buildApplicationForm() {
@@ -269,7 +246,7 @@ public class ServerProvisioningService {
     }
 
     private void seedQuickResponses() {
-        if (settingsExist("quickResponses")) {
+        if (settingsExist(SettingsType.QUICK_RESPONSES)) {
             return;
         }
 
@@ -370,7 +347,7 @@ public class ServerProvisioningService {
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("categories", categories);
 
-        storeIfAbsent("quickResponses", data);
+        storeIfAbsent(SettingsType.QUICK_RESPONSES, data);
     }
 
     private Map<String, Object> quickResponseCategory(String id, String name, List<String> ticketTypes, int order, List<Map<String, Object>> actions) {
@@ -400,7 +377,7 @@ public class ServerProvisioningService {
     }
 
     private void seedGeneralSettings() {
-        if (settingsExist("general")) {
+        if (settingsExist(SettingsType.GENERAL)) {
             return;
         }
 
@@ -408,11 +385,11 @@ public class ServerProvisioningService {
         data.put("homepageIconUrl", "");
         data.put("panelIconUrl", "");
 
-        storeIfAbsent("general", data);
+        storeIfAbsent(SettingsType.GENERAL, data);
     }
 
     private void seedTicketLabelSettings() {
-        if (settingsExist("ticketLabels")) {
+        if (settingsExist(SettingsType.TICKET_LABELS)) {
             return;
         }
 
@@ -427,7 +404,7 @@ public class ServerProvisioningService {
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("labels", labels);
 
-        storeIfAbsent("ticketLabels", data);
+        storeIfAbsent(SettingsType.TICKET_LABELS, data);
     }
 
     private Map<String, Object> labelMap(String name, String color, String description) {
