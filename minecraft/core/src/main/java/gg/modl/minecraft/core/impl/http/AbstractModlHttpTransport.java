@@ -1,6 +1,7 @@
 package gg.modl.minecraft.core.impl.http;
 
 import gg.modl.minecraft.core.connection.BackendConnections;
+import gg.modl.minecraft.core.connection.BackendRedirects;
 import gg.modl.minecraft.core.login.LoginBudget;
 import gg.modl.minecraft.api.http.ApiClientException;
 import gg.modl.minecraft.api.http.PanelUnavailableException;
@@ -26,7 +27,7 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 
 abstract class AbstractModlHttpTransport {
-    protected static final String HEADER_CONTENT_TYPE = "Content-Type", HEADER_ACTING_STAFF_ID = "X-Acting-Staff-Id";
+    protected static final String HEADER_CONTENT_TYPE = "Content-Type";
     static final int BACKGROUND_LANE_THREADS = 8, BACKGROUND_LANE_QUEUE = 4096,
             LOGIN_LANE_THREADS = 16, LOGIN_LANE_QUEUE = 1024;
     protected static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(10), LOGIN_TIMEOUT = LoginBudget.DURATION,
@@ -187,6 +188,10 @@ abstract class AbstractModlHttpTransport {
                     .delayBeforeRetry(statusCode, connection.getHeaderField(BusyRetry.RETRY_AFTER_HEADER))
                     .filter(deadline::allowsWaiting);
                 if (retryDelay.isPresent()) throw new BusyResponseException(retryDelay.get());
+                if (BackendRedirects.isRedirect(statusCode)) {
+                    throw redirected(requestId, request, statusCode,
+                        connection.getHeaderField(BackendRedirects.LOCATION_HEADER));
+                }
                 connections.reportIfRefused(connection, statusCode);
                 throw toError(requestId, request, statusCode, responseBody);
             } catch (RuntimeException e) {
@@ -207,7 +212,6 @@ abstract class AbstractModlHttpTransport {
         connection.setRequestMethod(request.method);
         connection.setConnectTimeout(deadline.capMillis(CONNECT_TIMEOUT));
         connection.setReadTimeout(deadline.capMillis(readTimeoutOf(request)));
-        connection.setInstanceFollowRedirects(true);
 
         for (Map.Entry<String, String> header : request.headers.entrySet()) {
             connection.setRequestProperty(header.getKey(), header.getValue());
@@ -256,6 +260,13 @@ abstract class AbstractModlHttpTransport {
                                         @Nullable String operation);
 
     protected abstract FailureBody readFailure(int statusCode, byte[] body);
+
+    private PanelUnavailableException redirected(String requestId, HttpRequest request, int statusCode,
+                                                 @Nullable String location) {
+        String message = BackendRedirects.describe(statusCode, location);
+        logger.severe("[REQ-" + requestId + "] " + request.method + " " + request.url + ": " + message);
+        return new PanelUnavailableException(request.url, statusCode, message);
+    }
 
     final RuntimeException toError(String requestId, HttpRequest request, int statusCode, byte[] body) {
         FailureBody failure = readFailure(statusCode, body);

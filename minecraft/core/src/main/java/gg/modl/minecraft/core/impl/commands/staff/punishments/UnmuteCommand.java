@@ -21,7 +21,7 @@ public class UnmuteCommand extends AbstractPardonCommand {
         super(httpClientHolder, platform, cache, localeManager);
     }
 
-    @Override protected String getPunishmentType() { return "mute"; }
+    @Override protected PardonScope getPardonScope() { return PardonScope.MUTE; }
 
     @Description("Unmute a player by name or punishment ID")
     @RequiresPermission(Permissions.PUNISHMENT_MODIFY_PARDON)

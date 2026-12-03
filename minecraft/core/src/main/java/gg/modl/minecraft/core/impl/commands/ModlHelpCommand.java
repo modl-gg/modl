@@ -68,7 +68,9 @@ public class ModlHelpCommand {
                 addEntry(entries, "staff_commands.notes");
                 addEntry(entries, "staff_commands.alts");
             }
-            addEntry(entries, "staff_commands.reports");
+            if (visibleWith(senderUuid, Permissions.TICKET_VIEW_ALL)) {
+                addEntry(entries, "staff_commands.reports");
+            }
             addEntry(entries, "staff_commands.punish");
 
             if (visibleWith(senderUuid, Permissions.PUNISHMENT_APPLY_MANUAL_BAN)) {
@@ -106,10 +108,6 @@ public class ModlHelpCommand {
         }
 
         Pagination.Page pg = Pagination.paginate(entries, ENTRIES_PER_PAGE, page);
-        if (pg.isOutOfRange()) {
-            actor.reply(localeManager.getMessage("help.no_more_pages"));
-            return;
-        }
 
         actor.reply("");
         actor.reply(localeManager.getMessage("help.header", mapOf(

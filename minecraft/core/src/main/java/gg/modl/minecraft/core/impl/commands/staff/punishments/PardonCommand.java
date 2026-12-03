@@ -21,7 +21,7 @@ public class PardonCommand extends AbstractPardonCommand {
         super(httpClientHolder, platform, cache, localeManager);
     }
 
-    @Override protected @Nullable String getPunishmentType() { return null; }
+    @Override protected PardonScope getPardonScope() { return PardonScope.ANY; }
 
     @Description("Pardon all of a player's active and unstarted punishments")
     @RequiresPermission(Permissions.PUNISHMENT_MODIFY_PARDON)

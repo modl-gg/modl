@@ -38,7 +38,7 @@ class PunishmentActionCommandTest {
     void encodesTheDynamicUploadTokenInTheClickableUploadLink() throws Exception {
         UUID senderUuid = UUID.fromString("123e4567-e89b-12d3-a456-426614174302");
         CompletableFuture<EvidenceUploadTokenResponse> tokenFuture = new CompletableFuture<>();
-        String punishmentId = "punish\"\\id\nnext";
+        String punishmentId = "punish\"\\id next";
         String token = "token\"\\line\nnext";
         FakePlatform platform = new FakePlatform()
                 .register(new AbstractPlayer(senderUuid, "Staff", "203.0.113.20", true));
@@ -92,6 +92,22 @@ class PunishmentActionCommandTest {
         } finally {
             PluginServices.uninstall(services);
         }
+    }
+
+    @Test
+    void aMalformedPunishmentIdIsRefusedBeforeAnyRequest() {
+        UUID senderUuid = UUID.fromString("123e4567-e89b-12d3-a456-426614174304");
+        FakePlatform platform = new FakePlatform().register(new AbstractPlayer(senderUuid, "Staff", "203.0.113.22", true));
+        MapLocaleManager localeManager = localeManager().put("print.punishment_detail.not_found", "No punishment {id}");
+        PunishmentActionCommand command = new PunishmentActionCommand(TestHttpClients.connected(new FakeModlHttpClient()),
+                platform, new Cache(new CachedProfileRegistry()), localeManager, PanelUrl.of("https://panel.example.com"));
+        FakeCommandActor actor = new FakeCommandActor(senderUuid, "Staff");
+
+        command.punishmentAction(actor, "modify", "BAD\nID");
+        command.punishmentAction(actor, "upload-evidence", "");
+
+        assertEquals("No punishment BAD\nID", actor.messages().get(0));
+        assertEquals("No punishment ", actor.messages().get(1));
     }
 
     private static void uploadThenResolve(PunishmentActionCommand command, UUID senderUuid,

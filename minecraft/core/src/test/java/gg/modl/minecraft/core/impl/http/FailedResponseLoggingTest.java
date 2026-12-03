@@ -16,14 +16,15 @@ import java.util.logging.LogRecord;
 import java.util.logging.Logger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class FailedResponseLoggingTest {
     private static final byte[] INVALID_CODE = "{\"message\":\"invalid_code\",\"code\":\"INVALID_ARGUMENT\"}"
             .getBytes(StandardCharsets.UTF_8);
 
-    private final ModlHttpClientV2Impl client = new ModlHttpClientV2Impl(TestConnections.to("http://localhost", "api-key"), false);
-    private final Logger logger = Logger.getLogger(ModlHttpClientV2Impl.class.getName());
+    private final LegacyJsonRoutes client = new LegacyJsonRoutes(TestConnections.to("http://localhost", "api-key"), false);
+    private final Logger logger = Logger.getLogger(LegacyJsonRoutes.class.getName());
     private final Recorder recorder = new Recorder();
 
     FailedResponseLoggingTest() {
@@ -38,15 +39,26 @@ class FailedResponseLoggingTest {
 
     @Test
     void aRefusalTheCallerHandlesLeavesTheConsoleQuiet() {
-        RuntimeException error = client.toError("V2-1", request(), 400, INVALID_CODE);
+        RuntimeException error = client.toError("V1-1", request(), 400, INVALID_CODE);
 
         assertTrue(error instanceof ApiClientException);
+        assertEquals("invalid_code", error.getMessage());
+        assertEquals("INVALID_ARGUMENT", ApiClientException.codeOf(error));
         assertEquals(Collections.<String>emptyList(), recorder.messages);
     }
 
     @Test
+    void anUnreadableRefusalNamesOnlyItsStatus() {
+        RuntimeException error = client.toError("V1-6", request(), 400,
+                "<html>secret</html>".getBytes(StandardCharsets.UTF_8));
+
+        assertEquals("V1 request failed with status code 400", error.getMessage());
+        assertNull(ApiClientException.codeOf(error));
+    }
+
+    @Test
     void anUnavailablePanelLeavesTheConsoleQuiet() {
-        RuntimeException error = client.toError("V2-2", request(), 503, INVALID_CODE);
+        RuntimeException error = client.toError("V1-2", request(), 503, INVALID_CODE);
 
         assertTrue(error instanceof PanelUnavailableException);
         assertEquals(Collections.<String>emptyList(), recorder.messages);
@@ -54,7 +66,7 @@ class FailedResponseLoggingTest {
 
     @Test
     void aRejectedApiKeyIsReported() {
-        client.toError("V2-3", request(), 401, INVALID_CODE);
+        client.toError("V1-3", request(), 401, INVALID_CODE);
 
         assertEquals(1, recorder.messages.size());
         assertTrue(recorder.messages.get(0).contains("check the API key"));
@@ -62,16 +74,16 @@ class FailedResponseLoggingTest {
 
     @Test
     void aWrongEndpointIsReported() {
-        client.toError("V2-4", request(), 405, INVALID_CODE);
+        client.toError("V1-4", request(), 405, INVALID_CODE);
 
         assertEquals(1, recorder.messages.size());
     }
 
     @Test
     void debugModeShowsEveryRefusal() {
-        ModlHttpClientV2Impl debugClient = new ModlHttpClientV2Impl(TestConnections.to("http://localhost", "api-key"), true);
+        LegacyJsonRoutes debugClient = new LegacyJsonRoutes(TestConnections.to("http://localhost", "api-key"), true);
         try {
-            debugClient.toError("V2-5", request(), 400, INVALID_CODE);
+            debugClient.toError("V1-5", request(), 400, INVALID_CODE);
         } finally {
             debugClient.shutdown();
         }

@@ -12,15 +12,17 @@ import gg.modl.minecraft.core.command.Staff2faGated;
 import gg.modl.minecraft.core.config.ConfigManager;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.staff.StaffPermissionService;
+import gg.modl.minecraft.core.util.ApiFailures;
 import gg.modl.minecraft.core.util.ClickableJsonMessage;
+import gg.modl.minecraft.core.util.Throwables;
 import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.Nullable;
 import revxrsal.commands.annotation.Command;
 import revxrsal.commands.annotation.Description;
 import revxrsal.commands.annotation.Subcommand;
 import revxrsal.commands.command.CommandActor;
 
 import java.util.UUID;
-import java.util.concurrent.CompletionException;
 import java.util.regex.Pattern;
 
 import static gg.modl.minecraft.core.util.Java8Collections.mapOf;
@@ -30,6 +32,11 @@ public class ModlPanelCommand {
     private static final Pattern LINK_CODE = Pattern.compile("[A-Za-z0-9-]{4,64}");
     private static final int BAD_REQUEST = 400, NOT_FOUND = 404, CONFLICT = 409, TOO_MANY_REQUESTS = 429;
     private static final long SECONDS_PER_MINUTE = 60;
+    private static final String RATE_LIMITED = "RATE_LIMITED";
+    private static final String LINK_CODE_INVALID = "PANEL_LINK_CODE_INVALID";
+    private static final String LINK_ALREADY_LINKED = "PANEL_LINK_ALREADY_LINKED";
+    private static final String LINK_NOT_LINKED = "PANEL_LINK_NOT_LINKED";
+    private static final String LINK_NOT_ONLINE = "PANEL_LINK_NOT_ONLINE";
 
     private final Platform platform;
     private final HttpClientHolder httpClientHolder;
@@ -55,11 +62,11 @@ public class ModlPanelCommand {
                         reply(actor, "panel_account.link_error");
                         return;
                     }
-                    staffPermissionService.reload();
+                    staffPermissionService.reload().exceptionally(failure -> false);
                     reply(actor, "panel_account.link_success");
                 })
                 .exceptionally(failure -> {
-                    reply(actor, linkFailureKey(statusOf(failure)));
+                    replyMessage(actor, linkFailureMessage(localeManager, failure));
                     return null;
                 });
     }
@@ -78,7 +85,7 @@ public class ModlPanelCommand {
                 .createPanelLoginLink(new PanelLoginLinkRequest(playerUuid.toString()))
                 .thenAccept(response -> platform.runOnMainThread(() -> sendLoginLink(playerUuid, response)))
                 .exceptionally(failure -> {
-                    reply(actor, loginFailureKey(statusOf(failure)));
+                    replyMessage(actor, loginFailureMessage(localeManager, failure));
                     return null;
                 });
     }
@@ -99,23 +106,44 @@ public class ModlPanelCommand {
         return Math.max(1, (expiresInSeconds + SECONDS_PER_MINUTE - 1) / SECONDS_PER_MINUTE);
     }
 
-    static String linkFailureKey(int status) {
-        if (status == BAD_REQUEST || status == NOT_FOUND) return "panel_account.link_invalid_code";
-        if (status == CONFLICT) return "panel_account.link_already_linked";
-        if (status == TOO_MANY_REQUESTS) return "panel_account.rate_limited";
-        return "panel_account.link_error";
+    static @Nullable String linkFailureKey(int status, @Nullable String code) {
+        if (status == TOO_MANY_REQUESTS || RATE_LIMITED.equals(code)) return "panel_account.rate_limited";
+        if (LINK_CODE_INVALID.equals(code)) return "panel_account.link_invalid_code";
+        if (LINK_ALREADY_LINKED.equals(code)) return "panel_account.link_already_linked";
+        if (code == null && (status == BAD_REQUEST || status == NOT_FOUND)) return "panel_account.link_invalid_code";
+        if (code == null && status == CONFLICT) return "panel_account.link_already_linked";
+        return null;
     }
 
-    static String loginFailureKey(int status) {
-        if (status == NOT_FOUND) return "panel_account.login_not_linked";
-        if (status == CONFLICT) return "panel_account.login_not_online";
-        if (status == TOO_MANY_REQUESTS) return "panel_account.rate_limited";
-        return "panel_account.login_error";
+    static @Nullable String loginFailureKey(int status, @Nullable String code) {
+        if (status == TOO_MANY_REQUESTS || RATE_LIMITED.equals(code)) return "panel_account.rate_limited";
+        if (LINK_NOT_LINKED.equals(code)) return "panel_account.login_not_linked";
+        if (LINK_NOT_ONLINE.equals(code)) return "panel_account.login_not_online";
+        if (code == null && status == NOT_FOUND) return "panel_account.login_not_linked";
+        if (code == null && status == CONFLICT) return "panel_account.login_not_online";
+        return null;
     }
 
-    private static int statusOf(Throwable failure) {
-        Throwable cause = failure instanceof CompletionException && failure.getCause() != null ? failure.getCause() : failure;
-        return cause instanceof ApiClientException ? ((ApiClientException) cause).getStatusCode() : 0;
+    static String linkFailureMessage(LocaleManager localeManager, Throwable failure) {
+        return failureMessage(localeManager, failure, ModlPanelCommand::linkFailureKey, "panel_account.link_error");
+    }
+
+    static String loginFailureMessage(LocaleManager localeManager, Throwable failure) {
+        return failureMessage(localeManager, failure, ModlPanelCommand::loginFailureKey, "panel_account.login_error");
+    }
+
+    private static String failureMessage(LocaleManager localeManager, Throwable failure, FailureKeys failureKeys, String fallbackKey) {
+        Throwable cause = Throwables.rootCause(failure);
+        if (cause instanceof ApiClientException) {
+            ApiClientException apiFailure = (ApiClientException) cause;
+            String key = failureKeys.keyFor(apiFailure.getStatusCode(), apiFailure.getCode());
+            if (key != null) return localeManager.getMessage(key);
+        }
+        return ApiFailures.describe(localeManager, fallbackKey, failure);
+    }
+
+    private interface FailureKeys {
+        @Nullable String keyFor(int status, @Nullable String code);
     }
 
     private String playerName(CommandActor actor) {
@@ -124,7 +152,10 @@ public class ModlPanelCommand {
     }
 
     private void reply(CommandActor actor, String localeKey) {
-        String message = localeManager.getMessage(localeKey);
+        replyMessage(actor, localeManager.getMessage(localeKey));
+    }
+
+    private void replyMessage(CommandActor actor, String message) {
         platform.runOnMainThread(() -> actor.reply(message));
     }
 }

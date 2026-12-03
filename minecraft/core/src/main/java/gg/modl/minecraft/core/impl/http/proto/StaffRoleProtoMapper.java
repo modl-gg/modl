@@ -10,7 +10,11 @@ import gg.modl.proto.modl.v1.MinecraftPermission;
 import gg.modl.proto.modl.v1.MinecraftRole;
 import gg.modl.proto.modl.v1.MinecraftStaffPermissionsResponse;
 import gg.modl.proto.modl.v1.MinecraftStaffSummaryResponse;
+import gg.modl.proto.modl.v1.MinecraftUpdateStaffRoleRequest;
 import gg.modl.proto.modl.v1.PunishmentTypesResponse.PunishmentTypeData;
+import gg.modl.proto.modl.v1.StaffDisconnectRequest;
+import gg.modl.proto.modl.v1.UpdateRolePermissionsRequest;
+import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -20,25 +24,22 @@ public final class StaffRoleProtoMapper {
     private StaffRoleProtoMapper() {
     }
 
-    public static gg.modl.proto.modl.v1.UpdateStaffRoleRequest toUpdateStaffRoleRequest(String roleName) {
-        return gg.modl.proto.modl.v1.UpdateStaffRoleRequest.newBuilder()
-            .setRole(roleName)
-            .build();
+    public static MinecraftUpdateStaffRoleRequest toUpdateStaffRoleRequest(String roleName, @Nullable String issuerId) {
+        MinecraftUpdateStaffRoleRequest.Builder request = MinecraftUpdateStaffRoleRequest.newBuilder().setRole(roleName);
+        if (issuerId != null) request.setIssuerId(issuerId);
+        return request.build();
     }
 
-    public static gg.modl.proto.modl.v1.StaffDisconnectRequest toStaffDisconnectRequest(
-        String minecraftUuid, long sessionDurationMs) {
-        return gg.modl.proto.modl.v1.StaffDisconnectRequest.newBuilder()
+    public static StaffDisconnectRequest toStaffDisconnectRequest(String minecraftUuid) {
+        return StaffDisconnectRequest.newBuilder()
             .setMinecraftUuid(minecraftUuid)
-            .setSessionDurationMs(sessionDurationMs)
             .build();
     }
 
-    public static gg.modl.proto.modl.v1.UpdateRolePermissionsRequest toUpdateRolePermissionsRequest(
-        List<String> permissions) {
-        return gg.modl.proto.modl.v1.UpdateRolePermissionsRequest.newBuilder()
-            .addAllPermissions(permissions)
-            .build();
+    public static UpdateRolePermissionsRequest toUpdateRolePermissionsRequest(List<String> permissions, @Nullable String issuerId) {
+        UpdateRolePermissionsRequest.Builder request = UpdateRolePermissionsRequest.newBuilder().addAllPermissions(permissions);
+        if (issuerId != null) request.setIssuerId(issuerId);
+        return request.build();
     }
 
     public static StaffListResponse toStaffListResponse(gg.modl.proto.modl.v1.StaffListResponse proto) {
@@ -51,12 +52,10 @@ public final class StaffRoleProtoMapper {
         return new StaffListResponse.StaffEntry(
             proto.getId(),
             proto.getUsername(),
-            proto.getEmail(),
             proto.getRole(),
             proto.getMinecraftUuid(),
             proto.getMinecraftUsername(),
             proto.getLastServer(),
-            new ArrayList<>(proto.getPermissionsList()),
             ProtoConversions.instantFromMillis(proto.getLastSeen()),
             proto.getTotalPlaytimeMs(),
             proto.getPunishmentsIssuedCount());
@@ -78,7 +77,6 @@ public final class StaffRoleProtoMapper {
             proto.getStaffUsername(),
             proto.getStaffId(),
             proto.getStaffRole(),
-            proto.getEmail(),
             new ArrayList<>(proto.getPermissionsList()));
     }
 

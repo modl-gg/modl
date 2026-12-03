@@ -19,9 +19,10 @@ public final class TicketProtoMapper {
     public static gg.modl.proto.modl.v1.MinecraftCreateTicketRequest toProto(CreateTicketRequest request) {
         gg.modl.proto.modl.v1.MinecraftCreateTicketRequest.Builder builder =
             gg.modl.proto.modl.v1.MinecraftCreateTicketRequest.newBuilder()
-                .setCreatorUuid(request.getCreatorUuid())
                 .setType(request.getType());
 
+        if (request.getCreatorUuid() != null) builder.setCreatorUuid(request.getCreatorUuid());
+        if (request.getAutomatedSource() != null) builder.setAutomatedSource(request.getAutomatedSource());
         if (request.getCreatorName() != null) builder.setCreatorName(request.getCreatorName());
         if (request.getSubject() != null) builder.setSubject(request.getSubject());
         if (request.getDescription() != null) builder.setDescription(request.getDescription());

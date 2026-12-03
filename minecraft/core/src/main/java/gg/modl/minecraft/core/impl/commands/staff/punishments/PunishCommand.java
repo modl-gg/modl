@@ -9,22 +9,23 @@ import dev.simplix.cirrus.player.CirrusPlayerWrapper;
 import gg.modl.minecraft.api.Account;
 import gg.modl.minecraft.api.Punishment;
 import gg.modl.minecraft.api.PunishmentTypeClassifier;
-import gg.modl.minecraft.api.RebuildablePunishmentTypeClassifier;
+import gg.modl.minecraft.api.http.ModlHttpClient;
 import gg.modl.minecraft.api.http.request.PunishmentCreateRequest;
 import gg.modl.minecraft.api.http.response.PunishmentCreateResponse;
 import gg.modl.minecraft.api.http.response.PunishmentTypesResponse;
 import gg.modl.minecraft.core.HttpClientHolder;
 import gg.modl.minecraft.core.Platform;
 import gg.modl.minecraft.core.cache.Cache;
+import gg.modl.minecraft.core.command.PlayerTargets;
 import gg.modl.minecraft.core.command.StaffOnly;
 import gg.modl.minecraft.core.impl.menus.inspect.PunishMenu;
+import gg.modl.minecraft.core.impl.menus.util.InspectProfiles;
 import gg.modl.minecraft.core.impl.menus.util.MenuAsync;
 import gg.modl.minecraft.core.integration.mojang.MojangProfiles;
 import gg.modl.minecraft.core.integration.mojang.WebPlayer;
 import gg.modl.minecraft.core.punishment.PunishmentFlagParser;
+import gg.modl.minecraft.core.player.PlayerName;
 import gg.modl.minecraft.core.punishment.PunishmentIssuer;
-import gg.modl.minecraft.core.punishment.PunishmentTypeParser;
-import gg.modl.minecraft.core.staff.StaffPermissionService;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.util.CommandUtil;
 import gg.modl.minecraft.core.util.Constants;
@@ -57,21 +58,19 @@ public class PunishCommand {
     private final Platform platform;
     private final Cache cache;
     private final LocaleManager localeManager;
-    private final RebuildablePunishmentTypeClassifier punishmentTypeClassifier;
-    private final StaffPermissionService staffPermissionService;
+    private final PlayerTargets targets;
 
     private volatile List<PunishmentTypesResponse.PunishmentTypeData> cachedPunishmentTypes = new ArrayList<>();
     private volatile boolean cacheInitialized = false;
 
     @Description("Issue a punishment to a player. With no type specified and as a player, opens the punishment GUI.")
     @StaffOnly
-    public void punish(CommandActor actor, AuthorizedStaff issuer, @Named("target") Account target,
+    public void punish(CommandActor actor, AuthorizedStaff issuer, @Named("target") PlayerName target,
                        @Named("args") @revxrsal.commands.annotation.Optional String[] args) {
-        if (target == null) {
-            actor.reply(localeManager.getPunishmentMessage("general.player_not_found", mapOf()));
-            return;
-        }
+        targets.withAccount(actor, target, account -> punishAccount(actor, issuer, account, args));
+    }
 
+    private void punishAccount(CommandActor actor, AuthorizedStaff issuer, Account target, String[] args) {
         if ((args == null || args.length == 0) && !CommandUtil.isConsole(actor)) {
             if (platform.areMenusAvailable()) {
                 openPunishmentGui(actor, target);
@@ -129,9 +128,6 @@ public class PunishCommand {
 
         data.put("issuedServer", CommandUtil.resolveIssuingServer(actor, platform));
 
-        List<String> notes = new ArrayList<>();
-        if (!punishmentArgs.getReason().isEmpty()) notes.add(punishmentArgs.getReason());
-
         PunishmentCreateRequest request = new PunishmentCreateRequest(
             target.getMinecraftUuid().toString(),
             issuerName,
@@ -142,12 +138,12 @@ public class PunishCommand {
             punishmentType.getOrdinal(),
             punishmentArgs.getDuration() > 0 ? punishmentArgs.getDuration() : null,
             data,
-            notes,
+            new ArrayList<>(),
             new ArrayList<>()
         );
 
         final String punishmentTypeName = punishmentType.getName();
-        final String targetName = target.getUsernames().get(0).getUsername();
+        final String targetName = target.currentUsernameOr(target.getMinecraftUuid().toString());
 
         CompletableFuture<PunishmentCreateResponse> future = httpClientHolder.getClient().createPunishmentWithResponse(request);
         new PunishmentIssuer(platform, localeManager).issue(actor, future, punishmentTypeName, targetName, null);
@@ -156,34 +152,14 @@ public class PunishCommand {
     private void openPunishmentGui(CommandActor actor, Account target) {
         UUID senderUuid = actor.uniqueId();
         String senderName = CommandUtil.resolveSenderName(senderUuid, cache, platform);
+        ModlHttpClient httpClient = httpClientHolder.getClient();
 
-        PunishMenu menu = new PunishMenu(
-            platform, httpClientHolder.getClient(), senderUuid, senderName, target, null
-        );
-        CirrusPlayerWrapper player = platform.getPlayerWrapper(senderUuid);
-        if (player != null) MenuAsync.displayWhenLoaded(platform, menu.getDataFuture(), player, menu::display);
-    }
-
-    public void initializePunishmentTypes() {
-        httpClientHolder.getClient().getPunishmentTypes().thenAccept(response -> {
-            if (response.isSuccess()) {
-                PunishmentTypeParser.populate(punishmentTypeClassifier, response.getData());
-                cachedPunishmentTypes = response.getData().stream()
-                        .filter(pt -> pt.getOrdinal() > MANUAL_PUNISHMENT_MAX_ORDINAL)
-                        .collect(Collectors.toList());
-                cacheInitialized = true;
-                platform.getLogger().debug("Loaded " + cachedPunishmentTypes.size() + " punishment types from API");
-            } else {
-                platform.runOnMainThread(() ->
-                    platform.log("Failed to load punishment types from API: " + response.getStatus()));
-            }
-        }).exceptionally(throwable -> {
-            platform.runOnMainThread(() ->
-                platform.log("Error loading punishment types: " + throwable.getMessage()));
-            return null;
+        InspectProfiles.load(platform, httpClient, senderUuid, target.getMinecraftUuid(), inspectTarget -> {
+            CirrusPlayerWrapper player = platform.getPlayerWrapper(senderUuid);
+            if (player == null) return;
+            PunishMenu menu = new PunishMenu(platform, httpClient, senderUuid, senderName, inspectTarget, null);
+            MenuAsync.displayWhenLoaded(platform, menu.getDataFuture(), player, menu::display);
         });
-
-        staffPermissionService.reload();
     }
 
     public List<String> getPunishmentTypeNames() {
@@ -193,7 +169,6 @@ public class PunishCommand {
     }
 
     public void updatePunishmentTypesCache(List<PunishmentTypesResponse.PunishmentTypeData> allTypes) {
-        PunishmentTypeParser.populate(punishmentTypeClassifier, allTypes);
         cachedPunishmentTypes = allTypes.stream()
                 .filter(pt -> pt.getOrdinal() > MANUAL_PUNISHMENT_MAX_ORDINAL)
                 .collect(Collectors.toList());
@@ -219,9 +194,7 @@ public class PunishCommand {
 
     private @Nullable String resolveBlockedName(PunishmentTypesResponse.PunishmentTypeData punishmentType, Account target) {
         if (!Boolean.TRUE.equals(punishmentType.getPermanentUntilUsernameChange())) return null;
-        return !target.getUsernames().isEmpty()
-            ? target.getUsernames().get(target.getUsernames().size() - 1).getUsername()
-            : Constants.UNKNOWN;
+        return target.currentUsernameOr(Constants.UNKNOWN);
     }
 
     private @Nullable String resolveBlockedSkin(PunishmentTypesResponse.PunishmentTypeData punishmentType, Account target) {
@@ -231,7 +204,7 @@ public class PunishCommand {
             return (webPlayer != null && webPlayer.isValid()) ? webPlayer.getSkin() : null;
         } catch (Exception e) {
             Logger.getLogger("modl").warning(
-                "Failed to get skin hash for " + target.getUsernames().get(0).getUsername() + ": " + e.getMessage());
+                "Failed to get skin hash for " + target.currentUsernameOr(target.getMinecraftUuid().toString()) + ": " + e.getMessage());
             return null;
         }
     }

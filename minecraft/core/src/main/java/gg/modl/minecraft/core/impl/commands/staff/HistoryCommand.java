@@ -53,10 +53,9 @@ public class HistoryCommand {
 
         UUID senderUuid = actor.uniqueId();
         ProfileMenuOpener.openProfileMenu(actor, httpClientHolder.getClient(), platform, cache, localeManager, playerQuery,
-                (profileResponse, senderName, viewer) -> {
+                (target, senderName, viewer) -> {
                     HistoryMenu menu = new HistoryMenu(
-                        platform, httpClientHolder.getClient(), senderUuid, senderName,
-                        profileResponse.getProfile(), null);
+                        platform, httpClientHolder.getClient(), senderUuid, senderName, target, null);
                     MenuAsync.displayWhenLoaded(platform, menu.getDataFuture(), viewer, menu::display);
                 });
     }
@@ -66,9 +65,7 @@ public class HistoryCommand {
         StaffProfileLookup.lookupPlayerProfile(httpClientHolder.getClient(), platform, playerQuery).thenAccept(profileResponse -> {
             if (profileResponse.getStatus() == 200) {
                 Account profile = profileResponse.getProfile();
-                List<Account.Username> usernames = profile.getUsernames();
-                String playerName = !usernames.isEmpty() ? usernames.get(usernames.size() - 1).getUsername() : playerQuery;
-                displayHistory(actor, playerName, profile, page);
+                displayHistory(actor, profile.currentUsernameOr(playerQuery), profile, page);
             } else actor.reply(localeManager.getMessage("general.player_not_found"));
         }).exceptionally(throwable -> {
             CommandUtil.handleException(actor, throwable, localeManager);
@@ -98,7 +95,7 @@ public class HistoryCommand {
         Long effectiveDuration = punishment.getEffectiveDuration();
         String duration;
         if (isKick) duration = "";
-        else if (effectiveDuration == null || effectiveDuration <= 0) duration = "permanent";
+        else if (effectiveDuration == null || effectiveDuration <= 0) duration = localeManager.getPermanentDurationWord();
         else duration = MenuItems.formatDuration(effectiveDuration);
 
         Map<String, String> vars = new HashMap<>();

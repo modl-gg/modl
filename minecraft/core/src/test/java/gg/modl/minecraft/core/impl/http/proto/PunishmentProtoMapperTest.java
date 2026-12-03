@@ -1,0 +1,109 @@
+package gg.modl.minecraft.core.impl.http.proto;
+
+import gg.modl.minecraft.api.Evidence;
+import gg.modl.minecraft.api.Note;
+import gg.modl.minecraft.api.Punishment;
+import gg.modl.minecraft.api.http.response.PunishmentDetailResponse;
+import org.junit.jupiter.api.Test;
+
+import java.time.Instant;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class PunishmentProtoMapperTest {
+    private static final long ISSUED_AT = 1_776_735_408_919L;
+
+    @Test
+    void theDetailCarriesTheServerStateAndEpochDates() {
+        gg.modl.proto.modl.v1.PunishmentDetailResponse proto = gg.modl.proto.modl.v1.PunishmentDetailResponse.newBuilder()
+                .setStatus(200)
+                .setPunishment(gg.modl.proto.modl.v1.PunishmentDetailResponse.PunishmentDetailEntry.newBuilder()
+                        .setId("ABCDEFGH")
+                        .setIssuedAt(ISSUED_AT)
+                        .setStartedAt(ISSUED_AT + 1_000L)
+                        .setActive(false)
+                        .setExpiresAt(ISSUED_AT + 60_000L))
+                .build();
+
+        PunishmentDetailResponse.PunishmentDetail detail = PunishmentProtoMapper.toDetailResponse(proto).getPunishment();
+
+        assertEquals(Instant.ofEpochMilli(ISSUED_AT), detail.getIssued());
+        assertEquals(Instant.ofEpochMilli(ISSUED_AT + 1_000L), detail.getStarted());
+        assertEquals(Instant.ofEpochMilli(ISSUED_AT + 60_000L), detail.getExpires());
+        assertFalse(detail.isActive());
+    }
+
+    @Test
+    void theDetailBecomesTheFullPunishmentTheModifyMenuNeeds() {
+        Map<String, Object> note = new LinkedHashMap<>();
+        note.put("text", "Repeated spam");
+        note.put("date", (double) ISSUED_AT);
+        note.put("issuerName", "Mod");
+        note.put("issuerId", "staff-1");
+        Map<String, Object> evidence = new LinkedHashMap<>();
+        evidence.put("type", "file");
+        evidence.put("url", "https://panel.example/v1/storage/objects/modl_instance/evidence/a.png");
+        evidence.put("uploadedBy", "Mod");
+        evidence.put("uploadedAt", "2026-04-21T01:36:48.919Z");
+        evidence.put("fileName", "a.png");
+        evidence.put("fileSize", 2048.0);
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("reason", "Spam");
+        gg.modl.proto.modl.v1.PunishmentDetailResponse proto = gg.modl.proto.modl.v1.PunishmentDetailResponse.newBuilder()
+                .setStatus(200)
+                .setPunishment(gg.modl.proto.modl.v1.PunishmentDetailResponse.PunishmentDetailEntry.newBuilder()
+                        .setId("ABCDEFGH")
+                        .setIssuerName("Mod")
+                        .setType("Chat Abuse")
+                        .setTypeOrdinal(8)
+                        .setIssuedAt(ISSUED_AT)
+                        .setStartedAt(ISSUED_AT)
+                        .setActive(true)
+                        .setData(ProtoConversions.mapToStruct(data))
+                        .addNotes(ProtoConversions.mapToStruct(note))
+                        .addEvidence(ProtoConversions.mapToStruct(evidence))
+                        .addAttachedTicketIds("TICKET-1"))
+                .build();
+
+        Punishment punishment = PunishmentProtoMapper.toDetailResponse(proto).getPunishment().toPunishment();
+
+        assertEquals("ABCDEFGH", punishment.getId());
+        assertEquals(8, punishment.getTypeOrdinal());
+        assertEquals("Chat Abuse", punishment.getTypeCategory());
+        assertEquals("Spam", punishment.getIssuedReason());
+        assertEquals(Instant.ofEpochMilli(ISSUED_AT), punishment.getStarted());
+        Note mappedNote = punishment.getNotes().get(0);
+        assertEquals("Repeated spam", mappedNote.getText());
+        assertEquals(Instant.ofEpochMilli(ISSUED_AT), mappedNote.getDate());
+        assertEquals("staff-1", mappedNote.getIssuerId());
+        Evidence mappedEvidence = punishment.getEvidence().get(0);
+        assertEquals("file", mappedEvidence.getType());
+        assertEquals("a.png", mappedEvidence.getFileName());
+        assertEquals(Long.valueOf(2048L), mappedEvidence.getFileSize());
+        assertEquals(Instant.ofEpochMilli(1_776_735_408_919L), mappedEvidence.getUploadedAt());
+        assertEquals(Collections.singletonList("TICKET-1"), punishment.getAttachedTicketIds());
+    }
+
+    @Test
+    void anUnstartedPermanentDetailHasNoStartOrExpiry() {
+        gg.modl.proto.modl.v1.PunishmentDetailResponse proto = gg.modl.proto.modl.v1.PunishmentDetailResponse.newBuilder()
+                .setStatus(200)
+                .setPunishment(gg.modl.proto.modl.v1.PunishmentDetailResponse.PunishmentDetailEntry.newBuilder()
+                        .setId("ABCDEFGH")
+                        .setIssuedAt(ISSUED_AT)
+                        .setActive(true))
+                .build();
+
+        PunishmentDetailResponse.PunishmentDetail detail = PunishmentProtoMapper.toDetailResponse(proto).getPunishment();
+
+        assertNull(detail.getStarted());
+        assertNull(detail.getExpires());
+        assertTrue(detail.isActive());
+    }
+}

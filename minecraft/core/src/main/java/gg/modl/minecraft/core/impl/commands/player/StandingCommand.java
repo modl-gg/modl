@@ -12,10 +12,12 @@ import gg.modl.minecraft.core.Platform;
 import gg.modl.minecraft.core.config.ConfigManager;
 import gg.modl.minecraft.core.cache.Cache;
 import gg.modl.minecraft.core.cache.CachedProfile;
+import gg.modl.minecraft.core.cache.CachedProfile.CooldownReservation;
 import gg.modl.minecraft.core.command.PlayerOnly;
 import gg.modl.minecraft.core.impl.menus.StandingMenu;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.Nullable;
 
 import java.util.UUID;
 import static gg.modl.minecraft.core.util.Java8Collections.mapOf;
@@ -42,38 +44,43 @@ public class StandingCommand {
 
         UUID uuid = actor.uniqueId();
 
-        if (!checkCooldown(actor, uuid)) return;
+        CooldownReservation reservation = reserve(actor, uuid);
+        if (reservation == null) return;
 
         ModlHttpClient httpClient = httpClientHolder.getClient();
         httpClient.getPlayerStanding(uuid).thenAccept(standing -> {
             if (standing == null || standing.getPunishments() == null) {
-                replyOnMainThread(actor, "standing.error");
+                fail(actor, reservation);
                 return;
             }
             platform.runOnMainThread(() -> {
-                if (displayStandingMenu(httpClient, uuid, standing)) {
-                    CachedProfile profile = cache.getPlayerProfile(uuid);
-                    if (profile != null) profile.getCooldowns().set(COOLDOWN_KEY);
-                } else {
+                if (!displayStandingMenu(httpClient, uuid, standing)) {
+                    reservation.release();
                     actor.reply(localeManager.getMessage("standing.error"));
                 }
             });
         }).exceptionally(throwable -> {
-            replyOnMainThread(actor, "standing.error");
+            fail(actor, reservation);
             return null;
         });
     }
 
-    private boolean checkCooldown(CommandActor actor, UUID uuid) {
+    private @Nullable CooldownReservation reserve(CommandActor actor, UUID uuid) {
         CachedProfile profile = cache.getPlayerProfile(uuid);
-        if (profile == null) return true;
-        if (!profile.getCooldowns().isOnCooldown(COOLDOWN_KEY, COOLDOWN_MS)) return true;
+        if (profile == null) return CooldownReservation.untracked();
+        CooldownReservation reservation = profile.getCooldowns().tryAcquire(COOLDOWN_KEY, COOLDOWN_MS);
+        if (reservation != null) return reservation;
 
         long remaining = profile.getCooldowns().getRemainingMs(COOLDOWN_KEY, COOLDOWN_MS);
-        int seconds = (int) Math.ceil(remaining / 1000.0);
+        long seconds = Math.max(1, (remaining + 999) / 1000);
         platform.runOnMainThread(() -> actor.reply(localeManager.getMessage("standing.cooldown",
                 mapOf("seconds", String.valueOf(seconds)))));
-        return false;
+        return null;
+    }
+
+    private void fail(CommandActor actor, CooldownReservation reservation) {
+        reservation.release();
+        replyOnMainThread(actor, "standing.error");
     }
 
     private boolean displayStandingMenu(ModlHttpClient httpClient, UUID uuid, PlayerStandingResponse standing) {

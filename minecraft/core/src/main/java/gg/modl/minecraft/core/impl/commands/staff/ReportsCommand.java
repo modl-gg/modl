@@ -8,11 +8,16 @@ import gg.modl.minecraft.api.http.response.ReportsResponse;
 import gg.modl.minecraft.core.HttpClientHolder;
 import gg.modl.minecraft.core.Platform;
 import gg.modl.minecraft.core.cache.Cache;
+import gg.modl.minecraft.core.command.RequiresPermission;
 import gg.modl.minecraft.core.command.StaffOnly;
 import gg.modl.minecraft.core.impl.menus.inspect.ReportsMenu;
 import gg.modl.minecraft.core.impl.menus.util.MenuAsync;
+import gg.modl.minecraft.core.impl.menus.util.ReportRenderUtil;
 import gg.modl.minecraft.core.impl.menus.staff.StaffReportsMenu;
 import gg.modl.minecraft.core.locale.LocaleManager;
+import gg.modl.minecraft.core.staff.action.StaffActionGate;
+import gg.modl.minecraft.core.staff.action.StaffActors;
+import gg.modl.minecraft.core.staff.action.StaffRequirements;
 import gg.modl.minecraft.core.util.CommandUtil;
 import gg.modl.minecraft.core.util.Pagination;
 import gg.modl.minecraft.core.util.Permissions;
@@ -40,10 +45,12 @@ public class ReportsCommand {
     private final Cache cache;
     private final LocaleManager localeManager;
     private final PanelUrl panelUrl;
+    private final StaffActionGate staffActionGate;
 
     @Command("reports")
     @Description("Open the reports menu (for a player or all reports), or use -p with a player to print to chat")
     @StaffOnly
+    @RequiresPermission(Permissions.TICKET_VIEW_ALL)
     public void reports(CommandActor actor, @Optional @Named("player") @Nullable String playerQuery, @Optional @Nullable String flags) {
         if (flags == null) flags = "";
         boolean printMode;
@@ -59,6 +66,9 @@ public class ReportsCommand {
             printMode = page > 0;
             actualPlayerQuery = playerQuery;
         }
+
+        boolean forPlayer = actualPlayerQuery != null && !actualPlayerQuery.isEmpty();
+        if (forPlayer && !staffActionGate.authorize(StaffActors.of(actor), StaffRequirements.VIEW_PLAYER_REPORTS)) return;
 
         if (CommandUtil.rendersAsText(actor, platform, printMode)) {
             if (actualPlayerQuery != null && !actualPlayerQuery.isEmpty()) {
@@ -78,10 +88,9 @@ public class ReportsCommand {
         }
 
         ProfileMenuOpener.openProfileMenu(actor, httpClientHolder.getClient(), platform, cache, localeManager, actualPlayerQuery,
-                (profileResponse, senderName, viewer) -> {
+                (target, senderName, viewer) -> {
                     ReportsMenu menu = new ReportsMenu(
-                        platform, httpClientHolder.getClient(), senderUuid, senderName,
-                        profileResponse.getProfile(), null);
+                        platform, httpClientHolder.getClient(), senderUuid, senderName, target, null);
                     MenuAsync.displayWhenLoaded(platform, menu.getDataFuture(), viewer, menu::display);
                 });
     }
@@ -129,8 +138,7 @@ public class ReportsCommand {
         String date = localeManager.formatDate(report.getCreatedAt());
         String id = report.getId() != null ? report.getId() : "?";
         String status = report.getStatus() != null ? report.getStatus() : localeManager.getUnknownWord();
-        String type = report.getType() != null ? report.getType() : localeManager.getUnknownWord();
-        if ("player".equalsIgnoreCase(type)) type = "gameplay";
+        String type = ReportRenderUtil.reportTypeLabel(localeManager, report.getType());
         String reporter = report.getReporterName() != null ? report.getReporterName() : localeManager.getUnknownWord();
 
         String statusLower = status.toLowerCase(Locale.ROOT);

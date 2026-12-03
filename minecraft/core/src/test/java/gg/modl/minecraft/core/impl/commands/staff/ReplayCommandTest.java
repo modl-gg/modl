@@ -95,7 +95,7 @@ class ReplayCommandTest {
 
         assertEquals(Arrays.asList(
                 locale.getMessage("replay.status_recording", mapOf("player", "Steve",
-                        "origin", locale.getMessage("replay.origins.staff"), "duration", "2m 5s")),
+                        "origin", locale.getMessage("replay.origins.staff"), "duration", "2m")),
                 locale.getMessage("replay.memory", mapOf("used", "1.5", "limit", "64.0", "recordings", "2"))),
                 console.messages());
     }

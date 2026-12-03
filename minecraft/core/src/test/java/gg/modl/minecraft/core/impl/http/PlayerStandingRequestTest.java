@@ -58,16 +58,8 @@ class PlayerStandingRequestTest {
     }
 
     @Test
-    void theJsonClientReadsThePlayerSafeRoute() throws Exception {
-        assertReadsStanding(new ModlHttpClientV2Impl(TestConnections.to(origin, "api-key"), false));
-    }
-
-    @Test
-    void theProtobufClientUsesTheSameJsonRoute() throws Exception {
-        assertReadsStanding(new ModlHttpClientV3Impl(TestConnections.to(origin, "api-key"), false));
-    }
-
-    private void assertReadsStanding(ModlHttpClient client) throws Exception {
+    void theClientReadsThePlayerSafeJsonRoute() throws Exception {
+        ModlHttpClient client = new ModlHttpClientV3Impl(TestConnections.to(origin, "api-key"), false);
         try {
             PlayerStandingResponse standing = client.getPlayerStanding(PLAYER).get(5, TimeUnit.SECONDS);
 

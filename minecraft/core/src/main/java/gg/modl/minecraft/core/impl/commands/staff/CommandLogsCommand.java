@@ -48,8 +48,11 @@ public class CommandLogsCommand extends AbstractLogCommand<CommandLogEntry> {
     @Override
     protected Map<String, String> entryPlaceholders(CommandLogEntry entry,
                                                     String playerName, String timestamp, String server) {
-        return mapOf(
-            "timestamp", timestamp, "player", playerName, "server",
-            server, "command", entry.getCommand() != null ? entry.getCommand() : "");
+        return mapOf("timestamp", timestamp, "player", playerName, "server", server);
+    }
+
+    @Override
+    protected Map<String, String> entryPlayerText(CommandLogEntry entry) {
+        return mapOf("command", entry.getCommand() != null ? entry.getCommand() : "");
     }
 }

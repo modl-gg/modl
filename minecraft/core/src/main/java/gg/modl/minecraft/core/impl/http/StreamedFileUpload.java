@@ -31,13 +31,11 @@ public final class StreamedFileUpload implements ImportFileUpload {
     @Override
     public int send(String jobId, Path file) throws IOException {
         long length = Files.size(file);
-        HttpURLConnection request = connections.open(ModlHttpClientV2Impl.BASE_PATH + ModlHttpClientV2Impl.IMPORT_JOBS_PATH
-                + "/" + jobId + "/file");
+        HttpURLConnection request = connections.open(LegacyJsonRoutes.importJobFilePath(jobId));
         connection = request;
         try {
             request.setRequestMethod("PUT");
             request.setDoOutput(true);
-            request.setInstanceFollowRedirects(false);
             request.setFixedLengthStreamingMode(length);
             request.setConnectTimeout(CONNECT_TIMEOUT_MILLIS);
             request.setReadTimeout(RESPONSE_TIMEOUT_MILLIS);

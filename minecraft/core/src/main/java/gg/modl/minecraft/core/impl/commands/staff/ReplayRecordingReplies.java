@@ -6,7 +6,6 @@ import gg.modl.minecraft.core.service.RecordingOrigin;
 import gg.modl.minecraft.core.service.ReplayMemory;
 import gg.modl.minecraft.core.service.ReplayRecordingOutcome;
 import gg.modl.minecraft.core.service.ReplayRecordingResult;
-import gg.modl.minecraft.core.util.TimeUtil;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 
@@ -57,7 +56,7 @@ final class ReplayRecordingReplies {
             lines.add(localeManager.getMessage("replay.status_recording", mapOf(
                     "player", player,
                     "origin", origin(recording),
-                    "duration", TimeUtil.formatTimeMillis(recording.getRecordingMillis()))));
+                    "duration", localeManager.formatSpan(recording.getRecordingMillis()))));
         }
         ReplayMemory memory = result.getMemory();
         if (memory != null) {

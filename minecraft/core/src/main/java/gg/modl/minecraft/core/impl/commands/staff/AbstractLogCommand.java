@@ -29,6 +29,7 @@ public abstract class AbstractLogCommand<T> {
     protected abstract long getTimestamp(T entry);
     protected abstract String getServer(T entry);
     protected abstract Map<String, String> entryPlaceholders(T entry, String playerName, String timestamp, String server);
+    protected abstract Map<String, String> entryPlayerText(T entry);
 
     protected void execute(CommandActor actor, String playerQuery, String pageArg) {
         final int requestedPage = Pagination.parsePage(pageArg);
@@ -63,8 +64,8 @@ public abstract class AbstractLogCommand<T> {
             T entry = entries.get(index);
             String timestamp = localeManager.formatDate(Instant.ofEpochMilli(getTimestamp(entry)));
             String server = getServer(entry) != null ? getServer(entry) : localeManager.getUnknownWord();
-            actor.reply(localeManager.getMessage(localePrefix() + ".entry",
-                    entryPlaceholders(entry, playerName, timestamp, server)));
+            actor.reply(localeManager.getMessageWithPlayerText(localePrefix() + ".entry",
+                    entryPlaceholders(entry, playerName, timestamp, server), entryPlayerText(entry)));
         });
 
         actor.reply(localeManager.getMessage(localePrefix() + ".footer", mapOf(

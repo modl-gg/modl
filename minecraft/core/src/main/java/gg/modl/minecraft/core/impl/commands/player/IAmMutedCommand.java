@@ -10,6 +10,7 @@ import gg.modl.minecraft.core.cache.Cache;
 import gg.modl.minecraft.core.cache.CachedProfile;
 import gg.modl.minecraft.core.command.PlayerOnly;
 import gg.modl.minecraft.core.locale.LocaleManager;
+import gg.modl.minecraft.core.player.PlayerName;
 import lombok.RequiredArgsConstructor;
 
 import java.util.UUID;
@@ -29,7 +30,7 @@ public class IAmMutedCommand {
     @Command("iammuted")
     @Description("Send a message to another player informing them you are muted (only usable if you are actually muted)")
     @PlayerOnly
-    public void iAmMuted(CommandActor actor, @Named("player") AbstractPlayer targetPlayer) {
+    public void iAmMuted(CommandActor actor, @Named("player") PlayerName target) {
         UUID senderUuid = actor.uniqueId();
 
         CachedProfile senderProfile = cache.getPlayerProfile(senderUuid);
@@ -38,11 +39,8 @@ public class IAmMutedCommand {
             return;
         }
         if (!checkAndNotifyCooldown(actor, senderProfile)) return;
-        if (targetPlayer == null) {
-            actor.reply(localeManager.getMessage("general.player_not_found"));
-            return;
-        }
-        if (!targetPlayer.isOnline()) {
+        AbstractPlayer targetPlayer = platform.getAbstractPlayer(target.value(), false);
+        if (targetPlayer == null || !targetPlayer.isOnline()) {
             actor.reply(localeManager.getMessage("messages.player_not_online"));
             return;
         }

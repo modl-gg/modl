@@ -5,6 +5,7 @@ import gg.modl.minecraft.core.connection.PanelUrl;
 import gg.modl.minecraft.api.Account;
 import gg.modl.minecraft.api.Modification;
 import gg.modl.minecraft.api.Note;
+import gg.modl.minecraft.api.PunishmentIds;
 import gg.modl.minecraft.api.http.PanelUnavailableException;
 import gg.modl.minecraft.api.http.request.PlayerLookupRequest;
 import gg.modl.minecraft.api.http.response.LinkedAccountsResponse;
@@ -23,7 +24,6 @@ import gg.modl.minecraft.core.punishment.PunishmentTypeCacheManager;
 import gg.modl.minecraft.core.staff.action.InspectActions;
 import gg.modl.minecraft.core.staff.action.StaffActors;
 import gg.modl.minecraft.core.util.NoteDisplay;
-import gg.modl.minecraft.core.util.TimeUtil;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import revxrsal.commands.annotation.Command;
@@ -36,6 +36,8 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Predicate;
+
 import static gg.modl.minecraft.core.util.Java8Collections.mapOf;
 
 @RequiredArgsConstructor
@@ -77,6 +79,10 @@ public class InspectCommand {
     }
 
     private void printPunishmentDetail(CommandActor actor, String punishmentId) {
+        if (!PunishmentIds.isWellFormed(punishmentId)) {
+            actor.reply(localeManager.getMessage("print.punishment_detail.not_found", mapOf("id", punishmentId)));
+            return;
+        }
 
         httpClientHolder.getClient().getPunishmentDetail(punishmentId).thenAccept(response -> {
             if (!response.isSuccess() || response.getPunishment() == null) {
@@ -88,7 +94,7 @@ public class InspectCommand {
             String typeName = getPunishmentTypeName(p.getTypeOrdinal());
             String playerName = p.getPlayerName() != null ? p.getPlayerName() : localeManager.getUnknownWord();
             String issuerName = p.getIssuerName() != null ? p.getIssuerName() : localeManager.getUnknownWord();
-            String issued = p.getIssued() != null ? p.getIssued() : localeManager.getUnknownWord();
+            String issued = localeManager.formatDate(p.getIssued());
 
             Map<String, Object> data = p.getData();
             String statusKey = detailStatusKey(p);
@@ -97,7 +103,7 @@ public class InspectCommand {
             String status = localeManager.getMessage("print.punishment_detail." + statusKey);
             Long effectiveDuration = p.getEffectiveDuration();
             String duration = effectiveDuration != null
-                    ? TimeUtil.formatTimeMillis(effectiveDuration)
+                    ? localeManager.formatSpan(effectiveDuration)
                     : localeManager.getMessage("general.permanent");
 
             Object storedReason = data != null ? data.get("reason") : null;
@@ -105,7 +111,7 @@ public class InspectCommand {
 
             int evidenceCount = p.getEvidence() != null ? p.getEvidence().size() : 0;
             int notesCount = p.getNotes() != null ? p.getNotes().size() : 0;
-            int modsCount = p.getModifications() != null ? p.getModifications().size() : 0;
+            int modsCount = p.getModifications().size();
 
             actor.reply(localeManager.getMessage("print.punishment_detail.header", mapOf("id", punishmentId)));
             actor.reply(localeManager.getMessage("print.punishment_detail.type", mapOf("type", typeName)));
@@ -139,7 +145,7 @@ public class InspectCommand {
         httpClientHolder.getClient().lookupPlayer(request).thenAccept(response -> {
             if (response.isSuccess() && response.getData() != null) {
                 UUID playerUuid = UUID.fromString(response.getData().getMinecraftUuid());
-                resolveOwnNotesThenDisplay(actor, response.getData(), playerUuid, playerQuery);
+                resolveProfileThenDisplay(actor, response.getData(), playerUuid, playerQuery);
             } else actor.reply(localeManager.getMessage("general.player_not_found"));
         }).exceptionally(throwable -> {
             CommandUtil.handleException(actor, throwable, localeManager);
@@ -147,33 +153,35 @@ public class InspectCommand {
         });
     }
 
-    private void resolveOwnNotesThenDisplay(CommandActor actor, PlayerLookupResponse.PlayerData data, UUID playerUuid, String playerQuery) {
+    private void resolveProfileThenDisplay(CommandActor actor, PlayerLookupResponse.PlayerData data, UUID playerUuid, String playerQuery) {
         StaffProfileLookup.lookupPlayerProfile(httpClientHolder.getClient(), platform, playerQuery).thenAccept(profileResponse -> {
-            List<Note> ownNotes = (profileResponse != null && profileResponse.getStatus() == 200)
-                    ? profileResponse.getProfile().getNotes() : Collections.emptyList();
-            fetchLinkedAndDisplay(actor, data, playerUuid, ownNotes);
+            Account profile = (profileResponse != null && profileResponse.getStatus() == 200)
+                    ? profileResponse.getProfile() : null;
+            fetchLinkedAndDisplay(actor, data, playerUuid, profile);
         }).exceptionally(profileThrowable -> {
-            fetchLinkedAndDisplay(actor, data, playerUuid, Collections.emptyList());
+            fetchLinkedAndDisplay(actor, data, playerUuid, null);
             return null;
         });
     }
 
-    private void fetchLinkedAndDisplay(CommandActor actor, PlayerLookupResponse.PlayerData data, UUID playerUuid, List<Note> targetNotes) {
+    private void fetchLinkedAndDisplay(CommandActor actor, PlayerLookupResponse.PlayerData data, UUID playerUuid,
+                                       @Nullable Account profile) {
         httpClientHolder.getClient().getLinkedAccounts(playerUuid)
-                .thenAccept(linkedResponse -> displayPlayerInfo(actor, data, linkedResponse, targetNotes))
+                .thenAccept(linkedResponse -> displayPlayerInfo(actor, data, playerUuid, linkedResponse, profile))
                 .exceptionally(linkedThrowable -> {
                     if (linkedThrowable.getCause() instanceof PanelUnavailableException) actor.reply(localeManager.getMessage("api_errors.panel_unavailable"));
-                    else displayPlayerInfo(actor, data, null, targetNotes);
+                    else displayPlayerInfo(actor, data, playerUuid, null, profile);
                     return null;
                 });
     }
 
-    private void displayPlayerInfo(CommandActor actor, PlayerLookupResponse.PlayerData data,
-                                   @Nullable LinkedAccountsResponse linkedResponse, List<Note> targetNotes) {
+    private void displayPlayerInfo(CommandActor actor, PlayerLookupResponse.PlayerData data, UUID playerUuid,
+                                   @Nullable LinkedAccountsResponse linkedResponse, @Nullable Account profile) {
         String playerName = data.getCurrentUsername() != null ? data.getCurrentUsername() : localeManager.getUnknownWord();
+        List<Note> targetNotes = profile != null ? profile.getNotes() : Collections.emptyList();
 
         replyIdentity(actor, data, playerName);
-        replyPunishmentStatus(actor, data);
+        replyPunishmentStatus(actor, playerUuid, profile);
         replyNotesSection(actor, targetNotes);
         replyPunishmentTotal(actor, data);
         replyLinkedAccountsSection(actor, linkedResponse);
@@ -186,35 +194,28 @@ public class InspectCommand {
         actor.reply(localeManager.getMessage("print.inspect.uuid", mapOf("player", playerName, "uuid", data.getMinecraftUuid())));
     }
 
-    private void replyPunishmentStatus(CommandActor actor, PlayerLookupResponse.PlayerData data) {
-        UUID playerUuid = UUID.fromString(data.getMinecraftUuid());
-        CachedProfile targetProfile = cache.getPlayerProfile(playerUuid);
-        boolean isBanned = targetProfile != null && targetProfile.isBanned();
-        boolean isMuted = targetProfile != null && targetProfile.isMuted();
+    private void replyPunishmentStatus(CommandActor actor, UUID playerUuid, @Nullable Account profile) {
+        CachedProfile cachedProfile = cache.getPlayerProfile(playerUuid);
+        boolean cachedBan = cachedProfile != null && cachedProfile.isBanned();
+        boolean cachedMute = cachedProfile != null && cachedProfile.isMuted();
 
-        if (!isBanned || !isMuted) {
-            if (data.getRecentPunishments() != null)
-                for (PlayerLookupResponse.RecentPunishment punishment : data.getRecentPunishments()) {
-                    if (punishment.isActive()) {
-                        String type = punishment.getType();
-                        if (!isBanned && punishmentTypeCache.isBanType(type)) isBanned = true;
-                        if (!isMuted && punishmentTypeCache.isMuteType(type)) isMuted = true;
-                    }
-                }
-        }
-
-        String bannedStatus = yesNoStatus(isBanned);
-        String mutedStatus = yesNoStatus(isMuted);
+        String bannedStatus = standingStatus(cachedBan, profile, Account::hasActiveBan);
+        String mutedStatus = standingStatus(cachedMute, profile, Account::hasActiveMute);
         actor.reply(localeManager.getMessage("print.inspect.currently_banned", mapOf("status", bannedStatus)));
         actor.reply(localeManager.getMessage("print.inspect.currently_muted", mapOf("status", mutedStatus)));
     }
 
-    private static String detailStatusKey(PunishmentDetailResponse.PunishmentDetail detail) {
+    private String standingStatus(boolean cached, @Nullable Account profile, Predicate<Account> standing) {
+        if (cached) return yesNoStatus(true);
+        if (profile == null) return localeManager.getUnknownWord();
+        return yesNoStatus(standing.test(profile));
+    }
+
+    static String detailStatusKey(PunishmentDetailResponse.PunishmentDetail detail) {
         Map<String, Object> data = detail.getData() != null ? detail.getData() : Collections.emptyMap();
         if (Boolean.TRUE.equals(data.get("pardoned")) || detail.hasModification(Modification.Type::isPardon)) return STATUS_PARDONED;
         if (detail.hasModification(Modification.Type.ROLLBACK::equals)) return STATUS_ROLLED_BACK;
-        if (Boolean.FALSE.equals(data.get("active"))) return STATUS_INACTIVE;
-        return STATUS_ACTIVE;
+        return detail.isActive() ? STATUS_ACTIVE : STATUS_INACTIVE;
     }
 
     private String yesNoStatus(boolean value) {
@@ -266,9 +267,7 @@ public class InspectCommand {
     }
 
     private String linkedAccountName(Account account) {
-        return !account.getUsernames().isEmpty()
-                ? account.getUsernames().get(account.getUsernames().size() - 1).getUsername()
-                : localeManager.getUnknownWord();
+        return account.currentUsernameOr(localeManager.getUnknownWord());
     }
 
     private String linkedAccountStatus(Account account) {

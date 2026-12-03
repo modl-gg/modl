@@ -47,9 +47,8 @@ public class NotesCommand {
 
         UUID senderUuid = actor.uniqueId();
         ProfileMenuOpener.openProfileMenu(actor, httpClientHolder.getClient(), platform, cache, localeManager, playerQuery,
-                (profileResponse, senderName, viewer) -> new NotesMenu(
-                    platform, httpClientHolder.getClient(), senderUuid, senderName,
-                    profileResponse.getProfile(), null
+                (target, senderName, viewer) -> new NotesMenu(
+                    platform, httpClientHolder.getClient(), senderUuid, senderName, target, null
                 ).display(viewer));
     }
 
@@ -58,9 +57,7 @@ public class NotesCommand {
         StaffProfileLookup.lookupPlayerProfile(httpClientHolder.getClient(), platform, playerQuery).thenAccept(profileResponse -> {
             if (profileResponse.getStatus() == 200) {
                 Account profile = profileResponse.getProfile();
-                List<Account.Username> usernames = profile.getUsernames();
-                String playerName = !usernames.isEmpty() ? usernames.get(usernames.size() - 1).getUsername() : playerQuery;
-                displayNotes(actor, playerName, profile, page);
+                displayNotes(actor, profile.currentUsernameOr(playerQuery), profile, page);
             } else actor.reply(localeManager.getMessage("general.player_not_found"));
         }).exceptionally(throwable -> {
             CommandUtil.handleException(actor, throwable, localeManager);

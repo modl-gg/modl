@@ -71,6 +71,7 @@ import gg.modl.minecraft.core.connection.BackendConnections;
 import gg.modl.minecraft.core.impl.http.proto.PlayerProtoMapper;
 import gg.modl.minecraft.core.impl.http.proto.PunishmentProtoMapper;
 import gg.modl.minecraft.core.impl.http.proto.StaffRoleProtoMapper;
+import gg.modl.minecraft.core.impl.http.proto.StatusProtoMapper;
 import gg.modl.minecraft.core.impl.http.proto.SyncProtoMapper;
 import gg.modl.minecraft.core.impl.http.proto.TicketProtoMapper;
 import gg.modl.minecraft.core.player.OnlinePlayerPages;
@@ -84,16 +85,21 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Function;
+import java.util.function.LongSupplier;
 
 public class ModlHttpClientV3Impl extends AbstractModlHttpTransport implements ModlHttpClient {
     public static final String BASE_PATH = "/v3";
     private static final String HEADER_ACCEPT = "Accept", CONTENT_TYPE_PROTOBUF = "application/x-protobuf";
 
-    private final ModlHttpClientV2Impl legacyClient;
+    private final LegacyJsonRoutes legacyClient;
 
     public ModlHttpClientV3Impl(BackendConnections connections, boolean debugMode) {
-        super(connections, BASE_PATH, debugMode, "V3", "modl-http-v3-", System::nanoTime);
-        this.legacyClient = new ModlHttpClientV2Impl(connections, debugMode);
+        this(connections, debugMode, System::nanoTime);
+    }
+
+    ModlHttpClientV3Impl(BackendConnections connections, boolean debugMode, LongSupplier loginClock) {
+        super(connections, BASE_PATH, debugMode, "V3", "modl-http-v3-", loginClock);
+        this.legacyClient = new LegacyJsonRoutes(connections, debugMode);
     }
 
     @Override
@@ -115,9 +121,8 @@ public class ModlHttpClientV3Impl extends AbstractModlHttpTransport implements M
     }
 
     @Override
-    public CompletableFuture<Void> updatePlayerServer(String minecraftUuid, String serverName,
-                                                      @Nullable String serverInstanceId) {
-        byte[] body = PlayerProtoMapper.toUpdateServerRequest(minecraftUuid, serverName, serverInstanceId).toByteArray();
+    public CompletableFuture<Void> updatePlayerServer(String minecraftUuid, String serverName) {
+        byte[] body = PlayerProtoMapper.toUpdateServerRequest(minecraftUuid, serverName).toByteArray();
         return postVoid("/minecraft/players/update-server", body);
     }
 
@@ -140,13 +145,15 @@ public class ModlHttpClientV3Impl extends AbstractModlHttpTransport implements M
 
     @Override
     public CompletableFuture<PlayerGetResponse> getPlayer(PlayerGetRequest request) {
-        return get("/minecraft/players?minecraftUuid=" + request.getMinecraftUuid() + "&queryMojang=true",
+        return get("/minecraft/players?minecraftUuid=" + RequestPaths.query(request.getMinecraftUuid())
+                + "&queryMojang=" + request.isQueryMojang(),
             gg.modl.proto.modl.v1.PlayerGetResponse.parser(), PlayerProtoMapper::toPlayerGetResponse);
     }
 
     @Override
     public CompletableFuture<PlayerNameResponse> getPlayer(PlayerNameRequest request) {
-        return get("/minecraft/players/by-name?username=" + request.getMinecraftUsername() + "&queryMojang=true",
+        return get("/minecraft/players/by-name?username=" + RequestPaths.query(request.getMinecraftUsername())
+                + "&queryMojang=" + request.isQueryMojang(),
             gg.modl.proto.modl.v1.PlayerNameResponse.parser(), PlayerProtoMapper::toPlayerNameResponse);
     }
 
@@ -164,13 +171,13 @@ public class ModlHttpClientV3Impl extends AbstractModlHttpTransport implements M
 
     @Override
     public CompletableFuture<Void> createPlayerNote(CreatePlayerNoteRequest request) {
-        return postVoid("/minecraft/players/" + request.getTargetUuid() + "/notes",
+        return postVoid("/minecraft/players/" + RequestPaths.segment(request.getTargetUuid()) + "/notes",
             PlayerProtoMapper.toProto(request).toByteArray());
     }
 
     @Override
     public CompletableFuture<PlayerNoteCreateResponse> createPlayerNoteWithResponse(CreatePlayerNoteRequest request) {
-        return post("/minecraft/players/" + request.getTargetUuid() + "/notes",
+        return post("/minecraft/players/" + RequestPaths.segment(request.getTargetUuid()) + "/notes",
             PlayerProtoMapper.toProto(request).toByteArray(),
             gg.modl.proto.modl.v1.PlayerNoteCreateResponse.parser(), PlayerProtoMapper::toPlayerNoteCreateResponse);
     }
@@ -233,31 +240,31 @@ public class ModlHttpClientV3Impl extends AbstractModlHttpTransport implements M
 
     @Override
     public CompletableFuture<Void> acknowledgeStatWipe(StatWipeAcknowledgeRequest request) {
-        return postVoid("/minecraft/punishments/" + request.getPunishmentId() + "/stat-wipe-acknowledge",
+        return postVoid("/minecraft/punishments/" + RequestPaths.segment(request.getPunishmentId()) + "/stat-wipe-acknowledge",
             PunishmentProtoMapper.toProto(request).toByteArray());
     }
 
     @Override
     public CompletableFuture<Void> changePunishmentDuration(ChangePunishmentDurationRequest request) {
-        return postVoid("/minecraft/punishments/" + request.getPunishmentId() + "/duration",
+        return postVoid("/minecraft/punishments/" + RequestPaths.segment(request.getPunishmentId()) + "/duration",
             PunishmentProtoMapper.toProto(request).toByteArray());
     }
 
     @Override
     public CompletableFuture<Void> togglePunishmentOption(TogglePunishmentOptionRequest request) {
-        return postVoid("/minecraft/punishments/" + request.getPunishmentId() + "/toggle",
+        return postVoid("/minecraft/punishments/" + RequestPaths.segment(request.getPunishmentId()) + "/toggle",
             PunishmentProtoMapper.toProto(request).toByteArray());
     }
 
     @Override
     public CompletableFuture<Void> addPunishmentNote(AddPunishmentNoteRequest request) {
-        return postVoid("/minecraft/punishments/" + request.getPunishmentId() + "/note",
+        return postVoid("/minecraft/punishments/" + RequestPaths.segment(request.getPunishmentId()) + "/note",
             PunishmentProtoMapper.toProto(request).toByteArray());
     }
 
     @Override
     public CompletableFuture<Void> addPunishmentEvidence(AddPunishmentEvidenceRequest request) {
-        return postVoid("/minecraft/punishments/" + request.getPunishmentId() + "/evidence",
+        return postVoid("/minecraft/punishments/" + RequestPaths.segment(request.getPunishmentId()) + "/evidence",
             PunishmentProtoMapper.toProto(request).toByteArray());
     }
 
@@ -265,21 +272,21 @@ public class ModlHttpClientV3Impl extends AbstractModlHttpTransport implements M
     public CompletableFuture<EvidenceUploadTokenResponse> createEvidenceUploadToken(String punishmentId,
                                                                                     String issuerName,
                                                                                     ActionIssuer issuer) {
-        return post("/minecraft/punishments/" + punishmentId + "/upload-token",
+        return post("/minecraft/punishments/" + RequestPaths.segment(punishmentId) + "/upload-token",
             PunishmentProtoMapper.toUploadTokenRequest(issuerName, issuer).toByteArray(),
             gg.modl.proto.modl.v1.EvidenceUploadTokenResponse.parser(), PunishmentProtoMapper::toUploadTokenResponse);
     }
 
     @Override
     public CompletableFuture<PardonResponse> pardonPunishment(PardonPunishmentRequest request) {
-        return post("/minecraft/punishments/" + request.getPunishmentId() + "/pardon",
+        return post("/minecraft/punishments/" + RequestPaths.segment(request.getPunishmentId()) + "/pardon",
             PunishmentProtoMapper.toProto(request).toByteArray(),
             gg.modl.proto.modl.v1.PardonResponse.parser(), PlayerProtoMapper::toPardonResponse);
     }
 
     @Override
     public CompletableFuture<Void> modifyPunishmentTickets(ModifyPunishmentTicketsRequest request) {
-        return postVoid("/minecraft/punishments/" + request.getPunishmentId() + "/tickets",
+        return postVoid("/minecraft/punishments/" + RequestPaths.segment(request.getPunishmentId()) + "/tickets",
             PunishmentProtoMapper.toProto(request).toByteArray());
     }
 
@@ -297,7 +304,7 @@ public class ModlHttpClientV3Impl extends AbstractModlHttpTransport implements M
 
     @Override
     public CompletableFuture<PunishmentDetailResponse> getPunishmentDetail(String punishmentId) {
-        return get("/minecraft/punishments/" + punishmentId,
+        return get("/minecraft/punishments/" + RequestPaths.segment(punishmentId),
             gg.modl.proto.modl.v1.PunishmentDetailResponse.parser(), PunishmentProtoMapper::toDetailResponse);
     }
 
@@ -331,17 +338,17 @@ public class ModlHttpClientV3Impl extends AbstractModlHttpTransport implements M
         StringBuilder endpoint = new StringBuilder("/minecraft/tickets");
         boolean hasParam = false;
         if (status != null && !status.isEmpty() && !status.equals("all")) {
-            endpoint.append("?status=").append(status);
+            endpoint.append("?status=").append(RequestPaths.query(status));
             hasParam = true;
         }
-        if (type != null && !type.isEmpty()) endpoint.append(hasParam ? "&" : "?").append("type=").append(type);
+        if (type != null && !type.isEmpty()) endpoint.append(hasParam ? "&" : "?").append("type=").append(RequestPaths.query(type));
         return get(endpoint.toString(),
             gg.modl.proto.modl.v1.TicketsResponse.parser(), TicketProtoMapper::toTicketsResponse);
     }
 
     @Override
     public CompletableFuture<ClaimTicketResponse> claimTicket(ClaimTicketRequest request) {
-        return post("/minecraft/tickets/" + request.getTicketId() + "/claim",
+        return post("/minecraft/tickets/" + RequestPaths.segment(request.getTicketId()) + "/claim",
             TicketProtoMapper.toProto(request).toByteArray(),
             gg.modl.proto.modl.v1.ClaimTicketResponse.parser(), TicketProtoMapper::toClaimTicketResponse);
     }
@@ -355,28 +362,28 @@ public class ModlHttpClientV3Impl extends AbstractModlHttpTransport implements M
     @Override
     public CompletableFuture<ReportsResponse> getReports(String status) {
         String endpoint = "/minecraft/reports";
-        if (status != null && !status.isEmpty()) endpoint += "?status=" + status;
+        if (status != null && !status.isEmpty()) endpoint += "?status=" + RequestPaths.query(status);
         return get(endpoint, gg.modl.proto.modl.v1.ReportsResponse.parser(), PlayerProtoMapper::toReportsResponse);
     }
 
     @Override
     public CompletableFuture<ReportsResponse> getPlayerReports(UUID playerUuid, String status) {
         String endpoint = "/minecraft/reports/player/" + playerUuid;
-        if (status != null && !status.isEmpty()) endpoint += "?status=" + status;
+        if (status != null && !status.isEmpty()) endpoint += "?status=" + RequestPaths.query(status);
         return get(endpoint, gg.modl.proto.modl.v1.ReportsResponse.parser(), PlayerProtoMapper::toReportsResponse);
     }
 
     @Override
     public CompletableFuture<Void> dismissReport(String reportId, String dismissedBy, String reason,
                                                  ActionIssuer issuer) {
-        return postVoid("/minecraft/reports/" + reportId + "/dismiss",
+        return postVoid("/minecraft/reports/" + RequestPaths.segment(reportId) + "/dismiss",
             TicketProtoMapper.toDismissReportRequest(dismissedBy, reason, issuer).toByteArray());
     }
 
     @Override
     public CompletableFuture<Void> resolveReport(String reportId, String resolvedBy, String resolution,
                                                 String punishmentId, ActionIssuer issuer) {
-        return postVoid("/minecraft/reports/" + reportId + "/resolve",
+        return postVoid("/minecraft/reports/" + RequestPaths.segment(reportId) + "/resolve",
             TicketProtoMapper.toResolveReportRequest(resolvedBy, resolution, punishmentId, issuer).toByteArray());
     }
 
@@ -393,15 +400,15 @@ public class ModlHttpClientV3Impl extends AbstractModlHttpTransport implements M
     }
 
     @Override
-    public CompletableFuture<Void> updateStaffRole(String staffId, String roleName, @Nullable String actingStaffId) {
-        return patchVoid("/minecraft/staff/" + staffId + "/role",
-            StaffRoleProtoMapper.toUpdateStaffRoleRequest(roleName).toByteArray(), actingStaffId);
+    public CompletableFuture<Void> updateStaffRole(String staffId, String roleName, @Nullable String issuerId) {
+        return patchVoid("/minecraft/staff/" + RequestPaths.segment(staffId) + "/role",
+            StaffRoleProtoMapper.toUpdateStaffRoleRequest(roleName, issuerId).toByteArray());
     }
 
     @Override
-    public CompletableFuture<Void> reportStaffDisconnect(String minecraftUuid, long sessionDurationMs) {
+    public CompletableFuture<Void> reportStaffDisconnect(String minecraftUuid) {
         return postVoid("/minecraft/staff/disconnect",
-            StaffRoleProtoMapper.toStaffDisconnectRequest(minecraftUuid, sessionDurationMs).toByteArray());
+            StaffRoleProtoMapper.toStaffDisconnectRequest(minecraftUuid).toByteArray());
     }
 
     @Override
@@ -412,9 +419,9 @@ public class ModlHttpClientV3Impl extends AbstractModlHttpTransport implements M
 
     @Override
     public CompletableFuture<Void> updateRolePermissions(String roleId, List<String> permissions,
-                                                       @Nullable String actingStaffId) {
-        return patchVoid("/minecraft/roles/" + roleId + "/permissions",
-            StaffRoleProtoMapper.toUpdateRolePermissionsRequest(permissions).toByteArray(), actingStaffId);
+                                                       @Nullable String issuerId) {
+        return patchVoid("/minecraft/roles/" + RequestPaths.segment(roleId) + "/permissions",
+            StaffRoleProtoMapper.toUpdateRolePermissionsRequest(permissions, issuerId).toByteArray());
     }
 
     @Override
@@ -435,7 +442,8 @@ public class ModlHttpClientV3Impl extends AbstractModlHttpTransport implements M
 
     @Override
     public CompletableFuture<StatusReportResponse> getStatusReport() {
-        return legacyClient.getStatusReport();
+        return get("/minecraft/status",
+            gg.modl.proto.modl.v1.StatusReportResponse.parser(), StatusProtoMapper::toStatusReportResponse);
     }
 
     @Override
@@ -455,7 +463,7 @@ public class ModlHttpClientV3Impl extends AbstractModlHttpTransport implements M
     }
 
     @Override
-    public CompletableFuture<Staff2faTokenResponse> generateStaff2faToken(String minecraftUuid, @Nullable String ip) {
+    public CompletableFuture<Staff2faTokenResponse> generateStaff2faToken(String minecraftUuid, String ip) {
         return legacyClient.generateStaff2faToken(minecraftUuid, ip);
     }
 
@@ -480,7 +488,7 @@ public class ModlHttpClientV3Impl extends AbstractModlHttpTransport implements M
     }
 
     private <P extends Message, R> CompletableFuture<R> get(String endpoint, Parser<P> parser, Function<P, R> mapper) {
-        return send(request(endpoint, "GET", null, null, null), parser, mapper, null, backgroundLane);
+        return send(request(endpoint, "GET", null, null), parser, mapper, null, backgroundLane);
     }
 
     private <P extends Message, R> CompletableFuture<R> post(String endpoint, byte[] body,
@@ -491,32 +499,30 @@ public class ModlHttpClientV3Impl extends AbstractModlHttpTransport implements M
     private <P extends Message, R> CompletableFuture<R> post(String endpoint, byte[] body, @Nullable Duration timeout,
                                                              Parser<P> parser, Function<P, R> mapper,
                                                              @Nullable String operation) {
-        return send(request(endpoint, "POST", body, timeout, null), parser, mapper, operation, backgroundLane);
+        return send(request(endpoint, "POST", body, timeout), parser, mapper, operation, backgroundLane);
     }
 
     private <P extends Message, R> CompletableFuture<R> post(String endpoint, byte[] body, @Nullable Duration timeout,
                                                              Parser<P> parser, Function<P, R> mapper,
                                                              @Nullable String operation, RequestLane lane) {
-        return send(request(endpoint, "POST", body, timeout, null), parser, mapper, operation, lane);
+        return send(request(endpoint, "POST", body, timeout), parser, mapper, operation, lane);
     }
 
     private CompletableFuture<Void> postVoid(String endpoint, byte[] body) {
-        return sendVoid(request(endpoint, "POST", body, null, null));
+        return sendVoid(request(endpoint, "POST", body, null));
     }
 
-    private CompletableFuture<Void> patchVoid(String endpoint, byte[] body, @Nullable String actingStaffId) {
-        return sendVoid(request(endpoint, "PATCH", body, null, actingStaffId));
+    private CompletableFuture<Void> patchVoid(String endpoint, byte[] body) {
+        return sendVoid(request(endpoint, "PATCH", body, null));
     }
 
-    private HttpRequest request(String endpoint, String method, byte @Nullable [] body, @Nullable Duration timeout,
-                                @Nullable String actingStaffId) {
-        return newRequest(basePath + endpoint, method, body, timeout, protoHeaders(body, actingStaffId));
+    private HttpRequest request(String endpoint, String method, byte @Nullable [] body, @Nullable Duration timeout) {
+        return newRequest(basePath + endpoint, method, body, timeout, protoHeaders(body));
     }
 
-    private Map<String, String> protoHeaders(byte @Nullable [] body, @Nullable String actingStaffId) {
+    private Map<String, String> protoHeaders(byte @Nullable [] body) {
         Map<String, String> headers = new LinkedHashMap<>();
         headers.put(HEADER_ACCEPT, CONTENT_TYPE_PROTOBUF);
-        if (actingStaffId != null && !actingStaffId.trim().isEmpty()) headers.put(HEADER_ACTING_STAFF_ID, actingStaffId);
         if (body != null) headers.put(HEADER_CONTENT_TYPE, CONTENT_TYPE_PROTOBUF);
         return headers;
     }
