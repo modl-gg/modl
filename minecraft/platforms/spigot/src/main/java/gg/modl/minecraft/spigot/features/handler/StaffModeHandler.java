@@ -55,7 +55,7 @@ public class StaffModeHandler implements Listener {
         this.localeManager = localeManager;
         this.core = new StaffModeCore(staffModeConfig, localeManager, pluginLogger, scheduler,
                 freezeHandler.getFreezeCore(),
-                new SpigotStaffModeOps(plugin.getLogger(), new AsyncTeleporter(pluginLogger), localeManager),
+                new SpigotStaffModeOps(plugin.getLogger(), new AsyncTeleporter(pluginLogger), scheduler, localeManager),
                 new SpigotBelongings(plugin), StaffModePersistence.in(plugin.getDataFolder().toPath(), pluginLogger),
                 actions, serverName);
     }

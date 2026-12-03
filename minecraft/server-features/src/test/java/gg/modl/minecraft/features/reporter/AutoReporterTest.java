@@ -31,7 +31,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class AutoReporterTest {
 
-    private static final DetectionSource SOURCE = DetectionSource.GRIM;
+    private static final DetectionSource SOURCE = DetectionSource.named("GrimAC");
     private static final String CHECK_NAME = "speed";
     private static final String PLAYER_NAME = "byteful";
     private static final String ANTICHEAT_NAME = "TestAC";

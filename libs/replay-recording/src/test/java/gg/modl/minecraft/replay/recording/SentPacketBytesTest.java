@@ -65,15 +65,12 @@ class SentPacketBytesTest {
 
     private static PacketSendEvent event(Object buffer) throws PacketProcessException {
         User user = new User(null, ConnectionState.PLAY, ClientVersion.V_1_21_11, new UserProfile(UUID.randomUUID(), "Steve"));
-        return new PacketSendEvent(0, PacketType.Play.Server.TIME_UPDATE, ServerVersion.V_1_21_11, null, user, null, buffer) {
-        };
+        return TestPacketEvents.sent(PacketType.Play.Server.TIME_UPDATE, ServerVersion.V_1_21_11, user, buffer);
     }
 
     private static byte[] bytesOf(WrapperPlayServerTimeUpdate wrapper) {
-        Object buffer = UnpooledByteBufAllocationHelper.buffer();
+        Object buffer = TestPacketEvents.encoded(wrapper);
         try {
-            wrapper.buffer = buffer;
-            wrapper.write();
             byte[] bytes = new byte[ByteBufHelper.readableBytes(buffer)];
             ByteBufHelper.getBytes(buffer, ByteBufHelper.readerIndex(buffer), bytes);
             return bytes;

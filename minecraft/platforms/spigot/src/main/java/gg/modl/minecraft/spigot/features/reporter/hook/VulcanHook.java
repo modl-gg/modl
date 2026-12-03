@@ -1,53 +1,36 @@
 package gg.modl.minecraft.spigot.features.reporter.hook;
 
-import gg.modl.minecraft.features.config.ServerFeaturesConfig;
-import gg.modl.minecraft.features.reporter.AutoReporter;
 import gg.modl.minecraft.features.reporter.detection.DetectionSource;
-import gg.modl.minecraft.features.reporter.detection.ViolationTracker;
+import gg.modl.minecraft.features.reporter.hook.AnticheatAttachment;
+import gg.modl.minecraft.features.reporter.hook.AnticheatFlagSink;
 import me.frep.vulcan.api.event.VulcanFlagEvent;
-import org.bukkit.Bukkit;
+import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
-import org.bukkit.event.HandlerList;
 import org.bukkit.event.Listener;
 import org.bukkit.plugin.java.JavaPlugin;
-import org.jspecify.annotations.Nullable;
 
-public class VulcanHook extends AbstractAnticheatHook<VulcanFlagEvent> implements Listener {
-    private static final String HOOK_NAME = "Vulcan";
+public final class VulcanHook implements Listener {
+    public static final String NAME = "Vulcan";
+    private static final DetectionSource SOURCE = DetectionSource.named(NAME);
 
-    public VulcanHook(JavaPlugin plugin, ServerFeaturesConfig config, ViolationTracker violationTracker, AutoReporter autoReporter) {
-        super(plugin, config, violationTracker, autoReporter, HOOK_NAME, HOOK_NAME, DetectionSource.VULCAN);
+    private final AnticheatFlagSink sink;
+
+    private VulcanHook(AnticheatFlagSink sink) {
+        this.sink = sink;
     }
 
-    @Override
-    public boolean isAvailable() {
-        return Bukkit.getPluginManager().getPlugin(HOOK_NAME) != null;
-    }
-
-    @Override
-    public void register() {
-        Bukkit.getPluginManager().registerEvents(this, plugin);
-        logHooked();
-    }
-
-    @Override
-    public void unregister() {
-        HandlerList.unregisterAll(this);
+    public static AnticheatAttachment attach(JavaPlugin plugin, AnticheatFlagSink sink) {
+        return ListenerAttachment.register(plugin, new VulcanHook(sink));
     }
 
     @EventHandler
-    public void onVulcanFlag(VulcanFlagEvent event) {
-        handle(event);
-    }
-
-    @Override
-    protected @Nullable AnticheatFlag extractFlag(VulcanFlagEvent event) {
+    public void onFlag(VulcanFlagEvent event) {
+        Player player = event.getPlayer();
+        String check = event.getCheck().getName();
         if (event.isCancelled()) {
-            logCancelled(event.getCheck().getName(), event.getPlayer().getName());
-            return null;
+            sink.skipped(SOURCE, check, player.getName());
+            return;
         }
-
-        return new AnticheatFlag(event.getPlayer().getUniqueId(), event.getPlayer().getName(),
-                event.getCheck().getName(), event.getInfo());
+        sink.flag(SOURCE, player.getUniqueId(), player.getName(), check, event.getInfo());
     }
 }

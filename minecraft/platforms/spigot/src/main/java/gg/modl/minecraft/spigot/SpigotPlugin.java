@@ -28,6 +28,8 @@ import gg.modl.minecraft.core.plugin.PluginInfo;
 import gg.modl.minecraft.core.service.ChatMessageCache;
 import gg.modl.minecraft.core.service.ReplayService;
 import gg.modl.minecraft.core.util.PluginLogger;
+import gg.modl.minecraft.api.anticheat.ModlAnticheats;
+import gg.modl.minecraft.features.reporter.hook.AnticheatRegistry;
 import gg.modl.minecraft.spigot.boot.PolarHookLatch;
 import gg.modl.minecraft.spigot.boot.SignedVelocityBootstrap;
 import gg.modl.minecraft.spigot.boot.SpigotPluginHost;
@@ -37,6 +39,7 @@ import gg.modl.minecraft.spigot.features.ServerFeaturesComponent;
 import gg.modl.minecraft.spigot.features.SpigotFeaturesResources;
 import gg.modl.minecraft.spigot.member.MemberMode;
 import org.bukkit.event.HandlerList;
+import org.bukkit.plugin.ServicePriority;
 import org.bukkit.event.Listener;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.jspecify.annotations.Nullable;
@@ -59,6 +62,7 @@ public class SpigotPlugin extends JavaPlugin {
     private boolean polarLoaderAvailable = false;
     private ProxyForwarding proxyForwarding = ProxyForwarding.NONE;
     private @Nullable PluginLifecycle lifecycle;
+    private @Nullable AnticheatRegistry anticheats;
 
     @Override
     public synchronized void onLoad() {
@@ -76,6 +80,10 @@ public class SpigotPlugin extends JavaPlugin {
 
     @Override
     public synchronized void onEnable() {
+        AnticheatRegistry registry = new AnticheatRegistry(
+                ServerFeaturesComponent.anticheatIntegrations(this, polarLoaderAvailable), pluginLogger);
+        anticheats = registry;
+        getServer().getServicesManager().register(ModlAnticheats.class, registry.api(), this, ServicePriority.Normal);
         PluginLifecycle loaded = loadedLifecycle();
         ConnectionConfig connectionConfig = loaded.config();
         if (connectionConfig != null && connectionConfig.getMode().isMember()) {
@@ -127,7 +135,7 @@ public class SpigotPlugin extends JavaPlugin {
         try {
             signedVelocityBootstrap.init(proxyForwarding);
             memberMode = MemberMode.enable(this, connectionConfig, connectionSource.configPath(), startupRequest(), pluginLogger,
-                    polarLoaderAvailable, polarHooks, () -> connectionSource.reloadConnectionConfig().getRemote());
+                    anticheats(), polarHooks, () -> connectionSource.reloadConnectionConfig().getRemote());
             getLogger().info(RunningNotice.behindProxy());
         } catch (ConnectionConfigException invalid) {
             pluginLogger.severe(invalid.getMessage());
@@ -144,7 +152,7 @@ public class SpigotPlugin extends JavaPlugin {
         HttpClientHolder httpClientHolder = loader.getHttpClientHolder();
         TicketCreator ticketCreator = TicketCreatorFactory.standalone(this, httpClientHolder::getClient);
         ServerFeaturesComponent features = new ServerFeaturesComponent(this, prepared.featuresConfig, pluginLogger,
-                polarLoaderAvailable);
+                anticheats());
         backend.onShutdown("disable the server features", features::disable);
         features.enableStandalone(ticketCreator, loader.getLocalMemberActionSender(), platform::getServerName,
                 loader.getLocaleManager());
@@ -196,6 +204,18 @@ public class SpigotPlugin extends JavaPlugin {
         lifecycle = null;
         if (loaded != null) loaded.shutdown();
         stopMemberMode();
+        AnticheatRegistry registry = anticheats;
+        anticheats = null;
+        if (registry != null) {
+            getServer().getServicesManager().unregister(ModlAnticheats.class, registry.api());
+            registry.disable();
+        }
+    }
+
+    private AnticheatRegistry anticheats() {
+        AnticheatRegistry registry = anticheats;
+        if (registry == null) throw new IllegalStateException("modl's anticheat registry is used before enable");
+        return registry;
     }
 
     private void stopMemberMode() {

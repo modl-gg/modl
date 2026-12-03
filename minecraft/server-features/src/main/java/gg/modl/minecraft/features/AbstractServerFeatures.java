@@ -13,7 +13,8 @@ import gg.modl.minecraft.features.replay.SwitchableReplayService;
 import gg.modl.minecraft.features.reporter.AutoReporter;
 import gg.modl.minecraft.features.reporter.TicketCreator;
 import gg.modl.minecraft.features.reporter.detection.ViolationTracker;
-import gg.modl.minecraft.features.reporter.hook.AntiCheatHook;
+import gg.modl.minecraft.features.reporter.hook.AnticheatRegistry;
+import gg.modl.minecraft.features.reporter.hook.ReportingFlagSink;
 import gg.modl.minecraft.features.resource.FeaturesYamlResource;
 import gg.modl.minecraft.features.statwipe.MemberStatWipeHandler;
 import gg.modl.minecraft.features.statwipe.StatWipeHandler;
@@ -46,7 +47,6 @@ public abstract class AbstractServerFeatures implements FeatureSettingsTarget {
 
     protected final FeaturesPluginContext context;
     protected final PluginLogger pluginLogger;
-    protected final List<AntiCheatHook> hooks = new CopyOnWriteArrayList<>();
     protected final ViolationTracker violationTracker = new ViolationTracker();
     protected final SwitchableReplayService replays = new SwitchableReplayService();
 
@@ -57,11 +57,14 @@ public abstract class AbstractServerFeatures implements FeatureSettingsTarget {
     private volatile Runnable statusChanged = AbstractServerFeatures::nobodyListens;
     private volatile FeatureStatus status = new FeatureStatus(false, false, false, Collections.<String>emptyList(), 0);
 
+    private final AnticheatRegistry anticheats;
+
     protected AbstractServerFeatures(FeaturesPluginContext context, ServerFeaturesConfig featuresConfig,
-                                      PluginLogger pluginLogger) {
+                                      PluginLogger pluginLogger, AnticheatRegistry anticheats) {
         this.context = context;
         this.featuresConfig = featuresConfig;
         this.pluginLogger = pluginLogger;
+        this.anticheats = anticheats;
         this.statWipeHandler = new StatWipeHandler(pluginLogger, featuresConfig, context.getPlayerProvider());
     }
 
@@ -105,6 +108,7 @@ public abstract class AbstractServerFeatures implements FeatureSettingsTarget {
         ModerationReconciler moderationReconciler = ModerationReconciler.start(moderationOps, pluginLogger);
 
         started = new StartedFeatures(localeManager, staffModeConfig, autoReporter, moderationReconciler);
+        anticheats.listen(this::anticheatsChanged);
         registerRuntimeHooks(localeManager, coreLink);
         applyReplaySettings(FeatureSettings.NONE, settings);
         featureStatusChanged();
@@ -127,7 +131,7 @@ public abstract class AbstractServerFeatures implements FeatureSettingsTarget {
 
     protected final void featureStatusChanged() {
         boolean replaysSupported = supportsReplays();
-        status = new FeatureStatus(replaysSupported, replays.isActive(), !hooks.isEmpty(), detectedAnticheats(),
+        status = new FeatureStatus(replaysSupported, replays.isActive(), anticheats.active(), anticheats.detected(),
                 replaysSupported ? settings.effectiveMemoryBudgetMb() : 0);
         statusChanged.run();
     }
@@ -154,7 +158,8 @@ public abstract class AbstractServerFeatures implements FeatureSettingsTarget {
         if (running != null) running.moderationReconciler.stop();
         onDisable();
         violationTracker.stopCleanupTask();
-        unregisterAntiCheatHooks();
+        anticheats.listen(null);
+        anticheats.disable();
     }
 
     public FeatureScheduler getScheduler() {
@@ -245,6 +250,7 @@ public abstract class AbstractServerFeatures implements FeatureSettingsTarget {
 
         try {
             applyAntiCheatHookSetting();
+            featureStatusChanged();
         } catch (RuntimeException e) {
             pluginLogger.warning("[anticheat] Failed to reapply the anticheat hooks", e);
             failures.add("anticheat-hooks");
@@ -267,21 +273,21 @@ public abstract class AbstractServerFeatures implements FeatureSettingsTarget {
     }
 
     protected final void applyAntiCheatHookSetting() {
-        unregisterAntiCheatHooks();
         if (!settings.isAnticheatIntegration()) {
+            anticheats.disable();
             pluginLogger.debug("[anticheat] The anticheat integration is off in the panel");
             return;
         }
-        registerAntiCheatHooks(hooks, started().autoReporter);
+        anticheats.enable(new ReportingFlagSink(violationTracker, started().autoReporter, featuresConfig, pluginLogger));
     }
 
-    public final boolean isAnticheatHookEnabled() {
-        return settings.isAnticheatIntegration();
+    public final void refreshAnticheats() {
+        anticheats.refresh();
     }
 
-    private void unregisterAntiCheatHooks() {
-        hooks.forEach(AntiCheatHook::unregister);
-        hooks.clear();
+    private void anticheatsChanged() {
+        if (started == null) return;
+        context.getScheduler().runOnMainThread(this::featureStatusChanged);
     }
 
     private StartedFeatures started() {
@@ -298,13 +304,9 @@ public abstract class AbstractServerFeatures implements FeatureSettingsTarget {
                                                                   Supplier<String> serverName,
                                                                   boolean coreOnAnotherServer);
 
-    protected abstract void registerAntiCheatHooks(List<AntiCheatHook> hooks, AutoReporter autoReporter);
-
     protected abstract void applyReplaySettings(FeatureSettings previous, FeatureSettings next);
 
     protected abstract boolean supportsReplays();
-
-    protected abstract List<String> detectedAnticheats();
 
     protected abstract void registerPlatformEvents();
 

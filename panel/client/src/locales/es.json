@@ -2130,7 +2130,7 @@
       },
       "replays": {
         "title": "Repeticiones y anticheat",
-        "intro": "Las repeticiones permiten al staff ver los últimos momentos antes de un reporte o una sanción. La integración con el anticheat conecta Grim, Vulcan y Polar con los reportes y las grabaciones.",
+        "intro": "Las repeticiones permiten al staff ver los últimos momentos antes de un reporte o una sanción. La integración con el anticheat conecta Grim, Vulcan, Intave y Polar con los reportes y las grabaciones.",
         "replaysTitle": "Repeticiones",
         "replaysOn": "Activar las repeticiones",
         "replaysOff": "Sin repeticiones",

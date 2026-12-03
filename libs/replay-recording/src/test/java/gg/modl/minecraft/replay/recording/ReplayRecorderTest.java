@@ -56,9 +56,13 @@ class ReplayRecorderTest {
     }
 
     private static ReplayRecorder recorder(long budgetBytes, ReplayOutput replayOutput) {
-        TestPacketEvents.install(ServerVersion.V_1_21_11);
+        return recorder(ServerVersion.V_1_21_11, budgetBytes, replayOutput);
+    }
+
+    static ReplayRecorder recorder(ServerVersion serverVersion, long budgetBytes, ReplayOutput replayOutput) {
+        TestPacketEvents.install(serverVersion);
         ReplayRecorder created = new ReplayRecorder(RecorderSettings.builder().windowSeconds(60).radiusBlocks(64).memoryBudgetBytes(budgetBytes)
-                .minecraftVersion("1.21.11").dataVersion(0).serverSoftware("test").recorderVersion("test").build(),
+                .minecraftVersion(serverVersion.getReleaseName()).dataVersion(0).serverSoftware("test").recorderVersion("test").build(),
                 replayOutput, Logger.getAnonymousLogger());
         created.recordEveryPlayer(true);
         return created;

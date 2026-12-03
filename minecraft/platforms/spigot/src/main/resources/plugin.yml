@@ -22,7 +22,7 @@ softdepend:
   - BanManager
   - BanSystem
   - Intave
-  - IntaveLoader # The plugin can be loaded with this plugin, so it just skips it
+  - IntaveLoader
 commands:
   proxycmd:
     description: Run a modl command on the proxy

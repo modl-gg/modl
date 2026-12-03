@@ -10,12 +10,12 @@ public final class PolarHookLatch {
     public synchronized void polarEnabled() {
         polarEnabled = true;
         ServerFeaturesComponent features = runningFeatures;
-        if (features != null) features.hookPolar();
+        if (features != null) features.anticheatLoaded();
     }
 
     public synchronized void featuresStarted(ServerFeaturesComponent features) {
         runningFeatures = features;
-        if (polarEnabled) features.hookPolar();
+        if (polarEnabled) features.anticheatLoaded();
     }
 
     public synchronized void featuresStopped() {

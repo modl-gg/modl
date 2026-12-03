@@ -2122,7 +2122,7 @@
       },
       "replays": {
         "title": "Replays and anticheat",
-        "intro": "Replays let staff watch the last moments before a report or punishment. The anticheat integration connects Grim, Vulcan, and Polar to reports and recordings.",
+        "intro": "Replays let staff watch the last moments before a report or punishment. The anticheat integration connects Grim, Vulcan, Intave, and Polar to reports and recordings.",
         "replaysTitle": "Replays",
         "replaysOn": "Turn on replays",
         "replaysOff": "No replays",

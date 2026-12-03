@@ -17,9 +17,14 @@ modl is licensed under the [GNU Affero General Public License v3.0](LICENSE) and
 | SignedVelocity (modified fork, 2026: embedded listeners adapted to run inside the modl plugin, with added payload validation and a PacketEvents adapter; used when the standalone SignedVelocity plugin is not installed) | `minecraft/core/src/main/java/io/github/_4drian3d/`, `minecraft/platforms/velocity/src/main/java/io/github/_4drian3d/`, `minecraft/platforms/spigot-sv/src/main/java/io/github/_4drian3d/` | [4drian3d/SignedVelocity](https://github.com/4drian3d/SignedVelocity) | GPL-3.0 (combined with modl under section 13 of the GPL-3.0 and AGPL-3.0) | [`licenses/signedvelocity-GPL-3.0.txt`](licenses/signedvelocity-GPL-3.0.txt) |
 | protovalidate `buf/validate/validate.proto` (pinned in `proto/buf.lock`) and the code generated from it | `proto/gen/java/com/buf/validate/`, `proto/gen/ts/buf/validate/`, included in the server jar, in `lib/proto-<version>.jar` of `modl-embedded-<version>.zip`, and in the plugin's `modl-libs/proto-<version>.jar`, which the plugin relocates for its own use at runtime | [bufbuild/protovalidate](https://github.com/bufbuild/protovalidate) | Apache-2.0 | [`licenses/protovalidate-Apache-2.0.txt`](licenses/protovalidate-Apache-2.0.txt) |
 
-## Compile-only API stub
+## Compile-only API stubs
 
-`minecraft/platforms/vulcan-api-stub/` declares only the `me.frep.vulcan.api` types and methods that the optional Vulcan anticheat hook calls (`VulcanFlagEvent` and `Check.getName()`), so the build needs no Vulcan binary. It is written for modl and covered by modl's license. It is a `compileOnly` dependency and is never packaged: at runtime the hook binds to the Vulcan plugin the server owner installs (a soft dependency in `plugin.yml`).
+These stubs declare only the types and methods the optional anticheat hooks call, so the build needs no anticheat binary. They are written for modl and covered by modl's license, are `compileOnly` dependencies, and are never packaged: at runtime each hook binds to the plugin the server owner installs (a soft dependency in `plugin.yml`).
+
+| Stub | Declares |
+|---|---|
+| `minecraft/platforms/vulcan-api-stub/` | `me.frep.vulcan.api`: `VulcanFlagEvent` and `Check.getName()` |
+| `minecraft/platforms/intave-api-stub/` | `de.jpx3.intave.access`: `IntaveEvent` and `IntaveViolationEvent` (`player()`, `checkName()`, `message()`, `reaction()`) |
 
 ## Dependencies redistributed in release artifacts
 

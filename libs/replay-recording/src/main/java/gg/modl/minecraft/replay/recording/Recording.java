@@ -172,7 +172,7 @@ final class Recording {
     }
 
     void registries(@Nullable IRegistryHolder holder) {
-        if (registries == null && holder != null) registries = holder;
+        if (holder != null) registries = holder;
     }
 
     void markTruncated() {

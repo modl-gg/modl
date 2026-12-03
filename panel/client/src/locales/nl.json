@@ -2122,7 +2122,7 @@
       },
       "replays": {
         "title": "Replays en anticheat",
-        "intro": "Met replays ziet het team de laatste momenten voor een melding of straf. De anticheat-koppeling verbindt Grim, Vulcan en Polar met meldingen en opnames.",
+        "intro": "Met replays ziet het team de laatste momenten voor een melding of straf. De anticheat-koppeling verbindt Grim, Vulcan, Intave en Polar met meldingen en opnames.",
         "replaysTitle": "Replays",
         "replaysOn": "Replays inschakelen",
         "replaysOff": "Geen replays",

@@ -2130,7 +2130,7 @@
       },
       "replays": {
         "title": "Replays et anticheat",
-        "intro": "Les replays permettent à l'équipe de voir les derniers instants avant un signalement ou une sanction. L'intégration de l'anticheat relie Grim, Vulcan et Polar aux signalements et aux enregistrements.",
+        "intro": "Les replays permettent à l'équipe de voir les derniers instants avant un signalement ou une sanction. L'intégration de l'anticheat relie Grim, Vulcan, Intave et Polar aux signalements et aux enregistrements.",
         "replaysTitle": "Replays",
         "replaysOn": "Activer les replays",
         "replaysOff": "Pas de replays",

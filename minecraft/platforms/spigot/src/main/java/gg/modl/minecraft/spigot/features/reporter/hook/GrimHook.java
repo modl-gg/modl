@@ -5,10 +5,9 @@ import ac.grim.grimac.api.GrimUser;
 import ac.grim.grimac.api.event.events.FlagEvent;
 import ac.grim.grimac.api.plugin.BasicGrimPlugin;
 import ac.grim.grimac.api.plugin.GrimPlugin;
-import gg.modl.minecraft.features.config.ServerFeaturesConfig;
 import gg.modl.minecraft.features.reporter.detection.DetectionSource;
-import gg.modl.minecraft.features.reporter.detection.ViolationTracker;
-import gg.modl.minecraft.features.reporter.AutoReporter;
+import gg.modl.minecraft.features.reporter.hook.AnticheatAttachment;
+import gg.modl.minecraft.features.reporter.hook.AnticheatFlagSink;
 import org.bukkit.Bukkit;
 import org.bukkit.plugin.RegisteredServiceProvider;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -16,62 +15,31 @@ import org.jspecify.annotations.Nullable;
 
 import static gg.modl.minecraft.core.util.Java8Collections.listOf;
 
-public class GrimHook extends AbstractAnticheatHook<FlagEvent> {
-    private static final String HOOK_NAME = "GrimAC";
-    private static final String LOG_LABEL = "Grim";
+public final class GrimHook {
+    public static final String NAME = "GrimAC";
+    private static final DetectionSource SOURCE = DetectionSource.named(NAME);
 
-    private @Nullable Runnable unsubscribe;
-
-    public GrimHook(JavaPlugin plugin, ServerFeaturesConfig config, ViolationTracker violationTracker, AutoReporter autoReporter) {
-        super(plugin, config, violationTracker, autoReporter, HOOK_NAME, LOG_LABEL, DetectionSource.GRIM);
+    private GrimHook() {
     }
 
-    @Override
-    public boolean isAvailable() {
-        return Bukkit.getPluginManager().getPlugin(HOOK_NAME) != null;
+    public static @Nullable AnticheatAttachment attach(JavaPlugin plugin, AnticheatFlagSink sink) {
+        RegisteredServiceProvider<GrimAbstractAPI> registration =
+                Bukkit.getServicesManager().getRegistration(GrimAbstractAPI.class);
+        if (registration == null) return null;
+        GrimAbstractAPI grimApi = registration.getProvider();
+        GrimPlugin grimPlugin = new BasicGrimPlugin(plugin.getLogger(), plugin.getDataFolder(), plugin.getName(),
+                plugin.getDescription().getVersion(), listOf());
+        grimApi.getEventBus().subscribe(grimPlugin, FlagEvent.class, event -> onFlag(sink, event));
+        return () -> grimApi.getEventBus().unregisterAllListeners(grimPlugin);
     }
 
-    @Override
-    public void register() {
-        try {
-            RegisteredServiceProvider<GrimAbstractAPI> registration =
-                    Bukkit.getServicesManager().getRegistration(GrimAbstractAPI.class);
-            if (registration == null) {
-                logHookFailure(new IllegalStateException("GrimAC has not registered its API"));
-                return;
-            }
-            GrimAbstractAPI grimApi = registration.getProvider();
-            GrimPlugin grimPlugin = new BasicGrimPlugin(
-                    plugin.getLogger(),
-                    plugin.getDataFolder(),
-                    plugin.getName(),
-                    plugin.getDescription().getVersion(),
-                    listOf()
-            );
-            grimApi.getEventBus().subscribe(grimPlugin, FlagEvent.class, this::handle);
-            unsubscribe = () -> grimApi.getEventBus().unregisterAllListeners(grimPlugin);
-            logHooked();
-        } catch (Exception e) {
-            logHookFailure(e);
-        }
-    }
-
-    @Override
-    public void unregister() {
-        Runnable subscription = unsubscribe;
-        unsubscribe = null;
-        if (subscription != null) subscription.run();
-    }
-
-    @Override
-    protected @Nullable AnticheatFlag extractFlag(FlagEvent event) {
-        if (event.isCancelled()) {
-            logCancelled(event.getCheck().getCheckName(), event.getPlayer().getName());
-            return null;
-        }
-
+    private static void onFlag(AnticheatFlagSink sink, FlagEvent event) {
         GrimUser user = event.getPlayer();
-        return new AnticheatFlag(user.getUniqueId(), user.getName(),
-                event.getCheck().getCheckName(), event.getVerbose());
+        String check = event.getCheck().getCheckName();
+        if (event.isCancelled()) {
+            sink.skipped(SOURCE, check, user.getName());
+            return;
+        }
+        sink.flag(SOURCE, user.getUniqueId(), user.getName(), check, event.getVerbose());
     }
 }

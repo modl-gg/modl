@@ -17,8 +17,8 @@ dependencies {
         }
     }
     compileOnly(libs.polar.api)
-    compileOnly(libs.intave.access)
     compileOnly(project(":minecraft:platforms:vulcan-api-stub"))
+    compileOnly(project(":minecraft:platforms:intave-api-stub"))
 
     compileOnly(libs.adventure.api)
 

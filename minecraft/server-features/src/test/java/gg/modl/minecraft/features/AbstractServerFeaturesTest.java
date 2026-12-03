@@ -13,7 +13,10 @@ import gg.modl.minecraft.features.reporter.AutoReporter;
 import gg.modl.minecraft.features.reporter.TicketCreator;
 import gg.modl.minecraft.features.reporter.TicketRequest;
 import gg.modl.minecraft.features.reporter.detection.DetectionSource;
-import gg.modl.minecraft.features.reporter.hook.AntiCheatHook;
+import gg.modl.minecraft.features.reporter.hook.AnticheatAttachment;
+import gg.modl.minecraft.features.reporter.hook.AnticheatFlagSink;
+import gg.modl.minecraft.features.reporter.hook.AnticheatIntegration;
+import gg.modl.minecraft.features.reporter.hook.AnticheatRegistry;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -76,11 +79,11 @@ class AbstractServerFeaturesTest {
         features.reportStatusTo(() -> reportedHooks.add(features.featureStatus().isAnticheatIntegrationActive()));
         FeatureSettings enabled = new FeatureSettings(true, true, true, true, 90, 48, 128, "Grim");
 
-        assertEquals(0, features.hookRegistrations);
+        assertEquals(0, features.grim.attaches);
         features.applyFeatureSettings(enabled);
         features.applyFeatureSettings(enabled);
 
-        assertEquals(1, features.hookRegistrations);
+        assertEquals(1, features.grim.attaches);
         assertEquals(Collections.singletonList(enabled), features.appliedReplaySettings.subList(1, 2));
         assertEquals(Collections.singletonList(true), reportedHooks);
         assertEquals(Collections.singletonList("GrimAC"), features.featureStatus().getDetectedAnticheats());
@@ -93,17 +96,23 @@ class AbstractServerFeaturesTest {
 
     private static final class TestFeatures extends AbstractServerFeatures {
         private final List<FeatureSettings> appliedReplaySettings = new ArrayList<>();
-        private int hookRegistrations;
+        private final CountingIntegration grim;
 
         private TestFeatures(FeaturesPluginContext context, ServerFeaturesConfig config) {
-            super(context, config, LOGGER);
+            this(context, config, new CountingIntegration());
+        }
+
+        private TestFeatures(FeaturesPluginContext context, ServerFeaturesConfig config, CountingIntegration grim) {
+            super(context, config, LOGGER,
+                    new AnticheatRegistry(Collections.<AnticheatIntegration>singletonList(grim), LOGGER));
+            this.grim = grim;
         }
 
         private void flag(UUID player) {
-            violationTracker.addViolation(player, DetectionSource.GRIM, CHECK, "verbose");
+            violationTracker.addViolation(player, DetectionSource.named("GrimAC"), CHECK, "verbose");
             AutoReporter reporter = startedAutoReporter();
             if (reporter == null) throw new AssertionError("the features are not running");
-            reporter.checkAndReport(player, "Flagged", DetectionSource.GRIM, CHECK);
+            reporter.checkAndReport(player, "Flagged", DetectionSource.named("GrimAC"), CHECK);
         }
 
         @Override
@@ -119,12 +128,6 @@ class AbstractServerFeaturesTest {
         }
 
         @Override
-        protected void registerAntiCheatHooks(List<AntiCheatHook> hooks, AutoReporter autoReporter) {
-            hookRegistrations++;
-            hooks.add(new NamedHook());
-        }
-
-        @Override
         protected void applyReplaySettings(FeatureSettings previous, FeatureSettings next) {
             appliedReplaySettings.add(next);
         }
@@ -132,11 +135,6 @@ class AbstractServerFeaturesTest {
         @Override
         protected boolean supportsReplays() {
             return false;
-        }
-
-        @Override
-        protected List<String> detectedAnticheats() {
-            return Collections.singletonList("GrimAC");
         }
 
         @Override
@@ -152,23 +150,23 @@ class AbstractServerFeaturesTest {
         }
     }
 
-    private static final class NamedHook implements AntiCheatHook {
+    private static final class CountingIntegration implements AnticheatIntegration {
+        private int attaches;
+
         @Override
-        public String getName() {
+        public String name() {
             return "GrimAC";
         }
 
         @Override
-        public boolean isAvailable() {
+        public boolean installed() {
             return true;
         }
 
         @Override
-        public void register() {
-        }
-
-        @Override
-        public void unregister() {
+        public AnticheatAttachment attach(AnticheatFlagSink sink) {
+            attaches++;
+            return () -> { };
         }
     }
 

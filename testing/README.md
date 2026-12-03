@@ -277,7 +277,13 @@ npm run verify                          # the gates for the uncommitted changes 
 
 ## Seed data for the dev backend
 
-`npm run seed` fills the dev backend (`dev/server.sh`, `http://localhost:18080`) with sample data through the minecraft API: 40 players with logins and shared addresses (alt links), chat logs, manual and severity punishments issued by the console, player notes and tickets. The API key is read from `dev/.data/database/modl.db` with `sqlite3`; set `MODL_SEED_URL` and `MODL_SEED_API_KEY` for another backend. A rerun adds more punishments, notes and tickets.
+```bash
+npm run seed                            # 30 days of history ending now, installed as dev/.data (dev/server.sh stopped)
+npm run seed -- --replace               # the same, moving the existing dev/.data to .seed/dev-backups/ first
+npm run seed -- --live                  # add the sample data to the running dev backend at the current time
+```
+
+`npm run seed` plays the dataset of `src/seed/dataset.ts` (the example player byteful and 40 seed players with logins and shared addresses for alt links, chat logs, manual and severity punishments issued by the console, player notes, tickets, staff replies, and an appeal) through the real API over the 30 days before now, against `dist/modl-server-<v>.jar` under the screenshot pipeline's faked clock (compose project `modl-shots`, so not while `npm run shots` or `npm run serve` runs; it needs Docker and `./gradlew dist`), and installs the resulting SQLite database and storage (with its `.meta` records) as `dev/.data`, so first joins, punishments, tickets, and charts spread over a month and continue at real time when `dev/server.sh` starts. It refuses while anything listens on port 18080 and while `dev/.data` holds data, unless `--replace` is given, which moves that data to `.seed/dev-backups/<time>/` (the newest 3 are kept). The seeded instance is set up with the owner `owner@modl.test` (sign in at `http://localhost:3000` with the email code the `dev/server.sh` log prints) and its own API key, so a Minecraft server connected to the previous dev data needs the new key. `--live` keeps the old behavior: it posts the minecraft API part of the dataset to the running backend with every timestamp at the current time; the API key is read from `dev/.data/database/modl.db` with `sqlite3`; set `MODL_SEED_URL` and `MODL_SEED_API_KEY` for another backend. A rerun with `--live` adds more punishments, notes, and tickets.
 
 ## Wiki videos
 

@@ -11,7 +11,7 @@ Settings > Moderation > Replays (view `admin.settings.view`, change `admin.setti
 | Record replays | Off | Needs PacketEvents on the server. Off stops and discards every recording. |
 | Record every player | On | Record each player from login while replays are on. Off ends the recordings that nothing else holds (an anticheat flag or `/replay record`). |
 | Start recording at an anticheat flag | On | Start recording a player at their first anticheat flag; needs replays and the anticheat integration. |
-| Anticheat integration | Off | Hook GrimAC, Vulcan, and Polar: file reports when a player passes the violation threshold, with a replay when one is recorded. |
+| Anticheat integration | Off | Hook GrimAC, Vulcan, Intave, Polar, and [other anticheats](#other-anticheats): file reports when a player passes the violation threshold, with a replay when one is recorded. An anticheat that starts after modl is hooked when it starts. |
 | Name in reports | `Anti-cheat` | Anticheat name in auto reports (1 to 32 characters). |
 | History window | 60 s | Seconds in each replay (10 to 300). |
 | Radius | 64 | Blocks around the player in each replay (16 to 128); a change applies to running recordings too. |
@@ -30,6 +30,19 @@ The page has the sections Recording, Anticheat, and Retention. It lists each con
 | Size | A capture always fits the upload check below: when it would not fit, the replay keeps the newest half of its history window (down to 5 seconds), a smaller radius (down to 16 blocks), or both, and a capture that does not fit even then is refused. |
 | Upload check | The panel checks every uploaded replay (at most 10 MB, 256 MB unpacked, and bounded sections, events, keyframes, block states, strings, and block entities) before it keeps it; a file that fails the check is deleted. While the panel is checking other replays or cannot read the storage, the plugin retries the upload confirmation for a few minutes. |
 | Versions | Paper, Folia, and Spigot 1.8.8 to the latest release; block, entity, and item names are stored version-neutral. |
+
+## Other anticheats
+
+Another plugin can send its flags to modl through the Bukkit service `gg.modl.minecraft.api.anticheat.ModlAnticheats` (compile against the modl jar, add `modl` to `softdepend`, and look the service up in `onEnable`). Flags count only while the anticheat integration is on, and the panel lists the anticheat with the ones it found.
+
+```java
+ModlAnticheats anticheats = Bukkit.getServicesManager().load(ModlAnticheats.class);
+RegisteredAnticheat mine = anticheats.register("MyAnticheat");
+mine.flag(player.getUniqueId(), player.getName(), "Reach", "3.4 blocks");
+mine.unregister();
+```
+
+`register` takes a printable name of 1 to 32 characters that is not one of the built-in anticheats; registering a name again replaces the earlier handle, so call `unregister()` in your plugin's `onDisable`. `flag` can be called from any thread. The panel lists up to 8 anticheats per server.
 
 ## Viewing
 

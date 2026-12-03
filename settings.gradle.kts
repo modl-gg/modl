@@ -81,16 +81,6 @@ dependencyResolutionManagement {
                 includeGroup("top.polar")
             }
         }
-        exclusiveContent {
-            forRepository {
-                maven("https://repo.janmm14.de/repository/intave/") {
-                    name = "intave"
-                }
-            }
-            filter {
-                includeGroup("de.jpx3.intave.access")
-            }
-        }
         matching { it != mavenCentral }.configureEach {
             content {
                 notForConfigurations("embeddedRuntimeClasspath")
@@ -111,6 +101,7 @@ include(":minecraft:server-features")
 include(":minecraft:platforms:spigot")
 include(":minecraft:platforms:spigot-sv")
 include(":minecraft:platforms:vulcan-api-stub")
+include(":minecraft:platforms:intave-api-stub")
 include(":minecraft:platforms:velocity")
 include(":minecraft:platforms:bungee")
 include(":minecraft:distribution")

@@ -2122,7 +2122,7 @@
       },
       "replays": {
         "title": "回放和反作弊",
-        "intro": "回放让管理人员查看举报或处罚前的最后时刻。反作弊集成将 Grim、Vulcan 和 Polar 连接到举报和录制。",
+        "intro": "回放让管理人员查看举报或处罚前的最后时刻。反作弊集成将 Grim、Vulcan、Intave 和 Polar 连接到举报和录制。",
         "replaysTitle": "回放",
         "replaysOn": "开启回放",
         "replaysOff": "不使用回放",

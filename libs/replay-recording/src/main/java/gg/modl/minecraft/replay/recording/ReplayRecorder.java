@@ -61,7 +61,7 @@ public final class ReplayRecorder implements AutoCloseable {
     private final AtomicLong nextCapture = new AtomicLong();
     private @Nullable ScheduledFuture<?> maintenanceTask;
     private volatile boolean closed;
-    private boolean recordsEveryPlayer;
+    private volatile boolean recordsEveryPlayer;
 
     public ReplayRecorder(RecorderSettings settings, ReplayOutput output, Logger logger) {
         this.settings = settings;
@@ -90,6 +90,10 @@ public final class ReplayRecorder implements AutoCloseable {
         new PlayerInfoPackets().register(handlers);
         new ChatPackets().register(handlers);
         this.tap = new PacketTap(recordings, handlers, failures, this::disconnected, this::joining);
+    }
+
+    PacketTap tap() {
+        return tap;
     }
 
     public void open() {
@@ -124,7 +128,8 @@ public final class ReplayRecorder implements AutoCloseable {
         UUID target = user.getUUID();
         if (target == null) return null;
         Object channel = user.getChannel();
-        if (!ChannelHelper.isOpen(channel)) return recordings.get(target);
+        if (!ChannelHelper.isOpen(channel)) return null;
+        if (!recordsEveryPlayer && !recordings.containsKey(target)) return null;
         String name = user.getName();
         synchronized (admission) {
             Recording existing = recordings.get(target);

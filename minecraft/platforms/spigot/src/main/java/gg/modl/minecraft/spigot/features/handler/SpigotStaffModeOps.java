@@ -3,6 +3,7 @@ package gg.modl.minecraft.spigot.features.handler;
 import com.github.retrooper.packetevents.PacketEvents;
 import gg.modl.minecraft.core.util.PublicMethods;
 import gg.modl.minecraft.features.TeleportOutcome;
+import gg.modl.minecraft.features.FeatureScheduler;
 import gg.modl.minecraft.features.locale.FeaturesLocaleManager;
 import gg.modl.minecraft.features.staffmode.PacketSidebar;
 import gg.modl.minecraft.features.staffmode.ScoreboardContent;
@@ -40,13 +41,16 @@ class SpigotStaffModeOps implements StaffModeOps {
 
     private final Logger logger;
     private final AsyncTeleporter teleporter;
+    private final FeatureScheduler scheduler;
     private final FeaturesLocaleManager localeManager;
     private final HotbarItems hotbarItems;
     private final PacketSidebar sidebar = new PacketSidebar(SCOREBOARD_OBJECTIVE_NAME);
 
-    SpigotStaffModeOps(Logger logger, AsyncTeleporter teleporter, FeaturesLocaleManager localeManager) {
+    SpigotStaffModeOps(Logger logger, AsyncTeleporter teleporter, FeatureScheduler scheduler,
+                       FeaturesLocaleManager localeManager) {
         this.logger = logger;
         this.teleporter = teleporter;
+        this.scheduler = scheduler;
         this.localeManager = localeManager;
         this.hotbarItems = new HotbarItems(logger, PacketEvents.getAPI().getServerManager().getVersion().toClientVersion());
     }
@@ -185,11 +189,11 @@ class SpigotStaffModeOps implements StaffModeOps {
 
     @Override
     public void teleportToPlayer(UUID uuid, UUID targetUuid) {
-        Player player = Bukkit.getPlayer(uuid);
-        Player target = Bukkit.getPlayer(targetUuid);
-        if (player != null && target != null) {
-            teleporter.teleport(player, target.getLocation());
-        }
+        scheduler.runForPlayer(targetUuid, () -> {
+            Player player = Bukkit.getPlayer(uuid);
+            Player target = Bukkit.getPlayer(targetUuid);
+            if (player != null && target != null) teleporter.teleport(player, target.getLocation());
+        });
     }
 
     @Override

@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { cpSync, existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { z } from "zod";
-import { HttpStatus, type HttpResult } from "../lib/http";
+import { HttpStatus, type HttpResult, type SessionCredentials } from "../lib/http";
 import type { Logger } from "../lib/log";
 import { REPO_ROOT, SOURCE_DIR } from "../lib/paths";
 import { productVersion } from "../lib/product";
@@ -91,22 +91,40 @@ export function bootTime(): number {
   return VIRTUAL_NOW - BOOT_LEAD_MS;
 }
 
-async function build(backend: ShotsBackend, key: string, logger: Logger): Promise<Dataset> {
-  const dir = join(SHOTS_DATASETS, key);
-  const start = VIRTUAL_NOW - (HISTORY_DAYS + 1) * DAY_MS;
-  logger.info(`building the screenshot dataset ${key} (a few minutes, once per seed or migration change)`);
-  await backend.start({ kind: "fresh" }, start);
+export interface HistoryPeriod {
+  start: number;
+  end: number;
+}
+
+export interface PlayedHistory {
+  credentials: SessionCredentials;
+  apiKey: string;
+}
+
+export function historyStartBefore(anchor: number): number {
+  return anchor - (HISTORY_DAYS + 1) * DAY_MS;
+}
+
+export async function playHistory(backend: ShotsBackend, period: HistoryPeriod): Promise<PlayedHistory> {
+  await backend.start({ kind: "fresh" }, period.start);
   const instance = backend.instance();
   await backend.withRateLimitRetry(async () => instance.ensureOwnerSession());
   await backend.withRateLimitRetry(async () => instance.completeOpenSteps());
   await backend.withRateLimitRetry(async () => instance.revealApiKey());
   const targets = new StrictTargets(backend);
-  await planDataset({ minecraft: targets, panel: targets, end: SEED_END }).play(fakeClock(backend));
+  await planDataset({ minecraft: targets, panel: targets, end: period.end }).play(fakeClock(backend));
   await backend.withRateLimitRetry(async () => instance.ensureOwnerSession());
   const credentials = instance.http.credentials();
   const apiKey = instance.apiKey;
   if (apiKey === null) throw new Error("the dataset build has no API key");
   await backend.stop();
+  return { credentials, apiKey };
+}
+
+async function build(backend: ShotsBackend, key: string, logger: Logger): Promise<Dataset> {
+  const dir = join(SHOTS_DATASETS, key);
+  logger.info(`building the screenshot dataset ${key} (a few minutes, once per seed or migration change)`);
+  const { credentials, apiKey } = await playHistory(backend, { start: historyStartBefore(VIRTUAL_NOW), end: SEED_END });
   removePath(dir);
   cpSync(backend.dataDir, join(dir, "data"), { recursive: true });
   const meta: DatasetMeta = { key, cookies: credentials.cookies, sessionKey: credentials.sessionKey, apiKey, builtAt: new Date().toISOString() };

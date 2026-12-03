@@ -2130,7 +2130,7 @@
       },
       "replays": {
         "title": "Replay e anticheat",
-        "intro": "I replay permettono allo staff di vedere gli ultimi momenti prima di una segnalazione o di una sanzione. L'integrazione anticheat collega Grim, Vulcan e Polar a segnalazioni e registrazioni.",
+        "intro": "I replay permettono allo staff di vedere gli ultimi momenti prima di una segnalazione o di una sanzione. L'integrazione anticheat collega Grim, Vulcan, Intave e Polar a segnalazioni e registrazioni.",
         "replaysTitle": "Replay",
         "replaysOn": "Attiva i replay",
         "replaysOff": "Nessun replay",

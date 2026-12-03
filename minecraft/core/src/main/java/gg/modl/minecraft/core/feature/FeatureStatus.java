@@ -10,7 +10,7 @@ import java.util.List;
 @Value
 public class FeatureStatus {
     static final int MAX_DETECTED = 8;
-    static final int MAX_NAME_LENGTH = 32;
+    public static final int MAX_NAME_LENGTH = 32;
 
     boolean replaysSupported;
     boolean replaysActive;

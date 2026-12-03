@@ -69,7 +69,7 @@ public class ViolationTracker {
         synchronized (playerRecords) {
             int count = 0;
             for (ViolationRecord r : playerRecords) {
-                if (r.getSource() == source && r.getCheckName().equalsIgnoreCase(checkName)) {
+                if (r.getSource().equals(source) && r.getCheckName().equalsIgnoreCase(checkName)) {
                     count++;
                 }
             }

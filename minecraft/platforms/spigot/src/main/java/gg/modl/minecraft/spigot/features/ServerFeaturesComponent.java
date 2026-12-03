@@ -13,9 +13,9 @@ import gg.modl.minecraft.features.link.CoreLink;
 import gg.modl.minecraft.features.locale.FeaturesLocaleManager;
 import gg.modl.minecraft.features.moderation.FeatureModerationOps;
 import gg.modl.minecraft.features.moderation.LocalModerationOps;
-import gg.modl.minecraft.features.reporter.AutoReporter;
 import gg.modl.minecraft.features.reporter.ModlBackendReplayUploader;
-import gg.modl.minecraft.features.reporter.hook.AntiCheatHook;
+import gg.modl.minecraft.features.reporter.hook.AnticheatIntegration;
+import gg.modl.minecraft.features.reporter.hook.AnticheatRegistry;
 import gg.modl.minecraft.spigot.features.command.ModlServerCommand;
 import gg.modl.minecraft.spigot.features.command.ProxyCmdCommand;
 import gg.modl.minecraft.spigot.features.handler.FreezeHandler;
@@ -23,6 +23,7 @@ import gg.modl.minecraft.spigot.features.handler.MemberFreezeChatGuard;
 import gg.modl.minecraft.spigot.features.handler.StaffModeHandler;
 import gg.modl.minecraft.spigot.features.reporter.hook.GrimHook;
 import gg.modl.minecraft.spigot.features.reporter.hook.IntaveHook;
+import gg.modl.minecraft.spigot.features.reporter.hook.PluginAnticheat;
 import gg.modl.minecraft.spigot.features.reporter.hook.PolarHook;
 import gg.modl.minecraft.spigot.features.reporter.hook.VulcanHook;
 import org.bukkit.Bukkit;
@@ -33,12 +34,13 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.event.server.PluginDisableEvent;
+import org.bukkit.event.server.PluginEnableEvent;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Collections;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -47,13 +49,7 @@ import java.util.function.Supplier;
 
 public class ServerFeaturesComponent extends AbstractServerFeatures implements Listener {
     private final JavaPlugin plugin;
-    private final boolean polarLoaderAvailable;
     private @Nullable StaffModeHandler staffModeHandler;
-
-    private static final String GRIM_PLUGIN = "GrimAC";
-    private static final String VULCAN_PLUGIN = "Vulcan";
-    private static final String INTAVE_PLUGIN = "Intave";
-    private static final List<String> ANTICHEAT_PLUGINS = Collections.unmodifiableList(Arrays.asList(GRIM_PLUGIN, VULCAN_PLUGIN, INTAVE_PLUGIN));
 
     private static final String PACKET_EVENTS_MISSING =
             "[replay] PacketEvents is not installed or not initialized, so this server records no replays";
@@ -67,10 +63,9 @@ public class ServerFeaturesComponent extends AbstractServerFeatures implements L
     private volatile @Nullable ModlBackendReplayUploader replayUploader;
 
     public ServerFeaturesComponent(JavaPlugin plugin, ServerFeaturesConfig featuresConfig, PluginLogger logger,
-                                   boolean polarLoaderAvailable) {
-        super(new SpigotFeaturesContext(plugin), featuresConfig, logger);
+                                   AnticheatRegistry anticheats) {
+        super(new SpigotFeaturesContext(plugin), featuresConfig, logger, anticheats);
         this.plugin = plugin;
-        this.polarLoaderAvailable = polarLoaderAvailable;
         this.replayFiles = LocalReplayFiles.of(plugin);
     }
 
@@ -99,58 +94,26 @@ public class ServerFeaturesComponent extends AbstractServerFeatures implements L
         return new FeatureModerationOps(freezeHandler.getFreezeCore(), staffMode.getCore());
     }
 
-    @Override
-    protected void registerAntiCheatHooks(List<AntiCheatHook> hooks, AutoReporter autoReporter) {
-        if (Bukkit.getPluginManager().getPlugin(GRIM_PLUGIN) != null) {
-            GrimHook grimHook = new GrimHook(plugin, featuresConfig, violationTracker, autoReporter);
-            grimHook.register();
-            hooks.add(grimHook);
-        }
-
-        if (Bukkit.getPluginManager().getPlugin(VULCAN_PLUGIN) != null) {
-            VulcanHook vulcanHook = new VulcanHook(plugin, featuresConfig, violationTracker, autoReporter);
-            vulcanHook.register();
-            hooks.add(vulcanHook);
-        }
-
-        if (Bukkit.getPluginManager().isPluginEnabled(INTAVE_PLUGIN)) {
-            IntaveHook intaveHook = new IntaveHook(plugin, featuresConfig, violationTracker, autoReporter);
-            intaveHook.register();
-            hooks.add(intaveHook);
-        }
-
-        attachPolarIfLoaded(hooks, autoReporter);
-
-        if (hooks.isEmpty() && !polarLoaderAvailable) {
-            pluginLogger.debug("[anticheat] No anticheat plugins detected. Install GrimAC, Vulcan, Intave, or Polar for anticheat reporting.");
-        }
+    public static List<AnticheatIntegration> anticheatIntegrations(JavaPlugin plugin, boolean polarLoaderAvailable) {
+        return Arrays.asList(
+                PluginAnticheat.enabledPlugin(GrimHook.NAME, sink -> GrimHook.attach(plugin, sink)),
+                PluginAnticheat.enabledPlugin(VulcanHook.NAME, sink -> VulcanHook.attach(plugin, sink)),
+                PluginAnticheat.enabledPlugin(IntaveHook.NAME, sink -> IntaveHook.attach(plugin, sink)),
+                PluginAnticheat.when(PolarHook.NAME, () -> polarLoaderAvailable || PolarHook.apiPresent(), PolarHook::attach));
     }
 
-    public void hookPolar() {
-        context.getScheduler().runOnMainThread(this::hookPolarOnMainThread);
+    public void anticheatLoaded() {
+        context.getScheduler().runOnMainThread(this::refreshAnticheats);
     }
 
-    private void hookPolarOnMainThread() {
-        if (!isAnticheatHookEnabled()) return;
-        AutoReporter autoReporter = startedAutoReporter();
-        if (autoReporter == null) {
-            pluginLogger.warning("Polar enable callback fired but the server features are not fully initialized");
-            return;
-        }
-        attachPolarIfLoaded(hooks, autoReporter);
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void anticheatEnabled(PluginEnableEvent event) {
+        if (event.getPlugin() != plugin) refreshAnticheats();
     }
 
-    private void attachPolarIfLoaded(List<AntiCheatHook> hooks, AutoReporter autoReporter) {
-        for (AntiCheatHook hook : hooks) {
-            if (hook instanceof PolarHook) return;
-        }
-        PolarHook polarHook = new PolarHook(plugin, featuresConfig, violationTracker, autoReporter);
-        if (!polarHook.isAvailable()) return;
-        polarHook.register();
-        if (polarHook.isRegistered()) {
-            hooks.add(polarHook);
-            featureStatusChanged();
-        }
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void anticheatDisabled(PluginDisableEvent event) {
+        if (event.getPlugin() != plugin) context.getScheduler().runLater(this::refreshAnticheats, 1L);
     }
 
     @Override
@@ -178,16 +141,6 @@ public class ServerFeaturesComponent extends AbstractServerFeatures implements L
     @Override
     protected boolean supportsReplays() {
         return SpigotReplays.packetEventsReady();
-    }
-
-    @Override
-    protected List<String> detectedAnticheats() {
-        List<String> detected = new ArrayList<>();
-        for (String name : ANTICHEAT_PLUGINS) {
-            if (Bukkit.getPluginManager().getPlugin(name) != null) detected.add(name);
-        }
-        if (polarLoaderAvailable || PolarHook.apiPresent()) detected.add(PolarHook.HOOK_NAME);
-        return detected;
     }
 
     private void stopRecorder() {

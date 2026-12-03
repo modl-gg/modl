@@ -2122,7 +2122,7 @@
       },
       "replays": {
         "title": "Replays und Anticheat",
-        "intro": "Mit Replays sieht das Team die letzten Momente vor einer Meldung oder Strafe. Die Anticheat-Anbindung verbindet Grim, Vulcan und Polar mit Meldungen und Aufnahmen.",
+        "intro": "Mit Replays sieht das Team die letzten Momente vor einer Meldung oder Strafe. Die Anticheat-Anbindung verbindet Grim, Vulcan, Intave und Polar mit Meldungen und Aufnahmen.",
         "replaysTitle": "Replays",
         "replaysOn": "Replays einschalten",
         "replaysOff": "Keine Replays",
