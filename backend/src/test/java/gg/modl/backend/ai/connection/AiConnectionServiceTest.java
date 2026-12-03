@@ -9,6 +9,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
+import gg.modl.backend.ai.connection.AiProviderSettings.StoredConnection;
 import gg.modl.backend.ai.connection.AiSettingsView.ConnectionInfo;
 import gg.modl.backend.ai.http.AiAddressPolicy;
 import gg.modl.backend.ai.http.AiBaseUrlPolicy;
@@ -25,6 +26,7 @@ import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.instance.InstanceTestKit;
 import gg.modl.backend.log.service.PanelActionAuditor;
 import gg.modl.backend.settings.data.SettingsType;
+import gg.modl.backend.settings.service.SettingsCodec;
 import gg.modl.backend.support.sql.DialectTarget;
 import gg.modl.backend.support.sql.SqlContractTest;
 import java.nio.file.Path;
@@ -252,6 +254,26 @@ class AiConnectionServiceTest {
             assertThat(descriptions.getAllValues().get(0)).contains("API key added", "model set to m", "made the active provider")
                 .doesNotContain("sk-audited-secret");
             assertThat(descriptions.getAllValues().get(1)).startsWith("Removed the");
+        });
+    }
+
+    @SqlContractTest
+    void theAuditDescribesOnlyTheActorsChangeWhenTheCacheIsBehindTheRow(DialectTarget target) {
+        run(target, AiEnvironmentProperties.NONE, (kit, service) -> {
+            service.saveConnection(OWNER, OPENAI, new AiConnectionInput(null, "sk-1", "model-a", true));
+            SettingsCodec<AiProviderSettings> codec = SettingsCodec.of(AiProviderSettings.class, () -> AiProviderSettings.EMPTY);
+            kit.documents().updateLatest(SettingsType.AI_PROVIDER.id(), raw -> {
+                AiProviderSettings stored = codec.decode(raw);
+                StoredConnection saved = stored.connection(OPENAI).orElseThrow();
+                return codec.encode(stored.withConnection(OPENAI,
+                    new StoredConnection(saved.baseUrl(), "sk-2", saved.model(), null, null, null)));
+            });
+
+            service.saveConnection(OWNER, OPENAI, new AiConnectionInput(null, null, "model-b", false));
+
+            ArgumentCaptor<String> descriptions = ArgumentCaptor.forClass(String.class);
+            verify(auditor, times(2)).recordStaffAction(any(), eq(OWNER), descriptions.capture());
+            assertThat(descriptions.getAllValues().get(1)).contains("model set to model-b").doesNotContain("API key");
         });
     }
 

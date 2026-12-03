@@ -3,7 +3,6 @@ package gg.modl.backend.realtime.publish;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import gg.modl.backend.realtime.config.RealtimeProperties;
-import gg.modl.backend.realtime.dispatch.RealtimeDispatchResult;
 import gg.modl.backend.realtime.dispatch.RealtimeOutboundEvent;
 import gg.modl.backend.realtime.transport.RealtimeCodec;
 import gg.modl.backend.server.data.Server;
@@ -15,6 +14,7 @@ import gg.modl.proto.modl.v1.SyncPendingPunishment;
 import gg.modl.proto.modl.v1.SyncPunishmentWithModifications;
 import gg.modl.proto.modl.v1.SyncRequestReason;
 import gg.modl.proto.modl.v1.Topic;
+import java.time.Clock;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.IntStream;
@@ -26,10 +26,7 @@ class RealtimeEventPublisherFramingTest {
 
     private final List<RealtimeOutboundEvent> published = new ArrayList<>();
     private final RealtimeProperties properties = properties();
-    private final RealtimeEventPublisher publisher = new RealtimeEventPublisher(event -> {
-        published.add(event);
-        return new RealtimeDispatchResult(0, 0, 0);
-    }, properties);
+    private final RealtimeEventPublisher publisher = new RealtimeEventPublisher(published::add, properties);
 
     @Test
     void manyLargeModifiedPunishmentsAreSplitIntoFramesUnderTheFrameLimit() {
@@ -40,7 +37,7 @@ class RealtimeEventPublisherFramingTest {
         publisher.pushPunishments(server(), List.of(), modified);
 
         assertThat(published).hasSizeGreaterThan(1);
-        RealtimeCodec codec = new RealtimeCodec(properties);
+        RealtimeCodec codec = new RealtimeCodec(properties, Clock.systemUTC());
         int delivered = 0;
         for (RealtimeOutboundEvent event : published) {
             assertThat(event.topic()).isEqualTo(Topic.TOPIC_MINECRAFT_PUNISHMENTS);

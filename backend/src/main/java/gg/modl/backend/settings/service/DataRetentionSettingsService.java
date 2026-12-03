@@ -22,7 +22,8 @@ public class DataRetentionSettingsService {
     private final PanelActionAuditor auditor;
 
     public DataRetentionSettingsService(SettingsDocumentService settingsDocumentService, PanelActionAuditor auditor) {
-        this.support = VersionedSettingsSupport.of(settingsDocumentService, SettingsType.DATA_RETENTION, DataRetentionSettingsService::decode);
+        this.support = VersionedSettingsSupport.of(settingsDocumentService, SettingsType.DATA_RETENTION, DataRetentionSettingsService::decode,
+            CODEC::decodeForWrite);
         this.auditor = auditor;
     }
 
@@ -41,15 +42,15 @@ public class DataRetentionSettingsService {
         @Nullable Integer chatLogDays,
         @Nullable Integer auditLogDays
     ) {
-        DataRetentionSettings current = support.get(server);
-        VersionedSettings<DataRetentionSettings> saved =
-            support.update(server, expectedVersion, data -> patched(data, chatLogDays, auditLogDays));
-        if (!saved.data().equals(current)) {
-            auditor.recordStaffAction(server, actorEmail, "Changed data retention: chat and command logs "
-                + current.getChatLogDays() + " to " + saved.data().getChatLogDays() + " days, audit log "
-                + current.getAuditLogDays() + " to " + saved.data().getAuditLogDays() + " days");
-        }
-        return saved;
+        return support.change(server, expectedVersion, data -> patched(data, chatLogDays, auditLogDays), write -> {
+            DataRetentionSettings before = write.before();
+            DataRetentionSettings after = write.after().data();
+            if (!after.equals(before)) {
+                auditor.recordStaffAction(server, actorEmail, "Changed data retention: chat and command logs "
+                    + before.getChatLogDays() + " to " + after.getChatLogDays() + " days, audit log "
+                    + before.getAuditLogDays() + " to " + after.getAuditLogDays() + " days");
+            }
+        }).after();
     }
 
     private static Map<String, Object> patched(
@@ -57,7 +58,7 @@ public class DataRetentionSettingsService {
         @Nullable Integer chatLogDays,
         @Nullable Integer auditLogDays
     ) {
-        DataRetentionSettings stored = decode(data);
+        DataRetentionSettings stored = clamped(CODEC.decodeForWrite(withDefaults(data)));
         data.put(CHAT_LOG_DAYS, requireWithin(chatLogDays, stored.getChatLogDays(), DataRetentionSettings.CHAT_LOG_PERIOD,
             "Chat and command log retention"));
         data.put(AUDIT_LOG_DAYS, requireWithin(auditLogDays, stored.getAuditLogDays(), DataRetentionSettings.AUDIT_LOG_PERIOD,
@@ -66,11 +67,18 @@ public class DataRetentionSettingsService {
     }
 
     private static DataRetentionSettings decode(Map<String, Object> data) {
+        return clamped(CODEC.decode(withDefaults(data)));
+    }
+
+    private static Map<String, Object> withDefaults(@Nullable Map<String, Object> data) {
         Map<String, Object> merged = new LinkedHashMap<>(CODEC.encode(DataRetentionSettings.defaults()));
         if (data != null) {
             merged.putAll(data);
         }
-        DataRetentionSettings decoded = CODEC.decode(merged);
+        return merged;
+    }
+
+    private static DataRetentionSettings clamped(DataRetentionSettings decoded) {
         decoded.setChatLogDays(DataRetentionSettings.CHAT_LOG_PERIOD.clamp(decoded.getChatLogDays()));
         decoded.setAuditLogDays(DataRetentionSettings.AUDIT_LOG_PERIOD.clamp(decoded.getAuditLogDays()));
         return decoded;

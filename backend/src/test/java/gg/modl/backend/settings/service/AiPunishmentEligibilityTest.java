@@ -62,6 +62,18 @@ class AiPunishmentEligibilityTest {
         assertThat(eligibility.accepts(server, settings, 7, "severe")).isFalse();
     }
 
+    @Test
+    void aTypeThatIsOfferedIsAlsoAcceptedForTheSameOrdinal() {
+        Map<String, AIPunishmentConfig> configs = new LinkedHashMap<>();
+        configs.put("6", config("6", true));
+        configs.put("06", config("06", true));
+        AIModerationSettings settings = AIModerationSettings.builder().enableAIReview(true).aiPunishmentConfigs(configs).build();
+
+        assertThat(eligibility.offered(server, settings)).extracting(AIPunishmentConfig::getId).containsExactly("6");
+        assertThat(eligibility.offered(server, settings)).allSatisfy(offered ->
+            assertThat(eligibility.accepts(server, settings, Integer.parseInt(offered.getId()), "severe")).isTrue());
+    }
+
     private static AIPunishmentConfig config(String id, boolean enabled) {
         return AIPunishmentConfig.builder().id(id).name("Type " + id).aiDescription("about " + id).enabled(enabled).build();
     }

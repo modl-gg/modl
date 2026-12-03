@@ -8,8 +8,10 @@ import gg.modl.backend.settings.service.CachedSettingsDocument;
 import gg.modl.backend.settings.service.FieldChanges;
 import gg.modl.backend.settings.service.SettingsCodec;
 import gg.modl.backend.settings.service.SettingsDocumentService;
+import gg.modl.backend.settings.service.SettingsWrite;
 import gg.modl.backend.settings.service.VersionedSettings;
 import gg.modl.backend.storage.StorageOrigins;
+import gg.modl.backend.storage.service.StoredMediaLinks;
 import gg.modl.backend.theme.data.PublicSiteTheme;
 import org.springframework.stereotype.Service;
 
@@ -28,30 +30,42 @@ public class PublicThemeService {
 
     private final CachedSettingsDocument<PublicSiteTheme> document;
     private final PanelActionAuditor auditor;
+    private final UnitOfWork unitOfWork;
     private final StorageOrigins storageOrigins;
+    private final StoredMediaLinks mediaLinks;
 
     public PublicThemeService(SettingsDocumentService documents, UnitOfWork unitOfWork, PanelActionAuditor auditor,
-                              StorageOrigins storageOrigins) {
+                              StorageOrigins storageOrigins, StoredMediaLinks mediaLinks) {
         this.document = new CachedSettingsDocument<>(SettingsType.PUBLIC_THEME,
             SettingsCodec.of(PublicSiteTheme.class, () -> PublicSiteTheme.DEFAULT), documents, unitOfWork);
         this.auditor = auditor;
+        this.unitOfWork = unitOfWork;
         this.storageOrigins = storageOrigins;
+        this.mediaLinks = mediaLinks;
     }
 
     public PublicSiteTheme current() {
-        return document.current();
+        return withCurrentLinks(document.current());
     }
 
     public VersionedSettings<PublicSiteTheme> versioned() {
-        return document.versioned();
+        VersionedSettings<PublicSiteTheme> stored = document.versioned();
+        return new VersionedSettings<>(withCurrentLinks(stored.data()), stored.version(), stored.updatedAt());
+    }
+
+    private PublicSiteTheme withCurrentLinks(PublicSiteTheme theme) {
+        return new PublicSiteTheme(theme.primaryColor(), theme.accentColor(), theme.backgroundColor(),
+            mediaLinks.current(theme.backgroundImageUrl()), theme.font(), theme.radius(), theme.colorScheme());
     }
 
     public VersionedSettings<PublicSiteTheme> change(Server server, String actorEmail, long expectedVersion,
                                                      PublicSiteTheme requested) {
         PublicSiteTheme validated = PublicThemeValues.validated(requested, storageOrigins.origins());
-        PublicSiteTheme previous = current();
-        VersionedSettings<PublicSiteTheme> saved = document.updateExpecting(expectedVersion, stored -> validated);
-        CHANGES.summary(previous, saved.data()).ifPresent(summary -> auditor.recordStaffAction(server, actorEmail, summary));
-        return saved;
+        return unitOfWork.write(() -> {
+            SettingsWrite<PublicSiteTheme> written = document.changeExpecting(expectedVersion, stored -> validated);
+            CHANGES.summary(withCurrentLinks(written.before()), written.after().data())
+                .ifPresent(summary -> auditor.recordStaffAction(server, actorEmail, summary));
+            return written.after();
+        });
     }
 }

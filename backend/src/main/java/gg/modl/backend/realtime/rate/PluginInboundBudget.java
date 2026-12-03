@@ -5,7 +5,6 @@ import java.time.Clock;
 import java.time.Duration;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -25,12 +24,7 @@ public class PluginInboundBudget {
     private final Clock clock;
     private final ConcurrentMap<String, Bucket> buckets = new ConcurrentHashMap<>();
 
-    @Autowired
-    public PluginInboundBudget() {
-        this(Clock.systemUTC());
-    }
-
-    PluginInboundBudget(Clock clock) {
+    public PluginInboundBudget(Clock clock) {
         this.clock = clock;
     }
 

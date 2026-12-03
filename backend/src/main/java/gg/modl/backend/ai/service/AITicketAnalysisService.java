@@ -10,10 +10,11 @@ import gg.modl.backend.ai.model.AiDeadline;
 import gg.modl.backend.ai.model.AiFailureKind;
 import gg.modl.backend.ai.model.AiOutcome;
 import gg.modl.backend.ai.model.AiUsageLimits;
-import gg.modl.backend.ai.usage.AiConcurrencyLimiter;
 import gg.modl.backend.ai.usage.AiRuntimeState;
 import gg.modl.backend.ai.usage.AiUsageGuard;
 import gg.modl.backend.database.UnitOfWork;
+import gg.modl.backend.infrastructure.exception.ConflictException;
+import gg.modl.backend.infrastructure.exception.ResourceNotFoundException;
 import gg.modl.backend.player.service.IssuerNameResolver;
 import gg.modl.backend.player.service.PunishmentIssuer;
 import gg.modl.backend.player.service.PunishmentLifecycleService;
@@ -26,8 +27,11 @@ import gg.modl.backend.ticket.data.Ticket;
 import gg.modl.backend.ticket.data.TicketCategory;
 import gg.modl.backend.ticket.repository.TicketHeaderPatch;
 import gg.modl.backend.ticket.repository.TicketRepository;
+import gg.modl.backend.ticket.service.TicketChange;
+import gg.modl.backend.ticket.service.TicketChangeAuthorizer;
 import java.time.Clock;
 import java.time.Duration;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -42,6 +46,12 @@ import org.springframework.stereotype.Service;
 @Slf4j
 public class AITicketAnalysisService {
     static final Duration ANALYSIS_DEADLINE = Duration.ofMinutes(2);
+    static final String TICKET_NOT_FOUND = "TICKET_NOT_FOUND";
+    static final String TICKET_CLOSED = "TICKET_CLOSED";
+    static final String SUGGESTION_MISSING = "AI_SUGGESTION_MISSING";
+    static final String SUGGESTION_HANDLED = "AI_SUGGESTION_HANDLED";
+    static final String SUGGESTION_PLAYER_INVALID = "AI_SUGGESTION_PLAYER_INVALID";
+    static final String SUGGESTION_TYPE_INELIGIBLE = "AI_SUGGESTION_TYPE_INELIGIBLE";
 
     private final AiConnections connections;
     private final AiCompleter completer;
@@ -55,6 +65,7 @@ public class AITicketAnalysisService {
     private final TicketRepository ticketRepository;
     private final PunishmentLifecycleService punishmentLifecycleService;
     private final IssuerNameResolver issuerNameResolver;
+    private final TicketChangeAuthorizer changeAuthorizer;
     private final UnitOfWork unitOfWork;
     private final Clock clock;
 
@@ -69,15 +80,12 @@ public class AITicketAnalysisService {
             skipped(ticketId, queued.get().connection(), admission.refusal());
             return;
         }
-        if (admission.permit().isEmpty()) {
+        if (admission.admitted().isEmpty()) {
             log.debug("Skipping AI analysis of ticket {}: AI analysis is paused", ticketId);
             return;
         }
-        AiConcurrencyLimiter.Permit permit = admission.permit().get();
-        try {
+        try (AiUsageGuard.Admitted ignored = admission.admitted().get()) {
             prepare(server, ticketId).ifPresent(analysis -> run(server, ticketId, analysis));
-        } finally {
-            permit.close();
         }
     }
 
@@ -147,65 +155,62 @@ public class AITicketAnalysisService {
             && ticket.getAiAnalysis() == null;
     }
 
-    public AISuggestionResult applyAISuggestion(Server server, String ticketId, String actingEmail) {
-        return unitOfWork.write(() -> applySuggestion(server, ticketId, actingEmail));
+    public void applyAISuggestion(Server server, String ticketId, String actingEmail) {
+        changeAuthorizer.requirePermitted(server, actingEmail, EnumSet.of(TicketChange.STATUS));
+        unitOfWork.write(() -> applySuggestion(server, ticketId, actingEmail));
     }
 
-    private AISuggestionResult applySuggestion(Server server, String ticketId, String actingEmail) {
-        Ticket ticket = ticketRepository.findById(ticketId).orElse(null);
-        if (ticket == null) {
-            return new AISuggestionResult(false, "Ticket not found");
-        }
+    private void applySuggestion(Server server, String ticketId, String actingEmail) {
+        Ticket ticket = requireTicket(ticketId);
         AIAnalysisResult analysis = ticket.getAiAnalysis();
         AIAnalysisResult.SuggestedAction suggestion = analysis == null ? null : analysis.getSuggestedAction();
         if (analysis == null || suggestion == null) {
-            return new AISuggestionResult(false, "No AI suggestion to apply");
+            throw new ConflictException("No AI suggestion to apply", SUGGESTION_MISSING);
         }
-        if (AiAnalysisWriter.isHandled(analysis)) {
-            return new AISuggestionResult(false, "AI suggestion already handled");
-        }
+        requireUnhandled(analysis);
         if (AiAnalysisWriter.isClosed(ticket)) {
-            return new AISuggestionResult(false, "Ticket already closed");
+            throw new ConflictException("Ticket already closed", TICKET_CLOSED);
         }
-        Optional<UUID> playerUuid = AiAnalysisWriter.playerUuid(ticket.getReportedPlayerUuid());
-        if (playerUuid.isEmpty()) {
-            return new AISuggestionResult(false, "No valid reported player UUID");
-        }
+        UUID playerUuid = AiAnalysisWriter.playerUuid(ticket.getReportedPlayerUuid())
+            .orElseThrow(() -> new ConflictException("No valid reported player UUID", SUGGESTION_PLAYER_INVALID));
         if (!writer.accepts(server, moderationSettings.getAIModerationSettings(server), suggestion)) {
-            return new AISuggestionResult(false, "The suggested punishment type is not an enabled AI punishment type with configured lengths");
+            throw new ConflictException("The suggested punishment type is not an enabled AI punishment type with configured lengths",
+                SUGGESTION_TYPE_INELIGIBLE);
         }
         punishmentLifecycleService.validatePunishmentPermission(server, actingEmail, suggestion.getPunishmentTypeId());
         PunishmentIssuer issuer = issuerNameResolver.panelIssuer(server, actingEmail);
         analysis.setAppliedBy(issuer.name());
-        writer.applyAndClose(server, ticket, analysis, suggestion, playerUuid.get(), issuer);
-        return new AISuggestionResult(true, null);
+        writer.applyAndClose(server, ticket, analysis, suggestion, playerUuid, issuer);
     }
 
-    public AISuggestionResult dismissAISuggestion(Server server, String ticketId) {
-        return unitOfWork.write(() -> dismiss(ticketId));
+    public void dismissAISuggestion(Server server, String ticketId, String actingEmail) {
+        changeAuthorizer.requirePermitted(server, actingEmail, EnumSet.of(TicketChange.DETAILS));
+        unitOfWork.write(() -> dismiss(ticketId));
     }
 
-    private AISuggestionResult dismiss(String ticketId) {
-        Ticket ticket = ticketRepository.findById(ticketId).orElse(null);
-        if (ticket == null) {
-            return new AISuggestionResult(false, "Ticket not found");
-        }
+    private void dismiss(String ticketId) {
+        Ticket ticket = requireTicket(ticketId);
         AIAnalysisResult analysis = ticket.getAiAnalysis();
         if (analysis == null) {
-            return new AISuggestionResult(false, "No AI analysis to dismiss");
+            throw new ConflictException("No AI analysis to dismiss", SUGGESTION_MISSING);
         }
-        if (AiAnalysisWriter.isHandled(analysis)) {
-            return new AISuggestionResult(false, "AI suggestion already handled");
-        }
+        requireUnhandled(analysis);
         analysis.setDismissed(true);
         ticketRepository.updateHeader(ticket.getId(), ticket.getVersion(), TicketHeaderPatch.builder()
             .updatedAt(clock.instant())
             .aiAnalysis(analysis)
             .build());
-        return new AISuggestionResult(true, null);
     }
 
-    public record AISuggestionResult(boolean success, @Nullable String error) {
+    private Ticket requireTicket(String ticketId) {
+        return ticketRepository.findById(ticketId)
+            .orElseThrow(() -> new ResourceNotFoundException("Ticket not found", TICKET_NOT_FOUND));
+    }
+
+    private static void requireUnhandled(AIAnalysisResult analysis) {
+        if (AiAnalysisWriter.isHandled(analysis)) {
+            throw new ConflictException("AI suggestion already handled", SUGGESTION_HANDLED);
+        }
     }
 
     private record Analysis(AiConnection connection, AiCompletionRequest request, List<String> typeIds, AiUsageLimits limits,

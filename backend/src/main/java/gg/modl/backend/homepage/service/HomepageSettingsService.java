@@ -12,6 +12,7 @@ import gg.modl.backend.settings.service.CachedSettingsDocument;
 import gg.modl.backend.settings.service.FieldChanges;
 import gg.modl.backend.settings.service.SettingsCodec;
 import gg.modl.backend.settings.service.SettingsDocumentService;
+import gg.modl.backend.settings.service.SettingsWrite;
 import gg.modl.backend.settings.service.VersionedSettings;
 import java.util.ArrayList;
 import java.util.List;
@@ -62,21 +63,16 @@ public class HomepageSettingsService {
                                                       HomepageLayout requested, List<HomepageCardEdit> cards) {
         HomepageLayout validated = HomepageSettingsValues.validated(requested);
         List<HomepageCardEdit> validCards = HomepageCardValues.validated(cards);
-        HomepageLayout previous = current();
-        SavedHomepage saved = unitOfWork.write(() -> {
+        return unitOfWork.write(() -> {
             boolean cardsChanged = cardService.replaceWith(validCards);
-            VersionedSettings<HomepageLayout> settings = document.updateExpecting(expectedVersion, stored -> validated.withCardsRevision(
+            SettingsWrite<HomepageLayout> written = document.changeExpecting(expectedVersion, stored -> validated.withCardsRevision(
                 cardsChanged ? stored.cardsRevision() + 1 : stored.cardsRevision()));
-            return new SavedHomepage(settings, cardsChanged);
+            List<String> changed = new ArrayList<>(CHANGES.between(written.before(), written.after().data()));
+            if (cardsChanged) {
+                changed.add(CARDS_LABEL);
+            }
+            CHANGES.summarize(changed).ifPresent(summary -> auditor.recordStaffAction(server, actorEmail, summary));
+            return written.after();
         });
-        List<String> changed = new ArrayList<>(CHANGES.between(previous, saved.settings().data()));
-        if (saved.cardsChanged()) {
-            changed.add(CARDS_LABEL);
-        }
-        CHANGES.summarize(changed).ifPresent(summary -> auditor.recordStaffAction(server, actorEmail, summary));
-        return saved.settings();
-    }
-
-    private record SavedHomepage(VersionedSettings<HomepageLayout> settings, boolean cardsChanged) {
     }
 }

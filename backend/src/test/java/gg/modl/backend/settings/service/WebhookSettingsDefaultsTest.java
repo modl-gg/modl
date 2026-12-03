@@ -43,6 +43,21 @@ class WebhookSettingsDefaultsTest {
         assertThat(templates.getAuditLogs()).extracting(WebhookSettings.EmbedTemplate::getTitle).isEqualTo("Audit Log Entry");
     }
 
+    @Test
+    void storedEmbedColorsAreReadInTheFormASaveAccepts() {
+        Map<String, Object> shorthand = Map.of("title", "t", "description", "d", "color", "#fff", "fields", List.of());
+        Map<String, Object> bare = Map.of("title", "t", "description", "d", "color", "E74C3C", "fields", List.of());
+        Map<String, Object> named = Map.of("title", "t", "description", "d", "color", "red", "fields", List.of());
+        stored(Map.of("enabled", true, "embedTemplates", Map.of("newTickets", shorthand, "newPunishments", bare, "auditLogs", named)));
+
+        WebhookSettings.EmbedTemplates templates = service.getWebhookSettings(mock(Server.class)).getEmbedTemplates();
+
+        assertThat(templates).isNotNull();
+        assertThat(templates.getNewTickets()).extracting(WebhookSettings.EmbedTemplate::getColor).isEqualTo("");
+        assertThat(templates.getNewPunishments()).extracting(WebhookSettings.EmbedTemplate::getColor).isEqualTo("#e74c3c");
+        assertThat(templates.getAuditLogs()).extracting(WebhookSettings.EmbedTemplate::getColor).isEqualTo("");
+    }
+
     private void stored(Map<String, Object> data) {
         when(documents.getRawState(SettingsType.WEBHOOKS.id())).thenReturn(new RawSettingsState(data, 3, null, true));
     }

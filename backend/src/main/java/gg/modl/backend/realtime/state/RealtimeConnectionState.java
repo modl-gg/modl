@@ -4,6 +4,7 @@ import gg.modl.backend.realtime.auth.RealtimeClientKind;
 import gg.modl.backend.realtime.auth.RealtimePrincipal;
 import gg.modl.proto.modl.v1.Topic;
 import org.jspecify.annotations.Nullable;
+import java.time.Clock;
 import java.time.Instant;
 import java.util.EnumSet;
 import java.util.Set;
@@ -12,19 +13,21 @@ import java.util.concurrent.atomic.AtomicLong;
 
 public class RealtimeConnectionState {
     private final String connectionId = UUID.randomUUID().toString();
-    private final Instant connectedAt = Instant.now();
+    private final Clock clock;
+    private final Instant connectedAt;
     private final Set<Topic> subscriptions = EnumSet.noneOf(Topic.class);
     private final RealtimeOutbox outbox;
-    private final AtomicLong deliveryAttempts = new AtomicLong();
-    private final AtomicLong deliveryFailures = new AtomicLong();
     private final AtomicLong outboundHeartbeatSequence = new AtomicLong();
-    private volatile Instant lastHeartbeat = Instant.now();
+    private volatile Instant lastHeartbeat;
     private volatile @Nullable RealtimePrincipal principal;
     private volatile boolean closing;
     private volatile @Nullable Instant terminalSince;
 
-    public RealtimeConnectionState(RealtimeOutbox outbox) {
+    public RealtimeConnectionState(RealtimeOutbox outbox, Clock clock) {
         this.outbox = outbox;
+        this.clock = clock;
+        this.connectedAt = clock.instant();
+        this.lastHeartbeat = connectedAt;
     }
 
     public String getConnectionId() {
@@ -53,7 +56,7 @@ public class RealtimeConnectionState {
 
     public void markTerminal() {
         if (terminalSince == null) {
-            terminalSince = Instant.now();
+            terminalSince = clock.instant();
         }
     }
 
@@ -74,11 +77,6 @@ public class RealtimeConnectionState {
     public RealtimeClientKind getClientKind() {
         RealtimePrincipal authenticated = principal;
         return authenticated != null ? authenticated.clientKind() : null;
-    }
-
-    @Nullable
-    public String getTenantId() {
-        return getServerId();
     }
 
     @Nullable
@@ -116,7 +114,7 @@ public class RealtimeConnectionState {
     }
 
     public void recordHeartbeat() {
-        lastHeartbeat = Instant.now();
+        lastHeartbeat = clock.instant();
     }
 
     /** Sequence for the next unsolicited server -> client heartbeat on this connection. */
@@ -126,13 +124,5 @@ public class RealtimeConnectionState {
 
     public RealtimeOutbox outbox() {
         return outbox;
-    }
-
-    public long recordDeliveryAttempt() {
-        return deliveryAttempts.incrementAndGet();
-    }
-
-    public long recordDeliveryFailure() {
-        return deliveryFailures.incrementAndGet();
     }
 }

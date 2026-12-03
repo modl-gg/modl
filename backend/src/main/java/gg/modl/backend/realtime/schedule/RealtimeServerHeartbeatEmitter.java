@@ -1,16 +1,14 @@
 package gg.modl.backend.realtime.schedule;
 
 import gg.modl.backend.realtime.config.RealtimeProperties;
+import gg.modl.backend.realtime.config.RealtimeWebSocketConfig;
 import gg.modl.backend.realtime.state.RealtimeConnectionRegistry;
 import gg.modl.backend.realtime.state.RealtimeConnectionState;
 import gg.modl.backend.realtime.transport.RealtimeCodec;
 import gg.modl.backend.realtime.transport.RealtimeSessionOperations;
-import jakarta.annotation.PreDestroy;
 import java.util.concurrent.Executor;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.web.socket.WebSocketSession;
@@ -24,25 +22,12 @@ public class RealtimeServerHeartbeatEmitter {
     private final RealtimeSessionOperations sessionOperations;
     private final Executor deliveryExecutor;
 
-    // Explicit: the package-private test constructor below makes the candidate set ambiguous, and
-    // Spring falls back to a (non-existent) no-arg constructor unless one is annotated.
-    @Autowired
     public RealtimeServerHeartbeatEmitter(
         RealtimeProperties properties,
         RealtimeConnectionRegistry connectionRegistry,
         RealtimeCodec codec,
-        RealtimeSessionOperations sessionOperations
-    ) {
-        this(properties, connectionRegistry, codec, sessionOperations,
-            Executors.newVirtualThreadPerTaskExecutor());
-    }
-
-    RealtimeServerHeartbeatEmitter(
-        RealtimeProperties properties,
-        RealtimeConnectionRegistry connectionRegistry,
-        RealtimeCodec codec,
         RealtimeSessionOperations sessionOperations,
-        Executor deliveryExecutor
+        @Qualifier(RealtimeWebSocketConfig.HEARTBEAT_DELIVERY_EXECUTOR) Executor deliveryExecutor
     ) {
         this.properties = properties;
         this.connectionRegistry = connectionRegistry;
@@ -58,23 +43,21 @@ public class RealtimeServerHeartbeatEmitter {
         }
 
         for (RealtimeConnectionRegistry.RealtimeConnectionSnapshot snapshot : connectionRegistry.snapshot()) {
-            if (!isEligible(snapshot)) {
-                continue;
+            if (isLive(snapshot)) {
+                deliveryExecutor.execute(() -> sendKeepaliveIfStillLive(snapshot));
             }
-            deliveryExecutor.execute(() -> send(snapshot));
         }
     }
 
-    private void send(RealtimeConnectionRegistry.RealtimeConnectionSnapshot snapshot) {
-        // Re-checked here because the connection may have closed between the sweep and this task
-        // being scheduled.
-        if (!isEligible(snapshot)) {
-            return;
+    private void sendKeepaliveIfStillLive(RealtimeConnectionRegistry.RealtimeConnectionSnapshot snapshot) {
+        if (isLive(snapshot)) {
+            sendBestEffortKeepalive(snapshot);
         }
+    }
+
+    private void sendBestEffortKeepalive(RealtimeConnectionRegistry.RealtimeConnectionSnapshot snapshot) {
         RealtimeConnectionState state = snapshot.state();
         try {
-            // Best effort: a failed keepalive is not itself grounds for tearing down the connection.
-            // A genuinely dead peer stops sending client heartbeats and the sweeper closes it.
             sessionOperations.deliver(
                 snapshot.session(), state, codec.heartbeat(state.nextOutboundHeartbeatSequence()));
         } catch (RuntimeException exception) {
@@ -82,21 +65,12 @@ public class RealtimeServerHeartbeatEmitter {
         }
     }
 
-    private boolean isEligible(RealtimeConnectionRegistry.RealtimeConnectionSnapshot snapshot) {
+    private static boolean isLive(RealtimeConnectionRegistry.RealtimeConnectionSnapshot snapshot) {
         RealtimeConnectionState state = snapshot.state();
         WebSocketSession session = snapshot.session();
-        // Unauthenticated sessions are the handshake sweeper's business; sending to a closing or
-        // terminal session would only race its close frame.
         return state.isAuthenticated()
             && !state.isClosing()
             && state.getTerminalSince() == null
             && session.isOpen();
-    }
-
-    @PreDestroy
-    public void shutdown() {
-        if (deliveryExecutor instanceof ExecutorService service) {
-            service.shutdownNow();
-        }
     }
 }

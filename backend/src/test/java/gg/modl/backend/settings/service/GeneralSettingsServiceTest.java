@@ -18,8 +18,11 @@ import gg.modl.backend.instance.InstanceTestKit;
 import gg.modl.backend.instance.PublicUrlChangedEvent;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.settings.data.GeneralSettings;
+import gg.modl.backend.storage.ObjectStorage;
+import gg.modl.backend.storage.service.StoredMediaLinks;
 import java.nio.file.Path;
 import java.util.Map;
+import java.util.Optional;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -28,10 +31,12 @@ import org.junit.jupiter.api.io.TempDir;
 class GeneralSettingsServiceTest {
     private static final String SETTINGS_TYPE = "general";
     private static final String PANEL = "https://panel.example.com";
+    private static final String ICON_KEY = "modl_instance/icons_panel/panel.png";
 
     @TempDir
     Path dataDirectory;
 
+    private final ObjectStorage objectStorage = mock(ObjectStorage.class);
     private InstanceTestKit kit;
     private GeneralSettingsService service;
 
@@ -45,6 +50,13 @@ class GeneralSettingsServiceTest {
     @AfterEach
     void tearDown() {
         kit.close();
+    }
+
+    @Test
+    void storedIconLinksAreServedThroughTheStorageRoute() {
+        when(objectStorage.keyFromPublicUrl("https://cdn.example/panel.png")).thenReturn(Optional.of(ICON_KEY));
+
+        assertThat(service.getGeneralSettings(kit.server()).getPanelIconUrl()).isEqualTo("/v1/storage/objects/" + ICON_KEY);
     }
 
     @Test
@@ -127,7 +139,7 @@ class GeneralSettingsServiceTest {
         InstanceService failing = mock(InstanceService.class);
         when(failing.changePublicUrl(PANEL)).thenThrow(new IllegalStateException("instance row unavailable"));
         GeneralSettingsService failingService = new GeneralSettingsService(kit.documents(), kit.unitOfWork(),
-            kit.publicUrls(InstanceTestKit.unconfigured()), failing, InstanceTestKit.unconfigured());
+            kit.publicUrls(InstanceTestKit.unconfigured()), failing, InstanceTestKit.unconfigured(), new StoredMediaLinks(objectStorage));
         GeneralSettings patch = GeneralSettings.builder().defaultLanguage("de").publicUrl(PANEL).build();
 
         assertThatThrownBy(() -> patch(failingService, patch)).isInstanceOf(IllegalStateException.class);
@@ -164,6 +176,36 @@ class GeneralSettingsServiceTest {
     }
 
     @Test
+    void anIconUrlOverTheLimitIsRefusedInsteadOfCut() {
+        String tooLong = "https://cdn.example/" + "a".repeat(2049 - "https://cdn.example/".length());
+
+        assertThatThrownBy(() -> patch(service, GeneralSettings.builder().panelIconUrl(tooLong).defaultLanguage("en").build()))
+            .isInstanceOfSatisfying(ValidationException.class,
+                refused -> assertThat(refused.getMachineCode()).isEqualTo(GeneralSettingsService.ICON_URL_TOO_LONG_CODE));
+        assertNothingSaved();
+        assertThat(kit.stored(SETTINGS_TYPE)).containsEntry("panelIconUrl", "https://cdn.example/panel.png");
+    }
+
+    @Test
+    void anIconUrlAtTheLimitIsStoredWhole() {
+        String atLimit = "https://cdn.example/" + "a".repeat(2048 - "https://cdn.example/".length());
+
+        patch(service, GeneralSettings.builder().homepageIconUrl(" " + atLimit + " ").build());
+
+        assertThat(kit.stored(SETTINGS_TYPE)).containsEntry("homepageIconUrl", atLimit);
+    }
+
+    @Test
+    void anIconUrlWithAstralCharactersAtTheLimitIsReturnedAsSaved() {
+        String prefix = "https://cdn.example/";
+        String atLimit = prefix + "😀".repeat(2048 - prefix.length());
+
+        patch(service, GeneralSettings.builder().homepageIconUrl(atLimit).build());
+
+        assertThat(service.getGeneralSettings(kit.server()).getHomepageIconUrl()).isEqualTo(atLimit);
+    }
+
+    @Test
     void anUnchangedNameKeepsTheVersion() {
         VersionedSettings<GeneralSettings> saved = patch(service, GeneralSettings.builder().serverDisplayName("Server").build());
 
@@ -189,6 +231,7 @@ class GeneralSettingsServiceTest {
     private GeneralSettingsService service(String configuredUrl, String configuredName) {
         InstanceProperties properties = new InstanceProperties(configuredUrl, null, configuredName, null, null, null);
         return new GeneralSettingsService(
-            kit.documents(), kit.unitOfWork(), kit.publicUrls(properties), kit.instanceService(properties), properties);
+            kit.documents(), kit.unitOfWork(), kit.publicUrls(properties), kit.instanceService(properties), properties,
+            new StoredMediaLinks(objectStorage));
     }
 }

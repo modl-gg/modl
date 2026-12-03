@@ -2,13 +2,11 @@ package gg.modl.backend.settings.controller;
 
 import gg.modl.backend.infrastructure.authorization.PanelAccessRule;
 import gg.modl.backend.infrastructure.authorization.RequiresPanelPermission;
-import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.infrastructure.validation.BeanValidationRunner;
 import gg.modl.backend.infrastructure.rest.RESTMappingV1;
 import gg.modl.backend.infrastructure.rest.RequestUtil;
 import gg.modl.backend.realtime.publish.RealtimeEventPublisher;
 import gg.modl.backend.server.data.Server;
-import gg.modl.backend.settings.data.PunishmentCategory;
 import gg.modl.backend.settings.data.PunishmentType;
 import gg.modl.backend.settings.service.PunishmentTypeEditor;
 import gg.modl.backend.settings.service.PunishmentTypeService;
@@ -17,7 +15,6 @@ import gg.modl.proto.modl.v1.PanelResource;
 import gg.modl.proto.modl.v1.PunishmentTypeRequest;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.List;
-import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.springframework.http.ResponseEntity;
@@ -96,22 +93,16 @@ public class PanelPunishmentTypeController {
     }
 
     @DeleteMapping("/{ordinal}")
-    public ResponseEntity<?> deletePunishmentType(
+    public ResponseEntity<Void> deletePunishmentType(
         @PathVariable int ordinal,
         HttpServletRequest request
     ) {
         Server server = RequestUtil.getRequestServer(request);
-
-        if (ordinal <= PunishmentCategory.MAX_CORE_ORDINAL) {
-            throw new ValidationException("Cannot delete core administrative punishment types");
-        }
-
-        boolean deleted = punishmentTypeEditor.deletePunishmentType(server, ordinal);
-        if (!deleted) {
-            return ResponseEntity.notFound().build();
+        if (!punishmentTypeEditor.deletePunishmentType(server, ordinal)) {
+            throw PunishmentTypeEditor.notFound();
         }
         invalidatePunishmentTypes(server, ordinal);
-        return ResponseEntity.ok(Map.of("message", "Punishment type deleted successfully"));
+        return ResponseEntity.noContent().build();
     }
 
     private void invalidatePunishmentTypes(Server server, @Nullable Integer ordinal) {

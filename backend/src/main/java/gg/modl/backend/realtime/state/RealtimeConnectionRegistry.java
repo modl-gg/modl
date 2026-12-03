@@ -1,6 +1,7 @@
 package gg.modl.backend.realtime.state;
 
 import gg.modl.backend.realtime.config.RealtimeProperties;
+import java.time.Clock;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -17,6 +18,7 @@ public class RealtimeConnectionRegistry {
     private static final String TERMINAL_ATTRIBUTE = "realtime.terminal";
 
     private final RealtimeProperties properties;
+    private final Clock clock;
     private final ConcurrentMap<String, ConnectionEntry> connections = new ConcurrentHashMap<>();
     private final ConcurrentMap<String, ConcurrentMap<String, ConnectionEntry>> byServerId = new ConcurrentHashMap<>();
 
@@ -25,7 +27,7 @@ public class RealtimeConnectionRegistry {
             throw new IllegalStateException("Realtime session is terminal");
         }
         RealtimeConnectionState state = new RealtimeConnectionState(
-            new RealtimeOutbox(properties.getOutboxMaxMessages(), properties.getOutboxMaxBytes()));
+            new RealtimeOutbox(properties.getOutboxMaxMessages(), properties.getOutboxMaxBytes()), clock);
         connections.put(session.getId(), new ConnectionEntry(decorate(session), state));
         return state;
     }

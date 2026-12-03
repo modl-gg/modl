@@ -33,8 +33,8 @@ final class DiscordEmbedLimits {
     }
 
     static Embed fit(String title, String description, List<Field> fields, int total) {
-        String fittedTitle = cut(title, TITLE);
-        String fittedDescription = cut(description, DESCRIPTION);
+        String fittedTitle = cut(title, Math.min(TITLE, total));
+        String fittedDescription = cut(description, Math.min(DESCRIPTION, Math.max(0, total - codePoints(fittedTitle))));
         int room = total - codePoints(fittedTitle) - codePoints(fittedDescription);
         List<Field> candidates = fields.stream()
             .filter(field -> field.value() != null && !field.value().isBlank())
@@ -82,7 +82,10 @@ final class DiscordEmbedLimits {
         if (text == null || codePoints(text) <= maxCodePoints) {
             return text;
         }
-        int end = text.offsetByCodePoints(0, Math.max(0, maxCodePoints - ELLIPSIS.length()));
+        if (maxCodePoints <= ELLIPSIS.length()) {
+            return "";
+        }
+        int end = text.offsetByCodePoints(0, maxCodePoints - ELLIPSIS.length());
         return text.substring(0, end) + ELLIPSIS;
     }
 

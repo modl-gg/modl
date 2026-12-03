@@ -89,11 +89,20 @@ public class RealtimeSessionOperations {
         return false;
     }
 
+    public void closeOverloaded(WebSocketSession session, RealtimeConnectionState state, String metricReason) {
+        closeOffCallerThread(session, state, OVERLOADED, metricReason);
+    }
+
     private void closeSlowConsumer(WebSocketSession session, RealtimeConnectionState state) {
+        closeOffCallerThread(session, state, SLOW_CONSUMER, SLOW_CONSUMER_REASON);
+    }
+
+    private void closeOffCallerThread(WebSocketSession session, RealtimeConnectionState state, CloseStatus status,
+                                      String metricReason) {
         state.outbox().close();
         state.markClosing();
-        if (!outboundExecutor.tryExecute(() -> requestClose(session, state, SLOW_CONSUMER, SLOW_CONSUMER_REASON))) {
-            requestClose(session, state, SLOW_CONSUMER, SLOW_CONSUMER_REASON);
+        if (!outboundExecutor.tryExecute(() -> requestClose(session, state, status, metricReason))) {
+            requestClose(session, state, status, metricReason);
         }
     }
 

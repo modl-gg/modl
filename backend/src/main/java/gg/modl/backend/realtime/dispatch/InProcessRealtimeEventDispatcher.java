@@ -15,7 +15,7 @@ import org.springframework.web.socket.WebSocketSession;
 @Component
 @RequiredArgsConstructor
 public class InProcessRealtimeEventDispatcher implements RealtimeEventDispatcher {
-    private static final RealtimeDispatchResult ACCEPTED = new RealtimeDispatchResult(0, 0, 0);
+    private static final String DISPATCH_OVERFLOW_REASON = "dispatch_overflow";
 
     private final RealtimeConnectionRegistry connectionRegistry;
     private final RealtimeCodec codec;
@@ -25,9 +25,21 @@ public class InProcessRealtimeEventDispatcher implements RealtimeEventDispatcher
     private final RealtimeDispatchExecutor dispatchExecutor;
 
     @Override
-    public RealtimeDispatchResult publish(RealtimeOutboundEvent event) {
-        dispatchExecutor.execute(event.serverId(), () -> dispatch(event));
-        return ACCEPTED;
+    public void publish(RealtimeOutboundEvent event) {
+        if (dispatchExecutor.tryExecute(event.serverId(), () -> dispatch(event))) {
+            metrics.recordDispatchAccepted();
+            return;
+        }
+        metrics.recordDispatchOverflow(event.serverId());
+        closeMissedSubscribers(event);
+    }
+
+    private void closeMissedSubscribers(RealtimeOutboundEvent event) {
+        for (RealtimeConnectionRegistry.RealtimeConnectionSnapshot snapshot : connectionRegistry.snapshotByServer(event.serverId())) {
+            if (matches(event, snapshot.state(), snapshot.session())) {
+                sessionOperations.closeOverloaded(snapshot.session(), snapshot.state(), DISPATCH_OVERFLOW_REASON);
+            }
+        }
     }
 
     private void dispatch(RealtimeOutboundEvent event) {
@@ -52,12 +64,10 @@ public class InProcessRealtimeEventDispatcher implements RealtimeEventDispatcher
                 continue;
             }
 
-            state.recordDeliveryAttempt();
             metrics.recordSendAttempt(state, event);
             if (sessionOperations.deliver(session, state, new BinaryMessage(payload))) {
                 metrics.recordSendSuccess(state, event);
             } else {
-                state.recordDeliveryFailure();
                 metrics.recordSendFailure(state, event, new IllegalStateException("Realtime delivery failed"));
             }
         }

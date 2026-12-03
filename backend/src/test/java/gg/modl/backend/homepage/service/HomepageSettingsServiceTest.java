@@ -2,12 +2,9 @@ package gg.modl.backend.homepage.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -20,9 +17,9 @@ import gg.modl.backend.homepage.data.HomepageCardEdit;
 import gg.modl.backend.homepage.data.HomepageLayout;
 import gg.modl.backend.infrastructure.exception.BaseApplicationException;
 import gg.modl.backend.instance.InstanceTestKit;
-import gg.modl.backend.log.service.PanelActionAuditor;
 import gg.modl.backend.server.connection.OnlinePlayerCount;
 import gg.modl.backend.settings.service.VersionedSettings;
+import gg.modl.backend.support.CommittedAudits;
 import java.nio.file.Path;
 import java.util.Collections;
 import java.util.List;
@@ -42,7 +39,7 @@ class HomepageSettingsServiceTest {
     Path dataDirectory;
 
     private InstanceTestKit kit;
-    private PanelActionAuditor auditor;
+    private CommittedAudits audits;
     private OnlinePlayerCount onlinePlayers;
     private HomepageCardService cards;
     private HomepageSettingsService service;
@@ -50,10 +47,10 @@ class HomepageSettingsServiceTest {
     @BeforeEach
     void setUp() {
         kit = InstanceTestKit.startWithInjectedRetries(dataDirectory);
-        auditor = mock(PanelActionAuditor.class);
+        audits = CommittedAudits.in(kit.unitOfWork());
         onlinePlayers = mock(OnlinePlayerCount.class);
         cards = mock(HomepageCardService.class);
-        service = new HomepageSettingsService(kit.documents(), kit.unitOfWork(), auditor, onlinePlayers, cards);
+        service = new HomepageSettingsService(kit.documents(), kit.unitOfWork(), audits.auditor(), onlinePlayers, cards);
     }
 
     @AfterEach
@@ -76,17 +73,18 @@ class HomepageSettingsServiceTest {
         VersionedSettings<HomepageLayout> saved = change(0, requested);
 
         assertThat(saved.data()).isEqualTo(new HomepageLayout("Survival since 2012", "play.example.net", true, List.of(DISCORD)));
-        HomepageSettingsService restarted = new HomepageSettingsService(kit.documents(), kit.unitOfWork(), auditor, onlinePlayers, cards);
+        HomepageSettingsService restarted =
+            new HomepageSettingsService(kit.documents(), kit.unitOfWork(), audits.auditor(), onlinePlayers, cards);
         assertThat(restarted.current()).isEqualTo(saved.data());
-        verify(auditor).recordStaffAction(any(), eq(OWNER),
-            eq("Changed the homepage: tagline, server address, player count, footer links"));
+        assertThat(audits.entries()).containsExactly(
+            new CommittedAudits.Entry(OWNER, "Changed the homepage: tagline, server address, player count, footer links"));
     }
 
     @Test
     void savingTheSameSettingsAgainIsNotAudited() {
         change(0, HomepageLayout.DEFAULT);
 
-        verify(auditor, never()).recordStaffAction(any(), any(), any());
+        assertThat(audits.entries()).isEmpty();
     }
 
     @Test
@@ -161,7 +159,7 @@ class HomepageSettingsServiceTest {
 
         assertThat(first.version()).isEqualTo(1);
         assertThat(first.data().cardsRevision()).isEqualTo(1);
-        verify(auditor).recordStaffAction(any(), eq(OWNER), eq("Changed the homepage: cards"));
+        assertThat(audits.entries()).containsExactly(new CommittedAudits.Entry(OWNER, "Changed the homepage: cards"));
         assertThatThrownBy(() -> service.change(kit.server(), OWNER, 0, HomepageLayout.DEFAULT, edited))
             .isInstanceOf(StaleClientVersionException.class);
     }
@@ -187,6 +185,23 @@ class HomepageSettingsServiceTest {
         service.change(kit.server(), OWNER, 0, HomepageLayout.DEFAULT, valid);
 
         verify(cards, atLeastOnce()).replaceWith(List.of(new HomepageCardEdit(null, "Rules", "", "", HomepageCardAction.CATEGORY, "", "c1", true)));
+    }
+
+    @Test
+    void aCardIdThatAppearsTwiceIsRefusedBeforeAnythingIsStored() {
+        List<HomepageCardEdit> repeated = List.of(
+            new HomepageCardEdit("card-1", "Rules", "", "", HomepageCardAction.LINK, "/rules", "", true),
+            new HomepageCardEdit("card-1", "Appeal", "", "", HomepageCardAction.LINK, "/appeal", "", true),
+            new HomepageCardEdit(null, "Store", "", "", HomepageCardAction.LINK, "/store", "", true),
+            new HomepageCardEdit(" ", "Vote", "", "", HomepageCardAction.LINK, "/vote", "", true));
+
+        assertThatThrownBy(() -> service.change(kit.server(), OWNER, 0, HomepageLayout.DEFAULT, repeated))
+            .isInstanceOfSatisfying(BaseApplicationException.class,
+                error -> assertThat(error.getMachineCode()).isEqualTo(HomepageCardValues.CARD_INVALID_CODE));
+        verifyNoInteractions(cards);
+        assertThat(service.versioned().version()).isZero();
+        service.change(kit.server(), OWNER, 0, HomepageLayout.DEFAULT, repeated.subList(1, 4));
+        verify(cards, atLeastOnce()).replaceWith(anyList());
     }
 
     private VersionedSettings<HomepageLayout> change(long expectedVersion, HomepageLayout layout) {

@@ -19,12 +19,14 @@ import gg.modl.backend.infrastructure.exception.ConflictException;
 import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.instance.InstanceContext;
 import gg.modl.backend.log.service.PanelActionAuditor;
+import gg.modl.backend.settings.service.SettingsWrite;
 import java.net.URI;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.Function;
 import java.util.function.UnaryOperator;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
@@ -99,21 +101,19 @@ public class AiConnectionService implements AiConnections {
         String apiKey = givenApiKey == null ? null : validatedKey(givenApiKey.trim());
         String model = givenModel == null ? null : validatedModel(provider, givenModel.trim());
         requireWritable(provider, baseUrl != null, input.apiKey() != null, input.model() != null);
-        AiSettingsChange change = mutate(current -> {
+        mutate(actorEmail, current -> {
             AiProviderSettings saved = withSavedConnection(current, provider, baseUrl, apiKey, model);
             return input.activate() ? activated(saved, provider) : saved;
-        });
-        change.describeConnection(provider).ifPresent(description -> audit(actorEmail, description));
+        }, change -> change.describeConnection(provider));
         return view();
     }
 
     public AiSettingsView deleteConnection(String actorEmail, String providerId) {
         AiProviderDefinition provider = provider(providerId);
         requireNoConfiguredProvider();
-        AiSettingsChange change = mutate(current -> current.withoutConnection(provider.id()));
-        if (change.removed(provider.id())) {
-            audit(actorEmail, "Removed the " + provider.displayName() + " AI connection");
-        }
+        mutate(actorEmail, current -> current.withoutConnection(provider.id()), change -> change.removed(provider.id())
+            ? Optional.of("Removed the " + provider.displayName() + " AI connection")
+            : Optional.empty());
         return view();
     }
 
@@ -125,14 +125,13 @@ public class AiConnectionService implements AiConnections {
         if (activeProvider != null) {
             requireNoConfiguredProvider();
         }
-        AiSettingsChange change = mutate(current -> {
+        mutate(actorEmail, current -> {
             AiProviderSettings next = limitsUpdate == null ? current : withLimits(current, limitsUpdate);
             if (activeProvider == null) {
                 return next;
             }
             return activating.map(provider -> activated(next, provider)).orElseGet(() -> next.withActiveProvider(null));
-        });
-        change.describeSettings(activating.orElse(null)).ifPresent(description -> audit(actorEmail, description));
+        }, change -> change.describeSettings(activating.orElse(null)));
         return view();
     }
 
@@ -223,17 +222,14 @@ public class AiConnectionService implements AiConnections {
         return next;
     }
 
-    private AiSettingsChange mutate(UnaryOperator<AiProviderSettings> change) {
-        return unitOfWork.write(() -> {
-            AiProviderSettings before = store.current();
-            AiProviderSettings after = store.update(change);
+    private void mutate(String actorEmail, UnaryOperator<AiProviderSettings> change,
+                        Function<AiSettingsChange, Optional<String>> audit) {
+        unitOfWork.write(() -> {
+            SettingsWrite<AiProviderSettings> write = store.change(change);
+            audit.apply(new AiSettingsChange(write.before(), write.after().data()))
+                .ifPresent(description -> auditor.recordStaffAction(instance.instance(), actorEmail, description));
             unitOfWork.afterCommit(runtime::reset);
-            return new AiSettingsChange(before, after);
         });
-    }
-
-    private void audit(String actorEmail, String description) {
-        auditor.recordStaffAction(instance.instance(), actorEmail, description);
     }
 
     private void requireWritable(AiProviderDefinition provider, boolean baseUrl, boolean apiKey, boolean model) {

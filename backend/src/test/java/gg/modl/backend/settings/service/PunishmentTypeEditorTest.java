@@ -8,6 +8,7 @@ import static org.mockito.Mockito.verify;
 
 import gg.modl.backend.infrastructure.exception.ConflictException;
 import gg.modl.backend.infrastructure.exception.ResourceNotFoundException;
+import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.instance.InstanceTestKit;
 import gg.modl.backend.realtime.dispatch.RealtimeOutboundEvent;
 import gg.modl.backend.settings.data.PunishmentType;
@@ -97,18 +98,40 @@ class PunishmentTypeEditorTest {
     @Test
     void kickBlacklistAndCoreTypesCannotBeReconfiguredOrDeleted() {
         assertThatThrownBy(() -> editor.updatePunishmentType(kit.server(), 0, custom("Kick")))
-            .isInstanceOf(IllegalArgumentException.class);
+            .isInstanceOfSatisfying(ValidationException.class,
+                refused -> assertThat(refused.getMachineCode()).isEqualTo(PunishmentTypeEditor.NOT_CONFIGURABLE));
         assertThatThrownBy(() -> editor.updatePunishmentType(kit.server(), 5, custom("Blacklist")))
-            .isInstanceOf(IllegalArgumentException.class);
+            .isInstanceOfSatisfying(ValidationException.class,
+                refused -> assertThat(refused.getMachineCode()).isEqualTo(PunishmentTypeEditor.NOT_CONFIGURABLE));
         assertThatThrownBy(() -> editor.deletePunishmentType(kit.server(), MANUAL_BAN))
-            .isInstanceOf(IllegalArgumentException.class);
+            .isInstanceOfSatisfying(ValidationException.class,
+                refused -> assertThat(refused.getMachineCode()).isEqualTo(PunishmentTypeEditor.CORE_NOT_DELETABLE));
     }
 
     @Test
     void updatingAMissingTypeIsNotReportedAsSaved() {
         assertThatThrownBy(() -> editor.updatePunishmentType(kit.server(), 99, custom("Ghost")))
-            .isInstanceOf(ResourceNotFoundException.class);
+            .isInstanceOfSatisfying(ResourceNotFoundException.class,
+                missing -> assertThat(missing.getMachineCode()).isEqualTo(PunishmentTypeEditor.NOT_FOUND));
         assertThat(kit.settingsRepository().find(PunishmentTypeCatalog.TYPES_SETTINGS_TYPE)).isEmpty();
+    }
+
+    @Test
+    void aCustomTypeIsEitherSocialOrGameplay() {
+        for (String category : new String[] {"Administrative", "Urban conduct", "Kickback", ""}) {
+            assertThatThrownBy(() -> editor.createPunishmentType(kit.server(), custom("Griefing").toBuilder().category(category).build()))
+                .as(category)
+                .isInstanceOfSatisfying(ValidationException.class,
+                    refused -> assertThat(refused.getMachineCode()).isEqualTo(PunishmentTypeEditor.CATEGORY_INVALID));
+        }
+        int ordinal = editor.createPunishmentType(kit.server(), custom("Griefing").toBuilder().category("social").build()).getOrdinal();
+
+        assertThat(kit.catalog().snapshot().find(ordinal).map(PunishmentType::getCategory)).contains("Social");
+        assertThatThrownBy(() -> editor.updatePunishmentType(kit.server(), ordinal,
+            custom("Griefing").toBuilder().category("Ban").build()))
+            .isInstanceOfSatisfying(ValidationException.class,
+                refused -> assertThat(refused.getMachineCode()).isEqualTo(PunishmentTypeEditor.CATEGORY_INVALID));
+        assertThat(kit.catalog().snapshot().find(ordinal).map(PunishmentType::getCategory)).contains("Social");
     }
 
     @Test

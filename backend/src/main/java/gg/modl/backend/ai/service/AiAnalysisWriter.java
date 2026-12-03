@@ -15,10 +15,10 @@ import gg.modl.backend.settings.service.AiPunishmentEligibility;
 import gg.modl.backend.settings.service.PunishmentTypeService;
 import gg.modl.backend.ticket.data.Ticket;
 import gg.modl.backend.ticket.data.TicketNote;
-import gg.modl.backend.ticket.data.TicketReply;
 import gg.modl.backend.ticket.data.TicketStatus;
 import gg.modl.backend.ticket.repository.TicketHeaderPatch;
 import gg.modl.backend.ticket.repository.TicketRepository;
+import gg.modl.backend.ticket.service.ReportCloser;
 import gg.modl.backend.ticket.service.TicketMessages;
 import java.time.Clock;
 import java.time.Instant;
@@ -47,6 +47,7 @@ public class AiAnalysisWriter {
     private final PunishmentTypeService punishmentTypeService;
     private final PlayerRepository playerRepository;
     private final PlayerPunishmentLock playerPunishmentLock;
+    private final ReportCloser reportCloser;
     private final UnitOfWork unitOfWork;
     private final Clock clock;
 
@@ -72,21 +73,18 @@ public class AiAnalysisWriter {
         String ticketId = ticket.getId();
         ticketRepository.updateHeader(ticketId, ticket.getVersion(), TicketHeaderPatch.builder()
             .updatedAt(now)
-            .status(TicketStatus.CLOSED)
-            .locked(true)
             .aiAnalysis(analysis)
             .build());
+        reportCloser.closeForAction(server, ticketId, TicketMessages.systemReply(issuer.name(), CLOSING_REPLY, "Close", now));
         punishmentLifecycleService.createPunishment(server, playerUuid, new CreatePunishmentRequest(
             issuer.name(), issuer.id(), issuer.kind(), suggestion.getPunishmentTypeId(), null, null, List.of(ticket.getId()),
             suggestion.getSeverity(), null, Map.of("aiGenerated", true), reason, null));
         String typeName = punishmentTypeService.getPunishmentTypeName(server, suggestion.getPunishmentTypeId());
-        TicketReply systemReply = TicketMessages.systemReply(issuer.name(), CLOSING_REPLY, "Close", now);
         TicketNote staffNote = TicketNote.builder()
             .text("AI Analysis by " + issuer.name() + ": " + typeName + " (" + suggestion.getSeverity() + "). Reason: " + reason)
             .issuerName(issuer.name())
             .date(now)
             .build();
-        ticketRepository.appendReply(ticketId, systemReply, now);
         ticketRepository.appendNote(ticketId, staffNote, now);
     }
 

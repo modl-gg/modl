@@ -20,10 +20,7 @@ public class RealtimeTopicPayloadValidator {
     private static Map<Topic, Set<RealtimeEnvelope.PayloadCase>> allowedPayloads() {
         Map<Topic, Set<RealtimeEnvelope.PayloadCase>> allowedPayloads = new EnumMap<>(Topic.class);
 
-        allowedPayloads.put(Topic.TOPIC_PANEL_TICKETS,
-            EnumSet.of(RealtimeEnvelope.PayloadCase.TICKET_CHANGED, RealtimeEnvelope.PayloadCase.PANEL_INVALIDATED));
-        allowedPayloads.put(Topic.TOPIC_PANEL_ASSIGNED_TICKETS,
-            EnumSet.of(RealtimeEnvelope.PayloadCase.ASSIGNED_TICKET_SUBSCRIPTION_CHANGED));
+        allowedPayloads.put(Topic.TOPIC_PANEL_TICKETS, EnumSet.of(RealtimeEnvelope.PayloadCase.PANEL_INVALIDATED));
         allowedPayloads.put(Topic.TOPIC_PANEL_PLAYERS, EnumSet.of(RealtimeEnvelope.PayloadCase.PANEL_INVALIDATED));
         allowedPayloads.put(Topic.TOPIC_PANEL_PUNISHMENTS, EnumSet.of(RealtimeEnvelope.PayloadCase.PANEL_INVALIDATED));
         allowedPayloads.put(Topic.TOPIC_PANEL_STAFF, EnumSet.of(RealtimeEnvelope.PayloadCase.PANEL_INVALIDATED));
@@ -38,24 +35,17 @@ public class RealtimeTopicPayloadValidator {
         allowedPayloads.put(Topic.TOPIC_PANEL_NOTIFICATIONS, EnumSet.of(RealtimeEnvelope.PayloadCase.PANEL_INVALIDATED));
 
         allowedPayloads.put(Topic.TOPIC_MINECRAFT_PERMISSIONS,
-            EnumSet.of(RealtimeEnvelope.PayloadCase.PERMISSION_INVALIDATED, RealtimeEnvelope.PayloadCase.ACTIVE_STAFF_PUSH,
-                RealtimeEnvelope.PayloadCase.SYNC_REQUESTED));
+            EnumSet.of(RealtimeEnvelope.PayloadCase.PERMISSION_INVALIDATED, RealtimeEnvelope.PayloadCase.SYNC_REQUESTED));
         allowedPayloads.put(Topic.TOPIC_MINECRAFT_PUNISHMENT_TYPES,
             EnumSet.of(RealtimeEnvelope.PayloadCase.PUNISHMENT_TYPE_INVALIDATED));
         allowedPayloads.put(Topic.TOPIC_MINECRAFT_STAFF_NOTIFICATIONS,
-            EnumSet.of(RealtimeEnvelope.PayloadCase.STAFF_NOTIFICATION, RealtimeEnvelope.PayloadCase.STAFF_NOTIFICATION_PUSH));
-        allowedPayloads.put(Topic.TOPIC_MINECRAFT_PRESENCE,
-            EnumSet.of(RealtimeEnvelope.PayloadCase.PRESENCE_SNAPSHOT, RealtimeEnvelope.PayloadCase.PRESENCE_DELTA,
-                RealtimeEnvelope.PayloadCase.PRESENCE_INVALIDATED));
+            EnumSet.of(RealtimeEnvelope.PayloadCase.STAFF_NOTIFICATION_PUSH));
         allowedPayloads.put(Topic.TOPIC_MINECRAFT_PUNISHMENTS,
-            EnumSet.of(RealtimeEnvelope.PayloadCase.PUNISHMENT_NOTIFICATION, RealtimeEnvelope.PayloadCase.PUNISHMENT_PUSH,
-                RealtimeEnvelope.PayloadCase.SYNC_REQUESTED));
+            EnumSet.of(RealtimeEnvelope.PayloadCase.PUNISHMENT_PUSH, RealtimeEnvelope.PayloadCase.SYNC_REQUESTED));
         allowedPayloads.put(Topic.TOPIC_MINECRAFT_PLAYER_NOTIFICATIONS,
-            EnumSet.of(RealtimeEnvelope.PayloadCase.PLAYER_NOTIFICATION, RealtimeEnvelope.PayloadCase.PLAYER_NOTIFICATION_PUSH));
+            EnumSet.of(RealtimeEnvelope.PayloadCase.PLAYER_NOTIFICATION_PUSH));
         allowedPayloads.put(Topic.TOPIC_MINECRAFT_STAFF_2FA,
-            EnumSet.of(RealtimeEnvelope.PayloadCase.STAFF_TWO_FACTOR, RealtimeEnvelope.PayloadCase.STAFF_2FA_PUSH));
-        allowedPayloads.put(Topic.TOPIC_MINECRAFT_STAT_WIPES,
-            EnumSet.of(RealtimeEnvelope.PayloadCase.STAT_WIPE_PUSH));
+            EnumSet.of(RealtimeEnvelope.PayloadCase.STAFF_2FA_PUSH));
 
         return Map.copyOf(allowedPayloads);
     }

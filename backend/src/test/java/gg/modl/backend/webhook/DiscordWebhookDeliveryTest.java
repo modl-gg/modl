@@ -74,6 +74,31 @@ class DiscordWebhookDeliveryTest {
     }
 
     @Test
+    void longDescriptionsAreShortenedSoAFullBatchStillFitsWithoutASummary() {
+        List<PendingWebhook> items = IntStream.range(0, DiscordWebhookDelivery.MAX_ITEMS_PER_MESSAGE)
+            .mapToObj(index -> new PendingWebhook(WebhookEvent.AUDIT_LOGS,
+                Map.of("user", "Mod" + index, "action", "a".repeat(700))))
+            .toList();
+
+        delivery.send(settings(true, true), new WebhookMessage(items, Map.of()));
+
+        List<DiscordEmbed> embeds = sentEmbeds(WebhookEvent.AUDIT_LOGS, false);
+        assertThat(embeds).hasSize(DiscordWebhookDelivery.MAX_ITEMS_PER_MESSAGE)
+            .noneMatch(embed -> embed.content().title().equals("More events"))
+            .allMatch(embed -> embed.content().description().endsWith("..."));
+        assertThat(embeds.stream().mapToInt(DiscordEmbed::length).sum()).isLessThanOrEqualTo(DiscordEmbedLimits.TOTAL);
+    }
+
+    @Test
+    void aTicketSubjectWithPlaceholdersIsShownAsWritten() {
+        delivery.send(settings(true, true), message(new PendingWebhook(WebhookEvent.NEW_TICKETS,
+            Map.of("id", "T-1", "user", "{{ticketUrl}} {{priority}}", "priority", "High"))));
+
+        assertThat(fieldValues(sentEmbeds(WebhookEvent.NEW_TICKETS, true).get(0)))
+            .containsExactly("{{ticketUrl}} {{priority}}", "[Open](https://panel.example.com/panel/tickets/T-1)");
+    }
+
+    @Test
     void aSmallBatchHasNoSummary() {
         delivery.send(settings(true, true), message(audit(1), audit(2)));
 

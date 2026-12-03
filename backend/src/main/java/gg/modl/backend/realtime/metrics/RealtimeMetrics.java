@@ -4,6 +4,7 @@ import gg.modl.backend.realtime.dispatch.RealtimeOutboundEvent;
 import gg.modl.backend.realtime.state.RealtimeConnectionState;
 import gg.modl.proto.modl.v1.Topic;
 import io.micrometer.core.instrument.MeterRegistry;
+import java.util.concurrent.atomic.AtomicBoolean;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -16,8 +17,10 @@ public class RealtimeMetrics {
     private static final String EVENTS_COUNTER = "modl.realtime.events";
     private static final String TRANSPORT_TOPIC = "transport";
     private static final String UNSET = "none";
+    private static final String TOPIC_AUTH_FAILURE = "topic_auth_failure";
 
     private final MeterRegistry meterRegistry;
+    private final AtomicBoolean dispatchOverflowing = new AtomicBoolean();
 
     public void recordConnect() {
         increment("connect");
@@ -29,13 +32,13 @@ public class RealtimeMetrics {
 
     public void recordAuthFailure(String reason) {
         increment("auth_failure");
-        log.warn("Realtime websocket auth failed reason={}", reason);
+        log.info("Realtime websocket auth failed reason={}", reason);
     }
 
-    public void recordTopicAuthorizationFailure(RealtimeConnectionState state, Topic topic, String phase) {
-        incrementPhase("topic_auth_failure", phase);
-        log.warn(
-            "Realtime topic authorization failed connectionId={} serverId={} topic={} phase={}",
+    public void recordTopicRefused(RealtimeConnectionState state, Topic topic, String phase) {
+        incrementPhase(TOPIC_AUTH_FAILURE, phase);
+        log.debug(
+            "Realtime topic refused connectionId={} serverId={} topic={} phase={}",
             state.getConnectionId(),
             state.getServerId(),
             topic,
@@ -43,9 +46,32 @@ public class RealtimeMetrics {
         );
     }
 
-    public void recordReject(RealtimeConnectionState state, String reason) {
-        incrementReason("reject", reason);
-        log.warn("Realtime websocket rejected connectionId={} reason={}", state.getConnectionId(), reason);
+    public void recordInvalidTopic(RealtimeConnectionState state, Topic topic, String phase) {
+        incrementPhase(TOPIC_AUTH_FAILURE, phase);
+        log.warn(
+            "Realtime invalid topic requested connectionId={} serverId={} topic={} phase={}",
+            state.getConnectionId(),
+            state.getServerId(),
+            topic,
+            phase
+        );
+    }
+
+    public void recordReject(RealtimeConnectionState state, RealtimeRejectReason reason) {
+        incrementReason("reject", reason.getTag());
+        log.atLevel(reason.getLevel())
+            .log("Realtime websocket rejected connectionId={} reason={}", state.getConnectionId(), reason.getTag());
+    }
+
+    public void recordDispatchAccepted() {
+        dispatchOverflowing.set(false);
+    }
+
+    public void recordDispatchOverflow(String serverId) {
+        increment("dispatch_overflow");
+        if (dispatchOverflowing.compareAndSet(false, true)) {
+            log.warn("Realtime dispatch queue is full serverId={}; closing its connections so they reconnect and resync", serverId);
+        }
     }
 
     public void recordUnauthenticatedConnectionRejected(String scope) {

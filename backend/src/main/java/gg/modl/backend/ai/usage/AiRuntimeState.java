@@ -5,6 +5,7 @@ import gg.modl.backend.ai.model.AiRuntime;
 import gg.modl.backend.ai.model.AiRuntimeView;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.Optional;
 import java.util.concurrent.atomic.AtomicBoolean;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
@@ -25,8 +26,12 @@ public class AiRuntimeState implements AiRuntime {
         this.clock = clock;
     }
 
-    public boolean admitsCalls() {
-        return breaker.allows(clock.instant());
+    public Optional<AiCircuitBreaker.Pass> admitCall() {
+        return breaker.admit(clock.instant());
+    }
+
+    public void release(AiCircuitBreaker.Pass pass) {
+        breaker.release(pass);
     }
 
     public void recordSuccess() {

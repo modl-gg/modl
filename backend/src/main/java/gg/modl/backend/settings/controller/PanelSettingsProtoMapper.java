@@ -31,7 +31,6 @@ import gg.modl.backend.webhook.WebhookDeliveryFailure;
 import gg.modl.proto.modl.v1.ApiKeyExistsResponse;
 import gg.modl.proto.modl.v1.ApiKeyGenerateResponse;
 import gg.modl.proto.modl.v1.ApiKeyRevealResponse;
-import gg.modl.proto.modl.v1.AISuggestionActionResponse;
 import gg.modl.proto.modl.v1.DataRetentionSettingsEnvelope;
 import gg.modl.proto.modl.v1.GeneralSettingsEnvelope;
 import gg.modl.proto.modl.v1.OffenderThresholdSettingsEnvelope;
@@ -559,14 +558,6 @@ final class PanelSettingsProtoMapper {
         return WebhookTestResponse.newBuilder().setMessage(stringValue(message)).build();
     }
 
-    static AISuggestionActionResponse toAISuggestionActionResponse(boolean success, @Nullable String error, @Nullable String message) {
-        return AISuggestionActionResponse.newBuilder()
-            .setSuccess(success)
-            .setError(stringValue(error))
-            .setMessage(stringValue(message))
-            .build();
-    }
-
     static gg.modl.proto.modl.v1.PublicSettingsResponse toPublicSettingsResponse(PublicSettingsResponse response) {
         gg.modl.proto.modl.v1.PublicSettingsResponse.Builder builder =
             gg.modl.proto.modl.v1.PublicSettingsResponse.newBuilder()
@@ -619,14 +610,9 @@ final class PanelSettingsProtoMapper {
 
     static OffenderThresholdSettings fromOffenderThresholdSettings(
         gg.modl.proto.modl.v1.OffenderThresholdSettings settings) {
-        OffenderThresholdSettings.OffenderThresholdSettingsBuilder builder = OffenderThresholdSettings.builder();
-        if (settings.hasSocial()) {
-            builder.social(fromCategoryThresholds(settings.getSocial()));
-        }
-        if (settings.hasGameplay()) {
-            builder.gameplay(fromCategoryThresholds(settings.getGameplay()));
-        }
-        return builder.build();
+        return new OffenderThresholdSettings(
+            fromCategoryThresholds(settings.getSocial()),
+            fromCategoryThresholds(settings.getGameplay()));
     }
 
     private static OffenderThresholdSettings.CategoryThresholds fromCategoryThresholds(

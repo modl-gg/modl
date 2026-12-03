@@ -5,6 +5,7 @@ import gg.modl.backend.infrastructure.exception.ResourceNotFoundException;
 import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.server.service.ServerTimestampService;
+import gg.modl.backend.settings.data.CustomPunishmentCategory;
 import gg.modl.backend.settings.data.DefaultPunishmentTypes;
 import gg.modl.backend.settings.data.PunishmentCategory;
 import gg.modl.backend.settings.data.PunishmentType;
@@ -13,11 +14,17 @@ import java.util.Objects;
 import java.util.function.Function;
 import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 
 @Service
 @RequiredArgsConstructor
 public class PunishmentTypeEditor {
+    public static final String CATEGORY_INVALID = "PUNISHMENT_TYPE_CATEGORY_INVALID";
+    public static final String CORE_NOT_DELETABLE = "PUNISHMENT_TYPE_CORE_NOT_DELETABLE";
+    public static final String NOT_CONFIGURABLE = "PUNISHMENT_TYPE_NOT_CONFIGURABLE";
+    public static final String NOT_FOUND = "PUNISHMENT_TYPE_NOT_FOUND";
+
     private final PunishmentTypeCatalog catalog;
     private final ServerTimestampService serverTimestampService;
     private final UnitOfWork unitOfWork;
@@ -37,7 +44,8 @@ public class PunishmentTypeEditor {
         if (name == null || name.isBlank()) {
             throw new ValidationException("A punishment type name is required");
         }
-        PunishmentType unnumbered = newType.toBuilder().id(null).ordinal(null).customizable(true).build();
+        PunishmentType unnumbered = newType.toBuilder().id(null).ordinal(null).customizable(true)
+            .category(customCategory(newType.getCategory())).build();
         return replace(server, current -> {
             PunishmentTypeNames.requireUnused(current, name, null);
             return Stream.concat(current.stream(), Stream.of(unnumbered)).toList();
@@ -46,7 +54,7 @@ public class PunishmentTypeEditor {
 
     public PunishmentType updatePunishmentType(Server server, int ordinal, PunishmentType requested) {
         if (ordinal == PunishmentCategory.MIN_CORE_ORDINAL || ordinal == PunishmentCategory.MAX_CORE_ORDINAL) {
-            throw new IllegalArgumentException("Kick and Blacklist punishment types cannot be configured");
+            throw new ValidationException("Kick and Blacklist punishment types cannot be configured", NOT_CONFIGURABLE);
         }
         return unitOfWork.write(() -> {
             PunishmentTypeChange change = catalog.replace(current -> current.stream()
@@ -60,7 +68,7 @@ public class PunishmentTypeEditor {
 
     public boolean deletePunishmentType(Server server, int ordinal) {
         if (ordinal <= PunishmentCategory.MAX_CORE_ORDINAL) {
-            throw new IllegalArgumentException("Cannot delete core administrative punishment types");
+            throw new ValidationException("Cannot delete core administrative punishment types", CORE_NOT_DELETABLE);
         }
         return replace(server, current -> current.stream()
             .filter(type -> !Objects.equals(type.getOrdinal(), ordinal))
@@ -94,6 +102,7 @@ public class PunishmentTypeEditor {
                 .ordinal(existing.getOrdinal())
                 .customizable(true)
                 .name(name == null || name.isBlank() ? existing.getName() : name)
+                .category(customCategory(requested.getCategory()))
                 .build();
         }
         return existing.toBuilder()
@@ -113,7 +122,13 @@ public class PunishmentTypeEditor {
             .build();
     }
 
-    private static ResourceNotFoundException notFound() {
-        return new ResourceNotFoundException("Punishment type not found");
+    private static String customCategory(@Nullable String category) {
+        return CustomPunishmentCategory.of(category)
+            .map(CustomPunishmentCategory::storedName)
+            .orElseThrow(() -> new ValidationException("A custom punishment type is either Social or Gameplay", CATEGORY_INVALID));
+    }
+
+    public static ResourceNotFoundException notFound() {
+        return new ResourceNotFoundException("Punishment type not found", NOT_FOUND);
     }
 }

@@ -10,6 +10,7 @@ import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Supplier;
 import java.util.function.UnaryOperator;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
@@ -37,6 +38,10 @@ public class SettingsDocumentService {
             }
             return write(type, current, change).orElseThrow(() -> stale(getRawState(type).version()));
         });
+    }
+
+    <T> T inOneUnit(Supplier<T> writes) {
+        return unitOfWork.write(writes);
     }
 
     public RawSettingsState updateLatest(String type, UnaryOperator<Map<String, Object>> change) {

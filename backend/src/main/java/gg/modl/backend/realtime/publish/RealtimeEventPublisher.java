@@ -46,8 +46,7 @@ public class RealtimeEventPublisher {
         Topic topic = PanelResourceTopics.topicFor(resource);
         publish(server.getId(), topic, envelope -> {
             PanelInvalidatedEvent.Builder event = PanelInvalidatedEvent.newBuilder()
-                .setResource(resource)
-                .setTenantId(server.getId());
+                .setResource(resource);
             if (resourceId != null) {
                 event.setResourceId(resourceId);
             }

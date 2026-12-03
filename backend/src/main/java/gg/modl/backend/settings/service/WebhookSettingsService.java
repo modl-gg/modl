@@ -10,13 +10,20 @@ import gg.modl.backend.webhook.DiscordWebhookUrls;
 import gg.modl.backend.webhook.WebhookDeliveryFailure;
 import gg.modl.backend.webhook.WebhookDeliveryStatus;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 
 @Service
 public class WebhookSettingsService {
     private static final String DEFAULT_BOT_NAME = "modl Panel";
+    private static final Pattern EMBED_COLOR = Pattern.compile("#?([0-9a-fA-F]{6})");
     private static final String INVALID_WEBHOOK_URL_CODE = "WEBHOOK_URL_INVALID";
     private static final String INVALID_WEBHOOK_URL_MESSAGE =
         "The webhook URL must be a Discord webhook URL such as https://discord.com/api/webhooks/<id>/<token>";
@@ -33,13 +40,15 @@ public class WebhookSettingsService {
         this.delivery = delivery;
         this.deliveryStatus = deliveryStatus;
         this.support = VersionedSettingsSupport.of(
-            settingsDocumentService, SettingsType.WEBHOOKS, this::mapToWebhookSettings);
+            settingsDocumentService, SettingsType.WEBHOOKS, this::mapToWebhookSettings,
+            data -> codec().decodeForWrite(data));
     }
 
-    public VersionedSettings<WebhookSettings> updateWebhookSettings(Server server, long expectedVersion, WebhookSettingsChange change) {
+    SettingsWrite<WebhookSettings> updateWebhookSettings(Server server, long expectedVersion, WebhookSettingsChange change,
+                                                         Consumer<SettingsWrite<WebhookSettings>> inTheSameUnit) {
         requireAllowedReplacement(change);
-        return support.update(server, expectedVersion,
-            current -> codec().encode(change.appliedOver(codec().decode(current).getDiscordWebhookUrl())));
+        return support.change(server, expectedVersion,
+            current -> codec().encode(change.appliedOver(codec().decodeForWrite(current).getDiscordWebhookUrl())), inTheSameUnit);
     }
 
     public WebhookSettings getWebhookSettings(Server server) {
@@ -60,11 +69,24 @@ public class WebhookSettingsService {
             return settings.toBuilder().embedTemplates(defaultTemplates()).build();
         }
         return settings.toBuilder().embedTemplates(WebhookSettings.EmbedTemplates.builder()
-                .newTickets(stored.getNewTickets() != null ? stored.getNewTickets() : createDefaultTicketEmbed())
-                .newPunishments(stored.getNewPunishments() != null ? stored.getNewPunishments() : createDefaultPunishmentEmbed())
-                .auditLogs(stored.getAuditLogs() != null ? stored.getAuditLogs() : createDefaultAuditEmbed())
+                .newTickets(storedOr(stored.getNewTickets(), this::createDefaultTicketEmbed))
+                .newPunishments(storedOr(stored.getNewPunishments(), this::createDefaultPunishmentEmbed))
+                .auditLogs(storedOr(stored.getAuditLogs(), this::createDefaultAuditEmbed))
                 .build())
             .build();
+    }
+
+    private static WebhookSettings.EmbedTemplate storedOr(WebhookSettings.@Nullable EmbedTemplate stored,
+                                                          Supplier<WebhookSettings.EmbedTemplate> fallback) {
+        if (stored == null) {
+            return fallback.get();
+        }
+        return stored.toBuilder().color(embedColor(stored.getColor())).build();
+    }
+
+    static String embedColor(@Nullable String stored) {
+        Matcher hex = EMBED_COLOR.matcher(stored == null ? "" : stored.trim());
+        return hex.matches() ? "#" + hex.group(1).toLowerCase(Locale.ROOT) : "";
     }
 
     private WebhookSettings.EmbedTemplates defaultTemplates() {

@@ -79,6 +79,9 @@ public class RealtimeProperties {
     @Max(4096)
     private int outboundMaxWorkers = 64;
 
+    @Min(1)
+    private int outboundQueueCapacity = 10_000;
+
     @Min(1000)
     private long terminalGraceMs = 45_000;
 

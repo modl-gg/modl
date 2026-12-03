@@ -21,7 +21,7 @@ class WebhookSettingsValidationTest {
     void aWebhookUrlOutsideDiscordIsRefusedBeforeAnythingIsSaved() {
         WebhookSettingsChange change = new WebhookSettingsChange(WebhookSettings.builder().build(), "https://evil.example/hook");
 
-        assertThatThrownBy(() -> service.updateWebhookSettings(mock(Server.class), 1, change))
+        assertThatThrownBy(() -> service.updateWebhookSettings(mock(Server.class), 1, change, write -> { }))
             .isInstanceOf(ValidationException.class);
         verifyNoInteractions(documents);
     }

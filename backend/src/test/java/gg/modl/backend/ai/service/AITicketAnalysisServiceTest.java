@@ -5,11 +5,13 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -33,6 +35,8 @@ import gg.modl.backend.ai.usage.AiReporterLimiter;
 import gg.modl.backend.ai.usage.AiRuntimeState;
 import gg.modl.backend.ai.usage.AiUsageGuard;
 import gg.modl.backend.ai.usage.AiUsageCounters;
+import gg.modl.backend.infrastructure.exception.BaseApplicationException;
+import gg.modl.backend.infrastructure.exception.ForbiddenException;
 import gg.modl.backend.player.data.Player;
 import gg.modl.backend.player.repository.PlayerPunishmentLock;
 import gg.modl.backend.player.repository.PlayerRepository;
@@ -45,6 +49,7 @@ import gg.modl.backend.settings.service.AIModerationSettingsService;
 import gg.modl.backend.settings.service.AiPunishmentEligibility;
 import gg.modl.backend.settings.service.PunishmentTypeService;
 import gg.modl.backend.staff.data.Staff;
+import gg.modl.backend.support.MutableClock;
 import gg.modl.backend.support.TestServers;
 import gg.modl.backend.support.sql.DialectTarget;
 import gg.modl.backend.support.sql.RetryInjection;
@@ -52,11 +57,16 @@ import gg.modl.backend.support.sql.SqlContractTest;
 import gg.modl.backend.ticket.TicketHarness;
 import gg.modl.backend.ticket.data.Ticket;
 import gg.modl.backend.ticket.data.TicketCategory;
+import gg.modl.backend.ticket.data.TicketReply;
 import gg.modl.backend.ticket.data.TicketStatus;
 import gg.modl.backend.ticket.repository.TicketHeaderPatch;
+import gg.modl.backend.ticket.service.TicketChange;
+import gg.modl.backend.ticket.service.TicketChangeAuthorizer;
 import java.net.URI;
 import java.nio.file.Path;
 import java.time.Clock;
+import java.time.Duration;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -69,16 +79,19 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 import org.mockito.stubbing.Answer;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.function.Executable;
 import org.junit.jupiter.api.io.TempDir;
 
 class AITicketAnalysisServiceTest {
     private static final String REPORT = "CHAT-100001";
+    private static final String STAFF_CLOSE_REPLY = "staff-close";
     private static final String ACTOR = "mod@example.com";
     private static final String REPORTED = "22222222-3333-4444-5555-666666666666";
     private static final int WAIT_SECONDS = 30;
     private static final int MANUAL_BAN = 2;
     private static final int CHAT_ABUSE = 6;
     private static final int TARGETING = 8;
+    private static final Duration PAUSE_OVER = Duration.ofMinutes(16);
 
     private final Server server = TestServers.server("server", "admin@example.com");
     private static final AiConnection CONNECTION = new AiConnection(new AiProviderCatalog().find("openai").orElseThrow(),
@@ -92,6 +105,7 @@ class AITicketAnalysisServiceTest {
     private final PunishmentTypeService types = mock(PunishmentTypeService.class);
     private final PlayerRepository players = mock(PlayerRepository.class);
     private final PlayerPunishmentLock playerLock = mock(PlayerPunishmentLock.class);
+    private final TicketChangeAuthorizer changeAuthorizer = mock(TicketChangeAuthorizer.class);
 
     @TempDir
     Path dataDirectory;
@@ -148,7 +162,8 @@ class AITicketAnalysisServiceTest {
         try (TicketHarness harness = chatReport(target, suggestion(MANUAL_BAN))) {
             enable();
 
-            assertFalse(service(harness).applyAISuggestion(server, REPORT, ACTOR).success());
+            assertRefused(AITicketAnalysisService.SUGGESTION_TYPE_INELIGIBLE,
+                () -> service(harness).applyAISuggestion(server, REPORT, ACTOR));
             verify(lifecycle, never()).createPunishment(any(), any(), any());
         }
     }
@@ -158,8 +173,51 @@ class AITicketAnalysisServiceTest {
         try (TicketHarness harness = chatReport(target, suggestion(TARGETING))) {
             enable();
 
-            assertFalse(service(harness).applyAISuggestion(server, REPORT, ACTOR).success());
+            assertRefused(AITicketAnalysisService.SUGGESTION_TYPE_INELIGIBLE,
+                () -> service(harness).applyAISuggestion(server, REPORT, ACTOR));
             verify(lifecycle, never()).createPunishment(any(), any(), any());
+        }
+    }
+
+    @SqlContractTest
+    void applyingNeedsTheTicketClosePermissionBeforeTheTicketIsRead(DialectTarget target) {
+        try (TicketHarness harness = chatReport(target, suggestion())) {
+            enable();
+            doThrow(new ForbiddenException("denied"))
+                .when(changeAuthorizer).requirePermitted(server, ACTOR, EnumSet.of(TicketChange.STATUS));
+
+            assertThrows(ForbiddenException.class, () -> service(harness).applyAISuggestion(server, "CHAT-999999", ACTOR));
+            assertThrows(ForbiddenException.class, () -> service(harness).applyAISuggestion(server, REPORT, ACTOR));
+
+            Ticket stored = harness.stored(REPORT);
+            assertEquals(TicketStatus.OPEN, stored.getStatus());
+            assertFalse(stored.isLocked());
+            assertNull(stored.getAiAnalysis().getAppliedBy());
+            assertEquals(List.of(), stored.getNotes());
+            verify(lifecycle, never()).createPunishment(any(), any(), any());
+            verify(lifecycle, never()).validatePunishmentPermission(any(), any(), anyInt());
+        }
+    }
+
+    @SqlContractTest
+    void dismissingNeedsTheTicketReplyPermission(DialectTarget target) {
+        try (TicketHarness harness = chatReport(target, suggestion())) {
+            doThrow(new ForbiddenException("denied"))
+                .when(changeAuthorizer).requirePermitted(server, ACTOR, EnumSet.of(TicketChange.DETAILS));
+
+            assertThrows(ForbiddenException.class, () -> service(harness).dismissAISuggestion(server, REPORT, ACTOR));
+
+            assertFalse(harness.stored(REPORT).getAiAnalysis().isDismissed());
+        }
+    }
+
+    @SqlContractTest
+    void aMissingTicketIsNotFound(DialectTarget target) {
+        try (TicketHarness harness = chatReport(target, suggestion())) {
+            assertRefused(AITicketAnalysisService.TICKET_NOT_FOUND,
+                () -> service(harness).applyAISuggestion(server, "CHAT-999999", ACTOR));
+            assertRefused(AITicketAnalysisService.TICKET_NOT_FOUND,
+                () -> service(harness).dismissAISuggestion(server, "CHAT-999999", ACTOR));
         }
     }
 
@@ -180,6 +238,75 @@ class AITicketAnalysisServiceTest {
             assertEquals(1, stored.getNotes().size());
             verify(playerLock).lock("player-1");
             verify(lifecycle, times(1)).createPunishment(eq(server), eq(UUID.fromString(REPORTED)), any());
+        }
+    }
+
+    @SqlContractTest
+    void anAutomatedActionTellsTheReporterOnceThatTheReportClosed(DialectTarget target) {
+        try (TicketHarness harness = chatReport(target, null)) {
+            answer("0.95");
+
+            service(harness).analyzeTicketAsync(server, REPORT);
+
+            verify(harness.notifications(), times(1))
+                .notifyTicketClosed(eq(server), argThat(ticket -> REPORT.equals(ticket.getId()) && ticket.isLocked()));
+        }
+    }
+
+    @SqlContractTest
+    void anAppliedSuggestionTellsTheReporterOnceThatTheReportClosed(DialectTarget target) {
+        try (TicketHarness harness = chatReport(target, suggestion())) {
+            when(harness.staff().findByEmail(ACTOR))
+                .thenReturn(Optional.of(Staff.builder().id("staff-7").username("Mod").email(ACTOR).build()));
+            enable();
+
+            service(harness).applyAISuggestion(server, REPORT, ACTOR);
+
+            verify(harness.notifications(), times(1))
+                .notifyTicketClosed(eq(server), argThat(ticket -> REPORT.equals(ticket.getId()) && ticket.isLocked()));
+        }
+    }
+
+    @SqlContractTest
+    void aSuggestionThatIsOnlyRecordedSendsNoClosedNotification(DialectTarget target) {
+        try (TicketHarness harness = chatReport(target, null)) {
+            answer("0.5");
+
+            service(harness).analyzeTicketAsync(server, REPORT);
+
+            verify(harness.notifications(), never()).notifyTicketClosed(any(), any());
+        }
+    }
+
+    @SqlContractTest
+    void aTicketWithoutAnAnalysisHasNoSuggestionToApplyOrDismiss(DialectTarget target) {
+        try (TicketHarness harness = chatReport(target, null)) {
+            enable();
+
+            assertRefused(AITicketAnalysisService.SUGGESTION_MISSING,
+                () -> service(harness).applyAISuggestion(server, REPORT, ACTOR));
+            assertRefused(AITicketAnalysisService.SUGGESTION_MISSING,
+                () -> service(harness).dismissAISuggestion(server, REPORT, ACTOR));
+
+            assertEquals(0, harness.stored(REPORT).getVersion());
+        }
+    }
+
+    @SqlContractTest
+    void aProbeThatEndsBeforeTheModelCallLetsTheNextReportProbe(DialectTarget target) {
+        try (TicketHarness harness = chatReport(target, null)) {
+            AIModerationSettings reviewOff = AIModerationSettings.builder().enableAIReview(false).build();
+            when(settingsService.getAIModerationSettings(server)).thenReturn(settings(false, true), reviewOff, settings(false, true));
+            answerWith(response("0.1"));
+            harness.insert(TicketHarness.ticket("CHAT-100002").type(TicketCategory.CHAT).reportedPlayerUuid(REPORTED)
+                .chatMessages(List.of(new Ticket.ChatMessage("more", NOW, "Player"))));
+            AITicketAnalysisService service = service(harness, halfOpenRuntime());
+
+            service.analyzeTicketAsync(server, REPORT);
+            service.analyzeTicketAsync(server, "CHAT-100002");
+
+            verify(completer, times(1)).complete(any(), any(), any(), any());
+            assertNotNull(harness.stored("CHAT-100002").getAiAnalysis());
         }
     }
 
@@ -257,13 +384,14 @@ class AITicketAnalysisServiceTest {
     void aTicketClosedDuringTheModelCallIsNotActedOn(DialectTarget target) {
         try (TicketHarness harness = chatReport(target, null)) {
             enable();
-            answerAfter(() -> harness.tickets().closeIfUnlocked(List.of(REPORT), NOW), response("0.99"));
+            answerAfter(() -> staffClosesTheReport(harness), response("0.99"));
 
             service(harness).analyzeTicketAsync(server, REPORT);
 
             Ticket stored = harness.stored(REPORT);
             assertFalse(stored.getAiAnalysis().isWasAppliedAutomatically());
-            assertEquals(List.of(), stored.getReplies());
+            assertEquals(TicketStatus.CLOSED, stored.getStatus());
+            assertEquals(List.of(STAFF_CLOSE_REPLY), stored.getReplies().stream().map(TicketReply::getId).toList());
             verify(lifecycle, never()).createPunishment(any(), any(), any());
         }
     }
@@ -402,8 +530,8 @@ class AITicketAnalysisServiceTest {
             enable();
             AITicketAnalysisService service = service(harness);
 
-            assertTrue(service.applyAISuggestion(server, REPORT, ACTOR).success());
-            assertFalse(service.applyAISuggestion(server, REPORT, ACTOR).success());
+            service.applyAISuggestion(server, REPORT, ACTOR);
+            assertRefused(AITicketAnalysisService.SUGGESTION_HANDLED, () -> service.applyAISuggestion(server, REPORT, ACTOR));
 
             Ticket stored = harness.stored(REPORT);
             assertEquals(TicketStatus.CLOSED, stored.getStatus());
@@ -418,9 +546,9 @@ class AITicketAnalysisServiceTest {
     @SqlContractTest
     void applyingOnAClosedTicketIsRefused(DialectTarget target) {
         try (TicketHarness harness = chatReport(target, suggestion())) {
-            harness.tickets().closeIfUnlocked(List.of(REPORT), NOW);
+            staffClosesTheReport(harness);
 
-            assertFalse(service(harness).applyAISuggestion(server, REPORT, ACTOR).success());
+            assertRefused(AITicketAnalysisService.TICKET_CLOSED, () -> service(harness).applyAISuggestion(server, REPORT, ACTOR));
             verify(lifecycle, never()).createPunishment(any(), any(), any());
         }
     }
@@ -430,19 +558,18 @@ class AITicketAnalysisServiceTest {
         try (TicketHarness harness = TicketHarness.start(target, dataDirectory.resolve(UUID.randomUUID().toString()))) {
             harness.insert(TicketHarness.ticket(REPORT).reportedPlayerUuid("not-a-uuid").aiAnalysis(suggestion()));
 
-            AITicketAnalysisService.AISuggestionResult result = service(harness).applyAISuggestion(server, REPORT, ACTOR);
-
-            assertFalse(result.success());
-            assertTrue(result.error().contains("UUID"));
+            assertRefused(AITicketAnalysisService.SUGGESTION_PLAYER_INVALID,
+                () -> service(harness).applyAISuggestion(server, REPORT, ACTOR));
         }
     }
 
     @SqlContractTest
     void dismissingMarksTheAnalysis(DialectTarget target) {
         try (TicketHarness harness = chatReport(target, suggestion())) {
-            assertTrue(service(harness).dismissAISuggestion(server, REPORT).success());
+            service(harness).dismissAISuggestion(server, REPORT, ACTOR);
 
             assertTrue(harness.stored(REPORT).getAiAnalysis().isDismissed());
+            verify(changeAuthorizer).requirePermitted(server, ACTOR, EnumSet.of(TicketChange.DETAILS));
         }
     }
 
@@ -452,9 +579,9 @@ class AITicketAnalysisServiceTest {
         applied.setWasAppliedAutomatically(true);
         applied.setAppliedBy(AiAnalysisWriter.AI_MODERATOR);
         try (TicketHarness harness = chatReport(target, applied)) {
-            AITicketAnalysisService.AISuggestionResult result = service(harness).dismissAISuggestion(server, REPORT);
+            assertRefused(AITicketAnalysisService.SUGGESTION_HANDLED,
+                () -> service(harness).dismissAISuggestion(server, REPORT, ACTOR));
 
-            assertFalse(result.success());
             assertFalse(harness.stored(REPORT).getAiAnalysis().isDismissed());
         }
     }
@@ -556,14 +683,20 @@ class AITicketAnalysisServiceTest {
         try (TicketHarness harness = chatReport(target, null)) {
             answer("0.95");
             when(lifecycle.createPunishment(any(), any(), any())).thenAnswer(invocation -> {
-                assertEquals(0, harness.tickets().closeIfUnlocked(List.of(REPORT), NOW));
+                staffClosesTheReport(harness);
                 return "punishment-1";
             });
 
             service(harness).analyzeTicketAsync(server, REPORT);
 
             assertEquals(1, harness.stored(REPORT).getReplies().size());
+            assertFalse(harness.stored(REPORT).getReplies().stream().anyMatch(reply -> STAFF_CLOSE_REPLY.equals(reply.getId())));
         }
+    }
+
+    private void staffClosesTheReport(TicketHarness harness) {
+        harness.reportCloser().closeForAction(server, REPORT,
+            TicketHarness.reply(STAFF_CLOSE_REPLY).name("Staff").type("staff").staff(true).build());
     }
 
     private void assertNeverActedOn(TicketHarness harness) {
@@ -663,15 +796,28 @@ class AITicketAnalysisServiceTest {
         AiUsageGuard guard = new AiUsageGuard(runtime, new AiReporterLimiter(), new AiConcurrencyLimiter(), ledger, clock);
         return new AITicketAnalysisService(connections, completer, guard, runtime, settingsService, new AiPunishmentEligibility(types),
             new ChatModerationPromptBuilder(), new AiAnalysisResponseParser(), writer(harness), harness.tickets(), lifecycle,
-            new IssuerNameResolver(harness.staff()), harness.database().unitOfWork(), clock);
+            new IssuerNameResolver(harness.staff()), changeAuthorizer, harness.database().unitOfWork(), clock);
+    }
+
+    private static void assertRefused(String machineCode, Executable action) {
+        BaseApplicationException refusal = assertThrows(BaseApplicationException.class, action);
+        assertEquals(machineCode, refusal.getMachineCode());
     }
 
     private AiAnalysisWriter writer(TicketHarness harness) {
         return new AiAnalysisWriter(harness.tickets(), settingsService, new AiPunishmentEligibility(types), lifecycle, types, players,
-            playerLock, harness.database().unitOfWork(), harness.database().clock());
+            playerLock, harness.reportCloser(), harness.database().unitOfWork(), harness.database().clock());
     }
 
     private AiRuntimeState runtime() {
         return new AiRuntimeState(ledger, Clock.systemUTC());
+    }
+
+    private AiRuntimeState halfOpenRuntime() {
+        MutableClock clock = new MutableClock(NOW);
+        AiRuntimeState runtime = new AiRuntimeState(ledger, clock);
+        runtime.recordFailure(AiFailureKind.AUTH);
+        clock.advance(PAUSE_OVER);
+        return runtime;
     }
 }

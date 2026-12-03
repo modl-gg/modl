@@ -42,6 +42,22 @@ class SettingsCodecTest {
     }
 
     @Test
+    void aDecodeForAWriteRefusesAValueOfTheWrongShapeWithAMachineCode() {
+        UnreadableSettingsException refused = assertThrows(UnreadableSettingsException.class,
+            () -> codec.decodeForWrite(Map.of("limit", Map.of("nested", "object"))));
+
+        assertEquals(UnreadableSettingsException.CODE, refused.getMachineCode());
+        assertEquals("The stored Stored settings cannot be read by this version of modl", refused.getMessage());
+    }
+
+    @Test
+    void aDecodeForAWriteStartsFromTheDefaultsForMissingOrEmptyDocuments() {
+        assertSame(DEFAULTS, codec.decodeForWrite(null));
+        assertSame(DEFAULTS, codec.decodeForWrite(Map.of()));
+        assertEquals(7, codec.decodeForWrite(Map.of("limit", 7)).getLimit());
+    }
+
+    @Test
     void fallsBackToDefaultsForMissingOrEmptyDocuments() {
         assertSame(DEFAULTS, codec.decode(null));
         assertSame(DEFAULTS, codec.decode(Map.of()));

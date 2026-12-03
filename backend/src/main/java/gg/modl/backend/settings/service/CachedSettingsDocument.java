@@ -36,20 +36,32 @@ public final class CachedSettingsDocument<T> {
     }
 
     public T update(UnaryOperator<T> change) {
-        return write(encoded -> documents.updateLatest(type, encoded), change).data();
+        return change(change).after().data();
+    }
+
+    public SettingsWrite<T> change(UnaryOperator<T> change) {
+        return write(encoded -> documents.updateLatest(type, encoded), change);
     }
 
     public VersionedSettings<T> updateExpecting(long expectedVersion, UnaryOperator<T> change) {
+        return changeExpecting(expectedVersion, change).after();
+    }
+
+    public SettingsWrite<T> changeExpecting(long expectedVersion, UnaryOperator<T> change) {
         return write(encoded -> documents.updateExpecting(type, expectedVersion, encoded), change);
     }
 
-    private VersionedSettings<T> write(Function<UnaryOperator<Map<String, Object>>, RawSettingsState> writer,
-                                       UnaryOperator<T> change) {
+    private SettingsWrite<T> write(Function<UnaryOperator<Map<String, Object>>, RawSettingsState> writer,
+                                   UnaryOperator<T> change) {
         return unitOfWork.write(() -> {
-            RawSettingsState written = writer.apply(current -> codec.encode(change.apply(codec.decode(current))));
+            AtomicReference<T> before = new AtomicReference<>();
+            RawSettingsState written = writer.apply(current -> {
+                before.set(codec.decodeForWrite(current));
+                return codec.encode(change.apply(codec.decodeForWrite(current)));
+            });
             Snapshot<T> committed = snapshotOf(written);
             unitOfWork.afterCommit(() -> publish(committed));
-            return committed.settings();
+            return new SettingsWrite<>(before.get(), committed.settings());
         });
     }
 

@@ -55,8 +55,6 @@ public class RealtimeAuthenticator {
         }
 
         Server server = instanceContext.instance();
-        validateHelloScope(server, hello);
-
         List<String> sessionTokens = cookieUtil.sessionTokens(headers.getOrEmpty(HttpHeaders.COOKIE));
         if (sessionTokens.isEmpty()) {
             throw new RealtimeAuthenticationException(ErrorCode.ERROR_CODE_UNAUTHORIZED, "Missing panel session");
@@ -78,7 +76,6 @@ public class RealtimeAuthenticator {
 
         requireCompatiblePlugin(hello);
         Server server = instanceContext.instance();
-        validateHelloScope(server, hello);
         ServerRole role = roleFor(credential, hello.getServerRole());
         return RealtimePrincipal.minecraft(server,
             bounded(optionalString(hello.hasServerInstanceId(), hello.getServerInstanceId()), MAXIMUM_INSTANCE_ID_LENGTH),
@@ -112,15 +109,6 @@ public class RealtimeAuthenticator {
             return null;
         }
         return value.length() > maximumLength ? value.substring(0, maximumLength) : value;
-    }
-
-    private void validateHelloScope(Server server, ClientHello hello) throws RealtimeAuthenticationException {
-        if (hello.hasTenantId() && !hello.getTenantId().isBlank() && !hello.getTenantId().equals(server.getId())) {
-            throw new RealtimeAuthenticationException(ErrorCode.ERROR_CODE_FORBIDDEN, "Invalid tenant scope");
-        }
-        if (hello.hasServerId() && !hello.getServerId().isBlank() && !hello.getServerId().equals(server.getId())) {
-            throw new RealtimeAuthenticationException(ErrorCode.ERROR_CODE_FORBIDDEN, "Invalid server scope");
-        }
     }
 
     @Nullable

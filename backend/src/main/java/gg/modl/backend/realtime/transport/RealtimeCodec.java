@@ -11,6 +11,7 @@ import gg.modl.proto.modl.v1.ReconnectAdvice;
 import gg.modl.proto.modl.v1.ReconnectReason;
 import gg.modl.proto.modl.v1.ServerHello;
 import gg.modl.proto.modl.v1.Topic;
+import java.time.Clock;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.UUID;
@@ -22,6 +23,7 @@ import org.springframework.web.socket.BinaryMessage;
 @RequiredArgsConstructor
 public class RealtimeCodec {
     private final RealtimeProperties properties;
+    private final Clock clock;
 
     public RealtimeEnvelope parse(BinaryMessage message) throws InvalidProtocolBufferException {
         int size = message.getPayloadLength();
@@ -39,7 +41,7 @@ public class RealtimeCodec {
             .setProtocolVersion(properties.getProtocolVersion())
             .setConnectionId(connectionId)
             .addAllAcceptedTopics(acceptedTopics)
-            .setServerTime(Instant.now().toString())
+            .setServerTime(clock.instant().toString())
             .build();
 
         return toMessage(baseEnvelope().setServerHello(hello).build());
@@ -54,13 +56,9 @@ public class RealtimeCodec {
      * any frame carrying one, which would turn every keepalive into a request/response pair.</p>
      */
     public BinaryMessage heartbeat(long sequence) {
-        Instant now = Instant.now();
         return toMessage(RealtimeEnvelope.newBuilder()
             .setProtocolVersion(properties.getProtocolVersion())
-            .setTimestamp(Timestamp.newBuilder()
-                .setSeconds(now.getEpochSecond())
-                .setNanos(now.getNano())
-                .build())
+            .setTimestamp(now())
             .setHeartbeat(Heartbeat.newBuilder().setSequence(sequence))
             .build());
     }
@@ -102,11 +100,7 @@ public class RealtimeCodec {
             builder.setProtocolVersion(properties.getProtocolVersion());
         }
         if (!builder.hasTimestamp()) {
-            Instant now = Instant.now();
-            builder.setTimestamp(Timestamp.newBuilder()
-                .setSeconds(now.getEpochSecond())
-                .setNanos(now.getNano())
-                .build());
+            builder.setTimestamp(now());
         }
         return builder.build();
     }
@@ -121,11 +115,10 @@ public class RealtimeCodec {
     }
 
     public byte[] relayedPayload(RealtimeEnvelope envelope) {
-        Instant now = Instant.now();
         byte[] payload = envelope.toBuilder()
             .clearEventId()
             .setProtocolVersion(properties.getProtocolVersion())
-            .setTimestamp(Timestamp.newBuilder().setSeconds(now.getEpochSecond()).setNanos(now.getNano()))
+            .setTimestamp(now())
             .build()
             .toByteArray();
         if (payload.length > properties.getMaxFrameBytes()) {
@@ -135,14 +128,18 @@ public class RealtimeCodec {
     }
 
     private RealtimeEnvelope.Builder baseEnvelope() {
-        Instant now = Instant.now();
         return RealtimeEnvelope.newBuilder()
             .setEventId(UUID.randomUUID().toString())
             .setProtocolVersion(properties.getProtocolVersion())
-            .setTimestamp(Timestamp.newBuilder()
-                .setSeconds(now.getEpochSecond())
-                .setNanos(now.getNano())
-                .build());
+            .setTimestamp(now());
+    }
+
+    private Timestamp now() {
+        Instant now = clock.instant();
+        return Timestamp.newBuilder()
+            .setSeconds(now.getEpochSecond())
+            .setNanos(now.getNano())
+            .build();
     }
 
     private BinaryMessage toMessage(RealtimeEnvelope envelope) {

@@ -2,15 +2,12 @@ package gg.modl.backend.settings.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.times;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
 import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.instance.InstanceTestKit;
-import gg.modl.backend.log.service.PanelActionAuditor;
 import gg.modl.backend.settings.data.ReplayRetentionSettings;
+import gg.modl.backend.support.CommittedAudits;
 import java.nio.file.Path;
 import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
@@ -26,14 +23,14 @@ class ReplayRetentionSettingsServiceTest {
     Path dataDirectory;
 
     private InstanceTestKit kit;
-    private PanelActionAuditor auditor;
+    private CommittedAudits audits;
     private ReplayRetentionSettingsService service;
 
     @BeforeEach
     void setUp() {
         kit = InstanceTestKit.startWithInjectedRetries(dataDirectory);
-        auditor = mock(PanelActionAuditor.class);
-        service = new ReplayRetentionSettingsService(kit.documents(), auditor);
+        audits = CommittedAudits.in(kit.unitOfWork());
+        service = new ReplayRetentionSettingsService(kit.documents(), audits.auditor());
     }
 
     @AfterEach
@@ -51,13 +48,25 @@ class ReplayRetentionSettingsServiceTest {
     }
 
     @Test
-    void patchReplayRetentionSettingsCapsDaysAboveMaxWhenDisabled() {
+    void aDisabledPolicyStillRefusesDaysAboveTheMaximum() {
         kit.store(TYPE, Map.of("enabled", false, "days", 7));
 
-        VersionedSettings<ReplayRetentionSettings> settings = service.patchReplayRetentionSettings(kit.server(), ACTOR, 1, null, 400);
+        assertThatThrownBy(() -> service.patchReplayRetentionSettings(kit.server(), ACTOR, 1, null, 400))
+            .isInstanceOfSatisfying(ValidationException.class,
+                refused -> assertThat(refused.getMachineCode()).isEqualTo(ReplayRetentionSettingsService.DAYS_INVALID));
 
-        assertThat(settings.version()).isEqualTo(2);
-        assertThat(kit.stored(TYPE)).containsEntry("enabled", false).containsEntry("days", 365);
+        assertThat(kit.version(TYPE)).isEqualTo(1);
+        assertThat(kit.stored(TYPE)).containsEntry("enabled", false).containsEntry("days", 7);
+    }
+
+    @Test
+    void turningRetentionOffKeepsTheStoredDays() {
+        kit.store(TYPE, Map.of("enabled", true, "days", 30));
+
+        VersionedSettings<ReplayRetentionSettings> settings = service.patchReplayRetentionSettings(kit.server(), ACTOR, 1, false, null);
+
+        assertThat(settings.data().isEnabled()).isFalse();
+        assertThat(settings.data().getDays()).isEqualTo(30);
     }
 
     @Test
@@ -66,7 +75,8 @@ class ReplayRetentionSettingsServiceTest {
 
         service.patchReplayRetentionSettings(kit.server(), ACTOR, 1, null, 30);
 
-        verify(auditor, times(1)).recordStaffAction(kit.server(), ACTOR, "Changed replay retention: 14 days to 30 days");
+        assertThat(audits.entries())
+            .containsExactly(new CommittedAudits.Entry(ACTOR, "Changed replay retention: 14 days to 30 days"));
     }
 
     @Test
@@ -81,27 +91,27 @@ class ReplayRetentionSettingsServiceTest {
 
     @Test
     void patchReplayRetentionSettingsRejectsEnabledZeroDays() {
-        assertRejected(0, "Replay retention days must be at least 1 when enabled");
+        assertRejected(true, 0);
     }
 
     @Test
     void patchReplayRetentionSettingsRejectsEnabledNegativeDays() {
-        assertRejected(-5, "Replay retention days must be at least 1 when enabled");
+        assertRejected(true, -5);
     }
 
     @Test
     void patchReplayRetentionSettingsRejectsEnabledDaysAboveMax() {
-        assertRejected(366, "Replay retention days must be at most 365");
+        assertRejected(true, 366);
     }
 
     @Test
-    void patchReplayRetentionSettingsNormalizesDisabledZeroDaysToMinimum() {
-        assertThat(service.patchReplayRetentionSettings(kit.server(), ACTOR, 0, false, 0).data().getDays()).isEqualTo(1);
+    void patchReplayRetentionSettingsRejectsDisabledZeroDays() {
+        assertRejected(false, 0);
     }
 
     @Test
-    void patchReplayRetentionSettingsNormalizesDisabledNegativeDaysToMinimum() {
-        assertThat(service.patchReplayRetentionSettings(kit.server(), ACTOR, 0, false, -3).data().getDays()).isEqualTo(1);
+    void patchReplayRetentionSettingsRejectsDisabledNegativeDays() {
+        assertRejected(false, -3);
     }
 
     @Test
@@ -118,11 +128,11 @@ class ReplayRetentionSettingsServiceTest {
         assertThat(service.getReplayRetentionSettings(kit.server()).getDays()).isEqualTo(365);
     }
 
-    private void assertRejected(int days, String message) {
-        assertThatThrownBy(() -> service.patchReplayRetentionSettings(kit.server(), ACTOR, 0, true, days))
-            .isInstanceOf(ValidationException.class)
-            .hasMessage(message);
+    private void assertRejected(boolean enabled, int days) {
+        assertThatThrownBy(() -> service.patchReplayRetentionSettings(kit.server(), ACTOR, 0, enabled, days))
+            .isInstanceOfSatisfying(ValidationException.class,
+                refused -> assertThat(refused.getMachineCode()).isEqualTo(ReplayRetentionSettingsService.DAYS_INVALID));
         assertThat(kit.version(TYPE)).isZero();
-        verifyNoInteractions(auditor);
+        verifyNoInteractions(audits.auditor());
     }
 }

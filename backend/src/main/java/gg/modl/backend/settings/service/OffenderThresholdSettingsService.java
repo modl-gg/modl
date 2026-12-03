@@ -23,7 +23,8 @@ public class OffenderThresholdSettingsService {
         this.unitOfWork = unitOfWork;
         this.thresholdCache = new SettingsCache<>(clock);
         this.support = VersionedSettingsSupport.of(
-            settingsDocumentService, SettingsType.STATUS_THRESHOLDS, this::mapToThresholdSettings);
+            settingsDocumentService, SettingsType.STATUS_THRESHOLDS, this::mapToThresholdSettings,
+            data -> codec().decodeForWrite(data));
     }
 
     public OffenderThresholdSettings getThresholdSettings(Server server) {
@@ -34,34 +35,26 @@ public class OffenderThresholdSettingsService {
         return support.state(server);
     }
 
-    public VersionedSettings<OffenderThresholdSettings> patchThresholdSettings(
+    public VersionedSettings<OffenderThresholdSettings> replaceThresholdSettings(
         Server server,
         long expectedVersion,
-        OffenderThresholdSettings patch
+        OffenderThresholdSettings settings
     ) {
+        OffenderThresholdSettings replacement =
+            normalizeSettings(new OffenderThresholdSettings(settings.getSocial(), settings.getGameplay()));
         return unitOfWork.write(() -> {
             VersionedSettings<OffenderThresholdSettings> saved =
-                support.update(server, expectedVersion, data -> patched(data, patch));
+                support.save(server, expectedVersion, codec().encode(replacement));
             unitOfWork.afterCommit(thresholdCache::invalidate);
             return saved;
         });
     }
 
-    private Map<String, Object> patched(Map<String, Object> data, OffenderThresholdSettings patch) {
-        OffenderThresholdSettings current = mapToThresholdSettings(data);
-        if (patch != null) {
-            if (patch.getSocial() != null) {
-                current.setSocial(sanitizeCategoryThresholds(patch.getSocial()));
-            }
-            if (patch.getGameplay() != null) {
-                current.setGameplay(sanitizeCategoryThresholds(patch.getGameplay()));
-            }
-        }
-        return codec().encode(normalizeSettings(current));
+    private OffenderThresholdSettings mapToThresholdSettings(Map<String, Object> data) {
+        return completed(codec().decode(data));
     }
 
-    private OffenderThresholdSettings mapToThresholdSettings(Map<String, Object> data) {
-        OffenderThresholdSettings mapped = codec().decode(data);
+    private OffenderThresholdSettings completed(OffenderThresholdSettings mapped) {
         if (mapped.getSocial() == null || mapped.getGameplay() == null) {
             return OffenderThresholdSettings.defaults();
         }

@@ -1,6 +1,9 @@
 package gg.modl.backend.settings.service;
 
+import gg.modl.backend.infrastructure.logging.OperatorNotice;
 import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
@@ -13,6 +16,9 @@ import tools.jackson.databind.json.JsonMapper;
 
 public final class SettingsCodec<T> {
     private static final Logger log = LoggerFactory.getLogger(SettingsCodec.class);
+    private static final Logger NOTICE = LoggerFactory.getLogger(OperatorNotice.LOGGER_NAME);
+    private static final Set<String> UNREADABLE_ANNOUNCED = ConcurrentHashMap.newKeySet();
+    private static final String SETTINGS_SUFFIX = "Settings";
     private static final JsonMapper DOCUMENT_MAPPER = JsonMapper.builder()
         .disable(DeserializationFeature.FAIL_ON_NULL_FOR_PRIMITIVES)
         .build();
@@ -40,15 +46,46 @@ public final class SettingsCodec<T> {
     }
 
     public T decode(@Nullable Object data) {
-        if (data == null || (data instanceof Map<?, ?> map && map.isEmpty())) {
+        if (isAbsent(data)) {
             return defaults.get();
         }
         try {
             return DOCUMENT_MAPPER.convertValue(data, type);
         } catch (JacksonException exception) {
-            log.warn("Failed to decode settings of type {}, using defaults: {}", type, exception.getMessage());
+            announceUnreadable(exception);
             return defaults.get();
         }
+    }
+
+    public T decodeForWrite(@Nullable Object data) {
+        if (isAbsent(data)) {
+            return defaults.get();
+        }
+        try {
+            return DOCUMENT_MAPPER.convertValue(data, type);
+        } catch (JacksonException exception) {
+            announceUnreadable(exception);
+            throw new UnreadableSettingsException(settingsName());
+        }
+    }
+
+    private static boolean isAbsent(@Nullable Object data) {
+        return data == null || (data instanceof Map<?, ?> map && map.isEmpty());
+    }
+
+    private void announceUnreadable(JacksonException exception) {
+        if (UNREADABLE_ANNOUNCED.add(type.toString())) {
+            log.warn("Failed to decode settings of type {}, using defaults: {}", type, exception.getMessage());
+            NOTICE.info("The stored {} settings cannot be read by this version of modl, so they show their defaults and "
+                + "cannot be changed. Start the modl version that saved them, or restore a backup.", settingsName());
+        }
+    }
+
+    private String settingsName() {
+        String name = type.getRawClass().getSimpleName();
+        return name.endsWith(SETTINGS_SUFFIX) && name.length() > SETTINGS_SUFFIX.length()
+            ? name.substring(0, name.length() - SETTINGS_SUFFIX.length())
+            : name;
     }
 
     public T decodeJson(String json) {

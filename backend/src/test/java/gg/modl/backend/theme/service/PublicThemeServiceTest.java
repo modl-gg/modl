@@ -2,18 +2,18 @@ package gg.modl.backend.theme.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
 
 import gg.modl.backend.database.StaleClientVersionException;
 import gg.modl.backend.infrastructure.exception.BaseApplicationException;
 import gg.modl.backend.instance.InstanceTestKit;
-import gg.modl.backend.log.service.PanelActionAuditor;
 import gg.modl.backend.settings.service.VersionedSettings;
+import gg.modl.backend.storage.ObjectStorage;
 import gg.modl.backend.storage.StorageOrigins;
+import gg.modl.backend.storage.StorageProperties;
+import gg.modl.backend.storage.s3.S3Origins;
+import gg.modl.backend.storage.service.StoredMediaLinks;
+import gg.modl.backend.support.CommittedAudits;
 import gg.modl.backend.theme.data.PublicSiteTheme;
 import gg.modl.backend.theme.data.ThemeColorScheme;
 import gg.modl.backend.theme.data.ThemeFont;
@@ -31,19 +31,20 @@ class PublicThemeServiceTest {
     private static final String OWNER = "owner@example.com";
     private static final String UPLOADED = "/v1/storage/objects/modl_instance/theme_background/a.png";
     private static final StorageOrigins STORAGE = () -> Set.of("http://minio.local:9000");
+    private static final StoredMediaLinks MEDIA_LINKS = new StoredMediaLinks(mock(ObjectStorage.class));
 
     @TempDir
     Path dataDirectory;
 
     private InstanceTestKit kit;
-    private PanelActionAuditor auditor;
+    private CommittedAudits audits;
     private PublicThemeService service;
 
     @BeforeEach
     void setUp() {
         kit = InstanceTestKit.startWithInjectedRetries(dataDirectory);
-        auditor = mock(PanelActionAuditor.class);
-        service = new PublicThemeService(kit.documents(), kit.unitOfWork(), auditor, STORAGE);
+        audits = CommittedAudits.in(kit.unitOfWork());
+        service = new PublicThemeService(kit.documents(), kit.unitOfWork(), audits.auditor(), STORAGE, MEDIA_LINKS);
     }
 
     @AfterEach
@@ -66,9 +67,10 @@ class PublicThemeServiceTest {
 
         assertThat(saved.data().primaryColor()).isEqualTo("#ff8800");
         assertThat(saved.data().backgroundColor()).isEqualTo("#0b1020");
-        PublicThemeService restarted = new PublicThemeService(kit.documents(), kit.unitOfWork(), auditor, STORAGE);
+        PublicThemeService restarted =
+            new PublicThemeService(kit.documents(), kit.unitOfWork(), audits.auditor(), STORAGE, MEDIA_LINKS);
         assertThat(restarted.current()).isEqualTo(saved.data());
-        verify(auditor).recordStaffAction(any(), eq(OWNER), eq(
+        assertThat(audits.entries()).containsExactly(new CommittedAudits.Entry(OWNER,
             "Changed the public site theme: primary color, background color, background image, font, corner radius, default color scheme"));
     }
 
@@ -76,7 +78,7 @@ class PublicThemeServiceTest {
     void savingTheSameThemeAgainIsNotAudited() {
         service.change(kit.server(), OWNER, 0, PublicSiteTheme.DEFAULT);
 
-        verify(auditor, never()).recordStaffAction(any(), any(), any());
+        assertThat(audits.entries()).isEmpty();
     }
 
     @Test
@@ -109,6 +111,17 @@ class PublicThemeServiceTest {
     @ValueSource(strings = {UPLOADED, "https://cdn.example.com/bg.webp", "http://minio.local:9000/bucket/bg.png"})
     void uploadedAndHttpsBackgroundImagesAreAccepted(String url) {
         assertThat(service.change(kit.server(), OWNER, 0, withBackgroundImage(url)).data().backgroundImageUrl()).isEqualTo(url);
+    }
+
+    @Test
+    void anHttpBackgroundOnAMixedCaseStorageHostIsAccepted() {
+        StorageProperties.S3 s3 = new StorageProperties.S3("http://MinIO.Lan:9000", "eu", "bucket", "key", "secret", null);
+        PublicThemeService mixedCaseStorage = new PublicThemeService(kit.documents(), kit.unitOfWork(), audits.auditor(),
+            () -> S3Origins.of(s3), MEDIA_LINKS);
+        String url = s3.publicBaseUrl() + "/modl_instance/theme_background/a.png";
+
+        assertThat(mixedCaseStorage.change(kit.server(), OWNER, 0, withBackgroundImage(url)).data().backgroundImageUrl())
+            .isEqualTo(url);
     }
 
     private static PublicSiteTheme withPrimary(String color) {

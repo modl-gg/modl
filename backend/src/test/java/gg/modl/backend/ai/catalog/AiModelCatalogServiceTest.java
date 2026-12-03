@@ -21,6 +21,7 @@ import java.time.Instant;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -92,13 +93,18 @@ class AiModelCatalogServiceTest {
         CountDownLatch release = new CountDownLatch(1);
         client.blockOn(release);
         client.next(listing("m1"));
-        ExecutorService threads = Executors.newFixedThreadPool(3);
+        List<Thread> started = new CopyOnWriteArrayList<>();
+        ExecutorService threads = Executors.newFixedThreadPool(3, task -> {
+            Thread thread = new Thread(task);
+            started.add(thread);
+            return thread;
+        });
         try {
             List<Future<AiModelCatalog>> calls = List.of(
                 threads.submit(() -> service.list(connection("key"), true)),
                 threads.submit(() -> service.list(connection("key"), true)),
                 threads.submit(() -> service.list(connection("key"), true)));
-            Thread.sleep(200);
+            awaitAllParked(started, 3);
             release.countDown();
             for (Future<AiModelCatalog> call : calls) {
                 assertThat(call.get(10, TimeUnit.SECONDS).models()).hasSize(1);
@@ -107,6 +113,19 @@ class AiModelCatalogServiceTest {
             threads.shutdownNow();
         }
         assertThat(client.calls).hasValue(1);
+    }
+
+    private void awaitAllParked(List<Thread> started, int expected) throws InterruptedException {
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
+        while (!(client.calls.get() == 1 && started.size() == expected && started.stream().allMatch(AiModelCatalogServiceTest::parked))) {
+            assertThat(System.nanoTime()).as("callers parked before the fetch is released").isLessThan(deadline);
+            Thread.sleep(10);
+        }
+    }
+
+    private static boolean parked(Thread thread) {
+        Thread.State state = thread.getState();
+        return state == Thread.State.WAITING || state == Thread.State.TIMED_WAITING;
     }
 
     @Test
