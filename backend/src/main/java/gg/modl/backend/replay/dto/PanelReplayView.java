@@ -11,6 +11,6 @@ public record PanelReplayView(
     @Nullable String targetUuid,
     @Nullable String targetName,
     boolean labeled,
-    String replayUrl,
+    @Nullable String replayUrl,
     @Nullable Integer formatVersion
 ) {}

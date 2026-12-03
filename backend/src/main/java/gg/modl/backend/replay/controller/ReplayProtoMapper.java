@@ -2,7 +2,6 @@ package gg.modl.backend.replay.controller;
 
 import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.nullToEmpty;
 
-import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.replay.data.ReplayLabel;
 import gg.modl.backend.replay.dto.PanelReplayView;
 import gg.modl.proto.modl.v1.PanelReplayResponse;
@@ -14,8 +13,6 @@ import org.springframework.stereotype.Component;
 
 @Component
 public class ReplayProtoMapper {
-
-    private static final int MAX_REPLAY_LABELS = 64;
 
     public PanelReplayResponse toPanelReplay(PanelReplayView replay) {
         return PanelReplayResponse.newBuilder()
@@ -39,9 +36,6 @@ public class ReplayProtoMapper {
     }
 
     public List<ReplayLabel> toReplayLabels(SubmitReplayLabelsRequest request) {
-        if (request.getPlayersCount() > MAX_REPLAY_LABELS) {
-            throw new ValidationException("Too many player labels (max " + MAX_REPLAY_LABELS + ")");
-        }
         List<ReplayLabel> labels = new ArrayList<>(request.getPlayersCount());
         for (SubmitReplayLabelsRequest.ReplayLabel player : request.getPlayersList()) {
             labels.add(toReplayLabel(player));

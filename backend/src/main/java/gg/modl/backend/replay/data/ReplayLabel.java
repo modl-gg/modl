@@ -14,30 +14,41 @@ import org.jspecify.annotations.Nullable;
 @Data
 @NoArgsConstructor
 public class ReplayLabel {
-    private static final long MAX_TIME_RANGE_MS = 24L * 60L * 60L * 1000L;
+    public static final int MAX_PLAYERS = 20;
+    public static final int UUID_MAX_LENGTH = 64;
+    public static final int PLAYER_NAME_MAX_LENGTH = 64;
+    public static final int VERDICT_MAX_LENGTH = 32;
+    public static final int MIN_CONFIDENCE = 0;
+    public static final int MAX_CONFIDENCE = 100;
+    public static final int MAX_CHEATS = 20;
+    public static final int NOTES_MAX_LENGTH = 2000;
+    public static final int CHEAT_TYPE_MAX_LENGTH = 64;
+    public static final int MAX_TIME_RANGES = 50;
+    public static final long MAX_TIME_RANGE_MS = 24L * 60L * 60L * 1000L;
+
     @NotBlank
-    @Size(max = 64)
+    @Size(max = UUID_MAX_LENGTH)
     private String uuid;
-    @Size(max = 64)
+    @Size(max = PLAYER_NAME_MAX_LENGTH)
     private @Nullable String playerName;
     @NotBlank
-    @Size(max = 32)
+    @Size(max = VERDICT_MAX_LENGTH)
     private String verdict;
-    @Min(0)
-    @Max(100)
+    @Min(MIN_CONFIDENCE)
+    @Max(MAX_CONFIDENCE)
     private int confidence;
-    @Size(max = 20)
+    @Size(max = MAX_CHEATS)
     private List<@Valid CheatDetail> cheats;
-    @Size(max = 2000)
+    @Size(max = NOTES_MAX_LENGTH)
     private @Nullable String notes;
 
     @Data
     @NoArgsConstructor
     public static class CheatDetail {
         @NotBlank
-        @Size(max = 64)
+        @Size(max = CHEAT_TYPE_MAX_LENGTH)
         private String type;
-        @Size(max = 50)
+        @Size(max = MAX_TIME_RANGES)
         private List<@Valid TimeRange> timeRanges;
     }
 

@@ -17,10 +17,12 @@ import gg.modl.backend.replay.data.ReplayUploadClaim;
 import gg.modl.backend.replay.repository.ReplayRepository;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.storage.ObjectStorage;
+import gg.modl.backend.storage.StorageNamespace;
 import gg.modl.backend.storage.StoredObject;
 import gg.modl.backend.storage.service.StorageDeletionService;
 import gg.modl.backend.storage.service.StorageMetadataService;
 import gg.modl.backend.storage.service.UploadConfirmation;
+import gg.modl.backend.support.ImmediateUnitOfWork;
 import gg.modl.backend.support.MutableClock;
 import gg.modl.backend.support.TestServers;
 import java.io.ByteArrayInputStream;
@@ -39,7 +41,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 @ExtendWith(MockitoExtension.class)
 class ReplayConfirmationServiceTest {
     private static final Instant NOW = Instant.parse("2026-05-18T11:00:00Z");
-    private static final String KEY = "db/replays/replay-1.modlreplay";
+    private static final String KEY = StorageNamespace.KEY_PREFIX + "replays/replay-1.modlreplay";
     private static final ReplayUploadClaim CLAIM = new ReplayUploadClaim("replay-1", NOW.plus(ReplayConfirmationService.VALIDATION_LEASE));
 
     @Mock

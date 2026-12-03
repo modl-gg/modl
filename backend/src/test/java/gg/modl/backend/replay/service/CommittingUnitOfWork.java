@@ -1,15 +1,13 @@
 package gg.modl.backend.replay.service;
 
 import gg.modl.backend.database.UnitOfWork;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.function.Supplier;
 
-final class ImmediateUnitOfWork implements UnitOfWork {
-    private int writes;
+final class CommittingUnitOfWork implements UnitOfWork {
+    private final List<Runnable> pending = new ArrayList<>();
     private boolean insideWrite;
-
-    int writes() {
-        return writes;
-    }
 
     boolean insideWrite() {
         return insideWrite;
@@ -17,16 +15,23 @@ final class ImmediateUnitOfWork implements UnitOfWork {
 
     @Override
     public <T> T write(Supplier<T> unit) {
-        boolean joined = insideWrite;
-        if (!joined) {
-            writes++;
+        if (insideWrite) {
+            return unit.get();
         }
         insideWrite = true;
+        T result;
         try {
-            return unit.get();
+            result = unit.get();
+        } catch (RuntimeException failure) {
+            pending.clear();
+            throw failure;
         } finally {
-            insideWrite = joined;
+            insideWrite = false;
         }
+        List<Runnable> effects = List.copyOf(pending);
+        pending.clear();
+        effects.forEach(Runnable::run);
+        return result;
     }
 
     @Override
@@ -49,6 +54,9 @@ final class ImmediateUnitOfWork implements UnitOfWork {
 
     @Override
     public void afterCommit(Runnable effect) {
-        effect.run();
+        if (!insideWrite) {
+            throw new IllegalStateException("afterCommit needs a running write unit");
+        }
+        pending.add(effect);
     }
 }

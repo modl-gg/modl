@@ -54,8 +54,19 @@ public class ReplayShareViews {
         if (due.isEmpty()) {
             return;
         }
-        databaseJobs.run("Recording replay share views", () -> unitOfWork.write(() ->
+        boolean recorded = databaseJobs.run("Recording replay share views", () -> unitOfWork.write(() ->
             due.forEach((shareId, views) -> shares.addViews(shareId, views.count(), views.lastViewedAt()))));
+        if (!recorded) {
+            restore(due);
+        }
+    }
+
+    private synchronized void restore(Map<String, PendingViews> due) {
+        due.forEach((shareId, views) -> {
+            if (pending.containsKey(shareId) || pending.size() < MAX_PENDING_SHARES) {
+                pending.merge(shareId, views, PendingViews::plus);
+            }
+        });
     }
 
     private synchronized Map<String, PendingViews> drain() {

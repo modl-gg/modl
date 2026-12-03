@@ -64,8 +64,8 @@ public class ReplayShareService {
                 throw new ConflictException("This replay has the maximum of " + MAX_OPEN_SHARES_PER_REPLAY + " open share links",
                     SHARE_LIMIT);
             }
-            unitOfWork.afterCommit(() -> auditor.recordStaffAction(server, actorEmail,
-                "Shared the replay of " + targetOf(replay) + ", " + expiryText(share)));
+            auditor.recordStaffAction(server, actorEmail,
+                "Shared the replay of " + targetOf(replay) + ", " + expiryText(share));
         });
         return new CreatedReplayShare(share, token, publicUrls.sharedReplay(token));
     }
@@ -80,8 +80,8 @@ public class ReplayShareService {
             ReplayShare share = shares.findForReplay(replay.getId(), shareId)
                 .orElseThrow(() -> new ResourceNotFoundException("Share link not found", SHARE_NOT_FOUND));
             if (shares.revoke(share.id(), clock.instant())) {
-                unitOfWork.afterCommit(() -> auditor.recordStaffAction(server, actorEmail,
-                    "Revoked a share link of the replay of " + targetOf(replay)));
+                auditor.recordStaffAction(server, actorEmail,
+                    "Revoked a share link of the replay of " + targetOf(replay));
             }
         });
         return shares.listForReplay(replay.getId());
