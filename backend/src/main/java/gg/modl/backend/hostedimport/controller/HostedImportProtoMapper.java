@@ -1,7 +1,6 @@
 package gg.modl.backend.hostedimport.controller;
 
 import com.google.protobuf.Timestamp;
-import gg.modl.backend.hostedimport.mapping.StaffPlan;
 import gg.modl.backend.hostedimport.model.ArchiveSummary;
 import gg.modl.backend.hostedimport.model.ImportJob;
 import gg.modl.backend.hostedimport.model.ImportPhase;
@@ -16,6 +15,8 @@ import gg.modl.backend.hostedimport.model.RetentionPlan;
 import gg.modl.backend.hostedimport.model.SubjectCount;
 import gg.modl.backend.hostedimport.service.ImportPreview;
 import gg.modl.backend.hostedimport.service.ImportStateView;
+import gg.modl.backend.hostedimport.service.StaffPage;
+import gg.modl.backend.infrastructure.proto.ProtoMapperSupport;
 import gg.modl.proto.modl.v1.HostedImportCount;
 import gg.modl.proto.modl.v1.HostedImportExclusion;
 import gg.modl.proto.modl.v1.HostedImportIssue;
@@ -37,6 +38,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.OptionalInt;
 
 final class HostedImportProtoMapper {
     static final List<String> FOLLOW_UPS = List.of("apiKey", "passkeys", "invitations", "address", "mail", "webhooks", "ai", "minecraft",
@@ -67,7 +69,7 @@ final class HostedImportProtoMapper {
             .setCanResume(job.canResume())
             .setCanAbandon(job.canAbandon())
             .setCanFinish(job.canFinish())
-            .setUpdatedAt(timestamp(job.updatedAt()))
+            .setUpdatedAt(ProtoMapperSupport.toTimestamp(job.updatedAt()))
             .setFileName(Objects.requireNonNullElse(job.fileName(), "")));
         return state.build();
     }
@@ -96,9 +98,9 @@ final class HostedImportProtoMapper {
         return proto.build();
     }
 
-    static HostedImportStaffPage toStaffPage(List<StaffPlan.Candidate> page, int offset, int pageSize, int total) {
+    static HostedImportStaffPage toStaffPage(StaffPage page) {
         HostedImportStaffPage.Builder proto = HostedImportStaffPage.newBuilder();
-        page.forEach(candidate -> proto.addStaff(HostedImportStaffCandidate.newBuilder()
+        page.candidates().forEach(candidate -> proto.addStaff(HostedImportStaffCandidate.newBuilder()
             .setSourceId(candidate.sourceId())
             .setEmail(candidate.email())
             .setUsername(candidate.username())
@@ -108,8 +110,8 @@ final class HostedImportProtoMapper {
             .setMinecraftUsername(Objects.requireNonNullElse(candidate.minecraftUsername(), ""))
             .setSelectable(candidate.selectable())
             .setBlockedCode(Objects.requireNonNullElse(candidate.blockedCode(), ""))));
-        int next = offset + pageSize;
-        proto.setNextCursor(next < total ? Integer.toString(next) : "");
+        OptionalInt next = page.nextOffset();
+        proto.setNextCursor(next.isPresent() ? Integer.toString(next.getAsInt()) : "");
         return proto.build();
     }
 
@@ -247,11 +249,7 @@ final class HostedImportProtoMapper {
         };
     }
 
-    private static Timestamp timestamp(Instant instant) {
-        return Timestamp.newBuilder().setSeconds(instant.getEpochSecond()).setNanos(instant.getNano()).build();
-    }
-
     private static Optional<Timestamp> optionalTimestamp(@Nullable Instant instant) {
-        return Optional.ofNullable(instant).map(HostedImportProtoMapper::timestamp);
+        return Optional.ofNullable(instant).map(ProtoMapperSupport::toTimestamp);
     }
 }

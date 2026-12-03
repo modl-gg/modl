@@ -32,6 +32,7 @@ import gg.modl.backend.database.selection.DatabaseConnection;
 import gg.modl.backend.database.selection.DatabaseSelection;
 import gg.modl.backend.database.selection.MoveFailure;
 import gg.modl.backend.database.selection.PanelDatabaseChoice;
+import gg.modl.backend.database.selection.StartupHeartbeat;
 import gg.modl.backend.database.sql.DatabaseDeparture;
 import gg.modl.backend.database.sql.OfflineDatabase;
 import gg.modl.backend.database.sql.PendingTargetCheck;
@@ -59,6 +60,7 @@ import gg.modl.backend.support.sql.SqlTestDatabase;
 import gg.modl.backend.support.sql.TestDialects;
 import gg.modl.backend.update.install.InstanceRestart;
 import gg.modl.backend.update.install.InstanceRestart.Mode;
+import gg.modl.backend.update.install.UpdateInstalls;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.net.URI;
@@ -93,6 +95,7 @@ class DatabaseMoveServiceTest {
     private final PanelActionAuditor auditor = mock(PanelActionAuditor.class);
     private final StorageMoves storageMoves = mock(StorageMoves.class);
     private final OldCopyRemovals oldCopyRemovals = mock(OldCopyRemovals.class);
+    private final UpdateInstalls updateInstalls = mock(UpdateInstalls.class);
     private final LogService logService = mock(LogService.class);
     private final ImportExclusion importExclusion = new ImportExclusion();
     private final RealtimeEventPublisher realtime = mock(RealtimeEventPublisher.class);
@@ -397,6 +400,18 @@ class DatabaseMoveServiceTest {
     }
 
     @Test
+    void anUpdateBeingInstalledBlocksTheMove() {
+        DatabaseConnection target = new DatabaseConnection(DatabaseDialect.MYSQL, "db", 3306, "modl", false, "modl", null);
+        when(updateInstalls.isInstalling()).thenReturn(true);
+
+        assertThatThrownBy(() -> service.move(server, OWNER, target, true))
+            .isInstanceOfSatisfying(ConflictException.class,
+                refused -> assertThat(refused.getMachineCode()).isEqualTo(DatabaseMoveCodes.UPDATE_INSTALLING));
+        assertThat(service.isMovingDatabase()).isFalse();
+        verify(auditor, never()).recordStaffAction(any(), anyString(), anyString());
+    }
+
+    @Test
     void aConfiguredDatabaseLocksThePanel() {
         service.stop();
         service = service(new SqlDatabaseProperties("jdbc:mysql://env:3306/modl", "modl", "secret", null, null));
@@ -409,7 +424,7 @@ class DatabaseMoveServiceTest {
 
     private DatabaseMoveService service(SqlDatabaseProperties configured) {
         selection = DatabaseSelection.resolve(configured, dataDirectory, (database, token) -> PendingTargetCheck.Result.READY,
-            ArrivalWait.atStart(), new OperatorNotice());
+            ArrivalWait.atStart(StartupHeartbeat.NONE), new OperatorNotice());
         InstanceSecretsService secrets = mock(InstanceSecretsService.class);
         when(secrets.storageSigningKey()).thenReturn(KEY);
         OfflineDatabase source = OfflineDatabase.open(SqlDatabaseProperties.builtIn(), dataDirectory);
@@ -419,7 +434,7 @@ class DatabaseMoveServiceTest {
         DatabaseCopy copy = new DatabaseCopy(backup, dataDirectory.temporary(), BackupDiskSpace.SYSTEM, Clock.systemUTC());
         return new DatabaseMoveService(selection, new DatabaseTargets(selection, dataDirectory, secrets), copy, departures,
             live.unitOfWork(), live.bean(WritePause.class), restart, importExclusion, TestImports.running(() -> imports), storageMoves,
-            oldCopyRemovals, auditor, logService, mock(InstanceContext.class), realtime,
+            oldCopyRemovals, updateInstalls, auditor, logService, mock(InstanceContext.class), realtime,
             new OperatorNotice(), Clock.systemUTC());
     }
 

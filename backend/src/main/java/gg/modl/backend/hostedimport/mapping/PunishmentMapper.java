@@ -61,6 +61,7 @@ final class PunishmentMapper {
             String sourceId = source.id();
             ArchiveDocument earlier = sourceId == null ? null : seen.get(sourceId);
             if (earlier != null && earlier.fields().equals(source.fields())) {
+                context.issues().skipped(ImportSubject.PUNISHMENTS);
                 continue;
             }
             String id = id(sourceId, playerUuid, index, earlier != null);
@@ -290,6 +291,7 @@ final class PunishmentMapper {
         PunishmentDataView data = punishment.data();
         String stored = data.asMap() != null && data.asMap().get(PunishmentData.ENFORCEMENT_CATEGORY) instanceof String text ? text : null;
         PunishmentType type = context.types().byOrdinal(punishment.getTypeOrdinal());
+        IdentityRestriction.retainRestricted(type, data);
         data.setEnforcementCategory(category(punishment, type, stored));
         if (type != null && type.restrictsIdentity()) {
             data.removeOptions();

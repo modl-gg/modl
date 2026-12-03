@@ -45,19 +45,19 @@ class StorageUsageReportTest {
 
     @Test
     void eachGroupReportsItsFilesAndTheRestIsOther() {
-        when(files.sumTotalSize()).thenReturn(1_000L);
+        when(files.totalUsage()).thenReturn(new PrefixUsage(40, 1_000L));
 
         StorageUsage usage = report(UploadLimits.of(100, 0)).current(StorageType.S3);
 
         assertThat(usage.groups()).extracting(StorageUsage.GroupUsage::group).containsExactly(StorageUsageGroup.values());
         assertThat(usage.groups()).extracting(StorageUsage.GroupUsage::bytes).containsExactly(100L, 20L, 30L, 40L, 50L, 760L);
-        assertThat(usage.groups()).extracting(StorageUsage.GroupUsage::files).containsExactly(1L, 2L, 3L, 4L, 5L, 0L);
+        assertThat(usage.groups()).extracting(StorageUsage.GroupUsage::files).containsExactly(1L, 2L, 3L, 4L, 5L, 25L);
         assertThat(usage.usedBytes()).isEqualTo(1_000L);
     }
 
     @Test
     void otherNeverGoesNegativeWhenTheTotalLagsBehindTheGroups() {
-        when(files.sumTotalSize()).thenReturn(10L);
+        when(files.totalUsage()).thenReturn(new PrefixUsage(2, 10L));
 
         StorageUsage usage = report(UploadLimits.of(100, 0)).current(StorageType.S3);
 
@@ -66,7 +66,7 @@ class StorageUsageReportTest {
 
     @Test
     void theGroupsAndTheTotalAreOneSnapshotCachedForAMinute() {
-        when(files.sumTotalSize()).thenReturn(1_000L, 2_000L);
+        when(files.totalUsage()).thenReturn(new PrefixUsage(15, 1_000L), new PrefixUsage(15, 2_000L));
         StorageUsageReport report = report(UploadLimits.of(100, 0));
         int groupQueries = StorageUsageGroup.values().length - 1;
 
@@ -74,7 +74,7 @@ class StorageUsageReportTest {
         clock.advance(Duration.ofSeconds(59));
         StorageUsage cached = report.current(StorageType.S3);
         verify(files, times(groupQueries)).usageUnder(anyCollection());
-        verify(files, times(1)).sumTotalSize();
+        verify(files, times(1)).totalUsage();
         clock.advance(Duration.ofSeconds(1));
         StorageUsage refreshed = report.current(StorageType.S3);
 
@@ -87,7 +87,7 @@ class StorageUsageReportTest {
 
     @Test
     void s3CapacityIsTheStorageLimitOrUnknownWithoutOne() {
-        when(files.sumTotalSize()).thenReturn(1_000L);
+        when(files.totalUsage()).thenReturn(new PrefixUsage(15, 1_000L));
 
         assertThat(report(UploadLimits.of(100, 5)).current(StorageType.S3).capacityBytes()).isEqualTo(5 * GB);
         assertThat(report(UploadLimits.of(100, 0)).current(StorageType.S3).capacityBytes()).isZero();
@@ -95,7 +95,7 @@ class StorageUsageReportTest {
 
     @Test
     void localCapacityIsTheUsedBytesPlusTheFreeDiskCappedByTheLimit() {
-        when(files.sumTotalSize()).thenReturn(1_000L);
+        when(files.totalUsage()).thenReturn(new PrefixUsage(15, 1_000L));
 
         long unlimited = report(UploadLimits.of(100, 0)).current(StorageType.LOCAL).capacityBytes();
         long limited = report(UploadLimits.of(100, 1)).current(StorageType.LOCAL).capacityBytes();
@@ -106,7 +106,7 @@ class StorageUsageReportTest {
 
     @Test
     void localCapacityLeavesTheFreeSpaceFloorOut() {
-        when(files.sumTotalSize()).thenReturn(1_000L);
+        when(files.totalUsage()).thenReturn(new PrefixUsage(15, 1_000L));
 
         long withoutFloor = report(UploadLimits.of(100, 0), new DiskSpaceFloor(0L, 0.0)).current(StorageType.LOCAL).capacityBytes();
         long beyondTheDisk = report(UploadLimits.of(100, 0), new DiskSpaceFloor(Long.MAX_VALUE, 0.0)).current(StorageType.LOCAL)

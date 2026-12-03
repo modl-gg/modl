@@ -1,5 +1,6 @@
 package gg.modl.backend.storage.s3;
 
+import gg.modl.backend.infrastructure.logging.OperatorNotice;
 import gg.modl.backend.storage.StorageProperties;
 import java.time.Clock;
 
@@ -17,7 +18,8 @@ public final class S3StorageFactory {
             S3ClientFactory.createPresigner(settings),
             bucket,
             settings.publicBaseUrl(),
-            clock
+            clock,
+            new OperatorNotice()
         );
     }
 }

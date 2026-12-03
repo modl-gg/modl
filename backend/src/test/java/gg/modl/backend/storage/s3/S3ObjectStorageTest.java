@@ -3,12 +3,16 @@ package gg.modl.backend.storage.s3;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import gg.modl.backend.infrastructure.logging.OperatorNotice;
+import gg.modl.backend.storage.ListedObject;
+import gg.modl.backend.storage.OwnershipMarker;
 import gg.modl.backend.storage.StoredObjectExistsException;
 import gg.modl.backend.storage.UploadTarget;
 import java.io.ByteArrayInputStream;
@@ -16,6 +20,7 @@ import java.net.URI;
 import java.time.Clock;
 import java.util.List;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -34,11 +39,14 @@ import software.amazon.awssdk.services.s3.model.GetBucketVersioningRequest;
 import software.amazon.awssdk.services.s3.model.GetBucketVersioningResponse;
 import software.amazon.awssdk.services.s3.model.ListObjectVersionsRequest;
 import software.amazon.awssdk.services.s3.model.ListObjectVersionsResponse;
+import software.amazon.awssdk.services.s3.model.ListObjectsV2Request;
+import software.amazon.awssdk.services.s3.model.NoSuchBucketException;
 import software.amazon.awssdk.services.s3.model.ObjectIdentifier;
 import software.amazon.awssdk.services.s3.model.ObjectVersion;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 import software.amazon.awssdk.services.s3.model.S3Error;
 import software.amazon.awssdk.services.s3.model.S3Exception;
+import software.amazon.awssdk.services.s3.paginators.ListObjectsV2Iterable;
 import software.amazon.awssdk.services.s3.presigner.S3Presigner;
 
 class S3ObjectStorageTest {
@@ -46,6 +54,7 @@ class S3ObjectStorageTest {
 
     private S3Client client;
     private S3Presigner presigner;
+    private OperatorNotice notice;
     private S3ObjectStorage storage;
 
     @BeforeEach
@@ -57,7 +66,8 @@ class S3ObjectStorageTest {
             .endpointOverride(URI.create("http://storage.example.test"))
             .serviceConfiguration(S3Configuration.builder().pathStyleAccessEnabled(true).build())
             .build();
-        storage = new S3ObjectStorage(client, presigner, BUCKET, "http://cdn.example.test/modl", Clock.systemUTC());
+        notice = mock(OperatorNotice.class);
+        storage = new S3ObjectStorage(client, presigner, BUCKET, "http://cdn.example.test/modl", Clock.systemUTC(), notice);
         when(client.deleteObjects(any(DeleteObjectsRequest.class))).thenReturn(DeleteObjectsResponse.builder().build());
         when(client.getBucketVersioning(any(GetBucketVersioningRequest.class))).thenReturn(GetBucketVersioningResponse.builder().build());
     }
@@ -82,6 +92,22 @@ class S3ObjectStorageTest {
         ArgumentCaptor<PutObjectRequest> request = ArgumentCaptor.forClass(PutObjectRequest.class);
         verify(client).putObject(request.capture(), any(RequestBody.class));
         assertThat(request.getValue().ifNoneMatch()).isEqualTo("*");
+    }
+
+    @Test
+    void theOwnershipMarkerIsCreateOnlyAndAnExistingMarkerIsNotReplaced() {
+        assertThat(storage.createOwnershipMarker("modl_instance", "owner")).isTrue();
+        when(client.putObject(any(PutObjectRequest.class), any(RequestBody.class)))
+            .thenThrow(S3Exception.builder().statusCode(412).message("precondition").build());
+
+        assertThat(storage.createOwnershipMarker("modl_instance", "other")).isFalse();
+        ArgumentCaptor<PutObjectRequest> requests = ArgumentCaptor.forClass(PutObjectRequest.class);
+        verify(client, times(2)).putObject(requests.capture(), any(RequestBody.class));
+        assertThat(requests.getAllValues()).allSatisfy(request -> {
+            assertThat(request.key()).isEqualTo(OwnershipMarker.key("modl_instance"));
+            assertThat(request.ifNoneMatch()).isEqualTo("*");
+            assertThat(request.contentLength()).isEqualTo(5L);
+        });
     }
 
     @Test
@@ -129,6 +155,52 @@ class S3ObjectStorageTest {
     }
 
     @Test
+    void anUnreadableVersioningStateIsAnnouncedOnceAndReadAgainLater() {
+        when(client.getBucketVersioning(any(GetBucketVersioningRequest.class))).thenThrow(S3Exception.builder()
+            .statusCode(403)
+            .awsErrorDetails(AwsErrorDetails.builder().errorCode("AccessDenied").build())
+            .build());
+
+        assertThat(storage.readVersioningState()).isEqualTo(S3BucketVersioning.State.DENIED);
+        assertThat(storage.deleteAll(List.of("modl_instance/a"))).isEmpty();
+        assertThat(storage.deleteAll(List.of("modl_instance/b"))).isEmpty();
+
+        verify(client, times(3)).getBucketVersioning(any(GetBucketVersioningRequest.class));
+        verify(notice, times(1)).publish(anyString(), any(Object[].class));
+        verify(client, never()).listObjectVersions(any(ListObjectVersionsRequest.class));
+    }
+
+    @Test
+    void aVersioningStateThatCannotBeReachedIsNotAnnouncedAsMissingPermission() {
+        when(client.getBucketVersioning(any(GetBucketVersioningRequest.class)))
+            .thenThrow(SdkClientException.create("connect timed out"));
+
+        assertThat(storage.deleteAll(List.of("modl_instance/a"))).isEmpty();
+
+        verify(notice, never()).publish(anyString(), any(Object[].class));
+        verify(client, never()).listObjectVersions(any(ListObjectVersionsRequest.class));
+    }
+
+    @Test
+    void aMissingBucketListsNothingAndHasNothingLeftToDelete() {
+        NoSuchBucketException missing = NoSuchBucketException.builder()
+            .statusCode(404)
+            .awsErrorDetails(AwsErrorDetails.builder().errorCode("NoSuchBucket").build())
+            .build();
+        when(client.listObjectsV2Paginator(any(ListObjectsV2Request.class)))
+            .thenAnswer(invocation -> new ListObjectsV2Iterable(client, invocation.getArgument(0)));
+        when(client.listObjectsV2(any(ListObjectsV2Request.class))).thenThrow(missing);
+        when(client.deleteObjects(any(DeleteObjectsRequest.class))).thenThrow(missing);
+        when(client.getBucketVersioning(any(GetBucketVersioningRequest.class))).thenThrow(missing);
+
+        try (Stream<ListedObject> listed = storage.list("modl_instance/")) {
+            assertThat(listed).isEmpty();
+        }
+        assertThat(storage.deleteAll(List.of("modl_instance/a", "modl_instance/b"))).isEmpty();
+        verify(notice, never()).publish(anyString(), any(Object[].class));
+    }
+
+    @Test
     void versionedBucketsAlsoPurgeEveryVersionOfADeletedKey() {
         when(client.getBucketVersioning(any(GetBucketVersioningRequest.class)))
             .thenReturn(GetBucketVersioningResponse.builder().status(BucketVersioningStatus.ENABLED).build());
@@ -144,5 +216,36 @@ class S3ObjectStorageTest {
         verify(client, times(2)).deleteObjects(requests.capture());
         assertThat(requests.getAllValues().get(1).delete().objects())
             .containsExactly(ObjectIdentifier.builder().key("modl_instance/a").versionId("v1").build());
+    }
+
+    @Test
+    void theVersionsOfSeveralKeysArePurgedInOneSharedBatchAndFailuresMapBackToTheirKeys() {
+        when(client.getBucketVersioning(any(GetBucketVersioningRequest.class)))
+            .thenReturn(GetBucketVersioningResponse.builder().status(BucketVersioningStatus.ENABLED).build());
+        when(client.listObjectVersions(any(ListObjectVersionsRequest.class))).thenAnswer(invocation -> {
+            String key = invocation.<ListObjectVersionsRequest>getArgument(0).prefix();
+            if (key.equals("modl_instance/c")) {
+                throw SdkClientException.create("network down");
+            }
+            return ListObjectVersionsResponse.builder()
+                .versions(ObjectVersion.builder().key(key).versionId("v1").build(),
+                    ObjectVersion.builder().key(key).versionId("v2").build())
+                .isTruncated(false)
+                .build();
+        });
+        when(client.deleteObjects(any(DeleteObjectsRequest.class))).thenReturn(
+            DeleteObjectsResponse.builder().build(),
+            DeleteObjectsResponse.builder().errors(S3Error.builder().key("modl_instance/b").code("AccessDenied").build()).build());
+
+        assertThat(storage.deleteAll(List.of("modl_instance/a", "modl_instance/b", "modl_instance/c")))
+            .containsExactlyInAnyOrder("modl_instance/b", "modl_instance/c");
+
+        ArgumentCaptor<DeleteObjectsRequest> requests = ArgumentCaptor.forClass(DeleteObjectsRequest.class);
+        verify(client, times(2)).deleteObjects(requests.capture());
+        assertThat(requests.getAllValues().get(1).delete().objects()).containsExactly(
+            ObjectIdentifier.builder().key("modl_instance/a").versionId("v1").build(),
+            ObjectIdentifier.builder().key("modl_instance/a").versionId("v2").build(),
+            ObjectIdentifier.builder().key("modl_instance/b").versionId("v1").build(),
+            ObjectIdentifier.builder().key("modl_instance/b").versionId("v2").build());
     }
 }

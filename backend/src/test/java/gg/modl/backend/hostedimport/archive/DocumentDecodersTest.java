@@ -53,6 +53,17 @@ class DocumentDecodersTest {
     }
 
     @Test
+    void theLegacyBinaryFormNeedsAHexSubtypeOfOneByte() {
+        Map<String, Object> document = decode("{\"b\":{\"$binary\":\"AAEC\",\"$type\":\"00\"}}");
+
+        assertThat(document.get("b")).isEqualTo(new BinaryValue(0, new byte[] {0, 1, 2}));
+        assertThatThrownBy(() -> decode("{\"b\":{\"$binary\":\"AAEC\",\"$type\":\"100\"}}"))
+            .isInstanceOf(UnreadableDocumentException.class);
+        assertThatThrownBy(() -> decode("{\"b\":{\"$binary\":\"AAEC\",\"$type\":\"zz\"}}"))
+            .isInstanceOf(UnreadableDocumentException.class);
+    }
+
+    @Test
     void loneSurrogatesAndNulAreCleaned() {
         Map<String, Object> document = decode("{\"text\":\"a\\u0000b\\ud800c\"}");
         assertThat(document.get("text")).isEqualTo("ab�c");

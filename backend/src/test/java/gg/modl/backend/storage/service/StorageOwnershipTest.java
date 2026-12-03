@@ -1,10 +1,13 @@
 package gg.modl.backend.storage.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import gg.modl.backend.instance.InstanceSecretsService;
+import gg.modl.backend.storage.ListedObject;
 import gg.modl.backend.storage.ObjectStorage;
 import gg.modl.backend.storage.OwnershipMarker;
 import gg.modl.backend.storage.StorageNamespace;
@@ -14,6 +17,9 @@ import gg.modl.backend.update.commit.InstanceCommittedEvent;
 import java.io.ByteArrayInputStream;
 import java.nio.file.Path;
 import java.time.Clock;
+import java.time.Instant;
+import java.util.Optional;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -76,10 +82,46 @@ class StorageOwnershipTest {
     }
 
     @Test
+    void aNamespaceHoldingOnlyALeftoverConnectionProbeIsUnclaimed() {
+        ObjectStorage bucket = mock(ObjectStorage.class);
+        when(bucket.list(StorageNamespace.KEY_PREFIX))
+            .thenReturn(Stream.of(new ListedObject(StorageNamespace.CONNECTION_PROBE_PREFIX + "probe", 1, Instant.EPOCH)));
+
+        assertThat(new StorageOwnerMarker(secrets).inspect(bucket).isUnclaimed()).isTrue();
+    }
+
+    @Test
+    void aMarkerAnotherInstallationCreatesBetweenTheCheckAndTheClaimWins() {
+        ObjectStorage bucket = racedBucket("foreign-owner");
+
+        StorageOwnerMarker.Verdict verdict = new StorageOwnerMarker(secrets).claim(bucket);
+
+        assertThat(verdict.isOwned()).isFalse();
+        assertThat(verdict.refusalReason()).contains("another modl installation");
+    }
+
+    @Test
+    void aMarkerThisInstallationCreatedConcurrentlyIsOwned() {
+        StorageOwnerMarker marker = new StorageOwnerMarker(secrets);
+        assertThat(marker.claim(storage).isOwned()).isTrue();
+        ObjectStorage bucket = racedBucket(storage.readOwnershipMarker(NAMESPACE).orElseThrow());
+
+        assertThat(marker.claim(bucket).isOwned()).isTrue();
+    }
+
+    @Test
     void theMarkerIsNeverListedAsAnObject() {
         ownership(secrets).claimAfterCommit();
 
         assertThat(storage.list(NAMESPACE + "/")).isEmpty();
+    }
+
+    private static ObjectStorage racedBucket(String winningOwner) {
+        ObjectStorage bucket = mock(ObjectStorage.class);
+        when(bucket.readOwnershipMarker(NAMESPACE)).thenReturn(Optional.empty()).thenReturn(Optional.of(winningOwner));
+        when(bucket.list(StorageNamespace.KEY_PREFIX)).thenAnswer(invocation -> Stream.empty());
+        when(bucket.createOwnershipMarker(eq(NAMESPACE), anyString())).thenReturn(false);
+        return bucket;
     }
 
     private StorageOwnership ownership(InstanceSecretsService instanceSecrets) {

@@ -28,6 +28,11 @@ public final class IssueLog {
         }
     }
 
+    public void rejected(ImportSubject subject, String sample) {
+        counts.merge(subject, SubjectCount.rejection(1), SubjectCount::plus);
+        report(IssueCode.RECORD_REJECTED, sample);
+    }
+
     public void changed(ImportSubject subject) {
         counts.merge(subject, new SubjectCount(0, 0, 1, 0), SubjectCount::plus);
     }

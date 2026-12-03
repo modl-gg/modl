@@ -34,6 +34,7 @@ import gg.modl.backend.storage.OldCopyRemovals;
 import gg.modl.backend.storage.StorageMoves;
 import gg.modl.backend.update.commit.InstanceCommittedEvent;
 import gg.modl.backend.update.install.InstanceRestart;
+import gg.modl.backend.update.install.UpdateInstalls;
 import gg.modl.proto.modl.v1.PanelResource;
 import jakarta.annotation.PreDestroy;
 import java.io.IOException;
@@ -74,6 +75,7 @@ public class DatabaseMoveService implements DatabaseMoves {
     private final RunningImports imports;
     private final StorageMoves storageMoves;
     private final OldCopyRemovals oldCopyRemovals;
+    private final UpdateInstalls updateInstalls;
     private final PanelActionAuditor auditor;
     private final LogService logService;
     private final InstanceContext instance;
@@ -88,9 +90,9 @@ public class DatabaseMoveService implements DatabaseMoves {
     public DatabaseMoveService(DatabaseSelection selection, DatabaseTargets targets, DatabaseCopy copy,
                                DatabaseDepartureRepository departures, UnitOfWork unitOfWork, WritePause writes,
                                InstanceRestart restart, ImportExclusion importExclusion, RunningImports imports,
-                               StorageMoves storageMoves, OldCopyRemovals oldCopyRemovals, PanelActionAuditor auditor,
-                               LogService logService, InstanceContext instance, RealtimeEventPublisher realtime, OperatorNotice notice,
-                               Clock clock) {
+                               StorageMoves storageMoves, OldCopyRemovals oldCopyRemovals, UpdateInstalls updateInstalls,
+                               PanelActionAuditor auditor, LogService logService, InstanceContext instance, RealtimeEventPublisher realtime,
+                               OperatorNotice notice, Clock clock) {
         this.selection = selection;
         this.targets = targets;
         this.copy = copy;
@@ -102,6 +104,7 @@ public class DatabaseMoveService implements DatabaseMoves {
         this.imports = imports;
         this.storageMoves = storageMoves;
         this.oldCopyRemovals = oldCopyRemovals;
+        this.updateInstalls = updateInstalls;
         this.auditor = auditor;
         this.logService = logService;
         this.instance = instance;
@@ -538,6 +541,10 @@ public class DatabaseMoveService implements DatabaseMoves {
         if (storageMoves.isMovingFiles() || oldCopyRemovals.isRemovingOldCopies()) {
             return Optional.of(new MoveFailure(DatabaseMoveCodes.STORAGE_MOVING,
                 "Wait until the uploaded files are moved before moving the database", ""));
+        }
+        if (updateInstalls.isInstalling()) {
+            return Optional.of(new MoveFailure(DatabaseMoveCodes.UPDATE_INSTALLING,
+                "Wait until the update is installed before moving the database", ""));
         }
         return Optional.empty();
     }

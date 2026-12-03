@@ -5,6 +5,7 @@ import gg.modl.backend.hostedimport.model.ImportSubject;
 import gg.modl.backend.hostedimport.model.ImportTally;
 import gg.modl.backend.infrastructure.logging.OperatorNotice;
 import gg.modl.backend.instance.PublicUrls;
+import java.time.Duration;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -22,6 +23,11 @@ public class ImportNotices {
 
     public void resumedAfterRestart() {
         notice.publish("Resuming the import from modl.gg after a restart.");
+    }
+
+    void waiting(ImportReason reason, Duration limit) {
+        notice.publish("The import from modl.gg is waiting: {}. modl keeps trying for up to {} minutes.",
+            reason.pauseSentence().orElseThrow(), limit.toMinutes());
     }
 
     void paused(ImportReason reason) {

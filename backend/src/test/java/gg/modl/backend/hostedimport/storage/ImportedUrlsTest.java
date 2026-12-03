@@ -18,6 +18,8 @@ import org.junit.jupiter.api.io.TempDir;
 class ImportedUrlsTest {
     private static final String KEY = HostedArchiveFixture.PREFIX + "evidence/a";
     private static final String DOTTED = HostedArchiveFixture.PREFIX + "evidence/b.png";
+    private static final String SPACED = HostedArchiveFixture.PREFIX + "evidence/c d.png";
+    private static final String DOTTED_LOCAL_URL = "/v1/objects/modl_instance/evidence/b.png";
 
     @TempDir
     Path directory;
@@ -28,7 +30,7 @@ class ImportedUrlsTest {
     @BeforeEach
     void setUp() throws IOException {
         ArchiveIndex index = ImportTestContexts.index(new HostedArchiveFixture().object("evidence/a", "x").object("evidence/b.png", "y")
-            .object("replays/r.modlreplay", "z"), directory);
+            .object("evidence/c d.png", "w").object("replays/r.modlreplay", "z"), directory);
         issues = new IssueLog();
         urls = new ImportedUrls(index.manifest(), index.keyPlan(), ImportTestContexts.storage(), issues);
     }
@@ -39,6 +41,23 @@ class ImportedUrlsTest {
             .isEqualTo("see /v1/objects/modl_instance/evidence/b.png. thanks");
         assertThat(urls.rewriteText("(" + HostedArchiveFixture.BASE_URL + DOTTED + "?v=2)"))
             .isEqualTo("(/v1/objects/modl_instance/evidence/b.png)");
+    }
+
+    @Test
+    void wordsAfterAUrlWithAQueryOrFragmentAreKept() {
+        assertThat(urls.rewriteText(HostedArchiveFixture.BASE_URL + DOTTED + "?v=2 here is my proof, he was flying"))
+            .isEqualTo(DOTTED_LOCAL_URL + " here is my proof, he was flying");
+        assertThat(urls.rewriteText(HostedArchiveFixture.BASE_URL + DOTTED + "?v=2")).isEqualTo(DOTTED_LOCAL_URL);
+        assertThat(urls.rewriteText("https://old-bucket.example.com/" + DOTTED + "#frag and more words"))
+            .isEqualTo(DOTTED_LOCAL_URL + " and more words");
+    }
+
+    @Test
+    void aWholeValueKeyThatContainsASpaceStillResolves() {
+        String local = "/v1/objects/" + urls.localKey(SPACED).orElseThrow();
+
+        assertThat(urls.rewriteText(HostedArchiveFixture.BASE_URL + SPACED)).isEqualTo(local);
+        assertThat(urls.rewriteText(HostedArchiveFixture.BASE_URL + SPACED + "?v=2")).isEqualTo(local);
     }
 
     @Test

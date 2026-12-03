@@ -1,5 +1,7 @@
 package gg.modl.backend.storage.backend;
 
+import gg.modl.backend.content.CappedText;
+import gg.modl.backend.database.StorableText;
 import gg.modl.backend.storage.StorageType;
 import org.jspecify.annotations.Nullable;
 import java.time.Instant;
@@ -42,7 +44,7 @@ public record StorageTransfer(
     }
 
     private static String truncated(String error) {
-        return error.length() <= MAX_ERROR_LENGTH ? error : error.substring(0, MAX_ERROR_LENGTH);
+        return CappedText.of(StorableText.strip(error), MAX_ERROR_LENGTH);
     }
 
     public record TransferCounts(long copiedObjects, long copiedBytes, long skippedObjects, long failedObjects) {

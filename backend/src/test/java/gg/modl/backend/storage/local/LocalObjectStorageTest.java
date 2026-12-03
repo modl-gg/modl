@@ -9,6 +9,7 @@ import gg.modl.backend.infrastructure.exception.ResourceNotFoundException;
 import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.storage.ListedObject;
 import gg.modl.backend.storage.OwnershipMarker;
+import gg.modl.backend.storage.ServedObject;
 import gg.modl.backend.storage.StorageLimitExceededException;
 import gg.modl.backend.storage.StoredObject;
 import gg.modl.backend.storage.StoredObjectExistsException;
@@ -257,7 +258,7 @@ class LocalObjectStorageTest {
     @Test
     void listingSkipsEntriesThatCannotBeObjects() throws IOException {
         storage.write("modl_instance/tickets/T-1/a.png", bytes("a"), 1, "image/png");
-        storage.writeOwnershipMarker("modl_instance", "owner");
+        storage.createOwnershipMarker("modl_instance", "owner");
         Files.createDirectories(root.resolve("modl_instance/.hidden"));
         Files.writeString(root.resolve("modl_instance/.hidden/b.png"), "b");
 
@@ -270,13 +271,13 @@ class LocalObjectStorageTest {
     }
 
     @Test
-    void ownershipMarkersRoundTripOutsideTheObjectKeySpace() {
+    void ownershipMarkersAreCreateOnlyAndLiveOutsideTheObjectKeySpace() {
         assertThat(storage.readOwnershipMarker("modl_instance")).isEmpty();
 
-        storage.writeOwnershipMarker("modl_instance", "owner-a");
-        storage.writeOwnershipMarker("modl_instance", "owner-b");
+        assertThat(storage.createOwnershipMarker("modl_instance", "owner-a")).isTrue();
+        assertThat(storage.createOwnershipMarker("modl_instance", "owner-b")).isFalse();
 
-        assertThat(storage.readOwnershipMarker("modl_instance")).contains("owner-b");
+        assertThat(storage.readOwnershipMarker("modl_instance")).contains("owner-a");
         assertThat(storage.exists("modl_instance/" + OwnershipMarker.FILE_NAME)).isFalse();
     }
 
@@ -323,7 +324,7 @@ class LocalObjectStorageTest {
         moveToPathOf(stored, alias);
 
         assertThat(storage.stat(alias)).isEmpty();
-        assertThat(storage.open(alias)).isEmpty();
+        assertThat(storage.serve(alias)).isInstanceOf(ServedObject.Missing.class);
         assertThat(storage.exists(alias)).isFalse();
         assertThatThrownBy(() -> storage.read(alias)).isInstanceOf(ResourceNotFoundException.class);
         assertThatThrownBy(() -> storage.write(alias, bytes("evil"), 4, "text/plain")).isInstanceOf(StoredObjectExistsException.class);

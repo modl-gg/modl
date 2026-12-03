@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.stream.Stream;
 
 public enum StorageUsageGroup {
-    REPLAYS(List.of(StorageFolders.REPLAYS + "/")),
+    REPLAYS(List.of()),
     EVIDENCE(List.of()),
     TICKETS(List.of()),
     ARTICLES(List.of()),
@@ -38,6 +38,7 @@ public enum StorageUsageGroup {
             .map(folder -> folder + "/");
         return Stream.concat(mediaFolders, foldersOutsideMedia.stream())
             .map(folder -> StorageNamespace.KEY_PREFIX + folder)
+            .distinct()
             .toList();
     }
 }

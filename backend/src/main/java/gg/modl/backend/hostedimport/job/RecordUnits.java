@@ -59,7 +59,7 @@ public class RecordUnits {
             }
             issues.clear();
             if (range.size() == 1) {
-                ImportTally skipped = reported.plus(ImportTally.rejected(batch.subject(), range.getFirst().sample()));
+                ImportTally skipped = reported.rejectedItem(batch.subject(), range.getFirst().sample());
                 inUnit(() -> advance(batch.importId(), position, skipped));
                 return;
             }

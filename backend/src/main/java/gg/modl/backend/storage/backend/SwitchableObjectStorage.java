@@ -4,10 +4,12 @@ import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
 import gg.modl.backend.storage.ListedObject;
 import gg.modl.backend.storage.ObjectStorage;
+import gg.modl.backend.storage.ServedObject;
 import gg.modl.backend.storage.StorageLocation;
 import gg.modl.backend.storage.StorageType;
 import gg.modl.backend.storage.StorageFolders;
 import gg.modl.backend.storage.StoredObject;
+import gg.modl.backend.storage.StoredObjectRoute;
 import gg.modl.backend.storage.UploadTarget;
 import java.io.InputStream;
 import java.util.Collection;
@@ -18,7 +20,9 @@ import java.util.Set;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Function;
 import java.util.stream.Stream;
+import lombok.extern.slf4j.Slf4j;
 
+@Slf4j
 public class SwitchableObjectStorage implements ObjectStorage, StorageLocation {
     private static final long LOCATED_KEYS = 10_000;
 
@@ -59,11 +63,15 @@ public class SwitchableObjectStorage implements ObjectStorage, StorageLocation {
         if (!StorageFolders.servedByStorageUrl(key)) {
             throw new IllegalArgumentException("The key " + key + " has no public storage URL");
         }
-        return holderOf(key).publicUrl(key);
+        return StoredObjectRoute.of(key);
     }
 
     @Override
     public Optional<String> keyFromPublicUrl(String url) {
+        Optional<String> routed = StoredObjectRoute.keyOf(url);
+        if (routed.isPresent()) {
+            return routed;
+        }
         for (ObjectStorage storage : route.get().readOrder()) {
             Optional<String> key = storage.keyFromPublicUrl(url);
             if (key.isPresent()) {
@@ -106,11 +114,23 @@ public class SwitchableObjectStorage implements ObjectStorage, StorageLocation {
 
     @Override
     public Set<String> deleteAll(Collection<String> keys) {
+        StorageRoute current = route.get();
+        List<ObjectStorage> live = current.readOrder();
         Set<String> failed = new LinkedHashSet<>();
-        for (ObjectStorage storage : route.get().deletionOrder()) {
-            failed.addAll(storage.deleteAll(keys));
+        int keptInOldCopies = 0;
+        for (ObjectStorage storage : current.deletionOrder()) {
+            Set<String> notDeleted = storage.deleteAll(keys);
+            if (live.contains(storage)) {
+                failed.addAll(notDeleted);
+            } else {
+                keptInOldCopies += notDeleted.size();
+            }
         }
         keys.forEach(locatedHolders::invalidate);
+        if (keptInOldCopies > 0) {
+            log.warn("{} file(s) could not be deleted from an old copy of the uploaded files; Remove old copies deletes them",
+                keptInOldCopies);
+        }
         return failed;
     }
 
@@ -135,11 +155,19 @@ public class SwitchableObjectStorage implements ObjectStorage, StorageLocation {
     }
 
     @Override
-    public void writeOwnershipMarker(String namespace, String owner) {
-        route.get().writeTarget().writeOwnershipMarker(namespace, owner);
+    public boolean createOwnershipMarker(String namespace, String owner) {
+        return route.get().writeTarget().createOwnershipMarker(namespace, owner);
     }
 
-    private ObjectStorage holderOf(String key) {
+    @Override
+    public ServedObject serve(String key) {
+        if (!StorageFolders.servedByStorageUrl(key)) {
+            return new ServedObject.Missing();
+        }
+        return holderOf(key).serve(key);
+    }
+
+    ObjectStorage holderOf(String key) {
         List<ObjectStorage> readOrder = route.get().readOrder();
         ObjectStorage last = readOrder.getLast();
         if (readOrder.size() == 1) {

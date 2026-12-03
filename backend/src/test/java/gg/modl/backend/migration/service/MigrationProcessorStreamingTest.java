@@ -247,6 +247,62 @@ class MigrationProcessorStreamingTest {
     }
 
     @Test
+    void aLongFailureReasonIsPassedWholeSoOnlyTheEndingCapsItOnACodePoint() throws Exception {
+        Path file = players(1);
+        String detail = "x".repeat(880) + "😀" + "y".repeat(200);
+        when(processingJobs.shouldContinue(JOB_ID)).thenReturn(true);
+        when(importRepository.importBatch(anyList(), eq(NOW), eq(ImportedAddressRetention.KEPT))).thenThrow(new IllegalStateException(detail));
+
+        processor.processFile(server, JOB_ID, file);
+
+        verify(processingJobs).fail(eq(JOB_ID), eq(ImportEnding.IMPORT_FAILED), eq("Migration failed: " + detail),
+            any(ImportedCounts.class));
+    }
+
+    @Test
+    void aDeclaredCountAfterThePlayersIsCheckedToo() throws Exception {
+        Path file = Files.writeString(directory.resolve("late-metadata.json"),
+            "{\"players\":[{\"minecraftUuid\":\"" + FIRST_UUID + "\"}],\"metadata\":{\"playerCount\":-5}}");
+        when(processingJobs.shouldContinue(JOB_ID)).thenReturn(true);
+
+        processor.processFile(server, JOB_ID, file);
+
+        verify(processingJobs).fail(eq(JOB_ID), eq(ImportEnding.INVALID_FILE), eq("Players array cannot be empty"),
+            any(ImportedCounts.class));
+        verify(processingJobs, never()).complete(any(), anyString(), any());
+    }
+
+    @Test
+    void aSecondPlayersArrayIsRefusedWithoutImportingIt() throws Exception {
+        Path file = Files.writeString(directory.resolve("two-arrays.json"),
+            "{\"players\":[{\"minecraftUuid\":\"" + FIRST_UUID + "\"}],\"players\":[{\"minecraftUuid\":\"" + SECOND_UUID + "\"}]}");
+        when(processingJobs.shouldContinue(JOB_ID)).thenReturn(true);
+
+        processor.processFile(server, JOB_ID, file);
+
+        verify(processingJobs).fail(eq(JOB_ID), eq(ImportEnding.INVALID_FILE), eq("Duplicate 'players' field"),
+            any(ImportedCounts.class));
+        ArgumentCaptor<List<Player>> imported = ArgumentCaptor.captor();
+        verify(importRepository).importBatch(imported.capture(), eq(NOW), eq(ImportedAddressRetention.KEPT));
+        assertEquals(List.of(FIRST_UUID),
+            imported.getValue().stream().map(player -> player.getMinecraftUuid().toString()).toList());
+    }
+
+    @Test
+    void aSecondMetadataFieldIsRefused() throws Exception {
+        Path file = Files.writeString(directory.resolve("two-metadata.json"),
+            "{\"metadata\":{\"playerCount\":1},\"metadata\":{\"playerCount\":1},\"players\":[{\"minecraftUuid\":\""
+                + FIRST_UUID + "\"}]}");
+        when(processingJobs.shouldContinue(JOB_ID)).thenReturn(true);
+
+        processor.processFile(server, JOB_ID, file);
+
+        verify(processingJobs).fail(eq(JOB_ID), eq(ImportEnding.INVALID_FILE), eq("Duplicate 'metadata' field"),
+            any(ImportedCounts.class));
+        verifyNoInteractions(importRepository);
+    }
+
+    @Test
     void aShutdownKeepsTheFileForTheNextBoot() throws Exception {
         Path file = players(1_200);
         when(processingJobs.shouldContinue(JOB_ID)).thenReturn(true, true, false);

@@ -203,14 +203,27 @@ class StorageReclamationServiceTest {
     }
 
     @Test
-    void settlingStopsWhenEveryLapsedReservationMustBeRetained() {
+    void retainedReservationsDoNotHoldBackTheLapsedReservationsBehindThem() {
         ObjectStorage storage = mock(ObjectStorage.class);
-        List<String> keys = IntStream.range(0, StorageReclamationService.BATCH_SIZE).mapToObj(index -> "modl_instance/" + index).toList();
-        when(reservationRepository.findSettleableKeys(any(Instant.class), anyInt())).thenReturn(keys);
-        when(storageDeletionService.settle(eq(server), any())).thenReturn(StorageDeletionService.SettleOutcome.RETAINED);
+        int failing = StorageReclamationService.BATCH_SIZE;
+        List<String> lapsed = new ArrayList<>(IntStream.range(0, failing + 3)
+            .mapToObj(index -> String.format(Locale.ROOT, "modl_instance/%04d", index))
+            .toList());
+        Set<String> undeletable = Set.copyOf(lapsed.subList(0, failing));
+        List<String> attempted = new ArrayList<>();
+        when(reservationRepository.findSettleableKeys(eq(NOW), anyInt()))
+            .thenAnswer(invocation -> List.copyOf(lapsed.subList(0, Math.min(invocation.<Integer>getArgument(1), lapsed.size()))));
+        when(storageDeletionService.settle(eq(server), any())).thenAnswer(invocation -> {
+            String key = invocation.getArgument(1);
+            attempted.add(key);
+            lapsed.remove(key);
+            return undeletable.contains(key)
+                ? StorageDeletionService.SettleOutcome.RETAINED
+                : StorageDeletionService.SettleOutcome.ABANDONED;
+        });
 
-        assertThat(service(storage).settleLapsedReservations(server)).isZero();
-        verify(reservationRepository, times(1)).findSettleableKeys(any(Instant.class), anyInt());
+        assertThat(service(storage).settleLapsedReservations(server)).isEqualTo(3);
+        assertThat(attempted).hasSize(failing + 3).doesNotHaveDuplicates();
     }
 
     private StorageReclamationService service(ObjectStorage storage) {

@@ -84,19 +84,19 @@ public class ImportRecovery {
     }
 
     private void expire(ImportJob job) {
-        worker.cancel(job.id());
         unitOfWork.write(() -> {
             stateRepository.find()
                 .filter(stored -> stored.job().id().equals(job.id()) && stored.job().status() == job.status())
                 .ifPresent(stored -> {
                     stateRepository.deleteAll();
                     unitOfWork.afterCommit(() -> {
+                        worker.cancel(job.id());
                         files.delete(job.id());
                         session.forget();
+                        log.info("Removed an unconfirmed import from modl.gg after {} hours", UNCONFIRMED_LIFETIME.toHours());
                     });
                 });
         });
-        log.info("Removed an unconfirmed import from modl.gg after {} hours", UNCONFIRMED_LIFETIME.toHours());
     }
 
     private void deleteForeignArchives(Optional<ImportJob> current) {

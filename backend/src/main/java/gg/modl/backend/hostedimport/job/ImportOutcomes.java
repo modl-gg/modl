@@ -2,11 +2,13 @@ package gg.modl.backend.hostedimport.job;
 
 import gg.modl.backend.database.ConstraintViolations;
 import gg.modl.backend.hostedimport.intake.ImportArchiveFiles;
+import gg.modl.backend.hostedimport.intake.RetryPause;
 import gg.modl.backend.hostedimport.model.ImportFailure;
 import gg.modl.backend.hostedimport.model.ImportReason;
 import gg.modl.backend.hostedimport.model.ImportStatus;
 import java.time.Clock;
-import java.util.concurrent.TimeUnit;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.function.BooleanSupplier;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -16,14 +18,66 @@ import org.springframework.stereotype.Component;
 @Component
 @RequiredArgsConstructor
 public class ImportOutcomes {
-    private static final long RETRY_SECONDS = 15;
+    static final Duration RETRY_DELAY = Duration.ofSeconds(15);
+    static final Duration TRANSIENT_LIMIT = Duration.ofHours(1);
 
     private final ImportStates states;
     private final ConstraintViolations violations;
     private final ImportArchiveFiles files;
     private final ArchiveSession session;
     private final ImportNotices notices;
+    private final RetryPause retryPause;
     private final Clock clock;
+
+    public void retryWhileTransient(String importId, ImportStatus during, BooleanSupplier stopRequested, Runnable attempt) {
+        ImportReason waitingFor = null;
+        Instant givesUpAt = null;
+        while (!stopRequested.getAsBoolean()) {
+            try {
+                attempt.run();
+                return;
+            } catch (RuntimeException failure) {
+                ImportReason reason = classify(failure);
+                if (failure instanceof ImportFailure || !isTransient(reason)) {
+                    failed(importId, during, failure, stopRequested);
+                    return;
+                }
+                Instant now = clock.instant();
+                if (givesUpAt == null) {
+                    givesUpAt = now.plus(TRANSIENT_LIMIT);
+                    announceWaiting(reason);
+                } else if (!now.isBefore(givesUpAt)) {
+                    failed(importId, during, new ImportFailure(reason), stopRequested);
+                    return;
+                }
+                if (reason != waitingFor) {
+                    waitingFor = reason;
+                    recordWaiting(importId, during, reason, now);
+                }
+                if (!waitBeforeRetry(stopRequested)) {
+                    return;
+                }
+            }
+        }
+    }
+
+    private void announceWaiting(ImportReason reason) {
+        log.warn("The import from modl.gg met {} and retries every {} seconds for up to {} minutes", reason,
+            RETRY_DELAY.toSeconds(), TRANSIENT_LIMIT.toMinutes());
+        notices.waiting(reason, TRANSIENT_LIMIT);
+    }
+
+    private void recordWaiting(String importId, ImportStatus during, ImportReason reason, Instant now) {
+        try {
+            states.transition(importId, during, job -> job.withReason(reason).withUpdatedAt(now));
+        } catch (RuntimeException failure) {
+            log.debug("The import from modl.gg could not record that it is waiting", failure);
+        }
+    }
+
+    private static boolean isTransient(ImportReason reason) {
+        return reason == ImportReason.DATABASE_UNAVAILABLE || reason == ImportReason.DISK_SPACE;
+    }
 
     public void failed(String importId, ImportStatus during, Throwable failure, BooleanSupplier stopRequested) {
         if (stopRequested.getAsBoolean()) {
@@ -81,20 +135,27 @@ public class ImportOutcomes {
         return ImportReason.UNEXPECTED;
     }
 
-    private static void recordUntilStored(BooleanSupplier stopRequested, Runnable record) {
+    private void recordUntilStored(BooleanSupplier stopRequested, Runnable record) {
         while (!stopRequested.getAsBoolean()) {
             try {
                 record.run();
                 return;
             } catch (RuntimeException failure) {
                 logWithoutContent(failure);
-                try {
-                    TimeUnit.SECONDS.sleep(RETRY_SECONDS);
-                } catch (InterruptedException e) {
-                    Thread.currentThread().interrupt();
+                if (!waitBeforeRetry(stopRequested)) {
                     return;
                 }
             }
+        }
+    }
+
+    private boolean waitBeforeRetry(BooleanSupplier stopRequested) {
+        try {
+            retryPause.pause(RETRY_DELAY, stopRequested);
+            return !stopRequested.getAsBoolean();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return false;
         }
     }
 

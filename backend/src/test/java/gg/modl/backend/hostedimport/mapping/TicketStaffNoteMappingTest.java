@@ -34,6 +34,19 @@ class TicketStaffNoteMappingTest {
         assertThat(ticket.getNotes().get(1).getIssuerName()).isEqualTo("Mod");
     }
 
+    @Test
+    void aStaffReplyStoredWithTheLegacyCloseTypeIsImportedAsAStaffReply() throws IOException {
+        Ticket ticket = map("{\"_id\":\"SUPPORT-2\",\"type\":\"support\",\"created\":{\"$date\":\"2026-01-01T00:00:00Z\"},"
+            + "\"replies\":["
+            + "{\"_id\":\"r1\",\"name\":\"Mod\",\"content\":\"punished\",\"type\":\"reply\",\"staff\":true,"
+            + "\"created\":{\"$date\":\"2026-01-01T00:01:00Z\"}},"
+            + "{\"_id\":\"r2\",\"name\":\"Player\",\"content\":\"thanks\",\"type\":\"reply\","
+            + "\"created\":{\"$date\":\"2026-01-01T00:02:00Z\"}}]}");
+
+        assertThat(ticket.getReplies()).extracting(TicketReply::getType).containsExactly("staff", "reply");
+        assertThat(ticket.getReplies()).extracting(TicketReply::isStaff).containsExactly(true, false);
+    }
+
     private Ticket map(String json) throws IOException {
         ArchiveIndex index = ImportTestContexts.index(new HostedArchiveFixture(), directory);
         return new TicketMapper(ImportTestContexts.context(index), id -> "/replays/" + id, ticket -> "key")

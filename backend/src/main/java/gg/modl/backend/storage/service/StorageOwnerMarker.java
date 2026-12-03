@@ -23,11 +23,17 @@ public class StorageOwnerMarker {
 
     public Verdict claim(ObjectStorage storage) {
         Verdict verdict = inspect(storage);
-        if (verdict.isUnclaimed()) {
-            storage.writeOwnershipMarker(StorageNamespace.NAME, ownerId());
+        if (!verdict.isUnclaimed()) {
+            return verdict;
+        }
+        if (storage.createOwnershipMarker(StorageNamespace.NAME, ownerId())) {
             return Verdict.owned();
         }
-        return verdict;
+        Verdict settled = inspect(storage);
+        return settled.isUnclaimed()
+            ? Verdict.refused("the ownership marker " + OwnershipMarker.key(StorageNamespace.NAME)
+                + " changed while this installation claimed it")
+            : settled;
     }
 
     public Verdict inspect(ObjectStorage storage) {
@@ -49,7 +55,7 @@ public class StorageOwnerMarker {
 
     private static boolean hasObjects(ObjectStorage storage) {
         try (Stream<ListedObject> objects = storage.list(StorageNamespace.KEY_PREFIX)) {
-            return objects.findAny().isPresent();
+            return objects.anyMatch(object -> !object.key().startsWith(StorageNamespace.CONNECTION_PROBE_PREFIX));
         }
     }
 

@@ -82,7 +82,7 @@ public class JooqStorageTransferRepository implements StorageTransferRepository 
         row.setCopiedBytes(counts.copiedBytes());
         row.setSkippedObjects(counts.skippedObjects());
         row.setFailedObjects(counts.failedObjects());
-        row.setLastError(transfer.lastError());
+        row.setLastError(TextLimits.requireIfPresent(STORAGE_TRANSFERS.LAST_ERROR, transfer.lastError()));
         row.setStartedAt(transfer.startedAt());
         row.setUpdatedAt(transfer.updatedAt());
         row.setFinishedAt(transfer.finishedAt());

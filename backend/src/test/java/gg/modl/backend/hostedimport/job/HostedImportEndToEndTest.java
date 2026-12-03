@@ -57,6 +57,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
@@ -98,6 +99,33 @@ class HostedImportEndToEndTest {
         assertThat(killed.counts()).isEqualTo(uninterrupted.counts());
         assertThat(killed.issueCounts()).isEqualTo(uninterrupted.issueCounts());
         killed.tables().forEach((table, rows) -> assertThat(rows).as(table).isEqualTo(uninterrupted.tables().get(table)));
+    }
+
+    @SqlContractTest
+    void aLiveTicketThatTakesAnArchivedIdAfterBeginLeavesPunishmentsLinkedToTheArchivedTicket(DialectTarget target) throws Exception {
+        Path archive = EndToEndArchive.write(directory.resolve("archive"));
+        try (Installation installation = new Installation(target, directory.resolve("collision"))) {
+            installation.uploadAndVerify(archive);
+            installation.killer().arm();
+            installation.confirm();
+            while (true) {
+                assertThat(installation.awaitKillOrCompletion()).isTrue();
+                if (installation.job().phase().compareTo(ImportPhase.BEGIN) > 0) {
+                    break;
+                }
+                installation.killer().newLife();
+                installation.resumeInPlace();
+            }
+            assertThat(installation.job().phase().compareTo(ImportPhase.TICKETS)).isNegative();
+            installation.insertLiveTicket(EndToEndArchive.TICKET);
+            installation.killer().disarm();
+            installation.resumeInPlace();
+            assertThat(installation.awaitKillOrCompletion()).isFalse();
+
+            List<String> archivedTicketIds = installation.ticketIdsWithSubject("A bug");
+            assertThat(archivedTicketIds).singleElement().isNotEqualTo(EndToEndArchive.TICKET);
+            assertThat(installation.punishmentTicketIds()).containsExactlyElementsOf(archivedTicketIds);
+        }
     }
 
     private Outcome uninterruptedImport(DialectTarget target, Path archive) throws Exception {
@@ -192,6 +220,10 @@ class HostedImportEndToEndTest {
 
         private void arm() {
             armed = true;
+        }
+
+        private void disarm() {
+            armed = false;
         }
 
         private void newLife() {
@@ -336,6 +368,31 @@ class HostedImportEndToEndTest {
             }
             return new Outcome(tally.counts(), issueCounts, bean(UnitOfWork.class).read(this::importedTables),
                 server().getServerName(), killer.kills());
+        }
+
+        private void insertLiveTicket(String id) {
+            Instant now = Instant.now();
+            bean(UnitOfWork.class).write(() -> {
+                bean(DSLContext.class).insertInto(TICKETS)
+                    .set(TICKETS.ID, id)
+                    .set(TICKETS.TYPE, "bug")
+                    .set(TICKETS.STATUS, "open")
+                    .set(TICKETS.SUBJECT, "A live report")
+                    .set(TICKETS.PUBLIC_ACCESS_KEY, "live-key")
+                    .set(TICKETS.CREATED_AT, now)
+                    .set(TICKETS.UPDATED_AT, now)
+                    .execute();
+            });
+        }
+
+        private List<String> ticketIdsWithSubject(String subject) {
+            return bean(UnitOfWork.class).read(() -> bean(DSLContext.class).select(TICKETS.ID).from(TICKETS)
+                .where(TICKETS.SUBJECT.eq(subject)).fetch(TICKETS.ID));
+        }
+
+        private List<String> punishmentTicketIds() {
+            return bean(UnitOfWork.class).read(() -> bean(DSLContext.class).select(PUNISHMENT_TICKETS.TICKET_ID).from(PUNISHMENT_TICKETS)
+                .fetch(PUNISHMENT_TICKETS.TICKET_ID));
         }
 
         private void awaitArchiveRemoved() throws InterruptedException {

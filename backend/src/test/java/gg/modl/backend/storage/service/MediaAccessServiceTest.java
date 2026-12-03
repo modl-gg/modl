@@ -1,9 +1,14 @@
 package gg.modl.backend.storage.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import gg.modl.backend.infrastructure.exception.ForbiddenException;
+import gg.modl.backend.infrastructure.exception.ResourceNotFoundException;
 import gg.modl.backend.infrastructure.util.IdGenerator;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.support.TestServers;
@@ -35,18 +40,32 @@ class MediaAccessServiceTest {
 
     @Test
     void uploadsWithoutTheKeyAreDeniedBeforeTheRecordTypeIsRevealed() {
-        MediaAccessService.AccessResult asTicket = service.validatePublicUploadAccess(server, "ticket", "APPEAL-100001", null);
-        MediaAccessService.AccessResult asAppeal = service.validatePublicUploadAccess(server, "appeal", "APPEAL-100001", null);
+        ForbiddenException asTicket = denial("ticket", null);
+        ForbiddenException asAppeal = denial("appeal", null);
 
-        assertThat(asTicket.status()).isEqualTo(MediaAccessService.AccessStatus.DENIED);
-        assertThat(asTicket.error()).isEqualTo(asAppeal.error());
-        assertThat(asTicket.error()).doesNotContain("appeal");
+        assertThat(asTicket.getMachineCode()).isEqualTo(MediaAccessService.ACCESS_DENIED_CODE);
+        assertThat(asTicket.getMessage()).isEqualTo(asAppeal.getMessage());
+        assertThat(asTicket.getMessage()).doesNotContain("appeal");
     }
 
     @Test
     void keyHoldersGetTheTypeCheck() {
-        assertThat(service.validatePublicUploadAccess(server, "appeal", "APPEAL-100001", ACCESS_KEY).isAllowed()).isTrue();
-        assertThat(service.validatePublicUploadAccess(server, "ticket", "APPEAL-100001", ACCESS_KEY).error())
-            .isEqualTo("Appeal uploads must use uploadType=appeal");
+        assertThatCode(() -> service.requirePublicUploadAccess(server, "appeal", "APPEAL-100001", ACCESS_KEY))
+            .doesNotThrowAnyException();
+        assertThat(denial("ticket", ACCESS_KEY).getMessage()).isEqualTo("Appeal uploads must use uploadType=appeal");
+    }
+
+    @Test
+    void anUnknownRecordIsNotFound() {
+        when(ticketService.getTicketRaw(server, "SUPPORT-404")).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.requirePublicUploadAccess(server, "ticket", "SUPPORT-404", ACCESS_KEY))
+            .isInstanceOfSatisfying(ResourceNotFoundException.class, refused ->
+                assertThat(refused.getMachineCode()).isEqualTo(MediaAccessService.RECORD_NOT_FOUND_CODE));
+    }
+
+    private ForbiddenException denial(String uploadType, String accessKey) {
+        return assertThrows(ForbiddenException.class,
+            () -> service.requirePublicUploadAccess(server, uploadType, "APPEAL-100001", accessKey));
     }
 }

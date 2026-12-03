@@ -1,8 +1,7 @@
 package gg.modl.backend.storage.s3;
 
+import gg.modl.backend.infrastructure.web.HttpOrigin;
 import gg.modl.backend.storage.StorageProperties;
-import java.net.URI;
-import java.net.URISyntaxException;
 import java.util.LinkedHashSet;
 import java.util.Optional;
 import java.util.Set;
@@ -26,16 +25,6 @@ public final class S3Origins {
     }
 
     public static Optional<String> originOf(String url) {
-        try {
-            URI uri = new URI(url);
-            boolean webOrigin = uri.getHost() != null && ("https".equals(uri.getScheme()) || "http".equals(uri.getScheme()));
-            if (!webOrigin) {
-                return Optional.empty();
-            }
-            String port = uri.getPort() < 0 ? "" : ":" + uri.getPort();
-            return Optional.of(uri.getScheme() + "://" + uri.getHost() + port);
-        } catch (URISyntaxException e) {
-            return Optional.empty();
-        }
+        return HttpOrigin.parse(url).map(HttpOrigin::value);
     }
 }

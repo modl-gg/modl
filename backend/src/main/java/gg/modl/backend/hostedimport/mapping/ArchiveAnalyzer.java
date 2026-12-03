@@ -13,8 +13,8 @@ import gg.modl.backend.hostedimport.model.ImportSubject;
 import gg.modl.backend.hostedimport.model.IssueCode;
 import gg.modl.backend.hostedimport.model.IssueLog;
 import gg.modl.backend.hostedimport.storage.ImportedKeyPlan;
-import gg.modl.backend.log.service.CredentialCommandRedactor;
 import gg.modl.backend.player.data.punishment.PunishmentModificationType;
+import gg.modl.redaction.CredentialCommandRedactor;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.time.Duration;
@@ -221,7 +221,7 @@ public final class ArchiveAnalyzer {
     private void command(ArchiveDocument document) {
         logTime(commandAges, document, ImportSubject.COMMAND_LOGS);
         String command = document.string("command");
-        if (command != null && !CredentialCommandRedactor.redact(command).equals(command)) {
+        if (command != null && !CredentialCommandRedactor.builtIn().redact(command).equals(command)) {
             issues.report(IssueCode.COMMAND_REDACTED, "");
         }
     }

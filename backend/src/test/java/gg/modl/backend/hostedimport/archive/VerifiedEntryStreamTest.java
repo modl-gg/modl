@@ -38,4 +38,16 @@ class VerifiedEntryStreamTest {
             assertThat(stream.integrityFailureOr(unexpected)).isSameAs(unexpected);
         }
     }
+
+    @Test
+    void skippingANonPositiveCountSkipsNothing() throws IOException {
+        try (VerifiedEntryStream stream = new VerifiedEntryStream(new ByteArrayInputStream(ENTRY), ENTRY.length,
+            HostedArchiveFixture.sha256(ENTRY))) {
+            assertThat(stream.skip(-1)).isZero();
+            assertThat(stream.skip(0)).isZero();
+            assertThat(stream.bytesRead()).isZero();
+            assertThat(stream.skip(4)).isEqualTo(4);
+            assertThat(stream.bytesRead()).isEqualTo(4);
+        }
+    }
 }

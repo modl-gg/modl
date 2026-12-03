@@ -35,11 +35,13 @@ final class StorageTransferJob {
     private final Clock clock;
     private final BooleanSupplier stopped;
     private final Sleeper sleeper;
+    private final Settlement settlement;
     private StorageTransfer transfer;
     private @Nullable Instant lastSaved;
+    private long savedHandled;
 
     StorageTransferJob(StorageRoute.Migrating route, StorageTransfer transfer, StorageTransferRepository transfers,
-                       PreSwitchUploads uploads, Clock clock, BooleanSupplier stopped, Sleeper sleeper) {
+                       PreSwitchUploads uploads, Clock clock, BooleanSupplier stopped, Sleeper sleeper, Settlement settlement) {
         this.route = route;
         this.transfer = transfer;
         this.transfers = transfers;
@@ -47,6 +49,7 @@ final class StorageTransferJob {
         this.clock = clock;
         this.stopped = stopped;
         this.sleeper = sleeper;
+        this.settlement = settlement;
     }
 
     Optional<StorageTransfer> run() throws InterruptedException {
@@ -77,7 +80,8 @@ final class StorageTransferJob {
                 return Optional.of(finish(StorageTransferState.FAILED));
             }
             if (lastPass) {
-                return Optional.of(finish(StorageTransferState.DONE));
+                transfer = settlement.settle(transfer.finished(StorageTransferState.DONE, clock.instant()));
+                return Optional.of(transfer);
             }
             waitForPreSwitchUploads(grantedBefore);
         }
@@ -165,7 +169,8 @@ final class StorageTransferJob {
 
     private void saveProgressIfDue(TransferCounts counts, @Nullable String error) {
         Instant now = clock.instant();
-        if (lastSaved == null || counts.handled() % PROGRESS_EVERY_OBJECTS == 0 || !now.isBefore(lastSaved.plus(PROGRESS_EVERY))) {
+        if (lastSaved == null || counts.handled() - savedHandled >= PROGRESS_EVERY_OBJECTS
+            || !now.isBefore(lastSaved.plus(PROGRESS_EVERY))) {
             transfer = transfer.progressed(counts, error, now);
             save();
         }
@@ -180,11 +185,17 @@ final class StorageTransferJob {
     private void save() {
         transfers.saveWhileRunning(transfer);
         lastSaved = clock.instant();
+        savedHandled = transfer.counts().handled();
     }
 
     @FunctionalInterface
     interface Sleeper {
         void sleep(Duration duration) throws InterruptedException;
+    }
+
+    @FunctionalInterface
+    interface Settlement {
+        StorageTransfer settle(StorageTransfer done);
     }
 
     private record CopyResult(Outcome outcome, long bytes, @Nullable String error, boolean stopsThePass) {

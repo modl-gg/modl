@@ -4,12 +4,17 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import gg.modl.backend.infrastructure.exception.ConflictException;
 import gg.modl.backend.infrastructure.logging.OperatorNotice;
 import gg.modl.backend.instance.InstanceTestKit;
+import gg.modl.backend.instance.PanelLocations;
 import gg.modl.backend.log.service.PanelActionAuditor;
 import gg.modl.backend.migration.service.ImportKind;
 import gg.modl.backend.migration.service.TestImports;
@@ -19,11 +24,18 @@ import gg.modl.backend.storage.StorageType;
 import gg.modl.backend.storage.repository.StorageReservationRepository;
 import gg.modl.backend.storage.s3.S3ConnectionResult;
 import gg.modl.backend.storage.s3.S3ConnectionTester;
+import gg.modl.backend.storage.s3.S3ObjectStorage;
+import gg.modl.backend.storage.s3.S3StorageFactory;
 import gg.modl.backend.storage.service.StorageOwnerMarker;
+import gg.modl.backend.support.MutableClock;
 import java.nio.file.Path;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.BooleanSupplier;
+import java.util.function.UnaryOperator;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -34,6 +46,9 @@ class StorageBackendServiceTest {
     private static final String OWNER = "owner@example.com";
     private static final StorageProperties.S3 BUCKET = new StorageProperties.S3("https://s3.invalid", "eu-1", "modl", "AKID",
         "secret", null);
+    private static final String FORMER_BASE = "https://cdn.example.com/media";
+    private static final Duration AWAIT = Duration.ofSeconds(10);
+    private static final Duration POLL = Duration.ofMillis(20);
 
     @TempDir
     Path dataDirectory;
@@ -47,13 +62,30 @@ class StorageBackendServiceTest {
     private StorageOwnerMarker ownerMarker;
     private final AtomicBoolean importRunning = new AtomicBoolean();
     private final AtomicBoolean databaseMoving = new AtomicBoolean();
+    private final AtomicBoolean failNextSettingsUpdate = new AtomicBoolean();
+    private final MutableClock backendsClock = new MutableClock(Instant.parse("2026-11-22T12:00:00Z"));
+    private final List<S3ObjectStorage> s3Clients = new CopyOnWriteArrayList<>();
+    private final OperatorNotice notice = mock(OperatorNotice.class);
+    private SwitchableObjectStorage storage;
     private StorageBackendService service;
 
     @BeforeEach
     void setUp() {
         kit = InstanceTestKit.startWithInjectedRetries(dataDirectory);
-        backends = new StorageBackends(StorageTestBackends.local(storageRoot), Clock.systemUTC());
-        settings = new StorageBackendSettingsStore(kit.documents(), kit.unitOfWork());
+        backends = new StorageBackends(StorageTestBackends.local(storageRoot), backendsClock, connection -> {
+            S3ObjectStorage client = spy(S3StorageFactory.create(connection, backendsClock));
+            s3Clients.add(client);
+            return client;
+        });
+        settings = new StorageBackendSettingsStore(kit.documents(), kit.unitOfWork()) {
+            @Override
+            StorageBackendSettings update(UnaryOperator<StorageBackendSettings> change) {
+                if (failNextSettingsUpdate.getAndSet(false)) {
+                    throw new IllegalStateException("database busy");
+                }
+                return super.update(change);
+            }
+        };
         transfers = new InMemoryStorageTransfers();
         ownerMarker = mock(StorageOwnerMarker.class);
         when(ownerMarker.claim(any())).thenReturn(new StorageOwnerMarker.Verdict(true, false, null));
@@ -79,6 +111,91 @@ class StorageBackendServiceTest {
                 assertThat(refused.getMessage()).contains("import"));
         assertThat(settings.current().migrationTarget()).isEmpty();
         assertThat(transfers.latest()).isEmpty();
+    }
+
+    @Test
+    void aRefusedMoveNeitherReachesNorClaimsTheTarget() {
+        settings.update(stored -> stored.withS3(BUCKET).migrating(StorageType.S3, StorageType.LOCAL).migrated(null));
+        S3ConnectionTester tester = mock(S3ConnectionTester.class);
+        service = service(tester);
+        importRunning.set(true);
+
+        assertThatThrownBy(() -> service.switchTo(kit.server(), OWNER, StorageType.S3))
+            .isInstanceOfSatisfying(ConflictException.class, refused ->
+                assertThat(refused.getMachineCode()).isEqualTo(StorageBackendService.IMPORT_RUNNING_CODE));
+        verifyNoInteractions(tester);
+        verify(ownerMarker, never()).claim(any());
+    }
+
+    @Test
+    void savingNewS3SettingsWhileLocalIsActiveClosesTheClientOfThePreviousSettings() {
+        settings.update(stored -> stored.withS3(BUCKET));
+        when(ownerMarker.claim(any())).thenReturn(new StorageOwnerMarker.Verdict(false, false, "another installation"));
+        service = service();
+        assertThatThrownBy(() -> service.switchTo(kit.server(), OWNER, StorageType.S3))
+            .isInstanceOfSatisfying(ConflictException.class, refused ->
+                assertThat(refused.getMachineCode()).isEqualTo(StorageBackendService.NOT_OWNED_CODE));
+        S3ObjectStorage refusedTarget = s3Clients.getFirst();
+
+        service.saveS3(kit.server(), OWNER, BUCKET.withSecretKey("rotated"));
+        backendsClock.advance(StorageBackends.RETIRED_CLIENT_GRACE);
+        backends.closeExpiredRetirements();
+
+        verify(refusedTarget).close();
+    }
+
+    @Test
+    void savingTheS3ConnectionKeepsThePreviousClientOpenForReadsInFlight() {
+        settings.update(stored -> stored.withS3(BUCKET).migrating(StorageType.LOCAL, StorageType.S3).migrated(null));
+        service = service();
+        S3ObjectStorage previous = s3Clients.getFirst();
+
+        service.saveS3(kit.server(), OWNER, BUCKET.withSecretKey("rotated"));
+        backends.closeExpiredRetirements();
+
+        assertThat(s3Clients).hasSize(2);
+        assertThat(storage.route().inUse()).doesNotContain(previous);
+        verify(previous, never()).close();
+
+        backendsClock.advance(StorageBackends.RETIRED_CLIENT_GRACE);
+        backends.closeExpiredRetirements();
+
+        verify(previous).close();
+    }
+
+    @Test
+    void aFailureWhileSettlingAFinishedMoveIsRecordedAndCanBeRetried() throws InterruptedException {
+        settings.update(stored -> stored.migrating(StorageType.LOCAL, StorageType.LOCAL));
+        transfers.insert(StorageTransfer.started("t-1", StorageType.LOCAL, StorageType.LOCAL, Instant.EPOCH));
+        service = service();
+        failNextSettingsUpdate.set(true);
+
+        service.retry(kit.server(), OWNER);
+        awaitTrue(() -> transfers.latest().filter(transfer -> transfer.state() == StorageTransferState.FAILED).isPresent());
+
+        verify(notice, timeout(AWAIT.toMillis())).publish("Moving the uploaded files to {} storage stopped. Open {} to retry.",
+            "local", PanelLocations.STORAGE);
+        assertThat(transfers.latest()).hasValueSatisfying(transfer ->
+            assertThat(transfer.lastError()).contains("database busy"));
+        assertThat(settings.current().migrationTarget()).isPresent();
+
+        retryOnceTheJobHasEnded();
+        awaitTrue(() -> storage.route() instanceof StorageRoute.Stable);
+
+        assertThat(settings.current().migrationTarget()).isEmpty();
+    }
+
+    @Test
+    void aFinishedCopyWhoseMoveDidNotSettleCanBeRetried() {
+        settings.update(stored -> stored.migrating(StorageType.LOCAL, StorageType.LOCAL));
+        StorageTransfer finished = StorageTransfer.started("t-1", StorageType.LOCAL, StorageType.LOCAL, Instant.EPOCH);
+        transfers.insert(finished);
+        transfers.save(finished.finished(StorageTransferState.DONE, Instant.EPOCH));
+        service = service();
+
+        StorageBackendView view = service.retry(kit.server(), OWNER);
+
+        assertThat(view.latestTransfer()).hasValueSatisfying(transfer -> assertThat(transfer.id()).isEqualTo("t-1"));
     }
 
     @Test
@@ -137,6 +254,35 @@ class StorageBackendServiceTest {
         verify(tester).test(elsewhere);
     }
 
+    @Test
+    void managedStorageKeepsServingThePanelChosenBucketAndFormerBases() {
+        settings.update(stored -> stored.withS3(BUCKET).migrating(StorageType.S3, StorageType.LOCAL).migrated(FORMER_BASE)
+            .migrating(StorageType.LOCAL, StorageType.S3).migrated(null));
+        service = service(mock(S3ConnectionTester.class), new StorageProperties(StorageType.LOCAL, null));
+
+        assertThat(service.origins()).contains("https://s3.invalid", "https://cdn.example.com");
+    }
+
+    @Test
+    void managedS3AddsItsOwnOriginsToTheStoredOnes() {
+        settings.update(stored -> stored.withS3(BUCKET).migrating(StorageType.S3, StorageType.LOCAL).migrated(FORMER_BASE));
+        StorageProperties.S3 managedBucket = new StorageProperties.S3("https://managed.invalid", "eu-1", "files", "AKID", "secret",
+            null);
+        service = service(mock(S3ConnectionTester.class), new StorageProperties(StorageType.S3, managedBucket));
+
+        assertThat(service.origins()).contains("https://managed.invalid", "https://cdn.example.com")
+            .doesNotContain("https://s3.invalid");
+    }
+
+    @Test
+    void unmanagedStorageServesTheStoredBucketAndFormerBases() {
+        settings.update(stored -> stored.withS3(BUCKET).migrating(StorageType.S3, StorageType.LOCAL).migrated(FORMER_BASE)
+            .migrating(StorageType.LOCAL, StorageType.S3).migrated(null));
+        service = service();
+
+        assertThat(service.origins()).containsExactly("https://s3.invalid", "https://cdn.example.com");
+    }
+
     private StorageBackendService service() {
         S3ConnectionTester tester = mock(S3ConnectionTester.class);
         when(tester.test(any())).thenReturn(new S3ConnectionResult(true, S3ConnectionResult.OK, ""));
@@ -144,11 +290,36 @@ class StorageBackendServiceTest {
     }
 
     private StorageBackendService service(S3ConnectionTester tester) {
-        StorageProperties environment = new StorageProperties(null, null);
-        SwitchableObjectStorage storage = new SwitchableObjectStorage(StorageRoutes.initial(environment, settings.current(), backends));
+        return service(tester, new StorageProperties(null, null));
+    }
+
+    private StorageBackendService service(S3ConnectionTester tester, StorageProperties environment) {
+        storage = new SwitchableObjectStorage(StorageRoutes.initial(environment, settings.current(), backends));
         return new StorageBackendService(environment, settings, backends, storage, transfers, mock(StorageReservationRepository.class),
             tester, ownerMarker, new OldCopyRemoval(ownerMarker),
             TestImports.running(() -> List.of(TestImports.of(ImportKind.HOSTED, importRunning::get))), new ImportExclusion(), databaseMoving::get, kit.unitOfWork(), mock(PanelActionAuditor.class),
-            mock(OperatorNotice.class), Clock.systemUTC());
+            notice, Clock.systemUTC());
+    }
+
+    private StorageBackendView retryOnceTheJobHasEnded() throws InterruptedException {
+        Instant deadline = Instant.now().plus(AWAIT);
+        while (true) {
+            try {
+                return service.retry(kit.server(), OWNER);
+            } catch (ConflictException refused) {
+                if (!StorageBackendService.NO_FAILED_TRANSFER_CODE.equals(refused.getMachineCode()) || Instant.now().isAfter(deadline)) {
+                    throw refused;
+                }
+                Thread.sleep(POLL.toMillis());
+            }
+        }
+    }
+
+    private static void awaitTrue(BooleanSupplier condition) throws InterruptedException {
+        Instant deadline = Instant.now().plus(AWAIT);
+        while (!condition.getAsBoolean()) {
+            assertThat(Instant.now()).as("waited for the file move").isBefore(deadline);
+            Thread.sleep(POLL.toMillis());
+        }
     }
 }

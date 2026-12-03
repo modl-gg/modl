@@ -114,6 +114,11 @@ public class JooqStorageFileRepository implements StorageFileRepository {
     }
 
     @Override
+    public PrefixUsage totalUsage() {
+        return StorageKeyQueries.usage(dsl, STORAGE_FILES.SIZE_BYTES, DSL.noCondition());
+    }
+
+    @Override
     public long sumTotalSize() {
         return StorageKeyQueries.sum(dsl, STORAGE_FILES.SIZE_BYTES, DSL.noCondition());
     }

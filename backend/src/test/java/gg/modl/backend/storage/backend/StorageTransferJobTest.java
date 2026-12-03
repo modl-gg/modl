@@ -50,7 +50,7 @@ class StorageTransferJobTest {
         transfers = new InMemoryStorageTransfers();
         put(source, A, "alpha");
         put(source, B, "beta");
-        source.writeOwnershipMarker(StorageNamespace.NAME, "owner");
+        source.createOwnershipMarker(StorageNamespace.NAME, "owner");
     }
 
     @Test
@@ -100,7 +100,7 @@ class StorageTransferJobTest {
             sleeps.add(duration);
             put(source, late, "late");
             clock.advance(duration);
-        }).run().orElseThrow();
+        }, this::settled).run().orElseThrow();
 
         assertThat(sleeps).containsExactly(StorageTransferJob.GRANTS_BEFORE_SWITCH);
         assertThat(done.state()).isEqualTo(StorageTransferState.DONE);
@@ -117,7 +117,7 @@ class StorageTransferJobTest {
         StorageTransfer done = new StorageTransferJob(route(), fresh, transfers, cutoff -> false, clock, () -> false, duration -> {
             put(source, late, "late");
             clock.advance(duration);
-        }).run().orElseThrow();
+        }, this::settled).run().orElseThrow();
 
         assertThat(done.counts().copiedObjects()).isEqualTo(3);
         assertThat(done.counts().skippedObjects()).isZero();
@@ -141,12 +141,33 @@ class StorageTransferJobTest {
             if (!clock.instant().isBefore(NOW.plus(Duration.ofMinutes(24))) && !source.exists(slow)) {
                 put(source, slow, "slow");
             }
-        }).run().orElseThrow();
+        }, this::settled).run().orElseThrow();
 
         assertThat(done.state()).isEqualTo(StorageTransferState.DONE);
         assertThat(read(target, slow)).isEqualTo("slow");
         assertThat(sleeps).contains(StorageTransferJob.UPLOAD_RECHECK);
         assertThat(asked).allSatisfy(cutoff -> assertThat(cutoff).isEqualTo(NOW.plus(StorageTransferJob.GRANTS_BEFORE_SWITCH)));
+    }
+
+    @Test
+    void aLaterPassOverFilesThatAlreadyArrivedDoesNotSaveProgressForEachFile() throws InterruptedException {
+        put(target, A, "alpha");
+        put(target, B, "beta");
+        for (int index = 0; index < 48; index++) {
+            String key = StorageNamespace.KEY_PREFIX + "tickets/T-" + index + "/file.txt";
+            put(source, key, "file");
+            put(target, key, "file");
+        }
+        StorageTransfer fresh = StorageTransfer.started("t-1", StorageType.LOCAL, StorageType.LOCAL, NOW);
+        transfers.insert(fresh);
+        AdvancingClock clock = new AdvancingClock(NOW);
+
+        StorageTransfer done = new StorageTransferJob(route(), fresh, transfers, cutoff -> false, clock, () -> false,
+            clock::advance, this::settled).run().orElseThrow();
+
+        assertThat(done.state()).isEqualTo(StorageTransferState.DONE);
+        assertThat(done.counts().skippedObjects()).isEqualTo(50);
+        assertThat(transfers.saves()).isEqualTo(5);
     }
 
     @Test
@@ -171,7 +192,7 @@ class StorageTransferJobTest {
         StorageRoute.Migrating deleting = new StorageRoute.Migrating(StorageType.LOCAL, deletingSource, StorageType.LOCAL, target);
 
         StorageTransfer done = new StorageTransferJob(deleting, startedLongAgo(), transfers, cutoff -> false, CLOCK, () -> false,
-            sleeps::add).run().orElseThrow();
+            sleeps::add, this::settled).run().orElseThrow();
 
         assertThat(done.state()).isEqualTo(StorageTransferState.DONE);
         assertThat(target.exists(A)).isFalse();
@@ -185,7 +206,7 @@ class StorageTransferJobTest {
         };
 
         StorageTransfer failed = new StorageTransferJob(route(), startedLongAgo(), transfers, unavailable, CLOCK, () -> false,
-            sleeps::add).run().orElseThrow();
+            sleeps::add, this::settled).run().orElseThrow();
 
         assertThat(failed.state()).isEqualTo(StorageTransferState.FAILED);
         assertThat(failed.lastError()).contains("database briefly unavailable");
@@ -210,6 +231,18 @@ class StorageTransferJobTest {
         assertThat(transfers.saves()).isEqualTo(savesBefore);
     }
 
+    @Test
+    void aMoveThatCannotSettleIsRecordedAsFailedSoItCanBeRetried() throws InterruptedException {
+        StorageTransfer failed = new StorageTransferJob(route(), startedLongAgo(), transfers, cutoff -> false, CLOCK, () -> false,
+            sleeps::add, done -> {
+                throw new IllegalStateException("settings could not be saved");
+            }).run().orElseThrow();
+
+        assertThat(failed.state()).isEqualTo(StorageTransferState.FAILED);
+        assertThat(failed.lastError()).contains("settings could not be saved");
+        assertThat(transfers.latest()).hasValueSatisfying(row -> assertThat(row.state()).isEqualTo(StorageTransferState.FAILED));
+    }
+
     private StorageTransfer startedLongAgo() {
         StorageTransfer transfer = StorageTransfer.started("t-1", StorageType.LOCAL, StorageType.LOCAL, NOW.minus(Duration.ofHours(1)));
         transfers.insert(transfer);
@@ -218,7 +251,12 @@ class StorageTransferJobTest {
 
     private Optional<StorageTransfer> run(StorageTransfer transfer, BooleanSupplier stopped)
         throws InterruptedException {
-        return new StorageTransferJob(route(), transfer, transfers, cutoff -> false, CLOCK, stopped, sleeps::add).run();
+        return new StorageTransferJob(route(), transfer, transfers, cutoff -> false, CLOCK, stopped, sleeps::add, this::settled).run();
+    }
+
+    private StorageTransfer settled(StorageTransfer done) {
+        transfers.saveWhileRunning(done);
+        return done;
     }
 
     private StorageRoute.Migrating route() {

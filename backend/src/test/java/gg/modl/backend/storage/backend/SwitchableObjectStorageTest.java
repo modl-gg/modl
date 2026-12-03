@@ -4,14 +4,24 @@ import static gg.modl.backend.storage.backend.StorageTestBackends.put;
 import static gg.modl.backend.storage.backend.StorageTestBackends.read;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import gg.modl.backend.storage.ListedObject;
+import gg.modl.backend.storage.ObjectStorage;
+import gg.modl.backend.storage.ServedObject;
 import gg.modl.backend.storage.StorageFolders;
 import gg.modl.backend.storage.StorageNamespace;
 import gg.modl.backend.storage.StorageType;
+import gg.modl.backend.storage.StoredObjectRoute;
 import gg.modl.backend.storage.local.LocalObjectStorage;
 import java.nio.file.Path;
+import java.util.Collection;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -54,6 +64,17 @@ class SwitchableObjectStorageTest {
         storage.use(new StorageRoute.Migrating(StorageType.LOCAL, source, StorageType.S3, target));
         assertThatThrownBy(() -> storage.publicUrl(replay)).isInstanceOf(IllegalArgumentException.class);
         assertThat(storage.publicUrl(NEW_KEY)).endsWith(NEW_KEY);
+    }
+
+    @Test
+    void aStoredReplayIsNeverServedAndOtherFilesAreServedFromTheirHolder() {
+        String replay = StorageNamespace.KEY_PREFIX + StorageFolders.REPLAYS + "/r1.modlreplay";
+        put(source, replay, "replay");
+
+        assertThat(storage.serve(replay)).isEqualTo(new ServedObject.Missing());
+        assertThat(storage.serve(OLD_KEY)).isInstanceOfSatisfying(ServedObject.LocalFile.class,
+            file -> assertThat(file.metadata().key()).isEqualTo(OLD_KEY));
+        assertThat(storage.serve(NEW_KEY)).isEqualTo(new ServedObject.Missing());
     }
 
     @Test
@@ -134,6 +155,46 @@ class SwitchableObjectStorageTest {
         assertThat(migrating.deletionOrder()).containsExactly(source, target);
         assertThat(new StorageRoute.Stable(StorageType.LOCAL, target, List.of(), List.of(source)).deletionOrder())
             .containsExactly(source, target);
+    }
+
+    @Test
+    void anOldCopyThatCannotDeleteDoesNotHoldBackTheDelete() {
+        ObjectStorage unreachable = mock(ObjectStorage.class);
+        when(unreachable.deleteAll(any())).thenAnswer(invocation -> Set.copyOf(invocation.<Collection<String>>getArgument(0)));
+        put(target, OLD_KEY, "copied");
+        storage.use(new StorageRoute.Stable(StorageType.LOCAL, target, List.of(), List.of(unreachable)));
+
+        assertThat(storage.deleteAll(List.of(OLD_KEY))).isEmpty();
+
+        verify(unreachable).deleteAll(List.of(OLD_KEY));
+        assertThat(target.exists(OLD_KEY)).isFalse();
+    }
+
+    @Test
+    void aLiveBackendThatCannotDeleteStillReportsTheFailure() {
+        ObjectStorage failing = mock(ObjectStorage.class);
+        when(failing.deleteAll(any())).thenAnswer(invocation -> Set.copyOf(invocation.<Collection<String>>getArgument(0)));
+        storage.use(new StorageRoute.Stable(StorageType.S3, failing, List.of(), List.of(source)));
+
+        assertThat(storage.deleteAll(List.of(OLD_KEY))).containsExactly(OLD_KEY);
+        assertThat(source.exists(OLD_KEY)).isFalse();
+    }
+
+    @Test
+    void everyBackendLinksThroughTheStorageRoute() {
+        ObjectStorage bucket = mock(ObjectStorage.class);
+        storage.use(new StorageRoute.Stable(StorageType.S3, bucket));
+
+        assertThat(storage.publicUrl(NEW_KEY)).isEqualTo(StoredObjectRoute.of(NEW_KEY));
+        assertThat(storage.keyFromPublicUrl(StoredObjectRoute.of(OLD_KEY))).contains(OLD_KEY);
+        verify(bucket, never()).publicUrl(any());
+    }
+
+    @Test
+    void theHolderIsNeverAnOldCopy() {
+        storage.use(new StorageRoute.Stable(StorageType.LOCAL, target, List.of(), List.of(source)));
+
+        assertThat(storage.holderOf(OLD_KEY)).isSameAs(target);
     }
 
     @Test

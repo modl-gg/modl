@@ -79,9 +79,10 @@ public class StorageUsageReport {
             grouped = grouped.plus(usage);
             groups.add(new StorageUsage.GroupUsage(group, usage.files(), usage.bytes()));
         }
-        long used = storageFileRepository.sumTotalSize();
-        groups.add(new StorageUsage.GroupUsage(StorageUsageGroup.OTHER, 0L, Math.max(0L, used - grouped.bytes())));
-        return new Snapshot(List.copyOf(groups), used, now);
+        PrefixUsage total = storageFileRepository.totalUsage();
+        groups.add(new StorageUsage.GroupUsage(StorageUsageGroup.OTHER,
+            Math.max(0L, total.files() - grouped.files()), Math.max(0L, total.bytes() - grouped.bytes())));
+        return new Snapshot(List.copyOf(groups), total.bytes(), now);
     }
 
     private long capacity(StorageType active, long used) {

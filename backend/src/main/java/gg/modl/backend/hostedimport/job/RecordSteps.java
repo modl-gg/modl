@@ -2,7 +2,6 @@ package gg.modl.backend.hostedimport.job;
 
 import gg.modl.backend.hostedimport.archive.ArchiveDocument;
 import gg.modl.backend.hostedimport.mapping.ArchiveCollection;
-import gg.modl.backend.hostedimport.mapping.ArchiveIndex;
 import gg.modl.backend.hostedimport.mapping.LogMapper;
 import gg.modl.backend.hostedimport.mapping.LogMapper.PendingAudit;
 import gg.modl.backend.hostedimport.mapping.LogMapper.PendingPlayerLog;
@@ -12,6 +11,7 @@ import gg.modl.backend.hostedimport.mapping.ReplayMapper;
 import gg.modl.backend.hostedimport.mapping.TicketMapper;
 import gg.modl.backend.hostedimport.mapping.TicketMapper.SourcedTicket;
 import gg.modl.backend.hostedimport.mapping.ImportedIds.IdKind;
+import gg.modl.backend.hostedimport.model.ImportChoices;
 import gg.modl.backend.hostedimport.model.ImportPhase;
 import gg.modl.backend.hostedimport.model.ImportSubject;
 import gg.modl.backend.hostedimport.model.IssueCode;
@@ -68,9 +68,9 @@ public class RecordSteps {
 
     List<PhaseStep> steps() {
         return List.of(
+            step(ImportPhase.TICKETS, ArchiveCollection.TICKETS, this::tickets),
             step(ImportPhase.PLAYERS, ArchiveCollection.PLAYERS, this::players),
             step(ImportPhase.LINKS, ArchiveCollection.PLAYERS, this::links),
-            step(ImportPhase.TICKETS, ArchiveCollection.TICKETS, this::tickets),
             step(ImportPhase.REPLAYS, ArchiveCollection.REPLAYS, this::replays),
             step(ImportPhase.CHAT_LOGS, ArchiveCollection.CHAT_LOGS, this::chatLogs),
             step(ImportPhase.COMMAND_LOGS, ArchiveCollection.COMMAND_LOGS, this::commandLogs),
@@ -85,8 +85,8 @@ public class RecordSteps {
             }
 
             @Override
-            public long total(ArchiveIndex index) {
-                return index.documents(collection);
+            public long total(ImportPlan plan, ImportChoices choices) {
+                return plan.context().index().documents(collection);
             }
 
             @Override
@@ -197,7 +197,7 @@ public class RecordSteps {
                 run.issues().report(IssueCode.ID_ALIASED, sourced.sourceId());
                 aliased = true;
             } else {
-                run.issues().report(IssueCode.RECORD_REJECTED, alias);
+                run.issues().rejected(ImportSubject.TICKETS, alias);
             }
         }
         if (aliased) {
