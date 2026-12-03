@@ -76,14 +76,6 @@ public class NetworkHub {
     private final ServerKeyCache serverKeys;
     private final FeatureSettingsSource featureSettings;
     private final Clock clock;
-    private final RateBuckets memberActionRate;
-    private final RateBuckets proxyCommandRate;
-    private final RateBuckets captureRequestRate;
-    private final RateBuckets hostedPlayersRate;
-    private final RateBuckets moderationStateRate;
-    private final RateBuckets forwardedActionRate;
-    private final RateBuckets proxyServersRate;
-    private final RateBuckets featureStatusRate;
     private final AtomicBoolean rosterChanged = new AtomicBoolean();
     private final Object featureSettingsLock = new Object();
     private @Nullable FeatureSettingsEvent latestFeatureSettings;
@@ -101,14 +93,6 @@ public class NetworkHub {
         this.serverKeys = serverKeys;
         this.featureSettings = featureSettings;
         this.clock = clock;
-        this.memberActionRate = new RateBuckets(NetworkLimits.MEMBER_ACTIONS_PER_SECOND, clock);
-        this.proxyCommandRate = new RateBuckets(NetworkLimits.PROXY_COMMANDS_PER_SECOND, clock);
-        this.captureRequestRate = new RateBuckets(NetworkLimits.CAPTURE_REQUESTS_PER_SECOND, clock);
-        this.hostedPlayersRate = new RateBuckets(NetworkLimits.HOSTED_PLAYER_EVENTS_PER_SECOND, clock);
-        this.forwardedActionRate = new RateBuckets(NetworkLimits.FORWARDED_ACTIONS_PER_CORE_PER_SECOND, clock);
-        this.moderationStateRate = new RateBuckets(NetworkLimits.MODERATION_STATES_PER_SECOND, clock);
-        this.proxyServersRate = new RateBuckets(NetworkLimits.PROXY_SERVER_REPORTS_PER_SECOND, clock);
-        this.featureStatusRate = new RateBuckets(NetworkLimits.FEATURE_STATUS_REPORTS_PER_SECOND, clock);
     }
 
     public static boolean handles(PayloadCase payloadCase) {
@@ -116,7 +100,7 @@ public class NetworkHub {
     }
 
     public Admission admit(WebSocketSession socket, RealtimeConnectionState state, RealtimePrincipal principal) {
-        NetworkSession session = new NetworkSession(socket, state, principal, clock.instant());
+        NetworkSession session = new NetworkSession(socket, state, principal, clock);
         NetworkSessionRegistry.Registration registration = registry.register(session);
         if (!registration.admitted()) {
             log.warn("Refused a network connection from {}: the network already has its maximum of servers", session.name());
@@ -140,7 +124,9 @@ public class NetworkHub {
             session.welcome();
             publishFeatureSettings(currentFeatureSettings(), () -> List.of(session));
             if (session.isCore()) {
-                retireSources(moderationStates.coreJoined(session.instanceId(), session.coreIdentity(), session.connectionId()));
+                registry.whileRegistered(session.connectionId(),
+                        () -> moderationStates.coreJoined(session.instanceId(), session.coreIdentity(), session.connectionId()))
+                    .ifPresent(this::retireSources);
                 sendRoster(session, rosterEvent());
                 return;
             }
@@ -167,7 +153,7 @@ public class NetworkHub {
             case REPLAY_CAPTURE_REQUEST -> fromCore(from, () -> acceptCaptureRequest(from, envelope.getReplayCaptureRequest()));
             case REPLAY_CAPTURE_RESULT -> fromMember(from, () -> acceptCaptureResult(from, envelope.getReplayCaptureResult()));
             case HOSTED_PLAYERS -> acceptHostedPlayers(from, envelope.getHostedPlayers());
-            case STAT_WIPE_PUSH -> fromCore(from, () -> acceptStatWipes(envelope.getStatWipePush()));
+            case STAT_WIPE_PUSH -> fromCore(from, () -> acceptStatWipes(from, envelope.getStatWipePush()));
             case PROXY_SERVERS -> fromCore(from, () -> acceptProxyServers(from, envelope.getProxyServers()));
             case FEATURE_STATUS -> acceptFeatureStatus(from, envelope.getFeatureStatus());
             default -> Disposition.FORBIDDEN;
@@ -180,10 +166,17 @@ public class NetworkHub {
     }
 
     public void revoke(ServerKey key) {
-        for (NetworkSession session : registry.usingKey(key.id())) {
-            outbound.close(session, ErrorCode.ERROR_CODE_UNAUTHORIZED, "The server key was revoked",
-                RealtimeCloseStatuses.of(RealtimeCloseCode.REALTIME_CLOSE_CODE_AUTHENTICATION_FAILED, "Server key revoked"),
-                "server_key_revoked");
+        closeForCredential(registry.usingKey(key.id()), "The server key was revoked", "Server key revoked", "server_key_revoked");
+    }
+
+    public void revokeInstanceKey() {
+        closeForCredential(registry.usingInstanceKey(), "The API key was replaced", "API key replaced", "instance_key_replaced");
+    }
+
+    private void closeForCredential(List<NetworkSession> sessions, String message, String closeReason, String metricLabel) {
+        for (NetworkSession session : sessions) {
+            outbound.close(session, ErrorCode.ERROR_CODE_UNAUTHORIZED, message,
+                RealtimeCloseStatuses.of(RealtimeCloseCode.REALTIME_CLOSE_CODE_AUTHENTICATION_FAILED, closeReason), metricLabel);
         }
     }
 
@@ -243,15 +236,20 @@ public class NetworkHub {
     }
 
     private void acceptModeration(NetworkSession core, ModerationStateEvent submitted) {
-        if (!isValid(submitted) || !moderationStateRate.tryAcquire(core.connectionId())) {
+        if (!isValid(submitted) || !core.rates().moderationStates().tryAcquire()) {
             return;
         }
         ModerationStateEvent stamped = submitted.toBuilder()
             .setSourceInstanceId(core.instanceId())
             .setRetired(false)
             .build();
-        moderationStates.put(core.connectionId(), core.coreIdentity(), stamped);
-        broadcastModeration(stamped.getSourceInstanceId(), stamped);
+        boolean stored = registry.whileRegistered(core.connectionId(), () -> {
+            moderationStates.put(core.connectionId(), core.coreIdentity(), stamped);
+            return true;
+        }).isPresent();
+        if (stored) {
+            broadcastModeration(stamped.getSourceInstanceId(), stamped);
+        }
     }
 
     private void broadcastModeration(String source, ModerationStateEvent state) {
@@ -279,8 +277,8 @@ public class NetworkHub {
             return;
         }
         boolean proxyCommand = submitted.getKind() == MemberActionKind.MEMBER_ACTION_KIND_PROXY_COMMAND;
-        if (!memberActionRate.tryAcquire(member.connectionId())
-            || (proxyCommand && !proxyCommandRate.tryAcquire(member.connectionId()))) {
+        if (!member.rates().memberActions().tryAcquire()
+            || (proxyCommand && !member.rates().proxyCommands().tryAcquire())) {
             answerMember(member, submitted.getRequestId(), MemberActionStatus.MEMBER_ACTION_STATUS_RATE_LIMITED, actorOf(submitted));
             return;
         }
@@ -298,7 +296,7 @@ public class NetworkHub {
             answerMember(member, submitted.getRequestId(), MemberActionStatus.MEMBER_ACTION_STATUS_NO_CORE, actorOf(submitted));
             return;
         }
-        if (!forwardedActionRate.tryAcquire(core.get().connectionId())
+        if (!core.get().rates().forwardedActions().tryAcquire()
             || !pendingActions.track(submitted.getRequestId(), member.connectionId(), core.get().connectionId(), actorOf(submitted))) {
             answerMember(member, submitted.getRequestId(), MemberActionStatus.MEMBER_ACTION_STATUS_RATE_LIMITED, actorOf(submitted));
             return;
@@ -346,7 +344,7 @@ public class NetworkHub {
     }
 
     private void acceptCaptureRequest(NetworkSession core, ReplayCaptureRequest submitted) {
-        if (!isValid(submitted) || !captureRequestRate.tryAcquire(core.connectionId())) {
+        if (!isValid(submitted) || !core.rates().captureRequests().tryAcquire()) {
             answerCapture(core.connectionId(), submitted.getRequestId(), ReplayCaptureOutcome.REPLAY_CAPTURE_OUTCOME_ERROR);
             return;
         }
@@ -388,11 +386,14 @@ public class NetworkHub {
         if (from.isMember() && (event.getJoinedUuidsCount() > 0 || event.getLeftUuidsCount() > 0)) {
             return Disposition.FORBIDDEN;
         }
-        if (!isValid(event) || !hostedPlayersRate.tryAcquire(from.connectionId())) {
+        if (!isValid(event) || !from.rates().hostedPlayers().tryAcquire()) {
             return Disposition.HANDLED;
         }
         if (from.isCore()) {
-            registry.whileRegistered(from.connectionId(), () -> hostedPlayers.apply(from.connectionId(), event));
+            registry.whileRegistered(from.connectionId(), () -> {
+                hostedPlayers.apply(from.connectionId(), event);
+                return true;
+            });
         }
         if (from.reportOnlinePlayers(event.getOnlineCount()) && from.isMember()) {
             rosterChanged.set(true);
@@ -400,8 +401,8 @@ public class NetworkHub {
         return Disposition.HANDLED;
     }
 
-    private void acceptStatWipes(StatWipePushEvent event) {
-        if (event.getStatWipesCount() == 0) {
+    private void acceptStatWipes(NetworkSession core, StatWipePushEvent event) {
+        if (event.getStatWipesCount() == 0 || !isValid(event) || !core.rates().statWipePushes().tryAcquire()) {
             return;
         }
         byte[] payload = outbound.prepare(RealtimeEnvelope.newBuilder().setStatWipePush(event).build());
@@ -409,7 +410,7 @@ public class NetworkHub {
     }
 
     private void acceptProxyServers(NetworkSession core, ProxyServersEvent event) {
-        if (!isValid(event) || !proxyServersRate.tryAcquire(core.connectionId())) {
+        if (!isValid(event) || !core.rates().proxyServers().tryAcquire()) {
             return;
         }
         core.reportProxyServers(event.getServersList().stream()
@@ -418,7 +419,7 @@ public class NetworkHub {
     }
 
     private Disposition acceptFeatureStatus(NetworkSession from, ServerFeatureStatus reported) {
-        if (isValid(reported) && featureStatusRate.tryAcquire(from.connectionId())) {
+        if (isValid(reported) && from.rates().featureStatus().tryAcquire()) {
             from.reportFeatures(FeatureStatus.of(reported));
         }
         return Disposition.HANDLED;
@@ -455,14 +456,6 @@ public class NetworkHub {
     }
 
     private void forgetSession(NetworkSession session) {
-        memberActionRate.forget(session.connectionId());
-        proxyCommandRate.forget(session.connectionId());
-        captureRequestRate.forget(session.connectionId());
-        hostedPlayersRate.forget(session.connectionId());
-        moderationStateRate.forget(session.connectionId());
-        forwardedActionRate.forget(session.connectionId());
-        proxyServersRate.forget(session.connectionId());
-        featureStatusRate.forget(session.connectionId());
         if (session.isCore()) {
             moderationStates.coreClosed(session.connectionId());
             hostedPlayers.forget(session.connectionId());

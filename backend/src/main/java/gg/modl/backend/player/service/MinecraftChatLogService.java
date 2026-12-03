@@ -1,6 +1,7 @@
 package gg.modl.backend.player.service;
 
 import static gg.modl.backend.database.jooq.Tables.CHAT_LOGS;
+import static gg.modl.backend.database.jooq.Tables.COMMAND_LOGS;
 
 import gg.modl.backend.content.CappedText;
 import gg.modl.backend.database.Sequencer;
@@ -13,9 +14,9 @@ import gg.modl.backend.log.repository.ChatLogRepository;
 import gg.modl.backend.log.repository.ChatLogRow;
 import gg.modl.backend.log.repository.CommandLogRepository;
 import gg.modl.backend.log.repository.CommandLogRow;
-import gg.modl.backend.log.service.CredentialCommandRedactor;
 import gg.modl.backend.player.repository.PlayerRepository;
 import gg.modl.backend.server.data.Server;
+import gg.modl.redaction.CredentialCommandRedactor;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
@@ -51,8 +52,8 @@ public class MinecraftChatLogService {
             return;
         }
         submit(
-            entries.stream().flatMap(entry ->
-                LogLine.of(entry.uuid(), entry.username(), entry.message(), entry.timestamp(), entry.server())).toList(),
+            entries.stream().flatMap(entry -> LogLine.of(
+                LogLimits.CHAT, entry.uuid(), entry.username(), entry.message(), entry.timestamp(), entry.server())).toList(),
             (id, playerId, line) -> new ChatLogRow(id, playerId, line.username(), line.text(), line.server(), line.sentAt()),
             chatLogRepository::insertAll);
     }
@@ -63,8 +64,8 @@ public class MinecraftChatLogService {
         }
         submit(
             entries.stream()
-                .flatMap(entry ->
-                    LogLine.of(entry.uuid(), entry.username(), entry.command(), entry.timestamp(), entry.server()))
+                .flatMap(entry -> LogLine.of(
+                    LogLimits.COMMANDS, entry.uuid(), entry.username(), entry.command(), entry.timestamp(), entry.server()))
                 .map(LogLine::withoutCredentials)
                 .toList(),
             (id, playerId, line) -> new CommandLogRow(id, playerId, line.username(), line.text(), line.server(), line.sentAt()),
@@ -127,9 +128,20 @@ public class MinecraftChatLogService {
         R row(long id, String playerId, LogLine line);
     }
 
+    private record LogLimits(int username, int text, int server) {
+        static final LogLimits CHAT = new LogLimits(
+            TextLimits.limit(CHAT_LOGS.USERNAME),
+            RequestValidationLimits.CHAT_LOG_MESSAGE_MAX_LENGTH,
+            TextLimits.limit(CHAT_LOGS.SERVER_NAME));
+        static final LogLimits COMMANDS = new LogLimits(
+            TextLimits.limit(COMMAND_LOGS.USERNAME),
+            RequestValidationLimits.COMMAND_LOG_MAX_LENGTH,
+            TextLimits.limit(COMMAND_LOGS.SERVER_NAME));
+    }
+
     private record LogLine(String uuid, String username, String text, Instant sentAt, String server) {
-        static Stream<LogLine> of(@Nullable String uuid, @Nullable String username, @Nullable String text, long timestamp,
-                                  @Nullable String server) {
+        static Stream<LogLine> of(LogLimits limits, @Nullable String uuid, @Nullable String username, @Nullable String text,
+                                  long timestamp, @Nullable String server) {
             String canonicalUuid = UuidUtils.dashed(uuid);
             if (canonicalUuid == null) {
                 log.debug("Skipped a log line without a valid player UUID");
@@ -138,14 +150,14 @@ public class MinecraftChatLogService {
             String name = username == null || username.isBlank() ? UNKNOWN_USERNAME : username;
             return Stream.of(new LogLine(
                 canonicalUuid,
-                storable(name, TextLimits.limit(CHAT_LOGS.USERNAME)),
-                storable(Objects.requireNonNullElse(text, ""), RequestValidationLimits.CHAT_LOG_MESSAGE_MAX_LENGTH),
+                storable(name, limits.username()),
+                storable(Objects.requireNonNullElse(text, ""), limits.text()),
                 Instant.ofEpochMilli(Math.max(timestamp, 0L)),
-                storable(Objects.requireNonNullElse(server, ""), TextLimits.limit(CHAT_LOGS.SERVER_NAME))));
+                storable(Objects.requireNonNullElse(server, ""), limits.server())));
         }
 
         LogLine withoutCredentials() {
-            return new LogLine(uuid, username, CredentialCommandRedactor.redact(text), sentAt, server);
+            return new LogLine(uuid, username, CredentialCommandRedactor.builtIn().redact(text), sentAt, server);
         }
 
         private static String storable(String value, int maxCodePoints) {

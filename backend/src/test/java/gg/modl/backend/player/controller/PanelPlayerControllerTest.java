@@ -28,6 +28,7 @@ import gg.modl.backend.server.data.Server;
 import gg.modl.backend.staff.data.Staff;
 import gg.modl.backend.staff.repository.StaffRepository;
 import gg.modl.backend.support.TestServers;
+import gg.modl.proto.modl.v1.AddReplyRequest;
 import gg.modl.proto.modl.v1.CreatePlayerNoteRequest;
 import gg.modl.proto.modl.v1.ModifyPunishmentTicketsRequest;
 import gg.modl.proto.modl.v1.PanelAddEvidenceRequest;
@@ -35,6 +36,7 @@ import gg.modl.proto.modl.v1.PanelAddModificationRequest;
 import gg.modl.proto.modl.v1.PanelAddPunishmentNoteRequest;
 import gg.modl.proto.modl.v1.PanelCreatePunishmentRequest;
 import jakarta.servlet.http.HttpServletRequest;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -74,6 +76,14 @@ class PanelPlayerControllerTest {
     }
 
     @Test
+    void creationChecksTheLinkedTicketsWithTheApplyPermission() {
+        controller.createPunishment(PLAYER.toString(), PanelCreatePunishmentRequest.newBuilder()
+            .setTypeOrdinal(2).addAttachedTicketIds("T-1").build(), sessionOf(STAFF_EMAIL));
+
+        verify(lifecycle).validatePunishmentPermission(server, STAFF_EMAIL, 2, List.of("T-1"));
+    }
+
+    @Test
     void modificationsTakeTheIssuerFromTheSession() {
         controller.addModification(PLAYER.toString(), PUNISHMENT, PanelAddModificationRequest.newBuilder()
             .setType("MANUAL_PARDON").build(), sessionOf(STAFF_EMAIL));
@@ -82,6 +92,35 @@ class PanelPlayerControllerTest {
         verify(mutations).addModification(eq(server), eq(PLAYER), eq(PUNISHMENT), sent.capture(), any());
         assertThat(sent.getValue().issuerName()).isEqualTo("RealMod");
         assertThat(sent.getValue().issuerId()).isEqualTo("staff-real");
+    }
+
+    @Test
+    void anAppealDecisionCarriesItsReplyUnderTheSessionStaffName() {
+        controller.addModification(PLAYER.toString(), PUNISHMENT, PanelAddModificationRequest.newBuilder()
+            .setType("APPEAL_ACCEPT")
+            .setAppealTicketId("APPEAL-1")
+            .setAppealReply(AddReplyRequest.newBuilder()
+                .setContent("Your appeal was accepted.")
+                .setAction("Pardon"))
+            .build(), sessionOf(STAFF_EMAIL));
+
+        ArgumentCaptor<AddModificationRequest> sent = ArgumentCaptor.forClass(AddModificationRequest.class);
+        verify(mutations).addModification(eq(server), eq(PLAYER), eq(PUNISHMENT), sent.capture(), any());
+        assertThat(sent.getValue().appealTicketId()).isEqualTo("APPEAL-1");
+        assertThat(sent.getValue().appealReply()).isNotNull();
+        assertThat(sent.getValue().appealReply().name()).isEqualTo("RealMod");
+        assertThat(sent.getValue().appealReply().content()).isEqualTo("Your appeal was accepted.");
+        assertThat(sent.getValue().appealReply().action()).isEqualTo("Pardon");
+    }
+
+    @Test
+    void aModificationWithoutAReplyCarriesNone() {
+        controller.addModification(PLAYER.toString(), PUNISHMENT, PanelAddModificationRequest.newBuilder()
+            .setType("APPEAL_REJECT").setAppealTicketId("APPEAL-1").build(), sessionOf(STAFF_EMAIL));
+
+        ArgumentCaptor<AddModificationRequest> sent = ArgumentCaptor.forClass(AddModificationRequest.class);
+        verify(mutations).addModification(eq(server), eq(PLAYER), eq(PUNISHMENT), sent.capture(), any());
+        assertThat(sent.getValue().appealReply()).isNull();
     }
 
     @Test
@@ -110,7 +149,8 @@ class PanelPlayerControllerTest {
 
         verify(mutations).modifyPunishmentTickets(server, PLAYER, PUNISHMENT,
             PanelPlayerProtoMapper.fromModifyTickets(
-                ModifyPunishmentTicketsRequest.newBuilder().addAddTicketIds("T-1").build(), SESSION_STAFF));
+                ModifyPunishmentTicketsRequest.newBuilder().addAddTicketIds("T-1").build(), SESSION_STAFF),
+            STAFF_EMAIL);
     }
 
     @Test
@@ -141,8 +181,7 @@ class PanelPlayerControllerTest {
 
     private HttpServletRequest sessionOf(String email) {
         MockHttpServletRequest request = new MockHttpServletRequest();
-        AuthSessionData session = new AuthSessionData();
-        session.setEmail(email);
+        AuthSessionData session = AuthSessionData.builder().email(email).build();
         request.setAttribute(RequestAttribute.SERVER, server);
         request.setAttribute(RequestAttribute.SESSION, session);
         return request;

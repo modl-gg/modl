@@ -24,6 +24,7 @@ import gg.modl.backend.support.TestAddressSettings;
 import gg.modl.backend.ticket.service.TicketService;
 import gg.modl.backend.webhook.WebhookPublisher;
 import java.time.Clock;
+import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -106,6 +107,41 @@ class PunishmentPermissionAuthorityTest {
         when(permissionService.hasPermission(server, MODERATOR_ROLE_ID, BAN_APPLY_PERMISSION)).thenReturn(true);
 
         assertDoesNotThrow(() -> lifecycleService.validatePunishmentPermission(server, MODERATOR_EMAIL, BAN_ORDINAL));
+    }
+
+    @Test
+    void linkingTicketsWhenIssuingNeedsTheTicketLinkPermission() {
+        givenStaff(MODERATOR_EMAIL, MODERATOR_ROLE_ID);
+        when(permissionService.hasPermission(server, MODERATOR_ROLE_ID, BAN_APPLY_PERMISSION)).thenReturn(true);
+
+        assertThrows(ForbiddenException.class, () -> lifecycleService.validatePunishmentPermission(
+            server, MODERATOR_EMAIL, BAN_ORDINAL, List.of("PLAYER-123456")));
+        assertDoesNotThrow(() -> lifecycleService.validatePunishmentPermission(
+            server, MODERATOR_EMAIL, BAN_ORDINAL, List.of()));
+
+        when(permissionService.hasPermission(server, MODERATOR_ROLE_ID, PermissionService.PUNISHMENT_MODIFY_TICKETS))
+            .thenReturn(true);
+        when(permissionService.hasPermission(server, MODERATOR_ROLE_ID, PermissionService.TICKET_CLOSE_ALL)).thenReturn(true);
+
+        assertDoesNotThrow(() -> lifecycleService.validatePunishmentPermission(
+            server, MODERATOR_EMAIL, BAN_ORDINAL, List.of("PLAYER-123456")));
+    }
+
+    @Test
+    void attachingAReportWhenIssuingNeedsThePermissionToCloseTickets() {
+        givenStaff(MODERATOR_EMAIL, MODERATOR_ROLE_ID);
+        when(permissionService.hasPermission(server, MODERATOR_ROLE_ID, BAN_APPLY_PERMISSION)).thenReturn(true);
+        when(permissionService.hasPermission(server, MODERATOR_ROLE_ID, PermissionService.PUNISHMENT_MODIFY_TICKETS))
+            .thenReturn(true);
+
+        assertThrows(ForbiddenException.class, () -> lifecycleService.validatePunishmentPermission(
+            server, MODERATOR_EMAIL, BAN_ORDINAL, List.of("PLAYER-123456")));
+    }
+
+    @Test
+    void theServerAdministratorLinksTicketsWithoutTheTicketLinkPermission() {
+        assertDoesNotThrow(() -> lifecycleService.validatePunishmentPermission(
+            server, ADMIN_EMAIL, BAN_ORDINAL, List.of("PLAYER-123456")));
     }
 
     @Test

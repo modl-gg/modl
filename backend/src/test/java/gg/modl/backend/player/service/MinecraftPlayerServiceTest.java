@@ -6,10 +6,12 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import gg.modl.backend.instance.PublicUrls;
 import gg.modl.backend.iplookup.service.AddressForwardingMonitor;
 import gg.modl.backend.iplookup.service.IpLookupService;
 import gg.modl.backend.player.PlayerService;
@@ -22,13 +24,17 @@ import gg.modl.backend.player.data.punishment.PunishmentStatus;
 import gg.modl.backend.player.dto.request.AcknowledgeNotificationsRequest;
 import gg.modl.backend.player.dto.response.AcknowledgeResult;
 import gg.modl.backend.player.dto.response.CreateNoteResult;
+import gg.modl.backend.player.dto.response.PaginatedPunishmentsResult;
 import gg.modl.backend.player.dto.response.PardonResult;
+import gg.modl.backend.player.dto.response.PunishmentView;
 import gg.modl.backend.player.repository.PlayerParts;
 import gg.modl.backend.player.repository.PlayerRepository;
 import gg.modl.backend.player.repository.PunishmentRepository;
 import gg.modl.backend.role.service.MinecraftIssuer;
 import gg.modl.backend.role.service.MinecraftIssuerAuthorizer;
 import gg.modl.backend.server.data.Server;
+import gg.modl.backend.storage.ObjectStorage;
+import gg.modl.backend.storage.service.StoredMediaLinks;
 import gg.modl.backend.settings.service.PunishmentTypeService;
 import gg.modl.backend.support.MutableClock;
 import gg.modl.backend.ticket.repository.TicketRepository;
@@ -84,6 +90,9 @@ class MinecraftPlayerServiceTest {
     @Mock
     private MinecraftIssuerAuthorizer issuerAuthorizer;
 
+    @Mock
+    private PublicUrls publicUrls;
+
     private MinecraftPlayerService minecraftPlayerService;
 
     @BeforeEach
@@ -101,7 +110,10 @@ class MinecraftPlayerServiceTest {
             ipLookupService,
             forwardingMonitor,
             issuerAuthorizer,
-            new MutableClock(NOW)
+            new MutableClock(NOW),
+            new PlayerNotificationLinks(publicUrls),
+            new MinecraftPunishmentViews(new PunishmentAccountState(statusCalculator),
+                new MinecraftEvidenceLinks(new StoredMediaLinks(mock(ObjectStorage.class)), publicUrls))
         );
     }
 
@@ -228,5 +240,39 @@ class MinecraftPlayerServiceTest {
         minecraftPlayerService.getPlayerPunishments(server, "AAAAAAAA-BBBB-CCCC-DDDD-EEEEEEEEEEEE", 1, 10);
 
         verify(playerRepository).findByMinecraftUuid(NORMALISED, PlayerParts.PUNISHMENTS);
+    }
+
+    @Test
+    void thePaginatedHistoryCarriesTheServerComputedAccountState() {
+        Server server = TestServers.server("server", "admin@example.com");
+        Punishment expired = ban("expired", NOW.minusSeconds(7200));
+        Punishment running = ban("running", NOW.minusSeconds(60));
+        Instant expiredAt = NOW.minusSeconds(3600);
+        Instant runsUntil = NOW.plusSeconds(3600);
+        when(statusCalculator.isPunishmentActive(expired)).thenReturn(false);
+        when(statusCalculator.getEffectiveExpiry(expired)).thenReturn(expiredAt);
+        when(statusCalculator.isPunishmentActive(running)).thenReturn(true);
+        when(statusCalculator.getEffectiveExpiry(running)).thenReturn(runsUntil);
+        Player player = Player.builder().id("player-id").minecraftUuid(UUID.fromString(NORMALISED))
+            .punishments(List.of(expired, running)).build();
+        when(playerRepository.findByMinecraftUuid(NORMALISED, PlayerParts.PUNISHMENTS)).thenReturn(Optional.of(player));
+
+        PaginatedPunishmentsResult result = minecraftPlayerService.getPlayerPunishments(server, NORMALISED, 1, 10);
+
+        List<PunishmentView> views = ((PaginatedPunishmentsResult.Found) result).punishments();
+        assertEquals(List.of("running", "expired"), views.stream().map(PunishmentView::id).toList());
+        assertEquals(true, views.get(0).data().get(PunishmentAccountState.ACTIVE_DATA_KEY));
+        assertEquals(runsUntil.toEpochMilli(), views.get(0).data().get(PunishmentAccountState.EXPIRES_DATA_KEY));
+        assertEquals(false, views.get(1).data().get(PunishmentAccountState.ACTIVE_DATA_KEY));
+        assertEquals(expiredAt.toEpochMilli(), views.get(1).data().get(PunishmentAccountState.EXPIRES_DATA_KEY));
+    }
+
+    private static Punishment ban(String id, Instant issued) {
+        Punishment punishment = new Punishment();
+        punishment.setId(id);
+        punishment.setTypeOrdinal(2);
+        punishment.setIssued(issued);
+        punishment.setStarted(issued);
+        return punishment;
     }
 }

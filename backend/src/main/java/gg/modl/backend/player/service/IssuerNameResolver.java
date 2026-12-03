@@ -20,9 +20,6 @@ import org.springframework.stereotype.Service;
 @Service
 @RequiredArgsConstructor
 public class IssuerNameResolver {
-    private static final String CONSOLE = "Console";
-    private static final String UNKNOWN_STAFF = "Unknown Staff";
-
     private final StaffRepository staffRepository;
 
     public PunishmentIssuer panelIssuer(Server server, @Nullable String sessionEmail) {
@@ -43,14 +40,15 @@ public class IssuerNameResolver {
     }
 
     public String resolve(@Nullable String issuerId, @Nullable String issuerName, Server server) {
-        if (issuerId != null) {
-            String username = batchResolve(Set.of(issuerId), server).get(issuerId);
-            if (username != null) {
-                return username;
-            }
-            return issuerName != null ? issuerName : UNKNOWN_STAFF;
-        }
-        return issuerName != null ? issuerName : CONSOLE;
+        return PunishmentMapper.resolveEntryIssuer(issuerId, issuerName, namesOf(issuerId, server));
+    }
+
+    public String label(Punishment punishment, Server server) {
+        return PunishmentMapper.issuerLabel(punishment, namesOf(punishment.getIssuerId(), server));
+    }
+
+    private Map<String, String> namesOf(@Nullable String issuerId, Server server) {
+        return issuerId == null ? Map.of() : batchResolve(Set.of(issuerId), server);
     }
 
     public Map<String, String> batchResolve(Set<String> issuerIds, Server server) {

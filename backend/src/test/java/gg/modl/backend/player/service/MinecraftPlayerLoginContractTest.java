@@ -12,6 +12,7 @@ import static org.mockito.Mockito.when;
 
 import gg.modl.backend.database.WriteAttemptHook;
 import gg.modl.backend.infrastructure.logging.OperatorNotice;
+import gg.modl.backend.instance.PublicUrls;
 import gg.modl.backend.iplookup.http.IpLookupTransport;
 import gg.modl.backend.iplookup.model.IpFacts;
 import gg.modl.backend.iplookup.model.IpLookup;
@@ -409,7 +410,9 @@ class MinecraftPlayerLoginContractTest {
                 new IpLookupClients(List.of()), List.of(), mock(OperatorNotice.class), database.clock()),
             mock(AddressForwardingMonitor.class),
             mock(MinecraftIssuerAuthorizer.class),
-            database.clock());
+            database.clock(),
+            new PlayerNotificationLinks(mock(PublicUrls.class)),
+            mock(MinecraftPunishmentViews.class));
         return new Login(service, server);
     }
 

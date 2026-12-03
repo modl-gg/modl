@@ -6,6 +6,7 @@ import static gg.modl.backend.database.jooq.Tables.PLAYERS;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import gg.modl.backend.infrastructure.validation.RequestValidationLimits;
 import gg.modl.backend.log.repository.JooqChatLogRepository;
 import gg.modl.backend.log.repository.JooqCommandLogRepository;
 import gg.modl.backend.player.repository.JooqPlayerRepository;
@@ -93,6 +94,19 @@ class MinecraftChatLogServiceTest {
 
             assertThat(database.dsl().select(COMMAND_LOGS.COMMAND).from(COMMAND_LOGS).fetch(COMMAND_LOGS.COMMAND))
                 .containsExactlyInAnyOrder("/login [REDACTED]", "/login [REDACTED]", "/msg Alex hi");
+        }
+    }
+
+    @SqlContractTest
+    void aLongCommandIsCappedAtTheCommandLogLimit(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, directory)) {
+            MinecraftChatLogService service = service(database);
+            String command = "/" + "c".repeat(RequestValidationLimits.COMMAND_LOG_MAX_LENGTH + 20);
+
+            service.submitCommandLogs(server, List.of(new CommandLogCommand(ALEX, "Alex", command, 42, "survival")));
+
+            assertThat(service.getCommandLogs(server, ALEX, 10)).containsExactly(new CommandLogEntryView(
+                ALEX, "Alex", command.substring(0, RequestValidationLimits.COMMAND_LOG_MAX_LENGTH), 42, "survival"));
         }
     }
 

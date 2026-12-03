@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -172,5 +173,52 @@ class PlayerServiceSearchRankingTest {
 
         assertFalse(results.isEmpty());
         assertEquals(playerUuid.toString(), results.get(0).uuid());
+    }
+
+    @Test
+    void undashedUuidSearchFindsThePlayerByItsCanonicalUuid() {
+        UUID playerUuid = UUID.fromString("a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d");
+        Player player = player(playerUuid, List.of("SomePlayer"), NOW);
+        when(playerRepository.findByMinecraftUuid(playerUuid.toString(), PlayerParts.USERNAMES))
+            .thenReturn(Optional.of(player));
+
+        List<PlayerSearchResult> results = playerService.searchPlayers(server, "A1B2C3D4E5F64A7B8C9D0E1F2A3B4C5D");
+
+        assertEquals(List.of(playerUuid.toString()), results.stream().map(PlayerSearchResult::uuid).toList());
+    }
+
+    @Test
+    void canonicalUuidSearchFindsThePlayer() {
+        UUID playerUuid = UUID.fromString("a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d");
+        Player player = player(playerUuid, List.of("SomePlayer"), NOW);
+        when(playerRepository.findByMinecraftUuid(playerUuid.toString(), PlayerParts.USERNAMES))
+            .thenReturn(Optional.of(player));
+
+        List<PlayerSearchResult> results = playerService.searchPlayers(server, " " + playerUuid + " ");
+
+        assertEquals(List.of(playerUuid.toString()), results.stream().map(PlayerSearchResult::uuid).toList());
+    }
+
+    @Test
+    void looseUuidTextIsLookedUpInCanonicalForm() {
+        UUID playerUuid = UUID.fromString("1-2-3-4-5");
+        Player player = player(playerUuid, List.of("SomePlayer"), NOW);
+        when(playerRepository.findByMinecraftUuid("00000001-0002-0003-0004-000000000005", PlayerParts.USERNAMES))
+            .thenReturn(Optional.of(player));
+
+        List<PlayerSearchResult> results = playerService.searchPlayers(server, "1-2-3-4-5");
+
+        assertEquals(List.of(playerUuid.toString()), results.stream().map(PlayerSearchResult::uuid).toList());
+    }
+
+    @Test
+    void nonUuidSearchUsesTheUsernameSearch() {
+        Player player = player(UUID.fromString("12121212-1212-1212-1212-121212121212"), List.of("Notch"), NOW);
+        when(playerRepository.search("Notch", 100)).thenReturn(List.of(player));
+
+        List<PlayerSearchResult> results = playerService.searchPlayers(server, "Notch");
+
+        assertEquals(List.of("Notch"), results.stream().map(PlayerSearchResult::username).toList());
+        verify(playerRepository, never()).findByMinecraftUuid(any(), any(PlayerParts[].class));
     }
 }

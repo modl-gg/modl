@@ -52,7 +52,6 @@ public class SyncActiveStaffService {
             entry.put("staffId", staff.getId());
             entry.put("staffRole", roleName);
             entry.put("permissions", permissions);
-            entry.put("email", staff.getEmail() != null ? staff.getEmail() : "");
             entry.put("twoFactorSessionValid", sessionValid);
             result.add(entry);
         }

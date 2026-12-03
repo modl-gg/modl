@@ -66,7 +66,9 @@ class PlayerFacingReasonDeliveryTest {
         when(punishments.findEnforcementRelevant(PLAYER_ID, NOW)).thenReturn(List.of(punishment));
         MinecraftPlayerService service = new MinecraftPlayerService(mock(PlayerService.class), players, punishments,
             mock(TicketRepository.class), calculator, types, lifecycle, mock(AccountLinkingService.class), issuers,
-            mock(IpLookupService.class), mock(AddressForwardingMonitor.class), mock(MinecraftIssuerAuthorizer.class), clock);
+            mock(IpLookupService.class), mock(AddressForwardingMonitor.class), mock(MinecraftIssuerAuthorizer.class), clock,
+            new PlayerNotificationLinks(mock(PublicUrls.class)),
+            mock(MinecraftPunishmentViews.class));
 
         List<SimplePunishmentView> delivered =
             service.login(server, PLAYER, "Steve", null, null, null).activePunishments();
@@ -86,7 +88,7 @@ class PlayerFacingReasonDeliveryTest {
         MinecraftSyncService service = new MinecraftSyncService(new DirectUnitOfWork(), clock, players, punishments,
             mock(StaffRepository.class), calculator, types, lifecycle,
             mock(MinecraftChatLogService.class), issuers, mock(SyncStaffEventService.class),
-            mock(SyncActiveStaffService.class), mock(PublicUrls.class));
+            mock(SyncActiveStaffService.class), mock(PublicUrls.class), new PlayerNotificationLinks(mock(PublicUrls.class)));
 
         SyncResult result = service.sync(server, NOW.minusSeconds(120).toString(),
             List.of(new OnlinePlayerInput(PLAYER.toString(), "Steve", null)), "lobby", List.of(), List.of());

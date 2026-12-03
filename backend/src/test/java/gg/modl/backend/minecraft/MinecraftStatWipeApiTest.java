@@ -119,7 +119,7 @@ class MinecraftStatWipeApiTest {
     @Test
     void syncResponseIncludesPendingStatWipesField() throws Exception {
         // Verify the sync response now includes the pendingStatWipes field
-        var response = api.minecraftPost("/v1/minecraft/players/sync", Map.of(
+        var response = api.minecraftPost("/v2/minecraft/players/sync", Map.of(
             "lastSyncTimestamp", "2025-01-01T00:00:00Z",
             "onlinePlayers", List.of()
         ));

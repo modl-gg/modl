@@ -12,6 +12,7 @@ public final class NetworkLimits {
     public static final int MODERATION_STATES_PER_SECOND = 20;
     public static final int PROXY_SERVER_REPORTS_PER_SECOND = 2;
     public static final int FEATURE_STATUS_REPORTS_PER_SECOND = 10;
+    public static final int STAT_WIPE_PUSHES_PER_SECOND = 5;
     public static final int PENDING_ACTIONS_PER_MEMBER = 64;
     public static final Duration ACTION_RESULT_TIMEOUT = Duration.ofSeconds(30);
     public static final int PENDING_CAPTURES_PER_CORE = 64;

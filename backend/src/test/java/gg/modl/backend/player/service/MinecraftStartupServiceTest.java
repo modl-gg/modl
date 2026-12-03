@@ -117,7 +117,7 @@ class MinecraftStartupServiceTest {
         PublicUrls publicUrls = mock(PublicUrls.class);
         when(publicUrls.panel()).thenReturn("https://panel.example.com");
         LatestRelease latestRelease = mock(LatestRelease.class);
-        when(latestRelease.pluginNotice()).thenReturn(Optional.of(new PluginReleaseNotice("3.1.0", RELEASE_PAGE)));
+        when(latestRelease.pluginNotice("3.0.0")).thenReturn(Optional.of(new PluginReleaseNotice("3.1.0", RELEASE_PAGE)));
         return new MinecraftStartupService(publicUrls, realtimeProperties, registry,
             ReleaseBuild.of(ReleaseVersion.parse("3.0.2"), ReleaseVersion.parse("3.0.0")), latestRelease, Clock.systemUTC());
     }

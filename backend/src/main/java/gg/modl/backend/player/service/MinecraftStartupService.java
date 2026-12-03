@@ -52,7 +52,7 @@ public class MinecraftStartupService {
         result.put("realtimeTopics", realtimeProperties.isEnabled() ? topicNames(role) : List.of());
         result.put("networkHub", realtimeProperties.isEnabled());
         result.put("modlVersion", releaseBuild.versionText());
-        Optional<PluginReleaseNotice> release = latestRelease.pluginNotice();
+        Optional<PluginReleaseNotice> release = latestRelease.pluginNotice(report.pluginVersion());
         result.put("latestVersion", release.map(PluginReleaseNotice::version).orElse(null));
         result.put("latestReleaseUrl", release.map(PluginReleaseNotice::releaseUrl).orElse(null));
         return result;

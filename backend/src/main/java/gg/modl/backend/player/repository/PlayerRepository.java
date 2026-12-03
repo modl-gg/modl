@@ -29,10 +29,6 @@ public interface PlayerRepository {
 
     LoginRecord recordLogin(LoginUpdate update);
 
-    void recordUsername(String playerId, String username, Instant seenAt);
-
-    void recordIp(String playerId, String ip, Instant seenAt);
-
     int updateIpGeoForAddress(String ip, IpGeo geo);
 
     boolean updateLastServer(String uuid, String serverName);
@@ -57,13 +53,11 @@ public interface PlayerRepository {
 
     List<Player> search(String term, int limit);
 
-    List<PlayerSummary> findAvailableForStaffAssignment(int limit);
-
     boolean markOffline(String uuid, Instant now);
 
     boolean withdrawRefusedLogin(String playerId, Instant loggedInAt);
 
-    Set<String> findOnlineUuids(@Nullable String serverNameOrNull);
+    Set<String> findOnlineUuids(@Nullable String sessionServerNameOrNull);
 
     int markOfflineAll(Collection<String> uuids, Instant now);
 

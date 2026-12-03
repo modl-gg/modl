@@ -2,10 +2,10 @@ package gg.modl.backend.player.controller;
 
 import gg.modl.backend.player.PlayerService;
 import gg.modl.backend.player.dto.request.AddModificationRequest;
+import gg.modl.backend.player.dto.request.CreatePunishmentRequest;
 import gg.modl.backend.player.dto.response.LinkedAccountResponse;
 import gg.modl.backend.player.dto.response.PunishmentPreviewView;
 import gg.modl.backend.player.dto.response.PunishmentResponse;
-import gg.modl.backend.player.dto.response.PunishmentSearchResult;
 import gg.modl.backend.player.service.AccountLinkingService;
 import gg.modl.backend.player.service.IssuerNameResolver;
 import gg.modl.backend.player.dto.response.LinkedBanView;
@@ -24,10 +24,7 @@ import gg.modl.backend.infrastructure.rest.RequestUtil;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.infrastructure.validation.RegExpConstants;
 import gg.modl.proto.modl.v1.ActivePunishmentsResponse;
-import gg.modl.proto.modl.v1.AddPlayerIpRequest;
-import gg.modl.proto.modl.v1.AddPlayerUsernameRequest;
 import gg.modl.proto.modl.v1.CreatePlayerNoteRequest;
-import gg.modl.proto.modl.v1.CreatePlayerRequest;
 import gg.modl.proto.modl.v1.ModifyPunishmentTicketsRequest;
 import gg.modl.proto.modl.v1.PanelAddEvidenceRequest;
 import gg.modl.proto.modl.v1.PanelAddModificationRequest;
@@ -40,6 +37,7 @@ import gg.modl.proto.modl.v1.PlayerDetailResponse;
 import gg.modl.proto.modl.v1.PlayerReplaysResponse;
 import gg.modl.proto.modl.v1.PlayerSearchResultsResponse;
 import gg.modl.proto.modl.v1.PunishmentPreviewResponse;
+import gg.modl.proto.modl.v1.PunishmentSearchResultsResponse;
 import gg.modl.proto.modl.v1.SimpleResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.constraints.Pattern;
@@ -47,7 +45,6 @@ import jakarta.validation.constraints.Size;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -96,32 +93,6 @@ public class PanelPlayerController {
             playerService.getPlayerDetails(server, UUID.fromString(uuid))));
     }
 
-    @PostMapping
-    public ResponseEntity<SimpleResponse> createPlayer(
-        @RequestBody CreatePlayerRequest createRequest,
-        HttpServletRequest request
-    ) {
-        Server server = RequestUtil.getRequestServer(request);
-        playerService.createPlayer(
-            server,
-            UUID.fromString(createRequest.getMinecraftUuid()),
-            createRequest.getUsername()
-        );
-
-        return ResponseEntity.status(HttpStatus.CREATED).body(SUCCESS);
-    }
-
-    @PostMapping("/{uuid}/usernames")
-    public ResponseEntity<SimpleResponse> addUsername(
-        @PathVariable @Pattern(regexp = RegExpConstants.UUID) String uuid,
-        @RequestBody AddPlayerUsernameRequest addRequest,
-        HttpServletRequest request
-    ) {
-        Server server = RequestUtil.getRequestServer(request);
-        playerService.addUsername(server, UUID.fromString(uuid), addRequest.getUsername());
-        return ResponseEntity.ok(SUCCESS);
-    }
-
     @PostMapping("/{uuid}/notes")
     @RequiresPanelPermission(PermissionService.PLAYER_NOTE)
     public ResponseEntity<SimpleResponse> addNote(
@@ -135,17 +106,6 @@ public class PanelPlayerController {
         return ResponseEntity.ok(SUCCESS);
     }
 
-    @PostMapping("/{uuid}/ips")
-    public ResponseEntity<SimpleResponse> addIp(
-        @PathVariable @Pattern(regexp = RegExpConstants.UUID) String uuid,
-        @RequestBody AddPlayerIpRequest addRequest,
-        HttpServletRequest request
-    ) {
-        Server server = RequestUtil.getRequestServer(request);
-        playerService.addIp(server, UUID.fromString(uuid), addRequest.getIpAddress());
-        return ResponseEntity.ok(SUCCESS);
-    }
-
     @PostMapping("/{uuid}/punishments")
     @RequiresPanelPermission(rule = PanelAccessRule.PERMIT_ALL)
     public ResponseEntity<SimpleResponse> createPunishment(
@@ -156,12 +116,14 @@ public class PanelPlayerController {
         Server server = RequestUtil.getRequestServer(request);
         String email = RequestUtil.requireSessionEmail(request);
 
-        punishmentLifecycleService.validatePunishmentPermission(server, email, createRequest.getTypeOrdinal());
+        CreatePunishmentRequest punishment = PanelPlayerProtoMapper.fromCreatePunishment(createRequest);
+        punishmentLifecycleService.validatePunishmentPermission(
+            server, email, punishment.typeOrdinal(), punishment.attachedTicketIds());
         punishmentLifecycleService.createPanelPunishment(
             server,
             UUID.fromString(uuid),
             issuerNameResolver.panelIssuer(server, email),
-            PanelPlayerProtoMapper.fromCreatePunishment(createRequest)
+            punishment
         );
         return ResponseEntity.ok(SUCCESS);
     }
@@ -225,13 +187,14 @@ public class PanelPlayerController {
     }
 
     @GetMapping("/punishments/search")
-    public ResponseEntity<List<PunishmentSearchResult>> searchPunishments(
+    public ResponseEntity<PunishmentSearchResultsResponse> searchPunishments(
         @RequestParam @Size(min = 2) String q,
         @RequestParam(defaultValue = "false") boolean activeOnly,
         HttpServletRequest request
     ) {
         Server server = RequestUtil.getRequestServer(request);
-        return ResponseEntity.ok(punishmentQueryService.searchPunishments(server, q, activeOnly));
+        return ResponseEntity.ok(PanelPlayerProtoMapper.toPunishmentSearchResults(
+            punishmentQueryService.searchPunishments(server, q, activeOnly)));
     }
 
     @PostMapping("/{uuid}/punishments/{punishmentId}/notes")
@@ -286,7 +249,8 @@ public class PanelPlayerController {
             server,
             UUID.fromString(uuid),
             punishmentId,
-            PanelPlayerProtoMapper.fromModifyTickets(ticketRequest, sessionIssuer(server, request))
+            PanelPlayerProtoMapper.fromModifyTickets(ticketRequest, sessionIssuer(server, request)),
+            RequestUtil.getSessionEmail(request)
         );
         return ResponseEntity.ok(SUCCESS);
     }

@@ -154,7 +154,6 @@ class MinecraftPlayerV3ControllerTest {
             .setIpAddress("203.0.113.10")
             .setSkinHash("skin-hash")
             .setServerName("hub")
-            .setServerInstanceId("ignored-instance")
             .build();
 
         MvcResult result = v3MockMvc.perform(post(RESTMappingV3.PREFIX_MINECRAFT + "/players/login")
@@ -253,6 +252,51 @@ class MinecraftPlayerV3ControllerTest {
     }
 
     @Test
+    void v3LoginRefusesNamesOutsideThePlayerNameRuleBeforeTheServiceCall() throws Exception {
+        for (String username : List.of("Some Name!", "Steve;op me", "A2345678901234567")) {
+            PlayerLoginRequest request = PlayerLoginRequest.newBuilder()
+                .setMinecraftUuid(PLAYER_UUID.toString())
+                .setUsername(username)
+                .build();
+
+            ApiError error = postExpectingBadRequest("/players/login", request.toByteArray());
+
+            assertEquals("INVALID_ARGUMENT", error.getCode());
+            assertTrue(error.getFieldViolationsList().stream()
+                .anyMatch(violation -> violation.getField().contains("username")));
+        }
+        verifyNoInteractions(minecraftPlayerService);
+    }
+
+    @Test
+    void v3DisconnectAndUpdateServerRefuseANonUuidBeforeTheServiceCall() throws Exception {
+        PlayerDisconnectRequest disconnect = PlayerDisconnectRequest.newBuilder()
+            .setMinecraftUuid("not-a-uuid")
+            .build();
+        UpdatePlayerServerRequest updateServer = UpdatePlayerServerRequest.newBuilder()
+            .setMinecraftUuid("not-a-uuid")
+            .setServerName("survival")
+            .build();
+
+        assertEquals("INVALID_ARGUMENT", postExpectingBadRequest("/players/disconnect", disconnect.toByteArray()).getCode());
+        assertEquals("INVALID_ARGUMENT", postExpectingBadRequest("/players/update-server", updateServer.toByteArray()).getCode());
+        verifyNoInteractions(minecraftPlayerService);
+    }
+
+    private ApiError postExpectingBadRequest(String path, byte[] body) throws Exception {
+        MvcResult result = v3MockMvc.perform(post(RESTMappingV3.PREFIX_MINECRAFT + path)
+                .contentType(ProtobufMediaTypes.APPLICATION_X_PROTOBUF)
+                .accept(ProtobufMediaTypes.APPLICATION_X_PROTOBUF)
+                .content(body))
+            .andExpect(status().isBadRequest())
+            .andExpect(content().contentTypeCompatibleWith(ProtobufMediaTypes.APPLICATION_X_PROTOBUF))
+            .andReturn();
+        ApiError error = ApiError.parseFrom(result.getResponse().getContentAsByteArray());
+        assertEquals(400, error.getStatusCode());
+        return error;
+    }
+
+    @Test
     void v3LoginServiceFailureReturnsBinaryApiError() throws Exception {
         when(minecraftPlayerService.login(
             same(server),
@@ -289,8 +333,6 @@ class MinecraftPlayerV3ControllerTest {
 
         PlayerDisconnectRequest request = PlayerDisconnectRequest.newBuilder()
             .setMinecraftUuid(PLAYER_UUID.toString())
-            .setSessionDurationMs(12_345L)
-            .setServerInstanceId("ignored-instance")
             .build();
 
         MvcResult result = v3MockMvc.perform(post(RESTMappingV3.PREFIX_MINECRAFT + "/players/disconnect")
@@ -314,7 +356,6 @@ class MinecraftPlayerV3ControllerTest {
         UpdatePlayerServerRequest request = UpdatePlayerServerRequest.newBuilder()
             .setMinecraftUuid(PLAYER_UUID.toString())
             .setServerName("survival")
-            .setServerInstanceId("ignored-instance")
             .build();
 
         MvcResult result = v3MockMvc.perform(post(RESTMappingV3.PREFIX_MINECRAFT + "/players/update-server")
@@ -958,6 +999,59 @@ class MinecraftPlayerV3ControllerTest {
         assertEquals(1, response.getPardonedCount());
         assertEquals("Pardoned 1 punishment(s)", response.getMessage());
         verify(minecraftPlayerService).pardonPlayer(eq(server), eq("Byteful"), eq("ban"), eq("Mod"), argThat(issuer -> "staff-1".equals(issuer.staffId())), eq("Appeal accepted"));
+    }
+
+    @Test
+    void v3PardonOfAnUnknownPlayerAnswersAnApiErrorWithTheMessage() throws Exception {
+        when(minecraftPlayerService.pardonPlayer(eq(server), eq("Missing"), eq("ban"), eq("Mod"), argThat(issuer -> "staff-1".equals(issuer.staffId())), eq("Appeal accepted")))
+            .thenReturn(new PardonResult.PlayerNotFound("Player not found"));
+
+        PardonPlayerRequest request = PardonPlayerRequest.newBuilder()
+            .setPlayerName("Missing")
+            .setPunishmentType("ban")
+            .setIssuerName("Mod")
+            .setIssuerId("staff-1")
+            .setReason("Appeal accepted")
+            .build();
+
+        MvcResult result = v3MockMvc.perform(post(RESTMappingV3.PREFIX_MINECRAFT + "/players/pardon")
+                .contentType(ProtobufMediaTypes.APPLICATION_X_PROTOBUF)
+                .accept(ProtobufMediaTypes.APPLICATION_X_PROTOBUF)
+                .content(request.toByteArray()))
+            .andExpect(status().isNotFound())
+            .andExpect(content().contentTypeCompatibleWith(ProtobufMediaTypes.APPLICATION_X_PROTOBUF))
+            .andReturn();
+
+        ApiError error = ApiError.parseFrom(result.getResponse().getContentAsByteArray());
+        assertEquals(404, error.getStatusCode());
+        assertEquals("NOT_FOUND", error.getCode());
+        assertEquals("Player not found", error.getMessage());
+    }
+
+    @Test
+    void v3NoteForAnUnknownPlayerAnswersAnApiErrorWithTheMessage() throws Exception {
+        when(minecraftPlayerService.createNote(eq(server), eq(PLAYER_UUID.toString()), eq(PlayerNoteKind.NOTE), eq("Helpful note"), eq("Mod"), argThat(issuer -> "staff-1".equals(issuer.staffId()))))
+            .thenReturn(new CreateNoteResult.NotFound("Player not found"));
+
+        CreatePlayerNoteRequest request = CreatePlayerNoteRequest.newBuilder()
+            .setKind(gg.modl.proto.modl.v1.PlayerNoteKind.PLAYER_NOTE_KIND_NOTE)
+            .setText("Helpful note")
+            .setIssuerName("Mod")
+            .setIssuerId("staff-1")
+            .build();
+
+        MvcResult result = v3MockMvc.perform(post(RESTMappingV3.PREFIX_MINECRAFT + "/players/" + PLAYER_UUID + "/notes")
+                .contentType(ProtobufMediaTypes.APPLICATION_X_PROTOBUF)
+                .accept(ProtobufMediaTypes.APPLICATION_X_PROTOBUF)
+                .content(request.toByteArray()))
+            .andExpect(status().isNotFound())
+            .andExpect(content().contentTypeCompatibleWith(ProtobufMediaTypes.APPLICATION_X_PROTOBUF))
+            .andReturn();
+
+        ApiError error = ApiError.parseFrom(result.getResponse().getContentAsByteArray());
+        assertEquals(404, error.getStatusCode());
+        assertEquals("NOT_FOUND", error.getCode());
+        assertEquals("Player not found", error.getMessage());
     }
 
     private static Map<String, Object> profileMap() {

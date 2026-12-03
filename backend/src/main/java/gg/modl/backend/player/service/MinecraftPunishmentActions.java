@@ -62,9 +62,11 @@ public class MinecraftPunishmentActions {
     public PunishmentOperationResult modifyTickets(Server server, String punishmentId, @Nullable List<String> addTicketIds,
                                                    @Nullable List<String> removeTicketIds, boolean modifyAssociatedTickets,
                                                    @Nullable String issuerName, MinecraftIssuer issuer) {
-        authorize(server, issuer, MinecraftModification.TICKETS);
-        return mutations.modifyPunishmentTickets(server, punishmentId, new ModifyPunishmentTicketsRequest(
-            addTicketIds, removeTicketIds, modifyAssociatedTickets, issuerName, issuer.staffId()));
+        ModifyPunishmentTicketsRequest request = new ModifyPunishmentTicketsRequest(
+            addTicketIds, removeTicketIds, modifyAssociatedTickets, issuerName, issuer.staffId());
+        PunishmentTicketLinks.permissionsToModify(request.changesTicketStatus())
+            .forEach(permission -> issuerAuthorizer.requirePermission(server, issuer, permission));
+        return mutations.modifyPunishmentTickets(server, punishmentId, request);
     }
 
     private void authorize(Server server, MinecraftIssuer issuer, MinecraftModification modification) {

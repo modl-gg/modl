@@ -5,7 +5,6 @@ import gg.modl.backend.instance.PublicUrls;
 import gg.modl.backend.player.data.Player;
 import gg.modl.backend.player.data.punishment.Punishment;
 import gg.modl.backend.player.data.punishment.PunishmentModificationType;
-import gg.modl.backend.player.data.punishment.PunishmentState;
 import gg.modl.backend.player.data.punishment.ResolvedCategory;
 import gg.modl.backend.player.dto.response.SimplePunishmentView;
 import gg.modl.backend.player.dto.response.SyncDataView;
@@ -18,6 +17,7 @@ import gg.modl.backend.server.data.Server;
 import gg.modl.backend.settings.service.PunishmentTypeService;
 import gg.modl.backend.infrastructure.util.UuidUtils;
 import gg.modl.backend.staff.data.Staff;
+import gg.modl.backend.staff.repository.PendingTwoFactorDelivery;
 import gg.modl.backend.staff.repository.StaffRepository;
 import gg.modl.backend.infrastructure.exception.ValidationException;
 import java.time.Clock;
@@ -57,6 +57,7 @@ public class MinecraftSyncService {
     private final SyncStaffEventService syncStaffEventService;
     private final SyncActiveStaffService syncActiveStaffService;
     private final PublicUrls publicUrls;
+    private final PlayerNotificationLinks playerNotificationLinks;
 
     public SyncResult sync(
         Server server,
@@ -260,7 +261,7 @@ public class MinecraftSyncService {
                                             List<Map<String, Object>> playerNotifications) {
         String uuid = player.getMinecraftUuid().toString();
         for (PlayerNotification notification : pending) {
-            Map<String, Object> payload = new HashMap<>(notification.payload());
+            Map<String, Object> payload = new HashMap<>(playerNotificationLinks.forDelivery(notification.payload()));
             payload.put("id", notification.id());
             payload.put("targetPlayerUuid", uuid);
             playerNotifications.add(payload);
@@ -268,26 +269,18 @@ public class MinecraftSyncService {
     }
 
     private @Nullable List<Map<String, Object>> collectStaff2faVerifications() {
-        try {
-            List<Staff> pendingStaff = staffRepository.findWithPendingTwoFactorDelivery();
-            if (!pendingStaff.isEmpty()) {
-                List<Map<String, Object>> verifications = pendingStaff.stream()
-                    .filter(staff -> staff.getAssignedMinecraftUuid() != null && staff.getTwoFactorSessionIp() != null)
-                    .map(staff -> Map.<String, Object>of(
-                        "minecraftUuid", staff.getAssignedMinecraftUuid(), "ip", staff.getTwoFactorSessionIp()))
-                    .toList();
-                List<String> readStaffIds = pendingStaff.stream().map(Staff::getId).toList();
-                unitOfWork.write(() -> staffRepository.clearPendingTwoFactorDelivery(readStaffIds));
-                return verifications;
-            }
-        } catch (Exception e) {
-            log.warn("Failed to process 2FA verifications during sync", e);
+        List<Staff> pendingStaff = staffRepository.findWithPendingTwoFactorDelivery();
+        if (pendingStaff.isEmpty()) {
+            return null;
         }
-        return null;
-    }
-
-    public void applyPresence(Server server, List<OnlinePlayerInput> onlinePlayers, @Nullable String serverName) {
-        markAbsentPlayersOffline(collectOnlineUuids(onlinePlayers), serverName);
+        List<Map<String, Object>> verifications = pendingStaff.stream()
+            .filter(staff -> staff.getAssignedMinecraftUuid() != null && staff.getTwoFactorSessionIp() != null)
+            .map(staff -> Map.<String, Object>of(
+                "minecraftUuid", staff.getAssignedMinecraftUuid(), "ip", staff.getTwoFactorSessionIp()))
+            .toList();
+        List<PendingTwoFactorDelivery> delivered = pendingStaff.stream().map(PendingTwoFactorDelivery::of).toList();
+        unitOfWork.write(() -> staffRepository.clearPendingTwoFactorDelivery(delivered));
+        return verifications;
     }
 
     private void markAbsentPlayersOffline(Set<String> onlineUuids, @Nullable String serverName) {
@@ -308,7 +301,7 @@ public class MinecraftSyncService {
         return absent;
     }
 
-    public void submitLogs(Server server, List<ChatLogInput> chatLogs, List<CommandLogInput> commandLogs) {
+    private void submitLogs(Server server, List<ChatLogInput> chatLogs, List<CommandLogInput> commandLogs) {
         if (chatLogs != null && !chatLogs.isEmpty()) {
             minecraftChatLogService.submitChatLogs(server, chatLogs.stream()
                 .map(entry -> new MinecraftChatLogService.ChatLogCommand(
@@ -339,18 +332,18 @@ public class MinecraftSyncService {
             return fallback;
         }
         try {
-            return withinStorableRange(Instant.parse(lastSyncTimestamp));
+            return withinKnownTime(Instant.parse(lastSyncTimestamp), now);
         } catch (DateTimeParseException e) {
             log.warn("Invalid lastSyncTimestamp during sync; falling back to default window");
             return fallback;
         }
     }
 
-    private static Instant withinStorableRange(Instant value) {
+    private static Instant withinKnownTime(Instant value, Instant now) {
         if (value.isBefore(Instant.EPOCH)) {
             return Instant.EPOCH;
         }
-        return value.isAfter(PunishmentState.MAX) ? PunishmentState.MAX : value;
+        return value.isAfter(now) ? now.minus(COMMIT_OVERLAP) : value;
     }
 
     private Set<String> collectOnlineUuids(List<OnlinePlayerInput> onlinePlayers) {

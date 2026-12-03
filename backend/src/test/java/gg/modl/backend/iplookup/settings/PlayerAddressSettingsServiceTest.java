@@ -12,10 +12,13 @@ import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.iplookup.model.IpLookupProvider;
 import gg.modl.backend.log.service.PanelActionAuditor;
 import gg.modl.backend.server.data.Server;
+import gg.modl.backend.settings.service.SettingsWrite;
+import gg.modl.backend.settings.service.VersionedSettings;
 import gg.modl.backend.support.MutableClock;
 import gg.modl.backend.support.TestServers;
 import java.time.Instant;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Consumer;
 import java.util.function.UnaryOperator;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -37,6 +40,12 @@ class PlayerAddressSettingsServiceTest {
         when(store.current()).thenAnswer(invocation -> stored.get());
         when(store.update(any())).thenAnswer(invocation ->
             stored.updateAndGet(invocation.getArgument(0, UnaryOperator.class)));
+        when(store.update(any(), any())).thenAnswer(invocation -> {
+            PlayerAddressSettings before = stored.get();
+            PlayerAddressSettings after = stored.updateAndGet(invocation.getArgument(0, UnaryOperator.class));
+            invocation.getArgument(1, Consumer.class).accept(new SettingsWrite<>(before, new VersionedSettings<>(after, 1, NOW)));
+            return after;
+        });
         when(store.notice()).thenAnswer(invocation -> notice.get());
         when(store.updateNotice(any())).thenAnswer(invocation ->
             notice.updateAndGet(invocation.getArgument(0, UnaryOperator.class)));

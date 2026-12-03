@@ -31,7 +31,6 @@ import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.instance.PublicUrls;
 import gg.modl.backend.iplookup.service.AddressForwardingMonitor;
 import gg.modl.backend.iplookup.service.IpLookupService;
-import gg.modl.backend.log.repository.AuditLogRepository;
 import gg.modl.backend.log.repository.JooqAuditLogRepository;
 import gg.modl.backend.player.PlayerService;
 import gg.modl.backend.player.PunishmentStore;
@@ -405,7 +404,7 @@ class PunishmentComposerContractTest {
                 new AddModificationRequest("MANUAL_DURATION_CHANGE", "Moderator", null, 3 * DAY, "Reviewed", null),
                 new AddModificationRequest("APPEAL_DURATION_CHANGE", "Moderator", null, 2 * DAY, "Appealed", null),
                 new AddModificationRequest("MANUAL_DURATION_CHANGE", "Moderator", null, 0L, "Permanent", null),
-                new AddModificationRequest("APPEAL_DURATION_CHANGE", "Moderator", null, null, "Permanent", null));
+                new AddModificationRequest("MANUAL_DURATION_CHANGE", "Moderator", null, null, "Permanent", null));
             for (int index = 0; index < changes.size(); index++) {
                 LinkedPair pair = givenLinkedBan(services, "case" + index);
                 AddModificationRequest change = changes.get(index);
@@ -640,8 +639,8 @@ class PunishmentComposerContractTest {
             .thenReturn(List.of(services.store().punishments().findById(punishmentId).orElseThrow()));
         StaffService staff = mock(StaffService.class);
         when(staff.getStaffByUsername(any(), any())).thenReturn(Optional.empty());
-        return new StaffPerformanceService(database.unitOfWork(), activity, services.store().punishments(), mock(AuditLogRepository.class),
-            mock(StaffRepository.class), types.types(), staff, mock(PermissionService.class), database.clock())
+        return new StaffPerformanceService(activity, services.store().punishments(), mock(StaffRepository.class), types.types(),
+            staff, mock(PermissionService.class), database.clock())
             .getStaffDetails(server, "Mod", "all");
     }
 
@@ -663,7 +662,9 @@ class PunishmentComposerContractTest {
             mock(IpLookupService.class),
             mock(AddressForwardingMonitor.class),
             mock(MinecraftIssuerAuthorizer.class),
-            database.clock());
+            database.clock(),
+            new PlayerNotificationLinks(mock(PublicUrls.class)),
+            mock(MinecraftPunishmentViews.class));
         return players.login(server, PunishmentStore.uuidOf(player), "Player_" + player, null, null, null);
     }
 
@@ -692,7 +693,8 @@ class PunishmentComposerContractTest {
             services.issuerNameResolver(),
             mock(SyncStaffEventService.class),
             mock(SyncActiveStaffService.class),
-            mock(PublicUrls.class));
+            mock(PublicUrls.class),
+            new PlayerNotificationLinks(mock(PublicUrls.class)));
     }
 
     private LinkedPair givenLinkedBan(PunishmentServices services, String name) {

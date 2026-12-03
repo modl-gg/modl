@@ -85,16 +85,12 @@ public class PunishmentLifecycleService {
     private static final Set<String> CLIENT_SETTABLE_FLAGS = Set.of(
         PunishmentData.ALT_BLOCKING,
         PunishmentData.WIPE_AFTER_EXPIRY,
-        "banLinkedAccounts",
-        "kickSameIP",
         PunishmentData.SILENT,
         "aiGenerated",
         PunishmentData.PENDING_ACKNOWLEDGEMENT);
     private static final Set<String> CLIENT_SETTABLE_PUNISHMENT_DATA_KEYS = Set.of(
         PunishmentData.ALT_BLOCKING,
         PunishmentData.WIPE_AFTER_EXPIRY,
-        "banLinkedAccounts",
-        "kickSameIP",
         PunishmentData.SILENT,
         PunishmentData.LINKED_BAN_ID,
         PunishmentData.SEVERITY,
@@ -125,6 +121,11 @@ public class PunishmentLifecycleService {
     private final PlayerAddressSettingsStore addressSettings;
 
     public void validatePunishmentPermission(Server server, String email, int typeOrdinal) {
+        validatePunishmentPermission(server, email, typeOrdinal, List.of());
+    }
+
+    public void validatePunishmentPermission(Server server, String email, int typeOrdinal,
+                                             @Nullable List<String> attachedTicketIds) {
         RoleAuthorization.PerformerAuthority performer = roleAuthorization.panelPerformer(server, email);
         if (!performer.identified()) {
             throw new ForbiddenException("No authenticated user found for permission check");
@@ -141,6 +142,14 @@ public class PunishmentLifecycleService {
         if (!permissionService.hasPermission(server, performer.roleId(), applyPermission)) {
             throw new ForbiddenException("You do not have permission to apply this punishment type");
         }
+        if (attachesTickets(attachedTicketIds) && !PunishmentTicketLinks.permissionsToAttachAtCreation().stream()
+            .allMatch(permission -> permissionService.hasPermission(server, performer.roleId(), permission))) {
+            throw new ForbiddenException("You do not have permission to link tickets to punishments");
+        }
+    }
+
+    private static boolean attachesTickets(@Nullable List<String> attachedTicketIds) {
+        return attachedTicketIds != null && !attachedTicketIds.isEmpty();
     }
 
     public String createPanelPunishment(Server server, UUID playerUuid, PunishmentIssuer issuer, CreatePunishmentRequest request) {
@@ -151,6 +160,10 @@ public class PunishmentLifecycleService {
     public String createMinecraftPunishment(Server server, MinecraftCreatePunishmentRequest request) {
         MinecraftIssuer issuer = MinecraftIssuer.of(request.issuerId(), request.console());
         issuerAuthorizer.requirePermission(server, issuer, PermissionService.punishmentApplyPermissionId(request.typeOrdinal()));
+        if (attachesTickets(request.attachedTicketIds())) {
+            PunishmentTicketLinks.permissionsToAttachAtCreation()
+                .forEach(permission -> issuerAuthorizer.requirePermission(server, issuer, permission));
+        }
         UUID playerUuid = UUID.fromString(request.targetUuid());
 
         List<CreateNoteRequest> notes = request.notes() == null ? null : request.notes().stream()
@@ -181,6 +194,7 @@ public class PunishmentLifecycleService {
         validateReasonLength(request);
         requireDurationWithinLimit(request);
         requireAcceptedSeverity(request);
+        requireLinkedBanParent(request);
         List<String> evidenceUrls = requireSafeEvidenceUrls(request);
         List<String> storageKeys = evidenceFiles.keysOf(evidenceUrls);
         PunishmentType type = PunishmentTypeIndex.byOrdinal(punishmentTypeService.getPunishmentTypes(server))
@@ -199,7 +213,7 @@ public class PunishmentLifecycleService {
             Map<String, Object> data = filterClientSettableData(request.data());
             referenceLinkedBan(data);
             PunishmentDataView view = PunishmentDataView.ofMap(data);
-            Long duration = applyRequestedTerms(server, request, type, existing, view);
+            applyRequestedTerms(server, request, type, existing, view);
             applyRestrictionBlocks(type, player, view);
             ResolvedCategory category = EnforcementCategoryResolver.resolve(type, view);
             view.setEnforcementCategory(category);
@@ -227,7 +241,7 @@ public class PunishmentLifecycleService {
             String punishmentId = insertWithFreshId(player.getId(), punishment, category);
             evidenceFiles.markAttached(storageKeys);
             PunishmentRecord issued = requireRecord(punishmentId);
-            recordIssued(server, request, issued, duration);
+            recordIssued(server, request, issued, type, category);
             announceIssued(server, issued, waitsToStart);
             return punishmentId;
         });
@@ -247,9 +261,23 @@ public class PunishmentLifecycleService {
         }
     }
 
+    private static void requireLinkedBanParent(CreatePunishmentRequest request) {
+        if (!Objects.equals(request.typeOrdinal(), Punishment.LINKED_BAN_TYPE_ORDINAL)) {
+            return;
+        }
+        Object reference = request.data() == null ? null : request.data().get(PunishmentData.LINKED_BAN_ID);
+        if (isBlankReference(reference)) {
+            throw new ValidationException("A linked ban needs the id of the ban it links to", "LINKED_BAN_PARENT_REQUIRED");
+        }
+    }
+
+    private static boolean isBlankReference(@Nullable Object reference) {
+        return reference == null || (reference instanceof String text && text.isBlank());
+    }
+
     private void referenceLinkedBan(Map<String, Object> data) {
         Object reference = data.remove(PunishmentData.LINKED_BAN_ID);
-        if (reference == null || (reference instanceof String text && text.isBlank())) {
+        if (reference == null || isBlankReference(reference)) {
             return;
         }
         String parentId = Optional.of(reference)
@@ -306,8 +334,7 @@ public class PunishmentLifecycleService {
         return !CLIENT_SETTABLE_FLAGS.contains(key) || value instanceof Boolean;
     }
 
-    @Nullable
-    private Long applyRequestedTerms(Server server, CreatePunishmentRequest request, @Nullable PunishmentType type,
+    private void applyRequestedTerms(Server server, CreatePunishmentRequest request, @Nullable PunishmentType type,
                                      List<Punishment> existing, PunishmentDataView view) {
         if (request.severity() != null) {
             view.setSeverity(request.severity());
@@ -317,7 +344,7 @@ public class PunishmentLifecycleService {
         }
         if (type != null && type.restrictsIdentity()) {
             view.removeDurationAndOptions();
-            return null;
+            return;
         }
         String selectedLevel = OffenseLevels.selectedIn(request);
         if (selectedLevel != null) {
@@ -345,7 +372,6 @@ public class PunishmentLifecycleService {
         if (duration != null && duration != 0) {
             view.setDuration(duration);
         }
-        return duration;
     }
 
     private static void applyRestrictionBlocks(@Nullable PunishmentType type, Player player, PunishmentDataView data) {
@@ -396,28 +422,37 @@ public class PunishmentLifecycleService {
             GeneratedIdInsert.DEFAULT_ATTEMPTS);
     }
 
-    private void recordIssued(Server server, CreatePunishmentRequest request, PunishmentRecord issued, @Nullable Long duration) {
+    private void recordIssued(Server server, CreatePunishmentRequest request, PunishmentRecord issued,
+                              PunishmentType type, ResolvedCategory category) {
         String issuer = issuerNameResolver.resolve(request.issuerId(), request.issuerName(), server);
         String typeName = punishmentTypeService.getPunishmentTypeName(server, request.typeOrdinal());
         List<String> ticketIds = request.attachedTicketIds() != null ? request.attachedTicketIds() : List.of();
+        PunishmentDataView stored = issued.punishment().data();
 
         Map<String, String> webhookVariables = Map.of(
             "id", issued.punishment().getId(),
             "playerName", issued.playerUsername(),
             "playerUuid", issued.playerMinecraftUuid(),
             "type", typeName,
-            "severity", Objects.requireNonNullElse(request.severity(), ""),
-            "reason", Objects.requireNonNullElse(request.reason(), ""),
-            "duration", duration != null ? PunishmentMapper.formatDuration(duration, duration < 0) : "Permanent",
+            "severity", Objects.requireNonNullElse(stored.severity(), ""),
+            "reason", Objects.requireNonNullElse(stored.reason(), ""),
+            "duration", webhookDuration(type, category, stored.duration()),
             "issuer", issuer,
             "ticketId", String.join(", ", ticketIds)
         );
 
         ticketIds.stream().distinct().sorted()
-            .forEach(ticketId -> ticketService.closeTicketForPunishment(server, ticketId, issuer));
+            .forEach(ticketId -> ticketService.closeTicketForPunishment(server, ticketId, issued.playerMinecraftUuid(), issuer));
         logService.recordModerationAction(server, AuditActor.named(issuer), typeName + " issued for " + issued.playerUsername());
 
         unitOfWork.afterCommit(() -> webhookPublisher.publish(WebhookEvent.NEW_PUNISHMENTS, webhookVariables));
+    }
+
+    private static String webhookDuration(PunishmentType type, ResolvedCategory category, @Nullable Long duration) {
+        if (type.isKick() || !category.isEnforced()) {
+            return "";
+        }
+        return PunishmentMapper.formatDuration(Objects.requireNonNullElse(duration, 0L), duration == null);
     }
 
     public PunishmentOperationResult acknowledgePunishment(Server server, UUID playerUuid, String punishmentId, boolean executed) {

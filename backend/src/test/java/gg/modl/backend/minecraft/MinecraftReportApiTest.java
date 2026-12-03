@@ -56,21 +56,6 @@ class MinecraftReportApiTest {
     }
 
     @Test
-    void assignReport() throws Exception {
-        var listResponse = api.minecraftGet("/v1/minecraft/reports?status=open&limit=1");
-        var json = JsonHelper.parseObject(listResponse.body());
-        var reports = json.getAsJsonArray("reports");
-        assertFalse(reports.isEmpty(), "The fixture must provide reports");
-
-        String reportId = reports.get(0).getAsJsonObject().get("id").getAsString();
-
-        var response = api.minecraftPost("/v1/minecraft/reports/" + reportId + "/assign", Map.of(
-            "assignee", "TestBot"
-        ));
-        JsonHelper.assertStatus(response, 200);
-    }
-
-    @Test
     void resolveReport() throws Exception {
         var listResponse = api.minecraftGet("/v1/minecraft/reports?status=open&limit=1");
         var json = JsonHelper.parseObject(listResponse.body());

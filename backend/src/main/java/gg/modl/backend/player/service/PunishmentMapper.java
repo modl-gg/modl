@@ -1,5 +1,6 @@
 package gg.modl.backend.player.service;
 
+import gg.modl.backend.log.service.AuditActor;
 import gg.modl.backend.player.data.punishment.PlayerFacingReason;
 import gg.modl.backend.player.data.punishment.Punishment;
 import gg.modl.backend.player.data.punishment.PunishmentDataView;
@@ -49,7 +50,7 @@ public final class PunishmentMapper {
                 mod.put("id", m.id());
                 mod.put("type", m.type());
                 mod.put("date", m.date());
-                mod.put("issuerName", resolveIssuer(m.issuerId(), m.issuerName(), resolvedIssuers));
+                mod.put("issuerName", resolveEntryIssuer(m.issuerId(), m.issuerName(), resolvedIssuers));
                 mod.put("effectiveDuration", m.effectiveDuration());
                 mod.put("data", m.data());
                 return mod;
@@ -61,7 +62,7 @@ public final class PunishmentMapper {
                 Map<String, Object> note = new LinkedHashMap<>();
                 note.put("id", n.id());
                 note.put("text", n.text());
-                note.put("issuerName", resolveIssuer(n.issuerId(), n.issuerName(), resolvedIssuers));
+                note.put("issuerName", resolveEntryIssuer(n.issuerId(), n.issuerName(), resolvedIssuers));
                 note.put("date", n.date());
                 return note;
             }).toList();
@@ -73,7 +74,7 @@ public final class PunishmentMapper {
                 ev.put("text", e.text());
                 ev.put("url", e.url());
                 ev.put("type", e.type());
-                ev.put("uploadedBy", resolveIssuer(e.uploadedById(), e.uploadedBy(), resolvedIssuers));
+                ev.put("uploadedBy", resolveEntryIssuer(e.uploadedById(), e.uploadedBy(), resolvedIssuers));
                 ev.put("uploadedAt", e.uploadedAt());
                 ev.put("fileName", e.fileName());
                 ev.put("fileType", e.fileType());
@@ -83,7 +84,7 @@ public final class PunishmentMapper {
 
         return new PunishmentView(
             punishment.getId(),
-            resolveIssuer(punishment.getIssuerId(), punishment.getIssuerName(), resolvedIssuers),
+            issuerLabel(punishment, resolvedIssuers),
             punishment.getIssued(),
             punishment.getStarted(),
             ordinal,
@@ -98,7 +99,12 @@ public final class PunishmentMapper {
         );
     }
 
-    public static String resolveIssuer(@Nullable String issuerId, @Nullable String issuerName, Map<String, String> resolvedIssuers) {
+    public static String issuerLabel(Punishment punishment, Map<String, String> resolvedIssuers) {
+        return IssuerAttribution.label(
+            punishment.getIssuerKind(), punishment.getIssuerId(), punishment.getIssuerName(), resolvedIssuers);
+    }
+
+    public static String resolveEntryIssuer(@Nullable String issuerId, @Nullable String issuerName, Map<String, String> resolvedIssuers) {
         String resolved = issuerId != null ? resolvedIssuers.get(issuerId) : null;
         if (resolved != null) {
             return resolved;
@@ -106,7 +112,7 @@ public final class PunishmentMapper {
         if (issuerName != null) {
             return issuerName;
         }
-        return issuerId != null ? "Unknown Staff" : "Console";
+        return issuerId != null ? AuditActor.UNKNOWN_STAFF : IssuerAttribution.CONSOLE_LABEL;
     }
 
     static @Nullable String storedName(@Nullable String issuerId, @Nullable String issuerName) {
@@ -151,7 +157,7 @@ public final class PunishmentMapper {
                 m.type(),
                 m.date() != null ? m.date().toEpochMilli() : null,
                 m.effectiveDuration() != null ? m.effectiveDuration() : 0L,
-                resolveIssuer(m.issuerId(), m.issuerName(), resolvedIssuers)
+                resolveEntryIssuer(m.issuerId(), m.issuerName(), resolvedIssuers)
             ))
             .toList();
 
@@ -164,7 +170,7 @@ public final class PunishmentMapper {
             punishment.getStarted() != null,
             expires != null ? expires.toEpochMilli() : null,
             reason,
-            resolveIssuer(punishment.getIssuerId(), punishment.getIssuerName(), resolvedIssuers),
+            issuerLabel(punishment, resolvedIssuers),
             punishment.getIssued().toEpochMilli(),
             playerDescription,
             modifications,

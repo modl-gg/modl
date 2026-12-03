@@ -5,6 +5,11 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import gg.modl.backend.player.service.MojangApiService.MojangProfile;
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -76,5 +81,36 @@ class MojangApiServiceTest {
     @Test
     void returnsEmptyForEmptyBody() {
         assertFalse(MojangApiService.parseProfile("").isPresent());
+    }
+
+    @Test
+    void returnsEmptyForMalformedId() {
+        assertFalse(MojangApiService.parseProfile("{\"id\":\"not-a-uuid\",\"name\":\"jeb_\"}").isPresent());
+        assertFalse(MojangApiService.parseProfile("{\"id\":\"853c80ef3c3749fdaa49938b674adae\",\"name\":\"jeb_\"}").isPresent());
+    }
+
+    @Test
+    void readsABodyWithinTheLimit() throws IOException {
+        String json = "{\"id\":\"853c80ef3c3749fdaa49938b674adae6\",\"name\":\"jeb_\"}";
+
+        assertEquals(Optional.of(json), MojangApiService.readBody(stream(json.getBytes(StandardCharsets.UTF_8))));
+    }
+
+    @Test
+    void returnsEmptyForABodyOverTheLimit() throws IOException {
+        byte[] oversized = new byte[MojangApiService.RESPONSE_LIMIT + 1];
+        Arrays.fill(oversized, (byte) ' ');
+        oversized[0] = (byte) '{';
+
+        assertFalse(MojangApiService.readBody(stream(oversized)).isPresent());
+    }
+
+    @Test
+    void returnsEmptyForABlankBody() throws IOException {
+        assertFalse(MojangApiService.readBody(stream("  ".getBytes(StandardCharsets.UTF_8))).isPresent());
+    }
+
+    private static InputStream stream(byte[] bytes) {
+        return new ByteArrayInputStream(bytes);
     }
 }

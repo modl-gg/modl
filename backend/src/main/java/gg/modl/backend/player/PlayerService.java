@@ -1,10 +1,7 @@
 package gg.modl.backend.player;
 
 import gg.modl.backend.database.EntityIds;
-import gg.modl.backend.infrastructure.exception.ConflictException;
 import gg.modl.backend.infrastructure.exception.ResourceNotFoundException;
-import gg.modl.backend.infrastructure.exception.ValidationException;
-import gg.modl.backend.infrastructure.util.IpAddresses;
 import gg.modl.backend.infrastructure.util.UuidUtils;
 import gg.modl.backend.player.data.IPEntry;
 import gg.modl.backend.player.data.NoteEntry;
@@ -62,8 +59,9 @@ public class PlayerService {
         }
 
         List<Player> players;
-        if (isUuid(normalizedSearch)) {
-            players = playerRepository.findByMinecraftUuid(UuidUtils.normalize(normalizedSearch), PlayerParts.USERNAMES)
+        String uuid = UuidUtils.dashed(normalizedSearch);
+        if (uuid != null) {
+            players = playerRepository.findByMinecraftUuid(uuid, PlayerParts.USERNAMES)
                 .map(List::of)
                 .orElseGet(List::of);
         } else {
@@ -169,15 +167,6 @@ public class PlayerService {
         return lastLogin != null ? lastLogin.toEpochMilli() : Long.MIN_VALUE;
     }
 
-    private boolean isUuid(String value) {
-        try {
-            UUID.fromString(value);
-            return true;
-        } catch (IllegalArgumentException e) {
-            return false;
-        }
-    }
-
     public PlayerDetailResponse getPlayerDetails(Server server, UUID minecraftUuid) {
         Player player = playerRepository.findByMinecraftUuid(minecraftUuid.toString(), PlayerParts.values())
             .orElseThrow(PlayerService::playerNotFound);
@@ -261,26 +250,6 @@ public class PlayerService {
             .toList();
     }
 
-    public Player createPlayer(Server server, UUID minecraftUuid, String username) {
-        Player player = Player.builder()
-            .id(EntityIds.next())
-            .minecraftUuid(minecraftUuid)
-            .usernames(new ArrayList<>(List.of(new UsernameEntry(username, clock.instant()))))
-            .build();
-        if (!playerRepository.insertIfAbsent(player)) {
-            throw new ConflictException("A player with this Minecraft UUID already exists");
-        }
-        invalidatePlayer(server, minecraftUuid);
-        return player;
-    }
-
-    public Player addUsername(Server server, UUID minecraftUuid, String username) {
-        Player player = requirePlayer(minecraftUuid);
-        playerRepository.recordUsername(player.getId(), username, clock.instant());
-        invalidatePlayer(server, minecraftUuid);
-        return requirePlayer(minecraftUuid, PlayerParts.USERNAMES);
-    }
-
     public Player addNote(Server server, UUID minecraftUuid, String text, String issuerName, @Nullable String issuerId) {
         Player player = requirePlayer(minecraftUuid);
         playerRepository.addNote(player.getId(), NoteEntry.builder()
@@ -293,16 +262,6 @@ public class PlayerService {
             .build());
         invalidatePlayer(server, minecraftUuid);
         return requirePlayer(minecraftUuid, PlayerParts.NOTES);
-    }
-
-    public Player addIp(Server server, UUID minecraftUuid, String ipAddress) {
-        if (IpAddresses.literalOrNull(ipAddress) == null) {
-            throw new ValidationException("A valid IP address is required");
-        }
-        Player player = requirePlayer(minecraftUuid);
-        playerRepository.recordIp(player.getId(), ipAddress, clock.instant());
-        invalidatePlayer(server, minecraftUuid);
-        return requirePlayer(minecraftUuid, PlayerParts.IPS);
     }
 
     private Player requirePlayer(UUID minecraftUuid, PlayerParts... parts) {

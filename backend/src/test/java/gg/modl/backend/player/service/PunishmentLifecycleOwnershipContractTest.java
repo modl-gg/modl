@@ -18,6 +18,7 @@ import gg.modl.backend.player.data.punishment.PunishmentIssuerKind;
 import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.infrastructure.scheduling.ScheduledDatabaseJobs;
 import gg.modl.backend.instance.InstanceContext;
+import gg.modl.backend.instance.PublicUrls;
 import gg.modl.backend.iplookup.service.AddressForwardingMonitor;
 import gg.modl.backend.iplookup.service.IpLookupService;
 import gg.modl.backend.player.PlayerService;
@@ -388,7 +389,9 @@ class PunishmentLifecycleOwnershipContractTest {
             mock(IpLookupService.class),
             mock(AddressForwardingMonitor.class),
             mock(MinecraftIssuerAuthorizer.class),
-            database.clock());
+            database.clock(),
+            new PlayerNotificationLinks(mock(PublicUrls.class)),
+            mock(MinecraftPunishmentViews.class));
         return players.login(server, PunishmentStore.uuidOf(player), "Player_" + player, null, null, null).activePunishments();
     }
 

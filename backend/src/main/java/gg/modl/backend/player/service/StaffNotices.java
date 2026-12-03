@@ -62,7 +62,7 @@ public class StaffNotices {
     public Map<String, Object> punishmentIssued(PunishmentRecord issued, PunishmentTypeLookup types,
                                                 Map<String, String> resolvedIssuers) {
         Punishment punishment = issued.punishment();
-        String issuerName = PunishmentMapper.resolveIssuer(punishment.getIssuerId(), punishment.getIssuerName(), resolvedIssuers);
+        String issuerName = PunishmentMapper.issuerLabel(punishment, resolvedIssuers);
         return Map.of(
             "id", "punishment_" + punishment.getId(),
             "type", StaffNoticeType.PUNISHMENT_ISSUED.name(),

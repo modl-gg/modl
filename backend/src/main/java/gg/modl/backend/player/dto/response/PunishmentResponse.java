@@ -29,6 +29,7 @@ public record PunishmentResponse(
     List<PunishmentNote> notes,
     List<PunishmentEvidence> evidence,
     List<String> attachedTicketIds,
-    @Nullable Long duration
+    @Nullable Long duration,
+    boolean unstarted
 ) {
 }

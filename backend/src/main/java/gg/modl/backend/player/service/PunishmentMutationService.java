@@ -8,6 +8,7 @@ import gg.modl.backend.player.data.punishment.PunishmentModification;
 import gg.modl.backend.player.data.punishment.PunishmentModificationType;
 import gg.modl.backend.player.data.punishment.PunishmentNote;
 import gg.modl.backend.player.data.punishment.PunishmentOptionChange;
+import gg.modl.backend.player.data.punishment.PunishmentState;
 import gg.modl.backend.player.data.punishment.PunishmentStatus;
 import gg.modl.backend.player.data.punishment.PunishmentToggleOption;
 import gg.modl.backend.player.dto.request.AddModificationRequest;
@@ -20,9 +21,12 @@ import gg.modl.backend.player.service.PunishmentQueryService.PunishmentOperation
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.ticket.data.AppealWorkflowStatus;
 import gg.modl.backend.ticket.service.AppealWorkflowTransitionService;
+import gg.modl.backend.ticket.service.TicketChange;
+import gg.modl.backend.ticket.service.TicketChangeAuthorizer;
 import gg.modl.backend.ticket.service.TicketService;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -37,6 +41,7 @@ import org.springframework.stereotype.Service;
 @Service
 @RequiredArgsConstructor
 public class PunishmentMutationService {
+    public static final String APPEAL_REDUCTION_NOT_SHORTER = "APPEAL_REDUCTION_NOT_SHORTER";
     private static final long PERMANENT_DURATION = -1L;
     static final String STAT_WIPE_NOT_DUE = "No stat wipe is due for this punishment";
 
@@ -49,11 +54,13 @@ public class PunishmentMutationService {
     private final PunishmentLifecycleService punishmentLifecycleService;
     private final PunishmentRealtimePublisher realtimePublisher;
     private final PlayerStatusCalculator statusCalculator;
+    private final TicketChangeAuthorizer ticketChangeAuthorizer;
 
     public void addModification(Server server, UUID playerUuid, String punishmentId, AddModificationRequest request,
                                 PunishmentShortening shortening) {
         PunishmentDurationLimit.require(request.effectiveDuration());
         requireNotRollback(request.type());
+        requireReplyOnlyWithAppealDecision(request);
         PunishmentOptionChange optionChange = PunishmentModificationType.optionChange(request.type());
         unitOfWork.write(() -> {
             PunishmentRecord target = OwnedPunishments.require(punishmentRepository, playerUuid, punishmentId);
@@ -68,6 +75,7 @@ public class PunishmentMutationService {
             }
             Instant now = clock.instant();
             Long effectiveDuration = effectiveDurationOf(request);
+            requireAppealReductionShortens(request.type(), target.punishment(), effectiveDuration, now);
             if (effectiveDuration != null) {
                 shortening.requireFor(target.punishment(), effectiveDuration, now);
             }
@@ -130,9 +138,24 @@ public class PunishmentMutationService {
         }
     }
 
+    private static void requireAppealReductionShortens(String type, Punishment punishment,
+                                                       @Nullable Long effectiveDuration, Instant now) {
+        if (PunishmentModificationType.fromName(type) == PunishmentModificationType.APPEAL_DURATION_CHANGE
+            && !PunishmentState.endsEarlierWith(punishment, effectiveDuration, now)) {
+            throw new ValidationException("An appeal reduction must make the punishment end earlier",
+                APPEAL_REDUCTION_NOT_SHORTER);
+        }
+    }
+
     private static void requireNotRollback(String type) {
         if (PunishmentModificationType.fromName(type) == PunishmentModificationType.ROLLBACK) {
             throw new ValidationException("Punishments are rolled back from the audit page", "INVALID_ARGUMENT");
+        }
+    }
+
+    private static void requireReplyOnlyWithAppealDecision(AddModificationRequest request) {
+        if (request.appealReply() != null && appealDecisionOf(request).isEmpty()) {
+            throw new ValidationException("A reply can only be sent with an appeal decision", "INVALID_ARGUMENT");
         }
     }
 
@@ -140,7 +163,7 @@ public class PunishmentMutationService {
         appealDecisionOf(request).ifPresent(decision -> {
             String issuerName = issuerNameResolver.resolve(request.issuerId(), request.issuerName(), server);
             appealWorkflowTransitionService.applyOutcomeForPunishment(
-                server, decision.appealTicketId(), punishmentId, decision.outcome(), issuerName);
+                server, decision.appealTicketId(), punishmentId, decision.outcome(), issuerName, request.appealReply());
         });
     }
 
@@ -267,7 +290,11 @@ public class PunishmentMutationService {
         });
     }
 
-    public void modifyPunishmentTickets(Server server, UUID playerUuid, String punishmentId, ModifyPunishmentTicketsRequest request) {
+    public void modifyPunishmentTickets(Server server, UUID playerUuid, String punishmentId, ModifyPunishmentTicketsRequest request,
+                                        @Nullable String staffEmail) {
+        if (request.changesTicketStatus()) {
+            ticketChangeAuthorizer.requirePermitted(server, staffEmail, EnumSet.of(TicketChange.STATUS));
+        }
         unitOfWork.write(() -> {
             PunishmentRecord target = OwnedPunishments.require(punishmentRepository, playerUuid, punishmentId);
             applyTicketChanges(server, target, request);
@@ -300,11 +327,12 @@ public class PunishmentMutationService {
             return;
         }
         String issuerName = issuerNameResolver.resolve(request.issuerId(), request.issuerName(), server);
+        String punishedPlayerUuid = target.playerMinecraftUuid();
         for (String ticketId : changedInLockOrder) {
             if (updated.contains(ticketId)) {
-                ticketService.closeTicketForPunishment(server, ticketId, issuerName);
+                ticketService.closeTicketForPunishment(server, ticketId, punishedPlayerUuid, issuerName);
             } else {
-                ticketService.reopenTicketForPunishment(server, ticketId, issuerName);
+                ticketService.reopenTicketForPunishment(server, ticketId, punishedPlayerUuid, issuerName);
             }
         }
     }
@@ -315,35 +343,6 @@ public class PunishmentMutationService {
             if (OwnedPunishments.find(punishmentRepository, playerUuid, punishmentId).isPresent()) {
                 punishmentRepository.attachTicket(punishmentId, appealId, note);
             }
-        });
-    }
-
-    public void recordAppealRejection(Server server, String playerUuid, String punishmentId,
-                                      PunishmentNote note, String appealTicketId) {
-        unitOfWork.write(() -> {
-            PunishmentRecord target = OwnedPunishments.find(punishmentRepository, playerUuid, punishmentId).orElse(null);
-            if (target == null) {
-                return;
-            }
-            punishmentRepository.patch(punishmentId, target.version(),
-                PunishmentPatch.appealDecision(AppealWorkflowStatus.REJECTED, appealTicketId));
-            punishmentRepository.appendNote(punishmentId, note);
-        });
-    }
-
-    public void applyAppealApproval(Server server, String playerUuid, String punishmentId,
-                                    PunishmentModification modification, PunishmentNote note, String appealTicketId) {
-        PunishmentDurationLimit.require(modification.effectiveDuration());
-        unitOfWork.write(() -> {
-            PunishmentRecord target = OwnedPunishments.find(punishmentRepository, playerUuid, punishmentId).orElse(null);
-            if (target == null) {
-                return;
-            }
-            punishmentRepository.appendModification(punishmentId, target.version(), modification,
-                PunishmentPatch.appealDecision(AppealWorkflowStatus.APPROVED, appealTicketId),
-                List.of(note));
-            punishmentLifecycleService.promoteAfterCommit(server, target.playerId());
-            publishChange(server, punishmentId, modification.type());
         });
     }
 

@@ -9,8 +9,6 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-import gg.modl.backend.database.EntityIds;
-import gg.modl.backend.infrastructure.exception.ConflictException;
 import gg.modl.backend.infrastructure.exception.ResourceNotFoundException;
 import gg.modl.backend.player.data.NoteEntry;
 import gg.modl.backend.player.data.Player;
@@ -63,30 +61,6 @@ class PlayerServicePersistenceTest {
     }
 
     @Test
-    void createPlayerAssignsAnEntityIdAndAnnouncesOnlyAfterTheInsert() {
-        when(playerRepository.insertIfAbsent(any())).thenReturn(true);
-
-        Player created = playerService.createPlayer(server, PLAYER_UUID, "ApiCreatedPlayer");
-
-        assertEquals(EntityIds.LENGTH, created.getId().length());
-        assertEquals("ApiCreatedPlayer", created.getUsernames().getFirst().username());
-        assertEquals(NOW, created.getUsernames().getFirst().date());
-        InOrder order = inOrder(playerRepository, realtimePublisher);
-        order.verify(playerRepository).insertIfAbsent(created);
-        order.verify(realtimePublisher)
-            .invalidatePanel(server, PanelResource.PANEL_RESOURCE_PLAYERS, PLAYER_UUID.toString());
-    }
-
-    @Test
-    void createPlayerConflictsWhenTheUuidExistsAndAnnouncesNothing() {
-        when(playerRepository.insertIfAbsent(any())).thenReturn(false);
-
-        assertThrows(ConflictException.class, () -> playerService.createPlayer(server, PLAYER_UUID, "Duplicate"));
-
-        verifyNoInteractions(realtimePublisher);
-    }
-
-    @Test
     void aPanelNoteIsAlwaysANoteWhateverItsText() {
         Player player = Player.builder().id("player-id").minecraftUuid(PLAYER_UUID).build();
         when(playerRepository.findByMinecraftUuid(PLAYER_UUID.toString())).thenReturn(Optional.of(player));
@@ -112,23 +86,19 @@ class PlayerServicePersistenceTest {
         verify(playerRepository).addNote(eq("player-id"), note.capture());
         assertEquals("watch", note.getValue().getText());
         assertEquals(NOW, note.getValue().getDate());
+        InOrder order = inOrder(playerRepository, realtimePublisher);
+        order.verify(playerRepository).addNote(eq("player-id"), any(NoteEntry.class));
+        order.verify(realtimePublisher)
+            .invalidatePanel(server, PanelResource.PANEL_RESOURCE_PLAYERS, PLAYER_UUID.toString());
     }
 
     @Test
-    void addIpRecordsTheSightingAtTheClockTime() {
-        Player player = Player.builder().id("player-id").minecraftUuid(PLAYER_UUID).build();
-        when(playerRepository.findByMinecraftUuid(PLAYER_UUID.toString())).thenReturn(Optional.of(player));
-        when(playerRepository.findByMinecraftUuid(PLAYER_UUID.toString(), PlayerParts.IPS)).thenReturn(Optional.of(player));
-
-        playerService.addIp(server, PLAYER_UUID, "203.0.113.7");
-
-        verify(playerRepository).recordIp("player-id", "203.0.113.7", NOW);
-    }
-
-    @Test
-    void addUsernameOfAnUnknownPlayerIsNotFound() {
+    void addNoteOfAnUnknownPlayerIsNotFoundAndAnnouncesNothing() {
         when(playerRepository.findByMinecraftUuid(PLAYER_UUID.toString())).thenReturn(Optional.empty());
 
-        assertThrows(ResourceNotFoundException.class, () -> playerService.addUsername(server, PLAYER_UUID, "NewName"));
+        assertThrows(ResourceNotFoundException.class,
+            () -> playerService.addNote(server, PLAYER_UUID, "watch", "Moderator", null));
+
+        verifyNoInteractions(realtimePublisher);
     }
 }

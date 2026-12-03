@@ -12,6 +12,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import gg.modl.backend.infrastructure.exception.ForbiddenException;
+import gg.modl.backend.instance.PublicUrls;
 import gg.modl.backend.iplookup.service.AddressForwardingMonitor;
 import gg.modl.backend.iplookup.service.IpLookupService;
 import gg.modl.backend.player.PlayerService;
@@ -64,7 +65,9 @@ class MinecraftPlayerActionAuthorizationTest {
         mock(IpLookupService.class),
         mock(AddressForwardingMonitor.class),
         new MinecraftIssuerAuthorizer(roles, permissions),
-        new MutableClock(Instant.parse("2026-01-01T00:00:00Z")));
+        new MutableClock(Instant.parse("2026-01-01T00:00:00Z")),
+        new PlayerNotificationLinks(mock(PublicUrls.class)),
+        mock(MinecraftPunishmentViews.class));
 
     @ParameterizedTest
     @EnumSource(PlayerNoteKind.class)

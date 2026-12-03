@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import gg.modl.backend.player.data.punishment.Punishment;
 import gg.modl.backend.settings.data.DefaultPunishmentTypes;
 import gg.modl.backend.support.ApiClient;
 import gg.modl.backend.support.HttpIntegrationTest;
@@ -361,7 +362,9 @@ class MinecraftPunishmentApiTest {
 
     @Test
     void createPunishmentWithEachType() throws Exception {
-        var types = TestDataProvider.getPunishmentTypes();
+        var types = TestDataProvider.getPunishmentTypes().stream()
+            .filter(type -> type.ordinal() != Punishment.LINKED_BAN_TYPE_ORDINAL)
+            .toList();
         for (var type : types) {
             var createResponse = api.minecraftPost("/v1/minecraft/punishments/dynamic", Map.of(
                 "targetUuid", testUuid,

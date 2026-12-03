@@ -75,6 +75,8 @@ public class MinecraftPlayerService {
     private final AddressForwardingMonitor forwardingMonitor;
     private final MinecraftIssuerAuthorizer issuerAuthorizer;
     private final Clock clock;
+    private final PlayerNotificationLinks playerNotificationLinks;
+    private final MinecraftPunishmentViews punishmentViews;
 
     public PlayerLoginResult login(
         Server server,
@@ -194,6 +196,7 @@ public class MinecraftPlayerService {
             .getOrDefault(playerId, List.of())
             .stream()
             .map(PlayerNotification::payload)
+            .map(playerNotificationLinks::forDelivery)
             .toList();
     }
 
@@ -300,7 +303,7 @@ public class MinecraftPlayerService {
         List<PunishmentView> allPunishments = player.getPunishments()
             .stream()
             .sorted(Comparator.comparing(Punishment::getIssued).thenComparing(Punishment::getId).reversed())
-            .map(p -> PunishmentMapper.toPunishmentView(p, types, resolvedIssuers))
+            .map(p -> punishmentViews.of(p, types, resolvedIssuers))
             .toList();
 
         PaginationHelper.PageResult<PunishmentView> result = PaginationHelper.paginate(allPunishments, page, limit);

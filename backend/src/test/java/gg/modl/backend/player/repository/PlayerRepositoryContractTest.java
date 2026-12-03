@@ -6,7 +6,6 @@ import static gg.modl.backend.database.jooq.Tables.PLAYER_LINKS;
 import static gg.modl.backend.database.jooq.Tables.PLAYER_NOTES;
 import static gg.modl.backend.database.jooq.Tables.PLAYER_NOTIFICATIONS;
 import static gg.modl.backend.database.jooq.Tables.PLAYER_USERNAMES;
-import static gg.modl.backend.database.jooq.Tables.STAFF;
 import static gg.modl.backend.player.repository.PlayerFixtures.NOW;
 import static gg.modl.backend.player.repository.PlayerFixtures.login;
 import static gg.modl.backend.player.repository.PlayerFixtures.uuid;
@@ -18,7 +17,6 @@ import gg.modl.backend.database.WriteAttemptHook;
 import gg.modl.backend.database.jooq.tables.records.IpLookupsRecord;
 import gg.modl.backend.database.jooq.tables.records.PlayerIpsRecord;
 import gg.modl.backend.database.jooq.tables.records.PlayersRecord;
-import gg.modl.backend.database.jooq.tables.records.StaffRecord;
 import gg.modl.backend.iplookup.model.IpLookupProvider;
 import gg.modl.backend.iplookup.model.VpnStatus;
 import gg.modl.backend.player.data.IPEntry;
@@ -373,7 +371,7 @@ class PlayerRepositoryContractTest {
             for (int i = 0; i < 25; i++) {
                 byRecency.addFirst(login(players, "sharer" + i, IP, NOW.plusSeconds(i + 1L)));
             }
-            players.recordIp(byRecency.getLast(), "198.51.100.9", NOW.plusSeconds(100));
+            login(players, "sharer0", "198.51.100.9", NOW.plusSeconds(100));
 
             AddressSharers recent = players.findRecentByIps(List.of(IP), self, 20);
 
@@ -429,24 +427,6 @@ class PlayerRepositoryContractTest {
     }
 
     @SqlContractTest
-    void recordUsernameAndRecordIpChangeNothingElse(DialectTarget target) {
-        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
-            PlayerRepository players = PlayerRepositories.on(database).players();
-            String id = login(players, "Steve", null, NOW);
-            players.markOffline(uuid("Steve").toString(), NOW);
-
-            players.recordUsername(id, "Alex", NOW.plusSeconds(1));
-            players.recordIp(id, IP, NOW.plusSeconds(2));
-
-            PlayersRecord stored = header(database, id);
-            assertThat(stored.getUsernameLower()).isEqualTo("alex");
-            assertThat(stored.getIsOnline()).isFalse();
-            assertThat(stored.getLastLoginAt()).isEqualTo(NOW);
-            assertThat(address(database, id, IP).getFirstSeenAt()).isEqualTo(NOW.plusSeconds(2));
-        }
-    }
-
-    @SqlContractTest
     void disconnectAddsPlaytimeAndUpdateServerMovesThePlayer(DialectTarget target) {
         try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
             PlayerRepository players = PlayerRepositories.on(database).players();
@@ -466,6 +446,27 @@ class PlayerRepositoryContractTest {
             assertThat(stored.getLastServerName()).isEqualTo("survival");
             assertThat(players.markOffline(uuid("nobody").toString(), NOW)).isFalse();
             assertThat(players.updateLastServer(uuid("nobody").toString(), "hub")).isFalse();
+        }
+    }
+
+    @SqlContractTest
+    void aServerSwitchKeepsTheSessionWithTheCoreThatLoggedThePlayerIn(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
+            PlayerRepository players = PlayerRepositories.on(database).players();
+            String uuid = uuid("Steve").toString();
+            String id = players.recordLogin(new LoginUpdate(uuid, "Steve", null, null, "proxy", null, NOW)).playerId();
+
+            assertThat(players.updateLastServer(uuid, "lobby")).isTrue();
+
+            assertThat(players.findOnlineUuids("proxy")).containsExactly(uuid);
+            assertThat(players.findOnlineUuids("lobby")).isEmpty();
+            assertThat(header(database, id).getLastServerName()).isEqualTo("lobby");
+            assertThat(header(database, id).getSessionServerName()).isEqualTo("proxy");
+
+            players.recordLogin(new LoginUpdate(uuid, "Steve", null, null, "proxy-two", null, NOW.plusSeconds(60)));
+
+            assertThat(players.findOnlineUuids("proxy")).isEmpty();
+            assertThat(players.findOnlineUuids("proxy-two")).containsExactly(uuid);
         }
     }
 
@@ -492,6 +493,31 @@ class PlayerRepositoryContractTest {
             assertThat(players.findOnlineUuids(null)).isEqualTo(Set.of(lobby));
             assertThat(players.findByMinecraftUuids(hub.subList(0, 1)).getFirst().data().totalPlaytimeSeconds())
                 .isEqualTo(7L);
+        }
+    }
+
+    @SqlContractTest
+    void markingManyPlayersOfflineEndsEverySessionAcrossChunksWithItsOwnPlaytime(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
+            PlayerRepository players = PlayerRepositories.on(database).players();
+            Map<String, Long> expectedPlaytime = new LinkedHashMap<>();
+            IntStream.range(0, 505).forEach(index -> {
+                String uuid = uuid("leaver" + index).toString();
+                players.recordLogin(new LoginUpdate(uuid, "leaver" + index, null, null, "hub", null,
+                    NOW.plusSeconds(index % 10)));
+                expectedPlaytime.put(uuid, 30L - index % 10);
+            });
+            List<String> requested = new ArrayList<>(expectedPlaytime.keySet()).reversed();
+            List<String> withRepeats = new ArrayList<>(requested);
+            withRepeats.addAll(requested.subList(0, 3));
+
+            assertThat(players.markOfflineAll(withRepeats, NOW.plusSeconds(30))).isEqualTo(505);
+
+            assertThat(players.findOnlineUuids(null)).isEmpty();
+            Map<String, Long> playtime = new LinkedHashMap<>();
+            players.findByMinecraftUuids(expectedPlaytime.keySet()).forEach(player ->
+                playtime.put(player.getMinecraftUuid().toString(), player.data().totalPlaytimeSeconds().longValue()));
+            assertThat(playtime).containsExactlyInAnyOrderEntriesOf(expectedPlaytime);
         }
     }
 
@@ -605,28 +631,6 @@ class PlayerRepositoryContractTest {
                 waiting, new ActiveCounts(1, 0),
                 muted, new ActiveCounts(0, 1),
                 queued, new ActiveCounts(0, 1)));
-        }
-    }
-
-    @SqlContractTest
-    void theStaffPickerLeavesOutAssignedPlayers(DialectTarget target) {
-        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
-            PlayerRepository players = PlayerRepositories.on(database).players();
-            login(players, "assigned", null, NOW);
-            String older = login(players, "older", null, NOW.plusSeconds(1));
-            String newer = login(players, "newer", null, NOW.plusSeconds(2));
-            StaffRecord staff = new StaffRecord();
-            staff.setId("staff1");
-            staff.setEmail("staff@example.com");
-            staff.setUsername("Staff");
-            staff.setAssignedMinecraftUuid(uuid("assigned").toString());
-            staff.setCreatedAt(NOW);
-            staff.setUpdatedAt(NOW);
-            database.unitOfWork().write(() -> database.dsl().insertInto(STAFF).set(staff).execute());
-
-            assertThat(players.findAvailableForStaffAssignment(10)).containsExactly(
-                new PlayerSummary(older, uuid("older").toString(), "older"),
-                new PlayerSummary(newer, uuid("newer").toString(), "newer"));
         }
     }
 

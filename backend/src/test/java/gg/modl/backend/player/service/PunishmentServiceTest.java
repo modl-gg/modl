@@ -1,6 +1,7 @@
 package gg.modl.backend.player.service;
 
 import static gg.modl.backend.player.PunishmentStore.BAN;
+import static gg.modl.backend.player.PunishmentStore.KICK;
 import static gg.modl.backend.player.PunishmentStore.change;
 import static gg.modl.backend.player.PunishmentStore.draft;
 import static gg.modl.backend.player.service.LifecycleHarness.NOW;
@@ -15,6 +16,7 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doThrow;
@@ -48,7 +50,10 @@ import gg.modl.backend.role.service.MinecraftIssuer;
 import gg.modl.backend.role.service.PermissionService;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.support.TestServers;
+import gg.modl.backend.ticket.dto.request.AddReplyRequest;
+import gg.modl.backend.ticket.service.TicketChange;
 import gg.modl.backend.webhook.WebhookEvent;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -63,6 +68,7 @@ class PunishmentServiceTest {
     private static final long HOUR = 3_600_000L;
     private static final long OVER_LIMIT = RequestValidationLimits.PUNISHMENT_DURATION_MAX_MS + 1;
     private static final PunishmentIssuer SESSION_ISSUER = PunishmentIssuer.staff("SessionStaff", "staff-session");
+    private static final AddReplyRequest APPEAL_REPLY = new AddReplyRequest("Mod", "We reviewed your appeal.", null, null);
 
     private final LifecycleHarness harness = new LifecycleHarness();
     private final Server server = TestServers.server("server", "admin@example.com");
@@ -168,6 +174,16 @@ class PunishmentServiceTest {
             .doesNotContainKeys("aiGenerated", "pendingAcknowledgement")
             .containsEntry("silent", true);
         assertThat(harness.inserted().data().status()).isNull();
+    }
+
+    @Test
+    void optionsNothingActsOnAreNotStored() {
+        harness.lifecycle.createPanelPunishment(server, PLAYER_UUID, SESSION_ISSUER,
+            request(BAN, null, Map.of("banLinkedAccounts", true, "kickSameIP", true, "altBlocking", true), null));
+
+        assertThat(harness.inserted().data().asMap())
+            .doesNotContainKeys("banLinkedAccounts", "kickSameIP")
+            .containsEntry("altBlocking", true);
     }
 
     @Test
@@ -291,6 +307,33 @@ class PunishmentServiceTest {
             .isTrue();
     }
 
+    @ParameterizedTest
+    @CsvSource({"3600000", "7200000", "NULL"})
+    void anAppealReductionThatDoesNotEndEarlierIsRefusedBeforeAnyWrite(String requested) {
+        harness.store(draft("PUNISH01", BAN, HOUR, NOW, null));
+        Long effectiveDuration = "NULL".equals(requested) ? null : Long.valueOf(requested);
+
+        assertThatThrownBy(() -> harness.mutations.addModification(server, PLAYER_UUID, "PUNISH01",
+            new AddModificationRequest("APPEAL_DURATION_CHANGE", "Mod", null, effectiveDuration, null, "APPEAL-1"),
+            Shortenings.PERMITTED))
+            .isInstanceOfSatisfying(ValidationException.class, refused -> assertThat(refused.getMachineCode())
+                .isEqualTo(PunishmentMutationService.APPEAL_REDUCTION_NOT_SHORTER));
+        verify(harness.punishments, never()).appendModification(anyString(), anyInt(), any(), any(), any());
+        verifyNoInteractions(harness.appeals);
+    }
+
+    @Test
+    void anAppealReductionThatEndsEarlierIsRecorded() {
+        harness.store(draft("PUNISH01", BAN, HOUR, NOW, null));
+
+        harness.mutations.addModification(server, PLAYER_UUID, "PUNISH01",
+            new AddModificationRequest("APPEAL_DURATION_CHANGE", "Mod", null, 60_000L, null, "APPEAL-1"),
+            Shortenings.PERMITTED);
+
+        verify(harness.punishments).appendModification(eq("PUNISH01"), anyInt(),
+            argThat(modification -> modification.type().equals("APPEAL_DURATION_CHANGE")), any(), any());
+    }
+
     @Test
     void aMissingNewDurationIsStoredAsMinusOne() {
         harness.store(draft("PUNISH01", BAN, HOUR, NOW, null));
@@ -315,9 +358,6 @@ class PunishmentServiceTest {
             .isInstanceOf(ValidationException.class);
         assertThatThrownBy(() -> harness.mutations.addModification(server, PLAYER_UUID, "PUNISH01",
             new AddModificationRequest("MANUAL_DURATION_CHANGE", "Mod", null, OVER_LIMIT, null, null), Shortenings.PERMITTED))
-            .isInstanceOf(ValidationException.class);
-        assertThatThrownBy(() -> harness.mutations.applyAppealApproval(server, PLAYER_UUID.toString(), "PUNISH01",
-            change("M1", "APPEAL_DURATION_CHANGE", NOW, OVER_LIMIT), null, "APPEAL-1"))
             .isInstanceOf(ValidationException.class);
         verifyNoInteractions(harness.punishments);
     }
@@ -367,7 +407,7 @@ class PunishmentServiceTest {
         doAnswer(call -> {
             assertThat(harness.unitOfWork.inWrite()).isTrue();
             return null;
-        }).when(harness.tickets).closeTicketForPunishment(any(), anyString(), anyString());
+        }).when(harness.tickets).closeTicketForPunishment(any(), anyString(), anyString(), anyString());
         doAnswer(call -> {
             assertThat(harness.unitOfWork.inWrite()).isFalse();
             return null;
@@ -377,8 +417,8 @@ class PunishmentServiceTest {
             "Mod", null, PunishmentIssuerKind.STAFF, BAN, null, null, List.of("T-2", "T-1"), null, null, null, "Cheating", null));
 
         assertThat(harness.unitOfWork.committedWrites()).isEqualTo(1);
-        verify(harness.tickets).closeTicketForPunishment(server, "T-1", "Mod");
-        verify(harness.tickets).closeTicketForPunishment(server, "T-2", "Mod");
+        verify(harness.tickets).closeTicketForPunishment(server, "T-1", PLAYER_UUID.toString(), "Mod");
+        verify(harness.tickets).closeTicketForPunishment(server, "T-2", PLAYER_UUID.toString(), "Mod");
         verify(harness.realtime).punishmentIssued(eq(server), any());
         verify(harness.webhooks).publish(eq(WebhookEvent.NEW_PUNISHMENTS), any());
     }
@@ -386,7 +426,7 @@ class PunishmentServiceTest {
     @Test
     void aFailedTicketCloseFailsTheCreationAndPublishesNothing() {
         doThrow(new IllegalStateException("write failed"))
-            .when(harness.tickets).closeTicketForPunishment(any(), anyString(), anyString());
+            .when(harness.tickets).closeTicketForPunishment(any(), anyString(), anyString(), anyString());
 
         assertThatThrownBy(() -> harness.lifecycle.createPunishment(server, PLAYER_UUID, new CreatePunishmentRequest(
             "Mod", null, PunishmentIssuerKind.STAFF, BAN, null, null, List.of("T-1"), null, null, null, "Cheating", null)))
@@ -400,6 +440,7 @@ class PunishmentServiceTest {
     void evidenceStoredOnThisServerIsMarkedAttached() {
         String url = "/storage/evidence/proof.png";
         when(harness.urls.keyOf(url)).thenReturn(Optional.of("evidence/proof.png"));
+        when(harness.storageFiles.markAttached(List.of("evidence/proof.png"))).thenReturn(1);
 
         harness.lifecycle.createPunishment(server, PLAYER_UUID, new CreatePunishmentRequest("Mod", null, PunishmentIssuerKind.STAFF, BAN, null,
             List.of(new CreateEvidenceRequest("proof.png", "file", url, "proof.png", "image/png", 12L)),
@@ -464,8 +505,51 @@ class PunishmentServiceTest {
         verify(harness.punishments, never()).findLinkedBans(anyString());
         verifyNoInteractions(harness.realtime);
         if (type.equals("APPEAL_ACCEPT")) {
-            verify(harness.appeals).applyOutcomeForPunishment(eq(server), eq("APPEAL-1"), eq("PUNISH01"), any(), eq("Mod"));
+            verify(harness.appeals).applyOutcomeForPunishment(eq(server), eq("APPEAL-1"), eq("PUNISH01"), any(), eq("Mod"), isNull());
         }
+    }
+
+    @Test
+    void anAppealDecisionOnAnEndedPunishmentStillCarriesTheReply() {
+        Punishment pardoned = draft("PUNISH01", BAN, null, NOW, null);
+        pardoned.getModifications().add(change("M1", "MANUAL_PARDON", NOW, null));
+        harness.store(pardoned);
+
+        harness.mutations.addModification(server, PLAYER_UUID, "PUNISH01", new AddModificationRequest(
+            "APPEAL_ACCEPT", "Mod", null, null, "", "APPEAL-1", APPEAL_REPLY), Shortenings.PERMITTED);
+
+        verify(harness.punishments, never()).appendModification(anyString(), anyInt(), any(), any(), any());
+        verify(harness.appeals).applyOutcomeForPunishment(eq(server), eq("APPEAL-1"), eq("PUNISH01"), any(), eq("Mod"),
+            eq(APPEAL_REPLY));
+    }
+
+    @Test
+    void anAppealDecisionHandsItsReplyToTheAppealInTheSameUnit() {
+        harness.store(draft("PUNISH01", BAN, null, NOW, null));
+
+        harness.mutations.addModification(server, PLAYER_UUID, "PUNISH01", new AddModificationRequest(
+            "APPEAL_REJECT", "Mod", null, null, "", "APPEAL-1", APPEAL_REPLY), Shortenings.PERMITTED);
+
+        verify(harness.punishments).appendModification(eq("PUNISH01"), anyInt(),
+            argThat(modification -> modification.type().equals("APPEAL_REJECT")), any(), any());
+        verify(harness.appeals, times(1)).applyOutcomeForPunishment(eq(server), eq("APPEAL-1"), eq("PUNISH01"), any(),
+            eq("Mod"), eq(APPEAL_REPLY));
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+        "APPEAL_ACCEPT, NULL",
+        "MANUAL_PARDON, APPEAL-1"
+    })
+    void aReplyWithoutAnAppealDecisionIsRefusedBeforeAnyWrite(String type, String appealTicketId) {
+        harness.store(draft("PUNISH01", BAN, null, NOW, null));
+
+        assertThatThrownBy(() -> harness.mutations.addModification(server, PLAYER_UUID, "PUNISH01", new AddModificationRequest(
+            type, "Mod", null, null, "", "NULL".equals(appealTicketId) ? null : appealTicketId, APPEAL_REPLY),
+            Shortenings.PERMITTED))
+            .isInstanceOf(ValidationException.class);
+        verify(harness.punishments, never()).appendModification(anyString(), anyInt(), any(), any(), any());
+        verifyNoInteractions(harness.appeals);
     }
 
     @Test
@@ -554,7 +638,7 @@ class PunishmentServiceTest {
             new AddModificationRequest("MANUAL_PARDON", "Mod", null, null, null, null), Shortenings.PERMITTED))
             .isInstanceOf(ResourceNotFoundException.class);
         assertThatThrownBy(() -> harness.mutations.modifyPunishmentTickets(server, someoneElse, "PUNISH01",
-            new ModifyPunishmentTicketsRequest(List.of("T-1"), null, true, "Mod", null)))
+            new ModifyPunishmentTicketsRequest(List.of("T-1"), null, true, "Mod", null), "mod@example.com"))
             .isInstanceOf(ResourceNotFoundException.class);
         verify(harness.punishments, never()).appendModification(anyString(), anyInt(), any(), any(), any());
         verifyNoInteractions(harness.tickets);
@@ -571,9 +655,98 @@ class PunishmentServiceTest {
 
         verify(harness.punishments).patch("PUNISH01", 4, PunishmentPatch.NONE);
         verify(harness.punishments).replaceTickets("PUNISH01", List.of("T-2", "T-3"));
-        verify(harness.tickets).closeTicketForPunishment(server, "T-3", "Mod");
-        verify(harness.tickets).reopenTicketForPunishment(server, "T-1", "Mod");
-        verify(harness.tickets, never()).closeTicketForPunishment(server, "T-2", "Mod");
+        verify(harness.tickets).closeTicketForPunishment(server, "T-3", PLAYER_UUID.toString(), "Mod");
+        verify(harness.tickets).reopenTicketForPunishment(server, "T-1", PLAYER_UUID.toString(), "Mod");
+        verify(harness.tickets, never()).closeTicketForPunishment(server, "T-2", PLAYER_UUID.toString(), "Mod");
+    }
+
+    @Test
+    void closingOrReopeningLinkedReportsFromThePanelNeedsTheTicketClosePermission() {
+        Punishment punishment = draft("PUNISH01", BAN, null, NOW, null);
+        punishment.getAttachedTicketIds().add("T-1");
+        harness.store(punishment);
+        doThrow(new ForbiddenException("You do not have permission to make this change to a ticket"))
+            .when(harness.ticketChanges).requirePermitted(server, "mod@example.com", EnumSet.of(TicketChange.STATUS));
+
+        assertThatThrownBy(() -> harness.mutations.modifyPunishmentTickets(server, PLAYER_UUID, "PUNISH01",
+            new ModifyPunishmentTicketsRequest(List.of("T-2"), List.of("T-1"), true, "Mod", null), "mod@example.com"))
+            .isInstanceOf(ForbiddenException.class);
+        verify(harness.punishments, never()).replaceTickets(anyString(), any());
+        verifyNoInteractions(harness.tickets);
+
+        harness.mutations.modifyPunishmentTickets(server, PLAYER_UUID, "PUNISH01",
+            new ModifyPunishmentTicketsRequest(List.of("T-2"), List.of("T-1"), false, "Mod", null), "mod@example.com");
+
+        verify(harness.punishments).replaceTickets("PUNISH01", List.of("T-2"));
+        verifyNoInteractions(harness.tickets);
+    }
+
+    @Test
+    void linkingTicketsWhenIssuingInGameNeedsTheTicketLinkPermission() {
+        doThrow(new ForbiddenException("You do not have permission to do this"))
+            .when(harness.issuerAuthorizer).requirePermission(any(), any(), eq(PermissionService.PUNISHMENT_MODIFY_TICKETS));
+
+        assertThatThrownBy(() -> harness.lifecycle.createMinecraftPunishment(server, new MinecraftCreatePunishmentRequest(
+            PLAYER_UUID.toString(), "Mod", "staff-1", BAN, "Reason", null, null, null, List.of("T-1"), null, null, false)))
+            .isInstanceOf(ForbiddenException.class);
+        verifyNoInteractions(harness.punishments, harness.tickets);
+
+        harness.lifecycle.createMinecraftPunishment(server, new MinecraftCreatePunishmentRequest(
+            PLAYER_UUID.toString(), "Mod", "staff-1", BAN, "Reason", null, null, null, null, null, null, false));
+
+        verify(harness.issuerAuthorizer, times(1))
+            .requirePermission(any(), any(), eq(PermissionService.PUNISHMENT_MODIFY_TICKETS));
+        verifyNoInteractions(harness.tickets);
+    }
+
+    @Test
+    void attachingAReportWhenIssuingInGameNeedsThePermissionToCloseTickets() {
+        doThrow(new ForbiddenException("You do not have permission to do this"))
+            .when(harness.issuerAuthorizer).requirePermission(any(), any(), eq(PermissionService.TICKET_CLOSE_ALL));
+
+        assertThatThrownBy(() -> harness.lifecycle.createMinecraftPunishment(server, new MinecraftCreatePunishmentRequest(
+            PLAYER_UUID.toString(), "Mod", "staff-1", BAN, "Reason", null, null, null, List.of("T-1"), null, null, false)))
+            .isInstanceOf(ForbiddenException.class);
+        verifyNoInteractions(harness.punishments, harness.tickets);
+    }
+
+    @Test
+    void theNewPunishmentWebhookLeavesTheDurationOfAKickEmpty() {
+        harness.lifecycle.createPunishment(server, PLAYER_UUID, request(KICK, null, null, null));
+
+        assertThat(newPunishmentWebhook()).containsEntry("duration", "");
+    }
+
+    @Test
+    void theNewPunishmentWebhookFormatsTheDurationOfATimedBan() {
+        harness.lifecycle.createPunishment(server, PLAYER_UUID, request(BAN, null, null, HOUR));
+
+        assertThat(newPunishmentWebhook()).containsEntry("duration", PunishmentMapper.formatDuration(HOUR, false));
+    }
+
+    @Test
+    void theNewPunishmentWebhookCallsABanWithoutADurationPermanent() {
+        harness.lifecycle.createPunishment(server, PLAYER_UUID, request(BAN, null, null, null));
+
+        assertThat(newPunishmentWebhook()).containsEntry("duration", "Permanent");
+    }
+
+    @Test
+    void theNewPunishmentWebhookReportsTheReasonAndSeverityGivenOnlyInData() {
+        harness.lifecycle.createPunishment(server, PLAYER_UUID, new CreatePunishmentRequest(
+            "Mod", null, PunishmentIssuerKind.STAFF, BAN, null, null, null, null, null,
+            Map.of("reason", "Spoken in data", "severity", "severe"), null, null));
+
+        assertThat(newPunishmentWebhook())
+            .containsEntry("reason", "Spoken in data")
+            .containsEntry("severity", "severe");
+    }
+
+    @SuppressWarnings("unchecked")
+    private Map<String, String> newPunishmentWebhook() {
+        ArgumentCaptor<Map<String, String>> variables = ArgumentCaptor.forClass(Map.class);
+        verify(harness.webhooks).publish(eq(WebhookEvent.NEW_PUNISHMENTS), variables.capture());
+        return variables.getValue();
     }
 
     private void assertInvalid(CreatePunishmentRequest request) {

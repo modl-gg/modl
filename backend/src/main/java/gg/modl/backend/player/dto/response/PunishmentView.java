@@ -24,4 +24,9 @@ public record PunishmentView(
         return new PunishmentView(id, issuerName, issued, started, typeOrdinal, type,
             modifications, notes, evidence, attachedTicketIds, data, playerUuid, playerName);
     }
+
+    public PunishmentView withEvidence(List<Map<String, Object>> evidence) {
+        return new PunishmentView(id, issuerName, issued, started, typeOrdinal, type,
+            modifications, notes, evidence, attachedTicketIds, data, playerUuid, playerName);
+    }
 }

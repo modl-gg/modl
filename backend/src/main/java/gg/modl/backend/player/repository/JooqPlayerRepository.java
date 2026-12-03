@@ -5,7 +5,6 @@ import static gg.modl.backend.database.jooq.Tables.PLAYER_IPS;
 import static gg.modl.backend.database.jooq.Tables.PLAYER_NOTIFICATIONS;
 import static gg.modl.backend.database.jooq.Tables.PLAYER_USERNAMES;
 import static gg.modl.backend.database.jooq.Tables.PUNISHMENTS;
-import static gg.modl.backend.database.jooq.Tables.STAFF;
 
 import gg.modl.backend.database.ChildRows;
 import gg.modl.backend.database.EntityIds;
@@ -196,29 +195,6 @@ public class JooqPlayerRepository implements PlayerRepository {
     }
 
     @Override
-    public void recordUsername(String playerId, String username, Instant seenAt) {
-        String current = PlayerColumns.storedUsername(username);
-        unitOfWork.write(() -> {
-            int renamed = dsl.update(PLAYERS)
-                .set(PLAYERS.USERNAME, current)
-                .set(PLAYERS.USERNAME_LOWER, PlayerColumns.fit(PLAYERS.USERNAME_LOWER, PlayerColumns.usernameKey(current)))
-                .where(PLAYERS.ID.eq(playerId))
-                .execute();
-            if (renamed > 0) {
-                writer.adoptUsername(playerId, current, seenAt);
-            }
-        });
-    }
-
-    @Override
-    public void recordIp(String playerId, String ip, Instant seenAt) {
-        String address = TextLimits.requireIfPresent(PLAYER_IPS.IP, PlayerColumns.address(ip));
-        if (address != null) {
-            unitOfWork.write(() -> sightings.recordAddress(playerId, address, null, seenAt));
-        }
-    }
-
-    @Override
     public int updateIpGeoForAddress(String ip, IpGeo geo) {
         String address = PlayerColumns.storableAddress(ip);
         if (address == null) {
@@ -335,20 +311,8 @@ public class JooqPlayerRepository implements PlayerRepository {
     }
 
     @Override
-    public List<PlayerSummary> findAvailableForStaffAssignment(int limit) {
-        return unitOfWork.report(() -> dsl.select(PLAYERS.ID, PLAYERS.MINECRAFT_UUID, PLAYERS.USERNAME)
-            .from(PLAYERS)
-            .where(DSL.notExists(dsl.selectOne()
-                .from(STAFF)
-                .where(STAFF.ASSIGNED_MINECRAFT_UUID.eq(PLAYERS.MINECRAFT_UUID))))
-            .orderBy(PLAYERS.CREATED_AT, PLAYERS.ID)
-            .limit(limit)
-            .fetch(row -> new PlayerSummary(row.value1(), row.value2(), row.value3())));
-    }
-
-    @Override
     public boolean markOffline(String uuid, Instant now) {
-        return unitOfWork.write(() -> endSessions(PLAYERS.MINECRAFT_UUID.eq(PlayerColumns.uuid(uuid)), now)) > 0;
+        return unitOfWork.write(() -> endSessions(onlinePlayers(PLAYERS.MINECRAFT_UUID.eq(PlayerColumns.uuid(uuid))), now)) > 0;
     }
 
     @Override
@@ -363,9 +327,9 @@ public class JooqPlayerRepository implements PlayerRepository {
     }
 
     @Override
-    public Set<String> findOnlineUuids(@Nullable String serverNameOrNull) {
-        String serverName = PlayerColumns.fitOrNull(PLAYERS.LAST_SERVER_NAME, serverNameOrNull);
-        Condition onServer = serverName == null ? DSL.noCondition() : PLAYERS.LAST_SERVER_NAME.eq(serverName);
+    public Set<String> findOnlineUuids(@Nullable String sessionServerNameOrNull) {
+        String serverName = PlayerColumns.fitOrNull(PLAYERS.SESSION_SERVER_NAME, sessionServerNameOrNull);
+        Condition onServer = serverName == null ? DSL.noCondition() : PLAYERS.SESSION_SERVER_NAME.eq(serverName);
         return Set.copyOf(dsl.select(PLAYERS.MINECRAFT_UUID)
             .from(PLAYERS)
             .where(PLAYERS.IS_ONLINE.eq(true))
@@ -378,29 +342,36 @@ public class JooqPlayerRepository implements PlayerRepository {
         if (uuids.isEmpty()) {
             return 0;
         }
-        List<String> ordered = uuids.stream().map(PlayerColumns::uuid).sorted().toList();
-        return unitOfWork.write(() -> InClauseChunks.sum(ordered, chunk -> endSessions(PLAYERS.MINECRAFT_UUID.in(chunk), now)));
+        List<String> playerUuids = uuids.stream().map(PlayerColumns::uuid).toList();
+        return unitOfWork.write(() -> endSessions(
+            InClauseChunks.collect(playerUuids, chunk -> onlinePlayers(PLAYERS.MINECRAFT_UUID.in(chunk))), now));
     }
 
-    private int endSessions(Condition players, Instant now) {
-        int ended = 0;
-        for (Record2<String, Instant> online : dsl.select(PLAYERS.ID, PLAYERS.LAST_LOGIN_AT)
+    private List<Record2<String, Instant>> onlinePlayers(Condition players) {
+        return dsl.select(PLAYERS.ID, PLAYERS.LAST_LOGIN_AT)
             .from(PLAYERS)
             .where(players)
             .and(PLAYERS.IS_ONLINE.eq(true))
-            .orderBy(PLAYERS.ID)
-            .fetch()) {
-            Instant joined = online.value2();
-            long played = joined == null ? 0L : PlayerSessions.countedSeconds(Duration.between(joined, now));
-            ended += dsl.update(PLAYERS)
-                .set(PLAYERS.IS_ONLINE, false)
-                .set(PLAYERS.LAST_LOGOUT_AT, now)
-                .set(PLAYERS.TOTAL_PLAYTIME_SECONDS, PLAYERS.TOTAL_PLAYTIME_SECONDS.plus(played))
-                .where(PLAYERS.ID.eq(online.value1()))
-                .and(PLAYERS.IS_ONLINE.eq(true))
-                .execute();
+            .fetch();
+    }
+
+    private int endSessions(List<Record2<String, Instant>> online, Instant now) {
+        int ended = 0;
+        for (Record2<String, Instant> session : online.stream().sorted(Comparator.comparing(Record2::value1)).toList()) {
+            ended += endSession(session.value1(), session.value2(), now);
         }
         return ended;
+    }
+
+    private int endSession(String playerId, @Nullable Instant joined, Instant now) {
+        long played = joined == null ? 0L : PlayerSessions.countedSeconds(Duration.between(joined, now));
+        return dsl.update(PLAYERS)
+            .set(PLAYERS.IS_ONLINE, false)
+            .set(PLAYERS.LAST_LOGOUT_AT, now)
+            .set(PLAYERS.TOTAL_PLAYTIME_SECONDS, PLAYERS.TOTAL_PLAYTIME_SECONDS.plus(played))
+            .where(PLAYERS.ID.eq(playerId))
+            .and(PLAYERS.IS_ONLINE.eq(true))
+            .execute();
     }
 
     @Override

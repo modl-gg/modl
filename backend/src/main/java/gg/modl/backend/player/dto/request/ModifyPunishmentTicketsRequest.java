@@ -12,4 +12,11 @@ public record ModifyPunishmentTicketsRequest(
     @Nullable @Size(max = RequestValidationLimits.PLAYER_ISSUER_NAME_MAX_LENGTH) String issuerName,
     @Nullable @Size(max = RequestValidationLimits.PLAYER_ISSUER_ID_MAX_LENGTH) String issuerId
 ) {
+    public boolean changesTicketStatus() {
+        return modifyAssociatedTickets && (hasEntries(addTicketIds) || hasEntries(removeTicketIds));
+    }
+
+    private static boolean hasEntries(@Nullable List<String> ticketIds) {
+        return ticketIds != null && !ticketIds.isEmpty();
+    }
 }

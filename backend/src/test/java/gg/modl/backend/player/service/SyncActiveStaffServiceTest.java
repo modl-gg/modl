@@ -14,6 +14,7 @@ import gg.modl.backend.staff.data.Staff;
 import gg.modl.backend.staff.repository.StaffRepository;
 import gg.modl.backend.staff.service.StaffLookupCache;
 import gg.modl.backend.support.TestServers;
+import gg.modl.proto.modl.v1.SyncActiveStaffMember;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -59,6 +60,18 @@ class SyncActiveStaffServiceTest {
 
         assertThat(service.getActiveStaffMembers(server, Map.of()).getFirst().get("permissions")).isEqualTo(List.of(
             PermissionService.TICKET_VIEW_ALL, PermissionService.PUNISHMENT_MODIFY, PermissionService.PUNISHMENT_MODIFY_PARDON));
+    }
+
+    @Test
+    void theStaffEmailNeverLeavesForAMinecraftServer() {
+        givenSession("fe80::1");
+
+        Map<String, Object> entry = service.getActiveStaffMembers(server, Map.of()).getFirst();
+
+        assertThat(entry).doesNotContainKey("email");
+        assertThat(entry.values()).doesNotContain("mod@example.com");
+        assertThat(new SyncProtoFactory().toActiveStaffMember(entry).toString()).doesNotContain("mod@example.com");
+        assertThat(SyncActiveStaffMember.getDescriptor().findFieldByName("email")).isNull();
     }
 
     private void givenSession(String ip) {
