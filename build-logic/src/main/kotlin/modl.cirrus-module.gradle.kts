@@ -15,7 +15,7 @@ the<ModlJavaExtension>().strictness = JavaStrictness.BUG_CHECKED
 val catalog = versionCatalog
 
 dependencies {
-    listOf("guava", "gson", "slf4j-api").map(catalog::library).forEach { library ->
+    listOf("guava", "slf4j-api").map(catalog::library).forEach { library ->
         compileOnly(library)
         testImplementation(library)
     }

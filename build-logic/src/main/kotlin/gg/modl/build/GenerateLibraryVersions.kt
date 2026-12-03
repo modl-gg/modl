@@ -97,7 +97,8 @@ abstract class GenerateLibraryVersions @Inject constructor(private val objects: 
         fun declaration(): String {
             val file = artifact.singleFile
             return libraryDeclaration(
-                constantName.get(), coordinates.get(), file.name, Base64.getEncoder().encodeToString(file.sha256()), relocated.get(),
+                constantName.get(), coordinates.get(), file.name, Base64.getEncoder().encodeToString(file.sha256()), file.length(),
+                relocated.get(),
             )
         }
     }
@@ -111,10 +112,11 @@ abstract class GenerateLibraryVersions @Inject constructor(private val objects: 
             module: MavenCoordinates,
             fileName: String,
             checksum: String,
+            size: Long,
             relocated: Boolean,
         ): String {
             val plain = "LibraryRecord.of(${javaString(module.group)}, ${javaString(module.artifact)}, " +
-                "\"${module.version}\", \"$fileName\", \"$checksum\")"
+                "\"${module.version}\", \"$fileName\", \"$checksum\", ${size}L)"
             val record = module.classifier?.let { "$plain.classifiedAs(\"$it\")" } ?: plain
             val relocatedRecord = if (relocated) "$record.relocatedBy($RELOCATIONS)" else record
             return "    static final LibraryRecord $constantName = $relocatedRecord;"

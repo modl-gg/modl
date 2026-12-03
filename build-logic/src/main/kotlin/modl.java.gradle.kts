@@ -13,7 +13,6 @@ plugins {
 
 val modlJava = extensions.create<ModlJavaExtension>("modlJava").apply {
     release.convention(ModlJavaExtension.MINECRAFT_RUNTIME_RELEASE)
-    usesJdkInternalApis.convention(false)
     strictness.convention(JavaStrictness.NULL_CHECKED)
     unmarkedPackages.convention(emptySet())
 }
@@ -66,13 +65,7 @@ tasks.withType<JavaCompile>().configureEach {
 }
 
 tasks.named<JavaCompile>("compileJava") {
-    if (modlJava.usesJdkInternalApis.get()) {
-        val bytecodeLevel = JavaVersion.toVersion(modlJava.release.get()).toString()
-        sourceCompatibility = bytecodeLevel
-        targetCompatibility = bytecodeLevel
-    } else {
-        options.release = modlJava.release
-    }
+    options.release = modlJava.release
 }
 
 tasks.withType<Test>().configureEach {
