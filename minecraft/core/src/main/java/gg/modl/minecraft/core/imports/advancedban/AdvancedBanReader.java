@@ -215,11 +215,12 @@ final class AdvancedBanReader implements SourceReader {
         return players;
     }
 
-    private void record(Keys found, PlayerHistory history, Row punished, long now) {
+    private boolean record(Keys found, PlayerHistory history, Row punished, long now) {
         AdvancedBanType type = punished.type;
-        if (type == null || type.isAddressWide() || isDeletedNote(found, type, punished.key, punished.start)) return;
+        if (type == null || type.isAddressWide() || isDeletedNote(found, type, punished.key, punished.start)) return false;
         if (SourceSupport.isPlayerName(punished.name)) history.seen(punished.name, null, punished.start);
         history.punished(punishment(punished, type, found.active, now));
+        return true;
     }
 
     private SourcePlayer finish(Keys found, Map<String, List<Row>> addressBans, String account, PlayerHistory history,
@@ -330,6 +331,7 @@ final class AdvancedBanReader implements SourceReader {
             try {
                 SqlSession.Cursor rows = open();
                 String account = null;
+                boolean recorded = false;
                 PlayerHistory history = new PlayerHistory();
                 while (true) {
                     Row row = pending;
@@ -337,16 +339,17 @@ final class AdvancedBanReader implements SourceReader {
                     if (row == null && rows.next()) row = row(rows.row());
                     if (row == null) {
                         endStream();
-                        return account == null ? null : finish(found, addressBans, account, history, now);
+                        if (account == null || !recorded) return null;
+                        return finish(found, addressBans, account, history, now);
                     }
                     String uuid = PlayerKeys.uuidOrNull(row.key);
                     if (uuid == null || found.extraKeysByAccount.containsKey(uuid)) continue;
-                    if (account != null && !account.equals(uuid)) {
+                    if (account != null && !account.equals(uuid) && recorded) {
                         pending = row;
                         return finish(found, addressBans, account, history, now);
                     }
                     account = uuid;
-                    record(found, history, row, now);
+                    recorded |= record(found, history, row, now);
                 }
             } catch (SQLException | RuntimeException failure) {
                 endStream();

@@ -34,10 +34,15 @@ final class ImportExportWriter implements AutoCloseable {
 
     ImportExportWriter(String sourceId, Path target, long maxBytes, int plannedPlayers, Instant importedAt,
                        String warningText) throws IOException {
+        this(sourceId, Files.newOutputStream(target), maxBytes, plannedPlayers, importedAt, warningText);
+    }
+
+    ImportExportWriter(String sourceId, OutputStream target, long maxBytes, int plannedPlayers, Instant importedAt,
+                       String warningText) throws IOException {
         this.sourceId = sourceId;
         this.warningText = warningText;
         this.importedAt = importedAt.toString();
-        this.output = new BoundedOutput(Files.newOutputStream(target), maxBytes);
+        this.output = new BoundedOutput(target, maxBytes);
         this.writer = new BufferedWriter(new OutputStreamWriter(output, StandardCharsets.UTF_8));
         this.json = new JsonWriter(writer);
         try {
@@ -47,7 +52,11 @@ final class ImportExportWriter implements AutoCloseable {
             json.endObject();
             json.name("players").beginArray();
         } catch (IOException failure) {
-            writer.close();
+            try {
+                close();
+            } catch (IOException closing) {
+                failure.addSuppressed(closing);
+            }
             throw failure;
         }
     }
@@ -184,7 +193,11 @@ final class ImportExportWriter implements AutoCloseable {
 
     @Override
     public void close() throws IOException {
-        writer.close();
+        try {
+            writer.close();
+        } finally {
+            output.close();
+        }
     }
 
     private static String textOr(@Nullable String value, String fallback) {
