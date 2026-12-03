@@ -2,6 +2,9 @@ package gg.modl.backend.auth;
 
 import gg.modl.backend.auth.data.AuthCode;
 import gg.modl.backend.auth.repository.AuthCodeRepository;
+import gg.modl.backend.auth.signin.AttemptReservation;
+import gg.modl.backend.auth.signin.CredentialAttempts;
+import gg.modl.backend.auth.signin.SignInClient;
 import gg.modl.backend.database.UnitOfWork;
 import gg.modl.backend.email.EmailAddressUtil;
 import gg.modl.backend.email.EmailHTMLTemplate;
@@ -25,34 +28,59 @@ public class AuthService {
     private final AuthConfiguration authConfiguration;
     private final OneTimeCodeCodec oneTimeCodeCodec;
     private final LoginLockoutNotice loginLockoutNotice;
+    private final CredentialAttempts credentialAttempts;
     private final UnitOfWork unitOfWork;
     private final Clock clock;
 
     public void sendUserLoginCode(Server server, String email) {
-        ValidityPeriod validity = codeValidity();
-        issueCode(email).ifPresent(code -> emailService.send(
-            email,
-            EmailHTMLTemplate.USER_CODE.build(server.getServerName(), code, validity),
-            "Login code for %s: %s (valid %s)".formatted(EmailAddressUtil.normalize(email), code, validity.describe())));
+        sendCodeMessage(server, email, EmailHTMLTemplate.USER_CODE, "Login code");
     }
 
     public void sendEmailChangeCode(Server server, String newEmail) {
-        sendEmailChangeMessage(server, newEmail, EmailHTMLTemplate.EMAIL_CHANGE_CODE, "Email change code");
+        sendCodeMessage(server, newEmail, EmailHTMLTemplate.EMAIL_CHANGE_CODE, "Email change code");
     }
 
     public void sendEmailChangeApprovalCode(Server server, String currentEmail) {
-        sendEmailChangeMessage(server, currentEmail, EmailHTMLTemplate.EMAIL_CHANGE_APPROVAL_CODE, "Email change approval code");
+        sendCodeMessage(server, currentEmail, EmailHTMLTemplate.EMAIL_CHANGE_APPROVAL_CODE, "Email change approval code");
     }
 
-    private void sendEmailChangeMessage(Server server, String email, EmailHTMLTemplate.CodeTemplate template, String consoleLabel) {
+    public void sendSignInMethodConfirmationCode(Server server, String email) {
+        sendCodeMessage(server, email, EmailHTMLTemplate.SIGN_IN_METHOD_CONFIRMATION_CODE, "Sign-in method confirmation code");
+    }
+
+    private void sendCodeMessage(Server server, String email, EmailHTMLTemplate.CodeTemplate template, String consoleLabel) {
+        String recipient = EmailAddressUtil.requireNormalized(email);
         ValidityPeriod validity = codeValidity();
-        issueCode(email).ifPresent(code -> emailService.send(
-            email,
+        issueCode(recipient).ifPresent(code -> emailService.send(
+            recipient,
             template.build(server.getServerName(), code, validity),
-            "%s for %s: %s (valid %s)".formatted(consoleLabel, EmailAddressUtil.normalize(email), code, validity.describe())));
+            "%s for %s: %s (valid %s)".formatted(consoleLabel, recipient, code, validity.describe())));
+    }
+
+    public boolean verifySignInCode(Server server, String email, String code, SignInClient client) {
+        AttemptReservation reservation = credentialAttempts.reserveEmailCode(email, client.network());
+        boolean verified;
+        try {
+            verified = verifyCode(server, email, code);
+        } catch (RuntimeException failure) {
+            reservation.refund();
+            throw failure;
+        }
+        if (verified) {
+            reservation.succeeded();
+        }
+        return verified;
     }
 
     public boolean verifyCode(Server server, String email, String code) {
+        return checkCode(email, code, authCodeRepository::consumeIfHashMatches);
+    }
+
+    public boolean matchesCode(String email, String code) {
+        return checkCode(email, code, authCodeRepository::findIfHashMatches);
+    }
+
+    private boolean checkCode(String email, String code, CodeLookup lookup) {
         String normalizedEmail = EmailAddressUtil.normalize(email);
         if (normalizedEmail == null) {
             return false;
@@ -61,18 +89,19 @@ public class AuthService {
         LoginCodeLimits limits = limits();
 
         String codeHash = oneTimeCodeCodec.hash(code);
-        if (unitOfWork.write(() -> consumeOrCountFailure(normalizedEmail, codeHash, now, limits))) {
+        if (unitOfWork.write(() -> matchOrCountFailure(normalizedEmail, codeHash, now, limits, lookup))) {
             return true;
         }
         announceIfLockedOut(normalizedEmail, now, limits);
         return false;
     }
 
-    private boolean consumeOrCountFailure(String normalizedEmail, String codeHash, Instant now, LoginCodeLimits limits) {
+    private boolean matchOrCountFailure(String normalizedEmail, String codeHash, Instant now, LoginCodeLimits limits,
+                                        CodeLookup lookup) {
         authCodeRepository.lock(normalizedEmail);
-        Optional<AuthCode> consumed = authCodeRepository.consumeIfHashMatches(normalizedEmail,
-            codeHash, now, limits.failureWindowThreshold(now), limits.failureLimit());
-        if (consumed.isPresent()) {
+        Optional<AuthCode> matched = lookup.find(normalizedEmail, codeHash, now, limits.failureWindowThreshold(now),
+            limits.failureLimit());
+        if (matched.isPresent()) {
             return true;
         }
         authCodeRepository.recordFailedAttempt(normalizedEmail, now,
@@ -80,8 +109,7 @@ public class AuthService {
         return false;
     }
 
-    private Optional<String> issueCode(String email) {
-        String normalizedEmail = EmailAddressUtil.requireNormalized(email);
+    private Optional<String> issueCode(String normalizedEmail) {
         Instant now = clock.instant();
         LoginCodeLimits limits = limits();
         if (announceIfLockedOut(normalizedEmail, now, limits)) {
@@ -92,7 +120,7 @@ public class AuthService {
         boolean issued = authCodeRepository.issue(normalizedEmail, oneTimeCodeCodec.hash(code), now,
             limits.codeExpiry(now), limits.cooldownThreshold(now));
         if (!issued) {
-            log.debug("Skipped issuing a code for {}; the previous code is still in its cooldown", EmailAddressUtil.mask(email));
+            log.debug("Skipped issuing a code for {}; the previous code is still in its cooldown", EmailAddressUtil.mask(normalizedEmail));
             return Optional.empty();
         }
         return Optional.of(code);
@@ -111,5 +139,9 @@ public class AuthService {
 
     private ValidityPeriod codeValidity() {
         return new ValidityPeriod(limits().codeLifetime());
+    }
+
+    private interface CodeLookup {
+        Optional<AuthCode> find(String email, String codeHash, Instant now, Instant failureWindowStartedAfter, int maxRecentFailures);
     }
 }

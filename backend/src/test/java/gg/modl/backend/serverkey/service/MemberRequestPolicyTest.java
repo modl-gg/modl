@@ -29,19 +29,26 @@ class MemberRequestPolicyTest {
 
     @Test
     void anAnticheatReportFromAMemberIsStampedWithTheKeyName() {
-        MinecraftCreateTicketRequest admitted = policy.admitTicket(member(), ticket("player", PLAYER, PLAYER, "spoofed"));
+        MinecraftCreateTicketRequest admitted = policy.admitTicket(member(), anticheatReport("player", PLAYER, "spoofed"));
 
         assertThat(admitted.createdServer()).isEqualTo("lobby");
         assertThat(admitted.reportedPlayerUuid()).isEqualTo(PLAYER);
+        assertThat(admitted.creatorUuid()).isNull();
+        assertThat(admitted.automatedSource()).isEqualTo("Grim");
     }
 
     @Test
     void aMemberCannotFileAnyOtherTicket() {
         for (MinecraftCreateTicketRequest refused : List.of(
+            ticket("player", PLAYER, PLAYER, null),
             ticket("player", PLAYER, OTHER, null),
             ticket("support", PLAYER, PLAYER, null),
             ticket("appeal", PLAYER, PLAYER, null),
-            ticket("player", PLAYER, null, null))) {
+            ticket("player", PLAYER, null, null),
+            anticheatReport("support", PLAYER, null),
+            anticheatReport("player", null, null),
+            new MinecraftCreateTicketRequest(PLAYER, null, "player", "Cheating", "Detected", PLAYER, "Steve", null,
+                List.of(), "normal", null, null, "Grim"))) {
             assertThatThrownBy(() -> policy.admitTicket(member(), refused))
                 .isInstanceOf(ForbiddenException.class)
                 .extracting(failure -> ((BaseApplicationException) failure).getMachineCode()).isEqualTo(ServerKeyErrors.SCOPE);
@@ -50,8 +57,8 @@ class MemberRequestPolicyTest {
 
     @Test
     void aMemberReportCarriesTheAutoReporterPriorityAndNoTagsOrChat() {
-        MinecraftCreateTicketRequest submitted = new MinecraftCreateTicketRequest(PLAYER, "Grim", "player", "Cheating", "Detected",
-            PLAYER, "Steve", List.of("forged chat"), List.of("pinned"), "critical", null, null);
+        MinecraftCreateTicketRequest submitted = new MinecraftCreateTicketRequest(null, null, "player", "Cheating", "Detected",
+            PLAYER, "Steve", List.of("forged chat"), List.of("pinned"), "critical", null, null, "Grim");
 
         MinecraftCreateTicketRequest admitted = policy.admitTicket(member(), submitted);
 
@@ -91,8 +98,8 @@ class MemberRequestPolicyTest {
     }
 
     private static MinecraftCreateTicketRequest withReplay(String replayId) {
-        return new MinecraftCreateTicketRequest(PLAYER, "Grim", "player", "Cheating", "Detected", PLAYER, "Steve", null,
-            List.of(), "normal", null, replayId);
+        return new MinecraftCreateTicketRequest(null, null, "player", "Cheating", "Detected", PLAYER, "Steve", null,
+            List.of(), "normal", null, replayId, "Grim");
     }
 
     private static ReplayDocument replayOf(String targetUuid) {
@@ -102,7 +109,12 @@ class MemberRequestPolicyTest {
     }
 
     private static MinecraftCreateTicketRequest ticket(String type, String creator, String reported, String createdServer) {
-        return new MinecraftCreateTicketRequest(creator, "Grim", type, "Cheating", "Detected", reported, "Steve", null,
-            List.of(), "normal", createdServer, null);
+        return new MinecraftCreateTicketRequest(creator, "Alex", type, "Cheating", "Detected", reported, "Steve", null,
+            List.of(), "normal", createdServer, null, null);
+    }
+
+    private static MinecraftCreateTicketRequest anticheatReport(String type, String reported, String createdServer) {
+        return new MinecraftCreateTicketRequest(null, null, type, "Cheating", "Detected", reported, "Steve", null,
+            List.of(), "normal", createdServer, null, "Grim");
     }
 }

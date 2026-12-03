@@ -45,9 +45,16 @@ import gg.modl.backend.auth.repository.WebAuthnChallengeRepository;
 import gg.modl.backend.auth.repository.WebAuthnCredentialRepository;
 import gg.modl.backend.auth.session.AuthSessionData;
 import gg.modl.backend.auth.signin.AccountFactors;
+import gg.modl.backend.auth.signin.CredentialProof;
+import gg.modl.backend.auth.signin.Reauthentication;
+import gg.modl.backend.auth.signin.SecondFactorChallenge;
+import gg.modl.backend.auth.signin.SecondFactorChallenges;
+import gg.modl.backend.auth.signin.SensitiveOperation;
+import gg.modl.backend.auth.signin.SignInClient;
 import gg.modl.backend.database.EntityIds;
 import gg.modl.backend.database.UnitOfWork;
 import gg.modl.backend.server.data.Server;
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -74,6 +81,7 @@ public class WebAuthnService {
     private static final Duration CHALLENGE_LIFETIME = Duration.ofMinutes(5);
     private static final String DEFAULT_CREDENTIAL_NAME = "Passkey";
     private static final int MAX_CREDENTIAL_NAME_LENGTH = 128;
+    static final int MAX_PASSKEYS_PER_ACCOUNT = 20;
     private static final List<PublicKeyCredentialParameters> PUBLIC_KEY_ALGORITHMS = List.of(
         PublicKeyCredentialParameters.ES256,
         PublicKeyCredentialParameters.EdDSA,
@@ -91,10 +99,13 @@ public class WebAuthnService {
     private final AccountFactors accountFactors;
     private final AccountAuthorization accountAuthorization;
     private final PanelSessionRepository sessionRepository;
+    private final Reauthentication reauthentication;
+    private final SecondFactorChallenges secondFactorChallenges;
     private final UnitOfWork unitOfWork;
     private final Clock clock;
 
     public StartRegistrationResult startRegistration(Server server, HttpOrigin requestOrigin, String email) {
+        requireRoomForPasskey(normalizeEmail(email));
         RelyingParty rp = buildRelyingParty(server, requestOrigin);
 
         UserIdentity userIdentity = UserIdentity.builder()
@@ -107,7 +118,7 @@ public class WebAuthnService {
             StartRegistrationOptions.builder()
                 .user(userIdentity)
                 .authenticatorSelection(AuthenticatorSelectionCriteria.builder()
-                    .residentKey(ResidentKeyRequirement.PREFERRED)
+                    .residentKey(ResidentKeyRequirement.REQUIRED)
                     .userVerification(UserVerificationRequirement.REQUIRED)
                     .build())
                 .build()
@@ -183,9 +194,10 @@ public class WebAuthnService {
     }
 
     public void finishRegistration(Server server, HttpOrigin requestOrigin, AuthSessionData session, String challengeId, String responseJson,
-                                   String credentialName) throws Exception {
+                                   String credentialName) {
         String email = session.getEmail();
         String name = credentialDisplayName(credentialName);
+        PublicKeyCredential<AuthenticatorAttestationResponse, ClientRegistrationExtensionOutputs> pkc = parseRegistration(responseJson);
         boolean hadSecondFactor = accountFactors.hasSecondFactor(email);
         RelyingParty rp = buildRelyingParty(server, requestOrigin);
         WebAuthnChallenge challenge = consumeChallenge(challengeId);
@@ -195,9 +207,7 @@ public class WebAuthnService {
             throw new ValidationException("Email mismatch");
         }
 
-        PublicKeyCredentialCreationOptions options = PublicKeyCredentialCreationOptions.fromJson(challenge.getChallengeJson());
-        PublicKeyCredential<AuthenticatorAttestationResponse, ClientRegistrationExtensionOutputs> pkc =
-            PublicKeyCredential.parseRegistrationResponseJson(responseJson);
+        PublicKeyCredentialCreationOptions options = storedRegistrationOptions(challenge);
 
         RegistrationResult result;
         try {
@@ -224,6 +234,7 @@ public class WebAuthnService {
             now);
         unitOfWork.write(() -> {
             accountAuthorization.requireAuthorizedForUpdate(server, normalizedEmail);
+            requireRoomForPasskey(normalizedEmail);
             if (!credentialRepository.insertIfAbsent(credential)) {
                 throw new ConflictException("This passkey is already registered");
             }
@@ -233,50 +244,45 @@ public class WebAuthnService {
         });
     }
 
-    public boolean checkHasPasskeys(Server server, String email) {
-        return credentialRepository.existsByEmail(email);
-    }
-
     public StartAuthenticationResult startDiscoverableAuthentication(Server server, HttpOrigin requestOrigin) {
-        RelyingParty rp = buildRelyingParty(server, requestOrigin);
-        AssertionRequest assertionRequest = rp.startAssertion(
-            StartAssertionOptions.builder()
-                .userVerification(UserVerificationRequirement.REQUIRED)
-                .build()
-        );
+        return startAssertion(server, requestOrigin, StartAssertionOptions.builder()
+            .userVerification(UserVerificationRequirement.REQUIRED)
+            .build(), null);
+    }
 
+    public StartAuthenticationResult startAccountAuthentication(Server server, HttpOrigin requestOrigin, String email) {
+        return startAssertion(server, requestOrigin, StartAssertionOptions.builder()
+            .username(email)
+            .userVerification(UserVerificationRequirement.REQUIRED)
+            .build(), email);
+    }
+
+    public StartAuthenticationResult startSecondFactorAuthentication(Server server, HttpOrigin requestOrigin, String challengeToken) {
+        SecondFactorChallenge challenge = secondFactorChallenges.find(challengeToken)
+            .filter(SecondFactorChallenge::acceptsPasskey)
+            .orElseThrow(AuthFailures::challengeExpired);
+        return startAccountAuthentication(server, requestOrigin, challenge.email());
+    }
+
+    private StartAuthenticationResult startAssertion(Server server, HttpOrigin requestOrigin, StartAssertionOptions options,
+                                                     @Nullable String email) {
+        RelyingParty rp = buildRelyingParty(server, requestOrigin);
+        AssertionRequest assertionRequest = rp.startAssertion(options);
         try {
-            String challengeId = storeChallenge(assertionRequest.toJson(), null);
-            return new StartAuthenticationResult(challengeId, assertionRequest.toCredentialsGetJson(), true);
+            String challengeId = storeChallenge(assertionRequest.toJson(), email);
+            return new StartAuthenticationResult(challengeId, assertionRequest.toCredentialsGetJson());
         } catch (JsonProcessingException e) {
             throw new ExternalServiceException("Failed to serialize assertion request", e);
         }
     }
 
-    public StartAuthenticationResult startAuthentication(Server server, HttpOrigin requestOrigin, String email) {
-        RelyingParty rp = buildRelyingParty(server, requestOrigin);
-        AssertionRequest assertionRequest = rp.startAssertion(
-            StartAssertionOptions.builder()
-                .username(normalizeEmail(email))
-                .userVerification(UserVerificationRequirement.REQUIRED)
-                .build()
-        );
-
-        try {
-            String challengeId = storeChallenge(assertionRequest.toJson(), normalizeEmail(email));
-            return new StartAuthenticationResult(challengeId, assertionRequest.toCredentialsGetJson(), true);
-        } catch (JsonProcessingException e) {
-            throw new ExternalServiceException("Failed to serialize assertion request", e);
-        }
-    }
-
-    public String finishAuthentication(Server server, HttpOrigin requestOrigin, String challengeId, String responseJson, Predicate<String> isAuthorized) throws Exception {
+    public String finishAuthentication(Server server, HttpOrigin requestOrigin, String challengeId, String responseJson,
+                                       Predicate<String> isAuthorized, @Nullable String pendingAccount) {
+        PublicKeyCredential<AuthenticatorAssertionResponse, ClientAssertionExtensionOutputs> pkc = parseAssertion(responseJson);
         RelyingParty rp = buildRelyingParty(server, requestOrigin);
         WebAuthnChallenge challenge = consumeChallenge(challengeId);
 
-        AssertionRequest assertionRequest = AssertionRequest.fromJson(challenge.getChallengeJson());
-        PublicKeyCredential<AuthenticatorAssertionResponse, ClientAssertionExtensionOutputs> pkc =
-            PublicKeyCredential.parseAssertionResponseJson(responseJson);
+        AssertionRequest assertionRequest = storedAssertionRequest(challenge);
 
         AssertionResult result;
         try {
@@ -316,6 +322,10 @@ public class WebAuthnService {
         if (!isAuthorized.test(email)) {
             throw new ValidationException("Not authorized");
         }
+        if (pendingAccount != null
+            && !Objects.equals(EmailAddressUtil.normalize(pendingAccount), EmailAddressUtil.normalize(email))) {
+            throw AuthFailures.passkeyOfAnotherAccount();
+        }
 
         String credentialId = result.getCredential().getCredentialId().getBase64Url();
         boolean updated = credentialRepository.updateUsage(credentialId, result.getSignatureCount(), clock.instant());
@@ -337,7 +347,10 @@ public class WebAuthnService {
         return credentialRepository.renameByIdAndEmail(credentialRowId, email, credentialDisplayName(newName));
     }
 
-    public boolean deleteCredential(Server server, String email, String credentialRowId) {
+    public boolean deleteCredential(Server server, AuthSessionData session, String credentialRowId, CredentialProof proof,
+                                    SignInClient client) {
+        reauthentication.require(server, session, SensitiveOperation.REMOVE_CREDENTIAL, proof, client);
+        String email = session.getEmail();
         return unitOfWork.write(() -> {
             boolean deleted = credentialRepository.deleteByIdAndEmail(credentialRowId, email);
             if (deleted) {
@@ -347,10 +360,54 @@ public class WebAuthnService {
         });
     }
 
+    private static PublicKeyCredential<AuthenticatorAttestationResponse, ClientRegistrationExtensionOutputs> parseRegistration(
+        String responseJson) {
+        try {
+            return PublicKeyCredential.parseRegistrationResponseJson(responseJson);
+        } catch (IOException e) {
+            throw invalidPasskeyResponse(e);
+        }
+    }
+
+    private static PublicKeyCredential<AuthenticatorAssertionResponse, ClientAssertionExtensionOutputs> parseAssertion(
+        String responseJson) {
+        try {
+            return PublicKeyCredential.parseAssertionResponseJson(responseJson);
+        } catch (IOException e) {
+            throw invalidPasskeyResponse(e);
+        }
+    }
+
+    private static ValidationException invalidPasskeyResponse(IOException cause) {
+        return new ValidationException("The passkey response is not valid", cause);
+    }
+
+    private static PublicKeyCredentialCreationOptions storedRegistrationOptions(WebAuthnChallenge challenge) {
+        try {
+            return PublicKeyCredentialCreationOptions.fromJson(challenge.getChallengeJson());
+        } catch (JsonProcessingException e) {
+            throw new IllegalStateException("Stored passkey registration options are unreadable", e);
+        }
+    }
+
+    private static AssertionRequest storedAssertionRequest(WebAuthnChallenge challenge) {
+        try {
+            return AssertionRequest.fromJson(challenge.getChallengeJson());
+        } catch (JsonProcessingException e) {
+            throw new IllegalStateException("Stored passkey assertion request is unreadable", e);
+        }
+    }
+
+    private void requireRoomForPasskey(String normalizedEmail) {
+        if (credentialRepository.countByEmail(normalizedEmail) >= MAX_PASSKEYS_PER_ACCOUNT) {
+            throw AuthFailures.passkeyLimitReached(MAX_PASSKEYS_PER_ACCOUNT);
+        }
+    }
+
     public record StartRegistrationResult(String challengeId, String optionsJson) {
     }
 
-    public record StartAuthenticationResult(String challengeId, String optionsJson, boolean hasPasskeys) {
+    public record StartAuthenticationResult(String challengeId, String optionsJson) {
     }
 
     public record CredentialInfo(String id, String name, Instant createdAt, Instant lastUsedAt) {

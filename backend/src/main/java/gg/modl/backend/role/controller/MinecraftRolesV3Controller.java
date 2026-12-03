@@ -1,9 +1,13 @@
 package gg.modl.backend.role.controller;
 
+import static gg.modl.backend.infrastructure.proto.ProtoValidationSupport.error;
+import static gg.modl.backend.infrastructure.proto.ProtoValidationSupport.optionalString;
+
 import gg.modl.backend.infrastructure.proto.ProtobufMediaTypes;
 import gg.modl.backend.infrastructure.rest.RESTMappingV3;
 import gg.modl.backend.infrastructure.rest.RequestUtil;
 import gg.modl.backend.role.dto.response.RoleResponse;
+import gg.modl.backend.role.service.MinecraftIssuer;
 import gg.modl.backend.role.service.PermissionService;
 import gg.modl.backend.role.service.RoleAuthorization;
 import gg.modl.backend.role.service.RoleService;
@@ -16,7 +20,6 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
-import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -53,13 +56,7 @@ public class MinecraftRolesV3Controller {
         Server server = RequestUtil.getRequestServer(request);
         return roleService.getRoleById(server, id)
             .<ResponseEntity<?>>map(role -> ResponseEntity.ok(MinecraftRolesProtoMapper.toRoleDetailResponse(role)))
-            .orElseGet(() -> ResponseEntity.status(HttpStatus.NOT_FOUND)
-                .contentType(ProtobufMediaTypes.APPLICATION_X_PROTOBUF)
-                .body(ApiError.newBuilder()
-                    .setStatusCode(404)
-                    .setCode("NOT_FOUND")
-                    .setMessage("Role not found")
-                    .build()));
+            .orElseGet(MinecraftRolesV3Controller::roleNotFound);
     }
 
     @PatchMapping(
@@ -67,37 +64,29 @@ public class MinecraftRolesV3Controller {
         consumes = ProtobufMediaTypes.APPLICATION_X_PROTOBUF_VALUE,
         produces = ProtobufMediaTypes.APPLICATION_X_PROTOBUF_VALUE
     )
-    public ResponseEntity<MinecraftRoleMutationResponse> updateRolePermissions(
+    public ResponseEntity<?> updateRolePermissions(
         @PathVariable String id,
         @RequestBody(required = false) @Valid UpdateRolePermissionsRequest request,
         HttpServletRequest httpRequest
     ) {
         Server server = RequestUtil.getRequestServer(httpRequest);
-        List<String> permissions = request != null ? request.getPermissionsList() : List.of();
-        String actingStaffId = RequestUtil.getActingStaffId(httpRequest);
-        RoleAuthorization.PerformerAuthority performer = roleAuthorization.minecraftPerformer(server, actingStaffId);
+        UpdateRolePermissionsRequest body = request != null ? request : UpdateRolePermissionsRequest.getDefaultInstance();
+        RoleAuthorization.PerformerAuthority performer = roleAuthorization.minecraftIssuerPerformer(server,
+            MinecraftIssuer.of(optionalString(body.hasIssuerId(), body.getIssuerId()), body.getConsole()));
 
-        if (!roleService.updateRolePermissions(server, id, permissions, performer)) {
-            return mutationResponse(HttpStatus.NOT_FOUND, false, "Role not found");
+        if (!roleService.updateRolePermissions(server, id, body.getPermissionsList(), performer)) {
+            return roleNotFound();
         }
 
-        return mutationResponse(HttpStatus.OK, true, null);
+        return ResponseEntity.ok()
+            .contentType(ProtobufMediaTypes.APPLICATION_X_PROTOBUF)
+            .body(MinecraftRoleMutationResponse.newBuilder()
+                .setStatus(HttpStatus.OK.value())
+                .setSuccess(true)
+                .build());
     }
 
-    private ResponseEntity<MinecraftRoleMutationResponse> mutationResponse(
-        HttpStatus httpStatus,
-        boolean success,
-        @Nullable String message
-    ) {
-        MinecraftRoleMutationResponse.Builder response = MinecraftRoleMutationResponse.newBuilder()
-            .setStatus(httpStatus.value())
-            .setSuccess(success);
-        if (message != null) {
-            response.setMessage(message);
-        }
-
-        return ResponseEntity.status(httpStatus)
-            .contentType(ProtobufMediaTypes.APPLICATION_X_PROTOBUF)
-            .body(response.build());
+    private static ResponseEntity<ApiError> roleNotFound() {
+        return error(HttpStatus.NOT_FOUND, "NOT_FOUND", "Role not found");
     }
 }

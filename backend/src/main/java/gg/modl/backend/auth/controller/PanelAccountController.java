@@ -4,12 +4,18 @@ import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.addressVal
 
 import gg.modl.backend.auth.link.LinkCodeIssue;
 import gg.modl.backend.auth.link.MinecraftAccountLinkService;
+import gg.modl.backend.auth.session.AuthSessionData;
+import gg.modl.backend.auth.signin.Reauthentication;
+import gg.modl.backend.auth.signin.SensitiveOperation;
+import gg.modl.backend.auth.signin.SignInClientResolver;
 import gg.modl.backend.infrastructure.authorization.PanelAccessRule;
 import gg.modl.backend.infrastructure.authorization.RequiresPanelPermission;
 import gg.modl.backend.infrastructure.exception.ResourceNotFoundException;
 import gg.modl.backend.infrastructure.rest.RESTMappingV1;
 import gg.modl.backend.infrastructure.rest.RequestUtil;
+import gg.modl.backend.server.data.Server;
 import gg.modl.backend.staff.service.StaffTwoFactorService;
+import gg.modl.proto.modl.v1.CredentialProof;
 import gg.modl.proto.modl.v1.PanelMinecraftLinkCodeResponse;
 import gg.modl.proto.modl.v1.Staff2faPendingApprovalResponse;
 import gg.modl.proto.modl.v1.Staff2faVerifyRequest;
@@ -32,10 +38,17 @@ public class PanelAccountController {
 
     private final MinecraftAccountLinkService minecraftAccountLinkService;
     private final StaffTwoFactorService staffTwoFactorService;
+    private final Reauthentication reauthentication;
+    private final SignInClientResolver signInClientResolver;
 
     @PostMapping("/minecraft-link")
-    public PanelMinecraftLinkCodeResponse createMinecraftLinkCode(HttpServletRequest request) {
-        LinkCodeIssue issue = minecraftAccountLinkService.issueCode(RequestUtil.getRequestServer(request), RequestUtil.requireSessionEmail(request));
+    public PanelMinecraftLinkCodeResponse createMinecraftLinkCode(HttpServletRequest request,
+                                                                  @RequestBody(required = false) CredentialProof proof) {
+        Server server = RequestUtil.getRequestServer(request);
+        AuthSessionData session = RequestUtil.requireSession(request);
+        reauthentication.require(server, session, SensitiveOperation.ADD_CREDENTIAL, SignInProtoMapper.fromOptionalProof(proof),
+            signInClientResolver.resolve(request));
+        LinkCodeIssue issue = minecraftAccountLinkService.issueCode(server, session.getEmail());
         return PanelMinecraftLinkCodeResponse.newBuilder()
             .setCode(issue.code())
             .setExpiresInSeconds(issue.expiresInSeconds())

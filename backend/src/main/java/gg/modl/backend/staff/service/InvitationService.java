@@ -120,6 +120,11 @@ public class InvitationService {
             }
         }
 
+        if (!success.isEmpty()) {
+            panelActionAuditor.recordStaffAction(server, performer.email(),
+                "Invited " + success.size() + " staff member(s) as " + grantedRole.getName());
+        }
+
         String message;
         if (success.isEmpty()) {
             message = "No invitations were sent successfully.";
@@ -213,6 +218,8 @@ public class InvitationService {
                 previous.getExpiresAt(), clock.instant()));
             throw e;
         }
+        panelActionAuditor.recordStaffAction(server, performer.email(),
+            "Resent a staff invitation for the " + rotated.role().getName() + " role");
 
         return Optional.of(new InviteResultResponse(
             "Invitation resent successfully",
@@ -252,7 +259,6 @@ public class InvitationService {
             case Redemption.Joined joined -> joined.staff();
             case Redemption.Refused refused -> throw refused.reason();
         };
-        panelActionAuditor.recordStaffAction(server, staff.getEmail(), "Accepted a staff invitation and signed in");
         return staff;
     }
 
@@ -276,6 +282,7 @@ public class InvitationService {
             .orElseGet(() -> new Redemption.Refused(AuthFailures.invitationInvalid()));
         if (redemption instanceof Redemption.Joined joined) {
             password.ifPresent(prepared -> credentialRepository.replace(joined.staff().getEmail(), prepared.hash(), clock.instant()));
+            panelActionAuditor.recordStaffAction(server, joined.staff().getEmail(), "Accepted a staff invitation and signed in");
         }
         return redemption;
     }

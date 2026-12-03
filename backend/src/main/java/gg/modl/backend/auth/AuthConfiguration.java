@@ -18,7 +18,7 @@ public class AuthConfiguration {
     private int emailCodeExpiry = 300;
     private int emailCodeLength = 6;
     private int emailCodeCooldownSeconds = 60;
-    private int emailCodeFailureLimit = 20;
+    private int emailCodeFailureLimit = 200;
     private long emailCodeFailureWindowSeconds = 24L * 60 * 60;
     @Min(MIN_SESSION_DURATION_SECONDS)
     private long sessionDurationSeconds = MIN_SESSION_DURATION_SECONDS;

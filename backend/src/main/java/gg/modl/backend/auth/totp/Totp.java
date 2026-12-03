@@ -5,7 +5,9 @@ import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.security.MessageDigest;
 import java.time.Instant;
+import java.util.Locale;
 import java.util.OptionalLong;
+import java.util.regex.Pattern;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 
@@ -18,8 +20,13 @@ public final class Totp {
     private static final int MODULUS = 1_000_000;
     private static final int OFFSET_MASK = 0x0F;
     private static final int POSITIVE_MASK = 0x7FFFFFFF;
+    private static final Pattern WHITESPACE = Pattern.compile("\\s");
 
     private Totp() {
+    }
+
+    static String compact(String code) {
+        return WHITESPACE.matcher(code).replaceAll("");
     }
 
     public static long stepAt(Instant instant) {
@@ -30,7 +37,7 @@ public final class Totp {
         byte[] hash = hmac(secret, ByteBuffer.allocate(Long.BYTES).putLong(step).array());
         int offset = hash[hash.length - 1] & OFFSET_MASK;
         int binary = ByteBuffer.wrap(hash, offset, Integer.BYTES).getInt() & POSITIVE_MASK;
-        return String.format("%0" + DIGITS + "d", binary % MODULUS);
+        return String.format(Locale.ROOT, "%0" + DIGITS + "d", binary % MODULUS);
     }
 
     public static OptionalLong matchingStep(byte[] secret, String code, Instant now) {

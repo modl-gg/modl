@@ -11,6 +11,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.contains;
+import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -31,6 +33,7 @@ import java.time.Duration;
 import org.junit.jupiter.api.io.TempDir;
 
 class PasswordResetServiceContractTest {
+    private static final String MINECRAFT_UUID = "069a79f4-44e9-4726-a5be-fca90e38aaf5";
     private static final String NEW_PASSWORD = "a brand new password";
     private static final String TOKEN_FRAGMENT = "token=";
 
@@ -49,6 +52,8 @@ class PasswordResetServiceContractTest {
             assertThat(services.database().dsl().fetchValues(PASSWORD_RESET_TOKENS.TOKEN_HASH))
                 .hasSize(1).doesNotContain(tokenOf(link));
             assertThat(services.resets().inspect(services.server(), tokenOf(link)).email()).isEqualTo(MOD);
+            verify(services.auditor()).recordStaffAction(services.server(), OWNER, "Created a password reset link for mod");
+            verify(services.auditor(), never()).recordStaffAction(any(), any(), contains(MOD));
         }
     }
 
@@ -65,16 +70,19 @@ class PasswordResetServiceContractTest {
     }
 
     @SqlContractTest
-    void aLinkSetsThePasswordOnceAndEndsSessionsAndLoginLinksButKeepsFactors(DialectTarget target) {
+    void aLinkSetsThePasswordOnceAndEndsSessionsLoginLinksAndTheMinecraftLinkButKeepsFactors(DialectTarget target) {
         try (CredentialServices services = CredentialServices.start(target, dataDirectory, new RetryInjection())) {
             Staff mod = services.addStaff(MOD);
             services.addTotp(MOD);
             services.addPasskey(MOD);
             services.addLoginToken(MOD);
             services.addLoginToken(OTHER);
+            services.addMinecraftLinkCode(MOD);
+            services.addMinecraftLinkCode(OTHER);
             services.addSession(MOD, "mod-session", AuthMethod.PASSKEY, true);
             services.addSession(OTHER, "other-session", AuthMethod.PASSKEY, true);
             String token = tokenOf(linkFor(services, mod));
+            services.assignMinecraftAccount(mod, MINECRAFT_UUID);
 
             services.resets().reset(services.server(), token, NEW_PASSWORD);
 
@@ -83,6 +91,11 @@ class PasswordResetServiceContractTest {
             assertThat(services.repositories().sessions().findByEmail(OTHER, services.clock().instant())).hasSize(1);
             assertThat(services.hasLoginToken(MOD)).isFalse();
             assertThat(services.hasLoginToken(OTHER)).isTrue();
+            assertThat(services.hasMinecraftLinkCode(MOD)).isFalse();
+            assertThat(services.hasMinecraftLinkCode(OTHER)).isTrue();
+            assertThat(services.assignedMinecraftAccount(mod)).isNull();
+            verify(services.auditor(), atLeastOnce()).recordStaffAction(services.server(), MOD,
+                "Removed the Minecraft account of " + mod.getUsername());
             assertThat(services.factors().totpEnabled(MOD)).isTrue();
             assertThat(services.factors().passkeyCount(MOD)).isEqualTo(1);
             assertRefused(() -> services.resets().reset(services.server(), token, NEW_PASSWORD), AuthFailures.RESET_LINK_INVALID);

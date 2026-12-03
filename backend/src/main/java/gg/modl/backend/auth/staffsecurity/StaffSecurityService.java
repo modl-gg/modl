@@ -1,16 +1,15 @@
 package gg.modl.backend.auth.staffsecurity;
 
+import gg.modl.backend.auth.AccountOffboarding;
 import gg.modl.backend.auth.AuthFailures;
 import gg.modl.backend.auth.password.PasswordResetLink;
 import gg.modl.backend.auth.password.PasswordResetService;
-import gg.modl.backend.auth.repository.PanelLoginTokenRepository;
-import gg.modl.backend.auth.repository.PanelSessionRepository;
 import gg.modl.backend.auth.repository.StaffCredentialRepository;
 import gg.modl.backend.auth.repository.StaffTotpRepository;
-import gg.modl.backend.auth.repository.WebAuthnChallengeRepository;
 import gg.modl.backend.auth.repository.WebAuthnCredentialRepository;
 import gg.modl.backend.database.UnitOfWork;
 import gg.modl.backend.email.EmailAddressUtil;
+import gg.modl.backend.log.service.AuditActor;
 import gg.modl.backend.log.service.PanelActionAuditor;
 import gg.modl.backend.role.service.RoleAuthorization;
 import gg.modl.backend.server.data.Server;
@@ -30,9 +29,7 @@ public class StaffSecurityService {
     private final StaffCredentialRepository credentialRepository;
     private final StaffTotpRepository totpRepository;
     private final WebAuthnCredentialRepository passkeyRepository;
-    private final WebAuthnChallengeRepository passkeyChallengeRepository;
-    private final PanelSessionRepository sessionRepository;
-    private final PanelLoginTokenRepository loginTokenRepository;
+    private final AccountOffboarding accountOffboarding;
     private final PasswordResetService passwordResetService;
     private final PanelActionAuditor panelActionAuditor;
     private final UnitOfWork unitOfWork;
@@ -61,14 +58,14 @@ public class StaffSecurityService {
     }
 
     public void resetSecondFactor(Server server, String ownerEmail, String staffId) {
-        String email = requireResettableStaff(server, staffId).getEmail();
+        Staff staff = requireResettableStaff(server, staffId);
+        String email = staff.getEmail();
         unitOfWork.write(() -> {
             totpRepository.delete(email);
             passkeyRepository.deleteAllByEmail(email);
-            passkeyChallengeRepository.deleteByEmail(email);
-            sessionRepository.deleteByEmail(email);
-            loginTokenRepository.deleteForIdentity(email);
-            panelActionAuditor.recordStaffAction(server, ownerEmail, "Reset two-factor authentication for " + email);
+            accountOffboarding.revokeRecoveredAccess(server, email, ownerEmail);
+            panelActionAuditor.recordStaffAction(server, ownerEmail,
+                "Reset two-factor authentication for " + AuditActor.named(staff.getUsername()).displayName());
         });
     }
 

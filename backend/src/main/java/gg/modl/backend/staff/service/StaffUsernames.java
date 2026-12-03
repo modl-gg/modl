@@ -15,25 +15,26 @@ final class StaffUsernames {
         return email.split("@")[0].replaceAll("[^a-zA-Z0-9_]", "_");
     }
 
-    static StaffInsertOutcome insertWithFreeUsername(StaffRepository staffRepository, Staff staff, String baseUsername) {
+    static StaffInsertOutcome insertWithFreeUsername(StaffRepository staffRepository, Staff staff, String baseUsername,
+                                                     UsernameHolder holder) {
         StaffInsertOutcome outcome = StaffInsertOutcome.USERNAME_TAKEN;
         for (int attempt = 0; attempt < ATTEMPTS && outcome == StaffInsertOutcome.USERNAME_TAKEN; attempt++) {
-            staff.setUsername(freeUsername(staffRepository, baseUsername));
+            staff.setUsername(freeUsername(staffRepository, baseUsername, holder));
             outcome = staffRepository.insert(staff);
         }
         return outcome;
     }
 
-    private static String freeUsername(StaffRepository staffRepository, String baseUsername) {
+    private static String freeUsername(StaffRepository staffRepository, String baseUsername, UsernameHolder holder) {
         String candidate = withSuffix(baseUsername, "");
-        for (int suffix = 1; isUnavailable(staffRepository, candidate); suffix++) {
+        for (int suffix = 1; isUnavailable(staffRepository, candidate, holder); suffix++) {
             candidate = withSuffix(baseUsername, Integer.toString(suffix));
         }
         return candidate;
     }
 
-    private static boolean isUnavailable(StaffRepository staffRepository, String candidate) {
-        return ReservedStaffNames.isReserved(candidate) || staffRepository.existsByUsername(candidate);
+    private static boolean isUnavailable(StaffRepository staffRepository, String candidate, UsernameHolder holder) {
+        return ReservedStaffNames.isReservedFor(candidate, holder) || staffRepository.existsByUsername(candidate);
     }
 
     private static String withSuffix(String baseUsername, String suffix) {

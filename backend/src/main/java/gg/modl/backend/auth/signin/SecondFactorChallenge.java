@@ -21,6 +21,10 @@ public record SecondFactorChallenge(
         return methods.contains(SecondFactorMethod.TOTP);
     }
 
+    public boolean acceptsPasskey() {
+        return methods.contains(SecondFactorMethod.PASSKEY);
+    }
+
     @Override
     public String toString() {
         return "SecondFactorChallenge[email=" + email + ", method=" + method + ", methods=" + methods + "]";

@@ -80,6 +80,7 @@ class SessionAuthenticationFilterTest {
 
         assertNotNull(chain.getRequest());
         assertNull(request.getAttribute(RequestAttribute.SESSION));
+        assertNotNull(request.getAttribute(RequestAttribute.PENDING_SECOND_FACTOR_SESSION));
         assertNull(SecurityContextHolder.getContext().getAuthentication());
         assertNull(response.getCookie(COOKIE_NAME));
     }

@@ -2,6 +2,7 @@ package gg.modl.backend.auth.link;
 
 import gg.modl.backend.auth.repository.PanelLoginTokenRepository;
 import gg.modl.backend.database.EntityIds;
+import gg.modl.backend.database.UnitOfWork;
 import gg.modl.backend.infrastructure.onetimecode.OneTimeCodeCodec;
 import gg.modl.backend.infrastructure.util.IdGenerator;
 import gg.modl.backend.infrastructure.util.UuidUtils;
@@ -32,6 +33,7 @@ public class PanelLoginLinkService {
     private final IdGenerator idGenerator;
     private final PublicUrls publicUrls;
     private final PanelActionAuditor panelActionAuditor;
+    private final UnitOfWork unitOfWork;
     private final Clock clock;
 
     public LoginLinkIssue issue(Server server, String minecraftUuid) {
@@ -49,27 +51,29 @@ public class PanelLoginLinkService {
 
         String token = idGenerator.generateToken();
         Instant now = clock.instant();
-        loginTokenRepository.insert(PanelLoginToken.builder()
+        String identity = identityEmail.get();
+        PanelLoginToken issued = PanelLoginToken.builder()
             .id(EntityIds.next())
             .tokenHash(oneTimeCodeCodec.hash(token))
-            .identityEmail(identityEmail.get())
+            .identityEmail(identity)
             .minecraftUuid(normalizedUuid)
             .expiresAt(now.plus(TOKEN_LIFETIME))
             .createdAt(now)
-            .build());
-        panelActionAuditor.recordStaffAction(server, identityEmail.get(),
-            "Requested an in-game panel login link for Minecraft account " + normalizedUuid);
+            .build();
+        unitOfWork.write(() -> {
+            loginTokenRepository.insert(issued);
+            panelActionAuditor.recordStaffAction(server, identity,
+                "Requested an in-game panel login link for Minecraft account " + normalizedUuid);
+        });
         return new LoginLinkIssue.Issued(publicUrls.loginLink(token), TOKEN_LIFETIME.toSeconds());
     }
 
     public Optional<String> consume(Server server, String token) {
-        Optional<String> identityEmail = loginTokenRepository
-            .consumeActive(oneTimeCodeCodec.hash(token), clock.instant())
+        String tokenHash = oneTimeCodeCodec.hash(token);
+        return unitOfWork.write(() -> loginTokenRepository
+            .consumeActive(tokenHash, clock.instant())
             .filter(consumed -> isStillLinked(server, consumed))
-            .map(PanelLoginToken::getIdentityEmail);
-        identityEmail.ifPresent(email ->
-            panelActionAuditor.recordStaffAction(server, email, "Signed in to the panel with an in-game login link"));
-        return identityEmail;
+            .map(PanelLoginToken::getIdentityEmail));
     }
 
     private boolean isStillLinked(Server server, PanelLoginToken token) {

@@ -48,8 +48,6 @@ public interface StaffRepository {
 
     boolean existsByUsernameExcludingId(String username, String excludedStaffId);
 
-    boolean existsByEmailOrUsername(String email, String username);
-
     Map<String, String> findUsernamesByIds(Collection<String> staffIds);
 
     Optional<String> findUsernameByEmail(String email);
@@ -76,7 +74,7 @@ public interface StaffRepository {
 
     List<Staff> findWithPendingTwoFactorDelivery();
 
-    int clearPendingTwoFactorDelivery(Collection<String> staffIds);
+    int clearPendingTwoFactorDelivery(Collection<PendingTwoFactorDelivery> delivered);
 
     void subscribe(String staffEmail, String ticketId, Instant now);
 

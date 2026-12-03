@@ -13,6 +13,7 @@ public record AccountSecurity(
     int passkeyCount,
     boolean secondFactorRequired,
     boolean sessionVerified,
-    SecondFactorState state
+    SecondFactorState state,
+    EmailChangeProof emailChangeProof
 ) {
 }

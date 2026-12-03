@@ -15,5 +15,7 @@ public interface AuthCodeRepository {
 
     Optional<AuthCode> consumeIfHashMatches(String email, String codeHash, Instant now, Instant failureWindowStartedAfter, int maxRecentFailures);
 
+    Optional<AuthCode> findIfHashMatches(String email, String codeHash, Instant now, Instant failureWindowStartedAfter, int maxRecentFailures);
+
     void recordFailedAttempt(String email, Instant now, Instant failureWindowStartedAfter, Instant newWindowRetainedUntil);
 }

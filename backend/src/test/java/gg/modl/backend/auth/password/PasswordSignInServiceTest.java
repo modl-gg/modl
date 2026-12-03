@@ -12,7 +12,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import gg.modl.backend.auth.ImmediateUnitOfWork;
+import gg.modl.backend.support.ImmediateUnitOfWork;
 import gg.modl.backend.auth.repository.StaffCredentialRepository;
 import gg.modl.backend.auth.session.AuthMethod;
 import gg.modl.backend.auth.settings.SignInMethod;

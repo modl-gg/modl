@@ -1,9 +1,7 @@
 package gg.modl.backend.auth.password;
 
 import gg.modl.backend.auth.AccountAuthorization;
-import gg.modl.backend.auth.repository.PanelLoginTokenRepository;
-import gg.modl.backend.auth.repository.PanelSessionRepository;
-import gg.modl.backend.auth.repository.PasswordResetTokenRepository;
+import gg.modl.backend.auth.AccountOffboarding;
 import gg.modl.backend.auth.repository.StaffCredentialRepository;
 import gg.modl.backend.auth.session.AuthSessionData;
 import gg.modl.backend.auth.signin.CredentialProof;
@@ -24,9 +22,7 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class PasswordChangeService {
     private final StaffCredentialRepository credentialRepository;
-    private final PanelSessionRepository sessionRepository;
-    private final PanelLoginTokenRepository loginTokenRepository;
-    private final PasswordResetTokenRepository resetTokenRepository;
+    private final AccountOffboarding accountOffboarding;
     private final AccountPasswords accountPasswords;
     private final Reauthentication reauthentication;
     private final AccountAuthorization accountAuthorization;
@@ -39,7 +35,7 @@ public class PasswordChangeService {
         Optional<String> currentHash = credentialRepository.findPasswordHash(email);
         SensitiveOperation operation = currentHash.isPresent() ? SensitiveOperation.CHANGE_PASSWORD : SensitiveOperation.ADD_CREDENTIAL;
         PasswordPolicy.requireAcceptable(newPassword);
-        reauthentication.require(session, operation, proof, client);
+        reauthentication.require(server, session, operation, proof, client);
         PreparedPassword prepared = accountPasswords.prepare(newPassword);
         unitOfWork.write(() -> {
             accountAuthorization.requireAuthorizedForUpdate(server, email);
@@ -50,9 +46,7 @@ public class PasswordChangeService {
             if (!stored) {
                 throw new ConflictException("The password was changed by another request; reload and try again");
             }
-            sessionRepository.deleteByEmailExcept(email, session.publicId());
-            loginTokenRepository.deleteForIdentity(email);
-            resetTokenRepository.deleteByEmail(email);
+            accountOffboarding.revokeOtherSignIns(server, email, session.publicId());
             panelActionAuditor.recordStaffAction(server, email, currentHash.isPresent() ? "Changed their password" : "Set a password");
         });
     }

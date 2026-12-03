@@ -1,6 +1,7 @@
 package gg.modl.backend.auth.totp;
 
 import gg.modl.backend.auth.AccountAuthorization;
+import gg.modl.backend.auth.AccountOffboarding;
 import gg.modl.backend.auth.AuthFailures;
 import gg.modl.backend.auth.repository.PanelSessionRepository;
 import gg.modl.backend.auth.repository.StaffTotp;
@@ -33,6 +34,7 @@ public class TotpEnrollmentService {
 
     private final StaffTotpRepository totpRepository;
     private final PanelSessionRepository sessionRepository;
+    private final AccountOffboarding accountOffboarding;
     private final AccountFactors accountFactors;
     private final Reauthentication reauthentication;
     private final AccountAuthorization accountAuthorization;
@@ -44,7 +46,7 @@ public class TotpEnrollmentService {
 
     public TotpEnrollment start(Server server, AuthSessionData session, CredentialProof proof, SignInClient client) {
         String email = session.getEmail();
-        reauthentication.require(session, manageOrAdd(email), proof, client);
+        reauthentication.require(server, session, manageOrAdd(email), proof, client);
         byte[] secretBytes = new byte[Totp.SECRET_BYTES];
         RANDOM.nextBytes(secretBytes);
         String secret = Base32.encode(secretBytes);
@@ -63,13 +65,13 @@ public class TotpEnrollmentService {
             Instant now = clock.instant();
             StaffTotp totp = totpRepository.find(email).orElseThrow(AuthFailures::totpEnrollmentExpired);
             String pending = totp.pendingSecretAt(now).orElseThrow(AuthFailures::totpEnrollmentExpired);
-            OptionalLong step = Totp.matchingStep(Base32.decode(pending), code.strip(), now);
+            OptionalLong step = Totp.matchingStep(Base32.decode(pending), Totp.compact(code), now);
             if (step.isEmpty() || !totpRepository.enablePending(email, pending, step.getAsLong(), now)) {
                 throw AuthFailures.secondFactorInvalid();
             }
             totpRepository.replaceRecoveryCodes(email, codeHashes, now);
             sessionRepository.markSecondFactorVerified(session.publicId());
-            sessionRepository.deleteByEmailExcept(email, session.publicId());
+            accountOffboarding.revokeOtherSignIns(server, email, session.publicId());
             panelActionAuditor.recordStaffAction(server, email,
                 totp.enabled() ? "Replaced their authenticator app" : "Turned on an authenticator app");
         });
@@ -80,7 +82,7 @@ public class TotpEnrollmentService {
     public void disable(Server server, AuthSessionData session, CredentialProof proof, SignInClient client) {
         String email = session.getEmail();
         requireEnabled(email);
-        reauthentication.require(session, SensitiveOperation.MANAGE_TOTP, proof, client);
+        reauthentication.require(server, session, SensitiveOperation.MANAGE_TOTP, proof, client);
         unitOfWork.write(() -> {
             if (!totpRepository.isEnabled(email)) {
                 throw AuthFailures.totpNotEnabled();
@@ -94,7 +96,7 @@ public class TotpEnrollmentService {
     public List<String> regenerateRecoveryCodes(Server server, AuthSessionData session, CredentialProof proof, SignInClient client) {
         String email = session.getEmail();
         requireEnabled(email);
-        reauthentication.require(session, SensitiveOperation.MANAGE_TOTP, proof, client);
+        reauthentication.require(server, session, SensitiveOperation.MANAGE_TOTP, proof, client);
         List<String> codes = recoveryCodes.generate();
         List<String> codeHashes = recoveryCodes.hashAll(codes);
         unitOfWork.write(() -> {

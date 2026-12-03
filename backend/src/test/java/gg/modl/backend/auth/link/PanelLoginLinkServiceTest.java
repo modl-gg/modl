@@ -21,6 +21,7 @@ import gg.modl.backend.role.service.PermissionService;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.staff.data.Staff;
 import gg.modl.backend.staff.service.MinecraftStaffService;
+import gg.modl.backend.support.ImmediateUnitOfWork;
 import gg.modl.backend.support.TestServers;
 import java.time.Clock;
 import java.time.Instant;
@@ -59,7 +60,7 @@ class PanelLoginLinkServiceTest {
         when(idGenerator.generateToken()).thenReturn(TOKEN);
         server = TestServers.server("Server", "owner@example.com");
         service = new PanelLoginLinkService(tokenRepository, minecraftStaffService, playerRepository, permissionService,
-            codec, idGenerator, publicUrls, auditor, Clock.fixed(NOW, ZoneOffset.UTC));
+            codec, idGenerator, publicUrls, auditor, new ImmediateUnitOfWork(), Clock.fixed(NOW, ZoneOffset.UTC));
     }
 
     @Test
@@ -97,13 +98,13 @@ class PanelLoginLinkServiceTest {
     }
 
     @Test
-    void consumingAValidTokenSignsTheIdentityInAndIsAudited() {
+    void consumingAValidTokenNamesTheIdentityWithoutAuditingASignInYet() {
         issuedToken();
         when(permissionService.isAuthorizedEmail(server, EMAIL)).thenReturn(true);
         when(minecraftStaffService.isAssignedTo(server, EMAIL, UUID)).thenReturn(true);
 
         assertThat(service.consume(server, TOKEN)).contains(EMAIL);
-        verify(auditor).recordStaffAction(eq(server), eq(EMAIL), anyString());
+        verify(auditor, never()).recordStaffAction(any(), any(), any());
     }
 
     @Test

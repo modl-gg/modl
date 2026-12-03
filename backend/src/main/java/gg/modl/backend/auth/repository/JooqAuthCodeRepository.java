@@ -66,15 +66,30 @@ public class JooqAuthCodeRepository implements AuthCodeRepository {
     @Override
     public Optional<AuthCode> consumeIfHashMatches(String email, String codeHash, Instant now, Instant failureWindowStartedAfter,
                                                    int maxRecentFailures) {
-        Condition usable = OneTimeCodeConditions.activeUnlockedCode(identityIs(email), COLUMNS, codeHash, now)
-            .and(outsideFailureWindow(failureWindowStartedAfter).or(AUTH_CODES.RECENT_FAILURES.lt(maxRecentFailures)));
+        Condition usable = usableCode(email, codeHash, now, failureWindowStartedAfter, maxRecentFailures);
         return unitOfWork.write(() -> SingleUseRows.consume(dsl, AUTH_CODES, AUTH_CODES.EMAIL, usable))
             .map(JooqAuthCodeRepository::toAuthCode);
     }
 
     @Override
+    public Optional<AuthCode> findIfHashMatches(String email, String codeHash, Instant now, Instant failureWindowStartedAfter,
+                                                int maxRecentFailures) {
+        return dsl.selectFrom(AUTH_CODES)
+            .where(usableCode(email, codeHash, now, failureWindowStartedAfter, maxRecentFailures))
+            .fetchOptional()
+            .map(JooqAuthCodeRepository::toAuthCode);
+    }
+
+    private static Condition usableCode(String email, String codeHash, Instant now, Instant failureWindowStartedAfter,
+                                        int maxRecentFailures) {
+        return OneTimeCodeConditions.activeUnlockedCode(identityIs(email), COLUMNS, codeHash, now)
+            .and(outsideFailureWindow(failureWindowStartedAfter).or(AUTH_CODES.RECENT_FAILURES.lt(maxRecentFailures)));
+    }
+
+    @Override
     public void recordFailedAttempt(String email, Instant now, Instant failureWindowStartedAfter, Instant newWindowRetainedUntil) {
-        Condition active = OneTimeCodeConditions.active(identityIs(email), COLUMNS, now);
+        Condition active = OneTimeCodeConditions.active(identityIs(email), COLUMNS, now)
+            .and(AUTH_CODES.FAILED_ATTEMPTS.lt(OneTimeCodeConditions.MAX_FAILED_ATTEMPTS));
         unitOfWork.write(() -> {
             if (incrementWithinWindow(active, failureWindowStartedAfter)) {
                 return;

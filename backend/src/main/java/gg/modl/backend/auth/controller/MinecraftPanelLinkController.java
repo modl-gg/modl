@@ -3,6 +3,7 @@ package gg.modl.backend.auth.controller;
 import gg.modl.backend.auth.link.AccountLinkResult;
 import gg.modl.backend.auth.link.LoginLinkIssue;
 import gg.modl.backend.auth.link.MinecraftAccountLinkService;
+import gg.modl.backend.auth.link.PanelLinkFailures;
 import gg.modl.backend.auth.link.PanelLoginLinkService;
 import gg.modl.backend.auth.link.PlayerLinkThrottle;
 import gg.modl.backend.infrastructure.rest.RESTMappingV1;
@@ -17,7 +18,6 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -45,8 +45,8 @@ public class MinecraftPanelLinkController {
             server, request.code(), request.minecraftUuid(), request.minecraftUsername());
         return switch (result) {
             case LINKED -> ResponseEntity.ok(Map.of("linked", true));
-            case INVALID_CODE -> ResponseEntity.badRequest().body(Map.of("error", "invalid_code"));
-            case ALREADY_LINKED -> ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("error", "already_linked"));
+            case INVALID_CODE -> throw PanelLinkFailures.codeInvalid();
+            case ALREADY_LINKED -> throw PanelLinkFailures.alreadyLinked();
         };
     }
 
@@ -62,8 +62,8 @@ public class MinecraftPanelLinkController {
                 "url", issued.url(),
                 "expiresInSeconds", issued.expiresInSeconds()
             ));
-            case LoginLinkIssue.NotLinked ignored -> ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("error", "not_linked"));
-            case LoginLinkIssue.NotOnline ignored -> ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("error", "not_online"));
+            case LoginLinkIssue.NotLinked ignored -> throw PanelLinkFailures.notLinked();
+            case LoginLinkIssue.NotOnline ignored -> throw PanelLinkFailures.notOnline();
         };
     }
 

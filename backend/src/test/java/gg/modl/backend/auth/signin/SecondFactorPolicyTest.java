@@ -43,6 +43,8 @@ class SecondFactorPolicyTest {
         "POST, /v1/panel/auth/totp/confirm, false, ADMIT",
         "POST, /v1/panel/auth/webauthn/register/options, false, ADMIT",
         "POST, /v1/panel/auth/webauthn/register/verify, false, ADMIT",
+        "POST, /v1/panel/auth/reauthentication/code, false, ADMIT",
+        "POST, /v1/panel/auth/reauthentication/code, true, VERIFICATION_REQUIRED",
         "GET, /v1/panel/tickets, false, ENROLLMENT_REQUIRED",
         "GET, /v1/panel/auth/permissions, false, ENROLLMENT_REQUIRED",
         "POST, /v1/panel/auth/password/login, false, ANONYMOUS",

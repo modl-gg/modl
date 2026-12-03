@@ -12,8 +12,10 @@ import gg.modl.backend.auth.repository.WebAuthnCredentialRepository;
 import gg.modl.backend.database.UnitOfWork;
 import gg.modl.backend.email.EmailAddressUtil;
 import gg.modl.backend.server.data.Server;
+import gg.modl.backend.staff.service.MinecraftAccountAssignments;
 import java.time.Clock;
 import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -28,6 +30,7 @@ public class AccountOffboarding {
     private final StaffCredentialRepository staffCredentialRepository;
     private final StaffTotpRepository staffTotpRepository;
     private final PasswordResetTokenRepository passwordResetTokenRepository;
+    private final MinecraftAccountAssignments minecraftAccountAssignments;
     private final UnitOfWork unitOfWork;
     private final Clock clock;
 
@@ -56,10 +59,34 @@ public class AccountOffboarding {
         });
     }
 
-    public void revokeLoginLinks(Server server, String email) {
+    public void revokeRecoveredAccess(Server server, String email, @Nullable String actorEmail) {
         String identity = EmailAddressUtil.normalize(email);
         if (identity != null) {
-            unitOfWork.write(() -> panelLoginTokenRepository.deleteForIdentity(identity));
+            unitOfWork.write(() -> {
+                sessionRepository.deleteByEmail(identity);
+                revokeSignInGrants(identity);
+                minecraftAccountAssignments.clear(server, identity, actorEmail);
+            });
+        }
+    }
+
+    public void revokeSignIns(Server server, String email) {
+        String identity = EmailAddressUtil.normalize(email);
+        if (identity != null) {
+            unitOfWork.write(() -> {
+                sessionRepository.deleteByEmail(identity);
+                revokeSignInGrants(identity);
+            });
+        }
+    }
+
+    public void revokeOtherSignIns(Server server, String email, String keptSessionPublicId) {
+        String identity = EmailAddressUtil.normalize(email);
+        if (identity != null) {
+            unitOfWork.write(() -> {
+                sessionRepository.deleteByEmailExcept(identity, keptSessionPublicId);
+                revokeSignInGrants(identity);
+            });
         }
     }
 
@@ -72,11 +99,15 @@ public class AccountOffboarding {
 
     private void revokeSignInState(String identity) {
         sessionRepository.deleteByEmail(identity);
+        revokeSignInGrants(identity);
         credentialRepository.deleteAllByEmail(identity);
-        challengeRepository.deleteByEmail(identity);
-        authCodeRepository.delete(identity);
+    }
+
+    private void revokeSignInGrants(String identity) {
         panelLoginTokenRepository.deleteForIdentity(identity);
         minecraftLinkCodeRepository.deleteForIdentity(identity);
         passwordResetTokenRepository.deleteByEmail(identity);
+        challengeRepository.deleteByEmail(identity);
+        authCodeRepository.delete(identity);
     }
 }

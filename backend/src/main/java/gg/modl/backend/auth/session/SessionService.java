@@ -93,10 +93,6 @@ public class SessionService {
         sessionRepository.deleteByPublicId(SessionPublicId.of(sessionId));
     }
 
-    public void invalidateAllSessionsForEmail(Server server, String email) {
-        sessionRepository.deleteByEmail(email);
-    }
-
     private Optional<AuthSessionData> refreshIfDue(String sessionId, PanelSession session) {
         Instant nextExpiry = nextExpiry(clock.instant());
         if (!session.expiresAt().isBefore(nextExpiry.minus(REFRESH_SKIP_THRESHOLD))) {

@@ -45,7 +45,7 @@ public class StaffProfileService {
 
     private Optional<Staff> storeProfile(Server server, Staff staff, @Nullable String newUsername, @Nullable String language,
                                          @Nullable String dateFormat) {
-        String username = changedUsername(staff, newUsername);
+        String username = changedUsername(server, staff, newUsername);
         if (username == null && language == null && dateFormat == null) {
             return Optional.of(staff);
         }
@@ -59,11 +59,11 @@ public class StaffProfileService {
     }
 
     @Nullable
-    private String changedUsername(Staff staff, @Nullable String newUsername) {
+    private String changedUsername(Server server, Staff staff, @Nullable String newUsername) {
         if (newUsername == null || newUsername.equals(staff.getUsername())) {
             return null;
         }
-        if (ReservedStaffNames.isReserved(newUsername)) {
+        if (ReservedStaffNames.isReservedFor(newUsername, UsernameHolder.of(server, staff.getEmail()))) {
             throw new ValidationException(ReservedStaffNames.RESERVED_MESSAGE);
         }
         if (staffRepository.existsByUsernameExcludingId(newUsername, staff.requireId())) {

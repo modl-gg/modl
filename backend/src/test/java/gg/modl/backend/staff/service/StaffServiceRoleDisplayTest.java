@@ -7,7 +7,8 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import gg.modl.backend.auth.AccountOffboarding;
-import gg.modl.backend.auth.ImmediateUnitOfWork;
+import gg.modl.backend.support.ImmediateUnitOfWork;
+import gg.modl.backend.log.service.PanelActionAuditor;
 import gg.modl.backend.role.data.StaffRole;
 import gg.modl.backend.role.repository.StaffRoleRepository;
 import gg.modl.backend.role.service.PermissionService;
@@ -16,6 +17,7 @@ import gg.modl.backend.role.service.RoleAuthorization;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.settings.service.GeneralSettingsService;
 import gg.modl.backend.settings.service.PunishmentTypeService;
+import gg.modl.backend.staff.data.Invitation;
 import gg.modl.backend.staff.data.Staff;
 import gg.modl.backend.staff.dto.response.StaffResponse;
 import gg.modl.backend.staff.repository.InvitationRepository;
@@ -32,6 +34,7 @@ class StaffServiceRoleDisplayTest {
 
     private static final String ADMIN_EMAIL = "owner@example.com";
     private static final String STALE_EMAIL = "stale@example.com";
+    private static final String INVITED_EMAIL = "invited@example.com";
 
     @Test
     void staleSuperAdminRoleStillRendersItsStoredRoleName() {
@@ -49,6 +52,35 @@ class StaffServiceRoleDisplayTest {
 
         assertEquals(RoleAuthorization.SUPER_ADMIN_ROLE_NAME,
             staff.stream().filter(entry -> STALE_EMAIL.equals(entry.email())).findFirst().orElseThrow().role());
+    }
+
+    @Test
+    void staffMembersAndPendingInvitationsCarryTheirKind() {
+        StaffRepository staffRepository = mock(StaffRepository.class);
+        PermissionService permissionService = mock(PermissionService.class);
+        InvitationRepository invitationRepository = mock(InvitationRepository.class);
+        Server server = server();
+        Invitation invitation = Invitation.builder()
+            .id("invitation-id")
+            .email(INVITED_EMAIL)
+            .roleId("moderator")
+            .createdAt(Instant.EPOCH)
+            .build();
+
+        when(staffRepository.findAll()).thenReturn(List.of(staleSuperAdminStaff()));
+        when(invitationRepository.findActive(any(Instant.class))).thenReturn(List.of(invitation));
+        when(permissionService.resolveRoleNames(eq(server), any()))
+            .thenReturn(Map.of(RoleAuthorization.SUPER_ADMIN_ROLE_ID, RoleAuthorization.SUPER_ADMIN_ROLE_NAME));
+
+        List<StaffResponse> staff = staffService(invitationRepository, staffRepository, permissionService).getAllStaff(server);
+
+        assertEquals(StaffResponse.Kind.ACTIVE, kindOf(staff, STALE_EMAIL));
+        assertEquals(StaffResponse.Kind.ACTIVE, kindOf(staff, ADMIN_EMAIL));
+        assertEquals(StaffResponse.Kind.INVITATION, kindOf(staff, INVITED_EMAIL));
+    }
+
+    private static StaffResponse.Kind kindOf(List<StaffResponse> staff, String email) {
+        return staff.stream().filter(entry -> email.equals(entry.email())).findFirst().orElseThrow().kind();
     }
 
     @Test
@@ -80,6 +112,7 @@ class StaffServiceRoleDisplayTest {
             mock(AccountOffboarding.class),
             mock(GeneralSettingsService.class),
             mock(StaffChanges.class),
+            mock(PanelActionAuditor.class),
             new ImmediateUnitOfWork(),
             Clock.systemUTC()
         );

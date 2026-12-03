@@ -194,9 +194,6 @@ class StaffRepositoryContractTest {
             assertThat(staff.existsByUsername("Alice")).isFalse();
             assertThat(staff.existsByUsernameExcludingId("alice", "one")).isFalse();
             assertThat(staff.existsByUsernameExcludingId("alice", "two")).isTrue();
-            assertThat(staff.existsByEmailOrUsername("a@example.com", "new")).isTrue();
-            assertThat(staff.existsByEmailOrUsername("new@example.com", "alice")).isTrue();
-            assertThat(staff.existsByEmailOrUsername("new@example.com", "new")).isFalse();
         }
     }
 
@@ -481,16 +478,42 @@ class StaffRepositoryContractTest {
             staff.insert(assigned("later", OTHER_UUID));
             staff.createTwoFactorToken(UUID, "first", "127.0.0.1", NOW);
             staff.activateTwoFactorSession("read", "first", "127.0.0.1", NOW.plusSeconds(60));
-            List<String> read = staff.findWithPendingTwoFactorDelivery().stream().map(Staff::getId).toList();
+            List<PendingTwoFactorDelivery> read = staff.findWithPendingTwoFactorDelivery().stream()
+                .map(PendingTwoFactorDelivery::of).toList();
 
             staff.createTwoFactorToken(OTHER_UUID, "second", "127.0.0.1", NOW);
             staff.activateTwoFactorSession("later", "second", "127.0.0.1", NOW.plusSeconds(60));
 
-            assertThat(read).containsExactly("read");
+            assertThat(read).extracting(PendingTwoFactorDelivery::staffId).containsExactly("read");
             assertThat(staff.clearPendingTwoFactorDelivery(read)).isEqualTo(1);
             assertThat(staff.clearPendingTwoFactorDelivery(read)).isZero();
             assertThat(staff.clearPendingTwoFactorDelivery(List.of())).isZero();
             assertThat(staff.findWithPendingTwoFactorDelivery()).extracting(Staff::getId).containsExactly("later");
+        }
+    }
+
+    @SqlContractTest
+    void aReactivationAfterTheReadStaysPendingWhenTheOldDeliveryIsCleared(DialectTarget target) {
+        try (SqlTestDatabase database = start(target)) {
+            StaffRepository staff = StaffPorts.on(database).staff();
+            staff.insert(assigned("read", UUID));
+            staff.createTwoFactorToken(UUID, "first", "127.0.0.1", NOW);
+            staff.activateTwoFactorSession("read", "first", "127.0.0.1", NOW.plusSeconds(60));
+            List<PendingTwoFactorDelivery> read = staff.findWithPendingTwoFactorDelivery().stream()
+                .map(PendingTwoFactorDelivery::of).toList();
+
+            staff.createTwoFactorToken(UUID, "second", "127.0.0.2", NOW.plusSeconds(5));
+            staff.activateTwoFactorSession("read", "second", "127.0.0.2", NOW.plusSeconds(65));
+
+            assertThat(staff.clearPendingTwoFactorDelivery(read)).isZero();
+            assertThat(staff.findWithPendingTwoFactorDelivery()).singleElement().satisfies(pending -> {
+                assertThat(pending.getId()).isEqualTo("read");
+                assertThat(pending.getTwoFactorSessionIp()).isEqualTo("127.0.0.2");
+            });
+            List<PendingTwoFactorDelivery> reread = staff.findWithPendingTwoFactorDelivery().stream()
+                .map(PendingTwoFactorDelivery::of).toList();
+            assertThat(staff.clearPendingTwoFactorDelivery(reread)).isEqualTo(1);
+            assertThat(staff.findWithPendingTwoFactorDelivery()).isEmpty();
         }
     }
 

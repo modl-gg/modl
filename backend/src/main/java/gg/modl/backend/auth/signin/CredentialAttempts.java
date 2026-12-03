@@ -1,9 +1,12 @@
 package gg.modl.backend.auth.signin;
 
+import com.github.benmanes.caffeine.cache.Cache;
+import com.github.benmanes.caffeine.cache.Caffeine;
 import gg.modl.backend.auth.AuthFailures;
 import gg.modl.backend.email.EmailAddressUtil;
 import gg.modl.backend.infrastructure.ratelimit.BucketPool;
 import gg.modl.backend.infrastructure.ratelimit.BucketSpec;
+import gg.modl.backend.infrastructure.web.ClientNetwork;
 import io.github.bucket4j.Bucket;
 import io.github.bucket4j.ConsumptionProbe;
 import java.time.Duration;
@@ -11,7 +14,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
-import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -19,28 +21,76 @@ import org.springframework.stereotype.Component;
 public class CredentialAttempts {
     static final BucketSpec PASSWORD_CLIENT = new BucketSpec("PASSWORD_CLIENT", 5, Duration.ofMinutes(15));
     static final BucketSpec PASSWORD_IDENTIFIER = new BucketSpec("PASSWORD_IDENTIFIER", 50, Duration.ofHours(1));
+    static final BucketSpec PASSWORD_NETWORK_TRY = new BucketSpec("PASSWORD_NETWORK_TRY", 1, Duration.ofMinutes(15));
     static final BucketSpec SECOND_FACTOR_SHORT = new BucketSpec("SECOND_FACTOR_SHORT", 5, Duration.ofMinutes(15));
     static final BucketSpec SECOND_FACTOR_DAILY = new BucketSpec("SECOND_FACTOR_DAILY", 20, Duration.ofHours(24));
+    static final BucketSpec EMAIL_CODE_CLIENT = new BucketSpec("EMAIL_CODE_CLIENT", 20, Duration.ofHours(24));
+    private static final Duration SIGNED_IN_NETWORK_MEMORY = Duration.ofDays(30);
+    private static final int MAX_SIGNED_IN_NETWORKS = 50_000;
     private static final String PAIR_SEPARATOR = "|";
+    private static final String UNIDENTIFIED_PREFIX = "unidentified:";
 
     private final BucketPool bucketPool;
+    private final Cache<String, Boolean> signedInNetworks = Caffeine.newBuilder()
+        .maximumSize(MAX_SIGNED_IN_NETWORKS)
+        .expireAfterWrite(SIGNED_IN_NETWORK_MEMORY)
+        .build();
 
-    public AttemptReservation reservePassword(String email, Optional<String> clientNetwork) {
+    public AttemptReservation reservePassword(String email, ClientNetwork network) {
         String identity = identityKey(email);
-        Optional<Bucket> pair = clientNetwork.map(network -> bucketPool.resolveBucket(PASSWORD_CLIENT, identity + PAIR_SEPARATOR + network));
-        List<Bucket> buckets = new ArrayList<>();
-        pair.ifPresent(buckets::add);
-        buckets.add(bucketPool.resolveBucket(PASSWORD_IDENTIFIER, identity));
-        return reserve(buckets, pair.orElse(null));
+        Bucket identityBudget = bucketPool.resolveBucket(PASSWORD_IDENTIFIER, identity);
+        if (!network.identified()) {
+            return reserveFirst(List.of(List.of(identityBudget)), CredentialAttempts::noSuccessEffect);
+        }
+        String pairKey = pairKey(identity, network);
+        Bucket pair = bucketPool.resolveBucket(PASSWORD_CLIENT, pairKey);
+        List<List<Bucket>> alternatives = new ArrayList<>();
+        alternatives.add(List.of(pair, identityBudget));
+        if (signedInNetworks.getIfPresent(pairKey) != null) {
+            alternatives.add(List.of(pair, bucketPool.resolveBucket(PASSWORD_NETWORK_TRY, pairKey)));
+        }
+        return reserveFirst(alternatives, () -> signedIn(pair, pairKey, network));
+    }
+
+    public AttemptReservation reserveEmailCode(String email, ClientNetwork network) {
+        String identity = identityKey(email);
+        String pairKey = pairKey(identity, network);
+        Bucket pair = bucketPool.resolveBucket(EMAIL_CODE_CLIENT, pairKey);
+        return reserveFirst(List.of(List.of(pair)), () -> signedIn(pair, pairKey, network));
     }
 
     public AttemptReservation reserveSecondFactor(String email) {
         String identity = identityKey(email);
         Bucket shortWindow = bucketPool.resolveBucket(SECOND_FACTOR_SHORT, identity);
-        return reserve(List.of(shortWindow, bucketPool.resolveBucket(SECOND_FACTOR_DAILY, identity)), shortWindow);
+        return reserveFirst(List.of(List.of(shortWindow, bucketPool.resolveBucket(SECOND_FACTOR_DAILY, identity))),
+            shortWindow::reset);
     }
 
-    private static AttemptReservation reserve(List<Bucket> buckets, @Nullable Bucket clearedOnSuccess) {
+    private void signedIn(Bucket pair, String pairKey, ClientNetwork network) {
+        pair.reset();
+        if (network.identified()) {
+            signedInNetworks.put(pairKey, Boolean.TRUE);
+        }
+    }
+
+    private static void noSuccessEffect() {
+    }
+
+    private static AttemptReservation reserveFirst(List<List<Bucket>> alternatives, Runnable onSuccess) {
+        Duration shortestWait = Duration.ofNanos(Long.MAX_VALUE);
+        for (List<Bucket> buckets : alternatives) {
+            Optional<Duration> refusal = consumeAll(buckets);
+            if (refusal.isEmpty()) {
+                return new AttemptReservation(buckets, onSuccess);
+            }
+            if (refusal.get().compareTo(shortestWait) < 0) {
+                shortestWait = refusal.get();
+            }
+        }
+        throw AuthFailures.tooManyAttempts(shortestWait);
+    }
+
+    private static Optional<Duration> consumeAll(List<Bucket> buckets) {
         List<Bucket> consumed = new ArrayList<>();
         long longestWaitNanos = 0;
         for (Bucket bucket : buckets) {
@@ -53,9 +103,14 @@ public class CredentialAttempts {
         }
         if (consumed.size() < buckets.size()) {
             consumed.forEach(bucket -> bucket.addTokens(1));
-            throw AuthFailures.tooManyAttempts(Duration.ofNanos(longestWaitNanos));
+            return Optional.of(Duration.ofNanos(longestWaitNanos));
         }
-        return new AttemptReservation(consumed, clearedOnSuccess);
+        return Optional.empty();
+    }
+
+    private static String pairKey(String identity, ClientNetwork network) {
+        String networkKey = network.identified() ? network.key() : UNIDENTIFIED_PREFIX + network.key();
+        return identity + PAIR_SEPARATOR + networkKey;
     }
 
     private static String identityKey(String email) {

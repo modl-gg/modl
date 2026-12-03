@@ -11,6 +11,8 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
 import gg.modl.backend.auth.repository.AuthRepositories;
+import gg.modl.backend.auth.signin.CredentialAttempts;
+import gg.modl.backend.infrastructure.ratelimit.BucketPool;
 import gg.modl.backend.email.EmailService;
 import gg.modl.backend.infrastructure.logging.OperatorNotice;
 import gg.modl.backend.infrastructure.onetimecode.OneTimeCodeCodec;
@@ -45,10 +47,30 @@ class AuthServiceContractTest {
             service.sendUserLoginCode(server, "Mod@Example.com");
 
             ArgumentCaptor<String> consoleLine = ArgumentCaptor.forClass(String.class);
-            verify(emailService).send(eq("Mod@Example.com"), any(), consoleLine.capture());
+            verify(emailService).send(eq(EMAIL), any(), consoleLine.capture());
             String code = consoleLine.getValue().replaceAll("^.*: (\\d+) \\(.*$", "$1");
             assertThat(service.verifyCode(server, EMAIL, code)).isTrue();
             assertThat(service.verifyCode(server, EMAIL, code)).isFalse();
+        }
+    }
+
+    @SqlContractTest
+    void matchingACodeLeavesItUsableAndAWrongMatchCountsAsAFailure(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory, new RetryInjection())) {
+            AuthService service = service(database);
+
+            service.sendUserLoginCode(server, EMAIL);
+
+            ArgumentCaptor<String> consoleLine = ArgumentCaptor.forClass(String.class);
+            verify(emailService).send(eq(EMAIL), any(), consoleLine.capture());
+            String code = consoleLine.getValue().replaceAll("^.*: (\\d+) \\(.*$", "$1");
+            assertThat(service.matchesCode(EMAIL, "not-the-code")).isFalse();
+            assertThat(service.matchesCode(EMAIL, code)).isTrue();
+            assertThat(service.matchesCode(EMAIL, code)).isTrue();
+            assertThat(database.dsl().select(AUTH_CODES.FAILED_ATTEMPTS).from(AUTH_CODES).fetchOne(AUTH_CODES.FAILED_ATTEMPTS))
+                .isEqualTo(1);
+            assertThat(service.verifyCode(server, EMAIL, code)).isTrue();
+            assertThat(service.matchesCode(EMAIL, code)).isFalse();
         }
     }
 
@@ -96,7 +118,7 @@ class AuthServiceContractTest {
 
     private AuthService service(SqlTestDatabase database) {
         return new AuthService(emailService, AuthRepositories.on(database).authCodes(), configuration,
-            new OneTimeCodeCodec(() -> "secret"), new LoginLockoutNotice(operatorNotice, configuration), database.unitOfWork(),
-            database.clock());
+            new OneTimeCodeCodec(() -> "secret"), new LoginLockoutNotice(operatorNotice, configuration),
+            new CredentialAttempts(new BucketPool()), database.unitOfWork(), database.clock());
     }
 }

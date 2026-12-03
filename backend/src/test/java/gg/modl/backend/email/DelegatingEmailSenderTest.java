@@ -42,7 +42,7 @@ class DelegatingEmailSenderTest {
         when(factory.emailSender(any())).thenAnswer(invocation ->
             new SmtpEmailSender(javaMailSender, invocation.<MailConfiguration>getArgument(0).from(), instanceContext));
         operatorNotice = mock(OperatorNotice.class);
-        sender = new DelegatingEmailSender(mailSettingsService, factory, operatorNotice);
+        sender = new DelegatingEmailSender(mailSettingsService, factory, new ConsoleEmailSender(operatorNotice));
     }
 
     @Test

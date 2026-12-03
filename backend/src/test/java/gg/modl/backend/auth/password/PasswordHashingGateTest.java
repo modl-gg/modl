@@ -51,14 +51,21 @@ class PasswordHashingGateTest {
 
     @Test
     void aCallerThatWaitsTooLongIsTurnedAwayAsBusy() throws Exception {
+        CountDownLatch started = new CountDownLatch(1);
         CountDownLatch release = new CountDownLatch(1);
-        callers.execute(() -> gate.run(() -> await(release)));
-        sleep(100);
+        try {
+            callers.execute(() -> gate.run(() -> {
+                started.countDown();
+                return await(release);
+            }));
+            assertThat(started.await(5, TimeUnit.SECONDS)).isTrue();
 
-        assertThatThrownBy(() -> gate.run(() -> "late"))
-            .isInstanceOfSatisfying(ServiceUnavailableException.class,
-                busy -> assertThat(busy.getMachineCode()).isEqualTo("PASSWORD_HASHING_BUSY"));
-        release.countDown();
+            assertThatThrownBy(() -> gate.run(() -> "late"))
+                .isInstanceOfSatisfying(ServiceUnavailableException.class,
+                    busy -> assertThat(busy.getMachineCode()).isEqualTo("PASSWORD_HASHING_BUSY"));
+        } finally {
+            release.countDown();
+        }
     }
 
     @SqlContractTest

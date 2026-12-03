@@ -18,6 +18,7 @@ import org.springframework.stereotype.Service;
 public class MailSettingsService implements EmailCapability {
     private static final String MANAGED_BY_CONFIG_MESSAGE =
         "Email delivery is set by MODL_SMTP_* or connection.yml (embedded.smtp) and cannot be changed from the panel";
+    private static final String PASSWORD_REQUIRED_MESSAGE = "Enter the SMTP password again";
     private static final SettingsCodec<StoredMailSettings> CODEC = SettingsCodec.of(StoredMailSettings.class, StoredMailSettings::empty);
 
     private final Optional<MailConfiguration> configured;
@@ -34,7 +35,8 @@ public class MailSettingsService implements EmailCapability {
         this.configured = mailProperties.configuration();
         this.instanceContext = instanceContext;
         this.mailTester = mailTester;
-        this.support = VersionedSettingsSupport.of(settingsDocumentService, SettingsType.MAIL, CODEC::decode);
+        this.support = VersionedSettingsSupport.of(settingsDocumentService, SettingsType.MAIL, CODEC::decode,
+            CODEC::decodeForWrite);
     }
 
     public Optional<MailConfiguration> active() {
@@ -89,11 +91,15 @@ public class MailSettingsService implements EmailCapability {
             return input.withPassword(password.get().isEmpty() ? null : password.get());
         }
         MailConfiguration withoutPassword = input.withPassword(null);
-        String reusable = active()
-            .filter(withoutPassword::mayReusePasswordOf)
-            .map(MailConfiguration::password)
-            .orElse(null);
-        return withoutPassword.withPassword(reusable);
+        Optional<MailConfiguration> withStoredPassword = active().filter(MailConfiguration::hasPassword);
+        if (withStoredPassword.isEmpty() || !withoutPassword.hasCredentials()) {
+            return withoutPassword;
+        }
+        MailConfiguration existing = withStoredPassword.get();
+        if (!withoutPassword.mayReusePasswordOf(existing)) {
+            throw new ValidationException(PASSWORD_REQUIRED_MESSAGE, "MAIL_PASSWORD_REQUIRED");
+        }
+        return withoutPassword.withPassword(existing.password());
     }
 
     private Optional<MailConfiguration> stored() {

@@ -22,7 +22,8 @@ public class OwnerStaffRecords {
     }
 
     Staff store(Staff owner) {
-        StaffInsertOutcome outcome = StaffUsernames.insertWithFreeUsername(staffRepository, owner, owner.getUsername());
+        StaffInsertOutcome outcome = StaffUsernames.insertWithFreeUsername(staffRepository, owner, owner.getUsername(),
+            UsernameHolder.OWNER);
         if (outcome != StaffInsertOutcome.INSERTED) {
             throw new ConcurrentUpdateException("The owner's staff record could not be stored: " + outcome);
         }

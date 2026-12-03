@@ -7,6 +7,7 @@ import gg.modl.backend.database.UnitOfWork;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.inOrder;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -19,10 +20,16 @@ import static org.mockito.Mockito.when;
 
 import gg.modl.backend.auth.data.AuthCode;
 import gg.modl.backend.auth.repository.AuthCodeRepository;
+import gg.modl.backend.auth.signin.CredentialAttempts;
+import gg.modl.backend.auth.signin.SignInClient;
 import gg.modl.backend.email.EmailHTMLTemplate;
 import gg.modl.backend.email.EmailService;
+import gg.modl.backend.infrastructure.exception.TooManyRequestsException;
+import gg.modl.backend.infrastructure.web.ClientNetwork;
 import gg.modl.backend.infrastructure.onetimecode.OneTimeCodeCodec;
+import gg.modl.backend.infrastructure.ratelimit.BucketPool;
 import gg.modl.backend.server.data.Server;
+import gg.modl.backend.support.ImmediateUnitOfWork;
 import gg.modl.backend.support.TestServers;
 import java.time.Clock;
 import java.time.Duration;
@@ -58,7 +65,8 @@ class AuthServiceTest {
         server = TestServers.server("Server", "owner@example.com");
         lockoutNotice = mock(LoginLockoutNotice.class);
         unitOfWork = spy(new ImmediateUnitOfWork());
-        service = new AuthService(emailService, repository, configuration, codec, lockoutNotice, unitOfWork,
+        service = new AuthService(emailService, repository, configuration, codec, lockoutNotice,
+            new CredentialAttempts(new BucketPool()), unitOfWork,
             Clock.fixed(NOW, ZoneOffset.UTC));
         when(repository.find(EMAIL)).thenReturn(Optional.empty());
     }
@@ -157,5 +165,57 @@ class AuthServiceTest {
         order.verify(repository).consumeIfHashMatches(eq(EMAIL), anyString(), any(), any(), anyInt());
         order.verify(repository).recordFailedAttempt(eq(EMAIL), any(), any(), any());
         verify(unitOfWork, times(1)).write(ArgumentMatchers.<Supplier<Boolean>>any());
+    }
+
+    @Test
+    void wrongSignInCodesFromOneNetworkSpendOnlyThatNetworksBudget() {
+        when(repository.consumeIfHashMatches(eq(EMAIL), anyString(), any(), any(), anyInt())).thenReturn(Optional.empty());
+        SignInClient attacker = new SignInClient("203.0.113.7", null, ClientNetwork.identifiedBy("203.0.113.0"));
+        SignInClient owner = new SignInClient("198.51.100.9", null, ClientNetwork.identifiedBy("198.51.100.0"));
+        for (int attempt = 0; attempt < 20; attempt++) {
+            assertThat(service.verifySignInCode(server, EMAIL, "000000", attacker)).isFalse();
+        }
+
+        assertThatThrownBy(() -> service.verifySignInCode(server, EMAIL, "000000", attacker))
+            .isInstanceOf(TooManyRequestsException.class);
+        verify(repository, times(20)).recordFailedAttempt(eq(EMAIL), any(), any(), any());
+
+        when(repository.consumeIfHashMatches(eq(EMAIL), eq(codec.hash("123456")), any(), any(), anyInt()))
+            .thenReturn(Optional.of(AuthCode.builder().email(EMAIL).build()));
+        assertThat(service.verifySignInCode(server, EMAIL, "123456", owner)).isTrue();
+    }
+
+    @Test
+    void forwardedRequestsWithoutTrustedProxyHeadersShareTheirPeersBudget() {
+        when(repository.consumeIfHashMatches(eq(EMAIL), anyString(), any(), any(), anyInt())).thenReturn(Optional.empty());
+        SignInClient spoofing = new SignInClient("203.0.113.7", null, ClientNetwork.unidentifiedBehind("203.0.113.7"));
+        SignInClient owner = new SignInClient("198.51.100.9", null, ClientNetwork.identifiedBy("198.51.100.0"));
+        for (int attempt = 0; attempt < 20; attempt++) {
+            assertThat(service.verifySignInCode(server, EMAIL, "000000", spoofing)).isFalse();
+        }
+
+        assertThatThrownBy(() -> service.verifySignInCode(server, EMAIL, "000000", spoofing))
+            .isInstanceOf(TooManyRequestsException.class);
+        verify(repository, times(20)).recordFailedAttempt(eq(EMAIL), any(), any(), any());
+
+        when(repository.consumeIfHashMatches(eq(EMAIL), eq(codec.hash("123456")), any(), any(), anyInt()))
+            .thenReturn(Optional.of(AuthCode.builder().email(EMAIL).build()));
+        assertThat(service.verifySignInCode(server, EMAIL, "123456", owner)).isTrue();
+    }
+
+    @Test
+    void aSuccessfulSignInCodeClearsThatNetworksBudget() {
+        SignInClient client = new SignInClient("203.0.113.7", null, ClientNetwork.identifiedBy("203.0.113.0"));
+        when(repository.consumeIfHashMatches(eq(EMAIL), anyString(), any(), any(), anyInt())).thenReturn(Optional.empty());
+        for (int attempt = 0; attempt < 19; attempt++) {
+            service.verifySignInCode(server, EMAIL, "000000", client);
+        }
+        when(repository.consumeIfHashMatches(eq(EMAIL), eq(codec.hash("123456")), any(), any(), anyInt()))
+            .thenReturn(Optional.of(AuthCode.builder().email(EMAIL).build()));
+        assertThat(service.verifySignInCode(server, EMAIL, "123456", client)).isTrue();
+
+        for (int attempt = 0; attempt < 20; attempt++) {
+            service.verifySignInCode(server, EMAIL, "000000", client);
+        }
     }
 }

@@ -15,11 +15,15 @@ public class LoginCodeRequests {
     private final PermissionService permissionService;
     private final AuthService authService;
 
-    @Async("emailTaskExecutor")
+    @Async("applicationTaskExecutor")
     public void requestLoginCode(Server server, String email) {
+        String identity = EmailAddressUtil.normalizeIfValid(email);
+        if (identity == null) {
+            return;
+        }
         try {
-            if (permissionService.isAuthorizedEmail(server, email)) {
-                authService.sendUserLoginCode(server, email);
+            if (permissionService.isAuthorizedEmail(server, identity)) {
+                authService.sendUserLoginCode(server, identity);
             }
         } catch (RuntimeException e) {
             log.warn("Could not issue a login code for {}", EmailAddressUtil.mask(email), e);
