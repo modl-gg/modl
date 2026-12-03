@@ -2,6 +2,7 @@ package gg.modl.backend.audit.repository;
 
 import static gg.modl.backend.database.jooq.Tables.AUDIT_LOGS;
 import static gg.modl.backend.database.jooq.Tables.PUNISHMENTS;
+import static gg.modl.backend.database.jooq.Tables.PUNISHMENT_EVIDENCE;
 import static gg.modl.backend.database.jooq.Tables.TICKETS;
 import static gg.modl.backend.database.jooq.Tables.TICKET_REPLIES;
 
@@ -12,6 +13,8 @@ import gg.modl.backend.database.DerivedColumns;
 import gg.modl.backend.database.FreeText;
 import gg.modl.backend.database.Sequencer;
 import gg.modl.backend.database.UnitOfWork;
+import gg.modl.backend.log.service.AuditActor;
+import gg.modl.backend.player.repository.IssuerConditions;
 import gg.modl.backend.player.repository.IssuerMatch;
 import gg.modl.backend.player.repository.PunishmentRecord;
 import gg.modl.backend.player.repository.PunishmentRepository;
@@ -41,7 +44,6 @@ import org.springframework.stereotype.Repository;
 public class JooqStaffActivityRepository implements StaffActivityRepository {
     static final int DETAIL_LIMIT = 50;
 
-    private static final String SYSTEM_SOURCE = "system";
     private static final String MODERATION_LEVEL = "moderation";
     private static final List<String> MODERATION_WORDS = List.of("ban", "mute", "kick", "punishment");
     private static final String TICKET_WORD = "ticket";
@@ -66,7 +68,7 @@ public class JooqStaffActivityRepository implements StaffActivityRepository {
             .from(AUDIT_LOGS)
             .where(AUDIT_LOGS.ID.ge(Sequencer.floorAt(startDate)))
             .and(AUDIT_LOGS.CREATED_AT.ge(startDate))
-            .and(AUDIT_LOGS.SOURCE.ne(SYSTEM_SOURCE))
+            .and(AUDIT_LOGS.SOURCE.ne(AuditActor.system().displayName()))
             .groupBy(AUDIT_LOGS.SOURCE)
             .orderBy(total.desc(), AUDIT_LOGS.SOURCE)
             .fetch(row -> new StaffActionSummary(row.value1(), row.value2(), row.value3(), row.value4(), row.value5())));
@@ -141,8 +143,8 @@ public class JooqStaffActivityRepository implements StaffActivityRepository {
             .groupBy(TICKETS.ID, TICKETS.SUBJECT, TICKETS.TYPE, TICKETS.STATUS, TICKETS.CREATED_AT)
             .orderBy(lastReply.desc(), TICKETS.ID.desc())
             .limit(DETAIL_LIMIT)
-            .fetch(row -> new StaffTicketDetail(row.value1(), row.value2(), TicketCategory.fromCanonicalId(row.value3()),
-                TicketStatus.fromCanonicalId(row.value4()), row.value5(), row.value6(), row.value7())));
+            .fetch(row -> new StaffTicketDetail(row.value1(), row.value2(), TicketCategory.fromStored(row.value3()),
+                TicketStatus.fromStored(row.value4()), row.value5(), row.value6(), row.value7())));
     }
 
     @Override
@@ -164,6 +166,17 @@ public class JooqStaffActivityRepository implements StaffActivityRepository {
         return unitOfWork.report(() -> GroupedCounts.byKey(dsl, PUNISHMENTS, PUNISHMENTS.TYPE_ORDINAL, issued));
     }
 
+    @Override
+    public long countEvidenceFilesAndLinks(@Nullable String staffId, Instant startDate) {
+        if (staffId == null) {
+            return 0;
+        }
+        return unitOfWork.report(() -> dsl.fetchCount(PUNISHMENT_EVIDENCE,
+            ColumnLookups.matches(PUNISHMENT_EVIDENCE.UPLOADED_BY_ID, staffId)
+                .and(PUNISHMENT_EVIDENCE.UPLOADED_AT.ge(startDate))
+                .and(PUNISHMENT_EVIDENCE.URL.isNotNull())));
+    }
+
     private static Map<Instant, Long> byBucketStart(List<TimeBucketCount> buckets) {
         Map<Instant, Long> counts = new LinkedHashMap<>();
         buckets.forEach(bucket -> counts.put(bucket.bucketStart(), bucket.count()));
@@ -179,12 +192,7 @@ public class JooqStaffActivityRepository implements StaffActivityRepository {
     }
 
     private static Condition issuedBy(Collection<String> usernames, @Nullable String staffId, Instant startDate) {
-        List<String> names = usernames.stream().map(name -> name.toLowerCase(Locale.ROOT)).toList();
-        Condition issuer = ColumnLookups.matchesAny(PUNISHMENTS.ISSUER_NAME_LOWER, names);
-        if (staffId != null) {
-            issuer = issuer.or(ColumnLookups.matches(PUNISHMENTS.ISSUER_ID, staffId));
-        }
-        return PUNISHMENTS.ISSUED_AT.ge(startDate).and(issuer);
+        return PUNISHMENTS.ISSUED_AT.ge(startDate).and(IssuerConditions.issuedByStaff(usernames, staffId));
     }
 
     private static Condition repliedBy(String username, Instant startDate) {

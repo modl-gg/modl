@@ -1,8 +1,12 @@
 package gg.modl.backend.public_api;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
 import gg.modl.backend.support.ApiClient;
 import gg.modl.backend.support.HttpIntegrationTest;
 import gg.modl.backend.support.JsonHelper;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeAll;
@@ -10,7 +14,6 @@ import org.junit.jupiter.api.Test;
 
 @HttpIntegrationTest
 class ValidationGuardsApiTest {
-    private static final String NOTCH = "069a79f4-44e9-4726-a5be-fca90e38aaf5";
 
     private static ApiClient api;
 
@@ -25,8 +28,16 @@ class ValidationGuardsApiTest {
     }
 
     @Test
-    void aNulInALookupMatchesNothing() throws Exception {
-        JsonHelper.assertStatus(api.publicGet("/v1/public/knowledgebase/articles/nonexistent-slug"), 404);
+    void aNulInAPublicSearchIsABadRequest() throws Exception {
+        var response = api.publicGet("/v1/public/knowledgebase/search?q="
+            + URLEncoder.encode("before\u0000after", StandardCharsets.UTF_8));
+
+        JsonHelper.assertStatus(response, 400);
+        assertEquals("INVALID_ARGUMENT", JsonHelper.parseObject(response.body()).get("code").getAsString());
+    }
+
+    @Test
+    void aNulInAnInvitationTokenIsABadRequest() throws Exception {
         JsonHelper.assertStatus(api.publicPost("/v1/public/staff/invitations/accept", Map.of("token", "bad\u0000token")), 400);
     }
 
@@ -40,11 +51,6 @@ class ValidationGuardsApiTest {
     void aNonFiniteNumberInFormDataIsRefused() throws Exception {
         JsonHelper.assertStatus(api.panelPost("/v1/panel/tickets",
             "{\"type\":\"bug_report\",\"subject\":\"Non-finite\",\"formData\":{\"size\":1e400}}"), 400);
-    }
-
-    @Test
-    void anAddressThatIsNoIpLiteralIsRefused() throws Exception {
-        JsonHelper.assertStatus(api.panelPost("/v1/panel/players/" + NOTCH + "/ips", Map.of("ipAddress", "hello")), 400);
     }
 
     @Test

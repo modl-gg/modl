@@ -25,4 +25,6 @@ public interface StaffActivityRepository {
     Map<Instant, Long> countTicketResponsesByDay(String username, Instant startDate);
 
     Map<Integer, Long> countPunishmentsByType(Collection<String> usernames, @Nullable String staffId, Instant startDate);
+
+    long countEvidenceFilesAndLinks(@Nullable String staffId, Instant startDate);
 }

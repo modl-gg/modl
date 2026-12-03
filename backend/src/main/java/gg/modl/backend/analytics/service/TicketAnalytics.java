@@ -1,8 +1,8 @@
-package gg.modl.backend.analytics.dto.response;
+package gg.modl.backend.analytics.service;
 
 import java.util.List;
 
-public record TicketAnalyticsResponse(
+public record TicketAnalytics(
     List<StatusCount> byStatus,
     List<CategoryCount> byCategory,
     List<CategoryResolutionTime> avgResolutionByCategory,

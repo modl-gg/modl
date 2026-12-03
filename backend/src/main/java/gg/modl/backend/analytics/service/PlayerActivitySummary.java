@@ -1,8 +1,8 @@
-package gg.modl.backend.analytics.dto.response;
+package gg.modl.backend.analytics.service;
 
 import java.util.List;
 
-public record PlayerActivityResponse(
+public record PlayerActivitySummary(
     List<DailyCount> newPlayersTrend,
     List<CountryCount> loginsByCountry,
     SuspiciousActivity suspiciousActivity

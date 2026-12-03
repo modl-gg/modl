@@ -1,9 +1,9 @@
-package gg.modl.backend.analytics.dto.response;
+package gg.modl.backend.analytics.service;
 
 import gg.modl.backend.player.data.punishment.PunishmentIssuerKind;
 import java.util.List;
 
-public record PunishmentAnalyticsResponse(
+public record PunishmentAnalytics(
     List<TypeCount> byType,
     List<DailyPunishment> dailyPunishments,
     List<StaffPunishment> byStaff

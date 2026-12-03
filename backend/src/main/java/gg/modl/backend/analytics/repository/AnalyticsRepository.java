@@ -15,9 +15,5 @@ public interface AnalyticsRepository {
 
     PunishmentBreakdown loadPunishmentBreakdown(Instant startDate);
 
-    Map<String, Long> countAuditLogsByLevel(Instant startDate);
-
-    List<TimeBucketCount> countAuditLogsByHour(Instant since);
-
     PlayerActivity loadPlayerActivity(Instant startDate);
 }

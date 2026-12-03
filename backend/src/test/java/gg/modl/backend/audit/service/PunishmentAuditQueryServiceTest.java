@@ -11,6 +11,7 @@ import static org.mockito.Mockito.when;
 import gg.modl.backend.audit.dto.response.AuditPunishmentTypeResponse;
 import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.player.data.punishment.Punishment;
+import gg.modl.backend.player.data.punishment.PunishmentIssuerKind;
 import gg.modl.backend.player.data.punishment.PunishmentPhase;
 import gg.modl.backend.player.repository.IssuerMatch;
 import gg.modl.backend.player.repository.PunishmentListCursor;
@@ -24,6 +25,8 @@ import gg.modl.backend.settings.data.PunishmentType;
 import gg.modl.backend.settings.service.PunishmentTypeService;
 import gg.modl.backend.staff.dto.response.StaffResponse;
 import gg.modl.backend.staff.service.StaffService;
+import gg.modl.backend.storage.ObjectStorage;
+import gg.modl.backend.storage.service.StoredMediaLinks;
 import gg.modl.backend.support.TestServers;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
@@ -49,7 +52,7 @@ class PunishmentAuditQueryServiceTest {
     private final IssuerNameResolver issuers = mock(IssuerNameResolver.class);
     private final StaffService staff = mock(StaffService.class);
     private final PunishmentAuditQueryService service = new PunishmentAuditQueryService(punishments, types, issuers,
-        staff, Clock.fixed(NOW, ZoneOffset.UTC));
+        staff, Clock.fixed(NOW, ZoneOffset.UTC), new StoredMediaLinks(mock(ObjectStorage.class)));
 
     @Test
     void deletedTypesAndOpaqueIssuerIdsAreResolved() {
@@ -57,6 +60,7 @@ class PunishmentAuditQueryServiceTest {
         punishment.setId("BAN00001");
         punishment.setTypeOrdinal(18);
         punishment.setIssuerId("k7m2qz9xv4b8c1d3");
+        punishment.setIssuerKind(PunishmentIssuerKind.STAFF);
         punishment.setIssued(NOW);
         when(punishments.pageListed(DEFAULT_QUERY, NOW, null, 200))
             .thenReturn(new PunishmentListPage(List.of(new PunishmentRecord("internal", "uuid", "Target", punishment, 0)), null));
@@ -138,6 +142,6 @@ class PunishmentAuditQueryServiceTest {
     }
 
     private static StaffResponse staffNamed(String id) {
-        return new StaffResponse(id, "alice@example.com", "Alice", "Moderator", "active", null, null, NOW);
+        return new StaffResponse(id, "alice@example.com", "Alice", "Moderator", StaffResponse.Kind.ACTIVE, null, null, NOW);
     }
 }

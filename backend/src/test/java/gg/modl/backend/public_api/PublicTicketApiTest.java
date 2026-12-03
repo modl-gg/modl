@@ -1,6 +1,7 @@
 package gg.modl.backend.public_api;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -10,6 +11,7 @@ import gg.modl.backend.support.HttpIntegrationTest;
 import gg.modl.backend.support.JsonHelper;
 import gg.modl.backend.support.TestDataProvider;
 import gg.modl.backend.support.TestDatabase;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -37,15 +39,13 @@ class PublicTicketApiTest {
             "creatorName", "PublicUser",
             "creatorUuid", testUuid
         ));
-        int status = createResponse.statusCode();
-        assertTrue(status == 200 || status == 201, "Expected 200 or 201 but got " + status);
+        JsonHelper.assertStatus(createResponse, 201);
 
         var json = JsonHelper.parseObject(createResponse.body());
         assertTrue(json.has("ticketId"));
         String ticketId = json.get("ticketId").getAsString();
         String accessKey = accessKey(json);
 
-        // DB VERIFICATION: confirm ticket created
         if (TestDatabase.isAvailable()) {
             var dbTicket = TestDatabase.getInstance().findTicketById(ticketId);
             assertNotNull(dbTicket, "Ticket should exist in DB after public creation");
@@ -55,11 +55,16 @@ class PublicTicketApiTest {
         var bareIdResponse = api.publicGet("/v1/public/tickets/" + ticketId);
         JsonHelper.assertStatus(bareIdResponse, 403);
 
+        JsonHelper.assertStatus(api.panelPost("/v1/panel/tickets/" + ticketId + "/tags", Map.of("tag", "staff-only")), 200);
+
         var getResponse = api.publicGet("/v1/public/tickets/" + ticketId + "?token=" + accessKey);
         JsonHelper.assertStatus(getResponse, 200);
+        JsonObject publicTicket = JsonHelper.parseObject(getResponse.body());
+        for (String staffField : List.of("tags", "notes", "creatorUuid", "reportedPlayerUuid")) {
+            assertFalse(publicTicket.has(staffField), "The public ticket must not carry " + staffField);
+        }
 
-        // Cleanup via panel
-        api.panelPatch("/v1/panel/tickets/" + ticketId, Map.of("status", "closed"));
+        close(ticketId);
     }
 
     @Test
@@ -69,21 +74,15 @@ class PublicTicketApiTest {
             "creatorName", "PublicUser",
             "creatorUuid", testUuid
         ));
-        int status = response.statusCode();
-        assertTrue(status == 200 || status == 201, "Expected 200 or 201 but got " + status);
+        JsonHelper.assertStatus(response, 201);
+        var json = JsonHelper.parseObject(response.body());
+        assertTrue(json.has("ticketId"), "The response must carry the created id");
 
-        if (status == 200 || status == 201) {
-            var json = JsonHelper.parseObject(response.body());
-            if (json.has("ticketId")) {
-                api.panelPatch("/v1/panel/tickets/" + json.get("ticketId").getAsString(),
-                    Map.of("status", "closed"));
-            }
-        }
+        close(json.get("ticketId").getAsString());
     }
 
     @Test
     void getTicketStatus() throws Exception {
-        // Create a ticket first
         var createResponse = api.publicPost("/v1/public/tickets", Map.of(
             "type", "bug_report",
             "subject", "Public API Test - status",
@@ -98,8 +97,7 @@ class PublicTicketApiTest {
         var json = JsonHelper.parseObject(response.body());
         assertTrue(json.has("status"));
 
-        // Cleanup
-        api.panelPatch("/v1/panel/tickets/" + ticketId, Map.of("status", "closed"));
+        close(ticketId);
     }
 
     @Test
@@ -117,11 +115,9 @@ class PublicTicketApiTest {
             "name", "PublicUser",
             "content", "Public test reply"
         ));
-        int status = response.statusCode();
-        assertTrue(status == 200 || status == 201, "Expected 200 or 201 but got " + status);
+        JsonHelper.assertStatus(response, 201);
 
-        // Cleanup
-        api.panelPatch("/v1/panel/tickets/" + ticketId, Map.of("status", "closed"));
+        close(ticketId);
     }
 
     @Test
@@ -138,11 +134,9 @@ class PublicTicketApiTest {
             "subject", "Submitted form test",
             "description", "Test submission"
         ));
-        int submitStatus = response.statusCode();
-        assertTrue(submitStatus == 200, "Expected 200 but got " + submitStatus);
+        JsonHelper.assertStatus(response, 200);
 
-        // Cleanup
-        api.panelPatch("/v1/panel/tickets/" + ticketId, Map.of("status", "closed"));
+        close(ticketId);
     }
 
     @Test
@@ -162,8 +156,7 @@ class PublicTicketApiTest {
         assertTrue(verifyStatus == 200 || verifyStatus == 400,
             "Expected 200 or 400 (email delivery off) but got " + verifyStatus);
 
-        // Cleanup
-        api.panelPatch("/v1/panel/tickets/" + ticketId, Map.of("status", "closed"));
+        close(ticketId);
     }
 
     @Test
@@ -183,8 +176,7 @@ class PublicTicketApiTest {
             "creatorEmail", "asfas"
         ));
 
-        int status = response.statusCode();
-        assertTrue(status == 400, "Expected 400 but got " + status);
+        JsonHelper.assertStatus(response, 400);
     }
 
     @Test
@@ -203,8 +195,12 @@ class PublicTicketApiTest {
             "formData", Map.of("description", "Test submission")
         ));
 
-        int status = response.statusCode();
-        assertTrue(status == 400, "Expected 400 but got " + status);
+        JsonHelper.assertStatus(response, 400);
+        close(ticketId);
+    }
+
+    private static void close(String ticketId) throws Exception {
+        JsonHelper.assertStatus(api.panelPatch("/v1/panel/tickets/" + ticketId, Map.of("status", "closed")), 200);
     }
 
     private static String accessKey(JsonObject createdTicket) {

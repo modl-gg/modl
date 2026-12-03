@@ -35,10 +35,6 @@ public final class GroupedCounts {
         return byBucket(dsl, table, TimeBuckets.dayStart(at), condition);
     }
 
-    public static List<TimeBucketCount> byHour(DSLContext dsl, Table<?> table, Field<Instant> at, Condition condition) {
-        return byBucket(dsl, table, TimeBuckets.hourStart(at), condition);
-    }
-
     private static List<TimeBucketCount> byBucket(DSLContext dsl, Table<?> table, Field<Long> start, Condition condition) {
         Field<Long> bucket = DSL.field(BUCKET, Long.class);
         return dsl.select(start.as(BUCKET), DSL.count())
