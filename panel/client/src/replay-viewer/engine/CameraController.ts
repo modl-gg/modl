@@ -24,6 +24,10 @@ export function decideKey(code: string, modified: boolean, mode: CameraMode, loc
   return mode === 'free' ? MOVE : ENTER_FREE;
 }
 
+export function pointerStartsDrag(mode: CameraMode, pointerType: string, lockSupported: boolean): boolean {
+  return mode !== 'free' || pointerType !== 'mouse' || !lockSupported;
+}
+
 export function clampMouseStep(value: number): number {
   return Math.max(-MAX_MOUSE_STEP, Math.min(MAX_MOUSE_STEP, value));
 }
@@ -43,14 +47,16 @@ export class CameraController {
   onEnterFree: () => void = () => undefined;
   private readonly controller = new AbortController();
   private readonly element: HTMLElement;
+  private readonly pointerLockSupported: boolean;
 
   constructor(element: HTMLElement, blocked: Blocked) {
     this.element = element;
+    this.pointerLockSupported = 'requestPointerLock' in element;
     this.rig.blocked = blocked;
     const signal = this.controller.signal;
     element.addEventListener('pointerdown', (event) => {
       element.focus();
-      if (this.rig.mode === 'free') {
+      if (!pointerStartsDrag(this.rig.mode, event.pointerType, this.pointerLockSupported)) {
         this.captureMouse();
         return;
       }
@@ -122,8 +128,10 @@ export class CameraController {
   }
 
   captureMouse(): void {
-    if (this.rig.mode !== 'free' || this.mouseCaptured) return;
-    Promise.resolve(this.element.requestPointerLock()).catch(() => undefined);
+    if (!this.pointerLockSupported || this.rig.mode !== 'free' || this.mouseCaptured) return;
+    new Promise<void>((resolve) => {
+      resolve(this.element.requestPointerLock());
+    }).catch(() => undefined);
   }
 
   private turn(dx: number, dy: number): void {

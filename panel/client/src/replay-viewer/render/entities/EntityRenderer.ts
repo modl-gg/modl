@@ -19,10 +19,9 @@ import {
   creeperModel,
   endermanModel,
   horseModel,
-  legacyPlayerModel,
   minecartModel,
   pigModel,
-  playerModel,
+  playerModelFor,
   sheepModel,
   sheepWoolModel,
   skeletonModel,
@@ -46,6 +45,7 @@ import {
   villagerAnimator,
 } from './EntityVisuals.ts';
 import { type AtlasView, ItemMeshFactory } from './ItemMeshes.ts';
+import { armorAssets } from './armorAssets.ts';
 import { NameTag } from './NameTag.ts';
 import { decodeSkin } from '../../assets/Skins.ts';
 
@@ -107,14 +107,6 @@ interface Instance {
   disposed: boolean;
 }
 
-function armorMaterial(item: string): string | null {
-  const name = bareName(item);
-  const match = /^(leather|chainmail|iron|golden|gold|diamond|netherite|copper|turtle)_(helmet|chestplate|leggings|boots)$/.exec(name);
-  if (match === null) return name === 'turtle_helmet' ? 'turtle_scute' : null;
-  const material = match[1] ?? '';
-  return material === 'golden' ? 'gold' : material;
-}
-
 function armorTint(stack: ItemStackData): number {
   if (!bareName(stack.item).startsWith('leather_')) return 0xffffff;
   return stack.dyeColor ?? LEATHER_COLOR;
@@ -131,7 +123,6 @@ export class EntityRenderer {
   private readonly seen = new Set<number>();
   private readonly frame = new FrameScratch();
   private readonly modernSkins: boolean;
-  private readonly legacyModels: boolean;
   private items: ItemMeshFactory | null = null;
   private library: BlockLibrary | null = null;
   private palette: readonly BlockState[] = [];
@@ -150,7 +141,6 @@ export class EntityRenderer {
     this.textures = textures;
     const version = parseVersion(assets.version);
     this.modernSkins = atLeast(version, '1.19.3');
-    this.legacyModels = !atLeast(version, '1.9');
   }
 
   setAtlas(atlas: AtlasView, library: BlockLibrary, palette: readonly BlockState[]): void {
@@ -204,7 +194,7 @@ export class EntityRenderer {
       frame.block = flagsOf(metadata).onFire ? 15 : light & 15;
       frame.ageTicks = time / 50;
       visual.update(frame);
-      visual.root.visible = visual.root.visible && track.id !== this.hiddenEntity;
+      if (track.id === this.hiddenEntity) visual.root.visible = false;
       if (visual instanceof ModelVisual) {
         visual.attachHeldItems(this.items, equipment);
         this.updateArmor(instance, visual, equipment, frame);
@@ -282,7 +272,7 @@ export class EntityRenderer {
         if (instance.disposed || instance.armorKey !== key) return;
         visual.setArmor(layers);
         this.onChange();
-      });
+      }, () => undefined);
     }
     visual.updateArmor(frame);
   }
@@ -293,15 +283,15 @@ export class EntityRenderer {
     for (let index = 0; index < pieces.length; index++) {
       const stack = pieces[index];
       if (stack === null || stack === undefined) continue;
-      const material = armorMaterial(stack.item);
-      if (material === null) continue;
+      const armor = armorAssets(stack.item);
+      if (armor === null) continue;
       const leggings = index === 2;
       const texture = await this.textures.first(leggings
-        ? [`textures/entity/equipment/humanoid_leggings/${material}.png`, `textures/models/armor/${material}_layer_2.png`]
-        : [`textures/entity/equipment/humanoid/${material}.png`, `textures/models/armor/${material}_layer_1.png`]);
+        ? [`textures/entity/equipment/humanoid_leggings/${armor.equipment}.png`, `textures/models/armor/${armor.legacy}_layer_2.png`]
+        : [`textures/entity/equipment/humanoid/${armor.equipment}.png`, `textures/models/armor/${armor.legacy}_layer_1.png`]);
       if (texture === null) continue;
       layers.push({ definition: armorModel(leggings ? 0.5 : 1), texture, tint: armorTint(stack), parts: parts[index] ?? [] });
-      if (material === 'leather') {
+      if (armor.legacy === 'leather') {
         const overlay = await this.textures.first(leggings
           ? ['textures/entity/equipment/humanoid_leggings/leather_overlay.png', 'textures/models/armor/leather_layer_2_overlay.png']
           : ['textures/entity/equipment/humanoid/leather_overlay.png', 'textures/models/armor/leather_layer_1_overlay.png']);
@@ -323,15 +313,20 @@ export class EntityRenderer {
   }
 
   private build(instance: Instance): void {
-    void this.createVisual(instance.track).then((visual) => {
-      if (instance.disposed) {
-        visual?.dispose();
-        return;
-      }
-      instance.visual = visual ?? new BoxVisual(0.6, 1.8, 0xff00ff);
-      this.group.add(instance.visual.root);
-      this.onChange();
-    });
+    void this.createVisual(instance.track).then(
+      (visual) => { this.install(instance, visual); },
+      () => { this.install(instance, null); },
+    );
+  }
+
+  private install(instance: Instance, visual: EntityVisual | null): void {
+    if (instance.disposed) {
+      visual?.dispose();
+      return;
+    }
+    instance.visual = visual ?? new BoxVisual(0.6, 1.8, 0xff00ff);
+    this.group.add(instance.visual.root);
+    this.onChange();
   }
 
   private mob(options: Omit<MobOptions, 'texture'>, texture: LoadedTexture | null, expectedWidth: number, fallback: [number, number]): EntityVisual {
@@ -358,7 +353,7 @@ export class EntityRenderer {
       slim = fallback.slim;
     }
     if (texture === null) return new BoxVisual(0.6, 1.8, 0x4466cc);
-    const definition = this.legacyModels || texture.height === 32 ? legacyPlayerModel() : playerModel(slim);
+    const definition = playerModelFor(texture.height, slim);
     return new ModelVisual(this.uniforms, { definition, texture, animator: humanoidAnimator(false), height: 1.8, wearsArmor: true });
   }
 
@@ -514,6 +509,7 @@ class ItemVisual implements EntityVisual {
   update(frame: EntityFrame): void {
     const age = frame.ageTicks;
     const bob = Math.sin(age / 10 + this.bobOffset) * 0.1 + 0.1;
+    this.root.visible = true;
     this.root.position.set(frame.pose.x, frame.pose.y + bob + 0.25 * 0.5, frame.pose.z);
     this.spin.rotation.y = (age / 20 + this.bobOffset);
     for (const material of this.materials) setEntityLight(material, frame.sky, frame.block);
@@ -538,6 +534,7 @@ class BlockVisual implements EntityVisual {
   }
 
   update(frame: EntityFrame): void {
+    this.root.visible = true;
     this.root.position.set(frame.pose.x, frame.pose.y, frame.pose.z);
     setEntityLight(this.material, frame.sky, frame.block);
     if (this.tnt) {

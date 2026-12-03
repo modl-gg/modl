@@ -433,7 +433,6 @@ export function readReplayV4(bytes: Uint8Array): ParsedReplay {
       durationMs,
       targetUuid,
       targetName: targetUuid === null ? null : infos.get(targetUuid)?.name ?? null,
-      markerMs: null,
       targetEntityId,
       hardcore: false,
       lightRecorded: false,
@@ -442,7 +441,7 @@ export function readReplayV4(bytes: Uint8Array): ParsedReplay {
     },
     palette: palette.states,
     biomeKeys: [],
-    worlds: new Map([[0, { dimension, sections: [...sections.values()].map(sectionOf), blockEntities: [] }]]),
+    worlds: new Map([[0, { dimension, sections: [...sections.values()].map(sectionOf) }]]),
     keyframes: [],
     events,
   };

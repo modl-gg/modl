@@ -63,6 +63,20 @@ export function emptySlotHints(player: ReplayPlayerInfo, hasOffhandSlot: boolean
   return hints;
 }
 
+export const TOOLTIP_OFFSET = 12;
+const TOOLTIP_EDGE = 4;
+
+export interface TooltipBounds {
+  readonly left: number;
+  readonly right: number;
+}
+
+export function tooltipContentLeft(pointerX: number, contentWidth: number, bounds: TooltipBounds): number {
+  const besideCursor = pointerX + TOOLTIP_OFFSET;
+  if (besideCursor + contentWidth + TOOLTIP_EDGE <= bounds.right) return besideCursor;
+  return Math.max(bounds.left + TOOLTIP_EDGE, pointerX - TOOLTIP_OFFSET - contentWidth);
+}
+
 export function stackAt(stacks: readonly PlacedStack[], x: number, y: number): PlacedStack | null {
   return stacks.find((placed) => x >= placed.x - 1 && x < placed.x + 17 && y >= placed.y - 1 && y < placed.y + 17) ?? null;
 }

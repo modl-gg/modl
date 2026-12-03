@@ -141,8 +141,8 @@ function work(): void {
     try {
       const mesh = service.mesh(key);
       send({ type: 'section', generation, key, x, y, z, mesh }, meshTransfers(mesh));
-    } catch (error) {
-      send({ type: 'error', message: error instanceof Error ? error.message : 'section mesh failed' });
+    } catch {
+      send({ type: 'section-failed', generation, key });
     }
   }
   schedule();

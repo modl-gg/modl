@@ -7,6 +7,7 @@ import { type ChangesMessage, type FocusMessage, type InitMessage, type WireWorl
 export interface WorldClientListener {
   atlas(size: number, levels: readonly Uint8Array<ArrayBuffer>[], sprites: readonly AtlasSprite[]): void;
   section(key: number, x: number, y: number, z: number, mesh: SectionMesh): void;
+  sectionFailed(key: number): void;
   idle(): void;
   collision(world: number, keys: Float64Array, bits: Uint8Array): void;
   error(message: string): void;
@@ -37,6 +38,9 @@ export class WorldClient {
           return;
         case 'section':
           if (message.generation === this.generation) listener.section(message.key, message.x, message.y, message.z, message.mesh);
+          return;
+        case 'section-failed':
+          if (message.generation === this.generation) listener.sectionFailed(message.key);
           return;
         case 'idle':
           if (message.generation === this.generation) listener.idle();
