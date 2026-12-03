@@ -1,0 +1,50 @@
+package gg.modl.minecraft.core.locale;
+
+import gg.modl.minecraft.core.support.TempConfigs;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class LocaleManagerTest {
+    private static final String KEY = "general.unknown";
+
+    @TempDir
+    Path folder;
+
+    @Test
+    void anOverrideFileCreatedAfterStartIsReadOnReload() throws IOException {
+        Path override = folder.resolve("en_US.yml");
+        LocaleManager locale = new LocaleManager("en_US", override);
+        String bundled = locale.getMessage(KEY);
+
+        TempConfigs.write(override, "general:", "  unknown: \"&dNobody knows\"");
+        locale.reloadLocale();
+        assertEquals("§dNobody knows", locale.getMessage(KEY));
+
+        Files.delete(override);
+        locale.reloadLocale();
+        assertEquals(bundled, locale.getMessage(KEY));
+    }
+
+    @Test
+    void onlyBundledLocalesAreReportedAsBundled() {
+        assertTrue(LocaleManager.isBundled("en_US"));
+        assertFalse(LocaleManager.isBundled("xx_XX"));
+    }
+
+    @Test
+    void aMessageListIsOnlyFoundWhereOneExists() {
+        LocaleManager locale = new LocaleManager();
+
+        assertTrue(locale.hasMessageList("standing_gui.social_status.description.Low"));
+        assertFalse(locale.hasMessageList("standing_gui.social_status.description.Unknown"));
+        assertFalse(locale.hasMessageList(KEY));
+    }
+}

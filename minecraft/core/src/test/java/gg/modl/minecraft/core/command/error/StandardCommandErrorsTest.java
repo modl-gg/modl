@@ -11,6 +11,7 @@ import revxrsal.commands.exception.InvalidDecimalException;
 import revxrsal.commands.exception.InvalidListSizeException;
 import revxrsal.commands.exception.InvalidStringSizeException;
 import revxrsal.commands.exception.InvalidUUIDException;
+import revxrsal.commands.exception.NumberNotInRangeException;
 import revxrsal.commands.exception.SendableException;
 import revxrsal.commands.exception.ThrowableFromCommand;
 import revxrsal.commands.exception.TrailingInputException;
@@ -26,6 +27,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.Enumeration;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
@@ -89,6 +91,23 @@ class StandardCommandErrorsTest {
     }
 
     @Test
+    void rangeNumbersDoNotDependOnTheHostLocale() {
+        Locale hostLocale = Locale.getDefault();
+        Locale.setDefault(Locale.GERMANY);
+        try {
+            CommandError tooLarge = catalog.errorFor(new NumberNotInRangeException(1500, 0.5, 1000));
+            CommandError tooSmall = catalog.errorFor(new NumberNotInRangeException(0.25, 0.5, 1000));
+
+            assertEquals("1500", tooLarge.getValues().get("value"));
+            assertEquals("1000", tooLarge.getValues().get("maximum"));
+            assertEquals("0.25", tooSmall.getValues().get("value"));
+            assertEquals("0.5", tooSmall.getValues().get("minimum"));
+        } finally {
+            Locale.setDefault(hostLocale);
+        }
+    }
+
+    @Test
     void everyLocaleKeepsThePlaceholdersOfEachMessage() throws IOException {
         Map<String, String> english = commandErrors("en_US");
         for (String locale : LOCALES) {
@@ -101,7 +120,7 @@ class StandardCommandErrorsTest {
 
     private static CommandErrorCatalog standardCatalog() {
         CommandErrorCatalog catalog = new CommandErrorCatalog();
-        StandardCommandErrors.addTo(catalog);
+        StandardCommandErrors.addTo(catalog, millis -> millis + "ms");
         return catalog;
     }
 

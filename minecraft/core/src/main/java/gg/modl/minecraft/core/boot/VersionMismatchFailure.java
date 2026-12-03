@@ -47,9 +47,9 @@ public final class VersionMismatchFailure extends IOException {
     public String remedy() {
         switch (compatibility) {
             case PLUGIN_OLDER:
-                return "Update the modl plugin to " + lineOf(serverVersion) + ".x on this server and restart it.";
+                return "Update the modl plugin to " + compatibleVersionsOf(serverVersion) + " on this server and restart it.";
             case SERVER_OLDER:
-                return "Update the modl server to " + lineOf(pluginVersion) + ".x. modl reconnects on its own afterwards.";
+                return "Update the modl server to " + compatibleVersionsOf(pluginVersion) + ". modl reconnects on its own afterwards.";
             default:
                 return "Run the same MAJOR.MINOR version of modl on both sides.";
         }
@@ -60,8 +60,8 @@ public final class VersionMismatchFailure extends IOException {
                 && serverUrl.equals(other.serverUrl);
     }
 
-    private static String lineOf(String version) {
+    private static String compatibleVersionsOf(String version) {
         ReleaseVersion parsed = ReleaseVersion.tryParse(version);
-        return parsed == null ? version : parsed.line();
+        return parsed == null ? version : parsed.compatibleVersions();
     }
 }

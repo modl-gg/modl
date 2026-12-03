@@ -2,6 +2,7 @@ package gg.modl.minecraft.core.embedded;
 
 import gg.modl.minecraft.core.util.PluginLogger;
 import gg.modl.update.ArtifactKind;
+import gg.modl.update.EmbeddedUpdateContract;
 import gg.modl.update.ReleaseKeys;
 import gg.modl.update.ReleaseVersion;
 import gg.modl.update.SignedRelease;
@@ -135,8 +136,8 @@ final class EmbeddedReleases {
         manifest.put("critical", false);
         manifest.put("minUpgradeFrom", PLUGIN.toString());
         manifest.put("minJava", 21);
-        manifest.put("launcherApi", 1);
-        manifest.put("embeddedHostApi", 1);
+        manifest.put("launcherApi", EmbeddedUpdateContract.LAUNCHER_API);
+        manifest.put("embeddedHostApi", EmbeddedUpdateContract.HOST_API);
         manifest.put("artifacts", artifacts);
         manifest.put("image", image);
         return manifest;

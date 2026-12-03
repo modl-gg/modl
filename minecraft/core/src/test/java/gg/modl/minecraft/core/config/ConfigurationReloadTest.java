@@ -11,9 +11,14 @@ import revxrsal.commands.command.CommandActor;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.Executor;
+import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 
@@ -21,7 +26,9 @@ class ConfigurationReloadTest {
     private final MapLocaleManager locale = new MapLocaleManager()
             .put("general.reloading", "Reloading...")
             .put("general.reload_success", "Reload complete.")
-            .put("general.reload_error", "Error reloading: {error}");
+            .put("general.reload_error", "Error reloading: {error}")
+            .put("menus.common.action_failed", "That did not work; try again in a moment.")
+            .put("messages.unknown_error", "Unknown error");
     private final Cache cache = mock(Cache.class);
     private final List<String> replies = new ArrayList<>();
 
@@ -36,7 +43,7 @@ class ConfigurationReloadTest {
     void aReloadRefreshesTheLocaleThePunishmentTypesAndTheRuntimeConfiguration() {
         AtomicInteger runtimeReloads = new AtomicInteger();
 
-        new ConfigurationReload(locale, cache, runtimeReloads::incrementAndGet).reload(replies::add);
+        new ConfigurationReload(Runnable::run, locale, cache, runtimeReloads::incrementAndGet).reload(replies::add).join();
 
         verify(cache).clearPunishmentTypes();
         assertEquals(1, runtimeReloads.get());
@@ -45,10 +52,51 @@ class ConfigurationReloadTest {
 
     @Test
     void aFailedReloadIsReportedWithItsReason() {
-        new ConfigurationReload(locale, cache, () -> {
+        new ConfigurationReload(Runnable::run, locale, cache, () -> {
             throw new IllegalStateException("bad yaml");
-        }).reload(replies::add);
+        }).reload(replies::add).join();
 
         assertEquals(List.of("Reloading...", "Error reloading: bad yaml"), replies);
+    }
+
+    @Test
+    void theFilesAreReadOnTheSuppliedExecutorAndNotOnTheCallingThread() {
+        List<Runnable> queued = new ArrayList<>();
+        AtomicInteger runtimeReloads = new AtomicInteger();
+
+        CompletableFuture<Void> reloaded = new ConfigurationReload(queued::add, locale, cache,
+                runtimeReloads::incrementAndGet).reload(replies::add);
+
+        assertFalse(reloaded.isDone());
+        assertEquals(0, runtimeReloads.get());
+        assertEquals(List.of("Reloading..."), replies);
+
+        queued.forEach(Runnable::run);
+
+        assertTrue(reloaded.isDone());
+        assertEquals(1, runtimeReloads.get());
+        assertEquals(List.of("Reloading...", "Reload complete."), replies);
+    }
+
+    @Test
+    void aBusyExecutorAsksTheStaffMemberToTryAgainWithoutInternals() {
+        Executor saturated = task -> {
+            throw new RejectedExecutionException("Task java.util.concurrent.CompletableFuture$AsyncRun@1b2c rejected"
+                    + " from java.util.concurrent.ThreadPoolExecutor@3f[Running, pool size = 4]");
+        };
+
+        new ConfigurationReload(saturated, locale, cache, () -> { }).reload(replies::add).join();
+
+        assertEquals(List.of("Reloading...", "That did not work; try again in a moment."), replies);
+        assertFalse(replies.get(1).contains("java."));
+    }
+
+    @Test
+    void anInternalFailureIsNotShownInChat() {
+        new ConfigurationReload(Runnable::run, locale, cache, () -> {
+            throw new IllegalStateException(new NullPointerException("java.lang.String.length() on null"));
+        }).reload(replies::add).join();
+
+        assertEquals(List.of("Reloading...", "Error reloading: Unknown error"), replies);
     }
 }

@@ -12,18 +12,29 @@ public final class UpdateNotice {
     private static final Pattern RELEASE_PAGE = Pattern.compile("https?://[\\x21-\\x7e]{1,500}");
 
     private final PluginLogger logger;
+    private final String ownVersion;
     private final AtomicBoolean announced = new AtomicBoolean();
 
     public UpdateNotice(PluginLogger logger) {
+        this(logger, PluginInfo.VERSION);
+    }
+
+    UpdateNotice(PluginLogger logger, String ownVersion) {
         this.logger = logger;
+        this.ownVersion = ownVersion;
     }
 
     public void announceOnce(StartupResponse startup, boolean enabled) {
         if (!enabled || startup == null) return;
         ReleaseVersion latest = ReleaseVersion.tryParse(startup.getLatestVersion());
-        if (latest == null || !announced.compareAndSet(false, true)) return;
-        logger.warning("modl " + latest + " is available (this plugin is " + PluginInfo.VERSION + ").");
+        if (latest == null || !newerThanThisPlugin(latest) || !announced.compareAndSet(false, true)) return;
+        logger.warning("modl " + latest + " is available (this plugin is " + ownVersion + ").");
         String page = startup.getLatestReleaseUrl();
         if (page != null && RELEASE_PAGE.matcher(page).matches()) logger.warning("Release notes: " + page);
+    }
+
+    private boolean newerThanThisPlugin(ReleaseVersion latest) {
+        ReleaseVersion own = ReleaseVersion.tryParse(ownVersion);
+        return own == null || latest.isNewerThan(own);
     }
 }

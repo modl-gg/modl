@@ -1,5 +1,6 @@
 package gg.modl.minecraft.core.login;
 
+import gg.modl.minecraft.api.http.ApiClientException;
 import gg.modl.minecraft.api.http.PanelUnavailableException;
 import gg.modl.minecraft.core.support.MapLocaleManager;
 import org.junit.jupiter.api.Test;
@@ -18,8 +19,9 @@ class LoginServiceTest {
             new MapLocaleManager()
                     .put("api_errors.ban_check_failed", "ban check failed")
                     .put("api_errors.connection_failed", "connection failed")
-                    .put("api_errors.database_moving", "moving"),
-            null, null, null, null, null, null);
+                    .put("api_errors.database_moving", "moving")
+                    .put("api_errors.version_mismatch", "version mismatch"),
+            null, null, null, null, null);
 
     @Test
     void panelUnavailableFailsClosed() {
@@ -62,6 +64,20 @@ class LoginServiceTest {
         LoginService.LoginResult result = loginService.handleLoginError(
                 new ExecutionException(new RuntimeException("boom")));
         assertInstanceOf(LoginService.LoginResult.Denied.class, result);
+    }
+
+    @Test
+    void aLoginRefusedForAVersionMismatchSaysTheVersionsDiffer() {
+        LoginService.LoginResult result = loginService.handleLoginError(
+                new CompletionException(new ApiClientException(409, "refused", "VERSION_MISMATCH")));
+        assertEquals("version mismatch", ((LoginService.LoginResult.Denied) result).getMessage());
+    }
+
+    @Test
+    void anotherConflictStillReportsTheBanCheckFailure() {
+        LoginService.LoginResult result = loginService.handleLoginError(
+                new CompletionException(new ApiClientException(409, "conflict", "CONFLICT")));
+        assertEquals("ban check failed", ((LoginService.LoginResult.Denied) result).getMessage());
     }
 
     @Test

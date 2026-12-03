@@ -3,6 +3,7 @@ package gg.modl.minecraft.core.connection;
 import gg.modl.minecraft.core.boot.PlatformType;
 import gg.modl.minecraft.core.config.yaml.CoreConfigBootstrap;
 import gg.modl.minecraft.core.config.yaml.CoreManagedConfigs;
+import gg.modl.minecraft.core.util.OwnerOnlyFiles;
 import gg.modl.minecraft.core.util.PluginLogger;
 import org.yaml.snakeyaml.Yaml;
 
@@ -104,7 +105,7 @@ public final class ConnectionConfigLoader {
     private void write(Path file, String content) {
         try {
             Files.createDirectories(dataFolder);
-            Files.write(file, content.getBytes(StandardCharsets.UTF_8));
+            OwnerOnlyFiles.write(file, content.getBytes(StandardCharsets.UTF_8));
         } catch (IOException e) {
             throw new ConnectionConfigException("Could not write " + displayPath() + ": " + e.getMessage(), e);
         }

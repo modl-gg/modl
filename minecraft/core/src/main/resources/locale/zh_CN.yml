@@ -8,14 +8,10 @@ messages:
   success: "&a{type}已提交。"
   created: "&a{type}已创建。"
   ticket_id: "&7工单 ID: &f{ticketId}"
-  view_ticket: "&7查看你的工单: &b{url}"
-  complete_form: "&7完成你的{type}: &b{url}"
-  form_title_note: "&7提交前你可以在表单中修改标题「&f{title}&7」。"
   failed_submit: "&c提交{type}失败: {error}"
   failed_create: "&c创建{type}失败: {error}"
   try_again: "&c请稍后重试，或直接联系管理员。"
   unknown_error: "未知错误"
-  no_details: "未提供更多详情"
   no_chat_logs_available: "&c{player} 没有可举报的近期聊天消息。"
   view_ticket_label: "查看你的工单"
   complete_form_label: "完成你的{type}"
@@ -25,6 +21,7 @@ messages:
   claiming_ticket: "&e正在将工单 &f{ticketId}&e 关联到你的账号..."
   ticket_claimed_success: "&a工单 &f{ticketId}&a 已关联到你的账号。"
   ticket_claim_failed: "&c关联工单失败: {error}"
+  ticket_claim_cooldown: "&c请等待 {seconds} 秒后再关联其他工单。"
   ticket_cooldown: "&c你需要等待 {seconds} 秒后才能再次创建此类工单。"
   report_gui_title: "&f举报 {player}"
   report_skull_chat_log:
@@ -71,7 +68,6 @@ messages:
   report_close: "&c关闭"
   report_close_lore: []
   report_details_prompt: "请输入你举报 {player} 的补充详情:"
-  report_submitted: "&a举报已提交。"
   # Ticket kinds shown as {type} in ticket messages: "name" starts a sentence, "inline" appears mid-sentence
   ticket_types:
     report:
@@ -95,7 +91,6 @@ general:
   local_console_only: "&c请在本服务器自己的控制台中运行此命令。"
   no_permission: "&c你没有权限使用此命令。"
   no_permission_punishment: "&c你没有权限执行「{type}」类型的处罚。"
-  no_permission_reload: "&c你没有权限重载处罚数据。"
   invalid_syntax: "&c命令语法错误。请检查你的用法。"
   gui_requires_player: "&c此命令会打开图形界面，只能由玩家执行。使用 &f-p &c可改为文本输出。"
   gui_unavailable: "&c此代理服务器不支持图形界面菜单。"
@@ -108,18 +103,13 @@ general:
   never: "从未"
   permanent: "永久"
   loading: "加载中..."
-  no_reason: "未提供原因"
   console: "控制台"
   player_not_found: "&c未找到该玩家。"
   punishment_error: "&c创建处罚时出错: {error}"
   punishment_types_not_loaded: "&c处罚类型尚未加载。请尝试 &f/modl reload&c 或联系管理员。"
   invalid_punishment_type: "&c无效的处罚类型。可用类型: {types}"
-  invalid_duration: "&c时长格式无效。示例: 1d, 2h, 30m, 1w"
-  cannot_punish_self: "&c你不能处罚自己。"
-  target_immune: "&c你无法处罚 {target}，该玩家拥有豁免权限。"
 
   punishment_issued: "&a已对 &f{target}&a 执行{type}。"
-  punishment_issued_duration: "&a已对 &f{target}&a 执行{type}（{duration}）。"
 
   reloading: "&e正在重载..."
   reload_success: "&a重载完成。"
@@ -180,6 +170,8 @@ punishment_words:
   # {temp}, as in "You have been {temp} banned"
   temporarily: "临时"
   permanently: "永久"
+  # {target} in messages shown to the punished player
+  you: "你"
   # Expiry texts of timed punishments; {type} is type_ban, type_mute or type_punishment
   will_expire: "\n&7此{type}将在 &f{duration}&7 后到期。"
   duration_formatted: "\n&7此{type}将在 {duration} 后到期"
@@ -365,8 +357,6 @@ punishment_types:
 
 notification:
   ticket_reply: "&6[工单] &f{message}"
-  ticket_reply_with_link: "&6[工单] &f{message} &b[点击查看]"
-  ticket_click_action: "&7点击查看工单 {ticketId}"
   ticket_prefix: "[工单] "
 
 iammuted:
@@ -387,12 +377,8 @@ player_lookup:
   uuid: "&7UUID: &f{uuid}"
   currently_banned: "&7当前封禁: {status}"
   currently_muted: "&7当前禁言: {status}"
-  staff_notes_label: "&7管理备注:"
-  staff_note_format: "  &8• &f{text} &7- {issuer}"
-  no_staff_notes: "  &8暂无管理备注"
   total_punishments: "&7处罚总数: &f{count}"
   linked_accounts_label: "&7关联账号:"
-  linked_account_format: "  &8• &f{username}{status}"
   linked_account_more: "  &8... 还有 {count} 个"
   no_linked_accounts: "  &8无关联账号"
   total_tickets: "&7工单总数: &f{count}"
@@ -495,7 +481,6 @@ print:
 
 punishment_commands:
   invalid_severity: "&c无效的严重度。有效的严重度: lenient, regular, severe"
-  warning_message: "&c{username} 已被{punishment_type}。"
 
 api_errors:
   panel_unavailable: "&c目前无法连接到面板，请稍后再试。"
@@ -515,11 +500,8 @@ pardon:
   already_pardoned_id: "&7处罚 &e#{id}&7 已失效或已被撤销。"
   no_active_punishment: "&7{player} 没有可撤销的生效中{type}。"
   error: "&c撤销失败: {error}"
-  error_player: "&c撤销 {player} 的{type}失败: {error}"
   error_wrong_type_ban: "&c处罚 &e#{id}&c 不是封禁。使用 &e/pardon {id}&c 可撤销任意类型的处罚。"
   error_wrong_type_mute: "&c处罚 &e#{id}&c 不是禁言。使用 &e/pardon {id}&c 可撤销任意类型的处罚。"
-  staff_notification_id: "&7&o[{issuer}: 撤销了处罚 #{id}&7&o]"
-  staff_notification_player: "&7&o[{issuer}: 撤销了 {player} 的{type}&7&o]"
 
 warn:
   player_message: "&c&l你收到了来自 {issuer} 的警告。\n&f原因: &7{reason}"
@@ -558,6 +540,7 @@ menus:
       chat: "聊天"
     report_status_open: "&a待处理"
     report_status_closed: "&c已关闭"
+    report_status_unfinished: "&e未完成"
     enabled: "&a已启用"
     disabled: "&c已禁用"
     no_permission: "&c无权限"
@@ -867,6 +850,7 @@ menus:
       cancelled: "&7已取消修改时长。"
     linked_tickets:
       name: "&6关联工单"
+      name_locked: "&7关联工单"
       none: "&8(无关联工单)"
       header: "&7关联工单 ({count}):"
       entry: "&f- {ticket}"
@@ -940,6 +924,8 @@ menus:
       - "&7处罚类型"
     click_to_issue: "&e点击以执行处罚"
     click_to_select_severity: "&e点击以选择严重度"
+    social_offender_level: "&f社交违规等级: {status}"
+    gameplay_offender_level: "&f游戏违规等级: {status}"
     no_permission_lore:
       - "&c无权限"
     type_not_found: "&c未找到该处罚类型"
@@ -1013,7 +999,6 @@ menus:
     already_current: "&7这已经是 {player} 当前的职位。"
     applying: "&e正在为 {player} 应用职位 &a{role}&e..."
     updated: "&a职位已更新。"
-    update_failed: "&c更新职位失败: {error}"
 
   roles:
     no_permission_lore:
@@ -1065,7 +1050,6 @@ help:
   header: "&a&lmodl &av{version} &f- &e命令列表"
   entry: "&f/{command} &7- {description}"
   footer: "&e第 {page}/{total_pages} 页。使用 &a/modl help {next_page}&e 查看下一页。"
-  no_more_pages: "&7没有更多页了。"
   version_header: "&a&lmodl&a v{version}&f - &e管理与支持系统"
   version_footer: "&7GNU AGPLv3 自由软件。使用 /modl help 查看命令信息。"
   player_commands:
@@ -1149,8 +1133,8 @@ help:
       usage: "modl reload"
       description: "重载配置"
     modl_import:
-      usage: "modl import"
-      description: "从 LiteBans 导入（仅限控制台）"
+      usage: "modl import [source]"
+      description: "从其他插件导入处罚（仅限控制台）"
     modl_status:
       usage: "modl status"
       description: "显示可安全分享的支持报告（仅限控制台）"
@@ -1164,8 +1148,6 @@ staff_chat:
   feature_disabled: "&c本服务器未启用管理员聊天。"
   already_normal: "&c你已经处于本地聊天模式。"
   mode_lost: "&c你已无法使用管理员聊天，已切换回本地聊天。你的消息未发送。"
-  format: "&b[STAFF] &e{panel-name}&f: {message}"
-  local_chat_enabled: "&e管理员聊天&c已关闭&e。消息将默认发送到本地聊天。"
 
 chat_management:
   chat_toggled_on: "&7&o[{staff}: 开启了聊天]"
@@ -1176,8 +1158,6 @@ chat_management:
   slow_mode_disabled: "&7&o[{staff}: 关闭了慢速模式]"
   slow_mode_wait: "&c请等待 {seconds} 秒后再发言。"
   invalid_seconds: "&c请输入有效的秒数。"
-  usage_toggle: "&f用法: &a/chat &ftoggle"
-  usage_clear: "&f用法: &a/chat &fclear"
   usage_slow: "&f用法: &a/chat &fslow <seconds|off>"
   help:
     header: "&e聊天命令:"
@@ -1191,14 +1171,11 @@ staff_notifications:
   verified: "&7&o[{staff}: 已验证]"
   leave: "&7&o[{staff}: 已下线]"
   switch: "&7&o[{staff}: 已连接至 {server}]"
-  generic: "&7&o[{message}]"
   click_to_target: "点击以选定 {player}"
 
 staff_2fa:
   not_verified: "&c使用管理命令前必须先验证身份。请使用 &f/verify"
-  verify_prompt: "&a点击链接进行验证: &f{url}"
   verify_success: "&a身份验证成功。"
-  verify_error: "&c生成验证链接失败。请重试。"
   auto_verified: "&a已通过受信任 IP 自动验证。"
 
 verify:
@@ -1210,6 +1187,7 @@ verify:
   click_here: "点击此处进行验证"
   click_here_hover: "点击以打开验证页面"
   error: "&c生成验证链接失败。请重试。"
+  no_address: "&c你的连接地址未知，因此无法创建验证链接。"
   footer: "&e此链接将很快失效。"
 
 panel_account:
@@ -1225,19 +1203,7 @@ panel_account:
   login_link_hover: "一次性链接，将在 {minutes} 分钟后失效"
   rate_limited: "&c你的操作过于频繁。请稍等片刻后重试。"
 
-maintenance:
-  enabled: "&7&o[{staff}: 开启了维护模式]"
-  disabled: "&7&o[{staff}: 关闭了维护模式]"
-  already_enabled: "&c维护模式已经处于开启状态。"
-  already_disabled: "&c维护模式已经处于关闭状态。"
-  status_enabled: "&e维护模式当前已开启。"
-  status_disabled: "&e维护模式当前已关闭。"
-  login_denied: "&c服务器正在维护中。请稍后重试。"
-  kick_message: "&c服务器现已进入维护模式。请稍后重试。"
-  usage: "&f用法: &a/maintenance&f <on|off>"
-
 freeze:
-  frozen_message: "&c你已被冻结。请勿断开连接。"
   staff_notification_freeze: "&7&o[{staff}: 冻结了 {player}]"
   staff_notification_unfreeze: "&7&o[{staff}: 解除了 {player} 的冻结]"
   unfrozen: "&a你的冻结已被解除。"
@@ -1247,6 +1213,7 @@ freeze:
   target_offline: "&c{player} 不在此服务器上，因此无法冻结。"
   not_enforced: "&e{player} 已被冻结，但其所在服务器尚未连接到 modl，因此在连接之前不会限制其移动。"
   limit_reached: "&c当前被冻结的玩家过多。"
+  cannot_freeze_self: "&c你不能冻结自己。"
 
 intercept_chat:
   enabled: "&a已开启跨服聊天拦截"

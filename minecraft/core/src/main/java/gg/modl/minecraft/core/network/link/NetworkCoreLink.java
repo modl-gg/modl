@@ -68,16 +68,10 @@ public final class NetworkCoreLink implements ModerationStateSink, ConnectionLis
         this.scheduler = networkThread;
         this.hostedPlayers = new HostedPlayersReporter(this::onlinePlayers, connection::send, logger);
         this.proxyServers = new ProxyServersReporter(platform::proxyBackends, connection::send, logger);
-        connection.register(PayloadCase.MEMBER_ACTION, envelope -> onMemberAction(envelope.getMemberAction()));
-        connection.register(PayloadCase.NETWORK_ROSTER, envelope -> onRoster(envelope.getNetworkRoster()));
-        connection.register(PayloadCase.REPLAY_CAPTURE_RESULT, envelope -> {
-            NetworkReplayService replays = replayService;
-            if (replays != null) replays.onResult(envelope.getReplayCaptureResult());
-        });
-        connection.addListener(this);
     }
 
     public Runnable install(SyncService syncService, PluginServices services) {
+        Runnable detach = attach();
         NetworkReplayService replays = new NetworkReplayService(platform, roster, connection::send, scheduler);
         replayService = replays;
         services.setReplayService(replays);
@@ -93,9 +87,20 @@ public final class NetworkCoreLink implements ModerationStateSink, ConnectionLis
             stopUsingRoster.run();
             syncService.setStatWipeExecutor(null);
             services.setReplayService(null);
-            scheduler.shutdownNow();
+            detach.run();
             replays.disconnected();
         };
+    }
+
+    Runnable attach() {
+        connection.register(PayloadCase.MEMBER_ACTION, envelope -> onMemberAction(envelope.getMemberAction()));
+        connection.register(PayloadCase.NETWORK_ROSTER, envelope -> onRoster(envelope.getNetworkRoster()));
+        connection.register(PayloadCase.REPLAY_CAPTURE_RESULT, envelope -> {
+            NetworkReplayService replays = replayService;
+            if (replays != null) replays.onResult(envelope.getReplayCaptureResult());
+        });
+        connection.addListener(this);
+        return scheduler::shutdownNow;
     }
 
     @Override

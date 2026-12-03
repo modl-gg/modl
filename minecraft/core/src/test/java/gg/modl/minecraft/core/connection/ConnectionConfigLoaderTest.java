@@ -11,11 +11,14 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.PosixFileAttributeView;
+import java.nio.file.attribute.PosixFilePermissions;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 class ConnectionConfigLoaderTest {
     @TempDir
@@ -36,6 +39,16 @@ class ConnectionConfigLoaderTest {
     }
 
     @Test
+    void aCreatedConnectionFileIsReadableOnlyByTheOwner() throws IOException {
+        assumeTrue(Files.getFileStore(dataFolder).supportsFileAttributeView(PosixFileAttributeView.class));
+
+        loader(PlatformType.SPIGOT, ProxyForwarding.NONE).load();
+
+        assertEquals("rw-------", PosixFilePermissions.toString(
+                Files.getPosixFilePermissions(dataFolder.resolve(ConnectionConfig.FILE_NAME))));
+    }
+
+    @Test
     void theEmbeddedAiConnectionIsRead() throws IOException {
         TempConfigs.write(dataFolder.resolve(ConnectionConfig.FILE_NAME),
                 "mode: embedded", "embedded:", "  ai:", "    provider: \"anthropic\"", "    api-key: \"sk-ant-secret\"",
@@ -48,6 +61,17 @@ class ConnectionConfigLoaderTest {
         assertEquals("claude-model", ai.getModel());
         assertEquals("", ai.getBaseUrl());
         assertFalse(ai.toString().contains("sk-ant-secret"));
+    }
+
+    @Test
+    void secretsAreReadVerbatimWhileAddressesAreTrimmed() throws IOException {
+        TempConfigs.write(dataFolder.resolve(ConnectionConfig.FILE_NAME),
+                "mode: embedded", "embedded:", "  smtp:", "    host: \" smtp.example.com \"", "    password: \" s3cret \"");
+
+        SmtpSettings smtp = loader(PlatformType.SPIGOT, ProxyForwarding.NONE).load().getEmbedded().getSmtp();
+
+        assertEquals(" s3cret ", smtp.getPassword());
+        assertEquals("smtp.example.com", smtp.getHost());
     }
 
     @Test

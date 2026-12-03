@@ -54,9 +54,5 @@ public final class Pagination {
         public boolean hasNextPage() {
             return page < totalPages;
         }
-
-        public boolean isOutOfRange() {
-            return page > totalPages;
-        }
     }
 }

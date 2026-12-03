@@ -9,6 +9,10 @@ public final class StaffRequirements {
     public static final StaffRequirement STAFF = StaffRequirement.builder().staffOnly(true).staff2fa(true).build();
     public static final StaffRequirement VIEW_PLAYERS =
             StaffRequirement.builder().staffOnly(true).playerView(true).staff2fa(true).build();
+    public static final StaffRequirement VIEW_TICKETS =
+            StaffRequirement.builder().staffOnly(true).permission(Permissions.TICKET_VIEW_ALL).staff2fa(true).build();
+    public static final StaffRequirement VIEW_PLAYER_REPORTS = StaffRequirement.builder()
+            .staffOnly(true).playerView(true).permission(Permissions.TICKET_VIEW_ALL).staff2fa(true).build();
 
     public static final StaffRequirement ADD_PLAYER_NOTE = withPermission(Permissions.PLAYER_NOTE);
     public static final StaffRequirement PARDON_PUNISHMENT = withPermission(Permissions.PUNISHMENT_MODIFY_PARDON);

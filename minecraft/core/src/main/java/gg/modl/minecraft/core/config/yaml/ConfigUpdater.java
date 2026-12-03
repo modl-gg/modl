@@ -9,6 +9,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -109,7 +110,7 @@ public final class ConfigUpdater {
 
     private static void backUpOnce(Path target) throws IOException {
         Path backup = target.resolveSibling(target.getFileName() + BACKUP_SUFFIX);
-        if (!Files.exists(backup)) Files.copy(target, backup);
+        if (!Files.exists(backup)) Files.copy(target, backup, StandardCopyOption.COPY_ATTRIBUTES);
     }
 
     private static String applyAll(YamlDocument document, YamlDocument defaults, List<String> missing) {

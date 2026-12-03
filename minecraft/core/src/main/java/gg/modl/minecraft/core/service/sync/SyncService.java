@@ -21,7 +21,6 @@ import static gg.modl.minecraft.core.util.Java8Collections.orTimeout;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -92,7 +91,18 @@ public class SyncService {
                 context.getStaff2faService(), debugMode);
         this.staff2faSyncProcessor = new Staff2faSyncProcessor(platform, cache, logger, context.getLocaleManager(),
                 context.getStaff2faService());
-        this.refreshCoordinator = new RefreshCoordinator(context.getStaffPermissionService(), httpClientHolder, logger, debugMode);
+        this.refreshCoordinator = new RefreshCoordinator(context.getStaffPermissionService(), httpClientHolder,
+                this::scheduleRefreshRetry, logger, debugMode);
+    }
+
+    private boolean scheduleRefreshRetry(Runnable retry, long delaySeconds) {
+        ScheduledExecutorService executor = syncExecutor;
+        if (!isRunning || executor == null || executor.isShutdown()) return false;
+        try {
+            return !executor.schedule(retry, delaySeconds, TimeUnit.SECONDS).isCancelled();
+        } catch (RejectedExecutionException stopping) {
+            return false;
+        }
     }
 
     public interface PunishmentTypesRefreshListener {
@@ -323,7 +333,7 @@ public class SyncService {
 
     void handleStatWipeResult(SyncResponse.PendingStatWipe statWipe, StatWipeOutcome outcome, @Nullable String serverName) {
         if (outcome == StatWipeOutcome.FAILED) {
-            logger.warning("[stat-wipe] Failed for " + statWipe.getUsername() + ", will retry on next sync");
+            logger.warning("[stat-wipe] Failed for " + statWipe.getUsername() + ", will retry at the player's next login");
             return;
         }
         if (outcome == StatWipeOutcome.DELEGATED) {
@@ -374,14 +384,6 @@ public class SyncService {
 
     public void applyStaff2faVerification(SyncResponse.Staff2faVerification verification) {
         staff2faSyncProcessor.processVerifications(listOf(verification));
-    }
-
-    public void applyActiveStaffMember(SyncResponse.ActiveStaffMember staffMember) {
-        staffSyncProcessor.processActiveStaffMember(staffMember, Collections.emptyMap());
-    }
-
-    public void applyStatWipe(SyncResponse.PendingStatWipe statWipe) {
-        executeStatWipeFromLogin(statWipe);
     }
 
     public void refreshStaffPermissionsNow() {

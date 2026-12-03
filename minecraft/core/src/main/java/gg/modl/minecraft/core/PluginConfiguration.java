@@ -14,7 +14,11 @@ import java.util.List;
 import java.util.Map;
 
 public final class PluginConfiguration {
-    public static final String DEFAULT_SERVER_NAME = "Server 1";
+    private static final String LOCALE = "locale";
+    private static final String SERVER = "server";
+    private static final String SERVER_NAME = "name";
+    private static final String UPDATE_CHECKER = "update_checker";
+    private static final String ENABLED = "enabled";
     private static final String COMMANDS = "commands";
     private static final String MUTED_COMMANDS = "muted_commands";
     private static final String REDACTED_COMMANDS = "redacted_commands";
@@ -27,21 +31,34 @@ public final class PluginConfiguration {
     }
 
     public static String configuredLocale(Path dataDirectory, PluginLogger logger) {
-        return readLocaleFromConfig(RuntimeConfigSource.load(dataDirectory, logger).root());
+        return readLocaleFromConfig(RuntimeConfigSource.load(dataDirectory, logger).root(), logger);
+    }
+
+    public static String defaultServerName() {
+        return packagedText(PackagedConfig.section(SERVER).get(SERVER_NAME), SERVER + "." + SERVER_NAME);
     }
 
     public static boolean updateChecksEnabled(Path dataDirectory, PluginLogger logger) {
         return loadUpdateCheckerConfig(RuntimeConfigSource.load(dataDirectory, logger).root(), logger).enabled;
     }
 
-    static String readLocaleFromConfig(Map<String, Object> config) {
-        if (config.containsKey("locale")) {
-            String locale = (String) config.get("locale");
-            if (locale != null && !locale.isEmpty()) {
-                return locale;
-            }
-        }
-        return "en_US";
+    static String readLocaleFromConfig(Map<String, Object> config, PluginLogger logger) {
+        String shipped = packagedText(PackagedConfig.root().get(LOCALE), LOCALE);
+        Object configured = config.get(LOCALE);
+        if (configured == null) return shipped;
+        if (configured instanceof String && !((String) configured).trim().isEmpty()) return ((String) configured).trim();
+        logger.warning(LOCALE + " in config.yml must be a locale name; using " + shipped + ".");
+        return shipped;
+    }
+
+    private static String packagedText(@Nullable Object value, String key) {
+        if (value instanceof String && !((String) value).trim().isEmpty()) return (String) value;
+        throw new IllegalStateException("The plugin jar's config.yml has no " + key);
+    }
+
+    private static boolean packagedSwitch(@Nullable Object value, String key) {
+        if (value instanceof Boolean) return (Boolean) value;
+        throw new IllegalStateException("The plugin jar's config.yml has no " + key);
     }
 
     static List<String> loadRedactedCommands(Map<String, Object> config, PluginLogger logger) {
@@ -119,15 +136,15 @@ public final class PluginConfiguration {
 
     @SuppressWarnings("unchecked")
     static UpdateCheckerConfig loadUpdateCheckerConfig(Map<String, Object> config, PluginLogger logger) {
-        boolean enabled = true;
+        boolean enabled = packagedSwitch(PackagedConfig.section(UPDATE_CHECKER).get(ENABLED), UPDATE_CHECKER + "." + ENABLED);
 
         try {
-            if (config.containsKey("update_checker")) {
-                Object updateCheckerNode = config.get("update_checker");
+            if (config.containsKey(UPDATE_CHECKER)) {
+                Object updateCheckerNode = config.get(UPDATE_CHECKER);
                 if (updateCheckerNode instanceof Map) {
                     Map<String, Object> updateChecker = (Map<String, Object>) updateCheckerNode;
 
-                    enabled = YamlValues.toBoolean(updateChecker.get("enabled"), enabled);
+                    enabled = YamlValues.toBoolean(updateChecker.get(ENABLED), enabled);
                 }
             }
         } catch (Exception e) {

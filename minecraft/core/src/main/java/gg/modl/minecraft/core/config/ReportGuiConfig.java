@@ -98,7 +98,6 @@ public class ReportGuiConfig {
         return value == null ? "null" : value.getClass().getSimpleName();
     }
 
-    @SuppressWarnings("unchecked")
     private static ReportSlotConfig parseSlotConfig(int slotNumber, Map<String, Object> data) {
         ReportSlotConfig config = new ReportSlotConfig();
         config.setSlotNumber(slotNumber);
@@ -108,23 +107,16 @@ public class ReportGuiConfig {
         if (data.containsKey("title")) config.setTitle(YamlValues.coerceString(data.get("title"), config.getTitle()));
         if (data.containsKey("chat-report")) config.setChatReport(YamlValues.coerceBoolean(data.get("chat-report"), config.isChatReport()));
         if (data.containsKey("replay-capture")) config.setReplayCapture(YamlValues.coerceBoolean(data.get("replay-capture"), config.isReplayCapture()));
-        if (data.containsKey("description")) {
-            Object desc = data.get("description");
-            if (desc instanceof List) config.setDescription(new ArrayList<>((List<String>) desc));
-        }
+        if (data.containsKey("description")) config.setDescription(YamlValues.coerceStringList(data.get("description")));
 
         return config;
     }
 
-    @SuppressWarnings("unchecked")
     private static InfoConfig parseInfoConfig(Map<String, Object> data) {
         InfoConfig config = new InfoConfig();
         if (data.containsKey("item")) config.setItem(YamlValues.coerceString(data.get("item"), config.getItem()));
         if (data.containsKey("title")) config.setTitle(YamlValues.coerceString(data.get("title"), config.getTitle()));
-        if (data.containsKey("description")) {
-            Object desc = data.get("description");
-            if (desc instanceof List) config.setDescription(new ArrayList<>((List<String>) desc));
-        }
+        if (data.containsKey("description")) config.setDescription(YamlValues.coerceStringList(data.get("description")));
         return config;
     }
 

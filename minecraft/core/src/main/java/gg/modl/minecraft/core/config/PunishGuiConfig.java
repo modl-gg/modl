@@ -81,7 +81,6 @@ public class PunishGuiConfig {
         return config;
     }
 
-    @SuppressWarnings("unchecked")
     private static PunishSlotConfig parseSlotConfig(int slotNumber, Map<String, Object> data) {
         PunishSlotConfig config = new PunishSlotConfig();
         config.setSlotNumber(slotNumber);
@@ -96,10 +95,7 @@ public class PunishGuiConfig {
                 try { config.setOrdinal(Integer.parseInt((String) val)); } catch (NumberFormatException ignored) {}
             }
         }
-        if (data.containsKey("description")) {
-            Object desc = data.get("description");
-            if (desc instanceof List) config.setDescription(new ArrayList<>((List<String>) desc));
-        }
+        if (data.containsKey("description")) config.setDescription(YamlValues.coerceStringList(data.get("description")));
 
         return config;
     }

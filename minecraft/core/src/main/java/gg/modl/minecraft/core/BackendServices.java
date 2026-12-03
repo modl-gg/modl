@@ -120,18 +120,16 @@ public final class BackendServices {
 
         core.loadServerState(syncService);
 
-        this.loginService = new LoginService(core.getLocaleManager(), syncService, core.getMaintenanceService(),
-                core.getCache(), core.getPunishmentMessageService(),
+        this.loginService = new LoginService(core.getLocaleManager(), syncService, core.getCache(),core.getPunishmentMessageService(),
                 new BanEnforcementAcknowledger(httpClientHolder, logger, core.isDebugMode()),
                 new PlayerNotificationMapper(logger));
         this.loginFlow = new LoginFlow(httpClientHolder, core.getLoginCache(), loginService, core.getLoginSkins(),
-                core.getForwardedAddressNotice(), new InvalidNameNotice(logger), serverInstanceId,
-                LoginBudget.SECONDS);
+                core.getForwardedAddressNotice(), new InvalidNameNotice(logger), LoginBudget.SECONDS);
         this.playerSessionService = new PlayerSessionService(platform, core.getCache(), core.getLocaleManager(),
                 core.getStaff2faService(), syncService, httpClientHolder, core.getLoginCache(),
-                core.getChatMessageCache(), core.getModeration(), core.getCachedProfileRegistry(), serverInstanceId);
+                core.getModeration(), core.getCachedProfileRegistry(), loginService, core.getPluginServices());
         this.serverSwitchService = new ServerSwitchService(httpClientHolder, core.getCache(), core.getLocaleManager(),
-                platform, serverInstanceId);
+                platform);
     }
 
     public synchronized void onShutdown(String description, Runnable undo) {

@@ -9,6 +9,8 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.PosixFileAttributeView;
+import java.nio.file.attribute.PosixFilePermissions;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
@@ -16,6 +18,7 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 class ConfigUpdaterTest {
 
@@ -221,6 +224,21 @@ class ConfigUpdaterTest {
     }
 
     @Test
+    void anOwnerOnlyFileAndItsBackupStayOwnerOnlyAfterAnUpdate() throws IOException {
+        assumeTrue(Files.getFileStore(dataFolder).supportsFileAttributeView(PosixFileAttributeView.class));
+        write("config.yml", "locale: \"en_US\"\n");
+        Files.setPosixFilePermissions(dataFolder.resolve("config.yml"), PosixFilePermissions.fromString("rw-------"));
+
+        ConfigUpdate update = ConfigUpdater.update(CoreManagedConfigs.CONFIG, dataFolder, LOGGER);
+
+        assertTrue(update.isChanged());
+        assertEquals("rw-------",
+                PosixFilePermissions.toString(Files.getPosixFilePermissions(dataFolder.resolve("config.yml"))));
+        assertEquals("rw-------",
+                PosixFilePermissions.toString(Files.getPosixFilePermissions(dataFolder.resolve("config.yml.bak"))));
+    }
+
+    @Test
     void handlesWindowsLineEndings() throws IOException {
         write("config.yml", "locale: \"en_US\"\r\ndebug: true\r\n");
 
@@ -246,8 +264,7 @@ class ConfigUpdaterTest {
     void everyPackagedDefaultSurvivesARoundTrip() throws IOException {
         for (ManagedConfig config : new ManagedConfig[]{
                 CoreManagedConfigs.CONFIG, CoreManagedConfigs.CONNECTION,
-                CoreManagedConfigs.PUNISH_GUI, CoreManagedConfigs.REPORT_GUI,
-                CoreManagedConfigs.locale("en_US")}) {
+                CoreManagedConfigs.PUNISH_GUI, CoreManagedConfigs.REPORT_GUI}) {
             ConfigUpdater.update(config, dataFolder, LOGGER);
             ConfigUpdate second = ConfigUpdater.update(config, dataFolder, LOGGER);
             assertFalse(second.isChanged(), config.getFileName() + " was changed on a second pass");
@@ -274,6 +291,30 @@ class ConfigUpdaterTest {
 
         assertFalse(update.isChanged());
         assertEquals(original, read("config.yml"));
+    }
+
+    @Test
+    void repeatedWordsInsideABlockScalarAreNotDuplicateKeys() throws IOException {
+        write("config.yml", "locale: \"en_US\"\nmy_notes: |-\n  Note: first\n\n  Note: second\nserver:\n  name: \"Mine\"\n");
+
+        ConfigUpdate update = ConfigUpdater.update(CoreManagedConfigs.CONFIG, dataFolder, LOGGER);
+
+        assertTrue(update.getAddedPaths().contains("debug"));
+        assertTrue(update.getAddedPaths().contains("server.query_mojang"));
+        Map<?, ?> loaded = new Yaml().load(read("config.yml"));
+        assertEquals("Note: first\n\nNote: second", loaded.get("my_notes"));
+        assertEquals(false, valueAt("config.yml", "server", "query_mojang"));
+    }
+
+    @Test
+    void fieldsSharedByListItemsAreNotDuplicateKeys() throws IOException {
+        write("config.yml", "locale: \"en_US\"\nmy_servers:\n  - name: \"a\"\n    port: 1\n  - name: \"b\"\n    port: 2\n");
+
+        ConfigUpdate update = ConfigUpdater.update(CoreManagedConfigs.CONFIG, dataFolder, LOGGER);
+
+        assertTrue(update.getAddedPaths().contains("debug"));
+        Map<?, ?> loaded = new Yaml().load(read("config.yml"));
+        assertEquals(2, ((List<?>) loaded.get("my_servers")).size());
     }
 
     @Test
@@ -350,8 +391,7 @@ class ConfigUpdaterTest {
     }
 
     private static List<ManagedConfig> shippedConfigs() {
-        return Arrays.asList(CoreManagedConfigs.CONFIG, CoreManagedConfigs.CONNECTION,
-                CoreManagedConfigs.locale("en_US"), CoreManagedConfigs.locale("de_DE"));
+        return Arrays.asList(CoreManagedConfigs.CONFIG, CoreManagedConfigs.CONNECTION);
     }
 
     private static Map<Object, Object> packagedDefaults(ManagedConfig config) throws IOException {

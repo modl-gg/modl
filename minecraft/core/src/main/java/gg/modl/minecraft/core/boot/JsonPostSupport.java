@@ -1,6 +1,7 @@
 package gg.modl.minecraft.core.boot;
 
 import gg.modl.minecraft.core.connection.BackendConnections;
+import gg.modl.minecraft.core.connection.BackendRedirects;
 import gg.modl.minecraft.core.util.HttpBodies;
 import gg.modl.update.CompatibilityHeaders;
 
@@ -13,7 +14,6 @@ import java.util.Optional;
 
 final class JsonPostSupport {
     private static final int FIRST_SUCCESS_STATUS = 200;
-    private static final int FIRST_REDIRECT_STATUS = 300;
     private static final int FIRST_ERROR_STATUS = 400;
 
     private JsonPostSupport() {}
@@ -39,7 +39,9 @@ final class JsonPostSupport {
                 if (refusal.isPresent()) throw refusal.get();
                 throw HttpStatusException.withBody(status, HttpBodies.readQuietly(connection, status));
             }
-            if (status >= FIRST_REDIRECT_STATUS) throw HttpStatusException.redirect(status, connection.getHeaderField("Location"));
+            if (BackendRedirects.isRedirect(status)) {
+                throw HttpStatusException.redirect(status, connection.getHeaderField(BackendRedirects.LOCATION_HEADER));
+            }
             InputStream stream = connection.getInputStream();
             if (stream == null) throw new IOException("Server returned HTTP " + status + " with no response body");
             return new JsonResponse(HttpBodies.read(stream), connection.getHeaderField(CompatibilityHeaders.SERVER_VERSION));

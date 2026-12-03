@@ -2,6 +2,8 @@ package gg.modl.minecraft.core.util;
 
 import org.jspecify.annotations.Nullable;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 
 public final class YamlValues {
@@ -61,6 +63,15 @@ public final class YamlValues {
 
     public static String coerceString(@Nullable Object value, String fallback) {
         return value == null ? fallback : String.valueOf(value);
+    }
+
+    public static List<String> coerceStringList(@Nullable Object value) {
+        List<String> lines = new ArrayList<>();
+        if (!(value instanceof List<?>)) return lines;
+        for (Object element : (List<?>) value) {
+            lines.add(coerceString(element, ""));
+        }
+        return lines;
     }
 
     public static boolean coerceBoolean(@Nullable Object value, boolean fallback) {

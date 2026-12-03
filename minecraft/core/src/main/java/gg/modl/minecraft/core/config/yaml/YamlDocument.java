@@ -8,10 +8,13 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.Deque;
 import java.util.List;
+import java.util.regex.Pattern;
 
 public final class YamlDocument {
     private static final String WINDOWS_LINE_ENDING = "\r\n";
     private static final String UNIX_LINE_ENDING = "\n";
+    private static final int NO_OPAQUE_SCOPE = -1;
+    private static final Pattern BLOCK_SCALAR_HEADER = Pattern.compile("[|>]([1-9][+-]?|[+-][1-9]?)?(\\s+#.*)?");
 
     private final List<String> lines;
     private final String lineEnding;
@@ -141,13 +144,22 @@ public final class YamlDocument {
 
     private void build() {
         Deque<YamlEntry> open = new ArrayDeque<>();
+        int opaqueAboveIndent = NO_OPAQUE_SCOPE;
         for (int i = 0; i < lines.size(); i++) {
             String line = lines.get(i);
             if (isBlank(line) || isComment(line)) continue;
 
             int indent = indentOf(line);
+            if (opaqueAboveIndent != NO_OPAQUE_SCOPE && indent > opaqueAboveIndent) continue;
+            opaqueAboveIndent = NO_OPAQUE_SCOPE;
+
+            if (line.trim().startsWith("-")) {
+                opaqueAboveIndent = indent;
+                continue;
+            }
             String key = keyOf(line);
             if (key == null) continue;
+            if (opensBlockScalar(line)) opaqueAboveIndent = indent;
 
             int blockStart = commentStart(i);
             while (!open.isEmpty() && open.peek().getIndent() >= indent) {
@@ -183,6 +195,13 @@ public final class YamlDocument {
         int start = keyLine;
         while (start > 0 && isComment(lines.get(start - 1))) start--;
         return start;
+    }
+
+    private static boolean opensBlockScalar(String line) {
+        String trimmed = line.trim();
+        int separator = separatorOffset(trimmed);
+        if (separator < 0) return false;
+        return BLOCK_SCALAR_HEADER.matcher(trimmed.substring(separator + 1).trim()).matches();
     }
 
     private static @Nullable String keyOf(String line) {

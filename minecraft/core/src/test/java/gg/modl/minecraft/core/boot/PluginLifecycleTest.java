@@ -33,6 +33,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Supplier;
 
@@ -48,6 +49,9 @@ class PluginLifecycleTest {
     private static final StartupRequest REQUEST = new StartupRequest(PluginInfo.VERSION, "SPIGOT", "1.21.11", 20);
     private static final String STARTUP_JSON = "{\"panelUrl\":\"https://panel.example.test\",\"serverInstanceId\":\"srv-1\","
             + "\"modlVersion\":\"" + PluginInfo.VERSION + "\"}";
+    private static final String INCOMPATIBLE_STARTUP_JSON = "{\"panelUrl\":\"https://panel.example.test\","
+            + "\"serverInstanceId\":\"srv-1\",\"modlVersion\":\"9.0.0\"}";
+    private static final long TEST_MISMATCH_RETRY_MILLIS = 50;
 
     @TempDir
     Path dataFolder;
@@ -56,6 +60,7 @@ class PluginLifecycleTest {
     private final FakeHost host = new FakeHost();
     private final AtomicInteger failuresBeforeSuccess = new AtomicInteger();
     private final AtomicInteger startupRequests = new AtomicInteger();
+    private volatile String startupJson = STARTUP_JSON;
     private HttpServer backend;
     private PluginLifecycle lifecycle;
 
@@ -66,7 +71,7 @@ class PluginLifecycleTest {
             exchange.getRequestBody().readAllBytes();
             startupRequests.incrementAndGet();
             boolean fail = failuresBeforeSuccess.getAndDecrement() > 0;
-            byte[] body = (fail ? "{\"error\":\"unavailable\"}" : STARTUP_JSON).getBytes(StandardCharsets.UTF_8);
+            byte[] body = (fail ? "{\"error\":\"unavailable\"}" : startupJson).getBytes(StandardCharsets.UTF_8);
             exchange.sendResponseHeaders(fail ? 503 : 200, body.length);
             try (OutputStream output = exchange.getResponseBody()) {
                 output.write(body);
@@ -114,6 +119,82 @@ class PluginLifecycleTest {
 
         assertEquals(CoreState.INCOMPATIBLE, lifecycle.availability().state());
         assertFalse(host.gate.isOpen());
+    }
+
+    @Test
+    void aStartupRefusalRefusesCommandsAndLoginsAsIncompatibleUntilTheServerAcceptsThePlugin() throws Exception {
+        startupJson = INCOMPATIBLE_STARTUP_JSON;
+        RecordingBootstrap bootstrap = new RecordingBootstrap();
+        lifecycle = remoteLifecycle(this::reachableSource);
+
+        lifecycle.enable(REQUEST, bootstrap);
+
+        awaitState(CoreState.INCOMPATIBLE);
+        assertEquals("api_errors.version_mismatch", lifecycle.availability().state().refusalMessageKey());
+        assertFalse(host.gate.isOpen());
+        assertTrue(host.gate.deniedMessage().contains("being updated"), host.gate.deniedMessage());
+        assertTrue(bootstrap.sessions.isEmpty());
+
+        startupJson = STARTUP_JSON;
+
+        awaitCoreStart(bootstrap);
+        assertEquals(CoreState.RUNNING, lifecycle.availability().state());
+        assertTrue(host.gate.isOpen());
+    }
+
+    @Test
+    void anUnreachableServerAfterAStartupRefusalReturnsToStarting() throws Exception {
+        startupJson = INCOMPATIBLE_STARTUP_JSON;
+        lifecycle = remoteLifecycle(this::reachableSource);
+        lifecycle.enable(REQUEST, new RecordingBootstrap());
+        awaitState(CoreState.INCOMPATIBLE);
+
+        failuresBeforeSuccess.set(Integer.MAX_VALUE);
+
+        awaitState(CoreState.STARTING);
+        assertFalse(host.gate.isOpen());
+        assertTrue(host.gate.deniedMessage().contains("Connection to panel failed"), host.gate.deniedMessage());
+    }
+
+    @Test
+    void shutdownStopsTheCoreWithoutHoldingTheLifecycleLock() throws Exception {
+        AtomicBoolean answeredWhileStopping = new AtomicBoolean();
+        RecordingBootstrap bootstrap = RecordingBootstrap.stoppingWith(
+                () -> answeredWhileStopping.set(lifecycleAnswersFromAnotherThread()));
+        lifecycle = remoteLifecycle(this::reachableSource);
+        lifecycle.enable(REQUEST, bootstrap);
+        awaitCoreStart(bootstrap);
+
+        lifecycle.shutdown();
+
+        assertTrue(answeredWhileStopping.get());
+        assertEquals(1, bootstrap.stops.get());
+        assertEquals(CoreState.UNAVAILABLE, lifecycle.availability().state());
+    }
+
+    private boolean lifecycleAnswersFromAnotherThread() {
+        PluginLifecycle stopping = lifecycle;
+        CountDownLatch answered = new CountDownLatch(1);
+        Thread caller = new Thread(() -> {
+            stopping.config();
+            answered.countDown();
+        }, "modl-lifecycle-caller");
+        caller.setDaemon(true);
+        caller.start();
+        try {
+            return answered.await(2, TimeUnit.SECONDS);
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            return false;
+        }
+    }
+
+    private void awaitState(CoreState expected) throws InterruptedException {
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(WAIT_SECONDS);
+        while (lifecycle.availability().state() != expected && System.nanoTime() < deadline) {
+            TimeUnit.MILLISECONDS.sleep(20);
+        }
+        assertEquals(expected, lifecycle.availability().state());
     }
 
     @Test
@@ -402,7 +483,8 @@ class PluginLifecycleTest {
 
     private PluginLifecycle remoteLifecycle(Supplier<BackendSource> source) throws IOException {
         writeRemoteConfig();
-        PluginLifecycle remote = new PluginLifecycle(host, loader(), config -> source.get(), failures -> 0);
+        PluginLifecycle remote = new PluginLifecycle(host, loader(), config -> source.get(), failures -> 0,
+                TEST_MISMATCH_RETRY_MILLIS);
         remote.load(() -> { });
         return remote;
     }

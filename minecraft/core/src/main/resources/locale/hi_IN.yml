@@ -8,14 +8,10 @@ messages:
   success: "&a{type} भेजा गया।"
   created: "&a{type} बनाया गया।"
   ticket_id: "&7टिकट ID: &f{ticketId}"
-  view_ticket: "&7अपना टिकट देखें: &b{url}"
-  complete_form: "&7अपना {type} पूरा करें: &b{url}"
-  form_title_note: "&7भेजने से पहले आप फ़ॉर्म में '&f{title}&7' शीर्षक बदल सकते हैं।"
   failed_submit: "&c{type} भेजने में विफल: {error}"
   failed_create: "&c{type} बनाने में विफल: {error}"
   try_again: "&cकृपया बाद में फिर कोशिश करें या सीधे स्टाफ से संपर्क करें।"
   unknown_error: "अज्ञात त्रुटि"
-  no_details: "कोई अतिरिक्त जानकारी नहीं दी गई"
   no_chat_logs_available: "&c{player} के पास रिपोर्ट करने के लिए कोई हाल का चैट संदेश नहीं है।"
   view_ticket_label: "अपना टिकट देखें"
   complete_form_label: "अपना {type} पूरा करें"
@@ -25,6 +21,7 @@ messages:
   claiming_ticket: "&eटिकट &f{ticketId}&e आपके अकाउंट से लिंक किया जा रहा है..."
   ticket_claimed_success: "&aटिकट &f{ticketId}&a आपके अकाउंट से लिंक हो गया।"
   ticket_claim_failed: "&cटिकट लिंक करने में विफल: {error}"
+  ticket_claim_cooldown: "&cदूसरा टिकट लिंक करने से पहले {seconds}s इंतज़ार करें।"
   ticket_cooldown: "&cइस प्रकार का दूसरा टिकट खोलने से पहले आपको {seconds}s इंतज़ार करना होगा।"
   report_gui_title: "&f{player} की रिपोर्ट करें"
   report_skull_chat_log:
@@ -71,7 +68,6 @@ messages:
   report_close: "&cबंद करें"
   report_close_lore: []
   report_details_prompt: "{player} के खिलाफ़ अपनी रिपोर्ट के लिए अतिरिक्त जानकारी दर्ज करें:"
-  report_submitted: "&aरिपोर्ट भेज दी गई।"
   # Ticket kinds shown as {type} in ticket messages: "name" starts a sentence, "inline" appears mid-sentence
   ticket_types:
     report:
@@ -95,7 +91,6 @@ general:
   local_console_only: "&cयह कमांड इसी सर्वर के कंसोल में चलाएँ।"
   no_permission: "&cआपके पास यह कमांड इस्तेमाल करने की अनुमति नहीं है।"
   no_permission_punishment: "&cआपके पास '{type}' सज़ाएँ देने की अनुमति नहीं है।"
-  no_permission_reload: "&cआपके पास सज़ा डेटा रीलोड करने की अनुमति नहीं है।"
   invalid_syntax: "&cगलत कमांड सिंटैक्स। कृपया कमांड का सही उपयोग देखें।"
   gui_requires_player: "&cयह कमांड एक GUI खोलता है और इसे केवल खिलाड़ी ही चला सकता है। टेक्स्ट आउटपुट के लिए &f-p &cइस्तेमाल करें।"
   gui_unavailable: "&cइस प्रॉक्सी पर GUI मेन्यू उपलब्ध नहीं हैं।"
@@ -108,18 +103,13 @@ general:
   never: "कभी नहीं"
   permanent: "स्थायी"
   loading: "लोड हो रहा है..."
-  no_reason: "कोई कारण नहीं"
   console: "कंसोल"
   player_not_found: "&cखिलाड़ी नहीं मिला।"
   punishment_error: "&cसज़ा बनाने में त्रुटि: {error}"
   punishment_types_not_loaded: "&cसज़ा के प्रकार लोड नहीं हुए। &f/modl reload&c आज़माएँ या किसी एडमिन से संपर्क करें।"
   invalid_punishment_type: "&cअमान्य सज़ा प्रकार। उपलब्ध प्रकार: {types}"
-  invalid_duration: "&cअमान्य अवधि फ़ॉर्मेट। उदाहरण: 1d, 2h, 30m, 1w"
-  cannot_punish_self: "&cआप खुद को सज़ा नहीं दे सकते।"
-  target_immune: "&cआप {target} को सज़ा नहीं दे सकते क्योंकि उनके पास इम्युनिटी है।"
 
   punishment_issued: "&a&f{target}&a पर {type} जारी किया गया।"
-  punishment_issued_duration: "&a&f{target}&a पर {type} जारी किया गया ({duration})।"
 
   reloading: "&eरीलोड हो रहा है..."
   reload_success: "&aरीलोड पूरा हुआ।"
@@ -180,6 +170,8 @@ punishment_words:
   # {temp}, as in "You have been {temp} banned"
   temporarily: "अस्थायी रूप से"
   permanently: "स्थायी रूप से"
+  # {target} in messages shown to the punished player
+  you: "आप"
   # Expiry texts of timed punishments; {type} is type_ban, type_mute or type_punishment
   will_expire: "\n&7इस {type} की समाप्ति &f{duration}&7 में होगी।"
   duration_formatted: "\n&7इस {type} की समाप्ति {duration} में होगी"
@@ -365,8 +357,6 @@ punishment_types:
 
 notification:
   ticket_reply: "&6[टिकट] &f{message}"
-  ticket_reply_with_link: "&6[टिकट] &f{message} &b[देखने के लिए क्लिक करें]"
-  ticket_click_action: "&7टिकट {ticketId} देखने के लिए क्लिक करें"
   ticket_prefix: "[टिकट] "
 
 iammuted:
@@ -387,12 +377,8 @@ player_lookup:
   uuid: "&7UUID: &f{uuid}"
   currently_banned: "&7अभी बैन: {status}"
   currently_muted: "&7अभी म्यूट: {status}"
-  staff_notes_label: "&7स्टाफ नोट्स:"
-  staff_note_format: "  &8• &f{text} &7- {issuer}"
-  no_staff_notes: "  &8कोई स्टाफ नोट नहीं"
   total_punishments: "&7कुल सज़ाएँ: &f{count}"
   linked_accounts_label: "&7लिंक्ड अकाउंट:"
-  linked_account_format: "  &8• &f{username}{status}"
   linked_account_more: "  &8... और {count} अन्य"
   no_linked_accounts: "  &8कोई लिंक्ड अकाउंट नहीं"
   total_tickets: "&7कुल टिकट: &f{count}"
@@ -495,7 +481,6 @@ print:
 
 punishment_commands:
   invalid_severity: "&cअमान्य सिवियरिटी। मान्य सिवियरिटी: lenient, regular, severe"
-  warning_message: "&c{username} को {punishment_type} किया गया है।"
 
 api_errors:
   panel_unavailable: "&cअभी पैनल तक नहीं पहुँचा जा सकता; थोड़ी देर में फिर कोशिश करें।"
@@ -515,11 +500,8 @@ pardon:
   already_pardoned_id: "&7सज़ा &e#{id}&7 पहले से निष्क्रिय है या माफ़ की जा चुकी है।"
   no_active_punishment: "&7{player} के पास माफ़ करने के लिए कोई सक्रिय {type} नहीं है।"
   error: "&cमाफ़ करने में विफल: {error}"
-  error_player: "&c{player} का {type} माफ़ करने में विफल: {error}"
   error_wrong_type_ban: "&cसज़ा &e#{id}&c एक बैन नहीं है। किसी भी प्रकार की सज़ा माफ़ करने के लिए &e/pardon {id}&c इस्तेमाल करें।"
   error_wrong_type_mute: "&cसज़ा &e#{id}&c एक म्यूट नहीं है। किसी भी प्रकार की सज़ा माफ़ करने के लिए &e/pardon {id}&c इस्तेमाल करें।"
-  staff_notification_id: "&7&o[{issuer}: सज़ा #{id}&7&o माफ़ की]"
-  staff_notification_player: "&7&o[{issuer}: {player} का {type}&7&o माफ़ किया]"
 
 warn:
   player_message: "&c&lआपको {issuer} से चेतावनी मिली है।\n&fकारण: &7{reason}"
@@ -558,6 +540,7 @@ menus:
       chat: "चैट"
     report_status_open: "&aखुली"
     report_status_closed: "&cबंद"
+    report_status_unfinished: "&eअधूरा"
     enabled: "&aचालू"
     disabled: "&cबंद"
     no_permission: "&cअनुमति नहीं"
@@ -867,6 +850,7 @@ menus:
       cancelled: "&7अवधि बदलना रद्द किया गया।"
     linked_tickets:
       name: "&6लिंक्ड टिकट"
+      name_locked: "&7लिंक्ड टिकट"
       none: "&8(कोई लिंक्ड टिकट नहीं)"
       header: "&7लिंक्ड टिकट ({count}):"
       entry: "&f- {ticket}"
@@ -940,6 +924,8 @@ menus:
       - "&7लोड करने में विफल"
     click_to_issue: "&eसज़ा जारी करने के लिए क्लिक करें"
     click_to_select_severity: "&eसिवियरिटी चुनने के लिए क्लिक करें"
+    social_offender_level: "&fसामाजिक अपराधी स्तर: {status}"
+    gameplay_offender_level: "&fगेमप्ले अपराधी स्तर: {status}"
     no_permission_lore:
       - "&cअनुमति नहीं"
     type_not_found: "&cसज़ा प्रकार नहीं मिला"
@@ -1013,7 +999,6 @@ menus:
     already_current: "&7यह पहले से {player} की वर्तमान भूमिका है।"
     applying: "&e{player} को भूमिका &a{role}&e दी जा रही है..."
     updated: "&aभूमिका अपडेट हो गई।"
-    update_failed: "&cभूमिका अपडेट करने में विफल: {error}"
 
   roles:
     no_permission_lore:
@@ -1065,7 +1050,6 @@ help:
   header: "&a&lmodl &av{version} &f- &eकमांड सूची"
   entry: "&f/{command} &7- {description}"
   footer: "&eपेज {page}/{total_pages}। अगले पेज के लिए &a/modl help {next_page}&e इस्तेमाल करें।"
-  no_more_pages: "&7और पेज नहीं हैं।"
   version_header: "&a&lmodl&a v{version}&f - &eमॉडरेशन और सहायता प्रबंधन प्रणाली"
   version_footer: "&7GNU AGPLv3 मुक्त सॉफ़्टवेयर। कमांड की जानकारी के लिए /modl help का उपयोग करें।"
   player_commands:
@@ -1149,8 +1133,8 @@ help:
       usage: "modl reload"
       description: "कॉन्फ़िगरेशन रीलोड करें"
     modl_import:
-      usage: "modl import"
-      description: "LiteBans से आयात करें (केवल कंसोल)"
+      usage: "modl import [स्रोत]"
+      description: "दूसरे प्लगइन से सज़ाएँ आयात करें (केवल कंसोल)"
     modl_status:
       usage: "modl status"
       description: "सुरक्षित रूप से साझा करने योग्य सपोर्ट रिपोर्ट दिखाएँ (केवल कंसोल)"
@@ -1164,8 +1148,6 @@ staff_chat:
   feature_disabled: "&cइस सर्वर पर स्टाफ चैट चालू नहीं है।"
   already_normal: "&cआप पहले से लोकल चैट मोड में हैं।"
   mode_lost: "&cआप अब स्टाफ चैट का उपयोग नहीं कर सकते, इसलिए आप लोकल चैट में वापस आ गए हैं। आपका मैसेज नहीं भेजा गया।"
-  format: "&b[STAFF] &e{panel-name}&f: {message}"
-  local_chat_enabled: "&eस्टाफ चैट &cबंद&e। मैसेज डिफ़ॉल्ट रूप से लोकल चैट में जाएँगे।"
 
 chat_management:
   chat_toggled_on: "&7&o[{staff}: चैट चालू की]"
@@ -1176,8 +1158,6 @@ chat_management:
   slow_mode_disabled: "&7&o[{staff}: स्लो मोड बंद किया]"
   slow_mode_wait: "&cदोबारा चैट करने से पहले कृपया {seconds} सेकंड इंतज़ार करें।"
   invalid_seconds: "&cकृपया सेकंड की मान्य संख्या दर्ज करें।"
-  usage_toggle: "&fउपयोग: &a/chat &ftoggle"
-  usage_clear: "&fउपयोग: &a/chat &fclear"
   usage_slow: "&fउपयोग: &a/chat &fslow <सेकंड|off>"
   help:
     header: "&eचैट कमांड:"
@@ -1191,14 +1171,11 @@ staff_notifications:
   verified: "&7&o[{staff}: सत्यापित]"
   leave: "&7&o[{staff}: चले गए]"
   switch: "&7&o[{staff}: {server} से जुड़े]"
-  generic: "&7&o[{message}]"
   click_to_target: "{player} को टारगेट करने के लिए क्लिक करें"
 
 staff_2fa:
   not_verified: "&cस्टाफ कमांड इस्तेमाल करने से पहले आपको अपनी पहचान सत्यापित करनी होगी। &f/verify &cइस्तेमाल करें"
-  verify_prompt: "&aसत्यापित करने के लिए लिंक पर क्लिक करें: &f{url}"
   verify_success: "&aपहचान सत्यापित हो गई।"
-  verify_error: "&cसत्यापन लिंक बनाने में विफल। कृपया फिर कोशिश करें।"
   auto_verified: "&aविश्वसनीय IP से अपने आप सत्यापित।"
 
 verify:
@@ -1210,12 +1187,13 @@ verify:
   click_here: "सत्यापित करने के लिए यहाँ क्लिक करें"
   click_here_hover: "सत्यापन पेज खोलने के लिए क्लिक करें"
   error: "&cसत्यापन लिंक बनाने में विफल। कृपया फिर कोशिश करें।"
+  no_address: "&cआपके कनेक्शन का पता अज्ञात है, इसलिए सत्यापन लिंक नहीं बनाया जा सकता।"
   footer: "&eयह लिंक जल्द ही समाप्त हो जाएगा।"
 
 panel_account:
   link_success: "&aआपका Minecraft अकाउंट अब आपके पैनल अकाउंट से लिंक हो गया है।"
   link_invalid_code: "&cयह कोड अमान्य है या इसकी समय-सीमा समाप्त हो गई है। पैनल में अकाउंट सेटिंग्स में जाकर नया कोड बनाएँ।"
-  link_already_linked: "&cयह Minecraft खाता पहले से किसी दूसरे पैनल खाते से जुड़ा है। पहले वहाँ से इसे अलग करें, फिर दोबारा प्रयास करें।"
+  link_already_linked: "&cयह Minecraft अकाउंट पहले से किसी दूसरे पैनल अकाउंट से जुड़ा है। पहले वहाँ से इसे अलग करें, फिर दोबारा प्रयास करें।"
   link_error: "&cअभी आपका अकाउंट लिंक नहीं हो सका। कृपया कुछ देर बाद फिर कोशिश करें।"
   login_offline_mode: "&cइन-गेम पैनल लॉगिन बंद है क्योंकि यह सर्वर खिलाड़ियों के अकाउंट सत्यापित नहीं करता।"
   login_not_linked: "&cआपका Minecraft अकाउंट किसी पैनल अकाउंट से लिंक नहीं है। पैनल में अकाउंट सेटिंग्स में जाकर एक कोड बनाएँ, फिर &e/modl link <कोड>&c चलाएँ।"
@@ -1225,28 +1203,17 @@ panel_account:
   login_link_hover: "एक बार इस्तेमाल होने वाला लिंक, {minutes} मिनट में समाप्त हो जाएगा"
   rate_limited: "&cआप यह बहुत बार कर रहे हैं। कृपया थोड़ा रुकें और फिर कोशिश करें।"
 
-maintenance:
-  enabled: "&7&o[{staff}: मेंटेनेंस चालू किया]"
-  disabled: "&7&o[{staff}: मेंटेनेंस बंद किया]"
-  already_enabled: "&cमेंटेनेंस मोड पहले से चालू है।"
-  already_disabled: "&cमेंटेनेंस मोड पहले से बंद है।"
-  status_enabled: "&eमेंटेनेंस मोड इस समय चालू है।"
-  status_disabled: "&eमेंटेनेंस मोड इस समय बंद है।"
-  login_denied: "&cसर्वर इस समय मेंटेनेंस में है। कृपया बाद में फिर कोशिश करें।"
-  kick_message: "&cसर्वर अब मेंटेनेंस मोड में है। कृपया बाद में फिर कोशिश करें।"
-  usage: "&fउपयोग: &a/maintenance&f <on|off>"
-
 freeze:
-  frozen_message: "&cआपको फ़्रीज़ कर दिया गया है। डिस्कनेक्ट न करें।"
   staff_notification_freeze: "&7&o[{staff}: {player} को फ़्रीज़ किया]"
   staff_notification_unfreeze: "&7&o[{staff}: {player} को अनफ़्रीज़ किया]"
   unfrozen: "&aआपको अनफ़्रीज़ कर दिया गया है।"
   logout_notification: "&c&l{player} फ़्रीज़ रहते हुए लॉग आउट हो गया।"
-  frozen_chat: "&b[FROZEN] &e{player}&f: {message}"
+  frozen_chat: "&b[फ़्रीज़] &e{player}&f: {message}"
   command_blocked: "&cफ़्रीज़ रहते हुए आप कमांड इस्तेमाल नहीं कर सकते।"
   target_offline: "&c{player} इस सर्वर पर ऑनलाइन नहीं है, इसलिए उन्हें फ़्रीज़ नहीं किया जा सकता।"
   not_enforced: "&e{player} फ़्रीज़ है, लेकिन उनका सर्वर अभी modl से जुड़ा नहीं है, इसलिए जुड़ने तक उनकी हलचल नहीं रुकेगी।"
   limit_reached: "&cअभी बहुत सारे खिलाड़ी फ़्रीज़ हैं।"
+  cannot_freeze_self: "&cआप खुद को फ़्रीज़ नहीं कर सकते।"
 
 intercept_chat:
   enabled: "&aनेटवर्क चैट इंटरसेप्शन चालू"
@@ -1254,7 +1221,7 @@ intercept_chat:
   format: "&8[G-{server}] &e{player}&f: {message}"
 
 intercept:
-  message: "&8[Intercept] &f{player}: &7{message}"
+  message: "&8[इंटरसेप्ट] &f{player}: &7{message}"
 
 chat_logs:
   header: ""

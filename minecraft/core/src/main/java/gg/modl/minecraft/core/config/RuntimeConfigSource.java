@@ -1,7 +1,6 @@
 package gg.modl.minecraft.core.config;
 
 import gg.modl.minecraft.core.util.PluginLogger;
-import org.jspecify.annotations.Nullable;
 import org.yaml.snakeyaml.Yaml;
 
 import java.io.InputStream;
@@ -13,18 +12,14 @@ import java.util.Map;
 
 public final class RuntimeConfigSource {
 
-    private final Path dataFolder;
-    private final PluginLogger logger;
     private final Map<String, Object> root;
 
-    private RuntimeConfigSource(Path dataFolder, PluginLogger logger, Map<String, Object> root) {
-        this.dataFolder = dataFolder;
-        this.logger = logger;
+    private RuntimeConfigSource(Map<String, Object> root) {
         this.root = immutableCopy(root);
     }
 
     public static RuntimeConfigSource load(Path dataFolder, PluginLogger logger) {
-        return new RuntimeConfigSource(dataFolder, logger, readConfigYml(dataFolder, logger));
+        return new RuntimeConfigSource(readConfigYml(dataFolder, logger));
     }
 
     public Map<String, Object> root() {
@@ -35,23 +30,6 @@ public final class RuntimeConfigSource {
         Object section = root.get(sectionName);
         if (section instanceof Map) return immutableStringKeyMap((Map<?, ?>) section);
         return Collections.emptyMap();
-    }
-
-    public Map<String, Object> section(String fileName, String sectionName) {
-        Map<String, Object> dedicated = readYamlFile(dataFolder.resolve(fileName), "Failed to load " + fileName + ": ");
-        if (dedicated != null) return dedicated;
-
-        Map<String, Object> section = rootSection(sectionName);
-        if (!section.isEmpty()) return section;
-        return Collections.emptyMap();
-    }
-
-    public Map<String, Object> dedicatedSection(String fileName, String sectionName) {
-        Map<String, Object> dedicated = readYamlFile(dataFolder.resolve(fileName), "Failed to load " + fileName + ": ");
-        if (dedicated == null) return Collections.emptyMap();
-        Object nested = dedicated.get(sectionName);
-        if (nested instanceof Map) return immutableStringKeyMap((Map<?, ?>) nested);
-        return dedicated;
     }
 
     @SuppressWarnings("unchecked")
@@ -67,20 +45,6 @@ public final class RuntimeConfigSource {
             logger.warning("Failed to read config.yml: " + e.getMessage());
             return Collections.emptyMap();
         }
-    }
-
-    @SuppressWarnings("unchecked")
-    private @Nullable Map<String, Object> readYamlFile(Path file, String warningPrefix) {
-        if (!Files.exists(file)) return null;
-
-        try (InputStream inputStream = Files.newInputStream(file)) {
-            Map<String, Object> data = new Yaml().load(inputStream);
-            if (data != null) return immutableCopy(data);
-        } catch (Exception e) {
-            logger.warning(warningPrefix + e.getMessage());
-        }
-
-        return null;
     }
 
     private static Map<String, Object> immutableStringKeyMap(Map<?, ?> source) {

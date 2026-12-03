@@ -12,10 +12,6 @@ public final class CoreManagedConfigs {
     private CoreManagedConfigs() {
     }
 
-    public static ManagedConfig locale(String localeCode) {
-        return ManagedConfig.of("locale/" + localeCode + ".yml", ConfigSchema.fixed());
-    }
-
     public static List<ManagedConfig> guiConfigs() {
         return Arrays.asList(PUNISH_GUI, REPORT_GUI);
     }

@@ -23,10 +23,6 @@ public interface ReplayService {
         return ReplayCaptureStatus.NO_ACTIVE_RECORDING;
     }
 
-    default boolean isReplayAvailable(UUID playerUuid) {
-        return getReplayStatus(playerUuid) == ReplayCaptureStatus.OK;
-    }
-
     default boolean shouldAttemptCapture(UUID playerUuid) {
         return getReplayStatus(playerUuid) != ReplayCaptureStatus.NO_SERVER_CONNECTED;
     }

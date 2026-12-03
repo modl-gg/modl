@@ -37,8 +37,12 @@ public final class StartupProgress {
     }
 
     public void reportPhase(String phase) {
+        if (EmbeddedUpdateContract.PHASE_STARTUP_HEARTBEAT.equals(phase)) {
+            advance();
+            return;
+        }
         updating = true;
-        stallTimeoutSeconds = backsUp(phase) ? BACKUP_STALL_TIMEOUT_SECONDS : UPDATE_STALL_TIMEOUT_SECONDS;
+        stallTimeoutSeconds = longDataPhase(phase) ? BACKUP_STALL_TIMEOUT_SECONDS : UPDATE_STALL_TIMEOUT_SECONDS;
         advance();
     }
 
@@ -63,7 +67,8 @@ public final class StartupProgress {
         return nanoClock.getAsLong();
     }
 
-    private static boolean backsUp(String phase) {
-        return UpdatePhase.BACKING_UP.name().equals(phase) || EmbeddedUpdateContract.PHASE_BACKUP_HEARTBEAT.equals(phase);
+    private static boolean longDataPhase(String phase) {
+        return UpdatePhase.BACKING_UP.name().equals(phase) || EmbeddedUpdateContract.PHASE_BACKUP_HEARTBEAT.equals(phase)
+            || EmbeddedUpdateContract.PHASE_RESTORE_HEARTBEAT.equals(phase);
     }
 }

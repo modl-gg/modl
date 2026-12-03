@@ -1,6 +1,5 @@
 package gg.modl.minecraft.core.command.error;
 
-import gg.modl.minecraft.core.util.TimeUtil;
 import revxrsal.commands.exception.CommandErrorException;
 import revxrsal.commands.exception.CooldownException;
 import revxrsal.commands.exception.EnumNotFoundException;
@@ -21,24 +20,28 @@ import revxrsal.commands.exception.UnknownCommandException;
 import revxrsal.commands.exception.UnknownParameterException;
 import revxrsal.commands.exception.ValueNotAllowedException;
 
-import java.text.NumberFormat;
+import java.text.DecimalFormat;
+import java.text.DecimalFormatSymbols;
+import java.util.Locale;
+import java.util.function.LongFunction;
 
 import static gg.modl.minecraft.core.util.Java8Collections.mapOf;
 
 final class StandardCommandErrors {
     private static final String LIST_SEPARATOR = ", ";
+    private static final String PLAIN_NUMBER = "0.##########";
 
     private StandardCommandErrors() {
     }
 
-    static void addTo(CommandErrorCatalog catalog) {
+    static void addTo(CommandErrorCatalog catalog, LongFunction<String> spanFormat) {
         addInputErrors(catalog);
         addValueErrors(catalog);
         addLimitErrors(catalog);
         catalog.explain(NoPermissionException.class, e -> CommandError.noPermission());
         catalog.explain(CommandErrorException.class, e -> CommandError.invalidSyntax());
         catalog.explain(CooldownException.class, e -> CommandError.of("cooldown",
-                mapOf("time", TimeUtil.formatTimeMillis(Math.max(1, e.getTimeLeftMillis())))));
+                mapOf("time", spanFormat.apply(Math.max(1, e.getTimeLeftMillis())))));
         catalog.explain(InvalidHelpPageException.class, e -> CommandError.of("invalid_help_page",
                 mapOf("page", String.valueOf(e.page()), "pages", String.valueOf(e.numberOfPages()))));
     }
@@ -97,6 +100,6 @@ final class StandardCommandErrors {
     }
 
     private static String format(Number number) {
-        return NumberFormat.getInstance().format(number);
+        return new DecimalFormat(PLAIN_NUMBER, DecimalFormatSymbols.getInstance(Locale.ROOT)).format(number);
     }
 }

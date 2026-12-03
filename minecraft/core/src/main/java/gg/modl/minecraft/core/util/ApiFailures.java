@@ -11,6 +11,7 @@ import static gg.modl.minecraft.core.util.Java8Collections.mapOf;
 public final class ApiFailures {
     public static final String SHORTENING_NEEDS_PARDON = "PUNISHMENT_SHORTENING_NEEDS_PARDON";
     public static final String SHORTENING_NEEDS_PARDON_KEY = "api_errors.shortening_needs_pardon";
+    public static final String PUNISHMENT_TYPE_MISMATCH = "PUNISHMENT_TYPE_MISMATCH";
     public static final String DATABASE_MOVING = "DATABASE_MOVING";
     public static final String DATABASE_MOVING_KEY = "api_errors.database_moving";
     public static final String PANEL_UNAVAILABLE_KEY = "api_errors.panel_unavailable";

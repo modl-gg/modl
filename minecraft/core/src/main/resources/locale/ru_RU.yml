@@ -8,14 +8,10 @@ messages:
   success: "&aОтправлено: {type}."
   created: "&aСоздано: {type}."
   ticket_id: "&7ID тикета: &f{ticketId}"
-  view_ticket: "&7Посмотреть ваш тикет: &b{url}"
-  complete_form: "&7Заполните форму ({type}): &b{url}"
-  form_title_note: "&7Вы можете изменить заголовок '&f{title}&7' в форме перед отправкой."
   failed_submit: "&cНе удалось отправить ({type}): {error}"
   failed_create: "&cНе удалось создать ({type}): {error}"
   try_again: "&cПопробуйте позже или обратитесь к персоналу напрямую."
   unknown_error: "Неизвестная ошибка"
-  no_details: "Дополнительные подробности не указаны"
   no_chat_logs_available: "&cУ {player} нет недавних сообщений в чате для жалобы."
   view_ticket_label: "Посмотреть ваш тикет"
   complete_form_label: "Заполните форму ({type})"
@@ -25,6 +21,7 @@ messages:
   claiming_ticket: "&eПривязка тикета &f{ticketId}&e к вашему аккаунту..."
   ticket_claimed_success: "&aТикет &f{ticketId}&a привязан к вашему аккаунту."
   ticket_claim_failed: "&cНе удалось привязать тикет: {error}"
+  ticket_claim_cooldown: "&cПодождите {seconds} с, прежде чем привязывать ещё один тикет."
   ticket_cooldown: "&cПодождите {seconds} с, прежде чем открывать ещё один тикет этого типа."
   report_gui_title: "&fЖалоба на {player}"
   report_skull_chat_log:
@@ -71,7 +68,6 @@ messages:
   report_close: "&cЗакрыть"
   report_close_lore: []
   report_details_prompt: "Введите дополнительные подробности для вашей жалобы на игрока {player}:"
-  report_submitted: "&aЖалоба отправлена."
   # Ticket kinds shown as {type} in ticket messages: "name" starts a sentence, "inline" appears mid-sentence
   ticket_types:
     report:
@@ -95,7 +91,6 @@ general:
   local_console_only: "&cВыполните эту команду в консоли самого этого сервера."
   no_permission: "&cУ вас нет прав на использование этой команды."
   no_permission_punishment: "&cУ вас нет прав на выдачу наказаний типа '{type}'."
-  no_permission_reload: "&cУ вас нет прав на перезагрузку данных о наказаниях."
   invalid_syntax: "&cНеверный синтаксис команды. Проверьте правильность ввода."
   gui_requires_player: "&cЭта команда открывает меню и может быть выполнена только игроком. Используйте &f-p &cдля вывода текстом."
   gui_unavailable: "&cМеню недоступны на этом прокси-сервере."
@@ -108,18 +103,13 @@ general:
   never: "Никогда"
   permanent: "Навсегда"
   loading: "Загрузка..."
-  no_reason: "Без причины"
   console: "Консоль"
   player_not_found: "&cИгрок не найден."
   punishment_error: "&cОшибка при создании наказания: {error}"
   punishment_types_not_loaded: "&cТипы наказаний не загружены. Попробуйте &f/modl reload&c или обратитесь к администратору."
   invalid_punishment_type: "&cНеверный тип наказания. Доступные типы: {types}"
-  invalid_duration: "&cНеверный формат длительности. Примеры: 1d, 2h, 30m, 1w"
-  cannot_punish_self: "&cВы не можете наказать самого себя."
-  target_immune: "&cВы не можете наказать игрока {target}, так как у него есть иммунитет."
 
   punishment_issued: "&aНаказание {type} выдано игроку &f{target}&a."
-  punishment_issued_duration: "&aНаказание {type} выдано игроку &f{target}&a ({duration})."
 
   reloading: "&eПерезагрузка..."
   reload_success: "&aПерезагрузка завершена."
@@ -180,6 +170,8 @@ punishment_words:
   # {temp}, as in "You have been {temp} banned"
   temporarily: "временно"
   permanently: "навсегда"
+  # {target} in messages shown to the punished player
+  you: "Вы"
   # Expiry texts of timed punishments; {type} is type_ban, type_mute or type_punishment
   will_expire: "\n&7Срок действия ({type}) истечёт через &f{duration}&7."
   duration_formatted: "\n&7Срок действия ({type}) истечёт через {duration}"
@@ -365,8 +357,6 @@ punishment_types:
 
 notification:
   ticket_reply: "&6[Тикет] &f{message}"
-  ticket_reply_with_link: "&6[Тикет] &f{message} &b[Нажмите, чтобы посмотреть]"
-  ticket_click_action: "&7Нажмите, чтобы посмотреть тикет {ticketId}"
   ticket_prefix: "[Тикет] "
 
 iammuted:
@@ -387,12 +377,8 @@ player_lookup:
   uuid: "&7UUID: &f{uuid}"
   currently_banned: "&7Сейчас забанен: {status}"
   currently_muted: "&7Сейчас замучен: {status}"
-  staff_notes_label: "&7Заметки персонала:"
-  staff_note_format: "  &8• &f{text} &7- {issuer}"
-  no_staff_notes: "  &8Заметок персонала нет"
   total_punishments: "&7Всего наказаний: &f{count}"
   linked_accounts_label: "&7Связанные аккаунты:"
-  linked_account_format: "  &8• &f{username}{status}"
   linked_account_more: "  &8... и ещё {count}"
   no_linked_accounts: "  &8Связанных аккаунтов нет"
   total_tickets: "&7Всего тикетов: &f{count}"
@@ -495,7 +481,6 @@ print:
 
 punishment_commands:
   invalid_severity: "&cНеверная степень тяжести. Допустимые значения: lenient, regular, severe"
-  warning_message: "&c{username} получил наказание: {punishment_type}."
 
 api_errors:
   panel_unavailable: "&cСейчас панель недоступна; попробуйте чуть позже."
@@ -515,11 +500,8 @@ pardon:
   already_pardoned_id: "&7Наказание &e#{id}&7 уже неактивно или было снято."
   no_active_punishment: "&7У игрока {player} нет активного наказания типа {type} для снятия."
   error: "&cНе удалось снять наказание: {error}"
-  error_player: "&cНе удалось снять наказание ({type}) у игрока {player}: {error}"
   error_wrong_type_ban: "&cНаказание &e#{id}&c не является баном. Используйте &e/pardon {id}&c, чтобы снять наказание любого типа."
   error_wrong_type_mute: "&cНаказание &e#{id}&c не является мутом. Используйте &e/pardon {id}&c, чтобы снять наказание любого типа."
-  staff_notification_id: "&7&o[{issuer}: снял наказание #{id}&7&o]"
-  staff_notification_player: "&7&o[{issuer}: снял наказание ({type}) у {player}&7&o]"
 
 warn:
   player_message: "&c&lВы получили предупреждение от {issuer}.\n&fПричина: &7{reason}"
@@ -558,6 +540,7 @@ menus:
       chat: "чат"
     report_status_open: "&aОТКРЫТА"
     report_status_closed: "&cЗАКРЫТА"
+    report_status_unfinished: "&eНЕ ЗАВЕРШЕНА"
     enabled: "&aВключено"
     disabled: "&cВыключено"
     no_permission: "&cНет прав"
@@ -867,6 +850,7 @@ menus:
       cancelled: "&7Изменение длительности отменено."
     linked_tickets:
       name: "&6Связанные тикеты"
+      name_locked: "&7Связанные тикеты"
       none: "&8(Связанных тикетов нет)"
       header: "&7Связанные тикеты ({count}):"
       entry: "&f- {ticket}"
@@ -940,6 +924,8 @@ menus:
       - "&7наказаний из API"
     click_to_issue: "&eНажмите, чтобы выдать наказание"
     click_to_select_severity: "&eНажмите, чтобы выбрать степень тяжести"
+    social_offender_level: "&fСоциальный уровень нарушителя: {status}"
+    gameplay_offender_level: "&fИгровой уровень нарушителя: {status}"
     no_permission_lore:
       - "&cНет прав"
     type_not_found: "&cТип наказания не найден"
@@ -1013,7 +999,6 @@ menus:
     already_current: "&7Это уже текущая роль игрока {player}."
     applying: "&eНазначение роли &a{role}&e игроку {player}..."
     updated: "&aРоль обновлена."
-    update_failed: "&cНе удалось обновить роль: {error}"
 
   roles:
     no_permission_lore:
@@ -1065,7 +1050,6 @@ help:
   header: "&a&lmodl &av{version} &f- &eСписок команд"
   entry: "&f/{command} &7- {description}"
   footer: "&eСтраница {page}/{total_pages}. Используйте &a/modl help {next_page}&e для следующей страницы."
-  no_more_pages: "&7Больше страниц нет."
   version_header: "&a&lmodl&a v{version}&f - &eСистема управления модерацией и поддержкой"
   version_footer: "&7Свободное ПО под GNU AGPLv3. Используйте /modl help для справки по командам."
   player_commands:
@@ -1149,8 +1133,8 @@ help:
       usage: "modl reload"
       description: "Перезагрузить конфигурацию"
     modl_import:
-      usage: "modl import"
-      description: "Импорт из LiteBans (только консоль)"
+      usage: "modl import [источник]"
+      description: "Импорт наказаний из другого плагина (только консоль)"
     modl_status:
       usage: "modl status"
       description: "Показать отчёт для поддержки, которым можно безопасно поделиться (только консоль)"
@@ -1164,8 +1148,6 @@ staff_chat:
   feature_disabled: "&cЧат персонала не включён на этом сервере."
   already_normal: "&cВы уже находитесь в режиме локального чата."
   mode_lost: "&cВам больше недоступен чат персонала, поэтому вы возвращены в локальный чат. Ваше сообщение не отправлено."
-  format: "&b[ПЕРСОНАЛ] &e{panel-name}&f: {message}"
-  local_chat_enabled: "&eЧат персонала &cвыключен&e. Сообщения по умолчанию будут отправляться в локальный чат."
 
 chat_management:
   chat_toggled_on: "&7&o[{staff}: включил чат]"
@@ -1176,8 +1158,6 @@ chat_management:
   slow_mode_disabled: "&7&o[{staff}: выключил медленный режим]"
   slow_mode_wait: "&cПодождите {seconds} сек., прежде чем снова писать в чат."
   invalid_seconds: "&cВведите корректное количество секунд."
-  usage_toggle: "&fИспользование: &a/chat &ftoggle"
-  usage_clear: "&fИспользование: &a/chat &fclear"
   usage_slow: "&fИспользование: &a/chat &fslow <секунды|off>"
   help:
     header: "&eКоманды чата:"
@@ -1191,14 +1171,11 @@ staff_notifications:
   verified: "&7&o[{staff}: подтвердил личность]"
   leave: "&7&o[{staff}: вышел]"
   switch: "&7&o[{staff}: подключился к {server}]"
-  generic: "&7&o[{message}]"
   click_to_target: "Нажмите, чтобы выбрать целью {player}"
 
 staff_2fa:
   not_verified: "&cВы должны подтвердить свою личность перед использованием команд персонала. Используйте &f/verify"
-  verify_prompt: "&aНажмите на ссылку для подтверждения: &f{url}"
   verify_success: "&aЛичность подтверждена."
-  verify_error: "&cНе удалось создать ссылку для подтверждения. Попробуйте ещё раз."
   auto_verified: "&aАвтоматически подтверждено по доверенному IP."
 
 verify:
@@ -1210,6 +1187,7 @@ verify:
   click_here: "Нажмите здесь для подтверждения"
   click_here_hover: "Нажмите, чтобы открыть страницу подтверждения"
   error: "&cНе удалось создать ссылку для подтверждения. Попробуйте ещё раз."
+  no_address: "&cАдрес вашего подключения неизвестен, поэтому ссылку для подтверждения создать нельзя."
   footer: "&eСрок действия ссылки скоро истечёт."
 
 panel_account:
@@ -1225,19 +1203,7 @@ panel_account:
   login_link_hover: "Одноразовая ссылка, истекает через {minutes} мин."
   rate_limited: "&cВы делаете это слишком часто. Подождите немного и повторите попытку."
 
-maintenance:
-  enabled: "&7&o[{staff}: включил режим техработ]"
-  disabled: "&7&o[{staff}: выключил режим техработ]"
-  already_enabled: "&cРежим техработ уже включён."
-  already_disabled: "&cРежим техработ уже выключен."
-  status_enabled: "&eРежим техработ сейчас включён."
-  status_disabled: "&eРежим техработ сейчас выключен."
-  login_denied: "&cНа сервере идут технические работы. Попробуйте позже."
-  kick_message: "&cНа сервере начались технические работы. Попробуйте позже."
-  usage: "&fИспользование: &a/maintenance&f <on|off>"
-
 freeze:
-  frozen_message: "&cВы заморожены. Не выходите с сервера."
   staff_notification_freeze: "&7&o[{staff}: заморозил {player}]"
   staff_notification_unfreeze: "&7&o[{staff}: разморозил {player}]"
   unfrozen: "&aВы разморожены."
@@ -1247,6 +1213,7 @@ freeze:
   target_offline: "&c{player} не в сети на этом сервере, поэтому его нельзя заморозить."
   not_enforced: "&e{player} заморожен, но его сервер ещё не подключён к modl, поэтому движение не будет заблокировано, пока сервер не подключится."
   limit_reached: "&cСейчас заморожено слишком много игроков."
+  cannot_freeze_self: "&cВы не можете заморозить самого себя."
 
 intercept_chat:
   enabled: "&aПерехват сетевого чата включён"

@@ -91,6 +91,37 @@ class MojangProfileClientTest {
     }
 
     @Test
+    void namesOutsideThePlayerNameRuleAreRefusedWithoutARequest() throws Exception {
+        StubConnectionOpener opener = new StubConnectionOpener().respondWith(HttpURLConnection.HTTP_OK,
+                "{\"name\":\"byteful\",\"id\":\"00112233445566778899aabbccddeeff\"}");
+        MojangProfileClient client = new MojangProfileClient(opener);
+        try {
+            assertFalse(client.get("../../session/minecraft/profile/abc").get(2, TimeUnit.SECONDS).isValid());
+            assertFalse(client.get("a b").get(2, TimeUnit.SECONDS).isValid());
+            assertFalse(client.getSync("name?x=1").isValid());
+
+            assertEquals(0, opener.openCount());
+        } finally {
+            client.shutdown();
+        }
+    }
+
+    @Test
+    void aValidNameIsLookedUpAtTheProfileEndpoint() throws Exception {
+        StubConnectionOpener opener = new StubConnectionOpener().respondWith(HttpURLConnection.HTTP_OK,
+                "{\"name\":\"byteful\",\"id\":\"00112233445566778899aabbccddeeff\"}");
+        MojangProfileClient client = new MojangProfileClient(opener);
+        try {
+            client.get("byteful").get(2, TimeUnit.SECONDS);
+
+            assertEquals(1, opener.openCount());
+            assertEquals("https://api.mojang.com/users/profiles/minecraft/byteful", opener.lastUrl().toString());
+        } finally {
+            client.shutdown();
+        }
+    }
+
+    @Test
     void lookupFailureReturnsInvalidGracefully() throws Exception {
         StubConnectionOpener opener = new StubConnectionOpener().respondWith(HttpURLConnection.HTTP_INTERNAL_ERROR, "");
         MojangProfileClient client = new MojangProfileClient(opener);

@@ -117,6 +117,16 @@ class PacketInterceptionPolicyTest {
     }
 
     @Test
+    void conflictListsUseTheSerialComma() {
+        assertEquals("", PacketInterceptionPolicy.joinWithSerialComma(Collections.<String>emptyList()));
+        assertEquals("A", PacketInterceptionPolicy.joinWithSerialComma(Collections.singletonList("A")));
+        assertEquals("A and B", PacketInterceptionPolicy.joinWithSerialComma(Arrays.asList("A", "B")));
+        assertEquals("A, B, and C", PacketInterceptionPolicy.joinWithSerialComma(Arrays.asList("A", "B", "C")));
+        assertEquals("A, B, C, and D",
+                PacketInterceptionPolicy.joinWithSerialComma(Arrays.asList("A", "B", "C", "D")));
+    }
+
+    @Test
     void unreadableConfigValuesFallBackToAuto() {
         assertEquals(PacketInterceptionMode.AUTO, PacketInterceptionMode.fromConfig(null));
         assertEquals(PacketInterceptionMode.AUTO, PacketInterceptionMode.fromConfig(Collections.emptyList()));

@@ -13,8 +13,8 @@ import java.util.concurrent.ConcurrentHashMap;
 public class CachedProfileRegistry {
     private final Map<UUID, CachedProfile> profiles = new ConcurrentHashMap<>();
 
-    public CachedProfile createProfile(UUID uuid) {
-        CachedProfile profile = new CachedProfile(uuid);
+    public CachedProfile createProfile(UUID uuid, PlayerConnection connection) {
+        CachedProfile profile = new CachedProfile(uuid, connection);
         profiles.put(uuid, profile);
         return profile;
     }
@@ -23,8 +23,14 @@ public class CachedProfileRegistry {
         return profiles.get(uuid);
     }
 
-    public void destroyProfile(UUID uuid) {
-        profiles.remove(uuid);
+    public boolean isSuperseded(UUID uuid, PlayerConnection connection) {
+        CachedProfile profile = profiles.get(uuid);
+        return profile != null && !profile.belongsTo(connection);
+    }
+
+    public void destroyProfile(UUID uuid, PlayerConnection connection) {
+        CachedProfile profile = profiles.get(uuid);
+        if (profile != null && profile.belongsTo(connection)) profiles.remove(uuid, profile);
     }
 
     public boolean hasProfile(UUID uuid) {

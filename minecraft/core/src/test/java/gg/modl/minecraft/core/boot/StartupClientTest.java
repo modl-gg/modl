@@ -23,6 +23,7 @@ import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeFalse;
 
 class StartupClientTest {
     private static final ReleaseVersion PLUGIN = ReleaseVersion.parse(PluginInfo.VERSION);
@@ -32,6 +33,7 @@ class StartupClientTest {
     private String refusal;
     private String serverVersion;
     private String body;
+    private String location = "https://modl.example.com/v2/minecraft/startup";
     private HttpServer backend;
 
     @BeforeEach
@@ -40,7 +42,7 @@ class StartupClientTest {
         backend.createContext("/v2/minecraft/startup", exchange -> {
             sentPluginVersion.set(exchange.getRequestHeaders().getFirst(CompatibilityHeaders.PLUGIN_VERSION));
             sentBootId.set(exchange.getRequestHeaders().getFirst(CompatibilityHeaders.BOOT_ID));
-            exchange.getResponseHeaders().add("Location", "https://modl.example.com/v2/minecraft/startup");
+            exchange.getResponseHeaders().add("Location", location);
             if (refusal != null) exchange.getResponseHeaders().add(CompatibilityHeaders.COMPATIBILITY, refusal);
             if (serverVersion != null) exchange.getResponseHeaders().add(CompatibilityHeaders.SERVER_VERSION, serverVersion);
             byte[] sent = body == null ? new byte[0] : body.getBytes(StandardCharsets.UTF_8);
@@ -63,6 +65,31 @@ class StartupClientTest {
         IOException failure = assertThrows(IOException.class, () -> client().call());
 
         assertTrue(failure.getMessage().contains("https://modl.example.com"));
+    }
+
+    @Test
+    void aSameSchemeRedirectFailsWithoutReachingTheOtherAddress() throws IOException {
+        AtomicInteger elsewhereRequests = new AtomicInteger();
+        HttpServer elsewhere = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
+        elsewhere.createContext("/", exchange -> {
+            elsewhereRequests.incrementAndGet();
+            exchange.sendResponseHeaders(200, -1);
+            exchange.close();
+        });
+        elsewhere.start();
+        try {
+            status.set(302);
+            location = "http://127.0.0.1:" + elsewhere.getAddress().getPort() + "/v2/minecraft/startup";
+
+            HttpStatusException failure = assertInstanceOf(HttpStatusException.class,
+                    assertThrows(IOException.class, () -> client().call()));
+
+            assertEquals(302, failure.statusCode());
+            assertTrue(failure.getMessage().contains(location));
+            assertEquals(0, elsewhereRequests.get());
+        } finally {
+            elsewhere.stop(0);
+        }
     }
 
     @Test
@@ -113,7 +140,20 @@ class StartupClientTest {
     }
 
     @Test
+    void aServerReleaseCandidateNeedsExactlyItsVersion() {
+        status.set(200);
+        serverVersion = PLUGIN.line() + ".7-rc.1";
+        body = "{\"panelUrl\":\"https://panel.example.test\"}";
+
+        VersionMismatchFailure mismatch = assertThrows(VersionMismatchFailure.class, () -> client().call());
+
+        assertEquals(VersionCompatibility.PLUGIN_OLDER, mismatch.compatibility());
+        assertEquals("Update the modl plugin to " + serverVersion + " on this server and restart it.", mismatch.remedy());
+    }
+
+    @Test
     void aDifferentPatchConnectsAndEveryCallNamesThePlugin() throws IOException {
+        assumeFalse(PLUGIN.isPrerelease());
         status.set(200);
         serverVersion = PLUGIN.line() + ".7";
         body = "{\"panelUrl\":\"https://panel.example.test\"}";

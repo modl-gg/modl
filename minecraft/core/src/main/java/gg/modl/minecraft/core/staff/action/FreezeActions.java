@@ -24,6 +24,10 @@ public final class FreezeActions {
     public void toggle(StaffActor actor, AbstractPlayer target) {
         UUID targetUuid = target.getUuid();
         String targetName = target.getName();
+        if (!actor.isConsole() && targetUuid.equals(actor.uuid())) {
+            context.reply(actor, "freeze.cannot_freeze_self");
+            return;
+        }
         if (!context.getPlatform().isOnline(targetUuid)) {
             context.reply(actor, "freeze.target_offline", targetName);
             return;

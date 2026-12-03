@@ -8,14 +8,10 @@ messages:
   success: "&a{type} eingereicht."
   created: "&a{type} erstellt."
   ticket_id: "&7Ticket-ID: &f{ticketId}"
-  view_ticket: "&7Dein Ticket ansehen: &b{url}"
-  complete_form: "&7Vervollständige dein {type}: &b{url}"
-  form_title_note: "&7Du kannst den Titel '&f{title}&7' im Formular vor dem Absenden ändern."
   failed_submit: "&c{type} konnte nicht eingereicht werden: {error}"
   failed_create: "&c{type} konnte nicht erstellt werden: {error}"
   try_again: "&cBitte versuche es später erneut oder kontaktiere das Team direkt."
   unknown_error: "Unbekannter Fehler"
-  no_details: "Keine zusätzlichen Details angegeben"
   no_chat_logs_available: "&c{player} hat keine aktuellen Chatnachrichten, die gemeldet werden können."
   view_ticket_label: "Dein Ticket ansehen"
   complete_form_label: "Vervollständige dein {type}"
@@ -25,6 +21,7 @@ messages:
   claiming_ticket: "&eTicket &f{ticketId}&e wird mit deinem Konto verknüpft..."
   ticket_claimed_success: "&aTicket &f{ticketId}&a mit deinem Konto verknüpft."
   ticket_claim_failed: "&cTicket konnte nicht verknüpft werden: {error}"
+  ticket_claim_cooldown: "&cBitte warte {seconds}s, bevor du ein weiteres Ticket verknüpfst."
   ticket_cooldown: "&cDu musst {seconds}s warten, bevor du ein weiteres Ticket dieser Art öffnen kannst."
   report_gui_title: "&f{player} melden"
   report_skull_chat_log:
@@ -71,7 +68,6 @@ messages:
   report_close: "&cSchließen"
   report_close_lore: []
   report_details_prompt: "Gib zusätzliche Details für deine Meldung gegen {player} ein:"
-  report_submitted: "&aMeldung eingereicht."
   # Ticket-Arten, die in Ticketnachrichten als {type} erscheinen: "name" steht am Satzanfang, "inline" mitten im Satz
   ticket_types:
     report:
@@ -95,7 +91,6 @@ general:
   local_console_only: "&cFühre diesen Befehl in der Konsole dieses Servers aus."
   no_permission: "&cDu hast keine Berechtigung, diesen Befehl zu verwenden."
   no_permission_punishment: "&cDu hast keine Berechtigung, '{type}'-Strafen zu verhängen."
-  no_permission_reload: "&cDu hast keine Berechtigung, Strafendaten neu zu laden."
   invalid_syntax: "&cUngültige Befehlssyntax. Bitte überprüfe die Verwendung."
   gui_requires_player: "&cDieser Befehl öffnet eine GUI und kann nur von einem Spieler ausgeführt werden. Verwende &f-p &cfür Textausgabe."
   gui_unavailable: "&cGUI-Menüs sind auf diesem Proxy nicht verfügbar."
@@ -107,17 +102,12 @@ general:
   never: "Nie"
   permanent: "Permanent"
   loading: "Wird geladen..."
-  no_reason: "Kein Grund"
   console: "Konsole"
   player_not_found: "&cSpieler nicht gefunden."
   punishment_error: "&cFehler beim Erstellen der Strafe: {error}"
   punishment_types_not_loaded: "&cStrafentypen nicht geladen. Versuche &f/modl reload&c oder kontaktiere einen Administrator."
   invalid_punishment_type: "&cUngültiger Strafentyp. Verfügbare Typen: {types}"
-  invalid_duration: "&cUngültiges Dauerformat. Beispiele: 1d, 2h, 30m, 1w"
-  cannot_punish_self: "&cDu kannst dich nicht selbst bestrafen."
-  target_immune: "&cDu kannst {target} nicht bestrafen, da diese Person Immunität besitzt."
   punishment_issued: "&a{type} für &f{target}&a verhängt."
-  punishment_issued_duration: "&a{type} für &f{target}&a verhängt ({duration})."
   reloading: "&eWird neu geladen..."
   reload_success: "&aNeu laden abgeschlossen."
   reload_error: "&cFehler beim Neuladen: {error}"
@@ -177,6 +167,8 @@ punishment_words:
   # {temp}, as in "You have been {temp} banned"
   temporarily: "vorübergehend"
   permanently: "dauerhaft"
+  # {target} in messages shown to the punished player
+  you: "Du"
   # Expiry texts of timed punishments; {type} is type_ban, type_mute or type_punishment
   will_expire: "\n&7Diese {type} läuft in &f{duration}&7 ab."
   duration_formatted: "\n&7Diese {type} läuft in {duration} ab"
@@ -333,8 +325,6 @@ punishment_types:
 
 notification:
   ticket_reply: "&6[Ticket] &f{message}"
-  ticket_reply_with_link: "&6[Ticket] &f{message} &b[Klicken zum Ansehen]"
-  ticket_click_action: "&7Klicke, um Ticket {ticketId} anzusehen"
   ticket_prefix: "[Ticket] "
 
 iammuted:
@@ -355,12 +345,8 @@ player_lookup:
   uuid: "&7UUID: &f{uuid}"
   currently_banned: "&7Derzeit gebannt: {status}"
   currently_muted: "&7Derzeit stummgeschaltet: {status}"
-  staff_notes_label: "&7Teamnotizen:"
-  staff_note_format: "  &8• &f{text} &7- {issuer}"
-  no_staff_notes: "  &8Keine Teamnotizen"
   total_punishments: "&7Strafen insgesamt: &f{count}"
   linked_accounts_label: "&7Verknüpfte Konten:"
-  linked_account_format: "  &8• &f{username}{status}"
   linked_account_more: "  &8... und {count} weitere"
   no_linked_accounts: "  &8Keine verknüpften Konten"
   total_tickets: "&7Tickets insgesamt: &f{count}"
@@ -457,7 +443,6 @@ print:
 
 punishment_commands:
   invalid_severity: "&cUngültiger Schweregrad. Gültige Schweregrade: lenient, regular, severe"
-  warning_message: "&c{username} wurde {punishment_type}."
 
 api_errors:
   panel_unavailable: "&cDas Panel ist gerade nicht erreichbar; versuche es gleich noch einmal."
@@ -477,11 +462,8 @@ pardon:
   already_pardoned_id: "&7Strafe &e#{id}&7 ist bereits inaktiv oder wurde begnadigt."
   no_active_punishment: "&7{player} hat keine aktive {type} zum Begnadigen."
   error: "&cBegnadigung fehlgeschlagen: {error}"
-  error_player: "&cBegnadigung von {player}s {type} fehlgeschlagen: {error}"
   error_wrong_type_ban: "&cStrafe &e#{id}&c ist kein Bann. Verwende &e/pardon {id}&c um jeden Strafentyp zu begnadigen."
   error_wrong_type_mute: "&cStrafe &e#{id}&c ist keine Stummschaltung. Verwende &e/pardon {id}&c um jeden Strafentyp zu begnadigen."
-  staff_notification_id: "&7&o[{issuer}: Strafe #{id} begnadigt&7&o]"
-  staff_notification_player: "&7&o[{issuer}: {player}s {type} begnadigt&7&o]"
 
 warn:
   player_message: "&c&lDu hast eine Verwarnung von {issuer} erhalten.\n&fGrund: &7{reason}"
@@ -520,6 +502,7 @@ menus:
       chat: "Chat"
     report_status_open: "&aOFFEN"
     report_status_closed: "&cGESCHLOSSEN"
+    report_status_unfinished: "&eUNVOLLSTÄNDIG"
     enabled: "&aAktiviert"
     disabled: "&cDeaktiviert"
     no_permission: "&cKeine Berechtigung"
@@ -822,6 +805,7 @@ menus:
       cancelled: "&7Änderung der Dauer abgebrochen."
     linked_tickets:
       name: "&6Verknüpfte Tickets"
+      name_locked: "&7Verknüpfte Tickets"
       none: "&8(Keine verknüpften Tickets)"
       header: "&7Verknüpfte Tickets ({count}):"
       entry: "&f- {ticket}"
@@ -895,6 +879,8 @@ menus:
       - "&7von der API geladen werden"
     click_to_issue: "&eKlicke, um die Strafe zu verhängen"
     click_to_select_severity: "&eKlicke, um den Schweregrad zu wählen"
+    social_offender_level: "&fSoziale Verstoßstufe: {status}"
+    gameplay_offender_level: "&fGameplay-Verstoßstufe: {status}"
     no_permission_lore:
       - "&cKeine Berechtigung"
     type_not_found: "&cStrafentyp nicht gefunden"
@@ -968,7 +954,6 @@ menus:
     already_current: "&7Das ist bereits {player}s aktuelle Rolle."
     applying: "&eRolle &a{role}&e wird {player} zugewiesen..."
     updated: "&aRolle aktualisiert."
-    update_failed: "&cRolle konnte nicht aktualisiert werden: {error}"
 
   roles:
     no_permission_lore:
@@ -1091,7 +1076,6 @@ help:
   header: "&a&lmodl &av{version} &f- &eBefehlsliste"
   entry: "&f/{command} &7- {description}"
   footer: "&eSeite {page}/{total_pages}. Verwende &a/modl help {next_page}&e für die nächste Seite."
-  no_more_pages: "&7Keine weiteren Seiten."
   version_header: "&a&lmodl&a v{version}&f - &eModerations- und Supportverwaltungssystem"
   version_footer: "&7Freie Software unter GNU AGPLv3. Nutze /modl help für Befehlsinformationen."
   player_commands:
@@ -1175,8 +1159,8 @@ help:
       usage: "modl reload"
       description: "Konfiguration neu laden"
     modl_import:
-      usage: "modl import"
-      description: "Aus LiteBans importieren (nur Konsole)"
+      usage: "modl import [quelle]"
+      description: "Strafen aus einem anderen Plugin importieren (nur Konsole)"
     modl_status:
       usage: "modl status"
       description: "Einen Support-Bericht zeigen, der gefahrlos geteilt werden kann (nur Konsole)"
@@ -1190,8 +1174,6 @@ staff_chat:
   feature_disabled: "&cTeam-Chat ist auf diesem Server nicht aktiviert."
   already_normal: "&cDu bist bereits im lokalen Chat-Modus."
   mode_lost: "&cDu kannst den Team-Chat nicht mehr nutzen und wurdest in den lokalen Chat zurückgesetzt. Deine Nachricht wurde nicht gesendet."
-  format: "&b[TEAM] &e{panel-name}&f: {message}"
-  local_chat_enabled: "&eTeam-Chat &cdeaktiviert&e. Nachrichten werden standardmäßig im lokalen Chat gesendet."
 
 chat_management:
   chat_toggled_on: "&7&o[{staff}: Chat aktiviert]"
@@ -1202,8 +1184,6 @@ chat_management:
   slow_mode_disabled: "&7&o[{staff}: Langsamemodus deaktiviert]"
   slow_mode_wait: "&cBitte warte {seconds} Sekunden, bevor du erneut chattest."
   invalid_seconds: "&cBitte gib eine gültige Anzahl von Sekunden ein."
-  usage_toggle: "&fVerwendung: &a/chat &ftoggle"
-  usage_clear: "&fVerwendung: &a/chat &fclear"
   usage_slow: "&fVerwendung: &a/chat &fslow <sekunden|off>"
   help:
     header: "&eChat-Befehle:"
@@ -1217,14 +1197,11 @@ staff_notifications:
   verified: "&7&o[{staff}: verifiziert]"
   leave: "&7&o[{staff}: gegangen]"
   switch: "&7&o[{staff}: verbunden mit {server}]"
-  generic: "&7&o[{message}]"
   click_to_target: "Klicke, um {player} zum Ziel zu machen"
 
 staff_2fa:
   not_verified: "&cDu musst deine Identität bestätigen, bevor du Teambefehle verwenden kannst. Verwende &f/verify"
-  verify_prompt: "&aKlicke auf den Link zur Verifizierung: &f{url}"
   verify_success: "&aIdentität verifiziert."
-  verify_error: "&cVerifizierungslink konnte nicht generiert werden. Bitte versuche es erneut."
   auto_verified: "&aAutomatisch über vertrauenswürdige IP verifiziert."
 
 verify:
@@ -1236,6 +1213,7 @@ verify:
   click_here: "Klicke hier zur Verifizierung"
   click_here_hover: "Klicke, um die Verifizierungsseite zu öffnen"
   error: "&cVerifizierungslink konnte nicht generiert werden. Bitte versuche es erneut."
+  no_address: "&cDeine Verbindungsadresse ist unbekannt, daher kann kein Verifizierungslink erstellt werden."
   footer: "&eDieser Link läuft in Kürze ab."
 
 panel_account:
@@ -1251,19 +1229,7 @@ panel_account:
   login_link_hover: "Einmaliger Link, läuft in {minutes} Minuten ab"
   rate_limited: "&cDu machst das zu oft. Bitte warte einen Moment und versuche es erneut."
 
-maintenance:
-  enabled: "&7&o[{staff}: Wartungsmodus aktiviert]"
-  disabled: "&7&o[{staff}: Wartungsmodus deaktiviert]"
-  already_enabled: "&cWartungsmodus ist bereits aktiviert."
-  already_disabled: "&cWartungsmodus ist bereits deaktiviert."
-  status_enabled: "&eWartungsmodus ist derzeit aktiviert."
-  status_disabled: "&eWartungsmodus ist derzeit deaktiviert."
-  login_denied: "&cDer Server befindet sich derzeit in Wartung. Bitte versuche es später erneut."
-  kick_message: "&cDer Server ist jetzt im Wartungsmodus. Bitte versuche es später erneut."
-  usage: "&fVerwendung: &a/maintenance&f <on|off>"
-
 freeze:
-  frozen_message: "&cDu wurdest eingefroren. Trenne nicht die Verbindung."
   staff_notification_freeze: "&7&o[{staff}: hat {player} eingefroren]"
   staff_notification_unfreeze: "&7&o[{staff}: hat {player} aufgetaut]"
   unfrozen: "&aDu wurdest aufgetaut."
@@ -1273,6 +1239,7 @@ freeze:
   target_offline: "&c{player} ist nicht auf diesem Server online und kann daher nicht eingefroren werden."
   not_enforced: "&e{player} ist eingefroren, aber sein Server ist noch nicht mit modl verbunden, daher wird die Bewegung erst nach der Verbindung blockiert."
   limit_reached: "&cGerade sind zu viele Spieler eingefroren."
+  cannot_freeze_self: "&cDu kannst dich nicht selbst einfrieren."
 
 intercept_chat:
   enabled: "&aNetzwerk-Chat-Abfang aktiviert"
@@ -1340,7 +1307,7 @@ replay:
   capture_failed: "&cReplay-Aufnahme für {player} fehlgeschlagen"
   click_to_view: "[Replay anzeigen]"
   click_to_view_hover: "Replay-Viewer öffnen"
-  console_specify_player: "&cBitte geben Sie einen Spielernamen von der Konsole an."
+  console_specify_player: "&cGib in der Konsole einen Spielernamen an."
   memory: "&7Replay-Speicher: {used} von {limit} MB, Aufnahmen: {recordings}"
   record_started: "&a{player} wird jetzt aufgenommen"
   already_recording: "&e{player} wird bereits aufgenommen"

@@ -74,4 +74,40 @@ class PluginConfigurationDefaultsTest {
         assertEquals(Arrays.asList("msg", "r"), loaded.neverLoggedCommands);
         assertEquals(Collections.emptyList(), logger.warnings());
     }
+
+    @Test
+    void anAbsentLocaleIsTheShippedLocale() {
+        assertEquals(PackagedConfig.root().get("locale"),
+                PluginConfiguration.readLocaleFromConfig(Collections.emptyMap(), logger));
+        assertEquals(Collections.emptyList(), logger.warnings());
+    }
+
+    @Test
+    void aConfiguredLocaleIsRead() {
+        assertEquals("de_DE", PluginConfiguration.readLocaleFromConfig(Collections.singletonMap("locale", "de_DE"), logger));
+        assertEquals(Collections.emptyList(), logger.warnings());
+    }
+
+    @Test
+    void aLocaleThatIsNotANameFallsBackToTheShippedLocaleWithOneWarning() {
+        String locale = PluginConfiguration.readLocaleFromConfig(Collections.singletonMap("locale", 1), logger);
+
+        assertEquals(PackagedConfig.root().get("locale"), locale);
+        assertEquals(Collections.singletonList("locale in config.yml must be a locale name; using " + locale + "."),
+                logger.warnings());
+    }
+
+    @Test
+    void theUpdateCheckerDefaultIsTheShippedValue() {
+        Object shipped = PackagedConfig.section("update_checker").get("enabled");
+
+        assertEquals(shipped, PluginConfiguration.loadUpdateCheckerConfig(Collections.emptyMap(), logger).enabled);
+        assertFalse(PluginConfiguration.loadUpdateCheckerConfig(
+                Collections.singletonMap("update_checker", Collections.singletonMap("enabled", false)), logger).enabled);
+    }
+
+    @Test
+    void theDefaultServerNameIsTheShippedServerName() {
+        assertEquals(PackagedConfig.section("server").get("name"), PluginConfiguration.defaultServerName());
+    }
 }

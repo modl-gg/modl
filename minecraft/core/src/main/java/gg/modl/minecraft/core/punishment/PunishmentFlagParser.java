@@ -64,7 +64,7 @@ public final class PunishmentFlagParser {
 
     private boolean tryConsumeDuration(String arg, Flags result) {
         long parsed = TimeUtil.getDuration(arg);
-        if (parsed != -1L && result.duration == 0) {
+        if (parsed != TimeUtil.NO_DURATION && result.duration == 0) {
             result.duration = parsed;
             return true;
         }

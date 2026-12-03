@@ -41,6 +41,7 @@ public final class BackendConnections {
 
     public HttpURLConnection open(String path) throws IOException {
         HttpURLConnection connection = HttpConnectionOpener.SYSTEM.open(new URL(endpoint.resolve(path)));
+        connection.setInstanceFollowRedirects(false);
         for (Map.Entry<String, String> header : requestHeaders().entrySet()) {
             connection.setRequestProperty(header.getKey(), header.getValue());
         }

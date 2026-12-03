@@ -40,13 +40,13 @@ final class EmbeddedServerProperties {
     private static void putDatabase(Map<String, String> properties, DatabaseSettings database) {
         putIfPresent(properties, "MODL_DATABASE_URL", database.getUrl());
         putIfPresent(properties, "MODL_DATABASE_USERNAME", database.getUsername());
-        putIfPresent(properties, "MODL_DATABASE_PASSWORD", database.getPassword());
+        putSecretIfPresent(properties, "MODL_DATABASE_PASSWORD", database.getPassword());
         putIfPresent(properties, "MODL_SQLITE_NATIVE_DIR", database.getSqliteNativeDir());
     }
 
     private static void putAi(Map<String, String> properties, AiSettings ai) {
         putIfPresent(properties, "MODL_AI_PROVIDER", ai.getProvider());
-        putIfPresent(properties, "MODL_AI_API_KEY", ai.getApiKey());
+        putSecretIfPresent(properties, "MODL_AI_API_KEY", ai.getApiKey());
         putIfPresent(properties, "MODL_AI_MODEL", ai.getModel());
         putIfPresent(properties, "MODL_AI_BASE_URL", ai.getBaseUrl());
     }
@@ -56,7 +56,7 @@ final class EmbeddedServerProperties {
         properties.put("MODL_SMTP_HOST", smtp.getHost().trim());
         properties.put("MODL_SMTP_PORT", String.valueOf(smtp.getPort()));
         putIfPresent(properties, "MODL_SMTP_USERNAME", smtp.getUsername());
-        putIfPresent(properties, "MODL_SMTP_PASSWORD", smtp.getPassword());
+        putSecretIfPresent(properties, "MODL_SMTP_PASSWORD", smtp.getPassword());
         putIfPresent(properties, "MODL_SMTP_FROM", smtp.getFrom());
         properties.put("MODL_SMTP_STARTTLS", String.valueOf(smtp.isStarttls()));
     }
@@ -64,10 +64,14 @@ final class EmbeddedServerProperties {
     private static void putTunnel(Map<String, String> properties, TunnelSettings tunnel) {
         if (!tunnel.isEnabled()) return;
         properties.put("MODL_TUNNEL", tunnel.getProvider().trim());
-        putIfPresent(properties, "MODL_TUNNEL_TOKEN", tunnel.getToken());
+        putSecretIfPresent(properties, "MODL_TUNNEL_TOKEN", tunnel.getToken());
     }
 
     private static void putIfPresent(Map<String, String> properties, String key, String value) {
         if (!StringUtil.isBlank(value)) properties.put(key, value.trim());
+    }
+
+    private static void putSecretIfPresent(Map<String, String> properties, String key, String value) {
+        if (!StringUtil.isBlank(value)) properties.put(key, value);
     }
 }

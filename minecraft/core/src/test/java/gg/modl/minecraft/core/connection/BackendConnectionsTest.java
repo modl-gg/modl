@@ -8,6 +8,7 @@ import gg.modl.update.CompatibilityHeaders;
 import gg.modl.update.VersionCompatibility;
 import org.junit.jupiter.api.Test;
 
+import java.io.IOException;
 import java.net.HttpURLConnection;
 import java.net.MalformedURLException;
 import java.net.URI;
@@ -47,6 +48,17 @@ class BackendConnectionsTest {
 
         assertNotEquals(connections.requestHeaders().get(CompatibilityHeaders.BOOT_ID),
                 otherBoot.requestHeaders().get(CompatibilityHeaders.BOOT_ID));
+    }
+
+    @Test
+    void anOpenedConnectionNeverFollowsARedirect() throws IOException {
+        HttpURLConnection connection = connections.open("/v2/minecraft/startup");
+        try {
+            assertFalse(connection.getInstanceFollowRedirects());
+            assertEquals("modl_key", connection.getRequestProperty("X-API-Key"));
+        } finally {
+            connection.disconnect();
+        }
     }
 
     @Test

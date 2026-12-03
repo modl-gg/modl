@@ -16,7 +16,7 @@ public final class CommandErrorLocalization {
                                                         PluginLogger logger,
                                                         Consumer<CommandErrorCatalog> platformErrors) {
         CommandErrorCatalog catalog = new CommandErrorCatalog();
-        StandardCommandErrors.addTo(catalog);
+        StandardCommandErrors.addTo(catalog, localeManager::formatSpan);
         platformErrors.accept(catalog);
         CommandErrorReplies replies = new CommandErrorReplies(localeManager);
         builder.exceptionHandler(new LocalizedExceptionHandler<>(catalog, replies, logger));

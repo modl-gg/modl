@@ -3,6 +3,7 @@ package gg.modl.minecraft.core.chat;
 import gg.modl.minecraft.api.SimplePunishment;
 import gg.modl.minecraft.core.cache.Cache;
 import gg.modl.minecraft.core.cache.CachedProfileRegistry;
+import gg.modl.minecraft.core.cache.PlayerConnection;
 import gg.modl.minecraft.core.network.ModerationSessionService;
 import org.junit.jupiter.api.Test;
 
@@ -22,7 +23,7 @@ class CommandInterceptServiceTest {
 
     @Test
     void anUnmutedPlayerMayUseEveryCommand() {
-        registry.createProfile(player);
+        registry.createProfile(player, PlayerConnection.of(new Object()));
 
         assertEquals(CommandInterceptService.CommandResult.ALLOWED, intercept.check(player, "/msg Notch hi"));
     }
@@ -56,7 +57,7 @@ class CommandInterceptServiceTest {
     }
 
     private void mute() {
-        registry.createProfile(player).setActiveMute(
+        registry.createProfile(player, PlayerConnection.of(new Object())).setActiveMute(
                 new SimplePunishment("MUTE", "MUTE", null, "Spam", "MUTE0001", null, null, null, true, 1, false));
     }
 }

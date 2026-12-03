@@ -4,6 +4,7 @@ import gg.modl.minecraft.api.SimplePunishment;
 import gg.modl.minecraft.api.http.response.SyncResponse;
 import gg.modl.minecraft.core.service.StaffChatService;
 import gg.modl.minecraft.core.service.Staff2faService;
+import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.Setter;
 import org.jspecify.annotations.Nullable;
@@ -16,14 +17,16 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.concurrent.atomic.AtomicReference;
 
 @Getter
 public class CachedProfile {
     private final UUID uuid;
+    @Getter(AccessLevel.NONE) private final PlayerConnection connection;
     private final long joinTime = System.currentTimeMillis();
 
-    @Setter private volatile @Nullable SimplePunishment activeMute;
-    @Setter private volatile @Nullable SimplePunishment activeBan;
+    @Getter(AccessLevel.NONE) private final AtomicReference<@Nullable SimplePunishment> mute = new AtomicReference<>();
+    @Getter(AccessLevel.NONE) private final AtomicReference<@Nullable SimplePunishment> ban = new AtomicReference<>();
     @Setter private volatile SyncResponse.@Nullable ActiveStaffMember staffMember;
 
     @Setter private volatile StaffChatService.ChatMode chatMode = StaffChatService.ChatMode.NORMAL;
@@ -36,8 +39,13 @@ public class CachedProfile {
     private final AtomicLong lastChatMessageTime = new AtomicLong(0L);
     private final CooldownTracker cooldowns = new CooldownTracker();
 
-    public CachedProfile(UUID uuid) {
+    public CachedProfile(UUID uuid, PlayerConnection connection) {
         this.uuid = uuid;
+        this.connection = connection;
+    }
+
+    public boolean belongsTo(PlayerConnection connection) {
+        return this.connection.equals(connection);
     }
 
     public long getLastChatMessageTime() {
@@ -52,37 +60,73 @@ public class CachedProfile {
         return System.currentTimeMillis() - joinTime;
     }
 
+    public @Nullable SimplePunishment getActiveMute() {
+        return mute.get();
+    }
+
+    public @Nullable SimplePunishment getActiveBan() {
+        return ban.get();
+    }
+
+    public void setActiveMute(SimplePunishment punishment) {
+        mute.set(punishment);
+    }
+
+    public void setActiveBan(SimplePunishment punishment) {
+        ban.set(punishment);
+    }
+
+    public void clearMute() {
+        mute.set(null);
+    }
+
+    public void clearBan() {
+        ban.set(null);
+    }
+
+    public @Nullable SimplePunishment currentMute() {
+        return unexpired(mute);
+    }
+
+    public @Nullable SimplePunishment currentBan() {
+        return unexpired(ban);
+    }
+
     public boolean isMuted() {
-        SimplePunishment mute = activeMute;
-        if (mute == null) return false;
-        if (mute.isExpired()) {
-            activeMute = null;
-            return false;
-        }
-        return true;
+        return currentMute() != null;
     }
 
     public boolean isBanned() {
-        SimplePunishment ban = activeBan;
-        if (ban == null) return false;
-        if (ban.isExpired()) {
-            activeBan = null;
-            return false;
-        }
-        return true;
+        return currentBan() != null;
     }
 
     public void endPunishment(String punishmentId) {
-        if (isPunishment(activeMute, punishmentId)) activeMute = null;
-        if (isPunishment(activeBan, punishmentId)) activeBan = null;
+        clearIfMatches(mute, punishmentId);
+        clearIfMatches(ban, punishmentId);
     }
 
     public void changePunishmentDuration(String punishmentId, @Nullable Long duration, long changedAt) {
         Long expiration = duration != null && duration > 0 ? changedAt + duration : null;
-        SimplePunishment mute = activeMute;
-        SimplePunishment ban = activeBan;
-        if (mute != null && isPunishment(mute, punishmentId)) mute.setExpiration(expiration);
-        if (ban != null && isPunishment(ban, punishmentId)) ban.setExpiration(expiration);
+        replaceExpirationIfMatches(mute, punishmentId, expiration);
+        replaceExpirationIfMatches(ban, punishmentId, expiration);
+    }
+
+    private static void replaceExpirationIfMatches(AtomicReference<@Nullable SimplePunishment> slot,
+                                                   String punishmentId, @Nullable Long expiration) {
+        slot.updateAndGet(cached -> cached != null && punishmentId.equals(cached.getId())
+                ? cached.withExpiration(expiration) : cached);
+    }
+
+    private static @Nullable SimplePunishment unexpired(AtomicReference<@Nullable SimplePunishment> slot) {
+        SimplePunishment cached = slot.get();
+        if (cached == null || !cached.isExpired()) return cached;
+        slot.compareAndSet(cached, null);
+        return null;
+    }
+
+    private static void clearIfMatches(AtomicReference<@Nullable SimplePunishment> slot, String punishmentId) {
+        SimplePunishment cached = slot.get();
+        if (isPunishment(cached, punishmentId)) slot.compareAndSet(cached, null);
     }
 
     private static boolean isPunishment(@Nullable SimplePunishment cached, String punishmentId) {
@@ -129,23 +173,58 @@ public class CachedProfile {
     }
 
     public static class CooldownTracker {
-        private final Map<String, Long> cooldowns = new ConcurrentHashMap<>();
+        private final Map<String, Use> cooldowns = new ConcurrentHashMap<>();
 
         public boolean isOnCooldown(String key, long durationMs) {
-            Long lastUsed = cooldowns.get(key);
-            if (lastUsed == null) return false;
-            return (System.currentTimeMillis() - lastUsed) < durationMs;
+            return getRemainingMs(key, durationMs) > 0;
         }
 
         public long getRemainingMs(String key, long durationMs) {
-            Long lastUsed = cooldowns.get(key);
-            if (lastUsed == null) return 0;
-            long remaining = durationMs - (System.currentTimeMillis() - lastUsed);
-            return Math.max(0, remaining);
+            Use lastUse = cooldowns.get(key);
+            return lastUse == null ? 0 : lastUse.remainingMs(System.currentTimeMillis(), durationMs);
         }
 
         public void set(String key) {
-            cooldowns.put(key, System.currentTimeMillis());
+            cooldowns.put(key, new Use(System.currentTimeMillis()));
+        }
+
+        public @Nullable CooldownReservation tryAcquire(String key, long durationMs) {
+            long now = System.currentTimeMillis();
+            Use fresh = new Use(now);
+            Use held = cooldowns.compute(key, (ignored, current) ->
+                    current != null && current.remainingMs(now, durationMs) > 0 ? current : fresh);
+            if (held != fresh) return null;
+            return new CooldownReservation(() -> cooldowns.remove(key, fresh));
+        }
+
+        private static final class Use {
+            private final long at;
+
+            private Use(long at) {
+                this.at = at;
+            }
+
+            private long remainingMs(long now, long durationMs) {
+                return Math.max(0, durationMs - (now - at));
+            }
+        }
+    }
+
+    public static final class CooldownReservation {
+        private static final CooldownReservation UNTRACKED = new CooldownReservation(() -> { });
+
+        private final Runnable release;
+
+        private CooldownReservation(Runnable release) {
+            this.release = release;
+        }
+
+        public static CooldownReservation untracked() {
+            return UNTRACKED;
+        }
+
+        public void release() {
+            release.run();
         }
     }
 }

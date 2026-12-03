@@ -58,13 +58,6 @@ class NetworkMemberLinkTest {
     }
 
     @Test
-    void aReplacedSessionNamesTheServerAndTheFix() {
-        assertEquals("[network] Another server connected to the modl network as lobby with this server key, so this server was "
-                + "disconnected; reconnecting in 60 seconds. Give every server its own key "
-                + "(Panel > Settings > General > Minecraft servers > Add server).", NetworkMemberLink.replacedNotice("lobby"));
-    }
-
-    @Test
     void withoutASessionActionsAnswerNoCoreAtOnce() {
         AtomicReference<MemberActionOutcome> outcome = new AtomicReference<>();
 
@@ -134,11 +127,7 @@ class NetworkMemberLinkTest {
     }
 
     @Test
-    void theConsoleLinesNameTheServerAndTheRemedy() {
-        assertEquals("[network] Connected to the modl network at https://panel.example as lobby.",
-                NetworkMemberLink.connectedNotice("https://panel.example", "lobby"));
-        assertEquals("[network] Connected to the modl network at https://panel.example.",
-                NetworkMemberLink.connectedNotice("https://panel.example", ""));
+    void aRejectedKeyNamesTheConfigFile() {
         assertTrue(NetworkMemberLink.rejectedKeyNotice("plugins/modl/connection.yml").endsWith("plugins/modl/connection.yml."));
     }
 

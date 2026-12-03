@@ -102,7 +102,7 @@ class PunishmentActiveStateTest {
     @Test
     void punishmentDetailRecognisesARollbackThatIsNotAPardon() {
         PunishmentDetailResponse.PunishmentDetail detail = PunishmentDetailResponse.PunishmentDetail.builder()
-                .modifications(Collections.singletonList(Collections.singletonMap("type", "ROLLBACK")))
+                .modifications(Collections.singletonList(new Modification(Modification.Type.ROLLBACK, "Admin", Instant.now(), null)))
                 .build();
 
         assertTrue(detail.hasModification(Modification.Type::endsEnforcement));
@@ -149,9 +149,7 @@ class PunishmentActiveStateTest {
 
     @Test
     void punishmentDetailReportsTheAppealedDuration() {
-        Map<String, Object> change = new HashMap<>();
-        change.put("type", "APPEAL_DURATION_CHANGE");
-        change.put("effectiveDuration", (double) ONE_HOUR);
+        Modification change = new Modification(Modification.Type.APPEAL_DURATION_CHANGE, "Admin", Instant.now(), ONE_HOUR);
         PunishmentDetailResponse.PunishmentDetail detail = PunishmentDetailResponse.PunishmentDetail.builder()
                 .data(Collections.singletonMap("duration", SEVEN_DAYS))
                 .modifications(Collections.singletonList(change))

@@ -3,6 +3,7 @@ package gg.modl.minecraft.core.embedded;
 import gg.modl.minecraft.core.support.RecordingPluginLogger;
 import gg.modl.update.EmbeddedUpdateContract;
 import gg.modl.update.HostDescriptor;
+import gg.modl.update.ReleaseVersion;
 import gg.modl.update.UpdatePhase;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -12,7 +13,9 @@ import org.junit.jupiter.api.io.TempDir;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Map;
+import java.util.TreeSet;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.CompletionStage;
 import java.util.concurrent.CountDownLatch;
@@ -68,7 +71,7 @@ class EmbeddedUpdateSupervisorTest {
 
         assertEquals(EmbeddedUpdateContract.HOST_API, host.api());
         assertEquals(PLUGIN, host.version());
-        assertEquals(releases.keys().sortedKeyIds(), host.keyIds());
+        assertEquals(new ArrayList<>(new TreeSet<>(releases.keys().keyIds())), host.keyIds());
     }
 
     @Test
@@ -89,6 +92,21 @@ class EmbeddedUpdateSupervisorTest {
                 () -> prepare(MINOR.toString()).toCompletableFuture().join());
 
         assertTrue(refused.getCause().getMessage().contains("Replace the modl plugin jar"), refused.getCause().getMessage());
+    }
+
+    @Test
+    void aReleaseCandidateIsNeverInstalledUnderAnotherPluginVersion() {
+        IOException candidate = assertThrows(IOException.class, () -> supervisor.prepare("3.0.1-rc.1"));
+        assertTrue(candidate.getMessage().contains("Replace the modl plugin jar"), candidate.getMessage());
+
+        EmbeddedUpdateSupervisor candidateHost = new EmbeddedUpdateSupervisor(releases.payloads(),
+                ReleaseVersion.parse("3.0.0-rc.1"), releases.keys(), progress, () -> { }, logger);
+        try {
+            IOException release = assertThrows(IOException.class, () -> candidateHost.prepare(PLUGIN.toString()));
+            assertTrue(release.getMessage().contains("modl 3.0.0-rc.1"), release.getMessage());
+        } finally {
+            candidateHost.shutdown();
+        }
     }
 
     @Test

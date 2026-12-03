@@ -61,6 +61,11 @@ class LibrariesTest {
     }
 
     @Test
+    void everyPinnedLibraryDeclaresItsSizeSoItsDownloadIsCapped() {
+        pinnedLibraries().forEach(library -> assertTrue(library.getSize() > 0, library.toString()));
+    }
+
+    @Test
     void guavaIsNeverDownloadedBecauseEveryPlatformBundlesIt() {
         pinnedLibraries().forEach(library -> assertFalse(library.getGroupId().equals("com{}google{}guava"), library.toString()));
     }

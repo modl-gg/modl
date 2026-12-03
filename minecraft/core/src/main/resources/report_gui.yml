@@ -129,5 +129,5 @@ info:
   item: "minecraft:oak_sign"
   title: "&eQuick Reports"
   description:
-    - "&7/chatreport <player> [details]"
+    - "&7/chatreport <player>"
     - "&7/hackreport <player> [details]"

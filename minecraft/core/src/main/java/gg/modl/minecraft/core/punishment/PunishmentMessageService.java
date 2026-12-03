@@ -4,7 +4,6 @@ import gg.modl.minecraft.core.connection.PanelUrl;
 import gg.modl.minecraft.api.SimplePunishment;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.locale.PunishmentMessageContext;
-import gg.modl.minecraft.core.util.TimeUtil;
 import org.jspecify.annotations.Nullable;
 
 import java.util.HashMap;
@@ -46,7 +45,7 @@ public final class PunishmentMessageService {
 
     private String formatPunishmentNotification(SimplePunishment punishment, PunishmentMessageContext context) {
         Map<String, String> variables = buildBasicPunishmentVariables(punishment);
-        return localeManager.getPlayerNotificationMessage(punishment.getOrdinal(), punishment.getType(), variables, punishment, context);
+        return localeManager.getPlayerNotificationMessage(variables, punishment, context);
     }
 
     public String formatPunishmentBroadcast(String username, SimplePunishment punishment) {
@@ -60,7 +59,7 @@ public final class PunishmentMessageService {
                 ? localeManager.getMessage("punishment_words.permanently")
                 : localeManager.getMessage("punishment_words.temporarily"));
 
-        return localeManager.getPublicNotificationMessage(punishment.getOrdinal(), variables);
+        return localeManager.getPublicNotificationMessage(punishment, variables);
     }
 
     private void putPlayerFacingReason(Map<String, String> variables, SimplePunishment punishment) {
@@ -73,31 +72,16 @@ public final class PunishmentMessageService {
         if (punishment.isPermanent() || punishment.getExpiration() == null) {
             return localeManager.getPermanentDurationWord();
         }
-        return TimeUtil.formatTimeMillis(punishment.getExpiration() - System.currentTimeMillis());
+        return localeManager.formatSpan(punishment.getExpiration() - System.currentTimeMillis());
     }
 
     private Map<String, String> buildBasicPunishmentVariables(SimplePunishment punishment) {
         Map<String, String> variables = new HashMap<>();
-        variables.put("target", "You");
         putPlayerFacingReason(variables, punishment);
         variables.put("duration", formatRemainingDuration(punishment));
         variables.put("id", punishment.getId());
         variables.put("appeal_url", getAppealUrl());
-        variables.put("temp", punishment.isPermanent()
-                ? localeManager.getMessage("punishment_words.permanently")
-                : localeManager.getMessage("punishment_words.temporarily"));
         variables.put("for_duration", localeManager.getForDurationSuffix(punishment));
-
-        variables.put("issued", localeManager.formatDate(punishment.getIssuedInstant()));
-
-        String playerDesc = punishment.getPlayerDescription();
-        variables.put("player_description", playerDesc != null ? playerDesc : "");
-
-        String issuer = punishment.getIssuerName();
-        variables.put("issuer", issuer != null ? issuer : localeManager.getStaffWord());
-
-        variables.put("will_expire", localeManager.getWillExpireMessage(punishment));
-
         return variables;
     }
 }
