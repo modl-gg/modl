@@ -32,6 +32,8 @@ class MemberStatWipeHandlerTest {
     private final List<Runnable> mainThread = new ArrayList<>();
     private final List<String> warnings = new ArrayList<>();
     private CompletableFuture<Void> acknowledgement = CompletableFuture.completedFuture(null);
+    private boolean acknowledgeFailsBeforeSending;
+    private boolean commandsRefused;
     private final MemberStatWipeHandler handler = new MemberStatWipeHandler(
             new StatWipeHandler(logger(), config("eco reset {player} {uuid}"), players()), scheduler(), this::httpClient,
             () -> "lobby", logger());
@@ -65,6 +67,42 @@ class MemberStatWipeHandlerTest {
 
         acknowledgement = CompletableFuture.completedFuture(null);
         assertTrue(handler.execute("Steve", PLAYER, "punish01"));
+        runMainThread();
+
+        assertEquals(Collections.singletonList("eco reset Steve " + PLAYER), commands);
+        assertEquals(2, acknowledged.size());
+        assertFalse(handler.execute("Steve", PLAYER, "punish01"));
+    }
+
+    @Test
+    void anAcknowledgementThatCannotBeSentLetsTheNextPushRetry() {
+        acknowledgeFailsBeforeSending = true;
+        assertTrue(handler.execute("Steve", PLAYER, "punish01"));
+        runMainThread();
+
+        acknowledgeFailsBeforeSending = false;
+        assertTrue(handler.execute("Steve", PLAYER, "punish01"));
+        runMainThread();
+
+        assertEquals(Collections.singletonList("eco reset Steve " + PLAYER), commands);
+        assertEquals(1, acknowledged.size());
+    }
+
+    @Test
+    void aRefusedCommandIsNotAcknowledgedAndTheNextPushRetries() {
+        commandsRefused = true;
+        assertTrue(handler.execute("Steve", PLAYER, "punish01"));
+        runMainThread();
+
+        assertTrue(acknowledged.isEmpty());
+        assertEquals(1, warnings.size());
+
+        commandsRefused = false;
+        assertTrue(handler.execute("Steve", PLAYER, "punish01"));
+        runMainThread();
+
+        assertEquals(Arrays.asList("eco reset Steve " + PLAYER, "eco reset Steve " + PLAYER), commands);
+        assertEquals(1, acknowledged.size());
     }
 
     @Test
@@ -94,8 +132,8 @@ class MemberStatWipeHandlerTest {
     void theConsoleSinkRefusesUnsafeNamesWhicheverPathCallsIt() {
         StatWipeHandler direct = new StatWipeHandler(logger(), config("eco reset {player}"), players());
 
-        assertFalse(direct.execute("Steve; op Steve", PLAYER.toString(), "punish01"));
-        assertTrue(direct.execute(".Bedrock", PLAYER.toString(), "punish01"));
+        assertFalse(direct.execute("Steve; op Steve", PLAYER, "punish01"));
+        assertTrue(direct.execute(".Bedrock", PLAYER, "punish01"));
         assertEquals(Collections.singletonList("eco reset .Bedrock"), commands);
     }
 
@@ -109,6 +147,7 @@ class MemberStatWipeHandlerTest {
         return (ModlHttpClient) Proxy.newProxyInstance(ModlHttpClient.class.getClassLoader(), new Class<?>[] {ModlHttpClient.class},
                 (proxy, method, args) -> {
                     if (!method.getName().equals("acknowledgeStatWipe")) throw new UnsupportedOperationException(method.getName());
+                    if (acknowledgeFailsBeforeSending) throw new UnsupportedOperationException("unsent");
                     acknowledged.add((StatWipeAcknowledgeRequest) args[0]);
                     return acknowledgement;
                 });
@@ -131,7 +170,10 @@ class MemberStatWipeHandlerTest {
         return new FeaturePlayerProvider() {
             @Override public Collection<FeaturePlayer> getOnlinePlayers() { return Collections.emptyList(); }
             @Override public boolean isOnline(UUID uuid) { return false; }
-            @Override public void dispatchConsoleCommand(String command) { commands.add(command); }
+            @Override public boolean dispatchConsoleCommand(String command) {
+                commands.add(command);
+                return !commandsRefused;
+            }
         };
     }
 

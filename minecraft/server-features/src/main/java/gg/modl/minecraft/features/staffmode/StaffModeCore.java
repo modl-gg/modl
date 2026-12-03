@@ -372,18 +372,25 @@ public class StaffModeCore {
     }
 
     private void hideVanishedPlayersFrom(UUID viewer) {
-        for (UUID vanishedUuid : vanished) {
-            if (!vanishedUuid.equals(viewer) && ops.isOnline(vanishedUuid)) {
-                ops.hidePlayer(viewer, vanishedUuid);
-            }
-        }
+        forEachVanishedOnItsOwnThread(viewer, vanishedUuid -> {
+            if (!staffModeActive.contains(viewer)) ops.hidePlayer(viewer, vanishedUuid);
+        });
     }
 
     private void showVanishedPlayersTo(UUID viewer) {
+        forEachVanishedOnItsOwnThread(viewer, vanishedUuid -> {
+            if (staffModeActive.contains(viewer)) ops.showPlayer(viewer, vanishedUuid);
+        });
+    }
+
+    private void forEachVanishedOnItsOwnThread(UUID viewer, Consumer<UUID> visibilityChange) {
         for (UUID vanishedUuid : vanished) {
-            if (!vanishedUuid.equals(viewer) && ops.isOnline(vanishedUuid)) {
-                ops.showPlayer(viewer, vanishedUuid);
-            }
+            if (vanishedUuid.equals(viewer) || !ops.isOnline(vanishedUuid)) continue;
+            scheduler.runForPlayer(vanishedUuid, () -> {
+                if (ops.isOnline(viewer) && ops.isOnline(vanishedUuid) && vanished.contains(vanishedUuid)) {
+                    visibilityChange.accept(vanishedUuid);
+                }
+            });
         }
     }
 

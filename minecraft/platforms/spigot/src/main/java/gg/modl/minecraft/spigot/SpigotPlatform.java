@@ -13,9 +13,9 @@ import revxrsal.commands.command.CommandActor;
 import revxrsal.commands.bukkit.BukkitLamp;
 import revxrsal.commands.bukkit.BukkitLampConfig;
 import revxrsal.commands.bukkit.actor.BukkitCommandActor;
-import gg.modl.minecraft.core.util.StringUtil;
 import gg.modl.minecraft.spigot.features.folia.FoliaScheduler;
 import lombok.Setter;
+import net.md_5.bungee.api.chat.BaseComponent;
 import net.md_5.bungee.chat.ComponentSerializer;
 import org.bukkit.Bukkit;
 import org.bukkit.OfflinePlayer;
@@ -88,21 +88,34 @@ public class SpigotPlatform implements Platform {
 
     @Override
     public void staffJsonBroadcast(String jsonMessage, StaffAudience audience) {
+        BaseComponent[] components = parseJson(jsonMessage);
+        if (components == null) return;
         runOnMainThread(() -> Bukkit.getOnlinePlayers().stream()
             .filter(player -> audience.includes(player.getUniqueId()))
-            .forEach(player -> player.spigot().sendMessage(ComponentSerializer.parse(jsonMessage))));
+            .forEach(player -> player.spigot().sendMessage(components)));
     }
 
     @Override
     public void sendMessage(UUID uuid, String message) {
         Player player = Bukkit.getPlayer(uuid);
-        if (player != null && player.isOnline()) player.sendMessage(Colors.get(StringUtil.unescapeNewlines(message)));
+        if (player != null && player.isOnline()) player.sendMessage(Colors.get(message));
     }
 
     @Override
     public void sendJsonMessage(UUID uuid, String jsonMessage) {
         Player player = Bukkit.getPlayer(uuid);
-        if (player != null && player.isOnline()) player.spigot().sendMessage(ComponentSerializer.parse(jsonMessage));
+        if (player == null || !player.isOnline()) return;
+        BaseComponent[] components = parseJson(jsonMessage);
+        if (components != null) player.spigot().sendMessage(components);
+    }
+
+    private BaseComponent @Nullable [] parseJson(String jsonMessage) {
+        try {
+            return ComponentSerializer.parse(jsonMessage);
+        } catch (RuntimeException e) {
+            logger.log(Level.WARNING, "Dropped a chat message whose component JSON could not be parsed", e);
+            return null;
+        }
     }
 
     @Override
@@ -152,7 +165,7 @@ public class SpigotPlatform implements Platform {
     @Override
     @SuppressWarnings("deprecation")
     public @Nullable AbstractPlayer getAbstractPlayer(String username, boolean queryMojang) {
-        Player player = Bukkit.getPlayer(username);
+        Player player = Bukkit.getPlayerExact(username);
         if (player != null) return toAbstractPlayer(player);
 
         if (!queryMojang) return null;
@@ -216,7 +229,7 @@ public class SpigotPlatform implements Platform {
     public void kickPlayer(AbstractPlayer player, String reason) {
         if (player == null) return;
         Player bukkitPlayer = Bukkit.getPlayer(player.getUuid());
-        if (bukkitPlayer != null && bukkitPlayer.isOnline()) bukkitPlayer.kickPlayer(Colors.get(StringUtil.unescapeNewlines(reason)));
+        if (bukkitPlayer != null && bukkitPlayer.isOnline()) bukkitPlayer.kickPlayer(Colors.get(reason));
     }
 
     @Override

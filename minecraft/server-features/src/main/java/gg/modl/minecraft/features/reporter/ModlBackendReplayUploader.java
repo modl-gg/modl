@@ -18,6 +18,7 @@ import java.nio.file.Files;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.CompletableFuture;
@@ -47,6 +48,7 @@ public class ModlBackendReplayUploader implements AutoCloseable {
     private final AtomicBoolean abandoned = new AtomicBoolean(false);
     private final AtomicLong nextUploadId = new AtomicLong();
     private final Map<Long, CompletableFuture<String>> pendingUploads = new ConcurrentHashMap<>();
+    private final Set<HttpURLConnection> openStorageUploads = ConcurrentHashMap.newKeySet();
 
     private ModlBackendReplayUploader(BackendConnections connections, ExecutorService uploadExecutor,
                                       boolean ownsUploadExecutor) {
@@ -131,6 +133,7 @@ public class ModlBackendReplayUploader implements AutoCloseable {
         }
         if (pendingUploads.values().stream().allMatch(CompletableFuture::isDone)) return;
         abandoned.set(true);
+        openStorageUploads.forEach(HttpURLConnection::disconnect);
         if (ownsUploadExecutor) uploadExecutor.shutdownNow();
         RejectedExecutionException exception = closedException();
         pendingUploads.values().forEach(future -> future.completeExceptionally(exception));
@@ -153,6 +156,7 @@ public class ModlBackendReplayUploader implements AutoCloseable {
     private void uploadToStorage(File file, ReplayUploadGrant grant) throws IOException {
         URL uploadUrl = new URL(connections.endpoint().resolveReference(grant.getUploadUrl()));
         HttpURLConnection connection = (HttpURLConnection) uploadUrl.openConnection();
+        openStorageUploads.add(connection);
         try {
             connection.setRequestMethod(grant.getMethod());
             connection.setConnectTimeout(CONNECT_TIMEOUT_MS);
@@ -164,6 +168,8 @@ public class ModlBackendReplayUploader implements AutoCloseable {
                 connection.setRequestProperty("Content-Type", "application/octet-stream");
             }
             connection.setRequestProperty("User-Agent", USER_AGENT);
+            connection.connect();
+            throwIfAbandoned();
 
             try (OutputStream os = connection.getOutputStream()) {
                 Files.copy(file.toPath(), os);
@@ -175,6 +181,7 @@ public class ModlBackendReplayUploader implements AutoCloseable {
                         + HttpBodies.readQuietly(connection, statusCode));
             }
         } finally {
+            openStorageUploads.remove(connection);
             connection.disconnect();
         }
     }
@@ -194,7 +201,7 @@ public class ModlBackendReplayUploader implements AutoCloseable {
     }
 
     private void abandonQuietly(@Nullable ReplayUploadGrant grant) {
-        if (grant == null) return;
+        if (grant == null || abandoned.get()) return;
         try {
             authority.abandonUpload(grant);
         } catch (RuntimeException ignored) {

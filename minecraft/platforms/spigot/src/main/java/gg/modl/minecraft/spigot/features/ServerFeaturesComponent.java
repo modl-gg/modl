@@ -31,6 +31,7 @@ import org.bukkit.command.PluginCommand;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
+import org.bukkit.event.HandlerList;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
@@ -50,6 +51,9 @@ import java.util.function.Supplier;
 public class ServerFeaturesComponent extends AbstractServerFeatures implements Listener {
     private final JavaPlugin plugin;
     private @Nullable StaffModeHandler staffModeHandler;
+    private @Nullable FreezeHandler freezeHandler;
+    private @Nullable MemberFreezeChatGuard memberFreezeChatGuard;
+    private final List<PluginCommand> configuredCommands = new ArrayList<>();
 
     private static final String PACKET_EVENTS_MISSING =
             "[replay] PacketEvents is not installed or not initialized, so this server records no replays";
@@ -81,17 +85,20 @@ public class ServerFeaturesComponent extends AbstractServerFeatures implements L
     protected LocalModerationOps startModerationHandlers(FeaturesLocaleManager localeManager,
                                                          StaffModeConfig staffModeConfig, MemberActionSender actions,
                                                          Supplier<String> serverName, boolean coreOnAnotherServer) {
-        FreezeHandler freezeHandler = new FreezeHandler(plugin, localeManager, pluginLogger, context.getScheduler());
-        StaffModeHandler staffMode = new StaffModeHandler(plugin, freezeHandler, localeManager, pluginLogger,
+        FreezeHandler freeze = new FreezeHandler(plugin, localeManager, pluginLogger, context.getScheduler());
+        StaffModeHandler staffMode = new StaffModeHandler(plugin, freeze, localeManager, pluginLogger,
                 staffModeConfig, context.getScheduler(), actions, serverName);
-        freezeHandler.register();
+        freezeHandler = freeze;
+        freeze.register();
         if (coreOnAnotherServer) {
-            new MemberFreezeChatGuard(plugin, localeManager, context.getScheduler(), freezeHandler.getFreezeCore(),
-                    staffMode).register();
+            MemberFreezeChatGuard guard = new MemberFreezeChatGuard(plugin, localeManager, context.getScheduler(),
+                    freeze.getFreezeCore(), staffMode);
+            memberFreezeChatGuard = guard;
+            guard.register();
         }
         staffModeHandler = staffMode;
         staffMode.register();
-        return new FeatureModerationOps(freezeHandler.getFreezeCore(), staffMode.getCore());
+        return new FeatureModerationOps(freeze.getFreezeCore(), staffMode.getCore());
     }
 
     public static List<AnticheatIntegration> anticheatIntegrations(JavaPlugin plugin, boolean polarLoaderAvailable) {
@@ -195,6 +202,7 @@ public class ServerFeaturesComponent extends AbstractServerFeatures implements L
                 new FeaturesReloadPresenter(localeManager, this::reload));
         command.setExecutor(executor);
         command.setTabCompleter(executor);
+        configuredCommands.add(command);
     }
 
     @Override
@@ -205,10 +213,12 @@ public class ServerFeaturesComponent extends AbstractServerFeatures implements L
             return;
         }
         command.setExecutor(new ProxyCmdCommand(localeManager, pluginLogger, context.getScheduler(), coreLink));
+        configuredCommands.add(command);
     }
 
     @Override
     protected void onDisable() {
+        removeListenersAndCommands();
         SpigotReplays running = detachRecorder();
         if (running != null) running.awaitShutdown();
         awaitPendingStops();
@@ -217,10 +227,26 @@ public class ServerFeaturesComponent extends AbstractServerFeatures implements L
         if (cleanup != null) context.getScheduler().cancelTask(cleanup);
         closeReplayUploader();
         StaffModeHandler staffMode = staffModeHandler;
+        staffModeHandler = null;
         if (staffMode != null) staffMode.shutdown();
         if (context.getScheduler() instanceof SpigotFeatureScheduler) {
             ((SpigotFeatureScheduler) context.getScheduler()).shutdown();
         }
+    }
+
+    private void removeListenersAndCommands() {
+        HandlerList.unregisterAll(this);
+        for (PluginCommand command : configuredCommands) {
+            command.setExecutor(null);
+            command.setTabCompleter(null);
+        }
+        configuredCommands.clear();
+        MemberFreezeChatGuard guard = memberFreezeChatGuard;
+        memberFreezeChatGuard = null;
+        if (guard != null) guard.unregister();
+        FreezeHandler freeze = freezeHandler;
+        freezeHandler = null;
+        if (freeze != null) freeze.unregister();
     }
 
     private void replaceReplayUploader(@Nullable ModlBackendReplayUploader next) {

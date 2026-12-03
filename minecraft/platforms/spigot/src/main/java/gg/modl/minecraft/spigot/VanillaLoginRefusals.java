@@ -1,9 +1,14 @@
 package gg.modl.minecraft.spigot;
 
+import org.bukkit.BanEntry;
+import org.bukkit.BanList;
 import org.bukkit.Bukkit;
 import org.bukkit.OfflinePlayer;
+import org.jspecify.annotations.Nullable;
 
 import java.net.InetAddress;
+import java.time.Instant;
+import java.util.Date;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
@@ -38,10 +43,17 @@ final class VanillaLoginRefusals implements LoginRefusalPrediction {
         try {
             OfflinePlayer player = Bukkit.getOfflinePlayer(uuid);
             if (Bukkit.hasWhitelist() && !player.isWhitelisted() && !player.isOp()) return true;
-            if (player.isBanned()) return true;
-            return address != null && Bukkit.getIPBans().contains(address.getHostAddress());
+            String name = player.getName();
+            if (name != null && inForce(Bukkit.getBanList(BanList.Type.NAME).getBanEntry(name))) return true;
+            return address != null && inForce(Bukkit.getBanList(BanList.Type.IP).getBanEntry(address.getHostAddress()));
         } catch (RuntimeException unavailable) {
             return false;
         }
+    }
+
+    private static boolean inForce(@Nullable BanEntry entry) {
+        if (entry == null) return false;
+        Date expiration = entry.getExpiration();
+        return expiration == null || expiration.toInstant().isAfter(Instant.now());
     }
 }

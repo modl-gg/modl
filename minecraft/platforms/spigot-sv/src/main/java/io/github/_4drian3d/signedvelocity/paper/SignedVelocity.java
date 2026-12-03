@@ -1,18 +1,23 @@
 package io.github._4drian3d.signedvelocity.paper;
 
 import com.github.retrooper.packetevents.PacketEvents;
+import com.github.retrooper.packetevents.event.EventManager;
 import com.github.retrooper.packetevents.event.PacketListenerCommon;
 import io.github._4drian3d.signedvelocity.shared.logger.DebugLogger;
 import io.github._4drian3d.signedvelocity.common.queue.SignedQueue;
+import io.github._4drian3d.signedvelocity.paper.listener.CancelledTextListener;
 import io.github._4drian3d.signedvelocity.paper.listener.EventListener;
 import io.github._4drian3d.signedvelocity.paper.listener.PluginMessagingListener;
+import io.github._4drian3d.signedvelocity.paper.listener.ReceivedTextListener;
 import org.bukkit.plugin.java.JavaPlugin;
-import org.jspecify.annotations.Nullable;
+
+import java.util.ArrayList;
+import java.util.List;
 
 public final class SignedVelocity implements AutoCloseable {
     private final SignedQueue chatQueue = new SignedQueue();
     private final SignedQueue commandQueue = new SignedQueue();
-    private @Nullable PacketListenerCommon verdicts;
+    private final List<PacketListenerCommon> packetListeners = new ArrayList<>();
 
     private SignedVelocity() {}
 
@@ -28,16 +33,22 @@ public final class SignedVelocity implements AutoCloseable {
     }
 
     private void register(JavaPlugin plugin, DebugLogger debugLogger) {
-        verdicts = PacketEvents.getAPI().getEventManager()
-            .registerListener(new PluginMessagingListener(chatQueue, commandQueue, debugLogger));
+        EventManager packets = PacketEvents.getAPI().getEventManager();
+        packetListeners.add(packets.registerListener(new ReceivedTextListener(chatQueue, commandQueue)));
+        packetListeners.add(packets.registerListener(new CancelledTextListener(chatQueue, commandQueue)));
+        packetListeners.add(packets.registerListener(new PluginMessagingListener(chatQueue, commandQueue, debugLogger)));
         EventListener.registerAll(plugin, chatQueue, commandQueue, debugLogger);
     }
 
     @Override
     public void close() {
-        PacketListenerCommon registered = verdicts;
-        verdicts = null;
-        if (registered != null) PacketEvents.getAPI().getEventManager().unregisterListener(registered);
+        if (!packetListeners.isEmpty()) {
+            EventManager packets = PacketEvents.getAPI().getEventManager();
+            for (PacketListenerCommon registered : packetListeners) {
+                packets.unregisterListener(registered);
+            }
+            packetListeners.clear();
+        }
         chatQueue.close();
         commandQueue.close();
     }

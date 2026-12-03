@@ -9,6 +9,7 @@ import com.velocitypowered.api.plugin.Dependency;
 import com.velocitypowered.api.plugin.Plugin;
 import com.velocitypowered.api.plugin.annotation.DataDirectory;
 import com.velocitypowered.api.proxy.ProxyServer;
+import dev.simplix.cirrus.common.CirrusRegistration;
 import dev.simplix.cirrus.velocity.CirrusVelocity;
 import gg.modl.minecraft.api.http.request.StartupRequest;
 import gg.modl.minecraft.core.BackendServices;
@@ -22,6 +23,7 @@ import gg.modl.minecraft.core.boot.PluginLifecycle;
 import gg.modl.minecraft.core.boot.RunningNotice;
 import gg.modl.minecraft.core.boot.RuntimeLibraryLoader;
 import gg.modl.minecraft.core.config.yaml.CoreConfigBootstrap;
+import gg.modl.minecraft.core.config.yaml.CoreManagedConfigs;
 import gg.modl.minecraft.core.connection.ProxyForwarding;
 import gg.modl.minecraft.core.imports.sql.LoadedDriverLibraries;
 import gg.modl.minecraft.core.login.LoginPipeline;
@@ -69,6 +71,7 @@ public final class VelocityPlugin {
     private final PluginLifecycle lifecycle;
     private final LoadedDriverLibraries driverLibraries = new LoadedDriverLibraries();
     private @Nullable PreparedCore prepared;
+    private @Nullable CirrusRegistration menus;
 
     @Inject
     public VelocityPlugin(ProxyServer server, @DataDirectory Path folder, Logger logger) {
@@ -88,15 +91,14 @@ public final class VelocityPlugin {
     }
 
     private void prepareCore(CoreAvailability availability) {
-        createLocaleFiles();
         CoreConfigBootstrap.updateRuntimeConfigs(folder, pluginLogger);
         Map<String, Object> configuration = loadConfig();
         boolean packetInterception = decidePacketInterception(configuration);
         initSignedVelocity(packetInterception);
-        if (packetInterception) new CirrusVelocity(this, server).init();
+        if (packetInterception) menus = new CirrusVelocity(this, server).init();
 
         VelocityPlatform platform = new VelocityPlatform(this, this.server, logger, folder.toFile(),
-                YamlValues.nestedString(configuration, "server.name", PluginConfiguration.DEFAULT_SERVER_NAME),
+                YamlValues.nestedString(configuration, "server.name", PluginConfiguration.defaultServerName()),
                 pluginLogger, packetInterception);
         PluginLoader pluginLoader = PluginLoader.create(platform, folder, new ChatMessageCache(), availability,
                 driverLibraries,
@@ -133,6 +135,9 @@ public final class VelocityPlugin {
         PreparedCore core = prepared;
         prepared = null;
         if (core != null) core.pluginLoader.shutdown();
+        CirrusRegistration registration = menus;
+        menus = null;
+        if (registration != null) registration.close();
     }
 
     @Subscribe
@@ -178,10 +183,7 @@ public final class VelocityPlugin {
 
     private Map<String, Object> loadConfig() {
         try {
-            if (!Files.exists(folder)) Files.createDirectories(folder);
-            Path configFile = folder.resolve("config.yml");
-            if (!Files.exists(configFile)) createDefaultConfig(configFile);
-
+            Path configFile = folder.resolve(CoreManagedConfigs.CONFIG.getFileName());
             Yaml yaml = new Yaml();
             try (InputStream inputStream = Files.newInputStream(configFile)) {
                 Map<String, Object> loaded = yaml.load(inputStream);
@@ -195,30 +197,6 @@ public final class VelocityPlugin {
         } catch (IOException e) {
             logger.error("Failed to load configuration", e);
             return mapOf();
-        }
-    }
-
-    private void createDefaultConfig(Path configFile) throws IOException {
-        try (InputStream defaultConfig = getClass().getResourceAsStream("/config.yml")) {
-            if (defaultConfig != null) Files.copy(defaultConfig, configFile);
-            else logger.warn("Default config resource not found in JAR");
-        }
-    }
-
-    private void createLocaleFiles() {
-        try {
-            Path localeDir = folder.resolve("locale");
-            if (!Files.exists(localeDir)) Files.createDirectories(localeDir);
-
-            Path enUsFile = localeDir.resolve("en_US.yml");
-            if (Files.exists(enUsFile)) return;
-
-            try (InputStream defaultLocale = getClass().getResourceAsStream("/locale/en_US.yml")) {
-                if (defaultLocale != null) Files.copy(defaultLocale, enUsFile);
-                else logger.warn("Default locale resource not found in JAR");
-            }
-        } catch (IOException e) {
-            logger.error("Failed to create locale files", e);
         }
     }
 

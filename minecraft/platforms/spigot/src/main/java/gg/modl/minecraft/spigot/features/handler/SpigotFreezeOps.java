@@ -14,11 +14,13 @@ import org.jspecify.annotations.Nullable;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Predicate;
 
 @RequiredArgsConstructor
 class SpigotFreezeOps implements FreezeOps {
     private final FeatureScheduler scheduler;
     private final AsyncTeleporter teleporter;
+    private final Predicate<UUID> frozen;
     private final Map<UUID, FreezeAnchor> anchors = new ConcurrentHashMap<>();
 
     @Override
@@ -33,7 +35,9 @@ class SpigotFreezeOps implements FreezeOps {
 
     @Override
     public void onFrozen(UUID target) {
+        anchors.remove(target);
         scheduler.runForPlayer(target, () -> {
+            if (!frozen.test(target)) return;
             Player player = Bukkit.getPlayer(target);
             if (player == null) return;
             player.leaveVehicle();

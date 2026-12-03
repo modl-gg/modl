@@ -91,7 +91,8 @@ class CustodyFilesTest {
     @Test
     void aFailedWriteLeavesTheEarlierRecord() throws IOException {
         files.save(player, record).join();
-        Files.createDirectory(recordFile().resolveSibling(player + CustodyFiles.RECORD_SUFFIX + ".tmp"));
+        Path blocked = Files.createDirectory(recordFile().resolveSibling(player + CustodyFiles.RECORD_SUFFIX + ".tmp"));
+        Files.createFile(blocked.resolve("occupied"));
 
         assertThrows(CompletionException.class, () -> files.save(player, record.release()).join());
         assertEquals(Optional.of(record), files.load(player).join());

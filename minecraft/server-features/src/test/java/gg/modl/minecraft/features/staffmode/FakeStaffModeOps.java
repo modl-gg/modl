@@ -42,6 +42,8 @@ class FakeStaffModeOps implements StaffModeOps, BelongingsPort {
     final List<StaffGameMode> gameModes = new ArrayList<>();
     final List<String> hideCalls = new ArrayList<>();
     final List<String> showCalls = new ArrayList<>();
+    final List<String> visibilityChangeThreads = new ArrayList<>();
+    UUID runningFor;
     final List<String> openedInventories = new ArrayList<>();
     final Map<UUID, List<String>> messages = new HashMap<>();
     final Map<UUID, ScoreboardContent> scoreboards = new HashMap<>();
@@ -196,11 +198,13 @@ class FakeStaffModeOps implements StaffModeOps, BelongingsPort {
     @Override
     public void hidePlayer(UUID viewerUuid, UUID hiddenUuid) {
         hideCalls.add(viewerUuid + "<-" + hiddenUuid);
+        visibilityChangeThreads.add("hide " + viewerUuid + "<-" + hiddenUuid + " on " + runningFor);
     }
 
     @Override
     public void showPlayer(UUID viewerUuid, UUID shownUuid) {
         showCalls.add(viewerUuid + "<-" + shownUuid);
+        visibilityChangeThreads.add("show " + viewerUuid + "<-" + shownUuid + " on " + runningFor);
     }
 
     @Override

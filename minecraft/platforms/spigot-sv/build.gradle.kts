@@ -2,6 +2,7 @@ import gg.modl.build.VerifyVersionLine
 
 plugins {
     id("modl.minecraft-module")
+    id("modl.mockito-agent")
 }
 
 modlJava {
@@ -17,6 +18,8 @@ dependencies {
     testImplementation(libs.junit.jupiter)
     testImplementation(libs.paper.api)
     testImplementation(libs.packetevents.spigot)
+    testImplementation(platform(libs.mockito.bom))
+    testImplementation(libs.mockito.core)
     testRuntimeOnly(libs.junit.platform.launcher)
 }
 

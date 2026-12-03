@@ -8,7 +8,6 @@ import com.velocitypowered.api.proxy.Player;
 import gg.modl.minecraft.core.chat.ChatService;
 import gg.modl.minecraft.core.chat.CommandInterceptService;
 import gg.modl.minecraft.core.service.ChatCommandLogService;
-import gg.modl.minecraft.core.util.StringUtil;
 import lombok.RequiredArgsConstructor;
 
 import java.util.Objects;
@@ -26,9 +25,9 @@ public class ChatListener {
     public void onPlayerChat(PlayerChatEvent event) {
         Player player = event.getPlayer();
         ChatService.Result result = chatService.handleChat(
-                player.getUniqueId(), player.getUsername(), event.getMessage(), getPlayerServerName(player),
+                player.getUniqueId(), player.getUsername(), event.getMessage(),
                 !event.getResult().isAllowed(),
-                msg -> player.sendMessage(Colors.get(StringUtil.unescapeNewlines(msg))));
+                msg -> player.sendMessage(Colors.get(msg)));
         if (result == ChatService.Result.CANCELLED) event.setResult(PlayerChatEvent.ChatResult.denied());
     }
 
@@ -44,7 +43,7 @@ public class ChatListener {
     @SuppressWarnings("deprecation")
     @Subscribe(order = PostOrder.FIRST)
     public void onCommandExecute(CommandExecuteEvent event) {
-        if (!(event.getCommandSource() instanceof Player)) return;
+        if (!(event.getCommandSource() instanceof Player) || !event.getResult().isAllowed()) return;
         Player player = (Player) event.getCommandSource();
 
         CommandInterceptService.CommandResult result = commandInterceptService.check(
@@ -52,8 +51,7 @@ public class ChatListener {
         if (result == CommandInterceptService.CommandResult.ALLOWED) return;
 
         event.setResult(CommandExecuteEvent.CommandResult.denied());
-        String blockMessage = StringUtil.unescapeNewlines(
-                commandInterceptService.getBlockMessage(result, player.getUniqueId()));
+        String blockMessage = commandInterceptService.getBlockMessage(result, player.getUniqueId());
         player.sendMessage(Colors.get(Objects.requireNonNull(blockMessage)));
     }
 

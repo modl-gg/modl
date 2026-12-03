@@ -56,12 +56,12 @@ final class PlayerCommandListener implements Listener<CommandExecuteEvent> {
                 if (finalCommand != null) {
                     sv.logDebug("Command Execution | Signed Command Executed, modified and forwarded");
                     event.setResult(CommandExecuteEvent.CommandResult.forwardToServer());
-                    this.sendModifiedData(player, server, QueueType.COMMAND, finalCommand);
+                    this.sendModifiedData(player, server, QueueType.COMMAND, event.getCommand(), finalCommand);
                     continuation.resume();
                     return;
                 }
                 sv.logDebug("Command Execution | Command Forwarded to server");
-                this.sendAllowedData(player, server, QueueType.COMMAND);
+                this.sendAllowedData(player, server, QueueType.COMMAND, event.getCommand());
                 continuation.resume();
                 return;
             }
@@ -94,7 +94,7 @@ final class PlayerCommandListener implements Listener<CommandExecuteEvent> {
             sv.logDebug("Command Execution | Modification Section");
             if (!isProxyCommand) {
                 sv.logDebug("Command Execution | Non proxied command");
-                this.sendModifiedData(player, server, QueueType.COMMAND, finalCommand);
+                this.sendModifiedData(player, server, QueueType.COMMAND, event.getCommand(), finalCommand);
                 event.setResult(CommandExecuteEvent.CommandResult.forwardToServer());
                 continuation.resume();
                 return;

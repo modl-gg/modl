@@ -34,8 +34,10 @@ class FeaturesYamlResourceTest {
     }
 
     @Test
-    void loadResourceMapLoadsPackagedResource() throws IOException {
-        assertTrue(FeaturesYamlResource.loadResourceMap(getClass(), "/staff_mode.yml").size() > 0);
+    void loadMapReadsTheCopiedPackagedResource() throws IOException {
+        FeaturesYamlResource.ensureDefaultFile(new TestContext(tempDir), ServerFeaturesManagedConfigs.STAFF_MODE, testLogger());
+
+        assertTrue(FeaturesYamlResource.loadMap(tempDir.resolve("staff_mode.yml")).containsKey("staff_hotbar"));
     }
 
     private static String resourceText(String resourcePath) throws IOException {

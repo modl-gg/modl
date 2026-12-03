@@ -7,7 +7,6 @@ import gg.modl.minecraft.core.config.yaml.ManagedConfig;
 import gg.modl.minecraft.core.util.PluginLogger;
 import org.yaml.snakeyaml.Yaml;
 
-import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
@@ -35,15 +34,6 @@ public final class FeaturesYamlResource {
 
     public static Map<String, Object> loadMap(Path file) throws IOException {
         try (InputStream input = Files.newInputStream(file)) {
-            return asStringKeyedMap(new Yaml().load(input));
-        }
-    }
-
-    public static Map<String, Object> loadResourceMap(Class<?> owner, String resourcePath) throws IOException {
-        try (InputStream input = owner.getResourceAsStream(resourcePath)) {
-            if (input == null) {
-                throw new FileNotFoundException(resourcePath);
-            }
             return asStringKeyedMap(new Yaml().load(input));
         }
     }

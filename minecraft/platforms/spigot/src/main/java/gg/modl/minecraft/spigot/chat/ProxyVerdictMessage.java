@@ -9,6 +9,7 @@ import java.io.ByteArrayInputStream;
 import java.io.DataInputStream;
 import java.io.IOException;
 import java.util.Optional;
+import java.util.UUID;
 
 final class ProxyVerdictMessage {
     private final ProxyVerdictChannel channel;
@@ -19,9 +20,9 @@ final class ProxyVerdictMessage {
         this.deniedText = deniedText;
     }
 
-    static Optional<ProxyVerdictMessage> denialIn(byte[] payload) {
+    static Optional<ProxyVerdictMessage> denialIn(UUID connectionPlayer, byte[] payload) {
         try (DataInputStream input = new DataInputStream(new ByteArrayInputStream(payload))) {
-            input.readUTF();
+            if (!connectionPlayer.equals(UUID.fromString(input.readUTF()))) return Optional.empty();
             QueueType queue = QueueType.getOrThrow(input.readUTF());
             if (ResultType.getOrThrow(input.readUTF()) != ResultType.CANCEL) return Optional.empty();
             String text = input.available() > 0 ? SignedConstants.deniedTextExcerpt(input.readUTF()) : null;

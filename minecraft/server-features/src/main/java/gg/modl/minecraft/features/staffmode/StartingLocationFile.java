@@ -89,8 +89,12 @@ public final class StartingLocationFile implements StartingLocationStore {
         Map<UUID, PendingReturn> newest = unsaved.getAndSet(null);
         if (newest == null) return;
         try {
-            if (newest.isEmpty()) Files.deleteIfExists(file);
-            else DurableFiles.replace(file, StartingLocationFormat.write(newest).getBytes(StandardCharsets.UTF_8));
+            if (newest.isEmpty()) {
+                Files.deleteIfExists(file);
+                DurableFiles.syncDirectory(file.toAbsolutePath().getParent());
+            } else {
+                DurableFiles.replace(file, StartingLocationFormat.write(newest).getBytes(StandardCharsets.UTF_8));
+            }
             saveFailureReported = false;
         } catch (IOException e) {
             if (saveFailureReported) return;

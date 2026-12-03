@@ -9,6 +9,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.Cancellable;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
+import org.bukkit.event.HandlerList;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
@@ -36,12 +37,16 @@ public class FreezeHandler implements Listener {
     public FreezeHandler(JavaPlugin plugin, FeaturesLocaleManager localeManager, PluginLogger pluginLogger,
                          FeatureScheduler scheduler) {
         this.plugin = plugin;
-        this.ops = new SpigotFreezeOps(scheduler, new AsyncTeleporter(pluginLogger));
+        this.ops = new SpigotFreezeOps(scheduler, new AsyncTeleporter(pluginLogger), this::isFrozen);
         this.freezeCore = new FreezeCore(localeManager, ops);
     }
 
     public void register() {
         Bukkit.getPluginManager().registerEvents(this, plugin);
+    }
+
+    public void unregister() {
+        HandlerList.unregisterAll(this);
     }
 
     public boolean isFrozen(UUID uuid) {

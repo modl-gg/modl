@@ -8,11 +8,13 @@ import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
+import org.bukkit.event.HandlerList;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.AsyncPlayerChatEvent;
 import org.bukkit.event.player.PlayerCommandPreprocessEvent;
 import org.bukkit.plugin.java.JavaPlugin;
 
+import java.util.Collections;
 import java.util.UUID;
 
 import static gg.modl.minecraft.core.util.Java8Collections.mapOf;
@@ -29,7 +31,11 @@ public class MemberFreezeChatGuard implements Listener {
         Bukkit.getPluginManager().registerEvents(this, plugin);
     }
 
-    @EventHandler(priority = EventPriority.HIGHEST)
+    public void unregister() {
+        HandlerList.unregisterAll(this);
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onChat(AsyncPlayerChatEvent event) {
         Player player = event.getPlayer();
         if (!frozenPlayers.isFrozen(player.getUniqueId())) return;
@@ -37,8 +43,8 @@ public class MemberFreezeChatGuard implements Listener {
         event.setCancelled(true);
 
         UUID playerUuid = player.getUniqueId();
-        String message = localeManager.getMessage("freeze.chat",
-                mapOf("player", player.getName(), "message", event.getMessage()));
+        String message = localeManager.getMessageWithPlayerText("freeze.chat",
+                Collections.<String, String>emptyMap(), mapOf("player", player.getName(), "message", event.getMessage()));
 
         scheduler.runOnMainThread(() -> {
             Bukkit.getOnlinePlayers().stream()
@@ -49,7 +55,7 @@ public class MemberFreezeChatGuard implements Listener {
         });
     }
 
-    @EventHandler(priority = EventPriority.HIGHEST)
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onCommand(PlayerCommandPreprocessEvent event) {
         if (!frozenPlayers.isFrozen(event.getPlayer().getUniqueId())) return;
         event.setCancelled(true);

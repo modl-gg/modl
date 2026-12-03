@@ -19,7 +19,6 @@ import revxrsal.commands.velocity.actor.VelocityCommandActor;
 import gg.modl.minecraft.core.StaffAudience;
 import gg.modl.minecraft.core.command.error.CommandErrorCatalog;
 import gg.modl.minecraft.core.util.Futures;
-import gg.modl.minecraft.core.util.StringUtil;
 import gg.modl.minecraft.core.integration.mojang.MojangProfiles;
 import gg.modl.minecraft.core.integration.mojang.WebPlayer;
 import lombok.Setter;
@@ -69,7 +68,7 @@ public class VelocityPlatform implements Platform {
     }
 
     public Component toKickComponent(String reason) {
-        return Colors.get(StringUtil.unescapeNewlines(reason));
+        return Colors.get(reason);
     }
 
     @Override
@@ -105,28 +104,32 @@ public class VelocityPlatform implements Platform {
 
     @Override
     public void staffJsonBroadcast(String jsonMessage, StaffAudience audience) {
+        Component component = parseJson(jsonMessage);
+        if (component == null) return;
         server.getAllPlayers().stream()
             .filter(player -> audience.includes(player.getUniqueId()))
-            .forEach(player -> sendJsonToPlayer(player, jsonMessage));
+            .forEach(player -> player.sendMessage(component));
     }
 
     @Override
     public void sendMessage(UUID uuid, String message) {
-        server.getPlayer(uuid).ifPresent(player -> player.sendMessage(Colors.get(StringUtil.unescapeNewlines(message))));
+        server.getPlayer(uuid).ifPresent(player -> player.sendMessage(Colors.get(message)));
     }
 
     @Override
     public void sendJsonMessage(UUID uuid, String jsonMessage) {
-        server.getPlayer(uuid).ifPresent(player -> sendJsonToPlayer(player, jsonMessage));
+        server.getPlayer(uuid).ifPresent(player -> {
+            Component component = parseJson(jsonMessage);
+            if (component != null) player.sendMessage(component);
+        });
     }
 
-    private void sendJsonToPlayer(Player player, String jsonMessage) {
+    private @Nullable Component parseJson(String jsonMessage) {
         try {
-            Component component = GsonComponentSerializer.gson().deserialize(jsonMessage);
-            player.sendMessage(component);
-        } catch (Exception e) {
-            logger.warn("Failed to send JSON message to player", e);
-            player.sendMessage(Component.text("Notification: " + jsonMessage));
+            return GsonComponentSerializer.gson().deserialize(jsonMessage);
+        } catch (RuntimeException e) {
+            logger.warn("Dropped a chat message whose component JSON could not be parsed", e);
+            return null;
         }
     }
 

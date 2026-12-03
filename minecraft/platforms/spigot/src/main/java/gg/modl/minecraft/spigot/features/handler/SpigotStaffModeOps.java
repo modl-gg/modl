@@ -223,14 +223,31 @@ class SpigotStaffModeOps implements StaffModeOps {
 
     @Override
     public void openTargetInventory(UUID viewerUuid, UUID targetUuid) {
-        Player viewer = Bukkit.getPlayer(viewerUuid);
-        Player target = Bukkit.getPlayer(targetUuid);
-        if (viewer == null || target == null) return;
-        Inventory copy = SilentContainer.create(TARGET_INVENTORY_SIZE,
-                localeManager.getMessage("staff_mode.silent_container.inventory_title", mapOf("player", target.getName())));
+        scheduler.runForPlayer(targetUuid, () -> {
+            Player target = Bukkit.getPlayer(targetUuid);
+            if (target == null) return;
+            String targetName = target.getName();
+            @Nullable ItemStack[] snapshot = snapshotInventory(target);
+            scheduler.runForPlayer(viewerUuid, () -> openSnapshot(viewerUuid, targetName, snapshot));
+        });
+    }
+
+    private static @Nullable ItemStack[] snapshotInventory(Player target) {
         ItemStack[] contents = target.getInventory().getContents();
-        for (int i = 0; i < contents.length && i < TARGET_INVENTORY_SIZE; i++) {
-            copy.setItem(i, contents[i] == null ? null : contents[i].clone());
+        @Nullable ItemStack[] snapshot = new ItemStack[Math.min(contents.length, TARGET_INVENTORY_SIZE)];
+        for (int i = 0; i < snapshot.length; i++) {
+            snapshot[i] = contents[i] == null ? null : contents[i].clone();
+        }
+        return snapshot;
+    }
+
+    private void openSnapshot(UUID viewerUuid, String targetName, @Nullable ItemStack[] snapshot) {
+        Player viewer = Bukkit.getPlayer(viewerUuid);
+        if (viewer == null) return;
+        Inventory copy = SilentContainer.create(TARGET_INVENTORY_SIZE,
+                localeManager.getMessage("staff_mode.silent_container.inventory_title", mapOf("player", targetName)));
+        for (int i = 0; i < snapshot.length; i++) {
+            copy.setItem(i, snapshot[i]);
         }
         viewer.openInventory(copy);
     }

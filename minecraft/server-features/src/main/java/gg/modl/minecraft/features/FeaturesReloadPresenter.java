@@ -5,24 +5,25 @@ import gg.modl.minecraft.features.locale.FeaturesLocaleManager;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
-import java.util.function.Supplier;
 
 import static gg.modl.minecraft.core.util.Java8Collections.mapOf;
 
 public final class FeaturesReloadPresenter {
     private final FeaturesLocaleManager localeManager;
-    private final Supplier<FeaturesReloadResult> reloadHook;
+    private final FeaturesReloader reloader;
 
-    public FeaturesReloadPresenter(FeaturesLocaleManager localeManager, Supplier<FeaturesReloadResult> reloadHook) {
+    public FeaturesReloadPresenter(FeaturesLocaleManager localeManager, FeaturesReloader reloader) {
         this.localeManager = localeManager;
-        this.reloadHook = reloadHook;
+        this.reloader = reloader;
     }
 
     public void reload(Consumer<String> output) {
         output.accept(localeManager.getMessage("command.modlserver.reloading"));
-        for (String message : describe(reloadHook.get())) {
-            output.accept(message);
-        }
+        reloader.reload(result -> {
+            for (String message : describe(result)) {
+                output.accept(message);
+            }
+        });
     }
 
     public String usage() {

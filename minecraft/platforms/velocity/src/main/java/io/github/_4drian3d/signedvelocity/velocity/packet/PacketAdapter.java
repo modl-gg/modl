@@ -4,11 +4,17 @@ public interface PacketAdapter {
     void register();
 
     static void registerAdapter() {
+        if (packetEventsInstalled()) {
+            new PacketEventsAdapter().register();
+        }
+    }
+
+    private static boolean packetEventsInstalled() {
         try {
             Class.forName("com.github.retrooper.packetevents.PacketEvents");
-            new PacketEventsAdapter().register();
-        } catch (ClassNotFoundException ignored) {
-            // PacketEvents not available, packet adaptation disabled
+            return true;
+        } catch (ClassNotFoundException missing) {
+            return false;
         }
     }
 }

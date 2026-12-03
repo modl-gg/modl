@@ -1,14 +1,13 @@
 package gg.modl.minecraft.spigot;
 
 import gg.modl.minecraft.core.cache.Cache;
-import gg.modl.minecraft.core.cache.LoginCache;
+import gg.modl.minecraft.core.cache.PlayerConnection;
 import gg.modl.minecraft.core.login.LoginAttempt;
 import gg.modl.minecraft.core.login.LoginFlow;
 import gg.modl.minecraft.core.login.LoginPipeline;
 import gg.modl.minecraft.core.login.LoginRefusalLog;
 import gg.modl.minecraft.core.login.LoginService;
 import gg.modl.minecraft.core.login.PreLoginOutcome;
-import gg.modl.minecraft.core.service.ChatMessageCache;
 import gg.modl.minecraft.core.util.Futures;
 import lombok.RequiredArgsConstructor;
 import org.bukkit.event.EventHandler;
@@ -27,7 +26,6 @@ public class SpigotListener implements Listener {
 
     private final SpigotPlatform platform;
     private final Cache cache;
-    private final ChatMessageCache chatMessageCache;
     private final LoginPipeline loginPipeline;
     private final LoginFlow loginFlow;
     private final LoginRefusalPrediction refusals;
@@ -65,12 +63,8 @@ public class SpigotListener implements Listener {
     public void onPlayerJoin(PlayerJoinEvent event) {
         UUID uuid = event.getPlayer().getUniqueId();
 
-        loginPipeline.getPlayerSessionService().handlePlayerJoin(uuid, event.getPlayer().getName());
+        loginPipeline.getPlayerSessionService().handlePlayerJoin(uuid, event.getPlayer().getName(), PlayerConnection.of(event.getPlayer()));
         cacheSkinTexture(uuid);
-        chatMessageCache.updatePlayerServer(platform.getServerName(), uuid.toString());
-
-        LoginCache.CachedLoginResult cachedResult = loginPipeline.getLoginCache().getCachedLoginResult(uuid);
-        if (cachedResult != null) loginPipeline.getLoginService().cacheLoginData(uuid, cachedResult.getResponse());
     }
 
     private void cacheSkinTexture(UUID uuid) {
@@ -81,7 +75,8 @@ public class SpigotListener implements Listener {
 
     @EventHandler
     public void onPlayerQuit(PlayerQuitEvent event) {
-        loginPipeline.getPlayerSessionService().handlePlayerDisconnect(event.getPlayer().getUniqueId(), event.getPlayer().getName());
+        loginPipeline.getPlayerSessionService().handlePlayerDisconnect(event.getPlayer().getUniqueId(),
+                event.getPlayer().getName(), PlayerConnection.of(event.getPlayer()));
     }
 
 }

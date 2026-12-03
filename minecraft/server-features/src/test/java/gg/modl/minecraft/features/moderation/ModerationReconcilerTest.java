@@ -24,6 +24,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -256,6 +257,39 @@ class ModerationReconcilerTest {
         }
     }
 
+    @Test
+    void stopWaitsForARunningReconcileAndNothingRunsAfterIt() throws InterruptedException {
+        BlockingOps blockingOps = new BlockingOps();
+        ModerationReconciler started = ModerationReconciler.start(blockingOps, SILENT);
+        AtomicReference<List<String>> operationsAtStop = new AtomicReference<>();
+        Thread stopper = new Thread(() -> {
+            started.stop();
+            operationsAtStop.set(new ArrayList<>(blockingOps.operations));
+        }, "reconciler-stopper");
+        try {
+            started.onJoin(staff);
+            started.accept("proxy", snapshot("a", 1, frozen(), staffMode(staff)));
+            assertTrue(blockingOps.entered.await(5, TimeUnit.SECONDS));
+
+            stopper.start();
+            stopper.join(300);
+            assertTrue(stopper.isAlive());
+
+            blockingOps.release.countDown();
+            stopper.join(TimeUnit.SECONDS.toMillis(5));
+            assertFalse(stopper.isAlive());
+            assertEquals(Collections.singletonList("enter " + staff), operationsAtStop.get());
+
+            started.onJoin(other);
+            started.accept("proxy", snapshot("a", 2, frozen(other), staffMode(other)));
+
+            assertEquals(operationsAtStop.get(), blockingOps.operations);
+        } finally {
+            blockingOps.release.countDown();
+            started.stop();
+        }
+    }
+
     private void join(UUID... players) {
         for (UUID uuid : players) reconciler.onJoin(uuid);
         executor.runAll();
@@ -414,6 +448,30 @@ class ModerationReconcilerTest {
             threads.add(Thread.currentThread().getName());
             super.freeze(target, staff);
             firstFreeze.countDown();
+        }
+    }
+
+    private static final class BlockingOps extends RecordingOps {
+        private final CountDownLatch entered = new CountDownLatch(1);
+        private final CountDownLatch release = new CountDownLatch(1);
+
+        @Override
+        public void enterStaffMode(UUID uuid) {
+            entered.countDown();
+            awaitReleaseIgnoringInterrupts();
+            super.enterStaffMode(uuid);
+        }
+
+        private void awaitReleaseIgnoringInterrupts() {
+            boolean interrupted = false;
+            while (release.getCount() > 0) {
+                try {
+                    release.await();
+                } catch (InterruptedException ignored) {
+                    interrupted = true;
+                }
+            }
+            if (interrupted) Thread.currentThread().interrupt();
         }
     }
 }

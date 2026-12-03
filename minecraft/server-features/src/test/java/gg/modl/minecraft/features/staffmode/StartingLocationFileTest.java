@@ -111,7 +111,7 @@ class StartingLocationFileTest {
 
     @Test
     void writingHappensOffTheCallersThreadAndReportsAFailureOnce() throws IOException {
-        Files.createDirectory(temporaryFile());
+        Files.createFile(Files.createDirectory(temporaryFile()).resolve("occupied"));
         StartingLocationFile file = newFile();
 
         file.save(Collections.singletonMap(staff, pending));

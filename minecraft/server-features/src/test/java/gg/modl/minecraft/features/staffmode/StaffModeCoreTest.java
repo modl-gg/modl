@@ -158,6 +158,39 @@ class StaffModeCoreTest {
     }
 
     @Test
+    void aJoiningViewerIsHiddenFromVanishedPlayersOnTheVanishedPlayersThread() throws IOException {
+        StaffModeCore core = newCore(config());
+        UUID hidden = UUID.randomUUID();
+        UUID viewer = UUID.randomUUID();
+        ops.connect(hidden, "Hidden");
+        core.applyVanish(hidden, true);
+        ops.connect(viewer, "Viewer");
+        ops.visibilityChangeThreads.clear();
+
+        core.handlePlayerJoin(viewer);
+
+        assertEquals(List.of("hide " + viewer + "<-" + hidden + " on " + hidden), ops.visibilityChangeThreads);
+    }
+
+    @Test
+    void staffModeShowsAndHidesVanishedPlayersOnTheVanishedPlayersThread() throws IOException {
+        StaffModeCore core = newCore(config());
+        UUID hidden = UUID.randomUUID();
+        UUID staff = UUID.randomUUID();
+        ops.connect(hidden, "Hidden");
+        ops.connect(staff, "Staffer");
+        core.applyVanish(hidden, true);
+        ops.visibilityChangeThreads.clear();
+
+        core.enterStaffMode(staff);
+        core.exitStaffMode(staff);
+
+        assertEquals(List.of(
+                "show " + staff + "<-" + hidden + " on " + hidden,
+                "hide " + staff + "<-" + hidden + " on " + hidden), ops.visibilityChangeThreads);
+    }
+
+    @Test
     void quitRestoresSnapshotAndClearsStaffState() throws IOException {
         StaffModeConfig config = config();
         StaffModeCore core = newCore(config);
@@ -901,6 +934,43 @@ class StaffModeCoreTest {
         core.applyVanish(vanished, true);
 
         assertEquals(new HashSet<>(Arrays.asList(staff, vanished)), core.sessionPlayers());
+    }
+
+    private StaffModeConfig config() throws IOException {
+        return config(
+                "staff_hotbar:",
+                "  0:",
+                "    item: \"minecraft:lead\"",
+                "    action: \"target_selector\"",
+                "  3:",
+                "    item: \"minecraft:lime_dye\"",
+                "    action: \"vanish_toggle\"",
+                "    toggle_item: \"minecraft:gray_dye\"",
+                "  8:",
+                "    item: \"minecraft:compass\"",
+                "    action: \"staff_menu\"",
+                "target_hotbar:",
+                "  0:",
+                "    item: \"minecraft:ice\"",
+                "    action: \"freeze_target\"",
+                "  3:",
+                "    item: \"minecraft:nether_star\"",
+                "    action: \"stop_target\"",
+                "  4:",
+                "    item: \"minecraft:book\"",
+                "    action: \"inspect_target\"",
+                "  5:",
+                "    item: \"minecraft:chest\"",
+                "    action: \"open_inventory\"",
+                "  7:",
+                "    item: \"minecraft:lime_dye\"",
+                "    action: \"vanish_toggle\"",
+                "    toggle_item: \"minecraft:gray_dye\"",
+                "staff_scoreboard:",
+                "  enabled: false",
+                "target_scoreboard:",
+                "  enabled: false"
+        );
     }
 
     private StaffModeConfig config(String... lines) throws IOException {

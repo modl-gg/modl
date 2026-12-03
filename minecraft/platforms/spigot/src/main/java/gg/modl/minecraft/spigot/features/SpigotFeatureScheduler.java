@@ -9,13 +9,13 @@ import lombok.Getter;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.bukkit.scheduler.BukkitTask;
 import org.jspecify.annotations.Nullable;
 
 import java.util.UUID;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
-import org.bukkit.scheduler.BukkitTask;
 
 public class SpigotFeatureScheduler implements FeatureScheduler {
     private final JavaPlugin plugin;
@@ -125,14 +125,14 @@ public class SpigotFeatureScheduler implements FeatureScheduler {
             Object foliaTask = foliaScheduler.runAsyncTimer(task, delay, period, unit);
             return () -> foliaScheduler.cancelFoliaTask(foliaTask);
         } else {
-            long delayTicks = unit.toSeconds(delay) * 20L;
-            long periodTicks = unit.toSeconds(period) * 20L;
-            if (delayTicks < 1) delayTicks = 1;
-            if (periodTicks < 1) periodTicks = 1;
             BukkitTask bukkitTask = Bukkit.getScheduler()
-                    .runTaskTimerAsynchronously(plugin, task, delayTicks, periodTicks);
+                    .runTaskTimerAsynchronously(plugin, task, ticks(delay, unit), ticks(period, unit));
             return bukkitTask::cancel;
         }
+    }
+
+    static long ticks(long amount, TimeUnit unit) {
+        return Math.max(1L, unit.toMillis(amount) / 50L);
     }
 
     @Override

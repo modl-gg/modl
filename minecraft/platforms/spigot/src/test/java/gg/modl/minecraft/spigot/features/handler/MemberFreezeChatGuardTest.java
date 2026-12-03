@@ -1,11 +1,13 @@
 package gg.modl.minecraft.spigot.features.handler;
 
+import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.features.FeatureScheduler;
 import gg.modl.minecraft.features.FeatureTask;
 import gg.modl.minecraft.features.locale.FeaturesLocaleManager;
 import gg.modl.minecraft.features.freeze.FrozenPlayers;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
 import org.bukkit.event.player.AsyncPlayerChatEvent;
 import org.bukkit.event.player.PlayerCommandPreprocessEvent;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -19,7 +21,9 @@ import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
+import static gg.modl.minecraft.core.util.Java8Collections.mapOf;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.ArgumentMatchers.eq;
@@ -50,7 +54,7 @@ class MemberFreezeChatGuardTest {
         when(frozenPlayer.getName()).thenReturn("Frozen");
         when(staffPlayer.getUniqueId()).thenReturn(staffUuid);
         when(staffModeHandler.isInStaffMode(staffUuid)).thenReturn(true);
-        when(localeManager.getMessage(eq("freeze.chat"), anyMap())).thenReturn("Frozen: hello");
+        when(localeManager.getMessageWithPlayerText(eq("freeze.chat"), anyMap(), anyMap())).thenReturn("Frozen: hello");
 
         frozenPlayers.frozen.add(frozenUuid);
 
@@ -82,6 +86,38 @@ class MemberFreezeChatGuardTest {
     }
 
     @Test
+    void aFrozenPlayersMessageCannotAddFormattingOrLines() {
+        FeaturesLocaleManager localeManager = new FeaturesLocaleManager(new LocaleManager());
+        RecordingScheduler scheduler = new RecordingScheduler();
+        FakeFrozenPlayers frozenPlayers = new FakeFrozenPlayers();
+        MemberFreezeChatGuard handler = new MemberFreezeChatGuard(
+                mock(JavaPlugin.class), localeManager, scheduler, frozenPlayers, mock(StaffModeHandler.class));
+
+        Player frozenPlayer = mock(Player.class);
+        UUID frozenUuid = UUID.randomUUID();
+        when(frozenPlayer.getUniqueId()).thenReturn(frozenUuid);
+        when(frozenPlayer.getName()).thenReturn("Frozen");
+        frozenPlayers.frozen.add(frozenUuid);
+
+        AsyncPlayerChatEvent event = mock(AsyncPlayerChatEvent.class);
+        when(event.getPlayer()).thenReturn(frozenPlayer);
+        when(event.getMessage()).thenReturn("&r<newline>&c[Staff] §kAdmin\\n");
+
+        try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class)) {
+            bukkit.when(Bukkit::getOnlinePlayers).thenAnswer(invocation -> Collections.emptyList());
+            bukkit.when(() -> Bukkit.getPlayer(frozenUuid)).thenReturn(frozenPlayer);
+
+            handler.onChat(event);
+            scheduler.syncTask.run();
+        }
+
+        String expected = localeManager.getMessage("freeze.chat", mapOf("player", "Frozen", "message", "{message}"))
+                .replace("{message}", "＆r<newline>＆c[Staff] kAdmin＼n");
+        verify(frozenPlayer).sendMessage(expected);
+        assertFalse(expected.contains("\n"));
+    }
+
+    @Test
     void frozenPlayerCannotRunCommands() {
         FeaturesLocaleManager localeManager = mock(FeaturesLocaleManager.class);
         FakeFrozenPlayers frozenPlayers = new FakeFrozenPlayers();
@@ -102,6 +138,34 @@ class MemberFreezeChatGuardTest {
 
         verify(event).setCancelled(true);
         verify(frozenPlayer).sendMessage("No commands while frozen");
+    }
+
+    @Test
+    void chatTheProxyAlreadyRefusedIsNotHandledAgain() throws NoSuchMethodException {
+        EventHandler handler = MemberFreezeChatGuard.class
+                .getMethod("onChat", AsyncPlayerChatEvent.class).getAnnotation(EventHandler.class);
+
+        assertTrue(handler.ignoreCancelled());
+    }
+
+    @Test
+    void commandsTheProxyAlreadyRefusedAreNotHandledAgain() throws NoSuchMethodException {
+        EventHandler handler = MemberFreezeChatGuard.class
+                .getMethod("onCommand", PlayerCommandPreprocessEvent.class).getAnnotation(EventHandler.class);
+
+        assertTrue(handler.ignoreCancelled());
+    }
+
+    @Test
+    void unregisteringRemovesTheGuard() {
+        MemberFreezeChatGuard guard = new MemberFreezeChatGuard(mock(JavaPlugin.class),
+                mock(FeaturesLocaleManager.class), new RecordingScheduler(), new FakeFrozenPlayers(),
+                mock(StaffModeHandler.class));
+        RegisteredListeners.register(guard, PlayerCommandPreprocessEvent.getHandlerList());
+
+        guard.unregister();
+
+        assertFalse(RegisteredListeners.isRegistered(guard, PlayerCommandPreprocessEvent.getHandlerList()));
     }
 
     private static class RecordingScheduler implements FeatureScheduler {

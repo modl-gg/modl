@@ -24,6 +24,8 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 
@@ -31,6 +33,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -101,7 +104,7 @@ class FreezeHandlerTest {
         when(frozenPlayer.getLocation()).thenReturn(new Location(nether, 1, 64, 1));
         PlayerMoveEvent inNether = moveEvent(new Location(nether, 1, 64, 1), new Location(nether, 2, 64, 1));
 
-        try (MockedStatic<Bukkit> bukkit = org.mockito.Mockito.mockStatic(Bukkit.class)) {
+        try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class)) {
             bukkit.when(() -> Bukkit.getWorld(worldId)).thenReturn(world);
             bukkit.when(() -> Bukkit.getPlayer(frozenUuid)).thenReturn(frozenPlayer);
             freezeHandler.onMove(inNether);
@@ -121,7 +124,7 @@ class FreezeHandlerTest {
     void freezingCapturesTheAnchorAndDismountsThePlayer() {
         when(frozenPlayer.getLocation()).thenReturn(new Location(world, 3, 65, 7));
 
-        try (MockedStatic<Bukkit> bukkit = org.mockito.Mockito.mockStatic(Bukkit.class)) {
+        try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class)) {
             bukkit.when(() -> Bukkit.getPlayer(frozenUuid)).thenReturn(frozenPlayer);
             freezeHandler.getFreezeCore().freeze(frozenUuid, UUID.randomUUID());
         }
@@ -261,8 +264,45 @@ class FreezeHandlerTest {
         assertFalse(freezeHandler.isFrozen(frozenUuid));
     }
 
+    @Test
+    void anAnchorCapturedAfterAQuickUnfreezeIsNotKept() {
+        when(frozenPlayer.getLocation()).thenReturn(new Location(world, 3, 65, 7));
+        scheduler.deferring = true;
+        freezeHandler.getFreezeCore().freeze(frozenUuid, UUID.randomUUID());
+        freezeHandler.getFreezeCore().unfreeze(frozenUuid);
+        try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class)) {
+            bukkit.when(() -> Bukkit.getPlayer(frozenUuid)).thenReturn(frozenPlayer);
+            scheduler.runQueued();
+        }
+
+        verify(frozenPlayer, never()).leaveVehicle();
+
+        freezeHandler.getFreezeCore().freeze(frozenUuid, UUID.randomUUID());
+        PlayerMoveEvent elsewhere = moveEvent(new Location(world, 40, 70, 40), new Location(world, 41, 70, 40));
+        freezeHandler.onMove(elsewhere);
+
+        verify(elsewhere, never()).setTo(any(Location.class));
+    }
+
+    @Test
+    void unregisteringRemovesTheFreezeListener() {
+        RegisteredListeners.register(freezeHandler, PlayerMoveEvent.getHandlerList());
+
+        freezeHandler.unregister();
+
+        assertFalse(RegisteredListeners.isRegistered(freezeHandler, PlayerMoveEvent.getHandlerList()));
+    }
+
     private static class InlineScheduler implements FeatureScheduler {
         private boolean running = true;
+        private boolean deferring;
+        private final List<Runnable> queued = new ArrayList<>();
+
+        void runQueued() {
+            List<Runnable> tasks = new ArrayList<>(queued);
+            queued.clear();
+            tasks.forEach(Runnable::run);
+        }
 
         @Override
         public void runOnMainThread(Runnable task) {
@@ -271,7 +311,8 @@ class FreezeHandlerTest {
 
         @Override
         public void runForPlayer(UUID playerUuid, Runnable task) {
-            if (running) task.run();
+            if (deferring) queued.add(task);
+            else if (running) task.run();
         }
 
         @Override

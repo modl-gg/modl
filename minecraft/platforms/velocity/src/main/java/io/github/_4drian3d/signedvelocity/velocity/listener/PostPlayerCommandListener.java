@@ -38,10 +38,11 @@ public final class PostPlayerCommandListener implements Listener<PostCommandInvo
                             sv.logDebug("Post Command Execution | Server Available");
                             if (cache != null && cache.modifiedCommand().equals(event.getCommand())) {
                                 sv.logDebug("Post Command Execution | Modified Command");
-                                this.sendModifiedData(player, connection, QueueType.COMMAND, event.getCommand());
+                                this.sendModifiedData(player, connection, QueueType.COMMAND,
+                                        cache.originalCommand(), event.getCommand());
                             } else {
                                 sv.logDebug("Post Command Execution | Non modified command");
-                                sendAllowedData(player, connection, QueueType.COMMAND);
+                                sendAllowedData(player, connection, QueueType.COMMAND, event.getCommand());
                             }
                         });
             }

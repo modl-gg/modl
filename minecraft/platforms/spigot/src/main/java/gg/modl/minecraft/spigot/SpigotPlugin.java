@@ -1,6 +1,7 @@
 package gg.modl.minecraft.spigot;
 
 import com.alessiodp.libby.BukkitLibraryManager;
+import dev.simplix.cirrus.common.CirrusRegistration;
 import dev.simplix.cirrus.spigot.CirrusSpigot;
 import gg.modl.minecraft.api.http.request.StartupRequest;
 import gg.modl.minecraft.features.AbstractServerFeatures;
@@ -45,10 +46,6 @@ import org.bukkit.plugin.java.JavaPlugin;
 import org.jspecify.annotations.Nullable;
 import top.polar.api.loader.LoaderApi;
 
-import java.io.File;
-import java.io.IOException;
-import java.io.InputStream;
-import java.nio.file.Files;
 import java.nio.file.Paths;
 
 public class SpigotPlugin extends JavaPlugin {
@@ -104,8 +101,6 @@ public class SpigotPlugin extends JavaPlugin {
     }
 
     private void prepareCore(CoreAvailability availability) {
-        saveDefaultConfig();
-        createLocaleFiles();
         CoreConfigBootstrap.updateRuntimeConfigs(getDataFolder().toPath(), pluginLogger);
 
         ServerFeaturesConfig featuresConfig = AbstractServerFeatures.loadConfig(new SpigotFeaturesResources(this),
@@ -147,7 +142,8 @@ public class SpigotPlugin extends JavaPlugin {
     private void enableCoreServices(PreparedCore prepared, BackendSession session, BackendServices backend) {
         PluginLoader loader = prepared.loader;
         SpigotPlatform platform = prepared.platform;
-        new CirrusSpigot(this).init();
+        CirrusRegistration menus = new CirrusSpigot(this).init();
+        backend.onShutdown("stop the menu library", menus::close);
 
         HttpClientHolder httpClientHolder = loader.getHttpClientHolder();
         TicketCreator ticketCreator = TicketCreatorFactory.standalone(this, httpClientHolder::getClient);
@@ -171,14 +167,14 @@ public class SpigotPlugin extends JavaPlugin {
         backend.getFeatureSettings().bind(features);
         backend.onShutdown("stop applying the panel's replay settings", backend.getFeatureSettings()::unbind);
 
-        DirectStatWipeExecutor directExecutor = new DirectStatWipeExecutor(features, serverName);
+        DirectStatWipeExecutor directExecutor = new DirectStatWipeExecutor(features, serverName, pluginLogger);
         backend.getSyncService().setStatWipeExecutor(directExecutor);
 
         LoginPipeline loginPipeline = new LoginPipeline(
                 backend.getLoginService(), loader.getLoginCache(), backend.getPlayerSessionService());
 
         SpigotListener listener = new SpigotListener(
-                platform, loader.getCache(), loader.getChatMessageCache(), loginPipeline, backend.getLoginFlow(),
+                platform, loader.getCache(), loginPipeline, backend.getLoginFlow(),
                 new VanillaLoginRefusals(platform::runOnMainThread));
         getServer().getPluginManager().registerEvents(listener, this);
         backend.onShutdown("unregister the player listener", () -> HandlerList.unregisterAll(listener));
@@ -230,23 +226,6 @@ public class SpigotPlugin extends JavaPlugin {
             polarLoaderAvailable = true;
             LoaderApi.registerEnableCallback(polarHooks::polarEnabled);
         } catch (ClassNotFoundException ignored) {}
-    }
-
-    private void createLocaleFiles() {
-        try {
-            File localeDir = new File(getDataFolder(), "locale");
-            if (!localeDir.exists()) localeDir.mkdirs();
-
-            File enUsFile = new File(localeDir, "en_US.yml");
-            if (enUsFile.exists()) return;
-
-            try (InputStream defaultLocale = getResource("locale/en_US.yml")) {
-                if (defaultLocale != null) Files.copy(defaultLocale, enUsFile.toPath());
-                else getLogger().warning("Default locale resource not found in JAR");
-            }
-        } catch (IOException e) {
-            getLogger().severe("Failed to create locale files: " + e.getMessage());
-        }
     }
 
     private static final class PreparedCore {

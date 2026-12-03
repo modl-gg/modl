@@ -21,10 +21,12 @@ import java.util.concurrent.Executor;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.TimeUnit;
 import java.util.function.LongSupplier;
 
 public final class ModerationReconciler implements ModerationSnapshotListener {
     private static final String THREAD_NAME = "modl-reconcile";
+    private static final long STOP_WAIT_SECONDS = 5;
 
     private final LocalModerationOps ops;
     private final Executor executor;
@@ -50,7 +52,19 @@ public final class ModerationReconciler implements ModerationSnapshotListener {
             thread.setDaemon(true);
             return thread;
         });
-        return new ModerationReconciler(ops, executor, executor::shutdownNow, System::nanoTime, logger);
+        return new ModerationReconciler(ops, executor, () -> stopAndAwait(executor, logger), System::nanoTime, logger);
+    }
+
+    private static void stopAndAwait(ExecutorService executor, PluginLogger logger) {
+        executor.shutdownNow();
+        try {
+            if (!executor.awaitTermination(STOP_WAIT_SECONDS, TimeUnit.SECONDS)) {
+                logger.warning("[server-features] The moderation reconciler did not stop within "
+                        + STOP_WAIT_SECONDS + " seconds");
+            }
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+        }
     }
 
     @Override

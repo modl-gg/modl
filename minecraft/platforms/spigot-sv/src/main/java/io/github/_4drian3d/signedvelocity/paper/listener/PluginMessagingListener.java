@@ -5,8 +5,6 @@ import com.github.retrooper.packetevents.event.PacketListenerPriority;
 import com.github.retrooper.packetevents.event.PacketReceiveEvent;
 import com.github.retrooper.packetevents.protocol.packettype.PacketType;
 import com.github.retrooper.packetevents.wrapper.play.client.WrapperPlayClientPluginMessage;
-import com.google.common.io.ByteArrayDataInput;
-import com.google.common.io.ByteStreams;
 import io.github._4drian3d.signedvelocity.common.queue.SignedQueue;
 import io.github._4drian3d.signedvelocity.common.queue.SignedResult;
 import io.github._4drian3d.signedvelocity.shared.SignedConstants;
@@ -14,6 +12,9 @@ import io.github._4drian3d.signedvelocity.shared.logger.DebugLogger;
 import io.github._4drian3d.signedvelocity.shared.types.QueueType;
 import io.github._4drian3d.signedvelocity.shared.types.ResultType;
 
+import java.io.ByteArrayInputStream;
+import java.io.DataInputStream;
+import java.io.IOException;
 import java.util.UUID;
 
 public final class PluginMessagingListener extends PacketListenerAbstract {
@@ -46,9 +47,7 @@ public final class PluginMessagingListener extends PacketListenerAbstract {
 
     void accept(final UUID sender, final byte[] message) {
         debugLogger.debug(() -> "[Plugin Message] Received on: " + System.currentTimeMillis());
-        try {
-            final ByteArrayDataInput input = ByteStreams.newDataInput(message);
-
+        try (DataInputStream input = new DataInputStream(new ByteArrayInputStream(message))) {
             final UUID playerId = UUID.fromString(input.readUTF());
             final String source = input.readUTF();
             final String result = input.readUTF();
@@ -56,13 +55,21 @@ public final class PluginMessagingListener extends PacketListenerAbstract {
             final SignedQueue queue = QueueType.getOrThrow(source) == QueueType.COMMAND ? commandQueue : chatQueue;
 
             final ResultType resultType = ResultType.getOrThrow(result);
-            final SignedResult resulted;
+            final SignedResult verdict;
             if (resultType == ResultType.CANCEL) {
-                resulted = SignedResult.cancel();
+                if (input.available() > 0) {
+                    input.readUTF();
+                }
+                verdict = SignedResult.cancel();
             } else if (resultType == ResultType.MODIFY) {
-                resulted = SignedResult.modify(input.readUTF());
+                verdict = SignedResult.modify(input.readUTF());
             } else {
-                resulted = SignedResult.allowed();
+                verdict = SignedResult.allowed();
+            }
+            final String key = input.available() > 0 ? input.readUTF() : null;
+            if (input.available() > 0 || (key != null && !SignedConstants.isVerdictKey(key))) {
+                debugLogger.debug(() -> "[Plugin Message] Dropping malformed payload: unexpected trailing data");
+                return;
             }
 
             if (!playerId.equals(sender)) {
@@ -70,13 +77,16 @@ public final class PluginMessagingListener extends PacketListenerAbstract {
                 return;
             }
 
-            queue.dataFrom(playerId).complete(resulted);
+            if (!queue.deliver(playerId, verdict.forKey(key))) {
+                debugLogger.debug(() -> "[Plugin Message] Dropping payload: " + playerId + " is not connected");
+                return;
+            }
             debugLogger.debugMultiple(() -> new String[]{
                 "[Plugin Message] Received Valid Message",
                 "| Queue: " + source,
                 "| Result: " + result
             });
-        } catch (final IllegalArgumentException | IllegalStateException | IndexOutOfBoundsException exception) {
+        } catch (final IllegalArgumentException | IOException exception) {
             debugLogger.debug(() -> "[Plugin Message] Dropping malformed payload: " + exception.getMessage());
         }
     }

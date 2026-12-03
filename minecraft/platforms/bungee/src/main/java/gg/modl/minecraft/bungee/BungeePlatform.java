@@ -12,9 +12,9 @@ import revxrsal.commands.bungee.BungeeLamp;
 import revxrsal.commands.bungee.actor.BungeeCommandActor;
 import gg.modl.minecraft.core.StaffAudience;
 import gg.modl.minecraft.core.command.error.CommandErrorCatalog;
-import gg.modl.minecraft.core.util.StringUtil;
 import lombok.Setter;
 import net.md_5.bungee.api.ProxyServer;
+import net.md_5.bungee.api.chat.BaseComponent;
 import net.md_5.bungee.api.chat.TextComponent;
 import net.md_5.bungee.api.connection.PendingConnection;
 import net.md_5.bungee.api.connection.ProxiedPlayer;
@@ -30,6 +30,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.logging.Level;
 import java.util.logging.Logger;
 import java.util.stream.Collectors;
 import gg.modl.minecraft.core.util.PluginLogger;
@@ -96,21 +97,34 @@ public class BungeePlatform implements Platform {
 
     @Override
     public void staffJsonBroadcast(String jsonMessage, StaffAudience audience) {
+        BaseComponent[] components = parseJson(jsonMessage);
+        if (components == null) return;
         ProxyServer.getInstance().getPlayers().stream()
             .filter(player -> audience.includes(player.getUniqueId()))
-            .forEach(player -> player.sendMessage(ComponentSerializer.parse(jsonMessage)));
+            .forEach(player -> player.sendMessage(components));
     }
 
     @Override
     public void sendMessage(UUID uuid, String message) {
         ProxiedPlayer player = ProxyServer.getInstance().getPlayer(uuid);
-        if (player != null && player.isConnected()) player.sendMessage(Colors.get(StringUtil.unescapeNewlines(message)));
+        if (player != null && player.isConnected()) player.sendMessage(Colors.get(message));
     }
 
     @Override
     public void sendJsonMessage(UUID uuid, String jsonMessage) {
         ProxiedPlayer player = ProxyServer.getInstance().getPlayer(uuid);
-        if (player != null && player.isConnected()) player.sendMessage(ComponentSerializer.parse(jsonMessage));
+        if (player == null || !player.isConnected()) return;
+        BaseComponent[] components = parseJson(jsonMessage);
+        if (components != null) player.sendMessage(components);
+    }
+
+    private BaseComponent @Nullable [] parseJson(String jsonMessage) {
+        try {
+            return ComponentSerializer.parse(jsonMessage);
+        } catch (RuntimeException e) {
+            logger.log(Level.WARNING, "Dropped a chat message whose component JSON could not be parsed", e);
+            return null;
+        }
     }
 
     @Override
@@ -176,7 +190,7 @@ public class BungeePlatform implements Platform {
     }
 
     public TextComponent toKickComponent(String reason) {
-        return Colors.get(StringUtil.unescapeNewlines(reason));
+        return Colors.get(reason);
     }
 
     @Override
