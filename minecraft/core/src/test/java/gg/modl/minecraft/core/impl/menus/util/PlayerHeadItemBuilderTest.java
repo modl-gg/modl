@@ -1,10 +1,13 @@
 package gg.modl.minecraft.core.impl.menus.util;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
+import dev.simplix.cirrus.item.CirrusItem;
 import gg.modl.minecraft.api.Account;
 import gg.modl.minecraft.api.IPAddress;
 import gg.modl.minecraft.core.Platform;
+import gg.modl.minecraft.core.PluginServices;
 import gg.modl.minecraft.core.cache.Cache;
 import gg.modl.minecraft.core.cache.CachedProfileRegistry;
 import gg.modl.minecraft.core.integration.mojang.WebPlayer;
@@ -16,23 +19,32 @@ import gg.modl.minecraft.core.support.TestPluginServices;
 import org.jspecify.annotations.Nullable;
 
 import java.time.Duration;
+import java.time.Instant;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BooleanSupplier;
+import java.util.function.Function;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class PlayerHeadItemBuilderTest {
+    private @Nullable PluginServices services;
+
+    @AfterEach
+    void uninstallServices() {
+        if (services != null) PluginServices.uninstall(services);
+    }
+
     @Test
     void renderLoreLinesToleratesAMissingValue() {
         Map<String, String> vars = new HashMap<>();
@@ -67,7 +79,7 @@ class PlayerHeadItemBuilderTest {
         Cache cache = new Cache(new CachedProfileRegistry());
         Platform platform = platform(cache);
         Account account = TestAccounts.account(targetUuid, "modltarget");
-        PlayerHeadItemBuilder builder = new PlayerHeadItemBuilder(uuid -> new CompletableFuture<>());
+        PlayerHeadItemBuilder builder = builder(uuid -> new CompletableFuture<>());
 
         assertTimeoutPreemptively(
                 Duration.ofMillis(200),
@@ -82,7 +94,7 @@ class PlayerHeadItemBuilderTest {
         Account account = TestAccounts.account(targetUuid, "modltarget");
         CompletableFuture<WebPlayer> textureFuture = new CompletableFuture<>();
         AtomicInteger lookupCount = new AtomicInteger();
-        PlayerHeadItemBuilder builder = new PlayerHeadItemBuilder(uuid -> {
+        PlayerHeadItemBuilder builder = builder(uuid -> {
             lookupCount.incrementAndGet();
             return textureFuture;
         });
@@ -104,28 +116,29 @@ class PlayerHeadItemBuilderTest {
     }
 
     @Test
-    void createDoesNotRunBlockingTextureLookupOnCaller() {
-        UUID targetUuid = UUID.fromString("123e4567-e89b-12d3-a456-426614174402");
+    void firstLoginShowsTheRecordedFirstJoinAndNotTheLatestUsernameSighting() {
+        UUID targetUuid = UUID.fromString("123e4567-e89b-12d3-a456-426614174403");
         Cache cache = new Cache(new CachedProfileRegistry());
+        cache.cacheSkinTexture(targetUuid, "texture-value");
         Platform platform = platform(cache);
-        Account account = TestAccounts.account(targetUuid, "modltarget");
-        CountDownLatch releaseLookup = new CountDownLatch(1);
-        PlayerHeadItemBuilder builder = new PlayerHeadItemBuilder(uuid -> {
-            try {
-                releaseLookup.await(5, TimeUnit.SECONDS);
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-            }
-            return CompletableFuture.completedFuture(new WebPlayer("modltarget", uuid, "skin-id", "texture-value", true));
-        });
+        Instant today = Instant.now();
+        Instant firstJoin = Instant.parse("2023-04-01T12:00:00Z");
+        Account account = new Account("player-1", targetUuid,
+                Collections.singletonList(new Account.Username("modltarget", today)),
+                Collections.emptyList(), Collections.emptyList(), Collections.emptyList(), Collections.emptyList(),
+                Collections.singletonMap("firstJoin", (Object) firstJoin.toString()));
 
-        try {
-            assertTimeoutPreemptively(
-                    Duration.ofMillis(200),
-                    () -> builder.create(platform, account, "modltarget", targetUuid));
-        } finally {
-            releaseLookup.countDown();
-        }
+        CirrusItem head = builder(uuid -> new CompletableFuture<>())
+                .create(platform, account, "modltarget", targetUuid);
+
+        StringBuilder lore = new StringBuilder();
+        head.lore().forEach(line -> lore.append(line.asLegacyText()).append('\n'));
+        LocaleManager locale = PluginServices.locale();
+        assertTrue(lore.toString().contains(locale.formatDate(firstJoin)));
+    }
+
+    private static PlayerHeadItemBuilder builder(Function<UUID, CompletableFuture<WebPlayer>> lookup) {
+        return new PlayerHeadItemBuilder(new SkinTextureCache(lookup, System::currentTimeMillis));
     }
 
     private static void awaitCondition(BooleanSupplier condition) throws InterruptedException {
@@ -135,8 +148,8 @@ class PlayerHeadItemBuilderTest {
         }
     }
 
-    private static Platform platform(Cache cache) {
-        TestPluginServices.install(cache);
+    private Platform platform(Cache cache) {
+        services = TestPluginServices.install(cache);
         return new FakePlatform().withServerName("test");
     }
 }

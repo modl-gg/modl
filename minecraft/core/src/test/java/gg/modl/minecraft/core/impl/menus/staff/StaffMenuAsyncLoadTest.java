@@ -4,6 +4,7 @@ import gg.modl.minecraft.core.connection.PanelUrl;
 import gg.modl.minecraft.api.AbstractPlayer;
 import gg.modl.minecraft.api.http.response.RolesListResponse;
 import gg.modl.minecraft.api.http.response.StaffListResponse;
+import gg.modl.minecraft.core.PluginServices;
 import gg.modl.minecraft.core.TestHttpClients;
 import gg.modl.minecraft.core.cache.Cache;
 import gg.modl.minecraft.core.cache.CachedProfileRegistry;
@@ -15,6 +16,8 @@ import gg.modl.minecraft.core.support.FakeModlHttpClient;
 import gg.modl.minecraft.core.support.FakePlatform;
 import gg.modl.minecraft.core.support.TestPluginServices;
 import gg.modl.minecraft.core.util.Permissions;
+import org.jspecify.annotations.Nullable;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;
@@ -31,6 +34,13 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class StaffMenuAsyncLoadTest {
+    private @Nullable PluginServices services;
+
+    @AfterEach
+    void uninstallServices() {
+        if (services != null) PluginServices.uninstall(services);
+    }
+
     @Test
     void staffListDataFutureWaitsForStaffAndRolesBeforeCompleting() {
         UUID viewerUuid = UUID.fromString("123e4567-e89b-12d3-a456-426614174300");
@@ -91,7 +101,7 @@ class StaffMenuAsyncLoadTest {
     }
 
     @Test
-    void settingsMenuSchedulesLoadedDisplayOnPlatformMainThread() {
+    void displayWhenLoadedSchedulesTheDisplayOnTheMainThread() {
         UUID viewerUuid = UUID.fromString("123e4567-e89b-12d3-a456-426614174301");
         Cache cache = new Cache(new CachedProfileRegistry());
         FakePlatform platform = platform(cache);
@@ -115,7 +125,7 @@ class StaffMenuAsyncLoadTest {
     }
 
     @Test
-    void settingsMenuDoesNotDisplayWhenLoadFails() {
+    void displayWhenLoadedDoesNotDisplayWhenTheLoadFails() {
         UUID viewerUuid = UUID.fromString("123e4567-e89b-12d3-a456-426614174305");
         Cache cache = new Cache(new CachedProfileRegistry());
         FakePlatform platform = platform(cache);
@@ -190,8 +200,8 @@ class StaffMenuAsyncLoadTest {
         };
     }
 
-    private static FakePlatform platform(Cache cache) {
-        TestPluginServices.install(cache);
+    private FakePlatform platform(Cache cache) {
+        services = TestPluginServices.install(cache);
         return new FakePlatform() {
             @Override
             public AbstractPlayer getAbstractPlayer(UUID uuid, boolean queryMojang) {

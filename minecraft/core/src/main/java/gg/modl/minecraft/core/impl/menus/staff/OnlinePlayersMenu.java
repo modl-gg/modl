@@ -15,11 +15,13 @@ import gg.modl.minecraft.core.Platform;
 import gg.modl.minecraft.core.player.OnlinePlayerPages;
 import gg.modl.minecraft.core.impl.menus.base.BaseStaffListMenu;
 import gg.modl.minecraft.core.impl.menus.inspect.InspectMenu;
+import gg.modl.minecraft.core.impl.menus.util.InspectContext;
 import gg.modl.minecraft.core.impl.menus.util.MenuItems;
 import gg.modl.minecraft.core.impl.menus.util.OptionCycle;
 import gg.modl.minecraft.core.impl.menus.util.MenuSlots;
 import gg.modl.minecraft.core.impl.menus.util.ReportRenderUtil;
 import gg.modl.minecraft.core.impl.menus.util.SkinTextureCache;
+import gg.modl.minecraft.core.impl.menus.util.StaffTabItems.StaffTab;
 import gg.modl.minecraft.core.impl.menus.util.MenuAsync;
 import gg.modl.minecraft.core.impl.menus.util.StaffViewer;
 import gg.modl.minecraft.core.impl.menus.util.TargetPlayerAction;
@@ -96,14 +98,16 @@ public class OnlinePlayersMenu extends BaseStaffListMenu<OnlinePlayersMenu.Onlin
     public OnlinePlayersMenu(Platform platform, ModlHttpClient httpClient, UUID viewerUuid, String viewerName,
                              boolean isAdmin, PanelUrl panelUrl, @Nullable Consumer<CirrusPlayerWrapper> backAction,
                              String sortOption, @Nullable List<OnlinePlayer> existingPlayers) {
-        super(PluginServices.locale().getMessage("menus.titles.online_players"), platform, httpClient, viewerUuid, viewerName, isAdmin, panelUrl, backAction);
+        super(PluginServices.locale().getMessage("menus.titles.online_players"), platform, httpClient, viewerUuid, viewerName, isAdmin, panelUrl, backAction, StaffTab.ONLINE_PLAYERS);
         this.currentSort = sortOption;
 
         if (existingPlayers != null) {
             this.onlinePlayers = new ArrayList<>(existingPlayers);
             this.dataFuture = CompletableFuture.completedFuture(null);
-        } else {
+        } else if (new StaffViewer(platform, viewerUuid).allows(StaffRequirements.VIEW_TICKETS)) {
             this.dataFuture = fetchOnlinePlayers().thenCompose(v -> fetchReportData().exceptionally(reportsUnavailable -> null));
+        } else {
+            this.dataFuture = fetchOnlinePlayers();
         }
     }
 
@@ -219,9 +223,9 @@ public class OnlinePlayersMenu extends BaseStaffListMenu<OnlinePlayersMenu.Onlin
                         ReportSummary report = reports.get(i);
                         Map<String, String> reportVars = new HashMap<>();
                         reportVars.put("date", MenuItems.formatDate(report.getDate()));
-                        reportVars.put("details", report.getDetails());
                         reportVars.put("reporter", report.getReporter());
-                        lore.add(localeManager.getMessage("menus.online_players.report_entry", reportVars));
+                        lore.add(localeManager.getMessageWithPlayerText("menus.online_players.report_entry", reportVars,
+                                mapOf("details", report.getDetails())));
                     }
                     if (reports.size() > 5) {
                         lore.add(localeManager.getMessage("menus.online_players.reports_more",
@@ -259,7 +263,7 @@ public class OnlinePlayersMenu extends BaseStaffListMenu<OnlinePlayersMenu.Onlin
 
         httpClient.getPlayerProfile(player.getUuid()).thenAccept(response -> {
             if (response.getStatus() == 200) {
-                new InspectMenu(platform, httpClient, viewerUuid, viewerName, response.getProfile(),
+                new InspectMenu(platform, httpClient, viewerUuid, viewerName, InspectContext.of(response),
                     p -> {
                         OnlinePlayersMenu m = new OnlinePlayersMenu(platform, httpClient, viewerUuid, viewerName, isAdmin, panelUrl, null,
                                 sortState, playerState);
@@ -280,8 +284,6 @@ public class OnlinePlayersMenu extends BaseStaffListMenu<OnlinePlayersMenu.Onlin
         super.registerActionHandlers();
 
         registerActionHandler("sort", this::handleSort);
-
-        registerActionHandler("openOnlinePlayers", click -> {});
     }
 
     private void handleSort(Click click) {

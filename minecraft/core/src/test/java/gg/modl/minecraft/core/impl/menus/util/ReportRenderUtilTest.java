@@ -1,6 +1,7 @@
 package gg.modl.minecraft.core.impl.menus.util;
 
 import gg.modl.minecraft.api.Account;
+import gg.modl.minecraft.core.support.MapLocaleManager;
 import gg.modl.minecraft.core.support.TestAccounts;
 import org.junit.jupiter.api.Test;
 
@@ -17,5 +18,17 @@ class ReportRenderUtilTest {
                 Arrays.asList(TestAccounts.username("oldername"), TestAccounts.username("modltarget")));
 
         assertEquals("modltarget", ReportRenderUtil.getPlayerName(account));
+    }
+
+    @Test
+    void reportTypesAreNamedThroughTheLocale() {
+        MapLocaleManager locale = new MapLocaleManager()
+                .put("menus.common.report_filters.gameplay", "Spielverhalten")
+                .put("menus.common.report_filters.chat", "Chat-Meldung");
+
+        assertEquals("Spielverhalten", ReportRenderUtil.reportTypeLabel(locale, "player"));
+        assertEquals("Spielverhalten", ReportRenderUtil.reportTypeLabel(locale, "Gameplay"));
+        assertEquals("Chat-Meldung", ReportRenderUtil.reportTypeLabel(locale, "chat"));
+        assertEquals("appeal", ReportRenderUtil.reportTypeLabel(locale, "appeal"));
     }
 }

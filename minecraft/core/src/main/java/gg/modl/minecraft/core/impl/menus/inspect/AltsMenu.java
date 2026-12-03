@@ -1,7 +1,6 @@
 package gg.modl.minecraft.core.impl.menus.inspect;
 
 import gg.modl.minecraft.core.PluginServices;
-import dev.simplix.cirrus.actionhandler.ActionHandlers;
 import dev.simplix.cirrus.item.CirrusItem;
 import dev.simplix.cirrus.item.CirrusItemType;
 import dev.simplix.cirrus.model.Click;
@@ -15,6 +14,8 @@ import gg.modl.minecraft.core.cache.CachedProfile;
 import gg.modl.minecraft.core.impl.menus.base.PaginatedInspectListMenu;
 import gg.modl.minecraft.core.impl.menus.pagination.PaginatedDataSource.FetchResult;
 import gg.modl.minecraft.core.impl.menus.util.InspectContext;
+import gg.modl.minecraft.core.impl.menus.util.InspectTabItems.InspectTab;
+import gg.modl.minecraft.core.impl.menus.util.InspectProfiles;
 import gg.modl.minecraft.core.impl.menus.util.MenuAsync;
 import gg.modl.minecraft.core.impl.menus.util.MenuItems;
 import gg.modl.minecraft.core.impl.menus.util.Presence;
@@ -27,7 +28,6 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.stream.Collectors;
@@ -42,21 +42,16 @@ public class AltsMenu extends PaginatedInspectListMenu<Account> {
     @Getter private final CompletableFuture<Void> dataFuture;
 
     public AltsMenu(Platform platform, ModlHttpClient httpClient, UUID viewerUuid, String viewerName,
-                    Account targetAccount, @Nullable Consumer<CirrusPlayerWrapper> backAction) {
-        this(platform, httpClient, viewerUuid, viewerName, targetAccount, backAction, null);
-    }
-
-    public AltsMenu(Platform platform, ModlHttpClient httpClient, UUID viewerUuid, String viewerName,
-                    Account targetAccount, @Nullable Consumer<CirrusPlayerWrapper> backAction, @Nullable InspectContext inspectContext) {
-        super(ReportRenderUtil.playerTitle("menus.titles.alts", targetAccount), platform, httpClient, viewerUuid, viewerName, targetAccount, backAction, inspectContext, PAGE_SIZE);
+                    InspectContext target, @Nullable Consumer<CirrusPlayerWrapper> backAction) {
+        super(ReportRenderUtil.playerTitle("menus.titles.alts", target.account()), platform, httpClient, viewerUuid, viewerName, target, backAction, InspectTab.ALTS, PAGE_SIZE);
 
         this.dataFuture = loadLinkedAccounts();
     }
 
     private AltsMenu(Platform platform, ModlHttpClient httpClient, UUID viewerUuid, String viewerName,
-                     Account targetAccount, @Nullable Consumer<CirrusPlayerWrapper> backAction, @Nullable InspectContext inspectContext,
+                     InspectContext target, @Nullable Consumer<CirrusPlayerWrapper> backAction,
                      List<Account> preloaded, int totalCount) {
-        super(ReportRenderUtil.playerTitle("menus.titles.alts", targetAccount), platform, httpClient, viewerUuid, viewerName, targetAccount, backAction, inspectContext, PAGE_SIZE);
+        super(ReportRenderUtil.playerTitle("menus.titles.alts", target.account()), platform, httpClient, viewerUuid, viewerName, target, backAction, InspectTab.ALTS, PAGE_SIZE);
 
         dataSource.initialize(preloaded, totalCount);
         this.dataFuture = CompletableFuture.completedFuture(null);
@@ -64,13 +59,13 @@ public class AltsMenu extends PaginatedInspectListMenu<Account> {
 
     @Override
     protected CompletableFuture<FetchResult<Account>> fetchPage(int page, int limit) {
-        return httpClient.getLinkedAccounts(targetUuid, page, limit)
-                .thenApply(response -> {
-                    if (response.getStatus() != 200) return FetchResult.<Account>failed();
-                    cacheSkinTextures(response.getLinkedAccounts());
-                    return new FetchResult<>(response.getLinkedAccounts(), response.getTotalCount());
-                })
-                .exceptionally(e -> FetchResult.failed());
+        return httpClient.getLinkedAccounts(targetUuid, page, limit).thenApply(response -> {
+            if (response.getStatus() != 200) {
+                throw new IllegalStateException("The linked accounts page answered " + response.getStatus());
+            }
+            cacheSkinTextures(response.getLinkedAccounts());
+            return new FetchResult<>(response.getLinkedAccounts(), response.getTotalCount());
+        });
     }
 
     private CompletableFuture<Void> loadLinkedAccounts() {
@@ -91,7 +86,7 @@ public class AltsMenu extends PaginatedInspectListMenu<Account> {
 
     @Override
     protected void openLoadedPage(Click click, int nextPage) {
-        AltsMenu newMenu = new AltsMenu(platform, httpClient, viewerUuid, viewerName, targetAccount, backAction, inspectContext,
+        AltsMenu newMenu = new AltsMenu(platform, httpClient, viewerUuid, viewerName, target, backAction,
                 dataSource.getAllLoadedItems(), dataSource.getTotalCount());
         newMenu.setInitialPage(nextPage);
         MenuAsync.displayWhenLoaded(platform, newMenu.getDataFuture(), click.player(), newMenu::display);
@@ -152,7 +147,7 @@ public class AltsMenu extends PaginatedInspectListMenu<Account> {
         vars.put("server", knownServer != null ? knownServer : locale.getUnknownWord());
         boolean realIpLogged = !alt.getIpList().isEmpty();
         vars.put("real_ip", (realIpLogged ? "&a" : "&c") + locale.getYesNoWord(realIpLogged));
-        vars.put("first_login", resolveFirstLogin(alt, locale));
+        vars.put("first_login", Presence.firstJoinText(locale, alt));
         vars.put("punishments", buildPunishmentsSummary(locale, activePunishments, activeCount, inactiveCount));
         return vars;
     }
@@ -167,16 +162,6 @@ public class AltsMenu extends PaginatedInspectListMenu<Account> {
         if (isOnline) return platform.getPlayerServer(alt.getMinecraftUuid());
         Object lastServer = alt.getData().get("lastServer");
         return lastServer instanceof String ? (String) lastServer : null;
-    }
-
-    private static String resolveFirstLogin(Account alt, LocaleManager locale) {
-        if (alt.getUsernames().isEmpty()) return locale.getUnknownWord();
-        Instant earliest = alt.getUsernames().stream()
-                .map(Account.Username::getDate)
-                .filter(Objects::nonNull)
-                .min(Instant::compareTo)
-                .orElse(null);
-        return earliest != null ? MenuItems.formatDate(earliest) : locale.getUnknownWord();
     }
 
     private static String buildPunishmentsSummary(LocaleManager locale, List<Punishment> activePunishments,
@@ -228,19 +213,12 @@ public class AltsMenu extends PaginatedInspectListMenu<Account> {
     @Override
     protected void handleItemClick(Click click, Account alt) {
         Consumer<CirrusPlayerWrapper> backToAlts = player -> {
-            AltsMenu m = new AltsMenu(platform, httpClient, viewerUuid, viewerName, targetAccount, backAction, inspectContext);
+            AltsMenu m = new AltsMenu(platform, httpClient, viewerUuid, viewerName, target, backAction);
             MenuAsync.displayWhenLoaded(platform, m.getDataFuture(), player, m::display);
         };
 
-        ActionHandlers.openMenu(
-                new InspectMenu(platform, httpClient, viewerUuid, viewerName, alt, backToAlts))
-                .handle(click);
-    }
-
-    @Override
-    protected void registerActionHandlers() {
-        super.registerActionHandlers();
-
-        registerActionHandler("openAlts", click -> {});
+        CirrusPlayerWrapper viewer = click.player();
+        InspectProfiles.load(platform, httpClient, viewerUuid, alt.getMinecraftUuid(), altTarget ->
+                new InspectMenu(platform, httpClient, viewerUuid, viewerName, altTarget, backToAlts).display(viewer));
     }
 }

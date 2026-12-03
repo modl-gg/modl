@@ -15,6 +15,7 @@ import gg.modl.minecraft.api.http.response.StaffListResponse;
 import gg.modl.minecraft.core.Platform;
 import gg.modl.minecraft.core.cache.Cache;
 import gg.modl.minecraft.core.impl.menus.base.BaseStaffListMenu;
+import gg.modl.minecraft.core.impl.menus.util.MenuAsync;
 import gg.modl.minecraft.core.impl.menus.util.MenuItems;
 import gg.modl.minecraft.core.impl.menus.util.SkinTextureCache;
 import gg.modl.minecraft.core.impl.menus.util.StaffViewer;
@@ -164,6 +165,15 @@ public class StaffListMenu extends BaseStaffListMenu<StaffListMenu.StaffMember> 
         return role == null ? Integer.MAX_VALUE : getRoleOrder(role);
     }
 
+    List<String> grantableRoles() {
+        int viewerOrder = viewerRoleOrder();
+        List<String> grantable = new ArrayList<>();
+        for (String role : availableRoles) {
+            if (getRoleOrder(role) > viewerOrder) grantable.add(role);
+        }
+        return grantable;
+    }
+
     @Override
     protected Collection<StaffMember> items() {
         return hasPermission ? staffMembers : Collections.<StaffMember>emptyList();
@@ -214,7 +224,7 @@ public class StaffListMenu extends BaseStaffListMenu<StaffListMenu.StaffMember> 
         String selectedRole = selectedRoles.getOrDefault(staff.getId(), staff.getCurrentRole());
 
         lore.add(locale.getMessage(KEY + "roles_header"));
-        for (String role : availableRoles) {
+        for (String role : grantableRoles()) {
             String lineKey;
             if (role.equals(staff.getCurrentRole())) lineKey = "role_current";
             else if (role.equals(selectedRole)) lineKey = "role_selected";
@@ -242,15 +252,16 @@ public class StaffListMenu extends BaseStaffListMenu<StaffListMenu.StaffMember> 
     }
 
     private void cycleRole(Click click, StaffMember staff) {
-        if (availableRoles.isEmpty()) {
+        List<String> grantable = grantableRoles();
+        if (grantable.isEmpty()) {
             sendMessage(localeManager().getMessage(KEY + "no_roles"));
             return;
         }
 
         String currentSelected = selectedRoles.getOrDefault(staff.getId(), staff.getCurrentRole());
-        int currentIndex = availableRoles.indexOf(currentSelected);
-        int nextIndex = (currentIndex + 1) % availableRoles.size();
-        String nextRole = availableRoles.get(nextIndex);
+        int currentIndex = grantable.indexOf(currentSelected);
+        int nextIndex = (currentIndex + 1) % grantable.size();
+        String nextRole = grantable.get(nextIndex);
 
         selectedRoles.put(staff.getId(), nextRole);
         sendMessage(localeManager().getMessage(KEY + "role_chosen", mapOf("role", nextRole)));
@@ -269,19 +280,17 @@ public class StaffListMenu extends BaseStaffListMenu<StaffListMenu.StaffMember> 
         }
 
         sendMessage(localeManager().getMessage(KEY + "applying", mapOf("role", selectedRole, "player", String.valueOf(staff.getUsername()))));
+        updateRole(staff, selectedRole, click.player());
+    }
 
-        String actingStaffId = PluginServices.cache().getStaffId(viewerUuid);
-        httpClient.updateStaffRole(staff.getId(), selectedRole, actingStaffId).thenAccept(v -> {
+    void updateRole(StaffMember staff, String role, CirrusPlayerWrapper player) {
+        String issuerId = PluginServices.cache().getStaffId(viewerUuid);
+        MenuAsync.consume(platform, viewerUuid, httpClient.updateStaffRole(staff.getId(), role, issuerId), updated -> {
             sendMessage(localeManager().getMessage(KEY + "updated"));
             selectedRoles.remove(staff.getId());
 
-            httpClient.getStaffPermissions().exceptionally(e -> null);
-
             StaffListMenu newMenu = new StaffListMenu(platform, httpClient, viewerUuid, viewerName, isAdmin, panelUrl, backAction);
-            ActionHandlers.openMenu(newMenu).handle(click);
-        }).exceptionally(e -> {
-            sendMessage(localeManager().getMessage(KEY + "update_failed", mapOf("error", String.valueOf(e.getMessage()))));
-            return null;
+            MenuAsync.displayWhenLoaded(platform, newMenu.getDataFuture(), player, newMenu::display);
         });
     }
 }

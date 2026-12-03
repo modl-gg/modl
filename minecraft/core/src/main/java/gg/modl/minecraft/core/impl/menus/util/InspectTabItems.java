@@ -21,7 +21,7 @@ public final class InspectTabItems {
         NOTES("openNotes", StaffRequirements.VIEW_PLAYERS),
         ALTS("openAlts", StaffRequirements.VIEW_PLAYERS),
         HISTORY("openHistory", StaffRequirements.VIEW_PLAYERS),
-        REPORTS("openReports", StaffRequirements.STAFF),
+        REPORTS("openReports", StaffRequirements.VIEW_PLAYER_REPORTS),
         PUNISH("openPunish", StaffRequirements.STAFF);
 
         @Getter private final String action;

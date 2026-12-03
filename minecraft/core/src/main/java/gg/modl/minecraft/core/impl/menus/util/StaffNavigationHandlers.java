@@ -11,6 +11,7 @@ import gg.modl.minecraft.core.impl.menus.staff.RecentPunishmentsMenu;
 import gg.modl.minecraft.core.impl.menus.staff.SettingsMenu;
 import gg.modl.minecraft.core.impl.menus.staff.StaffReportsMenu;
 import gg.modl.minecraft.core.impl.menus.staff.TicketsMenu;
+import gg.modl.minecraft.core.impl.menus.util.StaffTabItems.StaffTab;
 
 import gg.modl.minecraft.core.staff.action.StaffRequirements;
 import java.util.UUID;
@@ -21,40 +22,40 @@ public final class StaffNavigationHandlers {
     private StaffNavigationHandlers() {}
 
     public static void registerAll(
-            BiConsumer<String, Consumer<Click>> registrar,
+            BiConsumer<StaffTab, Consumer<Click>> registrar,
             Platform platform, ModlHttpClient httpClient,
             UUID viewerUuid, String viewerName,
             boolean isAdmin, PanelUrl panelUrl) {
 
-        registrar.accept("openOnlinePlayers", click -> {
+        registrar.accept(StaffTab.ONLINE_PLAYERS, click -> {
             OnlinePlayersMenu menu = new OnlinePlayersMenu(platform, httpClient, viewerUuid, viewerName, isAdmin, panelUrl, null);
             MenuAsync.displayWhenLoaded(platform, menu.getDataFuture(), click.player(), menu::display);
         });
 
-        registrar.accept("openReports", click -> {
+        StaffViewer viewer = new StaffViewer(platform, viewerUuid);
+        registrar.accept(StaffTab.REPORTS, viewer.guard(StaffRequirements.VIEW_TICKETS, click -> {
             StaffReportsMenu menu = new StaffReportsMenu(platform, httpClient, viewerUuid, viewerName, isAdmin, panelUrl, null);
             MenuAsync.displayWhenLoaded(platform, menu.getDataFuture(), click.player(), menu::display);
-        });
+        }));
 
-        StaffViewer viewer = new StaffViewer(platform, viewerUuid);
-        registrar.accept("openPunishments", viewer.guard(StaffRequirements.VIEW_PLAYERS, click -> {
+        registrar.accept(StaffTab.PUNISHMENTS, viewer.guard(StaffRequirements.VIEW_PLAYERS, click -> {
             RecentPunishmentsMenu menu = new RecentPunishmentsMenu(platform, httpClient, viewerUuid, viewerName, isAdmin, panelUrl, null);
             MenuAsync.displayWhenLoaded(platform, menu.getDataFuture(), click.player(), menu::display);
         }));
 
-        registrar.accept("openTickets", click -> {
+        registrar.accept(StaffTab.TICKETS, viewer.guard(StaffRequirements.VIEW_TICKETS, click -> {
             TicketsMenu menu = new TicketsMenu(platform, httpClient, viewerUuid, viewerName, isAdmin, panelUrl, null);
             MenuAsync.displayWhenLoaded(platform, menu.getDataFuture(), click.player(), menu::display);
-        });
+        }));
 
-        registrar.accept("openPanel", click -> {
+        registrar.accept(StaffTab.PANEL, click -> {
             click.clickedMenu().close();
             String panelJson = BrowserLink.json(
                     PluginServices.locale().getMessage("menus.staff_tabs.panel_link_label"), panelUrl.get());
             platform.sendJsonMessage(viewerUuid, panelJson);
         });
 
-        registrar.accept("openSettings", click ->
+        registrar.accept(StaffTab.SETTINGS, click ->
                 ActionHandlers.openMenu(new SettingsMenu(platform, httpClient, viewerUuid, viewerName, isAdmin, panelUrl, null)).handle(click));
     }
 }

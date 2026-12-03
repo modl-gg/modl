@@ -99,7 +99,7 @@ public class ReportMenu extends SimpleMenu {
                 ReportData reportData = new ReportData(finalSlot.getTitle(), finalSlot.isChatReport());
                 reportData.setReplayCapture(finalSlot.isReplayCapture());
 
-                if (finalSlot.isChatReport() || finalSlot.isReplayCapture()) {
+                if (reportData.hasEvidenceStep()) {
                     ActionHandlers.openMenu(new ReportChatLogMenu(
                             reporter, target, httpClient, locale, platform,
                             guiConfig, chatMessageCache, reportData
@@ -107,7 +107,7 @@ public class ReportMenu extends SimpleMenu {
                 } else {
                     ActionHandlers.openMenu(new ReportDetailsMenu(
                             reporter, target, httpClient, locale, platform,
-                            guiConfig, chatMessageCache, reportData, null
+                            guiConfig, chatMessageCache, reportData
                     )).handle(click);
                 }
 

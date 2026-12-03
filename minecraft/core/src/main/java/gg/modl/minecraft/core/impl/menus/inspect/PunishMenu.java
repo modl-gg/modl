@@ -7,15 +7,15 @@ import dev.simplix.cirrus.model.CallResult;
 import dev.simplix.cirrus.model.Click;
 import dev.simplix.cirrus.player.CirrusPlayerWrapper;
 import dev.simplix.cirrus.text.CirrusChatElement;
-import gg.modl.minecraft.api.Account;
 import gg.modl.minecraft.api.http.ModlHttpClient;
 import gg.modl.minecraft.api.http.response.PunishmentPreviewResponse;
 import gg.modl.minecraft.api.http.response.PunishmentTypesResponse;
 import gg.modl.minecraft.core.Platform;
-import gg.modl.minecraft.core.config.GuiConfigSource;
 import gg.modl.minecraft.core.config.PunishGuiConfig;
 import gg.modl.minecraft.core.cache.Cache;
 import gg.modl.minecraft.core.impl.menus.base.BaseInspectMenu;
+import gg.modl.minecraft.core.impl.menus.util.InspectContext;
+import gg.modl.minecraft.core.impl.menus.util.InspectTabItems.InspectTab;
 import gg.modl.minecraft.core.impl.menus.util.MenuAsync;
 import gg.modl.minecraft.core.impl.menus.util.MenuItems;
 import gg.modl.minecraft.core.impl.menus.util.StaffViewer;
@@ -46,14 +46,12 @@ public class PunishMenu extends BaseInspectMenu {
     private static final int PREVIEW_WINDOW_SIZE = 4;
 
     public PunishMenu(Platform platform, ModlHttpClient httpClient, UUID viewerUuid, String viewerName,
-                      Account targetAccount, @Nullable Consumer<CirrusPlayerWrapper> backAction) {
-        super(platform, httpClient, viewerUuid, viewerName, targetAccount, backAction);
+                      InspectContext target, @Nullable Consumer<CirrusPlayerWrapper> backAction) {
+        super(platform, httpClient, viewerUuid, viewerName, target, backAction, InspectTab.PUNISH);
 
         title(localeManager().getMessage("menus.titles.punish", mapOf("player", targetName)));
 
-        GuiConfigSource guiConfigs = PluginServices.guiConfigs();
-        this.guiConfig = guiConfigs != null ? guiConfigs.getPunishGuiConfig()
-                : PunishGuiConfig.load(platform.getDataFolder().toPath(), platform.getLogger());
+        this.guiConfig = PluginServices.guiConfigs().getPunishGuiConfig();
 
         buildHeader();
         this.dataFuture = loadPunishmentTypes()
@@ -64,16 +62,16 @@ public class PunishMenu extends BaseInspectMenu {
     private CompletableFuture<Void> loadPunishmentTypes() {
         Cache cache = PluginServices.cache();
 
-        PunishmentTypesResponse cached = cache.getCachedPunishmentTypes();
-        if (cached != null && cached.isSuccess() && cached.getData() != null) {
-            applyPunishmentTypes(cached.getData());
+        List<PunishmentTypesResponse.PunishmentTypeData> cached = cache.getPunishmentTypes();
+        if (cached != null) {
+            applyPunishmentTypes(cached);
             return CompletableFuture.completedFuture(null);
         }
 
         return httpClient.getPunishmentTypes().thenAccept(response -> {
             if (response.isSuccess() && response.getData() != null) {
                 applyPunishmentTypes(response.getData());
-                if (cache != null) cache.cachePunishmentTypes(response);
+                cache.replacePunishmentTypes(response.getData());
             }
         });
     }
@@ -141,24 +139,9 @@ public class PunishMenu extends BaseInspectMenu {
 
     private CirrusItem createPunishmentTypeItem(PunishmentTypesResponse.PunishmentTypeData type,
                                                  PunishGuiConfig.PunishSlotConfig slotConfig) {
-        List<String> lore = new ArrayList<>();
-
+        List<String> description = new ArrayList<>();
         for (String line : slotConfig.getDescription()) {
-            String processed = processPlaceholder(line, type);
-            lore.add(processed);
-        }
-
-        Boolean singleSeverity = type.getSingleSeverityPunishment();
-        Boolean permUsername = type.getPermanentUntilUsernameChange();
-        Boolean permSkin = type.getPermanentUntilSkinChange();
-
-        boolean isSingleType = (singleSeverity != null && singleSeverity) ||
-                               (permUsername != null && permUsername) ||
-                               (permSkin != null && permSkin);
-
-        if (lore.isEmpty() || !lore.get(lore.size() - 1).contains("Click")) {
-            lore.add("");
-            lore.add(localeManager().getMessage(PUNISH_KEY + (isSingleType ? "click_to_issue" : "click_to_select_severity")));
+            description.add(processPlaceholder(line, type));
         }
 
         CirrusItemType itemType = parseItemType(slotConfig.getItem());
@@ -166,7 +149,7 @@ public class PunishMenu extends BaseInspectMenu {
         return CirrusItem.of(
                 itemType,
                 CirrusChatElement.ofLegacyText(MenuItems.COLOR_RED + slotConfig.getTitle()),
-                MenuItems.lore(lore)
+                MenuItems.lore(description)
         ).actionHandler("punishType_" + type.getOrdinal());
     }
 
@@ -210,20 +193,28 @@ public class PunishMenu extends BaseInspectMenu {
             result = result.replace("{staff-description}", "");
 
         PunishmentPreviewResponse preview = previewByOrdinal.get(type.getOrdinal());
+        String socialStatus;
+        String gameplayStatus;
         if (preview != null) {
-            result = result.replace("{social-status}", preview.getSocialStatus() != null ?
-                    preview.getSocialStatus() : localeManager().getUnknownWord());
-            result = result.replace("{gameplay-status}", preview.getGameplayStatus() != null ?
-                    preview.getGameplayStatus() : localeManager().getUnknownWord());
+            socialStatus = preview.getSocialStatus() != null ? preview.getSocialStatus() : localeManager().getUnknownWord();
+            gameplayStatus = preview.getGameplayStatus() != null ? preview.getGameplayStatus() : localeManager().getUnknownWord();
             result = result.replace("{social-points}", String.valueOf(preview.getSocialPoints()));
             result = result.replace("{gameplay-points}", String.valueOf(preview.getGameplayPoints()));
         } else {
-            String loading = localeManager().getMessage("general.loading");
-            result = result.replace("{social-status}", loading);
-            result = result.replace("{gameplay-status}", loading);
+            socialStatus = localeManager().getMessage("general.loading");
+            gameplayStatus = socialStatus;
             result = result.replace("{social-points}", "?");
             result = result.replace("{gameplay-points}", "?");
         }
+
+        if (result.contains(PunishTypeLore.SOCIAL_STATUS_LINE))
+            result = result.replace(PunishTypeLore.SOCIAL_STATUS_LINE, PunishTypeLore.socialStatusLine(socialStatus, localeManager()));
+        if (result.contains(PunishTypeLore.GAMEPLAY_STATUS_LINE))
+            result = result.replace(PunishTypeLore.GAMEPLAY_STATUS_LINE, PunishTypeLore.gameplayStatusLine(gameplayStatus, localeManager()));
+        if (result.contains(PunishTypeLore.CLICK_HINT))
+            result = result.replace(PunishTypeLore.CLICK_HINT, PunishTypeLore.clickHint(type, localeManager()));
+        result = result.replace("{social-status}", socialStatus);
+        result = result.replace("{gameplay-status}", gameplayStatus);
 
         return result;
     }
@@ -245,18 +236,16 @@ public class PunishMenu extends BaseInspectMenu {
                 return CallResult.DENY_GRABBING;
             });
         }
-
-        registerActionHandler("openPunish", click -> {});
     }
 
     private void handlePunishmentType(Click click, PunishmentTypesResponse.PunishmentTypeData type) {
         Consumer<CirrusPlayerWrapper> backToPunish = player -> {
-            PunishMenu m = new PunishMenu(platform, httpClient, viewerUuid, viewerName, targetAccount, backAction);
+            PunishMenu m = new PunishMenu(platform, httpClient, viewerUuid, viewerName, target, backAction);
             MenuAsync.displayWhenLoaded(platform, m.getDataFuture(), player, m::display);
         };
 
         PunishSeverityMenu severityMenu = new PunishSeverityMenu(platform, httpClient, viewerUuid, viewerName,
-                targetAccount, type, backAction, backToPunish);
+                target, type, backAction, backToPunish);
         MenuAsync.displayWhenLoaded(platform, severityMenu.getDataFuture(), click.player(), severityMenu::display);
     }
 }

@@ -178,8 +178,8 @@ public class RolePermissionEditMenu extends BaseStaffListMenu<RolePermissionEdit
 
         sendMessage(localeManager().getMessage(KEY + "saving", mapOf("role", String.valueOf(role.getName()))));
 
-        String actingStaffId = PluginServices.cache().getStaffId(viewerUuid);
-        httpClient.updateRolePermissions(role.getId(), new ArrayList<>(enabledPermissions), actingStaffId).thenAccept(v -> {
+        String issuerId = PluginServices.cache().getStaffId(viewerUuid);
+        httpClient.updateRolePermissions(role.getId(), new ArrayList<>(enabledPermissions), issuerId).thenAccept(v -> {
             sendMessage(localeManager().getMessage(KEY + "saved"));
             if (backAction != null) backAction.accept(click.player());
         }).exceptionally(e -> {

@@ -12,7 +12,6 @@ import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.util.StringUtil;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -43,21 +42,8 @@ public final class LinkedTicketItems {
         String ticketType = ticket.getCategory() != null ? ticket.getCategory() : (ticket.getType() != null ? ticket.getType() : unknown);
         if ("player".equalsIgnoreCase(ticketType)) ticketType = "gameplay";
         String subject = ticket.getSubject() != null ? ticket.getSubject() : locale.getMessage("menus.linked_ticket_item.no_subject");
-        String status = ticket.getStatus() != null ? ticket.getStatus() : unknown;
         String formattedDate = ticket.getCreatedAt() != null ? MenuItems.formatDate(ticket.getCreatedAt()) : unknown;
         String playerName = ticket.getPlayerName() != null ? ticket.getPlayerName() : unknown;
-
-        String statusLower = status.toLowerCase(Locale.ROOT);
-        String statusColored;
-        if ("open".equals(statusLower)) {
-            statusColored = MenuItems.COLOR_GREEN + status;
-        } else if ("closed".equals(statusLower)) {
-            statusColored = MenuItems.COLOR_RED + status;
-        } else if ("unfinished".equals(statusLower)) {
-            statusColored = MenuItems.COLOR_YELLOW + status;
-        } else {
-            statusColored = MenuItems.COLOR_GRAY + status;
-        }
 
         String rawContent = ticket.getFirstReplyContent() != null ? ticket.getFirstReplyContent() : "";
         rawContent = StringUtil.unescapeNewlines(rawContent);
@@ -78,27 +64,25 @@ public final class LinkedTicketItems {
                 wrappedContent.addAll(MenuItems.wrapText(paragraph.trim(), 7));
 
         Map<String, String> vars = new HashMap<>();
+        Map<String, String> playerText = new HashMap<>();
         vars.put("id", ticket.getId());
         vars.put("type", ticketType);
-        vars.put("title", subject);
-        vars.put("subject", subject);
-        vars.put("status", statusColored);
-        vars.put("date", formattedDate);
-        vars.put("player", playerName);
-        vars.put("content", String.join("\n", wrappedContent));
-
-        String title = locale.getMessage("menus.linked_ticket_item.title", vars);
-        List<String> lore = new ArrayList<>();
-        for (String line : locale.getMessageList("menus.linked_ticket_item.lore")) {
-            String processed = line;
-            for (Map.Entry<String, String> entry : vars.entrySet()) {
-                processed = processed.replace("{" + entry.getKey() + "}", entry.getValue());
-            }
-            if (processed.contains("\n"))
-                lore.addAll(Arrays.asList(processed.split("\n")));
-            else
-                lore.add(processed);
+        if (ticket.getSubject() != null) {
+            playerText.put("title", subject);
+            playerText.put("subject", subject);
+        } else {
+            vars.put("title", subject);
+            vars.put("subject", subject);
         }
+        vars.put("status", TicketStatusLabel.of(locale, ticket.getStatus()));
+        vars.put("date", formattedDate);
+        if (ticket.getPlayerName() != null) playerText.put("player", playerName);
+        else vars.put("player", playerName);
+
+        String title = locale.getMessageWithPlayerText("menus.linked_ticket_item.title", vars, playerText);
+        List<String> lore = new ArrayList<>(ReportRenderUtil.withMultiLinePlayerText(
+                locale.getMessageList("menus.linked_ticket_item.lore", vars), playerText,
+                ReportRenderUtil.CONTENT, wrappedContent));
 
         CirrusItemType itemType = getTicketItemType(ticketType);
 

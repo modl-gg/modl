@@ -1,0 +1,85 @@
+package gg.modl.minecraft.core.impl.menus.util;
+
+import dev.simplix.cirrus.item.CirrusItem;
+import gg.modl.minecraft.api.Note;
+import gg.modl.minecraft.api.Punishment;
+import gg.modl.minecraft.core.PluginServices;
+import gg.modl.minecraft.core.cache.Cache;
+import gg.modl.minecraft.core.cache.CachedProfileRegistry;
+import gg.modl.minecraft.core.locale.LocaleManager;
+import gg.modl.minecraft.core.support.TestPluginServices;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import java.time.Instant;
+import java.util.Collections;
+
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class PunishmentItemRendererTest {
+    private static final Instant NOTE_DATE = Instant.parse("2025-05-01T10:00:00Z");
+
+    private final LocaleManager locale = new LocaleManager();
+    private PluginServices services;
+
+    @BeforeEach
+    void install() {
+        services = TestPluginServices.install(new Cache(new CachedProfileRegistry()), locale);
+    }
+
+    @AfterEach
+    void uninstall() {
+        PluginServices.uninstall(services);
+    }
+
+    @Test
+    void aNoteWithoutAnIssuerRendersWithTheUnknownWord() {
+        Note note = new Note("imported note", NOTE_DATE, null, null);
+        Punishment punishment = Punishment.builder().id("BAN00001").typeOrdinal(2).issuerName("Console")
+                .issued(NOTE_DATE).started(NOTE_DATE).notes(Collections.singletonList(note)).build();
+
+        CirrusItem item = assertDoesNotThrow(() -> PunishmentItemRenderer.renderSubject(punishment));
+
+        StringBuilder lore = new StringBuilder();
+        item.lore().forEach(line -> lore.append(line.asLegacyText()).append('\n'));
+        assertTrue(lore.toString().contains(locale.getUnknownWord()));
+        assertTrue(lore.toString().contains("imported note"));
+    }
+
+    @Test
+    void noteTextKeepsStaffTypedColorCodesLiteral() {
+        Note note = new Note("&cred text", NOTE_DATE, "Moderator", null);
+
+        String formatted = PunishmentItemRenderer.formatNote(locale, note);
+
+        assertTrue(formatted.contains("&cred text"));
+        assertTrue(formatted.contains("Moderator"));
+    }
+
+    @Test
+    void anEndedPunishmentWithoutExpiryShowsTheNotAvailableWord() {
+        Punishment punishment = Punishment.builder().id("BAN00002").typeOrdinal(2).issuerName("Console")
+                .issued(NOTE_DATE).started(NOTE_DATE)
+                .dataMap(Collections.<String, Object>singletonMap("active", false)).build();
+
+        String statusLine = PunishmentItemRenderer.buildStatusLine(locale, punishment, false, false);
+
+        assertEquals(locale.getMessage("menus.history_item.status_inactive",
+                Collections.singletonMap("expired", locale.getMessage("general.not_available"))), statusLine);
+    }
+
+    @Test
+    void aNoteWithoutAnIssuerNamesTheUnknownIssuer() {
+        Note note = new Note("text", NOTE_DATE, null, null);
+
+        String formatted = PunishmentItemRenderer.formatNote(locale, note);
+
+        assertTrue(formatted.contains(locale.getUnknownWord()));
+        assertTrue(formatted.contains(locale.formatDate(NOTE_DATE)));
+        assertFalse(formatted.contains("{note_issuer}"));
+    }
+}

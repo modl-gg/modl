@@ -5,6 +5,7 @@ import dev.simplix.cirrus.item.CirrusItemType;
 import dev.simplix.cirrus.text.CirrusChatElement;
 import gg.modl.minecraft.core.PluginServices;
 import gg.modl.minecraft.core.locale.LocaleManager;
+import gg.modl.minecraft.core.locale.YamlMessageResolver;
 import org.jspecify.annotations.Nullable;
 
 import java.time.Instant;
@@ -137,20 +138,7 @@ public final class MenuItems {
 
     public static String formatDuration(@Nullable Long durationMs) {
         if (durationMs == null || durationMs < 0) return locale().getMessage("general.permanent");
-
-        long seconds = durationMs / 1000;
-        long minutes = seconds / 60;
-        long hours = minutes / 60;
-        long days = hours / 24;
-
-        StringBuilder sb = new StringBuilder();
-        if (days > 0) sb.append(days).append("d ");
-        if (hours % 24 > 0) sb.append(hours % 24).append("h ");
-        if (minutes % 60 > 0) sb.append(minutes % 60).append("m ");
-        if (seconds % 60 > 0 && days == 0) sb.append(seconds % 60).append("s");
-
-        String result = sb.toString().trim();
-        return result.isEmpty() ? "0s" : result;
+        return locale().formatSpan(durationMs);
     }
 
     public static List<String> wrapText(String text, int wordsPerLine) {
@@ -218,6 +206,16 @@ public final class MenuItems {
 
     public static boolean isSpacer(String line) {
         return LEGACY_FORMAT.matcher(line).replaceAll("").trim().isEmpty();
+    }
+
+    public static String substitute(String line, Map<String, String> vars) {
+        return YamlMessageResolver.substitute(line, vars);
+    }
+
+    public static List<String> renderLore(List<String> template, Map<String, String> vars) {
+        List<String> lines = new ArrayList<>();
+        for (String line : template) lines.addAll(Arrays.asList(substitute(line, vars).split("\n")));
+        return lines;
     }
 
     public static List<CirrusChatElement> lore(List<String> lines) {

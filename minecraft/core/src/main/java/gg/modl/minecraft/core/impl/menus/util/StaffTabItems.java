@@ -5,6 +5,8 @@ import dev.simplix.cirrus.item.CirrusItemType;
 
 import gg.modl.minecraft.core.staff.action.StaffRequirement;
 import gg.modl.minecraft.core.staff.action.StaffRequirements;
+import lombok.Getter;
+
 import java.util.HashMap;
 import java.util.Map;
 import java.util.function.Predicate;
@@ -16,29 +18,49 @@ public final class StaffTabItems {
 
     private StaffTabItems() {}
 
+    public enum StaffTab {
+        ONLINE_PLAYERS("openOnlinePlayers"),
+        REPORTS("openReports"),
+        PUNISHMENTS("openPunishments"),
+        TICKETS("openTickets"),
+        PANEL("openPanel"),
+        SETTINGS("openSettings");
+
+        @Getter private final String action;
+
+        StaffTab(String action) {
+            this.action = action;
+        }
+    }
+
     public static Map<Integer, CirrusItem> create(boolean compact, Predicate<StaffRequirement> allows) {
         Map<Integer, CirrusItem> items = new HashMap<>();
 
         put(items, compact ? MenuSlots.COMPACT_STAFF_ONLINE : MenuSlots.STAFF_ONLINE_PLAYERS,
-                CirrusItemType.PLAYER_HEAD, "online_players", "openOnlinePlayers", compact);
-        put(items, compact ? MenuSlots.COMPACT_STAFF_REPORTS : MenuSlots.STAFF_REPORTS,
-                CirrusItemType.ENDER_EYE, "reports", "openReports", compact);
+                CirrusItemType.PLAYER_HEAD, "online_players", StaffTab.ONLINE_PLAYERS, compact);
+        boolean viewsTickets = allows.test(StaffRequirements.VIEW_TICKETS);
+        if (viewsTickets) {
+            put(items, compact ? MenuSlots.COMPACT_STAFF_REPORTS : MenuSlots.STAFF_REPORTS,
+                    CirrusItemType.ENDER_EYE, "reports", StaffTab.REPORTS, compact);
+        }
         if (allows.test(StaffRequirements.VIEW_PLAYERS)) {
             put(items, compact ? MenuSlots.COMPACT_STAFF_PUNISHMENTS : MenuSlots.STAFF_PUNISHMENTS,
-                    CirrusItemType.IRON_SWORD, "punishments", "openPunishments", compact);
+                    CirrusItemType.IRON_SWORD, "punishments", StaffTab.PUNISHMENTS, compact);
         }
-        put(items, compact ? MenuSlots.COMPACT_STAFF_TICKETS : MenuSlots.STAFF_TICKETS,
-                CirrusItemType.PAPER, "tickets", "openTickets", compact);
+        if (viewsTickets) {
+            put(items, compact ? MenuSlots.COMPACT_STAFF_TICKETS : MenuSlots.STAFF_TICKETS,
+                    CirrusItemType.PAPER, "tickets", StaffTab.TICKETS, compact);
+        }
         put(items, compact ? MenuSlots.COMPACT_STAFF_PANEL : MenuSlots.STAFF_PANEL_LINK,
-                CirrusItemType.COMPASS, "panel", "openPanel", compact);
+                CirrusItemType.COMPASS, "panel", StaffTab.PANEL, compact);
         put(items, compact ? MenuSlots.COMPACT_STAFF_SETTINGS : MenuSlots.STAFF_SETTINGS,
-                CirrusItemType.COMMAND_BLOCK, "settings", "openSettings", compact);
+                CirrusItemType.COMMAND_BLOCK, "settings", StaffTab.SETTINGS, compact);
 
         return items;
     }
 
-    private static void put(Map<Integer, CirrusItem> items, int slot, CirrusItemType type, String tab,
-                            String actionHandler, boolean compact) {
-        items.put(slot, TabItem.create(type, TAB_KEY_PREFIX + tab, compact, mapOf()).actionHandler(actionHandler));
+    private static void put(Map<Integer, CirrusItem> items, int slot, CirrusItemType type, String key,
+                            StaffTab tab, boolean compact) {
+        items.put(slot, TabItem.create(type, TAB_KEY_PREFIX + key, compact, mapOf()).actionHandler(tab.getAction()));
     }
 }

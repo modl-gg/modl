@@ -14,6 +14,7 @@ import gg.modl.minecraft.core.impl.menus.base.BaseStaffMenu;
 import gg.modl.minecraft.core.impl.menus.util.MenuItems;
 import gg.modl.minecraft.core.impl.menus.util.MenuSlots;
 import gg.modl.minecraft.core.impl.menus.util.MenuAsync;
+import gg.modl.minecraft.core.impl.menus.util.StaffTabItems.StaffTab;
 import gg.modl.minecraft.core.impl.menus.util.StaffViewer;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.staff.action.StaffRequirements;
@@ -35,7 +36,7 @@ public class SettingsMenu extends BaseStaffMenu {
 
     public SettingsMenu(Platform platform, ModlHttpClient httpClient, UUID viewerUuid, String viewerName,
                         boolean isAdmin, PanelUrl panelUrl, @Nullable Consumer<CirrusPlayerWrapper> backAction) {
-        super(platform, httpClient, viewerUuid, viewerName, isAdmin, panelUrl, backAction);
+        super(platform, httpClient, viewerUuid, viewerName, isAdmin, panelUrl, backAction, StaffTab.SETTINGS);
 
         this.viewer = new StaffViewer(platform, viewerUuid);
         this.canReload = viewer.allows(StaffRequirements.RELOAD_CONFIGURATION);
@@ -123,16 +124,13 @@ public class SettingsMenu extends BaseStaffMenu {
                     panelUrl, returnToSettings);
             MenuAsync.displayWhenLoaded(platform, menu.getDataFuture(), click.player(), menu::display);
         }));
-
-        registerActionHandler("openSettings", click -> {});
     }
 
     private void handleReloadModl(Click click) {
-        PluginServices.configurationReload().reload(this::sendMessage);
-
-        ActionHandlers.openMenu(
-                new SettingsMenu(platform, httpClient, viewerUuid, viewerName, isAdmin, panelUrl, backAction))
-                .handle(click);
+        PluginServices.configurationReload().reload(this::sendMessage).thenRun(() -> platform.runOnMainThread(() ->
+                ActionHandlers.openMenu(
+                        new SettingsMenu(platform, httpClient, viewerUuid, viewerName, isAdmin, panelUrl, backAction))
+                        .handle(click))).exceptionally(alreadyReported -> null);
     }
 
 }
