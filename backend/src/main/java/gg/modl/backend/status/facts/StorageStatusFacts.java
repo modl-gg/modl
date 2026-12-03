@@ -43,8 +43,14 @@ public class StorageStatusFacts implements StatusContributor {
     }
 
     private static StatusFact backend(StorageBackendView view) {
-        String where = view.active() == StorageType.S3 ? "S3" : "the data directory";
-        return StatusItem.STORAGE_BACKEND.ok(where + (view.managed() ? " (set by configuration)" : ""));
+        return StatusItem.STORAGE_BACKEND.ok(describe(view.active()) + (view.managed() ? " (set by configuration)" : ""));
+    }
+
+    private static String describe(StorageType type) {
+        return switch (type) {
+            case S3 -> "S3";
+            case LOCAL -> "the data directory";
+        };
     }
 
     private StatusFact used() {
@@ -57,14 +63,14 @@ public class StorageStatusFacts implements StatusContributor {
     }
 
     private static StatusFact transfer(StorageBackendView view) {
-        if (view.latestTransfer().isEmpty()) {
-            return StatusItem.STORAGE_TRANSFER.ok("none");
-        }
-        StorageTransfer latest = view.latestTransfer().get();
+        return view.latestTransfer().map(StorageStatusFacts::latestTransfer).orElseGet(() -> StatusItem.STORAGE_TRANSFER.ok("none"));
+    }
+
+    static StatusFact latestTransfer(StorageTransfer latest) {
         String progress = latest.counts().copiedObjects() + " copied, " + latest.counts().skippedObjects() + " already there, "
             + latest.counts().failedObjects() + " failed";
         return switch (latest.state()) {
-            case RUNNING -> StatusItem.STORAGE_TRANSFER.warning("moving to " + latest.target() + ": " + progress);
+            case RUNNING -> StatusItem.STORAGE_TRANSFER.warning("moving to " + describe(latest.target()) + ": " + progress);
             case FAILED -> StatusItem.STORAGE_TRANSFER.problem("stopped: " + progress);
             case DONE -> StatusItem.STORAGE_TRANSFER.ok("finished " + StatusFormats.instant(latest.updatedAt()));
         };

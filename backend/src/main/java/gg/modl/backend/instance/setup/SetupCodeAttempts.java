@@ -13,6 +13,21 @@ class SetupCodeAttempts {
 
     synchronized boolean tryAcquire(SetupClient client) {
         String key = client.key();
+        return key == null || acquireFor(key);
+    }
+
+    synchronized void refund(SetupClient client) {
+        String key = client.key();
+        if (key != null) {
+            attemptsByClient.computeIfPresent(key, (ignored, used) -> used > 1 ? used - 1 : null);
+        }
+    }
+
+    synchronized void reset() {
+        attemptsByClient.clear();
+    }
+
+    private boolean acquireFor(String key) {
         int used = attemptsByClient.getOrDefault(key, 0);
         if (used >= MAX_FAILURES_PER_CLIENT) {
             return false;
@@ -21,13 +36,5 @@ class SetupCodeAttempts {
             attemptsByClient.put(key, used + 1);
         }
         return true;
-    }
-
-    synchronized void refund(SetupClient client) {
-        attemptsByClient.computeIfPresent(client.key(), (ignored, used) -> used > 1 ? used - 1 : null);
-    }
-
-    synchronized void reset() {
-        attemptsByClient.clear();
     }
 }

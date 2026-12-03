@@ -48,7 +48,15 @@ public class PublicUrls {
     }
 
     public String ticket(String ticketId, String accessKey) {
-        return origin() + "/ticket/" + encode(ticketId) + "?key=" + encode(accessKey);
+        return absolute(ticketPath(ticketId, accessKey));
+    }
+
+    public String ticketPath(String ticketId, String accessKey) {
+        return "/ticket/" + encode(ticketId) + "?key=" + encode(accessKey);
+    }
+
+    public String absolute(String path) {
+        return origin() + path;
     }
 
     public String staffTicket(String ticketId) {

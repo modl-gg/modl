@@ -161,6 +161,16 @@ class UpgradeDecisionTest {
     }
 
     @Test
+    void aNewerVersionSupersedingAnUnfinishedUpdateStillNeedsTheMinimum() {
+        for (UpdateTransaction pending : new UpdateTransaction[] {pending(UpdatePhase.STAGED).build(), backedUp(UpdatePhase.MIGRATING)}) {
+            assertThat(decideWithMinimum("4.0.0", "3.2.0", pending)).isInstanceOfSatisfying(Refuse.class,
+                refuse -> assertThat(refuse.message()).contains("Install modl 3.2.0 first").contains("last used by modl " + OLD));
+            assertThat(decideWithMinimum("4.0.0", OLD, pending)).isInstanceOfSatisfying(Upgrade.class,
+                upgrade -> assertThat(upgrade.transaction().from()).isEqualTo(version(OLD)));
+        }
+    }
+
+    @Test
     void anUnversionedDevelopmentDatabaseSkipsTheMinimum() {
         assertThat(decide(NEW, null, true, null)).isInstanceOfSatisfying(Upgrade.class,
             upgrade -> assertThat(upgrade.transaction().from()).isEqualTo(version("0.0.0")));
@@ -180,6 +190,11 @@ class UpgradeDecisionTest {
 
     private static Action decide(String current, @Nullable UpdateTransaction pending, boolean tables, @Nullable String lastRun) {
         return UpgradeDecision.decide(new UpgradeDecision.Inputs(version(current), version(OLD), pending, tables, lastRun, DATABASE,
+            false, false, "created", NOW));
+    }
+
+    private static Action decideWithMinimum(String current, String minimum, UpdateTransaction pending) {
+        return UpgradeDecision.decide(new UpgradeDecision.Inputs(version(current), version(minimum), pending, true, NEW, DATABASE,
             false, false, "created", NOW));
     }
 

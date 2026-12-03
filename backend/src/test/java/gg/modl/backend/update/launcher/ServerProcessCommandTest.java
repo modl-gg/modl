@@ -2,8 +2,11 @@ package gg.modl.backend.update.launcher;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import gg.modl.update.EmbeddedUpdateContract;
 import java.nio.file.Path;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 class ServerProcessCommandTest {
@@ -19,6 +22,18 @@ class ServerProcessCommandTest {
             "-Dcom.sun.management.jmxremote.ssl=false", "-jar",
             Path.of("/srv/modl/data/updates/versions/3.0.1/modl-server-3.0.1.jar").toAbsolutePath().toString(),
             "--modl.data-dir=/srv/my data");
+    }
+
+    @Test
+    void theChildDoesNotTakeTheOptionVariablesAgainBecauseItsArgumentsCarryThem() {
+        Map<String, String> environment = new HashMap<>(Map.of("JAVA_TOOL_OPTIONS", "-agentlib:jdwp=address=5005",
+            "JDK_JAVA_OPTIONS", "-Dfrom.jdk=1", "PATH", "/usr/bin"));
+
+        ServerProcessCommand.prepareEnvironment(environment, "1:3.0.0:");
+
+        assertThat(ServerProcessCommand.OPTION_VARIABLES).containsExactly("JAVA_TOOL_OPTIONS", "JDK_JAVA_OPTIONS");
+        assertThat(environment).containsOnly(Map.entry("PATH", "/usr/bin"),
+            Map.entry(EmbeddedUpdateContract.LAUNCHER_ENVIRONMENT, "1:3.0.0:"));
     }
 
     @Test

@@ -41,7 +41,7 @@ class SetupCodeAnnouncer {
         if (!kind.offersConfigFallback()) {
             return fileSentence;
         }
-        String fallback = "stop the server, " + SetupHost.of(instanceProperties).adminEmailInstruction() + " and start it again.";
+        String fallback = "stop the server, " + SetupHost.of(instanceProperties).adminEmailInstruction() + ", and start it again.";
         return Optional.of(fileSentence
             .map(sentence -> sentence + " If this console is unreliable, read it there, or " + fallback)
             .orElse("If this console is unreliable, " + fallback));

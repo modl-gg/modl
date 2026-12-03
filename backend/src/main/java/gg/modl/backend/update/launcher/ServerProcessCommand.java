@@ -1,21 +1,29 @@
 package gg.modl.backend.update.launcher;
 
+import gg.modl.update.EmbeddedUpdateContract;
 import java.lang.management.ManagementFactory;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 public final class ServerProcessCommand {
     private static final List<String> DROPPED_PREFIXES = List.of("-agentlib:jdwp", "-Xrunjdwp",
         "-Dcom.sun.management.jmxremote.port=", "-Dcom.sun.management.jmxremote.rmi.port=");
+    static final List<String> OPTION_VARIABLES = List.of("JAVA_TOOL_OPTIONS", "JDK_JAVA_OPTIONS");
 
     private ServerProcessCommand() {
     }
 
     public static List<String> forCurrentJvm(Path jar, String[] programArguments) {
         return build(javaCommand(), ManagementFactory.getRuntimeMXBean().getInputArguments(), jar, programArguments);
+    }
+
+    static void prepareEnvironment(Map<String, String> environment, String launcherDescriptor) {
+        OPTION_VARIABLES.forEach(environment::remove);
+        environment.put(EmbeddedUpdateContract.LAUNCHER_ENVIRONMENT, launcherDescriptor);
     }
 
     static List<String> build(String java, List<String> jvmArguments, Path jar, String[] programArguments) {

@@ -34,7 +34,7 @@ class InstanceRepositoryContractTest {
     void findIsEmptyUntilTheInstanceIsEnsured(DialectTarget target) {
         try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
             JooqInstanceRepository repository =
-                new JooqInstanceRepository(database.dsl(), database.insertIfAbsent(), database.upserts());
+                new JooqInstanceRepository(database.dsl(), database.insertIfAbsent(), database.upserts(), database.dialect());
 
             assertThat(repository.find()).isEmpty();
         }
@@ -95,6 +95,32 @@ class InstanceRepositoryContractTest {
             List<Integer> winners = IntStream.range(0, 8).filter(caller -> outcomes.get(caller).value()).boxed().toList();
             assertThat(winners).hasSize(1);
             assertThat(stored(kit).getAdminEmail()).isEqualTo("owner" + winners.getFirst() + "@example.com");
+        }
+    }
+
+    @SqlContractTest
+    void unitsThatLockTheInstanceRowReadAndWriteOneAfterAnother(DialectTarget target) throws Exception {
+        try (InstanceTestKit kit = InstanceTestKit.start(target, dataDirectory)) {
+            write(kit, repository -> repository.updateServerName("0", LATER));
+
+            List<Outcome<Integer>> outcomes = ParallelCalls.run(8, caller -> kit.write(() -> {
+                kit.instanceRepository().lockForUpdate();
+                int next = Integer.parseInt(stored(kit).getServerName()) + 1;
+                kit.instanceRepository().updateServerName(Integer.toString(next), LATER);
+                return next;
+            }));
+
+            assertThat(outcomes).allMatch(Outcome::succeeded);
+            assertThat(outcomes).extracting(Outcome::value).containsExactlyInAnyOrder(1, 2, 3, 4, 5, 6, 7, 8);
+            assertThat(stored(kit).getServerName()).isEqualTo("8");
+        }
+    }
+
+    @SqlContractTest
+    void lockingTheInstanceRowNeedsAWriteUnit(DialectTarget target) {
+        try (InstanceTestKit kit = InstanceTestKit.start(target, dataDirectory)) {
+            assertThatThrownBy(() -> kit.instanceRepository().lockForUpdate())
+                .isInstanceOf(IllegalStateException.class);
         }
     }
 

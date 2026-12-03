@@ -7,10 +7,8 @@ import static org.mockito.Mockito.when;
 
 import gg.modl.backend.update.Deployment;
 import gg.modl.backend.update.DeploymentDetector;
-import gg.modl.backend.update.ReleaseBuild;
 import gg.modl.backend.update.install.InstanceRestart.Mode;
 import gg.modl.update.EmbeddedUpdateContract;
-import gg.modl.update.ReleaseVersion;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.jspecify.annotations.Nullable;
@@ -55,8 +53,6 @@ class InstanceRestartTest {
         when(detector.deployment()).thenReturn(deployment);
         ObjectProvider<EmbeddedPanelRestart> provider = mock(ObjectProvider.class);
         when(provider.getIfAvailable()).thenReturn(offered);
-        ReleaseBuild build = mock(ReleaseBuild.class);
-        when(build.version()).thenReturn(ReleaseVersion.parse("3.0.0"));
-        return new UpdateHostConfiguration().instanceRestart(detector, provider, mock(ConfigurableApplicationContext.class), build);
+        return new UpdateHostConfiguration().instanceRestart(detector, provider, mock(ConfigurableApplicationContext.class));
     }
 }

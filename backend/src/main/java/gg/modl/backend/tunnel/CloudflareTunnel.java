@@ -96,6 +96,7 @@ public class CloudflareTunnel implements TunnelStatus, DisposableBean {
         if (build.isEmpty()) {
             unsupported = TunnelState.unavailable("no cloudflared build for " + platform.describe());
             notice.publish(UNSUPPORTED_NOTICE, platform.describe());
+            events.publishEvent(new TunnelUnsupportedEvent());
             return;
         }
         TunnelDirectory directory = TunnelDirectory.in(dataDirectory.root());

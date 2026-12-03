@@ -11,15 +11,21 @@ import static org.mockito.Mockito.when;
 
 import gg.modl.backend.infrastructure.logging.OperatorNotice;
 import gg.modl.backend.infrastructure.web.HttpOrigin;
+import gg.modl.backend.instance.PublicUrlChangedEvent;
 import gg.modl.backend.instance.PublicUrls;
 import gg.modl.backend.instance.setup.PublicUrlCheck;
 import gg.modl.backend.instance.setup.PublicUrlProbe;
 import gg.modl.backend.instance.setup.PublicUrlVerdict;
+import gg.modl.backend.tunnel.TunnelConnectedEvent;
 import gg.modl.backend.tunnel.TunnelProperties;
+import gg.modl.backend.tunnel.TunnelUnsupportedEvent;
+import gg.modl.backend.update.commit.InstanceCommittedEvent;
 import java.time.Clock;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.context.event.EventListener;
 
 class PanelReachabilityCheckTest {
     private static final String PANEL = "http://203.0.113.7:8080";
@@ -47,8 +53,18 @@ class PanelReachabilityCheckTest {
         tunnelled.checkAfterCommit();
         verify(probe, never()).check(any());
 
-        tunnelled.checkAfterTunnelConnected();
+        tunnelled.checkAfterTunnelSettled();
         verify(probe).check(PANEL);
+    }
+
+    @Test
+    void withTheBuiltInTunnelTheCheckRunsWhenTheTunnelConnectsOrCannotRunOnThisHost() throws NoSuchMethodException {
+        EventListener listener = PanelReachabilityCheck.class.getMethod("checkAfterTunnelSettled")
+            .getAnnotation(EventListener.class);
+
+        assertThat(listener.value()).containsExactlyInAnyOrder(TunnelConnectedEvent.class, TunnelUnsupportedEvent.class);
+        assertThat(PanelReachabilityCheck.class.getMethod("checkAfterCommit").getAnnotation(EventListener.class).value())
+            .containsExactly(InstanceCommittedEvent.class);
     }
 
     @Test
@@ -92,6 +108,26 @@ class PanelReachabilityCheckTest {
 
         verify(notice, never()).publish(any(), any(Object[].class));
         assertThat(check.latest().outcome()).isEqualTo(PanelReachability.Outcome.REACHABLE);
+    }
+
+    @Test
+    void aCheckOfAReplacedUrlThatFinishesLastDoesNotOverwriteTheNewerResult() {
+        String replacement = "https://panel.example.com";
+        AtomicReference<Optional<HttpOrigin>> stored = new AtomicReference<>(HttpOrigin.parseExact(PANEL));
+        when(urls.knownOrigin()).thenAnswer(invocation -> stored.get());
+        when(probe.check(replacement)).thenReturn(new PublicUrlCheck(PublicUrlVerdict.UNREACHABLE, replacement));
+        when(probe.check(PANEL)).thenAnswer(invocation -> {
+            stored.set(HttpOrigin.parseExact(replacement));
+            check.checkAfterUrlChange(new PublicUrlChangedEvent(replacement));
+            return new PublicUrlCheck(PublicUrlVerdict.REACHABLE, PANEL);
+        });
+
+        check.checkAfterCommit();
+
+        assertThat(check.latest().url()).isEqualTo(replacement);
+        assertThat(check.latest().outcome()).isEqualTo(PanelReachability.Outcome.UNREACHABLE);
+        verify(notice).publish(eq(PanelReachabilityCheck.UNREACHABLE_NOTICE), eq(replacement));
+        verify(notice, never()).publish(any(), eq(PANEL));
     }
 
     @Test

@@ -7,6 +7,7 @@ public final class UpdateErrors {
     public static final String PLUGIN_ACK_REQUIRED = "UPDATE_PLUGIN_ACK_REQUIRED";
     public static final String IN_PROGRESS = "UPDATE_IN_PROGRESS";
     public static final String STARTING = "UPDATE_STARTING";
+    public static final String DATABASE_MOVING = "UPDATE_DATABASE_MOVING";
 
     private UpdateErrors() {
     }

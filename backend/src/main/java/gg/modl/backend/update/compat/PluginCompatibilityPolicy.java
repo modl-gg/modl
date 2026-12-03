@@ -57,8 +57,8 @@ public class PluginCompatibilityPolicy {
     private String remedy(PluginIdentity identity, VersionCompatibility compatibility) {
         ReleaseVersion plugin = ReleaseVersion.tryParse(identity.pluginVersion());
         if (compatibility == VersionCompatibility.SERVER_OLDER && plugin != null) {
-            return "Update this modl server to " + plugin.line() + ".x.";
+            return "Update this modl server to " + plugin.compatibleVersions() + ".";
         }
-        return "Update the plugin on that server to " + build.version().line() + ".x.";
+        return "Update the plugin on that server to " + build.version().compatibleVersions() + ".";
     }
 }

@@ -36,7 +36,7 @@ public final class InstanceTestKit implements AutoCloseable {
 
     private InstanceTestKit(SqlTestDatabase database) {
         this.database = database;
-        this.instanceRepository = new JooqInstanceRepository(database.dsl(), database.insertIfAbsent(), database.upserts());
+        this.instanceRepository = new JooqInstanceRepository(database.dsl(), database.insertIfAbsent(), database.upserts(), database.dialect());
         this.secretsRepository = new JooqInstanceSecretsRepository(database.dsl(), database.insertIfAbsent());
         this.settingsRepository =
             new JooqSettingsRepository(database.dsl(), database.insertIfAbsent(), database.upserts(), database.clock());

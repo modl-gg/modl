@@ -4,6 +4,7 @@ import gg.modl.backend.update.ReleaseBuild;
 import gg.modl.backend.update.guard.UpdatePhaseReporter;
 import gg.modl.update.ArtifactKind;
 import gg.modl.update.HostDescriptor;
+import gg.modl.update.ReleaseVersion;
 import gg.modl.update.SignedRelease;
 import gg.modl.update.TransactionKind;
 import gg.modl.update.UpdateFiles;
@@ -37,8 +38,8 @@ public final class EmbeddedHostBridge implements UpdateHost, UpdatePhaseReporter
     }
 
     @Override
-    public boolean sameLineOnly() {
-        return true;
+    public boolean pluginJarRequiredFor(ReleaseVersion target) {
+        return !target.compatibleWith(inputs.host().version());
     }
 
     @Override

@@ -10,6 +10,8 @@ import java.util.Optional;
 public interface InstanceRepository {
     Optional<Server> find();
 
+    void lockForUpdate();
+
     Server ensure(String serverName, Instant now);
 
     boolean claim(String adminEmail, @Nullable String publicUrl, Instant now);

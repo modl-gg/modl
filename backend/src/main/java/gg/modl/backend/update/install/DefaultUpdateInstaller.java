@@ -10,13 +10,13 @@ import gg.modl.backend.update.JacksonJsonMaps;
 import gg.modl.backend.update.ReleaseBuild;
 import gg.modl.backend.update.UpdateErrors;
 import gg.modl.backend.update.UpdateProperties;
+import gg.modl.backend.update.check.UpgradePath;
 import gg.modl.backend.update.launcher.UpdateLauncher;
 import gg.modl.update.ArtifactMismatchException;
 import gg.modl.update.EmbeddedUpdateContract;
 import gg.modl.update.HostDescriptor;
 import gg.modl.update.ReleaseArtifact;
 import gg.modl.update.ReleaseKeys;
-import gg.modl.update.ReleaseManifest;
 import gg.modl.update.ReleaseVerificationException;
 import gg.modl.update.ReleaseVersion;
 import gg.modl.update.SignedRelease;
@@ -35,7 +35,7 @@ import org.springframework.stereotype.Component;
 
 @Component
 @Slf4j
-public class DefaultUpdateInstaller implements UpdateInstaller {
+public class DefaultUpdateInstaller implements UpdateInstaller, UpdateInstalls {
     static final Duration RESTART_DELAY = Duration.ofSeconds(2);
 
     private final UpdateHosts hosts;
@@ -81,7 +81,15 @@ public class DefaultUpdateInstaller implements UpdateInstaller {
     }
 
     @Override
+    public boolean isInstalling() {
+        return progress.current().busy();
+    }
+
+    @Override
     public Installability availability(SignedRelease release) {
+        if (UpgradePath.blocks(build.version(), release)) {
+            return Installability.UPGRADE_PATH_UNSUPPORTED;
+        }
         if (deployment.deployment() == Deployment.DOCKER) {
             return Installability.DOCKER;
         }
@@ -95,17 +103,13 @@ public class DefaultUpdateInstaller implements UpdateInstaller {
         if (deployment.deployment() == Deployment.JAR && !UpdateLauncher.launcherDataDirectory().equals(dataDirectory.root())) {
             return Installability.DATA_DIRECTORY_UNSUPPORTED;
         }
-        ReleaseManifest manifest = release.manifest();
-        if (build.version().isOlderThan(manifest.minUpgradeFrom())) {
-            return Installability.UPGRADE_PATH_UNSUPPORTED;
-        }
-        if (Runtime.version().feature() < manifest.minJava()) {
+        if (Runtime.version().feature() < release.manifest().minJava()) {
             return Installability.JAVA_TOO_OLD;
         }
         if (!hostAccepts(host.get(), release)) {
             return Installability.LAUNCHER_TOO_OLD;
         }
-        if (host.get().sameLineOnly() && !release.version().sameLine(build.version())) {
+        if (host.get().pluginJarRequiredFor(release.version())) {
             return Installability.PLUGIN_JAR_REQUIRED;
         }
         return Installability.AVAILABLE;
@@ -147,8 +151,7 @@ public class DefaultUpdateInstaller implements UpdateInstaller {
             download(release, artifact);
             progress.stage(InstallStage.PREPARING);
             prepare(host, release);
-            auditor.recordStaffAction(instance.instance(), command.requestedBy(), "Update from modl " + build.version() + " to "
-                + release.version() + " started by " + command.requestedBy());
+            auditor.recordStaffAction(instance.instance(), command.requestedBy(), startedDescription(build.version(), release.version()));
             files.writePending(staged(host, release));
             progress.stage(InstallStage.RESTARTING);
             Thread.sleep(RESTART_DELAY);
@@ -163,6 +166,10 @@ public class DefaultUpdateInstaller implements UpdateInstaller {
             log.warn("The update to modl {} failed", release.version(), e);
             progress.failed(InstallProblem.INTERNAL);
         }
+    }
+
+    static String startedDescription(ReleaseVersion from, ReleaseVersion to) {
+        return "Update from modl " + from + " to " + to + " started";
     }
 
     private void reverify(SignedRelease release) throws InstallFailedException {
