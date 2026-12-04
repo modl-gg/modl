@@ -91,17 +91,39 @@ class CredentialAttemptsTest {
     }
 
     @Test
-    void unidentifiedEmailCodeAttemptsShareOneBudgetPerPeerAndNeverReachAnIdentifiedNetworks() {
+    void emailCodeFailuresFromOneIdentifiedNetworkLockOnlyThatPair() {
         for (int attempt = 0; attempt < CredentialAttempts.EMAIL_CODE_CLIENT.capacity(); attempt++) {
+            attempts.reserveEmailCode("owner@example.com", NETWORK);
+        }
+
+        assertThatThrownBy(() -> attempts.reserveEmailCode("Owner@Example.com", NETWORK))
+            .isInstanceOfSatisfying(TooManyRequestsException.class, refused -> {
+                assertThat(refused.getMachineCode()).isEqualTo("TOO_MANY_ATTEMPTS");
+                assertThat(refused.retryAfter()).isPresent();
+            });
+        attempts.reserveEmailCode("owner@example.com", OTHER_NETWORK);
+        attempts.reserveEmailCode("owner@example.com", UNIDENTIFIED);
+    }
+
+    @Test
+    void unidentifiedEmailCodeFailuresNeverLockTheSharedPeerOutOfTheAccount() {
+        for (int attempt = 0; attempt < CredentialAttempts.EMAIL_CODE_CLIENT.capacity() * 3; attempt++) {
             attempts.reserveEmailCode("owner@example.com", UNIDENTIFIED);
         }
 
-        assertThatThrownBy(() -> attempts.reserveEmailCode("owner@example.com", UNIDENTIFIED))
-            .isInstanceOf(TooManyRequestsException.class);
-        assertThatThrownBy(() -> attempts.reserveEmailCode("Owner@Example.com", ClientNetwork.unidentifiedBehind("192.0.2.1")))
-            .isInstanceOf(TooManyRequestsException.class);
+        attempts.reserveEmailCode("Owner@Example.com", UNIDENTIFIED).succeeded();
         attempts.reserveEmailCode("owner@example.com", ClientNetwork.identifiedBy("192.0.2.1"));
-        attempts.reserveEmailCode("owner@example.com", NETWORK);
+    }
+
+    @Test
+    void unidentifiedEmailCodeFailuresNeverSpendAnIdentifiedNetworksBudget() {
+        for (int attempt = 0; attempt < CredentialAttempts.EMAIL_CODE_CLIENT.capacity(); attempt++) {
+            attempts.reserveEmailCode("owner@example.com", ClientNetwork.unidentifiedBehind("203.0.113.7"));
+        }
+
+        for (int attempt = 0; attempt < CredentialAttempts.EMAIL_CODE_CLIENT.capacity(); attempt++) {
+            attempts.reserveEmailCode("owner@example.com", NETWORK);
+        }
     }
 
     @Test

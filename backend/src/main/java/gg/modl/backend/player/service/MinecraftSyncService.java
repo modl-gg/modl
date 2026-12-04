@@ -71,7 +71,7 @@ public class MinecraftSyncService {
         Instant now = Instant.ofEpochMilli(clock.millis());
         Set<String> onlineUuids = collectOnlineUuids(onlinePlayers);
 
-        playerPresence.markAbsentOffline(server, onlineUuids, serverName, clock.instant());
+        playerPresence.reconcile(server, onlineUuids, serverName, clock.instant());
 
         Instant lastSync = parseLastSync(lastSyncTimestamp, now);
 

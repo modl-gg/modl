@@ -33,7 +33,7 @@ class StatWipeAcknowledgementTest {
     void aStatWipeOfAPunishmentStillInForceCannotBeMarkedDone() {
         harness.store(punishment("ACTIVE01", NOW.minus(Duration.ofHours(1)), true));
 
-        PunishmentOperationResult result = harness.mutations.acknowledgeStatWipe(server, "ACTIVE01");
+        PunishmentOperationResult result = harness.mutations.acknowledgeStatWipe(server, "ACTIVE01", () -> true);
 
         assertThat(result.status()).isEqualTo(PunishmentOperationStatus.NO_OP);
         assertThat(result.message()).isEqualTo(PunishmentMutationService.STAT_WIPE_NOT_DUE);
@@ -44,7 +44,7 @@ class StatWipeAcknowledgementTest {
     void aDueStatWipeIsMarkedDoneOnce() {
         harness.store(punishment("EXPIRED1", NOW.minus(Duration.ofDays(2)), true));
 
-        PunishmentOperationResult result = harness.mutations.acknowledgeStatWipe(server, "EXPIRED1");
+        PunishmentOperationResult result = harness.mutations.acknowledgeStatWipe(server, "EXPIRED1", () -> true);
 
         assertThat(result.status()).isEqualTo(PunishmentOperationStatus.SUCCESS);
         verify(harness.punishments).patch(eq("EXPIRED1"), eq(4), any());
@@ -54,11 +54,12 @@ class StatWipeAcknowledgementTest {
     void aPunishmentWithoutAStatWipeIsLeftAlone() {
         harness.store(punishment("NOWIPE01", NOW.minus(Duration.ofDays(2)), false));
 
-        assertThat(harness.mutations.acknowledgeStatWipe(server, "NOWIPE01").status()).isEqualTo(PunishmentOperationStatus.NO_OP);
+        assertThat(harness.mutations.acknowledgeStatWipe(server, "NOWIPE01", () -> true).status())
+            .isEqualTo(PunishmentOperationStatus.NO_OP);
         verify(harness.punishments, never()).patch(anyString(), anyInt(), any());
     }
 
-    private static Punishment punishment(String id, Instant started, boolean wipeAfterExpiry) {
+    static Punishment punishment(String id, Instant started, boolean wipeAfterExpiry) {
         Map<String, Object> data = new HashMap<>(Map.of(
             "enforcementCategory", "BAN",
             "duration", DAY,

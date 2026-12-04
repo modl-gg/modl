@@ -45,6 +45,18 @@ class PlayerDataViewTest {
     }
 
     @Test
+    void aResumedSessionCountsFromTheLastLogoutItWasAlreadyCountedTo() {
+        Instant now = Instant.parse("2026-11-23T06:40:00Z");
+        Player player = Player.builder().build();
+        player.data().setOnline(true);
+        player.data().setLastLogin(now.minusSeconds(100));
+        player.data().setLastLogout(now.minusSeconds(30));
+        player.data().setTotalPlaytimeSeconds(70);
+
+        assertEquals(100, player.data().playtimeSecondsAt(now));
+    }
+
+    @Test
     void anOfflinePlayersPlaytimeIsTheStoredTotal() {
         Instant now = Instant.parse("2026-11-23T06:40:00Z");
         Player player = Player.builder().build();

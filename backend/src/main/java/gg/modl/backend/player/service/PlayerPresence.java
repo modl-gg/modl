@@ -4,12 +4,13 @@ import gg.modl.backend.database.UnitOfWork;
 import gg.modl.backend.player.repository.LoginRecord;
 import gg.modl.backend.player.repository.LoginUpdate;
 import gg.modl.backend.player.repository.PlayerRepository;
+import gg.modl.backend.player.repository.SessionReport;
 import gg.modl.backend.realtime.publish.RealtimeEventPublisher;
 import gg.modl.backend.server.data.Server;
 import gg.modl.proto.modl.v1.PanelResource;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.Collection;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
@@ -20,6 +21,7 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class PlayerPresence {
     static final int SCOPED_INVALIDATION_LIMIT = 16;
+    static final Duration SETTLING = Duration.ofSeconds(30);
 
     private final UnitOfWork unitOfWork;
     private final PlayerRepository playerRepository;
@@ -57,27 +59,18 @@ public class PlayerPresence {
         });
     }
 
-    public void markAbsentOffline(Server server, Set<String> onlineUuids, @Nullable String serverName, Instant at) {
-        String scope = serverName == null || serverName.isBlank() ? null : serverName;
-        if (findAbsentPlayers(onlineUuids, scope).isEmpty()) {
+    public void reconcile(Server server, Set<String> presentUuids, @Nullable String serverName, Instant at) {
+        String owner = serverName == null || serverName.isBlank() ? null : serverName;
+        SessionReport report = new SessionReport(presentUuids, owner, at.minus(SETTLING), at);
+        if (!playerRepository.hasSessionChanges(report)) {
             return;
         }
         unitOfWork.write(() -> {
-            Set<String> absent = findAbsentPlayers(onlineUuids, scope);
-            if (playerRepository.markOfflineAll(absent, at) > 0) {
-                announceAfterCommit(server, absent);
+            Set<String> changed = playerRepository.reconcileSessions(report);
+            if (!changed.isEmpty()) {
+                announceAfterCommit(server, changed);
             }
         });
-    }
-
-    private Set<String> findAbsentPlayers(Set<String> onlineUuids, @Nullable String scope) {
-        Set<String> absent = new HashSet<>();
-        for (String uuid : playerRepository.findOnlineUuids(scope)) {
-            if (!onlineUuids.contains(uuid)) {
-                absent.add(uuid);
-            }
-        }
-        return absent;
     }
 
     private void announceAfterCommit(Server server, Collection<String> minecraftUuids) {

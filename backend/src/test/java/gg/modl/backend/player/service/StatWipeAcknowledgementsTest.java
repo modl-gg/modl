@@ -1,7 +1,14 @@
 package gg.modl.backend.player.service;
 
+import static gg.modl.backend.player.service.LifecycleHarness.NOW;
+import static gg.modl.backend.player.service.StatWipeAcknowledgementTest.punishment;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -13,47 +20,77 @@ import gg.modl.backend.player.service.PunishmentQueryService.PunishmentOperation
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.serverkey.ServerKeyScope;
 import gg.modl.backend.support.TestServers;
+import java.time.Duration;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 class StatWipeAcknowledgementsTest {
-    private static final PunishmentOperationResult MARKED_DONE =
-        new PunishmentOperationResult(PunishmentOperationStatus.SUCCESS, "Stat wipe acknowledged", true, 1);
+    private static final String WIPE = "WIPE0001";
 
+    private final LifecycleHarness harness = new LifecycleHarness();
     private final StatWipeDeliveries deliveries = mock(StatWipeDeliveries.class);
-    private final PunishmentMutationService mutations = mock(PunishmentMutationService.class);
-    private final StatWipeAcknowledgements acknowledgements = new StatWipeAcknowledgements(deliveries, mutations);
+    private final StatWipeAcknowledgements acknowledgements = new StatWipeAcknowledgements(deliveries, harness.mutations);
     private final Server server = TestServers.server("Server", "owner@example.com");
 
     @Test
-    void anAcknowledgementWhileAnotherServerHasNotFinishedLeavesTheWipePending() {
-        when(deliveries.settledBy("p1", "survival")).thenReturn(false);
+    void aRefusedAcknowledgementLeavesItsServerOutstanding() {
+        deliveredTo("lobby", "survival");
+        harness.store(punishment(WIPE, NOW.minus(Duration.ofHours(1)), true));
 
-        PunishmentOperationResult result = acknowledgements.acknowledge(server, "p1",
-            new MinecraftCredential(ServerKeyScope.BEHIND_PROXY, "survival-key", "survival"), "lobby");
+        assertThat(acknowledge("lobby").message()).isEqualTo(PunishmentMutationService.STAT_WIPE_NOT_DUE);
 
-        assertThat(result.status()).isEqualTo(PunishmentOperationStatus.NO_OP);
-        assertThat(result.message()).isEqualTo(StatWipeAcknowledgements.AWAITING_OTHER_SERVERS);
-        verifyNoInteractions(mutations);
+        harness.store(punishment(WIPE, NOW.minus(Duration.ofDays(2)), true));
+        PunishmentOperationResult survival = acknowledge("survival");
+
+        assertThat(survival.status()).isEqualTo(PunishmentOperationStatus.NO_OP);
+        assertThat(survival.message()).isEqualTo(PunishmentMutationService.STAT_WIPE_AWAITING_OTHER_SERVERS);
+        verify(harness.punishments, never()).patch(anyString(), anyInt(), any());
+
+        assertThat(acknowledge("lobby").status()).isEqualTo(PunishmentOperationStatus.SUCCESS);
+        verify(harness.punishments).patch(eq(WIPE), anyInt(), any());
     }
 
     @Test
-    void theLastServerToFinishMarksTheWipeDone() {
-        when(deliveries.settledBy("p1", "lobby")).thenReturn(true);
-        when(mutations.acknowledgeStatWipe(server, "p1")).thenReturn(MARKED_DONE);
+    void anAcknowledgementOfAMissingPunishmentSettlesNothing() {
+        assertThat(acknowledge("lobby").status()).isEqualTo(PunishmentOperationStatus.NOT_FOUND);
 
-        PunishmentOperationResult result = acknowledgements.acknowledge(server, "p1",
+        verifyNoInteractions(deliveries);
+    }
+
+    @Test
+    void theKeyNameWinsOverTheNameTheServerClaims() {
+        harness.store(punishment(WIPE, NOW.minus(Duration.ofDays(2)), true));
+        when(deliveries.settledBy(WIPE, "lobby")).thenReturn(true);
+
+        PunishmentOperationResult result = acknowledgements.acknowledge(server, WIPE,
             new MinecraftCredential(ServerKeyScope.BEHIND_PROXY, "lobby-key", "lobby"), "spoofed");
 
-        assertThat(result).isEqualTo(MARKED_DONE);
-        verify(mutations).acknowledgeStatWipe(server, "p1");
+        assertThat(result.status()).isEqualTo(PunishmentOperationStatus.SUCCESS);
+        verify(deliveries).settledBy(WIPE, "lobby");
     }
 
     @Test
     void aServerWithoutANamedKeyIsKnownByTheNameItSends() {
-        when(deliveries.settledBy("p1", "paper")).thenReturn(true);
-        when(mutations.acknowledgeStatWipe(server, "p1")).thenReturn(MARKED_DONE);
+        harness.store(punishment(WIPE, NOW.minus(Duration.ofDays(2)), true));
+        when(deliveries.settledBy(WIPE, "paper")).thenReturn(true);
 
-        assertThat(acknowledgements.acknowledge(server, "p1", MinecraftCredential.instanceKey(), "paper"))
-            .isEqualTo(MARKED_DONE);
+        assertThat(acknowledgements.acknowledge(server, WIPE, MinecraftCredential.instanceKey(), "paper").status())
+            .isEqualTo(PunishmentOperationStatus.SUCCESS);
+    }
+
+    private PunishmentOperationResult acknowledge(String serverName) {
+        return acknowledgements.acknowledge(server, WIPE,
+            new MinecraftCredential(ServerKeyScope.BEHIND_PROXY, serverName + "-key", serverName), null);
+    }
+
+    private void deliveredTo(String... serverNames) {
+        Set<String> outstanding = new HashSet<>(List.of(serverNames));
+        when(deliveries.settledBy(eq(WIPE), anyString())).thenAnswer(call -> {
+            outstanding.remove(call.<String>getArgument(1).toLowerCase(Locale.ROOT));
+            return outstanding.isEmpty();
+        });
     }
 }

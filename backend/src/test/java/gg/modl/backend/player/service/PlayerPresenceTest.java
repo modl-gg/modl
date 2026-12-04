@@ -15,6 +15,7 @@ import static org.mockito.Mockito.when;
 import gg.modl.backend.player.repository.LoginRecord;
 import gg.modl.backend.player.repository.LoginUpdate;
 import gg.modl.backend.player.repository.PlayerRepository;
+import gg.modl.backend.player.repository.SessionReport;
 import gg.modl.backend.realtime.publish.RealtimeEventPublisher;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.support.TestServers;
@@ -27,6 +28,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 
 class PlayerPresenceTest {
@@ -94,49 +96,66 @@ class PlayerPresenceTest {
     }
 
     @Test
-    void absentPlayersAreRefreshedOneByOneUpToTheLimit() {
-        Set<String> absent = uuids(PlayerPresence.SCOPED_INVALIDATION_LIMIT);
-        when(players.findOnlineUuids("lobby")).thenReturn(absent);
-        when(players.markOfflineAll(absent, NOW)).thenReturn(absent.size());
+    void playersWhoseSessionChangedAreRefreshedOneByOneUpToTheLimit() {
+        Set<String> changed = uuids(PlayerPresence.SCOPED_INVALIDATION_LIMIT);
+        SessionReport report = report(Set.of(), "lobby");
+        when(players.hasSessionChanges(report)).thenReturn(true);
+        when(players.reconcileSessions(report)).thenReturn(changed);
 
-        presence.markAbsentOffline(server, Set.of(), "lobby", NOW);
+        presence.reconcile(server, Set.of(), "lobby", NOW);
 
-        absent.forEach(uuid -> verify(realtime).invalidatePanel(server, PanelResource.PANEL_RESOURCE_PLAYERS, uuid));
+        changed.forEach(uuid -> verify(realtime).invalidatePanel(server, PanelResource.PANEL_RESOURCE_PLAYERS, uuid));
         verify(realtime, never()).invalidatePanel(server, PanelResource.PANEL_RESOURCE_PLAYERS);
     }
 
     @Test
-    void manyAbsentPlayersRefreshEveryPlayerViewOnce() {
-        Set<String> absent = uuids(PlayerPresence.SCOPED_INVALIDATION_LIMIT + 1);
-        when(players.findOnlineUuids(null)).thenReturn(absent);
-        when(players.markOfflineAll(absent, NOW)).thenReturn(absent.size());
+    void manyChangedSessionsRefreshEveryPlayerViewOnce() {
+        Set<String> changed = uuids(PlayerPresence.SCOPED_INVALIDATION_LIMIT + 1);
+        SessionReport report = report(Set.of(), null);
+        when(players.hasSessionChanges(report)).thenReturn(true);
+        when(players.reconcileSessions(report)).thenReturn(changed);
 
-        presence.markAbsentOffline(server, Set.of(), " ", NOW);
+        presence.reconcile(server, Set.of(), " ", NOW);
 
         verify(realtime).invalidatePanel(server, PanelResource.PANEL_RESOURCE_PLAYERS);
         verify(realtime, never()).invalidatePanel(eq(server), eq(PanelResource.PANEL_RESOURCE_PLAYERS), anyString());
     }
 
     @Test
-    void absentPlayersThatAnotherRequestAlreadyMarkedOfflineRefreshNothing() {
-        String left = UUID.randomUUID().toString();
-        when(players.findOnlineUuids("lobby")).thenReturn(Set.of(left));
+    void aReportSettlesOnlySessionsOlderThanTheSettlingWindow() {
+        String present = UUID.randomUUID().toString();
 
-        presence.markAbsentOffline(server, Set.of(), "lobby", NOW);
+        presence.reconcile(server, Set.of(present), "proxy", NOW);
 
-        verify(players).markOfflineAll(Set.of(left), NOW);
+        verify(players).hasSessionChanges(new SessionReport(Set.of(present), "proxy", NOW.minus(PlayerPresence.SETTLING), NOW));
+    }
+
+    @Test
+    void sessionsAnotherRequestAlreadySettledRefreshNothing() {
+        SessionReport report = report(Set.of(), "lobby");
+        when(players.hasSessionChanges(report)).thenReturn(true);
+        when(players.reconcileSessions(report)).thenReturn(Set.of());
+
+        presence.reconcile(server, Set.of(), "lobby", NOW);
+
+        verify(players).reconcileSessions(report);
         verifyNoInteractions(realtime);
     }
 
     @Test
-    void nobodyAbsentTakesNoWriterAndRefreshesNothing() {
+    void aReportThatChangesNothingTakesNoWriterAndRefreshesNothing() {
         String stays = UUID.randomUUID().toString();
-        when(players.findOnlineUuids("lobby")).thenReturn(Set.of(stays));
+        when(players.hasSessionChanges(report(Set.of(stays), "lobby"))).thenReturn(false);
 
-        presence.markAbsentOffline(server, Set.of(stays), "lobby", NOW);
+        presence.reconcile(server, Set.of(stays), "lobby", NOW);
 
         assertThat(unitOfWork.committedWrites()).isZero();
+        verify(players, never()).reconcileSessions(any());
         verifyNoInteractions(realtime);
+    }
+
+    private static SessionReport report(Set<String> present, @Nullable String serverName) {
+        return new SessionReport(present, serverName, NOW.minus(PlayerPresence.SETTLING), NOW);
     }
 
     private static LoginUpdate login() {

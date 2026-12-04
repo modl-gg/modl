@@ -17,6 +17,7 @@ import gg.modl.backend.player.data.punishment.Punishment;
 import gg.modl.backend.player.dto.response.SyncResult;
 import gg.modl.backend.player.repository.PlayerRepository;
 import gg.modl.backend.player.repository.PunishmentRepository;
+import gg.modl.backend.player.repository.SessionReport;
 import gg.modl.backend.player.service.MinecraftSyncService.ChatLogInput;
 import gg.modl.backend.player.service.MinecraftSyncService.CommandLogInput;
 import gg.modl.backend.player.service.MinecraftSyncService.OnlinePlayerInput;
@@ -103,23 +104,24 @@ class MinecraftSyncServiceTest {
     }
 
     @Test
-    void syncMarksOnlyTheDifferenceOffline() {
+    void syncReconcilesTheSessionsOfItsServerWithThePlayersItLists() {
         String stays = UUID.randomUUID().toString();
-        String left = UUID.randomUUID().toString();
-        when(players.findOnlineUuids("lobby")).thenReturn(Set.of(stays, left));
+        SessionReport report = new SessionReport(Set.of(stays), "lobby", NOW.minus(PlayerPresence.SETTLING), NOW);
+        when(players.hasSessionChanges(report)).thenReturn(true);
 
         service.sync(server, null, List.of(new OnlinePlayerInput(stays, "Stays", null)), "lobby", List.of(), List.of());
 
-        verify(players).markOfflineAll(Set.of(left), NOW);
+        verify(players).reconcileSessions(report);
         assertThat(unitOfWork.committedWrites()).isEqualTo(1);
     }
 
     @Test
-    void aPlayerTheSyncMarksOfflineHasTheirPlayerWindowRefreshed() {
+    void aPlayerWhoseSessionTheSyncChangedHasTheirPlayerWindowRefreshed() {
         String stays = UUID.randomUUID().toString();
         String left = UUID.randomUUID().toString();
-        when(players.findOnlineUuids("lobby")).thenReturn(Set.of(stays, left));
-        when(players.markOfflineAll(Set.of(left), NOW)).thenReturn(1);
+        SessionReport report = new SessionReport(Set.of(stays), "lobby", NOW.minus(PlayerPresence.SETTLING), NOW);
+        when(players.hasSessionChanges(report)).thenReturn(true);
+        when(players.reconcileSessions(report)).thenReturn(Set.of(left));
 
         service.sync(server, null, List.of(new OnlinePlayerInput(stays, "Stays", null)), "lobby", List.of(), List.of());
 
@@ -128,13 +130,13 @@ class MinecraftSyncServiceTest {
     }
 
     @Test
-    void syncWithNobodyMissingTakesNoWriter() {
+    void syncThatChangesNoSessionTakesNoWriter() {
         String stays = UUID.randomUUID().toString();
-        when(players.findOnlineUuids(null)).thenReturn(Set.of(stays));
 
         service.sync(server, null, List.of(new OnlinePlayerInput(stays, "Stays", null)), " ", List.of(), List.of());
 
-        verify(players, never()).markOfflineAll(any(), any());
+        verify(players).hasSessionChanges(new SessionReport(Set.of(stays), null, NOW.minus(PlayerPresence.SETTLING), NOW));
+        verify(players, never()).reconcileSessions(any());
         assertThat(unitOfWork.committedWrites()).isZero();
     }
 

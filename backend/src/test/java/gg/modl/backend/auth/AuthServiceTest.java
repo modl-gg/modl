@@ -186,17 +186,14 @@ class AuthServiceTest {
     }
 
     @Test
-    void forwardedRequestsWithoutTrustedProxyHeadersShareTheirPeersBudget() {
+    void wrongCodesBehindAnUnidentifiedPeerCountOnlyAgainstTheAccountsFailureWindow() {
         when(repository.consumeIfHashMatches(eq(EMAIL), anyString(), any(), any(), anyInt())).thenReturn(Optional.empty());
-        SignInClient spoofing = new SignInClient("203.0.113.7", null, ClientNetwork.unidentifiedBehind("203.0.113.7"));
-        SignInClient owner = new SignInClient("198.51.100.9", null, ClientNetwork.identifiedBy("198.51.100.0"));
-        for (int attempt = 0; attempt < 20; attempt++) {
-            assertThat(service.verifySignInCode(server, EMAIL, "000000", spoofing)).isFalse();
+        SignInClient attacker = new SignInClient("203.0.113.7", null, ClientNetwork.unidentifiedBehind("192.0.2.1"));
+        SignInClient owner = new SignInClient("203.0.113.8", null, ClientNetwork.unidentifiedBehind("192.0.2.1"));
+        for (int attempt = 0; attempt < 30; attempt++) {
+            assertThat(service.verifySignInCode(server, EMAIL, "000000", attacker)).isFalse();
         }
-
-        assertThatThrownBy(() -> service.verifySignInCode(server, EMAIL, "000000", spoofing))
-            .isInstanceOf(TooManyRequestsException.class);
-        verify(repository, times(20)).recordFailedAttempt(eq(EMAIL), any(), any(), any());
+        verify(repository, times(30)).recordFailedAttempt(eq(EMAIL), any(), any(), any());
 
         when(repository.consumeIfHashMatches(eq(EMAIL), eq(codec.hash("123456")), any(), any(), anyInt()))
             .thenReturn(Optional.of(AuthCode.builder().email(EMAIL).build()));

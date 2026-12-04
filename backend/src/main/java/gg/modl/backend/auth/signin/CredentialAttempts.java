@@ -28,7 +28,10 @@ public class CredentialAttempts {
     private static final Duration SIGNED_IN_NETWORK_MEMORY = Duration.ofDays(30);
     private static final int MAX_SIGNED_IN_NETWORKS = 50_000;
     private static final String PAIR_SEPARATOR = "|";
-    private static final String UNIDENTIFIED_PREFIX = "unidentified:";
+    private static final AttemptPolicy PASSWORD =
+        new AttemptPolicy(PASSWORD_CLIENT, Optional.of(PASSWORD_IDENTIFIER), Optional.of(PASSWORD_NETWORK_TRY));
+    private static final AttemptPolicy EMAIL_CODE =
+        new AttemptPolicy(EMAIL_CODE_CLIENT, Optional.empty(), Optional.empty());
 
     private final BucketPool bucketPool;
     private final Cache<String, Boolean> signedInNetworks = Caffeine.newBuilder()
@@ -37,26 +40,11 @@ public class CredentialAttempts {
         .build();
 
     public AttemptReservation reservePassword(String email, ClientNetwork network) {
-        String identity = identityKey(email);
-        Bucket identityBudget = bucketPool.resolveBucket(PASSWORD_IDENTIFIER, identity);
-        if (!network.identified()) {
-            return reserveFirst(List.of(List.of(identityBudget)), CredentialAttempts::noSuccessEffect);
-        }
-        String pairKey = pairKey(identity, network);
-        Bucket pair = bucketPool.resolveBucket(PASSWORD_CLIENT, pairKey);
-        List<List<Bucket>> alternatives = new ArrayList<>();
-        alternatives.add(List.of(pair, identityBudget));
-        if (signedInNetworks.getIfPresent(pairKey) != null) {
-            alternatives.add(List.of(pair, bucketPool.resolveBucket(PASSWORD_NETWORK_TRY, pairKey)));
-        }
-        return reserveFirst(alternatives, () -> signedIn(pair, pairKey, network));
+        return reserve(PASSWORD, identityKey(email), network);
     }
 
     public AttemptReservation reserveEmailCode(String email, ClientNetwork network) {
-        String identity = identityKey(email);
-        String pairKey = pairKey(identity, network);
-        Bucket pair = bucketPool.resolveBucket(EMAIL_CODE_CLIENT, pairKey);
-        return reserveFirst(List.of(List.of(pair)), () -> signedIn(pair, pairKey, network));
+        return reserve(EMAIL_CODE, identityKey(email), network);
     }
 
     public AttemptReservation reserveSecondFactor(String email) {
@@ -66,11 +54,30 @@ public class CredentialAttempts {
             shortWindow::reset);
     }
 
-    private void signedIn(Bucket pair, String pairKey, ClientNetwork network) {
-        pair.reset();
-        if (network.identified()) {
-            signedInNetworks.put(pairKey, Boolean.TRUE);
+    private AttemptReservation reserve(AttemptPolicy policy, String identity, ClientNetwork network) {
+        List<Bucket> identityBudget = policy.identityBudget()
+            .map(spec -> List.of(bucketPool.resolveBucket(spec, identity)))
+            .orElseGet(List::of);
+        if (!network.identified()) {
+            return reserveFirst(List.of(identityBudget), CredentialAttempts::noSuccessEffect);
         }
+        String pairKey = identity + PAIR_SEPARATOR + network.key();
+        Bucket pair = bucketPool.resolveBucket(policy.client(), pairKey);
+        List<List<Bucket>> alternatives = new ArrayList<>();
+        List<Bucket> budgeted = new ArrayList<>();
+        budgeted.add(pair);
+        budgeted.addAll(identityBudget);
+        alternatives.add(budgeted);
+        if (signedInNetworks.getIfPresent(pairKey) != null) {
+            policy.signedInNetworkTry()
+                .ifPresent(spec -> alternatives.add(List.of(pair, bucketPool.resolveBucket(spec, pairKey))));
+        }
+        return reserveFirst(alternatives, () -> signedIn(pair, pairKey));
+    }
+
+    private void signedIn(Bucket pair, String pairKey) {
+        pair.reset();
+        signedInNetworks.put(pairKey, Boolean.TRUE);
     }
 
     private static void noSuccessEffect() {
@@ -108,13 +115,12 @@ public class CredentialAttempts {
         return Optional.empty();
     }
 
-    private static String pairKey(String identity, ClientNetwork network) {
-        String networkKey = network.identified() ? network.key() : UNIDENTIFIED_PREFIX + network.key();
-        return identity + PAIR_SEPARATOR + networkKey;
-    }
-
     private static String identityKey(String email) {
         String identity = EmailAddressUtil.normalize(email);
         return identity == null ? "" : identity;
+    }
+
+    private record AttemptPolicy(BucketSpec client, Optional<BucketSpec> identityBudget,
+                                 Optional<BucketSpec> signedInNetworkTry) {
     }
 }

@@ -59,7 +59,9 @@ public interface PlayerRepository {
 
     Set<String> findOnlineUuids(@Nullable String sessionServerNameOrNull);
 
-    int markOfflineAll(Collection<String> uuids, Instant now);
+    boolean hasSessionChanges(SessionReport report);
+
+    Set<String> reconcileSessions(SessionReport report);
 
     Set<String> findEnforcedBanHolders(Collection<String> playerIds, Instant now);
 

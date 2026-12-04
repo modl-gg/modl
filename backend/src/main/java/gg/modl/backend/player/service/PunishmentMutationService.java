@@ -34,6 +34,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.UUID;
+import java.util.function.BooleanSupplier;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
@@ -44,6 +45,8 @@ public class PunishmentMutationService {
     public static final String APPEAL_REDUCTION_NOT_SHORTER = "APPEAL_REDUCTION_NOT_SHORTER";
     private static final long PERMANENT_DURATION = -1L;
     static final String STAT_WIPE_NOT_DUE = "No stat wipe is due for this punishment";
+    static final String STAT_WIPE_AWAITING_OTHER_SERVERS =
+        "Stat wipe acknowledged by this server, other servers have not finished it yet";
 
     private final UnitOfWork unitOfWork;
     private final Clock clock;
@@ -261,7 +264,8 @@ public class PunishmentMutationService {
         }
     }
 
-    public PunishmentOperationResult acknowledgeStatWipe(Server server, String punishmentId) {
+    public PunishmentOperationResult acknowledgeStatWipe(Server server, String punishmentId,
+                                                         BooleanSupplier settlesEveryServer) {
         return unitOfWork.write(() -> {
             PunishmentRecord target = punishmentRepository.findById(punishmentId).orElse(null);
             if (target == null) {
@@ -273,6 +277,9 @@ public class PunishmentMutationService {
             }
             if (!statusCalculator.isStatWipeDue(target.punishment())) {
                 return new PunishmentOperationResult(PunishmentOperationStatus.NO_OP, STAT_WIPE_NOT_DUE, false, 0);
+            }
+            if (!settlesEveryServer.getAsBoolean()) {
+                return new PunishmentOperationResult(PunishmentOperationStatus.NO_OP, STAT_WIPE_AWAITING_OTHER_SERVERS, false, 0);
             }
             punishmentRepository.patch(punishmentId, target.version(),
                 PunishmentPatch.builder().statWipeCompletedAt(clock.instant()).build());

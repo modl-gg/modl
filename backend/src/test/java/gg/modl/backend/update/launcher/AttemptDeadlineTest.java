@@ -50,10 +50,51 @@ class AttemptDeadlineTest {
     }
 
     @Test
-    void aStateReadFailureNeverStopsOrDisarms() {
+    void anUnreadableStateDuringARollbackKeepsWaiting() {
         AttemptDeadline deadline = new AttemptDeadline(attempt.id(), BUDGET);
 
-        assertThat(deadline.observeUnreadable(BUDGET.toNanos() * 2)).isEqualTo(AttemptDeadline.Verdict.KEEP_WAITING);
+        assertThat(deadline.observe(BUDGET.toNanos() * 2, attempt.rollingBack(), null)).isEqualTo(AttemptDeadline.Verdict.KEEP_WAITING);
+        assertThat(deadline.observeUnreadable(MINUTE)).isEqualTo(AttemptDeadline.Verdict.KEEP_WAITING);
+        assertThat(deadline.armed()).isTrue();
+    }
+
+    @Test
+    void anUnreadableStateWhileBackingUpDoesNotSpendTheBudget() {
+        AttemptDeadline deadline = new AttemptDeadline(attempt.id(), BUDGET);
+
+        assertThat(deadline.observe(MINUTE, attempt.inPhase(UpdatePhase.BACKING_UP), null)).isEqualTo(AttemptDeadline.Verdict.KEEP_WAITING);
+        assertThat(deadline.observeUnreadable(BUDGET.toNanos() * 4)).isEqualTo(AttemptDeadline.Verdict.KEEP_WAITING);
+        assertThat(deadline.observe(BUDGET.toNanos() - MINUTE, attempt.inPhase(UpdatePhase.MIGRATING), null))
+            .isEqualTo(AttemptDeadline.Verdict.KEEP_WAITING);
+        assertThat(deadline.observe(MINUTE, attempt.inPhase(UpdatePhase.MIGRATING), null)).isEqualTo(AttemptDeadline.Verdict.STOP);
+    }
+
+    @Test
+    void aStateUnreadableBeforeAnyPhaseStopsAfterTheBudget() {
+        AttemptDeadline deadline = new AttemptDeadline(attempt.id(), BUDGET);
+
+        assertThat(deadline.observeUnreadable(BUDGET.toNanos() - MINUTE)).isEqualTo(AttemptDeadline.Verdict.KEEP_WAITING);
+        assertThat(deadline.armed()).isTrue();
+        assertThat(deadline.observeUnreadable(MINUTE)).isEqualTo(AttemptDeadline.Verdict.STOP);
+    }
+
+    @Test
+    void unreadableTimeCountsTogetherWithReadableTime() {
+        AttemptDeadline deadline = new AttemptDeadline(attempt.id(), BUDGET);
+        UpdateTransaction migrating = attempt.inPhase(UpdatePhase.MIGRATING);
+
+        assertThat(deadline.observe(BUDGET.toNanos() / 2, migrating, null)).isEqualTo(AttemptDeadline.Verdict.KEEP_WAITING);
+        assertThat(deadline.observeUnreadable(BUDGET.toNanos() / 2 - MINUTE)).isEqualTo(AttemptDeadline.Verdict.KEEP_WAITING);
+        assertThat(deadline.observeUnreadable(MINUTE)).isEqualTo(AttemptDeadline.Verdict.STOP);
+    }
+
+    @Test
+    void aBriefReadFailureWithinTheBudgetKeepsWaiting() {
+        AttemptDeadline deadline = new AttemptDeadline(attempt.id(), BUDGET);
+        UpdateTransaction starting = attempt.inPhase(UpdatePhase.STARTING);
+
+        assertThat(deadline.observeUnreadable(MINUTE)).isEqualTo(AttemptDeadline.Verdict.KEEP_WAITING);
+        assertThat(deadline.observe(MINUTE, starting, null)).isEqualTo(AttemptDeadline.Verdict.KEEP_WAITING);
         assertThat(deadline.armed()).isTrue();
     }
 

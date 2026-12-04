@@ -73,11 +73,11 @@ public final class PlayerDataView {
     public long playtimeSecondsAt(Instant now) {
         Number stored = totalPlaytimeSeconds();
         long total = stored != null ? Math.max(0L, stored.longValue()) : 0L;
-        Instant joined = lastLogin();
-        if (!isOnline() || joined == null) {
+        Instant countedFrom = PlayerSessions.countedFrom(lastLogin(), lastLogout());
+        if (!isOnline() || countedFrom == null) {
             return total;
         }
-        return total + PlayerSessions.countedSeconds(Duration.between(joined, now));
+        return total + PlayerSessions.countedSeconds(Duration.between(countedFrom, now));
     }
 
     @Nullable

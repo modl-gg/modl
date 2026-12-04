@@ -16,6 +16,7 @@ final class AttemptDeadline {
     private final String attemptId;
     private long remainingNanos;
     private boolean armed = true;
+    private @Nullable UpdatePhase lastPhase;
 
     AttemptDeadline(String attemptId, Duration budget) {
         this.attemptId = attemptId;
@@ -34,21 +35,25 @@ final class AttemptDeadline {
             armed = false;
             return Verdict.DISARM;
         }
-        if (pending.phase() != UpdatePhase.BACKING_UP) {
-            remainingNanos -= elapsedNanos;
-        }
-        if (remainingNanos <= 0 && pending.phase() != UpdatePhase.ROLLBACK) {
-            return Verdict.STOP;
-        }
-        return Verdict.KEEP_WAITING;
+        lastPhase = pending.phase();
+        return countDown(elapsedNanos);
     }
 
     Verdict observeUnreadable(long elapsedNanos) {
         if (!armed) {
             return Verdict.DISARM;
         }
-        remainingNanos -= elapsedNanos;
-        return Verdict.KEEP_WAITING;
+        return countDown(elapsedNanos);
+    }
+
+    private Verdict countDown(long elapsedNanos) {
+        if (lastPhase != UpdatePhase.BACKING_UP) {
+            remainingNanos -= elapsedNanos;
+        }
+        if (lastPhase == UpdatePhase.ROLLBACK || remainingNanos > 0) {
+            return Verdict.KEEP_WAITING;
+        }
+        return Verdict.STOP;
     }
 
     private boolean stillAttempting(UpdateTransaction pending, @Nullable CommittedUpdate committed) {

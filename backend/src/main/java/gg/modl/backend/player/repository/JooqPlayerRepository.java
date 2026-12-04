@@ -20,12 +20,10 @@ import gg.modl.backend.database.jooq.tables.records.PlayersRecord;
 import gg.modl.backend.infrastructure.util.UuidUtils;
 import gg.modl.backend.player.data.NoteEntry;
 import gg.modl.backend.player.data.Player;
-import gg.modl.backend.player.data.PlayerSessions;
 import gg.modl.backend.player.data.UsernameEntry;
 import gg.modl.backend.player.data.punishment.ResolvedCategory;
 import gg.modl.backend.ticket.config.NotificationExpiry;
 import java.time.Clock;
-import java.time.Duration;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.Comparator;
@@ -44,7 +42,6 @@ import org.jspecify.annotations.Nullable;
 import org.jooq.Condition;
 import org.jooq.DSLContext;
 import org.jooq.Field;
-import org.jooq.Record2;
 import org.jooq.Row2;
 import org.jooq.impl.DSL;
 import org.springframework.stereotype.Repository;
@@ -62,6 +59,7 @@ public class JooqPlayerRepository implements PlayerRepository {
     private final PlayerWriter writer;
     private final PlayerSightings sightings;
     private final PlayerLinkRows links;
+    private final PlayerSessionRows sessions;
 
     public JooqPlayerRepository(DSLContext dsl, UnitOfWork unitOfWork, InsertIfAbsent insertIfAbsent, Upserts upserts,
                                 ChildRows childRows, JsonColumns json, NotificationExpiry notificationExpiry, Clock clock) {
@@ -74,6 +72,7 @@ public class JooqPlayerRepository implements PlayerRepository {
         this.writer = new PlayerWriter(insertIfAbsent, upserts, childRows);
         this.sightings = new PlayerSightings(dsl, upserts, writer);
         this.links = new PlayerLinkRows(dsl, insertIfAbsent, writer);
+        this.sessions = new PlayerSessionRows(dsl);
     }
 
     @Override
@@ -312,7 +311,7 @@ public class JooqPlayerRepository implements PlayerRepository {
 
     @Override
     public boolean markOffline(String uuid, Instant now) {
-        return unitOfWork.write(() -> endSessions(onlinePlayers(PLAYERS.MINECRAFT_UUID.eq(PlayerColumns.uuid(uuid))), now)) > 0;
+        return unitOfWork.write(() -> sessions.endAll(PLAYERS.MINECRAFT_UUID.eq(PlayerColumns.uuid(uuid)), now)) > 0;
     }
 
     @Override
@@ -328,50 +327,21 @@ public class JooqPlayerRepository implements PlayerRepository {
 
     @Override
     public Set<String> findOnlineUuids(@Nullable String sessionServerNameOrNull) {
-        String serverName = PlayerColumns.fitOrNull(PLAYERS.SESSION_SERVER_NAME, sessionServerNameOrNull);
-        Condition onServer = serverName == null ? DSL.noCondition() : PLAYERS.SESSION_SERVER_NAME.eq(serverName);
         return Set.copyOf(dsl.select(PLAYERS.MINECRAFT_UUID)
             .from(PLAYERS)
             .where(PLAYERS.IS_ONLINE.eq(true))
-            .and(onServer)
+            .and(PlayerSessionRows.ownedBy(sessionServerNameOrNull))
             .fetch(PLAYERS.MINECRAFT_UUID));
     }
 
     @Override
-    public int markOfflineAll(Collection<String> uuids, Instant now) {
-        if (uuids.isEmpty()) {
-            return 0;
-        }
-        List<String> playerUuids = uuids.stream().map(PlayerColumns::uuid).toList();
-        return unitOfWork.write(() -> endSessions(
-            InClauseChunks.collect(playerUuids, chunk -> onlinePlayers(PLAYERS.MINECRAFT_UUID.in(chunk))), now));
+    public boolean hasSessionChanges(SessionReport report) {
+        return sessions.hasChanges(report);
     }
 
-    private List<Record2<String, Instant>> onlinePlayers(Condition players) {
-        return dsl.select(PLAYERS.ID, PLAYERS.LAST_LOGIN_AT)
-            .from(PLAYERS)
-            .where(players)
-            .and(PLAYERS.IS_ONLINE.eq(true))
-            .fetch();
-    }
-
-    private int endSessions(List<Record2<String, Instant>> online, Instant now) {
-        int ended = 0;
-        for (Record2<String, Instant> session : online.stream().sorted(Comparator.comparing(Record2::value1)).toList()) {
-            ended += endSession(session.value1(), session.value2(), now);
-        }
-        return ended;
-    }
-
-    private int endSession(String playerId, @Nullable Instant joined, Instant now) {
-        long played = joined == null ? 0L : PlayerSessions.countedSeconds(Duration.between(joined, now));
-        return dsl.update(PLAYERS)
-            .set(PLAYERS.IS_ONLINE, false)
-            .set(PLAYERS.LAST_LOGOUT_AT, now)
-            .set(PLAYERS.TOTAL_PLAYTIME_SECONDS, PLAYERS.TOTAL_PLAYTIME_SECONDS.plus(played))
-            .where(PLAYERS.ID.eq(playerId))
-            .and(PLAYERS.IS_ONLINE.eq(true))
-            .execute();
+    @Override
+    public Set<String> reconcileSessions(SessionReport report) {
+        return Set.copyOf(unitOfWork.write(() -> sessions.reconcile(report)));
     }
 
     @Override
