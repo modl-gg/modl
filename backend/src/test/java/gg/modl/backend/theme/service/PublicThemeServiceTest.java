@@ -107,6 +107,17 @@ class PublicThemeServiceTest {
                 error -> assertThat(error.getMachineCode()).isEqualTo(PublicThemeValues.BACKGROUND_IMAGE_INVALID_CODE));
     }
 
+    @Test
+    void aBackgroundImageAddressOverItsLimitIsRefused() {
+        String prefix = "https://cdn.example.com/";
+        String fits = prefix + "a".repeat(PublicThemeValues.MAX_IMAGE_URL_LENGTH - prefix.length());
+
+        assertThatThrownBy(() -> service.change(kit.server(), OWNER, 0, withBackgroundImage(fits + "a")))
+            .isInstanceOfSatisfying(BaseApplicationException.class,
+                error -> assertThat(error.getMachineCode()).isEqualTo(PublicThemeValues.BACKGROUND_IMAGE_INVALID_CODE));
+        assertThat(service.change(kit.server(), OWNER, 0, withBackgroundImage(fits)).data().backgroundImageUrl()).isEqualTo(fits);
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {UPLOADED, "https://cdn.example.com/bg.webp", "http://minio.local:9000/bucket/bg.png"})
     void uploadedAndHttpsBackgroundImagesAreAccepted(String url) {

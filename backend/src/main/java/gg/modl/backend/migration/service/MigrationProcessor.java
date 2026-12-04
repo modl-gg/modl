@@ -1,5 +1,6 @@
 package gg.modl.backend.migration.service;
 
+import gg.modl.backend.database.UnitOfWork;
 import gg.modl.backend.migration.data.ImportEnding;
 import gg.modl.backend.migration.data.ImportedCounts;
 import gg.modl.backend.migration.validation.MigrationValidator;
@@ -7,6 +8,7 @@ import gg.modl.backend.player.data.Player;
 import gg.modl.backend.player.repository.ImportBatchResult;
 import gg.modl.backend.player.repository.ImportedAddressRetention;
 import gg.modl.backend.player.repository.PlayerImportRepository;
+import gg.modl.backend.player.service.ImportedPunishmentEnforcement;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.settings.data.PunishmentType;
 import gg.modl.backend.settings.service.PunishmentTypeIndex;
@@ -48,6 +50,8 @@ public class MigrationProcessor {
     private final MigrationRecordMapper recordMapper;
     private final PunishmentTypeService punishmentTypeService;
     private final Clock clock;
+    private final UnitOfWork unitOfWork;
+    private final ImportedPunishmentEnforcement importedEnforcement;
 
     private static final int BATCH_SIZE = 500;
     private static final long BATCH_BYTES = RecordBoundedInputStream.MAX_RECORD_BYTES;
@@ -326,7 +330,7 @@ public class MigrationProcessor {
         }
 
         for (List<Player> unit : ImportUnits.byRowCount(players, ImportUnits::rowCount)) {
-            ImportBatchResult result = playerImportRepository.importBatch(unit, importedAt, run.retention());
+            ImportBatchResult result = importUnit(run, unit, importedAt);
             counters.addProcessed(result.created() + result.merged());
             counters.addSkipped(result.skipped());
             if (announceWhenDue(run)) {
@@ -334,6 +338,14 @@ public class MigrationProcessor {
             }
         }
         return false;
+    }
+
+    private ImportBatchResult importUnit(ImportRun run, List<Player> unit, Instant importedAt) {
+        return unitOfWork.write(() -> {
+            ImportBatchResult result = playerImportRepository.importBatch(unit, importedAt, run.retention());
+            importedEnforcement.enforceAfterCommit(run.server(), result.punishments());
+            return result;
+        });
     }
 
     private record ImportRun(Server server, String jobId, ImportedAddressRetention retention, ProgressCounters counters) {}

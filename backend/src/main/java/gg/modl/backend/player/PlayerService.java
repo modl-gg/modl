@@ -13,6 +13,7 @@ import gg.modl.backend.player.dto.response.PlayerSearchResult;
 import gg.modl.backend.player.dto.response.PunishmentResponse;
 import gg.modl.backend.player.repository.PlayerParts;
 import gg.modl.backend.player.repository.PlayerRepository;
+import gg.modl.backend.player.service.IssuerNameResolver;
 import gg.modl.backend.player.service.PlayerDataUtils;
 import gg.modl.backend.player.service.PlayerStatusCalculator;
 import gg.modl.backend.player.service.PunishmentQueryService;
@@ -39,6 +40,7 @@ public class PlayerService {
     private final PlayerStatusCalculator statusCalculator;
     private final RealtimeEventPublisher realtimePublisher;
     private final PunishmentQueryService punishmentQueryService;
+    private final IssuerNameResolver issuerNameResolver;
     private final Clock clock;
     private static final int SEARCH_RESULT_LIMIT = 20;
     private static final int SEARCH_CANDIDATE_LIMIT = 100;
@@ -191,7 +193,7 @@ public class PlayerService {
             player.getId(),
             player.getMinecraftUuid().toString(),
             player.getUsernames(),
-            capNotes(player.getNotes()),
+            issuerNameResolver.withIssuerNames(server, capNotes(player.getNotes())),
             sanitizedIps,
             punishmentResponses,
             player.data().asMapAt(now),

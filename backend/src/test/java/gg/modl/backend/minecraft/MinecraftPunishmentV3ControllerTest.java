@@ -39,6 +39,7 @@ import gg.modl.backend.infrastructure.proto.ProtobufMediaTypes;
 import gg.modl.backend.infrastructure.rest.RESTMappingV1;
 import gg.modl.backend.infrastructure.rest.RESTMappingV3;
 import gg.modl.backend.infrastructure.rest.RequestAttribute;
+import gg.modl.backend.instance.MinecraftCredential;
 import gg.modl.backend.player.controller.MinecraftPunishmentController;
 import gg.modl.backend.player.controller.MinecraftPunishmentV3Controller;
 import gg.modl.backend.player.dto.request.MinecraftCreatePunishmentRequest;
@@ -54,6 +55,7 @@ import gg.modl.backend.player.service.PunishmentMutationService;
 import gg.modl.backend.player.service.PunishmentQueryService.PunishmentOperationResult;
 import gg.modl.backend.player.service.PunishmentQueryService.PunishmentOperationStatus;
 import gg.modl.backend.player.service.PunishmentQueryService;
+import gg.modl.backend.player.service.StatWipeAcknowledgements;
 import gg.modl.backend.role.service.MinecraftIssuer;
 import gg.modl.backend.role.service.MinecraftIssuerAuthorizer;
 import gg.modl.backend.role.service.PermissionService;
@@ -107,6 +109,7 @@ class MinecraftPunishmentV3ControllerTest {
 
     private PunishmentLifecycleService punishmentLifecycleService;
     private PunishmentMutationService punishmentMutationService;
+    private StatWipeAcknowledgements statWipeAcknowledgements;
     private PunishmentEvidenceService punishmentEvidenceService;
     private PunishmentQueryService punishmentQueryService;
     private MinecraftIssuerAuthorizer issuerAuthorizer;
@@ -118,6 +121,7 @@ class MinecraftPunishmentV3ControllerTest {
     void setUp() {
         punishmentLifecycleService = mock(PunishmentLifecycleService.class);
         punishmentMutationService = mock(PunishmentMutationService.class);
+        statWipeAcknowledgements = mock(StatWipeAcknowledgements.class);
         punishmentEvidenceService = mock(PunishmentEvidenceService.class);
         punishmentQueryService = mock(PunishmentQueryService.class);
         issuerAuthorizer = mock(MinecraftIssuerAuthorizer.class);
@@ -132,7 +136,7 @@ class MinecraftPunishmentV3ControllerTest {
 
         v3MockMvc = MockMvcBuilders.standaloneSetup(new MinecraftPunishmentV3Controller(
                 punishmentLifecycleService,
-                punishmentMutationService,
+                statWipeAcknowledgements,
                 punishmentQueryService,
                 actions
             ))
@@ -144,7 +148,7 @@ class MinecraftPunishmentV3ControllerTest {
         v1MockMvc = MockMvcBuilders.standaloneSetup(new MinecraftPunishmentController(
                 punishmentQueryService,
                 punishmentLifecycleService,
-                punishmentMutationService,
+                statWipeAcknowledgements,
                 actions
             ))
             .setControllerAdvice(new GlobalExceptionHandler(new ProtobufErrorResponseWriter()))
@@ -1189,7 +1193,7 @@ class MinecraftPunishmentV3ControllerTest {
 
     @Test
     void v3StatWipeAcknowledgeSuccessReturnsBinaryStatusSuccessMessageAndUsesPathPunishmentId() throws Exception {
-        when(punishmentMutationService.acknowledgeStatWipe(same(server), any()))
+        when(statWipeAcknowledgements.acknowledge(same(server), any(), any(), any()))
             .thenReturn(new PunishmentOperationResult(PunishmentOperationStatus.SUCCESS, "Stat wipe acknowledged", true, 1));
 
         MvcResult result = performV3StatWipeAcknowledge("path-punishment", validStatWipeRequest("body-punishment"))
@@ -1203,13 +1207,13 @@ class MinecraftPunishmentV3ControllerTest {
         assertTrue(response.getSuccess());
         assertEquals("Stat wipe acknowledged", response.getMessage());
 
-        verify(punishmentMutationService).acknowledgeStatWipe(server, "path-punishment");
-        verifyNoMoreInteractions(punishmentMutationService);
+        verify(statWipeAcknowledgements).acknowledge(server, "path-punishment", MinecraftCredential.instanceKey(), "hub");
+        verifyNoMoreInteractions(statWipeAcknowledgements);
     }
 
     @Test
     void v3StatWipeAcknowledgeNoOpReturnsBinaryOkStatusMessageAndDefaultSuccess() throws Exception {
-        when(punishmentMutationService.acknowledgeStatWipe(same(server), any()))
+        when(statWipeAcknowledgements.acknowledge(same(server), any(), any(), any()))
             .thenReturn(new PunishmentOperationResult(PunishmentOperationStatus.NO_OP, "Already acknowledged", false, 0));
 
         MvcResult result = performV3StatWipeAcknowledge("punishment-1", validStatWipeRequest("punishment-1"))
@@ -1226,7 +1230,7 @@ class MinecraftPunishmentV3ControllerTest {
 
     @Test
     void v3StatWipeAcknowledgeNotFoundReturnsBinaryApiErrorWithTheMessage() throws Exception {
-        when(punishmentMutationService.acknowledgeStatWipe(same(server), any()))
+        when(statWipeAcknowledgements.acknowledge(same(server), any(), any(), any()))
             .thenReturn(new PunishmentOperationResult(PunishmentOperationStatus.NOT_FOUND, "Punishment not found", false, 0));
 
         MvcResult result = performV3StatWipeAcknowledge("missing-punishment", validStatWipeRequest("missing-punishment"))
@@ -1239,7 +1243,7 @@ class MinecraftPunishmentV3ControllerTest {
 
     @Test
     void v3StatWipeAcknowledgeInvalidRequestReturnsBinaryApiErrorWithTheMessage() throws Exception {
-        when(punishmentMutationService.acknowledgeStatWipe(same(server), any()))
+        when(statWipeAcknowledgements.acknowledge(same(server), any(), any(), any()))
             .thenReturn(new PunishmentOperationResult(PunishmentOperationStatus.INVALID_REQUEST, "Invalid acknowledgement", false, 0));
 
         MvcResult result = performV3StatWipeAcknowledge("punishment-1", validStatWipeRequest("punishment-1"))
@@ -1270,7 +1274,7 @@ class MinecraftPunishmentV3ControllerTest {
             .anyMatch(violation -> violation.getField().contains("punishment_id")));
         assertTrue(error.getFieldViolationsList().stream()
             .anyMatch(violation -> violation.getField().contains("server_name")));
-        verifyNoInteractions(punishmentMutationService);
+        verifyNoInteractions(statWipeAcknowledgements);
     }
 
     @Test
@@ -1287,7 +1291,7 @@ class MinecraftPunishmentV3ControllerTest {
         ApiError error = ApiError.parseFrom(result.getResponse().getContentAsByteArray());
         assertEquals(415, error.getStatusCode());
         assertEquals("UNSUPPORTED_MEDIA_TYPE", error.getCode());
-        verifyNoInteractions(punishmentMutationService);
+        verifyNoInteractions(statWipeAcknowledgements);
     }
 
     @Test

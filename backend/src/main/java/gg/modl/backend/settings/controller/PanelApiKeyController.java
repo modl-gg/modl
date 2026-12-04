@@ -2,6 +2,7 @@ package gg.modl.backend.settings.controller;
 
 import gg.modl.backend.infrastructure.authorization.PanelAccessRule;
 import gg.modl.backend.infrastructure.authorization.RequiresPanelPermission;
+import gg.modl.backend.infrastructure.exception.ResourceNotFoundException;
 import gg.modl.backend.infrastructure.rest.RESTMappingV1;
 import gg.modl.backend.infrastructure.rest.RequestUtil;
 import gg.modl.backend.server.data.Server;
@@ -35,7 +36,7 @@ public class PanelApiKeyController {
     public ResponseEntity<ApiKeyRevealResponse> revealApiKey(HttpServletRequest request) {
         String apiKey = apiKeySettingsService.revealApiKey(RequestUtil.getRequestServer(request));
         if (apiKey == null) {
-            return ResponseEntity.notFound().build();
+            throw new ResourceNotFoundException("No API key has been generated");
         }
         return ResponseEntity.ok(PanelSettingsProtoMapper.toApiKeyRevealResponse(apiKey));
     }

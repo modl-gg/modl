@@ -65,6 +65,7 @@ class MinecraftStatusControllerTest {
         assertEquals(GENERATED_AT.getEpochSecond(), response.getGeneratedAt().getSeconds());
         assertEquals(1, response.getEntriesCount());
         assertEquals(StatusItem.STORAGE_TRANSFER.key(), response.getEntries(0).getKey());
+        assertEquals("storage", response.getEntries(0).getSection());
         assertEquals(StatusLevel.STATUS_LEVEL_WARNING, response.getEntries(0).getLevel());
     }
 

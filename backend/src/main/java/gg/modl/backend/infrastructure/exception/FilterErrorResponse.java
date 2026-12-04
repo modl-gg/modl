@@ -49,7 +49,9 @@ public final class FilterErrorResponse {
 
     private static void write(HttpServletResponse response, HttpStatus status, Map<String, Object> body) throws IOException {
         response.setStatus(status.value());
+        byte[] json = MAPPER.writeValueAsBytes(body);
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
-        response.getWriter().write(MAPPER.writeValueAsString(body));
+        response.setContentLength(json.length);
+        response.getOutputStream().write(json);
     }
 }

@@ -2,6 +2,7 @@ package gg.modl.backend.player.service;
 
 import gg.modl.backend.email.EmailAddressUtil;
 import gg.modl.backend.infrastructure.exception.ForbiddenException;
+import gg.modl.backend.player.data.NoteEntry;
 import gg.modl.backend.player.data.Player;
 import gg.modl.backend.player.data.punishment.Punishment;
 import gg.modl.backend.role.service.RoleAuthorization;
@@ -69,14 +70,60 @@ public class IssuerNameResolver {
     public Map<String, String> resolveForPlayers(Server server, Collection<Player> players) {
         Set<String> ids = new HashSet<>();
         for (Player player : players) {
-            List<Punishment> punishments = player.getPunishments();
-            if (punishments == null) {
-                continue;
-            }
-            for (Punishment punishment : punishments) {
-                ids.addAll(PunishmentQueryService.collectIssuerIds(punishment));
-            }
+            addPunishmentIssuerIds(ids, player);
         }
         return batchResolve(ids, server);
+    }
+
+    public Map<String, String> resolveForPlayerProfiles(Server server, Collection<Player> players) {
+        Set<String> ids = new HashSet<>();
+        for (Player player : players) {
+            addPunishmentIssuerIds(ids, player);
+            addNoteIssuerIds(ids, player.getNotes());
+        }
+        return batchResolve(ids, server);
+    }
+
+    public List<NoteEntry> withIssuerNames(Server server, @Nullable List<NoteEntry> notes) {
+        if (notes == null || notes.isEmpty()) {
+            return List.of();
+        }
+        Set<String> ids = new HashSet<>();
+        addNoteIssuerIds(ids, notes);
+        return withIssuerNames(notes, batchResolve(ids, server));
+    }
+
+    public static List<NoteEntry> withIssuerNames(List<NoteEntry> notes, Map<String, String> resolvedIssuers) {
+        return notes.stream().map(note -> withIssuerName(note, resolvedIssuers)).toList();
+    }
+
+    private static NoteEntry withIssuerName(NoteEntry note, Map<String, String> resolvedIssuers) {
+        String issuerId = note.getIssuerId();
+        if (issuerId == null) {
+            return note;
+        }
+        return note.withIssuerName(PunishmentMapper.resolveEntryIssuer(issuerId, note.getIssuerName(), resolvedIssuers));
+    }
+
+    private static void addPunishmentIssuerIds(Set<String> ids, Player player) {
+        List<Punishment> punishments = player.getPunishments();
+        if (punishments == null) {
+            return;
+        }
+        for (Punishment punishment : punishments) {
+            ids.addAll(PunishmentQueryService.collectIssuerIds(punishment));
+        }
+    }
+
+    private static void addNoteIssuerIds(Set<String> ids, @Nullable List<NoteEntry> notes) {
+        if (notes == null) {
+            return;
+        }
+        for (NoteEntry note : notes) {
+            String issuerId = note.getIssuerId();
+            if (issuerId != null) {
+                ids.add(issuerId);
+            }
+        }
     }
 }

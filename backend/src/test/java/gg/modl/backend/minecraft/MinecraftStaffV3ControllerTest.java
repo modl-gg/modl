@@ -17,6 +17,7 @@ import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -182,7 +183,7 @@ class MinecraftStaffV3ControllerTest {
             .setRole("Admin")
             .build();
 
-        MvcResult result = v3MockMvc.perform(patch(RESTMappingV3.PREFIX_MINECRAFT + "/staff/staff-1/role")
+        MvcResult result = v3MockMvc.perform(put(RESTMappingV3.PREFIX_MINECRAFT + "/staff/staff-1/role")
                 .contentType(ProtobufMediaTypes.APPLICATION_X_PROTOBUF)
                 .accept(ProtobufMediaTypes.APPLICATION_X_PROTOBUF)
                 .content(request.toByteArray()))
@@ -205,7 +206,7 @@ class MinecraftStaffV3ControllerTest {
             .setRole("Admin")
             .build();
 
-        MvcResult result = v3MockMvc.perform(patch(RESTMappingV3.PREFIX_MINECRAFT + "/staff/missing-staff/role")
+        MvcResult result = v3MockMvc.perform(put(RESTMappingV3.PREFIX_MINECRAFT + "/staff/missing-staff/role")
                 .contentType(ProtobufMediaTypes.APPLICATION_X_PROTOBUF)
                 .accept(ProtobufMediaTypes.APPLICATION_X_PROTOBUF)
                 .content(request.toByteArray()))
@@ -229,7 +230,7 @@ class MinecraftStaffV3ControllerTest {
             .setRole("MissingRole")
             .build();
 
-        MvcResult result = v3MockMvc.perform(patch(RESTMappingV3.PREFIX_MINECRAFT + "/staff/staff-1/role")
+        MvcResult result = v3MockMvc.perform(put(RESTMappingV3.PREFIX_MINECRAFT + "/staff/staff-1/role")
                 .contentType(ProtobufMediaTypes.APPLICATION_X_PROTOBUF)
                 .accept(ProtobufMediaTypes.APPLICATION_X_PROTOBUF)
                 .content(request.toByteArray()))
@@ -251,7 +252,7 @@ class MinecraftStaffV3ControllerTest {
             .setRole("   ")
             .build();
 
-        MvcResult result = v3MockMvc.perform(patch(RESTMappingV3.PREFIX_MINECRAFT + "/staff/staff-1/role")
+        MvcResult result = v3MockMvc.perform(put(RESTMappingV3.PREFIX_MINECRAFT + "/staff/staff-1/role")
                 .contentType(ProtobufMediaTypes.APPLICATION_X_PROTOBUF)
                 .accept(ProtobufMediaTypes.APPLICATION_X_PROTOBUF)
                 .content(request.toByteArray()))
@@ -342,7 +343,7 @@ class MinecraftStaffV3ControllerTest {
     void v3UpdateStaffRoleResolvesThePerformerFromTheIssuerInTheBody() throws Exception {
         when(staffService.updateMinecraftStaffRole(eq(server), eq("staff-1"), eq("Admin"), any())).thenReturn(true);
 
-        v3MockMvc.perform(patch(RESTMappingV3.PREFIX_MINECRAFT + "/staff/staff-1/role")
+        v3MockMvc.perform(put(RESTMappingV3.PREFIX_MINECRAFT + "/staff/staff-1/role")
                 .contentType(ProtobufMediaTypes.APPLICATION_X_PROTOBUF)
                 .accept(ProtobufMediaTypes.APPLICATION_X_PROTOBUF)
                 .content(MinecraftUpdateStaffRoleRequest.newBuilder().setRole("Admin").setIssuerId(ISSUER).build().toByteArray()))
@@ -355,7 +356,7 @@ class MinecraftStaffV3ControllerTest {
     void v3UpdateStaffRolePassesTheConsoleMarkerToTheAuthorization() throws Exception {
         when(staffService.updateMinecraftStaffRole(eq(server), eq("staff-1"), eq("Admin"), any())).thenReturn(true);
 
-        v3MockMvc.perform(patch(RESTMappingV3.PREFIX_MINECRAFT + "/staff/staff-1/role")
+        v3MockMvc.perform(put(RESTMappingV3.PREFIX_MINECRAFT + "/staff/staff-1/role")
                 .contentType(ProtobufMediaTypes.APPLICATION_X_PROTOBUF)
                 .accept(ProtobufMediaTypes.APPLICATION_X_PROTOBUF)
                 .content(MinecraftUpdateStaffRoleRequest.newBuilder().setRole("Admin").setConsole(true).build().toByteArray()))
@@ -369,7 +370,7 @@ class MinecraftStaffV3ControllerTest {
         for (MinecraftUpdateStaffRoleRequest request : List.of(
             MinecraftUpdateStaffRoleRequest.newBuilder().setRole("Admin").build(),
             MinecraftUpdateStaffRoleRequest.newBuilder().setRole("Admin").setIssuerId(ISSUER).setConsole(true).build())) {
-            MvcResult result = v3MockMvc.perform(patch(RESTMappingV3.PREFIX_MINECRAFT + "/staff/staff-1/role")
+            MvcResult result = v3MockMvc.perform(put(RESTMappingV3.PREFIX_MINECRAFT + "/staff/staff-1/role")
                     .contentType(ProtobufMediaTypes.APPLICATION_X_PROTOBUF)
                     .accept(ProtobufMediaTypes.APPLICATION_X_PROTOBUF)
                     .content(request.toByteArray()))
@@ -399,7 +400,7 @@ class MinecraftStaffV3ControllerTest {
 
     @Test
     void v3UpdateStaffRoleRejectsJsonContentTypeWithBinaryApiError() throws Exception {
-        MvcResult result = v3MockMvc.perform(patch(RESTMappingV3.PREFIX_MINECRAFT + "/staff/staff-1/role")
+        MvcResult result = v3MockMvc.perform(put(RESTMappingV3.PREFIX_MINECRAFT + "/staff/staff-1/role")
                 .contentType(MediaType.APPLICATION_JSON)
                 .accept(ProtobufMediaTypes.APPLICATION_X_PROTOBUF)
                 .content("{\"role\":\"Admin\"}"))

@@ -64,6 +64,7 @@ public class MinecraftTicketService {
     private final PublicRecordAccessService recordAccessService;
     private final MinecraftIssuerAuthorizer issuerAuthorizer;
     private final TicketMessages ticketMessages;
+    private final TicketPanelInvalidation panelInvalidation;
     private final UnitOfWork unitOfWork;
     private final Clock clock;
 
@@ -198,6 +199,7 @@ public class MinecraftTicketService {
         if (!ownedReplyIds.isEmpty()) {
             ticketRepository.reassignReplies(id, ownedReplyIds, request.playerName(), claimerUuid);
         }
+        panelInvalidation.afterCommit(server, id);
         return new MinecraftTicketClaimResult(MinecraftTicketClaimStatus.SUCCESS, ticketRepository.findById(id).orElseThrow());
     }
 
@@ -328,6 +330,7 @@ public class MinecraftTicketService {
             ticketRepository.appendReply(ticket.getId(), reply, now);
 
             Ticket saved = ticketRepository.findById(ticket.getId()).orElseThrow();
+            panelInvalidation.afterCommit(server, saved.getId());
             unitOfWork.afterCommit(() -> {
                 notificationService.notifyTicketReply(server, saved, reply);
                 notificationService.notifyTicketClosed(server, saved);

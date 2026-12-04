@@ -24,6 +24,7 @@ public record PunishmentResponse(
     @Nullable String playerUsername,
     @Nullable Boolean altBlocking,
     @Nullable Boolean statWiping,
+    boolean silent,
     @Nullable String effectiveCategory,
     List<PunishmentModification> modifications,
     List<PunishmentNote> notes,

@@ -58,6 +58,7 @@ public class MinecraftSyncService {
     private final SyncActiveStaffService syncActiveStaffService;
     private final PublicUrls publicUrls;
     private final PlayerNotificationLinks playerNotificationLinks;
+    private final PlayerPresence playerPresence;
 
     public SyncResult sync(
         Server server,
@@ -70,7 +71,7 @@ public class MinecraftSyncService {
         Instant now = Instant.ofEpochMilli(clock.millis());
         Set<String> onlineUuids = collectOnlineUuids(onlinePlayers);
 
-        markAbsentPlayersOffline(onlineUuids, serverName);
+        playerPresence.markAbsentOffline(server, onlineUuids, serverName, clock.instant());
 
         Instant lastSync = parseLastSync(lastSyncTimestamp, now);
 
@@ -86,7 +87,7 @@ public class MinecraftSyncService {
 
             Map<String, String> resolvedIssuers = issuerNameResolver.resolveForPlayers(server, players);
             Map<String, List<PlayerNotification>> notifications =
-                playerRepository.findNotifications(players.stream().map(Player::getId).toList(), now);
+                playerRepository.findNotifications(players.stream().map(Player::getId).toList());
 
             for (Player player : players) {
                 collectPlayerPunishments(player, types, lastSync, resolvedIssuers, pendingPunishments, recentlyModifiedPunishments);
@@ -281,24 +282,6 @@ public class MinecraftSyncService {
         List<PendingTwoFactorDelivery> delivered = pendingStaff.stream().map(PendingTwoFactorDelivery::of).toList();
         unitOfWork.write(() -> staffRepository.clearPendingTwoFactorDelivery(delivered));
         return verifications;
-    }
-
-    private void markAbsentPlayersOffline(Set<String> onlineUuids, @Nullable String serverName) {
-        String scope = serverName == null || serverName.isBlank() ? null : serverName;
-        if (findAbsentPlayers(onlineUuids, scope).isEmpty()) {
-            return;
-        }
-        unitOfWork.write(() -> playerRepository.markOfflineAll(findAbsentPlayers(onlineUuids, scope), clock.instant()));
-    }
-
-    private Set<String> findAbsentPlayers(Set<String> onlineUuids, @Nullable String scope) {
-        Set<String> absent = new HashSet<>();
-        for (String uuid : playerRepository.findOnlineUuids(scope)) {
-            if (!onlineUuids.contains(uuid)) {
-                absent.add(uuid);
-            }
-        }
-        return absent;
     }
 
     private void submitLogs(Server server, List<ChatLogInput> chatLogs, List<CommandLogInput> commandLogs) {

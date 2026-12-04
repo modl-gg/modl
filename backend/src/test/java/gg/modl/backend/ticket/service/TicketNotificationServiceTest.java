@@ -27,13 +27,11 @@ import gg.modl.backend.realtime.publish.RealtimeEventPublisher;
 import gg.modl.backend.support.MutableClock;
 import gg.modl.backend.support.TestServers;
 import gg.modl.backend.ticket.TicketHarness;
-import gg.modl.backend.ticket.config.NotificationExpiry;
 import gg.modl.backend.ticket.data.Ticket;
 import gg.modl.backend.ticket.data.TicketCategory;
 import gg.modl.backend.ticket.data.TicketNote;
 import gg.modl.backend.ticket.data.TicketReply;
 import gg.modl.proto.modl.v1.SyncPlayerNotification;
-import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -59,7 +57,7 @@ class TicketNotificationServiceTest {
         when(urls.ticket(any(), any())).thenReturn("https://panel.example.com/ticket/A-1");
         TicketNotificationService service = new TicketNotificationService(players, unitOfWork, new MutableClock(NOW),
             mock(EmailService.class), urls, new TicketPublicLinks(urls), mock(RealtimeEventPublisher.class),
-            new SyncProtoFactory(), NotificationExpiry.ofDays(90), new PlayerNotificationLinks(urls));
+            new SyncProtoFactory(), new PlayerNotificationLinks(urls));
 
         service.notifyTicketClosed(TestServers.server("server", "admin@example.com"),
             TicketHarness.ticket("A-1").creatorUuid(CREATOR).build());
@@ -67,7 +65,6 @@ class TicketNotificationServiceTest {
         ArgumentCaptor<PlayerNotification> stored = ArgumentCaptor.forClass(PlayerNotification.class);
         verify(players).addNotification(eq("player-1"), stored.capture());
         assertEquals(NOW, stored.getValue().createdAt());
-        assertEquals(NOW.plus(Duration.ofDays(90)), stored.getValue().expiresAt());
         assertEquals("TICKET_CLOSED", stored.getValue().payload().get("type"));
         assertEquals(stored.getValue().id(), stored.getValue().payload().get("id"));
     }
@@ -87,7 +84,7 @@ class TicketNotificationServiceTest {
             mock(InstanceContext.class), 8080);
         TicketNotificationService service = new TicketNotificationService(players, unitOfWork, new MutableClock(NOW),
             mock(EmailService.class), urls, new TicketPublicLinks(urls), realtime, new SyncProtoFactory(),
-            NotificationExpiry.ofDays(90), new PlayerNotificationLinks(urls));
+            new PlayerNotificationLinks(urls));
 
         service.notifyTicketClosed(TestServers.server("server", "admin@example.com"),
             TicketHarness.ticket("A-1").creatorUuid(CREATOR).build());
@@ -169,7 +166,6 @@ class TicketNotificationServiceTest {
         PublicUrls urls = mock(PublicUrls.class);
         when(urls.ticket(any(), any())).thenReturn("https://panel.example.com/ticket/A-1");
         return new TicketNotificationService(players, mock(UnitOfWork.class), new MutableClock(NOW), emails, urls,
-            new TicketPublicLinks(urls), realtime, new SyncProtoFactory(), NotificationExpiry.ofDays(90),
-            new PlayerNotificationLinks(urls));
+            new TicketPublicLinks(urls), realtime, new SyncProtoFactory(), new PlayerNotificationLinks(urls));
     }
 }

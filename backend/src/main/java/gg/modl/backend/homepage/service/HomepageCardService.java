@@ -10,8 +10,8 @@ import gg.modl.backend.homepage.repository.HomepageCardRepository;
 import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.knowledgebase.data.KnowledgebaseArticle;
 import gg.modl.backend.knowledgebase.data.KnowledgebaseCategory;
+import gg.modl.backend.knowledgebase.repository.KnowledgebaseCategoryRepository;
 import gg.modl.backend.knowledgebase.service.KnowledgebaseArticleService;
-import gg.modl.backend.knowledgebase.service.KnowledgebaseCategoryService;
 import gg.modl.backend.server.data.Server;
 import java.time.Clock;
 import java.time.Instant;
@@ -30,7 +30,7 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class HomepageCardService {
     private final HomepageCardRepository homepageCardRepository;
-    private final KnowledgebaseCategoryService categoryService;
+    private final KnowledgebaseCategoryRepository categoryRepository;
     private final KnowledgebaseArticleService articleService;
     private final UnitOfWork unitOfWork;
     private final Clock clock;
@@ -48,7 +48,7 @@ public class HomepageCardService {
 
         List<String> categoryIds = distinctCategoryIds(cards, HomepageCardService::isCategoryCard);
 
-        Map<String, KnowledgebaseCategory> categoriesById = categoryService.getVisibleCategoriesByIds(server, categoryIds);
+        Map<String, KnowledgebaseCategory> categoriesById = visibleCategoriesByIds(categoryIds);
 
         Map<String, List<KnowledgebaseArticle>> articlesByCategoryId =
             articleService.getPublicArticlesGroupedByCategoryIds(server, categoryIds);
@@ -66,6 +66,12 @@ public class HomepageCardService {
                 return new EnrichedCardWithArticles(card, category, articles);
             })
             .toList();
+    }
+
+    private Map<String, KnowledgebaseCategory> visibleCategoriesByIds(List<String> categoryIds) {
+        return categoryRepository.findByIds(categoryIds).entrySet().stream()
+            .filter(entry -> entry.getValue().isVisible())
+            .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
     }
 
     private static boolean isCategoryCard(HomepageCard card) {
@@ -94,6 +100,10 @@ public class HomepageCardService {
         return !contentOf(before).equals(contentOf(homepageCardRepository.findAllOrdered()));
     }
 
+    public boolean removeCardsOf(String categoryId) {
+        return homepageCardRepository.deleteByCategoryId(categoryId) > 0;
+    }
+
     private void requireExistingCategories(List<HomepageCardEdit> edits) {
         List<String> categoryIds = edits.stream()
             .filter(edit -> edit.action() == HomepageCardAction.CATEGORY)
@@ -103,7 +113,7 @@ public class HomepageCardService {
         if (categoryIds.isEmpty()) {
             return;
         }
-        Map<String, KnowledgebaseCategory> found = categoryService.getCategoriesByIds(categoryIds);
+        Map<String, KnowledgebaseCategory> found = categoryRepository.findByIds(categoryIds);
         if (!found.keySet().containsAll(categoryIds)) {
             throw new ValidationException(HomepageCardValues.CATEGORY_MISSING_MESSAGE, HomepageCardValues.CARD_INVALID_CODE);
         }
@@ -154,7 +164,7 @@ public class HomepageCardService {
 
         List<String> categoryIds = distinctCategoryIds(cards, card -> true);
 
-        Map<String, KnowledgebaseCategory> categoriesById = categoryService.getCategoriesByIds(categoryIds);
+        Map<String, KnowledgebaseCategory> categoriesById = categoryRepository.findByIds(categoryIds);
 
         return cards.stream()
             .map(card -> {

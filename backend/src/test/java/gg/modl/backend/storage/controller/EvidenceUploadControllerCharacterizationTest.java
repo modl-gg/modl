@@ -16,6 +16,7 @@ import gg.modl.backend.infrastructure.exception.GlobalExceptionHandler;
 import gg.modl.backend.infrastructure.exception.ResourceNotFoundException;
 import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.infrastructure.proto.ProtobufErrorResponseWriter;
+import gg.modl.backend.infrastructure.ratelimit.BucketPool;
 import gg.modl.backend.infrastructure.rest.RESTMappingV1;
 import gg.modl.backend.player.repository.PlayerParts;
 import gg.modl.backend.player.repository.PlayerRepository;
@@ -32,6 +33,7 @@ import gg.modl.backend.storage.TemporaryUploadLimitExceededException;
 import gg.modl.backend.storage.dto.response.PresignUploadResponse;
 import gg.modl.backend.storage.dto.response.UploadResponse;
 import gg.modl.backend.storage.repository.StorageFile;
+import gg.modl.backend.storage.service.EvidenceUploadAllowance;
 import gg.modl.backend.storage.service.EvidenceUploadService;
 import gg.modl.backend.storage.service.EvidenceUploadTokenService;
 import gg.modl.backend.storage.service.MediaValidationService;
@@ -97,6 +99,7 @@ class EvidenceUploadControllerCharacterizationTest {
         when(limitPolicy.maxUploadBytes(MediaCategory.EVIDENCE)).thenReturn(MAX_EVIDENCE_BYTES);
         EvidenceUploadService service = new EvidenceUploadService(
             tokenService,
+            new EvidenceUploadAllowance(new BucketPool()),
             playerRepository,
             instanceContext,
             new MediaValidationService(limitPolicy),

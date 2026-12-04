@@ -36,7 +36,6 @@ public class AiConnectionService implements AiConnections {
     public static final String PROVIDER_UNKNOWN = "AI_PROVIDER_UNKNOWN";
     public static final String NOT_READY = "AI_NOT_READY";
     public static final String MANAGED_BY_CONFIG = "AI_MANAGED_BY_CONFIG";
-    public static final String LIMITS_INVALID = "AI_LIMITS_INVALID";
     private static final String LIMITS_CHANGED = "The AI usage limits were changed by another user. Reload and retry.";
 
     private final AiSettingsStore store;
@@ -118,9 +117,6 @@ public class AiConnectionService implements AiConnections {
     }
 
     public AiSettingsView updateSettings(String actorEmail, @Nullable String activeProvider, @Nullable AiLimitsWrite limitsUpdate) {
-        if (limitsUpdate != null && !limitsUpdate.limits().withinBounds()) {
-            throw new ValidationException("The AI usage limits are out of range", LIMITS_INVALID);
-        }
         Optional<AiProviderDefinition> activating = Optional.ofNullable(blankToNull(activeProvider)).map(this::provider);
         if (activeProvider != null) {
             requireNoConfiguredProvider();

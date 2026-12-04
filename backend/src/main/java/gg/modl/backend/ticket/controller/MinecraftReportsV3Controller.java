@@ -134,7 +134,7 @@ public class MinecraftReportsV3Controller {
         String successMessage
     ) {
         if (result.status() == MinecraftTicketService.ReportOperationStatus.NOT_FOUND) {
-            return error(HttpStatus.NOT_FOUND, "NOT_FOUND", "Report not found");
+            return error(HttpStatus.NOT_FOUND, "NOT_FOUND", MinecraftTicketRefusals.REPORT_NOT_FOUND);
         }
 
         return ResponseEntity.ok(MinecraftTicketProtoMapper.toReportOperationResponse(200, true, successMessage));

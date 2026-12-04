@@ -29,8 +29,7 @@ import org.springframework.stereotype.Service;
 public class AnalyticsService {
     private static final double MILLIS_PER_HOUR = 1000.0 * 60 * 60;
     private static final int TOP_ISSUERS = 20;
-    private static final String OTHER = "Other";
-    private static final String UNRECOGNISED_STATUS = "other";
+    private static final String UNRECOGNISED = "other";
 
     private final AnalyticsRepository analyticsRepository;
     private final PunishmentRepository punishmentRepository;
@@ -55,7 +54,7 @@ public class AnalyticsService {
             .toList();
         List<TicketAnalytics.CategoryCount> byCategory = analyticsRepository.countTicketsByCategory(start)
             .entrySet().stream()
-            .map(entry -> new TicketAnalytics.CategoryCount(categoryName(entry.getKey()), Math.toIntExact(entry.getValue())))
+            .map(entry -> new TicketAnalytics.CategoryCount(categoryId(entry.getKey()), Math.toIntExact(entry.getValue())))
             .toList();
         List<TicketAnalytics.DailyTicket> daily = analyticsRepository.countTicketsByDay(start).stream()
             .map(bucket -> new TicketAnalytics.DailyTicket(dateOf(bucket), countOf(bucket)))
@@ -63,7 +62,7 @@ public class AnalyticsService {
         List<CategoryResolution> resolutions = analyticsRepository.averageResolutionByCategory(start);
         List<TicketAnalytics.CategoryResolutionTime> resolution = resolutions.stream()
             .map(entry -> new TicketAnalytics.CategoryResolutionTime(
-                categoryName(entry.category()), entry.averageMillis() / MILLIS_PER_HOUR))
+                categoryId(entry.category()), entry.averageMillis() / MILLIS_PER_HOUR))
             .toList();
         return new TicketAnalytics(byStatus, byCategory, resolution, daily, overallResolutionHours(resolutions));
     }
@@ -79,12 +78,12 @@ public class AnalyticsService {
         return totalMillis / closed / MILLIS_PER_HOUR;
     }
 
-    private static String categoryName(String category) {
-        return TicketCategory.find(category).map(TicketCategory::getDisplayName).orElse(OTHER);
+    private static String categoryId(String category) {
+        return TicketCategory.find(category).map(TicketCategory::getId).orElse(UNRECOGNISED);
     }
 
     private static String statusId(String status) {
-        return TicketStatus.find(status).map(TicketStatus::getId).orElse(UNRECOGNISED_STATUS);
+        return TicketStatus.find(status).map(TicketStatus::getId).orElse(UNRECOGNISED);
     }
 
     public PunishmentAnalytics getPunishmentAnalytics(Server server, String period) {

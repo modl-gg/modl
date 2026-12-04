@@ -1,6 +1,7 @@
 package gg.modl.backend.server.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.mock;
@@ -114,7 +115,25 @@ class ServerProvisioningServiceTest {
     }
 
     @Test
+    void aCategoryCardWhoseCategoryIsMissingIsNotSeeded() {
+        KnowledgebaseCategory rules = KnowledgebaseCategory.builder().id("rules-id").slug("rules-policies").build();
+        when(categories.findAllOrdered()).thenReturn(List.of(rules));
+
+        service.provision(kit.server());
+
+        ArgumentCaptor<HomepageCard> inserted = ArgumentCaptor.forClass(HomepageCard.class);
+        verify(cards, atLeastOnce()).insert(inserted.capture());
+        assertThat(inserted.getAllValues()).extracting(HomepageCard::getTitle, HomepageCard::getCategoryId).containsOnly(
+            tuple("Appeal a punishment", null), tuple("Apply for staff", null), tuple("Contact staff", null), tuple("Rules", "rules-id"));
+    }
+
+    @Test
     void seededCardsAndQuickResponsesUsePlainSentenceCaseWithoutFiller() {
+        when(categories.findAllOrdered()).thenReturn(List.of(
+            KnowledgebaseCategory.builder().id("rules-id").slug("rules-policies").build(),
+            KnowledgebaseCategory.builder().id("guides-id").slug("guides-troubleshooting").build(),
+            KnowledgebaseCategory.builder().id("news-id").slug("news-updates").build()));
+
         service.provision(kit.server());
 
         ArgumentCaptor<HomepageCard> inserted = ArgumentCaptor.forClass(HomepageCard.class);

@@ -116,7 +116,7 @@ record CliContext(CliSettings settings, PrintStream out, Clock clock) {
                 return;
             }
             DatabaseBackup backup = backupOf(source);
-            BackupSeries series = new BackupSeries(new BackupFiles(settings.dataDirectory().backups(), clock), BackupDiskSpace.SYSTEM,
+            BackupSeries series = new BackupSeries(BackupFiles.inServerTime(settings.dataDirectory().backups(), clock), BackupDiskSpace.SYSTEM,
                 prefix, SAFETY_BACKUPS_KEPT);
             WrittenBackup written = backup.writeInto(series, backup.preferredKind());
             for (Path removed : written.removedToMakeRoom()) {

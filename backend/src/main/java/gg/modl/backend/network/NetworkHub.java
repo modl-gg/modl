@@ -73,6 +73,7 @@ public class NetworkHub {
     private final HostedPlayerIndex hostedPlayers;
     private final PendingMemberActions pendingActions;
     private final PendingReplayCaptures pendingCaptures;
+    private final StatWipeDeliveries statWipeDeliveries;
     private final ServerKeyCache serverKeys;
     private final FeatureSettingsSource featureSettings;
     private final Clock clock;
@@ -82,14 +83,15 @@ public class NetworkHub {
 
     public NetworkHub(NetworkSessionRegistry registry, NetworkOutbound outbound, ModerationStateCache moderationStates,
                       HostedPlayerIndex hostedPlayers, PendingMemberActions pendingActions,
-                      PendingReplayCaptures pendingCaptures, ServerKeyCache serverKeys,
-                      FeatureSettingsSource featureSettings, Clock clock) {
+                      PendingReplayCaptures pendingCaptures, StatWipeDeliveries statWipeDeliveries,
+                      ServerKeyCache serverKeys, FeatureSettingsSource featureSettings, Clock clock) {
         this.registry = registry;
         this.outbound = outbound;
         this.moderationStates = moderationStates;
         this.hostedPlayers = hostedPlayers;
         this.pendingActions = pendingActions;
         this.pendingCaptures = pendingCaptures;
+        this.statWipeDeliveries = statWipeDeliveries;
         this.serverKeys = serverKeys;
         this.featureSettings = featureSettings;
         this.clock = clock;
@@ -406,7 +408,10 @@ public class NetworkHub {
             return;
         }
         byte[] payload = outbound.prepare(RealtimeEnvelope.newBuilder().setStatWipePush(event).build());
-        registry.members().forEach(member -> outbound.send(member, payload));
+        List<NetworkSession> members = registry.members();
+        List<String> memberNames = members.stream().map(NetworkSession::name).toList();
+        event.getStatWipesList().forEach(wipe -> statWipeDeliveries.delivered(wipe.getPunishmentId(), memberNames));
+        members.forEach(member -> outbound.send(member, payload));
     }
 
     private void acceptProxyServers(NetworkSession core, ProxyServersEvent event) {

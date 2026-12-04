@@ -89,6 +89,38 @@ class ModlCliTest {
     }
 
     @Test
+    void helpRequestsPrintTheUsageWithoutStartingTheServerOrTouchingTheDataDirectory() {
+        for (String[] request : List.of(new String[] {"--help"}, new String[] {"-h"}, new String[] {"help"},
+            new String[] {"--server.port=8080", "--help"})) {
+            assertThat(ModlCli.handles(request)).as(String.join(" ", request)).isTrue();
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+
+            assertThat(ModlCli.run(request, environment, printing(out), printing(new ByteArrayOutputStream()))).isZero();
+
+            assertThat(out.toString(StandardCharsets.UTF_8)).startsWith("Usage:").contains("backup --output", "copy-database --to");
+        }
+        assertThat(dataDirectory.resolve("database")).doesNotExist();
+    }
+
+    @Test
+    void aHelpOptionAfterACommandPrintsThatCommandsUsageAndRunsNothing() {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+
+        assertThat(ModlCli.run(new String[] {"backup", "--help"}, environment, printing(out), printing(new ByteArrayOutputStream())))
+            .isZero();
+
+        assertThat(out.toString(StandardCharsets.UTF_8)).isEqualTo("Usage: java -jar modl-server.jar backup --output <file.zip> [--with-storage]"
+            + System.lineSeparator());
+        assertThat(dataDirectory.resolve("database")).doesNotExist();
+    }
+
+    @Test
+    void singleDashArgumentsAreNotServerPropertiesAndPrintUsage() {
+        assertThat(ModlCli.handles(new String[] {"-x"})).isTrue();
+        assertThat(run("-x")).isEqualTo(2);
+    }
+
+    @Test
     void backupAndRestoreRoundTripTheBuiltInDatabase() throws IOException {
         addPlayers("a", "b");
         Path archive = archive();
@@ -446,6 +478,10 @@ class ModlCliTest {
 
     private int run(String... arguments) {
         return ModlCli.run(arguments, environment);
+    }
+
+    private static PrintStream printing(ByteArrayOutputStream bytes) {
+        return new PrintStream(bytes, true, StandardCharsets.UTF_8);
     }
 
     private static UpdateProperties updateProperties(Map<String, Object> dotenv) {

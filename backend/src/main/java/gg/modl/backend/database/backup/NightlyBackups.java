@@ -51,7 +51,7 @@ public class NightlyBackups {
         this.dialect = dialect;
         this.jobs = jobs;
         this.operatorNotice = operatorNotice;
-        this.files = new BackupFiles(dataDirectory.backups(), clock);
+        this.files = BackupFiles.inServerTime(dataDirectory.backups(), clock);
         this.policy = policy;
         this.clock = clock;
         this.lastTick = new AtomicReference<>(clock.instant());
@@ -61,11 +61,15 @@ public class NightlyBackups {
         return files.archives(NIGHTLY_PREFIX);
     }
 
+    public ZoneId zone() {
+        return files.zone();
+    }
+
     @Scheduled(cron = "0 0 * * * *")
     public void backUpWhenScheduled() {
         Instant now = clock.instant();
         Instant previous = lastTick.getAndAccumulate(now, (last, candidate) -> candidate.isAfter(last) ? candidate : last);
-        if (NightlyBackupSchedule.dueBetween(previous, now, policy.hour(), ZoneId.systemDefault())) {
+        if (NightlyBackupSchedule.dueBetween(previous, now, policy.hour(), files.zone())) {
             backUp();
         }
     }

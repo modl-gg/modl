@@ -1,5 +1,6 @@
 package gg.modl.backend.database.sql;
 
+import gg.modl.backend.infrastructure.startup.StartRefusedException;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.lang.management.ManagementFactory;
@@ -30,8 +31,17 @@ public final class SqliteNativeLibrary {
         Path folder = parent.resolve(folderName(ProcessHandle.current().pid(), currentStart()));
         createDirectories(folder);
         removeFoldersOfDeadProcesses(parent, folder);
+        requireNativeExecution(folder, MountTable.ofProcess());
         load(folder);
         return folder;
+    }
+
+    static void requireNativeExecution(Path folder, MountTable mounts) {
+        if (mounts.forbidsExecution(folder)) {
+            throw new StartRefusedException("The data directory does not allow executing native libraries: " + folder
+                + " is on a noexec mount. Set MODL_SQLITE_NATIVE_DIR or embedded.database.sqlite-native-dir to a "
+                + "local directory that allows them, or use an external database.");
+        }
     }
 
     static String folderName(long pid, Instant start) {
@@ -54,7 +64,8 @@ public final class SqliteNativeLibrary {
                 throw new IllegalStateException("The SQLite native library could not be loaded");
             }
         } catch (Exception | LinkageError e) {
-            throw loadFailure(folder, e);
+            throw new IllegalStateException("The SQLite native library could not be loaded from " + folder + ": "
+                + e.getMessage(), e);
         } finally {
             if (previous == null) {
                 System.clearProperty(TEMP_DIRECTORY_PROPERTY);
@@ -62,17 +73,6 @@ public final class SqliteNativeLibrary {
                 System.setProperty(TEMP_DIRECTORY_PROPERTY, previous);
             }
         }
-    }
-
-    private static IllegalStateException loadFailure(Path folder, Throwable failure) {
-        boolean extractedFileRefused = Stream.iterate(failure, cause -> cause != null, Throwable::getCause)
-            .anyMatch(cause -> cause instanceof UnsatisfiedLinkError && String.valueOf(cause.getMessage()).contains(folder.toString()));
-        if (extractedFileRefused) {
-            return new IllegalStateException("The data directory does not allow executing native libraries; set "
-                + "MODL_SQLITE_NATIVE_DIR to a local directory that does, or use an external database", failure);
-        }
-        return new IllegalStateException("The SQLite native library could not be loaded from " + folder + ": "
-            + failure.getMessage(), failure);
     }
 
     private static Instant currentStart() {

@@ -42,6 +42,7 @@ public class EvidenceUploadService {
     private static final String PUNISHMENT_NOT_FOUND_MESSAGE = "Punishment not found";
 
     private final EvidenceUploadTokenService tokenService;
+    private final EvidenceUploadAllowance uploadAllowance;
     private final PlayerRepository playerRepository;
     private final InstanceContext instanceContext;
     private final MediaValidationService validationService;
@@ -63,7 +64,7 @@ public class EvidenceUploadService {
 
     public PresignUploadResponse presignUpload(String token, EvidencePresignUploadRequest request) {
         AuthorizedUpload upload = authorize(token);
-        return uploadOrchestrationService.presign(upload.server(),
+        return uploadAllowance.grant(upload.token(), () -> uploadOrchestrationService.presign(upload.server(),
             new UploadOrchestrationService.UploadPresignRequest(
                 MediaCategory.EVIDENCE.uploadType(),
                 request.fileName(),
@@ -71,7 +72,7 @@ public class EvidenceUploadService {
                 request.fileSize(),
                 upload.token().punishmentId(),
                 null
-            ));
+            )));
     }
 
     public UploadResponse confirmUpload(String token, EvidenceConfirmUploadRequest request) {

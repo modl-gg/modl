@@ -23,7 +23,7 @@ final class StatusProtoMapper {
     private static StatusEntry toEntry(StatusFact fact) {
         return StatusEntry.newBuilder()
             .setKey(fact.item().key())
-            .setSection(fact.item().section().title())
+            .setSection(fact.item().section().id())
             .setLabel(fact.item().label())
             .setValue(fact.value())
             .setLevel(toLevel(fact.level()))

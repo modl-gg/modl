@@ -132,8 +132,17 @@ public class WebAuthnService {
         }
     }
 
+    public Optional<String> relyingPartyId() {
+        return relyingPartyIdOf(publicUrls.publicOrigin());
+    }
+
+    static Optional<String> relyingPartyIdOf(HttpOrigin publicOrigin) {
+        return publicOrigin.namesIpAddress() ? Optional.empty() : Optional.of(publicOrigin.host());
+    }
+
     private RelyingParty buildRelyingParty(Server server, HttpOrigin requestOrigin) {
         HttpOrigin publicOrigin = publicUrls.publicOrigin();
+        String relyingPartyId = relyingPartyIdOf(publicOrigin).orElseThrow(AuthFailures::passkeyAddressUnsupported);
         Set<String> origins = new HashSet<>();
         origins.add(publicOrigin.value());
         if (isLocalDevelopmentOrigin(publicOrigin, requestOrigin)) {
@@ -142,7 +151,7 @@ public class WebAuthnService {
 
         return RelyingParty.builder()
             .identity(RelyingPartyIdentity.builder()
-                .id(publicOrigin.host())
+                .id(relyingPartyId)
                 .name(server.getServerName())
                 .build())
             .credentialRepository(new CredentialRepositoryAdapter())

@@ -16,6 +16,9 @@ import gg.modl.backend.realtime.state.RealtimeConnectionRegistry;
 import gg.modl.backend.realtime.state.RealtimeConnectionState;
 import gg.modl.proto.modl.v1.Topic;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import java.io.EOFException;
+import java.io.IOException;
+import java.nio.channels.ClosedChannelException;
 import java.time.Clock;
 import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
@@ -106,6 +109,34 @@ class RealtimeMetricsTest {
 
         assertEquals(2, warnings().size());
         assertEquals(3.0, realtimeEventCount(meterRegistry, "dispatch_overflow"));
+    }
+
+    @Test
+    void aPeerThatIsGoneIsOneInfoLineWithoutAStackTrace() {
+        RealtimeConnectionState state = state();
+
+        metrics.recordTransportError(state, new EOFException());
+        metrics.recordTransportError(state, new IOException(new ClosedChannelException()));
+        metrics.recordTransportSendFailure(state, new IOException(new ClosedChannelException()));
+
+        assertFalse(hasWarning());
+        assertTrue(List.copyOf(appender.list).stream().allMatch(event -> event.getThrowableProxy() == null));
+        assertEquals(2, List.copyOf(appender.list).stream().filter(event -> event.getLevel() == Level.INFO).count());
+        assertEquals(2.0, realtimeEventCount(meterRegistry, "transport_error", "reason", "peer_gone"));
+        assertEquals(1.0, realtimeEventCount(meterRegistry, "send_failure", "topic", "transport", "reason", "peer_gone"));
+    }
+
+    @Test
+    void anUnexpectedTransportFailureIsWarnedWithItsStackTrace() {
+        RealtimeConnectionState state = state();
+
+        metrics.recordTransportError(state, new IllegalStateException("broken transport"));
+        metrics.recordTransportSendFailure(state, new IOException("frame encoder failed"));
+
+        assertEquals(2, warnings().size());
+        assertTrue(warnings().stream().allMatch(event -> event.getThrowableProxy() != null));
+        assertEquals(1.0, realtimeEventCount(meterRegistry, "transport_error", "reason", "unexpected"));
+        assertEquals(1.0, realtimeEventCount(meterRegistry, "send_failure", "topic", "transport", "reason", "unexpected"));
     }
 
     private boolean hasWarning() {

@@ -2,6 +2,7 @@ package gg.modl.backend.appeal.controller;
 
 import gg.modl.backend.appeal.service.AppealService;
 import gg.modl.backend.infrastructure.authorization.RequiresPanelPermission;
+import gg.modl.backend.infrastructure.exception.ResourceNotFoundException;
 import gg.modl.backend.infrastructure.rest.RESTMappingV1;
 import gg.modl.backend.infrastructure.rest.RequestUtil;
 import gg.modl.backend.role.service.PermissionService;
@@ -36,7 +37,7 @@ public class PanelAppealController {
             appealService.getAppealsByPunishment(server, punishmentId));
 
         if (appeals.isEmpty()) {
-            return ResponseEntity.notFound().build();
+            throw new ResourceNotFoundException("No appeals for this punishment");
         }
 
         return ResponseEntity.ok(PanelAppealProtoMapper.toAppealTicketsResponse(appeals));

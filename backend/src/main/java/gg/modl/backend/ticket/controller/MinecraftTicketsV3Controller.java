@@ -160,7 +160,7 @@ public class MinecraftTicketsV3Controller {
         Server server = RequestUtil.getRequestServer(httpRequest);
         Ticket ticket = minecraftTicketService.getMinecraftTicket(server, id).orElse(null);
         if (ticket == null) {
-            return error(HttpStatus.NOT_FOUND, "NOT_FOUND", "Ticket not found");
+            return error(HttpStatus.NOT_FOUND, "NOT_FOUND", MinecraftTicketRefusals.TICKET_NOT_FOUND);
         }
 
         return ResponseEntity.ok(MinecraftTicketProtoMapper.toTicketDetailResponse(
@@ -192,9 +192,9 @@ public class MinecraftTicketsV3Controller {
         );
 
         return switch (result.status()) {
-            case NOT_FOUND -> error(HttpStatus.NOT_FOUND, "NOT_FOUND", "Ticket not found");
-            case ALREADY_LINKED -> error(HttpStatus.CONFLICT, "ALREADY_LINKED",
-                "Ticket is already linked to a Minecraft account");
+            case NOT_FOUND -> error(HttpStatus.NOT_FOUND, "NOT_FOUND", MinecraftTicketRefusals.TICKET_NOT_FOUND);
+            case ALREADY_LINKED -> error(HttpStatus.CONFLICT, MinecraftTicketRefusals.ALREADY_LINKED_CODE,
+                MinecraftTicketRefusals.ALREADY_LINKED);
             case SUCCESS -> ResponseEntity.ok(MinecraftTicketProtoMapper.toClaimTicketSuccess(
                 "Ticket successfully linked to your account",
                 id,

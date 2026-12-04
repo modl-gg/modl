@@ -131,13 +131,23 @@ public class RealtimeMetrics {
     }
 
     public void recordTransportSendFailure(RealtimeConnectionState state, Throwable exception) {
-        incrementTopic("send_failure", TRANSPORT_TOPIC);
-        log.warn("Realtime transport send failed connectionId={}", state.getConnectionId(), exception);
+        RealtimeTransportFailure failure = RealtimeTransportFailure.of(exception);
+        record("send_failure", TRANSPORT_TOPIC, failure.getTag(), UNSET);
+        switch (failure) {
+            case PEER_GONE -> log.debug("Realtime transport send failed, the peer is gone connectionId={} cause={}",
+                state.getConnectionId(), describe(exception));
+            case UNEXPECTED -> log.warn("Realtime transport send failed connectionId={}", state.getConnectionId(), exception);
+        }
     }
 
     public void recordTransportError(RealtimeConnectionState state, Throwable exception) {
-        increment("transport_error");
-        log.warn("Realtime websocket transport error connectionId={}", state.getConnectionId(), exception);
+        RealtimeTransportFailure failure = RealtimeTransportFailure.of(exception);
+        incrementReason("transport_error", failure.getTag());
+        switch (failure) {
+            case PEER_GONE -> log.info("Realtime websocket connection lost connectionId={} serverId={} cause={}",
+                state.getConnectionId(), state.getServerId(), describe(exception));
+            case UNEXPECTED -> log.warn("Realtime websocket transport error connectionId={}", state.getConnectionId(), exception);
+        }
     }
 
     public void recordTimeoutClose(RealtimeConnectionState state) {
@@ -168,6 +178,12 @@ public class RealtimeMetrics {
 
     private void record(String event, String topic, String reason, String phase) {
         meterRegistry.counter(EVENTS_COUNTER, "event", event, "topic", topic, "reason", reason, "phase", phase).increment();
+    }
+
+    private static String describe(Throwable exception) {
+        String message = exception.getMessage();
+        String type = exception.getClass().getSimpleName();
+        return message == null || message.isBlank() ? type : type + ": " + message;
     }
 
     private static String closeReason(CloseStatus status) {

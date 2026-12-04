@@ -4,6 +4,7 @@ import gg.modl.backend.infrastructure.util.IdGenerator;
 import gg.modl.backend.storage.ObjectStorage;
 import gg.modl.backend.storage.StorageNamespace;
 import gg.modl.backend.storage.StorageProperties;
+import gg.modl.backend.storage.StorageUnreachableException;
 import gg.modl.backend.storage.StoredObject;
 import gg.modl.backend.storage.service.StorageOwnerMarker;
 import java.io.ByteArrayInputStream;
@@ -56,6 +57,8 @@ public class S3ConnectionTester {
             return probe(storage);
         } catch (SdkException e) {
             return failure(e);
+        } catch (StorageUnreachableException e) {
+            return unreachable(e);
         } catch (UncheckedIOException e) {
             log.debug("The S3 connection test failed", e);
             return S3ConnectionResult.failed(S3ConnectionResult.FAILED, "The S3 connection test failed");
@@ -90,12 +93,16 @@ public class S3ConnectionTester {
             return classify(refused);
         }
         if (e instanceof SdkClientException) {
-            log.debug("The S3 endpoint could not be reached", e);
-            return S3ConnectionResult.failed(S3ConnectionResult.UNREACHABLE,
-                "The S3 endpoint could not be reached; check the endpoint address and that this server can connect to it");
+            return unreachable(e);
         }
         log.debug("The S3 connection test failed", e);
         return S3ConnectionResult.failed(S3ConnectionResult.FAILED, "The S3 connection test failed");
+    }
+
+    private static S3ConnectionResult unreachable(RuntimeException e) {
+        log.debug("The S3 endpoint could not be reached", e);
+        return S3ConnectionResult.failed(S3ConnectionResult.UNREACHABLE,
+            "The S3 endpoint could not be reached; check the endpoint address and that this server can connect to it");
     }
 
     private static boolean returnsProbe(ObjectStorage storage, String key) {

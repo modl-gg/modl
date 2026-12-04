@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -23,6 +24,7 @@ import gg.modl.backend.ticket.dto.request.CreateTicketRequest;
 import gg.modl.backend.ticket.dto.request.MinecraftCreateTicketRequest;
 import gg.modl.backend.ticket.dto.request.SubmitTicketFormRequest;
 import gg.modl.backend.webhook.WebhookEvent;
+import gg.modl.proto.modl.v1.PanelResource;
 import gg.modl.proto.modl.v1.SyncStaffNotification;
 import java.nio.file.Path;
 import java.util.List;
@@ -48,7 +50,7 @@ class TicketOpenedAnnouncerTest {
             SyncStaffNotification notice = pushedNotice(harness);
             assertThat(notice.getId()).isEqualTo("ticket_" + created.getId());
             assertThat(notice.getType()).isEqualTo("TICKET_CREATED");
-            assertThat(notice.getMessage()).isEqualTo("Alex: reported Steve on survival (Gameplay)");
+            assertThat(notice.getMessage()).isEqualTo("Alex on survival: reported Steve (Gameplay)");
             assertThat(notice.getData().getFieldsMap().get("ticketType").getStringValue()).isEqualTo("player");
             assertThat(notice.getData().getFieldsMap().get("reportedPlayer").getStringValue()).isEqualTo("Steve");
             assertThat(notice.getData().getFieldsMap().get("firstReplyContent").getStringValue()).isEqualTo("flying around spawn");
@@ -84,7 +86,7 @@ class TicketOpenedAnnouncerTest {
             verify(harness.webhooks(), times(1)).publish(eq(WebhookEvent.NEW_TICKETS), any());
             SyncStaffNotification notice = pushedNotice(harness);
             assertThat(notice.getId()).isEqualTo("ticket_" + unfinished.getId());
-            assertThat(notice.getMessage()).isEqualTo("Alex: created " + unfinished.getId() + " on survival");
+            assertThat(notice.getMessage()).isEqualTo("Alex on survival: created " + unfinished.getId());
         }
     }
 
@@ -112,7 +114,27 @@ class TicketOpenedAnnouncerTest {
                 "Application", null, Map.of(), List.of(), null, null, null), false);
 
             verify(harness.webhooks(), times(1)).publish(eq(WebhookEvent.NEW_TICKETS), any());
-            verifyNoInteractions(harness.realtime());
+            verify(harness.realtime(), never()).pushStaffNotifications(any(), any());
+            verify(harness.realtime(), times(1)).invalidatePanel(server, PanelResource.PANEL_RESOURCE_TICKETS, "STAFF-1");
+        }
+    }
+
+    @SqlContractTest
+    void everyOpeningRefreshesThePanelTicketViewsOnce(DialectTarget target) {
+        try (TicketHarness harness = start(target)) {
+            String inGame = harness.minecraftService().createMinecraftTicket(server, gameplayReport()).getId();
+            String fromPanel = harness.ticketService().createTicket(server, panelTicket("Help")).id();
+            String unfinished = harness.minecraftService().createUnfinishedMinecraftTicket(server, new MinecraftCreateTicketRequest(
+                REPORTER, "Alex", "support", null, null, null, null, null, null, null, "survival", null, null)).getId();
+            verify(harness.realtime(), never()).invalidatePanel(server, PanelResource.PANEL_RESOURCE_TICKETS, unfinished);
+
+            harness.ticketService().submitTicketForm(server, unfinished, new SubmitTicketFormRequest(
+                "Lost items", null, Map.of("details", "my chest is gone"), List.of(), null, null, null), false);
+
+            for (String id : List.of(inGame, fromPanel, unfinished)) {
+                verify(harness.realtime(), times(1)).invalidatePanel(server, PanelResource.PANEL_RESOURCE_TICKETS, id);
+            }
+            verify(harness.realtime(), times(3)).invalidatePanel(eq(server), any(), any());
         }
     }
 

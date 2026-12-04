@@ -147,6 +147,25 @@ class PanelRoleApiTest {
     }
 
     @Test
+    void aRoleWithAPermissionNobodyCanGrantOrAnUnknownPermissionIsRefused() throws Exception {
+        var superAdminOnly = api.panelPost("/v1/panel/roles", Map.of(
+            "name", "Rollback Try " + System.currentTimeMillis(),
+            "description", "",
+            "permissions", List.of("admin.audit.rollback")
+        ));
+        JsonHelper.assertStatus(superAdminOnly, 403);
+        assertEquals("PERMISSION_DENIED", JsonHelper.parseObject(superAdminOnly.body()).get("code").getAsString());
+
+        var unknown = api.panelPost("/v1/panel/roles", Map.of(
+            "name", "Unknown Try " + System.currentTimeMillis(),
+            "description", "",
+            "permissions", List.of("ticket.reply.al")
+        ));
+        JsonHelper.assertStatus(unknown, 400);
+        assertEquals("INVALID_ARGUMENT", JsonHelper.parseObject(unknown.body()).get("code").getAsString());
+    }
+
+    @Test
     void aMissingRoleAnswersNotFoundWithAMachineCode() throws Exception {
         String path = "/v1/panel/roles/custom-missing-role";
         Map<String, Object> body = Map.of("name", "Missing " + System.currentTimeMillis(), "permissions", List.of());

@@ -1,6 +1,7 @@
 package gg.modl.backend.infrastructure.rest;
 
 import gg.modl.backend.auth.session.AuthSessionData;
+import gg.modl.backend.instance.MinecraftCredential;
 import gg.modl.backend.server.data.Server;
 import jakarta.servlet.http.HttpServletRequest;
 import org.jspecify.annotations.Nullable;
@@ -37,5 +38,11 @@ public final class RequestUtil {
 
     public static String requireSessionEmail(HttpServletRequest request) {
         return requireSession(request).getEmail();
+    }
+
+    public static MinecraftCredential getMinecraftCredential(HttpServletRequest request) {
+        return request.getAttribute(RequestAttribute.MINECRAFT_CREDENTIAL) instanceof MinecraftCredential presented
+            ? presented
+            : MinecraftCredential.instanceKey();
     }
 }

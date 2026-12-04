@@ -4,6 +4,7 @@ import gg.modl.backend.database.EntityIds;
 import gg.modl.backend.database.JsonColumns;
 import gg.modl.backend.database.UnitOfWork;
 import gg.modl.backend.homepage.data.HomepageCard;
+import gg.modl.backend.homepage.data.HomepageCardAction;
 import gg.modl.backend.homepage.repository.HomepageCardRepository;
 import gg.modl.backend.knowledgebase.data.KnowledgebaseArticle;
 import gg.modl.backend.knowledgebase.data.KnowledgebaseCategory;
@@ -577,9 +578,9 @@ public class ServerProvisioningService {
                 .build()
         );
 
-        for (HomepageCard card : cards) {
-            homepageCardRepository.insert(card);
-        }
+        cards.stream()
+            .filter(card -> card.getCategoryId() != null || HomepageCardAction.ofStored(card.getActionType()) != HomepageCardAction.CATEGORY)
+            .forEach(homepageCardRepository::insert);
     }
 
 }

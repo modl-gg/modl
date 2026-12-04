@@ -46,6 +46,7 @@ public class MinecraftStartupService {
         result.put("panelUrl", publicUrls.panel());
         result.put("timestamp", now.toString());
         result.put("serverInstanceId", serverInstanceId);
+        result.put("serverKeyName", credential.keyName());
         result.put("realtimeEnabled", realtimeProperties.isEnabled());
         result.put("realtimeUrl", DERIVED_REALTIME_URL);
         result.put("realtimeProtocolVersion", realtimeProperties.getProtocolVersion());

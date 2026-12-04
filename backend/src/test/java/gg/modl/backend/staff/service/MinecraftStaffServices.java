@@ -23,7 +23,7 @@ final class MinecraftStaffServices {
                                           PermissionService permissions, Clock clock) {
         UnitOfWork unitOfWork = new ImmediateUnitOfWork();
         StaffChanges changes = mock(StaffChanges.class);
-        MinecraftAccountAssignments assignments = new MinecraftAccountAssignments(staff, new OwnerStaffRecords(staff, clock),
+        MinecraftAccountAssignments assignments = new MinecraftAccountAssignments(staff, new OwnerStaffRecords(staff, changes, clock),
             mock(LoginLinkRevocation.class), changes, mock(PanelActionAuditor.class), clock);
         return new MinecraftStaffService(staff, players, punishments, mock(PlayerService.class), permissions,
             mock(RoleAuthorization.class), mock(StaffService.class), mock(RankLocks.class), assignments, unitOfWork, clock);

@@ -14,6 +14,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import gg.modl.backend.storage.ObjectStorage;
 import gg.modl.backend.storage.ServedObject;
 import gg.modl.backend.storage.StorageType;
+import gg.modl.backend.storage.StorageUnreachableException;
 import gg.modl.backend.storage.StoredObjectRoute;
 import gg.modl.backend.storage.UploadTarget;
 import gg.modl.backend.storage.backend.SwitchableObjectStorage;
@@ -33,6 +34,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import software.amazon.awssdk.core.exception.SdkClientException;
 
 class ObjectStorageControllerTest {
     private static final String IMAGE_KEY = "modl_instance/evidence/PUN-1/abc-shot.png";
@@ -75,6 +77,19 @@ class ObjectStorageControllerTest {
             .andExpect(status().isFound())
             .andExpect(header().string("Location", "https://cdn.example.com/modl/" + IMAGE_KEY))
             .andExpect(header().string("Cache-Control", "private"));
+    }
+
+    @Test
+    void aFileStillInLocalStorageIsServedWhileTheBucketItMovesToDoesNotAnswer() throws Exception {
+        storage.write(IMAGE_KEY, new ByteArrayInputStream("png".getBytes(StandardCharsets.UTF_8)), 3, "image/png");
+        ObjectStorage bucket = mock(ObjectStorage.class);
+        when(bucket.stat(any())).thenThrow(new StorageUnreachableException("The S3 endpoint could not be reached: Connect timed out",
+            SdkClientException.create("Connect timed out")));
+
+        mockMvc(SwitchableStorageFixtures.moving(StorageType.LOCAL, storage, StorageType.S3, bucket))
+            .perform(get(StoredObjectRoute.of(IMAGE_KEY)))
+            .andExpect(status().isOk())
+            .andExpect(header().string("Content-Type", "image/png"));
     }
 
     @Test

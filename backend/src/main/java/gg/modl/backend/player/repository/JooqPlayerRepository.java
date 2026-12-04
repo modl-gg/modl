@@ -23,6 +23,7 @@ import gg.modl.backend.player.data.Player;
 import gg.modl.backend.player.data.PlayerSessions;
 import gg.modl.backend.player.data.UsernameEntry;
 import gg.modl.backend.player.data.punishment.ResolvedCategory;
+import gg.modl.backend.ticket.config.NotificationExpiry;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -63,13 +64,13 @@ public class JooqPlayerRepository implements PlayerRepository {
     private final PlayerLinkRows links;
 
     public JooqPlayerRepository(DSLContext dsl, UnitOfWork unitOfWork, InsertIfAbsent insertIfAbsent, Upserts upserts,
-                                ChildRows childRows, JsonColumns json, Clock clock) {
+                                ChildRows childRows, JsonColumns json, NotificationExpiry notificationExpiry, Clock clock) {
         this.dsl = dsl;
         this.unitOfWork = unitOfWork;
         this.insertIfAbsent = insertIfAbsent;
         this.json = json;
         this.clock = clock;
-        this.reader = new PlayerReader(dsl, json);
+        this.reader = new PlayerReader(dsl, json, PlayerNotificationRows.expiring(notificationExpiry), clock);
         this.writer = new PlayerWriter(insertIfAbsent, upserts, childRows);
         this.sightings = new PlayerSightings(dsl, upserts, writer);
         this.links = new PlayerLinkRows(dsl, insertIfAbsent, writer);
@@ -258,8 +259,7 @@ public class JooqPlayerRepository implements PlayerRepository {
             TextLimits.require(PLAYER_NOTIFICATIONS.PLAYER_ID, playerId),
             TextLimits.require(PLAYER_NOTIFICATIONS.ID, id),
             json.write(notification.payload()),
-            notification.createdAt(),
-            notification.expiresAt());
+            notification.createdAt());
         unitOfWork.write(() -> insertIfAbsent.onPrimaryKey(PLAYER_NOTIFICATIONS).insert(row));
     }
 
@@ -276,8 +276,8 @@ public class JooqPlayerRepository implements PlayerRepository {
     }
 
     @Override
-    public Map<String, List<PlayerNotification>> findNotifications(Collection<String> playerIds, Instant now) {
-        return reader.notifications(playerIds, now);
+    public Map<String, List<PlayerNotification>> findNotifications(Collection<String> playerIds) {
+        return reader.notifications(playerIds);
     }
 
     @Override
@@ -472,7 +472,7 @@ public class JooqPlayerRepository implements PlayerRepository {
     }
 
     private List<Player> assemble(List<PlayersRecord> headers, PlayerParts... parts) {
-        return reader.assemble(headers, clock.instant(), parts);
+        return reader.assemble(headers, parts);
     }
 
     private static ActiveCounts countsOf(ResolvedCategory category, int count) {

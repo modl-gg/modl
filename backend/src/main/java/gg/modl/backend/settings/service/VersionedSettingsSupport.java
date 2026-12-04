@@ -52,6 +52,10 @@ public final class VersionedSettingsSupport<T> {
         return envelope(documentService.updateExpecting(type, expectedVersion, overReadable(change)));
     }
 
+    public VersionedSettings<T> revise(Server server, long expectedVersion, UnaryOperator<Map<String, Object>> change) {
+        return envelope(documentService.reviseExpecting(type, expectedVersion, overReadable(change)));
+    }
+
     public SettingsWrite<T> change(Server server, long expectedVersion, UnaryOperator<Map<String, Object>> change) {
         AtomicReference<T> before = new AtomicReference<>();
         VersionedSettings<T> after = update(server, expectedVersion, current -> {

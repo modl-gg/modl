@@ -14,10 +14,10 @@ import gg.modl.backend.player.dto.response.PunishmentPreviewView;
 import gg.modl.backend.player.dto.response.PunishmentView;
 import gg.modl.backend.player.service.MinecraftPunishmentActions;
 import gg.modl.backend.player.service.PunishmentLifecycleService;
-import gg.modl.backend.player.service.PunishmentMutationService;
 import gg.modl.backend.player.service.PunishmentQueryService.PunishmentOperationResult;
 import gg.modl.backend.player.service.PunishmentQueryService.PunishmentOperationStatus;
 import gg.modl.backend.player.service.PunishmentQueryService;
+import gg.modl.backend.player.service.StatWipeAcknowledgements;
 import gg.modl.backend.role.service.MinecraftIssuer;
 import gg.modl.backend.server.data.Server;
 import gg.modl.proto.modl.v1.AddPunishmentEvidenceRequest;
@@ -69,7 +69,7 @@ public class MinecraftPunishmentV3Controller {
     private static final String PUNISHMENT_NOT_FOUND = "Punishment not found";
 
     private final PunishmentLifecycleService punishmentLifecycleService;
-    private final PunishmentMutationService punishmentMutationService;
+    private final StatWipeAcknowledgements statWipeAcknowledgements;
     private final PunishmentQueryService punishmentQueryService;
     private final MinecraftPunishmentActions punishmentActions;
 
@@ -190,7 +190,8 @@ public class MinecraftPunishmentV3Controller {
         HttpServletRequest httpRequest
     ) {
         Server server = RequestUtil.getRequestServer(httpRequest);
-        PunishmentOperationResult result = punishmentMutationService.acknowledgeStatWipe(server, punishmentId)
+        PunishmentOperationResult result = statWipeAcknowledgements.acknowledge(server, punishmentId,
+                RequestUtil.getMinecraftCredential(httpRequest), request.hasServerName() ? request.getServerName() : null)
             .requireApplicable();
 
         return ResponseEntity.ok(StatWipeAcknowledgeResponse.newBuilder()

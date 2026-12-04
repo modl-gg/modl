@@ -1,6 +1,7 @@
 package gg.modl.backend.player;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -10,19 +11,26 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import gg.modl.backend.infrastructure.exception.ResourceNotFoundException;
+import gg.modl.backend.log.service.AuditActor;
 import gg.modl.backend.player.data.NoteEntry;
 import gg.modl.backend.player.data.Player;
 import gg.modl.backend.player.data.PlayerNoteKind;
 import gg.modl.backend.player.repository.PlayerParts;
 import gg.modl.backend.player.repository.PlayerRepository;
+import gg.modl.backend.player.service.IssuerNameResolver;
 import gg.modl.backend.player.service.PlayerStatusCalculator;
 import gg.modl.backend.player.service.PunishmentQueryService;
 import gg.modl.backend.realtime.publish.RealtimeEventPublisher;
 import gg.modl.backend.server.data.Server;
+import gg.modl.backend.staff.repository.StaffRepository;
 import gg.modl.backend.support.MutableClock;
 import gg.modl.proto.modl.v1.PanelResource;
 import java.time.Instant;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -50,14 +58,61 @@ class PlayerServicePersistenceTest {
     private PunishmentQueryService punishmentQueryService;
 
     @Mock
+    private StaffRepository staffRepository;
+
+    @Mock
     private Server server;
 
     private PlayerService playerService;
 
     @BeforeEach
     void setUp() {
-        playerService = new PlayerService(
-            playerRepository, statusCalculator, realtimePublisher, punishmentQueryService, new MutableClock(NOW));
+        playerService = new PlayerService(playerRepository, statusCalculator, realtimePublisher, punishmentQueryService,
+            new IssuerNameResolver(staffRepository), new MutableClock(NOW));
+    }
+
+    @Test
+    void playerDetailsNameEachNoteIssuerByTheirCurrentStaffUsername() {
+        Player player = Player.builder()
+            .id("player-id")
+            .minecraftUuid(PLAYER_UUID)
+            .notes(List.of(
+                note("in-game", null, "staff-1", PlayerNoteKind.WARNING),
+                note("console", "Console", null, PlayerNoteKind.WARNING),
+                note("renamed", "OldName", "staff-1", PlayerNoteKind.NOTE),
+                note("removed", "Departed", "staff-gone", PlayerNoteKind.NOTE),
+                note("removed-unnamed", null, "staff-gone-unnamed", PlayerNoteKind.WARNING),
+                note("unattributed", null, null, PlayerNoteKind.NOTE)))
+            .build();
+        when(playerRepository.findByMinecraftUuid(PLAYER_UUID.toString(), PlayerParts.values()))
+            .thenReturn(Optional.of(player));
+        when(statusCalculator.calculateStatus(server, player.getPunishments()))
+            .thenReturn(new PlayerStatusCalculator.PlayerStatus("low", "low", 0, 0));
+        when(staffRepository.findUsernamesByIds(Set.of("staff-1", "staff-gone", "staff-gone-unnamed")))
+            .thenReturn(Map.of("staff-1", "Admin"));
+
+        Map<String, String> issuers = new HashMap<>();
+        playerService.getPlayerDetails(server, PLAYER_UUID).notes()
+            .forEach(note -> issuers.put(note.getId(), note.getIssuerName()));
+
+        assertEquals("Admin", issuers.get("in-game"));
+        assertEquals("Console", issuers.get("console"));
+        assertEquals("Admin", issuers.get("renamed"));
+        assertEquals("Departed", issuers.get("removed"));
+        assertEquals(AuditActor.UNKNOWN_STAFF, issuers.get("removed-unnamed"));
+        assertNull(issuers.get("unattributed"));
+        assertNull(player.getNotes().getFirst().getIssuerName());
+    }
+
+    private static NoteEntry note(String id, String issuerName, String issuerId, PlayerNoteKind kind) {
+        return NoteEntry.builder()
+            .id(id)
+            .text(id)
+            .date(NOW)
+            .issuerName(issuerName)
+            .issuerId(issuerId)
+            .kind(kind)
+            .build();
     }
 
     @Test

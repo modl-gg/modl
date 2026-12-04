@@ -29,7 +29,7 @@ public class UpgradeBackups {
         this.backup = backup;
         this.source = source;
         this.directory = dataDirectory.backups();
-        this.series = new BackupSeries(new BackupFiles(directory, clock), BackupDiskSpace.SYSTEM, PREFIX, KEEP);
+        this.series = new BackupSeries(BackupFiles.inServerTime(directory, clock), BackupDiskSpace.SYSTEM, PREFIX, KEEP);
     }
 
     public UpgradeBackup write(String fromVersion, String toVersion) throws IOException {

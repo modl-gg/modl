@@ -2,3 +2,5 @@ org.springframework.boot.EnvironmentPostProcessor=\
 gg.modl.backend.infrastructure.config.BlankModlVariableFilter,\
 gg.modl.backend.tunnel.TunnelEnvironment,\
 gg.modl.backend.infrastructure.config.TrustedProxyHeadersPostProcessor
+org.springframework.boot.diagnostics.FailureAnalyzer=\
+gg.modl.backend.infrastructure.startup.StartRefusalFailureAnalyzer

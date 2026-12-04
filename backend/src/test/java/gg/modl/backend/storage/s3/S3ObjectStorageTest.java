@@ -2,6 +2,7 @@ package gg.modl.backend.storage.s3;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
@@ -11,13 +12,19 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import gg.modl.backend.infrastructure.logging.OperatorNotice;
+import gg.modl.backend.infrastructure.util.FailureDescriptions;
 import gg.modl.backend.storage.ListedObject;
 import gg.modl.backend.storage.OwnershipMarker;
+import gg.modl.backend.storage.StorageUnreachableException;
 import gg.modl.backend.storage.StoredObjectExistsException;
 import gg.modl.backend.storage.UploadTarget;
 import java.io.ByteArrayInputStream;
+import java.net.ConnectException;
+import java.net.SocketTimeoutException;
 import java.net.URI;
+import java.net.UnknownHostException;
 import java.time.Clock;
+import java.util.Iterator;
 import java.util.List;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
@@ -27,25 +34,32 @@ import org.mockito.ArgumentCaptor;
 import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
 import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
 import software.amazon.awssdk.awscore.exception.AwsErrorDetails;
+import software.amazon.awssdk.core.SdkPlugin;
+import software.amazon.awssdk.core.exception.ApiCallTimeoutException;
 import software.amazon.awssdk.core.exception.SdkClientException;
 import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.S3Configuration;
+import software.amazon.awssdk.services.s3.S3ServiceClientConfiguration;
 import software.amazon.awssdk.services.s3.model.BucketVersioningStatus;
 import software.amazon.awssdk.services.s3.model.DeleteObjectsRequest;
 import software.amazon.awssdk.services.s3.model.DeleteObjectsResponse;
 import software.amazon.awssdk.services.s3.model.GetBucketVersioningRequest;
 import software.amazon.awssdk.services.s3.model.GetBucketVersioningResponse;
+import software.amazon.awssdk.services.s3.model.HeadObjectRequest;
+import software.amazon.awssdk.services.s3.model.HeadObjectResponse;
 import software.amazon.awssdk.services.s3.model.ListObjectVersionsRequest;
 import software.amazon.awssdk.services.s3.model.ListObjectVersionsResponse;
 import software.amazon.awssdk.services.s3.model.ListObjectsV2Request;
+import software.amazon.awssdk.services.s3.model.ListObjectsV2Response;
 import software.amazon.awssdk.services.s3.model.NoSuchBucketException;
 import software.amazon.awssdk.services.s3.model.ObjectIdentifier;
 import software.amazon.awssdk.services.s3.model.ObjectVersion;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 import software.amazon.awssdk.services.s3.model.S3Error;
 import software.amazon.awssdk.services.s3.model.S3Exception;
+import software.amazon.awssdk.services.s3.model.S3Object;
 import software.amazon.awssdk.services.s3.paginators.ListObjectsV2Iterable;
 import software.amazon.awssdk.services.s3.presigner.S3Presigner;
 
@@ -95,6 +109,80 @@ class S3ObjectStorageTest {
     }
 
     @Test
+    void aStreamedWriteIsSentOnceBecauseItsBodyCannotBeReadAgain() {
+        storage.write("modl_instance/bulk/a.bin", new ByteArrayInputStream(new byte[] {1}), 1, "application/octet-stream");
+
+        ArgumentCaptor<PutObjectRequest> request = ArgumentCaptor.forClass(PutObjectRequest.class);
+        verify(client).putObject(request.capture(), any(RequestBody.class));
+        List<SdkPlugin> plugins = request.getValue().overrideConfiguration().orElseThrow().plugins();
+        assertThat(plugins).containsExactly(S3ObjectStorage.SINGLE_ATTEMPT);
+        S3ServiceClientConfiguration.Builder configuration = S3ServiceClientConfiguration.builder();
+        plugins.getFirst().configureClient(configuration);
+        assertThat(configuration.overrideConfiguration().retryStrategy().orElseThrow().maxAttempts()).isEqualTo(1);
+    }
+
+    @Test
+    void aWriteThatTimesOutNamesTheEndpointAndTheTimeout() {
+        when(client.putObject(any(PutObjectRequest.class), any(RequestBody.class))).thenThrow(SdkClientException.builder()
+            .message("Unable to execute HTTP request: Read timed out")
+            .cause(new SocketTimeoutException("Read timed out"))
+            .build());
+
+        assertThatThrownBy(() -> storage.write("modl_instance/bulk/a.bin", new ByteArrayInputStream(new byte[] {1}), 1, "image/png"))
+            .isInstanceOf(StorageUnreachableException.class)
+            .hasMessage("The S3 endpoint could not be reached: Read timed out");
+    }
+
+    @Test
+    void anUnknownHostIsNamedAsSuchInsteadOfOnlyByItsName() {
+        when(client.headObject(any(HeadObjectRequest.class))).thenThrow(SdkClientException.builder()
+            .message("Unable to execute HTTP request: minio")
+            .cause(new UnknownHostException("minio"))
+            .build());
+
+        assertThatThrownBy(() -> storage.stat("modl_instance/bulk/a.bin"))
+            .isInstanceOf(StorageUnreachableException.class)
+            .hasMessage("The S3 endpoint could not be reached: unknown host minio");
+        assertThat(FailureDescriptions.describe(new RuntimeException("wrapper",
+            catchThrowable(() -> storage.stat("modl_instance/bulk/a.bin")))))
+            .isEqualTo("The S3 endpoint could not be reached: unknown host minio");
+    }
+
+    @Test
+    void aStatWithoutAnAnswerInTimeSaysSo() {
+        when(client.headObject(any(HeadObjectRequest.class))).thenThrow(ApiCallTimeoutException.create(5000));
+
+        assertThatThrownBy(() -> storage.stat("modl_instance/bulk/a.bin"))
+            .isInstanceOf(StorageUnreachableException.class)
+            .hasMessage("The S3 endpoint could not be reached: it did not answer in time");
+    }
+
+    @Test
+    void aListingThatLosesTheEndpointMidwayFailsAsUnreachable() {
+        when(client.listObjectsV2Paginator(any(ListObjectsV2Request.class)))
+            .thenAnswer(invocation -> new ListObjectsV2Iterable(client, invocation.getArgument(0)));
+        when(client.listObjectsV2(any(ListObjectsV2Request.class)))
+            .thenReturn(ListObjectsV2Response.builder()
+                .contents(S3Object.builder().key("modl_instance/bulk/a.bin").size(1L).build())
+                .isTruncated(true)
+                .nextContinuationToken("next")
+                .build())
+            .thenThrow(SdkClientException.builder()
+                .message("Unable to execute HTTP request: Connection refused")
+                .cause(new ConnectException("Connection refused"))
+                .build());
+
+        try (Stream<ListedObject> listed = storage.list("modl_instance/")) {
+            Iterator<ListedObject> objects = listed.iterator();
+
+            assertThat(objects.next().key()).isEqualTo("modl_instance/bulk/a.bin");
+            assertThatThrownBy(objects::hasNext)
+                .isInstanceOf(StorageUnreachableException.class)
+                .hasMessage("The S3 endpoint could not be reached: Connection refused");
+        }
+    }
+
+    @Test
     void theOwnershipMarkerIsCreateOnlyAndAnExistingMarkerIsNotReplaced() {
         assertThat(storage.createOwnershipMarker("modl_instance", "owner")).isTrue();
         when(client.putObject(any(PutObjectRequest.class), any(RequestBody.class)))
@@ -121,6 +209,18 @@ class S3ObjectStorageTest {
         assertThat(requests.getAllValues().get(0).delete().objects()).hasSize(1000).allMatch(identifier -> identifier.versionId() == null);
         assertThat(requests.getAllValues().get(1).delete().objects()).hasSize(1);
         verify(client, never()).listObjectVersions(any(ListObjectVersionsRequest.class));
+    }
+
+    @Test
+    void aStatWaitsAtMostItsTimeoutForTheBucket() {
+        when(client.headObject(any(HeadObjectRequest.class))).thenReturn(HeadObjectResponse.builder().contentLength(1L).build());
+
+        assertThat(storage.stat("modl_instance/icons_panel/a.png")).isPresent();
+
+        ArgumentCaptor<HeadObjectRequest> request = ArgumentCaptor.forClass(HeadObjectRequest.class);
+        verify(client).headObject(request.capture());
+        assertThat(request.getValue().overrideConfiguration()).hasValueSatisfying(
+            config -> assertThat(config.apiCallTimeout()).contains(S3ObjectStorage.STAT_TIMEOUT));
     }
 
     @Test

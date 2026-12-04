@@ -7,7 +7,6 @@ import static gg.modl.backend.database.jooq.Tables.MINECRAFT_LINK_CODES;
 import static gg.modl.backend.database.jooq.Tables.PANEL_LOGIN_TOKENS;
 import static gg.modl.backend.database.jooq.Tables.PANEL_SESSIONS;
 import static gg.modl.backend.database.jooq.Tables.PASSWORD_RESET_TOKENS;
-import static gg.modl.backend.database.jooq.Tables.PLAYER_NOTIFICATIONS;
 import static gg.modl.backend.database.jooq.Tables.TICKET_VERIFICATIONS;
 import static gg.modl.backend.database.jooq.Tables.WEBAUTHN_CHALLENGES;
 
@@ -59,10 +58,5 @@ public class ExpiringRowsConfiguration {
     @Bean
     ExpiringRows expiringEvidenceUploadTokens() {
         return new ExpiringRows(EVIDENCE_UPLOAD_TOKENS, EVIDENCE_UPLOAD_TOKENS.EXPIRES_AT);
-    }
-
-    @Bean
-    ExpiringRows expiringPlayerNotifications() {
-        return new ExpiringRows(PLAYER_NOTIFICATIONS, PLAYER_NOTIFICATIONS.EXPIRES_AT);
     }
 }

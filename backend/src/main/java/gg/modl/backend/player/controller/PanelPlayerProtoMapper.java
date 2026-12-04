@@ -23,6 +23,7 @@ import gg.modl.backend.player.dto.request.CreateEvidenceRequest;
 import gg.modl.backend.player.dto.request.CreateNoteRequest;
 import gg.modl.backend.player.dto.request.CreatePunishmentRequest;
 import gg.modl.backend.player.dto.request.ModifyPunishmentTicketsRequest;
+import gg.modl.backend.player.dto.request.ReportReplyRequest;
 import gg.modl.backend.player.dto.response.PunishmentResponse;
 import gg.modl.backend.player.dto.response.LinkedBanView;
 import gg.modl.backend.player.service.PunishmentIssuer;
@@ -36,12 +37,14 @@ import gg.modl.proto.modl.v1.PanelFindAndLinkAccountsResponse;
 import gg.modl.proto.modl.v1.PanelLinkedAccountsResponse;
 import gg.modl.proto.modl.v1.PanelLinkedBanEntry;
 import gg.modl.proto.modl.v1.PanelLinkedBansResponse;
+import gg.modl.proto.modl.v1.PanelReportReply;
 import gg.modl.proto.modl.v1.PlayerReplaysResponse;
 import gg.modl.proto.modl.v1.PlayerSearchResultsResponse;
 import gg.modl.proto.modl.v1.PunishmentSearchResultsResponse;
 import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
+import org.jspecify.annotations.Nullable;
 
 final class PanelPlayerProtoMapper {
 
@@ -107,7 +110,8 @@ final class PanelPlayerProtoMapper {
             .setIssuerName(nullToEmpty(punishment.issuerName()))
             .setIsAppealable(punishment.isAppealable())
             .setActive(punishment.active())
-            .setUnstarted(punishment.unstarted());
+            .setUnstarted(punishment.unstarted())
+            .setSilent(punishment.silent());
 
         if (punishment.issued() != null) {
             builder.setIssued(punishment.issued().toEpochMilli());
@@ -232,6 +236,16 @@ final class PanelPlayerProtoMapper {
             request.hasReason() ? request.getReason() : null,
             request.hasDuration() ? request.getDuration() : null
         );
+    }
+
+    @Nullable
+    static ReportReplyRequest reportReplyOf(PanelCreatePunishmentRequest request, PunishmentIssuer issuer) {
+        if (!request.hasReportReply()) {
+            return null;
+        }
+        PanelReportReply reportReply = request.getReportReply();
+        return new ReportReplyRequest(reportReply.getTicketId(),
+            PanelTicketProtoMapper.fromAddReplyRequest(reportReply.getReply(), issuer.name()));
     }
 
     static AddModificationRequest fromAddModification(PanelAddModificationRequest request, PunishmentIssuer issuer) {

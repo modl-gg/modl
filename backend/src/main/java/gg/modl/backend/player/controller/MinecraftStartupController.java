@@ -2,7 +2,7 @@ package gg.modl.backend.player.controller;
 
 import gg.modl.backend.infrastructure.authorization.MemberAccessible;
 import gg.modl.backend.infrastructure.rest.RESTMappingV2;
-import gg.modl.backend.infrastructure.rest.RequestAttribute;
+import gg.modl.backend.infrastructure.rest.RequestUtil;
 import gg.modl.backend.instance.MinecraftCredential;
 import gg.modl.backend.network.NetworkRolePolicy;
 import gg.modl.backend.player.service.MinecraftStartupService;
@@ -28,9 +28,7 @@ public class MinecraftStartupController {
     public ResponseEntity<Map<String, Object>> startup(@RequestBody(required = false) @Nullable StartupRequest body,
                                                        HttpServletRequest httpRequest) {
         StartupRequest request = body == null ? StartupRequest.EMPTY : body;
-        MinecraftCredential credential = httpRequest.getAttribute(RequestAttribute.MINECRAFT_CREDENTIAL) instanceof MinecraftCredential presented
-            ? presented
-            : MinecraftCredential.instanceKey();
+        MinecraftCredential credential = RequestUtil.getMinecraftCredential(httpRequest);
         return ResponseEntity.ok(minecraftStartupService.handleStartup(credential, ServerStartupReport.of(
             request.pluginVersion(), request.platformType(), request.serverVersion(), NetworkRolePolicy.requestedRole(request.serverRole()),
             credential.keyName())));

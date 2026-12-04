@@ -59,7 +59,6 @@ public class PublicTicketController {
         Server server = RequestUtil.getRequestServer(request);
 
         TicketResponse ticket = ticketService.createTicket(server, PublicTicketProtoMapper.fromPublicCreateTicketRequest(createRequest));
-        realtimeEventPublisher.invalidatePanel(server, PanelResource.PANEL_RESOURCE_TICKETS, ticket.id());
         return ResponseEntity.status(HttpStatus.CREATED)
             .body(PublicTicketProtoMapper.toCreateTicketResponse(ticket, "Ticket created successfully"));
     }
@@ -136,7 +135,6 @@ public class PublicTicketController {
         AccessGrant grant = requireAccess(server, id, ticketToken);
         TicketResponse ticketResp = ticketService.submitTicketForm(
             server, id, PublicTicketProtoMapper.fromSubmitTicketFormRequest(submitRequest), grant.emailVerified());
-        realtimeEventPublisher.invalidatePanel(server, PanelResource.PANEL_RESOURCE_TICKETS, id);
         return ResponseEntity.ok(PublicTicketProtoMapper.toSubmitResponse(ticketResp));
     }
 

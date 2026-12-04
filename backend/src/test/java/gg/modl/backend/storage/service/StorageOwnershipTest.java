@@ -2,15 +2,22 @@ package gg.modl.backend.storage.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import gg.modl.backend.infrastructure.logging.OperatorNotice;
 import gg.modl.backend.instance.InstanceSecretsService;
 import gg.modl.backend.storage.ListedObject;
 import gg.modl.backend.storage.ObjectStorage;
 import gg.modl.backend.storage.OwnershipMarker;
 import gg.modl.backend.storage.StorageNamespace;
+import gg.modl.backend.storage.StorageType;
+import gg.modl.backend.storage.backend.SwitchableStorageFixtures;
 import gg.modl.backend.storage.local.LocalObjectStorage;
 import gg.modl.backend.storage.local.UploadSigner;
 import gg.modl.backend.update.commit.InstanceCommittedEvent;
@@ -32,6 +39,10 @@ class StorageOwnershipTest {
     @TempDir
     Path root;
 
+    @TempDir
+    Path configuredRoot;
+
+    private final OperatorNotice notice = mock(OperatorNotice.class);
     private ObjectStorage storage;
     private InstanceSecretsService secrets;
 
@@ -110,6 +121,35 @@ class StorageOwnershipTest {
     }
 
     @Test
+    void theStorageUploadsGoToIsMarkedWhileTheStorageChosenInThePanelStillHoldsFiles() {
+        ObjectStorage configured = new LocalObjectStorage(configuredRoot, new UploadSigner(() -> "signing-key"), Clock.systemUTC());
+        storage.write(NAMESPACE + "/tickets/T-1/a.png", new ByteArrayInputStream(new byte[] {1}), 1, "image/png");
+        StorageOwnership ownership = new StorageOwnership(
+            SwitchableStorageFixtures.readingAlsoFrom(StorageType.S3, configured, storage), new StorageOwnerMarker(secrets), notice);
+
+        ownership.claimAfterCommit();
+
+        assertThat(configured.readOwnershipMarker(NAMESPACE)).isPresent();
+        assertThat(storage.readOwnershipMarker(NAMESPACE)).isEmpty();
+        assertThat(ownership.refusal()).isEmpty();
+        verifyNoInteractions(notice);
+    }
+
+    @Test
+    void aRefusedClaimIsAnnouncedOnceAndKeptForTheStatusReport() {
+        ownership(secrets).claimAfterCommit();
+        InstanceSecretsService otherSecrets = mock(InstanceSecretsService.class);
+        when(otherSecrets.storageSigningKey()).thenReturn("installation-b");
+        StorageOwnership other = ownership(otherSecrets);
+
+        other.claimAfterCommit();
+        other.verify();
+
+        assertThat(other.refusal()).hasValueSatisfying(reason -> assertThat(reason).contains("another modl installation"));
+        verify(notice, times(1)).publish(eq(StorageOwnership.REFUSED_NOTICE), contains("another modl installation"));
+    }
+
+    @Test
     void theMarkerIsNeverListedAsAnObject() {
         ownership(secrets).claimAfterCommit();
 
@@ -125,6 +165,6 @@ class StorageOwnershipTest {
     }
 
     private StorageOwnership ownership(InstanceSecretsService instanceSecrets) {
-        return new StorageOwnership(storage, new StorageOwnerMarker(instanceSecrets));
+        return new StorageOwnership(() -> storage, new StorageOwnerMarker(instanceSecrets), notice);
     }
 }

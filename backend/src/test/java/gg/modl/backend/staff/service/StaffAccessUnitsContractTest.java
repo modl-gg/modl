@@ -54,6 +54,7 @@ import gg.modl.backend.role.repository.JooqStaffRoleRepository;
 import gg.modl.backend.role.repository.StaffRoleRepository;
 import gg.modl.backend.role.service.PermissionService;
 import gg.modl.backend.role.service.RankLocks;
+import gg.modl.backend.role.service.RoleErrors;
 import gg.modl.backend.role.service.RoleAuthorization;
 import gg.modl.backend.role.service.RoleAuthorization.PerformerAuthority;
 import gg.modl.backend.role.service.RoleService;
@@ -86,6 +87,7 @@ import org.jooq.DSLContext;
 import org.jooq.ExecuteListener;
 import org.jooq.impl.DSL;
 import org.junit.jupiter.api.io.TempDir;
+import org.springframework.http.HttpStatus;
 
 class StaffAccessUnitsContractTest {
     private static final Instant NOW = SqlTestDatabase.START;
@@ -221,10 +223,10 @@ class StaffAccessUnitsContractTest {
             InviteStaffRequest request = new InviteStaffRequest(EMAIL, null, "Helper");
 
             InviteResultResponse first = access.invitationService.sendInvitations(server, request, OWNER);
-            InviteResultResponse second = access.invitationService.sendInvitations(server, request, OWNER);
 
             assertThat(first.success()).containsExactly(EMAIL);
-            assertThat(second.success()).isEmpty();
+            assertThat(refusalOf(() -> access.invitationService.sendInvitations(server, request, OWNER)))
+                .isEqualTo(InvitationRefusal.ALREADY_PENDING);
             assertThat(access.ports.invitations().findActive(NOW)).singleElement().satisfies(stored -> {
                 assertThat(stored.getTokenHash()).isEqualTo(access.codec.hash(TOKEN)).isNotEqualTo(TOKEN);
                 assertThat(stored.getExpiresAt()).isEqualTo(NOW.plusSeconds(86_400));
@@ -250,6 +252,23 @@ class StaffAccessUnitsContractTest {
     }
 
     @SqlContractTest
+    void aRequestWithoutAnyValidAddressIsRefusedWithTheInvalidEmailCode(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory, new RetryInjection())) {
+            Fixture access = fixture(database);
+            InviteStaffRequest request = new InviteStaffRequest(null, List.of("not-an-email", "also not one"), "Helper");
+
+            assertThatThrownBy(() -> access.invitationService.sendInvitations(server, request, OWNER))
+                .isInstanceOfSatisfying(InvitationRefusedException.class, refused -> {
+                    assertThat(refused.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
+                    assertThat(refused.getMachineCode()).isEqualTo("STAFF_INVITE_EMAIL_INVALID");
+                    assertThat(refused.userMessage()).isEqualTo("A valid email address is required.");
+                });
+            assertThat(access.ports.invitations().countActive(NOW)).isZero();
+            verify(access.emailService, never()).sendStaffInviteEmail(anyString(), any(), anyString(), any(), any(ValidityPeriod.class));
+        }
+    }
+
+    @SqlContractTest
     void oneRequestCannotInviteMoreThanTheListLimit(DialectTarget target) {
         try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory, new RetryInjection())) {
             Fixture access = fixture(database);
@@ -270,11 +289,10 @@ class StaffAccessUnitsContractTest {
             doThrow(new IllegalStateException("smtp down")).when(access.emailService)
                 .sendStaffInviteEmail(anyString(), any(), anyString(), any(), any(ValidityPeriod.class));
 
-            InviteResultResponse result = access.invitationService.sendInvitations(
-                server, new InviteStaffRequest(EMAIL, null, "Helper"), OWNER);
+            InvitationRefusal refusal = refusalOf(() -> access.invitationService.sendInvitations(
+                server, new InviteStaffRequest(EMAIL, null, "Helper"), OWNER));
 
-            assertThat(result.failed()).singleElement()
-                .isEqualTo(new InviteResultResponse.FailedInvite(EMAIL, "Failed to send invitation email."));
+            assertThat(refusal).isEqualTo(InvitationRefusal.NOT_DELIVERED);
             assertThat(access.ports.invitations().countActive(NOW)).isZero();
         }
     }
@@ -376,7 +394,9 @@ class StaffAccessUnitsContractTest {
             Fixture access = fixture(database);
             access.ports.staff().insert(StaffPorts.member(EMAIL, "helper"));
 
-            assertThatThrownBy(() -> access.roleService.deleteRole(server, "helper", OWNER)).isInstanceOf(ConflictException.class);
+            assertThatThrownBy(() -> access.roleService.deleteRole(server, "helper", OWNER))
+                .isInstanceOf(ConflictException.class)
+                .hasFieldOrPropertyWithValue("machineCode", RoleErrors.IN_USE);
 
             assertThat(access.ports.roles().findById("helper")).isPresent();
             assertThat(access.roleService.deleteRole(server, "moderator", OWNER)).isTrue();
@@ -687,11 +707,11 @@ class StaffAccessUnitsContractTest {
             access.admin();
             InviteStaffRequest request = new InviteStaffRequest(EMAIL, null, "Moderator");
 
-            InviteResultResponse result = StaffPorts.whileUncommitted(database,
+            InvitationRefusal refusal = StaffPorts.whileUncommitted(database,
                 () -> access.roleService.reorderRoles(server, order("moderator", 1), OWNER),
-                () -> access.invitationService.sendInvitations(server, request, ADMIN));
+                () -> refusalOf(() -> access.invitationService.sendInvitations(server, request, ADMIN)));
 
-            assertThat(result.success()).isEmpty();
+            assertThat(refusal.status()).isEqualTo(HttpStatus.FORBIDDEN);
             assertThat(access.ports.invitations().countActive(NOW)).isZero();
         }
     }
@@ -797,6 +817,15 @@ class StaffAccessUnitsContractTest {
         }
     }
 
+    private static InvitationRefusal refusalOf(Runnable invite) {
+        try {
+            invite.run();
+        } catch (InvitationRefusedException refused) {
+            return refused.getRefusal();
+        }
+        throw new AssertionError("The invitation was sent");
+    }
+
     private static ReorderRolesRequest order(String roleId, int order) {
         return new ReorderRolesRequest(List.of(new ReorderRolesRequest.RoleOrderItem(roleId, order)));
     }
@@ -850,7 +879,7 @@ class StaffAccessUnitsContractTest {
             StaffChanges changes = new StaffChanges(database.unitOfWork(), cache, timestamps);
             staffService = new StaffService(ports.invitations(), ports.staff(), permissionService, roleAuthorization, rankLocks, offboarding,
                 generalSettings, changes, auditor, database.unitOfWork(), database.clock());
-            OwnerStaffRecords owners = new OwnerStaffRecords(ports.staff(), database.clock());
+            OwnerStaffRecords owners = new OwnerStaffRecords(ports.staff(), changes, database.clock());
             profileService = new StaffProfileService(ports.staff(), owners, changes, database.unitOfWork(), database.clock());
             IdGenerator idGenerator = mock(IdGenerator.class);
             when(idGenerator.generateToken()).thenReturn(TOKEN);

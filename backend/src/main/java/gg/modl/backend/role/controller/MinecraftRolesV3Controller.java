@@ -10,6 +10,7 @@ import gg.modl.backend.role.dto.response.RoleResponse;
 import gg.modl.backend.role.service.MinecraftIssuer;
 import gg.modl.backend.role.service.PermissionService;
 import gg.modl.backend.role.service.RoleAuthorization;
+import gg.modl.backend.role.service.RolePermissionChange;
 import gg.modl.backend.role.service.RoleService;
 import gg.modl.backend.server.data.Server;
 import gg.modl.proto.modl.v1.ApiError;
@@ -23,8 +24,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -59,7 +60,7 @@ public class MinecraftRolesV3Controller {
             .orElseGet(MinecraftRolesV3Controller::roleNotFound);
     }
 
-    @PatchMapping(
+    @PutMapping(
         value = "/{id}/permissions",
         consumes = ProtobufMediaTypes.APPLICATION_X_PROTOBUF_VALUE,
         produces = ProtobufMediaTypes.APPLICATION_X_PROTOBUF_VALUE
@@ -74,7 +75,8 @@ public class MinecraftRolesV3Controller {
         RoleAuthorization.PerformerAuthority performer = roleAuthorization.minecraftIssuerPerformer(server,
             MinecraftIssuer.of(optionalString(body.hasIssuerId(), body.getIssuerId()), body.getConsole()));
 
-        if (!roleService.updateRolePermissions(server, id, body.getPermissionsList(), performer)) {
+        RolePermissionChange change = RolePermissionChange.of(body.getGrantList(), body.getRevokeList());
+        if (!roleService.changeRolePermissions(server, id, change, performer)) {
             return roleNotFound();
         }
 

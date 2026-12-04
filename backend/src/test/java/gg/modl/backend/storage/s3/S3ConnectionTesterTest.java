@@ -103,6 +103,16 @@ class S3ConnectionTesterTest {
     }
 
     @Test
+    void anEndpointLostWhileWritingTheProbeIsReportedAsUnreachable() {
+        when(client.putObject(any(PutObjectRequest.class), any(RequestBody.class)))
+            .thenThrow(SdkClientException.create("Unable to execute HTTP request: Read timed out"));
+
+        S3ConnectionResult result = tester.exercise(storage);
+
+        assertThat(result.code()).isEqualTo(S3ConnectionResult.UNREACHABLE);
+    }
+
+    @Test
     void anotherServiceErrorWhileReadingTheVersioningStateKeepsItsCode() {
         when(client.getBucketVersioning(any(GetBucketVersioningRequest.class))).thenThrow(S3Exception.builder()
             .statusCode(500)

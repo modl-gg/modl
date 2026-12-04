@@ -23,9 +23,12 @@ import gg.modl.backend.player.data.Player;
 import gg.modl.backend.player.data.punishment.Punishment;
 import gg.modl.backend.player.repository.ImportBatchResult;
 import gg.modl.backend.player.repository.ImportedAddressRetention;
+import gg.modl.backend.player.repository.ImportedPunishment;
 import gg.modl.backend.player.repository.PlayerImportRepository;
+import gg.modl.backend.player.service.ImportedPunishmentEnforcement;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.settings.service.PunishmentTypeService;
+import gg.modl.backend.support.ImmediateUnitOfWork;
 import gg.modl.backend.support.MutableClock;
 import gg.modl.backend.support.TestServers;
 import java.nio.file.Files;
@@ -56,8 +59,11 @@ class MigrationProcessorStreamingTest {
     private final Server server = TestServers.server("Demo", "admin@example.com");
     private final PunishmentTypeService punishmentTypeService = mock(PunishmentTypeService.class);
     private final MutableClock clock = new MutableClock(NOW);
+    private final ImmediateUnitOfWork unitOfWork = new ImmediateUnitOfWork();
+    private final ImportedPunishmentEnforcement importedEnforcement = mock(ImportedPunishmentEnforcement.class);
     private final MigrationProcessor processor = new MigrationProcessor(
-        importRepository, processingJobs, new MigrationValidator(), recordMapper, punishmentTypeService, clock);
+        importRepository, processingJobs, new MigrationValidator(), recordMapper, punishmentTypeService, clock,
+        unitOfWork, importedEnforcement);
 
     @TempDir
     Path directory;
@@ -69,7 +75,7 @@ class MigrationProcessorStreamingTest {
             .thenAnswer(invocation -> Player.builder().minecraftUuid(UUID.fromString(invocation.getArgument(0))).build());
         when(importRepository.importBatch(anyList(), eq(NOW), eq(ImportedAddressRetention.KEPT))).thenAnswer(invocation -> {
             List<Player> players = invocation.getArgument(0);
-            return new ImportBatchResult(players.size(), 0, 0);
+            return new ImportBatchResult(players.size(), 0, 0, List.of());
         });
     }
 
@@ -99,6 +105,23 @@ class MigrationProcessorStreamingTest {
         assertEquals(List.of(FIRST_UUID, SECOND_UUID),
             imported.getValue().stream().map(player -> player.getMinecraftUuid().toString()).toList());
         assertFalse(Files.exists(file));
+    }
+
+    @Test
+    void thePunishmentsOfEachUnitAreEnforcedFromInsideItsWriteUnit() throws Exception {
+        Path file = players(2);
+        List<ImportedPunishment> stored = List.of(new ImportedPunishment(FIRST_UUID, "litebans-ban-1"));
+        when(processingJobs.shouldContinue(JOB_ID)).thenReturn(true);
+        when(importRepository.importBatch(anyList(), eq(NOW), eq(ImportedAddressRetention.KEPT)))
+            .thenReturn(new ImportBatchResult(2, 0, 0, stored));
+        List<Boolean> insideWrite = new ArrayList<>();
+        doAnswer(invocation -> insideWrite.add(unitOfWork.insideWrite()))
+            .when(importedEnforcement).enforceAfterCommit(server, stored);
+
+        processor.processFile(server, JOB_ID, file);
+
+        verify(importedEnforcement).enforceAfterCommit(server, stored);
+        assertEquals(List.of(true), insideWrite);
     }
 
     @Test
@@ -180,7 +203,7 @@ class MigrationProcessorStreamingTest {
         everyPlayerHasThreeHundredPunishments();
         when(importRepository.importBatch(anyList(), eq(NOW), eq(ImportedAddressRetention.KEPT))).thenAnswer(invocation -> {
             clock.advance(Duration.ofMinutes(1));
-            return new ImportBatchResult(1, 0, 0);
+            return new ImportBatchResult(1, 0, 0, List.of());
         });
 
         processor.processFile(server, JOB_ID, file);

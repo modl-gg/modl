@@ -22,8 +22,15 @@ class CustomCssPolicyTest {
             Arguments.of("@im\\port url(x.css);", CustomCssViolation.IMPORT),
             Arguments.of("@import/**/url(x.css);", CustomCssViolation.IMPORT),
             Arguments.of("@x \"/*\"; @import url(/a.css); a{b:\"*/\"}", CustomCssViolation.IMPORT),
+            Arguments.of("@im/**/port 'x.css';", CustomCssViolation.IMPORT),
+            Arguments.of("@\\69m/* a */port url(x.css);", CustomCssViolation.IMPORT),
             Arguments.of("a{content:'</style><script>'}", CustomCssViolation.MARKUP),
             Arguments.of("a{content:'<\\/STYLE>'}", CustomCssViolation.MARKUP),
+            Arguments.of("body{} </sty/**/le>", CustomCssViolation.MARKUP),
+            Arguments.of("body{width:expres/**/sion(alert(1))}", CustomCssViolation.SCRIPT),
+            Arguments.of("body{beha/**/vior:url(x.htc)}", CustomCssViolation.SCRIPT),
+            Arguments.of("a{background:url(java/**/script:alert(1))}", CustomCssViolation.SCRIPT),
+            Arguments.of("a{-moz-/**/binding:url(x.xml#y)}", CustomCssViolation.SCRIPT),
             Arguments.of("a{background:url(javascript:alert(1))}", CustomCssViolation.SCRIPT),
             Arguments.of("a{background:url('java\tscript:alert(1)')}", CustomCssViolation.SCRIPT),
             Arguments.of("a{background:url(\\6a avascript:alert(1))}", CustomCssViolation.SCRIPT),
@@ -51,7 +58,8 @@ class CustomCssPolicyTest {
         "@media (max-width: 600px) { [data-modl=\"hero\"] { padding: 0 } }",
         "@font-face { font-family: X; src: url(data:font/woff2;base64,AAAA) }",
         "[data-modl=\"page\"] { background: url(/v1/storage/objects/modl_instance/theme_background/a.png) }",
-        "a::after { content: '\\2014 \\201C' }"
+        "a::after { content: '\\2014 \\201C' }",
+        "a { scroll-behavior: smooth } /* imports and styles */ b { color: red }"
     })
     void ordinaryStylesheetsAreAccepted(String css) {
         assertThat(CustomCssPolicy.violation(css)).isEmpty();

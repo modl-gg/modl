@@ -14,11 +14,19 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class OwnerStaffRecords {
     private final StaffRepository staffRepository;
+    private final StaffChanges staffChanges;
     private final Clock clock;
 
-    Optional<Staff> create(Server server, String email) {
-        return Optional.ofNullable(SuperAdminStaffSynthesizer.synthesizeIfAdminEmail(server, email, clock.instant()))
+    public Optional<Staff> findOrCreate(Server server, String email) {
+        return staffRepository.findByEmail(email).or(() -> create(server, email));
+    }
+
+    private Optional<Staff> create(Server server, String email) {
+        Optional<Staff> created = Optional
+            .ofNullable(SuperAdminStaffSynthesizer.synthesizeIfAdminEmail(server, email, clock.instant()))
             .map(this::store);
+        created.ifPresent(owner -> staffChanges.accessChanged(server, owner.getEmail()));
+        return created;
     }
 
     Staff store(Staff owner) {

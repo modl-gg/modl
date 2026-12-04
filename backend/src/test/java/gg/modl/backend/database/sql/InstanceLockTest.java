@@ -15,6 +15,7 @@ import static org.mockito.Mockito.when;
 import gg.modl.backend.database.DatabaseUnavailableException;
 import gg.modl.backend.database.WriteAttemptHook;
 import gg.modl.backend.infrastructure.logging.OperatorNotice;
+import gg.modl.backend.infrastructure.startup.StartRefusedException;
 import gg.modl.backend.support.sql.DialectTarget;
 import gg.modl.backend.support.sql.ExternalDialectTest;
 import gg.modl.backend.support.sql.SqlTestDatabase;
@@ -59,7 +60,7 @@ class InstanceLockTest {
         FileInstanceLock first = FileInstanceLock.acquire(databaseDirectory(), releaseFor(new ConnectionTracker()), SHORT_WAIT);
         try {
             long started = System.nanoTime();
-            IllegalStateException failure = assertThrows(IllegalStateException.class,
+            StartRefusedException failure = assertThrows(StartRefusedException.class,
                 () -> FileInstanceLock.acquire(databaseDirectory(), releaseFor(new ConnectionTracker()), SHORT_WAIT));
 
             assertTrue(Duration.ofNanos(System.nanoTime() - started).compareTo(SHORT_WAIT) >= 0);
@@ -105,7 +106,7 @@ class InstanceLockTest {
         try (SqlTestDatabase first = SqlTestDatabase.start(target, dataDirectory, database, WriteAttemptHook.NONE)) {
             OperatorNotice notice = mock(OperatorNotice.class);
 
-            IllegalStateException failure = assertThrows(IllegalStateException.class,
+            StartRefusedException failure = assertThrows(StartRefusedException.class,
                 () -> acquireExternal(database, new InstanceFence(), notice, SHORT_TIMING));
 
             assertTrue(failure.getMessage().contains(EXTERNAL_HELD_REMEDY), failure.getMessage());

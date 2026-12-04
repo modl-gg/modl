@@ -42,7 +42,9 @@ import gg.modl.backend.ticket.dto.request.CreateTicketRequest;
 import gg.modl.backend.ticket.dto.request.SubmitTicketFormRequest;
 import gg.modl.backend.ticket.dto.request.UpdateTicketRequest;
 import gg.modl.backend.ticket.repository.TicketAttachmentLimits;
+import gg.modl.backend.ticket.util.TicketAssigneeUtil;
 import gg.modl.backend.webhook.WebhookEvent;
+import gg.modl.proto.modl.v1.PanelResource;
 import java.nio.file.Path;
 import java.util.Collections;
 import java.util.List;
@@ -494,6 +496,24 @@ class TicketServiceTest {
     }
 
     @SqlContractTest
+    void aBulkAssignmentOverTheAssigneeLimitChangesNoTicket(DialectTarget target) {
+        try (TicketHarness harness = start(target)) {
+            harness.insert(ticket("SUPPORT-1").assignedTo(List.of("amy")), ticket("SUPPORT-2"));
+            String overLimit = IntStream.range(0, TicketAssigneeUtil.MAX_ASSIGNEES + 1)
+                .mapToObj(index -> "staff" + index).collect(Collectors.joining(","));
+
+            ValidationException rejection = assertThrows(ValidationException.class, () -> harness.ticketService()
+                .bulkUpdateTickets(server, new BulkTicketUpdateRequest(
+                    List.of("SUPPORT-1", "SUPPORT-2"), true, null, null, overLimit, null), "mod@example.com"));
+
+            assertEquals(TicketAssigneeUtil.TOO_MANY_ASSIGNEES, rejection.getMachineCode());
+            assertEquals(List.of("amy"), harness.stored("SUPPORT-1").getAssignedTo());
+            assertTrue(harness.stored("SUPPORT-2").getAssignedTo().isEmpty());
+            assertFalse(harness.stored("SUPPORT-1").isLocked());
+        }
+    }
+
+    @SqlContractTest
     void patchAndBulkClosingNeverApproveAnAppeal(DialectTarget target) {
         try (TicketHarness harness = start(target)) {
             harness.insert(ticket("APPEAL-1").type(TicketCategory.APPEAL).appealWorkflowStatus(AppealWorkflowStatus.OPEN),
@@ -544,6 +564,55 @@ class TicketServiceTest {
                 argThat(reply -> "report_accepted".equals(reply.getAction()) && reply.isStaff()));
             verify(harness.notifications(), times(1))
                 .notifyTicketClosed(eq(server), argThat(ticket -> "PLAYER-1".equals(ticket.getId()) && ticket.isLocked()));
+            verify(harness.realtime(), times(1)).invalidatePanel(eq(server), any(), any());
+            verify(harness.realtime()).invalidatePanel(server, PanelResource.PANEL_RESOURCE_TICKETS, "PLAYER-1");
+        }
+    }
+
+    @SqlContractTest
+    void aReportClosedWithAReplyCarriesTheStaffReplyInPlaceOfTheAcceptanceLine(DialectTarget target) {
+        try (TicketHarness harness = start(target)) {
+            harness.insert(ticket("PLAYER-1").type(TicketCategory.PLAYER).reportedPlayerUuid(REPORTED));
+            AddReplyRequest reply = new AddReplyRequest("Mod", "Thank you, we have accepted this report.",
+                List.of(Map.of("url", UPLOAD_URL)), "Accept");
+
+            harness.ticketService().closeReportWithReply(server, "PLAYER-1", REPORTED, reply);
+
+            Ticket stored = harness.stored("PLAYER-1");
+            assertEquals(TicketStatus.CLOSED, stored.getStatus());
+            assertTrue(stored.isLocked());
+            assertEquals(1, stored.getReplies().size());
+            assertEquals("Thank you, we have accepted this report.", stored.getReplies().getFirst().getContent());
+            assertEquals("Accept", stored.getReplies().getFirst().getAction());
+            assertTrue(stored.getReplies().getFirst().isStaff());
+            assertEquals(List.of(UPLOAD_URL), attachedUrls(stored));
+            verify(harness.storageFiles(), atLeastOnce()).markAttached(eq(Set.of(UPLOAD_KEY)));
+            verify(harness.notifications(), times(1)).notifyTicketReply(eq(server),
+                argThat(ticket -> "PLAYER-1".equals(ticket.getId())),
+                argThat(sent -> "Accept".equals(sent.getAction())));
+            verify(harness.notifications(), times(1))
+                .notifyTicketClosed(eq(server), argThat(ticket -> "PLAYER-1".equals(ticket.getId())));
+        }
+    }
+
+    @SqlContractTest
+    void aReportReplyIsRefusedForAClosedReportOrAnotherPlayer(DialectTarget target) {
+        try (TicketHarness harness = start(target)) {
+            harness.insert(ticket("PLAYER-1").type(TicketCategory.PLAYER).reportedPlayerUuid(REPORTED)
+                .status(TicketStatus.CLOSED).locked(true));
+            harness.insert(ticket("PLAYER-2").type(TicketCategory.PLAYER).reportedPlayerUuid(SOMEONE_ELSE));
+            AddReplyRequest reply = new AddReplyRequest("Mod", "Accepted.", List.of(), "Accept");
+
+            ConflictException closed = assertThrows(ConflictException.class,
+                () -> harness.ticketService().closeReportWithReply(server, "PLAYER-1", REPORTED, reply));
+            ConflictException other = assertThrows(ConflictException.class,
+                () -> harness.ticketService().closeReportWithReply(server, "PLAYER-2", REPORTED, reply));
+
+            assertEquals(TicketService.REPORT_NOT_OPEN, closed.getMachineCode());
+            assertEquals(TicketService.REPORT_NOT_OPEN, other.getMachineCode());
+            assertTrue(harness.stored("PLAYER-1").getReplies().isEmpty());
+            assertEquals(TicketStatus.OPEN, harness.stored("PLAYER-2").getStatus());
+            verify(harness.notifications(), never()).notifyTicketReply(any(), any(), any());
         }
     }
 
@@ -572,6 +641,7 @@ class TicketServiceTest {
             assertEquals(0, harness.stored("PLAYER-1").getVersion());
             verify(harness.notifications(), never()).notifyTicketReply(any(), any(), any());
             verify(harness.notifications(), never()).notifyTicketClosed(any(), any());
+            verify(harness.realtime(), never()).invalidatePanel(any(), any(), any());
         }
     }
 
@@ -612,6 +682,8 @@ class TicketServiceTest {
             assertEquals("REOPENED", harness.stored("PLAYER-2").getReplies().getFirst().getAction());
             assertEquals(TicketStatus.OPEN, harness.stored("PLAYER-3").getStatus());
             assertTrue(harness.stored("PLAYER-3").getReplies().isEmpty());
+            verify(harness.realtime(), times(1)).invalidatePanel(eq(server), any(), any());
+            verify(harness.realtime()).invalidatePanel(server, PanelResource.PANEL_RESOURCE_TICKETS, "PLAYER-2");
         }
     }
 

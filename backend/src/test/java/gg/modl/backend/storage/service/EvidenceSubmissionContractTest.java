@@ -14,6 +14,7 @@ import static org.mockito.Mockito.when;
 import gg.modl.backend.database.WriteAttemptHook;
 import gg.modl.backend.infrastructure.exception.ConflictException;
 import gg.modl.backend.infrastructure.exception.ResourceNotFoundException;
+import gg.modl.backend.infrastructure.ratelimit.BucketPool;
 import gg.modl.backend.instance.InstanceContext;
 import gg.modl.backend.player.repository.PlayerRepository;
 import gg.modl.backend.player.repository.PunishmentRecord;
@@ -153,8 +154,8 @@ class EvidenceSubmissionContractTest {
         PunishmentEvidenceService punishmentEvidence = new PunishmentEvidenceService(storage.database().unitOfWork(),
             storage.database().clock(), punishments, new EvidenceFileAttachments(resolver, storage.files()),
             mock(PunishmentRealtimePublisher.class));
-        return new EvidenceUploadService(tokens, mock(PlayerRepository.class), instance,
-            new MediaValidationService(mock(StorageLimitPolicy.class)), punishmentEvidence, storage.metadata(),
+        return new EvidenceUploadService(tokens, new EvidenceUploadAllowance(new BucketPool()),
+            mock(PlayerRepository.class), instance, new MediaValidationService(mock(StorageLimitPolicy.class)), punishmentEvidence, storage.metadata(),
             mock(UploadOrchestrationService.class), resolver, objectStorage, storage.database().unitOfWork());
     }
 }

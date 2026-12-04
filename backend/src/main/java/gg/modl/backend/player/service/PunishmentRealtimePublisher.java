@@ -43,14 +43,14 @@ public class PunishmentRealtimePublisher {
         });
     }
 
-    public void punishmentsPromoted(Server server, List<PunishmentRecord> promoted) {
-        if (promoted.isEmpty()) {
+    public void punishmentsTookEffect(Server server, List<PunishmentRecord> started) {
+        if (started.isEmpty()) {
             return;
         }
         guard(() -> {
-            invalidatePanelViews(server, promoted);
+            invalidatePanelViews(server, started);
             publisher.pushPunishments(server,
-                toEntries(resolve(server, promoted), promoted).stream().map(syncProtoFactory::toPendingPunishment).toList(),
+                toEntries(resolve(server, started), started).stream().map(syncProtoFactory::toPendingPunishment).toList(),
                 List.of());
         });
     }

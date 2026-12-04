@@ -1,6 +1,7 @@
 package gg.modl.backend.settings.service;
 
 import gg.modl.backend.infrastructure.exception.ValidationException;
+import gg.modl.backend.infrastructure.util.CountedUnits;
 import gg.modl.backend.log.service.PanelActionAuditor;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.settings.data.DataRetentionSettings;
@@ -47,10 +48,14 @@ public class DataRetentionSettingsService {
             DataRetentionSettings after = write.after().data();
             if (!after.equals(before)) {
                 auditor.recordStaffAction(server, actorEmail, "Changed data retention: chat and command logs "
-                    + before.getChatLogDays() + " to " + after.getChatLogDays() + " days, audit log "
-                    + before.getAuditLogDays() + " to " + after.getAuditLogDays() + " days");
+                    + change(before.getChatLogDays(), after.getChatLogDays()) + ", audit log "
+                    + change(before.getAuditLogDays(), after.getAuditLogDays()));
             }
         }).after();
+    }
+
+    private static String change(int beforeDays, int afterDays) {
+        return CountedUnits.days(beforeDays) + " to " + CountedUnits.days(afterDays);
     }
 
     private static Map<String, Object> patched(

@@ -123,10 +123,20 @@ class PunishmentMapperTest {
         Map<String, String> staffNames = Map.of("staff-1", "Resolved Mod");
 
         assertEquals("Console", PunishmentMapper.issuerLabel(issuedBy(PunishmentIssuerKind.CONSOLE, null, null), staffNames));
+        assertEquals("Console", PunishmentMapper.issuerLabel(issuedBy(PunishmentIssuerKind.CONSOLE, "anticheat-bot", null), staffNames));
         assertEquals("Resolved Mod", PunishmentMapper.issuerLabel(issuedBy(PunishmentIssuerKind.STAFF, "Old", "staff-1"), staffNames));
         assertEquals("Old", PunishmentMapper.issuerLabel(issuedBy(PunishmentIssuerKind.STAFF, "Old", "gone"), staffNames));
         assertEquals("Unknown Staff", PunishmentMapper.issuerLabel(issuedBy(PunishmentIssuerKind.STAFF, null, "gone"), staffNames));
         assertEquals("AI Moderator", PunishmentMapper.issuerLabel(issuedBy(PunishmentIssuerKind.AUTOMATED, "AI Moderator", null), staffNames));
+    }
+
+    @Test
+    void aConsoleEntryKeepsItsGivenNameAndIsConsoleWithoutOne() {
+        Map<String, String> staffNames = Map.of("staff-1", "Resolved Mod");
+
+        assertEquals("anticheat-bot", PunishmentMapper.resolveEntryIssuer(null, "anticheat-bot", staffNames));
+        assertEquals("Console", PunishmentMapper.resolveEntryIssuer(null, null, staffNames));
+        assertEquals("Resolved Mod", PunishmentMapper.resolveEntryIssuer("staff-1", "Old", staffNames));
     }
 
     private Punishment issuedBy(PunishmentIssuerKind kind, String issuerName, String issuerId) {

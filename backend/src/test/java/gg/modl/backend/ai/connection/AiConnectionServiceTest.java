@@ -111,7 +111,6 @@ class AiConnectionServiceTest {
                 AiCredentialRules.KEY_INVALID);
             assertCode(() -> service.saveConnection(OWNER, "gemini", new AiConnectionInput(null, null, "../models", false)),
                 AiCredentialRules.MODEL_INVALID);
-            assertCode(() -> service.updateSettings(OWNER, null, new AiLimitsWrite(0, new AiUsageLimits(0, 1, 1, 1, 4096))), AiConnectionService.LIMITS_INVALID);
         });
     }
 

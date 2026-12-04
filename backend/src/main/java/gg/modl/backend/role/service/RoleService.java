@@ -23,15 +23,14 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Function;
+import java.util.function.UnaryOperator;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
@@ -124,6 +123,17 @@ public class RoleService {
 
     public boolean updateRolePermissions(Server server, String id, List<String> permissions,
                                          RoleAuthorization.PerformerAuthority performer) {
+        List<String> replacement = permissions != null ? permissions : List.of();
+        return rewriteRolePermissions(server, id, current -> replacement, performer);
+    }
+
+    public boolean changeRolePermissions(Server server, String id, RolePermissionChange change,
+                                         RoleAuthorization.PerformerAuthority performer) {
+        return rewriteRolePermissions(server, id, change::applyTo, performer);
+    }
+
+    private boolean rewriteRolePermissions(Server server, String id, UnaryOperator<List<String>> requestedFromCurrent,
+                                           RoleAuthorization.PerformerAuthority performer) {
         if (RoleAuthorization.isSuperAdminRoleId(id)) {
             throw new ForbiddenException("Cannot modify Super Admin role");
         }
@@ -136,15 +146,11 @@ public class RoleService {
                 return false;
             }
 
-            List<String> requested = validPermissions(server, permissions != null ? permissions : List.of());
-            List<String> granted = requested;
-            if (!performer.superAdmin()) {
-                StaffRole performerRole = roleAuthorization.requirePerformerRole(server, performer);
-                roleAuthorization.assertHigherAuthority(performerRole, targetRole);
-                granted = filterToGrantableOrExisting(performerRole, targetRole, requested);
-            }
-
+            StaffRole performerRole = requireAuthorityOver(server, performer, targetRole);
             List<String> previousPermissions = permissionsOf(targetRole);
+            List<String> granted = grantedPermissions(server, requestedFromCurrent.apply(previousPermissions),
+                performerRole, targetRole);
+
             targetRole.setPermissions(new ArrayList<>(granted));
             targetRole.setUpdatedAt(clock.instant());
             staffRoleRepository.save(targetRole);
@@ -165,9 +171,23 @@ public class RoleService {
         return staffRoleRepository.findByIdForUpdate(id).filter(role -> role.getId().equals(id));
     }
 
-    private List<String> validPermissions(Server server, List<String> requested) {
-        Set<String> grantable = new HashSet<>(permissionService.getGrantablePermissionIds(server));
-        return requested.stream().filter(grantable::contains).distinct().toList();
+    private @Nullable StaffRole rankedPerformerRole(Server server, RoleAuthorization.PerformerAuthority performer) {
+        return performer.superAdmin() ? null : roleAuthorization.requirePerformerRole(server, performer);
+    }
+
+    private @Nullable StaffRole requireAuthorityOver(Server server, RoleAuthorization.PerformerAuthority performer,
+                                                     StaffRole targetRole) {
+        StaffRole performerRole = rankedPerformerRole(server, performer);
+        if (performerRole != null) {
+            roleAuthorization.assertHigherAuthority(performerRole, targetRole);
+        }
+        return performerRole;
+    }
+
+    private List<String> grantedPermissions(Server server, List<String> requested,
+                                            @Nullable StaffRole performerRole, @Nullable StaffRole targetRole) {
+        return RequestedRolePermissions.resolve(requested, permissionService.getGrantablePermissionIds(server),
+            performerRole, targetRole);
     }
 
     private void invalidatePermissionState(Server server, @Nullable String roleId) {
@@ -190,12 +210,7 @@ public class RoleService {
                 throw roleNameTaken();
             }
 
-            List<String> requested = validPermissions(server, request.permissions());
-            List<String> granted = requested;
-            if (!performer.superAdmin()) {
-                StaffRole performerRole = roleAuthorization.requirePerformerRole(server, performer);
-                granted = filterToGrantablePermissions(performerRole, requested);
-            }
+            List<String> granted = grantedPermissions(server, request.permissions(), rankedPerformerRole(server, performer), null);
 
             Instant now = clock.instant();
             StaffRole newRole = StaffRole.builder()
@@ -226,19 +241,6 @@ public class RoleService {
             .orElse(FIRST_CUSTOM_ROLE_ORDER);
     }
 
-    private List<String> filterToGrantablePermissions(StaffRole performerRole, List<String> permissions) {
-        return permissions.stream()
-            .filter(p -> RoleAuthorization.roleGrants(performerRole, p))
-            .toList();
-    }
-
-    private List<String> filterToGrantableOrExisting(StaffRole performerRole, StaffRole targetRole, List<String> permissions) {
-        Set<String> existing = new HashSet<>(targetRole.getPermissions() != null ? targetRole.getPermissions() : List.of());
-        return permissions.stream()
-            .filter(p -> RoleAuthorization.roleGrants(performerRole, p) || existing.contains(p))
-            .toList();
-    }
-
     private static String requireRoleName(String requestedName) {
         String roleName = requestedName != null ? requestedName.trim() : "";
         if (roleName.isBlank()) {
@@ -257,20 +259,14 @@ public class RoleService {
         }
 
         return unitOfWork.write(() -> lockRoleForEdit(server, performer, id).map(role -> {
-            StaffRole performerRole = performer.superAdmin() ? null : roleAuthorization.requirePerformerRole(server, performer);
-            if (performerRole != null) {
-                roleAuthorization.assertHigherAuthority(performerRole, role);
-            }
+            StaffRole performerRole = requireAuthorityOver(server, performer, role);
 
             String roleName = requireRoleName(request.name());
             if (staffRoleRepository.existsByNameIgnoreCaseExcludingId(roleName, id)) {
                 throw roleNameTaken();
             }
 
-            List<String> requested = validPermissions(server, request.permissions());
-            List<String> granted = performerRole != null
-                ? filterToGrantableOrExisting(performerRole, role, requested)
-                : requested;
+            List<String> granted = grantedPermissions(server, request.permissions(), performerRole, role);
 
             String previousName = role.getName();
             List<String> previousPermissions = permissionsOf(role);
@@ -296,13 +292,10 @@ public class RoleService {
                 return false;
             }
 
-            if (!performer.superAdmin()) {
-                StaffRole performerRole = roleAuthorization.requirePerformerRole(server, performer);
-                roleAuthorization.assertHigherAuthority(performerRole, role);
-            }
+            requireAuthorityOver(server, performer, role);
 
             if (staffRepository.countByRoleId(role.getId()) > 0) {
-                throw new ConflictException("Cannot delete role that is currently assigned to staff members");
+                throw new ConflictException("Cannot delete role that is currently assigned to staff members", RoleErrors.IN_USE);
             }
 
             boolean deleted = staffRoleRepository.deleteById(id);

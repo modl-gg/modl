@@ -7,10 +7,12 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import gg.modl.backend.database.DataDirectoryProperties;
 import gg.modl.backend.database.DatabaseDialect;
 import gg.modl.backend.database.sql.DatabaseDeparture;
+import gg.modl.backend.database.sql.MissingCopy;
 import gg.modl.backend.database.sql.PendingTargetCheck;
 import gg.modl.backend.database.sql.SqlDatabaseProperties;
 import gg.modl.backend.databasemove.repository.JooqDatabaseDepartureRepository;
 import gg.modl.backend.infrastructure.logging.OperatorNotice;
+import gg.modl.backend.infrastructure.startup.StartRefusedException;
 import gg.modl.backend.support.sql.SqlTestDatabase;
 import gg.modl.backend.support.sql.TestDialects;
 import java.io.IOException;
@@ -51,7 +53,7 @@ class DepartureGuardTest {
         mark("other-move");
 
         assertThatThrownBy(() -> guard(selection(), null).beforeMigration(flyway()))
-            .isInstanceOf(IllegalStateException.class)
+            .isInstanceOf(StartRefusedException.class)
             .hasMessageContaining("MySQL at db:3306/modl")
             .hasMessageContaining(DepartureGuard.REOPEN_SWITCH + "=other-move");
         assertThat(database.dsl().fetchCount(DATABASE_DEPARTURE)).isEqualTo(1);
@@ -119,14 +121,29 @@ class DepartureGuardTest {
         DatabaseSelection selection = selection();
 
         assertThatThrownBy(() -> guard(selection, null).beforeMigration(flyway()))
-            .isInstanceOf(IllegalStateException.class)
+            .isInstanceOf(StartRefusedException.class)
             .hasMessageContaining("does not hold the copy modl made");
 
         PanelDatabaseChoice stored = file.read().orElseThrow();
         assertThat(stored.pending()).isFalse();
         assertThat(stored.selected()).isEqualTo(DatabaseConnection.builtIn());
         assertThat(selection().settleStart()).as("the next start records why the move did not finish")
-            .contains(new DatabaseSelection.StartReport.FellBack(MYSQL.location(), DatabaseConnection.builtIn(), PendingTargetCheck.NO_COPY));
+            .contains(new DatabaseSelection.StartReport.FellBack(MYSQL.location(), DatabaseConnection.builtIn(),
+                MissingCopy.NO_MOVE_RECORD.reason()));
+    }
+
+    @Test
+    void aPendingMoveOntoTheCopyOfAnotherMoveRecordsThatReason() throws IOException {
+        file.write(PanelDatabaseChoice.initial().copying(MYSQL.location(), TOKEN).movedTo(MYSQL));
+        mark("other-move");
+        DatabaseSelection selection = selection();
+
+        assertThatThrownBy(() -> guard(selection, null).beforeMigration(flyway())).isInstanceOf(IllegalStateException.class);
+
+        assertThat(selection().settleStart())
+            .contains(new DatabaseSelection.StartReport.FellBack(MYSQL.location(), DatabaseConnection.builtIn(),
+                MissingCopy.ANOTHER_MOVE.reason()));
+        assertThat(database.dsl().fetchCount(DATABASE_DEPARTURE)).as("the other move's mark stays").isEqualTo(1);
     }
 
     @Test

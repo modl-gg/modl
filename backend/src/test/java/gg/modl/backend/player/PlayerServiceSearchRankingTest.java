@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -14,6 +15,7 @@ import gg.modl.backend.player.data.UsernameEntry;
 import gg.modl.backend.player.dto.response.PlayerSearchResult;
 import gg.modl.backend.player.repository.PlayerParts;
 import gg.modl.backend.player.repository.PlayerRepository;
+import gg.modl.backend.player.service.IssuerNameResolver;
 import gg.modl.backend.player.service.PlayerStatusCalculator;
 import gg.modl.backend.player.service.PunishmentQueryService;
 import gg.modl.backend.realtime.publish.RealtimeEventPublisher;
@@ -57,7 +59,8 @@ class PlayerServiceSearchRankingTest {
 
     @BeforeEach
     void setUp() {
-        playerService = new PlayerService(playerRepository, statusCalculator, realtimePublisher, punishmentQueryService, new MutableClock(NOW));
+        playerService = new PlayerService(playerRepository, statusCalculator, realtimePublisher, punishmentQueryService,
+            mock(IssuerNameResolver.class), new MutableClock(NOW));
     }
 
     @Test

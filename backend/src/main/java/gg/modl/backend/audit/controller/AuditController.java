@@ -6,6 +6,7 @@ import gg.modl.backend.audit.service.PunishmentListRequest;
 import gg.modl.backend.audit.service.StaffPerformanceService;
 import gg.modl.backend.infrastructure.authorization.PanelAccessRule;
 import gg.modl.backend.infrastructure.authorization.RequiresPanelPermission;
+import gg.modl.backend.infrastructure.exception.ResourceNotFoundException;
 import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.infrastructure.rest.RESTMappingV1;
 import gg.modl.backend.infrastructure.rest.RequestUtil;
@@ -121,7 +122,7 @@ public class AuditController {
             return ResponseEntity.ok(
                 AuditProtoMapper.toRollbackResponse(true, "Punishment rolled back successfully"));
         }
-        return ResponseEntity.notFound().build();
+        throw new ResourceNotFoundException("Punishment not found");
     }
 
     @PostMapping("/staff/{username}/rollback-all")

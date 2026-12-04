@@ -20,11 +20,13 @@ import gg.modl.backend.player.repository.PunishmentRepository;
 import gg.modl.backend.player.service.MinecraftSyncService.ChatLogInput;
 import gg.modl.backend.player.service.MinecraftSyncService.CommandLogInput;
 import gg.modl.backend.player.service.MinecraftSyncService.OnlinePlayerInput;
+import gg.modl.backend.realtime.publish.RealtimeEventPublisher;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.staff.data.Staff;
 import gg.modl.backend.staff.repository.PendingTwoFactorDelivery;
 import gg.modl.backend.staff.repository.StaffRepository;
 import gg.modl.backend.support.TestServers;
+import gg.modl.proto.modl.v1.PanelResource;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -50,6 +52,7 @@ class MinecraftSyncServiceTest {
     private final StaffRepository staff = mock(StaffRepository.class);
     private final MinecraftChatLogService chatLogs = mock(MinecraftChatLogService.class);
     private final PublicUrls publicUrls = mock(PublicUrls.class);
+    private final RealtimeEventPublisher realtime = mock(RealtimeEventPublisher.class);
     private final PunishmentTypesFixture types = new PunishmentTypesFixture();
     private MinecraftSyncService service;
 
@@ -69,7 +72,8 @@ class MinecraftSyncServiceTest {
             mock(SyncStaffEventService.class),
             mock(SyncActiveStaffService.class),
             publicUrls,
-            new PlayerNotificationLinks(publicUrls)
+            new PlayerNotificationLinks(publicUrls),
+            new PlayerPresence(unitOfWork, players, realtime)
         );
     }
 
@@ -108,6 +112,19 @@ class MinecraftSyncServiceTest {
 
         verify(players).markOfflineAll(Set.of(left), NOW);
         assertThat(unitOfWork.committedWrites()).isEqualTo(1);
+    }
+
+    @Test
+    void aPlayerTheSyncMarksOfflineHasTheirPlayerWindowRefreshed() {
+        String stays = UUID.randomUUID().toString();
+        String left = UUID.randomUUID().toString();
+        when(players.findOnlineUuids("lobby")).thenReturn(Set.of(stays, left));
+        when(players.markOfflineAll(Set.of(left), NOW)).thenReturn(1);
+
+        service.sync(server, null, List.of(new OnlinePlayerInput(stays, "Stays", null)), "lobby", List.of(), List.of());
+
+        verify(realtime).invalidatePanel(server, PanelResource.PANEL_RESOURCE_PLAYERS, left);
+        verify(realtime, never()).invalidatePanel(server, PanelResource.PANEL_RESOURCE_PLAYERS, stays);
     }
 
     @Test

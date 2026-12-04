@@ -30,7 +30,7 @@ class MinecraftStatWipeApiTest {
 
         PlayerInfo player = TestDataProvider.getPlayerWithPunishments();
         testUuid = player.uuid();
-        testTypeOrdinal = TestDataProvider.getPunishmentTypes().get(0).ordinal();
+        testTypeOrdinal = TestDataProvider.getPunishmentTypeForOfflinePlayers().ordinal();
     }
 
     @Test

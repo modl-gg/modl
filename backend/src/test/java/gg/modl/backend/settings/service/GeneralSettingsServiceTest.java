@@ -212,6 +212,50 @@ class GeneralSettingsServiceTest {
         assertThat(saved.version()).isEqualTo(1);
     }
 
+    @Test
+    void aNewPanelUrlAloneGivesTheSettingsANewVersion() {
+        VersionedSettings<GeneralSettings> saved = patch(service, GeneralSettings.builder().publicUrl(PANEL).build());
+
+        assertThat(saved.version()).isEqualTo(2);
+        assertThat(kit.version(SETTINGS_TYPE)).isEqualTo(2);
+    }
+
+    @Test
+    void aNewNameAloneGivesTheSettingsANewVersion() {
+        VersionedSettings<GeneralSettings> saved = patch(service, GeneralSettings.builder().serverDisplayName("Block Party").build());
+
+        assertThat(saved.version()).isEqualTo(2);
+    }
+
+    @Test
+    void aSecondPanelUrlSaveFromTheSameVersionIsRefusedAndKeepsTheFirst() {
+        patch(service, GeneralSettings.builder().publicUrl("https://panel-a.example.com").build());
+
+        assertThatThrownBy(() -> patch(service, GeneralSettings.builder().publicUrl("https://panel-b.example.com").build()))
+            .isInstanceOfSatisfying(StaleClientVersionException.class,
+                stale -> assertThat(stale.currentVersion()).isEqualTo(2));
+        assertThat(storedInstance().getPublicUrl()).isEqualTo("https://panel-a.example.com");
+    }
+
+    @Test
+    void aSecondRenameFromTheSameVersionIsRefusedAndKeepsTheFirst() {
+        patch(service, GeneralSettings.builder().serverDisplayName("First").build());
+
+        assertThatThrownBy(() -> patch(service, GeneralSettings.builder().serverDisplayName("Second").build()))
+            .isInstanceOf(StaleClientVersionException.class);
+        assertThat(storedInstance().getServerName()).isEqualTo("First");
+    }
+
+    @Test
+    void anUnchangedPanelUrlKeepsTheVersion() {
+        patch(service, GeneralSettings.builder().publicUrl(PANEL).build());
+
+        VersionedSettings<GeneralSettings> resubmitted =
+            service.patchGeneralSettings(kit.server(), 2, GeneralSettings.builder().publicUrl(PANEL + "/").build());
+
+        assertThat(resubmitted.version()).isEqualTo(2);
+    }
+
     private void assertNothingSaved() {
         assertThat(kit.version(SETTINGS_TYPE)).isEqualTo(1);
         assertThat(kit.stored(SETTINGS_TYPE)).doesNotContainKey("defaultLanguage");

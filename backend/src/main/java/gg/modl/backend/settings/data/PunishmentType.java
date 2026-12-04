@@ -5,6 +5,7 @@ import gg.modl.backend.infrastructure.validation.RequestValidationLimits;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import java.util.List;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -98,6 +99,16 @@ public class PunishmentType {
             return detail != null ? detail.toMilliseconds() : 0L;
         }
         return 0L;
+    }
+
+    public List<DurationDetail> durationsInEffect() {
+        if (restrictsIdentity()) {
+            return List.of();
+        }
+        if (isSingleSeverityPunishment() && singleSeverityDurations != null) {
+            return singleSeverityDurations.configured();
+        }
+        return durations != null ? durations.configured() : List.of();
     }
 
     public boolean isSingleSeverityPunishment() {

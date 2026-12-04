@@ -1,6 +1,7 @@
 package gg.modl.backend.settings.service;
 
 import gg.modl.backend.infrastructure.exception.ValidationException;
+import gg.modl.backend.infrastructure.util.CountedUnits;
 import gg.modl.backend.log.service.PanelActionAuditor;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.settings.data.ReplayRetentionSettings;
@@ -66,7 +67,7 @@ public class ReplayRetentionSettingsService {
     }
 
     private static String describe(ReplayRetentionSettings settings) {
-        return settings.isEnabled() ? settings.getDays() + " days" : "kept until deleted";
+        return settings.isEnabled() ? CountedUnits.days(settings.getDays()) : "kept until deleted";
     }
 
     private ReplayRetentionSettings mapToSettings(Map<String, Object> data) {

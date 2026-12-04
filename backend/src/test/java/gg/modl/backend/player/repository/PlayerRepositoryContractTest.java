@@ -575,24 +575,22 @@ class PlayerRepositoryContractTest {
     }
 
     @SqlContractTest
-    void notificationsAreOrderedExpireAndAreAcknowledgedById(DialectTarget target) {
+    void notificationsAreOrderedByCreationAndAreAcknowledgedById(DialectTarget target) {
         try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
             PlayerRepository players = PlayerRepositories.on(database).players();
             String id = login(players, "Steve", null, NOW);
-            Instant expires = NOW.plus(Duration.ofDays(90));
-            players.addNotification(id, new PlayerNotification("b", Map.of("message", "second"), NOW.plusSeconds(1), expires));
-            players.addNotification(id, new PlayerNotification("a", Map.of("message", "first"), NOW, expires));
-            players.addNotification(id, new PlayerNotification("gone", Map.of(), NOW, NOW));
-            players.addNotification(id, new PlayerNotification("", Map.of("message", "generated"), NOW.plusSeconds(2), expires));
+            players.addNotification(id, new PlayerNotification("b", Map.of("message", "second"), NOW.plusSeconds(1)));
+            players.addNotification(id, new PlayerNotification("a", Map.of("message", "first"), NOW));
+            players.addNotification(id, new PlayerNotification("", Map.of("message", "generated"), NOW.plusSeconds(2)));
 
-            List<PlayerNotification> pending = players.findNotifications(List.of(id), NOW).get(id);
+            List<PlayerNotification> pending = players.findNotifications(List.of(id)).get(id);
 
             assertThat(pending).hasSize(3);
             assertThat(pending.subList(0, 2)).extracting(PlayerNotification::id).containsExactly("a", "b");
+            assertThat(pending.getFirst().createdAt()).isEqualTo(NOW);
             assertThat(pending.getLast().payload()).containsEntry("id", pending.getLast().id());
-            assertThat(players.findNotifications(List.of(id), expires)).isEmpty();
             assertThat(players.acknowledgeNotifications(id, List.of("a", "missing"))).isEqualTo(1);
-            assertThat(players.findNotifications(List.of(id), NOW).get(id)).extracting(PlayerNotification::id).doesNotContain("a");
+            assertThat(players.findNotifications(List.of(id)).get(id)).extracting(PlayerNotification::id).doesNotContain("a");
         }
     }
 
@@ -716,7 +714,7 @@ class PlayerRepositoryContractTest {
             String id = login(players, "Steve", IP, NOW);
             String other = login(players, "Alex", IP, NOW);
             players.addNote(id, new NoteEntry("note", "text", NOW, "Moderator", null, PlayerNoteKind.WARNING));
-            players.addNotification(id, new PlayerNotification("n", Map.of(), NOW, NOW.plusSeconds(60)));
+            players.addNotification(id, new PlayerNotification("n", Map.of(), NOW));
             players.linkUnverified(id, List.of(other), NOW);
 
             database.unitOfWork().write(() -> database.dsl().deleteFrom(PLAYERS).where(PLAYERS.ID.eq(id)).execute());

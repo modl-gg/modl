@@ -7,6 +7,7 @@ import gg.modl.backend.server.data.Server;
 import gg.modl.backend.server.service.ServerTimestampService;
 import gg.modl.backend.settings.data.CustomPunishmentCategory;
 import gg.modl.backend.settings.data.DefaultPunishmentTypes;
+import gg.modl.backend.settings.data.DurationDetail;
 import gg.modl.backend.settings.data.PunishmentCategory;
 import gg.modl.backend.settings.data.PunishmentType;
 import java.util.List;
@@ -22,16 +23,18 @@ import org.springframework.stereotype.Service;
 public class PunishmentTypeEditor {
     public static final String CATEGORY_INVALID = "PUNISHMENT_TYPE_CATEGORY_INVALID";
     public static final String CORE_NOT_DELETABLE = "PUNISHMENT_TYPE_CORE_NOT_DELETABLE";
+    public static final String DURATION_INVALID = "PUNISHMENT_TYPE_DURATION_INVALID";
     public static final String NOT_CONFIGURABLE = "PUNISHMENT_TYPE_NOT_CONFIGURABLE";
     public static final String NOT_FOUND = "PUNISHMENT_TYPE_NOT_FOUND";
 
     private final PunishmentTypeCatalog catalog;
     private final ServerTimestampService serverTimestampService;
     private final UnitOfWork unitOfWork;
+    private final AIModerationSettingsService aiModerationSettings;
 
     public void seedDefaultTypes(Server server) {
         unitOfWork.write(() -> {
-            announce(server, catalog.seed());
+            settle(server, catalog.seed());
         });
     }
 
@@ -44,8 +47,8 @@ public class PunishmentTypeEditor {
         if (name == null || name.isBlank()) {
             throw new ValidationException("A punishment type name is required");
         }
-        PunishmentType unnumbered = newType.toBuilder().id(null).ordinal(null).customizable(true)
-            .category(customCategory(newType.getCategory())).build();
+        PunishmentType unnumbered = withEnforceableDurations(newType.toBuilder().id(null).ordinal(null).customizable(true)
+            .category(customCategory(newType.getCategory())).build());
         return replace(server, current -> {
             PunishmentTypeNames.requireUnused(current, name, null);
             return Stream.concat(current.stream(), Stream.of(unnumbered)).toList();
@@ -61,7 +64,7 @@ public class PunishmentTypeEditor {
                 .map(type -> Objects.equals(type.getOrdinal(), ordinal) ? updated(current, type, requested) : type)
                 .toList());
             PunishmentType saved = change.current(ordinal).orElseThrow(PunishmentTypeEditor::notFound);
-            announce(server, change);
+            settle(server, change);
             return saved;
         });
     }
@@ -80,13 +83,14 @@ public class PunishmentTypeEditor {
     private PunishmentTypeChange replace(Server server, Function<List<PunishmentType>, List<PunishmentType>> change) {
         return unitOfWork.write(() -> {
             PunishmentTypeChange replaced = catalog.replace(change);
-            announce(server, replaced);
+            settle(server, replaced);
             return replaced;
         });
     }
 
-    private void announce(Server server, PunishmentTypeChange change) {
+    private void settle(Server server, PunishmentTypeChange change) {
         if (change.written()) {
+            aiModerationSettings.forgetPunishmentTypes(server, change.removedOrdinals());
             serverTimestampService.updatePunishmentTypesTimestamp(server);
         }
     }
@@ -97,13 +101,13 @@ public class PunishmentTypeEditor {
             if (name != null && !name.isBlank() && !name.equals(existing.getName())) {
                 PunishmentTypeNames.requireUnused(current, name, existing.getOrdinal());
             }
-            return requested.toBuilder()
+            return withEnforceableDurations(requested.toBuilder()
                 .id(existing.getId())
                 .ordinal(existing.getOrdinal())
                 .customizable(true)
                 .name(name == null || name.isBlank() ? existing.getName() : name)
                 .category(customCategory(requested.getCategory()))
-                .build();
+                .build());
         }
         return existing.toBuilder()
             .staffDescription(requested.getStaffDescription())
@@ -120,6 +124,13 @@ public class PunishmentTypeEditor {
             .permanentUntilSkinChange(requested.getPermanentUntilSkinChange())
             .permanentUntilUsernameChange(requested.getPermanentUntilUsernameChange())
             .build();
+    }
+
+    private static PunishmentType withEnforceableDurations(PunishmentType type) {
+        if (!type.durationsInEffect().stream().allMatch(DurationDetail::hasEnforceableLength)) {
+            throw new ValidationException("A mute or ban needs a duration of at least 1", DURATION_INVALID);
+        }
+        return type;
     }
 
     private static String customCategory(@Nullable String category) {

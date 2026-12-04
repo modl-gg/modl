@@ -34,6 +34,7 @@ import gg.modl.backend.database.selection.MoveFailure;
 import gg.modl.backend.database.selection.PanelDatabaseChoice;
 import gg.modl.backend.database.selection.StartupHeartbeat;
 import gg.modl.backend.database.sql.DatabaseDeparture;
+import gg.modl.backend.database.sql.MissingCopy;
 import gg.modl.backend.database.sql.OfflineDatabase;
 import gg.modl.backend.database.sql.PendingTargetCheck;
 import gg.modl.backend.database.sql.SqlDatabaseProperties;
@@ -196,8 +197,8 @@ class DatabaseMoveServiceTest {
         assertThat(live.dsl().fetchCount(DATABASE_DEPARTURE)).isZero();
         String token = new DatabaseChoiceFile(dataDirectory.root()).read().orElseThrow().moveToken();
         assertThat(PendingTargetCheck.check(connection.properties(SqlDatabaseProperties.builtIn()), dataDirectory, token))
-            .as("a choice that reached the disk anyway cannot adopt the copy").isEqualTo(PendingTargetCheck.Result.refused(
-                PendingTargetCheck.NO_COPY));
+            .as("a choice that reached the disk anyway cannot adopt the copy").isEqualTo(PendingTargetCheck.Result.missing(
+                MissingCopy.NO_MOVE_RECORD));
         verify(restart, never()).restart();
     }
 

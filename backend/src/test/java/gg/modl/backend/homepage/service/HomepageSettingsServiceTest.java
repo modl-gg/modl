@@ -175,6 +175,17 @@ class HomepageSettingsServiceTest {
         verifyNoInteractions(cards);
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"", "   ", "\t\n"})
+    void aCardNeedsATitle(String title) {
+        List<HomepageCardEdit> edited = List.of(new HomepageCardEdit(null, title, "", "", HomepageCardAction.LINK, "/rules", "", true));
+
+        assertThatThrownBy(() -> service.change(kit.server(), OWNER, 0, HomepageLayout.DEFAULT, edited))
+            .isInstanceOfSatisfying(BaseApplicationException.class,
+                error -> assertThat(error.getMachineCode()).isEqualTo(HomepageCardValues.CARD_INVALID_CODE));
+        verifyNoInteractions(cards);
+    }
+
     @Test
     void aCategoryCardNeedsACategoryAndDropsAnyAddress() {
         List<HomepageCardEdit> missing = List.of(new HomepageCardEdit(null, "Rules", "", "", HomepageCardAction.CATEGORY, "/x", " ", true));

@@ -3,6 +3,7 @@ package gg.modl.backend.player.service;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertIterableEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -84,6 +85,21 @@ class MinecraftStartupServiceTest {
             List.of(Topic.TOPIC_NETWORK_MODERATION.name(), Topic.TOPIC_NETWORK_REPLAY_CAPTURE.name(),
                 Topic.TOPIC_MINECRAFT_FEATURE_SETTINGS.name()),
             (List<?>) response.get("realtimeTopics"));
+    }
+
+    @Test
+    void aServerKeyLearnsTheNameTheNetworkKnowsItBy() {
+        Map<String, Object> response = service(properties(true)).handleStartup(MEMBER_KEY, MEMBER_REPORT);
+
+        assertEquals("lobby", response.get("serverKeyName"));
+    }
+
+    @Test
+    void theInstanceKeyCarriesNoNetworkName() {
+        Map<String, Object> response = service(properties(true)).handleStartup(MinecraftCredential.instanceKey(), REPORT);
+
+        assertTrue(response.containsKey("serverKeyName"));
+        assertNull(response.get("serverKeyName"));
     }
 
     @Test

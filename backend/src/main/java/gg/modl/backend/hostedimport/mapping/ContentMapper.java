@@ -10,6 +10,7 @@ import gg.modl.backend.hostedimport.mapping.ImportedIds.IdKind;
 import gg.modl.backend.hostedimport.model.ImportSubject;
 import gg.modl.backend.hostedimport.model.IssueCode;
 import gg.modl.backend.homepage.data.HomepageCard;
+import gg.modl.backend.homepage.data.HomepageCardAction;
 import gg.modl.backend.knowledgebase.data.KnowledgebaseArticle;
 import gg.modl.backend.knowledgebase.data.KnowledgebaseCategory;
 import java.time.Instant;
@@ -123,6 +124,11 @@ public final class ContentMapper {
             if (categorySource != null && categoryId == null) {
                 context.issues().report(IssueCode.REFERENCE_DANGLING, sourceId);
             }
+            String actionType = fit.columnIfPresent(HOMEPAGE_CARDS.ACTION_TYPE, source.text("actionType"));
+            if (categoryId == null && HomepageCardAction.ofStored(actionType) == HomepageCardAction.CATEGORY) {
+                context.issues().skipped(ImportSubject.CARDS);
+                continue;
+            }
             Instant created = Objects.requireNonNullElse(source.instant("createdAt"), context.exportTime());
             cards.add(HomepageCard.builder()
                 .id(context.ids().adopt(IdKind.CARD, "", sourceId, ID_LIMIT))
@@ -130,7 +136,7 @@ public final class ContentMapper {
                 .description(fit.text(context.urls().rewriteText(Objects.requireNonNullElse(source.string("description"), ""))))
                 .icon(fit.columnIfPresent(HOMEPAGE_CARDS.ICON, source.text("icon")))
                 .iconColor(fit.columnIfPresent(HOMEPAGE_CARDS.ICON_COLOR, source.text("iconColor")))
-                .actionType(fit.columnIfPresent(HOMEPAGE_CARDS.ACTION_TYPE, source.text("actionType")))
+                .actionType(actionType)
                 .actionUrl(context.urls().safeUrl(source.string("actionUrl")))
                 .categoryId(categoryId)
                 .backgroundColor(fit.columnIfPresent(HOMEPAGE_CARDS.BACKGROUND_COLOR, source.text("backgroundColor")))

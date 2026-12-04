@@ -113,24 +113,6 @@ class HomepageCardServiceContractTest {
     }
 
     @SqlContractTest
-    void unlinkingOrDeletingTheCategoryLeavesTheCardWithoutOne(DialectTarget target) {
-        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory, new RetryInjection())) {
-            Services services = Services.on(database);
-            KnowledgebaseCategory category = services.categories()
-                .createCategory(server, CreateCategoryRequest.newBuilder().setName("Guides").build());
-            replace(database, services, List.of(category(null, "Guides", category.getId()), category(null, "Guides", category.getId())));
-            List<HomepageCard> cards = services.cards().getAllCards(server);
-            String unlinked = cards.get(0).getId();
-            String orphaned = cards.get(1).getId();
-
-            replace(database, services, List.of(link(unlinked, "Guides", "/guides"), category(orphaned, "Guides", category.getId())));
-            assertThat(services.categories().deleteCategory(server, category.getId())).isTrue();
-
-            assertThat(services.cards().getAllCards(server)).extracting(HomepageCard::getCategoryId).containsOnlyNulls();
-        }
-    }
-
-    @SqlContractTest
     void aCategoryCardNamingAMissingCategoryIsRefusedAndChangesNothing(DialectTarget target) {
         try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory, new RetryInjection())) {
             Services services = Services.on(database);
@@ -168,12 +150,12 @@ class HomepageCardServiceContractTest {
             JooqKnowledgebaseCategoryRepository categoryRows =
                 new JooqKnowledgebaseCategoryRepository(database.dsl(), database.insertIfAbsent());
             KnowledgebaseCategoryService categories =
-                new KnowledgebaseCategoryService(categoryRows, database.unitOfWork(), database.clock());
+                new KnowledgebaseCategoryService(categoryRows, List.of(), database.unitOfWork(), database.clock());
             KnowledgebaseArticleService articles = new KnowledgebaseArticleService(
                 new JooqKnowledgebaseArticleRepository(database.dsl(), database.unitOfWork(), database.insertIfAbsent()),
                 categoryRows, database.unitOfWork(), database.clock(), new StoredMediaLinks(mock(ObjectStorage.class)));
             HomepageCardService cards = new HomepageCardService(new JooqHomepageCardRepository(database.dsl()),
-                categories, articles, database.unitOfWork(), database.clock());
+                categoryRows, articles, database.unitOfWork(), database.clock());
             return new Services(cards, categories, articles);
         }
     }

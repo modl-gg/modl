@@ -1,9 +1,6 @@
 package gg.modl.backend.settings.service;
 
-import gg.modl.backend.infrastructure.logging.OperatorNotice;
 import java.util.Map;
-import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
@@ -16,8 +13,6 @@ import tools.jackson.databind.json.JsonMapper;
 
 public final class SettingsCodec<T> {
     private static final Logger log = LoggerFactory.getLogger(SettingsCodec.class);
-    private static final Logger NOTICE = LoggerFactory.getLogger(OperatorNotice.LOGGER_NAME);
-    private static final Set<String> UNREADABLE_ANNOUNCED = ConcurrentHashMap.newKeySet();
     private static final String SETTINGS_SUFFIX = "Settings";
     private static final JsonMapper DOCUMENT_MAPPER = JsonMapper.builder()
         .disable(DeserializationFeature.FAIL_ON_NULL_FOR_PRIMITIVES)
@@ -43,6 +38,10 @@ public final class SettingsCodec<T> {
 
     public static Map<String, Object> toDocument(Object value) {
         return DOCUMENT_MAPPER.convertValue(value, DOCUMENT_TYPE);
+    }
+
+    static int encodedBytes(Object value) {
+        return DOCUMENT_MAPPER.writeValueAsBytes(value).length;
     }
 
     public T decode(@Nullable Object data) {
@@ -74,10 +73,8 @@ public final class SettingsCodec<T> {
     }
 
     private void announceUnreadable(JacksonException exception) {
-        if (UNREADABLE_ANNOUNCED.add(type.toString())) {
+        if (UnreadableSettingsNotice.announceOnce(type.toString(), settingsName())) {
             log.warn("Failed to decode settings of type {}, using defaults: {}", type, exception.getMessage());
-            NOTICE.info("The stored {} settings cannot be read by this version of modl, so they show their defaults and "
-                + "cannot be changed. Start the modl version that saved them, or restore a backup.", settingsName());
         }
     }
 

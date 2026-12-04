@@ -32,7 +32,8 @@ public record StorageTransfer(
     }
 
     StorageTransfer restarted(Instant now) {
-        return new StorageTransfer(id, source, target, StorageTransferState.RUNNING, TransferCounts.NONE, null, startedAt, now, null);
+        return new StorageTransfer(id, source, target, StorageTransferState.RUNNING, counts.carriedIntoAnotherRun(), null, startedAt,
+            now, null);
     }
 
     StorageTransfer finished(StorageTransferState outcome, Instant now) {
@@ -60,6 +61,16 @@ public record StorageTransfer(
 
         TransferCounts failed() {
             return new TransferCounts(copiedObjects, copiedBytes, skippedObjects, failedObjects + 1);
+        }
+
+        TransferCounts carriedIntoAnotherRun() {
+            return followedBy(NONE);
+        }
+
+        TransferCounts followedBy(TransferCounts run) {
+            long arrivedBeforeTheMove = Math.max(skippedObjects, run.skippedObjects - copiedObjects);
+            return new TransferCounts(copiedObjects + run.copiedObjects, copiedBytes + run.copiedBytes, arrivedBeforeTheMove,
+                run.failedObjects);
         }
 
         long handled() {

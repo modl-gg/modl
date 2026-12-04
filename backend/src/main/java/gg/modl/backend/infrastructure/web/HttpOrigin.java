@@ -58,6 +58,10 @@ public record HttpOrigin(String scheme, String host, int port) {
         return LOCALHOST.equals(host) || host.endsWith(LOCALHOST_SUFFIX);
     }
 
+    public boolean namesIpAddress() {
+        return IpLiteral.isLiteral(unbracketed(host));
+    }
+
     public HttpOrigin withHost(String replacement) {
         return new HttpOrigin(scheme, replacement, port);
     }

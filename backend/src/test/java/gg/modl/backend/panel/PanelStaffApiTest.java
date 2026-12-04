@@ -1,5 +1,6 @@
 package gg.modl.backend.panel;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -104,6 +105,19 @@ class PanelStaffApiTest {
         ));
         int inviteStatus = response.statusCode();
         assertTrue(inviteStatus == 200 || inviteStatus == 201, "Expected 200 or 201 but got " + inviteStatus);
+    }
+
+    @Test
+    void inviteWithoutAValidAddressAnswersTheCodedErrorBody() throws Exception {
+        var response = api.panelPost("/v1/panel/staff/invite", Map.of("email", "not-an-email", "role", "Moderator"));
+
+        JsonHelper.assertStatus(response, 400);
+        JsonObject body = JsonHelper.parseObject(response.body());
+        assertEquals(400, body.get("status").getAsInt());
+        assertEquals("STAFF_INVITE_EMAIL_INVALID", body.get("code").getAsString());
+        assertEquals("A valid email address is required.", body.get("message").getAsString());
+        assertEquals("A valid email address is required.", body.get("error").getAsString());
+        assertFalse(body.has("failed"));
     }
 
     @Test

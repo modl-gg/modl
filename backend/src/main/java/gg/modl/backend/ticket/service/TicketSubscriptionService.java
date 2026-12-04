@@ -5,6 +5,8 @@ import gg.modl.backend.server.data.Server;
 import gg.modl.backend.staff.data.Staff;
 import gg.modl.backend.staff.repository.StaffRepository;
 import gg.modl.backend.staff.repository.TicketSubscription;
+import gg.modl.backend.staff.service.OwnerStaffRecords;
+import gg.modl.backend.staff.service.SuperAdminStaffSynthesizer;
 import gg.modl.backend.ticket.data.TicketReply;
 import gg.modl.backend.ticket.dto.response.SubscriptionUpdateResponse;
 import gg.modl.backend.ticket.dto.response.TicketSubscriptionResponse;
@@ -40,6 +42,7 @@ public class TicketSubscriptionService {
         Comparator.comparing(ReplyStamp::created).thenComparingInt(ReplyStamp::seq);
 
     private final StaffRepository staffRepository;
+    private final OwnerStaffRecords ownerStaffRecords;
     private final TicketRepository ticketRepository;
     private final UnitOfWork unitOfWork;
     private final Clock clock;
@@ -150,26 +153,27 @@ public class TicketSubscriptionService {
     }
 
     public boolean markAsRead(Server server, String staffEmail, String updateId) {
-        return subscribeAndMarkRead(updateId.split(UPDATE_ID_SEPARATOR)[0], staffEmail);
+        return subscribeAndMarkRead(server, updateId.split(UPDATE_ID_SEPARATOR)[0], staffEmail);
     }
 
     public void markTicketAsRead(Server server, String ticketId, String staffEmail) {
-        subscribeAndMarkRead(ticketId, staffEmail);
+        subscribeAndMarkRead(server, ticketId, staffEmail);
     }
 
     public void ensureSubscription(Server server, String ticketId, String staffEmail) {
         unitOfWork.write(() -> {
-            findTicketId(ticketId).ifPresent(id -> staffRepository.subscribe(staffEmail, id, clock.instant()));
+            findTicketId(ticketId).ifPresent(id -> ownerStaffRecords.findOrCreate(server, staffEmail)
+                .ifPresent(subscriber -> staffRepository.subscribe(subscriber.getEmail(), id, clock.instant())));
         });
     }
 
-    private boolean subscribeAndMarkRead(String ticketId, String staffEmail) {
+    private boolean subscribeAndMarkRead(Server server, String ticketId, String staffEmail) {
         return unitOfWork.write(() -> findTicketId(ticketId)
-            .map(id -> {
+            .flatMap(id -> ownerStaffRecords.findOrCreate(server, staffEmail).map(subscriber -> {
                 Instant now = clock.instant();
-                staffRepository.subscribe(staffEmail, id, now);
-                return staffRepository.markSubscriptionRead(staffEmail, id, now);
-            })
+                staffRepository.subscribe(subscriber.getEmail(), id, now);
+                return staffRepository.markSubscriptionRead(subscriber.getEmail(), id, now);
+            }))
             .orElse(false));
     }
 
@@ -179,12 +183,7 @@ public class TicketSubscriptionService {
 
     public List<SubscriptionUpdateResponse> getAssignedTicketUpdates(Server server, String staffEmail, int limit) {
         int safeLimit = clampLimit(limit);
-        Staff staff = staffRepository.findByEmail(staffEmail).orElse(null);
-        if (staff == null) {
-            return List.of();
-        }
-        String rawIdentifier = staff.getUsername() != null ? staff.getUsername() : staffEmail.split("@")[0];
-        String staffIdentifier = TicketAssigneeUtil.normalizeSingle(rawIdentifier);
+        String staffIdentifier = panelName(server, staffEmail).map(TicketAssigneeUtil::normalizeSingle).orElse(null);
         if (staffIdentifier == null) {
             return List.of();
         }
@@ -199,6 +198,12 @@ public class TicketSubscriptionService {
         Predicate<ReplyStamp> notOwnReply = reply -> !reply.staff()
             || !staffIdentifier.equals(TicketAssigneeUtil.normalizeSingle(reply.authorName()));
         return unreadUpdates(tickets, unreadAfter, notOwnReply, safeLimit);
+    }
+
+    private Optional<String> panelName(Server server, String staffEmail) {
+        return staffRepository.findByEmail(staffEmail)
+            .or(() -> Optional.ofNullable(SuperAdminStaffSynthesizer.synthesizeIfAdminEmail(server, staffEmail, clock.instant())))
+            .map(Staff::getUsername);
     }
 
     private SubscriptionUpdateResponse toSubscriptionUpdate(TicketSummary ticket, TicketReply latestReply, int unreadReplies) {

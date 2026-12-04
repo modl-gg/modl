@@ -7,6 +7,7 @@ import gg.modl.backend.settings.data.WebhookSettingsChange;
 import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.webhook.DiscordWebhookDelivery;
 import gg.modl.backend.webhook.DiscordWebhookUrls;
+import gg.modl.backend.webhook.WebhookAvatarUrls;
 import gg.modl.backend.webhook.WebhookDeliveryFailure;
 import gg.modl.backend.webhook.WebhookDeliveryStatus;
 import java.util.List;
@@ -27,6 +28,9 @@ public class WebhookSettingsService {
     private static final String INVALID_WEBHOOK_URL_CODE = "WEBHOOK_URL_INVALID";
     private static final String INVALID_WEBHOOK_URL_MESSAGE =
         "The webhook URL must be a Discord webhook URL such as https://discord.com/api/webhooks/<id>/<token>";
+    private static final String INVALID_AVATAR_URL_CODE = "WEBHOOK_AVATAR_URL_INVALID";
+    private static final String INVALID_AVATAR_URL_MESSAGE =
+        "The avatar URL must be an http or https URL such as https://cdn.example.com/avatar.png";
 
     private final DiscordWebhookDelivery delivery;
     private final WebhookDeliveryStatus deliveryStatus;
@@ -46,7 +50,7 @@ public class WebhookSettingsService {
 
     SettingsWrite<WebhookSettings> updateWebhookSettings(Server server, long expectedVersion, WebhookSettingsChange change,
                                                          Consumer<SettingsWrite<WebhookSettings>> inTheSameUnit) {
-        requireAllowedReplacement(change);
+        requireAllowedUrls(change);
         return support.change(server, expectedVersion,
             current -> codec().encode(change.appliedOver(codec().decodeForWrite(current).getDiscordWebhookUrl())), inTheSameUnit);
     }
@@ -60,7 +64,8 @@ public class WebhookSettingsService {
     }
 
     private WebhookSettings mapToWebhookSettings(Map<String, Object> data) {
-        return withDefaultTemplates(codec().decode(data));
+        WebhookSettings decoded = codec().decode(data);
+        return withDefaultTemplates(decoded.toBuilder().avatarUrl(WebhookAvatarUrls.ownerChosen(decoded.getAvatarUrl())).build());
     }
 
     private WebhookSettings withDefaultTemplates(WebhookSettings settings) {
@@ -177,10 +182,13 @@ public class WebhookSettingsService {
         return deliveryStatus.lastFailure();
     }
 
-    private static void requireAllowedReplacement(WebhookSettingsChange change) {
+    private static void requireAllowedUrls(WebhookSettingsChange change) {
         String replacement = change.replacementWebhookUrl();
         if (replacement != null && !replacement.isBlank() && !DiscordWebhookUrls.isAllowed(replacement)) {
             throw new ValidationException(INVALID_WEBHOOK_URL_MESSAGE, INVALID_WEBHOOK_URL_CODE);
+        }
+        if (!WebhookAvatarUrls.isAllowed(change.settings().getAvatarUrl())) {
+            throw new ValidationException(INVALID_AVATAR_URL_MESSAGE, INVALID_AVATAR_URL_CODE);
         }
     }
 }

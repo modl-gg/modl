@@ -13,6 +13,7 @@ import gg.modl.backend.storage.StorageType;
 import gg.modl.backend.storage.backend.StorageBackendService;
 import gg.modl.backend.storage.backend.StorageBackendView;
 import gg.modl.backend.storage.backend.StorageTransfer;
+import gg.modl.backend.storage.service.StorageOwnership;
 import java.io.IOException;
 import java.nio.file.FileStore;
 import java.nio.file.Files;
@@ -30,6 +31,7 @@ public class StorageStatusFacts implements StatusContributor {
     private final ConfirmedStorageTotal storageTotal;
     private final OperatorLimits limits;
     private final DataDirectoryProperties dataDirectory;
+    private final StorageOwnership ownership;
 
     @Override
     public StatusSection section() {
@@ -39,11 +41,14 @@ public class StorageStatusFacts implements StatusContributor {
     @Override
     public List<StatusFact> facts() {
         StorageBackendView view = backends.view();
-        return List.of(backend(view), used(), transfer(view), diskFree());
+        return List.of(backend(view, ownership.refusal().isPresent()), used(), transfer(view), diskFree());
     }
 
-    private static StatusFact backend(StorageBackendView view) {
-        return StatusItem.STORAGE_BACKEND.ok(describe(view.active()) + (view.managed() ? " (set by configuration)" : ""));
+    static StatusFact backend(StorageBackendView view, boolean refused) {
+        String location = describe(view.active()) + (view.managed() ? " (set by configuration)" : "");
+        return refused
+            ? StatusItem.STORAGE_BACKEND.problem(location + ", owned by another modl installation or unmarked")
+            : StatusItem.STORAGE_BACKEND.ok(location);
     }
 
     private static String describe(StorageType type) {

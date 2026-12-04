@@ -1,6 +1,7 @@
 package gg.modl.backend.staff.controller;
 
 import gg.modl.backend.infrastructure.authorization.RequiresPanelPermission;
+import gg.modl.backend.infrastructure.exception.ResourceNotFoundException;
 import gg.modl.backend.infrastructure.rest.RESTMappingV1;
 import gg.modl.backend.infrastructure.rest.RequestUtil;
 import gg.modl.backend.realtime.publish.RealtimeEventPublisher;
@@ -62,7 +63,7 @@ public class PanelStaffController {
                 return ResponseEntity.ok(
                     PanelStaffProtoMapper.toStaffMutationResponse("Role updated successfully.", staff));
             })
-            .orElse(ResponseEntity.notFound().build());
+            .orElseThrow(PanelStaffController::staffNotFound);
     }
 
     @DeleteMapping("/{id}")
@@ -80,7 +81,7 @@ public class PanelStaffController {
             return ResponseEntity.ok(
                 PanelStaffProtoMapper.toStaffMutationResponse("Removed successfully.", null));
         }
-        return ResponseEntity.notFound().build();
+        throw staffNotFound();
     }
 
     @PostMapping("/invite")
@@ -94,10 +95,6 @@ public class PanelStaffController {
 
         InviteStaffRequest mappedRequest = PanelStaffProtoMapper.toInviteStaffRequest(inviteRequest);
         InviteResultResponse result = invitationService.sendInvitations(server, mappedRequest, performer);
-
-        if (result.success().isEmpty()) {
-            return ResponseEntity.badRequest().body(PanelStaffProtoMapper.toInviteResultResponse(result));
-        }
 
         invalidateStaff(server);
         HttpStatus status = result.failed().isEmpty() ? HttpStatus.CREATED : HttpStatus.MULTI_STATUS;
@@ -118,7 +115,7 @@ public class PanelStaffController {
                 invalidateStaff(server);
                 return ResponseEntity.ok(PanelStaffProtoMapper.toInviteResultResponse(result));
             })
-            .orElseGet(() -> ResponseEntity.notFound().build());
+            .orElseThrow(() -> new ResourceNotFoundException("Invitation not found"));
     }
 
     @PatchMapping("/{email}/minecraft-player")
@@ -141,7 +138,11 @@ public class PanelStaffController {
                     : "Minecraft player assigned successfully";
                 return ResponseEntity.ok(PanelStaffProtoMapper.toStaffMutationResponse(message, staff));
             })
-            .orElse(ResponseEntity.notFound().build());
+            .orElseThrow(PanelStaffController::staffNotFound);
+    }
+
+    private static ResourceNotFoundException staffNotFound() {
+        return new ResourceNotFoundException("Staff member not found");
     }
 
     private void invalidateStaff(Server server) {

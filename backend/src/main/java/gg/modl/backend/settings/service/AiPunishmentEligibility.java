@@ -7,6 +7,9 @@ import gg.modl.backend.settings.data.AIModerationSettings.AIPunishmentConfig;
 import gg.modl.backend.settings.data.PunishmentType;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
@@ -18,8 +21,11 @@ public class AiPunishmentEligibility {
 
     private final PunishmentTypeService punishmentTypeService;
 
-    public void requireEligible(Server server, @Nullable Map<String, AIPunishmentConfig> configs) {
-        List<String> refused = enabled(configs).stream()
+    public void requireEligible(Server server, @Nullable Map<String, AIPunishmentConfig> stored,
+                                @Nullable Map<String, AIPunishmentConfig> requested) {
+        Set<String> alreadyEnabled = enabled(stored).stream().map(AIPunishmentConfig::getId).collect(Collectors.toSet());
+        List<String> refused = enabled(requested).stream()
+            .filter(config -> !alreadyEnabled.contains(config.getId()))
             .filter(config -> !eligible(server, config))
             .map(config -> config.getName() != null ? config.getName() : config.getId())
             .toList();
@@ -50,6 +56,9 @@ public class AiPunishmentEligibility {
     }
 
     private static List<AIPunishmentConfig> enabled(@Nullable Map<String, AIPunishmentConfig> configs) {
-        return configs == null ? List.of() : configs.values().stream().filter(AIPunishmentConfig::isEnabled).toList();
+        return configs == null ? List.of() : configs.values().stream()
+            .filter(Objects::nonNull)
+            .filter(AIPunishmentConfig::isEnabled)
+            .toList();
     }
 }

@@ -22,6 +22,7 @@ import static org.mockito.Mockito.when;
 import gg.modl.backend.player.data.Player;
 import gg.modl.backend.player.data.UsernameEntry;
 import gg.modl.backend.player.data.punishment.Punishment;
+import gg.modl.backend.player.data.punishment.PunishmentData;
 import gg.modl.backend.player.data.punishment.PunishmentStatus;
 import gg.modl.backend.player.data.punishment.ResolvedCategory;
 import gg.modl.backend.player.dto.response.AppealEligibility;
@@ -208,6 +209,42 @@ class PunishmentQueryServiceTest {
         assertTrue(queuedResponse.unstarted());
         assertNotEquals(PunishmentStatus.UNSTARTED, queuedResponse.status());
         assertFalse(runningResponse.unstarted());
+    }
+
+    @Test
+    void thePanelPunishmentTellsWhetherItWasIssuedSilently() {
+        Instant now = Instant.parse("2026-01-01T00:00:00Z");
+        PunishmentRepository punishmentRepository = mock(PunishmentRepository.class);
+        PunishmentTypeService punishmentTypeService = mock(PunishmentTypeService.class);
+        PlayerStatusCalculator statusCalculator = new PlayerStatusCalculator(punishmentTypeService,
+            mock(OffenderThresholdSettingsService.class), Clock.fixed(now, ZoneOffset.UTC));
+        PunishmentQueryService service = new PunishmentQueryService(
+            Clock.fixed(now, ZoneOffset.UTC),
+            mock(PlayerRepository.class),
+            punishmentRepository,
+            statusCalculator,
+            punishmentTypeService,
+            mock(OffenderThresholdSettingsService.class),
+            mock(EvidenceUploadTokenService.class),
+            mock(IssuerNameResolver.class),
+            mock(TicketRepository.class),
+            new StoredMediaLinks(mock(ObjectStorage.class)),
+            punishmentViews(statusCalculator)
+        );
+        Server server = TestServers.server("server", "admin@example.com");
+        Punishment silent = detailPunishment("SILENT01", 2, now.minus(Duration.ofHours(1)));
+        silent.replaceData(new HashMap<>(Map.of(PunishmentData.SILENT, true)));
+        Punishment announced = detailPunishment("PUBLIC01", 2, now.minus(Duration.ofHours(1)));
+        announced.replaceData(new HashMap<>(Map.of(PunishmentData.SILENT, false)));
+        Punishment unmarked = detailPunishment("UNMARKED", 2, now.minus(Duration.ofHours(1)));
+        for (Punishment punishment : List.of(silent, announced, unmarked)) {
+            when(punishmentRepository.findById(punishment.getId())).thenReturn(Optional.of(
+                new PunishmentRecord("player0000000001", UUID.randomUUID().toString(), "Steve", punishment, 0)));
+        }
+
+        assertTrue(service.getPunishmentById(server, "SILENT01").silent());
+        assertFalse(service.getPunishmentById(server, "PUBLIC01").silent());
+        assertFalse(service.getPunishmentById(server, "UNMARKED").silent());
     }
 
     @Test

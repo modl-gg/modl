@@ -16,6 +16,7 @@ import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.mock;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -35,6 +36,7 @@ import gg.modl.backend.role.dto.response.RoleResponse;
 import gg.modl.backend.role.service.MinecraftIssuer;
 import gg.modl.backend.role.service.PermissionService;
 import gg.modl.backend.role.service.RoleAuthorization;
+import gg.modl.backend.role.service.RolePermissionChange;
 import gg.modl.backend.role.service.RoleService;
 import gg.modl.backend.server.data.Server;
 import gg.modl.proto.modl.v1.ApiError;
@@ -240,13 +242,15 @@ class MinecraftRolesV3ControllerTest {
 
     @Test
     void v3UpdateRolePermissionsCallsServiceAndReturnsBinarySuccess() throws Exception {
-        when(roleService.updateRolePermissions(eq(server), eq("admin"), eq(List.of("first", "second")), any())).thenReturn(true);
+        RolePermissionChange change = RolePermissionChange.of(List.of("first", "second"), List.of("third"));
+        when(roleService.changeRolePermissions(eq(server), eq("admin"), eq(change), any())).thenReturn(true);
         UpdateRolePermissionsRequest request = UpdateRolePermissionsRequest.newBuilder()
             .setIssuerId(ISSUER)
-            .addAllPermissions(List.of("first", "second"))
+            .addAllGrant(List.of("first", "second"))
+            .addRevoke("third")
             .build();
 
-        MvcResult result = v3MockMvc.perform(patch(RESTMappingV3.PREFIX_MINECRAFT + "/roles/admin/permissions")
+        MvcResult result = v3MockMvc.perform(put(RESTMappingV3.PREFIX_MINECRAFT + "/roles/admin/permissions")
                 .contentType(ProtobufMediaTypes.APPLICATION_X_PROTOBUF)
                 .accept(ProtobufMediaTypes.APPLICATION_X_PROTOBUF)
                 .content(request.toByteArray()))
@@ -258,18 +262,19 @@ class MinecraftRolesV3ControllerTest {
         assertEquals(200, response.getStatus());
         assertTrue(response.getSuccess());
         assertEquals("", response.getMessage());
-        verify(roleService).updateRolePermissions(same(server), eq("admin"), eq(List.of("first", "second")), any());
+        verify(roleService).changeRolePermissions(same(server), eq("admin"), eq(change), any());
     }
 
     @Test
     void v3UpdateRolePermissionsMissingRoleReturnsBinaryApiError() throws Exception {
-        when(roleService.updateRolePermissions(eq(server), eq("missing"), eq(List.of("first")), any())).thenReturn(false);
+        RolePermissionChange change = RolePermissionChange.of(List.of("first"), List.of());
+        when(roleService.changeRolePermissions(eq(server), eq("missing"), eq(change), any())).thenReturn(false);
         UpdateRolePermissionsRequest request = UpdateRolePermissionsRequest.newBuilder()
             .setIssuerId(ISSUER)
-            .addPermissions("first")
+            .addGrant("first")
             .build();
 
-        MvcResult result = v3MockMvc.perform(patch(RESTMappingV3.PREFIX_MINECRAFT + "/roles/missing/permissions")
+        MvcResult result = v3MockMvc.perform(put(RESTMappingV3.PREFIX_MINECRAFT + "/roles/missing/permissions")
                 .contentType(ProtobufMediaTypes.APPLICATION_X_PROTOBUF)
                 .accept(ProtobufMediaTypes.APPLICATION_X_PROTOBUF)
                 .content(request.toByteArray()))
@@ -281,15 +286,16 @@ class MinecraftRolesV3ControllerTest {
         assertEquals(404, error.getStatusCode());
         assertEquals("NOT_FOUND", error.getCode());
         assertEquals("Role not found", error.getMessage());
-        verify(roleService).updateRolePermissions(same(server), eq("missing"), eq(List.of("first")), any());
+        verify(roleService).changeRolePermissions(same(server), eq("missing"), eq(change), any());
     }
 
     @Test
-    void v3UpdateRolePermissionsEmptyPermissionListCallsServiceAndReturnsBinarySuccess() throws Exception {
-        when(roleService.updateRolePermissions(eq(server), eq("admin"), eq(List.of()), any())).thenReturn(true);
+    void v3UpdateRolePermissionsEmptyChangeCallsServiceAndReturnsBinarySuccess() throws Exception {
+        RolePermissionChange change = RolePermissionChange.of(List.of(), List.of());
+        when(roleService.changeRolePermissions(eq(server), eq("admin"), eq(change), any())).thenReturn(true);
         UpdateRolePermissionsRequest request = UpdateRolePermissionsRequest.newBuilder().setIssuerId(ISSUER).build();
 
-        MvcResult result = v3MockMvc.perform(patch(RESTMappingV3.PREFIX_MINECRAFT + "/roles/admin/permissions")
+        MvcResult result = v3MockMvc.perform(put(RESTMappingV3.PREFIX_MINECRAFT + "/roles/admin/permissions")
                 .contentType(ProtobufMediaTypes.APPLICATION_X_PROTOBUF)
                 .accept(ProtobufMediaTypes.APPLICATION_X_PROTOBUF)
                 .content(request.toByteArray()))
@@ -301,17 +307,37 @@ class MinecraftRolesV3ControllerTest {
         assertEquals(200, response.getStatus());
         assertTrue(response.getSuccess());
         assertEquals("", response.getMessage());
-        verify(roleService).updateRolePermissions(same(server), eq("admin"), eq(List.of()), any());
+        verify(roleService).changeRolePermissions(same(server), eq("admin"), eq(change), any());
+    }
+
+    @Test
+    void v3UpdateRolePermissionsRefusesGrantingAndRevokingTheSamePermission() throws Exception {
+        UpdateRolePermissionsRequest request = UpdateRolePermissionsRequest.newBuilder()
+            .setIssuerId(ISSUER)
+            .addGrant("first")
+            .addRevoke("first")
+            .build();
+
+        MvcResult result = v3MockMvc.perform(put(RESTMappingV3.PREFIX_MINECRAFT + "/roles/admin/permissions")
+                .contentType(ProtobufMediaTypes.APPLICATION_X_PROTOBUF)
+                .accept(ProtobufMediaTypes.APPLICATION_X_PROTOBUF)
+                .content(request.toByteArray()))
+            .andExpect(status().isBadRequest())
+            .andExpect(content().contentTypeCompatibleWith(ProtobufMediaTypes.APPLICATION_X_PROTOBUF))
+            .andReturn();
+
+        assertEquals("INVALID_ARGUMENT", ApiError.parseFrom(result.getResponse().getContentAsByteArray()).getCode());
+        verify(roleService, never()).changeRolePermissions(any(), any(), any(), any());
     }
 
     @Test
     void v3UpdateRolePermissionsRejectsWhitespacePermissionWithBinaryApiError() throws Exception {
         UpdateRolePermissionsRequest request = UpdateRolePermissionsRequest.newBuilder()
             .setIssuerId(ISSUER)
-            .addPermissions("   ")
+            .addRevoke("   ")
             .build();
 
-        MvcResult result = v3MockMvc.perform(patch(RESTMappingV3.PREFIX_MINECRAFT + "/roles/admin/permissions")
+        MvcResult result = v3MockMvc.perform(put(RESTMappingV3.PREFIX_MINECRAFT + "/roles/admin/permissions")
                 .contentType(ProtobufMediaTypes.APPLICATION_X_PROTOBUF)
                 .accept(ProtobufMediaTypes.APPLICATION_X_PROTOBUF)
                 .content(request.toByteArray()))
@@ -323,17 +349,17 @@ class MinecraftRolesV3ControllerTest {
         assertEquals(400, error.getStatusCode());
         assertEquals("INVALID_ARGUMENT", error.getCode());
         assertTrue(error.getFieldViolationsList().stream()
-            .anyMatch(violation -> violation.getField().contains("permissions")));
+            .anyMatch(violation -> violation.getField().contains("revoke")));
     }
 
     @Test
     void v3UpdateRolePermissionsRejectsOversizedPermissionWithBinaryApiError() throws Exception {
         UpdateRolePermissionsRequest request = UpdateRolePermissionsRequest.newBuilder()
             .setIssuerId(ISSUER)
-            .addPermissions("a".repeat(129))
+            .addGrant("a".repeat(129))
             .build();
 
-        MvcResult result = v3MockMvc.perform(patch(RESTMappingV3.PREFIX_MINECRAFT + "/roles/admin/permissions")
+        MvcResult result = v3MockMvc.perform(put(RESTMappingV3.PREFIX_MINECRAFT + "/roles/admin/permissions")
                 .contentType(ProtobufMediaTypes.APPLICATION_X_PROTOBUF)
                 .accept(ProtobufMediaTypes.APPLICATION_X_PROTOBUF)
                 .content(request.toByteArray()))
@@ -345,17 +371,17 @@ class MinecraftRolesV3ControllerTest {
         assertEquals(400, error.getStatusCode());
         assertEquals("INVALID_ARGUMENT", error.getCode());
         assertTrue(error.getFieldViolationsList().stream()
-            .anyMatch(violation -> violation.getField().contains("permissions")));
+            .anyMatch(violation -> violation.getField().contains("grant")));
     }
 
     @Test
     void v3UpdateRolePermissionsResolvesThePerformerFromTheIssuerInTheBody() throws Exception {
-        when(roleService.updateRolePermissions(eq(server), eq("admin"), eq(List.of("first")), any())).thenReturn(true);
+        when(roleService.changeRolePermissions(eq(server), eq("admin"), any(), any())).thenReturn(true);
 
-        v3MockMvc.perform(patch(RESTMappingV3.PREFIX_MINECRAFT + "/roles/admin/permissions")
+        v3MockMvc.perform(put(RESTMappingV3.PREFIX_MINECRAFT + "/roles/admin/permissions")
                 .contentType(ProtobufMediaTypes.APPLICATION_X_PROTOBUF)
                 .accept(ProtobufMediaTypes.APPLICATION_X_PROTOBUF)
-                .content(UpdateRolePermissionsRequest.newBuilder().addPermissions("first").setIssuerId(ISSUER).build().toByteArray()))
+                .content(UpdateRolePermissionsRequest.newBuilder().addGrant("first").setIssuerId(ISSUER).build().toByteArray()))
             .andExpect(status().isOk());
 
         verify(roleAuthorization).minecraftIssuerPerformer(same(server), argThat(issuer -> ISSUER.equals(issuer.staffId())));
@@ -363,12 +389,12 @@ class MinecraftRolesV3ControllerTest {
 
     @Test
     void v3UpdateRolePermissionsPassesTheConsoleMarkerToTheAuthorization() throws Exception {
-        when(roleService.updateRolePermissions(eq(server), eq("admin"), eq(List.of("first")), any())).thenReturn(true);
+        when(roleService.changeRolePermissions(eq(server), eq("admin"), any(), any())).thenReturn(true);
 
-        v3MockMvc.perform(patch(RESTMappingV3.PREFIX_MINECRAFT + "/roles/admin/permissions")
+        v3MockMvc.perform(put(RESTMappingV3.PREFIX_MINECRAFT + "/roles/admin/permissions")
                 .contentType(ProtobufMediaTypes.APPLICATION_X_PROTOBUF)
                 .accept(ProtobufMediaTypes.APPLICATION_X_PROTOBUF)
-                .content(UpdateRolePermissionsRequest.newBuilder().addPermissions("first").setConsole(true).build().toByteArray()))
+                .content(UpdateRolePermissionsRequest.newBuilder().addGrant("first").setConsole(true).build().toByteArray()))
             .andExpect(status().isOk());
 
         verify(roleAuthorization).minecraftIssuerPerformer(same(server), argThat(MinecraftIssuer::isConsole));
@@ -377,9 +403,9 @@ class MinecraftRolesV3ControllerTest {
     @Test
     void v3UpdateRolePermissionsWithoutExactlyOneIssuerIsRefused() throws Exception {
         for (UpdateRolePermissionsRequest request : List.of(
-            UpdateRolePermissionsRequest.newBuilder().addPermissions("first").build(),
-            UpdateRolePermissionsRequest.newBuilder().addPermissions("first").setIssuerId(ISSUER).setConsole(true).build())) {
-            MvcResult result = v3MockMvc.perform(patch(RESTMappingV3.PREFIX_MINECRAFT + "/roles/admin/permissions")
+            UpdateRolePermissionsRequest.newBuilder().addGrant("first").build(),
+            UpdateRolePermissionsRequest.newBuilder().addGrant("first").setIssuerId(ISSUER).setConsole(true).build())) {
+            MvcResult result = v3MockMvc.perform(put(RESTMappingV3.PREFIX_MINECRAFT + "/roles/admin/permissions")
                     .contentType(ProtobufMediaTypes.APPLICATION_X_PROTOBUF)
                     .accept(ProtobufMediaTypes.APPLICATION_X_PROTOBUF)
                     .content(request.toByteArray()))
@@ -388,7 +414,7 @@ class MinecraftRolesV3ControllerTest {
 
             assertEquals(MinecraftIssuer.ISSUER_REQUIRED, ApiError.parseFrom(result.getResponse().getContentAsByteArray()).getCode());
         }
-        verify(roleService, never()).updateRolePermissions(any(), any(), any(), any());
+        verify(roleService, never()).changeRolePermissions(any(), any(), any(), any());
     }
 
     @Test
@@ -409,7 +435,7 @@ class MinecraftRolesV3ControllerTest {
 
     @Test
     void v3UpdateRolePermissionsRejectsJsonContentTypeWithBinaryApiError() throws Exception {
-        MvcResult result = v3MockMvc.perform(patch(RESTMappingV3.PREFIX_MINECRAFT + "/roles/admin/permissions")
+        MvcResult result = v3MockMvc.perform(put(RESTMappingV3.PREFIX_MINECRAFT + "/roles/admin/permissions")
                 .contentType(MediaType.APPLICATION_JSON)
                 .accept(ProtobufMediaTypes.APPLICATION_X_PROTOBUF)
                 .content("{\"permissions\":[\"first\"]}"))

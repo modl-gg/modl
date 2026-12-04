@@ -11,6 +11,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import gg.modl.backend.infrastructure.exception.BaseApplicationException;
 import gg.modl.backend.infrastructure.exception.ConflictException;
 import gg.modl.backend.infrastructure.logging.OperatorNotice;
 import gg.modl.backend.infrastructure.util.IdGenerator;
@@ -77,7 +78,10 @@ class ApiKeySettingsServiceTest {
 
     @Test
     void managedKeyCannotBeRegenerated() {
-        assertThatThrownBy(() -> service(CONFIGURED_KEY).generateApiKey(kit.server())).isInstanceOf(ConflictException.class);
+        assertThatThrownBy(() -> service(CONFIGURED_KEY).generateApiKey(kit.server()))
+            .isInstanceOf(ConflictException.class)
+            .extracting(failure -> ((BaseApplicationException) failure).getMachineCode())
+            .isEqualTo("API_KEY_MANAGED_BY_CONFIG");
         assertThat(storedKey()).isNull();
     }
 

@@ -34,7 +34,7 @@ class AiPunishmentEligibilityTest {
     @Test
     void savingAnEnabledManualOrIdentityRestrictedTypeIsRefusedWithAMachineCode() {
         for (String ordinal : new String[] {"2", "10", "999", "not-a-number"}) {
-            assertThatThrownBy(() -> eligibility.requireEligible(server, Map.of(ordinal, config(ordinal, true))))
+            assertThatThrownBy(() -> eligibility.requireEligible(server, null, Map.of(ordinal, config(ordinal, true))))
                 .isInstanceOf(ValidationException.class)
                 .extracting("machineCode")
                 .isEqualTo(AiPunishmentEligibility.INELIGIBLE);
@@ -43,9 +43,21 @@ class AiPunishmentEligibilityTest {
 
     @Test
     void savingADisabledIneligibleTypeOrAnEligibleTypeIsAccepted() {
-        assertThatCode(() -> eligibility.requireEligible(server, Map.of("2", config("2", false), "6", config("6", true))))
+        assertThatCode(() -> eligibility.requireEligible(server, Map.of(), Map.of("2", config("2", false), "6", config("6", true))))
             .doesNotThrowAnyException();
-        assertThatCode(() -> eligibility.requireEligible(server, null)).doesNotThrowAnyException();
+        assertThatCode(() -> eligibility.requireEligible(server, null, null)).doesNotThrowAnyException();
+    }
+
+    @Test
+    void anIneligibleTypeThatWasAlreadyEnabledDoesNotBlockTheSaveButEnablingItIsRefused() {
+        Map<String, AIPunishmentConfig> enabledBefore = Map.of("6", config("6", true), "10", config("10", true));
+        Map<String, AIPunishmentConfig> disabledBefore = Map.of("6", config("6", true), "10", config("10", false));
+
+        assertThatCode(() -> eligibility.requireEligible(server, enabledBefore, enabledBefore)).doesNotThrowAnyException();
+        assertThatThrownBy(() -> eligibility.requireEligible(server, disabledBefore, enabledBefore))
+            .isInstanceOf(ValidationException.class)
+            .extracting("machineCode")
+            .isEqualTo(AiPunishmentEligibility.INELIGIBLE);
     }
 
     @Test

@@ -3,6 +3,7 @@ package gg.modl.backend.player.controller;
 import gg.modl.backend.player.PlayerService;
 import gg.modl.backend.player.dto.request.AddModificationRequest;
 import gg.modl.backend.player.dto.request.CreatePunishmentRequest;
+import gg.modl.backend.player.dto.request.ReportReplyRequest;
 import gg.modl.backend.player.dto.response.LinkedAccountResponse;
 import gg.modl.backend.player.dto.response.PunishmentPreviewView;
 import gg.modl.backend.player.dto.response.PunishmentResponse;
@@ -117,14 +118,11 @@ public class PanelPlayerController {
         String email = RequestUtil.requireSessionEmail(request);
 
         CreatePunishmentRequest punishment = PanelPlayerProtoMapper.fromCreatePunishment(createRequest);
+        PunishmentIssuer issuer = issuerNameResolver.panelIssuer(server, email);
+        ReportReplyRequest reportReply = PanelPlayerProtoMapper.reportReplyOf(createRequest, issuer);
         punishmentLifecycleService.validatePunishmentPermission(
-            server, email, punishment.typeOrdinal(), punishment.attachedTicketIds());
-        punishmentLifecycleService.createPanelPunishment(
-            server,
-            UUID.fromString(uuid),
-            issuerNameResolver.panelIssuer(server, email),
-            punishment
-        );
+            server, email, punishment.typeOrdinal(), punishment.attachedTicketIds(), reportReply);
+        punishmentLifecycleService.createPanelPunishment(server, UUID.fromString(uuid), issuer, punishment, reportReply);
         return ResponseEntity.ok(SUCCESS);
     }
 

@@ -6,11 +6,11 @@ import gg.modl.backend.infrastructure.rest.RESTMappingV1;
 import gg.modl.backend.infrastructure.rest.RequestUtil;
 import gg.modl.backend.infrastructure.web.ClientIpResolver;
 import gg.modl.backend.server.data.Server;
+import gg.modl.backend.storage.MediaCategory;
 import gg.modl.backend.storage.ObjectStorage;
 import gg.modl.backend.storage.dto.response.PresignUploadResponse;
 import gg.modl.backend.storage.service.MediaAccessService;
 import gg.modl.backend.storage.service.MediaValidationService;
-import gg.modl.backend.storage.service.StorageKeyUtils;
 import gg.modl.backend.storage.service.UploadOrchestrationService;
 import gg.modl.proto.modl.v1.ConfirmUploadRequest;
 import gg.modl.proto.modl.v1.MediaConfigResponse;
@@ -63,11 +63,11 @@ public class PublicMediaController {
             throw new ValidationException(TYPE_NOT_ALLOWED_MESSAGE, TYPE_NOT_ALLOWED_CODE);
         }
 
-        mediaAccessService.requirePublicUploadAccess(server, uploadType, normalizedEntityId, accessToken);
+        MediaCategory category = mediaAccessService.publicUploadCategory(server, uploadType, normalizedEntityId, accessToken);
 
         PresignUploadResponse upload = uploadOrchestrationService.presign(server,
             new UploadOrchestrationService.UploadPresignRequest(
-                StorageKeyUtils.normalizeUploadType(uploadType),
+                category.uploadType(),
                 presignRequest.getFileName(),
                 presignRequest.getContentType(),
                 presignRequest.getFileSize(),
@@ -95,7 +95,7 @@ public class PublicMediaController {
             throw new ValidationException("Invalid upload key");
         }
 
-        mediaAccessService.requirePublicUploadAccess(server, uploadType, entityId,
+        mediaAccessService.requirePublicConfirmAccess(server, uploadType, entityId,
             confirmRequest.hasAccessToken() ? confirmRequest.getAccessToken() : null);
 
         return ResponseEntity.ok(StorageProtoMapper.toUploadResponse(uploadOrchestrationService.confirm(server, key)));

@@ -89,7 +89,7 @@ public class EmailChangeService {
 
     private String validateTarget(Server server, String currentEmail, String newEmail, boolean isSuperAdmin) {
         if (isSuperAdmin && instanceProperties.configuredAdminEmail().isPresent()) {
-            throw new ConflictException("The owner email is set by MODL_ADMIN_EMAIL and cannot be changed from the panel");
+            throw AuthFailures.ownerEmailManagedByConfig();
         }
         String normalizedNewEmail = EmailAddressUtil.normalizeIfValid(newEmail);
         if (normalizedNewEmail == null) {

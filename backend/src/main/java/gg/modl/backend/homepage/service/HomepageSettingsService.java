@@ -4,6 +4,7 @@ import gg.modl.backend.database.UnitOfWork;
 import gg.modl.backend.homepage.data.HomepageCardEdit;
 import gg.modl.backend.homepage.data.HomepageLayout;
 import gg.modl.backend.homepage.data.PublishedHomepage;
+import gg.modl.backend.knowledgebase.service.KnowledgebaseCategoryDeletionListener;
 import gg.modl.backend.log.service.PanelActionAuditor;
 import gg.modl.backend.server.connection.OnlinePlayerCount;
 import gg.modl.backend.server.data.Server;
@@ -20,7 +21,7 @@ import java.util.OptionalInt;
 import org.springframework.stereotype.Service;
 
 @Service
-public class HomepageSettingsService {
+public class HomepageSettingsService implements KnowledgebaseCategoryDeletionListener {
     private static final FieldChanges<HomepageLayout> CHANGES = FieldChanges.<HomepageLayout>summarizedAs("Changed the homepage: ")
         .compare("tagline", HomepageLayout::tagline)
         .compare("server address", HomepageLayout::serverAddress)
@@ -73,6 +74,15 @@ public class HomepageSettingsService {
             }
             CHANGES.summarize(changed).ifPresent(summary -> auditor.recordStaffAction(server, actorEmail, summary));
             return written.after();
+        });
+    }
+
+    @Override
+    public void beforeCategoryDeleted(String categoryId) {
+        unitOfWork.write(() -> {
+            if (cardService.removeCardsOf(categoryId)) {
+                document.change(stored -> stored.withCardsRevision(stored.cardsRevision() + 1));
+            }
         });
     }
 }

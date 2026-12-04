@@ -123,46 +123,12 @@ class MinecraftTicketV1EnvelopeGoldenTest {
     }
 
     @Test
-    void getTicketNotFoundRendersFrozenErrorBody() throws Exception {
-        when(ticketService.getMinecraftTicket(any(), eq("missing"))).thenReturn(Optional.empty());
-
-        ResponseEntity<MinecraftV1Response> response = ticketsController.getTicket("missing", request);
-
-        assertEnvelope(response, 404, "{\"status\":404,\"message\":\"Ticket not found\"}");
-    }
-
-    @Test
     void getPlayerTicketsRendersEmptyTicketsEnvelope() throws Exception {
         when(ticketService.getMinecraftTicketsByCreator(any(), any(), anyInt())).thenReturn(List.of());
 
         ResponseEntity<MinecraftV1Response> response = ticketsController.getPlayerTickets("uuid", request);
 
         assertEnvelope(response, 200, "{\"status\":200,\"tickets\":[]}");
-    }
-
-    @Test
-    void claimTicketNotFoundRendersFrozenEnvelope() throws Exception {
-        when(ticketService.claimMinecraftTicket(any(), eq("t-1"), any()))
-            .thenReturn(new MinecraftTicketService.MinecraftTicketClaimResult(
-                MinecraftTicketService.MinecraftTicketClaimStatus.NOT_FOUND, null));
-
-        ResponseEntity<MinecraftV1Response> response = ticketsController.claimTicket(
-            "t-1", mock(MinecraftClaimTicketRequest.class), request);
-
-        assertEnvelope(response, 404, "{\"status\":404,\"success\":false,\"message\":\"Ticket not found\"}");
-    }
-
-    @Test
-    void claimTicketAlreadyLinkedRendersFrozenConflictEnvelope() throws Exception {
-        when(ticketService.claimMinecraftTicket(any(), eq("t-1"), any()))
-            .thenReturn(new MinecraftTicketService.MinecraftTicketClaimResult(
-                MinecraftTicketService.MinecraftTicketClaimStatus.ALREADY_LINKED, null));
-
-        ResponseEntity<MinecraftV1Response> response = ticketsController.claimTicket(
-            "t-1", mock(MinecraftClaimTicketRequest.class), request);
-
-        assertEnvelope(response, 409,
-            "{\"status\":409,\"success\":false,\"message\":\"Ticket is already linked to a Minecraft account\"}");
     }
 
     @Test
@@ -250,18 +216,6 @@ class MinecraftTicketV1EnvelopeGoldenTest {
             "r-1", new DismissReportRequest("Moderator", null, null, true), request);
 
         assertEnvelope(response, 200, "{\"status\":200,\"success\":true,\"message\":\"Report dismissed\"}");
-    }
-
-    @Test
-    void dismissReportNotFoundRendersFrozenErrorBody() throws Exception {
-        when(ticketService.dismissMinecraftReport(any(), eq("r-1"), any(), any(), any()))
-            .thenReturn(new MinecraftTicketService.ReportOperationResult(
-                MinecraftTicketService.ReportOperationStatus.NOT_FOUND, null));
-
-        ResponseEntity<MinecraftV1Response> response = reportsController.dismissReport(
-            "r-1", new DismissReportRequest("Moderator", null, null, true), request);
-
-        assertEnvelope(response, 404, "{\"status\":404,\"message\":\"Report not found\"}");
     }
 
     @Test

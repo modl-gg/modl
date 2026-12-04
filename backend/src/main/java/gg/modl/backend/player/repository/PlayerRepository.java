@@ -49,7 +49,7 @@ public interface PlayerRepository {
 
     int acknowledgeNotifications(String playerId, Collection<String> ids);
 
-    Map<String, List<PlayerNotification>> findNotifications(Collection<String> playerIds, Instant now);
+    Map<String, List<PlayerNotification>> findNotifications(Collection<String> playerIds);
 
     List<Player> search(String term, int limit);
 

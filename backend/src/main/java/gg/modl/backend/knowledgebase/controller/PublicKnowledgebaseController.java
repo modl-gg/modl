@@ -59,7 +59,7 @@ public class PublicKnowledgebaseController {
         Server server = RequestUtil.getRequestServer(request);
         return articleService.getPublicArticle(server, idOrSlug)
             .map(found -> ResponseEntity.ok(mapper.toArticleResponse(found)))
-            .orElseGet(() -> ResponseEntity.notFound().build());
+            .orElseThrow(KnowledgebaseNotFound::article);
     }
 
     @GetMapping("/search")

@@ -4,7 +4,10 @@ import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.settings.data.Label;
 import gg.modl.backend.settings.data.SettingsType;
+import gg.modl.backend.settings.data.TicketLabelChange;
 import gg.modl.backend.settings.data.TicketLabelSettings;
+import gg.modl.backend.ticket.repository.TicketRepository;
+import gg.modl.backend.ticket.service.TicketPanelInvalidation;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -36,8 +39,13 @@ public class TicketLabelSettingsService {
     private static final Pattern HEX_COLOR_PATTERN = Pattern.compile("^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$");
 
     private final VersionedSettingsSupport<TicketLabelSettings> support;
+    private final TicketRepository ticketRepository;
+    private final TicketPanelInvalidation ticketPanelInvalidation;
 
-    public TicketLabelSettingsService(SettingsDocumentService settingsDocumentService) {
+    public TicketLabelSettingsService(SettingsDocumentService settingsDocumentService, TicketRepository ticketRepository,
+                                      TicketPanelInvalidation ticketPanelInvalidation) {
+        this.ticketRepository = ticketRepository;
+        this.ticketPanelInvalidation = ticketPanelInvalidation;
         this.support = VersionedSettingsSupport.of(
             settingsDocumentService, SettingsType.TICKET_LABELS, this::mapToTicketLabelSettings,
             this::mapToTicketLabelSettings);
@@ -57,12 +65,20 @@ public class TicketLabelSettingsService {
         @Nullable List<Label> labels
     ) {
         List<Label> requestedLabels = labels == null ? null : accepted(labels);
-        return support.update(server, expectedVersion, data -> {
+        return support.change(server, expectedVersion, data -> {
             if (requestedLabels != null) {
                 data.put(LABELS, documentsOf(requestedLabels));
             }
             return data;
-        });
+        }, write -> retireChangedTags(server, write)).after();
+    }
+
+    private void retireChangedTags(Server server, SettingsWrite<TicketLabelSettings> write) {
+        TicketLabelChange change = TicketLabelChange.between(write.before().getLabels(), write.after().data().getLabels());
+        if (!change.isEmpty()) {
+            ticketRepository.retireTags(change.renamed(), change.removed());
+            ticketPanelInvalidation.afterCommit(server);
+        }
     }
 
     private static List<Label> accepted(List<Label> labels) {

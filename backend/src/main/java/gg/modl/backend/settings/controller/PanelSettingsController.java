@@ -2,6 +2,7 @@ package gg.modl.backend.settings.controller;
 
 import gg.modl.backend.infrastructure.authorization.PanelAccessRule;
 import gg.modl.backend.infrastructure.authorization.RequiresPanelPermission;
+import gg.modl.backend.infrastructure.exception.ResourceNotFoundException;
 import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.infrastructure.validation.BeanValidationRunner;
 import gg.modl.backend.infrastructure.rest.RESTMappingV1;
@@ -276,7 +277,7 @@ public class PanelSettingsController {
         TicketFormSettings.TicketForm form = ticketFormSettingsService.getFormByType(server, type);
 
         if (form == null) {
-            return ResponseEntity.notFound().build();
+            throw new ResourceNotFoundException("Ticket form not found");
         }
 
         return ResponseEntity.ok(PanelSettingsProtoMapper.toTicketForm(form));

@@ -107,9 +107,7 @@ public class ImportOutcomes {
             session.forget();
         }
         recordUntilStored(stopRequested, () -> {
-            if (states.transition(importId, ImportStatus.APPLYING, job -> job.paused(reason, clock.instant())).isPresent()) {
-                notices.paused(reason);
-            }
+            states.transition(importId, ImportStatus.APPLYING, job -> job.paused(reason, clock.instant())).ifPresent(notices::paused);
         });
     }
 

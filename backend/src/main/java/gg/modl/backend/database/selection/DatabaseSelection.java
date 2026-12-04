@@ -1,9 +1,11 @@
 package gg.modl.backend.database.selection;
 
 import gg.modl.backend.database.DataDirectoryProperties;
+import gg.modl.backend.database.sql.MissingCopy;
 import gg.modl.backend.database.sql.PendingTargetCheck;
 import gg.modl.backend.database.sql.SqlDatabaseProperties;
 import gg.modl.backend.infrastructure.logging.OperatorNotice;
+import gg.modl.backend.infrastructure.startup.StartRefusedException;
 import gg.modl.backend.instance.PanelLocations;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -134,8 +136,8 @@ public final class DatabaseSelection {
         return report;
     }
 
-    public synchronized DatabaseConnection abandonPending(String reason) {
-        update(choice.fellBack(new MoveFailure(COPY_MISSING_CODE, COPY_MISSING_MESSAGE, reason)));
+    public synchronized DatabaseConnection abandonPending(MissingCopy missing) {
+        update(choice.fellBack(new MoveFailure(COPY_MISSING_CODE, COPY_MISSING_MESSAGE, missing.reason())));
         return choice.selected();
     }
 
@@ -168,7 +170,7 @@ public final class DatabaseSelection {
                                                     SqlDatabaseProperties configured, ArrivalWait wait, OperatorNotice notice) {
         String token = stored.moveToken();
         if (token == null) {
-            return PendingTargetCheck.Result.refused(PendingTargetCheck.NO_COPY);
+            return PendingTargetCheck.Result.missing(MissingCopy.NO_MOVE_RECORD);
         }
         SqlDatabaseProperties target = stored.selected().properties(configured);
         long started = wait.now();
@@ -214,7 +216,7 @@ public final class DatabaseSelection {
         try {
             return file.read();
         } catch (IOException e) {
-            throw new IllegalStateException(e.getMessage() + ". Restore it, or remove it to use the built-in SQLite database again;"
+            throw new StartRefusedException(e.getMessage() + ". Restore it, or remove it to use the built-in SQLite database again;"
                 + " MODL_DATABASE_URL also overrides it.", e);
         }
     }

@@ -126,12 +126,20 @@ public class GeneralSettingsService {
         Optional<String> serverNameChange = requestedServerNameChange(server, patch.getServerDisplayName());
         Optional<String> publicUrlChange = requestedPublicUrlChange(patch.getPublicUrl());
         SavedIdentity saved = unitOfWork.write(() -> {
-            VersionedSettings<GeneralSettings> settings = support.update(server, expectedVersion, data -> patched(data, patch));
+            VersionedSettings<GeneralSettings> settings =
+                saveDocument(server, expectedVersion, patch, serverNameChange.isPresent() || publicUrlChange.isPresent());
             Server renamed = serverNameChange.map(instanceService::changeServerName).orElse(server);
             publicUrlChange.ifPresent(instanceService::changePublicUrl);
             return new SavedIdentity(renamed, settings);
         });
         return withInstanceIdentity(saved.server(), saved.settings());
+    }
+
+    private VersionedSettings<GeneralSettings> saveDocument(Server server, long expectedVersion, GeneralSettings patch,
+                                                           boolean identityChanges) {
+        return identityChanges
+            ? support.revise(server, expectedVersion, data -> patched(data, patch))
+            : support.update(server, expectedVersion, data -> patched(data, patch));
     }
 
     private Map<String, Object> patched(Map<String, Object> data, GeneralSettings patch) {

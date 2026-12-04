@@ -6,8 +6,11 @@ import gg.modl.backend.storage.ListedObject;
 import gg.modl.backend.storage.ObjectStorage;
 import gg.modl.backend.storage.ServedObject;
 import gg.modl.backend.storage.StorageLocation;
+import gg.modl.backend.storage.StorageWriteTarget;
 import gg.modl.backend.storage.StorageType;
 import gg.modl.backend.storage.StorageFolders;
+import gg.modl.backend.storage.StorageUnavailableException;
+import gg.modl.backend.storage.StorageUnreachableException;
 import gg.modl.backend.storage.StoredObject;
 import gg.modl.backend.storage.StoredObjectRoute;
 import gg.modl.backend.storage.UploadTarget;
@@ -23,16 +26,22 @@ import java.util.stream.Stream;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
-public class SwitchableObjectStorage implements ObjectStorage, StorageLocation {
+public class SwitchableObjectStorage implements ObjectStorage, StorageLocation, StorageWriteTarget {
     private static final long LOCATED_KEYS = 10_000;
 
     private final AtomicReference<StorageRoute> route;
     private final AtomicReference<List<Function<String, Optional<String>>>> formerUrlParsers =
         new AtomicReference<>(List.of());
     private final Cache<String, ObjectStorage> locatedHolders = Caffeine.newBuilder().maximumSize(LOCATED_KEYS).build();
+    private final UnansweredBackends unanswered;
 
     SwitchableObjectStorage(StorageRoute initial) {
+        this(initial, new UnansweredBackends());
+    }
+
+    SwitchableObjectStorage(StorageRoute initial, UnansweredBackends unanswered) {
         this.route = new AtomicReference<>(initial);
+        this.unanswered = unanswered;
     }
 
     StorageRoute route() {
@@ -42,6 +51,7 @@ public class SwitchableObjectStorage implements ObjectStorage, StorageLocation {
     void use(StorageRoute next) {
         route.set(next);
         locatedHolders.invalidateAll();
+        unanswered.forgetAll();
     }
 
     void recognizeFormerUrls(List<Function<String, Optional<String>>> parsers) {
@@ -51,6 +61,11 @@ public class SwitchableObjectStorage implements ObjectStorage, StorageLocation {
     @Override
     public boolean writesToLocalDisk() {
         return route.get().writeKind() == StorageType.LOCAL;
+    }
+
+    @Override
+    public ObjectStorage writeTarget() {
+        return route.get().writeTarget();
     }
 
     @Override
@@ -88,23 +103,23 @@ public class SwitchableObjectStorage implements ObjectStorage, StorageLocation {
 
     @Override
     public boolean exists(String key) {
-        return route.get().readOrder().stream().anyMatch(storage -> storage.exists(key));
+        return locate(route.get().readOrder(), key).isPresent();
     }
 
     @Override
     public Optional<StoredObject> stat(String key) {
-        for (ObjectStorage storage : route.get().readOrder()) {
-            Optional<StoredObject> stored = storage.stat(key);
-            if (stored.isPresent()) {
-                return stored;
-            }
-        }
-        return Optional.empty();
+        return locate(route.get().readOrder(), key).map(Located::object);
     }
 
     @Override
     public InputStream read(String key) {
-        return holderOf(key).read(key);
+        ObjectStorage holder = holderOf(key);
+        try {
+            return holder.read(key);
+        } catch (StorageUnreachableException e) {
+            unanswered.pause(holder, e);
+            throw new StorageUnavailableException(UnansweredBackends.PAUSE);
+        }
     }
 
     @Override
@@ -173,16 +188,40 @@ public class SwitchableObjectStorage implements ObjectStorage, StorageLocation {
         if (readOrder.size() == 1) {
             return last;
         }
-        ObjectStorage located = locatedHolders.getIfPresent(key);
-        if (located != null && readOrder.contains(located)) {
-            return located;
+        ObjectStorage cached = locatedHolders.getIfPresent(key);
+        if (cached != null && readOrder.contains(cached) && unanswered.answers(cached)) {
+            return cached;
         }
-        for (ObjectStorage storage : readOrder.subList(0, readOrder.size() - 1)) {
-            if (storage.exists(key)) {
-                locatedHolders.put(key, storage);
-                return storage;
+        Optional<Located> located = locate(readOrder, key);
+        located.ifPresent(found -> locatedHolders.put(key, found.holder()));
+        return located.map(Located::holder).orElse(last);
+    }
+
+    private Optional<Located> locate(List<ObjectStorage> readOrder, String key) {
+        boolean skipped = false;
+        for (ObjectStorage storage : readOrder) {
+            if (!unanswered.answers(storage)) {
+                skipped = true;
+                continue;
+            }
+            Optional<StoredObject> stored;
+            try {
+                stored = storage.stat(key);
+            } catch (StorageUnreachableException e) {
+                unanswered.pause(storage, e);
+                skipped = true;
+                continue;
+            }
+            if (stored.isPresent()) {
+                return Optional.of(new Located(storage, stored.get()));
             }
         }
-        return last;
+        if (skipped) {
+            throw new StorageUnavailableException(UnansweredBackends.PAUSE);
+        }
+        return Optional.empty();
+    }
+
+    private record Located(ObjectStorage holder, StoredObject object) {
     }
 }

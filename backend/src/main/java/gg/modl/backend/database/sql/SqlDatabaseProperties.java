@@ -22,6 +22,9 @@ public record SqlDatabaseProperties(
         + "|" + ExternalSessions.POSTGRESQL_OPTIONS_PROPERTY + ")=");
     private static final Pattern USER_INFO = Pattern.compile("(?is)[a-z]+://[^/?#]*@.*");
     private static final String JDBC_PREFIX = "jdbc:";
+    private static final String URL_SETTING = "MODL_DATABASE_URL (connection.yml embedded.database.url)";
+    private static final String CREDENTIAL_SETTINGS = "MODL_DATABASE_USERNAME and MODL_DATABASE_PASSWORD"
+        + " (connection.yml embedded.database.username and embedded.database.password)";
 
     public SqlDatabaseProperties {
         url = blankToNull(url);
@@ -33,7 +36,7 @@ public record SqlDatabaseProperties(
         requireMatchedRowCounts(url);
         requireModlSessionSettings(url);
         requireValidPoolSize(poolSize);
-        DatabaseDialect.ofUrl(url);
+        requireSupportedScheme(url);
     }
 
     public static SqlDatabaseProperties builtIn() {
@@ -69,8 +72,8 @@ public record SqlDatabaseProperties(
             return;
         }
         if (CREDENTIAL_PARAMETER.matcher(url).find() || hasUserInfo(url)) {
-            throw new IllegalArgumentException("MODL_DATABASE_URL must not contain a user name or password; "
-                + "set MODL_DATABASE_USERNAME and MODL_DATABASE_PASSWORD instead");
+            throw new IllegalArgumentException(URL_SETTING + " must not contain a user name or password; set them in "
+                + CREDENTIAL_SETTINGS + " instead");
         }
     }
 
@@ -79,7 +82,7 @@ public record SqlDatabaseProperties(
             return;
         }
         if (AFFECTED_ROWS.matcher(url).find()) {
-            throw new IllegalArgumentException("MODL_DATABASE_URL must not set useAffectedRows; "
+            throw new IllegalArgumentException(URL_SETTING + " must not set useAffectedRows; "
                 + "modl needs the number of matched rows, which is the driver default");
         }
     }
@@ -89,9 +92,16 @@ public record SqlDatabaseProperties(
             return;
         }
         if (SESSION_SETTINGS.matcher(url).find()) {
-            throw new IllegalArgumentException("MODL_DATABASE_URL must not set " + ExternalSessions.MYSQL_SESSION_VARIABLES_PROPERTY
+            throw new IllegalArgumentException(URL_SETTING + " must not set " + ExternalSessions.MYSQL_SESSION_VARIABLES_PROPERTY
                 + " or " + ExternalSessions.POSTGRESQL_OPTIONS_PROPERTY + "; modl sets its own session settings. "
                 + "On PostgreSQL choose the schema with currentSchema or the role's search_path");
+        }
+    }
+
+    private static void requireSupportedScheme(@Nullable String url) {
+        if (DatabaseDialect.recognize(url).isEmpty()) {
+            throw new IllegalArgumentException(URL_SETTING + " must start with jdbc:mysql://, jdbc:mariadb://, or jdbc:postgresql://;"
+                + " leave it empty to use the built-in SQLite database");
         }
     }
 

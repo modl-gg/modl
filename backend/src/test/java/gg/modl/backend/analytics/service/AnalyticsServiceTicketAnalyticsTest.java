@@ -40,9 +40,23 @@ class AnalyticsServiceTicketAnalyticsTest {
         TicketAnalytics response = service.getTicketAnalytics(server, "30d");
 
         assertThat(response.avgResolutionByCategory()).containsExactly(
-            new TicketAnalytics.CategoryResolutionTime("Bug Report", 2.0),
-            new TicketAnalytics.CategoryResolutionTime("General Support", 0.5));
+            new TicketAnalytics.CategoryResolutionTime("bug", 2.0),
+            new TicketAnalytics.CategoryResolutionTime("support", 0.5));
         assertThat(response.avgResolutionHours()).isEqualTo(1.625);
+    }
+
+    @Test
+    void categoriesAreCanonicalIdsSoThePanelCanTranslateThem() {
+        Map<String, Long> byCategory = new LinkedHashMap<>();
+        byCategory.put("bug_report", 3L);
+        byCategory.put("staff", 2L);
+        byCategory.put("legacy", 1L);
+        when(repository.countTicketsByCategory(any())).thenReturn(byCategory);
+
+        assertThat(service.getTicketAnalytics(server, "30d").byCategory()).containsExactly(
+            new TicketAnalytics.CategoryCount("bug", 3),
+            new TicketAnalytics.CategoryCount("application", 2),
+            new TicketAnalytics.CategoryCount("other", 1));
     }
 
     @Test

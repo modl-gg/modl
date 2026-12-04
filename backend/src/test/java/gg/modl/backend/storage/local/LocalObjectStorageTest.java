@@ -185,6 +185,15 @@ class LocalObjectStorageTest {
     }
 
     @Test
+    void aKeyBelowAStoredFileIsAbsent() {
+        storage.write("modl_instance/tickets/T-1/a.png", bytes("a"), 1, "image/png");
+
+        assertThat(storage.stat("modl_instance/tickets/T-1/a.png/x")).isEmpty();
+        assertThat(storage.stat("modl_instance/tickets/T-1/a.png/x/y")).isEmpty();
+        assertThat(storage.serve("modl_instance/tickets/T-1/a.png/x")).isEqualTo(new ServedObject.Missing());
+    }
+
+    @Test
     void metadataLivesInAParallelTreeSoKeysCannotCollideWithIt() throws IOException {
         storage.write("modl_instance/tickets/T-1/a.png", bytes("a"), 1, "image/png");
         storage.write("modl_instance/tickets/T-1/a.png.meta", bytes("b"), 1, "text/plain");

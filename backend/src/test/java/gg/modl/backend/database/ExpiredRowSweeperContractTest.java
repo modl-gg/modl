@@ -23,6 +23,7 @@ class ExpiredRowSweeperContractTest {
     private static final int UNEXPIRED_PER_TABLE = 6;
     private static final List<String> PLAYERS = List.of("p1", "p2", "p3");
     private static final Instant NOW = KernelRows.NOW;
+    private static final Duration LIFETIME = Duration.ofDays(1);
 
     @TempDir
     Path dataDirectory;
@@ -30,52 +31,58 @@ class ExpiredRowSweeperContractTest {
     @SqlContractTest
     void expiredRowsAreDeletedInUnitsOfFiveHundredAndUnexpiredRowsStay(DialectTarget target) {
         try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
-            seed(database);
+            seedCodes(database);
+            seedNotifications(database);
             BatchRecordingUnits units = new BatchRecordingUnits(database.unitOfWork());
             ExpiredRowSweeper sweeper = new ExpiredRowSweeper(List.of(
                 new ExpiringRows(MINECRAFT_LINK_CODES, MINECRAFT_LINK_CODES.EXPIRES_AT),
-                new ExpiringRows(PLAYER_NOTIFICATIONS, PLAYER_NOTIFICATIONS.EXPIRES_AT)), units, database.dsl(), database.clock());
+                ExpiringRows.keptFor(PLAYER_NOTIFICATIONS, PLAYER_NOTIFICATIONS.CREATED_AT, () -> LIFETIME)),
+                units, database.dsl(), database.clock());
 
             long deleted = sweeper.sweep();
 
             assertEquals(2L * EXPIRED_PER_TABLE, deleted);
             assertEquals(List.<Object>of(500, 500, 100, 500, 500, 100), units.results());
-            assertUnexpiredRowsRemain(database);
+            assertUnexpiredCodesRemain(database);
+            assertEquals(UNEXPIRED_PER_TABLE, database.dsl().fetchCount(PLAYER_NOTIFICATIONS));
+            assertEquals(0, database.dsl().fetchCount(PLAYER_NOTIFICATIONS,
+                PLAYER_NOTIFICATIONS.CREATED_AT.lt(NOW.minus(LIFETIME))));
         }
     }
 
     @SqlContractTest
     void theConfiguredSweeperDeletesEveryExpiredRowAcrossItsTables(DialectTarget target) {
         try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
-            seed(database);
+            seedCodes(database);
 
             long deleted = database.bean(ExpiredRowSweeper.class).sweep();
 
-            assertEquals(2L * EXPIRED_PER_TABLE, deleted);
-            assertUnexpiredRowsRemain(database);
+            assertEquals(EXPIRED_PER_TABLE, deleted);
+            assertUnexpiredCodesRemain(database);
         }
     }
 
-    private static void assertUnexpiredRowsRemain(SqlTestDatabase database) {
+    private static void assertUnexpiredCodesRemain(SqlTestDatabase database) {
         assertEquals(UNEXPIRED_PER_TABLE, database.dsl().fetchCount(MINECRAFT_LINK_CODES));
-        assertEquals(UNEXPIRED_PER_TABLE, database.dsl().fetchCount(PLAYER_NOTIFICATIONS));
         assertEquals(0, database.dsl().fetchCount(MINECRAFT_LINK_CODES, MINECRAFT_LINK_CODES.EXPIRES_AT.lt(NOW)));
-        assertEquals(0, database.dsl().fetchCount(PLAYER_NOTIFICATIONS, PLAYER_NOTIFICATIONS.EXPIRES_AT.lt(NOW)));
     }
 
-    private static void seed(SqlTestDatabase database) {
-        PLAYERS.forEach(player -> KernelRows.insert(database, KernelRows.player(player)));
+    private static void seedCodes(SqlTestDatabase database) {
         List<MinecraftLinkCodesRecord> codes = new ArrayList<>();
+        for (int row = 0; row < EXPIRED_PER_TABLE + UNEXPIRED_PER_TABLE; row++) {
+            codes.add(new MinecraftLinkCodesRecord("code-" + row, "hash-" + row, "user" + row + "@example.com", expiry(row), NOW));
+        }
+        database.unitOfWork().write(() -> database.dsl().batchInsert(codes).execute());
+    }
+
+    private static void seedNotifications(SqlTestDatabase database) {
+        PLAYERS.forEach(player -> KernelRows.insert(database, KernelRows.player(player)));
         List<PlayerNotificationsRecord> notifications = new ArrayList<>();
         for (int row = 0; row < EXPIRED_PER_TABLE + UNEXPIRED_PER_TABLE; row++) {
-            Instant expiresAt = expiry(row);
-            codes.add(new MinecraftLinkCodesRecord("code-" + row, "hash-" + row, "user" + row + "@example.com", expiresAt, NOW));
-            notifications.add(new PlayerNotificationsRecord(PLAYERS.get(row % PLAYERS.size()), "notification-" + row, "{}", NOW, expiresAt));
+            notifications.add(new PlayerNotificationsRecord(PLAYERS.get(row % PLAYERS.size()), "notification-" + row, "{}",
+                expiry(row).minus(LIFETIME)));
         }
-        database.unitOfWork().write(() -> {
-            database.dsl().batchInsert(codes).execute();
-            database.dsl().batchInsert(notifications).execute();
-        });
+        database.unitOfWork().write(() -> database.dsl().batchInsert(notifications).execute());
     }
 
     private static Instant expiry(int row) {

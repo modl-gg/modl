@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -15,6 +16,7 @@ import gg.modl.backend.infrastructure.rest.RequestAttribute;
 import gg.modl.backend.player.PlayerService;
 import gg.modl.backend.player.dto.request.AddEvidenceRequest;
 import gg.modl.backend.player.dto.request.AddModificationRequest;
+import gg.modl.backend.player.dto.request.ReportReplyRequest;
 import gg.modl.backend.player.service.AccountLinkingService;
 import gg.modl.backend.player.service.IssuerNameResolver;
 import gg.modl.backend.player.service.PunishmentEvidenceService;
@@ -35,6 +37,7 @@ import gg.modl.proto.modl.v1.PanelAddEvidenceRequest;
 import gg.modl.proto.modl.v1.PanelAddModificationRequest;
 import gg.modl.proto.modl.v1.PanelAddPunishmentNoteRequest;
 import gg.modl.proto.modl.v1.PanelCreatePunishmentRequest;
+import gg.modl.proto.modl.v1.PanelReportReply;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.List;
 import java.util.Optional;
@@ -72,7 +75,7 @@ class PanelPlayerControllerTest {
         controller.createPunishment(PLAYER.toString(), PanelCreatePunishmentRequest.newBuilder()
             .setTypeOrdinal(2).build(), sessionOf(STAFF_EMAIL));
 
-        verify(lifecycle).createPanelPunishment(eq(server), eq(PLAYER), eq(SESSION_STAFF), any());
+        verify(lifecycle).createPanelPunishment(eq(server), eq(PLAYER), eq(SESSION_STAFF), any(), isNull());
     }
 
     @Test
@@ -80,7 +83,28 @@ class PanelPlayerControllerTest {
         controller.createPunishment(PLAYER.toString(), PanelCreatePunishmentRequest.newBuilder()
             .setTypeOrdinal(2).addAttachedTicketIds("T-1").build(), sessionOf(STAFF_EMAIL));
 
-        verify(lifecycle).validatePunishmentPermission(server, STAFF_EMAIL, 2, List.of("T-1"));
+        verify(lifecycle).validatePunishmentPermission(server, STAFF_EMAIL, 2, List.of("T-1"), null);
+    }
+
+    @Test
+    void aReportReplyIsCheckedAndCarriedUnderTheSessionStaffName() {
+        controller.createPunishment(PLAYER.toString(), PanelCreatePunishmentRequest.newBuilder()
+            .setTypeOrdinal(2)
+            .addAttachedTicketIds("CHAT-1")
+            .setReportReply(PanelReportReply.newBuilder()
+                .setTicketId("CHAT-1")
+                .setReply(AddReplyRequest.newBuilder()
+                    .setContent("We accepted your report.")
+                    .setAction("Accept")))
+            .build(), sessionOf(STAFF_EMAIL));
+
+        ArgumentCaptor<ReportReplyRequest> sent = ArgumentCaptor.forClass(ReportReplyRequest.class);
+        verify(lifecycle).validatePunishmentPermission(eq(server), eq(STAFF_EMAIL), eq(2), eq(List.of("CHAT-1")), sent.capture());
+        verify(lifecycle).createPanelPunishment(eq(server), eq(PLAYER), eq(SESSION_STAFF), any(), eq(sent.getValue()));
+        assertThat(sent.getValue().ticketId()).isEqualTo("CHAT-1");
+        assertThat(sent.getValue().reply().name()).isEqualTo("RealMod");
+        assertThat(sent.getValue().reply().content()).isEqualTo("We accepted your report.");
+        assertThat(sent.getValue().reply().action()).isEqualTo("Accept");
     }
 
     @Test

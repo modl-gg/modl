@@ -11,6 +11,7 @@ import gg.modl.proto.modl.v1.ReconnectAdvice;
 import gg.modl.proto.modl.v1.ReconnectReason;
 import gg.modl.proto.modl.v1.ServerHello;
 import gg.modl.proto.modl.v1.Topic;
+import java.nio.ByteBuffer;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Collection;
@@ -25,14 +26,7 @@ public class RealtimeCodec {
     private final RealtimeProperties properties;
     private final Clock clock;
 
-    public RealtimeEnvelope parse(BinaryMessage message) throws InvalidProtocolBufferException {
-        int size = message.getPayloadLength();
-        if (size > properties.getMaxFrameBytes()) {
-            throw new OversizedRealtimeFrameException("Realtime frame exceeds max size");
-        }
-
-        byte[] payload = new byte[size];
-        message.getPayload().get(payload);
+    public RealtimeEnvelope parse(ByteBuffer payload) throws InvalidProtocolBufferException {
         return RealtimeEnvelope.parseFrom(payload);
     }
 

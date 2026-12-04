@@ -25,7 +25,6 @@ import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -101,11 +100,8 @@ public class MinecraftTicketsController {
         HttpServletRequest httpRequest
     ) {
         Server server = RequestUtil.getRequestServer(httpRequest);
-        Ticket ticket = minecraftTicketService.getMinecraftTicket(server, id).orElse(null);
-        if (ticket == null) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                .body(new MinecraftV1Response.NotFound(404, "Ticket not found"));
-        }
+        Ticket ticket = minecraftTicketService.getMinecraftTicket(server, id)
+            .orElseThrow(MinecraftTicketRefusals::ticketNotFound);
 
         return ResponseEntity.ok(new MinecraftV1Response.TicketDetail(200, minecraftTicketService.toTicketDetail(ticket)));
     }
@@ -134,10 +130,8 @@ public class MinecraftTicketsController {
         MinecraftTicketService.MinecraftTicketClaimResult result = minecraftTicketService.claimMinecraftTicket(server, id, request);
 
         return switch (result.status()) {
-            case NOT_FOUND -> ResponseEntity.status(HttpStatus.NOT_FOUND).body(
-                new MinecraftV1Response.TicketClaim(404, false, "Ticket not found", null, null, null));
-            case ALREADY_LINKED -> ResponseEntity.status(HttpStatus.CONFLICT).body(
-                new MinecraftV1Response.TicketClaim(409, false, "Ticket is already linked to a Minecraft account", null, null, null));
+            case NOT_FOUND -> throw MinecraftTicketRefusals.ticketNotFound();
+            case ALREADY_LINKED -> throw MinecraftTicketRefusals.alreadyLinked();
             case SUCCESS -> ResponseEntity.ok(new MinecraftV1Response.TicketClaim(
                 200, true, "Ticket successfully linked to your account", id, result.subject(),
                 minecraftTicketService.publicUrl(result.ticket())));

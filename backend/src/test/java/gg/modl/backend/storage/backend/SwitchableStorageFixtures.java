@@ -18,6 +18,15 @@ public final class SwitchableStorageFixtures {
         return new SwitchableObjectStorage(new StorageRoute.Stable(kind, storage, List.of(), List.of(oldCopy)));
     }
 
+    public static SwitchableObjectStorage readingAlsoFrom(StorageType kind, ObjectStorage storage, ObjectStorage fallback) {
+        return new SwitchableObjectStorage(new StorageRoute.Stable(kind, storage, List.of(fallback), List.of()));
+    }
+
+    public static SwitchableObjectStorage moving(StorageType sourceKind, ObjectStorage source, StorageType targetKind,
+                                                 ObjectStorage target) {
+        return new SwitchableObjectStorage(new StorageRoute.Migrating(sourceKind, source, targetKind, target));
+    }
+
     public static SwitchableObjectStorage recognizingFormerBases(SwitchableObjectStorage storage, List<String> formerBases) {
         storage.recognizeFormerUrls(formerBases.stream().<Function<String, Optional<String>>>map(FormerPublicBase::new).toList());
         return storage;

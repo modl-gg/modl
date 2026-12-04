@@ -3,6 +3,7 @@ package gg.modl.backend.settings.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
@@ -11,6 +12,9 @@ import gg.modl.backend.infrastructure.exception.ResourceNotFoundException;
 import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.instance.InstanceTestKit;
 import gg.modl.backend.realtime.dispatch.RealtimeOutboundEvent;
+import gg.modl.backend.settings.data.DurationDetail;
+import gg.modl.backend.settings.data.OffenseLevelDurations;
+import gg.modl.backend.settings.data.PunishmentDurations;
 import gg.modl.backend.settings.data.PunishmentType;
 import java.nio.file.Path;
 import org.junit.jupiter.api.AfterEach;
@@ -21,6 +25,7 @@ import org.junit.jupiter.api.io.TempDir;
 class PunishmentTypeEditorTest {
     private static final int CHAT_ABUSE = 6;
     private static final int MANUAL_BAN = 2;
+    private static final int TARGETING = 8;
 
     @TempDir
     Path dataDirectory;
@@ -33,7 +38,7 @@ class PunishmentTypeEditorTest {
     void setUp() {
         kit = InstanceTestKit.startWithInjectedRetries(dataDirectory);
         catalog = kit.catalog();
-        editor = new PunishmentTypeEditor(catalog, kit.timestamps(), kit.unitOfWork());
+        editor = new PunishmentTypeEditor(catalog, kit.timestamps(), kit.unitOfWork(), mock(AIModerationSettingsService.class));
     }
 
     @AfterEach
@@ -135,6 +140,66 @@ class PunishmentTypeEditorTest {
     }
 
     @Test
+    void aMuteOrBanWithoutALengthIsRefusedAndTheStoredDurationsStay() {
+        PunishmentType before = kit.catalog().snapshot().find(TARGETING).orElseThrow();
+
+        for (DurationDetail refused : new DurationDetail[] {
+            new DurationDetail(0, "days", "mute"),
+            new DurationDetail(0, "hours", "ban"),
+            new DurationDetail(3, "", "ban"),
+            new DurationDetail(3, "days", ""),
+        }) {
+            assertThatThrownBy(() -> editor.updatePunishmentType(kit.server(), TARGETING, withLowFirst(before, refused)))
+                .as(refused.toString())
+                .isInstanceOfSatisfying(ValidationException.class,
+                    invalid -> assertThat(invalid.getMachineCode()).isEqualTo(PunishmentTypeEditor.DURATION_INVALID));
+            assertThatThrownBy(() -> editor.createPunishmentType(kit.server(), withLowFirst(custom("Griefing"), refused)))
+                .as(refused.toString())
+                .isInstanceOfSatisfying(ValidationException.class,
+                    invalid -> assertThat(invalid.getMachineCode()).isEqualTo(PunishmentTypeEditor.DURATION_INVALID));
+        }
+        assertThat(kit.catalog().snapshot().find(TARGETING)).contains(before);
+        assertThat(kit.catalog().snapshot().types()).extracting(PunishmentType::getName).doesNotContain("Griefing");
+    }
+
+    @Test
+    void permanentKindsAndPositiveLengthsAreSaved() {
+        PunishmentType before = kit.catalog().snapshot().find(TARGETING).orElseThrow();
+
+        PunishmentType permanent = editor.updatePunishmentType(kit.server(), TARGETING,
+            withLowFirst(before, new DurationDetail(0, "days", "permanent mute")));
+        PunishmentType oneHour = editor.updatePunishmentType(kit.server(), TARGETING,
+            withLowFirst(before, new DurationDetail(1, "hours", "ban")));
+
+        assertThat(permanent.getDurationDetail("low", "first")).isEqualTo(new DurationDetail(0, "days", "permanent mute"));
+        assertThat(oneHour.getDurationDetail("low", "first")).isEqualTo(new DurationDetail(1, "hours", "ban"));
+    }
+
+    @Test
+    void onlyTheDurationsInEffectMustHaveALength() {
+        PunishmentType before = kit.catalog().snapshot().find(TARGETING).orElseThrow();
+        DurationDetail unset = new DurationDetail(0, "hours", "mute");
+
+        PunishmentType singleSeverity = editor.updatePunishmentType(kit.server(), TARGETING, withLowFirst(before, unset).toBuilder()
+            .singleSeverityPunishment(true)
+            .singleSeverityDurations(new OffenseLevelDurations(
+                new DurationDetail(1, "days", "mute"), new DurationDetail(3, "days", "mute"), new DurationDetail(7, "days", "ban")))
+            .build());
+        PunishmentType untilNameChange = editor.updatePunishmentType(kit.server(), TARGETING, withLowFirst(before, unset).toBuilder()
+            .permanentUntilUsernameChange(true)
+            .build());
+
+        assertThat(singleSeverity.isSingleSeverityPunishment()).isTrue();
+        assertThat(untilNameChange.restrictsIdentity()).isTrue();
+        assertThatThrownBy(() -> editor.updatePunishmentType(kit.server(), TARGETING, before.toBuilder()
+            .singleSeverityPunishment(true)
+            .singleSeverityDurations(new OffenseLevelDurations(unset, unset, unset))
+            .build()))
+            .isInstanceOfSatisfying(ValidationException.class,
+                invalid -> assertThat(invalid.getMachineCode()).isEqualTo(PunishmentTypeEditor.DURATION_INVALID));
+    }
+
+    @Test
     void deletingTwiceReportsTheSecondAsMissing() {
         assertThat(editor.deletePunishmentType(kit.server(), CHAT_ABUSE)).isTrue();
         assertThat(editor.deletePunishmentType(kit.server(), CHAT_ABUSE)).isFalse();
@@ -142,5 +207,13 @@ class PunishmentTypeEditorTest {
 
     private static PunishmentType custom(String name) {
         return PunishmentType.builder().name(name).category("Gameplay").build();
+    }
+
+    private static PunishmentType withLowFirst(PunishmentType type, DurationDetail lowFirst) {
+        DurationDetail sevenDays = new DurationDetail(7, "days", "ban");
+        OffenseLevelDurations others = new OffenseLevelDurations(sevenDays, sevenDays, sevenDays);
+        return type.toBuilder()
+            .durations(new PunishmentDurations(new OffenseLevelDurations(lowFirst, sevenDays, sevenDays), others, others))
+            .build();
     }
 }

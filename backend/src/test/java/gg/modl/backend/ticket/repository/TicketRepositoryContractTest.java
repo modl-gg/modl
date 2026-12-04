@@ -16,6 +16,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import gg.modl.backend.ai.data.AIAnalysisResult;
 import gg.modl.backend.database.ConcurrentUpdateException;
+import gg.modl.backend.database.InClauseChunks;
 import gg.modl.backend.database.ReferenceViolationException;
 import gg.modl.backend.database.ValueTooLongException;
 import gg.modl.backend.support.sql.DialectTarget;
@@ -298,6 +299,42 @@ class TicketRepositoryContractTest {
             harness.tickets().replaceAssignees("A-1", List.of(), LATER);
             assertEquals(List.of(), harness.stored("A-1").getAssignedTo());
             assertEquals(LATER, harness.stored("A-1").getUpdatedAt());
+        }
+    }
+
+    @SqlContractTest
+    void retiredTagsLeaveEveryTicketAndRenamedTagsFollowTheirLabel(DialectTarget target) {
+        try (TicketHarness harness = TicketHarness.start(target, dataDirectory)) {
+            harness.insert(
+                ticket("A-1").tags(List.of("duplicate", "bug", "report")),
+                ticket("A-2").tags(List.of("duplicate", "question")),
+                ticket("A-3").tags(List.of("bug", "issue")),
+                ticket("A-4").tags(List.of("question")));
+
+            harness.tickets().retireTags(Map.of("bug", "issue", "question", "bug"), List.of("duplicate", "x".repeat(200)));
+
+            assertEquals(List.of("issue", "report"), harness.stored("A-1").getTags());
+            assertEquals(List.of("bug"), harness.stored("A-2").getTags());
+            assertEquals(List.of("issue"), harness.stored("A-3").getTags());
+            assertEquals(List.of("bug"), harness.stored("A-4").getTags());
+            assertEquals(Set.of(), found(harness, filter(null, null, List.of(), null, List.of("duplicate"), List.of())));
+            assertEquals(Set.of("A-2", "A-4"), found(harness, filter(null, null, List.of(), null, List.of("bug"), List.of())));
+            assertEquals(NOW, harness.stored("A-1").getUpdatedAt());
+        }
+    }
+
+    @SqlContractTest
+    void aRenamedTagFollowsItsLabelOnMoreTicketsThanOneStatementHolds(DialectTarget target) {
+        try (TicketHarness harness = TicketHarness.start(target, dataDirectory)) {
+            int tickets = InClauseChunks.CHUNK_SIZE + 1;
+            harness.insert(IntStream.rangeClosed(1, tickets)
+                .mapToObj(number -> ticket("B-" + number).tags(List.of("bug")))
+                .toArray(Ticket.TicketBuilder[]::new));
+
+            harness.tickets().retireTags(Map.of("bug", "issue"), List.of());
+
+            assertEquals(tickets, harness.database().dsl().fetchCount(TICKET_TAGS, TICKET_TAGS.TAG.eq("issue")));
+            assertEquals(0, harness.database().dsl().fetchCount(TICKET_TAGS, TICKET_TAGS.TAG.eq("bug")));
         }
     }
 

@@ -43,6 +43,8 @@ class RoleServiceTest {
 
     private static final RoleAuthorization.PerformerAuthority SUPER_ADMIN =
         new RoleAuthorization.PerformerAuthority("owner@example.com", null, true, true);
+    private static final RoleAuthorization.PerformerAuthority RANKED_PERFORMER =
+        new RoleAuthorization.PerformerAuthority("performer@example.com", "custom-performer", false, true);
 
     private final PanelActionAuditor auditor = mock(PanelActionAuditor.class);
     private final RealtimeEventPublisher realtime = mock(RealtimeEventPublisher.class);
@@ -184,56 +186,142 @@ class RoleServiceTest {
     }
 
     @Test
-    void updateRolePermissionsFiltersInvalidPermissionIds() {
+    void updateRolePermissionsRefusesUnknownPermissionIds() {
         StaffRoleRepository roleRepository = mock(StaffRoleRepository.class);
         PermissionService permissionService = mock(PermissionService.class);
         RoleService roleService = roleService(roleRepository, permissionService);
         Server server = server();
-        StaffRole role = StaffRole.builder()
-            .id("custom-1").name("Custom").order(5)
-            .permissions(new ArrayList<>(List.of("ticket.reply.all", "ticket.close.all")))
-            .build();
-        when(roleRepository.findByIdForUpdate("custom-1")).thenReturn(Optional.of(role));
+        when(roleRepository.findByIdForUpdate("custom-1")).thenReturn(Optional.of(customRole("custom-1", "Custom",
+            "ticket.reply.all", "ticket.close.all")));
         when(permissionService.getGrantablePermissionIds(server)).thenReturn(List.of("ticket.reply.all", "ticket.close.all"));
 
-        boolean result = roleService.updateRolePermissions(
-            server, "custom-1", List.of("ticket.reply.all", "bogus.perm"), SUPER_ADMIN);
+        ValidationException error = assertThrows(ValidationException.class, () -> roleService.updateRolePermissions(
+            server, "custom-1", List.of("ticket.reply.all", "bogus.perm"), SUPER_ADMIN));
 
-        assertTrue(result);
+        assertEquals("INVALID_ARGUMENT", error.getMachineCode());
+        verify(roleRepository, never()).save(any());
+        verify(auditor, never()).recordStaffAction(any(), any(), any());
+    }
+
+    @Test
+    void updateRolePermissionsDropsRetiredPermissionsTheRoleStillHolds() {
+        StaffRoleRepository roleRepository = mock(StaffRoleRepository.class);
+        PermissionService permissionService = mock(PermissionService.class);
+        RoleService roleService = roleService(roleRepository, permissionService);
+        Server server = server();
+        when(roleRepository.findByIdForUpdate("custom-1")).thenReturn(Optional.of(customRole("custom-1", "Custom",
+            "ticket.reply.all", apply(40))));
+        when(permissionService.getGrantablePermissionIds(server)).thenReturn(List.of("ticket.reply.all"));
+
+        assertTrue(roleService.updateRolePermissions(server, "custom-1", List.of("ticket.reply.all", apply(40)), SUPER_ADMIN));
+
         ArgumentCaptor<StaffRole> captor = ArgumentCaptor.forClass(StaffRole.class);
         verify(roleRepository).save(captor.capture());
         assertEquals(List.of("ticket.reply.all"), captor.getValue().getPermissions());
     }
 
     @Test
-    void updateRolePermissionsRejectsExpansionWithPerformerIdentity() {
+    void updateRolePermissionsRefusesAPermissionThePerformerCannotGrant() {
         StaffRoleRepository roleRepository = mock(StaffRoleRepository.class);
         PermissionService permissionService = mock(PermissionService.class);
         RoleService roleService = roleService(roleRepository, permissionService);
         Server server = server();
-        StaffRole targetRole = StaffRole.builder()
-            .id("custom-target").name("Target").order(5)
-            .permissions(new ArrayList<>(List.of("ticket.reply.all")))
-            .build();
-        StaffRole performerRole = StaffRole.builder()
-            .id("custom-performer").name("Performer").order(2)
-            .permissions(new ArrayList<>(List.of("ticket.reply.all")))
-            .build();
-        when(roleRepository.findByIdForUpdate("custom-target")).thenReturn(Optional.of(targetRole));
+        givenRankedPerformer(permissionService, server, "ticket.reply.all");
+        when(roleRepository.findByIdForUpdate("custom-target")).thenReturn(Optional.of(customRole("custom-target", "Target",
+            "ticket.reply.all")));
         when(permissionService.getGrantablePermissionIds(server)).thenReturn(List.of("ticket.reply.all", "punishment.modify"));
-        when(permissionService.getRoleById(server, "custom-performer")).thenReturn(Optional.of(performerRole));
-        when(permissionService.hasPermission(server, "custom-performer", PermissionService.ADMIN_STAFF_MANAGE_ROLES))
-            .thenReturn(true);
 
-        RoleAuthorization.PerformerAuthority performer =
-            new RoleAuthorization.PerformerAuthority("performer@example.com", "custom-performer", false, true);
-        boolean result = roleService.updateRolePermissions(
-            server, "custom-target", List.of("ticket.reply.all", "punishment.modify"), performer);
+        ForbiddenException error = assertThrows(ForbiddenException.class, () -> roleService.updateRolePermissions(
+            server, "custom-target", List.of("ticket.reply.all", "punishment.modify"), RANKED_PERFORMER));
 
-        assertTrue(result);
+        assertEquals("PERMISSION_DENIED", error.getMachineCode());
+        assertTrue(error.getMessage().endsWith("punishment.modify"), error.getMessage());
+        verify(roleRepository, never()).save(any());
+        verify(realtime, never()).invalidatePanel(any(), any(), any());
+    }
+
+    @Test
+    void updateRoleRefusesAPermissionThePerformerCannotGrant() {
+        StaffRoleRepository roleRepository = mock(StaffRoleRepository.class);
+        PermissionService permissionService = mock(PermissionService.class);
+        RoleService roleService = roleService(roleRepository, permissionService);
+        Server server = server();
+        givenRankedPerformer(permissionService, server, "ticket.reply.all");
+        when(roleRepository.findByIdForUpdate("custom-target")).thenReturn(Optional.of(customRole("custom-target", "Target")));
+        when(permissionService.getGrantablePermissionIds(server)).thenReturn(List.of("ticket.reply.all", "admin.settings.modify"));
+
+        assertThrows(ForbiddenException.class, () -> roleService.updateRole(server, "custom-target",
+            new RoleRequest("Target", "", List.of("ticket.reply.all", "admin.settings.modify")), RANKED_PERFORMER));
+
+        verify(roleRepository, never()).save(any());
+    }
+
+    @Test
+    void aPerformerKeepsPermissionsTheRoleAlreadyHoldsEvenWhenTheyCannotGrantThem() {
+        StaffRoleRepository roleRepository = mock(StaffRoleRepository.class);
+        PermissionService permissionService = mock(PermissionService.class);
+        RoleService roleService = roleService(roleRepository, permissionService);
+        Server server = server();
+        givenRankedPerformer(permissionService, server, "ticket.reply.all");
+        when(roleRepository.findByIdForUpdate("custom-target")).thenReturn(Optional.of(customRole("custom-target", "Target",
+            PermissionService.PUNISHMENT_MODIFY)));
+        when(permissionService.getGrantablePermissionIds(server)).thenReturn(List.of(
+            "ticket.reply.all", PermissionService.PUNISHMENT_MODIFY, PermissionService.PUNISHMENT_MODIFY_NOTE));
+
+        assertTrue(roleService.updateRolePermissions(server, "custom-target",
+            List.of(PermissionService.PUNISHMENT_MODIFY, PermissionService.PUNISHMENT_MODIFY_NOTE, "ticket.reply.all"),
+            RANKED_PERFORMER));
+
         ArgumentCaptor<StaffRole> captor = ArgumentCaptor.forClass(StaffRole.class);
         verify(roleRepository).save(captor.capture());
-        assertEquals(List.of("ticket.reply.all"), captor.getValue().getPermissions());
+        assertEquals(List.of(PermissionService.PUNISHMENT_MODIFY, PermissionService.PUNISHMENT_MODIFY_NOTE, "ticket.reply.all"),
+            captor.getValue().getPermissions());
+    }
+
+    @Test
+    void creatingARoleWithAPermissionThePerformerCannotGrantIsRefused() {
+        StaffRoleRepository roleRepository = mock(StaffRoleRepository.class);
+        PermissionService permissionService = mock(PermissionService.class);
+        RoleService roleService = roleService(roleRepository, permissionService);
+        Server server = server();
+        givenRankedPerformer(permissionService, server, "ticket.reply.all");
+        when(permissionService.getGrantablePermissionIds(server)).thenReturn(List.of("ticket.reply.all", "admin.settings.modify"));
+
+        ForbiddenException error = assertThrows(ForbiddenException.class, () -> roleService.createRole(server,
+            new RoleRequest("AdminTry", "", List.of("admin.settings.modify")), RANKED_PERFORMER));
+
+        assertEquals("PERMISSION_DENIED", error.getMachineCode());
+        verify(roleRepository, never()).save(any());
+        verify(auditor, never()).recordStaffAction(any(), any(), any());
+    }
+
+    @Test
+    void creatingARoleWithASuperAdminOnlyPermissionIsRefusedEvenForTheOwner() {
+        StaffRoleRepository roleRepository = mock(StaffRoleRepository.class);
+        PermissionService permissionService = mock(PermissionService.class);
+        RoleService roleService = roleService(roleRepository, permissionService);
+        Server server = server();
+        when(permissionService.getGrantablePermissionIds(server)).thenReturn(List.of("ticket.reply.all"));
+
+        ForbiddenException error = assertThrows(ForbiddenException.class, () -> roleService.createRole(server,
+            new RoleRequest("RollbackTry", "", List.of(PermissionService.ADMIN_AUDIT_ROLLBACK)), SUPER_ADMIN));
+
+        assertEquals("PERMISSION_DENIED", error.getMachineCode());
+        verify(roleRepository, never()).save(any());
+    }
+
+    @Test
+    void creatingARoleWithAnUnknownPermissionIsRefused() {
+        StaffRoleRepository roleRepository = mock(StaffRoleRepository.class);
+        PermissionService permissionService = mock(PermissionService.class);
+        RoleService roleService = roleService(roleRepository, permissionService);
+        Server server = server();
+        when(permissionService.getGrantablePermissionIds(server)).thenReturn(List.of("ticket.reply.all"));
+
+        assertThrows(ValidationException.class, () -> roleService.createRole(server,
+            new RoleRequest("Typo", "", List.of("ticket.reply.al")), SUPER_ADMIN));
+
+        verify(roleRepository, never()).save(any());
     }
 
     @Test
@@ -322,6 +410,48 @@ class RoleServiceTest {
 
         assertTrue(roleService.updateRolePermissions(server, "custom-1", List.of("ticket.reply.all"), SUPER_ADMIN));
 
+        verify(auditor, never()).recordStaffAction(any(), any(), any());
+    }
+
+    @Test
+    void anInGamePermissionChangeKeepsPermissionsAddedSinceTheEditorOpened() {
+        StaffRoleRepository roleRepository = mock(StaffRoleRepository.class);
+        PermissionService permissionService = mock(PermissionService.class);
+        RoleService roleService = roleService(roleRepository, permissionService);
+        Server server = server();
+        when(roleRepository.findByIdForUpdate("custom-1")).thenReturn(Optional.of(customRole("custom-1", "Triage",
+            "ticket.view.all", "ticket.reply.all", "punishment.view", "punishment.modify")));
+        when(permissionService.getGrantablePermissionIds(server)).thenReturn(List.of(
+            "ticket.view.all", "ticket.reply.all", "punishment.view", "punishment.modify", "ticket.close.all"));
+
+        assertTrue(roleService.changeRolePermissions(server, "custom-1",
+            RolePermissionChange.of(List.of("ticket.close.all"), List.of("ticket.reply.all")), SUPER_ADMIN));
+
+        ArgumentCaptor<StaffRole> captor = ArgumentCaptor.forClass(StaffRole.class);
+        verify(roleRepository).save(captor.capture());
+        assertEquals(List.of("ticket.view.all", "punishment.view", "punishment.modify", "ticket.close.all"),
+            captor.getValue().getPermissions());
+        verify(auditor).recordStaffAction(server, SUPER_ADMIN.email(),
+            "Changed the permissions of staff role Triage: added ticket.close.all; removed ticket.reply.all");
+    }
+
+    @Test
+    void anInGamePermissionChangeAlreadyMadeElsewhereChangesNothing() {
+        StaffRoleRepository roleRepository = mock(StaffRoleRepository.class);
+        PermissionService permissionService = mock(PermissionService.class);
+        RoleService roleService = roleService(roleRepository, permissionService);
+        Server server = server();
+        when(roleRepository.findByIdForUpdate("custom-1")).thenReturn(Optional.of(customRole("custom-1", "Triage",
+            "ticket.view.all", "punishment.modify")));
+        when(permissionService.getGrantablePermissionIds(server)).thenReturn(List.of(
+            "ticket.view.all", "ticket.reply.all", "punishment.modify"));
+
+        assertTrue(roleService.changeRolePermissions(server, "custom-1",
+            RolePermissionChange.of(List.of("punishment.modify"), List.of("ticket.reply.all")), SUPER_ADMIN));
+
+        ArgumentCaptor<StaffRole> captor = ArgumentCaptor.forClass(StaffRole.class);
+        verify(roleRepository).save(captor.capture());
+        assertEquals(List.of("ticket.view.all", "punishment.modify"), captor.getValue().getPermissions());
         verify(auditor, never()).recordStaffAction(any(), any(), any());
     }
 
@@ -422,6 +552,16 @@ class RoleServiceTest {
             .getPermissions().stream()
             .filter(permission -> permission.startsWith(PermissionService.PUNISHMENT_APPLY_PREFIX))
             .toList();
+    }
+
+    private static void givenRankedPerformer(PermissionService permissionService, Server server, String... permissions) {
+        StaffRole performerRole = StaffRole.builder()
+            .id(RANKED_PERFORMER.roleId()).name("Performer").order(2)
+            .permissions(new ArrayList<>(List.of(permissions)))
+            .build();
+        when(permissionService.getRoleById(server, RANKED_PERFORMER.roleId())).thenReturn(Optional.of(performerRole));
+        when(permissionService.hasPermission(server, RANKED_PERFORMER.roleId(), PermissionService.ADMIN_STAFF_MANAGE_ROLES))
+            .thenReturn(true);
     }
 
     private static StaffRole customRole(String id, String name, String... permissions) {

@@ -107,14 +107,12 @@ public class StaffNotices {
     private static String ticketMessage(Ticket ticket, String creatorName) {
         TicketCategory category = ticket.getType();
         StringBuilder message = new StringBuilder(creatorName);
-        if (category.isReport()) {
-            message.append(": reported ").append(Objects.requireNonNullElse(ticket.getReportedPlayer(), UNKNOWN));
-        } else {
-            message.append(": created ").append(ticket.getId());
-        }
         createdServer(ticket).ifPresent(server -> message.append(" on ").append(server));
         if (category.isReport()) {
-            message.append(" (").append(category == TicketCategory.CHAT ? "Chat" : "Gameplay").append(')');
+            message.append(": reported ").append(Objects.requireNonNullElse(ticket.getReportedPlayer(), UNKNOWN))
+                .append(" (").append(category == TicketCategory.CHAT ? "Chat" : "Gameplay").append(')');
+        } else {
+            message.append(": created ").append(ticket.getId());
         }
         return message.toString();
     }

@@ -14,7 +14,6 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 public final class PendingTargetCheck {
     static final String IN_USE = "another modl server is using it";
-    public static final String NO_COPY = "it does not hold the copy modl made";
     static final String NO_FILE = "the database file is missing";
 
     public enum Outcome {
@@ -44,6 +43,10 @@ public final class PendingTargetCheck {
 
         public static Result refused(String reason) {
             return new Result(Outcome.REFUSED, reason);
+        }
+
+        public static Result missing(MissingCopy copy) {
+            return refused(copy.reason());
         }
 
         public boolean ready() {
@@ -91,9 +94,9 @@ public final class PendingTargetCheck {
     }
 
     private static Result holdsCopy(Connection connection, DatabaseDialect dialect, String moveToken) throws SQLException {
-        return DepartureMarks.read(connection, dialect).filter(departure -> departure.belongsTo(moveToken)).isPresent()
-            ? Result.READY
-            : Result.refused(NO_COPY);
+        return DepartureMarks.missingCopy(connection, dialect, moveToken::equals)
+            .map(Result::missing)
+            .orElse(Result.READY);
     }
 
     private static boolean lockIsFree(Connection connection, DatabaseDialect dialect) throws SQLException {

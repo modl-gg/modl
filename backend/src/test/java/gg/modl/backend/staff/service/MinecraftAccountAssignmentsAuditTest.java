@@ -30,7 +30,8 @@ class MinecraftAccountAssignmentsAuditTest {
     private final PanelActionAuditor auditor = mock(PanelActionAuditor.class);
     private final Clock clock = Clock.fixed(Instant.parse("2026-01-01T00:00:00Z"), ZoneOffset.UTC);
     private final MinecraftAccountAssignments assignments = new MinecraftAccountAssignments(staffRepository,
-        new OwnerStaffRecords(staffRepository, clock), mock(LoginLinkRevocation.class), mock(StaffChanges.class), auditor,
+        new OwnerStaffRecords(staffRepository, mock(StaffChanges.class), clock),
+        mock(LoginLinkRevocation.class), mock(StaffChanges.class), auditor,
         clock);
 
     @Test

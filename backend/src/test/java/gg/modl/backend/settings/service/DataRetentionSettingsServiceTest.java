@@ -64,7 +64,15 @@ class DataRetentionSettingsServiceTest {
         assertThat(updated.version()).isEqualTo(2);
         assertThat(updated.data()).isEqualTo(new DataRetentionSettings(7, 400));
         assertThat(audits.entries()).containsExactly(new CommittedAudits.Entry(ACTOR,
-            "Changed data retention: chat and command logs 14 to 7 days, audit log 400 to 400 days"));
+            "Changed data retention: chat and command logs 14 days to 7 days, audit log 400 days to 400 days"));
+    }
+
+    @Test
+    void aOneDayPeriodIsAuditedInTheSingular() {
+        service.patchDataRetentionSettings(kit.server(), ACTOR, 0, 1, null);
+
+        assertThat(audits.entries()).containsExactly(new CommittedAudits.Entry(ACTOR,
+            "Changed data retention: chat and command logs 30 days to 1 day, audit log 365 days to 365 days"));
     }
 
     @Test

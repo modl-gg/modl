@@ -80,6 +80,14 @@ class ReplayRetentionSettingsServiceTest {
     }
 
     @Test
+    void aOneDayPeriodIsAuditedInTheSingular() {
+        service.patchReplayRetentionSettings(kit.server(), ACTOR, 0, null, 1);
+
+        assertThat(audits.entries())
+            .containsExactly(new CommittedAudits.Entry(ACTOR, "Changed replay retention: 10 days to 1 day"));
+    }
+
+    @Test
     void getReplayRetentionSettingsMergesPartialDataWithDefaults() {
         kit.store(TYPE, Map.of("days", 14));
 

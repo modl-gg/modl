@@ -4,9 +4,12 @@ import static gg.modl.backend.storage.backend.StorageTestBackends.put;
 import static gg.modl.backend.storage.backend.StorageTestBackends.read;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import gg.modl.backend.storage.ObjectStorage;
 import gg.modl.backend.storage.OwnershipMarker;
 import gg.modl.backend.storage.StorageNamespace;
 import gg.modl.backend.storage.StorageType;
+import gg.modl.backend.storage.StorageUnreachableException;
+import gg.modl.backend.storage.StoredObject;
 import gg.modl.backend.storage.local.LocalObjectStorage;
 import gg.modl.backend.storage.local.UploadSigner;
 import java.io.ByteArrayInputStream;
@@ -22,6 +25,7 @@ import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BooleanSupplier;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -75,6 +79,51 @@ class StorageTransferJobTest {
 
         assertThat(done.counts().copiedObjects()).isEqualTo(1);
         assertThat(done.counts().skippedObjects()).isEqualTo(1);
+    }
+
+    @Test
+    void aRetryKeepsCountingWhatTheEarlierRunCopiedAsCopied() throws InterruptedException {
+        put(target, A, "alpha");
+        StorageTransfer failed = startedLongAgo()
+            .progressed(new StorageTransfer.TransferCounts(1, "alpha".length(), 0, 1), "b.txt failed", NOW)
+            .finished(StorageTransferState.FAILED, NOW);
+        transfers.save(failed);
+        StorageTransfer retried = failed.restarted(NOW);
+        transfers.save(retried);
+
+        StorageTransfer done = run(retried, () -> false).orElseThrow();
+
+        assertThat(retried.counts()).isEqualTo(new StorageTransfer.TransferCounts(1, "alpha".length(), 0, 0));
+        assertThat(done.state()).isEqualTo(StorageTransferState.DONE);
+        assertThat(done.counts()).isEqualTo(new StorageTransfer.TransferCounts(2, "alpha".length() + "beta".length(), 0, 0));
+    }
+
+    @Test
+    void aCopyResumedAfterARestartKeepsItsCountsAndStillTellsWhatWasAlreadyThere() throws InterruptedException {
+        String c = StorageNamespace.KEY_PREFIX + "tickets/T-2/c.txt";
+        put(source, c, "gamma");
+        put(target, A, "alpha");
+        put(target, B, "beta");
+        StorageTransfer interrupted = startedLongAgo()
+            .progressed(new StorageTransfer.TransferCounts(1, "alpha".length(), 1, 0), null, NOW);
+        transfers.save(interrupted);
+
+        StorageTransfer done = run(interrupted, () -> false).orElseThrow();
+
+        assertThat(done.counts()).isEqualTo(new StorageTransfer.TransferCounts(2, "alpha".length() + "gamma".length(), 1, 0));
+    }
+
+    @Test
+    void aCopyResumedAfterARestartCountsFilesThatWereThereBeforeTheMoveButNotReachedYet() throws InterruptedException {
+        put(target, A, "alpha");
+        put(target, B, "beta");
+        StorageTransfer interrupted = startedLongAgo()
+            .progressed(new StorageTransfer.TransferCounts(1, "alpha".length(), 0, 0), null, NOW);
+        transfers.save(interrupted);
+
+        StorageTransfer done = run(interrupted, () -> false).orElseThrow();
+
+        assertThat(done.counts()).isEqualTo(new StorageTransfer.TransferCounts(1, "alpha".length(), 1, 0));
     }
 
     @Test
@@ -200,6 +249,72 @@ class StorageTransferJobTest {
     }
 
     @Test
+    void aFileThatFailsOnceIsCopiedOnTheSecondTry() throws InterruptedException {
+        AtomicInteger writes = new AtomicInteger();
+        LocalObjectStorage flaky = new LocalObjectStorage(targetRoot, new UploadSigner(() -> "signing-key"), CLOCK) {
+            @Override
+            public void write(String key, InputStream data, long contentLength, String contentType) {
+                if (writes.getAndIncrement() == 0) {
+                    throw new IllegalStateException("connection reset");
+                }
+                super.write(key, data, contentLength, contentType);
+            }
+        };
+
+        StorageTransfer done = runTo(flaky).orElseThrow();
+
+        assertThat(done.state()).isEqualTo(StorageTransferState.DONE);
+        assertThat(done.counts().copiedObjects()).isEqualTo(2);
+        assertThat(done.counts().failedObjects()).isZero();
+        assertThat(sleeps).containsExactly(StorageTransferJob.FILE_RETRY_PAUSE);
+        assertThat(read(target, A)).isEqualTo("alpha");
+        assertThat(read(target, B)).isEqualTo("beta");
+    }
+
+    @Test
+    void anUnreachableTargetStopsTheCopyAfterOneRetryWithAReadableCause() throws InterruptedException {
+        AtomicInteger stats = new AtomicInteger();
+        LocalObjectStorage unreachable = new LocalObjectStorage(targetRoot, new UploadSigner(() -> "signing-key"), CLOCK) {
+            @Override
+            public Optional<StoredObject> stat(String key) {
+                stats.incrementAndGet();
+                throw new StorageUnreachableException("The S3 endpoint could not be reached: Read timed out",
+                    new IllegalStateException("Unable to execute HTTP request"));
+            }
+        };
+
+        StorageTransfer failed = runTo(unreachable).orElseThrow();
+
+        assertThat(failed.state()).isEqualTo(StorageTransferState.FAILED);
+        assertThat(failed.counts().failedObjects()).isEqualTo(1);
+        assertThat(failed.lastError()).isEqualTo("The S3 endpoint could not be reached: Read timed out");
+        assertThat(stats).hasValue(2);
+        assertThat(sleeps).containsExactly(StorageTransferJob.FILE_RETRY_PAUSE);
+    }
+
+    @Test
+    void filesThatKeepFailingStopTheCopyInsteadOfTryingEveryRemainingFile() throws InterruptedException {
+        for (int index = 0; index < 5; index++) {
+            put(source, StorageNamespace.KEY_PREFIX + "tickets/T-" + (index + 10) + "/file.txt", "file");
+        }
+        AtomicInteger writes = new AtomicInteger();
+        LocalObjectStorage refusing = new LocalObjectStorage(targetRoot, new UploadSigner(() -> "signing-key"), CLOCK) {
+            @Override
+            public void write(String key, InputStream data, long contentLength, String contentType) {
+                writes.incrementAndGet();
+                throw new IllegalStateException("AccessDenied");
+            }
+        };
+
+        StorageTransfer failed = runTo(refusing).orElseThrow();
+
+        assertThat(failed.state()).isEqualTo(StorageTransferState.FAILED);
+        assertThat(failed.counts().failedObjects()).isEqualTo(StorageTransferJob.FAILED_IN_A_ROW_TO_STOP);
+        assertThat(writes).hasValue(2 * StorageTransferJob.FAILED_IN_A_ROW_TO_STOP);
+        assertThat(failed.lastError()).endsWith(": AccessDenied");
+    }
+
+    @Test
     void aCopyThatThrowsEndsAsFailedSoItCanBeRetried() throws InterruptedException {
         PreSwitchUploads unavailable = cutoff -> {
             throw new IllegalStateException("database briefly unavailable");
@@ -252,6 +367,12 @@ class StorageTransferJobTest {
     private Optional<StorageTransfer> run(StorageTransfer transfer, BooleanSupplier stopped)
         throws InterruptedException {
         return new StorageTransferJob(route(), transfer, transfers, cutoff -> false, CLOCK, stopped, sleeps::add, this::settled).run();
+    }
+
+    private Optional<StorageTransfer> runTo(ObjectStorage failingTarget) throws InterruptedException {
+        StorageRoute.Migrating failing = new StorageRoute.Migrating(StorageType.LOCAL, source, StorageType.LOCAL, failingTarget);
+        return new StorageTransferJob(failing, startedLongAgo(), transfers, cutoff -> false, CLOCK, () -> false, sleeps::add,
+            this::settled).run();
     }
 
     private StorageTransfer settled(StorageTransfer done) {

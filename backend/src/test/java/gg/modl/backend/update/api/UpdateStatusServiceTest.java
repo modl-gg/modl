@@ -25,6 +25,7 @@ import gg.modl.backend.update.UpdateProperties;
 import gg.modl.backend.update.check.CheckPolicy;
 import gg.modl.backend.update.check.OfferedRelease;
 import gg.modl.backend.update.check.ReleaseChecker;
+import gg.modl.backend.update.check.ReleaseEnvelopes;
 import gg.modl.backend.update.check.SignedTestRelease;
 import gg.modl.backend.update.compat.CompatibilityOverview;
 import gg.modl.backend.update.install.InstallState;
@@ -45,6 +46,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 
 class UpdateStatusServiceTest {
@@ -155,6 +157,39 @@ class UpdateStatusServiceTest {
         verify(repository).updateSettings(true, true);
         verify(auditor).recordStaffAction(any(), eq(OWNER),
             eq("Changed update settings: automatic checks on to on, pre-releases off to on"));
+    }
+
+    @Test
+    void theStatusOffersAManualCheckExactlyWhenTheCheckerWouldRunOne() {
+        for (Boolean configured : new Boolean[] {null, true, false}) {
+            for (boolean keys : new boolean[] {true, false}) {
+                for (boolean stored : new boolean[] {true, false}) {
+                    CheckPolicy policy = checkPolicy(configured, keys);
+                    UpdateStatus status = statusService(policy, stored).status();
+
+                    assertThat(status.checksEnabled() || !status.checksManagedByConfig())
+                        .as("MODL_UPDATE_CHECK=%s, release keys %s, stored checks %s", configured, keys, stored)
+                        .isEqualTo(policy.checksAvailable());
+                }
+            }
+        }
+    }
+
+    private static CheckPolicy checkPolicy(@Nullable Boolean configured, boolean keys) {
+        ReleaseEnvelopes envelopes = mock(ReleaseEnvelopes.class);
+        when(envelopes.hasKeys()).thenReturn(keys);
+        return new CheckPolicy(new UpdateProperties(configured, null, null, null, null), envelopes);
+    }
+
+    private UpdateStatusService statusService(CheckPolicy policy, boolean storedChecks) {
+        InstanceStateRepository repository = mock(InstanceStateRepository.class);
+        when(repository.find()).thenReturn(Optional.of(state(storedChecks, false)));
+        when(offered.newerThan(any(), any())).thenReturn(Optional.empty());
+        when(installer.state()).thenReturn(InstallState.IDLE);
+        return new UpdateStatusService(repository, new ImmediateUnitOfWork(), mock(ReleaseChecker.class), policy,
+            offered, installer, mock(UpdateFiles.class), UpdateProperties.defaults(),
+            new DeploymentDetector(DeploymentDetector.EMBEDDED), BUILD, mock(InstanceContext.class),
+            mock(CompatibilityOverview.class), mock(PanelActionAuditor.class), databaseMoves, exclusion);
     }
 
     private UpdateStatusService settingsService(InstanceStateRepository repository, PanelActionAuditor auditor) {

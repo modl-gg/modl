@@ -77,6 +77,8 @@ public class MinecraftPlayerService {
     private final Clock clock;
     private final PlayerNotificationLinks playerNotificationLinks;
     private final MinecraftPunishmentViews punishmentViews;
+    private final PlayerWarnings playerWarnings;
+    private final PlayerPresence playerPresence;
 
     public PlayerLoginResult login(
         Server server,
@@ -91,7 +93,7 @@ public class MinecraftPlayerService {
         String skinHash = PlayerColumns.storedSkinHash(requestedSkinHash);
         Instant now = clock.instant();
         Optional<IpLookup> knownAddress = ip == null ? Optional.empty() : ipLookupService.known(ip);
-        LoginRecord record = playerRepository.recordLogin(new LoginUpdate(
+        LoginRecord record = playerPresence.recordLogin(server, new LoginUpdate(
             playerUuid.toString(), username, ip, knownAddress.map(lookup -> LookupGeo.of(lookup.facts())).orElse(null),
             serverName, skinHash, now));
         forwardingMonitor.observeLogin(ip, serverName);
@@ -111,12 +113,12 @@ public class MinecraftPlayerService {
         PunishmentTypeLookup types = PunishmentTypeLookup.of(server, punishmentTypeService);
         List<SimplePunishmentView> activePunishments = toActivePunishmentViews(server, deliveredPunishments(player, types), types);
         if (refusesLogin(activePunishments)) {
-            playerRepository.withdrawRefusedLogin(record.playerId(), now);
+            playerPresence.withdrawRefusedLogin(server, record.playerId(), playerUuid.toString(), now);
         }
         return new PlayerLoginResult(
             record.created() ? 201 : 200,
             activePunishments,
-            pendingNotifications(record.playerId(), now),
+            pendingNotifications(record.playerId()),
             pendingStatWipes(player, playerUuid, username));
     }
 
@@ -191,8 +193,8 @@ public class MinecraftPlayerService {
         return result;
     }
 
-    private List<Map<String, Object>> pendingNotifications(String playerId, Instant now) {
-        return playerRepository.findNotifications(List.of(playerId), now)
+    private List<Map<String, Object>> pendingNotifications(String playerId) {
+        return playerRepository.findNotifications(List.of(playerId))
             .getOrDefault(playerId, List.of())
             .stream()
             .map(PlayerNotification::payload)
@@ -221,12 +223,12 @@ public class MinecraftPlayerService {
     }
 
     public SimpleActionResult disconnect(Server server, String minecraftUuid) {
-        playerRepository.markOffline(UuidUtils.normalize(minecraftUuid), clock.instant());
+        playerPresence.markOffline(server, UuidUtils.normalize(minecraftUuid), clock.instant());
         return new SimpleActionResult(true);
     }
 
     public SimpleActionResult updateServer(Server server, String minecraftUuid, String serverName) {
-        playerRepository.updateLastServer(UuidUtils.normalize(minecraftUuid), serverName);
+        playerPresence.moveToServer(server, UuidUtils.normalize(minecraftUuid), serverName);
         return new SimpleActionResult(true);
     }
 
@@ -260,14 +262,18 @@ public class MinecraftPlayerService {
             return new CreateNoteResult.NotFound("Player not found");
         }
 
-        playerRepository.addNote(player.getId(), NoteEntry.builder()
+        NoteEntry note = NoteEntry.builder()
             .id(EntityIds.next())
             .text(text)
             .kind(kind)
             .date(clock.instant())
             .issuerName(issuer.isConsole() ? issuerName : null)
             .issuerId(issuer.staffId())
-            .build());
+            .build();
+        switch (kind) {
+            case NOTE -> playerRepository.addNote(player.getId(), note);
+            case WARNING -> playerWarnings.issue(server, player, note);
+        }
 
         return new CreateNoteResult.Created("Note added");
     }
@@ -316,9 +322,13 @@ public class MinecraftPlayerService {
             return new PaginatedNotesResult.NotFound("Player not found");
         }
 
-        List<Map<String, Object>> allNotes = player.getNotes()
+        List<NoteEntry> newestFirst = player.getNotes()
             .stream()
             .sorted((a, b) -> b.getDate().compareTo(a.getDate()))
+            .toList();
+        PaginationHelper.PageResult<NoteEntry> result = PaginationHelper.paginate(newestFirst, page, limit);
+        List<Map<String, Object>> notes = issuerNameResolver.withIssuerNames(server, result.items())
+            .stream()
             .map(note -> {
                 Map<String, Object> entry = new LinkedHashMap<>();
                 entry.put("id", note.getId());
@@ -331,8 +341,7 @@ public class MinecraftPlayerService {
             })
             .toList();
 
-        PaginationHelper.PageResult<Map<String, Object>> result = PaginationHelper.paginate(allNotes, page, limit);
-        return new PaginatedNotesResult.Found(result.items(), result.totalCount(), result.page(), result.hasMore());
+        return new PaginatedNotesResult.Found(notes, result.totalCount(), result.page(), result.hasMore());
     }
 
     public PlayerReportsResult getPlayerReports(Server server, String uuid) {

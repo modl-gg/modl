@@ -18,6 +18,7 @@ import gg.modl.backend.ticket.data.TicketNote;
 import gg.modl.backend.ticket.data.TicketPriority;
 import gg.modl.backend.ticket.data.TicketReply;
 import gg.modl.backend.ticket.data.TicketStatus;
+import gg.modl.backend.ticket.dto.request.AddReplyRequest;
 import gg.modl.backend.ticket.dto.request.BulkTicketUpdateRequest;
 import gg.modl.backend.ticket.dto.request.CreateTicketRequest;
 import gg.modl.backend.ticket.dto.request.SubmitTicketFormRequest;
@@ -45,6 +46,7 @@ import org.springframework.stereotype.Service;
 public class TicketService {
     private static final String NOT_FOUND_MESSAGE = "Ticket not found";
     private static final String ALREADY_SUBMITTED = "TICKET_ALREADY_SUBMITTED";
+    public static final String REPORT_NOT_OPEN = "REPORT_NOT_OPEN";
     private static final String DEFAULT_CREATOR_NAME = "API User";
 
     private final TicketRepository ticketRepository;
@@ -60,6 +62,7 @@ public class TicketService {
     private final TicketChangeAuthorizer changeAuthorizer;
     private final AppealWorkflowTransitionService appealTransitions;
     private final ReportCloser reportCloser;
+    private final TicketPanelInvalidation panelInvalidation;
     private final PanelActionAuditor auditor;
     private final UnitOfWork unitOfWork;
     private final Clock clock;
@@ -293,6 +296,7 @@ public class TicketService {
             return 0;
         }
         changeAuthorizer.requirePermitted(server, staffEmail, TicketChange.requestedBy(request));
+        List<String> assignees = request.assignTo() != null ? TicketAssigneeUtil.normalizeAssignment(request.assignTo()) : null;
         return unitOfWork.write(() -> {
             List<TicketSummary> tickets = ticketRepository.findSummaries(request.ticketIds());
             appealTransitions.lockPunishmentsReopenedBy(tickets.stream()
@@ -302,7 +306,7 @@ public class TicketService {
             Instant now = clock.instant();
             List<String> closed = new ArrayList<>();
             for (TicketSummary ticket : tickets) {
-                if (applyBulkUpdate(ticket, request, now)) {
+                if (applyBulkUpdate(ticket, request, assignees, now)) {
                     closed.add(ticket.getId());
                 }
             }
@@ -323,7 +327,8 @@ public class TicketService {
             || (request.removeLabels() != null && !request.removeLabels().isEmpty());
     }
 
-    private boolean applyBulkUpdate(TicketSummary ticket, BulkTicketUpdateRequest request, Instant now) {
+    private boolean applyBulkUpdate(TicketSummary ticket, BulkTicketUpdateRequest request,
+                                    @Nullable List<String> assignees, Instant now) {
         String id = ticket.getId();
         TicketStatus status = bulkStatus(ticket, request);
         bulkAppealTransition(ticket, request).ifPresent(appealTransitions::requireReopenableOnLockedPunishment);
@@ -339,8 +344,8 @@ public class TicketService {
         if (request.removeLabels() != null && !request.removeLabels().isEmpty()) {
             ticketRepository.removeTags(id, request.removeLabels(), now);
         }
-        if (request.assignTo() != null) {
-            ticketRepository.replaceAssignees(id, TicketAssigneeUtil.normalizeAssignment(request.assignTo()), now);
+        if (assignees != null) {
+            ticketRepository.replaceAssignees(id, assignees, now);
         }
         return status != null && status.isTerminal() && !ticket.getStatus().isTerminal();
     }
@@ -428,6 +433,16 @@ public class TicketService {
         });
     }
 
+    public void closeReportWithReply(Server server, String ticketId, String punishedPlayerUuid, AddReplyRequest reply) {
+        unitOfWork.write(() -> {
+            if (reportAbout(ticketId, punishedPlayerUuid).filter(ticket -> !ticket.isLocked()).isEmpty()) {
+                throw new ConflictException("This report is no longer open for this player, so nothing was issued",
+                    REPORT_NOT_OPEN);
+            }
+            reportCloser.closeForAction(server, ticketId, ticketMessages.staffReply(reply, clock.instant()));
+        });
+    }
+
     public void reopenTicketForPunishment(Server server, String ticketId, String punishedPlayerUuid, String issuerName) {
         unitOfWork.write(() -> reportAbout(ticketId, punishedPlayerUuid)
             .filter(ticket -> ticket.getStatus().isTerminal())
@@ -437,6 +452,7 @@ public class TicketService {
                     TicketLifecycle.change(ticket.getType(), ticket.getAppealWorkflowStatus(), TicketStatus.OPEN, now).build());
                 ticketRepository.appendReply(ticket.getId(),
                     TicketMessages.systemReply(issuerName, "Report reopened: removed from punishment.", "REOPENED", now), now);
+                panelInvalidation.afterCommit(server, ticket.getId());
             }));
     }
 

@@ -22,6 +22,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.DirectoryNotEmptyException;
 import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
@@ -406,8 +407,21 @@ public class LocalObjectStorage implements ObjectStorage {
         } catch (NoSuchFileException e) {
             return Optional.empty();
         } catch (IOException e) {
+            if (insideAFile(path)) {
+                return Optional.empty();
+            }
             throw new UncheckedIOException(e);
         }
+    }
+
+    private boolean insideAFile(Path path) {
+        for (Path ancestor = path.getParent(); ancestor != null && ancestor.startsWith(paths.root());
+             ancestor = ancestor.getParent()) {
+            if (Files.isRegularFile(ancestor, LinkOption.NOFOLLOW_LINKS)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private Optional<Contents> metadataStoredUnder(String key, Path path) {

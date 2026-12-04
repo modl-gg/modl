@@ -1,15 +1,19 @@
 package gg.modl.backend.settings.service;
 
 import gg.modl.backend.database.UnitOfWork;
+import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.settings.data.OffenderThresholdSettings;
 import gg.modl.backend.settings.data.SettingsType;
 import java.time.Clock;
 import java.util.Map;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 
 @Service
 public class OffenderThresholdSettingsService {
+    public static final String THRESHOLDS_INVALID = "STATUS_THRESHOLDS_INVALID";
+
     private static final int MIN_THRESHOLD = 0;
     private static final int MAX_THRESHOLD = 10_000;
     private static final int MIN_POINT_EXPIRY_MONTHS = 1;
@@ -41,7 +45,7 @@ public class OffenderThresholdSettingsService {
         OffenderThresholdSettings settings
     ) {
         OffenderThresholdSettings replacement =
-            normalizeSettings(new OffenderThresholdSettings(settings.getSocial(), settings.getGameplay()));
+            new OffenderThresholdSettings(accepted(settings.getSocial()), accepted(settings.getGameplay()));
         return unitOfWork.write(() -> {
             VersionedSettings<OffenderThresholdSettings> saved =
                 support.save(server, expectedVersion, codec().encode(replacement));
@@ -89,6 +93,26 @@ public class OffenderThresholdSettingsService {
             habitual = medium;
         }
         return new OffenderThresholdSettings.CategoryThresholds(medium, habitual, pointExpiryMonths);
+    }
+
+    private static OffenderThresholdSettings.CategoryThresholds accepted(
+        OffenderThresholdSettings.@Nullable CategoryThresholds thresholds
+    ) {
+        if (thresholds == null
+            || !withinRange(thresholds.getMedium(), MIN_THRESHOLD, MAX_THRESHOLD)
+            || !withinRange(thresholds.getHabitual(), thresholds.getMedium(), MAX_THRESHOLD)
+            || !withinRange(thresholds.getPointExpiryMonths(), MIN_POINT_EXPIRY_MONTHS, MAX_POINT_EXPIRY_MONTHS)) {
+            throw new ValidationException(
+                "Offender thresholds need medium from " + MIN_THRESHOLD + " to " + MAX_THRESHOLD
+                    + " points, habitual at or above medium, and a point expiry from "
+                    + MIN_POINT_EXPIRY_MONTHS + " to " + MAX_POINT_EXPIRY_MONTHS + " months",
+                THRESHOLDS_INVALID);
+        }
+        return thresholds;
+    }
+
+    private static boolean withinRange(int value, int min, int max) {
+        return value >= min && value <= max;
     }
 
     private int sanitizeThresholdValue(int value) {

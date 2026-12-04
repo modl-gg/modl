@@ -47,6 +47,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -60,6 +61,7 @@ class WebAuthnServiceTest {
     private WebAuthnCredentialRepository credentialRepository;
     private AccountFactors accountFactors;
     private SecondFactorChallenges secondFactorChallenges;
+    private PublicUrls publicUrls;
     private WebAuthnService webAuthnService;
 
     @BeforeEach
@@ -67,7 +69,7 @@ class WebAuthnServiceTest {
         challengeRepository = mock(WebAuthnChallengeRepository.class);
         credentialRepository = mock(WebAuthnCredentialRepository.class);
         accountFactors = mock(AccountFactors.class);
-        PublicUrls publicUrls = mock(PublicUrls.class);
+        publicUrls = mock(PublicUrls.class);
         when(publicUrls.publicOrigin()).thenReturn(PANEL_ORIGIN);
         Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
         CredentialAttempts attempts = new CredentialAttempts(new BucketPool());
@@ -147,6 +149,34 @@ class WebAuthnServiceTest {
             webAuthnService.startRegistration(server(), PANEL_ORIGIN, "admin@example.com");
 
         assertTrue(result.optionsJson().contains("\"id\":\"panel.example.com\""));
+    }
+
+    @Test
+    void thePublicUrlHostIsThePasskeyRelyingPartyId() {
+        assertEquals(Optional.of("panel.example.com"), webAuthnService.relyingPartyId());
+    }
+
+    @Test
+    void aPanelUrlOnAnIpAddressOffersNoPasskeysAndRefusesEveryCeremony() {
+        HttpOrigin ipPanel = new HttpOrigin("http", "127.0.0.1", 18123);
+        when(publicUrls.publicOrigin()).thenReturn(ipPanel);
+
+        assertEquals(Optional.empty(), webAuthnService.relyingPartyId());
+        ConflictException registration = assertThrows(ConflictException.class,
+            () -> webAuthnService.startRegistration(server(), ipPanel, "admin@example.com"));
+        ConflictException signIn = assertThrows(ConflictException.class,
+            () -> webAuthnService.startDiscoverableAuthentication(server(), ipPanel));
+
+        assertEquals(AuthFailures.PASSKEY_ADDRESS_UNSUPPORTED, registration.getMachineCode());
+        assertEquals(AuthFailures.PASSKEY_ADDRESS_UNSUPPORTED, signIn.getMachineCode());
+        verifyNoInteractions(challengeRepository);
+    }
+
+    @Test
+    void aPanelUrlOnABracketedIpv6AddressOffersNoPasskeys() {
+        when(publicUrls.publicOrigin()).thenReturn(HttpOrigin.parseExact("https://[2001:db8::7]").orElseThrow());
+
+        assertEquals(Optional.empty(), webAuthnService.relyingPartyId());
     }
 
     @Test

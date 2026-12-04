@@ -53,7 +53,7 @@ public class PanelPunishmentTypeController {
         return punishmentTypeService.getPunishmentTypeByOrdinal(server, ordinal)
             .map(PanelSettingsProtoMapper::toPunishmentType)
             .map(ResponseEntity::ok)
-            .orElse(ResponseEntity.notFound().build());
+            .orElseThrow(PunishmentTypeEditor::notFound);
     }
 
     @PatchMapping("/{ordinal}")

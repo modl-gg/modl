@@ -17,6 +17,7 @@ public class RealtimeConnectionState {
     private final Instant connectedAt;
     private final Set<Topic> subscriptions = EnumSet.noneOf(Topic.class);
     private final RealtimeOutbox outbox;
+    private final RealtimeFrameAssembler inboundFrames = new RealtimeFrameAssembler();
     private final AtomicLong outboundHeartbeatSequence = new AtomicLong();
     private volatile Instant lastHeartbeat;
     private volatile @Nullable RealtimePrincipal principal;
@@ -124,5 +125,9 @@ public class RealtimeConnectionState {
 
     public RealtimeOutbox outbox() {
         return outbox;
+    }
+
+    public RealtimeFrameAssembler inboundFrames() {
+        return inboundFrames;
     }
 }

@@ -16,11 +16,13 @@ import gg.modl.backend.realtime.rate.RealtimeMessageRateLimiter;
 import gg.modl.backend.realtime.rate.RealtimeUnauthenticatedConnectionLimiter;
 import gg.modl.backend.realtime.state.RealtimeConnectionRegistry;
 import gg.modl.backend.realtime.state.RealtimeConnectionState;
+import gg.modl.backend.realtime.state.RealtimeFrameAssembler;
 import gg.modl.proto.modl.v1.ClientHello;
 import gg.modl.proto.modl.v1.ErrorCode;
 import gg.modl.proto.modl.v1.RealtimeCloseCode;
 import gg.modl.proto.modl.v1.RealtimeEnvelope;
 import gg.modl.proto.modl.v1.Topic;
+import java.nio.ByteBuffer;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -38,6 +40,7 @@ import org.springframework.web.socket.handler.BinaryWebSocketHandler;
 public class RealtimeWebSocketHandler extends BinaryWebSocketHandler {
     private static final String DISABLED_MESSAGE = "Realtime WebSocket is disabled";
     private static final String RATE_LIMITED_MESSAGE = "Realtime client message rate limit exceeded";
+    private static final String FRAME_TOO_LARGE_MESSAGE = "Realtime frame is too large";
     static final CloseStatus TRANSPORT_FAILURE =
         RealtimeCloseStatuses.of(RealtimeCloseCode.REALTIME_CLOSE_CODE_TRANSPORT_FAILURE, "Realtime transport failed");
 
@@ -73,6 +76,10 @@ public class RealtimeWebSocketHandler extends BinaryWebSocketHandler {
         if (state == null) {
             return;
         }
+        ByteBuffer payload = assembledPayload(session, state, message);
+        if (payload == null) {
+            return;
+        }
         if (!admitInbound(session, state)) {
             return;
         }
@@ -85,12 +92,7 @@ public class RealtimeWebSocketHandler extends BinaryWebSocketHandler {
 
         RealtimeEnvelope envelope;
         try {
-            envelope = codec.parse(message);
-        } catch (OversizedRealtimeFrameException exception) {
-            metrics.recordReject(state, RealtimeRejectReason.OVERSIZED_FRAME);
-            closeWithError(session, state, ErrorCode.ERROR_CODE_INVALID_MESSAGE, "Realtime frame is too large",
-                RealtimeCloseCode.REALTIME_CLOSE_CODE_FRAME_TOO_LARGE);
-            return;
+            envelope = codec.parse(payload);
         } catch (InvalidProtocolBufferException exception) {
             metrics.recordReject(state, RealtimeRejectReason.MALFORMED_FRAME);
             closeWithError(session, state, ErrorCode.ERROR_CODE_INVALID_MESSAGE, "Malformed realtime protobuf frame",
@@ -107,9 +109,27 @@ public class RealtimeWebSocketHandler extends BinaryWebSocketHandler {
     }
 
     @Override
+    public boolean supportsPartialMessages() {
+        return true;
+    }
+
+    private @Nullable ByteBuffer assembledPayload(WebSocketSession session, RealtimeConnectionState state, BinaryMessage message) {
+        return switch (state.inboundFrames().append(message.getPayload(), message.isLast(), properties.getMaxFrameBytes())) {
+            case RealtimeFrameAssembler.Complete complete -> complete.payload();
+            case RealtimeFrameAssembler.Incomplete() -> null;
+            case RealtimeFrameAssembler.TooLarge() -> {
+                metrics.recordReject(state, RealtimeRejectReason.OVERSIZED_FRAME);
+                closeWithError(session, state, ErrorCode.ERROR_CODE_INVALID_MESSAGE, FRAME_TOO_LARGE_MESSAGE,
+                    RealtimeCloseCode.REALTIME_CLOSE_CODE_FRAME_TOO_LARGE);
+                yield null;
+            }
+        };
+    }
+
+    @Override
     protected void handleTextMessage(WebSocketSession session, TextMessage message) {
         RealtimeConnectionState state = existingState(session);
-        if (state == null) {
+        if (state == null || state.isClosing()) {
             return;
         }
         metrics.recordReject(state, RealtimeRejectReason.TEXT_FRAME);
@@ -247,7 +267,7 @@ public class RealtimeWebSocketHandler extends BinaryWebSocketHandler {
     private @Nullable RealtimeConnectionState stateForIncomingFrame(WebSocketSession session) {
         Optional<RealtimeConnectionState> existing = connectionRegistry.get(session);
         if (existing.isPresent()) {
-            return existing.get();
+            return existing.get().isClosing() ? null : existing.get();
         }
         return connectionRegistry.isTerminal(session) ? null : connectionRegistry.register(session);
     }

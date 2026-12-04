@@ -6,6 +6,8 @@ import gg.modl.backend.database.DatabaseDialect;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.Optional;
+import java.util.Set;
+import java.util.function.Predicate;
 import javax.sql.DataSource;
 
 public final class DepartureMarks {
@@ -20,6 +22,14 @@ public final class DepartureMarks {
             return read(connection, dialect);
         } catch (SQLException e) {
             throw new IllegalStateException("The database could not be checked for an earlier move", e);
+        }
+    }
+
+    public static Optional<MissingCopy> missingCopy(DataSource connections, DatabaseDialect dialect, Predicate<String> thisMove) {
+        try (Connection connection = connections.getConnection()) {
+            return missingCopy(connection, dialect, thisMove);
+        } catch (SQLException e) {
+            throw new IllegalStateException("The database could not be checked for the copy of this move", e);
         }
     }
 
@@ -48,10 +58,27 @@ public final class DepartureMarks {
         }
     }
 
+    static Optional<MissingCopy> missingCopy(Connection connection, DatabaseDialect dialect, Predicate<String> thisMove)
+        throws SQLException {
+        Set<String> tables = SchemaCatalog.allTableNames(connection, dialect);
+        if (!tables.contains(ModlSchema.HISTORY_TABLE)) {
+            return Optional.of(MissingCopy.NO_MODL_TABLES);
+        }
+        Optional<DatabaseDeparture> departure = tables.contains(TABLE) ? mark(connection, dialect) : Optional.empty();
+        if (departure.isEmpty()) {
+            return Optional.of(MissingCopy.NO_MOVE_RECORD);
+        }
+        return thisMove.test(departure.get().moveToken()) ? Optional.empty() : Optional.of(MissingCopy.ANOTHER_MOVE);
+    }
+
     static Optional<DatabaseDeparture> read(Connection connection, DatabaseDialect dialect) throws SQLException {
         if (!SchemaCatalog.allTableNames(connection, dialect).contains(TABLE)) {
             return Optional.empty();
         }
+        return mark(connection, dialect);
+    }
+
+    private static Optional<DatabaseDeparture> mark(Connection connection, DatabaseDialect dialect) {
         return JooqConfiguration.unlistened(connection, dialect)
             .select(DATABASE_DEPARTURE.MOVE_TOKEN, DATABASE_DEPARTURE.MOVED_TO, DATABASE_DEPARTURE.MOVED_AT)
             .from(DATABASE_DEPARTURE)

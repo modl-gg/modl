@@ -17,10 +17,12 @@ import gg.modl.backend.infrastructure.proto.ProtobufErrorResponseWriter;
 import gg.modl.backend.infrastructure.proto.ProtobufMediaTypes;
 import gg.modl.backend.infrastructure.rest.RESTMappingV3;
 import gg.modl.backend.support.ApplicationJson;
+import gg.modl.backend.ticket.service.RecordAccessRequiredException;
 import gg.modl.proto.modl.v1.ApiError;
 import gg.modl.proto.modl.v1.FieldViolation;
 import gg.modl.proto.modl.v1.PlayerLoginRequest;
 import gg.modl.proto.modl.v1.SimpleResponse;
+import gg.modl.proto.modl.v1.TicketVerificationRequiredResponse;
 import jakarta.servlet.RequestDispatcher;
 import jakarta.validation.ConstraintViolationException;
 import jakarta.validation.constraints.Max;
@@ -312,11 +314,73 @@ class GlobalExceptionHandlerProtoTest {
         ResponseEntity<?> response = new CustomErrorController(new ProtobufErrorResponseWriter()).handleError(request);
 
         assertEquals(401, response.getStatusCode().value());
-        assertNull(response.getHeaders().getContentType());
+        assertEquals(MediaType.APPLICATION_JSON, response.getHeaders().getContentType());
         assertTrue(response.getBody() instanceof ErrorResponseDTO);
         ErrorResponseDTO error = (ErrorResponseDTO) response.getBody();
         assertEquals(401, error.status());
         assertEquals("Unauthorized", error.error());
+    }
+
+    @Test
+    void anUnservableAcceptHeaderAnswersNotAcceptableWithAJsonErrorBody() throws Exception {
+        MvcResult result = mockMvc.perform(get("/v1/public/settings-like").accept(MediaType.IMAGE_PNG))
+            .andExpect(status().isNotAcceptable())
+            .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+            .andReturn();
+
+        ErrorResponseDTO error = ApplicationJson.MAPPER.readValue(result.getResponse().getContentAsByteArray(), ErrorResponseDTO.class);
+        assertEquals(406, error.status());
+        assertEquals("NOT_ACCEPTABLE", error.code());
+    }
+
+    @Test
+    void anApplicationErrorIsWrittenAsJsonWhateverTheClientAccepts() throws Exception {
+        MvcResult result = mockMvc.perform(get("/v1/public/coded-conflict").accept(MediaType.IMAGE_PNG))
+            .andExpect(status().isConflict())
+            .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+            .andReturn();
+
+        ErrorResponseDTO error = ApplicationJson.MAPPER.readValue(result.getResponse().getContentAsByteArray(), ErrorResponseDTO.class);
+        assertEquals("SETUP_CODE_STILL_VALID", error.code());
+    }
+
+    @Test
+    void aRetryAfterErrorIsWrittenAsJsonWhateverTheClientAccepts() throws Exception {
+        MvcResult result = mockMvc.perform(get("/v1/public/cooldown").accept(MediaType.IMAGE_PNG))
+            .andExpect(status().isTooManyRequests())
+            .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+            .andReturn();
+
+        assertEquals("91", result.getResponse().getHeader("Retry-After"));
+        ErrorResponseDTO error = ApplicationJson.MAPPER.readValue(result.getResponse().getContentAsByteArray(), ErrorResponseDTO.class);
+        assertEquals("SETUP_CODE_COOLDOWN", error.code());
+    }
+
+    @Test
+    void theErrorDispatchFixesTheJsonContentType() {
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/error");
+        request.addHeader("Accept", MediaType.IMAGE_PNG_VALUE);
+        request.setAttribute(RequestDispatcher.ERROR_STATUS_CODE, 404);
+        request.setAttribute(RequestDispatcher.ERROR_REQUEST_URI, "/v1/public/missing");
+
+        ResponseEntity<?> response = new CustomErrorController(new ProtobufErrorResponseWriter()).handleError(request);
+
+        assertEquals(404, response.getStatusCode().value());
+        assertEquals(MediaType.APPLICATION_JSON, response.getHeaders().getContentType());
+        assertEquals("NOT_FOUND", ((ErrorResponseDTO) response.getBody()).code());
+    }
+
+    @Test
+    void aRecordAccessChallengeFixesItsContentType() {
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/v1/public/tickets/T-1");
+        request.addHeader("Accept", MediaType.IMAGE_PNG_VALUE);
+
+        ResponseEntity<?> response = new GlobalExceptionHandler(new ProtobufErrorResponseWriter())
+            .handleRecordAccessRequired(new RecordAccessRequiredException("T-1", null, "Verify"), request);
+
+        assertEquals(403, response.getStatusCode().value());
+        assertEquals(MediaType.APPLICATION_JSON, response.getHeaders().getContentType());
+        assertTrue(response.getBody() instanceof TicketVerificationRequiredResponse);
     }
 
     @Test
@@ -395,6 +459,12 @@ class GlobalExceptionHandlerProtoTest {
     @Controller
     @Validated
     static class ProtoTestController {
+        @GetMapping("/v1/public/settings-like")
+        @ResponseBody
+        SimpleResponse settingsLike() {
+            return SimpleResponse.newBuilder().setSuccess(true).build();
+        }
+
         @GetMapping("/v1/public/coded-conflict")
         @ResponseBody
         SimpleResponse codedConflict() {

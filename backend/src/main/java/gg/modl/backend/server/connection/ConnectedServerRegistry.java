@@ -1,5 +1,8 @@
 package gg.modl.backend.server.connection;
 
+import gg.modl.backend.network.LiveNetworkSession;
+import gg.modl.backend.network.LiveNetworkView;
+import gg.modl.backend.network.NetworkLimits;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -7,6 +10,8 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -14,9 +19,10 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class ConnectedServerRegistry {
     static final Duration EXPIRY = Duration.ofMinutes(10);
-    static final int CAPACITY = 64;
+    static final int CAPACITY = 2 * NetworkLimits.MAX_MEMBERS;
 
     private final Clock clock;
+    private final LiveNetworkView liveNetwork;
     private final Map<String, ConnectedServer> servers = new LinkedHashMap<>();
 
     public synchronized void recordStartup(String instanceId, ServerStartupReport report) {
@@ -39,23 +45,31 @@ public class ConnectedServerRegistry {
         servers.put(heartbeat.instanceId(), ConnectedServer.firstHeartbeat(heartbeat, now));
     }
 
-    public synchronized List<ConnectedServer> connected() {
-        removeExpired(clock.instant());
+    public synchronized List<ConnectedServer> reported() {
+        removeExpired(clock.instant(), liveInstanceIds());
         return List.copyOf(servers.values());
     }
 
     private void makeRoomFor(String instanceId, Instant now) {
-        removeExpired(now);
+        Set<String> live = liveInstanceIds();
+        removeExpired(now, live);
         if (servers.containsKey(instanceId) || servers.size() < CAPACITY) {
             return;
         }
         servers.values().stream()
-            .min(Comparator.comparing(ConnectedServer::lastSeen))
-            .ifPresent(oldest -> servers.remove(oldest.instanceId()));
+            .min(Comparator.comparing((ConnectedServer server) -> live.contains(server.instanceId()))
+                .thenComparing(ConnectedServer::lastSeen))
+            .ifPresent(evicted -> servers.remove(evicted.instanceId()));
     }
 
-    private void removeExpired(Instant now) {
+    private void removeExpired(Instant now, Set<String> live) {
         Instant oldestAllowed = now.minus(EXPIRY);
-        servers.values().removeIf(server -> server.lastSeen().isBefore(oldestAllowed));
+        servers.values().removeIf(server -> !live.contains(server.instanceId()) && server.lastSeen().isBefore(oldestAllowed));
+    }
+
+    private Set<String> liveInstanceIds() {
+        return liveNetwork.sessions().stream()
+            .map(LiveNetworkSession::instanceId)
+            .collect(Collectors.toUnmodifiableSet());
     }
 }

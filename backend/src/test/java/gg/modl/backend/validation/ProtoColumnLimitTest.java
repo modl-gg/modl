@@ -192,7 +192,8 @@ class ProtoColumnLimitTest {
             limit(InviteStaffRequest.getDescriptor(), "role", INVITATIONS.ROLE_ID),
             limit(RoleRequest.getDescriptor(), "name", STAFF_ROLES.NAME),
             limit(RoleRequest.getDescriptor(), "permissions", STAFF_ROLE_PERMISSIONS.PERMISSION),
-            limit(UpdateRolePermissionsRequest.getDescriptor(), "permissions", STAFF_ROLE_PERMISSIONS.PERMISSION)
+            limit(UpdateRolePermissionsRequest.getDescriptor(), "grant", STAFF_ROLE_PERMISSIONS.PERMISSION),
+            limit(UpdateRolePermissionsRequest.getDescriptor(), "revoke", STAFF_ROLE_PERMISSIONS.PERMISSION)
         );
     }
 

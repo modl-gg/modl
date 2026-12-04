@@ -22,6 +22,7 @@ import gg.modl.backend.player.repository.LoginRecord;
 import gg.modl.backend.player.repository.PlayerRepository;
 import gg.modl.backend.player.repository.PunishmentRepository;
 import gg.modl.backend.player.service.MinecraftSyncService.OnlinePlayerInput;
+import gg.modl.backend.realtime.publish.RealtimeEventPublisher;
 import gg.modl.backend.role.service.MinecraftIssuerAuthorizer;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.settings.data.PunishmentType;
@@ -68,7 +69,7 @@ class PlayerFacingReasonDeliveryTest {
             mock(TicketRepository.class), calculator, types, lifecycle, mock(AccountLinkingService.class), issuers,
             mock(IpLookupService.class), mock(AddressForwardingMonitor.class), mock(MinecraftIssuerAuthorizer.class), clock,
             new PlayerNotificationLinks(mock(PublicUrls.class)),
-            mock(MinecraftPunishmentViews.class));
+            mock(MinecraftPunishmentViews.class), mock(PlayerWarnings.class), presence());
 
         List<SimplePunishmentView> delivered =
             service.login(server, PLAYER, "Steve", null, null, null).activePunishments();
@@ -88,7 +89,8 @@ class PlayerFacingReasonDeliveryTest {
         MinecraftSyncService service = new MinecraftSyncService(new DirectUnitOfWork(), clock, players, punishments,
             mock(StaffRepository.class), calculator, types, lifecycle,
             mock(MinecraftChatLogService.class), issuers, mock(SyncStaffEventService.class),
-            mock(SyncActiveStaffService.class), mock(PublicUrls.class), new PlayerNotificationLinks(mock(PublicUrls.class)));
+            mock(SyncActiveStaffService.class), mock(PublicUrls.class), new PlayerNotificationLinks(mock(PublicUrls.class)),
+            presence());
 
         SyncResult result = service.sync(server, NOW.minusSeconds(120).toString(),
             List.of(new OnlinePlayerInput(PLAYER.toString(), "Steve", null)), "lobby", List.of(), List.of());
@@ -96,6 +98,10 @@ class PlayerFacingReasonDeliveryTest {
         List<SyncPunishmentEntry> sent = new ArrayList<>(result.data().pendingPunishments());
         sent.addAll(result.data().recentlyModifiedPunishments());
         assertThat(sent).hasSize(2).allSatisfy(entry -> assertThat(entry.punishment().description()).isEqualTo(shown));
+    }
+
+    private PlayerPresence presence() {
+        return new PlayerPresence(new DirectUnitOfWork(), players, mock(RealtimeEventPublisher.class));
     }
 
     private Punishment givenPunishment(int ordinal) {

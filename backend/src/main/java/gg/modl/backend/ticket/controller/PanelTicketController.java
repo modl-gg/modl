@@ -142,7 +142,6 @@ public class PanelTicketController {
     ) {
         Server server = RequestUtil.getRequestServer(request);
         TicketResponse ticket = ticketService.createTicket(server, PanelTicketProtoMapper.fromCreateTicketRequest(createRequest));
-        realtimeEventPublisher.invalidatePanel(server, PanelResource.PANEL_RESOURCE_TICKETS, ticket.id());
         return ResponseEntity.status(HttpStatus.CREATED).body(PanelTicketProtoMapper.toTicketResponse(
             noteVisibility.visibleTo(server, RequestUtil.requireSessionEmail(request), ticket)));
     }

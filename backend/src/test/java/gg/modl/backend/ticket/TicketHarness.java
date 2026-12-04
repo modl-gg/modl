@@ -17,6 +17,8 @@ import gg.modl.backend.realtime.publish.RealtimeEventPublisher;
 import gg.modl.backend.role.service.MinecraftIssuerAuthorizer;
 import gg.modl.backend.settings.service.TicketFormSettingsService;
 import gg.modl.backend.staff.repository.StaffRepository;
+import gg.modl.backend.staff.service.OwnerStaffRecords;
+import gg.modl.backend.staff.service.StaffChanges;
 import gg.modl.backend.storage.ObjectStorage;
 import gg.modl.backend.storage.StorageNamespace;
 import gg.modl.backend.storage.repository.StorageFileRepository;
@@ -43,6 +45,7 @@ import gg.modl.backend.ticket.service.TicketInserter;
 import gg.modl.backend.ticket.service.TicketMessages;
 import gg.modl.backend.ticket.service.TicketNotificationService;
 import gg.modl.backend.ticket.service.TicketOpenedAnnouncer;
+import gg.modl.backend.ticket.service.TicketPanelInvalidation;
 import gg.modl.backend.ticket.service.TicketPublicLinks;
 import gg.modl.backend.ticket.service.TicketReplyAppender;
 import gg.modl.backend.ticket.service.TicketReplyService;
@@ -133,7 +136,11 @@ public record TicketHarness(
         PublicUrls urls = mock(PublicUrls.class);
         when(urls.staffTicket(any())).thenAnswer(invocation -> STAFF_TICKETS + invocation.getArgument(0));
         return new TicketOpenedAnnouncer(database.unitOfWork(), webhooks, realtime, new SyncProtoFactory(),
-            new StaffNotices(database.clock(), urls, mock(PlayerStatusCalculator.class)));
+            new StaffNotices(database.clock(), urls, mock(PlayerStatusCalculator.class)), panelInvalidation());
+    }
+
+    public TicketPanelInvalidation panelInvalidation() {
+        return new TicketPanelInvalidation(database.unitOfWork(), realtime);
     }
 
     public TicketPublicLinks links() {
@@ -155,13 +162,15 @@ public record TicketHarness(
         return new TicketService(tickets, assembler(), forms, notifications, inserter(), content(), messages(),
             uploads(), announcer(), new ContactEmailPolicy(DELIVERY), changeAuthorizer, transitions(),
             reportCloser(),
+            panelInvalidation(),
             mock(PanelActionAuditor.class),
             database.unitOfWork(),
             database.clock());
     }
 
     public ReportCloser reportCloser() {
-        return new ReportCloser(tickets, notifications, database.unitOfWork(), database.clock());
+        return new ReportCloser(tickets, appender(), notifications, panelInvalidation(), database.unitOfWork(),
+            database.clock());
     }
 
     public TicketReplyAppender appender() {
@@ -185,7 +194,7 @@ public record TicketHarness(
         PublicRecordAccessService access = new PublicRecordAccessService(
             new TicketAccessKeys(new IdGenerator()), verificationService, DELIVERY);
         return new MinecraftTicketService(tickets, notifications, inserter(), announcer(), links(), access, issuerAuthorizer,
-            messages(), database.unitOfWork(), database.clock());
+            messages(), panelInvalidation(), database.unitOfWork(), database.clock());
     }
 
     public AppealWorkflowTransitionService transitions() {
@@ -194,7 +203,8 @@ public record TicketHarness(
     }
 
     public TicketSubscriptionService subscriptions() {
-        return new TicketSubscriptionService(staff, tickets, database.unitOfWork(), database.clock());
+        OwnerStaffRecords owners = new OwnerStaffRecords(staff, mock(StaffChanges.class), database.clock());
+        return new TicketSubscriptionService(staff, owners, tickets, database.unitOfWork(), database.clock());
     }
 
     public static Ticket.TicketBuilder ticket(String id) {

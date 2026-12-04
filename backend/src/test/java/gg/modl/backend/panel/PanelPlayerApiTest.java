@@ -30,7 +30,7 @@ class PanelPlayerApiTest {
         PlayerInfo player = TestDataProvider.getPlayers().get(0);
         testUuid = player.uuid();
         testUsername = player.username();
-        testTypeOrdinal = TestDataProvider.getPunishmentTypes().get(0).ordinal();
+        testTypeOrdinal = TestDataProvider.getPunishmentTypeForOfflinePlayers().ordinal();
     }
 
     @Test

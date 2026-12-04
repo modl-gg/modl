@@ -58,6 +58,20 @@ class WebhookSettingsDefaultsTest {
         assertThat(templates.getAuditLogs()).extracting(WebhookSettings.EmbedTemplate::getColor).isEqualTo("");
     }
 
+    @Test
+    void aStoredCopyOfAPanelIconUploadReadsAsNoChosenAvatar() {
+        stored(Map.of("enabled", true, "avatarUrl", "/v1/storage/objects/modl_instance/icons_panel/62ba92fa.png"));
+
+        assertThat(service.getWebhookSettings(mock(Server.class)).getAvatarUrl()).isEmpty();
+    }
+
+    @Test
+    void aChosenAvatarIsReadAsStored() {
+        stored(Map.of("enabled", true, "avatarUrl", "https://cdn.example.com/a.png"));
+
+        assertThat(service.getWebhookSettings(mock(Server.class)).getAvatarUrl()).isEqualTo("https://cdn.example.com/a.png");
+    }
+
     private void stored(Map<String, Object> data) {
         when(documents.getRawState(SettingsType.WEBHOOKS.id())).thenReturn(new RawSettingsState(data, 3, null, true));
     }

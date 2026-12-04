@@ -108,7 +108,7 @@ class BackupSeriesTest {
     }
 
     private BackupSeries series(BackupDiskSpace diskSpace, int retained) {
-        return new BackupSeries(new BackupFiles(directory, CLOCK), diskSpace, PREFIX, retained);
+        return new BackupSeries(new BackupFiles(directory, CLOCK, ZoneOffset.UTC), diskSpace, PREFIX, retained);
     }
 
     private BackupDiskSpace plentyOfSpace() {

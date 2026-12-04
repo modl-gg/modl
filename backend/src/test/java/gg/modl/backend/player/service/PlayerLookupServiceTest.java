@@ -36,6 +36,10 @@ import gg.modl.backend.server.data.Server;
 import gg.modl.backend.settings.data.PunishmentType;
 import gg.modl.backend.settings.service.OffenderThresholdSettingsService;
 import gg.modl.backend.settings.service.PunishmentTypeService;
+import gg.modl.backend.ticket.data.Ticket;
+import gg.modl.backend.ticket.data.TicketCategory;
+import gg.modl.backend.ticket.data.TicketStatus;
+import gg.modl.backend.ticket.repository.TicketRepository;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -53,6 +57,7 @@ class PlayerLookupServiceTest {
     private static final String PANEL = "https://panel.example.com";
     private PlayerLookupService service;
     private PlayerRepository playerRepository;
+    private TicketRepository ticketRepository;
     private PlayerService playerService;
     private AccountLinkingService accountLinkingService;
     private PunishmentTypeService punishmentTypeService;
@@ -71,8 +76,10 @@ class PlayerLookupServiceTest {
             punishmentTypeService, mock(OffenderThresholdSettingsService.class), Clock.fixed(NOW, ZoneOffset.UTC));
         PublicUrls urls = new PublicUrls(new InstanceProperties(PANEL, null, null, null, null, null),
             mock(InstanceContext.class), 8080);
+        ticketRepository = mock(TicketRepository.class);
         service = new PlayerLookupService(
             playerRepository,
+            ticketRepository,
             punishmentTypeService,
             mock(MojangApiService.class),
             statusCalculator,
@@ -177,6 +184,47 @@ class PlayerLookupServiceTest {
 
         assertEquals(List.of("First", "Second"), data.get("previousUsernames"));
         assertEquals("Griefing (deleted)", ((Map<?, ?>) ((List<?>) data.get("recentPunishments")).getFirst()).get("type"));
+    }
+
+    @Test
+    void lookupListsThePlayersTicketsFromTheSameRuleAsThePanel() {
+        UUID uuid = UUID.randomUUID();
+        Player player = Player.builder()
+            .id("player-id")
+            .minecraftUuid(uuid)
+            .usernames(List.of(new UsernameEntry("Current", Instant.ofEpochMilli(1_000L))))
+            .punishments(List.of())
+            .build();
+        Ticket report = Ticket.builder()
+            .id("CHAT-1")
+            .type(TicketCategory.CHAT)
+            .subject("Chat report")
+            .status(TicketStatus.OPEN)
+            .created(Instant.ofEpochMilli(3_000L))
+            .updatedAt(Instant.ofEpochMilli(4_000L))
+            .build();
+        Ticket support = Ticket.builder()
+            .id("SUPPORT-1")
+            .type(TicketCategory.SUPPORT)
+            .status(TicketStatus.CLOSED)
+            .created(Instant.ofEpochMilli(2_000L))
+            .updatedAt(Instant.ofEpochMilli(2_500L))
+            .build();
+        when(playerService.findBestByUsername(any(), any(), any(PlayerParts[].class))).thenReturn(Optional.of(player));
+        when(ticketRepository.findByPlayer(uuid.toString())).thenReturn(List.of(report, support));
+
+        Map<String, Object> data = ((PlayerLookupResult.Found) service.lookupPlayer(server, "Current", false)).data();
+
+        List<?> tickets = (List<?>) data.get("recentTickets");
+        assertEquals(2, tickets.size());
+        Map<?, ?> first = (Map<?, ?>) tickets.getFirst();
+        assertEquals("CHAT-1", first.get("id"));
+        assertEquals("Chat report", first.get("title"));
+        assertEquals("chat", first.get("category"));
+        assertEquals("open", first.get("status"));
+        assertEquals(Instant.ofEpochMilli(3_000L), first.get("createdAt"));
+        assertEquals(Instant.ofEpochMilli(4_000L), first.get("lastUpdated"));
+        assertEquals("SUPPORT-1", ((Map<?, ?>) tickets.get(1)).get("id"));
     }
 
     @Test

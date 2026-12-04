@@ -269,7 +269,7 @@ class KnowledgebaseServiceContractTest {
     }
 
     private static KnowledgebaseCategoryService categories(SqlTestDatabase database) {
-        return new KnowledgebaseCategoryService(categoryRows(database), database.unitOfWork(), database.clock());
+        return new KnowledgebaseCategoryService(categoryRows(database), List.of(), database.unitOfWork(), database.clock());
     }
 
     private static KnowledgebaseArticleService articles(SqlTestDatabase database) {

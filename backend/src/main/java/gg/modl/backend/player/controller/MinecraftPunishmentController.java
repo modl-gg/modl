@@ -12,10 +12,10 @@ import gg.modl.backend.player.dto.response.PunishmentPreviewView;
 import gg.modl.backend.player.dto.response.PunishmentView;
 import gg.modl.backend.player.service.MinecraftPunishmentActions;
 import gg.modl.backend.player.service.PunishmentLifecycleService;
-import gg.modl.backend.player.service.PunishmentMutationService;
 import gg.modl.backend.player.service.PunishmentQueryService.PunishmentOperationResult;
 import gg.modl.backend.player.service.PunishmentQueryService.PunishmentOperationStatus;
 import gg.modl.backend.player.service.PunishmentQueryService;
+import gg.modl.backend.player.service.StatWipeAcknowledgements;
 import gg.modl.backend.role.service.MinecraftIssuer;
 import gg.modl.backend.server.data.Server;
 import jakarta.servlet.http.HttpServletRequest;
@@ -49,7 +49,7 @@ public class MinecraftPunishmentController {
 
     private final PunishmentQueryService punishmentQueryService;
     private final PunishmentLifecycleService punishmentLifecycleService;
-    private final PunishmentMutationService punishmentMutationService;
+    private final StatWipeAcknowledgements statWipeAcknowledgements;
     private final MinecraftPunishmentActions punishmentActions;
 
     @PostMapping("/create")
@@ -269,7 +269,8 @@ public class MinecraftPunishmentController {
         HttpServletRequest httpRequest
     ) {
         Server server = RequestUtil.getRequestServer(httpRequest);
-        PunishmentOperationResult result = punishmentMutationService.acknowledgeStatWipe(server, punishmentId).requireApplicable();
+        PunishmentOperationResult result = statWipeAcknowledgements.acknowledge(server, punishmentId,
+            RequestUtil.getMinecraftCredential(httpRequest), request.serverName()).requireApplicable();
 
         if (result.status() == PunishmentOperationStatus.NO_OP) {
             return ResponseEntity.ok(Map.of(

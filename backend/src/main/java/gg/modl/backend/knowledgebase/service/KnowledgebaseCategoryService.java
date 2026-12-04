@@ -13,11 +13,8 @@ import gg.modl.proto.modl.v1.CreateCategoryRequest;
 import gg.modl.proto.modl.v1.UpdateCategoryRequest;
 import java.time.Clock;
 import java.time.Instant;
-import java.util.Collection;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
-import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
@@ -26,6 +23,7 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class KnowledgebaseCategoryService {
     private final KnowledgebaseCategoryRepository categoryRepository;
+    private final List<KnowledgebaseCategoryDeletionListener> deletionListeners;
     private final UnitOfWork unitOfWork;
     private final Clock clock;
 
@@ -39,16 +37,6 @@ public class KnowledgebaseCategoryService {
 
     public Optional<KnowledgebaseCategory> getCategoryById(Server server, String id) {
         return categoryRepository.findById(id);
-    }
-
-    public Map<String, KnowledgebaseCategory> getCategoriesByIds(Collection<String> ids) {
-        return categoryRepository.findByIds(ids);
-    }
-
-    public Map<String, KnowledgebaseCategory> getVisibleCategoriesByIds(Server server, Collection<String> ids) {
-        return categoryRepository.findByIds(ids).entrySet().stream()
-            .filter(entry -> entry.getValue().isVisible())
-            .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
     }
 
     public KnowledgebaseCategory createCategory(Server server, CreateCategoryRequest request) {
@@ -88,7 +76,10 @@ public class KnowledgebaseCategoryService {
     }
 
     public boolean deleteCategory(Server server, String id) {
-        return unitOfWork.write(() -> categoryRepository.deleteById(id));
+        return unitOfWork.write(() -> {
+            deletionListeners.forEach(listener -> listener.beforeCategoryDeleted(id));
+            return categoryRepository.deleteById(id);
+        });
     }
 
     public void reorderCategories(Server server, List<String> ids) {

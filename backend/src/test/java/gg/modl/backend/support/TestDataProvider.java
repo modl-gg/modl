@@ -4,6 +4,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import gg.modl.backend.database.jooq.tables.records.PlayersRecord;
+import gg.modl.backend.player.data.punishment.Punishment;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -35,6 +36,13 @@ public final class TestDataProvider {
     public static List<PunishmentTypeInfo> getPunishmentTypes() {
         initialize();
         return punishmentTypes;
+    }
+
+    public static PunishmentTypeInfo getPunishmentTypeForOfflinePlayers() {
+        return getPunishmentTypes().stream()
+            .filter(type -> type.ordinal() != Punishment.KICK_TYPE_ORDINAL)
+            .findFirst()
+            .orElseThrow();
     }
 
     private static synchronized void initialize() {

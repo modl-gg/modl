@@ -134,6 +134,7 @@ public class PunishmentQueryService {
             playerUsername,
             data.asMap() != null ? data.altBlocking() : null,
             data.asMap() != null ? data.wipeAfterExpiry() : null,
+            data.silent(),
             effectiveCategory,
             resolveModifications(punishment.getModifications(), resolvedIssuers),
             resolveNotes(punishment.getNotes(), resolvedIssuers),

@@ -40,8 +40,7 @@ public class QuickResponseSettings {
         private List<String> ticketTypes = new ArrayList<>();
         @Builder.Default
         @Size(max = MAX_ACTIONS_PER_CATEGORY)
-        @Valid
-        private List<Action> actions = new ArrayList<>();
+        private List<@Valid Action> actions = new ArrayList<>();
         private @Nullable Integer order;
     }
 

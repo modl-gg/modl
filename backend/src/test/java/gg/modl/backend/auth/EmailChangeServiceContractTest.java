@@ -31,6 +31,8 @@ import gg.modl.backend.auth.signin.SignInClient;
 import gg.modl.backend.auth.signin.SignInCompletion;
 import gg.modl.backend.auth.totp.SecondFactorVerifier;
 import gg.modl.backend.email.EmailService;
+import gg.modl.backend.infrastructure.exception.BaseApplicationException;
+import gg.modl.backend.infrastructure.exception.ConflictException;
 import gg.modl.backend.infrastructure.exception.ForbiddenException;
 import gg.modl.backend.infrastructure.logging.OperatorNotice;
 import gg.modl.backend.infrastructure.onetimecode.OneTimeCodeCodec;
@@ -152,6 +154,30 @@ class EmailChangeServiceContractTest {
     }
 
     @SqlContractTest
+    void aConfiguredOwnerEmailIsRefusedWithItsCodeAndSendsNothing(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
+            SessionService sessions = sessions(database);
+            IssuedSession current = sessions.createSession(server, CURRENT, AuthMethod.PASSWORD, true, null, null);
+            givenAVerifiedOwner();
+            EmailChangeService service = service(database, sessions, authService, mock(Reauthentication.class),
+                new InstanceProperties(null, CURRENT, null, null, null, null));
+
+            assertThatThrownBy(() -> service.sendChangeCode(server, CURRENT, NEXT))
+                .isInstanceOf(ConflictException.class)
+                .extracting(failure -> ((BaseApplicationException) failure).getMachineCode())
+                .isEqualTo(AuthFailures.OWNER_EMAIL_MANAGED_BY_CONFIG);
+            assertThatThrownBy(() -> service.changeEmail(server, current.session(), NEXT, CODE, CredentialProof.NONE,
+                SignInClient.unidentified()))
+                .extracting(failure -> ((BaseApplicationException) failure).getMachineCode())
+                .isEqualTo(AuthFailures.OWNER_EMAIL_MANAGED_BY_CONFIG);
+
+            verify(authService, never()).sendEmailChangeCode(server, NEXT);
+            verify(instanceService, never()).changeAdminEmail(NEXT);
+            assertThat(sessions.findAllSessionsForEmail(server, CURRENT)).hasSize(1);
+        }
+    }
+
+    @SqlContractTest
     void aStaleSessionCannotMoveTheAccountWithoutTheEmailChangeProof(DialectTarget target) {
         try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
             SessionService sessions = sessions(database);
@@ -229,6 +255,11 @@ class EmailChangeServiceContractTest {
 
     private EmailChangeService service(SqlTestDatabase database, SessionService sessions, AuthService codes,
                                        Reauthentication reauthentication) {
+        return service(database, sessions, codes, reauthentication, new InstanceProperties(null, null, null, null, null, null));
+    }
+
+    private EmailChangeService service(SqlTestDatabase database, SessionService sessions, AuthService codes,
+                                       Reauthentication reauthentication, InstanceProperties instanceProperties) {
         AuthRepositories repositories = AuthRepositories.on(database);
         AccountOffboarding offboarding = new AccountOffboarding(repositories.sessions(), repositories.credentials(),
             repositories.challenges(), repositories.authCodes(), repositories.loginTokens(), repositories.linkCodes(),
@@ -241,7 +272,7 @@ class EmailChangeServiceContractTest {
             settings, new SecondFactorChallenges(new IdGenerator()), mock(SecondFactorVerifier.class),
             new CredentialAttempts(new BucketPool()), mock(PanelActionAuditor.class), database.unitOfWork());
         return new EmailChangeService(permissionService, codes, staffProfileService, instanceService,
-            new InstanceProperties(null, null, null, null, null, null), offboarding, completion, emailService,
+            instanceProperties, offboarding, completion, emailService,
             reauthentication, database.unitOfWork());
     }
 

@@ -55,12 +55,13 @@ class NetworkHubTest {
     private final RecordingOutbound outbound = new RecordingOutbound();
     private final ServerKeyCache serverKeys = mock(ServerKeyCache.class);
     private final NetworkSessionRegistry registry = new NetworkSessionRegistry();
+    private final StatWipeDeliveries statWipeDeliveries = new StatWipeDeliveries(clock);
     private NetworkHub hub;
 
     @BeforeEach
     void setUp() {
         hub = new NetworkHub(registry, outbound, new ModerationStateCache(clock), new HostedPlayerIndex(),
-            new PendingMemberActions(clock), new PendingReplayCaptures(clock), serverKeys,
+            new PendingMemberActions(clock), new PendingReplayCaptures(clock), statWipeDeliveries, serverKeys,
             FeatureSettingsEvent::getDefaultInstance, clock);
         when(serverKeys.findById("lobby-key")).thenReturn(Optional.of(key(false)));
     }
@@ -222,6 +223,22 @@ class NetworkHubTest {
         assertThat(outbound.to(otherCore.getConnectionId())).isEmpty();
         assertThat(hub.accept(member, RealtimeEnvelope.newBuilder().setStatWipePush(StatWipePushEvent.getDefaultInstance()).build()))
             .isEqualTo(NetworkHub.Disposition.FORBIDDEN);
+    }
+
+    @Test
+    void aStatWipeIsSettledOnlyOnceEveryMemberItReachedAcknowledgedIt() {
+        when(serverKeys.findById("survival-key")).thenReturn(Optional.of(key(false)));
+        RealtimeConnectionState core = core("proxy-a");
+        member("lobby-key", "lobby");
+        member("survival-key", "survival");
+
+        hub.accept(core, RealtimeEnvelope.newBuilder().setStatWipePush(StatWipePushEvent.newBuilder()
+            .addStatWipes(SyncPendingStatWipe.newBuilder().setMinecraftUuid(TARGET).setUsername("Steve").setPunishmentId("p1")))
+            .build());
+
+        assertThat(statWipeDeliveries.settledBy("p1", "survival")).isFalse();
+        assertThat(statWipeDeliveries.settledBy("p1", "Lobby")).isTrue();
+        assertThat(statWipeDeliveries.settledBy("p2", "lobby")).isTrue();
     }
 
     @Test
@@ -414,6 +431,19 @@ class NetworkHubTest {
     }
 
     @Test
+    void aCoreReportsItsLivePlayerCount() {
+        RealtimeConnectionState core = core("proxy-instance");
+
+        hub.accept(core, RealtimeEnvelope.newBuilder().setHostedPlayers(HostedPlayersEvent.newBuilder()
+            .setReplace(true).setSequence(1).addJoinedUuids(STAFF).addJoinedUuids(TARGET).setOnlineCount(2)).build());
+        hub.accept(core, RealtimeEnvelope.newBuilder().setHostedPlayers(HostedPlayersEvent.newBuilder()
+            .setSequence(2).addLeftUuids(TARGET).setOnlineCount(1)).build());
+
+        assertThat(registry.sessions()).filteredOn(session -> session.instanceId().equals("proxy-instance"))
+            .extracting(LiveNetworkSession::onlinePlayers).containsExactly(1);
+    }
+
+    @Test
     void hostedPlayersAreAppliedOnlyWhileTheCoreIsRegistered() {
         RealtimeConnectionState core = core("proxy-instance");
         List<String> applied = new ArrayList<>();
@@ -551,7 +581,7 @@ class NetworkHubTest {
     @Test
     void aServerIsWelcomedEvenWhenTheFeatureSettingsCannotBeRead() {
         hub = new NetworkHub(registry, outbound, new ModerationStateCache(clock), new HostedPlayerIndex(),
-            new PendingMemberActions(clock), new PendingReplayCaptures(clock), serverKeys,
+            new PendingMemberActions(clock), new PendingReplayCaptures(clock), statWipeDeliveries, serverKeys,
             () -> {
                 throw new IllegalStateException("settings unavailable");
             }, clock);
@@ -567,7 +597,7 @@ class NetworkHubTest {
     @Test
     void aServerWhoseSettingsReadFailsGetsTheLastKnownOnes() {
         hub = new NetworkHub(registry, outbound, new ModerationStateCache(clock), new HostedPlayerIndex(),
-            new PendingMemberActions(clock), new PendingReplayCaptures(clock), serverKeys,
+            new PendingMemberActions(clock), new PendingReplayCaptures(clock), statWipeDeliveries, serverKeys,
             () -> {
                 throw new IllegalStateException("settings unavailable");
             }, clock);
@@ -708,7 +738,7 @@ class NetworkHubTest {
 
     private NetworkHub hubOver(NetworkSessionRegistry sessions) {
         return new NetworkHub(sessions, outbound, new ModerationStateCache(clock), new HostedPlayerIndex(),
-            new PendingMemberActions(clock), new PendingReplayCaptures(clock), serverKeys,
+            new PendingMemberActions(clock), new PendingReplayCaptures(clock), statWipeDeliveries, serverKeys,
             FeatureSettingsEvent::getDefaultInstance, clock);
     }
 

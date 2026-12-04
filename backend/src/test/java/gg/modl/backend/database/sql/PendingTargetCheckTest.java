@@ -48,14 +48,14 @@ class PendingTargetCheckTest {
         DataDirectoryProperties dataDirectory = new DataDirectoryProperties(directory.toString());
         try (SqlTestDatabase built = SqlTestDatabase.start(TestDialects.SQLITE, directory)) {
             assertThat(PendingTargetCheck.check(SqlDatabaseProperties.builtIn(), dataDirectory, TOKEN))
-                .as("a database without the mark").isEqualTo(PendingTargetCheck.Result.refused(PendingTargetCheck.NO_COPY));
+                .as("a database without the mark").isEqualTo(PendingTargetCheck.Result.missing(MissingCopy.NO_MOVE_RECORD));
 
             JooqDatabaseDepartureRepository repository = new JooqDatabaseDepartureRepository(built.dsl());
             built.unitOfWork().write(() -> repository.mark(new DatabaseDeparture(TOKEN, "copy", SqlTestDatabase.START)));
 
             assertThat(PendingTargetCheck.check(SqlDatabaseProperties.builtIn(), dataDirectory, TOKEN).ready()).isTrue();
             assertThat(PendingTargetCheck.check(SqlDatabaseProperties.builtIn(), dataDirectory, "another-move"))
-                .isEqualTo(PendingTargetCheck.Result.refused(PendingTargetCheck.NO_COPY));
+                .isEqualTo(PendingTargetCheck.Result.missing(MissingCopy.ANOTHER_MOVE));
             assertThat(built.dsl().fetchCount(DATABASE_DEPARTURE)).as("the check only reads").isEqualTo(1);
         }
     }
@@ -65,7 +65,7 @@ class PendingTargetCheckTest {
         DataDirectoryProperties dataDirectory = new DataDirectoryProperties(directory.toString());
         SqlDatabaseProperties external = TestDialects.freshDatabase(target);
         assertThat(PendingTargetCheck.check(external, dataDirectory, TOKEN))
-            .isEqualTo(PendingTargetCheck.Result.refused(PendingTargetCheck.NO_COPY));
+            .as("a database without modl tables").isEqualTo(PendingTargetCheck.Result.missing(MissingCopy.NO_MODL_TABLES));
 
         try (SqlTestDatabase holder = SqlTestDatabase.start(target, directory.resolve("holder"), external, WriteAttemptHook.NONE)) {
             JooqDatabaseDepartureRepository repository = new JooqDatabaseDepartureRepository(holder.dsl());
@@ -77,6 +77,6 @@ class PendingTargetCheckTest {
 
         assertThat(PendingTargetCheck.check(external, dataDirectory, TOKEN).ready()).isTrue();
         assertThat(PendingTargetCheck.check(external, dataDirectory, "another-move"))
-            .isEqualTo(PendingTargetCheck.Result.refused(PendingTargetCheck.NO_COPY));
+            .isEqualTo(PendingTargetCheck.Result.missing(MissingCopy.ANOTHER_MOVE));
     }
 }

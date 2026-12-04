@@ -22,6 +22,8 @@ import gg.modl.backend.player.repository.PlayerRepository;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.settings.data.PunishmentType;
 import gg.modl.backend.settings.service.PunishmentTypeService;
+import gg.modl.backend.ticket.data.Ticket;
+import gg.modl.backend.ticket.repository.TicketRepository;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Comparator;
@@ -45,6 +47,7 @@ public class PlayerLookupService {
     private static final PlayerParts[] LOOKUP_PARTS = {PlayerParts.USERNAMES, PlayerParts.PUNISHMENTS};
 
     private final PlayerRepository playerRepository;
+    private final TicketRepository ticketRepository;
     private final PunishmentTypeService punishmentTypeService;
     private final MojangApiService mojangApiService;
     private final PlayerStatusCalculator statusCalculator;
@@ -132,6 +135,7 @@ public class PlayerLookupService {
                     "warnings", 0
                 ));
                 lookupData.put("recentPunishments", List.of());
+                lookupData.put("recentTickets", List.of());
                 return new PlayerLookupResult.Found("Player found via Mojang", lookupData);
             }
         }
@@ -176,7 +180,7 @@ public class PlayerLookupService {
 
     Map<String, Object> toPlayerProfile(Server server, Player player, PunishmentTypeLookup punishmentTypes, @Nullable Integer punishmentLimit, @Nullable Integer noteLimit) {
         return toPlayerProfile(server, player, punishmentTypes, punishmentLimit, noteLimit,
-            issuerNameResolver.resolveForPunishments(server, safePunishments(player)));
+            issuerNameResolver.resolveForPlayerProfiles(server, List.of(player)));
     }
 
     Map<String, Object> toPlayerProfile(Server server, Player player, PunishmentTypeLookup punishmentTypes, @Nullable Integer punishmentLimit, @Nullable Integer noteLimit, Map<String, String> resolvedIssuers) {
@@ -192,7 +196,7 @@ public class PlayerLookupService {
         List<NoteEntry> allNotes = safeNotes(player);
         List<NoteEntry> limitedNotes = limitNewestFirst(allNotes, noteLimit,
             Comparator.comparing(NoteEntry::getDate, Comparator.nullsLast(Comparator.naturalOrder())).reversed());
-        List<Map<String, Object>> notes = limitedNotes.stream()
+        List<Map<String, Object>> notes = IssuerNameResolver.withIssuerNames(limitedNotes, resolvedIssuers).stream()
             .map(note -> {
                 Map<String, Object> entry = new LinkedHashMap<>();
                 entry.put("id", note.getId());
@@ -307,7 +311,6 @@ public class PlayerLookupService {
             })
             .toList();
 
-
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("minecraftUuid", player.getMinecraftUuid().toString());
         data.put("currentUsername", currentUsername);
@@ -324,8 +327,26 @@ public class PlayerLookupService {
             "warnings", warnings
         ));
         data.put("recentPunishments", recentPunishments);
+        data.put("recentTickets", playerTickets(player));
         data.put("profileUrl", publicUrls.playerProfile(player.getMinecraftUuid().toString()));
         return data;
+    }
+
+    private List<Map<String, Object>> playerTickets(Player player) {
+        return ticketRepository.findByPlayer(player.getMinecraftUuid().toString()).stream()
+            .map(PlayerLookupService::toLookupTicket)
+            .toList();
+    }
+
+    private static Map<String, Object> toLookupTicket(Ticket ticket) {
+        Map<String, Object> entry = new LinkedHashMap<>();
+        entry.put("id", ticket.getId());
+        entry.put("title", ticket.getSubject());
+        entry.put("category", ticket.getType().getId());
+        entry.put("status", ticket.getStatus().getId());
+        entry.put("createdAt", ticket.getCreated());
+        entry.put("lastUpdated", ticket.getUpdatedAt());
+        return entry;
     }
 
     private Map<String, Object> toMojangProfile(MojangApiService.MojangProfile profile) {
@@ -449,7 +470,7 @@ public class PlayerLookupService {
             .collect(Collectors.toMap(Player::getId, Function.identity()));
         List<Player> players = playerIds.stream().filter(playersById::containsKey).map(playersById::get).toList();
         PunishmentTypeLookup types = PunishmentTypeLookup.of(server, punishmentTypeService);
-        Map<String, String> resolvedIssuers = issuerNameResolver.resolveForPlayers(server, players);
+        Map<String, String> resolvedIssuers = issuerNameResolver.resolveForPlayerProfiles(server, players);
         return players.stream()
             .map(linked -> toPlayerProfile(server, linked, types, null, null, resolvedIssuers))
             .toList();

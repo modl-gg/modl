@@ -20,6 +20,7 @@ import gg.modl.backend.instance.ParallelCalls;
 import gg.modl.backend.instance.ParallelCalls.Outcome;
 import gg.modl.backend.log.service.PanelActionAuditor;
 import gg.modl.backend.settings.data.AIModerationSettings;
+import gg.modl.backend.settings.data.DataRetentionSettings;
 import gg.modl.backend.settings.data.OffenderThresholdSettings;
 import gg.modl.backend.settings.data.SettingsType;
 import gg.modl.backend.settings.data.WebhookSettings;
@@ -40,6 +41,7 @@ import org.junit.jupiter.api.io.TempDir;
 class SettingsVersioningContractTest {
     private static final String TYPE = "example";
     private static final String COUNT = "count";
+    private static final String MALFORMED = "{\"chatLogDays\":\"garbage!!";
 
     @TempDir
     Path dataDirectory;
@@ -67,6 +69,30 @@ class SettingsVersioningContractTest {
             assertThatThrownBy(() -> kit.documents().updateExpecting(TYPE, 0, UnaryOperator.identity()))
                 .isInstanceOfSatisfying(StaleClientVersionException.class,
                     stale -> assertThat(stale.currentVersion()).isEqualTo(1));
+        }
+    }
+
+    @SqlContractTest
+    void aRevisionOfAnUnchangedDocumentTakesANewVersionSoTheOldOneIsStale(DialectTarget target) {
+        try (InstanceTestKit kit = InstanceTestKit.start(target, dataDirectory, new RetryInjection())) {
+            kit.documents().updateExpecting(TYPE, 0, current -> Map.of(COUNT, 1));
+
+            SettingsDocumentService.RawSettingsState revised = kit.documents().reviseExpecting(TYPE, 1, UnaryOperator.identity());
+
+            assertThat(revised.version()).isEqualTo(2);
+            assertThat(revised.data()).containsEntry(COUNT, 1);
+            assertThatThrownBy(() -> kit.documents().reviseExpecting(TYPE, 1, UnaryOperator.identity()))
+                .isInstanceOfSatisfying(StaleClientVersionException.class,
+                    stale -> assertThat(stale.currentVersion()).isEqualTo(2));
+            assertThat(kit.version(TYPE)).isEqualTo(2);
+        }
+    }
+
+    @SqlContractTest
+    void aRevisionOfAMissingDocumentCreatesItsFirstVersion(DialectTarget target) {
+        try (InstanceTestKit kit = InstanceTestKit.start(target, dataDirectory, new RetryInjection())) {
+            assertThat(kit.documents().reviseExpecting(TYPE, 0, UnaryOperator.identity()).version()).isEqualTo(1);
+            assertThat(kit.version(TYPE)).isEqualTo(1);
         }
     }
 
@@ -278,6 +304,75 @@ class SettingsVersioningContractTest {
 
             assertThat(kit.stored(type)).isEqualTo(unreadable);
             assertThat(kit.version(type)).isEqualTo(version);
+        }
+    }
+
+    @SqlContractTest
+    void aVersionedDocumentThatIsNotValidJsonShowsDefaultsAndRefusesAPatch(DialectTarget target) {
+        try (InstanceTestKit kit = InstanceTestKit.start(target, dataDirectory, new RetryInjection())) {
+            String type = SettingsType.DATA_RETENTION.id();
+            kit.storeText(type, MALFORMED);
+            long version = kit.version(type);
+            DataRetentionSettingsService service = new DataRetentionSettingsService(kit.documents(), mock(PanelActionAuditor.class));
+
+            VersionedSettings<DataRetentionSettings> shown = service.getDataRetentionSettingsState(kit.server());
+
+            assertThat(shown.data()).isEqualTo(DataRetentionSettings.defaults());
+            assertThat(shown.version()).isEqualTo(version);
+            assertThatThrownBy(() -> service.patchDataRetentionSettings(kit.server(), "owner@example.com", version, 33, null))
+                .isInstanceOfSatisfying(UnreadableSettingsException.class,
+                    refused -> assertThat(refused.getMachineCode()).isEqualTo(UnreadableSettingsException.CODE));
+            assertThat(kit.storedText(type)).isEqualTo(MALFORMED);
+            assertThat(kit.version(type)).isEqualTo(version);
+        }
+    }
+
+    @SqlContractTest
+    void aCachedDocumentThatIsNotValidJsonShowsDefaultsAndIsNeverOverwritten(DialectTarget target) {
+        try (InstanceTestKit kit = InstanceTestKit.start(target, dataDirectory, new RetryInjection())) {
+            String type = SettingsType.PUBLIC_THEME.id();
+            kit.storeText(type, MALFORMED);
+            long version = kit.version(type);
+            CachedSettingsDocument<Counter> document = new CachedSettingsDocument<>(SettingsType.PUBLIC_THEME,
+                SettingsCodec.of(Counter.class, Counter::new), kit.documents(), kit.unitOfWork());
+
+            assertThat(document.current().getCount()).isZero();
+            assertThatThrownBy(() -> document.update(counter -> counter)).isInstanceOf(UnreadableSettingsException.class);
+            assertThat(kit.storedText(type)).isEqualTo(MALFORMED);
+            assertThat(kit.version(type)).isEqualTo(version);
+        }
+    }
+
+    @SqlContractTest
+    void aStoredJsonNullOrNonObjectIsUnreadable(DialectTarget target) {
+        try (InstanceTestKit kit = InstanceTestKit.start(target, dataDirectory, new RetryInjection())) {
+            for (String text : List.of("null", "[1,2]", "\"text\"")) {
+                kit.storeText(TYPE, text);
+
+                SettingsDocumentService.RawSettingsState read = kit.documents().getRawState(TYPE);
+
+                assertThat(read.readable()).isFalse();
+                assertThat(read.exists()).isTrue();
+                assertThat(read.data()).isEmpty();
+                assertThatThrownBy(() -> kit.documents().updateLatest(TYPE, UnaryOperator.identity()))
+                    .isInstanceOf(UnreadableSettingsException.class);
+                assertThat(kit.storedText(TYPE)).isEqualTo(text);
+            }
+        }
+    }
+
+    @SqlContractTest
+    void aWriteFromAnUnreadableReadReplacesTheDocument(DialectTarget target) {
+        try (InstanceTestKit kit = InstanceTestKit.start(target, dataDirectory, new RetryInjection())) {
+            kit.storeText(TYPE, MALFORMED);
+            long version = kit.version(TYPE);
+
+            SettingsDocumentService.RawSettingsState written = kit.write(() ->
+                kit.documents().updateFrom(TYPE, kit.documents().getRawState(TYPE), current -> Map.of(COUNT, 1)));
+
+            assertThat(written.readable()).isTrue();
+            assertThat(written.version()).isEqualTo(version + 1);
+            assertThat(kit.stored(TYPE)).isEqualTo(Map.of(COUNT, 1));
         }
     }
 

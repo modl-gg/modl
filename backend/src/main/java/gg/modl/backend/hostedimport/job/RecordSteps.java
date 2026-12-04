@@ -30,6 +30,7 @@ import gg.modl.backend.player.repository.PlayerImportRepository;
 import gg.modl.backend.player.repository.PlayerNotification;
 import gg.modl.backend.player.repository.PlayerRepository;
 import gg.modl.backend.player.repository.SnapshotImportResult;
+import gg.modl.backend.player.service.ImportedPunishmentEnforcement;
 import gg.modl.backend.replay.data.ReplayDocument;
 import gg.modl.backend.replay.repository.ReplayRepository;
 import gg.modl.backend.ticket.data.Ticket;
@@ -54,6 +55,7 @@ public class RecordSteps {
     private static final String PLAYER_ID = "playerId";
 
     private final PlayerImportRepository playerImports;
+    private final ImportedPunishmentEnforcement importedEnforcement;
     private final PlayerRepository players;
     private final StoredPlayerIds storedIds;
     private final TicketRepository tickets;
@@ -111,6 +113,7 @@ public class RecordSteps {
             id -> run.context().ids().derive(IdKind.PUNISHMENT, "live-collision", id),
             run.choices().retention().keepsIpHistory() ? ImportedAddressRetention.KEPT : ImportedAddressRetention.STANDARD);
         result.renamedPunishmentIds().keySet().forEach(id -> run.issues().report(IssueCode.ID_ALIASED, id));
+        importedEnforcement.enforceAfterCommit(run.server(), result.punishments());
         for (MappedPlayer player : batch) {
             String uuid = player.snapshot().player().getMinecraftUuid().toString();
             String id = result.storedIdByUuid().get(uuid);

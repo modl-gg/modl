@@ -19,10 +19,12 @@ import gg.modl.backend.player.data.NoteEntry;
 import gg.modl.backend.player.data.Player;
 import gg.modl.backend.player.data.punishment.Punishment;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.function.UnaryOperator;
 import org.jooq.DSLContext;
 import org.springframework.stereotype.Repository;
@@ -54,7 +56,7 @@ public class JooqPlayerImportRepository implements PlayerImportRepository {
             .toList();
         int skipped = players.size() - importable.size();
         if (importable.isEmpty()) {
-            return new ImportBatchResult(0, 0, skipped);
+            return new ImportBatchResult(0, 0, skipped, List.of());
         }
         return unitOfWork.write(() -> importInKeyOrder(importable, skipped, now, retention));
     }
@@ -75,6 +77,7 @@ public class JooqPlayerImportRepository implements PlayerImportRepository {
         writer.lockInKeyOrder(idsByUuid.values());
         ImportedHistory history = ImportedHistory.load(dsl, json, idsByUuid.values());
         Map<String, String> renamed = new HashMap<>();
+        List<ImportedPunishment> inserted = new ArrayList<>();
         int created = 0;
         int merged = 0;
         for (PlayerSnapshot snapshot : snapshots) {
@@ -105,16 +108,18 @@ public class JooqPlayerImportRepository implements PlayerImportRepository {
                 }
             }
             for (Punishment punishment : player.getPunishments()) {
+                String storedId = punishment.getId();
                 if (!insertPunishment(id, punishment)) {
-                    String alternative = collisionId.apply(punishment.getId());
-                    if (!insertPunishment(id, renamedCopy(punishment, alternative))) {
+                    storedId = collisionId.apply(punishment.getId());
+                    if (!insertPunishment(id, renamedCopy(punishment, storedId))) {
                         throw new DuplicateRowException("An imported punishment id is taken twice", null);
                     }
-                    renamed.put(punishment.getId(), alternative);
+                    renamed.put(punishment.getId(), storedId);
                 }
+                inserted.add(new ImportedPunishment(uuid, storedId));
             }
         }
-        return new SnapshotImportResult(idsByUuid, created, merged, renamed);
+        return new SnapshotImportResult(idsByUuid, created, merged, renamed, inserted);
     }
 
     private static Punishment renamedCopy(Punishment source, String id) {
@@ -136,6 +141,7 @@ public class JooqPlayerImportRepository implements PlayerImportRepository {
         ImportedHistory history = ImportedHistory.load(dsl, json, idsByUuid.values());
         ImportedIssuers issuers = ImportedIssuers.resolve(dsl, players);
 
+        List<ImportedPunishment> inserted = new ArrayList<>();
         int created = 0;
         for (Player player : players) {
             String uuid = player.getMinecraftUuid().toString();
@@ -157,10 +163,11 @@ public class JooqPlayerImportRepository implements PlayerImportRepository {
             PlayerRows.addresses(id, player.getIpAddresses(), now).forEach(row -> importedRows.mergeAddress(row, retention));
             importNotes(id, player.getNotes(), history, issuers, now);
             for (Punishment punishment : player.getPunishments()) {
-                importPunishment(id, punishment, history, issuers);
+                importPunishment(id, punishment, history, issuers)
+                    .ifPresent(punishmentId -> inserted.add(new ImportedPunishment(uuid, punishmentId)));
             }
         }
-        return new ImportBatchResult(created, players.size() - created, skipped);
+        return new ImportBatchResult(created, players.size() - created, skipped, inserted);
     }
 
     private void importNotes(String playerId, List<NoteEntry> notes, ImportedHistory history, ImportedIssuers issuers,
@@ -172,13 +179,13 @@ public class JooqPlayerImportRepository implements PlayerImportRepository {
         }
     }
 
-    private void importPunishment(String playerId, Punishment source, ImportedHistory history, ImportedIssuers issuers) {
+    private Optional<String> importPunishment(String playerId, Punishment source, ImportedHistory history, ImportedIssuers issuers) {
         String sourceId = source.getId() == null ? "" : source.getId().trim();
         if (!sourceId.isEmpty() && !history.rememberPunishment(playerId, sourceId)) {
-            return;
+            return Optional.empty();
         }
         if (canAdopt(sourceId) && insertPunishment(playerId, issuers.punishment(source, sourceId, dataWithoutOrigin(source)))) {
-            return;
+            return Optional.of(sourceId);
         }
         Map<String, Object> data = dataWithoutOrigin(source);
         if (!sourceId.isEmpty()) {
@@ -188,6 +195,7 @@ public class JooqPlayerImportRepository implements PlayerImportRepository {
             id -> insertPunishment(playerId, issuers.punishment(source, id, data)),
             GeneratedIdInsert.DEFAULT_ATTEMPTS);
         history.rememberPunishment(playerId, generatedId);
+        return Optional.of(generatedId);
     }
 
     private boolean insertPunishment(String playerId, Punishment punishment) {

@@ -12,6 +12,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -38,6 +39,7 @@ import gg.modl.backend.ticket.dto.request.MinecraftClaimTicketRequest;
 import gg.modl.backend.ticket.dto.request.MinecraftCreateTicketRequest;
 import gg.modl.backend.ticket.service.MinecraftTicketService.MinecraftTicketClaimStatus;
 import gg.modl.backend.ticket.service.MinecraftTicketService.ReportOperationStatus;
+import gg.modl.proto.modl.v1.PanelResource;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Locale;
@@ -69,6 +71,43 @@ class MinecraftTicketServiceTest {
             assertEquals(1, stored.getReplies().size());
             assertEquals(1, stored.getChatMessages().size());
             assertEquals("survival", stored.getData().get("createdServer"));
+            verify(harness.realtime(), times(1)).invalidatePanel(server, PanelResource.PANEL_RESOURCE_TICKETS, created.getId());
+        }
+    }
+
+    @SqlContractTest
+    void aChangeMadeInGameRefreshesThePanelTicketViewsOnceAfterCommit(DialectTarget target) {
+        try (TicketHarness harness = start(target)) {
+            harness.insert(ticket("SUPPORT-1"), ticket("PLAYER-1").type(TicketCategory.PLAYER),
+                ticket("CHAT-1").type(TicketCategory.CHAT));
+            MinecraftTicketService service = harness.minecraftService();
+
+            assertEquals(MinecraftTicketClaimStatus.SUCCESS, claim(harness, CLAIMER, ACCESS_KEY));
+            service.dismissMinecraftReport(server, "PLAYER-1", CONSOLE, "Moderator", null);
+            service.resolveMinecraftReport(server, "CHAT-1", CONSOLE, "Moderator", "Punished", "PUNISH01");
+
+            for (String id : List.of("SUPPORT-1", "PLAYER-1", "CHAT-1")) {
+                verify(harness.realtime(), times(1)).invalidatePanel(server, PanelResource.PANEL_RESOURCE_TICKETS, id);
+            }
+            verify(harness.realtime(), times(3)).invalidatePanel(eq(server), any(), any());
+        }
+    }
+
+    @SqlContractTest
+    void anInGameRequestThatChangesNoTicketRefreshesNoPanel(DialectTarget target) {
+        try (TicketHarness harness = start(target)) {
+            harness.insert(ticket("SUPPORT-1").creatorUuid(CLAIMER), ticket("BUG-1").type(TicketCategory.BUG),
+                ticket("PLAYER-1").type(TicketCategory.PLAYER).status(TicketStatus.CLOSED).locked(true));
+            MinecraftTicketService service = harness.minecraftService();
+
+            service.createUnfinishedMinecraftTicket(server, new MinecraftCreateTicketRequest(
+                CLAIMER, "PlayerOne", "support", null, null, null, null, null, null, null, "survival", null, null));
+            assertEquals(MinecraftTicketClaimStatus.SUCCESS, claim(harness, CLAIMER, null));
+            assertEquals(MinecraftTicketClaimStatus.ALREADY_LINKED, claim(harness, OTHER, ACCESS_KEY));
+            service.dismissMinecraftReport(server, "BUG-1", CONSOLE, "Moderator", null);
+            service.resolveMinecraftReport(server, "PLAYER-1", CONSOLE, "Moderator", "Punished", "PUNISH01");
+
+            verify(harness.realtime(), never()).invalidatePanel(any(), any(), any());
         }
     }
 

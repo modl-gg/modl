@@ -52,7 +52,10 @@ public final class CustomCssPolicy {
     }
 
     private static List<String> readings(String css) {
-        return List.of(normalized(css), normalized(COMMENT.matcher(css).replaceAll(" ")));
+        return List.of(
+            normalized(css),
+            normalized(COMMENT.matcher(css).replaceAll(" ")),
+            normalized(COMMENT.matcher(css).replaceAll("")));
     }
 
     private static String normalized(String css) {

@@ -32,7 +32,7 @@ class MinecraftPunishmentApiTest {
         PlayerInfo player = TestDataProvider.getPlayerWithPunishments();
         testUuid = player.uuid();
         testUsername = player.username();
-        testTypeOrdinal = TestDataProvider.getPunishmentTypes().get(0).ordinal();
+        testTypeOrdinal = TestDataProvider.getPunishmentTypeForOfflinePlayers().ordinal();
     }
 
     @Test

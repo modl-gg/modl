@@ -60,6 +60,7 @@ public class PunishmentMutationService {
                                 PunishmentShortening shortening) {
         PunishmentDurationLimit.require(request.effectiveDuration());
         requireNotRollback(request.type());
+        requireDurationWithDurationChange(request);
         requireReplyOnlyWithAppealDecision(request);
         PunishmentOptionChange optionChange = PunishmentModificationType.optionChange(request.type());
         unitOfWork.write(() -> {
@@ -112,11 +113,7 @@ public class PunishmentMutationService {
 
     @Nullable
     private static Long effectiveDurationOf(AddModificationRequest request) {
-        if (!PunishmentModificationType.isDurationChange(request.type())) {
-            return null;
-        }
-        Long requested = request.effectiveDuration();
-        return requested != null ? requested : Long.valueOf(PERMANENT_DURATION);
+        return PunishmentModificationType.isDurationChange(request.type()) ? request.effectiveDuration() : null;
     }
 
     private static PunishmentPatch patchFor(String type, @Nullable Long effectiveDuration) {
@@ -150,6 +147,12 @@ public class PunishmentMutationService {
     private static void requireNotRollback(String type) {
         if (PunishmentModificationType.fromName(type) == PunishmentModificationType.ROLLBACK) {
             throw new ValidationException("Punishments are rolled back from the audit page", "INVALID_ARGUMENT");
+        }
+    }
+
+    private static void requireDurationWithDurationChange(AddModificationRequest request) {
+        if (PunishmentModificationType.isDurationChange(request.type()) && request.effectiveDuration() == null) {
+            throw new ValidationException("A duration change needs the new duration", "INVALID_ARGUMENT");
         }
     }
 
@@ -234,13 +237,11 @@ public class PunishmentMutationService {
             }
             PunishmentOptionChange change = new PunishmentOptionChange(toggleOption, enabled);
             punishmentLifecycleService.requireOptionOffered(server, target.punishment(), change);
-            punishmentRepository.patch(punishmentId, target.version(), optionPatch(change));
+            PunishmentModification modification = PunishmentEntries.modification(change.modificationType(),
+                clock.instant(), PunishmentMapper.storedName(issuerId, issuerName), issuerId, "", null);
+            punishmentRepository.appendModification(punishmentId, target.version(), modification,
+                optionPatch(change), List.of());
             cascadeOptionChange(server, punishmentId, change, shortening);
-            punishmentRepository.appendNote(punishmentId, PunishmentEntries.note(
-                (enabled ? "enabled " : "disabled ") + toggleOption.displayName(),
-                clock.instant(),
-                PunishmentMapper.storedName(issuerId, issuerName),
-                issuerId));
             publishModified(server, punishmentId);
             return new PunishmentOperationResult(PunishmentOperationStatus.SUCCESS, "Option toggled", true, 1);
         });

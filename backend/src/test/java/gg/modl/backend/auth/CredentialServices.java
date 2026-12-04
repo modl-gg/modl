@@ -92,7 +92,7 @@ public final class CredentialServices implements AutoCloseable {
         factors = new AccountFactors(repositories.passwords(), repositories.totp(), repositories.credentials(), repositories.sessions(),
             settings);
         MinecraftAccountAssignments assignments = new MinecraftAccountAssignments(staff.staff(),
-            new OwnerStaffRecords(staff.staff(), database.clock()),
+            new OwnerStaffRecords(staff.staff(), mock(StaffChanges.class), database.clock()),
             new LoginLinkRevocation(repositories.loginTokens(), database.unitOfWork()), mock(StaffChanges.class), auditor,
             database.clock());
         AccountOffboarding offboarding = new AccountOffboarding(repositories.sessions(), repositories.credentials(),

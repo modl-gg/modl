@@ -4,8 +4,10 @@ import gg.modl.backend.log.service.PanelActionAuditor;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.settings.data.AIModerationSettings;
 import gg.modl.backend.settings.data.SettingsType;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.SortedSet;
 import java.util.TreeMap;
 import java.util.TreeSet;
@@ -23,12 +25,14 @@ public class AIModerationSettingsService {
             .compare("AI punishment descriptions", AIModerationSettingsService::descriptions)
             .build();
 
+    private final SettingsDocumentService documentService;
     private final VersionedSettingsSupport<AIModerationSettings> support;
     private final AiPunishmentEligibility eligibility;
     private final PanelActionAuditor auditor;
 
     public AIModerationSettingsService(SettingsDocumentService settingsDocumentService, AiPunishmentEligibility eligibility,
                                        PanelActionAuditor auditor) {
+        this.documentService = settingsDocumentService;
         this.eligibility = eligibility;
         this.auditor = auditor;
         this.support = VersionedSettingsSupport.of(
@@ -44,7 +48,6 @@ public class AIModerationSettingsService {
     ) {
         Map<String, AIModerationSettings.AIPunishmentConfig> configs =
             AiPunishmentConfigKeys.keyedByOrdinal(newSettings.getAiPunishmentConfigs());
-        eligibility.requireEligible(server, configs);
         AIModerationSettings toPersist = AIModerationSettings.builder()
             .enableAIReview(newSettings.isEnableAIReview())
             .enableAutomatedActions(newSettings.isEnableAutomatedActions())
@@ -52,8 +55,34 @@ public class AIModerationSettingsService {
             .build();
 
         Map<String, Object> encoded = codec().encode(toPersist);
-        return support.change(server, expectedVersion, current -> encoded, write -> CHANGES.summary(write.before(), write.after().data())
+        return support.change(server, expectedVersion, current -> {
+            eligibility.requireEligible(server, mapToAIModerationSettings(current).getAiPunishmentConfigs(), configs);
+            return encoded;
+        }, write -> CHANGES.summary(write.before(), write.after().data())
             .ifPresent(summary -> auditor.recordStaffAction(server, actorEmail, summary))).after();
+    }
+
+    public void forgetPunishmentTypes(Server server, Set<Integer> ordinals) {
+        if (ordinals.isEmpty()) {
+            return;
+        }
+        Set<String> keys = ordinals.stream().map(AiPunishmentConfigKeys::keyOf).collect(Collectors.toSet());
+        documentService.inOneUnit(() -> {
+            if (configs(getAIModerationSettings(server)).keySet().stream().anyMatch(keys::contains)) {
+                support.updateLatest(server, current -> codec().encode(without(mapToAIModerationSettings(current), keys)));
+            }
+            return null;
+        });
+    }
+
+    private static AIModerationSettings without(AIModerationSettings settings, Set<String> keys) {
+        Map<String, AIModerationSettings.AIPunishmentConfig> remaining = new LinkedHashMap<>(configs(settings));
+        remaining.keySet().removeAll(keys);
+        return AIModerationSettings.builder()
+            .enableAIReview(settings.isEnableAIReview())
+            .enableAutomatedActions(settings.isEnableAutomatedActions())
+            .aiPunishmentConfigs(remaining)
+            .build();
     }
 
     private static SortedSet<String> enabledTypeIds(AIModerationSettings settings) {

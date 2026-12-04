@@ -47,7 +47,7 @@ public class PunishmentPromotion {
                         .orElseThrow(() -> new ResourceNotFoundException("Punishment not found")));
                 }
             }
-            unitOfWork.afterCommit(() -> realtimePublisher.punishmentsPromoted(server, promoted));
+            unitOfWork.afterCommit(() -> realtimePublisher.punishmentsTookEffect(server, promoted));
             return promoted.stream().map(promotion -> promotion.punishment().getId()).toList();
         });
     }

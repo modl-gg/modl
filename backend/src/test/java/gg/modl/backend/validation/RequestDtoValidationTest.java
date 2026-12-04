@@ -7,10 +7,13 @@ import gg.modl.backend.auth.controller.MinecraftPanelLinkController.LinkAccountR
 import gg.modl.backend.auth.controller.MinecraftPanelLinkController.LoginLinkRequest;
 import gg.modl.backend.infrastructure.validation.RequestValidationLimits;
 import gg.modl.backend.replay.dto.InitReplayUploadRequest;
+import gg.modl.backend.settings.data.QuickResponseSettings;
+import gg.modl.backend.settings.dto.request.UpdateQuickResponsesRequest;
 import gg.modl.backend.ticket.dto.request.MinecraftCreateTicketRequest;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
+import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -88,6 +91,33 @@ class RequestDtoValidationTest {
     void minecraftTicketRequestAcceptsJavaAndBedrockReportedPlayerNames() {
         assertTrue(validator.validate(playerReport("Notch_123")).isEmpty());
         assertTrue(validator.validate(playerReport(".BedrockPlayer")).isEmpty());
+    }
+
+    @Test
+    void quickResponsesValidateEveryActionOfEveryCategory() {
+        UpdateQuickResponsesRequest request = new UpdateQuickResponsesRequest(List.of(quickResponseCategory(" ")));
+
+        assertHasViolation(validator.validate(request), "categories[0].actions[0].message");
+    }
+
+    @Test
+    void quickResponsesAcceptCompleteCategories() {
+        UpdateQuickResponsesRequest request = new UpdateQuickResponsesRequest(List.of(quickResponseCategory("Thanks for the report.")));
+
+        assertTrue(validator.validate(request).isEmpty());
+    }
+
+    private static QuickResponseSettings.Category quickResponseCategory(String actionMessage) {
+        QuickResponseSettings.Action action = QuickResponseSettings.Action.builder()
+            .id("thanks")
+            .name("Thanks")
+            .message(actionMessage)
+            .build();
+        return QuickResponseSettings.Category.builder()
+            .id("reports")
+            .name("Reports")
+            .actions(List.of(action))
+            .build();
     }
 
     private static MinecraftCreateTicketRequest playerReport(String reportedPlayerName) {

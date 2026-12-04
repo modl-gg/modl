@@ -18,6 +18,7 @@ import gg.modl.backend.settings.data.PunishmentType;
 import gg.modl.backend.settings.data.TicketFormSettings;
 import gg.modl.backend.settings.service.PunishmentTypeEditor;
 import gg.modl.backend.settings.service.SettingsCodec;
+import gg.modl.backend.settings.service.TicketFormSettingsService;
 import gg.modl.proto.modl.v1.PatchTicketFormSettingsRequest;
 import java.nio.file.Path;
 import org.junit.jupiter.api.AfterEach;
@@ -55,6 +56,9 @@ class ProvisionedFormsValidationTest {
             .setExpectedVersion(kit.version("ticketForms"))
             .setSettings(PanelSettingsProtoMapper.toTicketFormSettings(forms))
             .build());
+        long version = kit.version("ticketForms");
+        assertThat(new TicketFormSettingsService(kit.documents()).patchTicketFormSettings(kit.server(), version, forms).version())
+            .isGreaterThanOrEqualTo(version);
     }
 
     @Test

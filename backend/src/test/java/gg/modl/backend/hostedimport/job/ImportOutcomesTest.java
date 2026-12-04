@@ -14,6 +14,7 @@ import gg.modl.backend.database.DatabaseDialect;
 import gg.modl.backend.database.DatabaseUnavailableException;
 import gg.modl.backend.database.DiskFullNotice;
 import gg.modl.backend.hostedimport.intake.ImportArchiveFiles;
+import gg.modl.backend.hostedimport.model.ImportFailure;
 import gg.modl.backend.hostedimport.model.ImportJob;
 import gg.modl.backend.hostedimport.model.ImportReason;
 import gg.modl.backend.hostedimport.model.ImportSource;
@@ -66,6 +67,27 @@ class ImportOutcomesTest {
         assertThat(attempts.get())
             .isEqualTo(Math.toIntExact(ImportOutcomes.TRANSIENT_LIMIT.dividedBy(ImportOutcomes.RETRY_DELAY)) + 1);
         verify(files).delete(ID);
+    }
+
+    @Test
+    void aPauseAnnouncesTheStoredPausedJob() {
+        ImportJob applying = ImportJob.started(ID, ImportSource.UPLOAD, "export.zip", 10, null, NOW).withStatus(ImportStatus.APPLYING);
+        List<ImportJob> recorded = new ArrayList<>();
+        when(states.transition(eq(ID), eq(ImportStatus.APPLYING), any())).thenAnswer(invocation -> {
+            UnaryOperator<ImportJob> change = invocation.getArgument(2);
+            ImportJob next = change.apply(applying);
+            recorded.add(next);
+            return Optional.of(next);
+        });
+
+        outcomes.paused(ID, new ImportFailure(ImportReason.ARCHIVE_CHECKSUM), () -> false);
+
+        assertThat(recorded).hasSize(1);
+        ImportJob paused = recorded.getFirst();
+        assertThat(paused.status()).isEqualTo(ImportStatus.PAUSED);
+        assertThat(paused.reason()).isEqualTo(ImportReason.ARCHIVE_MISSING);
+        assertThat(paused.canResume()).isFalse();
+        verify(notices).paused(paused);
     }
 
     @Test

@@ -12,7 +12,6 @@ import gg.modl.backend.player.service.PlayerNotificationLinks;
 import gg.modl.backend.player.service.SyncProtoFactory;
 import gg.modl.backend.realtime.publish.RealtimeEventPublisher;
 import gg.modl.backend.server.data.Server;
-import gg.modl.backend.ticket.config.NotificationExpiry;
 import gg.modl.backend.ticket.data.Ticket;
 import gg.modl.backend.ticket.data.TicketCategory;
 import gg.modl.backend.infrastructure.util.UuidUtils;
@@ -20,7 +19,6 @@ import gg.modl.backend.instance.PublicUrls;
 import gg.modl.backend.ticket.data.TicketReply;
 import gg.modl.proto.modl.v1.SyncPlayerNotification;
 import java.time.Clock;
-import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.LinkedHashMap;
@@ -41,7 +39,6 @@ public class TicketNotificationService {
     private final PlayerRepository playerRepository;
     private final UnitOfWork unitOfWork;
     private final Clock clock;
-    private final NotificationExpiry notificationExpiry;
     private final EmailService emailService;
     private final PublicUrls publicUrls;
     private final TicketPublicLinks ticketPublicLinks;
@@ -52,7 +49,7 @@ public class TicketNotificationService {
     public TicketNotificationService(PlayerRepository playerRepository, UnitOfWork unitOfWork, Clock clock,
                                      EmailService emailService, PublicUrls publicUrls, TicketPublicLinks ticketPublicLinks,
                                      RealtimeEventPublisher realtimeEventPublisher, SyncProtoFactory syncProtoFactory,
-                                     NotificationExpiry notificationExpiry, PlayerNotificationLinks playerNotificationLinks) {
+                                     PlayerNotificationLinks playerNotificationLinks) {
         this.playerRepository = playerRepository;
         this.unitOfWork = unitOfWork;
         this.clock = clock;
@@ -61,7 +58,6 @@ public class TicketNotificationService {
         this.ticketPublicLinks = ticketPublicLinks;
         this.realtimeEventPublisher = realtimeEventPublisher;
         this.syncProtoFactory = syncProtoFactory;
-        this.notificationExpiry = notificationExpiry;
         this.playerNotificationLinks = playerNotificationLinks;
     }
 
@@ -143,9 +139,8 @@ public class TicketNotificationService {
     private void appendNotification(Server server, Player player, Map<String, Object> notification) {
         if (player.getMinecraftUuid() != null) {
             notification.putIfAbsent("targetPlayerUuid", player.getMinecraftUuid().toString());
-            Instant createdAt = clock.instant();
             PlayerNotification pending = new PlayerNotification(
-                String.valueOf(notification.get("id")), notification, createdAt, createdAt.plus(notificationExpiry.lifetime()));
+                String.valueOf(notification.get("id")), notification, clock.instant());
             unitOfWork.write(() -> playerRepository.addNotification(player.getId(), pending));
         }
 

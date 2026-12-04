@@ -47,6 +47,15 @@ class HttpOriginTest {
     }
 
     @Test
+    void tellsIpAddressesApartFromHostNames() {
+        assertTrue(HttpOrigin.parseExact("http://127.0.0.1:18123").orElseThrow().namesIpAddress());
+        assertTrue(HttpOrigin.parseExact("https://[2001:db8::7]").orElseThrow().namesIpAddress());
+        assertFalse(HttpOrigin.parseExact("http://localhost:18123").orElseThrow().namesIpAddress());
+        assertFalse(HttpOrigin.parseExact("https://panel.example.com").orElseThrow().namesIpAddress());
+        assertFalse(HttpOrigin.parseExact("https://10.example.com").orElseThrow().namesIpAddress());
+    }
+
+    @Test
     void rejectsPortsOutsideTheValidRange() {
         assertTrue(HttpOrigin.parseExact("http://panel.example.com:0").isEmpty());
         assertTrue(HttpOrigin.parseExact("http://panel.example.com:65536").isEmpty());

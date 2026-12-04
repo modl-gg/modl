@@ -7,6 +7,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -14,7 +15,9 @@ import gg.modl.backend.database.ConcurrentUpdateException;
 import gg.modl.backend.database.UnitOfWork;
 import gg.modl.backend.infrastructure.exception.ForbiddenException;
 import gg.modl.backend.infrastructure.exception.ResourceNotFoundException;
+import gg.modl.backend.infrastructure.exception.TooManyRequestsException;
 import gg.modl.backend.infrastructure.exception.ValidationException;
+import gg.modl.backend.infrastructure.ratelimit.BucketPool;
 import gg.modl.backend.instance.InstanceContext;
 import gg.modl.backend.player.repository.PlayerRepository;
 import gg.modl.backend.player.service.PunishmentEvidenceService;
@@ -29,6 +32,7 @@ import gg.modl.backend.storage.dto.request.EvidenceConfirmUploadRequest;
 import gg.modl.backend.storage.dto.request.EvidenceItemRequest;
 import gg.modl.backend.storage.dto.request.EvidencePresignUploadRequest;
 import gg.modl.backend.storage.dto.request.SubmitEvidenceRequest;
+import gg.modl.backend.storage.dto.response.PresignUploadResponse;
 import gg.modl.backend.storage.dto.response.UploadResponse;
 import gg.modl.backend.storage.repository.StorageFile;
 import gg.modl.backend.support.TestServers;
@@ -82,6 +86,7 @@ class EvidenceUploadServiceTest {
     void setUp() {
         evidenceUploadService = new EvidenceUploadService(
             tokenService,
+            new EvidenceUploadAllowance(new BucketPool()),
             playerRepository,
             instanceContext,
             new MediaValidationService(mock(StorageLimitPolicy.class)),
@@ -190,6 +195,49 @@ class EvidenceUploadServiceTest {
     }
 
     @Test
+    void oneTokenGrantsAtMostItsUploadAllowance() {
+        when(uploadOrchestrationService.presign(eq(server), any())).thenReturn(presigned());
+        EvidencePresignUploadRequest request = new EvidencePresignUploadRequest("file.png", "image/png", 42L);
+        for (int i = 0; i < EvidenceUploadAllowance.UPLOADS_PER_TOKEN; i++) {
+            evidenceUploadService.presignUpload("token-1", request);
+        }
+
+        TooManyRequestsException refused = assertThrows(TooManyRequestsException.class,
+            () -> evidenceUploadService.presignUpload("token-1", request));
+
+        assertEquals(EvidenceUploadAllowance.LIMIT_CODE, refused.getMachineCode());
+        verify(uploadOrchestrationService, times(EvidenceUploadAllowance.UPLOADS_PER_TOKEN)).presign(eq(server), any());
+    }
+
+    @Test
+    void aRefusedPresignDoesNotSpendTheTokenAllowance() {
+        when(uploadOrchestrationService.presign(eq(server), any()))
+            .thenThrow(new StorageLimitExceededException("The storage limit of 1 GB has been reached"))
+            .thenReturn(presigned());
+        EvidencePresignUploadRequest request = new EvidencePresignUploadRequest("file.png", "image/png", 42L);
+        assertThrows(StorageLimitExceededException.class, () -> evidenceUploadService.presignUpload("token-1", request));
+
+        for (int i = 0; i < EvidenceUploadAllowance.UPLOADS_PER_TOKEN; i++) {
+            evidenceUploadService.presignUpload("token-1", request);
+        }
+
+        verify(uploadOrchestrationService, times(EvidenceUploadAllowance.UPLOADS_PER_TOKEN + 1)).presign(eq(server), any());
+    }
+
+    @Test
+    void eachTokenHasItsOwnUploadAllowance() {
+        when(tokenService.validateToken("token-2")).thenReturn(
+            new EvidenceUploadTokenService.UploadToken("token-2", "PUN-1", "player-1", "Moderator", Instant.now()));
+        when(uploadOrchestrationService.presign(eq(server), any())).thenReturn(presigned());
+        EvidencePresignUploadRequest request = new EvidencePresignUploadRequest("file.png", "image/png", 42L);
+        for (int i = 0; i < EvidenceUploadAllowance.UPLOADS_PER_TOKEN; i++) {
+            evidenceUploadService.presignUpload("token-1", request);
+        }
+
+        assertEquals(EVIDENCE_KEY, evidenceUploadService.presignUpload("token-2", request).key());
+    }
+
+    @Test
     void anInvalidTokenIsNotFound() {
         when(tokenService.validateToken("expired")).thenReturn(null);
         EvidencePresignUploadRequest request = new EvidencePresignUploadRequest("file.png", "image/png", 42L);
@@ -213,6 +261,10 @@ class EvidenceUploadServiceTest {
             () -> evidenceUploadService.confirmUpload("token-1", request));
 
         assertEquals(EvidenceUploadService.KEY_MISMATCH_CODE, refused.getMachineCode());
+    }
+
+    private static PresignUploadResponse presigned() {
+        return new PresignUploadResponse("/upload", EVIDENCE_KEY, Instant.now(), "PUT", Map.of());
     }
 
     private static EvidenceUploadTokenService.UploadToken uploadToken() {

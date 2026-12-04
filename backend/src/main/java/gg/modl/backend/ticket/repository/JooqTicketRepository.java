@@ -35,12 +35,14 @@ import gg.modl.backend.ticket.data.TicketStatus;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.function.Function;
 import java.util.function.Supplier;
@@ -359,6 +361,47 @@ public class JooqTicketRepository implements TicketRepository {
                     .execute();
             }
         });
+    }
+
+    @Override
+    public void retireTags(Map<String, String> renamed, Collection<String> removed) {
+        Map<String, String> replacements = new TreeMap<>();
+        renamed.forEach((from, to) -> {
+            if (TextLimits.canMatch(TICKET_TAGS.TAG, from)) {
+                replacements.put(TextLimits.require(TICKET_TAGS.TAG, from), TextLimits.require(TICKET_TAGS.TAG, to));
+            }
+        });
+        List<String> retired = ColumnLookups.matchable(TICKET_TAGS.TAG,
+            Stream.concat(replacements.keySet().stream(), removed.stream()).toList());
+        if (retired.isEmpty()) {
+            return;
+        }
+        unitOfWork.write(() -> {
+            Map<String, List<String>> taggedByNewName = new TreeMap<>();
+            replacements.forEach((from, to) -> taggedByNewName.put(to, ticketsTagged(from)));
+            for (List<String> chunk : InClauseChunks.of(retired)) {
+                dsl.deleteFrom(TICKET_TAGS).where(TICKET_TAGS.TAG.in(chunk)).execute();
+            }
+            taggedByNewName.forEach(this::tagAll);
+        });
+    }
+
+    private void tagAll(String tag, List<String> ticketIds) {
+        Set<String> alreadyTagged = new HashSet<>(ticketsTagged(tag));
+        List<String> untagged = ticketIds.stream().filter(ticketId -> !alreadyTagged.contains(ticketId)).toList();
+        for (List<String> chunk : InClauseChunks.of(untagged)) {
+            dsl.insertInto(TICKET_TAGS, TICKET_TAGS.TICKET_ID, TICKET_TAGS.TAG)
+                .valuesOfRows(chunk.stream().map(ticketId -> DSL.row(ticketId, tag)).toList())
+                .execute();
+        }
+    }
+
+    private List<String> ticketsTagged(String tag) {
+        return dsl.select(TICKET_TAGS.TICKET_ID)
+            .from(TICKET_TAGS)
+            .where(TICKET_TAGS.TAG.eq(tag))
+            .orderBy(TICKET_TAGS.TICKET_ID)
+            .fetch(TICKET_TAGS.TICKET_ID);
     }
 
     @Override

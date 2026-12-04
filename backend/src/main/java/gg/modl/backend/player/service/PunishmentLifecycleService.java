@@ -3,6 +3,7 @@ package gg.modl.backend.player.service;
 import gg.modl.backend.player.data.punishment.PunishmentIssuerKind;
 import gg.modl.backend.database.GeneratedIdInsert;
 import gg.modl.backend.database.UnitOfWork;
+import gg.modl.backend.infrastructure.exception.ConflictException;
 import gg.modl.backend.infrastructure.exception.ForbiddenException;
 import gg.modl.backend.infrastructure.exception.ResourceNotFoundException;
 import gg.modl.backend.infrastructure.exception.ValidationException;
@@ -28,6 +29,7 @@ import gg.modl.backend.player.dto.request.CreateEvidenceRequest;
 import gg.modl.backend.player.dto.request.CreateNoteRequest;
 import gg.modl.backend.player.dto.request.CreatePunishmentRequest;
 import gg.modl.backend.player.dto.request.MinecraftCreatePunishmentRequest;
+import gg.modl.backend.player.dto.request.ReportReplyRequest;
 import gg.modl.backend.player.repository.PlayerPunishmentLock;
 import gg.modl.backend.player.repository.PlayerRepository;
 import gg.modl.backend.player.repository.PunishmentPatch;
@@ -43,6 +45,7 @@ import gg.modl.backend.server.data.Server;
 import gg.modl.backend.settings.data.PunishmentType;
 import gg.modl.backend.settings.service.PunishmentTypeIndex;
 import gg.modl.backend.settings.service.PunishmentTypeService;
+import gg.modl.backend.ticket.service.TicketChange;
 import gg.modl.backend.ticket.service.TicketService;
 import gg.modl.backend.webhook.WebhookEvent;
 import gg.modl.backend.webhook.WebhookPublisher;
@@ -67,6 +70,7 @@ import org.springframework.stereotype.Service;
 @Service
 @RequiredArgsConstructor
 public class PunishmentLifecycleService {
+    public static final String TARGET_OFFLINE = "PUNISHMENT_TARGET_OFFLINE";
     private static final long PERMANENT_DURATION = -1L;
     private static final String PARENT_PARDONED = "Auto-pardoned: parent ban was pardoned";
     private static final String PARENT_ROLLED_BACK = "Auto-pardoned: parent ban was rolled back";
@@ -126,6 +130,12 @@ public class PunishmentLifecycleService {
 
     public void validatePunishmentPermission(Server server, String email, int typeOrdinal,
                                              @Nullable List<String> attachedTicketIds) {
+        validatePunishmentPermission(server, email, typeOrdinal, attachedTicketIds, null);
+    }
+
+    public void validatePunishmentPermission(Server server, String email, int typeOrdinal,
+                                             @Nullable List<String> attachedTicketIds,
+                                             @Nullable ReportReplyRequest reportReply) {
         RoleAuthorization.PerformerAuthority performer = roleAuthorization.panelPerformer(server, email);
         if (!performer.identified()) {
             throw new ForbiddenException("No authenticated user found for permission check");
@@ -146,6 +156,10 @@ public class PunishmentLifecycleService {
             .allMatch(permission -> permissionService.hasPermission(server, performer.roleId(), permission))) {
             throw new ForbiddenException("You do not have permission to link tickets to punishments");
         }
+        if (reportReply != null
+            && !permissionService.hasPermission(server, performer.roleId(), TicketChange.REPLY.permission())) {
+            throw new ForbiddenException("You do not have permission to reply to tickets");
+        }
     }
 
     private static boolean attachesTickets(@Nullable List<String> attachedTicketIds) {
@@ -153,8 +167,22 @@ public class PunishmentLifecycleService {
     }
 
     public String createPanelPunishment(Server server, UUID playerUuid, PunishmentIssuer issuer, CreatePunishmentRequest request) {
+        return createPanelPunishment(server, playerUuid, issuer, request, null);
+    }
+
+    public String createPanelPunishment(Server server, UUID playerUuid, PunishmentIssuer issuer, CreatePunishmentRequest request,
+                                        @Nullable ReportReplyRequest reportReply) {
+        requireReportReplyAmongAttachedTickets(request, reportReply);
         PunishmentType type = punishmentTypeService.getPunishmentTypeByOrdinal(server, request.typeOrdinal()).orElse(null);
-        return createPunishment(server, playerUuid, PanelPunishmentRequests.issuedBy(issuer, type, request));
+        return createPunishment(server, playerUuid, PanelPunishmentRequests.issuedBy(issuer, type, request), reportReply);
+    }
+
+    private static void requireReportReplyAmongAttachedTickets(CreatePunishmentRequest request,
+                                                               @Nullable ReportReplyRequest reportReply) {
+        if (reportReply != null
+            && (request.attachedTicketIds() == null || request.attachedTicketIds().stream().noneMatch(reportReply::repliesTo))) {
+            throw new ValidationException("A report reply needs its report among the attached tickets", "INVALID_ARGUMENT");
+        }
     }
 
     public String createMinecraftPunishment(Server server, MinecraftCreatePunishmentRequest request) {
@@ -190,6 +218,11 @@ public class PunishmentLifecycleService {
     }
 
     public String createPunishment(Server server, UUID playerUuid, CreatePunishmentRequest request) {
+        return createPunishment(server, playerUuid, request, null);
+    }
+
+    private String createPunishment(Server server, UUID playerUuid, CreatePunishmentRequest request,
+                                    @Nullable ReportReplyRequest reportReply) {
         PunishmentCreationLimits.require(request);
         validateReasonLength(request);
         requireDurationWithinLimit(request);
@@ -207,6 +240,7 @@ public class PunishmentLifecycleService {
             Instant now = clock.instant();
             Player player = playerRepository.findByMinecraftUuid(playerUuid.toString())
                 .orElseThrow(() -> new ResourceNotFoundException("Player not found"));
+            requireOnlineTargetOfKick(type, player);
             playerLock.lock(player.getId());
             List<Punishment> existing = punishmentRepository.findByPlayer(player.getId());
 
@@ -241,7 +275,7 @@ public class PunishmentLifecycleService {
             String punishmentId = insertWithFreshId(player.getId(), punishment, category);
             evidenceFiles.markAttached(storageKeys);
             PunishmentRecord issued = requireRecord(punishmentId);
-            recordIssued(server, request, issued, type, category);
+            recordIssued(server, request, issued, type, category, reportReply);
             announceIssued(server, issued, waitsToStart);
             return punishmentId;
         });
@@ -374,6 +408,12 @@ public class PunishmentLifecycleService {
         }
     }
 
+    private static void requireOnlineTargetOfKick(PunishmentType type, Player player) {
+        if (type.isKick() && !player.data().isOnline()) {
+            throw new ConflictException("This player is not online", TARGET_OFFLINE);
+        }
+    }
+
     private static void applyRestrictionBlocks(@Nullable PunishmentType type, Player player, PunishmentDataView data) {
         if (type == null || !type.restrictsIdentity()) {
             return;
@@ -423,7 +463,7 @@ public class PunishmentLifecycleService {
     }
 
     private void recordIssued(Server server, CreatePunishmentRequest request, PunishmentRecord issued,
-                              PunishmentType type, ResolvedCategory category) {
+                              PunishmentType type, ResolvedCategory category, @Nullable ReportReplyRequest reportReply) {
         String issuer = issuerNameResolver.resolve(request.issuerId(), request.issuerName(), server);
         String typeName = punishmentTypeService.getPunishmentTypeName(server, request.typeOrdinal());
         List<String> ticketIds = request.attachedTicketIds() != null ? request.attachedTicketIds() : List.of();
@@ -442,10 +482,19 @@ public class PunishmentLifecycleService {
         );
 
         ticketIds.stream().distinct().sorted()
-            .forEach(ticketId -> ticketService.closeTicketForPunishment(server, ticketId, issued.playerMinecraftUuid(), issuer));
+            .forEach(ticketId -> closeLinkedReport(server, ticketId, issued.playerMinecraftUuid(), issuer, reportReply));
         logService.recordModerationAction(server, AuditActor.named(issuer), typeName + " issued for " + issued.playerUsername());
 
         unitOfWork.afterCommit(() -> webhookPublisher.publish(WebhookEvent.NEW_PUNISHMENTS, webhookVariables));
+    }
+
+    private void closeLinkedReport(Server server, String ticketId, String punishedPlayerUuid, String issuer,
+                                   @Nullable ReportReplyRequest reportReply) {
+        if (reportReply != null && reportReply.repliesTo(ticketId)) {
+            ticketService.closeReportWithReply(server, ticketId, punishedPlayerUuid, reportReply.reply());
+        } else {
+            ticketService.closeTicketForPunishment(server, ticketId, punishedPlayerUuid, issuer);
+        }
     }
 
     private static String webhookDuration(PunishmentType type, ResolvedCategory category, @Nullable Long duration) {

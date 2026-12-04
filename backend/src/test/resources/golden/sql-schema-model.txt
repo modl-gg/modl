@@ -269,9 +269,8 @@ table modl_player_notifications
   column id VARCHAR(64) String not null
   column payload_json CLOB String not null
   column created_at BIGINT Instant not null
-  column expires_at BIGINT Instant not null
   primary key pk_modl_player_notifications (player_id, id)
-  index modl_idx_player_notifications_expires (expires_at, player_id, id)
+  index modl_idx_player_notifications_created (created_at, player_id, id)
   foreign key modl_fk_player_notifications_player (player_id) references modl_players (id) on delete CASCADE
 table modl_player_usernames
   column player_id VARCHAR(36) String not null

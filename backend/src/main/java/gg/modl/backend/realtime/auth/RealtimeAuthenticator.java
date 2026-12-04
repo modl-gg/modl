@@ -97,10 +97,8 @@ public class RealtimeAuthenticator {
 
     @Nullable
     private String serverNameOf(MinecraftCredential credential, ClientHello hello) {
-        if (credential.keyName() != null) {
-            return credential.keyName();
-        }
-        return bounded(optionalString(hello.hasServerName(), hello.getServerName()), MAXIMUM_SERVER_NAME_LENGTH);
+        return credential.serverName(
+            bounded(optionalString(hello.hasServerName(), hello.getServerName()), MAXIMUM_SERVER_NAME_LENGTH));
     }
 
     @Nullable

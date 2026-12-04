@@ -15,6 +15,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
 import gg.modl.backend.player.data.punishment.PunishmentIssuerKind;
+import gg.modl.backend.infrastructure.exception.ConflictException;
 import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.infrastructure.scheduling.ScheduledDatabaseJobs;
 import gg.modl.backend.instance.InstanceContext;
@@ -35,6 +36,7 @@ import gg.modl.backend.player.dto.request.CreatePunishmentRequest;
 import gg.modl.backend.player.dto.response.SimplePunishmentView;
 import gg.modl.backend.player.repository.PunishmentRecord;
 import gg.modl.backend.player.service.PunishmentQueryService.PunishmentOperationStatus;
+import gg.modl.backend.realtime.publish.RealtimeEventPublisher;
 import gg.modl.backend.role.service.MinecraftIssuerAuthorizer;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.support.TestServers;
@@ -142,7 +144,7 @@ class PunishmentLifecycleOwnershipContractTest {
             services.lifecycle().pardonPunishment(server, "ACTIVEMU", "Moderator", null, "done", null);
 
             assertThat(store.punishment("WAITINGM").data().status()).isNull();
-            verify(services.realtime()).punishmentsPromoted(eq(server), argThat(promoted -> ids(promoted).equals(List.of("WAITINGM"))));
+            verify(services.realtime()).punishmentsTookEffect(eq(server), argThat(promoted -> ids(promoted).equals(List.of("WAITINGM"))));
         }
     }
 
@@ -258,10 +260,25 @@ class PunishmentLifecycleOwnershipContractTest {
     }
 
     @SqlContractTest
+    void aKickOfAPlayerWhoIsNotOnlineIsRefusedAndLeavesNoRecord(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory, new RetryInjection())) {
+            PunishmentServices services = services(database);
+            String player = services.store().addPlayer("offline");
+            UUID uuid = PunishmentStore.uuidOf(player);
+
+            assertThatThrownBy(() -> services.lifecycle().createPunishment(server, uuid, request(KICK, null)))
+                .isInstanceOfSatisfying(ConflictException.class,
+                    refused -> assertThat(refused.getMachineCode()).isEqualTo(PunishmentLifecycleService.TARGET_OFFLINE));
+            assertThat(login(database, services, player)).isEmpty();
+        }
+    }
+
+    @SqlContractTest
     void aFailedExecutionLeavesThePunishmentToBeDeliveredAgain(DialectTarget target) {
         try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory, new RetryInjection())) {
             PunishmentServices services = services(database);
-            String player = services.store().addPlayer("kicked");
+            String player = "kicked";
+            services.store().addPlayers(List.of(player), true);
             UUID uuid = PunishmentStore.uuidOf(player);
             String kick = services.lifecycle().createPunishment(server, uuid, request(KICK, null));
 
@@ -391,7 +408,9 @@ class PunishmentLifecycleOwnershipContractTest {
             mock(MinecraftIssuerAuthorizer.class),
             database.clock(),
             new PlayerNotificationLinks(mock(PublicUrls.class)),
-            mock(MinecraftPunishmentViews.class));
+            mock(MinecraftPunishmentViews.class),
+            mock(PlayerWarnings.class),
+            new PlayerPresence(database.unitOfWork(), services.store().players(), mock(RealtimeEventPublisher.class)));
         return players.login(server, PunishmentStore.uuidOf(player), "Player_" + player, null, null, null).activePunishments();
     }
 

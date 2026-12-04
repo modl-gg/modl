@@ -145,7 +145,7 @@ public class InstanceVersionGuard implements MigrationGuard {
             }
             return state;
         } catch (IOException e) {
-            throw new UpgradeRefusedException(e.getMessage(), e);
+            throw new UpgradeRefusedException(FailureDescriptions.describe(e), e);
         }
     }
 

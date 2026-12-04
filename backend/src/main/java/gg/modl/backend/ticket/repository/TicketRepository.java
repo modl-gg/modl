@@ -61,6 +61,8 @@ public interface TicketRepository {
 
     void removeTags(String id, Collection<String> tags, Instant now);
 
+    void retireTags(Map<String, String> renamed, Collection<String> removed);
+
     void replaceAssignees(String id, Collection<String> assignees, Instant now);
 
     void updateHeader(String id, int expectedVersion, TicketHeaderPatch patch);

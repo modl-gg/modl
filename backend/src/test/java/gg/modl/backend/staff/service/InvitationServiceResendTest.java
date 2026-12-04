@@ -7,6 +7,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -17,6 +18,7 @@ import static org.mockito.Mockito.when;
 import gg.modl.backend.auth.password.AccountPasswords;
 import gg.modl.backend.auth.repository.StaffCredentialRepository;
 import gg.modl.backend.auth.settings.SignInSettingsStub;
+import gg.modl.backend.database.DatabaseUnavailableException;
 import gg.modl.backend.support.ImmediateUnitOfWork;
 import gg.modl.backend.email.EmailCapability;
 import gg.modl.backend.email.EmailService;
@@ -153,6 +155,35 @@ class InvitationServiceResendTest {
         assertEquals(2, result.success().size());
         verify(auditor).recordStaffAction(server, OWNER.email(), "Invited 2 staff member(s) as Admin");
         verify(auditor, never()).recordStaffAction(any(), any(), contains("@"));
+    }
+
+    @Test
+    void anInvitationTheDatabaseCannotStoreFailsWithTheDatabaseFailureInsteadOfARefusal() {
+        when(permissionService.getRoleByName(server, "Admin")).thenReturn(Optional.of(role("admin", "Admin", 1)));
+        doThrow(new DatabaseUnavailableException(DatabaseUnavailableException.Reason.DISK_FULL))
+            .when(invitationRepository).insert(any(Invitation.class));
+
+        DatabaseUnavailableException failure = assertThrows(DatabaseUnavailableException.class, () ->
+            service.sendInvitations(server, new InviteStaffRequest("full@example.com", null, "Admin"), OWNER));
+
+        assertEquals("DATABASE_DISK_FULL", failure.code());
+        verifyNoInteractions(emailService);
+        verify(auditor, never()).recordStaffAction(any(), any(), any());
+    }
+
+    @Test
+    void invitationsDeliveredBeforeTheDatabaseFailsAreStillAudited() {
+        when(permissionService.getRoleByName(server, "Admin")).thenReturn(Optional.of(role("admin", "Admin", 1)));
+        when(publicUrls.invitation(anyString())).thenReturn(FRESH_LINK);
+        doNothing().doThrow(new DatabaseUnavailableException(DatabaseUnavailableException.Reason.DISK_FULL))
+            .when(invitationRepository).insert(any(Invitation.class));
+
+        assertThrows(DatabaseUnavailableException.class, () -> service.sendInvitations(server,
+            new InviteStaffRequest(null, List.of("first@example.com", "second@example.com"), "Admin"), OWNER));
+
+        verify(emailService).sendStaffInviteEmail(eq("first@example.com"), any(), eq("Admin"), eq(FRESH_LINK),
+            any(ValidityPeriod.class));
+        verify(auditor).recordStaffAction(server, OWNER.email(), "Invited 1 staff member(s) as Admin");
     }
 
     @Test
