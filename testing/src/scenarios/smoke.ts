@@ -1,5 +1,6 @@
 import { Endpoints } from "../lib/contract";
 import { jsonField } from "../lib/http";
+import { lineOf } from "../lib/lines";
 import { defineScenario, type ScenarioContext } from "./framework";
 
 export const smoke = defineScenario({
@@ -20,6 +21,16 @@ export const smoke = defineScenario({
       const marker = `smoke-${Date.now().toString(36)}`;
       const messages = await bot.runCommand(`hello ${marker}`, { expect: new RegExp(marker), timeoutMs: 6000 });
       t.check("own chat message is broadcast back", messages.some((message) => message.text.includes(marker)), messages.map((message) => message.text));
+    });
+
+    await t.step("prepared worlds stay at noon", async () => {
+      if (t.env.state.connectPending) return;
+      const paper = lineOf(t.env.state.options).paper;
+      const paperServers = Object.values(t.env.state.servers).filter((server) => server.rconPort !== null);
+      for (const server of paperServers) {
+        const timeOfDay = await paper.readTimeOfDay(t.env.console(server.name));
+        t.check(`${server.name} time of day is noon`, paper.answersNoon(timeOfDay), timeOfDay);
+      }
     });
 
     await t.step("the panel answers on its port", async () => {

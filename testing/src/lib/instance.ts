@@ -461,12 +461,19 @@ export class InstanceClient {
     return apiKey;
   }
 
+  ownerSignIn(): SignInClient {
+    return new SignInClient(this.http, async (send) => this.withFreshOwnerSession(send));
+  }
+
+  async withFreshOwnerSession(send: () => Promise<HttpResult>): Promise<HttpResult> {
+    const result = await send();
+    if (result.status !== HttpStatus.forbidden || apiErrorCode(result) !== SignInErrors.reauthenticationRequired) return result;
+    await this.newOwnerSession();
+    return send();
+  }
+
   async createMinecraftLinkCode(): Promise<MinecraftLinkCode> {
-    let result = await this.api(Endpoints.minecraftLink, { method: "POST" });
-    if (result.status === HttpStatus.forbidden && apiErrorCode(result) === SignInErrors.reauthenticationRequired) {
-      await this.newOwnerSession();
-      result = await this.api(Endpoints.minecraftLink, { method: "POST" });
-    }
+    const result = await this.withFreshOwnerSession(async () => this.api(Endpoints.minecraftLink, { method: "POST" }));
     const code = jsonString(result.json, "code");
     if (result.status !== 200 || !code) throw new InstanceError("creating a Minecraft link code failed", result);
     return {

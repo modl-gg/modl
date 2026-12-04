@@ -2,6 +2,7 @@ import { existsSync, mkdirSync } from "node:fs";
 import { basename, join } from "node:path";
 import { ARTIFACTS, ensureArtifact, jarsUnder, type FillPin, type PaperArtifactId } from "./artifacts";
 import { runOneShot } from "./docker";
+import type { ServerConsole } from "./console";
 import { temurinJre } from "./java-runtime";
 import type { Logger } from "./log";
 import { ARTIFACT_DIR, BUNDLER_DIR } from "./paths";
@@ -36,6 +37,27 @@ const LEGACY_PEACEFUL_FLAT_WORLD: WorldProperties = {
   difficulty: "0",
   gamemode: "0",
 };
+
+const NOON_TICKS = 6000;
+
+const NOON = `time set ${String(NOON_TICKS)}`;
+
+const NOON_ANSWER = new RegExp(`\\b${String(NOON_TICKS)}\\b`);
+
+interface TimeOfDayQuery {
+  command: string;
+  answer: RegExp;
+}
+
+const DAYTIME_QUERY: TimeOfDayQuery = { command: "time query daytime", answer: /\btime is \d+/i };
+
+const DAY_TIMELINE_QUERY: TimeOfDayQuery = { command: "time query day", answer: /Timeline minecraft:day is at \d+ tick/ };
+
+const MODERN_WORLD_RULES: readonly string[] = ["gamerule advance_time false", "gamerule advance_weather false", NOON, "weather clear"];
+
+const LEGACY_LONGEST_CLEAR_WEATHER_SECONDS = 1_000_000;
+
+const LEGACY_WORLD_RULES: readonly string[] = ["gamerule doDaylightCycle false", NOON, `weather clear ${String(LEGACY_LONGEST_CLEAR_WEATHER_SECONDS)}`];
 
 const SOFTWARE_NAMES: Record<FillPin["source"]["project"], string> = { paper: "Paper", folia: "Folia", velocity: "Velocity" };
 
@@ -108,6 +130,21 @@ export abstract class PaperBuild {
 
   abstract worldProperties(): WorldProperties;
 
+  abstract worldRules(): readonly string[];
+
+  protected abstract timeOfDayQuery(): TimeOfDayQuery;
+
+  async readTimeOfDay(serverConsole: ServerConsole): Promise<string> {
+    const query = this.timeOfDayQuery();
+    if (!this.regionized) return serverConsole.rcon(query.command);
+    const result = await serverConsole.run(query.command, { expect: query.answer });
+    return result.matched ?? result.lines.join("\n");
+  }
+
+  answersNoon(timeOfDay: string): boolean {
+    return NOON_ANSWER.test(timeOfDay);
+  }
+
   protected abstract readonly patchWorkdir: string;
 
   protected abstract readonly patchOptions: readonly string[];
@@ -116,6 +153,12 @@ export abstract class PaperBuild {
 class BundlerPaper extends PaperBuild {
   protected readonly patchWorkdir = "/tmp";
   protected readonly patchOptions: readonly string[] = ["-DbundlerRepoDir=/bundler"];
+  private readonly dayQuery: TimeOfDayQuery;
+
+  constructor(artifact: PaperArtifactId, dayQuery: TimeOfDayQuery) {
+    super(artifact);
+    this.dayQuery = dayQuery;
+  }
 
   launch(heapMb: number): PaperLaunch {
     return {
@@ -128,6 +171,14 @@ class BundlerPaper extends PaperBuild {
 
   worldProperties(): WorldProperties {
     return PEACEFUL_FLAT_WORLD;
+  }
+
+  worldRules(): readonly string[] {
+    return MODERN_WORLD_RULES;
+  }
+
+  protected timeOfDayQuery(): TimeOfDayQuery {
+    return this.dayQuery;
   }
 }
 
@@ -147,11 +198,19 @@ class LegacyPaperclipPaper extends PaperBuild {
   worldProperties(): WorldProperties {
     return LEGACY_PEACEFUL_FLAT_WORLD;
   }
+
+  worldRules(): readonly string[] {
+    return LEGACY_WORLD_RULES;
+  }
+
+  protected timeOfDayQuery(): TimeOfDayQuery {
+    return DAYTIME_QUERY;
+  }
 }
 
 export const PAPER_BUILDS = {
-  paperLatest: new BundlerPaper("paperLatest"),
-  paper121: new BundlerPaper("paper121"),
+  paperLatest: new BundlerPaper("paperLatest", DAY_TIMELINE_QUERY),
+  paper121: new BundlerPaper("paper121", DAYTIME_QUERY),
   paperLegacy: new LegacyPaperclipPaper("paperLegacy"),
-  foliaLatest: new BundlerPaper("foliaLatest"),
+  foliaLatest: new BundlerPaper("foliaLatest", DAY_TIMELINE_QUERY),
 } as const satisfies Record<PaperArtifactId, PaperBuild>;

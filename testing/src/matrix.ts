@@ -25,8 +25,8 @@ interface MatrixJob {
   flags: string[];
 }
 
-const QUICK_STANDALONE = ["smoke", "ban-kick", "mute-chat", "gui", "report", "alts", "panel-link-login", "console-allowlist", "reload-twice"];
-const QUICK_NETWORK = ["network-members", "member-key-scope", "wrong-member-key"];
+const QUICK_STANDALONE = ["smoke", "ban-kick", "mute-chat", "gui", "report", "command-errors", "alts", "panel-link-login", "console-allowlist", "reload-twice"];
+const QUICK_NETWORK = ["network-members", "member-key-scope", "wrong-member-key", "command-errors"];
 const CURRENT_LINES = ["latest", "1.21", "folia"] as const;
 
 interface DedicatedSetupJob {

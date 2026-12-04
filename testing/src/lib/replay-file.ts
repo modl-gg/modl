@@ -5,6 +5,7 @@ import {
   ReplayHeaderSchema,
   type ReplayBlockState,
   type ReplayEnd,
+  type ReplayEntitySnapshot,
   type ReplayEvent,
   type ReplayHeader,
   type ReplayKeyframe,
@@ -106,6 +107,15 @@ export function blockAt(replay: ParsedReplay, world: number, x: number, y: numbe
     }
   }
   return describe(replay.palette[state]);
+}
+
+export function openingTarget(replay: ParsedReplay): ReplayEntitySnapshot | undefined {
+  return replay.keyframes[0]?.entities.find((entity) => entity.entityId === replay.header.targetEntityId);
+}
+
+export function openingTargetAtOrigin(replay: ParsedReplay): boolean {
+  const position = openingTarget(replay)?.position;
+  return position === undefined || (position.x === 0n && position.y === 0n && position.z === 0n);
 }
 
 export function blockAtEnd(replay: ParsedReplay, world: number, x: number, y: number, z: number): BlockAt {

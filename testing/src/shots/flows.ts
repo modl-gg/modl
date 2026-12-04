@@ -57,7 +57,7 @@ export class FlowContext {
     await page.goto(`${this.backend.baseUrl}${path}`, { waitUntil: "load" });
   }
 
-  async api(path: string, method: "GET" | "POST" = "GET", json?: unknown): Promise<HttpResult> {
+  async api(path: string, method: "GET" | "POST" | "PUT" = "GET", json?: unknown): Promise<HttpResult> {
     const instance = this.backend.instance();
     return this.backend.request(async () => instance.api(path, json === undefined ? { method } : { method, json }));
   }
@@ -143,7 +143,7 @@ const SIGN_IN: Flow = {
     await page.getByRole("button", { name: context.t("auth.sendCode") }).click();
     const code = await context.loginCode("owner@modl.test", since);
     await page.getByRole("textbox", { name: context.t("auth.verificationCode") }).fill(code);
-    await page.getByRole("button", { name: context.t("auth.verifyLogin") }).click();
+    await page.getByRole("button", { name: context.t("auth.verifyLogin"), exact: true }).click();
     await page.waitForURL((url) => !url.pathname.startsWith("/panel/auth"));
     await visible(page.getByRole("heading", { name: context.t("dashboard.title") }));
   },
@@ -223,6 +223,45 @@ const TICKET_REPLY: Flow = {
   },
 };
 
+const TICKET_ACCESSIBLE_NAMES: Flow = {
+  name: "ticket list controls have names and ticket tabs control their panels",
+  async run(context) {
+    const page = await context.page(true);
+    await context.open(page, "/panel/tickets");
+    const rowBoxes = page.locator("tbody").getByRole("checkbox");
+    await visible(rowBoxes);
+    const rowNames = await Promise.all((await rowBoxes.all()).map(async (box) => box.getAttribute("aria-label")));
+    expect(rowNames.every((name) => name !== null && name.trim() !== ""), "a ticket row checkbox has no accessible name");
+    await visible(page.getByRole("button", { name: context.t("tickets.previousPage"), exact: true }));
+    await visible(page.getByRole("button", { name: context.t("tickets.nextPage"), exact: true }));
+    const id = await context.ticketIdWithSubject("Lost my items");
+    await context.open(page, `/panel/tickets/${encodeURIComponent(id)}`);
+    await visible(page.getByRole("tabpanel", { name: context.t("ticket.tabs.conversation") }));
+    await page.getByRole("tab", { name: context.t("ticket.tabs.notes") }).click();
+    await visible(page.getByRole("tabpanel", { name: context.t("ticket.tabs.notes") }));
+  },
+};
+
+const LINKED_TICKETS: Flow = {
+  name: "the linked tickets form names reports by their full id",
+  async run(context) {
+    const id = await context.ticketIdWithSubject(`${EXAMPLE_PLAYER.name} is insulting players`);
+    const page = await context.page(true);
+    await context.open(page, `/panel?player=${EXAMPLE_PLAYER.uuid}`);
+    const window = page.getByRole("dialog", { name: EXAMPLE_PLAYER.name });
+    await window.getByRole("tab", { name: context.t("player.tabs.history") }).click();
+    const entry = window.locator("div.rounded-lg.border", { hasText: "Toxic behaviour toward other players" }).first();
+    await entry.getByRole("button", { name: context.t("common.showMore") }).click();
+    await entry.getByRole("button", { name: context.t("player.tabs.tickets"), exact: true }).click();
+    await entry.getByRole("button", { name: context.t("player.addTicketNamed").replace("{{ticket}}", id), exact: true }).click();
+    await visible(entry.getByText(id));
+    await entry.getByRole("button", { name: context.t("common.cancel"), exact: true }).click();
+  },
+};
+
+const ACCEPT_REPLY = "we have accepted this and the reported player will be receiving a punishment";
+const GENERIC_ACCEPTANCE = "Report accepted - punishment has been issued.";
+
 const ACCEPT_REPORT: Flow = {
   name: "accept a chat report and punish from the ticket",
   async run(context) {
@@ -233,11 +272,15 @@ const ACCEPT_REPORT: Flow = {
     await page.getByRole("combobox", { name: context.t("ticket.replyAction") }).click();
     await page.getByRole("option", { name: "Accept", exact: true }).click();
     await page.getByRole("button", { name: "Chat Abuse", exact: true }).click();
-    await page.getByRole("tab", { name: context.t("punishment.severityRegular") }).click();
+    await page.getByRole("radiogroup", { name: context.t("punishment.severity") }).getByRole("radio", { name: context.t("punishment.severityRegular") }).click();
     await page.getByRole("button", { name: /^Apply/ }).click();
     await eventually(async () => (await context.playerText(EXAMPLE_PLAYER.uuid)).length > before.length, "no punishment was added to the reported player");
     await eventually(async () => jsonField((await context.api(`/v1/panel/tickets/${encodeURIComponent(id)}`)).json, "locked") === true, "the report was not closed by the punishment");
     await visible(page.getByText(context.t("ticket.reopen.locked")));
+    const report = (await context.api(`/v1/panel/tickets/${encodeURIComponent(id)}`)).text;
+    expect(occurrences(report, ACCEPT_REPLY) === 1, `the report holds the Accept reply ${String(occurrences(report, ACCEPT_REPLY))} times`);
+    expect(!report.includes(GENERIC_ACCEPTANCE), "the report was closed with the generic line instead of the drafted Accept reply");
+    await visible(page.getByText(ACCEPT_REPLY));
   },
 };
 
@@ -267,6 +310,30 @@ async function appealPublicly(context: FlowContext, visitor: Page, punishmentId:
   return decodeURIComponent(appealPath.slice("/ticket/".length));
 }
 
+async function expectFormattedAppealConversation(context: FlowContext, visitor: Page, punishmentId: string): Promise<void> {
+  await context.open(visitor, "/appeal");
+  await visitor.getByRole("textbox", { name: context.t("appeals.punishmentId") }).fill(punishmentId);
+  await visitor.getByRole("button", { name: context.t("appeals.checkStatus") }).click();
+  const firstMessage = visitor.locator('[data-modl="message"]').first();
+  await visible(firstMessage.getByText("Flow: I was banned by mistake."));
+  const shown = await firstMessage.innerText();
+  expect(!shown.includes("**"), `the appeal conversation shows raw markdown: ${shown.slice(0, 200)}`);
+}
+
+async function replyWithFileOnAppealTicket(context: FlowContext, visitor: Page, appealId: string): Promise<void> {
+  const reply = "Flow: here is my proof.";
+  const attachment = "flow-proof.txt";
+  const [chooser] = await Promise.all([visitor.waitForEvent("filechooser"), visitor.getByRole("button", { name: context.t("upload.attachFiles") }).click()]);
+  await chooser.setFiles({ name: attachment, mimeType: "text/plain", buffer: Buffer.from("proof\n") });
+  await visible(visitor.getByText(attachment));
+  await visitor.getByRole("textbox", { name: context.t("playerTicket.replyLabel") }).fill(reply);
+  await visitor.getByRole("button", { name: context.t("playerTicket.sendReply") }).click();
+  await eventually(async () => {
+    const text = (await context.api(`/v1/panel/tickets/${encodeURIComponent(appealId)}`)).text;
+    return text.includes(reply) && text.includes(attachment);
+  }, "the player's reply with its attachment is not on the appeal");
+}
+
 function occurrences(text: string, needle: string): number {
   return text.split(needle).length - 1;
 }
@@ -278,6 +345,7 @@ const APPEAL: Flow = {
     const punishmentId = await banToAppeal(context, OTHER_PLAYER.uuid, "Flow: ban to appeal");
     const visitor = await context.page(false);
     const appealId = await appealPublicly(context, visitor, punishmentId);
+    await replyWithFileOnAppealTicket(context, visitor, appealId);
     const staff = await context.page(true);
     await context.open(staff, `/panel/tickets/${encodeURIComponent(appealId)}`);
     const answer = "Flow: we reviewed the appeal.";
@@ -286,6 +354,7 @@ const APPEAL: Flow = {
     await eventually(async () => (await context.api(`/v1/panel/tickets/${encodeURIComponent(appealId)}`)).text.includes(answer), "the staff answer is not on the appeal");
     await visitor.reload();
     await visible(visitor.getByText(answer));
+    await expectFormattedAppealConversation(context, visitor, punishmentId);
   },
 };
 
@@ -312,25 +381,133 @@ const PARDON_APPEAL: Flow = {
   },
 };
 
+const PHONE_PLAYER = seedPlayers().find((player) => player.name === "QuartzQuest");
+const LONGEST_FOOTER_LABEL = "D".repeat(48);
+const FOOTER_LINKS_KEPT = 7;
+const JSON_OBJECT = z.record(z.string(), z.unknown());
+const JSON_LIST = z.array(z.unknown()).catch([]);
+const PHONE_LAYOUT_PROBLEM = `(() => {
+  const page = document.documentElement;
+  if (page.scrollWidth > window.innerWidth) return "the page is " + page.scrollWidth + " px wide in a " + window.innerWidth + " px viewport";
+  for (const message of document.querySelectorAll('[data-modl="message"]')) {
+    const edge = message.getBoundingClientRect().right + 1;
+    for (const part of message.querySelectorAll("*")) {
+      if (part.getBoundingClientRect().right > edge) return "a message part runs past the message edge: " + (part.textContent || "").trim().slice(0, 60);
+    }
+  }
+  return "";
+})()`;
+
+async function expectFitsPhone(page: Page, where: string): Promise<void> {
+  const problem: unknown = await page.evaluate(PHONE_LAYOUT_PROBLEM);
+  expect(problem === "", `${where} does not fit a phone: ${typeof problem === "string" ? problem : "the layout check did not answer"}`);
+}
+
+async function addLongestFooterLink(context: FlowContext): Promise<void> {
+  const current = await context.api("/v1/panel/settings/homepage");
+  const data = JSON_OBJECT.parse(jsonField(current.json, "data"));
+  const kept = JSON_LIST.parse(data["footerLinks"]).slice(0, FOOTER_LINKS_KEPT);
+  const settings = { ...data, footerLinks: [...kept, { label: LONGEST_FOOTER_LABEL, url: "https://example.com/flow", kind: "HOMEPAGE_FOOTER_LINK_KIND_OTHER" }] };
+  const saved = await context.api("/v1/panel/settings/homepage", "PUT", { expectedVersion: jsonField(jsonField(current.json, "_meta"), "version") ?? 0, settings });
+  expect(saved.status === HttpStatus.ok, `the homepage settings answered ${String(saved.status)}: ${saved.text.slice(0, 200)}`);
+}
+
+const PUBLIC_PAGES_ON_A_PHONE: Flow = {
+  name: "public pages: a long footer label and a closed appeal fit a phone screen",
+  async run(context) {
+    if (PHONE_PLAYER === undefined) throw new Error("the seed has no QuartzQuest");
+    await addLongestFooterLink(context);
+    const punishmentId = await banToAppeal(context, PHONE_PLAYER.uuid, "Flow: ban to reject on appeal");
+    const visitor = await context.page(false);
+    const appealId = await appealPublicly(context, visitor, punishmentId);
+    const rejected = await context.api(
+      `/v1/panel/players/${encodeURIComponent(PHONE_PLAYER.uuid)}/punishments/${encodeURIComponent(punishmentId)}/modifications`,
+      "POST",
+      { type: "APPEAL_REJECT", appealTicketId: appealId },
+    );
+    expect(rejected.status === HttpStatus.ok || rejected.status === HttpStatus.created, `the appeal rejection answered ${String(rejected.status)}: ${rejected.text.slice(0, 200)}`);
+    await visitor.setViewportSize(MOBILE);
+    await visitor.reload();
+    await visible(visitor.locator('[data-modl="message"][data-modl-sender="system"]'));
+    await expectFitsPhone(visitor, "the closed appeal");
+    await context.open(visitor, "/");
+    await visible(visitor.locator('[data-modl="footer-link"]', { hasText: LONGEST_FOOTER_LABEL }));
+    await expectFitsPhone(visitor, "the homepage with a 48 character footer label");
+  },
+};
+
+async function inviteAndAccept(context: FlowContext, email: string, role: string): Promise<Page> {
+  const page = await context.page(true);
+  await context.open(page, "/panel/settings/members");
+  await page.getByRole("button", { name: context.t("settings.staff.invite") }).click();
+  const dialog = page.getByRole("dialog").last();
+  await dialog.getByRole("textbox", { name: context.t("auth.email") }).fill(email);
+  await dialog.getByRole("combobox", { name: context.t("settings.staff.role") }).click();
+  await page.getByRole("option", { name: role, exact: true }).click();
+  await dialog.getByRole("button", { name: context.t("settings.staff.createInvitation") }).click();
+  const link = await page.getByRole("textbox", { name: email }).inputValue();
+  expect(link.includes("/accept-invitation?token="), `the invitation link looks wrong: ${link.slice(0, 60)}`);
+  const invitee = await context.page(false);
+  await invitee.goto(link);
+  await invitee.waitForURL((url) => url.pathname.startsWith("/panel") && !url.pathname.startsWith("/panel/auth"), { timeout: 30_000 });
+  return invitee;
+}
+
 const INVITE: Flow = {
   name: "invite a staff member who accepts the link",
   async run(context) {
-    const email = "moderator@modl.test";
-    const page = await context.page(true);
-    await context.open(page, "/panel/settings/members");
-    await page.getByRole("button", { name: context.t("settings.staff.invite") }).click();
-    const dialog = page.getByRole("dialog").last();
-    await dialog.getByRole("textbox", { name: context.t("auth.email") }).fill(email);
-    await dialog.getByRole("combobox", { name: context.t("settings.staff.role") }).click();
-    await page.getByRole("option", { name: "Moderator", exact: true }).click();
-    await dialog.getByRole("button", { name: context.t("settings.staff.createInvitation") }).click();
-    const link = await page.getByRole("textbox", { name: email }).inputValue();
-    expect(link.includes("/accept-invitation?token="), `the invitation link looks wrong: ${link.slice(0, 60)}`);
-    const invitee = await context.page(false);
-    await invitee.goto(link);
-    await invitee.waitForURL((url) => url.pathname.startsWith("/panel") && !url.pathname.startsWith("/panel/auth"), { timeout: 30_000 });
+    const invitee = await inviteAndAccept(context, "moderator@modl.test", "Moderator");
     const role = await invitee.evaluate(`fetch("/v1/panel/auth/me", { headers: { "X-Modl-Session-Key": localStorage.getItem("modl.sessionKey") || "" } }).then((response) => response.json()).then((profile) => profile.role)`);
     expect(role === "Moderator", `the invitee signed in as ${String(role)}`);
+  },
+};
+
+async function staffMemberWithEmail(context: FlowContext, email: string): Promise<{ id: string; username: string }> {
+  const list = await context.api("/v1/panel/staff");
+  const member = findInJson(list.json, (candidate) => jsonString(candidate, "email") === email);
+  const id = jsonString(member, "id");
+  const username = jsonString(member, "username");
+  if (id === null || username === null) throw new Error(`the staff list has no member ${email}`);
+  return { id, username };
+}
+
+const ROLLED_BACK_PLAYER = seedPlayers().find((player) => player.name === "PixelPanda");
+
+const ROLLBACK_FROM_STAFF_DETAILS: Flow = {
+  name: "roll back a punishment from the audit staff details",
+  async run(context) {
+    if (ROLLED_BACK_PLAYER === undefined) throw new Error("the seed has no PixelPanda");
+    const email = "auditor@modl.test";
+    await inviteAndAccept(context, email, "Admin");
+    const staff = await staffMemberWithEmail(context, email);
+    const created = await context.minecraft("/v1/minecraft/punishments/dynamic", {
+      targetUuid: ROLLED_BACK_PLAYER.uuid,
+      issuerName: staff.username,
+      issuerId: staff.id,
+      type_ordinal: 1,
+      reason: "Flow: mute to roll back",
+      duration: 7 * 86_400_000,
+    });
+    const punishmentId = jsonString(created, "punishmentId");
+    if (punishmentId === null) throw new Error(`the mute answered without an id: ${JSON.stringify(created).slice(0, 200)}`);
+    const page = await context.page(true);
+    await context.open(page, "/panel/audit");
+    await page.getByRole("tab", { name: context.t("audit.tabStaff") }).click();
+    await page.getByRole("button", { name: staff.username, exact: true }).click();
+    const details = page.getByRole("dialog").filter({ hasText: context.t("audit.recentPunishmentsIssued") });
+    const row = details.locator("tr", { hasText: ROLLED_BACK_PLAYER.name });
+    await row.getByRole("button", { name: context.t("audit.rollbackThisPunishment") }).click();
+    const confirmation = page.getByRole("alertdialog", { name: context.t("audit.rollbackThisPunishment") });
+    await confirmation.getByRole("textbox", { name: context.t("common.reason") }).fill("Flow: issued in error");
+    await confirmation.getByRole("button", { name: context.t("common.confirm"), exact: true }).click();
+    await visible(page.locator("li", { hasText: context.t("audit.punishmentRolledBack") }));
+    await confirmation.waitFor({ state: "hidden" });
+    await visible(details);
+    const rolledBack = async () => {
+      const report = await context.api(`/v1/panel/audit/staff/${encodeURIComponent(staff.username)}/details?period=30d`);
+      return jsonField(findInJson(report.json, (candidate) => jsonString(candidate, "id") === punishmentId), "rolledBack") === true;
+    };
+    await eventually(rolledBack, "the punishment is not rolled back in the staff details");
   },
 };
 
@@ -359,6 +536,137 @@ const DRAFT_ACROSS_LAYOUTS: Flow = {
     await visible(page.locator('a[href="/panel/settings"]', { hasText: context.t("settings.page.title") }));
     expect((await field.inputValue()) === "Draft Admin", `the draft reads "${await field.inputValue()}" after the layout switch`);
     await visible(page.getByText(context.t("settings.saveBar.unsaved")));
+  },
+};
+
+const SOURCE_LINK_IN_NAVIGATION: Flow = {
+  name: "settings: the source code link sits at the bottom of the navigation on desktop and mobile",
+  async run(context) {
+    const page = await context.page(true);
+    const linkName = { name: context.t("footer.sourceCodeLink"), exact: true };
+    await context.open(page, "/panel/settings");
+    await visible(page.getByRole("link", linkName));
+    await page.setViewportSize(MOBILE);
+    const navigationLink = page.getByRole("navigation").getByRole("link", linkName);
+    await visible(navigationLink);
+    expect((await page.getByRole("link", linkName).count()) === 1, "the source code link is shown more than once on mobile");
+    const box = await navigationLink.boundingBox();
+    expect(box !== null && box.y + box.height <= MOBILE.height, "the mobile source code link is not on screen in the navigation");
+    await page.locator('nav a[href="/panel/tickets"]').click();
+    await page.waitForURL((url) => url.pathname === "/panel/tickets");
+    await page.getByRole("link", linkName).waitFor({ state: "detached" });
+  },
+};
+
+const TABLET = { width: 768, height: 1024 } as const;
+const NARROWEST_SIDE_MENU = { width: 1024, height: 768 } as const;
+const SETTINGS_CONTENT_MIN_WIDTH = 480;
+
+async function settingsContentWidth(page: Page, title: string): Promise<number> {
+  const heading = page.getByRole("heading", { name: title, exact: true, level: 2 });
+  await visible(heading);
+  const box = await heading.locator("xpath=../..").boundingBox();
+  return box?.width ?? 0;
+}
+
+const SETTINGS_ON_A_TABLET: Flow = {
+  name: "settings: a tablet lists the settings first and every width keeps the page readable",
+  async run(context) {
+    const page = await context.page(true);
+    const menu = page.getByRole("navigation", { name: context.t("settings.page.title"), exact: true });
+    const storage = context.t("settings.pages.storage");
+    await page.setViewportSize(TABLET);
+    await context.open(page, "/panel/settings");
+    await menu.getByRole("link", { name: storage, exact: true }).click();
+    await page.waitForURL((url) => url.pathname === "/panel/settings/storage");
+    for (const viewport of [TABLET, NARROWEST_SIDE_MENU]) {
+      await page.setViewportSize(viewport);
+      const width = await settingsContentWidth(page, storage);
+      expect(width >= SETTINGS_CONTENT_MIN_WIDTH, `the storage page is ${String(Math.round(width))} px wide in a ${String(viewport.width)} px viewport`);
+    }
+    await visible(menu.getByRole("link", { name: storage, exact: true }));
+  },
+};
+
+const PASSWORD_SIGN_IN_NEEDS_OWNER_PASSWORD: Flow = {
+  name: "settings/sign-in: Password cannot be saved while the owner has no password",
+  async run(context) {
+    const security = await context.api("/v1/panel/auth/security");
+    expect(security.status === HttpStatus.ok, `the account security answered ${String(security.status)}`);
+    expect(jsonField(security.json, "hasPassword") !== true, "the seeded owner already has a password");
+    const page = await context.page(true);
+    await context.open(page, "/panel/settings/sign-in");
+    await page.getByRole("radio", { name: context.t("settings.signIn.password"), exact: true }).click();
+    await visible(page.getByText(context.t("settings.signIn.ownerPasswordRequired"), { exact: true }));
+    const save = page.getByRole("button", { name: context.t("settings.saveBar.save"), exact: true });
+    await visible(save);
+    expect(await save.isDisabled(), "Save is enabled for Password while the owner has no password");
+  },
+};
+
+const ONE_PIXEL_PNG = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==";
+
+const ARTICLE_IMAGE: Flow = {
+  name: "settings/knowledgebase: an image uploaded into a new article shows on its public page",
+  async run(context) {
+    const title = "Flow: spawn map";
+    const image = "flow-spawn.png";
+    const page = await context.page(true);
+    await context.open(page, "/panel/settings/knowledgebase");
+    await page.getByRole("button", { name: context.t("settings.knowledgebase.addArticle"), exact: true }).first().click();
+    const dialog = page.getByRole("dialog", { name: context.t("settings.knowledgebase.addArticle") });
+    await dialog.getByRole("textbox", { name: context.t("settings.knowledgebase.articleTitle"), exact: true }).fill(title);
+    const content = dialog.getByRole("textbox", { name: context.t("markdown.editorLabel"), exact: true });
+    await content.fill("The spawn map:");
+    await visible(dialog.getByRole("button", { name: context.t("markdown.formattingHelp"), exact: true }));
+    const [chooser] = await Promise.all([page.waitForEvent("filechooser"), dialog.getByRole("button", { name: context.t("upload.attachFiles"), exact: true }).click()]);
+    await chooser.setFiles({ name: image, mimeType: "image/png", buffer: Buffer.from(ONE_PIXEL_PNG, "base64") });
+    await eventually(async () => (await content.inputValue()).startsWith(`The spawn map:\n\n![${image}](`), "the uploaded image was not added to the article text");
+    await dialog.getByRole("button", { name: context.t("common.save"), exact: true }).click();
+    await dialog.waitFor({ state: "hidden" });
+    const article = findInJson((await context.api("/v1/panel/knowledgebase/categories")).json, (candidate) => jsonString(candidate, "title") === title);
+    const slug = jsonString(article, "slug");
+    if (slug === null) throw new Error("the new article is not in the knowledgebase");
+    const visitor = await context.page(false);
+    await context.open(visitor, `/article/${encodeURIComponent(slug)}`);
+    await visible(visitor.locator(`[data-modl="article-body"] img[alt="${image}"]`));
+  },
+};
+
+async function holdsFocus(locator: Locator, within: boolean): Promise<boolean> {
+  return (await locator.and(locator.page().locator(within ? ":focus-within" : ":focus")).count()) === 1;
+}
+
+async function returnsFocusAfterEscape(page: Page, opener: Locator, opened: Locator, what: string): Promise<void> {
+  await opener.focus();
+  await page.keyboard.press("Enter");
+  await visible(opened);
+  await eventually(async () => holdsFocus(opened, true), `${what} did not take keyboard focus`);
+  await page.keyboard.press("Escape");
+  await opened.waitFor({ state: "hidden" });
+  await eventually(async () => holdsFocus(opener, false), `focus did not return to the control that opened ${what}`);
+}
+
+const KEYBOARD_FOCUS: Flow = {
+  name: "keyboard focus returns to the control that opened a dialog or a player window",
+  async run(context) {
+    const page = await context.page(true);
+    await context.open(page, "/panel/settings/roles");
+    const editRole = page.getByRole("button", { name: context.t("settings.roles.editRole"), exact: true }).first();
+    await returnsFocusAfterEscape(page, editRole, page.getByRole("dialog"), "the role editor");
+    const deleteRole = page.getByRole("button", { name: context.t("settings.roles.deleteRole"), exact: true }).and(page.locator(":enabled")).first();
+    await returnsFocusAfterEscape(page, deleteRole, page.getByRole("alertdialog"), "the delete confirmation");
+    await context.open(page, "/panel");
+    const recent = page.locator("div", { has: page.getByText(context.t("dashboard.recentPunishments.title"), { exact: true }) }).filter({ has: page.locator("li > button") }).last();
+    const row = recent.locator("li > button").first();
+    const player = (await row.locator("span").first().innerText()).trim();
+    const window = page.getByRole("dialog", { name: player, exact: true });
+    await returnsFocusAfterEscape(page, row, window, "the player window");
+    await row.focus();
+    await page.keyboard.press("Enter");
+    await eventually(async () => holdsFocus(window, true), "the reopened player window did not take keyboard focus");
+    await page.keyboard.press("Tab");
+    expect(await holdsFocus(window, true), "Tab left the player window instead of reaching its controls");
   },
 };
 
@@ -400,7 +708,7 @@ function settingsFlow(edit: SettingsEdit): Flow {
   };
 }
 
-export const FLOWS: readonly Flow[] = [SIGN_IN, PLAYER_WINDOW, PUNISH, PUNISH_WITHOUT_REASON, TICKET_REPLY, ACCEPT_REPORT, APPEAL, PARDON_APPEAL, INVITE, MAIL_REFUSED, DRAFT_ACROSS_LAYOUTS, ...SETTINGS_EDITS.map(settingsFlow)];
+export const FLOWS: readonly Flow[] = [SIGN_IN, PLAYER_WINDOW, PUNISH, PUNISH_WITHOUT_REASON, TICKET_REPLY, TICKET_ACCESSIBLE_NAMES, LINKED_TICKETS, ACCEPT_REPORT, APPEAL, PARDON_APPEAL, PUBLIC_PAGES_ON_A_PHONE, INVITE, ROLLBACK_FROM_STAFF_DETAILS, MAIL_REFUSED, DRAFT_ACROSS_LAYOUTS, SOURCE_LINK_IN_NAVIGATION, SETTINGS_ON_A_TABLET, PASSWORD_SIGN_IN_NEEDS_OWNER_PASSWORD, ARTICLE_IMAGE, KEYBOARD_FOCUS, ...SETTINGS_EDITS.map(settingsFlow)];
 
 export interface FlowResult {
   name: string;

@@ -1,4 +1,4 @@
-import { ConsoleCommands, ConsolePatterns, Endpoints, HotbarItems, ImportMessages, PlayerCommands, ProxyCommandMessages, punishmentIssued, StaffMessages } from "../lib/contract";
+import { ConsoleCommands, ConsolePatterns, Endpoints, HotbarItems, ImportMessages, PlayerCommands, presenceAnnouncement, ProxyCommandMessages, punishmentIssued, StaffMessages } from "../lib/contract";
 import { SETUP_REPLAY_CHOICE } from "../lib/setup-choices";
 import { z } from "zod";
 import { HttpStatus } from "../lib/http";
@@ -21,6 +21,7 @@ const STAT_WIPE_BAN = `${String(STAT_WIPE_BAN_SECONDS)}s`;
 const BAN_EXPIRY_MARGIN_MS = 5000;
 const STAT_WIPE_TIMEOUT_MS = 180_000;
 const STAT_WIPE_ACK_TIMEOUT_MS = 60_000;
+const ANNOUNCEMENT_SETTLE_MS = 2000;
 
 async function staffListShowsVanished(t: ScenarioContext, player: string): Promise<boolean | null> {
   const result = await t.consoleRun(ConsoleCommands.staffList, { server: t.coreServer, settleMs: 1200, timeoutMs: 6000 });
@@ -97,6 +98,9 @@ export const networkMembers = defineScenario({
         t.check(`${member} is listed as a member with its key`, linked.some((entry) => entry.keyName === member && entry.hubConnected), linked);
         const connected = await t.env.log(member).find(ConsolePatterns.memberNetworkConnected);
         t.check(`${member} printed that it joined the modl network`, connected.length > 0, connected.map((line) => line.text));
+        t.check(`${member} joined the modl network under its key name`, connected.some((line) => line.text.includes(` as ${member}.`)), connected.map((line) => line.text));
+        const mismatch = await t.env.log(member).find(ConsolePatterns.memberServerNameMismatch);
+        t.check(`${member} has a server-name that matches its key`, mismatch.length === 0, mismatch.map((line) => line.text));
       }
       const unknownNames = await t.env.log(t.coreServer).find(ConsolePatterns.networkUnknownServerName);
       t.check("every member uses a server name of the proxy config", unknownNames.length === 0, unknownNames.map((line) => line.text));
@@ -136,15 +140,32 @@ export const networkMembers = defineScenario({
       t.expectMatch("staff mode enabled", replies.map((message) => message.text), STAFF_MODE_ENABLED);
     });
 
-    await t.step("/target follows the target to the other server", async () => {
+    const targetSeenBeforeArrival = await t.step("/target follows the target to the other server", async () => {
       const switches = owner.serverSwitches;
       const since = owner.lastSeq;
+      const targetSince = target.lastSeq;
       owner.chat(PlayerCommands.target(target.username));
       await owner.awaitServerSwitch(switches, 25_000);
       t.check("the owner is moved to survival", (await proxyLocation(t, owner.username)) === "survival");
       const replies = owner.messagesSince(since).map((message) => message.text);
       t.evidence("target replies", replies);
       t.expectMatch("the target command acknowledged", replies, TARGETING);
+      return targetSince;
+    });
+
+    await t.step("a vanished owner arrives on survival without a join or advancement announcement", async () => {
+      const vanished = await staffListShowsVanished(t, owner.username);
+      t.require(vanished !== null, `/stafflist on the proxy does not list ${owner.username}`);
+      if (!vanished) {
+        t.note("the owner is not vanished (staff_mode.vanish_on_enable is off), so the arrival is announced");
+        return;
+      }
+      await t.sleep(ANNOUNCEMENT_SETTLE_MS);
+      const announcements = target.messagesSince(targetSeenBeforeArrival)
+        .map((message) => message.text)
+        .filter((text) => presenceAnnouncement(owner.username).test(text));
+      t.evidence("announcements of the owner seen by the target", announcements);
+      t.check("the target saw no announcement of the vanished owner", announcements.length === 0, announcements);
     });
 
     await t.step("the hotbar vanish toggle on survival travels to the proxy as a staff action", async () => {

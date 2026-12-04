@@ -1,13 +1,15 @@
 import { Endpoints, PlayerCommands, REPORT_TICKET_ID, reportAlert } from "../lib/contract";
+import { TOPOLOGY_NAMES, type ServerRole } from "../lib/state";
 import { defineScenario, type ScenarioContext } from "./framework";
 import { linkedOwnerBot, ownerSession, passOptionalReplayStep } from "./support";
 
 const REPORT_ALERT_TIMEOUT_MS = 15_000;
+const PAPER_CORE_ROLES: readonly ServerRole[] = ["standalone", "remote-paper"];
 
 export const report = defineScenario({
   name: "report",
   description: "a player files a report through the GUI, online staff get the in-game report alert, and the ticket is visible through the panel API",
-  topologies: ["standalone", "network", "remote"],
+  topologies: TOPOLOGY_NAMES,
   async run(t: ScenarioContext) {
     await t.step("the owner has a panel session", async () => ownerSession(t));
     const staff = await t.step("a linked staff member is online", async () => linkedOwnerBot(t));
@@ -40,6 +42,10 @@ export const report = defineScenario({
       const alert = await staff.awaitMessage(reportAlert(reporter.username, target.username), REPORT_ALERT_TIMEOUT_MS, staffSince).catch(() => null);
       t.evidence("staff chat", staff.messagesSince(staffSince).map((entry) => entry.text));
       t.check("the staff member sees the new report", alert !== null);
+      const core = t.env.server(t.env.state.coreServer);
+      if (alert !== null && PAPER_CORE_ROLES.includes(core.role)) {
+        t.check(`the alert names the server by its config.yml server.name ${core.name}`, alert.text.includes(` on ${core.name}`), alert.text);
+      }
     });
 
     await t.step("the ticket is visible through the panel API", async () => {

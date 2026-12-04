@@ -9,6 +9,7 @@ const IMPORT_TIMEOUT_MS = 600_000;
 const RESTART_TIMEOUT_MS = 420_000;
 const POLL_MS = 1000;
 const PREVIEW_IDLE_TIMEOUT_MS = 60_000;
+const IMPORTED_BAN_KICK_TIMEOUT_MS = 30_000;
 
 async function previewWhenIdle(t: ScenarioContext): Promise<void> {
   const answers = new RegExp(`${ImportMessages.previewReady.source}|${ImportMessages.busyHere.source}`);
@@ -51,6 +52,7 @@ async function verifyFirstImport(t: ScenarioContext, seed: LiteBansSeed): Promis
   t.check("an expired ban is not pardoned", expired.count === 1 && !/PARDON/i.test(expired.text), expired);
   t.check("a lifted mute is pardoned", lifted.count === 1 && /PARDON/i.test(lifted.text), lifted);
   t.check("non-ASCII text survived", lifted.text.includes(seed.lifted.reason), lifted);
+  t.check("the removal reason survived", lifted.text.includes(seed.lifted.removalReason), lifted);
   t.check("the scoped ban was left out", scoped.count === 0, scoped);
   t.check("old IP history is kept", jsonField(await latestImportStatus(t), "ipHistoryKeptBefore") !== undefined);
   await expectJoinRefused(t, seed.banned.name);
@@ -141,12 +143,15 @@ export const litebansImport = defineScenario({
     );
 
     await t.step(
-      "a second run starts at once and widens without duplicates",
+      "a second run starts at once, widens without duplicates, and kicks the online player it bans",
       async () => {
+        const online = await t.bot(seed.scoped.name);
         const id = await startImport(t, "widen standard");
         const job = await awaitImportEnded(t, id, IMPORT_TIMEOUT_MS);
         t.check("the second import completed", jsonString(job, "status") === "completed", job);
         t.check("the scoped ban arrived", (await punishmentOf(t, seed.scoped.uuid, seed.scoped.banId)).count === 1);
+        t.evidence("kick", await online.awaitDisconnect(IMPORTED_BAN_KICK_TIMEOUT_MS));
+        await expectJoinRefused(t, seed.scoped.name);
         t.check("the first ban is not duplicated", (await punishmentOf(t, seed.banned.uuid, seed.banned.banId)).count === 1);
         t.check("standard ended the kept history", jsonField(await latestImportStatus(t), "ipHistoryKeptBefore") === undefined);
       },

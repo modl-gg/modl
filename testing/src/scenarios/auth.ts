@@ -24,7 +24,7 @@ const RESTART_TIMEOUT_MS = 420_000;
 const RATE_LIMITED_STEP_TIMEOUT_MS = 240_000;
 
 function ownerClient(t: ScenarioContext): SignInClient {
-  return new SignInClient(t.instance.http);
+  return t.instance.ownerSignIn();
 }
 
 function freshClient(t: ScenarioContext): { session: HttpSession; client: SignInClient } {
@@ -33,10 +33,22 @@ function freshClient(t: ScenarioContext): { session: HttpSession; client: SignIn
 }
 
 async function ensureOwnerPassword(t: ScenarioContext, owner: SignInClient): Promise<void> {
-  const set = await owner.setPassword(HARNESS_OWNER_PASSWORD);
-  if (set.status === HttpStatus.ok) return;
-  const changed = await owner.setPassword(HARNESS_OWNER_PASSWORD, HARNESS_OWNER_PASSWORD);
-  t.check("the owner has the harness password", changed.status === HttpStatus.ok, { set: set.status, changed: changed.status, code: apiErrorCode(changed) });
+  const security = await owner.request(Endpoints.security);
+  t.require(security.status === HttpStatus.ok, `the account security answered ${security.status}`);
+  const currentPassword = jsonField(security.json, "hasPassword") === true ? HARNESS_OWNER_PASSWORD : undefined;
+  const set = await owner.setPassword(HARNESS_OWNER_PASSWORD, currentPassword);
+  t.check("the owner has the harness password", set.status === HttpStatus.ok, { status: set.status, code: apiErrorCode(set), replacedPassword: currentPassword !== undefined });
+}
+
+async function removeOwnerPasskeys(t: ScenarioContext, owner: SignInClient): Promise<void> {
+  const listed = await owner.request(Endpoints.passkeys);
+  t.require(listed.status === HttpStatus.ok, `the passkey list answered ${listed.status}`);
+  for (const credential of jsonArray(listed.json, "credentials")) {
+    const id = jsonString(credential, "id");
+    t.require(id !== null, "a listed passkey has no id");
+    const removed = await owner.request(Endpoints.passkey(id), "DELETE");
+    t.check("an earlier passkey of the owner is removed", removed.status === HttpStatus.ok, outcome(removed));
+  }
 }
 
 async function restoreDefaults(t: ScenarioContext, device: TotpDevice | null): Promise<void> {
@@ -177,6 +189,15 @@ export const secondFactorRequired = defineScenario({
     const owner = ownerClient(t);
     let device: TotpDevice | null = null;
     try {
+      await t.step("the owner starts without a second factor", async () => {
+        await removeOwnerPasskeys(t, owner);
+        const security = await owner.request(Endpoints.security);
+        t.require(jsonField(security.json, "totpEnabled") !== true,
+          "the owner already has an authenticator app the harness did not enrol; turn it off in the panel first");
+        t.check("the owner has no second factor", security.status === HttpStatus.ok && jsonField(security.json, "passkeyCount") === 0,
+          outcome(security));
+      });
+
       await t.step("requiring two-factor authentication without one is refused", async () => {
         const refused = await owner.updateSettings(SignInMethods.emailCode, true);
         t.check("409 OWNER_SECOND_FACTOR_REQUIRED", refused.status === HttpStatus.conflict

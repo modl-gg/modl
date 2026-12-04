@@ -15,11 +15,16 @@ import { settings } from "./settings";
 import {
   clearState,
   entryGamePort,
+  instanceCredentials,
   isMinecraftKind,
+  keepInstanceCredentials,
+  keptInstanceCredentials,
+  NO_INSTANCE_CREDENTIALS,
   readState,
   saveState,
   TOPOLOGY_NAMES,
   type EnvironmentState,
+  type InstanceCredentials,
   type ServerState,
   type TopologyName,
   type UpOptions,
@@ -47,6 +52,7 @@ function buildState(
   pluginJar: string,
   serverJar: string | null,
   reuse: EnvironmentState | null,
+  credentials: InstanceCredentials,
 ): EnvironmentState {
   const topology = definition.name;
   const servers = Object.fromEntries(
@@ -87,10 +93,7 @@ function buildState(
       noticeServer: definition.roles.notices,
       ownerEmail: options.presetAdminEmail ?? settings().ownerEmail,
       presetAdmin: options.presetAdminEmail !== null,
-      cookies: reuse?.instance.cookies ?? {},
-      sessionKey: reuse?.instance.sessionKey ?? null,
-      apiKey: reuse?.instance.apiKey ?? null,
-      lastLoginCodeAt: reuse?.instance.lastLoginCodeAt ?? null,
+      ...instanceCredentials(credentials),
     },
     memberDetection: reuse?.memberDetection ?? [],
     connectPending: true,
@@ -141,6 +144,7 @@ export async function up(options: UpOptions, logger: Logger): Promise<UpReport> 
     removePath(topologyRuntimeDir(options.topology, options.line));
   }
   const reuse = options.fresh || otherLine ? null : existing;
+  const credentials = reuse?.instance ?? (options.fresh ? null : keptInstanceCredentials(options.topology, options.line)) ?? NO_INSTANCE_CREDENTIALS;
   const docker = await dockerAvailability();
   if (!docker.ok) throw new Error(`Docker is not reachable: ${docker.error}`);
   const busy = await busyPorts(await portsNotHeldByThisEnvironment(definition, options));
@@ -148,7 +152,7 @@ export async function up(options: UpOptions, logger: Logger): Promise<UpReport> 
   await ensureArtifacts(definition.artifacts(options), logger);
   await lineOf(options).paper.prepare(logger);
   const { plugin: pluginJar, server: serverJar } = await productJars(definition, options, logger);
-  const state = buildState(definition, options, pluginJar, serverJar, reuse);
+  const state = buildState(definition, options, pluginJar, serverJar, reuse, credentials);
   const context: PrepareContext = { state, resources: await loadPluginResources(pluginJar), artifactPath, logger };
   await definition.prepare(context);
   writeText(state.composeFile, definition.compose(context));
@@ -243,6 +247,7 @@ export async function down(options: { keepData: boolean }, logger: Logger): Prom
   }
   const scope = topologiesInScope(state);
   for (const topology of scope) await forceRemoveProject(projectName(topology), { keepVolumes: options.keepData });
+  if (state && options.keepData) keepInstanceCredentials(state);
   clearState();
   removePath(MARKS_FILE);
   if (!options.keepData) removePath(RUNTIME_DIR);

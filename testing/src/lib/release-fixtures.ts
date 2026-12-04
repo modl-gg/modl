@@ -44,18 +44,22 @@ const FAILS_ONLY_ON_AN_EXISTING_INSTANCE = [
 ].join("\n");
 
 export function releaseVersion(name: ReleaseName): string {
-  const base = productVersion();
-  const [major, minor, patch] = base.split(/[.-]/, 3).map(Number);
-  if (major === undefined || minor === undefined || patch === undefined) throw new Error(`modl.version ${base} is not MAJOR.MINOR.PATCH`);
+  const product = productVersion();
+  const [major, minor, patch] = product.split(/[.-]/, 3).map(Number);
+  if (major === undefined || minor === undefined || patch === undefined) throw new Error(`modl.version ${product} is not MAJOR.MINOR.PATCH`);
   switch (name) {
     case "base":
-      return base;
+      return `${major}.${minor}.${patch}`;
     case "patch":
     case "broken":
       return `${major}.${minor}.${patch + 1}`;
     case "minor":
       return `${major}.${minor + 1}.0`;
   }
+}
+
+export function installedProductVersion(updateFixture: boolean): string {
+  return updateFixture ? releaseVersion("base") : productVersion();
 }
 
 export function releaseLine(name: ReleaseName): string {
@@ -88,7 +92,7 @@ function publicKeyDer(privateKey: KeyObject): Buffer {
 
 async function fixtureInputs(publicKey: Buffer): Promise<string> {
   const jars = await Promise.all([sha256OfFile(requirePluginJar()), sha256OfFile(requireServerJar())]);
-  return [productVersion(), publicKey.toString("base64"), ...jars].join("\n");
+  return [productVersion(), ...RELEASE_NAMES.map((name) => releaseVersion(name)), publicKey.toString("base64"), ...jars].join("\n");
 }
 
 async function buildRelease(name: ReleaseName, logger: Logger): Promise<void> {

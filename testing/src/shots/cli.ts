@@ -148,7 +148,6 @@ async function run(args: readonly string[], logger: Logger): Promise<number> {
 async function flows(args: readonly string[], logger: Logger): Promise<number> {
   const only = flagValue(args, "--only");
   const outDir = join(REPORTS_DIR, "flows", new Date().toISOString().replace(/[:.]/g, "-"));
-  mkdirSync(outDir, { recursive: true });
   const backend = await ShotsBackend.open(logger, datasetPort());
   try {
     const dataset = await ensureDataset(backend, logger, { rebuild: false });

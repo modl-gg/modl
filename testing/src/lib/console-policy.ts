@@ -40,7 +40,6 @@ export interface ConsoleProblem {
   trace: string[];
 }
 
-const SECTION_SIGN = "\u00a7";
 const CONSOLE_TIMESTAMP = /^\s*(?:\[\d{2}:\d{2}:\d{2} [A-Z]+\]:?|\d{2}:\d{2}:\d{2} \[[A-Z]+\]) /;
 const MODL_TAG = new RegExp(`${CONSOLE_TIMESTAMP.source}\\[(?:modl|gg\\.modl\\.[\\w.$]+)\\]:? `);
 
@@ -48,16 +47,28 @@ export function isModlEntry(entry: ConsoleEntry): boolean {
   return MODL_TAG.test(entry.lines[0] ?? "");
 }
 
+const LEGACY_LOGIN_PROFILE = /com\.mojang\.authlib\.GameProfile@.*?\] \(\/[^)]*\)/;
+
 const SERVER_KICK_LOG = new RegExp(
-  `${CONSOLE_TIMESTAMP.source}(?:\\S+ lost connection: |Disconnecting .+: |\\[connected player\\] .+ has disconnected: |\\[\\S+\\] disconnected with: )`,
+  `${CONSOLE_TIMESTAMP.source}(?:(?:${LEGACY_LOGIN_PROFILE.source}|\\S+) lost connection: |Disconnecting .+: |\\[connected player\\] .+ has disconnected: |\\[\\S+\\] disconnected with: )`,
 );
 
 function isServerKickLog(entry: ConsoleEntry): boolean {
   return !isModlEntry(entry) && SERVER_KICK_LOG.test(entry.lines[0] ?? "");
 }
 
+const UNTRANSLATED_COLOR_CODE = /(?<![\w=?&/%.:-])&[0-9a-fk-orx](?=[\p{L}\d\s[({&])/iu;
+
+export type RawFormattingKind = "section-sign" | "ampersand-code";
+
+export function rawFormattingKind(entry: ConsoleEntry): RawFormattingKind | null {
+  if (entry.sectionSign && !isServerKickLog(entry)) return "section-sign";
+  if (isModlEntry(entry) && UNTRANSLATED_COLOR_CODE.test(entryText(entry))) return "ampersand-code";
+  return null;
+}
+
 export function hasRawFormatting(entry: ConsoleEntry): boolean {
-  return entryText(entry).includes(SECTION_SIGN) && !isServerKickLog(entry);
+  return rawFormattingKind(entry) !== null;
 }
 
 function isProblem(entry: ConsoleEntry): boolean {
@@ -130,6 +141,7 @@ export const EXPECTED_MODL_LINES: readonly PatternRule[] = [
   { id: "storage-old-copies-not-removed", pattern: ConsolePatterns.storageOldCopiesNotRemoved },
   { id: "storage-panel-choice-kept", pattern: ConsolePatterns.storagePanelChoiceKept },
   { id: "storage-versioning-unknown", pattern: ConsolePatterns.storageVersioningUnknown },
+  { id: "storage-not-owned", pattern: ConsolePatterns.storageNotOwned },
   { id: "setup-code", pattern: ConsolePatterns.setupCode },
   { id: "setup-code-file", pattern: new RegExp(`${ConsolePatterns.setupCodeFile.source}|${ConsolePatterns.setupConfigFallback.source}`) },
   { id: "api-key-generated", pattern: /API key generated\. View it in Panel > Settings > General > Minecraft servers\./ },
@@ -150,7 +162,8 @@ export const EXPECTED_MODL_LINES: readonly PatternRule[] = [
   { id: "nightly-backup-failed", pattern: /The nightly database backup to \S+ failed: / },
   { id: "nightly-backup-made-room", pattern: /Disk space is low: removed \d+ older nightly backup\(s\) in \S+ to make room for the new one/ },
   { id: "server-start-failed", pattern: /The modl server failed to start: .+ \(details in \S+\)/ },
-  { id: "backend-connected", pattern: /Connected to the modl server at \S+/ },
+  { id: "backend-connected", pattern: ConsolePatterns.backendLinkRestored },
+  { id: "backend-link-lost", pattern: ConsolePatterns.backendLinkLost },
   { id: "member-mode-detected", pattern: ConsolePatterns.memberModeDetected },
   { id: "notice-separator", pattern: StartupFailurePatterns.separator },
   { id: "config-rejected", pattern: CONFIG_REJECTED },
@@ -173,7 +186,8 @@ export const EXPECTED_MODL_LINES: readonly PatternRule[] = [
     pattern: /Refused a panel live-update connection from \S+\. The panel URL is \S+: open the panel there, or change the Panel URL in Panel > Settings > General > Panel\./,
   },
   { id: "panel-stop-timeout", pattern: /The built-in panel did not stop within \d+ seconds\./ },
-  { id: "unreadable-local-config", pattern: /Ignoring \S+ because it could not be read: |Could not read the locale from config\.yml, using \S+: |Unknown locale \S+, using en_US|locale in config\.yml must be a locale name; using \S+\./ },
+  { id: "unreadable-local-config", pattern: /Ignoring \S+ because it could not be read: |Could not read the locale from config\.yml, using \S+: |Unknown locale \S+, using en_US|locale in config\.yml must be a locale name; using \S+\.|server\.name in config\.yml must be a server name; using .+\./ },
+  { id: "locale-config-fallback", pattern: new RegExp(`${ConsolePatterns.dateFormatFallback.source}|${ConsolePatterns.timezoneFallback.source}`) },
   { id: "remote-url-override", pattern: /remote\.url overridden to \S+ \(via / },
   { id: "plain-http-notice", pattern: ConsolePatterns.plainHttpNotice },
   { id: "player-addresses-not-forwarded", pattern: ConsolePatterns.playerAddressesNotForwarded },
@@ -193,6 +207,7 @@ export const EXPECTED_MODL_LINES: readonly PatternRule[] = [
         ConsolePatterns.memberWebsocketBlocked,
         ConsolePatterns.memberKeyRevoked,
         ConsolePatterns.memberSessionReplaced,
+        ConsolePatterns.memberServerNameMismatch,
         ProxyCommandMessages.disabledNotice,
       ]
         .map((pattern) => pattern.source)
@@ -231,7 +246,7 @@ export const EXPECTED_MODL_LINES: readonly PatternRule[] = [
         /Usage: \/modl import <source>, then |Found here: [a-z, ]+\. Supported: |No data of a supported plugin was found here\. Supported: |\S+ is not a supported source\. Supported: /.source,
         ImportMessages.previewCounts.source,
         `${IMPORT_SOURCE} has (?:no players or punishments to import\\.|too many players for one import)`,
-        /Not imported: \d+ punishments without a player account\.|\d+ IP-wide and \d+ server-scoped punishments\. widen: |\d+ IP history entries \(about \d+ MB\) are older than \d+ days\. keep: |An earlier import keeps old IP history\.|Back up modl first\. Imported records stay |To start, run within 60 seconds: |Nothing is left to import with these choices\.|Finish the modl setup in the panel first\.|An earlier import's kept IP history is still being released\.|Uploaded files are being moved to another storage\.|An import check or import is already running here\.|An import started on .+ is running\. See |Run \/modl import [a-z]+ first, then confirm within 60 seconds\./.source,
+        /Not imported: punishments without a player account \(\d+\)\.|IP-wide punishments: \d+, server-scoped: \d+\. widen: |IP history retention \(days\): \d+\. Older entries: \d+ \(about \d+ MB\)\. keep: |An earlier import keeps old IP history\.|Back up modl first\. Imported records stay |To start, run within 60 seconds: |Nothing is left to import with these choices\.|Finish the modl setup in the panel first\.|An earlier import's kept IP history is still being released\.|Uploaded files are being moved to another storage\.|An import check or import is already running here\.|An import started on .+ is running\. See |Run \/modl import [a-z]+ first, then confirm within 60 seconds\./.source,
       ].join("|"),
     ),
   },
@@ -239,8 +254,8 @@ export const EXPECTED_MODL_LINES: readonly PatternRule[] = [
     id: "plugin-import-run",
     pattern: new RegExp(
       [
-        `${IMPORT_SOURCE} import (?:started \\(|completed(?: with problems)?: |started from .+ with \\S+ and \\S+\\.)|Reading ${IMPORT_SOURCE}: \\d+ of \\d+ players\\.`,
-        /Sending the export to modl\.|modl (?:received the export and is importing it|is receiving the export)\.|The export is waiting to be sent\.|Importing: \d+ of \d+ players, \d+ skipped\.|No import (?:has run yet|is running)\.|Stopping the import\.|Records that were already imported stay\.|The modl server no longer knows this import\./.source,
+        `${IMPORT_SOURCE} import (?:started \\(|completed(?: with problems)?\\. Players imported: |started from .+ with \\S+ and \\S+\\.)|Reading ${IMPORT_SOURCE}: players \\d+ of \\d+\\.`,
+        /Sending the export to modl\.|modl (?:received the export and is importing it|is receiving the export)\.|The export is waiting to be sent\.|Importing: players \d+ of \d+, skipped: \d+\.|No import (?:has run yet|is running)\.|Stopping the import\.|Records that were already imported stay\.|The modl server no longer knows this import\./.source,
       ].join("|"),
     ),
   },
@@ -270,7 +285,7 @@ export const EXPECTED_MODL_LINES: readonly PatternRule[] = [
   {
     id: "network-staff-actions",
     pattern:
-      /\[network\] (?:Running \/\S+ for .+ console$|Refused \/\S+ from .+ console: only modl commands run on the proxy\.|Refused a staff action from .+: \S+ is on .+\. Name the server key or server-name after this server's name in the proxy config\.|.+ is not a server name in the proxy config \(known: [^)]*\); staff hotbar actions from it are refused until the names match\.)/m,
+      /\[network\] (?:Running \/\S+ for .+ console$|Refused \/\S+ from .+ console: (?:only modl commands run on the proxy|this command does not run for another server's console)\.|Refused a staff action from .+: \S+ is on .+\. Name the server key or server-name after this server's name in the proxy config\.|.+ is not a server name in the proxy config \(known: [^)]*\); staff hotbar actions from it are refused until the names match\.)/m,
   },
   {
     id: "anticheat-operations",
@@ -278,6 +293,19 @@ export const EXPECTED_MODL_LINES: readonly PatternRule[] = [
   },
   { id: "anticheat-ticket-failures", pattern: ConsolePatterns.anticheatTicketFailed },
   { id: "replay-delivery-failures", pattern: ConsolePatterns.replayNotDelivered },
+  {
+    id: "staff-mode-custody",
+    pattern: new RegExp(
+      [
+        ConsolePatterns.staffCustodySetAside,
+        ConsolePatterns.staffModeRefused,
+        ConsolePatterns.staffModeSaveUnfinished,
+        ConsolePatterns.staffModeReturnsSkipped,
+      ]
+        .map((pattern) => pattern.source)
+        .join("|"),
+    ),
+  },
   {
     id: "backend-server-operations",
     pattern: /Hooked into \S+|Forwarded \/\S+ to the proxy\.|Auto-report triggered for |Dispatching command: |Executed \d+ stat-wipe command\(s\) for /,
@@ -289,6 +317,7 @@ export const EXPECTED_MODL_LINES: readonly PatternRule[] = [
     pattern: new RegExp(
       [
         ConsolePatterns.realtimeHandshakeTimeout,
+        ConsolePatterns.realtimeEnded,
         ConsolePatterns.commandTaskRefused,
         ConsolePatterns.syncRefreshFailed,
         ConsolePatterns.moderationReconcilerStopTimeout,
@@ -307,6 +336,7 @@ export const EXPECTED_MODL_LINES: readonly PatternRule[] = [
       /modl is now self-hosted\. \S+ was converted to |This is a fresh instance: data from your former modl\.gg panel is not loaded\.|Set remote\.url to the address of your new panel and remote\.api-key to a server key from /,
   },
   { id: "config-options-added", pattern: /\[config\] Added \d+ new option\(s\) to / },
+  { id: "config-file-rejected", pattern: ConsolePatterns.configFileRejected },
   { id: "legacy-config-migration", pattern: /Removed migrated GUI sections from config\.yml|Migrated (?:punish GUI config|report_gui) from config\.yml to / },
   { id: "server-log-summary", pattern: /\d+ warnings\/errors, see \S+/ },
   { id: "signed-velocity-standalone", pattern: /\[SignedVelocity\] Using standalone SignedVelocity plugin/ },
@@ -348,9 +378,8 @@ export function auditConsole(server: string, entries: readonly ConsoleEntry[], l
     const excerpt = entry.lines.slice(0, 4).join("\n");
     const noise = noiseRule(leaks, text);
     if (noise) audit.noise.push({ server, ts: entry.ts, rule: noise, text: excerpt });
-    if (hasRawFormatting(entry)) {
-      audit.rawFormatting.push({ server, ts: entry.ts, text: excerpt });
-    }
+    const rawFormatting = rawFormattingKind(entry);
+    if (rawFormatting) audit.rawFormatting.push({ server, ts: entry.ts, rule: rawFormatting, text: excerpt });
     if (!isModlEntry(entry)) {
       const nag = SERVER_NAGS_ABOUT_MODL.find((rule) => rule.pattern.test(text));
       if (nag) audit.serverNags.push({ server, ts: entry.ts, rule: nag.id, text: excerpt });

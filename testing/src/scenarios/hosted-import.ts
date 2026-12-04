@@ -243,6 +243,7 @@ async function checkFinished(t: ScenarioContext, client: HostedImportClient, see
   const printed = HostedImportMessages.finished.exec(line.text)?.slice(1).map(Number);
   const { players, punishments, tickets, files } = seed.expected;
   t.check("the console counts are exact", JSON.stringify(printed) === JSON.stringify([players, punishments, tickets, files]), line.text);
+  t.check("a count of one is in the singular", !/\b1 (?:players|punishments|tickets|files)\b/.test(line.text), line.text);
   t.check("the start was printed", (await log.find(HostedImportMessages.started, running.since)).length === 1);
   t.check("the import never paused", (await log.find(HostedImportMessages.paused, running.since)).length === 0);
   const wizard = await t.instance.setupWizard();

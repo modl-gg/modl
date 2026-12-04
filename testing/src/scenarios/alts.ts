@@ -1,6 +1,7 @@
 import { randomInt } from "node:crypto";
 import { ConsoleCommands, Endpoints } from "../lib/contract";
 import { HttpStatus } from "../lib/http";
+import { TOPOLOGY_NAMES } from "../lib/state";
 import { offlineUuid } from "../lib/util";
 import { defineScenario, type ScenarioContext } from "./framework";
 
@@ -38,7 +39,7 @@ async function loginThroughApi(t: ScenarioContext, player: string, ip: string): 
 export const alts = defineScenario({
   name: "alts",
   description: "accounts sharing a public address are listed as alts by /alts, accounts sharing a private address are not",
-  topologies: ["standalone", "network", "remote"],
+  topologies: TOPOLOGY_NAMES,
   async run(t: ScenarioContext) {
     const first = t.playerName("AltA");
     const second = t.playerName("AltB");

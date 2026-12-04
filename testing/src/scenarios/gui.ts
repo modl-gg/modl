@@ -1,5 +1,5 @@
 import type { TestBot, WindowSlot, WindowView } from "../lib/bots/bot";
-import { frozeBroadcast, HotbarItems, PlayerCommands, StaffMessages } from "../lib/contract";
+import { frozeBroadcast, HotbarItems, PlayerCommands, PunishmentActionButtons, StaffMessages } from "../lib/contract";
 import { defineScenario, type ScenarioContext } from "./framework";
 import { sleep } from "../lib/util";
 import { awaitHotbarSlot, linkedOwnerBot, passOptionalReplayStep } from "./support";
@@ -119,6 +119,23 @@ export const gui = defineScenario({
       await owner.useHotbarSlot((await awaitHotbarSlot(t, owner, HotbarItems.freezeTarget)).slot);
       await target.awaitMessage(StaffMessages.unfrozen, 10_000, releaseSince);
       await owner.runCommand(PlayerCommands.staffMode, { expect: StaffMessages.staffModeDisabled, timeoutMs: 8000 });
+    });
+
+    await t.step("the Modify button under a punishment issued in game opens the modify menu", async () => {
+      const owner = await linkedOwnerBot(t);
+      const since = owner.lastSeq;
+      owner.chat(PlayerCommands.mute(target.username, "gui action buttons"));
+      const buttons = await owner.awaitMessage(PunishmentActionButtons.modifyCommand, 10_000, since);
+      const command = PunishmentActionButtons.modifyCommand.exec(buttons.json)?.[1];
+      t.require(command, "the punishment action buttons carry no Modify command");
+      const clickSince = owner.lastSeq;
+      const view = await owner.openWindow(command).catch((error: unknown) => {
+        t.evidence("Modify button replies", { command, replies: owner.messagesSince(clickSince).map((message) => message.text) });
+        throw error;
+      });
+      t.evidence("Modify button", { command, menu: summarize(view) });
+      t.check("the Modify button opens the modify menu", PunishmentActionButtons.modifyMenuTitle.test(view.title));
+      owner.closeWindow();
     });
   },
 });

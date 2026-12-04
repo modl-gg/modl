@@ -29,6 +29,11 @@ export const BOT_DAEMON_FILE = join(RUNTIME_DIR, "botd.json");
 export const BOT_DAEMON_LOG = join(RUNTIME_DIR, "botd.log");
 export const BOT_DAEMON_SPAWN_LOCK = join(RUNTIME_DIR, "botd.lock");
 export const LITEBANS_FIXTURE_JAR = join(HARNESS_ROOT, "fixtures", "litebans", "build", "libs", "litebans-fixture.jar");
+export const LITEBANS_FIXTURE_SOURCES = [
+  join(HARNESS_ROOT, "fixtures", "litebans", "src"),
+  join(HARNESS_ROOT, "fixtures", "litebans", "build.gradle.kts"),
+  join(HARNESS_ROOT, "..", "minecraft", "core", "src", "test", "resources", "gg", "modl", "minecraft", "core", "imports", "litebans", "schema.sql"),
+];
 export const DIST_DIR = join(REPO_ROOT, "dist");
 export const GRADLE_WRAPPER = join(REPO_ROOT, "gradlew");
 export const ROOT_GRADLE_PROPERTIES = join(REPO_ROOT, "gradle.properties");
@@ -37,6 +42,10 @@ export const ROOT_COMPOSE_BUILD_FILE = join(REPO_ROOT, "docker-compose.build.yml
 
 export function topologyRuntimeDir(topology: string, line: string): string {
   return join(RUNTIME_DIR, topology, line);
+}
+
+export function keptCredentialsFile(topology: string, line: string): string {
+  return join(topologyRuntimeDir(topology, line), "kept-credentials.json");
 }
 
 export function activeReleaseDir(topology: string, line: string): string {

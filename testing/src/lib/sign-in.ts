@@ -50,14 +50,24 @@ export interface SignInSettings {
   version: number;
 }
 
+export type SessionRenewal = (send: () => Promise<HttpResult>) => Promise<HttpResult>;
+
+const sendOnce: SessionRenewal = async (send) => send();
+
 export class SignInClient {
   private readonly session: HttpSession;
+  private readonly renewal: SessionRenewal;
 
-  constructor(session: HttpSession) {
+  constructor(session: HttpSession, renewal: SessionRenewal = sendOnce) {
     this.session = session;
+    this.renewal = renewal;
   }
 
   async request(path: string, method: "GET" | "POST" | "PUT" | "DELETE" = "GET", json?: unknown): Promise<HttpResult> {
+    return this.renewal(async () => this.requestWithinRateLimit(path, method, json));
+  }
+
+  private async requestWithinRateLimit(path: string, method: "GET" | "POST" | "PUT" | "DELETE", json: unknown): Promise<HttpResult> {
     const send = async () => this.session.request(path, json === undefined ? { method } : { method, json });
     const result = await send();
     if (result.status !== HttpStatus.tooManyRequests || apiErrorCode(result) !== SignInErrors.rateLimited) return result;

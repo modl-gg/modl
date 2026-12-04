@@ -1,14 +1,15 @@
 import { existsSync, mkdirSync, readdirSync, renameSync } from "node:fs";
 import { join } from "node:path";
-import { readYamlValue } from "../lib/config-files";
-import { ConsolePatterns, PACKETEVENTS_REQUIRED_REFUSAL, PlayerCommands, StartupFailurePatterns } from "../lib/contract";
+import { patchYamlFile, readYamlValue } from "../lib/config-files";
+import { auditConsole, type ConsoleFinding } from "../lib/console-policy";
+import { ConsoleCommands, ConsolePatterns, PACKETEVENTS_REQUIRED_REFUSAL, PlayerCommands, StartupFailurePatterns } from "../lib/contract";
 import { runDocker } from "../lib/docker";
 import { PANEL_JAVA_VERSION } from "../lib/java-runtime";
 import { requestedJava } from "../lib/lines";
 import type { LogLine, LogMark } from "../lib/logs";
 import { CONTAINER_PORTS } from "../lib/topologies/compose";
 import { EMBEDDED_PORT } from "../lib/topologies/modl-config";
-import { connectionFile, patchConnection } from "../lib/topologies/server-files";
+import { connectionFile, modlConfigFile, patchConnection } from "../lib/topologies/server-files";
 import { randomSecret } from "../lib/util";
 import { defineScenario, type ScenarioContext } from "./framework";
 import { expectJoinRefused, memberNames, serverReloads } from "./support";
@@ -42,6 +43,11 @@ async function expectNoLine(t: ScenarioContext, server: string, name: string, pa
   t.check(name, lines.length === 0, lines.map((line) => line.text));
 }
 
+async function expectCommandsWhileNotRunning(t: ScenarioContext, server: string): Promise<void> {
+  await t.consoleExpect(ConsoleCommands.modlStatus, StartupFailurePatterns.statusWithoutBackend, { server });
+  await t.consoleExpect(ConsoleCommands.ban(t.playerName("Down"), "not running"), StartupFailurePatterns.commandRefusal, { server });
+}
+
 async function withRestore(t: ScenarioContext, restoreStep: string, restore: () => Promise<void>, body: () => Promise<void>): Promise<void> {
   try {
     await body();
@@ -61,7 +67,7 @@ function movePacketEvents(serverDir: string, from: string, to: string): string[]
 
 export const missingPacketEvents = defineScenario({
   name: "missing-packetevents",
-  description: "Paper without PacketEvents keeps modl loaded but failed closed: the console repeats what to install, players are refused with a message naming PacketEvents, and modl recovers once it is installed",
+  description: "Paper without PacketEvents keeps modl loaded but failed closed: the console repeats what to install, players are refused with a message naming PacketEvents, its commands refuse while /modl status still reports, and modl recovers once it is installed",
   topologies: ["standalone"],
   async run(t: ScenarioContext) {
     const server = t.coreServer;
@@ -90,6 +96,7 @@ export const missingPacketEvents = defineScenario({
             await awaitLine(t, server, ConsolePatterns.packetEventsRemedy, since);
             const refusal = await expectJoinRefused(t, t.playerName("NoPE"), 20_000);
             t.expectMatch("the refusal names the PacketEvents version modl needs", refusal, PACKETEVENTS_REQUIRED_REFUSAL);
+            await expectCommandsWhileNotRunning(t, server);
             await expectNoLine(t, server, "modl did not boot", ConsolePatterns.pluginBooted, since);
           },
           { timeoutMs: RECONFIGURE_TIMEOUT_MS, allowConsoleErrors: true },
@@ -101,7 +108,7 @@ export const missingPacketEvents = defineScenario({
 
 export const panelPortInUse = defineScenario({
   name: "panel-port-in-use",
-  description: "an embedded.port equal to the game port, or bound by another process, disables modl with a clear message instead of a stack trace",
+  description: "an embedded.port equal to the game port, or bound by another process, disables modl with a clear message instead of a stack trace, and its commands refuse while /modl status still reports",
   topologies: ["standalone"],
   async run(t: ScenarioContext) {
     const server = t.coreServer;
@@ -121,6 +128,7 @@ export const panelPortInUse = defineScenario({
             const since = await startWithoutReadiness(t, server);
             const notice = await awaitLine(t, server, ConsolePatterns.panelPortIsGamePort, since);
             t.expectMatch("the message names the port", notice.text, new RegExp(`embedded\\.port is ${CONTAINER_PORTS.game}\\b`));
+            await expectCommandsWhileNotRunning(t, server);
             await expectNoLine(t, server, "modl did not boot", ConsolePatterns.pluginBooted, since);
           },
           { timeoutMs: RECONFIGURE_TIMEOUT_MS, allowConsoleErrors: true },
@@ -237,6 +245,17 @@ async function wrongRemoteKey(t: ScenarioContext): Promise<void> {
         },
         { timeoutMs: RECONFIGURE_TIMEOUT_MS, allowConsoleErrors: true },
       );
+      await t.step(
+        `${server} connects once remote.api-key is right again, without a restart`,
+        async () => {
+          const since = await t.env.log(server).mark();
+          patchConnection(dir, { "remote.api-key": apiKey });
+          await awaitLine(t, server, ConsolePatterns.pluginBooted, since);
+          const player = await t.bot(t.playerName("KeyOk"));
+          t.check("a player joins with the corrected key", player.connected);
+        },
+        { timeoutMs: RECONFIGURE_TIMEOUT_MS, allowConsoleErrors: true },
+      );
     },
   );
 }
@@ -250,9 +269,71 @@ export const wrongMemberApiKey = defineScenario({
 
 export const wrongRemoteApiKey = defineScenario({
   name: "wrong-remote-key",
-  description: "a remote-mode server with a wrong remote.api-key says the API key was rejected and which setting to fix, refuses logins, and recovers once fixed",
+  description:
+    "a remote-mode server with a wrong remote.api-key says the API key was rejected and which setting to fix, refuses logins, and connects without a restart once the key in connection.yml is fixed",
   topologies: ["remote"],
   run: wrongRemoteKey,
+});
+
+const INVALID_DATE_FORMAT = "not a format";
+const UNKNOWN_TIMEZONE = "Mars/Base";
+const INVALID_DATE_SETTINGS: Readonly<Record<string, string>> = {
+  "locale_config.date_format": INVALID_DATE_FORMAT,
+  "locale_config.timezone": UNKNOWN_TIMEZONE,
+};
+
+const DATE_SETTING_FALLBACKS = [ConsolePatterns.dateFormatFallback, ConsolePatterns.timezoneFallback] as const;
+
+function restoreYamlValues(file: string, saved: ReadonlyMap<string, unknown>): void {
+  const patches: Record<string, unknown> = {};
+  const absent: string[] = [];
+  for (const [key, value] of saved) {
+    if (value === undefined) absent.push(key);
+    else patches[key] = value;
+  }
+  patchYamlFile(file, patches, "", absent);
+}
+
+function isDateSettingFallback(finding: ConsoleFinding): boolean {
+  return DATE_SETTING_FALLBACKS.some((pattern) => pattern.test(finding.text));
+}
+
+export const invalidDateSettings = defineScenario({
+  name: "invalid-date-settings",
+  description:
+    "an invalid locale_config.date_format and an unknown locale_config.timezone each print one allowlisted warning naming the fallback, and modl starts with the defaults",
+  topologies: ["standalone", "remote"],
+  async run(t: ScenarioContext) {
+    const server = t.coreServer;
+    const file = modlConfigFile(t.env.server(server).dataDir);
+    const saved = new Map(Object.keys(INVALID_DATE_SETTINGS).map((key): [string, unknown] => [key, readYamlValue(file, key)]));
+    await withRestore(
+      t,
+      "the locale_config date settings are restored",
+      async () => {
+        restoreYamlValues(file, saved);
+        t.evidence("restart", await t.restart(server));
+      },
+      async () => {
+        await t.step(
+          `${server} starts with date_format '${INVALID_DATE_FORMAT}' and timezone '${UNKNOWN_TIMEZONE}'`,
+          async () => {
+            patchYamlFile(file, INVALID_DATE_SETTINGS);
+            const since = await t.env.log(server).mark();
+            t.evidence("restart", await t.restart(server));
+            for (const pattern of DATE_SETTING_FALLBACKS) {
+              const lines = await t.env.log(server).find(pattern, since);
+              t.check(`one warning matches ${pattern.toString()}`, lines.length === 1, lines.map((line) => line.text));
+            }
+            const audit = auditConsole(server, await t.env.entries(server, since), await t.env.leakIndex());
+            t.check("both warnings are expected modl lines", audit.expectedModl.filter(isDateSettingFallback).length === DATE_SETTING_FALLBACKS.length, audit.expectedModl);
+            t.check("no date setting warning is an unexpected modl line", !audit.unexpectedModl.some(isDateSettingFallback), audit.unexpectedModl);
+          },
+          { timeoutMs: RECONFIGURE_TIMEOUT_MS },
+        );
+      },
+    );
+  },
 });
 
 export const embeddedNeedsJava21 = defineScenario({

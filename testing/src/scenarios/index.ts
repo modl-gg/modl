@@ -10,10 +10,12 @@ import { alts } from "./alts";
 import { passwordLogin, passwordRestart, passwordStaff, secondFactorRequired, setupPasswordClaim, totpLogin } from "./auth";
 import { banKick } from "./ban-kick";
 import { cloudflareTunnel } from "./cloudflare-tunnel";
+import { commandErrors } from "./command-errors";
 import { consoleAllowlist } from "./console-allowlist";
 import { databaseMove } from "./database-move";
 import { embeddedDownload, embeddedDropIn, embeddedTamperedArchive } from "./embedded-archive";
 import { notApplicableReason, runScenario, type Scenario, type ScenarioReport } from "./framework";
+import { freezeSurvivesRejoin } from "./freeze-survives-rejoin";
 import { gui } from "./gui";
 import { hostedImport } from "./hosted-import";
 import { litebansImport } from "./litebans-import";
@@ -29,14 +31,16 @@ import {
   vanillaImport,
 } from "./plugin-import";
 import { muteChat } from "./mute-chat";
-import { embeddedNeedsJava21, missingPacketEvents, panelPortInUse, wrongMemberApiKey, wrongRemoteApiKey } from "./negative";
+import { embeddedNeedsJava21, invalidDateSettings, missingPacketEvents, panelPortInUse, wrongMemberApiKey, wrongRemoteApiKey } from "./negative";
 import { memberKeyScope } from "./member-key-scope";
 import { memberReloadResyncsFreeze } from "./member-reload-resyncs-freeze";
 import { networkMembers } from "./network-members";
 import { noBridgePort } from "./no-bridge-port";
+import { offlineWarning } from "./offline-warning";
 import { panelLinkLogin } from "./panel-link-login";
 import { crashRecovery, restartPersistence } from "./persistence";
 import { reloadTwice } from "./reload-twice";
+import { remoteBackendOutage } from "./remote-backend-outage";
 import { remoteLateBackend } from "./remote-late-backend";
 import { replay } from "./replay";
 import { replayLoad } from "./replay-load";
@@ -65,15 +69,19 @@ export const SCENARIOS: readonly Scenario[] = [
   muteChat,
   gui,
   report,
+  commandErrors,
   aiChatReport,
   alts,
   replay,
   replayLoad,
   networkMembers,
   memberReloadResyncsFreeze,
+  freezeSurvivesRejoin,
+  offlineWarning,
   memberKeyScope,
   noBridgePort,
   remoteLateBackend,
+  remoteBackendOutage,
   litebansImport,
   advancedbanImport,
   libertybansImport,
@@ -108,6 +116,7 @@ export const SCENARIOS: readonly Scenario[] = [
   panelPortInUse,
   wrongMemberApiKey,
   wrongRemoteApiKey,
+  invalidDateSettings,
   embeddedNeedsJava21,
 ];
 

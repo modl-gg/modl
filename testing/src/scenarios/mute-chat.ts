@@ -1,5 +1,6 @@
-import { ConsoleCommands, PARDON_SUCCESS, PlayerNotices, punishmentIssued } from "../lib/contract";
+import { ConsoleCommands, PARDON_SUCCESS, PlayerNotices, publicPunishmentNotice, punishmentIssued } from "../lib/contract";
 import type { TestBot } from "../lib/bots/bot";
+import { TOPOLOGY_NAMES } from "../lib/state";
 import { defineScenario, type ScenarioContext } from "./framework";
 
 async function observerSees(t: ScenarioContext, speaker: TestBot, observer: TestBot, marker: string): Promise<boolean> {
@@ -12,7 +13,7 @@ async function observerSees(t: ScenarioContext, speaker: TestBot, observer: Test
 export const muteChat = defineScenario({
   name: "mute-chat",
   description: "a console mute blocks the target's chat in realtime; unmute restores it",
-  topologies: ["standalone", "network", "remote"],
+  topologies: TOPOLOGY_NAMES,
   async run(t: ScenarioContext) {
     const targetName = t.playerName("Mute");
     const target = await t.step("the target joins", async () => t.bot(targetName));
@@ -24,10 +25,14 @@ export const muteChat = defineScenario({
 
     await t.step("a console mute is applied and the online target is told at once", async () => {
       const targetSince = target.lastSeq;
+      const observerSince = observer.lastSeq;
       await t.consoleExpect(ConsoleCommands.mute(targetName, "harness e2e mute"), punishmentIssued("mute", targetName));
       const notice = await target.awaitMessage(PlayerNotices.muted, 10_000, targetSince).catch(() => null);
       t.evidence("target chat", target.messagesSince(targetSince).map((message) => message.text));
       t.check("the target gets the mute notice without chatting", notice !== null);
+      const announcement = await observer.awaitMessage(publicPunishmentNotice(targetName, "muted"), 10_000, observerSince).catch(() => null);
+      t.evidence("observer chat", observer.messagesSince(observerSince).map((message) => message.text));
+      t.check("every online player sees the public mute announcement", announcement !== null);
     });
 
     await t.step("the muted player's chat is blocked", async () => {
