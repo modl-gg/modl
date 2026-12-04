@@ -61,6 +61,12 @@ final class SpigotReplays implements ReplayService, Listener {
             return PublicMethods.withoutParameters(type, "isHardcore").stream().findFirst();
         }
     };
+    private static final ClassValue<Optional<Method>> LEVEL_KEY = new ClassValue<Optional<Method>>() {
+        @Override
+        protected Optional<Method> computeValue(Class<?> type) {
+            return PublicMethods.withoutParameters(type, "getKey").stream().findFirst();
+        }
+    };
 
     private volatile FeatureSettings settings;
     private final FeatureScheduler scheduler;
@@ -262,7 +268,7 @@ final class SpigotReplays implements ReplayService, Listener {
 
     private static RecordingPlacement placement(Player player) {
         World world = player.getWorld();
-        return new RecordingPlacement(worldKey(world), world.getName(), PacketEvents.getAPI().getPlayerManager().getUser(player),
+        return new RecordingPlacement(worldKey(world), levelName(world), PacketEvents.getAPI().getPlayerManager().getUser(player),
                 player.getEntityId());
     }
 
@@ -344,6 +350,17 @@ final class SpigotReplays implements ReplayService, Listener {
             return Boolean.TRUE.equals(value);
         } catch (ReflectiveOperationException | RuntimeException e) {
             return false;
+        }
+    }
+
+    static String levelName(World world) {
+        Optional<Method> probe = LEVEL_KEY.get(world.getClass());
+        if (!probe.isPresent()) return worldKey(world);
+        try {
+            Object key = probe.get().invoke(world);
+            return key == null ? worldKey(world) : key.toString();
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            return worldKey(world);
         }
     }
 

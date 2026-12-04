@@ -50,7 +50,7 @@ final class PathTracker extends ForwardingVisitor {
 
     private void includeCurrent() {
         started = true;
-        if (model.getSegment() < 0) return;
+        if (!model.targetPlaced()) return;
         ModelEntity self = model.targetEntity();
         visited.computeIfAbsent(model.getSegment(), ignored -> new HashSet<>())
                 .add(BlockPositions.chunkKey(model.getSegment(), Fixed.blockOf(self.getX()) >> 4, Fixed.blockOf(self.getZ()) >> 4));

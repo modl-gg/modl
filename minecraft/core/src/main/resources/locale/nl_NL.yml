@@ -68,6 +68,37 @@ messages:
   report_close: "&cSluiten"
   report_close_lore: []
   report_details_prompt: "Voer aanvullende details in voor je rapport tegen {player}:"
+  report_click_hint: "&eKlik om te rapporteren"
+  report_info_title: "&eSnelle rapporten"
+  report_info_lore:
+    - "&7/chatreport <speler>"
+    - "&7/hackreport <speler> [details]"
+  # Categorieën van het rapportmenu, gekozen met "category" in report_gui.yml; "name" is ook de reden van het rapport
+  report_categories:
+    chat_abuse:
+      name: "Chatmisbruik"
+      description: "&7Chat van lage kwaliteit, spam of ongepast taalgebruik"
+    anti_social:
+      name: "Asociaal gedrag"
+      description: "&7Intimidatie, bedreigingen of pesten"
+    username_or_skin:
+      name: "Ongepaste naam/skin"
+      description: "&7Aanstootgevende gebruikersnaam of skin"
+    cheating:
+      name: "Valsspelen"
+      description: "&7Hacken of oneerlijke modificaties gebruiken"
+    game_rule_violation:
+      name: "Overtreding van spelregels"
+      description: "&7Overtreden van de spelregels van de server"
+    exploits:
+      name: "Exploits"
+      description: "&7Misbruik van bugs of exploits"
+    stats_boosting:
+      name: "Statistieken opkrikken"
+      description: "&7Statistieken kunstmatig opdrijven"
+    other:
+      name: "Overig"
+      description: "&7Elke andere regelovertreding"
   # Tickettypes getoond als {type} in ticketberichten: "name" staat aan het begin van een zin, "inline" midden in een zin
   ticket_types:
     report:
@@ -399,6 +430,7 @@ print:
 
   punishment_detail:
     not_found: "&cStraf #{id} niet gevonden."
+    load_failed: "&cKan de straf niet laden: {error}"
     header: " "
     type: "&eType: &f{type}"
     player: "&eSpeler: &f{player}"
@@ -452,6 +484,9 @@ print:
   reports:
     header: ""
     entry: "&6{ordinal}. &e#{id} {date} ({status}&e) &f{type} &edoor {reporter}"
+    open_header: ""
+    open_entry: "&6{ordinal}. &e#{id} {date} &f{type} &etegen &f{player} &edoor {reporter}"
+    error: "&cRapporten konden niet worden geladen: {error}"
     entry_content: " &f{content}"
     status_open: "Open"
     status_closed: "Gesloten"
@@ -676,7 +711,7 @@ menus:
     lore:
       - "&7Gerapporteerd door &a{reporter} &7({type})"
       - "&f "
-      - "{content}"
+      - "&f{content}"
       - "&f "
       - "&eLinksklik om speler te inspecteren"
       - "&eRechtsklik om rapport af te wijzen"
@@ -732,7 +767,7 @@ menus:
     lore:
       - "&c{reported}&7 gerapporteerd door &a{reporter} &7({type})"
       - "&f "
-      - "{content}"
+      - "&f{content}"
       - "&f "
       - "&eLinksklik om speler te inspecteren"
       - "&eRechtsklik om rapport af te wijzen"
@@ -743,13 +778,13 @@ menus:
     lore:
       - "&7{title}"
       - "&f "
-      - "{content}"
+      - "&f{content}"
   link_report_item_unselected:
     title: "&e{date} {id}"
     lore:
       - "&7Gerapporteerd door &a{reporter} &7({type})"
       - "&f "
-      - "{content}"
+      - "&f{content}"
       - "&f "
       - "&eKlik om te selecteren"
   link_report_item_selected:
@@ -757,7 +792,7 @@ menus:
     lore:
       - "&7Gerapporteerd door &a{reporter} &7({type})"
       - "&f "
-      - "{content}"
+      - "&f{content}"
       - "&f "
       - "&eKlik om te deselecteren"
 
@@ -885,8 +920,6 @@ menus:
       name: "&6Informatie"
       username: "&7Gebruikersnaam: &f{username}"
       role: "&7Rol: &f{role}"
-      role_admin: "Super Admin"
-      role_staff: "Personeelslid"
       permissions_header: "&7Rechten:"
       permission_modify_settings: "&a  ✓ &7Instellingen wijzigen"
       permission_manage_staff: "&a  ✓ &7Personeel beheren"
@@ -915,8 +948,6 @@ menus:
     gameplay_offender_level: "&fGameplay-overtredersniveau: {status}"
     no_permission_lore:
       - "&cGeen toestemming"
-    type_not_found: "&cStraftype niet gevonden"
-    ordinal: "&7Ordinaal: {ordinal}"
 
   # Menu voor strafernst. {state} is menus.common.enabled of menus.common.disabled
   punish_severity:
@@ -994,6 +1025,7 @@ menus:
     permission_count: "&7Rechten: &f{count}"
     click_to_edit: "&eKlik om rechten te bewerken"
     cannot_edit_own: "&cJe kunt je eigen rol niet bewerken."
+    cannot_edit_rank: "&cJe kunt geen rol op of boven je eigen rang bewerken."
 
   role_permissions:
     apply_changes: "&aWijzigingen toepassen"
@@ -1004,10 +1036,10 @@ menus:
       - "&7Je hebt geen toestemming"
       - "&7om rolrechten te bewerken"
     auto_granted: "&8Automatisch toegekend via bovenliggend recht"
+    not_grantable: "&8Je hebt dit recht zelf niet"
     nothing_to_save: "&7Geen wijzigingen om op te slaan."
     saving: "&eRechten voor {role} worden opgeslagen..."
     saved: "&aRechten opgeslagen."
-    save_failed: "&cOpslaan mislukt: {error}"
 
   link_reports:
     apply: "&aSelectie toepassen"
@@ -1206,6 +1238,7 @@ staff_chat:
   feature_disabled: "&cPersoneelschat is niet ingeschakeld op deze server."
   already_normal: "&cJe bent al in lokale chatmodus."
   mode_lost: "&cJe kunt de personeelschat niet meer gebruiken en bent terug in de lokale chat. Je bericht is niet verzonden."
+  local_message: "&f<{player}&f> {message}"
 
 chat_management:
   chat_toggled_on: "&7&o[{staff}: chat ingeschakeld]"
@@ -1276,10 +1309,7 @@ freeze:
 intercept_chat:
   enabled: "&aNetwerk chat interceptie ingeschakeld"
   disabled: "&aNetwerk chat interceptie uitgeschakeld"
-  format: "&8[G-{server}] &e{player}&f: {message}"
-
-intercept:
-  message: "&8[Interceptie] &f{player}: &7{message}"
+  format: "&8[Interceptie] [{server}] &f{player}: &7{message}"
 
 chat_logs:
   header: ""
@@ -1331,7 +1361,6 @@ replay:
   not_available: "&cReplay-opname is niet beschikbaar op deze server."
   status_recording: "&a{player} wordt opgenomen ({origin}) sinds {duration}"
   status_not_recording: "&c{player} wordt niet opgenomen"
-  no_server_connected: "&cEr is geen server verbonden om een replay op te nemen."
   no_active_recording: "&cGeen actieve opname voor {player}"
   capturing: "&aReplay wordt opgenomen en geüpload voor {player}..."
   capture_success: "&aReplay opgenomen voor {player}"
@@ -1376,19 +1405,19 @@ import:
   confirm_first: "Voer eerst /modl import {source_id} uit en bevestig binnen 60 seconden."
   choices_required: "Beide keuzes zijn verplicht: /modl import {source_id} confirm <widen|skip> <keep|standard>"
   preview:
-    counts: "{source} heeft {bans} bans, {mutes} mutes, {warnings} waarschuwingen, {kicks} kicks en {notes} notities voor {players} spelers."
-    not_imported: "Niet geïmporteerd: {without_account} straffen zonder spelersaccount."
-    scoped: "{ip_wide} IP-brede en {server_scoped} servergebonden straffen. widen: ze gelden voor het account op elke server, en IP-bans blokkeren ook de alt-accounts ervan. skip: ze worden weggelaten."
-    ip_history: "{old_entries} IP-geschiedenisregels (ongeveer {old_megabytes} MB) zijn ouder dan {days} dagen. keep: de geïmporteerde IP-geschiedenis blijft. standard: IP-geschiedenis ouder dan {days} dagen wordt verwijderd."
+    counts: "Gegevens in {source}: bans {bans}, mutes {mutes}, waarschuwingen {warnings}, kicks {kicks}, notities {notes}, spelers {players}."
+    not_imported: "Niet geïmporteerd: straffen zonder spelersaccount ({without_account})."
+    scoped: "IP-brede straffen: {ip_wide}, servergebonden: {server_scoped}. widen: ze gelden voor het account op elke server, en IP-bans blokkeren ook de alt-accounts ervan. skip: ze worden weggelaten."
+    ip_history: "Bewaartermijn IP-geschiedenis (dagen): {days}. Oudere regels: {old_entries} (ongeveer {old_megabytes} MB). keep: de geïmporteerde IP-geschiedenis blijft. standard: oudere IP-geschiedenis wordt verwijderd."
     ip_history_kept: "Een eerdere import bewaart oude IP-geschiedenis. standard beëindigt dat en verwijdert die."
     backup: "Maak eerst een back-up van modl. Geïmporteerde gegevens blijven bij annuleren, en opnieuw importeren voegt alleen toe."
     confirm: "Voer om te starten binnen 60 seconden uit: /modl import {source_id} confirm <widen|skip> <keep|standard>"
   started: "Import uit {source} gestart ({scoped_choice}, {history_choice})."
-  exporting: "{source} lezen: {processed} van {total} spelers."
+  exporting: "{source} lezen: spelers {processed} van {total}."
   uploading: "De export wordt naar modl gestuurd."
   processing_started: "modl heeft de export ontvangen en importeert deze."
-  completed: "Import uit {source} voltooid: {processed} spelers geïmporteerd, {skipped} overgeslagen, {not_imported} straffen weggelaten."
-  completed_partly: "Import uit {source} voltooid met problemen: {processed} spelers geïmporteerd, {failed} onleesbaar, {skipped} overgeslagen, {not_imported} straffen weggelaten. Los dit op en voer opnieuw uit."
+  completed: "Import uit {source} voltooid. Spelers geïmporteerd: {processed}, overgeslagen: {skipped}. Weggelaten straffen: {not_imported}."
+  completed_partly: "Import uit {source} voltooid met problemen. Spelers geïmporteerd: {processed}, onleesbaar: {failed}, overgeslagen: {skipped}. Weggelaten straffen: {not_imported}. Los dit op en voer opnieuw uit."
   cancelling: "De import wordt gestopt."
   cancel_keeps_imported: "Al geïmporteerde gegevens blijven bewaard."
   nothing_to_cancel: "Er loopt geen import."
@@ -1402,10 +1431,10 @@ import:
   request_failed: "Het importverzoek is mislukt: {error}"
   status:
     none: "Er is nog geen import uitgevoerd."
-    building_json: "{source} lezen: {processed} van {total} spelers."
+    building_json: "{source} lezen: spelers {processed} van {total}."
     uploading_json: "De export wacht op verzending."
     receiving_file: "modl ontvangt de export."
-    processing_data: "Importeren: {processed} van {total} spelers, {skipped} overgeslagen."
+    processing_data: "Importeren: spelers {processed} van {total}, overgeslagen: {skipped}."
     details: "Import uit {source} gestart vanaf {server} ({address}) met {scoped_choice} en {history_choice}."
   ended:
     cancelled: "De import is geannuleerd."
@@ -1426,9 +1455,9 @@ server_features:
       teleported: "&aGeteleporteerd naar &f{player}&f."
       target_offline: "&cHet doelwit is niet meer online."
     custody:
-      not_saved: "&cPersoneelsmodus is niet gestart omdat je spullen niet veilig konden worden opgeslagen. Je houdt alles. Zet personeelsmodus uit en vraag de servereigenaar de console te controleren."
-      kept_changing: "&cPersoneelsmodus is niet gestart omdat je inventaris bleef veranderen. Je houdt alles. Zet personeelsmodus uit, blijf stilstaan en probeer het opnieuw."
-      unresolved: "&cPersoneelsmodus is niet gestart omdat een eerdere opslag van je spullen niet is afgerond. Vraag de servereigenaar de console te controleren en verbind daarna opnieuw."
+      not_saved: "&cPersoneelsmodus is uitgezet omdat je spullen niet veilig konden worden opgeslagen. Je houdt alles. Vraag de servereigenaar de console te controleren."
+      kept_changing: "&cPersoneelsmodus is uitgezet omdat je inventaris bleef veranderen. Je houdt alles. Blijf stilstaan en probeer het opnieuw."
+      unresolved: "&cPersoneelsmodus is uitgezet omdat een eerdere opslag van je spullen niet is afgerond. Vraag de servereigenaar de console te controleren en verbind daarna opnieuw."
       held: "&cJe spullen konden nog niet worden teruggegeven. modl bewaart ze veilig en je items blijven vergrendeld tot ze terug zijn. Vraag de servereigenaar de console te controleren."
       record_missing: "&cmodl heeft geen opgeslagen spullen van je personeelsmodus-sessie gevonden. Vraag de servereigenaar de console te controleren."
     unknown_player: "Onbekend"
@@ -1448,7 +1477,6 @@ server_features:
   freeze:
     frozen: "&c&lJe bent bevroren door een personeelslid. Verbreek de verbinding niet."
     unfrozen: "&aJe bent niet meer bevroren."
-    chat: "&b[Bevroren] &e{player}&f: {message}"
     no_commands: "&cJe kunt geen commando's gebruiken terwijl je bevroren bent."
   command:
     modlserver:
@@ -1463,7 +1491,8 @@ server_features:
       usage: "Gebruik: &a/proxycmd &f<commando>"
       not_connected: "&cNiet verbonden met de proxy. Controleer de verbindingsinstellingen in connection.yml."
       sent: "&aNaar de proxy gestuurd: {command}"
-      refused: "&cDe proxy voert alleen modl-commando's uit; {command} is geweigerd."
+      refused: "&cDe proxy heeft {command} geweigerd. /proxycmd voert alleen modl-commando's uit, behalve die de eigen console van de proxy nodig hebben."
+      forwarded: "&e{command} is naar de proxy gestuurd; het antwoord verschijnt in de console van deze server."
       disabled: "&c/proxycmd is uitgeschakeld voor de sleutel van deze server. De eigenaar kan het toestaan in Panel > Instellingen > Algemeen > Minecraft-servers; voer het commando tot die tijd uit in de proxyconsole."
       no_answer: "&cDe proxy antwoordde niet op tijd."
       rate_limited: "&cTe veel proxyopdrachten op dit moment; probeer het zo opnieuw."

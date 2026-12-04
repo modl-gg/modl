@@ -30,16 +30,30 @@ public final class PluginConfiguration {
     private PluginConfiguration() {
     }
 
-    public static String configuredLocale(Path dataDirectory, PluginLogger logger) {
-        return readLocaleFromConfig(RuntimeConfigSource.load(dataDirectory, logger).root(), logger);
+    public static String configuredLocale(RuntimeConfigSource config, PluginLogger logger) {
+        return readLocaleFromConfig(config.root(), logger);
     }
 
     public static String defaultServerName() {
         return packagedText(PackagedConfig.section(SERVER).get(SERVER_NAME), SERVER + "." + SERVER_NAME);
     }
 
+    public static String configuredServerName(Path dataDirectory, PluginLogger logger) {
+        return readServerNameFromConfig(RuntimeConfigSource.readOrEmpty(dataDirectory).root(), logger);
+    }
+
+    static String readServerNameFromConfig(Map<String, Object> config, PluginLogger logger) {
+        String shipped = defaultServerName();
+        Object server = config.get(SERVER);
+        Object configured = server instanceof Map ? ((Map<?, ?>) server).get(SERVER_NAME) : null;
+        if (configured == null) return shipped;
+        if (configured instanceof String && !((String) configured).trim().isEmpty()) return ((String) configured).trim();
+        logger.warning(SERVER + "." + SERVER_NAME + " in config.yml must be a server name; using " + shipped + ".");
+        return shipped;
+    }
+
     public static boolean updateChecksEnabled(Path dataDirectory, PluginLogger logger) {
-        return loadUpdateCheckerConfig(RuntimeConfigSource.load(dataDirectory, logger).root(), logger).enabled;
+        return loadUpdateCheckerConfig(RuntimeConfigSource.readOrEmpty(dataDirectory).root(), logger).enabled;
     }
 
     static String readLocaleFromConfig(Map<String, Object> config, PluginLogger logger) {
@@ -111,12 +125,8 @@ public final class PluginConfiguration {
                 if (commands != null) {
                     for (Map.Entry<String, Object> entry : commands.entrySet()) {
                         Object rawValue = entry.getValue();
-                        if (rawValue == null || String.valueOf(rawValue).trim().isEmpty()) {
-                            logger.warning("Command '" + entry.getKey() + "' has a blank alias in config and will be disabled.");
-                            aliases.put(entry.getKey(), "");
-                        } else {
-                            aliases.put(entry.getKey(), String.valueOf(rawValue));
-                        }
+                        boolean disabled = rawValue == null || String.valueOf(rawValue).trim().isEmpty();
+                        aliases.put(entry.getKey(), disabled ? "" : String.valueOf(rawValue));
                     }
                 }
             }

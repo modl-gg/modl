@@ -6,7 +6,7 @@ import gg.modl.minecraft.api.Punishment;
 import gg.modl.minecraft.api.PunishmentIds;
 import gg.modl.minecraft.api.http.ModlHttpClient;
 import gg.modl.minecraft.api.http.request.AddPunishmentEvidenceRequest;
-import gg.modl.minecraft.api.http.response.PunishmentDetailResponse;
+import gg.modl.minecraft.api.http.response.PunishmentDetailResponse.PunishmentDetail;
 import gg.modl.minecraft.core.HttpClientHolder;
 import gg.modl.minecraft.core.Platform;
 import gg.modl.minecraft.core.cache.Cache;
@@ -15,6 +15,7 @@ import gg.modl.minecraft.core.impl.menus.inspect.ModifyPunishmentMenu;
 import gg.modl.minecraft.core.impl.menus.util.InspectContext;
 import gg.modl.minecraft.core.impl.menus.util.StaffViewer;
 import gg.modl.minecraft.core.locale.LocaleManager;
+import gg.modl.minecraft.core.punishment.PunishmentDetailLookup;
 import gg.modl.minecraft.core.staff.action.AuthorizedStaff;
 import gg.modl.minecraft.core.staff.action.StaffRequirements;
 import gg.modl.minecraft.core.util.ApiFailures;
@@ -67,13 +68,13 @@ public class PunishmentActionCommand {
     private void openModifyMenu(CommandActor actor, String punishmentId) {
         ModlHttpClient httpClient = httpClientHolder.getClient();
 
-        httpClient.getPunishmentDetail(punishmentId).<Void>thenCompose(response -> {
-            PunishmentDetailResponse.PunishmentDetail detail = response.getPunishment();
-            if (!response.isSuccess() || detail == null) {
+        PunishmentDetailLookup.find(httpClient, punishmentId).<Void>thenCompose(found -> {
+            if (!found.isPresent()) {
                 actor.reply(localeManager.getMessage("print.punishment_detail.not_found", mapOf("id", punishmentId)));
                 return CompletableFuture.<Void>completedFuture(null);
             }
 
+            PunishmentDetail detail = found.get();
             UUID playerUuid = UUID.fromString(detail.getPlayerUuid());
             return httpClient.getPlayerProfile(playerUuid).thenAccept(profileResponse -> {
                 if (profileResponse.getStatus() != 200) {
@@ -82,10 +83,8 @@ public class PunishmentActionCommand {
                 }
                 displayModifyMenu(actor, InspectContext.of(profileResponse), detail.toPunishment());
             });
-        }).exceptionally(throwable -> {
-            actor.reply(localeManager.getMessage("api_errors.panel_unavailable"));
-            return null;
-        });
+        }).exceptionally(throwable ->
+                CommandUtil.handleException(actor, throwable, localeManager, PunishmentDetailLookup.LOAD_FAILED_KEY));
     }
 
     private void displayModifyMenu(CommandActor actor, InspectContext target, Punishment punishment) {

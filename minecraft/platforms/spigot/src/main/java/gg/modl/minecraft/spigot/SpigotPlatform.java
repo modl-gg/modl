@@ -4,7 +4,9 @@ import dev.simplix.cirrus.player.CirrusPlayerWrapper;
 import dev.simplix.cirrus.spigot.wrapper.SpigotPlayerWrapper;
 import gg.modl.minecraft.api.AbstractPlayer;
 import gg.modl.minecraft.core.Platform;
+import gg.modl.minecraft.core.PlatformMessaging;
 import gg.modl.minecraft.core.StaffAudience;
+import gg.modl.minecraft.core.command.NetworkConsoleRun;
 import gg.modl.minecraft.core.command.error.CommandErrorCatalog;
 import gg.modl.minecraft.core.connection.ProxyForwarding;
 import org.jspecify.annotations.Nullable;
@@ -63,7 +65,17 @@ public class SpigotPlatform implements Platform {
 
     @Override
     public void broadcast(String string) {
-        runOnMainThread(() -> Bukkit.broadcastMessage(Colors.get(string)));
+        String message = Colors.get(string);
+        runOnMainThread(() -> {
+            Bukkit.getOnlinePlayers().forEach(player -> player.sendMessage(message));
+            Bukkit.getConsoleSender().sendMessage(message);
+        });
+    }
+
+    @Override
+    public void clearChat(int lines) {
+        String blank = PlatformMessaging.blankLines(lines);
+        runOnMainThread(() -> Bukkit.getOnlinePlayers().forEach(player -> player.sendMessage(blank)));
     }
 
     @Override
@@ -139,8 +151,8 @@ public class SpigotPlatform implements Platform {
 
     @Override
     @SuppressWarnings("unchecked")
-    public CommandActor networkConsoleActor(Lamp<? extends CommandActor> lamp) {
-        return new SpigotConsoleActor((Lamp<BukkitCommandActor>) lamp);
+    public CommandActor networkConsoleActor(Lamp<? extends CommandActor> lamp, NetworkConsoleRun run) {
+        return new SpigotConsoleActor((Lamp<BukkitCommandActor>) lamp, run);
     }
 
     @Override
@@ -150,7 +162,7 @@ public class SpigotPlatform implements Platform {
     }
 
     private BukkitLampConfig<BukkitCommandActor> createLampConfig() {
-        return BukkitLampConfig.<BukkitCommandActor>builder(plugin).build();
+        return BukkitLampConfig.<BukkitCommandActor>builder(plugin).disableBrigadier().build();
     }
 
     @Override

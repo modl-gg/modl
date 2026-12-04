@@ -33,6 +33,7 @@ import static gg.modl.minecraft.core.util.Java8Collections.listOf;
 import static gg.modl.minecraft.core.util.Java8Collections.mapOf;
 
 class NotificationService {
+    static final String WARNING_TYPE = "PLAYER_WARNING";
     private static final String GAMEPLAY_REPORT_TYPE = "player";
     private static final int MAX_HOVER_TEXT_LENGTH = 200;
     private static final long NOTIFICATION_INITIAL_DELAY_MS = 2000, NOTIFICATION_INTER_DELAY_MS = 1500;
@@ -153,12 +154,18 @@ class NotificationService {
             return false;
         }
 
-        deliver(playerUuid, notification.getMessage(), notification.getData());
+        deliver(playerUuid, notification.getType(), notification.getMessage(), notification.getData());
         if (debugMode) logger.info("Delivered notification " + notification.getId() + " to " + player.getName());
         return true;
     }
 
-    private void deliver(UUID playerUuid, String message, @Nullable Map<String, Object> data) {
+    private void deliver(UUID playerUuid, @Nullable String type, String message, @Nullable Map<String, Object> data) {
+        if (WARNING_TYPE.equals(type) && data != null) {
+            String text = localeManager.getMessageWithPlayerText("warn.player_message",
+                    mapOf("issuer", extractString(data, "issuer")), mapOf("reason", extractString(data, "reason")));
+            platform.runOnMainThread(() -> platform.sendMessage(playerUuid, text));
+            return;
+        }
         String ticketUrl = data == null ? null : playerTicketUrl(data);
         if (data != null && ticketUrl != null) {
             String json = buildClickableTicketJson(message, ticketUrl, extractString(data, "ticketId"));
@@ -219,7 +226,7 @@ class NotificationService {
                     finalizePendingNotificationDelivery(playerUuid, deliveredIds, expiredIds);
                     return;
                 }
-                deliver(playerUuid, pending.getMessage(), pending.getData());
+                deliver(playerUuid, pending.getType(), pending.getMessage(), pending.getData());
                 deliveredIds.add(pending.getId());
                 if (debugMode) logger.info("Delivered pending notification " + pending.getId() + " to " + playerUuid);
             }

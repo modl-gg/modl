@@ -152,7 +152,7 @@ public final class MenuItems {
 
         for (String word : words) {
             if (wordCount >= wordsPerLine) {
-                lines.add(COLOR_WHITE + currentLine.toString().trim());
+                lines.add(currentLine.toString().trim());
                 currentLine = new StringBuilder();
                 wordCount = 0;
             }
@@ -160,7 +160,7 @@ public final class MenuItems {
             wordCount++;
         }
 
-        if (currentLine.length() > 0) lines.add(COLOR_WHITE + currentLine.toString().trim());
+        if (currentLine.length() > 0) lines.add(currentLine.toString().trim());
 
         return lines;
     }

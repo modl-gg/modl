@@ -23,11 +23,14 @@ import revxrsal.commands.velocity.actor.VelocityCommandActor;
 
 import java.io.File;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.RETURNS_SELF;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockingDetails;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -78,6 +81,32 @@ class VelocityLampWiringTest {
         dispatcher.execute("probe find Nobody", source);
 
         assertEquals(Component.text("Player not found.", NamedTextColor.RED), sent());
+    }
+
+    @Test
+    void anArgumentBrigadierCannotReadStillReachesTheCommand() throws CommandSyntaxException {
+        dispatcher.execute("probe find #Vel!Target", source);
+
+        assertEquals(Component.text("Player not found.", NamedTextColor.RED), sent());
+    }
+
+    @Test
+    void aMissingArgumentIsAnsweredByLampInsteadOfBrigadier() {
+        assertDoesNotThrow(() -> dispatcher.execute("probe find", source));
+
+        assertTrue(answered());
+    }
+
+    @Test
+    void anUnknownSubcommandIsAnsweredByLampInsteadOfBrigadier() {
+        assertDoesNotThrow(() -> dispatcher.execute("probe nope", source));
+
+        assertTrue(answered());
+    }
+
+    private boolean answered() {
+        return mockingDetails(source).getInvocations().stream()
+                .anyMatch(invocation -> "sendMessage".equals(invocation.getMethod().getName()));
     }
 
     private Component sent() {

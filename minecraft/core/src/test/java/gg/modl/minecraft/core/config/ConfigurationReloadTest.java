@@ -5,10 +5,15 @@ import gg.modl.minecraft.core.impl.commands.staff.ModlReloadCommand;
 import gg.modl.minecraft.core.staff.action.StaffRequirement;
 import gg.modl.minecraft.core.staff.action.StaffRequirements;
 import gg.modl.minecraft.core.support.MapLocaleManager;
+import gg.modl.minecraft.core.support.RecordingPluginLogger;
+import gg.modl.minecraft.core.support.TempConfigs;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import revxrsal.commands.annotation.list.AnnotationList;
 import revxrsal.commands.command.CommandActor;
 
+import java.io.IOException;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
@@ -20,6 +25,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
 class ConfigurationReloadTest {
@@ -57,6 +63,19 @@ class ConfigurationReloadTest {
         }).reload(replies::add).join();
 
         assertEquals(List.of("Reloading...", "Error reloading: bad yaml"), replies);
+        verify(cache, never()).clearPunishmentTypes();
+    }
+
+    @Test
+    void aBrokenMenuFileIsReportedWithItsNameAndPlace(@TempDir Path dataFolder) throws IOException {
+        ConfigManager configs = new ConfigManager(dataFolder, new RecordingPluginLogger());
+        TempConfigs.write(dataFolder.resolve("report_gui.yml"), "1:", "  enabled: true", "  : [broken");
+
+        new ConfigurationReload(Runnable::run, locale, cache, configs::reloadAll).reload(replies::add).join();
+
+        assertEquals("Reloading...", replies.get(0));
+        assertTrue(replies.get(1).matches("Error reloading: report_gui\\.yml: not valid YAML at line 3, column \\d+ \\(.+\\)"),
+                replies.get(1));
     }
 
     @Test

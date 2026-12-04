@@ -6,6 +6,8 @@ import gg.modl.minecraft.features.config.ServerFeaturesConfig;
 import gg.modl.minecraft.core.util.PluginLogger;
 import lombok.RequiredArgsConstructor;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -19,6 +21,10 @@ public class StatWipeHandler {
     private final ServerFeaturesConfig config;
     private final FeaturePlayerProvider playerProvider;
     private final StatWipeLedger ledger = new StatWipeLedger();
+
+    public List<String> commands() {
+        return Collections.unmodifiableList(new ArrayList<>(config.getStatWipeCommands()));
+    }
 
     public boolean execute(String username, UUID uuid, String punishmentId) {
         if (!PlayerNames.isValid(username)) {

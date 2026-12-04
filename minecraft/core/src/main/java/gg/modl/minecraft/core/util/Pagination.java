@@ -1,6 +1,7 @@
 package gg.modl.minecraft.core.util;
 
 import lombok.Value;
+import org.jspecify.annotations.Nullable;
 
 import java.util.List;
 
@@ -28,13 +29,13 @@ public final class Pagination {
         return paginate(entries == null ? 0 : entries.size(), perPage, page);
     }
 
-    public static int parsePrintFlags(String flags) {
+    public static int parsePrintFlags(@Nullable String flags) {
         if (flags == null || flags.isEmpty()) return 0;
         String[] parts = flags.trim().split("\\s+");
         boolean printMode = false;
         int page = 1;
         for (String part : parts) {
-            if (part.equalsIgnoreCase("-p") || part.equalsIgnoreCase("print")) printMode = true;
+            if (isPrintFlag(part)) printMode = true;
             else {
                 try {
                     page = Math.max(1, Integer.parseInt(part));
@@ -42,6 +43,10 @@ public final class Pagination {
             }
         }
         return printMode ? page : 0;
+    }
+
+    public static boolean isPrintFlag(@Nullable String argument) {
+        return "-p".equalsIgnoreCase(argument) || "print".equalsIgnoreCase(argument);
     }
 
     @Value

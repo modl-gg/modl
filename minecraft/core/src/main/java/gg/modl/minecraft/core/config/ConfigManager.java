@@ -20,6 +20,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 import static gg.modl.minecraft.core.util.Java8Collections.listOf;
 import static gg.modl.minecraft.core.util.Java8Collections.mapOf;
 
@@ -30,6 +31,26 @@ public class ConfigManager implements GuiConfigSource {
     private final PluginLogger logger;
 
     private volatile LoadedConfigs loaded;
+
+    private static final class UnreadableFiles {
+        private final List<UnreadableConfigFile> files = new ArrayList<>();
+
+        <T> T readOr(Supplier<T> read, Supplier<T> defaults) {
+            try {
+                return read.get();
+            } catch (UnreadableConfigFile unreadable) {
+                if (!isKnown(unreadable)) files.add(unreadable);
+                return defaults.get();
+            }
+        }
+
+        private boolean isKnown(UnreadableConfigFile unreadable) {
+            for (UnreadableConfigFile file : files) {
+                if (file.getFileName().equals(unreadable.getFileName())) return true;
+            }
+            return false;
+        }
+    }
 
     @Value
     private static class LoadedConfigs {
@@ -149,11 +170,19 @@ public class ConfigManager implements GuiConfigSource {
         this.logger = logger;
         migrateGuiConfigsFromConfigYml();
         createDefaultGuiConfigFiles();
-        this.loaded = load();
+        UnreadableFiles unreadable = new UnreadableFiles();
+        this.loaded = load(unreadable);
+        for (UnreadableConfigFile file : unreadable.files) logger.warning(ConfigFileNotices.usingDefaults(file));
     }
 
     public void reloadAll() {
-        loaded = load();
+        UnreadableFiles unreadable = new UnreadableFiles();
+        LoadedConfigs reloaded = load(unreadable);
+        if (!unreadable.files.isEmpty()) {
+            for (UnreadableConfigFile file : unreadable.files) logger.warning(ConfigFileNotices.keepingPrevious(file));
+            throw new RejectedConfigFiles(unreadable.files);
+        }
+        loaded = reloaded;
     }
 
     public RuntimeConfigSource getRuntimeConfigSource() {
@@ -202,12 +231,12 @@ public class ConfigManager implements GuiConfigSource {
         return loaded.getPunishmentTypeItems();
     }
 
-    private LoadedConfigs load() {
-        RuntimeConfigSource source = RuntimeConfigSource.load(dataFolder, logger);
+    private LoadedConfigs load(UnreadableFiles unreadable) {
+        RuntimeConfigSource source = unreadable.readOr(() -> RuntimeConfigSource.read(dataFolder), RuntimeConfigSource::empty);
         return new LoadedConfigs(
                 source,
-                PunishGuiConfig.load(dataFolder, logger),
-                ReportGuiConfig.load(dataFolder, logger),
+                unreadable.readOr(() -> PunishGuiConfig.read(dataFolder, logger), PunishGuiConfig::createDefault),
+                unreadable.readOr(() -> ReportGuiConfig.read(dataFolder, logger), ReportGuiConfig::createDefault),
                 StandingGuiConfig.from(ConfiguredSection.of(source, StandingGuiConfig.SECTION)),
                 StaffChatConfig.from(ConfiguredSection.of(source, StaffChatConfig.SECTION)),
                 ChatManagementConfig.from(ConfiguredSection.of(source, ChatManagementConfig.SECTION)),

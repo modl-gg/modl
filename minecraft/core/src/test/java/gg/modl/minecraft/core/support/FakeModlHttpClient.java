@@ -30,6 +30,7 @@ import gg.modl.minecraft.api.http.request.PlayerLookupRequest;
 import gg.modl.minecraft.api.http.request.PlayerNameRequest;
 import gg.modl.minecraft.api.http.request.PunishmentAcknowledgeRequest;
 import gg.modl.minecraft.api.http.request.PunishmentCreateRequest;
+import gg.modl.minecraft.api.http.request.RolePermissionChange;
 import gg.modl.minecraft.api.http.request.StatWipeAcknowledgeRequest;
 import gg.modl.minecraft.api.http.request.SyncRequest;
 import gg.modl.minecraft.api.http.request.TogglePunishmentOptionRequest;
@@ -310,7 +311,7 @@ public class FakeModlHttpClient implements ModlHttpClient {
     }
 
     @Override
-    public CompletableFuture<Void> updateRolePermissions(String roleId, List<String> permissions, String issuerId) {
+    public CompletableFuture<Void> updateRolePermissions(String roleId, RolePermissionChange change, String issuerId) {
         throw notStubbed("updateRolePermissions");
     }
 

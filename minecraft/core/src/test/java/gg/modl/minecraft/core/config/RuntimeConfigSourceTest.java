@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
 
@@ -75,6 +76,30 @@ class RuntimeConfigSourceTest {
 
         assertFalse(manager.getStaffChatConfig().isEnabled());
         assertTrue(manager.getRealtimeConfig().isEnabled());
+    }
+
+    @Test
+    void aConfigYmlThatIsNotYamlLoadsAsEmptyAndNamesTheFileAndThePlace() throws IOException {
+        TempConfigs.write(tempDir.resolve("config.yml"), "locale: de", "logging:", "  chat: true", "  : [broken");
+        RecordingPluginLogger recording = new RecordingPluginLogger();
+
+        RuntimeConfigSource source = RuntimeConfigSource.load(tempDir, recording);
+
+        assertTrue(source.root().isEmpty());
+        assertEquals(1, recording.warnings().size());
+        assertTrue(recording.warnings().get(0).startsWith("[config] Failed to load config.yml: not valid YAML at line 4, column "),
+                recording.warnings().get(0));
+        assertThrows(UnreadableConfigFile.class, () -> RuntimeConfigSource.read(tempDir));
+    }
+
+    @Test
+    void aConfigYmlThatCannotBeReadIsReportedAsUnreadableRatherThanNotYaml() throws IOException {
+        Files.createDirectory(tempDir.resolve("config.yml"));
+
+        UnreadableConfigFile unreadable = assertThrows(UnreadableConfigFile.class, () -> RuntimeConfigSource.read(tempDir));
+
+        assertEquals("config.yml", unreadable.getFileName());
+        assertEquals("cannot be read", unreadable.getProblem());
     }
 
     @Test

@@ -6,6 +6,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
 import java.nio.file.Path;
+import java.util.Arrays;
 
 import static gg.modl.minecraft.core.util.Java8Collections.mapOf;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -33,20 +34,20 @@ class RawValueSubstitutionTest {
     void playerTextKeepsTheTemplateColorsAndStaysInert() {
         LocaleManager locale = new LocaleManager();
 
-        String shown = locale.getMessageWithPlayerText("intercept.message",
-                mapOf(), mapOf("player", "Steve", "message", "&c<br>{player}"));
+        String shown = locale.getMessageWithPlayerText("intercept_chat.format",
+                mapOf(), mapOf("server", "lobby", "player", "Steve", "message", "&c<br>{player}"));
 
-        assertEquals("§8[Intercept] §fSteve: §7＆c<br>{player}", shown);
+        assertEquals("§8[Intercept] [lobby] §fSteve: §7＆c<br>{player}", shown);
     }
 
     @Test
     void trustedPlaceholdersAreStillColorized() {
         LocaleManager locale = new LocaleManager();
 
-        String shown = locale.getMessageWithPlayerText("intercept.message",
-                mapOf("player", "&aSteve"), mapOf("message", "<red>hi"));
+        String shown = locale.getMessageWithPlayerText("intercept_chat.format",
+                mapOf("player", "&aSteve"), mapOf("server", "lobby", "message", "<red>hi"));
 
-        assertEquals("§8[Intercept] §f§aSteve: §7<red>hi", shown);
+        assertEquals("§8[Intercept] [lobby] §f§aSteve: §7<red>hi", shown);
     }
 
     @Test
@@ -55,12 +56,33 @@ class RawValueSubstitutionTest {
     }
 
     @Test
-    void rawValuesStayLiteralWhileTheTemplateRendersItsOwnLinesAndColors(@TempDir Path folder) throws IOException {
+    void placeholdersRenderWhileRawValuesStayLiteralInLinesAndLists(@TempDir Path folder) throws IOException {
         Path override = folder.resolve("en_US.yml");
-        TempConfigs.write(override, "intercept:", "  message: '&8[Intercept]\\n&7{message}'");
+        TempConfigs.write(override, "staff_text:", "  line: '&e{name}: &f{text}'", "  lines:", "    - '&e{name}'", "    - '&f{text}'");
         LocaleManager locale = new LocaleManager("en_US", override);
 
-        String shown = locale.getMessageWithRawValues("intercept.message", mapOf("message", "&c<br>one\\ntwo"));
+        assertEquals("§e§aAdmin: §f＆c<red>x",
+                locale.getMessageWithRawValues("staff_text.line", mapOf("name", "&aAdmin"), mapOf("text", "＆c<red>x")));
+        assertEquals(Arrays.asList("§e§aAdmin", "§f＆c<red>x"),
+                locale.getMessageListWithRawValues("staff_text.lines", mapOf("name", "&aAdmin"), mapOf("text", "＆c<red>x")));
+    }
+
+    @Test
+    void aGivenReasonIsRenderedLiterallyAndAMissingOneIsTheConfiguredDefault() {
+        LocaleManager locale = new LocaleManager();
+
+        assertEquals("＆cl＆lRED <red>mini</red>", locale.renderedReason("&c§l&lRED <red>mini</red>"));
+        assertEquals(locale.getMessage("config.default_reason"), locale.renderedReason("  "));
+        assertEquals(locale.getMessage("config.default_reason"), locale.renderedReason(null));
+    }
+
+    @Test
+    void rawValuesStayLiteralWhileTheTemplateRendersItsOwnLinesAndColors(@TempDir Path folder) throws IOException {
+        Path override = folder.resolve("en_US.yml");
+        TempConfigs.write(override, "intercept_chat:", "  format: '&8[Intercept]\\n&7{message}'");
+        LocaleManager locale = new LocaleManager("en_US", override);
+
+        String shown = locale.getMessageWithRawValues("intercept_chat.format", mapOf("message", "&c<br>one\\ntwo"));
 
         assertEquals("§8[Intercept]\n§7&c<br>one\\ntwo", shown);
     }

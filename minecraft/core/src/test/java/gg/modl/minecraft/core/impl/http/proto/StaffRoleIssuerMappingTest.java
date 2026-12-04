@@ -3,9 +3,11 @@ package gg.modl.minecraft.core.impl.http.proto;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 
+import gg.modl.minecraft.api.http.request.RolePermissionChange;
 import gg.modl.proto.modl.v1.MinecraftUpdateStaffRoleRequest;
 import gg.modl.proto.modl.v1.UpdateRolePermissionsRequest;
 import java.util.Arrays;
+import java.util.Collections;
 import org.junit.jupiter.api.Test;
 
 class StaffRoleIssuerMappingTest {
@@ -21,10 +23,12 @@ class StaffRoleIssuerMappingTest {
 
     @Test
     void aRolePermissionChangeNamesTheIssuerInTheBody() {
-        UpdateRolePermissionsRequest request =
-            StaffRoleProtoMapper.toUpdateRolePermissionsRequest(Arrays.asList("ticket.view.all", "punishment.view"), "staff-1");
+        UpdateRolePermissionsRequest request = StaffRoleProtoMapper.toUpdateRolePermissionsRequest(
+            RolePermissionChange.between(Arrays.asList("ticket.view.all", "ticket.reply.all"),
+                Arrays.asList("ticket.view.all", "punishment.view")), "staff-1");
 
-        assertEquals(Arrays.asList("ticket.view.all", "punishment.view"), request.getPermissionsList());
+        assertEquals(Collections.singletonList("punishment.view"), request.getGrantList());
+        assertEquals(Collections.singletonList("ticket.reply.all"), request.getRevokeList());
         assertEquals("staff-1", request.getIssuerId());
         assertFalse(request.getConsole());
     }
@@ -32,6 +36,7 @@ class StaffRoleIssuerMappingTest {
     @Test
     void aViewerWithoutAStaffIdSendsNoIssuer() {
         assertFalse(StaffRoleProtoMapper.toUpdateStaffRoleRequest("Moderator", null).hasIssuerId());
-        assertFalse(StaffRoleProtoMapper.toUpdateRolePermissionsRequest(Arrays.asList("ticket.view.all"), null).hasIssuerId());
+        assertFalse(StaffRoleProtoMapper.toUpdateRolePermissionsRequest(
+            RolePermissionChange.between(Collections.<String>emptyList(), Arrays.asList("ticket.view.all")), null).hasIssuerId());
     }
 }

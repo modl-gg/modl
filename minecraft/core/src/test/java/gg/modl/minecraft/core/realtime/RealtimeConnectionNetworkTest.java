@@ -78,6 +78,34 @@ class RealtimeConnectionNetworkTest {
     }
 
     @Test
+    void aBackendThatRefusesTheConnectionIsRetriedWithoutConsoleWarnings() throws Exception {
+        int closedPort;
+        try (ServerSocket probe = new ServerSocket(0, 1, InetAddress.getLoopbackAddress())) {
+            closedPort = probe.getLocalPort();
+        }
+        RecordingPluginLogger logger = new RecordingPluginLogger();
+        RealtimeConnection connection = new RealtimeConnection(TestConnections.to("http://127.0.0.1:" + closedPort, "key"), 1,
+                Collections.singleton(Topic.TOPIC_NETWORK_MODERATION), () -> "lobby", null, ServerRole.SERVER_ROLE_MEMBER,
+                logger, false);
+        CountingListener listener = new CountingListener();
+        connection.addListener(listener);
+        try {
+            connection.start();
+
+            long deadline = System.currentTimeMillis() + TimeUnit.SECONDS.toMillis(WAIT_SECONDS);
+            while (listener.disconnects.get() < 2 && System.currentTimeMillis() < deadline) {
+                TimeUnit.MILLISECONDS.sleep(50);
+            }
+
+            assertTrue(listener.disconnects.get() >= 2, "the plugin never retried the refused connection");
+            assertTrue(logger.debugs().stream().anyMatch(line -> line.startsWith("[Realtime] WebSocket error: ")));
+            assertEquals(Collections.emptyList(), logger.warnings());
+        } finally {
+            connection.stop();
+        }
+    }
+
+    @Test
     void theHandshakeDeadlineEndsOnceTheServerHelloArrives() throws Exception {
         HelloBackend backend = new HelloBackend();
         backend.setReuseAddr(true);

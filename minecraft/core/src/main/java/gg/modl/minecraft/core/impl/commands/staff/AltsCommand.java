@@ -4,7 +4,6 @@ import gg.modl.minecraft.api.Account;
 import gg.modl.minecraft.api.http.request.PlayerLookupRequest;
 import gg.modl.minecraft.core.HttpClientHolder;
 import gg.modl.minecraft.core.Platform;
-import gg.modl.minecraft.core.cache.CachedProfile;
 import gg.modl.minecraft.core.cache.Cache;
 import gg.modl.minecraft.core.command.RequiresPlayerView;
 import gg.modl.minecraft.core.command.StaffOnly;
@@ -92,9 +91,8 @@ public class AltsCommand {
         String username = account.currentUsernameOr(localeManager.getUnknownWord());
 
         String uuid = account.getMinecraftUuid() != null ? account.getMinecraftUuid().toString() : localeManager.getUnknownWord();
-        CachedProfile altProfile = account.getMinecraftUuid() != null ? cache.getPlayerProfile(account.getMinecraftUuid()) : null;
-        boolean isBanned = altProfile != null && altProfile.isBanned();
-        boolean isMuted = altProfile != null && altProfile.isMuted();
+        boolean isBanned = account.hasActiveBan();
+        boolean isMuted = account.hasActiveMute();
 
         String status;
         if (isBanned && isMuted) status = localeManager.getMessage("print.alts.status_banned_and_muted");

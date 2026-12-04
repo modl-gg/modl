@@ -121,6 +121,34 @@ class ModerationReconcilerTest {
     }
 
     @Test
+    void playersTheNetworkHasVanishedAreExpectedVanishedBeforeTheyJoin() {
+        reconciler.accept("proxy", snapshot("a", 1, frozen(player), session(staff, true, true, null)));
+        executor.runAll();
+
+        assertEquals(Collections.singleton(staff), ops.vanishedOnArrival);
+        assertTrue(ops.operations.isEmpty());
+
+        reconciler.accept("proxy", snapshot("a", 2, frozen(), session(staff, true, false, null)));
+        executor.runAll();
+
+        assertTrue(ops.vanishedOnArrival.isEmpty());
+    }
+
+    @Test
+    void aVanishedStaffMemberWhoLeavesForAnotherServerStaysExpectedVanished() {
+        join(staff);
+        reconciler.linkUp();
+        reconciler.accept("proxy", snapshot("a", 1, frozen(), session(staff, true, true, null)));
+        executor.runAll();
+
+        ops.releaseLocally(staff);
+        reconciler.onQuit(staff);
+        executor.runAll();
+
+        assertEquals(Collections.singleton(staff), ops.vanishedOnArrival);
+    }
+
+    @Test
     void aRepeatedSnapshotProducesNoOperations() {
         join(player, staff);
         ModerationSnapshot snapshot = snapshot("a", 3, frozen(player), session(staff, true, true, player));
@@ -150,14 +178,17 @@ class ModerationReconcilerTest {
     }
 
     @Test
-    void aQuitWhileTheLinkIsDownPrunesThePlayer() {
-        join(player);
-        reconciler.accept("proxy", snapshot("a", 1, frozen(player), staffSessions()));
+    void aQuitWhileTheLinkIsDownPrunesTheStaffSessionButKeepsTheFreeze() {
+        join(player, staff);
+        reconciler.accept("proxy", snapshot("a", 1, frozen(player), session(staff, true, true, null)));
         executor.runAll();
 
         quitAndRejoin(player);
+        quitAndRejoin(staff);
 
-        assertFalse(ops.isFrozen(player));
+        assertTrue(ops.isFrozen(player));
+        assertFalse(ops.isInStaffMode(staff));
+        assertFalse(ops.isVanished(staff));
     }
 
     @Test
@@ -351,6 +382,7 @@ class ModerationReconcilerTest {
         final Set<UUID> refused = new HashSet<>();
         private final Set<UUID> vanished = new HashSet<>();
         private final Map<UUID, UUID> targets = new HashMap<>();
+        Set<UUID> vanishedOnArrival = Collections.emptySet();
 
         void releaseLocally(UUID uuid) {
             frozen.remove(uuid);
@@ -419,6 +451,11 @@ class ModerationReconcilerTest {
             operations.add("vanish " + uuid + " " + vanish);
             if (vanish) vanished.add(uuid);
             else vanished.remove(uuid);
+        }
+
+        @Override
+        public void expectVanishedOnArrival(Set<UUID> players) {
+            vanishedOnArrival = new HashSet<>(players);
         }
 
         @Override

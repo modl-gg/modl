@@ -5,6 +5,7 @@ import org.jspecify.annotations.Nullable;
 
 @Getter
 public class ApiClientException extends RuntimeException {
+    private static final int UNAUTHENTICATED = 401;
     private static final int PERMISSION_DENIED = 403;
     private static final int NOT_FOUND = 404;
     private static final int TOO_MANY_REQUESTS = 429;
@@ -20,6 +21,10 @@ public class ApiClientException extends RuntimeException {
         super(message);
         this.statusCode = statusCode;
         this.code = code != null && !code.isEmpty() ? code : null;
+    }
+
+    public boolean isUnauthenticated() {
+        return statusCode == UNAUTHENTICATED;
     }
 
     public boolean isPermissionDenied() {

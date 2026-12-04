@@ -53,6 +53,11 @@ public class CommandLogsCommand extends AbstractLogCommand<CommandLogEntry> {
 
     @Override
     protected Map<String, String> entryPlayerText(CommandLogEntry entry) {
-        return mapOf("command", entry.getCommand() != null ? entry.getCommand() : "");
+        return mapOf("command", withoutLeadingSlash(entry.getCommand()));
+    }
+
+    private static String withoutLeadingSlash(@Nullable String command) {
+        if (command == null) return "";
+        return command.startsWith("/") ? command.substring(1) : command;
     }
 }

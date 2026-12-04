@@ -1,5 +1,6 @@
 package gg.modl.minecraft.core.chat;
 
+import gg.modl.minecraft.api.AbstractPlayer;
 import gg.modl.minecraft.core.PluginServices;
 import gg.modl.minecraft.core.boot.CoreState;
 import gg.modl.minecraft.core.cache.Cache;
@@ -27,6 +28,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
@@ -189,8 +191,8 @@ class ChatServiceTest {
     }
 
     @Test
-    void anInterceptedMessageReachesStaffAsPlainText() {
-        locale.put("intercept.message", "&8[Intercept] &f{player}: &7{message}");
+    void anInterceptedMessageReachesStaffAsPlainTextWithItsServer() {
+        locale.put("intercept_chat.format", "&8[Intercept] [{server}] &f{player}: &7{message}");
         UUID interceptor = staff(Permissions.INTERCEPT);
         interceptors.toggle(interceptor);
 
@@ -198,9 +200,70 @@ class ChatServiceTest {
 
         assertEquals(1, platform.sentMessages().size());
         String shown = platform.sentMessages().get(0).message();
-        assertEquals("&8[Intercept] &fPlayer: &7hi＼n＆4[Staff] x <br>y", shown);
+        assertEquals("&8[Intercept] [survival] &fPlayer: &7hi＼n＆4[Staff] x <br>y", shown);
         assertFalse(shown.contains("\\"));
         assertFalse(shown.contains("\n"));
+    }
+
+    @Test
+    void interceptorsOnTheSendersServerAreNotSentTheChatTheyAlreadySee() {
+        UUID sameServer = staff(Permissions.INTERCEPT);
+        UUID otherServer = staff(Permissions.INTERCEPT);
+        platform.onServer(sameServer, SERVER).onServer(otherServer, "lobby");
+        interceptors.toggle(sameServer);
+        interceptors.toggle(otherServer);
+
+        chat.recordChat(player, "Player", "hello", SERVER, false);
+
+        assertEquals(1, platform.sentMessages().size());
+        assertEquals(otherServer, platform.sentMessages().get(0).uuid());
+    }
+
+    @Test
+    void localChatReachesOnlyTheSendersServerUnderTheInGameNameAndIsLoggedAsChat() {
+        locale.put("staff_chat.local_message", "&f<{player}&f> {message}");
+        grant(player, Permissions.MOD_ACTIONS);
+        staffChat.setMode(player, ChatMode.STAFF);
+        UUID neighbour = online("Neighbour", "lobby");
+        UUID elsewhere = online("Elsewhere", "survival");
+        platform.register(new AbstractPlayer(player, "ModlOwner", true)).onServer(player, "lobby");
+
+        chat.sendLocalChat(player, "ModlOwner", "local &4message", replies::add);
+
+        List<UUID> recipients = new ArrayList<>();
+        for (FakePlatform.Message sent : platform.sentMessages()) {
+            assertEquals("&f<ModlOwner&f> local ＆4message", sent.message());
+            recipients.add(sent.uuid());
+        }
+        assertEquals(2, recipients.size());
+        assertTrue(recipients.containsAll(Arrays.asList(player, neighbour)));
+        assertFalse(recipients.contains(elsewhere));
+        assertTrue(platform.broadcasts().isEmpty());
+        assertTrue(platform.staffBroadcasts().isEmpty());
+        assertEquals(1, chatLogs.drainChatBuffer().size());
+        assertEquals(ChatMode.STAFF, staffChat.getMode(player));
+        assertTrue(replies.isEmpty());
+    }
+
+    @Test
+    void localChatPassesTheSameChecksAsNormalChat() {
+        grant(player, Permissions.MOD_ACTIONS);
+        platform.register(new AbstractPlayer(player, "ModlOwner", true));
+        online("Neighbour", platform.getServerName());
+        moderation.freeze(player, UUID.randomUUID());
+
+        chat.sendLocalChat(player, "ModlOwner", "let me go", replies::add);
+
+        assertTrue(platform.sentMessages().isEmpty());
+        assertTrue(chatLogs.drainChatBuffer().isEmpty());
+        assertEquals(1, platform.staffBroadcasts().size());
+        assertEquals(1, replies.size());
+    }
+
+    private UUID online(String name, String server) {
+        UUID uuid = UUID.randomUUID();
+        platform.register(new AbstractPlayer(uuid, name, true)).onServer(uuid, server);
+        return uuid;
     }
 
     private ChatService chatService(StaffChatConfig staffChatConfig) {

@@ -1,6 +1,7 @@
 package gg.modl.minecraft.core.boot;
 
 import gg.modl.minecraft.core.PluginConfiguration;
+import gg.modl.minecraft.core.config.RuntimeConfigSource;
 import gg.modl.minecraft.core.locale.ConfiguredLocale;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.util.PluginLogger;
@@ -27,7 +28,7 @@ final class BootLocale {
 
     private static String configuredLocale(Path dataFolder, PluginLogger logger) {
         try {
-            return PluginConfiguration.configuredLocale(dataFolder, logger);
+            return PluginConfiguration.configuredLocale(RuntimeConfigSource.readOrEmpty(dataFolder), logger);
         } catch (RuntimeException | LinkageError unreadable) {
             logger.warning("Could not read the locale from config.yml, using " + FALLBACK_LOCALE + ": " + unreadable.getMessage());
             return FALLBACK_LOCALE;

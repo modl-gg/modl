@@ -50,6 +50,8 @@ import gg.modl.minecraft.core.impl.commands.staff.TargetCommand;
 import gg.modl.minecraft.core.command.CommandRoots;
 import gg.modl.minecraft.core.command.ConfiguredCommandAliases;
 import gg.modl.minecraft.core.command.ConsumeRemaining;
+import gg.modl.minecraft.core.command.NetworkConsoleRun;
+import gg.modl.minecraft.core.command.CommandSuggestions;
 import gg.modl.minecraft.core.command.PlayerQuerySuggestions;
 import gg.modl.minecraft.core.command.error.CommandErrorLocalization;
 import gg.modl.minecraft.core.impl.commands.player.ApplyCommand;
@@ -81,6 +83,7 @@ import gg.modl.minecraft.core.network.LocalMemberActionSender;
 import gg.modl.minecraft.core.network.MemberActionExecutor;
 import gg.modl.minecraft.core.network.ModerationPublisher;
 import gg.modl.minecraft.core.network.ModerationSessionService;
+import gg.modl.minecraft.core.network.ModlConsoleCommandResult;
 import gg.modl.minecraft.core.network.NetworkAvailability;
 import gg.modl.minecraft.core.network.SwitchableNetworkAvailability;
 import gg.modl.minecraft.core.staff.action.FreezeActions;
@@ -319,6 +322,7 @@ public class PluginLoader {
             builder.annotationReplacer(Command.class, (element, annotation) ->
                 remapCommandAnnotation(annotation, configuredCommandAliases));
             accessPolicy.install(builder);
+            new CommandSuggestions(accessPolicy).install(builder);
             builder.suggestionProviders(suggestionProviders -> suggestionProviders.addProviderFactoryLast((type, annotations, lamp) -> {
                 if (type == PlayerName.class) return PlayerQuerySuggestions.onlinePlayerNames(platform, moderation);
 
@@ -424,7 +428,7 @@ public class PluginLoader {
                 staffActionGate);
 
         registerIfEnabled(configuredCommandAliases, new StaffChatCommand(platform, cache, this.localeManager, staffChatService, configManager.getStaffChatConfig()));
-        registerIfEnabled(configuredCommandAliases, new LocalChatCommand(platform, cache, this.localeManager, staffChatService));
+        registerIfEnabled(configuredCommandAliases, new LocalChatCommand(platform, chatService, this.localeManager, staffChatService));
         registerIfEnabled(configuredCommandAliases, new ChatCommand(platform, cache, this.localeManager, staffChatService, chatManagementService,
                 configManager.getStaffChatConfig(), configManager.getChatManagementConfig()));
         registerIfEnabled(configuredCommandAliases, new StaffListCommand(platform, cache, this.localeManager, moderation, httpClientHolder, panelUrl));
@@ -479,8 +483,10 @@ public class PluginLoader {
         return true;
     }
 
-    public void dispatchModlConsoleCommand(String commandLine) {
-        dispatchAs(lamp, platform.networkConsoleActor(lamp), commandLine);
+    public ModlConsoleCommandResult dispatchModlConsoleCommand(String commandLine) {
+        NetworkConsoleRun run = new NetworkConsoleRun();
+        dispatchAs(lamp, platform.networkConsoleActor(lamp, run), commandLine);
+        return run.isRefused() ? ModlConsoleCommandResult.REFUSED : ModlConsoleCommandResult.RAN;
     }
 
     @SuppressWarnings("unchecked")

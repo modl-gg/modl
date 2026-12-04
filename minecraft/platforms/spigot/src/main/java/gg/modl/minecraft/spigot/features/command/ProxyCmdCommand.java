@@ -14,6 +14,7 @@ import org.bukkit.command.ConsoleCommandSender;
 import org.bukkit.command.RemoteConsoleCommandSender;
 
 import java.util.Locale;
+import java.util.function.Supplier;
 
 import static gg.modl.minecraft.core.util.Java8Collections.mapOf;
 
@@ -23,6 +24,7 @@ public class ProxyCmdCommand implements CommandExecutor {
     private final PluginLogger logger;
     private final FeatureScheduler scheduler;
     private final CoreLink coreLink;
+    private final Supplier<CommandSender> serverConsole;
 
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
@@ -43,13 +45,21 @@ public class ProxyCmdCommand implements CommandExecutor {
 
         String commandLine = String.join(" ", args);
         logger.info("Forwarded /" + rootOf(commandLine) + " to the proxy.");
+        CommandSender answerTo = answerRecipient(sender);
+        if (answerTo != sender) {
+            sender.sendMessage(localeManager.getMessage("command.proxycmd.forwarded", mapOf("command", commandLine)));
+        }
         coreLink.send(MemberAction.proxyCommand(commandLine),
-                outcome -> scheduler.runOnMainThread(() -> sender.sendMessage(reply(outcome, commandLine))));
+                outcome -> scheduler.runOnMainThread(() -> answerTo.sendMessage(reply(outcome, commandLine))));
         return true;
     }
 
     private static boolean isConsole(CommandSender sender) {
         return sender instanceof ConsoleCommandSender || sender instanceof RemoteConsoleCommandSender;
+    }
+
+    private CommandSender answerRecipient(CommandSender sender) {
+        return sender instanceof RemoteConsoleCommandSender ? serverConsole.get() : sender;
     }
 
     private String reply(MemberActionOutcome outcome, String commandLine) {

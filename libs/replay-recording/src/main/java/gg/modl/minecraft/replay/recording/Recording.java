@@ -211,7 +211,7 @@ final class Recording {
         int segmentId;
         synchronized (segmentLock) {
             WorldSegment current = segments.get(currentSegment);
-            if (current != null && current.sameWorldAs(key, worldName) && current.getMinY() == minY && current.getHeight() == height) {
+            if (current != null && current.isLevel(worldName, minY, height)) {
                 segmentId = current.getId();
             } else if (nextSegment > BlockPositions.MAX_SEGMENT) {
                 currentSegment = -1;

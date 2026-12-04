@@ -17,6 +17,7 @@ import gg.modl.minecraft.core.impl.menus.staff.StaffReportsMenu;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.staff.action.StaffActionGate;
 import gg.modl.minecraft.core.staff.action.StaffActors;
+import gg.modl.minecraft.core.staff.action.StaffRequirement;
 import gg.modl.minecraft.core.staff.action.StaffRequirements;
 import gg.modl.minecraft.core.util.CommandUtil;
 import gg.modl.minecraft.core.util.Pagination;
@@ -29,6 +30,8 @@ import revxrsal.commands.annotation.Optional;
 import revxrsal.commands.annotation.Named;
 import revxrsal.commands.command.CommandActor;
 
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
@@ -39,6 +42,8 @@ import static gg.modl.minecraft.core.util.Java8Collections.mapOf;
 public class ReportsCommand {
     private static final String STATUS_OPEN_COLOR = "&a", STATUS_CLOSED_COLOR = "&7", STATUS_DEFAULT_COLOR = "&f";
     private static final int MAX_CONTENT_LENGTH = 80, TRUNCATED_LENGTH = 77;
+    private static final String OPEN_STATUS = "open", PLAYER_ENTRY_KEY = "print.reports.entry",
+            OPEN_ENTRY_KEY = "print.reports.open_entry";
 
     private final HttpClientHolder httpClientHolder;
     private final Platform platform;
@@ -48,46 +53,35 @@ public class ReportsCommand {
     private final StaffActionGate staffActionGate;
 
     @Command("reports")
-    @Description("Open the reports menu (for a player or all reports), or use -p with a player to print to chat")
+    @Description("Open the reports menu (for a player or all open reports), or use -p to print to chat")
     @StaffOnly
     @RequiresPermission(Permissions.TICKET_VIEW_ALL)
     public void reports(CommandActor actor, @Optional @Named("player") @Nullable String playerQuery, @Optional @Nullable String flags) {
-        if (flags == null) flags = "";
-        boolean printMode;
-        String actualPlayerQuery;
-
-        int page;
-        if ("-p".equalsIgnoreCase(playerQuery) || "print".equalsIgnoreCase(playerQuery)) {
-            printMode = true;
-            actualPlayerQuery = null;
-            page = 1;
-        } else {
-            page = Pagination.parsePrintFlags(flags);
-            printMode = page > 0;
-            actualPlayerQuery = playerQuery;
+        String player = playerQuery == null || playerQuery.isEmpty() ? null : playerQuery;
+        String printFlags = flags;
+        if (player != null && Pagination.isPrintFlag(player)) {
+            printFlags = joinFlags(player, flags);
+            player = null;
         }
+        int page = Pagination.parsePrintFlags(printFlags);
+        StaffRequirement requirement = player != null ? StaffRequirements.VIEW_PLAYER_REPORTS : StaffRequirements.VIEW_TICKETS;
+        if (!staffActionGate.authorize(StaffActors.of(actor), requirement)) return;
 
-        boolean forPlayer = actualPlayerQuery != null && !actualPlayerQuery.isEmpty();
-        if (forPlayer && !staffActionGate.authorize(StaffActors.of(actor), StaffRequirements.VIEW_PLAYER_REPORTS)) return;
-
-        if (CommandUtil.rendersAsText(actor, platform, printMode)) {
-            if (actualPlayerQuery != null && !actualPlayerQuery.isEmpty()) {
-                printPlayerReports(actor, actualPlayerQuery, Math.max(1, page));
-                return;
-            }
-            actor.reply(localeManager.getMessage(printMode || CommandUtil.isConsole(actor)
-                    ? "general.invalid_syntax" : "general.gui_unavailable"));
+        if (CommandUtil.rendersAsText(actor, platform, page > 0)) {
+            int shownPage = Math.max(1, page);
+            if (player != null) printPlayerReports(actor, player, shownPage);
+            else printOpenReports(actor, shownPage);
             return;
         }
 
         UUID senderUuid = actor.uniqueId();
 
-        if (actualPlayerQuery == null || actualPlayerQuery.isEmpty()) {
+        if (player == null) {
             openStaffReportsMenu(senderUuid);
             return;
         }
 
-        ProfileMenuOpener.openProfileMenu(actor, httpClientHolder.getClient(), platform, cache, localeManager, actualPlayerQuery,
+        ProfileMenuOpener.openProfileMenu(actor, httpClientHolder.getClient(), platform, cache, localeManager, player,
                 (target, senderName, viewer) -> {
                     ReportsMenu menu = new ReportsMenu(
                         platform, httpClientHolder.getClient(), senderUuid, senderName, target, null);
@@ -122,24 +116,47 @@ public class ReportsCommand {
         });
     }
 
+    private void printOpenReports(CommandActor actor, int page) {
+        httpClientHolder.getClient().getReports(OPEN_STATUS).thenAccept(response -> printReports(actor,
+                localeManager.getMessage("print.reports.open_header"), OPEN_ENTRY_KEY, newestFirst(response), page))
+                .exceptionally(throwable -> CommandUtil.handleException(actor, throwable, localeManager, "print.reports.error"));
+    }
+
+    private static List<ReportsResponse.Report> newestFirst(ReportsResponse response) {
+        if (!response.isSuccess() || response.getReports() == null) return listOf();
+        List<ReportsResponse.Report> reports = new ArrayList<>(response.getReports());
+        reports.sort(Comparator.comparing(ReportsResponse.Report::getCreatedAt, Comparator.nullsLast(Comparator.reverseOrder())));
+        return reports;
+    }
+
+    private static String joinFlags(String first, @Nullable String rest) {
+        return rest == null ? first : first + " " + rest;
+    }
+
     private static final int ENTRIES_PER_PAGE = 8;
 
-    private void displayReports(CommandActor actor, String playerName, List<ReportsResponse.Report> reports, int page) {
-        actor.reply(localeManager.getMessage("print.reports.header", mapOf("player", playerName)));
+    private void displayReports(CommandActor actor, String playerName, @Nullable List<ReportsResponse.Report> reports, int page) {
+        printReports(actor, localeManager.getMessage("print.reports.header", mapOf("player", playerName)),
+                PLAYER_ENTRY_KEY, reports == null ? listOf() : reports, page);
+    }
 
-        if (reports == null || reports.isEmpty()) actor.reply(localeManager.getMessage("print.reports.empty"));
+    private void printReports(CommandActor actor, String header, String entryKey, List<ReportsResponse.Report> reports, int page) {
+        actor.reply(header);
+
+        if (reports.isEmpty()) actor.reply(localeManager.getMessage("print.reports.empty"));
         else PaginatedChatPrinter.printPageWithTotal(actor, localeManager, reports, ENTRIES_PER_PAGE, page,
-                "print.reports.total", (index, ordinal) -> replyReportEntry(actor, reports.get(index), ordinal));
+                "print.reports.total", (index, ordinal) -> replyReportEntry(actor, entryKey, reports.get(index), ordinal));
 
         actor.reply(localeManager.getMessage("print.reports.footer"));
     }
 
-    private void replyReportEntry(CommandActor actor, ReportsResponse.Report report, int ordinal) {
+    private void replyReportEntry(CommandActor actor, String entryKey, ReportsResponse.Report report, int ordinal) {
         String date = localeManager.formatDate(report.getCreatedAt());
         String id = report.getId() != null ? report.getId() : "?";
         String status = report.getStatus() != null ? report.getStatus() : localeManager.getUnknownWord();
         String type = ReportRenderUtil.reportTypeLabel(localeManager, report.getType());
         String reporter = report.getReporterName() != null ? report.getReporterName() : localeManager.getUnknownWord();
+        String reported = report.getReportedPlayerName() != null ? report.getReportedPlayerName() : localeManager.getUnknownWord();
 
         String statusLower = status.toLowerCase(Locale.ROOT);
         String coloredStatus;
@@ -151,13 +168,14 @@ public class ReportsCommand {
             coloredStatus = STATUS_DEFAULT_COLOR + status;
         }
 
-        actor.reply(localeManager.getMessage("print.reports.entry", mapOf(
+        actor.reply(localeManager.getMessage(entryKey, mapOf(
                 "ordinal", String.valueOf(ordinal),
                 "date", date,
                 "id", id,
                 "status", coloredStatus,
                 "type", type,
-                "reporter", reporter
+                "reporter", reporter,
+                "player", reported
         )));
 
         String content = report.getSubject() != null ? report.getSubject() : (report.getContent() != null ? report.getContent() : null);
@@ -166,9 +184,8 @@ public class ReportsCommand {
                 content = content.substring(0, TRUNCATED_LENGTH) + "...";
             }
 
-            actor.reply(localeManager.getMessage("print.reports.entry_content", mapOf(
-                    "content", content
-            )));
+            actor.reply(localeManager.getMessageWithPlayerText("print.reports.entry_content", mapOf(),
+                    mapOf("content", content)));
         }
     }
 

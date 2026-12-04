@@ -18,6 +18,8 @@ import gg.modl.minecraft.features.reporter.hook.ReportingFlagSink;
 import gg.modl.minecraft.features.resource.FeaturesYamlResource;
 import gg.modl.minecraft.features.statwipe.MemberStatWipeHandler;
 import gg.modl.minecraft.features.statwipe.StatWipeHandler;
+import gg.modl.minecraft.core.config.UnreadableConfigFile;
+import gg.modl.minecraft.core.config.yaml.ManagedConfig;
 import gg.modl.minecraft.core.feature.FeatureSettings;
 import gg.modl.minecraft.core.feature.FeatureSettingsTarget;
 import gg.modl.minecraft.core.feature.FeatureStatus;
@@ -30,7 +32,6 @@ import gg.modl.minecraft.core.util.PluginLogger;
 import lombok.Getter;
 import org.jspecify.annotations.Nullable;
 
-import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -73,8 +74,8 @@ public abstract class AbstractServerFeatures implements FeatureSettingsTarget {
         FeaturesYamlResource.ensureDefaultFile(resources, ServerFeaturesManagedConfigs.SERVER_FEATURES, logger);
         try {
             return ServerFeaturesConfig.load(resources.getDataFolder());
-        } catch (IOException e) {
-            logger.severe("[server-features] Failed to load server-features.yml: " + e.getMessage());
+        } catch (UnreadableConfigFile unreadable) {
+            logger.severe("[server-features] Failed to load " + unreadable.getFileName() + ": " + unreadable.getProblem());
             return new ServerFeaturesConfig();
         }
     }
@@ -230,27 +231,12 @@ public abstract class AbstractServerFeatures implements FeatureSettingsTarget {
     }
 
     private ReloadedFiles readReloadedFiles(StartedFeatures running) {
-        Path dataFolder = context.getDataFolder();
         List<String> failures = new ArrayList<>();
-        ServerFeaturesConfig featuresFile = null;
-        StaffModeConfig.Snapshot staffModeFile = null;
+        ServerFeaturesConfig featuresFile = rereadConfigFile(ServerFeaturesManagedConfigs.SERVER_FEATURES,
+                ServerFeaturesConfig::load, failures);
+        StaffModeConfig.Snapshot staffModeFile = rereadConfigFile(ServerFeaturesManagedConfigs.STAFF_MODE,
+                StaffModeConfig::readSnapshot, failures);
         LocaleManager locale = null;
-
-        try {
-            FeaturesYamlResource.ensureDefaultFile(context, ServerFeaturesManagedConfigs.SERVER_FEATURES, pluginLogger);
-            featuresFile = ServerFeaturesConfig.load(dataFolder);
-        } catch (IOException | RuntimeException e) {
-            pluginLogger.warning("[server-features] Failed to reload server-features.yml", e);
-            failures.add("server-features.yml");
-        }
-
-        try {
-            FeaturesYamlResource.ensureDefaultFile(context, ServerFeaturesManagedConfigs.STAFF_MODE, pluginLogger);
-            staffModeFile = StaffModeConfig.readSnapshot(dataFolder);
-        } catch (RuntimeException e) {
-            pluginLogger.warning("[server-features] Failed to reload staff_mode.yml", e);
-            failures.add("staff_mode.yml");
-        }
 
         try {
             locale = running.localeManager.loadReplacement();
@@ -269,6 +255,20 @@ public abstract class AbstractServerFeatures implements FeatureSettingsTarget {
         }
 
         return new ReloadedFiles(featuresFile, staffModeFile, locale, failures);
+    }
+
+    private <T> @Nullable T rereadConfigFile(ManagedConfig config, ConfigFileReader<T> reader, List<String> failures) {
+        String fileName = config.getFileName();
+        try {
+            FeaturesYamlResource.ensureDefaultFile(context, config, pluginLogger);
+            return reader.read(context.getDataFolder());
+        } catch (UnreadableConfigFile unreadable) {
+            pluginLogger.warning("[server-features] Failed to reload " + fileName + ": " + unreadable.getProblem());
+        } catch (RuntimeException e) {
+            pluginLogger.warning("[server-features] Failed to reload " + fileName, e);
+        }
+        failures.add(fileName);
+        return null;
     }
 
     private FeaturesReloadResult applyReloadedFiles(StartedFeatures running, ReloadedFiles files) {
@@ -355,6 +355,10 @@ public abstract class AbstractServerFeatures implements FeatureSettingsTarget {
             this.autoReporter = autoReporter;
             this.moderationReconciler = moderationReconciler;
         }
+    }
+
+    private interface ConfigFileReader<T> {
+        T read(Path dataFolder);
     }
 
     private static final class ReloadedFiles {

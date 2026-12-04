@@ -1,6 +1,7 @@
 package gg.modl.minecraft.features.config;
 
 import gg.modl.minecraft.features.resource.FeaturesYamlResource;
+import gg.modl.minecraft.core.config.UnreadableConfigFile;
 import gg.modl.minecraft.core.util.PluginLogger;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
@@ -9,8 +10,6 @@ import lombok.Value;
 import org.jspecify.annotations.Nullable;
 import org.yaml.snakeyaml.Yaml;
 
-import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -35,19 +34,13 @@ public final class StaffModeConfig {
 
     public static StaffModeConfig load(Path dataFolder, PluginLogger logger) {
         try {
-            return new StaffModeConfig(read(dataFolder));
-        } catch (IOException | RuntimeException e) {
+            return new StaffModeConfig(readSnapshot(dataFolder));
+        } catch (UnreadableConfigFile unreadable) {
+            logger.warning("[StaffMode] Failed to load " + fileName() + ": " + unreadable.getProblem());
+        } catch (RuntimeException e) {
             logger.warning("[StaffMode] Failed to load " + fileName() + ": " + e.getMessage());
-            return new StaffModeConfig(PackagedDefaults.SNAPSHOT);
         }
-    }
-
-    public static Snapshot readSnapshot(Path dataFolder) {
-        try {
-            return read(dataFolder);
-        } catch (IOException e) {
-            throw new UncheckedIOException("Could not read " + fileName(), e);
-        }
+        return new StaffModeConfig(PackagedDefaults.SNAPSHOT);
     }
 
     public void use(Snapshot next) {
@@ -74,7 +67,11 @@ public final class StaffModeConfig {
         return ServerFeaturesManagedConfigs.STAFF_MODE.getFileName();
     }
 
-    private static Snapshot read(Path dataFolder) throws IOException {
+    private static UnreadableConfigFile invalidValue(String problem) {
+        return UnreadableConfigFile.invalidValue(fileName(), problem);
+    }
+
+    public static Snapshot readSnapshot(Path dataFolder) {
         Path file = dataFolder.resolve(fileName());
         if (!Files.exists(file)) return PackagedDefaults.SNAPSHOT;
         return withDefaults(FeaturesYamlResource.loadMap(file), PackagedDefaults.SNAPSHOT);
@@ -104,7 +101,7 @@ public final class StaffModeConfig {
         Object value = data.get(key);
         if (value == null) return null;
         if (value instanceof Map<?, ?>) return (Map<?, ?>) value;
-        throw new IllegalArgumentException(key + " must be a section");
+        throw invalidValue(key + " must be a section");
     }
 
     private static Map<?, ?> requiredSection(Map<?, ?> data, String key) {
@@ -126,13 +123,13 @@ public final class StaffModeConfig {
         if (key instanceof Number) return ((Number) key).intValue();
         try {
             return Integer.parseInt(String.valueOf(key).trim());
-        } catch (NumberFormatException e) {
-            throw new IllegalArgumentException(path + " is not a hotbar slot number", e);
+        } catch (NumberFormatException notANumber) {
+            throw invalidValue(path + " is not a hotbar slot number");
         }
     }
 
     private static HotbarItem parseHotbarItem(String path, @Nullable Object value) {
-        if (!(value instanceof Map<?, ?>)) throw new IllegalArgumentException(path + " must be a section");
+        if (!(value instanceof Map<?, ?>)) throw invalidValue(path + " must be a section");
         Map<?, ?> item = (Map<?, ?>) value;
         return new HotbarItem(
                 text(item, path, "item", DEFAULT_ITEM),
@@ -161,7 +158,7 @@ public final class StaffModeConfig {
         Object value = section.get(key);
         if (value == null) return null;
         if (value instanceof Map<?, ?> || value instanceof List<?>) {
-            throw new IllegalArgumentException(path + "." + key + " must be a single value");
+            throw invalidValue(path + "." + key + " must be a single value");
         }
         return String.valueOf(value);
     }
@@ -169,7 +166,7 @@ public final class StaffModeConfig {
     private static List<String> lines(Map<?, ?> section, String path, String key) {
         Object value = section.get(key);
         if (value == null) return Collections.emptyList();
-        if (!(value instanceof List<?>)) throw new IllegalArgumentException(path + "." + key + " must be a list");
+        if (!(value instanceof List<?>)) throw invalidValue(path + "." + key + " must be a list");
         List<String> lines = new ArrayList<>();
         for (Object line : (List<?>) value) {
             lines.add(line == null ? "" : String.valueOf(line));

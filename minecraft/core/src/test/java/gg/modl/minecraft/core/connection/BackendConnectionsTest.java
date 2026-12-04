@@ -93,6 +93,37 @@ class BackendConnectionsTest {
         assertTrue(other.isEmpty());
     }
 
+    @Test
+    void anUnauthenticatedAnswerReportsTheRejectedKeyAndNoMismatch() throws MalformedURLException {
+        List<VersionMismatchFailure> refusals = new ArrayList<>();
+        List<String> rejections = new ArrayList<>();
+        mismatches.listen(refusals::add);
+        Runnable stopListening = connections.onKeyRejected(() -> rejections.add("rejected"));
+
+        connections.reportIfRefused(answer(401, Collections.<String, String>emptyMap()), 401);
+        connections.reportIfRefused(answer(403, Collections.<String, String>emptyMap()), 403);
+        stopListening.run();
+        connections.reportIfRefused(answer(401, Collections.<String, String>emptyMap()), 401);
+
+        assertEquals(Collections.singletonList("rejected"), rejections);
+        assertTrue(refusals.isEmpty());
+    }
+
+    @Test
+    void aRenewedKeyIsSentFromTheNextRequestOnWithTheSameAddressAndBoot() {
+        String bootId = connections.requestHeaders().get(CompatibilityHeaders.BOOT_ID);
+        List<String> accepted = new ArrayList<>();
+        connections.onKeyAccepted(() -> accepted.add("accepted"));
+
+        connections.useApiKey("renewed_key");
+        connections.reportKeyAccepted();
+
+        assertEquals("renewed_key", connections.requestHeaders().get("X-API-Key"));
+        assertEquals(bootId, connections.requestHeaders().get(CompatibilityHeaders.BOOT_ID));
+        assertEquals(BASE_URL + "/v2/minecraft/startup", connections.resolve("/v2/minecraft/startup"));
+        assertEquals(Collections.singletonList("accepted"), accepted);
+    }
+
     private static Map<String, String> compatibility(String value) {
         Map<String, String> headers = new HashMap<>();
         headers.put(CompatibilityHeaders.COMPATIBILITY, value);

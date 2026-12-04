@@ -10,6 +10,7 @@ import gg.modl.minecraft.features.moderation.LocalModerationSink;
 import gg.modl.minecraft.features.reporter.TicketCreator;
 import gg.modl.minecraft.core.BackendServices;
 import gg.modl.minecraft.core.HttpClientHolder;
+import gg.modl.minecraft.core.PluginConfiguration;
 import gg.modl.minecraft.core.PluginLoader;
 import gg.modl.minecraft.core.PluginServices;
 import gg.modl.minecraft.core.boot.BackendSession;
@@ -106,7 +107,7 @@ public class SpigotPlugin extends JavaPlugin {
         ServerFeaturesConfig featuresConfig = AbstractServerFeatures.loadConfig(new SpigotFeaturesResources(this),
                 pluginLogger);
         SpigotPlatform platform = new SpigotPlatform(this, getLogger(), getDataFolder(),
-                featuresConfig.serverNameOrDefault(), proxyForwarding);
+                PluginConfiguration.configuredServerName(getDataFolder().toPath(), pluginLogger), proxyForwarding);
         PluginLoader loader = PluginLoader.create(platform, getDataFolder().toPath(), new ChatMessageCache(),
                 availability, driverLibraries, getConfig().getBoolean("debug", false),
                 getConfig().getBoolean("server.query_mojang", false));

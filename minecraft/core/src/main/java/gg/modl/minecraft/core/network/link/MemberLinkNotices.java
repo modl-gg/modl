@@ -10,7 +10,6 @@ import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
-import java.util.function.Supplier;
 
 final class MemberLinkNotices {
     static final long LOST_NOTICE_DELAY_MILLIS = 10_000;
@@ -19,22 +18,34 @@ final class MemberLinkNotices {
     private final ScheduledExecutorService scheduler;
     private final PluginLogger logger;
     private final String url;
-    private final Supplier<String> serverName;
+    private final @Nullable String keyName;
+    private final String configuredName;
     private @Nullable ScheduledFuture<?> pendingFirstConnectNotice;
     private @Nullable ScheduledFuture<?> pendingLostNotice;
     private boolean announced;
     private volatile boolean stopped;
 
-    MemberLinkNotices(ScheduledExecutorService scheduler, PluginLogger logger, String url, Supplier<String> serverName) {
+    MemberLinkNotices(ScheduledExecutorService scheduler, PluginLogger logger, String url, @Nullable String keyName,
+                      String configuredName) {
         this.scheduler = scheduler;
         this.logger = logger;
         this.url = url;
-        this.serverName = serverName;
+        this.keyName = keyName == null || keyName.isEmpty() ? null : keyName;
+        this.configuredName = configuredName;
     }
 
-    static String connectedNotice(String url, String name) {
-        String named = name == null || name.isEmpty() ? "" : " as " + name;
-        return "[network] Connected to the modl network at " + url + named + ".";
+    static String connectedNotice(String url, String networkName) {
+        return "[network] Connected to the modl network at " + url + asName(networkName) + ".";
+    }
+
+    static boolean namesDiffer(String keyName, String configuredName) {
+        return !configuredName.isEmpty() && !keyName.equalsIgnoreCase(configuredName);
+    }
+
+    static String nameMismatchNotice(String keyName, String configuredName) {
+        return "[network] This server's key is named " + keyName + ", but server-name in server-features.yml is "
+                + configuredName + ". The modl network knows this server as " + keyName
+                + "; use a key named after this server's name in the proxy config and set server-name to the same name.";
     }
 
     static String lostNotice() {
@@ -47,15 +58,18 @@ final class MemberLinkNotices {
                 + WikiPages.HTTPS_AND_REVERSE_PROXY + ").";
     }
 
-    static String replacedNotice(String name) {
-        String named = name == null || name.isEmpty() ? "" : " as " + name;
-        return "[network] Another server connected to the modl network" + named + " with this server key, so this server was "
+    static String replacedNotice(String networkName) {
+        return "[network] Another server connected to the modl network" + asName(networkName) + " with this server key, so this server was "
                 + "disconnected; reconnecting in " + TimeUnit.MILLISECONDS.toSeconds(RealtimeConnection.SESSION_REPLACED_RECONNECT_DELAY_MS)
                 + " seconds. Give every server its own key (" + PanelLocations.ADD_SERVER + ").";
     }
 
     void start() {
-        onScheduler(() -> pendingFirstConnectNotice = schedule(this::firstConnectTimedOut, FIRST_CONNECT_NOTICE_DELAY_MILLIS));
+        onScheduler(() -> {
+            String key = keyName;
+            if (key != null && namesDiffer(key, configuredName)) logger.warning(nameMismatchNotice(key, configuredName));
+            pendingFirstConnectNotice = schedule(this::firstConnectTimedOut, FIRST_CONNECT_NOTICE_DELAY_MILLIS);
+        });
     }
 
     void connected() {
@@ -63,7 +77,7 @@ final class MemberLinkNotices {
             cancelPending();
             if (announced) return;
             announced = true;
-            logger.info(connectedNotice(url, serverName.get()));
+            logger.info(connectedNotice(url, networkName()));
         });
     }
 
@@ -78,7 +92,7 @@ final class MemberLinkNotices {
         onScheduler(() -> {
             cancelPending();
             announced = false;
-            logger.warning(replacedNotice(serverName.get()));
+            logger.warning(replacedNotice(networkName()));
         });
     }
 
@@ -120,6 +134,15 @@ final class MemberLinkNotices {
         } catch (RejectedExecutionException stopping) {
             logger.debug("[network] Dropped a link notice because the scheduler is stopping");
         }
+    }
+
+    private String networkName() {
+        String key = keyName;
+        return key != null ? key : configuredName;
+    }
+
+    private static String asName(String networkName) {
+        return networkName.isEmpty() ? "" : " as " + networkName;
     }
 
     private @Nullable ScheduledFuture<?> schedule(Runnable task, long delayMillis) {

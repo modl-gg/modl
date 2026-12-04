@@ -197,7 +197,11 @@ public final class MemberActionExecutor {
             return MemberActionOutcome.DENIED;
         }
         logger.info("[network] Running /" + root + " for " + action.getMemberName() + " console");
-        consoleCommands.dispatch(withoutLeadingSlash(commandLine.trim()));
+        if (consoleCommands.dispatch(withoutLeadingSlash(commandLine.trim())) == ModlConsoleCommandResult.REFUSED) {
+            logger.warning("[network] Refused /" + root + " from " + action.getMemberName()
+                    + " console: this command does not run for another server's console.");
+            return MemberActionOutcome.DENIED;
+        }
         return MemberActionOutcome.ACCEPTED;
     }
 

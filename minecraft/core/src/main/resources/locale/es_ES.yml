@@ -68,6 +68,37 @@ messages:
   report_close: "&cCerrar"
   report_close_lore: []
   report_details_prompt: "Ingresa detalles adicionales para tu reporte contra {player}:"
+  report_click_hint: "&eHaz clic para reportar"
+  report_info_title: "&eReportes rápidos"
+  report_info_lore:
+    - "&7/chatreport <jugador>"
+    - "&7/hackreport <jugador> [detalles]"
+  # Categorías del menú de reportes, elegidas con "category" en report_gui.yml; "name" es también el motivo del reporte
+  report_categories:
+    chat_abuse:
+      name: "Abuso del chat"
+      description: "&7Chat de baja calidad, spam o lenguaje inapropiado"
+    anti_social:
+      name: "Antisocial"
+      description: "&7Acoso, amenazas o intimidación"
+    username_or_skin:
+      name: "Nombre o skin inapropiados"
+      description: "&7Nombre de usuario o skin ofensivos"
+    cheating:
+      name: "Trampas"
+      description: "&7Hacks o modificaciones injustas"
+    game_rule_violation:
+      name: "Infracción de las reglas"
+      description: "&7Incumplir las reglas propias del servidor"
+    exploits:
+      name: "Exploits"
+      description: "&7Aprovechar bugs o exploits"
+    stats_boosting:
+      name: "Inflar estadísticas"
+      description: "&7Aumentar estadísticas de forma artificial"
+    other:
+      name: "Otro"
+      description: "&7Cualquier otra infracción de las reglas"
   # Tipos de ticket mostrados como {type} en los mensajes de tickets: "name" inicia una frase, "inline" aparece en medio de una frase
   ticket_types:
     report:
@@ -378,6 +409,7 @@ print:
     footer: ""
   punishment_detail:
     not_found: "&cSanción #{id} no encontrada."
+    load_failed: "&cNo se pudo cargar la sanción: {error}"
     header: " "
     type: "&eTipo: &f{type}"
     player: "&eJugador: &f{player}"
@@ -427,6 +459,9 @@ print:
   reports:
     header: ""
     entry: "&6{ordinal}. &e#{id} {date} ({status}&e) &f{type} &epor {reporter}"
+    open_header: ""
+    open_entry: "&6{ordinal}. &e#{id} {date} &f{type} &econtra &f{player} &epor {reporter}"
+    error: "&cNo se pudieron cargar los reportes: {error}"
     entry_content: " &f{content}"
     status_open: "Abierto"
     status_closed: "Cerrado"
@@ -647,7 +682,7 @@ menus:
     lore:
       - "&7Reportado por &a{reporter} &7({type})"
       - "&f "
-      - "{content}"
+      - "&f{content}"
       - "&f "
       - "&eClic izquierdo para inspeccionar jugador"
       - "&eClic derecho para descartar reporte"
@@ -699,7 +734,7 @@ menus:
     lore:
       - "&c{reported}&7 reportado por &a{reporter} &7({type})"
       - "&f "
-      - "{content}"
+      - "&f{content}"
       - "&f "
       - "&eClic izquierdo para inspeccionar jugador"
       - "&eClic derecho para descartar reporte"
@@ -710,13 +745,13 @@ menus:
     lore:
       - "&7{title}"
       - "&f "
-      - "{content}"
+      - "&f{content}"
   link_report_item_unselected:
     title: "&e{date} {id}"
     lore:
       - "&7Reportado por &a{reporter} &7({type})"
       - "&f "
-      - "{content}"
+      - "&f{content}"
       - "&f "
       - "&eClic para seleccionar"
   link_report_item_selected:
@@ -724,7 +759,7 @@ menus:
     lore:
       - "&7Reportado por &a{reporter} &7({type})"
       - "&f "
-      - "{content}"
+      - "&f{content}"
       - "&f "
       - "&eClic para deseleccionar"
 
@@ -852,8 +887,6 @@ menus:
       name: "&6Información"
       username: "&7Nombre de usuario: &f{username}"
       role: "&7Rol: &f{role}"
-      role_admin: "Super Admin"
-      role_staff: "Staff"
       permissions_header: "&7Permisos:"
       permission_modify_settings: "&a  ✓ &7Modificar ajustes"
       permission_manage_staff: "&a  ✓ &7Gestionar staff"
@@ -882,8 +915,6 @@ menus:
     gameplay_offender_level: "&fNivel de Infractor de Juego: {status}"
     no_permission_lore:
       - "&cSin Permiso"
-    type_not_found: "&cTipo de sanción no encontrado"
-    ordinal: "&7Ordinal: {ordinal}"
 
   # Menú de severidad de la sanción. {state} es menus.common.enabled o menus.common.disabled
   punish_severity:
@@ -961,6 +992,7 @@ menus:
     permission_count: "&7Permisos: &f{count}"
     click_to_edit: "&eClic para editar los permisos"
     cannot_edit_own: "&cNo puedes editar tu propio rol."
+    cannot_edit_rank: "&cNo puedes editar un rol de tu mismo rango o superior."
 
   role_permissions:
     apply_changes: "&aAplicar Cambios"
@@ -971,10 +1003,10 @@ menus:
       - "&7No tienes permiso"
       - "&7para editar los permisos del rol"
     auto_granted: "&8Concedido automáticamente por el permiso padre"
+    not_grantable: "&8No tienes este permiso"
     nothing_to_save: "&7No hay cambios que guardar."
     saving: "&eGuardando permisos de {role}..."
     saved: "&aPermisos guardados."
-    save_failed: "&cError al guardar: {error}"
 
   link_reports:
     apply: "&aAplicar Selección"
@@ -1173,6 +1205,7 @@ staff_chat:
   feature_disabled: "&cEl chat de staff no está habilitado en este servidor."
   already_normal: "&cYa estás en modo de chat local."
   mode_lost: "&cYa no puedes usar el chat de staff, así que has vuelto al chat local. Tu mensaje no se envió."
+  local_message: "&f<{player}&f> {message}"
 
 chat_management:
   chat_toggled_on: "&7&o[{staff}: activó el chat]"
@@ -1243,10 +1276,7 @@ freeze:
 intercept_chat:
   enabled: "&aIntercepción de chat en red activada"
   disabled: "&aIntercepción de chat en red desactivada"
-  format: "&8[G-{server}] &e{player}&f: {message}"
-
-intercept:
-  message: "&8[Intercepción] &f{player}: &7{message}"
+  format: "&8[Intercepción] [{server}] &f{player}: &7{message}"
 
 chat_logs:
   header: ""
@@ -1298,7 +1328,6 @@ replay:
   not_available: "&cLa grabación de replay no está disponible en este servidor."
   status_recording: "&a{player} está siendo grabado ({origin}) desde hace {duration}"
   status_not_recording: "&c{player} no está siendo grabado"
-  no_server_connected: "&cNingún servidor está conectado para capturar un replay."
   no_active_recording: "&cNo hay grabación activa para {player}"
   capturing: "&aCapturando y subiendo replay para {player}..."
   capture_success: "&aReplay capturado para {player}"
@@ -1343,19 +1372,19 @@ import:
   confirm_first: "Ejecuta primero /modl import {source_id} y confirma antes de 60 segundos."
   choices_required: "Se necesitan ambas opciones: /modl import {source_id} confirm <widen|skip> <keep|standard>"
   preview:
-    counts: "{source} tiene {bans} baneos, {mutes} silencios, {warnings} advertencias, {kicks} expulsiones y {notes} notas de {players} jugadores."
-    not_imported: "No se importan: {without_account} sanciones sin cuenta de jugador."
-    scoped: "{ip_wide} sanciones por IP y {server_scoped} limitadas a un servidor. widen: se aplican a la cuenta en todos los servidores, y los baneos de IP también bloquean sus cuentas alternativas. skip: se omiten."
-    ip_history: "{old_entries} entradas del historial de IP (unos {old_megabytes} MB) tienen más de {days} días. keep: se conserva el historial de IP importado. standard: se borra el historial de IP de más de {days} días."
+    counts: "Registros de {source}: baneos {bans}, silencios {mutes}, advertencias {warnings}, expulsiones {kicks}, notas {notes}, jugadores {players}."
+    not_imported: "No se importan: sanciones sin cuenta de jugador ({without_account})."
+    scoped: "Sanciones por IP: {ip_wide}, limitadas a un servidor: {server_scoped}. widen: se aplican a la cuenta en todos los servidores, y los baneos de IP también bloquean sus cuentas alternativas. skip: se omiten."
+    ip_history: "Conservación del historial de IP (días): {days}. Entradas más antiguas: {old_entries} (unos {old_megabytes} MB). keep: se conserva el historial de IP importado. standard: se borra el historial de IP más antiguo."
     ip_history_kept: "Una importación anterior conserva el historial de IP antiguo. standard termina con ello y lo borra."
     backup: "Haz primero una copia de seguridad de modl. Lo importado se conserva si se cancela, y repetir la importación solo añade."
     confirm: "Para empezar, ejecuta antes de 60 segundos: /modl import {source_id} confirm <widen|skip> <keep|standard>"
   started: "Importación de {source} iniciada ({scoped_choice}, {history_choice})."
-  exporting: "Leyendo {source}: {processed} de {total} jugadores."
+  exporting: "Leyendo {source}: jugadores {processed} de {total}."
   uploading: "Enviando la exportación a modl."
   processing_started: "modl recibió la exportación y la está importando."
-  completed: "Importación de {source} completada: {processed} jugadores importados, {skipped} omitidos, {not_imported} sanciones excluidas."
-  completed_partly: "Importación de {source} completada con problemas: {processed} jugadores importados, {failed} no se pudieron leer, {skipped} omitidos, {not_imported} sanciones excluidas. Corrígelos y vuelve a ejecutarla."
+  completed: "Importación de {source} completada. Jugadores importados: {processed}, omitidos: {skipped}. Sanciones excluidas: {not_imported}."
+  completed_partly: "Importación de {source} completada con problemas. Jugadores importados: {processed}, ilegibles: {failed}, omitidos: {skipped}. Sanciones excluidas: {not_imported}. Corrígelos y vuelve a ejecutarla."
   cancelling: "Deteniendo la importación."
   cancel_keeps_imported: "Los registros ya importados se conservan."
   nothing_to_cancel: "No hay ninguna importación en curso."
@@ -1369,10 +1398,10 @@ import:
   request_failed: "La solicitud de importación falló: {error}"
   status:
     none: "Todavía no se ha hecho ninguna importación."
-    building_json: "Leyendo {source}: {processed} de {total} jugadores."
+    building_json: "Leyendo {source}: jugadores {processed} de {total}."
     uploading_json: "La exportación está esperando su envío."
     receiving_file: "modl está recibiendo la exportación."
-    processing_data: "Importando: {processed} de {total} jugadores, {skipped} omitidos."
+    processing_data: "Importando: jugadores {processed} de {total}, omitidos: {skipped}."
     details: "Importación de {source} iniciada desde {server} ({address}) con {scoped_choice} y {history_choice}."
   ended:
     cancelled: "La importación se canceló."
@@ -1393,9 +1422,9 @@ server_features:
       teleported: "&aTeletransportado a &f{player}&f."
       target_offline: "&cEl objetivo ya no está conectado."
     custody:
-      not_saved: "&cEl modo staff no se inició porque tus pertenencias no se pudieron guardar de forma segura. Conservas todo. Desactiva el modo staff y pide al dueño del servidor que revise la consola."
-      kept_changing: "&cEl modo staff no se inició porque tu inventario no dejaba de cambiar. Conservas todo. Desactiva el modo staff, quédate quieto e inténtalo de nuevo."
-      unresolved: "&cEl modo staff no se inició porque un guardado anterior de tus pertenencias no está resuelto. Pide al dueño del servidor que revise la consola y vuelve a entrar."
+      not_saved: "&cEl modo staff se desactivó porque tus pertenencias no se pudieron guardar de forma segura. Conservas todo. Pide al dueño del servidor que revise la consola."
+      kept_changing: "&cEl modo staff se desactivó porque tu inventario no dejaba de cambiar. Conservas todo. Quédate quieto e inténtalo de nuevo."
+      unresolved: "&cEl modo staff se desactivó porque un guardado anterior de tus pertenencias no está resuelto. Pide al dueño del servidor que revise la consola y vuelve a entrar."
       held: "&cTus pertenencias aún no se pudieron devolver. modl las guarda a salvo y tus objetos siguen bloqueados hasta que vuelvan. Pide al dueño del servidor que revise la consola."
       record_missing: "&cmodl no encontró pertenencias guardadas de tu sesión en modo staff. Pide al dueño del servidor que revise la consola."
     unknown_player: "Desconocido"
@@ -1415,7 +1444,6 @@ server_features:
   freeze:
     frozen: "&c&lUn miembro del staff te ha congelado. No te desconectes."
     unfrozen: "&aYa no estás congelado."
-    chat: "&b[Congelado] &e{player}&f: {message}"
     no_commands: "&cNo puedes usar comandos mientras estás congelado."
   command:
     modlserver:
@@ -1430,7 +1458,8 @@ server_features:
       usage: "Uso: &a/proxycmd &f<comando>"
       not_connected: "&cNo hay conexión con el proxy. Revisa los ajustes de conexión en connection.yml."
       sent: "&aEnviado al proxy: {command}"
-      refused: "&cEl proxy solo ejecuta comandos de modl; se rechazó {command}."
+      refused: "&cEl proxy rechazó {command}. /proxycmd solo ejecuta comandos de modl, excepto los que requieren la consola propia del proxy."
+      forwarded: "&eSe envió {command} al proxy; la respuesta aparece en la consola de este servidor."
       disabled: "&c/proxycmd está desactivado para la clave de este servidor. El dueño puede permitirlo en Panel > Configuración > General > Servidores de Minecraft; mientras tanto, ejecuta el comando en la consola del proxy."
       no_answer: "&cEl proxy no respondió a tiempo."
       rate_limited: "&cDemasiados comandos de proxy ahora mismo; inténtalo de nuevo en un momento."

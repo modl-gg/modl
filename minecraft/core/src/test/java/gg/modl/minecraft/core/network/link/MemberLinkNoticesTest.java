@@ -16,7 +16,7 @@ class MemberLinkNoticesTest {
 
     private final ManualScheduledExecutor scheduler = new ManualScheduledExecutor();
     private final RecordingPluginLogger logger = new RecordingPluginLogger();
-    private final MemberLinkNotices notices = new MemberLinkNotices(scheduler, logger, URL, () -> "lobby");
+    private final MemberLinkNotices notices = new MemberLinkNotices(scheduler, logger, URL, "lobby", "lobby");
 
     @Test
     void theConsoleLinesNameTheServerAndTheFix() {
@@ -27,6 +27,60 @@ class MemberLinkNoticesTest {
         assertEquals("[network] Another server connected to the modl network as lobby with this server key, so this server was "
                 + "disconnected; reconnecting in 60 seconds. Give every server its own key "
                 + "(Panel > Settings > General > Minecraft servers > Add server).", MemberLinkNotices.replacedNotice("lobby"));
+        assertEquals("[network] This server's key is named lobby, but server-name in server-features.yml is survival. "
+                + "The modl network knows this server as lobby; use a key named after this server's name in the proxy config "
+                + "and set server-name to the same name.", MemberLinkNotices.nameMismatchNotice("lobby", "survival"));
+    }
+
+    @Test
+    void theLinesNameTheServerByItsKeyNotByItsServerName() {
+        MemberLinkNotices borrowedKey = new MemberLinkNotices(scheduler, logger, URL, "lobby", "survival");
+
+        borrowedKey.start();
+        borrowedKey.connected();
+        scheduler.runDue();
+        borrowedKey.replaced();
+        scheduler.runDue();
+
+        assertEquals(Collections.singletonList(MemberLinkNotices.connectedNotice(URL, "lobby")), logger.infos());
+        assertEquals(Arrays.asList(MemberLinkNotices.nameMismatchNotice("lobby", "survival"),
+                MemberLinkNotices.replacedNotice("lobby")), logger.warnings());
+    }
+
+    @Test
+    void aServerNameThatMatchesTheKeyIgnoringCaseOrIsUnsetPrintsNoMismatch() {
+        new MemberLinkNotices(scheduler, logger, URL, "Lobby", "lobby").start();
+        new MemberLinkNotices(scheduler, logger, URL, "lobby", "").start();
+        new MemberLinkNotices(scheduler, logger, URL, null, "survival").start();
+        scheduler.runDue();
+
+        assertTrue(logger.warnings().isEmpty());
+    }
+
+    @Test
+    void withoutAServerKeyTheNetworkKnowsTheServerByItsServerName() {
+        MemberLinkNotices instanceKey = new MemberLinkNotices(scheduler, logger, URL, null, "survival");
+
+        instanceKey.start();
+        instanceKey.connected();
+        scheduler.runDue();
+        instanceKey.replaced();
+        scheduler.runDue();
+
+        assertEquals(Collections.singletonList(MemberLinkNotices.connectedNotice(URL, "survival")), logger.infos());
+        assertEquals(Collections.singletonList(MemberLinkNotices.replacedNotice("survival")), logger.warnings());
+    }
+
+    @Test
+    void anEmptyKeyNameCountsAsNoKey() {
+        MemberLinkNotices unnamed = new MemberLinkNotices(scheduler, logger, URL, "", "");
+
+        unnamed.start();
+        unnamed.connected();
+        scheduler.runDue();
+
+        assertEquals(Collections.singletonList("[network] Connected to the modl network at https://panel.example."), logger.infos());
+        assertTrue(logger.warnings().isEmpty());
     }
 
     @Test

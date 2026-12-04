@@ -2,6 +2,7 @@ package gg.modl.minecraft.core;
 
 import gg.modl.minecraft.api.http.response.StartupResponse;
 import gg.modl.minecraft.core.boot.BackendSession;
+import gg.modl.minecraft.core.connection.BackendLinkWatch;
 import gg.modl.minecraft.core.feature.FeatureSettingsChannel;
 import gg.modl.minecraft.core.login.BanEnforcementAcknowledger;
 import gg.modl.minecraft.core.login.InvalidNameNotice;
@@ -11,6 +12,7 @@ import gg.modl.minecraft.core.login.LoginService;
 import gg.modl.minecraft.core.login.PlayerNotificationMapper;
 import gg.modl.minecraft.core.network.link.NetworkCoreLink;
 import gg.modl.minecraft.core.realtime.RealtimeConnection;
+import gg.modl.minecraft.core.realtime.RealtimeEndNotice;
 import gg.modl.minecraft.core.realtime.RealtimeTopics;
 import gg.modl.minecraft.core.realtime.SyncPushHandler;
 import gg.modl.minecraft.core.service.sync.SyncService;
@@ -27,6 +29,7 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.Collections;
 import java.util.Set;
+import java.util.concurrent.TimeUnit;
 
 @Getter
 public final class BackendServices {
@@ -78,6 +81,8 @@ public final class BackendServices {
             logger.info("  API URL: " + httpManager.getApiUrl());
         }
 
+        BackendLinkWatch linkWatch = new BackendLinkWatch(logger, session.getConnections().baseUrl(),
+                () -> TimeUnit.NANOSECONDS.toMillis(System.nanoTime()));
         this.syncService = new SyncService(SyncServiceContext.builder()
                 .platform(platform)
                 .httpClientHolder(httpClientHolder)
@@ -92,6 +97,7 @@ public final class BackendServices {
                 .punishmentMessageService(core.getPunishmentMessageService())
                 .staffPermissionService(core.getStaffPermissionService())
                 .staffAudiences(core.getStaffAudiences())
+                .reachability(linkWatch)
                 .build());
         teardown.push("stop the sync service", syncService::stop);
 
@@ -105,8 +111,16 @@ public final class BackendServices {
         this.featureSettings = new FeatureSettingsChannel(logger);
         this.realtimeConnection = createRealtimeConnection(httpManager, session.getStartup(), syncTopics,
                 RealtimeTopics.union(networkTopics, featureTopics));
+        if (realtimeConnection != null) realtimeConnection.addListener(linkWatch);
         if (realtimeConnection != null && !featureTopics.isEmpty()) featureSettings.attachTo(realtimeConnection);
         if (realtimeConnection != null) teardown.push("stop the realtime client", realtimeConnection::stop);
+        if (realtimeConnection != null) {
+            teardown.push("stop resuming realtime with a renewed API key",
+                    httpManager.getConnections().onKeyAccepted(realtimeConnection::resumeWithNewKey));
+        }
+        teardown.push("stop treating version refusals as answers",
+                session.getConnections().onVersionRefused(linkWatch::refused));
+        teardown.push("silence the backend link notices", linkWatch::stop);
         this.networkCoreLink = realtimeConnection != null && !networkTopics.isEmpty()
                 ? NetworkCoreLink.builder()
                         .connection(realtimeConnection)
@@ -172,6 +186,7 @@ public final class BackendServices {
                     core.getPlatform()::getServerName, serverInstanceId, ServerRole.SERVER_ROLE_CORE, logger(),
                     core.isDebugMode());
             if (!syncTopics.isEmpty()) new SyncPushHandler(syncService, logger(), core.isDebugMode()).attachTo(connection);
+            connection.addListener(new RealtimeEndNotice(logger()));
             return connection;
         } catch (RuntimeException | LinkageError failure) {
             logger().warning("[Realtime] Failed to initialize realtime client; falling back to HTTP polling: " + failure);

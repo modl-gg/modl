@@ -64,7 +64,10 @@ public final class PlayerSessionService {
         LoginCache.CachedLoginResult login = loginCache.takeLoginResult(uuid);
         if (login != null) loginService.cacheLoginData(uuid, login.getResponse());
 
-        if (staff2faService != null && staff2faService.isEnabled() && PermissionUtil.isStaff(uuid, cache)) staff2faService.onStaffJoin(uuid);
+        if (staff2faService != null && staff2faService.isEnabled() && PermissionUtil.isStaff(uuid, cache)) {
+            staff2faService.onStaffJoin(uuid);
+            syncService.runBaselineFetch("staff 2FA check at join");
+        }
 
         if (verifiedStaff.includes(uuid)) {
             String panelName = cache.getStaffDisplayName(uuid);

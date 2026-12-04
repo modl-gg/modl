@@ -8,6 +8,7 @@ import gg.modl.minecraft.api.Punishment;
 import gg.modl.minecraft.core.PluginServices;
 import gg.modl.minecraft.core.cache.Cache;
 import gg.modl.minecraft.core.locale.LocaleManager;
+import gg.modl.minecraft.core.locale.PlayerText;
 
 import java.time.Instant;
 import java.util.ArrayList;
@@ -15,7 +16,6 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.regex.Pattern;
 
 import static gg.modl.minecraft.core.util.Java8Collections.listOf;
@@ -56,7 +56,7 @@ public final class PunishmentItemRenderer {
         vars.put("details", titleDetails(locale, punishment, typeName, isKick));
         vars.put("status_line", statusLine);
         vars.put("notes", notesBuilder.toString());
-        vars.put("reason", locale.reasonOrDefault(punishment.getIssuedReason()));
+        vars.put("reason", locale.renderedReason(punishment.getIssuedReason()));
         vars.put("issuer", punishment.getIssuerName());
         vars.put("issued_date", MenuItems.formatDate(punishment.getIssued()));
         Object issuedServerObj = punishment.getDataMap().get("issuedServer");
@@ -69,7 +69,7 @@ public final class PunishmentItemRenderer {
         if (clickable) lore = MenuItems.loreSections(lore, listOf(locale.getMessage(loreKeyPrefix + ".click_hint")));
 
         String titleKey = isActive ? loreKeyPrefix + ".title_active" : loreKeyPrefix + ".title_inactive";
-        String title = locale.getMessage(titleKey, vars);
+        String title = locale.getMessageWithRawValues(titleKey, vars);
         CirrusItemType itemType = itemType(punishment);
 
         return CirrusItem.of(
@@ -83,7 +83,7 @@ public final class PunishmentItemRenderer {
         return locale.getMessageWithRawValues(STATUS_KEY_PREFIX + ".note_format", mapOf(
                 "note_date", MenuItems.formatDate(note.getDate()),
                 "note_issuer", note.issuerNameOr(locale.getUnknownWord()),
-                "note", Objects.toString(note.getText(), "")));
+                "note", PlayerText.plain(note.getText())));
     }
 
     static List<String> renderLore(List<String> template, Map<String, String> vars) {

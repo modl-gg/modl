@@ -4,9 +4,6 @@ import gg.modl.minecraft.core.config.yaml.ManagedConfig;
 import org.jspecify.annotations.Nullable;
 import org.yaml.snakeyaml.Yaml;
 
-import java.io.IOException;
-import java.io.InputStream;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
 
@@ -14,7 +11,7 @@ final class GuiSections {
     private GuiSections() {
     }
 
-    static @Nullable Map<?, ?> configured(Path dataDirectory, ManagedConfig file, String sectionName) throws IOException {
+    static @Nullable Map<?, ?> configured(Path dataDirectory, ManagedConfig file, String sectionName) {
         Map<?, ?> dedicated = read(dataDirectory.resolve(file.getFileName()));
         if (dedicated != null) return sectionOrWhole(dedicated, sectionName);
         Map<?, ?> config = read(dataDirectory.resolve("config.yml"));
@@ -35,11 +32,8 @@ final class GuiSections {
         return section instanceof Map ? (Map<?, ?>) section : document;
     }
 
-    private static @Nullable Map<?, ?> read(Path file) throws IOException {
-        if (!Files.exists(file)) return null;
-        try (InputStream stream = Files.newInputStream(file)) {
-            Object parsed = new Yaml().load(stream);
-            return parsed instanceof Map ? (Map<?, ?>) parsed : null;
-        }
+    private static @Nullable Map<?, ?> read(Path file) {
+        Object parsed = YamlFiles.read(file);
+        return parsed instanceof Map ? (Map<?, ?>) parsed : null;
     }
 }

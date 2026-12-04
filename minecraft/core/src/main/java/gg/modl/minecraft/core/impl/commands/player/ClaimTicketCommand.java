@@ -12,6 +12,7 @@ import gg.modl.minecraft.core.cache.CachedProfile;
 import gg.modl.minecraft.core.command.PlayerOnly;
 import gg.modl.minecraft.core.service.TicketService;
 import gg.modl.minecraft.core.locale.LocaleManager;
+import gg.modl.minecraft.core.util.ApiFailures;
 import lombok.RequiredArgsConstructor;
 
 import static gg.modl.minecraft.core.util.Java8Collections.mapOf;
@@ -57,10 +58,7 @@ public class ClaimTicketCommand {
             } else actor.reply(localeManager.getMessage("messages.ticket_claim_failed",
                     mapOf("error", localeManager.sanitizeErrorMessage(response.getMessage()))));
         }).exceptionally(throwable -> {
-            String errorMessage = throwable.getMessage();
-            if (throwable.getCause() != null) errorMessage = throwable.getCause().getMessage();
-            actor.reply(localeManager.getMessage("messages.ticket_claim_failed",
-                mapOf("error", localeManager.sanitizeErrorMessage(errorMessage))));
+            actor.reply(ApiFailures.describe(localeManager, "messages.ticket_claim_failed", throwable));
             return null;
         });
     }

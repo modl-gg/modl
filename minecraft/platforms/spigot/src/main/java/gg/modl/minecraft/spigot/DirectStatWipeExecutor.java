@@ -1,5 +1,6 @@
 package gg.modl.minecraft.spigot;
 
+import gg.modl.minecraft.core.service.sync.StatWipeConditions;
 import gg.modl.minecraft.core.service.sync.StatWipeExecutor;
 import gg.modl.minecraft.core.service.sync.StatWipeOutcome;
 import gg.modl.minecraft.core.util.PluginLogger;
@@ -26,6 +27,11 @@ public class DirectStatWipeExecutor implements StatWipeExecutor {
             return;
         }
         dispatchStatWipeOnMainThread(featuresComponent.getStatWipeHandler(), username, playerId, punishmentId, callback);
+    }
+
+    @Override
+    public StatWipeConditions attemptConditions() {
+        return StatWipeConditions.of(featuresComponent.getStatWipeHandler().commands());
     }
 
     private void dispatchStatWipeOnMainThread(StatWipeHandler handler, String username, UUID uuid,

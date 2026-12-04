@@ -4,6 +4,7 @@ import dev.simplix.cirrus.player.CirrusPlayerWrapper;
 import gg.modl.minecraft.api.AbstractPlayer;
 import gg.modl.minecraft.api.SimplePunishment;
 import gg.modl.minecraft.api.http.ModlHttpClient;
+import gg.modl.minecraft.api.http.PanelUnavailableException;
 import gg.modl.minecraft.api.http.response.PlayerStandingResponse;
 import gg.modl.minecraft.core.HttpClientHolder;
 import gg.modl.minecraft.core.TestHttpClients;
@@ -192,13 +193,47 @@ class StandingCommandTest {
         assertErrorReplyIsScheduled(platform, command, actor);
     }
 
+    @Test
+    void standingAnswersPanelUnavailableWhileThePanelCannotBeReached() {
+        UUID playerUuid = UUID.fromString("123e4567-e89b-12d3-a456-426614174110");
+        FakePlatform platform = platform(playerUuid, false);
+        CompletableFuture<PlayerStandingResponse> future = new CompletableFuture<>();
+        TestStandingCommand command = command(platform, httpClient(future));
+        TestActor actor = new TestActor(playerUuid);
+
+        command.standing(actor);
+        future.completeExceptionally(new PanelUnavailableException("/v1/minecraft/players/standing", 0, "Connection refused"));
+
+        assertReplyIsScheduled(platform, command, actor, "api_errors.panel_unavailable");
+    }
+
+    @Test
+    void standingAnswersDatabaseMovingWhileTheDatabaseMoves() {
+        UUID playerUuid = UUID.fromString("123e4567-e89b-12d3-a456-426614174111");
+        FakePlatform platform = platform(playerUuid, false);
+        CompletableFuture<PlayerStandingResponse> future = new CompletableFuture<>();
+        TestStandingCommand command = command(platform, httpClient(future));
+        TestActor actor = new TestActor(playerUuid);
+
+        command.standing(actor);
+        future.completeExceptionally(new PanelUnavailableException("/v1/minecraft/players/standing", 503,
+                "Database moving", "DATABASE_MOVING"));
+
+        assertReplyIsScheduled(platform, command, actor, "api_errors.database_moving");
+    }
+
     private static void assertErrorReplyIsScheduled(FakePlatform platform, TestStandingCommand command, TestActor actor) {
+        assertReplyIsScheduled(platform, command, actor, "standing.error");
+    }
+
+    private static void assertReplyIsScheduled(FakePlatform platform, TestStandingCommand command, TestActor actor,
+                                               String expectedKey) {
         assertEquals(1, platform.mainThreadScheduleCount());
         assertEquals(Collections.emptyList(), actor.messages());
 
         platform.runScheduledTasks();
 
-        assertEquals(Collections.singletonList(message("standing.error")), actor.messages());
+        assertEquals(Collections.singletonList(message(expectedKey)), actor.messages());
         assertEquals(0, command.displayCount.get());
     }
 

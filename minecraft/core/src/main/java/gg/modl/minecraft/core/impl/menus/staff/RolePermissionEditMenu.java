@@ -10,7 +10,9 @@ import dev.simplix.cirrus.model.Click;
 import dev.simplix.cirrus.player.CirrusPlayerWrapper;
 import dev.simplix.cirrus.text.CirrusChatElement;
 import gg.modl.minecraft.api.http.ModlHttpClient;
+import gg.modl.minecraft.api.http.request.RolePermissionChange;
 import gg.modl.minecraft.core.Platform;
+import gg.modl.minecraft.core.impl.menus.util.MenuAsync;
 import gg.modl.minecraft.core.impl.menus.util.StaffViewer;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.impl.menus.base.BaseStaffListMenu;
@@ -45,6 +47,7 @@ public class RolePermissionEditMenu extends BaseStaffListMenu<RolePermissionEdit
 
     private final RoleListMenu.Role role;
     private final RolePermissionCatalog catalog;
+    private final RoleEditor editor;
     private final List<Permission> allPermissions = new ArrayList<>();
     private final Set<String> enabledPermissions, originalPermissions;
     private final StaffViewer viewer;
@@ -53,12 +56,13 @@ public class RolePermissionEditMenu extends BaseStaffListMenu<RolePermissionEdit
 
     public RolePermissionEditMenu(Platform platform, ModlHttpClient httpClient, UUID viewerUuid, String viewerName,
                                    boolean isAdmin, PanelUrl panelUrl, RoleListMenu.Role role, RolePermissionCatalog catalog,
-                                   @Nullable Consumer<CirrusPlayerWrapper> backAction) {
+                                   RoleEditor editor, @Nullable Consumer<CirrusPlayerWrapper> backAction) {
         super(PluginServices.locale().getMessage("menus.titles.edit_role", mapOf("role", String.valueOf(role.getName()))), platform, httpClient, viewerUuid, viewerName, isAdmin, panelUrl, backAction);
         this.role = role;
         this.catalog = catalog;
+        this.editor = editor;
 
-        this.editableRole = role.getId() != null && !role.getId().contains("super-admin");
+        this.editableRole = role.getId() != null && !role.getId().contains("super-admin") && editor.mayEdit(role);
         this.viewer = new StaffViewer(platform, viewerUuid);
         this.hasPermission = editableRole && viewer.allows(StaffRequirements.MANAGE_ROLES);
 
@@ -112,6 +116,14 @@ public class RolePermissionEditMenu extends BaseStaffListMenu<RolePermissionEdit
             return item;
         }
 
+        if (!editor.canGrant(permission.getNode())) {
+            return CirrusItem.of(
+                permission.isEnabled() ? CirrusItemType.LIME_DYE : CirrusItemType.GRAY_DYE,
+                CirrusChatElement.ofLegacyText(MenuItems.COLOR_DARK_GRAY + displayPrefix + label(permission.getNode())),
+                MenuItems.lore(localeManager().getMessage(KEY + "not_grantable"))
+            );
+        }
+
         return CirrusItem.of(
             permission.isEnabled() ? CirrusItemType.LIME_DYE : CirrusItemType.GRAY_DYE,
             CirrusChatElement.ofLegacyText(
@@ -125,21 +137,24 @@ public class RolePermissionEditMenu extends BaseStaffListMenu<RolePermissionEdit
         return catalog.nameOf(node);
     }
 
+    boolean toggleable(Permission permission) {
+        return editor.canGrant(permission.getNode()) && !catalog.grantedByParent(permission.getNode(), enabledPermissions);
+    }
+
     @Override
     protected void handleItemClick(Click click, Permission permission) {
         if (!mayEdit()) return;
 
-        if (catalog.grantedByParent(permission.getNode(), enabledPermissions)) return;
+        if (!toggleable(permission)) return;
 
         boolean newState = !permission.isEnabled();
         permission.setEnabled(newState);
 
         storeOnlyExplicitlyToggledNode(permission.getNode(), newState);
 
-        RoleListMenu.Role localRole = new RoleListMenu.Role(
-                role.getId(), role.getName(), role.getDescription(), new ArrayList<>(enabledPermissions));
+        RoleListMenu.Role localRole = role.withPermissions(new ArrayList<>(enabledPermissions));
         RolePermissionEditMenu newMenu = new RolePermissionEditMenu(
-                platform, httpClient, viewerUuid, viewerName, isAdmin, panelUrl, localRole, catalog, backAction);
+                platform, httpClient, viewerUuid, viewerName, isAdmin, panelUrl, localRole, catalog, editor, backAction);
         newMenu.originalPermissions.clear();
         newMenu.originalPermissions.addAll(this.originalPermissions);
 
@@ -171,7 +186,8 @@ public class RolePermissionEditMenu extends BaseStaffListMenu<RolePermissionEdit
 
     private void handleApply(Click click) {
         if (!mayEdit()) return;
-        if (enabledPermissions.equals(originalPermissions)) {
+        RolePermissionChange change = RolePermissionChange.between(originalPermissions, enabledPermissions);
+        if (change.isEmpty()) {
             sendMessage(localeManager().getMessage(KEY + "nothing_to_save"));
             return;
         }
@@ -179,12 +195,10 @@ public class RolePermissionEditMenu extends BaseStaffListMenu<RolePermissionEdit
         sendMessage(localeManager().getMessage(KEY + "saving", mapOf("role", String.valueOf(role.getName()))));
 
         String issuerId = PluginServices.cache().getStaffId(viewerUuid);
-        httpClient.updateRolePermissions(role.getId(), new ArrayList<>(enabledPermissions), issuerId).thenAccept(v -> {
+        MenuAsync.consume(platform, viewerUuid,
+                httpClient.updateRolePermissions(role.getId(), change, issuerId), saved -> {
             sendMessage(localeManager().getMessage(KEY + "saved"));
             if (backAction != null) backAction.accept(click.player());
-        }).exceptionally(e -> {
-            sendMessage(localeManager().getMessage(KEY + "save_failed", mapOf("error", String.valueOf(e.getMessage()))));
-            return null;
         });
     }
 }

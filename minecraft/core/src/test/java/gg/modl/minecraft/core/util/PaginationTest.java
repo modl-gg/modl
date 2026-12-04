@@ -18,6 +18,15 @@ class PaginationTest {
     }
 
     @Test
+    void printFlagsSelectAPageOnlyWhenPrintingIsAsked() {
+        assertEquals(1, Pagination.parsePrintFlags("-p"));
+        assertEquals(3, Pagination.parsePrintFlags("PRINT 3"));
+        assertEquals(0, Pagination.parsePrintFlags("3"));
+        assertEquals(0, Pagination.parsePrintFlags(null));
+        assertFalse(Pagination.isPrintFlag(null));
+    }
+
+    @Test
     void anEmptyListHasOneEmptyPage() {
         Pagination.Page page = Pagination.paginate(0, 10, 4);
 

@@ -1,6 +1,7 @@
 package gg.modl.minecraft.features.config;
 
 import gg.modl.minecraft.core.util.PluginLogger;
+import gg.modl.minecraft.core.config.UnreadableConfigFile;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -145,7 +146,7 @@ class StaffModeConfigTest {
                 "  - \"minecraft:book\""
         );
 
-        assertThrows(RuntimeException.class, () -> config.use(StaffModeConfig.readSnapshot(tempDir)));
+        assertThrows(UnreadableConfigFile.class, () -> config.use(StaffModeConfig.readSnapshot(tempDir)));
 
         assertEquals(1, config.getStaffHotbar().size());
         assertEquals("minecraft:stick", config.getStaffHotbar().get(2).getItem());
@@ -166,7 +167,7 @@ class StaffModeConfigTest {
                 "    item: ["
         );
 
-        assertThrows(RuntimeException.class, () -> config.use(StaffModeConfig.readSnapshot(tempDir)));
+        assertThrows(UnreadableConfigFile.class, () -> config.use(StaffModeConfig.readSnapshot(tempDir)));
 
         assertEquals("minecraft:stick", config.getStaffHotbar().get(2).getItem());
     }

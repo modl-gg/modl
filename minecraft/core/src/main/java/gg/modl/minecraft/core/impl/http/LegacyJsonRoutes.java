@@ -106,7 +106,7 @@ final class LegacyJsonRoutes extends AbstractModlHttpTransport {
     }
 
     private <T> CompletableFuture<T> get(String endpoint, Class<T> responseType, @Nullable String operation) {
-        return send(newRequest(basePath + endpoint, "GET", null, null, Collections.<String, String>emptyMap()),
+        return send(newRequest(basePath + endpoint, HttpMethod.GET, null, null, Collections.<String, String>emptyMap()),
                 responseType, operation);
     }
 
@@ -114,7 +114,7 @@ final class LegacyJsonRoutes extends AbstractModlHttpTransport {
                                           @Nullable String operation) {
         Map<String, String> headers = new LinkedHashMap<>();
         headers.put(HEADER_CONTENT_TYPE, CONTENT_TYPE_JSON);
-        return send(newRequest(basePath + endpoint, "POST", json.getBytes(StandardCharsets.UTF_8), null, headers),
+        return send(newRequest(basePath + endpoint, HttpMethod.POST, json.getBytes(StandardCharsets.UTF_8), null, headers),
                 responseType, operation);
     }
 

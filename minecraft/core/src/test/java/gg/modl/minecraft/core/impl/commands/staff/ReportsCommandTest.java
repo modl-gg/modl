@@ -2,6 +2,7 @@ package gg.modl.minecraft.core.impl.commands.staff;
 
 import gg.modl.minecraft.api.http.request.PlayerLookupRequest;
 import gg.modl.minecraft.api.http.response.PlayerLookupResponse;
+import gg.modl.minecraft.api.http.response.ReportsResponse;
 import gg.modl.minecraft.core.TestHttpClients;
 import gg.modl.minecraft.core.boot.CoreState;
 import gg.modl.minecraft.core.cache.Cache;
@@ -13,9 +14,14 @@ import gg.modl.minecraft.core.support.FakeModlHttpClient;
 import gg.modl.minecraft.core.support.FakePlatform;
 import gg.modl.minecraft.core.support.MapLocaleManager;
 import gg.modl.minecraft.core.util.Permissions;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 
+import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -25,18 +31,27 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class ReportsCommandTest {
     private final UUID staff = UUID.randomUUID();
     private final Cache cache = new Cache(new CachedProfileRegistry());
-    private final MapLocaleManager locale = new MapLocaleManager().withFallback(path -> path);
+    private final MapLocaleManager locale = new MapLocaleManager().withFallback(path -> path)
+            .put("print.reports.open_entry", "{id} {player} {reporter}")
+            .put("print.reports.entry_content", "{content}")
+            .put("print.reports.total", "{page}/{total_pages}");
     private final AtomicInteger lookups = new AtomicInteger();
+    private final List<String> reportStatuses = new ArrayList<>();
+    private final List<ReportsResponse.Report> openReports = new ArrayList<>();
     private final FakeModlHttpClient client = new FakeModlHttpClient() {
         @Override
         public CompletableFuture<PlayerLookupResponse> lookupPlayer(PlayerLookupRequest request) {
             lookups.incrementAndGet();
             return new CompletableFuture<>();
         }
+
+        @Override
+        public CompletableFuture<ReportsResponse> getReports(String status) {
+            reportStatuses.add(status);
+            return CompletableFuture.completedFuture(new ReportsResponse(openReports, 200));
+        }
     };
-    private final ReportsCommand command = new ReportsCommand(TestHttpClients.connected(client), new FakePlatform(),
-            cache, locale, PanelUrl.of("https://panel.example.com"),
-            new StaffActionGate(() -> CoreState.RUNNING, cache, locale, null, actor -> false));
+    private final ReportsCommand command = commandOn(new FakePlatform());
 
     @Test
     void printingAPlayersReportsNeedsTicketViewing() {
@@ -67,6 +82,84 @@ class ReportsCommandTest {
         command.reports(new FakeCommandActor(staff, "Staff"), "Target", "-p");
 
         assertEquals(1, lookups.get());
+    }
+
+    @Test
+    void printingWithoutAPlayerListsTheOpenReportsNewestFirst() {
+        grant(Permissions.TICKET_VIEW_ALL);
+        openReports.add(report("older", "Alpha", Instant.parse("2026-06-01T10:00:00Z"), "&4spoofed"));
+        openReports.add(report("newer", "Bravo", Instant.parse("2026-06-02T10:00:00Z"), null));
+        FakeCommandActor actor = new FakeCommandActor(staff, "Staff");
+
+        command.reports(actor, "-p", null);
+
+        assertEquals(Collections.singletonList("open"), reportStatuses);
+        assertEquals(Arrays.asList("print.reports.open_header", "newer Bravo Reporter", "older Alpha Reporter",
+                "＆4spoofed", "1/1", "print.reports.footer"), actor.messages());
+    }
+
+    @Test
+    void theWordPrintAlsoPrintsAllReports() {
+        grant(Permissions.TICKET_VIEW_ALL);
+        FakeCommandActor actor = new FakeCommandActor(staff, "Staff");
+
+        command.reports(actor, "print", null);
+
+        assertEquals(Collections.singletonList("open"), reportStatuses);
+        assertEquals(Arrays.asList("print.reports.open_header", "print.reports.empty", "print.reports.footer"),
+                actor.messages());
+    }
+
+    @Test
+    void aPageAfterThePrintFlagSelectsThatPageOfAllReports() {
+        grant(Permissions.TICKET_VIEW_ALL);
+        for (int i = 0; i < 9; i++)
+            openReports.add(report("r" + i, "Target", Instant.parse("2026-06-01T10:00:00Z").plusSeconds(i), null));
+        FakeCommandActor actor = new FakeCommandActor(staff, "Staff");
+
+        command.reports(actor, "-p", "2");
+
+        assertEquals(Arrays.asList("print.reports.open_header", "r0 Target Reporter", "2/2", "print.reports.footer"),
+                actor.messages());
+    }
+
+    @Test
+    void withoutMenusAllReportsArePrinted() {
+        grant(Permissions.TICKET_VIEW_ALL);
+        FakePlatform menulessProxy = new FakePlatform() {
+            @Override
+            public boolean areMenusAvailable() {
+                return false;
+            }
+        };
+        FakeCommandActor actor = new FakeCommandActor(staff, "Staff");
+
+        commandOn(menulessProxy).reports(actor, null, null);
+
+        assertEquals(Collections.singletonList("open"), reportStatuses);
+        assertEquals("print.reports.footer", actor.lastMessage());
+    }
+
+    @Test
+    void printingAllReportsNeedsTicketViewing() {
+        grant(Permissions.PUNISHMENT_VIEW);
+        FakeCommandActor actor = new FakeCommandActor(staff, "Staff");
+
+        command.reports(actor, "-p", null);
+
+        assertEquals(Collections.emptyList(), reportStatuses);
+        assertEquals("general.no_permission", actor.lastMessage());
+    }
+
+    private ReportsCommand commandOn(FakePlatform platform) {
+        return new ReportsCommand(TestHttpClients.connected(client), platform,
+                cache, locale, PanelUrl.of("https://panel.example.com"),
+                new StaffActionGate(() -> CoreState.RUNNING, cache, locale, null, actor -> false));
+    }
+
+    private static ReportsResponse.Report report(String id, String reported, Instant createdAt, @Nullable String content) {
+        return new ReportsResponse.Report(id, "custom", null, "Reporter", null, null, reported, null, content, "Open",
+                null, createdAt, Collections.emptyList(), Collections.emptyList());
     }
 
     private void grant(String... permissions) {

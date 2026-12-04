@@ -15,7 +15,9 @@ import org.junit.jupiter.api.Test;
 
 import java.util.function.Consumer;
 
+import static gg.modl.minecraft.core.util.Java8Collections.mapOf;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -29,7 +31,9 @@ class ProxyCmdCommandTest {
     private final FeaturesLocaleManager locale = mock(FeaturesLocaleManager.class);
     private final CoreLink coreLink = mock(CoreLink.class);
     private final FeatureScheduler scheduler = mock(FeatureScheduler.class);
-    private final ProxyCmdCommand command = new ProxyCmdCommand(locale, mock(PluginLogger.class), scheduler, coreLink);
+    private final ConsoleCommandSender serverConsole = mock(ConsoleCommandSender.class);
+    private final ProxyCmdCommand command = new ProxyCmdCommand(locale, mock(PluginLogger.class), scheduler, coreLink,
+            () -> serverConsole);
 
     ProxyCmdCommandTest() {
         when(locale.getMessage("command.proxycmd.console_only")).thenReturn("console only");
@@ -73,5 +77,48 @@ class ProxyCmdCommandTest {
         command.onCommand(console, mock(Command.class), "proxycmd", ARGS);
 
         verify(console).sendMessage("one per second");
+    }
+
+    @Test
+    void aCommandTheProxyRefusesIsReportedAsRefused() {
+        when(locale.getMessage("command.proxycmd.refused", mapOf("command", "modl status"))).thenReturn("refused");
+        answerWith(MemberActionOutcome.DENIED);
+        ConsoleCommandSender console = mock(ConsoleCommandSender.class);
+
+        command.onCommand(console, mock(Command.class), "proxycmd", new String[]{"modl", "status"});
+
+        verify(console).sendMessage("refused");
+    }
+
+    @Test
+    void rconIsToldAtOnceAndTheAnswerReachesTheServerConsole() {
+        when(locale.getMessage("command.proxycmd.forwarded", mapOf("command", "modl status"))).thenReturn("forwarded");
+        when(locale.getMessage("command.proxycmd.refused", mapOf("command", "modl status"))).thenReturn("refused");
+        answerWith(MemberActionOutcome.DENIED);
+        RemoteConsoleCommandSender rcon = mock(RemoteConsoleCommandSender.class);
+
+        command.onCommand(rcon, mock(Command.class), "proxycmd", new String[]{"modl", "status"});
+
+        verify(rcon).sendMessage("forwarded");
+        verify(rcon, never()).sendMessage("refused");
+        verify(serverConsole).sendMessage("refused");
+    }
+
+    @Test
+    void theServerConsoleGetsTheAnswerWithoutAForwardingNotice() {
+        when(locale.getMessage("command.proxycmd.sent", mapOf("command", "modl"))).thenReturn("sent");
+        answerWith(MemberActionOutcome.ACCEPTED);
+
+        command.onCommand(serverConsole, mock(Command.class), "proxycmd", new String[]{"modl"});
+
+        verify(serverConsole).sendMessage("sent");
+        verify(locale, never()).getMessage(eq("command.proxycmd.forwarded"), any());
+    }
+
+    private void answerWith(MemberActionOutcome outcome) {
+        doAnswer(invocation -> {
+            invocation.<Consumer<MemberActionOutcome>>getArgument(1).accept(outcome);
+            return null;
+        }).when(coreLink).send(any(), any());
     }
 }

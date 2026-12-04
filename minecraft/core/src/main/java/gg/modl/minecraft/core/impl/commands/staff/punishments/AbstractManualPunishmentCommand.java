@@ -2,7 +2,6 @@ package gg.modl.minecraft.core.impl.commands.staff.punishments;
 
 import org.jspecify.annotations.Nullable;
 import revxrsal.commands.command.CommandActor;
-import gg.modl.minecraft.api.Account;
 import gg.modl.minecraft.api.Punishment;
 import gg.modl.minecraft.api.http.ModlHttpClient;
 import gg.modl.minecraft.api.http.request.PunishmentCreateRequest;
@@ -23,6 +22,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 
 @RequiredArgsConstructor(access = AccessLevel.PROTECTED)
 public abstract class AbstractManualPunishmentCommand {
@@ -41,11 +41,22 @@ public abstract class AbstractManualPunishmentCommand {
         return httpClientHolder.getClient();
     }
 
-    protected void executePunishment(CommandActor actor, AuthorizedStaff issuer, PlayerName target, @Nullable String args) {
-        targets.withAccount(actor, target, account -> issuePunishment(actor, issuer, account, args));
+    protected boolean requiresOnlinePlayer() {
+        return false;
     }
 
-    private void issuePunishment(CommandActor actor, AuthorizedStaff issuer, Account target, @Nullable String args) {
+    protected void executePunishment(CommandActor actor, AuthorizedStaff issuer, PlayerName target, @Nullable String args) {
+        if (requiresOnlinePlayer()) {
+            targets.withOnlinePlayer(actor, target,
+                player -> issuePunishment(actor, issuer, player.getUuid(), player.getUsername(), args));
+        } else {
+            targets.withAccount(actor, target, account -> issuePunishment(actor, issuer, account.getMinecraftUuid(),
+                account.currentUsernameOr(account.getMinecraftUuid().toString()), args));
+        }
+    }
+
+    private void issuePunishment(CommandActor actor, AuthorizedStaff issuer, UUID targetUuid, String targetName,
+                                 @Nullable String args) {
         Set<Flag> supportedFlags = getSupportedFlags();
         PunishmentFlagParser.Flags parsed = PunishmentFlagParser.builder()
             .silent(true)
@@ -68,7 +79,7 @@ public abstract class AbstractManualPunishmentCommand {
         dataMap.put("issuedServer", CommandUtil.resolveIssuingServer(actor, platform));
 
         PunishmentCreateRequest request = new PunishmentCreateRequest(
-            target.getMinecraftUuid().toString(),
+            targetUuid.toString(),
             issuerName,
             issuer.actionIssuer(),
             reason,
@@ -80,7 +91,6 @@ public abstract class AbstractManualPunishmentCommand {
             new ArrayList<>()
         );
 
-        String targetName = target.currentUsernameOr(target.getMinecraftUuid().toString());
         new PunishmentIssuer(platform, localeManager)
             .issue(actor, getHttpClient().createPunishmentWithResponse(request), getTypeName(), targetName, duration);
     }

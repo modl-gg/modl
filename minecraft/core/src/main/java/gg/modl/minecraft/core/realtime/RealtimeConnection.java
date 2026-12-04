@@ -10,7 +10,6 @@ import gg.modl.proto.modl.v1.Ack;
 import gg.modl.proto.modl.v1.AckKind;
 import gg.modl.proto.modl.v1.ClientHello;
 import gg.modl.proto.modl.v1.ClientKind;
-import gg.modl.proto.modl.v1.ErrorCode;
 import gg.modl.proto.modl.v1.Heartbeat;
 import gg.modl.proto.modl.v1.RealtimeCloseCode;
 import gg.modl.proto.modl.v1.RealtimeEnvelope;
@@ -89,6 +88,7 @@ public final class RealtimeConnection {
     private boolean connectedOnce;
     private int reconnectAttempt;
     private boolean reconnectScheduled;
+    private boolean resumableWithNewKey;
     private @Nullable Long reconnectDelayOverrideMs;
     private volatile long lastInboundFrameMillis;
     private volatile String advertisedServerVersion = "";
@@ -317,7 +317,7 @@ public final class RealtimeConnection {
 
     private void handleReconnectAdvice(ReconnectAdvice advice) {
         if (advice.getAction() == ReconnectAction.RECONNECT_ACTION_STOP) {
-            logger.warning("[Realtime] Backend requested realtime stop: " + advice.getMessage());
+            logger.debug("[Realtime] Backend requested realtime stop: " + advice.getMessage());
             stopFor(TerminationReason.STOPPED_BY_BACKEND);
             return;
         }
@@ -342,6 +342,7 @@ public final class RealtimeConnection {
                 wasCurrent = true;
                 releaseClientLocked();
                 state = reconnect ? State.DISCONNECTED : State.TERMINAL;
+                resumableWithNewKey = termination.isPresent() && termination.get() == TerminationReason.CREDENTIALS_REJECTED;
                 if (isRateLimitedClose(code)) reconnectDelayOverrideMs = RATE_LIMITED_RECONNECT_DELAY_MS;
                 if (isVersionMismatchClose(code)) reconnectDelayOverrideMs = VERSION_MISMATCH_RECONNECT_DELAY_MS;
                 if (isSessionReplacedClose(code)) reconnectDelayOverrideMs = SESSION_REPLACED_RECONNECT_DELAY_MS;
@@ -357,9 +358,25 @@ public final class RealtimeConnection {
             scheduleReconnect();
             return;
         }
-        logger.warning("[Realtime] Backend ended realtime (" + code + "): " + reason
-            + "; falling back to periodic sync until the next restart");
+        logger.debug("[Realtime] Backend ended realtime (" + code + "): " + reason);
         notifyListeners(listener -> listener.onTerminated(termination.get()));
+        if (termination.get() == TerminationReason.CREDENTIALS_REJECTED) connections.reportKeyRejected();
+    }
+
+    public void resumeWithNewKey() {
+        synchronized (stateLock) {
+            if (!resumableWithNewKey || state != State.TERMINAL) return;
+            resumableWithNewKey = false;
+            state = State.CONNECTING;
+            reconnectAttempt = 0;
+        }
+        try {
+            executor.execute(this::connectOnce);
+        } catch (RejectedExecutionException stopped) {
+            synchronized (stateLock) {
+                state = State.TERMINAL;
+            }
+        }
     }
 
     private void handleError(WebSocketClient source, Exception exception) {
@@ -374,7 +391,7 @@ public final class RealtimeConnection {
             }
         }
         if (!wasCurrent) return;
-        logger.warning("[Realtime] WebSocket error: " + exception.getMessage());
+        logger.debug("[Realtime] WebSocket error: " + exception.getMessage());
         notifyListeners(ConnectionListener::onDisconnected);
         scheduleReconnect();
     }
@@ -382,7 +399,7 @@ public final class RealtimeConnection {
     private void heartbeatTick(WebSocketClient target) {
         if (!isCurrent(target)) return;
         if (System.currentTimeMillis() - lastInboundFrameMillis > INBOUND_LIVENESS_TIMEOUT_MILLIS) {
-            logger.warning("[Realtime] No frames received within "
+            logger.debug("[Realtime] No frames received within "
                 + (INBOUND_LIVENESS_TIMEOUT_MILLIS / 1000) + "s; forcing reconnect");
             teardown();
             scheduleReconnect();
@@ -422,6 +439,7 @@ public final class RealtimeConnection {
         synchronized (stateLock) {
             wasActive = state != State.TERMINAL;
             state = State.TERMINAL;
+            resumableWithNewKey = false;
             releaseClientLocked();
         }
         notifyListeners(ConnectionListener::onDisconnected);
@@ -540,11 +558,7 @@ public final class RealtimeConnection {
 
     private void onBackendError(gg.modl.proto.modl.v1.Error error) {
         if (error.hasServerVersion()) advertisedServerVersion = error.getServerVersion();
-        if (error.getCode() == ErrorCode.ERROR_CODE_RATE_LIMITED || error.getCode() == ErrorCode.ERROR_CODE_VERSION_MISMATCH) {
-            logger.debug("[Realtime] Backend error: " + error.getMessage());
-            return;
-        }
-        logger.warning("[Realtime] Backend error: " + error.getMessage());
+        logger.debug("[Realtime] Backend error " + error.getCode() + ": " + error.getMessage());
     }
 
     static boolean isSessionReplacedClose(int code) {

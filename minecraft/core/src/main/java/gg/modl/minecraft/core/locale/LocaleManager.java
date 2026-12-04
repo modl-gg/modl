@@ -17,6 +17,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
@@ -125,6 +126,16 @@ public class LocaleManager {
         return resolver.substituteRawValues(getMessage(path), rawValues);
     }
 
+    public String getMessageWithRawValues(String path, Map<String, String> placeholders, Map<String, String> rawValues) {
+        return resolver.substituteRawValues(getMessage(path, placeholders), rawValues);
+    }
+
+    public List<String> getMessageListWithRawValues(String path, Map<String, String> placeholders, Map<String, String> rawValues) {
+        return getMessageList(path, placeholders).stream()
+                .map(line -> resolver.substituteRawValues(line, rawValues))
+                .collect(Collectors.toList());
+    }
+
     public String getMessageWithPlayerText(String path, Map<String, String> placeholders, Map<String, String> playerText) {
         return PlayerText.substitute(getMessage(path, placeholders), playerText);
     }
@@ -198,7 +209,19 @@ public class LocaleManager {
     }
 
     public String reasonOrDefault(@Nullable String reason) {
-        return reason != null && !reason.trim().isEmpty() ? reason : getMessage("config.default_reason");
+        return givenReason(reason).orElseGet(this::defaultReason);
+    }
+
+    public String renderedReason(@Nullable String reason) {
+        return givenReason(reason).map(PlayerText::plain).orElseGet(this::defaultReason);
+    }
+
+    private String defaultReason() {
+        return getMessage("config.default_reason");
+    }
+
+    private static Optional<String> givenReason(@Nullable String reason) {
+        return Optional.ofNullable(reason).filter(given -> !given.trim().isEmpty());
     }
 
     public String getPunishmentMessage(String path, Map<String, String> variables) {
@@ -220,7 +243,7 @@ public class LocaleManager {
 
     public String getPlayerNotificationMessage(Map<String, String> baseVariables, SimplePunishment punishment, PunishmentMessageContext context) {
         Map<String, String> variables = new HashMap<>(baseVariables);
-        variables.put("target", getFragment("punishment_words.you"));
+        variables.put("target", getPlainText("punishment_words.you"));
         variables.put("tense", getTenseForContext(context));
         variables.put("tense2", getTense2ForContext(context));
         variables.put("temp", punishment.isPermanent() ? getTempPermanent() : getTempTemporary());
@@ -271,41 +294,41 @@ public class LocaleManager {
     }
 
     private String getPunishmentTypeWord(SimplePunishment punishment) {
-        if (punishment.isBan()) return getFragment("punishment_words.type_ban");
-        if (punishment.isMute()) return getFragment("punishment_words.type_mute");
-        return getFragment("punishment_words.type_punishment");
+        if (punishment.isBan()) return getPlainText("punishment_words.type_ban");
+        if (punishment.isMute()) return getPlainText("punishment_words.type_mute");
+        return getPlainText("punishment_words.type_punishment");
     }
 
     private String getTenseForContext(PunishmentMessageContext context) {
         if (context == PunishmentMessageContext.SYNC || context == PunishmentMessageContext.CHAT) {
-            return getFragment("punishment_words.tense_active");
+            return getPlainText("punishment_words.tense_active");
         }
-        return getFragment("punishment_words.tense_default");
+        return getPlainText("punishment_words.tense_default");
     }
 
     private String getTense2ForContext(PunishmentMessageContext context) {
         if (context == PunishmentMessageContext.SYNC || context == PunishmentMessageContext.CHAT) {
-            return getFragment("punishment_words.tense2_active");
+            return getPlainText("punishment_words.tense2_active");
         }
-        return getFragment("punishment_words.tense2_default");
+        return getPlainText("punishment_words.tense2_default");
     }
 
     private String getTempTemporary() {
-        return getFragment("punishment_words.temporarily");
+        return getPlainText("punishment_words.temporarily");
     }
 
     private String getTempPermanent() {
-        return getFragment("punishment_words.permanently");
+        return getPlainText("punishment_words.permanently");
     }
 
-    private String getFragment(String path) {
+    public String getPlainText(String path) {
         Object value = resolver.lookup(messages, path);
         if (value instanceof String) return StringUtil.unescapeNewlines((String) value);
         return reportMissing(MISSING_MESSAGE_PREFIX, path);
     }
 
     private String renderFragment(String path, Map<String, String> variables) {
-        return resolver.applyPlaceholders(getFragment(path), variables);
+        return resolver.applyPlaceholders(getPlainText(path), variables);
     }
 
     private String formatExpiryTemplate(String path, @Nullable String type, long timeLeftMillis) {
@@ -337,19 +360,19 @@ public class LocaleManager {
     public String getPermanentDurationWord() {
         Object configuredOverride = resolver.lookup(configValues, "duration_format.permanent");
         if (configuredOverride instanceof String) return resolver.render((String) configuredOverride, mapOf());
-        return getFragment("punishment_words.duration_permanent");
+        return getPlainText("punishment_words.duration_permanent");
     }
 
     public String getUnknownWord() {
-        return getFragment("general.unknown");
+        return getPlainText("general.unknown");
     }
 
     public String getStaffWord() {
-        return getFragment("general.staff");
+        return getPlainText("general.staff");
     }
 
     public String getYesNoWord(boolean value) {
-        return getFragment(value ? "general.answer_yes" : "general.answer_no");
+        return getPlainText(value ? "general.answer_yes" : "general.answer_no");
     }
 
     public String formatDuration(long durationMs) {

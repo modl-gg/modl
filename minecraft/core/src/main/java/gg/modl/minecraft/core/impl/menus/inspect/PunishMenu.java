@@ -23,7 +23,6 @@ import gg.modl.minecraft.core.staff.action.StaffRequirements;
 import lombok.Getter;
 import org.jspecify.annotations.Nullable;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -37,7 +36,7 @@ public class PunishMenu extends BaseInspectMenu {
     private static final String PUNISH_KEY = "menus.punish.";
 
     private List<PunishmentTypesResponse.PunishmentTypeData> punishmentTypes = new ArrayList<>();
-    private final Map<Integer, PunishmentTypesResponse.PunishmentTypeData> typesByOrdinal = new HashMap<>();
+    private List<PunishMenuLayout.Placement> placements = new ArrayList<>();
     private final Map<Integer, PunishmentPreviewResponse> previewByOrdinal = new ConcurrentHashMap<>();
     private final PunishGuiConfig guiConfig;
     @Getter private final CompletableFuture<Void> dataFuture;
@@ -78,16 +77,14 @@ public class PunishMenu extends BaseInspectMenu {
 
     private void applyPunishmentTypes(List<PunishmentTypesResponse.PunishmentTypeData> data) {
         punishmentTypes = new ArrayList<>(data);
-        for (PunishmentTypesResponse.PunishmentTypeData type : punishmentTypes) {
-            typesByOrdinal.put(type.getOrdinal(), type);
-        }
+        placements = PunishMenuLayout.arrange(guiConfig, punishmentTypes, PluginServices.cache().getPunishmentTypeItems());
     }
 
     private CompletableFuture<Void> loadPreviews() {
         List<Integer> pendingOrdinals = new ArrayList<>();
-        for (PunishGuiConfig.PunishSlotConfig slotConfig : guiConfig.getEnabledSlots()) {
-            int ordinal = slotConfig.getOrdinal();
-            if (!typesByOrdinal.containsKey(ordinal) || previewByOrdinal.containsKey(ordinal)) continue;
+        for (PunishMenuLayout.Placement placement : placements) {
+            int ordinal = placement.getType().getOrdinal();
+            if (pendingOrdinals.contains(ordinal) || previewByOrdinal.containsKey(ordinal)) continue;
             pendingOrdinals.add(ordinal);
         }
         return loadPreviewWindow(pendingOrdinals, 0);
@@ -111,68 +108,40 @@ public class PunishMenu extends BaseInspectMenu {
     private void buildPunishmentGrid() {
         StaffViewer viewer = new StaffViewer(platform, viewerUuid);
 
-        for (int configSlot = 1; configSlot <= 14; configSlot++) {
-            PunishGuiConfig.PunishSlotConfig slotConfig = guiConfig.getSlot(configSlot);
+        for (PunishMenuLayout.Placement placement : placements) {
+            int guiSlot = GUI_SLOTS[placement.getSlotNumber() - 1];
+            boolean hasPermission = viewer.allows(StaffRequirements.applyPunishment(placement.getType().getOrdinal()));
 
-            if (slotConfig == null || !slotConfig.isEnabled()) continue;
-
-            int guiSlot = GUI_SLOTS[configSlot - 1];
-
-            PunishmentTypesResponse.PunishmentTypeData type = typesByOrdinal.get(slotConfig.getOrdinal());
-
-            if (type != null) {
-                boolean hasPermission = viewer.allows(StaffRequirements.applyPunishment(type.getOrdinal()));
-
-                if (hasPermission)
-                    set(createPunishmentTypeItem(type, slotConfig).slot(guiSlot));
-                else
-                    set(createDisabledPunishmentTypeItem(slotConfig).slot(guiSlot));
-            } else {
-                set(createPlaceholderItem(slotConfig).slot(guiSlot));
-            }
+            if (hasPermission)
+                set(createPunishmentTypeItem(placement).slot(guiSlot));
+            else
+                set(createDisabledPunishmentTypeItem(placement).slot(guiSlot));
         }
 
-        if (punishmentTypes.isEmpty() && guiConfig.getEnabledSlots().isEmpty()) {
+        if (placements.isEmpty()) {
             set(MenuItems.localized(CirrusItemType.BARRIER, PUNISH_KEY + "no_types", PUNISH_KEY + "no_types_lore").slot(31));
         }
     }
 
-    private CirrusItem createPunishmentTypeItem(PunishmentTypesResponse.PunishmentTypeData type,
-                                                 PunishGuiConfig.PunishSlotConfig slotConfig) {
+    private CirrusItem createPunishmentTypeItem(PunishMenuLayout.Placement placement) {
+        PunishmentTypesResponse.PunishmentTypeData type = placement.getType();
         List<String> description = new ArrayList<>();
-        for (String line : slotConfig.getDescription()) {
+        for (String line : placement.getDescription()) {
             description.add(processPlaceholder(line, type));
         }
 
-        CirrusItemType itemType = parseItemType(slotConfig.getItem());
-
         return CirrusItem.of(
-                itemType,
-                CirrusChatElement.ofLegacyText(MenuItems.COLOR_RED + slotConfig.getTitle()),
+                CirrusItemType.of(placement.getItem()),
+                CirrusChatElement.ofLegacyText(MenuItems.COLOR_RED + placement.title()),
                 MenuItems.lore(description)
         ).actionHandler("punishType_" + type.getOrdinal());
     }
 
-    private CirrusItem createDisabledPunishmentTypeItem(PunishGuiConfig.PunishSlotConfig slotConfig) {
-        CirrusItemType itemType = parseItemType(slotConfig.getItem());
-
+    private CirrusItem createDisabledPunishmentTypeItem(PunishMenuLayout.Placement placement) {
         return CirrusItem.of(
-                itemType,
-                CirrusChatElement.ofLegacyText(MenuItems.COLOR_GRAY + slotConfig.getTitle()),
+                CirrusItemType.of(placement.getItem()),
+                CirrusChatElement.ofLegacyText(MenuItems.COLOR_GRAY + placement.title()),
                 MenuItems.lore(localeManager().getMessageList(PUNISH_KEY + "no_permission_lore"))
-        );
-    }
-
-    private CirrusItem createPlaceholderItem(PunishGuiConfig.PunishSlotConfig slotConfig) {
-        CirrusItemType itemType = parseItemType(slotConfig.getItem());
-
-        return CirrusItem.of(
-                itemType,
-                CirrusChatElement.ofLegacyText(MenuItems.COLOR_GRAY + slotConfig.getTitle()),
-                MenuItems.lore(
-                        localeManager().getMessage(PUNISH_KEY + "type_not_found"),
-                        localeManager().getMessage(PUNISH_KEY + "ordinal", mapOf("ordinal", String.valueOf(slotConfig.getOrdinal())))
-                )
         );
     }
 
@@ -217,12 +186,6 @@ public class PunishMenu extends BaseInspectMenu {
         result = result.replace("{gameplay-status}", gameplayStatus);
 
         return result;
-    }
-
-    private CirrusItemType parseItemType(String itemString) {
-        if (itemString == null || itemString.isEmpty()) return CirrusItemType.PAPER;
-
-        return CirrusItemType.of(itemString);
     }
 
     @Override

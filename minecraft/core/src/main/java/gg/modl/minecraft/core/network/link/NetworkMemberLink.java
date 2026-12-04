@@ -95,6 +95,11 @@ public final class NetworkMemberLink implements MemberActionSender {
         return "[network] The modl server rejected the server key; retrying. Check remote.api-key in " + configPath + ".";
     }
 
+    static String endedNotice(TerminationReason reason) {
+        return "[network] Staff tools on this server stay off: the modl server ended live updates (" + reason.description()
+                + "). Restart this server once it is fixed.";
+    }
+
     static String proxyCommandsDisabledNotice() {
         return "[network] /proxycmd is disabled for this server's key; enable it in " + PanelLocations.MINECRAFT_SERVERS + ".";
     }
@@ -107,7 +112,7 @@ public final class NetworkMemberLink implements MemberActionSender {
         if (topics.isEmpty()) return;
         RealtimeConnection connection = new RealtimeConnection(session.getConnections(), protocolVersion(startup), topics,
                 serverName, startup.getServerInstanceId(), ServerRole.SERVER_ROLE_MEMBER, logger, debugMode);
-        Connection created = new Connection(connection, session.getConnections().baseUrl());
+        Connection created = new Connection(connection, session.getConnections().baseUrl(), startup.getServerKeyName());
         connection.register(PayloadCase.MODERATION_STATE, envelope -> onModeration(envelope.getModerationState()));
         connection.register(PayloadCase.MEMBER_ACTION_RESULT, envelope -> onResult(envelope.getMemberActionResult()));
         connection.register(PayloadCase.REPLAY_CAPTURE_REQUEST, envelope -> onReplayRequest(envelope.getReplayCaptureRequest(), connection::send));
@@ -274,9 +279,9 @@ public final class NetworkMemberLink implements MemberActionSender {
         private @Nullable ScheduledFuture<?> hostedFlush;
         private volatile boolean stopped;
 
-        private Connection(RealtimeConnection realtime, String url) {
+        private Connection(RealtimeConnection realtime, String url, @Nullable String keyName) {
             this.realtime = realtime;
-            this.notices = new MemberLinkNotices(scheduler, logger, url, serverName);
+            this.notices = new MemberLinkNotices(scheduler, logger, url, keyName, serverName.get());
             this.hosted = new HostedPlayerCountReporter(onlinePlayerCount, realtime::send);
         }
 
@@ -322,7 +327,11 @@ public final class NetworkMemberLink implements MemberActionSender {
 
         @Override
         public void onTerminated(TerminationReason reason) {
-            if (stopped || reason != TerminationReason.CREDENTIALS_REJECTED) return;
+            if (stopped) return;
+            if (reason != TerminationReason.CREDENTIALS_REJECTED) {
+                logger.warning(endedNotice(reason));
+                return;
+            }
             logger.warning(rejectedKeyNotice(configPath));
             credentialsRejected.run();
         }

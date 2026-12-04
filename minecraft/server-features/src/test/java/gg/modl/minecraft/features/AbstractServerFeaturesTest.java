@@ -145,6 +145,47 @@ class AbstractServerFeaturesTest {
         assertTrue(results.isEmpty());
     }
 
+    @Test
+    void aReloadedFileWithBrokenYamlIsReportedByLocationWithoutAStackTrace() throws IOException {
+        writeReportCooldown(60);
+        ThrowableRecordingLogger logger = new ThrowableRecordingLogger();
+        TestFeatures features = new TestFeatures(new TestContext(dataFolder), ServerFeaturesConfig.load(dataFolder), logger);
+        features.enableStandalone(new RecordingTicketCreator(), (action, onResult) -> { }, () -> "test", new LocaleManager());
+        writeLines("server-features.yml", "report-cooldown: 30", "debug: [oops");
+        List<FeaturesReloadResult> results = new ArrayList<>();
+
+        features.reload(results::add);
+
+        assertEquals(Collections.singletonList("server-features.yml"), results.get(0).getFailures());
+        assertEquals(60, features.getFeaturesConfig().getReportCooldown());
+        assertTrue(logger.warningsWithThrowable.isEmpty());
+        assertTrue(logger.warnings.stream().anyMatch(warning -> warning.matches(
+                "\\[server-features] Failed to reload server-features\\.yml: not valid YAML at line \\d+, column \\d+ \\(.+\\)")),
+                String.valueOf(logger.warnings));
+        features.disable();
+    }
+
+    @Test
+    void aReloadedStaffModeFileWithAWrongShapeIsReportedWithoutAStackTrace() throws IOException {
+        ThrowableRecordingLogger logger = new ThrowableRecordingLogger();
+        TestFeatures features = new TestFeatures(new TestContext(dataFolder), ServerFeaturesConfig.load(dataFolder), logger);
+        features.enableStandalone(new RecordingTicketCreator(), (action, onResult) -> { }, () -> "test", new LocaleManager());
+        writeLines("staff_mode.yml", "target_hotbar:", "  - \"minecraft:book\"");
+        List<FeaturesReloadResult> results = new ArrayList<>();
+
+        features.reload(results::add);
+
+        assertEquals(Collections.singletonList("staff_mode.yml"), results.get(0).getFailures());
+        assertTrue(logger.warningsWithThrowable.isEmpty());
+        assertTrue(logger.warnings.contains("[server-features] Failed to reload staff_mode.yml: target_hotbar must be a section"),
+                String.valueOf(logger.warnings));
+        features.disable();
+    }
+
+    private void writeLines(String fileName, String... lines) throws IOException {
+        Files.write(dataFolder.resolve(fileName), String.join(System.lineSeparator(), lines).getBytes(StandardCharsets.UTF_8));
+    }
+
     private void writeReportCooldown(int seconds) throws IOException {
         Files.write(dataFolder.resolve("server-features.yml"),
                 ("report-cooldown: " + seconds).getBytes(StandardCharsets.UTF_8));
@@ -158,9 +199,18 @@ class AbstractServerFeaturesTest {
             this(context, config, new CountingIntegration());
         }
 
+        private TestFeatures(FeaturesPluginContext context, ServerFeaturesConfig config, PluginLogger logger) {
+            this(context, config, new CountingIntegration(), logger);
+        }
+
         private TestFeatures(FeaturesPluginContext context, ServerFeaturesConfig config, CountingIntegration grim) {
-            super(context, config, LOGGER,
-                    new AnticheatRegistry(Collections.<AnticheatIntegration>singletonList(grim), LOGGER));
+            this(context, config, grim, LOGGER);
+        }
+
+        private TestFeatures(FeaturesPluginContext context, ServerFeaturesConfig config, CountingIntegration grim,
+                             PluginLogger logger) {
+            super(context, config, logger,
+                    new AnticheatRegistry(Collections.<AnticheatIntegration>singletonList(grim), logger));
             this.grim = grim;
         }
 
@@ -203,6 +253,29 @@ class AbstractServerFeaturesTest {
 
         @Override
         protected void onDisable() {
+        }
+    }
+
+    private static final class ThrowableRecordingLogger implements PluginLogger {
+        private final List<String> warnings = new ArrayList<>();
+        private final List<String> warningsWithThrowable = new ArrayList<>();
+
+        @Override
+        public void info(String message) {
+        }
+
+        @Override
+        public void warning(String message) {
+            warnings.add(message);
+        }
+
+        @Override
+        public void warning(String message, Throwable throwable) {
+            warningsWithThrowable.add(message);
+        }
+
+        @Override
+        public void severe(String message) {
         }
     }
 
@@ -439,6 +512,10 @@ class AbstractServerFeaturesTest {
 
         @Override
         public void applyVanish(UUID uuid, boolean vanished) {
+        }
+
+        @Override
+        public void expectVanishedOnArrival(Set<UUID> players) {
         }
 
         @Override

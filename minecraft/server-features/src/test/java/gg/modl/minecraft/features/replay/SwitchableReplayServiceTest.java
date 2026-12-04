@@ -28,6 +28,7 @@ class SwitchableReplayServiceTest {
         assertEquals(ReplayRecordingOutcome.NOT_AVAILABLE, replays.stopRecording(PLAYER, "Target").join().getOutcome());
         assertEquals(ReplayRecordingOutcome.NOT_AVAILABLE, replays.recordingStatus(PLAYER, "Target").join().getOutcome());
         assertEquals(ReplayCaptureStatus.NO_ACTIVE_RECORDING, replays.captureReplayResult(PLAYER, "Target").join().getStatus());
+        assertFalse(replays.offersCapture(PLAYER));
         replays.recordOnSuspicion(PLAYER);
     }
 
@@ -40,12 +41,14 @@ class SwitchableReplayServiceTest {
         replays.recordOnSuspicion(PLAYER);
         assertTrue(replays.isActive());
         assertEquals(ReplayCaptureStatus.OK, replays.getReplayStatus(PLAYER));
+        assertTrue(replays.offersCapture(PLAYER));
         assertEquals(ReplayRecordingOutcome.OK, replays.startRecording(PLAYER, "Target").join().getOutcome());
 
         replays.use(null);
         replays.recordOnSuspicion(PLAYER);
         assertEquals(1, recorder.suspicions.size());
         assertEquals(ReplayCaptureStatus.NO_ACTIVE_RECORDING, replays.getReplayStatus(PLAYER));
+        assertFalse(replays.offersCapture(PLAYER));
     }
 
     private static final class Recorder implements ReplayService {

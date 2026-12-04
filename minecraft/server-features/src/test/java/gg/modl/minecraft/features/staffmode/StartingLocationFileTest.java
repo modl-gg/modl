@@ -8,6 +8,8 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.PosixFileAttributeView;
+import java.nio.file.attribute.PosixFilePermissions;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -19,6 +21,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 class StartingLocationFileTest {
     @TempDir
@@ -40,6 +43,18 @@ class StartingLocationFileTest {
         assertEquals(returns, loadSaved());
         assertFalse(Files.exists(temporaryFile()));
         assertTrue(logger.warnings.isEmpty());
+    }
+
+    @Test
+    void theFileIsReadableOnlyByTheOwner() throws IOException {
+        assumeTrue(Files.getFileStore(dataFolder).supportsFileAttributeView(PosixFileAttributeView.class));
+        Files.write(file(), Collections.singletonList("modl-staff-mode-returns 1"), StandardCharsets.UTF_8);
+        Files.setPosixFilePermissions(file(), PosixFilePermissions.fromString("rw-r--r--"));
+
+        saveAndClose(Collections.singletonMap(staff, pending));
+
+        assertEquals("rw-------", PosixFilePermissions.toString(Files.getPosixFilePermissions(file())));
+        assertEquals(Collections.singletonMap(staff, pending), loadSaved());
     }
 
     @Test

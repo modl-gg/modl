@@ -28,12 +28,9 @@ public final class FreezeActions {
             context.reply(actor, "freeze.cannot_freeze_self");
             return;
         }
-        if (!context.getPlatform().isOnline(targetUuid)) {
-            context.reply(actor, "freeze.target_offline", targetName);
-            return;
-        }
         if (context.getModeration().isFrozen(targetUuid)) unfreeze(actor, targetUuid, targetName);
-        else freeze(actor, targetUuid, targetName);
+        else if (context.getPlatform().isOnline(targetUuid)) freeze(actor, targetUuid, targetName);
+        else context.reply(actor, "freeze.target_offline", targetName);
     }
 
     private void unfreeze(StaffActor actor, UUID targetUuid, String targetName) {

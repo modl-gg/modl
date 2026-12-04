@@ -22,10 +22,14 @@ public final class DurableFiles {
     }
 
     public static void replace(Path target, byte[] content) throws IOException {
+        replace(target, content, permissionsOf(target.toAbsolutePath()));
+    }
+
+    static void replace(Path target, byte[] content, @Nullable Set<PosixFilePermission> permissions) throws IOException {
         Path file = target.toAbsolutePath();
         Files.createDirectories(file.getParent());
         Path temporary = file.resolveSibling(file.getFileName() + ".tmp");
-        writeSynced(temporary, content, permissionsOf(file));
+        writeSynced(temporary, content, permissions);
         try {
             Files.move(temporary, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
         } catch (AtomicMoveNotSupportedException atomicMoveUnsupported) {

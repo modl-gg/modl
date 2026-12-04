@@ -7,9 +7,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 import org.jspecify.annotations.Nullable;
 
-import java.io.IOException;
 import java.nio.file.Path;
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -25,32 +23,29 @@ public class ReportGuiConfig {
 
     @Data @NoArgsConstructor
     public static class ReportSlotConfig {
-        private String item = "minecraft:paper", title = "Unknown";
-        private List<String> description = new ArrayList<>();
+        private String item = "minecraft:paper";
+        private @Nullable String category, title;
+        private @Nullable List<String> description;
         private int slotNumber;
         private boolean enabled = false, chatReport = false, replayCapture = false;
     }
 
     @Data @NoArgsConstructor
     public static class InfoConfig {
-        private String item = "minecraft:oak_sign", title = "&eInformation";
-        private List<String> description = new ArrayList<>();
+        private String item = "minecraft:oak_sign";
+        private @Nullable String title;
+        private @Nullable List<String> description;
     }
 
-    public static ReportGuiConfig load(Path dataDirectory, PluginLogger logger) {
-        try {
-            Map<?, ?> section = GuiSections.configured(dataDirectory, CoreManagedConfigs.REPORT_GUI, SECTION);
-            if (section == null) {
-                logger.debug("No report_gui section found, using defaults");
-                return createDefault();
-            }
-            ReportGuiConfig config = parse(section, logger::warning);
-            logger.debug("Loaded " + config.slots.size() + " report slots from config");
-            return config;
-        } catch (IOException | RuntimeException e) {
-            logger.warning("Failed to load config: " + e.getMessage());
+    public static ReportGuiConfig read(Path dataDirectory, PluginLogger logger) {
+        Map<?, ?> section = GuiSections.configured(dataDirectory, CoreManagedConfigs.REPORT_GUI, SECTION);
+        if (section == null) {
+            logger.debug("No report_gui section found, using defaults");
             return createDefault();
         }
+        ReportGuiConfig config = parse(section, logger::warning);
+        logger.debug("Loaded " + config.slots.size() + " report slots from config");
+        return config;
     }
 
     public static ReportGuiConfig createDefault() {
@@ -104,10 +99,11 @@ public class ReportGuiConfig {
 
         if (data.containsKey("enabled")) config.setEnabled(YamlValues.coerceBoolean(data.get("enabled"), config.isEnabled()));
         if (data.containsKey("item")) config.setItem(YamlValues.coerceString(data.get("item"), config.getItem()));
-        if (data.containsKey("title")) config.setTitle(YamlValues.coerceString(data.get("title"), config.getTitle()));
+        config.setCategory(optionalText(data.get("category")));
+        config.setTitle(optionalText(data.get("title")));
         if (data.containsKey("chat-report")) config.setChatReport(YamlValues.coerceBoolean(data.get("chat-report"), config.isChatReport()));
         if (data.containsKey("replay-capture")) config.setReplayCapture(YamlValues.coerceBoolean(data.get("replay-capture"), config.isReplayCapture()));
-        if (data.containsKey("description")) config.setDescription(YamlValues.coerceStringList(data.get("description")));
+        config.setDescription(optionalLines(data.get("description")));
 
         return config;
     }
@@ -115,9 +111,17 @@ public class ReportGuiConfig {
     private static InfoConfig parseInfoConfig(Map<String, Object> data) {
         InfoConfig config = new InfoConfig();
         if (data.containsKey("item")) config.setItem(YamlValues.coerceString(data.get("item"), config.getItem()));
-        if (data.containsKey("title")) config.setTitle(YamlValues.coerceString(data.get("title"), config.getTitle()));
-        if (data.containsKey("description")) config.setDescription(YamlValues.coerceStringList(data.get("description")));
+        config.setTitle(optionalText(data.get("title")));
+        config.setDescription(optionalLines(data.get("description")));
         return config;
+    }
+
+    private static @Nullable String optionalText(@Nullable Object value) {
+        return value == null ? null : String.valueOf(value);
+    }
+
+    private static @Nullable List<String> optionalLines(@Nullable Object value) {
+        return value == null ? null : YamlValues.coerceStringList(value);
     }
 
     public @Nullable ReportSlotConfig getSlot(int slotNumber) {

@@ -3,6 +3,7 @@ package gg.modl.minecraft.core.impl.commands.staff;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.service.ActiveRecording;
 import gg.modl.minecraft.core.service.RecordingOrigin;
+import gg.modl.minecraft.core.service.ReplayCaptureStatus;
 import gg.modl.minecraft.core.service.ReplayMemory;
 import gg.modl.minecraft.core.service.ReplayRecordingOutcome;
 import gg.modl.minecraft.core.service.ReplayRecordingResult;
@@ -21,6 +22,9 @@ final class ReplayRecordingReplies {
     private static final double BYTES_PER_MEGABYTE = 1024.0 * 1024.0;
     private static final String RECORD_FAILED = "replay.record_failed";
     private static final String STATUS_FAILED = "replay.status_failed";
+    private static final String CAPTURE_FAILED = "replay.capture_failed";
+    private static final String PLAYER_LEFT = "replay.player_left";
+    private static final String SERVER_UNREACHABLE = "replay.server_unreachable";
 
     private final LocaleManager localeManager;
 
@@ -68,6 +72,23 @@ final class ReplayRecordingReplies {
         return lines;
     }
 
+    List<String> captureRefused(ReplayCaptureStatus status, String player) {
+        switch (status) {
+            case NO_ACTIVE_RECORDING:
+                return line("replay.no_active_recording", player);
+            case NOT_LOCAL:
+                return line(PLAYER_LEFT, player);
+            case NO_SERVER_CONNECTED:
+                return line(SERVER_UNREACHABLE, player);
+            default:
+                return captureFailed(player);
+        }
+    }
+
+    List<String> captureFailed(String player) {
+        return line(CAPTURE_FAILED, player);
+    }
+
     List<String> changeFailed(String player) {
         return line(RECORD_FAILED, player);
     }
@@ -87,9 +108,9 @@ final class ReplayRecordingReplies {
             case NOT_RECORDING:
                 return line("replay.status_not_recording", player);
             case NOT_LOCAL:
-                return line("replay.player_left", player);
+                return line(PLAYER_LEFT, player);
             case NO_SERVER_CONNECTED:
-                return line("replay.server_unreachable", player);
+                return line(SERVER_UNREACHABLE, player);
             case NOT_AVAILABLE:
                 return Collections.singletonList(localeManager.getMessage("replay.not_available"));
             default:

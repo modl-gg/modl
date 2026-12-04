@@ -45,8 +45,10 @@ public final class MemberStatWipeHandler implements MemberStatWipes {
         }
         if (!inFlight.add(punishmentId)) return false;
         if (acknowledged.contains(punishmentId)) {
-            inFlight.remove(punishmentId);
-            return false;
+            logger.debug("[stat-wipe] The stat wipe for " + username + " (punishment: " + punishmentId
+                    + ") already ran on this server; acknowledging it again");
+            acknowledge(punishmentId);
+            return true;
         }
         logger.debug("[stat-wipe] Processing stat-wipe for " + username + " (punishment: " + punishmentId + ")");
         scheduler.runOnMainThread(() -> {

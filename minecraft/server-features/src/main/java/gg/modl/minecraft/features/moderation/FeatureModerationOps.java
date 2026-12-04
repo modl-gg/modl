@@ -67,6 +67,11 @@ public final class FeatureModerationOps implements LocalModerationOps {
     }
 
     @Override
+    public void expectVanishedOnArrival(Set<UUID> players) {
+        staffModeCore.expectVanishedOnArrival(players);
+    }
+
+    @Override
     public @Nullable UUID targetOf(UUID staff) {
         return staffModeCore.targetOf(staff);
     }

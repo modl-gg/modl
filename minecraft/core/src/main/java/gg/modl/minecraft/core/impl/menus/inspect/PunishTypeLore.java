@@ -3,6 +3,9 @@ package gg.modl.minecraft.core.impl.menus.inspect;
 import gg.modl.minecraft.api.http.response.PunishmentTypesResponse.PunishmentTypeData;
 import gg.modl.minecraft.core.locale.LocaleManager;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import static gg.modl.minecraft.core.util.Java8Collections.mapOf;
 
 final class PunishTypeLore {
@@ -11,8 +14,25 @@ final class PunishTypeLore {
     static final String CLICK_HINT = "{click-hint}";
 
     private static final String PUNISH_KEY = "menus.punish.";
+    private static final String STAFF_DESCRIPTION_LINE = "&7{staff-description}";
+    private static final String SOCIAL_CATEGORY = "Social", GAMEPLAY_CATEGORY = "Gameplay";
 
     private PunishTypeLore() {
+    }
+
+    static List<String> defaultDescription(PunishmentTypeData type) {
+        List<String> lines = new ArrayList<>();
+        lines.add(STAFF_DESCRIPTION_LINE);
+        lines.add("");
+        if (SOCIAL_CATEGORY.equalsIgnoreCase(type.getCategory())) {
+            lines.add(SOCIAL_STATUS_LINE);
+            lines.add("");
+        } else if (GAMEPLAY_CATEGORY.equalsIgnoreCase(type.getCategory())) {
+            lines.add(GAMEPLAY_STATUS_LINE);
+            lines.add("");
+        }
+        lines.add(CLICK_HINT);
+        return lines;
     }
 
     static String clickHint(PunishmentTypeData type, LocaleManager locale) {

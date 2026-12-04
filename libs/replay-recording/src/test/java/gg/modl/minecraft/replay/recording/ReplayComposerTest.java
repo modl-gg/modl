@@ -19,6 +19,7 @@ import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerCh
 import gg.modl.minecraft.replay.format.ReplayFileReader;
 import gg.modl.minecraft.replay.format.ReplayLimits;
 import gg.modl.proto.modl.v1.ReplayBlockState;
+import gg.modl.proto.modl.v1.ReplayEntitySnapshot;
 import gg.modl.proto.modl.v1.ReplayEvent;
 import gg.modl.proto.modl.v1.ReplayFrame;
 import gg.modl.proto.modl.v1.ReplayHeader;
@@ -177,6 +178,29 @@ class ReplayComposerTest {
         assertTrue(announced >= 0);
         assertTrue(spawned > announced);
         assertTrue(replay.keyframes.get(0).getPlayersList().stream().noneMatch(player -> player.getUuid().equals(walker.toString())));
+    }
+
+    @Test
+    void aJoiningTargetIsRecordedFromWhereItIsFirstPlacedRatherThanTheOrigin() throws IOException {
+        TestPacketEvents.install(ServerVersion.V_1_21_11);
+        Parsed replay = composeFrom(ServerVersion.V_1_21_11, recording -> {
+            recording.enterWorld(WorldPackets.OVERWORLD, "minecraft:overworld", -64, 384, true, DimensionTypes.OVERWORLD, 42);
+            long time = recording.now();
+            recording.append(RecordEncoder.targetGameMode(time, 1), time);
+            recording.append(RecordEncoder.targetMove(time + 4, Records.MOVE_POSITION | Records.MOVE_ROTATION, Fixed.of(40.5),
+                    Fixed.of(-60), Fixed.of(-20.5), 45F, 0F, true), time + 4);
+        }, 10);
+
+        ReplayKeyframe first = replay.keyframes.get(0);
+        assertEquals(0, first.getTimeMs());
+        ReplayEntitySnapshot target = first.getEntitiesList().stream().filter(entity -> entity.getEntityId() == 42).findFirst()
+                .orElseThrow();
+        assertEquals(Fixed.of(40.5), target.getPosition().getX());
+        assertEquals(Fixed.of(-60), target.getPosition().getY());
+        assertEquals(Fixed.of(-20.5), target.getPosition().getZ());
+        assertTrue(replay.keyframes.stream().flatMap(keyframe -> keyframe.getEntitiesList().stream())
+                .noneMatch(entity -> entity.getEntityId() == 42 && entity.getPosition().getX() == 0L
+                        && entity.getPosition().getY() == 0L && entity.getPosition().getZ() == 0L));
     }
 
     @Test
@@ -355,6 +379,19 @@ class ReplayComposerTest {
     }
 
     private static Parsed compose(ServerVersion version, Setup setup, long captureAfterMs) throws IOException {
+        return composeFrom(version, recording -> {
+            placeTarget(recording);
+            setup.prepare(recording);
+        }, captureAfterMs);
+    }
+
+    private static void placeTarget(Recording recording) {
+        long time = recording.now();
+        recording.append(RecordEncoder.targetMove(time, Records.MOVE_POSITION | Records.MOVE_ROTATION, Fixed.of(0.5), Fixed.of(65),
+                Fixed.of(0.5), 90F, 0F, true), time);
+    }
+
+    private static Parsed composeFrom(ServerVersion version, Setup setup, long captureAfterMs) throws IOException {
         NameTable names = new NameTable();
         TranslationContext context = new TranslationContext(version, names);
         MemoryBudget budget = new MemoryBudget(64L * 1024 * 1024);

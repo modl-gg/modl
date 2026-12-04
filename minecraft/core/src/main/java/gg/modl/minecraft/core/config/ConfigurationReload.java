@@ -44,9 +44,9 @@ public final class ConfigurationReload {
     }
 
     private void reloadNow() {
+        runtimeConfigurationReload.run();
         localeManager.reloadLocale();
         cache.clearPunishmentTypes();
-        runtimeConfigurationReload.run();
     }
 
     private String outcome(@Nullable Throwable failure) {

@@ -5,6 +5,7 @@ import revxrsal.commands.annotation.Default;
 import revxrsal.commands.annotation.Description;
 import revxrsal.commands.annotation.Subcommand;
 import revxrsal.commands.command.CommandActor;
+import revxrsal.commands.exception.InvalidHelpPageException;
 import gg.modl.minecraft.core.cache.Cache;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.plugin.PluginInfo;
@@ -16,6 +17,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.Value;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Predicate;
@@ -37,8 +39,8 @@ public class ModlHelpCommand {
 
     @Subcommand("help")
     @Description("Show available modl commands")
-    public void help(CommandActor actor, @Default("1") String pageArg) {
-        displayHelp(actor, Pagination.parsePage(pageArg));
+    public void help(CommandActor actor, @Default("1") int page) {
+        displayHelp(actor, page);
     }
 
     private void displayHelp(CommandActor actor, int page) {
@@ -58,7 +60,7 @@ public class ModlHelpCommand {
         addEntry(entries, "player_commands.bugreport");
         addEntry(entries, "player_commands.support");
         addEntry(entries, "player_commands.link");
-        addEntry(entries, "player_commands.panel");
+        if (isStaff) addEntry(entries, "player_commands.panel");
 
         if (isStaff || isConsole) {
             addEntry(entries, "staff_commands.staffmenu");
@@ -108,6 +110,8 @@ public class ModlHelpCommand {
         }
 
         Pagination.Page pg = Pagination.paginate(entries, ENTRIES_PER_PAGE, page);
+        if (pg.getPage() != page)
+            throw new InvalidHelpPageException(Collections.emptyList(), page, ENTRIES_PER_PAGE, pg.getTotalPages());
 
         actor.reply("");
         actor.reply(localeManager.getMessage("help.header", mapOf(
@@ -118,7 +122,7 @@ public class ModlHelpCommand {
 
         for (int i = pg.getStart(); i < pg.getEnd(); i++) {
             HelpEntry entry = entries.get(i);
-            actor.reply(localeManager.getMessage("help.entry", mapOf(
+            actor.reply(localeManager.getMessageWithRawValues("help.entry", mapOf(
                     "command", entry.getCommand(),
                     "description", entry.getDescription()
             )));
@@ -140,7 +144,7 @@ public class ModlHelpCommand {
     private void addEntry(List<HelpEntry> entries, String localeKey) {
         String usageKey = "help." + localeKey + ".usage";
         if (!localeManager.hasMessage(usageKey)) return;
-        String usage = localeManager.getMessage(usageKey);
+        String usage = localeManager.getPlainText(usageKey);
         if (usage.isEmpty()) return;
         String description = localeManager.getMessage("help." + localeKey + ".description");
         entries.add(new HelpEntry(usage, description));

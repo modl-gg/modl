@@ -46,6 +46,13 @@ public final class OwnerOnlyFiles {
         }
     }
 
+    public static void replace(Path file, byte[] content) throws IOException {
+        Path folder = file.toAbsolutePath().getParent();
+        DurableFiles.replace(file, content, folder != null && supportsPosix(folder)
+                ? PosixFilePermissions.fromString(FILE_PERMISSIONS)
+                : null);
+    }
+
     private static boolean supportsPosix(Path path) {
         return Files.getFileAttributeView(path, PosixFileAttributeView.class) != null;
     }

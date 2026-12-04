@@ -78,9 +78,8 @@ public class SettingsMenu extends BaseStaffMenu {
 
     private List<String> informationLore(LocaleManager locale) {
         List<String> lore = new ArrayList<>();
-        String role = locale.getMessage(INFORMATION + (isAdmin ? "role_admin" : "role_staff"));
         lore.add(locale.getMessage(INFORMATION + "username", mapOf("username", viewerName)));
-        lore.add(locale.getMessage(INFORMATION + "role", mapOf("role", role)));
+        lore.add(locale.getMessage(INFORMATION + "role", mapOf("role", roleName(locale))));
         boolean canManageStaffOrRoles = canManageStaff || canEditRoles;
         if (canReload || canManageStaffOrRoles) {
             lore.add("");
@@ -89,6 +88,11 @@ public class SettingsMenu extends BaseStaffMenu {
             if (canManageStaffOrRoles) lore.add(locale.getMessage(INFORMATION + "permission_manage_staff"));
         }
         return lore;
+    }
+
+    private String roleName(LocaleManager locale) {
+        String role = PluginServices.cache().getStaffRole(viewerUuid);
+        return role != null ? role : locale.getStaffWord();
     }
 
     private static CirrusItem settingsItem(LocaleManager locale, CirrusItemType type, String key) {

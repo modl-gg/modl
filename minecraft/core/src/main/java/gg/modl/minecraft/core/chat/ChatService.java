@@ -1,5 +1,6 @@
 package gg.modl.minecraft.core.chat;
 
+import gg.modl.minecraft.api.AbstractPlayer;
 import gg.modl.minecraft.api.SimplePunishment;
 import gg.modl.minecraft.core.PluginServices;
 import gg.modl.minecraft.core.Platform;
@@ -80,6 +81,26 @@ public final class ChatService {
             return Result.CANCELLED;
         }
 
+        return gatePublicChat(senderUuid, senderName, message, isStaff, sendMessage);
+    }
+
+    public void sendLocalChat(UUID senderUuid, String senderName, String message, Consumer<String> sendMessage) {
+        boolean isStaff = PermissionUtil.isStaff(senderUuid, cache);
+        if (gatePublicChat(senderUuid, senderName, message, isStaff, sendMessage) == Result.CANCELLED) return;
+
+        String serverName = platform.getPlayerServer(senderUuid);
+        String line = localeManager.getMessageWithPlayerText("staff_chat.local_message",
+                mapOf(), mapOf("player", senderName, "message", message));
+        for (AbstractPlayer recipient : platform.getOnlinePlayers()) {
+            if (serverName.equals(platform.getPlayerServer(recipient.getUuid()))) {
+                platform.sendMessage(recipient.getUuid(), line);
+            }
+        }
+        recordChat(senderUuid, senderName, message, serverName, false);
+    }
+
+    private Result gatePublicChat(UUID senderUuid, String senderName, String message, boolean isStaff,
+                                  Consumer<String> sendMessage) {
         if (!chatManagementService.canSendMessage(senderUuid, isStaff)) {
             if (!chatManagementService.isChatEnabled()) {
                 sendMessage.accept(localeManager.getMessage("chat_management.chat_disabled"));
@@ -118,12 +139,21 @@ public final class ChatService {
         chatMessageCache.addMessage(serverName, senderUuid.toString(), senderName, message);
         chatCommandLogService.addChatMessage(senderUuid.toString(), senderName, message, serverName);
 
+        String intercepted = null;
         for (UUID interceptor : networkChatInterceptService.getInterceptors()) {
-            if (interceptor.equals(senderUuid)) continue;
-            if (!staffActionGate.allows(StaffActors.player(interceptor, platform), StaffRequirements.INTERCEPT_CHAT)) continue;
-            platform.sendMessage(interceptor, localeManager.getMessageWithPlayerText("intercept.message",
-                    mapOf(), mapOf("player", senderName, "message", message)));
+            if (!receivesInterceptedChat(interceptor, senderUuid, serverName)) continue;
+            if (intercepted == null) {
+                intercepted = localeManager.getMessageWithPlayerText("intercept_chat.format",
+                        mapOf(), mapOf("server", serverName, "player", senderName, "message", message));
+            }
+            platform.sendMessage(interceptor, intercepted);
         }
+    }
+
+    private boolean receivesInterceptedChat(UUID interceptor, UUID senderUuid, String serverName) {
+        if (interceptor.equals(senderUuid)) return false;
+        if (serverName.equals(platform.getPlayerServer(interceptor))) return false;
+        return staffActionGate.allows(StaffActors.player(interceptor, platform), StaffRequirements.INTERCEPT_CHAT);
     }
 
     private void postFromStaffChatMode(UUID senderUuid, String senderName, String message, Consumer<String> sendMessage) {

@@ -68,6 +68,37 @@ messages:
   report_close: "&cЗакрыть"
   report_close_lore: []
   report_details_prompt: "Введите дополнительные подробности для вашей жалобы на игрока {player}:"
+  report_click_hint: "&eНажмите, чтобы пожаловаться"
+  report_info_title: "&eБыстрые жалобы"
+  report_info_lore:
+    - "&7/chatreport <игрок>"
+    - "&7/hackreport <игрок> [подробности]"
+  # Report menu categories, named by "category" in report_gui.yml; "name" is also the report reason
+  report_categories:
+    chat_abuse:
+      name: "Нарушения в чате"
+      description: "&7Флуд, спам или неприемлемые выражения"
+    anti_social:
+      name: "Асоциальное поведение"
+      description: "&7Оскорбления, угрозы или травля"
+    username_or_skin:
+      name: "Неприемлемый ник или скин"
+      description: "&7Оскорбительный ник или скин"
+    cheating:
+      name: "Читерство"
+      description: "&7Читы или нечестные модификации"
+    game_rule_violation:
+      name: "Нарушение правил"
+      description: "&7Нарушение правил сервера"
+    exploits:
+      name: "Эксплойты"
+      description: "&7Использование багов или эксплойтов"
+    stats_boosting:
+      name: "Накрутка статистики"
+      description: "&7Искусственное завышение статистики"
+    other:
+      name: "Другое"
+      description: "&7Любое другое нарушение правил"
   # Ticket kinds shown as {type} in ticket messages: "name" starts a sentence, "inline" appears mid-sentence
   ticket_types:
     report:
@@ -412,6 +443,7 @@ print:
 
   punishment_detail:
     not_found: "&cНаказание #{id} не найдено."
+    load_failed: "&cНе удалось загрузить наказание: {error}"
     header: " "
     type: "&eТип: &f{type}"
     player: "&eИгрок: &f{player}"
@@ -465,6 +497,9 @@ print:
   reports:
     header: ""
     entry: "&6{ordinal}. &e#{id} {date} ({status}&e) &fжалоба ({type}) &eот {reporter}"
+    open_header: ""
+    open_entry: "&6{ordinal}. &e#{id} {date} &fжалоба ({type}) &eна &f{player} &eот {reporter}"
+    error: "&cНе удалось загрузить жалобы: {error}"
     entry_content: " &f{content}"
     status_open: "Открыта"
     status_closed: "Закрыта"
@@ -689,7 +724,7 @@ menus:
     lore:
       - "&7Жалоба от &a{reporter} &7({type})"
       - "&f "
-      - "{content}"
+      - "&f{content}"
       - "&f "
       - "&eЛКМ, чтобы проверить игрока"
       - "&eПКМ, чтобы отклонить жалобу"
@@ -745,7 +780,7 @@ menus:
     lore:
       - "&cЖалоба на {reported}&7 от &a{reporter} &7({type})"
       - "&f "
-      - "{content}"
+      - "&f{content}"
       - "&f "
       - "&eЛКМ, чтобы проверить игрока"
       - "&eПКМ, чтобы отклонить жалобу"
@@ -756,13 +791,13 @@ menus:
     lore:
       - "&7{title}"
       - "&f "
-      - "{content}"
+      - "&f{content}"
   link_report_item_unselected:
     title: "&e{date} {id}"
     lore:
       - "&7Жалоба от &a{reporter} &7({type})"
       - "&f "
-      - "{content}"
+      - "&f{content}"
       - "&f "
       - "&eНажмите, чтобы выбрать"
   link_report_item_selected:
@@ -770,7 +805,7 @@ menus:
     lore:
       - "&7Жалоба от &a{reporter} &7({type})"
       - "&f "
-      - "{content}"
+      - "&f{content}"
       - "&f "
       - "&eНажмите, чтобы снять выбор"
 
@@ -898,8 +933,6 @@ menus:
       name: "&6Информация"
       username: "&7Никнейм: &f{username}"
       role: "&7Роль: &f{role}"
-      role_admin: "Super Admin"
-      role_staff: "Персонал"
       permissions_header: "&7Права:"
       permission_modify_settings: "&a  ✓ &7Изменение настроек"
       permission_manage_staff: "&a  ✓ &7Управление персоналом"
@@ -928,8 +961,6 @@ menus:
     gameplay_offender_level: "&fИгровой уровень нарушителя: {status}"
     no_permission_lore:
       - "&cНет прав"
-    type_not_found: "&cТип наказания не найден"
-    ordinal: "&7Порядковый номер: {ordinal}"
 
   # Punishment severity menu. {state} is menus.common.enabled or menus.common.disabled
   punish_severity:
@@ -1007,6 +1038,7 @@ menus:
     permission_count: "&7Права: &f{count}"
     click_to_edit: "&eНажмите, чтобы изменить права"
     cannot_edit_own: "&cВы не можете изменить свою роль."
+    cannot_edit_rank: "&cВы не можете изменить роль вашего ранга или выше."
 
   role_permissions:
     apply_changes: "&aПрименить изменения"
@@ -1017,10 +1049,10 @@ menus:
       - "&7У вас нет прав на"
       - "&7изменение прав ролей"
     auto_granted: "&8Выдано автоматически через родительское право"
+    not_grantable: "&8У вас нет этого права"
     nothing_to_save: "&7Нет изменений для сохранения."
     saving: "&eСохранение прав для роли {role}..."
     saved: "&aПрава сохранены."
-    save_failed: "&cНе удалось сохранить: {error}"
 
   link_reports:
     apply: "&aПрименить выбор"
@@ -1148,6 +1180,7 @@ staff_chat:
   feature_disabled: "&cЧат персонала не включён на этом сервере."
   already_normal: "&cВы уже находитесь в режиме локального чата."
   mode_lost: "&cВам больше недоступен чат персонала, поэтому вы возвращены в локальный чат. Ваше сообщение не отправлено."
+  local_message: "&f<{player}&f> {message}"
 
 chat_management:
   chat_toggled_on: "&7&o[{staff}: включил чат]"
@@ -1218,10 +1251,7 @@ freeze:
 intercept_chat:
   enabled: "&aПерехват сетевого чата включён"
   disabled: "&aПерехват сетевого чата выключен"
-  format: "&8[G-{server}] &e{player}&f: {message}"
-
-intercept:
-  message: "&8[Перехват] &f{player}: &7{message}"
+  format: "&8[Перехват] [{server}] &f{player}: &7{message}"
 
 chat_logs:
   header: ""
@@ -1273,7 +1303,6 @@ replay:
   not_available: "&cЗапись реплеев недоступна на этом сервере."
   status_recording: "&aИгрок {player} записывается ({origin}) уже {duration}"
   status_not_recording: "&cИгрок {player} не записывается"
-  no_server_connected: "&cНет подключённого сервера для сохранения реплея."
   no_active_recording: "&cНет активной записи для игрока {player}"
   capturing: "&aСохранение и загрузка реплея для игрока {player}..."
   capture_success: "&aРеплей для игрока {player} сохранён"
@@ -1426,9 +1455,9 @@ server_features:
       teleported: "&aВы телепортированы к &f{player}&f."
       target_offline: "&cЦель больше не в сети."
     custody:
-      not_saved: "&cРежим персонала не включён: ваши вещи не удалось надёжно сохранить. Всё остаётся у вас. Выключите режим персонала и попросите владельца сервера проверить консоль."
-      kept_changing: "&cРежим персонала не включён: ваш инвентарь постоянно менялся. Всё остаётся у вас. Выключите режим персонала, постойте на месте и попробуйте снова."
-      unresolved: "&cРежим персонала не включён: предыдущее сохранение ваших вещей не завершено. Попросите владельца сервера проверить консоль, затем перезайдите."
+      not_saved: "&cРежим персонала выключен: ваши вещи не удалось надёжно сохранить. Всё остаётся у вас. Попросите владельца сервера проверить консоль."
+      kept_changing: "&cРежим персонала выключен: ваш инвентарь постоянно менялся. Всё остаётся у вас. Постойте на месте и попробуйте снова."
+      unresolved: "&cРежим персонала выключен: предыдущее сохранение ваших вещей не завершено. Попросите владельца сервера проверить консоль, затем перезайдите."
       held: "&cВаши вещи пока не удалось вернуть. modl надёжно их хранит, а предметы останутся заблокированными до возврата. Попросите владельца сервера проверить консоль."
       record_missing: "&cmodl не нашёл сохранённых вещей вашей сессии в режиме персонала. Попросите владельца сервера проверить консоль."
     unknown_player: "Неизвестно"
@@ -1448,7 +1477,6 @@ server_features:
   freeze:
     frozen: "&c&lВас заморозил сотрудник. Не отключайтесь."
     unfrozen: "&aВы разморожены."
-    chat: "&b[Заморожен] &e{player}&f: {message}"
     no_commands: "&cПока вы заморожены, команды недоступны."
   command:
     modlserver:
@@ -1463,7 +1491,8 @@ server_features:
       usage: "Использование: &a/proxycmd &f<команда>"
       not_connected: "&cНет подключения к прокси. Проверьте настройки подключения в connection.yml."
       sent: "&aОтправлено на прокси: {command}"
-      refused: "&cПрокси выполняет только команды modl; {command} отклонена."
+      refused: "&cПрокси отклонил {command}. /proxycmd выполняет только команды modl, кроме тех, что требуют собственной консоли прокси."
+      forwarded: "&e{command} отправлена на прокси; ответ появится в консоли этого сервера."
       disabled: "&c/proxycmd отключена для ключа этого сервера. Владелец может разрешить её в Panel > Настройки > Общие > Серверы Minecraft; до тех пор выполняйте команду в консоли прокси."
       no_answer: "&cПрокси не ответил вовремя."
       rate_limited: "&cСейчас слишком много команд прокси; повторите через мгновение."

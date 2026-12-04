@@ -129,7 +129,7 @@ final class EventEmitter extends ForwardingVisitor {
             beforeEvent(time);
             return true;
         }
-        if (time < windowStart || model.getSegment() < 0) return false;
+        if (time < windowStart || !model.targetPlaced()) return false;
         begin(time);
         beforeEvent(time);
         return true;
@@ -491,7 +491,10 @@ final class EventEmitter extends ForwardingVisitor {
         int previous = model.getSegment();
         List<Integer> cleared = model.entityIdsExceptTarget();
         super.worldSegment(time, segment, targetEntityId);
-        if (!live) return;
+        if (!live) {
+            enter(time);
+            return;
+        }
         if (previous != segment) {
             emit(time, ReplayEvent.newBuilder().setDimensionChange(ReplayDimensionChange.newBuilder()
                     .setDimension(ModelProtos.dimension(segments.get(segment)))));
@@ -525,7 +528,10 @@ final class EventEmitter extends ForwardingVisitor {
         float beforePitch = self.getPitch();
         boolean beforeGround = self.isOnGround();
         super.targetMove(time, mask, x, y, z, yaw, pitch, onGround);
-        if (!live) return;
+        if (!live) {
+            enter(time);
+            return;
+        }
         ModelEntity after = model.targetEntity();
         long dx = after.getX() - beforeX;
         long dy = after.getY() - beforeY;

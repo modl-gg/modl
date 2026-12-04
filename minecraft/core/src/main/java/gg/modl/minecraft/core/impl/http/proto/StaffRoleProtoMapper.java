@@ -1,5 +1,6 @@
 package gg.modl.minecraft.core.impl.http.proto;
 
+import gg.modl.minecraft.api.http.request.RolePermissionChange;
 import gg.modl.minecraft.api.http.response.DashboardStatsResponse;
 import gg.modl.minecraft.api.http.response.PunishmentTypesResponse;
 import gg.modl.minecraft.api.http.response.RolesListResponse;
@@ -36,8 +37,10 @@ public final class StaffRoleProtoMapper {
             .build();
     }
 
-    public static UpdateRolePermissionsRequest toUpdateRolePermissionsRequest(List<String> permissions, @Nullable String issuerId) {
-        UpdateRolePermissionsRequest.Builder request = UpdateRolePermissionsRequest.newBuilder().addAllPermissions(permissions);
+    public static UpdateRolePermissionsRequest toUpdateRolePermissionsRequest(RolePermissionChange change, @Nullable String issuerId) {
+        UpdateRolePermissionsRequest.Builder request = UpdateRolePermissionsRequest.newBuilder()
+            .addAllGrant(change.getGrant())
+            .addAllRevoke(change.getRevoke());
         if (issuerId != null) request.setIssuerId(issuerId);
         return request.build();
     }

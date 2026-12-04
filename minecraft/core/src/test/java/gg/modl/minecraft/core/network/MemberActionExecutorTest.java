@@ -58,6 +58,7 @@ class MemberActionExecutorTest {
     private final ManualExecutor async = new ManualExecutor();
     private final AtomicLong nanos = new AtomicLong();
     private final List<String> consoleCommands = new ArrayList<>();
+    private final AtomicReference<ModlConsoleCommandResult> consoleResult = new AtomicReference<>(ModlConsoleCommandResult.RAN);
     private final RecordingPluginLogger logger = new RecordingPluginLogger();
     private final AbstractPlayer staff = fixture.moderator("Mod");
     private final AbstractPlayer target = fixture.player("Target");
@@ -244,6 +245,17 @@ class MemberActionExecutorTest {
     }
 
     @Test
+    void aModlProxyCommandThatTheConsoleGateRefusesIsDeniedWithAWarning() {
+        consoleResult.set(ModlConsoleCommandResult.REFUSED);
+
+        assertEquals(MemberActionOutcome.DENIED, run(proxyCommand("ban Steve")));
+
+        assertEquals(1, consoleCommands.size());
+        assertTrue(loggedLines().stream().anyMatch(line -> line.contains("[network] Refused /ban from " + MEMBER
+                + " console: this command does not run for another server's console.")), loggedLines().toString());
+    }
+
+    @Test
     void malformedProxyCommandsAreInvalid() {
         StringBuilder tooLong = new StringBuilder("ban ");
         while (tooLong.length() <= MemberAction.MAX_COMMAND_LINE_LENGTH) tooLong.append('x');
@@ -358,6 +370,11 @@ class MemberActionExecutorTest {
         return lines;
     }
 
+    private ModlConsoleCommandResult dispatchToConsole(String commandLine) {
+        consoleCommands.add(commandLine);
+        return consoleResult.get();
+    }
+
     private static MemberAction proxyCommand(String line) {
         return MemberAction.proxyCommand(line).stampedBy(MEMBER, "member-1", true);
     }
@@ -384,7 +401,7 @@ class MemberActionExecutorTest {
                 .moderation(fixture.moderation)
                 .commandRoots(CommandRootRegistry.builder(new ConfiguredCommandAliases(aliases)).registered(roots).build())
                 .gate(fixture.gate)
-                .consoleCommands(consoleCommands::add)
+                .consoleCommands(this::dispatchToConsole)
                 .logger(logger)
                 .freezeActions(new FreezeActions(fixture.context, NetworkAvailability.EVERYWHERE))
                 .vanishActions(new VanishActions(fixture.context))

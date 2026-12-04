@@ -1,5 +1,6 @@
 package gg.modl.minecraft.core;
 
+import gg.modl.minecraft.core.command.NetworkConsoleActor;
 import gg.modl.minecraft.core.staff.action.AuthorizedStaff;
 import gg.modl.minecraft.core.staff.action.StaffActionDenied;
 import gg.modl.minecraft.core.staff.action.StaffActionGate;
@@ -33,12 +34,26 @@ public final class CommandAccessPolicy {
         authorize(annotations, actor);
     }
 
+    public boolean permits(AnnotationList annotations, CommandActor actor) {
+        return gate.allows(StaffActors.of(actor), StaffRequirement.fromAnnotations(annotations));
+    }
+
     AuthorizedStaff authorize(AnnotationList annotations, CommandActor actor) {
         try {
             return gate.require(StaffActors.of(actor), StaffRequirement.fromAnnotations(annotations));
         } catch (StaffActionDenied denied) {
+            if (actor instanceof NetworkConsoleActor) throw refuse((NetworkConsoleActor) actor, denied.getMessage());
             throw deny(denied.getMessage());
         }
+    }
+
+    private static SendableException refuse(NetworkConsoleActor actor, String message) {
+        actor.run().refuse();
+        return new SendableException(message) {
+            @Override
+            public void sendTo(CommandActor ignored) {
+            }
+        };
     }
 
     static SendableException deny(String message) {

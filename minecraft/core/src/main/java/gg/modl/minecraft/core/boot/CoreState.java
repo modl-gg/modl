@@ -6,7 +6,8 @@ public enum CoreState {
     STARTING("api_errors.connection_failed"),
     RUNNING(null),
     UNAVAILABLE("api_errors.startup_failed"),
-    INCOMPATIBLE("api_errors.version_mismatch");
+    INCOMPATIBLE("api_errors.version_mismatch"),
+    KEY_REJECTED("api_errors.connection_failed");
 
     private final @Nullable String refusalMessageKey;
 

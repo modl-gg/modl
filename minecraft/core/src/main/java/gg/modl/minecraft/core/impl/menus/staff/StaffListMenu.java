@@ -13,7 +13,6 @@ import gg.modl.minecraft.api.http.ModlHttpClient;
 import gg.modl.minecraft.api.http.response.RolesListResponse;
 import gg.modl.minecraft.api.http.response.StaffListResponse;
 import gg.modl.minecraft.core.Platform;
-import gg.modl.minecraft.core.cache.Cache;
 import gg.modl.minecraft.core.impl.menus.base.BaseStaffListMenu;
 import gg.modl.minecraft.core.impl.menus.util.MenuAsync;
 import gg.modl.minecraft.core.impl.menus.util.MenuItems;
@@ -21,7 +20,6 @@ import gg.modl.minecraft.core.impl.menus.util.SkinTextureCache;
 import gg.modl.minecraft.core.impl.menus.util.StaffViewer;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.staff.action.StaffRequirements;
-import gg.modl.minecraft.core.util.Permissions;
 import lombok.Getter;
 import org.jspecify.annotations.Nullable;
 
@@ -33,6 +31,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 
 import static gg.modl.minecraft.core.util.Java8Collections.mapOf;
@@ -58,8 +57,7 @@ public class StaffListMenu extends BaseStaffListMenu<StaffListMenu.StaffMember> 
 
     private List<StaffMember> staffMembers = new ArrayList<>();
     private List<String> availableRoles = new ArrayList<>();
-    private Map<String, Integer> roleOrders = new HashMap<>();
-    private @Nullable String viewerRole;
+    private volatile RoleEditor editor;
     private final Map<String, String> selectedRoles = new HashMap<>();
     private final StaffViewer viewer;
     private final boolean hasPermission;
@@ -71,6 +69,7 @@ public class StaffListMenu extends BaseStaffListMenu<StaffListMenu.StaffMember> 
 
         this.viewer = new StaffViewer(platform, viewerUuid);
         this.hasPermission = viewer.allows(StaffRequirements.MANAGE_STAFF_MEMBERS);
+        this.editor = RoleEditor.unranked(viewerUuid);
 
         if (hasPermission)
             this.dataFuture = fetchStaffAndRoles();
@@ -80,8 +79,7 @@ public class StaffListMenu extends BaseStaffListMenu<StaffListMenu.StaffMember> 
 
     private StaffListMenu(Platform platform, ModlHttpClient httpClient, UUID viewerUuid, String viewerName,
                           boolean isAdmin, PanelUrl panelUrl, @Nullable Consumer<CirrusPlayerWrapper> backAction,
-                          List<StaffMember> existingStaff, List<String> existingRoles,
-                          Map<String, Integer> existingRoleOrders, @Nullable String viewerRole,
+                          List<StaffMember> existingStaff, List<String> existingRoles, RoleEditor editor,
                           Map<String, String> existingSelections) {
         super(PluginServices.locale().getMessage("menus.titles.manage_staff"), platform, httpClient, viewerUuid, viewerName, isAdmin, panelUrl, backAction);
 
@@ -90,22 +88,22 @@ public class StaffListMenu extends BaseStaffListMenu<StaffListMenu.StaffMember> 
 
         if (existingStaff != null) this.staffMembers = new ArrayList<>(existingStaff);
         if (existingRoles != null) this.availableRoles = new ArrayList<>(existingRoles);
-        if (existingRoleOrders != null) this.roleOrders = new HashMap<>(existingRoleOrders);
-        this.viewerRole = viewerRole;
+        this.editor = editor;
         if (existingSelections != null) this.selectedRoles.putAll(existingSelections);
         this.dataFuture = CompletableFuture.completedFuture(null);
     }
 
     private CompletableFuture<Void> fetchStaffAndRoles() {
+        List<RoleListMenu.Role> roles = new ArrayList<>();
+        AtomicReference<String> viewerRole = new AtomicReference<>();
         CompletableFuture<Void> rolesFuture = httpClient.getRoles().thenAccept(response -> {
             if (response == null || !response.isSuccess() || response.getRoles() == null) {
                 throw new IllegalStateException("Failed to load staff roles");
             }
 
             availableRoles.clear();
-            roleOrders.clear();
             for (RolesListResponse.RoleEntry role : response.getRoles()) {
-                roleOrders.put(role.getName(), role.getOrder());
+                roles.add(RoleListMenu.Role.of(role));
                 if (!SUPER_ADMIN_ROLE.equals(role.getName()))
                     availableRoles.add(role.getName());
             }
@@ -128,7 +126,7 @@ public class StaffListMenu extends BaseStaffListMenu<StaffListMenu.StaffMember> 
                 staffMembers.add(new StaffMember(entry.getId(), uuid, displayName, entry.getRole()));
 
                 if (uuid != null && uuid.equals(viewerUuid)) {
-                    viewerRole = entry.getRole();
+                    viewerRole.set(entry.getRole());
                 }
             }
 
@@ -137,11 +135,8 @@ public class StaffListMenu extends BaseStaffListMenu<StaffListMenu.StaffMember> 
             }
         });
 
-        return CompletableFuture.allOf(rolesFuture, staffFuture);
-    }
-
-    private int getRoleOrder(String roleName) {
-        return roleOrders.getOrDefault(roleName, Integer.MAX_VALUE);
+        return CompletableFuture.allOf(rolesFuture, staffFuture)
+                .thenRun(() -> editor = RoleEditor.of(viewerUuid, viewerRole.get(), roles));
     }
 
     private boolean isSuperAdmin(StaffMember staff) {
@@ -155,23 +150,11 @@ public class StaffListMenu extends BaseStaffListMenu<StaffListMenu.StaffMember> 
     private boolean canModify(StaffMember staff) {
         if (isSuperAdmin(staff)) return false;
         if (isViewerSelf(staff)) return false;
-        return viewerRoleOrder() < getRoleOrder(staff.getCurrentRole());
-    }
-
-    private int viewerRoleOrder() {
-        Cache cache = PluginServices.cache();
-        if (cache.hasPermission(viewerUuid, Permissions.ADMIN)) return Integer.MIN_VALUE;
-        String role = viewerRole;
-        return role == null ? Integer.MAX_VALUE : getRoleOrder(role);
+        return editor.outranks(staff.getCurrentRole());
     }
 
     List<String> grantableRoles() {
-        int viewerOrder = viewerRoleOrder();
-        List<String> grantable = new ArrayList<>();
-        for (String role : availableRoles) {
-            if (getRoleOrder(role) > viewerOrder) grantable.add(role);
-        }
-        return grantable;
+        return editor.assignable(availableRoles);
     }
 
     @Override
@@ -267,7 +250,7 @@ public class StaffListMenu extends BaseStaffListMenu<StaffListMenu.StaffMember> 
         sendMessage(localeManager().getMessage(KEY + "role_chosen", mapOf("role", nextRole)));
 
         StaffListMenu newMenu = new StaffListMenu(platform, httpClient, viewerUuid, viewerName, isAdmin, panelUrl,
-                backAction, staffMembers, availableRoles, roleOrders, viewerRole, selectedRoles);
+                backAction, staffMembers, availableRoles, editor, selectedRoles);
         ActionHandlers.openMenu(newMenu).handle(click);
     }
 

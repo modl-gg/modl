@@ -31,6 +31,7 @@ public class KickCommand extends AbstractManualPunishmentCommand {
     @Override protected String getTypeName() { return "kick"; }
     @Override protected long getDefaultDuration() { return 0; }
     @Override protected Set<Flag> getSupportedFlags() { return setOf(); }
+    @Override protected boolean requiresOnlinePlayer() { return true; }
 
     @RequiresPermission(Permissions.PUNISHMENT_APPLY_KICK)
     public void kick(CommandActor actor, AuthorizedStaff issuer, @Named("target") PlayerName target,

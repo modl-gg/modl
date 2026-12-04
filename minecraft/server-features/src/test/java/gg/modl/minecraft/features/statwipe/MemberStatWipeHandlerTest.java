@@ -39,7 +39,7 @@ class MemberStatWipeHandlerTest {
             () -> "lobby", logger());
 
     @Test
-    void aWipeRunsOnTheMainThreadAndIsAcknowledgedOnce() {
+    void aWipeRunsOnTheMainThreadAndIsAcknowledged() {
         assertTrue(handler.execute("Steve", PLAYER, "punish01"));
         assertTrue(commands.isEmpty());
 
@@ -48,7 +48,31 @@ class MemberStatWipeHandlerTest {
         assertEquals(Collections.singletonList("eco reset Steve " + PLAYER), commands);
         assertEquals(1, acknowledged.size());
         assertEquals("lobby", acknowledged.get(0).getServerName());
+    }
+
+    @Test
+    void aWipeThatAnotherServerKeepsPendingIsAcknowledgedAgainWithoutRunningItsCommands() {
+        handler.execute("Steve", PLAYER, "punish01");
+        runMainThread();
+
+        assertTrue(handler.execute("Steve", PLAYER, "punish01"));
+
+        assertTrue(mainThread.isEmpty());
+        assertEquals(Collections.singletonList("eco reset Steve " + PLAYER), commands);
+        assertEquals(2, acknowledged.size());
+        assertEquals("punish01", acknowledged.get(1).getPunishmentId());
+    }
+
+    @Test
+    void anAcknowledgementAlreadyBeingResentIsNotSentTwice() {
+        handler.execute("Steve", PLAYER, "punish01");
+        runMainThread();
+        acknowledgement = new CompletableFuture<>();
+
+        assertTrue(handler.execute("Steve", PLAYER, "punish01"));
         assertFalse(handler.execute("Steve", PLAYER, "punish01"));
+
+        assertEquals(2, acknowledged.size());
     }
 
     @Test
@@ -71,7 +95,6 @@ class MemberStatWipeHandlerTest {
 
         assertEquals(Collections.singletonList("eco reset Steve " + PLAYER), commands);
         assertEquals(2, acknowledged.size());
-        assertFalse(handler.execute("Steve", PLAYER, "punish01"));
     }
 
     @Test

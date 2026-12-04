@@ -35,7 +35,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class ReplayRecorderTest {
     private static final long BUDGET_BYTES = 8L * 1024 * 1024;
     private static final DeflaterPool DEFLATERS = new DeflaterPool(1);
-    private static final RecordingPlacement OVERWORLD = new RecordingPlacement(WorldPackets.OVERWORLD, "world", null, 42);
+    private static final RecordingPlacement OVERWORLD = new RecordingPlacement(WorldPackets.OVERWORLD, WorldPackets.OVERWORLD, null, 42);
 
     @TempDir
     Path output;

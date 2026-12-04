@@ -69,6 +69,52 @@ class Staff2faSyncProcessorTest {
         assertEquals(AuthState.AUTHENTICATED, profile.getAuthState());
     }
 
+    @Test
+    void aStaffMemberWhoseJoinStateWasNeverSetIsStillAutoVerifiedFromATrustedSession() {
+        profile.setAuthState(null);
+
+        trustedSessionSync(true);
+
+        assertEquals(AuthState.AUTHENTICATED, profile.getAuthState());
+        assertEquals("staff_2fa.auto_verified", platform.lastMessage());
+    }
+
+    @Test
+    void aStaffMemberWhoseJoinStateWasNeverSetCanStillConfirmAVerifyLink() {
+        profile.setAuthState(null);
+
+        verify(CONNECTION_IP);
+
+        assertEquals(AuthState.AUTHENTICATED, profile.getAuthState());
+    }
+
+    @Test
+    void anUntrustedSessionIsToldToVerifyOnce() {
+        trustedSessionSync(false);
+        trustedSessionSync(false);
+
+        assertEquals(AuthState.PENDING, profile.getAuthState());
+        assertEquals(1, platform.sentMessages().size());
+        assertEquals("staff_2fa.not_verified", platform.lastMessage());
+    }
+
+    @Test
+    void anAuthenticatedStaffMemberIsNotVerifiedAgain() {
+        profile.setAuthState(AuthState.AUTHENTICATED);
+
+        trustedSessionSync(true);
+        verify(CONNECTION_IP);
+
+        assertEquals(0, platform.sentMessages().size());
+    }
+
+    private void trustedSessionSync(boolean sessionValid) {
+        new StaffSyncProcessor(platform, cache, new RecordingPluginLogger(), locale, twoFactor, false)
+                .processActiveStaffMember(new SyncResponse.ActiveStaffMember(staff.toString(), "Mod", "Mod",
+                        "Moderator", "staff-1", Collections.<String>emptyList(), sessionValid),
+                        Collections.singletonMap(staff, CONNECTION_IP));
+    }
+
     private void verify(String approvedIp) {
         new Staff2faSyncProcessor(platform, cache, new RecordingPluginLogger(), locale, twoFactor)
                 .processVerifications(Collections.singletonList(

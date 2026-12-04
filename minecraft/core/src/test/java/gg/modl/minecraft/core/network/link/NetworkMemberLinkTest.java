@@ -5,6 +5,7 @@ import gg.modl.minecraft.core.network.MemberActionKind;
 import gg.modl.minecraft.core.network.MemberActionOutcome;
 import gg.modl.minecraft.core.network.ModerationSnapshot;
 import gg.modl.minecraft.core.network.ModerationSnapshotListener;
+import gg.modl.minecraft.core.realtime.TerminationReason;
 import gg.modl.minecraft.core.service.ActiveRecording;
 import gg.modl.minecraft.core.service.RecordingOrigin;
 import gg.modl.minecraft.core.service.ReplayCaptureStatus;
@@ -124,6 +125,13 @@ class NetworkMemberLinkTest {
         assertEquals(ReplayCaptureOutcome.REPLAY_CAPTURE_OUTCOME_NOT_HOSTED, NetworkMemberLink.outcomeOf(ReplayCaptureStatus.NOT_LOCAL));
         assertEquals(ReplayCaptureOutcome.REPLAY_CAPTURE_OUTCOME_OK, NetworkMemberLink.outcomeOf(ReplayCaptureStatus.OK));
         assertEquals(ReplayCaptureOutcome.REPLAY_CAPTURE_OUTCOME_ERROR, NetworkMemberLink.outcomeOf(null));
+    }
+
+    @Test
+    void anEndedNetworkLinkSaysStaffToolsStayOffUntilARestart() {
+        assertEquals("[network] Staff tools on this server stay off: the modl server ended live updates "
+                + "(protocol violation). Restart this server once it is fixed.",
+                NetworkMemberLink.endedNotice(TerminationReason.PROTOCOL_VIOLATION));
     }
 
     @Test

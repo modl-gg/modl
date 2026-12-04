@@ -35,6 +35,7 @@ import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class PacketTapTest {
@@ -74,6 +75,21 @@ class PacketTapTest {
         assertEquals(JOIN_MODE.getId() + 1, journaled.getTarget().getGameMode());
         assertTrue(recording.hardcore());
         assertTrue(recording.claimedBy(player.getChannel()));
+    }
+
+    @Test
+    void aJoinGameTappedAfterTheJoinEventPlacedTheTargetStaysInThePlacedWorld() throws PacketProcessException {
+        User player = user(openChannel());
+        assertNotNull(recorder.start(TARGET, "Joiner", RecordingCause.AUTO_RECORD,
+                new RecordingPlacement(WorldPackets.OVERWORLD, WorldPackets.OVERWORLD, null, 42)));
+
+        joinGame(player, 42);
+
+        Recording recording = recorder.joining(player);
+        assertNotNull(recording);
+        assertEquals(0, journaled(recording).getSegment());
+        assertEquals(0, recording.currentSegment());
+        assertNull(recording.segment(1));
     }
 
     @Test
@@ -127,7 +143,7 @@ class PacketTapTest {
         closed.close().syncUninterruptibly();
         User live = user(openChannel());
         assertNotNull(recorder.start(live.getUUID(), live.getName(), RecordingCause.AUTO_RECORD,
-                new RecordingPlacement(WorldPackets.OVERWORLD, "world", null, 7)));
+                new RecordingPlacement(WorldPackets.OVERWORLD, WorldPackets.OVERWORLD, null, 7)));
 
         joinGame(user(closed), 43);
         joinGame(live, 42);

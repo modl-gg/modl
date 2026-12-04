@@ -17,6 +17,7 @@ import java.nio.file.StandardCopyOption;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Optional;
 
 public final class ConnectionConfigLoader {
     private final Path dataFolder;
@@ -41,6 +42,16 @@ public final class ConnectionConfigLoader {
         ConnectionConfig config = ConnectionConfigReader.read(readYaml(file, true));
         ConnectionConfigValidator.validate(config, platform);
         return config.withTunnelNetworkDefaults();
+    }
+
+    public Optional<String> readRemoteApiKey() {
+        Path file = configFile();
+        if (!Files.exists(file)) return Optional.empty();
+        try {
+            return Optional.of(ConnectionConfigReader.read(readYaml(file, true)).getRemote().getApiKey());
+        } catch (ConnectionConfigException unreadable) {
+            return Optional.empty();
+        }
     }
 
     public String displayPath() {

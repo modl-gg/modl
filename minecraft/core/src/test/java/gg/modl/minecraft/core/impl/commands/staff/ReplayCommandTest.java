@@ -120,6 +120,45 @@ class ReplayCommandTest {
     }
 
     @Test
+    void captureOfAPlayerOnAServerWithoutAHubLinkIsReportedUnreachable() {
+        replays.captureAnswer = ReplayCaptureResult.noServerConnected();
+
+        command.capture(console, "Steve");
+
+        assertEquals(Collections.singletonList("capture " + TARGET + " Steve"), replays.calls);
+        assertEquals(Arrays.asList(message("replay.capturing"), message("replay.server_unreachable")), console.messages());
+    }
+
+    @Test
+    void captureOfAPlayerWhoLeftBeforeTheRequestArrivedIsReportedGone() {
+        replays.captureAnswer = ReplayCaptureResult.notLocal();
+
+        command.capture(console, "Steve");
+
+        assertEquals(Arrays.asList(message("replay.capturing"), message("replay.player_left")), console.messages());
+    }
+
+    @Test
+    void captureOfAnUnrecordedPlayerSaysThereIsNoRecording() {
+        replays.captureAnswer = ReplayCaptureResult.noActiveRecording();
+
+        command.capture(console, "Steve");
+
+        assertEquals(Arrays.asList(message("replay.capturing"), message("replay.no_active_recording")), console.messages());
+    }
+
+    @Test
+    void aFailedCaptureSaysTheCaptureFailed() {
+        replays.captureAnswer = ReplayCaptureResult.error();
+        command.capture(console, "Steve");
+        replays.failure = new IllegalStateException("boom");
+        command.capture(console, "Steve");
+
+        assertEquals(Arrays.asList(message("replay.capturing"), message("replay.capture_failed"),
+                message("replay.capturing"), message("replay.capture_failed")), console.messages());
+    }
+
+    @Test
     void aFailedRequestAnswersThatTheRecordingCouldNotChange() {
         replays.failure = new IllegalStateException("boom");
 
@@ -178,12 +217,16 @@ class ReplayCommandTest {
     private static final class FakeReplays implements ReplayService {
         private final List<String> calls = new ArrayList<>();
         private ReplayRecordingResult answer = ReplayRecordingResult.of(ReplayRecordingOutcome.ERROR);
+        private ReplayCaptureResult captureAnswer = ReplayCaptureResult.noActiveRecording();
         private RuntimeException failure;
 
         @Override
         public CompletableFuture<ReplayCaptureResult> captureReplayResult(UUID targetUuid, String targetName) {
             calls.add("capture " + targetUuid + " " + targetName);
-            return CompletableFuture.completedFuture(ReplayCaptureResult.noActiveRecording());
+            CompletableFuture<ReplayCaptureResult> result = new CompletableFuture<>();
+            if (failure != null) result.completeExceptionally(failure);
+            else result.complete(captureAnswer);
+            return result;
         }
 
         @Override

@@ -15,6 +15,7 @@ import gg.modl.minecraft.core.config.ReportGuiConfig;
 import gg.modl.minecraft.core.impl.menus.util.MenuItems;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.service.ChatMessageCache;
+import gg.modl.minecraft.core.service.ReplayService;
 
 import static gg.modl.minecraft.core.util.Java8Collections.listOf;
 import static gg.modl.minecraft.core.util.Java8Collections.mapOf;
@@ -28,6 +29,7 @@ public class ReportMenu extends SimpleMenu {
     private final Platform platform;
     private final ReportGuiConfig guiConfig;
     private final ChatMessageCache chatMessageCache;
+    private final ReportMenuText text;
 
     public ReportMenu(AbstractPlayer reporter, AbstractPlayer target, ModlHttpClient httpClient,
                       LocaleManager locale, Platform platform,
@@ -40,6 +42,7 @@ public class ReportMenu extends SimpleMenu {
         this.platform = platform;
         this.guiConfig = guiConfig;
         this.chatMessageCache = chatMessageCache;
+        this.text = new ReportMenuText(locale);
 
         title(locale.getMessage("messages.report_gui_title", mapOf("player", target.getUsername())));
         type(CirrusInventoryType.GENERIC_9X6);
@@ -67,8 +70,8 @@ public class ReportMenu extends SimpleMenu {
         if (infoConfig != null) {
             set(CirrusItem.of(
                     CirrusItemType.of(infoConfig.getItem()),
-                    CirrusChatElement.ofLegacyText(infoConfig.getTitle()),
-                    MenuItems.lore(infoConfig.getDescription())
+                    CirrusChatElement.ofLegacyText(text.infoTitle(infoConfig)),
+                    MenuItems.lore(text.infoLore(infoConfig))
             ).slot(48));
         }
 
@@ -79,8 +82,8 @@ public class ReportMenu extends SimpleMenu {
     private CirrusItem createCategoryItem(ReportGuiConfig.ReportSlotConfig slotConfig) {
         return CirrusItem.of(
                 CirrusItemType.of(slotConfig.getItem()),
-                CirrusChatElement.ofLegacyText(MenuItems.COLOR_RED + slotConfig.getTitle()),
-                MenuItems.lore(slotConfig.getDescription())
+                CirrusChatElement.ofLegacyText(MenuItems.COLOR_RED + text.title(slotConfig)),
+                MenuItems.lore(text.lore(slotConfig))
         ).actionHandler("category_" + slotConfig.getSlotNumber());
     }
 
@@ -96,8 +99,8 @@ public class ReportMenu extends SimpleMenu {
 
             final ReportGuiConfig.ReportSlotConfig finalSlot = slotConfig;
             registerActionHandler("category_" + configSlot, click -> {
-                ReportData reportData = new ReportData(finalSlot.getTitle(), finalSlot.isChatReport());
-                reportData.setReplayCapture(finalSlot.isReplayCapture());
+                ReportData reportData = new ReportData(text.title(finalSlot), finalSlot.isChatReport());
+                reportData.setReplayCapture(finalSlot.isReplayCapture() && replayOffered());
 
                 if (reportData.hasEvidenceStep()) {
                     ActionHandlers.openMenu(new ReportChatLogMenu(
@@ -116,4 +119,8 @@ public class ReportMenu extends SimpleMenu {
         }
     }
 
+    private boolean replayOffered() {
+        ReplayService replays = PluginServices.replay();
+        return replays != null && replays.offersCapture(target.getUuid());
+    }
 }

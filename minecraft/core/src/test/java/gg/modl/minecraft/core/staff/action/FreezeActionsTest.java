@@ -86,6 +86,17 @@ class FreezeActionsTest {
     }
 
     @Test
+    void aFrozenPlayerWhoLeftCanBeUnfrozenWhileOffline() {
+        AbstractPlayer offline = new AbstractPlayer(UUID.randomUUID(), "Gone", false);
+        fixture.moderation.freeze(offline.getUuid(), staff.getUuid());
+
+        actions.toggle(fixture.actor(staff), offline);
+
+        assertFalse(fixture.moderation.isFrozen(offline.getUuid()));
+        assertEquals("freeze.staff_notification_unfreeze", fixture.platform.staffBroadcasts().get(0));
+    }
+
+    @Test
     void aFreezeOnAServerThatIsNotConnectedYetIsKeptAndTheStaffMemberIsTold() {
         enforced = false;
 

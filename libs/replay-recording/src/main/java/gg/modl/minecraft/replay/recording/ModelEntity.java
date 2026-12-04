@@ -16,6 +16,7 @@ final class ModelEntity {
     private long x;
     private long y;
     private long z;
+    private boolean placed;
     private float yaw;
     private float pitch;
     private float headYaw;
@@ -38,6 +39,7 @@ final class ModelEntity {
         copy.x = x;
         copy.y = y;
         copy.z = z;
+        copy.placed = placed;
         copy.yaw = yaw;
         copy.pitch = pitch;
         copy.headYaw = headYaw;
@@ -54,6 +56,7 @@ final class ModelEntity {
         x = newX;
         y = newY;
         z = newZ;
+        placed = true;
     }
 
     void moveBy(int dx, int dy, int dz) {

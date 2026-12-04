@@ -1,6 +1,7 @@
 package gg.modl.minecraft.features.locale;
 
 import gg.modl.minecraft.core.PluginConfiguration;
+import gg.modl.minecraft.core.config.RuntimeConfigSource;
 import gg.modl.minecraft.core.locale.ConfiguredLocale;
 import gg.modl.minecraft.core.locale.LegacyTextRenderer;
 import gg.modl.minecraft.core.locale.LocaleManager;
@@ -60,7 +61,7 @@ public class FeaturesLocaleManager {
 
     private static LocaleManager load(Path dataFolder, PluginLogger logger) {
         LocaleManager loaded = ConfiguredLocale.load(dataFolder,
-            PluginConfiguration.configuredLocale(dataFolder, logger), logger);
+            PluginConfiguration.configuredLocale(RuntimeConfigSource.load(dataFolder, logger), logger), logger);
         loaded.setRenderer(new MessageRenderer());
         loaded.setMissingKeyReporter(logger::warning);
         return loaded;

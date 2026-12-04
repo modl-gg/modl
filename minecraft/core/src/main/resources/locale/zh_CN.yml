@@ -68,6 +68,37 @@ messages:
   report_close: "&c关闭"
   report_close_lore: []
   report_details_prompt: "请输入你举报 {player} 的补充详情:"
+  report_click_hint: "&e点击举报"
+  report_info_title: "&e快速举报"
+  report_info_lore:
+    - "&7/chatreport <player>"
+    - "&7/hackreport <player> [details]"
+  # Report menu categories, named by "category" in report_gui.yml; "name" is also the report reason
+  report_categories:
+    chat_abuse:
+      name: "聊天滥用"
+      description: "&7低质量聊天、刷屏或不当言论"
+    anti_social:
+      name: "反社交行为"
+      description: "&7骚扰、威胁或欺凌"
+    username_or_skin:
+      name: "不当用户名/皮肤"
+      description: "&7冒犯性的用户名或皮肤"
+    cheating:
+      name: "作弊"
+      description: "&7使用外挂或不公平的修改"
+    game_rule_violation:
+      name: "违反游戏规则"
+      description: "&7违反服务器特定的游戏规则"
+    exploits:
+      name: "漏洞利用"
+      description: "&7滥用 Bug 或漏洞"
+    stats_boosting:
+      name: "刷数据"
+      description: "&7人为刷高统计数据"
+    other:
+      name: "其他"
+      description: "&7任何其他违规行为"
   # Ticket kinds shown as {type} in ticket messages: "name" starts a sentence, "inline" appears mid-sentence
   ticket_types:
     report:
@@ -412,6 +443,7 @@ print:
 
   punishment_detail:
     not_found: "&c未找到处罚 #{id}。"
+    load_failed: "&c无法加载处罚：{error}"
     header: " "
     type: "&e类型: &f{type}"
     player: "&e玩家: &f{player}"
@@ -465,6 +497,9 @@ print:
   reports:
     header: ""
     entry: "&6{ordinal}. &e#{id} {date} ({status}&e) &f{type} 举报 &e由 {reporter} 提交"
+    open_header: ""
+    open_entry: "&6{ordinal}. &e#{id} {date} &f{type} 举报 &e对象 &f{player} &e由 {reporter} 提交"
+    error: "&c无法加载举报：{error}"
     entry_content: " &f{content}"
     status_open: "待处理"
     status_closed: "已关闭"
@@ -689,7 +724,7 @@ menus:
     lore:
       - "&7由 &a{reporter} &7举报（{type}）"
       - "&f "
-      - "{content}"
+      - "&f{content}"
       - "&f "
       - "&e左键点击以检查玩家"
       - "&e右键点击以驳回举报"
@@ -745,7 +780,7 @@ menus:
     lore:
       - "&c{reported}&7 被 &a{reporter} &7举报（{type}）"
       - "&f "
-      - "{content}"
+      - "&f{content}"
       - "&f "
       - "&e左键点击以检查玩家"
       - "&e右键点击以驳回举报"
@@ -756,13 +791,13 @@ menus:
     lore:
       - "&7{title}"
       - "&f "
-      - "{content}"
+      - "&f{content}"
   link_report_item_unselected:
     title: "&e{date} {id}"
     lore:
       - "&7由 &a{reporter} &7举报（{type}）"
       - "&f "
-      - "{content}"
+      - "&f{content}"
       - "&f "
       - "&e点击以选择"
   link_report_item_selected:
@@ -770,7 +805,7 @@ menus:
     lore:
       - "&7由 &a{reporter} &7举报（{type}）"
       - "&f "
-      - "{content}"
+      - "&f{content}"
       - "&f "
       - "&e点击以取消选择"
 
@@ -898,8 +933,6 @@ menus:
       name: "&6信息"
       username: "&7用户名: &f{username}"
       role: "&7职位: &f{role}"
-      role_admin: "Super Admin"
-      role_staff: "管理员"
       permissions_header: "&7权限:"
       permission_modify_settings: "&a  ✓ &7修改设置"
       permission_manage_staff: "&a  ✓ &7管理员管理"
@@ -928,8 +961,6 @@ menus:
     gameplay_offender_level: "&f游戏违规等级: {status}"
     no_permission_lore:
       - "&c无权限"
-    type_not_found: "&c未找到该处罚类型"
-    ordinal: "&7序号: {ordinal}"
 
   # Punishment severity menu. {state} is menus.common.enabled or menus.common.disabled
   punish_severity:
@@ -1007,6 +1038,7 @@ menus:
     permission_count: "&7权限: &f{count}"
     click_to_edit: "&e点击以编辑权限"
     cannot_edit_own: "&c你不能编辑自己的职位。"
+    cannot_edit_rank: "&c你不能编辑与你同级或更高级别的职位。"
 
   role_permissions:
     apply_changes: "&a应用更改"
@@ -1017,10 +1049,10 @@ menus:
       - "&7你没有权限"
       - "&7编辑职位权限"
     auto_granted: "&8由上级权限自动授予"
+    not_grantable: "&8你没有此权限"
     nothing_to_save: "&7没有需要保存的更改。"
     saving: "&e正在保存 {role} 的权限..."
     saved: "&a权限已保存。"
-    save_failed: "&c保存失败: {error}"
 
   link_reports:
     apply: "&a应用选择"
@@ -1148,6 +1180,7 @@ staff_chat:
   feature_disabled: "&c本服务器未启用管理员聊天。"
   already_normal: "&c你已经处于本地聊天模式。"
   mode_lost: "&c你已无法使用管理员聊天，已切换回本地聊天。你的消息未发送。"
+  local_message: "&f<{player}&f> {message}"
 
 chat_management:
   chat_toggled_on: "&7&o[{staff}: 开启了聊天]"
@@ -1218,10 +1251,7 @@ freeze:
 intercept_chat:
   enabled: "&a已开启跨服聊天拦截"
   disabled: "&a已关闭跨服聊天拦截"
-  format: "&8[G-{server}] &e{player}&f: {message}"
-
-intercept:
-  message: "&8[拦截] &f{player}: &7{message}"
+  format: "&8[拦截] [{server}] &f{player}: &7{message}"
 
 chat_logs:
   header: ""
@@ -1273,7 +1303,6 @@ replay:
   not_available: "&c本服务器不支持回放录制。"
   status_recording: "&a{player} 正在被录制（{origin}），已录制 {duration}"
   status_not_recording: "&c{player} 未在录制中"
-  no_server_connected: "&c没有已连接的服务器可用于抓取回放。"
   no_active_recording: "&c{player} 当前没有进行中的录制"
   capturing: "&a正在抓取并上传 {player} 的回放..."
   capture_success: "&a已抓取 {player} 的回放"
@@ -1426,9 +1455,9 @@ server_features:
       teleported: "&a已传送到 &f{player}&f。"
       target_offline: "&c目标已不在线。"
     custody:
-      not_saved: "&c无法安全保存你的物品，因此未开启管理员模式。你的物品都还在。请关闭管理员模式，并让服主检查控制台。"
-      kept_changing: "&c你的背包一直在变化，因此未开启管理员模式。你的物品都还在。请关闭管理员模式，站着不动后重试。"
-      unresolved: "&c之前保存你物品的操作尚未解决，因此未开启管理员模式。请让服主检查控制台，然后重新进入。"
+      not_saved: "&c无法安全保存你的物品，因此已关闭管理员模式。你的物品都还在。请让服主检查控制台。"
+      kept_changing: "&c你的背包一直在变化，因此已关闭管理员模式。你的物品都还在。请站着不动后重试。"
+      unresolved: "&c之前保存你物品的操作尚未解决，因此已关闭管理员模式。请让服主检查控制台，然后重新进入。"
       held: "&c你的物品暂时无法归还。modl 会妥善保管，物品在归还前保持锁定。请让服主检查控制台。"
       record_missing: "&cmodl 没有找到你的管理员模式会话中保存的物品。请让服主检查控制台。"
     unknown_player: "未知"
@@ -1448,7 +1477,6 @@ server_features:
   freeze:
     frozen: "&c&l你已被管理员冻结。请不要断开连接。"
     unfrozen: "&a你已被解冻。"
-    chat: "&b[已冻结] &e{player}&f: {message}"
     no_commands: "&c冻结期间无法使用命令。"
   command:
     modlserver:
@@ -1463,7 +1491,8 @@ server_features:
       usage: "用法：&a/proxycmd &f<命令>"
       not_connected: "&c未连接到代理。请检查 connection.yml 中的连接设置。"
       sent: "&a已发送到代理：{command}"
-      refused: "&c代理只执行 modl 命令；已拒绝 {command}。"
+      refused: "&c代理拒绝了 {command}。/proxycmd 只执行 modl 命令，需要代理自身控制台的命令除外。"
+      forwarded: "&e已将 {command} 发送到代理；结果会显示在本服务器的控制台中。"
       disabled: "&c此服务器的密钥已禁用 /proxycmd。服主可以在 Panel > 设置 > 常规 > Minecraft 服务器 中允许；在此之前请在代理控制台中执行该命令。"
       no_answer: "&c代理未及时响应。"
       rate_limited: "&c当前代理命令过多；请稍后再试。"

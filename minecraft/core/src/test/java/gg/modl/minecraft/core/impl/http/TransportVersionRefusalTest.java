@@ -7,6 +7,8 @@ import gg.modl.minecraft.core.boot.VersionMismatchReports;
 import gg.modl.minecraft.core.connection.BackendConnections;
 import gg.modl.minecraft.core.connection.BackendEndpoint;
 import gg.modl.minecraft.core.support.TestConnections;
+import gg.modl.minecraft.core.util.ApiFailures;
+import gg.modl.minecraft.core.util.Throwables;
 import gg.modl.update.CompatibilityHeaders;
 import gg.modl.update.VersionCompatibility;
 import org.junit.jupiter.api.AfterEach;
@@ -25,6 +27,7 @@ import java.util.function.Supplier;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class TransportVersionRefusalTest {
     private static final UUID PLAYER = UUID.fromString("123e4567-e89b-12d3-a456-426614174000");
@@ -76,10 +79,13 @@ class TransportVersionRefusalTest {
     }
 
     private void assertRefusalReported(Supplier<CompletableFuture<?>> call) {
-        assertThrows(ExecutionException.class, () -> call.get().get(5, TimeUnit.SECONDS));
+        ExecutionException failure = assertThrows(ExecutionException.class, () -> call.get().get(5, TimeUnit.SECONDS));
 
         assertEquals(1, reported.size());
         assertEquals(VersionCompatibility.SERVER_OLDER, reported.get(0).compatibility());
         assertEquals("1.0.0", reported.get(0).serverVersion());
+        Throwable cause = Throwables.rootCause(failure);
+        assertTrue(ApiFailures.isVersionRefusal(cause), cause.toString());
+        assertEquals(reported.get(0).reason(), cause.getMessage());
     }
 }

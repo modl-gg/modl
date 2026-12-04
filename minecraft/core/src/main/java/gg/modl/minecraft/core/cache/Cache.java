@@ -169,8 +169,9 @@ public class Cache {
     }
 
     public @Nullable String getStaffRole(UUID playerUuid) {
-        StaffPermissions cachedView = cachedStaffPermissions(playerUuid);
-        return cachedView != null ? cachedView.getStaffRole() : null;
+        StaffPermissions staff = currentStaffPermissions(playerUuid);
+        if (staff == null || staff.getStaffRole() == null || staff.getStaffRole().isEmpty()) return null;
+        return staff.getStaffRole();
     }
 
     public void endPunishment(String punishmentId) {

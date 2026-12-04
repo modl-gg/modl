@@ -96,6 +96,23 @@ class StatWipeHandlerTest {
         assertEquals(Collections.singleton("clearstats {player}"), ledger.succeededCommands("punish03"));
     }
 
+    @Test
+    void theCommandsAWipeDependsOnChangeOnlyWhenTheConfiguredListChanges() {
+        ServerFeaturesConfig config = ServerFeaturesConfig.builder()
+                .statWipeCommands(Collections.singletonList("clearstats {player}")).build();
+        StatWipeHandler handler = new StatWipeHandler(logger(), config, players());
+        List<String> before = handler.commands();
+
+        config.applyReloadableSettings(ServerFeaturesConfig.builder()
+                .statWipeCommands(new ArrayList<>(Collections.singletonList("clearstats {player}"))).build());
+        assertEquals(before, handler.commands());
+
+        config.applyReloadableSettings(ServerFeaturesConfig.builder()
+                .statWipeCommands(Collections.singletonList("eco reset {player}")).build());
+        assertEquals(Collections.singletonList("clearstats {player}"), before);
+        assertEquals(Collections.singletonList("eco reset {player}"), handler.commands());
+    }
+
     private StatWipeHandler handler(String... commands) {
         return new StatWipeHandler(logger(),
                 ServerFeaturesConfig.builder().statWipeCommands(Arrays.asList(commands)).build(), players());

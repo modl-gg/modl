@@ -1,6 +1,7 @@
 package gg.modl.minecraft.core.cache;
 
 import gg.modl.minecraft.api.http.response.PunishmentTypesResponse;
+import gg.modl.minecraft.api.http.response.SyncResponse;
 import org.junit.jupiter.api.Test;
 
 import java.lang.reflect.Field;
@@ -45,6 +46,45 @@ class CacheTest {
         assertThrows(UnsupportedOperationException.class, () -> cachedPermissions.add("modl.admin"));
         assertThrows(UnsupportedOperationException.class, () -> cachedPermissions.remove(0));
         assertThrows(UnsupportedOperationException.class, cachedPermissions::clear);
+    }
+
+    @Test
+    void theStaffRoleComesFromThePermissionFeedFirst() {
+        CachedProfileRegistry registry = new CachedProfileRegistry();
+        Cache cache = new Cache(registry);
+        UUID playerUuid = UUID.randomUUID();
+        registry.createProfile(playerUuid, PlayerConnection.of(new Object())).setStaffMember(activeStaff(playerUuid, "Helper"));
+
+        cache.cacheStaffPermissions(playerUuid, "mod", "staff-id", "Moderator", Collections.<String>emptyList());
+
+        assertEquals("Moderator", cache.getStaffRole(playerUuid));
+    }
+
+    @Test
+    void theStaffRoleFallsBackToTheSyncedProfile() {
+        CachedProfileRegistry registry = new CachedProfileRegistry();
+        Cache cache = new Cache(registry);
+        UUID playerUuid = UUID.randomUUID();
+        registry.createProfile(playerUuid, PlayerConnection.of(new Object())).setStaffMember(activeStaff(playerUuid, "Event Team"));
+
+        assertEquals("Event Team", cache.getStaffRole(playerUuid));
+    }
+
+    @Test
+    void aMissingOrBlankStaffRoleIsUnknown() {
+        Cache cache = new Cache(new CachedProfileRegistry());
+        UUID playerUuid = UUID.randomUUID();
+
+        assertNull(cache.getStaffRole(playerUuid));
+
+        cache.cacheStaffPermissions(playerUuid, "staff", "staff-id", "", Collections.<String>emptyList());
+
+        assertNull(cache.getStaffRole(playerUuid));
+    }
+
+    private static SyncResponse.ActiveStaffMember activeStaff(UUID playerUuid, String role) {
+        return new SyncResponse.ActiveStaffMember(playerUuid.toString(), "Staff", "staff", role, "staff-id",
+                Collections.<String>emptyList(), true);
     }
 
     @Test

@@ -26,6 +26,7 @@ import java.nio.file.Path;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -137,6 +138,11 @@ final class EmbeddedBackendSource implements BackendSource {
     @Override
     public String rejectedCredentialsRemedy() {
         return "The built-in panel rejected this server's internal key. Restart the server.";
+    }
+
+    @Override
+    public Optional<String> configuredApiKey() {
+        return Optional.empty();
     }
 
     @Override

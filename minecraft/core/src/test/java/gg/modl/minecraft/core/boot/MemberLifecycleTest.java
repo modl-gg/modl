@@ -19,6 +19,7 @@ import org.junit.jupiter.api.Test;
 import java.io.IOException;
 import java.net.InetAddress;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Queue;
@@ -149,6 +150,25 @@ class MemberLifecycleTest {
         assertTrue(listener.disconnected.isEmpty());
         assertTrue(logger.severes().isEmpty());
         lifecycle.httpClient();
+    }
+
+    @Test
+    void aRefusedStartupNamesTheReasonBeforeTheRemedy() {
+        VersionMismatchFailure mismatch = new VersionMismatchFailure(VersionCompatibility.SERVER_OLDER, "3.1.0", "3.0.0",
+                SERVER_URL);
+        attempts.add(() -> {
+            throw mismatch;
+        });
+        lifecycle = lifecycle();
+
+        lifecycle.start();
+        await(() -> logger.warnings().contains(MemberLifecycle.PLAYERS_CAN_JOIN));
+
+        List<String> network = new ArrayList<>(logger.warnings());
+        network.removeIf(line -> line.startsWith("remote.url "));
+        assertEquals(Arrays.asList(MemberLifecycle.degradedNotice(mismatch.reason()), mismatch.remedy(),
+                MemberLifecycle.PLAYERS_CAN_JOIN), network);
+        assertEquals(Collections.singletonList(mismatch.reason()), listener.degraded);
     }
 
     @Test

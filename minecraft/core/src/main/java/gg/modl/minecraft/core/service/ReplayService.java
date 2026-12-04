@@ -27,6 +27,10 @@ public interface ReplayService {
         return getReplayStatus(playerUuid) != ReplayCaptureStatus.NO_SERVER_CONNECTED;
     }
 
+    default boolean offersCapture(UUID playerUuid) {
+        return getReplayStatus(playerUuid) == ReplayCaptureStatus.OK;
+    }
+
     default void recordOnSuspicion(UUID playerUuid) {}
 
     default void onPlayerDisconnect(UUID playerUuid) {}

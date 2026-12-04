@@ -7,8 +7,11 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import revxrsal.commands.Lamp;
 import revxrsal.commands.annotation.Command;
+import revxrsal.commands.annotation.Default;
+import revxrsal.commands.annotation.Description;
 import revxrsal.commands.annotation.Named;
 import revxrsal.commands.annotation.Range;
+import revxrsal.commands.annotation.Subcommand;
 import revxrsal.commands.command.CommandActor;
 import revxrsal.commands.exception.CommandErrorException;
 import revxrsal.commands.exception.SendMessageException;
@@ -35,6 +38,35 @@ class CommandErrorLocalizationTest {
         CommandErrorLocalization.install(builder, locale, logger, catalog -> { });
         lamp = builder.build();
         lamp.register(new SampleCommands());
+        lamp.register(new GroupCommands());
+    }
+
+    @Test
+    void aRootHandlerRunsWhenNothingFollowsIt() {
+        assertReplies("group", GroupCommands.ROOT_REPLY);
+    }
+
+    @Test
+    void anUnknownSubcommandIsNotSwallowedByTheRootHandler() {
+        lamp.dispatch(actor, "group hlep");
+
+        List<String> replies = actor.messages();
+        assertEquals(expected("unknown_subcommand", "input", "group hlep"), replies.get(0));
+        assertTrue(replies.get(1).contains("group help"), replies.toString());
+        assertFalse(replies.contains(GroupCommands.ROOT_REPLY), replies.toString());
+        assertTrue(actor.errors().isEmpty(), actor.errors().toString());
+    }
+
+    @Test
+    void inputAfterTheLastParameterIsRejected() {
+        assertReplies("group help 2 extra", expected("too_many_arguments", "input", "extra"));
+        actor.messages().clear();
+        assertReplies("sample toggle true extra", expected("too_many_arguments", "input", "extra"));
+    }
+
+    @Test
+    void aTrailingTextParameterStillTakesTheRestOfTheInput() {
+        assertReplies("group say hello there", "hello there");
     }
 
     @Test
@@ -206,6 +238,25 @@ class CommandErrorLocalizationTest {
 
         @Command("lonely only")
         public void lonely(CommandActor sender) {
+        }
+    }
+
+    @Command("group")
+    public static final class GroupCommands {
+        static final String ROOT_REPLY = "group root";
+
+        @Description("")
+        public void root(CommandActor sender) {
+            sender.reply(ROOT_REPLY);
+        }
+
+        @Subcommand("help")
+        public void help(CommandActor sender, @Default("1") int page) {
+        }
+
+        @Subcommand("say")
+        public void say(CommandActor sender, @Named("message") String message) {
+            sender.reply(message);
         }
     }
 }

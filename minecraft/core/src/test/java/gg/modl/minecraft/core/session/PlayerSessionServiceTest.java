@@ -45,7 +45,9 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
 class PlayerSessionServiceTest {
@@ -112,6 +114,34 @@ class PlayerSessionServiceTest {
     }
 
     @Test
+    void aStaffMemberJoiningWithStaff2faHasTheirTrustedSessionChecked() {
+        PlayerSessionService sessions = sessions(true);
+
+        sessions.handlePlayerJoin(staff, "Mod", PlayerConnection.of(new Object()));
+
+        verify(syncService).runBaselineFetch(anyString());
+        assertFalse(services.getStaff2faService().isAuthenticated(staff));
+    }
+
+    @Test
+    void aPlayerJoiningWithStaff2faNeedsNoSessionCheck() {
+        PlayerSessionService sessions = sessions(true);
+
+        sessions.handlePlayerJoin(player, "Alex", PlayerConnection.of(new Object()));
+
+        verify(syncService, never()).runBaselineFetch(anyString());
+    }
+
+    @Test
+    void aStaffMemberJoiningWithoutStaff2faNeedsNoSessionCheck() {
+        PlayerSessionService sessions = sessions(false);
+
+        sessions.handlePlayerJoin(staff, "Mod", PlayerConnection.of(new Object()));
+
+        verify(syncService, never()).runBaselineFetch(anyString());
+    }
+
+    @Test
     void aVerifiedStaffMemberLeavingIsAnnounced() {
         PlayerSessionService sessions = sessions(true);
         PlayerConnection connection = PlayerConnection.of(new Object());
@@ -144,9 +174,23 @@ class PlayerSessionServiceTest {
         sessions.handlePlayerDisconnect(player, "Alex", second);
 
         assertNull(registry.getProfile(player));
-        assertFalse(moderation.isFrozen(player));
         assertEquals(Collections.singletonList(player.toString()), client.disconnects);
         assertTrue(platform.staffBroadcasts().contains(FROZEN_LEFT));
+    }
+
+    @Test
+    void aFrozenPlayerWhoLeavesAndRejoinsIsStillFrozen() {
+        PlayerSessionService sessions = sessions(false);
+        PlayerConnection first = PlayerConnection.of(new Object());
+        sessions.handlePlayerJoin(player, "Alex", first);
+        moderation.freeze(player, staff);
+
+        sessions.handlePlayerDisconnect(player, "Alex", first);
+        sessions.handlePlayerJoin(player, "Alex", PlayerConnection.of(new Object()));
+
+        assertTrue(platform.staffBroadcasts().contains(FROZEN_LEFT));
+        assertTrue(moderation.isFrozen(player));
+        assertEquals(staff, moderation.snapshot().getState().getFrozen().get(player).getStaff());
     }
 
     private PlayerSessionService sessions(boolean twoFactor) {

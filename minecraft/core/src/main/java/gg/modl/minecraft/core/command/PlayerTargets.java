@@ -6,6 +6,7 @@ import gg.modl.minecraft.core.Platform;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.player.PlayerLookupService;
 import gg.modl.minecraft.core.player.PlayerName;
+import gg.modl.minecraft.core.util.ApiFailures;
 import gg.modl.minecraft.core.util.CommandUtil;
 import lombok.RequiredArgsConstructor;
 import revxrsal.commands.command.CommandActor;
@@ -21,6 +22,12 @@ public final class PlayerTargets {
     private final PlayerLookupService lookup;
     private final Platform platform;
     private final LocaleManager localeManager;
+
+    public void withOnlinePlayer(CommandActor actor, PlayerName name, Consumer<AbstractPlayer> action) {
+        AbstractPlayer player = platform.getAbstractPlayer(name.value(), false);
+        if (player != null && player.isOnline()) action.accept(player);
+        else actor.reply(localeManager.getMessage(ApiFailures.PLAYER_NOT_ONLINE_KEY));
+    }
 
     public void withPlayer(CommandActor actor, PlayerName name, Consumer<AbstractPlayer> action) {
         settleOnMainThread(actor, lookup.lookupPlayer(name.value()), action);

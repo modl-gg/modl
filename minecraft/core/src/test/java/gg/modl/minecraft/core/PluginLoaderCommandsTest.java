@@ -5,7 +5,10 @@ import gg.modl.minecraft.api.http.request.PlayerNameRequest;
 import gg.modl.minecraft.api.http.response.PlayerNameResponse;
 import gg.modl.minecraft.core.imports.sql.LoadedDriverLibraries;
 import gg.modl.minecraft.core.support.FakeModlHttpClient;
+import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.ParseResults;
 import com.mojang.brigadier.arguments.ArgumentType;
+import com.mojang.brigadier.suggestion.Suggestion;
 import com.mojang.brigadier.tree.CommandNode;
 import com.mojang.brigadier.tree.RootCommandNode;
 import gg.modl.minecraft.core.boot.CoreState;
@@ -206,6 +209,54 @@ class PluginLoaderCommandsTest {
     }
 
     @Test
+    void playerNameSuggestionsThroughBrigadierMatchTheTypedName() {
+        state.set(CoreState.RUNNING);
+        FakePlatform platform = new FakePlatform()
+                .register(new AbstractPlayer(UUID.randomUUID(), "ModlOwner", true))
+                .register(new AbstractPlayer(UUID.randomUUID(), "Target", true))
+                .register(new AbstractPlayer(UUID.randomUUID(), "tom", true));
+
+        withLoader(platform, loader -> {
+            BrigadierTree tree = new BrigadierTree();
+            tree.addAll(platform.lamp());
+
+            assertEquals(Arrays.asList("Target", "tom"), tree.suggestions("ban T", console));
+            assertEquals(singletonList("Target"), tree.suggestions("ban ta", console));
+            assertEquals(Arrays.asList("ModlOwner", "Target", "tom"), tree.suggestions("ban ", console));
+        });
+    }
+
+    @Test
+    void everyDocumentedInspectFormPassesBrigadierParsing() {
+        withLoadedCommands(lamp -> {
+            BrigadierTree tree = new BrigadierTree();
+            tree.addAll(lamp);
+
+            for (String input : Arrays.asList("inspect Target", "inspect Target -p", "inspect QPGGDOOF")) {
+                assertTrue(tree.parsesToACommand(input, console), input + " does not reach modl through Brigadier");
+            }
+        });
+    }
+
+    @Test
+    void aPlayerWhoCannotRunACommandIsOfferedNoArgumentsForIt() {
+        state.set(CoreState.RUNNING);
+        UUID playerUuid = UUID.randomUUID();
+        FakePlatform platform = new FakePlatform()
+                .register(new AbstractPlayer(playerUuid, "PlayerBot", true))
+                .register(new AbstractPlayer(UUID.randomUUID(), "Target", true));
+        FakeCommandActor player = new FakeCommandActor(playerUuid, "PlayerBot");
+
+        withLoader(platform, loader -> {
+            BrigadierTree tree = new BrigadierTree();
+            tree.addAll(platform.lamp());
+
+            assertEquals(Collections.emptyList(), tree.suggestions("ban ", player));
+            assertEquals(singletonList("Target"), tree.suggestions("report T", player));
+        });
+    }
+
+    @Test
     void connectingResolvesThePanelUrlAndTheHttpClientTheCommandsAlreadyHold() {
         withLoader(loader -> {
             loader.connect(TestBackendSessions.unreachable(), services -> { });
@@ -342,9 +393,23 @@ class PluginLoaderCommandsTest {
             return argumentTypes.type(parameter);
         }
 
+        List<String> suggestions(String input, CommandActor actor) {
+            CommandDispatcher<Object> dispatcher = new CommandDispatcher<>(root);
+            List<String> texts = new ArrayList<>();
+            for (Suggestion suggestion : dispatcher.getCompletionSuggestions(dispatcher.parse(input, actor)).join().getList()) {
+                texts.add(suggestion.getText());
+            }
+            return texts;
+        }
+
+        boolean parsesToACommand(String input, CommandActor actor) {
+            ParseResults<Object> results = new CommandDispatcher<>(root).parse(input, actor);
+            return !results.getReader().canRead() && results.getContext().getCommand() != null;
+        }
+
         @Override
         public CommandActor createActor(Object sender, Lamp<CommandActor> lamp) {
-            throw new UnsupportedOperationException("building the command tree never evaluates requirements");
+            return (CommandActor) sender;
         }
     }
 }

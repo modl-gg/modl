@@ -91,8 +91,7 @@ public class ServerFeaturesComponent extends AbstractServerFeatures implements L
         freezeHandler = freeze;
         freeze.register();
         if (coreOnAnotherServer) {
-            MemberFreezeChatGuard guard = new MemberFreezeChatGuard(plugin, localeManager, context.getScheduler(),
-                    freeze.getFreezeCore(), staffMode);
+            MemberFreezeChatGuard guard = new MemberFreezeChatGuard(plugin, localeManager, freeze.getFreezeCore());
             memberFreezeChatGuard = guard;
             guard.register();
         }
@@ -212,7 +211,8 @@ public class ServerFeaturesComponent extends AbstractServerFeatures implements L
             pluginLogger.warning("[server-features] /proxycmd is missing from plugin.yml, proxy command unavailable");
             return;
         }
-        command.setExecutor(new ProxyCmdCommand(localeManager, pluginLogger, context.getScheduler(), coreLink));
+        command.setExecutor(new ProxyCmdCommand(localeManager, pluginLogger, context.getScheduler(), coreLink,
+                Bukkit::getConsoleSender));
         configuredCommands.add(command);
     }
 

@@ -16,6 +16,7 @@ import gg.modl.minecraft.core.cache.CachedProfile.CooldownReservation;
 import gg.modl.minecraft.core.command.PlayerOnly;
 import gg.modl.minecraft.core.impl.menus.StandingMenu;
 import gg.modl.minecraft.core.locale.LocaleManager;
+import gg.modl.minecraft.core.util.ApiFailures;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 
@@ -26,6 +27,7 @@ import static gg.modl.minecraft.core.util.Java8Collections.mapOf;
 public class StandingCommand {
     private static final long COOLDOWN_MS = 60_000;
     private static final String COOLDOWN_KEY = "standing";
+    private static final String ERROR_KEY = "standing.error";
 
     private final HttpClientHolder httpClientHolder;
     private final Platform platform;
@@ -50,17 +52,17 @@ public class StandingCommand {
         ModlHttpClient httpClient = httpClientHolder.getClient();
         httpClient.getPlayerStanding(uuid).thenAccept(standing -> {
             if (standing == null || standing.getPunishments() == null) {
-                fail(actor, reservation);
+                fail(actor, reservation, localeManager.getMessage(ERROR_KEY));
                 return;
             }
             platform.runOnMainThread(() -> {
                 if (!displayStandingMenu(httpClient, uuid, standing)) {
                     reservation.release();
-                    actor.reply(localeManager.getMessage("standing.error"));
+                    actor.reply(localeManager.getMessage(ERROR_KEY));
                 }
             });
         }).exceptionally(throwable -> {
-            fail(actor, reservation);
+            fail(actor, reservation, ApiFailures.describe(localeManager, ERROR_KEY, throwable));
             return null;
         });
     }
@@ -78,9 +80,9 @@ public class StandingCommand {
         return null;
     }
 
-    private void fail(CommandActor actor, CooldownReservation reservation) {
+    private void fail(CommandActor actor, CooldownReservation reservation, String message) {
         reservation.release();
-        replyOnMainThread(actor, "standing.error");
+        platform.runOnMainThread(() -> actor.reply(message));
     }
 
     private boolean displayStandingMenu(ModlHttpClient httpClient, UUID uuid, PlayerStandingResponse standing) {
@@ -104,9 +106,5 @@ public class StandingCommand {
 
     protected void displayMenu(StandingMenu menu, CirrusPlayerWrapper player) {
         menu.display(player);
-    }
-
-    private void replyOnMainThread(CommandActor actor, String messagePath) {
-        platform.runOnMainThread(() -> actor.reply(localeManager.getMessage(messagePath)));
     }
 }

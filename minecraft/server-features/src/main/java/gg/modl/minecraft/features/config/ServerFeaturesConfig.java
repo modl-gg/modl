@@ -1,7 +1,6 @@
 package gg.modl.minecraft.features.config;
 
 import gg.modl.minecraft.features.resource.FeaturesYamlResource;
-import gg.modl.minecraft.core.PluginConfiguration;
 import gg.modl.minecraft.core.util.YamlValues;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
@@ -19,7 +18,6 @@ import java.util.Map;
 import static gg.modl.minecraft.core.util.Java8Collections.listOf;
 import static gg.modl.minecraft.core.util.Java8Collections.mapOf;
 
-import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
@@ -59,11 +57,7 @@ public class ServerFeaturesConfig {
         return !serverName.isEmpty();
     }
 
-    public String serverNameOrDefault() {
-        return hasServerName() ? serverName : PluginConfiguration.defaultServerName();
-    }
-
-    public static ServerFeaturesConfig load(Path dataDir) throws IOException {
+    public static ServerFeaturesConfig load(Path dataDir) {
         Path file = dataDir.resolve(FILE_NAME);
         if (!Files.exists(file)) return new ServerFeaturesConfig();
 

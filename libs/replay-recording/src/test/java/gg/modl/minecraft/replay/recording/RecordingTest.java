@@ -87,6 +87,18 @@ class RecordingTest {
     }
 
     @Test
+    void aLevelEnteredAgainUnderAnotherDimensionKeyStaysInItsSegment() {
+        Recording recording = recording(new MemoryBudget(Long.MAX_VALUE), new AtomicInteger(64));
+        recording.enterWorld(WorldPackets.OVERWORLD, "minecraft:lobby", -64, 384, true, null, 42);
+        int lobby = recording.currentSegment();
+
+        recording.enterWorld("minecraft:lobby", "minecraft:lobby", -64, 384, true, null, 42);
+
+        assertEquals(lobby, recording.currentSegment());
+        assertEquals(1, lobby);
+    }
+
+    @Test
     void theRadiusInChunksCoversEveryBlockOfTheRadius() {
         assertEquals(0, RadiusChunks.of(0));
         assertEquals(1, RadiusChunks.of(1));

@@ -29,6 +29,7 @@ import gg.modl.minecraft.api.http.request.PlayerNameRequest;
 import gg.modl.minecraft.api.http.request.PunishmentAcknowledgeRequest;
 import gg.modl.minecraft.api.http.request.PunishmentCreateRequest;
 import gg.modl.minecraft.api.http.request.StartImportJobRequest;
+import gg.modl.minecraft.api.http.request.RolePermissionChange;
 import gg.modl.minecraft.api.http.request.StatWipeAcknowledgeRequest;
 import gg.modl.minecraft.api.http.request.SyncRequest;
 import gg.modl.minecraft.api.http.request.TogglePunishmentOptionRequest;
@@ -401,7 +402,7 @@ public class ModlHttpClientV3Impl extends AbstractModlHttpTransport implements M
 
     @Override
     public CompletableFuture<Void> updateStaffRole(String staffId, String roleName, @Nullable String issuerId) {
-        return patchVoid("/minecraft/staff/" + RequestPaths.segment(staffId) + "/role",
+        return putVoid("/minecraft/staff/" + RequestPaths.segment(staffId) + "/role",
             StaffRoleProtoMapper.toUpdateStaffRoleRequest(roleName, issuerId).toByteArray());
     }
 
@@ -418,10 +419,10 @@ public class ModlHttpClientV3Impl extends AbstractModlHttpTransport implements M
     }
 
     @Override
-    public CompletableFuture<Void> updateRolePermissions(String roleId, List<String> permissions,
+    public CompletableFuture<Void> updateRolePermissions(String roleId, RolePermissionChange change,
                                                        @Nullable String issuerId) {
-        return patchVoid("/minecraft/roles/" + RequestPaths.segment(roleId) + "/permissions",
-            StaffRoleProtoMapper.toUpdateRolePermissionsRequest(permissions, issuerId).toByteArray());
+        return putVoid("/minecraft/roles/" + RequestPaths.segment(roleId) + "/permissions",
+            StaffRoleProtoMapper.toUpdateRolePermissionsRequest(change, issuerId).toByteArray());
     }
 
     @Override
@@ -488,7 +489,7 @@ public class ModlHttpClientV3Impl extends AbstractModlHttpTransport implements M
     }
 
     private <P extends Message, R> CompletableFuture<R> get(String endpoint, Parser<P> parser, Function<P, R> mapper) {
-        return send(request(endpoint, "GET", null, null), parser, mapper, null, backgroundLane);
+        return send(request(endpoint, HttpMethod.GET, null, null), parser, mapper, null, backgroundLane);
     }
 
     private <P extends Message, R> CompletableFuture<R> post(String endpoint, byte[] body,
@@ -499,24 +500,24 @@ public class ModlHttpClientV3Impl extends AbstractModlHttpTransport implements M
     private <P extends Message, R> CompletableFuture<R> post(String endpoint, byte[] body, @Nullable Duration timeout,
                                                              Parser<P> parser, Function<P, R> mapper,
                                                              @Nullable String operation) {
-        return send(request(endpoint, "POST", body, timeout), parser, mapper, operation, backgroundLane);
+        return send(request(endpoint, HttpMethod.POST, body, timeout), parser, mapper, operation, backgroundLane);
     }
 
     private <P extends Message, R> CompletableFuture<R> post(String endpoint, byte[] body, @Nullable Duration timeout,
                                                              Parser<P> parser, Function<P, R> mapper,
                                                              @Nullable String operation, RequestLane lane) {
-        return send(request(endpoint, "POST", body, timeout), parser, mapper, operation, lane);
+        return send(request(endpoint, HttpMethod.POST, body, timeout), parser, mapper, operation, lane);
     }
 
     private CompletableFuture<Void> postVoid(String endpoint, byte[] body) {
-        return sendVoid(request(endpoint, "POST", body, null));
+        return sendVoid(request(endpoint, HttpMethod.POST, body, null));
     }
 
-    private CompletableFuture<Void> patchVoid(String endpoint, byte[] body) {
-        return sendVoid(request(endpoint, "PATCH", body, null));
+    private CompletableFuture<Void> putVoid(String endpoint, byte[] body) {
+        return sendVoid(request(endpoint, HttpMethod.PUT, body, null));
     }
 
-    private HttpRequest request(String endpoint, String method, byte @Nullable [] body, @Nullable Duration timeout) {
+    private HttpRequest request(String endpoint, HttpMethod method, byte @Nullable [] body, @Nullable Duration timeout) {
         return newRequest(basePath + endpoint, method, body, timeout, protoHeaders(body));
     }
 

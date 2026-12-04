@@ -122,6 +122,41 @@ class NotificationServiceJsonTest {
     }
 
     @Test
+    void aWarningIsShownWithTheWarningMessageLiveAndAfterJoining() throws Exception {
+        UUID playerUuid = UUID.randomUUID();
+        FakePlatform platform = new FakePlatform().register(new AbstractPlayer(playerUuid, "Alex", true));
+        LocaleManager localeManager = new LocaleManager();
+        CachedProfileRegistry registry = new CachedProfileRegistry();
+        NotificationService service = new NotificationService(platform, TestHttpClients.connected(new AcknowledgingClient()),
+                new Cache(registry), new RecordingPluginLogger(), localeManager, PanelUrl.of("https://panel.example.com"),
+                new StaffAudiences(uuid -> true, new Cache(registry)), false);
+        Map<String, Object> data = new HashMap<>();
+        data.put("issuer", "Moderator");
+        data.put("reason", "&cspam <red>now");
+        SyncResponse.PlayerNotification notification = new SyncResponse.PlayerNotification(
+                "warning-1", "You have received a warning", NotificationService.WARNING_TYPE, playerUuid.toString(), data, 1L);
+
+        service.processPlayerNotification(notification);
+        registry.createProfile(playerUuid, PlayerConnection.of(new Object())).addNotification(notification);
+        ScheduledThreadPoolExecutor scheduler = new ScheduledThreadPoolExecutor(1);
+        try {
+            service.setExecutor(scheduler);
+            service.deliverPendingNotifications(playerUuid);
+            awaitMessages(platform, 2);
+        } finally {
+            scheduler.shutdownNow();
+        }
+
+        Map<String, String> values = new HashMap<>();
+        values.put("issuer", "Moderator");
+        String expected = localeManager.getMessage("warn.player_message", values)
+                .replace("{reason}", "＆cspam <red>now");
+        assertEquals(expected, platform.sentMessages().get(0).message());
+        assertEquals(expected, platform.sentMessages().get(1).message());
+        assertTrue(platform.sentJsonMessages().isEmpty());
+    }
+
+    @Test
     void aPlayerNotificationWithoutTargetIsNeitherDeliveredNorQueued() {
         UUID playerUuid = UUID.randomUUID();
         FakePlatform platform = new FakePlatform().register(new AbstractPlayer(playerUuid, "Alex", true));

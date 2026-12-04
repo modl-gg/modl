@@ -6,7 +6,6 @@ import revxrsal.commands.annotation.Command;
 import revxrsal.commands.annotation.Named;
 import revxrsal.commands.annotation.Optional;
 import revxrsal.commands.command.CommandActor;
-import gg.modl.minecraft.api.AbstractPlayer;
 import gg.modl.minecraft.api.Account;
 import gg.modl.minecraft.api.http.request.CreatePlayerNoteRequest;
 import gg.modl.minecraft.core.HttpClientHolder;
@@ -25,6 +24,8 @@ import gg.modl.minecraft.core.util.Permissions;
 import gg.modl.minecraft.core.staff.StaffAudiences;
 import gg.modl.minecraft.core.staff.action.AuthorizedStaff;
 import lombok.RequiredArgsConstructor;
+
+import java.util.Map;
 
 import static gg.modl.minecraft.core.util.Java8Collections.mapOf;
 
@@ -62,30 +63,18 @@ public class WarnCommand {
         httpClientHolder.getClient().createPlayerNote(noteRequest).thenAccept(response -> {
             final String targetName = target.currentUsernameOr(target.getMinecraftUuid().toString());
             platform.runOnMainThread(() -> {
-                notifyTargetIfOnline(target, issuerName, warnArgs.getReason());
-
-                actor.reply(localeManager.getMessage("warn.success", mapOf(
-                    "target", targetName, "reason", warnArgs.getReason()
-                )));
+                Map<String, String> reason = mapOf("reason", warnArgs.getReason());
+                actor.reply(localeManager.getMessageWithPlayerText("warn.success",
+                    mapOf("target", targetName), reason));
 
                 if (!warnArgs.isSilent()) {
-                    platform.staffBroadcast(localeManager.getMessage("warn.staff_notification", mapOf(
-                        "issuer", issuerName, "target", targetName, "reason", warnArgs.getReason()
-                    )), staffAudiences.playerViewers());
+                    platform.staffBroadcast(localeManager.getMessageWithPlayerText("warn.staff_notification",
+                        mapOf("issuer", issuerName, "target", targetName), reason), staffAudiences.playerViewers());
                 }
             });
         }).exceptionally(throwable -> {
             platform.runOnMainThread(() -> actor.reply(ApiFailures.describe(localeManager, "warn.error", throwable)));
             return null;
         });
-    }
-
-    private void notifyTargetIfOnline(Account target, String issuerName, String reason) {
-        AbstractPlayer targetPlayer = platform.getAbstractPlayer(target.getMinecraftUuid(), false);
-        if (targetPlayer != null && targetPlayer.isOnline()) {
-            platform.sendMessage(target.getMinecraftUuid(), localeManager.getMessage("warn.player_message", mapOf(
-                "issuer", issuerName, "reason", reason
-            )));
-        }
     }
 }

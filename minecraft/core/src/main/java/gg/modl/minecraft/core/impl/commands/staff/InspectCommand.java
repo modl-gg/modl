@@ -20,6 +20,7 @@ import gg.modl.minecraft.core.util.ClickableJsonMessage;
 import gg.modl.minecraft.core.PluginServices;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.util.CommandUtil;
+import gg.modl.minecraft.core.punishment.PunishmentDetailLookup;
 import gg.modl.minecraft.core.punishment.PunishmentTypeCacheManager;
 import gg.modl.minecraft.core.staff.action.InspectActions;
 import gg.modl.minecraft.core.staff.action.StaffActors;
@@ -46,6 +47,7 @@ public class InspectCommand {
     private static final String STATUS_ACTIVE = "status_active", STATUS_INACTIVE = "status_inactive",
             STATUS_PARDONED = "status_pardoned", STATUS_ROLLED_BACK = "status_rolled_back";
     private static final int MAX_NOTES_DISPLAYED = 3, MAX_LINKED_ACCOUNTS_DISPLAYED = 5;
+    private static final String PUNISHMENT_ID_PREFIX = "#";
 
     private final HttpClientHolder httpClientHolder;
     private final Platform platform;
@@ -56,20 +58,27 @@ public class InspectCommand {
     private final InspectActions inspectActions;
 
     @Command("inspect")
-    @Description("Open the inspect menu for a player, or use -p to print info to chat")
+    @Description("Open the inspect menu for a player, use -p to print info to chat, or print a punishment by its id")
     @StaffOnly
     @RequiresPlayerView
-    public void inspect(CommandActor actor, @Named("player") String playerQuery, @Optional @Nullable String flags) {
-        if (flags == null) flags = "";
+    public void inspect(CommandActor actor, @Named("player") String query, @Optional @Nullable String flags) {
+        boolean printMode = "-p".equalsIgnoreCase(flags) || "print".equalsIgnoreCase(flags);
 
-        if (playerQuery.startsWith("#")) {
-            String punishmentId = playerQuery.substring(1);
-            printPunishmentDetail(actor, punishmentId);
+        if (query.startsWith(PUNISHMENT_ID_PREFIX)) {
+            String punishmentId = query.substring(PUNISHMENT_ID_PREFIX.length());
+            printPunishmentDetail(actor, punishmentId, () -> replyPunishmentNotFound(actor, punishmentId));
             return;
         }
 
-        boolean printMode = flags.equalsIgnoreCase("-p") || flags.equalsIgnoreCase("print");
+        if (PunishmentIds.isShortForm(query)) {
+            printPunishmentDetail(actor, query, () -> inspectPlayer(actor, query, printMode));
+            return;
+        }
 
+        inspectPlayer(actor, query, printMode);
+    }
+
+    private void inspectPlayer(CommandActor actor, String playerQuery, boolean printMode) {
         if (CommandUtil.rendersAsText(actor, platform, printMode)) {
             printLookup(actor, playerQuery);
             return;
@@ -78,19 +87,18 @@ public class InspectCommand {
         inspectActions.openMenu(StaffActors.of(actor), playerQuery);
     }
 
-    private void printPunishmentDetail(CommandActor actor, String punishmentId) {
-        if (!PunishmentIds.isWellFormed(punishmentId)) {
-            actor.reply(localeManager.getMessage("print.punishment_detail.not_found", mapOf("id", punishmentId)));
-            return;
-        }
+    private void replyPunishmentNotFound(CommandActor actor, String punishmentId) {
+        actor.reply(localeManager.getMessage("print.punishment_detail.not_found", mapOf("id", punishmentId)));
+    }
 
-        httpClientHolder.getClient().getPunishmentDetail(punishmentId).thenAccept(response -> {
-            if (!response.isSuccess() || response.getPunishment() == null) {
-                actor.reply(localeManager.getMessage("print.punishment_detail.not_found", mapOf("id", punishmentId)));
+    private void printPunishmentDetail(CommandActor actor, String punishmentId, Runnable whenAbsent) {
+        PunishmentDetailLookup.find(httpClientHolder.getClient(), punishmentId).thenAccept(found -> {
+            if (!found.isPresent()) {
+                whenAbsent.run();
                 return;
             }
 
-            PunishmentDetailResponse.PunishmentDetail p = response.getPunishment();
+            PunishmentDetailResponse.PunishmentDetail p = found.get();
             String typeName = getPunishmentTypeName(p.getTypeOrdinal());
             String playerName = p.getPlayerName() != null ? p.getPlayerName() : localeManager.getUnknownWord();
             String issuerName = p.getIssuerName() != null ? p.getIssuerName() : localeManager.getUnknownWord();
@@ -107,7 +115,7 @@ public class InspectCommand {
                     : localeManager.getMessage("general.permanent");
 
             Object storedReason = data != null ? data.get("reason") : null;
-            String reason = localeManager.reasonOrDefault(storedReason instanceof String ? (String) storedReason : null);
+            String reason = localeManager.renderedReason(storedReason instanceof String ? (String) storedReason : null);
 
             int evidenceCount = p.getEvidence() != null ? p.getEvidence().size() : 0;
             int notesCount = p.getNotes() != null ? p.getNotes().size() : 0;
@@ -120,7 +128,7 @@ public class InspectCommand {
             actor.reply(localeManager.getMessage("print.punishment_detail.date", mapOf("date", issued)));
             actor.reply(localeManager.getMessage("print.punishment_detail.status", mapOf("status", (active ? COLOR_ACTIVE : COLOR_INACTIVE) + status)));
             actor.reply(localeManager.getMessage("print.punishment_detail.duration", mapOf("duration", duration)));
-            actor.reply(localeManager.getMessage("print.punishment_detail.reason", mapOf("reason", reason)));
+            actor.reply(localeManager.getMessageWithRawValues("print.punishment_detail.reason", mapOf("reason", reason)));
             actor.reply(localeManager.getMessage("print.punishment_detail.evidence", mapOf("count", String.valueOf(evidenceCount))));
             actor.reply(localeManager.getMessage("print.punishment_detail.notes", mapOf("count", String.valueOf(notesCount))));
             actor.reply(localeManager.getMessage("print.punishment_detail.modifications", mapOf("count", String.valueOf(modsCount))));
@@ -132,9 +140,8 @@ public class InspectCommand {
                     PluginServices.punishmentActions().sendPunishmentActions(senderUuid, punishmentId));
             }
         }).exceptionally(throwable -> {
-            inspectActions.logFailure("#" + punishmentId, throwable);
-            CommandUtil.handleException(actor, throwable, localeManager);
-            return null;
+            inspectActions.logFailure(PUNISHMENT_ID_PREFIX + punishmentId, throwable);
+            return CommandUtil.handleException(actor, throwable, localeManager, PunishmentDetailLookup.LOAD_FAILED_KEY);
         });
     }
 
@@ -228,11 +235,10 @@ public class InspectCommand {
             int noteOrdinal = 1;
             for (Note note : targetNotes) {
                 if (noteOrdinal > MAX_NOTES_DISPLAYED) break;
-                actor.reply(localeManager.getMessage("print.inspect.note_entry", mapOf(
+                actor.reply(localeManager.getMessageWithRawValues("print.inspect.note_entry", mapOf(
                     "ordinal", String.valueOf(noteOrdinal),
-                    "text", NoteDisplay.text(localeManager, note),
                     "issuer", note.issuerNameOr(localeManager.getUnknownWord())
-                )));
+                ), mapOf("text", NoteDisplay.renderedText(localeManager, note))));
                 noteOrdinal++;
             }
         } else {
@@ -271,9 +277,8 @@ public class InspectCommand {
     }
 
     private String linkedAccountStatus(Account account) {
-        CachedProfile accountProfile = account.getMinecraftUuid() != null ? cache.getPlayerProfile(account.getMinecraftUuid()) : null;
-        boolean accountBanned = accountProfile != null && accountProfile.isBanned();
-        boolean accountMuted = accountProfile != null && accountProfile.isMuted();
+        boolean accountBanned = account.hasActiveBan();
+        boolean accountMuted = account.hasActiveMute();
 
         if (accountBanned && accountMuted) return localeManager.getMessage("player_lookup.status.banned_and_muted");
         if (accountBanned) return localeManager.getMessage("player_lookup.status.banned");

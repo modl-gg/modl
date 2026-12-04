@@ -56,8 +56,22 @@ class PunishmentItemRendererTest {
 
         String formatted = PunishmentItemRenderer.formatNote(locale, note);
 
-        assertTrue(formatted.contains("&cred text"));
+        assertTrue(formatted.contains("＆cred text"));
         assertTrue(formatted.contains("Moderator"));
+    }
+
+    @Test
+    void typedNoteTextStaysLiteralInTheMenuLore() {
+        Note note = new Note("&c&lRED <red>mini</red>", NOTE_DATE, "Moderator", null);
+        Punishment punishment = Punishment.builder().id("BAN00003").typeOrdinal(2).issuerName("Console")
+                .issued(NOTE_DATE).started(NOTE_DATE).notes(Collections.singletonList(note)).build();
+
+        CirrusItem item = PunishmentItemRenderer.renderSubject(punishment);
+
+        StringBuilder lore = new StringBuilder();
+        item.lore().forEach(line -> lore.append(line.asLegacyText()).append('\n'));
+        assertTrue(lore.toString().contains("＆c＆lRED <red>mini</red>"));
+        assertFalse(lore.toString().contains("§c§lRED"));
     }
 
     @Test

@@ -65,11 +65,12 @@ class FailedResponseLoggingTest {
     }
 
     @Test
-    void aRejectedApiKeyIsReported() {
-        client.toError("V1-3", request(), 401, INVALID_CODE);
+    void aRejectedApiKeyLeavesTheConsoleToTheLifecycle() {
+        RuntimeException error = client.toError("V1-3", request(), 401, INVALID_CODE);
 
-        assertEquals(1, recorder.messages.size());
-        assertTrue(recorder.messages.get(0).contains("check the API key"));
+        assertTrue(error instanceof ApiClientException);
+        assertTrue(((ApiClientException) error).isUnauthenticated());
+        assertEquals(Collections.<String>emptyList(), recorder.messages);
     }
 
     @Test
@@ -93,7 +94,7 @@ class FailedResponseLoggingTest {
     }
 
     private AbstractModlHttpTransport.HttpRequest request() {
-        return client.newRequest("/v1/minecraft/panel/link", "POST", null, null, Collections.<String, String>emptyMap());
+        return client.newRequest("/v1/minecraft/panel/link", HttpMethod.POST, null, null, Collections.<String, String>emptyMap());
     }
 
     private static final class Recorder extends Handler {

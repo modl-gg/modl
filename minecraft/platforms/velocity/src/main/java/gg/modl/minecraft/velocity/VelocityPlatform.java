@@ -4,19 +4,21 @@ import com.velocitypowered.api.command.CommandMeta;
 import com.velocitypowered.api.proxy.Player;
 import com.velocitypowered.api.proxy.ConsoleCommandSource;
 import com.velocitypowered.api.proxy.ProxyServer;
+import com.velocitypowered.api.proxy.server.RegisteredServer;
 import dev.simplix.cirrus.player.CirrusPlayerWrapper;
 import dev.simplix.cirrus.velocity.wrapper.VelocityPlayerWrapper;
 import gg.modl.minecraft.api.AbstractPlayer;
 import gg.modl.minecraft.core.Platform;
+import gg.modl.minecraft.core.PlatformMessaging;
 import gg.modl.minecraft.core.network.ProxyBackend;
 import revxrsal.commands.Lamp;
 import revxrsal.commands.command.CommandActor;
 import revxrsal.commands.command.ExecutableCommand;
 import revxrsal.commands.velocity.VelocityLamp;
 import revxrsal.commands.velocity.VelocityLampConfig;
-import revxrsal.commands.velocity.VelocityVisitors;
 import revxrsal.commands.velocity.actor.VelocityCommandActor;
 import gg.modl.minecraft.core.StaffAudience;
+import gg.modl.minecraft.core.command.NetworkConsoleRun;
 import gg.modl.minecraft.core.command.error.CommandErrorCatalog;
 import gg.modl.minecraft.core.util.Futures;
 import gg.modl.minecraft.core.integration.mojang.MojangProfiles;
@@ -34,6 +36,7 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.LinkedHashSet;
 import java.util.Set;
@@ -77,6 +80,12 @@ public class VelocityPlatform implements Platform {
     }
 
     @Override
+    public void clearChat(int lines) {
+        Component blank = Component.text(PlatformMessaging.blankLines(lines));
+        server.getAllPlayers().forEach(player -> player.sendMessage(blank));
+    }
+
+    @Override
     public void staffBroadcast(String string) {
         StaffAudience audience = staffAudience;
         if (audience != null) staffBroadcast(string, audience);
@@ -90,10 +99,12 @@ public class VelocityPlatform implements Platform {
     }
 
     @Override
-    public void connectToServer(UUID playerUuid, String serverName) {
-        server.getPlayer(playerUuid).ifPresent(player ->
-            server.getServer(serverName).ifPresent(srv ->
-                player.createConnectionRequest(srv).fireAndForget()));
+    public boolean connectToServer(UUID playerUuid, String serverName) {
+        Optional<Player> player = server.getPlayer(playerUuid);
+        Optional<RegisteredServer> target = server.getServer(serverName);
+        if (!player.isPresent() || !target.isPresent()) return false;
+        player.get().createConnectionRequest(target.get()).fireAndForget();
+        return true;
     }
 
     @Override
@@ -159,8 +170,8 @@ public class VelocityPlatform implements Platform {
 
     @Override
     @SuppressWarnings("unchecked")
-    public CommandActor networkConsoleActor(Lamp<? extends CommandActor> lamp) {
-        return new VelocityNetworkConsoleActor(server.getConsoleCommandSource(), (Lamp<VelocityCommandActor>) lamp);
+    public CommandActor networkConsoleActor(Lamp<? extends CommandActor> lamp, NetworkConsoleRun run) {
+        return new VelocityNetworkConsoleActor(server.getConsoleCommandSource(), (Lamp<VelocityCommandActor>) lamp, run);
     }
 
     @Override
@@ -188,7 +199,7 @@ public class VelocityPlatform implements Platform {
         Lamp<VelocityCommandActor> velocityLamp = (Lamp<VelocityCommandActor>) lamp;
         VelocityLampConfig<VelocityCommandActor> config = lampConfig;
         if (config == null) throw new IllegalStateException("finalizeLampRegistration ran before buildLamp");
-        velocityLamp.accept(VelocityVisitors.brigadier(config));
+        velocityLamp.accept(new VelocityCommandRegistration(config));
         for (String label : rootLabels(lamp)) {
             CommandMeta registered = server.getCommandManager().getCommandMeta(label);
             if (registered != null) registeredCommands.add(registered);

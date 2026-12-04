@@ -7,7 +7,11 @@ import gg.modl.minecraft.core.util.PluginLogger;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.World;
+import org.bukkit.entity.Arrow;
+import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
+import org.bukkit.entity.Zombie;
+import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.player.PlayerDropItemEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
@@ -18,6 +22,7 @@ import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerRespawnEvent;
 import org.bukkit.event.player.PlayerTeleportEvent;
 import org.bukkit.event.vehicle.VehicleEnterEvent;
+import org.bukkit.plugin.PluginManager;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.util.Vector;
 import org.junit.jupiter.api.Test;
@@ -31,6 +36,7 @@ import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
@@ -168,6 +174,69 @@ class FreezeHandlerTest {
     }
 
     @Test
+    void aTeleportWithoutATeleportEventIsUndoneByTheAnchorWatch() {
+        freezeAndAnchorAt(10, 64, 10);
+        when(frozenPlayer.getLocation()).thenReturn(new Location(world, -2500, -60, 2500, 30f, 5f));
+
+        runAnchorWatch();
+
+        ArgumentCaptor<Location> destination = ArgumentCaptor.forClass(Location.class);
+        verify(frozenPlayer).teleport(destination.capture());
+        assertEquals(world, destination.getValue().getWorld());
+        assertEquals(10.0, destination.getValue().getX());
+        assertEquals(64.0, destination.getValue().getY());
+        assertEquals(10.0, destination.getValue().getZ());
+        assertEquals(30f, destination.getValue().getYaw());
+        verify(frozenPlayer).setVelocity(new Vector(0, 0, 0));
+    }
+
+    @Test
+    void theAnchorWatchLeavesAPlayerAtTheAnchorAlone() {
+        freezeAndAnchorAt(10, 64, 10);
+        when(frozenPlayer.getLocation()).thenReturn(new Location(world, 10, 64, 10, 90f, 0f));
+
+        runAnchorWatch();
+
+        verify(frozenPlayer, never()).teleport(any(Location.class));
+    }
+
+    @Test
+    void theAnchorWatchIgnoresUnfrozenPlayers() {
+        freezeAndAnchorAt(10, 64, 10);
+        scheduler.running = false;
+        freezeHandler.getFreezeCore().unfreeze(frozenUuid);
+        scheduler.running = true;
+        when(frozenPlayer.getLocation()).thenReturn(new Location(world, 500, 64, 500));
+
+        runAnchorWatch();
+
+        verify(frozenPlayer, never()).teleport(any(Location.class));
+    }
+
+    @Test
+    void unregisteringStopsTheAnchorWatch() {
+        try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class)) {
+            bukkit.when(Bukkit::getPluginManager).thenReturn(mock(PluginManager.class));
+            freezeHandler.register();
+        }
+        assertEquals(1, scheduler.timers.size());
+
+        freezeHandler.unregister();
+
+        assertTrue(scheduler.timers.isEmpty());
+    }
+
+    private void runAnchorWatch() {
+        try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class)) {
+            bukkit.when(Bukkit::getPluginManager).thenReturn(mock(PluginManager.class));
+            bukkit.when(() -> Bukkit.getWorld(worldId)).thenReturn(world);
+            bukkit.when(() -> Bukkit.getPlayer(frozenUuid)).thenReturn(frozenPlayer);
+            freezeHandler.register();
+            scheduler.runTimers();
+        }
+    }
+
+    @Test
     void frozenPlayerCannotUsePortals() {
         freezeAndAnchorAt(10, 64, 10);
 
@@ -253,6 +322,55 @@ class FreezeHandlerTest {
     }
 
     @Test
+    void frozenPlayerCannotHurtAnotherPlayer() {
+        freezeAndAnchorAt(10, 64, 10);
+
+        EntityDamageByEntityEvent hit = damageEvent(frozenPlayer, mock(Player.class));
+        freezeHandler.onDamageOther(hit);
+
+        verify(hit).setCancelled(true);
+    }
+
+    @Test
+    void projectilesShotByAFrozenPlayerDoNoDamage() {
+        freezeAndAnchorAt(10, 64, 10);
+        Arrow arrow = mock(Arrow.class);
+        when(arrow.getShooter()).thenReturn(frozenPlayer);
+
+        EntityDamageByEntityEvent hit = damageEvent(arrow, mock(Zombie.class));
+        freezeHandler.onDamageOther(hit);
+
+        verify(hit).setCancelled(true);
+    }
+
+    @Test
+    void unfrozenAttackersStillDealDamage() {
+        freezeAndAnchorAt(10, 64, 10);
+        Player attacker = mock(Player.class);
+        when(attacker.getUniqueId()).thenReturn(UUID.randomUUID());
+        Arrow arrow = mock(Arrow.class);
+        when(arrow.getShooter()).thenReturn(attacker);
+
+        EntityDamageByEntityEvent direct = damageEvent(attacker, frozenPlayer);
+        freezeHandler.onDamageOther(direct);
+        EntityDamageByEntityEvent shot = damageEvent(arrow, frozenPlayer);
+        freezeHandler.onDamageOther(shot);
+        EntityDamageByEntityEvent mob = damageEvent(mock(Zombie.class), frozenPlayer);
+        freezeHandler.onDamageOther(mob);
+
+        verify(direct, never()).setCancelled(true);
+        verify(shot, never()).setCancelled(true);
+        verify(mob, never()).setCancelled(true);
+    }
+
+    private static EntityDamageByEntityEvent damageEvent(Entity damager, Entity victim) {
+        EntityDamageByEntityEvent event = mock(EntityDamageByEntityEvent.class);
+        when(event.getDamager()).thenReturn(damager);
+        when(event.getEntity()).thenReturn(victim);
+        return event;
+    }
+
+    @Test
     void quitReleasesTheLocalFreeze() {
         scheduler.running = false;
         freezeHandler.getFreezeCore().freeze(frozenUuid, UUID.randomUUID());
@@ -297,6 +415,7 @@ class FreezeHandlerTest {
         private boolean running = true;
         private boolean deferring;
         private final List<Runnable> queued = new ArrayList<>();
+        private final List<Runnable> timers = new ArrayList<>();
 
         void runQueued() {
             List<Runnable> tasks = new ArrayList<>(queued);
@@ -335,11 +454,17 @@ class FreezeHandlerTest {
 
         @Override
         public FeatureTask runTimerAsync(Runnable task, long delay, long period, TimeUnit unit) {
-            return () -> {};
+            timers.add(task);
+            return () -> timers.remove(task);
+        }
+
+        void runTimers() {
+            new ArrayList<>(timers).forEach(Runnable::run);
         }
 
         @Override
         public void cancelTask(FeatureTask task) {
+            task.cancel();
         }
     }
 }

@@ -87,26 +87,14 @@ public class NotesMenu extends PaginatedInspectListMenu<Note> {
     protected CirrusItem mapItem(Note note) {
         LocaleManager locale = PluginServices.locale();
 
-        String formattedDate = MenuItems.formatDate(note.getDate());
-        String author = note.issuerNameOr("");
-        String content = NoteDisplay.text(locale, note);
-
         Map<String, String> vars = mapOf(
-                "date", formattedDate,
-                "author", author,
-                "content", content
+                "date", MenuItems.formatDate(note.getDate()),
+                "author", note.issuerNameOr("")
         );
+        Map<String, String> content = mapOf("content", NoteDisplay.renderedText(locale, note));
 
-        List<String> lore = new ArrayList<>();
-        for (String line : locale.getMessageList("menus.note_item.lore")) {
-            String processed = line;
-            for (Map.Entry<String, String> entry : vars.entrySet()) {
-                processed = processed.replace("{" + entry.getKey() + "}", entry.getValue());
-            }
-            lore.add(processed);
-        }
-
-        String title = locale.getMessage("menus.note_item.title", vars);
+        List<String> lore = locale.getMessageListWithRawValues("menus.note_item.lore", vars, content);
+        String title = locale.getMessageWithRawValues("menus.note_item.title", vars, content);
 
         return CirrusItem.of(
                 CirrusItemType.PAPER,

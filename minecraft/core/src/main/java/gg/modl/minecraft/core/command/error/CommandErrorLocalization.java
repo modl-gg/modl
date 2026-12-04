@@ -20,7 +20,9 @@ public final class CommandErrorLocalization {
         platformErrors.accept(catalog);
         CommandErrorReplies replies = new CommandErrorReplies(localeManager);
         builder.exceptionHandler(new LocalizedExceptionHandler<>(catalog, replies, logger));
-        builder.dispatcherSettings().failureHandler(new LocalizedFailureHandler<>(replies,
-                DispatcherSettings.<A>builder().build().failureHandler()));
+        builder.dispatcherSettings()
+                .rejectTrailingInput(true)
+                .failureHandler(new LocalizedFailureHandler<>(replies,
+                        DispatcherSettings.<A>builder().build().failureHandler()));
     }
 }

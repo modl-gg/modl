@@ -2,6 +2,7 @@ package gg.modl.minecraft.features.staffmode.custody;
 
 import gg.modl.minecraft.core.util.DurableFiles;
 import gg.modl.minecraft.core.util.Java8Collections;
+import gg.modl.minecraft.core.util.OwnerOnlyFiles;
 import gg.modl.minecraft.core.util.PluginLogger;
 import org.jspecify.annotations.Nullable;
 
@@ -46,7 +47,8 @@ public final class CustodyFiles implements CustodyStore {
     @Override
     public CompletableFuture<@Nullable Void> save(UUID player, CustodyRecord record) {
         return onDiskThread(() -> {
-            DurableFiles.replace(fileOf(player), CustodyFormat.write(record));
+            OwnerOnlyFiles.createDirectories(directory);
+            OwnerOnlyFiles.replace(fileOf(player), CustodyFormat.write(record));
             DurableFiles.syncDirectory(directory.toAbsolutePath().getParent());
             return null;
         });

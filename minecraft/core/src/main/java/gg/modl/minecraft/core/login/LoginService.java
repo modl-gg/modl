@@ -1,7 +1,6 @@
 package gg.modl.minecraft.core.login;
 
 import gg.modl.minecraft.api.SimplePunishment;
-import gg.modl.minecraft.api.http.ApiClientException;
 import gg.modl.minecraft.api.http.response.PlayerLoginResponse;
 import gg.modl.minecraft.api.http.response.SyncResponse;
 import gg.modl.minecraft.core.boot.CoreState;
@@ -13,7 +12,6 @@ import gg.modl.minecraft.core.punishment.PunishmentMessageService;
 import gg.modl.minecraft.core.service.sync.SyncService;
 import gg.modl.minecraft.core.util.ApiFailures;
 import gg.modl.minecraft.core.util.Throwables;
-import gg.modl.update.CompatibilityHeaders;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import org.jspecify.annotations.Nullable;
@@ -65,10 +63,7 @@ public final class LoginService {
             return new LoginResult.Denied(message);
         }
 
-        if (syncService.isStatWipeAvailable() && response.hasPendingStatWipes()) {
-            for (SyncResponse.PendingStatWipe statWipe : response.getPendingStatWipes()) {
-                syncService.executeStatWipeFromLogin(statWipe);
-            }
+        if (response.hasPendingStatWipes() && syncService.startStatWipesAtLogin(response.getPendingStatWipes())) {
             return new LoginResult.Denied(localeManager.getMessage("stat_wipe.kick_message"));
         }
 
@@ -83,7 +78,7 @@ public final class LoginService {
         if (ApiFailures.isDatabaseMoving(cause)) {
             return new LoginResult.Denied(localeManager.getMessage(ApiFailures.DATABASE_MOVING_KEY));
         }
-        if (CompatibilityHeaders.VERSION_MISMATCH_CODE.equals(ApiClientException.codeOf(cause))) {
+        if (ApiFailures.isVersionRefusal(cause)) {
             return new LoginResult.Denied(localeManager.getMessage(CoreState.INCOMPATIBLE.refusalMessageKey()));
         }
 
