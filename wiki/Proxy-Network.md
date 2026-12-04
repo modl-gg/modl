@@ -56,9 +56,9 @@ While the panel is unreachable or the key is rejected, players can still join a 
 
 ## Options
 
-- `/proxycmd <command>` lets a backend server's console run a modl command (only modl commands) on the proxy. It is off for each key until you allow it in the key list.
+- `/proxycmd <command>` lets a backend server's console run a modl command (only modl commands) on the proxy. It is off for each key until you allow it in the key list. Commands that need the proxy's own console (`/modl status` and `/modl import`) are refused. The backend console shows whether the proxy ran or refused the command; over RCON that answer appears in the backend server's console. The command's own output appears in the proxy console.
 - Revoking a key disconnects that server at once.
-- Give every server its own key. Two servers with the same key or name displace each other: each prints `Another server connected to the modl network` and reconnects after 60 seconds.
+- Give every server its own key. The network knows a backend server by its key's name, so two servers with the same key displace each other: each prints `Another server connected to the modl network` and reconnects after 60 seconds.
 - More than one proxy: host the panel apart and run every proxy in `remote` with its own "Standalone or proxy" key.
 - A backend server's messages follow `locale` in its own `plugins/modl/config.yml` (add `locale: de_DE`; default `en_US`) and its `locale/<locale>.yml`; `/modlserver reload` applies a change.
 

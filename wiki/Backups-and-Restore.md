@@ -8,7 +8,7 @@
 | `pre-update-<...>.zip` | before a new version first starts | 3 | database |
 | `pre-restore-<date>-<time>.zip` | before a restore changes anything | 3 | database |
 
-All are in `backups/` in the data folder. Set the nightly hour (0 to 23) and count (1 to 365) in Settings > System > Storage, or with `MODL_BACKUP_HOUR` and `MODL_BACKUP_KEEP`; with Docker the hour follows `TZ`. A nightly backup is written only if the disk keeps at least 1 GB or 5% free afterwards; to make room modl deletes the oldest nightly ones, always keeping the newest. Uploads are not in automatic backups.
+All are in `backups/` in the data folder. Set the nightly hour (0 to 23) and count (1 to 365) in Settings > System > Storage, or with `MODL_BACKUP_HOUR` and `MODL_BACKUP_KEEP`. The hour and the date and time in every backup file name are server time; with Docker they follow `TZ`. A nightly backup is written only if the disk keeps at least 1 GB or 5% free afterwards; to make room modl deletes the oldest nightly ones, always keeping the newest. Uploads are not in automatic backups.
 
 External databases get no nightly backups: schedule `backup` below or your database's dump tool, and prune old files yourself. Copy backups off the machine; they contain password hashes and secrets.
 

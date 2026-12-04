@@ -46,7 +46,7 @@ mine.unregister();
 
 ## Viewing
 
-Staff open a replay over its ticket or from the player profile; viewing needs the player view rule ([Permissions](Permissions)). Replay files are served through the panel (`/v1/panel/replays/<id>/file`) and share links, and their storage keys are never shown. Local storage refuses the replay folder on its storage URLs, and modl never builds a storage URL for a replay. On S3 the `modl_instance/replays/` prefix must not be public-read: keep the bucket private, or exclude that prefix from any public-read policy. The viewer loads the textures of the recorded version from Mojang's servers into the browser; modl's server never stores Mojang files.
+Staff open a replay over its ticket or from the player profile; viewing needs the player view rule ([Permissions](Permissions)). Replay files are served through the panel (`/v1/panel/replays/<id>/file`) and share links, and their storage keys are never shown. Local storage refuses the replay folder on its storage URLs, and modl never builds a storage URL for a replay. On S3 the `modl_instance/replays/` prefix must not be public-read: exclude it from the public-read policy the other files need ([Database and Storage](Database-and-Storage#s3-compatible-storage)). The viewer loads the textures of the recorded version from Mojang's servers into the browser; modl's server never stores Mojang files.
 
 ## Share links
 

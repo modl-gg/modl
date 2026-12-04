@@ -8,7 +8,7 @@ Claim a fresh panel and finish the setup wizard.
 2. Enter the setup code and your email.
 3. You are signed in as the owner (role Super Admin). The address you opened becomes the panel URL for in-game and email links, unless `public-url` or `MODL_PUBLIC_URL` is set.
 
-A code is 8 characters, works once, and lasts 1 hour. Until used it is also in `setup-code.txt` (`plugins/modl/`, `data/`, or `/data/`). Restart the server that hosts the panel for a new code. After 5 wrong tries from one address that address is locked out; after 50 the code is locked for everyone. Behind a reverse proxy without `trust-proxy-headers`, only the limit of 50 applies.
+A code is 8 characters, works once, and lasts 1 hour. Until used it is also in `setup-code.txt` (`plugins/modl/`, `data/`, or `/data/`). Restart the server that hosts the panel for a new code. After 5 wrong tries from one address that address is locked out; after 50 the code is locked for everyone. While `trust-proxy-headers` is off, a request with forwarded headers (as from a reverse proxy) counts only toward the limit of 50.
 
 No console access: set `embedded.admin-email` (or `MODL_ADMIN_EMAIL`) and restart. modl then writes an owner sign-in code to `setup-code.txt` that signs in only that email at `/setup`.
 
@@ -31,7 +31,7 @@ The setup code is step 1 of 13. Steps run in order and none can be skipped; opti
 | Replays and anticheat | Replays on or off (on: record every player, or not) and the anticheat integration on or off ([Replays](Replays)); servers that already connected list the anticheats they found |
 | Finish | Counts the default punishment types, ticket forms, knowledgebase categories, and homepage cards, and lists where to go next |
 
-The default knowledgebase has the categories Rules, Guides, and News with four starter articles (Server rules, How to appeal a punishment, How to report a player, Welcome). Articles are Markdown; edit them in Settings > Public site > Knowledgebase. An import from modl.gg that brings a knowledgebase replaces them.
+The default knowledgebase has the categories Rules, Guides, and News with four starter articles (Server rules, How to appeal a punishment, How to report a player, Welcome). Articles are Markdown; edit them in Settings > Public site > Knowledgebase, where Attach files uploads images (PNG, JPEG, GIF, or WebP) and text files of up to 50 MB into the article and Formatting help shows the syntax. An import from modl.gg that brings a knowledgebase replaces them.
 
 If the browser closes before the sign-in method is confirmed, restart for an owner sign-in code.
 

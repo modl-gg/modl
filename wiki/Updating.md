@@ -2,7 +2,7 @@
 
 ## Version rule
 
-The panel and every plugin must run the same MAJOR.MINOR version (3.0.x with 3.0.y is fine). A release candidate (such as `3.0.0-rc.1`) matches only itself: the panel and every plugin run exactly that version. A plugin that does not match is refused: players cannot join a standalone server or proxy until both match, and a server behind a proxy keeps its staff tools off. For a new MAJOR.MINOR, update the panel first, then every plugin; to, from, or between release candidates, follow [Release candidates](#release-candidates).
+The panel and every plugin must run the same MAJOR.MINOR version (3.0.x with 3.0.y is fine). A release candidate (such as `3.0.0-rc.1`) matches only itself: the panel and every plugin run exactly that version. A plugin that does not match is refused: players cannot join a standalone server or proxy until both match, and a server behind a proxy keeps its staff tools off. A running server that is refused keeps up to 5,000 chat and 5,000 command log entries and sends them once both match. For a new MAJOR.MINOR, update the panel first, then every plugin; to, from, or between release candidates, follow [Release candidates](#release-candidates).
 
 Back up before a MAJOR.MINOR update ([Backups and Restore](Backups-and-Restore)).
 

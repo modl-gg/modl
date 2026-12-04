@@ -28,7 +28,7 @@ The owner creates keys in Panel > Settings > General > Minecraft servers.
 Writes (punishments, pardons, notes, evidence, duration, ticket links, report resolution) must name exactly one issuer:
 
 - `"issuerId": "<staff id>"`: checked against that staff member's role permissions (403 if missing). Staff ids come from `GET /v1/minecraft/staff/permissions` (`data.staff[].staffId`; only staff with a linked Minecraft account are listed).
-- `"console": true`: no permission check, recorded as `issuerName` or Console.
+- `"console": true`: no permission check. A punishment is always shown as issued by Console. Pardons, notes, evidence, and other changes are recorded as `issuerName`, or Console without one.
 
 Neither or both: 400 `MINECRAFT_ISSUER_REQUIRED`.
 
@@ -59,7 +59,7 @@ Ban for one day (`type_ordinal` from [Permissions](Permissions#punishment-types)
 
 ```bash
 curl -s -X POST "$PANEL/v1/minecraft/punishments/dynamic" -H "X-API-Key: $KEY" -H 'Content-Type: application/json' \
-  -d '{"targetUuid":"<uuid>","type_ordinal":2,"reason":"Cheating","duration":86400000,"console":true,"issuerName":"anticheat-bot"}'
+  -d '{"targetUuid":"<uuid>","type_ordinal":2,"reason":"Cheating","duration":86400000,"console":true}'
 ```
 
 Pardon a punishment, or all bans of a player (`punishmentType`: `ban`, `mute`, or omitted for everything):
@@ -118,13 +118,13 @@ Success bodies carry `"status": 200` and the data. Errors (those from filters, s
 | 400 | `INVALID_ARGUMENT`, `MINECRAFT_ISSUER_REQUIRED`, `PLAYER_NOTE_KIND_REQUIRED` | Bad input |
 | 401 | `UNAUTHENTICATED` | Missing, wrong, or revoked key |
 | 403 | `PERMISSION_DENIED`, `SERVER_KEY_SCOPE` | Issuer lacks the permission, or key scope |
-| 404 | `NOT_FOUND` | Player or record not found |
+| 404 | `NOT_FOUND` | Player, record, or endpoint not found |
 | 409 | `CONFLICT`, `VERSION_MISMATCH` | Conflict; `VERSION_MISMATCH` only when you send `X-Modl-Plugin-Version` (do not) |
 | 413 | `PAYLOAD_TOO_LARGE` | Body over 16 MiB |
 | 429 | `RATE_LIMITED` | Wait `Retry-After` seconds (`retryAfterSeconds` in the body) |
 | 503 | `DATABASE_BUSY`, `DATABASE_UNAVAILABLE`, `DATABASE_DISK_FULL`, `UPDATE_STARTING` | Retry later |
 
-Branch on `code`, never on the message. Some v1 routes answer 400 and 404 with only `status` and `message`.
+Branch on `code`, never on the message.
 
 ## Rate limits
 
@@ -135,7 +135,7 @@ Minecraft routes count per key, so a script with its own key has its own budget.
 | `/v1`, `/v2`, `/v3` `minecraft` | 6000 per minute per key |
 | `/v1/minecraft/players/login` | 10000 per minute per key |
 | `/v1/minecraft/panel/**` | 300 per minute per key |
-| `/v1/public/**` | 60 per minute per address (ticket creation 2, other ticket writes 10) |
+| `/v1/public/**` | 60 per minute per address (ticket creation 2, other ticket writes 10, uploads and evidence upload links 30) |
 
 `X-RateLimit-Remaining` shows what is left.
 

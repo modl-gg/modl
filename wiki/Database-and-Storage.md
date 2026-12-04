@@ -57,13 +57,14 @@ Rules:
 - modl's tables, indexes, and migration history (`modl_schema_history`) start with `modl_`; other tables in the database are left alone.
 - modl writes no nightly backups for external databases; schedule `backup` or your database's own tools.
 
-modl warns at start about each of these that is off:
+Set these on the database server; modl warns at start about each of these that is off:
 
 | Database | Required |
 |---|---|
-| MySQL, MariaDB | `innodb_flush_log_at_trx_commit=1`; `sync_binlog=1` when the binary log is on; strict SQL mode (`STRICT_ALL_TABLES`) |
-| PostgreSQL | `fsync=on`, `synchronous_commit=on`, `full_page_writes=on` |
-| SQLite | WAL journal mode, `synchronous` 2 |
+| MySQL, MariaDB | `innodb_flush_log_at_trx_commit=1`; `sync_binlog=1` when the binary log is on |
+| PostgreSQL | `fsync=on`, `full_page_writes=on` |
+
+modl sets strict SQL mode (`STRICT_ALL_TABLES`) and `synchronous_commit=on` on its own connections, and WAL with `synchronous` 2 on SQLite, so the server defaults for these do not matter.
 
 ### Moving in the panel
 
@@ -85,21 +86,23 @@ In Settings > System > Database the owner picks SQLite, MySQL, MariaDB, or Postg
 
 ## Uploads
 
-Local by default, in `storage/`. Settings > System > Storage shows the space used by replays, evidence, ticket and appeal files, article media, icons, and other files (refreshed every minute) against the total limit or, on local storage, the free disk. Limits are set there too (or `MODL_MAX_UPLOAD_MB`, `MODL_MAX_STORAGE_GB`): 100 MB per file and no total limit by default; set a total limit on hosts with a disk quota. Articles take at most 50 MB per file, icons and replays 10 MB. Anonymous uploads (tickets, appeals) are limited to 64 MB per network every 6 hours and 25 files per ticket or appeal. Writes stop when the disk would drop below 1 GB or 5% free.
+Local by default, in `storage/`. Settings > System > Storage shows the space used by replays, evidence, ticket and appeal files, article media, icons, and other files (refreshed every minute) against the total limit or, on local storage, the free disk. Limits are set there too (or `MODL_MAX_UPLOAD_MB`, `MODL_MAX_STORAGE_GB`): 100 MB per file and no total limit by default; set a total limit on hosts with a disk quota. Articles take at most 50 MB per file, icons and replays 10 MB. Anonymous uploads (tickets, appeals) are limited to 64 MB per network every 6 hours and 25 files per ticket or appeal. An evidence upload link grants 20 uploads per 30 minutes. Writes stop when the disk would drop below 1 GB or 5% free.
 
 ### S3-compatible storage
 
 In Settings > System > Storage, the owner enters, tests, and saves the S3 connection, then chooses Move uploads to S3. Or set `MODL_STORAGE=s3` and the `MODL_S3_*` variables ([Configuration](Configuration)); the page is then read-only.
 
-- A move copies and checks every file in the background. Files stay available from the old place until it finishes; new uploads go to the new place at once. It finishes once every upload started before the move has landed or expired, at least one minute after the switch. If the copy stops, the page offers Retry the copy and Move uploads back.
+- A move copies and checks every file in the background. Files stay available from the old place until it finishes; new uploads go to the new place at once. While the new place does not answer, files still in the old place are served from there, and the others answer 503 `STORAGE_UNAVAILABLE` until it answers again. It finishes once every upload started before the move has landed or expired, at least one minute after the switch. A file that fails is tried once more after 5 seconds. The copy stops when a storage still cannot be reached after that, or when 3 files in a row fail; it then shows the cause, and the page offers Retry the copy and Move uploads back.
 - The old place keeps its copies: they are never served, deletes still reach them, and the owner removes them with Remove old copies. After 4 old places, remove them before the next move. An old place whose bucket was deleted counts as empty, so Remove old copies forgets it.
 - File links point at the panel (`/v1/storage/objects/...`), which serves local files and redirects to the bucket for S3, so links keep working after a move and after Remove old copies.
+- Browsers follow that redirect without keys, so the bucket (or the public URL set in front of it, in the panel or with `MODL_S3_PUBLIC_URL`) must allow anonymous reads (`s3:GetObject`) of everything under `modl_instance/` except `modl_instance/replays/`. Without that policy the connection test still passes, but icons, evidence, attachments, and article images do not load.
 - With `MODL_STORAGE` set, files left in the storage chosen in the panel stay readable; the console says how to move them.
+- Files uploaded while `MODL_STORAGE` is set stay in that storage and are not copied when the variable is removed: modl returns to the storage chosen in the panel, where those files are missing, and their links answer 404. To keep them after removing `MODL_STORAGE=s3`, save the same bucket in the panel and choose Move uploads to S3, which shows them again and copies the other files into it.
 - The provider must support conditional writes (`If-None-Match: *`); AWS S3, MinIO, and Cloudflare R2 do.
 - The keys need to put, get, delete, and list objects and read the versioning state (`s3:GetBucketVersioning`); on a versioned bucket also `s3:ListBucketVersions` and `s3:DeleteObjectVersion`, or deleted files stay behind as old versions. The connection test fails as access denied without them.
 - Browsers and servers upload straight to the bucket, so its CORS rules must allow `PUT` from the panel's origin with the headers `Content-Type` and `If-None-Match`.
-- Use one bucket per modl installation; keys start with `modl_instance`. modl marks the bucket and refuses one that another installation uses. The secret key is write-only.
-- Never make `modl_instance/replays/` public-read. Replays are served only through the panel and share links; a public-read bucket policy must exclude that prefix.
+- Use one bucket per modl installation; keys start with `modl_instance`. modl marks the bucket (`modl_instance/.modl-instance`) and refuses one that another installation uses: the panel refuses to switch to it, and with `MODL_STORAGE` set modl does not start. The secret key is write-only.
+- Never make `modl_instance/replays/` public-read. Replays are served only through the panel and share links; the public-read policy above must exclude that prefix.
 
 ## Retention
 
@@ -109,8 +112,8 @@ In Settings > System > Storage, the owner enters, tests, and saves the S3 connec
 | Audit log | 365 days (30 to 3650) | Settings > System > Data retention |
 | Replays | 10 days (1 to 365, or until deleted); an upload that never finished is removed after a day either way, unless something below holds it | Settings > System > Data retention |
 | Player IP addresses | 365 days after last seen (1 to 3650) | Settings > System > Data retention, or `MODL_IP_HISTORY_DAYS` |
-| Undelivered player notifications | 90 days (1 to 3650) | Settings > System > Data retention, or `MODL_NOTIFICATION_EXPIRY_DAYS` |
+| Undelivered player notifications | 90 days after creation (1 to 3650) | Settings > System > Data retention, or `MODL_NOTIFICATION_EXPIRY_DAYS` |
 | IP lookup results | refreshed after 30 days; at most 100,000 addresses, never longer than IP history | fixed |
 | Uploads never submitted | 24 hours | `MODL_STORAGE_UNATTACHED_UPLOAD_TTL` |
 
-Deletion runs every hour. Replays attached to an open ticket, or to the ticket of a punishment in force or not started, are kept until both end, and replays with an open share link until the link is revoked or expires. Chat reports keep their own copy of the messages. Imported IP history kept by an import's "keep" choice stays until a live login from that address or a later import with "standard" ([Importing](Importing)).
+Deletion runs every hour (undelivered notifications every minute), and a shorter period also removes existing data older than it. Replays attached to an open ticket, or to the ticket of a punishment in force or not started, are kept until both end, and replays with an open share link until the link is revoked or expires. Chat reports keep their own copy of the messages. Imported IP history kept by an import's "keep" choice stays until a live login from that address or a later import with "standard" ([Importing](Importing)).

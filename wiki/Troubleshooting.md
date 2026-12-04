@@ -4,7 +4,7 @@ Check the console first, then `plugins/modl/server/logs/server.log` (built-in pa
 
 ## The server does not let players in
 
-A server that cannot start modl refuses joins and repeats every minute:
+A server that cannot start modl refuses joins and every modl command except `/modl status`, and repeats every minute:
 
 ```
 modl is not running: <reason>
@@ -40,16 +40,24 @@ Players see `The moderation system on this server is not running`, `is being upd
 | Message | Fix |
 |---|---|
 | `Failed to connect to the modl server at <url>, retrying in <n>s (<cause>)` | Panel down or unreachable from this server; check `remote.url`, firewall, DNS. |
-| `The modl server at <url> rejected the API key` | Copy the key again; it was regenerated or revoked. |
+| `Lost the connection to the modl server at <url>; reconnecting.` | The panel stopped answering a running server. Players online stay, new logins are refused until it answers again, and `Connected to the modl server at <url>.` follows once it is back. If it does not, check that the panel runs, then `remote.url`, firewall, and DNS. |
+| `The modl server at <url> rejected the API key` | The key was regenerated or revoked, at startup or while running. Paste the current key into `remote.api-key`; modl reads it on its next retry and connects without a restart. New logins are refused until then. |
 | `This plugin is modl <a>, but the modl server at <url> runs <b>.` | Run the same MAJOR.MINOR on both, or the same release candidate exactly ([Updating](Updating)). |
 | `remote.url <url> sends the API key without encryption to a public address` | Use `https://` ([HTTPS and Reverse Proxy](HTTPS-and-Reverse-Proxy)). |
 | `[network] This server has no server key yet` | Create a Behind a proxy key, paste it into `remote.api-key`, and run `/modlserver reload`. Players can join meanwhile. |
 | `[network] The modl server rejected the server key; retrying` | The key was revoked or belongs to another panel; create a new one. |
-| `[network] Another server connected to the modl network as <name> with this server key, so this server was disconnected` | Two servers use the same key or name. Give every server its own key ([Proxy Network](Proxy-Network)). |
+| `[network] Another server connected to the modl network as <name> with this server key, so this server was disconnected` | Two servers use the same key. Give every server its own key ([Proxy Network](Proxy-Network)). |
+| `[network] This server's key is named <key>, but server-name in server-features.yml is <name>` | The network knows a server by its key's name. Use a key named after this server's name in the proxy config and set `server-name` to the same name. |
 | `[network] ... its websocket could not be opened` | Your reverse proxy blocks websocket upgrades on `/v1/realtime/ws`. |
 | `[Realtime] No answer from the backend within <n>s; reconnecting` | The panel accepted the live-update connection but did not answer it. Check that a reverse proxy passes websocket traffic on `/v1/realtime/ws`, and read the panel's `server.log`. |
+| `[Realtime] The modl server ended live updates (<reason>)` | The panel ended the live-update connection for good (realtime disabled or protocol mismatch). Bans and mutes still sync once a minute; fix the reason and restart the server or proxy. |
+| `[network] Staff tools on this server stay off: the modl server ended live updates (<reason>)` | The same on a server behind a proxy. Fix the reason and restart this server. |
 | `[server-features] server-name is empty in server-features.yml` | Set it to the server's name in the proxy config. |
+| `[server-features] Failed to reload <file>: not valid YAML at line <n>, column <n>` or `Failed to reload <file>: <setting> must be a section` | Fix the file at that place and run `/modlserver reload` again. The previous settings stay active until then. |
+| `[config] Failed to reload <file>: not valid YAML at line <n>, column <n>` (`/modl reload` answers `Error reloading: <file>: ...`) | `config.yml`, `punish_gui.yml`, or `report_gui.yml` is broken at that place. Fix it and run `/modl reload` again. The previous settings stay active until then. |
+| `[config] Failed to load <file>: not valid YAML at line <n>, column <n>` | The same at startup: the defaults are used for that file until you fix it and run `/modl reload`. |
 | `[network] /proxycmd is disabled for this server's key` | Allow `/proxycmd` for that key in Settings > General > Minecraft servers. |
+| `[network] Refused /<command> from <server> console: this command does not run for another server's console.` | `/modl status` and `/modl import` run only in the proxy's own console; run them there. |
 | `This server has a maximum heap of <n> MiB` | Give the server at least 2 GB (`-Xmx2G`). |
 | `The built-in panel is listening on port <n>`, but the page does not open | The host does not forward that port ([Panel Port and Tunnels](Panel-Port-and-Tunnels)). |
 | `This server could not open the panel at <url>` | Same cause, or a tunnel that is down. Networks that cannot reach their own public address show it even when the page works. |
@@ -69,11 +77,15 @@ Players see `The moderation system on this server is not running`, `is being upd
 
 ## Database
 
+A separate panel that refuses to start prints `APPLICATION FAILED TO START` with the message under `Description:`; the built-in panel shows it as the `modl is not running` reason.
+
 | Message | Fix |
 |---|---|
 | `The disk that holds the modl database is full, so modl cannot save changes` | Free disk space. Writes answer 503 `DATABASE_DISK_FULL` until then. |
 | `The data directory does not allow executing native libraries` | Set `MODL_SQLITE_NATIVE_DIR` or `embedded.database.sqlite-native-dir` ([Database and Storage](Database-and-Storage)). |
+| `Another process is using <data folder>/database. Give each server its own data directory.` | Another modl server runs on the same data folder. Stop it, or give this one its own `MODL_DATA_DIR`. |
 | `Another modl server is using this database; waiting up to 150 seconds for it to stop.` | Stop the other server. After a crash the lock expires in about 2 minutes. |
+| `Another modl server is using this database. Stop it, or give each server its own database.` | The other server did not stop within the wait. Stop it and start again. |
 | `modl lost its database lock and stopped serving to protect your data. Restart the server.` | Restart. Requests answer 503 `DATABASE_UNAVAILABLE` until then. |
 | `The stopped modl server still has open database connections and lost its database lock` | Restart the server before another modl server uses this database. |
 | `A restore of <backup> stopped before it finished replacing the uploaded files` | Stop modl and run the same restore again, or delete the named file to keep both as they are. |
@@ -81,12 +93,13 @@ Players see `The moderation system on this server is not running`, `is being upd
 | `The database session is not in strict SQL mode` | Remove whatever overrides the SQL mode, such as a proxy. |
 | `The database is in <mode> journal mode instead of WAL` | Restart modl. |
 | `The database file does not return freed space to the disk` | Restore the newest nightly backup with `restore --input`. |
-| `MODL_DATABASE_URL must not contain a user name or password` | Move them to `MODL_DATABASE_USERNAME` and `MODL_DATABASE_PASSWORD`. |
+| `MODL_DATABASE_URL (connection.yml embedded.database.url) must not contain a user name or password` | Move them to `MODL_DATABASE_USERNAME` and `MODL_DATABASE_PASSWORD`, or to `embedded.database.username` and `embedded.database.password` in `connection.yml`. |
+| `MODL_DATABASE_URL (connection.yml embedded.database.url) must not set useAffectedRows` | Remove `useAffectedRows` from the URL. |
 | `modl copied its data to <database>. Restart modl to finish the move; changes are paused until then.` | Restart modl. Changes answer 503 `DATABASE_MOVING` until then. |
 | `modl copied its data to <database> and exits now; its container restart policy starts it again on the new database.` | Nothing with the compose file. A container without a restart policy stays stopped: start it again. |
 | `Moving the database to <database> stopped: <reason>. modl keeps using <current>.` | Fix the reason, then press Move again in Settings > System > Database. `The copy does not hold every row` names the first tables whose counts differ. |
 | `modl could not reach <database> (<reason>), so it keeps using <previous>.` | The move did not finish. Fix the connection, then move again. `another modl server is using it` means another server holds that database. |
-| `<database> does not hold the copy modl made (<reason>), so modl keeps using <previous>.` | The new database was emptied, restored, or replaced before the restart. Move again. |
+| `<database> does not hold the copy modl made (<reason>), so modl keeps using <previous>.` | The new database was emptied, restored, or replaced before the restart. Move again. `its modl tables are missing`: the tables were dropped; `it holds no record of this move`: it was restored or copied without the move; `it holds the copy of another move`: it holds the data of a different move. |
 | `modl cannot start: this database was moved to <database> at <time>.` | modl moved its data away from this database, which no longer receives changes. Use the database it names, or move back in the panel. To use this old copy anyway, start once with the `MODL_DATABASE_REOPEN=<move id>` the line names, then remove it. |
 | `modl cannot start: <database> does not hold the copy modl made, so the next start uses <previous> again.` | Restart modl; it returns to the previous database. Then move again. |
 | `modl reopened this database, which was moved to <database> at <time>.` | Expected after `MODL_DATABASE_REOPEN`. Remove the variable. |
@@ -107,9 +120,11 @@ On Velocity 3 with Java 24 or newer, loading SQLite prints four harmless `WARNIN
 
 | Message | Fix |
 |---|---|
-| `Moving the uploaded files to <kind> storage stopped` | Press Retry in Settings > System > Storage. Files stay available meanwhile. |
+| `Moving the uploaded files to <kind> storage stopped` | The text in parentheses names the cause, such as `The S3 endpoint could not be reached: Read timed out` (the endpoint is down, blocked, or its name does not resolve). Fix it, then press Retry in Settings > System > Storage. Files stay available meanwhile. |
 | `Moved the uploaded files to <kind> storage (...). The old copies were kept` | Remove them in Settings > System > Storage once you no longer need them. |
 | `MODL_STORAGE selects <kind> storage, but files uploaded earlier are still in the storage chosen in the panel` | They stay readable. To move them, remove `MODL_STORAGE`, move them in Settings > System > Storage, then set it again. |
+| `modl cannot start: the storage set by MODL_STORAGE cannot be used: <reason>.` | The bucket belongs to another modl installation (its `modl_instance/.modl-instance` differs) or holds files without that marker. Give each installation its own bucket; if the files are this installation's, store the text the line names as `modl_instance/.modl-instance`. |
+| `This modl installation cannot use the storage for uploaded files: <reason>.` | The ownership marker of the storage uploads go to no longer matches this installation. Fix it as above, or move the uploads to storage of their own in Settings > System > Storage. |
 | `modl cannot read the versioning state of the S3 bucket <bucket>` | Allow `s3:GetBucketVersioning` for the modl keys ([Database and Storage](Database-and-Storage)). Until then, deleted files may stay in the bucket as old versions. |
 
 ## Sign-in
@@ -119,7 +134,7 @@ On Velocity 3 with Java 24 or newer, loading SQLite prints four harmless `WARNIN
 | No email arrives | Without SMTP, codes are in the console. With SMTP, use the test in Settings > General > Email. |
 | `Codes are not sent to <address> for the next <time>` | 200 wrong codes in 24 hours; wait, or sign in another way. |
 | Setup code expired or locked | Restart the server that hosts the panel ([First Run](First-Run)). |
-| Passkey option missing or failing | Use HTTPS on the panel's own domain. |
+| Passkey option missing or failing | Open the panel at its Panel URL, over HTTPS (or `localhost`) on a domain name; a Panel URL that is an IP address, such as `http://127.0.0.1:8080`, has no passkeys. |
 | `In-game panel login is disabled because this server does not verify player accounts.` | Offline-mode server or BungeeCord forwarding; see `panel_login.allow_offline_mode`. |
 | Wrong links in game or email | Set the panel URL in Settings > General > Panel, or `public-url` / `MODL_PUBLIC_URL`. |
 
@@ -133,7 +148,7 @@ On Velocity 3 with Java 24 or newer, loading SQLite prints four harmless `WARNIN
 | `Punishment types not loaded.` | The plugin has not reached the panel yet; check the connection lines above. |
 | Muted players still chat on a backend server | Install modl on every backend server ([Proxy Network](Proxy-Network#signed-chat-and-mutes)). |
 | Bans apply only at next login | `realtime.enabled` is off, or the websocket is blocked. |
-| `[stat-wipe] Failed for <name>, will retry at the player's next login` | The stat-wipe commands did not run: on a proxy no server behind it was connected, or a command in `stat-wipe-commands` (`server-features.yml`) is unknown or was refused. It runs again when the player next joins. |
+| `[stat-wipe] Failed for <name>; it stays pending without keeping the player out` | The stat-wipe commands did not run: on a proxy no server behind it was connected, or a command in `stat-wipe-commands` (`server-features.yml`) is unknown or was refused. The player can join meanwhile. The wipe runs again at their next join after you change `stat-wipe-commands` and run `/modlserver reload`, after a restart, or on a proxy once the connected servers change. |
 | Players hang on "Encrypting..." behind a proxy with LimboAPI | Keep `proxy.packet_interception: auto` (or `disabled`). |
 | Discord messages do not arrive | Settings > General > Webhooks shows the last failure until a restart. Only Discord webhook URLs are accepted. |
 | `proxycheck.io without a key reached its limit of 100 lookups today` | New addresses stay unknown until tomorrow (UTC); save a free key in Settings > Moderation > Player addresses. |
@@ -145,6 +160,9 @@ On Velocity 3 with Java 24 or newer, loading SQLite prints four harmless `WARNIN
 | `Uploaded files are being moved to another storage` | Wait for the move in Settings > System > Storage, then import. |
 | `modl is moving to another database` | Wait for the move in Settings > System > Database, then import. |
 | `The import from modl.gg is waiting: <reason>. modl keeps trying for up to <n> minutes.` | Free disk space or make the database reachable; the import continues on its own. After that time it pauses; resume it on the import page that the pause line names. |
+| `The import from modl.gg paused: <reason>. Open <page> to resume it.` | Fix the reason, then resume it on that page. When the line says to abandon or finish it instead (the archive file is missing or changed), the import cannot resume: abandon it before staff access is restored, or finish it with the imported data after that. |
 | `Missing locale: <key>` | A bundled message is missing; report it with the key. Your own `locale/<locale>.yml` cannot cause it. |
+| `locale_config.date_format '<pattern>' has <problem>; using MM/dd/yyyy HH:mm.` | Fix the pattern in `config.yml` ([Plugin Files](Plugin-Files#configyml)) and restart. Dates use `MM/dd/yyyy HH:mm` until then. |
+| `locale_config.timezone '<zone>' is not a known time zone; using the server time zone.` | Use a zone such as `UTC` or `Europe/London` in `config.yml` and restart. Dates use the server's zone until then. |
 
 Still stuck: open an [issue](https://github.com/modl-gg/modl/issues) with the version, platform, mode, and log lines, without keys or emails. `/modl status` prints a report without them.

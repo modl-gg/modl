@@ -5,6 +5,7 @@
 Put only the keys you change in `plugins/modl/locale/<locale>.yml`; they are merged over the bundled text, so later updates still reach every other message. Run `/modl reload`. Bundled texts: `minecraft/core/src/main/resources/locale/` in the repository.
 
 - Colors: `&` codes (`&c`, `&l`), or MiniMessage color and style tags: `<red>`, `<bold>`, `<#ff8800>`, `<color:#ff8800>`. Other MiniMessage tags (click, hover, gradients) are removed.
+- Typed text is shown as typed, without applying its `&` codes or tags: chat, report content, staff notes, warning reasons, and issued reasons in staff menus and prints.
 - Placeholders are `{name}`. A message only receives the placeholders its default text uses.
 - A missing key shows `Missing locale: <key>` (`Missing locale list: <key>` for a list) and is logged once.
 
@@ -15,7 +16,7 @@ Put only the keys you change in `plugins/modl/locale/<locale>.yml`; they are mer
 | Placeholder | Player | Public | Value |
 |---|---|---|---|
 | `{target}` | yes | yes | Player name (for the player, the word in `punishment_words.you`) |
-| `{reason}`, `{description}` | yes | yes | Player-facing reason |
+| `{reason}`, `{description}` | yes | yes | Player-facing reason: the reason typed for a Kick, Manual Mute, or Manual Ban; otherwise, or when none was typed, the type's player description (Settings > Moderation > Punishment types); `locale_config.default_reason` when the type has none |
 | `{duration}` | yes | yes | Time left, or the permanent word |
 | `{id}` | yes | yes | Punishment id |
 | `{appeal_url}` | yes | yes | Panel address + `/appeal` |
@@ -44,6 +45,7 @@ Other messages take the placeholders their default text in `en_US.yml` uses. Sta
 | `staff_mode.yml` `staff_scoreboard` | `{player_name}`, `{server}`, `{online}`, `{max_players}`, `{date}`, `{vanish}`, `{vanish_status}`, `{vanished}`, `{staff_online}` |
 | `staff_mode.yml` `target_scoreboard` | the above plus `{target_name}`, `{target_health}`, `{target_ping}`, `{freeze_status}` |
 | `punish_gui.yml` slot `description` | `{staff-description}`, `{social-status}`, `{gameplay-status}`, `{social-status-line}`, `{gameplay-status-line}`, `{social-points}`, `{gameplay-points}` |
+| `report_gui.yml` slot `description` | `{click-hint}` |
 
 ## Panel
 
@@ -54,7 +56,7 @@ Other messages take the placeholders their default text in `en_US.yml` uses. Sta
 | Discord webhook, audit log | `{{user}}`, `{{action}}`, `{{target}}`, `{{details}}`, `{{auditUrl}}`, `{{panelUrl}}` |
 | Quick responses (Settings > Tickets > Quick replies) | `{reported-player}`, filled in when staff pick the response in the reply box |
 
-A placeholder without a value, such as `{{reason}}` for a punishment given without a reason, becomes empty, and an embed field that ends up empty is left out; keep labels like "Reason" in the field name rather than in the value. Webhook events share one Discord message every 5 seconds, with up to 9 events each. Mentions are limited to the configured role. Staff show by username, the owner without a staff account as `Admin`, never by email. The webhook URL is write-only.
+A placeholder without a value, such as `{{reason}}` for a punishment given without a reason, becomes empty, and an embed field that ends up empty is left out; keep labels like "Reason" in the field name rather than in the value. Webhook events share one Discord message every 5 seconds, with up to 9 events each. Mentions are limited to the configured role. Staff show by username, the owner without a staff account as `Admin`, never by email. The webhook URL is write-only. The avatar URL must be an http or https URL; leave it empty to use the current panel icon, if one is set, so a replaced or removed icon applies to the next message.
 
 ## Not supported
 
