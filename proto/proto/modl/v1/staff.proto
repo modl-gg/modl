@@ -82,7 +82,11 @@ message RoleRequest {
 }
 
 message UpdateRolePermissionsRequest {
-  repeated string permissions = 1 [(buf.validate.field).repeated = {
+  reserved 1;
+  reserved "permissions";
+  optional string issuer_id = 2 [(buf.validate.field).string.max_len = 64];
+  bool console = 3;
+  repeated string grant = 4 [(buf.validate.field).repeated = {
     max_items: 200
     items: {
       string: {
@@ -92,8 +96,16 @@ message UpdateRolePermissionsRequest {
       }
     }
   }];
-  optional string issuer_id = 2 [(buf.validate.field).string.max_len = 64];
-  bool console = 3;
+  repeated string revoke = 5 [(buf.validate.field).repeated = {
+    max_items: 200
+    items: {
+      string: {
+        min_len: 1
+        max_len: 128
+        pattern: "(?s).*\\S.*"
+      }
+    }
+  }];
 }
 
 message ReorderRolesRequest {

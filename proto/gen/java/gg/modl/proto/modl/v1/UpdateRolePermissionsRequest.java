@@ -28,9 +28,11 @@ private static final long serialVersionUID = 0L;
     super(builder);
   }
   private UpdateRolePermissionsRequest() {
-    permissions_ =
-        com.google.protobuf.LazyStringArrayList.emptyList();
     issuerId_ = "";
+    grant_ =
+        com.google.protobuf.LazyStringArrayList.emptyList();
+    revoke_ =
+        com.google.protobuf.LazyStringArrayList.emptyList();
   }
 
   public static final com.google.protobuf.Descriptors.Descriptor
@@ -52,43 +54,6 @@ private static final long serialVersionUID = 0L;
   }
 
   private int bitField0_;
-  public static final int PERMISSIONS_FIELD_NUMBER = 1;
-  @SuppressWarnings("serial")
-  private com.google.protobuf.LazyStringArrayList permissions_ =
-      com.google.protobuf.LazyStringArrayList.emptyList();
-  /**
-   * <code>repeated string permissions = 1 [json_name = "permissions", (.buf.validate.field) = { ... }</code>
-   * @return A list containing the permissions.
-   */
-  public com.google.protobuf.ProtocolStringList
-      getPermissionsList() {
-    return permissions_;
-  }
-  /**
-   * <code>repeated string permissions = 1 [json_name = "permissions", (.buf.validate.field) = { ... }</code>
-   * @return The count of permissions.
-   */
-  public int getPermissionsCount() {
-    return permissions_.size();
-  }
-  /**
-   * <code>repeated string permissions = 1 [json_name = "permissions", (.buf.validate.field) = { ... }</code>
-   * @param index The index of the element to return.
-   * @return The permissions at the given index.
-   */
-  public java.lang.String getPermissions(int index) {
-    return permissions_.get(index);
-  }
-  /**
-   * <code>repeated string permissions = 1 [json_name = "permissions", (.buf.validate.field) = { ... }</code>
-   * @param index The index of the value to return.
-   * @return The bytes of the permissions at the given index.
-   */
-  public com.google.protobuf.ByteString
-      getPermissionsBytes(int index) {
-    return permissions_.getByteString(index);
-  }
-
   public static final int ISSUER_ID_FIELD_NUMBER = 2;
   @SuppressWarnings("serial")
   private volatile java.lang.Object issuerId_ = "";
@@ -147,6 +112,80 @@ private static final long serialVersionUID = 0L;
     return console_;
   }
 
+  public static final int GRANT_FIELD_NUMBER = 4;
+  @SuppressWarnings("serial")
+  private com.google.protobuf.LazyStringArrayList grant_ =
+      com.google.protobuf.LazyStringArrayList.emptyList();
+  /**
+   * <code>repeated string grant = 4 [json_name = "grant", (.buf.validate.field) = { ... }</code>
+   * @return A list containing the grant.
+   */
+  public com.google.protobuf.ProtocolStringList
+      getGrantList() {
+    return grant_;
+  }
+  /**
+   * <code>repeated string grant = 4 [json_name = "grant", (.buf.validate.field) = { ... }</code>
+   * @return The count of grant.
+   */
+  public int getGrantCount() {
+    return grant_.size();
+  }
+  /**
+   * <code>repeated string grant = 4 [json_name = "grant", (.buf.validate.field) = { ... }</code>
+   * @param index The index of the element to return.
+   * @return The grant at the given index.
+   */
+  public java.lang.String getGrant(int index) {
+    return grant_.get(index);
+  }
+  /**
+   * <code>repeated string grant = 4 [json_name = "grant", (.buf.validate.field) = { ... }</code>
+   * @param index The index of the value to return.
+   * @return The bytes of the grant at the given index.
+   */
+  public com.google.protobuf.ByteString
+      getGrantBytes(int index) {
+    return grant_.getByteString(index);
+  }
+
+  public static final int REVOKE_FIELD_NUMBER = 5;
+  @SuppressWarnings("serial")
+  private com.google.protobuf.LazyStringArrayList revoke_ =
+      com.google.protobuf.LazyStringArrayList.emptyList();
+  /**
+   * <code>repeated string revoke = 5 [json_name = "revoke", (.buf.validate.field) = { ... }</code>
+   * @return A list containing the revoke.
+   */
+  public com.google.protobuf.ProtocolStringList
+      getRevokeList() {
+    return revoke_;
+  }
+  /**
+   * <code>repeated string revoke = 5 [json_name = "revoke", (.buf.validate.field) = { ... }</code>
+   * @return The count of revoke.
+   */
+  public int getRevokeCount() {
+    return revoke_.size();
+  }
+  /**
+   * <code>repeated string revoke = 5 [json_name = "revoke", (.buf.validate.field) = { ... }</code>
+   * @param index The index of the element to return.
+   * @return The revoke at the given index.
+   */
+  public java.lang.String getRevoke(int index) {
+    return revoke_.get(index);
+  }
+  /**
+   * <code>repeated string revoke = 5 [json_name = "revoke", (.buf.validate.field) = { ... }</code>
+   * @param index The index of the value to return.
+   * @return The bytes of the revoke at the given index.
+   */
+  public com.google.protobuf.ByteString
+      getRevokeBytes(int index) {
+    return revoke_.getByteString(index);
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -161,33 +200,44 @@ private static final long serialVersionUID = 0L;
   @java.lang.Override
   public void writeTo(com.google.protobuf.CodedOutputStream output)
                       throws java.io.IOException {
-    for (int i = 0; i < permissions_.size(); i++) {
-      com.google.protobuf.GeneratedMessage.writeString(output, 1, permissions_.getRaw(i));
-    }
     if (((bitField0_ & 0x00000001) != 0)) {
       com.google.protobuf.GeneratedMessage.writeString(output, 2, issuerId_);
     }
     if (console_ != false) {
       output.writeBool(3, console_);
     }
+    for (int i = 0; i < grant_.size(); i++) {
+      com.google.protobuf.GeneratedMessage.writeString(output, 4, grant_.getRaw(i));
+    }
+    for (int i = 0; i < revoke_.size(); i++) {
+      com.google.protobuf.GeneratedMessage.writeString(output, 5, revoke_.getRaw(i));
+    }
     getUnknownFields().writeTo(output);
   }
   private int computeSerializedSize_0() {
     int size = 0;
-    {
-      int dataSize = 0;
-      for (int i = 0; i < permissions_.size(); i++) {
-        dataSize += computeStringSizeNoTag(permissions_.getRaw(i));
-      }
-      size += dataSize;
-      size += 1 * getPermissionsList().size();
-    }
     if (((bitField0_ & 0x00000001) != 0)) {
       size += com.google.protobuf.GeneratedMessage.computeStringSize(2, issuerId_);
     }
     if (console_ != false) {
       size += com.google.protobuf.CodedOutputStream
         .computeBoolSize(3, console_);
+    }
+    {
+      int dataSize = 0;
+      for (int i = 0; i < grant_.size(); i++) {
+        dataSize += computeStringSizeNoTag(grant_.getRaw(i));
+      }
+      size += dataSize;
+      size += 1 * getGrantList().size();
+    }
+    {
+      int dataSize = 0;
+      for (int i = 0; i < revoke_.size(); i++) {
+        dataSize += computeStringSizeNoTag(revoke_.getRaw(i));
+      }
+      size += dataSize;
+      size += 1 * getRevokeList().size();
     }
     return size;
   }
@@ -213,8 +263,6 @@ private static final long serialVersionUID = 0L;
     }
     gg.modl.proto.modl.v1.UpdateRolePermissionsRequest other = (gg.modl.proto.modl.v1.UpdateRolePermissionsRequest) obj;
 
-    if (!getPermissionsList()
-        .equals(other.getPermissionsList())) return false;
     if (hasIssuerId() != other.hasIssuerId()) return false;
     if (hasIssuerId()) {
       if (!getIssuerId()
@@ -222,6 +270,10 @@ private static final long serialVersionUID = 0L;
     }
     if (getConsole()
         != other.getConsole()) return false;
+    if (!getGrantList()
+        .equals(other.getGrantList())) return false;
+    if (!getRevokeList()
+        .equals(other.getRevokeList())) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -233,10 +285,6 @@ private static final long serialVersionUID = 0L;
     }
     int hash = 41;
     hash = (19 * hash) + getDescriptor().hashCode();
-    if (getPermissionsCount() > 0) {
-      hash = (37 * hash) + PERMISSIONS_FIELD_NUMBER;
-      hash = (53 * hash) + getPermissionsList().hashCode();
-    }
     if (hasIssuerId()) {
       hash = (37 * hash) + ISSUER_ID_FIELD_NUMBER;
       hash = (53 * hash) + getIssuerId().hashCode();
@@ -244,6 +292,14 @@ private static final long serialVersionUID = 0L;
     hash = (37 * hash) + CONSOLE_FIELD_NUMBER;
     hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
         getConsole());
+    if (getGrantCount() > 0) {
+      hash = (37 * hash) + GRANT_FIELD_NUMBER;
+      hash = (53 * hash) + getGrantList().hashCode();
+    }
+    if (getRevokeCount() > 0) {
+      hash = (37 * hash) + REVOKE_FIELD_NUMBER;
+      hash = (53 * hash) + getRevokeList().hashCode();
+    }
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
     return hash;
@@ -375,10 +431,12 @@ private static final long serialVersionUID = 0L;
     public Builder clear() {
       super.clear();
       bitField0_ = 0;
-      permissions_ =
-          com.google.protobuf.LazyStringArrayList.emptyList();
       issuerId_ = "";
       console_ = false;
+      grant_ =
+          com.google.protobuf.LazyStringArrayList.emptyList();
+      revoke_ =
+          com.google.protobuf.LazyStringArrayList.emptyList();
       return this;
     }
 
@@ -412,17 +470,21 @@ private static final long serialVersionUID = 0L;
 
     private void buildPartial0(gg.modl.proto.modl.v1.UpdateRolePermissionsRequest result) {
       int from_bitField0_ = bitField0_;
-      if (((from_bitField0_ & 0x00000001) != 0)) {
-        permissions_.makeImmutable();
-        result.permissions_ = permissions_;
-      }
       int to_bitField0_ = 0;
-      if (((from_bitField0_ & 0x00000002) != 0)) {
+      if (((from_bitField0_ & 0x00000001) != 0)) {
         result.issuerId_ = issuerId_;
         to_bitField0_ |= 0x00000001;
       }
-      if (((from_bitField0_ & 0x00000004) != 0)) {
+      if (((from_bitField0_ & 0x00000002) != 0)) {
         result.console_ = console_;
+      }
+      if (((from_bitField0_ & 0x00000004) != 0)) {
+        grant_.makeImmutable();
+        result.grant_ = grant_;
+      }
+      if (((from_bitField0_ & 0x00000008) != 0)) {
+        revoke_.makeImmutable();
+        result.revoke_ = revoke_;
       }
       result.bitField0_ |= to_bitField0_;
     }
@@ -439,23 +501,33 @@ private static final long serialVersionUID = 0L;
 
     public Builder mergeFrom(gg.modl.proto.modl.v1.UpdateRolePermissionsRequest other) {
       if (other == gg.modl.proto.modl.v1.UpdateRolePermissionsRequest.getDefaultInstance()) return this;
-      if (!other.permissions_.isEmpty()) {
-        if (permissions_.isEmpty()) {
-          permissions_ = other.permissions_;
-          bitField0_ |= 0x00000001;
-        } else {
-          ensurePermissionsIsMutable();
-          permissions_.addAll(other.permissions_);
-        }
-        onChanged();
-      }
       if (other.hasIssuerId()) {
         issuerId_ = other.issuerId_;
-        bitField0_ |= 0x00000002;
+        bitField0_ |= 0x00000001;
         onChanged();
       }
       if (other.getConsole() != false) {
         setConsole(other.getConsole());
+      }
+      if (!other.grant_.isEmpty()) {
+        if (grant_.isEmpty()) {
+          grant_ = other.grant_;
+          bitField0_ |= 0x00000004;
+        } else {
+          ensureGrantIsMutable();
+          grant_.addAll(other.grant_);
+        }
+        onChanged();
+      }
+      if (!other.revoke_.isEmpty()) {
+        if (revoke_.isEmpty()) {
+          revoke_ = other.revoke_;
+          bitField0_ |= 0x00000008;
+        } else {
+          ensureRevokeIsMutable();
+          revoke_.addAll(other.revoke_);
+        }
+        onChanged();
       }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
@@ -481,21 +553,26 @@ private static final long serialVersionUID = 0L;
             case 0:
               done = true;
               break;
-            case 10: {
-              ensurePermissionsIsMutable();
-              permissions_.add(input.readStringRequireUtf8());
-              break;
-            } // case 10
             case 18: {
               issuerId_ = input.readStringRequireUtf8();
-              bitField0_ |= 0x00000002;
+              bitField0_ |= 0x00000001;
               break;
             } // case 18
             case 24: {
               console_ = input.readBool();
-              bitField0_ |= 0x00000004;
+              bitField0_ |= 0x00000002;
               break;
             } // case 24
+            case 34: {
+              ensureGrantIsMutable();
+              grant_.add(input.readStringRequireUtf8());
+              break;
+            } // case 34
+            case 42: {
+              ensureRevokeIsMutable();
+              revoke_.add(input.readStringRequireUtf8());
+              break;
+            } // case 42
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -513,124 +590,13 @@ private static final long serialVersionUID = 0L;
     }
     private int bitField0_;
 
-    private com.google.protobuf.LazyStringArrayList permissions_ =
-        com.google.protobuf.LazyStringArrayList.emptyList();
-    private void ensurePermissionsIsMutable() {
-      if (!permissions_.isModifiable()) {
-        permissions_ = new com.google.protobuf.LazyStringArrayList(permissions_);
-      }
-      bitField0_ |= 0x00000001;
-    }
-    /**
-     * <code>repeated string permissions = 1 [json_name = "permissions", (.buf.validate.field) = { ... }</code>
-     * @return A list containing the permissions.
-     */
-    public com.google.protobuf.ProtocolStringList
-        getPermissionsList() {
-      permissions_.makeImmutable();
-      return permissions_;
-    }
-    /**
-     * <code>repeated string permissions = 1 [json_name = "permissions", (.buf.validate.field) = { ... }</code>
-     * @return The count of permissions.
-     */
-    public int getPermissionsCount() {
-      return permissions_.size();
-    }
-    /**
-     * <code>repeated string permissions = 1 [json_name = "permissions", (.buf.validate.field) = { ... }</code>
-     * @param index The index of the element to return.
-     * @return The permissions at the given index.
-     */
-    public java.lang.String getPermissions(int index) {
-      return permissions_.get(index);
-    }
-    /**
-     * <code>repeated string permissions = 1 [json_name = "permissions", (.buf.validate.field) = { ... }</code>
-     * @param index The index of the value to return.
-     * @return The bytes of the permissions at the given index.
-     */
-    public com.google.protobuf.ByteString
-        getPermissionsBytes(int index) {
-      return permissions_.getByteString(index);
-    }
-    /**
-     * <code>repeated string permissions = 1 [json_name = "permissions", (.buf.validate.field) = { ... }</code>
-     * @param index The index to set the value at.
-     * @param value The permissions to set.
-     * @return This builder for chaining.
-     */
-    public Builder setPermissions(
-        int index, java.lang.String value) {
-      java.util.Objects.requireNonNull(value);
-      ensurePermissionsIsMutable();
-      permissions_.set(index, value);
-      bitField0_ |= 0x00000001;
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>repeated string permissions = 1 [json_name = "permissions", (.buf.validate.field) = { ... }</code>
-     * @param value The permissions to add.
-     * @return This builder for chaining.
-     */
-    public Builder addPermissions(
-        java.lang.String value) {
-      java.util.Objects.requireNonNull(value);
-      ensurePermissionsIsMutable();
-      permissions_.add(value);
-      bitField0_ |= 0x00000001;
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>repeated string permissions = 1 [json_name = "permissions", (.buf.validate.field) = { ... }</code>
-     * @param values The permissions to add.
-     * @return This builder for chaining.
-     */
-    public Builder addAllPermissions(
-        java.lang.Iterable<java.lang.String> values) {
-      ensurePermissionsIsMutable();
-      com.google.protobuf.AbstractMessageLite.Builder.addAll(
-          values, permissions_);
-      bitField0_ |= 0x00000001;
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>repeated string permissions = 1 [json_name = "permissions", (.buf.validate.field) = { ... }</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearPermissions() {
-      permissions_ =
-        com.google.protobuf.LazyStringArrayList.emptyList();
-      bitField0_ = (bitField0_ & ~0x00000001);;
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>repeated string permissions = 1 [json_name = "permissions", (.buf.validate.field) = { ... }</code>
-     * @param value The bytes of the permissions to add.
-     * @return This builder for chaining.
-     */
-    public Builder addPermissionsBytes(
-        com.google.protobuf.ByteString value) {
-      java.util.Objects.requireNonNull(value);
-      checkByteStringIsUtf8(value);
-      ensurePermissionsIsMutable();
-      permissions_.add(value);
-      bitField0_ |= 0x00000001;
-      onChanged();
-      return this;
-    }
-
     private java.lang.Object issuerId_ = "";
     /**
      * <code>optional string issuer_id = 2 [json_name = "issuerId", (.buf.validate.field) = { ... }</code>
      * @return Whether the issuerId field is set.
      */
     public boolean hasIssuerId() {
-      return ((bitField0_ & 0x00000002) != 0);
+      return ((bitField0_ & 0x00000001) != 0);
     }
     /**
      * <code>optional string issuer_id = 2 [json_name = "issuerId", (.buf.validate.field) = { ... }</code>
@@ -674,7 +640,7 @@ private static final long serialVersionUID = 0L;
         java.lang.String value) {
       java.util.Objects.requireNonNull(value);
       issuerId_ = value;
-      bitField0_ |= 0x00000002;
+      bitField0_ |= 0x00000001;
       onChanged();
       return this;
     }
@@ -684,7 +650,7 @@ private static final long serialVersionUID = 0L;
      */
     public Builder clearIssuerId() {
       issuerId_ = getDefaultInstance().getIssuerId();
-      bitField0_ = (bitField0_ & ~0x00000002);
+      bitField0_ = (bitField0_ & ~0x00000001);
       onChanged();
       return this;
     }
@@ -698,7 +664,7 @@ private static final long serialVersionUID = 0L;
       java.util.Objects.requireNonNull(value);
       checkByteStringIsUtf8(value);
       issuerId_ = value;
-      bitField0_ |= 0x00000002;
+      bitField0_ |= 0x00000001;
       onChanged();
       return this;
     }
@@ -720,7 +686,7 @@ private static final long serialVersionUID = 0L;
     public Builder setConsole(boolean value) {
 
       console_ = value;
-      bitField0_ |= 0x00000004;
+      bitField0_ |= 0x00000002;
       onChanged();
       return this;
     }
@@ -729,8 +695,230 @@ private static final long serialVersionUID = 0L;
      * @return This builder for chaining.
      */
     public Builder clearConsole() {
-      bitField0_ = (bitField0_ & ~0x00000004);
+      bitField0_ = (bitField0_ & ~0x00000002);
       console_ = false;
+      onChanged();
+      return this;
+    }
+
+    private com.google.protobuf.LazyStringArrayList grant_ =
+        com.google.protobuf.LazyStringArrayList.emptyList();
+    private void ensureGrantIsMutable() {
+      if (!grant_.isModifiable()) {
+        grant_ = new com.google.protobuf.LazyStringArrayList(grant_);
+      }
+      bitField0_ |= 0x00000004;
+    }
+    /**
+     * <code>repeated string grant = 4 [json_name = "grant", (.buf.validate.field) = { ... }</code>
+     * @return A list containing the grant.
+     */
+    public com.google.protobuf.ProtocolStringList
+        getGrantList() {
+      grant_.makeImmutable();
+      return grant_;
+    }
+    /**
+     * <code>repeated string grant = 4 [json_name = "grant", (.buf.validate.field) = { ... }</code>
+     * @return The count of grant.
+     */
+    public int getGrantCount() {
+      return grant_.size();
+    }
+    /**
+     * <code>repeated string grant = 4 [json_name = "grant", (.buf.validate.field) = { ... }</code>
+     * @param index The index of the element to return.
+     * @return The grant at the given index.
+     */
+    public java.lang.String getGrant(int index) {
+      return grant_.get(index);
+    }
+    /**
+     * <code>repeated string grant = 4 [json_name = "grant", (.buf.validate.field) = { ... }</code>
+     * @param index The index of the value to return.
+     * @return The bytes of the grant at the given index.
+     */
+    public com.google.protobuf.ByteString
+        getGrantBytes(int index) {
+      return grant_.getByteString(index);
+    }
+    /**
+     * <code>repeated string grant = 4 [json_name = "grant", (.buf.validate.field) = { ... }</code>
+     * @param index The index to set the value at.
+     * @param value The grant to set.
+     * @return This builder for chaining.
+     */
+    public Builder setGrant(
+        int index, java.lang.String value) {
+      java.util.Objects.requireNonNull(value);
+      ensureGrantIsMutable();
+      grant_.set(index, value);
+      bitField0_ |= 0x00000004;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>repeated string grant = 4 [json_name = "grant", (.buf.validate.field) = { ... }</code>
+     * @param value The grant to add.
+     * @return This builder for chaining.
+     */
+    public Builder addGrant(
+        java.lang.String value) {
+      java.util.Objects.requireNonNull(value);
+      ensureGrantIsMutable();
+      grant_.add(value);
+      bitField0_ |= 0x00000004;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>repeated string grant = 4 [json_name = "grant", (.buf.validate.field) = { ... }</code>
+     * @param values The grant to add.
+     * @return This builder for chaining.
+     */
+    public Builder addAllGrant(
+        java.lang.Iterable<java.lang.String> values) {
+      ensureGrantIsMutable();
+      com.google.protobuf.AbstractMessageLite.Builder.addAll(
+          values, grant_);
+      bitField0_ |= 0x00000004;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>repeated string grant = 4 [json_name = "grant", (.buf.validate.field) = { ... }</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearGrant() {
+      grant_ =
+        com.google.protobuf.LazyStringArrayList.emptyList();
+      bitField0_ = (bitField0_ & ~0x00000004);;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>repeated string grant = 4 [json_name = "grant", (.buf.validate.field) = { ... }</code>
+     * @param value The bytes of the grant to add.
+     * @return This builder for chaining.
+     */
+    public Builder addGrantBytes(
+        com.google.protobuf.ByteString value) {
+      java.util.Objects.requireNonNull(value);
+      checkByteStringIsUtf8(value);
+      ensureGrantIsMutable();
+      grant_.add(value);
+      bitField0_ |= 0x00000004;
+      onChanged();
+      return this;
+    }
+
+    private com.google.protobuf.LazyStringArrayList revoke_ =
+        com.google.protobuf.LazyStringArrayList.emptyList();
+    private void ensureRevokeIsMutable() {
+      if (!revoke_.isModifiable()) {
+        revoke_ = new com.google.protobuf.LazyStringArrayList(revoke_);
+      }
+      bitField0_ |= 0x00000008;
+    }
+    /**
+     * <code>repeated string revoke = 5 [json_name = "revoke", (.buf.validate.field) = { ... }</code>
+     * @return A list containing the revoke.
+     */
+    public com.google.protobuf.ProtocolStringList
+        getRevokeList() {
+      revoke_.makeImmutable();
+      return revoke_;
+    }
+    /**
+     * <code>repeated string revoke = 5 [json_name = "revoke", (.buf.validate.field) = { ... }</code>
+     * @return The count of revoke.
+     */
+    public int getRevokeCount() {
+      return revoke_.size();
+    }
+    /**
+     * <code>repeated string revoke = 5 [json_name = "revoke", (.buf.validate.field) = { ... }</code>
+     * @param index The index of the element to return.
+     * @return The revoke at the given index.
+     */
+    public java.lang.String getRevoke(int index) {
+      return revoke_.get(index);
+    }
+    /**
+     * <code>repeated string revoke = 5 [json_name = "revoke", (.buf.validate.field) = { ... }</code>
+     * @param index The index of the value to return.
+     * @return The bytes of the revoke at the given index.
+     */
+    public com.google.protobuf.ByteString
+        getRevokeBytes(int index) {
+      return revoke_.getByteString(index);
+    }
+    /**
+     * <code>repeated string revoke = 5 [json_name = "revoke", (.buf.validate.field) = { ... }</code>
+     * @param index The index to set the value at.
+     * @param value The revoke to set.
+     * @return This builder for chaining.
+     */
+    public Builder setRevoke(
+        int index, java.lang.String value) {
+      java.util.Objects.requireNonNull(value);
+      ensureRevokeIsMutable();
+      revoke_.set(index, value);
+      bitField0_ |= 0x00000008;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>repeated string revoke = 5 [json_name = "revoke", (.buf.validate.field) = { ... }</code>
+     * @param value The revoke to add.
+     * @return This builder for chaining.
+     */
+    public Builder addRevoke(
+        java.lang.String value) {
+      java.util.Objects.requireNonNull(value);
+      ensureRevokeIsMutable();
+      revoke_.add(value);
+      bitField0_ |= 0x00000008;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>repeated string revoke = 5 [json_name = "revoke", (.buf.validate.field) = { ... }</code>
+     * @param values The revoke to add.
+     * @return This builder for chaining.
+     */
+    public Builder addAllRevoke(
+        java.lang.Iterable<java.lang.String> values) {
+      ensureRevokeIsMutable();
+      com.google.protobuf.AbstractMessageLite.Builder.addAll(
+          values, revoke_);
+      bitField0_ |= 0x00000008;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>repeated string revoke = 5 [json_name = "revoke", (.buf.validate.field) = { ... }</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearRevoke() {
+      revoke_ =
+        com.google.protobuf.LazyStringArrayList.emptyList();
+      bitField0_ = (bitField0_ & ~0x00000008);;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>repeated string revoke = 5 [json_name = "revoke", (.buf.validate.field) = { ... }</code>
+     * @param value The bytes of the revoke to add.
+     * @return This builder for chaining.
+     */
+    public Builder addRevokeBytes(
+        com.google.protobuf.ByteString value) {
+      java.util.Objects.requireNonNull(value);
+      checkByteStringIsUtf8(value);
+      ensureRevokeIsMutable();
+      revoke_.add(value);
+      bitField0_ |= 0x00000008;
       onChanged();
       return this;
     }

@@ -329,4 +329,10 @@ public interface PunishmentResponseOrBuilder extends
    * @return The unstarted.
    */
   boolean getUnstarted();
+
+  /**
+   * <code>bool silent = 24 [json_name = "silent"];</code>
+   * @return The silent.
+   */
+  boolean getSilent();
 }

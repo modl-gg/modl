@@ -129,10 +129,7 @@ message HostedImportState {
 message BeginHostedImportUploadRequest {
   int64 size_bytes = 1 [
     json_name = "sizeBytes",
-    (buf.validate.field).int64 = {
-      gt: 0
-      lte: 107374182400
-    }
+    (buf.validate.field).int64.gt = 0
   ];
   string file_name = 2 [
     json_name = "fileName",

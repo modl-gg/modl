@@ -97,6 +97,15 @@ message PanelCreatePunishmentRequest {
   optional google.protobuf.Struct data = 9;
   optional string reason = 10 [(buf.validate.field).string.max_len = 1000];
   optional int64 duration = 11 [(buf.validate.field).int64.lte = 31557600000000];
+  optional PanelReportReply report_reply = 12;
+}
+
+message PanelReportReply {
+  string ticket_id = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 64
+  }];
+  AddReplyRequest reply = 2 [(buf.validate.field).required = true];
 }
 
 message CreateNoteRequest {
@@ -445,6 +454,7 @@ message PunishmentResponse {
   repeated string attached_ticket_ids = 21;
   optional int64 duration = 22;
   bool unstarted = 23;
+  bool silent = 24;
 }
 
 message PunishmentCreateResponse {

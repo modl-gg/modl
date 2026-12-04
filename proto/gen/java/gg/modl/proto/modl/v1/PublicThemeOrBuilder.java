@@ -11,48 +11,48 @@ public interface PublicThemeOrBuilder extends
     com.google.protobuf.MessageOrBuilder {
 
   /**
-   * <code>string primary_color = 1 [json_name = "primaryColor", (.buf.validate.field) = { ... }</code>
+   * <code>string primary_color = 1 [json_name = "primaryColor"];</code>
    * @return The primaryColor.
    */
   java.lang.String getPrimaryColor();
   /**
-   * <code>string primary_color = 1 [json_name = "primaryColor", (.buf.validate.field) = { ... }</code>
+   * <code>string primary_color = 1 [json_name = "primaryColor"];</code>
    * @return The bytes for primaryColor.
    */
   com.google.protobuf.ByteString
       getPrimaryColorBytes();
 
   /**
-   * <code>string accent_color = 2 [json_name = "accentColor", (.buf.validate.field) = { ... }</code>
+   * <code>string accent_color = 2 [json_name = "accentColor"];</code>
    * @return The accentColor.
    */
   java.lang.String getAccentColor();
   /**
-   * <code>string accent_color = 2 [json_name = "accentColor", (.buf.validate.field) = { ... }</code>
+   * <code>string accent_color = 2 [json_name = "accentColor"];</code>
    * @return The bytes for accentColor.
    */
   com.google.protobuf.ByteString
       getAccentColorBytes();
 
   /**
-   * <code>string background_color = 3 [json_name = "backgroundColor", (.buf.validate.field) = { ... }</code>
+   * <code>string background_color = 3 [json_name = "backgroundColor"];</code>
    * @return The backgroundColor.
    */
   java.lang.String getBackgroundColor();
   /**
-   * <code>string background_color = 3 [json_name = "backgroundColor", (.buf.validate.field) = { ... }</code>
+   * <code>string background_color = 3 [json_name = "backgroundColor"];</code>
    * @return The bytes for backgroundColor.
    */
   com.google.protobuf.ByteString
       getBackgroundColorBytes();
 
   /**
-   * <code>string background_image_url = 4 [json_name = "backgroundImageUrl", (.buf.validate.field) = { ... }</code>
+   * <code>string background_image_url = 4 [json_name = "backgroundImageUrl"];</code>
    * @return The backgroundImageUrl.
    */
   java.lang.String getBackgroundImageUrl();
   /**
-   * <code>string background_image_url = 4 [json_name = "backgroundImageUrl", (.buf.validate.field) = { ... }</code>
+   * <code>string background_image_url = 4 [json_name = "backgroundImageUrl"];</code>
    * @return The bytes for backgroundImageUrl.
    */
   com.google.protobuf.ByteString

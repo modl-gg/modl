@@ -34,6 +34,7 @@ private static final long serialVersionUID = 0L;
     defaultLanguage_ = "";
     signInMethod_ = 0;
     customCssRevision_ = "";
+    passkeyRpId_ = "";
   }
 
   public static final com.google.protobuf.Descriptors.Descriptor
@@ -342,6 +343,45 @@ private static final long serialVersionUID = 0L;
     }
   }
 
+  public static final int PASSKEY_RP_ID_FIELD_NUMBER = 14;
+  @SuppressWarnings("serial")
+  private volatile java.lang.Object passkeyRpId_ = "";
+  /**
+   * <code>string passkey_rp_id = 14 [json_name = "passkeyRpId"];</code>
+   * @return The passkeyRpId.
+   */
+  @java.lang.Override
+  public java.lang.String getPasskeyRpId() {
+    java.lang.Object ref = passkeyRpId_;
+    if (ref instanceof java.lang.String) {
+      return (java.lang.String) ref;
+    } else {
+      com.google.protobuf.ByteString bs = 
+          (com.google.protobuf.ByteString) ref;
+      java.lang.String s = bs.toStringUtf8();
+      passkeyRpId_ = s;
+      return s;
+    }
+  }
+  /**
+   * <code>string passkey_rp_id = 14 [json_name = "passkeyRpId"];</code>
+   * @return The bytes for passkeyRpId.
+   */
+  @java.lang.Override
+  public com.google.protobuf.ByteString
+      getPasskeyRpIdBytes() {
+    java.lang.Object ref = passkeyRpId_;
+    if (ref instanceof java.lang.String) {
+      com.google.protobuf.ByteString b = 
+          com.google.protobuf.ByteString.copyFromUtf8(
+              (java.lang.String) ref);
+      passkeyRpId_ = b;
+      return b;
+    } else {
+      return (com.google.protobuf.ByteString) ref;
+    }
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -386,6 +426,9 @@ private static final long serialVersionUID = 0L;
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(customCssRevision_)) {
       com.google.protobuf.GeneratedMessage.writeString(output, 13, customCssRevision_);
     }
+    if (!com.google.protobuf.GeneratedMessage.isStringEmpty(passkeyRpId_)) {
+      com.google.protobuf.GeneratedMessage.writeString(output, 14, passkeyRpId_);
+    }
     getUnknownFields().writeTo(output);
   }
   private int computeSerializedSize_0() {
@@ -424,6 +467,9 @@ private static final long serialVersionUID = 0L;
     }
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(customCssRevision_)) {
       size += com.google.protobuf.GeneratedMessage.computeStringSize(13, customCssRevision_);
+    }
+    if (!com.google.protobuf.GeneratedMessage.isStringEmpty(passkeyRpId_)) {
+      size += com.google.protobuf.GeneratedMessage.computeStringSize(14, passkeyRpId_);
     }
     return size;
   }
@@ -474,6 +520,8 @@ private static final long serialVersionUID = 0L;
     }
     if (!getCustomCssRevision()
         .equals(other.getCustomCssRevision())) return false;
+    if (!getPasskeyRpId()
+        .equals(other.getPasskeyRpId())) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -511,6 +559,8 @@ private static final long serialVersionUID = 0L;
     }
     hash = (37 * hash) + CUSTOM_CSS_REVISION_FIELD_NUMBER;
     hash = (53 * hash) + getCustomCssRevision().hashCode();
+    hash = (37 * hash) + PASSKEY_RP_ID_FIELD_NUMBER;
+    hash = (53 * hash) + getPasskeyRpId().hashCode();
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
     return hash;
@@ -667,6 +717,7 @@ private static final long serialVersionUID = 0L;
         themeBuilder_ = null;
       }
       customCssRevision_ = "";
+      passkeyRpId_ = "";
       return this;
     }
 
@@ -737,6 +788,9 @@ private static final long serialVersionUID = 0L;
       if (((from_bitField0_ & 0x00000200) != 0)) {
         result.customCssRevision_ = customCssRevision_;
       }
+      if (((from_bitField0_ & 0x00000400) != 0)) {
+        result.passkeyRpId_ = passkeyRpId_;
+      }
       result.bitField0_ |= to_bitField0_;
     }
 
@@ -790,6 +844,11 @@ private static final long serialVersionUID = 0L;
       if (!other.getCustomCssRevision().isEmpty()) {
         customCssRevision_ = other.customCssRevision_;
         bitField0_ |= 0x00000200;
+        onChanged();
+      }
+      if (!other.getPasskeyRpId().isEmpty()) {
+        passkeyRpId_ = other.passkeyRpId_;
+        bitField0_ |= 0x00000400;
         onChanged();
       }
       this.mergeUnknownFields(other.getUnknownFields());
@@ -870,6 +929,11 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000200;
               break;
             } // case 106
+            case 114: {
+              passkeyRpId_ = input.readStringRequireUtf8();
+              bitField0_ |= 0x00000400;
+              break;
+            } // case 114
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -1597,6 +1661,78 @@ private static final long serialVersionUID = 0L;
       checkByteStringIsUtf8(value);
       customCssRevision_ = value;
       bitField0_ |= 0x00000200;
+      onChanged();
+      return this;
+    }
+
+    private java.lang.Object passkeyRpId_ = "";
+    /**
+     * <code>string passkey_rp_id = 14 [json_name = "passkeyRpId"];</code>
+     * @return The passkeyRpId.
+     */
+    public java.lang.String getPasskeyRpId() {
+      java.lang.Object ref = passkeyRpId_;
+      if (!(ref instanceof java.lang.String)) {
+        com.google.protobuf.ByteString bs =
+            (com.google.protobuf.ByteString) ref;
+        java.lang.String s = bs.toStringUtf8();
+        passkeyRpId_ = s;
+        return s;
+      } else {
+        return (java.lang.String) ref;
+      }
+    }
+    /**
+     * <code>string passkey_rp_id = 14 [json_name = "passkeyRpId"];</code>
+     * @return The bytes for passkeyRpId.
+     */
+    public com.google.protobuf.ByteString
+        getPasskeyRpIdBytes() {
+      java.lang.Object ref = passkeyRpId_;
+      if (ref instanceof String) {
+        com.google.protobuf.ByteString b = 
+            com.google.protobuf.ByteString.copyFromUtf8(
+                (java.lang.String) ref);
+        passkeyRpId_ = b;
+        return b;
+      } else {
+        return (com.google.protobuf.ByteString) ref;
+      }
+    }
+    /**
+     * <code>string passkey_rp_id = 14 [json_name = "passkeyRpId"];</code>
+     * @param value The passkeyRpId to set.
+     * @return This builder for chaining.
+     */
+    public Builder setPasskeyRpId(
+        java.lang.String value) {
+      java.util.Objects.requireNonNull(value);
+      passkeyRpId_ = value;
+      bitField0_ |= 0x00000400;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>string passkey_rp_id = 14 [json_name = "passkeyRpId"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearPasskeyRpId() {
+      passkeyRpId_ = getDefaultInstance().getPasskeyRpId();
+      bitField0_ = (bitField0_ & ~0x00000400);
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>string passkey_rp_id = 14 [json_name = "passkeyRpId"];</code>
+     * @param value The bytes for passkeyRpId to set.
+     * @return This builder for chaining.
+     */
+    public Builder setPasskeyRpIdBytes(
+        com.google.protobuf.ByteString value) {
+      java.util.Objects.requireNonNull(value);
+      checkByteStringIsUtf8(value);
+      passkeyRpId_ = value;
+      bitField0_ |= 0x00000400;
       onChanged();
       return this;
     }

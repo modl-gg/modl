@@ -249,121 +249,122 @@ public final class StaffProto extends com.google.protobuf.GeneratedFile {
       "\n\004name\030\001 \001(\tB\t\272H\006r\004\020\001\030@R\004name\022*\n\013descrip" +
       "tion\030\002 \001(\tB\010\272H\005r\003\030\200\002R\013description\0222\n\013per" +
       "missions\030\003 \003(\tB\020\272H\r\222\001\n\020\310\001\"\005r\003\030\200\001R\013permis" +
-      "sions\"\263\001\n\034UpdateRolePermissionsRequest\022@" +
-      "\n\013permissions\030\001 \003(\tB\036\272H\033\222\001\030\020\310\001\"\023r\021\020\001\030\200\0012" +
-      "\n(?s).*\\S.*R\013permissions\022)\n\tissuer_id\030\002 " +
-      "\001(\tB\007\272H\004r\002\030@H\000R\010issuerId\210\001\001\022\030\n\007console\030\003" +
-      " \001(\010R\007consoleB\014\n\n_issuer_id\"\253\001\n\023ReorderR" +
-      "olesRequest\022T\n\nrole_order\030\001 \003(\0132*.modl.v" +
-      "1.ReorderRolesRequest.RoleOrderItemB\t\272H\006" +
-      "\222\001\003\020\310\001R\troleOrder\032>\n\rRoleOrderItem\022\027\n\002id" +
-      "\030\001 \001(\tB\007\272H\004r\002\030@R\002id\022\024\n\005order\030\002 \001(\005R\005orde" +
-      "r\"\270\002\n\rStaffResponse\022\016\n\002id\030\001 \001(\tR\002id\022\024\n\005e" +
-      "mail\030\002 \001(\tR\005email\022\032\n\010username\030\003 \001(\tR\010use" +
-      "rname\022\022\n\004role\030\004 \001(\tR\004role\0226\n\027assigned_mi" +
-      "necraft_uuid\030\006 \001(\tR\025assignedMinecraftUui" +
-      "d\022>\n\033assigned_minecraft_username\030\007 \001(\tR\031" +
-      "assignedMinecraftUsername\022\035\n\ncreated_at\030" +
-      "\010 \001(\003R\tcreatedAt\022,\n\004kind\030\t \001(\0162\030.modl.v1" +
-      ".StaffMemberKindR\004kindJ\004\010\005\020\006R\006status\"F\n\026" +
-      "PanelStaffListResponse\022,\n\005staff\030\001 \003(\0132\026." +
-      "modl.v1.StaffResponseR\005staff\"\267\003\n\035Minecra" +
-      "ftStaffSummaryResponse\022\016\n\002id\030\001 \001(\tR\002id\022\032" +
-      "\n\010username\030\002 \001(\tR\010username\022\022\n\004role\030\004 \001(\t" +
-      "R\004role\022%\n\016minecraft_uuid\030\005 \001(\tR\rminecraf" +
-      "tUuid\022-\n\022minecraft_username\030\006 \001(\tR\021minec" +
-      "raftUsername\022\033\n\tlast_seen\030\010 \001(\003R\010lastSee" +
-      "n\022*\n\021total_playtime_ms\030\t \001(\003R\017totalPlayt" +
-      "imeMs\022\037\n\013last_server\030\n \001(\tR\nlastServer\0228" +
-      "\n\030punishments_issued_count\030\013 \001(\005R\026punish" +
-      "mentsIssuedCount\022\035\n\ncreated_at\030\014 \001(\003R\tcr" +
-      "eatedAt\022\035\n\nupdated_at\030\r \001(\003R\tupdatedAtJ\004" +
-      "\010\003\020\004J\004\010\007\020\010R\005emailR\013permissions\"\211\002\n!Minec" +
-      "raftStaffPermissionsResponse\022%\n\016minecraf" +
-      "t_uuid\030\001 \001(\tR\rminecraftUuid\022-\n\022minecraft" +
-      "_username\030\002 \001(\tR\021minecraftUsername\022%\n\016st" +
-      "aff_username\030\003 \001(\tR\rstaffUsername\022\031\n\010sta" +
-      "ff_id\030\004 \001(\tR\007staffId\022\035\n\nstaff_role\030\005 \001(\t" +
-      "R\tstaffRole\022 \n\013permissions\030\006 \003(\tR\013permis" +
-      "sionsJ\004\010\007\020\010R\005email\"\317\002\n\024InviteResultRespo" +
-      "nse\022\030\n\007message\030\001 \001(\tR\007message\022\030\n\007success" +
-      "\030\002 \003(\tR\007success\022B\n\006failed\030\003 \003(\0132*.modl.v" +
-      "1.InviteResultResponse.FailedInviteR\006fai" +
-      "led\022K\n\014invite_links\030\004 \003(\0132(.modl.v1.Invi" +
-      "teResultResponse.InviteLinkR\013inviteLinks" +
-      "\032<\n\014FailedInvite\022\024\n\005email\030\001 \001(\tR\005email\022\026" +
-      "\n\006reason\030\002 \001(\tR\006reason\0324\n\nInviteLink\022\024\n\005" +
-      "email\030\001 \001(\tR\005email\022\020\n\003url\030\002 \001(\tR\003url\"9\n\025" +
-      "Staff2faVerifyRequest\022 \n\005token\030\001 \001(\tB\n\272H" +
-      "\007r\005\020\001\030\200\001R\005token\"T\n\037Staff2faPendingApprov" +
-      "alResponse\022\016\n\002ip\030\001 \001(\tR\002ip\022!\n\014requested_" +
-      "at\030\002 \001(\003R\013requestedAt\"0\n\026Staff2faVerifyR" +
-      "esponse\022\026\n\006status\030\001 \001(\tR\006status\"\202\001\n\025Staf" +
-      "fMutationResponse\022\030\n\007message\030\001 \001(\tR\007mess" +
-      "age\022>\n\014staff_member\030\002 \001(\0132\026.modl.v1.Staf" +
-      "fResponseH\000R\013staffMember\210\001\001B\017\n\r_staff_me" +
-      "mber\"i\n\021StaffListResponse\022\026\n\006status\030\001 \001(" +
-      "\005R\006status\022<\n\005staff\030\002 \003(\0132&.modl.v1.Minec" +
-      "raftStaffSummaryResponseR\005staff\"\340\001\n\034Staf" +
-      "fPermissionsListResponse\022\026\n\006status\030\001 \001(\005" +
-      "R\006status\022N\n\004data\030\002 \001(\0132:.modl.v1.StaffPe" +
-      "rmissionsListResponse.StaffPermissionsDa" +
-      "taR\004data\032X\n\024StaffPermissionsData\022@\n\005staf" +
-      "f\030\001 \003(\0132*.modl.v1.MinecraftStaffPermissi" +
-      "onsResponseR\005staff\"~\n\037MinecraftStaffOper" +
-      "ationResponse\022\026\n\006status\030\001 \001(\005R\006status\022\030\n" +
-      "\007success\030\002 \001(\010R\007success\022\035\n\007message\030\003 \001(\t" +
-      "H\000R\007message\210\001\001B\n\n\010_message\"\210\002\n\014RoleRespo" +
-      "nse\022\016\n\002id\030\001 \001(\tR\002id\022\022\n\004name\030\002 \001(\tR\004name\022" +
-      " \n\013description\030\003 \001(\tR\013description\022 \n\013per" +
-      "missions\030\004 \003(\tR\013permissions\022\035\n\nis_defaul" +
-      "t\030\005 \001(\010R\tisDefault\022\024\n\005order\030\006 \001(\005R\005order" +
-      "\022\035\n\nuser_count\030\007 \001(\005R\tuserCount\022\035\n\ncreat" +
-      "ed_at\030\010 \001(\003R\tcreatedAt\022\035\n\nupdated_at\030\t \001" +
-      "(\003R\tupdatedAt\"?\n\022RoleDetailResponse\022)\n\004r" +
-      "ole\030\001 \001(\0132\025.modl.v1.RoleResponseR\004role\"i" +
-      "\n\024RoleMutationResponse\022\030\n\007message\030\001 \001(\tR" +
-      "\007message\022.\n\004role\030\002 \001(\0132\025.modl.v1.RoleRes" +
-      "ponseH\000R\004role\210\001\001B\007\n\005_role\"D\n\025PanelRoleLi" +
-      "stResponse\022+\n\005roles\030\001 \003(\0132\025.modl.v1.Role" +
-      "ResponseR\005roles\"\242\002\n\rMinecraftRole\022\016\n\002id\030" +
-      "\001 \001(\tR\002id\022\022\n\004name\030\002 \001(\tR\004name\022 \n\013descrip" +
-      "tion\030\003 \001(\tR\013description\022 \n\013permissions\030\004" +
-      " \003(\tR\013permissions\022\035\n\nis_default\030\005 \001(\010R\ti" +
-      "sDefault\022\024\n\005order\030\006 \001(\005R\005order\0229\n\ncreate" +
-      "d_at\030\007 \001(\0132\032.google.protobuf.TimestampR\t" +
-      "createdAt\0229\n\nupdated_at\030\010 \001(\0132\032.google.p" +
-      "rotobuf.TimestampR\tupdatedAt\"\256\001\n\031Minecra" +
-      "ftRoleListResponse\022\026\n\006status\030\001 \001(\005R\006stat" +
-      "us\022,\n\005roles\030\002 \003(\0132\026.modl.v1.MinecraftRol" +
-      "eR\005roles\022K\n\022permission_catalog\030\003 \003(\0132\034.m" +
-      "odl.v1.MinecraftPermissionR\021permissionCa" +
-      "talog\"\257\001\n\023MinecraftPermission\022\016\n\002id\030\001 \001(" +
-      "\tR\002id\022\022\n\004name\030\002 \001(\tR\004name\022\032\n\010category\030\003 " +
-      "\001(\tR\010category\022 \n\tparent_id\030\004 \001(\tH\000R\010pare" +
-      "ntId\210\001\001\022(\n\020super_admin_only\030\005 \001(\010R\016super" +
-      "AdminOnlyB\014\n\n_parent_id\"a\n\033MinecraftRole" +
-      "DetailResponse\022\026\n\006status\030\001 \001(\005R\006status\022*" +
-      "\n\004role\030\002 \001(\0132\026.modl.v1.MinecraftRoleR\004ro" +
-      "le\"k\n\035MinecraftRoleMutationResponse\022\026\n\006s" +
-      "tatus\030\001 \001(\005R\006status\022\030\n\007success\030\002 \001(\010R\007su" +
-      "ccess\022\030\n\007message\030\003 \001(\tR\007message\"\216\003\n\023Perm" +
-      "issionsResponse\022I\n\013permissions\030\001 \003(\0132\'.m" +
-      "odl.v1.PermissionsResponse.PermissionR\013p" +
-      "ermissions\022L\n\ncategories\030\002 \003(\0132,.modl.v1" +
-      ".PermissionsResponse.CategoriesEntryR\nca" +
-      "tegories\032=\n\017CategoriesEntry\022\020\n\003key\030\001 \001(\t" +
-      "R\003key\022\024\n\005value\030\002 \001(\tR\005value:\0028\001\032\236\001\n\nPerm" +
-      "ission\022\016\n\002id\030\001 \001(\tR\002id\022\022\n\004name\030\002 \001(\tR\004na" +
-      "me\022 \n\013description\030\003 \001(\tR\013description\022\032\n\010" +
-      "category\030\004 \001(\tR\010category\022 \n\tparent_id\030\005 " +
-      "\001(\tH\000R\010parentId\210\001\001B\014\n\n_parent_id*t\n\017Staf" +
-      "fMemberKind\022!\n\035STAFF_MEMBER_KIND_UNSPECI" +
-      "FIED\020\000\022\034\n\030STAFF_MEMBER_KIND_ACTIVE\020\001\022 \n\034" +
-      "STAFF_MEMBER_KIND_INVITATION\020\002B`\n\025gg.mod" +
-      "l.proto.modl.v1B\nStaffProtoP\001\242\002\003MXX\252\002\007Mo" +
-      "dl.V1\312\002\007Modl\\V1\342\002\023Modl\\V1\\GPBMetadata\352\002\010" +
-      "Modl::V1b\006proto3"
+      "sions\"\362\001\n\034UpdateRolePermissionsRequest\022)" +
+      "\n\tissuer_id\030\002 \001(\tB\007\272H\004r\002\030@H\000R\010issuerId\210\001" +
+      "\001\022\030\n\007console\030\003 \001(\010R\007console\0224\n\005grant\030\004 \003" +
+      "(\tB\036\272H\033\222\001\030\020\310\001\"\023r\021\020\001\030\200\0012\n(?s).*\\S.*R\005gran" +
+      "t\0226\n\006revoke\030\005 \003(\tB\036\272H\033\222\001\030\020\310\001\"\023r\021\020\001\030\200\0012\n(" +
+      "?s).*\\S.*R\006revokeB\014\n\n_issuer_idJ\004\010\001\020\002R\013p" +
+      "ermissions\"\253\001\n\023ReorderRolesRequest\022T\n\nro" +
+      "le_order\030\001 \003(\0132*.modl.v1.ReorderRolesReq" +
+      "uest.RoleOrderItemB\t\272H\006\222\001\003\020\310\001R\troleOrder" +
+      "\032>\n\rRoleOrderItem\022\027\n\002id\030\001 \001(\tB\007\272H\004r\002\030@R\002" +
+      "id\022\024\n\005order\030\002 \001(\005R\005order\"\270\002\n\rStaffRespon" +
+      "se\022\016\n\002id\030\001 \001(\tR\002id\022\024\n\005email\030\002 \001(\tR\005email" +
+      "\022\032\n\010username\030\003 \001(\tR\010username\022\022\n\004role\030\004 \001" +
+      "(\tR\004role\0226\n\027assigned_minecraft_uuid\030\006 \001(" +
+      "\tR\025assignedMinecraftUuid\022>\n\033assigned_min" +
+      "ecraft_username\030\007 \001(\tR\031assignedMinecraft" +
+      "Username\022\035\n\ncreated_at\030\010 \001(\003R\tcreatedAt\022" +
+      ",\n\004kind\030\t \001(\0162\030.modl.v1.StaffMemberKindR" +
+      "\004kindJ\004\010\005\020\006R\006status\"F\n\026PanelStaffListRes" +
+      "ponse\022,\n\005staff\030\001 \003(\0132\026.modl.v1.StaffResp" +
+      "onseR\005staff\"\267\003\n\035MinecraftStaffSummaryRes" +
+      "ponse\022\016\n\002id\030\001 \001(\tR\002id\022\032\n\010username\030\002 \001(\tR" +
+      "\010username\022\022\n\004role\030\004 \001(\tR\004role\022%\n\016minecra" +
+      "ft_uuid\030\005 \001(\tR\rminecraftUuid\022-\n\022minecraf" +
+      "t_username\030\006 \001(\tR\021minecraftUsername\022\033\n\tl" +
+      "ast_seen\030\010 \001(\003R\010lastSeen\022*\n\021total_playti" +
+      "me_ms\030\t \001(\003R\017totalPlaytimeMs\022\037\n\013last_ser" +
+      "ver\030\n \001(\tR\nlastServer\0228\n\030punishments_iss" +
+      "ued_count\030\013 \001(\005R\026punishmentsIssuedCount\022" +
+      "\035\n\ncreated_at\030\014 \001(\003R\tcreatedAt\022\035\n\nupdate" +
+      "d_at\030\r \001(\003R\tupdatedAtJ\004\010\003\020\004J\004\010\007\020\010R\005email" +
+      "R\013permissions\"\211\002\n!MinecraftStaffPermissi" +
+      "onsResponse\022%\n\016minecraft_uuid\030\001 \001(\tR\rmin" +
+      "ecraftUuid\022-\n\022minecraft_username\030\002 \001(\tR\021" +
+      "minecraftUsername\022%\n\016staff_username\030\003 \001(" +
+      "\tR\rstaffUsername\022\031\n\010staff_id\030\004 \001(\tR\007staf" +
+      "fId\022\035\n\nstaff_role\030\005 \001(\tR\tstaffRole\022 \n\013pe" +
+      "rmissions\030\006 \003(\tR\013permissionsJ\004\010\007\020\010R\005emai" +
+      "l\"\317\002\n\024InviteResultResponse\022\030\n\007message\030\001 " +
+      "\001(\tR\007message\022\030\n\007success\030\002 \003(\tR\007success\022B" +
+      "\n\006failed\030\003 \003(\0132*.modl.v1.InviteResultRes" +
+      "ponse.FailedInviteR\006failed\022K\n\014invite_lin" +
+      "ks\030\004 \003(\0132(.modl.v1.InviteResultResponse." +
+      "InviteLinkR\013inviteLinks\032<\n\014FailedInvite\022" +
+      "\024\n\005email\030\001 \001(\tR\005email\022\026\n\006reason\030\002 \001(\tR\006r" +
+      "eason\0324\n\nInviteLink\022\024\n\005email\030\001 \001(\tR\005emai" +
+      "l\022\020\n\003url\030\002 \001(\tR\003url\"9\n\025Staff2faVerifyReq" +
+      "uest\022 \n\005token\030\001 \001(\tB\n\272H\007r\005\020\001\030\200\001R\005token\"T" +
+      "\n\037Staff2faPendingApprovalResponse\022\016\n\002ip\030" +
+      "\001 \001(\tR\002ip\022!\n\014requested_at\030\002 \001(\003R\013request" +
+      "edAt\"0\n\026Staff2faVerifyResponse\022\026\n\006status" +
+      "\030\001 \001(\tR\006status\"\202\001\n\025StaffMutationResponse" +
+      "\022\030\n\007message\030\001 \001(\tR\007message\022>\n\014staff_memb" +
+      "er\030\002 \001(\0132\026.modl.v1.StaffResponseH\000R\013staf" +
+      "fMember\210\001\001B\017\n\r_staff_member\"i\n\021StaffList" +
+      "Response\022\026\n\006status\030\001 \001(\005R\006status\022<\n\005staf" +
+      "f\030\002 \003(\0132&.modl.v1.MinecraftStaffSummaryR" +
+      "esponseR\005staff\"\340\001\n\034StaffPermissionsListR" +
+      "esponse\022\026\n\006status\030\001 \001(\005R\006status\022N\n\004data\030" +
+      "\002 \001(\0132:.modl.v1.StaffPermissionsListResp" +
+      "onse.StaffPermissionsDataR\004data\032X\n\024Staff" +
+      "PermissionsData\022@\n\005staff\030\001 \003(\0132*.modl.v1" +
+      ".MinecraftStaffPermissionsResponseR\005staf" +
+      "f\"~\n\037MinecraftStaffOperationResponse\022\026\n\006" +
+      "status\030\001 \001(\005R\006status\022\030\n\007success\030\002 \001(\010R\007s" +
+      "uccess\022\035\n\007message\030\003 \001(\tH\000R\007message\210\001\001B\n\n" +
+      "\010_message\"\210\002\n\014RoleResponse\022\016\n\002id\030\001 \001(\tR\002" +
+      "id\022\022\n\004name\030\002 \001(\tR\004name\022 \n\013description\030\003 " +
+      "\001(\tR\013description\022 \n\013permissions\030\004 \003(\tR\013p" +
+      "ermissions\022\035\n\nis_default\030\005 \001(\010R\tisDefaul" +
+      "t\022\024\n\005order\030\006 \001(\005R\005order\022\035\n\nuser_count\030\007 " +
+      "\001(\005R\tuserCount\022\035\n\ncreated_at\030\010 \001(\003R\tcrea" +
+      "tedAt\022\035\n\nupdated_at\030\t \001(\003R\tupdatedAt\"?\n\022" +
+      "RoleDetailResponse\022)\n\004role\030\001 \001(\0132\025.modl." +
+      "v1.RoleResponseR\004role\"i\n\024RoleMutationRes" +
+      "ponse\022\030\n\007message\030\001 \001(\tR\007message\022.\n\004role\030" +
+      "\002 \001(\0132\025.modl.v1.RoleResponseH\000R\004role\210\001\001B" +
+      "\007\n\005_role\"D\n\025PanelRoleListResponse\022+\n\005rol" +
+      "es\030\001 \003(\0132\025.modl.v1.RoleResponseR\005roles\"\242" +
+      "\002\n\rMinecraftRole\022\016\n\002id\030\001 \001(\tR\002id\022\022\n\004name" +
+      "\030\002 \001(\tR\004name\022 \n\013description\030\003 \001(\tR\013descr" +
+      "iption\022 \n\013permissions\030\004 \003(\tR\013permissions" +
+      "\022\035\n\nis_default\030\005 \001(\010R\tisDefault\022\024\n\005order" +
+      "\030\006 \001(\005R\005order\0229\n\ncreated_at\030\007 \001(\0132\032.goog" +
+      "le.protobuf.TimestampR\tcreatedAt\0229\n\nupda" +
+      "ted_at\030\010 \001(\0132\032.google.protobuf.Timestamp" +
+      "R\tupdatedAt\"\256\001\n\031MinecraftRoleListRespons" +
+      "e\022\026\n\006status\030\001 \001(\005R\006status\022,\n\005roles\030\002 \003(\013" +
+      "2\026.modl.v1.MinecraftRoleR\005roles\022K\n\022permi" +
+      "ssion_catalog\030\003 \003(\0132\034.modl.v1.MinecraftP" +
+      "ermissionR\021permissionCatalog\"\257\001\n\023Minecra" +
+      "ftPermission\022\016\n\002id\030\001 \001(\tR\002id\022\022\n\004name\030\002 \001" +
+      "(\tR\004name\022\032\n\010category\030\003 \001(\tR\010category\022 \n\t" +
+      "parent_id\030\004 \001(\tH\000R\010parentId\210\001\001\022(\n\020super_" +
+      "admin_only\030\005 \001(\010R\016superAdminOnlyB\014\n\n_par" +
+      "ent_id\"a\n\033MinecraftRoleDetailResponse\022\026\n" +
+      "\006status\030\001 \001(\005R\006status\022*\n\004role\030\002 \001(\0132\026.mo" +
+      "dl.v1.MinecraftRoleR\004role\"k\n\035MinecraftRo" +
+      "leMutationResponse\022\026\n\006status\030\001 \001(\005R\006stat" +
+      "us\022\030\n\007success\030\002 \001(\010R\007success\022\030\n\007message\030" +
+      "\003 \001(\tR\007message\"\216\003\n\023PermissionsResponse\022I" +
+      "\n\013permissions\030\001 \003(\0132\'.modl.v1.Permission" +
+      "sResponse.PermissionR\013permissions\022L\n\ncat" +
+      "egories\030\002 \003(\0132,.modl.v1.PermissionsRespo" +
+      "nse.CategoriesEntryR\ncategories\032=\n\017Categ" +
+      "oriesEntry\022\020\n\003key\030\001 \001(\tR\003key\022\024\n\005value\030\002 " +
+      "\001(\tR\005value:\0028\001\032\236\001\n\nPermission\022\016\n\002id\030\001 \001(" +
+      "\tR\002id\022\022\n\004name\030\002 \001(\tR\004name\022 \n\013description" +
+      "\030\003 \001(\tR\013description\022\032\n\010category\030\004 \001(\tR\010c" +
+      "ategory\022 \n\tparent_id\030\005 \001(\tH\000R\010parentId\210\001" +
+      "\001B\014\n\n_parent_id*t\n\017StaffMemberKind\022!\n\035ST" +
+      "AFF_MEMBER_KIND_UNSPECIFIED\020\000\022\034\n\030STAFF_M" +
+      "EMBER_KIND_ACTIVE\020\001\022 \n\034STAFF_MEMBER_KIND" +
+      "_INVITATION\020\002B`\n\025gg.modl.proto.modl.v1B\n" +
+      "StaffProtoP\001\242\002\003MXX\252\002\007Modl.V1\312\002\007Modl\\V1\342\002" +
+      "\023Modl\\V1\\GPBMetadata\352\002\010Modl::V1b\006proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,
@@ -418,7 +419,7 @@ public final class StaffProto extends com.google.protobuf.GeneratedFile {
     internal_static_modl_v1_UpdateRolePermissionsRequest_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_UpdateRolePermissionsRequest_descriptor,
-        new java.lang.String[] { "Permissions", "IssuerId", "Console", });
+        new java.lang.String[] { "IssuerId", "Console", "Grant", "Revoke", });
     internal_static_modl_v1_ReorderRolesRequest_descriptor =
       getDescriptor().getMessageType(8);
     internal_static_modl_v1_ReorderRolesRequest_fieldAccessorTable = new

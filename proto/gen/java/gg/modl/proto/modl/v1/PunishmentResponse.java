@@ -772,6 +772,17 @@ private static final long serialVersionUID = 0L;
     return unstarted_;
   }
 
+  public static final int SILENT_FIELD_NUMBER = 24;
+  private boolean silent_ = false;
+  /**
+   * <code>bool silent = 24 [json_name = "silent"];</code>
+   * @return The silent.
+   */
+  @java.lang.Override
+  public boolean getSilent() {
+    return silent_;
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -854,6 +865,9 @@ private static final long serialVersionUID = 0L;
     }
     if (unstarted_ != false) {
       output.writeBool(23, unstarted_);
+    }
+    if (silent_ != false) {
+      output.writeBool(24, silent_);
     }
     getUnknownFields().writeTo(output);
   }
@@ -961,6 +975,10 @@ private static final long serialVersionUID = 0L;
       size += com.google.protobuf.CodedOutputStream
         .computeBoolSize(23, unstarted_);
     }
+    if (silent_ != false) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeBoolSize(24, silent_);
+    }
     return size;
   }
   @java.lang.Override
@@ -1064,6 +1082,8 @@ private static final long serialVersionUID = 0L;
     }
     if (getUnstarted()
         != other.getUnstarted()) return false;
+    if (getSilent()
+        != other.getSilent()) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -1160,6 +1180,9 @@ private static final long serialVersionUID = 0L;
     hash = (37 * hash) + UNSTARTED_FIELD_NUMBER;
     hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
         getUnstarted());
+    hash = (37 * hash) + SILENT_FIELD_NUMBER;
+    hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
+        getSilent());
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
     return hash;
@@ -1333,6 +1356,7 @@ private static final long serialVersionUID = 0L;
           com.google.protobuf.LazyStringArrayList.emptyList();
       duration_ = 0L;
       unstarted_ = false;
+      silent_ = false;
       return this;
     }
 
@@ -1469,6 +1493,9 @@ private static final long serialVersionUID = 0L;
       }
       if (((from_bitField0_ & 0x00400000) != 0)) {
         result.unstarted_ = unstarted_;
+      }
+      if (((from_bitField0_ & 0x00800000) != 0)) {
+        result.silent_ = silent_;
       }
       result.bitField0_ |= to_bitField0_;
     }
@@ -1648,6 +1675,9 @@ private static final long serialVersionUID = 0L;
       if (other.getUnstarted() != false) {
         setUnstarted(other.getUnstarted());
       }
+      if (other.getSilent() != false) {
+        setSilent(other.getSilent());
+      }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
       return this;
@@ -1811,6 +1841,11 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00400000;
               break;
             } // case 184
+            case 192: {
+              silent_ = input.readBool();
+              bitField0_ |= 0x00800000;
+              break;
+            } // case 192
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -3687,6 +3722,38 @@ private static final long serialVersionUID = 0L;
     public Builder clearUnstarted() {
       bitField0_ = (bitField0_ & ~0x00400000);
       unstarted_ = false;
+      onChanged();
+      return this;
+    }
+
+    private boolean silent_ ;
+    /**
+     * <code>bool silent = 24 [json_name = "silent"];</code>
+     * @return The silent.
+     */
+    @java.lang.Override
+    public boolean getSilent() {
+      return silent_;
+    }
+    /**
+     * <code>bool silent = 24 [json_name = "silent"];</code>
+     * @param value The silent to set.
+     * @return This builder for chaining.
+     */
+    public Builder setSilent(boolean value) {
+
+      silent_ = value;
+      bitField0_ |= 0x00800000;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>bool silent = 24 [json_name = "silent"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearSilent() {
+      bitField0_ = (bitField0_ & ~0x00800000);
+      silent_ = false;
       onChanged();
       return this;
     }

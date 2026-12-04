@@ -372,6 +372,32 @@ private static final long serialVersionUID = 0L;
     return duration_;
   }
 
+  public static final int REPORT_REPLY_FIELD_NUMBER = 12;
+  private gg.modl.proto.modl.v1.PanelReportReply reportReply_;
+  /**
+   * <code>optional .modl.v1.PanelReportReply report_reply = 12 [json_name = "reportReply"];</code>
+   * @return Whether the reportReply field is set.
+   */
+  @java.lang.Override
+  public boolean hasReportReply() {
+    return ((bitField0_ & 0x00000020) != 0);
+  }
+  /**
+   * <code>optional .modl.v1.PanelReportReply report_reply = 12 [json_name = "reportReply"];</code>
+   * @return The reportReply.
+   */
+  @java.lang.Override
+  public gg.modl.proto.modl.v1.PanelReportReply getReportReply() {
+    return reportReply_ == null ? gg.modl.proto.modl.v1.PanelReportReply.getDefaultInstance() : reportReply_;
+  }
+  /**
+   * <code>optional .modl.v1.PanelReportReply report_reply = 12 [json_name = "reportReply"];</code>
+   */
+  @java.lang.Override
+  public gg.modl.proto.modl.v1.PanelReportReplyOrBuilder getReportReplyOrBuilder() {
+    return reportReply_ == null ? gg.modl.proto.modl.v1.PanelReportReply.getDefaultInstance() : reportReply_;
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -412,6 +438,9 @@ private static final long serialVersionUID = 0L;
     }
     if (((bitField0_ & 0x00000010) != 0)) {
       output.writeInt64(11, duration_);
+    }
+    if (((bitField0_ & 0x00000020) != 0)) {
+      output.writeMessage(12, getReportReply());
     }
     getUnknownFields().writeTo(output);
   }
@@ -463,6 +492,10 @@ private static final long serialVersionUID = 0L;
     if (((bitField0_ & 0x00000010) != 0)) {
       size += com.google.protobuf.CodedOutputStream
         .computeInt64Size(11, duration_);
+    }
+    if (((bitField0_ & 0x00000020) != 0)) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeMessageSize(12, getReportReply());
     }
     return size;
   }
@@ -521,6 +554,11 @@ private static final long serialVersionUID = 0L;
       if (getDuration()
           != other.getDuration()) return false;
     }
+    if (hasReportReply() != other.hasReportReply()) return false;
+    if (hasReportReply()) {
+      if (!getReportReply()
+          .equals(other.getReportReply())) return false;
+    }
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -566,6 +604,10 @@ private static final long serialVersionUID = 0L;
       hash = (37 * hash) + DURATION_FIELD_NUMBER;
       hash = (53 * hash) + com.google.protobuf.Internal.hashLong(
           getDuration());
+    }
+    if (hasReportReply()) {
+      hash = (37 * hash) + REPORT_REPLY_FIELD_NUMBER;
+      hash = (53 * hash) + getReportReply().hashCode();
     }
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
@@ -700,6 +742,7 @@ private static final long serialVersionUID = 0L;
         internalGetNotesFieldBuilder();
         internalGetEvidenceFieldBuilder();
         internalGetDataFieldBuilder();
+        internalGetReportReplyFieldBuilder();
       }
     }
     @java.lang.Override
@@ -732,6 +775,11 @@ private static final long serialVersionUID = 0L;
       }
       reason_ = "";
       duration_ = 0L;
+      reportReply_ = null;
+      if (reportReplyBuilder_ != null) {
+        reportReplyBuilder_.dispose();
+        reportReplyBuilder_ = null;
+      }
       return this;
     }
 
@@ -816,6 +864,12 @@ private static final long serialVersionUID = 0L;
       if (((from_bitField0_ & 0x00000100) != 0)) {
         result.duration_ = duration_;
         to_bitField0_ |= 0x00000010;
+      }
+      if (((from_bitField0_ & 0x00000200) != 0)) {
+        result.reportReply_ = reportReplyBuilder_ == null
+            ? reportReply_
+            : reportReplyBuilder_.build();
+        to_bitField0_ |= 0x00000020;
       }
       result.bitField0_ |= to_bitField0_;
     }
@@ -918,6 +972,9 @@ private static final long serialVersionUID = 0L;
       if (other.hasDuration()) {
         setDuration(other.getDuration());
       }
+      if (other.hasReportReply()) {
+        mergeReportReply(other.getReportReply());
+      }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
       return this;
@@ -1005,6 +1062,13 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000100;
               break;
             } // case 88
+            case 98: {
+              input.readMessage(
+                  internalGetReportReplyFieldBuilder().getBuilder(),
+                  extensionRegistry);
+              bitField0_ |= 0x00000200;
+              break;
+            } // case 98
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -2027,6 +2091,125 @@ private static final long serialVersionUID = 0L;
       duration_ = 0L;
       onChanged();
       return this;
+    }
+
+    private gg.modl.proto.modl.v1.PanelReportReply reportReply_;
+    private com.google.protobuf.SingleFieldBuilder<
+        gg.modl.proto.modl.v1.PanelReportReply, gg.modl.proto.modl.v1.PanelReportReply.Builder, gg.modl.proto.modl.v1.PanelReportReplyOrBuilder> reportReplyBuilder_;
+    /**
+     * <code>optional .modl.v1.PanelReportReply report_reply = 12 [json_name = "reportReply"];</code>
+     * @return Whether the reportReply field is set.
+     */
+    public boolean hasReportReply() {
+      return ((bitField0_ & 0x00000200) != 0);
+    }
+    /**
+     * <code>optional .modl.v1.PanelReportReply report_reply = 12 [json_name = "reportReply"];</code>
+     * @return The reportReply.
+     */
+    public gg.modl.proto.modl.v1.PanelReportReply getReportReply() {
+      if (reportReplyBuilder_ == null) {
+        return reportReply_ == null ? gg.modl.proto.modl.v1.PanelReportReply.getDefaultInstance() : reportReply_;
+      } else {
+        return reportReplyBuilder_.getMessage();
+      }
+    }
+    /**
+     * <code>optional .modl.v1.PanelReportReply report_reply = 12 [json_name = "reportReply"];</code>
+     */
+    public Builder setReportReply(gg.modl.proto.modl.v1.PanelReportReply value) {
+      if (reportReplyBuilder_ == null) {
+        java.util.Objects.requireNonNull(value);
+        reportReply_ = value;
+      } else {
+        reportReplyBuilder_.setMessage(value);
+      }
+      bitField0_ |= 0x00000200;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>optional .modl.v1.PanelReportReply report_reply = 12 [json_name = "reportReply"];</code>
+     */
+    public Builder setReportReply(
+        gg.modl.proto.modl.v1.PanelReportReply.Builder builderForValue) {
+      if (reportReplyBuilder_ == null) {
+        reportReply_ = builderForValue.build();
+      } else {
+        reportReplyBuilder_.setMessage(builderForValue.build());
+      }
+      bitField0_ |= 0x00000200;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>optional .modl.v1.PanelReportReply report_reply = 12 [json_name = "reportReply"];</code>
+     */
+    public Builder mergeReportReply(gg.modl.proto.modl.v1.PanelReportReply value) {
+      if (reportReplyBuilder_ == null) {
+        if (((bitField0_ & 0x00000200) != 0) &&
+          reportReply_ != null &&
+          reportReply_ != gg.modl.proto.modl.v1.PanelReportReply.getDefaultInstance()) {
+          getReportReplyBuilder().mergeFrom(value);
+        } else {
+          reportReply_ = value;
+        }
+      } else {
+        reportReplyBuilder_.mergeFrom(value);
+      }
+      if (reportReply_ != null) {
+        bitField0_ |= 0x00000200;
+        onChanged();
+      }
+      return this;
+    }
+    /**
+     * <code>optional .modl.v1.PanelReportReply report_reply = 12 [json_name = "reportReply"];</code>
+     */
+    public Builder clearReportReply() {
+      bitField0_ = (bitField0_ & ~0x00000200);
+      reportReply_ = null;
+      if (reportReplyBuilder_ != null) {
+        reportReplyBuilder_.dispose();
+        reportReplyBuilder_ = null;
+      }
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>optional .modl.v1.PanelReportReply report_reply = 12 [json_name = "reportReply"];</code>
+     */
+    public gg.modl.proto.modl.v1.PanelReportReply.Builder getReportReplyBuilder() {
+      bitField0_ |= 0x00000200;
+      onChanged();
+      return internalGetReportReplyFieldBuilder().getBuilder();
+    }
+    /**
+     * <code>optional .modl.v1.PanelReportReply report_reply = 12 [json_name = "reportReply"];</code>
+     */
+    public gg.modl.proto.modl.v1.PanelReportReplyOrBuilder getReportReplyOrBuilder() {
+      if (reportReplyBuilder_ != null) {
+        return reportReplyBuilder_.getMessageOrBuilder();
+      } else {
+        return reportReply_ == null ?
+            gg.modl.proto.modl.v1.PanelReportReply.getDefaultInstance() : reportReply_;
+      }
+    }
+    /**
+     * <code>optional .modl.v1.PanelReportReply report_reply = 12 [json_name = "reportReply"];</code>
+     */
+    private com.google.protobuf.SingleFieldBuilder<
+        gg.modl.proto.modl.v1.PanelReportReply, gg.modl.proto.modl.v1.PanelReportReply.Builder, gg.modl.proto.modl.v1.PanelReportReplyOrBuilder> 
+        internalGetReportReplyFieldBuilder() {
+      if (reportReplyBuilder_ == null) {
+        reportReplyBuilder_ = new com.google.protobuf.SingleFieldBuilder<
+            gg.modl.proto.modl.v1.PanelReportReply, gg.modl.proto.modl.v1.PanelReportReply.Builder, gg.modl.proto.modl.v1.PanelReportReplyOrBuilder>(
+                getReportReply(),
+                getParentForChildren(),
+                isClean());
+        reportReply_ = null;
+      }
+      return reportReplyBuilder_;
     }
 
     // @@protoc_insertion_point(builder_scope:modl.v1.PanelCreatePunishmentRequest)

@@ -233,6 +233,7 @@ message PublicSettingsResponse {
   reserved "source_code_url";
   PublicTheme theme = 12;
   string custom_css_revision = 13 [json_name = "customCssRevision"];
+  string passkey_rp_id = 14 [json_name = "passkeyRpId"];
 }
 
 message ApiKeyGenerateResponse {
@@ -707,22 +708,10 @@ enum PublicColorScheme {
 }
 
 message PublicTheme {
-  string primary_color = 1 [
-    json_name = "primaryColor",
-    (buf.validate.field).string.pattern = "^(#[0-9a-fA-F]{6})?$"
-  ];
-  string accent_color = 2 [
-    json_name = "accentColor",
-    (buf.validate.field).string.pattern = "^(#[0-9a-fA-F]{6})?$"
-  ];
-  string background_color = 3 [
-    json_name = "backgroundColor",
-    (buf.validate.field).string.pattern = "^(#[0-9a-fA-F]{6})?$"
-  ];
-  string background_image_url = 4 [
-    json_name = "backgroundImageUrl",
-    (buf.validate.field).string.max_len = 2048
-  ];
+  string primary_color = 1 [json_name = "primaryColor"];
+  string accent_color = 2 [json_name = "accentColor"];
+  string background_color = 3 [json_name = "backgroundColor"];
+  string background_image_url = 4 [json_name = "backgroundImageUrl"];
   PublicThemeFont font = 5 [(buf.validate.field).enum = {
     defined_only: true
     not_in: [0]
@@ -771,7 +760,7 @@ message UpdatePublicCustomCssRequest {
     json_name = "expectedVersion",
     (buf.validate.field).int64.gte = 0
   ];
-  string css = 2 [(buf.validate.field).string.max_bytes = 1048576];
+  string css = 2;
 }
 
 enum HomepageFooterLinkKind {
@@ -808,11 +797,7 @@ enum HomepageCardActionType {
 
 message HomepageCardDraft {
   string id = 1 [(buf.validate.field).string.max_len = 36];
-  string title = 2 [(buf.validate.field).string = {
-    min_len: 1
-    max_len: 128
-    pattern: "(?s).*\\S.*"
-  }];
+  string title = 2 [(buf.validate.field).string.max_len = 128];
   string description = 3 [(buf.validate.field).string.max_len = 500];
   string icon = 4 [(buf.validate.field).string.max_len = 128];
   HomepageCardActionType action_type = 5 [
