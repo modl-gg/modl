@@ -11,25 +11,25 @@ public interface StatWipePushEventOrBuilder extends
     com.google.protobuf.MessageOrBuilder {
 
   /**
-   * <code>repeated .modl.v1.SyncPendingStatWipe stat_wipes = 1 [json_name = "statWipes"];</code>
+   * <code>repeated .modl.v1.SyncPendingStatWipe stat_wipes = 1 [json_name = "statWipes", (.buf.validate.field) = { ... }</code>
    */
   java.util.List<gg.modl.proto.modl.v1.SyncPendingStatWipe> 
       getStatWipesList();
   /**
-   * <code>repeated .modl.v1.SyncPendingStatWipe stat_wipes = 1 [json_name = "statWipes"];</code>
+   * <code>repeated .modl.v1.SyncPendingStatWipe stat_wipes = 1 [json_name = "statWipes", (.buf.validate.field) = { ... }</code>
    */
   gg.modl.proto.modl.v1.SyncPendingStatWipe getStatWipes(int index);
   /**
-   * <code>repeated .modl.v1.SyncPendingStatWipe stat_wipes = 1 [json_name = "statWipes"];</code>
+   * <code>repeated .modl.v1.SyncPendingStatWipe stat_wipes = 1 [json_name = "statWipes", (.buf.validate.field) = { ... }</code>
    */
   int getStatWipesCount();
   /**
-   * <code>repeated .modl.v1.SyncPendingStatWipe stat_wipes = 1 [json_name = "statWipes"];</code>
+   * <code>repeated .modl.v1.SyncPendingStatWipe stat_wipes = 1 [json_name = "statWipes", (.buf.validate.field) = { ... }</code>
    */
   java.util.List<? extends gg.modl.proto.modl.v1.SyncPendingStatWipeOrBuilder> 
       getStatWipesOrBuilderList();
   /**
-   * <code>repeated .modl.v1.SyncPendingStatWipe stat_wipes = 1 [json_name = "statWipes"];</code>
+   * <code>repeated .modl.v1.SyncPendingStatWipe stat_wipes = 1 [json_name = "statWipes", (.buf.validate.field) = { ... }</code>
    */
   gg.modl.proto.modl.v1.SyncPendingStatWipeOrBuilder getStatWipesOrBuilder(
       int index);

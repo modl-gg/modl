@@ -84,7 +84,7 @@ const APPLY_SCRIPT = `window.teaser = {
     const frame = scroll ? scroll.parentElement : null;
     if (!scroll || !frame) return;
     const last = children[Math.min(count, children.length) - 1];
-    const bottom = last ? last.offsetTop + last.offsetHeight + element.offsetTop : element.offsetTop;
+    const bottom = last ? last.offsetTop + last.offsetHeight : element.offsetTop;
     const room = frame.clientHeight - 2 * scroll.offsetTop;
     scroll.style.transform = "translateY(" + Math.min(0, room - bottom) + "px)";
   },

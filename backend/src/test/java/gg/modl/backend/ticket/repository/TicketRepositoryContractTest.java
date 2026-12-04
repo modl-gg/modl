@@ -16,6 +16,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import gg.modl.backend.ai.data.AIAnalysisResult;
 import gg.modl.backend.database.ConcurrentUpdateException;
+import gg.modl.backend.database.InClauseChunks;
 import gg.modl.backend.database.ReferenceViolationException;
 import gg.modl.backend.database.ValueTooLongException;
 import gg.modl.backend.support.sql.DialectTarget;
@@ -255,17 +256,28 @@ class TicketRepositoryContractTest {
     }
 
     @SqlContractTest
-    void closeIfUnlockedClosesEachTicketOnce(DialectTarget target) {
+    void theCloseTimeIsSetOnceByTheFirstCloseAndClearedOnReopen(DialectTarget target) {
         try (TicketHarness harness = TicketHarness.start(target, dataDirectory)) {
-            harness.insert(ticket("A-1"), ticket("A-2"), ticket("A-3").status(TicketStatus.CLOSED).locked(true));
-            List<String> ids = List.of("A-3", "A-2", "A-1", "A-404");
+            harness.insert(ticket("SUPPORT-1"));
+            assertNull(closedAt(harness, "SUPPORT-1"));
 
-            assertEquals(2, harness.tickets().closeIfUnlocked(ids, LATER));
-            assertEquals(0, harness.tickets().closeIfUnlocked(ids, LATER));
+            harness.tickets().updateHeader("SUPPORT-1", 0,
+                TicketHeaderPatch.builder().updatedAt(LATER).status(TicketStatus.CLOSED).build());
+            assertEquals(LATER, closedAt(harness, "SUPPORT-1"));
 
-            assertEquals(TicketStatus.CLOSED, harness.stored("A-1").getStatus());
-            assertEquals(1, harness.stored("A-1").getVersion());
-            assertEquals(0, harness.stored("A-3").getVersion());
+            harness.tickets().updateHeader("SUPPORT-1", 1,
+                TicketHeaderPatch.builder().updatedAt(LATER.plusSeconds(60)).subject("renamed").build());
+            harness.tickets().updateHeader("SUPPORT-1", 2,
+                TicketHeaderPatch.builder().updatedAt(LATER.plusSeconds(120)).status(TicketStatus.CLOSED).build());
+            assertEquals(LATER, closedAt(harness, "SUPPORT-1"));
+
+            harness.tickets().updateHeader("SUPPORT-1", 3,
+                TicketHeaderPatch.builder().updatedAt(LATER.plusSeconds(180)).status(TicketStatus.OPEN).build());
+            assertNull(closedAt(harness, "SUPPORT-1"));
+
+            harness.tickets().updateHeader("SUPPORT-1", 4,
+                TicketHeaderPatch.builder().updatedAt(LATER.plusSeconds(240)).status(TicketStatus.CLOSED).build());
+            assertEquals(LATER.plusSeconds(240), closedAt(harness, "SUPPORT-1"));
         }
     }
 
@@ -287,6 +299,42 @@ class TicketRepositoryContractTest {
             harness.tickets().replaceAssignees("A-1", List.of(), LATER);
             assertEquals(List.of(), harness.stored("A-1").getAssignedTo());
             assertEquals(LATER, harness.stored("A-1").getUpdatedAt());
+        }
+    }
+
+    @SqlContractTest
+    void retiredTagsLeaveEveryTicketAndRenamedTagsFollowTheirLabel(DialectTarget target) {
+        try (TicketHarness harness = TicketHarness.start(target, dataDirectory)) {
+            harness.insert(
+                ticket("A-1").tags(List.of("duplicate", "bug", "report")),
+                ticket("A-2").tags(List.of("duplicate", "question")),
+                ticket("A-3").tags(List.of("bug", "issue")),
+                ticket("A-4").tags(List.of("question")));
+
+            harness.tickets().retireTags(Map.of("bug", "issue", "question", "bug"), List.of("duplicate", "x".repeat(200)));
+
+            assertEquals(List.of("issue", "report"), harness.stored("A-1").getTags());
+            assertEquals(List.of("bug"), harness.stored("A-2").getTags());
+            assertEquals(List.of("issue"), harness.stored("A-3").getTags());
+            assertEquals(List.of("bug"), harness.stored("A-4").getTags());
+            assertEquals(Set.of(), found(harness, filter(null, null, List.of(), null, List.of("duplicate"), List.of())));
+            assertEquals(Set.of("A-2", "A-4"), found(harness, filter(null, null, List.of(), null, List.of("bug"), List.of())));
+            assertEquals(NOW, harness.stored("A-1").getUpdatedAt());
+        }
+    }
+
+    @SqlContractTest
+    void aRenamedTagFollowsItsLabelOnMoreTicketsThanOneStatementHolds(DialectTarget target) {
+        try (TicketHarness harness = TicketHarness.start(target, dataDirectory)) {
+            int tickets = InClauseChunks.CHUNK_SIZE + 1;
+            harness.insert(IntStream.rangeClosed(1, tickets)
+                .mapToObj(number -> ticket("B-" + number).tags(List.of("bug")))
+                .toArray(Ticket.TicketBuilder[]::new));
+
+            harness.tickets().retireTags(Map.of("bug", "issue"), List.of());
+
+            assertEquals(tickets, harness.database().dsl().fetchCount(TICKET_TAGS, TICKET_TAGS.TAG.eq("issue")));
+            assertEquals(0, harness.database().dsl().fetchCount(TICKET_TAGS, TICKET_TAGS.TAG.eq("bug")));
         }
     }
 
@@ -318,7 +366,6 @@ class TicketRepositoryContractTest {
 
             assertTrue(harness.tickets().findById(tooLong).isEmpty());
             assertEquals(List.of(), harness.tickets().findListedByIds(List.of(tooLong)));
-            assertEquals(List.of(), harness.tickets().findByTag(tooLong));
             assertEquals(List.of(), harness.tickets().findByPlayer(tooLong));
             assertEquals(List.of(), harness.tickets().findRecentAssignedWithReplies(tooLong, 10));
             assertEquals(0, harness.tickets().search(filter(null, null, List.of(), null, List.of(tooLong), List.of()),
@@ -475,7 +522,6 @@ class TicketRepositoryContractTest {
             assertEquals(List.of("A-2"), ids(harness.tickets().findPlayerTicketsWithReplayUrl(CREATOR, 10)));
             harness.insert(ticket("A-6").reportedPlayerUuid(CREATOR).created(LATER.plusSeconds(1)).replayUrl(""));
             assertEquals(List.of("A-2"), ids(harness.tickets().findPlayerTicketsWithReplayUrl(CREATOR, 1)));
-            assertEquals(List.of("A-1"), ids(harness.tickets().findByTag("x")));
         }
     }
 
@@ -490,12 +536,41 @@ class TicketRepositoryContractTest {
                 ticket("CHAT-1").type(TicketCategory.CHAT).created(LATER));
 
             assertEquals(List.of("BUG-1", "SUPPORT-1"), listedIds(harness.tickets().findMinecraftTickets(null, null, 50)));
-            assertEquals(List.of("SUPPORT-1"), listedIds(harness.tickets().findMinecraftTickets("open", null, 50)));
-            assertEquals(List.of("STAFF-1"), listedIds(harness.tickets().findMinecraftTickets("all", "staff", 50)));
-            assertEquals(List.of("CHAT-1", "PLAYER-1"), listedIds(harness.tickets().findReports("open", null, 50, true)));
-            assertEquals(List.of("PLAYER-1", "CHAT-1"), listedIds(harness.tickets().findReports("all", null, 50, false)));
-            assertEquals(List.of("PLAYER-1"), listedIds(harness.tickets().findReports(null, REPORTED, 50, true)));
-            assertEquals(List.of("CHAT-1"), listedIds(harness.tickets().findReports(null, null, 1, true)));
+            assertEquals(List.of("SUPPORT-1"), listedIds(harness.tickets().findMinecraftTickets(TicketStatus.OPEN, null, 50)));
+            assertEquals(List.of("STAFF-1"), listedIds(harness.tickets().findMinecraftTickets(null, "staff", 50)));
+            assertEquals(List.of("CHAT-1", "PLAYER-1"), listedIds(harness.tickets().findReports(TicketStatus.OPEN, null, 50)));
+            assertEquals(List.of("CHAT-1", "PLAYER-1"), listedIds(harness.tickets().findReports(null, null, 50)));
+            assertEquals(List.of("PLAYER-1"), listedIds(harness.tickets().findReports(null, REPORTED, 50)));
+            assertEquals(List.of("CHAT-1"), listedIds(harness.tickets().findReports(null, null, 1)));
+        }
+    }
+
+    @SqlContractTest
+    void aPlayersReportListKeepsTheNewestReportsWhenItIsLimited(DialectTarget target) {
+        try (TicketHarness harness = TicketHarness.start(target, dataDirectory)) {
+            harness.insert(
+                ticket("PLAYER-1").type(TicketCategory.PLAYER).reportedPlayerUuid(REPORTED).created(NOW),
+                ticket("PLAYER-2").type(TicketCategory.PLAYER).reportedPlayerUuid(REPORTED).created(LATER),
+                ticket("PLAYER-3").type(TicketCategory.PLAYER).reportedPlayerUuid(REPORTED).created(LATER.plusSeconds(1)));
+
+            assertEquals(List.of("PLAYER-3", "PLAYER-2"), listedIds(harness.tickets().findReports(null, REPORTED, 2)));
+        }
+    }
+
+    @SqlContractTest
+    void minecraftListsLeaveOutDraftsUnlessDraftsAreRequested(DialectTarget target) {
+        try (TicketHarness harness = TicketHarness.start(target, dataDirectory)) {
+            harness.insert(
+                ticket("SUPPORT-1"),
+                ticket("SUPPORT-2").status(TicketStatus.UNFINISHED).created(LATER),
+                ticket("PLAYER-1").type(TicketCategory.PLAYER).reportedPlayerUuid(REPORTED),
+                ticket("PLAYER-2").type(TicketCategory.PLAYER).reportedPlayerUuid(REPORTED)
+                    .status(TicketStatus.UNFINISHED).created(LATER));
+
+            assertEquals(List.of("SUPPORT-1"), listedIds(harness.tickets().findMinecraftTickets(null, null, 1)));
+            assertEquals(List.of("SUPPORT-2"), listedIds(harness.tickets().findMinecraftTickets(TicketStatus.UNFINISHED, null, 50)));
+            assertEquals(List.of("PLAYER-1"), listedIds(harness.tickets().findReports(null, REPORTED, 50)));
+            assertEquals(List.of("PLAYER-2"), listedIds(harness.tickets().findReports(TicketStatus.UNFINISHED, REPORTED, 50)));
         }
     }
 
@@ -509,7 +584,8 @@ class TicketRepositoryContractTest {
                 ticket("A-4").created(LATER).updatedAt(LATER).replies(List.of(reply("r4").build())),
                 ticket("A-5").created(NOW.minusSeconds(1)));
 
-            assertEquals(List.of("A-1", "A-2", "A-4"), ids(harness.tickets().findCreatedAfterExcludingUnfinished(NOW, 20)));
+            assertEquals(List.of("A-4", "A-2", "A-1"), ids(harness.tickets().findNewestCreatedSince(NOW, 20)));
+            assertEquals(List.of("A-4", "A-2"), ids(harness.tickets().findNewestCreatedSince(NOW, 2)));
             assertEquals(List.of("A-4", "A-1"),
                 summaryIds(harness.tickets().findRecentActiveWithRepliesByIds(List.of("A-1", "A-2", "A-3", "A-4"), 10)));
             assertEquals(List.of("A-1"), summaryIds(harness.tickets().findRecentAssignedWithReplies("amy", 10)));
@@ -528,7 +604,7 @@ class TicketRepositoryContractTest {
                     reply("only").content("spam").build())),
                 ticket("PLAYER-3").type(TicketCategory.PLAYER).created(LATER.plusSeconds(1)));
 
-            Map<String, ListedTicket> listed = harness.tickets().findReports(null, null, 50, true).stream()
+            Map<String, ListedTicket> listed = harness.tickets().findReports(null, null, 50).stream()
                 .collect(Collectors.toMap(ticket -> ticket.ticket().getId(), Function.identity()));
 
             assertEquals(new ThreadDigest(2, true, listed.get("PLAYER-1").thread().firstVisibleReply()), listed.get("PLAYER-1").thread());
@@ -570,9 +646,11 @@ class TicketRepositoryContractTest {
 
             harness.database().unitOfWork().write(() -> harness.tickets().appendReply("A-1", reply, NOW));
 
-            assertEquals(harness.tickets().findThreadSize("A-1").orElseThrow().playerCharacters(),
-                harness.tickets().storedCharacters(reply));
-            assertEquals(1, harness.tickets().findThreadSize("A-1").orElseThrow().replies());
+            ThreadSize thread = harness.database().unitOfWork().write(() -> harness.tickets().lockThreadSize("A-1").orElseThrow());
+            assertEquals(thread.playerCharacters(), harness.tickets().storedCharacters(reply));
+            assertEquals(1, thread.replies());
+            assertTrue(harness.database().unitOfWork().write(() -> harness.tickets().lockThreadSize("x".repeat(600))).isEmpty());
+            assertTrue(harness.database().unitOfWork().write(() -> harness.tickets().lockThreadSize("A-404")).isEmpty());
         }
     }
 
@@ -644,5 +722,9 @@ class TicketRepositoryContractTest {
 
     private static int replyCount(TicketHarness harness, String id) {
         return harness.database().dsl().fetchSingle(TICKETS, TICKETS.ID.eq(id)).getReplyCount();
+    }
+
+    private static Instant closedAt(TicketHarness harness, String id) {
+        return harness.database().dsl().fetchSingle(TICKETS, TICKETS.ID.eq(id)).getClosedAt();
     }
 }

@@ -9,6 +9,7 @@ import gg.modl.update.ReleaseVerificationException.Reason;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.security.KeyPairGenerator;
 import java.util.Arrays;
 import java.util.Base64;
 import java.util.Map;
@@ -48,6 +49,23 @@ class SignedReleaseTest {
         TestReleases other = new TestReleases();
 
         assertReason(Reason.INVALID_SIGNATURE, signer.envelope(TestReleases.manifest("3.0.1")), other.keys());
+    }
+
+    @Test
+    void namesAReleaseKeyThatIsNotEd25519() throws Exception {
+        KeyPairGenerator rsa = KeyPairGenerator.getInstance("RSA");
+        rsa.initialize(2048);
+        byte[] rsaKey = rsa.generateKeyPair().getPublic().getEncoded();
+        ReleaseKeys keys = ReleaseKeys.parse(Base64.getEncoder().encodeToString(rsaKey));
+        TestReleases signer = new TestReleases();
+        byte[] payload = JSON.write(TestReleases.manifest("3.0.1"));
+        byte[] envelope = TestReleases.envelope(payload, signer.sign(payload), ReleaseKeys.keyId(rsaKey), 1);
+
+        ReleaseVerificationException failure = assertThrows(ReleaseVerificationException.class,
+            () -> SignedRelease.verify(envelope, keys, JSON));
+
+        assertEquals(Reason.INVALID_SIGNATURE, failure.reason());
+        assertEquals("The release key is not an Ed25519 public key", failure.getMessage());
     }
 
     @Test
@@ -107,7 +125,7 @@ class SignedReleaseTest {
 
     private static String firstLine(TestReleases releases) {
         ReleaseKeys keys = releases.keys();
-        return Base64.getEncoder().encodeToString(keys.publicKey(keys.sortedKeyIds().get(0)));
+        return Base64.getEncoder().encodeToString(keys.publicKey(keys.keyIds().iterator().next()));
     }
 
     private static void assertReason(Reason expected, byte[] envelope, ReleaseKeys keys) {

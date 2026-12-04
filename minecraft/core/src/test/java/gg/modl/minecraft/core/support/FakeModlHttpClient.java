@@ -30,6 +30,7 @@ import gg.modl.minecraft.api.http.request.PlayerLookupRequest;
 import gg.modl.minecraft.api.http.request.PlayerNameRequest;
 import gg.modl.minecraft.api.http.request.PunishmentAcknowledgeRequest;
 import gg.modl.minecraft.api.http.request.PunishmentCreateRequest;
+import gg.modl.minecraft.api.http.request.RolePermissionChange;
 import gg.modl.minecraft.api.http.request.StatWipeAcknowledgeRequest;
 import gg.modl.minecraft.api.http.request.SyncRequest;
 import gg.modl.minecraft.api.http.request.TogglePunishmentOptionRequest;
@@ -148,7 +149,7 @@ public class FakeModlHttpClient implements ModlHttpClient {
     }
 
     @Override
-    public CompletableFuture<Void> updatePlayerServer(String minecraftUuid, String serverName, String serverInstanceId) {
+    public CompletableFuture<Void> updatePlayerServer(String minecraftUuid, String serverName) {
         throw notStubbed("updatePlayerServer");
     }
 
@@ -295,12 +296,12 @@ public class FakeModlHttpClient implements ModlHttpClient {
     }
 
     @Override
-    public CompletableFuture<Void> reportStaffDisconnect(String minecraftUuid, long sessionDurationMs) {
+    public CompletableFuture<Void> reportStaffDisconnect(String minecraftUuid) {
         throw notStubbed("reportStaffDisconnect");
     }
 
     @Override
-    public CompletableFuture<Void> updateStaffRole(String staffId, String roleName, String actingStaffId) {
+    public CompletableFuture<Void> updateStaffRole(String staffId, String roleName, String issuerId) {
         throw notStubbed("updateStaffRole");
     }
 
@@ -310,7 +311,7 @@ public class FakeModlHttpClient implements ModlHttpClient {
     }
 
     @Override
-    public CompletableFuture<Void> updateRolePermissions(String roleId, List<String> permissions, String actingStaffId) {
+    public CompletableFuture<Void> updateRolePermissions(String roleId, RolePermissionChange change, String issuerId) {
         throw notStubbed("updateRolePermissions");
     }
 

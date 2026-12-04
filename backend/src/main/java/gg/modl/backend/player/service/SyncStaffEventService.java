@@ -14,11 +14,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 @Service
-@Slf4j
 @RequiredArgsConstructor
 public class SyncStaffEventService {
     private static final int TICKET_EVENT_LIMIT = 20;
@@ -43,34 +41,24 @@ public class SyncStaffEventService {
     }
 
     private void collectTicketNotifications(Instant lastSync, List<Map<String, Object>> notifications) {
-        try {
-            List<Ticket> recentTickets = ticketRepository.findCreatedAfterExcludingUnfinished(lastSync, TICKET_EVENT_LIMIT);
-            Map<String, TicketReply> firstReplies = ticketRepository.firstReplies(
-                recentTickets.stream().map(Ticket::getId).toList());
-            for (Ticket ticket : recentTickets) {
-                staffNotices.ticketCreated(ticket, firstReplies.get(ticket.getId())).ifPresent(notifications::add);
-            }
-        } catch (RuntimeException e) {
-            log.warn("Failed to collect ticket notifications during sync", e);
+        List<Ticket> recentTickets = ticketRepository.findNewestCreatedSince(lastSync, TICKET_EVENT_LIMIT).reversed();
+        Map<String, TicketReply> firstReplies = ticketRepository.firstReplies(
+            recentTickets.stream().map(Ticket::getId).toList());
+        for (Ticket ticket : recentTickets) {
+            staffNotices.ticketCreated(ticket, firstReplies.get(ticket.getId())).ifPresent(notifications::add);
         }
     }
 
     private void collectPunishmentNotifications(Server server, Instant lastSync, PunishmentTypeLookup types,
                                                 List<Map<String, Object>> notifications) {
-        try {
-            List<PunishmentRecord> issued = punishmentRepository.findRecent(lastSync, PUNISHMENT_EVENT_LIMIT).stream()
-                .filter(found -> found.punishment().getIssued().isAfter(lastSync))
-                .toList();
-            if (issued.isEmpty()) {
-                return;
-            }
-            Map<String, String> resolvedIssuers = issuerNameResolver.resolveForPunishments(server,
-                issued.stream().map(PunishmentRecord::punishment).toList());
-            for (PunishmentRecord found : issued) {
-                notifications.add(staffNotices.punishmentIssued(found, types, resolvedIssuers));
-            }
-        } catch (RuntimeException e) {
-            log.warn("Failed to collect punishment notifications during sync", e);
+        List<PunishmentRecord> issued = punishmentRepository.findRecent(lastSync, PUNISHMENT_EVENT_LIMIT).reversed();
+        if (issued.isEmpty()) {
+            return;
+        }
+        Map<String, String> resolvedIssuers = issuerNameResolver.resolveForPunishments(server,
+            issued.stream().map(PunishmentRecord::punishment).toList());
+        for (PunishmentRecord found : issued) {
+            notifications.add(staffNotices.punishmentIssued(found, types, resolvedIssuers));
         }
     }
 
@@ -80,7 +68,7 @@ public class SyncStaffEventService {
         for (SyncPunishmentEntry modified : recentlyModifiedPunishments) {
             for (SimplePunishmentView.Modification modification : modified.punishment().modifications()) {
                 Long at = modification.timestamp();
-                if (PunishmentModificationType.isPardon(modification.type()) && at != null && at > since) {
+                if (PunishmentModificationType.isPardon(modification.type()) && at != null && at >= since) {
                     notifications.add(staffNotices.punishmentPardoned(modified, modification));
                 }
             }

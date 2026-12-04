@@ -3,7 +3,9 @@ package gg.modl.minecraft.core.network;
 import gg.modl.minecraft.core.command.ConfiguredCommandAliases;
 import org.junit.jupiter.api.Test;
 
+import java.util.Arrays;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
 import java.util.Optional;
 
@@ -40,6 +42,11 @@ class CommandRootRegistryTest {
         assertFalse(registry.isEnabled("vanish"));
         assertFalse(registry.isEnabled("kick"));
         assertFalse(registry.rootKeyOf("vanish").isPresent());
+    }
+
+    @Test
+    void listsEveryEnabledAliasOfEveryRegisteredRoot() {
+        assertEquals(new HashSet<>(Arrays.asList("ban", "tempban", "freeze", "ss")), registry.aliases());
     }
 
     @Test

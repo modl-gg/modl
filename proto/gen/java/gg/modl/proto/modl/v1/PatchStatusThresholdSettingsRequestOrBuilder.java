@@ -17,17 +17,17 @@ public interface PatchStatusThresholdSettingsRequestOrBuilder extends
   long getExpectedVersion();
 
   /**
-   * <code>.modl.v1.OffenderThresholdSettings settings = 2 [json_name = "settings"];</code>
+   * <code>.modl.v1.OffenderThresholdSettings settings = 2 [json_name = "settings", (.buf.validate.field) = { ... }</code>
    * @return Whether the settings field is set.
    */
   boolean hasSettings();
   /**
-   * <code>.modl.v1.OffenderThresholdSettings settings = 2 [json_name = "settings"];</code>
+   * <code>.modl.v1.OffenderThresholdSettings settings = 2 [json_name = "settings", (.buf.validate.field) = { ... }</code>
    * @return The settings.
    */
   gg.modl.proto.modl.v1.OffenderThresholdSettings getSettings();
   /**
-   * <code>.modl.v1.OffenderThresholdSettings settings = 2 [json_name = "settings"];</code>
+   * <code>.modl.v1.OffenderThresholdSettings settings = 2 [json_name = "settings", (.buf.validate.field) = { ... }</code>
    */
   gg.modl.proto.modl.v1.OffenderThresholdSettingsOrBuilder getSettingsOrBuilder();
 }

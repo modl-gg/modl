@@ -46,7 +46,7 @@ class PunishmentTypeServiceTest {
     @Test
     void aDeletedTypeKeepsItsNameAndAppealabilityButNotItsDefinition() {
         PunishmentTypeEditor editor =
-            new PunishmentTypeEditor(catalog, kit.timestamps(), kit.unitOfWork());
+            new PunishmentTypeEditor(catalog, kit.timestamps(), kit.unitOfWork(), mock(AIModerationSettingsService.class));
         PunishmentType created = editor.createPunishmentType(kit.server(), PunishmentType.builder()
             .name("Griefing").category("Gameplay").appealable(true).customPoints(4).build());
         assertThat(service.getPointsForPunishment(kit.server(), created.getOrdinal(), "regular")).isEqualTo(4);

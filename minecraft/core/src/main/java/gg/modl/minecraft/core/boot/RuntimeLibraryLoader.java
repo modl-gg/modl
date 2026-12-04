@@ -72,7 +72,8 @@ public final class RuntimeLibraryLoader implements DriverLibraries {
                 .artifactId(record.getArtifactId())
                 .version(record.getVersion())
                 .classifier(record.getClassifier())
-                .checksumFromBase64(record.getChecksum());
+                .checksumFromBase64(record.getChecksum())
+                .size(record.getSize());
     }
 
     private Library load(LibraryRecord record) {

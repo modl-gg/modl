@@ -1,18 +1,14 @@
 import { useState } from 'react';
 import { useAuth } from '@/hooks/use-auth';
 
-export function usePasskeySignIn(onSignedIn: () => void) {
-  const { checkPasskeyOptions, loginWithPasskey, loginWithDiscoverablePasskey } = useAuth();
+export function usePasskeySignIn(onSignedIn: () => void, secondFactorChallenge?: string) {
+  const { loginWithPasskey } = useAuth();
   const [pending, setPending] = useState(false);
 
-  const signIn = async (email: string): Promise<void> => {
+  const signIn = async (): Promise<void> => {
     setPending(true);
     try {
-      const offered = email === '' ? null : await checkPasskeyOptions(email);
-      const signedIn = offered?.hasPasskeys
-        ? await loginWithPasskey(offered.challengeId, offered.options)
-        : await loginWithDiscoverablePasskey();
-      if (signedIn) onSignedIn();
+      if (await loginWithPasskey(secondFactorChallenge)) onSignedIn();
     } finally {
       setPending(false);
     }

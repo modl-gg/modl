@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { isFeedbackShown } from '../lib/http-error.ts';
 
 export type CheckOutcome<Result> = { kind: 'result'; result: Result } | { kind: 'error'; error: unknown };
 
@@ -13,6 +14,10 @@ export interface CheckOutcomeState<Result> {
   carry: (from: string, to: string) => void;
 }
 
+export function failedCheckOutcome<Result>(error: unknown): CheckOutcome<Result> | null {
+  return isFeedbackShown(error) ? null : { kind: 'error', error };
+}
+
 export function useCheckOutcome<Result>(source: string): CheckOutcomeState<Result> {
   const [checked, setChecked] = useState<CheckedSource<Result> | null>(null);
 
@@ -22,7 +27,8 @@ export function useCheckOutcome<Result>(source: string): CheckOutcomeState<Resul
     try {
       setChecked({ source: started, outcome: { kind: 'result', result: await execute() } });
     } catch (error) {
-      setChecked({ source: started, outcome: { kind: 'error', error } });
+      const outcome = failedCheckOutcome<Result>(error);
+      setChecked(outcome === null ? null : { source: started, outcome });
     }
   };
 

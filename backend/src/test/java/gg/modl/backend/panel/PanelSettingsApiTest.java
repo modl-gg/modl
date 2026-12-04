@@ -83,7 +83,7 @@ class PanelSettingsApiTest {
         var response = api.panelPost("/v1/panel/settings/api-keys/panel/generate", Map.of());
 
         JsonHelper.assertStatus(response, 409);
-        assertEquals("CONFLICT", JsonHelper.parseObject(response.body()).get("code").getAsString());
+        assertEquals("API_KEY_MANAGED_BY_CONFIG", JsonHelper.parseObject(response.body()).get("code").getAsString());
     }
 
     // -- AI Moderation --

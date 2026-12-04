@@ -16,7 +16,7 @@ import gg.modl.backend.auth.password.AccountPasswords;
 import gg.modl.backend.auth.repository.StaffCredentialRepository;
 import gg.modl.backend.auth.settings.SignInSettingsStub;
 import gg.modl.backend.auth.AccountOffboarding;
-import gg.modl.backend.auth.ImmediateUnitOfWork;
+import gg.modl.backend.support.ImmediateUnitOfWork;
 import gg.modl.backend.email.EmailCapability;
 import gg.modl.backend.email.EmailService;
 import gg.modl.backend.infrastructure.exception.ConflictException;
@@ -69,6 +69,7 @@ class InvitationServiceAcceptTest {
         mock(AccountOffboarding.class),
         generalSettingsService,
         staffChanges,
+        panelActionAuditor,
         new ImmediateUnitOfWork(),
         Clock.fixed(NOW, ZoneOffset.UTC)
     );

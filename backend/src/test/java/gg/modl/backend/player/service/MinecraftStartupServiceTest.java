@@ -3,6 +3,7 @@ package gg.modl.backend.player.service;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertIterableEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -87,6 +88,21 @@ class MinecraftStartupServiceTest {
     }
 
     @Test
+    void aServerKeyLearnsTheNameTheNetworkKnowsItBy() {
+        Map<String, Object> response = service(properties(true)).handleStartup(MEMBER_KEY, MEMBER_REPORT);
+
+        assertEquals("lobby", response.get("serverKeyName"));
+    }
+
+    @Test
+    void theInstanceKeyCarriesNoNetworkName() {
+        Map<String, Object> response = service(properties(true)).handleStartup(MinecraftCredential.instanceKey(), REPORT);
+
+        assertTrue(response.containsKey("serverKeyName"));
+        assertNull(response.get("serverKeyName"));
+    }
+
+    @Test
     void aBehindProxyKeyCannotStartACore() {
         ForbiddenException refused = assertThrows(ForbiddenException.class,
             () -> service(properties(true)).handleStartup(MEMBER_KEY, REPORT));
@@ -117,7 +133,7 @@ class MinecraftStartupServiceTest {
         PublicUrls publicUrls = mock(PublicUrls.class);
         when(publicUrls.panel()).thenReturn("https://panel.example.com");
         LatestRelease latestRelease = mock(LatestRelease.class);
-        when(latestRelease.pluginNotice()).thenReturn(Optional.of(new PluginReleaseNotice("3.1.0", RELEASE_PAGE)));
+        when(latestRelease.pluginNotice("3.0.0")).thenReturn(Optional.of(new PluginReleaseNotice("3.1.0", RELEASE_PAGE)));
         return new MinecraftStartupService(publicUrls, realtimeProperties, registry,
             ReleaseBuild.of(ReleaseVersion.parse("3.0.2"), ReleaseVersion.parse("3.0.0")), latestRelease, Clock.systemUTC());
     }

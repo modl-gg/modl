@@ -49,7 +49,7 @@ class ViolationTrackerTest {
         records.put(playerUuid, expiredRecords);
 
         Thread addViolation = new Thread(
-                () -> tracker.addViolation(playerUuid, DetectionSource.GRIM, "Speed", "fresh"),
+                () -> tracker.addViolation(playerUuid, DetectionSource.named("GrimAC"), "Speed", "fresh"),
                 "add-violation");
 
         addViolation.start();
@@ -72,7 +72,7 @@ class ViolationTrackerTest {
     }
 
     private static ViolationRecord expiredViolation() {
-        return new ViolationRecord(DetectionSource.GRIM, "Speed", "expired", 0L);
+        return new ViolationRecord(DetectionSource.named("GrimAC"), "Speed", "expired", 0L);
     }
 
     @SuppressWarnings("unchecked")

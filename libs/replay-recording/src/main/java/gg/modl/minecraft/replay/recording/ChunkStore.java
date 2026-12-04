@@ -116,7 +116,7 @@ final class ChunkStore {
 
     long shedFarthest(int segment, int chunkX, int chunkZ, int keepRadiusChunks, long bytesToFree) {
         if (bytesToFree <= 0 || chunks.isEmpty()) return 0;
-        long keep = keepRadiusChunks < 0 ? -1 : (long) keepRadiusChunks * keepRadiusChunks;
+        long keep = keepRadiusChunks < 0 ? -1 : keepRadiusChunks;
         List<Long> candidates = new ArrayList<>();
         for (Long key : chunks.keySet()) {
             if (distance(key, segment, chunkX, chunkZ) > keep) candidates.add(key);
@@ -134,9 +134,7 @@ final class ChunkStore {
 
     private static long distance(long key, int segment, int chunkX, int chunkZ) {
         if (BlockPositions.chunkSegment(key) != segment) return Long.MAX_VALUE;
-        long dx = BlockPositions.chunkX(key) - (long) chunkX;
-        long dz = BlockPositions.chunkZ(key) - (long) chunkZ;
-        return dx * dx + dz * dz;
+        return BlockPositions.chunkDistance(key, chunkX, chunkZ);
     }
 
     Map<Long, StoredChunk> snapshot(Set<Object> pinned) {

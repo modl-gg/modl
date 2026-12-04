@@ -9,6 +9,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import gg.modl.backend.database.StaleClientVersionException;
+import gg.modl.backend.infrastructure.filter.RequestBodyTooLargeException;
 import gg.modl.backend.infrastructure.proto.ProtoBinaryHttpMessageConverter;
 import gg.modl.backend.infrastructure.proto.ProtoJsonHttpMessageConverter;
 import gg.modl.backend.infrastructure.proto.ProtoValidationAdvice;
@@ -16,22 +17,28 @@ import gg.modl.backend.infrastructure.proto.ProtobufErrorResponseWriter;
 import gg.modl.backend.infrastructure.proto.ProtobufMediaTypes;
 import gg.modl.backend.infrastructure.rest.RESTMappingV3;
 import gg.modl.backend.support.ApplicationJson;
+import gg.modl.backend.ticket.service.RecordAccessRequiredException;
 import gg.modl.proto.modl.v1.ApiError;
-import gg.modl.proto.modl.v1.CreatePlayerRequest;
 import gg.modl.proto.modl.v1.FieldViolation;
+import gg.modl.proto.modl.v1.PlayerLoginRequest;
 import gg.modl.proto.modl.v1.SimpleResponse;
+import gg.modl.proto.modl.v1.TicketVerificationRequiredResponse;
 import jakarta.servlet.RequestDispatcher;
 import jakarta.validation.ConstraintViolationException;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import java.io.IOException;
 import java.time.Duration;
+import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.http.converter.json.JacksonJsonHttpMessageConverter;
+import org.springframework.mock.http.MockHttpInputMessage;
 import org.springframework.stereotype.Controller;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.test.web.servlet.MockMvc;
@@ -111,12 +118,12 @@ class GlobalExceptionHandlerProtoTest {
 
     @Test
     void v3ProtoValidationFailureReturnsBinaryApiErrorWithFieldViolations() throws Exception {
-        CreatePlayerRequest invalidRequest = CreatePlayerRequest.newBuilder()
+        PlayerLoginRequest invalidRequest = PlayerLoginRequest.newBuilder()
             .setMinecraftUuid("not-a-uuid")
             .setUsername("invalid name")
             .build();
 
-        MvcResult result = mockMvc.perform(post(RESTMappingV3.PREFIX_MINECRAFT + "/create-player")
+        MvcResult result = mockMvc.perform(post(RESTMappingV3.PREFIX_MINECRAFT + "/player-login")
                 .contentType(ProtobufMediaTypes.APPLICATION_X_PROTOBUF)
                 .accept(ProtobufMediaTypes.APPLICATION_X_PROTOBUF)
                 .content(invalidRequest.toByteArray()))
@@ -195,6 +202,57 @@ class GlobalExceptionHandlerProtoTest {
     }
 
     @Test
+    void v3BodyCutOffAtTheCapReturnsBinaryPayloadTooLarge() {
+        MockHttpServletRequest request = new MockHttpServletRequest("POST", RESTMappingV3.PREFIX_MINECRAFT + "/echo");
+        request.addHeader("Accept", ProtobufMediaTypes.APPLICATION_X_PROTOBUF_VALUE);
+
+        ResponseEntity<?> response = new GlobalExceptionHandler(new ProtobufErrorResponseWriter())
+            .handleNotReadable(oversizedBodyFailure(), request);
+
+        assertEquals(413, response.getStatusCode().value());
+        assertEquals(ProtobufMediaTypes.APPLICATION_X_PROTOBUF, response.getHeaders().getContentType());
+        ApiError error = (ApiError) response.getBody();
+        assertEquals(413, error.getStatusCode());
+        assertEquals(RequestBodyTooLargeException.CODE, error.getCode());
+        assertEquals(RequestBodyTooLargeException.MESSAGE, error.getMessage());
+    }
+
+    @Test
+    void v1BodyCutOffAtTheCapReturnsJsonPayloadTooLarge() {
+        MockHttpServletRequest request = new MockHttpServletRequest("POST", "/v1/panel/settings/ticket-forms");
+        request.addHeader("Accept", MediaType.APPLICATION_JSON_VALUE);
+        GlobalExceptionHandler handler = new GlobalExceptionHandler(new ProtobufErrorResponseWriter());
+
+        for (ResponseEntity<?> response : List.of(
+            handler.handleNotReadable(oversizedBodyFailure(), request),
+            handler.handleBodyTooLarge(new RequestBodyTooLargeException(), request))) {
+            assertEquals(413, response.getStatusCode().value());
+            ErrorResponseDTO error = (ErrorResponseDTO) response.getBody();
+            assertEquals(413, error.status());
+            assertEquals(RequestBodyTooLargeException.CODE, error.code());
+            assertEquals(RequestBodyTooLargeException.MESSAGE, error.message());
+        }
+    }
+
+    @Test
+    void anUnreadableBodyWithinTheCapStaysAnInvalidArgument() {
+        MockHttpServletRequest request = new MockHttpServletRequest("POST", "/v1/panel/settings/ticket-forms");
+        request.addHeader("Accept", MediaType.APPLICATION_JSON_VALUE);
+
+        ResponseEntity<?> response = new GlobalExceptionHandler(new ProtobufErrorResponseWriter()).handleNotReadable(
+            new HttpMessageNotReadableException("bad", new IOException("broken"), new MockHttpInputMessage(new byte[0])),
+            request);
+
+        assertEquals(400, response.getStatusCode().value());
+        assertEquals("INVALID_ARGUMENT", ((ErrorResponseDTO) response.getBody()).code());
+    }
+
+    private static HttpMessageNotReadableException oversizedBodyFailure() {
+        return new HttpMessageNotReadableException("I/O error while reading input message",
+            new RequestBodyTooLargeException(), new MockHttpInputMessage(new byte[0]));
+    }
+
+    @Test
     void v3QueryParamTypeMismatchReturnsBinaryApiError() throws Exception {
         MvcResult result = mockMvc.perform(get(RESTMappingV3.PREFIX_MINECRAFT + "/validated-hours")
                 .queryParam("hours", "abc")
@@ -256,11 +314,73 @@ class GlobalExceptionHandlerProtoTest {
         ResponseEntity<?> response = new CustomErrorController(new ProtobufErrorResponseWriter()).handleError(request);
 
         assertEquals(401, response.getStatusCode().value());
-        assertNull(response.getHeaders().getContentType());
+        assertEquals(MediaType.APPLICATION_JSON, response.getHeaders().getContentType());
         assertTrue(response.getBody() instanceof ErrorResponseDTO);
         ErrorResponseDTO error = (ErrorResponseDTO) response.getBody();
         assertEquals(401, error.status());
         assertEquals("Unauthorized", error.error());
+    }
+
+    @Test
+    void anUnservableAcceptHeaderAnswersNotAcceptableWithAJsonErrorBody() throws Exception {
+        MvcResult result = mockMvc.perform(get("/v1/public/settings-like").accept(MediaType.IMAGE_PNG))
+            .andExpect(status().isNotAcceptable())
+            .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+            .andReturn();
+
+        ErrorResponseDTO error = ApplicationJson.MAPPER.readValue(result.getResponse().getContentAsByteArray(), ErrorResponseDTO.class);
+        assertEquals(406, error.status());
+        assertEquals("NOT_ACCEPTABLE", error.code());
+    }
+
+    @Test
+    void anApplicationErrorIsWrittenAsJsonWhateverTheClientAccepts() throws Exception {
+        MvcResult result = mockMvc.perform(get("/v1/public/coded-conflict").accept(MediaType.IMAGE_PNG))
+            .andExpect(status().isConflict())
+            .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+            .andReturn();
+
+        ErrorResponseDTO error = ApplicationJson.MAPPER.readValue(result.getResponse().getContentAsByteArray(), ErrorResponseDTO.class);
+        assertEquals("SETUP_CODE_STILL_VALID", error.code());
+    }
+
+    @Test
+    void aRetryAfterErrorIsWrittenAsJsonWhateverTheClientAccepts() throws Exception {
+        MvcResult result = mockMvc.perform(get("/v1/public/cooldown").accept(MediaType.IMAGE_PNG))
+            .andExpect(status().isTooManyRequests())
+            .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+            .andReturn();
+
+        assertEquals("91", result.getResponse().getHeader("Retry-After"));
+        ErrorResponseDTO error = ApplicationJson.MAPPER.readValue(result.getResponse().getContentAsByteArray(), ErrorResponseDTO.class);
+        assertEquals("SETUP_CODE_COOLDOWN", error.code());
+    }
+
+    @Test
+    void theErrorDispatchFixesTheJsonContentType() {
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/error");
+        request.addHeader("Accept", MediaType.IMAGE_PNG_VALUE);
+        request.setAttribute(RequestDispatcher.ERROR_STATUS_CODE, 404);
+        request.setAttribute(RequestDispatcher.ERROR_REQUEST_URI, "/v1/public/missing");
+
+        ResponseEntity<?> response = new CustomErrorController(new ProtobufErrorResponseWriter()).handleError(request);
+
+        assertEquals(404, response.getStatusCode().value());
+        assertEquals(MediaType.APPLICATION_JSON, response.getHeaders().getContentType());
+        assertEquals("NOT_FOUND", ((ErrorResponseDTO) response.getBody()).code());
+    }
+
+    @Test
+    void aRecordAccessChallengeFixesItsContentType() {
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/v1/public/tickets/T-1");
+        request.addHeader("Accept", MediaType.IMAGE_PNG_VALUE);
+
+        ResponseEntity<?> response = new GlobalExceptionHandler(new ProtobufErrorResponseWriter())
+            .handleRecordAccessRequired(new RecordAccessRequiredException("T-1", null, "Verify"), request);
+
+        assertEquals(403, response.getStatusCode().value());
+        assertEquals(MediaType.APPLICATION_JSON, response.getHeaders().getContentType());
+        assertTrue(response.getBody() instanceof TicketVerificationRequiredResponse);
     }
 
     @Test
@@ -339,6 +459,12 @@ class GlobalExceptionHandlerProtoTest {
     @Controller
     @Validated
     static class ProtoTestController {
+        @GetMapping("/v1/public/settings-like")
+        @ResponseBody
+        SimpleResponse settingsLike() {
+            return SimpleResponse.newBuilder().setSuccess(true).build();
+        }
+
         @GetMapping("/v1/public/coded-conflict")
         @ResponseBody
         SimpleResponse codedConflict() {
@@ -362,12 +488,12 @@ class GlobalExceptionHandlerProtoTest {
         }
 
         @PostMapping(
-            value = RESTMappingV3.PREFIX_MINECRAFT + "/create-player",
+            value = RESTMappingV3.PREFIX_MINECRAFT + "/player-login",
             consumes = "application/x-protobuf",
             produces = "application/x-protobuf"
         )
         @ResponseBody
-        SimpleResponse createPlayer(@RequestBody CreatePlayerRequest request) {
+        SimpleResponse playerLogin(@RequestBody PlayerLoginRequest request) {
             return SimpleResponse.newBuilder().setSuccess(true).build();
         }
 

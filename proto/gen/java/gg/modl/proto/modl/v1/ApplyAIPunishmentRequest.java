@@ -28,7 +28,6 @@ private static final long serialVersionUID = 0L;
     super(builder);
   }
   private ApplyAIPunishmentRequest() {
-    staffName_ = "";
   }
 
   public static final com.google.protobuf.Descriptors.Descriptor
@@ -49,54 +48,6 @@ private static final long serialVersionUID = 0L;
             gg.modl.proto.modl.v1.ApplyAIPunishmentRequest.class, gg.modl.proto.modl.v1.ApplyAIPunishmentRequest.Builder.class);
   }
 
-  private int bitField0_;
-  public static final int STAFF_NAME_FIELD_NUMBER = 1;
-  @SuppressWarnings("serial")
-  private volatile java.lang.Object staffName_ = "";
-  /**
-   * <code>optional string staff_name = 1 [json_name = "staffName"];</code>
-   * @return Whether the staffName field is set.
-   */
-  @java.lang.Override
-  public boolean hasStaffName() {
-    return ((bitField0_ & 0x00000001) != 0);
-  }
-  /**
-   * <code>optional string staff_name = 1 [json_name = "staffName"];</code>
-   * @return The staffName.
-   */
-  @java.lang.Override
-  public java.lang.String getStaffName() {
-    java.lang.Object ref = staffName_;
-    if (ref instanceof java.lang.String) {
-      return (java.lang.String) ref;
-    } else {
-      com.google.protobuf.ByteString bs = 
-          (com.google.protobuf.ByteString) ref;
-      java.lang.String s = bs.toStringUtf8();
-      staffName_ = s;
-      return s;
-    }
-  }
-  /**
-   * <code>optional string staff_name = 1 [json_name = "staffName"];</code>
-   * @return The bytes for staffName.
-   */
-  @java.lang.Override
-  public com.google.protobuf.ByteString
-      getStaffNameBytes() {
-    java.lang.Object ref = staffName_;
-    if (ref instanceof java.lang.String) {
-      com.google.protobuf.ByteString b = 
-          com.google.protobuf.ByteString.copyFromUtf8(
-              (java.lang.String) ref);
-      staffName_ = b;
-      return b;
-    } else {
-      return (com.google.protobuf.ByteString) ref;
-    }
-  }
-
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -111,17 +62,7 @@ private static final long serialVersionUID = 0L;
   @java.lang.Override
   public void writeTo(com.google.protobuf.CodedOutputStream output)
                       throws java.io.IOException {
-    if (((bitField0_ & 0x00000001) != 0)) {
-      com.google.protobuf.GeneratedMessage.writeString(output, 1, staffName_);
-    }
     getUnknownFields().writeTo(output);
-  }
-  private int computeSerializedSize_0() {
-    int size = 0;
-    if (((bitField0_ & 0x00000001) != 0)) {
-      size += com.google.protobuf.GeneratedMessage.computeStringSize(1, staffName_);
-    }
-    return size;
   }
   @java.lang.Override
   public int getSerializedSize() {
@@ -129,7 +70,6 @@ private static final long serialVersionUID = 0L;
     if (size != -1) return size;
 
     size = 0;
-    size += computeSerializedSize_0();
     size += getUnknownFields().getSerializedSize();
     memoizedSize = size;
     return size;
@@ -145,11 +85,6 @@ private static final long serialVersionUID = 0L;
     }
     gg.modl.proto.modl.v1.ApplyAIPunishmentRequest other = (gg.modl.proto.modl.v1.ApplyAIPunishmentRequest) obj;
 
-    if (hasStaffName() != other.hasStaffName()) return false;
-    if (hasStaffName()) {
-      if (!getStaffName()
-          .equals(other.getStaffName())) return false;
-    }
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -161,10 +96,6 @@ private static final long serialVersionUID = 0L;
     }
     int hash = 41;
     hash = (19 * hash) + getDescriptor().hashCode();
-    if (hasStaffName()) {
-      hash = (37 * hash) + STAFF_NAME_FIELD_NUMBER;
-      hash = (53 * hash) + getStaffName().hashCode();
-    }
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
     return hash;
@@ -295,8 +226,6 @@ private static final long serialVersionUID = 0L;
     @java.lang.Override
     public Builder clear() {
       super.clear();
-      bitField0_ = 0;
-      staffName_ = "";
       return this;
     }
 
@@ -323,19 +252,8 @@ private static final long serialVersionUID = 0L;
     @java.lang.Override
     public gg.modl.proto.modl.v1.ApplyAIPunishmentRequest buildPartial() {
       gg.modl.proto.modl.v1.ApplyAIPunishmentRequest result = new gg.modl.proto.modl.v1.ApplyAIPunishmentRequest(this);
-      if (bitField0_ != 0) { buildPartial0(result); }
       onBuilt();
       return result;
-    }
-
-    private void buildPartial0(gg.modl.proto.modl.v1.ApplyAIPunishmentRequest result) {
-      int from_bitField0_ = bitField0_;
-      int to_bitField0_ = 0;
-      if (((from_bitField0_ & 0x00000001) != 0)) {
-        result.staffName_ = staffName_;
-        to_bitField0_ |= 0x00000001;
-      }
-      result.bitField0_ |= to_bitField0_;
     }
 
     @java.lang.Override
@@ -350,11 +268,6 @@ private static final long serialVersionUID = 0L;
 
     public Builder mergeFrom(gg.modl.proto.modl.v1.ApplyAIPunishmentRequest other) {
       if (other == gg.modl.proto.modl.v1.ApplyAIPunishmentRequest.getDefaultInstance()) return this;
-      if (other.hasStaffName()) {
-        staffName_ = other.staffName_;
-        bitField0_ |= 0x00000001;
-        onChanged();
-      }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
       return this;
@@ -379,11 +292,6 @@ private static final long serialVersionUID = 0L;
             case 0:
               done = true;
               break;
-            case 10: {
-              staffName_ = input.readStringRequireUtf8();
-              bitField0_ |= 0x00000001;
-              break;
-            } // case 10
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -397,86 +305,6 @@ private static final long serialVersionUID = 0L;
       } finally {
         onChanged();
       } // finally
-      return this;
-    }
-    private int bitField0_;
-
-    private java.lang.Object staffName_ = "";
-    /**
-     * <code>optional string staff_name = 1 [json_name = "staffName"];</code>
-     * @return Whether the staffName field is set.
-     */
-    public boolean hasStaffName() {
-      return ((bitField0_ & 0x00000001) != 0);
-    }
-    /**
-     * <code>optional string staff_name = 1 [json_name = "staffName"];</code>
-     * @return The staffName.
-     */
-    public java.lang.String getStaffName() {
-      java.lang.Object ref = staffName_;
-      if (!(ref instanceof java.lang.String)) {
-        com.google.protobuf.ByteString bs =
-            (com.google.protobuf.ByteString) ref;
-        java.lang.String s = bs.toStringUtf8();
-        staffName_ = s;
-        return s;
-      } else {
-        return (java.lang.String) ref;
-      }
-    }
-    /**
-     * <code>optional string staff_name = 1 [json_name = "staffName"];</code>
-     * @return The bytes for staffName.
-     */
-    public com.google.protobuf.ByteString
-        getStaffNameBytes() {
-      java.lang.Object ref = staffName_;
-      if (ref instanceof String) {
-        com.google.protobuf.ByteString b = 
-            com.google.protobuf.ByteString.copyFromUtf8(
-                (java.lang.String) ref);
-        staffName_ = b;
-        return b;
-      } else {
-        return (com.google.protobuf.ByteString) ref;
-      }
-    }
-    /**
-     * <code>optional string staff_name = 1 [json_name = "staffName"];</code>
-     * @param value The staffName to set.
-     * @return This builder for chaining.
-     */
-    public Builder setStaffName(
-        java.lang.String value) {
-      java.util.Objects.requireNonNull(value);
-      staffName_ = value;
-      bitField0_ |= 0x00000001;
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>optional string staff_name = 1 [json_name = "staffName"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearStaffName() {
-      staffName_ = getDefaultInstance().getStaffName();
-      bitField0_ = (bitField0_ & ~0x00000001);
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>optional string staff_name = 1 [json_name = "staffName"];</code>
-     * @param value The bytes for staffName to set.
-     * @return This builder for chaining.
-     */
-    public Builder setStaffNameBytes(
-        com.google.protobuf.ByteString value) {
-      java.util.Objects.requireNonNull(value);
-      checkByteStringIsUtf8(value);
-      staffName_ = value;
-      bitField0_ |= 0x00000001;
-      onChanged();
       return this;
     }
 

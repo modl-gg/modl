@@ -17,6 +17,7 @@ import {
 } from '@proto/modl/v1/updates_pb.ts';
 import { protoFetch, protoSend } from '@/lib/proto-fetch';
 import { tsToIso } from '@/lib/proto-ui';
+import { canCheckNow } from '@/lib/update-checks';
 import type { QueryGate } from './query-gate';
 
 const UPDATES_PATH = '/v1/panel/updates';
@@ -79,6 +80,7 @@ export interface UpdateStatus {
   dismissed: boolean;
   checksEnabled: boolean;
   checksManagedByConfig: boolean;
+  canCheckNow: boolean;
   includePrereleases: boolean;
   lastCheckedAt: string | null;
   nextCheckAt: string | null;
@@ -234,6 +236,7 @@ export function toUpdateStatus(response: UpdateStatusResponse): UpdateStatus {
     dismissed: response.dismissed,
     checksEnabled: response.settings?.checksEnabled ?? false,
     checksManagedByConfig: response.settings?.checksManagedByConfig ?? false,
+    canCheckNow: response.settings !== undefined && canCheckNow(response.settings),
     includePrereleases: response.settings?.includePrereleases ?? false,
     lastCheckedAt: tsToIso(response.lastCheckedAt),
     nextCheckAt: tsToIso(response.nextCheckAt),

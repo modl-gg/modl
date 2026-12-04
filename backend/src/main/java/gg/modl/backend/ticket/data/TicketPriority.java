@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
 import gg.modl.backend.infrastructure.util.CanonicalAliasIndex;
 import org.jspecify.annotations.Nullable;
+import java.util.Optional;
 
 public enum TicketPriority {
     LOW("low", "Low"),
@@ -28,16 +29,24 @@ public enum TicketPriority {
     }
 
     public static TicketPriority resolveOrDefault(@Nullable String priority) {
-        return priority == null || priority.isBlank() ? NORMAL : fromCanonicalId(priority);
+        return priority == null || priority.isBlank() ? NORMAL : fromRequest(priority);
     }
 
-    public static TicketPriority fromCanonicalId(String value) {
-        return INDEX.resolve(value);
+    public static Optional<TicketPriority> find(@Nullable String value) {
+        return INDEX.find(value);
+    }
+
+    public static TicketPriority fromRequest(@Nullable String value) {
+        return INDEX.requireRequested(value);
+    }
+
+    public static TicketPriority fromStored(String value) {
+        return INDEX.require(value);
     }
 
     @JsonCreator
     public static TicketPriority fromValue(String value) {
-        return fromCanonicalId(value);
+        return fromRequest(value);
     }
 
     @JsonValue

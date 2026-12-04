@@ -1,4 +1,4 @@
-import { SETUP_STEPS } from "../lib/contract";
+import { SETUP_STEPS } from "../lib/setup-choices";
 import { EXAMPLE_PLAYER } from "../seed/dataset";
 
 export type ScreenAccess = "owner" | "anonymous";

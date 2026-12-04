@@ -7,6 +7,11 @@ Local changes:
 - Velocity and BungeeCord menus use [PacketEvents](https://github.com/retrooper/packetevents) instead of Protocolize. PacketEvents is not bundled; the server must have it.
 - No Fabric module.
 - Clients 1.8.8 and newer.
+- Unused upstream features removed: Mojang lookups, JSON serialization, menu effects, and async open.
+- Unused schematic helpers removed: rows, add, copy, center slot, and placeholder items.
+- Item glint is an item property, written per client version (glint override from 1.20.5, hidden enchantments before).
+- On proxies the menu sound plays at the player's entity (1.14 and newer clients).
+- No periodic menu update task, and a menu registers its action handlers once, on its first display.
 
 | Module | Platform |
 |---|---|

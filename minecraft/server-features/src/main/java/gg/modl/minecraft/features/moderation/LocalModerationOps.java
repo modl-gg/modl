@@ -26,6 +26,8 @@ public interface LocalModerationOps {
 
     void applyVanish(UUID uuid, boolean vanished);
 
+    void expectVanishedOnArrival(Set<UUID> players);
+
     @Nullable UUID targetOf(UUID staff);
 
     void setTarget(UUID staff, UUID target);

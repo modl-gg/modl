@@ -55,12 +55,13 @@ class NetworkHubTest {
     private final RecordingOutbound outbound = new RecordingOutbound();
     private final ServerKeyCache serverKeys = mock(ServerKeyCache.class);
     private final NetworkSessionRegistry registry = new NetworkSessionRegistry();
+    private final StatWipeDeliveries statWipeDeliveries = new StatWipeDeliveries(clock);
     private NetworkHub hub;
 
     @BeforeEach
     void setUp() {
         hub = new NetworkHub(registry, outbound, new ModerationStateCache(clock), new HostedPlayerIndex(),
-            new PendingMemberActions(clock), new PendingReplayCaptures(clock), serverKeys,
+            new PendingMemberActions(clock), new PendingReplayCaptures(clock), statWipeDeliveries, serverKeys,
             FeatureSettingsEvent::getDefaultInstance, clock);
         when(serverKeys.findById("lobby-key")).thenReturn(Optional.of(key(false)));
     }
@@ -225,6 +226,22 @@ class NetworkHubTest {
     }
 
     @Test
+    void aStatWipeIsSettledOnlyOnceEveryMemberItReachedAcknowledgedIt() {
+        when(serverKeys.findById("survival-key")).thenReturn(Optional.of(key(false)));
+        RealtimeConnectionState core = core("proxy-a");
+        member("lobby-key", "lobby");
+        member("survival-key", "survival");
+
+        hub.accept(core, RealtimeEnvelope.newBuilder().setStatWipePush(StatWipePushEvent.newBuilder()
+            .addStatWipes(SyncPendingStatWipe.newBuilder().setMinecraftUuid(TARGET).setUsername("Steve").setPunishmentId("p1")))
+            .build());
+
+        assertThat(statWipeDeliveries.settledBy("p1", "survival")).isFalse();
+        assertThat(statWipeDeliveries.settledBy("p1", "Lobby")).isTrue();
+        assertThat(statWipeDeliveries.settledBy("p2", "lobby")).isTrue();
+    }
+
+    @Test
     void revokingAKeyClosesItsSessionsAndAKeyRevokedDuringTheHandshakeIsRefused() {
         RealtimeConnectionState member = member("lobby-key", "lobby");
 
@@ -236,6 +253,20 @@ class NetworkHubTest {
             new MinecraftCredential(ServerKeyScope.BEHIND_PROXY, "gone-key", "gone"), "gone-instance", "gone")))
             .isEqualTo(NetworkHub.Admission.KEY_REVOKED);
         assertThat(registry.sessions()).extracting(LiveNetworkSession::instanceId).doesNotContain("gone-instance");
+    }
+
+    @Test
+    void replacingTheInstanceKeyClosesOnlyTheSessionsThatUseIt() {
+        RealtimeConnectionState instanceCore = core("proxy-instance");
+        RealtimeConnectionState internalCore = join(principal(ServerRole.SERVER_ROLE_CORE, MinecraftCredential.internalKey(),
+            "embedded-instance", "Embedded"));
+        RealtimeConnectionState member = member("lobby-key", "lobby");
+
+        hub.revokeInstanceKey();
+
+        assertThat(outbound.closedWith).containsExactly(new RecordingOutbound.Ended(instanceCore.getConnectionId(),
+            RealtimeCloseCode.REALTIME_CLOSE_CODE_AUTHENTICATION_FAILED.getNumber()));
+        assertThat(outbound.closed).doesNotContain(internalCore.getConnectionId(), member.getConnectionId());
     }
 
     @Test
@@ -400,14 +431,86 @@ class NetworkHubTest {
     }
 
     @Test
+    void aCoreReportsItsLivePlayerCount() {
+        RealtimeConnectionState core = core("proxy-instance");
+
+        hub.accept(core, RealtimeEnvelope.newBuilder().setHostedPlayers(HostedPlayersEvent.newBuilder()
+            .setReplace(true).setSequence(1).addJoinedUuids(STAFF).addJoinedUuids(TARGET).setOnlineCount(2)).build());
+        hub.accept(core, RealtimeEnvelope.newBuilder().setHostedPlayers(HostedPlayersEvent.newBuilder()
+            .setSequence(2).addLeftUuids(TARGET).setOnlineCount(1)).build());
+
+        assertThat(registry.sessions()).filteredOn(session -> session.instanceId().equals("proxy-instance"))
+            .extracting(LiveNetworkSession::onlinePlayers).containsExactly(1);
+    }
+
+    @Test
     void hostedPlayersAreAppliedOnlyWhileTheCoreIsRegistered() {
         RealtimeConnectionState core = core("proxy-instance");
         List<String> applied = new ArrayList<>();
-        registry.whileRegistered(core.getConnectionId(), () -> applied.add("before"));
+        assertThat(registry.whileRegistered(core.getConnectionId(), () -> applied.add("before"))).contains(true);
         hub.onClosed(new RealtimeConnectionClosedEvent(core));
-        registry.whileRegistered(core.getConnectionId(), () -> applied.add("after"));
+        assertThat(registry.whileRegistered(core.getConnectionId(), () -> applied.add("after"))).isEmpty();
 
         assertThat(applied).containsExactly("before");
+    }
+
+    @Test
+    void aSnapshotFromACoreThatClosesMeanwhileIsNeitherCachedNorBroadcast() {
+        ClosingOnLookup closing = new ClosingOnLookup();
+        hub = hubOver(closing);
+        RealtimeConnectionState core = core("proxy-instance");
+        member("lobby-key", "lobby");
+        outbound.sent.clear();
+
+        closing.closeOnNextLookup(() -> hub.onClosed(new RealtimeConnectionClosedEvent(core)));
+        hub.accept(core, moderation("e1", 1));
+
+        assertThat(outbound.sent).isEmpty();
+        RealtimeConnectionState late = member(MinecraftCredential.instanceKey(), "survival-instance", "survival");
+        assertThat(outbound.to(late.getConnectionId())).extracting(RealtimeEnvelope::getPayloadCase)
+            .doesNotContain(PayloadCase.MODERATION_STATE);
+    }
+
+    @Test
+    void aCoreThatClosesWhileItIsWelcomedLeavesItsReturningSnapshotRetiring() {
+        ClosingOnLookup closing = new ClosingOnLookup();
+        hub = hubOver(closing);
+        RealtimeConnectionState first = core("proxy-instance");
+        RealtimeConnectionState member = member("lobby-key", "lobby");
+        hub.accept(first, moderation("e1", 1));
+        hub.onClosed(new RealtimeConnectionClosedEvent(first));
+
+        RealtimePrincipal returning = principal(ServerRole.SERVER_ROLE_CORE, MinecraftCredential.instanceKey(), "proxy-instance",
+            "Proxy");
+        RealtimeConnectionState second = admitted(returning);
+        closing.closeOnNextLookup(() -> hub.onClosed(new RealtimeConnectionClosedEvent(second)));
+        greet(second, returning, Topic.TOPIC_NETWORK_ROSTER);
+        outbound.sent.clear();
+
+        clock.advance(NetworkLimits.RETIRE_AFTER.plusSeconds(1));
+        hub.sweep();
+
+        assertThat(only(member, PayloadCase.MODERATION_STATE).getModerationState().getRetired()).isTrue();
+    }
+
+    @Test
+    void statWipePushesAboveTheRateOrEntryLimitReachNoMember() {
+        RealtimeConnectionState core = core("proxy-instance");
+        RealtimeConnectionState member = member("lobby-key", "lobby");
+        outbound.sent.clear();
+
+        for (int push = 0; push < NetworkLimits.STAT_WIPE_PUSHES_PER_SECOND + 3; push++) {
+            hub.accept(core, statWipes(1));
+        }
+        assertThat(outbound.to(member.getConnectionId())).hasSize(NetworkLimits.STAT_WIPE_PUSHES_PER_SECOND);
+
+        outbound.sent.clear();
+        clock.advance(Duration.ofSeconds(1));
+        hub.accept(core, statWipes(101));
+        assertThat(outbound.to(member.getConnectionId())).isEmpty();
+
+        hub.accept(core, statWipes(100));
+        assertThat(only(member, PayloadCase.STAT_WIPE_PUSH).getStatWipePush().getStatWipesCount()).isEqualTo(100);
     }
 
     @Test
@@ -478,7 +581,7 @@ class NetworkHubTest {
     @Test
     void aServerIsWelcomedEvenWhenTheFeatureSettingsCannotBeRead() {
         hub = new NetworkHub(registry, outbound, new ModerationStateCache(clock), new HostedPlayerIndex(),
-            new PendingMemberActions(clock), new PendingReplayCaptures(clock), serverKeys,
+            new PendingMemberActions(clock), new PendingReplayCaptures(clock), statWipeDeliveries, serverKeys,
             () -> {
                 throw new IllegalStateException("settings unavailable");
             }, clock);
@@ -494,7 +597,7 @@ class NetworkHubTest {
     @Test
     void aServerWhoseSettingsReadFailsGetsTheLastKnownOnes() {
         hub = new NetworkHub(registry, outbound, new ModerationStateCache(clock), new HostedPlayerIndex(),
-            new PendingMemberActions(clock), new PendingReplayCaptures(clock), serverKeys,
+            new PendingMemberActions(clock), new PendingReplayCaptures(clock), statWipeDeliveries, serverKeys,
             () -> {
                 throw new IllegalStateException("settings unavailable");
             }, clock);
@@ -571,8 +674,8 @@ class NetworkHubTest {
         hub.welcome(state);
     }
 
-    private static RealtimeConnectionState unauthenticated() {
-        return new RealtimeConnectionState(new RealtimeOutbox(100, 1 << 20));
+    private RealtimeConnectionState unauthenticated() {
+        return new RealtimeConnectionState(new RealtimeOutbox(100, 1 << 20), clock);
     }
 
     private static RealtimePrincipal principal(ServerRole role, MinecraftCredential credential, String instanceId, String name) {
@@ -622,5 +725,37 @@ class NetworkHubTest {
         return RealtimeEnvelope.newBuilder().setReplayCaptureRequest(ReplayCaptureRequest.newBuilder().setRequestId(requestId)
             .setTargetUuid(TARGET).setTargetName("Steve").setExpectedServer(server)
             .setAction(ReplayRequestAction.REPLAY_REQUEST_ACTION_CAPTURE)).build();
+    }
+
+    private static RealtimeEnvelope statWipes(int count) {
+        StatWipePushEvent.Builder push = StatWipePushEvent.newBuilder();
+        for (int index = 0; index < count; index++) {
+            push.addStatWipes(SyncPendingStatWipe.newBuilder().setMinecraftUuid(TARGET).setUsername("Steve")
+                .setPunishmentId("p" + index));
+        }
+        return RealtimeEnvelope.newBuilder().setStatWipePush(push).build();
+    }
+
+    private NetworkHub hubOver(NetworkSessionRegistry sessions) {
+        return new NetworkHub(sessions, outbound, new ModerationStateCache(clock), new HostedPlayerIndex(),
+            new PendingMemberActions(clock), new PendingReplayCaptures(clock), statWipeDeliveries, serverKeys,
+            FeatureSettingsEvent::getDefaultInstance, clock);
+    }
+
+    private static final class ClosingOnLookup extends NetworkSessionRegistry {
+        private Optional<Runnable> onNextLookup = Optional.empty();
+
+        void closeOnNextLookup(Runnable close) {
+            onNextLookup = Optional.of(close);
+        }
+
+        @Override
+        Optional<NetworkSession> get(String connectionId) {
+            Optional<NetworkSession> found = super.get(connectionId);
+            Optional<Runnable> pending = onNextLookup;
+            onNextLookup = Optional.empty();
+            pending.ifPresent(Runnable::run);
+            return found;
+        }
     }
 }

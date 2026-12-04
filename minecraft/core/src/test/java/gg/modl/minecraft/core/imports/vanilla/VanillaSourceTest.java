@@ -108,6 +108,17 @@ class VanillaSourceTest {
         }
     }
 
+    @Test
+    void aBanWithoutASourceKeepsItsIssuerUnknown() throws Exception {
+        SourceFixtures.write(root.resolve("banned-players.json"), "[\n"
+                + "  {\"uuid\": \"" + ALICE + "\", \"name\": \"Alice\", \"created\": \"2026-05-29 00:00:00 +0000\","
+                + " \"source\": \"§7\", \"expires\": \"forever\", \"reason\": \"Unsigned\"}\n"
+                + "]\n");
+        try (SourceReader reader = source().open()) {
+            assertNull(byReason(SourceFixtures.players(reader).get(ALICE), "Unsigned").getIssuerName());
+        }
+    }
+
     private static SourcePunishment byReason(SourcePlayer player, String reason) {
         return player.getPunishments().stream().filter(punishment -> punishment.getReason().equals(reason)).findFirst()
                 .orElseThrow(() -> new AssertionError("No punishment " + reason + " in " + player.getPunishments()));

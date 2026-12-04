@@ -4,22 +4,23 @@ import com.velocitypowered.api.command.CommandMeta;
 import com.velocitypowered.api.proxy.Player;
 import com.velocitypowered.api.proxy.ConsoleCommandSource;
 import com.velocitypowered.api.proxy.ProxyServer;
+import com.velocitypowered.api.proxy.server.RegisteredServer;
 import dev.simplix.cirrus.player.CirrusPlayerWrapper;
 import dev.simplix.cirrus.velocity.wrapper.VelocityPlayerWrapper;
 import gg.modl.minecraft.api.AbstractPlayer;
 import gg.modl.minecraft.core.Platform;
+import gg.modl.minecraft.core.PlatformMessaging;
 import gg.modl.minecraft.core.network.ProxyBackend;
 import revxrsal.commands.Lamp;
 import revxrsal.commands.command.CommandActor;
 import revxrsal.commands.command.ExecutableCommand;
 import revxrsal.commands.velocity.VelocityLamp;
 import revxrsal.commands.velocity.VelocityLampConfig;
-import revxrsal.commands.velocity.VelocityVisitors;
 import revxrsal.commands.velocity.actor.VelocityCommandActor;
 import gg.modl.minecraft.core.StaffAudience;
+import gg.modl.minecraft.core.command.NetworkConsoleRun;
 import gg.modl.minecraft.core.command.error.CommandErrorCatalog;
 import gg.modl.minecraft.core.util.Futures;
-import gg.modl.minecraft.core.util.StringUtil;
 import gg.modl.minecraft.core.integration.mojang.MojangProfiles;
 import gg.modl.minecraft.core.integration.mojang.WebPlayer;
 import lombok.Setter;
@@ -35,6 +36,7 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.LinkedHashSet;
 import java.util.Set;
@@ -69,12 +71,18 @@ public class VelocityPlatform implements Platform {
     }
 
     public Component toKickComponent(String reason) {
-        return Colors.get(StringUtil.unescapeNewlines(reason));
+        return Colors.get(reason);
     }
 
     @Override
     public void broadcast(String string) {
         server.getAllPlayers().forEach(player -> player.sendMessage(Colors.get(string)));
+    }
+
+    @Override
+    public void clearChat(int lines) {
+        Component blank = Component.text(PlatformMessaging.blankLines(lines));
+        server.getAllPlayers().forEach(player -> player.sendMessage(blank));
     }
 
     @Override
@@ -91,10 +99,12 @@ public class VelocityPlatform implements Platform {
     }
 
     @Override
-    public void connectToServer(UUID playerUuid, String serverName) {
-        server.getPlayer(playerUuid).ifPresent(player ->
-            server.getServer(serverName).ifPresent(srv ->
-                player.createConnectionRequest(srv).fireAndForget()));
+    public boolean connectToServer(UUID playerUuid, String serverName) {
+        Optional<Player> player = server.getPlayer(playerUuid);
+        Optional<RegisteredServer> target = server.getServer(serverName);
+        if (!player.isPresent() || !target.isPresent()) return false;
+        player.get().createConnectionRequest(target.get()).fireAndForget();
+        return true;
     }
 
     @Override
@@ -105,28 +115,32 @@ public class VelocityPlatform implements Platform {
 
     @Override
     public void staffJsonBroadcast(String jsonMessage, StaffAudience audience) {
+        Component component = parseJson(jsonMessage);
+        if (component == null) return;
         server.getAllPlayers().stream()
             .filter(player -> audience.includes(player.getUniqueId()))
-            .forEach(player -> sendJsonToPlayer(player, jsonMessage));
+            .forEach(player -> player.sendMessage(component));
     }
 
     @Override
     public void sendMessage(UUID uuid, String message) {
-        server.getPlayer(uuid).ifPresent(player -> player.sendMessage(Colors.get(StringUtil.unescapeNewlines(message))));
+        server.getPlayer(uuid).ifPresent(player -> player.sendMessage(Colors.get(message)));
     }
 
     @Override
     public void sendJsonMessage(UUID uuid, String jsonMessage) {
-        server.getPlayer(uuid).ifPresent(player -> sendJsonToPlayer(player, jsonMessage));
+        server.getPlayer(uuid).ifPresent(player -> {
+            Component component = parseJson(jsonMessage);
+            if (component != null) player.sendMessage(component);
+        });
     }
 
-    private void sendJsonToPlayer(Player player, String jsonMessage) {
+    private @Nullable Component parseJson(String jsonMessage) {
         try {
-            Component component = GsonComponentSerializer.gson().deserialize(jsonMessage);
-            player.sendMessage(component);
-        } catch (Exception e) {
-            logger.warn("Failed to send JSON message to player", e);
-            player.sendMessage(Component.text("Notification: " + jsonMessage));
+            return GsonComponentSerializer.gson().deserialize(jsonMessage);
+        } catch (RuntimeException e) {
+            logger.warn("Dropped a chat message whose component JSON could not be parsed", e);
+            return null;
         }
     }
 
@@ -156,8 +170,8 @@ public class VelocityPlatform implements Platform {
 
     @Override
     @SuppressWarnings("unchecked")
-    public CommandActor networkConsoleActor(Lamp<? extends CommandActor> lamp) {
-        return new VelocityNetworkConsoleActor(server.getConsoleCommandSource(), (Lamp<VelocityCommandActor>) lamp);
+    public CommandActor networkConsoleActor(Lamp<? extends CommandActor> lamp, NetworkConsoleRun run) {
+        return new VelocityNetworkConsoleActor(server.getConsoleCommandSource(), (Lamp<VelocityCommandActor>) lamp, run);
     }
 
     @Override
@@ -185,7 +199,7 @@ public class VelocityPlatform implements Platform {
         Lamp<VelocityCommandActor> velocityLamp = (Lamp<VelocityCommandActor>) lamp;
         VelocityLampConfig<VelocityCommandActor> config = lampConfig;
         if (config == null) throw new IllegalStateException("finalizeLampRegistration ran before buildLamp");
-        velocityLamp.accept(VelocityVisitors.brigadier(config));
+        velocityLamp.accept(new VelocityCommandRegistration(config));
         for (String label : rootLabels(lamp)) {
             CommandMeta registered = server.getCommandManager().getCommandMeta(label);
             if (registered != null) registeredCommands.add(registered);

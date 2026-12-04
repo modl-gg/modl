@@ -1,4 +1,5 @@
 import { ConsoleCommands, Endpoints, punishmentIssued } from "../lib/contract";
+import { TOPOLOGY_NAMES } from "../lib/state";
 import { offlineUuid } from "../lib/util";
 import { defineScenario, type ScenarioContext } from "./framework";
 import { expectJoinRefused, ownerSession } from "./support";
@@ -16,7 +17,7 @@ function onlineFlag(body: unknown): boolean | null {
 export const banKick = defineScenario({
   name: "ban-kick",
   description: "a console ban kicks the online player immediately over realtime and denies the rejoin",
-  topologies: ["standalone", "network", "remote"],
+  topologies: TOPOLOGY_NAMES,
   async run(t: ScenarioContext) {
     const target = t.playerName("Ban");
     const bot = await t.step("the target joins", async () => t.bot(target));

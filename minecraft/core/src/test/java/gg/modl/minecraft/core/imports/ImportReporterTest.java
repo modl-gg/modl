@@ -20,6 +20,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class ImportReporterTest {
     private static final Pattern UNFILLED = Pattern.compile("\\{[a-z_]+}");
     private static final Pattern RAW_KEY = Pattern.compile("import\\.[a-z_]+");
+    private static final Pattern PLURAL_AFTER_ONE = Pattern.compile("(?<![\\d.,])1 [A-Za-z-]+s\\b");
 
     private static final Map<String, String> CHOICES = Java8Collections.mapOf("scoped_choice", "widen", "history_choice", "keep");
 
@@ -37,8 +38,29 @@ class ImportReporterTest {
         reporter.preview(source, inventory, 7, status);
 
         assertEverythingFilled();
-        assertTrue(console.get(0).contains("Example has 2 bans, 1 mutes, 1 warnings, 1 kicks, and 1 notes for 3 players."),
+        assertTrue(console.get(0).contains("Example records: bans 2, mutes 1, warnings 1, kicks 1, notes 1, players 3."),
                 console.get(0));
+    }
+
+    @Test
+    void aCountOfOneNeverReadsAsAPlural() {
+        SourceInventory inventory = SourceInventory.builder().players(1).bans(1).mutes(1).warnings(1).kicks(1).notes(1)
+                .ipWide(1).serverScoped(1).withoutAccount(1).build();
+        ImportJob partly = ImportJob.builder().id("job").type("example").status("completed").recordsProcessed(1)
+                .recordsSkipped(1).totalRecords(1).exportFailed(1).exportSkipped(1).build();
+        ImportJob complete = ImportJob.builder().id("job").type("example").status("completed").recordsProcessed(1)
+                .recordsSkipped(1).totalRecords(1).exportFailed(0).exportSkipped(1).build();
+
+        reporter.preview(source, inventory, 1, new ImportStatusResponse(null, true, 1024, 1, null));
+        reporter.say(source, "import.exporting", Java8Collections.mapOf("processed", "1", "total", "1"));
+        reporter.processing(partly);
+        reporter.result(partly);
+        reporter.result(complete);
+
+        assertEverythingFilled();
+        for (String line : console) {
+            assertTrue(!PLURAL_AFTER_ONE.matcher(line).find(), line);
+        }
     }
 
     @Test

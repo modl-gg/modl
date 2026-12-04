@@ -22,19 +22,17 @@ public final class LoginFlow {
     private final LoginSkins loginSkins;
     private final ForwardedAddressNotice forwardedAddressNotice;
     private final InvalidNameNotice invalidNameNotice;
-    private final @Nullable String serverInstanceId;
     private final long timeoutSeconds;
 
     public LoginFlow(HttpClientHolder httpClientHolder, LoginCache loginCache, LoginService loginService,
                      LoginSkins loginSkins, ForwardedAddressNotice forwardedAddressNotice,
-                     InvalidNameNotice invalidNameNotice, @Nullable String serverInstanceId, long timeoutSeconds) {
+                     InvalidNameNotice invalidNameNotice, long timeoutSeconds) {
         this.httpClientHolder = httpClientHolder;
         this.loginCache = loginCache;
         this.loginService = loginService;
         this.loginSkins = loginSkins;
         this.forwardedAddressNotice = forwardedAddressNotice;
         this.invalidNameNotice = invalidNameNotice;
-        this.serverInstanceId = serverInstanceId;
         this.timeoutSeconds = timeoutSeconds;
     }
 
@@ -62,7 +60,7 @@ public final class LoginFlow {
         forwardedAddressNotice.observe(attempt.getIpAddress());
         PlayerLoginRequest request = new PlayerLoginRequest(attempt.getUuid().toString(), attempt.getUsername(),
                 attempt.getIpAddress(), loginSkins.skinHashAtLogin(attempt.getUuid(), attempt.getNativeTexture()),
-                attempt.getServerName(), serverInstanceId);
+                attempt.getServerName());
         CompletableFuture<LoginExchange> exchanged = httpClientHolder.getClient().playerLogin(request)
                 .thenApply(response -> new LoginExchange(request, response));
         return Java8Collections.orTimeout(exchanged, timeoutSeconds, TimeUnit.SECONDS)

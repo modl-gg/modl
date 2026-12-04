@@ -10,10 +10,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@/components/ui/textarea';
 import MediaUpload from '@/components/MediaUpload';
 import { byOrder } from '@/lib/form-definition';
+import { joinedCheckboxValues, selectedCheckboxValues } from '@/lib/form-visibility';
 import {
   EMAIL_AUTH_FIELD_ID,
   EMAIL_FIELD_ID,
-  selectedCheckboxValues,
   visibleTicketSections,
   type TicketFormData,
   type TicketPendingFiles,
@@ -110,7 +110,7 @@ const TicketFieldInput = ({ field, formData, onFieldChange, pendingFiles, onFile
                   const next = checked === true
                     ? [...selected, option]
                     : selected.filter((current) => current !== option);
-                  onFieldChange(field.id, next.join(','));
+                  onFieldChange(field.id, joinedCheckboxValues(next));
                 }}
               />
               <label
@@ -130,6 +130,7 @@ const TicketFieldInput = ({ field, formData, onFieldChange, pendingFiles, onFile
         <div className="space-y-2">
           <MediaUpload
             uploadType="ticket"
+            attachedCount={0}
             autoUpload={false}
             onFilesSelected={(files) => {
               const chosen = files[0];

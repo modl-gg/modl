@@ -63,6 +63,12 @@ export interface SectionMessage {
   readonly mesh: SectionMesh;
 }
 
+export interface SectionFailedMessage {
+  readonly type: 'section-failed';
+  readonly generation: number;
+  readonly key: number;
+}
+
 export interface IdleMessage {
   readonly type: 'idle';
   readonly generation: number;
@@ -80,7 +86,7 @@ export interface WorldErrorMessage {
   readonly message: string;
 }
 
-export type WorldResponse = AtlasMessage | SectionMessage | IdleMessage | CollisionMessage | WorldErrorMessage;
+export type WorldResponse = AtlasMessage | SectionMessage | SectionFailedMessage | IdleMessage | CollisionMessage | WorldErrorMessage;
 
 function isNumber(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value);
@@ -133,6 +139,10 @@ export function parseWorldResponse(value: unknown): WorldResponse | null {
       const translucent = mesh['translucent'];
       if (!isLayer(solid) || !isLayer(cutout) || !isLayer(translucent)) return null;
       return { type: 'section', generation, key, x, y, z, mesh: { solid, cutout, translucent } };
+    }
+    case 'section-failed': {
+      const { generation, key } = value;
+      return isNumber(generation) && isNumber(key) ? { type: 'section-failed', generation, key } : null;
     }
     case 'idle':
       return isNumber(value['generation']) ? { type: 'idle', generation: value['generation'] } : null;

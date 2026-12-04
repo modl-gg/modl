@@ -137,9 +137,7 @@ public class TicketEmailVerificationService {
         boolean verified = unitOfWork.write(() -> {
             Instant now = clock.instant();
             ticketVerificationRepository.lockTicket(ticketId);
-            if (spentFailureBudget(ticketId, now).isPresent()) {
-                return false;
-            }
+            requireFailureBudget(ticketId, now);
             TicketVerificationRecord consumed =
                 ticketVerificationRepository.consumeMatchingCode(ticketId, codeHash, now).orElse(null);
             if (consumed == null) {

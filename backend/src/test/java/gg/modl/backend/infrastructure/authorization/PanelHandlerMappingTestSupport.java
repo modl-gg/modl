@@ -1,91 +1,69 @@
 package gg.modl.backend.infrastructure.authorization;
 
-import gg.modl.backend.analytics.controller.AnalyticsController;
-import gg.modl.backend.appeal.controller.PanelAppealController;
-import gg.modl.backend.audit.controller.AuditController;
-import gg.modl.backend.auth.controller.PanelAccountController;
-import gg.modl.backend.auth.controller.PanelSignInSettingsController;
-import gg.modl.backend.auth.controller.PanelStaffSecurityController;
-import gg.modl.backend.dashboard.controller.DashboardController;
-import gg.modl.backend.homepage.controller.PanelHomepageSettingsController;
-import gg.modl.backend.hostedimport.controller.PanelHostedImportController;
-import gg.modl.backend.instance.setup.PanelSetupController;
-import gg.modl.backend.knowledgebase.controller.PanelKnowledgebaseController;
-import gg.modl.backend.limits.controller.PanelRetentionLimitsController;
-import gg.modl.backend.log.controller.PanelLogController;
-import gg.modl.backend.player.controller.PanelPlayerController;
-import gg.modl.backend.replay.controller.PanelReplayController;
-import gg.modl.backend.replay.controller.PanelReplaySettingsController;
-import gg.modl.backend.replay.controller.PanelReplayShareController;
-import gg.modl.backend.role.controller.PanelRoleController;
-import gg.modl.backend.settings.controller.PanelAiSettingsController;
-import gg.modl.backend.settings.controller.PanelAiStatusController;
-import gg.modl.backend.settings.controller.PanelAiSuggestionController;
-import gg.modl.backend.server.connection.PanelConnectedServersController;
-import gg.modl.backend.serverkey.controller.PanelServerKeysController;
-import gg.modl.backend.settings.controller.PanelApiKeyController;
-import gg.modl.backend.settings.controller.PanelMailSettingsController;
-import gg.modl.backend.settings.controller.PanelPlayerAddressSettingsController;
-import gg.modl.backend.settings.controller.PanelPunishmentTypeController;
-import gg.modl.backend.settings.controller.PanelSettingsController;
-import gg.modl.backend.staff.controller.PanelStaffController;
-import gg.modl.backend.storage.controller.PanelMediaController;
-import gg.modl.backend.storage.settings.PanelStorageSettingsController;
-import gg.modl.backend.ticket.controller.PanelTicketController;
-import gg.modl.backend.theme.controller.PanelCustomCssController;
-import gg.modl.backend.theme.controller.PanelPublicThemeController;
-import gg.modl.backend.ticket.controller.TicketSubscriptionController;
+import java.lang.reflect.AnnotatedElement;
 import java.lang.reflect.Constructor;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Objects;
+import java.util.stream.Stream;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.config.BeanDefinition;
+import org.springframework.context.annotation.ClassPathScanningCandidateComponentProvider;
 import org.springframework.context.support.GenericApplicationContext;
+import org.springframework.core.annotation.AnnotatedElementUtils;
+import org.springframework.core.type.filter.AnnotationTypeFilter;
+import org.springframework.util.ClassUtils;
+import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.util.pattern.PathPatternParser;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
 
 public final class PanelHandlerMappingTestSupport {
 
-    private static final List<Class<?>> PANEL_CONTROLLERS = List.of(
-        PanelStaffController.class,
-        PanelRoleController.class,
-        DashboardController.class,
-        AnalyticsController.class,
-        AuditController.class,
-        PanelLogController.class,
-        PanelReplayController.class,
-        PanelReplayShareController.class,
-        PanelReplaySettingsController.class,
-        PanelPlayerController.class,
-        PanelTicketController.class,
-        TicketSubscriptionController.class,
-        PanelAppealController.class,
-        PanelHomepageSettingsController.class,
-        PanelKnowledgebaseController.class,
-        PanelMediaController.class,
-        PanelSettingsController.class,
-        PanelAiSuggestionController.class,
-        PanelPunishmentTypeController.class,
-        PanelApiKeyController.class,
-        PanelAiSettingsController.class,
-        PanelAiStatusController.class,
-        PanelMailSettingsController.class,
-        PanelPlayerAddressSettingsController.class,
-        PanelAccountController.class,
-        PanelSignInSettingsController.class,
-        PanelStaffSecurityController.class,
-        PanelSetupController.class,
-        PanelHostedImportController.class,
-        PanelConnectedServersController.class,
-        PanelServerKeysController.class,
-        PanelStorageSettingsController.class,
-        PanelRetentionLimitsController.class,
-        PanelPublicThemeController.class,
-        PanelCustomCssController.class
-    );
+    private static final String BACKEND_PACKAGE = "gg.modl.backend";
+    private static final List<Class<?>> PANEL_CONTROLLERS = scanPanelControllers();
 
     private PanelHandlerMappingTestSupport() {
+    }
+
+    private static List<Class<?>> scanPanelControllers() {
+        ClassPathScanningCandidateComponentProvider scanner = new ClassPathScanningCandidateComponentProvider(false);
+        scanner.addIncludeFilter(new AnnotationTypeFilter(RestController.class));
+        String productionClasses = codeLocation(PanelAccessPolicyResolver.class);
+        List<Class<?>> controllers = scanner.findCandidateComponents(BACKEND_PACKAGE).stream()
+            .map(BeanDefinition::getBeanClassName)
+            .filter(Objects::nonNull)
+            .<Class<?>>map(PanelHandlerMappingTestSupport::load)
+            .filter(controller -> productionClasses.equals(codeLocation(controller)))
+            .filter(PanelHandlerMappingTestSupport::carriesPanelPermission)
+            .sorted(Comparator.comparing(Class::getName))
+            .toList();
+        if (controllers.isEmpty()) {
+            throw new IllegalStateException("No panel controllers found under " + BACKEND_PACKAGE);
+        }
+        return controllers;
+    }
+
+    private static boolean carriesPanelPermission(Class<?> controller) {
+        return Stream.<AnnotatedElement>concat(Stream.of(controller), Arrays.stream(controller.getDeclaredMethods()))
+            .anyMatch(PanelHandlerMappingTestSupport::hasPanelPermission);
+    }
+
+    private static boolean hasPanelPermission(AnnotatedElement element) {
+        return AnnotatedElementUtils.hasAnnotation(element, RequiresPanelPermission.class);
+    }
+
+    private static Class<?> load(String className) {
+        try {
+            return ClassUtils.forName(className, PanelHandlerMappingTestSupport.class.getClassLoader());
+        } catch (ClassNotFoundException exception) {
+            throw new IllegalStateException("Cannot load controller " + className, exception);
+        }
+    }
+
+    private static String codeLocation(Class<?> type) {
+        return type.getProtectionDomain().getCodeSource().getLocation().toString();
     }
 
     public static PanelAccessPolicyResolver buildResolver() {

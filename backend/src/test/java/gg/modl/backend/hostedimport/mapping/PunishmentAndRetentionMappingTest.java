@@ -7,9 +7,11 @@ import gg.modl.backend.hostedimport.ImportTestContexts;
 import gg.modl.backend.hostedimport.archive.ArchiveDocument;
 import gg.modl.backend.hostedimport.archive.ExtendedJsonDecoder;
 import gg.modl.backend.hostedimport.mapping.PlayerMapper.MappedPlayer;
+import gg.modl.backend.hostedimport.model.ImportSubject;
 import gg.modl.backend.hostedimport.model.IssueCode;
 import gg.modl.backend.hostedimport.model.RetentionChoice;
 import gg.modl.backend.hostedimport.model.RetentionPlan;
+import gg.modl.backend.hostedimport.model.SubjectCount;
 import gg.modl.backend.player.data.IPEntry;
 import gg.modl.backend.player.data.punishment.Punishment;
 import gg.modl.backend.player.data.punishment.PunishmentNote;
@@ -55,6 +57,25 @@ class PunishmentAndRetentionMappingTest {
         assertThat(unknown.data().blockedName()).isEqualTo("Unknown");
         assertThat(punishment(player, "r2").enforcementCategory()).isEqualTo(ResolvedCategory.BAN);
         assertThat(punishment(player, "r3").enforcementCategory()).isEqualTo(ResolvedCategory.NONE);
+    }
+
+    @Test
+    void aBlockedIdentityIsKeptOnlyForTheRestrictionTheTypeEnforces() throws IOException {
+        List<PunishmentType> types = new ArrayList<>(DefaultPunishmentTypes.getAll());
+        types.add(PunishmentType.builder().id(90).ordinal(90).name("Bad Name").category("Administrative")
+            .permanentUntilUsernameChange(true).build());
+        MappedPlayer player = map(types, "{\"id\":\"c1\",\"typeOrdinal\":14,\"issued\":{\"$date\":\"2026-01-01T00:00:00Z\"},"
+            + "\"data\":{\"enforcementCategory\":\"BAN\",\"blockedName\":\"Griefer\",\"blockedSkin\":\"0a1b2c\"}}",
+            "{\"id\":\"c2\",\"typeOrdinal\":90,\"issued\":{\"$date\":\"2026-01-01T00:00:00Z\"},"
+            + "\"data\":{\"enforcementCategory\":\"BAN\",\"blockedName\":\"Griefer\",\"blockedSkin\":\"0a1b2c\"}}");
+
+        Punishment customBan = punishment(player, "c1");
+        assertThat(customBan.data().blockedName()).isNull();
+        assertThat(customBan.data().blockedSkin()).isNull();
+        Punishment badName = punishment(player, "c2");
+        assertThat(badName.data().blockedName()).isEqualTo("Griefer");
+        assertThat(badName.data().blockedSkin()).isNull();
+        assertThat(badName.enforcementCategory()).isEqualTo(ResolvedCategory.BAN);
     }
 
     @Test
@@ -159,6 +180,21 @@ class PunishmentAndRetentionMappingTest {
         assertThat(mapped.snapshot().player().getIpAddresses()).extracting(IPEntry::getIpAddress)
             .containsExactly("203.0.113.9");
         assertThat(context.issues().tally().issues().get(IssueCode.IP_INVALID).count()).isEqualTo(2);
+    }
+
+    @Test
+    void anIdenticalDuplicatePunishmentIsCountedAsSkipped() throws IOException {
+        String duplicate = "{\"id\":\"d1\",\"typeOrdinal\":2,\"issued\":{\"$date\":\"2026-01-01T00:00:00Z\"},"
+            + "\"data\":{\"enforcementCategory\":\"BAN\"}}";
+        ArchiveIndex index = ImportTestContexts.index(new HostedArchiveFixture(), directory);
+        ImportContext context = ImportTestContexts.context(index, DefaultPunishmentTypes.getAll(), Map.of(), false);
+        MappedPlayer mapped = new PlayerMapper(context).map(document("{\"_id\":\"p\",\"minecraftUuid\":\"" + UUID
+            + "\",\"punishments\":[" + duplicate + "," + duplicate + "]}")).orElseThrow();
+
+        assertThat(mapped.snapshot().player().getPunishments()).extracting(Punishment::getId).containsExactly("d1");
+        SubjectCount punishments = context.issues().tally().counts().get(ImportSubject.PUNISHMENTS);
+        assertThat(punishments.imported()).isEqualTo(1);
+        assertThat(punishments.skipped()).isEqualTo(1);
     }
 
     private static String ipEntry(String address, Instant seen) {

@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Function;
+import org.jspecify.annotations.Nullable;
 
 public final class FieldChanges<T> {
     private static final String SEPARATOR = ", ";
@@ -44,7 +45,7 @@ public final class FieldChanges<T> {
             this.summaryPrefix = summaryPrefix;
         }
 
-        public Builder<T> compare(String label, Function<T, Object> value) {
+        public Builder<T> compare(String label, Function<T, ? extends @Nullable Object> value) {
             fields.add(new Field<>(label, value));
             return this;
         }
@@ -54,6 +55,6 @@ public final class FieldChanges<T> {
         }
     }
 
-    private record Field<T>(String label, Function<T, Object> value) {
+    private record Field<T>(String label, Function<T, ? extends @Nullable Object> value) {
     }
 }

@@ -10,6 +10,7 @@ import static gg.modl.backend.player.service.PunishmentTypesFixture.DELETABLE;
 import static gg.modl.backend.player.service.PunishmentTypesFixture.SINGLE;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
@@ -31,12 +32,12 @@ import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.instance.PublicUrls;
 import gg.modl.backend.iplookup.service.AddressForwardingMonitor;
 import gg.modl.backend.iplookup.service.IpLookupService;
-import gg.modl.backend.log.repository.AuditLogRepository;
 import gg.modl.backend.log.repository.JooqAuditLogRepository;
 import gg.modl.backend.player.PlayerService;
 import gg.modl.backend.player.PunishmentStore;
 import gg.modl.backend.player.data.Player;
 import gg.modl.backend.player.data.punishment.Punishment;
+import gg.modl.backend.player.data.punishment.PunishmentModification;
 import gg.modl.backend.player.data.punishment.PunishmentPhase;
 import gg.modl.backend.player.data.punishment.PunishmentState;
 import gg.modl.backend.player.data.punishment.PunishmentStatus;
@@ -48,6 +49,7 @@ import gg.modl.backend.player.dto.response.SimplePunishmentView;
 import gg.modl.backend.player.dto.response.SyncPunishmentEntry;
 import gg.modl.backend.player.dto.response.SyncResult;
 import gg.modl.backend.player.service.MinecraftSyncService.OnlinePlayerInput;
+import gg.modl.backend.realtime.publish.RealtimeEventPublisher;
 import gg.modl.backend.role.service.MinecraftIssuerAuthorizer;
 import gg.modl.backend.role.service.PermissionService;
 import gg.modl.backend.server.data.Server;
@@ -66,6 +68,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
@@ -373,6 +376,25 @@ class PunishmentComposerContractTest {
     }
 
     @SqlContractTest
+    void offensesQueuedBehindARunningBanStillEscalate(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
+            PunishmentServices services = services(database);
+            UUID uuid = PunishmentStore.uuidOf(services.store().addPlayer("burst"));
+
+            services.lifecycle().createPanelPunishment(server, uuid, MODERATOR, request(SINGLE, null, null, null));
+            String second = services.lifecycle().createPanelPunishment(server, uuid, MODERATOR, request(SINGLE, null, null, null));
+            String third = services.lifecycle().createPanelPunishment(server, uuid, MODERATOR, request(SINGLE, null, null, null));
+            String fourth = services.lifecycle().createPanelPunishment(server, uuid, MODERATOR, request(SINGLE, null, null, null));
+
+            assertThat(services.store().punishment(second).isUnstarted()).isTrue();
+            assertThat(services.store().punishment(third).isUnstarted()).isTrue();
+            Punishment escalated = services.store().punishment(fourth);
+            assertThat(escalated.data().offenseLevel()).isEqualTo("habitual");
+            assertThat(escalated.data().status()).isEqualTo(PunishmentStatus.UNSTARTED);
+        }
+    }
+
+    @SqlContractTest
     void aPanelPardonCascadesToLinkedBans(DialectTarget target) {
         try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
             PunishmentServices services = services(database);
@@ -404,15 +426,14 @@ class PunishmentComposerContractTest {
             List<AddModificationRequest> changes = List.of(
                 new AddModificationRequest("MANUAL_DURATION_CHANGE", "Moderator", null, 3 * DAY, "Reviewed", null),
                 new AddModificationRequest("APPEAL_DURATION_CHANGE", "Moderator", null, 2 * DAY, "Appealed", null),
-                new AddModificationRequest("MANUAL_DURATION_CHANGE", "Moderator", null, 0L, "Permanent", null),
-                new AddModificationRequest("APPEAL_DURATION_CHANGE", "Moderator", null, null, "Permanent", null));
+                new AddModificationRequest("MANUAL_DURATION_CHANGE", "Moderator", null, 0L, "Permanent", null));
             for (int index = 0; index < changes.size(); index++) {
                 LinkedPair pair = givenLinkedBan(services, "case" + index);
                 AddModificationRequest change = changes.get(index);
 
                 services.mutations().addModification(server, PunishmentStore.uuidOf(pair.main()), pair.parentId(), change, Shortenings.PERMITTED);
 
-                long effective = change.effectiveDuration() != null ? change.effectiveDuration() : -1L;
+                long effective = Objects.requireNonNull(change.effectiveDuration());
                 Instant expected = effective > 0 ? database.clock().instant().plusMillis(effective) : PunishmentState.MAX;
                 assertThat(services.store().activeUntil(pair.parentId())).isEqualTo(expected);
                 assertThat(services.store().activeUntil(pair.linkedId())).isEqualTo(expected);
@@ -492,6 +513,27 @@ class PunishmentComposerContractTest {
     }
 
     @SqlContractTest
+    void thePluginToggleAndThePanelRecordTheSameOptionModification(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory, new RetryInjection())) {
+            PunishmentServices services = services(database);
+            LinkedPair pair = givenLinkedBan(services, "record");
+
+            services.mutations().toggleOption(server, pair.parentId(), "ALT_BLOCKING", false, "InGame", null, Shortenings.PERMITTED);
+            services.mutations().addModification(server, PunishmentStore.uuidOf(pair.main()), pair.parentId(),
+                new AddModificationRequest("SET_ALT_BLOCKING_TRUE", "Panel", null, null, "Reviewed", null), Shortenings.PERMITTED);
+
+            Punishment parent = services.store().punishment(pair.parentId());
+            assertThat(parent.getModifications())
+                .extracting(PunishmentModification::type, PunishmentModification::issuerName, PunishmentModification::reason)
+                .containsExactly(
+                    tuple("SET_ALT_BLOCKING_FALSE", "InGame", ""),
+                    tuple("SET_ALT_BLOCKING_TRUE", "Panel", "Reviewed"));
+            assertThat(parent.getNotes()).isEmpty();
+            assertThat(parent.data().altBlocking()).isTrue();
+        }
+    }
+
+    @SqlContractTest
     void switchingOffAltBlockingKeepsALinkedBanThatStaffIssued(DialectTarget target) {
         try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
             PunishmentServices services = services(database);
@@ -534,7 +576,7 @@ class PunishmentComposerContractTest {
 
             assertThat(store.punishment("EXPIRED1").data().wipeAfterExpiry()).isFalse();
             assertThat(loginResult(database, services, player).pendingStatWipes()).isEmpty();
-            assertThat(services.mutations().acknowledgeStatWipe(server, "EXPIRED1").success()).isFalse();
+            assertThat(services.mutations().acknowledgeStatWipe(server, "EXPIRED1", () -> true).success()).isFalse();
         }
     }
 
@@ -640,8 +682,8 @@ class PunishmentComposerContractTest {
             .thenReturn(List.of(services.store().punishments().findById(punishmentId).orElseThrow()));
         StaffService staff = mock(StaffService.class);
         when(staff.getStaffByUsername(any(), any())).thenReturn(Optional.empty());
-        return new StaffPerformanceService(database.unitOfWork(), activity, services.store().punishments(), mock(AuditLogRepository.class),
-            mock(StaffRepository.class), types.types(), staff, mock(PermissionService.class), database.clock())
+        return new StaffPerformanceService(activity, services.store().punishments(), mock(StaffRepository.class), types.types(),
+            staff, mock(PermissionService.class), database.clock())
             .getStaffDetails(server, "Mod", "all");
     }
 
@@ -663,7 +705,11 @@ class PunishmentComposerContractTest {
             mock(IpLookupService.class),
             mock(AddressForwardingMonitor.class),
             mock(MinecraftIssuerAuthorizer.class),
-            database.clock());
+            database.clock(),
+            new PlayerNotificationLinks(mock(PublicUrls.class)),
+            mock(MinecraftPunishmentViews.class),
+            mock(PlayerWarnings.class),
+            presence(database, services));
         return players.login(server, PunishmentStore.uuidOf(player), "Player_" + player, null, null, null);
     }
 
@@ -692,7 +738,13 @@ class PunishmentComposerContractTest {
             services.issuerNameResolver(),
             mock(SyncStaffEventService.class),
             mock(SyncActiveStaffService.class),
-            mock(PublicUrls.class));
+            mock(PublicUrls.class),
+            new PlayerNotificationLinks(mock(PublicUrls.class)),
+            presence(database, services));
+    }
+
+    private static PlayerPresence presence(SqlTestDatabase database, PunishmentServices services) {
+        return new PlayerPresence(database.unitOfWork(), services.store().players(), mock(RealtimeEventPublisher.class));
     }
 
     private LinkedPair givenLinkedBan(PunishmentServices services, String name) {

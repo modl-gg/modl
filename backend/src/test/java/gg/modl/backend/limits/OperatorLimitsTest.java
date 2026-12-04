@@ -3,9 +3,11 @@ package gg.modl.backend.limits;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.verify;
 
 import gg.modl.backend.infrastructure.exception.ConflictException;
 import gg.modl.backend.infrastructure.exception.ValidationException;
@@ -15,6 +17,8 @@ import gg.modl.backend.settings.data.SettingsType;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -27,6 +31,7 @@ class OperatorLimitsTest {
     @TempDir
     Path dataDirectory;
 
+    private final List<String> committedAudits = new ArrayList<>();
     private InstanceTestKit kit;
     private PanelActionAuditor auditor;
 
@@ -34,6 +39,11 @@ class OperatorLimitsTest {
     void setUp() {
         kit = InstanceTestKit.startWithInjectedRetries(dataDirectory);
         auditor = mock(PanelActionAuditor.class);
+        doAnswer(invocation -> {
+            String description = invocation.getArgument(2);
+            kit.unitOfWork().afterCommit(() -> committedAudits.add(description));
+            return null;
+        }).when(auditor).recordStaffAction(any(), eq(OWNER), anyString());
     }
 
     @AfterEach
@@ -63,8 +73,22 @@ class OperatorLimitsTest {
         assertThat(limits.maxStorageBytes()).isEqualTo(20L * 1024 * 1024 * 1024);
         assertThat(limits.cutoff(Instant.EPOCH.plus(Duration.ofDays(31)))).isEqualTo(Instant.EPOCH.plus(Duration.ofDays(1)));
         assertThat(limits(OperatorLimitsEnvironment.NONE).value(OperatorLimit.MAX_STORAGE_GB)).isEqualTo(20);
-        verify(auditor).recordStaffAction(any(), eq(OWNER), eq("Changed operator limits: Total upload storage (GB, 0 = no limit) 0 to 20"));
-        verify(auditor).recordStaffAction(any(), eq(OWNER), eq("Changed operator limits: IP history retention (days) 365 to 30"));
+        assertThat(committedAudits).containsExactly(
+            "Changed operator limits: Total upload storage (GB, 0 = no limit) 0 to 20",
+            "Changed operator limits: IP history retention (days) 365 to 30");
+    }
+
+    @Test
+    void aChangeAndItsAuditEntryCommitTogether() {
+        OperatorLimits limits = limits(OperatorLimitsEnvironment.NONE);
+        doThrow(new IllegalStateException("audit down")).when(auditor).recordStaffAction(any(), eq(OWNER), anyString());
+
+        assertThatThrownBy(() -> limits.change(kit.server(), OWNER, 0, OperatorLimitGroup.STORAGE,
+            Map.of(OperatorLimit.BACKUP_KEEP, 9))).isInstanceOf(IllegalStateException.class);
+
+        assertThat(limits.keep()).isEqualTo(7);
+        assertThat(limits(OperatorLimitsEnvironment.NONE).keep()).isEqualTo(7);
+        assertThat(kit.version(SettingsType.OPERATOR_LIMITS.id())).isZero();
     }
 
     @Test

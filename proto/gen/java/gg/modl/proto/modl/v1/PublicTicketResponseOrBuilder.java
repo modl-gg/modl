@@ -95,18 +95,6 @@ public interface PublicTicketResponseOrBuilder extends
       getCreatorBytes();
 
   /**
-   * <code>string creator_uuid = 8 [json_name = "creatorUuid"];</code>
-   * @return The creatorUuid.
-   */
-  java.lang.String getCreatorUuid();
-  /**
-   * <code>string creator_uuid = 8 [json_name = "creatorUuid"];</code>
-   * @return The bytes for creatorUuid.
-   */
-  com.google.protobuf.ByteString
-      getCreatorUuidBytes();
-
-  /**
    * <code>string reported_by = 9 [json_name = "reportedBy"];</code>
    * @return The reportedBy.
    */
@@ -215,55 +203,6 @@ public interface PublicTicketResponseOrBuilder extends
       int index);
 
   /**
-   * <code>repeated .modl.v1.PublicTicketNote notes = 16 [json_name = "notes"];</code>
-   */
-  java.util.List<gg.modl.proto.modl.v1.PublicTicketNote> 
-      getNotesList();
-  /**
-   * <code>repeated .modl.v1.PublicTicketNote notes = 16 [json_name = "notes"];</code>
-   */
-  gg.modl.proto.modl.v1.PublicTicketNote getNotes(int index);
-  /**
-   * <code>repeated .modl.v1.PublicTicketNote notes = 16 [json_name = "notes"];</code>
-   */
-  int getNotesCount();
-  /**
-   * <code>repeated .modl.v1.PublicTicketNote notes = 16 [json_name = "notes"];</code>
-   */
-  java.util.List<? extends gg.modl.proto.modl.v1.PublicTicketNoteOrBuilder> 
-      getNotesOrBuilderList();
-  /**
-   * <code>repeated .modl.v1.PublicTicketNote notes = 16 [json_name = "notes"];</code>
-   */
-  gg.modl.proto.modl.v1.PublicTicketNoteOrBuilder getNotesOrBuilder(
-      int index);
-
-  /**
-   * <code>repeated string tags = 17 [json_name = "tags"];</code>
-   * @return A list containing the tags.
-   */
-  java.util.List<java.lang.String>
-      getTagsList();
-  /**
-   * <code>repeated string tags = 17 [json_name = "tags"];</code>
-   * @return The count of tags.
-   */
-  int getTagsCount();
-  /**
-   * <code>repeated string tags = 17 [json_name = "tags"];</code>
-   * @param index The index of the element to return.
-   * @return The tags at the given index.
-   */
-  java.lang.String getTags(int index);
-  /**
-   * <code>repeated string tags = 17 [json_name = "tags"];</code>
-   * @param index The index of the value to return.
-   * @return The bytes of the tags at the given index.
-   */
-  com.google.protobuf.ByteString
-      getTagsBytes(int index);
-
-  /**
    * <code>.google.protobuf.Struct data = 18 [json_name = "data"];</code>
    * @return Whether the data field is set.
    */
@@ -304,18 +243,6 @@ public interface PublicTicketResponseOrBuilder extends
    */
   com.google.protobuf.ByteString
       getReportedPlayerBytes();
-
-  /**
-   * <code>string reported_player_uuid = 21 [json_name = "reportedPlayerUuid"];</code>
-   * @return The reportedPlayerUuid.
-   */
-  java.lang.String getReportedPlayerUuid();
-  /**
-   * <code>string reported_player_uuid = 21 [json_name = "reportedPlayerUuid"];</code>
-   * @return The bytes for reportedPlayerUuid.
-   */
-  com.google.protobuf.ByteString
-      getReportedPlayerUuidBytes();
 
   /**
    * <code>repeated .modl.v1.PublicTicketResponse.PublicTicketChatMessage chat_messages = 22 [json_name = "chatMessages"];</code>

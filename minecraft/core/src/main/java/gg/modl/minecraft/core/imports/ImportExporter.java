@@ -108,8 +108,7 @@ final class ImportExporter {
     }
 
     private ImportFailure sourceFailure(Exception failure) {
-        if (signal.isSet()) return ImportFailure.cancelled();
-        return ImportFailure.fromSource(failure);
+        return ImportFailure.readingSource(signal, failure);
     }
 
     private static List<SourcePunishment> kept(List<SourcePunishment> punishments, ScopedPunishmentChoice choice) {

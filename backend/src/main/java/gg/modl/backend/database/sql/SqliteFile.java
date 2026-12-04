@@ -5,7 +5,9 @@ import static gg.modl.backend.database.jooq.Tables.EVIDENCE_UPLOAD_TOKENS;
 import static gg.modl.backend.database.jooq.Tables.MINECRAFT_LINK_CODES;
 import static gg.modl.backend.database.jooq.Tables.PANEL_LOGIN_TOKENS;
 import static gg.modl.backend.database.jooq.Tables.PANEL_SESSIONS;
+import static gg.modl.backend.database.jooq.Tables.PASSWORD_RESET_TOKENS;
 import static gg.modl.backend.database.jooq.Tables.STAFF;
+import static gg.modl.backend.database.jooq.Tables.TICKET_VERIFICATIONS;
 import static gg.modl.backend.database.jooq.Tables.WEBAUTHN_CHALLENGES;
 
 import gg.modl.backend.database.DatabaseDialect;
@@ -147,7 +149,7 @@ public final class SqliteFile {
         try (Connection connection = migrations.getConnection()) {
             DSLContext dsl = access.queries(connection, DatabaseDialect.SQLITE);
             for (Table<?> table : List.of(PANEL_SESSIONS, AUTH_CODES, WEBAUTHN_CHALLENGES, PANEL_LOGIN_TOKENS, MINECRAFT_LINK_CODES,
-                EVIDENCE_UPLOAD_TOKENS)) {
+                EVIDENCE_UPLOAD_TOKENS, PASSWORD_RESET_TOKENS, TICKET_VERIFICATIONS)) {
                 dsl.deleteFrom(table).execute();
             }
             dsl.update(STAFF)

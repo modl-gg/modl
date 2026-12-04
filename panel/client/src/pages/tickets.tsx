@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useCallback, memo } from 'react';
-import { useLocation } from 'wouter';
+import { Link, useLocation } from 'wouter';
 import { useTranslation } from 'react-i18next';
 import {
   Search,
@@ -15,13 +15,16 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import type { Label } from '@proto/modl/v1/settings_pb.ts';
-import { DEFAULT_TICKET_LIST_FILTERS, useTickets, useTicketStatusCounts, useBulkUpdateTickets, useLabels, useStaff, useAddTicketTag, useRemoveTicketTag, type TicketListItem } from '@/hooks/use-data';
+import { DEFAULT_TICKET_LIST_FILTERS, useTickets, useTicketStatusCounts, useBulkUpdateTickets, useTicketLabels, useStaff, useAddTicketTag, useRemoveTicketTag, type TicketLabel, type TicketListItem } from '@/hooks/use-data';
 import { useIsMobile } from '@/hooks/use-mobile';
 import PageContainer from '@/components/layout/PageContainer';
 import { FilterDropdown } from '@/components/tickets/FilterDropdown';
+import { ticketRoutePath } from '@/components/tickets/ticket-view';
 import { BulkActionBar } from '@/components/tickets/BulkActionBar';
 import { bulkTicketActions } from '@/lib/ticket-bulk-actions';
+import { allSelected } from '@/lib/ticket-selection';
+import { pageWindow } from '@/lib/page-window';
+import { LoadFailure } from '@/components/ui/load-failure';
 import { LabelChip, LabelPicker } from '@/components/ui/label-chip';
 import { useToast } from '@/hooks/use-toast';
 import { usePermissions } from '@/hooks/use-permissions';
@@ -32,8 +35,8 @@ const SKELETON_ROW_IDS = [1, 2, 3, 4, 5] as const;
 
 interface TicketLabelControlsProps {
   ticket: TicketListItem;
-  labels: Label[];
-  labelByName: Map<string, Label>;
+  labels: TicketLabel[];
+  labelByName: Map<string, TicketLabel>;
   onAddLabel?: LabelHandler | undefined;
   onRemoveLabel?: LabelHandler | undefined;
 }
@@ -64,11 +67,23 @@ function TicketLabelControls({ ticket, labels, labelByName, onAddLabel, onRemove
   );
 }
 
+function TicketSubjectLink({ ticket }: { ticket: TicketListItem }) {
+  return (
+    <Link
+      href={ticketRoutePath(ticket.id)}
+      className="font-medium text-sm rounded-sm hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+      onClick={(e) => e.stopPropagation()}
+    >
+      {ticket.subject}
+    </Link>
+  );
+}
+
 interface TicketRowProps {
   ticket: TicketListItem;
   isSelected: boolean;
-  labels: Label[];
-  labelByName: Map<string, Label>;
+  labels: TicketLabel[];
+  labelByName: Map<string, TicketLabel>;
   onSelect: (ticketId: string) => void;
   onNavigate: (ticketId: string) => void;
   onAddLabel?: LabelHandler | undefined;
@@ -76,6 +91,7 @@ interface TicketRowProps {
   ticketMetaLabel: string;
   hiddenLabel: string;
   repliesCountLabel: string;
+  selectLabel: string;
 }
 
 const TicketRow = memo(({
@@ -90,6 +106,7 @@ const TicketRow = memo(({
   ticketMetaLabel,
   hiddenLabel,
   repliesCountLabel,
+  selectLabel,
 }: TicketRowProps) => {
   const assigneeDisplay = ticket.assignedTo.join(', ');
 
@@ -101,13 +118,14 @@ const TicketRow = memo(({
         <Checkbox
           checked={isSelected}
           onCheckedChange={() => onSelect(ticket.id)}
+          aria-label={selectLabel}
         />
       </TableCell>
       <TableCell onClick={() => onNavigate(ticket.id)}>
         <div className="flex items-start gap-3">
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="font-medium text-sm">{ticket.subject}</span>
+              <TicketSubjectLink ticket={ticket} />
               {ticket.hidden && <StatusBadge intent="warning">{hiddenLabel}</StatusBadge>}
               <TicketLabelControls
                 ticket={ticket}
@@ -143,14 +161,15 @@ TicketRow.displayName = 'TicketRow';
 interface TicketCardProps {
   ticket: TicketListItem;
   isSelected: boolean;
-  labels: Label[];
-  labelByName: Map<string, Label>;
+  labels: TicketLabel[];
+  labelByName: Map<string, TicketLabel>;
   onSelect: (ticketId: string) => void;
   onNavigate: (ticketId: string) => void;
   onAddLabel?: LabelHandler | undefined;
   onRemoveLabel?: LabelHandler | undefined;
   ticketMetaLabel: string;
   hiddenLabel: string;
+  selectLabel: string;
 }
 
 const TicketCard = memo(({
@@ -164,6 +183,7 @@ const TicketCard = memo(({
   onRemoveLabel,
   ticketMetaLabel,
   hiddenLabel,
+  selectLabel,
 }: TicketCardProps) => {
   const assigneeDisplay = ticket.assignedTo.join(', ');
 
@@ -176,11 +196,12 @@ const TicketCard = memo(({
         <Checkbox
           checked={isSelected}
           onCheckedChange={() => onSelect(ticket.id)}
+          aria-label={selectLabel}
         />
       </div>
       <div className="flex-1 min-w-0 space-y-1">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="font-medium text-sm">{ticket.subject}</span>
+          <TicketSubjectLink ticket={ticket} />
           {ticket.hidden && (
             <span className="px-1.5 py-0.5 rounded-md text-xs font-medium bg-warning/10 text-warning">
               {hiddenLabel}
@@ -229,33 +250,34 @@ const Tickets = () => {
   const { t } = useTranslation();
   const { canListStaff, canTagTickets, hasPermission } = usePermissions();
 
-  // State for filters
   const [statusFilter, setStatusFilter] = useState<'open' | 'closed'>(DEFAULT_TICKET_LIST_FILTERS.status);
   const [searchQuery, setSearchQuery] = useState<string>(DEFAULT_TICKET_LIST_FILTERS.search);
   const [debouncedSearchQuery, setDebouncedSearchQuery] = useState<string>(DEFAULT_TICKET_LIST_FILTERS.search);
-  const [authorFilter, setAuthorFilter] = useState<string[]>([]);
   const [labelFilters, setLabelFilters] = useState<string[]>(() => [...DEFAULT_TICKET_LIST_FILTERS.labels]);
   const [assigneeFilter, setAssigneeFilter] = useState<string[]>(() => [...DEFAULT_TICKET_LIST_FILTERS.assignees]);
   const [typeFilter, setTypeFilter] = useState<string[]>(() => [...DEFAULT_TICKET_LIST_FILTERS.types]);
   const [sortOption, setSortOption] = useState<string>(DEFAULT_TICKET_LIST_FILTERS.sort);
   const [currentPage, setCurrentPage] = useState<number>(DEFAULT_TICKET_LIST_FILTERS.page);
 
-  // Multi-select state
   const [selectedTickets, setSelectedTickets] = useState<Set<string>>(() => new Set());
-
-  // Debounce search
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setDebouncedSearchQuery(searchQuery);
-      setCurrentPage(1);
-    }, 300);
-    return () => clearTimeout(timer);
-  }, [searchQuery]);
 
   const resetPageAndSelection = useCallback(() => {
     setCurrentPage(1);
     setSelectedTickets(new Set());
   }, []);
+
+  const changePage = (page: number) => {
+    setCurrentPage(page);
+    setSelectedTickets(new Set());
+  };
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearchQuery(searchQuery);
+      resetPageAndSelection();
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [searchQuery, resetPageAndSelection]);
 
   const handleStatusFilter = useCallback((status: 'open' | 'closed') => {
     setStatusFilter(status);
@@ -282,16 +304,12 @@ const Tickets = () => {
     resetPageAndSelection();
   }, [resetPageAndSelection]);
 
-  const singleAuthorFilter = authorFilter.length === 1 ? authorFilter[0] ?? '' : '';
-
-  // Fetch data
-  const { data: ticketsResponse, isLoading } = useTickets({
+  const { data: ticketsResponse, isLoading, isError, isFetching, refetch: refetchTickets } = useTickets({
     page: currentPage,
     limit: DEFAULT_TICKET_LIST_FILTERS.limit,
     search: debouncedSearchQuery,
     status: statusFilter,
     types: typeFilter,
-    author: singleAuthorFilter,
     labels: labelFilters,
     assignees: assigneeFilter,
     sort: sortOption,
@@ -300,18 +318,18 @@ const Tickets = () => {
   const { data: statusCounts } = useTicketStatusCounts({
     search: debouncedSearchQuery,
     types: typeFilter,
-    author: singleAuthorFilter,
     labels: labelFilters,
     assignees: assigneeFilter,
   });
 
-  const { data: labelsData } = useLabels();
+  const { data: labelsData } = useTicketLabels();
   const { data: staffData } = useStaff({ enabled: canListStaff });
   const bulkUpdateMutation = useBulkUpdateTickets();
   const { mutate: addTicketTag } = useAddTicketTag();
   const { mutate: removeTicketTag } = useRemoveTicketTag();
 
   const tickets = ticketsResponse?.tickets ?? [];
+  const allVisibleSelected = allSelected(tickets.map((ticket) => ticket.id), selectedTickets);
   const pagination = ticketsResponse?.pagination ?? {
     current: 1,
     total: 1,
@@ -320,10 +338,10 @@ const Tickets = () => {
     hasPrev: false,
   };
 
-  const labels = useMemo(() => labelsData ?? [], [labelsData]);
+  const labels = useMemo(() => labelsData?.value ?? [], [labelsData]);
 
   const labelByName = useMemo(() => {
-    const map = new Map<string, Label>();
+    const map = new Map<string, TicketLabel>();
     for (const label of labels) {
       map.set(label.name, label);
     }
@@ -350,7 +368,6 @@ const Tickets = () => {
 
   const hasActiveFilters =
     debouncedSearchQuery.length > 0 ||
-    authorFilter.length > 0 ||
     labelFilters.length > 0 ||
     assigneeFilter.length > 0 ||
     typeFilter.length > 0;
@@ -358,7 +375,6 @@ const Tickets = () => {
   const clearAllFilters = useCallback(() => {
     setSearchQuery('');
     setDebouncedSearchQuery('');
-    setAuthorFilter([]);
     setLabelFilters([]);
     setAssigneeFilter([]);
     setTypeFilter([]);
@@ -366,9 +382,8 @@ const Tickets = () => {
     setSelectedTickets(new Set());
   }, []);
 
-  // Selection handlers
   const handleSelectAll = () => {
-    if (selectedTickets.size === tickets.length) {
+    if (allVisibleSelected) {
       setSelectedTickets(new Set());
     } else {
       setSelectedTickets(new Set(tickets.map((ticket) => ticket.id)));
@@ -426,15 +441,14 @@ const Tickets = () => {
   const handleBulkAssign = (assignees: string[]) => {
     runBulkUpdate(
       { assignTo: assignees.join(',') },
-      t('tickets.bulkAssigned', { ticketCount: selectedTickets.size, staffCount: assignees.length }),
+      t('tickets.bulkAssigned', { count: selectedTickets.size }),
       t('tickets.bulkAssignFailed'),
     );
   };
 
   const handleNavigateToTicket = useCallback((ticketId: string) => {
     if (ticketId === '') return;
-    const safeTicketId = ticketId.replace('#', 'ID-');
-    setTimeout(() => setLocation(`/panel/tickets/${safeTicketId}`), 50);
+    setLocation(ticketRoutePath(ticketId));
   }, [setLocation]);
 
   const handleAddLabel = useCallback((ticketId: string, labelName: string) => {
@@ -453,7 +467,6 @@ const Tickets = () => {
     });
   }, [removeTicketTag, toast, t]);
 
-  // Type filter options
   const typeOptions = [
     { value: 'support', label: t('tickets.support') },
     { value: 'bug', label: t('tickets.bugReport') },
@@ -463,7 +476,6 @@ const Tickets = () => {
     { value: 'staff', label: t('tickets.staffApplication') },
   ];
 
-  // Sort options
   const sortOptions = [
     { value: 'newest', label: t('tickets.newest') },
     { value: 'oldest', label: t('tickets.oldest') },
@@ -474,7 +486,6 @@ const Tickets = () => {
   return (
     <PageContainer>
       <div className="flex flex-col space-y-4">
-        {/* Header */}
         <div className="flex flex-col gap-4 md:flex-row md:justify-between md:items-center">
           <h2 className="text-xl font-semibold">{t('tickets.title')}</h2>
           <div className="relative w-full md:w-80">
@@ -488,9 +499,7 @@ const Tickets = () => {
           </div>
         </div>
 
-        {/* Filter bar */}
         <div className="flex flex-wrap items-center gap-2 border-b border-border pb-4">
-          {/* Status tabs */}
           <div className="flex items-center gap-1 mr-2">
             <Button
               variant={statusFilter === 'open' ? 'secondary' : 'ghost'}
@@ -514,7 +523,6 @@ const Tickets = () => {
 
           <div className="hidden md:block h-6 w-px bg-border mx-1" />
 
-          {/* Filter dropdowns */}
           <FilterDropdown
             label={t('tickets.label')}
             options={labelFilterOptions}
@@ -539,7 +547,6 @@ const Tickets = () => {
             multiSelect
           />
 
-          {/* Sort */}
           <Select value={sortOption} onValueChange={handleSortChange}>
             <SelectTrigger className="w-44 h-8 md:ml-auto" aria-label={t('tickets.sort')}>
               <SelectValue />
@@ -554,7 +561,6 @@ const Tickets = () => {
           </Select>
         </div>
 
-        {/* Bulk action bar */}
         {selectedTickets.size > 0 && (
           <BulkActionBar
             selectedCount={selectedTickets.size}
@@ -569,11 +575,16 @@ const Tickets = () => {
           />
         )}
 
-        {/* Ticket list */}
         <Card className="shadow-card">
           <CardContent className="p-0">
             {isLoading ? (
               <TableLoadingSkeleton />
+            ) : isError && ticketsResponse === undefined ? (
+              <LoadFailure
+                message={t('tickets.listLoadFailed')}
+                onRetry={() => { void refetchTickets(); }}
+                retrying={isFetching}
+              />
             ) : tickets.length === 0 ? (
               <div className="flex flex-col items-center justify-center gap-3 py-8 text-sm text-muted-foreground">
                 <span>{t('tickets.noTickets')}</span>
@@ -587,7 +598,7 @@ const Tickets = () => {
               <div>
                 <label className="flex items-center gap-3 border-b border-border px-4 py-3 text-sm text-muted-foreground">
                   <Checkbox
-                    checked={selectedTickets.size === tickets.length && tickets.length > 0}
+                    checked={allVisibleSelected}
                     onCheckedChange={handleSelectAll}
                   />
                   {t('common.selectAll')}
@@ -605,6 +616,7 @@ const Tickets = () => {
                     onRemoveLabel={canTagTickets ? handleRemoveLabel : undefined}
                     ticketMetaLabel={t('tickets.ticketMeta', { id: ticket.id, timeAgo: formatTimeAgo(new Date(ticket.date)), by: ticket.reportedByName || ticket.reportedBy })}
                     hiddenLabel={t('tickets.hidden')}
+                    selectLabel={t('tickets.selectTicket', { ticket: ticket.id })}
                   />
                 ))}
               </div>
@@ -614,7 +626,7 @@ const Tickets = () => {
                   <TableRow className="hover:bg-transparent">
                     <TableHead className="w-12 px-3">
                       <Checkbox
-                        checked={selectedTickets.size === tickets.length && tickets.length > 0}
+                        checked={allVisibleSelected}
                         onCheckedChange={handleSelectAll}
                         aria-label={t('common.selectAll')}
                       />
@@ -640,6 +652,7 @@ const Tickets = () => {
                       ticketMetaLabel={t('tickets.ticketMeta', { id: ticket.id, timeAgo: formatTimeAgo(new Date(ticket.date)), by: ticket.reportedByName || ticket.reportedBy })}
                       hiddenLabel={t('tickets.hidden')}
                       repliesCountLabel={t('common.replyCount', { count: ticket.replyCount })}
+                      selectLabel={t('tickets.selectTicket', { ticket: ticket.id })}
                     />
                   ))}
                 </TableBody>
@@ -648,7 +661,6 @@ const Tickets = () => {
           </CardContent>
         </Card>
 
-        {/* Pagination */}
         {pagination.total > 1 && (
           <div className="flex flex-col space-y-2 md:flex-row md:space-y-0 md:justify-between md:items-center">
             <div className="text-sm text-muted-foreground text-center md:text-left">
@@ -659,31 +671,30 @@ const Tickets = () => {
                 variant="outline"
                 size="sm"
                 disabled={!pagination.hasPrev}
-                onClick={() => setCurrentPage((p) => p - 1)}
+                onClick={() => changePage(pagination.current - 1)}
+                aria-label={t('tickets.previousPage')}
               >
-                <ChevronLeft className="h-4 w-4" />
+                <ChevronLeft className="h-4 w-4" aria-hidden="true" />
               </Button>
-              {Array.from({ length: Math.min(5, pagination.total) }, (_, i) => {
-                const page = Math.max(1, pagination.current - 2) + i;
-                if (page > pagination.total) return null;
-                return (
-                  <Button
-                    key={page}
-                    variant={page === pagination.current ? 'default' : 'outline'}
-                    size="sm"
-                    onClick={() => setCurrentPage(page)}
-                  >
-                    {page}
-                  </Button>
-                );
-              })}
+              {pageWindow(pagination.current, pagination.total).map((page) => (
+                <Button
+                  key={page}
+                  variant={page === pagination.current ? 'default' : 'outline'}
+                  size="sm"
+                  onClick={() => changePage(page)}
+                  aria-current={page === pagination.current ? 'page' : undefined}
+                >
+                  {page}
+                </Button>
+              ))}
               <Button
                 variant="outline"
                 size="sm"
                 disabled={!pagination.hasNext}
-                onClick={() => setCurrentPage((p) => p + 1)}
+                onClick={() => changePage(pagination.current + 1)}
+                aria-label={t('tickets.nextPage')}
               >
-                <ChevronRight className="h-4 w-4" />
+                <ChevronRight className="h-4 w-4" aria-hidden="true" />
               </Button>
             </div>
           </div>

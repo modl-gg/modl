@@ -169,8 +169,8 @@ public final class MemberLifecycle {
 
     private synchronized void onMismatch(int generation, VersionMismatchFailure mismatch) {
         if (stopped || generation != connectorGeneration || mismatch.reason().equals(degradedReason)) return;
-        logger.warning(mismatch.remedy());
         degrade(mismatch.reason());
+        logger.warning(mismatch.remedy());
     }
 
     private synchronized void onConnected(int generation, BackendConnections target, StartupResponse startup) {

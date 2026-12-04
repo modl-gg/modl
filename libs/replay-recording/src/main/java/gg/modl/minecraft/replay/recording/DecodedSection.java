@@ -24,6 +24,11 @@ final class DecodedSection {
         return (y << 8) | (z << 4) | x;
     }
 
+    int stateAt(int index) {
+        int[] current = states;
+        return current == null ? 0 : current[index];
+    }
+
     void set(int index, int state) {
         int[] current = states;
         if (current == null) {

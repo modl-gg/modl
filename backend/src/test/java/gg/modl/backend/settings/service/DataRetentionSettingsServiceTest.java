@@ -2,15 +2,14 @@ package gg.modl.backend.settings.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.times;
-import static org.mockito.Mockito.verify;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verifyNoInteractions;
 
 import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.instance.InstanceTestKit;
-import gg.modl.backend.log.service.PanelActionAuditor;
 import gg.modl.backend.settings.data.DataRetentionSettings;
+import gg.modl.backend.support.CommittedAudits;
 import java.nio.file.Path;
 import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
@@ -26,14 +25,14 @@ class DataRetentionSettingsServiceTest {
     Path dataDirectory;
 
     private InstanceTestKit kit;
-    private PanelActionAuditor auditor;
+    private CommittedAudits audits;
     private DataRetentionSettingsService service;
 
     @BeforeEach
     void setUp() {
         kit = InstanceTestKit.startWithInjectedRetries(dataDirectory);
-        auditor = mock(PanelActionAuditor.class);
-        service = new DataRetentionSettingsService(kit.documents(), auditor);
+        audits = CommittedAudits.in(kit.unitOfWork());
+        service = new DataRetentionSettingsService(kit.documents(), audits.auditor());
     }
 
     @AfterEach
@@ -64,8 +63,26 @@ class DataRetentionSettingsServiceTest {
 
         assertThat(updated.version()).isEqualTo(2);
         assertThat(updated.data()).isEqualTo(new DataRetentionSettings(7, 400));
-        verify(auditor, times(1)).recordStaffAction(kit.server(), ACTOR,
-            "Changed data retention: chat and command logs 14 to 7 days, audit log 400 to 400 days");
+        assertThat(audits.entries()).containsExactly(new CommittedAudits.Entry(ACTOR,
+            "Changed data retention: chat and command logs 14 days to 7 days, audit log 400 days to 400 days"));
+    }
+
+    @Test
+    void aOneDayPeriodIsAuditedInTheSingular() {
+        service.patchDataRetentionSettings(kit.server(), ACTOR, 0, 1, null);
+
+        assertThat(audits.entries()).containsExactly(new CommittedAudits.Entry(ACTOR,
+            "Changed data retention: chat and command logs 30 days to 1 day, audit log 365 days to 365 days"));
+    }
+
+    @Test
+    void aChangeWhoseAuditEntryFailsIsNotSaved() {
+        doThrow(new IllegalStateException("audit down")).when(audits.auditor()).recordStaffAction(any(), any(), any());
+
+        assertThatThrownBy(() -> service.patchDataRetentionSettings(kit.server(), ACTOR, 0, 7, null))
+            .isInstanceOf(IllegalStateException.class);
+
+        assertThat(kit.version(TYPE)).isZero();
     }
 
     @Test
@@ -74,6 +91,6 @@ class DataRetentionSettingsServiceTest {
         assertThatThrownBy(() -> service.patchDataRetentionSettings(kit.server(), ACTOR, 0, 3651, null)).isInstanceOf(ValidationException.class);
         assertThatThrownBy(() -> service.patchDataRetentionSettings(kit.server(), ACTOR, 0, null, 29)).isInstanceOf(ValidationException.class);
         assertThat(kit.version(TYPE)).isZero();
-        verifyNoInteractions(auditor);
+        verifyNoInteractions(audits.auditor());
     }
 }

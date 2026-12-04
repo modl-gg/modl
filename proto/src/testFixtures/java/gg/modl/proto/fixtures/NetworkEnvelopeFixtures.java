@@ -37,7 +37,7 @@ public enum NetworkEnvelopeFixtures {
     public static final String MEMBER_ADDRESS = "lobby:25565";
 
     private static final String DIRECTORY = "/network/";
-    private static final String EXTENSION = ".binpb";
+    static final String EXTENSION = ".binpb";
 
     private final String stem;
 

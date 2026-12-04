@@ -5,17 +5,26 @@ import { GUI_COLORS } from '../gui/colors';
 import { useDrawnValue } from '../gui/drawn-value';
 import { GuiCanvas, useGuiEnvironment } from '../gui/GuiCanvas';
 import { GuiTooltipPanel } from '../gui/GuiTooltip';
-import type { GuiPainter } from '../gui/painter';
+import { TOOLTIP_PADDING, tooltipSize, type GuiPainter } from '../gui/painter';
 import { BODY_HEIGHT, BODY_WIDTH, paintBodyFront, useSkin } from '../gui/skins';
 import { itemDisplayName } from './game-text';
 import { guiFeatures } from './gui-features';
-import { INVENTORY_HEIGHT, INVENTORY_WIDTH, inventoryContents, sameInventoryContents, stackAt, type PlacedStack } from './inventory-layout';
+import {
+  INVENTORY_HEIGHT,
+  INVENTORY_WIDTH,
+  inventoryContents,
+  sameInventoryContents,
+  stackAt,
+  TOOLTIP_OFFSET,
+  tooltipContentLeft,
+  type PlacedStack,
+  type TooltipBounds,
+} from './inventory-layout';
 
 const MODEL_BOX = { x: 26, y: 8, width: 49, height: 70 } as const;
 const PORTRAIT_REFRESH_MS = 250;
 const MODEL_PIXEL = 2;
 const HOVER_FILL = 0x80ffffff;
-const TOOLTIP_OFFSET = 12;
 const RECIPE_BUTTON = { x: 104, y: 61 } as const;
 
 interface Pointer {
@@ -29,6 +38,7 @@ interface InventoryScreenProps {
   readonly player: ReplayPlayerInfo;
   readonly renderPortrait: PortraitRenderer;
   readonly playing: boolean;
+  readonly tooltipBounds: TooltipBounds;
 }
 
 function useRefreshTick(active: boolean): number {
@@ -80,7 +90,7 @@ function Portrait({ player, skin, renderPortrait, playing }: PortraitProps) {
   );
 }
 
-export function InventoryScreen({ player, renderPortrait, playing }: InventoryScreenProps) {
+export function InventoryScreen({ player, renderPortrait, playing, tooltipBounds }: InventoryScreenProps) {
   const { t } = useTranslation();
   const { assets, scale } = useGuiEnvironment();
   const skin = useSkin(assets, player.skinHash, player.slim);
@@ -115,7 +125,7 @@ export function InventoryScreen({ player, renderPortrait, playing }: InventorySc
     >
       <GuiCanvas width={INVENTORY_WIDTH} height={INVENTORY_HEIGHT} paint={paint} />
       <Portrait player={player} skin={skin} renderPortrait={renderPortrait} playing={playing} />
-      {hovered !== null && pointer !== null && <ItemTooltip placed={hovered} pointer={pointer} />}
+      {hovered !== null && pointer !== null && <ItemTooltip placed={hovered} pointer={pointer} bounds={tooltipBounds} />}
       <ul className="sr-only">
         {contents.stacks.map((placed) => (
           <li key={`${String(placed.x)}:${String(placed.y)}`}>{`${itemDisplayName(assets, placed.stack.item)} ${String(placed.stack.count)}`}</li>
@@ -125,14 +135,25 @@ export function InventoryScreen({ player, renderPortrait, playing }: InventorySc
   );
 }
 
-function ItemTooltip({ placed, pointer }: { readonly placed: PlacedStack; readonly pointer: Pointer }) {
+interface ItemTooltipProps {
+  readonly placed: PlacedStack;
+  readonly pointer: Pointer;
+  readonly bounds: TooltipBounds;
+}
+
+function ItemTooltip({ placed, pointer, bounds }: ItemTooltipProps) {
   const { assets, scale } = useGuiEnvironment();
   const lines = useMemo(() => [{
     text: itemDisplayName(assets, placed.stack.item),
     color: placed.stack.enchanted ? GUI_COLORS.aqua : GUI_COLORS.white,
   }], [assets, placed]);
+  const contentWidth = useMemo(() => {
+    const font = assets.font();
+    return tooltipSize((text) => font.measure(text), lines).width - TOOLTIP_PADDING * 2;
+  }, [assets, lines]);
+  const left = tooltipContentLeft(pointer.x, contentWidth, bounds) - TOOLTIP_PADDING;
   return (
-    <div className="pointer-events-none absolute z-10" style={{ left: (pointer.x + TOOLTIP_OFFSET - 4) * scale, top: (pointer.y - TOOLTIP_OFFSET - 4) * scale }}>
+    <div className="pointer-events-none absolute z-10" style={{ left: left * scale, top: (pointer.y - TOOLTIP_OFFSET - TOOLTIP_PADDING) * scale }}>
       <GuiTooltipPanel lines={lines} />
     </div>
   );

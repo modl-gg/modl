@@ -63,7 +63,7 @@ private static final long serialVersionUID = 0L;
   public static final int SETTINGS_FIELD_NUMBER = 2;
   private gg.modl.proto.modl.v1.TicketFormSettings settings_;
   /**
-   * <code>.modl.v1.TicketFormSettings settings = 2 [json_name = "settings"];</code>
+   * <code>.modl.v1.TicketFormSettings settings = 2 [json_name = "settings", (.buf.validate.field) = { ... }</code>
    * @return Whether the settings field is set.
    */
   @java.lang.Override
@@ -71,7 +71,7 @@ private static final long serialVersionUID = 0L;
     return ((bitField0_ & 0x00000001) != 0);
   }
   /**
-   * <code>.modl.v1.TicketFormSettings settings = 2 [json_name = "settings"];</code>
+   * <code>.modl.v1.TicketFormSettings settings = 2 [json_name = "settings", (.buf.validate.field) = { ... }</code>
    * @return The settings.
    */
   @java.lang.Override
@@ -79,7 +79,7 @@ private static final long serialVersionUID = 0L;
     return settings_ == null ? gg.modl.proto.modl.v1.TicketFormSettings.getDefaultInstance() : settings_;
   }
   /**
-   * <code>.modl.v1.TicketFormSettings settings = 2 [json_name = "settings"];</code>
+   * <code>.modl.v1.TicketFormSettings settings = 2 [json_name = "settings", (.buf.validate.field) = { ... }</code>
    */
   @java.lang.Override
   public gg.modl.proto.modl.v1.TicketFormSettingsOrBuilder getSettingsOrBuilder() {
@@ -463,14 +463,14 @@ private static final long serialVersionUID = 0L;
     private com.google.protobuf.SingleFieldBuilder<
         gg.modl.proto.modl.v1.TicketFormSettings, gg.modl.proto.modl.v1.TicketFormSettings.Builder, gg.modl.proto.modl.v1.TicketFormSettingsOrBuilder> settingsBuilder_;
     /**
-     * <code>.modl.v1.TicketFormSettings settings = 2 [json_name = "settings"];</code>
+     * <code>.modl.v1.TicketFormSettings settings = 2 [json_name = "settings", (.buf.validate.field) = { ... }</code>
      * @return Whether the settings field is set.
      */
     public boolean hasSettings() {
       return ((bitField0_ & 0x00000002) != 0);
     }
     /**
-     * <code>.modl.v1.TicketFormSettings settings = 2 [json_name = "settings"];</code>
+     * <code>.modl.v1.TicketFormSettings settings = 2 [json_name = "settings", (.buf.validate.field) = { ... }</code>
      * @return The settings.
      */
     public gg.modl.proto.modl.v1.TicketFormSettings getSettings() {
@@ -481,7 +481,7 @@ private static final long serialVersionUID = 0L;
       }
     }
     /**
-     * <code>.modl.v1.TicketFormSettings settings = 2 [json_name = "settings"];</code>
+     * <code>.modl.v1.TicketFormSettings settings = 2 [json_name = "settings", (.buf.validate.field) = { ... }</code>
      */
     public Builder setSettings(gg.modl.proto.modl.v1.TicketFormSettings value) {
       if (settingsBuilder_ == null) {
@@ -495,7 +495,7 @@ private static final long serialVersionUID = 0L;
       return this;
     }
     /**
-     * <code>.modl.v1.TicketFormSettings settings = 2 [json_name = "settings"];</code>
+     * <code>.modl.v1.TicketFormSettings settings = 2 [json_name = "settings", (.buf.validate.field) = { ... }</code>
      */
     public Builder setSettings(
         gg.modl.proto.modl.v1.TicketFormSettings.Builder builderForValue) {
@@ -509,7 +509,7 @@ private static final long serialVersionUID = 0L;
       return this;
     }
     /**
-     * <code>.modl.v1.TicketFormSettings settings = 2 [json_name = "settings"];</code>
+     * <code>.modl.v1.TicketFormSettings settings = 2 [json_name = "settings", (.buf.validate.field) = { ... }</code>
      */
     public Builder mergeSettings(gg.modl.proto.modl.v1.TicketFormSettings value) {
       if (settingsBuilder_ == null) {
@@ -530,7 +530,7 @@ private static final long serialVersionUID = 0L;
       return this;
     }
     /**
-     * <code>.modl.v1.TicketFormSettings settings = 2 [json_name = "settings"];</code>
+     * <code>.modl.v1.TicketFormSettings settings = 2 [json_name = "settings", (.buf.validate.field) = { ... }</code>
      */
     public Builder clearSettings() {
       bitField0_ = (bitField0_ & ~0x00000002);
@@ -543,7 +543,7 @@ private static final long serialVersionUID = 0L;
       return this;
     }
     /**
-     * <code>.modl.v1.TicketFormSettings settings = 2 [json_name = "settings"];</code>
+     * <code>.modl.v1.TicketFormSettings settings = 2 [json_name = "settings", (.buf.validate.field) = { ... }</code>
      */
     public gg.modl.proto.modl.v1.TicketFormSettings.Builder getSettingsBuilder() {
       bitField0_ |= 0x00000002;
@@ -551,7 +551,7 @@ private static final long serialVersionUID = 0L;
       return internalGetSettingsFieldBuilder().getBuilder();
     }
     /**
-     * <code>.modl.v1.TicketFormSettings settings = 2 [json_name = "settings"];</code>
+     * <code>.modl.v1.TicketFormSettings settings = 2 [json_name = "settings", (.buf.validate.field) = { ... }</code>
      */
     public gg.modl.proto.modl.v1.TicketFormSettingsOrBuilder getSettingsOrBuilder() {
       if (settingsBuilder_ != null) {
@@ -562,7 +562,7 @@ private static final long serialVersionUID = 0L;
       }
     }
     /**
-     * <code>.modl.v1.TicketFormSettings settings = 2 [json_name = "settings"];</code>
+     * <code>.modl.v1.TicketFormSettings settings = 2 [json_name = "settings", (.buf.validate.field) = { ... }</code>
      */
     private com.google.protobuf.SingleFieldBuilder<
         gg.modl.proto.modl.v1.TicketFormSettings, gg.modl.proto.modl.v1.TicketFormSettings.Builder, gg.modl.proto.modl.v1.TicketFormSettingsOrBuilder> 

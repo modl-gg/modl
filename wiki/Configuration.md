@@ -13,7 +13,7 @@ Where each setting lives. A value set in `connection.yml` or an environment vari
 | AI | `embedded.ai` | `MODL_AI_*` | Settings > Tickets > AI moderation |
 | Database | `embedded.database` | `MODL_DATABASE_*` | Settings > System > Database |
 | Upload storage, S3, upload limits, backups | | `MODL_STORAGE`, `MODL_S3_*`, `MODL_MAX_*`, `MODL_BACKUP_*` | Settings > System > Storage |
-| IP history, notifications, log and replay retention | | `MODL_IP_HISTORY_DAYS`, `MODL_NOTIFICATION_EXPIRY_DAYS` | Settings > System > Data retention |
+| IP history, notifications, log, and replay retention | | `MODL_IP_HISTORY_DAYS`, `MODL_NOTIFICATION_EXPIRY_DAYS` | Settings > System > Data retention |
 | IP lookups, shared address limit | | | Settings > Moderation > Player addresses |
 | Everything else | defaults below | environment variables | |
 
@@ -35,7 +35,7 @@ embedded:                    # only for mode: embedded
   trusted-proxy: "private"   # private, or loopback for a proxy or tunnel agent on this machine
   download-url: ""           # mirror of the modl GitHub releases; empty uses GitHub
   database:                  # empty url = built-in SQLite
-    url: ""                  # jdbc:mysql://, jdbc:mariadb:// or jdbc:postgresql://, no credentials
+    url: ""                  # jdbc:mysql://, jdbc:mariadb://, or jdbc:postgresql://, no credentials
     username: ""
     password: ""
     sqlite-native-dir: ""    # only when plugins/modl/data is mounted noexec
@@ -74,7 +74,7 @@ A fresh Paper, Folia, or Spigot server with proxy forwarding enabled creates the
 
 ## Environment variables
 
-For `modl-server.jar` and Docker, in `.env` in the working directory or in the environment; `.env` wins over the environment. Empty values count as unset. `MODL_MAX_UPLOAD_MB`, `MODL_MAX_STORAGE_GB`, `MODL_BACKUP_KEEP`, and `MODL_BACKUP_HOUR` (Settings > System > Storage) and `MODL_IP_HISTORY_DAYS` and `MODL_NOTIFICATION_EXPIRY_DAYS` (Settings > System > Data retention) are also panel settings; a variable that is set wins and locks its field. `MODL_STORAGE` fixes the whole storage backend; `MODL_S3_*` apply only with it.
+For `modl-server.jar` and Docker, in `.env` in the working directory or in the environment; `.env` wins over the environment. Empty values count as unset. `MODL_MAX_UPLOAD_MB`, `MODL_MAX_STORAGE_GB`, `MODL_BACKUP_KEEP`, and `MODL_BACKUP_HOUR` (Settings > System > Storage) and `MODL_IP_HISTORY_DAYS` and `MODL_NOTIFICATION_EXPIRY_DAYS` (Settings > System > Data retention) are also panel settings; a variable that is set wins and locks its field. `MODL_STORAGE` fixes the whole storage backend; `MODL_S3_*` apply only with it. Files uploaded under it stay in that storage when it is removed ([Database and Storage](Database-and-Storage#s3-compatible-storage)).
 
 | Variable | Default | Meaning |
 |---|---|---|
@@ -85,11 +85,11 @@ For `modl-server.jar` and Docker, in `.env` in the working directory or in the e
 | `MODL_TUNNEL_TOKEN` | | Tunnel token from the Cloudflare dashboard. Never shown or logged. |
 | `MODL_ADMIN_EMAIL` | | Owner email. Changing it moves ownership and signs the old owner out. |
 | `MODL_SERVER_NAME` | `Minecraft Server` until setup | Server name. Fixed when set. |
-| `MODL_API_KEY` | generated | Instance API key, 32 to 255 characters. Fixed when set. |
+| `MODL_API_KEY` | generated | Instance API key, 32 to 255 characters. Fixed when set. Removing it keeps that key until you regenerate it in the panel. |
 | `MODL_TRUST_PROXY_HEADERS` | `false` (`true` with the tunnel) | Trust `X-Forwarded-*` from a reverse proxy or tunnel. |
 | `MODL_TRUSTED_PROXY` | `private` (`loopback` with the tunnel) | Who may send them: `private` (loopback and private addresses) or `loopback` ([Panel Port and Tunnels](Panel-Port-and-Tunnels)). |
 | `MODL_DATA_DIR` | `./data` | Database, uploads, backups, update, and temporary files. |
-| `MODL_SETUP_CODE_FILE` | `<data>/setup-code.txt` | Where the setup code is saved. |
+| `MODL_SETUP_CODE_FILE` | `<data>/setup-code.txt` | Where the setup code is saved. A code file modl saved at an earlier location is removed. |
 | `MODL_BACKUP_KEEP` | `7` | Nightly SQLite backups kept, 1 to 365. |
 | `MODL_BACKUP_HOUR` | `4` | Hour of the nightly backup, 0 to 23, server time zone. |
 | `MODL_DATABASE_URL` | | External database JDBC URL, no credentials. Wins over the database chosen in the panel. Empty = the panel's choice, else SQLite. |
@@ -117,7 +117,7 @@ For `modl-server.jar` and Docker, in `.env` in the working directory or in the e
 | `MODL_S3_BUCKET` | | Required with `s3`. |
 | `MODL_S3_ACCESS_KEY` | | Required with `s3`. |
 | `MODL_S3_SECRET_KEY` | | Required with `s3`. |
-| `MODL_S3_PUBLIC_URL` | endpoint/bucket | Public base URL of the bucket. |
+| `MODL_S3_PUBLIC_URL` | endpoint/bucket | Public base URL of the bucket. Browsers load files from it without keys, so it must allow anonymous reads except under `modl_instance/replays/` ([Database and Storage](Database-and-Storage#s3-compatible-storage)). |
 | `MODL_MAX_UPLOAD_MB` | `100` | Largest single upload, 1 to 10240. |
 | `MODL_IMPORT_MAX_UPLOAD_MB` | `500` | Largest import file from another plugin. |
 | `MODL_MAX_STORAGE_GB` | `0` | Total upload storage, `0` = no limit. Set it on hosts with a disk quota. |

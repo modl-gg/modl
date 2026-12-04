@@ -7,6 +7,7 @@ import type { Shot } from "./capture";
 import { ImageComparer } from "./compare";
 import { REVIEW_CURRENT, REVIEW_DIFF, REVIEW_FEEDBACK, REVIEW_STATE, SHOTS_BASELINE } from "./paths";
 import { REVIEW_PAGE } from "./review-page";
+import { shotFile } from "./screens";
 
 const ENTRY_STATUS = z.enum(["changed", "new", "removed"]);
 const COMMENT = z.object({ at: z.string(), text: z.string() });
@@ -65,8 +66,9 @@ export async function buildReview(shots: readonly Shot[], options: ReviewOptions
   const previous = readReviewState();
   const comments = new Map(previous.entries.map((entry) => [entry.id, entry.comments]));
   const captured = new Set(shots.filter((shot) => shot.file !== "").map((shot) => shot.file.slice(REVIEW_CURRENT.length + 1)));
+  const accounted = new Set(shots.map((shot) => shotFile(shot.screen, shot.variant)));
   const capturedProblemIds = new Set(shots.map((shot) => `${shot.screen}.${shot.variant.id}`));
-  const keptEntries = options.complete ? [] : previous.entries.filter((entry) => !captured.has(entry.id) && existsSync(join(REVIEW_CURRENT, entry.id)));
+  const keptEntries = options.complete ? [] : previous.entries.filter((entry) => !accounted.has(entry.id) && existsSync(join(REVIEW_CURRENT, entry.id)));
   const keptProblems = options.complete ? [] : previous.problems.filter((problem) => !capturedProblemIds.has(problem.id));
   const comparer = await ImageComparer.open();
   const entries: ReviewEntry[] = [...keptEntries];
@@ -90,7 +92,7 @@ export async function buildReview(shots: readonly Shot[], options: ReviewOptions
     await comparer.close();
   }
   if (options.complete && existsSync(SHOTS_BASELINE)) {
-    for (const id of readdirSync(SHOTS_BASELINE).filter((file) => SHOT_FILE.test(file) && !captured.has(file))) {
+    for (const id of readdirSync(SHOTS_BASELINE).filter((file) => SHOT_FILE.test(file) && !accounted.has(file))) {
       entries.push({ id, ...splitId(id), status: "removed", changedPixels: 0, ratio: 0, comments: comments.get(id) ?? [] });
     }
   }

@@ -13,14 +13,16 @@ public final class ArrivalWait {
 
     private final LongSupplier nanoTime;
     private final Pause pause;
+    private final StartupHeartbeat heartbeat;
 
-    ArrivalWait(LongSupplier nanoTime, Pause pause) {
+    ArrivalWait(LongSupplier nanoTime, Pause pause, StartupHeartbeat heartbeat) {
         this.nanoTime = nanoTime;
         this.pause = pause;
+        this.heartbeat = heartbeat;
     }
 
-    public static ArrivalWait atStart() {
-        return new ArrivalWait(System::nanoTime, Thread::sleep);
+    public static ArrivalWait atStart(StartupHeartbeat heartbeat) {
+        return new ArrivalWait(System::nanoTime, Thread::sleep, heartbeat);
     }
 
     long now() {
@@ -32,6 +34,7 @@ public final class ArrivalWait {
     }
 
     void pauseWithin(Duration remaining) throws InterruptedException {
+        heartbeat.beat();
         pause.sleep(remaining.compareTo(RETRY) < 0 ? remaining : RETRY);
     }
 }

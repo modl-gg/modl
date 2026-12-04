@@ -12,6 +12,7 @@ import gg.modl.backend.infrastructure.util.IdGenerator;
 import gg.modl.backend.infrastructure.validation.SafeUrls;
 import gg.modl.backend.migration.validation.MigrationValidator;
 import gg.modl.backend.player.data.punishment.EnforcementCategoryResolver;
+import gg.modl.backend.player.data.punishment.IdentityRestriction;
 import gg.modl.backend.player.data.punishment.IssuedReason;
 import gg.modl.backend.player.data.punishment.Punishment;
 import gg.modl.backend.player.data.punishment.PunishmentData;
@@ -70,6 +71,7 @@ final class ImportedPunishments {
 
         PunishmentDataView view = PunishmentDataView.ofMap(data);
         PunishmentType type = typesByOrdinal.get(typeOrdinal);
+        IdentityRestriction.retainRestricted(type, view);
         view.setEnforcementCategory(EnforcementCategoryResolver.resolve(type, view));
         if (type != null && type.restrictsIdentity()) {
             view.removeOptions();
@@ -107,7 +109,7 @@ final class ImportedPunishments {
 
         String reason = values.label(source.get("reason"), MAX_REASON_LENGTH);
         ImportedValues.putOrRemove(data, PunishmentData.REASON,
-            reason != null ? reason : values.label(data.get(PunishmentData.REASON), Integer.MAX_VALUE));
+            reason != null ? reason : values.label(data.get(PunishmentData.REASON), MAX_REASON_LENGTH));
 
         Object duration = source.get("duration") instanceof Number number ? number : data.get(PunishmentData.DURATION);
         ImportedValues.putOrRemove(data, PunishmentData.DURATION, ImportedValues.wholeNumber(duration));
@@ -232,7 +234,7 @@ final class ImportedPunishments {
                     SafeUrls.isSafe(url) ? url : null,
                     type != null ? type : "link",
                     values.label(map.get("uploadedBy"), TextLimits.limit(PUNISHMENT_EVIDENCE.UPLOADED_BY)),
-                    values.label(map.get("uploadedById"), TextLimits.limit(PUNISHMENT_EVIDENCE.UPLOADED_BY)),
+                    values.identifier(map.get("uploadedById"), TextLimits.limit(PUNISHMENT_EVIDENCE.UPLOADED_BY_ID)),
                     uploadedAt != null ? uploadedAt : importedAt,
                     values.label(map.get("fileName"), TextLimits.limit(PUNISHMENT_EVIDENCE.FILE_NAME)),
                     values.label(map.get("fileType"), TextLimits.limit(PUNISHMENT_EVIDENCE.FILE_TYPE)),

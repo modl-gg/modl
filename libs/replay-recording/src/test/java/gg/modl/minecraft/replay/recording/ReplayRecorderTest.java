@@ -34,6 +34,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ReplayRecorderTest {
     private static final long BUDGET_BYTES = 8L * 1024 * 1024;
+    private static final DeflaterPool DEFLATERS = new DeflaterPool(1);
+    private static final RecordingPlacement OVERWORLD = new RecordingPlacement(WorldPackets.OVERWORLD, WorldPackets.OVERWORLD, null, 42);
 
     @TempDir
     Path output;
@@ -56,9 +58,13 @@ class ReplayRecorderTest {
     }
 
     private static ReplayRecorder recorder(long budgetBytes, ReplayOutput replayOutput) {
-        TestPacketEvents.install(ServerVersion.V_1_21_11);
+        return recorder(ServerVersion.V_1_21_11, budgetBytes, replayOutput);
+    }
+
+    static ReplayRecorder recorder(ServerVersion serverVersion, long budgetBytes, ReplayOutput replayOutput) {
+        TestPacketEvents.install(serverVersion);
         ReplayRecorder created = new ReplayRecorder(RecorderSettings.builder().windowSeconds(60).radiusBlocks(64).memoryBudgetBytes(budgetBytes)
-                .minecraftVersion("1.21.11").dataVersion(0).serverSoftware("test").recorderVersion("test").build(),
+                .minecraftVersion(serverVersion.getReleaseName()).dataVersion(0).serverSoftware("test").recorderVersion("test").build(),
                 replayOutput, Logger.getAnonymousLogger());
         created.recordEveryPlayer(true);
         return created;
@@ -79,9 +85,56 @@ class ReplayRecorderTest {
 
     @Test
     void aJoinPacketReachesTheRecordingTheJoinEventAlreadyStarted() {
-        assertTrue(recorder.start(target, "Steve"));
+        assertTrue(startsAutomatically(target, "Steve"));
 
         assertNotNull(recorder.joining(user(target, openChannel())));
+    }
+
+    @Test
+    void aRecordingStartedAtTheJoinEventIsPlacedBeforeItsFirstChunk() {
+        RecordingSeed seed = recorder.start(target, "Steve", RecordingCause.AUTO_RECORD, OVERWORLD);
+        assertNotNull(seed);
+        Recording recording = recorder.joining(user(target, openChannel()));
+        assertNotNull(recording);
+        assertEquals(0, recording.currentSegment());
+
+        recording.storeChunk(3, -2, RawPacket.compress(RawPacket.CHUNK_DATA, new byte[512], DEFLATERS), -1,
+                recording.currentSegment(), recording.now());
+        seed.position(48.5, 65, -31.5, 0, 0, true);
+
+        RecordingSnapshot snapshot = recording.snapshot(recording.now());
+        assertEquals(1, snapshot.getChunks().size());
+        long key = snapshot.getChunks().keySet().iterator().next();
+        assertEquals(0, BlockPositions.chunkSegment(key));
+        assertEquals(3, BlockPositions.chunkX(key));
+        assertEquals(-2, BlockPositions.chunkZ(key));
+        assertNotNull(recording.segment(0));
+        assertNull(recording.segment(1));
+    }
+
+    @Test
+    void aRecordingStartedMidSessionIsPlacedBeforeAnyPacketReachesIt() {
+        RecordingSeed seed = recorder.start(target, "Steve", RecordingCause.ANTICHEAT_FLAG, OVERWORLD);
+        assertNotNull(seed);
+        Recording recording = recorder.joining(user(target, openChannel()));
+        assertNotNull(recording);
+        assertEquals(0, recording.currentSegment());
+
+        recording.storeChunk(3, -2, RawPacket.compress(RawPacket.CHUNK_DATA, new byte[512], DEFLATERS), -1,
+                recording.currentSegment(), recording.now());
+        seed.position(48.5, 65, -31.5, 0, 0, true);
+
+        RecordingSnapshot snapshot = recording.snapshot(recording.now());
+        assertFalse(snapshot.isTruncated());
+        assertEquals(1, snapshot.getChunks().size());
+    }
+
+    @Test
+    void aJoinEventOfAPlayerAlreadyRecordedStartsNothingNew() {
+        assertNotNull(recorder.joining(user(target, openChannel())));
+
+        assertNull(recorder.start(target, "Steve", RecordingCause.AUTO_RECORD, OVERWORLD));
+        assertTrue(recorder.isRecording(target));
     }
 
     @Test
@@ -96,15 +149,15 @@ class ReplayRecorderTest {
     @Test
     void turningRecordEveryPlayerOffEndsEveryAutomaticRecordingButNoOther() {
         UUID staffed = UUID.randomUUID();
-        assertTrue(recorder.start(target, "Steve"));
-        assertNotNull(recorder.startSeeded(staffed, "Staffed", RecordingCause.STAFF));
+        assertTrue(startsAutomatically(target, "Steve"));
+        assertNotNull(recorder.start(staffed, "Staffed", RecordingCause.STAFF, OVERWORLD));
 
         recorder.recordEveryPlayer(false);
 
         assertFalse(recorder.isRecording(target));
         assertTrue(recorder.isRecording(staffed));
-        assertFalse(recorder.start(target, "Steve"));
-        assertNull(recorder.startSeeded(target, "Steve", RecordingCause.AUTO_RECORD));
+        assertFalse(startsAutomatically(target, "Steve"));
+        assertNull(recorder.start(target, "Steve", RecordingCause.AUTO_RECORD, OVERWORLD));
     }
 
     private static EmbeddedChannel openChannel() {
@@ -117,7 +170,7 @@ class ReplayRecorderTest {
 
     @Test
     void aStaffRecordingStopsOnlyForItsStarter() {
-        assertNotNull(recorder.startSeeded(target, "Steve", RecordingCause.STAFF));
+        assertNotNull(recorder.start(target, "Steve", RecordingCause.STAFF, OVERWORLD));
 
         assertFalse(recorder.release(target, RecordingCause.AUTO_RECORD));
         assertTrue(recorder.release(target, RecordingCause.STAFF));
@@ -127,7 +180,7 @@ class ReplayRecorderTest {
 
     @Test
     void aFlagKeepsRecordingAfterTheStaffReleasesIt() {
-        assertNotNull(recorder.startSeeded(target, "Steve", RecordingCause.STAFF));
+        assertNotNull(recorder.start(target, "Steve", RecordingCause.STAFF, OVERWORLD));
 
         assertTrue(recorder.keepForFlag(target));
 
@@ -139,7 +192,7 @@ class ReplayRecorderTest {
 
     @Test
     void aFlagKeepsAnAutoRecordingWhenAutoRecordIsTurnedOff() {
-        assertTrue(recorder.start(target, "Steve"));
+        assertTrue(startsAutomatically(target, "Steve"));
 
         assertTrue(recorder.keepForFlag(target));
 
@@ -150,8 +203,8 @@ class ReplayRecorderTest {
 
     @Test
     void aStaffRecordOnAnAutoRecordingSurvivesTurningAutoRecordOff() {
-        assertTrue(recorder.start(target, "Steve"));
-        assertNull(recorder.startSeeded(target, "Steve", RecordingCause.STAFF));
+        assertTrue(startsAutomatically(target, "Steve"));
+        assertNull(recorder.start(target, "Steve", RecordingCause.STAFF, OVERWORLD));
 
         recorder.recordEveryPlayer(false);
 
@@ -161,8 +214,8 @@ class ReplayRecorderTest {
 
     @Test
     void releasingTheStaffHoldKeepsTheAutoRecording() {
-        assertTrue(recorder.start(target, "Steve"));
-        assertNull(recorder.startSeeded(target, "Steve", RecordingCause.STAFF));
+        assertTrue(startsAutomatically(target, "Steve"));
+        assertNull(recorder.start(target, "Steve", RecordingCause.STAFF, OVERWORLD));
 
         assertTrue(recorder.release(target, RecordingCause.STAFF));
 
@@ -172,11 +225,11 @@ class ReplayRecorderTest {
 
     @Test
     void aFlagFindsNothingToKeepOnceTheStaffStopStarted() {
-        assertNotNull(recorder.startSeeded(target, "Steve", RecordingCause.STAFF));
+        assertNotNull(recorder.start(target, "Steve", RecordingCause.STAFF, OVERWORLD));
         assertTrue(recorder.release(target, RecordingCause.STAFF));
 
         assertFalse(recorder.keepForFlag(target));
-        assertNotNull(recorder.startSeeded(target, "Steve", RecordingCause.ANTICHEAT_FLAG));
+        assertNotNull(recorder.start(target, "Steve", RecordingCause.ANTICHEAT_FLAG, OVERWORLD));
     }
 
     @Test
@@ -195,7 +248,7 @@ class ReplayRecorderTest {
 
     @Test
     void aRecordingStartedBeforeItsJoinPacketFollowsTheLatestConnection() {
-        assertTrue(recorder.start(target, "Steve"));
+        assertTrue(startsAutomatically(target, "Steve"));
         EmbeddedChannel newer = openChannel();
         assertNotNull(recorder.joining(user(target, newer)));
 
@@ -208,7 +261,7 @@ class ReplayRecorderTest {
 
     @Test
     void aRecordingNotYetSeenOnAnyConnectionStopsOnDisconnect() {
-        assertTrue(recorder.start(target, "Steve"));
+        assertTrue(startsAutomatically(target, "Steve"));
 
         recorder.disconnected(target, openChannel());
 
@@ -217,15 +270,15 @@ class ReplayRecorderTest {
 
     @Test
     void aSecondStartJoinsTheFirstAndRaisesItsRank() {
-        assertTrue(recorder.start(target, "Steve"));
+        assertTrue(startsAutomatically(target, "Steve"));
 
-        assertNull(recorder.startSeeded(target, "Steve", RecordingCause.STAFF));
+        assertNull(recorder.start(target, "Steve", RecordingCause.STAFF, OVERWORLD));
         assertEquals(RecordingCause.STAFF, recorder.status(target).map(RecordingStatus::getCause).orElse(null));
     }
 
     @Test
     void theBudgetReportsItsLimitAndTheRecordingsSharingIt() {
-        recorder.start(target, "Steve");
+        assertTrue(startsAutomatically(target, "Steve"));
 
         assertEquals(BUDGET_BYTES, recorder.limitBytes());
         assertEquals(1, recorder.activeRecordings());
@@ -237,11 +290,11 @@ class ReplayRecorderTest {
         recorder.close();
         recorder = recorder(2 * MemoryBudget.MIN_RECORDING_BYTES);
 
-        assertTrue(recorder.start(UUID.randomUUID(), "One"));
-        assertTrue(recorder.start(UUID.randomUUID(), "Two"));
+        assertTrue(startsAutomatically(UUID.randomUUID(), "One"));
+        assertTrue(startsAutomatically(UUID.randomUUID(), "Two"));
 
-        assertFalse(recorder.start(UUID.randomUUID(), "Three"));
-        assertNull(recorder.startSeeded(UUID.randomUUID(), "Four", RecordingCause.AUTO_RECORD));
+        assertFalse(startsAutomatically(UUID.randomUUID(), "Three"));
+        assertNull(recorder.start(UUID.randomUUID(), "Four", RecordingCause.AUTO_RECORD, OVERWORLD));
         assertEquals(2, recorder.activeRecordings());
     }
 
@@ -255,7 +308,7 @@ class ReplayRecorderTest {
 
     @Test
     void aCaptureIsWrittenAndItsReservationIsReleased() throws Exception {
-        seed(recorder.startSeeded(target, "Steve", RecordingCause.STAFF));
+        seed(recorder.start(target, "Steve", RecordingCause.STAFF, OVERWORLD));
         long before = recorder.usedBytes();
 
         ReplayCapture capture = recorder.capture(target, "test").get(10, TimeUnit.SECONDS);
@@ -270,8 +323,50 @@ class ReplayRecorderTest {
     }
 
     @Test
+    void aCaptureThatRunsAfterTheRecordingWasClearedIsRefusedAsNotRecording() throws Exception {
+        seed(recorder.start(target, "Steve", RecordingCause.STAFF, OVERWORLD));
+        Recording recording = recorder.joining(user(target, openChannel()));
+        assertNotNull(recording);
+        recording.close();
+
+        ReplayCapture capture = recorder.capture(target, "test").get(10, TimeUnit.SECONDS);
+
+        assertNull(capture.getReplay());
+        assertEquals(ReplayCapture.Refusal.NOT_RECORDING, capture.getRefusal());
+        assertEquals(0, filesIn());
+    }
+
+    @Test
+    void aCaptureQueuedBeforeTheStopStillWritesTheRecordedData() throws Exception {
+        seed(recorder.start(target, "Steve", RecordingCause.STAFF, OVERWORLD));
+        Recording recording = recorder.joining(user(target, openChannel()));
+        assertNotNull(recording);
+        CountDownLatch blocked = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+        recording.serial().execute(() -> {
+            blocked.countDown();
+            try {
+                release.await(5, TimeUnit.SECONDS);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        });
+        assertTrue(blocked.await(5, TimeUnit.SECONDS));
+
+        CompletableFuture<ReplayCapture> queued = recorder.capture(target, "test");
+        recorder.stop(target);
+        release.countDown();
+
+        ReplayCapture capture = queued.get(10, TimeUnit.SECONDS);
+        CapturedReplay replay = capture.getReplay();
+        assertNull(capture.getRefusal());
+        assertNotNull(replay);
+        assertTrue(Files.isRegularFile(replay.getFile().toPath()));
+    }
+
+    @Test
     void aCaptureThatTheBudgetCannotHoldIsRefusedWithAReason() throws Exception {
-        RecordingSeed seed = recorder.startSeeded(target, "Steve", RecordingCause.STAFF);
+        RecordingSeed seed = recorder.start(target, "Steve", RecordingCause.STAFF, OVERWORLD);
         seed(seed);
         recorder.retune(60, 64, 1024);
 
@@ -288,7 +383,7 @@ class ReplayRecorderTest {
         CountDownLatch writing = new CountDownLatch(1);
         CountDownLatch release = new CountDownLatch(1);
         recorder = recorder(BUDGET_BYTES, new HeldOutput(new TestOutput(output), writing, release));
-        seed(recorder.startSeeded(target, "Steve", RecordingCause.STAFF));
+        seed(recorder.start(target, "Steve", RecordingCause.STAFF, OVERWORLD));
 
         CompletableFuture<ReplayCapture> running = recorder.capture(target, "running");
         assertTrue(writing.await(5, TimeUnit.SECONDS));
@@ -308,11 +403,11 @@ class ReplayRecorderTest {
         recorder = recorder(2 * MemoryBudget.MIN_RECORDING_BYTES);
         UUID requested = UUID.randomUUID();
         UUID other = UUID.randomUUID();
-        assertTrue(recorder.start(requested, "Requested"));
-        assertTrue(recorder.start(other, "Other"));
+        assertTrue(startsAutomatically(requested, "Requested"));
+        assertTrue(startsAutomatically(other, "Other"));
 
-        assertNull(recorder.startSeeded(requested, "Requested", RecordingCause.STAFF));
-        assertNotNull(recorder.startSeeded(UUID.randomUUID(), "Flagged", RecordingCause.ANTICHEAT_FLAG));
+        assertNull(recorder.start(requested, "Requested", RecordingCause.STAFF, OVERWORLD));
+        assertNotNull(recorder.start(UUID.randomUUID(), "Flagged", RecordingCause.ANTICHEAT_FLAG, OVERWORLD));
 
         assertTrue(recorder.isRecording(requested));
         assertFalse(recorder.isRecording(other));
@@ -325,11 +420,11 @@ class ReplayRecorderTest {
         recorder = recorder(2 * MemoryBudget.MIN_RECORDING_BYTES);
         UUID staffed = UUID.randomUUID();
         UUID flagged = UUID.randomUUID();
-        assertNotNull(recorder.startSeeded(staffed, "Staffed", RecordingCause.STAFF));
-        assertNotNull(recorder.startSeeded(flagged, "Flagged", RecordingCause.ANTICHEAT_FLAG));
+        assertNotNull(recorder.start(staffed, "Staffed", RecordingCause.STAFF, OVERWORLD));
+        assertNotNull(recorder.start(flagged, "Flagged", RecordingCause.ANTICHEAT_FLAG, OVERWORLD));
         assertTrue(recorder.keepForFlag(staffed));
 
-        assertNotNull(recorder.startSeeded(UUID.randomUUID(), "Second staff", RecordingCause.STAFF));
+        assertNotNull(recorder.start(UUID.randomUUID(), "Second staff", RecordingCause.STAFF, OVERWORLD));
 
         assertTrue(recorder.isRecording(staffed));
         assertFalse(recorder.isRecording(flagged));
@@ -343,17 +438,17 @@ class ReplayRecorderTest {
         UUID newer = UUID.randomUUID();
         UUID staff = UUID.randomUUID();
         UUID flagged = UUID.randomUUID();
-        assertTrue(recorder.start(oldest, "Oldest"));
-        assertTrue(recorder.start(newer, "Newer"));
+        assertTrue(startsAutomatically(oldest, "Oldest"));
+        assertTrue(startsAutomatically(newer, "Newer"));
 
-        assertFalse(recorder.start(UUID.randomUUID(), "Late"));
-        assertNotNull(recorder.startSeeded(staff, "Staff", RecordingCause.STAFF));
+        assertFalse(startsAutomatically(UUID.randomUUID(), "Late"));
+        assertNotNull(recorder.start(staff, "Staff", RecordingCause.STAFF, OVERWORLD));
         assertFalse(recorder.isRecording(oldest));
         assertTrue(recorder.isRecording(newer));
-        assertNotNull(recorder.startSeeded(flagged, "Flagged", RecordingCause.ANTICHEAT_FLAG));
+        assertNotNull(recorder.start(flagged, "Flagged", RecordingCause.ANTICHEAT_FLAG, OVERWORLD));
         assertFalse(recorder.isRecording(newer));
-        assertNull(recorder.startSeeded(UUID.randomUUID(), "Second flag", RecordingCause.ANTICHEAT_FLAG));
-        assertNotNull(recorder.startSeeded(UUID.randomUUID(), "Second staff", RecordingCause.STAFF));
+        assertNull(recorder.start(UUID.randomUUID(), "Second flag", RecordingCause.ANTICHEAT_FLAG, OVERWORLD));
+        assertNotNull(recorder.start(UUID.randomUUID(), "Second staff", RecordingCause.STAFF, OVERWORLD));
         assertFalse(recorder.isRecording(flagged));
         assertTrue(recorder.isRecording(staff));
     }
@@ -364,7 +459,7 @@ class ReplayRecorderTest {
         CountDownLatch writing = new CountDownLatch(1);
         CountDownLatch release = new CountDownLatch(1);
         recorder = recorder(BUDGET_BYTES, new HeldOutput(new TestOutput(output), writing, release));
-        seed(recorder.startSeeded(target, "Steve", RecordingCause.STAFF));
+        seed(recorder.start(target, "Steve", RecordingCause.STAFF, OVERWORLD));
 
         CompletableFuture<ReplayCapture> running = recorder.capture(target, "first");
         assertTrue(writing.await(5, TimeUnit.SECONDS));
@@ -378,9 +473,13 @@ class ReplayRecorderTest {
         assertEquals(0, filesIn());
     }
 
+    private boolean startsAutomatically(UUID uuid, String name) {
+        return recorder.start(uuid, name, RecordingCause.AUTO_RECORD, OVERWORLD) != null;
+    }
+
     private static void seed(RecordingSeed seed) {
         assertNotNull(seed);
-        seed.world("minecraft:overworld", "world", null, 42).position(0.5, 65, 0.5, 0, 0, true);
+        seed.position(0.5, 65, 0.5, 0, 0, true);
     }
 
     private long filesIn() throws IOException {

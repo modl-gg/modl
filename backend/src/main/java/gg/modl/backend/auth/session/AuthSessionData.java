@@ -2,13 +2,13 @@ package gg.modl.backend.auth.session;
 
 import java.time.Instant;
 import lombok.AllArgsConstructor;
-import lombok.Data;
-import lombok.NoArgsConstructor;
+import lombok.Builder;
 import lombok.ToString;
+import lombok.Value;
 import org.jspecify.annotations.Nullable;
 
-@Data
-@NoArgsConstructor
+@Value
+@Builder
 @AllArgsConstructor
 public class AuthSessionData {
     @ToString.Exclude

@@ -1,12 +1,20 @@
 package gg.modl.minecraft.api.http.response;
 
+import gg.modl.minecraft.api.Evidence;
 import gg.modl.minecraft.api.Modification;
+import gg.modl.minecraft.api.Note;
+import gg.modl.minecraft.api.Punishment;
+import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import org.jspecify.annotations.Nullable;
 
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Predicate;
@@ -23,37 +31,54 @@ public class PunishmentDetailResponse extends StatusResponse {
 
     @Getter @Builder @NoArgsConstructor @AllArgsConstructor
     public static class PunishmentDetail {
-        private String id, playerUuid, playerName, issuerName, issued, started, type;
+        private static final String ACTIVE_DATA_KEY = "active";
+
+        private String id, playerUuid, playerName, issuerName, type;
+        private @Nullable Instant issued, started, expires;
+        @Getter(AccessLevel.NONE)
+        private @Nullable Boolean active;
         private Map<String, Object> data;
-        private List<Object> modifications, notes, evidence;
+        private @Nullable List<Modification> modifications;
+        private @Nullable List<Note> notes;
+        private @Nullable List<Evidence> evidence;
+        private @Nullable List<String> attachedTicketIds;
         private int typeOrdinal;
 
+        public boolean isActive() {
+            if (active != null) return active;
+            Object stored = data != null ? data.get(ACTIVE_DATA_KEY) : null;
+            return !Boolean.FALSE.equals(stored);
+        }
+
+        public List<Modification> getModifications() {
+            return modifications != null ? modifications : Collections.emptyList();
+        }
+
         public boolean hasModification(Predicate<Modification.Type> matcher) {
-            if (modifications == null) return false;
-            for (Object modification : modifications) {
-                Modification.Type type = typeOf(modification);
-                if (type != null && matcher.test(type)) return true;
-            }
-            return false;
+            return Modification.lastOf(getModifications(), matcher) != null;
+        }
+
+        public Punishment toPunishment() {
+            Map<String, Object> dataMap = data != null ? new LinkedHashMap<>(data) : new LinkedHashMap<>();
+            if (type != null && !type.isEmpty()) dataMap.putIfAbsent(Punishment.DATA_KEY_TYPE_NAME, type);
+            return Punishment.builder()
+                    .id(id)
+                    .issuerName(issuerName)
+                    .issued(issued)
+                    .started(started)
+                    .typeOrdinal(typeOrdinal)
+                    .modifications(new ArrayList<>(getModifications()))
+                    .notes(notes != null ? new ArrayList<>(notes) : new ArrayList<>())
+                    .evidence(evidence != null ? new ArrayList<>(evidence) : new ArrayList<>())
+                    .attachedTicketIds(attachedTicketIds != null ? new ArrayList<>(attachedTicketIds) : new ArrayList<>())
+                    .dataMap(dataMap)
+                    .build();
         }
 
         public @Nullable Long getEffectiveDuration() {
             Object duration = data != null ? data.get("duration") : null;
-            if (modifications != null) {
-                for (Object modification : modifications) {
-                    Modification.Type type = typeOf(modification);
-                    if (type != null && type.isDurationChange()) duration = ((Map<?, ?>) modification).get("effectiveDuration");
-                }
-            }
-            if (!(duration instanceof Number)) return null;
-            long millis = ((Number) duration).longValue();
-            return millis > 0 ? millis : null;
-        }
-
-        private static Modification.@Nullable Type typeOf(Object modification) {
-            if (!(modification instanceof Map)) return null;
-            Object name = ((Map<?, ?>) modification).get("type");
-            return name instanceof String ? Modification.Type.fromName((String) name) : null;
+            return Modification.effectiveDuration(getModifications(),
+                    duration instanceof Number ? ((Number) duration).longValue() : null);
         }
     }
 }

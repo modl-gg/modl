@@ -31,12 +31,17 @@ export function nextChunkSize(current: number, status: number): number | null {
 }
 
 async function wait(seconds: number, signal: AbortSignal): Promise<void> {
+  signal.throwIfAborted();
   return new Promise((resolve, reject) => {
-    const timer = setTimeout(resolve, Math.min(seconds, MAX_RETRY_SECONDS) * 1000);
-    signal.addEventListener('abort', () => {
+    const onAbort = () => {
       clearTimeout(timer);
       reject(new DOMException('Upload aborted', 'AbortError'));
-    }, { once: true });
+    };
+    const timer = setTimeout(() => {
+      signal.removeEventListener('abort', onAbort);
+      resolve();
+    }, Math.min(seconds, MAX_RETRY_SECONDS) * 1000);
+    signal.addEventListener('abort', onAbort, { once: true });
   });
 }
 

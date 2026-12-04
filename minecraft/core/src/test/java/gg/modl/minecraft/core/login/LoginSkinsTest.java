@@ -77,6 +77,32 @@ class LoginSkinsTest {
     }
 
     @Test
+    void aJoinKeepsTheLastKnownSkinWhenThePendingLookupFails() throws Exception {
+        CompletableFuture<WebPlayer> profile = new CompletableFuture<>();
+        LoginSkins skins = new LoginSkins(uuid -> profile);
+        skins.skinHashAtLogin(PLAYER, texture("abc"));
+
+        skins.skinHashAtLogin(PLAYER, null);
+        CompletableFuture<String> atJoin = skins.textureAtJoin(PLAYER, null);
+        profile.completeExceptionally(new IllegalStateException("rate limited"));
+
+        assertEquals(texture("abc"), atJoin.get(1, TimeUnit.SECONDS));
+    }
+
+    @Test
+    void aJoinKeepsTheLastKnownSkinWhenThePendingLookupFindsNoProfile() throws Exception {
+        CompletableFuture<WebPlayer> profile = new CompletableFuture<>();
+        LoginSkins skins = new LoginSkins(uuid -> profile);
+        skins.skinHashAtLogin(PLAYER, texture("abc"));
+
+        skins.skinHashAtLogin(PLAYER, null);
+        CompletableFuture<String> atJoin = skins.textureAtJoin(PLAYER, null);
+        profile.complete(WebPlayer.invalid());
+
+        assertEquals(texture("abc"), atJoin.get(1, TimeUnit.SECONDS));
+    }
+
+    @Test
     void aJoinNeverStartsALookupOfItsOwn() throws Exception {
         AtomicInteger lookups = new AtomicInteger();
         LoginSkins skins = new LoginSkins(uuid -> {

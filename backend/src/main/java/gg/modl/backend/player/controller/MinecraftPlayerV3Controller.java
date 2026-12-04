@@ -13,6 +13,7 @@ import gg.modl.backend.player.dto.response.CreateNoteResult;
 import gg.modl.backend.player.dto.response.LinkedAccountsResult;
 import gg.modl.backend.player.dto.response.PaginatedNotesResult;
 import gg.modl.backend.player.dto.response.PaginatedPunishmentsResult;
+import gg.modl.backend.player.dto.response.PardonResult;
 import gg.modl.backend.player.dto.response.PlayerFetchResult;
 import gg.modl.backend.player.dto.response.PlayerLoginResult;
 import gg.modl.backend.player.dto.response.PlayerLookupResult;
@@ -257,8 +258,11 @@ public class MinecraftPlayerV3Controller {
             request.hasIssuerName() ? request.getIssuerName() : null,
             issuer
         );
-        PlayerNoteCreateResponse response = MinecraftPlayerProtoMapper.toPlayerNoteCreateResponse(result);
-        return ResponseEntity.status(response.getStatus()).body(response);
+        return switch (result) {
+            case CreateNoteResult.Created created ->
+                ResponseEntity.ok(MinecraftPlayerProtoMapper.toPlayerNoteCreateResponse(created));
+            case CreateNoteResult.NotFound notFound -> throw new ResourceNotFoundException(notFound.message());
+        };
     }
 
     @GetMapping(
@@ -337,15 +341,18 @@ public class MinecraftPlayerV3Controller {
         HttpServletRequest httpRequest
     ) {
         Server server = RequestUtil.getRequestServer(httpRequest);
-        PardonResponse response = MinecraftPlayerProtoMapper.toPardonResponse(minecraftPlayerService.pardonPlayer(
+        PardonResult result = minecraftPlayerService.pardonPlayer(
             server,
             request.getPlayerName(),
             request.hasPunishmentType() ? request.getPunishmentType() : null,
             request.hasIssuerName() ? request.getIssuerName() : null,
             MinecraftIssuer.of(request.hasIssuerId() ? request.getIssuerId() : null, request.getConsole()),
             request.hasReason() ? request.getReason() : null
-        ));
-        return ResponseEntity.status(response.getStatus()).body(response);
+        );
+        return switch (result) {
+            case PardonResult.Pardoned pardoned -> ResponseEntity.ok(MinecraftPlayerProtoMapper.toPardonResponse(pardoned));
+            case PardonResult.PlayerNotFound notFound -> throw new ResourceNotFoundException(notFound.message());
+        };
     }
 
     private static boolean shouldQueryMojang(PlayerLookupRequest request) {

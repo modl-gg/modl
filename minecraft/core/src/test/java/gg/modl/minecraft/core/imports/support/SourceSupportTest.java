@@ -16,4 +16,17 @@ class SourceSupportTest {
         assertNull(SourceSupport.trimmedOrNull("   "));
         assertEquals("griefing", SourceSupport.trimmedOrNull(" griefing "));
     }
+
+    @Test
+    void aMissingIssuerStaysUnknown() {
+        assertNull(SourceSupport.issuer(null));
+        assertNull(SourceSupport.issuer("  "));
+        assertNull(SourceSupport.issuer("&7"));
+    }
+
+    @Test
+    void onlyTheConsoleSenderBecomesConsole() {
+        assertEquals("Console", SourceSupport.issuer("CONSOLE"));
+        assertEquals("Mod", SourceSupport.issuer("&cMod"));
+    }
 }

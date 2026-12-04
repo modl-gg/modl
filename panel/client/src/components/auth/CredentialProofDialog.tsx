@@ -7,10 +7,23 @@ import { Notice } from '@/components/ui/notice';
 import type { CredentialProofRequest } from '@/hooks/use-credential-proof';
 import type { ProofKind } from '@/lib/reauthentication';
 
-const PROOF_COPY: Record<ProofKind, { descriptionKey: string; labelKey: string; autoComplete: string }> = {
+interface ProofCopy {
+  descriptionKey: string;
+  labelKey: string;
+  autoComplete: string;
+}
+
+const EMAILED_CODE_COPY: ProofCopy = {
+  descriptionKey: 'settings.reauth.emailCode',
+  labelKey: 'settings.emailCodePlaceholder',
+  autoComplete: 'one-time-code',
+};
+
+const PROOF_COPY: Record<ProofKind, ProofCopy> = {
   password: { descriptionKey: 'settings.reauth.password', labelKey: 'settings.password.current', autoComplete: 'current-password' },
   code: { descriptionKey: 'settings.reauth.code', labelKey: 'pages.secondFactor.codeLabel', autoComplete: 'one-time-code' },
-  'email-code': { descriptionKey: 'settings.reauth.emailCode', labelKey: 'settings.emailCodePlaceholder', autoComplete: 'one-time-code' },
+  'email-code': EMAILED_CODE_COPY,
+  'confirmation-code': EMAILED_CODE_COPY,
 };
 
 function ProofForm({ request }: { request: CredentialProofRequest }) {

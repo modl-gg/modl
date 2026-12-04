@@ -80,7 +80,7 @@ interface SourcePlugin {
   cleanupFiles?: readonly string[];
   runningDuringImport: boolean;
   prepare?: (t: ScenarioContext, pluginsDir: string) => Promise<void>;
-  release?: () => Promise<void>;
+  release?: (t: ScenarioContext) => Promise<void>;
   commands: (names: SeedNames, uuidOf: (name: string) => string) => string[];
   cleanupCommands?: (serverDir: string, names: SeedNames) => string[];
   settled?: (serverDir: string, names: SeedNames) => boolean;
@@ -376,6 +376,7 @@ function pluginImportScenario(plugin: SourcePlugin): Scenario {
       const installed = onTopology(plugin, t.env.state.topology);
       const placement = placementOf(t, installed);
       const modlCommands = new ModlCommands(placement.coreDir);
+      const source: SourceRuntime = { loaded: false };
       let finished = false;
       const names: SeedNames = { banned: t.playerName("Ban"), muted: t.playerName("Mute"), lifted: t.playerName("Lift") };
 
@@ -391,26 +392,31 @@ function pluginImportScenario(plugin: SourcePlugin): Scenario {
             await installed.prepare?.(t, pluginsDir);
             modlCommands.turnOff(installed.modlCommandsOff ?? []);
             await restartPlacement(t, placement);
+            source.loaded = true;
           },
           { timeoutMs: 2 * RESTART_TIMEOUT_MS + 300_000, allowConsoleErrors: true },
         );
-        await importAndVerify(t, installed, placement, names, modlCommands);
+        await importAndVerify(t, installed, placement, names, modlCommands, source);
         finished = true;
       } finally {
         try {
           await removeEverything(t, installed, placement, names);
           const restored = modlCommands.restore();
-          if (restored || (!finished && placement.holder !== placement.core)) await restartPlacement(t, placement);
+          if (restored || source.loaded || (!finished && placement.holder !== placement.core)) await restartPlacement(t, placement);
         } finally {
-          await installed.release?.();
+          await installed.release?.(t);
         }
       }
     },
   });
 }
 
+interface SourceRuntime {
+  loaded: boolean;
+}
+
 async function importAndVerify(t: ScenarioContext, plugin: SourcePlugin, placement: Placement, names: SeedNames,
-  modlCommands: ModlCommands): Promise<void> {
+  modlCommands: ModlCommands, source: SourceRuntime): Promise<void> {
   await t.step("punishments are made with the plugin's own console commands", async () => seed(t, plugin, placement, names), {
     timeoutMs: SEED_TIMEOUT_MS,
     allowConsoleErrors: true,
@@ -422,6 +428,7 @@ async function importAndVerify(t: ScenarioContext, plugin: SourcePlugin, placeme
       async () => {
         removePlugin(plugin, placement.holderDir, true);
         await t.restart(placement.holder);
+        source.loaded = false;
       },
       { timeoutMs: RESTART_TIMEOUT_MS, allowConsoleErrors: true },
     );
@@ -446,6 +453,7 @@ async function importAndVerify(t: ScenarioContext, plugin: SourcePlugin, placeme
       await removeEverything(t, plugin, placement, names);
       modlCommands.restore();
       await restartPlacement(t, placement);
+      source.loaded = false;
       await expectJoinRefused(t, names.banned);
     },
     { timeoutMs: 2 * RESTART_TIMEOUT_MS + 120_000, allowConsoleErrors: true },
@@ -717,7 +725,7 @@ const ADVANCEDBAN_MARIADB: SourcePlugin = {
     mkdirSync(folder, { recursive: true });
     writeFileSync(join(folder, ADVANCEDBAN_CONFIG), config);
   },
-  release: async () => MariaDbSidecar.stop(),
+  release: async (t: ScenarioContext) => MariaDbSidecar.stop(t.env.state.project),
 };
 
 export const advancedbanImport = pluginImportScenario(ADVANCEDBAN);

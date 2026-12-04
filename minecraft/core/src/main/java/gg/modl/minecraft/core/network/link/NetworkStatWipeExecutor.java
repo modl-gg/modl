@@ -1,11 +1,13 @@
 package gg.modl.minecraft.core.network.link;
 
+import gg.modl.minecraft.core.service.sync.StatWipeConditions;
 import gg.modl.minecraft.core.service.sync.StatWipeExecutor;
 import gg.modl.minecraft.core.service.sync.StatWipeOutcome;
 import gg.modl.proto.modl.v1.RealtimeEnvelope;
 import gg.modl.proto.modl.v1.StatWipePushEvent;
 import gg.modl.proto.modl.v1.SyncPendingStatWipe;
 
+import java.util.TreeSet;
 import java.util.function.Predicate;
 
 public final class NetworkStatWipeExecutor implements StatWipeExecutor {
@@ -26,6 +28,11 @@ public final class NetworkStatWipeExecutor implements StatWipeExecutor {
             return;
         }
         callback.onComplete(StatWipeOutcome.FAILED, null);
+    }
+
+    @Override
+    public StatWipeConditions attemptConditions() {
+        return StatWipeConditions.of(new TreeSet<>(roster.memberNames()));
     }
 
     private static RealtimeEnvelope push(String username, String uuid, String punishmentId) {

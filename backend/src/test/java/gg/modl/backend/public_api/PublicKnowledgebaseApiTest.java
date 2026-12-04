@@ -47,6 +47,8 @@ class PublicKnowledgebaseApiTest {
         // Try with a nonexistent slug
         var response = api.publicGet("/v1/public/knowledgebase/articles/nonexistent-slug");
         assertEquals(404, response.statusCode());
+        assertEquals("KNOWLEDGEBASE_ARTICLE_NOT_FOUND",
+            JsonHelper.parseObject(response.body()).get("code").getAsString());
     }
 
     @Test

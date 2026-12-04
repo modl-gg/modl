@@ -4,6 +4,7 @@ import gg.modl.backend.database.ConstraintViolations;
 import gg.modl.backend.database.DatabaseDialect;
 import gg.modl.backend.database.DiskFullNotice;
 import gg.modl.backend.infrastructure.logging.OperatorNotice;
+import java.sql.Connection;
 import javax.sql.DataSource;
 import org.jooq.DSLContext;
 import org.jooq.ExecuteListenerProvider;
@@ -58,6 +59,10 @@ public class JooqConfiguration {
         return new Settings()
             .withRenderSchema(false)
             .withExecuteLogging(false);
+    }
+
+    static DSLContext unlistened(Connection connection, DatabaseDialect dialect) {
+        return DSL.using(connection, dialect.sqlDialect(), settings());
     }
 
     private static ExecuteListenerProvider[] listeners(StatementDeadline statementDeadline, ConstraintViolations violations) {

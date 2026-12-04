@@ -155,7 +155,6 @@ public final class SyncProtoMapper {
             proto.getMinecraftUsername(),
             proto.getStaffUsername(),
             proto.getStaffRole(),
-            proto.getEmail(),
             proto.getStaffId(),
             new ArrayList<>(proto.getPermissionsList()),
             proto.hasTwoFactorSessionValid() ? proto.getTwoFactorSessionValid() : null);

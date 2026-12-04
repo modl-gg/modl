@@ -34,15 +34,6 @@ export interface LifecycleReport {
   readySeconds: number;
 }
 
-const WORLD_SETUP_COMMANDS = [
-  "gamerule doDaylightCycle false",
-  "gamerule advance_time false",
-  "gamerule doWeatherCycle false",
-  "gamerule advance_weather false",
-  "time set noon",
-  "weather clear",
-];
-
 const RESTART_CODE_TIMEOUT_MS = 30_000;
 const PANEL_SPRING_START_MARGIN_MS = 60_000;
 const CORE_START_IDLE_MS = PANEL_STALL_TIMEOUT_MS + PANEL_SPRING_START_MARGIN_MS;
@@ -355,7 +346,7 @@ export class Environment {
 
   async prepareWorlds(): Promise<void> {
     for (const name of this.serverNames().filter((server) => this.server(server).rconPort !== null)) {
-      for (const command of WORLD_SETUP_COMMANDS) {
+      for (const command of lineOf(this.state.options).paper.worldRules()) {
         await this.console(name)
           .rcon(command)
           .catch((error: unknown) => this.logger.debug(`${name}: ${command} failed: ${errorMessage(error)}`));

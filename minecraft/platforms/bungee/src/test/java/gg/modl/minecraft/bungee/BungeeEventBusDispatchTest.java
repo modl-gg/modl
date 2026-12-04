@@ -4,8 +4,10 @@ import gg.modl.minecraft.core.AsyncCommandExecutor;
 import gg.modl.minecraft.core.boot.LoginGate;
 import gg.modl.minecraft.core.cache.Cache;
 import gg.modl.minecraft.core.cache.LoginCache;
+import gg.modl.minecraft.core.cache.PlayerConnection;
 import gg.modl.minecraft.core.chat.ChatService;
 import gg.modl.minecraft.core.chat.CommandInterceptService;
+import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.login.LoginFlow;
 import gg.modl.minecraft.core.login.LoginPipeline;
 import gg.modl.minecraft.core.login.LoginService;
@@ -13,6 +15,7 @@ import gg.modl.minecraft.core.service.ChatCommandLogService;
 import gg.modl.minecraft.core.session.PlayerSessionService;
 import gg.modl.minecraft.core.session.ServerSwitchService;
 import net.md_5.bungee.api.ProxyServer;
+import net.md_5.bungee.api.chat.BaseComponent;
 import net.md_5.bungee.api.connection.Connection;
 import net.md_5.bungee.api.connection.PendingConnection;
 import net.md_5.bungee.api.connection.ProxiedPlayer;
@@ -22,13 +25,17 @@ import net.md_5.bungee.api.event.PreLoginEvent;
 import net.md_5.bungee.api.plugin.Plugin;
 import net.md_5.bungee.event.EventBus;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 
 import java.util.UUID;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -60,11 +67,38 @@ class BungeeEventBusDispatchTest {
     void theProxyEventBusReachesTheChatListener() {
         ChatService chatService = mock(ChatService.class);
         eventBus.register(new BungeeChatListener(chatService, mock(CommandInterceptService.class),
-                mock(ChatCommandLogService.class), mock(AsyncCommandExecutor.class), mock(ProxyServer.class)));
+                mock(ChatCommandLogService.class), mock(AsyncCommandExecutor.class), mock(LocaleManager.class),
+                mock(ProxyServer.class)));
 
         eventBus.post(new ChatEvent(player, mock(Connection.class), "hello"));
 
-        verify(chatService).handleChat(eq(PLAYER), eq("Steve"), eq("hello"), eq("unknown"), eq(false), any());
+        verify(chatService).handleChat(eq(PLAYER), eq("Steve"), eq("hello"), eq(false), any());
+    }
+
+    @Test
+    void aCommandTheBusyExecutorRefusesIsAnsweredInsteadOfDropped() {
+        CommandInterceptService intercept = mock(CommandInterceptService.class);
+        when(intercept.check(PLAYER, "/ban Griefer")).thenReturn(CommandInterceptService.CommandResult.ALLOWED);
+        AsyncCommandExecutor busyExecutor = mock(AsyncCommandExecutor.class);
+        when(busyExecutor.isAsyncCommand("ban")).thenReturn(true);
+        doAnswer(invocation -> {
+            invocation.<Runnable>getArgument(1).run();
+            return null;
+        }).when(busyExecutor).execute(any(), any());
+        LocaleManager locale = mock(LocaleManager.class);
+        when(locale.getMessage("menus.common.action_failed")).thenReturn("That did not work; try again in a moment.");
+        ProxyServer proxy = mock(ProxyServer.class);
+        eventBus.register(new BungeeChatListener(mock(ChatService.class), intercept, mock(ChatCommandLogService.class),
+                busyExecutor, locale, proxy));
+        ChatEvent command = new ChatEvent(player, mock(Connection.class), "/ban Griefer");
+
+        eventBus.post(command);
+
+        assertTrue(command.isCancelled());
+        ArgumentCaptor<BaseComponent> reply = ArgumentCaptor.forClass(BaseComponent.class);
+        verify(player).sendMessage(reply.capture());
+        assertEquals("That did not work; try again in a moment.", reply.getValue().toPlainText());
+        verify(proxy, never()).getPluginManager();
     }
 
     @Test
@@ -76,6 +110,6 @@ class BungeeEventBusDispatchTest {
 
         eventBus.post(new PlayerDisconnectEvent(player));
 
-        verify(sessions).handlePlayerDisconnect(PLAYER, "Steve");
+        verify(sessions).handlePlayerDisconnect(PLAYER, "Steve", PlayerConnection.of(player));
     }
 }

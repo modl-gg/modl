@@ -12,6 +12,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import gg.modl.backend.infrastructure.exception.ForbiddenException;
+import gg.modl.backend.instance.PublicUrls;
 import gg.modl.backend.iplookup.service.AddressForwardingMonitor;
 import gg.modl.backend.iplookup.service.IpLookupService;
 import gg.modl.backend.player.PlayerService;
@@ -22,6 +23,7 @@ import gg.modl.backend.player.dto.response.PardonResult;
 import gg.modl.backend.player.repository.PlayerParts;
 import gg.modl.backend.player.repository.PlayerRepository;
 import gg.modl.backend.player.repository.PunishmentRepository;
+import gg.modl.backend.realtime.publish.RealtimeEventPublisher;
 import gg.modl.backend.role.service.MinecraftIssuer;
 import gg.modl.backend.role.service.MinecraftIssuerAuthorizer;
 import gg.modl.backend.role.service.PermissionService;
@@ -64,7 +66,13 @@ class MinecraftPlayerActionAuthorizationTest {
         mock(IpLookupService.class),
         mock(AddressForwardingMonitor.class),
         new MinecraftIssuerAuthorizer(roles, permissions),
-        new MutableClock(Instant.parse("2026-01-01T00:00:00Z")));
+        new MutableClock(Instant.parse("2026-01-01T00:00:00Z")),
+        new PlayerNotificationLinks(mock(PublicUrls.class)),
+        mock(MinecraftPunishmentViews.class),
+        new PlayerWarnings(playerRepository, new DirectUnitOfWork(), mock(IssuerNameResolver.class),
+            mock(RealtimeEventPublisher.class), new SyncProtoFactory(),
+            new MutableClock(Instant.parse("2026-01-01T00:00:00Z"))),
+        new PlayerPresence(new DirectUnitOfWork(), playerRepository, mock(RealtimeEventPublisher.class)));
 
     @ParameterizedTest
     @EnumSource(PlayerNoteKind.class)

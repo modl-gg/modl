@@ -1,5 +1,7 @@
 package gg.modl.minecraft.core.boot;
 
+import gg.modl.minecraft.core.connection.BackendRedirects;
+
 import java.io.IOException;
 
 final class HttpStatusException extends IOException {
@@ -20,9 +22,7 @@ final class HttpStatusException extends IOException {
     }
 
     static HttpStatusException redirect(int statusCode, String location) {
-        String target = location == null || location.isEmpty() ? "another address" : location;
-        return new HttpStatusException(statusCode, "Server redirected (HTTP " + statusCode + ") to " + target
-                + "; set the modl server address to the final URL (for example https instead of http)");
+        return new HttpStatusException(statusCode, BackendRedirects.describe(statusCode, location));
     }
 
     int statusCode() {

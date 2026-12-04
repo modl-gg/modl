@@ -40,6 +40,10 @@ public record DurationDetail(
         };
     }
 
+    public boolean hasEnforceableLength() {
+        return isPermanent() || ((isBan() || isMute()) && toMilliseconds() > 0);
+    }
+
     public boolean isPermanent() {
         return "permanent ban".equals(type) || "permanent mute".equals(type);
     }

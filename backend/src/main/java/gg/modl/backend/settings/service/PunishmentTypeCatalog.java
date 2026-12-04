@@ -15,7 +15,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.TreeMap;
 import java.util.function.Function;
-import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 import tools.jackson.core.type.TypeReference;
 
@@ -28,6 +27,8 @@ public class PunishmentTypeCatalog {
         SettingsCodec.of(new TypeReference<List<PunishmentType>>() {}, DefaultPunishmentTypes::getAll);
     private static final SettingsCodec<List<DeletedPunishmentType>> DELETED_TYPES =
         SettingsCodec.of(new TypeReference<List<DeletedPunishmentType>>() {}, List::of);
+    private static final TypeReference<List<Object>> STORED_LIST = new TypeReference<>() {
+    };
 
     private final SettingsRepository settingsRepository;
     private final UnitOfWork unitOfWork;
@@ -59,23 +60,23 @@ public class PunishmentTypeCatalog {
 
     PunishmentTypeChange seed() {
         return unitOfWork.write(() -> settingsRepository.find(TYPES_SETTINGS_TYPE)
-            .map(row -> unchanged(TYPES.decode(readJson(row))))
+            .map(row -> unchanged(readStored(row, TYPES)))
             .orElseGet(() -> replaceStored(Function.identity())));
     }
 
     private PunishmentTypeSnapshot load() {
         return unitOfWork.read(() -> PunishmentTypeSnapshot.of(
-            settingsRepository.find(TYPES_SETTINGS_TYPE).map(row -> TYPES.decode(readJson(row))).orElseGet(DefaultPunishmentTypes::getAll),
-            settingsRepository.find(DELETED_TYPES_SETTINGS_TYPE).map(row -> DELETED_TYPES.decode(readJson(row))).orElseGet(List::of)));
+            settingsRepository.find(TYPES_SETTINGS_TYPE).map(row -> readStored(row, TYPES)).orElseGet(DefaultPunishmentTypes::getAll),
+            settingsRepository.find(DELETED_TYPES_SETTINGS_TYPE).map(row -> readStored(row, DELETED_TYPES)).orElseGet(List::of)));
     }
 
     private PunishmentTypeChange replaceStored(Function<List<PunishmentType>, List<PunishmentType>> change) {
         Optional<SettingsRow> typesRow = settingsRepository.find(TYPES_SETTINGS_TYPE);
         Optional<SettingsRow> deletedRow = settingsRepository.find(DELETED_TYPES_SETTINGS_TYPE);
         List<PunishmentType> before = List.copyOf(
-            typesRow.map(row -> TYPES.decodeStrict(readJson(row))).orElseGet(DefaultPunishmentTypes::getAll));
+            typesRow.map(row -> readForWrite(row, TYPES)).orElseGet(DefaultPunishmentTypes::getAll));
         List<DeletedPunishmentType> deleted =
-            deletedRow.map(row -> DELETED_TYPES.decodeStrict(readJson(row))).orElseGet(List::of);
+            deletedRow.map(row -> readForWrite(row, DELETED_TYPES)).orElseGet(List::of);
 
         List<PunishmentType> after = PunishmentTypeNumbering.number(change.apply(before), before, deleted);
         if (typesRow.isPresent() && after.equals(before)) {
@@ -120,7 +121,12 @@ public class PunishmentTypeCatalog {
         return new PunishmentTypeChange(types, types, false);
     }
 
-    private @Nullable Object readJson(SettingsRow row) {
-        return jsonColumns.read(row.dataJson(), Object.class);
+    private <T> T readStored(SettingsRow row, SettingsCodec<T> codec) {
+        return codec.decode(StoredSettingsJson.read(jsonColumns, row, STORED_LIST).orElse(null));
+    }
+
+    private <T> T readForWrite(SettingsRow row, SettingsCodec<T> codec) {
+        return codec.decodeStrict(StoredSettingsJson.read(jsonColumns, row, STORED_LIST)
+            .orElseThrow(() -> new UnreadableSettingsException(row.type())));
     }
 }

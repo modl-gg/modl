@@ -13,17 +13,19 @@ public class ScheduledDatabaseJobs {
     private final DatabaseWorkExecutor work;
     private final InstanceReadiness readiness;
 
-    public void run(String description, Runnable job) {
+    public boolean run(String description, Runnable job) {
         if (!readiness.committed()) {
             log.debug("{} skipped until this start has committed", description);
-            return;
+            return false;
         }
         try {
             work.runJob(job);
+            return true;
         } catch (DatabaseUnavailableException e) {
             log.debug("{} skipped while the database is unavailable", description);
         } catch (RuntimeException e) {
             log.warn("{} failed", description, e);
         }
+        return false;
     }
 }

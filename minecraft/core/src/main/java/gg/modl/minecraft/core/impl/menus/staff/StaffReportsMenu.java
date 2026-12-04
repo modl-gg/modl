@@ -4,6 +4,7 @@ import gg.modl.minecraft.core.connection.PanelUrl;
 import gg.modl.minecraft.core.PluginServices;
 import dev.simplix.cirrus.item.CirrusItem;
 import dev.simplix.cirrus.item.CirrusItemType;
+import dev.simplix.cirrus.menu.DisplayedMenu;
 import dev.simplix.cirrus.model.CirrusClickType;
 import dev.simplix.cirrus.model.Click;
 import dev.simplix.cirrus.player.CirrusPlayerWrapper;
@@ -13,12 +14,15 @@ import gg.modl.minecraft.api.http.response.ReportsResponse;
 import gg.modl.minecraft.core.Platform;
 import gg.modl.minecraft.core.impl.menus.base.BaseStaffListMenu;
 import gg.modl.minecraft.core.impl.menus.inspect.InspectMenu;
+import gg.modl.minecraft.core.impl.menus.util.InspectContext;
 import gg.modl.minecraft.core.impl.menus.util.MenuItems;
 import gg.modl.minecraft.core.impl.menus.util.MenuSlots;
 import gg.modl.minecraft.core.impl.menus.util.ReportDismissal;
 import gg.modl.minecraft.core.impl.menus.util.ReportRenderUtil;
 import gg.modl.minecraft.core.impl.menus.util.MenuAsync;
+import gg.modl.minecraft.core.impl.menus.util.StaffTabItems.StaffTab;
 import gg.modl.minecraft.core.impl.menus.util.StaffViewer;
+import gg.modl.minecraft.core.impl.menus.util.TicketStatusLabel;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.staff.action.StaffRequirements;
 import lombok.Getter;
@@ -64,7 +68,7 @@ public class StaffReportsMenu extends BaseStaffListMenu<StaffReportsMenu.Report>
 
     public StaffReportsMenu(Platform platform, ModlHttpClient httpClient, UUID viewerUuid, String viewerName,
                             boolean isAdmin, PanelUrl panelUrl, @Nullable Consumer<CirrusPlayerWrapper> backAction) {
-        super(PluginServices.locale().getMessage("menus.titles.staff_reports"), platform, httpClient, viewerUuid, viewerName, isAdmin, panelUrl, backAction);
+        super(PluginServices.locale().getMessage("menus.titles.staff_reports"), platform, httpClient, viewerUuid, viewerName, isAdmin, panelUrl, backAction, StaffTab.REPORTS);
 
         this.dataFuture = fetchReports();
     }
@@ -87,6 +91,11 @@ public class StaffReportsMenu extends BaseStaffListMenu<StaffReportsMenu.Report>
                 }
             }
         });
+    }
+
+    @Override
+    public @Nullable DisplayedMenu display(CirrusPlayerWrapper player) {
+        return new StaffViewer(platform, viewerUuid).authorize(StaffRequirements.VIEW_TICKETS) ? super.display(player) : null;
     }
 
     public StaffReportsMenu withFilter(String filter) {
@@ -138,10 +147,9 @@ public class StaffReportsMenu extends BaseStaffListMenu<StaffReportsMenu.Report>
         vars.put("reporter", report.getReporterName() != null ? report.getReporterName() : locale.getUnknownWord());
         vars.put("reported", report.getReportedPlayerName() != null ? report.getReportedPlayerName() : locale.getUnknownWord());
         vars.put("date", MenuItems.formatDate(report.getDate()));
-        vars.put("status", ReportRenderUtil.statusLabel(locale, report.getStatus()));
-        vars.put("content", String.join("\n", ReportRenderUtil.processContent(report.getContent())));
-
-        List<String> lore = ReportRenderUtil.buildLore(locale, "menus.staff_report_item.lore", vars);
+        vars.put("status", TicketStatusLabel.of(locale, report.getStatus()));
+        List<String> lore = ReportRenderUtil.buildLore(locale, "menus.staff_report_item.lore", vars,
+                ReportRenderUtil.processContent(report.getContent()));
         String title = locale.getMessage("menus.staff_report_item.title", vars);
         CirrusItemType itemType = ReportRenderUtil.getReportItemType(report.getType());
 
@@ -179,7 +187,7 @@ public class StaffReportsMenu extends BaseStaffListMenu<StaffReportsMenu.Report>
 
         httpClient.getPlayerProfile(report.getReportedPlayerUuid()).thenAccept(response -> {
             if (response.getStatus() == 200) {
-                new InspectMenu(platform, httpClient, viewerUuid, viewerName, response.getProfile(),
+                new InspectMenu(platform, httpClient, viewerUuid, viewerName, InspectContext.of(response),
                     p -> {
                         StaffReportsMenu m = new StaffReportsMenu(platform, httpClient, viewerUuid, viewerName, isAdmin, panelUrl, null);
                         MenuAsync.displayWhenLoaded(platform, m.getDataFuture(), p, m::display);
@@ -199,8 +207,6 @@ public class StaffReportsMenu extends BaseStaffListMenu<StaffReportsMenu.Report>
         super.registerActionHandlers();
 
         registerActionHandler("filter", this::handleFilter);
-
-        registerActionHandler("openReports", click -> {});
     }
 
     private void handleFilter(Click click) {

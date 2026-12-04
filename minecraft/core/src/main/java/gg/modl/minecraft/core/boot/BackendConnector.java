@@ -26,6 +26,7 @@ final class BackendConnector {
     private final IntToLongFunction retryDelaysMillis;
     private final Runnable onFailureReported;
     private final Consumer<VersionMismatchFailure> onMismatch;
+    private final long mismatchRetryMillis;
     private final ScheduledExecutorService executor;
     private final AtomicBoolean active = new AtomicBoolean(true);
     private int failedAttempts;
@@ -50,7 +51,15 @@ final class BackendConnector {
     BackendConnector(StartupCall call, String rejectedCredentialsRemedy, PluginLogger logger,
                      Consumer<StartupResponse> onConnected, IntToLongFunction retryDelaysMillis,
                      Runnable onFailureReported, Consumer<VersionMismatchFailure> onMismatch) {
+        this(call, rejectedCredentialsRemedy, logger, onConnected, retryDelaysMillis, onFailureReported, onMismatch,
+                MISMATCH_RETRY_MILLIS);
+    }
+
+    BackendConnector(StartupCall call, String rejectedCredentialsRemedy, PluginLogger logger,
+                     Consumer<StartupResponse> onConnected, IntToLongFunction retryDelaysMillis,
+                     Runnable onFailureReported, Consumer<VersionMismatchFailure> onMismatch, long mismatchRetryMillis) {
         this.onMismatch = onMismatch;
+        this.mismatchRetryMillis = mismatchRetryMillis;
         this.call = call;
         this.rejectedCredentialsRemedy = rejectedCredentialsRemedy;
         this.logger = logger;
@@ -107,7 +116,7 @@ final class BackendConnector {
         } catch (VersionMismatchFailure mismatch) {
             if (!active.get()) return;
             reportMismatch(mismatch);
-            schedule(MISMATCH_RETRY_MILLIS);
+            schedule(mismatchRetryMillis);
             return;
         } catch (IOException | RuntimeException failure) {
             if (!active.get()) return;

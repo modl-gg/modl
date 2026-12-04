@@ -18,7 +18,6 @@ import java.nio.file.Path;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 import java.util.stream.IntStream;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.io.TempDir;
@@ -48,19 +47,55 @@ class JooqReplayRepositoryContractTest {
     }
 
     @SqlContractTest
-    void labelsAreReplacedAsAWhole(DialectTarget target) {
+    void onlyTheFirstLabelSubmissionIsStored(DialectTarget target) {
         try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
             JooqReplayRepository repository = repository(database);
             database.unitOfWork().write(() -> repository.insert(replay("replay", ReplayDocument.STATUS_COMPLETE, NOW, "key")));
             assertThat(repository.findById("replay")).get().extracting(ReplayDocument::getLabels).isNull();
+            ReplayLabel later = label();
+            later.setVerdict("legit");
 
-            Optional<ReplayDocument> labelled = database.unitOfWork().write(() -> repository.replaceLabels("replay", List.of(label())));
-            assertThat(labelled).get().extracting(ReplayDocument::getLabels).isEqualTo(List.of(label()));
+            assertThat(database.unitOfWork().write(() -> repository.labelIfUnlabeled("replay", List.of(label()))).booleanValue()).isTrue();
+            assertThat(database.unitOfWork().write(() -> repository.labelIfUnlabeled("replay", List.of(later))).booleanValue()).isFalse();
 
-            database.unitOfWork().write(() -> repository.replaceLabels("replay", List.of()));
-            assertThat(repository.findById("replay")).get().extracting(ReplayDocument::getLabels).isEqualTo(List.of());
-            Optional<ReplayDocument> missing = database.unitOfWork().write(() -> repository.replaceLabels("missing", List.of()));
-            assertThat(missing).isEmpty();
+            assertThat(repository.findById("replay")).get().extracting(ReplayDocument::getLabels).isEqualTo(List.of(label()));
+            assertThat(database.unitOfWork().write(() -> repository.labelIfUnlabeled("missing", List.of(label()))).booleanValue()).isFalse();
+            String overlong = "x".repeat(TextLimits.limit(REPLAYS.ID) + 1);
+            assertThat(database.unitOfWork().write(() -> repository.labelIfUnlabeled(overlong, List.of(label()))).booleanValue()).isFalse();
+        }
+    }
+
+    @SqlContractTest
+    void aReplayStoredWithAnEmptyLabelListCanStillBeLabeled(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
+            JooqReplayRepository repository = repository(database);
+            ReplayDocument replay = replay("replay", ReplayDocument.STATUS_COMPLETE, NOW, "key");
+            replay.setLabels(List.of());
+            database.unitOfWork().write(() -> repository.insert(replay));
+
+            assertThat(database.unitOfWork().write(() -> repository.labelIfUnlabeled("replay", List.of(label()))).booleanValue()).isTrue();
+            assertThat(repository.findById("replay")).get().extracting(ReplayDocument::getLabels).isEqualTo(List.of(label()));
+        }
+    }
+
+    @SqlContractTest
+    void lockingForDeletionReturnsTheReplaysThatStillExistInKeyOrder(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
+            JooqReplayRepository repository = repository(database);
+            List<String> ids = IntStream.range(0, 501).mapToObj(index -> "replay-%03d".formatted(index)).toList();
+            database.unitOfWork().write(() -> ids.forEach(id ->
+                repository.insert(replay(id, ReplayDocument.STATUS_COMPLETE, NOW, "key-" + id))));
+            List<String> requested = new ArrayList<>(ids.reversed());
+            requested.add("missing");
+            requested.add(ids.getFirst());
+            requested.add("x".repeat(TextLimits.limit(REPLAYS.ID) + 1));
+
+            List<ReplayDocument> locked = database.unitOfWork().write(() -> repository.lockForDeletion(requested));
+
+            assertThat(locked).extracting(ReplayDocument::getId).containsExactlyElementsOf(ids);
+            assertThat(locked.getFirst().getStorageKey()).isEqualTo("key-" + ids.getFirst());
+            assertThat(database.unitOfWork().write(() -> repository.lockForDeletion(List.of()))).isEmpty();
+            assertThatThrownBy(() -> repository.lockForDeletion(ids)).isInstanceOf(IllegalStateException.class);
         }
     }
 
@@ -268,7 +303,7 @@ class JooqReplayRepositoryContractTest {
     }
 
     private static JooqReplayRepository repository(SqlTestDatabase database) {
-        return new JooqReplayRepository(database.dsl(), database.jsonColumns());
+        return new JooqReplayRepository(database.dsl(), database.jsonColumns(), database.dialect());
     }
 
     private static ReplayLabel label() {

@@ -35,7 +35,7 @@ final class PlayerChatListener implements Listener<PlayerChatEvent> {
             final ServerConnection server = player.getCurrentServer().orElseThrow();
 
             if (result == PlayerChatEvent.ChatResult.allowed()) {
-                this.sendAllowedData(player, server, QueueType.CHAT);
+                this.sendAllowedData(player, server, QueueType.CHAT, event.getMessage());
                 continuation.resume();
                 return;
             }
@@ -51,12 +51,12 @@ final class PlayerChatListener implements Listener<PlayerChatEvent> {
             }
 
             if (Objects.equals(finalMessage, event.getMessage())) {
-                this.sendAllowedData(player, server, QueueType.CHAT);
+                this.sendAllowedData(player, server, QueueType.CHAT, event.getMessage());
                 continuation.resume();
                 return;
             }
 
-            this.sendModifiedData(player, server, QueueType.CHAT, finalMessage);
+            this.sendModifiedData(player, server, QueueType.CHAT, event.getMessage(), finalMessage);
 
             continuation.resume();
         });

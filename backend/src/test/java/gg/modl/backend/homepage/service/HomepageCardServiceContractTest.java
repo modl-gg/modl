@@ -1,13 +1,16 @@
 package gg.modl.backend.homepage.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
+import static org.mockito.Mockito.mock;
 
 import gg.modl.backend.homepage.data.HomepageCard;
 import gg.modl.backend.homepage.data.HomepageCardAction;
 import gg.modl.backend.homepage.data.HomepageCardEdit;
 import gg.modl.backend.homepage.repository.JooqHomepageCardRepository;
 import gg.modl.backend.homepage.service.HomepageCardService.EnrichedCardWithArticles;
+import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.knowledgebase.data.KnowledgebaseArticle;
 import gg.modl.backend.knowledgebase.data.KnowledgebaseCategory;
 import gg.modl.backend.knowledgebase.repository.JooqKnowledgebaseArticleRepository;
@@ -15,6 +18,8 @@ import gg.modl.backend.knowledgebase.repository.JooqKnowledgebaseCategoryReposit
 import gg.modl.backend.knowledgebase.service.KnowledgebaseArticleService;
 import gg.modl.backend.knowledgebase.service.KnowledgebaseCategoryService;
 import gg.modl.backend.server.data.Server;
+import gg.modl.backend.storage.ObjectStorage;
+import gg.modl.backend.storage.service.StoredMediaLinks;
 import gg.modl.backend.support.TestServers;
 import gg.modl.backend.support.sql.DialectTarget;
 import gg.modl.backend.support.sql.RetryInjection;
@@ -22,6 +27,7 @@ import gg.modl.backend.support.sql.SqlContractTest;
 import gg.modl.backend.support.sql.SqlTestDatabase;
 import gg.modl.proto.modl.v1.CreateArticleRequest;
 import gg.modl.proto.modl.v1.CreateCategoryRequest;
+import gg.modl.proto.modl.v1.UpdateCategoryRequest;
 import java.nio.file.Path;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
@@ -60,6 +66,28 @@ class HomepageCardServiceContractTest {
     }
 
     @SqlContractTest
+    void aCardOnAHiddenCategoryShowsNoCategoryOrArticlesPublicly(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory, new RetryInjection())) {
+            Services services = Services.on(database);
+            KnowledgebaseCategory category = services.categories()
+                .createCategory(server, CreateCategoryRequest.newBuilder().setName("Staff").build());
+            services.articles().createArticle(server, category.getId(),
+                CreateArticleRequest.newBuilder().setTitle("Procedures").setContent("Internal").build());
+            replace(database, services, List.of(category(null, "Staff", category.getId())));
+            services.categories().updateCategory(server, category.getId(), UpdateCategoryRequest.newBuilder().setIsVisible(false).build());
+
+            List<EnrichedCardWithArticles> visible = services.cards().getVisibleCardsEnrichedWithArticles(server);
+
+            assertThat(visible).singleElement().satisfies(card -> {
+                assertThat(card.category()).isNull();
+                assertThat(card.articles()).isEmpty();
+            });
+            assertThat(services.cards().getAllCardsEnriched(server)).singleElement()
+                .satisfies(card -> assertThat(card.category()).isNotNull());
+        }
+    }
+
+    @SqlContractTest
     void aReplacementUpdatesKeptCardsAddsNewOnesDropsTheRestAndFollowsTheGivenOrder(DialectTarget target) {
         try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory, new RetryInjection())) {
             Services services = Services.on(database);
@@ -85,20 +113,23 @@ class HomepageCardServiceContractTest {
     }
 
     @SqlContractTest
-    void unlinkingOrDeletingTheCategoryLeavesTheCardWithoutOne(DialectTarget target) {
+    void aCategoryCardNamingAMissingCategoryIsRefusedAndChangesNothing(DialectTarget target) {
         try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory, new RetryInjection())) {
             Services services = Services.on(database);
             KnowledgebaseCategory category = services.categories()
-                .createCategory(server, CreateCategoryRequest.newBuilder().setName("Guides").build());
-            replace(database, services, List.of(category(null, "Guides", category.getId()), category(null, "Guides", category.getId())));
-            List<HomepageCard> cards = services.cards().getAllCards(server);
-            String unlinked = cards.get(0).getId();
-            String orphaned = cards.get(1).getId();
+                .createCategory(server, CreateCategoryRequest.newBuilder().setName("Rules").build());
+            replace(database, services, List.of(link(null, "Appeal", "/appeal")));
+            List<HomepageCard> before = services.cards().getAllCards(server);
 
-            replace(database, services, List.of(link(unlinked, "Guides", "/guides"), category(orphaned, "Guides", category.getId())));
-            assertThat(services.categories().deleteCategory(server, category.getId())).isTrue();
+            assertThatThrownBy(() -> replace(database, services, List.of(
+                category(null, "Rules", category.getId()), category(null, "Gone", "missing-category"))))
+                .isInstanceOfSatisfying(ValidationException.class,
+                    error -> assertThat(error.getMachineCode()).isEqualTo(HomepageCardValues.CARD_INVALID_CODE));
+            assertThat(services.cards().getAllCards(server)).isEqualTo(before);
 
-            assertThat(services.cards().getAllCards(server)).extracting(HomepageCard::getCategoryId).containsOnlyNulls();
+            assertThat(replace(database, services, List.of(category(null, "Rules", category.getId())))).isTrue();
+            assertThat(services.cards().getAllCards(server)).extracting(HomepageCard::getCategoryId)
+                .containsExactly(category.getId());
         }
     }
 
@@ -116,14 +147,15 @@ class HomepageCardServiceContractTest {
 
     private record Services(HomepageCardService cards, KnowledgebaseCategoryService categories, KnowledgebaseArticleService articles) {
         static Services on(SqlTestDatabase database) {
-            JooqKnowledgebaseCategoryRepository categoryRows = new JooqKnowledgebaseCategoryRepository(database.dsl());
+            JooqKnowledgebaseCategoryRepository categoryRows =
+                new JooqKnowledgebaseCategoryRepository(database.dsl(), database.insertIfAbsent());
             KnowledgebaseCategoryService categories =
-                new KnowledgebaseCategoryService(categoryRows, database.unitOfWork(), database.clock());
+                new KnowledgebaseCategoryService(categoryRows, List.of(), database.unitOfWork(), database.clock());
             KnowledgebaseArticleService articles = new KnowledgebaseArticleService(
                 new JooqKnowledgebaseArticleRepository(database.dsl(), database.unitOfWork(), database.insertIfAbsent()),
-                categoryRows, database.unitOfWork(), database.clock());
+                categoryRows, database.unitOfWork(), database.clock(), new StoredMediaLinks(mock(ObjectStorage.class)));
             HomepageCardService cards = new HomepageCardService(new JooqHomepageCardRepository(database.dsl()),
-                categories, articles, database.unitOfWork(), database.clock());
+                categoryRows, articles, database.unitOfWork(), database.clock());
             return new Services(cards, categories, articles);
         }
     }

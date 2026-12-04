@@ -56,6 +56,10 @@ class RateLimitFilterTest {
         assertEquals(429, error.getStatusCode());
         assertEquals("RATE_LIMITED", error.getCode());
         assertEquals("Rate limit exceeded", error.getMessage());
+        assertTrue(error.hasRetryMetadata());
+        assertEquals(2L, error.getRetryMetadata().getRetryAfterSeconds());
+        assertEquals(2000L, error.getRetryMetadata().getRetryAfterMs());
+        assertEquals("2", response.getHeader("Retry-After"));
         assertNull(chain.getRequest());
     }
 
@@ -252,8 +256,7 @@ class RateLimitFilterTest {
     private static MockHttpServletRequest authenticated(String accountEmail, String firstSessionCookie) {
         MockHttpServletRequest request = anonymous(SHARED_IP);
         request.setCookies(new Cookie("MODL_SESSION", firstSessionCookie), new Cookie("MODL_SESSION", "authenticated-session"));
-        AuthSessionData session = new AuthSessionData();
-        session.setEmail(accountEmail);
+        AuthSessionData session = AuthSessionData.builder().email(accountEmail).build();
         request.setAttribute(RequestAttribute.SESSION, session);
         return request;
     }

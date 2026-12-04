@@ -16,11 +16,13 @@ public final class CommandErrorLocalization {
                                                         PluginLogger logger,
                                                         Consumer<CommandErrorCatalog> platformErrors) {
         CommandErrorCatalog catalog = new CommandErrorCatalog();
-        StandardCommandErrors.addTo(catalog);
+        StandardCommandErrors.addTo(catalog, localeManager::formatSpan);
         platformErrors.accept(catalog);
         CommandErrorReplies replies = new CommandErrorReplies(localeManager);
         builder.exceptionHandler(new LocalizedExceptionHandler<>(catalog, replies, logger));
-        builder.dispatcherSettings().failureHandler(new LocalizedFailureHandler<>(replies,
-                DispatcherSettings.<A>builder().build().failureHandler()));
+        builder.dispatcherSettings()
+                .rejectTrailingInput(true)
+                .failureHandler(new LocalizedFailureHandler<>(replies,
+                        DispatcherSettings.<A>builder().build().failureHandler()));
     }
 }

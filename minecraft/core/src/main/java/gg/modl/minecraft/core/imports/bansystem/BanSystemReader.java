@@ -66,8 +66,36 @@ final class BanSystemReader implements SourceReader {
     }
 
     @Override
-    public long historyEntriesBefore(long epochMillis) {
-        return 0;
+    public long historyEntriesBefore(long epochMillis) throws SourceException {
+        Keys found = keys();
+        long[] entries = {0};
+        try {
+            BanIdentities history = new BanIdentities();
+            if (found.tables.contains("banhistories")) {
+                session.query("SELECT id, player, ip, creationdate FROM banhistories", row -> {
+                    String uuid = PlayerKeys.uuidOrNull(row.getString(2));
+                    history.add(BanIdentities.of(row.getString(1), uuid));
+                    if (addressSeenBefore(row, uuid, epochMillis)) entries[0]++;
+                });
+            }
+            history.seal();
+            if (found.tables.contains("bans")) {
+                session.query("SELECT id, player, ip, creationdate FROM bans", row -> {
+                    String uuid = PlayerKeys.uuidOrNull(row.getString(2));
+                    if (history.contains(BanIdentities.of(row.getString(1), uuid))) return;
+                    if (addressSeenBefore(row, uuid, epochMillis)) entries[0]++;
+                });
+            }
+        } catch (SQLException failure) {
+            throw SourceException.failed(failure);
+        }
+        return entries[0];
+    }
+
+    private boolean addressSeenBefore(ResultSet row, @Nullable String uuid, long epochMillis) throws SQLException {
+        if (uuid == null || PlayerKeys.addressOrNull(row.getString(3)) == null) return false;
+        Long created = LocalTimes.local(row.getString(4), zone);
+        return created != null && created < epochMillis;
     }
 
     @Override
@@ -212,7 +240,8 @@ final class BanSystemReader implements SourceReader {
         Long unbannedAt = unban == null ? null : unban.at;
         boolean ranOut = unbannedAt != null && !permanent && unbannedAt >= end;
         Removal removal = unban != null && !ranOut
-                ? new Removal(issuer(unban.by), unban.at, SourceSupport.trimmedOrNull(unban.reason))
+                ? new Removal(SourceSupport.textOr(issuer(unban.by), Constants.UNKNOWN), unban.at,
+                        SourceSupport.trimmedOrNull(unban.reason))
                 : null;
         history.seen(null, ban.ip, issued);
         history.punished(SourcePunishment.builder()
@@ -244,8 +273,9 @@ final class BanSystemReader implements SourceReader {
                 .build();
     }
 
-    private String issuer(@Nullable String creator) {
-        if (creator == null || CONSOLE.equalsIgnoreCase(creator.trim())) return Constants.DEFAULT_CONSOLE_NAME;
+    private @Nullable String issuer(@Nullable String creator) {
+        if (creator == null) return null;
+        if (CONSOLE.equalsIgnoreCase(creator.trim())) return Constants.DEFAULT_CONSOLE_NAME;
         String uuid = PlayerKeys.uuidOrNull(creator);
         if (uuid == null) return SourceSupport.issuer(creator);
         String name = knownNames.nameOf(uuid);

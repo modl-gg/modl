@@ -12,12 +12,9 @@ final class KnowledgebaseSlugs {
     private KnowledgebaseSlugs() {
     }
 
-    static String of(String text, TableField<?, String> column) {
-        return fitted(SLUGIFY.slugify(text), "", TextLimits.limit(column));
-    }
-
-    static String unused(String text, TableField<?, String> column, Predicate<String> taken) {
-        String base = SLUGIFY.slugify(text);
+    static String unused(String text, String fallback, TableField<?, String> column, Predicate<String> taken) {
+        String slugified = SLUGIFY.slugify(text);
+        String base = slugified.isBlank() ? fallback : slugified;
         int limit = TextLimits.limit(column);
         String slug = fitted(base, "", limit);
         for (int suffix = 1; taken.test(slug); suffix++) {

@@ -65,12 +65,19 @@ public class AccountLinkingService {
     }
 
     public int linkNewMatches(String playerId, Instant now) {
-        List<String> usable = usableAddresses(playerRepository.addressShares(playerId));
-        if (usable.isEmpty()) {
+        LinkableAddresses addresses = classify(playerRepository.addressShares(playerId));
+        if (addresses.crowdedSkipped()) {
+            forwardingMonitor.sharedAddressPaused();
+        }
+        if (addresses.usable().isEmpty()) {
             return 0;
         }
-        List<LinkCandidate> candidates = playerRepository.findLinkCandidates(playerId, usable, MAX_LINKS_PER_RUN);
+        List<LinkCandidate> candidates = playerRepository.findLinkCandidates(playerId, addresses.usable(), MAX_LINKS_PER_RUN);
         return candidates.isEmpty() ? 0 : playerRepository.link(playerId, candidates, now);
+    }
+
+    public List<String> linkableAddresses(String playerId) {
+        return classify(playerRepository.addressShares(playerId)).usable();
     }
 
     public void linkAddressSharers(String ip, Instant now) {
@@ -82,24 +89,24 @@ public class AccountLinkingService {
         sharers.forEach(playerId -> linkNewMatches(playerId, now));
     }
 
-    private List<String> usableAddresses(List<AddressShare> shares) {
+    private LinkableAddresses classify(List<AddressShare> shares) {
         int limit = addressSettings.current().effectiveSharedAccountLimit();
         List<String> usable = new ArrayList<>();
-        boolean paused = false;
+        boolean crowdedSkipped = false;
         for (AddressShare share : shares) {
             if (!AddressScope.isPublicLiteral(share.ip()) || share.vpn() == VpnStatus.YES) {
                 continue;
             }
             if (share.accounts() > limit) {
-                paused = true;
+                crowdedSkipped = true;
                 continue;
             }
             usable.add(share.ip());
         }
-        if (paused) {
-            forwardingMonitor.sharedAddressPaused();
-        }
-        return usable;
+        return new LinkableAddresses(List.copyOf(usable), crowdedSkipped);
+    }
+
+    private record LinkableAddresses(List<String> usable, boolean crowdedSkipped) {
     }
 
     private static LinkedAccountResponse toResponse(Player player, ActiveCounts active) {

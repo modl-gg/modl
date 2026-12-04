@@ -27,7 +27,6 @@ class ConnectedServersViewTest {
     private static final Instant START = Instant.parse("2026-11-22T12:00:00Z");
 
     private final MutableClock clock = new MutableClock(START);
-    private final ConnectedServerRegistry registry = new ConnectedServerRegistry(clock);
     private final List<LiveNetworkSession> live = new ArrayList<>();
     private final LiveNetworkView view = new LiveNetworkView() {
         @Override
@@ -40,6 +39,7 @@ class ConnectedServersViewTest {
             return Set.of();
         }
     };
+    private final ConnectedServerRegistry registry = new ConnectedServerRegistry(clock, view);
     private final RefusedServers refusedServers = mock(RefusedServers.class);
     private final ConnectedServersView servers = new ConnectedServersView(registry, view, new CompatibilityOverview(refusedServers),
         new PluginCompatibilityPolicy(ReleaseBuild.of(ReleaseVersion.parse("3.0.1"), ReleaseVersion.parse("3.0.0")), refusedServers,
@@ -62,17 +62,63 @@ class ConnectedServersViewTest {
     }
 
     @Test
-    void aHubSessionStaysListedAfterItsStartupRowExpires() {
+    void aServerOnTheHubKeepsItsPlatformAndVersionPastTheRegistryExpiry() {
+        registry.recordStartup("proxy", ServerStartupReport.of("3.0.0", "VELOCITY", "4.3.1", ServerRole.SERVER_ROLE_CORE, null));
         registry.recordStartup("lobby", ServerStartupReport.of("3.0.0", "SPIGOT", "1.21.11", ServerRole.SERVER_ROLE_MEMBER, "lobby"));
+        live.add(new LiveNetworkSession("proxy", "proxy", ServerRole.SERVER_ROLE_CORE, null, "3.0.0", 1, START, List.of(), null));
         live.add(new LiveNetworkSession("lobby", "lobby", ServerRole.SERVER_ROLE_MEMBER, "lobby", "3.0.0", 3, START, List.of(), null));
-        clock.advance(ConnectedServerRegistry.EXPIRY.plusMinutes(1));
+        clock.advance(ConnectedServerRegistry.EXPIRY.plusMinutes(30));
+
+        assertThat(servers.connected())
+            .extracting(ConnectedServer::instanceId, ConnectedServer::platform, ConnectedServer::serverVersion, ConnectedServer::hubConnected)
+            .containsExactly(tuple("proxy", "VELOCITY", "4.3.1", true), tuple("lobby", "SPIGOT", "1.21.11", true));
+    }
+
+    @Test
+    void aMemberThatLeftTheHubIsNoLongerListed() {
+        registry.recordStartup("lobby", ServerStartupReport.of("3.0.0", "SPIGOT", "1.21.11", ServerRole.SERVER_ROLE_MEMBER, "lobby"));
+        live.add(new LiveNetworkSession("lobby", "lobby", ServerRole.SERVER_ROLE_MEMBER, "lobby", "3.0.0", 0, START, List.of(), null));
+        assertThat(servers.connected()).hasSize(1);
+
+        live.clear();
+
+        assertThat(servers.connected()).isEmpty();
+    }
+
+    @Test
+    void onlyTheBootOfAMemberThatIsOnTheHubIsListed() {
+        registry.recordStartup("lobby-1", ServerStartupReport.of("3.0.0", "SPIGOT", "1.21.11", ServerRole.SERVER_ROLE_MEMBER, "lobby"));
+        clock.advance(Duration.ofSeconds(30));
+        registry.recordStartup("lobby-2", ServerStartupReport.of("3.0.0", "SPIGOT", "1.21.11", ServerRole.SERVER_ROLE_MEMBER, "lobby"));
+        clock.advance(Duration.ofSeconds(30));
+        registry.recordStartup("lobby-3", ServerStartupReport.of("3.0.0", "SPIGOT", "1.21.11", ServerRole.SERVER_ROLE_MEMBER, "lobby"));
+        live.add(new LiveNetworkSession("lobby-3", "lobby", ServerRole.SERVER_ROLE_MEMBER, "lobby", "3.0.0", 0, START, List.of(), null));
+
+        assertThat(servers.connected()).extracting(ConnectedServer::instanceId).containsExactly("lobby-3");
+    }
+
+    @Test
+    void aMemberThatStartedButIsNotOnTheHubYetIsNotListed() {
+        registry.recordStartup("lobby", ServerStartupReport.of("3.0.0", "SPIGOT", "1.21.11", ServerRole.SERVER_ROLE_MEMBER, "lobby"));
+
+        assertThat(servers.connected()).isEmpty();
+    }
+
+    @Test
+    void aCoreThatSyncsOverHttpIsListedWhileItKeepsSyncing() {
+        registry.recordStartup("paper", ServerStartupReport.of("3.0.0", "SPIGOT", "1.21.11", ServerRole.SERVER_ROLE_CORE, null));
+        clock.advance(ConnectedServersView.POLLING_WINDOW.minusSeconds(1));
+        registry.recordHeartbeat(new ServerHeartbeat("paper", "Survival", 4));
+        clock.advance(ConnectedServersView.POLLING_WINDOW.minusSeconds(1));
 
         assertThat(servers.connected()).singleElement().satisfies(server -> {
-            assertThat(server.instanceId()).isEqualTo("lobby");
-            assertThat(server.role()).isEqualTo(ServerRole.SERVER_ROLE_MEMBER);
-            assertThat(server.keyName()).isEqualTo("lobby");
-            assertThat(server.hubConnected()).isTrue();
+            assertThat(server.name()).isEqualTo("Survival");
+            assertThat(server.hubConnected()).isFalse();
         });
+
+        clock.advance(Duration.ofSeconds(2));
+
+        assertThat(servers.connected()).isEmpty();
     }
 
     @Test
@@ -87,14 +133,37 @@ class ConnectedServersViewTest {
     }
 
     @Test
-    void aCoreKeepsItsSyncedPlayerCount() {
+    void aConnectedCoreShowsItsLivePlayerCountRatherThanItsLastSync() {
+        registry.recordStartup("proxy", ServerStartupReport.of("3.0.0", "VELOCITY", "3.4.0", ServerRole.SERVER_ROLE_CORE, null));
+        registry.recordHeartbeat(new ServerHeartbeat("proxy", "Network", 0));
+        live.add(new LiveNetworkSession("proxy", "Network", ServerRole.SERVER_ROLE_CORE, null, "3.0.0", 3, START, List.of(), null));
+
+        assertThat(servers.connected()).singleElement().satisfies(server -> {
+            assertThat(server.onlinePlayers()).isEqualTo(3);
+            assertThat(server.hubConnected()).isTrue();
+        });
+    }
+
+    @Test
+    void aCoreWithoutAHubSessionKeepsItsSyncedPlayerCount() {
         registry.recordStartup("proxy", ServerStartupReport.of("3.0.0", "VELOCITY", "3.4.0", ServerRole.SERVER_ROLE_CORE, null));
         registry.recordHeartbeat(new ServerHeartbeat("proxy", "Network", 40));
-        live.add(new LiveNetworkSession("proxy", "Network", ServerRole.SERVER_ROLE_CORE, null, "3.0.0", 0, START, List.of(), null));
 
         assertThat(servers.connected()).singleElement().satisfies(server -> {
             assertThat(server.onlinePlayers()).isEqualTo(40);
-            assertThat(server.hubConnected()).isTrue();
+            assertThat(server.hubConnected()).isFalse();
         });
+    }
+
+    @Test
+    void theHomepageCountFollowsTheCoreAndNotItsMembers() {
+        registry.recordStartup("proxy", ServerStartupReport.of("3.0.0", "VELOCITY", "3.4.0", ServerRole.SERVER_ROLE_CORE, null));
+        registry.recordHeartbeat(new ServerHeartbeat("proxy", "Network", 0));
+        live.add(new LiveNetworkSession("proxy", "Network", ServerRole.SERVER_ROLE_CORE, null, "3.0.0", 3, START, List.of(), null));
+        live.add(new LiveNetworkSession("survival", "survival", ServerRole.SERVER_ROLE_MEMBER, "survival", "3.0.0", 2, START, List.of(),
+            null));
+        live.add(new LiveNetworkSession("lobby", "lobby", ServerRole.SERVER_ROLE_MEMBER, "lobby", "3.0.0", 1, START, List.of(), null));
+
+        assertThat(new OnlinePlayerCount(servers, clock).total()).isEqualTo(3);
     }
 }

@@ -29,6 +29,8 @@ import gg.modl.backend.settings.service.OffenderThresholdSettingsService;
 import gg.modl.backend.settings.service.PunishmentTypeService;
 import gg.modl.backend.staff.repository.StaffRepository;
 import gg.modl.backend.staff.service.StaffService;
+import gg.modl.backend.storage.ObjectStorage;
+import gg.modl.backend.storage.service.StoredMediaLinks;
 import gg.modl.backend.support.TestServers;
 import gg.modl.backend.support.sql.DialectTarget;
 import gg.modl.backend.support.sql.RetryInjection;
@@ -145,7 +147,8 @@ class AuditComposerContractTest {
     }
 
     private PunishmentAuditQueryService queries(SqlTestDatabase database) {
-        return new PunishmentAuditQueryService(punishments(database), punishmentTypeService, mock(IssuerNameResolver.class), staffService, database.clock());
+        return new PunishmentAuditQueryService(punishments(database), punishmentTypeService, mock(IssuerNameResolver.class), staffService, database.clock(),
+            new StoredMediaLinks(mock(ObjectStorage.class)));
     }
 
     private AuditService commands(SqlTestDatabase database) {

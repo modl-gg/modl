@@ -19,11 +19,11 @@ function replay(events: ReplayEventData[]): ParsedReplay {
   return {
     header: {
       formatVersion: 5, minecraftVersion: '26.1.2', dimension: 'minecraft:overworld', minY: -64, height: 384, startEpochMs: 0, durationMs: 10000,
-      targetUuid: null, targetName: null, markerMs: null, targetEntityId: null, hardcore: false, lightRecorded: false, radiusBlocks: 64, truncated: false,
+      targetUuid: null, targetName: null, targetEntityId: null, hardcore: false, lightRecorded: false, radiusBlocks: 64, truncated: false,
     },
     palette: [{ name: 'air', properties: {} }, { name: 'stone', properties: {} }, { name: 'dirt', properties: {} }],
     biomeKeys: [],
-    worlds: new Map([[0, { dimension: { world: 0, key: 'minecraft:overworld', minY: -64, height: 384, hasSkyLight: true }, sections: [], blockEntities: [] }]]),
+    worlds: new Map([[0, { dimension: { world: 0, key: 'minecraft:overworld', minY: -64, height: 384, hasSkyLight: true }, sections: [] }]]),
     keyframes: [],
     events,
   };
@@ -61,6 +61,19 @@ void test('entity positions interpolate between samples and respect presence', (
   assert.equal(track.pose(500)?.yaw, 45);
   assert.ok(track.present(1999));
   assert.ok(!track.present(2000));
+});
+
+void test('an item pickup leaves the item until it is removed', () => {
+  const timeline = timelineOf([
+    { kind: 'spawn', timeMs: 0, entity: entity(5, 0) },
+    { kind: 'pickup', timeMs: 1000, collected: 5, collector: 6 },
+    { kind: 'remove', timeMs: 3000, entityIds: [5] },
+  ]);
+  const track = timeline.entities.get(5);
+  assert.ok(track !== undefined);
+  assert.ok(track.present(1000));
+  assert.ok(track.present(2999));
+  assert.ok(!track.present(3000));
 });
 
 void test('metadata and equipment merge over time', () => {

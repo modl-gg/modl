@@ -21,6 +21,7 @@ interface NoteAttachment {
   url: string;
   fileName: string;
   fileType: string;
+  fileSize: number;
 }
 
 function noteTextOf(text: string, attachments: readonly NoteAttachment[]): string {
@@ -68,7 +69,7 @@ function NoteComposer({ ticketId, onClose }: NoteComposerProps) {
         data: {
           newNote: {
             text: body,
-            attachments: attachments.map(({ url, fileName, fileType }) => ({ url, fileName, fileType })),
+            attachments: attachments.map(({ url, fileName, fileType, fileSize }) => ({ url, fileName, fileType, fileSize })),
           },
         },
         author: user?.username ?? '',
@@ -124,12 +125,14 @@ function NoteComposer({ ticketId, onClose }: NoteComposerProps) {
       <div className="flex justify-between items-center gap-2">
         <MediaUpload
           uploadType="ticket"
+          attachedCount={attachments.length}
           onUploadComplete={(result, file) => {
             setAttachments((previous) => [...previous, {
               key: result.key || result.url,
               url: result.url,
               fileName: file?.name ?? t('evidence.unknownFile'),
               fileType: file?.type || DEFAULT_FILE_TYPE,
+              fileSize: file?.size ?? 0,
             }]);
           }}
           metadata={{ ticketId, category: 'note' }}

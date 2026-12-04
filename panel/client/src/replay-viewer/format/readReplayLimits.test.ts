@@ -5,7 +5,7 @@ import { type MessageInitShape, create } from '@bufbuild/protobuf';
 import { sizeDelimitedEncode } from '@bufbuild/protobuf/wire';
 import { ReplayFrameSchema } from '../../../../../proto/gen/ts/modl/v1/replay_format_pb.ts';
 import { readReplay } from './readReplay.ts';
-import { MAX_COMPRESSED_BYTES, MAX_KEYFRAMES } from './ReplayLimits.ts';
+import { MAX_BLOCK_ENTITIES, MAX_COMPRESSED_BYTES, MAX_KEYFRAMES } from './ReplayLimits.ts';
 import { ReplayFormatError } from './ReplayModel.ts';
 
 type FrameInit = MessageInitShape<typeof ReplayFrameSchema>;
@@ -51,16 +51,15 @@ void test('the keyframe count is capped', async () => {
   await assert.rejects(readReplay(v5(frames)), /too many keyframes/);
 });
 
-void test('block entities outside the world are refused and sign text is bounded', async () => {
-  const strings: FrameInit = { frame: { case: 'strings', value: { values: ['minecraft:oak_sign'] } } };
-  const sign: FrameInit = { frame: { case: 'blockEntity', value: { x: 1, y: 2, z: 3, type: 0, frontText: ['a'.repeat(5000), 'b', 'c', 'd', 'e'], skinHash: 'f'.repeat(500) } } };
-  const replay = await readReplay(v5([HEADER, strings, sign]));
-  const entity = replay.worlds.get(0)?.blockEntities[0];
-  assert.equal(entity?.frontText.length, 4);
-  assert.equal(entity.frontText[0]?.length, 512);
-  assert.equal(entity.skinHash?.length, 64);
+void test('block entities within the limits parse, and too many or outside the world are refused', async () => {
+  const sign: FrameInit = { frame: { case: 'blockEntity', value: { x: 1, y: 2, z: 3, type: 0 } } };
+  const replay = await readReplay(v5([HEADER, sign]));
+  assert.equal(replay.worlds.get(0)?.sections.length, 0);
+  const tooMany: FrameInit[] = [HEADER];
+  for (let index = 0; index <= MAX_BLOCK_ENTITIES; index++) tooMany.push(sign);
+  await assert.rejects(readReplay(v5(tooMany)), /too many block entities/);
   const outside: FrameInit = { frame: { case: 'blockEntity', value: { x: 0, y: 1_000_000, z: 0, type: 0 } } };
-  await assert.rejects(readReplay(v5([HEADER, strings, outside])), ReplayFormatError);
+  await assert.rejects(readReplay(v5([HEADER, outside])), ReplayFormatError);
 });
 
 void test('files above the shared compressed limit are refused before decoding', async () => {

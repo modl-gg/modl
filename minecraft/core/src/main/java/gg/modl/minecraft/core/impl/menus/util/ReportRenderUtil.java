@@ -10,13 +10,14 @@ import gg.modl.minecraft.api.http.ModlHttpClient;
 import gg.modl.minecraft.api.http.response.ReportsResponse;
 import gg.modl.minecraft.core.Platform;
 import gg.modl.minecraft.core.locale.LocaleManager;
+import gg.modl.minecraft.core.locale.PlayerText;
 import gg.modl.minecraft.core.util.StringUtil;
 import lombok.Value;
 import org.jspecify.annotations.Nullable;
 
 import java.time.Instant;
 import java.util.ArrayList;
-import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -30,11 +31,25 @@ import static gg.modl.minecraft.core.util.Java8Collections.mapOf;
 public final class ReportRenderUtil {
 
     public static final String ALL_REPORT_TYPES = "all";
+    public static final String CONTENT = "content";
 
     public static final OptionCycle REPORT_TYPE_FILTERS = OptionCycle.of("menus.common.report_filters.",
             ALL_REPORT_TYPES, "gameplay", "chat");
 
+    private static final String GAMEPLAY_REPORT_TYPE = "gameplay";
+    private static final String PLAYER_REPORT_TYPE = "player";
+    private static final String CHAT_REPORT_TYPE = "chat";
+
     private ReportRenderUtil() {}
+
+    public static String reportTypeLabel(LocaleManager locale, @Nullable String type) {
+        if (type == null) return locale.getUnknownWord();
+        String id = type.toLowerCase(Locale.ROOT);
+        if (PLAYER_REPORT_TYPE.equals(id) || GAMEPLAY_REPORT_TYPE.equals(id))
+            return REPORT_TYPE_FILTERS.label(locale, GAMEPLAY_REPORT_TYPE);
+        if (CHAT_REPORT_TYPE.equals(id)) return REPORT_TYPE_FILTERS.label(locale, CHAT_REPORT_TYPE);
+        return type;
+    }
 
     public static List<String> replayToggleLore(LocaleManager locale, boolean attached) {
         return MenuItems.loreSections(
@@ -92,13 +107,11 @@ public final class ReportRenderUtil {
         String unknown = locale.getUnknownWord();
         Map<String, String> vars = new HashMap<>();
         vars.put("id", report.getId());
-        vars.put("type", report.getType() != null ? report.getType() : unknown);
+        vars.put("type", reportTypeLabel(locale, report.getType()));
         vars.put("date", report.getDate() != null ? MenuItems.formatDate(report.getDate()) : unknown);
         vars.put("reporter", report.getReporterName() != null ? report.getReporterName() : unknown);
-        vars.put("content", String.join("\n", processContent(report.getContent())));
-
         String localeKey = selected ? "menus.link_report_item_selected" : "menus.link_report_item_unselected";
-        List<String> lore = buildLore(locale, localeKey + ".lore", vars);
+        List<String> lore = buildLore(locale, localeKey + ".lore", vars, processContent(report.getContent()));
         String title = locale.getMessage(localeKey + ".title", vars);
         CirrusItemType itemType = selected ? CirrusItemType.LIME_DYE : getReportItemType(report.getType());
 
@@ -176,24 +189,30 @@ public final class ReportRenderUtil {
         return wrapped;
     }
 
-    public static List<String> buildLore(LocaleManager locale, String localeKey, Map<String, String> vars) {
-        List<String> lore = new ArrayList<>();
-        for (String line : locale.getMessageList(localeKey)) {
-            String processed = line;
-            for (Map.Entry<String, String> entry : vars.entrySet()) {
-                processed = processed.replace("{" + entry.getKey() + "}", entry.getValue());
-            }
-            if (processed.contains("\n"))
-                lore.addAll(Arrays.asList(processed.split("\n")));
-            else if (!processed.isEmpty())
-                lore.add(processed);
-        }
-        return lore;
+    public static List<String> buildLore(LocaleManager locale, String localeKey, Map<String, String> vars,
+                                         List<String> contentLines) {
+        List<String> templateLines = new ArrayList<>();
+        for (String line : locale.getMessageList(localeKey, vars))
+            if (!line.isEmpty()) templateLines.add(line);
+        return withMultiLinePlayerText(templateLines, Collections.<String, String>emptyMap(), CONTENT, contentLines);
     }
 
-    public static String statusLabel(LocaleManager locale, String status) {
-        return locale.getMessage("closed".equalsIgnoreCase(status)
-                ? "menus.common.report_status_closed" : "menus.common.report_status_open");
+    public static List<String> withMultiLinePlayerText(List<String> renderedLines, Map<String, String> playerText,
+                                                       String name, List<String> textLines) {
+        String placeholder = "{" + name + "}";
+        List<String> lines = new ArrayList<>();
+        for (String line : renderedLines) {
+            if (!line.contains(placeholder)) {
+                lines.add(PlayerText.substitute(line, playerText));
+                continue;
+            }
+            for (String textLine : textLines) {
+                Map<String, String> values = new HashMap<>(playerText);
+                values.put(name, textLine);
+                lines.add(PlayerText.substitute(line, values));
+            }
+        }
+        return lines;
     }
 
     public static CirrusItem buildTargetHead(LocaleManager locale, Platform platform, AbstractPlayer target, String localeKey) {

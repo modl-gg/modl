@@ -20,8 +20,20 @@ import {
 } from '@proto/modl/v1/realtime_pb.ts';
 import { useAuth } from '@/hooks/use-auth';
 import { SIGNED_IN_PROFILE_QUERY_KEY } from '@/hooks/data/signed-in-profile';
-import { AUDIT_QUERY_ROOTS } from '@/hooks/data/audit-query-keys';
 import { readSessionKey } from '@/lib/panel-session';
+import {
+  AUDIT_TARGETS,
+  DASHBOARD_TARGETS,
+  HOMEPAGE_TARGETS,
+  isQueryScope,
+  KNOWLEDGEBASE_TARGETS,
+  NOTIFICATION_TARGETS,
+  playerInvalidationTargets,
+  punishmentInvalidationTargets,
+  SETTINGS_TARGETS,
+  ticketInvalidationTargets,
+  type InvalidationTarget,
+} from '@/lib/realtime-invalidation-targets';
 import { isSettingsQueryKey } from '@/lib/settings-queries';
 import { createCoalescingQueue, type CoalescingQueue, type CoalescingTimers } from '@/lib/coalescing-queue';
 
@@ -43,7 +55,6 @@ const SESSION_STOPPING_CLOSE_CODES: ReadonlySet<number> = new Set<number>([
 
 const PANEL_TOPICS = [
   Topic.PANEL_TICKETS,
-  Topic.PANEL_ASSIGNED_TICKETS,
   Topic.PANEL_PLAYERS,
   Topic.PANEL_PUNISHMENTS,
   Topic.PANEL_STAFF,
@@ -61,51 +72,14 @@ const PANEL_TOPIC_SET = new Set<Topic>(PANEL_TOPICS);
 
 type InvalidateQueries = Pick<QueryClient, 'invalidateQueries'>;
 type RealtimePayload = RealtimeEnvelope['payload'];
-type InvalidationCase = 'ticketChanged' | 'assignedTicketSubscriptionChanged' | 'panelInvalidated';
-export type InvalidationPayload = Extract<RealtimePayload, { case: InvalidationCase }>;
-interface QueryScope {
-  readonly scope: 'settings';
-}
+export type InvalidationPayload = Extract<RealtimePayload, { case: 'panelInvalidated' }>;
 
-type InvalidationTarget = readonly unknown[] | QueryScope;
-
-const SETTINGS_QUERIES: QueryScope = { scope: 'settings' };
-
-const STAFF_TARGETS: InvalidationTarget[] = [
+const STAFF_TARGETS: readonly InvalidationTarget[] = [
   SIGNED_IN_PROFILE_QUERY_KEY,
   ['/v1/panel/staff'],
   ['/v1/panel/roles'],
   ['/v1/panel/roles/permissions'],
   ['userPermissions'],
-];
-
-const ALL_SETTINGS_TARGETS: InvalidationTarget[] = [SETTINGS_QUERIES];
-
-const DASHBOARD_METRICS_TARGET: InvalidationTarget = ['/v1/panel/dashboard/metrics'];
-const DASHBOARD_RECENT_TICKETS_TARGET: InvalidationTarget = ['/v1/panel/dashboard/recent-tickets'];
-const DASHBOARD_RECENT_PUNISHMENTS_TARGET: InvalidationTarget = ['/v1/panel/dashboard/recent-punishments'];
-
-const DASHBOARD_TARGETS: InvalidationTarget[] = [
-  DASHBOARD_METRICS_TARGET,
-  DASHBOARD_RECENT_TICKETS_TARGET,
-  DASHBOARD_RECENT_PUNISHMENTS_TARGET,
-];
-
-const TICKET_DASHBOARD_TARGETS: InvalidationTarget[] = [
-  DASHBOARD_METRICS_TARGET,
-  DASHBOARD_RECENT_TICKETS_TARGET,
-];
-
-const PUNISHMENT_DASHBOARD_TARGETS: InvalidationTarget[] = [
-  DASHBOARD_METRICS_TARGET,
-  DASHBOARD_RECENT_PUNISHMENTS_TARGET,
-];
-
-const AUDIT_TARGETS: InvalidationTarget[] = [...AUDIT_QUERY_ROOTS];
-
-const NOTIFICATION_TARGETS: InvalidationTarget[] = [
-  ['/v1/panel/ticket-subscriptions/updates'],
-  ['/v1/panel/ticket-subscriptions/assigned-updates'],
 ];
 
 export function isPanelRealtimeEnabled(): boolean {
@@ -166,62 +140,31 @@ function getTopicForPanelResource(resource: PanelResource): Topic | null {
 }
 
 export function getRequiredTopicForRealtimePayload(payload: InvalidationPayload): Topic | null {
-  switch (payload.case) {
-    case 'ticketChanged':
-      return Topic.PANEL_TICKETS;
-    case 'assignedTicketSubscriptionChanged':
-      return Topic.PANEL_ASSIGNED_TICKETS;
-    case 'panelInvalidated':
-      return getTopicForPanelResource(payload.value.resource);
-  }
+  return getTopicForPanelResource(payload.value.resource);
 }
 
-function getTicketInvalidationTargets(ticketId?: string): InvalidationTarget[] {
-  return [
-    ['/v1/panel/tickets'],
-    ['/v1/panel/tickets/counts'],
-    ...(ticketId ? [['/v1/panel/tickets', ticketId] as const] : []),
-    ...TICKET_DASHBOARD_TARGETS,
-  ];
-}
-
-function getPanelResourceInvalidationTargets(resource: PanelResource, resourceId?: string): InvalidationTarget[] {
+function getPanelResourceInvalidationTargets(resource: PanelResource, resourceId?: string): readonly InvalidationTarget[] {
   const id = resourceId?.trim();
   switch (knownPanelResource(resource)) {
     case PanelResource.PLAYERS:
-      return id
-        ? [
-            ['/v1/panel/players', id],
-            ['/v1/panel/players/linked', id],
-            ['/v1/panel/players', id, 'replays'],
-          ]
-        : [['/v1/panel/players']];
+      return playerInvalidationTargets(id);
     case PanelResource.PUNISHMENTS:
-      return [
-        ...(id
-          ? [['/v1/panel/players/punishments', id, 'linked-bans'] as const]
-          : [['/v1/panel/players'] as const]),
-        ...PUNISHMENT_DASHBOARD_TARGETS,
-      ];
+      return punishmentInvalidationTargets(id);
     case PanelResource.STAFF:
     case PanelResource.ROLES:
       return STAFF_TARGETS;
     case PanelResource.SETTINGS:
     case PanelResource.PUNISHMENT_TYPES:
-      return ALL_SETTINGS_TARGETS;
+      return SETTINGS_TARGETS;
     case PanelResource.KNOWLEDGEBASE:
-      return [['knowledgebaseCategories'], ['homepageCards']];
+      return KNOWLEDGEBASE_TARGETS;
     case PanelResource.HOMEPAGE:
-      return [['homepageCards']];
+      return HOMEPAGE_TARGETS;
     case PanelResource.AUDIT:
       return AUDIT_TARGETS;
     case PanelResource.APPEALS:
-      return [
-        ['/v1/panel/appeals'],
-        ...(id ? [['/v1/panel/appeals/punishment', id] as const] : []),
-      ];
     case PanelResource.TICKETS:
-      return getTicketInvalidationTargets(id);
+      return ticketInvalidationTargets(id);
     case PanelResource.DASHBOARD:
       return DASHBOARD_TARGETS;
     case PanelResource.NOTIFICATIONS:
@@ -231,47 +174,31 @@ function getPanelResourceInvalidationTargets(resource: PanelResource, resourceId
   }
 }
 
-export function getRealtimeInvalidationTargets(payload: InvalidationPayload): InvalidationTarget[] {
-  switch (payload.case) {
-    case 'ticketChanged':
-      return getTicketInvalidationTargets(payload.value.ticketId.trim() || undefined);
-    case 'assignedTicketSubscriptionChanged':
-      return [
-        ['/v1/panel/ticket-subscriptions/updates'],
-        ['/v1/panel/ticket-subscriptions/assigned-updates'],
-      ];
-    case 'panelInvalidated':
-      return getPanelResourceInvalidationTargets(payload.value.resource, payload.value.resourceId);
-  }
+export function getRealtimeInvalidationTargets(payload: InvalidationPayload): readonly InvalidationTarget[] {
+  return getPanelResourceInvalidationTargets(payload.value.resource, payload.value.resourceId);
 }
 
-function getTopicInvalidationTargets(topic: Topic): InvalidationTarget[] {
+function getTopicInvalidationTargets(topic: Topic): readonly InvalidationTarget[] {
   switch (topic) {
     case Topic.PANEL_TICKETS:
-      return getTicketInvalidationTargets();
-    case Topic.PANEL_ASSIGNED_TICKETS:
-      return [
-        ['/v1/panel/ticket-subscriptions/updates'],
-        ['/v1/panel/ticket-subscriptions/assigned-updates'],
-      ];
+    case Topic.PANEL_APPEALS:
+      return ticketInvalidationTargets();
     case Topic.PANEL_PLAYERS:
-      return [['/v1/panel/players']];
+      return playerInvalidationTargets();
     case Topic.PANEL_PUNISHMENTS:
-      return [['/v1/panel/players'], ...PUNISHMENT_DASHBOARD_TARGETS];
+      return punishmentInvalidationTargets();
     case Topic.PANEL_STAFF:
     case Topic.PANEL_ROLES:
       return STAFF_TARGETS;
     case Topic.PANEL_SETTINGS:
     case Topic.PANEL_PUNISHMENT_TYPES:
-      return ALL_SETTINGS_TARGETS;
+      return SETTINGS_TARGETS;
     case Topic.PANEL_KNOWLEDGEBASE:
-      return [['knowledgebaseCategories'], ['homepageCards']];
+      return KNOWLEDGEBASE_TARGETS;
     case Topic.PANEL_HOMEPAGE:
-      return [['homepageCards']];
+      return HOMEPAGE_TARGETS;
     case Topic.PANEL_AUDIT:
       return AUDIT_TARGETS;
-    case Topic.PANEL_APPEALS:
-      return [['/v1/panel/appeals']];
     case Topic.PANEL_DASHBOARD:
       return DASHBOARD_TARGETS;
     case Topic.PANEL_NOTIFICATIONS:
@@ -281,7 +208,6 @@ function getTopicInvalidationTargets(topic: Topic): InvalidationTarget[] {
     case Topic.MINECRAFT_PERMISSIONS:
     case Topic.MINECRAFT_PUNISHMENT_TYPES:
     case Topic.MINECRAFT_STAFF_NOTIFICATIONS:
-    case Topic.MINECRAFT_PRESENCE:
     case Topic.MINECRAFT_PLAYER_NOTIFICATIONS:
     case Topic.MINECRAFT_STAFF_2FA:
     case Topic.MINECRAFT_STAT_WIPES:
@@ -312,11 +238,7 @@ function getSubscribedRealtimeInvalidationTargets(topics: readonly Topic[]): Inv
   return targets;
 }
 
-function isQueryScope(target: InvalidationTarget): target is QueryScope {
-  return !Array.isArray(target);
-}
-
-export function invalidateRealtimeTargets(queryClient: InvalidateQueries, targets: InvalidationTarget[]): void {
+export function invalidateRealtimeTargets(queryClient: InvalidateQueries, targets: readonly InvalidationTarget[]): void {
   for (const target of targets) {
     if (isQueryScope(target)) {
       void queryClient.invalidateQueries({ predicate: (query) => isSettingsQueryKey(query.queryKey) });
@@ -519,8 +441,6 @@ export function useRealtimeInvalidation(): void {
             invalidations.add(getSubscribedRealtimeInvalidationTargets(subscribedTopics));
           }
           break;
-        case 'ticketChanged':
-        case 'assignedTicketSubscriptionChanged':
         case 'panelInvalidated': {
           const requiredTopic = getRequiredTopicForRealtimePayload(payload);
           if (requiredTopic !== null && subscribedTopics.includes(requiredTopic) && markEventId(recentEventIds, envelope.eventId)) {
@@ -536,19 +456,11 @@ export function useRealtimeInvalidation(): void {
         case 'unsubscribe':
         case 'permissionInvalidated':
         case 'punishmentTypeInvalidated':
-        case 'staffNotification':
-        case 'presenceSnapshot':
-        case 'presenceDelta':
-        case 'presenceInvalidated':
-        case 'punishmentNotification':
-        case 'playerNotification':
-        case 'staffTwoFactor':
         case 'punishmentPush':
         case 'playerNotificationPush':
         case 'staffNotificationPush':
         case 'statWipePush':
         case 'staff2faPush':
-        case 'activeStaffPush':
         case 'syncRequested':
         case 'moderationState':
         case 'memberAction':

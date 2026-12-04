@@ -2,9 +2,11 @@ package gg.modl.backend.replay.repository;
 
 import static gg.modl.backend.database.jooq.Tables.REPLAYS;
 
+import gg.modl.backend.database.DatabaseDialect;
 import gg.modl.backend.database.InClauseChunks;
 import gg.modl.backend.database.JsonColumns;
 import gg.modl.backend.database.TextLimits;
+import gg.modl.backend.database.UnitFrame;
 import gg.modl.backend.database.jooq.tables.records.ReplaysRecord;
 import gg.modl.backend.replay.data.ReplayDocument;
 import gg.modl.backend.replay.data.ReplayLabel;
@@ -19,6 +21,8 @@ import org.jooq.Condition;
 import org.jooq.DSLContext;
 import org.jooq.Field;
 import org.jooq.Record;
+import org.jooq.Select;
+import org.jooq.SelectForUpdateStep;
 import org.jooq.impl.DSL;
 import org.springframework.stereotype.Repository;
 import tools.jackson.core.type.TypeReference;
@@ -28,6 +32,7 @@ import tools.jackson.core.type.TypeReference;
 public class JooqReplayRepository implements ReplayRepository {
     private static final int MAX_LISTED = 100;
     private static final int MAX_EXPIRED_PAGE = 500;
+    private static final String NO_LABELS = "[]";
     private static final TypeReference<List<ReplayLabel>> LABELS = new TypeReference<>() {
     };
     private static final List<Field<?>> COLUMNS_WITHOUT_LABELS = List.of(REPLAYS.ID, REPLAYS.MC_VERSION, REPLAYS.TARGET_UUID,
@@ -35,6 +40,7 @@ public class JooqReplayRepository implements ReplayRepository {
 
     private final DSLContext dsl;
     private final JsonColumns jsonColumns;
+    private final DatabaseDialect dialect;
 
     @Override
     public void insert(ReplayDocument replay) {
@@ -113,12 +119,15 @@ public class JooqReplayRepository implements ReplayRepository {
     }
 
     @Override
-    public Optional<ReplayDocument> replaceLabels(String replayId, List<ReplayLabel> labels) {
-        dsl.update(REPLAYS)
+    public boolean labelIfUnlabeled(String replayId, List<ReplayLabel> labels) {
+        if (!TextLimits.canMatch(REPLAYS.ID, replayId)) {
+            return false;
+        }
+        return dsl.update(REPLAYS)
             .set(REPLAYS.LABELS_JSON, jsonColumns.write(labels))
             .where(REPLAYS.ID.eq(replayId))
-            .execute();
-        return findById(replayId);
+            .and(REPLAYS.LABELS_JSON.isNull().or(REPLAYS.LABELS_JSON.eq(NO_LABELS)))
+            .execute() == 1;
     }
 
     @Override
@@ -155,6 +164,26 @@ public class JooqReplayRepository implements ReplayRepository {
             .orderBy(REPLAYS.ID)
             .fetch()
             .map(JooqReplayRepository::toReplay));
+    }
+
+    @Override
+    public List<ReplayDocument> lockForDeletion(Collection<String> replayIds) {
+        UnitFrame.requireWrite();
+        List<String> matchable = replayIds.stream()
+            .filter(id -> TextLimits.canMatch(REPLAYS.ID, id))
+            .distinct()
+            .sorted()
+            .toList();
+        return InClauseChunks.<String, ReplayDocument>collect(matchable, chunk -> lockingOnExternal(dsl.select(COLUMNS_WITHOUT_LABELS)
+            .from(REPLAYS)
+            .where(REPLAYS.ID.in(chunk))
+            .orderBy(REPLAYS.ID))
+            .fetch()
+            .map(JooqReplayRepository::toReplay));
+    }
+
+    private Select<Record> lockingOnExternal(SelectForUpdateStep<Record> query) {
+        return dialect.isExternal() ? query.forUpdate() : query;
     }
 
     @Override

@@ -1,7 +1,6 @@
 package gg.modl.minecraft.features.config;
 
 import gg.modl.minecraft.features.resource.FeaturesYamlResource;
-import gg.modl.minecraft.core.PluginConfiguration;
 import gg.modl.minecraft.core.util.YamlValues;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
@@ -10,8 +9,6 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.jspecify.annotations.Nullable;
-import org.yaml.snakeyaml.DumperOptions;
-import org.yaml.snakeyaml.Yaml;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -21,8 +18,6 @@ import java.util.Map;
 import static gg.modl.minecraft.core.util.Java8Collections.listOf;
 import static gg.modl.minecraft.core.util.Java8Collections.mapOf;
 
-import java.io.IOException;
-import java.io.Writer;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
@@ -62,37 +57,13 @@ public class ServerFeaturesConfig {
         return !serverName.isEmpty();
     }
 
-    public String serverNameOrDefault() {
-        return hasServerName() ? serverName : PluginConfiguration.DEFAULT_SERVER_NAME;
-    }
-
-    public static boolean exists(Path dataDir) {
-        return Files.exists(dataDir.resolve(FILE_NAME));
-    }
-
-    public static ServerFeaturesConfig load(Path dataDir) throws IOException {
+    public static ServerFeaturesConfig load(Path dataDir) {
         Path file = dataDir.resolve(FILE_NAME);
         if (!Files.exists(file)) return new ServerFeaturesConfig();
 
         Map<String, Object> data = FeaturesYamlResource.loadMap(file);
         if (data.isEmpty()) return new ServerFeaturesConfig();
         return fromMap(data);
-    }
-
-    public void save(Path dataDir) throws IOException {
-        Path file = dataDir.resolve(FILE_NAME);
-        if (!Files.exists(dataDir)) Files.createDirectories(dataDir);
-
-        DumperOptions options = new DumperOptions();
-        options.setDefaultFlowStyle(DumperOptions.FlowStyle.BLOCK);
-        options.setPrettyFlow(true);
-        options.setDefaultScalarStyle(DumperOptions.ScalarStyle.PLAIN);
-
-        Yaml yaml = new Yaml(options);
-        try (Writer writer = Files.newBufferedWriter(file)) {
-            writer.write("# Paper server features of modl (staff mode, freeze, anticheat reports, stat wipes)\n");
-            yaml.dump(toMap(), writer);
-        }
     }
 
     public List<String> settingsNeedingRestart(ServerFeaturesConfig other) {
@@ -137,16 +108,6 @@ public class ServerFeaturesConfig {
             }
         }
         return thresholds;
-    }
-
-    private Map<String, Object> toMap() {
-        Map<String, Object> map = new LinkedHashMap<>();
-        map.put("stat-wipe-commands", statWipeCommands);
-        map.put("server-name", serverName);
-        map.put("debug", debug);
-        map.put("report-cooldown", reportCooldown);
-        map.put("report-violation-threshold", reportViolationThresholds);
-        return map;
     }
 
     private static String getStr(Map<String, Object> map, String key, String def) {

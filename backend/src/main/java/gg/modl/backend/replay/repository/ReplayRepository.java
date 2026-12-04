@@ -24,7 +24,7 @@ public interface ReplayRepository {
 
     Optional<ReplayDocument> findById(String replayId);
 
-    Optional<ReplayDocument> replaceLabels(String replayId, List<ReplayLabel> labels);
+    boolean labelIfUnlabeled(String replayId, List<ReplayLabel> labels);
 
     List<ReplayDocument> findByTargetUuid(String targetUuid, int limit);
 
@@ -35,6 +35,8 @@ public interface ReplayRepository {
     List<ReplayDocument> findAbandonedUploads(Instant cutoff, @Nullable ReplayCursor after, int limit);
 
     List<ReplayDocument> findByStorageKeys(Collection<String> storageKeys);
+
+    List<ReplayDocument> lockForDeletion(Collection<String> replayIds);
 
     long deleteByIds(Collection<String> replayIds);
 }

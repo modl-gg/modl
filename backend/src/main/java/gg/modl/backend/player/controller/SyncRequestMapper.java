@@ -1,8 +1,8 @@
 package gg.modl.backend.player.controller;
 
-import gg.modl.backend.player.controller.MinecraftSyncController.ChatLogEntry;
-import gg.modl.backend.player.controller.MinecraftSyncController.CommandLogEntry;
-import gg.modl.backend.player.controller.MinecraftSyncController.OnlinePlayer;
+import gg.modl.backend.player.controller.MinecraftSyncV2Controller.ChatLogEntry;
+import gg.modl.backend.player.controller.MinecraftSyncV2Controller.CommandLogEntry;
+import gg.modl.backend.player.controller.MinecraftSyncV2Controller.OnlinePlayer;
 import gg.modl.backend.player.service.MinecraftSyncService;
 import gg.modl.backend.server.connection.ServerHeartbeat;
 import org.jspecify.annotations.Nullable;
@@ -19,10 +19,6 @@ final class SyncRequestMapper {
         return players.stream()
             .map(player -> new MinecraftSyncService.OnlinePlayerInput(player.uuid(), player.username(), player.ipAddress()))
             .toList();
-    }
-
-    static ServerHeartbeat toHeartbeat(MinecraftSyncV2Controller.V2SyncRequest request) {
-        return toHeartbeat(request, null);
     }
 
     static ServerHeartbeat toHeartbeat(MinecraftSyncV2Controller.V2SyncRequest request, @Nullable String pluginVersion) {

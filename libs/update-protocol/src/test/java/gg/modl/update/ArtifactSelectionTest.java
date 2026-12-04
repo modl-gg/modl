@@ -116,6 +116,19 @@ class ArtifactSelectionTest {
     }
 
     @Test
+    void embeddedNeverRunsAnotherVersionUnderAPrereleaseOrAPrereleaseUnderAStableBase() {
+        ReleaseVersion candidate = ReleaseVersion.parse("3.0.1-rc.1");
+        UpdateTransaction intoCandidate = UpdateTransaction.builder("t", TransactionKind.EMBEDDED, V300, candidate, NOW).managed(true)
+            .toArtifact("versions/3.0.1-rc.1/modl-embedded-3.0.1-rc.1.zip").build();
+        CommittedUpdate finalUnderCandidate = new CommittedUpdate("t", TransactionKind.EMBEDDED, V301,
+            "versions/3.0.1/modl-embedded-3.0.1.zip", NOW);
+
+        assertEquals(Target.BASE, ArtifactSelection.select(V300, TransactionKind.EMBEDDED, true, state(intoCandidate)).target());
+        assertEquals(Target.BASE, ArtifactSelection.select(candidate, TransactionKind.EMBEDDED, true,
+            new UpdateState(null, finalUnderCandidate, false)).target());
+    }
+
+    @Test
     void committedArtifactMustBeNewerAndOnTheLineWhenRequired() {
         CommittedUpdate committed = new CommittedUpdate("t", TransactionKind.JAR, V301, TO_ARTIFACT, NOW);
         assertEquals(Target.COMMITTED, select(V300, false, new UpdateState(null, committed, false)).target());
@@ -180,8 +193,8 @@ class ArtifactSelectionTest {
         assertEquals(Target.PENDING, selection.target());
     }
 
-    private static Selection select(ReleaseVersion base, boolean sameLineOnly, UpdateState state) {
-        return ArtifactSelection.select(base, TransactionKind.JAR, sameLineOnly, state);
+    private static Selection select(ReleaseVersion base, boolean compatibleOnly, UpdateState state) {
+        return ArtifactSelection.select(base, TransactionKind.JAR, compatibleOnly, state);
     }
 
     private static UpdateState state(UpdateTransaction pending) {

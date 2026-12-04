@@ -204,6 +204,32 @@ private static final long serialVersionUID = 0L;
     }
   }
 
+  public static final int APPEAL_REPLY_FIELD_NUMBER = 7;
+  private gg.modl.proto.modl.v1.AddReplyRequest appealReply_;
+  /**
+   * <code>optional .modl.v1.AddReplyRequest appeal_reply = 7 [json_name = "appealReply"];</code>
+   * @return Whether the appealReply field is set.
+   */
+  @java.lang.Override
+  public boolean hasAppealReply() {
+    return ((bitField0_ & 0x00000008) != 0);
+  }
+  /**
+   * <code>optional .modl.v1.AddReplyRequest appeal_reply = 7 [json_name = "appealReply"];</code>
+   * @return The appealReply.
+   */
+  @java.lang.Override
+  public gg.modl.proto.modl.v1.AddReplyRequest getAppealReply() {
+    return appealReply_ == null ? gg.modl.proto.modl.v1.AddReplyRequest.getDefaultInstance() : appealReply_;
+  }
+  /**
+   * <code>optional .modl.v1.AddReplyRequest appeal_reply = 7 [json_name = "appealReply"];</code>
+   */
+  @java.lang.Override
+  public gg.modl.proto.modl.v1.AddReplyRequestOrBuilder getAppealReplyOrBuilder() {
+    return appealReply_ == null ? gg.modl.proto.modl.v1.AddReplyRequest.getDefaultInstance() : appealReply_;
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -230,6 +256,9 @@ private static final long serialVersionUID = 0L;
     if (((bitField0_ & 0x00000004) != 0)) {
       com.google.protobuf.GeneratedMessage.writeString(output, 6, appealTicketId_);
     }
+    if (((bitField0_ & 0x00000008) != 0)) {
+      output.writeMessage(7, getAppealReply());
+    }
     getUnknownFields().writeTo(output);
   }
   private int computeSerializedSize_0() {
@@ -246,6 +275,10 @@ private static final long serialVersionUID = 0L;
     }
     if (((bitField0_ & 0x00000004) != 0)) {
       size += com.google.protobuf.GeneratedMessage.computeStringSize(6, appealTicketId_);
+    }
+    if (((bitField0_ & 0x00000008) != 0)) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeMessageSize(7, getAppealReply());
     }
     return size;
   }
@@ -288,6 +321,11 @@ private static final long serialVersionUID = 0L;
       if (!getAppealTicketId()
           .equals(other.getAppealTicketId())) return false;
     }
+    if (hasAppealReply() != other.hasAppealReply()) return false;
+    if (hasAppealReply()) {
+      if (!getAppealReply()
+          .equals(other.getAppealReply())) return false;
+    }
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -313,6 +351,10 @@ private static final long serialVersionUID = 0L;
     if (hasAppealTicketId()) {
       hash = (37 * hash) + APPEAL_TICKET_ID_FIELD_NUMBER;
       hash = (53 * hash) + getAppealTicketId().hashCode();
+    }
+    if (hasAppealReply()) {
+      hash = (37 * hash) + APPEAL_REPLY_FIELD_NUMBER;
+      hash = (53 * hash) + getAppealReply().hashCode();
     }
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
@@ -433,13 +475,19 @@ private static final long serialVersionUID = 0L;
 
     // Construct using gg.modl.proto.modl.v1.PanelAddModificationRequest.newBuilder()
     private Builder() {
-
+      maybeForceBuilderInitialization();
     }
 
     private Builder(
         com.google.protobuf.GeneratedMessage.BuilderParent parent) {
       super(parent);
-
+      maybeForceBuilderInitialization();
+    }
+    private void maybeForceBuilderInitialization() {
+      if (com.google.protobuf.GeneratedMessage
+              .alwaysUseFieldBuilders) {
+        internalGetAppealReplyFieldBuilder();
+      }
     }
     @java.lang.Override
     public Builder clear() {
@@ -449,6 +497,11 @@ private static final long serialVersionUID = 0L;
       effectiveDuration_ = 0L;
       reason_ = "";
       appealTicketId_ = "";
+      appealReply_ = null;
+      if (appealReplyBuilder_ != null) {
+        appealReplyBuilder_.dispose();
+        appealReplyBuilder_ = null;
+      }
       return this;
     }
 
@@ -498,6 +551,12 @@ private static final long serialVersionUID = 0L;
         result.appealTicketId_ = appealTicketId_;
         to_bitField0_ |= 0x00000004;
       }
+      if (((from_bitField0_ & 0x00000010) != 0)) {
+        result.appealReply_ = appealReplyBuilder_ == null
+            ? appealReply_
+            : appealReplyBuilder_.build();
+        to_bitField0_ |= 0x00000008;
+      }
       result.bitField0_ |= to_bitField0_;
     }
 
@@ -530,6 +589,9 @@ private static final long serialVersionUID = 0L;
         appealTicketId_ = other.appealTicketId_;
         bitField0_ |= 0x00000008;
         onChanged();
+      }
+      if (other.hasAppealReply()) {
+        mergeAppealReply(other.getAppealReply());
       }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
@@ -575,6 +637,13 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000008;
               break;
             } // case 50
+            case 58: {
+              input.readMessage(
+                  internalGetAppealReplyFieldBuilder().getBuilder(),
+                  extensionRegistry);
+              bitField0_ |= 0x00000010;
+              break;
+            } // case 58
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -860,6 +929,125 @@ private static final long serialVersionUID = 0L;
       bitField0_ |= 0x00000008;
       onChanged();
       return this;
+    }
+
+    private gg.modl.proto.modl.v1.AddReplyRequest appealReply_;
+    private com.google.protobuf.SingleFieldBuilder<
+        gg.modl.proto.modl.v1.AddReplyRequest, gg.modl.proto.modl.v1.AddReplyRequest.Builder, gg.modl.proto.modl.v1.AddReplyRequestOrBuilder> appealReplyBuilder_;
+    /**
+     * <code>optional .modl.v1.AddReplyRequest appeal_reply = 7 [json_name = "appealReply"];</code>
+     * @return Whether the appealReply field is set.
+     */
+    public boolean hasAppealReply() {
+      return ((bitField0_ & 0x00000010) != 0);
+    }
+    /**
+     * <code>optional .modl.v1.AddReplyRequest appeal_reply = 7 [json_name = "appealReply"];</code>
+     * @return The appealReply.
+     */
+    public gg.modl.proto.modl.v1.AddReplyRequest getAppealReply() {
+      if (appealReplyBuilder_ == null) {
+        return appealReply_ == null ? gg.modl.proto.modl.v1.AddReplyRequest.getDefaultInstance() : appealReply_;
+      } else {
+        return appealReplyBuilder_.getMessage();
+      }
+    }
+    /**
+     * <code>optional .modl.v1.AddReplyRequest appeal_reply = 7 [json_name = "appealReply"];</code>
+     */
+    public Builder setAppealReply(gg.modl.proto.modl.v1.AddReplyRequest value) {
+      if (appealReplyBuilder_ == null) {
+        java.util.Objects.requireNonNull(value);
+        appealReply_ = value;
+      } else {
+        appealReplyBuilder_.setMessage(value);
+      }
+      bitField0_ |= 0x00000010;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>optional .modl.v1.AddReplyRequest appeal_reply = 7 [json_name = "appealReply"];</code>
+     */
+    public Builder setAppealReply(
+        gg.modl.proto.modl.v1.AddReplyRequest.Builder builderForValue) {
+      if (appealReplyBuilder_ == null) {
+        appealReply_ = builderForValue.build();
+      } else {
+        appealReplyBuilder_.setMessage(builderForValue.build());
+      }
+      bitField0_ |= 0x00000010;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>optional .modl.v1.AddReplyRequest appeal_reply = 7 [json_name = "appealReply"];</code>
+     */
+    public Builder mergeAppealReply(gg.modl.proto.modl.v1.AddReplyRequest value) {
+      if (appealReplyBuilder_ == null) {
+        if (((bitField0_ & 0x00000010) != 0) &&
+          appealReply_ != null &&
+          appealReply_ != gg.modl.proto.modl.v1.AddReplyRequest.getDefaultInstance()) {
+          getAppealReplyBuilder().mergeFrom(value);
+        } else {
+          appealReply_ = value;
+        }
+      } else {
+        appealReplyBuilder_.mergeFrom(value);
+      }
+      if (appealReply_ != null) {
+        bitField0_ |= 0x00000010;
+        onChanged();
+      }
+      return this;
+    }
+    /**
+     * <code>optional .modl.v1.AddReplyRequest appeal_reply = 7 [json_name = "appealReply"];</code>
+     */
+    public Builder clearAppealReply() {
+      bitField0_ = (bitField0_ & ~0x00000010);
+      appealReply_ = null;
+      if (appealReplyBuilder_ != null) {
+        appealReplyBuilder_.dispose();
+        appealReplyBuilder_ = null;
+      }
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>optional .modl.v1.AddReplyRequest appeal_reply = 7 [json_name = "appealReply"];</code>
+     */
+    public gg.modl.proto.modl.v1.AddReplyRequest.Builder getAppealReplyBuilder() {
+      bitField0_ |= 0x00000010;
+      onChanged();
+      return internalGetAppealReplyFieldBuilder().getBuilder();
+    }
+    /**
+     * <code>optional .modl.v1.AddReplyRequest appeal_reply = 7 [json_name = "appealReply"];</code>
+     */
+    public gg.modl.proto.modl.v1.AddReplyRequestOrBuilder getAppealReplyOrBuilder() {
+      if (appealReplyBuilder_ != null) {
+        return appealReplyBuilder_.getMessageOrBuilder();
+      } else {
+        return appealReply_ == null ?
+            gg.modl.proto.modl.v1.AddReplyRequest.getDefaultInstance() : appealReply_;
+      }
+    }
+    /**
+     * <code>optional .modl.v1.AddReplyRequest appeal_reply = 7 [json_name = "appealReply"];</code>
+     */
+    private com.google.protobuf.SingleFieldBuilder<
+        gg.modl.proto.modl.v1.AddReplyRequest, gg.modl.proto.modl.v1.AddReplyRequest.Builder, gg.modl.proto.modl.v1.AddReplyRequestOrBuilder> 
+        internalGetAppealReplyFieldBuilder() {
+      if (appealReplyBuilder_ == null) {
+        appealReplyBuilder_ = new com.google.protobuf.SingleFieldBuilder<
+            gg.modl.proto.modl.v1.AddReplyRequest, gg.modl.proto.modl.v1.AddReplyRequest.Builder, gg.modl.proto.modl.v1.AddReplyRequestOrBuilder>(
+                getAppealReply(),
+                getParentForChildren(),
+                isClean());
+        appealReply_ = null;
+      }
+      return appealReplyBuilder_;
     }
 
     // @@protoc_insertion_point(builder_scope:modl.v1.PanelAddModificationRequest)

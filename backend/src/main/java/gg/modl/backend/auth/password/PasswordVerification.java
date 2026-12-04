@@ -19,7 +19,7 @@ public class PasswordVerification {
 
     public String verify(String identity, String normalizedPassword, SignInClient client, BooleanSupplier accountEligible,
                          Supplier<? extends RuntimeException> refusal) {
-        AttemptReservation reservation = credentialAttempts.reservePassword(identity, client.identifiedNetwork());
+        AttemptReservation reservation = credentialAttempts.reservePassword(identity, client.network());
         Optional<String> storedHash;
         boolean accepted;
         try {

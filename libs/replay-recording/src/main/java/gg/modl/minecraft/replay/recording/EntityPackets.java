@@ -282,7 +282,6 @@ final class EntityPackets {
 
     private void collect(PacketSendEvent event, Recording recording, long time) {
         WrapperPlayServerCollectItem packet = new WrapperPlayServerCollectItem(event);
-        recording.forgetType(packet.getCollectedEntityId());
         recording.append(RecordEncoder.itemPickup(time, packet.getCollectedEntityId(), packet.getCollectorEntityId(),
                 Math.max(0, packet.getPickupItemCount())), time);
     }

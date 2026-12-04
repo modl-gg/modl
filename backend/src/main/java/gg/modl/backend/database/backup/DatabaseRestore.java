@@ -41,7 +41,7 @@ public final class DatabaseRestore {
             try {
                 SqliteFile staged = source.stage(target, work.path(), diskSpace);
                 target.requireReplaceable(verifiedCatalog(manifest.kind(), staged), recordedTables);
-                return new RestorableArchive(target, work, staged, recordedTables, manifest.report());
+                return new RestorableArchive(target, work, staged, recordedTables, manifest.report(), diskSpace);
             } catch (IOException | RuntimeException e) {
                 FileTrees.deleteQuietly(work.path(), e);
                 throw e;

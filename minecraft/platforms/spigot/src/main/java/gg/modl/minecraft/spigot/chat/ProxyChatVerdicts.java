@@ -29,7 +29,23 @@ public final class ProxyChatVerdicts {
     }
 
     void deny(UUID player, ProxyVerdictChannel channel, @Nullable String text) {
-        players.computeIfAbsent(player, ignored -> new PendingDenials()).add(channel, text, nanoClock.getAsLong());
+        long now = nanoClock.getAsLong();
+        forgetExpired(now);
+        players.compute(player, (ignored, pending) -> {
+            PendingDenials denials = pending == null ? new PendingDenials() : pending;
+            denials.add(channel, text, now);
+            return denials;
+        });
+    }
+
+    int trackedPlayers() {
+        return players.size();
+    }
+
+    private void forgetExpired(long now) {
+        for (UUID tracked : players.keySet()) {
+            players.computeIfPresent(tracked, (ignored, pending) -> pending.allExpired(now) ? null : pending);
+        }
     }
 
     boolean consumeDenial(UUID player, ProxyVerdictChannel channel, String eventText) {
@@ -76,7 +92,7 @@ public final class ProxyChatVerdicts {
             if (denials == null) return false;
             for (Iterator<Denial> iterator = denials.iterator(); iterator.hasNext(); ) {
                 Denial denial = iterator.next();
-                if (now - denial.receivedAtNanos > DENIAL_LIFETIME_NANOS) {
+                if (denial.expiredAt(now)) {
                     iterator.remove();
                 } else if (denial.covers(eventText)) {
                     iterator.remove();
@@ -84,6 +100,15 @@ public final class ProxyChatVerdicts {
                 }
             }
             return false;
+        }
+
+        private synchronized boolean allExpired(long now) {
+            for (Iterator<Deque<Denial>> channels = byChannel.values().iterator(); channels.hasNext(); ) {
+                Deque<Denial> denials = channels.next();
+                denials.removeIf(denial -> denial.expiredAt(now));
+                if (denials.isEmpty()) channels.remove();
+            }
+            return byChannel.isEmpty();
         }
     }
 
@@ -96,6 +121,10 @@ public final class ProxyChatVerdicts {
             this.significant = text == null ? null : significantText(text);
             this.rawLength = text == null ? 0 : text.length();
             this.receivedAtNanos = receivedAtNanos;
+        }
+
+        private boolean expiredAt(long now) {
+            return now - receivedAtNanos > DENIAL_LIFETIME_NANOS;
         }
 
         private boolean covers(String eventText) {

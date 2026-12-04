@@ -32,6 +32,18 @@ final class FakeImportBackend implements ImportBackend, ImportApi {
     private volatile String endReason;
     private volatile int answer = ACCEPTED;
     private volatile ApiClientException startRefusal;
+    private volatile ApiClientException statusRefusal;
+    private volatile long maxBytes = MAX_BYTES;
+
+    FakeImportBackend limitingUploadsTo(long bytes) {
+        maxBytes = bytes;
+        return this;
+    }
+
+    FakeImportBackend refusingStatusWith(String code) {
+        statusRefusal = new ApiClientException(CONFLICT, "refused", code);
+        return this;
+    }
 
     FakeImportBackend withJob(String jobStatus) {
         status = jobStatus;
@@ -105,8 +117,13 @@ final class FakeImportBackend implements ImportBackend, ImportApi {
 
     @Override
     public CompletableFuture<ImportStatusResponse> getImportStatus() {
+        if (statusRefusal != null) {
+            CompletableFuture<ImportStatusResponse> refused = new CompletableFuture<>();
+            refused.completeExceptionally(statusRefusal);
+            return refused;
+        }
         ImportJob job = status == null ? null : job();
-        return CompletableFuture.completedFuture(new ImportStatusResponse(job, true, MAX_BYTES, IP_HISTORY_DAYS, null));
+        return CompletableFuture.completedFuture(new ImportStatusResponse(job, true, maxBytes, IP_HISTORY_DAYS, null));
     }
 
     @Override
@@ -131,7 +148,7 @@ final class FakeImportBackend implements ImportBackend, ImportApi {
     }
 
     private CompletableFuture<ImportJobResponse> response() {
-        return CompletableFuture.completedFuture(new ImportJobResponse(job(), MAX_BYTES));
+        return CompletableFuture.completedFuture(new ImportJobResponse(job(), maxBytes));
     }
 
     private ImportJob job() {

@@ -6,6 +6,7 @@ import gg.modl.backend.instance.PublicUrls;
 import gg.modl.backend.player.PlayerService;
 import gg.modl.backend.player.data.IPEntry;
 import gg.modl.backend.player.data.NoteEntry;
+import gg.modl.backend.player.data.PlayerDataKeys;
 import gg.modl.backend.player.data.Player;
 import gg.modl.backend.player.data.UsernameEntry;
 import gg.modl.backend.player.data.punishment.Punishment;
@@ -21,6 +22,8 @@ import gg.modl.backend.player.repository.PlayerRepository;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.settings.data.PunishmentType;
 import gg.modl.backend.settings.service.PunishmentTypeService;
+import gg.modl.backend.ticket.data.Ticket;
+import gg.modl.backend.ticket.repository.TicketRepository;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Comparator;
@@ -37,10 +40,6 @@ import org.springframework.stereotype.Service;
 @Service
 @RequiredArgsConstructor
 public class PlayerLookupService {
-    public static final String ACTIVE_DATA_KEY = "active";
-    public static final String EXPIRES_DATA_KEY = "expires";
-    public static final String APPEALABLE_DATA_KEY = "isAppealable";
-
     private static final int IP_RELATED_LIMIT = 20;
     private static final int STORED_LINK_LIMIT = 1000;
     private static final int RECENT_PUNISHMENT_LIMIT = 5;
@@ -48,12 +47,16 @@ public class PlayerLookupService {
     private static final PlayerParts[] LOOKUP_PARTS = {PlayerParts.USERNAMES, PlayerParts.PUNISHMENTS};
 
     private final PlayerRepository playerRepository;
+    private final TicketRepository ticketRepository;
     private final PunishmentTypeService punishmentTypeService;
     private final MojangApiService mojangApiService;
     private final PlayerStatusCalculator statusCalculator;
     private final IssuerNameResolver issuerNameResolver;
     private final PlayerService playerService;
+    private final AccountLinkingService accountLinkingService;
     private final PublicUrls publicUrls;
+    private final PlayerNotificationLinks notificationLinks;
+    private final MinecraftPunishmentViews punishmentViews;
     private final Clock clock;
 
     public PlayerProfileResult getPlayerByUuid(Server server, String uuid, @Nullable Integer punishmentLimit, @Nullable Integer noteLimit) {
@@ -132,6 +135,7 @@ public class PlayerLookupService {
                     "warnings", 0
                 ));
                 lookupData.put("recentPunishments", List.of());
+                lookupData.put("recentTickets", List.of());
                 return new PlayerLookupResult.Found("Player found via Mojang", lookupData);
             }
         }
@@ -141,7 +145,7 @@ public class PlayerLookupService {
         }
 
         PunishmentTypeLookup types = PunishmentTypeLookup.of(server, punishmentTypeService);
-        return new PlayerLookupResult.Found("Player found", buildLookupResponse(player, types));
+        return new PlayerLookupResult.Found("Player found", buildLookupResponse(server, player, types));
     }
 
     public PlayerProfileResult lookupProfile(Server server, String query, boolean shouldQueryMojang, @Nullable Integer punishmentLimit, @Nullable Integer noteLimit) {
@@ -176,7 +180,7 @@ public class PlayerLookupService {
 
     Map<String, Object> toPlayerProfile(Server server, Player player, PunishmentTypeLookup punishmentTypes, @Nullable Integer punishmentLimit, @Nullable Integer noteLimit) {
         return toPlayerProfile(server, player, punishmentTypes, punishmentLimit, noteLimit,
-            issuerNameResolver.resolveForPunishments(server, safePunishments(player)));
+            issuerNameResolver.resolveForPlayerProfiles(server, List.of(player)));
     }
 
     Map<String, Object> toPlayerProfile(Server server, Player player, PunishmentTypeLookup punishmentTypes, @Nullable Integer punishmentLimit, @Nullable Integer noteLimit, Map<String, String> resolvedIssuers) {
@@ -192,7 +196,7 @@ public class PlayerLookupService {
         List<NoteEntry> allNotes = safeNotes(player);
         List<NoteEntry> limitedNotes = limitNewestFirst(allNotes, noteLimit,
             Comparator.comparing(NoteEntry::getDate, Comparator.nullsLast(Comparator.naturalOrder())).reversed());
-        List<Map<String, Object>> notes = limitedNotes.stream()
+        List<Map<String, Object>> notes = IssuerNameResolver.withIssuerNames(limitedNotes, resolvedIssuers).stream()
             .map(note -> {
                 Map<String, Object> entry = new LinkedHashMap<>();
                 entry.put("id", note.getId());
@@ -225,11 +229,12 @@ public class PlayerLookupService {
         List<Punishment> limitedPunishments = limitNewestFirst(allPunishments, punishmentLimit,
             Comparator.comparing(Punishment::getIssued, Comparator.nullsLast(Comparator.naturalOrder())).reversed());
         List<PunishmentView> punishments = limitedPunishments.stream()
-            .map(punishment -> withAccountState(punishment, punishmentTypes,
-                PunishmentMapper.toPunishmentView(punishment, punishmentTypes, resolvedIssuers)))
+            .map(punishment -> punishmentViews.of(punishment, punishmentTypes, resolvedIssuers))
             .toList();
 
-        List<Map<String, Object>> pendingNotifications = player.data().pendingNotifications();
+        List<Map<String, Object>> pendingNotifications = player.data().pendingNotifications().stream()
+            .map(notificationLinks::forDelivery)
+            .toList();
 
         Map<String, Object> profile = new LinkedHashMap<>();
         profile.put("id", player.getId());
@@ -239,7 +244,7 @@ public class PlayerLookupService {
         profile.put("ipAddresses", ipAddresses);
         profile.put("punishments", punishments);
         profile.put("pendingNotifications", pendingNotifications);
-        profile.put("data", player.data().asMapAt(clock.instant()));
+        profile.put("data", withDeliveredNotifications(player.data().asMapAt(clock.instant()), pendingNotifications));
         if (punishmentLimit != null) {
             profile.put("punishmentCount", allPunishments.size());
         }
@@ -249,21 +254,7 @@ public class PlayerLookupService {
         return profile;
     }
 
-    private PunishmentView withAccountState(Punishment punishment, PunishmentTypeLookup types, PunishmentView view) {
-        Map<String, Object> data = new LinkedHashMap<>(view.data());
-        data.put(ACTIVE_DATA_KEY, statusCalculator.isPunishmentActive(punishment));
-        data.put(APPEALABLE_DATA_KEY, types.isAppealable(punishment.getTypeOrdinal()));
-        data.remove(EXPIRES_DATA_KEY);
-        Instant expires = statusCalculator.getEffectiveExpiry(punishment);
-        if (expires != null) {
-            data.put(EXPIRES_DATA_KEY, expires.toEpochMilli());
-        }
-        return new PunishmentView(view.id(), view.issuerName(), view.issued(), view.started(), view.typeOrdinal(),
-            view.type(), view.modifications(), view.notes(), view.evidence(), view.attachedTicketIds(), data,
-            view.playerUuid(), view.playerName());
-    }
-
-    private Map<String, Object> buildLookupResponse(Player player, PunishmentTypeLookup types) {
+    private Map<String, Object> buildLookupResponse(Server server, Player player, PunishmentTypeLookup types) {
         List<UsernameEntry> usernames = safeUsernames(player);
         String currentUsername = PlayerDataUtils.extractLatestUsername(usernames);
         List<String> previousUsernames = usernames.stream()
@@ -272,7 +263,8 @@ public class PlayerLookupService {
             .toList();
 
         Instant firstSeen = firstSeen(usernames, player.data().firstJoin());
-        Instant lastSeen = usernames.isEmpty() ? null : usernames.getLast().date();
+        Instant lastSeen = lastSeen(usernames, player.data().lastLogin(), player.data().lastLogout());
+        Map<String, String> resolvedIssuers = issuerNameResolver.resolveForPunishments(server, player.getPunishments());
 
         int totalPunishments = player.getPunishments().size();
         int activePunishments = (int) player.getPunishments()
@@ -311,14 +303,13 @@ public class PlayerLookupService {
                 Map<String, Object> response = new LinkedHashMap<>();
                 response.put("id", punishment.getId());
                 response.put("type", typeName);
-                response.put("issuer", punishment.getIssuerName());
+                response.put("issuer", PunishmentMapper.issuerLabel(punishment, resolvedIssuers));
                 response.put("issuedAt", punishment.getIssued());
                 response.put("expiresAt", statusCalculator.getEffectiveExpiry(punishment));
                 response.put("isActive", statusCalculator.isPunishmentActive(punishment));
                 return response;
             })
             .toList();
-
 
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("minecraftUuid", player.getMinecraftUuid().toString());
@@ -336,8 +327,26 @@ public class PlayerLookupService {
             "warnings", warnings
         ));
         data.put("recentPunishments", recentPunishments);
+        data.put("recentTickets", playerTickets(player));
         data.put("profileUrl", publicUrls.playerProfile(player.getMinecraftUuid().toString()));
         return data;
+    }
+
+    private List<Map<String, Object>> playerTickets(Player player) {
+        return ticketRepository.findByPlayer(player.getMinecraftUuid().toString()).stream()
+            .map(PlayerLookupService::toLookupTicket)
+            .toList();
+    }
+
+    private static Map<String, Object> toLookupTicket(Ticket ticket) {
+        Map<String, Object> entry = new LinkedHashMap<>();
+        entry.put("id", ticket.getId());
+        entry.put("title", ticket.getSubject());
+        entry.put("category", ticket.getType().getId());
+        entry.put("status", ticket.getStatus().getId());
+        entry.put("createdAt", ticket.getCreated());
+        entry.put("lastUpdated", ticket.getUpdatedAt());
+        return entry;
     }
 
     private Map<String, Object> toMojangProfile(MojangApiService.MojangProfile profile) {
@@ -352,13 +361,33 @@ public class PlayerLookupService {
         );
     }
 
-    @Nullable
-    private static Instant firstSeen(List<UsernameEntry> usernames, @Nullable Instant firstJoin) {
+    private static @Nullable Map<String, Object> withDeliveredNotifications(@Nullable Map<String, Object> data,
+                                                                         List<Map<String, Object>> delivered) {
+        if (data == null || !data.containsKey(PlayerDataKeys.PENDING_NOTIFICATIONS)) {
+            return data;
+        }
+        Map<String, Object> shown = new LinkedHashMap<>(data);
+        shown.put(PlayerDataKeys.PENDING_NOTIFICATIONS, delivered);
+        return shown;
+    }
+
+    private static @Nullable Instant firstSeen(List<UsernameEntry> usernames, @Nullable Instant firstJoin) {
         Instant firstNamed = usernames.isEmpty() ? null : usernames.getFirst().date();
         if (firstNamed == null) {
             return firstJoin;
         }
         return firstJoin != null && firstJoin.isBefore(firstNamed) ? firstJoin : firstNamed;
+    }
+
+    @Nullable
+    private static Instant lastSeen(List<UsernameEntry> usernames, @Nullable Instant lastLogin, @Nullable Instant lastLogout) {
+        if (lastLogin == null && lastLogout == null) {
+            return usernames.isEmpty() ? null : usernames.getLast().date();
+        }
+        if (lastLogin == null) {
+            return lastLogout;
+        }
+        return lastLogout != null && lastLogout.isAfter(lastLogin) ? lastLogout : lastLogin;
     }
 
     private Optional<Player> findPlayerByUuid(String uuid, PlayerParts... parts) {
@@ -401,13 +430,15 @@ public class PlayerLookupService {
 
 
     public LinkedAccountsResult getLinkedAccounts(Server server, String uuid, @Nullable Integer page, @Nullable Integer limit) {
-        Player player = findPlayerByUuid(uuid, PlayerParts.IPS, PlayerParts.LINKS).orElse(null);
+        Player player = findPlayerByUuid(uuid, PlayerParts.LINKS).orElse(null);
         if (player == null) {
             return new LinkedAccountsResult.NotFound("Player not found");
         }
 
-        List<String> ips = safeIpAddresses(player).stream().map(IPEntry::getIpAddress).toList();
-        AddressSharers sharers = playerRepository.findRecentByIps(ips, player.getId(), IP_RELATED_LIMIT);
+        List<String> linkable = accountLinkingService.linkableAddresses(player.getId());
+        AddressSharers sharers = linkable.isEmpty()
+            ? new AddressSharers(List.of(), false)
+            : playerRepository.findRecentByIps(linkable, player.getId(), IP_RELATED_LIMIT);
         List<String> relatedIds = relatedPlayerIds(player, sharers);
         if (page == null || limit == null) {
             return new LinkedAccountsResult.Found(toProfiles(server, relatedIds), null, null, null, sharers.truncated());
@@ -439,7 +470,7 @@ public class PlayerLookupService {
             .collect(Collectors.toMap(Player::getId, Function.identity()));
         List<Player> players = playerIds.stream().filter(playersById::containsKey).map(playersById::get).toList();
         PunishmentTypeLookup types = PunishmentTypeLookup.of(server, punishmentTypeService);
-        Map<String, String> resolvedIssuers = issuerNameResolver.resolveForPlayers(server, players);
+        Map<String, String> resolvedIssuers = issuerNameResolver.resolveForPlayerProfiles(server, players);
         return players.stream()
             .map(linked -> toPlayerProfile(server, linked, types, null, null, resolvedIssuers))
             .toList();

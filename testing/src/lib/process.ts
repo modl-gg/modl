@@ -6,6 +6,7 @@ export interface CommandResult {
   code: number;
   stdout: string;
   stderr: string;
+  timedOut: boolean;
 }
 
 export interface RunOptions {
@@ -13,12 +14,15 @@ export interface RunOptions {
   timeoutMs?: number;
   input?: string;
   cwd?: string;
+  env?: Readonly<Record<string, string>>;
 }
 
 const DEFAULT_TIMEOUT_MS = 120_000;
 const FAILURE_DETAIL_CHARS = 3000;
 
 export class ProcessError extends Error {}
+
+export class ProcessTimeoutError extends ProcessError {}
 
 export async function runProcess(command: string, args: string[], options: RunOptions = {}): Promise<CommandResult> {
   const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
@@ -29,11 +33,16 @@ export async function runProcess(command: string, args: string[], options: RunOp
     const child = spawn(command, args, {
       stdio: ["pipe", "pipe", "pipe"],
       ...(options.cwd === undefined ? {} : { cwd: options.cwd }),
+      ...(options.env === undefined ? {} : { env: { ...process.env, ...options.env } }),
       ...(signal ? { signal } : {}),
     });
     const stdout: Buffer[] = [];
     const stderr: Buffer[] = [];
-    const timer = setTimeout(() => child.kill("SIGKILL"), timeoutMs);
+    let timedOut = false;
+    const timer = setTimeout(() => {
+      timedOut = true;
+      child.kill("SIGKILL");
+    }, timeoutMs);
     child.stdout.on("data", (chunk: Buffer) => stdout.push(chunk));
     child.stderr.on("data", (chunk: Buffer) => stderr.push(chunk));
     child.once("error", (error) => {
@@ -47,14 +56,16 @@ export async function runProcess(command: string, args: string[], options: RunOp
         reject(cancellationError(signal));
         return;
       }
-      const result = {
+      const result: CommandResult = {
         code: code ?? -1,
         stdout: Buffer.concat(stdout).toString("utf8"),
         stderr: Buffer.concat(stderr).toString("utf8"),
+        timedOut,
       };
       if (result.code !== 0 && !options.allowFailure) {
         const detail = (result.stderr || result.stdout).trim().slice(-FAILURE_DETAIL_CHARS);
-        reject(new ProcessError(`${label} exited ${result.code}: ${detail}`));
+        if (result.timedOut) reject(new ProcessTimeoutError(`${label} timed out after ${String(timeoutMs)} ms: ${detail}`));
+        else reject(new ProcessError(`${label} exited ${String(result.code)}: ${detail}`));
         return;
       }
       resolve(result);

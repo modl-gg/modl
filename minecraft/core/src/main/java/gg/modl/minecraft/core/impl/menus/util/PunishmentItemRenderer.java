@@ -8,10 +8,10 @@ import gg.modl.minecraft.api.Punishment;
 import gg.modl.minecraft.core.PluginServices;
 import gg.modl.minecraft.core.cache.Cache;
 import gg.modl.minecraft.core.locale.LocaleManager;
+import gg.modl.minecraft.core.locale.PlayerText;
 
 import java.time.Instant;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
@@ -45,20 +45,9 @@ public final class PunishmentItemRenderer {
 
         StringBuilder notesBuilder = new StringBuilder();
         List<Note> notes = punishment.getStaffNotes();
-        if (!notes.isEmpty()) {
-            String noteFormat = locale.getMessage(STATUS_KEY_PREFIX + ".note_format");
-            for (int i = 0; i < notes.size(); i++) {
-                Note note = notes.get(i);
-                String noteDate = MenuItems.formatDate(note.getDate());
-                String noteIssuer = note.getIssuerName();
-                String noteText = note.getText();
-                String formattedNote = noteFormat
-                        .replace("{note_date}", noteDate)
-                        .replace("{note_issuer}", noteIssuer)
-                        .replace("{note}", noteText);
-                if (i > 0) notesBuilder.append("\n");
-                notesBuilder.append(formattedNote);
-            }
+        for (int i = 0; i < notes.size(); i++) {
+            if (i > 0) notesBuilder.append("\n");
+            notesBuilder.append(formatNote(locale, notes.get(i)));
         }
 
         Map<String, String> vars = new HashMap<>();
@@ -67,7 +56,7 @@ public final class PunishmentItemRenderer {
         vars.put("details", titleDetails(locale, punishment, typeName, isKick));
         vars.put("status_line", statusLine);
         vars.put("notes", notesBuilder.toString());
-        vars.put("reason", locale.reasonOrDefault(punishment.getIssuedReason()));
+        vars.put("reason", locale.renderedReason(punishment.getIssuedReason()));
         vars.put("issuer", punishment.getIssuerName());
         vars.put("issued_date", MenuItems.formatDate(punishment.getIssued()));
         Object issuedServerObj = punishment.getDataMap().get("issuedServer");
@@ -80,7 +69,7 @@ public final class PunishmentItemRenderer {
         if (clickable) lore = MenuItems.loreSections(lore, listOf(locale.getMessage(loreKeyPrefix + ".click_hint")));
 
         String titleKey = isActive ? loreKeyPrefix + ".title_active" : loreKeyPrefix + ".title_inactive";
-        String title = locale.getMessage(titleKey, vars);
+        String title = locale.getMessageWithRawValues(titleKey, vars);
         CirrusItemType itemType = itemType(punishment);
 
         return CirrusItem.of(
@@ -90,13 +79,19 @@ public final class PunishmentItemRenderer {
         );
     }
 
+    static String formatNote(LocaleManager locale, Note note) {
+        return locale.getMessageWithRawValues(STATUS_KEY_PREFIX + ".note_format", mapOf(
+                "note_date", MenuItems.formatDate(note.getDate()),
+                "note_issuer", note.issuerNameOr(locale.getUnknownWord()),
+                "note", PlayerText.plain(note.getText())));
+    }
+
     static List<String> renderLore(List<String> template, Map<String, String> vars) {
-        List<String> lines = new ArrayList<>();
+        List<String> kept = new ArrayList<>();
         for (String line : template) {
-            if (everyPlaceholderEmpty(line, vars)) continue;
-            lines.addAll(Arrays.asList(substitute(line, vars).split("\n")));
+            if (!everyPlaceholderEmpty(line, vars)) kept.add(line);
         }
-        return MenuItems.compactSpacers(lines);
+        return MenuItems.compactSpacers(MenuItems.renderLore(kept, vars));
     }
 
     private static boolean everyPlaceholderEmpty(String line, Map<String, String> vars) {
@@ -107,14 +102,6 @@ public final class PunishmentItemRenderer {
             anyPlaceholder = true;
         }
         return anyPlaceholder;
-    }
-
-    private static String substitute(String line, Map<String, String> vars) {
-        String rendered = line;
-        for (Map.Entry<String, String> entry : vars.entrySet()) {
-            rendered = rendered.replace("{" + entry.getKey() + "}", entry.getValue());
-        }
-        return rendered;
     }
 
     private static String titleDetails(LocaleManager locale, Punishment punishment, String typeName, boolean isKick) {
@@ -146,7 +133,7 @@ public final class PunishmentItemRenderer {
         return "";
     }
 
-    private static String buildStatusLine(LocaleManager locale, Punishment punishment, boolean isKick,
+    static String buildStatusLine(LocaleManager locale, Punishment punishment, boolean isKick,
                                           boolean isActive) {
         Instant pardonDate = isKick ? null : punishment.getPardonDate();
         if (isKick) {
@@ -170,7 +157,7 @@ public final class PunishmentItemRenderer {
             long remaining = Math.max(0, expiry.toEpochMilli() - System.currentTimeMillis());
             return locale.getMessage(STATUS_KEY_PREFIX + ".status_active", mapOf("expiry", MenuItems.formatDuration(remaining)));
         }
-        String expired = expiry != null ? MenuItems.formatTimeSince(expiry) : "N/A";
+        String expired = expiry != null ? MenuItems.formatTimeSince(expiry) : locale.getMessage("general.not_available");
         return locale.getMessage(STATUS_KEY_PREFIX + ".status_inactive", mapOf("expired", expired));
     }
 

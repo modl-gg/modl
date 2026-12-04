@@ -1,6 +1,5 @@
 package gg.modl.backend.ticket.controller;
 
-import gg.modl.backend.infrastructure.exception.ForbiddenException;
 import gg.modl.backend.infrastructure.rest.RESTMappingV1;
 import gg.modl.backend.infrastructure.rest.RequestUtil;
 import gg.modl.backend.infrastructure.web.ClientIpResolver;
@@ -60,7 +59,6 @@ public class PublicTicketController {
         Server server = RequestUtil.getRequestServer(request);
 
         TicketResponse ticket = ticketService.createTicket(server, PublicTicketProtoMapper.fromPublicCreateTicketRequest(createRequest));
-        realtimeEventPublisher.invalidatePanel(server, PanelResource.PANEL_RESOURCE_TICKETS, ticket.id());
         return ResponseEntity.status(HttpStatus.CREATED)
             .body(PublicTicketProtoMapper.toCreateTicketResponse(ticket, "Ticket created successfully"));
     }
@@ -122,7 +120,7 @@ public class PublicTicketController {
             .body(AddTicketReplyResponse.newBuilder()
                 .setSuccess(true)
                 .setMessage("Reply added successfully")
-                .setReply(PublicTicketProtoMapper.toPublicReply(reply))
+                .setReply(PanelTicketProtoMapper.toAnonymousPublicTicketReply(reply))
                 .build());
     }
 
@@ -135,15 +133,8 @@ public class PublicTicketController {
     ) {
         Server server = RequestUtil.getRequestServer(request);
         AccessGrant grant = requireAccess(server, id, ticketToken);
-
-        Ticket ticket = grant.record();
-        if (ticket.isLocked() || (ticket.getStatus() != null && ticket.getStatus().isTerminal())) {
-            throw new ForbiddenException("Ticket is closed and cannot be resubmitted");
-        }
-
         TicketResponse ticketResp = ticketService.submitTicketForm(
             server, id, PublicTicketProtoMapper.fromSubmitTicketFormRequest(submitRequest), grant.emailVerified());
-        realtimeEventPublisher.invalidatePanel(server, PanelResource.PANEL_RESOURCE_TICKETS, id);
         return ResponseEntity.ok(PublicTicketProtoMapper.toSubmitResponse(ticketResp));
     }
 

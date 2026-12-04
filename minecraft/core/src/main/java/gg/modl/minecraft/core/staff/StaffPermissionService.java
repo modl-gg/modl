@@ -11,6 +11,7 @@ import gg.modl.minecraft.core.util.PluginLogger;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 
 public final class StaffPermissionService {
     private final HttpClientHolder httpClientHolder;
@@ -28,10 +29,10 @@ public final class StaffPermissionService {
         this.debugMode = debugMode;
     }
 
-    public void reload() {
+    public CompletableFuture<Boolean> reload() {
         if (debugMode) logger.info("Loading staff permissions...");
         ModlHttpClient httpClient = httpClientHolder.getClient();
-        httpClient.getStaffPermissions().thenAccept(response -> {
+        return httpClient.getStaffPermissions().thenApply(response -> {
             Set<UUID> currentStaff = new HashSet<>();
             for (StaffPermissionsResponse.StaffMember staffMember : response.getData().getStaff()) {
                 if (staffMember.getMinecraftUuid() != null) {
@@ -47,11 +48,12 @@ public final class StaffPermissionService {
             cache.retainStaff(currentStaff);
             afterChange.run();
             if (debugMode) logger.info("Staff permissions loaded: " + currentStaff.size() + " staff members");
+            return true;
         }).exceptionally(throwable -> {
             Throwable cause = Throwables.rootCause(throwable);
             if (cause instanceof PanelUnavailableException) logger.warning("Failed to load staff permissions: Panel temporarily unavailable");
             else logger.warning("Failed to load staff permissions: " + throwable.getMessage());
-            return null;
+            return false;
         });
     }
 }

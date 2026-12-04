@@ -122,4 +122,16 @@ public interface PublicSettingsResponseOrBuilder extends
    */
   com.google.protobuf.ByteString
       getCustomCssRevisionBytes();
+
+  /**
+   * <code>string passkey_rp_id = 14 [json_name = "passkeyRpId"];</code>
+   * @return The passkeyRpId.
+   */
+  java.lang.String getPasskeyRpId();
+  /**
+   * <code>string passkey_rp_id = 14 [json_name = "passkeyRpId"];</code>
+   * @return The bytes for passkeyRpId.
+   */
+  com.google.protobuf.ByteString
+      getPasskeyRpIdBytes();
 }

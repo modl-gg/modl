@@ -12,6 +12,13 @@ import {
   type OffenseDurations,
   type OffenseLevel,
 } from '@/hooks/data/punishment-types';
+import {
+  DURATION_VALUE_RANGE,
+  PUNISHMENT_POINTS_RANGE,
+  hasEnforceableLength,
+  isPermanentDuration,
+  wholeNumberInputValue,
+} from '@/lib/punishment-type-limits';
 
 const OFFENSE_LABEL_KEYS: Record<OffenseLevel, string> = {
   first: 'settings.punishmentTypeDialog.firstOffense',
@@ -43,10 +50,6 @@ function isDurationKind(value: string): value is DurationKind {
   return DURATION_KINDS.some((kind) => kind === value);
 }
 
-function isPermanent(setting: DurationSetting): boolean {
-  return setting.type === 'permanent mute' || setting.type === 'permanent ban';
-}
-
 interface OffenseDurationsEditorProps {
   idPrefix: string;
   durations: OffenseDurations;
@@ -68,8 +71,9 @@ export function OffenseDurationsEditor({
     <div className="space-y-3">
       {OFFENSE_LEVELS.map((level) => {
         const setting = durations[level];
-        const locked = lockPermanentDurations && isPermanent(setting);
+        const locked = lockPermanentDurations && isPermanentDuration(setting);
         const lockedClass = locked ? 'opacity-50' : '';
+        const missingLength = !hasEnforceableLength(setting);
         const inputId = `${idPrefix}-${level}`;
         return (
           <div key={level} className="min-w-0">
@@ -80,13 +84,16 @@ export function OffenseDurationsEditor({
               <Input
                 id={inputId}
                 type="number"
-                min="0"
+                min={DURATION_VALUE_RANGE.min}
+                max={DURATION_VALUE_RANGE.max}
                 value={setting.value === 0 ? '' : setting.value}
                 onChange={(event) => {
-                  onChange(level, { ...setting, value: Number(event.target.value) });
+                  const value = wholeNumberInputValue(event.target.value, DURATION_VALUE_RANGE);
+                  if (value !== null) onChange(level, { ...setting, value });
                 }}
                 disabled={locked}
-                className={`h-9 w-16 shrink-0 ${lockedClass}`}
+                aria-invalid={missingLength}
+                className={`h-9 w-16 shrink-0 ${lockedClass} ${missingLength ? 'border-destructive-text' : ''}`}
                 placeholder={valuePlaceholder}
               />
               <Select
@@ -142,10 +149,12 @@ export function PointsInput({ id, value, onChange }: PointsInputProps) {
       <Input
         id={id}
         type="number"
-        min="0"
+        min={PUNISHMENT_POINTS_RANGE.min}
+        max={PUNISHMENT_POINTS_RANGE.max}
         value={value === undefined || value === 0 ? '' : value}
         onChange={(event) => {
-          onChange(Number(event.target.value));
+          const points = wholeNumberInputValue(event.target.value, PUNISHMENT_POINTS_RANGE);
+          if (points !== null) onChange(points);
         }}
         className="h-9 w-20"
       />

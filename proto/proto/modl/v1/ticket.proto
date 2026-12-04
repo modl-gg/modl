@@ -42,13 +42,6 @@ message PublicTicketReply {
   string creator_identifier = 10;
 }
 
-message PublicTicketNote {
-  string text = 1;
-  string issuer_name = 2;
-  string issuer_avatar = 3;
-  google.protobuf.Timestamp date = 4;
-}
-
 message TicketChatMessage {
   string content = 1;
   int64 timestamp = 2;
@@ -80,7 +73,10 @@ message CreateTicketRequest {
   optional string creator_name = 5 [(buf.validate.field).string.max_len = 16];
   optional string creator_email = 6 [(buf.validate.field).string.max_len = 254];
   optional string reported_player_uuid = 7;
-  optional string reported_player_name = 8 [(buf.validate.field).string.max_len = 16];
+  optional string reported_player_name = 8 [(buf.validate.field).string = {
+    max_len: 16
+    pattern: "^([A-Za-z0-9_]{1,16}|[.*+][A-Za-z0-9_]{1,15})$"
+  }];
   repeated google.protobuf.Struct chat_messages = 9 [(buf.validate.field).repeated.max_items = 100];
   optional google.protobuf.Struct form_data = 10;
   repeated google.protobuf.Struct attachments = 11 [(buf.validate.field).repeated.max_items = 20];
@@ -97,7 +93,11 @@ message CreateTicketRequest {
 }
 
 message MinecraftCreateTicketRequest {
-  string creator_uuid = 1 [(buf.validate.field).string = {
+  option (buf.validate.message).oneof = {
+    fields: ["creator_uuid", "automated_source"]
+    required: true
+  };
+  optional string creator_uuid = 1 [(buf.validate.field).string = {
     min_len: 1
     pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
   }];
@@ -112,7 +112,10 @@ message MinecraftCreateTicketRequest {
   optional string subject = 4 [(buf.validate.field).string.max_len = 256];
   optional string description = 5 [(buf.validate.field).string.max_len = 10000];
   optional string reported_player_uuid = 6 [(buf.validate.field).string.pattern = "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"];
-  optional string reported_player_name = 7 [(buf.validate.field).string.max_len = 16];
+  optional string reported_player_name = 7 [(buf.validate.field).string = {
+    max_len: 16
+    pattern: "^([A-Za-z0-9_]{1,16}|[.*+][A-Za-z0-9_]{1,15})$"
+  }];
   repeated string chat_messages = 8 [(buf.validate.field).repeated = {
     max_items: 50
     items: {
@@ -132,6 +135,10 @@ message MinecraftCreateTicketRequest {
   optional string priority = 10 [(buf.validate.field).string.pattern = "(?i)^(low|minor|normal|medium|default|standard|high|urgent|critical|highest)$"];
   optional string created_server = 11 [(buf.validate.field).string.max_len = 64];
   optional string replay_url = 12 [(buf.validate.field).string.max_len = 2048];
+  optional string automated_source = 13 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 32
+  }];
 }
 
 message SubmitTicketFormRequest {
@@ -157,16 +164,14 @@ message UpdateTicketRequest {
   }];
   optional google.protobuf.Struct data = 6;
   optional bool hidden = 7;
-  repeated string assigned_to = 8 [(buf.validate.field).repeated = {
-    items: {
-      string: {max_len: 256}
-    }
-  }];
+  reserved 8;
+  reserved "assigned_to";
   TicketAssignees assignees = 9;
 }
 
 message TicketAssignees {
   repeated string names = 1 [(buf.validate.field).repeated = {
+    max_items: 20
     items: {
       string: {
         min_len: 1
@@ -194,11 +199,8 @@ message AddNoteRequest {
 
 message AddTagRequest {
   string tag = 1 [(buf.validate.field).string = {min_len: 1, max_len: 64}];
-  optional string staff_name = 2;
-}
-
-message AssignReportRequest {
-  string assignee = 1 [(buf.validate.field).string = {min_len: 1, max_len: 256}];
+  reserved 2;
+  reserved "staff_name";
 }
 
 message BulkTicketUpdateRequest {
@@ -220,15 +222,6 @@ message BulkTicketUpdateRequest {
   optional bool hidden = 6;
 }
 
-message QuickResponseRequest {
-  string action_id = 1;
-  string category_id = 2;
-  optional int32 punishment_type_id = 3;
-  optional string punishment_severity = 4;
-  optional google.protobuf.Struct custom_values = 5;
-  optional string appeal_action = 6;
-}
-
 message DismissReportRequest {
   string dismissed_by = 1 [(buf.validate.field).string = {min_len: 1, max_len: 64}];
   optional string reason = 2 [(buf.validate.field).string.max_len = 500];
@@ -239,7 +232,7 @@ message DismissReportRequest {
 message ResolveReportRequest {
   string resolved_by = 1 [(buf.validate.field).string = {min_len: 1, max_len: 64}];
   string resolution = 2 [(buf.validate.field).string.max_len = 500];
-  string punishment_id = 3 [(buf.validate.field).string = {min_len: 1, max_len: 32}];
+  string punishment_id = 3 [(buf.validate.field).string = {min_len: 1, max_len: 64}];
   optional string issuer_id = 4 [(buf.validate.field).string.max_len = 64];
   bool console = 5;
 }
@@ -358,14 +351,23 @@ message TicketTagsResponse {
   repeated string tags = 1;
 }
 
-message QuickResponseResult {
-  bool success = 1;
-  string message = 2;
-  string ticket_id = 3;
-  string action_name = 4;
-  bool ticket_closed = 5;
-  bool punishment_issued = 6;
-  string appeal_outcome = 7;
+message PlayerTicketItem {
+  string id = 1;
+  optional string subject = 2;
+  string status = 3;
+  string type = 4;
+  google.protobuf.Timestamp created = 5;
+  optional string creator_name = 6 [json_name = "creatorName"];
+  optional string creator_uuid = 7 [json_name = "creatorUuid"];
+  optional string reported_player = 8 [json_name = "reportedPlayer"];
+  optional string reported_player_uuid = 9 [json_name = "reportedPlayerUuid"];
+  bool locked = 10;
+  repeated string tags = 11;
+  repeated string assigned_to = 12 [json_name = "assignedTo"];
+}
+
+message PlayerTicketsResponse {
+  repeated PlayerTicketItem tickets = 1;
 }
 
 message MinecraftCreateTicketResponse {
@@ -485,7 +487,8 @@ message PublicTicketResponse {
   string status = 5;
   string creator_name = 6 [json_name = "creatorName"];
   string creator = 7;
-  string creator_uuid = 8 [json_name = "creatorUuid"];
+  reserved 8, 16, 17, 21;
+  reserved "creator_uuid", "notes", "tags", "reported_player_uuid";
   string reported_by = 9 [json_name = "reportedBy"];
   google.protobuf.Timestamp created = 10;
   google.protobuf.Timestamp date = 11;
@@ -493,12 +496,9 @@ message PublicTicketResponse {
   bool locked = 13;
   repeated PublicTicketReply replies = 14;
   repeated PublicTicketReply messages = 15;
-  repeated PublicTicketNote notes = 16;
-  repeated string tags = 17;
   google.protobuf.Struct data = 18;
   google.protobuf.Struct form_data = 19 [json_name = "formData"];
   string reported_player = 20 [json_name = "reportedPlayer"];
-  string reported_player_uuid = 21 [json_name = "reportedPlayerUuid"];
   repeated PublicTicketChatMessage chat_messages = 22 [json_name = "chatMessages"];
   bool email_auth_enabled = 23 [json_name = "emailAuthEnabled"];
   bool creator_linked = 24 [json_name = "creatorLinked"];

@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
+import { LoadFailure } from '@/components/ui/load-failure';
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
 import { PunishmentStatusBadge } from '@/components/ui/punishment-status-badge';
 import { useLinkedBansForPunishment } from '@/hooks/data/punishments';
@@ -11,9 +12,12 @@ interface LinkedBansListProps {
 
 export function LinkedBansList({ punishmentId, onOpenPlayer }: LinkedBansListProps) {
   const { t } = useTranslation();
-  const { data: linkedBans, isLoading } = useLinkedBansForPunishment(punishmentId);
+  const { data: linkedBans, isLoading, isError, isFetching, refetch } = useLinkedBansForPunishment(punishmentId);
 
   if (isLoading) return <LoadingSpinner className="h-4 w-4 text-muted-foreground" />;
+  if (linkedBans === undefined && isError) {
+    return <LoadFailure message={t('player.linkedBansLoadFailed')} onRetry={() => { void refetch(); }} retrying={isFetching} />;
+  }
   if (linkedBans === undefined || linkedBans.length === 0) return null;
 
   return (

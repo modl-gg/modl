@@ -7,16 +7,18 @@ import { usePermissions } from '@/hooks/use-permissions';
 interface PermissionWrapperProps {
   children: ReactNode;
   permissions?: readonly string[];
+  match?: 'all' | 'any';
   fallback?: ReactNode;
 }
 
 export function PermissionWrapper({
   children,
   permissions = [],
+  match = 'all',
   fallback = null
 }: PermissionWrapperProps) {
   const { t } = useTranslation();
-  const { hasAllPermissions, isPermissionsLoading, isPermissionsError, retryPermissions } = usePermissions();
+  const { hasAllPermissions, hasAnyPermission, isPermissionsLoading, isPermissionsError, retryPermissions } = usePermissions();
 
   if (permissions.length === 0) return <>{children}</>;
 
@@ -32,5 +34,6 @@ export function PermissionWrapper({
     );
   }
 
-  return hasAllPermissions(permissions) ? <>{children}</> : <>{fallback}</>;
+  const granted = match === 'all' ? hasAllPermissions(permissions) : hasAnyPermission(permissions);
+  return granted ? <>{children}</> : <>{fallback}</>;
 }

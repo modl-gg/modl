@@ -19,10 +19,6 @@ import java.util.UUID;
 
 public final class ReplayMapper {
     private static final int ID_LIMIT = 64;
-    private static final int MAX_LABELS = 100;
-    private static final int MAX_CHEATS = 20;
-    private static final int MAX_RANGES = 50;
-    private static final long MAX_RANGE_MS = 24L * 60L * 60L * 1000L;
 
     private final ImportContext context;
     private final ImportFit fit;
@@ -61,18 +57,19 @@ public final class ReplayMapper {
 
     private List<ReplayLabel> labels(List<ArchiveDocument> sources) {
         List<ReplayLabel> labels = new ArrayList<>();
-        for (ArchiveDocument source : sources.subList(0, Math.min(sources.size(), MAX_LABELS))) {
-            String uuid = fit.cutIfPresent(source.text("uuid"), 64);
-            String verdict = fit.cutIfPresent(source.text("verdict"), 32);
+        for (ArchiveDocument source : sources.subList(0, Math.min(sources.size(), ReplayLabel.MAX_PLAYERS))) {
+            String uuid = fit.cutIfPresent(source.text("uuid"), ReplayLabel.UUID_MAX_LENGTH);
+            String verdict = fit.cutIfPresent(source.text("verdict"), ReplayLabel.VERDICT_MAX_LENGTH);
             if (uuid == null || uuid.isBlank() || verdict == null || verdict.isBlank()) {
                 continue;
             }
             ReplayLabel label = new ReplayLabel();
             label.setUuid(uuid);
-            label.setPlayerName(fit.cutIfPresent(source.text("playerName"), 64));
+            label.setPlayerName(fit.cutIfPresent(source.text("playerName"), ReplayLabel.PLAYER_NAME_MAX_LENGTH));
             label.setVerdict(verdict);
-            label.setConfidence((int) Math.clamp(Objects.requireNonNullElse(source.longValue("confidence"), 0L), 0L, 100L));
-            label.setNotes(fit.cutIfPresent(source.string("notes"), 2000));
+            label.setConfidence(Math.clamp(Objects.requireNonNullElse(source.longValue("confidence"), 0L),
+                ReplayLabel.MIN_CONFIDENCE, ReplayLabel.MAX_CONFIDENCE));
+            label.setNotes(fit.cutIfPresent(source.string("notes"), ReplayLabel.NOTES_MAX_LENGTH));
             label.setCheats(cheats(source.documents("cheats")));
             labels.add(label);
         }
@@ -81,8 +78,8 @@ public final class ReplayMapper {
 
     private List<ReplayLabel.CheatDetail> cheats(List<ArchiveDocument> sources) {
         List<ReplayLabel.CheatDetail> cheats = new ArrayList<>();
-        for (ArchiveDocument source : sources.subList(0, Math.min(sources.size(), MAX_CHEATS))) {
-            String type = fit.cutIfPresent(source.text("type"), 64);
+        for (ArchiveDocument source : sources.subList(0, Math.min(sources.size(), ReplayLabel.MAX_CHEATS))) {
+            String type = fit.cutIfPresent(source.text("type"), ReplayLabel.CHEAT_TYPE_MAX_LENGTH);
             if (type == null || type.isBlank()) {
                 continue;
             }
@@ -90,11 +87,11 @@ public final class ReplayMapper {
             cheat.setType(type);
             List<ReplayLabel.TimeRange> ranges = new ArrayList<>();
             for (ArchiveDocument range : source.documents("timeRanges")) {
-                if (ranges.size() >= MAX_RANGES) {
+                if (ranges.size() >= ReplayLabel.MAX_TIME_RANGES) {
                     break;
                 }
-                long start = Math.clamp(Objects.requireNonNullElse(range.longValue("startMs"), 0L), 0L, MAX_RANGE_MS);
-                long end = Math.clamp(Objects.requireNonNullElse(range.longValue("endMs"), start), start, MAX_RANGE_MS);
+                long start = Math.clamp(Objects.requireNonNullElse(range.longValue("startMs"), 0L), 0L, ReplayLabel.MAX_TIME_RANGE_MS);
+                long end = Math.clamp(Objects.requireNonNullElse(range.longValue("endMs"), start), start, ReplayLabel.MAX_TIME_RANGE_MS);
                 ReplayLabel.TimeRange timeRange = new ReplayLabel.TimeRange();
                 timeRange.setStartMs(start);
                 timeRange.setEndMs(end);

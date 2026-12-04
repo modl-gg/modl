@@ -16,7 +16,7 @@ import gg.modl.backend.realtime.state.RealtimeConnectionRegistry;
 import gg.modl.backend.realtime.state.RealtimeConnectionState;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.support.TestServers;
-import gg.modl.proto.modl.v1.PunishmentNotificationEvent;
+import gg.modl.proto.modl.v1.PunishmentPushEvent;
 import gg.modl.proto.modl.v1.RealtimeEnvelope;
 import gg.modl.proto.modl.v1.Topic;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
@@ -31,6 +31,7 @@ import java.net.http.HttpClient;
 import java.net.http.WebSocket;
 import java.nio.ByteBuffer;
 import java.nio.file.Path;
+import java.time.Clock;
 import java.time.Duration;
 import java.util.List;
 import java.util.concurrent.CompletionStage;
@@ -82,11 +83,11 @@ class RealtimeStoppedReaderSocketTest {
         RealtimeProperties properties = new RealtimeProperties();
         properties.setOutboxMaxMessages(EVENTS);
         properties.setOutboxMaxBytes(1024 * 1024);
-        RealtimeConnectionRegistry registry = new RealtimeConnectionRegistry(properties);
+        RealtimeConnectionRegistry registry = new RealtimeConnectionRegistry(properties, Clock.systemUTC());
         RealtimeMetrics metrics = new RealtimeMetrics(new SimpleMeterRegistry());
-        RealtimeConnectionCleanup cleanup = new RealtimeConnectionCleanup(registry, new RealtimeMessageRateLimiter(properties), new PluginInboundBudget(), metrics, event -> { });
+        RealtimeConnectionCleanup cleanup = new RealtimeConnectionCleanup(registry, new RealtimeMessageRateLimiter(properties, Clock.systemUTC()), new PluginInboundBudget(Clock.systemUTC()), metrics, event -> { });
         RealtimeSessionOperations operations = new RealtimeSessionOperations(registry, cleanup, metrics, outbound);
-        InProcessRealtimeEventDispatcher dispatcher = new InProcessRealtimeEventDispatcher(registry, new RealtimeCodec(properties),
+        InProcessRealtimeEventDispatcher dispatcher = new InProcessRealtimeEventDispatcher(registry, new RealtimeCodec(properties, Clock.systemUTC()),
             metrics, operations, new RealtimeTopicPayloadValidator(), inlineDispatch(properties));
         List<RealtimeConnectionState> connections = new CopyOnWriteArrayList<>();
         CountDownLatch stoppedReaderConnected = new CountDownLatch(1);
@@ -183,17 +184,17 @@ class RealtimeStoppedReaderSocketTest {
     private static RealtimeEnvelope event(int index) {
         return RealtimeEnvelope.newBuilder()
             .setEventId("event-" + index)
-            .setPunishmentNotification(PunishmentNotificationEvent.newBuilder()
-                .setPunishmentId("PUNISH" + index)
-                .setUsername("x".repeat(EVENT_PAYLOAD_CHARACTERS)))
+            .setPunishmentPush(PunishmentPushEvent.newBuilder()
+                .setServerName("PUNISH" + index + "x".repeat(EVENT_PAYLOAD_CHARACTERS)))
             .build();
     }
 
     private static RealtimeDispatchExecutor inlineDispatch(RealtimeProperties properties) {
         return new RealtimeDispatchExecutor(properties, new SimpleMeterRegistry()) {
             @Override
-            public void execute(String serverId, Runnable task) {
+            public boolean tryExecute(String serverId, Runnable task) {
                 task.run();
+                return true;
             }
         };
     }

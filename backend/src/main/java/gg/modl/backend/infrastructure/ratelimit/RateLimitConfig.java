@@ -38,6 +38,15 @@ public class RateLimitConfig {
     private static final Set<String> HEAVY_PUBLIC_POST_PATTERNS = Set.of(
         "/appeals", "/tickets"
     );
+    private static final Set<String> IMPORT_WORK_STARTS = Set.of(
+        RESTMappingV1.PANEL_SETUP_IMPORT + "/upload",
+        RESTMappingV1.PANEL_SETUP_IMPORT + "/download",
+        RESTMappingV1.PANEL_SETUP_IMPORT + "/start",
+        RESTMappingV1.PANEL_SETUP_IMPORT + "/resume"
+    );
+    private static final List<String> PUBLIC_UPLOAD_PREFIXES = List.of(
+        RESTMappingV1.PUBLIC_MEDIA + "/", RESTMappingV1.PUBLIC_EVIDENCE_UPLOAD + "/"
+    );
     private static final List<PathRule> PREFIX_RULES = List.of(
         new PathRule(RESTMappingV1.MINECRAFT_PANEL + "/", RateLimitTier.MINECRAFT_PANEL_LINK),
         new PathRule(RESTMappingV1.PREFIX_MINECRAFT + "/", RateLimitTier.MINECRAFT_STANDARD),
@@ -74,6 +83,7 @@ public class RateLimitConfig {
         Map.entry(RESTMappingV1.PANEL_AUTH_LOGIN_LINK, RateLimitTier.AUTH_LOGIN_LINK),
         Map.entry(RESTMappingV1.PANEL_AUTH_SEND_EMAIL_CODE, RateLimitTier.AUTH_SEND_CODE),
         Map.entry(RESTMappingV1.PANEL_AUTH_EMAIL_CHANGE_SEND_CODE, RateLimitTier.AUTH_SEND_CODE),
+        Map.entry(RESTMappingV1.PANEL_AUTH_REAUTHENTICATION_CODE, RateLimitTier.AUTH_SEND_CODE),
         Map.entry(RESTMappingV1.PANEL_ACCOUNT + "/minecraft-link", RateLimitTier.ACCOUNT_MINECRAFT_LINK)
     );
     private static final PathContainer.Options DECODED_PATH = PathContainer.Options.create('/', false);
@@ -148,7 +158,10 @@ public class RateLimitConfig {
         if ("PUT".equalsIgnoreCase(method) && path.equals(RESTMappingV1.PANEL_SETUP_IMPORT + "/upload")) {
             return RateLimitTier.IMPORT_UPLOAD;
         }
-        return RateLimitTier.IMPORT_START;
+        if (IMPORT_WORK_STARTS.contains(path)) {
+            return RateLimitTier.IMPORT_START;
+        }
+        return RateLimitTier.IMPORT_ACTION;
     }
 
     private static boolean isCredentialExchange(String path) {
@@ -170,7 +183,7 @@ public class RateLimitConfig {
     }
 
     private RateLimitTier resolvePublicTier(String path, String method) {
-        if (path.startsWith(RESTMappingV1.PUBLIC_MEDIA + "/") && isWriteMethod(method)) {
+        if (isWriteMethod(method) && PUBLIC_UPLOAD_PREFIXES.stream().anyMatch(path::startsWith)) {
             return RateLimitTier.PUBLIC_MEDIA_UPLOAD;
         }
         if (path.startsWith(RESTMappingV1.PUBLIC_APPEALS) && isWriteMethod(method)
@@ -248,6 +261,7 @@ public class RateLimitConfig {
         IMPORT_STATUS(120, Duration.ofMinutes(1), RateLimitScope.ACCOUNT),
         IMPORT_UPLOAD(600, Duration.ofMinutes(1), RateLimitScope.ACCOUNT),
         IMPORT_START(10, Duration.ofMinutes(10), RateLimitScope.ACCOUNT),
+        IMPORT_ACTION(30, Duration.ofMinutes(1), RateLimitScope.ACCOUNT),
         INVITATION_ACCEPT(10, Duration.ofMinutes(1)),
         AUTH(20, Duration.ofMinutes(1)),
         AUTH_SEND_CODE(2, Duration.ofMinutes(1)),

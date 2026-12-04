@@ -2,8 +2,8 @@ package gg.modl.backend.staff.service;
 
 import static org.mockito.Mockito.mock;
 
-import gg.modl.backend.auth.AccountOffboarding;
-import gg.modl.backend.auth.ImmediateUnitOfWork;
+import gg.modl.backend.auth.LoginLinkRevocation;
+import gg.modl.backend.support.ImmediateUnitOfWork;
 import gg.modl.backend.database.UnitOfWork;
 import gg.modl.backend.log.service.PanelActionAuditor;
 import gg.modl.backend.player.PlayerService;
@@ -23,8 +23,8 @@ final class MinecraftStaffServices {
                                           PermissionService permissions, Clock clock) {
         UnitOfWork unitOfWork = new ImmediateUnitOfWork();
         StaffChanges changes = mock(StaffChanges.class);
-        MinecraftAccountAssignments assignments = new MinecraftAccountAssignments(staff, new OwnerStaffRecords(staff, clock),
-            mock(AccountOffboarding.class), changes, mock(PanelActionAuditor.class), unitOfWork, clock);
+        MinecraftAccountAssignments assignments = new MinecraftAccountAssignments(staff, new OwnerStaffRecords(staff, changes, clock),
+            mock(LoginLinkRevocation.class), changes, mock(PanelActionAuditor.class), clock);
         return new MinecraftStaffService(staff, players, punishments, mock(PlayerService.class), permissions,
             mock(RoleAuthorization.class), mock(StaffService.class), mock(RankLocks.class), assignments, unitOfWork, clock);
     }

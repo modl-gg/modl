@@ -2,6 +2,7 @@ import type { TestBot } from "../lib/bots/bot";
 import { execInContainer } from "../lib/docker";
 import { RECORD_EVERY_PLAYER } from "../lib/contract";
 import { lineOf } from "../lib/lines";
+import { SETUP_REPLAY_CHOICE } from "../lib/setup-choices";
 import { defineScenario, type ScenarioContext } from "./framework";
 import { captureReplayOf } from "./support";
 
@@ -96,28 +97,38 @@ export const replayLoad = defineScenario({
     const server = t.coreServer;
     const names = Array.from({ length: BOTS }, (_, index) => t.playerName(`L${String(index)}`));
 
-    const off = await t.step("load with replays off", async () => {
-      await configureReplays(t, server, false);
-      return runLoad(t, server, names, "replays off");
-    }, { timeoutMs: 600_000 });
-    const on = await t.step("load with every player auto-recorded", async () => {
-      await configureReplays(t, server, true);
-      return runLoad(t, server, names, "auto-record on", true);
-    }, { timeoutMs: 600_000 });
-
-    await t.step("recording stays within the MSPT budget", () => {
-      t.evidence("load samples", [off, on]);
-      const before = off.msptAvg1m;
-      const after = on.msptAvg1m;
-      t.require(before !== null && after !== null, `MSPT could not be read (${off.rawMspt} / ${on.rawMspt})`);
-      const budget = before + TICK_MS * MSPT_BUDGET_SHARE_OF_TICK;
-      t.check(`average MSPT with recording (${after.toFixed(2)} ms) is within the budget (${budget.toFixed(2)} ms, off ${before.toFixed(2)} ms)`, after <= budget, { off, on });
-      t.check("the server keeps 20 TPS while recording", (on.tps1m ?? 0) >= 19.5, on.tps1m);
-      const rssDelta = (on.rssMegabytes ?? 0) - (off.rssMegabytes ?? 0);
-      t.check(`resident memory grows by at most the replay budget (${String(rssDelta)} MB)`, rssDelta <= RSS_BUDGET_MEGABYTES, { off: off.rssMegabytes, on: on.rssMegabytes });
-    });
+    try {
+      await measureLoad(t, server, names);
+    } finally {
+      await t.step("replays are off again as the setup wizard left them", async () => {
+        await t.instance.updateReplaySettings({ ...RECORD_EVERY_PLAYER, ...SETUP_REPLAY_CHOICE });
+      });
+    }
   },
 });
+
+async function measureLoad(t: ScenarioContext, server: string, names: readonly string[]): Promise<void> {
+  const off = await t.step("load with replays off", async () => {
+    await configureReplays(t, server, false);
+    return runLoad(t, server, names, "replays off");
+  }, { timeoutMs: 600_000 });
+  const on = await t.step("load with every player auto-recorded", async () => {
+    await configureReplays(t, server, true);
+    return runLoad(t, server, names, "auto-record on", true);
+  }, { timeoutMs: 600_000 });
+
+  await t.step("recording stays within the MSPT budget", () => {
+    t.evidence("load samples", [off, on]);
+    const before = off.msptAvg1m;
+    const after = on.msptAvg1m;
+    t.require(before !== null && after !== null, `MSPT could not be read (${off.rawMspt} / ${on.rawMspt})`);
+    const budget = before + TICK_MS * MSPT_BUDGET_SHARE_OF_TICK;
+    t.check(`average MSPT with recording (${after.toFixed(2)} ms) is within the budget (${budget.toFixed(2)} ms, off ${before.toFixed(2)} ms)`, after <= budget, { off, on });
+    t.check("the server keeps 20 TPS while recording", (on.tps1m ?? 0) >= 19.5, on.tps1m);
+    const rssDelta = (on.rssMegabytes ?? 0) - (off.rssMegabytes ?? 0);
+    t.check(`resident memory grows by at most the replay budget (${String(rssDelta)} MB)`, rssDelta <= RSS_BUDGET_MEGABYTES, { off: off.rssMegabytes, on: on.rssMegabytes });
+  });
+}
 
 async function configureReplays(t: ScenarioContext, server: string, enabled: boolean): Promise<void> {
   t.quitAllBots();

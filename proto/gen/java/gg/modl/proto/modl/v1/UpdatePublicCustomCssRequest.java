@@ -64,7 +64,7 @@ private static final long serialVersionUID = 0L;
   @SuppressWarnings("serial")
   private volatile java.lang.Object css_ = "";
   /**
-   * <code>string css = 2 [json_name = "css", (.buf.validate.field) = { ... }</code>
+   * <code>string css = 2 [json_name = "css"];</code>
    * @return The css.
    */
   @java.lang.Override
@@ -81,7 +81,7 @@ private static final long serialVersionUID = 0L;
     }
   }
   /**
-   * <code>string css = 2 [json_name = "css", (.buf.validate.field) = { ... }</code>
+   * <code>string css = 2 [json_name = "css"];</code>
    * @return The bytes for css.
    */
   @java.lang.Override
@@ -453,7 +453,7 @@ private static final long serialVersionUID = 0L;
 
     private java.lang.Object css_ = "";
     /**
-     * <code>string css = 2 [json_name = "css", (.buf.validate.field) = { ... }</code>
+     * <code>string css = 2 [json_name = "css"];</code>
      * @return The css.
      */
     public java.lang.String getCss() {
@@ -469,7 +469,7 @@ private static final long serialVersionUID = 0L;
       }
     }
     /**
-     * <code>string css = 2 [json_name = "css", (.buf.validate.field) = { ... }</code>
+     * <code>string css = 2 [json_name = "css"];</code>
      * @return The bytes for css.
      */
     public com.google.protobuf.ByteString
@@ -486,7 +486,7 @@ private static final long serialVersionUID = 0L;
       }
     }
     /**
-     * <code>string css = 2 [json_name = "css", (.buf.validate.field) = { ... }</code>
+     * <code>string css = 2 [json_name = "css"];</code>
      * @param value The css to set.
      * @return This builder for chaining.
      */
@@ -499,7 +499,7 @@ private static final long serialVersionUID = 0L;
       return this;
     }
     /**
-     * <code>string css = 2 [json_name = "css", (.buf.validate.field) = { ... }</code>
+     * <code>string css = 2 [json_name = "css"];</code>
      * @return This builder for chaining.
      */
     public Builder clearCss() {
@@ -509,7 +509,7 @@ private static final long serialVersionUID = 0L;
       return this;
     }
     /**
-     * <code>string css = 2 [json_name = "css", (.buf.validate.field) = { ... }</code>
+     * <code>string css = 2 [json_name = "css"];</code>
      * @param value The bytes for css to set.
      * @return This builder for chaining.
      */

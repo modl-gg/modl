@@ -1,10 +1,10 @@
 package gg.modl.backend.ai.http;
 
+import gg.modl.address.IpLiteral;
 import gg.modl.backend.infrastructure.exception.ValidationException;
 import java.net.InetAddress;
 import java.net.URI;
 import java.net.URISyntaxException;
-import java.net.UnknownHostException;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.regex.Pattern;
@@ -22,7 +22,6 @@ public class AiBaseUrlPolicy {
     private static final int MAX_LENGTH = 2048;
     private static final String LOCALHOST = "localhost";
     private static final Pattern HOST_NAME = Pattern.compile("[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*\\.?");
-    private static final Pattern DOTTED_QUAD = Pattern.compile("(25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)(\\.(25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)){3}");
     private static final Pattern NUMERIC_LABEL = Pattern.compile("(0x[0-9a-f]*|[0-9]+)");
     private static final Pattern ENCODED_SEPARATOR = Pattern.compile("%(2f|5c|2e)", Pattern.CASE_INSENSITIVE);
 
@@ -74,16 +73,19 @@ public class AiBaseUrlPolicy {
         if (!isAddressLiteral(host)) {
             return Optional.empty();
         }
-        try {
-            InetAddress address = InetAddress.getByName(host);
-            return switch (addressPolicy.check(address, plainHttp)) {
-                case ALLOWED -> Optional.empty();
-                case BLOCKED -> Optional.of(BLOCKED);
-                case PLAIN_HTTP_PUBLIC -> Optional.of(HTTP_PUBLIC);
-            };
-        } catch (UnknownHostException e) {
+        InetAddress address = IpLiteral.parseOrNull(withoutBrackets(host));
+        if (address == null) {
             return Optional.of(INVALID);
         }
+        return switch (addressPolicy.check(address, plainHttp)) {
+            case ALLOWED -> Optional.empty();
+            case BLOCKED -> Optional.of(BLOCKED);
+            case PLAIN_HTTP_PUBLIC -> Optional.of(HTTP_PUBLIC);
+        };
+    }
+
+    private static String withoutBrackets(String host) {
+        return host.startsWith("[") && host.endsWith("]") ? host.substring(1, host.length() - 1) : host;
     }
 
     private static boolean validHost(String host) {
@@ -95,7 +97,7 @@ public class AiBaseUrlPolicy {
         }
         String[] labels = host.split("\\.");
         String last = labels[labels.length - 1];
-        return !NUMERIC_LABEL.matcher(last).matches() || DOTTED_QUAD.matcher(host).matches();
+        return !NUMERIC_LABEL.matcher(last).matches() || IpLiteral.isIpv4Literal(host);
     }
 
     private static boolean validPath(String path) {
@@ -111,7 +113,7 @@ public class AiBaseUrlPolicy {
     }
 
     private static boolean isAddressLiteral(String host) {
-        return host.startsWith("[") || DOTTED_QUAD.matcher(host).matches();
+        return host.startsWith("[") || IpLiteral.isIpv4Literal(host);
     }
 
     private static boolean printableWithoutSpaces(String raw) {

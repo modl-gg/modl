@@ -16,7 +16,7 @@ import {
   SetupPhases,
   stopCommand,
 } from "../lib/contract";
-import { compose, containerState, dockerAvailability, runDocker, stopContainer } from "../lib/docker";
+import { compose, containerState, dockerAvailability, runDocker, stopContainer, type ContainerState } from "../lib/docker";
 import { InstanceClient, InstanceError } from "../lib/instance";
 import type { Logger } from "../lib/log";
 import { ContainerLog, LOG_START, type LogMark } from "../lib/logs";
@@ -117,11 +117,16 @@ const CORE_STATUS: readonly StatusPattern[] = [
 
 const MEMBER_STATUS: readonly StatusPattern[] = [
   { pattern: ConsolePatterns.memberNetworkConnected, label: "connected to the modl network" },
-  { pattern: /\[network\] This server has no server key yet/, label: "idle, waiting for a server key (run connect after the panel setup)" },
+  { pattern: ConsolePatterns.memberWaitsForKey, label: "idle, waiting for a server key (run connect after the panel setup)" },
   { pattern: ConsolePatterns.memberKeyRejected, label: "server key rejected" },
   { pattern: ConsolePatterns.memberNetworkLost, label: "reconnecting to the modl network" },
   { pattern: ConsolePatterns.pluginFailed, label: "not running (see logs)" },
 ];
+
+function conditionOf(state: ContainerState): ContainerCondition {
+  if (!state.exists) return "missing";
+  return state.status === "running" ? "running" : "stopped";
+}
 
 function latestStatus(lines: readonly string[], patterns: readonly StatusPattern[], fallback: string): string {
   for (const line of [...lines].reverse()) {
@@ -206,9 +211,7 @@ export class DevNetwork {
   }
 
   async condition(name: string): Promise<ContainerCondition> {
-    const state = await containerState(devContainerName(name));
-    if (!state.exists) return "missing";
-    return state.status === "running" ? "running" : "stopped";
+    return conditionOf(await containerState(devContainerName(name)));
   }
 
   private async runningServers(): Promise<DevServerName[]> {
@@ -513,8 +516,9 @@ export class DevNetwork {
   }
 
   private async serverOverview(name: DevServerName): Promise<ServerOverview> {
-    const container = await this.condition(name);
-    const lines = container === "missing" ? [] : await this.log(name).text();
+    const state = await containerState(devContainerName(name));
+    const container = conditionOf(state);
+    const lines = container === "running" ? await this.log(name).text(state.startedAt ?? LOG_START) : [];
     const modl = this.modlStatus(name, container, lines);
     return { name, container, platform: PLATFORMS[name], modl };
   }

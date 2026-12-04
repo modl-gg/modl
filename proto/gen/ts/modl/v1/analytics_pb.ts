@@ -10,7 +10,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file modl/v1/analytics.proto.
  */
 export const file_modl_v1_analytics: GenFile = /*@__PURE__*/
-  fileDesc("Chdtb2RsL3YxL2FuYWx5dGljcy5wcm90bxIHbW9kbC52MSKqBAoXVGlja2V0QW5hbHl0aWNzUmVzcG9uc2USPwoJYnlfc3RhdHVzGAEgAygLMiwubW9kbC52MS5UaWNrZXRBbmFseXRpY3NSZXNwb25zZS5TdGF0dXNDb3VudBJDCgtieV9jYXRlZ29yeRgCIAMoCzIuLm1vZGwudjEuVGlja2V0QW5hbHl0aWNzUmVzcG9uc2UuQ2F0ZWdvcnlDb3VudBJbChphdmdfcmVzb2x1dGlvbl9ieV9jYXRlZ29yeRgDIAMoCzI3Lm1vZGwudjEuVGlja2V0QW5hbHl0aWNzUmVzcG9uc2UuQ2F0ZWdvcnlSZXNvbHV0aW9uVGltZRJDCg1kYWlseV90aWNrZXRzGAQgAygLMiwubW9kbC52MS5UaWNrZXRBbmFseXRpY3NSZXNwb25zZS5EYWlseVRpY2tldBIcChRhdmdfcmVzb2x1dGlvbl9ob3VycxgFIAEoARosCgtTdGF0dXNDb3VudBIOCgZzdGF0dXMYASABKAkSDQoFY291bnQYAiABKAUaMAoNQ2F0ZWdvcnlDb3VudBIQCghjYXRlZ29yeRgBIAEoCRINCgVjb3VudBgCIAEoBRo9ChZDYXRlZ29yeVJlc29sdXRpb25UaW1lEhAKCGNhdGVnb3J5GAEgASgJEhEKCWF2Z19ob3VycxgCIAEoARoqCgtEYWlseVRpY2tldBIMCgRkYXRlGAEgASgJEg0KBWNvdW50GAIgASgFIq0EChtQdW5pc2htZW50QW5hbHl0aWNzUmVzcG9uc2USPwoHYnlfdHlwZRgBIAMoCzIuLm1vZGwudjEuUHVuaXNobWVudEFuYWx5dGljc1Jlc3BvbnNlLlR5cGVDb3VudBJHCgtieV9zZXZlcml0eRgCIAMoCzIyLm1vZGwudjEuUHVuaXNobWVudEFuYWx5dGljc1Jlc3BvbnNlLlNldmVyaXR5Q291bnQSTwoRZGFpbHlfcHVuaXNobWVudHMYAyADKAsyNC5tb2RsLnYxLlB1bmlzaG1lbnRBbmFseXRpY3NSZXNwb25zZS5EYWlseVB1bmlzaG1lbnQSRgoIYnlfc3RhZmYYBCADKAsyNC5tb2RsLnYxLlB1bmlzaG1lbnRBbmFseXRpY3NSZXNwb25zZS5TdGFmZlB1bmlzaG1lbnQaKAoJVHlwZUNvdW50EgwKBHR5cGUYASABKAkSDQoFY291bnQYAiABKAUaMAoNU2V2ZXJpdHlDb3VudBIQCghzZXZlcml0eRgBIAEoCRINCgVjb3VudBgCIAEoBRouCg9EYWlseVB1bmlzaG1lbnQSDAoEZGF0ZRgBIAEoCRINCgVjb3VudBgCIAEoBRpfCg9TdGFmZlB1bmlzaG1lbnQSEAoIdXNlcm5hbWUYASABKAkSDQoFY291bnQYAiABKAUSKwoEa2luZBgDIAEoDjIdLm1vZGwudjEuUHVuaXNobWVudElzc3VlcktpbmQi/QEKGkF1ZGl0TG9nc0FuYWx5dGljc1Jlc3BvbnNlEkAKCGJ5X2xldmVsGAEgAygLMi4ubW9kbC52MS5BdWRpdExvZ3NBbmFseXRpY3NSZXNwb25zZS5MZXZlbENvdW50EkUKDGhvdXJseV90cmVuZBgCIAMoCzIvLm1vZGwudjEuQXVkaXRMb2dzQW5hbHl0aWNzUmVzcG9uc2UuSG91cmx5Q291bnQaKgoKTGV2ZWxDb3VudBINCgVsZXZlbBgBIAEoCRINCgVjb3VudBgCIAEoBRoqCgtIb3VybHlDb3VudBIMCgRob3VyGAEgASgJEg0KBWNvdW50GAIgASgFIt8DChZQbGF5ZXJBY3Rpdml0eVJlc3BvbnNlEkUKEW5ld19wbGF5ZXJzX3RyZW5kGAEgAygLMioubW9kbC52MS5QbGF5ZXJBY3Rpdml0eVJlc3BvbnNlLkRhaWx5Q291bnQSRwoRbG9naW5zX2J5X2NvdW50cnkYAiADKAsyLC5tb2RsLnYxLlBsYXllckFjdGl2aXR5UmVzcG9uc2UuQ291bnRyeUNvdW50Ek8KE3N1c3BpY2lvdXNfYWN0aXZpdHkYAyABKAsyMi5tb2RsLnYxLlBsYXllckFjdGl2aXR5UmVzcG9uc2UuU3VzcGljaW91c0FjdGl2aXR5GikKCkRhaWx5Q291bnQSDAoEZGF0ZRgBIAEoCRINCgVjb3VudBgCIAEoBRouCgxDb3VudHJ5Q291bnQSDwoHY291bnRyeRgBIAEoCRINCgVjb3VudBgCIAEoBRqIAQoSU3VzcGljaW91c0FjdGl2aXR5EhMKC3Byb3h5X2NvdW50GAEgASgFEhUKDWhvc3RpbmdfY291bnQYAiABKAUSFQoNdnBuX3llc19jb3VudBgDIAEoBRIUCgx2cG5fbm9fY291bnQYBCABKAUSGQoRdnBuX3Vua25vd25fY291bnQYBSABKAUqzgEKFFB1bmlzaG1lbnRJc3N1ZXJLaW5kEiYKIlBVTklTSE1FTlRfSVNTVUVSX0tJTkRfVU5TUEVDSUZJRUQQABIgChxQVU5JU0hNRU5UX0lTU1VFUl9LSU5EX1NUQUZGEAESIgoeUFVOSVNITUVOVF9JU1NVRVJfS0lORF9DT05TT0xFEAISIgoeUFVOSVNITUVOVF9JU1NVRVJfS0lORF9VTktOT1dOEAMSJAogUFVOSVNITUVOVF9JU1NVRVJfS0lORF9BVVRPTUFURUQQBEJkChVnZy5tb2RsLnByb3RvLm1vZGwudjFCDkFuYWx5dGljc1Byb3RvUAGiAgNNWFiqAgdNb2RsLlYxygIHTW9kbFxWMeICE01vZGxcVjFcR1BCTWV0YWRhdGHqAghNb2RsOjpWMWIGcHJvdG8z");
+  fileDesc("Chdtb2RsL3YxL2FuYWx5dGljcy5wcm90bxIHbW9kbC52MSKqBAoXVGlja2V0QW5hbHl0aWNzUmVzcG9uc2USPwoJYnlfc3RhdHVzGAEgAygLMiwubW9kbC52MS5UaWNrZXRBbmFseXRpY3NSZXNwb25zZS5TdGF0dXNDb3VudBJDCgtieV9jYXRlZ29yeRgCIAMoCzIuLm1vZGwudjEuVGlja2V0QW5hbHl0aWNzUmVzcG9uc2UuQ2F0ZWdvcnlDb3VudBJbChphdmdfcmVzb2x1dGlvbl9ieV9jYXRlZ29yeRgDIAMoCzI3Lm1vZGwudjEuVGlja2V0QW5hbHl0aWNzUmVzcG9uc2UuQ2F0ZWdvcnlSZXNvbHV0aW9uVGltZRJDCg1kYWlseV90aWNrZXRzGAQgAygLMiwubW9kbC52MS5UaWNrZXRBbmFseXRpY3NSZXNwb25zZS5EYWlseVRpY2tldBIcChRhdmdfcmVzb2x1dGlvbl9ob3VycxgFIAEoARosCgtTdGF0dXNDb3VudBIOCgZzdGF0dXMYASABKAkSDQoFY291bnQYAiABKAUaMAoNQ2F0ZWdvcnlDb3VudBIQCghjYXRlZ29yeRgBIAEoCRINCgVjb3VudBgCIAEoBRo9ChZDYXRlZ29yeVJlc29sdXRpb25UaW1lEhAKCGNhdGVnb3J5GAEgASgJEhEKCWF2Z19ob3VycxgCIAEoARoqCgtEYWlseVRpY2tldBIMCgRkYXRlGAEgASgJEg0KBWNvdW50GAIgASgFIq0EChtQdW5pc2htZW50QW5hbHl0aWNzUmVzcG9uc2USPwoHYnlfdHlwZRgBIAMoCzIuLm1vZGwudjEuUHVuaXNobWVudEFuYWx5dGljc1Jlc3BvbnNlLlR5cGVDb3VudBJHCgtieV9zZXZlcml0eRgCIAMoCzIyLm1vZGwudjEuUHVuaXNobWVudEFuYWx5dGljc1Jlc3BvbnNlLlNldmVyaXR5Q291bnQSTwoRZGFpbHlfcHVuaXNobWVudHMYAyADKAsyNC5tb2RsLnYxLlB1bmlzaG1lbnRBbmFseXRpY3NSZXNwb25zZS5EYWlseVB1bmlzaG1lbnQSRgoIYnlfc3RhZmYYBCADKAsyNC5tb2RsLnYxLlB1bmlzaG1lbnRBbmFseXRpY3NSZXNwb25zZS5TdGFmZlB1bmlzaG1lbnQaKAoJVHlwZUNvdW50EgwKBHR5cGUYASABKAkSDQoFY291bnQYAiABKAUaMAoNU2V2ZXJpdHlDb3VudBIQCghzZXZlcml0eRgBIAEoCRINCgVjb3VudBgCIAEoBRouCg9EYWlseVB1bmlzaG1lbnQSDAoEZGF0ZRgBIAEoCRINCgVjb3VudBgCIAEoBRpfCg9TdGFmZlB1bmlzaG1lbnQSEAoIdXNlcm5hbWUYASABKAkSDQoFY291bnQYAiABKAUSKwoEa2luZBgDIAEoDjIdLm1vZGwudjEuUHVuaXNobWVudElzc3VlcktpbmQi3QMKFlBsYXllckFjdGl2aXR5UmVzcG9uc2USRQoRbmV3X3BsYXllcnNfdHJlbmQYASADKAsyKi5tb2RsLnYxLlBsYXllckFjdGl2aXR5UmVzcG9uc2UuRGFpbHlDb3VudBJHChFsb2dpbnNfYnlfY291bnRyeRgCIAMoCzIsLm1vZGwudjEuUGxheWVyQWN0aXZpdHlSZXNwb25zZS5Db3VudHJ5Q291bnQSTwoTc3VzcGljaW91c19hY3Rpdml0eRgDIAEoCzIyLm1vZGwudjEuUGxheWVyQWN0aXZpdHlSZXNwb25zZS5TdXNwaWNpb3VzQWN0aXZpdHkaKQoKRGFpbHlDb3VudBIMCgRkYXRlGAEgASgJEg0KBWNvdW50GAIgASgFGi4KDENvdW50cnlDb3VudBIPCgdjb3VudHJ5GAEgASgJEg0KBWNvdW50GAIgASgFGoYBChJTdXNwaWNpb3VzQWN0aXZpdHkSFQoNaG9zdGluZ19jb3VudBgCIAEoBRIVCg12cG5feWVzX2NvdW50GAMgASgFEhQKDHZwbl9ub19jb3VudBgEIAEoBRIZChF2cG5fdW5rbm93bl9jb3VudBgFIAEoBUoECAEQAlILcHJveHlfY291bnQqzgEKFFB1bmlzaG1lbnRJc3N1ZXJLaW5kEiYKIlBVTklTSE1FTlRfSVNTVUVSX0tJTkRfVU5TUEVDSUZJRUQQABIgChxQVU5JU0hNRU5UX0lTU1VFUl9LSU5EX1NUQUZGEAESIgoeUFVOSVNITUVOVF9JU1NVRVJfS0lORF9DT05TT0xFEAISIgoeUFVOSVNITUVOVF9JU1NVRVJfS0lORF9VTktOT1dOEAMSJAogUFVOSVNITUVOVF9JU1NVRVJfS0lORF9BVVRPTUFURUQQBEJkChVnZy5tb2RsLnByb3RvLm1vZGwudjFCDkFuYWx5dGljc1Byb3RvUAGiAgNNWFiqAgdNb2RsLlYxygIHTW9kbFxWMeICE01vZGxcVjFcR1BCTWV0YWRhdGHqAghNb2RsOjpWMWIGcHJvdG8z");
 
 /**
  * @generated from message modl.v1.TicketAnalyticsResponse
@@ -263,72 +263,6 @@ export const PunishmentAnalyticsResponse_StaffPunishmentSchema: GenMessage<Punis
   messageDesc(file_modl_v1_analytics, 1, 3);
 
 /**
- * @generated from message modl.v1.AuditLogsAnalyticsResponse
- */
-export type AuditLogsAnalyticsResponse = Message<"modl.v1.AuditLogsAnalyticsResponse"> & {
-  /**
-   * @generated from field: repeated modl.v1.AuditLogsAnalyticsResponse.LevelCount by_level = 1;
-   */
-  byLevel: AuditLogsAnalyticsResponse_LevelCount[];
-
-  /**
-   * @generated from field: repeated modl.v1.AuditLogsAnalyticsResponse.HourlyCount hourly_trend = 2;
-   */
-  hourlyTrend: AuditLogsAnalyticsResponse_HourlyCount[];
-};
-
-/**
- * Describes the message modl.v1.AuditLogsAnalyticsResponse.
- * Use `create(AuditLogsAnalyticsResponseSchema)` to create a new message.
- */
-export const AuditLogsAnalyticsResponseSchema: GenMessage<AuditLogsAnalyticsResponse> = /*@__PURE__*/
-  messageDesc(file_modl_v1_analytics, 2);
-
-/**
- * @generated from message modl.v1.AuditLogsAnalyticsResponse.LevelCount
- */
-export type AuditLogsAnalyticsResponse_LevelCount = Message<"modl.v1.AuditLogsAnalyticsResponse.LevelCount"> & {
-  /**
-   * @generated from field: string level = 1;
-   */
-  level: string;
-
-  /**
-   * @generated from field: int32 count = 2;
-   */
-  count: number;
-};
-
-/**
- * Describes the message modl.v1.AuditLogsAnalyticsResponse.LevelCount.
- * Use `create(AuditLogsAnalyticsResponse_LevelCountSchema)` to create a new message.
- */
-export const AuditLogsAnalyticsResponse_LevelCountSchema: GenMessage<AuditLogsAnalyticsResponse_LevelCount> = /*@__PURE__*/
-  messageDesc(file_modl_v1_analytics, 2, 0);
-
-/**
- * @generated from message modl.v1.AuditLogsAnalyticsResponse.HourlyCount
- */
-export type AuditLogsAnalyticsResponse_HourlyCount = Message<"modl.v1.AuditLogsAnalyticsResponse.HourlyCount"> & {
-  /**
-   * @generated from field: string hour = 1;
-   */
-  hour: string;
-
-  /**
-   * @generated from field: int32 count = 2;
-   */
-  count: number;
-};
-
-/**
- * Describes the message modl.v1.AuditLogsAnalyticsResponse.HourlyCount.
- * Use `create(AuditLogsAnalyticsResponse_HourlyCountSchema)` to create a new message.
- */
-export const AuditLogsAnalyticsResponse_HourlyCountSchema: GenMessage<AuditLogsAnalyticsResponse_HourlyCount> = /*@__PURE__*/
-  messageDesc(file_modl_v1_analytics, 2, 1);
-
-/**
  * @generated from message modl.v1.PlayerActivityResponse
  */
 export type PlayerActivityResponse = Message<"modl.v1.PlayerActivityResponse"> & {
@@ -353,7 +287,7 @@ export type PlayerActivityResponse = Message<"modl.v1.PlayerActivityResponse"> &
  * Use `create(PlayerActivityResponseSchema)` to create a new message.
  */
 export const PlayerActivityResponseSchema: GenMessage<PlayerActivityResponse> = /*@__PURE__*/
-  messageDesc(file_modl_v1_analytics, 3);
+  messageDesc(file_modl_v1_analytics, 2);
 
 /**
  * @generated from message modl.v1.PlayerActivityResponse.DailyCount
@@ -375,7 +309,7 @@ export type PlayerActivityResponse_DailyCount = Message<"modl.v1.PlayerActivityR
  * Use `create(PlayerActivityResponse_DailyCountSchema)` to create a new message.
  */
 export const PlayerActivityResponse_DailyCountSchema: GenMessage<PlayerActivityResponse_DailyCount> = /*@__PURE__*/
-  messageDesc(file_modl_v1_analytics, 3, 0);
+  messageDesc(file_modl_v1_analytics, 2, 0);
 
 /**
  * @generated from message modl.v1.PlayerActivityResponse.CountryCount
@@ -397,17 +331,12 @@ export type PlayerActivityResponse_CountryCount = Message<"modl.v1.PlayerActivit
  * Use `create(PlayerActivityResponse_CountryCountSchema)` to create a new message.
  */
 export const PlayerActivityResponse_CountryCountSchema: GenMessage<PlayerActivityResponse_CountryCount> = /*@__PURE__*/
-  messageDesc(file_modl_v1_analytics, 3, 1);
+  messageDesc(file_modl_v1_analytics, 2, 1);
 
 /**
  * @generated from message modl.v1.PlayerActivityResponse.SuspiciousActivity
  */
 export type PlayerActivityResponse_SuspiciousActivity = Message<"modl.v1.PlayerActivityResponse.SuspiciousActivity"> & {
-  /**
-   * @generated from field: int32 proxy_count = 1;
-   */
-  proxyCount: number;
-
   /**
    * @generated from field: int32 hosting_count = 2;
    */
@@ -434,7 +363,7 @@ export type PlayerActivityResponse_SuspiciousActivity = Message<"modl.v1.PlayerA
  * Use `create(PlayerActivityResponse_SuspiciousActivitySchema)` to create a new message.
  */
 export const PlayerActivityResponse_SuspiciousActivitySchema: GenMessage<PlayerActivityResponse_SuspiciousActivity> = /*@__PURE__*/
-  messageDesc(file_modl_v1_analytics, 3, 2);
+  messageDesc(file_modl_v1_analytics, 2, 2);
 
 /**
  * @generated from enum modl.v1.PunishmentIssuerKind

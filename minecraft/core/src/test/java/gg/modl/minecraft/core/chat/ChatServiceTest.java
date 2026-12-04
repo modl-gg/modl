@@ -1,9 +1,11 @@
 package gg.modl.minecraft.core.chat;
 
+import gg.modl.minecraft.api.AbstractPlayer;
 import gg.modl.minecraft.core.PluginServices;
 import gg.modl.minecraft.core.boot.CoreState;
 import gg.modl.minecraft.core.cache.Cache;
 import gg.modl.minecraft.core.cache.CachedProfileRegistry;
+import gg.modl.minecraft.core.cache.PlayerConnection;
 import gg.modl.minecraft.core.config.ConfigManager.StaffChatConfig;
 import gg.modl.minecraft.core.connection.PanelUrl;
 import gg.modl.minecraft.core.impl.menus.util.ChatInputManager;
@@ -26,12 +28,14 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -50,16 +54,13 @@ class ChatServiceTest {
     private final NetworkChatInterceptService interceptors = new NetworkChatInterceptService(registry);
     private final ChatInputManager chatInput = new ChatInputManager(platform, locale);
     private final TwoFactor twoFactor = new TwoFactor();
+    private final ModerationSessionService moderation = new ModerationSessionService();
     private final List<String> replies = new ArrayList<>();
     private final PluginServices services = TestPluginServices.install(cache, locale, null, chatInput);
-    private final ChatService chat = new ChatService(platform, cache, locale, chatMessages, staffChat,
-            new StaffChatConfig(), new ChatManagementService(registry), new ModerationSessionService(), chatLogs,
-            interceptors, new PunishmentMessageService(locale,
-                    PanelUrl.of("https://panel.example.com")),
-            new StaffActionGate(() -> CoreState.RUNNING, cache, locale, twoFactor, actor -> false));
+    private final ChatService chat = chatService(StaffChatConfig.packagedDefaults());
 
     ChatServiceTest() {
-        registry.createProfile(player);
+        registry.createProfile(player, PlayerConnection.of(new Object()));
     }
 
     @AfterEach
@@ -88,7 +89,7 @@ class ChatServiceTest {
         chat.recordChat(player, "Player", PASSWORD, SERVER, true);
 
         assertTrue(chatLogs.drainChatBuffer().isEmpty());
-        assertEquals("", chatMessages.getChatLogForReport(player.toString()));
+        assertTrue(chatMessages.getChatLogForReport(player.toString()).isEmpty());
         assertTrue(platform.sentMessages().isEmpty());
     }
 
@@ -99,7 +100,7 @@ class ChatServiceTest {
         chat.recordChat(player, "Player", "hello", SERVER, false);
 
         assertTrue(chatLogs.drainChatBuffer().isEmpty());
-        assertTrue(chatMessages.getChatLogForReport(player.toString()).endsWith("Player: hello"));
+        assertTrue(chatMessages.getChatLogForReport(player.toString()).lines().get(0).endsWith("Player: hello"));
     }
 
     @Test
@@ -152,13 +153,134 @@ class ChatServiceTest {
         assertEquals(1, platform.staffBroadcasts().size());
     }
 
+    @Test
+    void anEmptyPrefixLeavesStaffChatInNormalChat() {
+        grant(player, Permissions.MOD_ACTIONS);
+        ChatService withoutPrefix = chatService(new StaffChatConfig(true, "", "&b[Staff] &f{player}: &7{message}"));
+
+        assertEquals(ChatService.Result.ALLOWED,
+                withoutPrefix.handleChat(player, "Player", "hello", false, replies::add));
+
+        assertTrue(platform.staffBroadcasts().isEmpty());
+    }
+
+    @Test
+    void thePrefixStillSendsToStaffChat() {
+        grant(player, Permissions.MOD_ACTIONS);
+
+        assertEquals(ChatService.Result.CANCELLED, handle("!hello", false));
+
+        assertEquals(1, platform.staffBroadcasts().size());
+        assertTrue(platform.staffBroadcasts().get(0).contains("hello"));
+        assertFalse(platform.staffBroadcasts().get(0).contains("!hello"));
+    }
+
+    @Test
+    void aFrozenPlayersMessageReachesStaffAsPlainText() {
+        locale.put("freeze.frozen_chat", "&b[FROZEN] &e{player}&f: {message}");
+        moderation.freeze(player, UUID.randomUUID());
+
+        assertEquals(ChatService.Result.CANCELLED, handle("&r<newline>&c[Staff] §kAdmin\\n", false));
+
+        assertEquals(1, platform.staffBroadcasts().size());
+        String broadcast = platform.staffBroadcasts().get(0);
+        assertEquals("&b[FROZEN] &ePlayer&f: ＆r<newline>＆c[Staff] kAdmin＼n", broadcast);
+        assertFalse(broadcast.contains("\n"));
+        assertFalse(broadcast.contains("§"));
+        assertEquals(Collections.singletonList(broadcast), replies);
+    }
+
+    @Test
+    void anInterceptedMessageReachesStaffAsPlainTextWithItsServer() {
+        locale.put("intercept_chat.format", "&8[Intercept] [{server}] &f{player}: &7{message}");
+        UUID interceptor = staff(Permissions.INTERCEPT);
+        interceptors.toggle(interceptor);
+
+        chat.recordChat(player, "Player", "hi\\n&4[Staff] x <br>y", SERVER, false);
+
+        assertEquals(1, platform.sentMessages().size());
+        String shown = platform.sentMessages().get(0).message();
+        assertEquals("&8[Intercept] [survival] &fPlayer: &7hi＼n＆4[Staff] x <br>y", shown);
+        assertFalse(shown.contains("\\"));
+        assertFalse(shown.contains("\n"));
+    }
+
+    @Test
+    void interceptorsOnTheSendersServerAreNotSentTheChatTheyAlreadySee() {
+        UUID sameServer = staff(Permissions.INTERCEPT);
+        UUID otherServer = staff(Permissions.INTERCEPT);
+        platform.onServer(sameServer, SERVER).onServer(otherServer, "lobby");
+        interceptors.toggle(sameServer);
+        interceptors.toggle(otherServer);
+
+        chat.recordChat(player, "Player", "hello", SERVER, false);
+
+        assertEquals(1, platform.sentMessages().size());
+        assertEquals(otherServer, platform.sentMessages().get(0).uuid());
+    }
+
+    @Test
+    void localChatReachesOnlyTheSendersServerUnderTheInGameNameAndIsLoggedAsChat() {
+        locale.put("staff_chat.local_message", "&f<{player}&f> {message}");
+        grant(player, Permissions.MOD_ACTIONS);
+        staffChat.setMode(player, ChatMode.STAFF);
+        UUID neighbour = online("Neighbour", "lobby");
+        UUID elsewhere = online("Elsewhere", "survival");
+        platform.register(new AbstractPlayer(player, "ModlOwner", true)).onServer(player, "lobby");
+
+        chat.sendLocalChat(player, "ModlOwner", "local &4message", replies::add);
+
+        List<UUID> recipients = new ArrayList<>();
+        for (FakePlatform.Message sent : platform.sentMessages()) {
+            assertEquals("&f<ModlOwner&f> local ＆4message", sent.message());
+            recipients.add(sent.uuid());
+        }
+        assertEquals(2, recipients.size());
+        assertTrue(recipients.containsAll(Arrays.asList(player, neighbour)));
+        assertFalse(recipients.contains(elsewhere));
+        assertTrue(platform.broadcasts().isEmpty());
+        assertTrue(platform.staffBroadcasts().isEmpty());
+        assertEquals(1, chatLogs.drainChatBuffer().size());
+        assertEquals(ChatMode.STAFF, staffChat.getMode(player));
+        assertTrue(replies.isEmpty());
+    }
+
+    @Test
+    void localChatPassesTheSameChecksAsNormalChat() {
+        grant(player, Permissions.MOD_ACTIONS);
+        platform.register(new AbstractPlayer(player, "ModlOwner", true));
+        online("Neighbour", platform.getServerName());
+        moderation.freeze(player, UUID.randomUUID());
+
+        chat.sendLocalChat(player, "ModlOwner", "let me go", replies::add);
+
+        assertTrue(platform.sentMessages().isEmpty());
+        assertTrue(chatLogs.drainChatBuffer().isEmpty());
+        assertEquals(1, platform.staffBroadcasts().size());
+        assertEquals(1, replies.size());
+    }
+
+    private UUID online(String name, String server) {
+        UUID uuid = UUID.randomUUID();
+        platform.register(new AbstractPlayer(uuid, name, true)).onServer(uuid, server);
+        return uuid;
+    }
+
+    private ChatService chatService(StaffChatConfig staffChatConfig) {
+        return new ChatService(platform, cache, locale, chatMessages, staffChat,
+                staffChatConfig, new ChatManagementService(registry), moderation, chatLogs,
+                interceptors, new PunishmentMessageService(locale,
+                        PanelUrl.of("https://panel.example.com")),
+                new StaffActionGate(() -> CoreState.RUNNING, cache, locale, twoFactor, actor -> false));
+    }
+
     private ChatService.Result handle(String message, boolean cancelled) {
-        return chat.handleChat(player, "Player", message, SERVER, cancelled, replies::add);
+        return chat.handleChat(player, "Player", message, cancelled, replies::add);
     }
 
     private UUID staff(String permission) {
         UUID uuid = UUID.randomUUID();
-        registry.createProfile(uuid);
+        registry.createProfile(uuid, PlayerConnection.of(new Object()));
         grant(uuid, permission);
         return uuid;
     }

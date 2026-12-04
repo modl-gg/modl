@@ -165,4 +165,19 @@ public interface PanelCreatePunishmentRequestOrBuilder extends
    * @return The duration.
    */
   long getDuration();
+
+  /**
+   * <code>optional .modl.v1.PanelReportReply report_reply = 12 [json_name = "reportReply"];</code>
+   * @return Whether the reportReply field is set.
+   */
+  boolean hasReportReply();
+  /**
+   * <code>optional .modl.v1.PanelReportReply report_reply = 12 [json_name = "reportReply"];</code>
+   * @return The reportReply.
+   */
+  gg.modl.proto.modl.v1.PanelReportReply getReportReply();
+  /**
+   * <code>optional .modl.v1.PanelReportReply report_reply = 12 [json_name = "reportReply"];</code>
+   */
+  gg.modl.proto.modl.v1.PanelReportReplyOrBuilder getReportReplyOrBuilder();
 }

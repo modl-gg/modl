@@ -21,17 +21,20 @@ public class Menus {
         return menuMap.put(uuid, menu);
     }
 
-    /**
-     * Removes the menu from the map
-     *
-     * @return return = null -> Nothing was removed
-     */
     public DisplayedMenu remove(UUID uuid) {
         final DisplayedMenu remove = menuMap.remove(uuid);
         if (remove != null) {
             remove.value().handleClose();
         }
         return remove;
+    }
+
+    public boolean remove(UUID uuid, DisplayedMenu menu) {
+        boolean removed = menuMap.remove(uuid, menu);
+        if (removed) {
+            menu.value().handleClose();
+        }
+        return removed;
     }
 
     public Collection<DisplayedMenu> all() {

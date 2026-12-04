@@ -16,7 +16,15 @@ import java.lang.reflect.Type;
 @ControllerAdvice
 public class ProtoValidationAdvice extends RequestBodyAdviceAdapter {
 
-    private final Validator validator = ValidatorFactory.newBuilder().build();
+    private final Validator validator;
+
+    public ProtoValidationAdvice() {
+        this(ValidatorFactory.newBuilder().build());
+    }
+
+    ProtoValidationAdvice(Validator validator) {
+        this.validator = validator;
+    }
 
     @Override
     public boolean supports(MethodParameter methodParameter, Type targetType,
@@ -34,7 +42,8 @@ public class ProtoValidationAdvice extends RequestBodyAdviceAdapter {
                     throw new ProtoValidationException(result);
                 }
             } catch (ValidationException e) {
-                throw new IllegalArgumentException("Proto validation failed: " + e.getMessage(), e);
+                throw new IllegalStateException(
+                    "Proto validation could not run for " + protoMessage.getDescriptorForType().getFullName(), e);
             }
         }
         return body;

@@ -4,12 +4,15 @@ import gg.modl.backend.settings.data.WebhookSettings;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.MatchResult;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 record DiscordEmbed(DiscordEmbedLimits.Embed content, int color) {
     static final int DEFAULT_COLOR = 3447003;
+    private static final int MAX_COLOR = 0xFFFFFF;
     private static final int HEX_RADIX = 16;
-    private static final String VARIABLE_START = "{{";
-    private static final String VARIABLE_END = "}}";
+    private static final Pattern VARIABLE = Pattern.compile("\\{\\{(\\w+)\\}\\}");
 
     static DiscordEmbed fromTemplate(WebhookSettings.EmbedTemplate template, Map<String, String> variables, int budget) {
         List<DiscordEmbedLimits.Field> fields = template.getFields() == null ? List.of() : template.getFields().stream()
@@ -52,12 +55,16 @@ record DiscordEmbed(DiscordEmbedLimits.Embed content, int color) {
         if (text == null) {
             return "";
         }
-        String result = text;
-        for (Map.Entry<String, String> variable : variables.entrySet()) {
-            result = result.replace(VARIABLE_START + variable.getKey() + VARIABLE_END,
-                variable.getValue() != null ? variable.getValue() : "");
+        return VARIABLE.matcher(text).replaceAll(match -> Matcher.quoteReplacement(valueOf(match, variables)));
+    }
+
+    private static String valueOf(MatchResult match, Map<String, String> variables) {
+        String key = match.group(1);
+        if (!variables.containsKey(key)) {
+            return match.group();
         }
-        return result;
+        String value = variables.get(key);
+        return value != null ? value : "";
     }
 
     private static int colorOf(String hexColor) {
@@ -65,7 +72,8 @@ record DiscordEmbed(DiscordEmbedLimits.Embed content, int color) {
             return DEFAULT_COLOR;
         }
         try {
-            return Integer.parseInt(hexColor.startsWith("#") ? hexColor.substring(1) : hexColor, HEX_RADIX);
+            int color = Integer.parseInt(hexColor.startsWith("#") ? hexColor.substring(1) : hexColor, HEX_RADIX);
+            return color >= 0 && color <= MAX_COLOR ? color : DEFAULT_COLOR;
         } catch (NumberFormatException notHex) {
             return DEFAULT_COLOR;
         }

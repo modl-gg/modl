@@ -10,7 +10,7 @@ import java.util.concurrent.ThreadPoolExecutor;
 import java.util.function.LongSupplier;
 
 final class RequestLane {
-    private final CircuitBreaker breaker = new CircuitBreaker();
+    private final CircuitBreaker breaker;
     private final ThreadPoolExecutor executor;
     private final BusyRetry busyRetry;
     private final @Nullable Duration budget;
@@ -21,6 +21,7 @@ final class RequestLane {
         this.busyRetry = busyRetry;
         this.budget = budget;
         this.nanoClock = nanoClock;
+        this.breaker = CircuitBreaker.standard(nanoClock);
         this.executor = BoundedLookupExecutor.newDaemonPool(threadNamePrefix, threads, threads, queueCapacity, true);
     }
 

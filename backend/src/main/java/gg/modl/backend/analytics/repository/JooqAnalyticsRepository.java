@@ -1,13 +1,11 @@
 package gg.modl.backend.analytics.repository;
 
-import static gg.modl.backend.database.jooq.Tables.AUDIT_LOGS;
 import static gg.modl.backend.database.jooq.Tables.IP_LOOKUPS;
 import static gg.modl.backend.database.jooq.Tables.PLAYERS;
 import static gg.modl.backend.database.jooq.Tables.PLAYER_IPS;
 import static gg.modl.backend.database.jooq.Tables.PUNISHMENTS;
 import static gg.modl.backend.database.jooq.Tables.TICKETS;
 
-import gg.modl.backend.database.Sequencer;
 import gg.modl.backend.database.UnitOfWork;
 import gg.modl.backend.iplookup.model.VpnStatus;
 import gg.modl.backend.iplookup.repository.AddressVpnStatus;
@@ -50,11 +48,11 @@ public class JooqAnalyticsRepository implements AnalyticsRepository {
 
     @Override
     public List<CategoryResolution> averageResolutionByCategory(Instant startDate) {
-        Field<Long> resolution = TICKETS.UPDATED_AT.coerce(Long.class).minus(TICKETS.CREATED_AT.coerce(Long.class));
+        Field<Long> resolution = TICKETS.CLOSED_AT.coerce(Long.class).minus(TICKETS.CREATED_AT.coerce(Long.class));
         return unitOfWork.report(() -> dsl.select(TICKETS.TYPE, DSL.avg(resolution), DSL.count())
             .from(TICKETS)
             .where(TICKETS.STATUS.eq(TicketStatus.CLOSED.getId()))
-            .and(TICKETS.UPDATED_AT.ge(startDate))
+            .and(TICKETS.CLOSED_AT.ge(startDate))
             .groupBy(TICKETS.TYPE)
             .orderBy(TICKETS.TYPE)
             .fetch(row -> new CategoryResolution(row.value1(), row.value2().doubleValue(), row.value3())));
@@ -66,16 +64,6 @@ public class JooqAnalyticsRepository implements AnalyticsRepository {
         return unitOfWork.report(() -> new PunishmentBreakdown(
             GroupedCounts.byKey(dsl, PUNISHMENTS, PUNISHMENTS.TYPE_ORDINAL, issued),
             GroupedCounts.byDay(dsl, PUNISHMENTS, PUNISHMENTS.ISSUED_AT, issued)));
-    }
-
-    @Override
-    public Map<String, Long> countAuditLogsByLevel(Instant startDate) {
-        return unitOfWork.report(() -> GroupedCounts.byKey(dsl, AUDIT_LOGS, AUDIT_LOGS.LEVEL, loggedSince(startDate)));
-    }
-
-    @Override
-    public List<TimeBucketCount> countAuditLogsByHour(Instant since) {
-        return unitOfWork.report(() -> GroupedCounts.byHour(dsl, AUDIT_LOGS, AUDIT_LOGS.CREATED_AT, loggedSince(since)));
     }
 
     @Override
@@ -124,9 +112,5 @@ public class JooqAnalyticsRepository implements AnalyticsRepository {
 
     private static Condition submittedSince(Instant startDate) {
         return TICKETS.STATUS.ne(TicketStatus.UNFINISHED.getId()).and(TICKETS.CREATED_AT.ge(startDate));
-    }
-
-    private static Condition loggedSince(Instant startDate) {
-        return AUDIT_LOGS.ID.ge(Sequencer.floorAt(startDate)).and(AUDIT_LOGS.CREATED_AT.ge(startDate));
     }
 }

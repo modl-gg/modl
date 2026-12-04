@@ -153,19 +153,31 @@ public class PermissionService {
     }
 
     public List<Permission> getAllPermissions(Server server) {
+        return allPermissions(getPunishmentPermissions(server));
+    }
+
+    private static List<Permission> allPermissions(List<Permission> punishmentPermissions) {
         List<Permission> all = new ArrayList<>(BASE_PERMISSIONS);
-        all.addAll(getPunishmentPermissions(server));
+        all.addAll(punishmentPermissions);
         return all;
     }
 
     public List<Permission> getGrantablePermissions(Server server) {
-        return getAllPermissions(server).stream()
-            .filter(permission -> !permission.superAdminOnly())
-            .toList();
+        return grantable(getAllPermissions(server));
     }
 
     public List<String> getGrantablePermissionIds(Server server) {
         return getGrantablePermissions(server).stream().map(Permission::id).toList();
+    }
+
+    public static List<String> grantablePermissionIds(List<PunishmentType> punishmentTypes) {
+        return grantable(allPermissions(punishmentPermissions(punishmentTypes))).stream().map(Permission::id).toList();
+    }
+
+    private static List<Permission> grantable(List<Permission> permissions) {
+        return permissions.stream()
+            .filter(permission -> !permission.superAdminOnly())
+            .toList();
     }
 
     public static boolean isSuperAdminOnly(String permissionId) {
@@ -176,16 +188,11 @@ public class PermissionService {
         return SUPER_ADMIN_ONLY_PERMISSION_IDS;
     }
 
-    public static List<String> grantedPermissionIds(StaffRole role) {
-        List<String> permissions = role.getPermissions();
-        if (permissions == null) {
-            return List.of();
-        }
-        return permissions.stream().filter(permissionId -> !isSuperAdminOnly(permissionId)).toList();
+    public List<Permission> getPunishmentPermissions(Server server) {
+        return punishmentPermissions(punishmentTypeService.getPunishmentTypes(server));
     }
 
-    public List<Permission> getPunishmentPermissions(Server server) {
-        List<PunishmentType> punishmentTypes = punishmentTypeService.getPunishmentTypes(server);
+    public static List<Permission> punishmentPermissions(List<PunishmentType> punishmentTypes) {
         List<Permission> permissions = new ArrayList<>();
 
         punishmentTypes.forEach(type -> {

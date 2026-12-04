@@ -5,6 +5,7 @@ import gg.modl.backend.database.UnitOfWork;
 import gg.modl.backend.infrastructure.exception.ConflictException;
 import gg.modl.backend.infrastructure.exception.ResourceNotFoundException;
 import gg.modl.backend.infrastructure.exception.ValidationException;
+import gg.modl.backend.instance.repository.InstanceRepository;
 import gg.modl.backend.log.service.PanelActionAuditor;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.serverkey.ServerKey;
@@ -25,15 +26,18 @@ public class ServerKeyService {
     static final Pattern NAME = Pattern.compile("[A-Za-z0-9_.-]{1,64}");
 
     private final ServerKeyRepository repository;
+    private final InstanceRepository instance;
     private final ServerKeySecrets secrets;
     private final UnitOfWork unitOfWork;
     private final ApplicationEventPublisher events;
     private final PanelActionAuditor auditor;
     private final Clock clock;
 
-    public ServerKeyService(ServerKeyRepository repository, ServerKeySecrets secrets, UnitOfWork unitOfWork,
-                            ApplicationEventPublisher events, PanelActionAuditor auditor, Clock clock) {
+    public ServerKeyService(ServerKeyRepository repository, InstanceRepository instance, ServerKeySecrets secrets,
+                            UnitOfWork unitOfWork, ApplicationEventPublisher events, PanelActionAuditor auditor,
+                            Clock clock) {
         this.repository = repository;
+        this.instance = instance;
         this.secrets = secrets;
         this.unitOfWork = unitOfWork;
         this.events = events;
@@ -52,16 +56,15 @@ public class ServerKeyService {
         ServerKey key = new ServerKey(EntityIds.next(), name, scope, scope.isMemberOnly() && allowProxyCommands,
             issued.hash(), issued.hint(), actorEmail, clock.instant(), null);
         unitOfWork.write(() -> {
+            instance.lockForUpdate();
             if (repository.count() >= LIMIT) {
                 throw new ConflictException("A modl instance can have at most " + LIMIT + " server keys", ServerKeyErrors.LIMIT);
             }
             if (repository.existsByName(name) || !repository.insertIfAbsent(key)) {
                 throw new ConflictException("A server key named " + name + " already exists", ServerKeyErrors.NAME_TAKEN);
             }
-            unitOfWork.afterCommit(() -> {
-                events.publishEvent(new ServerKeyChangedEvent(key));
-                auditor.recordStaffAction(server, actorEmail, "Created server key " + name + " (" + describe(key) + ")");
-            });
+            auditor.recordStaffAction(server, actorEmail, "Created server key " + name + " (" + describe(key) + ")");
+            unitOfWork.afterCommit(() -> events.publishEvent(new ServerKeyChangedEvent(key)));
         });
         return new CreatedServerKey(key, issued.secret());
     }
@@ -77,11 +80,9 @@ public class ServerKeyService {
             }
             repository.setAllowProxyCommands(id, allow);
             ServerKey changed = current.withAllowProxyCommands(allow);
-            unitOfWork.afterCommit(() -> {
-                events.publishEvent(new ServerKeyChangedEvent(changed));
-                auditor.recordStaffAction(server, actorEmail, (allow ? "Allowed" : "Disallowed")
-                    + " /proxycmd for server key " + changed.name());
-            });
+            auditor.recordStaffAction(server, actorEmail, (allow ? "Allowed" : "Disallowed")
+                + " /proxycmd for server key " + changed.name());
+            unitOfWork.afterCommit(() -> events.publishEvent(new ServerKeyChangedEvent(changed)));
             return changed;
         });
         return updated;
@@ -91,10 +92,8 @@ public class ServerKeyService {
         unitOfWork.write(() -> {
             ServerKey revoked = repository.findById(id).orElseThrow(ServerKeyService::notFound);
             repository.delete(id);
-            unitOfWork.afterCommit(() -> {
-                events.publishEvent(new ServerKeyRevokedEvent(revoked));
-                auditor.recordStaffAction(server, actorEmail, "Revoked server key " + revoked.name());
-            });
+            auditor.recordStaffAction(server, actorEmail, "Revoked server key " + revoked.name());
+            unitOfWork.afterCommit(() -> events.publishEvent(new ServerKeyRevokedEvent(revoked)));
         });
     }
 

@@ -17,12 +17,12 @@ public interface UpdatePublicCustomCssRequestOrBuilder extends
   long getExpectedVersion();
 
   /**
-   * <code>string css = 2 [json_name = "css", (.buf.validate.field) = { ... }</code>
+   * <code>string css = 2 [json_name = "css"];</code>
    * @return The css.
    */
   java.lang.String getCss();
   /**
-   * <code>string css = 2 [json_name = "css", (.buf.validate.field) = { ... }</code>
+   * <code>string css = 2 [json_name = "css"];</code>
    * @return The bytes for css.
    */
   com.google.protobuf.ByteString

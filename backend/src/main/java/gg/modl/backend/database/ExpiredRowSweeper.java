@@ -3,9 +3,12 @@ package gg.modl.backend.database;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
+import java.util.stream.Stream;
 import lombok.extern.slf4j.Slf4j;
+import org.jooq.Condition;
 import org.jooq.DSLContext;
 import org.jooq.Field;
+import org.jooq.OrderField;
 import org.jooq.Record;
 import org.jooq.RowN;
 import org.jooq.impl.DSL;
@@ -39,39 +42,44 @@ public final class ExpiredRowSweeper {
     }
 
     private long sweep(ExpiringRows rows, Instant now) {
-        if (!hasExpired(rows, now)) {
+        Condition expired = rows.expiredAt(now);
+        if (!hasExpired(rows, expired)) {
             return 0;
         }
         long deleted = 0;
         int batch;
         do {
-            batch = unitOfWork.write(() -> deleteBatch(rows, now));
+            batch = unitOfWork.write(() -> deleteBatch(rows, expired));
             deleted += batch;
         } while (batch == BATCH_SIZE);
         return deleted;
     }
 
-    private boolean hasExpired(ExpiringRows rows, Instant now) {
-        return unitOfWork.read(() -> dsl.fetchExists(rows.table(), rows.expiresAt().lt(now)));
+    private boolean hasExpired(ExpiringRows rows, Condition expired) {
+        return unitOfWork.read(() -> dsl.fetchExists(rows.table(), expired));
     }
 
-    private int deleteBatch(ExpiringRows rows, Instant now) {
+    private int deleteBatch(ExpiringRows rows, Condition expired) {
         List<Field<?>> key = rows.key();
-        List<RowN> expired = dsl.select(key)
+        List<RowN> keys = dsl.select(key)
             .from(rows.table())
-            .where(rows.expiresAt().lt(now))
-            .orderBy(rows.expiresAt())
+            .where(expired)
+            .orderBy(oldestFirst(rows.timestamp(), key))
             .limit(BATCH_SIZE)
             .fetch()
             .map(ExpiredRowSweeper::keyRow);
-        if (expired.isEmpty()) {
+        if (keys.isEmpty()) {
             return 0;
         }
         dsl.deleteFrom(rows.table())
-            .where(DSL.row(key).in(expired))
-            .and(rows.expiresAt().lt(now))
+            .where(DSL.row(key).in(keys))
+            .and(expired)
             .execute();
-        return expired.size();
+        return keys.size();
+    }
+
+    private static List<OrderField<?>> oldestFirst(Field<Instant> timestamp, List<Field<?>> key) {
+        return Stream.<OrderField<?>>concat(Stream.of(timestamp), key.stream()).toList();
     }
 
     private static RowN keyRow(Record key) {

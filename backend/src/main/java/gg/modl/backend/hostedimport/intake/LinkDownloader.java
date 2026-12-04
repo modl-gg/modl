@@ -20,6 +20,8 @@ import org.jspecify.annotations.Nullable;
 @Slf4j
 public final class LinkDownloader {
     private static final int MAX_ATTEMPTS = 5;
+    private static final Duration FIRST_RETRY_DELAY = Duration.ofSeconds(2);
+    private static final Duration MAX_RETRY_DELAY = Duration.ofSeconds(60);
     private static final long CHUNK = 8L * 1024 * 1024;
     private static final Duration STALL = Duration.ofSeconds(60);
     private static final int OK = 200;
@@ -29,10 +31,12 @@ public final class LinkDownloader {
 
     private final ArchiveTransport transport;
     private final ImportArchiveFiles files;
+    private final RetryPause retryPause;
 
-    public LinkDownloader(ArchiveTransport transport, ImportArchiveFiles files) {
+    public LinkDownloader(ArchiveTransport transport, ImportArchiveFiles files, RetryPause retryPause) {
         this.transport = transport;
         this.files = files;
+        this.retryPause = retryPause;
     }
 
     public long download(String importId, URI link, BooleanSupplier stopRequested, TransferProgress progress) {
@@ -40,38 +44,49 @@ public final class LinkDownloader {
         long received = 0;
         long total = -1;
         String etag = null;
+        int attemptsWithoutProgress = 0;
         ScheduledExecutorService watchdog = Executors.newSingleThreadScheduledExecutor(runnable -> {
             Thread thread = new Thread(runnable, "modl-hosted-import-watchdog");
             thread.setDaemon(true);
             return thread;
         });
         try {
-            for (int attempt = 1; ; attempt++) {
+            while (true) {
+                long receivedBefore = received;
+                @Nullable Exception failure = null;
                 try {
                     ArchiveTransport.Response response = transport.get(link, received, etag);
-                    total = acceptedTotal(response, received, total);
-                    if (files.shortfall(total - received) > 0) {
+                    try {
+                        total = acceptedTotal(response, received, total);
+                        if (files.shortfall(total - received) > 0) {
+                            throw new ImportFailure(ImportReason.DISK_SPACE);
+                        }
+                        if (etag == null) {
+                            etag = response.etag().orElse(null);
+                        }
+                        Attempt attempt = copy(importId, response.body(), received, total, watchdog, stopRequested, progress);
+                        received = attempt.received();
+                        failure = attempt.failure();
+                        if (received == total) {
+                            return total;
+                        }
+                    } finally {
                         close(response.body());
-                        throw new ImportFailure(ImportReason.DISK_SPACE);
-                    }
-                    if (etag == null) {
-                        etag = response.etag().orElse(null);
-                    }
-                    received = copy(importId, response.body(), received, total, watchdog, stopRequested, progress);
-                    if (received == total) {
-                        return total;
                     }
                 } catch (IOException | UncheckedIOException e) {
-                    if (stopRequested.getAsBoolean()) {
-                        throw new ImportFailure(ImportReason.CANCELLED, e);
-                    }
-                    if (attempt >= MAX_ATTEMPTS) {
-                        throw new ImportFailure(ImportReason.LINK_UNREACHABLE, e);
-                    }
-                    log.debug("Retrying the archive download after a transfer error");
+                    failure = e;
                 }
-                if (attempt >= MAX_ATTEMPTS) {
-                    throw new ImportFailure(ImportReason.LINK_UNREACHABLE);
+                if (stopRequested.getAsBoolean()) {
+                    throw failed(ImportReason.CANCELLED, failure);
+                }
+                attemptsWithoutProgress = received > receivedBefore ? 0 : attemptsWithoutProgress + 1;
+                if (attemptsWithoutProgress >= MAX_ATTEMPTS) {
+                    throw failed(ImportReason.LINK_UNREACHABLE, failure);
+                }
+                log.debug("Retrying the archive download after an incomplete transfer");
+                retryPause.pause(retryDelay(attemptsWithoutProgress), stopRequested);
+                if (stopRequested.getAsBoolean()) {
+                    throw new ImportFailure(ImportReason.CANCELLED);
                 }
             }
         } catch (InterruptedException e) {
@@ -82,31 +97,37 @@ public final class LinkDownloader {
         }
     }
 
-    private static long acceptedTotal(ArchiveTransport.Response response, long received, long knownTotal) throws IOException {
+    private static ImportFailure failed(ImportReason reason, @Nullable Exception cause) {
+        return cause == null ? new ImportFailure(reason) : new ImportFailure(reason, cause);
+    }
+
+    private static Duration retryDelay(int attemptsWithoutProgress) {
+        int doublings = Math.min(Math.max(attemptsWithoutProgress - 1, 0), 30);
+        Duration delay = FIRST_RETRY_DELAY.multipliedBy(1L << doublings);
+        return delay.compareTo(MAX_RETRY_DELAY) > 0 ? MAX_RETRY_DELAY : delay;
+    }
+
+    private static long acceptedTotal(ArchiveTransport.Response response, long received, long knownTotal) {
         int status = response.status();
         if (status >= 300 && status < 400) {
-            close(response.body());
             throw new ImportFailure(ImportReason.LINK_REDIRECTED);
         }
         if (status == FORBIDDEN || status == NOT_FOUND) {
-            close(response.body());
             throw new ImportFailure(ImportReason.LINK_EXPIRED);
         }
         boolean expected = received == 0 ? status == OK : status == PARTIAL;
         if (!expected || response.contentLength().isEmpty()) {
-            close(response.body());
             throw new ImportFailure(ImportReason.LINK_BAD_RESPONSE);
         }
         long total = received + response.contentLength().getAsLong();
         if (total <= 0 || total > ArchiveLimits.MAX_ARCHIVE_BYTES || (knownTotal >= 0 && total != knownTotal)) {
-            close(response.body());
             throw new ImportFailure(total > ArchiveLimits.MAX_ARCHIVE_BYTES ? ImportReason.ARCHIVE_TOO_LARGE : ImportReason.LINK_BAD_RESPONSE);
         }
         return total;
     }
 
-    private long copy(String importId, InputStream body, long received, long total, ScheduledExecutorService watchdog,
-                      BooleanSupplier stopRequested, TransferProgress progress) throws IOException {
+    private Attempt copy(String importId, InputStream body, long received, long total, ScheduledExecutorService watchdog,
+                         BooleanSupplier stopRequested, TransferProgress progress) {
         AtomicLong lastProgress = new AtomicLong(System.nanoTime());
         ScheduledFuture<?> stall = watchdog.scheduleAtFixedRate(() -> {
             if (stopRequested.getAsBoolean() || System.nanoTime() - lastProgress.get() > STALL.toNanos()) {
@@ -114,7 +135,7 @@ public final class LinkDownloader {
             }
         }, 1, 1, TimeUnit.SECONDS);
         long position = received;
-        try (InputStream stream = body) {
+        try {
             while (position < total) {
                 if (stopRequested.getAsBoolean()) {
                     throw new ImportFailure(ImportReason.CANCELLED);
@@ -123,17 +144,22 @@ public final class LinkDownloader {
                 if (files.shortfall(chunk) > 0) {
                     throw new ImportFailure(ImportReason.DISK_SPACE);
                 }
-                long written = files.append(importId, position, new ProgressStream(stream, lastProgress), chunk);
+                long written = files.append(importId, position, new ProgressStream(body, lastProgress), chunk);
                 if (written == 0) {
                     break;
                 }
                 position += written;
                 progress.received(position, total);
             }
-            return position;
+            return new Attempt(position, null);
+        } catch (UncheckedIOException e) {
+            return new Attempt(position, e);
         } finally {
             stall.cancel(false);
         }
+    }
+
+    private record Attempt(long received, @Nullable Exception failure) {
     }
 
     private static void close(@Nullable InputStream body) {

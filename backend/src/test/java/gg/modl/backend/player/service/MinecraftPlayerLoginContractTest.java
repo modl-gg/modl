@@ -1,6 +1,7 @@
 package gg.modl.backend.player.service;
 
 import static gg.modl.backend.database.jooq.Tables.PLAYER_LINKS;
+import static gg.modl.backend.database.jooq.Tables.PLAYER_NOTES;
 import static gg.modl.backend.database.jooq.Tables.PUNISHMENTS;
 import static gg.modl.backend.player.repository.PlayerFixtures.NOW;
 import static gg.modl.backend.player.repository.PlayerFixtures.uuid;
@@ -12,6 +13,7 @@ import static org.mockito.Mockito.when;
 
 import gg.modl.backend.database.WriteAttemptHook;
 import gg.modl.backend.infrastructure.logging.OperatorNotice;
+import gg.modl.backend.instance.PublicUrls;
 import gg.modl.backend.iplookup.http.IpLookupTransport;
 import gg.modl.backend.iplookup.model.IpFacts;
 import gg.modl.backend.iplookup.model.IpLookup;
@@ -27,6 +29,7 @@ import gg.modl.backend.iplookup.settings.PlayerAddressSettingsStore;
 import gg.modl.backend.log.service.LogService;
 import gg.modl.backend.player.PlayerService;
 import gg.modl.backend.player.data.IPEntry;
+import gg.modl.backend.player.data.PlayerNoteKind;
 import gg.modl.backend.player.data.punishment.Punishment;
 import gg.modl.backend.player.data.punishment.PunishmentModification;
 import gg.modl.backend.player.data.punishment.PunishmentModificationType;
@@ -36,6 +39,8 @@ import gg.modl.backend.player.dto.response.SimplePunishmentView;
 import gg.modl.backend.player.repository.PlayerFixtures;
 import gg.modl.backend.player.repository.PlayerParts;
 import gg.modl.backend.player.repository.PlayerRepositories;
+import gg.modl.backend.realtime.publish.RealtimeEventPublisher;
+import gg.modl.backend.role.service.MinecraftIssuer;
 import gg.modl.backend.role.service.MinecraftIssuerAuthorizer;
 import gg.modl.backend.role.service.PermissionService;
 import gg.modl.backend.role.service.RoleAuthorization;
@@ -55,6 +60,7 @@ import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.jooq.DSLContext;
 import org.jooq.ExecuteContext;
@@ -152,6 +158,30 @@ class MinecraftPlayerLoginContractTest {
             assertThat(second.activePunishments()).extracting(SimplePunishmentView::category).containsExactly("BAN");
             assertThat(database.dsl().fetchCount(PUNISHMENTS, PUNISHMENTS.LINKED_BAN_ID.eq(parentId))).isEqualTo(1);
             assertThat(database.dsl().fetchCount(PLAYER_LINKS)).isEqualTo(2);
+        }
+    }
+
+    @SqlContractTest
+    void aWarningGivenWhileThePlayerIsAwayIsDeliveredAtTheNextLoginUntilAcknowledged(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory, new RetryInjection())) {
+            Login login = login(database);
+            login.as("Steve", HOME);
+
+            login.service().createNote(login.server(), uuid("Steve").toString(), PlayerNoteKind.WARNING, "spam", "Console",
+                MinecraftIssuer.of(null, true));
+            List<Map<String, Object>> delivered = login.as("Steve", HOME).pendingNotifications();
+            List<Map<String, Object>> redelivered = login.as("Steve", HOME).pendingNotifications();
+            login.service().acknowledgeNotifications(login.server(), uuid("Steve").toString(),
+                List.of(String.valueOf(delivered.getFirst().get("id"))), null);
+
+            assertThat(delivered).singleElement().satisfies(notice -> {
+                assertThat(notice.get("type")).isEqualTo(PlayerWarnings.NOTIFICATION_TYPE);
+                assertThat(notice.get("targetPlayerUuid")).isEqualTo(uuid("Steve").toString());
+                assertThat(notice.get("data")).isEqualTo(Map.of(PlayerWarnings.ISSUER, "Console", PlayerWarnings.REASON, "spam"));
+            });
+            assertThat(redelivered).isEqualTo(delivered);
+            assertThat(login.as("Steve", HOME).pendingNotifications()).isEmpty();
+            assertThat(database.dsl().fetchCount(PLAYER_NOTES)).isEqualTo(1);
         }
     }
 
@@ -409,7 +439,13 @@ class MinecraftPlayerLoginContractTest {
                 new IpLookupClients(List.of()), List.of(), mock(OperatorNotice.class), database.clock()),
             mock(AddressForwardingMonitor.class),
             mock(MinecraftIssuerAuthorizer.class),
-            database.clock());
+            database.clock(),
+            new PlayerNotificationLinks(mock(PublicUrls.class)),
+            mock(MinecraftPunishmentViews.class),
+            new PlayerWarnings(repositories.players(), database.unitOfWork(), issuers,
+                mock(RealtimeEventPublisher.class), new SyncProtoFactory(), database.clock()),
+            new PlayerPresence(database.unitOfWork(), repositories.players(), mock(RealtimeEventPublisher.class)));
+        when(issuers.resolve(null, "Console", server)).thenReturn("Console");
         return new Login(service, server);
     }
 

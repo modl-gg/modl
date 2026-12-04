@@ -1,6 +1,7 @@
 package gg.modl.minecraft.core.impl.commands.staff.punishments;
 
 import gg.modl.minecraft.api.SimplePunishment;
+import gg.modl.minecraft.api.http.ApiClientException;
 import gg.modl.minecraft.api.http.request.ActionIssuer;
 import gg.modl.minecraft.api.http.request.PardonPlayerRequest;
 import gg.modl.minecraft.api.http.request.PardonPunishmentRequest;
@@ -12,11 +13,13 @@ import gg.modl.minecraft.core.boot.CoreState;
 import gg.modl.minecraft.core.cache.Cache;
 import gg.modl.minecraft.core.cache.CachedProfile;
 import gg.modl.minecraft.core.cache.CachedProfileRegistry;
+import gg.modl.minecraft.core.cache.PlayerConnection;
 import gg.modl.minecraft.core.staff.action.StaffActionGate;
 import gg.modl.minecraft.core.support.FakeCommandActor;
 import gg.modl.minecraft.core.support.FakeModlHttpClient;
 import gg.modl.minecraft.core.support.FakePlatform;
 import gg.modl.minecraft.core.support.MapLocaleManager;
+import gg.modl.minecraft.core.util.ApiFailures;
 import gg.modl.minecraft.core.util.Permissions;
 import org.junit.jupiter.api.Test;
 import revxrsal.commands.Lamp;
@@ -57,6 +60,22 @@ class PardonCommandTest {
 
         assertEquals(Arrays.asList(TARGET, TARGET, TARGET), playerNames(requests));
         assertEquals(Arrays.asList(null, "ban", "mute"), punishmentTypes(requests));
+    }
+
+    @Test
+    void aTargetThatIsNeitherAnIdNorAPlayerNameIsAnsweredWithoutARequest() {
+        List<PardonPlayerRequest> requests = new ArrayList<>();
+        Cache cache = new Cache(new CachedProfileRegistry());
+        MapLocaleManager localeManager = localeManager().put("command_errors.invalid_player", "Invalid player: {input}");
+        Lamp<CommandActor> lamp = gatedLamp(cache, localeManager);
+        lamp.register(new PardonCommand(TestHttpClients.connected(recording(requests)), new FakePlatform(), cache,
+                localeManager));
+        FakeCommandActor actor = pardoner(cache, UUID.randomUUID(), "staff-1");
+
+        lamp.dispatch(actor, "pardon SomeoneWithA17Chars");
+
+        assertTrue(requests.isEmpty());
+        assertEquals("Invalid player: SomeoneWithA17Chars", actor.lastMessage());
     }
 
     @Test
@@ -123,6 +142,72 @@ class PardonCommandTest {
         assertEquals(ActionIssuer.console(), requests.get(1).getIssuer());
     }
 
+    @Test
+    void pardonMessagesNameThePunishmentTypeInTheServerLocale() {
+        List<PardonPlayerRequest> requests = new ArrayList<>();
+        HttpClientHolder httpClient = TestHttpClients.connected(recording(requests));
+        FakePlatform platform = new FakePlatform();
+        Cache cache = new Cache(new CachedProfileRegistry());
+        MapLocaleManager localeManager = localeManager();
+        Lamp<CommandActor> lamp = gatedLamp(cache, localeManager);
+        lamp.register(new PardonCommand(httpClient, platform, cache, localeManager));
+        lamp.register(new UnbanCommand(httpClient, platform, cache, localeManager));
+        lamp.register(new UnmuteCommand(httpClient, platform, cache, localeManager));
+        FakeCommandActor actor = pardoner(cache, UUID.randomUUID(), "staff-1");
+
+        lamp.dispatch(actor, "pardon " + TARGET);
+        assertEquals("Pardoned 1 Strafe of " + TARGET, actor.lastMessage());
+        lamp.dispatch(actor, "unban " + TARGET);
+        assertEquals("Pardoned 1 Bann of " + TARGET, actor.lastMessage());
+        lamp.dispatch(actor, "unmute " + TARGET);
+        assertEquals("Pardoned 1 Stummschaltung of " + TARGET, actor.lastMessage());
+    }
+
+    @Test
+    void aWrongTypeRefusalIsRecognizedByItsCodeNotItsMessage() {
+        Cache cache = new Cache(new CachedProfileRegistry());
+        MapLocaleManager localeManager = localeManager()
+                .put("pardon.error_wrong_type_ban", "#{id} is not a ban")
+                .put("pardon.error", "Pardon failed: {error}");
+        Lamp<CommandActor> lamp = gatedLamp(cache, localeManager);
+        lamp.register(new UnbanCommand(TestHttpClients.connected(refusing(
+                new ApiClientException(400, "Refused", ApiFailures.PUNISHMENT_TYPE_MISMATCH))),
+                new FakePlatform(), cache, localeManager));
+        FakeCommandActor actor = pardoner(cache, UUID.randomUUID(), "staff-1");
+
+        lamp.dispatch(actor, "unban " + PUNISHMENT_ID);
+
+        assertEquals("#" + PUNISHMENT_ID + " is not a ban", actor.lastMessage());
+    }
+
+    @Test
+    void anotherRefusalMentioningTheTypeIsReportedAsAPlainError() {
+        Cache cache = new Cache(new CachedProfileRegistry());
+        MapLocaleManager localeManager = localeManager()
+                .put("pardon.error_wrong_type_ban", "#{id} is not a ban")
+                .put("pardon.error", "Pardon failed: {error}");
+        Lamp<CommandActor> lamp = gatedLamp(cache, localeManager);
+        lamp.register(new UnbanCommand(TestHttpClients.connected(refusing(
+                new ApiClientException(400, "The punishment type to pardon must be ban or mute", "INVALID_ARGUMENT"))),
+                new FakePlatform(), cache, localeManager));
+        FakeCommandActor actor = pardoner(cache, UUID.randomUUID(), "staff-1");
+
+        lamp.dispatch(actor, "unban " + PUNISHMENT_ID);
+
+        assertEquals("Pardon failed: The punishment type to pardon must be ban or mute", actor.lastMessage());
+    }
+
+    private static FakeModlHttpClient refusing(ApiClientException refusal) {
+        return new FakeModlHttpClient() {
+            @Override
+            public CompletableFuture<PardonResponse> pardonPunishment(PardonPunishmentRequest request) {
+                CompletableFuture<PardonResponse> failed = new CompletableFuture<>();
+                failed.completeExceptionally(refusal);
+                return failed;
+            }
+        };
+    }
+
     private static Lamp<CommandActor> gatedLamp(Cache cache, MapLocaleManager localeManager) {
         CommandAccessPolicy policy = new CommandAccessPolicy(
                 new StaffActionGate(() -> CoreState.RUNNING, cache, localeManager, null, actor -> false));
@@ -138,7 +223,7 @@ class PardonCommandTest {
     }
 
     private static CachedProfile muted(CachedProfileRegistry registry, String punishmentId) {
-        CachedProfile profile = registry.createProfile(UUID.randomUUID());
+        CachedProfile profile = registry.createProfile(UUID.randomUUID(), PlayerConnection.of(new Object()));
         profile.setActiveMute(new SimplePunishment("MUTE", "MUTE", null, "Spam", punishmentId, null, null, null, true, 1, false));
         return profile;
     }
@@ -168,6 +253,10 @@ class PardonCommandTest {
     private static MapLocaleManager localeManager() {
         return new MapLocaleManager()
                 .put("pardon.success_id", "Pardoned #{id}")
-                .put("pardon.success_player", "Pardoned {count} {type} of {player}");
+                .put("pardon.success_player", "Pardoned {count} {type} of {player}")
+                .put("pardon.no_active_punishment", "{player} has no active {type}")
+                .put("punishment_words.type_ban", "Bann")
+                .put("punishment_words.type_mute", "Stummschaltung")
+                .put("punishment_words.type_punishment", "Strafe");
     }
 }

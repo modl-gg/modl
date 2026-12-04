@@ -9,6 +9,7 @@ import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -18,6 +19,7 @@ import gg.modl.backend.infrastructure.exception.ForbiddenException;
 import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.log.repository.AuditLogRepository;
 import gg.modl.backend.player.data.punishment.Punishment;
+import gg.modl.backend.player.data.punishment.PunishmentIssuerKind;
 import gg.modl.backend.player.data.punishment.PunishmentPhase;
 import gg.modl.backend.player.data.punishment.PunishmentModification;
 import gg.modl.backend.player.data.punishment.PunishmentModificationType;
@@ -36,12 +38,14 @@ import gg.modl.backend.server.data.Server;
 import gg.modl.backend.settings.service.PunishmentTypeService;
 import gg.modl.backend.staff.repository.StaffRepository;
 import gg.modl.backend.staff.service.StaffService;
+import gg.modl.backend.support.ImmediateUnitOfWork;
 import gg.modl.backend.support.TestServers;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -121,6 +125,8 @@ class AuditServiceTest {
         assertThat(service.bulkPardonByType(server, List.of(DELETED_TYPE), "cleanup", OWNER)).isEqualTo(page.length);
 
         assertThat(unitOfWork.writes()).isEqualTo(3);
+        verify(punishments, times(3)).findByIds(any());
+        verify(punishments, never()).findById(any());
     }
 
     @Test
@@ -185,6 +191,30 @@ class AuditServiceTest {
     }
 
     @Test
+    void rollingBackAPunishmentOfAnUnknownIssuerRecordsTheIssuerAsUnknown() {
+        PunishmentRecord target = found("NOISSUER", NOW, null);
+        target.punishment().setIssuerKind(PunishmentIssuerKind.UNKNOWN);
+        when(punishments.findById("NOISSUER")).thenReturn(Optional.of(target));
+        when(lifecycle.rollbackPunishment(server, "NOISSUER", OWNER, "mistake")).thenReturn(SUCCESS);
+
+        assertThat(service.rollbackPunishment(server, "NOISSUER", "mistake", OWNER)).isTrue();
+
+        assertThat(loggedEntry().getMetadata()).containsEntry(AuditMetadata.STAFF_USERNAME, "Unknown");
+    }
+
+    @Test
+    void rollingBackAConsolePunishmentRecordsTheConsole() {
+        PunishmentRecord target = found("CONSOLE1", NOW, null);
+        target.punishment().setIssuerKind(PunishmentIssuerKind.CONSOLE);
+        when(punishments.findById("CONSOLE1")).thenReturn(Optional.of(target));
+        when(lifecycle.rollbackPunishment(server, "CONSOLE1", OWNER, "mistake")).thenReturn(SUCCESS);
+
+        assertThat(service.rollbackPunishment(server, "CONSOLE1", "mistake", OWNER)).isTrue();
+
+        assertThat(loggedEntry().getMetadata()).containsEntry(AuditMetadata.STAFF_USERNAME, "Console");
+    }
+
+    @Test
     void rollingBackAnUnknownPunishmentReportsNotFound() {
         when(punishments.findById("MISSING1")).thenReturn(Optional.empty());
 
@@ -199,9 +229,10 @@ class AuditServiceTest {
     }
 
     private void stubFound(PunishmentRecord... records) {
-        for (PunishmentRecord record : records) {
-            when(punishments.findById(record.punishment().getId())).thenReturn(Optional.of(record));
-        }
+        when(punishments.findByIds(any())).thenAnswer(call -> {
+            Collection<String> ids = call.getArgument(0);
+            return Arrays.stream(records).filter(record -> ids.contains(record.punishment().getId())).toList();
+        });
     }
 
     private AuditLog loggedEntry() {

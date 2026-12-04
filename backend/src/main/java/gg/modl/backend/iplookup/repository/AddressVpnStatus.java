@@ -19,4 +19,8 @@ public final class AddressVpnStatus {
         return DSL.coalesce(IP_LOOKUPS.VPN, DSL.when(flaggedByEarlierLookup.eq(DSL.inline(true)), DSL.inline(VpnStatus.YES.name()))
             .otherwise(DSL.inline(VpnStatus.UNKNOWN.name())));
     }
+
+    public static Condition isClean(Field<Boolean> flaggedByEarlierLookup) {
+        return of(flaggedByEarlierLookup).eq(DSL.inline(VpnStatus.NO.name()));
+    }
 }

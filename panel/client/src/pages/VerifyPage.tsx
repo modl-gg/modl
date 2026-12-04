@@ -76,7 +76,7 @@ const VerifyPage = () => {
           <h1 className="text-xl font-semibold">{t('pages.verify.title')}</h1>
           <div className="flex flex-col items-center gap-4">
             {(state === 'checking' || state === 'verifying') && <Loader2 className="h-6 w-6 animate-spin text-primary" aria-hidden="true" />}
-            <p role="status" className={state === 'invalid' || state === 'failed' ? 'text-sm text-destructive' : 'text-sm text-muted-foreground'}>{t(STATE_MESSAGES[state])}</p>
+            <p role="status" className={state === 'invalid' || state === 'failed' ? 'text-sm text-destructive-text' : 'text-sm text-muted-foreground'}>{t(STATE_MESSAGES[state])}</p>
             {state === 'confirm' && request.data && (
               <>
                 <ConnectionDetails request={request.data} />

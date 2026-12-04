@@ -5,6 +5,7 @@ import gg.modl.minecraft.core.network.MemberActionKind;
 import gg.modl.minecraft.core.network.MemberActionOutcome;
 import gg.modl.minecraft.core.network.ModerationSnapshot;
 import gg.modl.minecraft.core.network.ModerationSnapshotListener;
+import gg.modl.minecraft.core.realtime.TerminationReason;
 import gg.modl.minecraft.core.service.ActiveRecording;
 import gg.modl.minecraft.core.service.RecordingOrigin;
 import gg.modl.minecraft.core.service.ReplayCaptureStatus;
@@ -55,13 +56,6 @@ class NetworkMemberLinkTest {
     @AfterEach
     void stop() {
         link.shutdown();
-    }
-
-    @Test
-    void aReplacedSessionNamesTheServerAndTheFix() {
-        assertEquals("[network] Another server connected to the modl network as lobby with this server key, so this server was "
-                + "disconnected; reconnecting in 60 seconds. Give every server its own key "
-                + "(Panel > Settings > General > Minecraft servers > Add server).", NetworkMemberLink.replacedNotice("lobby"));
     }
 
     @Test
@@ -134,11 +128,14 @@ class NetworkMemberLinkTest {
     }
 
     @Test
-    void theConsoleLinesNameTheServerAndTheRemedy() {
-        assertEquals("[network] Connected to the modl network at https://panel.example as lobby.",
-                NetworkMemberLink.connectedNotice("https://panel.example", "lobby"));
-        assertEquals("[network] Connected to the modl network at https://panel.example.",
-                NetworkMemberLink.connectedNotice("https://panel.example", ""));
+    void anEndedNetworkLinkSaysStaffToolsStayOffUntilARestart() {
+        assertEquals("[network] Staff tools on this server stay off: the modl server ended live updates "
+                + "(protocol violation). Restart this server once it is fixed.",
+                NetworkMemberLink.endedNotice(TerminationReason.PROTOCOL_VIOLATION));
+    }
+
+    @Test
+    void aRejectedKeyNamesTheConfigFile() {
         assertTrue(NetworkMemberLink.rejectedKeyNotice("plugins/modl/connection.yml").endsWith("plugins/modl/connection.yml."));
     }
 

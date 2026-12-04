@@ -16,7 +16,6 @@ import { useTicketReopen } from '@/components/tickets/use-ticket-reopen';
 import { useTicketReply } from '@/components/tickets/use-ticket-reply';
 import {
   messageIdentityKey,
-  originalCreatorIdentifierOf,
   ticketCategoryOf,
   ticketIdOfRouteSegment,
   ticketMessagesOf,
@@ -27,13 +26,14 @@ import { CopyField } from '@/components/ui/copy-button';
 import { IconAction } from '@/components/ui/icon-action';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { keyByContent } from '@/components/ui/stable-keys';
 import { TooltipProvider } from '@/components/ui/tooltip';
-import { useAuth } from '@/hooks/use-auth';
 import { usePermissions } from '@/hooks/use-permissions';
 import { ticketNoteAccess } from '@/lib/permissions';
 import { usePanelTicket, type PanelTicket } from '@/hooks/data/tickets';
+import { invalidateQueryKeys } from '@/hooks/data/invalidating-mutation';
+import { TICKET_UPDATES_QUERY_ROOTS } from '@/hooks/data/ticket-query-keys';
 import { usePunishmentTypes } from '@/hooks/data/punishments';
 import { useStaff } from '@/hooks/data/staff';
 import { queryClient } from '@/lib/queryClient';
@@ -119,26 +119,31 @@ function TicketConversation({ ticket }: { ticket: PanelTicket }) {
   const messageListRef = useRef<HTMLDivElement>(null);
   const category = ticketCategoryOf(ticket);
   const messages = useMemo(() => ticketMessagesOf(ticket), [ticket]);
-  const originalCreatorId = originalCreatorIdentifierOf(messages);
   const messageCount = messages.length;
   const reopen = useTicketReopen(ticket.id);
   const reply = useTicketReply(ticket);
 
+  const seenMessagesRef = useRef({ ticketId: ticket.id, count: messageCount });
+
   useEffect(() => {
-    if (messageListRef.current) {
-      messageListRef.current.scrollTop = 0;
+    const list = messageListRef.current;
+    const seen = seenMessagesRef.current;
+    seenMessagesRef.current = { ticketId: ticket.id, count: messageCount };
+    if (list === null) return;
+    if (seen.ticketId !== ticket.id) {
+      list.scrollTop = 0;
+    } else if (messageCount > seen.count) {
+      list.scrollTop = list.scrollHeight;
     }
   }, [messageCount, ticket.id]);
 
   return (
     <div className="space-y-4">
       <div ref={messageListRef} className="max-h-[480px] overflow-y-auto divide-y">
-        {keyByContent(messages, messageIdentityKey).map(({ key, item }, index) => (
+        {keyByContent(messages, messageIdentityKey).map(({ key, item }) => (
           <TicketMessageItem
             key={key}
             message={item}
-            isFirst={index === 0}
-            originalCreatorId={originalCreatorId}
             creatorUuid={ticket.creatorUuid}
             staff={staff}
           />
@@ -156,7 +161,6 @@ function TicketConversation({ ticket }: { ticket: PanelTicket }) {
 
 function TicketWorkspace({ ticket }: { ticket: PanelTicket }) {
   const { t } = useTranslation();
-  const { user } = useAuth();
   const { canReadPunishmentTypes, userPermissions } = usePermissions();
   const { data: punishmentTypes = [] } = usePunishmentTypes({ enabled: canReadPunishmentTypes });
   const [activeTab, setActiveTab] = useState<TicketTab>('conversation');
@@ -182,30 +186,26 @@ function TicketWorkspace({ ticket }: { ticket: PanelTicket }) {
           reportedPlayerUuid={ticket.reportedPlayerUuid}
           analysis={ticket.aiAnalysis}
           isClosed={ticketOpenStateOf(ticket) === 'Closed'}
-          staffName={user?.username}
           punishmentTypes={punishmentTypes}
         />
       )}
 
-      <div className="space-y-4">
-        {showsNotes && (
-          <Tabs value={activeTab} onValueChange={(value) => { if (value === 'conversation' || value === 'notes') setActiveTab(value); }}>
-            <TabsList>
-              <TabsTrigger value="conversation">{t('ticket.tabs.conversation')}</TabsTrigger>
-              <TabsTrigger value="notes">{t('ticket.tabs.notes')}</TabsTrigger>
-            </TabsList>
-          </Tabs>
-        )}
-
-        <div hidden={activeTab !== 'conversation'}>
-          <TicketConversation ticket={ticket} />
-        </div>
-        {showsNotes && (
-          <div hidden={activeTab !== 'notes'}>
+      {showsNotes ? (
+        <Tabs value={activeTab} onValueChange={(value) => { if (value === 'conversation' || value === 'notes') setActiveTab(value); }} className="space-y-4">
+          <TabsList>
+            <TabsTrigger value="conversation">{t('ticket.tabs.conversation')}</TabsTrigger>
+            <TabsTrigger value="notes">{t('ticket.tabs.notes')}</TabsTrigger>
+          </TabsList>
+          <TabsContent value="conversation" forceMount hidden={activeTab !== 'conversation'} className="mt-0">
+            <TicketConversation ticket={ticket} />
+          </TabsContent>
+          <TabsContent value="notes" forceMount hidden={activeTab !== 'notes'} className="mt-0">
             <TicketNotesPanel ticketId={ticket.id} notes={ticket.notes} canView={noteAccess.canView} canAdd={noteAccess.canAdd} />
-          </div>
-        )}
-      </div>
+          </TabsContent>
+        </Tabs>
+      ) : (
+        <TicketConversation ticket={ticket} />
+      )}
     </>
   );
 }
@@ -222,8 +222,7 @@ const TicketDetail = () => {
 
   useEffect(() => {
     if (loadedTicketId) {
-      void queryClient.invalidateQueries({ queryKey: ['/v1/panel/ticket-subscriptions/updates'] });
-      void queryClient.invalidateQueries({ queryKey: ['/v1/panel/ticket-subscriptions/assigned-updates'] });
+      void invalidateQueryKeys(queryClient, TICKET_UPDATES_QUERY_ROOTS);
     }
   }, [loadedTicketId]);
 

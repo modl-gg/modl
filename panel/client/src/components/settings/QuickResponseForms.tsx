@@ -11,6 +11,7 @@ import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import type { QuickResponseAction, QuickResponseCategory } from '@/types/quickResponses';
 import { newSettingsEntryId } from '@/lib/settings-ids';
+import type { QuickResponseActionDraft, QuickResponseCategoryDraft } from '@/lib/quick-response-config';
 
 type AppealAction = NonNullable<QuickResponseAction['appealAction']>;
 
@@ -68,7 +69,7 @@ function actionDraftOf(action: QuickResponseAction | null): ActionDraft {
 interface QuickResponseActionDialogProps {
   action: QuickResponseAction | null;
   category: QuickResponseCategory;
-  onSubmit: (action: QuickResponseAction) => void;
+  onSubmit: (action: QuickResponseActionDraft) => void;
   onClose: () => void;
 }
 
@@ -83,7 +84,6 @@ export function QuickResponseActionDialog({ action, category, onSubmit, onClose 
     if (!complete) return;
     onSubmit({
       id: action?.id ?? newSettingsEntryId('action'),
-      order: action?.order ?? category.actions.length,
       ...draft,
     });
   };
@@ -189,12 +189,11 @@ export function QuickResponseActionDialog({ action, category, onSubmit, onClose 
 
 interface QuickResponseCategoryDialogProps {
   category: QuickResponseCategory | null;
-  order: number;
-  onSubmit: (category: QuickResponseCategory) => void;
+  onSubmit: (category: QuickResponseCategoryDraft) => void;
   onClose: () => void;
 }
 
-export function QuickResponseCategoryDialog({ category, order, onSubmit, onClose }: QuickResponseCategoryDialogProps) {
+export function QuickResponseCategoryDialog({ category, onSubmit, onClose }: QuickResponseCategoryDialogProps) {
   const { t } = useTranslation();
   const [name, setName] = useState(category?.name ?? '');
   const [ticketTypes, setTicketTypes] = useState<string[]>(category?.ticketTypes ?? []);
@@ -206,7 +205,6 @@ export function QuickResponseCategoryDialog({ category, order, onSubmit, onClose
       id: category?.id ?? newSettingsEntryId('category'),
       name,
       ticketTypes,
-      order: category?.order ?? order,
       actions: category?.actions ?? [],
     });
   };

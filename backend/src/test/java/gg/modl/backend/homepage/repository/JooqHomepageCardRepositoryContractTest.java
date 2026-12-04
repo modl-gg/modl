@@ -164,6 +164,28 @@ class JooqHomepageCardRepositoryContractTest {
     }
 
     @SqlContractTest
+    void deletingByCategoryRemovesOnlyThatCategorysCards(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
+            JooqHomepageCardRepository repository = new JooqHomepageCardRepository(database.dsl());
+            insertCategory(database, "guides");
+            insertCategory(database, "rules");
+            database.unitOfWork().write(() -> {
+                repository.insert(card("guides-1", 0, NOW, true, "guides"));
+                repository.insert(card("rules", 1, NOW, true, "rules"));
+                repository.insert(card("guides-2", 2, NOW, false, "guides"));
+                repository.insert(card("link", 3, NOW, true, null));
+            });
+            String overLong = "x".repeat(TextLimits.limit(HOMEPAGE_CARDS.CATEGORY_ID) + 1);
+
+            assertThat(database.unitOfWork().write(() -> repository.deleteByCategoryId("guides")).intValue()).isEqualTo(2);
+            assertThat(database.unitOfWork().write(() -> repository.deleteByCategoryId("guides")).intValue()).isZero();
+            assertThat(database.unitOfWork().write(() -> repository.deleteByCategoryId(overLong)).intValue()).isZero();
+
+            assertThat(repository.findAllOrdered()).extracting(HomepageCard::getId).containsExactly("rules", "link");
+        }
+    }
+
+    @SqlContractTest
     void lengthsAreCountedInCodePoints(DialectTarget target) {
         try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
             JooqHomepageCardRepository repository = new JooqHomepageCardRepository(database.dsl());

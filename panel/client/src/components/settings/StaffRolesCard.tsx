@@ -10,11 +10,13 @@ import { SUPER_ADMIN_ROLE, usePermissions as useUserPermissions } from '@/hooks/
 import { useToast } from '@/hooks/use-toast';
 import { describeError } from '@/lib/http-error';
 import { indexRoleCatalog } from '@/lib/role-catalog';
+import { isRoleInUseError } from '@/lib/role-delete';
 import { canEditRole, editableRoleOrder, type RoleEditor } from '@/lib/role-order';
 import { RoleCard } from './RoleCard';
 import { RoleEditorDialog } from './RoleEditorDialog';
 import { SettingsPageAction, SettingsPageActionButton, useSettingsPageCanModify } from './layout/SettingsPageFrame';
-import { SettingsLoading } from './layout/SettingsSections';
+import { SettingsLoading, SettingsLoadPlaceholder } from './layout/SettingsSections';
+import { isSettingsLoadReady } from './layout/settings-load';
 import { SettingsDndProvider } from './save/SettingsDndProvider';
 import { useSavedOrder } from './save/use-saved-order';
 
@@ -33,8 +35,10 @@ function isSuperAdminRole(role: StaffRole): boolean {
 export default function StaffRolesCard() {
   const { t } = useTranslation();
   const { toast } = useToast();
-  const { data: rolesData, isLoading: rolesLoading } = useRoles();
-  const { data: permissionsData, isLoading: permissionsLoading } = usePermissions();
+  const rolesQuery = useRoles();
+  const permissionsQuery = usePermissions();
+  const rolesData = rolesQuery.data;
+  const permissionsData = permissionsQuery.data;
   const { user } = useAuth();
   const { hasPermission, isSuperAdmin } = useUserPermissions();
   const deleteRole = useDeleteRole();
@@ -59,7 +63,8 @@ export default function StaffRolesCard() {
   }, isRoleEditable);
   const roleList = useFlipList<HTMLDivElement>(roleOrder.items.map((role) => role.id));
 
-  if (user === null || rolesLoading || permissionsLoading) return <SettingsLoading />;
+  if (user === null) return <SettingsLoading />;
+  if (!isSettingsLoadReady([rolesQuery, permissionsQuery])) return <SettingsLoadPlaceholder loads={[rolesQuery, permissionsQuery]} />;
 
   const canGrant = (permissionId: string) => isSuperAdmin || hasPermission(permissionId);
 
@@ -73,7 +78,10 @@ export default function StaffRolesCard() {
     if (!confirmed) return;
     deleteRole.mutate(role.id, {
       onError: (error) => {
-        toast({ title: t('toast.error'), description: describeError(error, t('settings.roles.deleteRoleFailed')), variant: 'destructive' });
+        const description = isRoleInUseError(error)
+          ? t('settings.roles.deleteRoleInUse')
+          : describeError(error, t('settings.roles.deleteRoleFailed'));
+        toast({ title: t('toast.error'), description, variant: 'destructive' });
       },
     });
   };

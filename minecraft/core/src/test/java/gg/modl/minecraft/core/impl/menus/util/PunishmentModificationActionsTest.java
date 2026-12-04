@@ -17,6 +17,7 @@ import gg.modl.minecraft.core.PluginServices;
 import gg.modl.minecraft.core.cache.Cache;
 import gg.modl.minecraft.core.cache.CachedProfile;
 import gg.modl.minecraft.core.cache.CachedProfileRegistry;
+import gg.modl.minecraft.core.cache.PlayerConnection;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.support.FakeModlHttpClient;
 import gg.modl.minecraft.core.support.FakePlatform;
@@ -51,7 +52,7 @@ class PunishmentModificationActionsTest {
     private final FakePlatform platform = new FakePlatform();
     private final CachedProfileRegistry registry = new CachedProfileRegistry();
     private final Cache cache = new Cache(registry);
-    private final CachedProfile profile = registry.createProfile(target);
+    private final CachedProfile profile = registry.createProfile(target, PlayerConnection.of(new Object()));
     private final RecordingClient client = new RecordingClient();
     private PluginServices services;
 
@@ -220,6 +221,32 @@ class PunishmentModificationActionsTest {
     }
 
     @Test
+    void aMonthTypedInTheMenuFollowsTheCommandGrammar() {
+        grant(Permissions.PUNISHMENT_MODIFY_DURATION);
+        Punishment oneHour = Punishment.builder().id(MUTE_ID).typeOrdinal(1).started(Instant.now())
+                .dataMap(Collections.singletonMap("duration", (Object) ONE_HOUR)).build();
+
+        actionsFor(oneHour, new ArrayList<>()).handleChangeDuration(click());
+        PluginServices.chatInput().handleChat(staff, "1mo");
+
+        assertEquals(1, client.durationChanges.size());
+        assertEquals(Long.valueOf(30L * 24 * ONE_HOUR), client.durationChanges.get(0).getNewDuration());
+    }
+
+    @Test
+    void anUnreadableDurationIsRefusedWithoutARequest() {
+        grant(Permissions.PUNISHMENT_MODIFY_DURATION, Permissions.PUNISHMENT_MODIFY_PARDON);
+        List<String> messages = new ArrayList<>();
+
+        actionsFor(Punishment.builder().id(MUTE_ID).typeOrdinal(1).started(Instant.now()).build(), messages)
+                .handleChangeDuration(click());
+        PluginServices.chatInput().handleChat(staff, "99999999999999999999d");
+
+        assertTrue(client.durationChanges.isEmpty());
+        assertTrue(messages.contains(PluginServices.locale().getMessage("menus.modify_punishment.duration.invalid")));
+    }
+
+    @Test
     void durationAndPardonTogetherMayShorten() {
         grant(Permissions.PUNISHMENT_MODIFY_DURATION, Permissions.PUNISHMENT_MODIFY_PARDON);
 
@@ -230,7 +257,7 @@ class PunishmentModificationActionsTest {
     }
 
     @Test
-    void aShorteningTheBackendRefusesShowsItsReason() {
+    void aRefusedOptionToggleShowsTheBackendReason() {
         grant(Permissions.PUNISHMENT_MODIFY_OPTIONS);
         List<String> messages = new ArrayList<>();
         FakeModlHttpClient refusing = new FakeModlHttpClient() {

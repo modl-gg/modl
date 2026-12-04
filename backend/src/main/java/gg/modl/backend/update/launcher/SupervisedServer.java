@@ -2,7 +2,7 @@ package gg.modl.backend.update.launcher;
 
 import gg.modl.update.EmbeddedUpdateContract;
 import gg.modl.update.UpdateFiles;
-import gg.modl.update.UpdatePhase;
+import gg.modl.update.UpdateState;
 import gg.modl.update.UpdateTransaction;
 import org.jspecify.annotations.Nullable;
 import java.io.IOException;
@@ -35,24 +35,22 @@ final class SupervisedServer {
         return stopping;
     }
 
-    ChildExit run(List<String> command, boolean deadline) throws IOException, InterruptedException {
+    ChildExit run(List<String> command, @Nullable UpdateTransaction attempt) throws IOException, InterruptedException {
         ProcessBuilder builder = new ProcessBuilder(command)
             .directory(Path.of("").toAbsolutePath().toFile())
             .redirectOutput(ProcessBuilder.Redirect.INHERIT)
             .redirectError(ProcessBuilder.Redirect.INHERIT)
             .redirectInput(ProcessBuilder.Redirect.PIPE);
-        builder.environment().put(EmbeddedUpdateContract.LAUNCHER_ENVIRONMENT, launcherDescriptor);
+        ServerProcessCommand.prepareEnvironment(builder.environment(), launcherDescriptor);
         Process process = builder.start();
         child = process;
-        long budgetNanos = DEADLINE.toNanos();
+        AttemptDeadline deadline = attempt == null ? null : new AttemptDeadline(attempt.id(), DEADLINE);
         long last = System.nanoTime();
         while (!process.waitFor(POLL_MILLIS, TimeUnit.MILLISECONDS)) {
             long now = System.nanoTime();
-            if (deadline && !inBackup()) {
-                budgetNanos -= now - last;
-            }
+            long elapsed = now - last;
             last = now;
-            if (deadline && budgetNanos <= 0 && !committedOrGone()) {
+            if (deadline != null && deadline.armed() && check(deadline, elapsed) == AttemptDeadline.Verdict.STOP) {
                 out.println("modl did not start within " + DEADLINE.toMinutes() + " minutes; stopping it");
                 stop(process);
                 return new ChildExit(process.exitValue(), true);
@@ -61,21 +59,14 @@ final class SupervisedServer {
         return new ChildExit(process.exitValue(), false);
     }
 
-    private boolean inBackup() {
+    private AttemptDeadline.Verdict check(AttemptDeadline deadline, long elapsedNanos) {
+        UpdateState state;
         try {
-            UpdateTransaction pending = files.readPending();
-            return pending != null && pending.phase() == UpdatePhase.BACKING_UP;
+            state = files.readState();
         } catch (IOException e) {
-            return false;
+            return deadline.observeUnreadable(elapsedNanos);
         }
-    }
-
-    private boolean committedOrGone() {
-        try {
-            return files.readState().pending() == null;
-        } catch (IOException e) {
-            return false;
-        }
+        return deadline.observe(elapsedNanos, state.pending(), state.committed());
     }
 
     private void stopChild() {

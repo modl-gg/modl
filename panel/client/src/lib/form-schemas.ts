@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from '@/lib/zod';
 import { isValidSetupCode } from '@/lib/setup-code';
 
 export function trimmedEmail(error: string) {

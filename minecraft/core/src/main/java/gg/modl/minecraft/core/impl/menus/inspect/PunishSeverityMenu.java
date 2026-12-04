@@ -8,7 +8,6 @@ import dev.simplix.cirrus.model.CallResult;
 import dev.simplix.cirrus.model.Click;
 import dev.simplix.cirrus.player.CirrusPlayerWrapper;
 import dev.simplix.cirrus.text.CirrusChatElement;
-import gg.modl.minecraft.api.Account;
 import gg.modl.minecraft.api.http.ModlHttpClient;
 import gg.modl.minecraft.api.http.request.PunishmentCreateRequest;
 import gg.modl.minecraft.api.http.response.PunishmentPreviewResponse;
@@ -17,12 +16,14 @@ import gg.modl.minecraft.core.Platform;
 import gg.modl.minecraft.core.impl.menus.LinkReportsMenu;
 import gg.modl.minecraft.core.impl.menus.base.BaseInspectMenu;
 import gg.modl.minecraft.core.impl.menus.base.InspectChrome;
+import gg.modl.minecraft.core.impl.menus.util.InspectContext;
 import gg.modl.minecraft.core.impl.menus.util.MenuAsync;
 import gg.modl.minecraft.core.impl.menus.util.MenuItems;
 import gg.modl.minecraft.core.impl.menus.util.MenuSlots;
 import gg.modl.minecraft.core.impl.menus.util.ReportResolution;
 import gg.modl.minecraft.core.impl.menus.util.StaffViewer;
 import gg.modl.minecraft.core.locale.LocaleManager;
+import gg.modl.minecraft.core.staff.action.AuthorizedStaff;
 import gg.modl.minecraft.core.staff.action.StaffRequirements;
 import gg.modl.minecraft.core.util.ApiFailures;
 import lombok.Getter;
@@ -36,6 +37,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -68,16 +70,16 @@ public class PunishSeverityMenu extends BaseInspectMenu {
     }
 
     public PunishSeverityMenu(Platform platform, ModlHttpClient httpClient, UUID viewerUuid, String viewerName,
-                               Account targetAccount, PunishmentTypesResponse.PunishmentTypeData punishmentType,
+                               InspectContext target, PunishmentTypesResponse.PunishmentTypeData punishmentType,
                                @Nullable Consumer<CirrusPlayerWrapper> rootBackAction, @Nullable Consumer<CirrusPlayerWrapper> menuBackAction) {
-        this(platform, httpClient, viewerUuid, viewerName, targetAccount, punishmentType, rootBackAction, menuBackAction, PunishmentOptions.defaults());
+        this(platform, httpClient, viewerUuid, viewerName, target, punishmentType, rootBackAction, menuBackAction, PunishmentOptions.defaults());
     }
 
     public PunishSeverityMenu(Platform platform, ModlHttpClient httpClient, UUID viewerUuid, String viewerName,
-                               Account targetAccount, PunishmentTypesResponse.PunishmentTypeData punishmentType,
+                               InspectContext target, PunishmentTypesResponse.PunishmentTypeData punishmentType,
                                @Nullable Consumer<CirrusPlayerWrapper> rootBackAction, @Nullable Consumer<CirrusPlayerWrapper> menuBackAction,
                                PunishmentOptions options) {
-        super(platform, httpClient, viewerUuid, viewerName, targetAccount, menuBackAction, rootBackAction);
+        super(platform, httpClient, viewerUuid, viewerName, target, menuBackAction, rootBackAction);
         this.punishmentType = punishmentType;
         this.menuBackAction = menuBackAction;
         this.rootBackAction = rootBackAction;
@@ -204,6 +206,31 @@ public class PunishSeverityMenu extends BaseInspectMenu {
 
     private void buildToggleButtons() {
         LocaleManager locale = localeManager();
+        StaffViewer viewer = new StaffViewer(platform, viewerUuid);
+        if (viewer.allows(StaffRequirements.VIEW_TICKETS) && viewer.allows(StaffRequirements.CLOSE_REPORTS)) {
+            buildLinkReportsButton(locale);
+        }
+
+        set(toggleItem(locale, "silent_mode", options.isSilent(),
+                options.isSilent() ? CirrusItemType.LIME_DYE : CirrusItemType.GRAY_DYE, "silent_on", "silent_off")
+                .slot(MenuSlots.SEVERITY_SILENT).actionHandler("toggleSilent"));
+
+        if (Boolean.TRUE.equals(punishmentType.getCanBeAltBlocking())) {
+            set(toggleItem(locale, "alt_blocking", options.isAltBlocking(),
+                    options.isAltBlocking() ? CirrusItemType.TORCH : CirrusItemType.REDSTONE_TORCH,
+                    "alt_blocking_on", "alt_blocking_off")
+                    .slot(MenuSlots.SEVERITY_ALT_BLOCK).actionHandler("toggleAltBlock"));
+        }
+
+        if (Boolean.TRUE.equals(punishmentType.getCanBeStatWiping())) {
+            set(toggleItem(locale, "stat_wipe", options.isStatWipe(),
+                    options.isStatWipe() ? CirrusItemType.EXPERIENCE_BOTTLE : CirrusItemType.GLASS_BOTTLE,
+                    "stat_wipe_on", "stat_wipe_off")
+                    .slot(MenuSlots.SEVERITY_STAT_WIPE).actionHandler("toggleStatWipe"));
+        }
+    }
+
+    private void buildLinkReportsButton(LocaleManager locale) {
         List<String> linkedReportIds = options.getLinkedReportIds();
         String linkTitle = linkedReportIds.isEmpty()
                 ? locale.getMessage(SEVERITY_KEY + "link_reports")
@@ -224,24 +251,6 @@ public class PunishSeverityMenu extends BaseInspectMenu {
                 CirrusChatElement.ofLegacyText(linkTitle),
                 MenuItems.lore(linkLore)
         ).slot(MenuSlots.SEVERITY_LINK_REPORTS).actionHandler("linkReports"));
-
-        set(toggleItem(locale, "silent_mode", options.isSilent(),
-                options.isSilent() ? CirrusItemType.LIME_DYE : CirrusItemType.GRAY_DYE, "silent_on", "silent_off")
-                .slot(MenuSlots.SEVERITY_SILENT).actionHandler("toggleSilent"));
-
-        if (Boolean.TRUE.equals(punishmentType.getCanBeAltBlocking())) {
-            set(toggleItem(locale, "alt_blocking", options.isAltBlocking(),
-                    options.isAltBlocking() ? CirrusItemType.TORCH : CirrusItemType.REDSTONE_TORCH,
-                    "alt_blocking_on", "alt_blocking_off")
-                    .slot(MenuSlots.SEVERITY_ALT_BLOCK).actionHandler("toggleAltBlock"));
-        }
-
-        if (Boolean.TRUE.equals(punishmentType.getCanBeStatWiping())) {
-            set(toggleItem(locale, "stat_wipe", options.isStatWipe(),
-                    options.isStatWipe() ? CirrusItemType.EXPERIENCE_BOTTLE : CirrusItemType.GLASS_BOTTLE,
-                    "stat_wipe_on", "stat_wipe_off")
-                    .slot(MenuSlots.SEVERITY_STAT_WIPE).actionHandler("toggleStatWipe"));
-        }
     }
 
     private CirrusItem toggleItem(LocaleManager locale, String toggleKey, boolean enabled, CirrusItemType itemType,
@@ -307,11 +316,17 @@ public class PunishSeverityMenu extends BaseInspectMenu {
         boolean altBlocking = options.isAltBlocking();
         boolean statWipe = options.isStatWipe();
         List<String> linkedReportIds = options.getLinkedReportIds();
+        StaffViewer viewer = new StaffViewer(platform, viewerUuid);
+        if (!linkedReportIds.isEmpty() && !viewer.authorize(StaffRequirements.CLOSE_REPORTS)) return;
 
-        new StaffViewer(platform, viewerUuid).promptOptionalFromMenu(click,
+        viewer.promptOptionalFromMenu(click,
                 StaffRequirements.applyPunishment(punishmentType.getOrdinal()),
                 localeManager().getMessage(SEVERITY_KEY + "reason_prompt", mapOf("player", targetName)),
                 (issuer, reason) -> {
+                    Optional<AuthorizedStaff> reportCloser = linkedReportIds.isEmpty()
+                            ? Optional.empty() : viewer.authorizeAs(StaffRequirements.CLOSE_REPORTS);
+                    if (!linkedReportIds.isEmpty() && !reportCloser.isPresent()) return;
+
                     String severityStr = severityLevel == SEVERITY_LEVEL_LENIENT ? "lenient"
                             : severityLevel == SEVERITY_LEVEL_REGULAR ? "regular" : "aggravated";
 
@@ -350,11 +365,9 @@ public class PunishSeverityMenu extends BaseInspectMenu {
                                 platform.runOnMainThread(() -> PluginServices.punishmentActions().sendPunishmentActions(viewerUuid, response.getPunishmentId()));
                             }
 
-                            if (!linkedReportIds.isEmpty()) {
-                                MenuAsync.afterSave(platform, viewerUuid, ReportResolution.resolveLinked(httpClient,
-                                        linkedReportIds, viewerName, response.getPunishmentId(), issuer.actionIssuer(),
-                                        this::sendMessage));
-                            }
+                            reportCloser.ifPresent(closer -> MenuAsync.afterSave(platform, viewerUuid,
+                                    ReportResolution.resolveLinked(httpClient, linkedReportIds, viewerName,
+                                            response.getPunishmentId(), closer.actionIssuer(), this::sendMessage)));
                         } else {
                             sendMessage(PluginServices.locale().getMessage(SEVERITY_KEY + "issue_failed",
                                     mapOf("error", String.valueOf(response.getMessage()))));
@@ -384,12 +397,14 @@ public class PunishSeverityMenu extends BaseInspectMenu {
     }
 
     private void rebuildWith(CirrusPlayerWrapper player, PunishmentOptions options) {
-        PunishSeverityMenu m = new PunishSeverityMenu(platform, httpClient, viewerUuid, viewerName, targetAccount, punishmentType,
+        PunishSeverityMenu m = new PunishSeverityMenu(platform, httpClient, viewerUuid, viewerName, target, punishmentType,
                 rootBackAction, menuBackAction, options);
         MenuAsync.displayWhenLoaded(platform, m.getDataFuture(), player, m::display);
     }
 
     private void handleLinkReports(Click click) {
+        StaffViewer viewer = new StaffViewer(platform, viewerUuid);
+        if (!viewer.authorize(StaffRequirements.VIEW_TICKETS) || !viewer.authorize(StaffRequirements.CLOSE_REPORTS)) return;
         Set<String> preSelected = new HashSet<>(options.getLinkedReportIds());
         Consumer<Set<String>> onComplete = selectedIds ->
                 rebuildWith(click.player(), options.withLinkedReportIds(new ArrayList<>(selectedIds)));
@@ -398,7 +413,7 @@ public class PunishSeverityMenu extends BaseInspectMenu {
                 rebuildWith(player, options);
 
         LinkReportsMenu linkMenu = new LinkReportsMenu(platform, httpClient, viewerUuid, viewerName,
-                new InspectChrome(platform, httpClient, viewerUuid, viewerName, targetAccount, rootBackAction, null),
+                new InspectChrome(platform, httpClient, viewerUuid, viewerName, target, rootBackAction, null),
                 targetAccount, preSelected, backToSeverity, onComplete);
         MenuAsync.displayWhenLoaded(platform, linkMenu.getDataFuture(), click.player(), linkMenu::display);
     }

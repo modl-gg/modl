@@ -1,7 +1,9 @@
 package gg.modl.backend.staff.controller;
 
+import gg.modl.backend.infrastructure.exception.ResourceNotFoundException;
 import gg.modl.backend.infrastructure.rest.RESTMappingV1;
 import gg.modl.backend.infrastructure.rest.RequestUtil;
+import gg.modl.backend.role.service.MinecraftIssuer;
 import gg.modl.backend.role.service.RoleAuthorization;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.staff.dto.response.MinecraftStaffPermissionsResponse;
@@ -11,14 +13,13 @@ import jakarta.servlet.http.HttpServletRequest;
 import gg.modl.backend.infrastructure.validation.RegExpConstants;
 import gg.modl.backend.infrastructure.validation.RequestValidationLimits;
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.util.List;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
+import org.jspecify.annotations.Nullable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -32,6 +33,8 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping(RESTMappingV1.MINECRAFT_STAFF)
 @RequiredArgsConstructor
 public class MinecraftStaffController {
+    private static final String STAFF_NOT_FOUND = "Staff member not found";
+
     private final MinecraftStaffService staffService;
     private final RoleAuthorization roleAuthorization;
 
@@ -64,14 +67,11 @@ public class MinecraftStaffController {
         HttpServletRequest httpRequest
     ) {
         Server server = RequestUtil.getRequestServer(httpRequest);
-        String actingStaffId = RequestUtil.getActingStaffId(httpRequest);
-        RoleAuthorization.PerformerAuthority performer = roleAuthorization.minecraftPerformer(server, actingStaffId);
+        RoleAuthorization.PerformerAuthority performer = roleAuthorization.minecraftIssuerPerformer(server,
+            MinecraftIssuer.of(request.issuerId(), request.console()));
 
         if (!staffService.updateMinecraftStaffRole(server, id, request.role(), performer)) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of(
-                "status", 404,
-                "message", "Staff member not found"
-            ));
+            throw new ResourceNotFoundException(STAFF_NOT_FOUND);
         }
 
         return ResponseEntity.ok(Map.of(
@@ -88,10 +88,7 @@ public class MinecraftStaffController {
         Server server = RequestUtil.getRequestServer(httpRequest);
 
         if (!staffService.markStaffDisconnected(server, request.minecraftUuid())) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of(
-                "status", 404,
-                "message", "Staff member not found"
-            ));
+            throw new ResourceNotFoundException(STAFF_NOT_FOUND);
         }
 
         return ResponseEntity.ok(Map.of(
@@ -101,11 +98,12 @@ public class MinecraftStaffController {
     }
 
     public record UpdateRoleRequest(
-        @NotBlank @Size(max = RequestValidationLimits.STAFF_ROLE_MAX_LENGTH) String role
+        @NotBlank @Size(max = RequestValidationLimits.STAFF_ROLE_MAX_LENGTH) String role,
+        @Nullable @Size(max = RequestValidationLimits.PLAYER_ISSUER_ID_MAX_LENGTH) String issuerId,
+        @Nullable Boolean console
     ) {}
 
     public record StaffDisconnectRequest(
-        @NotBlank @Pattern(regexp = RegExpConstants.UUID) String minecraftUuid,
-        @Min(0) long sessionDurationMs
+        @NotBlank @Pattern(regexp = RegExpConstants.UUID) String minecraftUuid
     ) {}
 }

@@ -23,24 +23,13 @@ message CreateAppealRequest {
 }
 
 message AddAppealReplyRequest {
-  string name = 1 [(buf.validate.field).string.min_len = 1];
+  reserved 1, 3, 4, 5, 6;
+  reserved "name", "type", "staff", "action", "avatar";
   string content = 2 [(buf.validate.field).string = {
     min_len: 1
     max_len: 10000
   }];
-  reserved 3;
-  reserved "type";
-  bool staff = 4;
-  optional string action = 5;
-  optional string avatar = 6;
   repeated google.protobuf.Value attachments = 7;
-}
-
-message UpdateAppealStatusRequest {
-  string status = 1;
-  optional bool locked = 2;
-  optional string staff_username = 3 [json_name = "staffUsername"];
-  optional string resolution = 4;
 }
 
 // --- Responses ---
@@ -52,12 +41,11 @@ message PublicAppealResponse {
   string status = 4;
   string appeal_workflow_status = 5 [json_name = "appealWorkflowStatus"];
   string creator_name = 6 [json_name = "creatorName"];
-  string creator_uuid = 7 [json_name = "creatorUuid"];
+  reserved 7, 11, 12;
+  reserved "creator_uuid", "notes", "tags";
   google.protobuf.Timestamp created = 8;
   bool locked = 9;
   repeated TicketReply messages = 10;
-  repeated TicketNote notes = 11;
-  repeated string tags = 12;
   google.protobuf.Struct data = 13;
   bool creator_linked = 14 [json_name = "creatorLinked"];
 }

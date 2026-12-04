@@ -54,10 +54,11 @@ export interface PanelTarget {
   postPublic(path: string, body: unknown, label: string): Promise<unknown>;
 }
 
-async function acknowledge(minecraft: MinecraftTarget, response: unknown, playerUuid: string): Promise<void> {
+async function acknowledge(minecraft: MinecraftTarget, response: unknown, playerUuid: string): Promise<string | null> {
   const punishmentId = idOf(response);
-  if (punishmentId === null) return;
+  if (punishmentId === null) return null;
   await minecraft.post("/v1/minecraft/punishments/acknowledge", { punishmentId, playerUuid, success: true }, "acknowledged punishments");
+  return punishmentId;
 }
 
 export interface SeedClock {
@@ -175,7 +176,7 @@ function planLogins(timeline: SeedTimeline, minecraft: MinecraftTarget, players:
     }
     if (index % 4 !== 0) {
       timeline.at(timeline.daysAgo(1 + (index % 5), 20), async () => {
-        await minecraft.post("/v1/minecraft/players/disconnect", { minecraftUuid: player.uuid, sessionDurationMs: (index + 1) * 600_000 }, "disconnects");
+        await minecraft.post("/v1/minecraft/players/disconnect", { minecraftUuid: player.uuid }, "disconnects");
       });
     }
   }
@@ -215,15 +216,14 @@ function planExamplePlayer(timeline: SeedTimeline, targets: DatasetTargets, exam
   });
   let banId: string | null = null;
   timeline.at(timeline.daysAgo(9, 16), async () => {
-    banId = idOf(await minecraft.post("/v1/minecraft/punishments/dynamic", {
+    banId = await acknowledge(minecraft, await minecraft.post("/v1/minecraft/punishments/dynamic", {
       targetUuid: example.uuid,
       issuerName: "Console",
       type_ordinal: 2,
       reason: "Toxic behaviour toward other players",
       duration: 14 * DAY_MS,
       console: true,
-    }, "manual punishments"));
-    if (banId !== null) await minecraft.post("/v1/minecraft/punishments/acknowledge", { punishmentId: banId, playerUuid: example.uuid, success: true }, "acknowledged punishments");
+    }, "manual punishments"), example.uuid);
   });
   if (panel) {
     timeline.at(timeline.daysAgo(8, 11), async () => {

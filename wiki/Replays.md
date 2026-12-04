@@ -11,8 +11,8 @@ Settings > Moderation > Replays (view `admin.settings.view`, change `admin.setti
 | Record replays | Off | Needs PacketEvents on the server. Off stops and discards every recording. |
 | Record every player | On | Record each player from login while replays are on. Off ends the recordings that nothing else holds (an anticheat flag or `/replay record`). |
 | Start recording at an anticheat flag | On | Start recording a player at their first anticheat flag; needs replays and the anticheat integration. |
-| Anticheat integration | Off | Hook GrimAC, Vulcan, and Polar: file reports when a player passes the violation threshold, with a replay when one is recorded. |
-| Name in reports | `Anti-cheat` | Anticheat name in auto reports (1 to 32 characters). |
+| Anticheat integration | Off | Hook GrimAC, Vulcan, Intave, Polar, and [other anticheats](#other-anticheats): file reports when a player passes the violation threshold, with a replay when one is recorded. An anticheat that starts after modl is hooked when it starts. |
+| Name in reports | `Anti-cheat` | Anticheat name in auto reports, shown as their author; the reported player is never their creator and gets no ticket notices (1 to 32 characters). |
 | History window | 60 s | Seconds in each replay (10 to 300). |
 | Radius | 64 | Blocks around the player in each replay (16 to 128); a change applies to running recordings too. |
 | Memory per server | 64 MB | Memory all recordings of one server share (16 to 1024), at most a quarter of the server's maximum heap. When it is full, every recording gives up the same share: chunks outside the radius first, then its oldest history. A new recording starts only while each recording keeps at least 2 MB. When none is left, a recording that staff asked for (`/replay record`, also on a player already recorded) or that an anticheat flag asked for takes the place of a recording that was asked for less: the oldest Record every player recording first, then the oldest flag recording. Otherwise the player is not recorded and the console says once that the budget is full. |
@@ -31,9 +31,22 @@ The page has the sections Recording, Anticheat, and Retention. It lists each con
 | Upload check | The panel checks every uploaded replay (at most 10 MB, 256 MB unpacked, and bounded sections, events, keyframes, block states, strings, and block entities) before it keeps it; a file that fails the check is deleted. While the panel is checking other replays or cannot read the storage, the plugin retries the upload confirmation for a few minutes. |
 | Versions | Paper, Folia, and Spigot 1.8.8 to the latest release; block, entity, and item names are stored version-neutral. |
 
+## Other anticheats
+
+Another plugin can send its flags to modl through the Bukkit service `gg.modl.minecraft.api.anticheat.ModlAnticheats` (compile against the modl jar, add `modl` to `softdepend`, and look the service up in `onEnable`). Flags count only while the anticheat integration is on, and the panel lists the anticheat with the ones it found.
+
+```java
+ModlAnticheats anticheats = Bukkit.getServicesManager().load(ModlAnticheats.class);
+RegisteredAnticheat mine = anticheats.register("MyAnticheat");
+mine.flag(player.getUniqueId(), player.getName(), "Reach", "3.4 blocks");
+mine.unregister();
+```
+
+`register` takes a printable name of 1 to 32 characters that is not one of the built-in anticheats; registering a name again replaces the earlier handle, so call `unregister()` in your plugin's `onDisable`. `flag` can be called from any thread. The panel lists up to 8 anticheats per server.
+
 ## Viewing
 
-Staff open a replay over its ticket or from the player profile; viewing needs the player view rule ([Permissions](Permissions)). Replay files are served through the panel (`/v1/panel/replays/<id>/file`) and share links, and their storage keys are never shown. Local storage refuses the replay folder on its storage URLs, and modl never builds a storage URL for a replay. On S3 the `modl_instance/replays/` prefix must not be public-read: keep the bucket private, or exclude that prefix from any public-read policy. The viewer loads the textures of the recorded version from Mojang's servers into the browser; modl's server never stores Mojang files.
+Staff open a replay over its ticket or from the player profile; viewing needs the player view rule ([Permissions](Permissions)). Replay files are served through the panel (`/v1/panel/replays/<id>/file`) and share links, and their storage keys are never shown. Local storage refuses the replay folder on its storage URLs, and modl never builds a storage URL for a replay. On S3 the `modl_instance/replays/` prefix must not be public-read: exclude it from the public-read policy the other files need ([Database and Storage](Database-and-Storage#s3-compatible-storage)). The viewer loads the textures of the recorded version from Mojang's servers into the browser; modl's server never stores Mojang files.
 
 ## Share links
 

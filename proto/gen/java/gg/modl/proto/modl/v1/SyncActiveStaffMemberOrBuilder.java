@@ -59,18 +59,6 @@ public interface SyncActiveStaffMemberOrBuilder extends
       getStaffRoleBytes();
 
   /**
-   * <code>string email = 5 [json_name = "email"];</code>
-   * @return The email.
-   */
-  java.lang.String getEmail();
-  /**
-   * <code>string email = 5 [json_name = "email"];</code>
-   * @return The bytes for email.
-   */
-  com.google.protobuf.ByteString
-      getEmailBytes();
-
-  /**
    * <code>string staff_id = 6 [json_name = "staffId"];</code>
    * @return The staffId.
    */

@@ -274,7 +274,7 @@ public final class ExtendedJsonDecoder {
             }
             parser.nextToken();
             budget.bytes(data.length);
-            return new BinaryValue(Integer.parseInt(text(parser), 16), data);
+            return new BinaryValue(parseHex(text(parser)), data);
         }
         if (parser.currentToken() != JsonToken.START_OBJECT) {
             throw unreadable("malformed binary");

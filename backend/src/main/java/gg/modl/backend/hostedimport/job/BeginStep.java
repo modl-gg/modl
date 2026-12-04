@@ -1,7 +1,7 @@
 package gg.modl.backend.hostedimport.job;
 
-import gg.modl.backend.hostedimport.mapping.ArchiveIndex;
 import gg.modl.backend.hostedimport.mapping.StaffRecords;
+import gg.modl.backend.hostedimport.model.ImportChoices;
 import gg.modl.backend.hostedimport.model.ImportFailure;
 import gg.modl.backend.hostedimport.model.ImportPhase;
 import gg.modl.backend.hostedimport.model.ImportReason;
@@ -33,7 +33,7 @@ public class BeginStep implements PhaseStep {
     }
 
     @Override
-    public long total(ArchiveIndex index) {
+    public long total(ImportPlan plan, ImportChoices choices) {
         return BEGUN;
     }
 

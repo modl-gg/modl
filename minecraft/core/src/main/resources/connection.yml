@@ -13,7 +13,7 @@ embedded:
   trusted-proxy: "private"   # private (any private address) or loopback (a proxy or tunnel agent on this machine)
   download-url: ""           # optional mirror with the GitHub release layout, for the panel download and updates
   database:                  # optional, an empty url uses the built-in SQLite database
-    url: ""                  # jdbc:mysql://, jdbc:mariadb:// or jdbc:postgresql://, without user name or password
+    url: ""                  # jdbc:mysql://, jdbc:mariadb://, or jdbc:postgresql://, without user name or password
     username: ""
     password: ""
     sqlite-native-dir: ""    # only when plugins/modl/data is mounted noexec

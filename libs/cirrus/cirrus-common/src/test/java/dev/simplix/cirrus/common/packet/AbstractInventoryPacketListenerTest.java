@@ -4,19 +4,41 @@ import com.github.retrooper.packetevents.PacketEvents;
 import com.github.retrooper.packetevents.event.PacketReceiveEvent;
 import com.github.retrooper.packetevents.exception.PacketProcessException;
 import com.github.retrooper.packetevents.manager.server.ServerVersion;
+import com.github.retrooper.packetevents.protocol.item.type.ItemTypes;
 import com.github.retrooper.packetevents.protocol.packettype.PacketTypeCommon;
+import com.github.retrooper.packetevents.protocol.player.ClientVersion;
 import com.github.retrooper.packetevents.protocol.player.User;
-import com.github.retrooper.packetevents.protocol.player.UserProfile;
+import com.github.retrooper.packetevents.wrapper.PacketWrapper;
+import com.github.retrooper.packetevents.wrapper.play.client.WrapperPlayClientClickWindow.WindowClickType;
+import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerSetSlot;
 import dev.simplix.cirrus.common.service.AbstractPacketMenuBuildService;
 import dev.simplix.cirrus.inventory.InventoryTracker;
+import dev.simplix.cirrus.inventory.InventoryTracker.TrackedInventory;
+import dev.simplix.cirrus.item.CirrusBaseItemStack;
+import dev.simplix.cirrus.item.CirrusItem;
+import dev.simplix.cirrus.item.CirrusItemType;
+import dev.simplix.cirrus.menu.CirrusInventoryType;
+import dev.simplix.cirrus.menu.DisplayedMenu;
+import dev.simplix.cirrus.menu.Menus;
+import dev.simplix.cirrus.menus.SimpleMenu;
+import dev.simplix.cirrus.model.CirrusClickType;
 import dev.simplix.cirrus.player.CirrusPlayerWrapper;
-import java.lang.reflect.Field;
+import dev.simplix.cirrus.text.CirrusChatElement;
+import java.lang.reflect.Method;
+import java.lang.reflect.Proxy;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import sun.misc.Unsafe;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class AbstractInventoryPacketListenerTest {
 
@@ -31,12 +53,157 @@ class AbstractInventoryPacketListenerTest {
     @AfterEach
     void clearPacketEventsApi() {
         PacketEvents.setAPI(null);
+        Menus.remove(HANDLE_UUID);
+    }
+
+    @Test
+    void aClickOnThePlayerInventoryPartResyncsThePlayerInventory() throws Exception {
+        assertClickResyncs(30, 0, WindowClickType.PICKUP);
+    }
+
+    @Test
+    void aNumberKeySwapResyncsThePlayerInventory() throws Exception {
+        assertClickResyncs(3, 0, WindowClickType.SWAP);
+    }
+
+    @Test
+    void aDoubleClickCollectResyncsThePlayerInventory() throws Exception {
+        assertClickResyncs(3, 0, WindowClickType.PICKUP_ALL);
+    }
+
+    @Test
+    void aClickOnASupersededWindowIsIgnored() throws Exception {
+        ServerPlayerHandle playerHandle = new ServerPlayerHandle(HANDLE_UUID);
+        InventoryTracker tracker = new InventoryTracker();
+        RecordingMenuBuildService menuBuildService = new RecordingMenuBuildService();
+        TrackedInventory superseded = trackedWindow(101, null);
+        tracker.open(HANDLE_UUID, superseded);
+        tracker.open(HANDLE_UUID, trackedWindow(102, null));
+        TestPacketReceiveEvent event = new TestPacketReceiveEvent(TestUsers.withUuid(HANDLE_UUID), playerHandle);
+
+        new TestListener(playerHandle, tracker, menuBuildService)
+            .handleClickWindow(event, superseded.windowId(), 3, 0, WindowClickType.PICKUP, Optional.empty());
+
+        assertFalse(event.isCancelled());
+        assertTrue(menuBuildService.clicks.isEmpty());
+        assertTrue(menuBuildService.resyncs.isEmpty());
+    }
+
+    @Test
+    void aCloseOfASupersededWindowKeepsTheCurrentMenu() throws Exception {
+        ServerPlayerHandle playerHandle = new ServerPlayerHandle(HANDLE_UUID);
+        InventoryTracker tracker = new InventoryTracker();
+        DisplayedMenu supersededMenu = displayedMenu(101, 1L);
+        DisplayedMenu currentMenu = displayedMenu(102, 2L);
+        tracker.open(HANDLE_UUID, trackedWindow(101, supersededMenu));
+        tracker.open(HANDLE_UUID, trackedWindow(102, currentMenu));
+        Menus.register(HANDLE_UUID, currentMenu);
+        TestPacketReceiveEvent event = new TestPacketReceiveEvent(TestUsers.withUuid(HANDLE_UUID), playerHandle);
+
+        new TestListener(playerHandle, tracker, new RecordingMenuBuildService()).handleCloseWindow(event, 101);
+
+        assertSame(currentMenu, Menus.of(HANDLE_UUID).orElseThrow(AssertionError::new));
+        assertFalse(currentMenu.closed().get());
+        assertTrue(tracker.get(HANDLE_UUID, 102).isPresent());
+    }
+
+    @Test
+    void theRestoredSlotIsEncodedForTheMenuPlayersVersionNotTheConnectionsClientVersion() throws Exception {
+        ServerPlayerHandle playerHandle = new ServerPlayerHandle(HANDLE_UUID);
+        InventoryTracker tracker = new InventoryTracker();
+        DisplayedMenu menu = new DisplayedMenu(
+            new SimpleMenu(), 101, playerAt(ClientVersion.V_1_21, playerHandle), null, 1L, new AtomicBoolean());
+        TrackedInventory tracked = trackedWindow(101, menu);
+        tracked.mutableItems()[3] = new CirrusItem(CirrusItemType.of("minecraft:lime_dye"));
+        tracker.open(HANDLE_UUID, tracked);
+        User connection = TestUsers.withUuid(HANDLE_UUID);
+        connection.setClientVersion(ClientVersion.V_1_8);
+        TestPacketReceiveEvent event = new TestPacketReceiveEvent(connection, playerHandle);
+
+        new TestListener(playerHandle, tracker, new RecordingMenuBuildService())
+            .handleClickWindow(event, 101, 3, 0, WindowClickType.PICKUP, Optional.empty());
+
+        WrapperPlayServerSetSlot restored = sentSetSlots().stream()
+            .filter(packet -> packet.getWindowId() == 101 && packet.getSlot() == 3)
+            .findFirst()
+            .orElseThrow(AssertionError::new);
+        assertEquals(ItemTypes.LIME_DYE, restored.getItem().getType());
+    }
+
+    @Test
+    void aClickClearsTheCursorThroughTheBuildService() throws Exception {
+        ServerPlayerHandle playerHandle = new ServerPlayerHandle(HANDLE_UUID);
+        InventoryTracker tracker = new InventoryTracker();
+        tracker.open(HANDLE_UUID, trackedWindow(101, null));
+        TestPacketReceiveEvent event = new TestPacketReceiveEvent(TestUsers.withUuid(HANDLE_UUID), playerHandle);
+
+        new TestListener(playerHandle, tracker, new RecordingMenuBuildService())
+            .handleClickWindow(event, 101, 3, 0, WindowClickType.PICKUP, Optional.empty());
+
+        assertTrue(sentSetSlots().stream()
+            .anyMatch(packet -> packet.getWindowId() == -1 && packet.getSlot() == -1 && packet.getItem().isEmpty()));
+    }
+
+    private static List<WrapperPlayServerSetSlot> sentSetSlots() {
+        RecordingPlayerManager playerManager = (RecordingPlayerManager) PacketEvents.getAPI().getPlayerManager();
+        List<WrapperPlayServerSetSlot> setSlots = new ArrayList<>();
+        for (PacketWrapper<?> packet : playerManager.sent()) {
+            if (packet instanceof WrapperPlayServerSetSlot setSlot) {
+                setSlots.add(setSlot);
+            }
+        }
+        return setSlots;
+    }
+
+    private static CirrusPlayerWrapper playerAt(ClientVersion version, Object handle) {
+        return (CirrusPlayerWrapper) Proxy.newProxyInstance(
+            CirrusPlayerWrapper.class.getClassLoader(),
+            new Class<?>[]{CirrusPlayerWrapper.class},
+            (proxy, method, arguments) -> switch (method.getName()) {
+                case "protocolVersion" -> version.getProtocolVersion();
+                case "handle" -> handle;
+                case "uuid" -> HANDLE_UUID;
+                case "hashCode" -> System.identityHashCode(proxy);
+                case "equals" -> proxy == arguments[0];
+                case "toString" -> "player";
+                default -> null;
+            });
+    }
+
+    private static void assertClickResyncs(int slot, int button, WindowClickType clickType) throws Exception {
+        ServerPlayerHandle playerHandle = new ServerPlayerHandle(HANDLE_UUID);
+        InventoryTracker tracker = new InventoryTracker();
+        RecordingMenuBuildService menuBuildService = new RecordingMenuBuildService();
+        tracker.open(HANDLE_UUID, trackedWindow(101, null));
+        TestPacketReceiveEvent event = new TestPacketReceiveEvent(TestUsers.withUuid(HANDLE_UUID), playerHandle);
+
+        new TestListener(playerHandle, tracker, menuBuildService)
+            .handleClickWindow(event, 101, slot, button, clickType, Optional.empty());
+
+        assertTrue(event.isCancelled());
+        assertEquals(1, menuBuildService.resyncs.size());
+        assertEquals(HANDLE_UUID, menuBuildService.resyncs.get(0));
+        assertEquals(1, menuBuildService.clicks.size());
+    }
+
+    private static TrackedInventory trackedWindow(int windowId, DisplayedMenu displayedMenu) {
+        return new TrackedInventory(
+            windowId,
+            CirrusInventoryType.GENERIC_9X2,
+            CirrusChatElement.empty(),
+            new CirrusBaseItemStack[CirrusInventoryType.GENERIC_9X2.size()],
+            displayedMenu,
+            new AtomicInteger());
+    }
+
+    private static DisplayedMenu displayedMenu(int windowId, long id) {
+        return new DisplayedMenu(new SimpleMenu(), windowId, null, null, id, new AtomicBoolean());
     }
 
     @Test
     void resolvePlayerUuidFallsBackToPlayerHandleWhenUserUuidMissing() throws Exception {
         ServerPlayerHandle playerHandle = new ServerPlayerHandle(HANDLE_UUID);
-        TestPacketReceiveEvent event = new TestPacketReceiveEvent(newUser(null), playerHandle);
+        TestPacketReceiveEvent event = new TestPacketReceiveEvent(TestUsers.withUuid(null), playerHandle);
 
         UUID resolved = new TestListener(playerHandle).resolve(event);
 
@@ -46,7 +213,7 @@ class AbstractInventoryPacketListenerTest {
     @Test
     void resolvePlayerUuidPrefersPlayerHandleWhenUserUuidDiffers() throws Exception {
         ServerPlayerHandle playerHandle = new ServerPlayerHandle(HANDLE_UUID);
-        TestPacketReceiveEvent event = new TestPacketReceiveEvent(newUser(USER_UUID), playerHandle);
+        TestPacketReceiveEvent event = new TestPacketReceiveEvent(TestUsers.withUuid(USER_UUID), playerHandle);
 
         UUID resolved = new TestListener(playerHandle).resolve(event);
 
@@ -55,27 +222,11 @@ class AbstractInventoryPacketListenerTest {
 
     @Test
     void resolvePlayerUuidFallsBackToUserUuidWhenPlayerHandleMissing() throws Exception {
-        TestPacketReceiveEvent event = new TestPacketReceiveEvent(newUser(USER_UUID), null);
+        TestPacketReceiveEvent event = new TestPacketReceiveEvent(TestUsers.withUuid(USER_UUID), null);
 
         UUID resolved = new TestListener(null).resolve(event);
 
         assertEquals(USER_UUID, resolved);
-    }
-
-    private static User newUser(UUID uuid) {
-        try {
-            Field unsafeField = Unsafe.class.getDeclaredField("theUnsafe");
-            unsafeField.setAccessible(true);
-            Unsafe unsafe = (Unsafe) unsafeField.get(null);
-            User user = (User) unsafe.allocateInstance(User.class);
-
-            Field profileField = User.class.getDeclaredField("profile");
-            profileField.setAccessible(true);
-            profileField.set(user, new UserProfile(uuid, "player"));
-            return user;
-        } catch (ReflectiveOperationException e) {
-            throw new LinkageError("The PacketEvents User test double could not be built", e);
-        }
     }
 
     private static final class TestListener extends AbstractInventoryPacketListener {
@@ -83,12 +234,16 @@ class AbstractInventoryPacketListenerTest {
         private final ServerPlayerHandle expectedHandle;
 
         private TestListener(ServerPlayerHandle expectedHandle) {
-            super(new InventoryTracker(), new NoopMenuBuildService());
+            this(expectedHandle, new InventoryTracker(), new RecordingMenuBuildService());
+        }
+
+        private TestListener(ServerPlayerHandle expectedHandle, InventoryTracker tracker, RecordingMenuBuildService menuBuildService) {
+            super(tracker, menuBuildService);
             this.expectedHandle = expectedHandle;
         }
 
         private UUID resolve(PacketReceiveEvent event) throws Exception {
-            java.lang.reflect.Method method = AbstractInventoryPacketListener.class.getDeclaredMethod("resolvePlayerUuid", PacketReceiveEvent.class);
+            Method method = AbstractInventoryPacketListener.class.getDeclaredMethod("resolvePlayerUuid", PacketReceiveEvent.class);
             method.setAccessible(true);
             return (UUID) method.invoke(this, event);
         }
@@ -102,11 +257,19 @@ class AbstractInventoryPacketListenerTest {
         }
     }
 
-    private static final class NoopMenuBuildService extends AbstractPacketMenuBuildService {
+    private static final class RecordingMenuBuildService extends AbstractPacketMenuBuildService {
+
+        private final List<UUID> resyncs = new ArrayList<>();
+        private final List<CirrusClickType> clicks = new ArrayList<>();
 
         @Override
-        protected com.github.retrooper.packetevents.protocol.player.User getUser(CirrusPlayerWrapper playerWrapper) {
-            return null;
+        public void resyncPlayerInventory(UUID playerUuid, Object playerHandle) {
+            resyncs.add(playerUuid);
+        }
+
+        @Override
+        public void handleClick(TrackedInventory tracked, int slot, CirrusClickType clickType) {
+            clicks.add(clickType);
         }
 
         @Override

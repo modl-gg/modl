@@ -138,6 +138,22 @@ class AccountLinkingServiceTest {
     }
 
     @Test
+    void linkableAddressesApplyTheLinkingRuleWithoutTellingTheOwner() {
+        sharedAccountLimit(3);
+        when(playerRepository.addressShares("player-1")).thenReturn(List.of(
+            new AddressShare("127.0.0.1", 2, VpnStatus.UNKNOWN),
+            new AddressShare("192.168.1.20", 2, VpnStatus.NO),
+            new AddressShare("203.0.113.9", 2, VpnStatus.YES),
+            new AddressShare(HOME, 4, VpnStatus.NO),
+            new AddressShare(OFFICE, 3, VpnStatus.UNKNOWN)));
+
+        assertEquals(List.of(OFFICE), accountLinkingService.linkableAddresses("player-1"));
+
+        verify(forwardingMonitor, never()).sharedAddressPaused();
+        verify(playerRepository, never()).findLinkCandidates(anyString(), any(), anyInt());
+    }
+
+    @Test
     void aClearedAddressRelinksEveryAccountUsingItWhileUnderTheLimit() {
         sharedAccountLimit(3);
         when(playerRepository.findPlayerIdsByAddress(HOME, 4)).thenReturn(List.of("player-1", "player-2"));

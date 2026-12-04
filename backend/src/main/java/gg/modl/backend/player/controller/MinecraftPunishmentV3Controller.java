@@ -4,6 +4,7 @@ import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.emptyToNul
 
 import com.google.protobuf.Empty;
 import gg.modl.backend.infrastructure.authorization.MemberAccessible;
+import gg.modl.backend.infrastructure.exception.ResourceNotFoundException;
 import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.infrastructure.proto.ProtobufMediaTypes;
 import gg.modl.backend.infrastructure.rest.RESTMappingV3;
@@ -13,17 +14,16 @@ import gg.modl.backend.player.dto.response.PunishmentPreviewView;
 import gg.modl.backend.player.dto.response.PunishmentView;
 import gg.modl.backend.player.service.MinecraftPunishmentActions;
 import gg.modl.backend.player.service.PunishmentLifecycleService;
-import gg.modl.backend.player.service.PunishmentMutationService;
 import gg.modl.backend.player.service.PunishmentQueryService.PunishmentOperationResult;
 import gg.modl.backend.player.service.PunishmentQueryService.PunishmentOperationStatus;
 import gg.modl.backend.player.service.PunishmentQueryService;
+import gg.modl.backend.player.service.StatWipeAcknowledgements;
 import gg.modl.backend.role.service.MinecraftIssuer;
 import gg.modl.backend.server.data.Server;
 import gg.modl.proto.modl.v1.AddPunishmentEvidenceRequest;
 import gg.modl.proto.modl.v1.AddPunishmentEvidenceResponse;
 import gg.modl.proto.modl.v1.AddPunishmentNoteRequest;
 import gg.modl.proto.modl.v1.AddPunishmentNoteResponse;
-import gg.modl.proto.modl.v1.ApiError;
 import gg.modl.proto.modl.v1.ChangePunishmentDurationRequest;
 import gg.modl.proto.modl.v1.ChangePunishmentDurationResponse;
 import gg.modl.proto.modl.v1.CreateEvidenceUploadTokenRequest;
@@ -49,8 +49,6 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
-import org.jspecify.annotations.Nullable;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -67,9 +65,11 @@ import org.springframework.web.bind.annotation.RestController;
 @Validated
 public class MinecraftPunishmentV3Controller {
     private static final int RECENT_PUNISHMENTS_MAX_HOURS = 8760;
+    private static final int OK_STATUS = 200;
+    private static final String PUNISHMENT_NOT_FOUND = "Punishment not found";
 
     private final PunishmentLifecycleService punishmentLifecycleService;
-    private final PunishmentMutationService punishmentMutationService;
+    private final StatWipeAcknowledgements statWipeAcknowledgements;
     private final PunishmentQueryService punishmentQueryService;
     private final MinecraftPunishmentActions punishmentActions;
 
@@ -93,7 +93,7 @@ public class MinecraftPunishmentV3Controller {
         validateRecentHours(hours);
         Server server = RequestUtil.getRequestServer(httpRequest);
         RecentPunishmentsResponse.Builder response = RecentPunishmentsResponse.newBuilder()
-            .setStatus(200);
+            .setStatus(OK_STATUS);
         punishmentQueryService.getRecentPunishments(server, hours).stream()
             .map(MinecraftPunishmentProtoMapper::toRecentPunishment)
             .forEach(response::addPunishments);
@@ -102,27 +102,17 @@ public class MinecraftPunishmentV3Controller {
     }
 
     @GetMapping(value = "/{punishmentId}", produces = ProtobufMediaTypes.APPLICATION_X_PROTOBUF_VALUE)
-    public ResponseEntity<?> getPunishmentById(
+    public ResponseEntity<PunishmentDetailResponse> getPunishmentById(
         @PathVariable String punishmentId,
         HttpServletRequest httpRequest
     ) {
         Server server = RequestUtil.getRequestServer(httpRequest);
         PunishmentView punishment = punishmentQueryService
             .getMinecraftPunishmentById(server, punishmentId)
-            .orElse(null);
-
-        if (punishment == null) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                .contentType(ProtobufMediaTypes.APPLICATION_X_PROTOBUF)
-                .body(ApiError.newBuilder()
-                    .setStatusCode(404)
-                    .setCode("NOT_FOUND")
-                    .setMessage("Punishment not found")
-                    .build());
-        }
+            .orElseThrow(() -> new ResourceNotFoundException(PUNISHMENT_NOT_FOUND));
 
         return ResponseEntity.ok(PunishmentDetailResponse.newBuilder()
-            .setStatus(200)
+            .setStatus(OK_STATUS)
             .setPunishment(MinecraftPunishmentProtoMapper.toPunishmentDetail(punishment))
             .build());
     }
@@ -144,7 +134,7 @@ public class MinecraftPunishmentV3Controller {
         );
 
         return ResponseEntity.ok(PunishmentCreateResponse.newBuilder()
-            .setStatus(200)
+            .setStatus(OK_STATUS)
             .setMessage("Punishment created")
             .setPunishmentId(punishmentId)
             .build());
@@ -180,13 +170,12 @@ public class MinecraftPunishmentV3Controller {
             UUID.fromString(request.getPlayerUuid()),
             request.getPunishmentId(),
             request.getSuccess()
-        );
+        ).requireApplicable();
 
-        return switch (result.status()) {
-            case NOT_FOUND -> acknowledgementResponse(HttpStatus.NOT_FOUND, 404, result.message());
-            case INVALID_REQUEST -> acknowledgementResponse(HttpStatus.BAD_REQUEST, 400, result.message());
-            case NO_OP, SUCCESS -> acknowledgementResponse(HttpStatus.OK, 200, result.message());
-        };
+        return ResponseEntity.ok(PunishmentAcknowledgeResponse.newBuilder()
+            .setStatus(OK_STATUS)
+            .setMessage(result.message())
+            .build());
     }
 
     @PostMapping(
@@ -201,14 +190,15 @@ public class MinecraftPunishmentV3Controller {
         HttpServletRequest httpRequest
     ) {
         Server server = RequestUtil.getRequestServer(httpRequest);
-        PunishmentOperationResult result = punishmentMutationService.acknowledgeStatWipe(server, punishmentId);
+        PunishmentOperationResult result = statWipeAcknowledgements.acknowledge(server, punishmentId,
+                RequestUtil.getMinecraftCredential(httpRequest), request.hasServerName() ? request.getServerName() : null)
+            .requireApplicable();
 
-        return switch (result.status()) {
-            case NOT_FOUND -> statWipeResponse(HttpStatus.NOT_FOUND, 404, false, result.message());
-            case INVALID_REQUEST -> statWipeResponse(HttpStatus.BAD_REQUEST, 400, false, result.message());
-            case NO_OP -> statWipeResponse(HttpStatus.OK, 200, false, result.message());
-            case SUCCESS -> statWipeResponse(HttpStatus.OK, 200, true, result.message());
-        };
+        return ResponseEntity.ok(StatWipeAcknowledgeResponse.newBuilder()
+            .setStatus(OK_STATUS)
+            .setSuccess(result.status() == PunishmentOperationStatus.SUCCESS)
+            .setMessage(result.message())
+            .build());
     }
 
     @PostMapping(
@@ -228,13 +218,13 @@ public class MinecraftPunishmentV3Controller {
             request.hasNewDuration() ? request.getNewDuration() : null,
             emptyToNull(request.getIssuerName()),
             issuerOf(request.getIssuerId(), request.getConsole())
-        );
+        ).requireApplicable();
 
-        return switch (result.status()) {
-            case NOT_FOUND -> changeDurationResponse(HttpStatus.NOT_FOUND, 404, null, result.message());
-            case INVALID_REQUEST -> changeDurationResponse(HttpStatus.BAD_REQUEST, 400, null, result.message());
-            case NO_OP, SUCCESS -> changeDurationResponse(HttpStatus.OK, 200, result.success(), result.message());
-        };
+        return ResponseEntity.ok(ChangePunishmentDurationResponse.newBuilder()
+            .setStatus(OK_STATUS)
+            .setSuccess(result.success())
+            .setMessage(result.message())
+            .build());
     }
 
     @PostMapping(
@@ -255,13 +245,13 @@ public class MinecraftPunishmentV3Controller {
             request.getEnabled(),
             emptyToNull(request.getIssuerName()),
             issuerOf(request.getIssuerId(), request.getConsole())
-        );
+        ).requireApplicable();
 
-        return switch (result.status()) {
-            case NOT_FOUND -> toggleOptionResponse(HttpStatus.NOT_FOUND, 404, null, result.message());
-            case INVALID_REQUEST -> toggleOptionResponse(HttpStatus.BAD_REQUEST, 400, null, result.message());
-            case NO_OP, SUCCESS -> toggleOptionResponse(HttpStatus.OK, 200, result.success(), result.message());
-        };
+        return ResponseEntity.ok(TogglePunishmentOptionResponse.newBuilder()
+            .setStatus(OK_STATUS)
+            .setSuccess(result.success())
+            .setMessage(result.message())
+            .build());
     }
 
     @PostMapping(
@@ -281,13 +271,13 @@ public class MinecraftPunishmentV3Controller {
             request.getNote(),
             emptyToNull(request.getIssuerName()),
             issuerOf(request.getIssuerId(), request.getConsole())
-        );
+        ).requireApplicable();
 
-        if (result.status() == PunishmentOperationStatus.NOT_FOUND) {
-            return addNoteResponse(HttpStatus.NOT_FOUND, 404, null, result.message());
-        }
-
-        return addNoteResponse(HttpStatus.OK, 200, true, result.message());
+        return ResponseEntity.ok(AddPunishmentNoteResponse.newBuilder()
+            .setStatus(OK_STATUS)
+            .setSuccess(result.success())
+            .setMessage(result.message())
+            .build());
     }
 
     @PostMapping(
@@ -307,13 +297,13 @@ public class MinecraftPunishmentV3Controller {
             request.getEvidenceUrl(),
             emptyToNull(request.getIssuerName()),
             issuerOf(request.getIssuerId(), request.getConsole())
-        );
+        ).requireApplicable();
 
-        if (result.status() == PunishmentOperationStatus.NOT_FOUND) {
-            return addEvidenceResponse(HttpStatus.NOT_FOUND, 404, null, result.message());
-        }
-
-        return addEvidenceResponse(HttpStatus.OK, 200, true, result.message());
+        return ResponseEntity.ok(AddPunishmentEvidenceResponse.newBuilder()
+            .setStatus(OK_STATUS)
+            .setSuccess(result.success())
+            .setMessage(result.message())
+            .build());
     }
 
     @PostMapping(
@@ -335,13 +325,12 @@ public class MinecraftPunishmentV3Controller {
             punishmentId,
             emptyToNull(effectiveRequest.getIssuerName()),
             issuerOf(effectiveRequest.getIssuerId(), effectiveRequest.getConsole())
-        ).orElse(null);
+        ).orElseThrow(() -> new ResourceNotFoundException(PUNISHMENT_NOT_FOUND));
 
-        if (token == null) {
-            return uploadTokenResponse(HttpStatus.NOT_FOUND, 404, null);
-        }
-
-        return uploadTokenResponse(HttpStatus.OK, 200, token);
+        return ResponseEntity.ok(EvidenceUploadTokenResponse.newBuilder()
+            .setStatus(OK_STATUS)
+            .setToken(token)
+            .build());
     }
 
     @PostMapping(
@@ -362,14 +351,15 @@ public class MinecraftPunishmentV3Controller {
             issuerOf(request.getIssuerId(), request.getConsole()),
             request.hasReason() ? request.getReason() : null,
             request.hasExpectedType() ? request.getExpectedType() : null
-        );
+        ).requireApplicable();
 
-        return switch (result.status()) {
-            case NOT_FOUND -> pardonResponse(HttpStatus.NOT_FOUND, 404, false, 0, result.message());
-            case INVALID_REQUEST -> pardonResponse(HttpStatus.BAD_REQUEST, 400, false, 0, result.message());
-            case NO_OP -> pardonResponse(HttpStatus.OK, 200, false, 0, result.message());
-            case SUCCESS -> pardonResponse(HttpStatus.OK, 200, true, 1, result.message());
-        };
+        boolean pardoned = result.status() == PunishmentOperationStatus.SUCCESS;
+        return ResponseEntity.ok(PardonResponse.newBuilder()
+            .setStatus(OK_STATUS)
+            .setSuccess(pardoned)
+            .setPardonedCount(pardoned ? 1 : 0)
+            .setMessage(result.message())
+            .build());
     }
 
     @PostMapping(
@@ -391,112 +381,17 @@ public class MinecraftPunishmentV3Controller {
             request.getModifyAssociatedTickets(),
             emptyToNull(request.getIssuerName()),
             issuerOf(request.getIssuerId(), request.getConsole())
-        );
+        ).requireApplicable();
 
-        if (result.status() == PunishmentOperationStatus.NOT_FOUND) {
-            return modifyTicketsResponse(HttpStatus.NOT_FOUND, 404, null, result.message());
-        }
-
-        return modifyTicketsResponse(HttpStatus.OK, 200, true, result.message());
+        return ResponseEntity.ok(ModifyPunishmentTicketsResponse.newBuilder()
+            .setStatus(OK_STATUS)
+            .setSuccess(result.success())
+            .setMessage(result.message())
+            .build());
     }
 
     private static MinecraftIssuer issuerOf(String issuerId, boolean console) {
         return MinecraftIssuer.of(emptyToNull(issuerId), console);
-    }
-
-    private ResponseEntity<PunishmentAcknowledgeResponse> acknowledgementResponse(
-        HttpStatus httpStatus,
-        int bodyStatus,
-        String message
-    ) {
-        return ResponseEntity.status(httpStatus)
-            .body(PunishmentAcknowledgeResponse.newBuilder()
-                .setStatus(bodyStatus)
-                .setMessage(message)
-                .build());
-    }
-
-    private ResponseEntity<TogglePunishmentOptionResponse> toggleOptionResponse(
-        HttpStatus httpStatus,
-        int bodyStatus,
-        @Nullable Boolean success,
-        String message
-    ) {
-        TogglePunishmentOptionResponse.Builder builder = TogglePunishmentOptionResponse.newBuilder()
-            .setStatus(bodyStatus)
-            .setMessage(message);
-        if (success != null) {
-            builder.setSuccess(success);
-        }
-
-        return ResponseEntity.status(httpStatus)
-            .body(builder.build());
-    }
-
-    private ResponseEntity<ChangePunishmentDurationResponse> changeDurationResponse(
-        HttpStatus httpStatus,
-        int bodyStatus,
-        @Nullable Boolean success,
-        String message
-    ) {
-        ChangePunishmentDurationResponse.Builder builder = ChangePunishmentDurationResponse.newBuilder()
-            .setStatus(bodyStatus)
-            .setMessage(message);
-        if (success != null) {
-            builder.setSuccess(success);
-        }
-
-        return ResponseEntity.status(httpStatus)
-            .body(builder.build());
-    }
-
-    private ResponseEntity<AddPunishmentNoteResponse> addNoteResponse(
-        HttpStatus httpStatus,
-        int bodyStatus,
-        @Nullable Boolean success,
-        String message
-    ) {
-        AddPunishmentNoteResponse.Builder builder = AddPunishmentNoteResponse.newBuilder()
-            .setStatus(bodyStatus)
-            .setMessage(message);
-        if (success != null) {
-            builder.setSuccess(success);
-        }
-
-        return ResponseEntity.status(httpStatus)
-            .body(builder.build());
-    }
-
-    private ResponseEntity<AddPunishmentEvidenceResponse> addEvidenceResponse(
-        HttpStatus httpStatus,
-        int bodyStatus,
-        @Nullable Boolean success,
-        String message
-    ) {
-        AddPunishmentEvidenceResponse.Builder builder = AddPunishmentEvidenceResponse.newBuilder()
-            .setStatus(bodyStatus)
-            .setMessage(message);
-        if (success != null) {
-            builder.setSuccess(success);
-        }
-
-        return ResponseEntity.status(httpStatus)
-            .body(builder.build());
-    }
-
-    private ResponseEntity<EvidenceUploadTokenResponse> uploadTokenResponse(
-        HttpStatus httpStatus,
-        int bodyStatus,
-        @Nullable String token
-    ) {
-        EvidenceUploadTokenResponse.Builder builder = EvidenceUploadTokenResponse.newBuilder()
-            .setStatus(bodyStatus);
-        if (token != null) {
-            builder.setToken(token);
-        }
-
-        return ResponseEntity.status(httpStatus)
-            .body(builder.build());
     }
 
     private void validateRecentHours(int hours) {
@@ -505,58 +400,11 @@ public class MinecraftPunishmentV3Controller {
         }
     }
 
-    private ResponseEntity<PardonResponse> pardonResponse(
-        HttpStatus httpStatus,
-        int bodyStatus,
-        boolean success,
-        int pardonedCount,
-        String message
-    ) {
-        return ResponseEntity.status(httpStatus)
-            .body(PardonResponse.newBuilder()
-                .setStatus(bodyStatus)
-                .setSuccess(success)
-                .setPardonedCount(pardonedCount)
-                .setMessage(message)
-                .build());
-    }
-
-    private ResponseEntity<ModifyPunishmentTicketsResponse> modifyTicketsResponse(
-        HttpStatus httpStatus,
-        int bodyStatus,
-        @Nullable Boolean success,
-        String message
-    ) {
-        ModifyPunishmentTicketsResponse.Builder builder = ModifyPunishmentTicketsResponse.newBuilder()
-            .setStatus(bodyStatus)
-            .setMessage(message);
-        if (success != null) {
-            builder.setSuccess(success);
-        }
-
-        return ResponseEntity.status(httpStatus)
-            .body(builder.build());
-    }
-
     private void validateCreatePunishmentData(CreatePunishmentRequest request) {
         if (request.hasData()
             && request.getData().getFieldsCount() > RequestValidationLimits.PLAYER_PUNISHMENT_DATA_MAX_ENTRIES) {
             throw new ValidationException("data must contain no more than "
                 + RequestValidationLimits.PLAYER_PUNISHMENT_DATA_MAX_ENTRIES + " entries");
         }
-    }
-
-    private ResponseEntity<StatWipeAcknowledgeResponse> statWipeResponse(
-        HttpStatus httpStatus,
-        int bodyStatus,
-        boolean success,
-        String message
-    ) {
-        return ResponseEntity.status(httpStatus)
-            .body(StatWipeAcknowledgeResponse.newBuilder()
-                .setStatus(bodyStatus)
-                .setSuccess(success)
-                .setMessage(message)
-                .build());
     }
 }

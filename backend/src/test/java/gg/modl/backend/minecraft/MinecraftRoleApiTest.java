@@ -1,12 +1,15 @@
 package gg.modl.backend.minecraft;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.google.gson.JsonObject;
 import gg.modl.backend.support.ApiClient;
 import gg.modl.backend.support.HttpIntegrationTest;
 import gg.modl.backend.support.JsonHelper;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeAll;
@@ -32,7 +35,6 @@ class MinecraftRoleApiTest {
 
     @Test
     void getRoleById() throws Exception {
-        // Get a role ID from list
         var listResponse = api.minecraftGet("/v1/minecraft/roles");
         var roles = JsonHelper.parseObject(listResponse.body()).getAsJsonArray("roles");
         assertFalse(roles.isEmpty(), "The fixture must provide roles");
@@ -45,15 +47,12 @@ class MinecraftRoleApiTest {
     }
 
     @Test
-    void updateRolePermissionsIsRefusedWithoutAnActingStaffMember() throws Exception {
-        // Get a role to update (idempotent - set same permissions).
+    void updateRolePermissionsNeedsAStaffIssuer() throws Exception {
         var listResponse = api.minecraftGet("/v1/minecraft/roles");
         var roles = JsonHelper.parseObject(listResponse.body()).getAsJsonArray("roles");
         assertFalse(roles.isEmpty(), "The fixture must provide roles");
 
-        // The super-admin role is protected (updateRolePermissions now 403s for it), so pick the
-        // last non-super-admin role instead; skip if every role is a protected super-admin role.
-        com.google.gson.JsonObject role = null;
+        JsonObject role = null;
         for (int i = roles.size() - 1; i >= 0; i--) {
             var candidate = roles.get(i).getAsJsonObject();
             String candidateId = candidate.get("id").getAsString();
@@ -67,13 +66,21 @@ class MinecraftRoleApiTest {
         String roleId = role.get("id").getAsString();
         var permissions = role.getAsJsonArray("permissions");
 
-        // Convert to List<String>
-        List<String> permList = new java.util.ArrayList<>();
+        List<String> permList = new ArrayList<>();
         permissions.forEach(p -> permList.add(p.getAsString()));
 
-        var response = api.minecraftPatch("/v1/minecraft/roles/" + roleId + "/permissions", Map.of(
-            "permissions", permList
-        ));
-        JsonHelper.assertStatus(response, 403);
+        String path = "/v1/minecraft/roles/" + roleId + "/permissions";
+        var missingIssuer = api.minecraftPatch(path, Map.of("permissions", permList));
+        JsonHelper.assertStatus(missingIssuer, 400);
+        assertEquals("MINECRAFT_ISSUER_REQUIRED", JsonHelper.parseObject(missingIssuer.body()).get("code").getAsString());
+        JsonHelper.assertStatus(api.minecraftPatch(path, Map.of("permissions", permList, "console", true)), 403);
+        JsonHelper.assertStatus(api.minecraftPatch(path, Map.of("permissions", permList, "issuerId", "unknown-staff")), 403);
+    }
+
+    @Test
+    void anUnknownRoleAnswersNotFoundWithAMachineCode() throws Exception {
+        var response = api.minecraftGet("/v1/minecraft/roles/custom-missing-role");
+        JsonHelper.assertStatus(response, 404);
+        assertEquals("NOT_FOUND", JsonHelper.parseObject(response.body()).get("code").getAsString());
     }
 }

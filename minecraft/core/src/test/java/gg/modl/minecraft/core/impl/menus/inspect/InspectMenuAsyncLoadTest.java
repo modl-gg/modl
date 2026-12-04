@@ -1,11 +1,11 @@
 package gg.modl.minecraft.core.impl.menus.inspect;
 
-import gg.modl.minecraft.api.Account;
 import gg.modl.minecraft.api.http.ModlHttpClient;
 import gg.modl.minecraft.api.http.response.ReportsResponse;
 import gg.modl.minecraft.core.Platform;
 import gg.modl.minecraft.core.cache.Cache;
 import gg.modl.minecraft.core.cache.CachedProfileRegistry;
+import gg.modl.minecraft.core.impl.menus.util.InspectContext;
 import gg.modl.minecraft.core.support.FakeModlHttpClient;
 import gg.modl.minecraft.core.support.FakePlatform;
 import gg.modl.minecraft.core.support.TestAccounts;
@@ -30,7 +30,7 @@ class InspectMenuAsyncLoadTest {
         Platform platform = platform(cache);
         CompletableFuture<ReportsResponse> reports = new CompletableFuture<>();
 
-        ReportsMenu menu = new ReportsMenu(platform, httpClient(reports), VIEWER, "Staff", account(TARGET), null);
+        ReportsMenu menu = new ReportsMenu(platform, httpClient(reports), VIEWER, "Staff", target(TARGET), null);
 
         assertNotNull(menu.getDataFuture());
         assertFalse(menu.getDataFuture().isDone());
@@ -46,7 +46,7 @@ class InspectMenuAsyncLoadTest {
         Platform platform = platform(cache);
         CompletableFuture<ReportsResponse> reports = new CompletableFuture<>();
 
-        ReportsMenu menu = new ReportsMenu(platform, httpClient(reports), VIEWER, "Staff", account(TARGET), null);
+        ReportsMenu menu = new ReportsMenu(platform, httpClient(reports), VIEWER, "Staff", target(TARGET), null);
 
         assertFalse(menu.getDataFuture().isDone());
 
@@ -55,8 +55,8 @@ class InspectMenuAsyncLoadTest {
         assertFalse(menu.getDataFuture().isCompletedExceptionally());
     }
 
-    private static Account account(UUID uuid) {
-        return TestAccounts.account(uuid, "modltarget");
+    private static InspectContext target(UUID uuid) {
+        return new InspectContext(TestAccounts.account(uuid, "modltarget"), 0, 0);
     }
 
     private static ModlHttpClient httpClient(CompletableFuture<ReportsResponse> playerReports) {

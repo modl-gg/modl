@@ -69,7 +69,7 @@ public final class LockedDatabase implements AutoCloseable {
     private static AdvisoryInstanceLock.Timing shortWait(boolean announcesWait) {
         AdvisoryInstanceLock.Timing standard = AdvisoryInstanceLock.Timing.DEFAULT;
         return new AdvisoryInstanceLock.Timing(Duration.ofSeconds(2), Duration.ofMillis(250), standard.unreachableBudget(),
-            standard.heartbeatInterval(), announcesWait);
+            standard.heartbeatInterval(), announcesWait, standard.releaseWait());
     }
 
     private static InstanceLock acquire(DatabaseAccess access, LockRelease release, AdvisoryInstanceLock.Timing timing) {

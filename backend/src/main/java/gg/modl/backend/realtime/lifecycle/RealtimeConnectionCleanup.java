@@ -20,22 +20,9 @@ public class RealtimeConnectionCleanup {
     private final RealtimeMetrics metrics;
     private final ApplicationEventPublisher events;
 
-    public void unregister(WebSocketSession session) {
-        connectionRegistry.unregister(session).ifPresent(this::forget);
-    }
-
     public void unregister(WebSocketSession session, CloseStatus status) {
         connectionRegistry.markTerminal(session);
         connectionRegistry.unregister(session).ifPresent(state -> {
-            forget(state);
-            metrics.recordDisconnect(status);
-        });
-    }
-
-    public void unregisterAfterTransportError(WebSocketSession session, CloseStatus status, Throwable exception) {
-        connectionRegistry.markTerminal(session);
-        connectionRegistry.unregister(session).ifPresent(state -> {
-            metrics.recordTransportError(state, exception);
             forget(state);
             metrics.recordDisconnect(status);
         });

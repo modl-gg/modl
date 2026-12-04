@@ -59,7 +59,7 @@ private static final long serialVersionUID = 0L;
   @SuppressWarnings("serial")
   private volatile java.lang.Object primaryColor_ = "";
   /**
-   * <code>string primary_color = 1 [json_name = "primaryColor", (.buf.validate.field) = { ... }</code>
+   * <code>string primary_color = 1 [json_name = "primaryColor"];</code>
    * @return The primaryColor.
    */
   @java.lang.Override
@@ -76,7 +76,7 @@ private static final long serialVersionUID = 0L;
     }
   }
   /**
-   * <code>string primary_color = 1 [json_name = "primaryColor", (.buf.validate.field) = { ... }</code>
+   * <code>string primary_color = 1 [json_name = "primaryColor"];</code>
    * @return The bytes for primaryColor.
    */
   @java.lang.Override
@@ -98,7 +98,7 @@ private static final long serialVersionUID = 0L;
   @SuppressWarnings("serial")
   private volatile java.lang.Object accentColor_ = "";
   /**
-   * <code>string accent_color = 2 [json_name = "accentColor", (.buf.validate.field) = { ... }</code>
+   * <code>string accent_color = 2 [json_name = "accentColor"];</code>
    * @return The accentColor.
    */
   @java.lang.Override
@@ -115,7 +115,7 @@ private static final long serialVersionUID = 0L;
     }
   }
   /**
-   * <code>string accent_color = 2 [json_name = "accentColor", (.buf.validate.field) = { ... }</code>
+   * <code>string accent_color = 2 [json_name = "accentColor"];</code>
    * @return The bytes for accentColor.
    */
   @java.lang.Override
@@ -137,7 +137,7 @@ private static final long serialVersionUID = 0L;
   @SuppressWarnings("serial")
   private volatile java.lang.Object backgroundColor_ = "";
   /**
-   * <code>string background_color = 3 [json_name = "backgroundColor", (.buf.validate.field) = { ... }</code>
+   * <code>string background_color = 3 [json_name = "backgroundColor"];</code>
    * @return The backgroundColor.
    */
   @java.lang.Override
@@ -154,7 +154,7 @@ private static final long serialVersionUID = 0L;
     }
   }
   /**
-   * <code>string background_color = 3 [json_name = "backgroundColor", (.buf.validate.field) = { ... }</code>
+   * <code>string background_color = 3 [json_name = "backgroundColor"];</code>
    * @return The bytes for backgroundColor.
    */
   @java.lang.Override
@@ -176,7 +176,7 @@ private static final long serialVersionUID = 0L;
   @SuppressWarnings("serial")
   private volatile java.lang.Object backgroundImageUrl_ = "";
   /**
-   * <code>string background_image_url = 4 [json_name = "backgroundImageUrl", (.buf.validate.field) = { ... }</code>
+   * <code>string background_image_url = 4 [json_name = "backgroundImageUrl"];</code>
    * @return The backgroundImageUrl.
    */
   @java.lang.Override
@@ -193,7 +193,7 @@ private static final long serialVersionUID = 0L;
     }
   }
   /**
-   * <code>string background_image_url = 4 [json_name = "backgroundImageUrl", (.buf.validate.field) = { ... }</code>
+   * <code>string background_image_url = 4 [json_name = "backgroundImageUrl"];</code>
    * @return The bytes for backgroundImageUrl.
    */
   @java.lang.Override
@@ -701,7 +701,7 @@ private static final long serialVersionUID = 0L;
 
     private java.lang.Object primaryColor_ = "";
     /**
-     * <code>string primary_color = 1 [json_name = "primaryColor", (.buf.validate.field) = { ... }</code>
+     * <code>string primary_color = 1 [json_name = "primaryColor"];</code>
      * @return The primaryColor.
      */
     public java.lang.String getPrimaryColor() {
@@ -717,7 +717,7 @@ private static final long serialVersionUID = 0L;
       }
     }
     /**
-     * <code>string primary_color = 1 [json_name = "primaryColor", (.buf.validate.field) = { ... }</code>
+     * <code>string primary_color = 1 [json_name = "primaryColor"];</code>
      * @return The bytes for primaryColor.
      */
     public com.google.protobuf.ByteString
@@ -734,7 +734,7 @@ private static final long serialVersionUID = 0L;
       }
     }
     /**
-     * <code>string primary_color = 1 [json_name = "primaryColor", (.buf.validate.field) = { ... }</code>
+     * <code>string primary_color = 1 [json_name = "primaryColor"];</code>
      * @param value The primaryColor to set.
      * @return This builder for chaining.
      */
@@ -747,7 +747,7 @@ private static final long serialVersionUID = 0L;
       return this;
     }
     /**
-     * <code>string primary_color = 1 [json_name = "primaryColor", (.buf.validate.field) = { ... }</code>
+     * <code>string primary_color = 1 [json_name = "primaryColor"];</code>
      * @return This builder for chaining.
      */
     public Builder clearPrimaryColor() {
@@ -757,7 +757,7 @@ private static final long serialVersionUID = 0L;
       return this;
     }
     /**
-     * <code>string primary_color = 1 [json_name = "primaryColor", (.buf.validate.field) = { ... }</code>
+     * <code>string primary_color = 1 [json_name = "primaryColor"];</code>
      * @param value The bytes for primaryColor to set.
      * @return This builder for chaining.
      */
@@ -773,7 +773,7 @@ private static final long serialVersionUID = 0L;
 
     private java.lang.Object accentColor_ = "";
     /**
-     * <code>string accent_color = 2 [json_name = "accentColor", (.buf.validate.field) = { ... }</code>
+     * <code>string accent_color = 2 [json_name = "accentColor"];</code>
      * @return The accentColor.
      */
     public java.lang.String getAccentColor() {
@@ -789,7 +789,7 @@ private static final long serialVersionUID = 0L;
       }
     }
     /**
-     * <code>string accent_color = 2 [json_name = "accentColor", (.buf.validate.field) = { ... }</code>
+     * <code>string accent_color = 2 [json_name = "accentColor"];</code>
      * @return The bytes for accentColor.
      */
     public com.google.protobuf.ByteString
@@ -806,7 +806,7 @@ private static final long serialVersionUID = 0L;
       }
     }
     /**
-     * <code>string accent_color = 2 [json_name = "accentColor", (.buf.validate.field) = { ... }</code>
+     * <code>string accent_color = 2 [json_name = "accentColor"];</code>
      * @param value The accentColor to set.
      * @return This builder for chaining.
      */
@@ -819,7 +819,7 @@ private static final long serialVersionUID = 0L;
       return this;
     }
     /**
-     * <code>string accent_color = 2 [json_name = "accentColor", (.buf.validate.field) = { ... }</code>
+     * <code>string accent_color = 2 [json_name = "accentColor"];</code>
      * @return This builder for chaining.
      */
     public Builder clearAccentColor() {
@@ -829,7 +829,7 @@ private static final long serialVersionUID = 0L;
       return this;
     }
     /**
-     * <code>string accent_color = 2 [json_name = "accentColor", (.buf.validate.field) = { ... }</code>
+     * <code>string accent_color = 2 [json_name = "accentColor"];</code>
      * @param value The bytes for accentColor to set.
      * @return This builder for chaining.
      */
@@ -845,7 +845,7 @@ private static final long serialVersionUID = 0L;
 
     private java.lang.Object backgroundColor_ = "";
     /**
-     * <code>string background_color = 3 [json_name = "backgroundColor", (.buf.validate.field) = { ... }</code>
+     * <code>string background_color = 3 [json_name = "backgroundColor"];</code>
      * @return The backgroundColor.
      */
     public java.lang.String getBackgroundColor() {
@@ -861,7 +861,7 @@ private static final long serialVersionUID = 0L;
       }
     }
     /**
-     * <code>string background_color = 3 [json_name = "backgroundColor", (.buf.validate.field) = { ... }</code>
+     * <code>string background_color = 3 [json_name = "backgroundColor"];</code>
      * @return The bytes for backgroundColor.
      */
     public com.google.protobuf.ByteString
@@ -878,7 +878,7 @@ private static final long serialVersionUID = 0L;
       }
     }
     /**
-     * <code>string background_color = 3 [json_name = "backgroundColor", (.buf.validate.field) = { ... }</code>
+     * <code>string background_color = 3 [json_name = "backgroundColor"];</code>
      * @param value The backgroundColor to set.
      * @return This builder for chaining.
      */
@@ -891,7 +891,7 @@ private static final long serialVersionUID = 0L;
       return this;
     }
     /**
-     * <code>string background_color = 3 [json_name = "backgroundColor", (.buf.validate.field) = { ... }</code>
+     * <code>string background_color = 3 [json_name = "backgroundColor"];</code>
      * @return This builder for chaining.
      */
     public Builder clearBackgroundColor() {
@@ -901,7 +901,7 @@ private static final long serialVersionUID = 0L;
       return this;
     }
     /**
-     * <code>string background_color = 3 [json_name = "backgroundColor", (.buf.validate.field) = { ... }</code>
+     * <code>string background_color = 3 [json_name = "backgroundColor"];</code>
      * @param value The bytes for backgroundColor to set.
      * @return This builder for chaining.
      */
@@ -917,7 +917,7 @@ private static final long serialVersionUID = 0L;
 
     private java.lang.Object backgroundImageUrl_ = "";
     /**
-     * <code>string background_image_url = 4 [json_name = "backgroundImageUrl", (.buf.validate.field) = { ... }</code>
+     * <code>string background_image_url = 4 [json_name = "backgroundImageUrl"];</code>
      * @return The backgroundImageUrl.
      */
     public java.lang.String getBackgroundImageUrl() {
@@ -933,7 +933,7 @@ private static final long serialVersionUID = 0L;
       }
     }
     /**
-     * <code>string background_image_url = 4 [json_name = "backgroundImageUrl", (.buf.validate.field) = { ... }</code>
+     * <code>string background_image_url = 4 [json_name = "backgroundImageUrl"];</code>
      * @return The bytes for backgroundImageUrl.
      */
     public com.google.protobuf.ByteString
@@ -950,7 +950,7 @@ private static final long serialVersionUID = 0L;
       }
     }
     /**
-     * <code>string background_image_url = 4 [json_name = "backgroundImageUrl", (.buf.validate.field) = { ... }</code>
+     * <code>string background_image_url = 4 [json_name = "backgroundImageUrl"];</code>
      * @param value The backgroundImageUrl to set.
      * @return This builder for chaining.
      */
@@ -963,7 +963,7 @@ private static final long serialVersionUID = 0L;
       return this;
     }
     /**
-     * <code>string background_image_url = 4 [json_name = "backgroundImageUrl", (.buf.validate.field) = { ... }</code>
+     * <code>string background_image_url = 4 [json_name = "backgroundImageUrl"];</code>
      * @return This builder for chaining.
      */
     public Builder clearBackgroundImageUrl() {
@@ -973,7 +973,7 @@ private static final long serialVersionUID = 0L;
       return this;
     }
     /**
-     * <code>string background_image_url = 4 [json_name = "backgroundImageUrl", (.buf.validate.field) = { ... }</code>
+     * <code>string background_image_url = 4 [json_name = "backgroundImageUrl"];</code>
      * @param value The bytes for backgroundImageUrl to set.
      * @return This builder for chaining.
      */

@@ -1,33 +1,35 @@
 package gg.modl.backend.dashboard.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-import gg.modl.backend.dashboard.dto.response.ActivityItemResponse;
 import gg.modl.backend.dashboard.dto.response.DashboardMetricsResponse;
 import gg.modl.backend.dashboard.dto.response.MinecraftDashboardStatsResponse;
 import gg.modl.backend.dashboard.dto.response.RecentPunishmentResponse;
 import gg.modl.backend.dashboard.repository.DashboardRepository;
-import gg.modl.backend.dashboard.repository.StaffIdentity;
+import gg.modl.backend.infrastructure.exception.ForbiddenException;
 import gg.modl.backend.player.data.punishment.Punishment;
+import gg.modl.backend.player.data.punishment.PunishmentIssuerKind;
 import gg.modl.backend.player.data.punishment.PunishmentPhase;
 import gg.modl.backend.player.data.punishment.ResolvedCategory;
 import gg.modl.backend.player.repository.PunishmentRecord;
 import gg.modl.backend.player.repository.PunishmentRepository;
 import gg.modl.backend.player.service.IssuerNameResolver;
+import gg.modl.backend.role.service.PermissionService;
+import gg.modl.backend.role.service.RoleAuthorization;
+import gg.modl.backend.role.service.RoleAuthorization.PerformerAuthority;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.settings.service.PunishmentTypeService;
-import gg.modl.backend.staff.data.Staff;
 import gg.modl.backend.staff.repository.StaffRepository;
 import gg.modl.backend.staff.service.StaffService;
 import gg.modl.backend.support.TestServers;
-import gg.modl.backend.ticket.data.Ticket;
-import gg.modl.backend.ticket.data.TicketCategory;
-import gg.modl.backend.ticket.data.TicketReply;
 import gg.modl.backend.ticket.repository.TicketRepository;
 import java.time.Clock;
 import java.time.Duration;
@@ -35,22 +37,27 @@ import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
 class DashboardServiceTest {
     private static final Instant NOW = Instant.parse("2026-01-15T00:00:00Z");
     private static final Instant WEEK_AGO = NOW.minus(Duration.ofDays(7));
+    private static final String OWNER_EMAIL = "admin@example.com";
+    private static final String STAFF_EMAIL = "helper@example.com";
+    private static final String STAFF_ROLE = "helper";
 
-    private final Server server = TestServers.server("Demo", "admin@example.com");
+    private final Server server = TestServers.server("Demo", OWNER_EMAIL);
     private final DashboardRepository dashboard = mock(DashboardRepository.class);
     private final PunishmentRepository punishments = mock(PunishmentRepository.class);
     private final StaffRepository staffRepository = mock(StaffRepository.class);
     private final StaffService staffService = mock(StaffService.class);
     private final PunishmentTypeService types = mock(PunishmentTypeService.class);
     private final IssuerNameResolver issuers = mock(IssuerNameResolver.class);
+    private final RoleAuthorization roles = mock(RoleAuthorization.class);
+    private final PermissionService permissions = mock(PermissionService.class);
     private final DashboardService service = new DashboardService(dashboard, mock(TicketRepository.class), punishments,
-        staffRepository, staffService, types, issuers, Clock.fixed(NOW, ZoneOffset.UTC));
+        staffRepository, staffService, types, issuers, new DashboardFeedAccess(roles, permissions),
+        Clock.fixed(NOW, ZoneOffset.UTC));
 
     @Test
     void minecraftStatsCountByStoredCategorySoDeletedTypesStillCount() {
@@ -92,6 +99,7 @@ class DashboardServiceTest {
         punishment.setId("BAN00001");
         punishment.setTypeOrdinal(18);
         punishment.setIssuerId("k7m2qz9xv4b8c1d3");
+        punishment.setIssuerKind(PunishmentIssuerKind.STAFF);
         punishment.setIssued(NOW);
         punishment.setStarted(NOW);
         Punishment waiting = new Punishment();
@@ -105,8 +113,9 @@ class DashboardServiceTest {
             .anyMatch(candidate -> "k7m2qz9xv4b8c1d3".equals(candidate.getIssuerId())))))
             .thenReturn(Map.of("k7m2qz9xv4b8c1d3", "Alice"));
         when(types.getPunishmentTypeName(server, 18)).thenReturn("Cheating (deleted)");
+        when(roles.panelPerformer(server, OWNER_EMAIL)).thenReturn(new PerformerAuthority(OWNER_EMAIL, null, true, true));
 
-        List<RecentPunishmentResponse> recent = service.getRecentPunishments(server, 10);
+        List<RecentPunishmentResponse> recent = service.getRecentPunishments(server, OWNER_EMAIL, 10);
         assertThat(recent).first().satisfies(started -> {
             assertThat(started.type()).isEqualTo("Cheating (deleted)");
             assertThat(started.issuerName()).isEqualTo("Alice");
@@ -117,51 +126,52 @@ class DashboardServiceTest {
     }
 
     @Test
-    void recentActivityIsNewestFirstAndLimited() {
-        Staff staff = Staff.builder().id("staff-1").username("Alice").build();
-        Ticket ticket = Ticket.builder()
-            .id("SUPPORT-1")
-            .type(TicketCategory.SUPPORT)
-            .creatorName("Alice")
-            .created(NOW.minusSeconds(60))
-            .replies(List.of(TicketReply.builder().name("Bob").created(NOW.minusSeconds(1)).build()))
-            .build();
-        when(staffRepository.findByEmail("alice@example.com")).thenReturn(Optional.of(staff));
-        when(dashboard.findStaffActivityTickets(new StaffIdentity("Alice", "alice", null), WEEK_AGO, 200))
-            .thenReturn(List.of(ticket));
+    void theTicketFeedIsRefusedWithoutTicketViewAllBeforeAnyTicketIsRead() {
+        staffHolding(PermissionService.ADMIN_AUDIT_VIEW_DASHBOARD, PermissionService.PUNISHMENT_VIEW);
 
-        assertThat(service.getRecentActivity(server, "alice@example.com", 1, 7)).singleElement()
-            .satisfies(activity -> assertThat(activity.description()).isEqualTo("Bob replied to General Support ticket"));
+        assertThatThrownBy(() -> service.getRecentTickets(server, STAFF_EMAIL, 10)).isInstanceOf(ForbiddenException.class);
+        verifyNoInteractions(dashboard);
     }
 
     @Test
-    void aPlayerChosenNameIsNeverShownAsTheStaffMembersOwnAction() {
-        String uuid = "11111111-2222-3333-4444-555555555555";
-        Staff staff = Staff.builder().id("staff-1").username("Alice").assignedMinecraftUuid(uuid.replace("-", "")).build();
-        Ticket spoofed = Ticket.builder()
-            .id("SUPPORT-1")
-            .type(TicketCategory.SUPPORT)
-            .creatorName("Alice")
-            .created(NOW.minusSeconds(60))
-            .replies(List.of(TicketReply.builder().name("Alice").created(NOW.minusSeconds(30)).build()))
-            .build();
-        Ticket own = Ticket.builder()
-            .id("SUPPORT-2")
-            .type(TicketCategory.SUPPORT)
-            .creatorName("AliceInGame")
-            .creatorUuid(uuid)
-            .created(NOW.minusSeconds(20))
-            .replies(List.of(TicketReply.builder().name("Alice").staff(true).created(NOW.minusSeconds(10)).build()))
-            .build();
-        when(staffRepository.findByEmail("alice@example.com")).thenReturn(Optional.of(staff));
-        when(dashboard.findStaffActivityTickets(new StaffIdentity("Alice", "alice", uuid), WEEK_AGO, 200))
-            .thenReturn(List.of(spoofed, own));
+    void theTicketFeedIsShownToHoldersOfTicketViewAll() {
+        staffHolding(PermissionService.ADMIN_AUDIT_VIEW_DASHBOARD, PermissionService.TICKET_VIEW_ALL);
+        when(dashboard.findRecentTickets(anyInt())).thenReturn(List.of());
 
-        assertThat(service.getRecentActivity(server, "alice@example.com", 10, 7))
-            .extracting(ActivityItemResponse::description)
-            .containsExactly(
-                "You replied to General Support ticket",
-                "Created General Support ticket",
-                "Alice replied to General Support ticket");
+        assertThat(service.getRecentTickets(server, STAFF_EMAIL, 10)).isEmpty();
+    }
+
+    @Test
+    void thePunishmentFeedIsRefusedWithoutThePlayerViewRuleBeforeAnyPunishmentIsRead() {
+        staffHolding(PermissionService.ADMIN_AUDIT_VIEW_DASHBOARD, PermissionService.TICKET_VIEW_ALL);
+
+        assertThatThrownBy(() -> service.getRecentPunishments(server, STAFF_EMAIL, 10)).isInstanceOf(ForbiddenException.class);
+        verifyNoInteractions(punishments, issuers);
+    }
+
+    @Test
+    void thePunishmentFeedIsShownToStaffWhoMayApplyAPunishment() {
+        staffHolding(PermissionService.ADMIN_AUDIT_VIEW_DASHBOARD);
+        when(permissions.hasAnyPermissionWithPrefix(server, STAFF_ROLE, PermissionService.PUNISHMENT_APPLY_PREFIX))
+            .thenReturn(true);
+        when(punishments.findRecent(WEEK_AGO, 10)).thenReturn(List.of());
+
+        assertThat(service.getRecentPunishments(server, STAFF_EMAIL, 10)).isEmpty();
+    }
+
+    @Test
+    void anUnidentifiedCallerGetsNeitherFeed() {
+        when(roles.panelPerformer(server, null)).thenReturn(PerformerAuthority.unidentified());
+
+        assertThatThrownBy(() -> service.getRecentTickets(server, null, 10)).isInstanceOf(ForbiddenException.class);
+        assertThatThrownBy(() -> service.getRecentPunishments(server, null, 10)).isInstanceOf(ForbiddenException.class);
+        verifyNoInteractions(dashboard, punishments);
+    }
+
+    private void staffHolding(String... held) {
+        List<String> granted = List.of(held);
+        when(roles.panelPerformer(server, STAFF_EMAIL)).thenReturn(new PerformerAuthority(STAFF_EMAIL, STAFF_ROLE, false, true));
+        when(permissions.hasPermission(eq(server), eq(STAFF_ROLE), anyString()))
+            .thenAnswer(call -> granted.contains(call.getArgument(2, String.class)));
     }
 }

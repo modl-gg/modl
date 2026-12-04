@@ -19,6 +19,7 @@ import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerCh
 import gg.modl.minecraft.replay.format.ReplayFileReader;
 import gg.modl.minecraft.replay.format.ReplayLimits;
 import gg.modl.proto.modl.v1.ReplayBlockState;
+import gg.modl.proto.modl.v1.ReplayEntitySnapshot;
 import gg.modl.proto.modl.v1.ReplayEvent;
 import gg.modl.proto.modl.v1.ReplayFrame;
 import gg.modl.proto.modl.v1.ReplayHeader;
@@ -47,6 +48,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class ReplayComposerTest {
     private static final UUID TARGET = UUID.fromString("00000000-0000-0000-0000-000000000042");
     private static final UUID OTHER = UUID.fromString("00000000-0000-0000-0000-000000000007");
+    private static final int LEGACY_STONE = 1 << 4;
+    private static final int LEGACY_DIRT = 3 << 4;
+    private static final int LEGACY_COBBLESTONE = 4 << 4;
 
     @Test
     void composesLegacyChunksAndEventsWithNames() throws IOException {
@@ -177,6 +181,29 @@ class ReplayComposerTest {
     }
 
     @Test
+    void aJoiningTargetIsRecordedFromWhereItIsFirstPlacedRatherThanTheOrigin() throws IOException {
+        TestPacketEvents.install(ServerVersion.V_1_21_11);
+        Parsed replay = composeFrom(ServerVersion.V_1_21_11, recording -> {
+            recording.enterWorld(WorldPackets.OVERWORLD, "minecraft:overworld", -64, 384, true, DimensionTypes.OVERWORLD, 42);
+            long time = recording.now();
+            recording.append(RecordEncoder.targetGameMode(time, 1), time);
+            recording.append(RecordEncoder.targetMove(time + 4, Records.MOVE_POSITION | Records.MOVE_ROTATION, Fixed.of(40.5),
+                    Fixed.of(-60), Fixed.of(-20.5), 45F, 0F, true), time + 4);
+        }, 10);
+
+        ReplayKeyframe first = replay.keyframes.get(0);
+        assertEquals(0, first.getTimeMs());
+        ReplayEntitySnapshot target = first.getEntitiesList().stream().filter(entity -> entity.getEntityId() == 42).findFirst()
+                .orElseThrow();
+        assertEquals(Fixed.of(40.5), target.getPosition().getX());
+        assertEquals(Fixed.of(-60), target.getPosition().getY());
+        assertEquals(Fixed.of(-20.5), target.getPosition().getZ());
+        assertTrue(replay.keyframes.stream().flatMap(keyframe -> keyframe.getEntitiesList().stream())
+                .noneMatch(entity -> entity.getEntityId() == 42 && entity.getPosition().getX() == 0L
+                        && entity.getPosition().getY() == 0L && entity.getPosition().getZ() == 0L));
+    }
+
+    @Test
     void anOversizedDisplayNameIsDroppedAtIngest() {
         StringBuilder name = new StringBuilder();
         while (name.length() <= PlayerInfoPackets.MAX_DISPLAY_NAME_BYTES) name.append('x');
@@ -184,6 +211,147 @@ class ReplayComposerTest {
         assertEquals("", PlayerInfoPackets.displayName(name.toString()));
         assertEquals("", PlayerInfoPackets.displayName(name.substring(0, 400).replace('x', '\u00e9') + name.substring(400, 800)));
         assertEquals("{\"text\":\"a\"}", PlayerInfoPackets.displayName("{\"text\":\"a\"}"));
+    }
+
+    @Test
+    void aPartialChunkInsideTheWindowIsReplayedAsBlockChangesAtItsTime() throws IOException {
+        TestPacketEvents.install(ServerVersion.V_1_8_8);
+        DeflaterPool deflaters = new DeflaterPool(1);
+        Parsed replay = compose(ServerVersion.V_1_8_8, recording -> {
+            recording.enterWorld(WorldPackets.OVERWORLD, "world", 0, 256, true, null, 42);
+            long time = recording.now();
+            recording.storeChunk(0, 0, RawPacket.compress(RawPacket.LEGACY_CHUNK, legacyChunk(true, 5, 10, 5, LEGACY_STONE), deflaters),
+                    -1, 0, time);
+            recording.storePartial(0, 0, RawPacket.compress(RawPacket.LEGACY_CHUNK, legacyChunk(false, 5, 10, 5, LEGACY_DIRT), deflaters),
+                    0, time + 5_000);
+        }, 20_000);
+
+        assertEquals("minecraft:stone", replay.stateAt(5, 10, 5).getName());
+        List<Integer> changes = blockChangesAt(replay, 5, 10, 5);
+        assertEquals(1, changes.size());
+        ReplayEvent change = replay.events.get(changes.get(0));
+        assertEquals("minecraft:dirt", replay.palette.get(change.getBlockChange().getState()).getName());
+        long at = replay.eventTimes.get(changes.get(0));
+        assertTrue(at >= 4_000 && at <= 5_000, "replayed at " + at);
+    }
+
+    @Test
+    void aPartialChunkBeforeTheWindowOverridesOnlyOlderBlockChangesInTheOpeningTerrain() throws IOException {
+        TestPacketEvents.install(ServerVersion.V_1_8_8);
+        DeflaterPool deflaters = new DeflaterPool(1);
+        Parsed replay = compose(ServerVersion.V_1_8_8, recording -> {
+            recording.enterWorld(WorldPackets.OVERWORLD, "world", 0, 256, true, null, 42);
+            long time = recording.now();
+            recording.storeChunk(0, 0, RawPacket.compress(RawPacket.LEGACY_CHUNK, legacyChunk(true, 5, 10, 5, LEGACY_STONE), deflaters),
+                    -1, 0, time);
+            recording.append(RecordEncoder.blockChange(time + 1_000, 5, 10, 5, LEGACY_COBBLESTONE), time + 1_000);
+            recording.append(RecordEncoder.blockChange(time + 1_000, 6, 10, 5, LEGACY_COBBLESTONE), time + 1_000);
+            recording.storePartial(0, 0, RawPacket.compress(RawPacket.LEGACY_CHUNK, legacyChunk(false, 5, 10, 5, LEGACY_DIRT), deflaters),
+                    0, time + 2_000);
+            recording.append(RecordEncoder.blockChange(time + 3_000, 7, 10, 5, LEGACY_COBBLESTONE), time + 3_000);
+        }, 70_000);
+
+        assertEquals("minecraft:dirt", replay.stateAt(5, 10, 5).getName());
+        assertEquals("minecraft:air", replay.stateAt(6, 10, 5).getName());
+        assertEquals("minecraft:cobblestone", replay.stateAt(7, 10, 5).getName());
+        assertTrue(replay.events.stream().noneMatch(ReplayEvent::hasBlockChange));
+    }
+
+    @Test
+    void theTargetsAbsorptionIsRecordedAsAnAttributeChangeAtItsTime() throws IOException {
+        TestPacketEvents.install(ServerVersion.V_1_21_11);
+        Parsed replay = compose(ServerVersion.V_1_21_11, recording -> {
+            recording.enterWorld(WorldPackets.OVERWORLD, "minecraft:overworld", -64, 384, true, DimensionTypes.OVERWORLD, 42);
+            long time = recording.now();
+            recording.append(RecordEncoder.entityMetadata(time + 4, 42, MetadataValues.EMPTY.withAbsorption(6F)), time + 4);
+        });
+
+        int metadata = -1;
+        for (int i = 0; i < replay.events.size(); i++) {
+            ReplayEvent event = replay.events.get(i);
+            if (event.hasEntityMetadata() && event.getEntityMetadata().getEntityId() == 42) metadata = i;
+        }
+        assertTrue(metadata >= 0);
+        ReplayEvent attributes = replay.events.get(metadata + 1);
+        assertTrue(attributes.hasTargetAttributes());
+        assertTrue(attributes.getTargetAttributes().hasAbsorption());
+        assertEquals(6F, attributes.getTargetAttributes().getAbsorption());
+        assertEquals(replay.eventTimes.get(metadata), replay.eventTimes.get(metadata + 1));
+    }
+
+    @Test
+    void theTargetsDeathReportedTwiceIsRecordedOnce() throws IOException {
+        TestPacketEvents.install(ServerVersion.V_1_21_11);
+        Parsed replay = compose(ServerVersion.V_1_21_11, recording -> {
+            recording.enterWorld(WorldPackets.OVERWORLD, "minecraft:overworld", -64, 384, true, DimensionTypes.OVERWORLD, 42);
+            long time = recording.now();
+            recording.append(RecordEncoder.targetHealth(time + 3, 0F, 20, 5F), time + 3);
+            recording.append(RecordEncoder.entityDeath(time + 4, 42), time + 4);
+            recording.append(RecordEncoder.entityDeath(time + 4, 42), time + 4);
+        });
+
+        assertEquals(1, deathsOf(replay, 42));
+    }
+
+    @Test
+    void aDeathAfterARespawnIsRecordedAgain() throws IOException {
+        TestPacketEvents.install(ServerVersion.V_1_21_11);
+        Parsed replay = compose(ServerVersion.V_1_21_11, recording -> {
+            recording.enterWorld(WorldPackets.OVERWORLD, "minecraft:overworld", -64, 384, true, DimensionTypes.OVERWORLD, 42);
+            int segment = recording.currentSegment();
+            long time = recording.now();
+            recording.append(RecordEncoder.entityDeath(time + 2, 42), time + 2);
+            recording.append(RecordEncoder.entityDeath(time + 2, 42), time + 2);
+            recording.append(RecordEncoder.worldSegment(time + 3, segment, 42), time + 3);
+            recording.append(RecordEncoder.entityDeath(time + 4, 42), time + 4);
+            recording.append(RecordEncoder.entityDeath(time + 4, 42), time + 4);
+            recording.append(RecordEncoder.targetHealth(time + 5, 20F, 20, 5F), time + 5);
+            recording.append(RecordEncoder.entityDeath(time + 6, 42), time + 6);
+        }, 50);
+
+        assertEquals(3, deathsOf(replay, 42));
+    }
+
+    @Test
+    void anItemPickedUpInPartStaysUntilItIsRemoved() throws IOException {
+        TestPacketEvents.install(ServerVersion.V_1_21_11);
+        Parsed replay = compose(ServerVersion.V_1_21_11, recording -> {
+            recording.enterWorld(WorldPackets.OVERWORLD, "minecraft:overworld", -64, 384, true, DimensionTypes.OVERWORLD, 42);
+            TranslationContext context = new TranslationContext(ServerVersion.V_1_21_11, new NameTable());
+            int item = context.typeName(EntityTypes.ITEM);
+            long time = recording.now();
+            recording.append(RecordEncoder.entitySpawn(time, 300, item, null, Fixed.of(2), Fixed.of(65), Fixed.of(2), 0F, 0F, 0F, 0), time);
+            recording.append(RecordEncoder.entitySpawn(time, 301, item, null, Fixed.of(4), Fixed.of(65), Fixed.of(4), 0F, 0F, 0F, 0), time);
+            recording.append(RecordEncoder.itemPickup(time + 5, 300, 7, 1), time + 5);
+            recording.append(RecordEncoder.entityMetadata(time + 6, 300, MetadataValues.EMPTY.withCustomName("rest")), time + 6);
+            recording.append(RecordEncoder.itemPickup(time + 7, 301, 7, 1), time + 7);
+            recording.append(RecordEncoder.entityRemove(time + 8, new int[]{301}), time + 8);
+            recording.append(RecordEncoder.targetMove(time + 25_000, Records.MOVE_POSITION, Fixed.of(1), Fixed.of(65), Fixed.of(1),
+                    0F, 0F, true), time + 25_000);
+        }, 30_000);
+
+        assertTrue(replay.keyframes.size() > 1);
+        ReplayKeyframe last = replay.keyframes.get(replay.keyframes.size() - 1);
+        assertTrue(last.getEntitiesList().stream().anyMatch(entity -> entity.getEntityId() == 300));
+        assertTrue(last.getEntitiesList().stream().noneMatch(entity -> entity.getEntityId() == 301));
+        assertTrue(replay.events.stream().anyMatch(event -> event.hasItemPickup() && event.getItemPickup().getCollected() == 300));
+        assertTrue(replay.events.stream().anyMatch(event -> event.hasEntityMetadata() && event.getEntityMetadata().getEntityId() == 300));
+    }
+
+    private static long deathsOf(Parsed replay, int entityId) {
+        return replay.events.stream().filter(event -> event.hasEntityDeath() && event.getEntityDeath().getEntityId() == entityId).count();
+    }
+
+    private static List<Integer> blockChangesAt(Parsed replay, int x, int y, int z) {
+        List<Integer> indexes = new ArrayList<>();
+        for (int i = 0; i < replay.events.size(); i++) {
+            ReplayEvent event = replay.events.get(i);
+            if (event.hasBlockChange() && event.getBlockChange().getX() == x && event.getBlockChange().getY() == y
+                    && event.getBlockChange().getZ() == z) {
+                indexes.add(i);
+            }
+        }
+        return indexes;
     }
 
     private static void assertCommonContent(Parsed replay) {
@@ -211,6 +379,19 @@ class ReplayComposerTest {
     }
 
     private static Parsed compose(ServerVersion version, Setup setup, long captureAfterMs) throws IOException {
+        return composeFrom(version, recording -> {
+            placeTarget(recording);
+            setup.prepare(recording);
+        }, captureAfterMs);
+    }
+
+    private static void placeTarget(Recording recording) {
+        long time = recording.now();
+        recording.append(RecordEncoder.targetMove(time, Records.MOVE_POSITION | Records.MOVE_ROTATION, Fixed.of(0.5), Fixed.of(65),
+                Fixed.of(0.5), 90F, 0F, true), time);
+    }
+
+    private static Parsed composeFrom(ServerVersion version, Setup setup, long captureAfterMs) throws IOException {
         NameTable names = new NameTable();
         TranslationContext context = new TranslationContext(version, names);
         MemoryBudget budget = new MemoryBudget(64L * 1024 * 1024);
@@ -238,22 +419,26 @@ class ReplayComposerTest {
     }
 
     private static byte[] legacyChunk(int stairsState) {
+        return legacyChunk(true, 1, 2, 3, stairsState);
+    }
+
+    private static byte[] legacyChunk(boolean groundUp, int x, int y, int z, int state) {
         ByteArrayOutputStream data = new ByteArrayOutputStream();
         byte[] blocks = new byte[8192];
-        int index = DecodedSection.index(1, 2, 3);
-        blocks[index * 2] = (byte) (stairsState & 0xFF);
-        blocks[index * 2 + 1] = (byte) (stairsState >> 8);
+        int index = DecodedSection.index(x, y, z);
+        blocks[index * 2] = (byte) (state & 0xFF);
+        blocks[index * 2 + 1] = (byte) (state >> 8);
         data.write(blocks, 0, blocks.length);
         data.write(new byte[2048], 0, 2048);
         byte[] sky = new byte[2048];
         Arrays.fill(sky, (byte) 0xFF);
         data.write(sky, 0, sky.length);
-        data.write(new byte[256], 0, 256);
+        if (groundUp) data.write(new byte[256], 0, 256);
         byte[] body = data.toByteArray();
         ByteArrayOutputStream packet = new ByteArrayOutputStream();
         writeInt(packet, 0);
         writeInt(packet, 0);
-        packet.write(1);
+        packet.write(groundUp ? 1 : 0);
         packet.write(0);
         packet.write(1);
         int size = body.length;
@@ -301,6 +486,7 @@ class ReplayComposerTest {
         private final Map<String, ReplayWorldSection> sections = new HashMap<>();
         private final List<ReplayKeyframe> keyframes = new ArrayList<>();
         private final List<ReplayEvent> events = new ArrayList<>();
+        private final List<Long> eventTimes = new ArrayList<>();
         private boolean ended;
         private int largestFrameBytes;
 
@@ -319,7 +505,14 @@ class ReplayComposerTest {
                             parsed.sections.put(section.getX() + "," + section.getY() + "," + section.getZ(), section);
                         }
                         case KEYFRAME -> parsed.keyframes.add(frame.getKeyframe());
-                        case EVENTS -> parsed.events.addAll(frame.getEvents().getEventsList());
+                        case EVENTS -> {
+                            long at = frame.getEvents().getStartMs();
+                            for (ReplayEvent event : frame.getEvents().getEventsList()) {
+                                at += event.getDeltaMs();
+                                parsed.events.add(event);
+                                parsed.eventTimes.add(at);
+                            }
+                        }
                         case END -> parsed.ended = true;
                         default -> {
                         }

@@ -59,6 +59,12 @@ public final class DurableFiles {
         return written;
     }
 
+    public static void forceFile(Path file) throws IOException {
+        try (FileChannel channel = FileChannel.open(file, StandardOpenOption.WRITE)) {
+            channel.force(true);
+        }
+    }
+
     public static void forceDirectory(Path directory) throws IOException {
         if (!directory.getFileSystem().supportedFileAttributeViews().contains(POSIX)) {
             return;

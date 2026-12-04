@@ -13,20 +13,20 @@ import { Notice } from '@/components/ui/notice';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { checkPassed, useCheckOutcome } from '@/hooks/use-check-outcome';
 import { useConfirmation } from '@/hooks/use-confirmation';
-import { PERMISSIONS, usePermissions } from '@/hooks/use-permissions';
+import { usePermissions } from '@/hooks/use-permissions';
 import {
   EMPTY_WEBHOOK_EMBED_TEMPLATES,
-  useGeneralSettings,
   useSaveWebhookSettings,
-  useSettings,
   useTestWebhook,
-  webhookSettingsOf,
+  useWebhookSettings,
   type VersionedSettings,
   type WebhookConfiguration,
   type WebhookEmbedTemplatesConfig,
 } from '@/hooks/data/settings';
 import { formatDate } from '@/utils/date-utils';
-import { FIELD_WIDTH, SettingsLoading, SettingsSection, SettingsSections } from './layout/SettingsSections';
+import { useSettingsPageCanModify } from './layout/SettingsPageFrame';
+import { FIELD_WIDTH, SettingsLoadPlaceholder, SettingsSection, SettingsSections } from './layout/SettingsSections';
+import { isSettingsLoadReady } from './layout/settings-load';
 import { useSettingsDraft } from './save/use-settings-draft';
 import EmbedTemplateEditor, {
   toEditableEmbedTemplate,
@@ -53,16 +53,13 @@ const toEditableTemplates = (templates: WebhookEmbedTemplatesConfig): WebhookDra
   auditLogs: toEditableEmbedTemplate(templates.auditLogs),
 });
 
-const isCustomAvatarUrl = (avatarUrl: string, panelIconUrl: string | undefined): boolean =>
-  avatarUrl !== '' && avatarUrl !== panelIconUrl && !avatarUrl.includes('/panel-icon-');
-
-function webhookDraftOf(webhookSettings: WebhookConfiguration | null, panelIconUrl: string | undefined): WebhookDraft {
+function webhookDraftOf(webhookSettings: WebhookConfiguration | null): WebhookDraft {
   if (webhookSettings === null) {
     return {
       replacementWebhookUrl: null,
       discordAdminRoleId: '',
       botName: DEFAULT_BOT_NAME,
-      avatarUrl: panelIconUrl ?? '',
+      avatarUrl: '',
       enabled: false,
       notifications: {
         newTickets: true,
@@ -76,19 +73,18 @@ function webhookDraftOf(webhookSettings: WebhookConfiguration | null, panelIconU
     replacementWebhookUrl: webhookSettings.replacementWebhookUrl,
     discordAdminRoleId: webhookSettings.discordAdminRoleId,
     botName: webhookSettings.botName,
-    avatarUrl: isCustomAvatarUrl(webhookSettings.avatarUrl, panelIconUrl) ? webhookSettings.avatarUrl : '',
+    avatarUrl: webhookSettings.avatarUrl,
     enabled: webhookSettings.enabled,
     notifications: webhookSettings.notifications,
     embedTemplates: toEditableTemplates(webhookSettings.embedTemplates),
   };
 }
 
-function webhookConfigurationOfDraft(draft: WebhookDraft, stored: WebhookConfiguration | null, panelIconUrl: string | undefined): WebhookConfiguration {
+function webhookConfigurationOfDraft(draft: WebhookDraft, stored: WebhookConfiguration | null): WebhookConfiguration {
   return {
     discordWebhookConfigured: stored?.discordWebhookConfigured ?? false,
     discordWebhookUrlSuffix: stored?.discordWebhookUrlSuffix ?? '',
     ...draft,
-    avatarUrl: draft.avatarUrl || panelIconUrl || '',
     embedTemplates: {
       newTickets: toEmbedTemplateConfig(draft.embedTemplates.newTickets),
       newPunishments: toEmbedTemplateConfig(draft.embedTemplates.newPunishments),
@@ -161,24 +157,20 @@ function WebhookEventRow({ event, enabled, template, disabled, onEnabledChange, 
 }
 
 export default function WebhookSettings() {
-  const { hasPermission, canLoadSettingsData } = usePermissions();
+  const { canLoadSettingsData } = usePermissions();
   const { t } = useTranslation();
   const testWebhook = useTestWebhook();
   const saveWebhook = useSaveWebhookSettings();
-  const { data: snapshot } = useSettings({ enabled: canLoadSettingsData('general') });
-  const { data: general } = useGeneralSettings({ enabled: hasPermission(PERMISSIONS.ADMIN_SETTINGS_VIEW) });
-  const panelIconUrl = general?.panelIconUrl;
-  const webhookSettings = snapshot === undefined ? undefined : webhookSettingsOf(snapshot) ?? null;
-  const canModify = hasPermission(PERMISSIONS.ADMIN_SETTINGS_MODIFY);
+  const webhookQuery = useWebhookSettings({ enabled: canLoadSettingsData('general') });
+  const webhookSettings = webhookQuery.data;
+  const canModify = useSettingsPageCanModify();
 
   const draft = useSettingsDraft({
-    snapshot: canModify && general !== undefined ? webhookSettings ?? undefined : undefined,
-    fallback: webhookDraftOf(webhookSettings?.value ?? null, panelIconUrl),
-    valueOf: (saved: VersionedSettings<WebhookConfiguration>) => webhookDraftOf(saved.value, panelIconUrl),
-    save: async (value, base) => {
-      const { saved } = await saveWebhook.mutateAsync({ expectedVersion: base.version, value: webhookConfigurationOfDraft(value, base.value, panelIconUrl) });
-      return saved;
-    },
+    snapshot: canModify ? webhookSettings ?? undefined : undefined,
+    fallback: webhookDraftOf(webhookSettings?.value ?? null),
+    valueOf: (saved: VersionedSettings<WebhookConfiguration>) => webhookDraftOf(saved.value),
+    save: async (value, base) =>
+      saveWebhook.mutateAsync({ expectedVersion: base.version, value: webhookConfigurationOfDraft(value, base.value) }),
   });
   const settings = draft.value;
   const stored = webhookSettings?.value;
@@ -231,7 +223,8 @@ export default function WebhookSettings() {
     if (confirmed) handleInputChange('replacementWebhookUrl', '');
   };
 
-  if (snapshot === undefined) return <SettingsLoading />;
+  const loads = [webhookQuery];
+  if (!isSettingsLoadReady(loads)) return <SettingsLoadPlaceholder loads={loads} failureMessage={t('settings.webhook.loadFailed')} />;
 
   return (
     <SettingsSections>

@@ -9,6 +9,8 @@ import gg.modl.backend.storage.repository.StorageFile;
 import gg.modl.backend.storage.repository.StorageFileRepository;
 import gg.modl.backend.storage.repository.StorageReservation;
 import gg.modl.backend.storage.repository.StorageReservationRepository;
+import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
@@ -22,11 +24,15 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 @Slf4j
 public class StorageDeletionService {
+    static final Duration MIN_SETTLE_RETRY = Duration.ofMinutes(10);
+    static final Duration MAX_SETTLE_RETRY = Duration.ofDays(1);
+
     private final StorageFileRepository storageFileRepository;
     private final StorageReservationRepository reservationRepository;
     private final ObjectStorage objectStorage;
     private final ConfirmedStorageTotal confirmedStorageTotal;
     private final UnitOfWork unitOfWork;
+    private final Clock clock;
     private final List<StoredObjectDeletionListener> deletionListeners;
 
     public StorageDeletion delete(Server server, Collection<String> keys) {
@@ -83,11 +89,19 @@ public class StorageDeletionService {
             return SettleOutcome.CONFIRMED;
         }
         if (!objectStorage.delete(key)) {
-            reservationRepository.reserve(abandoned.get());
+            reservationRepository.reserve(abandoned.get().retryAt(nextSettleAttempt(abandoned.get())));
             return SettleOutcome.RETAINED;
         }
         notifyDeleted(server, List.of(key));
         return SettleOutcome.ABANDONED;
+    }
+
+    private Instant nextSettleAttempt(StorageReservation reservation) {
+        Instant now = clock.instant();
+        Duration age = Duration.between(reservation.createdAt(), now);
+        Duration delay = age.compareTo(MIN_SETTLE_RETRY) < 0 ? MIN_SETTLE_RETRY
+            : age.compareTo(MAX_SETTLE_RETRY) > 0 ? MAX_SETTLE_RETRY : age;
+        return now.plus(delay);
     }
 
     private boolean removeRecords(Collection<String> keys) {

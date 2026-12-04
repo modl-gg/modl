@@ -67,6 +67,7 @@ public class PanelAiSettingsController {
     }
 
     @PostMapping("/models")
+    @ChangesNoSettings
     public AiModelsResponse listModels(@RequestBody ListAiModelsRequest body) {
         AiConnection connection = connectionService.draft(AiSettingsProtoMapper.toDraft(body.getConnection()), false);
         return AiSettingsProtoMapper.toResponse(modelCatalog.list(connection, body.getRefresh()));

@@ -48,7 +48,10 @@ class PlayerImportRepositoryContractTest {
                 punishment("mute", ResolvedCategory.MUTE, Duration.ofDays(1).toMillis()),
                 punishment("none", ResolvedCategory.NONE, Long.MAX_VALUE));
 
-            assertThat(imports.importBatch(List.of(player), NOW, ImportedAddressRetention.STANDARD)).isEqualTo(new ImportBatchResult(1, 0, 0));
+            String imported = uuid("imported").toString();
+            assertThat(imports.importBatch(List.of(player), NOW, ImportedAddressRetention.STANDARD)).isEqualTo(new ImportBatchResult(1, 0, 0,
+                List.of(new ImportedPunishment(imported, "ban"), new ImportedPunishment(imported, "mute"),
+                    new ImportedPunishment(imported, "none"))));
 
             assertThat(stored(database, "ban").getEnforcementCategory()).isEqualTo("BAN");
             assertThat(stored(database, "ban").getActiveUntilAt()).isEqualTo(PunishmentState.MAX);
@@ -71,7 +74,7 @@ class PlayerImportRepositoryContractTest {
             imports.importBatch(List.of(player), NOW, ImportedAddressRetention.STANDARD);
             ImportBatchResult again = imports.importBatch(List.of(player), NOW.plusSeconds(60), ImportedAddressRetention.STANDARD);
 
-            assertThat(again).isEqualTo(new ImportBatchResult(0, 1, 0));
+            assertThat(again).isEqualTo(new ImportBatchResult(0, 1, 0, List.of()));
             assertThat(database.dsl().fetchCount(PLAYERS)).isEqualTo(1);
             assertThat(database.dsl().fetchCount(PUNISHMENTS)).isEqualTo(2);
             assertThat(database.dsl().fetchCount(PLAYER_NOTES)).isEqualTo(1);
@@ -87,11 +90,13 @@ class PlayerImportRepositoryContractTest {
             imports.importBatch(List.of(player("owner", punishment("shared", ResolvedCategory.BAN, null))), NOW, ImportedAddressRetention.STANDARD);
             Player second = player("second", punishment("shared", ResolvedCategory.MUTE, null));
 
-            imports.importBatch(List.of(second), NOW, ImportedAddressRetention.STANDARD);
-            imports.importBatch(List.of(second), NOW, ImportedAddressRetention.STANDARD);
+            ImportBatchResult first = imports.importBatch(List.of(second), NOW, ImportedAddressRetention.STANDARD);
+            ImportBatchResult again = imports.importBatch(List.of(second), NOW, ImportedAddressRetention.STANDARD);
 
             assertThat(stored(database, "shared").getEnforcementCategory()).isEqualTo("BAN");
             PunishmentsRecord replaced = database.dsl().fetchSingle(PUNISHMENTS, PUNISHMENTS.ID.ne("shared"));
+            assertThat(first.punishments()).containsExactly(new ImportedPunishment(uuid("second").toString(), replaced.getId()));
+            assertThat(again.punishments()).isEmpty();
             assertThat(replaced.getEnforcementCategory()).isEqualTo("MUTE");
             assertThat(replaced.getId()).hasSize(8);
             assertThat(database.jsonColumns().readMap(replaced.getExtraJson())).containsEntry("importedId", "shared");
@@ -175,7 +180,9 @@ class PlayerImportRepositoryContractTest {
 
             ImportBatchResult result = PlayerRepositories.on(database).imports().importBatch(List.of(first, second), NOW, ImportedAddressRetention.STANDARD);
 
-            assertThat(result).isEqualTo(new ImportBatchResult(1, 1, 0));
+            String twice = uuid("twice").toString();
+            assertThat(result).isEqualTo(new ImportBatchResult(1, 1, 0,
+                List.of(new ImportedPunishment(twice, "p-1"), new ImportedPunishment(twice, "p-2"))));
             assertThat(retry.injected()).isPositive();
             assertThat(database.dsl().fetchCount(PUNISHMENTS)).isEqualTo(2);
         }
@@ -187,7 +194,7 @@ class PlayerImportRepositoryContractTest {
             Player broken = Player.builder().build();
 
             assertThat(PlayerRepositories.on(database).imports().importBatch(List.of(broken), NOW, ImportedAddressRetention.STANDARD))
-                .isEqualTo(new ImportBatchResult(0, 0, 1));
+                .isEqualTo(new ImportBatchResult(0, 0, 1, List.of()));
             assertThat(database.dsl().fetchCount(PLAYERS)).isZero();
         }
     }

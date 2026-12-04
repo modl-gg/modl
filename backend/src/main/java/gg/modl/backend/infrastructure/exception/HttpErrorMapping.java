@@ -13,6 +13,7 @@ public final class HttpErrorMapping {
             case FORBIDDEN -> "PERMISSION_DENIED";
             case NOT_FOUND -> "NOT_FOUND";
             case CONFLICT -> "CONFLICT";
+            case CONTENT_TOO_LARGE -> "PAYLOAD_TOO_LARGE";
             case TOO_MANY_REQUESTS -> "RATE_LIMITED";
             case UNSUPPORTED_MEDIA_TYPE -> "UNSUPPORTED_MEDIA_TYPE";
             case NOT_ACCEPTABLE -> "NOT_ACCEPTABLE";

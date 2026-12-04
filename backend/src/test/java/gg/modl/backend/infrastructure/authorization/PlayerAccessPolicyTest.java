@@ -15,7 +15,7 @@ class PlayerAccessPolicyTest {
     private static final Server SERVER = TestServers.server("server", "admin@example.com");
     private static final String ROLE = "role";
     private static final PanelAccessRequest PLAYER_WRITE = new PanelAccessRequest("POST",
-        "/v1/panel/players/11111111-2222-3333-4444-555555555555/usernames");
+        "/v1/panel/players/11111111-2222-3333-4444-555555555555/find-linked");
     private static final PanelAccessRequest PLAYER_READ = new PanelAccessRequest("GET",
         "/v1/panel/players/11111111-2222-3333-4444-555555555555");
 

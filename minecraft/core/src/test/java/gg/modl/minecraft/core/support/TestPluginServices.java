@@ -20,7 +20,7 @@ public final class TestPluginServices {
                                          ChatInputManager chatInput) {
         PluginServices services = new PluginServices(
                 cache, localeManager, null, gate, null, chatInput, null, null, PanelUrl.of("https://panel.example.com"),
-                null, new ConfigurationReload(localeManager, cache, () -> { }));
+                null, new ConfigurationReload(Runnable::run, localeManager, cache, () -> { }));
         PluginServices.install(services);
         return services;
     }

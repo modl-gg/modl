@@ -27,8 +27,6 @@ import java.util.Set;
 import java.util.function.BooleanSupplier;
 
 public final class ManagedPayloads {
-    static final int MAX_FAILURE_LENGTH = 1000;
-
     private final BasePayload basePayload;
     private final @Nullable UpdateStore store;
     private volatile @Nullable Set<String> runningLibraries;
@@ -85,7 +83,7 @@ public final class ManagedPayloads {
         if (pending == null || !pending.id().equals(failed.transactionId()) || !pending.rollbackAllowed()) {
             return Optional.empty();
         }
-        managed.files.writePending(pending.rollingBack().toBuilder().failure(bounded(reason)).build());
+        managed.files.writePending(pending.rollingBack().toBuilder().failure(describe(reason)).build());
         return Optional.of(select(cancelled));
     }
 
@@ -123,10 +121,8 @@ public final class ManagedPayloads {
         UpdateStore managed = store;
         if (attempt == null || managed == null) return;
         try {
-            UpdateTransaction pending = managed.files.readState().pending();
-            if (pending != null && pending.id().equals(attempt) && pending.phase() != UpdatePhase.ROLLBACK) {
-                managed.files.writePending(pending.timedOut(bounded(reason)));
-            }
+            managed.files.updatePending(attempt,
+                    pending -> pending.phase() == UpdatePhase.ROLLBACK ? pending : pending.timedOut(reason));
         } catch (IOException unwritable) {
             managed.logger.warning("The stalled update could not be recorded (" + unwritable.getMessage()
                     + "). Restart the Minecraft server to finish or roll back the update.");
@@ -159,7 +155,7 @@ public final class ManagedPayloads {
             if (pending.phase() != UpdatePhase.STAGED) throw invalid;
             managed.logger.warning("The staged update to modl " + selection.version() + " cannot be used ("
                     + invalid.getMessage() + "). Staying on modl " + pending.from() + ".");
-            managed.files.writePending(pending.rollingBack().toBuilder().failure(bounded(invalid.getMessage())).build());
+            managed.files.writePending(pending.rollingBack().toBuilder().failure(describe(invalid.getMessage())).build());
             return select(cancelled);
         }
         try {
@@ -246,9 +242,8 @@ public final class ManagedPayloads {
         return release;
     }
 
-    private static String bounded(@Nullable String reason) {
-        String text = reason == null ? "unknown" : reason;
-        return text.length() <= MAX_FAILURE_LENGTH ? text : text.substring(0, MAX_FAILURE_LENGTH);
+    private static String describe(@Nullable String reason) {
+        return reason == null ? "unknown" : reason;
     }
 
     private static final class UpdateStore {

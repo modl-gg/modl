@@ -116,7 +116,7 @@ private static final long serialVersionUID = 0L;
   @SuppressWarnings("serial")
   private volatile java.lang.Object homepageIconUrl_ = "";
   /**
-   * <code>optional string homepage_icon_url = 4 [json_name = "homepageIconUrl"];</code>
+   * <code>optional string homepage_icon_url = 4 [json_name = "homepageIconUrl", (.buf.validate.field) = { ... }</code>
    * @return Whether the homepageIconUrl field is set.
    */
   @java.lang.Override
@@ -124,7 +124,7 @@ private static final long serialVersionUID = 0L;
     return ((bitField0_ & 0x00000002) != 0);
   }
   /**
-   * <code>optional string homepage_icon_url = 4 [json_name = "homepageIconUrl"];</code>
+   * <code>optional string homepage_icon_url = 4 [json_name = "homepageIconUrl", (.buf.validate.field) = { ... }</code>
    * @return The homepageIconUrl.
    */
   @java.lang.Override
@@ -141,7 +141,7 @@ private static final long serialVersionUID = 0L;
     }
   }
   /**
-   * <code>optional string homepage_icon_url = 4 [json_name = "homepageIconUrl"];</code>
+   * <code>optional string homepage_icon_url = 4 [json_name = "homepageIconUrl", (.buf.validate.field) = { ... }</code>
    * @return The bytes for homepageIconUrl.
    */
   @java.lang.Override
@@ -163,7 +163,7 @@ private static final long serialVersionUID = 0L;
   @SuppressWarnings("serial")
   private volatile java.lang.Object panelIconUrl_ = "";
   /**
-   * <code>optional string panel_icon_url = 5 [json_name = "panelIconUrl"];</code>
+   * <code>optional string panel_icon_url = 5 [json_name = "panelIconUrl", (.buf.validate.field) = { ... }</code>
    * @return Whether the panelIconUrl field is set.
    */
   @java.lang.Override
@@ -171,7 +171,7 @@ private static final long serialVersionUID = 0L;
     return ((bitField0_ & 0x00000004) != 0);
   }
   /**
-   * <code>optional string panel_icon_url = 5 [json_name = "panelIconUrl"];</code>
+   * <code>optional string panel_icon_url = 5 [json_name = "panelIconUrl", (.buf.validate.field) = { ... }</code>
    * @return The panelIconUrl.
    */
   @java.lang.Override
@@ -188,7 +188,7 @@ private static final long serialVersionUID = 0L;
     }
   }
   /**
-   * <code>optional string panel_icon_url = 5 [json_name = "panelIconUrl"];</code>
+   * <code>optional string panel_icon_url = 5 [json_name = "panelIconUrl", (.buf.validate.field) = { ... }</code>
    * @return The bytes for panelIconUrl.
    */
   @java.lang.Override
@@ -861,14 +861,14 @@ private static final long serialVersionUID = 0L;
 
     private java.lang.Object homepageIconUrl_ = "";
     /**
-     * <code>optional string homepage_icon_url = 4 [json_name = "homepageIconUrl"];</code>
+     * <code>optional string homepage_icon_url = 4 [json_name = "homepageIconUrl", (.buf.validate.field) = { ... }</code>
      * @return Whether the homepageIconUrl field is set.
      */
     public boolean hasHomepageIconUrl() {
       return ((bitField0_ & 0x00000004) != 0);
     }
     /**
-     * <code>optional string homepage_icon_url = 4 [json_name = "homepageIconUrl"];</code>
+     * <code>optional string homepage_icon_url = 4 [json_name = "homepageIconUrl", (.buf.validate.field) = { ... }</code>
      * @return The homepageIconUrl.
      */
     public java.lang.String getHomepageIconUrl() {
@@ -884,7 +884,7 @@ private static final long serialVersionUID = 0L;
       }
     }
     /**
-     * <code>optional string homepage_icon_url = 4 [json_name = "homepageIconUrl"];</code>
+     * <code>optional string homepage_icon_url = 4 [json_name = "homepageIconUrl", (.buf.validate.field) = { ... }</code>
      * @return The bytes for homepageIconUrl.
      */
     public com.google.protobuf.ByteString
@@ -901,7 +901,7 @@ private static final long serialVersionUID = 0L;
       }
     }
     /**
-     * <code>optional string homepage_icon_url = 4 [json_name = "homepageIconUrl"];</code>
+     * <code>optional string homepage_icon_url = 4 [json_name = "homepageIconUrl", (.buf.validate.field) = { ... }</code>
      * @param value The homepageIconUrl to set.
      * @return This builder for chaining.
      */
@@ -914,7 +914,7 @@ private static final long serialVersionUID = 0L;
       return this;
     }
     /**
-     * <code>optional string homepage_icon_url = 4 [json_name = "homepageIconUrl"];</code>
+     * <code>optional string homepage_icon_url = 4 [json_name = "homepageIconUrl", (.buf.validate.field) = { ... }</code>
      * @return This builder for chaining.
      */
     public Builder clearHomepageIconUrl() {
@@ -924,7 +924,7 @@ private static final long serialVersionUID = 0L;
       return this;
     }
     /**
-     * <code>optional string homepage_icon_url = 4 [json_name = "homepageIconUrl"];</code>
+     * <code>optional string homepage_icon_url = 4 [json_name = "homepageIconUrl", (.buf.validate.field) = { ... }</code>
      * @param value The bytes for homepageIconUrl to set.
      * @return This builder for chaining.
      */
@@ -940,14 +940,14 @@ private static final long serialVersionUID = 0L;
 
     private java.lang.Object panelIconUrl_ = "";
     /**
-     * <code>optional string panel_icon_url = 5 [json_name = "panelIconUrl"];</code>
+     * <code>optional string panel_icon_url = 5 [json_name = "panelIconUrl", (.buf.validate.field) = { ... }</code>
      * @return Whether the panelIconUrl field is set.
      */
     public boolean hasPanelIconUrl() {
       return ((bitField0_ & 0x00000008) != 0);
     }
     /**
-     * <code>optional string panel_icon_url = 5 [json_name = "panelIconUrl"];</code>
+     * <code>optional string panel_icon_url = 5 [json_name = "panelIconUrl", (.buf.validate.field) = { ... }</code>
      * @return The panelIconUrl.
      */
     public java.lang.String getPanelIconUrl() {
@@ -963,7 +963,7 @@ private static final long serialVersionUID = 0L;
       }
     }
     /**
-     * <code>optional string panel_icon_url = 5 [json_name = "panelIconUrl"];</code>
+     * <code>optional string panel_icon_url = 5 [json_name = "panelIconUrl", (.buf.validate.field) = { ... }</code>
      * @return The bytes for panelIconUrl.
      */
     public com.google.protobuf.ByteString
@@ -980,7 +980,7 @@ private static final long serialVersionUID = 0L;
       }
     }
     /**
-     * <code>optional string panel_icon_url = 5 [json_name = "panelIconUrl"];</code>
+     * <code>optional string panel_icon_url = 5 [json_name = "panelIconUrl", (.buf.validate.field) = { ... }</code>
      * @param value The panelIconUrl to set.
      * @return This builder for chaining.
      */
@@ -993,7 +993,7 @@ private static final long serialVersionUID = 0L;
       return this;
     }
     /**
-     * <code>optional string panel_icon_url = 5 [json_name = "panelIconUrl"];</code>
+     * <code>optional string panel_icon_url = 5 [json_name = "panelIconUrl", (.buf.validate.field) = { ... }</code>
      * @return This builder for chaining.
      */
     public Builder clearPanelIconUrl() {
@@ -1003,7 +1003,7 @@ private static final long serialVersionUID = 0L;
       return this;
     }
     /**
-     * <code>optional string panel_icon_url = 5 [json_name = "panelIconUrl"];</code>
+     * <code>optional string panel_icon_url = 5 [json_name = "panelIconUrl", (.buf.validate.field) = { ... }</code>
      * @param value The bytes for panelIconUrl to set.
      * @return This builder for chaining.
      */

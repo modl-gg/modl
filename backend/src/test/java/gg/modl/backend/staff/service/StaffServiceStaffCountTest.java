@@ -8,7 +8,8 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import gg.modl.backend.auth.AccountOffboarding;
-import gg.modl.backend.auth.ImmediateUnitOfWork;
+import gg.modl.backend.support.ImmediateUnitOfWork;
+import gg.modl.backend.log.service.PanelActionAuditor;
 import gg.modl.backend.role.service.PermissionService;
 import gg.modl.backend.role.service.RankLocks;
 import gg.modl.backend.role.service.RoleAuthorization;
@@ -42,6 +43,7 @@ class StaffServiceStaffCountTest {
             mock(AccountOffboarding.class),
             mock(GeneralSettingsService.class),
             mock(StaffChanges.class),
+            mock(PanelActionAuditor.class),
             new ImmediateUnitOfWork(),
             Clock.systemUTC()
         );

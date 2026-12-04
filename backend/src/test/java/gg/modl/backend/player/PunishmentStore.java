@@ -19,6 +19,7 @@ import gg.modl.backend.player.repository.JooqPlayerPunishmentLock;
 import gg.modl.backend.player.repository.JooqPlayerRepository;
 import gg.modl.backend.player.repository.JooqPunishmentRepository;
 import gg.modl.backend.player.repository.PlayerPunishmentLock;
+import gg.modl.backend.player.repository.PlayerRepositories;
 import gg.modl.backend.player.repository.PlayerRepository;
 import gg.modl.backend.player.repository.PunishmentRepository;
 import gg.modl.backend.player.service.PlayerStatusCalculator;
@@ -55,7 +56,7 @@ public final class PunishmentStore {
         this.punishments = new JooqPunishmentRepository(dsl, database.unitOfWork(), database.insertIfAbsent(),
             database.childRows(), database.jsonColumns());
         this.players = new JooqPlayerRepository(dsl, database.unitOfWork(), database.insertIfAbsent(), database.upserts(),
-            database.childRows(), database.jsonColumns(), database.clock());
+            database.childRows(), database.jsonColumns(), PlayerRepositories.NOTIFICATION_EXPIRY, database.clock());
         this.lock = new JooqPlayerPunishmentLock(database.childRows());
     }
 

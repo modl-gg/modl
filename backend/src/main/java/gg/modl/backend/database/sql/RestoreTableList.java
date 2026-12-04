@@ -24,7 +24,7 @@ final class RestoreTableList {
     }
 
     static void create(DSLContext dsl) {
-        dsl.createTable(LIST).column(NAME).execute();
+        dsl.createTable(LIST).column(NAME).primaryKey(NAME).execute();
     }
 
     static void add(DSLContext dsl, Set<String> tables) {

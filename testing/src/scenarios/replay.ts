@@ -12,11 +12,11 @@ import {
   ReplayRecordingMessages,
   ReplayShareExpiries,
   RECORD_EVERY_PLAYER,
-  SETUP_REPLAY_CHOICE,
 } from "../lib/contract";
 import { apiErrorCode, HttpStatus, jsonArray, jsonField, jsonString } from "../lib/http";
 import { REPORTS_DIR } from "../lib/paths";
 import { blockAtEnd, printable, stringAt, type ParsedReplay } from "../lib/replay-file";
+import { SETUP_REPLAY_CHOICE } from "../lib/setup-choices";
 import { offlineUuid } from "../lib/util";
 import { defineScenario, type ScenarioContext } from "./framework";
 import { replayScene, type ReplayScene } from "./replay-scene";
@@ -286,7 +286,7 @@ function keepFixture(t: ScenarioContext, result: CapturedReplay, label: string):
   mkdirSync(directory, { recursive: true });
   const file = join(directory, `${t.env.state.options.line}--${t.topology}--${label}.modlreplay`);
   writeFileSync(file, result.file);
-  t.evidence(`${label} file file`, { file });
+  t.evidence(`${label} replay file`, { file });
 }
 
 function assertScene(t: ScenarioContext, scene: ReplayScene, file: ParsedReplay, target: string, walker: string): void {

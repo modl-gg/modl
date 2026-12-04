@@ -1,11 +1,9 @@
 package gg.modl.minecraft.core.impl.commands.staff;
 
 import gg.modl.minecraft.api.Account;
-import gg.modl.minecraft.api.http.PanelUnavailableException;
 import gg.modl.minecraft.api.http.request.PlayerLookupRequest;
 import gg.modl.minecraft.core.HttpClientHolder;
 import gg.modl.minecraft.core.Platform;
-import gg.modl.minecraft.core.cache.CachedProfile;
 import gg.modl.minecraft.core.cache.Cache;
 import gg.modl.minecraft.core.command.RequiresPlayerView;
 import gg.modl.minecraft.core.command.StaffOnly;
@@ -24,7 +22,6 @@ import revxrsal.commands.command.CommandActor;
 
 import java.util.List;
 import java.util.UUID;
-import static gg.modl.minecraft.core.util.Java8Collections.listOf;
 import static gg.modl.minecraft.core.util.Java8Collections.mapOf;
 
 @RequiredArgsConstructor
@@ -53,10 +50,9 @@ public class AltsCommand {
 
         UUID senderUuid = actor.uniqueId();
         ProfileMenuOpener.openProfileMenu(actor, httpClientHolder.getClient(), platform, cache, localeManager, playerQuery,
-                (profileResponse, senderName, viewer) -> {
+                (target, senderName, viewer) -> {
                     AltsMenu menu = new AltsMenu(
-                        platform, httpClientHolder.getClient(), senderUuid, senderName,
-                        profileResponse.getProfile(), null);
+                        platform, httpClientHolder.getClient(), senderUuid, senderName, target, null);
                     MenuAsync.displayWhenLoaded(platform, menu.getDataFuture(), viewer, menu::display);
                 });
     }
@@ -71,8 +67,7 @@ public class AltsCommand {
                 UUID targetUuid = UUID.fromString(response.getData().getMinecraftUuid());
 
                 httpClientHolder.getClient().getLinkedAccounts(targetUuid).thenAccept(linkedResponse -> displayAlts(actor, playerName, linkedResponse.getLinkedAccounts(), linkedResponse.isTruncated(), page)).exceptionally(throwable -> {
-                    if (throwable.getCause() instanceof PanelUnavailableException) actor.reply(localeManager.getMessage("api_errors.panel_unavailable"));
-                    else displayAlts(actor, playerName, listOf(), false, page);
+                    CommandUtil.handleException(actor, throwable, localeManager);
                     return null;
                 });
             } else actor.reply(localeManager.getMessage("general.player_not_found"));
@@ -93,14 +88,11 @@ public class AltsCommand {
     }
 
     private void replyAltEntry(CommandActor actor, Account account, int ordinal) {
-        String username = localeManager.getUnknownWord();
-        if (!account.getUsernames().isEmpty())
-            username = account.getUsernames().get(account.getUsernames().size() - 1).getUsername();
+        String username = account.currentUsernameOr(localeManager.getUnknownWord());
 
         String uuid = account.getMinecraftUuid() != null ? account.getMinecraftUuid().toString() : localeManager.getUnknownWord();
-        CachedProfile altProfile = account.getMinecraftUuid() != null ? cache.getPlayerProfile(account.getMinecraftUuid()) : null;
-        boolean isBanned = altProfile != null && altProfile.isBanned();
-        boolean isMuted = altProfile != null && altProfile.isMuted();
+        boolean isBanned = account.hasActiveBan();
+        boolean isMuted = account.hasActiveMute();
 
         String status;
         if (isBanned && isMuted) status = localeManager.getMessage("print.alts.status_banned_and_muted");

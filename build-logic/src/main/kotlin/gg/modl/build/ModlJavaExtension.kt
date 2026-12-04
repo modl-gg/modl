@@ -5,7 +5,6 @@ import org.gradle.api.provider.SetProperty
 
 interface ModlJavaExtension {
     val release: Property<Int>
-    val usesJdkInternalApis: Property<Boolean>
     val strictness: Property<JavaStrictness>
     val unmarkedPackages: SetProperty<String>
 

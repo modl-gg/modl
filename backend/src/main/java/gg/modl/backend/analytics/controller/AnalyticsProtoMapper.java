@@ -1,36 +1,42 @@
 package gg.modl.backend.analytics.controller;
 
-import gg.modl.backend.analytics.dto.response.AuditLogsAnalyticsResponse;
-import gg.modl.backend.analytics.dto.response.PlayerActivityResponse;
-import gg.modl.backend.analytics.dto.response.PunishmentAnalyticsResponse;
-import gg.modl.backend.analytics.dto.response.TicketAnalyticsResponse;
+import static gg.modl.proto.modl.v1.PunishmentIssuerKind.PUNISHMENT_ISSUER_KIND_AUTOMATED;
+import static gg.modl.proto.modl.v1.PunishmentIssuerKind.PUNISHMENT_ISSUER_KIND_CONSOLE;
+import static gg.modl.proto.modl.v1.PunishmentIssuerKind.PUNISHMENT_ISSUER_KIND_STAFF;
+import static gg.modl.proto.modl.v1.PunishmentIssuerKind.PUNISHMENT_ISSUER_KIND_UNKNOWN;
+
+import gg.modl.backend.analytics.service.PlayerActivitySummary;
+import gg.modl.backend.analytics.service.PunishmentAnalytics;
+import gg.modl.backend.analytics.service.TicketAnalytics;
 import gg.modl.backend.player.data.punishment.PunishmentIssuerKind;
+import gg.modl.proto.modl.v1.PlayerActivityResponse;
+import gg.modl.proto.modl.v1.PunishmentAnalyticsResponse;
+import gg.modl.proto.modl.v1.TicketAnalyticsResponse;
 
 final class AnalyticsProtoMapper {
 
     private AnalyticsProtoMapper() {
     }
 
-    static gg.modl.proto.modl.v1.TicketAnalyticsResponse toTicketAnalytics(TicketAnalyticsResponse analytics) {
-        gg.modl.proto.modl.v1.TicketAnalyticsResponse.Builder builder =
-            gg.modl.proto.modl.v1.TicketAnalyticsResponse.newBuilder();
+    static TicketAnalyticsResponse toTicketAnalytics(TicketAnalytics analytics) {
+        TicketAnalyticsResponse.Builder builder = TicketAnalyticsResponse.newBuilder();
         analytics.byStatus().forEach(item -> builder.addByStatus(
-            gg.modl.proto.modl.v1.TicketAnalyticsResponse.StatusCount.newBuilder()
+            TicketAnalyticsResponse.StatusCount.newBuilder()
                 .setStatus(item.status())
                 .setCount(item.count())
                 .build()));
         analytics.byCategory().forEach(item -> builder.addByCategory(
-            gg.modl.proto.modl.v1.TicketAnalyticsResponse.CategoryCount.newBuilder()
+            TicketAnalyticsResponse.CategoryCount.newBuilder()
                 .setCategory(item.category())
                 .setCount(item.count())
                 .build()));
         analytics.avgResolutionByCategory().forEach(item -> builder.addAvgResolutionByCategory(
-            gg.modl.proto.modl.v1.TicketAnalyticsResponse.CategoryResolutionTime.newBuilder()
+            TicketAnalyticsResponse.CategoryResolutionTime.newBuilder()
                 .setCategory(item.category())
                 .setAvgHours(item.avgHours())
                 .build()));
         analytics.dailyTickets().forEach(item -> builder.addDailyTickets(
-            gg.modl.proto.modl.v1.TicketAnalyticsResponse.DailyTicket.newBuilder()
+            TicketAnalyticsResponse.DailyTicket.newBuilder()
                 .setDate(item.date())
                 .setCount(item.count())
                 .build()));
@@ -38,21 +44,20 @@ final class AnalyticsProtoMapper {
         return builder.build();
     }
 
-    static gg.modl.proto.modl.v1.PunishmentAnalyticsResponse toPunishmentAnalytics(PunishmentAnalyticsResponse analytics) {
-        gg.modl.proto.modl.v1.PunishmentAnalyticsResponse.Builder builder =
-            gg.modl.proto.modl.v1.PunishmentAnalyticsResponse.newBuilder();
+    static PunishmentAnalyticsResponse toPunishmentAnalytics(PunishmentAnalytics analytics) {
+        PunishmentAnalyticsResponse.Builder builder = PunishmentAnalyticsResponse.newBuilder();
         analytics.byType().forEach(item -> builder.addByType(
-            gg.modl.proto.modl.v1.PunishmentAnalyticsResponse.TypeCount.newBuilder()
+            PunishmentAnalyticsResponse.TypeCount.newBuilder()
                 .setType(item.type())
                 .setCount(item.count())
                 .build()));
         analytics.dailyPunishments().forEach(item -> builder.addDailyPunishments(
-            gg.modl.proto.modl.v1.PunishmentAnalyticsResponse.DailyPunishment.newBuilder()
+            PunishmentAnalyticsResponse.DailyPunishment.newBuilder()
                 .setDate(item.date())
                 .setCount(item.count())
                 .build()));
         analytics.byStaff().forEach(item -> builder.addByStaff(
-            gg.modl.proto.modl.v1.PunishmentAnalyticsResponse.StaffPunishment.newBuilder()
+            PunishmentAnalyticsResponse.StaffPunishment.newBuilder()
                 .setUsername(item.username())
                 .setCount(item.count())
                 .setKind(toIssuerKind(item.kind()))
@@ -60,40 +65,22 @@ final class AnalyticsProtoMapper {
         return builder.build();
     }
 
-    static gg.modl.proto.modl.v1.AuditLogsAnalyticsResponse toAuditLogsAnalytics(AuditLogsAnalyticsResponse analytics) {
-        gg.modl.proto.modl.v1.AuditLogsAnalyticsResponse.Builder builder =
-            gg.modl.proto.modl.v1.AuditLogsAnalyticsResponse.newBuilder();
-        analytics.byLevel().forEach(item -> builder.addByLevel(
-            gg.modl.proto.modl.v1.AuditLogsAnalyticsResponse.LevelCount.newBuilder()
-                .setLevel(item.level())
-                .setCount(item.count())
-                .build()));
-        analytics.hourlyTrend().forEach(item -> builder.addHourlyTrend(
-            gg.modl.proto.modl.v1.AuditLogsAnalyticsResponse.HourlyCount.newBuilder()
-                .setHour(item.hour())
-                .setCount(item.count())
-                .build()));
-        return builder.build();
-    }
-
-    static gg.modl.proto.modl.v1.PlayerActivityResponse toPlayerActivity(PlayerActivityResponse analytics) {
-        gg.modl.proto.modl.v1.PlayerActivityResponse.Builder builder =
-            gg.modl.proto.modl.v1.PlayerActivityResponse.newBuilder();
+    static PlayerActivityResponse toPlayerActivity(PlayerActivitySummary analytics) {
+        PlayerActivityResponse.Builder builder = PlayerActivityResponse.newBuilder();
         analytics.newPlayersTrend().forEach(item -> builder.addNewPlayersTrend(
-            gg.modl.proto.modl.v1.PlayerActivityResponse.DailyCount.newBuilder()
+            PlayerActivityResponse.DailyCount.newBuilder()
                 .setDate(item.date())
                 .setCount(item.count())
                 .build()));
         analytics.loginsByCountry().forEach(item -> builder.addLoginsByCountry(
-            gg.modl.proto.modl.v1.PlayerActivityResponse.CountryCount.newBuilder()
+            PlayerActivityResponse.CountryCount.newBuilder()
                 .setCountry(item.country())
                 .setCount(item.count())
                 .build()));
-        PlayerActivityResponse.SuspiciousActivity suspicious = analytics.suspiciousActivity();
+        PlayerActivitySummary.SuspiciousActivity suspicious = analytics.suspiciousActivity();
         if (suspicious != null) {
             builder.setSuspiciousActivity(
-                gg.modl.proto.modl.v1.PlayerActivityResponse.SuspiciousActivity.newBuilder()
-                    .setProxyCount(suspicious.vpnYesCount())
+                PlayerActivityResponse.SuspiciousActivity.newBuilder()
                     .setVpnYesCount(suspicious.vpnYesCount())
                     .setVpnNoCount(suspicious.vpnNoCount())
                     .setVpnUnknownCount(suspicious.vpnUnknownCount())
@@ -105,10 +92,10 @@ final class AnalyticsProtoMapper {
 
     private static gg.modl.proto.modl.v1.PunishmentIssuerKind toIssuerKind(PunishmentIssuerKind kind) {
         return switch (kind) {
-            case STAFF -> gg.modl.proto.modl.v1.PunishmentIssuerKind.PUNISHMENT_ISSUER_KIND_STAFF;
-            case CONSOLE -> gg.modl.proto.modl.v1.PunishmentIssuerKind.PUNISHMENT_ISSUER_KIND_CONSOLE;
-            case AUTOMATED -> gg.modl.proto.modl.v1.PunishmentIssuerKind.PUNISHMENT_ISSUER_KIND_AUTOMATED;
-            case UNKNOWN -> gg.modl.proto.modl.v1.PunishmentIssuerKind.PUNISHMENT_ISSUER_KIND_UNKNOWN;
+            case STAFF -> PUNISHMENT_ISSUER_KIND_STAFF;
+            case CONSOLE -> PUNISHMENT_ISSUER_KIND_CONSOLE;
+            case AUTOMATED -> PUNISHMENT_ISSUER_KIND_AUTOMATED;
+            case UNKNOWN -> PUNISHMENT_ISSUER_KIND_UNKNOWN;
         };
     }
 }

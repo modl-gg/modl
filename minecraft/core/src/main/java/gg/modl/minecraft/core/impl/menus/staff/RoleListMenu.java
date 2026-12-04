@@ -13,7 +13,6 @@ import gg.modl.minecraft.api.http.response.RolesListResponse;
 import gg.modl.minecraft.core.Platform;
 import gg.modl.minecraft.core.impl.menus.util.StaffViewer;
 import gg.modl.minecraft.core.locale.LocaleManager;
-import gg.modl.minecraft.core.cache.Cache;
 import gg.modl.minecraft.core.impl.menus.base.BaseStaffListMenu;
 import gg.modl.minecraft.core.impl.menus.util.MenuItems;
 import gg.modl.minecraft.core.impl.menus.util.MenuAsync;
@@ -38,18 +37,29 @@ public class RoleListMenu extends BaseStaffListMenu<RoleListMenu.Role> {
     public static class Role {
         private final String id, name, description;
         private final List<String> permissions;
+        private final int order;
 
-        public Role(String id, String name, String description, List<String> permissions) {
+        public Role(String id, String name, String description, List<String> permissions, int order) {
             this.id = id;
             this.name = name;
             this.description = description;
             this.permissions = permissions;
+            this.order = order;
         }
 
+        static Role of(RolesListResponse.RoleEntry entry) {
+            return new Role(entry.getId(), entry.getName(), entry.getDescription(),
+                    entry.getPermissions() != null ? entry.getPermissions() : Collections.<String>emptyList(), entry.getOrder());
+        }
+
+        Role withPermissions(List<String> replacement) {
+            return new Role(id, name, description, replacement, order);
+        }
     }
 
     private final List<Role> roles = new ArrayList<>();
     private volatile RolePermissionCatalog catalog = RolePermissionCatalog.of(null);
+    private volatile RoleEditor editor;
     private final StaffViewer viewer;
     private final boolean hasPermission;
     @Getter private CompletableFuture<Void> dataFuture;
@@ -60,6 +70,7 @@ public class RoleListMenu extends BaseStaffListMenu<RoleListMenu.Role> {
 
         this.viewer = new StaffViewer(platform, viewerUuid);
         this.hasPermission = viewer.allows(StaffRequirements.MANAGE_ROLES);
+        this.editor = RoleEditor.unranked(viewerUuid);
 
         if (hasPermission)
             this.dataFuture = fetchRoles();
@@ -76,13 +87,9 @@ public class RoleListMenu extends BaseStaffListMenu<RoleListMenu.Role> {
                     if (entry.getId() != null && entry.getId().contains("super-admin")) {
                         continue;
                     }
-                    roles.add(new Role(
-                            entry.getId(),
-                            entry.getName(),
-                            entry.getDescription(),
-                            entry.getPermissions() != null ? entry.getPermissions() : Collections.emptyList()
-                    ));
+                    roles.add(Role.of(entry));
                 }
+                editor = RoleEditor.of(viewerUuid, roles);
             }
         });
     }
@@ -112,30 +119,32 @@ public class RoleListMenu extends BaseStaffListMenu<RoleListMenu.Role> {
 
         lore.add(locale.getMessage(KEY + "permission_count", mapOf("count", String.valueOf(role.getPermissions().size()))));
         lore.add("");
-        lore.add(locale.getMessage(KEY + "click_to_edit"));
+        RoleEditor.Lock lock = editor.lockOf(role);
+        lore.add(locale.getMessage(lock == RoleEditor.Lock.NONE ? KEY + "click_to_edit" : lockMessageKey(lock)));
 
         return CirrusItem.of(
             CirrusItemType.PAPER,
-            CirrusChatElement.ofLegacyText(MenuItems.COLOR_GOLD + role.getName()),
+            CirrusChatElement.ofLegacyText((lock == RoleEditor.Lock.NONE ? MenuItems.COLOR_GOLD : MenuItems.COLOR_GRAY) + role.getName()),
                 MenuItems.lore(lore)
         );
+    }
+
+    private static String lockMessageKey(RoleEditor.Lock lock) {
+        return KEY + (lock == RoleEditor.Lock.OWN_ROLE ? "cannot_edit_own" : "cannot_edit_rank");
     }
 
     @Override
     protected void handleItemClick(Click click, Role role) {
         if (!viewer.authorize(StaffRequirements.MANAGE_ROLES)) return;
 
-        Cache cache = PluginServices.cache();
-        if (cache != null) {
-            String viewerRole = cache.getStaffRole(viewerUuid);
-            if (viewerRole != null && viewerRole.equals(role.getName())) {
-                sendMessage(localeManager().getMessage(KEY + "cannot_edit_own"));
-                return;
-            }
+        RoleEditor.Lock lock = editor.lockOf(role);
+        if (lock != RoleEditor.Lock.NONE) {
+            sendMessage(localeManager().getMessage(lockMessageKey(lock)));
+            return;
         }
 
         ActionHandlers.openMenu(
-                new RolePermissionEditMenu(platform, httpClient, viewerUuid, viewerName, isAdmin, panelUrl, role, catalog,
+                new RolePermissionEditMenu(platform, httpClient, viewerUuid, viewerName, isAdmin, panelUrl, role, catalog, editor,
                         player -> {
                             RoleListMenu m = new RoleListMenu(platform, httpClient, viewerUuid, viewerName, isAdmin, panelUrl, backAction);
                             MenuAsync.displayWhenLoaded(platform, m.getDataFuture(), player, m::display);

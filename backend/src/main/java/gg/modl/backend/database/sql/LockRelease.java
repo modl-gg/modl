@@ -1,23 +1,21 @@
 package gg.modl.backend.database.sql;
 
-import org.jspecify.annotations.Nullable;
-
 final class LockRelease {
     private final ConnectionTracker tracker;
-    private final @Nullable ClassLoader serverClassLoader;
+    private final Runnable driverRelease;
 
     LockRelease(ConnectionTracker tracker, ClassLoader serverClassLoader) {
-        this.tracker = tracker;
-        this.serverClassLoader = serverClassLoader;
+        this(tracker, () -> JdbcDrivers.releaseLoadedBy(serverClassLoader));
     }
 
-    private LockRelease(ConnectionTracker tracker) {
+    LockRelease(ConnectionTracker tracker, Runnable driverRelease) {
         this.tracker = tracker;
-        this.serverClassLoader = null;
+        this.driverRelease = driverRelease;
     }
 
     static LockRelease keepingDrivers(ConnectionTracker tracker) {
-        return new LockRelease(tracker);
+        return new LockRelease(tracker, () -> {
+        });
     }
 
     boolean connectionsClosed() {
@@ -29,8 +27,6 @@ final class LockRelease {
     }
 
     void releaseDrivers() {
-        if (serverClassLoader != null) {
-            JdbcDrivers.releaseLoadedBy(serverClassLoader);
-        }
+        driverRelease.run();
     }
 }

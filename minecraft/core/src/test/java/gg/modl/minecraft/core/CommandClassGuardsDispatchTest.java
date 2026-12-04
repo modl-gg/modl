@@ -85,7 +85,7 @@ class CommandClassGuardsDispatchTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"inspect Target", "inspect Target -p", "inspect #BANAAAAA", "history Target", "history Target -p",
+    @ValueSource(strings = {"inspect Target", "inspect Target -p", "inspect #BANAAAAA", "inspect BANAAAAA", "history Target", "history Target -p",
             "notes Target", "notes Target -p", "alts Target", "alts Target -p"})
     void staffWithoutViewingAreDeniedEveryPlayerRecordCommand(String input) {
         UUID uuid = UUID.randomUUID();

@@ -1,6 +1,7 @@
 package gg.modl.backend.server.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.mock;
@@ -18,7 +19,10 @@ import gg.modl.backend.knowledgebase.data.StarterArticles.StarterArticle;
 import gg.modl.backend.knowledgebase.repository.KnowledgebaseArticleRepository;
 import gg.modl.backend.knowledgebase.repository.KnowledgebaseCategoryRepository;
 import gg.modl.backend.role.service.RoleService;
+import gg.modl.backend.settings.data.AIModerationSettings;
+import gg.modl.backend.settings.data.SettingsType;
 import gg.modl.backend.settings.service.PunishmentTypeEditor;
+import gg.modl.backend.settings.service.SettingsCodec;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -32,8 +36,8 @@ import org.junit.jupiter.api.io.TempDir;
 import org.mockito.ArgumentCaptor;
 
 class ServerProvisioningServiceTest {
-    private static final List<String> SEEDED_TYPES =
-        List.of("aiModerationSettings", "ticketForms", "quickResponses", "general", "ticketLabels");
+    private static final List<String> SEEDED_TYPES = List.of(SettingsType.AI_MODERATION, SettingsType.TICKET_FORMS,
+        SettingsType.QUICK_RESPONSES, SettingsType.GENERAL, SettingsType.TICKET_LABELS).stream().map(SettingsType::id).toList();
 
     @TempDir
     Path dataDirectory;
@@ -68,6 +72,21 @@ class ServerProvisioningServiceTest {
     }
 
     @Test
+    void theSeededAiModerationDocumentIsTheSingleSetOfDefaults() {
+        service.provision(kit.server());
+
+        Map<String, Object> stored = kit.stored(SettingsType.AI_MODERATION.id());
+        AIModerationSettings decoded =
+            SettingsCodec.of(AIModerationSettings.class, AIModerationSettings::defaults).decodeStrict(stored);
+
+        assertThat(decoded).isEqualTo(AIModerationSettings.defaults());
+        assertThat(stored).isEqualTo(SettingsCodec.toDocument(AIModerationSettings.defaults()));
+        assertThat(decoded.getAiPunishmentConfigs()).containsOnlyKeys("6", "7");
+        assertThat(decoded.isEnableAIReview()).isFalse();
+        assertThat(decoded.isEnableAutomatedActions()).isFalse();
+    }
+
+    @Test
     void aLaterRunNeverOverwritesWhatWasEdited() {
         kit.store("ticketLabels", Map.of("labels", List.of()));
 
@@ -96,7 +115,25 @@ class ServerProvisioningServiceTest {
     }
 
     @Test
+    void aCategoryCardWhoseCategoryIsMissingIsNotSeeded() {
+        KnowledgebaseCategory rules = KnowledgebaseCategory.builder().id("rules-id").slug("rules-policies").build();
+        when(categories.findAllOrdered()).thenReturn(List.of(rules));
+
+        service.provision(kit.server());
+
+        ArgumentCaptor<HomepageCard> inserted = ArgumentCaptor.forClass(HomepageCard.class);
+        verify(cards, atLeastOnce()).insert(inserted.capture());
+        assertThat(inserted.getAllValues()).extracting(HomepageCard::getTitle, HomepageCard::getCategoryId).containsOnly(
+            tuple("Appeal a punishment", null), tuple("Apply for staff", null), tuple("Contact staff", null), tuple("Rules", "rules-id"));
+    }
+
+    @Test
     void seededCardsAndQuickResponsesUsePlainSentenceCaseWithoutFiller() {
+        when(categories.findAllOrdered()).thenReturn(List.of(
+            KnowledgebaseCategory.builder().id("rules-id").slug("rules-policies").build(),
+            KnowledgebaseCategory.builder().id("guides-id").slug("guides-troubleshooting").build(),
+            KnowledgebaseCategory.builder().id("news-id").slug("news-updates").build()));
+
         service.provision(kit.server());
 
         ArgumentCaptor<HomepageCard> inserted = ArgumentCaptor.forClass(HomepageCard.class);

@@ -4,14 +4,12 @@ import gg.modl.minecraft.api.http.response.SyncResponse;
 import gg.modl.minecraft.core.service.sync.SyncService;
 import gg.modl.minecraft.core.util.PluginLogger;
 import gg.modl.minecraft.core.util.RecentIds;
-import gg.modl.proto.modl.v1.ActiveStaffPushEvent;
 import gg.modl.proto.modl.v1.PlayerNotificationPushEvent;
 import gg.modl.proto.modl.v1.PunishmentPushEvent;
 import gg.modl.proto.modl.v1.RealtimeEnvelope;
 import gg.modl.proto.modl.v1.RealtimeEnvelope.PayloadCase;
 import gg.modl.proto.modl.v1.Staff2faPushEvent;
 import gg.modl.proto.modl.v1.StaffNotificationPushEvent;
-import gg.modl.proto.modl.v1.StatWipePushEvent;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Collections;
@@ -87,9 +85,7 @@ public final class SyncPushHandler implements RealtimeInbound, ConnectionListene
             envelope -> applyPlayerNotificationPush(envelope.getPlayerNotificationPush()));
         byCase.put(PayloadCase.STAFF_NOTIFICATION_PUSH,
             envelope -> applyStaffNotificationPush(envelope.getStaffNotificationPush()));
-        byCase.put(PayloadCase.STAT_WIPE_PUSH, envelope -> applyStatWipePush(envelope.getStatWipePush()));
         byCase.put(PayloadCase.STAFF_2FA_PUSH, envelope -> applyStaff2faPush(envelope.getStaff2FaPush()));
-        byCase.put(PayloadCase.ACTIVE_STAFF_PUSH, envelope -> applyActiveStaffPush(envelope.getActiveStaffPush()));
         return Collections.unmodifiableMap(byCase);
     }
 
@@ -126,11 +122,6 @@ public final class SyncPushHandler implements RealtimeInbound, ConnectionListene
     private void applyPlayerNotificationPush(PlayerNotificationPushEvent event) {
         SyncResponse.SyncData data = RealtimeEventMappers.fromPlayerNotificationPush(event);
         for (SyncResponse.PlayerNotification notification : data.getPlayerNotifications()) {
-            String target = notification.getTargetPlayerUuid();
-            if (target == null || target.isEmpty()) {
-                if (debugMode) logger.info("[Realtime] Dropping player notification " + notification.getId() + " with empty target");
-                continue;
-            }
             syncService.applyPlayerNotification(notification);
         }
     }
@@ -142,24 +133,10 @@ public final class SyncPushHandler implements RealtimeInbound, ConnectionListene
         }
     }
 
-    private void applyStatWipePush(StatWipePushEvent event) {
-        SyncResponse.SyncData data = RealtimeEventMappers.fromStatWipePush(event);
-        for (SyncResponse.PendingStatWipe statWipe : data.getPendingStatWipes()) {
-            syncService.applyStatWipe(statWipe);
-        }
-    }
-
     private void applyStaff2faPush(Staff2faPushEvent event) {
         SyncResponse.SyncData data = RealtimeEventMappers.fromStaff2faPush(event);
         for (SyncResponse.Staff2faVerification verification : data.getStaff2faVerifications()) {
             syncService.applyStaff2faVerification(verification);
-        }
-    }
-
-    private void applyActiveStaffPush(ActiveStaffPushEvent event) {
-        SyncResponse.SyncData data = RealtimeEventMappers.fromActiveStaffPush(event);
-        for (SyncResponse.ActiveStaffMember staffMember : data.getActiveStaffMembers()) {
-            syncService.applyActiveStaffMember(staffMember);
         }
     }
 }

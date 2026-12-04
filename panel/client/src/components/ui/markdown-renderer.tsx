@@ -1,8 +1,8 @@
 import { createContext, use, useMemo, type ComponentProps, type JSX, type ReactNode } from 'react';
 import ReactMarkdown, { type Components, type ExtraProps } from 'react-markdown';
 import { useTranslation } from 'react-i18next';
-import { z } from 'zod';
 import { cn } from '@/lib/utils';
+import { processMarkdownContent, unescapeMarkdownText } from '@/lib/ticket-markdown';
 import { ClickablePlayer } from './clickable-player';
 import { keyByContent } from './stable-keys';
 import { useMediaTrustPolicy } from '@/hooks/use-media-upload';
@@ -15,92 +15,7 @@ interface MarkdownRendererProps {
   disableClickablePlayers?: boolean;
 }
 
-const CHAT_MESSAGES_HEADER = '**Chat Messages:**';
-const MARKDOWN_SPECIAL_CHARACTER = /[\\`*_{}[\]()#+\-.!|<>~]/g;
-const MARKDOWN_ESCAPED_CHARACTER = /\\([\\`*_{}[\]()#+\-.!|<>~])/g;
 const PLAYER_MARKER_LABEL = /^\[PLAYER:(.*)\]$/;
-
-const chatMessageSchema = z.object({
-  username: z.string().regex(/^\.?[A-Za-z0-9_ ]{1,32}$/),
-  message: z.string().min(1),
-  timestamp: z.union([z.string(), z.number()]).optional().catch(undefined),
-});
-
-type ChatMessage = z.infer<typeof chatMessageSchema>;
-
-function parseChatMessageLine(trimmedLine: string): ChatMessage | null {
-  if (!trimmedLine.startsWith('{') || !trimmedLine.includes('"username"') || !trimmedLine.includes('"message"')) {
-    return null;
-  }
-  try {
-    const parsed: unknown = JSON.parse(trimmedLine);
-    const result = chatMessageSchema.safeParse(parsed);
-    return result.success ? result.data : null;
-  } catch {
-    return null;
-  }
-}
-
-function escapeMarkdownText(text: string): string {
-  return text.replace(/[\r\n]+/g, ' ').replace(MARKDOWN_SPECIAL_CHARACTER, '\\$&');
-}
-
-function unescapeMarkdownText(text: string): string {
-  return text.replace(MARKDOWN_ESCAPED_CHARACTER, '$1');
-}
-
-function formatChatTimestamp(timestamp: string | number | undefined, unknownTimeLabel: string): string {
-  if (timestamp === undefined || timestamp === '') {
-    return unknownTimeLabel;
-  }
-  const date = new Date(timestamp);
-  return Number.isNaN(date.getTime()) ? unknownTimeLabel : date.toLocaleString();
-}
-
-function formatChatMessageLine(line: string, unknownTimeLabel: string): string {
-  const message = parseChatMessageLine(line.trim());
-  if (!message) {
-    return `  \n${line}`;
-  }
-  const timestamp = formatChatTimestamp(message.timestamp, unknownTimeLabel);
-  return `  \n[${timestamp}] **${message.username}**: ${escapeMarkdownText(message.message)}`;
-}
-
-function formatChatMessagesSection(content: string, unknownTimeLabel: string): string {
-  const chatHeaderIndex = content.indexOf(CHAT_MESSAGES_HEADER);
-  if (chatHeaderIndex === -1) {
-    return content;
-  }
-  const beforeChat = content.substring(0, chatHeaderIndex);
-  const afterChatHeader = content.substring(chatHeaderIndex + CHAT_MESSAGES_HEADER.length);
-  const chatSectionEnd = afterChatHeader.search(/\n\*\*[^*]+\*\*:|$/);
-  const chatSection = afterChatHeader.substring(0, chatSectionEnd);
-  const afterChat = afterChatHeader.substring(chatSectionEnd);
-
-  const formattedMessages = chatSection
-    .split('\n')
-    .filter((line) => line.trim() !== '')
-    .map((line) => formatChatMessageLine(line, unknownTimeLabel))
-    .join('');
-
-  return beforeChat + CHAT_MESSAGES_HEADER + formattedMessages + afterChat;
-}
-
-function isPlayerUsernameLabel(username: string): boolean {
-  return username !== '' && !username.includes(':') && !username.includes('\n') && !username.includes('Chat Messages');
-}
-
-function markPlayerUsernames(content: string): string {
-  return content.replace(/\*\*([^*\n]+)\*\*:/g, (match, username: string) =>
-    isPlayerUsernameLabel(username) ? `**[PLAYER:${username}]**:` : match
-  );
-}
-
-function processMarkdownContent(content: string, disableClickablePlayers: boolean, unknownTimeLabel: string): string {
-  if (!content) return '';
-  const formatted = formatChatMessagesSection(content, unknownTimeLabel);
-  return disableClickablePlayers ? formatted : markPlayerUsernames(formatted);
-}
 
 function plainText(node: ReactNode): string {
   if (typeof node === 'string') return node;

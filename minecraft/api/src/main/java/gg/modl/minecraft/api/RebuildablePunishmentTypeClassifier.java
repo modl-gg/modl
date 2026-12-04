@@ -1,11 +1,7 @@
 package gg.modl.minecraft.api;
 
+import java.util.Map;
+
 public interface RebuildablePunishmentTypeClassifier extends PunishmentTypeClassifier {
-    void beginRebuild();
-
-    void register(int ordinal, boolean isBan, boolean isMute);
-
-    void registerAdministrativeTypes();
-
-    void commitRebuild();
+    void replace(Map<Integer, PunishmentTypeClassification> types);
 }

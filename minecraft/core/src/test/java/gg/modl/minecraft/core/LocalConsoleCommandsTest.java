@@ -5,6 +5,7 @@ import gg.modl.minecraft.core.boot.CoreState;
 import gg.modl.minecraft.core.network.ActionOrigin;
 import gg.modl.minecraft.core.network.MemberAction;
 import gg.modl.minecraft.core.network.MemberActionOutcome;
+import gg.modl.minecraft.core.network.ModlConsoleCommandResult;
 import gg.modl.minecraft.core.service.ChatMessageCache;
 import gg.modl.minecraft.core.support.FakeCommandActor;
 import gg.modl.minecraft.core.support.FakePlatform;
@@ -85,15 +86,25 @@ class LocalConsoleCommandsTest {
     }
 
     @Test
-    void theNetworkConsoleIsRefusedUnderEveryAlias() {
+    void theNetworkConsoleIsRefusedUnderEveryAliasWithoutPrintingTheRefusalOnThisConsole() {
         for (String command : IMPORT_COMMANDS) {
-            platform.console().messages().clear();
-
-            loader.dispatchModlConsoleCommand(command);
-
-            assertTrue(repliesOf(platform.console()).contains(refusal), command);
+            assertEquals(ModlConsoleCommandResult.REFUSED, loader.dispatchModlConsoleCommand(command), command);
         }
+        assertFalse(repliesOf(platform.console()).contains(refusal), repliesOf(platform.console()));
         assertTrue(consoleLines().stream().noneMatch(this::isImportLine), consoleLines().toString());
+    }
+
+    @Test
+    void theNetworkConsoleIsRefusedTheStatusReport() {
+        assertEquals(ModlConsoleCommandResult.REFUSED, loader.dispatchModlConsoleCommand("modl status"));
+        assertFalse(repliesOf(platform.console()).contains(refusal), repliesOf(platform.console()));
+    }
+
+    @Test
+    void theNetworkConsoleRunsACommandItIsAllowedTo() {
+        assertEquals(ModlConsoleCommandResult.RAN, loader.dispatchModlConsoleCommand("modl"));
+        assertTrue(platform.console().messages().contains(loader.getLocaleManager().getMessage("help.version_footer")),
+                repliesOf(platform.console()));
     }
 
     @Test
@@ -113,8 +124,10 @@ class LocalConsoleCommandsTest {
 
         loader.getMemberActionExecutor().submit(proxyCommand, ActionOrigin.NETWORK, outcome::complete);
 
-        assertEquals(MemberActionOutcome.ACCEPTED, outcome.get(WAIT_SECONDS, TimeUnit.SECONDS));
-        assertTrue(repliesOf(platform.console()).contains(refusal));
+        assertEquals(MemberActionOutcome.DENIED, outcome.get(WAIT_SECONDS, TimeUnit.SECONDS));
+        assertFalse(repliesOf(platform.console()).contains(refusal), repliesOf(platform.console()));
+        assertTrue(((RecordingPluginLogger) platform.getLogger()).warnings().stream().anyMatch(line -> line.contains(
+                "[network] Refused /modl from survival console: this command does not run for another server's console.")));
         assertTrue(consoleLines().stream().noneMatch(this::isImportLine), consoleLines().toString());
     }
 

@@ -1,6 +1,7 @@
 package gg.modl.build
 
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import java.io.File
@@ -24,9 +25,17 @@ class EmbeddedPayloadPinTest {
     }
 
     @Test
-    fun refusesAVersionThatIsNoRelease() {
-        assertThrows<IllegalArgumentException> { EmbeddedPayloadPin("3.0", "5".repeat(64), 1) }
-        assertThrows<IllegalArgumentException> { EmbeddedPayloadPin("3.0.0-SNAPSHOT!", "5".repeat(64), 1) }
+    fun followsTheSharedReleaseVersionFixture() {
+        val expectations = File(System.getProperty(RELEASE_VERSIONS_PROPERTY)).readLines().filter(String::isNotBlank)
+        assertTrue(expectations.isNotEmpty())
+        expectations.forEach { line ->
+            val (expectation, version) = line.split(" ", limit = 2)
+            when (expectation) {
+                ACCEPT -> assertEquals(version, EmbeddedPayloadPin(version, "5".repeat(64), 1).version, line)
+                REFUSE -> assertThrows<IllegalArgumentException>(line) { EmbeddedPayloadPin(version, "5".repeat(64), 1) }
+                else -> throw AssertionError("Malformed fixture line: $line")
+            }
+        }
     }
 
     @Test
@@ -39,5 +48,8 @@ class EmbeddedPayloadPinTest {
 
     private companion object {
         const val FIXTURE_PROPERTY = "modl.embeddedPayloadPinFixture"
+        const val RELEASE_VERSIONS_PROPERTY = "modl.releaseVersionsFixture"
+        const val ACCEPT = "accept"
+        const val REFUSE = "refuse"
     }
 }

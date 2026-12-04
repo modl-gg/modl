@@ -4,22 +4,19 @@ import {
   findLoginCode,
   isSetupPhase,
   SETUP_CODE_FILE_CODE,
-  SETUP_STEPS,
   setupCodeKind,
   SetupErrors,
   SetupPhases,
-  setupStepEnum,
   SetupStepStatuses,
-  SETUP_REPLAY_CHOICE,
   type ReplaySettings,
   type SetupCodeKind,
   type SetupPhase,
-  type SetupStep,
 } from "./contract";
+import { SETUP_REPLAY_CHOICE, SETUP_STEPS, setupStepEnum, type SetupStep } from "./setup-choices";
 import { apiErrorCode, HttpSession, HttpStatus, jsonArray, jsonField, jsonString, type ByteResult, type HttpRequest, type HttpResult } from "./http";
 import type { Logger } from "./log";
 import type { ContainerLog, LogLine } from "./logs";
-import { HARNESS_OWNER_PASSWORD, SignInClient, SignInEndpoints, SignInMethods, issuedSessionKey } from "./sign-in";
+import { HARNESS_OWNER_PASSWORD, SignInClient, SignInErrors, SignInMethods, issuedSessionKey } from "./sign-in";
 import type { InstanceState } from "./state";
 import { sleep, truncate } from "./util";
 
@@ -441,7 +438,7 @@ export class InstanceClient {
   }
 
   private async usesPasswordSignIn(): Promise<boolean> {
-    const result = await this.http.request(SignInEndpoints.publicSettings, { auth: "none" });
+    const result = await this.http.request(Endpoints.publicSettings, { auth: "none" });
     if (result.status !== HttpStatus.ok) throw new InstanceError("reading the public settings failed", result);
     return jsonString(result.json, "signInMethod") === SignInMethods.password;
   }
@@ -464,8 +461,19 @@ export class InstanceClient {
     return apiKey;
   }
 
+  ownerSignIn(): SignInClient {
+    return new SignInClient(this.http, async (send) => this.withFreshOwnerSession(send));
+  }
+
+  async withFreshOwnerSession(send: () => Promise<HttpResult>): Promise<HttpResult> {
+    const result = await send();
+    if (result.status !== HttpStatus.forbidden || apiErrorCode(result) !== SignInErrors.reauthenticationRequired) return result;
+    await this.newOwnerSession();
+    return send();
+  }
+
   async createMinecraftLinkCode(): Promise<MinecraftLinkCode> {
-    const result = await this.api(Endpoints.minecraftLink, { method: "POST" });
+    const result = await this.withFreshOwnerSession(async () => this.api(Endpoints.minecraftLink, { method: "POST" }));
     const code = jsonString(result.json, "code");
     if (result.status !== 200 || !code) throw new InstanceError("creating a Minecraft link code failed", result);
     return {

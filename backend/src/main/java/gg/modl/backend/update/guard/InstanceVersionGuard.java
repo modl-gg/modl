@@ -122,8 +122,7 @@ public class InstanceVersionGuard implements MigrationGuard {
         if (transaction == null) {
             return;
         }
-        UpdateTransaction starting = transaction.inPhase(UpdatePhase.STARTING);
-        write(starting);
+        UpdateTransaction starting = write(transaction.inPhase(UpdatePhase.STARTING));
         transaction = starting;
         gate.hold(starting);
         phases.report(UpdatePhase.STARTING.name());
@@ -146,14 +145,14 @@ public class InstanceVersionGuard implements MigrationGuard {
             }
             return state;
         } catch (IOException e) {
-            throw new UpgradeRefusedException(e.getMessage(), e);
+            throw new UpgradeRefusedException(FailureDescriptions.describe(e), e);
         }
     }
 
     private void rollBack(UpdateTransaction pending, boolean restore, PreMigrationState database) {
         deadline.pause();
         if (restore) {
-            recovery.restore(pending);
+            restore(pending);
         } else if (database.lastRunVersion() != null) {
             PreMigrationState.recordRunningVersion(migrationConnections(), dialect, build.versionText(), clock.instant());
         }
@@ -175,10 +174,13 @@ public class InstanceVersionGuard implements MigrationGuard {
     private void upgrade(boolean takesBackup, boolean restoresFirst, UpdateTransaction transactionToRun, boolean schemaChanges) {
         UpdateTransaction current = transactionToRun;
         if (restoresFirst) {
-            write(current);
+            current = write(current);
             deadline.pause();
-            recovery.restore(current);
-            deadline.resume();
+            try {
+                restore(current);
+            } finally {
+                deadline.resume();
+            }
         }
         if (takesBackup && properties.backsUpBeforeUpdating()) {
             current = backUp(current, schemaChanges);
@@ -187,14 +189,35 @@ public class InstanceVersionGuard implements MigrationGuard {
                 notice.publish("Updating modl from {} to {} without a pre-update backup (MODL_PRE_UPDATE_BACKUP=false). If the update"
                     + " fails, restore your own backup.", current.from(), current.to());
             }
-            current = current.toBuilder()
+            current = write(current.toBuilder()
                 .schemaChanged(current.schemaChanged() == null ? schemaChanges : current.schemaChanged() || schemaChanges)
                 .phase(UpdatePhase.MIGRATING)
-                .build();
-            write(current);
+                .build());
         }
         phases.report(UpdatePhase.MIGRATING.name());
         begin(current);
+    }
+
+    private void restore(UpdateTransaction transaction) {
+        ScheduledExecutorService heartbeat = heartbeat(EmbeddedUpdateContract.PHASE_RESTORE_HEARTBEAT,
+            "modl-pre-update-restore-heartbeat");
+        try {
+            recovery.restore(transaction);
+        } finally {
+            heartbeat.shutdownNow();
+        }
+    }
+
+    private ScheduledExecutorService heartbeat(String phase, String threadName) {
+        phases.report(phase);
+        ScheduledExecutorService heartbeat = Executors.newSingleThreadScheduledExecutor(runnable -> {
+            Thread thread = new Thread(runnable, threadName);
+            thread.setDaemon(true);
+            return thread;
+        });
+        RepeatingTasks.atFixedRate(heartbeat, () -> phases.report(phase), HEARTBEAT.toSeconds(), HEARTBEAT.toSeconds(),
+            TimeUnit.SECONDS);
+        return heartbeat;
     }
 
     private UpdateTransaction backUp(UpdateTransaction staged, boolean schemaChanges) {
@@ -210,25 +233,18 @@ public class InstanceVersionGuard implements MigrationGuard {
         } finally {
             deadline.resume();
         }
-        UpdateTransaction migrating = staged.toBuilder()
+        UpdateTransaction migrating = write(staged.toBuilder()
             .backup(backup.fileName(), backup.sha256())
             .schemaChanged(schemaChanges)
             .phase(UpdatePhase.MIGRATING)
-            .build();
-        write(migrating);
+            .build());
         notice.publish("Backed up the database to {}", backup.path());
         return migrating;
     }
 
     private UpgradeBackup writeBackupWithinLimit(UpdateTransaction staged) throws IOException {
         ExecutorService worker = Executors.newSingleThreadExecutor(runnable -> new Thread(runnable, "modl-pre-update-backup"));
-        ScheduledExecutorService heartbeat = Executors.newSingleThreadScheduledExecutor(runnable -> {
-            Thread thread = new Thread(runnable, "modl-pre-update-backup-heartbeat");
-            thread.setDaemon(true);
-            return thread;
-        });
-        RepeatingTasks.atFixedRate(heartbeat, () -> phases.report(EmbeddedUpdateContract.PHASE_BACKUP_HEARTBEAT), 0,
-            HEARTBEAT.toSeconds(), TimeUnit.SECONDS);
+        ScheduledExecutorService heartbeat = heartbeat(EmbeddedUpdateContract.PHASE_BACKUP_HEARTBEAT, "modl-pre-update-backup-heartbeat");
         Future<UpgradeBackup> written = worker.submit(() -> backups.write(staged.from().toString(), staged.to().toString()));
         try {
             return written.get(BACKUP_LIMIT.toMinutes(), TimeUnit.MINUTES);
@@ -261,7 +277,7 @@ public class InstanceVersionGuard implements MigrationGuard {
             + ", or start modl " + staged.from() + " again. MODL_PRE_UPDATE_BACKUP=false skips this backup.";
         try {
             if (staged.managed()) {
-                files.writePending(staged.toBuilder().failure(message).build());
+                files.replacePending(staged.toBuilder().failure(message).build());
             } else {
                 files.deletePending();
             }
@@ -284,9 +300,9 @@ public class InstanceVersionGuard implements MigrationGuard {
         deadline.enforce(current);
     }
 
-    private void write(UpdateTransaction value) {
+    private UpdateTransaction write(UpdateTransaction value) {
         try {
-            files.writePending(value);
+            return files.replacePending(value);
         } catch (IOException e) {
             throw new UpgradeRefusedException("updates/pending.json could not be written (" + e.getMessage() + "). Nothing was"
                 + " changed; check that " + files.root() + " is writable.", e);

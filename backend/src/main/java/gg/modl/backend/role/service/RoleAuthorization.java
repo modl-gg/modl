@@ -60,6 +60,10 @@ public class RoleAuthorization {
             .orElse(null);
     }
 
+    public PerformerAuthority minecraftIssuerPerformer(Server server, MinecraftIssuer issuer) {
+        return issuer.isConsole() ? PerformerAuthority.unidentified() : minecraftPerformer(server, issuer.staffId());
+    }
+
     public PerformerAuthority minecraftPerformer(Server server, @Nullable String actingStaffId) {
         if (actingStaffId == null || actingStaffId.isBlank()) {
             return PerformerAuthority.unidentified();
@@ -185,7 +189,7 @@ public class RoleAuthorization {
     }
 
     public static boolean isSuperAdminRole(StaffRole role) {
-        return SUPER_ADMIN_ROLE_ID.equals(role.getId()) || SUPER_ADMIN_ROLE_NAME.equals(role.getName());
+        return isSuperAdminRoleId(role.getId());
     }
 
     public static boolean isSuperAdminRoleId(String roleId) {

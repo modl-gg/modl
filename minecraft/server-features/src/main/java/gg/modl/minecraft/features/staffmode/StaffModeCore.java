@@ -79,6 +79,7 @@ public class StaffModeCore {
     private final Set<UUID> unreportedRefusals = ConcurrentHashMap.newKeySet();
     private final Map<String, Consumer<UUID>> localActions = buildLocalActions();
 
+    private volatile Set<UUID> vanishedOnArrival = Collections.emptySet();
     private @Nullable FeatureTask scoreboardTimer;
 
     public StaffModeCore(StaffModeConfig staffModeConfig, FeaturesLocaleManager localeManager, PluginLogger logger,
@@ -157,6 +158,14 @@ public class StaffModeCore {
 
     public boolean isVanished(UUID uuid) {
         return vanished.contains(uuid);
+    }
+
+    public boolean announcesAdvancements(UUID uuid) {
+        return !vanished.contains(uuid) && !staffModeActive.contains(uuid);
+    }
+
+    public void expectVanishedOnArrival(Set<UUID> players) {
+        vanishedOnArrival = Collections.unmodifiableSet(new HashSet<>(players));
     }
 
     public @Nullable UUID targetOf(UUID staff) {
@@ -275,6 +284,7 @@ public class StaffModeCore {
     }
 
     public void handlePlayerJoin(UUID uuid) {
+        if (vanishedOnArrival.contains(uuid)) vanished.add(uuid);
         if (!hasStaffInventory(uuid)) custody.playerJoined(uuid);
 
         if (!staffModeActive.contains(uuid)) {
@@ -372,18 +382,25 @@ public class StaffModeCore {
     }
 
     private void hideVanishedPlayersFrom(UUID viewer) {
-        for (UUID vanishedUuid : vanished) {
-            if (!vanishedUuid.equals(viewer) && ops.isOnline(vanishedUuid)) {
-                ops.hidePlayer(viewer, vanishedUuid);
-            }
-        }
+        forEachVanishedOnItsOwnThread(viewer, vanishedUuid -> {
+            if (!staffModeActive.contains(viewer)) ops.hidePlayer(viewer, vanishedUuid);
+        });
     }
 
     private void showVanishedPlayersTo(UUID viewer) {
+        forEachVanishedOnItsOwnThread(viewer, vanishedUuid -> {
+            if (staffModeActive.contains(viewer)) ops.showPlayer(viewer, vanishedUuid);
+        });
+    }
+
+    private void forEachVanishedOnItsOwnThread(UUID viewer, Consumer<UUID> visibilityChange) {
         for (UUID vanishedUuid : vanished) {
-            if (!vanishedUuid.equals(viewer) && ops.isOnline(vanishedUuid)) {
-                ops.showPlayer(viewer, vanishedUuid);
-            }
+            if (vanishedUuid.equals(viewer) || !ops.isOnline(vanishedUuid)) continue;
+            scheduler.runForPlayer(vanishedUuid, () -> {
+                if (ops.isOnline(viewer) && ops.isOnline(vanishedUuid) && vanished.contains(vanishedUuid)) {
+                    visibilityChange.accept(vanishedUuid);
+                }
+            });
         }
     }
 
@@ -541,29 +558,37 @@ public class StaffModeCore {
 
     private void tickScoreboards() {
         try {
-            renderActiveScoreboards();
+            reconcileScoreboards();
         } catch (RuntimeException | LinkageError e) {
             logger.warning("[staff-mode] Scoreboard tick failed", e);
         }
     }
 
-    private void renderActiveScoreboards() {
-        for (UUID uuid : scoreboardActive) {
+    private void reconcileScoreboards() {
+        Set<UUID> players = new HashSet<>(staffModeActive);
+        players.addAll(scoreboardActive);
+        for (UUID uuid : players) {
             if (!ops.isOnline(uuid)) {
-                discardScoreboard(uuid);
+                if (scoreboardActive.contains(uuid)) discardScoreboard(uuid);
                 continue;
             }
-            scheduler.runForPlayer(uuid, () -> renderScoreboard(uuid));
+            scheduler.runForPlayer(uuid, () -> reconcileScoreboard(uuid));
         }
     }
 
-    private void renderScoreboard(UUID uuid) {
-        if (!scoreboardActive.contains(uuid)) return;
+    private void reconcileScoreboard(UUID uuid) {
         if (!ops.isOnline(uuid)) {
             discardScoreboard(uuid);
             return;
         }
-        ops.updateScoreboard(uuid, buildContent(uuid, getScoreboardConfig(uuid)));
+        ScoreboardConfig config = getScoreboardConfig(uuid);
+        if (!hasStaffInventory(uuid) || !config.isEnabled()) {
+            removeActiveScoreboard(uuid);
+        } else if (scoreboardActive.contains(uuid)) {
+            ops.updateScoreboard(uuid, buildContent(uuid, config));
+        } else {
+            createScoreboard(uuid);
+        }
     }
 
     private ScoreboardContent buildContent(UUID uuid, ScoreboardConfig config) {

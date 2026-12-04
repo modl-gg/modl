@@ -67,6 +67,11 @@ class SupportReportTest {
         assertThat(keys).allMatch(key -> key.matches("[a-z]+\\.[A-Za-z]+"));
     }
 
+    @Test
+    void everyItemKeyStartsWithTheIdOfItsSection() {
+        assertThat(StatusItem.values()).allMatch(item -> item.key().startsWith(item.section().id() + "."));
+    }
+
     private static StatusContributor contributor(StatusSection section, StatusFact... facts) {
         return new StatusContributor() {
             @Override

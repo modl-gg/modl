@@ -7,10 +7,12 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -42,34 +44,62 @@ class RuntimeConfigSourceTest {
     }
 
     @Test
-    void sectionFileTakesPrecedenceOverConfigYmlFallback() throws IOException {
+    void strayLegacySectionFilesAreIgnored() throws IOException {
         TempConfigs.write(tempDir.resolve("config.yml"),
                 "staff_chat:",
                 "  enabled: false",
-                "  prefix: \"!\""
+                "  prefix: \"!\"",
+                "chat_management:",
+                "  clear_lines: 250"
         );
         TempConfigs.write(tempDir.resolve("staff_chat.yml"),
                 "enabled: true",
                 "prefix: \"#\""
         );
+        TempConfigs.write(tempDir.resolve("chat_management.yml"), "clear_lines: 5");
 
         RuntimeConfigSource source = RuntimeConfigSource.load(tempDir, logger);
-        Map<String, Object> section = source.section("staff_chat.yml", "staff_chat");
+        Map<String, Object> staffChat = source.rootSection("staff_chat");
 
-        assertEquals(true, section.get("enabled"));
-        assertEquals("#", section.get("prefix"));
+        assertEquals(false, staffChat.get("enabled"));
+        assertEquals("!", staffChat.get("prefix"));
+        assertEquals(250, source.rootSection("chat_management").get("clear_lines"));
     }
 
     @Test
-    void sectionFallsBackToConfigYmlWhenDedicatedFileIsAbsent() throws IOException {
-        TempConfigs.write(tempDir.resolve("config.yml"),
-                "chat_management:",
-                "  clear_lines: 250"
-        );
+    void configManagerReadsSectionsOnlyFromConfigYml() throws IOException {
+        TempConfigs.write(tempDir.resolve("config.yml"), "staff_chat:", "  enabled: false");
+        TempConfigs.write(tempDir.resolve("staff_chat.yml"), "enabled: true");
+        TempConfigs.write(tempDir.resolve("realtime.yml"), "realtime:", "  enabled: false");
 
-        RuntimeConfigSource source = RuntimeConfigSource.load(tempDir, logger);
+        ConfigManager manager = new ConfigManager(tempDir, new RecordingPluginLogger());
 
-        assertEquals(250, source.section("chat_management.yml", "chat_management").get("clear_lines"));
+        assertFalse(manager.getStaffChatConfig().isEnabled());
+        assertTrue(manager.getRealtimeConfig().isEnabled());
+    }
+
+    @Test
+    void aConfigYmlThatIsNotYamlLoadsAsEmptyAndNamesTheFileAndThePlace() throws IOException {
+        TempConfigs.write(tempDir.resolve("config.yml"), "locale: de", "logging:", "  chat: true", "  : [broken");
+        RecordingPluginLogger recording = new RecordingPluginLogger();
+
+        RuntimeConfigSource source = RuntimeConfigSource.load(tempDir, recording);
+
+        assertTrue(source.root().isEmpty());
+        assertEquals(1, recording.warnings().size());
+        assertTrue(recording.warnings().get(0).startsWith("[config] Failed to load config.yml: not valid YAML at line 4, column "),
+                recording.warnings().get(0));
+        assertThrows(UnreadableConfigFile.class, () -> RuntimeConfigSource.read(tempDir));
+    }
+
+    @Test
+    void aConfigYmlThatCannotBeReadIsReportedAsUnreadableRatherThanNotYaml() throws IOException {
+        Files.createDirectory(tempDir.resolve("config.yml"));
+
+        UnreadableConfigFile unreadable = assertThrows(UnreadableConfigFile.class, () -> RuntimeConfigSource.read(tempDir));
+
+        assertEquals("config.yml", unreadable.getFileName());
+        assertEquals("cannot be read", unreadable.getProblem());
     }
 
     @Test

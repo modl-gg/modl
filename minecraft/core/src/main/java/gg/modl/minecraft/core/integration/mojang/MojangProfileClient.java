@@ -3,6 +3,7 @@ package gg.modl.minecraft.core.integration.mojang;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import gg.modl.minecraft.api.PlayerNames;
 import gg.modl.minecraft.core.util.BoundedLookupExecutor;
 import gg.modl.minecraft.core.util.HttpConnectionOpener;
 import org.jspecify.annotations.Nullable;
@@ -41,6 +42,7 @@ public final class MojangProfileClient {
     }
 
     public CompletableFuture<WebPlayer> get(String username) {
+        if (!PlayerNames.isValid(username)) return CompletableFuture.completedFuture(WebPlayer.invalid());
         return fromUrl(MOJANG_PROFILE_URL + username);
     }
 

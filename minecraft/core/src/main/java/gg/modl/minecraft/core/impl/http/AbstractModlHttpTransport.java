@@ -1,10 +1,14 @@
 package gg.modl.minecraft.core.impl.http;
 
+import gg.modl.minecraft.core.boot.VersionMismatchFailure;
 import gg.modl.minecraft.core.connection.BackendConnections;
+import gg.modl.minecraft.core.connection.BackendRedirects;
 import gg.modl.minecraft.core.login.LoginBudget;
 import gg.modl.minecraft.api.http.ApiClientException;
 import gg.modl.minecraft.api.http.PanelUnavailableException;
+import gg.modl.minecraft.core.util.ApiFailures;
 import gg.modl.minecraft.core.util.Java8Collections;
+import gg.modl.update.CompatibilityHeaders;
 import org.jspecify.annotations.Nullable;
 
 import java.io.ByteArrayOutputStream;
@@ -26,7 +30,7 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 
 abstract class AbstractModlHttpTransport {
-    protected static final String HEADER_CONTENT_TYPE = "Content-Type", HEADER_ACTING_STAFF_ID = "X-Acting-Staff-Id";
+    protected static final String HEADER_CONTENT_TYPE = "Content-Type";
     static final int BACKGROUND_LANE_THREADS = 8, BACKGROUND_LANE_QUEUE = 4096,
             LOGIN_LANE_THREADS = 16, LOGIN_LANE_QUEUE = 1024;
     protected static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(10), LOGIN_TIMEOUT = LoginBudget.DURATION,
@@ -61,9 +65,7 @@ abstract class AbstractModlHttpTransport {
 
     private void logFailedResponse(String requestId, HttpRequest request, int statusCode, String message) {
         String prefix = "[REQ-" + requestId + "] ";
-        if (statusCode == HttpURLConnection.HTTP_UNAUTHORIZED) {
-            logger.severe(prefix + "Authentication failed - check the API key");
-        } else if (statusCode == HttpURLConnection.HTTP_BAD_METHOD) {
+        if (statusCode == HttpURLConnection.HTTP_BAD_METHOD) {
             logger.severe(prefix + "HTTP 405 - " + request.method + " " + request.url + ": " + message);
         } else if (debugMode) {
             logger.info(prefix + "HTTP " + statusCode + " - " + request.method + " " + request.url + ": " + message);
@@ -75,7 +77,7 @@ abstract class AbstractModlHttpTransport {
         backgroundLane.shutdown(EXECUTOR_SHUTDOWN_TIMEOUT_SECONDS);
     }
 
-    protected final HttpRequest newRequest(String path, String method, byte @Nullable [] body,
+    protected final HttpRequest newRequest(String path, HttpMethod method, byte @Nullable [] body,
                                            @Nullable Duration timeout, Map<String, String> headers) {
         return new HttpRequest(path, connections.resolve(path), method, body, timeout, headers);
     }
@@ -187,6 +189,12 @@ abstract class AbstractModlHttpTransport {
                     .delayBeforeRetry(statusCode, connection.getHeaderField(BusyRetry.RETRY_AFTER_HEADER))
                     .filter(deadline::allowsWaiting);
                 if (retryDelay.isPresent()) throw new BusyResponseException(retryDelay.get());
+                if (BackendRedirects.isRedirect(statusCode)) {
+                    throw redirected(requestId, request, statusCode,
+                        connection.getHeaderField(BackendRedirects.LOCATION_HEADER));
+                }
+                Optional<VersionMismatchFailure> refusal = connections.refusal(connection, statusCode);
+                if (refusal.isPresent()) throw versionRefused(requestId, request, refusal.get());
                 connections.reportIfRefused(connection, statusCode);
                 throw toError(requestId, request, statusCode, responseBody);
             } catch (RuntimeException e) {
@@ -204,10 +212,9 @@ abstract class AbstractModlHttpTransport {
 
     private HttpURLConnection open(HttpRequest request, RequestDeadline deadline) throws IOException {
         HttpURLConnection connection = connections.open(request.path);
-        connection.setRequestMethod(request.method);
+        connection.setRequestMethod(request.method.name());
         connection.setConnectTimeout(deadline.capMillis(CONNECT_TIMEOUT));
         connection.setReadTimeout(deadline.capMillis(readTimeoutOf(request)));
-        connection.setInstanceFollowRedirects(true);
 
         for (Map.Entry<String, String> header : request.headers.entrySet()) {
             connection.setRequestProperty(header.getKey(), header.getValue());
@@ -257,6 +264,19 @@ abstract class AbstractModlHttpTransport {
 
     protected abstract FailureBody readFailure(int statusCode, byte[] body);
 
+    private PanelUnavailableException redirected(String requestId, HttpRequest request, int statusCode,
+                                                 @Nullable String location) {
+        String message = BackendRedirects.describe(statusCode, location);
+        logger.severe("[REQ-" + requestId + "] " + request.method + " " + request.url + ": " + message);
+        return new PanelUnavailableException(request.url, statusCode, message);
+    }
+
+    private ApiClientException versionRefused(String requestId, HttpRequest request, VersionMismatchFailure refusal) {
+        connections.report(refusal);
+        logFailedResponse(requestId, request, CompatibilityHeaders.REFUSAL_STATUS, refusal.reason());
+        return ApiFailures.versionRefused(refusal);
+    }
+
     final RuntimeException toError(String requestId, HttpRequest request, int statusCode, byte[] body) {
         FailureBody failure = readFailure(statusCode, body);
         logFailedResponse(requestId, request, statusCode, failure.message());
@@ -294,12 +314,12 @@ abstract class AbstractModlHttpTransport {
     protected static final class HttpRequest {
         final String path;
         final String url;
-        final String method;
+        final HttpMethod method;
         final byte @Nullable [] body;
         final @Nullable Duration timeout;
         final Map<String, String> headers;
 
-        private HttpRequest(String path, String url, String method, byte @Nullable [] body,
+        private HttpRequest(String path, String url, HttpMethod method, byte @Nullable [] body,
                             @Nullable Duration timeout, Map<String, String> headers) {
             this.path = path;
             this.url = url;

@@ -1,6 +1,7 @@
 package gg.modl.backend.support;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.gson.Gson;
@@ -46,6 +47,14 @@ public final class JsonHelper {
         JsonObject json = parseObject(response.body());
         assertTrue(json.has(field),
             () -> "Expected JSON to have field '" + field + "' but got: " + truncate(response.body(), 500));
+    }
+
+    public static String createdId(HttpResponse<String> response) {
+        assertSuccess(response);
+        assertJsonHas(response, "id");
+        String id = parseObject(response.body()).get("id").getAsString();
+        assertFalse(id.isBlank(), () -> "Expected a non-empty id but got: " + truncate(response.body(), 500));
+        return id;
     }
 
     public static JsonObject parseObject(String json) {

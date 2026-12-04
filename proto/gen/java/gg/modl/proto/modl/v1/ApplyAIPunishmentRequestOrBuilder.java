@@ -9,21 +9,4 @@ package gg.modl.proto.modl.v1;
 public interface ApplyAIPunishmentRequestOrBuilder extends
     // @@protoc_insertion_point(interface_extends:modl.v1.ApplyAIPunishmentRequest)
     com.google.protobuf.MessageOrBuilder {
-
-  /**
-   * <code>optional string staff_name = 1 [json_name = "staffName"];</code>
-   * @return Whether the staffName field is set.
-   */
-  boolean hasStaffName();
-  /**
-   * <code>optional string staff_name = 1 [json_name = "staffName"];</code>
-   * @return The staffName.
-   */
-  java.lang.String getStaffName();
-  /**
-   * <code>optional string staff_name = 1 [json_name = "staffName"];</code>
-   * @return The bytes for staffName.
-   */
-  com.google.protobuf.ByteString
-      getStaffNameBytes();
 }

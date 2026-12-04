@@ -207,6 +207,12 @@ public final class PunishmentDataView {
         mutable().put(PunishmentData.BLOCKED_NAME, blockedName);
     }
 
+    public void removeBlockedName() {
+        if (data != null) {
+            data.remove(PunishmentData.BLOCKED_NAME);
+        }
+    }
+
     @Nullable
     public String blockedSkin() {
         return data != null && data.get(PunishmentData.BLOCKED_SKIN) instanceof String value ? value : null;
@@ -214,6 +220,12 @@ public final class PunishmentDataView {
 
     public void setBlockedSkin(String blockedSkin) {
         mutable().put(PunishmentData.BLOCKED_SKIN, blockedSkin);
+    }
+
+    public void removeBlockedSkin() {
+        if (data != null) {
+            data.remove(PunishmentData.BLOCKED_SKIN);
+        }
     }
 
     @Nullable

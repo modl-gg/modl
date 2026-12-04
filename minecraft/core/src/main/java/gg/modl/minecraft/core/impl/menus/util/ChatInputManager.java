@@ -13,6 +13,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
+import java.util.function.LongSupplier;
 
 import static gg.modl.minecraft.core.util.Java8Collections.mapOf;
 
@@ -23,36 +24,42 @@ public class ChatInputManager {
 
     private final Platform platform;
     private final LocaleManager localeManager;
+    private final LongSupplier clockMillis;
     private final Map<UUID, PendingInput> pendingInputs = new ConcurrentHashMap<>();
 
     public ChatInputManager(Platform platform, LocaleManager localeManager) {
+        this(platform, localeManager, System::currentTimeMillis);
+    }
+
+    ChatInputManager(Platform platform, LocaleManager localeManager, LongSupplier clockMillis) {
         this.platform = platform;
         this.localeManager = localeManager;
+        this.clockMillis = clockMillis;
     }
 
     @Getter @RequiredArgsConstructor
-    public static class PendingInput {
+    private static final class PendingInput {
         private final String prompt;
         private final Consumer<String> callback;
         private final @Nullable Runnable skipCallback;
         private final Runnable cancelCallback;
-        private final long timestamp = System.currentTimeMillis();
+        private final long requestedAtMillis;
 
-        public boolean isExpired() {
-            return System.currentTimeMillis() - timestamp > INPUT_EXPIRY_MS;
+        boolean isExpiredAt(long nowMillis) {
+            return nowMillis - requestedAtMillis > INPUT_EXPIRY_MS;
         }
     }
 
     public void requestInput(UUID playerUuid, String prompt, Consumer<String> callback, Runnable cancelCallback) {
-        request(playerUuid, new PendingInput(prompt, callback, null, cancelCallback));
+        request(playerUuid, new PendingInput(prompt, callback, null, cancelCallback, clockMillis.getAsLong()));
     }
 
     public void requestOptionalInput(UUID playerUuid, String prompt, Consumer<@Nullable String> callback, Runnable cancelCallback) {
-        request(playerUuid, new PendingInput(prompt, input -> callback.accept(input), () -> callback.accept(null), cancelCallback));
+        request(playerUuid, new PendingInput(prompt, input -> callback.accept(input), () -> callback.accept(null), cancelCallback,
+            clockMillis.getAsLong()));
     }
 
     private void request(UUID playerUuid, PendingInput input) {
-        cancelInput(playerUuid);
         pendingInputs.put(playerUuid, input);
         platform.sendMessage(playerUuid, "");
         platform.sendMessage(playerUuid, localeManager.getMessageWithRawValues("menus.chat_input.prompt", mapOf("prompt", input.getPrompt())));
@@ -65,9 +72,9 @@ public class ChatInputManager {
     public boolean handleChat(UUID playerUuid, String message) {
         PendingInput pending = pendingInputs.remove(playerUuid);
         if (pending == null) return false;
-        if (pending.isExpired()) {
-            cancelPending(playerUuid, pending);
-            return true;
+        if (pending.isExpiredAt(clockMillis.getAsLong())) {
+            expire(playerUuid, pending);
+            return false;
         }
 
         if (message.equalsIgnoreCase(CANCEL_KEYWORD)) {
@@ -85,11 +92,11 @@ public class ChatInputManager {
         return true;
     }
 
-    private void cancelPending(UUID playerUuid, PendingInput pending) {
-        platform.sendMessage(playerUuid, localeManager.getMessage("menus.chat_input.timed_out"));
-        if (pending.getCancelCallback() != null) {
+    private void expire(UUID playerUuid, PendingInput pending) {
+        platform.runOnMainThread(() -> {
+            platform.sendMessage(playerUuid, localeManager.getMessage("menus.chat_input.timed_out"));
             pending.getCancelCallback().run();
-        }
+        });
     }
 
     public void cancelInput(UUID playerUuid) {
@@ -104,16 +111,17 @@ public class ChatInputManager {
     }
 
     public void cleanupExpired() {
+        long nowMillis = clockMillis.getAsLong();
         List<Map.Entry<UUID, PendingInput>> expired = new ArrayList<>();
         pendingInputs.entrySet().removeIf(entry -> {
-            if (entry.getValue().isExpired()) {
+            if (entry.getValue().isExpiredAt(nowMillis)) {
                 expired.add(new AbstractMap.SimpleImmutableEntry<>(entry.getKey(), entry.getValue()));
                 return true;
             }
             return false;
         });
         for (Map.Entry<UUID, PendingInput> e : expired) {
-            platform.runOnMainThread(() -> cancelPending(e.getKey(), e.getValue()));
+            expire(e.getKey(), e.getValue());
         }
     }
 }

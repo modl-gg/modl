@@ -29,7 +29,6 @@ export interface ReplayHeader {
   readonly durationMs: number;
   readonly targetUuid: string | null;
   readonly targetName: string | null;
-  readonly markerMs: number | null;
   readonly targetEntityId: number | null;
   readonly hardcore: boolean;
   readonly lightRecorded: boolean;
@@ -60,20 +59,9 @@ export interface ReplaySection {
   readonly biomes: Uint32Array | null;
 }
 
-export interface BlockEntityData {
-  readonly x: number;
-  readonly y: number;
-  readonly z: number;
-  readonly type: string;
-  readonly frontText: readonly string[];
-  readonly backText: readonly string[];
-  readonly skinHash: string | null;
-}
-
 export interface ReplayWorld {
   readonly dimension: DimensionInfo;
   readonly sections: readonly ReplaySection[];
-  readonly blockEntities: readonly BlockEntityData[];
 }
 
 export interface ItemStackData {

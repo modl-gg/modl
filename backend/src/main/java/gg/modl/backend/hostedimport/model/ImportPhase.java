@@ -1,6 +1,5 @@
 package gg.modl.backend.hostedimport.model;
 
-import java.util.EnumSet;
 import java.util.Optional;
 
 public enum ImportPhase {
@@ -8,9 +7,9 @@ public enum ImportPhase {
     BEGIN,
     CONFIGURATION,
     FILES,
+    TICKETS,
     PLAYERS,
     LINKS,
-    TICKETS,
     REPLAYS,
     CHAT_LOGS,
     COMMAND_LOGS,
@@ -18,10 +17,6 @@ public enum ImportPhase {
     ACCESS,
     SUBSCRIPTIONS,
     FINISH;
-
-    public Optional<ImportPhase> next() {
-        return EnumSet.range(this, FINISH).stream().skip(1).findFirst();
-    }
 
     public boolean grantsAccessFromHere() {
         return compareTo(ACCESS) >= 0;

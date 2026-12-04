@@ -21,6 +21,7 @@ val protoLibraryFile = configurations.resolvable("protoLibraryFile") {
 dependencies {
     api(project(":minecraft:api"))
     implementation(project(":libs:address-scope"))
+    implementation(project(":libs:command-redaction"))
     implementation(project(":libs:update-protocol"))
     compileOnly(project(":proto")) { isTransitive = false }
     protoLibrary(project(":proto"))

@@ -1,29 +1,33 @@
 package gg.modl.backend.staff.controller;
 
+import static gg.modl.backend.infrastructure.proto.ProtoValidationSupport.error;
+import static gg.modl.backend.infrastructure.proto.ProtoValidationSupport.optionalString;
+
 import gg.modl.backend.infrastructure.proto.ProtobufMediaTypes;
 import gg.modl.backend.infrastructure.rest.RESTMappingV3;
 import gg.modl.backend.infrastructure.rest.RequestUtil;
+import gg.modl.backend.role.service.MinecraftIssuer;
 import gg.modl.backend.role.service.RoleAuthorization;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.staff.dto.response.MinecraftStaffPermissionsResponse;
 import gg.modl.backend.staff.dto.response.MinecraftStaffSummaryResponse;
 import gg.modl.backend.staff.service.MinecraftStaffService;
+import gg.modl.proto.modl.v1.ApiError;
 import gg.modl.proto.modl.v1.MinecraftStaffOperationResponse;
+import gg.modl.proto.modl.v1.MinecraftUpdateStaffRoleRequest;
 import gg.modl.proto.modl.v1.StaffDisconnectRequest;
 import gg.modl.proto.modl.v1.StaffListResponse;
 import gg.modl.proto.modl.v1.StaffPermissionsListResponse;
-import gg.modl.proto.modl.v1.UpdateStaffRoleRequest;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
-import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -54,25 +58,25 @@ public class MinecraftStaffV3Controller {
         return ResponseEntity.ok(MinecraftStaffProtoMapper.toStaffPermissionsListResponse(staffList));
     }
 
-    @PatchMapping(
+    @PutMapping(
         value = "/{id}/role",
         consumes = ProtobufMediaTypes.APPLICATION_X_PROTOBUF_VALUE,
         produces = ProtobufMediaTypes.APPLICATION_X_PROTOBUF_VALUE
     )
-    public ResponseEntity<MinecraftStaffOperationResponse> updateStaffRole(
+    public ResponseEntity<?> updateStaffRole(
         @PathVariable String id,
-        @RequestBody @Valid UpdateStaffRoleRequest request,
+        @RequestBody @Valid MinecraftUpdateStaffRoleRequest request,
         HttpServletRequest httpRequest
     ) {
         Server server = RequestUtil.getRequestServer(httpRequest);
-        String actingStaffId = RequestUtil.getActingStaffId(httpRequest);
-        RoleAuthorization.PerformerAuthority performer = roleAuthorization.minecraftPerformer(server, actingStaffId);
+        RoleAuthorization.PerformerAuthority performer = roleAuthorization.minecraftIssuerPerformer(server,
+            MinecraftIssuer.of(optionalString(request.hasIssuerId(), request.getIssuerId()), request.getConsole()));
 
         if (!staffService.updateMinecraftStaffRole(server, id, request.getRole(), performer)) {
-            return operationResponse(HttpStatus.NOT_FOUND, false, "Staff member not found");
+            return staffMemberNotFound();
         }
 
-        return operationResponse(HttpStatus.OK, true, null);
+        return operationSucceeded();
     }
 
     @PostMapping(
@@ -80,29 +84,29 @@ public class MinecraftStaffV3Controller {
         consumes = ProtobufMediaTypes.APPLICATION_X_PROTOBUF_VALUE,
         produces = ProtobufMediaTypes.APPLICATION_X_PROTOBUF_VALUE
     )
-    public ResponseEntity<MinecraftStaffOperationResponse> staffDisconnect(
+    public ResponseEntity<?> staffDisconnect(
         @RequestBody @Valid StaffDisconnectRequest request,
         HttpServletRequest httpRequest
     ) {
         Server server = RequestUtil.getRequestServer(httpRequest);
 
         if (!staffService.markStaffDisconnected(server, request.getMinecraftUuid())) {
-            return operationResponse(HttpStatus.NOT_FOUND, false, "Staff member not found");
+            return staffMemberNotFound();
         }
 
-        return operationResponse(HttpStatus.OK, true, null);
+        return operationSucceeded();
     }
 
-    private ResponseEntity<MinecraftStaffOperationResponse> operationResponse(HttpStatus httpStatus, boolean success,
-                                                                             @Nullable String message) {
-        MinecraftStaffOperationResponse.Builder response = MinecraftStaffOperationResponse.newBuilder()
-            .setStatus(httpStatus.value())
-            .setSuccess(success);
-        if (message != null) {
-            response.setMessage(message);
-        }
-        return ResponseEntity.status(httpStatus)
+    private static ResponseEntity<MinecraftStaffOperationResponse> operationSucceeded() {
+        return ResponseEntity.ok()
             .contentType(ProtobufMediaTypes.APPLICATION_X_PROTOBUF)
-            .body(response.build());
+            .body(MinecraftStaffOperationResponse.newBuilder()
+                .setStatus(HttpStatus.OK.value())
+                .setSuccess(true)
+                .build());
+    }
+
+    private static ResponseEntity<ApiError> staffMemberNotFound() {
+        return error(HttpStatus.NOT_FOUND, "NOT_FOUND", "Staff member not found");
     }
 }

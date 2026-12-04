@@ -8,7 +8,6 @@ import java.util.Set;
 import java.util.function.Function;
 
 public final class CommandMatcher {
-    private static final char NAMESPACE_SEPARATOR = ':';
     private static final String COMMAND_PREFIX = "/";
 
     private final Set<String> commands;
@@ -36,7 +35,7 @@ public final class CommandMatcher {
         if (commands.isEmpty()) return false;
         String label = labelOf(commandLine);
         if (label.isEmpty()) return false;
-        if (commands.contains(withoutNamespace(label))) return true;
+        if (commands.contains(CommandLabels.withoutNamespace(label))) return true;
         for (String name : platformNames.apply(label)) {
             if (name != null && commands.contains(commandName(name))) return true;
         }
@@ -53,10 +52,6 @@ public final class CommandMatcher {
     }
 
     private static String commandName(String command) {
-        return withoutNamespace(labelOf(command));
-    }
-
-    private static String withoutNamespace(String label) {
-        return label.substring(label.lastIndexOf(NAMESPACE_SEPARATOR) + 1);
+        return CommandLabels.withoutNamespace(labelOf(command));
     }
 }

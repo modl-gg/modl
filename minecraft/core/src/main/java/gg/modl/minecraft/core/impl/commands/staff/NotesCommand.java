@@ -47,9 +47,8 @@ public class NotesCommand {
 
         UUID senderUuid = actor.uniqueId();
         ProfileMenuOpener.openProfileMenu(actor, httpClientHolder.getClient(), platform, cache, localeManager, playerQuery,
-                (profileResponse, senderName, viewer) -> new NotesMenu(
-                    platform, httpClientHolder.getClient(), senderUuid, senderName,
-                    profileResponse.getProfile(), null
+                (target, senderName, viewer) -> new NotesMenu(
+                    platform, httpClientHolder.getClient(), senderUuid, senderName, target, null
                 ).display(viewer));
     }
 
@@ -58,9 +57,7 @@ public class NotesCommand {
         StaffProfileLookup.lookupPlayerProfile(httpClientHolder.getClient(), platform, playerQuery).thenAccept(profileResponse -> {
             if (profileResponse.getStatus() == 200) {
                 Account profile = profileResponse.getProfile();
-                List<Account.Username> usernames = profile.getUsernames();
-                String playerName = !usernames.isEmpty() ? usernames.get(usernames.size() - 1).getUsername() : playerQuery;
-                displayNotes(actor, playerName, profile, page);
+                displayNotes(actor, profile.currentUsernameOr(playerQuery), profile, page);
             } else actor.reply(localeManager.getMessage("general.player_not_found"));
         }).exceptionally(throwable -> {
             CommandUtil.handleException(actor, throwable, localeManager);
@@ -78,12 +75,11 @@ public class NotesCommand {
         else PaginatedChatPrinter.printPageWithTotal(actor, localeManager, notes, ENTRIES_PER_PAGE, page,
                 "print.notes.total", (index, ordinal) -> {
                     Note note = notes.get(index);
-                    actor.reply(localeManager.getMessage("print.notes.entry", mapOf(
+                    actor.reply(localeManager.getMessageWithRawValues("print.notes.entry", mapOf(
                             "ordinal", String.valueOf(ordinal),
                             "date", formatNoteDate(note),
-                            "author", note.issuerNameOr(localeManager.getUnknownWord()),
-                            "content", NoteDisplay.text(localeManager, note)
-                    )));
+                            "author", note.issuerNameOr(localeManager.getUnknownWord())
+                    ), mapOf("content", NoteDisplay.renderedText(localeManager, note))));
                 });
 
         actor.reply(localeManager.getMessage("print.notes.footer"));

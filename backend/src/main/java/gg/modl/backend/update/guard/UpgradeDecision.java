@@ -65,7 +65,7 @@ public final class UpgradeDecision {
             return new Proceed(false);
         }
         if (in.current().isNewerThan(recorded)) {
-            if (recorded.isOlderThan(in.minUpgradeFrom())) {
+            if (tooOldFor(recorded, in)) {
                 return new Refuse(installFirst(recorded, in));
             }
             return new Upgrade(newTransaction(in, recorded), true, false);
@@ -91,6 +91,9 @@ public final class UpgradeDecision {
             return continueTo(in, pending);
         }
         if (current.isNewerThan(pending.from()) && current.isNewerThan(pending.to())) {
+            if (tooOldFor(pending.from(), in)) {
+                return new Refuse(installFirst(pending.from(), in));
+            }
             boolean touched = pending.phase().mayHaveChangedDatabase();
             boolean restoreFirst = touched && pending.backup() != null;
             UpdateTransaction replacement = UpdateTransaction.builder(in.newTransactionId(), TransactionKind.NONE, pending.from(), current,
@@ -123,7 +126,7 @@ public final class UpgradeDecision {
     private static Action continueTo(Inputs in, UpdateTransaction pending) {
         UpdatePhase phase = pending.phase();
         if (phase.beforeMigration()) {
-            if (!BEFORE_FIRST_RELEASE.equals(pending.from()) && pending.from().isOlderThan(in.minUpgradeFrom())) {
+            if (tooOldFor(pending.from(), in)) {
                 return new Refuse(installFirst(pending.from(), in));
             }
             return new Upgrade(pending, true, false);
@@ -138,6 +141,10 @@ public final class UpgradeDecision {
         return UpdateTransaction.builder(in.newTransactionId(), TransactionKind.NONE, from, in.current(), in.now())
             .databaseId(in.databaseId())
             .build();
+    }
+
+    private static boolean tooOldFor(ReleaseVersion from, Inputs in) {
+        return !BEFORE_FIRST_RELEASE.equals(from) && from.isOlderThan(in.minUpgradeFrom());
     }
 
     private static String installFirst(ReleaseVersion recorded, Inputs in) {

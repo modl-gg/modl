@@ -5,6 +5,7 @@ import revxrsal.commands.command.CommandActor;
 import revxrsal.commands.command.ExecutableCommand;
 import revxrsal.commands.command.Potential;
 import revxrsal.commands.exception.ExpectedLiteralException;
+import revxrsal.commands.exception.TrailingInputException;
 import revxrsal.commands.node.FailureHandler;
 import revxrsal.commands.stream.StringStream;
 import revxrsal.commands.util.Strings;
@@ -43,6 +44,7 @@ final class LocalizedFailureHandler<A extends CommandActor> implements FailureHa
         for (Potential<A> attempt : attempts) {
             if (attempt.failurePosition() != furthest) continue;
             Throwable error = attempt.error();
+            if (error instanceof TrailingInputException) continue;
             if (!(error instanceof ExpectedLiteralException)) return Collections.emptyList();
             ExecutableCommand<A> command = attempt.context().command();
             if (isVisibleTo(command, actor)) choices.add(new SubcommandChoice<>((ExpectedLiteralException) error, command));

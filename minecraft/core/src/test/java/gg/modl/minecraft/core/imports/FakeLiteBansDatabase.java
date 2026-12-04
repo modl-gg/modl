@@ -1,6 +1,7 @@
 package gg.modl.minecraft.core.imports;
 
 import gg.modl.minecraft.api.DatabaseProvider;
+import org.jspecify.annotations.Nullable;
 
 import java.lang.reflect.Proxy;
 import java.sql.PreparedStatement;
@@ -16,17 +17,25 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 
 final class FakeLiteBansDatabase implements DatabaseProvider {
     private final List<Map<String, Object>> history = new ArrayList<>();
     static final String BANS = "{bans}", MUTES = "{mutes}", WARNINGS = "{warnings}", KICKS = "{kicks}";
     private static final String[] TABLES = {BANS, MUTES, WARNINGS, KICKS};
+    private static final long HOLD_SECONDS = 10;
 
     private final Map<String, List<Map<String, Object>>> punishments = new HashMap<>();
     private final Set<String> unreadablePlayers = new LinkedHashSet<>();
     private final AtomicInteger closes = new AtomicInteger();
+    private final AtomicInteger preparedStatements = new AtomicInteger();
+    private final AtomicBoolean held = new AtomicBoolean();
     private volatile boolean down;
+    private volatile boolean holding;
+    private volatile @Nullable RuntimeException failure;
 
     FakeLiteBansDatabase() {
         for (String table : TABLES) punishments.put(table, new ArrayList<>());
@@ -47,6 +56,7 @@ final class FakeLiteBansDatabase implements DatabaseProvider {
         row.put("ID", id);
         row.put("UUID", uuid);
         row.put("REASON", "Griefing");
+        row.put("BANNED_BY_UUID", null);
         row.put("BANNED_BY_NAME", "Moderator");
         row.put("TIME", time);
         row.put("UNTIL", until);
@@ -55,6 +65,7 @@ final class FakeLiteBansDatabase implements DatabaseProvider {
         row.put("SERVER_SCOPE", "*");
         row.put("REMOVED_BY_UUID", null);
         row.put("REMOVED_BY_NAME", null);
+        row.put("REMOVED_BY_REASON", null);
         row.put("REMOVED_BY_DATE", null);
         punishments.get(table).add(row);
         return row;
@@ -68,8 +79,24 @@ final class FakeLiteBansDatabase implements DatabaseProvider {
         down = true;
     }
 
+    void holdQueriesUntilCancelled() {
+        holding = true;
+    }
+
+    boolean holdsAQuery() {
+        return held.get();
+    }
+
+    void failWith(RuntimeException unexpected) {
+        failure = unexpected;
+    }
+
     int closes() {
         return closes.get();
+    }
+
+    int preparedStatements() {
+        return preparedStatements.get();
     }
 
     @Override
@@ -79,7 +106,9 @@ final class FakeLiteBansDatabase implements DatabaseProvider {
 
     @Override
     public PreparedStatement prepareStatement(String query) {
+        preparedStatements.incrementAndGet();
         Map<Integer, Object> bound = new HashMap<>();
+        CountDownLatch cancelled = new CountDownLatch(1);
         return (PreparedStatement) Proxy.newProxyInstance(getClass().getClassLoader(),
                 new Class<?>[]{PreparedStatement.class}, (proxy, method, arguments) -> {
                     return switch (method.getName()) {
@@ -87,14 +116,30 @@ final class FakeLiteBansDatabase implements DatabaseProvider {
                             bound.put((Integer) arguments[0], arguments[1]);
                             yield null;
                         }
-                        case "executeQuery" -> resultSet(rowsFor(query, bound));
-                        case "close", "cancel" -> null;
+                        case "executeQuery" -> {
+                            holdUntil(cancelled);
+                            yield resultSet(rowsFor(query, bound));
+                        }
+                        case "cancel" -> {
+                            cancelled.countDown();
+                            yield null;
+                        }
+                        case "close" -> null;
                         default -> throw new UnsupportedOperationException(method.getName());
                     };
                 });
     }
 
+    private void holdUntil(CountDownLatch cancelled) throws SQLException, InterruptedException {
+        if (!holding) return;
+        held.set(true);
+        if (!cancelled.await(HOLD_SECONDS, TimeUnit.SECONDS)) throw new SQLException("The held query was never cancelled");
+        throw new SQLException("Query execution was interrupted");
+    }
+
     private List<Map<String, Object>> rowsFor(String query, Map<Integer, Object> bound) throws SQLException {
+        RuntimeException unexpected = failure;
+        if (unexpected != null) throw unexpected;
         Object parameter = bound.get(1);
         if (down || bound.values().stream().anyMatch(unreadablePlayers::contains)) {
             throw new SQLException("Communications link failure");
@@ -105,13 +150,16 @@ final class FakeLiteBansDatabase implements DatabaseProvider {
             count.put("1", history.stream().map(row -> row.get("UUID")).distinct().count());
             rows.add(count);
         } else if (query.startsWith("SELECT DISTINCT UUID FROM {history}")) {
-            rows.addAll(history);
+            Set<Object> seen = new LinkedHashSet<>();
+            for (Map<String, Object> row : history) {
+                if (seen.add(row.get("UUID"))) rows.add(row);
+            }
         } else if (query.startsWith("SELECT COUNT(*) FROM {history}")) {
             long older = history.stream().filter(row -> ((Timestamp) row.get("DATE")).before((Timestamp) parameter)).count();
             Map<String, Object> count = new HashMap<>();
             count.put("1", older);
             rows.add(count);
-        } else if (query.startsWith("SELECT NAME, IP, DATE FROM {history} WHERE UUID IN (")) {
+        } else if (query.startsWith("SELECT UUID, NAME, IP, DATE FROM {history} WHERE UUID IN (")) {
             addRowsOf(history, bound.values(), rows);
         } else if (!query.endsWith("WHERE 1 = 0")) {
             addPunishments(query, bound.values(), rows);

@@ -1,5 +1,6 @@
 package gg.modl.minecraft.features.resource;
 
+import gg.modl.minecraft.core.config.UnreadableConfigFile;
 import gg.modl.minecraft.features.FeaturePlayerProvider;
 import gg.modl.minecraft.features.FeaturesPluginContext;
 import gg.modl.minecraft.features.config.ServerFeaturesManagedConfigs;
@@ -17,6 +18,7 @@ import java.nio.file.Path;
 import java.util.logging.Logger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class FeaturesYamlResourceTest {
@@ -34,8 +36,26 @@ class FeaturesYamlResourceTest {
     }
 
     @Test
-    void loadResourceMapLoadsPackagedResource() throws IOException {
-        assertTrue(FeaturesYamlResource.loadResourceMap(getClass(), "/staff_mode.yml").size() > 0);
+    void loadMapReadsTheCopiedPackagedResource() throws IOException {
+        FeaturesYamlResource.ensureDefaultFile(new TestContext(tempDir), ServerFeaturesManagedConfigs.STAFF_MODE, testLogger());
+
+        assertTrue(FeaturesYamlResource.loadMap(tempDir.resolve("staff_mode.yml")).containsKey("staff_hotbar"));
+    }
+
+    @Test
+    void loadMapNamesTheFileAndWhereItStopsBeingYaml() throws IOException {
+        Path file = tempDir.resolve("staff_mode.yml");
+        Files.write(file, """
+                staff_hotbar:
+                  0:
+                    bad: : :""".getBytes(StandardCharsets.UTF_8));
+
+        UnreadableConfigFile invalid = assertThrows(UnreadableConfigFile.class,
+                () -> FeaturesYamlResource.loadMap(file));
+
+        assertEquals("staff_mode.yml", invalid.getFileName());
+        assertTrue(invalid.getProblem().startsWith("not valid YAML at line 3, column "), invalid.getProblem());
+        assertEquals(0, invalid.getStackTrace().length);
     }
 
     private static String resourceText(String resourcePath) throws IOException {

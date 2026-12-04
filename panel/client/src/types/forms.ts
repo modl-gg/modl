@@ -3,9 +3,19 @@ export const FORM_DESCRIPTION_MAX_LENGTH = 2000;
 export const FORM_OPTION_MAX_LENGTH = 256;
 export const FORM_SECTION_TITLE_MAX_LENGTH = 256;
 
+export const APPEAL_FORM_FIELD_TYPES = [
+  'text', 'textarea', 'dropdown', 'multiple_choice', 'checkbox', 'checkboxes', 'file_upload',
+] as const;
+
+export const TICKET_FORM_FIELD_TYPES = [...APPEAL_FORM_FIELD_TYPES, 'description'] as const;
+
+export type AppealFormFieldType = (typeof APPEAL_FORM_FIELD_TYPES)[number];
+
+export type TicketFormFieldType = (typeof TICKET_FORM_FIELD_TYPES)[number];
+
 export interface AppealFormField {
   id: string;
-  type: 'text' | 'textarea' | 'dropdown' | 'multiple_choice' | 'checkbox' | 'file_upload' | 'checkboxes';
+  type: AppealFormFieldType;
   label: string;
   description?: string | undefined;
   required: boolean;
@@ -36,7 +46,7 @@ export interface AppealFormSettings {
 
 export interface TicketFormField {
   id: string;
-  type: 'text' | 'textarea' | 'dropdown' | 'multiple_choice' | 'checkbox' | 'file_upload' | 'checkboxes' | 'description';
+  type: TicketFormFieldType;
   label: string;
   description?: string | undefined;
   required: boolean;

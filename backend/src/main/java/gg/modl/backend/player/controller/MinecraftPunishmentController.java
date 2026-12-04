@@ -1,6 +1,7 @@
 package gg.modl.backend.player.controller;
 
 import gg.modl.backend.infrastructure.authorization.MemberAccessible;
+import gg.modl.backend.infrastructure.exception.ResourceNotFoundException;
 import gg.modl.backend.infrastructure.rest.RESTMappingV1;
 import gg.modl.backend.infrastructure.rest.RequestUtil;
 import gg.modl.backend.infrastructure.validation.RegExpConstants;
@@ -11,10 +12,10 @@ import gg.modl.backend.player.dto.response.PunishmentPreviewView;
 import gg.modl.backend.player.dto.response.PunishmentView;
 import gg.modl.backend.player.service.MinecraftPunishmentActions;
 import gg.modl.backend.player.service.PunishmentLifecycleService;
-import gg.modl.backend.player.service.PunishmentMutationService;
 import gg.modl.backend.player.service.PunishmentQueryService.PunishmentOperationResult;
 import gg.modl.backend.player.service.PunishmentQueryService.PunishmentOperationStatus;
 import gg.modl.backend.player.service.PunishmentQueryService;
+import gg.modl.backend.player.service.StatWipeAcknowledgements;
 import gg.modl.backend.role.service.MinecraftIssuer;
 import gg.modl.backend.server.data.Server;
 import jakarta.servlet.http.HttpServletRequest;
@@ -29,7 +30,6 @@ import java.util.Map;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -45,9 +45,11 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 @Validated
 public class MinecraftPunishmentController {
+    private static final String PUNISHMENT_NOT_FOUND = "Punishment not found";
+
     private final PunishmentQueryService punishmentQueryService;
     private final PunishmentLifecycleService punishmentLifecycleService;
-    private final PunishmentMutationService punishmentMutationService;
+    private final StatWipeAcknowledgements statWipeAcknowledgements;
     private final MinecraftPunishmentActions punishmentActions;
 
     @PostMapping("/create")
@@ -80,14 +82,8 @@ public class MinecraftPunishmentController {
         HttpServletRequest httpRequest
     ) {
         Server server = RequestUtil.getRequestServer(httpRequest);
-        PunishmentView punishment = punishmentQueryService.getMinecraftPunishmentById(server, punishmentId).orElse(null);
-        if (punishment == null) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of(
-                "status", 404,
-                "message", "Punishment not found"
-            ));
-        }
-
+        PunishmentView punishment = punishmentQueryService.getMinecraftPunishmentById(server, punishmentId)
+            .orElseThrow(() -> new ResourceNotFoundException(PUNISHMENT_NOT_FOUND));
         return ResponseEntity.ok(Map.of(
             "status", 200,
             "punishment", punishment
@@ -102,14 +98,8 @@ public class MinecraftPunishmentController {
     ) {
         Server server = RequestUtil.getRequestServer(httpRequest);
         String token = punishmentActions.createEvidenceUploadToken(server, punishmentId, body.issuerName(),
-            MinecraftIssuer.of(body.issuerId(), body.console())).orElse(null);
-        if (token == null) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of(
-                "status", 404,
-                "message", "Punishment not found"
-            ));
-        }
-
+            MinecraftIssuer.of(body.issuerId(), body.console()))
+            .orElseThrow(() -> new ResourceNotFoundException(PUNISHMENT_NOT_FOUND));
         return ResponseEntity.ok(Map.of(
             "status", 200,
             "token", token
@@ -149,22 +139,12 @@ public class MinecraftPunishmentController {
             UUID.fromString(request.playerUuid()),
             request.punishmentId(),
             request.success()
-        );
+        ).requireApplicable();
 
-        return switch (result.status()) {
-            case NOT_FOUND -> ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of(
-                "status", 404,
-                "message", result.message()
-            ));
-            case INVALID_REQUEST -> ResponseEntity.badRequest().body(Map.of(
-                "status", 400,
-                "message", result.message()
-            ));
-            case NO_OP, SUCCESS -> ResponseEntity.ok(Map.of(
-                "status", 200,
-                "message", result.message()
-            ));
-        };
+        return ResponseEntity.ok(Map.of(
+            "status", 200,
+            "message", result.message()
+        ));
     }
 
     @PostMapping("/{punishmentId}/pardon")
@@ -181,30 +161,15 @@ public class MinecraftPunishmentController {
             MinecraftIssuer.of(request.issuerId(), request.console()),
             request.reason(),
             request.expectedType()
-        );
+        ).requireApplicable();
 
-        return switch (result.status()) {
-            case NOT_FOUND -> ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of(
-                "status", 404,
-                "message", result.message()
-            ));
-            case INVALID_REQUEST -> ResponseEntity.badRequest().body(Map.of(
-                "status", 400,
-                "message", result.message()
-            ));
-            case NO_OP -> ResponseEntity.ok(Map.of(
-                "status", 200,
-                "success", false,
-                "pardonedCount", 0,
-                "message", result.message()
-            ));
-            case SUCCESS -> ResponseEntity.ok(Map.of(
-                "status", 200,
-                "success", true,
-                "pardonedCount", 1,
-                "message", result.message()
-            ));
-        };
+        boolean pardoned = result.status() == PunishmentOperationStatus.SUCCESS;
+        return ResponseEntity.ok(Map.of(
+            "status", 200,
+            "success", pardoned,
+            "pardonedCount", pardoned ? 1 : 0,
+            "message", result.message()
+        ));
     }
 
     @PostMapping("/{punishmentId}/note")
@@ -220,18 +185,11 @@ public class MinecraftPunishmentController {
             request.note(),
             request.issuerName(),
             MinecraftIssuer.of(request.issuerId(), request.console())
-        );
-
-        if (result.status() == PunishmentOperationStatus.NOT_FOUND) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of(
-                "status", 404,
-                "message", result.message()
-            ));
-        }
+        ).requireApplicable();
 
         return ResponseEntity.ok(Map.of(
             "status", 200,
-            "success", true,
+            "success", result.success(),
             "message", result.message()
         ));
     }
@@ -249,18 +207,11 @@ public class MinecraftPunishmentController {
             request.evidenceUrl(),
             request.issuerName(),
             MinecraftIssuer.of(request.issuerId(), request.console())
-        );
-
-        if (result.status() == PunishmentOperationStatus.NOT_FOUND) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of(
-                "status", 404,
-                "message", result.message()
-            ));
-        }
+        ).requireApplicable();
 
         return ResponseEntity.ok(Map.of(
             "status", 200,
-            "success", true,
+            "success", result.success(),
             "message", result.message()
         ));
     }
@@ -278,18 +229,11 @@ public class MinecraftPunishmentController {
             request.newDuration(),
             request.issuerName(),
             MinecraftIssuer.of(request.issuerId(), request.console())
-        );
-
-        if (result.status() == PunishmentOperationStatus.NOT_FOUND) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of(
-                "status", 404,
-                "message", result.message()
-            ));
-        }
+        ).requireApplicable();
 
         return ResponseEntity.ok(Map.of(
             "status", 200,
-            "success", true,
+            "success", result.success(),
             "message", result.message()
         ));
     }
@@ -308,23 +252,13 @@ public class MinecraftPunishmentController {
             request.enabled(),
             request.issuerName(),
             MinecraftIssuer.of(request.issuerId(), request.console())
-        );
+        ).requireApplicable();
 
-        return switch (result.status()) {
-            case NOT_FOUND -> ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of(
-                "status", 404,
-                "message", result.message()
-            ));
-            case INVALID_REQUEST -> ResponseEntity.badRequest().body(Map.of(
-                "status", 400,
-                "message", result.message()
-            ));
-            case NO_OP, SUCCESS -> ResponseEntity.ok(Map.of(
-                "status", 200,
-                "success", result.success(),
-                "message", result.message()
-            ));
-        };
+        return ResponseEntity.ok(Map.of(
+            "status", 200,
+            "success", result.success(),
+            "message", result.message()
+        ));
     }
 
     @PostMapping("/{punishmentId}/stat-wipe-acknowledge")
@@ -335,27 +269,20 @@ public class MinecraftPunishmentController {
         HttpServletRequest httpRequest
     ) {
         Server server = RequestUtil.getRequestServer(httpRequest);
-        PunishmentOperationResult result = punishmentMutationService.acknowledgeStatWipe(server, punishmentId);
+        PunishmentOperationResult result = statWipeAcknowledgements.acknowledge(server, punishmentId,
+            RequestUtil.getMinecraftCredential(httpRequest), request.serverName()).requireApplicable();
 
-        return switch (result.status()) {
-            case NOT_FOUND -> ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of(
-                "status", 404,
-                "message", result.message()
-            ));
-            case INVALID_REQUEST -> ResponseEntity.badRequest().body(Map.of(
-                "status", 400,
-                "message", result.message()
-            ));
-            case NO_OP -> ResponseEntity.ok(Map.of(
+        if (result.status() == PunishmentOperationStatus.NO_OP) {
+            return ResponseEntity.ok(Map.of(
                 "status", 200,
                 "message", result.message()
             ));
-            case SUCCESS -> ResponseEntity.ok(Map.of(
-                "status", 200,
-                "success", true,
-                "message", result.message()
-            ));
-        };
+        }
+        return ResponseEntity.ok(Map.of(
+            "status", 200,
+            "success", true,
+            "message", result.message()
+        ));
     }
 
     @PostMapping("/{punishmentId}/tickets")
@@ -373,18 +300,11 @@ public class MinecraftPunishmentController {
             request.modifyAssociatedTickets(),
             request.issuerName(),
             MinecraftIssuer.of(request.issuerId(), request.console())
-        );
-
-        if (result.status() == PunishmentOperationStatus.NOT_FOUND) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of(
-                "status", 404,
-                "message", result.message()
-            ));
-        }
+        ).requireApplicable();
 
         return ResponseEntity.ok(Map.of(
             "status", 200,
-            "success", true,
+            "success", result.success(),
             "message", result.message()
         ));
     }

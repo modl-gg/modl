@@ -1,0 +1,60 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import type { StorageTransfer } from '@/hooks/data/operations';
+import { MAX_OLD_COPIES, oldCopyPlaces, storageMove, type StorageMoveState } from './storage-move.ts';
+
+const SETTLED: StorageMoveState = {
+  active: 's3',
+  transfer: null,
+  oldCopies: [],
+  removingOldCopies: false,
+  s3Configured: true,
+};
+
+function transfer(state: StorageTransfer['state']): StorageTransfer {
+  return {
+    state,
+    source: 'local',
+    target: 's3',
+    copiedObjects: 0,
+    copiedBytes: 0,
+    skippedObjects: 0,
+    failedObjects: 0,
+    lastError: '',
+    startedAt: null,
+    updatedAt: null,
+    finishedAt: null,
+  };
+}
+
+await test('a settled storage moves to the other backend', () => {
+  assert.deepEqual(storageMove(SETTLED, false), { target: 'local', movingBack: false, allowed: true });
+  assert.deepEqual(storageMove({ ...SETTLED, active: 'local' }, false), { target: 's3', movingBack: false, allowed: true });
+});
+
+await test('a full set of old copies blocks a new move but not a move back', () => {
+  const full: StorageMoveState = { ...SETTLED, oldCopies: ['local', 's3', 's3', 's3'] };
+  assert.equal(full.oldCopies.length, MAX_OLD_COPIES);
+  assert.equal(storageMove(full, false).allowed, false);
+  assert.equal(storageMove({ ...full, oldCopies: full.oldCopies.slice(1) }, false).allowed, true);
+  assert.deepEqual(storageMove({ ...full, transfer: transfer('running') }, false), { target: 'local', movingBack: true, allowed: true });
+  assert.deepEqual(storageMove({ ...full, transfer: transfer('failed') }, false), { target: 'local', movingBack: true, allowed: true });
+  assert.equal(storageMove({ ...full, transfer: transfer('done') }, false).allowed, false);
+});
+
+await test('removing old copies blocks every move', () => {
+  assert.equal(storageMove({ ...SETTLED, removingOldCopies: true }, false).allowed, false);
+});
+
+await test('a move to S3 needs a saved, complete connection', () => {
+  const local: StorageMoveState = { ...SETTLED, active: 'local' };
+  assert.equal(storageMove(local, true).allowed, false);
+  assert.equal(storageMove({ ...local, s3Configured: false }, false).allowed, false);
+  assert.equal(storageMove(SETTLED, true).allowed, true);
+});
+
+await test('old copies name each kind of place once', () => {
+  assert.deepEqual(oldCopyPlaces(['local', 's3', 's3', 's3']), ['local', 's3']);
+  assert.deepEqual(oldCopyPlaces(['s3', 'local', 's3']), ['s3', 'local']);
+  assert.deepEqual(oldCopyPlaces([]), []);
+});

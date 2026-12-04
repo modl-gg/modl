@@ -6,8 +6,11 @@ import com.github.retrooper.packetevents.protocol.component.builtin.item.ItemPro
 import com.github.retrooper.packetevents.protocol.item.ItemStack;
 import com.github.retrooper.packetevents.protocol.nbt.NBT;
 import com.github.retrooper.packetevents.protocol.nbt.NBTCompound;
+import com.github.retrooper.packetevents.protocol.nbt.NBTInt;
 import com.github.retrooper.packetevents.protocol.nbt.NBTList;
+import com.github.retrooper.packetevents.protocol.nbt.NBTShort;
 import com.github.retrooper.packetevents.protocol.nbt.NBTString;
+import com.github.retrooper.packetevents.protocol.nbt.NBTType;
 import com.github.retrooper.packetevents.protocol.player.ClientVersion;
 import com.github.retrooper.packetevents.util.adventure.AdventureSerializer;
 import dev.simplix.cirrus.common.util.ComponentHelper;
@@ -26,6 +29,13 @@ import net.kyori.adventure.text.Component;
 @UtilityClass
 public class PacketItemStackConverter {
 
+    private static final String LEGACY_ENCHANTMENTS_TAG = "ench";
+    private static final String ENCHANTMENTS_TAG = "Enchantments";
+    private static final String HIDE_FLAGS_TAG = "HideFlags";
+    private static final short LEGACY_GLINT_ENCHANTMENT_ID = 1;
+    private static final String GLINT_ENCHANTMENT = "minecraft:efficiency";
+    private static final int HIDE_ENCHANTMENTS_FLAG = 1;
+
     public ItemStack toPacketEventsItemStack(CirrusBaseItemStack cirrusItem, int protocolVersion) {
         CirrusItemType cirrusType = cirrusItem.itemType();
         ClientVersion clientVersion = ClientVersion.getById(protocolVersion);
@@ -39,7 +49,6 @@ public class PacketItemStackConverter {
         List<CirrusChatElement> lore = cirrusItem.lore();
 
         if (useComponents) {
-            // 1.20.5+ data components path
             if (displayName != null && !displayName.isEmpty()) {
                 Component nameComponent = ComponentHelper.removeItalic(displayName.asComponent());
                 builder.component(ComponentTypes.CUSTOM_NAME, nameComponent);
@@ -52,28 +61,20 @@ public class PacketItemStackConverter {
                 builder.component(ComponentTypes.LORE, new ItemLore(loreComponents));
             }
         } else {
-            // Pre-1.20.5: set display name and lore via NBT display tag
             boolean pre113 = clientVersion.isOlderThan(ClientVersion.V_1_13);
+            AdventureSerializer serializer = AdventureSerializer.serializer(clientVersion);
             NBTCompound display = new NBTCompound();
 
             if (displayName != null && !displayName.isEmpty()) {
                 Component nameComponent = ComponentHelper.removeItalic(displayName.asComponent());
-                if (pre113) {
-                    display.setTag("Name", new NBTString(AdventureSerializer.serializer().asLegacy(nameComponent)));
-                } else {
-                    display.setTag("Name", new NBTString(AdventureSerializer.serializer().asJson(nameComponent)));
-                }
+                display.setTag("Name", new NBTString(pre113 ? serializer.asLegacy(nameComponent) : serializer.asJson(nameComponent)));
             }
 
             if (lore != null && !lore.isEmpty()) {
                 NBTList<NBTString> loreList = NBTList.createStringList();
                 for (CirrusChatElement element : lore) {
                     Component loreComponent = ComponentHelper.removeItalic(element.asComponent());
-                    if (pre113) {
-                        loreList.addTag(new NBTString(AdventureSerializer.serializer().asLegacy(loreComponent)));
-                    } else {
-                        loreList.addTag(new NBTString(AdventureSerializer.serializer().asJson(loreComponent)));
-                    }
+                    loreList.addTag(new NBTString(pre113 ? serializer.asLegacy(loreComponent) : serializer.asJson(loreComponent)));
                 }
                 display.setTag("Lore", loreList);
             }
@@ -86,8 +87,6 @@ public class PacketItemStackConverter {
         NBTCompound nbtData = cirrusItem.nbtData();
         if (nbtData != null && !nbtData.getTags().isEmpty()) {
             if (useComponents) {
-                // 1.20.5+: extract SkullOwner into PROFILE component
-                // Do NOT mutate nbtData - it's reused across renders
                 NBT skullOwnerRaw = nbtData.getTags().get("SkullOwner");
                 if (skullOwnerRaw instanceof NBTCompound) {
                     NBTCompound skullOwner = (NBTCompound) skullOwnerRaw;
@@ -98,20 +97,38 @@ public class PacketItemStackConverter {
                 }
                 builder.component(ComponentTypes.CUSTOM_DATA, nbtData);
             } else {
-                // Pre-1.20.5: merge NBT data directly (SkullOwner, etc.)
                 for (Map.Entry<String, NBT> entry : nbtData.getTags().entrySet()) {
                     builder.nbt(entry.getKey(), entry.getValue());
                 }
             }
         }
 
+        if (cirrusItem.glint()) {
+            addGlint(builder, clientVersion);
+        }
+
         return builder.build();
     }
 
-    /**
-     * Extract an ItemProfile from a SkullOwner NBT compound.
-     * Converts the legacy SkullOwner NBT format to PacketEvents' ItemProfile for 1.20.5+ compatibility.
-     */
+    private void addGlint(ItemStack.Builder builder, ClientVersion clientVersion) {
+        if (!clientVersion.isOlderThan(ClientVersion.V_1_20_5)) {
+            builder.component(ComponentTypes.ENCHANTMENT_GLINT_OVERRIDE, true);
+            return;
+        }
+        NBTCompound enchantment = new NBTCompound();
+        enchantment.setTag("lvl", new NBTShort((short) 1));
+        NBTList<NBTCompound> enchantments = new NBTList<>(NBTType.COMPOUND);
+        enchantments.addTag(enchantment);
+        if (clientVersion.isOlderThan(ClientVersion.V_1_13)) {
+            enchantment.setTag("id", new NBTShort(LEGACY_GLINT_ENCHANTMENT_ID));
+            builder.nbt(LEGACY_ENCHANTMENTS_TAG, enchantments);
+        } else {
+            enchantment.setTag("id", new NBTString(GLINT_ENCHANTMENT));
+            builder.nbt(ENCHANTMENTS_TAG, enchantments);
+        }
+        builder.nbt(HIDE_FLAGS_TAG, new NBTInt(HIDE_ENCHANTMENTS_FLAG));
+    }
+
     private ItemProfile extractProfile(NBTCompound skullOwner) {
         try {
             List<ItemProfile.Property> properties = new ArrayList<>();

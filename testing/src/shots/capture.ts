@@ -1,8 +1,8 @@
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { chromium, type Browser, type BrowserContext, type Page, type Request, type Route } from "playwright-core";
-import { SETUP_STEPS } from "../lib/contract";
+import { SETUP_STEPS } from "../lib/setup-choices";
 import { HttpStatus, type SessionCredentials } from "../lib/http";
 import type { Logger } from "../lib/log";
 import { errorMessage } from "../lib/util";
@@ -215,6 +215,7 @@ async function shootOnce(page: Page, baseUrl: string, path: string, file: string
   page.on("requestfinished", onSettled);
   page.on("requestfailed", onSettled);
   try {
+    rmSync(file, { force: true });
     await page.goto(`${baseUrl}${path}`, { waitUntil: "load", timeout: NAVIGATION_TIMEOUT_MS });
     problems.push(...(await settle(page, rules)).map((problem) => (problem === STALLED ? withPending(problem, pending) : problem)));
     await stabilizeText(page, rules.stableText);
@@ -229,7 +230,7 @@ async function shootOnce(page: Page, baseUrl: string, path: string, file: string
     page.off("requestfinished", onSettled);
     page.off("requestfailed", onSettled);
   }
-  return { problems: problems.filter((problem) => !problem.includes("ERR_BLOCKED_BY_CLIENT") && !problem.includes("429")), rateLimited };
+  return { problems: problems.filter((problem) => !problem.includes("ERR_BLOCKED_BY_CLIENT")), rateLimited };
 }
 
 function withPending(problem: string, pending: ReadonlySet<Request>): string {

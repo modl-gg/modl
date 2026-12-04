@@ -11,7 +11,6 @@ import gg.modl.backend.support.TestDataProvider;
 import gg.modl.backend.support.TestDataProvider.PlayerInfo;
 import gg.modl.backend.support.TestDatabase;
 import java.util.Map;
-import java.util.UUID;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -31,7 +30,7 @@ class PanelPlayerApiTest {
         PlayerInfo player = TestDataProvider.getPlayers().get(0);
         testUuid = player.uuid();
         testUsername = player.username();
-        testTypeOrdinal = TestDataProvider.getPunishmentTypes().get(0).ordinal();
+        testTypeOrdinal = TestDataProvider.getPunishmentTypeForOfflinePlayers().ordinal();
     }
 
     @Test
@@ -49,41 +48,18 @@ class PanelPlayerApiTest {
     }
 
     @Test
-    void createPlayer() throws Exception {
-        String uniqueUuid = UUID.randomUUID().toString();
-        var response = api.panelPost("/v1/panel/players", Map.of(
-            "minecraftUuid", uniqueUuid,
+    void playerWriteRoutesOutsideLoginsAndImportsDoNotExist() throws Exception {
+        String unknownUuid = "00000000-0000-4000-8000-000000000000";
+        assertTrue(api.panelPost("/v1/panel/players", Map.of(
+            "minecraftUuid", unknownUuid,
             "username", "ApiTestPlayer"
-        ));
-        int status = response.statusCode();
-        assertTrue(status == 200 || status == 201, "Expected 200 or 201 but got " + status);
-
-        // DB VERIFICATION: confirm player created
-        if (TestDatabase.isAvailable()) {
-            var dbPlayer = TestDatabase.getInstance().findPlayerByUuid(uniqueUuid);
-            assertNotNull(dbPlayer, "Player should exist in DB after creation");
-        }
-    }
-
-    @Test
-    void addUsername() throws Exception {
-        // Use a throwaway player to avoid corrupting the main test player
-        String throwawayUuid = UUID.randomUUID().toString();
-        api.panelPost("/v1/panel/players", Map.of(
-            "minecraftUuid", throwawayUuid,
-            "username", "ThrowAway"
-        ));
-
-        String alias = "TAlias" + (System.currentTimeMillis() % 1000000);
-        var response = api.panelPost("/v1/panel/players/" + throwawayUuid + "/usernames", Map.of(
-            "username", alias
-        ));
-        JsonHelper.assertStatus(response, 200);
-
-        if (TestDatabase.isAvailable()) {
-            var database = TestDatabase.getInstance();
-            assertTrue(database.usernamesOf(database.findPlayerByUuid(throwawayUuid)).contains(alias), "Should contain the added username");
-        }
+        )).statusCode() >= 400);
+        assertTrue(api.panelPost("/v1/panel/players/" + testUuid + "/usernames", Map.of(
+            "username", "TAlias"
+        )).statusCode() >= 400);
+        assertTrue(api.panelPost("/v1/panel/players/" + testUuid + "/ips", Map.of(
+            "ipAddress", "203.0.113.7"
+        )).statusCode() >= 400);
     }
 
     @Test
@@ -104,14 +80,6 @@ class PanelPlayerApiTest {
     }
 
     @Test
-    void addIp() throws Exception {
-        var response = api.panelPost("/v1/panel/players/" + testUuid + "/ips", Map.of(
-            "ipAddress", "192.168.1.1"
-        ));
-        JsonHelper.assertStatus(response, 200);
-    }
-
-    @Test
     void getActivePunishments() throws Exception {
         var response = api.panelGet("/v1/panel/players/" + testUuid + "/punishments/active");
         JsonHelper.assertStatus(response, 200);
@@ -121,6 +89,8 @@ class PanelPlayerApiTest {
     void searchPunishments() throws Exception {
         var response = api.panelGet("/v1/panel/players/punishments/search?q=test&activeOnly=false");
         JsonHelper.assertStatus(response, 200);
+        var body = JsonHelper.parseObject(response.body());
+        assertTrue(!body.has("results") || body.get("results").isJsonArray());
     }
 
     @Test

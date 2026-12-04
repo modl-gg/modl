@@ -9,11 +9,6 @@ import { ticketRoutePath } from '@/components/tickets/ticket-view';
 import type { RecentTicket } from '@/hooks/data/dashboard';
 import { DashboardMeta, DashboardSection, type DashboardFeedState } from './DashboardSection';
 
-const PRIORITY_LABEL_KEYS: ReadonlyMap<string, string> = new Map([
-  ['high', 'dashboard.recentTickets.priorityHigh'],
-  ['urgent', 'dashboard.recentTickets.priorityUrgent'],
-]);
-
 interface RecentTicketsSectionProps {
   feed: DashboardFeedState;
   tickets: RecentTicket[];
@@ -34,7 +29,6 @@ export function RecentTicketsSection({ feed, tickets }: RecentTicketsSectionProp
       feed={feed}
     >
       {tickets.map((ticket) => {
-        const priorityLabelKey = PRIORITY_LABEL_KEYS.get(ticket.priority);
         const status = normalizeTicketStatus(ticket.status);
         return (
         <li key={ticket.id}>
@@ -42,7 +36,7 @@ export function RecentTicketsSection({ feed, tickets }: RecentTicketsSectionProp
             <div className="flex items-start justify-between gap-2">
               <p className="truncate text-sm font-medium">{ticket.title}</p>
               <div className="flex shrink-0 gap-1">
-                {priorityLabelKey !== undefined && <StatusBadge intent="warning">{t(priorityLabelKey)}</StatusBadge>}
+                {ticket.priority === 'high' && <StatusBadge intent="warning">{t('dashboard.recentTickets.priorityHigh')}</StatusBadge>}
                 {status !== 'open' && <TicketStatusBadge status={status} />}
               </div>
             </div>

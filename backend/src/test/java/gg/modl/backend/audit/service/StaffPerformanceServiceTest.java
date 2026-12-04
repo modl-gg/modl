@@ -14,7 +14,6 @@ import gg.modl.backend.audit.dto.response.StaffDetailsResponse;
 import gg.modl.backend.audit.repository.StaffActionSummary;
 import gg.modl.backend.audit.repository.StaffActivityRepository;
 import gg.modl.backend.audit.repository.StaffTicketDetail;
-import gg.modl.backend.log.repository.AuditLogRepository;
 import gg.modl.backend.player.data.punishment.Punishment;
 import gg.modl.backend.player.data.punishment.PunishmentModification;
 import gg.modl.backend.player.data.punishment.PunishmentModificationType;
@@ -25,6 +24,7 @@ import gg.modl.backend.server.data.Server;
 import gg.modl.backend.settings.service.PunishmentTypeService;
 import gg.modl.backend.staff.data.Staff;
 import gg.modl.backend.staff.repository.StaffRepository;
+import gg.modl.backend.staff.dto.response.StaffResponse;
 import gg.modl.backend.staff.service.StaffService;
 import gg.modl.backend.support.TestServers;
 import gg.modl.backend.ticket.data.TicketCategory;
@@ -54,8 +54,8 @@ class StaffPerformanceServiceTest {
     private final StaffService staffService = mock(StaffService.class);
     private final PermissionService permissions = mock(PermissionService.class);
     private final PunishmentTypeService types = mock(PunishmentTypeService.class);
-    private final StaffPerformanceService service = new StaffPerformanceService(new ImmediateUnitOfWork(), activity,
-        punishments, mock(AuditLogRepository.class), staffRepository, types, staffService, permissions, Clock.fixed(NOW, ZoneOffset.UTC));
+    private final StaffPerformanceService service = new StaffPerformanceService(activity, punishments, staffRepository, types,
+        staffService, permissions, Clock.fixed(NOW, ZoneOffset.UTC));
 
     @Test
     void staffPerformanceAndStaffDetailsShareAvgResponseTime() {
@@ -140,6 +140,17 @@ class StaffPerformanceServiceTest {
 
         assertThat(summary.totalPunishments()).isEqualTo(65);
         assertThat(summary.totalTickets()).isEqualTo(73);
+    }
+
+    @Test
+    void evidenceUploadsAreCountedByTheStaffMembersId() {
+        String staffId = "k7m2qz9xv4b8c1d3";
+        when(staffService.getStaffByUsername(server, USERNAME)).thenReturn(Optional.of(new StaffResponse(
+            staffId, "byteful@example.com", USERNAME, "Moderator", StaffResponse.Kind.ACTIVE, null, null, CREATED)));
+        when(activity.countEvidenceFilesAndLinks(staffId, Instant.EPOCH)).thenReturn(4L);
+
+        assertThat(service.getStaffDetails(server, USERNAME, "all").summary().evidenceUploads()).isEqualTo(4);
+        verify(activity).countEvidenceFilesAndLinks(staffId, Instant.EPOCH);
     }
 
     @Test

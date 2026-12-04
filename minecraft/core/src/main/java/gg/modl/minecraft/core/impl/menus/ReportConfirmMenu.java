@@ -15,12 +15,14 @@ import gg.modl.minecraft.api.http.PanelUnavailableException;
 import gg.modl.minecraft.api.http.request.CreateTicketRequest;
 import gg.modl.minecraft.api.http.response.CreateTicketResponse;
 import gg.modl.minecraft.core.Platform;
+import gg.modl.minecraft.core.cache.CachedProfile.CooldownReservation;
 import gg.modl.minecraft.core.config.ReportGuiConfig;
 import gg.modl.minecraft.core.impl.menus.util.MenuItems;
 import gg.modl.minecraft.core.impl.menus.util.ReportRenderUtil;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.service.ChatMessageCache;
 import gg.modl.minecraft.core.service.ReplayService;
+import gg.modl.minecraft.core.service.ReportTicket;
 import gg.modl.minecraft.core.service.TicketKind;
 import gg.modl.minecraft.core.service.TicketService;
 import gg.modl.minecraft.core.util.ApiFailures;
@@ -29,7 +31,7 @@ import org.jspecify.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
-import static gg.modl.minecraft.core.util.Java8Collections.listOf;
+
 import static gg.modl.minecraft.core.util.Java8Collections.mapOf;
 
 public class ReportConfirmMenu extends SimpleMenu {
@@ -120,7 +122,7 @@ public class ReportConfirmMenu extends SimpleMenu {
         registerActionHandler("back", click -> {
             ActionHandlers.openMenu(new ReportDetailsMenu(
                     reporter, target, httpClient, locale, platform,
-                    guiConfig, chatMessageCache, reportData, null
+                    guiConfig, chatMessageCache, reportData
             )).handle(click);
 
             return CallResult.DENY_GRABBING;
@@ -128,22 +130,24 @@ public class ReportConfirmMenu extends SimpleMenu {
     }
 
     private void submitReport() {
-        StringBuilder description = new StringBuilder();
-        description.append("Reason: ").append(reportData.getReason());
+        ReportTicket ticket = ReportTicket.builder()
+                .reporter(reporter)
+                .target(target)
+                .chatReport(reportData.isChatReport())
+                .reason(reportData.getReason())
+                .details(reportData.getDetails())
+                .chatLog(reportData.getChatLog())
+                .createdServer(platform.getPlayerServer(reporter.getUuid()))
+                .build();
+        TicketKind kind = ticket.kind();
 
-        if (reportData.getDetails() != null) description.append("\nDetails: ").append(reportData.getDetails());
+        TicketService tickets = PluginServices.ticket();
+        CooldownReservation reservation = tickets != null
+                ? tickets.reserve(reporter.getUuid(), this::sendMessage, kind)
+                : CooldownReservation.untracked();
+        if (reservation == null) return;
 
-        if (reportData.getChatLog() != null) description.append("\n\n**Chat Log:**\n```\n").append(reportData.getChatLog()).append("\n```");
-
-        String ticketType = reportData.isChatReport() ? "chat" : "player";
-        String subject = (reportData.isChatReport() ? "Chat Report" : "Player Report") + ": " + target.getUsername();
-
-        List<String> chatMessages = null;
-        if (reportData.getChatLog() != null) chatMessages = listOf(reportData.getChatLog().split("\n"));
-
-        String createdServer = platform.getPlayerServer(reporter.getUuid());
-
-        sendMessage(locale.getMessage("messages.submitting", mapOf("type", TicketKind.REPORT.inlineName(locale))));
+        sendMessage(locale.getMessage("messages.submitting", mapOf("type", kind.inlineName(locale))));
 
         CompletableFuture<@Nullable String> replayFuture;
         ReplayService replayService = PluginServices.replay();
@@ -153,46 +157,31 @@ public class ReportConfirmMenu extends SimpleMenu {
             replayFuture = CompletableFuture.completedFuture(null);
         }
 
-        List<String> finalChatMessages = chatMessages;
         MenuAsync.consume(platform, reporter.getUuid(), replayFuture.exceptionally(replayFailure -> null), replayUrl -> {
-            CreateTicketRequest request = CreateTicketRequest.builder()
-                    .creatorUuid(reporter.getUuid().toString())
-                    .type(ticketType)
-                    .creatorName(reporter.getUsername())
-                    .subject(subject)
-                    .description(description.toString())
-                    .reportedPlayerUuid(target.getUuid().toString())
-                    .reportedPlayerName(target.getUsername())
-                    .priority("normal")
-                    .createdServer(createdServer)
-                    .chatMessages(finalChatMessages)
-                    .tags(listOf("report"))
-                    .replayUrl(replayUrl)
-                    .build();
+            CreateTicketRequest request = ticket.withReplayUrl(replayUrl).toRequest();
 
             CompletableFuture<CreateTicketResponse> future = httpClient.createTicket(request);
 
             future.thenAccept(response -> {
                 String ticketId = response.getTicketId();
                 if (response.isSuccess() && ticketId != null) {
-                    TicketService tickets = PluginServices.ticket();
-                    if (tickets != null) tickets.setCooldown(reporter.getUuid(), reportData.isChatReport() ? "chat" : "player");
-
-                    sendMessage(locale.getMessage("messages.success", mapOf("type", TicketKind.REPORT.displayName(locale))));
+                    sendMessage(locale.getMessage("messages.success", mapOf("type", kind.displayName(locale))));
                     sendMessage(locale.getMessage("messages.ticket_id", mapOf("ticketId", ticketId)));
 
                     if (tickets != null) tickets.sendTicketLink(reporter.getUuid(),
                             locale.getMessage("messages.view_ticket_label"), ticketId, response.getPublicUrl());
                 } else {
+                    reservation.release();
                     sendMessage(locale.getMessage("messages.failed_submit",
-                            mapOf("type", TicketKind.REPORT.inlineName(locale), "error", locale.sanitizeErrorMessage(response.getMessage()))));
+                            mapOf("type", kind.inlineName(locale), "error", locale.sanitizeErrorMessage(response.getMessage()))));
                 }
             }).exceptionally(throwable -> {
+                reservation.release();
                 if (throwable.getCause() instanceof PanelUnavailableException) {
                     sendMessage(ApiFailures.unavailable(locale, (PanelUnavailableException) throwable.getCause()));
                 } else {
                     sendMessage(locale.getMessage("messages.failed_submit",
-                            mapOf("type", TicketKind.REPORT.inlineName(locale), "error", locale.sanitizeErrorMessage(throwable.getMessage()))));
+                            mapOf("type", kind.inlineName(locale), "error", locale.sanitizeErrorMessage(throwable.getMessage()))));
                 }
                 return null;
             });

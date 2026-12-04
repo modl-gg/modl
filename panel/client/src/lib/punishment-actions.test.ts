@@ -12,8 +12,8 @@ const NOW = Date.parse('2026-06-01T12:00:00Z');
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
 const iso = (time: number) => new Date(time).toISOString();
-const timedBan: ShortenablePunishment = { typeOrdinal: 2, started: iso(NOW - HOUR), expires: iso(NOW + DAY), modifications: [] };
-const permanentBan: ShortenablePunishment = { typeOrdinal: 2, started: iso(NOW - HOUR), expires: null, modifications: [] };
+const timedBan: ShortenablePunishment = { typeOrdinal: 2, started: iso(NOW - HOUR), duration: DAY + HOUR, modifications: [] };
+const permanentBan: ShortenablePunishment = { typeOrdinal: 2, started: iso(NOW - HOUR), duration: null, modifications: [] };
 
 function holding(...granted: string[]) {
   return (permission: string) => granted.some((held) => permission === held || permission.startsWith(`${held}.`));
@@ -77,6 +77,49 @@ await test('changing the duration to end later or never needs only the duration 
 await test('any change that makes a punishment end earlier is a shortening', () => {
   assert.equal(endsEarlierWith(timedBan, HOUR, NOW), true);
   assert.equal(endsEarlierWith(permanentBan, 365 * DAY, NOW), true);
+});
+
+await test('a punishment that has not started compares durations, not end times', () => {
+  const queuedBan: ShortenablePunishment = { typeOrdinal: 2, started: null, duration: 7 * DAY, modifications: [] };
+  assert.equal(endsEarlierWith(queuedBan, 7 * DAY - HOUR / 2, NOW), true);
+  assert.equal(endsEarlierWith(queuedBan, 7 * DAY + HOUR, NOW), false);
+  assert.equal(endsEarlierWith(queuedBan, 7 * DAY, NOW + 30 * DAY), false);
+});
+
+await test('a punishment queued after it started compares durations like one that never started', () => {
+  const queuedAfterStart: ShortenablePunishment = {
+    typeOrdinal: 2,
+    started: iso(NOW - 2 * DAY),
+    unstarted: true,
+    duration: 7 * DAY,
+    modifications: [],
+  };
+  assert.equal(endsEarlierWith(queuedAfterStart, 6 * DAY, NOW), true);
+  assert.equal(endsEarlierWith(queuedAfterStart, 7 * DAY, NOW), false);
+  assert.equal(endsEarlierWith({ ...queuedAfterStart, unstarted: false }, 6 * DAY, NOW), false);
+});
+
+await test('a started punishment ends where its latest duration change put it', () => {
+  const changedBan: ShortenablePunishment = {
+    typeOrdinal: 2,
+    started: iso(NOW - 10 * DAY),
+    duration: 30 * DAY,
+    modifications: [
+      { type: 'MANUAL_DURATION_CHANGE', date: iso(NOW - 5 * DAY), effectiveDuration: 10 * DAY },
+      { type: 'MANUAL_DURATION_CHANGE', date: iso(NOW - 2 * DAY), effectiveDuration: 3 * DAY },
+    ],
+  };
+  assert.equal(endsEarlierWith(changedBan, 2 * HOUR, NOW), true);
+  assert.equal(endsEarlierWith(changedBan, 2 * DAY, NOW), false);
+  assert.equal(endsEarlierWith({ ...changedBan, modifications: [] }, 2 * DAY, NOW), true);
+});
+
+await test('a punishment whose latest duration change made it permanent can only be shortened', () => {
+  const madePermanent: ShortenablePunishment = {
+    ...timedBan,
+    modifications: [{ type: 'MANUAL_DURATION_CHANGE', date: iso(NOW - HOUR), effectiveDuration: -1 }],
+  };
+  assert.equal(endsEarlierWith(madePermanent, 365 * DAY, NOW), true);
 });
 
 await test('ended punishments and kicks cannot be shortened', () => {

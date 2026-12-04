@@ -26,7 +26,6 @@ import { AIR_NAME, type BlockState } from './BlockState.ts';
 import { bareName } from './ids.ts';
 import {
   type AnimationName,
-  type BlockEntityData,
   DEFAULT_DIMENSION,
   type DimensionInfo,
   type EffectData,
@@ -51,9 +50,6 @@ import { MAX_BLOCK_ENTITIES, MAX_BLOCK_STATES, MAX_EVENTS, MAX_FRAME_BYTES, MAX_
 import { BIOME_CELLS, LIGHT_BYTES, SECTION_VOLUME, SectionBudget, createStates, requireBlock, requireSection } from './WorldLayout.ts';
 
 const FIXED_POINT = 4096;
-const SIGN_LINES = 4;
-const MAX_SIGN_LINE_LENGTH = 512;
-const MAX_SKIN_HASH_LENGTH = 64;
 
 class StringTable {
   readonly values: string[] = [];
@@ -70,14 +66,9 @@ class StringTable {
   }
 }
 
-function signLines(lines: readonly string[]): string[] {
-  return lines.slice(0, SIGN_LINES).map((line) => line.slice(0, MAX_SIGN_LINE_LENGTH));
-}
-
 interface WorldBuilder {
   dimension: DimensionInfo;
   readonly sections: ReplaySection[];
-  readonly blockEntities: BlockEntityData[];
 }
 
 interface SectionFrame {
@@ -249,7 +240,7 @@ class FrameDecoder {
     let world = this.worlds.get(index);
     if (world === undefined) {
       const base = this.header?.dimension;
-      world = { dimension: { ...this.dimension(base), world: index }, sections: [], blockEntities: [] };
+      world = { dimension: { ...this.dimension(base), world: index }, sections: [] };
       this.worlds.set(index, world);
     }
     return world;
@@ -292,15 +283,6 @@ class FrameDecoder {
   blockEntity(value: ReplayBlockEntity): void {
     if (++this.blockEntityCount > MAX_BLOCK_ENTITIES) throw new ReplayFormatError('too many block entities');
     requireBlock(value.x, value.y, value.z);
-    this.world(value.world).blockEntities.push({
-      x: value.x,
-      y: value.y,
-      z: value.z,
-      type: this.strings.get(value.type),
-      frontText: signLines(value.frontText),
-      backText: signLines(value.backText),
-      skinHash: value.skinHash === '' ? null : value.skinHash.slice(0, MAX_SKIN_HASH_LENGTH),
-    });
   }
 
   item(value: ReplayItemStack | undefined): ItemStackData | null {
@@ -575,7 +557,7 @@ export function decodeFrames(bytes: Uint8Array): ParsedReplay {
   const dimension = decoder.dimension(header.dimension);
   const worlds = new Map<number, ReplayWorld>();
   for (const [index, world] of decoder.worlds) worlds.set(index, world);
-  if (!worlds.has(dimension.world)) worlds.set(dimension.world, { dimension, sections: [], blockEntities: [] });
+  if (!worlds.has(dimension.world)) worlds.set(dimension.world, { dimension, sections: [] });
   const lastEvent = decoder.events.at(-1)?.timeMs ?? 0;
   const durationMs = decoder.durationMs ?? Math.max(header.durationMs, lastEvent);
   return {
@@ -589,7 +571,6 @@ export function decodeFrames(bytes: Uint8Array): ParsedReplay {
       durationMs,
       targetUuid: header.targetUuid === '' ? null : header.targetUuid,
       targetName: header.targetName === '' ? null : header.targetName,
-      markerMs: null,
       targetEntityId: header.targetEntityId === 0 ? null : header.targetEntityId,
       hardcore: header.hardcore,
       lightRecorded: header.lightRecorded,

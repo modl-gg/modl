@@ -1,6 +1,8 @@
 package gg.modl.backend.realtime.auth;
 
 import gg.modl.backend.infrastructure.authorization.PanelPrincipalPermissions;
+import gg.modl.backend.infrastructure.authorization.PunishmentTypeAccessPolicy;
+import gg.modl.backend.infrastructure.authorization.TicketWorkflowAccessPolicy;
 import gg.modl.backend.network.NetworkRolePolicy;
 import gg.modl.backend.role.service.PermissionService;
 import gg.modl.backend.role.service.RoleAuthorization;
@@ -27,19 +29,19 @@ public class RealtimeTopicAuthorizer {
 
         if (principal.clientKind() == RealtimeClientKind.PANEL) {
             return switch (topic) {
-                case TOPIC_PANEL_TICKETS, TOPIC_PANEL_ASSIGNED_TICKETS,
-                     TOPIC_PANEL_NOTIFICATIONS, TOPIC_PANEL_APPEALS
+                case TOPIC_PANEL_TICKETS, TOPIC_PANEL_NOTIFICATIONS, TOPIC_PANEL_APPEALS
                     -> hasPanelPermission(principal, PermissionService.TICKET_VIEW_ALL);
                 case TOPIC_PANEL_PLAYERS, TOPIC_PANEL_PUNISHMENTS -> panelPermissions(principal)
                     .map(PanelPrincipalPermissions::canViewPlayers)
                     .orElse(false);
-                case TOPIC_PANEL_STAFF -> hasPanelPermission(principal, PermissionService.ADMIN_STAFF_MANAGE_MEMBERS);
-                case TOPIC_PANEL_ROLES -> hasPanelPermission(principal, PermissionService.ADMIN_STAFF_MANAGE_ROLES);
-                case TOPIC_PANEL_PUNISHMENT_TYPES -> hasPanelPermission(principal, PermissionService.ADMIN_SETTINGS_VIEW_PUNISHMENTS);
+                case TOPIC_PANEL_STAFF, TOPIC_PANEL_ROLES -> panelPermissions(principal).isPresent();
+                case TOPIC_PANEL_PUNISHMENT_TYPES -> panelPermissions(principal)
+                    .map(PunishmentTypeAccessPolicy::canRead)
+                    .orElse(false);
                 case TOPIC_PANEL_KNOWLEDGEBASE, TOPIC_PANEL_HOMEPAGE
                     -> hasPanelPermission(principal, PermissionService.ADMIN_SETTINGS_VIEW_CONTENT);
                 case TOPIC_PANEL_SETTINGS -> panelPermissions(principal)
-                    .map(RealtimeTopicAuthorizer::viewsAnySettings)
+                    .map(RealtimeTopicAuthorizer::readsAnySettings)
                     .orElse(false);
                 case TOPIC_PANEL_AUDIT -> hasPanelPermission(principal, PermissionService.ADMIN_AUDIT_VIEW_LOGS);
                 case TOPIC_PANEL_DASHBOARD -> hasPanelPermission(principal, PermissionService.ADMIN_AUDIT_VIEW_DASHBOARD);
@@ -50,9 +52,11 @@ public class RealtimeTopicAuthorizer {
         return false;
     }
 
-    private static boolean viewsAnySettings(PanelPrincipalPermissions permissions) {
+    private static boolean readsAnySettings(PanelPrincipalPermissions permissions) {
         return permissions.has(PermissionService.ADMIN_SETTINGS_VIEW)
-            || permissions.hasAnyWithPrefix(PermissionService.ADMIN_SETTINGS_VIEW + ".");
+            || permissions.hasAnyWithPrefix(PermissionService.ADMIN_SETTINGS_VIEW + ".")
+            || TicketWorkflowAccessPolicy.canRead(permissions)
+            || PunishmentTypeAccessPolicy.canRead(permissions);
     }
 
     private boolean hasPanelPermission(RealtimePrincipal principal, String permission) {

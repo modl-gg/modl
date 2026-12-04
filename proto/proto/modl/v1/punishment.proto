@@ -3,6 +3,8 @@ package modl.v1;
 
 import "buf/validate/validate.proto";
 import "google/protobuf/struct.proto";
+import "google/protobuf/timestamp.proto";
+import "modl/v1/ticket.proto";
 
 // --- Shared data types ---
 
@@ -95,6 +97,15 @@ message PanelCreatePunishmentRequest {
   optional google.protobuf.Struct data = 9;
   optional string reason = 10 [(buf.validate.field).string.max_len = 1000];
   optional int64 duration = 11 [(buf.validate.field).int64.lte = 31557600000000];
+  optional PanelReportReply report_reply = 12;
+}
+
+message PanelReportReply {
+  string ticket_id = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 64
+  }];
+  AddReplyRequest reply = 2 [(buf.validate.field).required = true];
 }
 
 message CreateNoteRequest {
@@ -138,7 +149,11 @@ message PardonPunishmentRequest {
 }
 
 message PardonPlayerRequest {
-  string player_name = 1;
+  string player_name = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 16
+    pattern: "^([A-Za-z0-9_]{1,16}|[.*+][A-Za-z0-9_]{1,15})$"
+  }];
   optional string issuer_name = 2 [(buf.validate.field).string.max_len = 100];
   optional string issuer_id = 3 [(buf.validate.field).string.max_len = 64];
   optional string punishment_type = 4;
@@ -378,6 +393,7 @@ message PanelAddModificationRequest {
     json_name = "appealTicketId",
     (buf.validate.field).string.max_len = 64
   ];
+  optional AddReplyRequest appeal_reply = 7 [json_name = "appealReply"];
 }
 
 message PanelAddPunishmentNoteRequest {
@@ -437,6 +453,8 @@ message PunishmentResponse {
   repeated PunishmentEvidence evidence = 20;
   repeated string attached_ticket_ids = 21;
   optional int64 duration = 22;
+  bool unstarted = 23;
+  bool silent = 24;
 }
 
 message PunishmentCreateResponse {
@@ -465,8 +483,8 @@ message PunishmentDetailResponse {
     string player_uuid = 2;
     string player_name = 3;
     string issuer_name = 4;
-    string issued = 5;
-    string started = 6;
+    reserved 5, 6;
+    reserved "issued", "started";
     string type = 7;
     google.protobuf.Struct data = 8;
     repeated google.protobuf.Struct modifications = 9;
@@ -474,7 +492,23 @@ message PunishmentDetailResponse {
     repeated google.protobuf.Struct evidence = 11;
     int32 type_ordinal = 12;
     repeated string attached_ticket_ids = 13;
+    int64 issued_at = 14;
+    optional int64 started_at = 15;
+    bool active = 16;
+    optional int64 expires_at = 17;
   }
+}
+
+message PunishmentSearchResult {
+  string id = 1;
+  optional string player_name = 2 [json_name = "playerName"];
+  int32 type_ordinal = 3 [json_name = "typeOrdinal"];
+  string status = 4;
+  google.protobuf.Timestamp issued = 5;
+}
+
+message PunishmentSearchResultsResponse {
+  repeated PunishmentSearchResult results = 1;
 }
 
 message PunishmentPreviewResponse {

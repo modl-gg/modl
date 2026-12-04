@@ -27,15 +27,17 @@ public class AccountSecurityService {
         boolean verified = sessionRepository.findByPublicId(session.publicId())
             .map(PanelSession::secondFactorVerified)
             .orElse(session.isSecondFactorVerified());
+        boolean hasPassword = accountFactors.hasPassword(email);
         return new AccountSecurity(
             settings.method(),
-            accountFactors.hasPassword(email),
+            hasPassword,
             totp.isPresent(),
             totp.map(StaffTotp::enabledAt).orElse(null),
             totp.isPresent() ? totpRepository.countRecoveryCodes(email) : 0,
             accountFactors.passkeyCount(email),
             settings.secondFactorRequired(),
             verified,
-            secondFactorPolicy.state(email, verified));
+            secondFactorPolicy.state(email, verified),
+            EmailChangeProof.forFactors(totp.isPresent(), hasPassword));
     }
 }

@@ -32,6 +32,11 @@ class PlayerStatusCalculatorActiveOrUnstartedTest {
     }
 
     @Test
+    void aQueuedPunishmentIsNotActive() {
+        assertThat(calculator.isPunishmentActive(punishment(null, 2 * HOUR, PunishmentStatus.UNSTARTED, List.of()))).isFalse();
+    }
+
+    @Test
     void endedOrPardonedPunishmentsDoNotCount() {
         Instant now = Instant.now();
         PunishmentModification pardon = new PunishmentModification("m1", "MANUAL_PARDON", now, "Staff", null, "Pardoned", null, null, null);

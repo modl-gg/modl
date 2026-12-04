@@ -14,33 +14,36 @@ import { AuditPunishmentsSection } from '@/components/audit/AuditPunishmentsSect
 import { AuditStaffSection } from '@/components/audit/AuditStaffSection';
 import { AuditPlayersSection } from '@/components/audit/AuditPlayersSection';
 import { usePlayerActivity, usePunishmentAnalytics, useStaffPerformance, useTicketAnalytics, type StaffPerformance } from '@/hooks/data/audit';
-import { PERMISSIONS } from '@/hooks/use-permissions';
+import { usePermissions } from '@/hooks/use-permissions';
+import { AUDIT_PAGE_PERMISSIONS, auditAccess, auditTabs, shownAuditTab, type AuditAccess, type AuditTab } from '@/lib/audit-access';
 import { cn } from '@/lib/utils';
 
-type AuditTab = 'overview' | 'tickets' | 'punishments' | 'staff' | 'players';
-
-const AUDIT_TABS = [
-  { value: 'overview', labelKey: 'audit.tabOverview' },
-  { value: 'tickets', labelKey: 'audit.tabTickets' },
-  { value: 'punishments', labelKey: 'audit.tabPunishments' },
-  { value: 'staff', labelKey: 'audit.tabStaff' },
-  { value: 'players', labelKey: 'audit.tabPlayers' },
-] as const satisfies readonly { value: AuditTab; labelKey: string }[];
+const AUDIT_TAB_LABEL_KEYS = {
+  overview: 'audit.tabOverview',
+  tickets: 'audit.tabTickets',
+  punishments: 'audit.tabPunishments',
+  staff: 'audit.tabStaff',
+  players: 'audit.tabPlayers',
+} as const satisfies Record<AuditTab, string>;
 
 const DEFAULT_PERIOD = '30d';
 const NO_STAFF: readonly StaffPerformance[] = [];
 
-function AuditReport() {
+function AuditReport({ access }: { access: AuditAccess }) {
   const { t } = useTranslation();
-  const [tab, setTab] = useState<AuditTab>('overview');
+  const [selectedTab, setSelectedTab] = useState<AuditTab>('overview');
   const [period, setPeriod] = useState(DEFAULT_PERIOD);
+  const tab = shownAuditTab(selectedTab, access);
 
-  const staffPerformance = useStaffPerformance(period);
-  const punishmentAnalytics = usePunishmentAnalytics(period);
-  const playerActivity = usePlayerActivity(period);
-  const ticketAnalytics = useTicketAnalytics(period);
+  const staffPerformance = useStaffPerformance(period, { enabled: access.logs });
+  const punishmentAnalytics = usePunishmentAnalytics(period, { enabled: access.analytics });
+  const playerActivity = usePlayerActivity(period, { enabled: access.analytics });
+  const ticketAnalytics = useTicketAnalytics(period, { enabled: access.analytics });
 
-  const queries = [staffPerformance, punishmentAnalytics, playerActivity, ticketAnalytics];
+  const queries = [
+    ...(access.logs ? [staffPerformance] : []),
+    ...(access.analytics ? [punishmentAnalytics, playerActivity, ticketAnalytics] : []),
+  ];
   const isRefreshing = queries.some((query) => query.isRefetching);
   const refresh = () => {
     for (const query of queries) void query.refetch();
@@ -69,12 +72,13 @@ function AuditReport() {
         <ReportTabs
           label={t('audit.title')}
           value={tab}
-          onChange={setTab}
-          tabs={AUDIT_TABS.map(({ value, labelKey }) => ({ value, label: t(labelKey) }))}
+          onChange={setSelectedTab}
+          tabs={auditTabs(access).map((value) => ({ value, label: t(AUDIT_TAB_LABEL_KEYS[value]) }))}
         >
-          <ReportQueryGate queries={tabQueries(tab, { staffPerformance, punishmentAnalytics, playerActivity, ticketAnalytics })}>
+          <ReportQueryGate queries={tabQueries(tab, access, { staffPerformance, punishmentAnalytics, playerActivity, ticketAnalytics })}>
             <AuditTabContent
               tab={tab}
+              access={access}
               period={period}
               staff={staffPerformance.data ?? NO_STAFF}
               sections={{
@@ -97,14 +101,14 @@ interface AuditQueries {
   ticketAnalytics: ReportQuery;
 }
 
-function tabQueries(tab: AuditTab, queries: AuditQueries): readonly ReportQuery[] {
+function tabQueries(tab: AuditTab, access: AuditAccess, queries: AuditQueries): readonly ReportQuery[] {
   switch (tab) {
     case 'overview':
       return [queries.ticketAnalytics, queries.punishmentAnalytics, queries.playerActivity];
     case 'tickets':
       return [queries.ticketAnalytics];
     case 'punishments':
-      return [queries.punishmentAnalytics];
+      return access.analytics ? [queries.punishmentAnalytics] : [];
     case 'staff':
       return [queries.staffPerformance];
     case 'players':
@@ -112,8 +116,9 @@ function tabQueries(tab: AuditTab, queries: AuditQueries): readonly ReportQuery[
   }
 }
 
-function AuditTabContent({ tab, period, staff, sections }: {
+function AuditTabContent({ tab, access, period, staff, sections }: {
   tab: AuditTab;
+  access: AuditAccess;
   period: string;
   staff: readonly StaffPerformance[];
   sections: AuditOverviewSectionProps;
@@ -124,7 +129,14 @@ function AuditTabContent({ tab, period, staff, sections }: {
     case 'tickets':
       return <AuditTicketsSection analytics={sections.ticketAnalytics} />;
     case 'punishments':
-      return <AuditPunishmentsSection analytics={sections.punishmentAnalytics} staffNames={staff.map((member) => member.username)} />;
+      return (
+        <AuditPunishmentsSection
+          analytics={sections.punishmentAnalytics}
+          showCharts={access.analytics}
+          showList={access.logs}
+          staffNames={staff.map((member) => member.username)}
+        />
+      );
     case 'staff':
       return <AuditStaffSection staff={staff} period={period} />;
     case 'players':
@@ -134,16 +146,18 @@ function AuditTabContent({ tab, period, staff, sections }: {
 
 export default function AuditPage() {
   const { t } = useTranslation();
+  const { userPermissions } = usePermissions();
   return (
     <PermissionWrapper
-      permissions={[PERMISSIONS.ADMIN_AUDIT_VIEW]}
+      permissions={AUDIT_PAGE_PERMISSIONS}
+      match="any"
       fallback={(
         <PageContainer title={t('audit.title')}>
           <StatusBanner variant="error">{t('audit.noPermission')}</StatusBanner>
         </PageContainer>
       )}
     >
-      <AuditReport />
+      <AuditReport access={auditAccess(userPermissions)} />
     </PermissionWrapper>
   );
 }

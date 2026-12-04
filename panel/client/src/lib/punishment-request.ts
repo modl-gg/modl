@@ -1,5 +1,5 @@
-import { z } from 'zod';
-import { hasStaffChosenDuration, isManualPunishment, playerFacingReason } from './manual-punishments.ts';
+import { z } from './zod.ts';
+import { hasStaffChosenDuration, isManualPunishment, playerFacingReason, punishmentOptionsLayout } from './manual-punishments.ts';
 import {
   DURATION_UNIT_MILLIS,
   OFFENSE_LEVELS,
@@ -12,6 +12,7 @@ export type PunishmentFormIssue =
   | 'missingCategory'
   | 'missingSeverity'
   | 'invalidDuration'
+  | 'missingLinkedBan'
   | 'unknownType';
 
 export interface PunishmentFormIssueKeys {
@@ -23,6 +24,7 @@ export const PUNISHMENT_FORM_ISSUE_KEYS: Readonly<Record<PunishmentFormIssue, Pu
   missingCategory: { title: 'punishment.missingInfo', description: 'punishment.selectCategory' },
   missingSeverity: { title: 'punishment.missingInfo', description: 'punishment.selectSeverityLevel' },
   invalidDuration: { title: 'punishment.invalidDuration', description: 'punishment.invalidDurationDesc' },
+  missingLinkedBan: { title: 'punishment.missingInfo', description: 'punishment.selectLinkedBan' },
   unknownType: { title: 'punishment.invalidType', description: 'punishment.unknownType' },
 };
 
@@ -53,10 +55,8 @@ export interface PunishmentRequestForm {
   readonly altBlocking?: boolean | undefined;
   readonly statWiping?: boolean | undefined;
   readonly silentPunishment?: boolean | undefined;
-  readonly kickSameIP?: boolean | undefined;
   readonly attachReports?: readonly string[] | undefined;
   readonly banToLink?: string | undefined;
-  readonly banLinkedAccounts?: boolean | undefined;
 }
 
 export interface PunishmentRequestType {
@@ -91,8 +91,6 @@ export interface PunishmentApplicationData {
   readonly silent: boolean;
   readonly altBlocking?: true | undefined;
   readonly wipeAfterExpiry?: true | undefined;
-  readonly banLinkedAccounts?: true | undefined;
-  readonly kickSameIP?: true | undefined;
   readonly linkedBanId?: string | undefined;
 }
 
@@ -147,12 +145,22 @@ function hasValidManualDuration(duration: PunishmentFormDuration | undefined): b
   return duration !== undefined && duration.value > 0 && DURATION_UNIT_MILLIS.has(duration.unit);
 }
 
+export function durationInputValue(value: number | undefined): number | '' {
+  return value !== undefined && value > 0 ? value : '';
+}
+
+export function parseDurationInput(text: string): number {
+  const value = Number.parseInt(text, 10);
+  return Number.isFinite(value) && value > 0 ? value : 0;
+}
+
 export function punishmentFormIssue(form: PunishmentRequestForm, punishmentType: PunishmentRequestType): PunishmentFormIssue | null {
   const category = punishmentType.name;
   const singleSeverity = punishmentType.singleSeverityPunishment === true;
   if (isPermanentUntilIdentityChange(punishmentType)) return null;
   if (!singleSeverity && form.selectedSeverity === undefined && !isManualPunishment(category)) return 'missingSeverity';
   if (hasStaffChosenDuration(category) && form.isPermanent !== true && !hasValidManualDuration(form.duration)) return 'invalidDuration';
+  if (punishmentOptionsLayout(category).kind === 'linkedBanSearch' && nonBlank(form.banToLink) === undefined) return 'missingLinkedBan';
   return null;
 }
 
@@ -185,8 +193,6 @@ function applicationData(form: PunishmentRequestForm): PunishmentApplicationData
     silent: form.silentPunishment === true,
     altBlocking: form.altBlocking === true ? true : undefined,
     wipeAfterExpiry: form.statWiping === true ? true : undefined,
-    banLinkedAccounts: form.banLinkedAccounts === true ? true : undefined,
-    kickSameIP: form.kickSameIP === true ? true : undefined,
     linkedBanId: nonBlank(form.banToLink),
   };
 }

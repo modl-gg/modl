@@ -13,7 +13,7 @@ import { proofKindFor, type ProofFactors } from '@/lib/reauthentication';
 import { useAuthFailureMessage } from '@/hooks/use-auth-failure-message';
 import { useCredentialProof } from '@/hooks/use-credential-proof';
 import { usePasskeySignIn } from '@/hooks/use-passkey-sign-in';
-import { arePasskeysAvailable } from '@/lib/passkeys';
+import { usePasskeysAvailable } from '@/hooks/use-public-settings';
 import { isWebAuthnCancellation } from '@/utils/webauthn';
 import { CredentialProofDialog } from './CredentialProofDialog';
 import { TotpEnrollment } from './TotpEnrollment';
@@ -32,6 +32,7 @@ function EnrollmentOptions({ factors }: { factors: ProofFactors }) {
   const failureMessage = useAuthFailureMessage();
   const start = useStartPasskeyRegistration();
   const finish = useFinishPasskeyRegistration();
+  const passkeysAvailable = usePasskeysAvailable();
   const [failure, setFailure] = useState<string | null>(null);
   const { run, request } = useCredentialProof((error) => {
     if (!isWebAuthnCancellation(error)) setFailure(failureMessage(error));
@@ -49,12 +50,12 @@ function EnrollmentOptions({ factors }: { factors: ProofFactors }) {
   return (
     <div className="space-y-4">
       <TotpEnrollment proofKind={proofKind} startLabel={t('settings.authenticator.enable')} onDone={proceed} />
-      {arePasskeysAvailable() ? (
+      {passkeysAvailable ? (
         <Button type="button" variant="outline" onClick={() => { void addPasskey(); }} disabled={start.isPending || finish.isPending}>
           {t('pages.secondFactor.usePasskey')}
         </Button>
       ) : (
-        <Notice variant="info">{t('pages.secondFactor.passkeyNeedsHttps')}</Notice>
+        <Notice variant="info">{t('pages.secondFactor.passkeyNeedsPanelDomain')}</Notice>
       )}
       {failure !== null && <Notice variant="error" announce>{failure}</Notice>}
       <CredentialProofDialog request={request} />
@@ -80,14 +81,14 @@ function Enrollment() {
 
 function VerificationOptions() {
   const { t } = useTranslation();
-  const { user } = useAuth();
   const proceed = useContinueWithFullAccess();
   const passkey = usePasskeySignIn(proceed);
+  const passkeysAvailable = usePasskeysAvailable();
 
-  if (!arePasskeysAvailable()) return <Notice variant="info">{t('pages.secondFactor.passkeyNeedsHttps')}</Notice>;
+  if (!passkeysAvailable) return <Notice variant="info">{t('pages.secondFactor.passkeyNeedsPanelDomain')}</Notice>;
 
   return (
-    <Button type="button" className="w-full" disabled={passkey.pending} onClick={() => { void passkey.signIn(user?.email ?? ''); }}>
+    <Button type="button" className="w-full" disabled={passkey.pending} onClick={() => { void passkey.signIn(); }}>
       {t('pages.secondFactor.usePasskey')}
     </Button>
   );

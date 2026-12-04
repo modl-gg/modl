@@ -1,6 +1,6 @@
 import { memo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { getAvatarUrl } from '@/lib/api';
+import { getAvatarUrl } from '@/lib/avatars';
 import type { StaffMember } from '@/hooks/data/staff';
 import type { TicketMessageView } from './ticket-view';
 
@@ -67,7 +67,7 @@ interface TicketMessageAvatarProps {
 function staffAvatarUrl(message: TicketMessageView, staff: readonly StaffMember[] | undefined): string {
   if (message.avatar) return message.avatar;
   const minecraftUuid = staff?.find((member) => member.username === message.sender)?.assignedMinecraftUuid;
-  return minecraftUuid ? getAvatarUrl(minecraftUuid, AVATAR_SIZE, true) : '';
+  return minecraftUuid ? getAvatarUrl(minecraftUuid, AVATAR_SIZE) : '';
 }
 
 function TicketMessageAvatarView({ message, creatorUuid, staff }: TicketMessageAvatarProps) {
@@ -76,22 +76,22 @@ function TicketMessageAvatarView({ message, creatorUuid, staff }: TicketMessageA
 
   if (message.senderType === 'user') {
     const initials = message.sender.substring(0, 2) || t('ticket.initials.user');
-    const fallback = { initials, className: 'bg-blue-100', textClassName: 'text-blue-600' };
+    const fallback = { initials, className: 'bg-primary/10', textClassName: 'text-primary' };
     return creatorUuid
-      ? <AvatarImage key={creatorUuid} src={getAvatarUrl(creatorUuid, AVATAR_SIZE, true)} alt={alt} initials={initials} fallback={fallback} />
+      ? <AvatarImage key={creatorUuid} src={getAvatarUrl(creatorUuid, AVATAR_SIZE)} alt={alt} initials={initials} fallback={fallback} />
       : <AvatarFallback {...fallback} />;
   }
 
   if (message.senderType === 'staff' || message.staff) {
     const initials = message.sender.substring(0, 2) || t('ticket.initials.staff');
-    const fallback = { initials, className: 'bg-green-100', textClassName: 'text-green-600' };
+    const fallback = { initials, className: 'bg-success/10', textClassName: 'text-success' };
     const avatarUrl = staffAvatarUrl(message, staff);
     return avatarUrl
       ? <AvatarImage key={avatarUrl} src={avatarUrl} alt={alt} initials={initials} fallback={fallback} />
       : <AvatarFallback {...fallback} />;
   }
 
-  return <AvatarFallback initials={t('ticket.initials.system')} className="bg-gray-100" textClassName="text-gray-600" />;
+  return <AvatarFallback initials={t('ticket.initials.system')} className="bg-muted" textClassName="text-muted-foreground" />;
 }
 
 export const TicketMessageAvatar = memo(TicketMessageAvatarView);

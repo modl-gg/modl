@@ -110,6 +110,43 @@ class PunishmentMapperTest {
         assertNull(simple.description());
     }
 
+    @Test
+    void anUnknownIssuerIsLabelledUnknownInEveryView() {
+        Punishment punishment = issuedBy(PunishmentIssuerKind.UNKNOWN, null, null);
+
+        assertEquals("Unknown", PunishmentMapper.toPunishmentView(punishment, types).issuerName());
+        assertEquals("Unknown", PunishmentMapper.toSimplePunishment(punishment, types, statusCalculator, Map.of()).issuerName());
+    }
+
+    @Test
+    void theIssuerLabelFollowsTheIssuerKind() {
+        Map<String, String> staffNames = Map.of("staff-1", "Resolved Mod");
+
+        assertEquals("Console", PunishmentMapper.issuerLabel(issuedBy(PunishmentIssuerKind.CONSOLE, null, null), staffNames));
+        assertEquals("Console", PunishmentMapper.issuerLabel(issuedBy(PunishmentIssuerKind.CONSOLE, "anticheat-bot", null), staffNames));
+        assertEquals("Resolved Mod", PunishmentMapper.issuerLabel(issuedBy(PunishmentIssuerKind.STAFF, "Old", "staff-1"), staffNames));
+        assertEquals("Old", PunishmentMapper.issuerLabel(issuedBy(PunishmentIssuerKind.STAFF, "Old", "gone"), staffNames));
+        assertEquals("Unknown Staff", PunishmentMapper.issuerLabel(issuedBy(PunishmentIssuerKind.STAFF, null, "gone"), staffNames));
+        assertEquals("AI Moderator", PunishmentMapper.issuerLabel(issuedBy(PunishmentIssuerKind.AUTOMATED, "AI Moderator", null), staffNames));
+    }
+
+    @Test
+    void aConsoleEntryKeepsItsGivenNameAndIsConsoleWithoutOne() {
+        Map<String, String> staffNames = Map.of("staff-1", "Resolved Mod");
+
+        assertEquals("anticheat-bot", PunishmentMapper.resolveEntryIssuer(null, "anticheat-bot", staffNames));
+        assertEquals("Console", PunishmentMapper.resolveEntryIssuer(null, null, staffNames));
+        assertEquals("Resolved Mod", PunishmentMapper.resolveEntryIssuer("staff-1", "Old", staffNames));
+    }
+
+    private Punishment issuedBy(PunishmentIssuerKind kind, String issuerName, String issuerId) {
+        Punishment punishment = punishment(6, List.of(), new HashMap<>());
+        punishment.setIssuerKind(kind);
+        punishment.setIssuerName(issuerName);
+        punishment.setIssuerId(issuerId);
+        return punishment;
+    }
+
     private PunishmentNote autoNote() {
         return note("issued 1d mute");
     }

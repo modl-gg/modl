@@ -10,6 +10,8 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.google.protobuf.ByteString;
+import com.google.protobuf.UnknownFieldSet;
 import gg.modl.backend.auth.AuthConfiguration;
 import gg.modl.backend.auth.session.AuthMethod;
 import gg.modl.backend.auth.session.AuthSessionData;
@@ -67,6 +69,28 @@ class RealtimeAuthenticatorTest {
 
         assertEquals(RealtimeClientKind.MINECRAFT, principal.clientKind());
         assertEquals(server, principal.server());
+    }
+
+    @Test
+    void aHelloCarryingTheRetiredScopeFieldsStillAuthenticatesTheInstance() {
+        when(apiKeyVerifier.verify("api-key")).thenReturn(Optional.of(MinecraftCredential.instanceKey()));
+        HttpHeaders headers = new HttpHeaders();
+        headers.set(RequestHeader.API_KEY, "api-key");
+        ClientHello hello = ClientHello.newBuilder()
+            .setClientKind(ClientKind.CLIENT_KIND_MINECRAFT_PLUGIN)
+            .setUnknownFields(UnknownFieldSet.newBuilder()
+                .addField(3, retiredScopeValue("another-server"))
+                .addField(5, retiredScopeValue("another-tenant"))
+                .build())
+            .build();
+
+        RealtimePrincipal principal = assertDoesNotThrow(() -> authenticator.authenticate(headers, null, hello));
+
+        assertEquals(server, principal.server());
+    }
+
+    private static UnknownFieldSet.Field retiredScopeValue(String value) {
+        return UnknownFieldSet.Field.newBuilder().addLengthDelimited(ByteString.copyFromUtf8(value)).build();
     }
 
     @Test

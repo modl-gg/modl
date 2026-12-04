@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonValue;
 import gg.modl.backend.infrastructure.util.CanonicalAliasIndex;
 import org.jspecify.annotations.Nullable;
+import java.util.Optional;
 
 public enum AppealWorkflowStatus {
     OPEN("open", "Open"),
@@ -35,11 +36,19 @@ public enum AppealWorkflowStatus {
 
     @JsonCreator
     public static AppealWorkflowStatus fromValue(String value) {
-        return fromCanonicalId(value);
+        return fromRequest(value);
     }
 
-    public static AppealWorkflowStatus fromCanonicalId(String value) {
-        return INDEX.resolve(value);
+    public static Optional<AppealWorkflowStatus> find(@Nullable String value) {
+        return INDEX.find(value);
+    }
+
+    public static AppealWorkflowStatus fromRequest(@Nullable String value) {
+        return INDEX.requireRequested(value);
+    }
+
+    public static AppealWorkflowStatus fromStored(String value) {
+        return INDEX.require(value);
     }
 
     @JsonValue

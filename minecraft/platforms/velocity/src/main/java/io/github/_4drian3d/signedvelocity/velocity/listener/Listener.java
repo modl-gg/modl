@@ -24,11 +24,13 @@ public interface Listener<E> extends AwaitingEventExecutor<E> {
         }
     }
 
-    default void sendAllowedData(final Player player, final ServerConnection connection, final QueueType queueType) {
+    default void sendAllowedData(final Player player, final ServerConnection connection, final QueueType queueType,
+                                 final String sentText) {
         connection.sendPluginMessage(SignedVelocity.SIGNEDVELOCITY_CHANNEL, output -> {
             output.writeUTF(player.getUniqueId().toString());
             output.writeUTF(queueType.value());
             output.writeUTF(ResultType.ALLOWED.value());
+            output.writeUTF(SignedConstants.verdictKey(sentText));
         });
     }
 
@@ -39,15 +41,18 @@ public interface Listener<E> extends AwaitingEventExecutor<E> {
             output.writeUTF(queueType.value());
             output.writeUTF(ResultType.CANCEL.value());
             output.writeUTF(SignedConstants.deniedTextExcerpt(deniedText));
+            output.writeUTF(SignedConstants.verdictKey(deniedText));
         });
     }
 
-    default void sendModifiedData(final Player player, final ServerConnection connection, final QueueType queueType, final String modifiedString) {
+    default void sendModifiedData(final Player player, final ServerConnection connection, final QueueType queueType,
+                                  final String sentText, final String modifiedString) {
         connection.sendPluginMessage(SignedVelocity.SIGNEDVELOCITY_CHANNEL, output -> {
             output.writeUTF(player.getUniqueId().toString());
             output.writeUTF(queueType.value());
             output.writeUTF(ResultType.MODIFY.value());
             output.writeUTF(modifiedString);
+            output.writeUTF(SignedConstants.verdictKey(sentText));
         });
     }
 }

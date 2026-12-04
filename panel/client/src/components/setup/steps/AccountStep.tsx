@@ -18,6 +18,7 @@ import { useAuthFailureMessage } from '@/hooks/use-auth-failure-message';
 import { useBeforeContinue, useContinueReady } from '@/hooks/use-before-continue';
 import { useCredentialProof } from '@/hooks/use-credential-proof';
 import { passwordOperation, proofKindFor } from '@/lib/reauthentication';
+import { ownerPasswordMissingFor } from '@/lib/sign-in-policy';
 import { useNewPassword } from '@/hooks/use-new-password';
 import { SignInMethodField } from '@/components/settings/SignInMethodField';
 import { StepLoadState } from './StepLoadState';
@@ -30,7 +31,7 @@ function SignInChoice({ email, security, settings }: { email: string | undefined
   const newPassword = useNewPassword();
   const [failure, setFailure] = useState<string | null>(null);
   const { run, request } = useCredentialProof((error) => setFailure(failureMessage(error)));
-  const needsNewPassword = method === 'password' && !security.hasPassword;
+  const needsNewPassword = ownerPasswordMissingFor(method, security.hasPassword);
 
   const apply = async (proof: CredentialProofInput) => {
     if (needsNewPassword) {

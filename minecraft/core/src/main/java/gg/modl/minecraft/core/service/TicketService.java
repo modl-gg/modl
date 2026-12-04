@@ -10,6 +10,7 @@ import gg.modl.minecraft.core.HttpClientHolder;
 import gg.modl.minecraft.core.Platform;
 import gg.modl.minecraft.core.cache.Cache;
 import gg.modl.minecraft.core.cache.CachedProfile;
+import gg.modl.minecraft.core.cache.CachedProfile.CooldownReservation;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.util.CommandUtil;
 import gg.modl.minecraft.core.util.ClickableJsonMessage;
@@ -18,6 +19,7 @@ import lombok.RequiredArgsConstructor;
 
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 import static gg.modl.minecraft.core.util.Java8Collections.listOf;
 import static gg.modl.minecraft.core.util.Java8Collections.mapOf;
@@ -31,34 +33,51 @@ public class TicketService {
     private final Platform platform;
     private final LocaleManager localeManager;
 
-    public boolean checkCooldown(CommandActor actor, String ticketType) {
-        UUID uuid = actor.uniqueId();
-        CachedProfile profile = cache.getPlayerProfile(uuid);
+    public boolean checkCooldown(CommandActor actor, TicketKind kind) {
+        CachedProfile profile = cache.getPlayerProfile(actor.uniqueId());
         if (profile == null) return false;
 
-        String cooldownKey = "ticket:" + ticketType;
+        String cooldownKey = cooldownKey(kind);
         if (!profile.getCooldowns().isOnCooldown(cooldownKey, COOLDOWN_MS)) return false;
 
-        long remainingMs = profile.getCooldowns().getRemainingMs(cooldownKey, COOLDOWN_MS);
-        long remainingSeconds = remainingMs / 1000;
-        actor.reply(localeManager.getMessage("messages.ticket_cooldown",
-                mapOf("seconds", String.valueOf(remainingSeconds))));
+        replyCooldown(actor::reply, profile, cooldownKey);
         return true;
     }
 
-    public void setCooldown(UUID uuid, String cooldownType) {
-        CachedProfile profile = cache.getPlayerProfile(uuid);
-        if (profile != null) profile.getCooldowns().set("ticket:" + cooldownType);
+    public @Nullable CooldownReservation reserve(CommandActor actor, TicketKind kind) {
+        return reserve(actor.uniqueId(), actor::reply, kind);
+    }
+
+    public @Nullable CooldownReservation reserve(UUID playerUuid, Consumer<String> reply, TicketKind kind) {
+        CachedProfile profile = cache.getPlayerProfile(playerUuid);
+        if (profile == null) return CooldownReservation.untracked();
+
+        String cooldownKey = cooldownKey(kind);
+        CooldownReservation reservation = profile.getCooldowns().tryAcquire(cooldownKey, COOLDOWN_MS);
+        if (reservation == null) replyCooldown(reply, profile, cooldownKey);
+        return reservation;
+    }
+
+    private void replyCooldown(Consumer<String> reply, CachedProfile profile, String cooldownKey) {
+        long remainingMs = profile.getCooldowns().getRemainingMs(cooldownKey, COOLDOWN_MS);
+        long remainingSeconds = Math.max(1, (remainingMs + 999) / 1000);
+        reply.accept(localeManager.getMessage("messages.ticket_cooldown",
+                mapOf("seconds", String.valueOf(remainingSeconds))));
+    }
+
+    private static String cooldownKey(TicketKind kind) {
+        return "ticket:" + kind.name();
     }
 
     public void submitPlayerFormTicket(CommandActor actor, String ticketType, TicketKind kind, @Nullable String titlePrefix) {
-        if (checkCooldown(actor, ticketType)) return;
-
         AbstractPlayer player = platform.getAbstractPlayer(actor.uniqueId(), false);
         if (player == null) {
             actor.reply(localeManager.getMessage("general.player_not_found"));
             return;
         }
+        CooldownReservation reservation = reserve(actor, kind);
+        if (reservation == null) return;
+
         String createdServer = platform.getPlayerServer(actor.uniqueId());
         String title = titlePrefix == null ? null : titlePrefix + player.getUsername();
 
@@ -72,15 +91,12 @@ public class TicketService {
             .tags(listOf())
             .build();
 
-        submitUnfinishedTicket(actor, request, kind, ticketType);
+        submitTicket(actor, kind, reservation, () -> httpClientHolder.getClient().createUnfinishedTicket(request), false);
     }
 
-    public void submitFinishedTicket(CommandActor actor, CreateTicketRequest request, TicketKind kind, String cooldownType) {
-        submitTicket(actor, kind, cooldownType, () -> httpClientHolder.getClient().createTicket(request), true);
-    }
-
-    public void submitUnfinishedTicket(CommandActor actor, CreateTicketRequest request, TicketKind kind, String cooldownType) {
-        submitTicket(actor, kind, cooldownType, () -> httpClientHolder.getClient().createUnfinishedTicket(request), false);
+    public void submitFinishedTicket(CommandActor actor, CreateTicketRequest request, TicketKind kind,
+                                     CooldownReservation reservation) {
+        submitTicket(actor, kind, reservation, () -> httpClientHolder.getClient().createTicket(request), true);
     }
 
     public boolean denySelfReport(CommandActor actor, AbstractPlayer reporter, AbstractPlayer targetPlayer) {
@@ -91,20 +107,28 @@ public class TicketService {
         return true;
     }
 
-    private void submitTicket(CommandActor actor, TicketKind kind, String cooldownType,
+    private void submitTicket(CommandActor actor, TicketKind kind, CooldownReservation reservation,
                               Supplier<CompletableFuture<CreateTicketResponse>> submitter, boolean finished) {
         String startKey = finished ? "messages.submitting" : "messages.creating";
         actor.reply(localeManager.getMessage(startKey, mapOf("type", kind.inlineName(localeManager))));
 
-        CompletableFuture<CreateTicketResponse> future = submitter.get();
+        CompletableFuture<CreateTicketResponse> future;
+        try {
+            future = submitter.get();
+        } catch (RuntimeException failure) {
+            reservation.release();
+            throw failure;
+        }
         future.thenAccept(response -> {
             String ticketId = response.getTicketId();
             if (response.isSuccess() && ticketId != null) {
-                handleTicketSuccess(actor, ticketId, response.getPublicUrl(), kind, cooldownType, finished);
+                handleTicketSuccess(actor, ticketId, response.getPublicUrl(), kind, finished);
             } else {
+                reservation.release();
                 handleTicketFailure(actor, kind, response.getMessage(), finished);
             }
         }).exceptionally(throwable -> {
+            reservation.release();
             if (throwable.getCause() instanceof PanelUnavailableException) {
                 actor.reply(ApiFailures.unavailable(localeManager, (PanelUnavailableException) throwable.getCause()));
             } else {
@@ -115,9 +139,7 @@ public class TicketService {
     }
 
     private void handleTicketSuccess(CommandActor actor, String ticketId, @Nullable String publicUrl, TicketKind kind,
-                                     String cooldownType, boolean finished) {
-        setCooldown(actor.uniqueId(), cooldownType);
-
+                                     boolean finished) {
         String successKey = finished ? "messages.success" : "messages.created";
         actor.reply(localeManager.getMessage(successKey, mapOf("type", kind.displayName(localeManager))));
         actor.reply(localeManager.getMessage("messages.ticket_id", mapOf("ticketId", ticketId)));

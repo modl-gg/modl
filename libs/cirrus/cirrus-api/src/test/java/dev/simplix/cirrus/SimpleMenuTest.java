@@ -1,37 +1,40 @@
 package dev.simplix.cirrus;
 
-import dev.simplix.cirrus.menu.MenuElement;
-import dev.simplix.cirrus.schematic.MenuSchematic;
-import dev.simplix.cirrus.schematic.impl.SimpleMenuSchematic;
-import org.junit.jupiter.api.Assertions;
-import org.junit.jupiter.api.BeforeAll;
+import dev.simplix.cirrus.actionhandler.RegisteredActionHandler;
+import dev.simplix.cirrus.menus.SimpleMenu;
+import java.util.List;
+import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
-@ExtendWith(CirrusTestExtension.class)
-public class SimpleMenuTest {
-
-    private static MenuSchematic testSchematic;
-
-    @BeforeAll
-    public static void testInitialization() {
-        testSchematic = new SimpleMenuSchematic();
-    }
+class SimpleMenuTest {
 
     @Test
-    public void testMenuRow() {
-        for (MenuElement menuElement : testSchematic.row(1)) {
-            // We don't have any items in this menu
-            Assertions.assertFalse(
-                menuElement.item().isPresent(),
-                "There should not be any item an empty row");
-            Assertions.assertFalse(
-                menuElement.actionHandlerString().isPresent(),
-                "Actionhandlerstring is not present in an empty slot");
-        }
+    void actionHandlersAreRegisteredOnceAcrossRepeatedDisplays() {
+        CountingMenu menu = new CountingMenu();
 
+        menu.handleDisplay();
+        menu.handleDisplay();
+
+        assertEquals(1, menu.registrations);
+        List<String> names = menu.actionHandlers().stream()
+            .map(RegisteredActionHandler::name)
+            .collect(Collectors.toList());
+        assertEquals(2, names.size());
+        assertTrue(names.contains("open"));
+        assertTrue(names.contains("close"));
     }
 
+    private static final class CountingMenu extends SimpleMenu {
+
+        private int registrations;
+
+        @Override
+        protected void registerActionHandlers() {
+            registrations++;
+            registerActionHandler("open", click -> { });
+            registerActionHandler("close", click -> { });
+        }
+    }
 }
-
-

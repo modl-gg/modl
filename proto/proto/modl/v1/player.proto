@@ -79,9 +79,9 @@ message SimplePunishment {
 
 // --- Requests ---
 
-message CreatePlayerRequest {
+message PlayerLoginRequest {
   string minecraft_uuid = 1 [
-    json_name = "minecraftUuid",
+    json_name = "minecraftUUID",
     (buf.validate.field).string = {
       min_len: 1
       pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
@@ -91,45 +91,28 @@ message CreatePlayerRequest {
     min_len: 1
     pattern: "^([A-Za-z0-9_]{1,16}|[.*+][A-Za-z0-9_]{1,15})$"
   }];
-}
-
-message PlayerLoginRequest {
-  string minecraft_uuid = 1 [
-    json_name = "minecraftUUID",
-    (buf.validate.field).string.min_len = 1
-  ];
-  string username = 2 [(buf.validate.field).string.min_len = 1];
   optional string ip_address = 3 [json_name = "ip"];
   optional string skin_hash = 4 [json_name = "skinHash"];
   optional string server_name = 5 [json_name = "serverName"];
-  reserved 6;
-  reserved "ip_info";
-  optional string server_instance_id = 7 [json_name = "serverInstanceId"];
+  reserved 6, 7;
+  reserved "ip_info", "server_instance_id";
 }
 
 message PlayerDisconnectRequest {
-  string minecraft_uuid = 1 [json_name = "minecraftUuid"];
-  int64 session_duration_ms = 2 [json_name = "sessionDurationMs"];
-  optional string server_instance_id = 3 [json_name = "serverInstanceId"];
+  string minecraft_uuid = 1 [
+    json_name = "minecraftUuid",
+    (buf.validate.field).string = {
+      min_len: 1
+      pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+    }
+  ];
+  reserved 2, 3;
+  reserved "session_duration_ms", "server_instance_id";
 }
 
 message PlayerLookupRequest {
   string query = 1;
   optional bool query_mojang = 2 [json_name = "queryMojang"];
-}
-
-message AddPlayerIpRequest {
-  string ip_address = 1 [
-    json_name = "ipAddress",
-    (buf.validate.field).string.min_len = 1
-  ];
-}
-
-message AddPlayerUsernameRequest {
-  string username = 1 [(buf.validate.field).string = {
-    min_len: 1
-    pattern: "^([A-Za-z0-9_]{1,16}|[.*+][A-Za-z0-9_]{1,15})$"
-  }];
 }
 
 enum PlayerNoteKind {
@@ -151,15 +134,23 @@ message CreatePlayerNoteRequest {
     json_name = "issuerId",
     (buf.validate.field).string.max_len = 64
   ];
-  optional string date = 4;
+  reserved 4;
+  reserved "date";
   bool console = 5;
   PlayerNoteKind kind = 6;
 }
 
 message UpdatePlayerServerRequest {
-  string minecraft_uuid = 1 [json_name = "minecraftUuid"];
+  string minecraft_uuid = 1 [
+    json_name = "minecraftUuid",
+    (buf.validate.field).string = {
+      min_len: 1
+      pattern: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+    }
+  ];
   string server_name = 2 [json_name = "serverName"];
-  optional string server_instance_id = 3 [json_name = "serverInstanceId"];
+  reserved 3;
+  reserved "server_instance_id";
 }
 
 // --- Chat & Command Logs ---

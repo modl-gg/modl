@@ -19,6 +19,7 @@ import gg.modl.backend.server.data.Server;
 import gg.modl.backend.support.ApplicationJson;
 import gg.modl.proto.modl.v1.PublicPunishmentAppealInfoResponse;
 import jakarta.servlet.http.HttpServletRequest;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
@@ -51,7 +52,7 @@ class PublicPunishmentControllerTest {
     void getAppealInfoUsesWorkflowStatusForExistingAppeals() {
         Server server = TestServers.server("server", "admin@example.com");
 
-        Map<String, Object> existingAppealData = new java.util.HashMap<>();
+        Map<String, Object> existingAppealData = new HashMap<>();
         existingAppealData.put("status", "rejected");
         existingAppealData.put("appealWorkflowStatus", "rejected");
         AppealInfoView info = new AppealInfoView(

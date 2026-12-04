@@ -5,7 +5,7 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { IconAction } from '@/components/ui/icon-action';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { SegmentedControl } from '@/components/ui/segmented-control';
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
@@ -26,7 +26,10 @@ const DURATION_UNIT_MS: Readonly<Record<DurationUnit, number>> = {
   hours: HOUR_MS,
   days: DAY_MS,
 };
-const BULK_OPERATIONS: readonly BulkOperation[] = ['pardon', 'set-expiration'];
+const BULK_OPERATIONS: readonly { readonly value: BulkOperation; readonly labelKey: string }[] = [
+  { value: 'pardon', labelKey: 'audit.bulk.pardonAll' },
+  { value: 'set-expiration', labelKey: 'audit.bulk.setExpiration' },
+];
 const NO_TYPES: readonly AuditPunishmentType[] = [];
 
 function affectedCount(type: AuditPunishmentType): number {
@@ -42,7 +45,7 @@ export function BulkPunishmentActionsModal() {
   const [operation, setOperation] = useState<BulkOperation>('pardon');
   const [selectedTypes, setSelectedTypes] = useState<ReadonlySet<number>>(() => new Set());
   const [reason, setReason] = useState('');
-  const [durationValue, setDurationValue] = useState<number>(1);
+  const [durationText, setDurationText] = useState('1');
   const [durationUnit, setDurationUnit] = useState<DurationUnit>('days');
   const [isPermanent, setIsPermanent] = useState(false);
   const [open, setOpen] = useState(false);
@@ -57,6 +60,10 @@ export function BulkPunishmentActionsModal() {
   const previewCount = affectedTypes
     .filter((type) => selectedTypes.has(type.ordinal))
     .reduce((sum, type) => sum + affectedCount(type), 0);
+  const durationAmount = Number(durationText);
+  const durationValid = operation !== 'set-expiration'
+    || isPermanent
+    || (durationText.trim() !== '' && Number.isSafeInteger(durationAmount) && durationAmount >= 1);
 
   const toggleType = (ordinal: number) => {
     setSelectedTypes(prev => {
@@ -81,7 +88,7 @@ export function BulkPunishmentActionsModal() {
           kind: 'set-expiration',
           typeOrdinals,
           reason: trimmedReason,
-          newDurationMs: isPermanent ? 0 : durationValue * DURATION_UNIT_MS[durationUnit],
+          newDurationMs: isPermanent ? 0 : durationAmount * DURATION_UNIT_MS[durationUnit],
         };
     }
   };
@@ -109,19 +116,9 @@ export function BulkPunishmentActionsModal() {
     });
   };
 
-  const handleDurationValueChange = (value: string) => {
-    const parsed = Number.parseInt(value, 10);
-    setDurationValue(Number.isNaN(parsed) ? 1 : Math.max(1, parsed));
-  };
-
   const handleDurationUnitChange = (value: string) => {
     const unit = pickOption(DURATION_UNITS, value);
     if (unit !== undefined) setDurationUnit(unit);
-  };
-
-  const handleOperationChange = (value: string) => {
-    const next = pickOption(BULK_OPERATIONS, value);
-    if (next !== undefined) setOperation(next);
   };
 
   const isSubmitting = bulkAction.isPending;
@@ -136,12 +133,12 @@ export function BulkPunishmentActionsModal() {
           <DialogTitle>{t('audit.bulk.title')}</DialogTitle>
         </DialogHeader>
         <div className="space-y-4 overflow-auto max-h-[60vh]">
-          <Tabs value={operation} onValueChange={handleOperationChange}>
-            <TabsList className="grid w-full grid-cols-2">
-              <TabsTrigger value="pardon">{t('audit.bulk.pardonAll')}</TabsTrigger>
-              <TabsTrigger value="set-expiration">{t('audit.bulk.setExpiration')}</TabsTrigger>
-            </TabsList>
-          </Tabs>
+          <SegmentedControl
+            label={t('audit.bulk.operation')}
+            value={operation}
+            options={BULK_OPERATIONS.map((option) => ({ value: option.value, label: t(option.labelKey) }))}
+            onValueChange={setOperation}
+          />
 
           <div>
             <p id={typesId} className="mb-2 text-sm font-medium">{t('audit.bulk.punishmentTypes')}</p>
@@ -205,8 +202,10 @@ export function BulkPunishmentActionsModal() {
                   <Input
                     type="number"
                     min={1}
-                    value={durationValue}
-                    onChange={e => handleDurationValueChange(e.target.value)}
+                    step={1}
+                    value={durationText}
+                    onChange={e => setDurationText(e.target.value)}
+                    aria-invalid={!durationValid}
                     className="w-20"
                     aria-label={t('audit.bulk.newDuration')}
                   />
@@ -239,7 +238,7 @@ export function BulkPunishmentActionsModal() {
             variant="destructive"
             className="w-full"
             onClick={() => { setConfirmOpen(true); }}
-            disabled={isSubmitting || !isComplete || selectedTypes.size === 0 || !reason.trim()}
+            disabled={isSubmitting || !isComplete || selectedTypes.size === 0 || !reason.trim() || !durationValid}
           >
             {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" />}
             {operation === 'pardon'

@@ -1,19 +1,24 @@
 package gg.modl.backend.settings.service;
 
+import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.settings.data.Label;
 import gg.modl.backend.settings.data.SettingsType;
+import gg.modl.backend.settings.data.TicketLabelChange;
 import gg.modl.backend.settings.data.TicketLabelSettings;
+import gg.modl.backend.ticket.repository.TicketRepository;
+import gg.modl.backend.ticket.service.TicketPanelInvalidation;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Objects;
+import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.regex.Pattern;
-import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
@@ -22,18 +27,28 @@ import tools.jackson.core.JacksonException;
 @Service
 @Slf4j
 public class TicketLabelSettingsService {
+    static final String LABEL_INVALID = "TICKET_LABEL_INVALID";
+    static final String LABEL_DUPLICATE = "TICKET_LABEL_DUPLICATE";
     private static final int MAX_LABELS = 100;
     private static final int MAX_LABEL_ID_LENGTH = 64;
     private static final int MAX_LABEL_NAME_LENGTH = 64;
     private static final int MAX_LABEL_DESCRIPTION_LENGTH = 512;
+    private static final String LABELS = "labels";
     private static final String DEFAULT_LABEL_COLOR = "#6b7280";
+    private static final String DERIVED_ID_SEED = "ticket-label:";
     private static final Pattern HEX_COLOR_PATTERN = Pattern.compile("^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$");
 
     private final VersionedSettingsSupport<TicketLabelSettings> support;
+    private final TicketRepository ticketRepository;
+    private final TicketPanelInvalidation ticketPanelInvalidation;
 
-    public TicketLabelSettingsService(SettingsDocumentService settingsDocumentService) {
+    public TicketLabelSettingsService(SettingsDocumentService settingsDocumentService, TicketRepository ticketRepository,
+                                      TicketPanelInvalidation ticketPanelInvalidation) {
+        this.ticketRepository = ticketRepository;
+        this.ticketPanelInvalidation = ticketPanelInvalidation;
         this.support = VersionedSettingsSupport.of(
-            settingsDocumentService, SettingsType.TICKET_LABELS, this::mapToTicketLabelSettings);
+            settingsDocumentService, SettingsType.TICKET_LABELS, this::mapToTicketLabelSettings,
+            this::mapToTicketLabelSettings);
     }
 
     public TicketLabelSettings getTicketLabelSettings(Server server) {
@@ -47,142 +62,152 @@ public class TicketLabelSettingsService {
     public VersionedSettings<TicketLabelSettings> patchTicketLabelSettings(
         Server server,
         long expectedVersion,
-        List<Label> labels
+        @Nullable List<Label> labels
     ) {
-        return support.update(server, expectedVersion, data -> {
-            if (labels != null) {
-                List<Map<String, Object>> normalizedLabels = normalizeLabels(labels).stream()
-                    .map(this::labelToMap)
-                    .collect(Collectors.toCollection(ArrayList::new));
-                data.put("labels", normalizedLabels);
+        List<Label> requestedLabels = labels == null ? null : accepted(labels);
+        return support.change(server, expectedVersion, data -> {
+            if (requestedLabels != null) {
+                data.put(LABELS, documentsOf(requestedLabels));
             }
             return data;
-        });
+        }, write -> retireChangedTags(server, write)).after();
     }
 
-    @SuppressWarnings("unchecked")
-    private TicketLabelSettings mapToTicketLabelSettings(Map<String, Object> data) {
-        if (data == null || data.isEmpty()) {
-            return TicketLabelSettings.builder().labels(new ArrayList<>()).build();
+    private void retireChangedTags(Server server, SettingsWrite<TicketLabelSettings> write) {
+        TicketLabelChange change = TicketLabelChange.between(write.before().getLabels(), write.after().data().getLabels());
+        if (!change.isEmpty()) {
+            ticketRepository.retireTags(change.renamed(), change.removed());
+            ticketPanelInvalidation.afterCommit(server);
         }
+    }
 
-        Object rawLabels = data.get("labels");
+    private static List<Label> accepted(List<Label> labels) {
+        Set<String> names = new HashSet<>();
+        Set<String> ids = new HashSet<>();
+        List<Label> checked = new ArrayList<>(labels.size());
+        for (Label label : labels) {
+            Label normalized = normalized(label);
+            if (!names.add(normalized.getName().toLowerCase(Locale.ROOT))) {
+                throw new ValidationException("Two ticket labels are named " + normalized.getName(), LABEL_DUPLICATE);
+            }
+            if (!normalized.getId().isEmpty() && !ids.add(normalized.getId())) {
+                throw invalid("Two ticket labels share the same id");
+            }
+            checked.add(normalized);
+        }
+        return withResolvedIds(checked);
+    }
+
+    private static Label normalized(Label label) {
+        return label(trimmed(label.getId()), trimmed(label.getName()), trimmed(label.getColor()).toLowerCase(Locale.ROOT),
+            trimmed(label.getDescription()));
+    }
+
+    private static ValidationException invalid(String message) {
+        return new ValidationException(message, LABEL_INVALID);
+    }
+
+    private TicketLabelSettings mapToTicketLabelSettings(Map<String, Object> data) {
+        Object rawLabels = data == null ? null : data.get(LABELS);
         if (!(rawLabels instanceof List<?> labelsList)) {
             return TicketLabelSettings.builder().labels(new ArrayList<>()).build();
         }
 
+        Set<String> names = new HashSet<>();
         List<Label> labels = new ArrayList<>();
         for (Object rawLabel : labelsList) {
-            if (rawLabel instanceof Map<?, ?> labelMap) {
-                labels.add(mapToLabel((Map<String, Object>) labelMap));
-                continue;
+            if (labels.size() == MAX_LABELS) {
+                break;
             }
-            try {
-                labels.add(mapToLabel(SettingsCodec.toDocument(rawLabel)));
-            } catch (JacksonException exception) {
-                log.warn("Skipping malformed ticket label entry: {}", exception.getMessage());
-            }
+            storedLabel(rawLabel)
+                .filter(label -> names.add(label.getName().toLowerCase(Locale.ROOT)))
+                .ifPresent(labels::add);
         }
 
         return TicketLabelSettings.builder()
-            .labels(normalizeLabels(labels))
+            .labels(withResolvedIds(labels))
             .build();
     }
 
-    private List<Label> normalizeLabels(List<Label> labels) {
-        if (labels == null) {
-            return new ArrayList<>();
+    private static Optional<Label> storedLabel(@Nullable Object rawLabel) {
+        if (rawLabel == null) {
+            return Optional.empty();
         }
-
-        List<Label> normalized = labels.stream()
-            .filter(Objects::nonNull)
-            .map(this::normalizeLabel)
-            .filter(label -> label.getName() != null && !label.getName().isBlank())
-            .collect(Collectors.toCollection(ArrayList::new));
-
-        LinkedHashSet<String> seenNames = new LinkedHashSet<>();
-        List<Label> deduped = new ArrayList<>();
-        for (Label label : normalized) {
-            String key = label.getName().toLowerCase(Locale.ROOT);
-            if (seenNames.contains(key)) {
-                continue;
-            }
-            seenNames.add(key);
-            deduped.add(label);
+        Map<String, Object> map;
+        try {
+            map = SettingsCodec.toDocument(rawLabel);
+        } catch (JacksonException | IllegalArgumentException exception) {
+            log.warn("Skipping malformed ticket label entry: {}", exception.getMessage());
+            return Optional.empty();
         }
+        if (map == null) {
+            return Optional.empty();
+        }
+        String name = cut(trimmed(textOf(map, "name")), MAX_LABEL_NAME_LENGTH);
+        if (name.isEmpty()) {
+            return Optional.empty();
+        }
+        String color = trimmed(textOf(map, "color"));
+        return Optional.of(label(
+            cut(trimmed(textOf(map, "id")), MAX_LABEL_ID_LENGTH),
+            name,
+            HEX_COLOR_PATTERN.matcher(color).matches() ? color.toLowerCase(Locale.ROOT) : DEFAULT_LABEL_COLOR,
+            cut(trimmed(textOf(map, "description")), MAX_LABEL_DESCRIPTION_LENGTH)));
+    }
 
-        LinkedHashSet<String> seenIds = new LinkedHashSet<>();
-        List<Label> normalizedIds = new ArrayList<>();
-        for (Label label : deduped) {
-            String resolvedId = label.getId();
-            while (resolvedId == null || resolvedId.isBlank() || seenIds.contains(resolvedId)) {
-                resolvedId = UUID.randomUUID().toString();
-            }
-            seenIds.add(resolvedId);
-
-            normalizedIds.add(Label.builder()
-                .id(resolvedId)
+    private static List<Label> withResolvedIds(List<Label> labels) {
+        Set<String> taken = new HashSet<>();
+        List<Boolean> keepsId = new ArrayList<>(labels.size());
+        for (Label label : labels) {
+            keepsId.add(!label.getId().isEmpty() && taken.add(label.getId()));
+        }
+        List<Label> resolved = new ArrayList<>(labels.size());
+        for (int index = 0; index < labels.size(); index++) {
+            Label label = labels.get(index);
+            String id = keepsId.get(index) ? label.getId() : derivedId(label.getName(), taken);
+            resolved.add(Label.builder()
+                .id(id)
                 .name(label.getName())
                 .color(label.getColor())
                 .description(label.getDescription())
                 .build());
         }
-
-        if (normalizedIds.size() > MAX_LABELS) {
-            return new ArrayList<>(normalizedIds.subList(0, MAX_LABELS));
-        }
-
-        return normalizedIds;
+        return resolved;
     }
 
-    private Label normalizeLabel(Label label) {
-        return normalizeLabel(label.getId(), label.getName(), label.getColor(), label.getDescription());
+    private static String derivedId(String name, Set<String> taken) {
+        String seed = DERIVED_ID_SEED + name.toLowerCase(Locale.ROOT);
+        for (int attempt = 0; ; attempt++) {
+            String candidate = attempt == 0 ? seed : seed + "#" + attempt;
+            String id = UUID.nameUUIDFromBytes(candidate.getBytes(StandardCharsets.UTF_8)).toString();
+            if (taken.add(id)) {
+                return id;
+            }
+        }
     }
 
-    private Label normalizeLabel(@Nullable String id, @Nullable String name, @Nullable String color, @Nullable String description) {
-        String normalizedId = sanitizeId(id);
-        if (normalizedId == null || normalizedId.isBlank()) {
-            normalizedId = UUID.randomUUID().toString();
-        }
-
-        String normalizedColor = color != null && !color.isBlank() ? color.trim() : DEFAULT_LABEL_COLOR;
-        if (!HEX_COLOR_PATTERN.matcher(normalizedColor).matches()) {
-            normalizedColor = DEFAULT_LABEL_COLOR;
-        }
-        normalizedColor = normalizedColor.toLowerCase(Locale.ROOT);
-
-        String normalizedName = truncate(name != null ? name.trim() : "", MAX_LABEL_NAME_LENGTH);
-        String normalizedDescription = description != null
-                                       ? truncate(description.trim(), MAX_LABEL_DESCRIPTION_LENGTH)
-                                       : null;
-
+    private static Label label(String id, String name, String color, String description) {
         return Label.builder()
-            .id(normalizedId)
-            .name(normalizedName)
-            .color(normalizedColor)
-            .description(normalizedDescription)
+            .id(id)
+            .name(name)
+            .color(color)
+            .description(description.isEmpty() ? null : description)
             .build();
     }
 
-    private @Nullable String sanitizeId(@Nullable String value) {
-        if (value == null) {
-            return null;
+    private static List<Map<String, Object>> documentsOf(List<Label> labels) {
+        List<Map<String, Object>> documents = new ArrayList<>(labels.size());
+        for (Label label : labels) {
+            Map<String, Object> map = new LinkedHashMap<>();
+            map.put("id", label.getId());
+            map.put("name", label.getName());
+            map.put("color", label.getColor());
+            if (label.getDescription() != null) {
+                map.put("description", label.getDescription());
+            }
+            documents.add(map);
         }
-
-        String trimmed = value.trim();
-        if (trimmed.isEmpty()) {
-            return null;
-        }
-
-        if (trimmed.length() <= MAX_LABEL_ID_LENGTH) {
-            return trimmed;
-        }
-
-        return trimmed.substring(0, MAX_LABEL_ID_LENGTH);
-    }
-
-    private Label mapToLabel(Map<String, Object> map) {
-        return normalizeLabel(textOf(map, "id"), textOf(map, "name"), textOf(map, "color"), textOf(map, "description"));
+        return documents;
     }
 
     private static @Nullable String textOf(Map<String, Object> map, String key) {
@@ -190,21 +215,18 @@ public class TicketLabelSettingsService {
         return value != null ? value.toString() : null;
     }
 
-    private Map<String, Object> labelToMap(Label label) {
-        Map<String, Object> map = new LinkedHashMap<>();
-        map.put("id", label.getId());
-        map.put("name", label.getName());
-        map.put("color", label.getColor());
-        if (label.getDescription() != null) {
-            map.put("description", label.getDescription());
-        }
-        return map;
+    private static String trimmed(@Nullable String value) {
+        return value == null ? "" : value.trim();
     }
 
-    private String truncate(String value, int maxLength) {
-        if (value.length() <= maxLength) {
+    private static int codePoints(String value) {
+        return value.codePointCount(0, value.length());
+    }
+
+    private static String cut(String value, int maxCodePoints) {
+        if (codePoints(value) <= maxCodePoints) {
             return value;
         }
-        return value.substring(0, maxLength);
+        return value.substring(0, value.offsetByCodePoints(0, maxCodePoints));
     }
 }

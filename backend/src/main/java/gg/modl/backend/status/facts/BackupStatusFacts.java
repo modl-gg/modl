@@ -13,8 +13,8 @@ import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
-import java.time.ZoneId;
 import java.util.List;
+import java.util.Locale;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -45,7 +45,8 @@ public class BackupStatusFacts implements StatusContributor {
             return List.of(StatusItem.BACKUP_LATEST.problem("the backup folder cannot be read"));
         }
         return List.of(latest(archives), StatusItem.BACKUP_COUNT.ok(archives.size() + " of " + policy.keep()),
-            StatusItem.BACKUP_SCHEDULE.ok("daily at " + "%02d:00".formatted(policy.hour()) + " " + ZoneId.systemDefault().getId()));
+            StatusItem.BACKUP_SCHEDULE.ok("daily at " + String.format(Locale.ROOT, "%02d:00", policy.hour()) + " "
+                + nightlyBackups.zone().getId()));
     }
 
     private StatusFact latest(List<Path> archives) {

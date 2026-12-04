@@ -47,6 +47,11 @@ public class ChatLogsCommand extends AbstractLogCommand<ChatLogEntry> {
 
     @Override
     protected Map<String, String> entryPlaceholders(ChatLogEntry entry, String playerName, String timestamp, String server) {
-        return mapOf("timestamp", timestamp, "server", server, "message", entry.getMessage() != null ? entry.getMessage() : "");
+        return mapOf("timestamp", timestamp, "server", server);
+    }
+
+    @Override
+    protected Map<String, String> entryPlayerText(ChatLogEntry entry) {
+        return mapOf("message", entry.getMessage() != null ? entry.getMessage() : "");
     }
 }

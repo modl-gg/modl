@@ -22,7 +22,7 @@ class MinecraftSyncApiTest {
 
     @Test
     void sync() throws Exception {
-        var response = api.minecraftPost("/v1/minecraft/players/sync", Map.of(
+        var response = api.minecraftPost("/v2/minecraft/players/sync", Map.of(
             "lastSyncTimestamp", "2025-01-01T00:00:00Z",
             "onlinePlayers", List.of()
         ));

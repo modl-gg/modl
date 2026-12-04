@@ -91,19 +91,12 @@ public class StorageReclamationService {
         int examined = 0;
         do {
             lapsed = reservationRepository.findSettleableKeys(now, BATCH_SIZE);
-            int retained = 0;
             for (String key : lapsed) {
-                StorageDeletionService.SettleOutcome outcome = storageDeletionService.settle(server, key);
-                if (outcome == StorageDeletionService.SettleOutcome.ABANDONED) {
+                if (storageDeletionService.settle(server, key) == StorageDeletionService.SettleOutcome.ABANDONED) {
                     abandoned++;
-                } else if (outcome == StorageDeletionService.SettleOutcome.RETAINED) {
-                    retained++;
                 }
             }
             examined += lapsed.size();
-            if (retained == lapsed.size()) {
-                break;
-            }
         } while (lapsed.size() == BATCH_SIZE);
         if (examined > 0) {
             log.debug("Settled {} lapsed storage reservation(s), {} abandoned upload(s) removed", examined, abandoned);

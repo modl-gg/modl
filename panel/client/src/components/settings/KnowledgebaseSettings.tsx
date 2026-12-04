@@ -30,7 +30,7 @@ import { describeError } from '@/lib/http-error';
 import type { KnowledgebaseArticleStub, KnowledgebaseCategory } from '@/types/knowledgebase';
 import ArticleListItem from './ArticleListItem';
 import { SettingsPageAction, SettingsPageActionButton, useSettingsPageCanModify } from './layout/SettingsPageFrame';
-import { SettingsLoading } from './layout/SettingsSections';
+import { SettingsLoadPlaceholder } from './layout/SettingsSections';
 import { SettingsDndProvider } from './save/SettingsDndProvider';
 import { useSavedOrder } from './save/use-saved-order';
 
@@ -193,7 +193,7 @@ function CategoryDialog({ draft, isSaving, onChange, onSubmit, onClose }: Catego
 interface ArticleDialogProps {
   draft: ArticleDraft;
   isSaving: boolean;
-  onChange: (draft: ArticleDraft) => void;
+  onChange: (update: (draft: ArticleDraft) => ArticleDraft) => void;
   onSubmit: () => void;
   onClose: () => void;
 }
@@ -214,14 +214,21 @@ function ArticleDialog({ draft, isSaving, onChange, onSubmit, onClose }: Article
         <div className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor={`${fieldId}-title`}>{t('settings.knowledgebase.articleTitle')}</Label>
-            <Input id={`${fieldId}-title`} value={draft.title} onChange={(event) => onChange({ ...draft, title: event.target.value })} />
+            <Input id={`${fieldId}-title`} value={draft.title} onChange={(event) => {
+              const title = event.target.value;
+              onChange((current) => ({ ...current, title }));
+            }} />
           </div>
           <div className="space-y-2">
             <span className="text-sm font-medium">{t('settings.knowledgebase.articleContent')}</span>
-            <MarkdownEditor value={draft.content} onChange={(content) => onChange({ ...draft, content })} />
+            <MarkdownEditor
+              value={draft.content}
+              uploadType="article"
+              onChange={(content) => { onChange((current) => ({ ...current, content })); }}
+            />
           </div>
           <div className="flex items-center gap-3">
-            <Switch id={`${fieldId}-visible`} checked={draft.isVisible} onCheckedChange={(isVisible) => onChange({ ...draft, isVisible })} />
+            <Switch id={`${fieldId}-visible`} checked={draft.isVisible} onCheckedChange={(isVisible) => { onChange((current) => ({ ...current, isVisible })); }} />
             <Label htmlFor={`${fieldId}-visible`}>{t('settings.knowledgebase.visibleToUsers')}</Label>
           </div>
         </div>
@@ -241,7 +248,8 @@ export default function KnowledgebaseSettings() {
   const [loadingArticleId, setLoadingArticleId] = useState<string | null>(null);
   const confirmation = useConfirmation();
 
-  const { data: categories, isLoading: isLoadingCategories } = useKnowledgebaseCategories();
+  const categoriesLoad = useKnowledgebaseCategories();
+  const categories = categoriesLoad.data;
 
   const createCategoryMutation = useCreateKnowledgebaseCategory();
   const updateCategoryMutation = useUpdateKnowledgebaseCategory();
@@ -257,15 +265,18 @@ export default function KnowledgebaseSettings() {
   const saveCategory = (draft: CategoryDraft) => {
     const name = draft.name.trim();
     if (name === '') return;
-    const fields = { name, ...optionalField('description', draft.description.trim() || undefined) };
+    const description = draft.description.trim();
     const callbacks = (failureKey: string) => ({
       onSuccess: () => { setCategoryDraft(null); },
       onError: (error: unknown) => { toastFailure(error, failureKey); },
     });
     if (draft.id === null) {
-      createCategoryMutation.mutate(fields, callbacks('settings.knowledgebase.categoryCreateFailed'));
+      createCategoryMutation.mutate(
+        { name, ...optionalField('description', description || undefined) },
+        callbacks('settings.knowledgebase.categoryCreateFailed'),
+      );
     } else {
-      updateCategoryMutation.mutate({ id: draft.id, ...fields }, callbacks('settings.knowledgebase.categoryUpdateFailed'));
+      updateCategoryMutation.mutate({ id: draft.id, name, description }, callbacks('settings.knowledgebase.categoryUpdateFailed'));
     }
   };
 
@@ -328,7 +339,9 @@ export default function KnowledgebaseSettings() {
     });
   };
 
-  if (isLoadingCategories) return <SettingsLoading />;
+  if (categories === undefined) {
+    return <SettingsLoadPlaceholder loads={[categoriesLoad]} failureMessage={t('settings.knowledgebase.loadFailed')} />;
+  }
 
   return (
     <SettingsDndProvider>
@@ -377,7 +390,7 @@ export default function KnowledgebaseSettings() {
         <ArticleDialog
           draft={articleDraft}
           isSaving={createArticleMutation.isPending || updateArticleMutation.isPending}
-          onChange={setArticleDraft}
+          onChange={(update) => { setArticleDraft((current) => (current === null ? null : update(current))); }}
           onSubmit={() => { saveArticle(articleDraft); }}
           onClose={() => { setArticleDraft(null); }}
         />

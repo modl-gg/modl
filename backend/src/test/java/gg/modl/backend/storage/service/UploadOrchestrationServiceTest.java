@@ -3,7 +3,6 @@ package gg.modl.backend.storage.service;
 import org.mockito.ArgumentCaptor;
 import gg.modl.backend.storage.PublicUpload;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -13,17 +12,25 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import gg.modl.backend.infrastructure.exception.ResourceNotFoundException;
+import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.storage.ObjectStorage;
 import gg.modl.backend.storage.StorageLimitExceededException;
 import gg.modl.backend.storage.StorageLimitPolicy;
+import gg.modl.backend.storage.StorageType;
 import gg.modl.backend.storage.StoredObject;
+import gg.modl.backend.storage.StoredObjectRoute;
 import gg.modl.backend.storage.TemporaryUploadLimitExceededException;
 import gg.modl.backend.storage.UploadTarget;
+import gg.modl.backend.storage.backend.SwitchableStorageFixtures;
+import gg.modl.backend.storage.dto.response.PresignUploadResponse;
+import gg.modl.backend.storage.dto.response.UploadResponse;
 import gg.modl.backend.storage.local.LocalObjectStorage;
 import gg.modl.backend.storage.local.UploadSigner;
 import gg.modl.backend.support.TestServers;
@@ -36,6 +43,7 @@ import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.function.Executable;
 import org.junit.jupiter.api.io.TempDir;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -72,14 +80,13 @@ class UploadOrchestrationServiceTest {
         allowMetadata("evidence");
         stubPresign();
 
-        UploadOrchestrationService.PresignOutcome outcome = uploadOrchestrationService.presign(server, request());
+        PresignUploadResponse upload = uploadOrchestrationService.presign(server, request());
 
-        assertEquals(UploadOrchestrationService.PresignStatus.SUCCESS, outcome.status());
-        assertEquals("/v1/storage/objects/x?sig=1", outcome.upload().presignedUrl());
-        assertEquals("PUT", outcome.upload().method());
-        assertEquals(EXPIRES_AT, outcome.upload().expiresAt());
-        assertTrue(outcome.upload().key().startsWith("modl_instance/evidence/PUN-1/"));
-        verify(storageLimitPolicy).reserve(outcome.upload().key(), 42L, EXPIRES_AT);
+        assertEquals("/v1/storage/objects/x?sig=1", upload.presignedUrl());
+        assertEquals("PUT", upload.method());
+        assertEquals(EXPIRES_AT, upload.expiresAt());
+        assertTrue(upload.key().startsWith("modl_instance/evidence/PUN-1/"));
+        verify(storageLimitPolicy).reserve(upload.key(), 42L, EXPIRES_AT);
     }
 
     @Test
@@ -87,9 +94,10 @@ class UploadOrchestrationServiceTest {
         when(validationService.rejectionOf("file.png", "image/png", 42L, "evidence"))
             .thenReturn(Optional.of("File type not allowed"));
 
-        UploadOrchestrationService.PresignOutcome outcome = uploadOrchestrationService.presign(server, request());
+        ValidationException refused = assertThrows(ValidationException.class,
+            () -> uploadOrchestrationService.presign(server, request()));
 
-        assertEquals(UploadOrchestrationService.PresignStatus.VALIDATION_FAILED, outcome.status());
+        assertEquals(UploadOrchestrationService.UPLOAD_INVALID_CODE, refused.getMachineCode());
         verify(objectStorage, never()).presignUpload(anyString(), anyString(), anyLong());
     }
 
@@ -98,11 +106,11 @@ class UploadOrchestrationServiceTest {
         allowMetadata("evidence");
         doThrow(new StorageLimitExceededException("full")).when(storageLimitPolicy).reserve(anyString(), eq(42L), eq(EXPIRES_AT));
 
-        UploadOrchestrationService.PresignOutcome outcome = uploadOrchestrationService.presign(server, request());
+        StorageLimitExceededException refused = assertThrows(StorageLimitExceededException.class,
+            () -> uploadOrchestrationService.presign(server, request()));
 
-        assertEquals(UploadOrchestrationService.PresignStatus.STORAGE_FULL, outcome.status());
-        assertEquals("full", outcome.message());
-        assertNull(outcome.upload());
+        assertEquals("full", refused.getMessage());
+        assertEquals(StorageLimitExceededException.CODE, refused.getMachineCode());
         verify(objectStorage, never()).presignUpload(anyString(), anyString(), anyLong());
     }
 
@@ -124,11 +132,12 @@ class UploadOrchestrationServiceTest {
         doThrow(new TemporaryUploadLimitExceededException()).when(storageLimitPolicy)
             .reservePublic(anyString(), eq(42L), eq(EXPIRES_AT), any(PublicUpload.class));
 
-        UploadOrchestrationService.PresignOutcome outcome = uploadOrchestrationService.presign(server,
-            new UploadOrchestrationService.UploadPresignRequest("ticket", "file.png", "image/png", 42L, "SUPPORT-1", "203.0.113.7"));
+        TemporaryUploadLimitExceededException refused = assertThrows(TemporaryUploadLimitExceededException.class,
+            () -> uploadOrchestrationService.presign(server,
+                new UploadOrchestrationService.UploadPresignRequest("ticket", "file.png", "image/png", 42L, "SUPPORT-1", "203.0.113.7")));
 
-        assertEquals(UploadOrchestrationService.PresignStatus.TEMP_LIMIT_EXCEEDED, outcome.status());
-        assertNull(outcome.upload());
+        assertEquals(TemporaryUploadLimitExceededException.CODE, refused.getMachineCode());
+        verify(objectStorage, never()).presignUpload(anyString(), anyString(), anyLong());
         verify(storageLimitPolicy, never()).reserve(anyString(), anyLong(), any());
         ArgumentCaptor<PublicUpload> upload = ArgumentCaptor.forClass(PublicUpload.class);
         verify(storageLimitPolicy).reservePublic(anyString(), eq(42L), eq(EXPIRES_AT), upload.capture());
@@ -142,21 +151,29 @@ class UploadOrchestrationServiceTest {
         when(storageMetadataService.confirmUpload(server, KEY, 42L, "image/png")).thenReturn(UploadConfirmation.RECORDED);
         when(objectStorage.publicUrl(KEY)).thenReturn("/v1/storage/objects/" + KEY);
 
-        UploadOrchestrationService.ConfirmOutcome outcome = uploadOrchestrationService.confirm(server, KEY);
+        UploadResponse upload = uploadOrchestrationService.confirm(server, KEY);
 
-        assertEquals(UploadOrchestrationService.ConfirmStatus.SUCCESS, outcome.status());
-        assertEquals("/v1/storage/objects/" + KEY, outcome.upload().url());
-        assertEquals(42L, outcome.upload().size());
-        assertEquals("file.png", outcome.upload().fileName());
+        assertEquals("/v1/storage/objects/" + KEY, upload.url());
+        assertEquals(42L, upload.size());
+        assertEquals("file.png", upload.fileName());
+    }
+
+    @Test
+    void confirmLinksAnObjectInABucketThroughTheStorageRoute() {
+        ObjectStorage bucket = mock(ObjectStorage.class);
+        when(bucket.stat(KEY)).thenReturn(Optional.of(new StoredObject(KEY, 42L, "image/png", Instant.now())));
+        when(storageMetadataService.confirmUpload(server, KEY, 42L, "image/png")).thenReturn(UploadConfirmation.RECORDED);
+        UploadOrchestrationService service = new UploadOrchestrationService(validationService,
+            SwitchableStorageFixtures.stable(StorageType.S3, bucket), storageMetadataService, storageLimitPolicy);
+
+        assertEquals(StoredObjectRoute.of(KEY), service.confirm(server, KEY).url());
     }
 
     @Test
     void confirmReturnsUploadNotFoundWhenObjectMissing() {
         when(objectStorage.stat(KEY)).thenReturn(Optional.empty());
 
-        UploadOrchestrationService.ConfirmOutcome outcome = uploadOrchestrationService.confirm(server, KEY);
-
-        assertEquals(UploadOrchestrationService.ConfirmStatus.UPLOAD_NOT_FOUND, outcome.status());
+        assertUploadNotFound(() -> uploadOrchestrationService.confirm(server, KEY));
         verify(storageMetadataService, never()).confirmUpload(any(), anyString(), anyLong(), anyString());
     }
 
@@ -165,9 +182,7 @@ class UploadOrchestrationServiceTest {
         when(objectStorage.stat(KEY)).thenReturn(Optional.of(new StoredObject(KEY, 42L, "image/png", Instant.now())));
         when(storageMetadataService.confirmUpload(server, KEY, 42L, "image/png")).thenReturn(UploadConfirmation.EXPIRED);
 
-        UploadOrchestrationService.ConfirmOutcome outcome = uploadOrchestrationService.confirm(server, KEY);
-
-        assertEquals(UploadOrchestrationService.ConfirmStatus.UPLOAD_NOT_FOUND, outcome.status());
+        assertUploadNotFound(() -> uploadOrchestrationService.confirm(server, KEY));
         verify(objectStorage, never()).delete(anyString());
         verify(objectStorage, never()).deleteAll(anyCollection());
     }
@@ -180,11 +195,14 @@ class UploadOrchestrationServiceTest {
         UploadOrchestrationService service =
             new UploadOrchestrationService(validationService, localStorage, storageMetadataService, storageLimitPolicy);
 
-        UploadOrchestrationService.ConfirmOutcome outcome = service.confirm(server, "modl_instance/tickets/new/shot.png");
-
-        assertEquals(UploadOrchestrationService.ConfirmStatus.UPLOAD_NOT_FOUND, outcome.status());
+        assertUploadNotFound(() -> service.confirm(server, "modl_instance/tickets/new/shot.png"));
         assertTrue(localStorage.exists(recorded));
         verify(storageMetadataService, never()).confirmUpload(any(), anyString(), anyLong(), anyString());
+    }
+
+    private static void assertUploadNotFound(Executable confirmation) {
+        ResourceNotFoundException refused = assertThrows(ResourceNotFoundException.class, confirmation);
+        assertEquals(UploadOrchestrationService.UPLOAD_NOT_FOUND_CODE, refused.getMachineCode());
     }
 
     private void allowMetadata(String uploadType) {

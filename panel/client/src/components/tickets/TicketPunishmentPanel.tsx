@@ -2,8 +2,12 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { PunishmentType } from '@proto/modl/v1/settings_pb.ts';
 import PlayerPunishment, { type PlayerPunishmentData } from '@/components/ui/player-punishment';
+import { usePlayer } from '@/hooks/data/players';
 import { usePunishmentTypeCatalog } from '@/hooks/use-punishment-type-catalog';
+import { hasPunishmentTypes } from '@/lib/punishment-categories';
 import { usePunishmentSubmission } from '@/hooks/use-punishment-submission';
+import { PERMISSIONS, usePermissions } from '@/hooks/use-permissions';
+import type { TicketReply } from './use-ticket-reply';
 
 const INITIAL_PUNISHMENT_FORM: PlayerPunishmentData = {
   selectedPunishmentCategory: undefined,
@@ -17,10 +21,8 @@ const INITIAL_PUNISHMENT_FORM: PlayerPunishmentData = {
   altBlocking: false,
   statWiping: false,
   silentPunishment: false,
-  kickSameIP: false,
   attachReports: [],
   banToLink: '',
-  banLinkedAccounts: false,
 };
 
 interface TicketPunishmentPanelProps {
@@ -28,24 +30,43 @@ interface TicketPunishmentPanelProps {
   playerUuid: string;
   playerName: string;
   punishmentTypes: readonly PunishmentType[];
+  sendWithPunishment: TicketReply['sendWithPunishment'];
 }
 
-export function TicketPunishmentPanel({ ticketId, playerUuid, playerName, punishmentTypes }: TicketPunishmentPanelProps) {
+export function TicketPunishmentPanel({
+  ticketId,
+  playerUuid,
+  playerName,
+  punishmentTypes,
+  sendWithPunishment,
+}: TicketPunishmentPanelProps) {
   const { t } = useTranslation();
+  const { canAttachTicketsToNewPunishment, hasPermission } = usePermissions();
   const [form, setForm] = useState<PlayerPunishmentData>(INITIAL_PUNISHMENT_FORM);
   const catalog = usePunishmentTypeCatalog(punishmentTypes);
-  const submit = usePunishmentSubmission({
+  const { data: player } = usePlayer(playerUuid);
+  const preparePunishment = usePunishmentSubmission({
     playerUuid,
     punishmentTypes: catalog.punishmentTypes,
     ticketIds: [ticketId],
   });
+  const closesReportWithReply = canAttachTicketsToNewPunishment && hasPermission(PERMISSIONS.TICKET_REPLY_ALL);
 
   const apply = async (data: PlayerPunishmentData): Promise<void> => {
     if (!playerUuid) {
       throw new Error(t('ticket.punishment.noPlayerUuid', { player: playerName }));
     }
-    await submit(data);
+    const punishment = preparePunishment(data);
+    if (!closesReportWithReply) {
+      await punishment();
+      return;
+    }
+    await sendWithPunishment(async (reply) => {
+      await punishment(reply === undefined ? undefined : { ticketId, reply });
+    });
   };
+
+  if (!hasPunishmentTypes(catalog.permittedTypesByCategory)) return null;
 
   return (
     <div className="mb-4">
@@ -59,7 +80,7 @@ export function TicketPunishmentPanel({ ticketId, playerUuid, playerName, punish
       <PlayerPunishment
         playerId={playerUuid}
         playerName={playerName}
-        playerStatus="Offline"
+        isOnline={player?.presence.isOnline === true}
         data={form}
         onChange={setForm}
         onApply={apply}

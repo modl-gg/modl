@@ -24,6 +24,7 @@ import gg.modl.proto.modl.v1.RealtimeCloseCode;
 import gg.modl.proto.modl.v1.ReconnectAction;
 import gg.modl.proto.modl.v1.ReconnectReason;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import java.time.Clock;
 import java.util.concurrent.ConcurrentHashMap;
 import org.junit.jupiter.api.Test;
 import org.springframework.web.socket.BinaryMessage;
@@ -36,15 +37,15 @@ class RealtimeDeployDrainManagerTest {
     void deployDrainSendsReconnectAdviceAndClosesWithTheDeployDrainCode() throws Exception {
         RealtimeProperties properties = new RealtimeProperties();
         properties.setDeployDrainRetryAfterMs(7000);
-        RealtimeConnectionRegistry registry = new RealtimeConnectionRegistry(properties);
-        RealtimeMessageRateLimiter rateLimiter = new RealtimeMessageRateLimiter(properties);
+        RealtimeConnectionRegistry registry = new RealtimeConnectionRegistry(properties, Clock.systemUTC());
+        RealtimeMessageRateLimiter rateLimiter = new RealtimeMessageRateLimiter(properties, Clock.systemUTC());
         SimpleMeterRegistry meterRegistry = new SimpleMeterRegistry();
         RealtimeMetrics metrics = new RealtimeMetrics(meterRegistry);
-        RealtimeConnectionCleanup cleanup = new RealtimeConnectionCleanup(registry, rateLimiter, new PluginInboundBudget(), metrics, event -> { });
+        RealtimeConnectionCleanup cleanup = new RealtimeConnectionCleanup(registry, rateLimiter, new PluginInboundBudget(Clock.systemUTC()), metrics, event -> { });
         RealtimeDeployDrainManager manager = new RealtimeDeployDrainManager(
             registry,
             cleanup,
-            new RealtimeCodec(properties),
+            new RealtimeCodec(properties, Clock.systemUTC()),
             new RealtimeSessionOperations(registry, cleanup, metrics, new RealtimeOutboundExecutor(Runnable::run))
         );
         WebSocketSession session = session("deploy-drain", true);
@@ -73,14 +74,14 @@ class RealtimeDeployDrainManagerTest {
     @Test
     void deployDrainCleansUpWhenCloseThrowsAfterSessionCloses() throws Exception {
         RealtimeProperties properties = new RealtimeProperties();
-        RealtimeConnectionRegistry registry = new RealtimeConnectionRegistry(properties);
-        RealtimeMessageRateLimiter rateLimiter = new RealtimeMessageRateLimiter(properties);
+        RealtimeConnectionRegistry registry = new RealtimeConnectionRegistry(properties, Clock.systemUTC());
+        RealtimeMessageRateLimiter rateLimiter = new RealtimeMessageRateLimiter(properties, Clock.systemUTC());
         RealtimeMetrics metrics = new RealtimeMetrics(new SimpleMeterRegistry());
-        RealtimeConnectionCleanup cleanup = new RealtimeConnectionCleanup(registry, rateLimiter, new PluginInboundBudget(), metrics, event -> { });
+        RealtimeConnectionCleanup cleanup = new RealtimeConnectionCleanup(registry, rateLimiter, new PluginInboundBudget(Clock.systemUTC()), metrics, event -> { });
         RealtimeDeployDrainManager manager = new RealtimeDeployDrainManager(
             registry,
             cleanup,
-            new RealtimeCodec(properties),
+            new RealtimeCodec(properties, Clock.systemUTC()),
             new RealtimeSessionOperations(registry, cleanup, metrics, new RealtimeOutboundExecutor(Runnable::run))
         );
         WebSocketSession session = session("deploy-drain-close-throws", true);
@@ -99,15 +100,15 @@ class RealtimeDeployDrainManagerTest {
     @Test
     void deployDrainCleansUpClosedSessionsWithoutSendingAdvice() throws Exception {
         RealtimeProperties properties = new RealtimeProperties();
-        RealtimeConnectionRegistry registry = new RealtimeConnectionRegistry(properties);
-        RealtimeMessageRateLimiter rateLimiter = new RealtimeMessageRateLimiter(properties);
+        RealtimeConnectionRegistry registry = new RealtimeConnectionRegistry(properties, Clock.systemUTC());
+        RealtimeMessageRateLimiter rateLimiter = new RealtimeMessageRateLimiter(properties, Clock.systemUTC());
         SimpleMeterRegistry meterRegistry = new SimpleMeterRegistry();
         RealtimeMetrics metrics = new RealtimeMetrics(meterRegistry);
-        RealtimeConnectionCleanup cleanup = new RealtimeConnectionCleanup(registry, rateLimiter, new PluginInboundBudget(), metrics, event -> { });
+        RealtimeConnectionCleanup cleanup = new RealtimeConnectionCleanup(registry, rateLimiter, new PluginInboundBudget(Clock.systemUTC()), metrics, event -> { });
         RealtimeDeployDrainManager manager = new RealtimeDeployDrainManager(
             registry,
             cleanup,
-            new RealtimeCodec(properties),
+            new RealtimeCodec(properties, Clock.systemUTC()),
             new RealtimeSessionOperations(registry, cleanup, metrics, new RealtimeOutboundExecutor(Runnable::run))
         );
         WebSocketSession session = session("closed", false);

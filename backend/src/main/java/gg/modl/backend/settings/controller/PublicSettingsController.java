@@ -1,5 +1,6 @@
 package gg.modl.backend.settings.controller;
 
+import gg.modl.backend.auth.WebAuthnService;
 import gg.modl.backend.auth.controller.SignInProtoMapper;
 import gg.modl.backend.auth.settings.SignInSettingsService;
 import gg.modl.backend.email.EmailCapability;
@@ -30,6 +31,7 @@ public class PublicSettingsController {
     private final SignInSettingsService signInSettings;
     private final PublicThemeService themes;
     private final CustomCssService stylesheets;
+    private final WebAuthnService passkeys;
 
     @GetMapping
     public PublicSettingsResponse getPublicSettings(HttpServletRequest request) {
@@ -48,6 +50,7 @@ public class PublicSettingsController {
             .setSignInMethod(SignInProtoMapper.toProto(signInSettings.current().method()))
             .setTheme(PublicThemeProtoMapper.toProto(themes.current()))
             .setCustomCssRevision(stylesheets.published().revision())
+            .setPasskeyRpId(passkeys.relyingPartyId().orElse(""))
             .build();
     }
 }

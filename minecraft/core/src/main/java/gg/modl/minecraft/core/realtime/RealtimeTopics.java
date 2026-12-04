@@ -16,8 +16,7 @@ public final class RealtimeTopics {
         Topic.TOPIC_MINECRAFT_STAFF_NOTIFICATIONS,
         Topic.TOPIC_MINECRAFT_PUNISHMENTS,
         Topic.TOPIC_MINECRAFT_PLAYER_NOTIFICATIONS,
-        Topic.TOPIC_MINECRAFT_STAFF_2FA,
-        Topic.TOPIC_MINECRAFT_STAT_WIPES));
+        Topic.TOPIC_MINECRAFT_STAFF_2FA));
     private static final Set<Topic> CORE_NETWORK_TOPICS = Collections.unmodifiableSet(EnumSet.of(
         Topic.TOPIC_NETWORK_MEMBER_ACTIONS,
         Topic.TOPIC_NETWORK_REPLAY_CAPTURE,

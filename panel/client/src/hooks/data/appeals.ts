@@ -1,8 +1,7 @@
-import { useQuery, useMutation } from '@tanstack/react-query';
+import { useMutation } from '@tanstack/react-query';
 import { fromJson, toJson, type JsonObject, type JsonValue } from '@bufbuild/protobuf';
-import { z } from 'zod';
-import { queryClient } from '../../lib/queryClient';
-import { ProtoHttpError, protoFetch, protoFetchOrNull, protoSend } from '@/lib/proto-fetch';
+import { z } from '@/lib/zod';
+import { ProtoHttpError, protoFetchOrNull, protoSend } from '@/lib/proto-fetch';
 import { apiErrorCode } from '@/lib/http-error';
 import { parseAppealFormSettings } from '@/lib/appeal-form';
 import type { AppealFormSettings } from '@/types/forms';
@@ -11,13 +10,12 @@ import { definedJsonFields, tsToIso } from '@/lib/proto-ui';
 import {
   AddAppealReplyRequestSchema,
   AddPublicAppealReplyResponseSchema,
-  AppealTicketsResponseSchema,
   CreateAppealRequestSchema,
   CreatePublicAppealResponseSchema,
   PublicAppealResponseSchema,
   type PublicAppealResponse,
 } from '@proto/modl/v1/appeal_pb.ts';
-import type { TicketReply, TicketResponse } from '@proto/modl/v1/ticket_pb.ts';
+import type { TicketReply } from '@proto/modl/v1/ticket_pb.ts';
 import {
   fetchPublicRecord,
   postPublicRecord,
@@ -51,14 +49,11 @@ export interface PublicAppeal {
   appealWorkflowStatus: string;
   locked: boolean;
   created: string | null;
-  punishmentId: string;
   messages: PublicAppealReply[];
 }
 
 export interface PublicAppealReplyInput {
-  name: string;
   content: string;
-  staff: boolean;
   attachments: JsonObject[];
 }
 
@@ -84,10 +79,6 @@ function mapPublicAppealReply(reply: TicketReply): PublicAppealReply {
   };
 }
 
-function textOf(value: JsonValue | undefined): string {
-  return typeof value === 'string' ? value : '';
-}
-
 function mapPublicAppeal(appeal: PublicAppealResponse): PublicAppeal {
   return {
     id: appeal.id,
@@ -95,7 +86,6 @@ function mapPublicAppeal(appeal: PublicAppealResponse): PublicAppeal {
     appealWorkflowStatus: appeal.appealWorkflowStatus,
     locked: appeal.locked,
     created: tsToIso(appeal.created),
-    punishmentId: textOf(appeal.data?.['punishmentId']),
     messages: appeal.messages.map(mapPublicAppealReply),
   };
 }
@@ -141,6 +131,7 @@ export interface PublicPunishmentAppealInfo {
 
 export type PunishmentAppealLookup =
   | { kind: 'found'; info: PublicPunishmentAppealInfo }
+  | { kind: 'notFound' }
   | { kind: 'notStarted' };
 
 function epochMillisToDate(millis: bigint | undefined): Date | null {
@@ -162,56 +153,27 @@ function mapPunishmentAppealInfo(info: PublicPunishmentAppealInfoResponse): Publ
 }
 
 const PUNISHMENT_NOT_STARTED_CODE = 'PUNISHMENT_NOT_STARTED';
+const PUNISHMENT_NOT_ACTIVE_CODE = 'PUNISHMENT_NOT_ACTIVE';
 
 function isPunishmentNotStartedError(error: unknown): boolean {
   return error instanceof ProtoHttpError && apiErrorCode(error) === PUNISHMENT_NOT_STARTED_CODE;
 }
 
+export function isPunishmentNotActiveError(error: unknown): boolean {
+  return apiErrorCode(error) === PUNISHMENT_NOT_ACTIVE_CODE;
+}
+
 export async function fetchPunishmentAppealInfo(punishmentId: string): Promise<PunishmentAppealLookup> {
   try {
-    const info = await protoFetch(
+    const info = await protoFetchOrNull(
       PublicPunishmentAppealInfoResponseSchema,
       `/v1/public/punishment/${encodeURIComponent(punishmentId)}/appeal-info`,
     );
-    return { kind: 'found', info: mapPunishmentAppealInfo(info) };
+    return info === null ? { kind: 'notFound' } : { kind: 'found', info: mapPunishmentAppealInfo(info) };
   } catch (error) {
     if (isPunishmentNotStartedError(error)) return { kind: 'notStarted' };
     throw error;
   }
-}
-
-function mapAppealTicket(ticket: TicketResponse) {
-  return {
-    ...ticket,
-    _id: ticket.id,
-    date: Number(ticket.date),
-    messages: ticket.messages.map((reply) => ({ ...reply, created: Number(reply.created) })),
-    notes: ticket.notes.map((note) => ({ ...note, date: Number(note.date) })),
-  };
-}
-
-export function useAppeals() {
-  return useQuery({
-    queryKey: ['/v1/panel/appeals'],
-    queryFn: async () => {
-      const response = await protoFetch(AppealTicketsResponseSchema, '/v1/panel/appeals');
-      return response.tickets.map(mapAppealTicket);
-    }
-  });
-}
-
-export function useAppealsByPunishment(punishmentId: string) {
-  return useQuery({
-    queryKey: ['/v1/panel/appeals/punishment', punishmentId],
-    queryFn: async () => {
-      const response = await protoFetchOrNull(
-        AppealTicketsResponseSchema,
-        `/v1/panel/appeals/punishment/${punishmentId}`,
-      );
-      return response ? response.tickets.map(mapAppealTicket) : [];
-    },
-    enabled: !!punishmentId
-  });
 }
 
 interface CreateAppealInput {
@@ -219,8 +181,6 @@ interface CreateAppealInput {
   playerUuid: JsonValue;
   email: string;
   attachments?: JsonValue;
-  reason?: JsonValue | undefined;
-  evidence?: JsonValue | undefined;
   additionalData?: JsonValue;
   fieldLabels?: JsonValue;
 }
@@ -234,8 +194,6 @@ export function useCreateAppeal() {
         attachments: appealData.attachments ?? [],
         ...definedJsonFields({
           email: appealData.email || undefined,
-          reason: appealData.reason,
-          evidence: appealData.evidence,
           additionalData: appealData.additionalData,
           fieldLabels: appealData.fieldLabels,
         }),
@@ -249,9 +207,6 @@ export function useCreateAppeal() {
         CreatePublicAppealResponseSchema,
       );
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['/v1/panel/appeals'] });
-    }
   });
 }
 

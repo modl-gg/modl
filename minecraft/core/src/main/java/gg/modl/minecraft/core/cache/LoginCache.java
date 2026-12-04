@@ -34,12 +34,6 @@ public class LoginCache {
         Scheduling.atFixedRate(cleanupExecutor, this::cleanup, 30, 30, TimeUnit.SECONDS, LOGGER);
     }
 
-    public @Nullable CachedLoginResult getCachedLoginResult(UUID playerUuid) {
-        CachedLoginResult cached = loginResultCache.get(playerUuid);
-        if (cached != null && !cached.isExpired()) return cached;
-        return null;
-    }
-
     public void cacheLoginResult(UUID playerUuid, PlayerLoginResponse response, @Nullable String skinHash) {
         if (response != null && response.hasActiveBan()) {
             loginResultCache.remove(playerUuid);
@@ -48,8 +42,9 @@ public class LoginCache {
         loginResultCache.put(playerUuid, new CachedLoginResult(response, skinHash, Instant.now()));
     }
 
-    public void invalidateLoginResult(UUID playerUuid) {
-        loginResultCache.remove(playerUuid);
+    public @Nullable CachedLoginResult takeLoginResult(UUID playerUuid) {
+        CachedLoginResult cached = loginResultCache.remove(playerUuid);
+        return cached != null && !cached.isExpired() ? cached : null;
     }
 
     public void storePreLoginOutcome(UUID playerUuid, PreLoginOutcome outcome) {

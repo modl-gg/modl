@@ -18,7 +18,8 @@ public class TicketFormSettingsService {
 
     public TicketFormSettingsService(SettingsDocumentService settingsDocumentService) {
         this.support = VersionedSettingsSupport.of(
-            settingsDocumentService, SettingsType.TICKET_FORMS, this::mapToTicketFormSettings);
+            settingsDocumentService, SettingsType.TICKET_FORMS, this::mapToTicketFormSettings,
+            data -> codec().decodeForWrite(data));
     }
 
     public VersionedSettings<TicketFormSettings> patchTicketFormSettings(
@@ -28,7 +29,15 @@ public class TicketFormSettingsService {
     ) {
         TicketFormSettings merged = newSettings != null ? newSettings : getDefaultTicketFormSettings();
         ensureFormDefaults(merged);
+        TicketFormRules.require(forms(merged));
         return support.save(server, expectedVersion, codec().encode(merged));
+    }
+
+    private static List<TicketFormSettings.TicketForm> forms(TicketFormSettings settings) {
+        return List.of(
+            settings.getBug(), settings.getSupport(), settings.getApplication(),
+            settings.getPlayer(), settings.getChat()
+        );
     }
 
     public TicketFormSettings.@Nullable TicketForm getFormByType(Server server, String formType) {
@@ -79,10 +88,7 @@ public class TicketFormSettingsService {
             settings.setChat(emptyForm());
         }
 
-        for (TicketFormSettings.TicketForm form : List.of(
-            settings.getBug(), settings.getSupport(), settings.getApplication(),
-            settings.getPlayer(), settings.getChat()
-        )) {
+        for (TicketFormSettings.TicketForm form : forms(settings)) {
             sanitizeForm(form);
         }
     }

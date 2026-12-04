@@ -27,7 +27,6 @@ export function modlConfigPatches(serverName: string, updateChecks: boolean): Ya
     "realtime.enabled": true,
     "panel_login.allow_offline_mode": true,
     "update_checker.enabled": updateChecks,
-    "ip-lookup.enabled": false,
   };
 }
 

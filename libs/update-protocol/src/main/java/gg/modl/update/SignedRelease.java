@@ -2,10 +2,13 @@ package gg.modl.update;
 
 import gg.modl.update.ReleaseVerificationException.Reason;
 import java.io.IOException;
-import java.security.GeneralSecurityException;
+import java.security.InvalidKeyException;
 import java.security.KeyFactory;
+import java.security.NoSuchAlgorithmException;
 import java.security.PublicKey;
 import java.security.Signature;
+import java.security.SignatureException;
+import java.security.spec.InvalidKeySpecException;
 import java.security.spec.X509EncodedKeySpec;
 import java.util.Base64;
 import java.util.Map;
@@ -18,6 +21,7 @@ public final class SignedRelease {
 
     private static final String ALGORITHM = "Ed25519";
     private static final int SIGNATURE_BYTES = 64;
+    private static final String SIGNATURE_NOT_VALID = "The release signature is not valid";
     private static final Pattern KEY_ID = Pattern.compile("[0-9a-f]{" + ReleaseKeys.KEY_ID_LENGTH + "}");
 
     private final byte[] envelope;
@@ -90,12 +94,16 @@ public final class SignedRelease {
             verifier.initVerify(key);
             verifier.update(payload);
             valid = verifier.verify(signature);
-        } catch (GeneralSecurityException e) {
+        } catch (NoSuchAlgorithmException e) {
             throw new ReleaseVerificationException(Reason.INVALID_SIGNATURE,
                 "The release signature could not be checked (Ed25519 needs Java 15 or newer)", e);
+        } catch (InvalidKeySpecException | InvalidKeyException e) {
+            throw new ReleaseVerificationException(Reason.INVALID_SIGNATURE, "The release key is not an Ed25519 public key", e);
+        } catch (SignatureException e) {
+            throw new ReleaseVerificationException(Reason.INVALID_SIGNATURE, SIGNATURE_NOT_VALID, e);
         }
         if (!valid) {
-            throw new ReleaseVerificationException(Reason.INVALID_SIGNATURE, "The release signature is not valid");
+            throw new ReleaseVerificationException(Reason.INVALID_SIGNATURE, SIGNATURE_NOT_VALID);
         }
     }
 

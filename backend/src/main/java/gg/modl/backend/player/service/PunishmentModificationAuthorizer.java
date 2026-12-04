@@ -10,6 +10,7 @@ import gg.modl.backend.role.service.MinecraftIssuerAuthorizer;
 import gg.modl.backend.role.service.PermissionService;
 import gg.modl.backend.role.service.RoleAuthorization;
 import gg.modl.backend.server.data.Server;
+import gg.modl.backend.ticket.service.TicketChange;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
@@ -24,6 +25,7 @@ public class PunishmentModificationAuthorizer {
     private static final String NOT_PERMITTED = "You do not have permission to make this change to a punishment";
     private static final String APPEAL_NOT_PERMITTED = "You do not have permission to decide appeals";
     private static final String APPROVAL_NOT_PERMITTED = "Approving an appeal needs the permission to pardon punishments";
+    private static final String APPEAL_REPLY_NOT_PERMITTED = "You do not have permission to reply to tickets";
 
     private final RoleAuthorization roleAuthorization;
     private final PermissionService permissionService;
@@ -45,11 +47,8 @@ public class PunishmentModificationAuthorizer {
         if (decidesAppeal && !mayDecideAppeals(permissions)) {
             throw new ForbiddenException(APPEAL_NOT_PERMITTED);
         }
-    }
-
-    public void requireAppealApproval(Server server, @Nullable String staffEmail) {
-        if (!identifiedPermissions(server, staffEmail).has(PermissionService.PUNISHMENT_MODIFY_PARDON)) {
-            throw approvalNeedsPardon();
+        if (decidesAppeal && request.appealReply() != null && !permissions.has(TicketChange.REPLY.permission())) {
+            throw new ForbiddenException(APPEAL_REPLY_NOT_PERMITTED);
         }
     }
 

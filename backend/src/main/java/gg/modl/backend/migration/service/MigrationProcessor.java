@@ -1,5 +1,6 @@
 package gg.modl.backend.migration.service;
 
+import gg.modl.backend.database.UnitOfWork;
 import gg.modl.backend.migration.data.ImportEnding;
 import gg.modl.backend.migration.data.ImportedCounts;
 import gg.modl.backend.migration.validation.MigrationValidator;
@@ -7,6 +8,7 @@ import gg.modl.backend.player.data.Player;
 import gg.modl.backend.player.repository.ImportBatchResult;
 import gg.modl.backend.player.repository.ImportedAddressRetention;
 import gg.modl.backend.player.repository.PlayerImportRepository;
+import gg.modl.backend.player.service.ImportedPunishmentEnforcement;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.settings.data.PunishmentType;
 import gg.modl.backend.settings.service.PunishmentTypeIndex;
@@ -48,6 +50,8 @@ public class MigrationProcessor {
     private final MigrationRecordMapper recordMapper;
     private final PunishmentTypeService punishmentTypeService;
     private final Clock clock;
+    private final UnitOfWork unitOfWork;
+    private final ImportedPunishmentEnforcement importedEnforcement;
 
     private static final int BATCH_SIZE = 500;
     private static final long BATCH_BYTES = RecordBoundedInputStream.MAX_RECORD_BYTES;
@@ -55,7 +59,6 @@ public class MigrationProcessor {
     private static final Duration PROGRESS_UPDATE_MAX_DELAY = Duration.ofMinutes(1);
     private static final int MAX_JSON_NESTING_DEPTH = 100;
     private static final int MAX_JSON_STRING_LENGTH = 1_000_000;
-    private static final int MAX_FAILURE_MESSAGE_LENGTH = 900;
     private static final String PLAYERS_FIELD = "players";
     private static final String METADATA_FIELD = "metadata";
     private static final String PLAYER_COUNT_FIELD = "playerCount";
@@ -100,13 +103,13 @@ public class MigrationProcessor {
             failMigration(run, ImportEnding.INVALID_FILE, e.reason());
         } catch (JacksonIOException e) {
             log.error("Error reading migration file", e);
-            failMigration(run, ImportEnding.IMPORT_FAILED, boundFailureMessage("Migration failed: ", e.getMessage()));
+            failMigration(run, ImportEnding.IMPORT_FAILED, failureMessage("Migration failed: ", e.getMessage()));
         } catch (JacksonException e) {
             log.warn("The migration file is not valid JSON", e);
-            failMigration(run, ImportEnding.INVALID_FILE, boundFailureMessage("Invalid import file: ", e.getOriginalMessage()));
+            failMigration(run, ImportEnding.INVALID_FILE, failureMessage("Invalid import file: ", e.getOriginalMessage()));
         } catch (Exception e) {
             log.error("Error processing migration file", e);
-            failMigration(run, ImportEnding.IMPORT_FAILED, boundFailureMessage("Migration failed: ", e.getMessage()));
+            failMigration(run, ImportEnding.IMPORT_FAILED, failureMessage("Migration failed: ", e.getMessage()));
         } finally {
             deleteWhenEnded(jobId, filePath);
         }
@@ -159,16 +162,16 @@ public class MigrationProcessor {
             }
 
             boolean playersStreamed = false;
+            boolean metadataRead = false;
             while (parser.nextToken() != JsonToken.END_OBJECT) {
                 String field = parser.currentName();
                 parser.nextToken();
 
                 if (PLAYERS_FIELD.equals(field)) {
-                    Optional<String> headerProblem = validator.playersHeaderProblem(
-                        parser.currentToken() == JsonToken.START_ARRAY, counters.total());
-                    if (headerProblem.isPresent()) {
-                        throw new MigrationDataException(headerProblem.get());
+                    if (playersStreamed) {
+                        throw new MigrationDataException(validator.duplicateFieldProblem(PLAYERS_FIELD));
                     }
+                    refuseProblem(validator.playersFieldProblem(parser.currentToken() == JsonToken.START_ARRAY));
                     if (mustStop(run)) {
                         return true;
                     }
@@ -178,7 +181,13 @@ public class MigrationProcessor {
                     }
                     playersStreamed = true;
                 } else if (METADATA_FIELD.equals(field)) {
-                    counters.total(readDeclaredPlayerCount(parser));
+                    if (metadataRead) {
+                        throw new MigrationDataException(validator.duplicateFieldProblem(METADATA_FIELD));
+                    }
+                    Integer declaredPlayerCount = readDeclaredPlayerCount(parser);
+                    refuseProblem(validator.declaredCountProblem(declaredPlayerCount));
+                    counters.total(declaredPlayerCount);
+                    metadataRead = true;
                 } else {
                     parser.skipChildren();
                 }
@@ -189,6 +198,12 @@ public class MigrationProcessor {
             }
 
             return false;
+        }
+    }
+
+    private static void refuseProblem(Optional<String> problem) {
+        if (problem.isPresent()) {
+            throw new MigrationDataException(problem.get());
         }
     }
 
@@ -285,9 +300,8 @@ public class MigrationProcessor {
         return playerCount;
     }
 
-    private static String boundFailureMessage(String prefix, @Nullable String detail) {
-        return MigrationMessages.truncate(prefix + (detail == null ? "unknown error" : detail),
-            MAX_FAILURE_MESSAGE_LENGTH);
+    private static String failureMessage(String prefix, @Nullable String detail) {
+        return prefix + (detail == null ? "unknown error" : detail);
     }
 
     private boolean processBatch(ImportRun run, List<Map<?, ?>> batch) {
@@ -316,7 +330,7 @@ public class MigrationProcessor {
         }
 
         for (List<Player> unit : ImportUnits.byRowCount(players, ImportUnits::rowCount)) {
-            ImportBatchResult result = playerImportRepository.importBatch(unit, importedAt, run.retention());
+            ImportBatchResult result = importUnit(run, unit, importedAt);
             counters.addProcessed(result.created() + result.merged());
             counters.addSkipped(result.skipped());
             if (announceWhenDue(run)) {
@@ -324,6 +338,14 @@ public class MigrationProcessor {
             }
         }
         return false;
+    }
+
+    private ImportBatchResult importUnit(ImportRun run, List<Player> unit, Instant importedAt) {
+        return unitOfWork.write(() -> {
+            ImportBatchResult result = playerImportRepository.importBatch(unit, importedAt, run.retention());
+            importedEnforcement.enforceAfterCommit(run.server(), result.punishments());
+            return result;
+        });
     }
 
     private record ImportRun(Server server, String jobId, ImportedAddressRetention retention, ProgressCounters counters) {}
@@ -371,10 +393,6 @@ public class MigrationProcessor {
 
         private int processed() {
             return processed;
-        }
-
-        private @Nullable Integer total() {
-            return total;
         }
 
         private void total(@Nullable Integer value) {

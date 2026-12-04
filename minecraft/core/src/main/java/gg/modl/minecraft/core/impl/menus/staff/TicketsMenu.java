@@ -4,6 +4,7 @@ import gg.modl.minecraft.core.connection.PanelUrl;
 import gg.modl.minecraft.core.PluginServices;
 import dev.simplix.cirrus.item.CirrusItem;
 import dev.simplix.cirrus.item.CirrusItemType;
+import dev.simplix.cirrus.menu.DisplayedMenu;
 import dev.simplix.cirrus.model.Click;
 import dev.simplix.cirrus.player.CirrusPlayerWrapper;
 import dev.simplix.cirrus.text.CirrusChatElement;
@@ -16,7 +17,11 @@ import gg.modl.minecraft.core.impl.menus.util.BrowserLink;
 import gg.modl.minecraft.core.impl.menus.util.MenuSlots;
 import gg.modl.minecraft.core.impl.menus.util.ReportRenderUtil;
 import gg.modl.minecraft.core.impl.menus.util.MenuAsync;
+import gg.modl.minecraft.core.impl.menus.util.StaffTabItems.StaffTab;
+import gg.modl.minecraft.core.impl.menus.util.StaffViewer;
+import gg.modl.minecraft.core.impl.menus.util.TicketStatusLabel;
 import gg.modl.minecraft.core.locale.LocaleManager;
+import gg.modl.minecraft.core.staff.action.StaffRequirements;
 import lombok.Getter;
 import org.jspecify.annotations.Nullable;
 
@@ -26,7 +31,6 @@ import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -57,7 +61,7 @@ public class TicketsMenu extends BaseStaffListMenu<TicketsMenu.Ticket> {
 
     public TicketsMenu(Platform platform, ModlHttpClient httpClient, UUID viewerUuid, String viewerName,
                        boolean isAdmin, PanelUrl panelUrl, @Nullable Consumer<CirrusPlayerWrapper> backAction) {
-        super(PluginServices.locale().getMessage("menus.titles.support_tickets"), platform, httpClient, viewerUuid, viewerName, isAdmin, panelUrl, backAction);
+        super(PluginServices.locale().getMessage("menus.titles.support_tickets"), platform, httpClient, viewerUuid, viewerName, isAdmin, panelUrl, backAction, StaffTab.TICKETS);
 
         this.dataFuture = fetchTickets();
     }
@@ -67,9 +71,6 @@ public class TicketsMenu extends BaseStaffListMenu<TicketsMenu.Ticket> {
             if (response.isSuccess() && response.getTickets() != null) {
                 tickets.clear();
                 for (TicketsResponse.Ticket ticket : response.getTickets()) {
-                    if ("Unfinished".equalsIgnoreCase(ticket.getStatus())) {
-                        continue;
-                    }
                     tickets.add(new Ticket(
                             ticket.getId(),
                             ticket.getPlayerName(),
@@ -81,6 +82,11 @@ public class TicketsMenu extends BaseStaffListMenu<TicketsMenu.Ticket> {
                 }
             }
         });
+    }
+
+    @Override
+    public @Nullable DisplayedMenu display(CirrusPlayerWrapper player) {
+        return new StaffViewer(platform, viewerUuid).authorize(StaffRequirements.VIEW_TICKETS) ? super.display(player) : null;
     }
 
     public TicketsMenu withStatusFilter(String statusFilter) {
@@ -120,22 +126,17 @@ public class TicketsMenu extends BaseStaffListMenu<TicketsMenu.Ticket> {
         LocaleManager locale = PluginServices.locale();
 
         Map<String, String> vars = new HashMap<>();
+        Map<String, String> playerText = new HashMap<>();
         vars.put("id", ticket.getId());
-        vars.put("player", ticket.getPlayerName() != null ? ticket.getPlayerName() : locale.getUnknownWord());
-        vars.put("title", ticket.getTitle() != null ? ticket.getTitle() : locale.getMessage("menus.ticket_item.no_title"));
+        if (ticket.getPlayerName() != null) playerText.put("player", ticket.getPlayerName());
+        else vars.put("player", locale.getUnknownWord());
+        if (ticket.getTitle() != null) playerText.put("title", ticket.getTitle());
+        else vars.put("title", locale.getMessage("menus.ticket_item.no_title"));
         vars.put("date", MenuItems.formatDate(ticket.getCreated()));
-        vars.put("status", getStatusColor(ticket.getStatus()) + ticket.getStatus());
+        vars.put("status", TicketStatusLabel.of(locale, ticket.getStatus()));
 
-        List<String> lore = new ArrayList<>();
-        for (String line : locale.getMessageList("menus.ticket_item.lore")) {
-            String processed = line;
-            for (Map.Entry<String, String> entry : vars.entrySet()) {
-                processed = processed.replace("{" + entry.getKey() + "}", entry.getValue());
-            }
-            lore.add(processed);
-        }
-
-        String title = locale.getMessage("menus.ticket_item.title", vars);
+        List<String> lore = locale.getMessageListWithPlayerText("menus.ticket_item.lore", vars, playerText);
+        String title = locale.getMessageWithPlayerText("menus.ticket_item.title", vars, playerText);
 
         CirrusItemType itemType = ticket.isHasStaffResponse() ? CirrusItemType.WRITABLE_BOOK : CirrusItemType.BOOK;
 
@@ -144,15 +145,6 @@ public class TicketsMenu extends BaseStaffListMenu<TicketsMenu.Ticket> {
                 CirrusChatElement.ofLegacyText(title),
                 MenuItems.lore(lore)
         );
-    }
-
-    private String getStatusColor(String status) {
-        if (status == null) return MenuItems.COLOR_GRAY;
-        String lower = status.toLowerCase(Locale.ROOT);
-        if ("open".equals(lower)) return MenuItems.COLOR_RED;
-        if ("unfinished".equals(lower)) return MenuItems.COLOR_YELLOW;
-        if ("closed".equals(lower)) return MenuItems.COLOR_GREEN;
-        return MenuItems.COLOR_GRAY;
     }
 
     @Override
@@ -167,8 +159,6 @@ public class TicketsMenu extends BaseStaffListMenu<TicketsMenu.Ticket> {
         super.registerActionHandlers();
 
         registerActionHandler("filter", this::handleFilter);
-
-        registerActionHandler("openTickets", click -> {});
     }
 
     private void handleFilter(Click click) {

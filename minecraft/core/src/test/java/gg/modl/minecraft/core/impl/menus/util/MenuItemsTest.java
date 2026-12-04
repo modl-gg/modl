@@ -2,10 +2,13 @@ package gg.modl.minecraft.core.impl.menus.util;
 
 import dev.simplix.cirrus.item.CirrusItem;
 import dev.simplix.cirrus.text.CirrusChatElement;
+import gg.modl.minecraft.core.PluginServices;
 import gg.modl.minecraft.core.cache.Cache;
 import gg.modl.minecraft.core.cache.CachedProfileRegistry;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.support.TestPluginServices;
+import org.jspecify.annotations.Nullable;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -20,11 +23,17 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class MenuItemsTest {
     private LocaleManager locale;
+    private @Nullable PluginServices services;
 
     @BeforeEach
     void installServices() {
         locale = new LocaleManager();
-        TestPluginServices.install(new Cache(new CachedProfileRegistry()), locale);
+        services = TestPluginServices.install(new Cache(new CachedProfileRegistry()), locale);
+    }
+
+    @AfterEach
+    void uninstallServices() {
+        if (services != null) PluginServices.uninstall(services);
     }
 
     @Test
@@ -70,6 +79,32 @@ class MenuItemsTest {
     @Test
     void formatDurationUsesLocalizedPermanentWord() {
         assertEquals(locale.getMessage("general.permanent"), MenuItems.formatDuration(null));
+    }
+
+    @Test
+    void formatDurationUsesTheConfiguredDurationFormat() {
+        assertEquals("0s", MenuItems.formatDuration(0L));
+        assertEquals("1h 30m", MenuItems.formatDuration(90 * 60 * 1000L));
+        assertEquals(locale.formatSpan(3_723_000L), MenuItems.formatDuration(3_723_000L));
+    }
+
+    @Test
+    void substituteFillsKnownPlaceholdersAndKeepsUnknownOnes() {
+        assertEquals("&7Status: &aOPEN {missing}",
+                MenuItems.substitute("&7Status: {status} {missing}", mapOf("status", "&aOPEN")));
+    }
+
+    @Test
+    void substituteDoesNotExpandPlaceholdersInsideValues() {
+        assertEquals("{reason} by Staff",
+                MenuItems.substitute("{note} by {issuer}", mapOf("note", "{reason}", "issuer", "Staff", "reason", "spam")));
+    }
+
+    @Test
+    void renderLoreSplitsMultiLineValuesIntoSeparateLines() {
+        assertEquals(Arrays.asList("&7Notes:", "first", "second", "&7Id: {id}"),
+                MenuItems.renderLore(Arrays.asList("&7Notes:", "{notes}", "&7Id: {id}"),
+                        mapOf("notes", "first\nsecond")));
     }
 
     @Test

@@ -1,0 +1,3 @@
+DROP INDEX modl_idx_player_notifications_expires;
+ALTER TABLE modl_player_notifications DROP COLUMN expires_at;
+CREATE INDEX modl_idx_player_notifications_created ON modl_player_notifications (created_at);

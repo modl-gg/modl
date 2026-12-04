@@ -4,7 +4,7 @@ Stop modl before copying data, and back up first ([Backups and Restore](Backups-
 
 ## To another machine
 
-1. Stop modl (the Minecraft server, the container or the jar).
+1. Stop modl (the Minecraft server, the container, or the jar).
 2. Copy the whole data folder, including `storage/.meta/`, or make a `backup --with-storage` and `restore` it on the new machine.
 3. Copy `connection.yml` or `.env`.
 4. Start modl there. If the address changed, update `public-url` or `MODL_PUBLIC_URL`, DNS, and `remote.url` on every server. Passkeys of an old domain stop working.

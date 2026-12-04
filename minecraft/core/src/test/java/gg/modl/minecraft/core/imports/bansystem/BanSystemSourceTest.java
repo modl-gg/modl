@@ -88,6 +88,11 @@ class BanSystemSourceTest {
         return LOCAL.format(Instant.ofEpochMilli(millis));
     }
 
+    private Connection database() throws Exception {
+        Path file = root.resolve("plugins").resolve("BanSystem").resolve("database.db");
+        return SourceFixtures.connect(JdbcDriver.SQLITE, "jdbc:sqlite:" + file, "");
+    }
+
     private BanSystemSource source() {
         return new BanSystemSource(SourceFixtures.context(root));
     }
@@ -148,6 +153,31 @@ class BanSystemSourceTest {
 
             assertEquals(2, alice.getPunishments().stream().filter(kick -> kick.getReason().equals("AFK"))
                     .map(SourcePunishment::getId).distinct().count());
+        }
+    }
+
+    @Test
+    void aBanWithoutACreatorKeepsItsIssuerUnknown() throws Exception {
+        try (Connection connection = database()) {
+            ban(connection, false, "e5f6a", BOB, -1, NOW - 6 * DAY, "", "Unattributed", "", "NETWORK");
+            insert(connection, "INSERT INTO `unbans` (id, player, unbanner, creationdate, reason, type) VALUES (?, ?, ?, ?, ?, ?)",
+                    "e5f6a", BOB, "", local(NOW - 5 * DAY), "", "NETWORK");
+        }
+        try (SourceReader reader = source().open()) {
+            SourcePunishment unattributed = byReason(SourceFixtures.players(reader).get(BOB), "Unattributed");
+
+            assertNull(unattributed.getIssuerName());
+            Removal removal = unattributed.getRemoval();
+            assertNotNull(removal);
+            assertEquals("Unknown", removal.getBy());
+        }
+    }
+
+    @Test
+    void oldBanAddressesAreCountedOnceEach() throws Exception {
+        try (SourceReader reader = source().open()) {
+            assertEquals(1, reader.historyEntriesBefore(NOW - 5 * DAY));
+            assertEquals(2, reader.historyEntriesBefore(NOW));
         }
     }
 

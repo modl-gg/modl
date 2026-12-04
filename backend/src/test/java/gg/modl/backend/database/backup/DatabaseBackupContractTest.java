@@ -25,6 +25,7 @@ import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.ZoneOffset;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
@@ -213,7 +214,7 @@ class DatabaseBackupContractTest {
         try (OfflineDatabase offline = OfflineDatabase.open(scenario.database(), scenario.dataDirectory())) {
             DatabaseBackup backup = new ArchivingDatabaseBackup(offline.source(), scenario.dataDirectory().temporary(),
                 BackupScenario.UNLIMITED, BackupScenario.CLOCK);
-            backup.writeInto(new BackupSeries(new BackupFiles(backups, BackupScenario.CLOCK), BackupScenario.UNLIMITED,
+            backup.writeInto(new BackupSeries(new BackupFiles(backups, BackupScenario.CLOCK, ZoneOffset.UTC), BackupScenario.UNLIMITED,
                 "pre-update-", 2), ArchiveKind.LOGICAL);
         }
 

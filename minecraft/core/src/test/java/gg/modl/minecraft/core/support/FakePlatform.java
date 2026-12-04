@@ -4,7 +4,7 @@ import dev.simplix.cirrus.player.CirrusPlayerWrapper;
 import gg.modl.minecraft.api.AbstractPlayer;
 import gg.modl.minecraft.core.Platform;
 import gg.modl.minecraft.core.StaffAudience;
-import gg.modl.minecraft.core.command.NetworkConsoleActor;
+import gg.modl.minecraft.core.command.NetworkConsoleRun;
 import gg.modl.minecraft.core.util.PluginLogger;
 import revxrsal.commands.Lamp;
 import revxrsal.commands.command.CommandActor;
@@ -14,8 +14,10 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -32,16 +34,19 @@ public class FakePlatform implements Platform {
     private boolean autoRunMainThread = true;
 
     private final List<String> broadcasts = new CopyOnWriteArrayList<>();
+    private final List<Integer> chatClears = new CopyOnWriteArrayList<>();
     private final List<String> staffBroadcasts = new CopyOnWriteArrayList<>();
     private final List<String> staffJsonBroadcasts = new CopyOnWriteArrayList<>();
     private final List<JsonMessage> sentJsonMessages = new CopyOnWriteArrayList<>();
     private final List<Message> sentMessages = new CopyOnWriteArrayList<>();
 
-    private final FakeCommandActor console = new FakeNetworkConsole();
+    private final FakeNetworkConsole console = new FakeNetworkConsole();
     private final List<CommandActor> consoleSenders = new CopyOnWriteArrayList<>(Collections.singletonList(console));
     private final List<String> dispatchedConsoleCommands = new CopyOnWriteArrayList<>();
     private final List<String> dispatchedPlayerCommands = new CopyOnWriteArrayList<>();
     private final Map<UUID, String> playerServers = new HashMap<>();
+    private final Set<String> backends = new HashSet<>();
+    private final List<String> connections = new CopyOnWriteArrayList<>();
     private String serverName = "test-server";
     private boolean onlineModeAuthenticated = true;
     private Lamp<CommandActor> lamp;
@@ -79,6 +84,10 @@ public class FakePlatform implements Platform {
 
     public List<String> broadcasts() {
         return broadcasts;
+    }
+
+    public List<Integer> chatClears() {
+        return chatClears;
     }
 
     public List<String> staffBroadcasts() {
@@ -120,6 +129,11 @@ public class FakePlatform implements Platform {
     @Override
     public void broadcast(String string) {
         broadcasts.add(string);
+    }
+
+    @Override
+    public void clearChat(int lines) {
+        chatClears.add(lines);
     }
 
     @Override
@@ -210,8 +224,8 @@ public class FakePlatform implements Platform {
     }
 
     @Override
-    public CommandActor networkConsoleActor(Lamp<? extends CommandActor> lamp) {
-        return console;
+    public CommandActor networkConsoleActor(Lamp<? extends CommandActor> lamp, NetworkConsoleRun run) {
+        return console.forRun(run);
     }
 
     @Override
@@ -254,6 +268,22 @@ public class FakePlatform implements Platform {
     public FakePlatform onServer(UUID uuid, String server) {
         playerServers.put(uuid, server);
         return this;
+    }
+
+    public FakePlatform withBackend(String server) {
+        backends.add(server);
+        return this;
+    }
+
+    public List<String> connections() {
+        return connections;
+    }
+
+    @Override
+    public boolean connectToServer(UUID player, String serverName) {
+        if (!playersByUuid.containsKey(player) || !backends.contains(serverName)) return false;
+        connections.add(player + "->" + serverName);
+        return true;
     }
 
     public Lamp<CommandActor> lamp() {
@@ -352,12 +382,6 @@ public class FakePlatform implements Platform {
 
         public String message() {
             return message;
-        }
-    }
-
-    private static final class FakeNetworkConsole extends FakeCommandActor implements NetworkConsoleActor {
-        private FakeNetworkConsole() {
-            super(null, "CONSOLE");
         }
     }
 }

@@ -12,5 +12,4 @@ public class PlayerLoginRequest {
     @SerializedName("ip")
     @Nullable String ipAddress;
     @Nullable String skinHash, serverName;
-    @Nullable String serverInstanceId;
 }

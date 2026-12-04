@@ -1,6 +1,7 @@
 package gg.modl.backend.database.sql;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -33,6 +34,31 @@ class SqlDatabasePropertiesTest {
         assertTrue(failure.getMessage().contains("MODL_DATABASE_USERNAME"), failure.getMessage());
     }
 
+    @Test
+    void aRefusedUrlNamesTheSettingsOfEveryInstallType() {
+        IllegalArgumentException failure = assertThrows(IllegalArgumentException.class,
+            () -> withUrl("jdbc:postgresql://db.example.com/modl?user=modl&password=secret"));
+
+        assertEquals("MODL_DATABASE_URL (connection.yml embedded.database.url) must not contain a user name or password;"
+            + " set them in MODL_DATABASE_USERNAME and MODL_DATABASE_PASSWORD"
+            + " (connection.yml embedded.database.username and embedded.database.password) instead", failure.getMessage());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+        "jdbc:mysql://modl:secret@db.example.com/modl",
+        "jdbc:mariadb://db.example.com/modl?useAffectedRows=true",
+        "jdbc:postgresql://db.example.com/modl?options=-c%20search_path%3Dmodl",
+        "jdbc:sqlserver://db.example.com;databaseName=modl"
+    })
+    void everyUrlRefusalNamesTheEmbeddedSetting(String url) {
+        IllegalArgumentException failure = assertThrows(IllegalArgumentException.class, () -> withUrl(url));
+
+        assertTrue(failure.getMessage().startsWith("MODL_DATABASE_URL (connection.yml embedded.database.url) must "),
+            failure.getMessage());
+        assertFalse(failure.getMessage().contains("secret"), failure.getMessage());
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {
         "jdbc:mysql://db.example.com/modl?useAffectedRows=true",
@@ -44,6 +70,31 @@ class SqlDatabasePropertiesTest {
         IllegalArgumentException failure = assertThrows(IllegalArgumentException.class, () -> withUrl(url));
 
         assertTrue(failure.getMessage().contains("useAffectedRows"), failure.getMessage());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+        "jdbc:mysql://db.example.com/modl?sessionVariables=time_zone='+00:00'",
+        "jdbc:mysql://db.example.com/modl?useSSL=true&SESSIONVARIABLES=sql_mode=''",
+        "jdbc:mariadb://db.example.com/modl?sslMode=verify-full;sessionvariables=wait_timeout=60",
+        "jdbc:postgresql://db.example.com/modl?options=-c%20search_path%3Dmodl",
+        "jdbc:postgresql://db.example.com/modl?sslmode=verify-full&OPTIONS=-c%20lock_timeout%3D0",
+        "jdbc:postgresql://db.example.com/modl;Options=-c%20synchronous_commit%3Doff"
+    })
+    void aUrlThatReplacesModlSessionSettingsIsRejected(String url) {
+        IllegalArgumentException failure = assertThrows(IllegalArgumentException.class, () -> withUrl(url));
+
+        assertTrue(failure.getMessage().contains("sessionVariables or options"), failure.getMessage());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+        "jdbc:postgresql://db.example.com/modl?currentSchema=modl&sslmode=verify-full",
+        "jdbc:mariadb://db.example.com/modl?sslMode=verify-full&connectionAttributes=program:modl",
+        "jdbc:mysql://db.example.com/modl?sslMode=VERIFY_IDENTITY"
+    })
+    void aUrlWithoutSessionSettingsIsAccepted(String url) {
+        assertEquals(Optional.of(url), withUrl(url).externalUrl());
     }
 
     @ParameterizedTest

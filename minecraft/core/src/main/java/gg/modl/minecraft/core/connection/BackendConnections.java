@@ -10,16 +10,21 @@ import java.io.IOException;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 public final class BackendConnections {
     private static final String API_KEY_HEADER = "X-API-Key";
     private static final String USER_AGENT_HEADER = "User-Agent";
+    private static final int KEY_REJECTED_STATUS = HttpURLConnection.HTTP_UNAUTHORIZED;
 
-    private final BackendEndpoint endpoint;
+    private volatile BackendEndpoint endpoint;
     private final BackendClientIdentity identity;
     private final VersionMismatchReports mismatches;
+    private final List<Runnable> keyRejectedListeners = new CopyOnWriteArrayList<>();
+    private final List<Runnable> keyAcceptedListeners = new CopyOnWriteArrayList<>();
 
     public BackendConnections(BackendEndpoint endpoint, BackendClientIdentity identity, VersionMismatchReports mismatches) {
         this.endpoint = endpoint;
@@ -41,6 +46,7 @@ public final class BackendConnections {
 
     public HttpURLConnection open(String path) throws IOException {
         HttpURLConnection connection = HttpConnectionOpener.SYSTEM.open(new URL(endpoint.resolve(path)));
+        connection.setInstanceFollowRedirects(false);
         for (Map.Entry<String, String> header : requestHeaders().entrySet()) {
             connection.setRequestProperty(header.getKey(), header.getValue());
         }
@@ -64,8 +70,47 @@ public final class BackendConnections {
     }
 
     public void reportIfRefused(HttpURLConnection connection, int statusCode) {
+        if (statusCode == KEY_REJECTED_STATUS) {
+            reportKeyRejected();
+            return;
+        }
         Optional<VersionMismatchFailure> refusal = refusal(connection, statusCode);
         if (refusal.isPresent()) mismatches.report(refusal.get());
+    }
+
+    public void useApiKey(String apiKey) {
+        endpoint = endpoint.withApiKey(apiKey);
+    }
+
+    public Runnable onKeyRejected(Runnable listener) {
+        return subscribe(keyRejectedListeners, listener);
+    }
+
+    public Runnable onKeyAccepted(Runnable listener) {
+        return subscribe(keyAcceptedListeners, listener);
+    }
+
+    public Runnable onVersionRefused(Runnable listener) {
+        return mismatches.listen(refusal -> listener.run());
+    }
+
+    public void reportKeyRejected() {
+        runEach(keyRejectedListeners);
+    }
+
+    public void reportKeyAccepted() {
+        runEach(keyAcceptedListeners);
+    }
+
+    private static Runnable subscribe(List<Runnable> listeners, Runnable listener) {
+        listeners.add(listener);
+        return () -> listeners.remove(listener);
+    }
+
+    private static void runEach(List<Runnable> listeners) {
+        for (Runnable listener : listeners) {
+            listener.run();
+        }
     }
 
     public VersionMismatchFailure mismatchWith(String serverVersion) {

@@ -32,6 +32,7 @@ export function quickActionsFor(
   settings: QuickResponseSettings | null | undefined,
   category: TicketCategory,
   showsDecision: (decision: AppealDecision) => boolean,
+  mayClose: boolean,
 ): QuickResponseAction[] {
   const ticketTypes: readonly string[] = QUICK_RESPONSE_TICKET_TYPES[category];
   return (settings?.categories ?? [])
@@ -40,12 +41,12 @@ export function quickActionsFor(
     .flatMap((quickCategory) => quickCategory.actions)
     .filter((action) => {
       const decision = appealDecisionOf(action);
-      return decision === undefined || showsDecision(decision);
+      return decision === undefined ? mayClose || action.closeTicket !== true : showsDecision(decision);
     });
 }
 
-export function isReduceAction(actionName: string, action: QuickResponseAction | undefined): boolean {
-  return appealDecisionOf(action) === 'reduce' || actionName.toLowerCase().includes('reduce');
+export function isReduceAction(action: QuickResponseAction | undefined): boolean {
+  return appealDecisionOf(action) === 'reduce';
 }
 
 export function fillQuickResponseMessage(message: string, reportedPlayer: string): string {

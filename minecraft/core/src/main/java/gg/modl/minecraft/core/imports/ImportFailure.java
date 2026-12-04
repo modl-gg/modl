@@ -42,6 +42,10 @@ final class ImportFailure extends RuntimeException {
         return new ImportFailure(ending, ImportProblem.SOURCE_RECONNECT_FAILED, String.valueOf(getMessage()), getCause());
     }
 
+    static ImportFailure readingSource(ImportSignal signal, Exception failure) {
+        return signal.isSet() ? cancelled() : fromSource(failure);
+    }
+
     static ImportFailure fromSource(Exception failure) {
         if (failure instanceof SourceException) {
             SourceException refused = (SourceException) failure;

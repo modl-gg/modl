@@ -25,7 +25,7 @@ class EvidenceUploadApiTest {
         api = new ApiClient();
 
         testUuid = TestDataProvider.getPlayers().get(0).uuid();
-        testTypeOrdinal = TestDataProvider.getPunishmentTypes().get(0).ordinal();
+        testTypeOrdinal = TestDataProvider.getPunishmentTypeForOfflinePlayers().ordinal();
     }
 
     @Test

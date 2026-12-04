@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { cpSync, existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { z } from "zod";
-import { HttpStatus, type HttpResult } from "../lib/http";
+import { HttpStatus, type HttpResult, type SessionCredentials } from "../lib/http";
 import type { Logger } from "../lib/log";
 import { REPO_ROOT, SOURCE_DIR } from "../lib/paths";
 import { productVersion } from "../lib/product";
@@ -14,15 +14,22 @@ import { SHOTS_DATASETS } from "./paths";
 export const VIRTUAL_NOW = Date.parse("2026-06-15T14:00:00.000Z");
 const SEED_END = VIRTUAL_NOW - 10 * 60_000;
 const BOOT_LEAD_MS = 2 * 60_000;
-const DATASET_SOURCES = ["seed/dataset.ts", "shots/dataset.ts", "lib/instance.ts"].map((file) => join(SOURCE_DIR, file));
+const DATASET_SOURCES = ["seed/dataset.ts", "shots/dataset.ts", "lib/instance.ts", "lib/setup-choices.ts"].map((file) => join(SOURCE_DIR, file));
 const PRODUCT_SOURCES = [
   "backend/src/main/java/gg/modl/backend/server/service/ServerProvisioningService.java",
+  "backend/src/main/java/gg/modl/backend/settings/data/AIModerationSettings.java",
+  "backend/src/main/java/gg/modl/backend/settings/data/DefaultPunishmentTypes.java",
+  "backend/src/main/java/gg/modl/backend/settings/service/PunishmentTypeCatalog.java",
+  "backend/src/main/java/gg/modl/backend/settings/service/PunishmentTypeEditor.java",
+  "backend/src/main/java/gg/modl/backend/role/service/RoleService.java",
+  "backend/src/main/java/gg/modl/backend/role/service/PermissionService.java",
   "backend/src/main/java/gg/modl/backend/knowledgebase/data/StarterArticles.java",
 ].map((file) => join(REPO_ROOT, file));
 const MIGRATIONS = join(REPO_ROOT, "backend", "src", "main", "resources", "db", "migration", "sqlite");
 
 const DATASET_META = z.object({
   key: z.string(),
+  port: z.number().int(),
   cookies: z.record(z.string(), z.string()),
   sessionKey: z.string().nullable(),
   apiKey: z.string(),
@@ -91,34 +98,62 @@ export function bootTime(): number {
   return VIRTUAL_NOW - BOOT_LEAD_MS;
 }
 
-async function build(backend: ShotsBackend, key: string, logger: Logger): Promise<Dataset> {
-  const dir = join(SHOTS_DATASETS, key);
-  const start = VIRTUAL_NOW - (HISTORY_DAYS + 1) * DAY_MS;
-  logger.info(`building the screenshot dataset ${key} (a few minutes, once per seed or migration change)`);
-  await backend.start({ kind: "fresh" }, start);
+export interface HistoryPeriod {
+  start: number;
+  end: number;
+}
+
+export interface PlayedHistory {
+  credentials: SessionCredentials;
+  apiKey: string;
+}
+
+export function historyStartBefore(anchor: number): number {
+  return anchor - (HISTORY_DAYS + 1) * DAY_MS;
+}
+
+export async function playHistory(backend: ShotsBackend, period: HistoryPeriod): Promise<PlayedHistory> {
+  await backend.start({ kind: "fresh" }, period.start);
   const instance = backend.instance();
   await backend.withRateLimitRetry(async () => instance.ensureOwnerSession());
   await backend.withRateLimitRetry(async () => instance.completeOpenSteps());
   await backend.withRateLimitRetry(async () => instance.revealApiKey());
   const targets = new StrictTargets(backend);
-  await planDataset({ minecraft: targets, panel: targets, end: SEED_END }).play(fakeClock(backend));
+  await planDataset({ minecraft: targets, panel: targets, end: period.end }).play(fakeClock(backend));
   await backend.withRateLimitRetry(async () => instance.ensureOwnerSession());
   const credentials = instance.http.credentials();
   const apiKey = instance.apiKey;
   if (apiKey === null) throw new Error("the dataset build has no API key");
   await backend.stop();
+  return { credentials, apiKey };
+}
+
+async function build(backend: ShotsBackend, key: string, logger: Logger): Promise<Dataset> {
+  const dir = join(SHOTS_DATASETS, key);
+  logger.info(`building the screenshot dataset ${key} (a few minutes, once per seed or migration change)`);
+  const { credentials, apiKey } = await playHistory(backend, { start: historyStartBefore(VIRTUAL_NOW), end: SEED_END });
   removePath(dir);
   cpSync(backend.dataDir, join(dir, "data"), { recursive: true });
-  const meta: DatasetMeta = { key, cookies: credentials.cookies, sessionKey: credentials.sessionKey, apiKey, builtAt: new Date().toISOString() };
+  const meta: DatasetMeta = { key, port: backend.port, cookies: credentials.cookies, sessionKey: credentials.sessionKey, apiKey, builtAt: new Date().toISOString() };
   writeJson(join(dir, "meta.json"), meta);
   return { dir: join(dir, "data"), meta, rebuilt: true };
+}
+
+function readMeta(key: string): DatasetMeta | null {
+  return readJson(join(SHOTS_DATASETS, key, "meta.json"), DATASET_META.nullable(), null);
+}
+
+export function datasetPort(): number | null {
+  return readMeta(datasetKey())?.port ?? null;
 }
 
 export async function ensureDataset(backend: ShotsBackend, logger: Logger, options: { rebuild: boolean }): Promise<Dataset> {
   const key = datasetKey();
   const dir = join(SHOTS_DATASETS, key);
-  const meta = readJson(join(dir, "meta.json"), DATASET_META.nullable(), null);
-  if (!options.rebuild && meta !== null && existsSync(join(dir, "data"))) return { dir: join(dir, "data"), meta, rebuilt: false };
+  const meta = readMeta(key);
+  const usable = meta !== null && existsSync(join(dir, "data"));
+  if (!options.rebuild && usable && meta.port === backend.port) return { dir: join(dir, "data"), meta, rebuilt: false };
+  if (!options.rebuild && usable) logger.info(`the screenshot dataset links to port ${String(meta.port)}, which is busy; rebuilding it on port ${String(backend.port)}`);
   for (const stale of existsSync(SHOTS_DATASETS) ? readdirSync(SHOTS_DATASETS) : []) removePath(join(SHOTS_DATASETS, stale));
   return build(backend, key, logger);
 }

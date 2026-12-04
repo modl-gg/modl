@@ -2,8 +2,10 @@ package gg.modl.backend.instance.repository;
 
 import static gg.modl.backend.database.jooq.Tables.SETUP_STEPS;
 
+import gg.modl.backend.database.DatabaseDialect;
 import gg.modl.backend.database.InsertIfAbsent;
 import gg.modl.backend.database.TextLimits;
+import gg.modl.backend.database.UnitFrame;
 import gg.modl.backend.database.Upserts;
 import gg.modl.backend.database.jooq.Tables;
 import gg.modl.backend.database.jooq.tables.records.InstanceRecord;
@@ -34,6 +36,7 @@ public class JooqInstanceRepository implements InstanceRepository {
     private final DSLContext dsl;
     private final InsertIfAbsent insertIfAbsent;
     private final Upserts upserts;
+    private final DatabaseDialect dialect;
 
     @Override
     public Optional<Server> find() {
@@ -41,6 +44,14 @@ public class JooqInstanceRepository implements InstanceRepository {
             .where(IS_INSTANCE)
             .fetchOptional()
             .map(this::toServer);
+    }
+
+    @Override
+    public void lockForUpdate() {
+        UnitFrame.requireWrite();
+        if (dialect.isExternal()) {
+            dsl.selectOne().from(Tables.INSTANCE).where(IS_INSTANCE).forUpdate().fetch();
+        }
     }
 
     @Override

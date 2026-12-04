@@ -22,19 +22,15 @@ import {
   type ServerKey,
   type ServerKeyRole,
 } from '@/hooks/data/server-keys';
+import { platformLabel } from '@/lib/platform-labels';
 import { isRowConnected, lastUsedAt, needsServerKey, serverRows, type ServerRow } from '@/lib/server-rows';
+import { formatDateWithTime } from '@/utils/date-utils';
 import { createKeyErrorKey, IssuedServerKeyDialog } from './IssuedServerKey';
 
 const KEY_ROLE_KEYS: Record<ServerKeyRole, string> = {
   'behind-proxy': 'settings.servers.roleBehindProxy',
   core: 'settings.servers.roleCore',
 };
-
-const PLATFORM_LABEL_KEYS: ReadonlyMap<string, string> = new Map([
-  ['SPIGOT', 'settings.servers.platformPaper'],
-  ['VELOCITY', 'settings.servers.platformVelocity'],
-  ['BUNGEECORD', 'settings.servers.platformBungee'],
-]);
 
 const COMPATIBILITY_KEYS: Record<ServerVersionCompatibility, string | null> = {
   compatible: null,
@@ -48,16 +44,11 @@ function compatibilityKey(connection: ConnectedServer): string | null {
   return COMPATIBILITY_KEYS[connection.compatibility];
 }
 
-function formatDateTime(iso: string, language: string): string {
-  return new Intl.DateTimeFormat(language, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(iso));
-}
-
 function ConnectionDetails({ connection }: { connection: ConnectedServer }) {
   const { t } = useTranslation();
-  const platformKey = PLATFORM_LABEL_KEYS.get(connection.platform.toUpperCase());
   const issueKey = compatibilityKey(connection);
   const parts = [
-    connection.platform === '' ? null : platformKey === undefined ? connection.platform : t(platformKey),
+    connection.platform === '' ? null : platformLabel(connection.platform, t),
     t('settings.servers.pluginVersionValue', { version: connection.pluginVersion || t('common.unknown') }),
     connection.serverVersion === '' ? null : connection.serverVersion,
     t('settings.servers.playersOnline', { number: connection.onlinePlayers }),
@@ -124,8 +115,8 @@ function ProxyCommandsSwitch({ serverKey }: { serverKey: ServerKey }) {
 }
 
 function LastUsed({ at }: { at: string }) {
-  const { t, i18n } = useTranslation();
-  return <p className="text-xs text-muted-foreground">{t('settings.servers.keyLastSeen', { time: formatDateTime(at, i18n.language) })}</p>;
+  const { t } = useTranslation();
+  return <p className="text-xs text-muted-foreground">{t('settings.servers.keyLastSeen', { time: formatDateWithTime(at) })}</p>;
 }
 
 interface KeyCreation {

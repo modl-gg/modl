@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
+import { z } from '@/lib/zod';
 import { Form, FormField } from '@/components/ui/form';
 import { SecondFactorChallenge } from '@/components/auth/SecondFactorChallenge';
 import { useOwnerSignInWithCode } from '@/hooks/data/setup-claim';

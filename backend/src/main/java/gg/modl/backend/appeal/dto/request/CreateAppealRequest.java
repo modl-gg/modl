@@ -10,7 +10,7 @@ import java.util.List;
 import java.util.Map;
 
 public record CreateAppealRequest(
-    @NotBlank @Size(max = RequestValidationLimits.REPORT_PUNISHMENT_ID_MAX_LENGTH) String punishmentId,
+    @NotBlank @Size(max = RequestValidationLimits.PUNISHMENT_ID_MAX_LENGTH) String punishmentId,
     @NotBlank @Pattern(regexp = RegExpConstants.UUID) String playerUuid,
     @Nullable @Size(max = RequestValidationLimits.EMAIL_MAX_LENGTH) String email,
     @Nullable @Size(max = RequestValidationLimits.APPEAL_REASON_MAX_LENGTH) String reason,

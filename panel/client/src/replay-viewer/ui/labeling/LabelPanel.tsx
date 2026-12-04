@@ -6,7 +6,7 @@ import { IconAction } from '@/components/ui/icon-action';
 import { Label } from '@/components/ui/label';
 import { Slider } from '@/components/ui/slider';
 import { Textarea } from '@/components/ui/textarea';
-import { useSubmitReplayLabels } from '@/hooks/data/replays';
+import { isReplayAlreadyLabeledError, useSubmitReplayLabels } from '@/hooks/data/replays';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import type { ReplayPlayer } from '../../engine/ReplayPlayer';
@@ -74,7 +74,13 @@ export function LabelPanel({ hidden, replayId, player, store, onClose }: LabelPa
         dispatch({ kind: 'reset' });
         onClose();
       },
-      onError: () => {
+      onError: (error) => {
+        if (isReplayAlreadyLabeledError(error)) {
+          toast({ title: t('replayViewer.labels.alreadyLabeled') });
+          dispatch({ kind: 'reset' });
+          onClose();
+          return;
+        }
         toast({ title: t('toast.error'), description: t('replayViewer.labels.submitFailed'), variant: 'destructive' });
       },
     });

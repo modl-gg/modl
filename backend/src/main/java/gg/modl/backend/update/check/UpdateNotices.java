@@ -16,7 +16,13 @@ public class UpdateNotices {
     private final OperatorNotice notice;
 
     public void releaseAvailable(SignedRelease release, ReleaseVersion current, Deployment deployment) {
-        String how = deployment == Deployment.DOCKER ? DockerCommands.howToUpdate(release) : PANEL_INSTRUCTIONS;
-        notice.publish("modl {} is available (this server runs {}). {}", release.version(), current, how);
+        notice.publish("modl {} is available (this server runs {}). {}", release.version(), current, howToUpdate(release, current, deployment));
+    }
+
+    private static String howToUpdate(SignedRelease release, ReleaseVersion current, Deployment deployment) {
+        if (UpgradePath.blocks(current, release)) {
+            return UpgradePath.installFirst(release);
+        }
+        return deployment == Deployment.DOCKER ? DockerCommands.howToUpdate(release) : PANEL_INSTRUCTIONS;
     }
 }

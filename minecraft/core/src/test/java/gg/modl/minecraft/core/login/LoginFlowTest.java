@@ -35,13 +35,13 @@ class LoginFlowTest {
     private final LoginService loginService = new LoginService(
             new MapLocaleManager().put("api_errors.ban_check_failed", BAN_CHECK_FAILED)
                     .put("api_errors.invalid_name", INVALID_NAME),
-            null, null, null, null, null, null);
+            null, null, null, null, null);
 
     @Test
     void collaboratorFailureDeniesInsteadOfCompletingExceptionally() throws Exception {
         LoginFlow flow = new LoginFlow(null, null, loginService, skinsThatNeverAnswer(),
                 new ForwardedAddressNotice(new RecordingPluginLogger()), new InvalidNameNotice(new RecordingPluginLogger()),
-                null, TIMEOUT_SECONDS);
+                TIMEOUT_SECONDS);
 
         CompletableFuture<LoginService.LoginResult> verdict = flow.begin(attempt(UUID.randomUUID(), null));
 
@@ -62,7 +62,7 @@ class LoginFlowTest {
         LoginCache loginCache = new LoginCache();
         LoginFlow flow = new LoginFlow(httpClientHolder, loginCache, loginService, skinsThatNeverAnswer(),
                 new ForwardedAddressNotice(new RecordingPluginLogger()), new InvalidNameNotice(new RecordingPluginLogger()),
-                "hub-1", TIMEOUT_SECONDS);
+                TIMEOUT_SECONDS);
 
         try {
             flow.begin(attempt(UUID.randomUUID(), null)).get(1, TimeUnit.SECONDS);
@@ -88,7 +88,7 @@ class LoginFlowTest {
         LoginCache loginCache = new LoginCache();
         LoginFlow flow = new LoginFlow(httpClientHolder, loginCache, loginService, skinsThatNeverAnswer(),
                 new ForwardedAddressNotice(new RecordingPluginLogger()), new InvalidNameNotice(new RecordingPluginLogger()),
-                "hub-1", TIMEOUT_SECONDS);
+                TIMEOUT_SECONDS);
 
         try {
             flow.begin(attempt(UUID.randomUUID(), TEXTURE_OF_SKIN_ABC)).get(1, TimeUnit.SECONDS);
@@ -111,7 +111,7 @@ class LoginFlowTest {
         LoginCache loginCache = new LoginCache();
         LoginFlow flow = new LoginFlow(httpClientHolder, loginCache, loginService, skinsThatNeverAnswer(),
                 new ForwardedAddressNotice(new RecordingPluginLogger()), new InvalidNameNotice(new RecordingPluginLogger()),
-                null, SHORT_TIMEOUT_SECONDS);
+                SHORT_TIMEOUT_SECONDS);
         UUID uuid = UUID.randomUUID();
 
         try {
@@ -121,7 +121,7 @@ class LoginFlowTest {
             pendingResponse.complete(new PlayerLoginResponse());
             Thread.sleep(LATE_RESPONSE_GRACE_MILLIS);
 
-            assertNull(loginCache.getCachedLoginResult(uuid));
+            assertNull(loginCache.takeLoginResult(uuid));
         } finally {
             loginCache.shutdown();
         }
@@ -146,7 +146,7 @@ class LoginFlowTest {
         };
         LoginFlow flow = new LoginFlow(httpClientHolder, loginCache, loginService, skinsThatNeverAnswer(),
                 new ForwardedAddressNotice(new RecordingPluginLogger()), new InvalidNameNotice(new RecordingPluginLogger()),
-                "hub-1", TIMEOUT_SECONDS);
+                TIMEOUT_SECONDS);
 
         try {
             CompletableFuture<LoginService.LoginResult> verdict = flow.begin(attempt(UUID.randomUUID(), null));
@@ -174,7 +174,7 @@ class LoginFlowTest {
         RecordingPluginLogger console = new RecordingPluginLogger();
         UUID uuid = UUID.randomUUID();
         LoginFlow flow = new LoginFlow(httpClientHolder, null, loginService, skinsThatNeverAnswer(),
-                new ForwardedAddressNotice(new RecordingPluginLogger()), new InvalidNameNotice(console), "hub-1",
+                new ForwardedAddressNotice(new RecordingPluginLogger()), new InvalidNameNotice(console),
                 TIMEOUT_SECONDS);
 
         LoginService.LoginResult verdict = flow.begin(new LoginAttempt(uuid, "bad name!", "203.0.113.7", "lobby", null))

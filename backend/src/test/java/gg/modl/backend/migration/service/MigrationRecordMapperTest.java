@@ -3,6 +3,7 @@ package gg.modl.backend.migration.service;
 import static gg.modl.backend.database.jooq.Tables.PLAYER_NOTES;
 import static gg.modl.backend.database.jooq.Tables.PLAYER_USERNAMES;
 import static gg.modl.backend.database.jooq.Tables.PUNISHMENTS;
+import static gg.modl.backend.database.jooq.Tables.PUNISHMENT_EVIDENCE;
 import static gg.modl.backend.database.jooq.Tables.PUNISHMENT_MODIFICATIONS;
 import static gg.modl.backend.database.jooq.Tables.PUNISHMENT_NOTES;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -16,6 +17,7 @@ import gg.modl.backend.player.data.Player;
 import gg.modl.backend.player.data.PlayerNoteKind;
 import gg.modl.backend.player.data.UsernameEntry;
 import gg.modl.backend.player.data.punishment.Punishment;
+import gg.modl.backend.player.data.punishment.PunishmentEvidence;
 import gg.modl.backend.player.data.punishment.PunishmentIssuerKind;
 import gg.modl.backend.player.data.punishment.PunishmentModification;
 import gg.modl.backend.player.data.punishment.PunishmentNote;
@@ -92,6 +94,25 @@ class MigrationRecordMapperTest {
             Map.of("text", "watch this player", "date", ISSUED, "issuerId", id))));
 
         assertThat(imported.getNotes()).extracting(NoteEntry::getIssuerId).containsExactly(id);
+    }
+
+    @Test
+    void anEvidenceUploaderIdLongerThanItsColumnIsDroppedAndOneThatFitsIsKept() {
+        int limit = TextLimits.limit(PUNISHMENT_EVIDENCE.UPLOADED_BY_ID);
+        String fits = "u".repeat(limit);
+        Punishment imported = punishment(Map.of("typeOrdinal", 2, "issued", ISSUED, "evidence", List.of(
+            Map.of("text", "too long", "uploadedById", "u".repeat(limit + 1)),
+            Map.of("text", "fits", "uploadedById", fits))));
+
+        assertThat(imported.getEvidence()).extracting(PunishmentEvidence::uploadedById).containsExactly(null, fits);
+    }
+
+    @Test
+    void aReasonKeptOnlyInTheDataIsCappedLikeATopLevelReason() {
+        String nested = "r".repeat(1500);
+        Punishment imported = punishment(Map.of("typeOrdinal", 2, "issued", ISSUED, "data", Map.of("reason", nested)));
+
+        assertThat(imported.data().reason()).isEqualTo("r".repeat(1000));
     }
 
     private static Map<String, Object> merged(Map<String, Object> first, Map<String, Object> second) {
@@ -299,6 +320,19 @@ class MigrationRecordMapperTest {
         assertThat(restriction.enforcementCategory()).isEqualTo(ResolvedCategory.BAN);
         assertThat(ban.data().altBlocking()).isTrue();
         assertThat(ban.data().wipeAfterExpiry()).isTrue();
+    }
+
+    @Test
+    void aBlockedIdentityIsKeptOnlyForTheRestrictionTheTypeEnforces() {
+        Punishment restriction = punishment(Map.of("typeOrdinal", 20, "issued", ISSUED, "data",
+            Map.of("blockedName", "BadName", "blockedSkin", "0a1b2c")));
+        Punishment ban = punishment(Map.of("typeOrdinal", 2, "issued", ISSUED, "data",
+            Map.of("blockedName", "BadName", "blockedSkin", "0a1b2c")));
+
+        assertThat(restriction.data().blockedName()).isEqualTo("BadName");
+        assertThat(restriction.data().blockedSkin()).isNull();
+        assertThat(ban.data().blockedName()).isNull();
+        assertThat(ban.data().blockedSkin()).isNull();
     }
 
     @Test

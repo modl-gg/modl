@@ -20,6 +20,7 @@ import gg.modl.backend.settings.service.PunishmentTypeIndex;
 import gg.modl.backend.settings.service.PunishmentTypeService;
 import gg.modl.backend.staff.dto.response.StaffResponse;
 import gg.modl.backend.staff.service.StaffService;
+import gg.modl.backend.storage.service.StoredMediaLinks;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
@@ -45,6 +46,7 @@ public class PunishmentAuditQueryService {
     private final IssuerNameResolver issuerNameResolver;
     private final StaffService staffService;
     private final Clock clock;
+    private final StoredMediaLinks mediaLinks;
 
     public PunishmentAuditPage getPunishmentsList(Server server, PunishmentListRequest request, int limit, @Nullable String cursor) {
         Instant now = clock.instant();
@@ -93,7 +95,8 @@ public class PunishmentAuditQueryService {
         PunishmentType type = types.get(ordinal);
         String category = type != null && type.getCategory() != null ? type.getCategory() : DEFAULT_CATEGORY;
         List<AuditPunishmentResponse.EvidenceItem> evidence = punishment.getEvidence().stream()
-            .map(item -> new AuditPunishmentResponse.EvidenceItem(item.text(), item.url(), item.type(), item.fileName()))
+            .map(item -> new AuditPunishmentResponse.EvidenceItem(mediaLinks.inTextIfPresent(item.text()),
+                mediaLinks.inTextIfPresent(item.url()), item.type(), item.fileName()))
             .toList();
         return new AuditPunishmentResponse(
             punishment.getId(),
@@ -102,7 +105,7 @@ public class PunishmentAuditQueryService {
             punishmentTypeService.getPunishmentTypeName(server, ordinal),
             ordinal,
             category,
-            PunishmentMapper.resolveIssuer(punishment.getIssuerId(), punishment.getIssuerName(), staffNames),
+            PunishmentMapper.issuerLabel(punishment, staffNames),
             punishment.data().reason(),
             punishment.data().duration(),
             punishment.getIssued(),

@@ -135,8 +135,8 @@ public class RateLimitGate {
         response.setHeader(RATE_LIMIT_RETRY_AFTER_HEADER, retryAfter);
         response.setHeader(HttpHeaders.RETRY_AFTER, retryAfter);
         if (protobufErrorResponseWriter.shouldWriteProtobuf(request)) {
-            protobufErrorResponseWriter.write(response, HttpStatus.TOO_MANY_REQUESTS.value(),
-                HttpErrorMapping.machineCode(HttpStatus.TOO_MANY_REQUESTS), RATE_LIMITED_MESSAGE);
+            protobufErrorResponseWriter.writeRetryingAfter(response, HttpStatus.TOO_MANY_REQUESTS.value(),
+                HttpErrorMapping.machineCode(HttpStatus.TOO_MANY_REQUESTS), RATE_LIMITED_MESSAGE, waitTimeSeconds);
         } else {
             FilterErrorResponse.writeJsonRetryingAfter(response, HttpStatus.TOO_MANY_REQUESTS, RATE_LIMITED_MESSAGE, waitTimeSeconds);
         }

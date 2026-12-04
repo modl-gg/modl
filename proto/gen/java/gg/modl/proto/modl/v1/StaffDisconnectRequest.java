@@ -88,17 +88,6 @@ private static final long serialVersionUID = 0L;
     }
   }
 
-  public static final int SESSION_DURATION_MS_FIELD_NUMBER = 2;
-  private long sessionDurationMs_ = 0L;
-  /**
-   * <code>int64 session_duration_ms = 2 [json_name = "sessionDurationMs", (.buf.validate.field) = { ... }</code>
-   * @return The sessionDurationMs.
-   */
-  @java.lang.Override
-  public long getSessionDurationMs() {
-    return sessionDurationMs_;
-  }
-
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -116,19 +105,12 @@ private static final long serialVersionUID = 0L;
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(minecraftUuid_)) {
       com.google.protobuf.GeneratedMessage.writeString(output, 1, minecraftUuid_);
     }
-    if (sessionDurationMs_ != 0L) {
-      output.writeInt64(2, sessionDurationMs_);
-    }
     getUnknownFields().writeTo(output);
   }
   private int computeSerializedSize_0() {
     int size = 0;
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(minecraftUuid_)) {
       size += com.google.protobuf.GeneratedMessage.computeStringSize(1, minecraftUuid_);
-    }
-    if (sessionDurationMs_ != 0L) {
-      size += com.google.protobuf.CodedOutputStream
-        .computeInt64Size(2, sessionDurationMs_);
     }
     return size;
   }
@@ -156,8 +138,6 @@ private static final long serialVersionUID = 0L;
 
     if (!getMinecraftUuid()
         .equals(other.getMinecraftUuid())) return false;
-    if (getSessionDurationMs()
-        != other.getSessionDurationMs()) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -171,9 +151,6 @@ private static final long serialVersionUID = 0L;
     hash = (19 * hash) + getDescriptor().hashCode();
     hash = (37 * hash) + MINECRAFT_UUID_FIELD_NUMBER;
     hash = (53 * hash) + getMinecraftUuid().hashCode();
-    hash = (37 * hash) + SESSION_DURATION_MS_FIELD_NUMBER;
-    hash = (53 * hash) + com.google.protobuf.Internal.hashLong(
-        getSessionDurationMs());
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
     return hash;
@@ -306,7 +283,6 @@ private static final long serialVersionUID = 0L;
       super.clear();
       bitField0_ = 0;
       minecraftUuid_ = "";
-      sessionDurationMs_ = 0L;
       return this;
     }
 
@@ -343,9 +319,6 @@ private static final long serialVersionUID = 0L;
       if (((from_bitField0_ & 0x00000001) != 0)) {
         result.minecraftUuid_ = minecraftUuid_;
       }
-      if (((from_bitField0_ & 0x00000002) != 0)) {
-        result.sessionDurationMs_ = sessionDurationMs_;
-      }
     }
 
     @java.lang.Override
@@ -364,9 +337,6 @@ private static final long serialVersionUID = 0L;
         minecraftUuid_ = other.minecraftUuid_;
         bitField0_ |= 0x00000001;
         onChanged();
-      }
-      if (other.getSessionDurationMs() != 0L) {
-        setSessionDurationMs(other.getSessionDurationMs());
       }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
@@ -397,11 +367,6 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000001;
               break;
             } // case 10
-            case 16: {
-              sessionDurationMs_ = input.readInt64();
-              bitField0_ |= 0x00000002;
-              break;
-            } // case 16
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -487,38 +452,6 @@ private static final long serialVersionUID = 0L;
       checkByteStringIsUtf8(value);
       minecraftUuid_ = value;
       bitField0_ |= 0x00000001;
-      onChanged();
-      return this;
-    }
-
-    private long sessionDurationMs_ ;
-    /**
-     * <code>int64 session_duration_ms = 2 [json_name = "sessionDurationMs", (.buf.validate.field) = { ... }</code>
-     * @return The sessionDurationMs.
-     */
-    @java.lang.Override
-    public long getSessionDurationMs() {
-      return sessionDurationMs_;
-    }
-    /**
-     * <code>int64 session_duration_ms = 2 [json_name = "sessionDurationMs", (.buf.validate.field) = { ... }</code>
-     * @param value The sessionDurationMs to set.
-     * @return This builder for chaining.
-     */
-    public Builder setSessionDurationMs(long value) {
-
-      sessionDurationMs_ = value;
-      bitField0_ |= 0x00000002;
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>int64 session_duration_ms = 2 [json_name = "sessionDurationMs", (.buf.validate.field) = { ... }</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearSessionDurationMs() {
-      bitField0_ = (bitField0_ & ~0x00000002);
-      sessionDurationMs_ = 0L;
       onChanged();
       return this;
     }

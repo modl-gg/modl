@@ -1,172 +1,222 @@
 package gg.modl.minecraft.features.config;
 
 import gg.modl.minecraft.features.resource.FeaturesYamlResource;
+import gg.modl.minecraft.core.config.UnreadableConfigFile;
 import gg.modl.minecraft.core.util.PluginLogger;
-import lombok.Getter;
+import lombok.AccessLevel;
+import lombok.AllArgsConstructor;
+import lombok.RequiredArgsConstructor;
+import lombok.Value;
 import org.jspecify.annotations.Nullable;
+import org.yaml.snakeyaml.Yaml;
 
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
-import java.util.stream.Collectors;
 
-public class StaffModeConfig {
+public final class StaffModeConfig {
 
-    private static final String ACTION_TARGET_SELECTOR = "target_selector";
-    private static final String ACTION_VANISH_TOGGLE = "vanish_toggle";
-    private static final String ACTION_STAFF_MENU = "staff_menu";
+    private static final String STAFF_HOTBAR = "staff_hotbar";
+    private static final String TARGET_HOTBAR = "target_hotbar";
+    private static final String STAFF_SCOREBOARD = "staff_scoreboard";
+    private static final String TARGET_SCOREBOARD = "target_scoreboard";
+    private static final String DEFAULT_ITEM = "minecraft:stone";
 
-    @Getter private Map<Integer, HotbarItem> staffHotbar = new LinkedHashMap<>();
-    @Getter private Map<Integer, HotbarItem> targetHotbar = new LinkedHashMap<>();
-    @Getter private ScoreboardConfig staffScoreboard = new ScoreboardConfig();
-    @Getter private ScoreboardConfig targetScoreboard = new ScoreboardConfig();
+    private volatile Snapshot current;
 
-    private final PluginLogger logger;
+    private StaffModeConfig(Snapshot current) {
+        this.current = current;
+    }
 
     public static StaffModeConfig load(Path dataFolder, PluginLogger logger) {
-        return new StaffModeConfig(dataFolder, logger);
-    }
-
-    private StaffModeConfig(Path dataFolder, PluginLogger logger) {
-        this.logger = logger;
-        read(dataFolder);
-    }
-
-    public void reload(Path dataFolder) {
-        staffHotbar = new LinkedHashMap<>();
-        targetHotbar = new LinkedHashMap<>();
-        staffScoreboard = new ScoreboardConfig();
-        targetScoreboard = new ScoreboardConfig();
-        read(dataFolder);
-    }
-
-    private void read(Path dataFolder) {
-        Path configFile = dataFolder.resolve("staff_mode.yml");
-        if (!configFile.toFile().exists()) {
-            setDefaults();
-            return;
-        }
-
         try {
-            Map<String, Object> data = FeaturesYamlResource.loadMap(configFile);
-            if (data.isEmpty()) {
-                setDefaults();
-                return;
-            }
-
-            Optional.ofNullable((Map<?, ?>) data.get("staff_hotbar")).map(this::parseHotbar).ifPresent(h -> staffHotbar = h);
-            Optional.ofNullable((Map<?, ?>) data.get("target_hotbar")).map(this::parseHotbar).ifPresent(h -> targetHotbar = h);
-            Optional.ofNullable((Map<?, ?>) data.get("staff_scoreboard")).map(this::parseScoreboard).ifPresent(s -> staffScoreboard = s);
-            Optional.ofNullable((Map<?, ?>) data.get("target_scoreboard")).map(this::parseScoreboard).ifPresent(s -> targetScoreboard = s);
-
-            if (staffHotbar.isEmpty()) setStaffDefaults();
-            if (targetHotbar.isEmpty()) setTargetDefaults();
-        } catch (Exception e) {
-            logger.warning("[StaffMode] Failed to load staff_mode.yml: " + e.getMessage());
-            setDefaults();
+            return new StaffModeConfig(readSnapshot(dataFolder));
+        } catch (UnreadableConfigFile unreadable) {
+            logger.warning("[StaffMode] Failed to load " + fileName() + ": " + unreadable.getProblem());
+        } catch (RuntimeException e) {
+            logger.warning("[StaffMode] Failed to load " + fileName() + ": " + e.getMessage());
         }
+        return new StaffModeConfig(PackagedDefaults.SNAPSHOT);
     }
 
-    @SuppressWarnings("unchecked")
-    private Map<Integer, HotbarItem> parseHotbar(Map<?, ?> raw) {
+    public void use(Snapshot next) {
+        current = next;
+    }
+
+    public Map<Integer, HotbarItem> getStaffHotbar() {
+        return current.staffHotbar;
+    }
+
+    public Map<Integer, HotbarItem> getTargetHotbar() {
+        return current.targetHotbar;
+    }
+
+    public ScoreboardConfig getStaffScoreboard() {
+        return current.staffScoreboard;
+    }
+
+    public ScoreboardConfig getTargetScoreboard() {
+        return current.targetScoreboard;
+    }
+
+    private static String fileName() {
+        return ServerFeaturesManagedConfigs.STAFF_MODE.getFileName();
+    }
+
+    private static UnreadableConfigFile invalidValue(String problem) {
+        return UnreadableConfigFile.invalidValue(fileName(), problem);
+    }
+
+    public static Snapshot readSnapshot(Path dataFolder) {
+        Path file = dataFolder.resolve(fileName());
+        if (!Files.exists(file)) return PackagedDefaults.SNAPSHOT;
+        return withDefaults(FeaturesYamlResource.loadMap(file), PackagedDefaults.SNAPSHOT);
+    }
+
+    private static Snapshot withDefaults(Map<?, ?> data, Snapshot defaults) {
+        return new Snapshot(
+                hotbarOr(data, STAFF_HOTBAR, defaults.staffHotbar),
+                hotbarOr(data, TARGET_HOTBAR, defaults.targetHotbar),
+                scoreboardOr(data, STAFF_SCOREBOARD, defaults.staffScoreboard),
+                scoreboardOr(data, TARGET_SCOREBOARD, defaults.targetScoreboard));
+    }
+
+    private static Map<Integer, HotbarItem> hotbarOr(Map<?, ?> data, String key, Map<Integer, HotbarItem> fallback) {
+        Map<?, ?> section = optionalSection(data, key);
+        if (section == null) return fallback;
+        Map<Integer, HotbarItem> hotbar = parseHotbar(key, section);
+        return hotbar.isEmpty() ? fallback : hotbar;
+    }
+
+    private static ScoreboardConfig scoreboardOr(Map<?, ?> data, String key, ScoreboardConfig fallback) {
+        Map<?, ?> section = optionalSection(data, key);
+        return section == null ? fallback : parseScoreboard(key, section);
+    }
+
+    private static @Nullable Map<?, ?> optionalSection(Map<?, ?> data, String key) {
+        Object value = data.get(key);
+        if (value == null) return null;
+        if (value instanceof Map<?, ?>) return (Map<?, ?>) value;
+        throw invalidValue(key + " must be a section");
+    }
+
+    private static Map<?, ?> requiredSection(Map<?, ?> data, String key) {
+        Map<?, ?> section = optionalSection(data, key);
+        if (section == null) throw new IllegalStateException("The plugin jar's " + fileName() + " has no " + key);
+        return section;
+    }
+
+    private static Map<Integer, HotbarItem> parseHotbar(String key, Map<?, ?> raw) {
         Map<Integer, HotbarItem> result = new LinkedHashMap<>();
-        if (raw == null) return result;
-
         for (Map.Entry<?, ?> entry : raw.entrySet()) {
-            try {
-                int slot = entry.getKey() instanceof Number
-                        ? ((Number) entry.getKey()).intValue()
-                        : Integer.parseInt(entry.getKey().toString());
-                Map<String, Object> itemData = (Map<String, Object>) entry.getValue();
-                HotbarItem item = new HotbarItem();
-                item.item = (String) itemData.getOrDefault("item", "minecraft:stone");
-                item.name = (String) itemData.getOrDefault("name", "");
-                item.action = (String) itemData.getOrDefault("action", "");
-                item.toggleItem = (String) itemData.get("toggle_item");
-                item.toggleName = (String) itemData.get("toggle_name");
-                item.lore = parseStringList(itemData.get("lore"));
-                item.toggleLore = parseStringList(itemData.get("toggle_lore"));
-                result.put(slot, item);
-            } catch (Exception e) {
-                logger.warning("[StaffMode] Skipping malformed hotbar entry: " + e.getMessage());
-            }
+            String path = key + "." + entry.getKey();
+            result.put(slot(path, entry.getKey()), parseHotbarItem(path, entry.getValue()));
         }
-        return result;
+        return Collections.unmodifiableMap(result);
     }
 
-    private List<String> parseStringList(@Nullable Object value) {
-        if (value instanceof List<?>) {
-            List<?> list = (List<?>) value;
-            return list.stream()
-                    .map(o -> o != null ? String.valueOf(o) : "")
-                    .collect(Collectors.toList());
+    private static int slot(String path, @Nullable Object key) {
+        if (key instanceof Number) return ((Number) key).intValue();
+        try {
+            return Integer.parseInt(String.valueOf(key).trim());
+        } catch (NumberFormatException notANumber) {
+            throw invalidValue(path + " is not a hotbar slot number");
         }
-        return new ArrayList<>();
     }
 
-    private ScoreboardConfig parseScoreboard(Map<?, ?> raw) {
-        ScoreboardConfig config = new ScoreboardConfig();
-        if (raw == null) return config;
-        if (raw.containsKey("enabled")) config.enabled = Boolean.TRUE.equals(raw.get("enabled"));
-        if (raw.containsKey("title")) config.title = String.valueOf(raw.get("title"));
-        if (raw.containsKey("vanish")) config.vanish = String.valueOf(raw.get("vanish"));
-        config.lines = parseStringList(raw.get("lines"));
-        return config;
+    private static HotbarItem parseHotbarItem(String path, @Nullable Object value) {
+        if (!(value instanceof Map<?, ?>)) throw invalidValue(path + " must be a section");
+        Map<?, ?> item = (Map<?, ?>) value;
+        return new HotbarItem(
+                text(item, path, "item", DEFAULT_ITEM),
+                text(item, path, "name", ""),
+                text(item, path, "action", ""),
+                optionalText(item, path, "toggle_item"),
+                optionalText(item, path, "toggle_name"),
+                lines(item, path, "lore"),
+                lines(item, path, "toggle_lore"));
     }
 
-    private void setDefaults() {
-        setStaffDefaults();
-        setTargetDefaults();
+    private static ScoreboardConfig parseScoreboard(String key, Map<?, ?> raw) {
+        return new ScoreboardConfig(
+                Boolean.TRUE.equals(raw.get("enabled")),
+                text(raw, key, "title", ""),
+                text(raw, key, "vanish", ""),
+                lines(raw, key, "lines"));
     }
 
-    private void setStaffDefaults() {
-        staffHotbar.put(0, createHotbarItem("minecraft:lead", "&eTarget Player", ACTION_TARGET_SELECTOR));
-        staffHotbar.put(3, createVanishToggleItem());
-        staffHotbar.put(8, createHotbarItem("minecraft:compass", "&6Staff Menu", ACTION_STAFF_MENU));
+    private static String text(Map<?, ?> section, String path, String key, String fallback) {
+        String value = optionalText(section, path, key);
+        return value == null ? fallback : value;
     }
 
-    private void setTargetDefaults() {
-        targetHotbar.put(0, createHotbarItem("minecraft:ice", "&bFreeze Target", "freeze_target"));
-        targetHotbar.put(3, createHotbarItem("minecraft:nether_star", "&cStop Targeting", "stop_target"));
-        targetHotbar.put(4, createHotbarItem("minecraft:book", "&eInspect Target", "inspect_target"));
-        targetHotbar.put(5, createHotbarItem("minecraft:chest", "&eOpen Inventory", "open_inventory"));
-        targetHotbar.put(7, createVanishToggleItem());
+    private static @Nullable String optionalText(Map<?, ?> section, String path, String key) {
+        Object value = section.get(key);
+        if (value == null) return null;
+        if (value instanceof Map<?, ?> || value instanceof List<?>) {
+            throw invalidValue(path + "." + key + " must be a single value");
+        }
+        return String.valueOf(value);
     }
 
-    private static HotbarItem createHotbarItem(String material, String name, String action) {
-        HotbarItem item = new HotbarItem();
-        item.item = material;
-        item.name = name;
-        item.action = action;
-        return item;
+    private static List<String> lines(Map<?, ?> section, String path, String key) {
+        Object value = section.get(key);
+        if (value == null) return Collections.emptyList();
+        if (!(value instanceof List<?>)) throw invalidValue(path + "." + key + " must be a list");
+        List<String> lines = new ArrayList<>();
+        for (Object line : (List<?>) value) {
+            lines.add(line == null ? "" : String.valueOf(line));
+        }
+        return Collections.unmodifiableList(lines);
     }
 
-    private static HotbarItem createVanishToggleItem() {
-        HotbarItem item = createHotbarItem("minecraft:lime_dye", "&aVanish: ON", ACTION_VANISH_TOGGLE);
-        item.toggleItem = "minecraft:gray_dye";
-        item.toggleName = "&7Vanish: OFF";
-        return item;
+    @RequiredArgsConstructor(access = AccessLevel.PRIVATE)
+    public static final class Snapshot {
+        private final Map<Integer, HotbarItem> staffHotbar;
+        private final Map<Integer, HotbarItem> targetHotbar;
+        private final ScoreboardConfig staffScoreboard;
+        private final ScoreboardConfig targetScoreboard;
     }
 
-    @Getter
+    private static final class PackagedDefaults {
+        private static final Snapshot SNAPSHOT = load();
+
+        private static Snapshot load() {
+            String text = ServerFeaturesManagedConfigs.STAFF_MODE.readPackagedDefault();
+            if (text == null) throw new IllegalStateException("The plugin jar does not contain its " + fileName());
+            Object parsed = new Yaml().load(text);
+            if (!(parsed instanceof Map<?, ?>)) throw new IllegalStateException("The plugin jar's " + fileName() + " is empty");
+            Map<?, ?> root = (Map<?, ?>) parsed;
+            return new Snapshot(
+                    parseHotbar(STAFF_HOTBAR, requiredSection(root, STAFF_HOTBAR)),
+                    parseHotbar(TARGET_HOTBAR, requiredSection(root, TARGET_HOTBAR)),
+                    parseScoreboard(STAFF_SCOREBOARD, requiredSection(root, STAFF_SCOREBOARD)),
+                    parseScoreboard(TARGET_SCOREBOARD, requiredSection(root, TARGET_SCOREBOARD)));
+        }
+    }
+
+    @Value
+    @AllArgsConstructor(access = AccessLevel.PRIVATE)
     public static class HotbarItem {
-        private String item = "minecraft:stone";
-        private String name = "";
-        private String action = "";
-        private @Nullable String toggleItem;
-        private @Nullable String toggleName;
-        private List<String> lore = new ArrayList<>();
-        private List<String> toggleLore = new ArrayList<>();
+        String item;
+        String name;
+        String action;
+        @Nullable String toggleItem;
+        @Nullable String toggleName;
+        List<String> lore;
+        List<String> toggleLore;
     }
 
-    @Getter
+    @Value
+    @AllArgsConstructor(access = AccessLevel.PRIVATE)
     public static class ScoreboardConfig {
-        private boolean enabled = false;
-        private String title = "";
-        private String vanish = "";
-        private List<String> lines = new ArrayList<>();
+        boolean enabled;
+        String title;
+        String vanish;
+        List<String> lines;
     }
 }

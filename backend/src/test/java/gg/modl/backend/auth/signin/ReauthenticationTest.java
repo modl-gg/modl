@@ -7,11 +7,12 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import gg.modl.backend.auth.AuthService;
-import gg.modl.backend.auth.ImmediateUnitOfWork;
+import gg.modl.backend.support.ImmediateUnitOfWork;
 import gg.modl.backend.auth.password.PasswordHasher;
 import gg.modl.backend.auth.password.PasswordVerification;
 import gg.modl.backend.auth.repository.StaffCredentialRepository;
@@ -80,10 +81,76 @@ class ReauthenticationTest {
     }
 
     @Test
-    void addingACredentialToAnAccountWithoutPasswordOrAuthenticatorNeedsNoProof() {
-        assertThatCode(() -> require(session(AuthMethod.EMAIL_CODE, Duration.ofDays(3)), SensitiveOperation.ADD_CREDENTIAL, CredentialProof.NONE))
-            .doesNotThrowAnyException();
+    void aFreshSessionAddsACredentialWithoutProof() {
+        when(factors.totpEnabled(EMAIL)).thenReturn(true);
+
+        assertThatCode(() -> require(session(AuthMethod.EMAIL_CODE, Duration.ofMinutes(15)), SensitiveOperation.ADD_CREDENTIAL,
+            CredentialProof.NONE)).doesNotThrowAnyException();
         verify(hasher, never()).matches(anyString(), anyString());
+        verify(authService, never()).verifyCode(any(), anyString(), anyString());
+    }
+
+    @Test
+    void anOldSessionWithoutPasswordOrAuthenticatorAddsACredentialOnlyWithACodeSentToItsAddress() {
+        AuthSessionData old = session(AuthMethod.EMAIL_CODE, Duration.ofDays(3));
+        when(authService.verifyCode(server, EMAIL, "111111")).thenReturn(true);
+
+        assertCode(() -> require(old, SensitiveOperation.ADD_CREDENTIAL, CredentialProof.NONE), "REAUTHENTICATION_REQUIRED");
+        assertCode(() -> require(old, SensitiveOperation.ADD_CREDENTIAL, new CredentialProof(null, "222222")), "SECOND_FACTOR_INVALID");
+        assertThatCode(() -> require(old, SensitiveOperation.ADD_CREDENTIAL, new CredentialProof(null, "111111")))
+            .doesNotThrowAnyException();
+    }
+
+    @Test
+    void wrongCodesSentToTheCurrentAddressRunOutTheSecondFactorBudgetBeforeTheyReachTheSignInCode() {
+        AuthSessionData old = session(AuthMethod.EMAIL_CODE, Duration.ofDays(3));
+        CredentialProof wrong = new CredentialProof(null, "222222");
+
+        for (int attempt = 0; attempt < 5; attempt++) {
+            assertCode(() -> require(old, SensitiveOperation.ADD_CREDENTIAL, wrong), "SECOND_FACTOR_INVALID");
+        }
+        assertCode(() -> require(old, SensitiveOperation.ADD_CREDENTIAL, wrong), "TOO_MANY_ATTEMPTS");
+
+        verify(authService, times(5)).verifyCode(server, EMAIL, "222222");
+    }
+
+    @Test
+    void removingACredentialFollowsTheSameRuleAsAddingOne() {
+        AuthSessionData old = session(AuthMethod.EMAIL_CODE, Duration.ofHours(2));
+        assertThatCode(() -> require(session(AuthMethod.EMAIL_CODE, Duration.ofMinutes(15)), SensitiveOperation.REMOVE_CREDENTIAL,
+            CredentialProof.NONE)).doesNotThrowAnyException();
+
+        when(authService.verifyCode(server, EMAIL, "111111")).thenReturn(true);
+        assertCode(() -> require(old, SensitiveOperation.REMOVE_CREDENTIAL, CredentialProof.NONE), "REAUTHENTICATION_REQUIRED");
+        assertThatCode(() -> require(old, SensitiveOperation.REMOVE_CREDENTIAL, new CredentialProof(null, "111111")))
+            .doesNotThrowAnyException();
+
+        when(factors.hasPassword(EMAIL)).thenReturn(true);
+        when(credentials.findPasswordHash(EMAIL)).thenReturn(Optional.of("stored"));
+        when(hasher.matches("right password", "stored")).thenReturn(true);
+        assertCode(() -> require(old, SensitiveOperation.REMOVE_CREDENTIAL, new CredentialProof("wrong password", null)),
+            "CURRENT_PASSWORD_INVALID");
+        assertThatCode(() -> require(old, SensitiveOperation.REMOVE_CREDENTIAL, new CredentialProof("right password", null)))
+            .doesNotThrowAnyException();
+
+        when(factors.totpEnabled(EMAIL)).thenReturn(true);
+        assertCode(() -> require(old, SensitiveOperation.REMOVE_CREDENTIAL, new CredentialProof("right password", null)),
+            "REAUTHENTICATION_REQUIRED");
+        when(verifier.verify(EMAIL, "123456")).thenReturn(Optional.of(SecondFactorMethod.TOTP));
+        assertThatCode(() -> require(old, SensitiveOperation.REMOVE_CREDENTIAL, new CredentialProof(null, "123456")))
+            .doesNotThrowAnyException();
+    }
+
+    @Test
+    void theConfirmationCodeIsSentOnlyToAnAccountWithoutPasswordOrAuthenticator() {
+        AuthSessionData old = session(AuthMethod.EMAIL_CODE, Duration.ofDays(3));
+
+        reauthentication.sendCurrentAddressCode(server, old);
+        verify(authService).sendSignInMethodConfirmationCode(server, EMAIL);
+
+        when(factors.hasPassword(EMAIL)).thenReturn(true);
+        reauthentication.sendCurrentAddressCode(server, old);
+        verify(authService, times(1)).sendSignInMethodConfirmationCode(any(), anyString());
     }
 
     @Test
@@ -146,7 +213,7 @@ class ReauthenticationTest {
     }
 
     private void require(AuthSessionData session, SensitiveOperation operation, CredentialProof proof) {
-        reauthentication.require(session, operation, proof, SignInClient.unidentified());
+        reauthentication.require(server, session, operation, proof, SignInClient.unidentified());
     }
 
     private static AuthSessionData session(AuthMethod method, Duration age) {

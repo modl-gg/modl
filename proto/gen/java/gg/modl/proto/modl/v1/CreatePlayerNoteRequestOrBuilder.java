@@ -57,23 +57,6 @@ public interface CreatePlayerNoteRequestOrBuilder extends
       getIssuerIdBytes();
 
   /**
-   * <code>optional string date = 4 [json_name = "date"];</code>
-   * @return Whether the date field is set.
-   */
-  boolean hasDate();
-  /**
-   * <code>optional string date = 4 [json_name = "date"];</code>
-   * @return The date.
-   */
-  java.lang.String getDate();
-  /**
-   * <code>optional string date = 4 [json_name = "date"];</code>
-   * @return The bytes for date.
-   */
-  com.google.protobuf.ByteString
-      getDateBytes();
-
-  /**
    * <code>bool console = 5 [json_name = "console"];</code>
    * @return The console.
    */

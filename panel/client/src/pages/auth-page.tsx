@@ -1,22 +1,20 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation, useSearch } from 'wouter';
-import { z } from 'zod';
+import { z } from '@/lib/zod';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Loader2 } from 'lucide-react';
-import { useAuth, type PasskeyLoginOptions } from '@/hooks/use-auth';
-import { usePublicSettings } from '@/hooks/use-public-settings';
+import { useAuth } from '@/hooks/use-auth';
+import { usePasskeysAvailable, usePublicSettings } from '@/hooks/use-public-settings';
 import { useSetupStatus } from '@/hooks/data/setup';
 import { PANEL_HOME_PATH, readReturnPath } from '@/lib/return-path';
 import { setupPath } from '@/lib/setup-steps';
-import { arePasskeysAvailable } from '@/lib/passkeys';
 import { Notice } from '@/components/ui/notice';
 import { SignInBrand } from '@/components/brand/BrandLogo';
 import { PasswordLoginForm } from '@/components/auth/PasswordLoginForm';
 import { SecondFactorChallenge } from '@/components/auth/SecondFactorChallenge';
 import { signInEmail } from '@/lib/form-schemas';
-import { type PublicKeyCredentialRequestOptionsJSON } from '@simplewebauthn/browser';
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -33,20 +31,12 @@ import {
   Card,
   CardContent,
 } from "@/components/ui/card";
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { codeDeliveryHintKey } from '@/lib/code-delivery';
 
 interface LoginFormValues {
   email: string;
   code?: string | undefined;
 }
-
-interface PasskeyChallenge {
-  challengeId: string;
-  options: PublicKeyCredentialRequestOptionsJSON;
-}
-
-const NO_PASSKEYS: PasskeyLoginOptions = { hasPasskeys: false };
 
 const AuthPage = () => {
   const [, setLocation] = useLocation();
@@ -56,13 +46,9 @@ const AuthPage = () => {
   const setupPhase = setupStatus?.phase;
   const search = useSearch();
   const landingPath = readReturnPath(search) ?? PANEL_HOME_PATH;
-  const passkeysAvailable = arePasskeysAvailable();
+  const passkeysAvailable = usePasskeysAvailable();
   const emailDelivery = publicSettings?.emailDelivery === true;
   const [loginStep, setLoginStep] = useState<'email' | 'verification'>('email');
-  const [verifyMethod, setVerifyMethod] = useState<'code' | 'passkey'>('code');
-  const [passkeyAvailable, setPasskeyAvailable] = useState(false);
-  const [passkeyChallenge, setPasskeyChallenge] = useState<PasskeyChallenge | null>(null);
-  const [passkeyLoading, setPasskeyLoading] = useState(false);
 
   const loginSchema = useMemo(() => z.object({
     email: signInEmail(t('auth.invalidEmail')),
@@ -77,7 +63,7 @@ const AuthPage = () => {
   });
   const isSubmitting = loginForm.formState.isSubmitting;
 
-  const { login, user, challenge, requestEmailVerification, checkPasskeyOptions, loginWithPasskey, loginWithDiscoverablePasskey } = useAuth();
+  const { login, user, challenge, requestEmailVerification, loginWithPasskey } = useAuth();
   const [discoverableLoading, setDiscoverableLoading] = useState(false);
   const [resendLoading, setResendLoading] = useState(false);
 
@@ -87,23 +73,10 @@ const AuthPage = () => {
     }
   }, [user, setLocation, landingPath]);
 
-  const handlePasskeyLogin = async () => {
-    if (!passkeyChallenge) return;
-    setPasskeyLoading(true);
-    try {
-      const success = await loginWithPasskey(passkeyChallenge.challengeId, passkeyChallenge.options);
-      if (success) {
-        setLocation(landingPath);
-      }
-    } finally {
-      setPasskeyLoading(false);
-    }
-  };
-
   const handleDiscoverablePasskey = async () => {
     setDiscoverableLoading(true);
     try {
-      const success = await loginWithDiscoverablePasskey();
+      const success = await loginWithPasskey();
       if (success) {
         setLocation(landingPath);
       }
@@ -114,22 +87,7 @@ const AuthPage = () => {
 
   const onLoginSubmit = async (values: LoginFormValues) => {
     if (loginStep === 'email') {
-      // Check passkeys and send email code in parallel
-      const [passkeyResult, emailResult] = await Promise.all([
-        passkeysAvailable ? checkPasskeyOptions(values.email) : Promise.resolve(NO_PASSKEYS),
-        requestEmailVerification(values.email),
-      ]);
-
-      if (emailResult) {
-        if (passkeyResult.hasPasskeys) {
-          setPasskeyAvailable(true);
-          setPasskeyChallenge({ challengeId: passkeyResult.challengeId, options: passkeyResult.options });
-          setVerifyMethod('passkey');
-        } else {
-          setPasskeyAvailable(false);
-          setPasskeyChallenge(null);
-          setVerifyMethod('code');
-        }
+      if (await requestEmailVerification(values.email)) {
         setLoginStep('verification');
       }
     } else {
@@ -164,6 +122,36 @@ const AuthPage = () => {
       setResendLoading(false);
     }
   };
+
+  const passkeyOption = passkeysAvailable && (
+    <>
+      <div className="relative">
+        <div className="absolute inset-0 flex items-center">
+          <span className="w-full border-t" />
+        </div>
+        <div className="relative flex justify-center text-xs uppercase">
+          <span className="bg-card px-2 text-muted-foreground">{t('auth.or')}</span>
+        </div>
+      </div>
+
+      <Button
+        type="button"
+        variant="outline"
+        className="w-full"
+        onClick={() => { void handleDiscoverablePasskey(); }}
+        disabled={isSubmitting || discoverableLoading}
+      >
+        {discoverableLoading ? (
+          <>
+            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            {t('auth.authenticating')}
+          </>
+        ) : (
+          t('auth.signInPasskey')
+        )}
+      </Button>
+    </>
+  );
 
   const loginFormContent = (
     <Form {...loginForm}>
@@ -201,35 +189,7 @@ const AuthPage = () => {
               )}
             </Button>
 
-            {passkeysAvailable && (
-              <>
-                <div className="relative">
-                  <div className="absolute inset-0 flex items-center">
-                    <span className="w-full border-t" />
-                  </div>
-                  <div className="relative flex justify-center text-xs uppercase">
-                    <span className="bg-card px-2 text-muted-foreground">{t('auth.or')}</span>
-                  </div>
-                </div>
-
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="w-full"
-                  onClick={() => { void handleDiscoverablePasskey(); }}
-                  disabled={isSubmitting || discoverableLoading}
-                >
-                  {discoverableLoading ? (
-                    <>
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      {t('auth.authenticating')}
-                    </>
-                  ) : (
-                    t('auth.signInPasskey')
-                  )}
-                </Button>
-              </>
-            )}
+            {passkeyOption}
           </>
         ) : (
           <>
@@ -242,102 +202,70 @@ const AuthPage = () => {
                 onClick={() => {
                   setLoginStep('email');
                   loginForm.setValue('code', '');
-                  setPasskeyAvailable(false);
-                  setPasskeyChallenge(null);
-                  setVerifyMethod('code');
                 }}
                 className="h-auto p-0"
-                disabled={isSubmitting || passkeyLoading}
+                disabled={isSubmitting || discoverableLoading}
               >
                 {t('auth.change')}
               </Button>
             </div>
 
-            {passkeyAvailable && (
-              <Tabs value={verifyMethod} onValueChange={(value) => { if (value === 'passkey' || value === 'code') setVerifyMethod(value); }}>
-                <TabsList className="grid w-full grid-cols-2">
-                  <TabsTrigger value="passkey">{t('auth.passkeyTab')}</TabsTrigger>
-                  <TabsTrigger value="code">{t('auth.emailCodeTab')}</TabsTrigger>
-                </TabsList>
-              </Tabs>
-            )}
+            <FormField
+              control={loginForm.control}
+              name="code"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>{t('auth.verificationCode')}</FormLabel>
+                  <FormControl>
+                    <Input
+                      {...field}
+                      placeholder={t('auth.verificationCodePlaceholder')}
+                      className="font-mono tracking-widest"
+                      inputMode="numeric"
+                      autoComplete="one-time-code"
+                      pattern="[0-9]*"
+                      maxLength={6}
+                      disabled={isSubmitting}
+                    />
+                  </FormControl>
+                  <FormDescription>
+                    {t(codeDeliveryHintKey(emailDelivery))}
+                  </FormDescription>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
 
-            {verifyMethod === 'code' ? (
-              <>
-                <FormField
-                  control={loginForm.control}
-                  name="code"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>{t('auth.verificationCode')}</FormLabel>
-                      <FormControl>
-                        <Input
-                          {...field}
-                          placeholder={t('auth.verificationCodePlaceholder')}
-                          className="font-mono tracking-widest"
-                          inputMode="numeric"
-                          autoComplete="one-time-code"
-                          pattern="[0-9]*"
-                          maxLength={6}
-                          disabled={isSubmitting}
-                        />
-                      </FormControl>
-                      <FormDescription>
-                        {t(codeDeliveryHintKey(emailDelivery))}
-                      </FormDescription>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
+            <Button type="submit" className="w-full" disabled={isSubmitting || resendLoading}>
+              {isSubmitting ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  {t('auth.verifying')}
+                </>
+              ) : (
+                t('auth.verifyLogin')
+              )}
+            </Button>
 
-                <Button type="submit" className="w-full" disabled={isSubmitting || resendLoading}>
-                  {isSubmitting ? (
-                    <>
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      {t('auth.verifying')}
-                    </>
-                  ) : (
-                    t('auth.verifyLogin')
-                  )}
-                </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="w-full"
+              onClick={() => { void handleResendCode(); }}
+              disabled={isSubmitting || resendLoading}
+            >
+              {resendLoading ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  {t('auth.sending')}
+                </>
+              ) : (
+                t('auth.resendCode')
+              )}
+            </Button>
 
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  className="w-full"
-                  onClick={() => { void handleResendCode(); }}
-                  disabled={isSubmitting || resendLoading}
-                >
-                  {resendLoading ? (
-                    <>
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      {t('auth.sending')}
-                    </>
-                  ) : (
-                    t('auth.resendCode')
-                  )}
-                </Button>
-              </>
-            ) : (
-              <div className="space-y-4">
-                <Button
-                  type="button"
-                  className="w-full"
-                  onClick={() => { void handlePasskeyLogin(); }}
-                  disabled={passkeyLoading}
-                >
-                  {passkeyLoading ? (
-                    <>
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      {t('auth.authenticating')}
-                    </>
-                  ) : (
-                    t('auth.signInPasskey')
-                  )}
-                </Button>
-              </div>
-            )}
+            {passkeyOption}
           </>
         )}
       </form>

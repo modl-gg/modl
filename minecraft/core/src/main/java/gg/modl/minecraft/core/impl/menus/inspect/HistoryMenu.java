@@ -5,7 +5,6 @@ import dev.simplix.cirrus.actionhandler.ActionHandlers;
 import dev.simplix.cirrus.item.CirrusItem;
 import dev.simplix.cirrus.model.Click;
 import dev.simplix.cirrus.player.CirrusPlayerWrapper;
-import gg.modl.minecraft.api.Account;
 import gg.modl.minecraft.api.Punishment;
 import gg.modl.minecraft.api.http.ModlHttpClient;
 import gg.modl.minecraft.api.http.response.PunishmentTypesResponse;
@@ -13,6 +12,7 @@ import gg.modl.minecraft.core.Platform;
 import gg.modl.minecraft.core.impl.menus.base.PaginatedInspectListMenu;
 import gg.modl.minecraft.core.impl.menus.pagination.PaginatedDataSource.FetchResult;
 import gg.modl.minecraft.core.impl.menus.util.InspectContext;
+import gg.modl.minecraft.core.impl.menus.util.InspectTabItems.InspectTab;
 import gg.modl.minecraft.core.impl.menus.util.MenuAsync;
 import gg.modl.minecraft.core.impl.menus.util.PunishmentItemRenderer;
 import gg.modl.minecraft.core.impl.menus.util.ReportRenderUtil;
@@ -35,20 +35,14 @@ public class HistoryMenu extends PaginatedInspectListMenu<Punishment> {
     @Getter private final CompletableFuture<Void> dataFuture;
 
     public HistoryMenu(Platform platform, ModlHttpClient httpClient, UUID viewerUuid, String viewerName,
-                       Account targetAccount, @Nullable Consumer<CirrusPlayerWrapper> backAction) {
-        this(platform, httpClient, viewerUuid, viewerName, targetAccount, backAction, null);
-    }
-
-    public HistoryMenu(Platform platform, ModlHttpClient httpClient, UUID viewerUuid, String viewerName,
-                       Account targetAccount, @Nullable Consumer<CirrusPlayerWrapper> backAction, @Nullable InspectContext inspectContext) {
-        super(ReportRenderUtil.playerTitle("menus.titles.history", targetAccount), platform, httpClient, viewerUuid, viewerName, targetAccount, backAction, inspectContext, PAGE_SIZE);
+                       InspectContext target, @Nullable Consumer<CirrusPlayerWrapper> backAction) {
+        super(ReportRenderUtil.playerTitle("menus.titles.history", target.account()), platform, httpClient, viewerUuid, viewerName, target, backAction, InspectTab.HISTORY, PAGE_SIZE);
 
         this.dataFuture = loadPunishmentTypes();
 
-        int totalCount = inspectContext != null ? inspectContext.punishmentCount() : targetAccount.getPunishments().size();
         List<Punishment> initial = new ArrayList<>(targetAccount.getPunishments());
         initial.sort(Comparator.comparing(Punishment::getIssued, Comparator.nullsLast(Comparator.reverseOrder())));
-        dataSource.initialize(initial, totalCount);
+        dataSource.initialize(initial, target.punishmentCount());
     }
 
     private CompletableFuture<Void> loadPunishmentTypes() {
@@ -63,7 +57,7 @@ public class HistoryMenu extends PaginatedInspectListMenu<Punishment> {
 
     @Override
     protected void openLoadedPage(Click click, int nextPage) {
-        HistoryMenu newMenu = new HistoryMenu(platform, httpClient, viewerUuid, viewerName, targetAccount, backAction, inspectContext);
+        HistoryMenu newMenu = new HistoryMenu(platform, httpClient, viewerUuid, viewerName, target, backAction);
         newMenu.dataSource.initialize(dataSource.getAllLoadedItems(), dataSource.getTotalCount());
         newMenu.setInitialPage(nextPage);
         MenuAsync.displayWhenLoaded(platform, newMenu.getDataFuture(), click.player(), newMenu::display);
@@ -71,11 +65,12 @@ public class HistoryMenu extends PaginatedInspectListMenu<Punishment> {
 
     @Override
     protected CompletableFuture<FetchResult<Punishment>> fetchPage(int page, int limit) {
-        return httpClient.getPlayerPunishments(targetUuid, page, limit)
-                .thenApply(response -> response.getStatus() == 200
-                        ? new FetchResult<>(response.getPunishments(), response.getTotalCount())
-                        : FetchResult.<Punishment>failed())
-                .exceptionally(e -> FetchResult.failed());
+        return httpClient.getPlayerPunishments(targetUuid, page, limit).thenApply(response -> {
+            if (response.getStatus() != 200) {
+                throw new IllegalStateException("The punishment history page answered " + response.getStatus());
+            }
+            return new FetchResult<>(response.getPunishments(), response.getTotalCount());
+        });
     }
 
     @Override
@@ -96,7 +91,7 @@ public class HistoryMenu extends PaginatedInspectListMenu<Punishment> {
             return typeData.getName();
         }
 
-        Object typeName = punishment.getDataMap().get("typeName");
+        Object typeName = punishment.getDataMap().get(Punishment.DATA_KEY_TYPE_NAME);
         if (typeName instanceof String && !((String) typeName).isEmpty()) {
             return (String) typeName;
         }
@@ -107,18 +102,11 @@ public class HistoryMenu extends PaginatedInspectListMenu<Punishment> {
     @Override
     protected void handleItemClick(Click click, Punishment punishment) {
         ActionHandlers.openMenu(
-                new ModifyPunishmentMenu(platform, httpClient, viewerUuid, viewerName, targetAccount, punishment, backAction,
+                new ModifyPunishmentMenu(platform, httpClient, viewerUuid, viewerName, target, punishment, backAction,
                         p -> {
-                            HistoryMenu m = new HistoryMenu(platform, httpClient, viewerUuid, viewerName, targetAccount, backAction, inspectContext);
+                            HistoryMenu m = new HistoryMenu(platform, httpClient, viewerUuid, viewerName, target, backAction);
                             MenuAsync.displayWhenLoaded(platform, m.getDataFuture(), p, m::display);
                         }))
                 .handle(click);
-    }
-
-    @Override
-    protected void registerActionHandlers() {
-        super.registerActionHandlers();
-
-        registerActionHandler("openHistory", click -> {});
     }
 }

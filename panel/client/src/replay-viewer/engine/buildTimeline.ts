@@ -342,7 +342,6 @@ class TimelineAssembler {
         return world;
       }
       case 'pickup':
-        this.entities.get(event.collected)?.close(time);
         return world;
       case 'block':
         this.block(time, world, event.x, event.y, event.z, event.state);

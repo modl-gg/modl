@@ -19,10 +19,21 @@ function issuerLabel(issuer: StaffPunishmentCount, t: TFunction): string {
   }
 }
 
-export function AuditPunishmentsSection({ analytics, staffNames }: {
+export function AuditPunishmentsSection({ analytics, showCharts, showList, staffNames }: {
   analytics: PunishmentAnalytics | undefined;
+  showCharts: boolean;
+  showList: boolean;
   staffNames: readonly string[];
 }) {
+  return (
+    <div className="space-y-10">
+      {showCharts && <PunishmentAnalyticsCharts analytics={analytics} />}
+      {showList && <AuditPunishmentsList staffNames={staffNames} />}
+    </div>
+  );
+}
+
+function PunishmentAnalyticsCharts({ analytics }: { analytics: PunishmentAnalytics | undefined }) {
   const { t } = useTranslation();
   const byType = analytics?.byType ?? [];
   const daily = analytics?.dailyPunishments ?? [];
@@ -30,7 +41,7 @@ export function AuditPunishmentsSection({ analytics, staffNames }: {
   const formatCountName = (name: string) => name === 'count' ? t('audit.count') : name;
 
   return (
-    <div className="space-y-10">
+    <>
       <ReportColumns>
         <ReportSection title={t('audit.punishmentsByType')}>
           {byType.length === 0 ? (
@@ -79,8 +90,6 @@ export function AuditPunishmentsSection({ analytics, staffNames }: {
           </ul>
         )}
       </ReportSection>
-
-      <AuditPunishmentsList staffNames={staffNames} />
-    </div>
+    </>
   );
 }

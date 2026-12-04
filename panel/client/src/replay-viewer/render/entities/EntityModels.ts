@@ -43,6 +43,10 @@ export function legacyPlayerModel(): ModelDef {
   };
 }
 
+export function playerModelFor(textureHeight: number, slim: boolean): ModelDef {
+  return textureHeight === 32 ? legacyPlayerModel() : playerModel(slim);
+}
+
 export function humanoidModel(inflate: number, hat: boolean): ModelDef {
   return {
     parts: [

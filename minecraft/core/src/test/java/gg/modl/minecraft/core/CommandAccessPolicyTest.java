@@ -9,6 +9,7 @@ import gg.modl.minecraft.core.command.Staff2faGated;
 import gg.modl.minecraft.core.service.Staff2faService;
 import gg.modl.minecraft.core.staff.action.StaffActionGate;
 import gg.modl.minecraft.core.support.FakeCommandActor;
+import gg.modl.minecraft.core.support.FakeNetworkConsole;
 import gg.modl.minecraft.core.support.MapLocaleManager;
 import org.junit.jupiter.api.Test;
 import revxrsal.commands.annotation.list.AnnotationList;
@@ -19,7 +20,9 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class CommandAccessPolicyTest {
     private final Cache emptyCache = new Cache(new CachedProfileRegistry());
@@ -79,6 +82,28 @@ class CommandAccessPolicyTest {
 
         assertThrows(SendableException.class,
                 () -> policy.enforce(ungatedAnnotations(), new FakeCommandActor(null, "CONSOLE")));
+    }
+
+    @Test
+    void aRefusedNetworkConsoleRecordsTheRefusalForTheMemberInsteadOfPrintingIt() throws Exception {
+        CommandAccessPolicy policy = new CommandAccessPolicy(new StaffActionGate(RUNNING, emptyCache, locale, new FixedStaff2fa(false, false), actor -> false));
+        FakeNetworkConsole console = new FakeNetworkConsole();
+
+        SendableException refusal = assertThrows(SendableException.class, () -> policy.enforce(gatedAnnotations(), console));
+        refusal.sendTo(console);
+
+        assertTrue(console.run().isRefused());
+        assertTrue(console.messages().isEmpty(), console.messages().toString());
+    }
+
+    @Test
+    void anAllowedNetworkConsoleIsNotMarkedRefused() throws Exception {
+        CommandAccessPolicy policy = new CommandAccessPolicy(new StaffActionGate(RUNNING, emptyCache, locale, new FixedStaff2fa(false, false), actor -> false));
+        FakeNetworkConsole console = new FakeNetworkConsole();
+
+        assertDoesNotThrow(() -> policy.enforce(ungatedAnnotations(), console));
+
+        assertFalse(console.run().isRefused());
     }
 
     private String refusalWhile(CoreState state) throws Exception {

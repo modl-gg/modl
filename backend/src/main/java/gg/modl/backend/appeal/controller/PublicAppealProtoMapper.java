@@ -12,7 +12,6 @@ import gg.modl.proto.modl.v1.AddPublicAppealReplyResponse;
 import gg.modl.proto.modl.v1.CreatePublicAppealResponse;
 import gg.modl.proto.modl.v1.PublicAppealResponse;
 import java.time.temporal.ChronoUnit;
-import java.util.List;
 
 final class PublicAppealProtoMapper {
     private PublicAppealProtoMapper() {
@@ -26,7 +25,6 @@ final class PublicAppealProtoMapper {
             .setStatus(stringValue(appeal.status()))
             .setAppealWorkflowStatus(stringValue(appeal.appealWorkflowStatus()))
             .setCreatorName(stringValue(appeal.creatorName()))
-            .setCreatorUuid("")
             .setCreatorLinked(appeal.creatorLinked())
             .setLocked(appeal.locked())
             .setData(PublicDataRedactor.toPublicStruct(appeal.data(), PublicDataRedactor.SYSTEM_DATA_ALLOWLIST));
@@ -34,12 +32,7 @@ final class PublicAppealProtoMapper {
         if (appeal.date() != null) {
             builder.setCreated(toTimestamp(appeal.date()));
         }
-        List<TicketReply> publicReplies = appeal.messages() == null ? List.of()
-            : appeal.messages().stream()
-                .map(PublicAppealProtoMapper::withoutCreatorIdentifier)
-                .toList();
-        addAll(publicReplies, PanelTicketProtoMapper::toTicketReply, builder::addMessages);
-        addAll(appeal.tags(), value -> value, builder::addTags);
+        addAll(appeal.messages(), PanelTicketProtoMapper::toAnonymousTicketReply, builder::addMessages);
         return builder.build();
     }
 
@@ -69,12 +62,7 @@ final class PublicAppealProtoMapper {
         return AddPublicAppealReplyResponse.newBuilder()
             .setSuccess(true)
             .setMessage("Reply added successfully")
-            .setReply(PanelTicketProtoMapper.toPublicTicketReply(withoutCreatorIdentifier(reply)))
+            .setReply(PanelTicketProtoMapper.toAnonymousPublicTicketReply(reply))
             .build();
     }
-
-    private static TicketReply withoutCreatorIdentifier(TicketReply reply) {
-        return reply.toBuilder().creatorIdentifier(null).build();
-    }
-
 }

@@ -85,7 +85,7 @@ class ConfigurationStepTest {
 
         InOrder order = inOrder(writer, roleService);
         order.verify(writer).write(any(), any(), any(), any(), any());
-        order.verify(roleService).createDefaultRoles(server);
+        order.verify(roleService).createDefaultRoles(server, plan.settings().types().types());
         assertThat(committed.get().count(ImportSubject.ROLES)).isEqualTo(new SubjectCount(0, 1, 0, 0));
         assertThat(committed.get().count(ImportSubject.SETTINGS)).isEqualTo(new SubjectCount(0, 2, 0, 1));
     }
@@ -114,6 +114,7 @@ class ConfigurationStepTest {
         }
 
         verify(writer, never()).write(any(), any(), any(), any(), any());
+        verify(roleService, never()).createDefaultRoles(any(), any());
         verify(roleService, never()).createDefaultRoles(any());
     }
 }

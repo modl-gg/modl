@@ -1,30 +1,37 @@
 import QuickResponseSettings from './QuickResponseSettings';
 import TicketFormsEditor from './TicketFormsEditor';
 import TicketLabelSettings from './TicketLabelSettings';
-import { SettingsLoading } from './layout/SettingsSections';
+import { SettingsLoadGate } from './layout/SettingsSections';
 import { useQuickResponsesDraft, useTicketFormsDraft, useTicketLabelsDraft } from './use-ticket-settings-state';
 
 export function QuickRepliesSettings() {
-  const { draft, isLoading } = useQuickResponsesDraft();
-  if (isLoading) return <SettingsLoading />;
-  return <QuickResponseSettings quickResponses={draft.value} onQuickResponsesChange={draft.update} />;
+  const { draft, load } = useQuickResponsesDraft();
+  return (
+    <SettingsLoadGate loads={[load]}>
+      <QuickResponseSettings quickResponses={draft.value} onQuickResponsesChange={draft.update} />
+    </SettingsLoadGate>
+  );
 }
 
 export function TicketLabelsSettings() {
-  const { draft, isLoading } = useTicketLabelsDraft();
-  if (isLoading) return <SettingsLoading />;
-  return <TicketLabelSettings labels={draft.value} onLabelsChange={draft.update} />;
+  const { draft, load } = useTicketLabelsDraft();
+  return (
+    <SettingsLoadGate loads={[load]}>
+      <TicketLabelSettings labels={draft.value} onLabelsChange={draft.update} />
+    </SettingsLoadGate>
+  );
 }
 
 export function TicketFormsSettings() {
-  const { draft, isLoading } = useTicketFormsDraft();
-  if (isLoading) return <SettingsLoading />;
+  const { draft, load } = useTicketFormsDraft();
   return (
-    <TicketFormsEditor
-      ticketForms={draft.value}
-      onTicketFormsChange={(update) => {
-        draft.update((document) => ({ ...document, ...update(document) }));
-      }}
-    />
+    <SettingsLoadGate loads={[load]}>
+      <TicketFormsEditor
+        ticketForms={draft.value}
+        onTicketFormsChange={(update) => {
+          draft.update((document) => ({ ...document, ...update(document) }));
+        }}
+      />
+    </SettingsLoadGate>
   );
 }

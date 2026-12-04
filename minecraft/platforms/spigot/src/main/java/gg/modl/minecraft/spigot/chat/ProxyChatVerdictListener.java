@@ -77,7 +77,7 @@ public final class ProxyChatVerdictListener implements Listener, AutoCloseable {
             if (connectionPlayer == null) return;
             WrapperPlayClientPluginMessage message = new WrapperPlayClientPluginMessage(event);
             if (!SignedConstants.SIGNED_PLUGIN_CHANNEL.equals(message.getChannelName())) return;
-            ProxyVerdictMessage.denialIn(message.getData())
+            ProxyVerdictMessage.denialIn(connectionPlayer, message.getData())
                     .ifPresent(denial -> verdicts.deny(connectionPlayer, denial.channel(), denial.deniedText()));
         }
     }

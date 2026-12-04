@@ -14,6 +14,7 @@ import gg.modl.minecraft.core.connection.RemoteSettings;
 import gg.modl.minecraft.features.AbstractServerFeatures;
 import gg.modl.minecraft.features.FeaturesReloadStep;
 import gg.modl.minecraft.features.config.ServerFeaturesConfig;
+import gg.modl.minecraft.features.reporter.hook.AnticheatRegistry;
 import gg.modl.minecraft.spigot.boot.PolarHookLatch;
 import gg.modl.minecraft.spigot.boot.TicketCreatorFactory;
 import gg.modl.minecraft.spigot.features.ServerFeaturesComponent;
@@ -42,10 +43,10 @@ public final class MemberMode {
     }
 
     public static MemberMode enable(JavaPlugin plugin, ConnectionConfig config, String configPath,
-                                    StartupRequest request, PluginLogger logger, boolean polarLoaderAvailable,
+                                    StartupRequest request, PluginLogger logger, AnticheatRegistry anticheats,
                                     PolarHookLatch polarHooks, Supplier<RemoteSettings> reloadedRemoteSettings) {
         ServerFeaturesConfig featuresConfig = AbstractServerFeatures.loadConfig(new SpigotFeaturesResources(plugin), logger);
-        ServerFeaturesComponent features = new ServerFeaturesComponent(plugin, featuresConfig, logger, polarLoaderAvailable);
+        ServerFeaturesComponent features = new ServerFeaturesComponent(plugin, featuresConfig, logger, anticheats);
         boolean debug = plugin.getConfig().getBoolean("debug", false);
         NetworkLinkSessions sessions = new NetworkLinkSessions(features);
         FeatureSettingsChannel featureSettings = new FeatureSettingsChannel(logger);

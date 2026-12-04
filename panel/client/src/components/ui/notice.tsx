@@ -2,8 +2,9 @@ import { type ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 import { isRenderable } from '@/components/ui/renderable';
 import { AlertCircle, Info, AlertTriangle, CheckCircle2 } from 'lucide-react';
+import { announcementRole, type AnnouncementVariant } from '@/components/ui/announcement-role';
 
-type Variant = 'info' | 'success' | 'warning' | 'error';
+type Variant = AnnouncementVariant;
 
 const styles: Record<Variant, string> = {
   info: 'bg-info/10 text-info border-info/20',
@@ -19,13 +20,6 @@ const icons: Record<Variant, ReactNode> = {
   error: <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />,
 };
 
-const announcementRoles: Record<Variant, 'alert' | 'status'> = {
-  info: 'status',
-  success: 'status',
-  warning: 'status',
-  error: 'alert',
-};
-
 export interface NoticeProps {
   variant?: Variant;
   title?: string;
@@ -36,7 +30,7 @@ export interface NoticeProps {
 
 export function Notice({ variant = 'info', title, children, className, announce = false }: NoticeProps) {
   return (
-    <div role={announce ? announcementRoles[variant] : undefined} className={cn('rounded-md border px-3 py-2 flex gap-2 items-start', styles[variant], className)}>
+    <div role={announcementRole(variant, announce)} className={cn('rounded-md border px-3 py-2 flex gap-2 items-start', styles[variant], className)}>
       {icons[variant]}
       <div className="text-sm">
         {title && <div className="font-medium">{title}</div>}

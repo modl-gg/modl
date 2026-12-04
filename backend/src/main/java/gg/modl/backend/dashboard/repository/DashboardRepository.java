@@ -1,6 +1,5 @@
 package gg.modl.backend.dashboard.repository;
 
-import gg.modl.backend.ticket.data.Ticket;
 import gg.modl.backend.ticket.data.TicketStatus;
 import gg.modl.backend.ticket.repository.TicketSummary;
 import java.time.Instant;
@@ -33,6 +32,4 @@ public interface DashboardRepository {
     long countUnresolvedReports();
 
     List<TicketSummary> findRecentTickets(int limit);
-
-    List<Ticket> findStaffActivityTickets(StaffIdentity staff, Instant cutoff, int limit);
 }

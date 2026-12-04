@@ -6,6 +6,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -72,6 +73,20 @@ class ReplayShareServiceContractTest {
             assertThat(service.open(server, created.token(), VIEWER)).isEmpty();
             verify(auditor, times(1)).recordStaffAction(eq(server), eq(ACTOR), eq("Revoked a share link of the replay of Target"));
             assertThat(service.list("replay")).singleElement().extracting(ReplayShare::revokedAt).isNotNull();
+        }
+    }
+
+    @SqlContractTest
+    void aLinkWhoseAuditEntryFailsIsNotCreated(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
+            ReplayShareService service = service(database);
+            insertReplay(database, "replay", ReplayDocument.STATUS_COMPLETE);
+            doThrow(new IllegalStateException("audit down")).when(auditor).recordStaffAction(any(), any(), anyString());
+
+            assertThatThrownBy(() -> service.create(server, ACTOR, "replay", ReplayShareExpiry.SEVEN_DAYS))
+                .isInstanceOf(IllegalStateException.class);
+
+            assertThat(service.list("replay")).isEmpty();
         }
     }
 
@@ -163,7 +178,7 @@ class ReplayShareServiceContractTest {
         ScheduledDatabaseJobs jobs = mock(ScheduledDatabaseJobs.class);
         doAnswer(call -> {
             call.<Runnable>getArgument(1).run();
-            return null;
+            return true;
         }).when(jobs).run(anyString(), any());
         return new ReplayShareViews(new JooqReplayShareRepository(database.dsl(), database.childRows()), database.unitOfWork(), jobs,
             database.clock());
@@ -176,7 +191,7 @@ class ReplayShareServiceContractTest {
         when(actors.account(any(), any())).thenReturn(AuditActor.named("Moderator"));
         PublicUrls urls = mock(PublicUrls.class);
         when(urls.sharedReplay(anyString())).thenAnswer(call -> "https://panel.example/replay/" + call.getArgument(0));
-        return new ReplayShareService(new JooqReplayRepository(database.dsl(), database.jsonColumns()),
+        return new ReplayShareService(new JooqReplayRepository(database.dsl(), database.jsonColumns(), database.dialect()),
             new JooqReplayShareRepository(database.dsl(), database.childRows()), new ReplayShareTokens(), replayService, general, actors, auditor, urls,
             views, database.unitOfWork(), database.clock());
     }
@@ -188,7 +203,7 @@ class ReplayShareServiceContractTest {
         replay.setTargetName("Target");
         replay.setCreatedAt(SqlTestDatabase.START);
         replay.setStorageKey("modl_instance/replays/" + id + ".modlreplay");
-        JooqReplayRepository replays = new JooqReplayRepository(database.dsl(), database.jsonColumns());
+        JooqReplayRepository replays = new JooqReplayRepository(database.dsl(), database.jsonColumns(), database.dialect());
         database.unitOfWork().write(() -> replays.insert(replay));
     }
 }

@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { cpSync, existsSync, mkdirSync, readdirSync, statSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, statSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { yamlText } from "../lib/config-files";
 import { DataDirectories, SetupCodeFiles } from "../lib/contract";
@@ -15,7 +15,7 @@ import { serverJarPath } from "../lib/product";
 import { hostUser } from "../lib/settings";
 import type { InstanceState } from "../lib/state";
 import { backendJvmOptions, identityMounts, writeIdentityFiles } from "../lib/topologies/compose";
-import { readTextFile, removePath, sleep, writeText } from "../lib/util";
+import { newestModification, readTextFile, removePath, sleep, writeText } from "../lib/util";
 import { REVIEW_DIR, SHOTS_CLOCK_DIR, SHOTS_COMPOSE_FILE, SHOTS_DATA, SHOTS_IDENTITY } from "./paths";
 
 const PROJECT = "modl-shots";
@@ -83,14 +83,6 @@ function retryAfterMs(result: HttpResult): number {
   return Number.isFinite(seconds) && seconds > 0 ? seconds * 1000 : RATE_LIMIT_WINDOW_MS;
 }
 
-function newestModification(dir: string): number {
-  let newest = 0;
-  for (const entry of readdirSync(dir, { recursive: true, withFileTypes: true })) {
-    if (entry.isFile()) newest = Math.max(newest, statSync(join(entry.parentPath, entry.name)).mtimeMs);
-  }
-  return newest;
-}
-
 export type DataSource = { kind: "fresh" } | { kind: "snapshot"; dir: string };
 
 export class ShotsBackend {
@@ -107,12 +99,12 @@ export class ShotsBackend {
     this.logger = logger;
   }
 
-  static async open(logger: Logger): Promise<ShotsBackend> {
+  static async open(logger: Logger, preferredPort: number | null = null): Promise<ShotsBackend> {
     if ((await containerState(CONTAINER)).status === "running") {
       throw new Error(`a screenshot panel is already running (${CONTAINER}, for example npm run serve); stop it first`);
     }
     await compose(PROJECT, SHOTS_COMPOSE_FILE, ["down", "--volumes", "--timeout", "30"], { allowFailure: true, timeoutMs: 120_000 });
-    return new ShotsBackend(await nearestFreePort(PREFERRED_PORT, new Set()), logger);
+    return new ShotsBackend(await nearestFreePort(preferredPort ?? PREFERRED_PORT, new Set()), logger);
   }
 
   get baseUrl(): string {

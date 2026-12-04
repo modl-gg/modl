@@ -32,7 +32,6 @@ import gg.modl.backend.ticket.data.Ticket;
 import gg.modl.backend.ticket.dto.response.MinecraftReportView;
 import gg.modl.backend.ticket.service.MinecraftTicketService;
 import gg.modl.proto.modl.v1.ApiError;
-import gg.modl.proto.modl.v1.AssignReportRequest;
 import gg.modl.proto.modl.v1.DismissReportRequest;
 import gg.modl.proto.modl.v1.MinecraftReportOperationResponse;
 import gg.modl.proto.modl.v1.ReportsResponse;
@@ -197,6 +196,27 @@ class MinecraftReportsV3ControllerTest {
     }
 
     @Test
+    void v3ResolveReportAcceptsAnImportedPunishmentIdLongerThan32Characters() throws Exception {
+        String importedId = "bansystem-0123456789abcdef-1700000000000";
+        when(ticketService.resolveMinecraftReport(same(server), eq("report-1"), any(), eq("Mod"), eq(""), eq(importedId)))
+            .thenReturn(successResult());
+        ResolveReportRequest request = ResolveReportRequest.newBuilder()
+            .setResolvedBy("Mod")
+            .setPunishmentId(importedId)
+            .setConsole(true)
+            .build();
+
+        mockMvc.perform(post(RESTMappingV3.PREFIX_MINECRAFT + "/reports/report-1/resolve")
+                .contentType(ProtobufMediaTypes.APPLICATION_X_PROTOBUF)
+                .accept(ProtobufMediaTypes.APPLICATION_X_PROTOBUF)
+                .content(request.toByteArray()))
+            .andExpect(status().isOk());
+
+        verify(ticketService).resolveMinecraftReport(same(server), eq("report-1"), argThat(MinecraftIssuer::isConsole), eq("Mod"),
+            eq(""), eq(importedId));
+    }
+
+    @Test
     void v3ResolveReportWithoutAnIssuerIsRefusedBeforeTheServiceCall() throws Exception {
         ResolveReportRequest request = ResolveReportRequest.newBuilder()
             .setResolvedBy("Mod")
@@ -235,18 +255,15 @@ class MinecraftReportsV3ControllerTest {
     }
 
     @Test
-    void v3AssignReportNotFoundReturnsBinaryOperationResponse() throws Exception {
-        when(ticketService.assignMinecraftReport(server, "missing", "Mod"))
+    void v3DismissOfAMissingReportAnswersAnApiErrorWithTheNotFoundCode() throws Exception {
+        when(ticketService.dismissMinecraftReport(same(server), eq("missing"), any(), eq("Mod"), isNull()))
             .thenReturn(new MinecraftTicketService.ReportOperationResult(
                 MinecraftTicketService.ReportOperationStatus.NOT_FOUND,
                 null
             ));
+        DismissReportRequest request = DismissReportRequest.newBuilder().setDismissedBy("Mod").setConsole(true).build();
 
-        AssignReportRequest request = AssignReportRequest.newBuilder()
-            .setAssignee("Mod")
-            .build();
-
-        MvcResult result = mockMvc.perform(post(RESTMappingV3.PREFIX_MINECRAFT + "/reports/missing/assign")
+        MvcResult result = mockMvc.perform(post(RESTMappingV3.PREFIX_MINECRAFT + "/reports/missing/dismiss")
                 .contentType(ProtobufMediaTypes.APPLICATION_X_PROTOBUF)
                 .accept(ProtobufMediaTypes.APPLICATION_X_PROTOBUF)
                 .content(request.toByteArray()))
@@ -254,12 +271,21 @@ class MinecraftReportsV3ControllerTest {
             .andExpect(content().contentTypeCompatibleWith(ProtobufMediaTypes.APPLICATION_X_PROTOBUF))
             .andReturn();
 
-        MinecraftReportOperationResponse response = MinecraftReportOperationResponse.parseFrom(
-            result.getResponse().getContentAsByteArray()
-        );
-        assertEquals(404, response.getStatus());
-        assertEquals("Report not found", response.getMessage());
-        verify(ticketService).assignMinecraftReport(same(server), eq("missing"), eq("Mod"));
+        ApiError error = ApiError.parseFrom(result.getResponse().getContentAsByteArray());
+        assertEquals(404, error.getStatusCode());
+        assertEquals("NOT_FOUND", error.getCode());
+        assertEquals("Report not found", error.getMessage());
+    }
+
+    @Test
+    void theReportAssignRouteNoLongerExists() throws Exception {
+        mockMvc.perform(post(RESTMappingV3.PREFIX_MINECRAFT + "/reports/report-1/assign")
+                .contentType(ProtobufMediaTypes.APPLICATION_X_PROTOBUF)
+                .accept(ProtobufMediaTypes.APPLICATION_X_PROTOBUF)
+                .content(new byte[0]))
+            .andExpect(status().is4xxClientError());
+
+        verifyNoInteractions(ticketService);
     }
 
     @Test

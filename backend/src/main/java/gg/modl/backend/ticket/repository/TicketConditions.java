@@ -41,11 +41,8 @@ final class TicketConditions {
         return TICKETS.STATUS.ne(TicketStatus.UNFINISHED.getId());
     }
 
-    static Condition status(@Nullable String status) {
-        return present(status)
-            .filter(value -> !FILTER_ALL.equalsIgnoreCase(value))
-            .map(value -> TICKETS.STATUS.eq(TicketStatus.fromCanonicalId(value).getId()))
-            .orElseGet(DSL::noCondition);
+    static Condition minecraftStatus(@Nullable TicketStatus status) {
+        return status != null ? TICKETS.STATUS.eq(status.getId()) : notUnfinished();
     }
 
     static Condition minecraftType(@Nullable String type) {
@@ -103,7 +100,7 @@ final class TicketConditions {
     private static Condition type(String rawType) {
         String normalized = CanonicalAliasIndex.normalize(rawType);
         if (!TicketCategory.isCanonicalBucket(normalized)) {
-            Optional<TicketCategory> category = category(rawType);
+            Optional<TicketCategory> category = TicketCategory.find(rawType);
             if (category.isPresent()) {
                 return TICKETS.TYPE.eq(category.get().getId());
             }
@@ -154,23 +151,7 @@ final class TicketConditions {
     private static Optional<TicketStatus> requestedStatus(@Nullable String rawStatus) {
         return present(rawStatus)
             .filter(value -> !FILTER_ALL.equalsIgnoreCase(value))
-            .flatMap(TicketConditions::knownStatus);
-    }
-
-    private static Optional<TicketStatus> knownStatus(String rawStatus) {
-        try {
-            return Optional.of(TicketStatus.fromCanonicalId(rawStatus));
-        } catch (IllegalArgumentException unknown) {
-            return Optional.empty();
-        }
-    }
-
-    private static Optional<TicketCategory> category(String rawType) {
-        try {
-            return Optional.of(TicketCategory.fromCanonicalId(rawType));
-        } catch (IllegalArgumentException unknown) {
-            return Optional.empty();
-        }
+            .flatMap(TicketStatus::find);
     }
 
     private static boolean isPresent(@Nullable String value) {

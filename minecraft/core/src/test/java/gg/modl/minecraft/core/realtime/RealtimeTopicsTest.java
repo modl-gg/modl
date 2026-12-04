@@ -13,6 +13,8 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class RealtimeTopicsTest {
+    private static final String RETIRED_PRESENCE_TOPIC = "TOPIC_MINECRAFT_PRESENCE";
+
     @Test
     void grantsPermissionAndPunishmentTypeTopics() {
         StartupResponse response = response(
@@ -24,15 +26,15 @@ class RealtimeTopicsTest {
     }
 
     @Test
-    void doesNotGrantPresenceEvenWhenStartupProvidesServerInstanceId() {
-        StartupResponse response = responseWithInstance("instance-1", Topic.TOPIC_MINECRAFT_PRESENCE.name());
+    void doesNotGrantTheRetiredPresenceTopicEvenWhenStartupProvidesServerInstanceId() {
+        StartupResponse response = responseWithInstance("instance-1", RETIRED_PRESENCE_TOPIC);
 
         assertTrue(RealtimeTopics.syncTopicsGrantedBy(response).isEmpty());
     }
 
     @Test
-    void doesNotGrantPresenceWithoutServerInstanceId() {
-        StartupResponse response = response(Topic.TOPIC_MINECRAFT_PRESENCE.name());
+    void doesNotGrantTheRetiredPresenceTopicWithoutServerInstanceId() {
+        StartupResponse response = response(RETIRED_PRESENCE_TOPIC);
 
         assertTrue(RealtimeTopics.syncTopicsGrantedBy(response).isEmpty());
     }
@@ -49,11 +51,18 @@ class RealtimeTopicsTest {
     @Test
     void keepsTheStartupOrderAndSkipsUnknownNames() {
         StartupResponse response = response(
-                Topic.TOPIC_MINECRAFT_STAT_WIPES.name(), "TOPIC_UNKNOWN", " ",
+                Topic.TOPIC_MINECRAFT_STAFF_2FA.name(), "TOPIC_UNKNOWN", " ",
                 Topic.TOPIC_MINECRAFT_PERMISSIONS.name());
 
-        assertEquals(Arrays.asList(Topic.TOPIC_MINECRAFT_STAT_WIPES, Topic.TOPIC_MINECRAFT_PERMISSIONS),
+        assertEquals(Arrays.asList(Topic.TOPIC_MINECRAFT_STAFF_2FA, Topic.TOPIC_MINECRAFT_PERMISSIONS),
                 new ArrayList<>(RealtimeTopics.syncTopicsGrantedBy(response)));
+    }
+
+    @Test
+    void neverAsksForTheStatWipeTopicTheBackendDoesNotPublish() {
+        StartupResponse response = response(Topic.TOPIC_MINECRAFT_STAT_WIPES.name());
+
+        assertTrue(RealtimeTopics.syncTopicsGrantedBy(response).isEmpty());
     }
 
     private StartupResponse response(String... topics) {

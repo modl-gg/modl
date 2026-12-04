@@ -88,6 +88,23 @@ class VerifyCommandTest {
                 json.getAsJsonObject("hoverEvent").get("value").getAsString());
     }
 
+    @Test
+    void aPlayerWithoutAnAddressGetsNoLinkAndNoRequestIsSent() {
+        UUID senderUuid = UUID.fromString("123e4567-e89b-12d3-a456-426614174202");
+        FakePlatform platform = platform(new AbstractPlayer(senderUuid, "ModlStaff", null, true));
+        MapLocaleManager localeManager = localeManager().put("verify.no_address", "No address");
+        TestStaff2faService staff2faService = new TestStaff2faService(true, false);
+        HttpClientHolder httpClientHolder = TestHttpClients.connected(new FakeModlHttpClient());
+        VerifyCommand command = new VerifyCommand(platform, localeManager, staff2faService, httpClientHolder);
+        FakeCommandActor actor = new FakeCommandActor(senderUuid, "ModlStaff");
+
+        command.verify(actor);
+        platform.runScheduledTasks();
+
+        assertEquals(Collections.singletonList("No address"), actor.messages());
+        assertNull(platform.lastJson());
+    }
+
     private static FakePlatform platform(AbstractPlayer player) {
         return new FakePlatform().register(player).autoRunMainThread(false);
     }

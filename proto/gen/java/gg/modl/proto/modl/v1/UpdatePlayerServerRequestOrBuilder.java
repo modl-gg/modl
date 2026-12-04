@@ -11,12 +11,12 @@ public interface UpdatePlayerServerRequestOrBuilder extends
     com.google.protobuf.MessageOrBuilder {
 
   /**
-   * <code>string minecraft_uuid = 1 [json_name = "minecraftUuid"];</code>
+   * <code>string minecraft_uuid = 1 [json_name = "minecraftUuid", (.buf.validate.field) = { ... }</code>
    * @return The minecraftUuid.
    */
   java.lang.String getMinecraftUuid();
   /**
-   * <code>string minecraft_uuid = 1 [json_name = "minecraftUuid"];</code>
+   * <code>string minecraft_uuid = 1 [json_name = "minecraftUuid", (.buf.validate.field) = { ... }</code>
    * @return The bytes for minecraftUuid.
    */
   com.google.protobuf.ByteString
@@ -33,21 +33,4 @@ public interface UpdatePlayerServerRequestOrBuilder extends
    */
   com.google.protobuf.ByteString
       getServerNameBytes();
-
-  /**
-   * <code>optional string server_instance_id = 3 [json_name = "serverInstanceId"];</code>
-   * @return Whether the serverInstanceId field is set.
-   */
-  boolean hasServerInstanceId();
-  /**
-   * <code>optional string server_instance_id = 3 [json_name = "serverInstanceId"];</code>
-   * @return The serverInstanceId.
-   */
-  java.lang.String getServerInstanceId();
-  /**
-   * <code>optional string server_instance_id = 3 [json_name = "serverInstanceId"];</code>
-   * @return The bytes for serverInstanceId.
-   */
-  com.google.protobuf.ByteString
-      getServerInstanceIdBytes();
 }

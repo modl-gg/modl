@@ -16,7 +16,7 @@ final class StoredChunk {
     private final int bulkIndex;
     private final long receivedAt;
     private long unloadedAt = -1;
-    private LongIntMap overlay = new LongIntMap();
+    private TimedOverlay overlay = new TimedOverlay();
     private final List<TimedPacket> lightUpdates = new ArrayList<>();
     private final List<TimedPacket> partials = new ArrayList<>();
 
@@ -64,14 +64,14 @@ final class StoredChunk {
         unloadedAt = -1;
     }
 
-    LongIntMap overlay() {
+    TimedOverlay overlay() {
         return overlay;
     }
 
     boolean overlay(long time, int x, int y, int z, int state) {
         if (time <= receivedAt) return true;
         if (overlay.size() >= MAX_OVERLAY_ENTRIES) return false;
-        overlay.put(BlockPositions.pack(x, y, z), state);
+        overlay.put(BlockPositions.pack(x, y, z), state, time);
         return true;
     }
 

@@ -5,6 +5,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
@@ -48,16 +49,20 @@ class ServerFeaturesConfigTest {
     }
 
     @Test
-    void everySavedSettingIsEitherAppliedOnReloadOrReportedAsRestartRequired() throws IOException {
-        ServerFeaturesConfig current = ServerFeaturesConfig.builder().build();
-        Map<String, Object> defaults = savedYaml(current, "defaults");
+    void everyFileSettingIsEitherAppliedOnReloadOrReportedAsRestartRequired() throws IOException {
+        Map<String, Object> packaged = loadClasspathServerFeaturesConfig();
+        Map<String, Object> changedFile = fullyChangedFile();
+        assertEquals(packaged.keySet(), changedFile.keySet(), "every setting of server-features.yml needs a changed value here");
 
-        ServerFeaturesConfig reloaded = fullyChangedConfig();
-        Map<String, Object> changed = savedYaml(reloaded, "changed");
+        ServerFeaturesConfig current = ServerFeaturesConfig.load(writtenConfig("defaults", packaged));
+        ServerFeaturesConfig reloaded = ServerFeaturesConfig.load(writtenConfig("changed", changedFile));
+        Map<String, Object> defaults = settings(current);
+        Map<String, Object> changed = settings(reloaded);
+        assertEquals(packaged.keySet(), changed.keySet(), "every setting of server-features.yml needs a getter here");
 
         List<String> restartRequired = current.settingsNeedingRestart(reloaded);
         current.applyReloadableSettings(reloaded);
-        Map<String, Object> applied = savedYaml(current, "applied");
+        Map<String, Object> applied = settings(current);
 
         for (String key : changed.keySet()) {
             assertNotEquals(defaults.get(key), changed.get(key),
@@ -70,35 +75,38 @@ class ServerFeaturesConfigTest {
         }
     }
 
-    private Map<String, Object> savedYaml(ServerFeaturesConfig config, String directoryName) throws IOException {
-        Path dir = tempDir.resolve(directoryName);
-        config.save(dir);
-        return loadYaml(dir.resolve("server-features.yml"));
+    private Path writtenConfig(String directoryName, Map<String, Object> content) throws IOException {
+        Path dir = Files.createDirectories(tempDir.resolve(directoryName));
+        Files.write(dir.resolve("server-features.yml"), new Yaml().dump(content).getBytes(StandardCharsets.UTF_8));
+        return dir;
     }
 
-    private static ServerFeaturesConfig fullyChangedConfig() {
+    private static Map<String, Object> settings(ServerFeaturesConfig config) {
+        Map<String, Object> settings = new LinkedHashMap<>();
+        settings.put("stat-wipe-commands", config.getStatWipeCommands());
+        settings.put("server-name", config.getServerName());
+        settings.put("debug", config.isDebug());
+        settings.put("report-cooldown", config.getReportCooldown());
+        settings.put("report-violation-threshold", config.getReportViolationThresholds());
+        return settings;
+    }
+
+    private static Map<String, Object> fullyChangedFile() {
         Map<String, Integer> thresholds = new LinkedHashMap<>();
         thresholds.put("default", 3);
-        return ServerFeaturesConfig.builder()
-                .statWipeCommands(Arrays.asList("wipe {player}"))
-                .serverName("Hub")
-                .reportCooldown(5)
-                .reportViolationThresholds(thresholds)
-                .debug(true)
-                .build();
+        Map<String, Object> file = new LinkedHashMap<>();
+        file.put("stat-wipe-commands", Arrays.asList("wipe {player}"));
+        file.put("server-name", "Hub");
+        file.put("debug", true);
+        file.put("report-cooldown", 5);
+        file.put("report-violation-threshold", thresholds);
+        return file;
     }
 
     @SuppressWarnings("unchecked")
     private Map<String, Object> loadClasspathServerFeaturesConfig() throws IOException {
         try (InputStream input = ServerFeaturesConfigTest.class.getResourceAsStream("/server-features.yml")) {
             assertNotNull(input);
-            return (Map<String, Object>) new Yaml().load(input);
-        }
-    }
-
-    @SuppressWarnings("unchecked")
-    private Map<String, Object> loadYaml(Path path) throws IOException {
-        try (InputStream input = Files.newInputStream(path)) {
             return (Map<String, Object>) new Yaml().load(input);
         }
     }

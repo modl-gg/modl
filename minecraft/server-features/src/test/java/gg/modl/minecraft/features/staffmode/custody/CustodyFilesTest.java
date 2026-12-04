@@ -10,6 +10,8 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.PosixFileAttributeView;
+import java.nio.file.attribute.PosixFilePermissions;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -23,6 +25,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 class CustodyFilesTest {
     @TempDir
@@ -63,6 +66,22 @@ class CustodyFilesTest {
     }
 
     @Test
+    void recordsAndTheirFolderAreReadableOnlyByTheOwner() throws IOException {
+        assumeTrue(Files.getFileStore(dataFolder).supportsFileAttributeView(PosixFileAttributeView.class));
+        Path directory = Files.createDirectory(dataFolder.resolve(CustodyFiles.DIRECTORY));
+        Files.setPosixFilePermissions(directory, PosixFilePermissions.fromString("rwxr-xr-x"));
+
+        files.save(player, record).join();
+        String kept = files.setAside(player).join();
+        files.save(player, record).join();
+
+        assertEquals("rwx------", PosixFilePermissions.toString(Files.getPosixFilePermissions(directory)));
+        assertEquals("rw-------", PosixFilePermissions.toString(Files.getPosixFilePermissions(recordFile())));
+        assertEquals("rw-------", PosixFilePermissions.toString(
+                Files.getPosixFilePermissions(dataFolder.getFileSystem().getPath(kept))));
+    }
+
+    @Test
     void noFileMeansNoRecord() {
         assertEquals(Optional.empty(), files.load(player).join());
     }
@@ -91,7 +110,8 @@ class CustodyFilesTest {
     @Test
     void aFailedWriteLeavesTheEarlierRecord() throws IOException {
         files.save(player, record).join();
-        Files.createDirectory(recordFile().resolveSibling(player + CustodyFiles.RECORD_SUFFIX + ".tmp"));
+        Path blocked = Files.createDirectory(recordFile().resolveSibling(player + CustodyFiles.RECORD_SUFFIX + ".tmp"));
+        Files.createFile(blocked.resolve("occupied"));
 
         assertThrows(CompletionException.class, () -> files.save(player, record.release()).join());
         assertEquals(Optional.of(record), files.load(player).join());

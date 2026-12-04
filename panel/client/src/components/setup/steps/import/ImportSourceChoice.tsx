@@ -7,8 +7,7 @@ import { Field } from '@/components/ui/field';
 import { Notice } from '@/components/ui/notice';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useBeginImportUpload, useStartImportDownload, type ImportState } from '@/hooks/data/hosted-import';
-import { apiErrorCode } from '@/lib/http-error';
-import { errorKey } from './import-labels';
+import { importFailureKey } from './import-failure';
 
 const SHA256 = /^[0-9a-fA-F]{64}$/;
 
@@ -31,7 +30,7 @@ export function ImportSourceChoice({ onUploadStarted }: ImportSourceChoiceProps)
   const [link, setLink] = useState('');
   const [checksum, setChecksum] = useState('');
   const checksumValid = checksum.trim() === '' || SHA256.test(checksum.trim());
-  const failure = beginUpload.error ?? startDownload.error;
+  const failureKey = importFailureKey(source === 'file' ? beginUpload.error : startDownload.error);
   const pending = beginUpload.isPending || startDownload.isPending;
 
   const chooseFile = (event: ChangeEvent<HTMLInputElement>) => setFile(event.target.files?.item(0) ?? null);
@@ -42,9 +41,7 @@ export function ImportSourceChoice({ onUploadStarted }: ImportSourceChoiceProps)
   };
 
   const download = () => {
-    const url = link.trim();
-    setLink('');
-    startDownload.mutate({ url, expectedSha256: checksum.trim() });
+    startDownload.mutate({ url: link.trim(), expectedSha256: checksum.trim() }, { onSuccess: () => { setLink(''); } });
   };
 
   return (
@@ -89,7 +86,7 @@ export function ImportSourceChoice({ onUploadStarted }: ImportSourceChoiceProps)
           {t('pages.setup.import.source.download')}
         </Button>
       )}
-      {failure !== null && <Notice variant="error" announce>{t(errorKey(apiErrorCode(failure)))}</Notice>}
+      {failureKey !== null && <Notice variant="error" announce>{t(failureKey)}</Notice>}
     </div>
   );
 }

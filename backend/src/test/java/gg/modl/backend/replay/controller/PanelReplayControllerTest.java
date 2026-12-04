@@ -1,8 +1,11 @@
 package gg.modl.backend.replay.controller;
 
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -78,6 +81,28 @@ class PanelReplayControllerTest {
         mockMvc.perform(get(RESTMappingV1.PANEL_REPLAYS + "/missing/file"))
             .andExpect(status().isNotFound())
             .andExpect(jsonPath("$.code").value("REPLAY_NOT_FOUND"));
+    }
+
+    @Test
+    void aPendingReplayAnswersWithItsStatusAndNoFileUrl() throws Exception {
+        when(replayService.getPanelReplay("r1")).thenReturn(Optional.of(new PanelReplayView("r1", "26.1.2", "PENDING", 2048L, 1000L,
+            "00000000-0000-0000-0000-000000000001", "Target", false, null, null)));
+
+        mockMvc.perform(get(RESTMappingV1.PANEL_REPLAYS + "/r1").accept(MediaType.APPLICATION_JSON))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.status").value("PENDING"))
+            .andExpect(jsonPath("$.replayUrl").value(""));
+    }
+
+    @Test
+    void aReplayThatIsAlreadyLabeledRefusesASecondSubmissionWithItsCode() throws Exception {
+        when(replayService.submitLabels(eq("r1"), any())).thenReturn(ReplayService.SubmitLabelsResult.ALREADY_LABELED);
+
+        mockMvc.perform(post(RESTMappingV1.PANEL_REPLAYS + "/r1/label")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"players\":[{\"uuid\":\"00000000-0000-0000-0000-000000000001\",\"verdict\":\"legit\"}]}"))
+            .andExpect(status().isConflict())
+            .andExpect(jsonPath("$.code").value("REPLAY_ALREADY_LABELED"));
     }
 
     @Test

@@ -105,8 +105,12 @@ public final class RouteGroups {
         return switch (version) {
             case V1 -> versionOneGroup(segments);
             case V2, V3 -> MINECRAFT.equals(segment(segments, 1)) ? RouteGroup.MINECRAFT : RouteGroup.OTHER_API;
-            case NONE -> ACTUATOR.equals(segment(segments, 0)) ? RouteGroup.ACTUATOR : RouteGroup.STATIC_CONTENT;
+            case NONE -> ACTUATOR.equals(segment(segments, 0)) ? actuatorGroup(segments) : RouteGroup.STATIC_CONTENT;
         };
+    }
+
+    private static RouteGroup actuatorGroup(List<String> segments) {
+        return HEALTH.equals(segment(segments, 1)) ? RouteGroup.ACTUATOR : RouteGroup.OTHER_API;
     }
 
     private static RouteGroup versionOneGroup(List<String> segments) {

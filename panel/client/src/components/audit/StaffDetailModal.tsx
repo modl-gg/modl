@@ -253,8 +253,8 @@ export function StaffDetailModal({ staff, onClose, initialPeriod }: StaffDetailM
             </ReportSection>
           </ReportQueryGate>
         </div>
+        <RollbackPunishmentDialog target={rollbackTarget} onClose={() => { setRollbackTarget(null); }} />
       </DialogContent>
-      <RollbackPunishmentDialog target={rollbackTarget} onClose={() => { setRollbackTarget(null); }} />
     </Dialog>
   );
 }

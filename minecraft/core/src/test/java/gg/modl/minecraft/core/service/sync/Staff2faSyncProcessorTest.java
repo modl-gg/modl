@@ -5,6 +5,7 @@ import gg.modl.minecraft.api.http.response.SyncResponse;
 import gg.modl.minecraft.core.cache.Cache;
 import gg.modl.minecraft.core.cache.CachedProfile;
 import gg.modl.minecraft.core.cache.CachedProfileRegistry;
+import gg.modl.minecraft.core.cache.PlayerConnection;
 import gg.modl.minecraft.core.service.Staff2faService;
 import gg.modl.minecraft.core.service.Staff2faService.AuthState;
 import gg.modl.minecraft.core.support.FakePlatform;
@@ -27,7 +28,7 @@ class Staff2faSyncProcessorTest {
     private final Cache cache = new Cache(registry);
     private final MapLocaleManager locale = new MapLocaleManager().withFallback(path -> path);
     private final Staff2faService twoFactor = new EnabledTwoFactor(registry);
-    private final CachedProfile profile = registry.createProfile(staff);
+    private final CachedProfile profile = registry.createProfile(staff, PlayerConnection.of(new Object()));
 
     Staff2faSyncProcessorTest() {
         profile.setAuthState(AuthState.PENDING);
@@ -59,13 +60,59 @@ class Staff2faSyncProcessorTest {
         StaffSyncProcessor processor = new StaffSyncProcessor(platform, cache, new RecordingPluginLogger(), locale,
                 twoFactor, false);
         SyncResponse.ActiveStaffMember member = new SyncResponse.ActiveStaffMember(staff.toString(), "Mod", "Mod",
-                "Moderator", "mod@example.com", "staff-1", Collections.<String>emptyList(), true);
+                "Moderator", "staff-1", Collections.<String>emptyList(), true);
 
         processor.processActiveStaffMember(member, Collections.singletonMap(staff, "198.51.100.9"));
         assertEquals(AuthState.PENDING, profile.getAuthState());
 
         processor.processActiveStaffMember(member, Collections.singletonMap(staff, CONNECTION_IP));
         assertEquals(AuthState.AUTHENTICATED, profile.getAuthState());
+    }
+
+    @Test
+    void aStaffMemberWhoseJoinStateWasNeverSetIsStillAutoVerifiedFromATrustedSession() {
+        profile.setAuthState(null);
+
+        trustedSessionSync(true);
+
+        assertEquals(AuthState.AUTHENTICATED, profile.getAuthState());
+        assertEquals("staff_2fa.auto_verified", platform.lastMessage());
+    }
+
+    @Test
+    void aStaffMemberWhoseJoinStateWasNeverSetCanStillConfirmAVerifyLink() {
+        profile.setAuthState(null);
+
+        verify(CONNECTION_IP);
+
+        assertEquals(AuthState.AUTHENTICATED, profile.getAuthState());
+    }
+
+    @Test
+    void anUntrustedSessionIsToldToVerifyOnce() {
+        trustedSessionSync(false);
+        trustedSessionSync(false);
+
+        assertEquals(AuthState.PENDING, profile.getAuthState());
+        assertEquals(1, platform.sentMessages().size());
+        assertEquals("staff_2fa.not_verified", platform.lastMessage());
+    }
+
+    @Test
+    void anAuthenticatedStaffMemberIsNotVerifiedAgain() {
+        profile.setAuthState(AuthState.AUTHENTICATED);
+
+        trustedSessionSync(true);
+        verify(CONNECTION_IP);
+
+        assertEquals(0, platform.sentMessages().size());
+    }
+
+    private void trustedSessionSync(boolean sessionValid) {
+        new StaffSyncProcessor(platform, cache, new RecordingPluginLogger(), locale, twoFactor, false)
+                .processActiveStaffMember(new SyncResponse.ActiveStaffMember(staff.toString(), "Mod", "Mod",
+                        "Moderator", "staff-1", Collections.<String>emptyList(), sessionValid),
+                        Collections.singletonMap(staff, CONNECTION_IP));
     }
 
     private void verify(String approvedIp) {

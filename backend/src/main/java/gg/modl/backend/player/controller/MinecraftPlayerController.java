@@ -1,5 +1,7 @@
 package gg.modl.backend.player.controller;
 
+import gg.modl.backend.infrastructure.exception.ResourceNotFoundException;
+import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.infrastructure.rest.RESTMappingV1;
 import gg.modl.backend.infrastructure.rest.RequestUtil;
 import gg.modl.backend.infrastructure.validation.RegExpConstants;
@@ -157,7 +159,7 @@ public class MinecraftPlayerController {
                 "message", found.message(),
                 "data", found.data()
             ));
-            case PlayerLookupResult.NotFound notFound -> notFound(notFound.message());
+            case PlayerLookupResult.NotFound notFound -> throw new ResourceNotFoundException(notFound.message());
         };
     }
 
@@ -188,7 +190,7 @@ public class MinecraftPlayerController {
                 "success", true,
                 "message", created.message()
             ));
-            case CreateNoteResult.NotFound notFound -> notFound(notFound.message());
+            case CreateNoteResult.NotFound notFound -> throw new ResourceNotFoundException(notFound.message());
         };
     }
 
@@ -213,7 +215,7 @@ public class MinecraftPlayerController {
                 }
                 yield ResponseEntity.ok(body);
             }
-            case LinkedAccountsResult.NotFound notFound -> notFound(notFound.message());
+            case LinkedAccountsResult.NotFound notFound -> throw new ResourceNotFoundException(notFound.message());
         };
     }
 
@@ -235,7 +237,7 @@ public class MinecraftPlayerController {
                 body.put("hasMore", found.hasMore());
                 yield ResponseEntity.ok(body);
             }
-            case PaginatedPunishmentsResult.NotFound notFound -> notFound(notFound.message());
+            case PaginatedPunishmentsResult.NotFound notFound -> throw new ResourceNotFoundException(notFound.message());
         };
     }
 
@@ -257,7 +259,7 @@ public class MinecraftPlayerController {
                 body.put("hasMore", found.hasMore());
                 yield ResponseEntity.ok(body);
             }
-            case PaginatedNotesResult.NotFound notFound -> notFound(notFound.message());
+            case PaginatedNotesResult.NotFound notFound -> throw new ResourceNotFoundException(notFound.message());
         };
     }
 
@@ -293,7 +295,7 @@ public class MinecraftPlayerController {
                 "pardonedCount", pardoned.pardonedCount(),
                 "message", pardoned.message()
             ));
-            case PardonResult.PlayerNotFound notFound -> notFound(notFound.message());
+            case PardonResult.PlayerNotFound notFound -> throw new ResourceNotFoundException(notFound.message());
         };
     }
 
@@ -303,7 +305,7 @@ public class MinecraftPlayerController {
                 "status", 200,
                 "profile", found.profile()
             ));
-            case PlayerProfileResult.NotFound notFound -> notFound(notFound.message());
+            case PlayerProfileResult.NotFound notFound -> throw new ResourceNotFoundException(notFound.message());
         };
     }
 
@@ -314,19 +316,9 @@ public class MinecraftPlayerController {
                 "message", found.message(),
                 "player", found.player()
             ));
-            case PlayerFetchResult.NotFound notFound -> notFound(notFound.message());
-            case PlayerFetchResult.InvalidRequest invalid -> ResponseEntity.status(400).body(Map.of(
-                "status", 400,
-                "message", invalid.message()
-            ));
+            case PlayerFetchResult.NotFound notFound -> throw new ResourceNotFoundException(notFound.message());
+            case PlayerFetchResult.InvalidRequest invalid -> throw new ValidationException(invalid.message());
         };
-    }
-
-    private ResponseEntity<Map<String, Object>> notFound(String message) {
-        return ResponseEntity.status(404).body(Map.of(
-            "status", 404,
-            "message", message
-        ));
     }
 
     private Map<String, Object> successBody(boolean success) {
@@ -338,22 +330,18 @@ public class MinecraftPlayerController {
         @NotBlank @Pattern(regexp = RegExpConstants.MINECRAFT_USERNAME) String username,
         @NotBlank @ValidIpAddress String ip,
         @Size(max = RequestValidationLimits.ID_MAX_LENGTH) String skinHash,
-        @Size(max = RequestValidationLimits.LOG_SERVER_NAME_MAX_LENGTH) String serverName,
-        String serverInstanceId
+        @Size(max = RequestValidationLimits.LOG_SERVER_NAME_MAX_LENGTH) String serverName
     ) {
     }
 
     public record DisconnectRequest(
-        @NotBlank @Pattern(regexp = RegExpConstants.UUID) String minecraftUuid,
-        @Min(0) long sessionDurationMs,
-        String serverInstanceId
+        @NotBlank @Pattern(regexp = RegExpConstants.UUID) String minecraftUuid
     ) {
     }
 
     public record UpdateServerRequest(
         @NotBlank @Pattern(regexp = RegExpConstants.UUID) String minecraftUuid,
-        @NotBlank @Size(max = RequestValidationLimits.LOG_SERVER_NAME_MAX_LENGTH) String serverName,
-        String serverInstanceId
+        @NotBlank @Size(max = RequestValidationLimits.LOG_SERVER_NAME_MAX_LENGTH) String serverName
     ) {
     }
 

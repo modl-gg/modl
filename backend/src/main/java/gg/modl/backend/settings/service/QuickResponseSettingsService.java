@@ -6,7 +6,6 @@ import gg.modl.backend.settings.data.SettingsType;
 import gg.modl.backend.settings.dto.request.UpdateQuickResponsesRequest;
 import java.util.ArrayList;
 import java.util.Map;
-import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -16,7 +15,8 @@ public class QuickResponseSettingsService {
 
     public QuickResponseSettingsService(SettingsDocumentService settingsDocumentService) {
         this.support = VersionedSettingsSupport.of(
-            settingsDocumentService, SettingsType.QUICK_RESPONSES, this::mapToQuickResponseSettings);
+            settingsDocumentService, SettingsType.QUICK_RESPONSES, this::mapToQuickResponseSettings,
+            data -> codec().decodeForWrite(data));
     }
 
     public QuickResponseSettings getQuickResponseSettings(Server server) {
@@ -27,35 +27,13 @@ public class QuickResponseSettingsService {
         return support.state(server);
     }
 
-    public QuickResponseSettings.@Nullable Action findAction(QuickResponseSettings settings, @Nullable String categoryId,
-                                                             @Nullable String actionId) {
-        if (settings.getCategories() == null || categoryId == null || actionId == null) {
-            return null;
-        }
-
-        for (QuickResponseSettings.Category category : settings.getCategories()) {
-            if (category == null || category.getId() == null || category.getActions() == null) {
-                continue;
-            }
-            if (categoryId.equals(category.getId())) {
-                for (QuickResponseSettings.Action action : category.getActions()) {
-                    if (action != null && actionId.equals(action.getId())) {
-                        return action;
-                    }
-                }
-            }
-        }
-
-        return null;
-    }
-
     public VersionedSettings<QuickResponseSettings> patchQuickResponseSettings(
         Server server,
         long expectedVersion,
         UpdateQuickResponsesRequest quickResponses
     ) {
         return support.update(server, expectedVersion, data -> {
-            QuickResponseSettings settings = mapToQuickResponseSettings(data);
+            QuickResponseSettings settings = withCategories(codec().decodeForWrite(data));
             if (quickResponses != null && quickResponses.categories() != null) {
                 settings.setCategories(quickResponses.categories());
             }
@@ -64,7 +42,10 @@ public class QuickResponseSettingsService {
     }
 
     private QuickResponseSettings mapToQuickResponseSettings(Map<String, Object> data) {
-        QuickResponseSettings mapped = codec().decode(data);
+        return withCategories(codec().decode(data));
+    }
+
+    private static QuickResponseSettings withCategories(QuickResponseSettings mapped) {
         if (mapped.getCategories() == null) {
             mapped.setCategories(new ArrayList<>());
         }

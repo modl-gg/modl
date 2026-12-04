@@ -6,9 +6,9 @@ Everything under `plugins/modl/` on every platform. Files are created on the fir
 
 | Path | Where | Holds | Applies |
 |---|---|---|---|
-| `connection.yml` | all | Mode and panel connection ([Configuration](Configuration#connectionyml)) | restart |
+| `connection.yml` | all | Mode and panel connection ([Configuration](Configuration#connectionyml)) | restart (`remote` on a `behind-proxy` server: `/modlserver reload`) |
 | `config.yml` | servers running the core | In-game behavior (below) | restart; `/modl reload` for some |
-| `locale/en_US.yml` | servers running the core | Message overrides ([Placeholders](Placeholders)) | `/modl reload` |
+| `locale/<locale>.yml` | servers running the core, and `behind-proxy` servers for their own messages | Message overrides you create, only the keys you change ([Placeholders](Placeholders)) | `/modl reload` (`/modlserver reload` on `behind-proxy` servers) |
 | `punish_gui.yml` | servers running the core | `/punish` menu slots | `/modl reload` |
 | `report_gui.yml` | servers running the core | `/report` menu slots | `/modl reload` |
 | `server-features.yml` | Paper, Folia, Spigot | Staff mode, freeze, anticheat reports, stat wipes | `/modlserver reload` (server-name needs a restart) |
@@ -20,7 +20,7 @@ Everything under `plugins/modl/` on every platform. Files are created on the fir
 | `server/logs/server.log` | panel host | Full panel log, 10 MB, 4 older files | |
 | `data/` | panel host | Database, uploads, backups, updates ([Database and Storage](Database-and-Storage)) | |
 | `replays/` | Paper, Folia, Spigot | Replays being written or uploaded, owner-only ([Replays](Replays#recording)) | |
-| `staff-custody/`, `staff-mode-returns.txt` | Paper, Folia, Spigot | Inventories and return points saved during staff mode. Do not delete them; `.kept` files are copies modl did not restore, left for you to check | |
+| `staff-custody/`, `staff-mode-returns.txt` | Paper, Folia, Spigot | Inventories and return points saved during staff mode, owner-only. Do not delete them; `.kept` files are copies modl did not restore, left for you to check | |
 
 Servers running the core: standalone servers and proxies (`embedded`, `remote`). A `behind-proxy` server uses `connection.yml`, `server-features.yml`, and `staff_mode.yml`, plus `locale` from a `config.yml` you add and `locale/<locale>.yml` overrides for its own messages (`/modlserver reload` applies them); its commands come from the proxy.
 
@@ -32,7 +32,7 @@ Servers running the core: standalone servers and proxies (`embedded`, `remote`).
 | `server.query_mojang` | `false` | Look up unknown player names at Mojang. |
 | `locale` | `en_US` | `en_US`, `de_DE`, `es_ES`, `fr_FR`, `hi_IN`, `it_IT`, `ja_JP`, `nl_NL`, `pt_BR`, `ru_RU`, `zh_CN`. Restart after changing. |
 | `staff_chat.enabled` | `true` | Staff chat. |
-| `staff_chat.prefix` | `!` | Chat prefix that sends to staff chat. |
+| `staff_chat.prefix` | `!` | Chat prefix that sends to staff chat. Empty turns the prefix off. |
 | `staff_chat.format` | `&b[Staff] &f{player}: &7{message}` | Also takes `{panel-name}`. |
 | `staff_2fa.enabled` | `false` | Staff must confirm a `/verify` link before staff commands; valid 7 days per IP. |
 | `chat_management.clear_lines` | `100` | Blank lines sent by `/chat clear`, at most 500. |
@@ -42,11 +42,11 @@ Servers running the core: standalone servers and proxies (`embedded`, `remote`).
 | `proxy.packet_interception` | `auto` | Proxies: `auto`, `enabled`, `disabled`. Needs PacketEvents on the proxy. `auto` turns off next to plugins that rewrite packets, such as LimboAPI. |
 | `update_checker.enabled` | `true` | One update notice at start; `false` also stops a built-in panel's checks. |
 | `muted_commands` | `msg tell w whisper m pm message r reply me teammsg tm` | Commands muted players cannot use, without the slash. Plugin prefixes (`essentials:msg`) and every alias the server knows for a listed command are blocked too; a proxy cannot see a backend server's aliases. |
-| `redacted_commands` | `[]` | Extra commands whose arguments are hidden from command logs. Login, register, password, email, and 2FA commands of common auth plugins, `/modl link` and `/tclaim` are always hidden. |
-| `logging.chat`, `logging.commands` | `true` | Store chat and commands for the panel's logs. Chat reports still capture recent chat with chat logging off. |
+| `redacted_commands` | `[]` | Extra commands whose arguments are hidden from command logs. Login, register, password, PIN, email, and 2FA commands of common auth plugins, `/modl link`, and `/tclaim` are always hidden, including through the aliases their plugins register and when another command runs them (such as `/sudo <player> login`), and so are `password=` and `--password` arguments. |
+| `logging.chat`, `logging.commands` | `true` | Store chat and commands for the in-game `/chatlogs` and `/commandlogs`. Chat reports still capture recent chat with chat logging off. |
 | `logging.never_logged_commands` | `[]` | Commands never stored, matched like `muted_commands`. |
 | `commands.<name>` | see [Commands](Commands) | Aliases, separated by `\|`; the first is the main name. Empty disables the command. Restart. |
-| `locale_config.default_reason` | `No reason specified` | Shown in game in place of a missing punishment reason, and the text of an imported warning that has none. |
+| `locale_config.default_reason` | `No reason specified` | Shown to staff in game (menus, prints, and notices) in place of a missing punishment reason, and the text of an imported warning that has none. The punished player sees the type's player description instead and this text only when the type has none (see [Placeholders](Placeholders#punishment-messages)). |
 | `locale_config.date_format` | `MM/dd/yyyy HH:mm` | Java `SimpleDateFormat` pattern. An invalid one uses the default and logs one warning. |
 | `locale_config.timezone` | server zone | e.g. `UTC`, `Europe/London`, `EST`. An unknown zone uses the server zone and logs one warning. |
 | `locale_config.duration_format.*` | `{days}d` ... `permanent` | Duration words. |
@@ -54,14 +54,43 @@ Servers running the core: standalone servers and proxies (`embedded`, `remote`).
 | `punishment_type_items_by_ordinal` | | Item per punishment type in menus. |
 | `debug` | `false` | Verbose logs. |
 
-`/modl reload` (or Reload in the in-game settings menu) rereads `locale/<locale>.yml`, the punishment types, both menu files, `muted_commands`, `logging`, `redacted_commands`, `punishment_type_items_by_ordinal`, `staff_mode.vanish_on_enable`, `panel_login.allow_offline_mode`, and `standing_gui`. Restart for everything else.
+`/modl reload` (or Reload in the in-game settings menu) rereads `locale/<locale>.yml`, the punishment types, both menu files, `muted_commands`, `logging`, `redacted_commands`, `punishment_type_items_by_ordinal`, `staff_mode.vanish_on_enable`, `panel_login.allow_offline_mode`, and `standing_gui`. Restart for everything else. When `config.yml` or a menu file is not valid YAML, the reload answers with the file and the line, changes nothing, and the previous settings stay active.
+
+## punish_gui.yml
+
+Slots `1` to `14` are the two bottom rows of the `/punish` menu, 7 per row. Items show the type's name from the panel, so renamed, added, and deleted types appear in the menu without a reload.
+
+| Slot key | Default | Meaning |
+|---|---|---|
+| `enabled` | `false` | `false` keeps the slot empty and hides the type its `ordinal` names. |
+| `ordinal` | | Punishment type shown in this slot ([Permissions](Permissions#punishment-types)). |
+| `item` | `punishment_type_items_by_ordinal`, else paper | Item. |
+| `description` | staff description, offender level of the type's category, and click hint | Lore ([Placeholders](Placeholders)). |
+
+Types from ordinal 6 that no slot names fill the free slots in ordinal order: slots missing from the file and slots whose type no longer exists. Types beyond the 14 slots are left out of the menu; `/punish <player> <type>` still issues them.
+
+## report_gui.yml
+
+Slots `1` to `14` are the third and fourth rows of the `/report` menu, 7 per row. The default categories take their texts from `locale`, so the menu follows the server's language.
+
+| Slot key | Default | Meaning |
+|---|---|---|
+| `enabled` | `false` | `false` keeps the slot empty. |
+| `item` | paper | Item. |
+| `category` | | Locale entry `messages.report_categories.<category>` that gives the name and description: `chat_abuse`, `anti_social`, `username_or_skin`, `cheating`, `game_rule_violation`, `exploits`, `stats_boosting`, or `other`. |
+| `title` | the category's name | Name shown in the menu and sent as the report reason. |
+| `description` | the category's description and click hint | Lore ([Placeholders](Placeholders)). |
+| `chat-report` | `false` | Offer to attach the reported player's chat. |
+| `replay-capture` | `false` | Offer a replay capture while the reported player is being recorded. |
+
+The `info` item takes `item`, `title`, and `description`; without them it shows `messages.report_info_title` and `messages.report_info_lore`. A `title` or `description` written in the file is shown as written, in every locale.
 
 ## server-features.yml
 
 | Key | Default | Meaning |
 |---|---|---|
-| `server-name` | `""` | This server's name in the proxy config. Required behind a proxy. |
-| `stat-wipe-commands` | `clearstats {player}` | Console commands run on a stat wipe; `{player}`, `{uuid}`. |
+| `server-name` | `""` | This server's name in the proxy config, the same as its server key's name. Required behind a proxy; a standalone server takes its name from `config.yml` `server.name`. |
+| `stat-wipe-commands` | `clearstats {player}` | Console commands run on a stat wipe; `{player}`, `{uuid}`. The default is a placeholder: replace it with the commands of your stats plugins. The player's first join after the ban is refused with a re-log message while the commands run. A command that is unknown or refused leaves the wipe pending, and the console names it; on a server without a proxy the player can then join, and the wipe runs again at a join after this list changes (`/modlserver reload`) or the server restarts. On a network every connected server behind the proxy runs the wipe, and it stays pending, with the re-log message at every join, until each of them has run its commands. A retry runs only the commands that failed, but this record is kept in memory, so after a restart a wipe can run again: use commands that are safe to run twice. |
 | `report-cooldown` | `60` | Seconds between auto reports per player. |
 | `report-violation-threshold.default` | `10` | Violations before a report; per check name also possible. |
 | `debug` | `false` | Verbose logs. |
@@ -70,4 +99,4 @@ Replays and the anticheat integration are set in the panel ([Replays](Replays)),
 
 ## Messages
 
-All in-game messages, including staff mode, freeze, and `/modlserver` on Paper (section `server_features`), follow `locale` and the overrides in `locale/<locale>.yml` ([Placeholders](Placeholders)). Only `en_US.yml` is written to disk; for another language copy its file from `minecraft/core/src/main/resources/locale/` in the repository.
+All in-game messages, including staff mode, freeze, and `/modlserver` on Paper (section `server_features`), follow `locale` and the overrides in `locale/<locale>.yml` ([Placeholders](Placeholders)). No locale file is written; the bundled texts are in `minecraft/core/src/main/resources/locale/` in the repository.

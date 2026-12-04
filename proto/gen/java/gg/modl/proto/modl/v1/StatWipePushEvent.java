@@ -55,14 +55,14 @@ private static final long serialVersionUID = 0L;
   @SuppressWarnings("serial")
   private java.util.List<gg.modl.proto.modl.v1.SyncPendingStatWipe> statWipes_;
   /**
-   * <code>repeated .modl.v1.SyncPendingStatWipe stat_wipes = 1 [json_name = "statWipes"];</code>
+   * <code>repeated .modl.v1.SyncPendingStatWipe stat_wipes = 1 [json_name = "statWipes", (.buf.validate.field) = { ... }</code>
    */
   @java.lang.Override
   public java.util.List<gg.modl.proto.modl.v1.SyncPendingStatWipe> getStatWipesList() {
     return statWipes_;
   }
   /**
-   * <code>repeated .modl.v1.SyncPendingStatWipe stat_wipes = 1 [json_name = "statWipes"];</code>
+   * <code>repeated .modl.v1.SyncPendingStatWipe stat_wipes = 1 [json_name = "statWipes", (.buf.validate.field) = { ... }</code>
    */
   @java.lang.Override
   public java.util.List<? extends gg.modl.proto.modl.v1.SyncPendingStatWipeOrBuilder> 
@@ -70,21 +70,21 @@ private static final long serialVersionUID = 0L;
     return statWipes_;
   }
   /**
-   * <code>repeated .modl.v1.SyncPendingStatWipe stat_wipes = 1 [json_name = "statWipes"];</code>
+   * <code>repeated .modl.v1.SyncPendingStatWipe stat_wipes = 1 [json_name = "statWipes", (.buf.validate.field) = { ... }</code>
    */
   @java.lang.Override
   public int getStatWipesCount() {
     return statWipes_.size();
   }
   /**
-   * <code>repeated .modl.v1.SyncPendingStatWipe stat_wipes = 1 [json_name = "statWipes"];</code>
+   * <code>repeated .modl.v1.SyncPendingStatWipe stat_wipes = 1 [json_name = "statWipes", (.buf.validate.field) = { ... }</code>
    */
   @java.lang.Override
   public gg.modl.proto.modl.v1.SyncPendingStatWipe getStatWipes(int index) {
     return statWipes_.get(index);
   }
   /**
-   * <code>repeated .modl.v1.SyncPendingStatWipe stat_wipes = 1 [json_name = "statWipes"];</code>
+   * <code>repeated .modl.v1.SyncPendingStatWipe stat_wipes = 1 [json_name = "statWipes", (.buf.validate.field) = { ... }</code>
    */
   @java.lang.Override
   public gg.modl.proto.modl.v1.SyncPendingStatWipeOrBuilder getStatWipesOrBuilder(
@@ -533,7 +533,7 @@ private static final long serialVersionUID = 0L;
         gg.modl.proto.modl.v1.SyncPendingStatWipe, gg.modl.proto.modl.v1.SyncPendingStatWipe.Builder, gg.modl.proto.modl.v1.SyncPendingStatWipeOrBuilder> statWipesBuilder_;
 
     /**
-     * <code>repeated .modl.v1.SyncPendingStatWipe stat_wipes = 1 [json_name = "statWipes"];</code>
+     * <code>repeated .modl.v1.SyncPendingStatWipe stat_wipes = 1 [json_name = "statWipes", (.buf.validate.field) = { ... }</code>
      */
     public java.util.List<gg.modl.proto.modl.v1.SyncPendingStatWipe> getStatWipesList() {
       if (statWipesBuilder_ == null) {
@@ -543,7 +543,7 @@ private static final long serialVersionUID = 0L;
       }
     }
     /**
-     * <code>repeated .modl.v1.SyncPendingStatWipe stat_wipes = 1 [json_name = "statWipes"];</code>
+     * <code>repeated .modl.v1.SyncPendingStatWipe stat_wipes = 1 [json_name = "statWipes", (.buf.validate.field) = { ... }</code>
      */
     public int getStatWipesCount() {
       if (statWipesBuilder_ == null) {
@@ -553,7 +553,7 @@ private static final long serialVersionUID = 0L;
       }
     }
     /**
-     * <code>repeated .modl.v1.SyncPendingStatWipe stat_wipes = 1 [json_name = "statWipes"];</code>
+     * <code>repeated .modl.v1.SyncPendingStatWipe stat_wipes = 1 [json_name = "statWipes", (.buf.validate.field) = { ... }</code>
      */
     public gg.modl.proto.modl.v1.SyncPendingStatWipe getStatWipes(int index) {
       if (statWipesBuilder_ == null) {
@@ -563,7 +563,7 @@ private static final long serialVersionUID = 0L;
       }
     }
     /**
-     * <code>repeated .modl.v1.SyncPendingStatWipe stat_wipes = 1 [json_name = "statWipes"];</code>
+     * <code>repeated .modl.v1.SyncPendingStatWipe stat_wipes = 1 [json_name = "statWipes", (.buf.validate.field) = { ... }</code>
      */
     public Builder setStatWipes(
         int index, gg.modl.proto.modl.v1.SyncPendingStatWipe value) {
@@ -578,7 +578,7 @@ private static final long serialVersionUID = 0L;
       return this;
     }
     /**
-     * <code>repeated .modl.v1.SyncPendingStatWipe stat_wipes = 1 [json_name = "statWipes"];</code>
+     * <code>repeated .modl.v1.SyncPendingStatWipe stat_wipes = 1 [json_name = "statWipes", (.buf.validate.field) = { ... }</code>
      */
     public Builder setStatWipes(
         int index, gg.modl.proto.modl.v1.SyncPendingStatWipe.Builder builderForValue) {
@@ -592,7 +592,7 @@ private static final long serialVersionUID = 0L;
       return this;
     }
     /**
-     * <code>repeated .modl.v1.SyncPendingStatWipe stat_wipes = 1 [json_name = "statWipes"];</code>
+     * <code>repeated .modl.v1.SyncPendingStatWipe stat_wipes = 1 [json_name = "statWipes", (.buf.validate.field) = { ... }</code>
      */
     public Builder addStatWipes(gg.modl.proto.modl.v1.SyncPendingStatWipe value) {
       if (statWipesBuilder_ == null) {
@@ -606,7 +606,7 @@ private static final long serialVersionUID = 0L;
       return this;
     }
     /**
-     * <code>repeated .modl.v1.SyncPendingStatWipe stat_wipes = 1 [json_name = "statWipes"];</code>
+     * <code>repeated .modl.v1.SyncPendingStatWipe stat_wipes = 1 [json_name = "statWipes", (.buf.validate.field) = { ... }</code>
      */
     public Builder addStatWipes(
         int index, gg.modl.proto.modl.v1.SyncPendingStatWipe value) {
@@ -621,7 +621,7 @@ private static final long serialVersionUID = 0L;
       return this;
     }
     /**
-     * <code>repeated .modl.v1.SyncPendingStatWipe stat_wipes = 1 [json_name = "statWipes"];</code>
+     * <code>repeated .modl.v1.SyncPendingStatWipe stat_wipes = 1 [json_name = "statWipes", (.buf.validate.field) = { ... }</code>
      */
     public Builder addStatWipes(
         gg.modl.proto.modl.v1.SyncPendingStatWipe.Builder builderForValue) {
@@ -635,7 +635,7 @@ private static final long serialVersionUID = 0L;
       return this;
     }
     /**
-     * <code>repeated .modl.v1.SyncPendingStatWipe stat_wipes = 1 [json_name = "statWipes"];</code>
+     * <code>repeated .modl.v1.SyncPendingStatWipe stat_wipes = 1 [json_name = "statWipes", (.buf.validate.field) = { ... }</code>
      */
     public Builder addStatWipes(
         int index, gg.modl.proto.modl.v1.SyncPendingStatWipe.Builder builderForValue) {
@@ -649,7 +649,7 @@ private static final long serialVersionUID = 0L;
       return this;
     }
     /**
-     * <code>repeated .modl.v1.SyncPendingStatWipe stat_wipes = 1 [json_name = "statWipes"];</code>
+     * <code>repeated .modl.v1.SyncPendingStatWipe stat_wipes = 1 [json_name = "statWipes", (.buf.validate.field) = { ... }</code>
      */
     public Builder addAllStatWipes(
         java.lang.Iterable<? extends gg.modl.proto.modl.v1.SyncPendingStatWipe> values) {
@@ -664,7 +664,7 @@ private static final long serialVersionUID = 0L;
       return this;
     }
     /**
-     * <code>repeated .modl.v1.SyncPendingStatWipe stat_wipes = 1 [json_name = "statWipes"];</code>
+     * <code>repeated .modl.v1.SyncPendingStatWipe stat_wipes = 1 [json_name = "statWipes", (.buf.validate.field) = { ... }</code>
      */
     public Builder clearStatWipes() {
       if (statWipesBuilder_ == null) {
@@ -677,7 +677,7 @@ private static final long serialVersionUID = 0L;
       return this;
     }
     /**
-     * <code>repeated .modl.v1.SyncPendingStatWipe stat_wipes = 1 [json_name = "statWipes"];</code>
+     * <code>repeated .modl.v1.SyncPendingStatWipe stat_wipes = 1 [json_name = "statWipes", (.buf.validate.field) = { ... }</code>
      */
     public Builder removeStatWipes(int index) {
       if (statWipesBuilder_ == null) {
@@ -690,14 +690,14 @@ private static final long serialVersionUID = 0L;
       return this;
     }
     /**
-     * <code>repeated .modl.v1.SyncPendingStatWipe stat_wipes = 1 [json_name = "statWipes"];</code>
+     * <code>repeated .modl.v1.SyncPendingStatWipe stat_wipes = 1 [json_name = "statWipes", (.buf.validate.field) = { ... }</code>
      */
     public gg.modl.proto.modl.v1.SyncPendingStatWipe.Builder getStatWipesBuilder(
         int index) {
       return internalGetStatWipesFieldBuilder().getBuilder(index);
     }
     /**
-     * <code>repeated .modl.v1.SyncPendingStatWipe stat_wipes = 1 [json_name = "statWipes"];</code>
+     * <code>repeated .modl.v1.SyncPendingStatWipe stat_wipes = 1 [json_name = "statWipes", (.buf.validate.field) = { ... }</code>
      */
     public gg.modl.proto.modl.v1.SyncPendingStatWipeOrBuilder getStatWipesOrBuilder(
         int index) {
@@ -707,7 +707,7 @@ private static final long serialVersionUID = 0L;
       }
     }
     /**
-     * <code>repeated .modl.v1.SyncPendingStatWipe stat_wipes = 1 [json_name = "statWipes"];</code>
+     * <code>repeated .modl.v1.SyncPendingStatWipe stat_wipes = 1 [json_name = "statWipes", (.buf.validate.field) = { ... }</code>
      */
     public java.util.List<? extends gg.modl.proto.modl.v1.SyncPendingStatWipeOrBuilder> 
          getStatWipesOrBuilderList() {
@@ -718,14 +718,14 @@ private static final long serialVersionUID = 0L;
       }
     }
     /**
-     * <code>repeated .modl.v1.SyncPendingStatWipe stat_wipes = 1 [json_name = "statWipes"];</code>
+     * <code>repeated .modl.v1.SyncPendingStatWipe stat_wipes = 1 [json_name = "statWipes", (.buf.validate.field) = { ... }</code>
      */
     public gg.modl.proto.modl.v1.SyncPendingStatWipe.Builder addStatWipesBuilder() {
       return internalGetStatWipesFieldBuilder().addBuilder(
           gg.modl.proto.modl.v1.SyncPendingStatWipe.getDefaultInstance());
     }
     /**
-     * <code>repeated .modl.v1.SyncPendingStatWipe stat_wipes = 1 [json_name = "statWipes"];</code>
+     * <code>repeated .modl.v1.SyncPendingStatWipe stat_wipes = 1 [json_name = "statWipes", (.buf.validate.field) = { ... }</code>
      */
     public gg.modl.proto.modl.v1.SyncPendingStatWipe.Builder addStatWipesBuilder(
         int index) {
@@ -733,7 +733,7 @@ private static final long serialVersionUID = 0L;
           index, gg.modl.proto.modl.v1.SyncPendingStatWipe.getDefaultInstance());
     }
     /**
-     * <code>repeated .modl.v1.SyncPendingStatWipe stat_wipes = 1 [json_name = "statWipes"];</code>
+     * <code>repeated .modl.v1.SyncPendingStatWipe stat_wipes = 1 [json_name = "statWipes", (.buf.validate.field) = { ... }</code>
      */
     public java.util.List<gg.modl.proto.modl.v1.SyncPendingStatWipe.Builder> 
          getStatWipesBuilderList() {

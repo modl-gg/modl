@@ -3,6 +3,9 @@
 #   Row 4: [28, 29, 30, 31, 32, 33, 34] = slots 8-14
 #
 # Per-slot options:
+#   category: name and description from the locale (messages.report_categories.<category>)
+#   title: replaces the category name, also the report reason
+#   description: replaces the lore; {click-hint} is the locale's click hint
 #   chat-report: true/false, offer to attach the chat log
 #   replay-capture: true/false, offer a replay capture (needs replay recording)
 
@@ -14,59 +17,39 @@
 2:
   enabled: true
   item: "minecraft:feather"
-  title: "Chat Abuse"
+  category: chat_abuse
   chat-report: true
-  description:
-    - "&7Low-quality chat, spam, or inappropriate language"
-    - ""
-    - "&eClick to report"
 
 # Slot 3 - Anti-Social
 3:
   enabled: true
   item: "minecraft:pufferfish"
-  title: "Anti-Social"
+  category: anti_social
   chat-report: true
-  description:
-    - "&7Harassment, threats, or bullying"
-    - ""
-    - "&eClick to report"
 
 # Slot 4 - Inappropriate Username/Skin
 4:
   enabled: true
   item: "minecraft:name_tag"
-  title: "Inappropriate Username/Skin"
+  category: username_or_skin
   chat-report: false
   replay-capture: true
-  description:
-    - "&7Offensive username or skin"
-    - ""
-    - "&eClick to report"
 
 # Slot 5 - Cheating
 5:
   enabled: true
   item: "minecraft:diamond_sword"
-  title: "Cheating"
+  category: cheating
   chat-report: false
   replay-capture: true
-  description:
-    - "&7Hacking or using unfair modifications"
-    - ""
-    - "&eClick to report"
 
 # Slot 6 - Game Rule Violation
 6:
   enabled: true
   item: "minecraft:book"
-  title: "Game Rule Violation"
+  category: game_rule_violation
   chat-report: false
   replay-capture: true
-  description:
-    - "&7Violating server-specific game rules"
-    - ""
-    - "&eClick to report"
 
 # Slot 7 - Disabled
 7:
@@ -84,37 +67,25 @@
 10:
   enabled: true
   item: "minecraft:tnt"
-  title: "Exploits"
+  category: exploits
   chat-report: false
   replay-capture: true
-  description:
-    - "&7Abusing bugs or exploits"
-    - ""
-    - "&eClick to report"
 
 # Slot 11 - Stats Boosting
 11:
   enabled: true
   item: "minecraft:experience_bottle"
-  title: "Stats Boosting"
+  category: stats_boosting
   chat-report: false
   replay-capture: true
-  description:
-    - "&7Artificially inflating stats"
-    - ""
-    - "&eClick to report"
 
 # Slot 12 - Other
 12:
   enabled: true
   item: "minecraft:paper"
-  title: "Other"
+  category: other
   chat-report: false
   replay-capture: true
-  description:
-    - "&7Any other rule violation"
-    - ""
-    - "&eClick to report"
 
 # Slot 13 - Disabled
 13:
@@ -124,10 +95,6 @@
 14:
   enabled: false
 
-# Info item at the bottom of the menu
+# Info item at the bottom of the menu; title and description replace messages.report_info_title and report_info_lore
 info:
   item: "minecraft:oak_sign"
-  title: "&eQuick Reports"
-  description:
-    - "&7/chatreport <player> [details]"
-    - "&7/hackreport <player> [details]"

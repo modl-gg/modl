@@ -24,7 +24,9 @@ import gg.modl.backend.server.data.Server;
 import gg.modl.backend.settings.data.DurationDetail;
 import gg.modl.backend.settings.data.OffenseLevelDurations;
 import gg.modl.backend.settings.data.PunishmentType;
+import gg.modl.backend.storage.ObjectStorage;
 import gg.modl.backend.storage.service.EvidenceUploadTokenService;
+import gg.modl.backend.storage.service.StoredMediaLinks;
 import gg.modl.backend.support.TestServers;
 import gg.modl.backend.ticket.repository.TicketRepository;
 import java.time.Duration;
@@ -189,7 +191,8 @@ class OffenseLevelSelectionTest {
     private PunishmentQueryService queries() {
         return new PunishmentQueryService(harness.clock, harness.players, harness.punishments, harness.statusCalculator,
             harness.types.types(), harness.types.thresholds(), mock(EvidenceUploadTokenService.class), harness.issuers,
-            mock(TicketRepository.class));
+            mock(TicketRepository.class), new StoredMediaLinks(mock(ObjectStorage.class)),
+            mock(MinecraftPunishmentViews.class));
     }
 
     @Test

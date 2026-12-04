@@ -7,6 +7,8 @@ import gg.modl.minecraft.core.boot.VersionMismatchReports;
 import gg.modl.minecraft.core.connection.BackendConnections;
 import gg.modl.minecraft.core.connection.BackendEndpoint;
 import gg.modl.minecraft.core.support.TestConnections;
+import gg.modl.minecraft.core.util.ApiFailures;
+import gg.modl.minecraft.core.util.Throwables;
 import gg.modl.update.CompatibilityHeaders;
 import gg.modl.update.VersionCompatibility;
 import org.junit.jupiter.api.AfterEach;
@@ -17,12 +19,15 @@ import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Supplier;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class TransportVersionRefusalTest {
     private static final UUID PLAYER = UUID.fromString("123e4567-e89b-12d3-a456-426614174000");
@@ -54,24 +59,33 @@ class TransportVersionRefusalTest {
     }
 
     @Test
-    void theJsonClientReportsARefusalToItsLifecycle() {
-        assertRefusalReported(new ModlHttpClientV2Impl(connections, false));
+    void theJsonRoutesReportARefusalToTheirLifecycle() {
+        ModlHttpClient client = new ModlHttpClientV3Impl(connections, false);
+        try {
+            assertRefusalReported(() -> client.getPlayerStanding(PLAYER));
+        } finally {
+            client.shutdown();
+        }
     }
 
     @Test
     void theProtobufClientReportsARefusalToItsLifecycle() {
-        assertRefusalReported(new ModlHttpClientV3Impl(connections, false));
-    }
-
-    private void assertRefusalReported(ModlHttpClient client) {
+        ModlHttpClient client = new ModlHttpClientV3Impl(connections, false);
         try {
-            assertThrows(ExecutionException.class, () -> client.getPlayerStanding(PLAYER).get(5, TimeUnit.SECONDS));
-
-            assertEquals(1, reported.size());
-            assertEquals(VersionCompatibility.SERVER_OLDER, reported.get(0).compatibility());
-            assertEquals("1.0.0", reported.get(0).serverVersion());
+            assertRefusalReported(() -> client.getPlayerProfile(PLAYER));
         } finally {
             client.shutdown();
         }
+    }
+
+    private void assertRefusalReported(Supplier<CompletableFuture<?>> call) {
+        ExecutionException failure = assertThrows(ExecutionException.class, () -> call.get().get(5, TimeUnit.SECONDS));
+
+        assertEquals(1, reported.size());
+        assertEquals(VersionCompatibility.SERVER_OLDER, reported.get(0).compatibility());
+        assertEquals("1.0.0", reported.get(0).serverVersion());
+        Throwable cause = Throwables.rootCause(failure);
+        assertTrue(ApiFailures.isVersionRefusal(cause), cause.toString());
+        assertEquals(reported.get(0).reason(), cause.getMessage());
     }
 }

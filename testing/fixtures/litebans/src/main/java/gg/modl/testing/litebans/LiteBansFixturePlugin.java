@@ -63,15 +63,32 @@ public final class LiteBansFixturePlugin extends JavaPlugin {
 
     private static void run(Connection connection, InputStream script) throws IOException, SQLException {
         connection.setAutoCommit(false);
+        try {
+            execute(connection, script);
+            connection.commit();
+        } catch (IOException | SQLException | RuntimeException failure) {
+            rollBack(connection, failure);
+            throw failure;
+        } finally {
+            connection.setAutoCommit(true);
+        }
+    }
+
+    private static void execute(Connection connection, InputStream script) throws IOException, SQLException {
         try (BufferedReader lines = new BufferedReader(new InputStreamReader(script, StandardCharsets.UTF_8));
              Statement statement = connection.createStatement()) {
             String line;
             while ((line = lines.readLine()) != null) {
                 if (!line.trim().isEmpty()) statement.executeUpdate(line);
             }
-            connection.commit();
-        } finally {
-            connection.setAutoCommit(true);
+        }
+    }
+
+    private static void rollBack(Connection connection, Exception failure) {
+        try {
+            connection.rollback();
+        } catch (SQLException rollbackFailure) {
+            failure.addSuppressed(rollbackFailure);
         }
     }
 }

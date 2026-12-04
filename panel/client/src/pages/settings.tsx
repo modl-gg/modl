@@ -8,13 +8,12 @@ import { SettingsLoading } from '@/components/settings/layout/SettingsSections';
 import { LoadFailure } from '@/components/ui/load-failure';
 import { SettingsPageFrame } from '@/components/settings/layout/SettingsPageFrame';
 import { SettingsSaveScope } from '@/components/settings/save/settings-save-scope';
-import { useIsMobile } from '@/hooks/use-mobile';
+import { useViewportNarrowerThan } from '@/hooks/use-viewport-narrower-than';
 import { usePermissions } from '@/hooks/use-permissions';
 import {
   SETTINGS_ROOT_PATH,
   accessibleSettingsGroups,
   canModifySettingsPage,
-  legacySettingsPage,
   resolveSettingsPage,
   settingsPagePath,
   type AccessibleSettingsGroup,
@@ -23,6 +22,8 @@ import {
 } from '@/lib/settings-access';
 import { cn } from '@/lib/utils';
 import { SETTINGS_PAGE_HELP } from '@/lib/wiki-help';
+
+const SIDE_MENU_MIN_VIEWPORT_WIDTH = 1024;
 
 const GROUP_TITLE_KEYS: Record<SettingsGroupId, string> = {
   account: 'settings.groups.account',
@@ -134,24 +135,22 @@ const Settings = () => {
   const { t } = useTranslation();
   const { page } = useParams<{ page?: string }>();
   const search = useSearch();
-  const isMobile = useIsMobile();
+  const stacked = useViewportNarrowerThan(SIDE_MENU_MIN_VIEWPORT_WIDTH);
   const { settingsAccess, isPermissionsLoading, isPermissionsError, retryPermissions } = usePermissions();
 
-  const legacyPage = page === undefined ? legacySettingsPage(search) : null;
-  if (legacyPage !== null) return <Redirect to={settingsPagePath(legacyPage)} replace />;
   if (isPermissionsError) return <PageContainer><LoadFailure message={t('common.unknownError')} onRetry={retryPermissions} /></PageContainer>;
   if (isPermissionsLoading) return <SettingsLoading />;
 
-  const resolution = page === undefined && isMobile ? null : resolveSettingsPage(page, settingsAccess);
-  if (resolution?.kind === 'redirect') return <Redirect to={settingsPagePath(resolution.pageId)} replace />;
+  const resolution = resolveSettingsPage({ page, search, menuAtRoot: stacked }, settingsAccess);
+  if (resolution.kind === 'redirect') return <Redirect to={settingsPagePath(resolution.pageId)} replace />;
 
   const groups = accessibleSettingsGroups(settingsAccess);
-  const activePage = resolution?.pageId ?? null;
+  const activePage = resolution.kind === 'page' ? resolution.pageId : null;
 
   return (
     <PageContainer>
-      <div className={isMobile ? 'flex items-start' : 'grid grid-cols-[minmax(13rem,1fr)_minmax(0,58rem)_minmax(0,1fr)] items-start gap-10 pr-24'}>
-        {!isMobile && (
+      <div className={stacked ? 'flex items-start' : 'grid grid-cols-[13rem_minmax(0,1fr)] items-start gap-8 xl:grid-cols-[minmax(13rem,1fr)_minmax(0,58rem)_minmax(0,1fr)] xl:gap-10 xl:pr-24'}>
+        {!stacked && (
           <aside className="sticky top-14 max-h-[calc(100dvh-5rem)] w-52 shrink-0 justify-self-end overflow-y-auto">
             <SettingsNav groups={groups} activePage={activePage} touch={false} />
           </aside>
@@ -164,7 +163,7 @@ const Settings = () => {
         )}
         {activePage !== null && (
           <div className="flex min-w-0 flex-1 flex-col">
-            {isMobile && <BackToSettings />}
+            {stacked && <BackToSettings />}
             <SettingsPageView pageId={activePage} canModify={canModifySettingsPage(activePage, settingsAccess)} />
           </div>
         )}

@@ -1,5 +1,7 @@
 package gg.modl.backend.auth.controller;
 
+import gg.modl.backend.auth.AccountOffboarding;
+import gg.modl.backend.auth.AuthFailures;
 import gg.modl.backend.auth.AuthResponseMessage;
 import gg.modl.backend.auth.AuthService;
 import gg.modl.backend.auth.EmailChangeService;
@@ -42,7 +44,6 @@ import jakarta.servlet.http.HttpServletResponse;
 import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -56,7 +57,6 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping(RESTMappingV1.PANEL_AUTH)
 @RequiredArgsConstructor
-@Slf4j
 public class PanelAuthController {
     private final AuthService authService;
     private final SessionService sessionService;
@@ -72,6 +72,7 @@ public class PanelAuthController {
     private final EmailChangeService emailChangeService;
     private final PanelLoginLinkService panelLoginLinkService;
     private final LoginCodeRequests loginCodeRequests;
+    private final AccountOffboarding accountOffboarding;
 
     @PostMapping("/send-email-code")
     public ResponseEntity<PanelAuthResponse> sendEmailCode(
@@ -91,9 +92,10 @@ public class PanelAuthController {
 
         signInSettings.requireMethod(SignInMethod.EMAIL_CODE);
         Server server = RequestUtil.getRequestServer(request);
-        boolean valid = authService.verifyCode(server, requestData.getEmail(), requestData.getCode());
+        boolean valid = authService.verifySignInCode(server, requestData.getEmail(), requestData.getCode(),
+            signInClientResolver.resolve(request));
         if (!valid || !permissionService.isAuthorizedEmail(server, requestData.getEmail())) {
-            return invalidCodeResponse();
+            throw AuthFailures.loginCodeInvalid();
         }
 
         return ResponseEntity.ok(signInResponder.signIn(server, SignInAttempt.of(requestData.getEmail(), AuthMethod.EMAIL_CODE),
@@ -146,7 +148,7 @@ public class PanelAuthController {
                 return superAdminProfileResponse(email, SuperAdminStaffSynthesizer.SUPER_ADMIN_USERNAME,
                     SupportedLanguages.DEFAULT, Staff.DEFAULT_DATE_FORMAT);
             }
-            return ResponseEntity.status(404).body(PanelAuthProtoMapper.toAuthResponse(false, "Staff member not found"));
+            throw AuthFailures.staffNotFound();
         }
         return staffProfileResponse(server, result.get(), isSuperAdmin);
     }
@@ -203,7 +205,7 @@ public class PanelAuthController {
                 SupportedLanguages.DEFAULT, Staff.DEFAULT_DATE_FORMAT).toBuilder().setSecondFactorState(state).build());
         }
 
-        return ResponseEntity.status(404).body(PanelAuthProtoMapper.toAuthResponse(false, "Staff member not found"));
+        throw AuthFailures.staffNotFound();
     }
 
     @GetMapping("/sessions")
@@ -226,7 +228,7 @@ public class PanelAuthController {
 
         Server server = RequestUtil.getRequestServer(request);
         if (!sessionService.revokeOwnSession(server, email, publicId)) {
-            return ResponseEntity.status(404).body(PanelAuthProtoMapper.toAuthResponse(false, "Session not found"));
+            throw AuthFailures.sessionNotFound();
         }
 
         expireCookiesIfCurrentSession(request, response, publicId);
@@ -239,7 +241,7 @@ public class PanelAuthController {
         String email = RequestUtil.requireSessionEmail(request);
 
         Server server = RequestUtil.getRequestServer(request);
-        sessionService.invalidateAllSessionsForEmail(server, email);
+        accountOffboarding.revokeSignIns(server, email);
         panelSessionIssuer.expire(request, response);
 
         return ResponseEntity.ok(PanelAuthProtoMapper.toAuthResponse(true, AuthResponseMessage.LOGOUT_SUCCESS));
@@ -257,10 +259,6 @@ public class PanelAuthController {
 
     private ResponseEntity<PanelAuthResponse> verificationCodeSentResponse() {
         return ResponseEntity.ok(PanelAuthProtoMapper.toAuthResponse(true, AuthResponseMessage.VERIFICATION_CODE_SENT));
-    }
-
-    private ResponseEntity<PanelAuthResponse> invalidCodeResponse() {
-        return ResponseEntity.badRequest().body(PanelAuthProtoMapper.toAuthResponse(false, AuthResponseMessage.INVALID_CODE));
     }
 
     private ResponseEntity<?> superAdminProfileResponse(String email, String username, String language, String dateFormat) {

@@ -11,6 +11,8 @@ import static org.mockito.Mockito.when;
 import gg.modl.backend.replay.data.ReplayDocument;
 import gg.modl.backend.replay.repository.ReplayRepository;
 import gg.modl.backend.server.data.Server;
+import gg.modl.backend.storage.StorageNamespace;
+import gg.modl.backend.support.ImmediateUnitOfWork;
 import gg.modl.backend.support.TestServers;
 import gg.modl.backend.ticket.repository.TicketRepository;
 import java.util.List;
@@ -19,8 +21,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 class ReplayRecordPurgerTest {
-    private static final String R1_KEY = "db/replays/r1.modlreplay";
-    private static final String EVIDENCE_KEY = "db/evidence/e1.png";
+    private static final String R1_KEY = StorageNamespace.KEY_PREFIX + "replays/r1.modlreplay";
+    private static final String EVIDENCE_KEY = StorageNamespace.KEY_PREFIX + "evidence/e1.png";
 
     private ReplayRepository replayRepository;
     private TicketRepository ticketRepository;

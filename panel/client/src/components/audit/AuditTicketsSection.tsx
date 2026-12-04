@@ -5,6 +5,7 @@ import { Bar, BarChart, CartesianGrid, Line, LineChart, Pie, PieChart, Responsiv
 import type { PieLabelRenderProps } from 'recharts';
 import { Kpi, KpiStrip } from '@/components/report/KpiStrip';
 import { ReportColumns, ReportSection } from '@/components/report/ReportSection';
+import { TICKET_CATEGORY_LABEL_KEYS, ticketCategoryOfType } from '@/components/tickets/ticket-view';
 import type { TicketAnalytics } from '@/hooks/data/audit';
 import { formatChartDateLabel } from '@/utils/date-utils';
 import { CHART_AXIS_PROPS, CHART_BAR_STYLE, CHART_GRID_PROPS, ChartEmpty, ChartTooltip, formatPieSliceLabel, withPaletteFill } from './chart-kit';
@@ -20,6 +21,11 @@ function ticketStatusLabel(status: string, t: TFunction): string {
   }
 }
 
+function ticketCategoryLabel(category: string, t: TFunction): string {
+  const known = ticketCategoryOfType(category);
+  return known === undefined ? t('audit.unknown') : t(TICKET_CATEGORY_LABEL_KEYS[known]);
+}
+
 export function AuditTicketsSection({ analytics }: { analytics: TicketAnalytics | undefined }) {
   const { t } = useTranslation();
   const statusSlices = useMemo(
@@ -27,9 +33,15 @@ export function AuditTicketsSection({ analytics }: { analytics: TicketAnalytics 
     [analytics, t],
   );
   const totalTickets = statusSlices.reduce((sum, item) => sum + item.count, 0);
-  const byCategory = analytics?.byCategory ?? [];
+  const byCategory = useMemo(
+    () => (analytics?.byCategory ?? []).map(({ category, count }) => ({ category: ticketCategoryLabel(category, t), count })),
+    [analytics, t],
+  );
   const dailyTickets = analytics?.dailyTickets ?? [];
-  const resolutionByCategory = analytics?.avgResolutionByCategory ?? [];
+  const resolutionByCategory = useMemo(
+    () => (analytics?.avgResolutionByCategory ?? []).map(({ category, avgHours }) => ({ category: ticketCategoryLabel(category, t), avgHours })),
+    [analytics, t],
+  );
 
   return (
     <div className="space-y-10">

@@ -1,7 +1,7 @@
 import { useCallback } from 'react';
-import { queryOptions, useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { queryOptions, useQuery, useMutation, useQueryClient, type QueryKey } from '@tanstack/react-query';
 import { create, type Message, type MessageInitShape } from '@bufbuild/protobuf';
-import { z } from 'zod';
+import { z } from '@/lib/zod';
 import type { GenMessage } from '@bufbuild/protobuf/codegenv2';
 import {
   DataRetentionSettingsEnvelopeSchema,
@@ -16,7 +16,6 @@ import {
   TicketLabelSettingsEnvelopeSchema,
   ReplayRetentionSettingsEnvelopeSchema,
   WebhookSettingsSchema,
-  PublicSettingsResponseSchema,
   ApiKeyExistsResponseSchema,
   ApiKeyGenerateResponseSchema,
   ApiKeyRevealResponseSchema,
@@ -28,6 +27,7 @@ import {
   UpdateMailSettingsRequestSchema,
   AIModerationSettingsSchema,
   PatchQuickResponsesRequestSchema,
+  PatchReplayRetentionSettingsRequestSchema,
   PatchStatusThresholdSettingsRequestSchema,
   PatchTicketFormSettingsRequestSchema,
   PatchTicketLabelSettingsRequestSchema,
@@ -47,23 +47,22 @@ import {
   type TicketFormSettingsEnvelope,
   type TicketLabelSettingsEnvelope,
   type SettingsMeta,
-  type GeneralSettings,
   type TicketForm,
   type TicketFormSettings as TicketFormSettingsMessage,
   type TicketLabelSettings,
   type WebhookEmbedTemplate,
   type WebhookSettings,
 } from '@proto/modl/v1/settings_pb.ts';
-import type { TicketFormField, TicketFormSection, TicketFormSettings, TicketFormsConfiguration } from '@/types/forms';
+import { TICKET_FORM_FIELD_TYPES, type TicketFormField, type TicketFormFieldType, type TicketFormSection, type TicketFormSettings, type TicketFormsConfiguration } from '@/types/forms';
 import type { QuickResponseAction, QuickResponseCategory, QuickResponsesConfiguration } from '@/types/quickResponses';
 import { apiFetch } from '@/lib/api';
 import { ApiHttpError, apiErrorCode, isConflictError, parseJsonOrNull, serverErrorMessage } from '@/lib/http-error';
-import { decodeProtoResponse, protoFetch, protoSend, ProtoHttpError } from '@/lib/proto-fetch';
+import { protoFetch, protoSend, ProtoHttpError } from '@/lib/proto-fetch';
 import { definedFields, optionalField } from '@/lib/defined-fields';
 import { tsToDate } from '@/lib/proto-ui';
-import { isPublicPage } from '@/utils/routes';
-import { PUBLIC_SETTINGS_PATH, PUBLIC_SETTINGS_QUERY_KEY } from '@/lib/public-queries';
+import { PUBLIC_SETTINGS_QUERY_KEY } from '@/lib/public-queries';
 import type { QueryGate } from './query-gate';
+import { PANEL_TICKETS_QUERY_ROOT } from './ticket-query-keys';
 
 interface SettingsMetaShape {
   version: number;
@@ -116,99 +115,6 @@ async function fetchSettingsEnvelope<Envelope extends SettingsEnvelopeMessage>(
 export interface ReplayRetentionSettings {
   enabled: boolean;
   days: number;
-}
-
-export function useSettings({ enabled = true }: QueryGate = {}) {
-  return useQuery({
-    queryKey: ['/v1/settings'],
-    enabled,
-    queryFn: async () => {
-      const isPublic = isPublicPage();
-
-      const fetchPublic = async () => {
-        const publicData = await protoFetch(PublicSettingsResponseSchema, PUBLIC_SETTINGS_PATH);
-        return {
-          settings: {
-            general: {
-              serverDisplayName: publicData.serverDisplayName,
-              panelIconUrl: publicData.panelIconUrl,
-              homepageIconUrl: publicData.homepageIconUrl,
-              defaultLanguage: publicData.defaultLanguage
-            },
-            ticketForms: publicData.ticketForms ?? {}
-          }
-        };
-      };
-
-      try {
-        if (isPublic) {
-          return await fetchPublic();
-        }
-
-        let generalEnvelope: SettingsEnvelope<Partial<GeneralSettings>> | null = null;
-        try {
-          const decoded = await protoFetch(GeneralSettingsEnvelopeSchema, '/v1/panel/settings/general');
-          generalEnvelope = {
-            data: decoded.data ?? {},
-            _meta: metaToShape(decoded.meta),
-          };
-        } catch (error) {
-          if (error instanceof ProtoHttpError && error.status === 401) {
-            return await fetchPublic();
-          }
-          throw error;
-        }
-
-        let webhookSettings: WebhookSettings | null = null;
-        try {
-          webhookSettings = await protoFetch(WebhookSettingsSchema, '/v1/panel/settings/webhooks');
-        } catch {
-          webhookSettings = null;
-        }
-
-        const general = generalEnvelope.data;
-        return {
-          settings: {
-            ...general,
-            general,
-            generalMeta: generalEnvelope._meta,
-            webhookSettings
-          }
-        };
-      } catch {
-        try {
-          if (isPublic) {
-            const decoded = await protoFetch(GeneralSettingsEnvelopeSchema, '/v1/panel/settings/general');
-            const general = decoded.data ?? {};
-            return {
-              settings: {
-                ...general,
-                general,
-                generalMeta: metaToShape(decoded.meta),
-              }
-            };
-          }
-          return await fetchPublic();
-        } catch {
-          return {
-            settings: {
-              general: {
-                serverDisplayName: 'modl',
-                panelIconUrl: null,
-                homepageIconUrl: null
-              },
-              ticketForms: {}
-            }
-          };
-        }
-      }
-    },
-    staleTime: 300000,
-    refetchOnWindowFocus: false,
-    gcTime: 1000 * 60 * 5,
-    refetchInterval: false,
-    refetchOnReconnect: false
-  });
 }
 
 const TICKET_FORMS_PATH = '/v1/panel/settings/ticket-forms';
@@ -288,11 +194,7 @@ export interface TicketFormsDocument extends TicketFormsConfiguration {
   chat?: TicketFormSettings;
 }
 
-const TICKET_FORM_FIELD_TYPES = [
-  'text', 'textarea', 'dropdown', 'multiple_choice', 'checkbox', 'file_upload', 'checkboxes', 'description',
-] as const satisfies readonly TicketFormField['type'][];
-
-function toTicketFormFieldType(type: string): TicketFormField['type'] {
+function toTicketFormFieldType(type: string): TicketFormFieldType {
   return TICKET_FORM_FIELD_TYPES.find((candidate) => candidate === type) ?? 'text';
 }
 
@@ -462,7 +364,7 @@ function useSectionSettingsMutation<Envelope extends SettingsEnvelopeMessage, Va
   path: string,
   send: (write: SettingsWrite<Value>) => Promise<Envelope>,
   toValue: (data: NonNullable<Envelope['data']> | null) => Value,
-  dependentQueryKeys: readonly (readonly string[])[] = [],
+  dependentQueries: readonly QueryKey[] = [],
 ) {
   const queryClient = useQueryClient();
   return useMutation({
@@ -470,9 +372,11 @@ function useSectionSettingsMutation<Envelope extends SettingsEnvelopeMessage, Va
       const envelope = toSettingsEnvelope(await send(write));
       return { envelope, saved: { value: toValue(envelope.data), version: envelope._meta.version } };
     },
-    onSuccess: async ({ envelope }) => {
+    onSuccess: ({ envelope }) => {
       queryClient.setQueryData([path], envelope);
-      await Promise.all(dependentQueryKeys.map(async (queryKey) => queryClient.invalidateQueries({ queryKey })));
+      for (const queryKey of dependentQueries) {
+        void queryClient.invalidateQueries({ queryKey });
+      }
     },
     onError: async (error) => {
       if (isStaleOrForbiddenWrite(error)) {
@@ -512,8 +416,6 @@ export function usePatchStatusThresholds() {
   ), toStatusThresholds);
 }
 
-const TICKET_LABEL_DEPENDENT_QUERY_KEYS = [[TICKET_LABELS_PATH, 'labels']] as const;
-
 export function usePatchTicketLabels() {
   return useSectionSettingsMutation(TICKET_LABELS_PATH, async ({ expectedVersion, value }: SettingsWrite<TicketLabel[]>) => protoSend(
     'PATCH',
@@ -521,7 +423,7 @@ export function usePatchTicketLabels() {
     PatchTicketLabelSettingsRequestSchema,
     create(PatchTicketLabelSettingsRequestSchema, { expectedVersion: BigInt(expectedVersion), labels: value }),
     TicketLabelSettingsEnvelopeSchema,
-  ), toTicketLabels, TICKET_LABEL_DEPENDENT_QUERY_KEYS);
+  ), toTicketLabels, [PANEL_TICKETS_QUERY_ROOT]);
 }
 
 const AI_MODERATION_PATH = '/v1/panel/settings/ai-moderation';
@@ -701,25 +603,32 @@ function toWebhookConfiguration(settings: WebhookSettings): WebhookConfiguration
   };
 }
 
-type SettingsSnapshot = NonNullable<ReturnType<typeof useSettings>['data']>;
+const WEBHOOK_SETTINGS_PATH = '/v1/panel/settings/webhooks';
+const WEBHOOK_SETTINGS_QUERY_KEY = [WEBHOOK_SETTINGS_PATH] as const;
 
 function toVersionedWebhookConfiguration(settings: WebhookSettings): VersionedSettings<WebhookConfiguration> {
   return { value: toWebhookConfiguration(settings), version: Number(settings.version) };
 }
 
-export function webhookSettingsOf(snapshot: SettingsSnapshot | undefined): VersionedSettings<WebhookConfiguration> | undefined {
-  const settings = snapshot?.settings;
-  if (settings === undefined || !('webhookSettings' in settings) || settings.webhookSettings === null) {
-    return undefined;
+async function fetchWebhookSettings(): Promise<VersionedSettings<WebhookConfiguration> | null> {
+  try {
+    return toVersionedWebhookConfiguration(await protoFetch(WebhookSettingsSchema, WEBHOOK_SETTINGS_PATH));
+  } catch (error) {
+    if (error instanceof ProtoHttpError && (error.status === 401 || error.status === 403)) {
+      return null;
+    }
+    throw error;
   }
-  return toVersionedWebhookConfiguration(settings.webhookSettings);
 }
 
-function withWebhookSettings(snapshot: SettingsSnapshot | undefined, webhookSettings: WebhookSettings) {
-  if (snapshot === undefined || !('webhookSettings' in snapshot.settings)) {
-    return snapshot;
-  }
-  return { settings: { ...snapshot.settings, webhookSettings } };
+export function useWebhookSettings({ enabled = true }: QueryGate = {}) {
+  return useQuery({
+    queryKey: WEBHOOK_SETTINGS_QUERY_KEY,
+    queryFn: fetchWebhookSettings,
+    enabled,
+    staleTime: SECTION_SETTINGS_STALE_MS,
+    refetchOnWindowFocus: false,
+  });
 }
 
 function toUpdateWebhookSettingsRequest(value: WebhookConfiguration, expectedVersion: number) {
@@ -741,19 +650,19 @@ export function useSaveWebhookSettings() {
     mutationFn: async ({ expectedVersion, value }: SettingsWrite<WebhookConfiguration>) => {
       const stored = await protoSend(
         'PATCH',
-        '/v1/panel/settings/webhooks',
+        WEBHOOK_SETTINGS_PATH,
         UpdateWebhookSettingsRequestSchema,
         toUpdateWebhookSettingsRequest(value, expectedVersion),
         WebhookSettingsSchema,
       );
-      return { stored, saved: toVersionedWebhookConfiguration(stored) };
+      return toVersionedWebhookConfiguration(stored);
     },
-    onSuccess: ({ stored }) => {
-      queryClient.setQueryData<SettingsSnapshot>(['/v1/settings'], (snapshot) => withWebhookSettings(snapshot, stored));
+    onSuccess: (saved) => {
+      queryClient.setQueryData(WEBHOOK_SETTINGS_QUERY_KEY, saved);
     },
     onError: async (error) => {
       if (isStaleOrForbiddenWrite(error)) {
-        await queryClient.invalidateQueries({ queryKey: ['/v1/settings'] });
+        await queryClient.invalidateQueries({ queryKey: WEBHOOK_SETTINGS_QUERY_KEY });
       }
     },
   });
@@ -763,19 +672,21 @@ export function useTestWebhook() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (): Promise<void> => {
-      await protoFetch(WebhookTestResponseSchema, '/v1/panel/settings/webhooks/test', { method: 'POST' });
+      await protoFetch(WebhookTestResponseSchema, `${WEBHOOK_SETTINGS_PATH}/test`, { method: 'POST' });
     },
     onSettled: () => {
-      void queryClient.invalidateQueries({ queryKey: ['/v1/settings'] });
+      void queryClient.invalidateQueries({ queryKey: WEBHOOK_SETTINGS_QUERY_KEY });
     },
   });
 }
 
+const REPLAY_RETENTION_PATH = '/v1/panel/settings/replay-retention';
+
 export function useReplayRetentionSettings() {
   return useQuery<SettingsEnvelope<ReplayRetentionSettings> | null>({
-    queryKey: ['/v1/panel/settings/replay-retention'],
+    queryKey: [REPLAY_RETENTION_PATH],
     queryFn: async () => {
-      const envelope = await fetchSettingsEnvelope(ReplayRetentionSettingsEnvelopeSchema, '/v1/panel/settings/replay-retention');
+      const envelope = await fetchSettingsEnvelope(ReplayRetentionSettingsEnvelopeSchema, REPLAY_RETENTION_PATH);
       if (!envelope?.data) {
         return null;
       }
@@ -793,26 +704,28 @@ export function useUpdateReplayRetentionSettings() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async (settings: ReplayRetentionSettings & { expectedVersion: number }): Promise<SettingsEnvelope<ReplayRetentionSettings>> => {
-      const res = await apiFetch('/v1/panel/settings/replay-retention', {
-        method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify(settings)
-      });
-
-      if (!res.ok) {
-        throw new ApiHttpError(res.status, res.statusText, await res.text().catch(() => ''));
-      }
-
-      const decoded = await decodeProtoResponse(ReplayRetentionSettingsEnvelopeSchema, res);
+    mutationFn: async ({ expectedVersion, enabled, days }: ReplayRetentionSettings & { expectedVersion: number }): Promise<SettingsEnvelope<ReplayRetentionSettings>> => {
+      const envelope = await protoSend(
+        'PATCH',
+        REPLAY_RETENTION_PATH,
+        PatchReplayRetentionSettingsRequestSchema,
+        create(PatchReplayRetentionSettingsRequestSchema, { expectedVersion: BigInt(expectedVersion), enabled, days }),
+        ReplayRetentionSettingsEnvelopeSchema,
+      );
       return {
-        data: (decoded.data ?? { enabled: false, days: 0 }),
-        _meta: metaToShape(decoded.meta),
+        data: {
+          enabled: envelope.data?.enabled ?? enabled,
+          days: envelope.data?.days ?? days,
+        },
+        _meta: metaToShape(envelope.meta),
       };
     },
-    onSuccess: async () => queryClient.invalidateQueries({ queryKey: ['/v1/panel/settings/replay-retention'] }),
+    onSuccess: async () => queryClient.invalidateQueries({ queryKey: [REPLAY_RETENTION_PATH] }),
+    onError: async (error) => {
+      if (isStaleOrForbiddenWrite(error)) {
+        await queryClient.invalidateQueries({ queryKey: [REPLAY_RETENTION_PATH] });
+      }
+    },
   });
 }
 
@@ -862,18 +775,11 @@ export function useUpdateDataRetentionSettings() {
       };
     },
     onSuccess: async () => queryClient.invalidateQueries({ queryKey: [DATA_RETENTION_PATH] }),
-  });
-}
-
-export function useLabels() {
-  return useQuery({
-    queryKey: ['/v1/panel/settings/ticket-labels', 'labels'],
-    queryFn: async () => {
-      const envelope = await fetchSettingsEnvelope(TicketLabelSettingsEnvelopeSchema, '/v1/panel/settings/ticket-labels');
-      return envelope?.data?.labels ?? [];
+    onError: async (error) => {
+      if (isStaleOrForbiddenWrite(error)) {
+        await queryClient.invalidateQueries({ queryKey: [DATA_RETENTION_PATH] });
+      }
     },
-    staleTime: 1000 * 60 * 5,
-    refetchOnWindowFocus: false
   });
 }
 
@@ -937,7 +843,6 @@ export function usePatchGeneralSettings() {
       patchGeneralSettings(expectedVersion, changes),
     onSuccess: (snapshot) => {
       queryClient.setQueryData(GENERAL_SETTINGS_QUERY_KEY, snapshot);
-      void queryClient.invalidateQueries({ queryKey: ['/v1/settings'] });
       void queryClient.invalidateQueries({ queryKey: PUBLIC_SETTINGS_QUERY_KEY });
     },
     onError: (error) => {
@@ -1070,6 +975,7 @@ export interface MailTestResult {
 export type MailSaveFailure =
   | { kind: 'refused'; reason: MailFailureReason; detail: string }
   | { kind: 'managed-by-config' }
+  | { kind: 'password-required' }
   | { kind: 'failed' };
 
 const MAIL_SOURCES: ReadonlyMap<MailSource, MailSourceId> = new Map<MailSource, MailSourceId>([
@@ -1111,6 +1017,7 @@ function toMailSettingsState(response: MailSettingsResponse): MailSettingsState 
 export function classifyMailSaveFailure(error: unknown): MailSaveFailure {
   const code = apiErrorCode(error);
   if (code === 'MAIL_MANAGED_BY_CONFIG') return { kind: 'managed-by-config' };
+  if (code === 'MAIL_PASSWORD_REQUIRED') return { kind: 'password-required' };
   const reason = MAIL_FAILURE_CODES.get(code ?? '');
   if (!reason || !(error instanceof ProtoHttpError)) return { kind: 'failed' };
   return { kind: 'refused', reason, detail: serverErrorMessage(error) ?? '' };

@@ -30,6 +30,11 @@ public final class AuthFailures {
     public static final String INVITATION_INVALID = "INVITATION_INVALID";
     public static final String SECOND_FACTOR_ENROLLMENT_REQUIRED = "SECOND_FACTOR_ENROLLMENT_REQUIRED";
     public static final String SECOND_FACTOR_REQUIRED = "SECOND_FACTOR_REQUIRED";
+    public static final String LOGIN_CODE_INVALID = "LOGIN_CODE_INVALID";
+    public static final String PASSKEY_LIMIT_REACHED = "PASSKEY_LIMIT_REACHED";
+    public static final String PASSKEY_OTHER_ACCOUNT = "PASSKEY_OTHER_ACCOUNT";
+    public static final String OWNER_EMAIL_MANAGED_BY_CONFIG = "OWNER_EMAIL_MANAGED_BY_CONFIG";
+    public static final String PASSKEY_ADDRESS_UNSUPPORTED = "PASSKEY_ADDRESS_UNSUPPORTED";
 
     private static final Duration HASHING_RETRY_AFTER = Duration.ofSeconds(2);
 
@@ -51,6 +56,11 @@ public final class AuthFailures {
     public static ServiceUnavailableException hashingBusy() {
         return new ServiceUnavailableException("The server is busy; try again in a few seconds", PASSWORD_HASHING_BUSY,
             HASHING_RETRY_AFTER);
+    }
+
+    public static ForbiddenException passkeyOfAnotherAccount() {
+        return new ForbiddenException("This passkey belongs to another account; use a passkey of the account you signed in with",
+            PASSKEY_OTHER_ACCOUNT);
     }
 
     public static ValidationException secondFactorInvalid() {
@@ -112,5 +122,30 @@ public final class AuthFailures {
 
     public static ResourceNotFoundException staffNotFound() {
         return new ResourceNotFoundException("Staff member not found");
+    }
+
+    public static ValidationException loginCodeInvalid() {
+        return new ValidationException(AuthResponseMessage.INVALID_CODE, LOGIN_CODE_INVALID);
+    }
+
+    public static ResourceNotFoundException sessionNotFound() {
+        return new ResourceNotFoundException("Session not found");
+    }
+
+    public static ResourceNotFoundException passkeyNotFound() {
+        return new ResourceNotFoundException("Passkey not found");
+    }
+
+    public static ConflictException ownerEmailManagedByConfig() {
+        return new ConflictException("The owner email is set by MODL_ADMIN_EMAIL and cannot be changed from the panel",
+            OWNER_EMAIL_MANAGED_BY_CONFIG);
+    }
+
+    public static ConflictException passkeyLimitReached(int limit) {
+        return new ConflictException("An account can have at most " + limit + " passkeys; remove one first", PASSKEY_LIMIT_REACHED);
+    }
+
+    public static ConflictException passkeyAddressUnsupported() {
+        return new ConflictException("Passkeys need a Panel URL with a domain name, not an IP address", PASSKEY_ADDRESS_UNSUPPORTED);
     }
 }

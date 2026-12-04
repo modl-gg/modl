@@ -17,17 +17,17 @@ public interface PatchTicketFormSettingsRequestOrBuilder extends
   long getExpectedVersion();
 
   /**
-   * <code>.modl.v1.TicketFormSettings settings = 2 [json_name = "settings"];</code>
+   * <code>.modl.v1.TicketFormSettings settings = 2 [json_name = "settings", (.buf.validate.field) = { ... }</code>
    * @return Whether the settings field is set.
    */
   boolean hasSettings();
   /**
-   * <code>.modl.v1.TicketFormSettings settings = 2 [json_name = "settings"];</code>
+   * <code>.modl.v1.TicketFormSettings settings = 2 [json_name = "settings", (.buf.validate.field) = { ... }</code>
    * @return The settings.
    */
   gg.modl.proto.modl.v1.TicketFormSettings getSettings();
   /**
-   * <code>.modl.v1.TicketFormSettings settings = 2 [json_name = "settings"];</code>
+   * <code>.modl.v1.TicketFormSettings settings = 2 [json_name = "settings", (.buf.validate.field) = { ... }</code>
    */
   gg.modl.proto.modl.v1.TicketFormSettingsOrBuilder getSettingsOrBuilder();
 }

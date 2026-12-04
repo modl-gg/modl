@@ -83,9 +83,10 @@ async function recordWizard(context: TeaserContext, browser: PanelBrowser, roll:
 
 async function seedPanel(environment: Environment): Promise<void> {
   const apiKey = await environment.instance.revealApiKey();
-  await runProcess("env", [`MODL_SEED_URL=${environment.state.instance.baseUrl}`, `MODL_SEED_API_KEY=${apiKey}`, "npx", "tsx", join(SOURCE_DIR, "seed", "seed.ts")], {
+  await runProcess("npx", ["tsx", join(SOURCE_DIR, "seed", "seed.ts"), "--live"], {
     cwd: HARNESS_ROOT,
     timeoutMs: SEED_TIMEOUT_MS,
+    env: { MODL_SEED_URL: environment.state.instance.baseUrl, MODL_SEED_API_KEY: apiKey },
   });
 }
 

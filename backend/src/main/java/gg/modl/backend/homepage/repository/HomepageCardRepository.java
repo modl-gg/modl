@@ -21,5 +21,7 @@ public interface HomepageCardRepository {
 
     boolean deleteById(String id);
 
+    int deleteByCategoryId(String categoryId);
+
     void reorder(List<String> ids);
 }

@@ -142,6 +142,31 @@ class MinecraftPunishmentActionsTest {
     }
 
     @Test
+    void closingOrReopeningLinkedReportsNeedsTheTicketClosePermission() {
+        staffHolding(PermissionService.PUNISHMENT_MODIFY_TICKETS);
+        acceptEverything();
+
+        assertThatThrownBy(() -> actions.modifyTickets(server, PUNISHMENT, List.of("T1"), List.of(), true, "Mod", staff()))
+            .isInstanceOf(ForbiddenException.class);
+        verifyNoInteractions(mutations);
+
+        actions.modifyTickets(server, PUNISHMENT, List.of("T1"), List.of(), false, "Mod", staff());
+
+        verify(mutations).modifyPunishmentTickets(eq(server), eq(PUNISHMENT), any());
+    }
+
+    @Test
+    void aStaffMemberWhoMayCloseTicketsClosesTheLinkedReports() {
+        staffHolding(PermissionService.PUNISHMENT_MODIFY_TICKETS, PermissionService.TICKET_CLOSE_ALL);
+        acceptEverything();
+
+        actions.modifyTickets(server, PUNISHMENT, List.of("T1"), List.of(), true, "Mod", staff());
+
+        verify(mutations).modifyPunishmentTickets(eq(server), eq(PUNISHMENT),
+            argThat(sent -> sent.modifyAssociatedTickets() && sent.addTicketIds().equals(List.of("T1"))));
+    }
+
+    @Test
     void aDurationChangeByAStaffMemberWhoMayPardonMayShorten() {
         staffHolding(PermissionService.PUNISHMENT_MODIFY_DURATION, PermissionService.PUNISHMENT_MODIFY_PARDON);
         acceptEverything();

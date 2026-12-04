@@ -11,32 +11,32 @@ public interface OffenderThresholdSettingsOrBuilder extends
     com.google.protobuf.MessageOrBuilder {
 
   /**
-   * <code>.modl.v1.CategoryThresholds social = 1 [json_name = "social"];</code>
+   * <code>.modl.v1.CategoryThresholds social = 1 [json_name = "social", (.buf.validate.field) = { ... }</code>
    * @return Whether the social field is set.
    */
   boolean hasSocial();
   /**
-   * <code>.modl.v1.CategoryThresholds social = 1 [json_name = "social"];</code>
+   * <code>.modl.v1.CategoryThresholds social = 1 [json_name = "social", (.buf.validate.field) = { ... }</code>
    * @return The social.
    */
   gg.modl.proto.modl.v1.CategoryThresholds getSocial();
   /**
-   * <code>.modl.v1.CategoryThresholds social = 1 [json_name = "social"];</code>
+   * <code>.modl.v1.CategoryThresholds social = 1 [json_name = "social", (.buf.validate.field) = { ... }</code>
    */
   gg.modl.proto.modl.v1.CategoryThresholdsOrBuilder getSocialOrBuilder();
 
   /**
-   * <code>.modl.v1.CategoryThresholds gameplay = 2 [json_name = "gameplay"];</code>
+   * <code>.modl.v1.CategoryThresholds gameplay = 2 [json_name = "gameplay", (.buf.validate.field) = { ... }</code>
    * @return Whether the gameplay field is set.
    */
   boolean hasGameplay();
   /**
-   * <code>.modl.v1.CategoryThresholds gameplay = 2 [json_name = "gameplay"];</code>
+   * <code>.modl.v1.CategoryThresholds gameplay = 2 [json_name = "gameplay", (.buf.validate.field) = { ... }</code>
    * @return The gameplay.
    */
   gg.modl.proto.modl.v1.CategoryThresholds getGameplay();
   /**
-   * <code>.modl.v1.CategoryThresholds gameplay = 2 [json_name = "gameplay"];</code>
+   * <code>.modl.v1.CategoryThresholds gameplay = 2 [json_name = "gameplay", (.buf.validate.field) = { ... }</code>
    */
   gg.modl.proto.modl.v1.CategoryThresholdsOrBuilder getGameplayOrBuilder();
 }

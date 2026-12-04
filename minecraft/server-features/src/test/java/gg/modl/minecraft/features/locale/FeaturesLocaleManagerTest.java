@@ -9,7 +9,9 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.List;
 import java.util.logging.Logger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -47,9 +49,33 @@ class FeaturesLocaleManagerTest {
         assertEquals("§cTarget is no longer online.", manager.getMessage("staff_mode.teleport.target_offline"));
 
         write("locale/en_US.yml", "server_features:", "  freeze:", "    unfrozen: \"&eFree.\"");
-        manager.reload();
+        manager.use(manager.loadReplacement());
 
         assertEquals("§eFree.", manager.getMessage("freeze.unfrozen"));
+    }
+
+    @Test
+    void aMalformedOverrideKeepsTheBundledMessagesWithOneWarning() throws IOException {
+        write("config.yml", "locale: \"en_US\"");
+        write("locale/en_US.yml", "server_features:", "  freeze:", "    unfrozen: [unclosed");
+        List<String> warnings = new ArrayList<>();
+
+        FeaturesLocaleManager manager = FeaturesLocaleManager.forDataFolder(dataFolder, recording(warnings));
+
+        assertEquals("§aYou have been unfrozen.", manager.getMessage("freeze.unfrozen"));
+        assertEquals(1, warnings.size());
+        assertTrue(warnings.get(0).startsWith("Ignoring "), warnings.get(0));
+    }
+
+    @Test
+    void anUnbundledLocaleUsesTheEnglishTextsAndTheEnglishOverride() throws IOException {
+        write("config.yml", "locale: \"xx_XX\"");
+        write("locale/en_US.yml", "server_features:", "  freeze:", "    unfrozen: \"&bYou may move again.\"");
+        write("locale/xx_XX.yml", "server_features:", "  freeze:", "    unfrozen: \"&cUnused.\"");
+
+        FeaturesLocaleManager manager = FeaturesLocaleManager.forDataFolder(dataFolder, LOGGER);
+
+        assertEquals("§bYou may move again.", manager.getMessage("freeze.unfrozen"));
     }
 
     @Test
@@ -58,18 +84,19 @@ class FeaturesLocaleManagerTest {
         FeaturesLocaleManager manager = FeaturesLocaleManager.forDataFolder(dataFolder, LOGGER);
 
         write("config.yml", "locale: \"de_DE\"");
-        manager.reload();
+        manager.use(manager.loadReplacement());
 
         assertEquals("§aDu wurdest aufgetaut.", manager.getMessage("freeze.unfrozen"));
     }
 
     @Test
     void theStandaloneFeaturesReadTheCoreLocaleSoACoreReloadReachesThem() throws IOException {
-        LocaleManager core = new LocaleManager();
+        LocaleManager core = new LocaleManager("en_US", dataFolder.resolve("override.yml"));
         FeaturesLocaleManager manager = new FeaturesLocaleManager(core);
+        assertEquals("§aYou have been unfrozen.", manager.getMessage("freeze.unfrozen"));
         write("override.yml", "server_features:", "  freeze:", "    unfrozen: \"&eFree.\"");
 
-        core.loadFromFile(dataFolder.resolve("override.yml"));
+        core.reloadLocale();
 
         assertEquals("§eFree.", manager.getMessage("freeze.unfrozen"));
     }
@@ -79,6 +106,23 @@ class FeaturesLocaleManagerTest {
         FeaturesLocaleManager manager = new FeaturesLocaleManager(new LocaleManager());
 
         assertTrue(manager.getMessage("missing.message", Collections.emptyMap()).contains("server_features.missing.message"));
+    }
+
+    private static PluginLogger recording(List<String> warnings) {
+        return new PluginLogger() {
+            @Override
+            public void info(String message) {
+            }
+
+            @Override
+            public void warning(String message) {
+                warnings.add(message);
+            }
+
+            @Override
+            public void severe(String message) {
+            }
+        };
     }
 
     private void write(String file, String... lines) throws IOException {

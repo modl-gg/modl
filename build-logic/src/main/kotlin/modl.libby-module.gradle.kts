@@ -11,7 +11,6 @@ group = "com.alessiodp.libby"
 version = "2.0.0-SNAPSHOT"
 
 the<ModlJavaExtension>().apply {
-    usesJdkInternalApis = true
     strictness = JavaStrictness.EXEMPT
 }
 

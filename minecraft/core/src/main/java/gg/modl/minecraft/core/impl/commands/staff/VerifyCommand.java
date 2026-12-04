@@ -45,8 +45,13 @@ public class VerifyCommand {
             actor.reply(localeManager.getMessage("verify.only_players"));
             return;
         }
+        String address = player.getIpAddress();
+        if (address == null) {
+            actor.reply(localeManager.getMessage("verify.no_address"));
+            return;
+        }
 
-        httpClientHolder.getClient().generateStaff2faToken(senderUuid.toString(), player.getIpAddress()).thenAccept(response -> platform.runOnMainThread(() -> {
+        httpClientHolder.getClient().generateStaff2faToken(senderUuid.toString(), address).thenAccept(response -> platform.runOnMainThread(() -> {
             actor.reply(localeManager.getMessage("verify.header"));
             actor.reply(localeManager.getMessage("verify.instructions"));
 

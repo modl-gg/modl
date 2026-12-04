@@ -43,16 +43,6 @@ public final class ReplayCaptureResult {
         return ERROR;
     }
 
-    public static ReplayCaptureResult of(ReplayCaptureStatus status, @Nullable String replayId) {
-        if (status == ReplayCaptureStatus.OK) {
-            return ok(replayId);
-        }
-        if (status == ReplayCaptureStatus.NO_SERVER_CONNECTED) return noServerConnected();
-        if (status == ReplayCaptureStatus.NOT_LOCAL) return notLocal();
-        if (status == ReplayCaptureStatus.ERROR) return error();
-        return noActiveRecording();
-    }
-
     public ReplayCaptureStatus getStatus() {
         return status;
     }

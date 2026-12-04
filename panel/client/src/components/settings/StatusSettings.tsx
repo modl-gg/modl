@@ -5,6 +5,7 @@ import { Notice } from '@/components/ui/notice';
 import { StatusBadge } from '@/components/ui/status-badge';
 import { useCopyToClipboard } from '@/hooks/use-copy-to-clipboard';
 import { useStatusReport, type StatusLevelId, type StatusReportEntry } from '@/hooks/data/operations';
+import { statusItemLabel, statusSectionTitle } from '@/lib/status-labels';
 import { SettingsLoading, SettingsSection, SettingsSections } from './layout/SettingsSections';
 import { SettingsPageAction, SettingsPageActionButton } from './layout/SettingsPageFrame';
 
@@ -50,11 +51,11 @@ const StatusSettings = () => {
         />
       </SettingsPageAction>
       {groupBySection(data.entries).map(([section, entries]) => (
-        <SettingsSection key={section} title={section}>
+        <SettingsSection key={section} title={statusSectionTitle(section, t)}>
           <dl className="divide-y rounded-md border">
             {entries.map((entry) => (
               <div key={entry.key} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
-                <dt className="text-sm text-muted-foreground">{entry.label}</dt>
+                <dt className="text-sm text-muted-foreground">{statusItemLabel(entry, t)}</dt>
                 <dd className="flex items-center gap-2 text-sm break-all">
                   {entry.value}
                   {entry.level !== 'ok' && (

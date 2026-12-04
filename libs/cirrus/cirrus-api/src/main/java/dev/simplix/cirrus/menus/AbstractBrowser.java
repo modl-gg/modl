@@ -1,7 +1,5 @@
 package dev.simplix.cirrus.menus;
 
-import com.google.common.collect.BiMap;
-import com.google.common.collect.HashBiMap;
 import com.google.common.collect.Lists;
 import dev.simplix.cirrus.Utils;
 import dev.simplix.cirrus.actionhandler.ActionHandler;
@@ -59,7 +57,12 @@ public abstract class AbstractBrowser<T> {
     //
     @Setter(AccessLevel.NONE)
     private transient final AtomicInteger currentPageIndex = new AtomicInteger(0);
-    private transient final BiMap<String, T> mapped = HashBiMap.create();
+    @Getter(AccessLevel.NONE)
+    @Setter(AccessLevel.NONE)
+    private transient int initialPageIndex = 0;
+    @Getter(AccessLevel.NONE)
+    @Setter(AccessLevel.NONE)
+    private final transient List<T> mappedElements = new ArrayList<>();
     private final transient List<RegisteredActionHandler> actionHandlers = new ArrayList<>();
     /**
      * Map of slot index to static MenuElement. These slots will not contain browser items
@@ -155,14 +158,15 @@ public abstract class AbstractBrowser<T> {
      */
     protected boolean interceptPreviousPage(Click click) { return false; }
 
-    /**
-     * Sets the current page index without rebuilding the menu.
-     * Useful for reopening a menu at a specific page after a rebuild.
-     */
     protected void setInitialPage(int pageIndex) {
-        if (pageIndex >= 0 && pageIndex < pages.size()) {
-            currentPageIndex.set(pageIndex);
+        initialPageIndex = Math.max(pageIndex, 0);
+        if (built) {
+            currentPageIndex.set(initialPage());
         }
+    }
+
+    private int initialPage() {
+        return Math.min(initialPageIndex, Math.max(pages.size() - 1, 0));
     }
 
     // ----------------------------------------------------------------------------------------------------
@@ -175,13 +179,6 @@ public abstract class AbstractBrowser<T> {
 
     protected void registerActionHandlers() {
 
-    }
-
-    /**
-     * See {@link Menu#updateTicks()}
-     */
-    protected int updateTicks() {
-        return -1;
     }
 
     protected abstract void handleClick(Click click, T value);
@@ -232,12 +229,10 @@ public abstract class AbstractBrowser<T> {
         built = true;
         registerActionHandlers();
 
-        // Determine menu size first
         int menuSize = fixedSize == null
                        ? Utils.calculateSizeForContent(elements.size())
                        : Utils.sizeOfType(fixedSize);
 
-        // Get intercepted slots from subclass
         Map<Integer, CirrusItem> interceptMap = intercept(menuSize);
         for (Map.Entry<Integer, CirrusItem> entry : interceptMap.entrySet()) {
             MenuElement element = new MenuElement();
@@ -247,7 +242,6 @@ public abstract class AbstractBrowser<T> {
             interceptedSlots.put(entry.getKey(), element);
         }
 
-        // Calculate available slots (those not intercepted)
         List<Integer> availableSlots = IntStream.range(0, menuSize)
             .filter(slot -> !interceptedSlots.containsKey(slot))
             .boxed()
@@ -255,10 +249,11 @@ public abstract class AbstractBrowser<T> {
 
         int maximumItemsPerPage = availableSlots.size();
 
-        final List<CirrusItem> collect = elements
-            .stream()
-            .map(this::mapAndPut)
-            .collect(Collectors.toList());
+        mappedElements.clear();
+        final List<CirrusItem> collect = new ArrayList<>(elements.size());
+        for (T element : elements) {
+            collect.add(mapAndPut(element));
+        }
 
         if (maximumItemsPerPage == 0 || collect.isEmpty()) {
             currentPage().type(CirrusInventoryType.GENERIC_9X2);
@@ -268,7 +263,6 @@ public abstract class AbstractBrowser<T> {
 
         List<List<CirrusItem>> pages = Lists.partition(collect, maximumItemsPerPage);
 
-        // Reset page index since we used currentPage() above
         this.pages.clear();
         currentPageIndex.set(0);
 
@@ -276,7 +270,6 @@ public abstract class AbstractBrowser<T> {
             Menu menu = currentPage();
             menu.type(fixedSize == null ? Utils.calculateTypeForContent(menuSize) : fixedSize);
 
-            // Place browser items only in available (non-intercepted) slots
             for (int i = 0; i < page.size(); i++) {
                 CirrusItem cirrusItem = page.get(i);
                 int actualSlot = availableSlots.get(i);
@@ -294,7 +287,7 @@ public abstract class AbstractBrowser<T> {
             currentPageIndex.incrementAndGet();
         }
 
-        currentPageIndex.set(0);
+        currentPageIndex.set(initialPage());
     }
 
     private BrowserPage currentPage() {
@@ -302,7 +295,7 @@ public abstract class AbstractBrowser<T> {
         BrowserPage got = pages.size() > index ? pages.get(index) : null;
         if (got == null) {
             got = new BrowserPage();
-            registerActionHandlersForMenu(got); // Initialize action handlers
+            registerActionHandlersForMenu(got);
             pages.add(got);
         }
         return got;
@@ -310,19 +303,29 @@ public abstract class AbstractBrowser<T> {
 
     private CirrusItem mapAndPut(T element) {
         final CirrusItem result = map(element);
-        final String toString = element.toString();
-        mapped.put(toString, element);
-        result.actionArguments(Collections.singletonList(toString));
+        result.actionArguments(Collections.singletonList(Integer.toString(mappedElements.size())));
+        mappedElements.add(element);
         return result;
     }
 
+    private void handleElementClick(Click click) {
+        List<String> arguments = click.arguments();
+        if (arguments == null || arguments.isEmpty()) {
+            return;
+        }
+        final int index;
+        try {
+            index = Integer.parseInt(arguments.get(0));
+        } catch (NumberFormatException e) {
+            return;
+        }
+        if (index >= 0 && index < mappedElements.size()) {
+            this.handleClick(click, mappedElements.get(index));
+        }
+    }
+
     private void registerActionHandlersForMenu(Menu menu) {
-        menu.registerActionHandler(CLICK_ACTION_HANDLER, (click) -> {
-            final T t = mapped.get(click.arguments().get(0));
-            if (t != null) {
-                this.handleClick(click, t);
-            }
-        });
+        menu.registerActionHandler(CLICK_ACTION_HANDLER, this::handleElementClick);
         menu.registerActionHandler(NEXT_PAGE_ACTION_HANDLER, (ActionHandler) (click) -> {
             if (interceptNextPage(click)) return CallResult.DENY_GRABBING;
             if (hasNextPage()) {
@@ -351,7 +354,6 @@ public abstract class AbstractBrowser<T> {
 
         @Override
         protected void handleDisplay0() {
-            // Render all intercepted slots (static items that remain across pages)
             for (Map.Entry<Integer, MenuElement> entry : interceptedSlots.entrySet()) {
                 int slot = entry.getKey();
                 MenuElement menuElement = entry.getValue();
@@ -359,11 +361,6 @@ public abstract class AbstractBrowser<T> {
                     .item()
                     .ifPresent(baseItemStack -> menuElement.applyChanges(this, slot));
             }
-        }
-
-        @Override
-        public int updateTicks() {
-            return AbstractBrowser.this.updateTicks();
         }
     }
 

@@ -10,7 +10,7 @@ import { createLogger, type Logger } from "../lib/log";
 import { errorMessage } from "../lib/util";
 import { SHOTS_OWNER_EMAIL, ShotsBackend } from "./backend";
 import { capturePanel, captureSetup, type Shot } from "./capture";
-import { bootTime, datasetKey, ensureDataset } from "./dataset";
+import { bootTime, datasetKey, datasetPort, ensureDataset } from "./dataset";
 import { REVIEW_CURRENT, REVIEW_FEEDBACK } from "./paths";
 import { acceptAllAsBaseline, buildReview, serveReview } from "./review";
 import { PANEL_SCREENS, SETUP_SCREEN_IDS, type ScreenContext } from "./screens";
@@ -114,7 +114,7 @@ async function capture(backend: ShotsBackend, flags: RunFlags, logger: Logger): 
 async function run(args: readonly string[], logger: Logger): Promise<number> {
   const flags = parseRunFlags(args);
   const started = Date.now();
-  const backend = await ShotsBackend.open(logger);
+  const backend = await ShotsBackend.open(logger, datasetPort());
   const complete = flags.only === null && !flags.skipSetup;
   if (complete) rmSync(REVIEW_CURRENT, { recursive: true, force: true });
   mkdirSync(REVIEW_CURRENT, { recursive: true });
@@ -148,8 +148,7 @@ async function run(args: readonly string[], logger: Logger): Promise<number> {
 async function flows(args: readonly string[], logger: Logger): Promise<number> {
   const only = flagValue(args, "--only");
   const outDir = join(REPORTS_DIR, "flows", new Date().toISOString().replace(/[:.]/g, "-"));
-  mkdirSync(outDir, { recursive: true });
-  const backend = await ShotsBackend.open(logger);
+  const backend = await ShotsBackend.open(logger, datasetPort());
   try {
     const dataset = await ensureDataset(backend, logger, { rebuild: false });
     const owner = { cookies: dataset.meta.cookies, sessionKey: dataset.meta.sessionKey };
@@ -166,7 +165,7 @@ async function flows(args: readonly string[], logger: Logger): Promise<number> {
 }
 
 async function serve(logger: Logger): Promise<void> {
-  const backend = await ShotsBackend.open(logger);
+  const backend = await ShotsBackend.open(logger, datasetPort());
   try {
     const dataset = await ensureDataset(backend, logger, { rebuild: false });
     backend.useSession({ cookies: dataset.meta.cookies, sessionKey: dataset.meta.sessionKey }, dataset.meta.apiKey);

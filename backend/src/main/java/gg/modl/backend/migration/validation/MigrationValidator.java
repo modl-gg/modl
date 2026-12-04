@@ -22,10 +22,11 @@ public class MigrationValidator {
     private static final Pattern UUID_PATTERN = Pattern.compile(RegExpConstants.UUID);
     private static final Pattern UUID_NO_DASHES_PATTERN = Pattern.compile("^[0-9a-fA-F]{32}$");
 
-    public Optional<String> playersHeaderProblem(boolean playersIsArray, @Nullable Integer declaredPlayerCount) {
-        if (!playersIsArray) {
-            return Optional.of("'players' field must be an array");
-        }
+    public Optional<String> playersFieldProblem(boolean playersIsArray) {
+        return playersIsArray ? Optional.empty() : Optional.of("'players' field must be an array");
+    }
+
+    public Optional<String> declaredCountProblem(@Nullable Integer declaredPlayerCount) {
         if (declaredPlayerCount != null && declaredPlayerCount <= 0) {
             return Optional.of("Players array cannot be empty");
         }
@@ -37,6 +38,10 @@ public class MigrationValidator {
 
     public String missingPlayersProblem() {
         return "Missing 'players' field";
+    }
+
+    public String duplicateFieldProblem(String field) {
+        return "Duplicate '" + field + "' field";
     }
 
     public boolean isValidUuid(String uuid) {

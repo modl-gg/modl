@@ -11,19 +11,33 @@ public final class WritePause {
 
     private final AtomicInteger writing = new AtomicInteger();
     private static final ThreadLocal<PausedWrites> ADMITTED = new ThreadLocal<>();
+    private final ThreadLocal<Integer> heldWrites = new ThreadLocal<>();
     private volatile @Nullable PausedWrites paused;
 
     public void enter() {
         writing.incrementAndGet();
+        int held = heldDepth();
         PausedWrites current = paused;
-        if (current != null && ADMITTED.get() != current) {
+        if (held == 0 && current != null && ADMITTED.get() != current) {
             writing.decrementAndGet();
             throw new DatabaseUnavailableException(Reason.MOVING);
         }
+        heldWrites.set(held + 1);
     }
 
     public void exit() {
         writing.decrementAndGet();
+        int held = heldDepth();
+        if (held <= 1) {
+            heldWrites.remove();
+        } else {
+            heldWrites.set(held - 1);
+        }
+    }
+
+    private int heldDepth() {
+        Integer held = heldWrites.get();
+        return held == null ? 0 : held;
     }
 
     public synchronized Optional<PausedWrites> pauseAndDrain(Duration drainBudget) {

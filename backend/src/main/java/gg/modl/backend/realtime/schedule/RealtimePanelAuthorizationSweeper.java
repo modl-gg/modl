@@ -76,7 +76,7 @@ public class RealtimePanelAuthorizationSweeper {
         for (Topic topic : state.getSubscriptions()) {
             if (!topicAuthorizer.canSubscribe(principal, topic)) {
                 state.unsubscribe(topic);
-                metrics.recordTopicAuthorizationFailure(state, topic, REVOCATION_PHASE);
+                metrics.recordTopicRefused(state, topic, REVOCATION_PHASE);
             }
         }
     }

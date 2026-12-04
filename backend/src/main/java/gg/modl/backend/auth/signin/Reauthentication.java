@@ -27,7 +27,8 @@ public class Reauthentication {
     private final UnitOfWork unitOfWork;
     private final Clock clock;
 
-    public void require(AuthSessionData session, SensitiveOperation operation, CredentialProof proof, SignInClient client) {
+    public void require(Server server, AuthSessionData session, SensitiveOperation operation, CredentialProof proof,
+                        SignInClient client) {
         String email = session.getEmail();
         switch (operation) {
             case CHANGE_PASSWORD -> {
@@ -40,19 +41,30 @@ public class Reauthentication {
                     requireCode(email, proof);
                 }
             }
-            case ADD_CREDENTIAL -> requireForNewCredential(session, proof, client);
+            case ADD_CREDENTIAL, REMOVE_CREDENTIAL -> {
+                if (!isFresh(session)) {
+                    requireAccountProof(server, email, proof, client);
+                }
+            }
         }
     }
 
     public EmailChangeProof emailChangeProof(String email) {
-        if (accountFactors.totpEnabled(email)) {
-            return EmailChangeProof.AUTHENTICATOR;
+        return EmailChangeProof.forFactors(accountFactors.totpEnabled(email), accountFactors.hasPassword(email));
+    }
+
+    public void sendCurrentAddressCode(Server server, AuthSessionData session) {
+        String email = session.getEmail();
+        if (emailChangeProof(email) == EmailChangeProof.CURRENT_ADDRESS_CODE) {
+            authService.sendSignInMethodConfirmationCode(server, email);
         }
-        return accountFactors.hasPassword(email) ? EmailChangeProof.PASSWORD : EmailChangeProof.CURRENT_ADDRESS_CODE;
     }
 
     public void requireForEmailChange(Server server, AuthSessionData session, CredentialProof proof, SignInClient client) {
-        String email = session.getEmail();
+        requireAccountProof(server, session.getEmail(), proof, client);
+    }
+
+    private void requireAccountProof(Server server, String email, CredentialProof proof, SignInClient client) {
         switch (emailChangeProof(email)) {
             case AUTHENTICATOR -> requireCode(email, proof);
             case PASSWORD -> requirePassword(email, proof, client);
@@ -62,23 +74,11 @@ public class Reauthentication {
 
     private void requireCurrentAddressCode(Server server, String email, CredentialProof proof) {
         String code = proof.secondFactorCode().orElseThrow(AuthFailures::reauthenticationRequired);
+        AttemptReservation reservation = credentialAttempts.reserveSecondFactor(email);
         if (!authService.verifyCode(server, email, code)) {
             throw AuthFailures.secondFactorInvalid();
         }
-    }
-
-    private void requireForNewCredential(AuthSessionData session, CredentialProof proof, SignInClient client) {
-        String email = session.getEmail();
-        boolean totpEnabled = accountFactors.totpEnabled(email);
-        boolean hasPassword = accountFactors.hasPassword(email);
-        if (isFresh(session) || (!totpEnabled && !hasPassword)) {
-            return;
-        }
-        if (totpEnabled) {
-            requireCode(email, proof);
-        } else {
-            requirePassword(email, proof, client);
-        }
+        reservation.succeeded();
     }
 
     boolean isFresh(AuthSessionData session) {

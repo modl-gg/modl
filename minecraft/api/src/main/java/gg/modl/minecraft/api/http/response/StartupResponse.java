@@ -19,6 +19,7 @@ public class StartupResponse {
     private @Nullable String modlVersion;
     private @Nullable String latestVersion;
     private @Nullable String latestReleaseUrl;
+    private @Nullable String serverKeyName;
 
     public StartupResponse(String panelUrl, String timestamp, String serverInstanceId, Boolean realtimeEnabled,
                            Integer realtimeProtocolVersion, List<String> realtimeTopics) {
@@ -28,6 +29,13 @@ public class StartupResponse {
     public StartupResponse(String panelUrl, String timestamp, String serverInstanceId, Boolean realtimeEnabled,
                            Integer realtimeProtocolVersion, List<String> realtimeTopics, @Nullable Boolean networkHub) {
         this(panelUrl, timestamp, serverInstanceId, realtimeEnabled, realtimeProtocolVersion, realtimeTopics, networkHub, null, null, null);
+    }
+
+    public StartupResponse(String panelUrl, String timestamp, String serverInstanceId, Boolean realtimeEnabled,
+                           Integer realtimeProtocolVersion, List<String> realtimeTopics, @Nullable Boolean networkHub,
+                           @Nullable String modlVersion, @Nullable String latestVersion, @Nullable String latestReleaseUrl) {
+        this(panelUrl, timestamp, serverInstanceId, realtimeEnabled, realtimeProtocolVersion, realtimeTopics, networkHub,
+                modlVersion, latestVersion, latestReleaseUrl, null);
     }
 
     public boolean runsNetworkHub() {

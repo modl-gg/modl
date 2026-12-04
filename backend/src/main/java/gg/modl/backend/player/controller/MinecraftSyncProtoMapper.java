@@ -20,10 +20,6 @@ final class MinecraftSyncProtoMapper {
             .toList();
     }
 
-    static ServerHeartbeat toHeartbeat(SyncRequest request) {
-        return toHeartbeat(request, null);
-    }
-
     static ServerHeartbeat toHeartbeat(SyncRequest request, @Nullable String pluginVersion) {
         return ServerHeartbeat.reported(
             request.hasServerInstanceId() ? request.getServerInstanceId() : null,

@@ -12,11 +12,13 @@ import { useCredentialProof } from '@/hooks/use-credential-proof';
 import { useEmailDelivery } from '@/hooks/use-public-settings';
 import { useToast } from '@/hooks/use-toast';
 import { codeDeliveryHintKey } from '@/lib/code-delivery';
-import { proofKindFor, type ProofFactors } from '@/lib/reauthentication';
+import type { ProofFactors } from '@/lib/reauthentication';
 import { navigationAllowed } from '@/lib/guarded-location';
+import { isValidDisplayName } from '@/lib/display-name';
 import { describeError } from '@/lib/http-error';
 import { PANEL_SIGN_IN_PATH } from '@/lib/return-path';
 import { SUPPORTED_LANGUAGES } from '@/lib/languages';
+import { cn } from '@/lib/utils';
 import { PRETTY_DATE_FORMAT, formatPrettyDateTime } from '@/utils/date-utils';
 import MinecraftAccountSettings from './MinecraftAccountSettings';
 import { FIELD_WIDTH, SettingsSection, SettingsSections } from './layout/SettingsSections';
@@ -65,7 +67,7 @@ function EmailField() {
   };
 
   const confirm = (factors: ProofFactors) => {
-    void run(proofKindFor('change-email', factors), async (proof) => {
+    void run(factors.emailChangeProof, async (proof) => {
       await confirmChange.mutateAsync({ newEmail: email.trim(), code, proof });
       toast({ title: t('settings.emailUpdated') });
       cancel();
@@ -77,7 +79,7 @@ function EmailField() {
   return (
     <div className="space-y-2">
       <Label htmlFor="email-address">{t('settings.email')}</Label>
-      <div className={`flex items-center gap-2 ${FIELD_WIDTH.text}`}>
+      <div className={cn('flex items-center gap-2', FIELD_WIDTH.text)}>
         <Input
           id="email-address"
           type="email"
@@ -110,8 +112,8 @@ function EmailField() {
             </Button>
             <Button variant="ghost" onClick={cancel}>{t('common.cancel')}</Button>
           </div>
-          <p className={`text-xs text-muted-foreground ${FIELD_WIDTH.text}`}>{t(codeDeliveryHintKey(emailDelivery))}</p>
-          <p className={`text-xs text-amber-600 dark:text-amber-500 ${FIELD_WIDTH.text}`}>{t('settings.emailChangeWarning')}</p>
+          <p className={cn('text-xs text-muted-foreground', FIELD_WIDTH.text)}>{t(codeDeliveryHintKey(emailDelivery))}</p>
+          <p className={cn('text-xs text-warning', FIELD_WIDTH.text)}>{t('settings.emailChangeWarning')}</p>
         </div>
       )}
       <CredentialProofDialog request={proofRequest} />
@@ -133,7 +135,7 @@ function PreferenceFields() {
           value={username}
           onChange={(event) => { preferences.update((current) => ({ ...current, username: event.target.value })); }}
           placeholder={t('settings.displayNamePlaceholder')}
-          aria-invalid={username.trim() === ''}
+          aria-invalid={!isValidDisplayName(username)}
           className={FIELD_WIDTH.text}
         />
       </div>

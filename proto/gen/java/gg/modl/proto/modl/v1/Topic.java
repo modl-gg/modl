@@ -20,10 +20,6 @@ public enum Topic
    */
   TOPIC_PANEL_TICKETS(1),
   /**
-   * <code>TOPIC_PANEL_ASSIGNED_TICKETS = 2;</code>
-   */
-  TOPIC_PANEL_ASSIGNED_TICKETS(2),
-  /**
    * <code>TOPIC_PANEL_PLAYERS = 4;</code>
    */
   TOPIC_PANEL_PLAYERS(4),
@@ -59,10 +55,6 @@ public enum Topic
    * <code>TOPIC_MINECRAFT_STAFF_NOTIFICATIONS = 12;</code>
    */
   TOPIC_MINECRAFT_STAFF_NOTIFICATIONS(12),
-  /**
-   * <code>TOPIC_MINECRAFT_PRESENCE = 13;</code>
-   */
-  TOPIC_MINECRAFT_PRESENCE(13),
   /**
    * <code>TOPIC_MINECRAFT_PUNISHMENTS = 14;</code>
    */
@@ -144,10 +136,6 @@ public enum Topic
    */
   public static final int TOPIC_PANEL_TICKETS_VALUE = 1;
   /**
-   * <code>TOPIC_PANEL_ASSIGNED_TICKETS = 2;</code>
-   */
-  public static final int TOPIC_PANEL_ASSIGNED_TICKETS_VALUE = 2;
-  /**
    * <code>TOPIC_PANEL_PLAYERS = 4;</code>
    */
   public static final int TOPIC_PANEL_PLAYERS_VALUE = 4;
@@ -183,10 +171,6 @@ public enum Topic
    * <code>TOPIC_MINECRAFT_STAFF_NOTIFICATIONS = 12;</code>
    */
   public static final int TOPIC_MINECRAFT_STAFF_NOTIFICATIONS_VALUE = 12;
-  /**
-   * <code>TOPIC_MINECRAFT_PRESENCE = 13;</code>
-   */
-  public static final int TOPIC_MINECRAFT_PRESENCE_VALUE = 13;
   /**
    * <code>TOPIC_MINECRAFT_PUNISHMENTS = 14;</code>
    */
@@ -275,7 +259,6 @@ public enum Topic
     switch (value) {
       case 0: return TOPIC_UNSPECIFIED;
       case 1: return TOPIC_PANEL_TICKETS;
-      case 2: return TOPIC_PANEL_ASSIGNED_TICKETS;
       case 4: return TOPIC_PANEL_PLAYERS;
       case 5: return TOPIC_PANEL_PUNISHMENTS;
       case 6: return TOPIC_PANEL_STAFF;
@@ -285,7 +268,6 @@ public enum Topic
       case 10: return TOPIC_MINECRAFT_PERMISSIONS;
       case 11: return TOPIC_MINECRAFT_PUNISHMENT_TYPES;
       case 12: return TOPIC_MINECRAFT_STAFF_NOTIFICATIONS;
-      case 13: return TOPIC_MINECRAFT_PRESENCE;
       case 14: return TOPIC_MINECRAFT_PUNISHMENTS;
       case 15: return TOPIC_MINECRAFT_PLAYER_NOTIFICATIONS;
       case 16: return TOPIC_MINECRAFT_STAFF_2FA;

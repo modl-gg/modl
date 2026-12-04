@@ -16,7 +16,7 @@ import { PlayerWindowProvider } from "@/contexts/PlayerWindowContext";
 import { SetupGate } from "@/components/setup/SetupGate";
 import { PanelNotices } from "@/components/layout/PanelNotices";
 import { SecondFactorGate } from "@/components/auth/SecondFactorGate";
-import { PageEndSourceCodeLink } from "@/components/layout/SourceCodeLink";
+import { mobileNavHeight } from "@/components/layout/mobile-nav-height";
 import { PublicMain } from "@/components/layout/PublicMain";
 import { RouteErrorBoundary } from "@/components/layout/RouteErrorBoundary";
 import { ReplayDialogHost } from "@/components/replays/ReplayDialogHost";
@@ -40,7 +40,6 @@ const AuthLinkPage = lazy(async () => import("@/pages/AuthLinkPage"));
 const AppealsPage = lazy(async () => import("@/pages/appeals"));
 const SubmitTicketPage = lazy(async () => import("@/pages/submit-ticket"));
 const AcceptInvitationPage = lazy(async () => import("@/pages/AcceptInvitationPage"));
-const RateLimitPage = lazy(async () => import("@/pages/RateLimitPage"));
 const SetupPage = lazy(async () => import("@/pages/SetupPage"));
 const UploadEvidencePage = lazy(async () => import("@/pages/upload-evidence-page"));
 const ResetPasswordPage = lazy(async () => import("@/pages/ResetPasswordPage"));
@@ -52,7 +51,7 @@ const ArticleDetailPage = lazy(async () => import("@/pages/ArticleDetailPage"));
 const HomePage = lazy(async () => import("@/pages/HomePage"));
 
 const STANDALONE_PATHS = ['/auth', '/panel/auth', '/auth/link', '/appeal'];
-const STANDALONE_PATH_PREFIXES = ['/ticket/', '/submit-ticket', '/accept-invitation', '/upload-evidence', '/verify/', '/replay', '/rate-limit', '/setup', '/reset-password'];
+const STANDALONE_PATH_PREFIXES = ['/ticket/', '/submit-ticket', '/accept-invitation', '/upload-evidence', '/verify/', '/replay', '/setup', '/reset-password'];
 const ALWAYS_REACHABLE_PATH_PREFIXES = ['/verify/', '/replay', '/setup', '/auth/link', '/reset-password'];
 const SECOND_FACTOR_GATED_PATH_PREFIXES = ['/panel', '/setup', '/verify/'];
 
@@ -126,7 +125,7 @@ function Router() {
 
   if (isStandalonePage(location)) {
     return (
-      <PublicMain withSourceLink>
+      <PublicMain>
         <RouteErrorBoundary resetKey={location}>
           <Suspense fallback={<PageLoader />}>
             <Switch>
@@ -144,7 +143,6 @@ function Router() {
               <Route path="/verify/:token" component={VerifyPage} />
               <Route path="/replay" component={ReplayPage} />
               <Route path="/reset-password" component={ResetPasswordPage} />
-              <Route path="/rate-limit" component={RateLimitPage} />
               <Route component={NotFound} />
             </Switch>
           </Suspense>
@@ -155,7 +153,7 @@ function Router() {
 
   if (!location.startsWith("/panel")) {
     return (
-      <PublicMain withSourceLink>
+      <PublicMain>
         <RouteErrorBoundary resetKey={location}>
           <Suspense fallback={<PageLoader />}>
             <Switch>
@@ -182,13 +180,12 @@ function PanelShell() {
   return (
     <PlayerWindowProvider key={user?.id ?? SIGNED_OUT_WINDOW_SCOPE}>
       {user !== null && <ReplayDialogHost />}
-      <div className={cn("flex min-h-dvh bg-background", isMobile && "flex-col")}>
+      <div className={cn("flex min-h-dvh bg-background", isMobile && `flex-col ${mobileNavHeight(isSettingsPage)}`)}>
         {!isMobile && <Sidebar showSourceLink={isSettingsPage} />}
-        <main className={cn("flex-1 bg-background", isMobile ? "pb-16" : "min-w-0 pl-24")}>
+        <main className={cn("flex-1 bg-background", isMobile ? "pb-[calc(var(--mobile-nav-height)+env(safe-area-inset-bottom))]" : "min-w-0 pl-24")}>
           <PanelRoutes />
-          {isMobile && isSettingsPage && <PageEndSourceCodeLink />}
         </main>
-        {isMobile && <MobileNavbar />}
+        {isMobile && <MobileNavbar showSourceLink={isSettingsPage} />}
       </div>
     </PlayerWindowProvider>
   );

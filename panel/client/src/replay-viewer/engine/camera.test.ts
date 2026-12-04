@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PerspectiveCamera } from 'three';
-import { clampMouseStep, decideKey } from './CameraController.ts';
+import { clampMouseStep, decideKey, pointerStartsDrag } from './CameraController.ts';
 import { CameraRig, flightStep, lookDirection } from './CameraRig.ts';
 
 const SUBJECT = { x: 10, y: 64, z: -5, yaw: 0, pitch: 0, eyeHeight: 1.62 };
@@ -72,6 +72,20 @@ void test('the free camera uses spectator keys and leaves Space, Shift, and E to
   for (const code of ['Space', 'ShiftLeft', 'KeyW']) assert.deepEqual(decideKey(code, false, 'free', true), { capture: true, enterFree: false });
   for (const code of ['KeyE', 'KeyQ']) assert.equal(decideKey(code, false, 'free', true).capture, false, code);
   assert.equal(decideKey('KeyW', true, 'free', true).capture, false);
+});
+
+void test('the free camera turns by dragging unless a mouse can lock the pointer', () => {
+  for (const pointerType of ['mouse', 'touch', 'pen']) {
+    for (const lockSupported of [true, false]) {
+      assert.equal(pointerStartsDrag('follow', pointerType, lockSupported), true);
+      assert.equal(pointerStartsDrag('first-person', pointerType, lockSupported), true);
+    }
+  }
+  assert.equal(pointerStartsDrag('free', 'mouse', true), false);
+  assert.equal(pointerStartsDrag('free', 'touch', true), true);
+  assert.equal(pointerStartsDrag('free', 'pen', true), true);
+  assert.equal(pointerStartsDrag('free', 'mouse', false), true);
+  assert.equal(pointerStartsDrag('free', 'touch', false), true);
 });
 
 void test('mouse look ignores the spike right after the pointer locks', () => {

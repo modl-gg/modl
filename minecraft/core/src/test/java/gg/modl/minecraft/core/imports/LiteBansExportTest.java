@@ -6,6 +6,7 @@ import com.google.gson.JsonObject;
 import gg.modl.minecraft.core.imports.litebans.LiteBansSource;
 import gg.modl.minecraft.core.imports.source.SourceInventory;
 import gg.modl.minecraft.core.imports.source.SourceReader;
+import gg.modl.minecraft.core.imports.sql.BatchedPlayers;
 import gg.modl.minecraft.core.support.RecordingPluginLogger;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -31,6 +32,7 @@ class LiteBansExportTest {
     private static final long NOW = Instant.parse("2026-06-01T00:00:00Z").toEpochMilli();
     private static final long HOUR = TimeUnit.HOURS.toMillis(1);
     private static final long MAX_BYTES = 1024 * 1024;
+    private static final int QUERIES_PER_KEY_CHUNK = 5;
 
     @TempDir
     Path directory;
@@ -87,6 +89,77 @@ class LiteBansExportTest {
         assertEquals("MANUAL_PARDON", pardon.get("type").getAsString());
         assertEquals("Console", pardon.get("issuerName").getAsString());
         assertEquals(Instant.ofEpochMilli(NOW - HOUR).toString(), pardon.get("date").getAsString());
+    }
+
+    @Test
+    void aRemovalKeepsItsReason() throws Exception {
+        Map<String, Object> row = database.punished(FakeLiteBansDatabase.BANS, 2, FIRST, NOW - 2 * HOUR, 0);
+        row.put("ACTIVE", false);
+        row.put("REMOVED_BY_NAME", "Admin");
+        row.put("REMOVED_BY_REASON", " Appeal accepted ");
+
+        JsonObject pardon = onlyPunishment(exportOnePlayer()).getAsJsonArray("modifications").get(0).getAsJsonObject();
+
+        assertEquals("MANUAL_PARDON", pardon.get("type").getAsString());
+        assertEquals("Appeal accepted", pardon.get("reason").getAsString());
+    }
+
+    @Test
+    void aBlankRemovalReasonIsLeftOut() throws Exception {
+        Map<String, Object> row = database.punished(FakeLiteBansDatabase.BANS, 2, FIRST, NOW - 2 * HOUR, 0);
+        row.put("ACTIVE", false);
+        row.put("REMOVED_BY_NAME", "Admin");
+        row.put("REMOVED_BY_REASON", "  ");
+
+        JsonObject pardon = onlyPunishment(exportOnePlayer()).getAsJsonArray("modifications").get(0).getAsJsonObject();
+
+        assertFalse(pardon.has("reason"));
+    }
+
+    @Test
+    void aPunishmentWithoutAnIssuerKeepsItUnknown() throws Exception {
+        database.punished(FakeLiteBansDatabase.BANS, 1, FIRST, NOW - HOUR, 0).put("BANNED_BY_NAME", null);
+        database.punished(FakeLiteBansDatabase.KICKS, 2, FIRST, NOW - HOUR, 0).put("BANNED_BY_NAME", "");
+
+        JsonArray punishments = exportOnePlayer().getAsJsonArray("punishments");
+
+        assertEquals(2, punishments.size());
+        for (int index = 0; index < punishments.size(); index++) {
+            assertFalse(punishments.get(index).getAsJsonObject().has("issuerName"));
+        }
+    }
+
+    @Test
+    void theConsoleUuidMarksAConsoleIssuerWithoutAName() throws Exception {
+        Map<String, Object> row = database.punished(FakeLiteBansDatabase.BANS, 1, FIRST, NOW - HOUR, 0);
+        row.put("BANNED_BY_NAME", null);
+        row.put("BANNED_BY_UUID", "CONSOLE");
+
+        assertEquals("Console", onlyPunishment(exportOnePlayer()).get("issuerName").getAsString());
+    }
+
+    @Test
+    void playersAreReadInBatchesAndKeepTheirOwnPunishments() throws Exception {
+        int players = BatchedPlayers.BATCH_SIZE + 1;
+        for (int index = 0; index < players; index++) {
+            String uuid = numbered(index);
+            String stored = index == 0 ? uuid.replace("-", "").toUpperCase(Locale.ROOT) : uuid;
+            database.joined(uuid, "Player" + index, "192.0.2.1", NOW - 2 * HOUR);
+            database.punished(FakeLiteBansDatabase.BANS, index + 1, stored, NOW - HOUR, 0);
+        }
+        SourceInventory inventory = reader.inventory();
+        int before = database.preparedStatements();
+
+        JsonObject exported = export(inventory, ScopedPunishmentChoice.WIDEN, 16 * MAX_BYTES);
+
+        JsonArray exportedPlayers = exported.getAsJsonArray("players");
+        assertEquals(players, exportedPlayers.size());
+        for (int index = 0; index < exportedPlayers.size(); index++) {
+            JsonObject player = exportedPlayers.get(index).getAsJsonObject();
+            int number = Integer.parseInt(player.get("minecraftUuid").getAsString().substring(0, 8), 16);
+            assertEquals("litebans-ban-" + (number + 1), onlyPunishment(player).get("_id").getAsString());
+        }
+        assertEquals(3 * QUERIES_PER_KEY_CHUNK, database.preparedStatements() - before);
     }
 
     @Test
@@ -270,6 +343,10 @@ class LiteBansExportTest {
         signal.set();
 
         assertEquals(ImportEnding.CANCELLED, failureOf(inventory, MAX_BYTES).getEnding());
+    }
+
+    private static String numbered(int index) {
+        return String.format(Locale.ROOT, "%08x-0000-4000-8000-000000000000", index);
     }
 
     private JsonObject exportOnePlayer() throws Exception {

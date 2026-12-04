@@ -1,7 +1,7 @@
 package gg.modl.backend.hostedimport.model;
 
 import java.time.Instant;
-import java.util.EnumSet;
+import java.util.Optional;
 import lombok.With;
 import org.jspecify.annotations.Nullable;
 
@@ -25,13 +25,22 @@ public record ImportJob(
     ImportTally tally,
     @Nullable Instant acceptedAt,
     @Nullable Instant finishedAt,
-    Instant updatedAt
+    Instant updatedAt,
+    @Nullable PhaseOrder phaseOrder
 ) {
     public static ImportJob started(String id, ImportSource source, @Nullable String fileName, long sizeBytes,
                                     @Nullable String expectedSha256, Instant now) {
         ImportStatus status = source == ImportSource.UPLOAD ? ImportStatus.RECEIVING : ImportStatus.DOWNLOADING;
         return new ImportJob(id, status, source, ImportPhase.VERIFY, 0, null, fileName, sizeBytes, 0, expectedSha256, null, 0,
-            0, 0, null, ImportTally.EMPTY, null, null, now);
+            0, 0, null, ImportTally.EMPTY, null, null, now, PhaseOrder.TICKETS_FIRST);
+    }
+
+    public PhaseOrder order() {
+        return phaseOrder != null ? phaseOrder : PhaseOrder.ofStored(phase);
+    }
+
+    public Optional<ImportPhase> nextPhase() {
+        return order().after(phase);
     }
 
     public Instant requireAcceptedAt() {
@@ -63,7 +72,7 @@ public record ImportJob(
 
     public ImportJob finishedEarly(Instant now) {
         IssueLog unfinished = new IssueLog();
-        for (ImportPhase remaining : EnumSet.range(phase, ImportPhase.FINISH)) {
+        for (ImportPhase remaining : order().remainingFrom(phase)) {
             boolean done = remaining == phase && phaseDone >= phaseTotal;
             if (!done) {
                 remaining.unfinishedIssue().ifPresent(code -> unfinished.report(code, 1));
@@ -85,6 +94,6 @@ public record ImportJob(
     }
 
     public ImportJob enteringPhase(ImportPhase next, Instant now) {
-        return withPhase(next).withCursor(0).withPhaseDone(0).withPhaseTotal(0).withUpdatedAt(now);
+        return withPhaseOrder(order()).withPhase(next).withCursor(0).withPhaseDone(0).withPhaseTotal(0).withUpdatedAt(now);
     }
 }

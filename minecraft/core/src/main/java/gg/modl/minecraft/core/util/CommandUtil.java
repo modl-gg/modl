@@ -28,7 +28,7 @@ public final class CommandUtil {
 
     public static String resolveActorName(CommandActor actor, Cache cache, Platform platform) {
         if (isConsole(actor))
-            return "Console";
+            return Constants.DEFAULT_CONSOLE_NAME;
         String panelName = cache.getStaffDisplayName(actor.uniqueId());
         if (panelName != null)
             return panelName;
@@ -47,7 +47,7 @@ public final class CommandUtil {
         AbstractPlayer player = platform.getPlayer(uuid);
         if (player != null)
             return player.getUsername();
-        return "Staff";
+        return Constants.DEFAULT_STAFF_NAME;
     }
 
     public static Void handleApiError(CommandActor actor, Throwable throwable, LocaleManager localeManager) {

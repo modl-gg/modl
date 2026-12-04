@@ -6,9 +6,11 @@ import static gg.modl.backend.database.jooq.Tables.PLAYERS;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import gg.modl.backend.infrastructure.validation.RequestValidationLimits;
 import gg.modl.backend.log.repository.JooqChatLogRepository;
 import gg.modl.backend.log.repository.JooqCommandLogRepository;
 import gg.modl.backend.player.repository.JooqPlayerRepository;
+import gg.modl.backend.player.repository.PlayerRepositories;
 import gg.modl.backend.player.service.MinecraftChatLogService.ChatLogCommand;
 import gg.modl.backend.player.service.MinecraftChatLogService.ChatLogEntryView;
 import gg.modl.backend.player.service.MinecraftChatLogService.CommandLogCommand;
@@ -97,6 +99,19 @@ class MinecraftChatLogServiceTest {
     }
 
     @SqlContractTest
+    void aLongCommandIsCappedAtTheCommandLogLimit(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, directory)) {
+            MinecraftChatLogService service = service(database);
+            String command = "/" + "c".repeat(RequestValidationLimits.COMMAND_LOG_MAX_LENGTH + 20);
+
+            service.submitCommandLogs(server, List.of(new CommandLogCommand(ALEX, "Alex", command, 42, "survival")));
+
+            assertThat(service.getCommandLogs(server, ALEX, 10)).containsExactly(new CommandLogEntryView(
+                ALEX, "Alex", command.substring(0, RequestValidationLimits.COMMAND_LOG_MAX_LENGTH), 42, "survival"));
+        }
+    }
+
+    @SqlContractTest
     void unvalidatedSyncLinesAreBoundedInsteadOfFailingTheBatch(DialectTarget target) {
         try (SqlTestDatabase database = SqlTestDatabase.start(target, directory)) {
             MinecraftChatLogService service = service(database);
@@ -149,7 +164,8 @@ class MinecraftChatLogServiceTest {
 
     private static MinecraftChatLogService service(SqlTestDatabase database) {
         JooqPlayerRepository players = new JooqPlayerRepository(database.dsl(), database.unitOfWork(), database.insertIfAbsent(),
-            database.upserts(), database.childRows(), database.jsonColumns(), database.clock());
+            database.upserts(), database.childRows(), database.jsonColumns(), PlayerRepositories.NOTIFICATION_EXPIRY,
+            database.clock());
         return new MinecraftChatLogService(
             new JooqChatLogRepository(database.dsl(), database.unitOfWork()),
             new JooqCommandLogRepository(database.dsl(), database.unitOfWork()),

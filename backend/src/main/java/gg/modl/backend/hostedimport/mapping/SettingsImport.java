@@ -7,6 +7,7 @@ import gg.modl.backend.hostedimport.model.IssueLog;
 import gg.modl.backend.hostedimport.storage.ImportedUrls;
 import gg.modl.backend.instance.ServerNames;
 import gg.modl.backend.settings.data.AIModerationSettings;
+import gg.modl.backend.settings.data.CustomPunishmentCategory;
 import gg.modl.backend.settings.data.DefaultPunishmentTypes;
 import gg.modl.backend.settings.data.DeletedPunishmentType;
 import gg.modl.backend.settings.data.OffenderThresholdSettings;
@@ -255,11 +256,19 @@ public final class SettingsImport {
                 || type.getName() == null || type.getName().isBlank()) {
                 return Optional.empty();
             }
-            PunishmentType clamped = clampPoints(type.toBuilder().name(fit.cut(type.getName().trim(), 128)).build());
+            PunishmentType clamped = clampPoints(type.toBuilder().name(fit.cut(type.getName().trim(), 128))
+                .category(category(type)).build());
             return validator.validate(clamped).isEmpty() ? Optional.of(clamped) : Optional.empty();
         } catch (JacksonException | IllegalArgumentException e) {
             return Optional.empty();
         }
+    }
+
+    private static @Nullable String category(PunishmentType type) {
+        if (PunishmentCategory.isCoreOrdinal(type.getOrdinal())) {
+            return type.getCategory();
+        }
+        return CustomPunishmentCategory.of(type.getCategory()).orElse(CustomPunishmentCategory.GAMEPLAY).storedName();
     }
 
     private static PunishmentType clampPoints(PunishmentType type) {

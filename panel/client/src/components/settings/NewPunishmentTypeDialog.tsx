@@ -1,6 +1,7 @@
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { PUNISHMENT_CATEGORY_LABEL_KEYS } from '@/lib/punishment-category-labels';
+import { PUNISHMENT_TYPE_NAME_MAX_LENGTH, isValidPunishmentTypeName } from '@/lib/punishment-type-limits';
 import { Loader2 } from 'lucide-react';
 import type { CustomPunishmentCategory } from '@/hooks/data/punishment-types';
 import { Button } from '@/components/ui/button';
@@ -32,6 +33,7 @@ export default function NewPunishmentTypeDialog({ isSaving, onSubmit, onClose }:
   const [name, setName] = useState('');
   const [category, setCategory] = useState<CustomPunishmentCategory>('Gameplay');
   const trimmedName = name.trim();
+  const nameAccepted = isValidPunishmentTypeName(name);
 
   return (
     <Dialog open onOpenChange={(open) => {
@@ -46,7 +48,7 @@ export default function NewPunishmentTypeDialog({ isSaving, onSubmit, onClose }:
           className="space-y-4"
           onSubmit={(event) => {
             event.preventDefault();
-            if (trimmedName !== '') onSubmit(trimmedName, category);
+            if (nameAccepted) onSubmit(trimmedName, category);
           }}
         >
           <div className="space-y-2">
@@ -55,6 +57,7 @@ export default function NewPunishmentTypeDialog({ isSaving, onSubmit, onClose }:
               id={`${fieldId}-name`}
               placeholder={t('settings.punishment.punishmentNamePlaceholder')}
               value={name}
+              maxLength={PUNISHMENT_TYPE_NAME_MAX_LENGTH}
               onChange={(event) => {
                 setName(event.target.value);
               }}
@@ -81,7 +84,7 @@ export default function NewPunishmentTypeDialog({ isSaving, onSubmit, onClose }:
         </form>
         <DialogFooter>
           <Button type="button" variant="outline" onClick={onClose}>{t('common.cancel')}</Button>
-          <Button type="submit" form={`${fieldId}-form`} disabled={trimmedName === '' || isSaving}>
+          <Button type="submit" form={`${fieldId}-form`} disabled={!nameAccepted || isSaving}>
             {isSaving && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
             {t('settings.punishment.addType')}
           </Button>

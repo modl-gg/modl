@@ -5,8 +5,8 @@ import { Plus } from 'lucide-react';
 import { IconAction } from '@/components/ui/icon-action';
 import { useFlipList } from '@/hooks/use-flip';
 import { cn } from '@/lib/utils';
-import type { AppealFormField, AppealFormSection, AppealFormSettings } from '@/types/forms';
-import AppealFormFieldDialog, { APPEAL_FIELD_TYPE_LABEL_KEYS } from './AppealFormFieldDialog';
+import { APPEAL_FORM_FIELD_TYPES, type AppealFormField, type AppealFormSection, type AppealFormSettings } from '@/types/forms';
+import FormFieldDialog, { FORM_FIELD_TYPE_LABEL_KEYS } from './FormFieldDialog';
 import FormSectionDialog from './FormSectionDialog';
 import { useSettingsPageCanModify } from './layout/SettingsPageFrame';
 import { SettingsDndProvider } from './save/SettingsDndProvider';
@@ -56,7 +56,7 @@ export default function AppealFormEditor({ appealForm = EMPTY_APPEAL_FORM, appea
 
   const fieldActions: FieldCardActions<AppealFormField> = {
     dragTypes: APPEAL_DRAG_TYPES,
-    fieldTypeLabel: (field) => t(APPEAL_FIELD_TYPE_LABEL_KEYS[field.type]),
+    fieldTypeLabel: (field) => t(FORM_FIELD_TYPE_LABEL_KEYS[field.type]),
     moveField: (dragIndex, hoverIndex, sectionId) => {
       onChange((current) => moveFieldInSection(current, dragIndex, hoverIndex, sectionId));
     },
@@ -132,9 +132,12 @@ export default function AppealFormEditor({ appealForm = EMPTY_APPEAL_FORM, appea
       </div>
 
       {fieldEditor !== null && (
-        <AppealFormFieldDialog
+        <FormFieldDialog
+          kind="appeal"
+          fieldTypes={APPEAL_FORM_FIELD_TYPES}
+          defaultType="text"
           field={fieldEditor.field}
-          initialSectionId={fieldEditor.sectionId}
+          sectionId={fieldEditor.sectionId}
           sections={sections}
           onSubmit={(field) => {
             onChange((current) => upsertField(current, field));

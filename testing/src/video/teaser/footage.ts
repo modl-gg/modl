@@ -23,7 +23,12 @@ async function regionOf(page: Page, focus: Locator | null): Promise<Region> {
   if (box === null) return { x: 0, y: 0, ...viewport };
   const x = Math.max(0, box.x);
   const y = Math.max(0, box.y);
-  return { x, y, width: Math.min(box.width, viewport.width - x), height: Math.min(box.height, viewport.height - y) };
+  const right = Math.min(box.x + box.width, viewport.width);
+  const bottom = Math.min(box.y + box.height, viewport.height);
+  const width = Math.max(0, right - x);
+  const height = Math.max(0, bottom - y);
+  if (width === 0 || height === 0) throw new Error("the footage focus has no visible box");
+  return { x, y, width, height };
 }
 
 export interface FootageDirector {

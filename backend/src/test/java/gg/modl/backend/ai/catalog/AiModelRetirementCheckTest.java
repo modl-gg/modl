@@ -1,13 +1,31 @@
 package gg.modl.backend.ai.catalog;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 
 import gg.modl.backend.ai.model.AiConnection;
+import gg.modl.backend.ai.model.AiConnectionState;
+import gg.modl.backend.ai.model.AiConnections;
 import gg.modl.backend.ai.model.AiFailureKind;
 import gg.modl.backend.ai.model.AiModelInfo;
 import gg.modl.backend.ai.model.AiModelNotice;
+import gg.modl.backend.ai.model.AiUsageLimits;
+import gg.modl.backend.database.DatabaseUnavailableException;
+import gg.modl.backend.infrastructure.scheduling.InstanceReadiness;
+import gg.modl.backend.instance.InstanceContext;
+import gg.modl.backend.settings.data.AIModerationSettings;
+import gg.modl.backend.settings.service.AIModerationSettingsService;
+import gg.modl.backend.support.MutableClock;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
 class AiModelRetirementCheckTest {
@@ -38,6 +56,67 @@ class AiModelRetirementCheckTest {
     @Test
     void aHealthyModelHasNoNotice() {
         assertThat(notice(catalog(true, model("m1", false, null)))).isNull();
+    }
+
+    @Test
+    void nothingIsCheckedBeforeTheStartHasCommitted() {
+        Scheduled scheduled = new Scheduled(false);
+
+        scheduled.check.check();
+
+        verifyNoInteractions(scheduled.catalog, scheduled.connections, scheduled.settings);
+    }
+
+    @Test
+    void anUnavailableDatabaseSkipsTheCheck() {
+        Scheduled scheduled = new Scheduled(true);
+        when(scheduled.connections.state()).thenThrow(new DatabaseUnavailableException(DatabaseUnavailableException.Reason.SHUTTING_DOWN));
+
+        scheduled.check.check();
+
+        verifyNoInteractions(scheduled.catalog);
+    }
+
+    @Test
+    void theCatalogIsAskedOnceADayUnlessTheConnectionChanges() {
+        Scheduled scheduled = new Scheduled(true);
+        scheduled.connect(CONNECTION);
+
+        scheduled.check.check();
+        scheduled.clock.advance(Duration.ofHours(1));
+        scheduled.check.check();
+
+        verify(scheduled.catalog, times(1)).list(CONNECTION, true);
+        assertThat(scheduled.check.notice()).map(AiModelNotice::warning).contains(AiModelNotice.Warning.DEPRECATED);
+
+        AiConnection replaced = AiModelCatalogServiceTest.connection("other-key");
+        scheduled.connect(replaced);
+        scheduled.check.check();
+        verify(scheduled.catalog, times(1)).list(replaced, true);
+
+        scheduled.clock.advance(AiModelRetirementCheck.RECHECK_AFTER);
+        scheduled.check.check();
+        verify(scheduled.catalog, times(2)).list(replaced, true);
+    }
+
+    private static final class Scheduled {
+        private final AiConnections connections = mock(AiConnections.class);
+        private final AiModelCatalogService catalog = mock(AiModelCatalogService.class);
+        private final AIModerationSettingsService settings = mock(AIModerationSettingsService.class);
+        private final MutableClock clock = new MutableClock(Instant.parse("2026-12-01T00:00:00Z"));
+        private final AiModelRetirementCheck check;
+
+        private Scheduled(boolean committed) {
+            InstanceReadiness readiness = () -> committed;
+            check = new AiModelRetirementCheck(connections, catalog, settings, mock(InstanceContext.class), readiness, clock);
+        }
+
+        private void connect(AiConnection connection) {
+            when(connections.state()).thenReturn(new AiConnectionState(AiConnectionState.Readiness.READY, connection.provider(),
+                Optional.of(connection), AiConnectionState.Managed.NONE, AiUsageLimits.DEFAULTS));
+            when(settings.getAIModerationSettings(any())).thenReturn(AIModerationSettings.builder().enableAIReview(true).build());
+            when(catalog.list(any(AiConnection.class), eq(true))).thenReturn(catalog(true, model("m1", true, null)));
+        }
     }
 
     private static AiModelNotice notice(AiModelCatalog catalog) {

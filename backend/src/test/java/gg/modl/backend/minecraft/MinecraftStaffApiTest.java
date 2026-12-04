@@ -1,11 +1,13 @@
 package gg.modl.backend.minecraft;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import gg.modl.backend.support.ApiClient;
 import gg.modl.backend.support.HttpIntegrationTest;
 import gg.modl.backend.support.JsonHelper;
+import gg.modl.backend.support.StaffInvitations;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -47,16 +49,13 @@ class MinecraftStaffApiTest {
         String staffId = staff.get(0).getAsJsonObject().get("id").getAsString();
         String currentRole = staff.get(0).getAsJsonObject().get("role").getAsString();
         String path = "/v1/minecraft/staff/" + staffId + "/role";
-        Map<String, String> body = Map.of("role", currentRole);
 
-        JsonHelper.assertStatus(api.minecraftPatch(path, body), 403);
-        JsonHelper.assertStatus(api.minecraftPatchAs(createActingAdmin(), path, body), 200);
-    }
-
-    private static String createActingAdmin() throws Exception {
-        var created = api.panelPost("/v1/panel/staff", Map.of(
-            "email", "acting-admin@example.com", "username", "actingadmin", "role", "Admin"));
-        JsonHelper.assertSuccess(created);
-        return JsonHelper.parseObject(created.body()).get("id").getAsString();
+        var missingIssuer = api.minecraftPatch(path, Map.of("role", currentRole));
+        JsonHelper.assertStatus(missingIssuer, 400);
+        assertEquals("MINECRAFT_ISSUER_REQUIRED", JsonHelper.parseObject(missingIssuer.body()).get("code").getAsString());
+        JsonHelper.assertStatus(api.minecraftPatch(path, Map.of("role", currentRole, "console", true)), 403);
+        JsonHelper.assertStatus(api.minecraftPatch(path, Map.of("role", currentRole, "issuerId", "unknown-staff")), 403);
+        String actingAdmin = StaffInvitations.inviteAndAccept(api, "acting-admin@example.com", "Admin");
+        JsonHelper.assertStatus(api.minecraftPatch(path, Map.of("role", currentRole, "issuerId", actingAdmin)), 200);
     }
 }

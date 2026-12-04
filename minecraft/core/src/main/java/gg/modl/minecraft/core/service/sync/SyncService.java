@@ -3,25 +3,24 @@ package gg.modl.minecraft.core.service.sync;
 import gg.modl.minecraft.api.PlayerNames;
 import gg.modl.minecraft.core.PluginServices;
 import gg.modl.minecraft.api.AbstractPlayer;
+import gg.modl.minecraft.api.http.ApiClientException;
 import gg.modl.minecraft.api.http.PanelUnavailableException;
-import gg.modl.minecraft.api.http.request.StatWipeAcknowledgeRequest;
 import gg.modl.minecraft.api.http.request.SyncRequest;
 import gg.modl.minecraft.api.http.response.PunishmentTypesResponse;
 import gg.modl.minecraft.api.http.response.SyncResponse;
 import gg.modl.minecraft.core.HttpClientHolder;
 import gg.modl.minecraft.core.Platform;
+import gg.modl.minecraft.core.connection.BackendReachability;
 import gg.modl.minecraft.core.connection.PanelUrl;
+import gg.modl.minecraft.core.util.ApiFailures;
 import gg.modl.minecraft.core.cache.Cache;
 import gg.modl.minecraft.core.cache.CachedProfile;
-import lombok.Getter;
-import lombok.Setter;
 
 import static gg.modl.minecraft.core.util.Java8Collections.orTimeout;
 
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -58,6 +57,7 @@ public class SyncService {
     private final boolean debugMode;
     private final PanelUrl panelUrl;
     private final @Nullable String serverInstanceId;
+    private final BackendReachability reachability;
 
     private final PunishmentExecutor punishmentExecutor;
     private final NotificationService notificationService;
@@ -69,7 +69,7 @@ public class SyncService {
     private volatile String lastSyncTimestamp = Instant.now().toString();
     private volatile @Nullable ScheduledExecutorService syncExecutor;
     private volatile @Nullable ExecutorService taskExecutor;
-    @Getter @Setter private volatile @Nullable StatWipeExecutor statWipeExecutor;
+    private final LoginStatWipes loginStatWipes;
     private volatile boolean isRunning = false;
     private volatile boolean realtimeConnected = false;
     private final AtomicBoolean forcedSyncPending = new AtomicBoolean(false);
@@ -82,6 +82,7 @@ public class SyncService {
         this.debugMode = context.isDebugMode();
         this.panelUrl = context.getPanelUrl();
         this.serverInstanceId = context.getServerInstanceId();
+        this.reachability = context.getReachability();
 
         this.punishmentExecutor = new PunishmentExecutor(platform, httpClientHolder, cache, logger,
                 context.getPunishmentMessageService(), debugMode);
@@ -92,7 +93,19 @@ public class SyncService {
                 context.getStaff2faService(), debugMode);
         this.staff2faSyncProcessor = new Staff2faSyncProcessor(platform, cache, logger, context.getLocaleManager(),
                 context.getStaff2faService());
-        this.refreshCoordinator = new RefreshCoordinator(context.getStaffPermissionService(), httpClientHolder, logger, debugMode);
+        this.refreshCoordinator = new RefreshCoordinator(context.getStaffPermissionService(), httpClientHolder,
+                this::scheduleRefreshRetry, logger, debugMode);
+        this.loginStatWipes = new LoginStatWipes(httpClientHolder, logger);
+    }
+
+    private boolean scheduleRefreshRetry(Runnable retry, long delaySeconds) {
+        ScheduledExecutorService executor = syncExecutor;
+        if (!isRunning || executor == null || executor.isShutdown()) return false;
+        try {
+            return !executor.schedule(retry, delaySeconds, TimeUnit.SECONDS).isCancelled();
+        } catch (RejectedExecutionException stopping) {
+            return false;
+        }
     }
 
     public interface PunishmentTypesRefreshListener {
@@ -194,12 +207,9 @@ public class SyncService {
                 return;
             }
             executor.execute(() -> {
-                try {
-                    if (debugMode) logger.info("Running baseline fetch: " + reason);
-                    performSync();
-                } finally {
-                    forcedSyncPending.set(false);
-                }
+                forcedSyncPending.set(false);
+                if (debugMode) logger.info("Running baseline fetch: " + reason);
+                performSync();
             });
         } catch (RejectedExecutionException e) {
             forcedSyncPending.set(false);
@@ -218,6 +228,7 @@ public class SyncService {
                 SyncResponse response = orTimeout(httpClientHolder.getClient().sync(request),
                     SYNC_HTTP_TIMEOUT_SECONDS, TimeUnit.SECONDS)
                     .join();
+                reachability.answered();
                 handleSyncResponse(response, reportedIpsOf(request.getOnlinePlayers()));
             } catch (CompletionException e) {
                 handleSyncException(e);
@@ -258,9 +269,18 @@ public class SyncService {
 
     private void handleSyncException(CompletionException e) {
         Throwable cause = e.getCause() != null ? e.getCause() : e;
-        if (cause instanceof PanelUnavailableException) return;
-        if (cause instanceof TimeoutException) logger.warning("Sync request timed out");
-        else logger.warning("Sync request failed: " + cause.getMessage());
+        if (cause instanceof PanelUnavailableException || cause instanceof TimeoutException || isKeyRejection(cause)
+                || ApiFailures.isVersionRefusal(cause)) {
+            logger.debug("Sync request failed: " + cause);
+            if (BackendReachability.isUnreachable(cause)) reachability.unreachable();
+            else reachability.answered();
+            return;
+        }
+        logger.warning("Sync request failed: " + cause.getMessage());
+    }
+
+    private static boolean isKeyRejection(Throwable cause) {
+        return cause instanceof ApiClientException && ((ApiClientException) cause).isUnauthenticated();
     }
 
     private List<SyncRequest.OnlinePlayer> buildOnlinePlayersList(Collection<AbstractPlayer> onlinePlayers) {
@@ -306,38 +326,12 @@ public class SyncService {
         staff2faSyncProcessor.processVerifications(data.getStaff2faVerifications());
     }
 
-    public boolean isStatWipeAvailable() {
-        return statWipeExecutor != null;
+    public void setStatWipeExecutor(@Nullable StatWipeExecutor executor) {
+        loginStatWipes.use(executor);
     }
 
-    public void executeStatWipeFromLogin(SyncResponse.PendingStatWipe statWipe) {
-        StatWipeExecutor executor = statWipeExecutor;
-        if (executor == null) return;
-        logger.debug("[stat-wipe] Executing for " + statWipe.getUsername() + " (punishment: " + statWipe.getPunishmentId() + ")");
-
-        executor.executeStatWipe(
-                statWipe.getUsername(), statWipe.getMinecraftUuid(), statWipe.getPunishmentId(),
-                (outcome, serverName) -> handleStatWipeResult(statWipe, outcome, serverName)
-        );
-    }
-
-    void handleStatWipeResult(SyncResponse.PendingStatWipe statWipe, StatWipeOutcome outcome, @Nullable String serverName) {
-        if (outcome == StatWipeOutcome.FAILED) {
-            logger.warning("[stat-wipe] Failed for " + statWipe.getUsername() + ", will retry on next sync");
-            return;
-        }
-        if (outcome == StatWipeOutcome.DELEGATED) {
-            logger.debug("[stat-wipe] Handed to the servers behind this proxy for " + statWipe.getUsername()
-                    + "; they acknowledge it themselves");
-            return;
-        }
-        logger.debug("[stat-wipe] Completed for " + statWipe.getUsername() + " on " + serverName + ", acknowledging");
-        httpClientHolder.getClient().acknowledgeStatWipe(
-                new StatWipeAcknowledgeRequest(statWipe.getPunishmentId(), serverName, true))
-                .exceptionally(throwable -> {
-                    logger.warning("[stat-wipe] Failed to acknowledge for " + statWipe.getPunishmentId() + ": " + throwable.getMessage());
-                    return null;
-                });
+    public boolean startStatWipesAtLogin(Collection<SyncResponse.PendingStatWipe> statWipes) {
+        return loginStatWipes.start(statWipes);
     }
 
     public void deliverPendingNotifications(UUID playerUuid) {
@@ -374,14 +368,6 @@ public class SyncService {
 
     public void applyStaff2faVerification(SyncResponse.Staff2faVerification verification) {
         staff2faSyncProcessor.processVerifications(listOf(verification));
-    }
-
-    public void applyActiveStaffMember(SyncResponse.ActiveStaffMember staffMember) {
-        staffSyncProcessor.processActiveStaffMember(staffMember, Collections.emptyMap());
-    }
-
-    public void applyStatWipe(SyncResponse.PendingStatWipe statWipe) {
-        executeStatWipeFromLogin(statWipe);
     }
 
     public void refreshStaffPermissionsNow() {

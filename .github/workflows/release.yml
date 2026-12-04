@@ -82,8 +82,40 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
+  image-smoke:
+    name: Image smoke test (${{ matrix.platform }})
+    needs: [image]
+    runs-on: ${{ matrix.runner }}
+    permissions:
+      contents: read
+      packages: read
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - platform: linux/amd64
+            runner: ubuntu-latest
+          - platform: linux/arm64
+            runner: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Boot the pushed image
+        env:
+          IMAGE: ghcr.io/${{ github.repository }}@${{ needs.image.outputs.digest }}
+          SMOKE_PLATFORM: ${{ matrix.platform }}
+        run: .github/scripts/image-smoke.sh
+
   manifest:
-    needs: [verify, build, image]
+    needs: [verify, build, image, image-smoke]
     runs-on: ubuntu-latest
     permissions:
       contents: read

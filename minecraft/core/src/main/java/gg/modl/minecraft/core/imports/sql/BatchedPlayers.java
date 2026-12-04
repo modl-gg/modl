@@ -107,7 +107,7 @@ public final class BatchedPlayers implements PlayerRecords {
 
     @FunctionalInterface
     public interface Probe {
-        void check() throws SQLException;
+        void check() throws SQLException, SourceException;
     }
 
     private static final class Outcome {

@@ -118,6 +118,8 @@ class ReplayBoundsTest {
             throw e;
         });
         recording.enterWorld(WorldPackets.OVERWORLD, "minecraft:overworld", -64, 384, true, DimensionTypes.OVERWORLD, 42);
+        recording.append(RecordEncoder.targetMove(0, Records.MOVE_POSITION | Records.MOVE_ROTATION, Fixed.of(0.5), Fixed.of(65),
+                Fixed.of(0.5), 0F, 0F, true), 0);
         return recording;
     }
 

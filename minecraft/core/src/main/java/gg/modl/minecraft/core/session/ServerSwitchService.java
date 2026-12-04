@@ -6,7 +6,6 @@ import gg.modl.minecraft.core.Platform;
 import gg.modl.minecraft.core.cache.Cache;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.staff.PermissionUtil;
-import org.jspecify.annotations.Nullable;
 
 import java.util.UUID;
 
@@ -17,20 +16,17 @@ public final class ServerSwitchService {
     private final Cache cache;
     private final LocaleManager localeManager;
     private final Platform platform;
-    private final @Nullable String serverInstanceId;
 
-    public ServerSwitchService(HttpClientHolder httpClientHolder, Cache cache, LocaleManager localeManager, Platform platform,
-                               @Nullable String serverInstanceId) {
+    public ServerSwitchService(HttpClientHolder httpClientHolder, Cache cache, LocaleManager localeManager, Platform platform) {
         this.httpClientHolder = httpClientHolder;
         this.cache = cache;
         this.localeManager = localeManager;
         this.platform = platform;
-        this.serverInstanceId = serverInstanceId;
     }
 
     public void handleServerSwitch(UUID uuid, String username, String serverName) {
         ModlHttpClient httpClient = httpClientHolder.getClient();
-        httpClient.updatePlayerServer(uuid.toString(), serverName, serverInstanceId)
+        httpClient.updatePlayerServer(uuid.toString(), serverName)
                 .exceptionally(throwable -> {
                     platform.getLogger().warning("Failed to update server for " + username + ": " + throwable.getMessage());
                     return null;

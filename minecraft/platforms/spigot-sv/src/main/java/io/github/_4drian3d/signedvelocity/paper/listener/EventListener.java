@@ -2,6 +2,7 @@ package io.github._4drian3d.signedvelocity.paper.listener;
 
 import io.github._4drian3d.signedvelocity.common.queue.SignedQueue;
 import io.github._4drian3d.signedvelocity.shared.logger.DebugLogger;
+import org.bukkit.entity.Player;
 import org.bukkit.event.Event;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
@@ -27,7 +28,12 @@ public interface EventListener<E extends Event> extends Listener, EventExecutor 
     static void registerAll(final JavaPlugin plugin, final SignedQueue chatQueue,
                             final SignedQueue commandQueue, final DebugLogger debugLogger) {
         final PluginManager pluginManager = plugin.getServer().getPluginManager();
+        final PlayerJoinListener joinListener = new PlayerJoinListener(chatQueue, commandQueue);
+        for (final Player online : plugin.getServer().getOnlinePlayers()) {
+            joinListener.open(online.getUniqueId());
+        }
         final EventListener<?>[] listeners = {
+            joinListener,
             new DecorateChatListener(chatQueue),
             new PlayerChatListener(chatQueue, debugLogger),
             new PlayerCommandListener(commandQueue, debugLogger),

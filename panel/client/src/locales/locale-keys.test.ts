@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { basename, extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { z } from 'zod';
+import { z } from '../lib/zod.ts';
 
 interface LocaleTree { [key: string]: string | LocaleTree }
 type LocaleStrings = Map<string, string>;

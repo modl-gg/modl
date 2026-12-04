@@ -77,21 +77,6 @@ public final class AnalyticsProto extends com.google.protobuf.GeneratedFile {
     com.google.protobuf.GeneratedMessage.FieldAccessorTable
       internal_static_modl_v1_PunishmentAnalyticsResponse_StaffPunishment_fieldAccessorTable;
   static final com.google.protobuf.Descriptors.Descriptor
-    internal_static_modl_v1_AuditLogsAnalyticsResponse_descriptor;
-  static final 
-    com.google.protobuf.GeneratedMessage.FieldAccessorTable
-      internal_static_modl_v1_AuditLogsAnalyticsResponse_fieldAccessorTable;
-  static final com.google.protobuf.Descriptors.Descriptor
-    internal_static_modl_v1_AuditLogsAnalyticsResponse_LevelCount_descriptor;
-  static final 
-    com.google.protobuf.GeneratedMessage.FieldAccessorTable
-      internal_static_modl_v1_AuditLogsAnalyticsResponse_LevelCount_fieldAccessorTable;
-  static final com.google.protobuf.Descriptors.Descriptor
-    internal_static_modl_v1_AuditLogsAnalyticsResponse_HourlyCount_descriptor;
-  static final 
-    com.google.protobuf.GeneratedMessage.FieldAccessorTable
-      internal_static_modl_v1_AuditLogsAnalyticsResponse_HourlyCount_fieldAccessorTable;
-  static final com.google.protobuf.Descriptors.Descriptor
     internal_static_modl_v1_PlayerActivityResponse_descriptor;
   static final 
     com.google.protobuf.GeneratedMessage.FieldAccessorTable
@@ -155,38 +140,30 @@ public final class AnalyticsProto extends com.google.protobuf.GeneratedFile {
       "\001(\005R\005count\032v\n\017StaffPunishment\022\032\n\010usernam" +
       "e\030\001 \001(\tR\010username\022\024\n\005count\030\002 \001(\005R\005count\022" +
       "1\n\004kind\030\003 \001(\0162\035.modl.v1.PunishmentIssuer" +
-      "KindR\004kind\"\256\002\n\032AuditLogsAnalyticsRespons" +
-      "e\022I\n\010by_level\030\001 \003(\0132..modl.v1.AuditLogsA" +
-      "nalyticsResponse.LevelCountR\007byLevel\022R\n\014" +
-      "hourly_trend\030\002 \003(\0132/.modl.v1.AuditLogsAn" +
-      "alyticsResponse.HourlyCountR\013hourlyTrend" +
-      "\0328\n\nLevelCount\022\024\n\005level\030\001 \001(\tR\005level\022\024\n\005" +
-      "count\030\002 \001(\005R\005count\0327\n\013HourlyCount\022\022\n\004hou" +
-      "r\030\001 \001(\tR\004hour\022\024\n\005count\030\002 \001(\005R\005count\"\366\004\n\026" +
-      "PlayerActivityResponse\022V\n\021new_players_tr" +
-      "end\030\001 \003(\0132*.modl.v1.PlayerActivityRespon" +
-      "se.DailyCountR\017newPlayersTrend\022X\n\021logins" +
-      "_by_country\030\002 \003(\0132,.modl.v1.PlayerActivi" +
-      "tyResponse.CountryCountR\017loginsByCountry" +
-      "\022c\n\023suspicious_activity\030\003 \001(\01322.modl.v1." +
-      "PlayerActivityResponse.SuspiciousActivit" +
-      "yR\022suspiciousActivity\0326\n\nDailyCount\022\022\n\004d" +
-      "ate\030\001 \001(\tR\004date\022\024\n\005count\030\002 \001(\005R\005count\032>\n" +
-      "\014CountryCount\022\030\n\007country\030\001 \001(\tR\007country\022" +
-      "\024\n\005count\030\002 \001(\005R\005count\032\314\001\n\022SuspiciousActi" +
-      "vity\022\037\n\013proxy_count\030\001 \001(\005R\nproxyCount\022#\n" +
-      "\rhosting_count\030\002 \001(\005R\014hostingCount\022\"\n\rvp" +
-      "n_yes_count\030\003 \001(\005R\013vpnYesCount\022 \n\014vpn_no" +
-      "_count\030\004 \001(\005R\nvpnNoCount\022*\n\021vpn_unknown_" +
-      "count\030\005 \001(\005R\017vpnUnknownCount*\316\001\n\024Punishm" +
-      "entIssuerKind\022&\n\"PUNISHMENT_ISSUER_KIND_" +
-      "UNSPECIFIED\020\000\022 \n\034PUNISHMENT_ISSUER_KIND_" +
-      "STAFF\020\001\022\"\n\036PUNISHMENT_ISSUER_KIND_CONSOL" +
-      "E\020\002\022\"\n\036PUNISHMENT_ISSUER_KIND_UNKNOWN\020\003\022" +
-      "$\n PUNISHMENT_ISSUER_KIND_AUTOMATED\020\004Bd\n" +
-      "\025gg.modl.proto.modl.v1B\016AnalyticsProtoP\001" +
-      "\242\002\003MXX\252\002\007Modl.V1\312\002\007Modl\\V1\342\002\023Modl\\V1\\GPB" +
-      "Metadata\352\002\010Modl::V1b\006proto3"
+      "KindR\004kind\"\350\004\n\026PlayerActivityResponse\022V\n" +
+      "\021new_players_trend\030\001 \003(\0132*.modl.v1.Playe" +
+      "rActivityResponse.DailyCountR\017newPlayers" +
+      "Trend\022X\n\021logins_by_country\030\002 \003(\0132,.modl." +
+      "v1.PlayerActivityResponse.CountryCountR\017" +
+      "loginsByCountry\022c\n\023suspicious_activity\030\003" +
+      " \001(\01322.modl.v1.PlayerActivityResponse.Su" +
+      "spiciousActivityR\022suspiciousActivity\0326\n\n" +
+      "DailyCount\022\022\n\004date\030\001 \001(\tR\004date\022\024\n\005count\030" +
+      "\002 \001(\005R\005count\032>\n\014CountryCount\022\030\n\007country\030" +
+      "\001 \001(\tR\007country\022\024\n\005count\030\002 \001(\005R\005count\032\276\001\n" +
+      "\022SuspiciousActivity\022#\n\rhosting_count\030\002 \001" +
+      "(\005R\014hostingCount\022\"\n\rvpn_yes_count\030\003 \001(\005R" +
+      "\013vpnYesCount\022 \n\014vpn_no_count\030\004 \001(\005R\nvpnN" +
+      "oCount\022*\n\021vpn_unknown_count\030\005 \001(\005R\017vpnUn" +
+      "knownCountJ\004\010\001\020\002R\013proxy_count*\316\001\n\024Punish" +
+      "mentIssuerKind\022&\n\"PUNISHMENT_ISSUER_KIND" +
+      "_UNSPECIFIED\020\000\022 \n\034PUNISHMENT_ISSUER_KIND" +
+      "_STAFF\020\001\022\"\n\036PUNISHMENT_ISSUER_KIND_CONSO" +
+      "LE\020\002\022\"\n\036PUNISHMENT_ISSUER_KIND_UNKNOWN\020\003" +
+      "\022$\n PUNISHMENT_ISSUER_KIND_AUTOMATED\020\004Bd" +
+      "\n\025gg.modl.proto.modl.v1B\016AnalyticsProtoP" +
+      "\001\242\002\003MXX\252\002\007Modl.V1\312\002\007Modl\\V1\342\002\023Modl\\V1\\GP" +
+      "BMetadata\352\002\010Modl::V1b\006proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,
@@ -252,26 +229,8 @@ public final class AnalyticsProto extends com.google.protobuf.GeneratedFile {
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_PunishmentAnalyticsResponse_StaffPunishment_descriptor,
         new java.lang.String[] { "Username", "Count", "Kind", });
-    internal_static_modl_v1_AuditLogsAnalyticsResponse_descriptor =
-      getDescriptor().getMessageType(2);
-    internal_static_modl_v1_AuditLogsAnalyticsResponse_fieldAccessorTable = new
-      com.google.protobuf.GeneratedMessage.FieldAccessorTable(
-        internal_static_modl_v1_AuditLogsAnalyticsResponse_descriptor,
-        new java.lang.String[] { "ByLevel", "HourlyTrend", });
-    internal_static_modl_v1_AuditLogsAnalyticsResponse_LevelCount_descriptor =
-      internal_static_modl_v1_AuditLogsAnalyticsResponse_descriptor.getNestedType(0);
-    internal_static_modl_v1_AuditLogsAnalyticsResponse_LevelCount_fieldAccessorTable = new
-      com.google.protobuf.GeneratedMessage.FieldAccessorTable(
-        internal_static_modl_v1_AuditLogsAnalyticsResponse_LevelCount_descriptor,
-        new java.lang.String[] { "Level", "Count", });
-    internal_static_modl_v1_AuditLogsAnalyticsResponse_HourlyCount_descriptor =
-      internal_static_modl_v1_AuditLogsAnalyticsResponse_descriptor.getNestedType(1);
-    internal_static_modl_v1_AuditLogsAnalyticsResponse_HourlyCount_fieldAccessorTable = new
-      com.google.protobuf.GeneratedMessage.FieldAccessorTable(
-        internal_static_modl_v1_AuditLogsAnalyticsResponse_HourlyCount_descriptor,
-        new java.lang.String[] { "Hour", "Count", });
     internal_static_modl_v1_PlayerActivityResponse_descriptor =
-      getDescriptor().getMessageType(3);
+      getDescriptor().getMessageType(2);
     internal_static_modl_v1_PlayerActivityResponse_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_PlayerActivityResponse_descriptor,
@@ -293,7 +252,7 @@ public final class AnalyticsProto extends com.google.protobuf.GeneratedFile {
     internal_static_modl_v1_PlayerActivityResponse_SuspiciousActivity_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_PlayerActivityResponse_SuspiciousActivity_descriptor,
-        new java.lang.String[] { "ProxyCount", "HostingCount", "VpnYesCount", "VpnNoCount", "VpnUnknownCount", });
+        new java.lang.String[] { "HostingCount", "VpnYesCount", "VpnNoCount", "VpnUnknownCount", });
     descriptor.resolveAllFeaturesImmutable();
   }
 

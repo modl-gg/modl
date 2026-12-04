@@ -46,7 +46,7 @@ public class V1SecurityConfig {
                 .addHeaderWriter(new PanelContentSecurityPolicyWriter(storageOrigins))
             )
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-            .exceptionHandling(exceptions -> exceptions.authenticationEntryPoint(new UnauthenticatedResponse()))
+            .exceptionHandling(exceptions -> exceptions.authenticationEntryPoint(new DeniedRequestEntryPoint()))
             .authorizeHttpRequests(c -> c
                 .requestMatchers(HttpMethod.OPTIONS, ALL_CHILDREN).permitAll()
                 .requestMatchers("/error").permitAll()

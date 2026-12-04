@@ -23,24 +23,28 @@ class PanelTicketSubscriptionApiTest {
     void listSubscriptions() throws Exception {
         var response = api.panelGet("/v1/panel/ticket-subscriptions");
         JsonHelper.assertStatus(response, 200);
+        JsonHelper.assertJsonHas(response, "subscriptions");
     }
 
     @Test
     void getUpdates() throws Exception {
         var response = api.panelGet("/v1/panel/ticket-subscriptions/updates?limit=5");
         JsonHelper.assertStatus(response, 200);
+        JsonHelper.assertJsonHas(response, "updates");
     }
 
     @Test
     void markUpdateAsRead() throws Exception {
         var response = api.panelPost("/v1/panel/ticket-subscriptions/updates/nonexistent-id/read", Map.of());
         JsonHelper.assertStatus(response, 200);
+        JsonHelper.assertJsonHas(response, "modified");
     }
 
     @Test
     void getAssignedUpdates() throws Exception {
         var response = api.panelGet("/v1/panel/ticket-subscriptions/assigned-updates?limit=5");
         JsonHelper.assertStatus(response, 200);
+        JsonHelper.assertJsonHas(response, "updates");
     }
 
     @Test

@@ -3,8 +3,8 @@ package gg.modl.minecraft.core.service;
 import gg.modl.minecraft.api.http.ChatLogEntry;
 import gg.modl.minecraft.api.http.CommandLogEntry;
 import gg.modl.minecraft.core.HttpClientHolder;
-import gg.modl.minecraft.core.chat.CredentialCommandRedactor;
 import gg.modl.minecraft.core.util.StringUtil;
+import gg.modl.redaction.CredentialCommandRedactor;
 import lombok.Setter;
 
 import java.util.ArrayList;
@@ -18,7 +18,7 @@ public class ChatCommandLogService {
 
     private final List<ChatLogEntry> chatBuffer = new ArrayList<>();
     private final List<CommandLogEntry> commandBuffer = new ArrayList<>();
-    @Setter private volatile CredentialCommandRedactor commandRedactor = CredentialCommandRedactor.withBuiltInCommands();
+    @Setter private volatile CredentialCommandRedactor commandRedactor = CredentialCommandRedactor.builtIn();
     @Setter private volatile ChatCommandLogPolicy policy = ChatCommandLogPolicy.everything();
 
     public void addChatMessage(String uuid, String username, String message, String server) {

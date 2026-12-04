@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState } from "react";
 import { useTranslation } from 'react-i18next';
 import { useParams } from "wouter";
 import { Loader2, X, CheckCircle, AlertCircle } from "lucide-react";
@@ -10,12 +10,8 @@ import {
   type EvidenceSubmission,
 } from "@/hooks/data/evidence-upload";
 import { describeError } from "@/lib/http-error";
-
-type EvidenceUploadState =
-  | { status: "pending" }
-  | { status: "uploading"; progress: number }
-  | { status: "uploaded"; url: string; key: string }
-  | { status: "error"; error: string };
+import { hasUploadsInFlight, splitBySizeLimit, type EvidenceUploadState } from "@/lib/evidence-upload-rows";
+import { formatFileSize } from "@/utils/file-utils";
 
 interface EvidenceFileRow {
   id: string;
@@ -59,7 +55,6 @@ export default function UploadEvidencePage() {
   const [error, setError] = useState<string | null>(null);
   const [files, setFiles] = useState<EvidenceFileRow[]>([]);
   const [isDragging, setIsDragging] = useState(false);
-  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const submitted = submitMutation.isSuccess;
   const submitting = submitMutation.isPending;
@@ -88,15 +83,18 @@ export default function UploadEvidencePage() {
 
   const handleFiles = (newFiles: File[]) => {
     const maxUploadBytes = tokenQuery.data?.maxUploadBytes;
-    if (token === "" || submitted || maxUploadBytes === undefined) return;
+    if (token === "" || submitted || submitting || maxUploadBytes === undefined) return;
+    setError(null);
 
-    const oversizedFiles = newFiles.filter((f) => f.size > maxUploadBytes);
-    if (oversizedFiles.length > 0) {
-      setError(t('evidence.filesTooLarge', { names: oversizedFiles.map((f) => f.name).join(", ") }));
-      return;
+    const { fitting, oversized } = splitBySizeLimit(newFiles, maxUploadBytes);
+    if (oversized.length > 0) {
+      setError(t('evidence.filesTooLarge', {
+        limit: formatFileSize(maxUploadBytes),
+        names: oversized.map((file) => file.name).join(", "),
+      }));
     }
 
-    const rows: EvidenceFileRow[] = newFiles.map((file) => ({
+    const rows: EvidenceFileRow[] = fitting.map((file) => ({
       id: makeFileId(),
       file,
       upload: { status: "pending" },
@@ -113,9 +111,11 @@ export default function UploadEvidencePage() {
   const uploadedEvidence = files.flatMap(toSubmission);
   const uploadedCount = uploadedEvidence.length;
   const hasErrors = files.some((f) => f.upload.status === "error");
+  const uploadsInFlight = hasUploadsInFlight(files.map((f) => f.upload.status));
 
   const handleSubmit = () => {
-    if (token === "" || submitting || submitted || uploadedCount === 0) return;
+    if (token === "" || submitting || submitted || uploadsInFlight || uploadedCount === 0) return;
+    setError(null);
     submitMutation.mutate(uploadedEvidence, {
       onError: (err) => {
         setError(describeError(err, t('evidence.submitFailed')));
@@ -192,9 +192,9 @@ export default function UploadEvidencePage() {
           </dl>
         </div>
 
-        <div
+        <label
           data-modl="evidence-dropzone"
-          className={`border-2 border-dashed rounded-lg p-8 text-center transition-colors cursor-pointer ${
+          className={`block border-2 border-dashed rounded-lg p-8 text-center transition-colors cursor-pointer focus-within:ring-2 focus-within:ring-ring ${
             isDragging
               ? "border-primary bg-primary/5"
               : "border-muted-foreground/25 hover:border-muted-foreground/50"
@@ -202,19 +202,18 @@ export default function UploadEvidencePage() {
           onDrop={handleDrop}
           onDragOver={handleDragOver}
           onDragLeave={handleDragLeave}
-          onClick={() => fileInputRef.current?.click()}
         >
-          <p className="text-sm text-muted-foreground mb-1">
+          <span className="block text-sm text-muted-foreground mb-1">
             {t('evidence.dragAndDrop')}
-          </p>
-          <p className="text-xs text-muted-foreground">
-            {t('evidence.fileTypes')}
-          </p>
+          </span>
+          <span className="block text-xs text-muted-foreground">
+            {t('evidence.maxFileSize', { limit: formatFileSize(tokenInfo.maxUploadBytes) })}
+          </span>
           <input
-            ref={fileInputRef}
             type="file"
             multiple
-            className="hidden"
+            className="sr-only"
+            disabled={submitting}
             onChange={(e) => {
               if (e.target.files) {
                 handleFiles(Array.from(e.target.files));
@@ -222,7 +221,7 @@ export default function UploadEvidencePage() {
               }
             }}
           />
-        </div>
+        </label>
 
         {files.length > 0 && (
           <div data-modl="evidence-files" className="mt-6 space-y-3">
@@ -234,7 +233,7 @@ export default function UploadEvidencePage() {
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-medium truncate">{f.file.name}</p>
                   <p className="text-xs text-muted-foreground">
-                    {(f.file.size / 1024 / 1024).toFixed(2)} MB
+                    {formatFileSize(f.file.size)}
                     {uploadStatusSuffix(f.upload, t('evidence.uploaded'))}
                   </p>
                   {f.upload.status === "uploading" && (
@@ -251,10 +250,10 @@ export default function UploadEvidencePage() {
                     <Loader2 className="h-4 w-4 animate-spin text-primary" />
                   )}
                   {f.upload.status === "uploaded" && (
-                    <CheckCircle className="h-4 w-4 text-green-500" />
+                    <CheckCircle className="h-4 w-4 text-success" />
                   )}
                   {f.upload.status === "error" && (
-                    <AlertCircle className="h-4 w-4 text-destructive" />
+                    <AlertCircle className="h-4 w-4 text-destructive-text" />
                   )}
                   {(f.upload.status === "uploaded" || f.upload.status === "error") && (
                     <button
@@ -273,14 +272,14 @@ export default function UploadEvidencePage() {
         )}
 
         {error !== null && (
-          <div className="mt-4 p-3 rounded-lg bg-destructive/10 text-destructive text-sm">
+          <div className="mt-4 p-3 rounded-lg bg-destructive/10 text-destructive-text text-sm">
             {error}
           </div>
         )}
 
         {uploadedCount > 0 && (
           <div className="mt-6">
-            <Button data-modl="submit-button" onClick={handleSubmit} disabled={submitting} className="w-full">
+            <Button data-modl="submit-button" onClick={handleSubmit} disabled={submitting || uploadsInFlight} className="w-full">
               {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
               {submitting ? t('evidence.savingEvidence') : t('evidence.saveEvidence', { count: uploadedCount })}
             </Button>

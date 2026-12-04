@@ -106,7 +106,7 @@ class TicketReplyServiceTest {
                 assertThrows(ValidationException.class,
                     () -> service.addPublicReply(server, "A-1", "reply", attachments));
                 assertThrows(ValidationException.class, () -> service.addReply(server, "A-1",
-                    new AddReplyRequest("Mod", "reply", attachments, null)));
+                    new AddReplyRequest("Mod", "reply", attachments, null), "mod@example.com"));
             }
             assertEquals(List.of(), harness.stored("A-1").getNotes());
             assertEquals(List.of(), harness.stored("A-1").getReplies());
@@ -156,7 +156,7 @@ class TicketReplyServiceTest {
         try (TicketHarness harness = start(target)) {
             harness.insert(ticket("A-1"));
 
-            harness.replyService().addReply(server, "A-1", new AddReplyRequest("Mod", "hello", null, null));
+            harness.replyService().addReply(server, "A-1", new AddReplyRequest("Mod", "hello", null, null), "mod@example.com");
 
             assertEquals(1, harness.stored("A-1").getReplies().size());
             verify(harness.notifications(), times(1)).notifyTicketReply(eq(server), any(), any());
@@ -168,7 +168,7 @@ class TicketReplyServiceTest {
         try (TicketHarness harness = start(target)) {
             harness.insert(ticket("A-1"));
 
-            harness.replyService().addReply(server, "A-1", new AddReplyRequest("Mod", "hello", null, null));
+            harness.replyService().addReply(server, "A-1", new AddReplyRequest("Mod", "hello", null, null), "mod@example.com");
 
             TicketReply stored = harness.stored("A-1").getReplies().getFirst();
             assertEquals("staff", stored.getType());

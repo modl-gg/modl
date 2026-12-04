@@ -25,7 +25,7 @@ public class SpigotPlayerProvider implements FeaturePlayerProvider {
     }
 
     @Override
-    public void dispatchConsoleCommand(String command) {
-        Bukkit.dispatchCommand(Bukkit.getConsoleSender(), command);
+    public boolean dispatchConsoleCommand(String command) {
+        return Bukkit.dispatchCommand(Bukkit.getConsoleSender(), command);
     }
 }

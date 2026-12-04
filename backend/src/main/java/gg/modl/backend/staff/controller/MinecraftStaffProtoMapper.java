@@ -58,12 +58,10 @@ final class MinecraftStaffProtoMapper {
 
         setOptionalString(staffBuilder::setId, staff.id());
         setOptionalString(staffBuilder::setUsername, staff.username());
-        setOptionalString(staffBuilder::setEmail, staff.email());
         setOptionalString(staffBuilder::setRole, staff.role());
         setOptionalString(staffBuilder::setMinecraftUuid, staff.minecraftUuid());
         setOptionalString(staffBuilder::setMinecraftUsername, staff.minecraftUsername());
         setOptionalString(staffBuilder::setLastServer, staff.lastServer());
-        setOptionalStrings(staffBuilder::addAllPermissions, staff.permissions());
     }
 
     private static void addMinecraftStaffPermissionsResponse(
@@ -78,6 +76,5 @@ final class MinecraftStaffProtoMapper {
         setOptionalString(staffBuilder::setStaffId, staff.staffId());
         setOptionalString(staffBuilder::setStaffRole, staff.staffRole());
         setOptionalStrings(staffBuilder::addAllPermissions, staff.permissions());
-        setOptionalString(staffBuilder::setEmail, staff.email());
     }
 }

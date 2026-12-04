@@ -5,7 +5,6 @@ import com.alessiodp.libby.LibraryManager;
 import com.alessiodp.libby.Repositories;
 import com.alessiodp.libby.logging.Logger;
 import org.jetbrains.annotations.NotNull;
-import sun.misc.Unsafe;
 
 import java.lang.instrument.Instrumentation;
 import java.lang.invoke.MethodHandle;
@@ -16,6 +15,8 @@ import java.lang.reflect.Modifier;
 import java.net.MalformedURLException;
 import java.net.URL;
 import java.nio.file.Path;
+import java.util.Collections;
+import java.util.List;
 import java.util.function.Consumer;
 
 import static com.alessiodp.libby.Util.replaceWithDots;
@@ -71,25 +72,50 @@ public abstract class ClassLoaderHelper {
         }
     }
 
-    /**
-     * Unsafe class instance. Used in {@link #getPrivilegedMethodHandle(Method)}.
-     */
-    private static final Unsafe theUnsafe;
+    public static final List<Library> AGENT_LIBRARIES = Collections.singletonList(Library.builder()
+            .groupId("net{}bytebuddy")
+            .artifactId("byte-buddy-agent")
+            .version("1.12.1")
+            .checksumFromBase64("mcCtBT9cljUEniB5ESpPDYZMfVxEs1JRPllOiWTP+bM=")
+            .size(252340)
+            .fallbackRepository(Repositories.MAVEN_CENTRAL)
+            .build());
+
+    private static final String UNSAFE_CLASS = "sun.misc.Unsafe";
+
+    private static final Object theUnsafe;
+    private static final Method unsafeGetObject, unsafeStaticFieldBase, unsafeStaticFieldOffset;
 
     static {
-        Unsafe unsafe = null; // Used to make theUnsafe field final
+        Object unsafe = null;
+        Method getObject = null, staticFieldBase = null, staticFieldOffset = null;
+        try {
+            Class<?> unsafeClass = Class.forName(UNSAFE_CLASS);
+            unsafe = staticInstance(unsafeClass);
+            getObject = unsafeClass.getMethod("getObject", Object.class, long.class);
+            staticFieldBase = unsafeClass.getMethod("staticFieldBase", Field.class);
+            staticFieldOffset = unsafeClass.getMethod("staticFieldOffset", Field.class);
+        } catch (Exception unavailable) {
+            unsafe = null;
+        }
+        theUnsafe = unsafe;
+        unsafeGetObject = getObject;
+        unsafeStaticFieldBase = staticFieldBase;
+        unsafeStaticFieldOffset = staticFieldOffset;
+    }
 
-        // getDeclaredField("theUnsafe") is not used to avoid breakage on JVMs with changed field name
-        for (Field f : Unsafe.class.getDeclaredFields()) {
+    private static Object staticInstance(Class<?> type) {
+        Object instance = null;
+        for (Field f : type.getDeclaredFields()) {
             try {
-                if (f.getType() == Unsafe.class && Modifier.isStatic(f.getModifiers())) {
+                if (f.getType() == type && Modifier.isStatic(f.getModifiers())) {
                     f.setAccessible(true);
-                    unsafe = (Unsafe) f.get(null);
+                    instance = f.get(null);
                 }
             } catch (Exception ignored) {
             }
         }
-        theUnsafe = unsafe;
+        return instance;
     }
 
     /**
@@ -267,7 +293,9 @@ public abstract class ClassLoaderHelper {
                 continue;
 
             try {
-                MethodHandles.Lookup lookup = (MethodHandles.Lookup) theUnsafe.getObject(theUnsafe.staticFieldBase(trustedLookup), theUnsafe.staticFieldOffset(trustedLookup));
+                Object base = unsafeStaticFieldBase.invoke(theUnsafe, trustedLookup);
+                long offset = (Long) unsafeStaticFieldOffset.invoke(theUnsafe, trustedLookup);
+                MethodHandles.Lookup lookup = (MethodHandles.Lookup) unsafeGetObject.invoke(theUnsafe, base, offset);
                 return lookup.unreflect(method);
             } catch (Exception ignored) {
                 // Unreflect went wrong, trying the next field
@@ -298,15 +326,9 @@ public abstract class ClassLoaderHelper {
         // Download ByteBuddy's agent and load it through an IsolatedClassLoader
         IsolatedClassLoader isolatedClassLoader = new IsolatedClassLoader();
         try {
-            isolatedClassLoader.addPath(libraryManager.downloadLibrary(
-                    Library.builder()
-                            .groupId("net{}bytebuddy")
-                            .artifactId("byte-buddy-agent")
-                            .version("1.12.1")
-                            .checksumFromBase64("mcCtBT9cljUEniB5ESpPDYZMfVxEs1JRPllOiWTP+bM=")
-                            .fallbackRepository(Repositories.MAVEN_CENTRAL)
-                            .build()
-            ));
+            for (Library agent : AGENT_LIBRARIES) {
+                isolatedClassLoader.addPath(libraryManager.downloadLibrary(agent));
+            }
 
             Class<?> byteBuddyAgent = isolatedClassLoader.loadClass(BYTE_BUDDY_AGENT_CLASS);
 

@@ -24,12 +24,11 @@ import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.staff.action.AuthorizedStaff;
 import gg.modl.minecraft.core.staff.action.StaffRequirements;
 import gg.modl.minecraft.core.util.ApiFailures;
-import org.jspecify.annotations.Nullable;
+import gg.modl.minecraft.core.util.TimeUtil;
 
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.BiConsumer;
@@ -39,7 +38,6 @@ import static gg.modl.minecraft.core.util.Java8Collections.mapOf;
 
 public final class PunishmentModificationActions {
 
-    private static final long MS_PER_SECOND = 1000L, MS_PER_MINUTE = 60 * MS_PER_SECOND, MS_PER_HOUR = 60 * MS_PER_MINUTE, MS_PER_DAY = 24 * MS_PER_HOUR;
     private static final String KEY = "menus.modify_punishment.";
     private static final String PERMANENT_KEYWORD = "perm";
 
@@ -186,12 +184,14 @@ public final class PunishmentModificationActions {
         viewer.promptFromMenu(click, StaffRequirements.CHANGE_PUNISHMENT_DURATION,
                 PluginServices.locale().getMessage(KEY + "duration.prompt", mapOf("permanent_keyword", PERMANENT_KEYWORD)),
                 (issuer, input) -> {
-                    Long durationMs = parseDuration(input);
-                    if (durationMs == null && !isPermanentKeyword(input)) {
+                    boolean permanent = isPermanentKeyword(input);
+                    long typedDuration = permanent ? TimeUtil.NO_DURATION : TimeUtil.getDuration(input.trim());
+                    if (!permanent && typedDuration == TimeUtil.NO_DURATION) {
                         sendMessage.accept(text(KEY + "duration.invalid"));
                         displayMenu.accept(click.player());
                         return;
                     }
+                    Long durationMs = permanent ? null : typedDuration;
                     if (punishment.endsEarlierWith(durationMs, System.currentTimeMillis())
                             && !StaffRequirements.allowsShortening(viewer::allows)) {
                         sendMessage.accept(text(ApiFailures.SHORTENING_NEEDS_PARDON_KEY));
@@ -262,13 +262,14 @@ public final class PunishmentModificationActions {
                                      Consumer<CirrusPlayerWrapper> reopenMenu) {
         List<String> linkedIds = punishment.getAttachedTicketIds();
         if (click.clickType().equals(CirrusClickType.RIGHT_CLICK)) {
-            if (!viewer.authorize(StaffRequirements.LINK_PUNISHMENT_TICKETS)) return;
+            if (!viewer.authorize(StaffRequirements.VIEW_TICKETS)
+                    || !viewer.authorize(StaffRequirements.LINK_PUNISHMENT_TICKETS)) return;
             LinkReportsMenu linkMenu = new LinkReportsMenu(platform, httpClient, viewerUuid, viewerName, chrome, target,
                     new LinkedHashSet<>(linkedIds), reopenMenu, selectedIds -> saveLinkedTickets(click, selectedIds, reopenMenu));
             MenuAsync.displayWhenLoaded(platform, linkMenu.getDataFuture(), click.player(), linkMenu::display);
             return;
         }
-        if (!viewer.authorize(StaffRequirements.STAFF)) return;
+        if (!viewer.authorize(StaffRequirements.VIEW_TICKETS)) return;
         ViewLinkedTicketsMenu viewMenu = new ViewLinkedTicketsMenu(platform, httpClient, viewerUuid, viewerName, chrome,
                 linkedIds, reopenMenu);
         MenuAsync.displayWhenLoaded(platform, viewMenu.getDataFuture(), click.player(), viewMenu::display);
@@ -308,32 +309,5 @@ public final class PunishmentModificationActions {
     private void updateTargetProfile(Consumer<CachedProfile> update) {
         CachedProfile profile = PluginServices.cache().getPlayerProfile(targetUuid);
         if (profile != null) update.accept(profile);
-    }
-
-    public static @Nullable Long parseDuration(@Nullable String input) {
-        if (input == null || input.isEmpty()) return null;
-        if (isPermanentKeyword(input)) return null;
-
-        long total = 0;
-        StringBuilder number = new StringBuilder();
-
-        for (char c : input.toLowerCase(Locale.ROOT).toCharArray()) {
-            if (Character.isDigit(c)) {
-                number.append(c);
-            } else if (c == 'd' || c == 'h' || c == 'm' || c == 's') {
-                if (number.length() == 0) continue;
-                long value = Long.parseLong(number.toString());
-                number.setLength(0);
-
-                switch (c) {
-                    case 'd': total += value * MS_PER_DAY; break;
-                    case 'h': total += value * MS_PER_HOUR; break;
-                    case 'm': total += value * MS_PER_MINUTE; break;
-                    case 's': total += value * MS_PER_SECOND; break;
-                }
-            }
-        }
-
-        return total > 0 ? total : null;
     }
 }

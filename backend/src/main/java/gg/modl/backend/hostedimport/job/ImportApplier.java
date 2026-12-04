@@ -139,9 +139,10 @@ public class ImportApplier {
         if (after.status() != ImportStatus.APPLYING) {
             return after;
         }
-        ImportPhase next = phase.next().orElseThrow(() -> new IllegalStateException("The last import phase did not finish the import"));
+        ImportPhase next = after.nextPhase()
+            .orElseThrow(() -> new IllegalStateException("The last import phase did not finish the import"));
         return states.transition(after.id(), ImportStatus.APPLYING,
-                current -> current.enteringPhase(next, clock.instant()).withPhaseTotal(step(next).total(index)))
+                current -> current.enteringPhase(next, clock.instant()).withPhaseTotal(step(next).total(plan, choices)))
             .orElseThrow(() -> new ImportFailure(ImportReason.CANCELLED));
     }
 

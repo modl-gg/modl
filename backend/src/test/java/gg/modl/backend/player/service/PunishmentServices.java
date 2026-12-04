@@ -17,6 +17,7 @@ import gg.modl.backend.storage.service.StoredObjectUrlResolver;
 import gg.modl.backend.support.TestAddressSettings;
 import gg.modl.backend.support.sql.SqlTestDatabase;
 import gg.modl.backend.ticket.service.AppealWorkflowTransitionService;
+import gg.modl.backend.ticket.service.TicketChangeAuthorizer;
 import gg.modl.backend.ticket.service.TicketService;
 import gg.modl.backend.webhook.WebhookPublisher;
 import java.util.Optional;
@@ -67,7 +68,8 @@ public record PunishmentServices(
             issuers,
             lifecycle,
             realtime,
-            statusCalculator);
+            statusCalculator,
+            mock(TicketChangeAuthorizer.class));
         return new PunishmentServices(store, statusCalculator, issuers, realtime, lifecycle, mutations);
     }
 }

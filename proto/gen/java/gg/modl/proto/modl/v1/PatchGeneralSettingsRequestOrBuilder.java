@@ -34,34 +34,34 @@ public interface PatchGeneralSettingsRequestOrBuilder extends
       getServerDisplayNameBytes();
 
   /**
-   * <code>optional string homepage_icon_url = 4 [json_name = "homepageIconUrl"];</code>
+   * <code>optional string homepage_icon_url = 4 [json_name = "homepageIconUrl", (.buf.validate.field) = { ... }</code>
    * @return Whether the homepageIconUrl field is set.
    */
   boolean hasHomepageIconUrl();
   /**
-   * <code>optional string homepage_icon_url = 4 [json_name = "homepageIconUrl"];</code>
+   * <code>optional string homepage_icon_url = 4 [json_name = "homepageIconUrl", (.buf.validate.field) = { ... }</code>
    * @return The homepageIconUrl.
    */
   java.lang.String getHomepageIconUrl();
   /**
-   * <code>optional string homepage_icon_url = 4 [json_name = "homepageIconUrl"];</code>
+   * <code>optional string homepage_icon_url = 4 [json_name = "homepageIconUrl", (.buf.validate.field) = { ... }</code>
    * @return The bytes for homepageIconUrl.
    */
   com.google.protobuf.ByteString
       getHomepageIconUrlBytes();
 
   /**
-   * <code>optional string panel_icon_url = 5 [json_name = "panelIconUrl"];</code>
+   * <code>optional string panel_icon_url = 5 [json_name = "panelIconUrl", (.buf.validate.field) = { ... }</code>
    * @return Whether the panelIconUrl field is set.
    */
   boolean hasPanelIconUrl();
   /**
-   * <code>optional string panel_icon_url = 5 [json_name = "panelIconUrl"];</code>
+   * <code>optional string panel_icon_url = 5 [json_name = "panelIconUrl", (.buf.validate.field) = { ... }</code>
    * @return The panelIconUrl.
    */
   java.lang.String getPanelIconUrl();
   /**
-   * <code>optional string panel_icon_url = 5 [json_name = "panelIconUrl"];</code>
+   * <code>optional string panel_icon_url = 5 [json_name = "panelIconUrl", (.buf.validate.field) = { ... }</code>
    * @return The bytes for panelIconUrl.
    */
   com.google.protobuf.ByteString

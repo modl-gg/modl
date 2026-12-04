@@ -7,6 +7,7 @@ import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -82,6 +83,31 @@ class ProxyChatVerdictsTest {
         verdicts.deny(player, ProxyVerdictChannel.CHAT, "left");
         verdicts.forget(player);
         assertFalse(verdicts.consumeDenial(player, ProxyVerdictChannel.CHAT, "left"));
+    }
+
+    @Test
+    void aLateVerdictAfterQuitIsDroppedOnceItExpires() {
+        verdicts.deny(player, ProxyVerdictChannel.CHAT, "before quit");
+        verdicts.forget(player);
+        verdicts.deny(player, ProxyVerdictChannel.CHAT, "late verdict");
+        assertEquals(1, verdicts.trackedPlayers());
+
+        nanos.addAndGet(ProxyChatVerdicts.DENIAL_LIFETIME_NANOS + 1);
+        verdicts.deny(other, ProxyVerdictChannel.CHAT, "someone else");
+
+        assertEquals(1, verdicts.trackedPlayers());
+        assertFalse(verdicts.consumeDenial(player, ProxyVerdictChannel.CHAT, "late verdict"));
+        assertTrue(verdicts.consumeDenial(other, ProxyVerdictChannel.CHAT, "someone else"));
+    }
+
+    @Test
+    void aPlayerWithALiveDenialIsKeptWhenOthersAreSwept() {
+        verdicts.deny(player, ProxyVerdictChannel.CHAT, "still pending");
+        nanos.addAndGet(TimeUnit.SECONDS.toNanos(30));
+        verdicts.deny(other, ProxyVerdictChannel.COMMAND, "spawn");
+
+        assertEquals(2, verdicts.trackedPlayers());
+        assertTrue(verdicts.consumeDenial(player, ProxyVerdictChannel.CHAT, "still pending"));
     }
 
     @Test

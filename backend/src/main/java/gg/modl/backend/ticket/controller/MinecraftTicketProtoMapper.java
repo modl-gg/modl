@@ -81,7 +81,7 @@ final class MinecraftTicketProtoMapper {
         MinecraftCreateTicketRequestOrBuilder request
     ) {
         return new MinecraftCreateTicketRequest(
-            request.getCreatorUuid(),
+            optionalString(request.hasCreatorUuid(), request.getCreatorUuid()),
             optionalString(request.hasCreatorName(), request.getCreatorName()),
             request.getType(),
             optionalString(request.hasSubject(), request.getSubject()),
@@ -92,7 +92,8 @@ final class MinecraftTicketProtoMapper {
             request.getTagsList(),
             optionalString(request.hasPriority(), request.getPriority()),
             optionalString(request.hasCreatedServer(), request.getCreatedServer()),
-            optionalString(request.hasReplayUrl(), request.getReplayUrl())
+            optionalString(request.hasReplayUrl(), request.getReplayUrl()),
+            optionalString(request.hasAutomatedSource(), request.getAutomatedSource())
         );
     }
 

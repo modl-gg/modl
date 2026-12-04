@@ -20,24 +20,21 @@ class PanelDashboardApiTest {
     void getMetrics() throws Exception {
         var response = api.panelGet("/v1/panel/dashboard/metrics");
         JsonHelper.assertStatus(response, 200);
+        JsonHelper.assertJsonHas(response, "totalTickets");
     }
 
     @Test
     void getRecentTickets() throws Exception {
         var response = api.panelGet("/v1/panel/dashboard/recent-tickets?limit=5");
         JsonHelper.assertStatus(response, 200);
+        JsonHelper.assertJsonHas(response, "tickets");
     }
 
     @Test
     void getRecentPunishments() throws Exception {
         var response = api.panelGet("/v1/panel/dashboard/recent-punishments?limit=5");
         JsonHelper.assertStatus(response, 200);
-    }
-
-    @Test
-    void getRecentActivity() throws Exception {
-        var response = api.panelGet("/v1/panel/dashboard/activity/recent?limit=10&days=7");
-        JsonHelper.assertStatus(response, 200);
+        JsonHelper.assertJsonHas(response, "punishments");
     }
 }
 

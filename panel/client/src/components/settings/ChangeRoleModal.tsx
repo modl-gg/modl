@@ -11,18 +11,11 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Label } from '@/components/ui/label';
+import { Field } from '@/components/ui/field';
 import { useToast } from '@/hooks/use-toast';
-import { useChangeStaffRole, useRoles } from '@/hooks/data/staff';
+import { useChangeStaffRole, useRoles, type StaffMember } from '@/hooks/data/staff';
+import { SUPER_ADMIN_ROLE, usePermissions } from '@/hooks/use-permissions';
 import { describeError } from '@/lib/http-error';
-
-interface StaffMember {
-  id: string;
-  email: string;
-  role: string;
-}
-
-const SUPER_ADMIN_ROLE = 'Super Admin';
 
 interface RoleSelection {
   staffId: string;
@@ -33,7 +26,7 @@ interface RoleSelection {
 interface ChangeRoleModalProps {
   isOpen: boolean;
   onClose: () => void;
-  staffMember: StaffMember | null;
+  staffMember: Pick<StaffMember, 'id' | 'email' | 'role'> | null;
 }
 
 const ChangeRoleModal: React.FC<ChangeRoleModalProps> = ({ isOpen, onClose, staffMember }) => {
@@ -43,8 +36,9 @@ const ChangeRoleModal: React.FC<ChangeRoleModalProps> = ({ isOpen, onClose, staf
   const [roleSelection, setRoleSelection] = useState<RoleSelection | null>(null);
 
   const { data: rolesData } = useRoles();
+  const { grantableRolesOf } = usePermissions();
 
-  const availableRoles = (rolesData?.roles ?? []).filter((role) => role.name !== SUPER_ADMIN_ROLE);
+  const availableRoles = grantableRolesOf(rolesData?.roles ?? []);
   const selectedRole = roleSelection !== null
     && roleSelection.staffId === staffMember?.id
     && roleSelection.baseRole === staffMember.role
@@ -93,17 +87,14 @@ const ChangeRoleModal: React.FC<ChangeRoleModalProps> = ({ isOpen, onClose, staf
               : t('settings.staff.selectNewRole')}
           </AlertDialogDescription>
         </AlertDialogHeader>
-        <div className="grid gap-4 py-4">
-          <div className="grid grid-cols-4 items-center gap-4">
-            <Label htmlFor="role" className="text-right">
-              {t('settings.staff.role')}
-            </Label>
+        <Field label={t('settings.staff.role')} className="py-4">
+          {(control) => (
             <Select
               value={selectedRole}
               onValueChange={(value) => setRoleSelection({ staffId: staffMember.id, baseRole: staffMember.role, role: value })}
               disabled={availableRoles.length === 0 || staffMember.role === SUPER_ADMIN_ROLE}
             >
-              <SelectTrigger className="col-span-3">
+              <SelectTrigger {...control}>
                 <SelectValue placeholder={t('settings.staff.selectRole')} />
               </SelectTrigger>
               <SelectContent>
@@ -114,8 +105,8 @@ const ChangeRoleModal: React.FC<ChangeRoleModalProps> = ({ isOpen, onClose, staf
                 ))}
               </SelectContent>
             </Select>
-          </div>
-        </div>
+          )}
+        </Field>
         <AlertDialogFooter>
           <AlertDialogCancel onClick={handleClose}>{t('common.cancel')}</AlertDialogCancel>
           <AlertDialogAction

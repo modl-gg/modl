@@ -21,6 +21,7 @@ import gg.modl.backend.role.service.PermissionService;
 import gg.modl.backend.role.service.RoleAuthorization;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.support.TestServers;
+import gg.modl.backend.ticket.dto.request.AddReplyRequest;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
@@ -103,9 +104,6 @@ class PunishmentModificationAuthorizerTest {
     void approvingAnAppealWithoutThePardonPermissionIsRefusedWithItsCode(String permission) {
         staffHolding(permission);
 
-        assertThatThrownBy(() -> authorizer.requireAppealApproval(SERVER, EMAIL))
-            .isInstanceOfSatisfying(ForbiddenException.class, refused -> assertThat(refused.getMachineCode())
-                .isEqualTo(PunishmentModificationAuthorizer.APPROVAL_NEEDS_PARDON));
         assertThatThrownBy(() -> require("APPEAL_ACCEPT", "APPEAL-1"))
             .isInstanceOfSatisfying(ForbiddenException.class, refused -> assertThat(refused.getMachineCode())
                 .isEqualTo(PunishmentModificationAuthorizer.APPROVAL_NEEDS_PARDON));
@@ -116,21 +114,21 @@ class PunishmentModificationAuthorizerTest {
     void pardonOrFullModifyMayApprove(String permission) {
         staffHolding(permission);
 
-        assertThatCode(() -> authorizer.requireAppealApproval(SERVER, EMAIL)).doesNotThrowAnyException();
+        assertThatCode(() -> require("APPEAL_ACCEPT", null)).doesNotThrowAnyException();
     }
 
     @Test
     void theOwnerMayApprove() {
         when(roles.panelPerformer(SERVER, EMAIL)).thenReturn(new RoleAuthorization.PerformerAuthority(EMAIL, null, true, true));
 
-        assertThatCode(() -> authorizer.requireAppealApproval(SERVER, EMAIL)).doesNotThrowAnyException();
+        assertThatCode(() -> require("APPEAL_ACCEPT", "APPEAL-1")).doesNotThrowAnyException();
     }
 
     @Test
     void anUnidentifiedCallerCannotApprove() {
         when(roles.panelPerformer(SERVER, EMAIL)).thenReturn(RoleAuthorization.PerformerAuthority.unidentified());
 
-        assertThatThrownBy(() -> authorizer.requireAppealApproval(SERVER, EMAIL)).isInstanceOf(ForbiddenException.class);
+        assertThatThrownBy(() -> require("APPEAL_ACCEPT", "APPEAL-1")).isInstanceOf(ForbiddenException.class);
     }
 
     @Test
@@ -138,6 +136,30 @@ class PunishmentModificationAuthorizerTest {
         staffHolding("punishment.modify");
 
         assertThatCode(() -> require("APPEAL_REJECT", "APPEAL-1")).doesNotThrowAnyException();
+    }
+
+    @Test
+    void aDecisionWithAReplyNeedsTheTicketReplyPermission() {
+        staffHolding(PermissionService.PUNISHMENT_MODIFY);
+        AddReplyRequest reply = new AddReplyRequest("Mod", "Reviewed.", null, null);
+
+        assertThatThrownBy(() -> authorizer.requirePermitted(SERVER, EMAIL,
+            new AddModificationRequest("APPEAL_REJECT", null, null, null, null, "APPEAL-1", reply)))
+            .isInstanceOf(ForbiddenException.class);
+
+        staffHolding(PermissionService.PUNISHMENT_MODIFY, PermissionService.TICKET_REPLY_ALL);
+        assertThatCode(() -> authorizer.requirePermitted(SERVER, EMAIL,
+            new AddModificationRequest("APPEAL_REJECT", null, null, null, null, "APPEAL-1", reply)))
+            .doesNotThrowAnyException();
+    }
+
+    @Test
+    void aDecisionWithAReplyNeedsNoTicketClosePermission() {
+        staffHolding(PermissionService.PUNISHMENT_MODIFY_PARDON, PermissionService.TICKET_REPLY_ALL);
+
+        assertThatCode(() -> authorizer.requirePermitted(SERVER, EMAIL, new AddModificationRequest(
+            "APPEAL_ACCEPT", null, null, null, null, "APPEAL-1", new AddReplyRequest("Mod", "Accepted.", null, "Pardon"))))
+            .doesNotThrowAnyException();
     }
 
     @Test

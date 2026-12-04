@@ -10,7 +10,7 @@ import com.velocitypowered.api.event.connection.PostLoginEvent;
 import com.velocitypowered.api.event.player.ServerConnectedEvent;
 import com.velocitypowered.api.proxy.Player;
 import gg.modl.minecraft.core.cache.Cache;
-import gg.modl.minecraft.core.cache.LoginCache;
+import gg.modl.minecraft.core.cache.PlayerConnection;
 import gg.modl.minecraft.core.login.LoginAttempt;
 import gg.modl.minecraft.core.login.LoginFlow;
 import gg.modl.minecraft.core.login.LoginPipeline;
@@ -70,20 +70,17 @@ public class JoinListener {
     @Subscribe
     public void onPostLogin(PostLoginEvent event) {
         UUID uuid = event.getPlayer().getUniqueId();
-        loginPipeline.getPlayerSessionService().handlePlayerJoin(uuid, event.getPlayer().getUsername());
+        loginPipeline.getPlayerSessionService().handlePlayerJoin(uuid, event.getPlayer().getUsername(), PlayerConnection.of(event.getPlayer()));
 
         Futures.whenSucceeded(loginFlow.textureAtJoin(uuid, platform.getPlayerSkinTexture(uuid)), texture -> {
             if (texture != null) cache.cacheSkinTexture(uuid, texture);
         }, platform.getLogger());
-
-        LoginCache.CachedLoginResult cachedResult = loginPipeline.getLoginCache().getCachedLoginResult(uuid);
-        if (cachedResult != null) loginPipeline.getLoginService().cacheLoginData(uuid, cachedResult.getResponse());
     }
 
     @Subscribe
     public void onDisconnect(DisconnectEvent event) {
         loginPipeline.getPlayerSessionService().handlePlayerDisconnect(
-                event.getPlayer().getUniqueId(), event.getPlayer().getUsername());
+                event.getPlayer().getUniqueId(), event.getPlayer().getUsername(), PlayerConnection.of(event.getPlayer()));
     }
 
     @Subscribe

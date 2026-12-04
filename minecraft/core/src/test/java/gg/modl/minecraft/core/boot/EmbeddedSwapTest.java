@@ -14,6 +14,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 import java.nio.file.Path;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -32,12 +33,13 @@ class EmbeddedSwapTest {
     private final AtomicInteger launches = new AtomicInteger();
     private final AtomicBoolean firstClosed = new AtomicBoolean();
     private final CompletableFuture<EmbeddedServerHandle> replacement = new CompletableFuture<>();
+    private volatile CountDownLatch firstMayStop = new CountDownLatch(0);
     private EmbeddedBackendSource source;
 
     @BeforeEach
     void startPanel() throws Exception {
         CompletableFuture<EmbeddedServerHandle> first = CompletableFuture.completedFuture(
-                TestEmbeddedHandles.running(folder.resolve("first"), ENDPOINT, logger, () -> firstClosed.set(true)));
+                TestEmbeddedHandles.running(folder.resolve("first"), ENDPOINT, logger, this::stopFirst));
         source = new EmbeddedBackendSource(EmbeddedServerPaths.forPluginDataFolder(folder),
                 logger, new StartupProgress(), progress -> launches.getAndIncrement() == 0 ? first : replacement);
         source.start();
@@ -55,6 +57,28 @@ class EmbeddedSwapTest {
 
         assertTrue(firstClosed.get());
         assertEquals(2, launches.get());
+        replacement.complete(TestEmbeddedHandles.running(folder.resolve("second"), ENDPOINT, logger, () -> { }));
+
+        assertEquals(ENDPOINT, source.endpoint().join());
+        assertTrue(logger.infos().contains("The built-in panel restarted. Players can join again."), logger.infos().toString());
+        assertTrue(logger.severes().isEmpty(), logger.severes().toString());
+    }
+
+    @Test
+    void anOldPanelThatStopsAfterTheCloseWaitStillGetsItsReplacement() throws Exception {
+        CountDownLatch slowStop = new CountDownLatch(1);
+        firstMayStop = slowStop;
+
+        Thread.currentThread().interrupt();
+        try {
+            source.swap();
+        } finally {
+            Thread.interrupted();
+        }
+
+        assertEquals(2, launches.get());
+        assertFalse(firstClosed.get());
+        slowStop.countDown();
         replacement.complete(TestEmbeddedHandles.running(folder.resolve("second"), ENDPOINT, logger, () -> { }));
 
         assertEquals(ENDPOINT, source.endpoint().join());
@@ -108,5 +132,20 @@ class EmbeddedSwapTest {
         source.swap();
 
         assertEquals(1, launches.get());
+    }
+
+    private void stopFirst() {
+        CountDownLatch gate = firstMayStop;
+        boolean interrupted = false;
+        while (true) {
+            try {
+                gate.await();
+                break;
+            } catch (InterruptedException e) {
+                interrupted = true;
+            }
+        }
+        firstClosed.set(true);
+        if (interrupted) Thread.currentThread().interrupt();
     }
 }

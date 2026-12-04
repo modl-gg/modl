@@ -4,19 +4,21 @@ import { z } from "zod";
 const TEXT_BOXES_SCRIPT = `(() => {
   const boxes = [];
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-  while (walker.nextNode()) {
+  texts: while (walker.nextNode()) {
     const node = walker.currentNode;
     const text = (node.textContent || "").trim();
     const element = node.parentElement;
     if (!text || !element) continue;
     const style = getComputedStyle(element);
-    if (style.visibility === "hidden" || style.display === "none" || Number(style.opacity) === 0) continue;
+    if (style.visibility === "hidden" || style.display === "none") continue;
     let clipLeft = -Infinity;
     let clipTop = -Infinity;
     let clipRight = Infinity;
     let clipBottom = Infinity;
-    for (let ancestor = element; ancestor && ancestor !== document.body; ancestor = ancestor.parentElement) {
-      const ancestorStyle = getComputedStyle(ancestor);
+    for (let ancestor = element; ancestor; ancestor = ancestor.parentElement) {
+      const ancestorStyle = ancestor === element ? style : getComputedStyle(ancestor);
+      if (Number(ancestorStyle.opacity) === 0) continue texts;
+      if (ancestor === document.body) break;
       if (ancestorStyle.overflowX !== "visible") {
         const clip = ancestor.getBoundingClientRect();
         clipLeft = Math.max(clipLeft, clip.left);

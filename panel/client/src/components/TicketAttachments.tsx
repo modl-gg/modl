@@ -3,27 +3,17 @@ import { useTranslation } from 'react-i18next';
 import { Chip, ChipRemoveButton } from '@/components/ui/chip';
 import { truncateFileName } from '@/components/tickets/file-names';
 import { useToast } from '@/hooks/use-toast';
+import type { UploadedTicketAttachment } from '@/lib/ticket-attachments';
 import MediaUpload from './MediaUpload';
-import { useMediaUpload } from '@/hooks/use-media-upload';
 
 const MAX_CHIP_FILE_NAME_LENGTH = 20;
-
-export interface TicketAttachment {
-  id: string;
-  url: string;
-  key: string;
-  fileName: string;
-  fileType: string;
-  fileSize: number;
-  uploadedAt: string;
-}
 
 interface TicketAttachmentsProps {
   ticketId: string;
   ticketType?: string;
-  attachments: readonly TicketAttachment[];
-  onAdd: (attachment: TicketAttachment) => void;
-  onRemove: (attachment: TicketAttachment) => void;
+  attachments: readonly UploadedTicketAttachment[];
+  onAdd: (attachment: UploadedTicketAttachment) => void;
+  onRemove: (attachment: UploadedTicketAttachment) => void;
 }
 
 function FileIcon({ type }: { type: string }) {
@@ -35,7 +25,6 @@ function FileIcon({ type }: { type: string }) {
 
 export function TicketAttachments({ ticketId, ticketType = 'general', attachments, onAdd, onRemove }: TicketAttachmentsProps) {
   const { t } = useTranslation();
-  const { config } = useMediaUpload();
   const { toast } = useToast();
 
   const handleUploadComplete = (result: { url: string; key: string }, file?: File) => {
@@ -50,7 +39,7 @@ export function TicketAttachments({ ticketId, ticketType = 'general', attachment
     });
   };
 
-  const remove = (attachment: TicketAttachment) => {
+  const remove = (attachment: UploadedTicketAttachment) => {
     onRemove(attachment);
     toast({
       title: t('upload.attachmentRemoved'),
@@ -58,20 +47,11 @@ export function TicketAttachments({ ticketId, ticketType = 'general', attachment
     });
   };
 
-  if (!config?.storageConfigured) {
-    return (
-      <div className="p-4 bg-muted/50 rounded-lg">
-        <p className="text-sm text-muted-foreground">
-          {t('upload.attachmentsNotAvailable')}
-        </p>
-      </div>
-    );
-  }
-
   return (
     <div className="flex items-center gap-2">
       <MediaUpload
         uploadType="ticket"
+        attachedCount={attachments.length}
         onUploadComplete={handleUploadComplete}
         metadata={{ ticketId, ticketType }}
         variant="button-only"

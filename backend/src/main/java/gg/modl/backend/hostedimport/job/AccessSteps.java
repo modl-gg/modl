@@ -2,10 +2,10 @@ package gg.modl.backend.hostedimport.job;
 
 import gg.modl.backend.database.UnitOfWork;
 import gg.modl.backend.hostedimport.archive.ArchiveDocument;
-import gg.modl.backend.hostedimport.mapping.ArchiveIndex;
 import gg.modl.backend.hostedimport.mapping.StaffPlan;
 import gg.modl.backend.hostedimport.mapping.StaffPlan.Candidate;
 import gg.modl.backend.hostedimport.mapping.StaffRecords;
+import gg.modl.backend.hostedimport.model.ImportChoices;
 import gg.modl.backend.hostedimport.model.ImportFailure;
 import gg.modl.backend.hostedimport.model.ImportPhase;
 import gg.modl.backend.hostedimport.model.ImportReason;
@@ -25,7 +25,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Optional;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
@@ -55,7 +54,7 @@ public class AccessSteps {
         }
 
         @Override
-        public long total(ArchiveIndex index) {
+        public long total(ImportPlan plan, ImportChoices choices) {
             return RESTORED;
         }
 
@@ -134,33 +133,32 @@ public class AccessSteps {
         }
 
         @Override
-        public long total(ArchiveIndex index) {
-            return index.staff().size();
+        public long total(ImportPlan plan, ImportChoices choices) {
+            return holders(plan.staff(), choices).size();
         }
 
         @Override
         public void run(PhaseRun run) {
-            List<Holder> holders = holders(run);
+            List<Holder> holders = holders(run.plan().staff(), run.choices());
             for (int index = (int) run.cursor(); index < holders.size(); index++) {
                 Holder holder = holders.get(index);
-                List<Subscription> subscriptions = subscriptions(holder.source(), run);
+                String email = holder.email(run.ownerEmail());
+                List<Subscription> subscriptions = subscriptions(holder.document().source(), run);
                 run.commitState(index + 1L, () -> subscriptions.forEach(subscription -> {
-                    staffRepository.subscribe(holder.email(), subscription.ticketId(), subscription.subscribedAt());
+                    staffRepository.subscribe(email, subscription.ticketId(), subscription.subscribedAt());
                     if (subscription.lastReadAt() != null) {
-                        staffRepository.markSubscriptionRead(holder.email(), subscription.ticketId(), subscription.lastReadAt());
+                        staffRepository.markSubscriptionRead(email, subscription.ticketId(), subscription.lastReadAt());
                     }
                 }));
             }
         }
 
-        private List<Holder> holders(PhaseRun run) {
-            StaffPlan plan = run.plan().staff();
+        private static List<Holder> holders(StaffPlan plan, ImportChoices choices) {
             List<Holder> holders = new ArrayList<>();
-            Optional<Candidate> owner = plan.ownerDocument(run.choices().mergeArchivedOwner());
-            owner.ifPresent(document -> holders.add(new Holder(run.ownerEmail(), document.source())));
+            plan.ownerDocument(choices.mergeArchivedOwner()).ifPresent(document -> holders.add(new Holder(document, true)));
             plan.candidates().stream()
-                .filter(candidate -> run.choices().staffIds().contains(candidate.sourceId()))
-                .forEach(candidate -> holders.add(new Holder(candidate.email(), candidate.source())));
+                .filter(candidate -> choices.staffIds().contains(candidate.sourceId()))
+                .forEach(candidate -> holders.add(new Holder(candidate, false)));
             return holders;
         }
 
@@ -181,7 +179,10 @@ public class AccessSteps {
         }
     }
 
-    private record Holder(String email, ArchiveDocument source) {
+    private record Holder(Candidate document, boolean owner) {
+        String email(String ownerEmail) {
+            return owner ? ownerEmail : document.email();
+        }
     }
 
     private record Subscription(String ticketId, Instant subscribedAt, @Nullable Instant lastReadAt) {

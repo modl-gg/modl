@@ -16,6 +16,7 @@ import gg.modl.minecraft.core.impl.menus.util.MenuItems;
 import gg.modl.minecraft.core.impl.menus.util.ReportRenderUtil;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.service.ChatMessageCache;
+import gg.modl.minecraft.core.service.ReportChatLog;
 import java.util.List;
 
 import static gg.modl.minecraft.core.util.Java8Collections.mapOf;
@@ -134,14 +135,14 @@ public class ReportChatLogMenu extends SimpleMenu {
     private void openDetailsMenu(Click click) {
         ActionHandlers.openMenu(new ReportDetailsMenu(
                 reporter, target, httpClient, locale, platform,
-                guiConfig, chatMessageCache, reportData, this
+                guiConfig, chatMessageCache, reportData
         )).handle(click);
     }
 
     @Override
     protected void registerActionHandlers() {
         registerActionHandler("attachChat", click -> {
-            String chatLog = chatMessageCache.getChatLogForReport(target.getUuid().toString());
+            ReportChatLog chatLog = chatMessageCache.getChatLogForReport(target.getUuid().toString());
 
             if (chatLog.isEmpty()) {
                 platform.sendMessage(reporter.getUuid(),
@@ -155,6 +156,7 @@ public class ReportChatLogMenu extends SimpleMenu {
         });
 
         registerActionHandler("skipChat", click -> {
+            reportData.setChatLog(null);
             openDetailsMenu(click);
             return CallResult.DENY_GRABBING;
         });
@@ -166,6 +168,7 @@ public class ReportChatLogMenu extends SimpleMenu {
         });
 
         registerActionHandler("skipReplay", click -> {
+            reportData.setAttachReplay(false);
             openDetailsMenu(click);
             return CallResult.DENY_GRABBING;
         });
@@ -173,7 +176,7 @@ public class ReportChatLogMenu extends SimpleMenu {
         registerActionHandler("toggleChat", click -> {
             chatToggled = !chatToggled;
             if (chatToggled) {
-                String chatLog = chatMessageCache.getChatLogForReport(target.getUuid().toString());
+                ReportChatLog chatLog = chatMessageCache.getChatLogForReport(target.getUuid().toString());
                 if (chatLog.isEmpty()) {
                     platform.sendMessage(reporter.getUuid(),
                             locale.getMessage("messages.no_chat_logs_available", mapOf("player", target.getUsername())));

@@ -6,21 +6,17 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
-import java.util.ArrayList;
 import java.util.Base64;
 import java.util.Collections;
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
 public final class ReleaseKeys {
     public static final String RESOURCE = "/gg/modl/update/release-keys.txt";
-    public static final int MAX_KEYS = 2;
     public static final int KEY_ID_LENGTH = 16;
 
+    private static final int MAX_KEYS = 2;
     private static final int MAX_RESOURCE_BYTES = 16 * 1024;
     private static final String COMMENT = "#";
 
@@ -58,12 +54,7 @@ public final class ReleaseKeys {
     }
 
     public static String keyId(byte[] der) {
-        try {
-            byte[] digest = MessageDigest.getInstance("SHA-256").digest(der);
-            return Hex.encode(digest).substring(0, KEY_ID_LENGTH);
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException("SHA-256 is not available", e);
-        }
+        return Hex.encode(ArtifactFiles.newDigest().digest(der)).substring(0, KEY_ID_LENGTH);
     }
 
     public boolean isEmpty() {
@@ -76,12 +67,6 @@ public final class ReleaseKeys {
 
     public Set<String> keyIds() {
         return keysById.keySet();
-    }
-
-    public List<String> sortedKeyIds() {
-        List<String> ids = new ArrayList<String>(keysById.keySet());
-        Collections.sort(ids);
-        return ids;
     }
 
     byte @Nullable [] publicKey(String keyId) {

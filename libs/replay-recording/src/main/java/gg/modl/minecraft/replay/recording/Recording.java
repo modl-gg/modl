@@ -41,12 +41,14 @@ final class Recording {
     private final Object segmentLock = new Object();
     private WorldModel baseline;
     private volatile int currentSegment = -1;
+    private int nextSegment;
     private volatile int targetEntityId;
     private volatile boolean hardcore;
     private volatile int targetChunkX;
     private volatile int targetChunkZ;
     private volatile boolean truncated;
     private volatile boolean closed;
+    private boolean cleared;
     private volatile float rain;
     private volatile float thunder;
     private final AtomicBoolean shedding = new AtomicBoolean();
@@ -172,7 +174,7 @@ final class Recording {
     }
 
     void registries(@Nullable IRegistryHolder holder) {
-        if (registries == null && holder != null) registries = holder;
+        if (holder != null) registries = holder;
     }
 
     void markTruncated() {
@@ -181,6 +183,10 @@ final class Recording {
 
     boolean closed() {
         return closed;
+    }
+
+    boolean cleared() {
+        return cleared;
     }
 
     void trackType(int entityId, EntityType type) {
@@ -205,10 +211,14 @@ final class Recording {
         int segmentId;
         synchronized (segmentLock) {
             WorldSegment current = segments.get(currentSegment);
-            if (current != null && current.sameWorldAs(key, worldName) && current.getMinY() == minY && current.getHeight() == height) {
+            if (current != null && current.isLevel(worldName, minY, height)) {
                 segmentId = current.getId();
+            } else if (nextSegment > BlockPositions.MAX_SEGMENT) {
+                currentSegment = -1;
+                truncated = true;
+                return;
             } else {
-                segmentId = currentSegment + 1;
+                segmentId = nextSegment++;
                 segments.put(segmentId, new WorldSegment(segmentId, key, worldName, minY, height, skyLight, dimensionType, time));
             }
             currentSegment = segmentId;
@@ -332,6 +342,7 @@ final class Recording {
     void close() {
         closed = true;
         serial.execute(() -> {
+            cleared = true;
             journal.clear();
             chunks.clear();
             estimateModel();

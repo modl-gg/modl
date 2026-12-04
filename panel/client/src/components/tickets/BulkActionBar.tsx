@@ -3,7 +3,7 @@ import { X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { FilterDropdown } from './FilterDropdown';
 import { useTranslation } from 'react-i18next';
-import type { BulkTicketActions } from '@/lib/ticket-bulk-actions';
+import { MAX_TICKET_ASSIGNEES, type BulkTicketActions } from '@/lib/ticket-bulk-actions';
 
 interface Label {
   id: string;
@@ -140,6 +140,7 @@ export function BulkActionBar({
                 onChange={setSelectedAssignees}
                 multiSelect
                 searchable
+                maxSelected={MAX_TICKET_ASSIGNEES}
                 placeholder={t('tickets.bulk.selectAssignees')}
               />
               {selectedAssignees.length > 0 && (

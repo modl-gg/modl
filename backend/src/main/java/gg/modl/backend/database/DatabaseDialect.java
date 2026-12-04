@@ -2,6 +2,7 @@ package gg.modl.backend.database;
 
 import java.util.Arrays;
 import java.util.Locale;
+import java.util.Optional;
 import org.jspecify.annotations.Nullable;
 import org.jooq.SQLDialect;
 
@@ -34,15 +35,17 @@ public enum DatabaseDialect {
     }
 
     public static DatabaseDialect ofUrl(@Nullable String url) {
+        return recognize(url).orElseThrow(() -> new IllegalArgumentException("Not a database URL modl supports"));
+    }
+
+    public static Optional<DatabaseDialect> recognize(@Nullable String url) {
         if (url == null) {
-            return SQLITE;
+            return Optional.of(SQLITE);
         }
         String lowerCase = url.toLowerCase(Locale.ROOT);
         return Arrays.stream(values())
             .filter(dialect -> dialect.urlPrefix != null && lowerCase.startsWith(dialect.urlPrefix))
-            .findFirst()
-            .orElseThrow(() -> new IllegalArgumentException("MODL_DATABASE_URL must start with jdbc:mysql://, "
-                + "jdbc:mariadb:// or jdbc:postgresql://; leave it empty to use the built-in SQLite database"));
+            .findFirst();
     }
 
     public String displayName() {

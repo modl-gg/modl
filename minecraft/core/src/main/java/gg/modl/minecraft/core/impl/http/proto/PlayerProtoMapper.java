@@ -66,27 +66,20 @@ public final class PlayerProtoMapper {
         if (request.getIpAddress() != null) builder.setIpAddress(request.getIpAddress());
         if (request.getSkinHash() != null) builder.setSkinHash(request.getSkinHash());
         if (request.getServerName() != null) builder.setServerName(request.getServerName());
-        if (request.getServerInstanceId() != null) builder.setServerInstanceId(request.getServerInstanceId());
         return builder.build();
     }
 
     public static gg.modl.proto.modl.v1.PlayerDisconnectRequest toProto(PlayerDisconnectRequest request) {
-        gg.modl.proto.modl.v1.PlayerDisconnectRequest.Builder builder =
-            gg.modl.proto.modl.v1.PlayerDisconnectRequest.newBuilder()
-                .setMinecraftUuid(request.getMinecraftUuid())
-                .setSessionDurationMs(request.getSessionDurationMs());
-        if (request.getServerInstanceId() != null) builder.setServerInstanceId(request.getServerInstanceId());
-        return builder.build();
+        return gg.modl.proto.modl.v1.PlayerDisconnectRequest.newBuilder()
+            .setMinecraftUuid(request.getMinecraftUuid())
+            .build();
     }
 
-    public static gg.modl.proto.modl.v1.UpdatePlayerServerRequest toUpdateServerRequest(
-        String minecraftUuid, String serverName, @Nullable String serverInstanceId) {
-        gg.modl.proto.modl.v1.UpdatePlayerServerRequest.Builder builder =
-            gg.modl.proto.modl.v1.UpdatePlayerServerRequest.newBuilder()
-                .setMinecraftUuid(minecraftUuid)
-                .setServerName(serverName);
-        if (serverInstanceId != null) builder.setServerInstanceId(serverInstanceId);
-        return builder.build();
+    public static gg.modl.proto.modl.v1.UpdatePlayerServerRequest toUpdateServerRequest(String minecraftUuid, String serverName) {
+        return gg.modl.proto.modl.v1.UpdatePlayerServerRequest.newBuilder()
+            .setMinecraftUuid(minecraftUuid)
+            .setServerName(serverName)
+            .build();
     }
 
     public static gg.modl.proto.modl.v1.CreatePlayerNoteRequest toProto(CreatePlayerNoteRequest request) {
@@ -338,14 +331,15 @@ public final class PlayerProtoMapper {
         data.put("isAppealable", proto.getIsAppealable());
         if (proto.hasReason()) data.put("reason", proto.getReason());
         if (proto.hasSeverity()) data.put("severity", proto.getSeverity());
-        if (proto.hasStatus()) data.put("status", proto.getStatus());
+        if (proto.hasStatus()) data.put(Punishment.DATA_KEY_STATUS, proto.getStatus());
+        if (proto.getUnstarted()) data.put(Punishment.DATA_KEY_STATUS, Punishment.STATUS_UNSTARTED);
         if (proto.hasExpires()) data.put("expires", proto.getExpires());
         if (proto.hasAltBlocking()) data.put("altBlocking", proto.getAltBlocking());
         if (proto.hasStatWiping()) data.put(Punishment.DATA_KEY_WIPE_AFTER_EXPIRY, proto.getStatWiping());
         if (proto.hasEffectiveCategory()) data.put("effectiveCategory", proto.getEffectiveCategory());
         if (proto.hasPlayerUuid()) data.put("playerUuid", proto.getPlayerUuid());
         if (proto.hasPlayerUsername()) data.put("playerUsername", proto.getPlayerUsername());
-        if (!proto.getType().isEmpty()) data.put("typeName", proto.getType());
+        if (!proto.getType().isEmpty()) data.put(Punishment.DATA_KEY_TYPE_NAME, proto.getType());
 
         Punishment punishment = Punishment.builder()
             .id(proto.getId())
@@ -365,16 +359,19 @@ public final class PlayerProtoMapper {
 
     private static long durationUntil(long expires, @Nullable Instant start) {
         if (start != null) return expires - start.toEpochMilli();
-        long remaining = expires - System.currentTimeMillis();
-        long granularity = remaining < ONE_MINUTE_MILLIS ? ONE_SECOND_MILLIS : ONE_MINUTE_MILLIS;
-        return Math.round((double) remaining / granularity) * granularity;
+        return roundedRemaining(expires - System.currentTimeMillis());
+    }
+
+    static long roundedRemaining(long remainingMillis) {
+        long granularity = remainingMillis < ONE_MINUTE_MILLIS ? ONE_SECOND_MILLIS : ONE_MINUTE_MILLIS;
+        return Math.round((double) remainingMillis / granularity) * granularity;
     }
 
     private static Punishment toPunishmentFromListEntry(PunishmentListEntry proto) {
         Map<String, Object> data = proto.hasData()
             ? new LinkedHashMap<>(ProtoConversions.structToMap(proto.getData()))
             : new LinkedHashMap<>();
-        if (!proto.getType().isEmpty()) data.putIfAbsent("typeName", proto.getType());
+        if (!proto.getType().isEmpty()) data.putIfAbsent(Punishment.DATA_KEY_TYPE_NAME, proto.getType());
 
         return Punishment.builder()
             .id(proto.getId())
@@ -465,10 +462,6 @@ public final class PlayerProtoMapper {
     }
 
     private static PlayerLookupResponse.PlayerData toLookupData(gg.modl.proto.modl.v1.PlayerLookupResponse.PlayerLookupData proto) {
-        List<PlayerLookupResponse.RecentPunishment> recentPunishments = new ArrayList<>();
-        proto.getRecentPunishmentsList().forEach(p -> recentPunishments.add(new PlayerLookupResponse.RecentPunishment(
-            p.getId(), p.getType(), p.getIssuer(), p.getIssuedAt(), p.getExpiresAt(), p.getIsActive())));
-
         List<PlayerLookupResponse.RecentTicket> recentTickets = new ArrayList<>();
         proto.getRecentTicketsList().forEach(t -> recentTickets.add(new PlayerLookupResponse.RecentTicket(
             t.getId(), t.getTitle(), t.getCategory(), t.getStatus(), t.getCreatedAt(), t.getLastUpdated())));
@@ -496,7 +489,6 @@ public final class PlayerProtoMapper {
             proto.getTicketsUrl(),
             new ArrayList<>(proto.getPreviousUsernamesList()),
             punishmentStats,
-            recentPunishments,
             recentTickets,
             proto.getIsOnline());
     }

@@ -3,6 +3,7 @@ package gg.modl.minecraft.spigot.features.handler;
 import com.github.retrooper.packetevents.PacketEvents;
 import gg.modl.minecraft.core.util.PublicMethods;
 import gg.modl.minecraft.features.TeleportOutcome;
+import gg.modl.minecraft.features.FeatureScheduler;
 import gg.modl.minecraft.features.locale.FeaturesLocaleManager;
 import gg.modl.minecraft.features.staffmode.PacketSidebar;
 import gg.modl.minecraft.features.staffmode.ScoreboardContent;
@@ -40,13 +41,16 @@ class SpigotStaffModeOps implements StaffModeOps {
 
     private final Logger logger;
     private final AsyncTeleporter teleporter;
+    private final FeatureScheduler scheduler;
     private final FeaturesLocaleManager localeManager;
     private final HotbarItems hotbarItems;
     private final PacketSidebar sidebar = new PacketSidebar(SCOREBOARD_OBJECTIVE_NAME);
 
-    SpigotStaffModeOps(Logger logger, AsyncTeleporter teleporter, FeaturesLocaleManager localeManager) {
+    SpigotStaffModeOps(Logger logger, AsyncTeleporter teleporter, FeatureScheduler scheduler,
+                       FeaturesLocaleManager localeManager) {
         this.logger = logger;
         this.teleporter = teleporter;
+        this.scheduler = scheduler;
         this.localeManager = localeManager;
         this.hotbarItems = new HotbarItems(logger, PacketEvents.getAPI().getServerManager().getVersion().toClientVersion());
     }
@@ -185,11 +189,11 @@ class SpigotStaffModeOps implements StaffModeOps {
 
     @Override
     public void teleportToPlayer(UUID uuid, UUID targetUuid) {
-        Player player = Bukkit.getPlayer(uuid);
-        Player target = Bukkit.getPlayer(targetUuid);
-        if (player != null && target != null) {
-            teleporter.teleport(player, target.getLocation());
-        }
+        scheduler.runForPlayer(targetUuid, () -> {
+            Player player = Bukkit.getPlayer(uuid);
+            Player target = Bukkit.getPlayer(targetUuid);
+            if (player != null && target != null) teleporter.teleport(player, target.getLocation());
+        });
     }
 
     @Override
@@ -219,14 +223,31 @@ class SpigotStaffModeOps implements StaffModeOps {
 
     @Override
     public void openTargetInventory(UUID viewerUuid, UUID targetUuid) {
-        Player viewer = Bukkit.getPlayer(viewerUuid);
-        Player target = Bukkit.getPlayer(targetUuid);
-        if (viewer == null || target == null) return;
-        Inventory copy = SilentContainer.create(TARGET_INVENTORY_SIZE,
-                localeManager.getMessage("staff_mode.silent_container.inventory_title", mapOf("player", target.getName())));
+        scheduler.runForPlayer(targetUuid, () -> {
+            Player target = Bukkit.getPlayer(targetUuid);
+            if (target == null) return;
+            String targetName = target.getName();
+            @Nullable ItemStack[] snapshot = snapshotInventory(target);
+            scheduler.runForPlayer(viewerUuid, () -> openSnapshot(viewerUuid, targetName, snapshot));
+        });
+    }
+
+    private static @Nullable ItemStack[] snapshotInventory(Player target) {
         ItemStack[] contents = target.getInventory().getContents();
-        for (int i = 0; i < contents.length && i < TARGET_INVENTORY_SIZE; i++) {
-            copy.setItem(i, contents[i] == null ? null : contents[i].clone());
+        @Nullable ItemStack[] snapshot = new ItemStack[Math.min(contents.length, TARGET_INVENTORY_SIZE)];
+        for (int i = 0; i < snapshot.length; i++) {
+            snapshot[i] = contents[i] == null ? null : contents[i].clone();
+        }
+        return snapshot;
+    }
+
+    private void openSnapshot(UUID viewerUuid, String targetName, @Nullable ItemStack[] snapshot) {
+        Player viewer = Bukkit.getPlayer(viewerUuid);
+        if (viewer == null) return;
+        Inventory copy = SilentContainer.create(TARGET_INVENTORY_SIZE,
+                localeManager.getMessage("staff_mode.silent_container.inventory_title", mapOf("player", targetName)));
+        for (int i = 0; i < snapshot.length; i++) {
+            copy.setItem(i, snapshot[i]);
         }
         viewer.openInventory(copy);
     }

@@ -60,11 +60,30 @@ class EmbeddedServerPropertiesTest {
         Map<String, String> properties = EmbeddedServerProperties.of(settings, paths, "internal-key", Collections.emptyMap());
 
         assertEquals("cloudflare", properties.get("MODL_TUNNEL"));
-        assertEquals("tunnel-token", properties.get("MODL_TUNNEL_TOKEN"));
+        assertEquals(" tunnel-token ", properties.get("MODL_TUNNEL_TOKEN"));
         assertEquals("127.0.0.1", properties.get("MODL_BIND_ADDRESS"));
         assertEquals("true", properties.get("MODL_TRUST_PROXY_HEADERS"));
         assertEquals("loopback", properties.get("MODL_TRUSTED_PROXY"));
         assertFalse(settings.toString().contains("tunnel-token"));
+    }
+
+    @Test
+    void secretsAreForwardedVerbatimAndBlankOnesNotAtAll() {
+        EmbeddedSettings settings = EmbeddedSettings.builder()
+                .database(DatabaseSettings.builder().password(" db secret ").build())
+                .smtp(SmtpSettings.builder().host(" smtp.example.com ").password(" s3cret ").build())
+                .build();
+        EmbeddedSettings blank = EmbeddedSettings.builder()
+                .smtp(SmtpSettings.builder().host("smtp.example.com").password("   ").build())
+                .build();
+
+        Map<String, String> properties = EmbeddedServerProperties.of(settings, paths, "key", Collections.emptyMap());
+
+        assertEquals(" s3cret ", properties.get("MODL_SMTP_PASSWORD"));
+        assertEquals(" db secret ", properties.get("MODL_DATABASE_PASSWORD"));
+        assertEquals("smtp.example.com", properties.get("MODL_SMTP_HOST"));
+        assertFalse(EmbeddedServerProperties.of(blank, paths, "key", Collections.emptyMap())
+                .containsKey("MODL_SMTP_PASSWORD"));
     }
 
     @Test
@@ -95,7 +114,7 @@ class EmbeddedServerPropertiesTest {
         Map<String, String> properties = EmbeddedServerProperties.of(settings, paths, "internal-key", Collections.emptyMap());
 
         assertEquals("ollama", properties.get("MODL_AI_PROVIDER"));
-        assertEquals("sk-secret", properties.get("MODL_AI_API_KEY"));
+        assertEquals(" sk-secret ", properties.get("MODL_AI_API_KEY"));
         assertEquals("llama", properties.get("MODL_AI_MODEL"));
         assertEquals("http://10.0.0.5:11434/v1", properties.get("MODL_AI_BASE_URL"));
         assertFalse(properties.containsKey("MODL_GEMINI_API_KEY"));

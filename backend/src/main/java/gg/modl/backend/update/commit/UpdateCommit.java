@@ -2,6 +2,7 @@ package gg.modl.backend.update.commit;
 
 import gg.modl.backend.database.UnitOfWork;
 import gg.modl.backend.infrastructure.logging.OperatorNotice;
+import gg.modl.backend.infrastructure.scheduling.ScheduledDatabaseJobs;
 import gg.modl.backend.log.service.AuditActor;
 import gg.modl.backend.log.service.LogService;
 import gg.modl.backend.instance.InstanceContext;
@@ -15,8 +16,11 @@ import gg.modl.update.UpdatePhase;
 import gg.modl.update.UpdateTransaction;
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Duration;
+import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
@@ -45,10 +49,12 @@ public class UpdateCommit {
     private final Clock clock;
     private final UpdateHosts hosts;
     private final ApplicationEventPublisher events;
+    private final ScheduledDatabaseJobs databaseJobs;
 
     public UpdateCommit(UpdateGate gate, UpdateFiles files, InstanceStateRepository repository, UnitOfWork unitOfWork,
                         StartupDeadline deadline, UpdateOutcomes outcomes, LogService logService, InstanceContext instance,
-                        OperatorNotice notice, ReleaseBuild build, Clock clock, UpdateHosts hosts, ApplicationEventPublisher events) {
+                        OperatorNotice notice, ReleaseBuild build, Clock clock, UpdateHosts hosts, ApplicationEventPublisher events,
+                        ScheduledDatabaseJobs databaseJobs) {
         this.gate = gate;
         this.files = files;
         this.repository = repository;
@@ -62,20 +68,23 @@ public class UpdateCommit {
         this.clock = clock;
         this.hosts = hosts;
         this.events = events;
+        this.databaseJobs = databaseJobs;
     }
 
     @EventListener(ApplicationReadyEvent.class)
     @Order(Ordered.LOWEST_PRECEDENCE)
     public void commit() {
-        outcomes.takeRolledBack().ifPresent(rolledBack -> logService.recordStaffAction(instance.instance(), AuditActor.system(),
+        Optional<String> rollbackNote = outcomes.takeRolledBack().map(rolledBack ->
             "Rolled back the update from modl " + rolledBack.transaction().from() + " to " + rolledBack.transaction().to()
-                + (rolledBack.restored() ? "; the database was restored from the pre-update backup" : "")));
-        gate.holding().ifPresent(this::commit);
+                + (rolledBack.restored() ? "; the database was restored from the pre-update backup" : ""));
+        Optional<String> updateNote = gate.holding().map(this::commit);
         gate.markInstanceCommitted();
+        rollbackNote.ifPresent(this::recordSystemNote);
+        updateNote.ifPresent(this::recordSystemNote);
         events.publishEvent(new InstanceCommittedEvent());
     }
 
-    private void commit(UpdateTransaction transaction) {
+    private String commit(UpdateTransaction transaction) {
         requireStillPending(transaction);
         probeWritable();
         try {
@@ -86,9 +95,14 @@ public class UpdateCommit {
         }
         deadline.cancel();
         gate.open();
-        logService.recordStaffAction(instance.instance(), AuditActor.system(), "Updated modl from " + transaction.from() + " to " + transaction.to());
         notice.publish("Updated modl from {} to {}", transaction.from(), transaction.to());
         removeLeftovers();
+        return "Updated modl from " + transaction.from() + " to " + transaction.to();
+    }
+
+    private void recordSystemNote(String description) {
+        databaseJobs.run("Adding the update to the audit log",
+            () -> logService.recordStaffAction(instance.instance(), AuditActor.system(), description));
     }
 
     private void requireStillPending(UpdateTransaction transaction) {
@@ -121,7 +135,10 @@ public class UpdateCommit {
     }
 
     private void removeLeftovers() {
-        files.deleteVersionsExcept(Set.of(build.version()));
+        List<Path> remaining = files.deleteVersionsExcept(Set.of(build.version()));
+        if (!remaining.isEmpty()) {
+            log.debug("Could not remove the earlier update files in {}", remaining);
+        }
         try {
             files.deleteLastFailure();
         } catch (IOException e) {

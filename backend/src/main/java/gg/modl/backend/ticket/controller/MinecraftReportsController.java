@@ -4,7 +4,6 @@ import gg.modl.backend.infrastructure.rest.RESTMappingV1;
 import gg.modl.backend.infrastructure.rest.RequestUtil;
 import gg.modl.backend.role.service.MinecraftIssuer;
 import gg.modl.backend.server.data.Server;
-import gg.modl.backend.ticket.dto.request.AssignReportRequest;
 import gg.modl.backend.ticket.dto.request.DismissReportRequest;
 import gg.modl.backend.ticket.dto.request.ResolveReportRequest;
 import gg.modl.backend.ticket.dto.response.MinecraftReportView;
@@ -18,7 +17,6 @@ import jakarta.validation.constraints.Min;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -58,7 +56,7 @@ public class MinecraftReportsController {
         MinecraftTicketService.ReportOperationResult result = minecraftTicketService.dismissMinecraftReport(
             server, id, MinecraftIssuer.of(request.issuerId(), request.console()), request.dismissedBy(), request.reason());
         if (result.status() == MinecraftTicketService.ReportOperationStatus.NOT_FOUND) {
-            return reportNotFound();
+            throw MinecraftTicketRefusals.reportNotFound();
         }
 
         return ResponseEntity.ok(new MinecraftV1Response.ReportOperation(200, true, "Report dismissed"));
@@ -75,7 +73,7 @@ public class MinecraftReportsController {
             server, id, MinecraftIssuer.of(request.issuerId(), request.console()), request.resolvedBy(), request.resolution(),
             request.punishmentId());
         if (result.status() == MinecraftTicketService.ReportOperationStatus.NOT_FOUND) {
-            return reportNotFound();
+            throw MinecraftTicketRefusals.reportNotFound();
         }
 
         return ResponseEntity.ok(new MinecraftV1Response.ReportOperation(200, true, "Report resolved"));
@@ -91,25 +89,5 @@ public class MinecraftReportsController {
         Server server = RequestUtil.getRequestServer(httpRequest);
         List<MinecraftReportView> reports = minecraftTicketService.getMinecraftReportsForPlayer(server, uuid, status, limit);
         return ResponseEntity.ok(new MinecraftV1Response.ReportList(200, reports));
-    }
-
-    @PostMapping("/{id}/assign")
-    public ResponseEntity<MinecraftV1Response> assignReport(
-        @PathVariable String id,
-        @RequestBody @Valid AssignReportRequest request,
-        HttpServletRequest httpRequest
-    ) {
-        Server server = RequestUtil.getRequestServer(httpRequest);
-        MinecraftTicketService.ReportOperationResult result = minecraftTicketService.assignMinecraftReport(server, id, request);
-        if (result.status() == MinecraftTicketService.ReportOperationStatus.NOT_FOUND) {
-            return reportNotFound();
-        }
-
-        return ResponseEntity.ok(new MinecraftV1Response.ReportOperation(200, true, "Report assigned"));
-    }
-
-    private ResponseEntity<MinecraftV1Response> reportNotFound() {
-        return ResponseEntity.status(HttpStatus.NOT_FOUND)
-            .body(new MinecraftV1Response.NotFound(404, "Report not found"));
     }
 }

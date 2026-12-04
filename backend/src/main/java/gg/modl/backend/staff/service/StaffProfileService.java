@@ -32,20 +32,15 @@ public class StaffProfileService {
         String language = newLanguage != null && SupportedLanguages.isSupported(newLanguage) ? newLanguage : null;
         String dateFormat = newDateFormat != null && DATE_FORMATS.contains(newDateFormat) ? newDateFormat : null;
         boolean changeRequested = newUsername != null || language != null || dateFormat != null;
-        return unitOfWork.write(() -> staffRepository.findByEmail(email)
-            .or(() -> changeRequested ? createOwnerRecord(server, email) : Optional.empty())
+        return unitOfWork.write(() -> (changeRequested
+                ? ownerStaffRecords.findOrCreate(server, email)
+                : staffRepository.findByEmail(email))
             .flatMap(staff -> storeProfile(server, staff, newUsername, language, dateFormat)));
-    }
-
-    private Optional<Staff> createOwnerRecord(Server server, String email) {
-        Optional<Staff> created = ownerStaffRecords.create(server, email);
-        created.ifPresent(owner -> staffChanges.accessChanged(server, owner.getEmail()));
-        return created;
     }
 
     private Optional<Staff> storeProfile(Server server, Staff staff, @Nullable String newUsername, @Nullable String language,
                                          @Nullable String dateFormat) {
-        String username = changedUsername(staff, newUsername);
+        String username = changedUsername(server, staff, newUsername);
         if (username == null && language == null && dateFormat == null) {
             return Optional.of(staff);
         }
@@ -59,11 +54,11 @@ public class StaffProfileService {
     }
 
     @Nullable
-    private String changedUsername(Staff staff, @Nullable String newUsername) {
+    private String changedUsername(Server server, Staff staff, @Nullable String newUsername) {
         if (newUsername == null || newUsername.equals(staff.getUsername())) {
             return null;
         }
-        if (ReservedStaffNames.isReserved(newUsername)) {
+        if (ReservedStaffNames.isReservedFor(newUsername, UsernameHolder.of(server, staff.getEmail()))) {
             throw new ValidationException(ReservedStaffNames.RESERVED_MESSAGE);
         }
         if (staffRepository.existsByUsernameExcludingId(newUsername, staff.requireId())) {

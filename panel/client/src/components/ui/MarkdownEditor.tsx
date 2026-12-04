@@ -1,39 +1,58 @@
-import type React from 'react';
+import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
+import MediaUpload from '@/components/MediaUpload';
+import MarkdownHelp from '@/components/ui/markdown-help';
+import type { MediaUploadType } from '@/hooks/use-media-upload';
+import { blockInsertion, mediaMarkdown } from '@/lib/markdown-media';
 
 interface MarkdownEditorProps {
   value: string;
   onChange: (value: string) => void;
+  uploadType: MediaUploadType;
   placeholder?: string;
   rows?: number;
   className?: string;
 }
 
-const MarkdownEditor: React.FC<MarkdownEditorProps> = ({
+const MarkdownEditor = ({
   value,
   onChange,
+  uploadType,
   placeholder,
   rows = 10,
   className = "w-full p-2 border rounded",
-}) => {
+}: MarkdownEditorProps) => {
   const { t } = useTranslation();
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const caretPlacedRef = useRef(false);
+
+  const insertMedia = (result: { url: string; key: string }, file?: File) => {
+    const textarea = textareaRef.current;
+    if (textarea === null) return;
+    const block = mediaMarkdown({ name: file?.name ?? result.key, url: result.url, contentType: file?.type ?? '' });
+    const current = textarea.value;
+    const start = caretPlacedRef.current ? textarea.selectionStart : current.length;
+    const end = caretPlacedRef.current ? textarea.selectionEnd : current.length;
+    textarea.setRangeText(blockInsertion(current.slice(0, start), current.slice(end), block), start, end, 'end');
+    caretPlacedRef.current = true;
+    onChange(textarea.value);
+  };
+
   return (
     <div className="bg-background p-1 border rounded-md shadow-xs">
-      <div className="flex space-x-1 p-1 border-b mb-1">
-        <button type="button" className="text-xs p-1 hover:bg-muted rounded" title={t('markdown.bold')}>B</button>
-        <button type="button" className="text-xs p-1 hover:bg-muted rounded" title={t('markdown.italic')}>I</button>
-        <button type="button" className="text-xs p-1 hover:bg-muted rounded" title={t('markdown.link')}>{t('markdown.link')}</button>
-      </div>
       <textarea
+        ref={textareaRef}
         value={value}
-        onChange={(e) => onChange(e.target.value)}
+        onChange={(e) => { onChange(e.target.value); }}
+        onSelect={() => { caretPlacedRef.current = true; }}
         placeholder={placeholder ?? t('markdown.enterContent')}
         rows={rows}
         className={`${className} focus:ring-0 focus:outline-hidden resize-y min-h-[150px]`}
         aria-label={t('markdown.editorLabel')}
       />
-      <div className="text-xs text-muted-foreground p-1 border-t mt-1">
-        {t('markdown.supportedNotice')}
+      <div className="flex flex-wrap items-center gap-2 p-1 border-t mt-1">
+        <MediaUpload uploadType={uploadType} attachedCount={0} onUploadComplete={insertMedia} />
+        <MarkdownHelp />
       </div>
     </div>
   );

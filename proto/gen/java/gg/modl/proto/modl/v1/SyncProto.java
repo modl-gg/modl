@@ -188,36 +188,36 @@ public final class SyncProto extends com.google.protobuf.GeneratedFile {
       "argetPlayerUuid\210\001\001\0220\n\004data\030\005 \001(\0132\027.googl" +
       "e.protobuf.StructH\001R\004data\210\001\001\022!\n\ttimestam" +
       "p\030\006 \001(\003H\002R\ttimestamp\210\001\001B\025\n\023_target_playe" +
-      "r_uuidB\007\n\005_dataB\014\n\n_timestamp\"\341\002\n\025SyncAc" +
+      "r_uuidB\007\n\005_dataB\014\n\n_timestamp\"\330\002\n\025SyncAc" +
       "tiveStaffMember\022%\n\016minecraft_uuid\030\001 \001(\tR" +
       "\rminecraftUuid\022-\n\022minecraft_username\030\002 \001" +
       "(\tR\021minecraftUsername\022%\n\016staff_username\030" +
       "\003 \001(\tR\rstaffUsername\022\035\n\nstaff_role\030\004 \001(\t" +
-      "R\tstaffRole\022\024\n\005email\030\005 \001(\tR\005email\022\031\n\010sta" +
-      "ff_id\030\006 \001(\tR\007staffId\022 \n\013permissions\030\007 \003(" +
-      "\tR\013permissions\022<\n\030two_factor_session_val" +
-      "id\030\010 \001(\010H\000R\025twoFactorSessionValid\210\001\001B\033\n\031" +
-      "_two_factor_session_valid\"\301\001\n\025SyncStaffN" +
-      "otification\022\016\n\002id\030\001 \001(\tR\002id\022\022\n\004type\030\002 \001(" +
-      "\tR\004type\022\030\n\007message\030\003 \001(\tR\007message\0220\n\004dat" +
-      "a\030\004 \001(\0132\027.google.protobuf.StructH\000R\004data" +
-      "\210\001\001\022!\n\ttimestamp\030\005 \001(\003H\001R\ttimestamp\210\001\001B\007" +
-      "\n\005_dataB\014\n\n_timestamp\"}\n\023SyncPendingStat" +
-      "Wipe\022%\n\016minecraft_uuid\030\001 \001(\tR\rminecraftU" +
-      "uid\022\032\n\010username\030\002 \001(\tR\010username\022#\n\rpunis" +
-      "hment_id\030\003 \001(\tR\014punishmentId\"]\n\030SyncStaf" +
-      "f2faVerification\022%\n\016minecraft_uuid\030\001 \001(\t" +
-      "R\rminecraftUuid\022\023\n\002ip\030\002 \001(\tH\000R\002ip\210\001\001B\005\n\003" +
-      "_ip\"\227\002\n\037AcknowledgeNotificationsRequest\022" +
-      "w\n\013player_uuid\030\001 \001(\tBV\272HSrQ\020\0012M^[0-9a-fA" +
-      "-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-" +
-      "9a-fA-F]{4}-[0-9a-fA-F]{12}$R\nplayerUuid" +
-      "\0220\n\017acknowledged_at\030\002 \001(\tB\007\272H\004r\002\030@R\016ackn" +
-      "owledgedAt\022I\n\020notification_ids\030\003 \003(\tB\036\272H" +
-      "\033\222\001\030\010\001\020d\"\022r\020\020\001\030@2\n(?s).*\\S.*R\017notificati" +
-      "onIdsB_\n\025gg.modl.proto.modl.v1B\tSyncProt" +
-      "oP\001\242\002\003MXX\252\002\007Modl.V1\312\002\007Modl\\V1\342\002\023Modl\\V1\\" +
-      "GPBMetadata\352\002\010Modl::V1b\006proto3"
+      "R\tstaffRole\022\031\n\010staff_id\030\006 \001(\tR\007staffId\022 " +
+      "\n\013permissions\030\007 \003(\tR\013permissions\022<\n\030two_" +
+      "factor_session_valid\030\010 \001(\010H\000R\025twoFactorS" +
+      "essionValid\210\001\001B\033\n\031_two_factor_session_va" +
+      "lidJ\004\010\005\020\006R\005email\"\301\001\n\025SyncStaffNotificati" +
+      "on\022\016\n\002id\030\001 \001(\tR\002id\022\022\n\004type\030\002 \001(\tR\004type\022\030" +
+      "\n\007message\030\003 \001(\tR\007message\0220\n\004data\030\004 \001(\0132\027" +
+      ".google.protobuf.StructH\000R\004data\210\001\001\022!\n\tti" +
+      "mestamp\030\005 \001(\003H\001R\ttimestamp\210\001\001B\007\n\005_dataB\014" +
+      "\n\n_timestamp\"}\n\023SyncPendingStatWipe\022%\n\016m" +
+      "inecraft_uuid\030\001 \001(\tR\rminecraftUuid\022\032\n\010us" +
+      "ername\030\002 \001(\tR\010username\022#\n\rpunishment_id\030" +
+      "\003 \001(\tR\014punishmentId\"]\n\030SyncStaff2faVerif" +
+      "ication\022%\n\016minecraft_uuid\030\001 \001(\tR\rminecra" +
+      "ftUuid\022\023\n\002ip\030\002 \001(\tH\000R\002ip\210\001\001B\005\n\003_ip\"\227\002\n\037A" +
+      "cknowledgeNotificationsRequest\022w\n\013player" +
+      "_uuid\030\001 \001(\tBV\272HSrQ\020\0012M^[0-9a-fA-F]{8}-[0" +
+      "-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{" +
+      "4}-[0-9a-fA-F]{12}$R\nplayerUuid\0220\n\017ackno" +
+      "wledged_at\030\002 \001(\tB\007\272H\004r\002\030@R\016acknowledgedA" +
+      "t\022I\n\020notification_ids\030\003 \003(\tB\036\272H\033\222\001\030\010\001\020d\"" +
+      "\022r\020\020\001\030@2\n(?s).*\\S.*R\017notificationIdsB_\n\025" +
+      "gg.modl.proto.modl.v1B\tSyncProtoP\001\242\002\003MXX" +
+      "\252\002\007Modl.V1\312\002\007Modl\\V1\342\002\023Modl\\V1\\GPBMetada" +
+      "ta\352\002\010Modl::V1b\006proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,
@@ -297,7 +297,7 @@ public final class SyncProto extends com.google.protobuf.GeneratedFile {
     internal_static_modl_v1_SyncActiveStaffMember_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_SyncActiveStaffMember_descriptor,
-        new java.lang.String[] { "MinecraftUuid", "MinecraftUsername", "StaffUsername", "StaffRole", "Email", "StaffId", "Permissions", "TwoFactorSessionValid", });
+        new java.lang.String[] { "MinecraftUuid", "MinecraftUsername", "StaffUsername", "StaffRole", "StaffId", "Permissions", "TwoFactorSessionValid", });
     internal_static_modl_v1_SyncStaffNotification_descriptor =
       getDescriptor().getMessageType(12);
     internal_static_modl_v1_SyncStaffNotification_fieldAccessorTable = new

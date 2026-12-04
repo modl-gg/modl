@@ -112,8 +112,6 @@
     "sending": "Envoi...",
     "sendCode": "Envoyer le code de vérification",
     "change": "Modifier",
-    "passkeyTab": "Clé d'accès",
-    "emailCodeTab": "Code e-mail",
     "verificationCode": "Code de vérification",
     "verificationCodePlaceholder": "000000",
     "verificationCodeDesc": "Entrez le code à 6 chiffres envoyé à votre e-mail.",
@@ -285,7 +283,8 @@
       "articleDeleteFailed": "Impossible de supprimer l'article.",
       "editCategory": "Modifier la catégorie",
       "hiddenArticle": "Masqué",
-      "noCategories": "Aucune catégorie pour l'instant."
+      "noCategories": "Aucune catégorie pour l'instant.",
+      "loadFailed": "Impossible de charger les catégories de la base de connaissances."
     },
     "passkey": {
       "passkeys": "Passkeys",
@@ -297,6 +296,7 @@
       "registerFailed": "Impossible d'enregistrer la passkey.",
       "renameFailed": "Impossible de renommer la passkey.",
       "removeFailed": "Impossible de supprimer la passkey.",
+      "limitReached": "La limite de passkeys est atteinte. Supprimez-en une d'abord.",
       "never": "Jamais",
       "addedDate": "Ajoutée le {{date}}",
       "lastUsed": "Dernière utilisation le {{date}}",
@@ -336,10 +336,99 @@
         "admin": "Admin",
         "staff": "Personnel"
       },
-      "saveRoleFailed": "Impossible d'enregistrer le rôle.",
+      "permissionName": {
+        "adminSettingsView": "Voir les paramètres",
+        "adminSettingsViewPunishments": "Voir la configuration des sanctions",
+        "adminSettingsViewContent": "Voir le contenu",
+        "adminSettingsViewStorage": "Voir le stockage",
+        "adminSettingsModify": "Modifier les paramètres",
+        "adminSettingsModifyPunishments": "Modifier la configuration des sanctions",
+        "adminSettingsModifyContent": "Modifier le contenu",
+        "adminSettingsModifyStorage": "Modifier le stockage",
+        "adminStaffManage": "Gérer le personnel",
+        "adminStaffManageMembers": "Gérer les membres",
+        "adminStaffManageRoles": "Gérer les rôles",
+        "adminAuditView": "Voir l'audit",
+        "adminAuditViewDashboard": "Voir le tableau de bord",
+        "adminAuditViewAnalytics": "Voir les statistiques",
+        "adminAuditViewLogs": "Voir les journaux",
+        "punishmentView": "Voir les sanctions",
+        "punishmentModify": "Modifier les sanctions",
+        "punishmentModifyPardon": "Gracier les sanctions",
+        "punishmentModifyDuration": "Modifier la durée",
+        "punishmentModifyNote": "Ajouter des notes",
+        "punishmentModifyEvidence": "Gérer les preuves",
+        "punishmentModifyOptions": "Changer les options",
+        "punishmentModifyTickets": "Gérer les tickets liés",
+        "playerNote": "Ajouter des notes de joueur",
+        "playerWarn": "Avertir les joueurs",
+        "replayShare": "Partager les replays",
+        "appealModify": "Modifier les appels",
+        "staffChatToggle": "Activer ou désactiver le chat",
+        "staffChatClear": "Vider le chat",
+        "staffChatSlow": "Ralentir le chat",
+        "staffModactions": "Actions de modération",
+        "staffIntercept": "Intercepter le chat",
+        "staffChatlogs": "Journaux de chat",
+        "staffCommandlogs": "Journaux de commandes",
+        "ticketViewAll": "Voir tous les tickets",
+        "ticketViewAllNotes": "Voir les notes du personnel",
+        "ticketReplyAll": "Répondre à tous les tickets",
+        "ticketReplyAllNotes": "Ajouter des notes du personnel",
+        "ticketCloseAll": "Fermer et rouvrir tous les tickets",
+        "ticketManage": "Gérer les tickets",
+        "ticketManageTags": "Gérer les étiquettes",
+        "ticketManageHide": "Masquer les tickets"
+      },
+      "permissionDescription": {
+        "adminSettingsView": "Voir tous les paramètres du système (inclut toutes les sous-permissions)",
+        "adminSettingsViewPunishments": "Voir la configuration des types de sanction",
+        "adminSettingsViewContent": "Voir les cartes d'accueil, la base de connaissances et les médias",
+        "adminSettingsViewStorage": "Voir la configuration du stockage",
+        "adminSettingsModify": "Contrôle total des paramètres du système (inclut toutes les sous-permissions)",
+        "adminSettingsModifyPunishments": "Créer, modifier et supprimer des types de sanction",
+        "adminSettingsModifyContent": "Modifier les cartes d'accueil, la base de connaissances et les médias",
+        "adminSettingsModifyStorage": "Configurer les systèmes de stockage et les limites",
+        "adminStaffManage": "Gestion complète du personnel (inclut toutes les sous-permissions)",
+        "adminStaffManageMembers": "Inviter, retirer et réaffecter le personnel",
+        "adminStaffManageRoles": "Créer, modifier et supprimer des rôles et des permissions",
+        "adminAuditView": "Accès complet à l'audit (inclut toutes les sous-permissions)",
+        "adminAuditViewDashboard": "Voir les statistiques du tableau de bord",
+        "adminAuditViewAnalytics": "Voir les statistiques des joueurs et des tickets",
+        "adminAuditViewLogs": "Voir le journal d'audit des actions du personnel",
+        "punishmentView": "Voir les profils des joueurs, les sanctions et les comptes liés",
+        "punishmentModify": "Contrôle total des sanctions existantes (inclut toutes les sous-permissions)",
+        "punishmentModifyPardon": "Gracier des sanctions et effacer les points associés",
+        "punishmentModifyDuration": "Changer la durée des sanctions",
+        "punishmentModifyNote": "Ajouter des notes du personnel aux sanctions",
+        "punishmentModifyEvidence": "Ajouter et voir des preuves sur les sanctions",
+        "punishmentModifyOptions": "Changer les options de blocage des comptes secondaires et de réinitialisation des statistiques",
+        "punishmentModifyTickets": "Lier et délier des tickets aux sanctions",
+        "playerNote": "Ajouter des notes du personnel aux profils des joueurs",
+        "playerWarn": "Avertir les joueurs avec /warn",
+        "replayShare": "Créer et révoquer des liens publics vers les replays",
+        "appealModify": "Répondre aux appels et les mettre à jour",
+        "staffChatToggle": "Activer ou désactiver le chat du serveur",
+        "staffChatClear": "Vider le chat du serveur",
+        "staffChatSlow": "Activer le mode lent sur le chat du serveur",
+        "staffModactions": "Mode personnel, invisibilité, gel et ciblage des joueurs",
+        "staffIntercept": "Intercepter et voir tout le chat du réseau",
+        "staffChatlogs": "Voir l'historique du chat des joueurs",
+        "staffCommandlogs": "Voir l'historique des commandes des joueurs",
+        "ticketViewAll": "Voir tous les tickets, sans leurs notes internes du personnel",
+        "ticketViewAllNotes": "Voir les notes internes du personnel sur les tickets (accordée séparément)",
+        "ticketReplyAll": "Répondre à tous les types de tickets, sans ajouter de notes internes du personnel",
+        "ticketReplyAllNotes": "Ajouter des notes internes du personnel aux tickets (accordée séparément)",
+        "ticketCloseAll": "Fermer et rouvrir tous les types de tickets (inclut toutes les sous-permissions)",
+        "ticketManage": "Gestion avancée des tickets (inclut toutes les sous-permissions)",
+        "ticketManageTags": "Ajouter et retirer des étiquettes sur les tickets",
+        "ticketManageHide": "Masquer des tickets de la vue publique"
+      },
+      "saveRoleFailed":"Impossible d'enregistrer le rôle.",
       "deleteRoleFailed": "Impossible de supprimer le rôle.",
       "deleteRoleTitle": "Supprimer le rôle",
-      "deleteRoleConfirm": "Êtes-vous sûr de vouloir supprimer '{{name}}' ? Les membres du personnel ayant ce rôle devront être réassignés.",
+      "deleteRoleConfirm": "Êtes-vous sûr de vouloir supprimer '{{name}}' ?",
+      "deleteRoleInUse": "Des membres du personnel ont encore ce rôle. Attribuez-leur d'abord un autre rôle.",
       "deleteRole": "Supprimer le rôle",
       "categorySummary": "{{category}} {{granted}}/{{total}}",
       "usersCount_one": "{{count}} utilisateur",
@@ -455,6 +544,9 @@
       "required": "Obligatoire",
       "options": "Options",
       "addOptionPlaceholder": "Ajouter une option...",
+      "addOption": "Ajouter une option",
+      "removeOption": "Supprimer l'option {{n}}",
+      "optionN": "Option {{n}}",
       "editSection": "Modifier la section",
       "addSection": "Ajouter une section",
       "sectionTitle": "Titre de la section",
@@ -514,6 +606,7 @@
       "punishmentTypeOption": "{{name}} ({{category}})"
     },
     "webhook": {
+      "loadFailed": "Impossible de charger les paramètres du webhook.",
       "testFailedDesc": "Impossible d'envoyer le message de test au webhook Discord.",
       "enableWebhook": "Webhook Discord",
       "test": "Tester le webhook",
@@ -565,6 +658,13 @@
       "hideUrl": "Masquer l'URL du webhook",
       "removeField": "Supprimer le champ",
       "useColor": "Couleur {{color}}",
+      "sample": {
+        "ticketTitle": "Problèmes de connexion",
+        "ticketType": "Support",
+        "punishmentType": "Bannissement temporaire",
+        "punishmentReason": "Grief des autres joueurs",
+        "auditAction": "{{type}} appliqué à {{player}}"
+      },
       "removeWebhookUrlTitle": "Retirer l'URL du webhook ?",
       "removeWebhookUrlDesc": "Les messages Discord s'arrêtent dès que vous enregistrez."
     },
@@ -857,8 +957,6 @@
       "fieldDescriptionPlaceholder": "Texte d'aide pour ce champ",
       "section": "Section",
       "selectSection": "Sélectionner une section",
-      "dropdownOptions": "Options de la liste déroulante",
-      "multipleChoiceOptions": "Options à choix multiples",
       "optionNavigationDesc": "Configurez quelle section afficher lorsque chaque option est sélectionnée.",
       "noNavigation": "Aucune navigation",
       "updateField": "Mettre à jour le champ",
@@ -1002,6 +1100,54 @@
         "ok": "OK",
         "warning": "Avertissement",
         "problem": "Problème"
+      },
+      "section": {
+        "instance": "Instance",
+        "network": "Réseau",
+        "database": "Base de données",
+        "storage": "Stockage",
+        "backups": "Sauvegardes",
+        "email": "E-mail",
+        "updates": "Mises à jour"
+      },
+      "item": {
+        "instance": {
+          "version": "Version",
+          "deployment": "S'exécute en tant que",
+          "java": "Java",
+          "os": "Système d'exploitation",
+          "uptime": "Temps de fonctionnement",
+          "setup": "Configuration initiale"
+        },
+        "network": {
+          "panelUrl": "URL du panel",
+          "port": "Écoute sur",
+          "proxyHeaders": "Fait confiance aux en-têtes du proxy",
+          "reachability": "Joignable à l'URL du panel",
+          "tunnel": "Cloudflare Tunnel"
+        },
+        "database": {
+          "type": "Type"
+        },
+        "storage": {
+          "backend": "Fichiers envoyés stockés dans",
+          "used": "Fichiers envoyés",
+          "transfer": "Copie des fichiers",
+          "diskFree": "Espace disque libre"
+        },
+        "backups": {
+          "latest": "Dernière sauvegarde nocturne",
+          "count": "Sauvegardes nocturnes conservées",
+          "schedule": "Planification"
+        },
+        "email": {
+          "delivery": "Envoi"
+        },
+        "updates": {
+          "checks": "Vérification des mises à jour",
+          "available": "Mise à jour disponible",
+          "lastFailure": "Dernière mise à jour échouée"
+        }
       }
     },
     "storage": {
@@ -1140,6 +1286,9 @@
         "DATABASE_NOT_REACHED_AT_START": "La nouvelle base était injoignable au redémarrage de modl, qui est donc resté sur l'ancienne ({{detail}}).",
         "DATABASE_IMPORT_RUNNING": "Attends la fin de l'import, puis relance le déplacement.",
         "DATABASE_STORAGE_MOVING": "Attends que les fichiers envoyés soient déplacés, puis relance le déplacement.",
+        "DATABASE_UPDATE_INSTALLING": "Attends que la mise à jour soit installée, puis relance le déplacement.",
+        "DATABASE_MOVE_RUNNING": "La base de données est déjà en cours de déplacement.",
+        "DATABASE_RESTART_NOT_ACKNOWLEDGED": "Confirme que tu redémarreras modl toi-même pour terminer le déplacement.",
         "DATABASE_COPY_MISSING_AT_START": "La nouvelle base de données ne contenait plus la copie au redémarrage de modl, qui est donc resté sur la précédente ({{detail}})."
       },
       "moveConfirmExit": "Les modifications sont suspendues pendant que modl copie tout vers {{target}}, puis modl s'arrête et la politique de redémarrage de son conteneur le relance sur la nouvelle base. La base actuelle est conservée telle quelle.",
@@ -1271,8 +1420,7 @@
     "recentTickets": {
       "title": "Tickets récemment ouverts",
       "empty": "Aucun ticket récent à afficher",
-      "priorityHigh": "Haute",
-      "priorityUrgent": "Urgente"
+      "priorityHigh": "Haute"
     },
     "recentPunishments": {
       "title": "Sanctions récemment émises",
@@ -1293,6 +1441,7 @@
     "title": "Tickets",
     "searchTickets": "Rechercher des tickets...",
     "noTickets": "Aucun ticket ne correspond à vos filtres actuels.",
+    "listLoadFailed": "Impossible de charger les tickets.",
     "label": "Étiquette",
     "assignee": "Assigné à",
     "unassigned": "Non assigné",
@@ -1325,7 +1474,8 @@
     },
     "addLabelFailed": "Impossible d'ajouter l'étiquette.",
     "removeLabelFailed": "Impossible de retirer l'étiquette.",
-    "bulkAssigned": "{{ticketCount}} ticket(s) attribué(s) à {{staffCount}} membre(s) du personnel.",
+    "bulkAssigned_one": "{{count}} ticket attribué.",
+    "bulkAssigned_other": "{{count}} tickets attribués.",
     "bulkAssignFailed": "Impossible d'attribuer les tickets sélectionnés.",
     "bulkLabelsFailed": "Impossible d'ajouter des étiquettes aux tickets sélectionnés.",
     "bulkMarkFailed": "Impossible de définir le statut des tickets sélectionnés sur « {{status}} ».",
@@ -1336,7 +1486,10 @@
     "clearFilters": "Effacer les filtres",
     "filterPlaceholder": "Sélectionner...",
     "sort": "Trier",
-    "removeLabel": "Retirer {{label}}"
+    "removeLabel": "Retirer {{label}}",
+    "selectTicket": "Sélectionner {{ticket}}",
+    "previousPage": "Page précédente",
+    "nextPage": "Page suivante"
   },
   "ticket": {
     "backToTickets": "Retour aux tickets",
@@ -1374,7 +1527,14 @@
       "unknownPunishment": "Sanction inconnue",
       "appliedAutomatically": "La suggestion de l'IA a été appliquée automatiquement",
       "appliedByStaff": "La suggestion de l'IA a été appliquée par le staff",
-      "dismissedStatus": "La suggestion de l'IA a été ignorée"
+      "dismissedStatus": "La suggestion de l'IA a été ignorée",
+      "errors": {
+        "handled": "Cette suggestion de l'IA a déjà été appliquée ou ignorée.",
+        "closed": "Ce ticket est déjà fermé.",
+        "missing": "Ce ticket n'a aucune suggestion de l'IA.",
+        "typeIneligible": "Le type de sanction suggéré n'est pas activé pour les suggestions de l'IA.",
+        "playerInvalid": "Le joueur signalé n'est pas valide."
+      }
     },
     "appeal": {
       "attachedReports": "Signalements joints",
@@ -1391,7 +1551,8 @@
       "type": "Type",
       "missingTarget": "Cet appel n'est lié à aucune sanction, la décision ne peut donc pas être appliquée.",
       "approvalNeedsPardon": "Pour accepter un appel, vous devez avoir l'autorisation de gracier des sanctions.",
-      "reductionNeedsPardon": "Pour réduire une sanction, vous devez avoir les autorisations de modifier sa durée et de gracier des sanctions."
+      "reductionNeedsPardon": "Pour réduire une sanction, vous devez avoir les autorisations de modifier sa durée et de gracier des sanctions.",
+      "reductionNotShorter": "Une réduction doit avancer la fin de la sanction."
     },
     "assignment": {
       "assigned": "Assigné",
@@ -1404,9 +1565,7 @@
     },
     "avatarAlt": "Avatar de {{name}}",
     "badge": {
-      "closed": "Fermé",
-      "madePermanent": "Rendue permanente",
-      "reducedTo": "Réduite à {{value}} {{unit}}"
+      "closed": "Fermé"
     },
     "chatLog": {
       "title_one": "Historique du chat ({{count}} message)",
@@ -1441,14 +1600,15 @@
     "notFoundDesc": "Le ticket avec l'ID \"{{id}}\" est introuvable.",
     "pendingFile": "(En attente)",
     "punishment": {
+      "attachmentsNeedReply": "Ajoutez un texte de réponse pour envoyer les pièces jointes.",
+      "attachmentsNotUploaded": "Les pièces jointes n'ont pas pu être téléversées, rien n'a donc été appliqué.",
       "description": "Appliquez une sanction dans le cadre de cette réponse",
       "noPlayerUuid": "Aucun UUID de joueur trouvé pour ce ticket. Seul le pseudo est disponible : {{player}}",
       "reportedPlayer": "joueur signalé",
       "title": "Sanctionner {{player}}"
     },
     "reduce": {
-      "invalidDuration": "Saisissez une durée supérieure à zéro ou rendez la sanction permanente.",
-      "permanentBan": "Bannissement permanent"
+      "invalidDuration": "Saisissez une durée supérieure à zéro."
     },
     "removeFile": "Retirer {{name}}",
     "reopen": {
@@ -1616,7 +1776,8 @@
       "failed": "Échec de l'opération",
       "unstartedCount_one": "{{count}} non démarrée",
       "unstartedCount_many": "{{count}} non démarrées",
-      "unstartedCount_other": "{{count}} non démarrées"
+      "unstartedCount_other": "{{count}} non démarrées",
+      "operation": "Action"
     },
     "issuerConsole": "Console",
     "vpnAddresses": "Adresses VPN ou proxy",
@@ -1666,11 +1827,6 @@
     "notFound": {
       "title": "Page non trouvée",
       "returnHome": "Retourner à l'accueil"
-    },
-    "rateLimit": {
-      "title": "Limite de requêtes dépassée",
-      "wait": "Attendez {{time}}",
-      "returnToDashboard": "Retourner au tableau de bord"
     },
     "verify": {
       "title": "Vérification du personnel",
@@ -1984,6 +2140,9 @@
           "storageNotOwned": "Le stockage des fichiers appartient à une autre installation modl.",
           "wrongState": "L'importation a changé. Rechargez la page.",
           "uploadOffset": "Le téléversement s'est désynchronisé. Reprenez-le.",
+          "uploadIncomplete": "Le téléversement n'est pas terminé. Reprenez-le.",
+          "chunkTooLarge": "Une partie du téléversement était trop volumineuse. Réessayez.",
+          "notFound": "L'importation n'existe plus. Rechargez la page.",
           "unknown": "Un problème est survenu. Réessayez."
         },
         "issues": {
@@ -2130,7 +2289,7 @@
       },
       "replays": {
         "title": "Replays et anticheat",
-        "intro": "Les replays permettent à l'équipe de voir les derniers instants avant un signalement ou une sanction. L'intégration de l'anticheat relie Grim, Vulcan et Polar aux signalements et aux enregistrements.",
+        "intro": "Les replays permettent à l'équipe de voir les derniers instants avant un signalement ou une sanction. L'intégration de l'anticheat relie Grim, Vulcan, Intave et Polar aux signalements et aux enregistrements.",
         "replaysTitle": "Replays",
         "replaysOn": "Activer les replays",
         "replaysOff": "Pas de replays",
@@ -2163,13 +2322,13 @@
       "useRecovery": "Utiliser un code de récupération",
       "useAuthenticator": "Utiliser votre application d'authentification",
       "usePasskey": "Utiliser une clé d'accès",
-      "passkeyUnavailable": "Cette connexion nécessite votre clé d'accès, et les clés d'accès nécessitent HTTPS. Ouvrez le panel en HTTPS.",
+      "passkeyUnavailable": "Cette connexion nécessite votre clé d'accès, et les clés d'accès ne fonctionnent qu'en HTTPS sur le nom de domaine de l'URL du panel. Ouvrez le panel à cette adresse.",
       "submit": "Continuer",
       "invalid": "Ce code est incorrect ou a déjà été utilisé. Vérifiez que l'heure de votre appareil est exacte.",
       "expired": "Cette connexion a expiré. Recommencez.",
       "enrollTitle": "L'authentification à deux facteurs est obligatoire",
       "enrollDesc": "Ajoutez une application d'authentification ou une clé d'accès pour continuer.",
-      "passkeyNeedsHttps": "Les clés d'accès nécessitent HTTPS. Utilisez une application d'authentification sur cette adresse.",
+      "passkeyNeedsPanelDomain": "Les clés d'accès ne fonctionnent qu'en HTTPS sur le nom de domaine de l'URL du panel. Utilisez une application d'authentification sur cette adresse.",
       "verifyTitle": "Reconnectez-vous pour continuer",
       "verifyDesc": "Le propriétaire exige désormais l'authentification à deux facteurs. Connectez-vous avec votre second facteur.",
       "signOut": "Se déconnecter"
@@ -2273,6 +2432,7 @@
     },
     "durationAmountPlaceholder": "Quantité (0 pour permanent)",
     "linkedBans": "Bannissements liés",
+    "linkedBansLoadFailed": "Impossible de charger les bannissements liés.",
     "newDurationValue": "Nouvelle durée : {{duration}}",
     "notePlaceholder": "Saisissez votre note ici...",
     "punishmentIdLabel": "ID : {{id}}",
@@ -2329,9 +2489,6 @@
     "days": "Jours",
     "weeks": "Semaines",
     "months": "Mois",
-    "kickSameIp": "Exclure les joueurs avec la même IP",
-    "banLinkedAccounts": "Bannir les comptes liés",
-    "wipeAccount": "Réinitialiser le compte après expiration",
     "searchToLink": "Rechercher une sanction à lier",
     "altBlocking": "Blocage de comptes alternatifs",
     "altBlockingDesc": "Empêche la connexion de comptes alternatifs",
@@ -2350,6 +2507,7 @@
     "missingInfo": "Informations manquantes",
     "selectCategory": "Sélectionnez une catégorie de sanction.",
     "selectSeverityLevel": "Sélectionnez un niveau de gravité.",
+    "selectLinkedBan": "Sélectionnez le bannissement à lier.",
     "invalidDuration": "Durée invalide",
     "invalidDurationDesc": "Indiquez une durée supérieure à 0 ou sélectionnez 'Permanent'.",
     "invalidType": "Type de sanction invalide",
@@ -2418,8 +2576,7 @@
       "gameplay": "Jeu (Gameplay)",
       "social": "Social",
       "administrative": "Actions administratives"
-    },
-    "noTypesInCategory": "Aucun type de sanction configuré."
+    }
   },
   "evidence": {
     "uploadUnavailable": "Téléversement indisponible",
@@ -2430,7 +2587,7 @@
     "player": "Joueur",
     "uploadedBy": "Téléversé par",
     "dragAndDrop": "Glissez-déposez des fichiers ici, ou cliquez pour sélectionner",
-    "fileTypes": "Prend en charge les images, vidéos et autres types de fichiers jusqu'à 1 Go",
+    "maxFileSize": "Jusqu'à {{limit}} par fichier",
     "uploaded": "Téléversé",
     "savingEvidence": "Enregistrement des preuves...",
     "saveEvidence": "Enregistrer {{count}} fichier(s) de preuve",
@@ -2444,7 +2601,7 @@
     "confirmFailed": "Impossible de confirmer le téléversement",
     "submitFailed": "Impossible d'envoyer les preuves",
     "uploadFailed": "Échec du téléversement",
-    "filesTooLarge": "Fichier(s) dépassant la limite de 1 Go : {{names}}"
+    "filesTooLarge": "Fichier(s) dépassant la limite de {{limit}} : {{names}}"
   },
   "upload": {
     "downloadFile": "Télécharger le fichier",
@@ -2453,12 +2610,8 @@
     "uploading": "Téléversement...",
     "attachFiles": "Joindre des fichiers",
     "uploadFiles": "Téléverser des fichiers",
-    "uploadingFiles": "Téléversement des fichiers...",
-    "dragAndDrop": "Glissez-déposez des fichiers ici, ou cliquez pour sélectionner des fichiers",
-    "maxFiles": "Maximum {{count}} fichiers, jusqu'à {{size}} chacun",
     "attachmentRemoved": "Pièce jointe retirée",
     "attachmentRemovedDesc": "{{name}} a été retiré de cette session.",
-    "attachmentsNotAvailable": "Les pièces jointes ne sont pas disponibles. Le stockage média n'est pas configuré.",
     "attachments": "Pièces jointes",
     "storageUnavailable": "Le stockage média n'est pas disponible. Vérifiez les paramètres de stockage dans la configuration du serveur.",
     "removeAttachment": "Retirer la pièce jointe",
@@ -2491,7 +2644,6 @@
     "notFoundDesc": "Ce ticket n'existe pas ou vous n'y avez pas accès.",
     "verificationRequired": "Vérification requise",
     "verificationRequiredDesc": "Ce ticket nécessite une vérification par e-mail pour y accéder.",
-    "codeSentTo": "Un code de vérification a été envoyé à {{email}}.",
     "codeSent": "Code envoyé",
     "codeSentDesc": "Vérifiez votre boîte e-mail pour obtenir le code de vérification.",
     "codeFailed": "Impossible d'envoyer le code",
@@ -2517,7 +2669,6 @@
     "linkMinecraftAccount": "Lier votre compte Minecraft",
     "staffBadge": "Staff",
     "systemBadge": "Système",
-    "unverifiedBadge": "NON VÉRIFIÉ",
     "replyLabel": "Réponse",
     "sendReply": "Envoyer la réponse",
     "selectedFile": "Fichier sélectionné : {{name}} (téléversé lors de la soumission)",
@@ -2525,11 +2676,22 @@
     "submitting": "Soumission...",
     "noSubject": "Sans sujet",
     "defaultCategory": "Support",
-    "downloadFile": "Télécharger {{name}}",
-    "unverifiedExplanation": "Cette réponse a été envoyée depuis un navigateur ou un appareil différent de celui du créateur du ticket, ou les données du navigateur ont été effacées. Il peut s'agir de la même personne sur un autre appareil, ou d'une tentative d'usurpation de l'identité du créateur du ticket."
+    "downloadFile": "Télécharger {{name}}"
   },
   "appeals": {
+    "validation": {
+      "required": "{{label}} est obligatoire",
+      "tooShort_one": "{{label}} doit contenir au moins {{count}} caractère",
+      "tooShort_other": "{{label}} doit contenir au moins {{count}} caractères",
+      "mustBeChecked": "{{label}} doit être coché",
+      "selectAtLeastOne": "Sélectionnez au moins une option pour {{label}}",
+      "explanationTooShort_one": "Veuillez fournir une explication détaillée (au moins {{count}} caractère)",
+      "explanationTooShort_other": "Veuillez fournir une explication détaillée (au moins {{count}} caractères)",
+      "banIdTooShort_one": "L'ID du bannissement doit contenir au moins {{count}} caractère",
+      "banIdTooShort_other": "L'ID du bannissement doit contenir au moins {{count}} caractères"
+    },
     "punishmentNotStarted": "Cette sanction n'a pas encore commencé et ne peut pas faire l'objet d'un appel.",
+    "lookupFailed": "Impossible de charger les détails de l'appel. Réessayez.",
     "cannotAppeal": "Impossible de faire appel de cette sanction",
     "cannotAppealDesc": "Ce type de sanction n'est pas éligible aux appels. Contactez le support si vous pensez qu'il s'agit d'une erreur.",
     "cannotAppealInactive": "Impossible de faire appel d'une sanction inactive",
@@ -2559,14 +2721,11 @@
     "appealStatus": "Statut de l'appel",
     "appealIdLabel": "ID de l'appel",
     "submittedLabel": "Soumis",
-    "lastUpdateLabel": "Dernière mise à jour",
     "appealApproved": "Appel approuvé",
     "appealApprovedDesc": "Ta sanction a été levée ou réduite.",
     "repliesLocked": "Réponses verrouillées",
     "repliesLockedDesc": "Cet appel a été verrouillé par l'équipe et n'accepte plus de nouvelles réponses.",
     "appealConversation": "Conversation de l'appel",
-    "appealNotAvailable": "Appel non disponible",
-    "appealNotAvailableDesc": "Ce type de sanction ne peut pas faire l'objet d'un appel. Contactez le support si vous pensez qu'il s'agit d'une erreur.",
     "submitAppeal": "Soumettre un appel",
     "emailPlaceholder": "Votre e-mail pour les notifications",
     "emailDesc": "Nous vous informerons lorsque votre appel sera traité",
@@ -2695,12 +2854,8 @@
     "media": "Média",
     "viewFullSize": "Voir en taille réelle",
     "openInNewTab": "Ouvrir dans un nouvel onglet",
-    "bold": "Gras",
-    "italic": "Italique",
-    "link": "Lien",
     "enterContent": "Saisissez le contenu...",
     "editorLabel": "Éditeur de contenu Markdown",
-    "supportedNotice": "Le Markdown est pris en charge.",
     "helpExample": "**Texte en gras** et *texte en italique*\n\n`code en ligne` et blocs de code :\n```\nconsole.log(\"Hello World\");\n```\n\n> Ceci est une citation\n> Elle peut tenir sur plusieurs lignes\n\n- Les listes à puces\n- sont prises en charge\n- avec plusieurs éléments\n\n1. Les listes numérotées\n2. sont aussi prises en charge\n3. et numérotées automatiquement\n\nLes [liens](https://example.com) fonctionnent aussi.\n\n---\n\nLes lignes horizontales séparent le contenu.",
     "formattingHelp": "Aide au formatage"
   },
@@ -2724,7 +2879,7 @@
       "backup": "La base de données est d’abord sauvegardée. Si la nouvelle version ne démarre pas, modl revient à {{version}} et restaure la sauvegarde.",
       "backupDisabled": "Les sauvegardes avant mise à jour sont désactivées. Une mise à jour ratée peut nécessiter votre propre sauvegarde.",
       "pluginTitle": "Mettez à jour chaque serveur Minecraft",
-      "pluginWarning": "Les serveurs ci-dessous refusent les connexions tant que leur plugin modl n’est pas en {{line}}.x.",
+      "pluginWarning": "Les serveurs ci-dessous refusent les connexions tant que leur plugin modl n’est pas en {{versions}}.",
       "acknowledge": "Je mettrai à jour le plugin sur chaque serveur",
       "confirm": "Mettre à jour et redémarrer"
     },
@@ -2751,6 +2906,7 @@
       "notInstallable": "Cette mise à jour ne peut pas être installée depuis le panel. Suivez plutôt les instructions.",
       "acknowledgementRequired": "Confirmez que vous mettrez à jour le plugin sur chaque serveur.",
       "inProgress": "Une mise à jour est déjà en cours d’installation.",
+      "databaseMoving": "La base de données est en cours de déplacement. Mets à jour modl une fois le déplacement terminé.",
       "generic": "Un problème est survenu avec la mise à jour. Réessayez plus tard."
     }
   },
@@ -2835,6 +2991,7 @@
       "notes": "Notes",
       "submit": "Envoyer les étiquettes",
       "submitFailed": "Les étiquettes n'ont pas pu être envoyées.",
+      "alreadyLabeled": "Quelqu'un d'autre a déjà étiqueté ce replay",
       "range": "{{start}} à {{end}}",
       "discardTitle": "Abandonner vos étiquettes ?",
       "discardDescription": "Les étiquettes que vous n'avez pas envoyées seront perdues.",

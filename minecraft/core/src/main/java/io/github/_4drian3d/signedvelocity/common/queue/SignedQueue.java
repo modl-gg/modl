@@ -31,15 +31,51 @@ public final class SignedQueue implements AutoCloseable {
         this.shutdownExecutor = shutdownExecutor;
     }
 
+    public synchronized void open(final UUID uuid) {
+        if (!closed) {
+            signedResults.computeIfAbsent(uuid, ignored -> newData());
+        }
+    }
+
     public synchronized QueuedData dataFrom(final UUID uuid) {
         if (closed) {
             return QueuedData.closedData();
         }
-        return signedResults.computeIfAbsent(uuid, ignored -> new QueuedData(timeoutExecutor, timeoutMillis));
+        return signedResults.computeIfAbsent(uuid, ignored -> newData());
+    }
+
+    public boolean deliver(final UUID uuid, final SignedResult result) {
+        final QueuedData data = signedResults.get(uuid);
+        if (data == null) {
+            return false;
+        }
+        data.complete(result);
+        return true;
+    }
+
+    public void received(final UUID uuid, final String key) {
+        final QueuedData data = signedResults.get(uuid);
+        if (data != null) {
+            data.received(key);
+        }
+    }
+
+    public void withdrawLatestReceived(final UUID uuid) {
+        final QueuedData data = signedResults.get(uuid);
+        if (data != null) {
+            data.withdrawLatestReceived();
+        }
     }
 
     public void removeData(final UUID uuid) {
-        this.signedResults.remove(uuid);
+        final QueuedData removed = this.signedResults.remove(uuid);
+        if (removed != null) {
+            removed.close();
+        }
+    }
+
+    private QueuedData newData() {
+        return new QueuedData(timeoutExecutor, timeoutMillis);
     }
 
     @Override

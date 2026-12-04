@@ -1,14 +1,11 @@
 package dev.simplix.cirrus.velocity;
 
-import com.github.retrooper.packetevents.PacketEvents;
 import com.velocitypowered.api.proxy.ProxyServer;
-import dev.simplix.cirrus.Cirrus;
-import dev.simplix.cirrus.menu.MenuUpdateTask;
+import dev.simplix.cirrus.common.CirrusRegistration;
 import dev.simplix.cirrus.service.MenuBuildService;
 import dev.simplix.cirrus.velocity.listener.InventoryPacketListener;
 import dev.simplix.cirrus.velocity.listener.QuitListener;
 import dev.simplix.cirrus.velocity.menubuilder.VelocityMenuBuildService;
-import java.util.concurrent.TimeUnit;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
@@ -16,22 +13,27 @@ public class CirrusVelocity {
     private final Object plugin;
     private final ProxyServer proxyServer;
 
-    public void init() {
-        Cirrus.init();
+    public CirrusRegistration init() {
+        CirrusRegistration registration = new CirrusRegistration();
+        try {
+            register(registration);
+        } catch (RuntimeException | LinkageError failure) {
+            registration.close();
+            throw failure;
+        }
+        return registration;
+    }
 
+    private void register(CirrusRegistration registration) {
         VelocityMenuBuildService menuBuildService = new VelocityMenuBuildService();
+        registration.registerService(MenuBuildService.class, menuBuildService);
+        registration.onClose(menuBuildService::closeAllMenus);
 
-        proxyServer.getEventManager().register(plugin, new QuitListener(menuBuildService.getInventoryTracker()));
-        Cirrus.registerService(MenuBuildService.class, menuBuildService);
+        QuitListener quitListener = new QuitListener(menuBuildService);
+        proxyServer.getEventManager().register(plugin, quitListener);
+        registration.onClose(() -> proxyServer.getEventManager().unregisterListener(plugin, quitListener));
 
-        PacketEvents.getAPI().getEventManager().registerListener(
-            new InventoryPacketListener(menuBuildService.getInventoryTracker(), menuBuildService)
-        );
-
-        proxyServer
-            .getScheduler()
-            .buildTask(plugin, new MenuUpdateTask())
-            .repeat(50, TimeUnit.MILLISECONDS)
-            .schedule();
+        registration.registerPacketListener(
+            new InventoryPacketListener(menuBuildService.getInventoryTracker(), menuBuildService));
     }
 }

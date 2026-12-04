@@ -21,11 +21,12 @@ import gg.modl.backend.realtime.transport.RealtimeOutboundExecutor;
 import gg.modl.backend.realtime.transport.RealtimeSessionOperations;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.support.TestServers;
-import gg.modl.proto.modl.v1.PunishmentNotificationEvent;
+import gg.modl.proto.modl.v1.PunishmentPushEvent;
 import gg.modl.proto.modl.v1.RealtimeCloseCode;
 import gg.modl.proto.modl.v1.RealtimeEnvelope;
 import gg.modl.proto.modl.v1.Topic;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import java.time.Clock;
 import java.time.Duration;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CountDownLatch;
@@ -57,11 +58,11 @@ class RealtimeSlowConsumerTest {
     void aClientThatStopsReadingNeitherDelaysOtherConnectionsNorGrowsMemoryAndIsClosedAsASlowConsumer() throws Exception {
         RealtimeProperties properties = new RealtimeProperties();
         properties.setOutboxMaxMessages(OUTBOX_MESSAGES);
-        RealtimeConnectionRegistry registry = new RealtimeConnectionRegistry(properties);
+        RealtimeConnectionRegistry registry = new RealtimeConnectionRegistry(properties, Clock.systemUTC());
         RealtimeMetrics metrics = new RealtimeMetrics(new SimpleMeterRegistry());
-        RealtimeConnectionCleanup cleanup = new RealtimeConnectionCleanup(registry, new RealtimeMessageRateLimiter(properties), new PluginInboundBudget(), metrics, event -> { });
+        RealtimeConnectionCleanup cleanup = new RealtimeConnectionCleanup(registry, new RealtimeMessageRateLimiter(properties, Clock.systemUTC()), new PluginInboundBudget(Clock.systemUTC()), metrics, event -> { });
         RealtimeSessionOperations operations = new RealtimeSessionOperations(registry, cleanup, metrics, outbound);
-        InProcessRealtimeEventDispatcher dispatcher = new InProcessRealtimeEventDispatcher(registry, new RealtimeCodec(properties),
+        InProcessRealtimeEventDispatcher dispatcher = new InProcessRealtimeEventDispatcher(registry, new RealtimeCodec(properties, Clock.systemUTC()),
             metrics, operations, new RealtimeTopicPayloadValidator(), inlineDispatch(properties));
         WebSocketSession stopped = session("stopped-reading");
         doAnswer(call -> {
@@ -120,7 +121,7 @@ class RealtimeSlowConsumerTest {
     private static RealtimeEnvelope event(int index) {
         return RealtimeEnvelope.newBuilder()
             .setEventId("event-" + index)
-            .setPunishmentNotification(PunishmentNotificationEvent.getDefaultInstance())
+            .setPunishmentPush(PunishmentPushEvent.getDefaultInstance())
             .build();
     }
 
@@ -135,8 +136,9 @@ class RealtimeSlowConsumerTest {
     private static RealtimeDispatchExecutor inlineDispatch(RealtimeProperties properties) {
         return new RealtimeDispatchExecutor(properties, new SimpleMeterRegistry()) {
             @Override
-            public void execute(String serverId, Runnable task) {
+            public boolean tryExecute(String serverId, Runnable task) {
                 task.run();
+                return true;
             }
         };
     }

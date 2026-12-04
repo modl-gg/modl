@@ -14,10 +14,12 @@ import gg.modl.backend.database.backup.BackupTestData;
 import gg.modl.backend.database.backup.DatabaseRestore;
 import gg.modl.backend.database.backup.RestorableArchive;
 import gg.modl.backend.infrastructure.disk.DiskSpaceFloor;
+import gg.modl.backend.infrastructure.disk.FakeFileStore;
 import gg.modl.backend.support.sql.DialectTarget;
 import gg.modl.backend.support.sql.SqlContractTest;
 import gg.modl.backend.support.sql.SqlTestDatabase;
 import gg.modl.backend.support.sql.TestDialects;
+import java.io.IOException;
 import java.io.InputStream;
 import java.net.URL;
 import java.net.URLClassLoader;
@@ -39,6 +41,8 @@ class SharedDatabaseContractTest {
     private static final BackupDiskSpace UNLIMITED = new BackupDiskSpace(new DiskSpaceFloor(0, 0), Files::getFileStore);
     private static final ClassLoader THIS_JAR = SharedDatabaseContractTest.class.getClassLoader();
     private static final String LATER_TABLE = "modl_later_feature";
+    private static final String MERGED_FILE = "merged.db";
+    private static final long DISK_BYTES = 1L << 40;
     private static final String LATER_TABLE_DDL = "CREATE TABLE " + LATER_TABLE + " (id VARCHAR(36) NOT NULL PRIMARY KEY);\n";
 
     @TempDir
@@ -94,13 +98,14 @@ class SharedDatabaseContractTest {
             rejected.create("1");
             SqliteFileRows.addTicketTheSchemaRejects(rejected.path());
 
-            assertThatThrownBy(() -> restoreTarget.replaceWith(rejected, Set.of())).isInstanceOf(DatabaseToolException.class);
+            assertThatThrownBy(() -> restoreTarget.replaceWith(rejected, Set.of(), UNLIMITED)).isInstanceOf(DatabaseToolException.class);
         }
         assertThat(shared.otherPluginsRows()).isEqualTo(SharedDatabase.OTHER_ROWS);
         if (target.isSqlite()) {
             assertThat(contents(target)).isEqualTo(saved);
         } else {
             assertThat(shared.hasTable(ModlSchema.UNFINISHED_TABLE)).isTrue();
+            assertThat(shared.primaryKeyColumns(ModlSchema.RESTORE_TABLES)).containsExactly("table_name");
             assertThatThrownBy(() -> start(target)).hasStackTraceContaining(DatabaseMigration.UNFINISHED_RESTORE);
         }
 
@@ -133,6 +138,25 @@ class SharedDatabaseContractTest {
 
         assertThat(shared.otherPluginsRows()).isEqualTo(SharedDatabase.OTHER_ROWS);
         assertThat(contents(target)).isEqualTo(saved);
+    }
+
+    @SqlContractTest
+    void aMergeIntoAnotherProgramsSqliteFileChecksTheSpaceForItsConversionBeforeConverting(DialectTarget target) throws Exception {
+        Assumptions.assumeTrue(target.isSqlite());
+        use(target);
+        Path archive = emptyModlArchive();
+        Files.createDirectories(dataDirectory.database());
+        shared.addOtherPluginsTable();
+        BackupDiskSpace fullOnceMerged = new BackupDiskSpace(new DiskSpaceFloor(0, 0), path -> Files.exists(path.resolve(MERGED_FILE))
+            ? new FakeFileStore(DISK_BYTES, 0)
+            : new FakeFileStore(DISK_BYTES, DISK_BYTES));
+
+        assertThatThrownBy(() -> restore(archive, THIS_JAR, Set.of(), fullOnceMerged))
+            .isInstanceOf(IOException.class)
+            .hasMessageContaining("not enough free disk space");
+
+        assertThat(shared.otherPluginsRows()).isEqualTo(SharedDatabase.OTHER_ROWS);
+        assertThat(shared.hasTable(PUNISHMENTS.getName())).isFalse();
     }
 
     @SqlContractTest
@@ -392,8 +416,12 @@ class SharedDatabaseContractTest {
     }
 
     private void restore(Path archive, ClassLoader jar, Set<String> newerVersionTables) throws Exception {
+        restore(archive, jar, newerVersionTables, UNLIMITED);
+    }
+
+    private void restore(Path archive, ClassLoader jar, Set<String> newerVersionTables, BackupDiskSpace diskSpace) throws Exception {
         try (LockedDatabase locked = LockedDatabase.lock(database, dataDirectory, jar)) {
-            DatabaseRestore restore = new DatabaseRestore(locked.target(), UNLIMITED);
+            DatabaseRestore restore = new DatabaseRestore(locked.target(), diskSpace);
             try (RestorableArchive verified = restore.open(archive, newerVersionTables)) {
                 verified.restore();
             }

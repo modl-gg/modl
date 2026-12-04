@@ -31,6 +31,7 @@ const asyncComponents = [
   'VariableDeclarator[id.name=/^[A-Z]/] > ArrowFunctionExpression[async=true]',
   'VariableDeclarator[id.name=/^[A-Z]/] > FunctionExpression[async=true]',
 ].map((selector) => ({ selector, message: asyncComponentMessage }));
+const zodMessage = 'Import z from client/src/lib/zod, which runs zod jitless so it never probes eval, which the panel CSP refuses.';
 
 function asErrors(rules) {
   return Object.fromEntries(Object.entries(rules).map(([name, level]) => [name, level === 'off' ? 'off' : 'error']));
@@ -47,6 +48,16 @@ export default defineConfig(
     project: ['./tsconfig.json', './tsconfig.node.json'],
     restrictedSyntax: [...untranslatedText, ...asyncComponents],
   }),
+  {
+    files: typeScriptFiles,
+    ignores: ['client/src/lib/zod.ts'],
+    rules: {
+      'no-restricted-imports': ['error', {
+        paths: [{ name: 'zod', message: zodMessage }],
+        patterns: [{ group: ['zod/*'], message: zodMessage }],
+      }],
+    },
+  },
   {
     files: ['client/src/lib/copy-text.ts'],
     rules: {

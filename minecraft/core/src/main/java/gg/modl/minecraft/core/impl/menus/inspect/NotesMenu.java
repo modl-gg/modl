@@ -8,7 +8,6 @@ import dev.simplix.cirrus.item.CirrusItemType;
 import dev.simplix.cirrus.model.Click;
 import dev.simplix.cirrus.player.CirrusPlayerWrapper;
 import dev.simplix.cirrus.text.CirrusChatElement;
-import gg.modl.minecraft.api.Account;
 import gg.modl.minecraft.api.Note;
 import gg.modl.minecraft.api.http.ModlHttpClient;
 import gg.modl.minecraft.api.http.request.CreatePlayerNoteRequest;
@@ -16,6 +15,7 @@ import gg.modl.minecraft.core.Platform;
 import gg.modl.minecraft.core.impl.menus.base.PaginatedInspectListMenu;
 import gg.modl.minecraft.core.impl.menus.pagination.PaginatedDataSource.FetchResult;
 import gg.modl.minecraft.core.impl.menus.util.InspectContext;
+import gg.modl.minecraft.core.impl.menus.util.InspectTabItems.InspectTab;
 import gg.modl.minecraft.core.impl.menus.util.MenuItems;
 import gg.modl.minecraft.core.impl.menus.util.MenuSlots;
 import gg.modl.minecraft.core.impl.menus.util.ReportRenderUtil;
@@ -39,18 +39,12 @@ public class NotesMenu extends PaginatedInspectListMenu<Note> {
     private static final int PAGE_SIZE = 7;
 
     public NotesMenu(Platform platform, ModlHttpClient httpClient, UUID viewerUuid, String viewerName,
-                     Account targetAccount, @Nullable Consumer<CirrusPlayerWrapper> backAction) {
-        this(platform, httpClient, viewerUuid, viewerName, targetAccount, backAction, null);
-    }
+                     InspectContext target, @Nullable Consumer<CirrusPlayerWrapper> backAction) {
+        super(ReportRenderUtil.playerTitle("menus.titles.notes", target.account()), platform, httpClient, viewerUuid, viewerName, target, backAction, InspectTab.NOTES, PAGE_SIZE);
 
-    public NotesMenu(Platform platform, ModlHttpClient httpClient, UUID viewerUuid, String viewerName,
-                     Account targetAccount, @Nullable Consumer<CirrusPlayerWrapper> backAction, @Nullable InspectContext inspectContext) {
-        super(ReportRenderUtil.playerTitle("menus.titles.notes", targetAccount), platform, httpClient, viewerUuid, viewerName, targetAccount, backAction, inspectContext, PAGE_SIZE);
-
-        int totalCount = inspectContext != null ? inspectContext.noteCount() : targetAccount.getNotes().size();
         List<Note> initial = new ArrayList<>(targetAccount.getNotes());
         initial.sort(Comparator.comparing(Note::getDate, Comparator.nullsLast(Comparator.reverseOrder())));
-        dataSource.initialize(initial, totalCount);
+        dataSource.initialize(initial, target.noteCount());
     }
 
     @Override
@@ -68,7 +62,7 @@ public class NotesMenu extends PaginatedInspectListMenu<Note> {
 
     @Override
     protected void openLoadedPage(Click click, int nextPage) {
-        NotesMenu newMenu = new NotesMenu(platform, httpClient, viewerUuid, viewerName, targetAccount, backAction, inspectContext);
+        NotesMenu newMenu = new NotesMenu(platform, httpClient, viewerUuid, viewerName, target, backAction);
         newMenu.dataSource.initialize(dataSource.getAllLoadedItems(), dataSource.getTotalCount());
         newMenu.setInitialPage(nextPage);
         newMenu.display(click.player());
@@ -76,11 +70,12 @@ public class NotesMenu extends PaginatedInspectListMenu<Note> {
 
     @Override
     protected CompletableFuture<FetchResult<Note>> fetchPage(int page, int limit) {
-        return httpClient.getPlayerNotes(targetUuid, page, limit)
-                .thenApply(response -> response.getStatus() == 200
-                        ? new FetchResult<>(response.getNotes(), response.getTotalCount())
-                        : FetchResult.<Note>failed())
-                .exceptionally(e -> FetchResult.failed());
+        return httpClient.getPlayerNotes(targetUuid, page, limit).thenApply(response -> {
+            if (response.getStatus() != 200) {
+                throw new IllegalStateException("The notes page answered " + response.getStatus());
+            }
+            return new FetchResult<>(response.getNotes(), response.getTotalCount());
+        });
     }
 
     @Override
@@ -92,26 +87,14 @@ public class NotesMenu extends PaginatedInspectListMenu<Note> {
     protected CirrusItem mapItem(Note note) {
         LocaleManager locale = PluginServices.locale();
 
-        String formattedDate = MenuItems.formatDate(note.getDate());
-        String author = note.issuerNameOr("");
-        String content = NoteDisplay.text(locale, note);
-
         Map<String, String> vars = mapOf(
-                "date", formattedDate,
-                "author", author,
-                "content", content
+                "date", MenuItems.formatDate(note.getDate()),
+                "author", note.issuerNameOr("")
         );
+        Map<String, String> content = mapOf("content", NoteDisplay.renderedText(locale, note));
 
-        List<String> lore = new ArrayList<>();
-        for (String line : locale.getMessageList("menus.note_item.lore")) {
-            String processed = line;
-            for (Map.Entry<String, String> entry : vars.entrySet()) {
-                processed = processed.replace("{" + entry.getKey() + "}", entry.getValue());
-            }
-            lore.add(processed);
-        }
-
-        String title = locale.getMessage("menus.note_item.title", vars);
+        List<String> lore = locale.getMessageListWithRawValues("menus.note_item.lore", vars, content);
+        String title = locale.getMessageWithRawValues("menus.note_item.title", vars, content);
 
         return CirrusItem.of(
                 CirrusItemType.PAPER,
@@ -139,7 +122,6 @@ public class NotesMenu extends PaginatedInspectListMenu<Note> {
         super.registerActionHandlers();
 
         registerActionHandler("createNote", this::handleCreateNote);
-        registerActionHandler("openNotes", click -> {});
     }
 
     private void handleCreateNote(Click click) {
@@ -160,11 +142,8 @@ public class NotesMenu extends PaginatedInspectListMenu<Note> {
                             if (response.getStatus() != 200) {
                                 throw new IllegalStateException("The profile refresh answered " + response.getStatus());
                             }
-                            InspectContext newContext = new InspectContext(response.getProfile(),
-                                    inspectContext != null ? inspectContext.punishmentCount() : response.getPunishmentCount(),
-                                    response.getNoteCount());
                             new NotesMenu(platform, httpClient, viewerUuid, viewerName,
-                                response.getProfile(), backAction, newContext)
+                                InspectContext.of(response), backAction)
                                 .display(click.player());
                         });
                     }).exceptionally(e -> {

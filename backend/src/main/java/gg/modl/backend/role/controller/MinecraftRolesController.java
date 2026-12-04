@@ -4,6 +4,7 @@ import gg.modl.backend.infrastructure.rest.RESTMappingV1;
 import gg.modl.backend.infrastructure.rest.RequestUtil;
 import gg.modl.backend.role.data.Permission;
 import gg.modl.backend.role.dto.response.RoleResponse;
+import gg.modl.backend.role.service.MinecraftIssuer;
 import gg.modl.backend.role.service.PermissionService;
 import gg.modl.backend.role.service.RoleAuthorization;
 import gg.modl.backend.role.service.RoleService;
@@ -18,7 +19,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
+import org.jspecify.annotations.Nullable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -84,14 +85,7 @@ public class MinecraftRolesController {
         HttpServletRequest httpRequest
     ) {
         Server server = RequestUtil.getRequestServer(httpRequest);
-        RoleResponse role = roleService.getRoleById(server, id).orElse(null);
-
-        if (role == null) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of(
-                "status", 404,
-                "message", "Role not found"
-            ));
-        }
+        RoleResponse role = roleService.getRoleById(server, id).orElseThrow(RoleService::roleNotFound);
 
         return ResponseEntity.ok(Map.of(
             "status", 200,
@@ -106,14 +100,11 @@ public class MinecraftRolesController {
         HttpServletRequest httpRequest
     ) {
         Server server = RequestUtil.getRequestServer(httpRequest);
-        String actingStaffId = RequestUtil.getActingStaffId(httpRequest);
-        RoleAuthorization.PerformerAuthority performer = roleAuthorization.minecraftPerformer(server, actingStaffId);
+        RoleAuthorization.PerformerAuthority performer = roleAuthorization.minecraftIssuerPerformer(server,
+            MinecraftIssuer.of(request.issuerId(), request.console()));
 
         if (!roleService.updateRolePermissions(server, id, request.permissions(), performer)) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of(
-                "status", 404,
-                "message", "Role not found"
-            ));
+            throw RoleService.roleNotFound();
         }
 
         return ResponseEntity.ok(Map.of(
@@ -123,6 +114,8 @@ public class MinecraftRolesController {
     }
 
     public record UpdatePermissionsRequest(
-        @NotNull @Size(max = RequestValidationLimits.ROLE_PERMISSIONS_MAX_ENTRIES) List<@NotBlank @Size(max = RequestValidationLimits.ROLE_PERMISSION_MAX_LENGTH) String> permissions
+        @NotNull @Size(max = RequestValidationLimits.ROLE_PERMISSIONS_MAX_ENTRIES) List<@NotBlank @Size(max = RequestValidationLimits.ROLE_PERMISSION_MAX_LENGTH) String> permissions,
+        @Nullable @Size(max = RequestValidationLimits.PLAYER_ISSUER_ID_MAX_LENGTH) String issuerId,
+        @Nullable Boolean console
     ) {}
 }

@@ -2,17 +2,20 @@ package gg.modl.minecraft.core.impl.commands.staff;
 
 import gg.modl.minecraft.core.connection.PanelUrl;
 import dev.simplix.cirrus.player.CirrusPlayerWrapper;
-import gg.modl.minecraft.api.Account;
 import gg.modl.minecraft.api.Punishment;
+import gg.modl.minecraft.api.PunishmentIds;
+import gg.modl.minecraft.api.http.ModlHttpClient;
 import gg.modl.minecraft.api.http.request.AddPunishmentEvidenceRequest;
-import gg.modl.minecraft.api.http.response.PunishmentDetailResponse;
+import gg.modl.minecraft.api.http.response.PunishmentDetailResponse.PunishmentDetail;
 import gg.modl.minecraft.core.HttpClientHolder;
 import gg.modl.minecraft.core.Platform;
 import gg.modl.minecraft.core.cache.Cache;
 import gg.modl.minecraft.core.command.StaffOnly;
 import gg.modl.minecraft.core.impl.menus.inspect.ModifyPunishmentMenu;
+import gg.modl.minecraft.core.impl.menus.util.InspectContext;
 import gg.modl.minecraft.core.impl.menus.util.StaffViewer;
 import gg.modl.minecraft.core.locale.LocaleManager;
+import gg.modl.minecraft.core.punishment.PunishmentDetailLookup;
 import gg.modl.minecraft.core.staff.action.AuthorizedStaff;
 import gg.modl.minecraft.core.staff.action.StaffRequirements;
 import gg.modl.minecraft.core.util.ApiFailures;
@@ -23,6 +26,7 @@ import revxrsal.commands.annotation.Command;
 import revxrsal.commands.command.CommandActor;
 
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import static gg.modl.minecraft.core.util.Java8Collections.mapOf;
 
 @RequiredArgsConstructor
@@ -38,6 +42,11 @@ public class PunishmentActionCommand {
     public void punishmentAction(CommandActor actor, String action, String punishmentId) {
         if (CommandUtil.isConsole(actor)) {
             actor.reply(localeManager.getMessage("general.gui_requires_player"));
+            return;
+        }
+
+        if (!PunishmentIds.isWellFormed(punishmentId)) {
+            actor.reply(localeManager.getMessage("print.punishment_detail.not_found", mapOf("id", punishmentId)));
             return;
         }
 
@@ -57,52 +66,36 @@ public class PunishmentActionCommand {
     }
 
     private void openModifyMenu(CommandActor actor, String punishmentId) {
-        UUID senderUuid = actor.uniqueId();
+        ModlHttpClient httpClient = httpClientHolder.getClient();
 
-        httpClientHolder.getClient().getPunishmentDetail(punishmentId).thenAccept(response -> {
-            if (!response.isSuccess() || response.getPunishment() == null) {
+        PunishmentDetailLookup.find(httpClient, punishmentId).<Void>thenCompose(found -> {
+            if (!found.isPresent()) {
                 actor.reply(localeManager.getMessage("print.punishment_detail.not_found", mapOf("id", punishmentId)));
-                return;
+                return CompletableFuture.<Void>completedFuture(null);
             }
 
-            PunishmentDetailResponse.PunishmentDetail detail = response.getPunishment();
+            PunishmentDetail detail = found.get();
             UUID playerUuid = UUID.fromString(detail.getPlayerUuid());
-
-            httpClientHolder.getClient().getPlayerProfile(playerUuid).thenAccept(profileResponse -> {
+            return httpClient.getPlayerProfile(playerUuid).thenAccept(profileResponse -> {
                 if (profileResponse.getStatus() != 200) {
                     actor.reply(localeManager.getMessage("general.player_not_found"));
                     return;
                 }
-
-                Account account = profileResponse.getProfile();
-                Punishment punishment = null;
-                for (Punishment p : account.getPunishments())
-                    if (p.getId().equals(punishmentId)) {
-                        punishment = p;
-                        break;
-                    }
-
-                if (punishment == null) {
-                    actor.reply(localeManager.getMessage("print.punishment_detail.not_found", mapOf("id", punishmentId)));
-                    return;
-                }
-
-                String senderName = CommandUtil.resolveSenderName(senderUuid, cache, platform);
-
-                ModifyPunishmentMenu menu = new ModifyPunishmentMenu(
-                    platform, httpClientHolder.getClient(), senderUuid, senderName,
-                    account, punishment, null, null
-                );
-
-                CirrusPlayerWrapper player = platform.getPlayerWrapper(senderUuid);
-                if (player != null) menu.display(player);
-            }).exceptionally(throwable -> {
-                actor.reply(localeManager.getMessage("api_errors.panel_unavailable"));
-                return null;
+                displayModifyMenu(actor, InspectContext.of(profileResponse), detail.toPunishment());
             });
-        }).exceptionally(throwable -> {
-            actor.reply(localeManager.getMessage("api_errors.panel_unavailable"));
-            return null;
+        }).exceptionally(throwable ->
+                CommandUtil.handleException(actor, throwable, localeManager, PunishmentDetailLookup.LOAD_FAILED_KEY));
+    }
+
+    private void displayModifyMenu(CommandActor actor, InspectContext target, Punishment punishment) {
+        UUID senderUuid = actor.uniqueId();
+        String senderName = CommandUtil.resolveSenderName(senderUuid, cache, platform);
+        ModifyPunishmentMenu menu = new ModifyPunishmentMenu(
+            platform, httpClientHolder.getClient(), senderUuid, senderName, target, punishment, null, null
+        );
+        platform.runOnMainThread(() -> {
+            CirrusPlayerWrapper player = platform.getPlayerWrapper(senderUuid);
+            if (player != null) menu.display(player);
         });
     }
 

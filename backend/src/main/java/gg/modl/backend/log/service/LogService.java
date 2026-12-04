@@ -9,12 +9,10 @@ import gg.modl.backend.server.data.Server;
 import java.time.Clock;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 @Service
 @RequiredArgsConstructor
-@Slf4j
 public class LogService {
     private static final int MAX_LIMIT = 500;
     private static final String LEVEL_MODERATION = "moderation";
@@ -38,29 +36,20 @@ public class LogService {
     }
 
     public void recordModerationAction(Server server, AuditActor actor, String description) {
-        AuditLog entry = entry(description, LEVEL_MODERATION, actor);
-        unitOfWork.write(() -> auditLogRepository.insert(entry));
+        record(actor, description, LEVEL_MODERATION);
     }
 
     public void recordStaffAction(Server server, AuditActor actor, String description) {
-        AuditLog entry = entry(description, LEVEL_INFO, actor);
-        unitOfWork.write(() -> unitOfWork.afterCommit(() -> insertQuietly(entry)));
+        record(actor, description, LEVEL_INFO);
     }
 
-    private AuditLog entry(String description, String level, AuditActor actor) {
-        return AuditLog.builder()
+    private void record(AuditActor actor, String description, String level) {
+        AuditLog entry = AuditLog.builder()
             .description(StorableText.strip(description))
             .level(level)
             .source(StorableText.strip(actor.displayName()))
             .created(clock.instant())
             .build();
-    }
-
-    private void insertQuietly(AuditLog entry) {
-        try {
-            auditLogRepository.insert(entry);
-        } catch (RuntimeException e) {
-            log.error("Failed to record audit log entry [{}]", entry.getDescription(), e);
-        }
+        unitOfWork.write(() -> auditLogRepository.insert(entry));
     }
 }

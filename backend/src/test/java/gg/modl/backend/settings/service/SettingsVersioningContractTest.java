@@ -18,7 +18,11 @@ import gg.modl.backend.database.TransactionalUnitOfWork;
 import gg.modl.backend.instance.InstanceTestKit;
 import gg.modl.backend.instance.ParallelCalls;
 import gg.modl.backend.instance.ParallelCalls.Outcome;
+import gg.modl.backend.log.service.PanelActionAuditor;
 import gg.modl.backend.settings.data.AIModerationSettings;
+import gg.modl.backend.settings.data.DataRetentionSettings;
+import gg.modl.backend.settings.data.OffenderThresholdSettings;
+import gg.modl.backend.settings.data.SettingsType;
 import gg.modl.backend.settings.data.WebhookSettings;
 import gg.modl.backend.settings.data.WebhookSettingsChange;
 import gg.modl.backend.settings.repository.SettingsRepository;
@@ -37,6 +41,7 @@ import org.junit.jupiter.api.io.TempDir;
 class SettingsVersioningContractTest {
     private static final String TYPE = "example";
     private static final String COUNT = "count";
+    private static final String MALFORMED = "{\"chatLogDays\":\"garbage!!";
 
     @TempDir
     Path dataDirectory;
@@ -64,6 +69,30 @@ class SettingsVersioningContractTest {
             assertThatThrownBy(() -> kit.documents().updateExpecting(TYPE, 0, UnaryOperator.identity()))
                 .isInstanceOfSatisfying(StaleClientVersionException.class,
                     stale -> assertThat(stale.currentVersion()).isEqualTo(1));
+        }
+    }
+
+    @SqlContractTest
+    void aRevisionOfAnUnchangedDocumentTakesANewVersionSoTheOldOneIsStale(DialectTarget target) {
+        try (InstanceTestKit kit = InstanceTestKit.start(target, dataDirectory, new RetryInjection())) {
+            kit.documents().updateExpecting(TYPE, 0, current -> Map.of(COUNT, 1));
+
+            SettingsDocumentService.RawSettingsState revised = kit.documents().reviseExpecting(TYPE, 1, UnaryOperator.identity());
+
+            assertThat(revised.version()).isEqualTo(2);
+            assertThat(revised.data()).containsEntry(COUNT, 1);
+            assertThatThrownBy(() -> kit.documents().reviseExpecting(TYPE, 1, UnaryOperator.identity()))
+                .isInstanceOfSatisfying(StaleClientVersionException.class,
+                    stale -> assertThat(stale.currentVersion()).isEqualTo(2));
+            assertThat(kit.version(TYPE)).isEqualTo(2);
+        }
+    }
+
+    @SqlContractTest
+    void aRevisionOfAMissingDocumentCreatesItsFirstVersion(DialectTarget target) {
+        try (InstanceTestKit kit = InstanceTestKit.start(target, dataDirectory, new RetryInjection())) {
+            assertThat(kit.documents().reviseExpecting(TYPE, 0, UnaryOperator.identity()).version()).isEqualTo(1);
+            assertThat(kit.version(TYPE)).isEqualTo(1);
         }
     }
 
@@ -158,11 +187,11 @@ class SettingsVersioningContractTest {
             WebhookSettingsService service = new WebhookSettingsService(kit.documents(), mock(DiscordWebhookDelivery.class),
                 new WebhookDeliveryStatus());
             WebhookSettings loaded = service.getWebhookSettings(kit.server());
-            long version = service.updateWebhookSettings(kit.server(), 0, new WebhookSettingsChange(loaded, null)).version();
+            long version = service.updateWebhookSettings(kit.server(), 0, new WebhookSettingsChange(loaded, null), write -> { }).after().version();
 
             List<Outcome<VersionedSettings<WebhookSettings>>> outcomes = ParallelCalls.run(2, caller ->
                 service.updateWebhookSettings(kit.server(), version,
-                    new WebhookSettingsChange(WebhookSettings.builder().botName("bot-" + caller).build(), null)));
+                    new WebhookSettingsChange(WebhookSettings.builder().botName("bot-" + caller).build(), null), write -> { }).after());
 
             assertExactlyOneWon(outcomes);
             VersionedSettings<WebhookSettings> winner =
@@ -179,15 +208,15 @@ class SettingsVersioningContractTest {
                 new WebhookDeliveryStatus());
             String url = "https://discord.com/api/webhooks/1/secret-token";
             long version = service.updateWebhookSettings(kit.server(), 0,
-                new WebhookSettingsChange(WebhookSettings.builder().botName("bot").build(), url)).version();
+                new WebhookSettingsChange(WebhookSettings.builder().botName("bot").build(), url), write -> { }).after().version();
 
             version = service.updateWebhookSettings(kit.server(), version,
-                new WebhookSettingsChange(WebhookSettings.builder().botName("renamed").build(), null)).version();
+                new WebhookSettingsChange(WebhookSettings.builder().botName("renamed").build(), null), write -> { }).after().version();
             assertThat(service.getWebhookSettings(kit.server()).getDiscordWebhookUrl()).isEqualTo(url);
             assertThat(service.getWebhookSettings(kit.server()).getBotName()).isEqualTo("renamed");
 
             service.updateWebhookSettings(kit.server(), version,
-                new WebhookSettingsChange(WebhookSettings.builder().botName("renamed").build(), ""));
+                new WebhookSettingsChange(WebhookSettings.builder().botName("renamed").build(), ""), write -> { });
             assertThat(service.getWebhookSettings(kit.server()).getDiscordWebhookUrl()).isEmpty();
         }
     }
@@ -195,11 +224,13 @@ class SettingsVersioningContractTest {
     @SqlContractTest
     void anAiModerationSaveWithAnOldVersionIsRefused(DialectTarget target) {
         try (InstanceTestKit kit = InstanceTestKit.start(target, dataDirectory, new RetryInjection())) {
-            AIModerationSettingsService service = new AIModerationSettingsService(kit.documents(), mock(AiPunishmentEligibility.class));
+            AIModerationSettingsService service = new AIModerationSettingsService(kit.documents(), mock(AiPunishmentEligibility.class),
+                mock(PanelActionAuditor.class));
             AIModerationSettings enabled = AIModerationSettings.builder().enableAIReview(true).build();
-            service.updateAIModerationSettings(kit.server(), 0, enabled);
+            service.updateAIModerationSettings(kit.server(), "owner@example.com", 0, enabled);
 
-            assertThatThrownBy(() -> service.updateAIModerationSettings(kit.server(), 0, AIModerationSettings.builder().build()))
+            assertThatThrownBy(() -> service.updateAIModerationSettings(kit.server(), "owner@example.com", 0,
+                AIModerationSettings.builder().build()))
                 .isInstanceOf(StaleClientVersionException.class);
 
             assertThat(service.getAIModerationSettings(kit.server()).isEnableAIReview()).isTrue();
@@ -219,6 +250,132 @@ class SettingsVersioningContractTest {
         }
     }
 
+    @SqlContractTest
+    void anUnreadableCachedDocumentIsShownAsDefaultsAndNeverOverwritten(DialectTarget target) {
+        try (InstanceTestKit kit = InstanceTestKit.start(target, dataDirectory, new RetryInjection())) {
+            String type = SettingsType.PUBLIC_THEME.id();
+            Map<String, Object> unreadable = Map.of(COUNT, Map.of("nested", "object"));
+            kit.store(type, unreadable);
+            long version = kit.version(type);
+            CachedSettingsDocument<Counter> document = new CachedSettingsDocument<>(SettingsType.PUBLIC_THEME,
+                SettingsCodec.of(Counter.class, Counter::new), kit.documents(), kit.unitOfWork());
+
+            assertThat(document.current().getCount()).isZero();
+            assertThatThrownBy(() -> document.update(counter -> counter))
+                .isInstanceOfSatisfying(UnreadableSettingsException.class,
+                    refused -> assertThat(refused.getMachineCode()).isEqualTo(UnreadableSettingsException.CODE));
+
+            assertThat(kit.stored(type)).isEqualTo(unreadable);
+            assertThat(kit.version(type)).isEqualTo(version);
+        }
+    }
+
+    @SqlContractTest
+    void anUnreadableVersionedDocumentRefusesAPatchAndKeepsItsData(DialectTarget target) {
+        try (InstanceTestKit kit = InstanceTestKit.start(target, dataDirectory, new RetryInjection())) {
+            String type = SettingsType.STATUS_THRESHOLDS.id();
+            Map<String, Object> unreadable = Map.of("social", Map.of("medium", Map.of("nested", "object")));
+            kit.store(type, unreadable);
+            long version = kit.version(type);
+            OffenderThresholdSettingsService service = new OffenderThresholdSettingsService(kit.documents(), kit.unitOfWork(),
+                kit.clock());
+
+            assertThatThrownBy(() -> service.replaceThresholdSettings(kit.server(), version, OffenderThresholdSettings.defaults()))
+                .isInstanceOf(UnreadableSettingsException.class);
+
+            assertThat(kit.stored(type)).isEqualTo(unreadable);
+            assertThat(kit.version(type)).isEqualTo(version);
+        }
+    }
+
+    @SqlContractTest
+    void anUnreadableVersionedDocumentRefusesAFullReplacementAndKeepsItsData(DialectTarget target) {
+        try (InstanceTestKit kit = InstanceTestKit.start(target, dataDirectory, new RetryInjection())) {
+            String type = SettingsType.AI_MODERATION.id();
+            Map<String, Object> unreadable = Map.of("enableAIReview", Map.of("nested", "object"));
+            kit.store(type, unreadable);
+            long version = kit.version(type);
+            AIModerationSettingsService service = new AIModerationSettingsService(kit.documents(), mock(AiPunishmentEligibility.class),
+                mock(PanelActionAuditor.class));
+
+            assertThatThrownBy(() -> service.updateAIModerationSettings(kit.server(), "owner@example.com", version,
+                AIModerationSettings.builder().build()))
+                .isInstanceOf(UnreadableSettingsException.class);
+
+            assertThat(kit.stored(type)).isEqualTo(unreadable);
+            assertThat(kit.version(type)).isEqualTo(version);
+        }
+    }
+
+    @SqlContractTest
+    void aVersionedDocumentThatIsNotValidJsonShowsDefaultsAndRefusesAPatch(DialectTarget target) {
+        try (InstanceTestKit kit = InstanceTestKit.start(target, dataDirectory, new RetryInjection())) {
+            String type = SettingsType.DATA_RETENTION.id();
+            kit.storeText(type, MALFORMED);
+            long version = kit.version(type);
+            DataRetentionSettingsService service = new DataRetentionSettingsService(kit.documents(), mock(PanelActionAuditor.class));
+
+            VersionedSettings<DataRetentionSettings> shown = service.getDataRetentionSettingsState(kit.server());
+
+            assertThat(shown.data()).isEqualTo(DataRetentionSettings.defaults());
+            assertThat(shown.version()).isEqualTo(version);
+            assertThatThrownBy(() -> service.patchDataRetentionSettings(kit.server(), "owner@example.com", version, 33, null))
+                .isInstanceOfSatisfying(UnreadableSettingsException.class,
+                    refused -> assertThat(refused.getMachineCode()).isEqualTo(UnreadableSettingsException.CODE));
+            assertThat(kit.storedText(type)).isEqualTo(MALFORMED);
+            assertThat(kit.version(type)).isEqualTo(version);
+        }
+    }
+
+    @SqlContractTest
+    void aCachedDocumentThatIsNotValidJsonShowsDefaultsAndIsNeverOverwritten(DialectTarget target) {
+        try (InstanceTestKit kit = InstanceTestKit.start(target, dataDirectory, new RetryInjection())) {
+            String type = SettingsType.PUBLIC_THEME.id();
+            kit.storeText(type, MALFORMED);
+            long version = kit.version(type);
+            CachedSettingsDocument<Counter> document = new CachedSettingsDocument<>(SettingsType.PUBLIC_THEME,
+                SettingsCodec.of(Counter.class, Counter::new), kit.documents(), kit.unitOfWork());
+
+            assertThat(document.current().getCount()).isZero();
+            assertThatThrownBy(() -> document.update(counter -> counter)).isInstanceOf(UnreadableSettingsException.class);
+            assertThat(kit.storedText(type)).isEqualTo(MALFORMED);
+            assertThat(kit.version(type)).isEqualTo(version);
+        }
+    }
+
+    @SqlContractTest
+    void aStoredJsonNullOrNonObjectIsUnreadable(DialectTarget target) {
+        try (InstanceTestKit kit = InstanceTestKit.start(target, dataDirectory, new RetryInjection())) {
+            for (String text : List.of("null", "[1,2]", "\"text\"")) {
+                kit.storeText(TYPE, text);
+
+                SettingsDocumentService.RawSettingsState read = kit.documents().getRawState(TYPE);
+
+                assertThat(read.readable()).isFalse();
+                assertThat(read.exists()).isTrue();
+                assertThat(read.data()).isEmpty();
+                assertThatThrownBy(() -> kit.documents().updateLatest(TYPE, UnaryOperator.identity()))
+                    .isInstanceOf(UnreadableSettingsException.class);
+                assertThat(kit.storedText(TYPE)).isEqualTo(text);
+            }
+        }
+    }
+
+    @SqlContractTest
+    void aWriteFromAnUnreadableReadReplacesTheDocument(DialectTarget target) {
+        try (InstanceTestKit kit = InstanceTestKit.start(target, dataDirectory, new RetryInjection())) {
+            kit.storeText(TYPE, MALFORMED);
+            long version = kit.version(TYPE);
+
+            SettingsDocumentService.RawSettingsState written = kit.write(() ->
+                kit.documents().updateFrom(TYPE, kit.documents().getRawState(TYPE), current -> Map.of(COUNT, 1)));
+
+            assertThat(written.readable()).isTrue();
+            assertThat(written.version()).isEqualTo(version + 1);
+            assertThat(kit.stored(TYPE)).isEqualTo(Map.of(COUNT, 1));
+        }
+    }
+
     private static void assertExactlyOneWon(List<? extends Outcome<?>> outcomes) {
         assertThat(outcomes.stream().filter(Outcome::succeeded).count()).isEqualTo(1);
         assertThat(outcomes.stream().filter(outcome -> !outcome.succeeded()).findFirst().orElseThrow().failure())
@@ -232,5 +389,17 @@ class SettingsVersioningContractTest {
 
     private static SettingsDocumentService documents(InstanceTestKit kit, SettingsRepository repository) {
         return new SettingsDocumentService(repository, kit.unitOfWork(), kit.database().jsonColumns());
+    }
+
+    static final class Counter {
+        private int count;
+
+        public int getCount() {
+            return count;
+        }
+
+        public void setCount(int count) {
+            this.count = count;
+        }
     }
 }

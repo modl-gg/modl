@@ -11,7 +11,13 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import type { HomepageCardActionType } from '@/hooks/data/homepage';
-import { MAX_HOMEPAGE_CARDS, type HomepageCardDraft } from '@/hooks/data/homepage-settings';
+import {
+  MAX_HOMEPAGE_CARD_DESCRIPTION_LENGTH,
+  MAX_HOMEPAGE_CARD_TITLE_LENGTH,
+  MAX_HOMEPAGE_CARD_URL_LENGTH,
+  MAX_HOMEPAGE_CARDS,
+  type HomepageCardDraft,
+} from '@/hooks/data/homepage-settings';
 import { useKnowledgebaseCategories } from '@/hooks/data/knowledgebase';
 import { useConfirmation } from '@/hooks/use-confirmation';
 import { useFlipList } from '@/hooks/use-flip';
@@ -27,8 +33,6 @@ export interface EditableHomepageCard extends HomepageCardDraft {
 
 const ITEM_TYPE_HOMEPAGE_CARD = 'homepage-card';
 const NEW_CARD_PREFIX = 'new-';
-const MAX_TITLE_LENGTH = 128;
-const MAX_DESCRIPTION_LENGTH = 500;
 
 const EMPTY_CARD: HomepageCardDraft = {
   id: '',
@@ -62,8 +66,10 @@ export function savedHomepageCards(cards: readonly EditableHomepageCard[]): Home
 
 export function isHomepageCardValid(card: HomepageCardDraft): boolean {
   const title = card.title.trim();
-  if (title === '' || title.length > MAX_TITLE_LENGTH || card.description.length > MAX_DESCRIPTION_LENGTH) return false;
-  if (card.actionType === 'url') return safeExternalHref(card.actionUrl) !== undefined;
+  if (title === '' || title.length > MAX_HOMEPAGE_CARD_TITLE_LENGTH || card.description.length > MAX_HOMEPAGE_CARD_DESCRIPTION_LENGTH) return false;
+  if (card.actionType === 'url') {
+    return card.actionUrl.trim().length <= MAX_HOMEPAGE_CARD_URL_LENGTH && safeExternalHref(card.actionUrl) !== undefined;
+  }
   return card.categoryId !== '';
 }
 
@@ -159,7 +165,7 @@ function HomepageCardDialog({ editing, onClose, onSubmit }: HomepageCardDialogPr
                 id={`${fieldId}-title`}
                 placeholder={t('settings.homepage.cardTitlePlaceholder')}
                 value={form.title}
-                maxLength={MAX_TITLE_LENGTH}
+                maxLength={MAX_HOMEPAGE_CARD_TITLE_LENGTH}
                 onChange={(event) => { setForm({ ...form, title: event.target.value }); }}
               />
             </div>
@@ -189,7 +195,7 @@ function HomepageCardDialog({ editing, onClose, onSubmit }: HomepageCardDialogPr
               id={`${fieldId}-description`}
               placeholder={t('settings.homepage.cardDescriptionPlaceholder')}
               value={form.description}
-              maxLength={MAX_DESCRIPTION_LENGTH}
+              maxLength={MAX_HOMEPAGE_CARD_DESCRIPTION_LENGTH}
               onChange={(event) => { setForm({ ...form, description: event.target.value }); }}
             />
           </div>
@@ -219,6 +225,7 @@ function HomepageCardDialog({ editing, onClose, onSubmit }: HomepageCardDialogPr
                 id={`${fieldId}-actionUrl`}
                 placeholder={t('settings.homepage.urlPlaceholder')}
                 value={form.actionUrl}
+                maxLength={MAX_HOMEPAGE_CARD_URL_LENGTH}
                 onChange={(event) => { setForm({ ...form, actionUrl: event.target.value }); }}
               />
             </div>

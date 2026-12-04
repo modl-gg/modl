@@ -227,14 +227,8 @@ public class HostedImportService implements SetupBlocker, ConcurrentImport {
         return new ReviewedArchive(job, index, plan, issues);
     }
 
-    public List<StaffPlan.Candidate> staffPage(Server server, int offset) {
-        List<StaffPlan.Candidate> candidates = reviewed(server).plan().staff().candidates();
-        int from = Math.clamp(offset, 0, candidates.size());
-        return candidates.subList(from, Math.min(candidates.size(), from + STAFF_PAGE));
-    }
-
-    public static int staffPageSize() {
-        return STAFF_PAGE;
+    public StaffPage staffPage(Server server, int offset) {
+        return StaffPage.of(reviewed(server).plan().staff().candidates(), offset, STAFF_PAGE);
     }
 
     private List<RetentionPlan> retentionPlans(Server server, ReviewedArchive reviewed) {

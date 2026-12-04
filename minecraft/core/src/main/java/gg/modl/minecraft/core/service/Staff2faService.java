@@ -39,7 +39,7 @@ public class Staff2faService {
 
     public boolean verifyConnection(UUID uuid, @Nullable String approvedIp, @Nullable String connectionIp) {
         CachedProfile profile = registry.getProfile(uuid);
-        if (profile == null || profile.getAuthState() != AuthState.PENDING) return false;
+        if (profile == null || profile.getAuthState() == AuthState.AUTHENTICATED) return false;
         if (approvedIp == null || approvedIp.isEmpty() || connectionIp == null) return false;
         if (!withoutZone(approvedIp).equals(withoutZone(connectionIp))) return false;
         profile.setAuthState(AuthState.AUTHENTICATED);
@@ -60,12 +60,8 @@ public class Staff2faService {
         return true;
     }
 
-    public @Nullable AuthState getAuthState(UUID uuid) {
-        CachedProfile profile = registry.getProfile(uuid);
-        return profile != null ? profile.getAuthState() : null;
-    }
-
     public boolean isAwaitingVerification(UUID uuid) {
-        return getAuthState(uuid) == AuthState.PENDING;
+        CachedProfile profile = registry.getProfile(uuid);
+        return profile != null && profile.getAuthState() != AuthState.AUTHENTICATED;
     }
 }

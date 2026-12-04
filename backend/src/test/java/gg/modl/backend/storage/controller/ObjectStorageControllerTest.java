@@ -5,12 +5,20 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import gg.modl.backend.storage.ObjectStorage;
+import gg.modl.backend.storage.ServedObject;
+import gg.modl.backend.storage.StorageType;
+import gg.modl.backend.storage.StorageUnreachableException;
+import gg.modl.backend.storage.StoredObjectRoute;
 import gg.modl.backend.storage.UploadTarget;
+import gg.modl.backend.storage.backend.SwitchableObjectStorage;
+import gg.modl.backend.storage.backend.SwitchableStorageFixtures;
 import gg.modl.backend.storage.local.LocalObjectStorage;
 import gg.modl.backend.storage.local.UploadSigner;
 import gg.modl.backend.storage.repository.StorageReservationRepository;
@@ -26,6 +34,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import software.amazon.awssdk.core.exception.SdkClientException;
 
 class ObjectStorageControllerTest {
     private static final String IMAGE_KEY = "modl_instance/evidence/PUN-1/abc-shot.png";
@@ -33,6 +42,8 @@ class ObjectStorageControllerTest {
 
     @TempDir
     Path root;
+    @TempDir
+    Path movedRoot;
 
     private LocalObjectStorage storage;
     private StorageReservationRepository reservationRepository;
@@ -42,8 +53,56 @@ class ObjectStorageControllerTest {
     void setUp() {
         storage = new LocalObjectStorage(root, new UploadSigner(() -> "signing-key"), Clock.systemUTC());
         reservationRepository = mock(StorageReservationRepository.class);
+        mockMvc = mockMvc(SwitchableStorageFixtures.stable(StorageType.LOCAL, storage));
+    }
+
+    @Test
+    void anOldCopyIsNotServedAfterAMove() throws Exception {
+        storage.write(TEXT_KEY, new ByteArrayInputStream("hi".getBytes(StandardCharsets.UTF_8)), 2, "text/plain");
+        LocalObjectStorage moved = new LocalObjectStorage(movedRoot, new UploadSigner(() -> "signing-key"), Clock.systemUTC());
+
+        mockMvc(SwitchableStorageFixtures.movedTo(StorageType.LOCAL, moved, storage))
+            .perform(get(StoredObjectRoute.of(TEXT_KEY)))
+            .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void anObjectInABucketIsRedirectedThereAfterAMove() throws Exception {
+        storage.write(IMAGE_KEY, new ByteArrayInputStream("png".getBytes(StandardCharsets.UTF_8)), 3, "image/png");
+        ObjectStorage bucket = mock(ObjectStorage.class);
+        when(bucket.serve(IMAGE_KEY)).thenReturn(new ServedObject.Redirect("https://cdn.example.com/modl/" + IMAGE_KEY));
+
+        mockMvc(SwitchableStorageFixtures.movedTo(StorageType.S3, bucket, storage))
+            .perform(get(StoredObjectRoute.of(IMAGE_KEY)))
+            .andExpect(status().isFound())
+            .andExpect(header().string("Location", "https://cdn.example.com/modl/" + IMAGE_KEY))
+            .andExpect(header().string("Cache-Control", "private"));
+    }
+
+    @Test
+    void aFileStillInLocalStorageIsServedWhileTheBucketItMovesToDoesNotAnswer() throws Exception {
+        storage.write(IMAGE_KEY, new ByteArrayInputStream("png".getBytes(StandardCharsets.UTF_8)), 3, "image/png");
+        ObjectStorage bucket = mock(ObjectStorage.class);
+        when(bucket.stat(any())).thenThrow(new StorageUnreachableException("The S3 endpoint could not be reached: Connect timed out",
+            SdkClientException.create("Connect timed out")));
+
+        mockMvc(SwitchableStorageFixtures.moving(StorageType.LOCAL, storage, StorageType.S3, bucket))
+            .perform(get(StoredObjectRoute.of(IMAGE_KEY)))
+            .andExpect(status().isOk())
+            .andExpect(header().string("Content-Type", "image/png"));
+    }
+
+    @Test
+    void aReplayIsNeverServed() throws Exception {
+        String replay = "modl_instance/replays/r1.modlreplay";
+        storage.write(replay, new ByteArrayInputStream(new byte[] {1}), 1, "application/octet-stream");
+
+        mockMvc.perform(get(StoredObjectRoute.of(replay))).andExpect(status().isNotFound());
+    }
+
+    private MockMvc mockMvc(SwitchableObjectStorage routed) {
         SignedUploadReceiver receiver = new SignedUploadReceiver(storage, reservationRepository);
-        mockMvc = MockMvcBuilders.standaloneSetup(new ObjectStorageController(storage, receiver)).build();
+        return MockMvcBuilders.standaloneSetup(new ObjectStorageController(routed, receiver)).build();
     }
 
     @Test

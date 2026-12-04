@@ -77,8 +77,7 @@ class PlayerFacingReasonMessagesTest {
         TempConfigs.write(overrides,
                 "punishment_types:",
                 template(0), template(1), template(2), template(4), template(6), template(10), template(18));
-        LocaleManager locale = new LocaleManager();
-        locale.loadFromFile(overrides);
+        LocaleManager locale = new LocaleManager("en_US", overrides);
         locale.setConfigValues(Collections.singletonMap("default_reason", DEFAULT_REASON));
         messages = new PunishmentMessageService(locale,
                 PanelUrl.of("https://panel.example.com"));

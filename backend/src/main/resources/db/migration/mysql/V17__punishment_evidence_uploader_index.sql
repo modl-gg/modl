@@ -1,0 +1,1 @@
+CREATE INDEX modl_idx_punishment_evidence_uploader ON modl_punishment_evidence (uploaded_by_id, uploaded_at);

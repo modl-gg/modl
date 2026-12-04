@@ -62,8 +62,7 @@ class PanelMailSettingsControllerTest {
         when(mailSettingsService.sendTest(eq(Optional.empty()), eq(Optional.empty()), eq("owner@example.com")))
             .thenReturn(new MailTestResult(MailDeliveryOutcome.CONNECT_FAILED, "Connection refused", "owner@example.com"));
         MockHttpServletRequest request = new MockHttpServletRequest("POST", "/v1/panel/settings/mail/test");
-        AuthSessionData session = new AuthSessionData();
-        session.setEmail("owner@example.com");
+        AuthSessionData session = AuthSessionData.builder().email("owner@example.com").build();
         request.setAttribute(RequestAttribute.SESSION, session);
 
         assertThat(controller.sendTest(TestMailRequest.getDefaultInstance(), request).getOutcome())

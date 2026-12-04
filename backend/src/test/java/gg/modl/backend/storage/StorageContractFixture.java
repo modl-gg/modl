@@ -50,7 +50,8 @@ public final class StorageContractFixture implements AutoCloseable {
         this.reservations = new JooqStorageReservationRepository(database.dsl(), database.unitOfWork());
         this.total = new ConfirmedStorageTotal(files);
         this.metadata = new StorageMetadataService(files, reservations, total, database.unitOfWork(), database.clock(), UNATTACHED_TTL);
-        this.deletion = new StorageDeletionService(files, reservations, objectStorage, total, database.unitOfWork(), List.of(listener));
+        this.deletion = new StorageDeletionService(files, reservations, objectStorage, total, database.unitOfWork(), database.clock(),
+            List.of(listener));
         when(objectStorage.deleteAll(anyCollection())).thenReturn(Set.of());
         when(objectStorage.delete(any())).thenReturn(true);
         when(objectStorage.hasCapacityFor(anyLong())).thenReturn(true);

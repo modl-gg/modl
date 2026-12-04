@@ -112,8 +112,6 @@
     "sending": "发送中...",
     "sendCode": "发送验证码",
     "change": "更改",
-    "passkeyTab": "通行密钥",
-    "emailCodeTab": "邮箱验证码",
     "verificationCode": "验证码",
     "verificationCodePlaceholder": "000000",
     "verificationCodeDesc": "请输入发送到您邮箱的 6 位数验证码。",
@@ -285,7 +283,8 @@
       "articleDeleteFailed": "无法删除文章。",
       "editCategory": "编辑分类",
       "hiddenArticle": "已隐藏",
-      "noCategories": "暂无分类。"
+      "noCategories": "暂无分类。",
+      "loadFailed": "无法加载知识库分类。"
     },
     "passkey": {
       "passkeys": "通行密钥 (Passkeys)",
@@ -297,6 +296,7 @@
       "registerFailed": "无法注册通行密钥。",
       "renameFailed": "无法重命名通行密钥。",
       "removeFailed": "无法移除通行密钥。",
+      "limitReached": "通行密钥已达上限。请先删除一个。",
       "never": "从未",
       "addedDate": "添加于 {{date}}",
       "lastUsed": "上次使用于 {{date}}",
@@ -336,10 +336,99 @@
         "admin": "管理",
         "staff": "员工"
       },
-      "saveRoleFailed": "无法保存角色。",
+      "permissionName": {
+        "adminSettingsView": "查看设置",
+        "adminSettingsViewPunishments": "查看惩罚配置",
+        "adminSettingsViewContent": "查看内容",
+        "adminSettingsViewStorage": "查看存储",
+        "adminSettingsModify": "修改设置",
+        "adminSettingsModifyPunishments": "修改惩罚配置",
+        "adminSettingsModifyContent": "修改内容",
+        "adminSettingsModifyStorage": "修改存储",
+        "adminStaffManage": "管理员工",
+        "adminStaffManageMembers": "管理成员",
+        "adminStaffManageRoles": "管理角色",
+        "adminAuditView": "查看审计",
+        "adminAuditViewDashboard": "查看仪表盘",
+        "adminAuditViewAnalytics": "查看分析",
+        "adminAuditViewLogs": "查看日志",
+        "punishmentView": "查看惩罚",
+        "punishmentModify": "修改惩罚",
+        "punishmentModifyPardon": "撤销惩罚",
+        "punishmentModifyDuration": "修改时长",
+        "punishmentModifyNote": "添加备注",
+        "punishmentModifyEvidence": "管理证据",
+        "punishmentModifyOptions": "切换选项",
+        "punishmentModifyTickets": "管理关联工单",
+        "playerNote": "添加玩家备注",
+        "playerWarn": "警告玩家",
+        "replayShare": "分享回放",
+        "appealModify": "修改申诉",
+        "staffChatToggle": "开关聊天",
+        "staffChatClear": "清空聊天",
+        "staffChatSlow": "聊天慢速模式",
+        "staffModactions": "管理操作",
+        "staffIntercept": "监听聊天",
+        "staffChatlogs": "聊天记录",
+        "staffCommandlogs": "命令记录",
+        "ticketViewAll": "查看所有工单",
+        "ticketViewAllNotes": "查看员工备注",
+        "ticketReplyAll": "回复所有工单",
+        "ticketReplyAllNotes": "添加员工备注",
+        "ticketCloseAll": "关闭和重新打开所有工单",
+        "ticketManage": "管理工单",
+        "ticketManageTags": "管理标签",
+        "ticketManageHide": "隐藏工单"
+      },
+      "permissionDescription": {
+        "adminSettingsView": "查看所有系统设置 (包含所有子权限)",
+        "adminSettingsViewPunishments": "查看惩罚类型配置",
+        "adminSettingsViewContent": "查看主页卡片、知识库和媒体",
+        "adminSettingsViewStorage": "查看存储配置",
+        "adminSettingsModify": "完全控制系统设置 (包含所有子权限)",
+        "adminSettingsModifyPunishments": "创建、编辑和删除惩罚类型",
+        "adminSettingsModifyContent": "编辑主页卡片、知识库和媒体",
+        "adminSettingsModifyStorage": "配置存储后端和限制",
+        "adminStaffManage": "完整的员工管理 (包含所有子权限)",
+        "adminStaffManageMembers": "邀请、移除和重新分配员工",
+        "adminStaffManageRoles": "创建、编辑和删除角色与权限",
+        "adminAuditView": "完整的审计访问 (包含所有子权限)",
+        "adminAuditViewDashboard": "查看仪表盘统计",
+        "adminAuditViewAnalytics": "查看玩家和工单分析",
+        "adminAuditViewLogs": "查看员工操作的审计记录",
+        "punishmentView": "查看玩家资料、惩罚和关联账号",
+        "punishmentModify": "完全控制现有惩罚 (包含所有子权限)",
+        "punishmentModifyPardon": "撤销惩罚并清除相关积分",
+        "punishmentModifyDuration": "修改惩罚时长",
+        "punishmentModifyNote": "为惩罚添加员工备注",
+        "punishmentModifyEvidence": "为惩罚添加和查看证据",
+        "punishmentModifyOptions": "切换小号封禁和数据清除选项",
+        "punishmentModifyTickets": "为惩罚关联和解除关联工单",
+        "playerNote": "为玩家资料添加员工备注",
+        "playerWarn": "使用 /warn 警告玩家",
+        "replayShare": "创建和撤销回放的公开链接",
+        "appealModify": "回复和更新申诉",
+        "staffChatToggle": "开启或关闭服务器聊天",
+        "staffChatClear": "清空服务器聊天",
+        "staffChatSlow": "为服务器聊天设置慢速模式",
+        "staffModactions": "员工模式、隐身、冻结和追踪玩家",
+        "staffIntercept": "监听并查看整个网络的聊天",
+        "staffChatlogs": "查看玩家聊天历史",
+        "staffCommandlogs": "查看玩家命令历史",
+        "ticketViewAll": "查看所有工单，不含内部员工备注",
+        "ticketViewAllNotes": "查看工单上的内部员工备注 (单独授予)",
+        "ticketReplyAll": "回复所有类型的工单，不添加内部员工备注",
+        "ticketReplyAllNotes": "为工单添加内部员工备注 (单独授予)",
+        "ticketCloseAll": "关闭和重新打开所有类型的工单 (包含所有子权限)",
+        "ticketManage": "高级工单管理 (包含所有子权限)",
+        "ticketManageTags": "为工单添加和移除标签",
+        "ticketManageHide": "在公开视图中隐藏工单"
+      },
+      "saveRoleFailed":"无法保存角色。",
       "deleteRoleFailed": "无法删除角色。",
       "deleteRoleTitle": "删除角色",
-      "deleteRoleConfirm": "您确定要删除“{{name}}”吗？拥有此角色的工作人员将需要被重新分配角色。",
+      "deleteRoleConfirm": "您确定要删除“{{name}}”吗？",
+      "deleteRoleInUse": "仍有工作人员拥有此角色。请先为他们分配其他角色。",
       "deleteRole": "删除角色",
       "categorySummary": "{{category}} {{granted}}/{{total}}",
       "usersCount_one": "{{count}} 个用户",
@@ -455,6 +544,9 @@
       "required": "必填",
       "options": "选项",
       "addOptionPlaceholder": "添加选项...",
+      "addOption": "添加选项",
+      "removeOption": "删除选项 {{n}}",
+      "optionN": "选项 {{n}}",
       "editSection": "编辑版块",
       "addSection": "添加版块",
       "sectionTitle": "版块标题",
@@ -514,6 +606,7 @@
       "punishmentTypeOption": "{{name}}（{{category}}）"
     },
     "webhook": {
+      "loadFailed": "无法加载 Webhook 设置。",
       "testFailedDesc": "无法向 Discord Webhook 发送测试消息。",
       "enableWebhook": "Discord Webhook",
       "test": "测试 Webhook",
@@ -565,6 +658,13 @@
       "hideUrl": "隐藏 Webhook URL",
       "removeField": "删除字段",
       "useColor": "颜色 {{color}}",
+      "sample": {
+        "ticketTitle": "登录问题",
+        "ticketType": "支持",
+        "punishmentType": "临时封禁",
+        "punishmentReason": "破坏其他玩家的建筑",
+        "auditAction": "已对 {{player}} 执行 {{type}}"
+      },
       "removeWebhookUrlTitle": "移除 Webhook URL？",
       "removeWebhookUrlDesc": "保存后将停止发送 Discord 消息。"
     },
@@ -857,8 +957,6 @@
       "fieldDescriptionPlaceholder": "此字段的帮助文本",
       "section": "版块",
       "selectSection": "选择版块",
-      "dropdownOptions": "下拉选项",
-      "multipleChoiceOptions": "多选选项",
       "optionNavigationDesc": "配置选中每个选项时要显示的版块。",
       "noNavigation": "无跳转",
       "updateField": "更新字段",
@@ -1001,6 +1099,54 @@
         "ok": "正常",
         "warning": "警告",
         "problem": "问题"
+      },
+      "section": {
+        "instance": "实例",
+        "network": "网络",
+        "database": "数据库",
+        "storage": "存储",
+        "backups": "备份",
+        "email": "邮件",
+        "updates": "更新"
+      },
+      "item": {
+        "instance": {
+          "version": "版本",
+          "deployment": "运行方式",
+          "java": "Java",
+          "os": "操作系统",
+          "uptime": "运行时间",
+          "setup": "初始设置"
+        },
+        "network": {
+          "panelUrl": "面板 URL",
+          "port": "监听地址",
+          "proxyHeaders": "信任代理请求头",
+          "reachability": "可通过面板 URL 访问",
+          "tunnel": "Cloudflare Tunnel"
+        },
+        "database": {
+          "type": "类型"
+        },
+        "storage": {
+          "backend": "上传文件存储位置",
+          "used": "上传文件",
+          "transfer": "文件复制",
+          "diskFree": "可用磁盘空间"
+        },
+        "backups": {
+          "latest": "最近一次夜间备份",
+          "count": "保留的夜间备份",
+          "schedule": "计划"
+        },
+        "email": {
+          "delivery": "投递"
+        },
+        "updates": {
+          "checks": "更新检查",
+          "available": "可用更新",
+          "lastFailure": "最近一次失败的更新"
+        }
       }
     },
     "storage": {
@@ -1139,6 +1285,9 @@
         "DATABASE_NOT_REACHED_AT_START": "modl 重新启动时无法连接到新数据库，因此 modl 仍在使用之前的数据库 ({{detail}})。",
         "DATABASE_IMPORT_RUNNING": "请等待导入完成后再迁移。",
         "DATABASE_STORAGE_MOVING": "请等待上传的文件迁移完成后再迁移。",
+        "DATABASE_UPDATE_INSTALLING": "请等待更新安装完成后再迁移。",
+        "DATABASE_MOVE_RUNNING": "数据库正在迁移中。",
+        "DATABASE_RESTART_NOT_ACKNOWLEDGED": "请确认你将自行重新启动 modl 以完成迁移。",
         "DATABASE_COPY_MISSING_AT_START": "modl 重启时新数据库中已没有该副本，因此 modl 仍使用之前的数据库（{{detail}}）。"
       },
       "moveConfirmExit": "modl 将所有数据复制到 {{target}} 期间更改会暂停，之后 modl 会退出，并由容器的重启策略在新数据库上重新启动它。当前数据库保持不变。",
@@ -1270,8 +1419,7 @@
     "recentTickets": {
       "title": "最近打开的工单",
       "empty": "无最近工单显示",
-      "priorityHigh": "高",
-      "priorityUrgent": "紧急"
+      "priorityHigh": "高"
     },
     "recentPunishments": {
       "title": "最近发布的惩罚",
@@ -1292,6 +1440,7 @@
     "title": "工单",
     "searchTickets": "搜索工单...",
     "noTickets": "没有工单符合您当前的筛选条件。",
+    "listLoadFailed": "无法加载工单。",
     "label": "标签",
     "assignee": "指派人员",
     "unassigned": "未指派",
@@ -1324,7 +1473,8 @@
     },
     "addLabelFailed": "无法添加标签。",
     "removeLabelFailed": "无法移除标签。",
-    "bulkAssigned": "已将 {{ticketCount}} 个工单分配给 {{staffCount}} 名工作人员。",
+    "bulkAssigned_one": "已分配 {{count}} 个工单。",
+    "bulkAssigned_other": "已分配 {{count}} 个工单。",
     "bulkAssignFailed": "无法分配所选工单。",
     "bulkLabelsFailed": "无法为所选工单添加标签。",
     "bulkMarkFailed": "无法将所选工单的状态设为“{{status}}”。",
@@ -1335,7 +1485,10 @@
     "clearFilters": "清除筛选",
     "filterPlaceholder": "选择...",
     "sort": "排序",
-    "removeLabel": "移除 {{label}}"
+    "removeLabel": "移除 {{label}}",
+    "selectTicket": "选择 {{ticket}}",
+    "previousPage": "上一页",
+    "nextPage": "下一页"
   },
   "ticket": {
     "backToTickets": "返回工单列表",
@@ -1373,7 +1526,14 @@
       "unknownPunishment": "未知处罚",
       "appliedAutomatically": "AI 建议已自动应用",
       "appliedByStaff": "AI 建议已由管理员应用",
-      "dismissedStatus": "AI 建议已被忽略"
+      "dismissedStatus": "AI 建议已被忽略",
+      "errors": {
+        "handled": "此 AI 建议已被应用或忽略。",
+        "closed": "此工单已关闭。",
+        "missing": "此工单没有 AI 建议。",
+        "typeIneligible": "建议的处罚类型未启用 AI 建议。",
+        "playerInvalid": "被举报的玩家无效。"
+      }
     },
     "appeal": {
       "attachedReports": "附加的举报",
@@ -1390,7 +1550,8 @@
       "type": "类型",
       "missingTarget": "此申诉未关联任何处罚，因此无法应用该决定。",
       "approvalNeedsPardon": "批准申诉需要赦免惩罚的权限。",
-      "reductionNeedsPardon": "减轻处罚需要同时拥有修改时长和赦免惩罚的权限。"
+      "reductionNeedsPardon": "减轻处罚需要同时拥有修改时长和赦免惩罚的权限。",
+      "reductionNotShorter": "减轻处罚必须让处罚更早结束。"
     },
     "assignment": {
       "assigned": "已分配",
@@ -1403,9 +1564,7 @@
     },
     "avatarAlt": "{{name}} 的头像",
     "badge": {
-      "closed": "已关闭",
-      "madePermanent": "已改为永久",
-      "reducedTo": "已缩短为 {{value}} {{unit}}"
+      "closed": "已关闭"
     },
     "chatLog": {
       "title_one": "聊天记录（{{count}} 条消息）",
@@ -1440,14 +1599,15 @@
     "notFoundDesc": "未找到 ID 为 \"{{id}}\" 的工单。",
     "pendingFile": "（待上传）",
     "punishment": {
+      "attachmentsNeedReply": "请添加回复内容以发送附件。",
+      "attachmentsNotUploaded": "附件上传失败，因此未执行任何处罚。",
       "description": "在此回复中同时执行处罚",
       "noPlayerUuid": "未找到此工单的玩家 UUID，只有用户名可用：{{player}}",
       "reportedPlayer": "被举报的玩家",
       "title": "处罚 {{player}}"
     },
     "reduce": {
-      "invalidDuration": "请输入大于零的时长，或将处罚设为永久。",
-      "permanentBan": "永久封禁"
+      "invalidDuration": "请输入大于零的时长。"
     },
     "removeFile": "移除 {{name}}",
     "reopen": {
@@ -1608,7 +1768,8 @@
       "affected_other": "已影响 {{count}} 个惩罚。",
       "failed": "操作失败",
       "unstartedCount_one": "{{count}} 个未开始",
-      "unstartedCount_other": "{{count}} 个未开始"
+      "unstartedCount_other": "{{count}} 个未开始",
+      "operation": "操作"
     },
     "issuerConsole": "控制台",
     "vpnAddresses": "VPN 或代理地址",
@@ -1658,11 +1819,6 @@
     "notFound": {
       "title": "页面未找到",
       "returnHome": "返回首页"
-    },
-    "rateLimit": {
-      "title": "超出速率限制",
-      "wait": "请等待 {{time}}",
-      "returnToDashboard": "返回控制面板"
     },
     "verify": {
       "title": "工作人员验证",
@@ -1976,6 +2132,9 @@
           "storageNotOwned": "文件存储属于另一个 modl 安装。",
           "wrongState": "导入状态已改变。请刷新页面。",
           "uploadOffset": "上传进度不一致。请重新继续。",
+          "uploadIncomplete": "上传尚未完成。请重新继续。",
+          "chunkTooLarge": "上传的一部分过大。请重试。",
+          "notFound": "该导入已不存在。请刷新页面。",
           "unknown": "出现问题。请重试。"
         },
         "issues": {
@@ -2122,7 +2281,7 @@
       },
       "replays": {
         "title": "回放和反作弊",
-        "intro": "回放让管理人员查看举报或处罚前的最后时刻。反作弊集成将 Grim、Vulcan 和 Polar 连接到举报和录制。",
+        "intro": "回放让管理人员查看举报或处罚前的最后时刻。反作弊集成将 Grim、Vulcan、Intave 和 Polar 连接到举报和录制。",
         "replaysTitle": "回放",
         "replaysOn": "开启回放",
         "replaysOff": "不使用回放",
@@ -2155,13 +2314,13 @@
       "useRecovery": "使用恢复代码",
       "useAuthenticator": "使用身份验证器应用",
       "usePasskey": "使用通行密钥",
-      "passkeyUnavailable": "此次登录需要您的通行密钥，而通行密钥需要 HTTPS。请通过 HTTPS 打开面板。",
+      "passkeyUnavailable": "此次登录需要您的通行密钥，而通行密钥只能通过 HTTPS 在面板 URL 的域名上使用。请在该地址打开面板。",
       "submit": "继续",
       "invalid": "此验证码不正确或已被使用。请检查设备时间是否正确。",
       "expired": "此次登录已过期。请重新开始。",
       "enrollTitle": "需要双重身份验证",
       "enrollDesc": "添加身份验证器应用或通行密钥以继续。",
-      "passkeyNeedsHttps": "通行密钥需要 HTTPS。请在此地址使用身份验证器应用。",
+      "passkeyNeedsPanelDomain": "通行密钥只能通过 HTTPS 在面板 URL 的域名上使用。请在此地址使用身份验证器应用。",
       "verifyTitle": "请重新登录以继续",
       "verifyDesc": "所有者现在要求双重身份验证。请使用第二验证因素登录。",
       "signOut": "退出登录"
@@ -2265,6 +2424,7 @@
     },
     "durationAmountPlaceholder": "数值（0 表示永久）",
     "linkedBans": "关联封禁",
+    "linkedBansLoadFailed": "无法加载关联封禁。",
     "newDurationValue": "新时长：{{duration}}",
     "notePlaceholder": "在此输入备注...",
     "punishmentIdLabel": "ID：{{id}}",
@@ -2321,9 +2481,6 @@
     "days": "天",
     "weeks": "周",
     "months": "月",
-    "kickSameIp": "踢出相同 IP 的玩家",
-    "banLinkedAccounts": "封禁关联账号",
-    "wipeAccount": "到期后清除账号数据",
     "searchToLink": "搜索要关联的处罚",
     "altBlocking": "阻止小号/关联账号",
     "altBlockingDesc": "阻止备用/关联账号连接",
@@ -2342,6 +2499,7 @@
     "missingInfo": "信息缺失",
     "selectCategory": "请选择处罚类别。",
     "selectSeverityLevel": "请选择严重程度级别。",
+    "selectLinkedBan": "请选择要关联的封禁。",
     "invalidDuration": "无效时长",
     "invalidDurationDesc": "请指定大于 0 的持续时间，或选择“永久”。",
     "invalidType": "无效的处罚类型",
@@ -2410,8 +2568,7 @@
       "gameplay": "游戏行为",
       "social": "社交行为",
       "administrative": "行政操作"
-    },
-    "noTypesInCategory": "未配置处罚类型。"
+    }
   },
   "evidence": {
     "uploadUnavailable": "上传不可用",
@@ -2422,7 +2579,7 @@
     "player": "玩家",
     "uploadedBy": "上传者",
     "dragAndDrop": "拖放文件至此处，或点击进行选择",
-    "fileTypes": "支持图片、视频和其他类型的文件，最大支持 1GB",
+    "maxFileSize": "每个文件最大 {{limit}}",
     "uploaded": "已上传",
     "savingEvidence": "正在保存证据...",
     "saveEvidence": "保存 {{count}} 个证据文件",
@@ -2436,7 +2593,7 @@
     "confirmFailed": "无法确认上传",
     "submitFailed": "无法提交证据",
     "uploadFailed": "上传失败",
-    "filesTooLarge": "以下文件超过 1GB 限制：{{names}}"
+    "filesTooLarge": "以下文件超过 {{limit}} 限制：{{names}}"
   },
   "upload": {
     "downloadFile": "下载文件",
@@ -2445,12 +2602,8 @@
     "uploading": "正在上传...",
     "attachFiles": "附加文件",
     "uploadFiles": "上传文件",
-    "uploadingFiles": "正在上传文件...",
-    "dragAndDrop": "拖放文件至此处，或点击选择文件",
-    "maxFiles": "最多 {{count}} 个文件，每个最大为 {{size}}",
     "attachmentRemoved": "附件已移除",
     "attachmentRemovedDesc": "{{name}} 已从本次会话中移除。",
-    "attachmentsNotAvailable": "文件附件不可用。未配置媒体存储。",
     "attachments": "附件",
     "storageUnavailable": "媒体存储不可用。请检查服务器配置中的存储设置。",
     "removeAttachment": "移除附件",
@@ -2483,7 +2636,6 @@
     "notFoundDesc": "此工单不存在，或者您没有访问权限。",
     "verificationRequired": "需要验证",
     "verificationRequiredDesc": "需要通过电子邮件验证才能访问此工单。",
-    "codeSentTo": "验证码已发送至 {{email}}。",
     "codeSent": "验证码已发送",
     "codeSentDesc": "请检查您的电子邮件以获取验证码。",
     "codeFailed": "无法发送验证码",
@@ -2509,7 +2661,6 @@
     "linkMinecraftAccount": "关联您的 Minecraft 账号",
     "staffBadge": "员工",
     "systemBadge": "系统",
-    "unverifiedBadge": "未验证",
     "replyLabel": "回复",
     "sendReply": "发送回复",
     "selectedFile": "已选择文件: {{name}} (提交时上传)",
@@ -2517,11 +2668,22 @@
     "submitting": "正在提交...",
     "noSubject": "无主题",
     "defaultCategory": "支持",
-    "downloadFile": "下载 {{name}}",
-    "unverifiedExplanation": "此回复来自与原工单创建者不同的浏览器或设备，或者浏览器数据已被清除。这可能是同一个人使用了其他设备，也可能是有人试图冒充原工单创建者。"
+    "downloadFile": "下载 {{name}}"
   },
   "appeals": {
+    "validation": {
+      "required": "{{label}}为必填项",
+      "tooShort_one": "{{label}}至少需要 {{count}} 个字符",
+      "tooShort_other": "{{label}}至少需要 {{count}} 个字符",
+      "mustBeChecked": "必须勾选{{label}}",
+      "selectAtLeastOne": "请为{{label}}至少选择一个选项",
+      "explanationTooShort_one": "请提供详细说明（至少 {{count}} 个字符）",
+      "explanationTooShort_other": "请提供详细说明（至少 {{count}} 个字符）",
+      "banIdTooShort_one": "封禁 ID 至少需要 {{count}} 个字符",
+      "banIdTooShort_other": "封禁 ID 至少需要 {{count}} 个字符"
+    },
     "punishmentNotStarted": "该处罚尚未开始，无法申诉。",
+    "lookupFailed": "无法加载申诉详情。请重试。",
     "cannotAppeal": "无法对该处罚进行申诉",
     "cannotAppealDesc": "此处罚类型不支持申诉。如果您认为这是个错误，请联系支持团队。",
     "cannotAppealInactive": "无法申诉已失效的处罚",
@@ -2551,14 +2713,11 @@
     "appealStatus": "申诉状态",
     "appealIdLabel": "申诉 ID",
     "submittedLabel": "已提交",
-    "lastUpdateLabel": "最后更新",
     "appealApproved": "申诉已批准",
     "appealApprovedDesc": "你的处罚已被解除或减轻。",
     "repliesLocked": "锁定回复",
     "repliesLockedDesc": "此申诉已被工作人员锁定，不再接受新的回复。",
     "appealConversation": "申诉对话",
-    "appealNotAvailable": "申诉不可用",
-    "appealNotAvailableDesc": "此处罚类型无法申诉。如果您认为这是个错误，请联系支持团队。",
     "submitAppeal": "提交申诉",
     "emailPlaceholder": "用于接收通知的电子邮件",
     "emailDesc": "我们将在您的申诉处理完毕后通知您",
@@ -2687,12 +2846,8 @@
     "media": "媒体",
     "viewFullSize": "查看原图",
     "openInNewTab": "在新标签页中打开",
-    "bold": "粗体",
-    "italic": "斜体",
-    "link": "链接",
     "enterContent": "输入内容...",
     "editorLabel": "Markdown 内容编辑器",
-    "supportedNotice": "支持 Markdown。",
     "helpExample": "**粗体文本**和*斜体文本*\n\n`行内代码`和代码块：\n```\nconsole.log(\"Hello World\");\n```\n\n> 这是一段引用\n> 可以跨越多行\n\n- 无序列表\n- 受支持\n- 可包含多个项目\n\n1. 有序列表\n2. 同样受支持\n3. 并会自动编号\n\n[链接](https://example.com)同样可用。\n\n---\n\n水平线用于分隔内容。",
     "formattingHelp": "格式化帮助"
   },
@@ -2716,7 +2871,7 @@
       "backup": "会先备份数据库。如果新版本无法启动，modl 会回到 {{version}} 并恢复备份。",
       "backupDisabled": "更新前备份已关闭。更新失败时可能需要你自己的备份。",
       "pluginTitle": "更新每台 Minecraft 服务器",
-      "pluginWarning": "下列服务器在其 modl 插件运行 {{line}}.x 之前会拒绝登录。",
+      "pluginWarning": "下列服务器在其 modl 插件运行 {{versions}} 之前会拒绝登录。",
       "acknowledge": "我会在每台服务器上更新插件",
       "confirm": "更新并重启"
     },
@@ -2743,6 +2898,7 @@
       "notInstallable": "此更新无法从面板安装。请按照说明操作。",
       "acknowledgementRequired": "请确认你会在每台服务器上更新插件。",
       "inProgress": "已有更新正在安装。",
+      "databaseMoving": "数据库正在迁移。迁移完成后再更新 modl。",
       "generic": "更新时出现问题。请稍后重试。"
     }
   },
@@ -2827,6 +2983,7 @@
       "notes": "备注",
       "submit": "提交标注",
       "submitFailed": "无法提交标注。",
+      "alreadyLabeled": "其他人已标注此回放",
       "range": "{{start}} 至 {{end}}",
       "discardTitle": "放弃标注?",
       "discardDescription": "您尚未提交的标注将会丢失。",

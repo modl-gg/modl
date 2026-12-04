@@ -49,18 +49,36 @@ class AiConcurrencyLimiterTest {
     @Test
     void theQueueIsCapped() throws Exception {
         AiConcurrencyLimiter.Permit held = limiter.acquire(1).orElseThrow();
-        List<CompletableFuture<Optional<AiConcurrencyLimiter.Permit>>> queued = new ArrayList<>();
+        List<CompletableFuture<Boolean>> queued = new ArrayList<>();
         for (int caller = 0; caller < AiConcurrencyLimiter.MAX_WAITING; caller++) {
-            queued.add(CompletableFuture.supplyAsync(() -> limiter.acquire(1, Duration.ofSeconds(5)),
-                runnable -> Thread.ofVirtual().start(runnable)));
+            queued.add(CompletableFuture.supplyAsync(this::acquireAndRelease, runnable -> Thread.ofVirtual().start(runnable)));
         }
-        Thread.sleep(300);
+        awaitWaiting(AiConcurrencyLimiter.MAX_WAITING);
 
-        assertThat(limiter.acquire(1, Duration.ofSeconds(5))).isEmpty();
+        long started = System.nanoTime();
+        Optional<AiConcurrencyLimiter.Permit> refused = limiter.acquire(1, Duration.ofSeconds(30));
+        Duration elapsed = Duration.ofNanos(System.nanoTime() - started);
+
+        assertThat(refused).isEmpty();
+        assertThat(elapsed).isLessThan(Duration.ofSeconds(1));
 
         held.close();
-        for (CompletableFuture<Optional<AiConcurrencyLimiter.Permit>> call : queued) {
-            call.get(10, TimeUnit.SECONDS).ifPresent(AiConcurrencyLimiter.Permit::close);
+        for (CompletableFuture<Boolean> call : queued) {
+            assertThat(call.get(10, TimeUnit.SECONDS)).isTrue();
+        }
+    }
+
+    private boolean acquireAndRelease() {
+        Optional<AiConcurrencyLimiter.Permit> permit = limiter.acquire(1, Duration.ofSeconds(30));
+        permit.ifPresent(AiConcurrencyLimiter.Permit::close);
+        return permit.isPresent();
+    }
+
+    private void awaitWaiting(int expected) throws InterruptedException {
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
+        while (limiter.waiting() != expected) {
+            assertThat(System.nanoTime()).as("queued callers").isLessThan(deadline);
+            Thread.sleep(10);
         }
     }
 }

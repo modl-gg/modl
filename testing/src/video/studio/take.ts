@@ -2,7 +2,7 @@ import { mkdirSync } from "node:fs";
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { CDPSession, Page } from "playwright-core";
-import { removePath } from "../../lib/util";
+import { errorMessage, removePath } from "../../lib/util";
 import { requireNothingCut } from "./cut-text";
 import { CaptionTrack, placeCues } from "./caption-track";
 import { CinematicPointer, Narration, OverlayLabels, type LabelSink, type Point } from "./pointer";
@@ -39,6 +39,7 @@ export class Take {
   private readonly voice = new VoiceTrack();
   private readonly frames: CapturedFrame[] = [];
   private readonly writes: Promise<void>[] = [];
+  private writeError: { cause: unknown } | null = null;
   private cdp: CDPSession | null = null;
   private stopped = false;
 
@@ -71,6 +72,7 @@ export class Take {
     if (this.cdp) throw new Error(`take ${this.name} is already recording`);
     removePath(this.framesDir);
     this.stopped = false;
+    this.writeError = null;
     mkdirSync(this.framesDir, { recursive: true });
     this.voice.begin();
     const cdp = await this.page.context().newCDPSession(this.page);
@@ -81,7 +83,11 @@ export class Take {
       if (this.stopped) return;
       const file = join(this.framesDir, frameName(this.frames.length));
       this.frames.push({ file, atMs: frame.metadata.timestamp === undefined ? receivedMs : frame.metadata.timestamp * 1000, receivedMs });
-      this.writes.push(writeFile(file, Buffer.from(frame.data, "base64")));
+      this.writes.push(
+        writeFile(file, Buffer.from(frame.data, "base64")).catch((error: unknown) => {
+          this.writeError ??= { cause: error };
+        }),
+      );
     });
     if (this.stage.requireUncut) await requireNothingCut(this.page, `when take ${this.name} starts`);
     const pixels = framePixels(this.stage);
@@ -99,6 +105,12 @@ export class Take {
     await cdp.detach();
     this.cdp = null;
     await Promise.all(this.writes);
+    const writeError = this.writeError;
+    if (writeError) {
+      this.frames.length = 0;
+      this.writes.length = 0;
+      throw new Error(`take ${this.name} could not write a frame: ${errorMessage(writeError.cause)}`, { cause: writeError.cause });
+    }
     const first = this.frames[0];
     const last = this.frames.at(-1);
     if (!first || !last) throw new Error(`take ${this.name} captured no frames`);

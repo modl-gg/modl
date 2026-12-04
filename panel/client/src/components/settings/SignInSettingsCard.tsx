@@ -2,12 +2,13 @@ import { useTranslation } from 'react-i18next';
 import { Label } from '@/components/ui/label';
 import { Notice } from '@/components/ui/notice';
 import { Switch } from '@/components/ui/switch';
-import { useSignInSettings, useUpdateSignInSettings, type SignInMethodId, type SignInSettings } from '@/hooks/data/sign-in';
+import { useAccountSecurity, useSignInSettings, useUpdateSignInSettings, type SignInMethodId, type SignInSettings } from '@/hooks/data/sign-in';
 import { useAuthFailureMessage } from '@/hooks/use-auth-failure-message';
 import { useEmailDelivery } from '@/hooks/use-public-settings';
+import { ownerPasswordMissingFor } from '@/lib/sign-in-policy';
 import { SignInMethodField } from './SignInMethodField';
 import { StaffSecurityList } from './StaffSecurityList';
-import { SettingsLoading, SettingsSection, SettingsSections } from './layout/SettingsSections';
+import { SettingsLoadPlaceholder, SettingsSection, SettingsSections } from './layout/SettingsSections';
 import { useConfirmation } from '@/hooks/use-confirmation';
 import { useSettingsDraft } from './save/use-settings-draft';
 
@@ -25,7 +26,10 @@ function policyOf(settings: SignInSettings): SignInPolicy {
 export function SignInSettingsCard() {
   const { t } = useTranslation();
   const failureMessage = useAuthFailureMessage();
-  const { data: settings } = useSignInSettings();
+  const settingsQuery = useSignInSettings();
+  const settings = settingsQuery.data;
+  const securityQuery = useAccountSecurity();
+  const ownerHasPassword = securityQuery.data?.hasPassword === true;
   const update = useUpdateSignInSettings();
   const confirmation = useConfirmation();
   const emailDelivery = useEmailDelivery();
@@ -34,6 +38,7 @@ export function SignInSettingsCard() {
     snapshot: settings,
     fallback: EMAIL_CODE_POLICY,
     valueOf: policyOf,
+    isValid: (policy) => !ownerPasswordMissingFor(policy.method, ownerHasPassword),
     describeRejection: failureMessage,
     save: async (policy, base) => {
       if (policy.method === 'password' && base.method !== 'password') {
@@ -48,7 +53,7 @@ export function SignInSettingsCard() {
     },
   });
 
-  if (settings === undefined) return <SettingsLoading />;
+  if (settings === undefined || securityQuery.data === undefined) return <SettingsLoadPlaceholder loads={[settingsQuery, securityQuery]} />;
 
   return (
     <SettingsSections>
@@ -57,6 +62,9 @@ export function SignInSettingsCard() {
           value={draft.value.method}
           onChange={(method) => { draft.update((current) => ({ ...current, method })); }}
         />
+        {ownerPasswordMissingFor(draft.value.method, ownerHasPassword) && (
+          <p className="text-sm text-destructive-text">{t('settings.signIn.ownerPasswordRequired')}</p>
+        )}
         {!emailDelivery && <p className="text-xs text-muted-foreground">{t('settings.signIn.switchEmailDesc')}</p>}
       </SettingsSection>
       <SettingsSection>

@@ -61,5 +61,5 @@ server {
 
 - Pass cookies and all request headers unchanged, including `X-Modl-Session-Key` and `X-API-Key`.
 - Allow websocket upgrades on `/v1/realtime/ws`. Without them the panel misses live updates and servers behind a proxy keep their staff tools off.
-- Accept request bodies up to `MODL_IMPORT_MAX_UPLOAD_MB` (500 MB) if you import from another plugin through it.
+- Accept request bodies up to the larger of the upload limit (Settings > System > Storage, 100 MB by default, local storage only) and `MODL_IMPORT_MAX_UPLOAD_MB` (500 MB, plugin imports with `mode: remote`). The examples allow 500 MB; raise them with the limit.
 - Changing the domain later invalidates passkeys registered on the old one; staff add them again.

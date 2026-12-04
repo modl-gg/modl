@@ -19,6 +19,8 @@ public interface PunishmentRepository {
 
     Optional<PunishmentRecord> findById(String id);
 
+    List<PunishmentRecord> findByIds(Collection<String> ids);
+
     Optional<PunishmentRecord> lockById(String id);
 
     void lockAll(Collection<String> idsInLockOrder);

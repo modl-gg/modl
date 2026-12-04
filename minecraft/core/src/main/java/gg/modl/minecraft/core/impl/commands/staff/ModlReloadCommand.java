@@ -16,6 +16,6 @@ public class ModlReloadCommand {
     @Description("Reload modl configuration and locale files")
     @AdminOnly
     public void reload(CommandActor actor) {
-        configurationReload.reload(actor::reply);
+        configurationReload.reload(actor::reply).exceptionally(alreadyReported -> null);
     }
 }

@@ -23,6 +23,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.Executor;
+import java.util.concurrent.RejectedExecutionException;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.LongSupplier;
@@ -71,7 +72,13 @@ public final class MemberActionExecutor {
     }
 
     public void submit(MemberAction action, ActionOrigin origin, Consumer<MemberActionOutcome> onResult) {
-        asyncExecutor.execute(() -> onResult.accept(execute(action, origin)));
+        try {
+            asyncExecutor.execute(() -> onResult.accept(execute(action, origin)));
+        } catch (RejectedExecutionException busy) {
+            logger.debug("[network] Refused a staff action from " + memberKey(action)
+                    + ": the async command executor is busy");
+            onResult.accept(MemberActionOutcome.RATE_LIMITED);
+        }
     }
 
     MemberActionOutcome execute(MemberAction action, ActionOrigin origin) {
@@ -190,7 +197,11 @@ public final class MemberActionExecutor {
             return MemberActionOutcome.DENIED;
         }
         logger.info("[network] Running /" + root + " for " + action.getMemberName() + " console");
-        consoleCommands.dispatch(withoutLeadingSlash(commandLine.trim()));
+        if (consoleCommands.dispatch(withoutLeadingSlash(commandLine.trim())) == ModlConsoleCommandResult.REFUSED) {
+            logger.warning("[network] Refused /" + root + " from " + action.getMemberName()
+                    + " console: this command does not run for another server's console.");
+            return MemberActionOutcome.DENIED;
+        }
         return MemberActionOutcome.ACCEPTED;
     }
 

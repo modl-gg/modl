@@ -9,8 +9,6 @@ import revxrsal.commands.command.CommandActor;
 import revxrsal.commands.annotation.Named;
 import revxrsal.commands.parameter.ParameterType;
 import revxrsal.commands.parameter.StringParameterType;
-import gg.modl.minecraft.api.AbstractPlayer;
-import gg.modl.minecraft.api.Account;
 import gg.modl.minecraft.api.PunishmentTypeClassifiers;
 import gg.modl.minecraft.api.RegistryPunishmentTypeClassifier;
 import gg.modl.minecraft.api.http.ModlHttpClient;
@@ -19,7 +17,7 @@ import gg.modl.minecraft.core.boot.CoreAvailability;
 import gg.modl.minecraft.core.connection.PanelUrl;
 import gg.modl.minecraft.core.chat.CommandInterceptService;
 import gg.modl.minecraft.core.chat.CommandMatcher;
-import gg.modl.minecraft.core.chat.CredentialCommandRedactor;
+import gg.modl.minecraft.core.chat.ConfiguredRedaction;
 import gg.modl.minecraft.core.config.ConfigManager;
 import gg.modl.minecraft.core.config.ConfigurationReload;
 import gg.modl.minecraft.core.config.RuntimeConfigSource;
@@ -52,6 +50,8 @@ import gg.modl.minecraft.core.impl.commands.staff.TargetCommand;
 import gg.modl.minecraft.core.command.CommandRoots;
 import gg.modl.minecraft.core.command.ConfiguredCommandAliases;
 import gg.modl.minecraft.core.command.ConsumeRemaining;
+import gg.modl.minecraft.core.command.NetworkConsoleRun;
+import gg.modl.minecraft.core.command.CommandSuggestions;
 import gg.modl.minecraft.core.command.PlayerQuerySuggestions;
 import gg.modl.minecraft.core.command.error.CommandErrorLocalization;
 import gg.modl.minecraft.core.impl.commands.player.ApplyCommand;
@@ -83,6 +83,7 @@ import gg.modl.minecraft.core.network.LocalMemberActionSender;
 import gg.modl.minecraft.core.network.MemberActionExecutor;
 import gg.modl.minecraft.core.network.ModerationPublisher;
 import gg.modl.minecraft.core.network.ModerationSessionService;
+import gg.modl.minecraft.core.network.ModlConsoleCommandResult;
 import gg.modl.minecraft.core.network.NetworkAvailability;
 import gg.modl.minecraft.core.network.SwitchableNetworkAvailability;
 import gg.modl.minecraft.core.staff.action.FreezeActions;
@@ -99,12 +100,11 @@ import gg.modl.minecraft.core.service.ChatCommandLogPolicy;
 import gg.modl.minecraft.core.service.ChatCommandLogService;
 import gg.modl.minecraft.core.service.ChatManagementService;
 import gg.modl.minecraft.core.service.ChatMessageCache;
-import gg.modl.minecraft.core.service.MaintenanceService;
 import gg.modl.minecraft.core.service.NetworkChatInterceptService;
 import gg.modl.minecraft.core.service.Staff2faService;
 import gg.modl.minecraft.core.service.StaffChatService;
 import gg.modl.minecraft.core.service.UpdateNotice;
-import gg.modl.minecraft.core.impl.menus.util.PlayerHeadItemBuilder;
+import gg.modl.minecraft.core.impl.menus.util.SkinTextureCache;
 import gg.modl.minecraft.core.util.Java8Collections;
 import gg.modl.minecraft.core.imports.ImportSourceCatalog;
 import gg.modl.minecraft.core.imports.Imports;
@@ -119,6 +119,10 @@ import gg.modl.minecraft.core.integration.mojang.MojangProfiles;
 import gg.modl.minecraft.core.login.ForwardedAddressNotice;
 import gg.modl.minecraft.core.login.LoginSkins;
 import gg.modl.minecraft.core.player.PlayerLookupService;
+import gg.modl.minecraft.core.player.PlayerName;
+import gg.modl.minecraft.core.command.PlayerTargets;
+import gg.modl.minecraft.core.locale.ConfiguredLocale;
+import gg.modl.minecraft.core.punishment.PunishmentTypeParser;
 import gg.modl.minecraft.core.punishment.PunishmentActionMessageService;
 import gg.modl.minecraft.core.punishment.PunishmentMessageService;
 import gg.modl.minecraft.core.punishment.PunishmentTypeCacheManager;
@@ -127,7 +131,6 @@ import lombok.Getter;
 
 import java.lang.annotation.Annotation;
 import java.lang.reflect.Type;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.Arrays;
@@ -160,7 +163,6 @@ public class PluginLoader {
     private final StaffChatService staffChatService;
     private final ChatManagementService chatManagementService;
     private final Staff2faService staff2faService;
-    private final MaintenanceService maintenanceService;
     private final NetworkChatInterceptService networkChatInterceptService;
     private final ChatCommandLogService chatCommandLogService;
     private final CommandInterceptService commandInterceptService;
@@ -191,6 +193,8 @@ public class PluginLoader {
     private final PluginConfiguration.UpdateCheckerConfig updateCheckerConfig;
     @Getter(AccessLevel.NONE)
     private final @Nullable PunishCommand punishCommand;
+    @Getter(AccessLevel.NONE)
+    private final RegistryPunishmentTypeClassifier punishmentTypeClassifier;
     @Getter(AccessLevel.NONE)
     private final CommandRootRegistry.Builder commandRoots;
     @Getter(AccessLevel.NONE)
@@ -226,7 +230,7 @@ public class PluginLoader {
         this.debugMode = debugMode;
         this.chatMessageCache = chatMessageCache;
         this.queryMojang = queryMojang;
-        this.asyncCommandExecutor = new AsyncCommandExecutor();
+        this.asyncCommandExecutor = new AsyncCommandExecutor(platform.getLogger());
         teardown.push("stop the async command executor", asyncCommandExecutor::shutdown);
         cachedProfileRegistry = new CachedProfileRegistry();
         cache = new Cache(cachedProfileRegistry);
@@ -243,15 +247,10 @@ public class PluginLoader {
 
         RuntimeConfigSource runtimeConfigSource = configManager.getRuntimeConfigSource();
         Map<String, Object> configYml = runtimeConfigSource.root();
-        String configuredLocale = PluginConfiguration.readLocaleFromConfig(configYml);
+        String configuredLocale = PluginConfiguration.readLocaleFromConfig(configYml, logger);
 
-        this.localeManager = new LocaleManager(configuredLocale);
+        this.localeManager = ConfiguredLocale.load(dataDirectory, configuredLocale, logger);
         this.localeManager.setMissingKeyReporter(logger::warning);
-        Path localeFile = dataDirectory.resolve("locale").resolve(configuredLocale + ".yml");
-        if (Files.exists(localeFile)) {
-            if (debugMode) logger.info("Loading locale from external file: " + localeFile);
-            this.localeManager.loadFromFile(localeFile);
-        }
         this.localeManager.setRenderer(new MessageRenderer());
         applyLocaleConfig(configYml, logger);
         this.punishmentMessageService = new PunishmentMessageService(this.localeManager, panelUrl);
@@ -273,12 +272,13 @@ public class PluginLoader {
         this.updateCheckerConfig = PluginConfiguration.loadUpdateCheckerConfig(configYml, logger);
         this.updateNotice = new UpdateNotice(logger);
 
-        PlayerLookupService playerLookup = new PlayerLookupService(platform, httpClientHolder, queryMojang);
+        PlayerLookupService playerLookup = new PlayerLookupService(platform, httpClientHolder,
+                asyncCommandExecutor::executeOrReject, queryMojang);
         this.playerLookupService = playerLookup;
+        PlayerTargets playerTargets = new PlayerTargets(playerLookup, platform, this.localeManager);
 
         this.staffChatService = new StaffChatService(cachedProfileRegistry);
         this.chatManagementService = new ChatManagementService(cachedProfileRegistry);
-        this.maintenanceService = new MaintenanceService();
         this.networkChatInterceptService = new NetworkChatInterceptService(cachedProfileRegistry);
         this.moderation = new ModerationSessionService();
         this.commandInterceptService = new CommandInterceptService(cache, moderation, this.localeManager,
@@ -303,7 +303,8 @@ public class PluginLoader {
         this.staffPermissionService = new StaffPermissionService(httpClientHolder, cache, logger, debugMode,
                 staffSessionRevocation::endUnauthorizedSessions);
 
-        this.configurationReload = new ConfigurationReload(this.localeManager, cache, this::reloadRuntimeConfiguration);
+        this.configurationReload = new ConfigurationReload(asyncCommandExecutor::executeOrReject, this.localeManager, cache,
+                this::reloadRuntimeConfiguration);
         this.pluginServices = new PluginServices(cache, this.localeManager, this.staff2faService,
                 staffActionGate, targetActions, chatInputManager,
                 this.punishmentMessageService, this.punishmentActionMessageService, panelUrl, configManager,
@@ -321,13 +322,9 @@ public class PluginLoader {
             builder.annotationReplacer(Command.class, (element, annotation) ->
                 remapCommandAnnotation(annotation, configuredCommandAliases));
             accessPolicy.install(builder);
+            new CommandSuggestions(accessPolicy).install(builder);
             builder.suggestionProviders(suggestionProviders -> suggestionProviders.addProviderFactoryLast((type, annotations, lamp) -> {
-                if (type instanceof Class) {
-                    Class<?> clazz = (Class<?>) type;
-                    if (clazz == AbstractPlayer.class || clazz == Account.class) {
-                        return PlayerQuerySuggestions.onlinePlayerNames(platform);
-                    }
-                }
+                if (type == PlayerName.class) return PlayerQuerySuggestions.onlinePlayerNames(platform, moderation);
 
                 if (!(type instanceof Class) || type != String.class) {
                     return null;
@@ -341,7 +338,7 @@ public class PluginLoader {
                     return null;
                 }
 
-                return PlayerQuerySuggestions.onlinePlayerNames(platform);
+                return PlayerQuerySuggestions.onlinePlayerNames(platform, moderation);
             }));
             builder.parameterTypes(types -> {
                 types.addParameterTypeFactory(new ParameterType.Factory<CommandActor>() {
@@ -354,30 +351,22 @@ public class PluginLoader {
                         return greedyString;
                     }
                 });
-                types.addParameterType(AbstractPlayer.class, (input, context) -> {
+                types.addParameterType(PlayerName.class, (input, context) -> {
                     accessPolicy.requireRunning();
-                    String name = input.readString();
-                    AbstractPlayer player = playerLookup.fetchPlayer(name);
-                    if (player == null) throw CommandAccessPolicy.deny(localeManager.getMessage("general.player_not_found"));
-                    return player;
-                });
-                types.addParameterType(Account.class, (input, context) -> {
-                    accessPolicy.requireRunning();
-                    String name = input.readString();
-                    Account account = playerLookup.fetchAccount(name);
-                    if (account == null) throw CommandAccessPolicy.deny(localeManager.getMessage("general.player_not_found"));
-                    return account;
+                    PlayerName name = PlayerName.parse(input.readString());
+                    if (name == null) throw CommandAccessPolicy.deny(localeManager.getMessage("general.player_not_found"));
+                    return name;
                 });
             });
         });
         teardown.push("unregister the commands", () -> platform.unregisterCommands(lamp));
 
-        RegistryPunishmentTypeClassifier punishmentTypeClassifier = new RegistryPunishmentTypeClassifier();
-        PunishmentTypeClassifiers.install(punishmentTypeClassifier);
+        RegistryPunishmentTypeClassifier classifier = new RegistryPunishmentTypeClassifier();
+        this.punishmentTypeClassifier = classifier;
+        PunishmentTypeClassifiers.install(classifier);
         teardown.pushFinal("uninstall the punishment type classifier",
-                () -> PunishmentTypeClassifiers.uninstall(punishmentTypeClassifier));
-        PunishCommand punish = new PunishCommand(httpClientHolder, platform, cache, this.localeManager,
-                punishmentTypeClassifier, this.staffPermissionService);
+                () -> PunishmentTypeClassifiers.uninstall(classifier));
+        PunishCommand punish = new PunishCommand(httpClientHolder, platform, cache, this.localeManager, playerTargets);
         this.punishCommand = registerIfEnabled(configuredCommandAliases, punish) ? punish : null;
 
         registerIfEnabled(configuredCommandAliases, new ModlHelpCommand(cache, this.localeManager,
@@ -388,28 +377,33 @@ public class PluginLoader {
         registerIfEnabled(configuredCommandAliases, new ModlReloadCommand(configurationReload));
         registerIfEnabled(configuredCommandAliases, new ModlPanelCommand(platform, httpClientHolder, this.localeManager,
                 configManager, this.staffPermissionService));
-        registerIfEnabled(configuredCommandAliases, new BanCommand(httpClientHolder, platform, cache, this.localeManager));
-        registerIfEnabled(configuredCommandAliases, new MuteCommand(httpClientHolder, platform, cache, this.localeManager));
-        registerIfEnabled(configuredCommandAliases, new KickCommand(httpClientHolder, platform, cache, this.localeManager));
-        registerIfEnabled(configuredCommandAliases, new BlacklistCommand(httpClientHolder, platform, cache, this.localeManager));
+        registerIfEnabled(configuredCommandAliases, new BanCommand(httpClientHolder, platform, cache, this.localeManager,
+                playerTargets));
+        registerIfEnabled(configuredCommandAliases, new MuteCommand(httpClientHolder, platform, cache, this.localeManager,
+                playerTargets));
+        registerIfEnabled(configuredCommandAliases, new KickCommand(httpClientHolder, platform, cache, this.localeManager,
+                playerTargets));
+        registerIfEnabled(configuredCommandAliases, new BlacklistCommand(httpClientHolder, platform, cache, this.localeManager,
+                playerTargets));
         registerIfEnabled(configuredCommandAliases, new PardonCommand(httpClientHolder, platform, cache, this.localeManager));
         registerIfEnabled(configuredCommandAliases, new UnbanCommand(httpClientHolder, platform, cache, this.localeManager));
         registerIfEnabled(configuredCommandAliases, new UnmuteCommand(httpClientHolder, platform, cache, this.localeManager));
         registerIfEnabled(configuredCommandAliases, new WarnCommand(httpClientHolder, platform, cache, this.localeManager,
-                staffAudiences));
+                staffAudiences, playerTargets));
         registerIfEnabled(configuredCommandAliases, new IAmMutedCommand(platform, cache, this.localeManager));
         registerIfEnabled(configuredCommandAliases, new StandingCommand(httpClientHolder, platform, this.localeManager, configManager, cache));
 
         TicketService ticketService = new TicketService(cache, httpClientHolder, platform, this.localeManager);
         pluginServices.setTicketService(ticketService);
         registerIfEnabled(configuredCommandAliases, new ReportCommand(asyncCommandExecutor, platform, httpClientHolder, this.localeManager, chatMessageCache, ticketService, configManager));
-        registerIfEnabled(configuredCommandAliases, new ChatReportCommand(platform, this.localeManager, chatMessageCache, ticketService));
+        registerIfEnabled(configuredCommandAliases, new ChatReportCommand(platform, this.localeManager, chatMessageCache,
+                ticketService, playerTargets));
         HackReportActions hackReportActions = new HackReportActions(staffActions, ticketService, PluginServices::replay);
         registerIfEnabled(configuredCommandAliases, new HackReportCommand(platform, this.localeManager, hackReportActions));
         registerIfEnabled(configuredCommandAliases, new ApplyCommand(ticketService));
         registerIfEnabled(configuredCommandAliases, new BugReportCommand(ticketService));
         registerIfEnabled(configuredCommandAliases, new SupportCommand(ticketService));
-        registerIfEnabled(configuredCommandAliases, new ClaimTicketCommand(platform, httpClientHolder, this.localeManager, ticketService));
+        registerIfEnabled(configuredCommandAliases, new ClaimTicketCommand(platform, httpClientHolder, this.localeManager, ticketService, cache));
 
         this.punishmentTypeCacheManager = new PunishmentTypeCacheManager();
 
@@ -424,7 +418,8 @@ public class PluginLoader {
         registerIfEnabled(configuredCommandAliases, historyCommand);
         registerIfEnabled(configuredCommandAliases, new AltsCommand(httpClientHolder, platform, cache, this.localeManager));
         registerIfEnabled(configuredCommandAliases, new NotesCommand(httpClientHolder, platform, cache, this.localeManager));
-        registerIfEnabled(configuredCommandAliases, new ReportsCommand(httpClientHolder, platform, cache, this.localeManager, panelUrl));
+        registerIfEnabled(configuredCommandAliases, new ReportsCommand(httpClientHolder, platform, cache, this.localeManager, panelUrl,
+                staffActionGate));
         registerIfEnabled(configuredCommandAliases, new PunishmentActionCommand(httpClientHolder, platform, cache, this.localeManager, panelUrl));
 
         this.chatService = new ChatService(platform, cache, this.localeManager, chatMessageCache,
@@ -433,7 +428,7 @@ public class PluginLoader {
                 staffActionGate);
 
         registerIfEnabled(configuredCommandAliases, new StaffChatCommand(platform, cache, this.localeManager, staffChatService, configManager.getStaffChatConfig()));
-        registerIfEnabled(configuredCommandAliases, new LocalChatCommand(platform, cache, this.localeManager, staffChatService));
+        registerIfEnabled(configuredCommandAliases, new LocalChatCommand(platform, chatService, this.localeManager, staffChatService));
         registerIfEnabled(configuredCommandAliases, new ChatCommand(platform, cache, this.localeManager, staffChatService, chatManagementService,
                 configManager.getStaffChatConfig(), configManager.getChatManagementConfig()));
         registerIfEnabled(configuredCommandAliases, new StaffListCommand(platform, cache, this.localeManager, moderation, httpClientHolder, panelUrl));
@@ -442,27 +437,22 @@ public class PluginLoader {
         registerIfEnabled(configuredCommandAliases, new ChatLogsCommand(httpClientHolder, chatCommandLogService, this.localeManager));
         registerIfEnabled(configuredCommandAliases, new CommandLogsCommand(httpClientHolder, chatCommandLogService, this.localeManager));
         FreezeActions freezeActions = new FreezeActions(staffActions, networkAvailability);
-        registerIfEnabled(configuredCommandAliases, new FreezeCommand(freezeActions));
+        registerIfEnabled(configuredCommandAliases, new FreezeCommand(freezeActions, playerTargets));
         registerIfEnabled(configuredCommandAliases, new StaffModeCommand(staffModeActions));
         registerIfEnabled(configuredCommandAliases, new VanishCommand(vanishActions));
-        registerIfEnabled(configuredCommandAliases, new TargetCommand(targetActions, this.localeManager));
+        registerIfEnabled(configuredCommandAliases, new TargetCommand(targetActions, this.localeManager, playerTargets));
         registerIfEnabled(configuredCommandAliases, new ReplayCommand(platform, this.localeManager, panelUrl));
 
-        registerAsyncAliases(configuredCommandAliases,
-            "punish", "ban", "mute", "kick", "blacklist", "pardon", "unban", "unmute", "warn",
-            "inspect", "staffmenu", "history", "alts", "notes", "reports", "iammuted",
-            "report", "chatreport", "hackreport", "apply", "bugreport", "support", "tclaim", "standing",
-            "punishment_action", "staffchat", "localchat", "chat", "stafflist", "freeze",
-            "staffmode", "vanish", "target", "verify", "interceptnetworkchat", "chatlogs",
-            "commandlogs", "replay");
+        CommandRootRegistry registeredRoots = commandRoots.build();
+        registeredRoots.aliases().forEach(asyncCommandExecutor::registerAsyncAlias);
         platform.finalizeLampRegistration(lamp);
 
         this.memberActionExecutor = MemberActionExecutor.builder()
-                .asyncExecutor(asyncCommandExecutor::execute)
+                .asyncExecutor(asyncCommandExecutor::executeOrReject)
                 .platform(platform)
                 .localeManager(this.localeManager)
                 .moderation(moderation)
-                .commandRoots(commandRoots.build())
+                .commandRoots(registeredRoots)
                 .gate(staffActionGate)
                 .consoleCommands(this::dispatchModlConsoleCommand)
                 .logger(logger)
@@ -493,8 +483,10 @@ public class PluginLoader {
         return true;
     }
 
-    public void dispatchModlConsoleCommand(String commandLine) {
-        dispatchAs(lamp, platform.networkConsoleActor(lamp), commandLine);
+    public ModlConsoleCommandResult dispatchModlConsoleCommand(String commandLine) {
+        NetworkConsoleRun run = new NetworkConsoleRun();
+        dispatchAs(lamp, platform.networkConsoleActor(lamp, run), commandLine);
+        return run.isRefused() ? ModlConsoleCommandResult.REFUSED : ModlConsoleCommandResult.RAN;
     }
 
     @SuppressWarnings("unchecked")
@@ -528,15 +520,7 @@ public class PluginLoader {
 
     private String importingServerName() {
         String name = platform.getServerName();
-        return name == null || name.trim().isEmpty() ? PluginConfiguration.DEFAULT_SERVER_NAME : name;
-    }
-
-    private void registerAsyncAliases(ConfiguredCommandAliases commandAliases, String... keys) {
-        for (String key : keys) {
-            for (String alias : commandAliases.aliasesFor(key)) {
-                asyncCommandExecutor.registerAsyncAlias(alias);
-            }
-        }
+        return name == null || name.trim().isEmpty() ? PluginConfiguration.defaultServerName() : name;
     }
 
     @SuppressWarnings("unchecked")
@@ -578,13 +562,12 @@ public class PluginLoader {
     }
 
     void loadServerState(SyncService syncService) {
-        if (punishCommand != null) {
-            punishCommand.initializePunishmentTypes();
-            syncService.addPunishmentTypesListener(punishCommand::updatePunishmentTypesCache);
-        }
-        staffPermissionService.reload();
-        punishmentTypeCacheManager.initialize(httpClientHolder.getClient(), logger);
+        syncService.addPunishmentTypesListener(types -> PunishmentTypeParser.populate(punishmentTypeClassifier, types));
+        if (punishCommand != null) syncService.addPunishmentTypesListener(punishCommand::updatePunishmentTypesCache);
         syncService.addPunishmentTypesListener(punishmentTypeCacheManager::update);
+        syncService.addPunishmentTypesListener(cache::replacePunishmentTypes);
+        syncService.refreshPunishmentTypesNow();
+        syncService.refreshStaffPermissionsNow();
     }
 
     public void shutdown() {
@@ -593,7 +576,7 @@ public class PluginLoader {
 
     private static void shutdownSharedExecutors() {
         MojangProfiles.shutdown();
-        PlayerHeadItemBuilder.shutdown();
+        SkinTextureCache.shutdown();
         Java8Collections.shutdown();
     }
 
@@ -605,8 +588,8 @@ public class PluginLoader {
     }
 
     private void applyChatAndCommandSettings(Map<String, Object> config) {
-        chatCommandLogService.setCommandRedactor(new CredentialCommandRedactor(
-                commandAliases, PluginConfiguration.loadRedactedCommands(config, logger)));
+        chatCommandLogService.setCommandRedactor(ConfiguredRedaction.redactor(
+                commandAliases, PluginConfiguration.loadRedactedCommands(config, logger), platform::commandNames));
         PluginConfiguration.LoggingConfig logging = PluginConfiguration.loadLoggingConfig(config, logger);
         chatCommandLogService.setPolicy(new ChatCommandLogPolicy(logging.chat, logging.commands,
                 commandMatcher(logging.neverLoggedCommands)));

@@ -11,18 +11,6 @@ public interface AddAppealReplyRequestOrBuilder extends
     com.google.protobuf.MessageOrBuilder {
 
   /**
-   * <code>string name = 1 [json_name = "name", (.buf.validate.field) = { ... }</code>
-   * @return The name.
-   */
-  java.lang.String getName();
-  /**
-   * <code>string name = 1 [json_name = "name", (.buf.validate.field) = { ... }</code>
-   * @return The bytes for name.
-   */
-  com.google.protobuf.ByteString
-      getNameBytes();
-
-  /**
    * <code>string content = 2 [json_name = "content", (.buf.validate.field) = { ... }</code>
    * @return The content.
    */
@@ -33,46 +21,6 @@ public interface AddAppealReplyRequestOrBuilder extends
    */
   com.google.protobuf.ByteString
       getContentBytes();
-
-  /**
-   * <code>bool staff = 4 [json_name = "staff"];</code>
-   * @return The staff.
-   */
-  boolean getStaff();
-
-  /**
-   * <code>optional string action = 5 [json_name = "action"];</code>
-   * @return Whether the action field is set.
-   */
-  boolean hasAction();
-  /**
-   * <code>optional string action = 5 [json_name = "action"];</code>
-   * @return The action.
-   */
-  java.lang.String getAction();
-  /**
-   * <code>optional string action = 5 [json_name = "action"];</code>
-   * @return The bytes for action.
-   */
-  com.google.protobuf.ByteString
-      getActionBytes();
-
-  /**
-   * <code>optional string avatar = 6 [json_name = "avatar"];</code>
-   * @return Whether the avatar field is set.
-   */
-  boolean hasAvatar();
-  /**
-   * <code>optional string avatar = 6 [json_name = "avatar"];</code>
-   * @return The avatar.
-   */
-  java.lang.String getAvatar();
-  /**
-   * <code>optional string avatar = 6 [json_name = "avatar"];</code>
-   * @return The bytes for avatar.
-   */
-  com.google.protobuf.ByteString
-      getAvatarBytes();
 
   /**
    * <code>repeated .google.protobuf.Value attachments = 7 [json_name = "attachments"];</code>

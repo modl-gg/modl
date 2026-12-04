@@ -137,11 +137,22 @@ class V1SecurityChainTest {
 
     @Test
     void unmatchedApiPathsAreDeniedAndOnlyReadOnlyStaticRequestsPassAnonymously() throws Exception {
-        assertEquals(401, perform(get("/v1/unknown")).getResponse().getStatus());
-        assertEquals(401, perform(authenticated(get("/v1/unknown"))).getResponse().getStatus());
-        assertEquals(401, perform(get("/actuator/env")).getResponse().getStatus());
+        assertNotFound(perform(get("/v1/unknown")), "GET /v1/unknown");
+        assertNotFound(perform(authenticated(get("/v1/unknown"))), "GET /v1/unknown");
+        assertNotFound(perform(get("/v1/unknown").header("X-API-Key", "key")), "GET /v1/unknown");
+        assertNotFound(perform(post("/v2/unknown")), "POST /v2/unknown");
+        assertNotFound(perform(get("/v3/unknown")), "GET /v3/unknown");
+        assertNotFound(perform(get("/actuator/env")), "GET /actuator/env");
+        assertNotFound(perform(get("/actuator")), "GET /actuator");
         assertEquals(404, perform(get("/panel/settings")).getResponse().getStatus());
         assertEquals(401, perform(post("/panel/settings")).getResponse().getStatus());
+    }
+
+    private static void assertNotFound(MvcResult result, String request) throws Exception {
+        assertEquals(404, result.getResponse().getStatus(), request);
+        assertEquals("{\"success\":false,\"status\":404,\"error\":\"No endpoint found for " + request
+            + "\",\"message\":\"No endpoint found for " + request + "\",\"code\":\"NOT_FOUND\"}",
+            result.getResponse().getContentAsString(), request);
     }
 
     @Test

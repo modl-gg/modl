@@ -116,8 +116,7 @@ class PanelReplayShareControllerTest {
     }
 
     private MockHttpServletRequestBuilder signedIn(MockHttpServletRequestBuilder request) {
-        AuthSessionData session = new AuthSessionData();
-        session.setEmail(STAFF_EMAIL);
+        AuthSessionData session = AuthSessionData.builder().email(STAFF_EMAIL).build();
         return request.accept(MediaType.APPLICATION_JSON)
             .requestAttr(RequestAttribute.SERVER, server)
             .requestAttr(RequestAttribute.SESSION, session);

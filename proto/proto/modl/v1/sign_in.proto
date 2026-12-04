@@ -112,6 +112,14 @@ message AccountSecurityResponse {
   bool second_factor_required = 7 [json_name = "secondFactorRequired"];
   bool session_verified = 8 [json_name = "sessionVerified"];
   SecondFactorState state = 9;
+  EmailChangeProof email_change_proof = 10 [json_name = "emailChangeProof"];
+}
+
+enum EmailChangeProof {
+  EMAIL_CHANGE_PROOF_UNSPECIFIED = 0;
+  EMAIL_CHANGE_PROOF_AUTHENTICATOR = 1;
+  EMAIL_CHANGE_PROOF_PASSWORD = 2;
+  EMAIL_CHANGE_PROOF_CURRENT_ADDRESS_CODE = 3;
 }
 
 message StartTotpEnrollmentRequest {

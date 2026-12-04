@@ -22,7 +22,8 @@ record CliSettings(
     SqlDatabaseProperties configuredDatabase,
     DataDirectoryProperties dataDirectory,
     StorageProperties storage,
-    PropertySources variables
+    PropertySources variables,
+    Binder binder
 ) {
     private static final String DOTENV_SOURCE = "dotenv";
     private static final String APPLICATION_PROPERTIES = "application.properties";
@@ -41,12 +42,17 @@ record CliSettings(
             DatabaseSelectionConfiguration.configured(binder),
             dataDirectory,
             binder.bind(STORAGE_PREFIX, StorageProperties.class).orElseGet(() -> new StorageProperties(null, StorageProperties.S3.EMPTY)),
-            sources
+            sources,
+            binder
         );
     }
 
     SqlDatabaseProperties database() {
         return DatabaseSelection.forTools(configuredDatabase, dataDirectory);
+    }
+
+    <T> Optional<T> bind(String prefix, Class<T> type) {
+        return binder.bind(prefix, type).map(Optional::of).orElseGet(Optional::empty);
     }
 
     Optional<String> variable(String name) {

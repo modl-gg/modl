@@ -34,11 +34,11 @@ public final class SourceSupport {
         return value != null && PlayerNames.isValid(value);
     }
 
-    public static String issuer(@Nullable String sender) {
-        if (sender == null || !hasText(sender)) return Constants.DEFAULT_CONSOLE_NAME;
+    public static @Nullable String issuer(@Nullable String sender) {
+        if (sender == null) return null;
         String plain = plainText(sender).trim();
-        if (plain.isEmpty() || CONSOLE_SENDER.equals(plain.toLowerCase(Locale.ROOT))) return Constants.DEFAULT_CONSOLE_NAME;
-        return plain;
+        if (plain.isEmpty()) return null;
+        return CONSOLE_SENDER.equals(plain.toLowerCase(Locale.ROOT)) ? Constants.DEFAULT_CONSOLE_NAME : plain;
     }
 
     public static String plainText(String value) {

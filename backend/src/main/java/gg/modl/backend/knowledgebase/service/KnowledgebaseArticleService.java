@@ -11,6 +11,7 @@ import gg.modl.backend.knowledgebase.repository.KnowledgebaseArticlePatch;
 import gg.modl.backend.knowledgebase.repository.KnowledgebaseArticleRepository;
 import gg.modl.backend.knowledgebase.repository.KnowledgebaseCategoryRepository;
 import gg.modl.backend.server.data.Server;
+import gg.modl.backend.storage.service.StoredMediaLinks;
 import gg.modl.proto.modl.v1.CreateArticleRequest;
 import gg.modl.proto.modl.v1.UpdateArticleRequest;
 import java.time.Clock;
@@ -33,33 +34,34 @@ public class KnowledgebaseArticleService {
     private final KnowledgebaseCategoryRepository categoryRepository;
     private final UnitOfWork unitOfWork;
     private final Clock clock;
+    private final StoredMediaLinks mediaLinks;
 
     public List<KnowledgebaseArticle> getArticlesByCategory(Server server, String categoryId) {
-        return articleRepository.findByCategoryOrdered(categoryId);
+        return current(articleRepository.findByCategoryOrdered(categoryId));
     }
 
     public Map<String, List<KnowledgebaseArticle>> getAllArticlesGroupedByCategory(Server server) {
-        return groupedByCategory(articleRepository.findAll());
+        return groupedByCategory(current(articleRepository.findAll()));
     }
 
-    public List<KnowledgebaseArticle> getVisibleArticlesByCategory(Server server, String categoryId) {
-        return articleRepository.findVisibleByCategoryOrdered(categoryId);
+    public List<KnowledgebaseArticle> getPublicArticlesByCategory(Server server, String categoryId) {
+        return current(articleRepository.findPublicByCategoryOrdered(categoryId));
     }
 
-    public Map<String, List<KnowledgebaseArticle>> getVisibleArticlesGroupedByCategoryIds(Server server, Collection<String> categoryIds) {
-        return groupedByCategory(articleRepository.findVisibleByCategoryIdsOrdered(categoryIds));
+    public Map<String, List<KnowledgebaseArticle>> getPublicArticlesGroupedByCategoryIds(Server server, Collection<String> categoryIds) {
+        return groupedByCategory(current(articleRepository.findPublicByCategoryIdsOrdered(categoryIds)));
     }
 
-    public Optional<KnowledgebaseArticle> getArticleById(Server server, String id) {
-        return articleRepository.findById(id);
+    public Optional<KnowledgebaseArticle> getPublicArticle(Server server, String idOrSlug) {
+        return articleRepository.findPublicByIdOrSlug(idOrSlug).map(this::current);
     }
 
-    public Optional<KnowledgebaseArticle> getArticleBySlug(Server server, String slug) {
-        return articleRepository.findBySlug(slug);
+    public Optional<KnowledgebaseArticle> getArticle(Server server, String categoryId, String id) {
+        return articleRepository.findInCategory(categoryId, id).map(this::current);
     }
 
     public KnowledgebaseArticle createArticle(Server server, String categoryId, CreateArticleRequest request) {
-        return unitOfWork.write(() -> insertArticle(categoryId, request));
+        return current(unitOfWork.write(() -> insertArticle(categoryId, request)));
     }
 
     private KnowledgebaseArticle insertArticle(String categoryId, CreateArticleRequest request) {
@@ -71,7 +73,7 @@ public class KnowledgebaseArticleService {
         articleRepository.insert(KnowledgebaseArticle.builder()
             .id(id)
             .title(request.getTitle())
-            .slug(unusedSlug(request.getTitle(), null))
+            .slug(unusedSlug(request.getTitle(), id, null))
             .content(request.getContent())
             .categoryId(categoryId)
             .ordinal(articleRepository.findMaxOrdinalInCategory(categoryId) + 1)
@@ -82,36 +84,44 @@ public class KnowledgebaseArticleService {
         return articleRepository.findById(id).orElseThrow();
     }
 
-    public Optional<KnowledgebaseArticle> updateArticle(Server server, String id, UpdateArticleRequest request) {
-        return unitOfWork.write(() -> articleRepository.update(id, patchOf(id, request)));
+    public Optional<KnowledgebaseArticle> updateArticle(Server server, String categoryId, String id, UpdateArticleRequest request) {
+        return unitOfWork.write(() -> articleRepository.update(categoryId, id, patchOf(id, request))).map(this::current);
     }
 
     private KnowledgebaseArticlePatch patchOf(String id, UpdateArticleRequest request) {
         String title = RequiredText.notBlankIfPresent(request.hasTitle() ? request.getTitle() : null, "The article title");
         return KnowledgebaseArticlePatch.builder()
             .title(title)
-            .slug(title != null ? unusedSlug(title, id) : null)
+            .slug(title != null ? unusedSlug(title, id, id) : null)
             .content(RequiredText.notBlankIfPresent(request.hasContent() ? request.getContent() : null, "The article content"))
             .visible(request.hasIsVisible() ? request.getIsVisible() : null)
             .updatedAt(clock.instant())
             .build();
     }
 
-    public boolean deleteArticle(Server server, String id) {
-        return unitOfWork.write(() -> articleRepository.deleteById(id));
+    public boolean deleteArticle(Server server, String categoryId, String id) {
+        return unitOfWork.write(() -> articleRepository.deleteInCategory(categoryId, id));
     }
 
-    public List<KnowledgebaseArticle> searchArticles(Server server, String searchQuery) {
-        return articleRepository.searchVisible(searchQuery, MAX_SEARCH_RESULTS);
+    public List<KnowledgebaseArticle> searchPublicArticles(Server server, String searchQuery) {
+        return current(articleRepository.searchPublic(searchQuery, MAX_SEARCH_RESULTS));
     }
 
     public void reorderArticles(Server server, String categoryId, List<String> ids) {
         unitOfWork.write(() -> articleRepository.reorder(categoryId, ids));
     }
 
-    private String unusedSlug(String title, @Nullable String excludedId) {
-        return KnowledgebaseSlugs.unused(title, KNOWLEDGEBASE_ARTICLES.SLUG,
+    private String unusedSlug(String title, String articleId, @Nullable String excludedId) {
+        return KnowledgebaseSlugs.unused(title, articleId, KNOWLEDGEBASE_ARTICLES.SLUG,
             slug -> articleRepository.existsBySlug(slug, excludedId));
+    }
+
+    private List<KnowledgebaseArticle> current(List<KnowledgebaseArticle> articles) {
+        return articles.stream().map(this::current).toList();
+    }
+
+    private KnowledgebaseArticle current(KnowledgebaseArticle article) {
+        return article.toBuilder().content(mediaLinks.inTextIfPresent(article.getContent())).build();
     }
 
     private static Map<String, List<KnowledgebaseArticle>> groupedByCategory(List<KnowledgebaseArticle> articles) {

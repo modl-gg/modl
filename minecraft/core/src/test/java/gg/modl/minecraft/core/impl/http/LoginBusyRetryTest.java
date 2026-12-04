@@ -4,6 +4,7 @@ import com.sun.net.httpserver.HttpServer;
 import gg.modl.minecraft.api.http.PanelUnavailableException;
 import gg.modl.minecraft.api.http.request.PlayerLoginRequest;
 import gg.modl.minecraft.core.support.TestConnections;
+import gg.modl.proto.modl.v1.PlayerLoginResponse;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -11,7 +12,6 @@ import org.junit.jupiter.api.Test;
 import java.io.IOException;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
-import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Optional;
 import java.util.concurrent.ExecutionException;
@@ -20,16 +20,17 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class LoginBusyRetryTest {
     private static final long WAIT_SECONDS = 10;
     private static final Duration MAX_WAIT = Duration.ofSeconds(2);
+    private static final byte[] SUCCESS_BODY = PlayerLoginResponse.newBuilder().setStatus(200).build().toByteArray();
+    private static final byte[] BUSY_BODY = new byte[0];
 
     private final AtomicInteger requests = new AtomicInteger();
     private HttpServer server;
-    private ModlHttpClientV2Impl client;
+    private ModlHttpClientV3Impl client;
     private int busyResponses;
     private String retryAfter = "0";
 
@@ -39,14 +40,13 @@ class LoginBusyRetryTest {
         server.createContext("/", exchange -> {
             boolean busy = requests.incrementAndGet() <= busyResponses;
             if (busy && retryAfter != null) exchange.getResponseHeaders().add("Retry-After", retryAfter);
-            byte[] body = (busy ? "{}" : "{\"status\":200}").getBytes(StandardCharsets.UTF_8);
-            exchange.sendResponseHeaders(busy ? 503 : 200, body.length);
-            exchange.getResponseBody().write(body);
+            byte[] body = busy ? BUSY_BODY : SUCCESS_BODY;
+            exchange.sendResponseHeaders(busy ? 503 : 200, body.length == 0 ? -1 : body.length);
+            if (body.length > 0) exchange.getResponseBody().write(body);
             exchange.close();
         });
         server.start();
-        client = new ModlHttpClientV2Impl(
-                TestConnections.to("http://127.0.0.1:" + server.getAddress().getPort(), "api-key"), false);
+        client = new ModlHttpClientV3Impl(TestConnections.to(serverUrl(), "api-key"), false);
     }
 
     @AfterEach
@@ -56,10 +56,10 @@ class LoginBusyRetryTest {
     }
 
     @Test
-    void aBusyLoginIsRetriedOnce() throws Exception {
+    void aBusyLoginIsRetriedOnceOnTheLoginLane() throws Exception {
         busyResponses = 1;
 
-        assertNotNull(client.playerLogin(login()).get(WAIT_SECONDS, TimeUnit.SECONDS));
+        assertEquals(200, client.playerLogin(login()).get(WAIT_SECONDS, TimeUnit.SECONDS).getStatus());
         assertEquals(2, requests.get());
     }
 
@@ -97,8 +97,11 @@ class LoginBusyRetryTest {
         assertInstanceOf(PanelUnavailableException.class, failure.getCause());
     }
 
+    private String serverUrl() {
+        return "http://127.0.0.1:" + server.getAddress().getPort();
+    }
+
     private static PlayerLoginRequest login() {
-        return new PlayerLoginRequest("123e4567-e89b-12d3-a456-426614174000", "modltester", "127.0.0.1", null, "hub",
-                "hub-1");
+        return new PlayerLoginRequest("123e4567-e89b-12d3-a456-426614174000", "modltester", "127.0.0.1", null, "hub");
     }
 }

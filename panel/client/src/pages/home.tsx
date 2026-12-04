@@ -16,7 +16,8 @@ import {
   useMarkTicketAsRead
 } from '@/hooks/use-data';
 import { useToast } from '@/hooks/use-toast';
-import { usePermissions, PERMISSIONS } from '@/hooks/use-permissions';
+import { usePermissions } from '@/hooks/use-permissions';
+import { dashboardFeedAccess } from '@/lib/permissions';
 import PageContainer from '@/components/layout/PageContainer';
 import type { DashboardFeedState } from '@/components/dashboard/DashboardSection';
 import { RecentTicketsSection } from '@/components/dashboard/RecentTicketsSection';
@@ -76,24 +77,28 @@ const Home = () => {
   const { resolvedTheme, setTheme } = useTheme();
   const { t } = useTranslation();
 
-  const { hasPermission, isPermissionsLoading } = usePermissions();
-  const canViewDashboardFeeds = hasPermission(PERMISSIONS.ADMIN_AUDIT_VIEW_DASHBOARD);
-  const feedGate = { enabled: canViewDashboardFeeds };
+  const { userPermissions, isPermissionsLoading } = usePermissions();
+  const feeds = dashboardFeedAccess(userPermissions);
 
-  const recentTickets = useRecentTickets(3, feedGate);
-  const recentPunishments = useRecentPunishments(5, feedGate);
-  const assignedUpdates = useAssignedTicketUpdates(10);
+  const recentTickets = useRecentTickets(3, { enabled: feeds.tickets });
+  const recentPunishments = useRecentPunishments(5, { enabled: feeds.punishments });
+  const assignedUpdates = useAssignedTicketUpdates(10, { enabled: feeds.assignedTicketUpdates });
   const isInitialDashboardLoading = isPermissionsLoading
-    || assignedUpdates.isLoading
-    || (canViewDashboardFeeds && (recentTickets.isLoading || recentPunishments.isLoading));
+    || (feeds.assignedTicketUpdates && assignedUpdates.isLoading)
+    || (feeds.tickets && recentTickets.isLoading)
+    || (feeds.punishments && recentPunishments.isLoading);
 
   const { mutate: markTicketAsRead } = useMarkTicketAsRead();
 
   const refreshDashboard = async () => {
     setIsSpinning(true);
-    const feedRefetches = canViewDashboardFeeds ? [recentTickets.refetch(), recentPunishments.refetch()] : [];
+    const feedRefetches = [
+      ...(feeds.assignedTicketUpdates ? [assignedUpdates.refetch()] : []),
+      ...(feeds.tickets ? [recentTickets.refetch()] : []),
+      ...(feeds.punishments ? [recentPunishments.refetch()] : []),
+    ];
     await Promise.all([
-      Promise.all([...feedRefetches, assignedUpdates.refetch()]),
+      Promise.all(feedRefetches),
       waitAtLeast(MIN_REFRESH_SPIN_MS),
     ]);
     setIsSpinning(false);
@@ -143,22 +148,28 @@ const Home = () => {
           <DashboardLoadingSkeleton />
         ) : (
           <>
-            <AssignedTicketUpdatesSection
-              feed={feedStateOf(assignedUpdates)}
-              updates={assignedUpdates.data ?? []}
-              onDismissTicket={handleDismissTicket}
-            />
+            {feeds.assignedTicketUpdates && (
+              <AssignedTicketUpdatesSection
+                feed={feedStateOf(assignedUpdates)}
+                updates={assignedUpdates.data ?? []}
+                onDismissTicket={handleDismissTicket}
+              />
+            )}
 
-            {canViewDashboardFeeds && (
+            {(feeds.tickets || feeds.punishments) && (
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                <RecentTicketsSection
-                  feed={feedStateOf(recentTickets)}
-                  tickets={recentTickets.data ?? []}
-                />
-                <RecentPunishmentsSection
-                  feed={feedStateOf(recentPunishments)}
-                  punishments={recentPunishments.data ?? []}
-                />
+                {feeds.tickets && (
+                  <RecentTicketsSection
+                    feed={feedStateOf(recentTickets)}
+                    tickets={recentTickets.data ?? []}
+                  />
+                )}
+                {feeds.punishments && (
+                  <RecentPunishmentsSection
+                    feed={feedStateOf(recentPunishments)}
+                    punishments={recentPunishments.data ?? []}
+                  />
+                )}
               </div>
             )}
           </>

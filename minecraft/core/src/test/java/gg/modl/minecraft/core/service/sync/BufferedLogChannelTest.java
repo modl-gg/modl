@@ -3,7 +3,11 @@ package gg.modl.minecraft.core.service.sync;
 import gg.modl.minecraft.api.http.ApiClientException;
 import gg.modl.minecraft.api.http.ChatLogEntry;
 import gg.modl.minecraft.api.http.PanelUnavailableException;
+import gg.modl.minecraft.core.boot.VersionMismatchFailure;
+import gg.modl.minecraft.core.support.RecordingPluginLogger;
+import gg.modl.minecraft.core.util.ApiFailures;
 import gg.modl.minecraft.core.util.PluginLogger;
+import gg.modl.update.VersionCompatibility;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -147,7 +151,7 @@ class BufferedLogChannelTest {
             @Override public void severe(String message) {}
         };
         AtomicReference<CompletableFuture<Void>> result =
-                new AtomicReference<>(failed(new PanelUnavailableException("url", 503, "down")));
+                new AtomicReference<>(failed(new IllegalStateException("connection reset")));
         BufferedLogChannel<ChatLogEntry> channel = new BufferedLogChannel<>("chat",
                 () -> new ArrayList<>(source), ChatLogEntry::getUsername, ChatLogEntry::getMessage,
                 entries -> result.get(), recording, 5000, 500);
@@ -159,11 +163,54 @@ class BufferedLogChannelTest {
 
         result.set(CompletableFuture.completedFuture(null));
         flushNow(channel);
-        result.set(failed(new PanelUnavailableException("url", 503, "down")));
+        result.set(failed(new IllegalStateException("connection reset")));
         flushNow(channel);
 
         assertEquals(2, warnings.size());
-        assertEquals("Failed to upload chat logs: Panel temporarily unavailable; re-buffering", warnings.get(1));
+        assertEquals("Failed to upload chat logs: connection reset; re-buffering", warnings.get(1));
+    }
+
+    @Test
+    void anUnreachablePanelRebuffersWithoutAConsoleWarning() {
+        List<ChatLogEntry> source = new ArrayList<>();
+        source.add(chat("Notch", "hello"));
+        RecordingPluginLogger recording = new RecordingPluginLogger();
+        BufferedLogChannel<ChatLogEntry> channel = new BufferedLogChannel<>("chat",
+                () -> new ArrayList<>(source), ChatLogEntry::getUsername, ChatLogEntry::getMessage,
+                entries -> failed(new PanelUnavailableException("url", -1, "V3 API unreachable")), recording, 5000, 500);
+
+        flushNow(channel);
+        flushNow(channel);
+
+        assertTrue(recording.warnings().isEmpty());
+        assertEquals("Failed to upload chat logs: V3 API unreachable; re-buffering", recording.debugs().get(0));
+    }
+
+    @Test
+    void aVersionRefusalKeepsTheLogsQuietlyUntilTheServerAcceptsThePluginAgain() {
+        List<ChatLogEntry> source = new ArrayList<>();
+        source.add(chat("Notch", "hello"));
+        List<List<ChatLogEntry>> submitted = new ArrayList<>();
+        RecordingPluginLogger recording = new RecordingPluginLogger();
+        AtomicReference<CompletableFuture<Void>> result = new AtomicReference<>(failed(new CompletionException(
+                ApiFailures.versionRefused(new VersionMismatchFailure(VersionCompatibility.PLUGIN_OLDER, "3.0.0",
+                        "3.1.0", "http://modl:8080")))));
+        BufferedLogChannel<ChatLogEntry> channel = new BufferedLogChannel<>("chat",
+                () -> new ArrayList<>(source), ChatLogEntry::getUsername, ChatLogEntry::getMessage,
+                entries -> {
+                    submitted.add(new ArrayList<>(entries));
+                    return result.get();
+                }, recording, 5000, 500);
+
+        flushNow(channel);
+        source.clear();
+        flushNow(channel);
+        result.set(CompletableFuture.completedFuture(null));
+        flushNow(channel);
+
+        assertTrue(recording.warnings().isEmpty(), recording.warnings().toString());
+        assertEquals(3, submitted.size());
+        assertEquals("hello", submitted.get(2).get(0).getMessage());
     }
 
     @Test
@@ -207,8 +254,8 @@ class BufferedLogChannelTest {
         flushNow(channel);
         flushNow(channel);
 
-        assertEquals(2, warnings.size());
-        assertTrue(warnings.get(1).startsWith("Dropped 1 buffered chat logs"));
+        assertEquals(1, warnings.size());
+        assertTrue(warnings.get(0).startsWith("Dropped 1 buffered chat logs"));
     }
 
     @Test

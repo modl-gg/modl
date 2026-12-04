@@ -6,33 +6,33 @@ public final class ArtifactSelection {
     private ArtifactSelection() {
     }
 
-    public static Selection select(ReleaseVersion base, TransactionKind kind, boolean sameLineOnly, UpdateState state) {
+    public static Selection select(ReleaseVersion base, TransactionKind kind, boolean compatibleOnly, UpdateState state) {
         boolean deletePending = state.pendingAlreadyCommitted();
         UpdateTransaction pending = state.pending();
-        if (pending != null && pending.managed() && pending.kind() == kind && appliesTo(base, sameLineOnly, pending)) {
+        if (pending != null && pending.managed() && pending.kind() == kind && appliesTo(base, compatibleOnly, pending)) {
             return fromPending(base, pending);
         }
-        return committedOrBase(base, kind, sameLineOnly, state.committed(), deletePending);
+        return committedOrBase(base, kind, compatibleOnly, state.committed(), deletePending);
     }
 
-    public static Selection forCommand(ReleaseVersion base, TransactionKind kind, boolean sameLineOnly, UpdateState state) {
-        return committedOrBase(base, kind, sameLineOnly, state.committed(), false);
+    public static Selection forCommand(ReleaseVersion base, TransactionKind kind, boolean compatibleOnly, UpdateState state) {
+        return committedOrBase(base, kind, compatibleOnly, state.committed(), false);
     }
 
-    private static Selection committedOrBase(ReleaseVersion base, TransactionKind kind, boolean sameLineOnly, @Nullable CommittedUpdate committed,
+    private static Selection committedOrBase(ReleaseVersion base, TransactionKind kind, boolean compatibleOnly, @Nullable CommittedUpdate committed,
                                              boolean deletePending) {
         if (committed != null && committed.kind() == kind && committed.artifact() != null && committed.version().isNewerThan(base)
-            && (!sameLineOnly || committed.version().sameLine(base))) {
+            && (!compatibleOnly || committed.version().compatibleWith(base))) {
             return Selection.committed(committed.version(), committed.artifact(), deletePending);
         }
         return Selection.base(base, deletePending);
     }
 
-    private static boolean appliesTo(ReleaseVersion base, boolean sameLineOnly, UpdateTransaction pending) {
+    private static boolean appliesTo(ReleaseVersion base, boolean compatibleOnly, UpdateTransaction pending) {
         if (!base.isOlderThan(pending.to())) {
             return false;
         }
-        return !sameLineOnly || pending.to().sameLine(base);
+        return !compatibleOnly || pending.to().compatibleWith(base);
     }
 
     private static Selection fromPending(ReleaseVersion base, UpdateTransaction pending) {

@@ -145,15 +145,24 @@ class SetupCodeServiceTest {
     }
 
     @Test
-    void clientsBehindOneUntrustedProxyShareOneClientBudget() {
+    void anUnidentifiedClientIsNotHeldToThePerClientBudget() {
         String code = issue();
-        SetupClient forwarded = SetupClient.identifiedBy("127.0.0.1");
-        for (int attempt = 0; attempt < SetupCodeAttempts.MAX_FAILURES_PER_CLIENT; attempt++) {
-            assertThat(consume("WRONGCOD", forwarded)).isEqualTo(SetupCodeVerdict.INVALID);
+        for (int attempt = 0; attempt < SetupCodeAttempts.MAX_FAILURES_PER_CLIENT * 2; attempt++) {
+            assertThat(consume("WRONGCOD", SetupClient.unidentified())).isEqualTo(SetupCodeVerdict.INVALID);
         }
 
-        assertThat(consume(code, forwarded)).isEqualTo(SetupCodeVerdict.LOCKED);
-        assertThat(consume(code, OWNER)).isEqualTo(SetupCodeVerdict.CONSUMED);
+        assertThat(consume(code, SetupClient.unidentified())).isEqualTo(SetupCodeVerdict.CONSUMED);
+    }
+
+    @Test
+    void unidentifiedClientsAreLimitedByTheGlobalLock() {
+        String code = issue();
+        for (int attempt = 1; attempt < SetupCodeService.LOCK_THRESHOLD; attempt++) {
+            assertThat(consume("WRONGCOD", SetupClient.unidentified())).isEqualTo(SetupCodeVerdict.INVALID);
+        }
+
+        assertThat(consume("WRONGCOD", SetupClient.unidentified())).isEqualTo(SetupCodeVerdict.LOCKED);
+        assertThat(consume(code, SetupClient.unidentified())).isEqualTo(SetupCodeVerdict.LOCKED);
     }
 
     @Test

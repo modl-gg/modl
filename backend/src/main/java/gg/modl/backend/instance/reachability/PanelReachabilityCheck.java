@@ -9,6 +9,7 @@ import gg.modl.backend.instance.setup.PublicUrlCheck;
 import gg.modl.backend.instance.setup.PublicUrlProbe;
 import gg.modl.backend.tunnel.TunnelConnectedEvent;
 import gg.modl.backend.tunnel.TunnelProperties;
+import gg.modl.backend.tunnel.TunnelUnsupportedEvent;
 import gg.modl.backend.update.commit.InstanceCommittedEvent;
 import java.time.Clock;
 import java.util.Optional;
@@ -66,8 +67,8 @@ public class PanelReachabilityCheck {
         }
     }
 
-    @EventListener(TunnelConnectedEvent.class)
-    public void checkAfterTunnelConnected() {
+    @EventListener({TunnelConnectedEvent.class, TunnelUnsupportedEvent.class})
+    public void checkAfterTunnelSettled() {
         executor.execute(this::check);
     }
 
@@ -79,7 +80,7 @@ public class PanelReachabilityCheck {
     void check() {
         Optional<HttpOrigin> origin = publicUrls.knownOrigin();
         if (origin.isEmpty()) {
-            latest.set(PanelReachability.unknownUrl(clock.instant()));
+            publishIfCurrent(origin, PanelReachability.unknownUrl(clock.instant()));
             return;
         }
         PanelReachability result;
@@ -88,6 +89,14 @@ public class PanelReachabilityCheck {
             result = PanelReachability.of(checked.verdict(), origin.get().value(), clock.instant());
         } catch (RuntimeException e) {
             log.debug("The panel reachability check did not run", e);
+            return;
+        }
+        publishIfCurrent(origin, result);
+    }
+
+    private synchronized void publishIfCurrent(Optional<HttpOrigin> checkedOrigin, PanelReachability result) {
+        if (!checkedOrigin.equals(publicUrls.knownOrigin())) {
+            log.debug("The panel URL changed while it was checked; the newer check reports");
             return;
         }
         PanelReachability previous = latest.getAndSet(result);

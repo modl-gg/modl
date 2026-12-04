@@ -20,6 +20,8 @@ final class FakeLockServer {
 
     private static final String OWNERSHIP_QUERY = "SELECT IS_USED_LOCK(?) = CONNECTION_ID()";
     private static final String KILL = "KILL ";
+    private static final String DATABASE_NAME_QUERY = "SELECT DATABASE(), @@lower_case_table_names";
+    private static final String DATABASE = "modl";
 
     private final AtomicLong sessions = new AtomicLong();
     private final Set<Long> brokenClients = ConcurrentHashMap.newKeySet();
@@ -64,7 +66,7 @@ final class FakeLockServer {
             }
             requireReachable(session);
             return switch (name) {
-                case "getCatalog" -> "modl";
+                case "getCatalog" -> DATABASE;
                 case "createStatement" -> statement(session, null);
                 case "prepareStatement" -> statement(session, (String) arguments[0]);
                 case "isClosed" -> false;
@@ -96,6 +98,7 @@ final class FakeLockServer {
     private ResultSet query(long session, String sql) throws SQLException {
         requireReachable(session);
         return switch (sql) {
+            case DATABASE_NAME_QUERY -> databaseName();
             case "SELECT CONNECTION_ID()" -> row(session);
             case "SELECT GET_LOCK(?, 0)" -> row(grant(session) ? 1L : 0L);
             case OWNERSHIP_QUERY -> {
@@ -150,6 +153,21 @@ final class FakeLockServer {
     }
 
     record BlockedCheck(CountDownLatch entered, CountDownLatch release) {
+    }
+
+    private static ResultSet databaseName() {
+        boolean[] consumed = {false};
+        return proxy(ResultSet.class, (proxy, method, arguments) -> switch (method.getName()) {
+            case "next" -> {
+                boolean first = !consumed[0];
+                consumed[0] = true;
+                yield first;
+            }
+            case "getString" -> DATABASE;
+            case "getInt" -> 0;
+            case "close" -> null;
+            default -> throw new UnsupportedOperationException(method.getName());
+        });
     }
 
     private static ResultSet row(@Nullable Long value) {

@@ -10,17 +10,20 @@ import java.net.InetSocketAddress;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 
 final class ArtifactServer implements AutoCloseable {
     private static final int NOT_FOUND = 404;
     private static final int OK = 200;
+    private static final long CHUNKED = 0;
 
     private final HttpServer server;
     private final Map<String, byte[]> artifacts = new ConcurrentHashMap<>();
     private final Map<String, Deque<Integer>> failures = new ConcurrentHashMap<>();
     private final Map<String, AtomicInteger> requests = new ConcurrentHashMap<>();
+    private final Set<String> unannounced = ConcurrentHashMap.newKeySet();
 
     private ArtifactServer(HttpServer server) {
         this.server = server;
@@ -36,6 +39,11 @@ final class ArtifactServer implements AutoCloseable {
 
     void serve(String path, byte[] content) {
         artifacts.put(path, content);
+    }
+
+    void serveWithoutLength(String path, byte[] content) {
+        artifacts.put(path, content);
+        unannounced.add(path);
     }
 
     synchronized void failNext(String path, int status) {
@@ -66,7 +74,7 @@ final class ArtifactServer implements AutoCloseable {
             exchange.close();
             return;
         }
-        exchange.sendResponseHeaders(OK, content.length);
+        exchange.sendResponseHeaders(OK, unannounced.contains(path) ? CHUNKED : content.length);
         try (OutputStream body = exchange.getResponseBody()) {
             body.write(content);
         }

@@ -128,11 +128,8 @@ public class StorageBackendService implements StorageOrigins {
     public Set<String> origins() {
         Set<String> origins = new LinkedHashSet<>();
         StorageBackendSettings stored = settings.current();
-        if (isManaged()) {
-            if (environment.configuredType().orElseThrow() == StorageType.S3) {
-                origins.addAll(S3Origins.of(environment.s3()));
-            }
-            return origins;
+        if (environment.configuredType().filter(StorageType.S3::equals).isPresent()) {
+            origins.addAll(S3Origins.of(environment.s3()));
         }
         if (stored.usesS3() && stored.s3().complete()) {
             origins.addAll(S3Origins.of(stored.s3()));
@@ -158,14 +155,16 @@ public class StorageBackendService implements StorageOrigins {
             if (!current.equals(before)) {
                 throw changedMeanwhile();
             }
-            StorageBackendSettings saved = settings.update(stored -> stored.withS3(connection));
+            StorageBackendSettings saved = unitOfWork.write(() -> {
+                StorageBackendSettings written = settings.update(stored -> stored.withS3(connection));
+                auditor.recordStaffAction(server, actorEmail, "Saved the S3 storage connection (bucket " + connection.bucket() + ")");
+                return written;
+            });
             if (current.usesS3()) {
-                StorageRoute rebuilt = StorageRoutes.initial(environment, saved, backends);
-                storage.use(rebuilt);
-                backends.retireUnused(rebuilt);
+                storage.use(StorageRoutes.initial(environment, saved, backends));
             }
+            backends.retireUnused(storage.route());
         }
-        auditor.recordStaffAction(server, actorEmail, "Saved the S3 storage connection (bucket " + connection.bucket() + ")");
         return view();
     }
 
@@ -188,20 +187,37 @@ public class StorageBackendService implements StorageOrigins {
         if (routeBefore.writeKind() == target) {
             return view();
         }
+        requireMovable(before);
         if (target == StorageType.S3) {
             requireReachable(before.s3());
         }
         ObjectStorage targetStorage = owned(backends.backend(target, before.s3()));
-        importExclusion.exclusively(() -> startMove(before, routeBefore, target, targetStorage));
-        auditor.recordStaffAction(server, actorEmail, "Started moving uploaded files to " + describe(target) + " storage");
+        importExclusion.exclusively(() -> startMove(server, actorEmail, before, routeBefore, target, targetStorage));
         return view();
     }
 
-    private synchronized StorageTransfer startMove(StorageBackendSettings before, StorageRoute routeBefore, StorageType target,
-                                           ObjectStorage targetStorage) {
+    private synchronized StorageTransfer startMove(Server server, String actorEmail, StorageBackendSettings before,
+                                                   StorageRoute routeBefore, StorageType target, ObjectStorage targetStorage) {
         if (!settings.current().equals(before) || storage.route() != routeBefore) {
             throw changedMeanwhile();
         }
+        requireMovable(before);
+        StorageRoute.Migrating migrating = new StorageRoute.Migrating(routeBefore.writeKind(), routeBefore.writeTarget(), target,
+            targetStorage, routeBefore.retiredCopies());
+        StorageTransfer transfer = StorageTransfer.started(EntityIds.next(), routeBefore.writeKind(), target, clock.instant());
+        unitOfWork.write(() -> {
+            transfers.latest().filter(StorageTransfer::isRunning)
+                .ifPresent(running -> transfers.save(running.progressed(running.counts(),
+                    "Cancelled: the files are being moved back", clock.instant()).finished(StorageTransferState.FAILED, clock.instant())));
+            settings.update(stored -> stored.migrating(routeBefore.writeKind(), target));
+            transfers.insert(transfer);
+            auditor.recordStaffAction(server, actorEmail, "Started moving uploaded files to " + describe(target) + " storage");
+            unitOfWork.afterCommit(() -> begin(migrating, transfer));
+        });
+        return transfer;
+    }
+
+    private void requireMovable(StorageBackendSettings before) {
         requireSettledDatabase();
         if (imports.any()) {
             throw new ConflictException("Wait until the import finishes before moving the uploaded files", IMPORT_RUNNING_CODE);
@@ -213,39 +229,29 @@ public class StorageBackendService implements StorageOrigins {
         if (!movingBack && !before.hasRoomForAnotherOldCopy()) {
             throw new ConflictException("Remove the old copies before moving the files again", OLD_COPIES_FULL_CODE);
         }
-        StorageRoute.Migrating migrating = new StorageRoute.Migrating(routeBefore.writeKind(), routeBefore.writeTarget(), target,
-            targetStorage, routeBefore.retiredCopies());
-        StorageTransfer transfer = StorageTransfer.started(EntityIds.next(), routeBefore.writeKind(), target, clock.instant());
-        unitOfWork.write(() -> {
-            transfers.latest().filter(StorageTransfer::isRunning)
-                .ifPresent(running -> transfers.save(running.progressed(running.counts(),
-                    "Cancelled: the files are being moved back", clock.instant()).finished(StorageTransferState.FAILED, clock.instant())));
-            settings.update(stored -> stored.migrating(routeBefore.writeKind(), target));
-            transfers.insert(transfer);
-            unitOfWork.afterCommit(() -> begin(migrating, transfer));
-        });
-        return transfer;
     }
 
     public StorageBackendView retry(Server server, String actorEmail) {
         requireUnmanaged();
-        importExclusion.exclusively(this::restartStoppedTransfer);
-        auditor.recordStaffAction(server, actorEmail, "Retried moving uploaded files to "
-            + describe(settings.current().migrationTarget().orElse(settings.current().active())) + " storage");
+        importExclusion.exclusively(() -> restartStoppedTransfer(server, actorEmail));
         return view();
     }
 
-    private synchronized StorageTransfer restartStoppedTransfer() {
+    private synchronized StorageTransfer restartStoppedTransfer(Server server, String actorEmail) {
         requireSettledDatabase();
         StorageTransfer stopped = transfers.latest()
-            .filter(transfer -> transfer.state() == StorageTransferState.FAILED || (transfer.isRunning() && !jobAlive()))
+            .filter(transfer -> !jobAlive())
             .filter(transfer -> settings.current().migrationTarget().isPresent())
             .orElseThrow(() -> new ConflictException("There is no failed file copy to retry", NO_FAILED_TRANSFER_CODE));
         if (!(storage.route() instanceof StorageRoute.Migrating migrating)) {
             throw new ConflictException("There is no failed file copy to retry", NO_FAILED_TRANSFER_CODE);
         }
         StorageTransfer restarted = stopped.restarted(clock.instant());
-        transfers.save(restarted);
+        unitOfWork.write(() -> {
+            transfers.save(restarted);
+            auditor.recordStaffAction(server, actorEmail, "Retried moving uploaded files to "
+                + describe(settings.current().migrationTarget().orElse(settings.current().active())) + " storage");
+        });
         begin(migrating, restarted);
         return restarted;
     }
@@ -323,40 +329,58 @@ public class StorageBackendService implements StorageOrigins {
         Optional<StorageTransfer> finished;
         try {
             finished = new StorageTransferJob(migrating, transfer, transfers, preSwitchUploads, clock,
-                () -> stopping || generation.get() != jobGeneration, wakeup).run();
+                () -> stopping || generation.get() != jobGeneration, wakeup, done -> settle(migrating, done)).run();
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             return;
         } catch (RuntimeException e) {
             log.error("Recording the file copy failed", e);
-            notice.publish("Moving the uploaded files to {} storage stopped. Open {} to retry.",
-                describe(migrating.targetKind()), PanelLocations.STORAGE);
+            announceStopped(migrating);
             return;
         }
-        finished.ifPresent(result -> settle(migrating, result));
+        finished.filter(result -> result.state() != StorageTransferState.DONE)
+            .ifPresent(result -> announceFailed(migrating, result));
     }
 
-    private synchronized void settle(StorageRoute.Migrating migrating, StorageTransfer result) {
+    private void announceFailed(StorageRoute.Migrating migrating, StorageTransfer result) {
         if (storage.route() != migrating) {
             return;
         }
-        if (result.state() != StorageTransferState.DONE) {
-            notice.publish("Moving the uploaded files to {} storage stopped: {} file(s) could not be copied ({}). The files are"
-                    + " still served from both places. Open {} to retry.", describe(migrating.targetKind()),
-                result.counts().failedObjects(), result.lastError(), PanelLocations.STORAGE);
+        if (result.counts().failedObjects() == 0) {
+            announceStopped(migrating);
             return;
         }
+        notice.publish("Moving the uploaded files to {} storage stopped: {} file(s) could not be copied ({}). The files are"
+                + " still served from both places. Open {} to retry.", describe(migrating.targetKind()),
+            result.counts().failedObjects(), result.lastError(), PanelLocations.STORAGE);
+    }
+
+    private void announceStopped(StorageRoute.Migrating migrating) {
+        notice.publish("Moving the uploaded files to {} storage stopped. Open {} to retry.",
+            describe(migrating.targetKind()), PanelLocations.STORAGE);
+    }
+
+    private synchronized StorageTransfer settle(StorageRoute.Migrating migrating, StorageTransfer done) {
+        if (storage.route() != migrating) {
+            transfers.saveWhileRunning(done);
+            return done;
+        }
         String previousBase = migrating.sourceKind() == StorageType.S3 ? migrating.source().publicBaseUrl() : null;
-        StorageBackendSettings migrated = settings.update(stored -> stored.migrated(previousBase));
+        StorageBackendSettings migrated = unitOfWork.write(() -> {
+            StorageBackendSettings updated = settings.update(stored -> stored.migrated(previousBase));
+            transfers.saveWhileRunning(done);
+            transfers.deleteFinishedBeyondNewest(KEPT_TRANSFERS);
+            return updated;
+        });
         StorageRoute.Stable stable = new StorageRoute.Stable(migrating.targetKind(), migrating.target(), List.of(),
             StorageRoutes.oldCopies(migrated, backends));
         storage.use(stable);
         storage.recognizeFormerUrls(StorageRoutes.formerUrlParsers(migrated));
         backends.retireUnused(stable);
-        transfers.deleteFinishedBeyondNewest(KEPT_TRANSFERS);
         notice.publish("Moved the uploaded files to {} storage ({} copied, {} already there). The old copies were kept and"
                 + " deletes still reach them; remove them in {} once you no longer need them.", describe(migrating.targetKind()),
-            result.counts().copiedObjects(), result.counts().skippedObjects(), PanelLocations.STORAGE);
+            done.counts().copiedObjects(), done.counts().skippedObjects(), PanelLocations.STORAGE);
+        return done;
     }
 
     private void removeEach(StorageBackendSettings snapshot) {

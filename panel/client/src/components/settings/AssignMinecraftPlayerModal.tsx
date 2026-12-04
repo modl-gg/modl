@@ -1,4 +1,4 @@
-import React, { useId, useMemo, useState } from 'react';
+import React, { useId, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -28,6 +28,7 @@ const AssignMinecraftPlayerModal: React.FC<AssignMinecraftPlayerModalProps> = ({
 }) => {
   const { t } = useTranslation();
   const searchId = useId();
+  const searchRef = useRef<HTMLInputElement>(null);
   const [selectedPlayerUuid, setSelectedPlayerUuid] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const { toast } = useToast();
@@ -135,7 +136,13 @@ const AssignMinecraftPlayerModal: React.FC<AssignMinecraftPlayerModalProps> = ({
 
   return (
     <Dialog open={isOpen} onOpenChange={handleClose}>
-      <DialogContent className="sm:max-w-2xl max-h-[80vh] flex flex-col">
+      <DialogContent
+        className="sm:max-w-2xl max-h-[80vh] flex flex-col"
+        onOpenAutoFocus={(event) => {
+          event.preventDefault();
+          searchRef.current?.focus();
+        }}
+      >
         <DialogHeader>
           <DialogTitle>{t('settings.staff.assignMinecraftPlayer')}</DialogTitle>
           <DialogDescription>
@@ -165,11 +172,11 @@ const AssignMinecraftPlayerModal: React.FC<AssignMinecraftPlayerModalProps> = ({
           <div className="space-y-3">
             <Label htmlFor={searchId}>{t('settings.staff.searchAndSelectPlayer')}</Label>
             <Input
+              ref={searchRef}
               id={searchId}
               placeholder={t('settings.staff.searchByUsernameOrUuid')}
               value={searchQuery}
               onChange={(event) => setSearchQuery(event.target.value)}
-              autoFocus
             />
             {renderResults()}
           </div>
