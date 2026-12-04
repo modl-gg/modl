@@ -16,23 +16,20 @@ dependencyResolutionManagement {
             name = "papermc"
         }
         exclusiveContent {
-            forRepositories(spigotmc)
-            filter {
-                includeGroup("org.spigotmc")
-                includeGroup("org.bukkit")
-            }
-        }
-        exclusiveContent {
             forRepositories(papermc)
             filter {
                 includeGroup("com.velocitypowered")
                 includeGroupAndSubgroups("io.papermc")
+                includeGroupAndSubgroups("net.kyori")
+
             }
         }
         exclusiveContent {
             forRepositories(spigotmc, papermc)
             filter {
                 includeGroup("net.md-5")
+                includeGroup("org.bukkit")
+                includeGroup("org.spigotmc")
             }
         }
         exclusiveContent {
@@ -109,6 +106,7 @@ include(":minecraft:api")
 include(":minecraft:core")
 include(":minecraft:server-features")
 include(":minecraft:platforms:spigot")
+include("minecraft:platforms:paper-stub")
 include(":minecraft:platforms:spigot-sv")
 include(":minecraft:platforms:vulcan-api-stub")
 include(":minecraft:platforms:velocity")

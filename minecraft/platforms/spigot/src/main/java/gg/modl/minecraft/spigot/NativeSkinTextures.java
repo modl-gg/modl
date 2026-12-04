@@ -10,7 +10,7 @@ import java.lang.reflect.Type;
 import java.util.Collection;
 import java.util.Optional;
 
-final class NativeSkinTextures implements SkinTextureSource {
+public final class NativeSkinTextures implements SkinTextureSource {
     private static final String TEXTURES_PROPERTY_NAME = "textures";
     private static final String PLAYER_PROFILE_METHOD = "getPlayerProfile";
     private static final String PROFILE_PROPERTIES_METHOD = "getProperties";
@@ -29,7 +29,7 @@ final class NativeSkinTextures implements SkinTextureSource {
         this.propertyValue = propertyValue;
     }
 
-    static SkinTextureSource detect(Class<?> playerApiType, PluginLogger logger) {
+    public static SkinTextureSource detect(Class<?> playerApiType, PluginLogger logger) {
         for (Method playerProfile : PublicMethods.withoutParameters(playerApiType, PLAYER_PROFILE_METHOD)) {
             for (Method profileProperties : PublicMethods.withoutParameters(playerProfile.getReturnType(), PROFILE_PROPERTIES_METHOD)) {
                 Optional<NativeSkinTextures> textures = withPropertyAccessors(playerProfile, profileProperties);

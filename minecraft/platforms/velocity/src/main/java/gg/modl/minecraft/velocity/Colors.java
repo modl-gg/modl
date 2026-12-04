@@ -1,18 +1,16 @@
 package gg.modl.minecraft.velocity;
 
-import dev.simplix.cirrus.text.LegacyColorCodes;
+import gg.modl.minecraft.core.locale.MinimessageRenderer;
 import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
+import net.kyori.adventure.text.minimessage.MiniMessage;
 
 public final class Colors {
-    private static final LegacyComponentSerializer SECTION_CODES = LegacyComponentSerializer.builder()
-            .character(LegacyComponentSerializer.SECTION_CHAR)
-            .useUnusualXRepeatedCharacterHexFormat()
-            .build();
+    private static final MiniMessage MM = MiniMessage.miniMessage();
 
-    private Colors() {}
+    private Colors() {
+    }
 
     public static Component get(String text) {
-        return SECTION_CODES.deserialize(LegacyColorCodes.translateAmpersandCodes(text));
+        return MM.deserialize(MinimessageRenderer.colorize(text));
     }
 }

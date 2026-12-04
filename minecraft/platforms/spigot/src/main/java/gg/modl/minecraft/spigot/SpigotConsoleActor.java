@@ -12,10 +12,10 @@ import revxrsal.commands.bukkit.actor.BukkitCommandActor;
 import java.util.Optional;
 import java.util.UUID;
 
-final class SpigotConsoleActor implements BukkitCommandActor, NetworkConsoleActor {
+public final class SpigotConsoleActor implements BukkitCommandActor, NetworkConsoleActor {
     private final Lamp<BukkitCommandActor> lamp;
 
-    SpigotConsoleActor(Lamp<BukkitCommandActor> lamp) {
+    public SpigotConsoleActor(Lamp<BukkitCommandActor> lamp) {
         this.lamp = lamp;
     }
 

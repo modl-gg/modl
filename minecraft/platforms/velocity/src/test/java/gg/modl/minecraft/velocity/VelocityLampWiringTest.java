@@ -81,7 +81,7 @@ class VelocityLampWiringTest {
     }
 
     private Component sent() {
-        ArgumentCaptor<ComponentLike> message = ArgumentCaptor.forClass(ComponentLike.class);
+        ArgumentCaptor<Component> message = ArgumentCaptor.forClass(Component.class);
         verify(source).sendMessage(message.capture());
         return message.getValue().asComponent();
     }
@@ -89,13 +89,13 @@ class VelocityLampWiringTest {
     public static final class ProbeCommands {
         @Command("probe reply")
         public void reply(VelocityCommandActor actor) {
-            actor.reply("§aIssued ban for VelTarget.");
+            actor.reply("<green>Issued ban for VelTarget.");
         }
 
         @Command("probe find")
         public void find(VelocityCommandActor actor, String name) {
             if (!KNOWN_PLAYER.equals(name)) throw new CommandErrorException("Player not found.");
-            actor.reply("§aFound " + name);
+            actor.reply("<green>Found " + name);
         }
     }
 }

@@ -11,12 +11,12 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.function.Consumer;
 
-final class VanillaLoginRefusals implements LoginRefusalPrediction {
+public final class VanillaLoginRefusals implements LoginRefusalPrediction {
     private static final long MAIN_THREAD_WAIT_MILLIS = 1000L;
 
     private final Consumer<Runnable> mainThread;
 
-    VanillaLoginRefusals(Consumer<Runnable> mainThread) {
+    public VanillaLoginRefusals(Consumer<Runnable> mainThread) {
         this.mainThread = mainThread;
     }
 

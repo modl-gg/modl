@@ -1,14 +1,12 @@
 package gg.modl.minecraft.core.embedded;
 
-import gg.modl.minecraft.core.connection.AiSettings;
-import gg.modl.minecraft.core.connection.DatabaseSettings;
-import gg.modl.minecraft.core.connection.EmbeddedSettings;
-import gg.modl.minecraft.core.connection.SmtpSettings;
-import gg.modl.minecraft.core.connection.TunnelSettings;
+import gg.modl.minecraft.core.connection.*;
 import org.junit.jupiter.api.Test;
 
+import java.io.File;
 import java.nio.file.Paths;
 import java.util.Collections;
+import java.util.Locale;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -44,9 +42,23 @@ class EmbeddedServerPropertiesTest {
         assertEquals("false", properties.get("MODL_SMTP_STARTTLS"));
         assertEquals("internal-key", properties.get("MODL_INTERNAL_API_KEY"));
         assertFalse(properties.containsKey("MODL_SERVER_NAME"));
-        assertEquals(Paths.get("/srv/mc/plugins/modl/data").toString(), properties.get("MODL_DATA_DIR"));
-        assertEquals(Paths.get("/srv/mc/plugins/modl/server/logs").toString(), properties.get("MODL_LOG_DIR"));
-        assertEquals(Paths.get("/srv/mc/plugins/modl/setup-code.txt").toString(), properties.get("MODL_SETUP_CODE_FILE"));
+
+        if (!System.getProperty("os.name").toLowerCase(Locale.US).startsWith("windows")) {
+            assertEquals(Paths.get("/srv/mc/plugins/modl/data").toString(), properties.get("MODL_DATA_DIR"));
+            assertEquals(Paths.get("/srv/mc/plugins/modl/server/logs").toString(), properties.get("MODL_LOG_DIR"));
+            assertEquals(Paths.get("/srv/mc/plugins/modl/setup-code.txt").toString(), properties.get("MODL_SETUP_CODE_FILE"));
+        } else {
+            File file = new File(System.getProperty("user.dir")).getAbsoluteFile();
+            File root = file.getParentFile();
+            while (root.getParentFile() != null) {
+                root = root.getParentFile();
+            }
+            String drive = root.getPath();
+
+            assertEquals(Paths.get(drive + "/srv/mc/plugins/modl/data").toString(), properties.get("MODL_DATA_DIR"));
+            assertEquals(Paths.get(drive + "/srv/mc/plugins/modl/server/logs").toString(), properties.get("MODL_LOG_DIR"));
+            assertEquals(Paths.get(drive + "/srv/mc/plugins/modl/setup-code.txt").toString(), properties.get("MODL_SETUP_CODE_FILE"));
+        }
     }
 
     @Test

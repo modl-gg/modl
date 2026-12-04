@@ -12,9 +12,9 @@ import dev.simplix.cirrus.Utils;
 import dev.simplix.cirrus.model.CirrusSoundCategory;
 import dev.simplix.cirrus.model.SimpleSound;
 import dev.simplix.cirrus.player.CirrusPlayerWrapper;
-import java.util.UUID;
 import lombok.RequiredArgsConstructor;
-import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
+
+import java.util.UUID;
 
 @RequiredArgsConstructor
 public class VelocityPlayerWrapper implements CirrusPlayerWrapper {
@@ -55,11 +55,11 @@ public class VelocityPlayerWrapper implements CirrusPlayerWrapper {
             SoundCategory category = mapSoundCategory(sound.soundCategory());
 
             WrapperPlayServerSoundEffect packet = new WrapperPlayServerSoundEffect(
-                peSound,
-                category,
-                new Vector3d(0, 8, 0),
-                sound.volume(),
-                sound.pitch()
+                    peSound,
+                    category,
+                    new Vector3d(0, 8, 0),
+                    sound.volume(),
+                    sound.pitch()
             );
 
             user.sendPacket(packet);
@@ -88,6 +88,6 @@ public class VelocityPlayerWrapper implements CirrusPlayerWrapper {
 
     @Override
     public void sendMessage(String message) {
-        player.sendMessage(LegacyComponentSerializer.legacy('\u00a7').deserialize(Utils.colorize(message)));
+        player.sendRichMessage(Utils.colorize(message));
     }
 }

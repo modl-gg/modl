@@ -14,7 +14,7 @@ import org.bukkit.event.player.PlayerCommandPreprocessEvent;
 import java.util.function.Supplier;
 
 @RequiredArgsConstructor
-final class SpigotChatListener implements Listener {
+public final class SpigotChatListener implements Listener {
     private final ChatService chatService;
     private final CommandInterceptService commandInterceptService;
     private final ChatCommandLogService chatCommandLogService;

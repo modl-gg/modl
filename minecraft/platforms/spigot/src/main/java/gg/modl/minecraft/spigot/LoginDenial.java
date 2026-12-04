@@ -6,7 +6,7 @@ import lombok.Value;
 
 @Value
 @AllArgsConstructor(access = AccessLevel.PRIVATE)
-class LoginDenial {
+public class LoginDenial {
     String message;
     boolean refusedByCheck;
 

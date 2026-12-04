@@ -122,18 +122,18 @@ class CommandErrorLocalizationTest {
 
     @Test
     void echoedInputCannotAddFormattingOrLines() {
-        lamp.dispatch(actor, "sample number &4&lADMIN§k\u001b<red>\u202e");
+        lamp.dispatch(actor, "sample number <dark_red><b>ADMIN<obf>\u001b<red>\u202e");
 
-        assertEquals(expected("invalid_integer", "input", "＆4＆lADMINk<red>"), actor.lastMessage());
+        assertEquals(expected("invalid_integer", "input", "<dark_red><b>ADMIN<obf><red>"), actor.lastMessage());
         assertFalse(actor.lastMessage().contains("&"));
     }
 
     @Test
     void hexAndTrailingCodesAreNeutralizedToo() {
         new CommandErrorReplies(locale).send(actor,
-                CommandError.of("invalid_player", mapOf("input", "&#ff0000&x&&c\n&")));
+                CommandError.of("invalid_player", mapOf("input", "<#ff0000>&x&<red>\n&")));
 
-        assertEquals(expected("invalid_player", "input", "＆#ff0000＆x＆＆c＆"), actor.lastMessage());
+        assertEquals(expected("invalid_player", "input", "<#ff0000>＆x＆<red>＆"), actor.lastMessage());
     }
 
     @Test

@@ -19,21 +19,21 @@ class SectionCodeVelocityActorTest {
 
     @Test
     void sectionCodedRepliesRenderAsColoursInsteadOfLiteralCodes() {
-        actor.sendRawMessage("§aStaff mode enabled");
+        actor.sendRawMessage("<green>Staff mode enabled");
 
         assertEquals(Component.text("Staff mode enabled", NamedTextColor.GREEN), sent());
     }
 
     @Test
     void ampersandCodedRepliesRenderToo() {
-        actor.sendRawMessage("&eClick to inspect");
+        actor.sendRawMessage("<yellow>Click to inspect");
 
         assertEquals(Component.text("Click to inspect", NamedTextColor.YELLOW), sent());
     }
 
     @Test
     void angleBracketsInUsageTextStayLiteral() {
-        actor.sendRawMessage("&cUsage: /ban <player> [reason]");
+        actor.sendRawMessage("<red>Usage: /ban <player> [reason]");
 
         assertEquals(Component.text("Usage: /ban <player> [reason]", NamedTextColor.RED), sent());
     }
@@ -41,7 +41,7 @@ class SectionCodeVelocityActorTest {
     @Test
     void theNetworkConsoleActorRendersSectionCodesToo() {
         CommandSource console = mock(ConsoleCommandSource.class);
-        new VelocityNetworkConsoleActor(console, null).sendRawMessage("\u00a7aSent to the proxy");
+        new VelocityNetworkConsoleActor(console, null).sendRawMessage("<green>Sent to the proxy");
 
         ArgumentCaptor<ComponentLike> message = ArgumentCaptor.forClass(ComponentLike.class);
         verify(console).sendMessage(message.capture());

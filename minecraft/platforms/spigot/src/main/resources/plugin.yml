@@ -8,12 +8,6 @@ api-version: 1.13
 folia-supported: true
 softdepend:
   - packetevents
-  - ProtocolLib
-  - ProtocolSupport
-  - ViaVersion
-  - ViaBackwards
-  - ViaRewind
-  - Geyser-Spigot
   - GrimAC
   - Polar
   - Vulcan

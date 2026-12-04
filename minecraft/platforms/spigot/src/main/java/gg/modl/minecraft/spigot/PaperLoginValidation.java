@@ -17,7 +17,6 @@ final class PaperLoginValidation implements Listener {
     private static final String LOGIN_CONNECTION = "io.papermc.paper.connection.PlayerLoginConnection";
     private static final String COMPONENT = "net.kyori.adventure.text.Component";
     private static final String UNIDENTIFIED_PLAYER = "a connecting player";
-    private static final String LEGACY_SERIALIZER = "net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer";
 
     private final LoginAdmission admission;
     private final Class<? extends Event> eventType;
@@ -28,8 +27,7 @@ final class PaperLoginValidation implements Listener {
     private final Method authenticatedProfile;
     private final Method profileId;
     private final Method profileName;
-    private final Object legacySection;
-    private final Method deserializeLegacy;
+    private final Method deserializeMinimessage;
 
     private PaperLoginValidation(LoginAdmission admission, Class<? extends Event> eventType) throws ReflectiveOperationException {
         ClassLoader serverApi = eventType.getClassLoader();
@@ -42,9 +40,8 @@ final class PaperLoginValidation implements Listener {
         this.authenticatedProfile = loginConnectionType.getMethod("getAuthenticatedProfile");
         this.profileId = authenticatedProfile.getReturnType().getMethod("getId");
         this.profileName = authenticatedProfile.getReturnType().getMethod("getName");
-        Class<?> legacySerializer = Class.forName(LEGACY_SERIALIZER, true, serverApi);
-        this.legacySection = legacySerializer.getMethod("legacySection").invoke(null);
-        this.deserializeLegacy = legacySerializer.getMethod("deserialize", String.class);
+
+        this.deserializeMinimessage = Class.forName("gg.modl.minecraft.paper.Colors").getMethod("get", String.class);
     }
 
     static Optional<PaperLoginValidation> detect(LoginAdmission admission, PluginLogger logger) {
@@ -52,14 +49,14 @@ final class PaperLoginValidation implements Listener {
         try {
             eventType = Class.forName(VALIDATE_LOGIN_EVENT).asSubclass(Event.class);
         } catch (ClassNotFoundException serverWithoutConnectionValidation) {
-            logger.debug("This server has no connection validation event; logins are validated on PlayerLoginEvent");
+            logger.debug("This server has no connection validation event; logins are validated on AsyncPlayerPreLoginEvent");
             return Optional.empty();
         }
         try {
             return Optional.of(new PaperLoginValidation(admission, eventType));
         } catch (ReflectiveOperationException | LinkageError changedApi) {
             logger.debug("This server's connection validation event lacks " + changedApi
-                    + "; logins are validated on PlayerLoginEvent");
+                    + "; logins are validated on AsyncPlayerPreLoginEvent");
             return Optional.empty();
         }
     }
@@ -75,7 +72,7 @@ final class PaperLoginValidation implements Listener {
             Object connection = connectionOf.invoke(event);
             if (!loginConnectionType.isInstance(connection)) return;
             LoginDenial denial = denialFor(event, connection);
-            if (denial != null) kickMessage.invoke(event, deserializeLegacy.invoke(legacySection, denial.getMessage()));
+            if (denial != null) kickMessage.invoke(event, deserializeMinimessage.invoke(null, denial.getMessage()));
         } catch (ReflectiveOperationException failure) {
             throw new EventException(failure);
         }

@@ -1,7 +1,7 @@
 package gg.modl.minecraft.features.locale;
 
 import gg.modl.minecraft.core.PluginConfiguration;
-import gg.modl.minecraft.core.locale.LegacyTextRenderer;
+import gg.modl.minecraft.core.locale.MinimessageRenderer;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.locale.MessageRenderer;
 import gg.modl.minecraft.core.util.PluginLogger;
@@ -49,7 +49,7 @@ public class FeaturesLocaleManager {
     }
 
     public String colorize(String text) {
-        return LegacyTextRenderer.colorize(text);
+        return MinimessageRenderer.colorize(text);
     }
 
     private static LocaleManager load(Path dataFolder, PluginLogger logger) {

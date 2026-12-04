@@ -4,7 +4,7 @@
 
 Put only the keys you change in `plugins/modl/locale/<locale>.yml`; they are merged over the bundled text. Run `/modl reload`.
 
-- Colors: `&` codes (`&c`, `&l`), or MiniMessage color and style tags: `<red>`, `<bold>`, `<#ff8800>`, `<color:#ff8800>`. Other MiniMessage tags (click, hover, gradients) are removed.
+- Colors: `&` codes (`&c`, `&l`), or MiniMessage color and style tags: `<red>`, `<bold>`, `<#ff8800>`, `<color:#ff8800>`. Other MiniMessage tags (click, hover, gradients) are removed only on Spigot and Bungeecord (That means it works fine on Paper and Velocity).
 - Placeholders are `{name}`. A message only receives the placeholders its default text uses.
 - A missing key shows `Missing locale: <key>` (`Missing locale list: <key>` for a list) and is logged once.
 

@@ -10,7 +10,7 @@ interface ModlJavaExtension {
     val unmarkedPackages: SetProperty<String>
 
     companion object {
-        const val TOOLCHAIN_VERSION = 21
+        const val TOOLCHAIN_VERSION = 25
         const val MINECRAFT_RUNTIME_RELEASE = 8
         const val NULL_MARKED_PACKAGES = "gg.modl"
         val DISABLED_BUG_CHECKS = listOf(

@@ -7,12 +7,7 @@ import gg.modl.minecraft.core.Platform;
 import gg.modl.minecraft.core.StaffAudience;
 import gg.modl.minecraft.core.command.error.CommandErrorCatalog;
 import gg.modl.minecraft.core.connection.ProxyForwarding;
-import org.jspecify.annotations.Nullable;
-import revxrsal.commands.Lamp;
-import revxrsal.commands.command.CommandActor;
-import revxrsal.commands.bukkit.BukkitLamp;
-import revxrsal.commands.bukkit.BukkitLampConfig;
-import revxrsal.commands.bukkit.actor.BukkitCommandActor;
+import gg.modl.minecraft.core.util.PluginLogger;
 import gg.modl.minecraft.core.util.StringUtil;
 import gg.modl.minecraft.spigot.features.folia.FoliaScheduler;
 import lombok.Setter;
@@ -23,29 +18,36 @@ import org.bukkit.command.ConsoleCommandSender;
 import org.bukkit.entity.Player;
 import org.bukkit.event.player.AsyncPlayerPreLoginEvent;
 import org.bukkit.plugin.java.JavaPlugin;
-import java.util.function.Consumer;
+import org.jspecify.annotations.Nullable;
+import revxrsal.commands.Lamp;
+import revxrsal.commands.bukkit.BukkitLamp;
+import revxrsal.commands.bukkit.BukkitLampConfig;
+import revxrsal.commands.bukkit.actor.BukkitCommandActor;
+import revxrsal.commands.command.CommandActor;
+
 import java.io.File;
 import java.util.Collection;
 import java.util.UUID;
+import java.util.function.Consumer;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import java.util.stream.Collectors;
-import gg.modl.minecraft.core.util.PluginLogger;
 
 public class SpigotPlatform implements Platform {
-    private static final int NAME_DERIVED_UUID_VERSION = 3;
-    private final Logger logger;
-    private final File dataFolder;
-    private final String configServerName;
-    private final JavaPlugin plugin;
-    private final ProxyForwarding proxyForwarding;
-    private final PluginLogger pluginLogger;
-    private final FoliaScheduler foliaScheduler;
-    private @Setter @Nullable StaffAudience staffAudience;
+    protected static final int NAME_DERIVED_UUID_VERSION = 3;
+    protected final Logger logger;
+    protected final File dataFolder;
+    protected final String configServerName;
+    protected final JavaPlugin plugin;
+    protected final ProxyForwarding proxyForwarding;
+    protected final PluginLogger pluginLogger;
+    protected final FoliaScheduler foliaScheduler;
+    protected @Setter
+    @Nullable StaffAudience staffAudience;
 
-    private final SkinTextureSource skinTextures;
-    private final SkinTextureSource preLoginTextures;
-    private final SpigotCommandNames commandNames;
+    protected final SkinTextureSource skinTextures;
+    protected final SkinTextureSource preLoginTextures;
+    protected final SpigotCommandNames commandNames;
 
     public SpigotPlatform(JavaPlugin plugin, Logger logger, File dataFolder, String configServerName,
                           ProxyForwarding proxyForwarding) {
@@ -76,8 +78,8 @@ public class SpigotPlatform implements Platform {
     public void staffBroadcast(String string, StaffAudience audience) {
         String message = Colors.get(string);
         runOnMainThread(() -> Bukkit.getOnlinePlayers().stream()
-            .filter(player -> audience.includes(player.getUniqueId()))
-            .forEach(player -> player.sendMessage(message)));
+                .filter(player -> audience.includes(player.getUniqueId()))
+                .forEach(player -> player.sendMessage(message)));
     }
 
     @Override
@@ -89,8 +91,8 @@ public class SpigotPlatform implements Platform {
     @Override
     public void staffJsonBroadcast(String jsonMessage, StaffAudience audience) {
         runOnMainThread(() -> Bukkit.getOnlinePlayers().stream()
-            .filter(player -> audience.includes(player.getUniqueId()))
-            .forEach(player -> player.spigot().sendMessage(ComponentSerializer.parse(jsonMessage))));
+                .filter(player -> audience.includes(player.getUniqueId()))
+                .forEach(player -> player.spigot().sendMessage(ComponentSerializer.parse(jsonMessage))));
     }
 
     @Override
@@ -112,10 +114,11 @@ public class SpigotPlatform implements Platform {
     }
 
     @Override
-    @SuppressWarnings("unchecked")
     public Lamp<BukkitCommandActor> buildLamp(Consumer<Lamp.Builder<? extends CommandActor>> configurator) {
         Lamp.Builder<BukkitCommandActor> builder = BukkitLamp.builder(createLampConfig());
-        configurator.accept((Lamp.Builder) builder);
+        builder.defaultErrorSender((s, n) -> s.sender().sendMessage(Colors.get(n)));
+        builder.defaultErrorSender((s, n) -> s.sender().sendMessage(Colors.get(n)));
+        configurator.accept(builder);
         return builder.build();
     }
 
@@ -175,8 +178,8 @@ public class SpigotPlatform implements Platform {
     @Override
     public Collection<AbstractPlayer> getOnlinePlayers() {
         return Bukkit.getOnlinePlayers().stream()
-            .map(this::toAbstractPlayer)
-            .collect(Collectors.toList());
+                .map(this::toAbstractPlayer)
+                .collect(Collectors.toList());
     }
 
     @Override
@@ -216,7 +219,8 @@ public class SpigotPlatform implements Platform {
     public void kickPlayer(AbstractPlayer player, String reason) {
         if (player == null) return;
         Player bukkitPlayer = Bukkit.getPlayer(player.getUuid());
-        if (bukkitPlayer != null && bukkitPlayer.isOnline()) bukkitPlayer.kickPlayer(Colors.get(StringUtil.unescapeNewlines(reason)));
+        if (bukkitPlayer != null && bukkitPlayer.isOnline())
+            bukkitPlayer.kickPlayer(Colors.get(StringUtil.unescapeNewlines(reason)));
     }
 
     @Override
@@ -276,7 +280,8 @@ public class SpigotPlatform implements Platform {
         }
     }
 
-    @Nullable String preLoginTexture(AsyncPlayerPreLoginEvent event) {
+    @Nullable
+    public String preLoginTexture(AsyncPlayerPreLoginEvent event) {
         try {
             return preLoginTextures.texturesOf(event);
         } catch (ReflectiveOperationException | ClassCastException e) {

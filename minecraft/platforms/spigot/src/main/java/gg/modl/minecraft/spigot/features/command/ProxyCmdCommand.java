@@ -6,12 +6,9 @@ import gg.modl.minecraft.core.util.PluginLogger;
 import gg.modl.minecraft.features.FeatureScheduler;
 import gg.modl.minecraft.features.link.CoreLink;
 import gg.modl.minecraft.features.locale.FeaturesLocaleManager;
+import gg.modl.minecraft.spigot.Colors;
 import lombok.RequiredArgsConstructor;
-import org.bukkit.command.Command;
-import org.bukkit.command.CommandExecutor;
-import org.bukkit.command.CommandSender;
-import org.bukkit.command.ConsoleCommandSender;
-import org.bukkit.command.RemoteConsoleCommandSender;
+import org.bukkit.command.*;
 
 import java.util.Locale;
 
@@ -27,24 +24,24 @@ public class ProxyCmdCommand implements CommandExecutor {
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         if (!isConsole(sender)) {
-            sender.sendMessage(localeManager.getMessage("command.proxycmd.console_only"));
+            sender.sendMessage(Colors.get(localeManager.getMessage("command.proxycmd.console_only")));
             return true;
         }
 
         if (args.length == 0) {
-            sender.sendMessage(localeManager.getMessage("command.proxycmd.usage"));
+            sender.sendMessage(Colors.get(localeManager.getMessage("command.proxycmd.usage")));
             return true;
         }
 
         if (!coreLink.isConnected()) {
-            sender.sendMessage(localeManager.getMessage("command.proxycmd.not_connected"));
+            sender.sendMessage(Colors.get(localeManager.getMessage("command.proxycmd.not_connected")));
             return true;
         }
 
         String commandLine = String.join(" ", args);
         logger.info("Forwarded /" + rootOf(commandLine) + " to the proxy.");
         coreLink.send(MemberAction.proxyCommand(commandLine),
-                outcome -> scheduler.runOnMainThread(() -> sender.sendMessage(reply(outcome, commandLine))));
+                outcome -> scheduler.runOnMainThread(() -> sender.sendMessage(Colors.get(reply(outcome, commandLine)))));
         return true;
     }
 

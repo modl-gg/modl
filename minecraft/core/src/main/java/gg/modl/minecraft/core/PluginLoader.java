@@ -329,7 +329,7 @@ public class PluginLoader {
                     }
                 }
 
-                if (!(type instanceof Class) || type != String.class) {
+                if (type != String.class) {
                     return null;
                 }
 
@@ -347,7 +347,7 @@ public class PluginLoader {
                 types.addParameterTypeFactory(new ParameterType.Factory<CommandActor>() {
                     @Override
                     public <T> @Nullable ParameterType<CommandActor, T> create(Type type, AnnotationList annotations, Lamp<CommandActor> lamp) {
-                        if (!(type instanceof Class) || type != String.class) return null;
+                        if (type != String.class) return null;
                         if (!annotations.contains(ConsumeRemaining.class)) return null;
                         @SuppressWarnings("unchecked")
                         ParameterType<CommandActor, T> greedyString = (ParameterType<CommandActor, T>) StringParameterType.greedy();

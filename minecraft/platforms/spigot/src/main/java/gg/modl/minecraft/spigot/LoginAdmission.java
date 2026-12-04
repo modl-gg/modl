@@ -10,11 +10,12 @@ import org.jspecify.annotations.Nullable;
 import java.util.UUID;
 
 @RequiredArgsConstructor
-final class LoginAdmission {
+public final class LoginAdmission {
     private final PluginLogger logger;
     private final LoginPipeline loginPipeline;
 
-    @Nullable LoginDenial admit(@Nullable UUID uuid, String name, boolean allowedSoFar) {
+    @Nullable
+    public LoginDenial admit(@Nullable UUID uuid, String name, boolean allowedSoFar) {
         PreLoginOutcome outcome = uuid == null ? null : loginPipeline.getLoginCache().takePreLoginOutcome(uuid);
         if (!allowedSoFar) return null;
         try {

@@ -75,7 +75,7 @@ public class LocaleManager {
         try (InputStream resourceStream = getClass().getResourceAsStream(resourcePath)) {
             if (resourceStream == null) throw new RuntimeException("Locale file not found: " + resourcePath);
             Map<String, Object> bundled = new Yaml().load(resourceStream);
-            return bundled != null ? bundled : new HashMap<String, Object>();
+            return bundled != null ? bundled : new HashMap<>();
         } catch (RuntimeException e) {
             throw e;
         } catch (Exception e) {
@@ -132,7 +132,6 @@ public class LocaleManager {
         return resolver.lookup(messages, path);
     }
 
-    @SuppressWarnings("unchecked")
     public List<String> getMessageList(String path) {
         return getMessageList(path, mapOf());
     }
@@ -164,8 +163,8 @@ public class LocaleManager {
 
     private String colorize(String message) {
         MessageRenderer miniMessage = renderer;
-        if (miniMessage != null && miniMessage.isMiniMessage(message)) return miniMessage.renderToLegacy(message);
-        return LegacyTextRenderer.colorize(message);
+        if (miniMessage != null) return miniMessage.renderToLegacy(message);
+        return MinimessageRenderer.colorize(message);
     }
 
     public String reasonOrDefault(@Nullable String reason) {

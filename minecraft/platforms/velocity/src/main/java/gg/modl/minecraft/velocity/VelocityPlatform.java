@@ -1,14 +1,28 @@
 package gg.modl.minecraft.velocity;
 
 import com.velocitypowered.api.command.CommandMeta;
-import com.velocitypowered.api.proxy.Player;
 import com.velocitypowered.api.proxy.ConsoleCommandSource;
+import com.velocitypowered.api.proxy.Player;
 import com.velocitypowered.api.proxy.ProxyServer;
+import com.velocitypowered.api.util.GameProfile;
 import dev.simplix.cirrus.player.CirrusPlayerWrapper;
 import dev.simplix.cirrus.velocity.wrapper.VelocityPlayerWrapper;
 import gg.modl.minecraft.api.AbstractPlayer;
 import gg.modl.minecraft.core.Platform;
+import gg.modl.minecraft.core.StaffAudience;
+import gg.modl.minecraft.core.command.error.CommandErrorCatalog;
+import gg.modl.minecraft.core.integration.mojang.MojangProfiles;
+import gg.modl.minecraft.core.integration.mojang.WebPlayer;
 import gg.modl.minecraft.core.network.ProxyBackend;
+import gg.modl.minecraft.core.util.Futures;
+import gg.modl.minecraft.core.util.PluginLogger;
+import gg.modl.minecraft.core.util.StringUtil;
+import lombok.Setter;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.serializer.gson.GsonComponentSerializer;
+import org.jspecify.annotations.Nullable;
+import org.slf4j.Logger;
 import revxrsal.commands.Lamp;
 import revxrsal.commands.command.CommandActor;
 import revxrsal.commands.command.ExecutableCommand;
@@ -16,33 +30,13 @@ import revxrsal.commands.velocity.VelocityLamp;
 import revxrsal.commands.velocity.VelocityLampConfig;
 import revxrsal.commands.velocity.VelocityVisitors;
 import revxrsal.commands.velocity.actor.VelocityCommandActor;
-import gg.modl.minecraft.core.StaffAudience;
-import gg.modl.minecraft.core.command.error.CommandErrorCatalog;
-import gg.modl.minecraft.core.util.Futures;
-import gg.modl.minecraft.core.util.StringUtil;
-import gg.modl.minecraft.core.integration.mojang.MojangProfiles;
-import gg.modl.minecraft.core.integration.mojang.WebPlayer;
-import lombok.Setter;
-import net.kyori.adventure.text.Component;
-import org.jspecify.annotations.Nullable;
-import org.slf4j.Logger;
 
+import java.io.File;
+import java.util.*;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
-import java.io.File;
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.Collections;
-import java.util.List;
-import java.util.Locale;
-import java.util.concurrent.CopyOnWriteArrayList;
-import java.util.LinkedHashSet;
-import java.util.Set;
-import java.util.UUID;
 import java.util.stream.Collectors;
-import com.velocitypowered.api.util.GameProfile;
-import gg.modl.minecraft.core.util.PluginLogger;
-import net.kyori.adventure.text.serializer.gson.GsonComponentSerializer;
 
 public class VelocityPlatform implements Platform {
     private final ProxyServer server;
@@ -51,7 +45,8 @@ public class VelocityPlatform implements Platform {
     private final File dataFolder;
     private final String configServerName;
     private final boolean menusAvailable;
-    private @Setter @Nullable StaffAudience staffAudience;
+    private @Setter
+    @Nullable StaffAudience staffAudience;
 
     private final PluginLogger pluginLogger;
     private final List<CommandMeta> registeredCommands = new CopyOnWriteArrayList<>();
@@ -86,15 +81,15 @@ public class VelocityPlatform implements Platform {
     @Override
     public void staffBroadcast(String string, StaffAudience audience) {
         server.getAllPlayers().stream()
-            .filter(player -> audience.includes(player.getUniqueId()))
-            .forEach(player -> player.sendMessage(Colors.get(string)));
+                .filter(player -> audience.includes(player.getUniqueId()))
+                .forEach(player -> player.sendMessage(Colors.get(string)));
     }
 
     @Override
     public void connectToServer(UUID playerUuid, String serverName) {
         server.getPlayer(playerUuid).ifPresent(player ->
-            server.getServer(serverName).ifPresent(srv ->
-                player.createConnectionRequest(srv).fireAndForget()));
+                server.getServer(serverName).ifPresent(srv ->
+                        player.createConnectionRequest(srv).fireAndForget()));
     }
 
     @Override
@@ -106,8 +101,8 @@ public class VelocityPlatform implements Platform {
     @Override
     public void staffJsonBroadcast(String jsonMessage, StaffAudience audience) {
         server.getAllPlayers().stream()
-            .filter(player -> audience.includes(player.getUniqueId()))
-            .forEach(player -> sendJsonToPlayer(player, jsonMessage));
+                .filter(player -> audience.includes(player.getUniqueId()))
+                .forEach(player -> sendJsonToPlayer(player, jsonMessage));
     }
 
     @Override
@@ -136,16 +131,15 @@ public class VelocityPlatform implements Platform {
     }
 
     @Override
-    @SuppressWarnings("unchecked")
     public Lamp<VelocityCommandActor> buildLamp(Consumer<Lamp.Builder<? extends CommandActor>> configurator) {
         VelocityLampConfig<VelocityCommandActor> config = VelocityLampConfig.<VelocityCommandActor>builder(plugin, server)
                 .actorFactory(SectionCodeVelocityActor::new)
                 .build();
         lampConfig = config;
         Lamp.Builder<VelocityCommandActor> builder = VelocityLamp.builder(config)
-                .defaultMessageSender(VelocityCommandActor::sendRawMessage)
-                .defaultErrorSender(VelocityCommandActor::sendRawError);
-        configurator.accept((Lamp.Builder) builder);
+                .defaultMessageSender((i, o) -> i.source().sendMessage(Colors.get(o)))
+                .defaultErrorSender((i, o) -> i.source().sendMessage(Colors.get(o).color(NamedTextColor.RED)));
+        configurator.accept(builder);
         return builder.build();
     }
 
@@ -321,9 +315,9 @@ public class VelocityPlatform implements Platform {
     @Override
     public String getPlayerServer(UUID uuid) {
         return server.getPlayer(uuid)
-            .flatMap(Player::getCurrentServer)
-            .map(conn -> conn.getServerInfo().getName())
-            .orElse(getServerName());
+                .flatMap(Player::getCurrentServer)
+                .map(conn -> conn.getServerInfo().getName())
+                .orElse(getServerName());
     }
 
     @Override

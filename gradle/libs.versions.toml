@@ -25,6 +25,7 @@ spigot = "1.8.8-R0.1-20160221.082514-43"
 spigot-modern = "1.20.6-R0.1-20240613.150924-57"
 velocity = "3.4.0"
 paper = "1.19.1-R0.1-20220805.141753-30"
+modern-paper = "26.3.build.+"
 adventure = "4.26.1"
 brigadier = "1.3.11"
 junit-bom = "6.1.3"
@@ -47,7 +48,7 @@ spigot-legacy-snakeyaml = "1.15"
 spigot-legacy-netty = "4.0.23.Final"
 legacy-bungeecord-guava = "18.0"
 legacy-velocity-guava = "25.1-jre"
-legacy-adventure = "4.7.0"
+legacy-adventure = "4.26.1"
 legacy-examination = "1.1.0"
 
 [libraries]
@@ -119,6 +120,7 @@ java-websocket = { module = "org.java-websocket:Java-WebSocket", version.ref = "
 adventure-api = { module = "net.kyori:adventure-api", version.ref = "adventure" }
 adventure-nbt = { module = "net.kyori:adventure-nbt", version.ref = "adventure" }
 adventure-text-serializer-legacy = { module = "net.kyori:adventure-text-serializer-legacy", version.ref = "adventure" }
+adventure-minimessage = { module = "net.kyori:adventure-text-minimessage", version.ref = "adventure" }
 
 packetevents-api = { module = "com.github.retrooper:packetevents-api", version.ref = "packetevents" }
 packetevents-spigot = { module = "com.github.retrooper:packetevents-spigot", version.ref = "packetevents" }
@@ -131,6 +133,7 @@ spigot-modern-api = { module = "org.spigotmc:spigot-api", version.ref = "spigot-
 bungeecord-api = { module = "net.md-5:bungeecord-api", version.ref = "bungeecord" }
 velocity-api = { module = "com.velocitypowered:velocity-api", version.ref = "velocity" }
 paper-api = { module = "io.papermc.paper:paper-api", version.ref = "paper" }
+paper-modern-api = { module = "io.papermc.paper:paper-api", version.ref = "modern-paper" }
 grim-api = { module = "ac.grim.grimac:GrimAPI", version.ref = "grim-api" }
 polar-api = { module = "top.polar:api", version.ref = "polar-api" }
 intave-access = { module = "de.jpx3.intave.access:intave-access", version.ref = "intave" }

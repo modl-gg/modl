@@ -9,6 +9,7 @@ import gg.modl.minecraft.features.staffmode.ScoreboardContent;
 import gg.modl.minecraft.features.staffmode.StaffGameMode;
 import gg.modl.minecraft.features.staffmode.StaffModeOps;
 import gg.modl.minecraft.features.staffmode.StartingLocation;
+import gg.modl.minecraft.spigot.Colors;
 import gg.modl.minecraft.spigot.features.folia.AsyncTeleporter;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
@@ -223,7 +224,7 @@ class SpigotStaffModeOps implements StaffModeOps {
         Player target = Bukkit.getPlayer(targetUuid);
         if (viewer == null || target == null) return;
         Inventory copy = SilentContainer.create(TARGET_INVENTORY_SIZE,
-                localeManager.getMessage("staff_mode.silent_container.inventory_title", mapOf("player", target.getName())));
+                Colors.get(localeManager.getMessage("staff_mode.silent_container.inventory_title", mapOf("player", target.getName()))));
         ItemStack[] contents = target.getInventory().getContents();
         for (int i = 0; i < contents.length && i < TARGET_INVENTORY_SIZE; i++) {
             copy.setItem(i, contents[i] == null ? null : contents[i].clone());

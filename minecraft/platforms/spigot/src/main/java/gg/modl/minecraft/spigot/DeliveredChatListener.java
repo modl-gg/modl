@@ -19,7 +19,7 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
 
-final class DeliveredChatListener implements Listener {
+public final class DeliveredChatListener implements Listener {
     private static final String MODERN_CHAT_EVENT = "io.papermc.paper.event.player.AsyncChatEvent";
 
     private final ChatService chatService;
@@ -33,7 +33,7 @@ final class DeliveredChatListener implements Listener {
         this.modernEventRunsLast = modernEventRunsLast;
     }
 
-    static DeliveredChatListener register(JavaPlugin plugin, ChatService chatService, Supplier<String> serverName) {
+    public static DeliveredChatListener register(JavaPlugin plugin, ChatService chatService, Supplier<String> serverName) {
         Optional<Class<? extends Event>> modernEvent = modernChatEvent();
         DeliveredChatListener listener = new DeliveredChatListener(chatService, serverName, modernEvent.isPresent());
         PluginManager pluginManager = plugin.getServer().getPluginManager();

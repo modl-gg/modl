@@ -8,6 +8,7 @@ import gg.modl.minecraft.core.connection.RconPorts;
 import gg.modl.minecraft.core.packet.PacketEventsRequirement;
 import gg.modl.minecraft.core.packet.PacketInterceptionPolicy;
 import gg.modl.minecraft.core.util.PluginLogger;
+import gg.modl.minecraft.spigot.SpigotPlugin;
 import gg.modl.minecraft.spigot.features.folia.FoliaScheduler;
 import org.bukkit.Bukkit;
 import org.bukkit.event.HandlerList;
@@ -15,6 +16,7 @@ import org.bukkit.plugin.Plugin;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.jspecify.annotations.Nullable;
 
+import java.lang.reflect.Constructor;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.Collections;
@@ -48,7 +50,16 @@ public final class SpigotPluginHost implements PluginHost {
 
     @Override
     public void registerLoginGate(LoginGate gate) {
-        loginGateListener = new SpigotLoginGateListener(gate);
+        if (!SpigotPlugin.IS_PAPER) {
+            loginGateListener = new SpigotLoginGateListener(gate);
+        } else {
+            try {
+                Constructor<?> constructor = Class.forName("gg.modl.minecraft.paper.boot.PaperLoginGateListener").getConstructor(LoginGate.class);
+                loginGateListener = (SpigotLoginGateListener) constructor.newInstance(gate);
+            } catch (Exception e) {
+                SpigotPlugin.paperIsButStilReflectionException(logger, e);
+            }
+        }
         plugin.getServer().getPluginManager().registerEvents(loginGateListener, plugin);
     }
 

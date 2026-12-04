@@ -3,21 +3,11 @@ package gg.modl.minecraft.spigot;
 import com.alessiodp.libby.BukkitLibraryManager;
 import dev.simplix.cirrus.spigot.CirrusSpigot;
 import gg.modl.minecraft.api.http.request.StartupRequest;
-import gg.modl.minecraft.features.AbstractServerFeatures;
-import gg.modl.minecraft.features.config.ServerFeaturesConfig;
-import gg.modl.minecraft.features.moderation.LocalModerationSink;
-import gg.modl.minecraft.features.reporter.TicketCreator;
 import gg.modl.minecraft.core.BackendServices;
 import gg.modl.minecraft.core.HttpClientHolder;
 import gg.modl.minecraft.core.PluginLoader;
 import gg.modl.minecraft.core.PluginServices;
-import gg.modl.minecraft.core.boot.BackendSession;
-import gg.modl.minecraft.core.boot.CoreAvailability;
-import gg.modl.minecraft.core.boot.CoreBootstrap;
-import gg.modl.minecraft.core.boot.PlatformType;
-import gg.modl.minecraft.core.boot.PluginLifecycle;
-import gg.modl.minecraft.core.boot.RunningNotice;
-import gg.modl.minecraft.core.boot.RuntimeLibraryLoader;
+import gg.modl.minecraft.core.boot.*;
 import gg.modl.minecraft.core.config.yaml.CoreConfigBootstrap;
 import gg.modl.minecraft.core.connection.ConnectionConfig;
 import gg.modl.minecraft.core.connection.ConnectionConfigException;
@@ -28,11 +18,11 @@ import gg.modl.minecraft.core.plugin.PluginInfo;
 import gg.modl.minecraft.core.service.ChatMessageCache;
 import gg.modl.minecraft.core.service.ReplayService;
 import gg.modl.minecraft.core.util.PluginLogger;
-import gg.modl.minecraft.spigot.boot.PolarHookLatch;
-import gg.modl.minecraft.spigot.boot.SignedVelocityBootstrap;
-import gg.modl.minecraft.spigot.boot.SpigotPluginHost;
-import gg.modl.minecraft.spigot.boot.SpigotProxyForwarding;
-import gg.modl.minecraft.spigot.boot.TicketCreatorFactory;
+import gg.modl.minecraft.features.AbstractServerFeatures;
+import gg.modl.minecraft.features.config.ServerFeaturesConfig;
+import gg.modl.minecraft.features.moderation.LocalModerationSink;
+import gg.modl.minecraft.features.reporter.TicketCreator;
+import gg.modl.minecraft.spigot.boot.*;
 import gg.modl.minecraft.spigot.features.ServerFeaturesComponent;
 import gg.modl.minecraft.spigot.features.SpigotFeaturesResources;
 import gg.modl.minecraft.spigot.member.MemberMode;
@@ -45,8 +35,10 @@ import top.polar.api.loader.LoaderApi;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
+import java.lang.reflect.Constructor;
 import java.nio.file.Files;
 import java.nio.file.Paths;
+import java.util.logging.Logger;
 
 public class SpigotPlugin extends JavaPlugin {
     private final CoreBootstrap core = CoreBootstrap.of(this::prepareCore, this::connectCore, this::stopCore);
@@ -59,6 +51,26 @@ public class SpigotPlugin extends JavaPlugin {
     private boolean polarLoaderAvailable = false;
     private ProxyForwarding proxyForwarding = ProxyForwarding.NONE;
     private @Nullable PluginLifecycle lifecycle;
+
+    public static final boolean IS_PAPER = isPaper();
+
+    private static boolean isPaper() {
+        try {
+            Class.forName("io.papermc.paper.ServerBuildInfo");
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    public static void paperIsButStilReflectionException(PluginLogger pluginLogger, Exception e) throws RuntimeException {
+        pluginLogger.severe("We believe your server is running paper, but we couldn't reflect some classes for some reason. Full exception:");
+        StackTraceElement[] traceElements = e.getStackTrace();
+        for (StackTraceElement traceElement : traceElements) {
+            pluginLogger.severe(traceElement.toString());
+        }
+        throw new RuntimeException("The plugiin may not work correctly, so disabling...");
+    }
 
     @Override
     public synchronized void onLoad() {
@@ -102,12 +114,27 @@ public class SpigotPlugin extends JavaPlugin {
 
         ServerFeaturesConfig featuresConfig = AbstractServerFeatures.loadConfig(new SpigotFeaturesResources(this),
                 pluginLogger);
-        SpigotPlatform platform = new SpigotPlatform(this, getLogger(), getDataFolder(),
-                featuresConfig.serverNameOrDefault(), proxyForwarding);
-        PluginLoader loader = PluginLoader.create(platform, getDataFolder().toPath(), new ChatMessageCache(),
-                availability, driverLibraries, getConfig().getBoolean("debug", false),
-                getConfig().getBoolean("server.query_mojang", false));
-        preparedCore = new PreparedCore(loader, platform, featuresConfig);
+
+        SpigotPlatform platform;
+        if (IS_PAPER) {
+            try {
+                Constructor<?> paperConst = Class.forName("gg.modl.minecraft.paper.PaperPlatform").getConstructor(JavaPlugin.class, Logger.class, File.class, String.class, ProxyForwarding.class);
+                paperConst.setAccessible(true);
+                platform = (SpigotPlatform) paperConst.newInstance(this, getLogger(), getDataFolder(), featuresConfig.serverNameOrDefault(), proxyForwarding);
+            } catch (Exception e) {
+                paperIsButStilReflectionException(pluginLogger, e);
+                platform = null;
+            }
+        } else {
+            platform = new SpigotPlatform(this, getLogger(), getDataFolder(), featuresConfig.serverNameOrDefault(), proxyForwarding);
+        }
+
+        if (platform != null) {
+            PluginLoader loader = PluginLoader.create(platform, getDataFolder().toPath(), new ChatMessageCache(),
+                    availability, driverLibraries, getConfig().getBoolean("debug", false),
+                    getConfig().getBoolean("server.query_mojang", false));
+            preparedCore = new PreparedCore(loader, platform, featuresConfig);
+        }
     }
 
     private void connectCore(BackendSession session) {
@@ -209,7 +236,8 @@ public class SpigotPlugin extends JavaPlugin {
             Class.forName("top.polar.api.loader.LoaderApi");
             polarLoaderAvailable = true;
             LoaderApi.registerEnableCallback(polarHooks::polarEnabled);
-        } catch (ClassNotFoundException ignored) {}
+        } catch (ClassNotFoundException ignored) {
+        }
     }
 
     private void createLocaleFiles() {

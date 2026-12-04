@@ -3,6 +3,7 @@ package gg.modl.minecraft.spigot.features.handler;
 import gg.modl.minecraft.features.FeatureScheduler;
 import gg.modl.minecraft.features.locale.FeaturesLocaleManager;
 import gg.modl.minecraft.features.freeze.FrozenPlayers;
+import gg.modl.minecraft.spigot.Colors;
 import lombok.RequiredArgsConstructor;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
@@ -37,8 +38,8 @@ public class MemberFreezeChatGuard implements Listener {
         event.setCancelled(true);
 
         UUID playerUuid = player.getUniqueId();
-        String message = localeManager.getMessage("freeze.chat",
-                mapOf("player", player.getName(), "message", event.getMessage()));
+        String message = Colors.get(localeManager.getMessage("freeze.chat",
+                mapOf("player", player.getName(), "message", event.getMessage())));
 
         scheduler.runOnMainThread(() -> {
             Bukkit.getOnlinePlayers().stream()
@@ -53,7 +54,7 @@ public class MemberFreezeChatGuard implements Listener {
     public void onCommand(PlayerCommandPreprocessEvent event) {
         if (!frozenPlayers.isFrozen(event.getPlayer().getUniqueId())) return;
         event.setCancelled(true);
-        event.getPlayer().sendMessage(localeManager.getMessage("freeze.no_commands"));
+        event.getPlayer().sendMessage(Colors.get(localeManager.getMessage("freeze.no_commands")));
     }
 
     private void sendScheduledMessage(UUID target, String message) {

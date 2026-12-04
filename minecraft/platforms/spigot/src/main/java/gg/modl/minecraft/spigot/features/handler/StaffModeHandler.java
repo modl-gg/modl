@@ -1,38 +1,30 @@
 package gg.modl.minecraft.spigot.features.handler;
 
+import gg.modl.minecraft.core.network.MemberActionSender;
+import gg.modl.minecraft.core.util.PluginLogger;
 import gg.modl.minecraft.features.FeatureScheduler;
 import gg.modl.minecraft.features.config.StaffModeConfig;
 import gg.modl.minecraft.features.locale.FeaturesLocaleManager;
 import gg.modl.minecraft.features.staffmode.StaffModeCore;
 import gg.modl.minecraft.features.staffmode.StaffModePersistence;
-import gg.modl.minecraft.core.network.MemberActionSender;
-import gg.modl.minecraft.core.util.PluginLogger;
+import gg.modl.minecraft.spigot.Colors;
 import gg.modl.minecraft.spigot.features.folia.AsyncTeleporter;
 import gg.modl.minecraft.spigot.features.handler.belongings.SpigotBelongings;
+import lombok.Getter;
 import org.bukkit.Bukkit;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
+import org.bukkit.event.Cancellable;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
-import org.bukkit.event.entity.EntityDamageByEntityEvent;
-import org.bukkit.event.entity.EntityDamageEvent;
-import org.bukkit.event.entity.EntityTargetLivingEntityEvent;
-import org.bukkit.event.entity.FoodLevelChangeEvent;
-import org.bukkit.event.entity.PlayerDeathEvent;
+import org.bukkit.event.entity.*;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
-import org.bukkit.event.player.PlayerDropItemEvent;
-import org.bukkit.event.player.PlayerInteractEntityEvent;
-import org.bukkit.event.player.PlayerInteractEvent;
-import org.bukkit.event.player.PlayerJoinEvent;
-import org.bukkit.event.player.PlayerPickupItemEvent;
-import org.bukkit.event.player.PlayerQuitEvent;
-import org.bukkit.event.player.PlayerRespawnEvent;
-import org.bukkit.event.Cancellable;
+import org.bukkit.event.player.*;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
@@ -46,6 +38,7 @@ import static gg.modl.minecraft.core.util.Java8Collections.mapOf;
 public class StaffModeHandler implements Listener {
     private final JavaPlugin plugin;
     private final FeaturesLocaleManager localeManager;
+    @Getter
     private final StaffModeCore core;
 
     public StaffModeHandler(JavaPlugin plugin, FreezeHandler freezeHandler, FeaturesLocaleManager localeManager,
@@ -67,10 +60,6 @@ public class StaffModeHandler implements Listener {
 
     public void shutdown() {
         core.shutdown();
-    }
-
-    public StaffModeCore getCore() {
-        return core;
     }
 
     public boolean isInStaffMode(UUID uuid) {
@@ -109,8 +98,8 @@ public class StaffModeHandler implements Listener {
                 InventoryHolder holder = (InventoryHolder) block.getState();
                 event.setCancelled(true);
                 Inventory copy = SilentContainer.create(holder.getInventory().getSize(),
-                        localeManager.getMessage("staff_mode.silent_container.block_title",
-                                mapOf("container", block.getType().name())));
+                        Colors.get(localeManager.getMessage("staff_mode.silent_container.block_title",
+                                mapOf("container", block.getType().name()))));
                 copy.setContents(holder.getInventory().getContents());
                 player.openInventory(copy);
                 return;

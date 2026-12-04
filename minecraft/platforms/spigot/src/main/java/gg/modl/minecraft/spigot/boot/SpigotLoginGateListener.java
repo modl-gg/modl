@@ -9,7 +9,7 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.player.AsyncPlayerPreLoginEvent;
 
 @RequiredArgsConstructor
-public final class SpigotLoginGateListener implements Listener {
+public class SpigotLoginGateListener implements Listener {
     private final LoginGate gate;
 
     @EventHandler(priority = EventPriority.HIGHEST)

@@ -16,11 +16,11 @@ import java.util.Locale;
 
 import static gg.modl.minecraft.core.util.Java8Collections.mapOf;
 
-final class SpigotCommandErrors {
+public final class SpigotCommandErrors {
     private SpigotCommandErrors() {
     }
 
-    static void addTo(CommandErrorCatalog catalog) {
+    public static void addTo(CommandErrorCatalog catalog) {
         catalog.explain(SenderNotPlayerException.class, e -> CommandError.playersOnly());
         catalog.explain(SenderNotConsoleException.class, e -> CommandError.consoleOnly());
         catalog.explain(InvalidPlayerException.class, e -> CommandError.invalidPlayer(e.input()));
