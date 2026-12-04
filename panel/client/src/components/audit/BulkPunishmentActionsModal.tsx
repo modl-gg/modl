@@ -5,7 +5,7 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { IconAction } from '@/components/ui/icon-action';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { SegmentedControl } from '@/components/ui/segmented-control';
 import { LoadingSpinner } from '@/components/ui/loading-spinner';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
@@ -26,7 +26,10 @@ const DURATION_UNIT_MS: Readonly<Record<DurationUnit, number>> = {
   hours: HOUR_MS,
   days: DAY_MS,
 };
-const BULK_OPERATIONS: readonly BulkOperation[] = ['pardon', 'set-expiration'];
+const BULK_OPERATIONS: readonly { readonly value: BulkOperation; readonly labelKey: string }[] = [
+  { value: 'pardon', labelKey: 'audit.bulk.pardonAll' },
+  { value: 'set-expiration', labelKey: 'audit.bulk.setExpiration' },
+];
 const NO_TYPES: readonly AuditPunishmentType[] = [];
 
 function affectedCount(type: AuditPunishmentType): number {
@@ -118,11 +121,6 @@ export function BulkPunishmentActionsModal() {
     if (unit !== undefined) setDurationUnit(unit);
   };
 
-  const handleOperationChange = (value: string) => {
-    const next = pickOption(BULK_OPERATIONS, value);
-    if (next !== undefined) setOperation(next);
-  };
-
   const isSubmitting = bulkAction.isPending;
 
   return (
@@ -135,12 +133,12 @@ export function BulkPunishmentActionsModal() {
           <DialogTitle>{t('audit.bulk.title')}</DialogTitle>
         </DialogHeader>
         <div className="space-y-4 overflow-auto max-h-[60vh]">
-          <Tabs value={operation} onValueChange={handleOperationChange}>
-            <TabsList className="grid w-full grid-cols-2">
-              <TabsTrigger value="pardon">{t('audit.bulk.pardonAll')}</TabsTrigger>
-              <TabsTrigger value="set-expiration">{t('audit.bulk.setExpiration')}</TabsTrigger>
-            </TabsList>
-          </Tabs>
+          <SegmentedControl
+            label={t('audit.bulk.operation')}
+            value={operation}
+            options={BULK_OPERATIONS.map((option) => ({ value: option.value, label: t(option.labelKey) }))}
+            onValueChange={setOperation}
+          />
 
           <div>
             <p id={typesId} className="mb-2 text-sm font-medium">{t('audit.bulk.punishmentTypes')}</p>

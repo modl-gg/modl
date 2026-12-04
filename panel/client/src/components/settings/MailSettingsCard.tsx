@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { PageForm } from '@/components/ui/action-form';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
+import { z } from '@/lib/zod';
 import { Button } from '@/components/ui/button';
 import { CheckButton } from '@/components/ui/check-button';
 import { Input } from '@/components/ui/input';

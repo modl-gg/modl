@@ -169,13 +169,13 @@ const VariableHelper = ({ templateType, disabled, onInsert }: VariableHelperProp
                 key={variable}
                 variant="ghost"
                 size="sm"
-                className="justify-start h-auto p-2"
+                className="justify-start h-auto p-2 whitespace-normal text-left"
                 onClick={() => onInsert(`{{${variable}}}`)}
                 disabled={disabled}
               >
-                <div className="flex flex-col items-start gap-0.5">
+                <div className="flex min-w-0 flex-col items-start gap-0.5">
                   <code className="text-xs font-mono">{`{{${variable}}}`}</code>
-                  <span className="text-xs text-muted-foreground">
+                  <span className="text-xs text-muted-foreground break-all">
                     {t('settings.webhook.example', { value: examples[variable] })}
                   </span>
                 </div>

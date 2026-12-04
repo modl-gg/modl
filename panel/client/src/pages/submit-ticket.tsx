@@ -20,6 +20,7 @@ import { useEmailDelivery, usePublicSettings } from '@/hooks/use-public-settings
 import { Notice } from '@/components/ui/notice';
 import { TicketFormBody, TicketSubjectInput } from '@/components/tickets/TicketFormBody';
 import { describeError } from '@/lib/http-error';
+import { toastFailure } from '@/lib/failure-toast';
 import {
   fieldsWithEmail,
   isApplicationTicketType,
@@ -162,10 +163,9 @@ const SubmitTicketPage = () => {
     try {
       await createTicket(formConfig, apiTicketType, finalSubject, creatorName, validation.visibleSections, validation.email, validation.emailAuthSelected);
     } catch (error) {
-      toast({
+      toastFailure(error, {
         title: t('toast.error'),
         description: describeError(error, t('submitTicket.createFailed')),
-        variant: 'destructive',
       });
     } finally {
       setIsSubmitting(false);
@@ -226,7 +226,7 @@ const SubmitTicketPage = () => {
             <div data-modl="form-field">
               <Label htmlFor="displayName" className="mb-2 block font-medium">
                 {t('submitTicket.yourName')}
-                <span className="text-destructive ml-1">*</span>
+                <span className="text-destructive-text ml-1">*</span>
               </Label>
               <Input
                 id="displayName"

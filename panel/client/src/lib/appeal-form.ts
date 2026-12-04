@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from './zod.ts';
 import type { JsonObject, JsonValue } from '@bufbuild/protobuf';
 import { APPEAL_FORM_FIELD_TYPES, type AppealFormField, type AppealFormSection, type AppealFormSettings } from '../types/forms.ts';
 import { formFieldSchema, formSectionSchema, validEntries } from './form-definition.ts';

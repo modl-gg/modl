@@ -14,9 +14,9 @@ import { useModifyPunishment } from '@/hooks/data/punishments';
 import {
   useUpdateTicket,
   type PanelTicket,
-  type TicketAttachmentInput,
   type TicketReplyInput,
 } from '@/hooks/data/tickets';
+import type { TicketAttachmentInput } from '@/lib/ticket-attachments';
 import { appealModificationOf, type AppealModification } from './appeal-decision';
 import { appealDecisionOf, CLOSE_ACTION, COMMENT_ACTION } from './quick-actions';
 import type { ReduceDuration } from './ReduceDurationFields';
@@ -42,6 +42,7 @@ export interface TicketReply {
   draft: ReplyDraft;
   updateDraft: (update: (draft: ReplyDraft) => ReplyDraft) => void;
   submit: (actionConfig: QuickResponseAction | undefined) => void;
+  sendWithPunishment: (apply: (reply: TicketReplyInput | undefined) => Promise<void>) => Promise<void>;
   isSubmitting: boolean;
   sentCount: number;
 }
@@ -61,26 +62,30 @@ export function useTicketReply(ticket: PanelTicket): TicketReply {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [sentCount, setSentCount] = useState(0);
 
-  const uploadFiles = async (files: readonly File[]): Promise<TicketAttachmentInput[]> => {
+  const uploadFiles = async (files: readonly File[]): Promise<TicketAttachmentInput[] | undefined> => {
     const uploaded: TicketAttachmentInput[] = [];
-    for (const file of files) {
-      if (file.size > LARGE_UPLOAD_BYTES) {
-        toast({
-          title: t('upload.uploading'),
-          description: t('ticket.uploadingFile', { name: file.name, size: Math.round(file.size / BYTES_PER_MEGABYTE) }),
+    try {
+      for (const file of files) {
+        if (file.size > LARGE_UPLOAD_BYTES) {
+          toast({
+            title: t('upload.uploading'),
+            description: t('ticket.uploadingFile', { name: file.name, size: Math.round(file.size / BYTES_PER_MEGABYTE) }),
+          });
+        }
+        const result = await uploadMedia(file, 'ticket', { ticketId: ticket.id, fieldId: 'reply' });
+        uploaded.push({
+          id: result.key,
+          url: result.url,
+          key: result.key,
+          fileName: file.name,
+          fileType: file.type,
+          fileSize: file.size,
+          uploadedAt: new Date().toISOString(),
+          uploadedBy: user?.username ?? '',
         });
       }
-      const result = await uploadMedia(file, 'ticket', { ticketId: ticket.id, fieldId: 'reply' });
-      uploaded.push({
-        id: result.key,
-        url: result.url,
-        key: result.key,
-        fileName: file.name,
-        fileType: file.type,
-        fileSize: file.size,
-        uploadedAt: new Date().toISOString(),
-        uploadedBy: user?.username ?? '',
-      });
+    } catch {
+      return undefined;
     }
     return uploaded;
   };
@@ -119,10 +124,8 @@ export function useTicketReply(ticket: PanelTicket): TicketReply {
     actionConfig: QuickResponseAction | undefined,
     modification: AppealModification | undefined,
   ): Promise<boolean> => {
-    let attachments: TicketAttachmentInput[];
-    try {
-      attachments = await uploadFiles(sent.files);
-    } catch {
+    const attachments = await uploadFiles(sent.files);
+    if (attachments === undefined) {
       toast({ title: t('upload.uploadFailed'), description: t('ticket.uploadFailedDesc'), variant: 'destructive' });
       return false;
     }
@@ -177,5 +180,26 @@ export function useTicketReply(ticket: PanelTicket): TicketReply {
       });
   };
 
-  return { draft, updateDraft: setDraft, submit, isSubmitting, sentCount };
+  const sendWithPunishment = async (apply: (reply: TicketReplyInput | undefined) => Promise<void>): Promise<void> => {
+    const sent = draft;
+    const content = sent.text.trim();
+    if (content === '') {
+      if (sent.files.length > 0) throw new Error(t('ticket.punishment.attachmentsNeedReply'));
+      await apply(undefined);
+      return;
+    }
+    setIsSubmitting(true);
+    try {
+      const attachments = await uploadFiles(sent.files);
+      if (attachments === undefined) {
+        throw new Error(t('ticket.punishment.attachmentsNotUploaded'));
+      }
+      await apply({ content, action: sent.selectedAction, attachments });
+      markSent(sent);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  return { draft, updateDraft: setDraft, submit, sendWithPunishment, isSubmitting, sentCount };
 }

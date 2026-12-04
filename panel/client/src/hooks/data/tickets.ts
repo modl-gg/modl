@@ -1,12 +1,13 @@
 import { queryOptions, useQuery, useMutation, keepPreviousData } from '@tanstack/react-query';
-import { z } from 'zod';
-import { create, toJson, type JsonObject, type JsonValue, type MessageInitShape } from '@bufbuild/protobuf';
+import { z } from '@/lib/zod';
+import { create, toJson, type JsonObject, type MessageInitShape } from '@bufbuild/protobuf';
 import type { Timestamp } from '@bufbuild/protobuf/wkt';
 import { queryClient } from '../../lib/queryClient';
 import { apiErrorCode, parseJsonOrNull } from '@/lib/http-error';
 import { ProtoHttpError, protoFetch, protoFetchOrNull, protoSend } from '@/lib/proto-fetch';
 import { optionalField } from '@/lib/defined-fields';
-import { definedJsonFields, tsToDate, tsToIso } from '@/lib/proto-ui';
+import { tsToDate, tsToIso } from '@/lib/proto-ui';
+import { ticketAttachmentStructs, type TicketAttachmentInput } from '@/lib/ticket-attachments';
 import {
   PaginatedTicketsResponseSchema,
   type PaginatedTicketsResponse,
@@ -57,6 +58,7 @@ import {
   ticketListQueryKey,
 } from './ticket-query-keys';
 import { playerQueryKey } from './player-query-keys';
+import type { QueryGate } from './query-gate';
 
 export function publicTicketQueryKey(id: string) {
   return ['/v1/public/tickets', id] as const;
@@ -135,14 +137,6 @@ function mapPublicTicketResponse(ticket: PublicTicketResponse) {
     messages: ticket.messages.map(mapPublicReply),
     chatMessages: ticket.chatMessages.map((m) => ({ ...m, timestamp: timestampToIso(m.timestamp) })),
   };
-}
-
-export type TicketAttachmentInput = string | Readonly<Record<string, JsonValue | undefined>>;
-
-function toAttachmentStructs(attachments: readonly TicketAttachmentInput[] = []): JsonObject[] {
-  return attachments.map((attachment) =>
-    typeof attachment === 'string' ? { url: attachment } : definedJsonFields(attachment),
-  );
 }
 
 export interface TicketListFilters {
@@ -301,11 +295,11 @@ interface UpdateTicketVariables {
 }
 
 function toAddNoteRequest({ attachments, ...fields }: TicketNoteInput) {
-  return create(AddNoteRequestSchema, { ...fields, attachments: toAttachmentStructs(attachments) });
+  return create(AddNoteRequestSchema, { ...fields, attachments: ticketAttachmentStructs(attachments) });
 }
 
 export function toAddReplyRequest({ attachments, ...fields }: TicketReplyInput): AddReplyRequest {
-  return create(AddReplyRequestSchema, { ...fields, attachments: toAttachmentStructs(attachments) });
+  return create(AddReplyRequestSchema, { ...fields, attachments: ticketAttachmentStructs(attachments) });
 }
 
 interface SubmitTicketFormInput {
@@ -569,10 +563,6 @@ function isOnlyPendingTicketUpdate(): boolean {
   return queryClient.isMutating({ mutationKey: UPDATE_TICKET_MUTATION_KEY }) <= 1;
 }
 
-function attachmentOfInput(attachment: TicketAttachmentInput): unknown {
-  return typeof attachment === 'string' ? { url: attachment } : attachment;
-}
-
 function pendingReply(reply: TicketReplyInput, author: string, created: number): PanelTicketReply {
   return {
     id: '',
@@ -583,7 +573,7 @@ function pendingReply(reply: TicketReplyInput, author: string, created: number):
     created,
     staff: true,
     action: reply.action ?? '',
-    attachments: parseAttachments((reply.attachments ?? []).map(attachmentOfInput)),
+    attachments: parseAttachments(reply.attachments ?? []),
   };
 }
 
@@ -592,7 +582,7 @@ function pendingNote(note: TicketNoteInput, author: string, date: number): Panel
     text: note.text ?? '',
     issuerName: author,
     date,
-    attachments: parseAttachments((note.attachments ?? []).map(attachmentOfInput)),
+    attachments: parseAttachments(note.attachments ?? []),
   };
 }
 
@@ -773,7 +763,7 @@ export function useSubmitTicketForm() {
       const { attachments, ...fields } = formData;
       const request = create(SubmitTicketFormRequestSchema, {
         ...fields,
-        attachments: toAttachmentStructs(attachments),
+        attachments: ticketAttachmentStructs(attachments),
       });
 
       return postPublicRecord(
@@ -813,14 +803,14 @@ export function usePanelTicket(id: string) {
   });
 }
 
-export function usePlayerAllTickets(uuid: string) {
+export function usePlayerAllTickets(uuid: string, { enabled = true }: QueryGate = {}) {
   return useQuery({
     queryKey: playerTicketsQueryKey(uuid),
     queryFn: async (): Promise<PlayerTicket[]> => {
       const response = await protoFetchOrNull(PlayerTicketsResponseSchema, `${PANEL_TICKETS_PATH}/player/${encodeURIComponent(uuid)}`);
       return response === null ? [] : response.tickets.map(toPlayerTicket);
     },
-    enabled: !!uuid,
+    enabled: enabled && uuid !== '',
     staleTime: 30000,
     refetchOnWindowFocus: true
   });

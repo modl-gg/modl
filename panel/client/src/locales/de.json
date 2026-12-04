@@ -336,10 +336,99 @@
         "admin": "Admin",
         "staff": "Personal"
       },
-      "saveRoleFailed": "Rolle konnte nicht gespeichert werden.",
+      "permissionName": {
+        "adminSettingsView": "Einstellungen ansehen",
+        "adminSettingsViewPunishments": "Strafkonfiguration ansehen",
+        "adminSettingsViewContent": "Inhalte ansehen",
+        "adminSettingsViewStorage": "Speicher ansehen",
+        "adminSettingsModify": "Einstellungen ändern",
+        "adminSettingsModifyPunishments": "Strafkonfiguration ändern",
+        "adminSettingsModifyContent": "Inhalte ändern",
+        "adminSettingsModifyStorage": "Speicher ändern",
+        "adminStaffManage": "Personal verwalten",
+        "adminStaffManageMembers": "Mitglieder verwalten",
+        "adminStaffManageRoles": "Rollen verwalten",
+        "adminAuditView": "Audit ansehen",
+        "adminAuditViewDashboard": "Dashboard ansehen",
+        "adminAuditViewAnalytics": "Analysen ansehen",
+        "adminAuditViewLogs": "Protokolle ansehen",
+        "punishmentView": "Strafen ansehen",
+        "punishmentModify": "Strafen ändern",
+        "punishmentModifyPardon": "Strafen aufheben",
+        "punishmentModifyDuration": "Dauer ändern",
+        "punishmentModifyNote": "Notizen hinzufügen",
+        "punishmentModifyEvidence": "Beweise verwalten",
+        "punishmentModifyOptions": "Optionen umschalten",
+        "punishmentModifyTickets": "Verknüpfte Tickets verwalten",
+        "playerNote": "Spielernotizen hinzufügen",
+        "playerWarn": "Spieler verwarnen",
+        "replayShare": "Replays teilen",
+        "appealModify": "Einsprüche bearbeiten",
+        "staffChatToggle": "Chat umschalten",
+        "staffChatClear": "Chat leeren",
+        "staffChatSlow": "Chat verlangsamen",
+        "staffModactions": "Moderationsaktionen",
+        "staffIntercept": "Chat mitlesen",
+        "staffChatlogs": "Chatprotokolle",
+        "staffCommandlogs": "Befehlsprotokolle",
+        "ticketViewAll": "Alle Tickets ansehen",
+        "ticketViewAllNotes": "Personalnotizen ansehen",
+        "ticketReplyAll": "Auf alle Tickets antworten",
+        "ticketReplyAllNotes": "Personalnotizen hinzufügen",
+        "ticketCloseAll": "Alle Tickets schließen und wieder öffnen",
+        "ticketManage": "Tickets verwalten",
+        "ticketManageTags": "Tags verwalten",
+        "ticketManageHide": "Tickets ausblenden"
+      },
+      "permissionDescription": {
+        "adminSettingsView": "Alle Systemeinstellungen ansehen (schließt alle Unterberechtigungen ein)",
+        "adminSettingsViewPunishments": "Konfiguration der Straftypen ansehen",
+        "adminSettingsViewContent": "Startseitenkarten, Wissensdatenbank und Medien ansehen",
+        "adminSettingsViewStorage": "Speicherkonfiguration ansehen",
+        "adminSettingsModify": "Volle Kontrolle über die Systemeinstellungen (schließt alle Unterberechtigungen ein)",
+        "adminSettingsModifyPunishments": "Straftypen erstellen, bearbeiten und löschen",
+        "adminSettingsModifyContent": "Startseitenkarten, Wissensdatenbank und Medien bearbeiten",
+        "adminSettingsModifyStorage": "Speicher-Backends und Limits konfigurieren",
+        "adminStaffManage": "Vollständige Personalverwaltung (schließt alle Unterberechtigungen ein)",
+        "adminStaffManageMembers": "Personal einladen, entfernen und neu zuweisen",
+        "adminStaffManageRoles": "Rollen und Berechtigungen erstellen, bearbeiten und löschen",
+        "adminAuditView": "Vollständiger Audit-Zugriff (schließt alle Unterberechtigungen ein)",
+        "adminAuditViewDashboard": "Dashboard-Statistiken ansehen",
+        "adminAuditViewAnalytics": "Spieler- und Ticketanalysen ansehen",
+        "adminAuditViewLogs": "Audit-Protokoll der Personalaktionen ansehen",
+        "punishmentView": "Spielerprofile, Strafen und verknüpfte Konten ansehen",
+        "punishmentModify": "Volle Kontrolle über bestehende Strafen (schließt alle Unterberechtigungen ein)",
+        "punishmentModifyPardon": "Strafen aufheben und zugehörige Punkte löschen",
+        "punishmentModifyDuration": "Dauer von Strafen ändern",
+        "punishmentModifyNote": "Personalnotizen zu Strafen hinzufügen",
+        "punishmentModifyEvidence": "Beweise zu Strafen hinzufügen und ansehen",
+        "punishmentModifyOptions": "Alt-Sperre und Statistik-Zurücksetzung umschalten",
+        "punishmentModifyTickets": "Tickets an Strafen anhängen und lösen",
+        "playerNote": "Personalnotizen zu Spielerprofilen hinzufügen",
+        "playerWarn": "Spieler mit /warn verwarnen",
+        "replayShare": "Öffentliche Links zu Replays erstellen und widerrufen",
+        "appealModify": "Auf Einsprüche antworten und sie aktualisieren",
+        "staffChatToggle": "Server-Chat ein- oder ausschalten",
+        "staffChatClear": "Server-Chat leeren",
+        "staffChatSlow": "Langsamen Modus für den Server-Chat festlegen",
+        "staffModactions": "Personalmodus, Unsichtbarkeit, Einfrieren und Spieler anvisieren",
+        "staffIntercept": "Den gesamten Netzwerk-Chat mitlesen",
+        "staffChatlogs": "Chatverlauf von Spielern ansehen",
+        "staffCommandlogs": "Befehlsverlauf von Spielern ansehen",
+        "ticketViewAll": "Alle Tickets ansehen, ohne ihre internen Personalnotizen",
+        "ticketViewAllNotes": "Interne Personalnotizen zu Tickets ansehen (wird einzeln vergeben)",
+        "ticketReplyAll": "Auf alle Ticketarten antworten, ohne interne Personalnotizen hinzuzufügen",
+        "ticketReplyAllNotes": "Interne Personalnotizen zu Tickets hinzufügen (wird einzeln vergeben)",
+        "ticketCloseAll": "Alle Ticketarten schließen und wieder öffnen (schließt alle Unterberechtigungen ein)",
+        "ticketManage": "Erweiterte Ticketverwaltung (schließt alle Unterberechtigungen ein)",
+        "ticketManageTags": "Tags zu Tickets hinzufügen und entfernen",
+        "ticketManageHide": "Tickets vor der öffentlichen Ansicht verbergen"
+      },
+      "saveRoleFailed":"Rolle konnte nicht gespeichert werden.",
       "deleteRoleFailed": "Rolle konnte nicht gelöscht werden.",
       "deleteRoleTitle": "Rolle löschen",
-      "deleteRoleConfirm": "Bist du sicher, dass du '{{name}}' löschen möchtest? Personalmitglieder mit dieser Rolle müssen neu zugewiesen werden.",
+      "deleteRoleConfirm": "Bist du sicher, dass du '{{name}}' löschen möchtest?",
+      "deleteRoleInUse": "Personalmitglieder haben diese Rolle noch. Weise ihnen zuerst eine andere Rolle zu.",
       "deleteRole": "Rolle löschen",
       "categorySummary": "{{category}} {{granted}}/{{total}}",
       "usersCount_one": "{{count}} Benutzer",
@@ -1010,6 +1099,54 @@
         "ok": "OK",
         "warning": "Warnung",
         "problem": "Problem"
+      },
+      "section": {
+        "instance": "Instanz",
+        "network": "Netzwerk",
+        "database": "Datenbank",
+        "storage": "Speicher",
+        "backups": "Backups",
+        "email": "E-Mail",
+        "updates": "Updates"
+      },
+      "item": {
+        "instance": {
+          "version": "Version",
+          "deployment": "Läuft als",
+          "java": "Java",
+          "os": "Betriebssystem",
+          "uptime": "Laufzeit",
+          "setup": "Einrichtung"
+        },
+        "network": {
+          "panelUrl": "Panel-URL",
+          "port": "Lauscht auf",
+          "proxyHeaders": "Vertraut Proxy-Headern",
+          "reachability": "Unter der Panel-URL erreichbar",
+          "tunnel": "Cloudflare Tunnel"
+        },
+        "database": {
+          "type": "Typ"
+        },
+        "storage": {
+          "backend": "Uploads gespeichert in",
+          "used": "Uploads",
+          "transfer": "Dateikopie",
+          "diskFree": "Freier Speicherplatz"
+        },
+        "backups": {
+          "latest": "Letztes nächtliches Backup",
+          "count": "Aufbewahrte nächtliche Backups",
+          "schedule": "Zeitplan"
+        },
+        "email": {
+          "delivery": "Zustellung"
+        },
+        "updates": {
+          "checks": "Update-Prüfungen",
+          "available": "Verfügbares Update",
+          "lastFailure": "Letztes fehlgeschlagenes Update"
+        }
       }
     },
     "storage": {
@@ -1336,7 +1473,8 @@
     },
     "addLabelFailed": "Das Label konnte nicht hinzugefügt werden.",
     "removeLabelFailed": "Das Label konnte nicht entfernt werden.",
-    "bulkAssigned": "{{ticketCount}} Ticket(s) an {{staffCount}} Personalmitglied(er) zugewiesen.",
+    "bulkAssigned_one": "{{count}} Ticket zugewiesen.",
+    "bulkAssigned_other": "{{count}} Tickets zugewiesen.",
     "bulkAssignFailed": "Die ausgewählten Tickets konnten nicht zugewiesen werden.",
     "bulkLabelsFailed": "Den ausgewählten Tickets konnten keine Labels hinzugefügt werden.",
     "bulkMarkFailed": "Der Status der ausgewählten Tickets konnte nicht auf „{{status}}“ gesetzt werden.",
@@ -1347,7 +1485,10 @@
     "clearFilters": "Filter zurücksetzen",
     "filterPlaceholder": "Auswählen...",
     "sort": "Sortieren",
-    "removeLabel": "{{label}} entfernen"
+    "removeLabel": "{{label}} entfernen",
+    "selectTicket": "{{ticket}} auswählen",
+    "previousPage": "Vorherige Seite",
+    "nextPage": "Nächste Seite"
   },
   "ticket": {
     "backToTickets": "Zurück zu Tickets",
@@ -1458,6 +1599,8 @@
     "notFoundDesc": "Das Ticket mit der ID \"{{id}}\" wurde nicht gefunden.",
     "pendingFile": "(Ausstehend)",
     "punishment": {
+      "attachmentsNeedReply": "Füge einen Antworttext hinzu, um die Anhänge zu senden.",
+      "attachmentsNotUploaded": "Die Anhänge konnten nicht hochgeladen werden, daher wurde nichts verhängt.",
       "description": "Wende eine Strafe als Teil dieser Antwort an",
       "noPlayerUuid": "Für dieses Ticket wurde keine Spieler-UUID gefunden. Nur der Benutzername ist verfügbar: {{player}}",
       "reportedPlayer": "gemeldeten Spieler",
@@ -1625,7 +1768,8 @@
       "affected_other": "{{count}} Strafen betroffen.",
       "failed": "Vorgang fehlgeschlagen",
       "unstartedCount_one": "{{count}} nicht gestartet",
-      "unstartedCount_other": "{{count}} nicht gestartet"
+      "unstartedCount_other": "{{count}} nicht gestartet",
+      "operation": "Aktion"
     },
     "issuerConsole": "Konsole",
     "vpnAddresses": "VPN- oder Proxy-Adressen",
@@ -2170,13 +2314,13 @@
       "useRecovery": "Wiederherstellungscode verwenden",
       "useAuthenticator": "Authenticator-App verwenden",
       "usePasskey": "Passkey verwenden",
-      "passkeyUnavailable": "Diese Anmeldung benötigt deinen Passkey, und Passkeys benötigen HTTPS. Öffne das Panel über HTTPS.",
+      "passkeyUnavailable": "Diese Anmeldung benötigt deinen Passkey, und Passkeys funktionieren nur über HTTPS auf dem Domainnamen der Panel-URL. Öffne das Panel dort.",
       "submit": "Weiter",
       "invalid": "Dieser Code ist falsch oder wurde bereits verwendet. Prüfe, ob die Uhrzeit deines Geräts stimmt.",
       "expired": "Diese Anmeldung ist abgelaufen. Beginne erneut.",
       "enrollTitle": "Zwei-Faktor-Authentifizierung ist erforderlich",
       "enrollDesc": "Füge eine Authenticator-App oder einen Passkey hinzu, um fortzufahren.",
-      "passkeyNeedsHttps": "Passkeys benötigen HTTPS. Verwende an dieser Adresse eine Authenticator-App.",
+      "passkeyNeedsPanelDomain": "Passkeys funktionieren nur über HTTPS auf dem Domainnamen der Panel-URL. Verwende an dieser Adresse eine Authenticator-App.",
       "verifyTitle": "Melde dich erneut an, um fortzufahren",
       "verifyDesc": "Der Inhaber verlangt jetzt Zwei-Faktor-Authentifizierung. Melde dich mit deinem zweiten Faktor an.",
       "signOut": "Abmelden"
@@ -2424,8 +2568,7 @@
       "gameplay": "Gameplay",
       "social": "Sozial",
       "administrative": "Administrative Aktionen"
-    },
-    "noTypesInCategory": "Keine Straftypen konfiguriert."
+    }
   },
   "evidence": {
     "uploadUnavailable": "Upload nicht verfügbar",
@@ -2436,7 +2579,7 @@
     "player": "Spieler",
     "uploadedBy": "Hochgeladen von",
     "dragAndDrop": "Dateien hier hineinziehen oder klicken, um auszuwählen",
-    "fileTypes": "Unterstützt Bilder, Videos und andere Dateitypen bis zu 1 GB",
+    "maxFileSize": "Bis zu {{limit}} pro Datei",
     "uploaded": "Hochgeladen",
     "savingEvidence": "Beweise werden gespeichert...",
     "saveEvidence": "{{count}} Beweis-Datei(en) speichern",
@@ -2450,7 +2593,7 @@
     "confirmFailed": "Upload konnte nicht bestätigt werden",
     "submitFailed": "Beweise konnten nicht eingereicht werden",
     "uploadFailed": "Upload fehlgeschlagen",
-    "filesTooLarge": "Datei(en) überschreiten das Limit von 1 GB: {{names}}"
+    "filesTooLarge": "Datei(en) überschreiten das Limit von {{limit}}: {{names}}"
   },
   "upload": {
     "downloadFile": "Datei herunterladen",
@@ -2573,8 +2716,6 @@
     "appealApproved": "Berufung angenommen",
     "appealApprovedDesc": "Deine Strafe wurde aufgehoben oder reduziert.",
     "appealConversation": "Berufungsgespräch",
-    "appealNotAvailable": "Berufung nicht verfügbar",
-    "appealNotAvailableDesc": "Dieser Straftyp ist nicht anfechtbar. Kontaktiere den Support, wenn du glaubst, dass dies ein Fehler ist.",
     "submitAppeal": "Berufung einreichen",
     "emailPlaceholder": "Deine E-Mail für Benachrichtigungen",
     "emailDesc": "Wir benachrichtigen dich, wenn deine Berufung bearbeitet wird",
@@ -2707,7 +2848,6 @@
     "openInNewTab": "In neuem Tab öffnen",
     "enterContent": "Inhalt eingeben...",
     "editorLabel": "Markdown-Inhaltseditor",
-    "supportedNotice": "Markdown wird unterstützt.",
     "helpExample": "**Fetter Text** und *kursiver Text*\n\n`Inline-Code` und Codeblöcke:\n```\nconsole.log(\"Hello World\");\n```\n\n> Das ist ein Zitat\n> Es kann mehrere Zeilen umfassen\n\n- Aufzählungen\n- werden unterstützt\n- mit mehreren Einträgen\n\n1. Nummerierte Listen\n2. werden ebenfalls unterstützt\n3. und automatisch nummeriert\n\n[Links](https://example.com) funktionieren auch.\n\n---\n\nHorizontale Linien trennen Inhalte.",
     "formattingHelp": "Formatierungshilfe"
   },

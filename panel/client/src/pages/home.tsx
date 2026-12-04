@@ -82,9 +82,9 @@ const Home = () => {
 
   const recentTickets = useRecentTickets(3, { enabled: feeds.tickets });
   const recentPunishments = useRecentPunishments(5, { enabled: feeds.punishments });
-  const assignedUpdates = useAssignedTicketUpdates(10);
+  const assignedUpdates = useAssignedTicketUpdates(10, { enabled: feeds.assignedTicketUpdates });
   const isInitialDashboardLoading = isPermissionsLoading
-    || assignedUpdates.isLoading
+    || (feeds.assignedTicketUpdates && assignedUpdates.isLoading)
     || (feeds.tickets && recentTickets.isLoading)
     || (feeds.punishments && recentPunishments.isLoading);
 
@@ -93,11 +93,12 @@ const Home = () => {
   const refreshDashboard = async () => {
     setIsSpinning(true);
     const feedRefetches = [
+      ...(feeds.assignedTicketUpdates ? [assignedUpdates.refetch()] : []),
       ...(feeds.tickets ? [recentTickets.refetch()] : []),
       ...(feeds.punishments ? [recentPunishments.refetch()] : []),
     ];
     await Promise.all([
-      Promise.all([...feedRefetches, assignedUpdates.refetch()]),
+      Promise.all(feedRefetches),
       waitAtLeast(MIN_REFRESH_SPIN_MS),
     ]);
     setIsSpinning(false);
@@ -147,11 +148,13 @@ const Home = () => {
           <DashboardLoadingSkeleton />
         ) : (
           <>
-            <AssignedTicketUpdatesSection
-              feed={feedStateOf(assignedUpdates)}
-              updates={assignedUpdates.data ?? []}
-              onDismissTicket={handleDismissTicket}
-            />
+            {feeds.assignedTicketUpdates && (
+              <AssignedTicketUpdatesSection
+                feed={feedStateOf(assignedUpdates)}
+                updates={assignedUpdates.data ?? []}
+                onDismissTicket={handleDismissTicket}
+              />
+            )}
 
             {(feeds.tickets || feeds.punishments) && (
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">

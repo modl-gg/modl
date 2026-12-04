@@ -12,7 +12,7 @@ import { Notice } from '@/components/ui/notice';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { checkPassed, useCheckOutcome, type CheckOutcome } from '@/hooks/use-check-outcome';
 import { useConfirmation } from '@/hooks/use-confirmation';
-import { useToast } from '@/hooks/use-toast';
+import { toastFailure } from '@/lib/failure-toast';
 import { apiErrorCode, describeError } from '@/lib/http-error';
 import {
   isMoveActive,
@@ -183,7 +183,6 @@ function MoveStatus({ move, kindName }: { move: DatabaseMove; kindName: string }
 
 function MoveForm({ settings }: { settings: DatabaseSettingsData }) {
   const { t } = useTranslation();
-  const { toast } = useToast();
   const resultText = useResultText();
   const errorText = useErrorText();
   const confirmation = useConfirmation();
@@ -231,7 +230,7 @@ function MoveForm({ settings }: { settings: DatabaseSettingsData }) {
     move.mutate({ draft: target, manualRestartAcknowledged: settings.restartMode === 'manual' }, {
       onSuccess: () => { setDraft(EMPTY_DRAFT); },
       onError: (error) => {
-        toast({ title: t('toast.error'), description: errorText(error, 'settings.database.moveFailed'), variant: 'destructive' });
+        toastFailure(error, { title: t('toast.error'), description: errorText(error, 'settings.database.moveFailed') });
       },
     });
   };

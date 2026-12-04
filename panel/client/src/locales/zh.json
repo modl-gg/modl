@@ -336,10 +336,99 @@
         "admin": "管理",
         "staff": "员工"
       },
-      "saveRoleFailed": "无法保存角色。",
+      "permissionName": {
+        "adminSettingsView": "查看设置",
+        "adminSettingsViewPunishments": "查看惩罚配置",
+        "adminSettingsViewContent": "查看内容",
+        "adminSettingsViewStorage": "查看存储",
+        "adminSettingsModify": "修改设置",
+        "adminSettingsModifyPunishments": "修改惩罚配置",
+        "adminSettingsModifyContent": "修改内容",
+        "adminSettingsModifyStorage": "修改存储",
+        "adminStaffManage": "管理员工",
+        "adminStaffManageMembers": "管理成员",
+        "adminStaffManageRoles": "管理角色",
+        "adminAuditView": "查看审计",
+        "adminAuditViewDashboard": "查看仪表盘",
+        "adminAuditViewAnalytics": "查看分析",
+        "adminAuditViewLogs": "查看日志",
+        "punishmentView": "查看惩罚",
+        "punishmentModify": "修改惩罚",
+        "punishmentModifyPardon": "撤销惩罚",
+        "punishmentModifyDuration": "修改时长",
+        "punishmentModifyNote": "添加备注",
+        "punishmentModifyEvidence": "管理证据",
+        "punishmentModifyOptions": "切换选项",
+        "punishmentModifyTickets": "管理关联工单",
+        "playerNote": "添加玩家备注",
+        "playerWarn": "警告玩家",
+        "replayShare": "分享回放",
+        "appealModify": "修改申诉",
+        "staffChatToggle": "开关聊天",
+        "staffChatClear": "清空聊天",
+        "staffChatSlow": "聊天慢速模式",
+        "staffModactions": "管理操作",
+        "staffIntercept": "监听聊天",
+        "staffChatlogs": "聊天记录",
+        "staffCommandlogs": "命令记录",
+        "ticketViewAll": "查看所有工单",
+        "ticketViewAllNotes": "查看员工备注",
+        "ticketReplyAll": "回复所有工单",
+        "ticketReplyAllNotes": "添加员工备注",
+        "ticketCloseAll": "关闭和重新打开所有工单",
+        "ticketManage": "管理工单",
+        "ticketManageTags": "管理标签",
+        "ticketManageHide": "隐藏工单"
+      },
+      "permissionDescription": {
+        "adminSettingsView": "查看所有系统设置 (包含所有子权限)",
+        "adminSettingsViewPunishments": "查看惩罚类型配置",
+        "adminSettingsViewContent": "查看主页卡片、知识库和媒体",
+        "adminSettingsViewStorage": "查看存储配置",
+        "adminSettingsModify": "完全控制系统设置 (包含所有子权限)",
+        "adminSettingsModifyPunishments": "创建、编辑和删除惩罚类型",
+        "adminSettingsModifyContent": "编辑主页卡片、知识库和媒体",
+        "adminSettingsModifyStorage": "配置存储后端和限制",
+        "adminStaffManage": "完整的员工管理 (包含所有子权限)",
+        "adminStaffManageMembers": "邀请、移除和重新分配员工",
+        "adminStaffManageRoles": "创建、编辑和删除角色与权限",
+        "adminAuditView": "完整的审计访问 (包含所有子权限)",
+        "adminAuditViewDashboard": "查看仪表盘统计",
+        "adminAuditViewAnalytics": "查看玩家和工单分析",
+        "adminAuditViewLogs": "查看员工操作的审计记录",
+        "punishmentView": "查看玩家资料、惩罚和关联账号",
+        "punishmentModify": "完全控制现有惩罚 (包含所有子权限)",
+        "punishmentModifyPardon": "撤销惩罚并清除相关积分",
+        "punishmentModifyDuration": "修改惩罚时长",
+        "punishmentModifyNote": "为惩罚添加员工备注",
+        "punishmentModifyEvidence": "为惩罚添加和查看证据",
+        "punishmentModifyOptions": "切换小号封禁和数据清除选项",
+        "punishmentModifyTickets": "为惩罚关联和解除关联工单",
+        "playerNote": "为玩家资料添加员工备注",
+        "playerWarn": "使用 /warn 警告玩家",
+        "replayShare": "创建和撤销回放的公开链接",
+        "appealModify": "回复和更新申诉",
+        "staffChatToggle": "开启或关闭服务器聊天",
+        "staffChatClear": "清空服务器聊天",
+        "staffChatSlow": "为服务器聊天设置慢速模式",
+        "staffModactions": "员工模式、隐身、冻结和追踪玩家",
+        "staffIntercept": "监听并查看整个网络的聊天",
+        "staffChatlogs": "查看玩家聊天历史",
+        "staffCommandlogs": "查看玩家命令历史",
+        "ticketViewAll": "查看所有工单，不含内部员工备注",
+        "ticketViewAllNotes": "查看工单上的内部员工备注 (单独授予)",
+        "ticketReplyAll": "回复所有类型的工单，不添加内部员工备注",
+        "ticketReplyAllNotes": "为工单添加内部员工备注 (单独授予)",
+        "ticketCloseAll": "关闭和重新打开所有类型的工单 (包含所有子权限)",
+        "ticketManage": "高级工单管理 (包含所有子权限)",
+        "ticketManageTags": "为工单添加和移除标签",
+        "ticketManageHide": "在公开视图中隐藏工单"
+      },
+      "saveRoleFailed":"无法保存角色。",
       "deleteRoleFailed": "无法删除角色。",
       "deleteRoleTitle": "删除角色",
-      "deleteRoleConfirm": "您确定要删除“{{name}}”吗？拥有此角色的工作人员将需要被重新分配角色。",
+      "deleteRoleConfirm": "您确定要删除“{{name}}”吗？",
+      "deleteRoleInUse": "仍有工作人员拥有此角色。请先为他们分配其他角色。",
       "deleteRole": "删除角色",
       "categorySummary": "{{category}} {{granted}}/{{total}}",
       "usersCount_one": "{{count}} 个用户",
@@ -1010,6 +1099,54 @@
         "ok": "正常",
         "warning": "警告",
         "problem": "问题"
+      },
+      "section": {
+        "instance": "实例",
+        "network": "网络",
+        "database": "数据库",
+        "storage": "存储",
+        "backups": "备份",
+        "email": "邮件",
+        "updates": "更新"
+      },
+      "item": {
+        "instance": {
+          "version": "版本",
+          "deployment": "运行方式",
+          "java": "Java",
+          "os": "操作系统",
+          "uptime": "运行时间",
+          "setup": "初始设置"
+        },
+        "network": {
+          "panelUrl": "面板 URL",
+          "port": "监听地址",
+          "proxyHeaders": "信任代理请求头",
+          "reachability": "可通过面板 URL 访问",
+          "tunnel": "Cloudflare Tunnel"
+        },
+        "database": {
+          "type": "类型"
+        },
+        "storage": {
+          "backend": "上传文件存储位置",
+          "used": "上传文件",
+          "transfer": "文件复制",
+          "diskFree": "可用磁盘空间"
+        },
+        "backups": {
+          "latest": "最近一次夜间备份",
+          "count": "保留的夜间备份",
+          "schedule": "计划"
+        },
+        "email": {
+          "delivery": "投递"
+        },
+        "updates": {
+          "checks": "更新检查",
+          "available": "可用更新",
+          "lastFailure": "最近一次失败的更新"
+        }
       }
     },
     "storage": {
@@ -1336,7 +1473,8 @@
     },
     "addLabelFailed": "无法添加标签。",
     "removeLabelFailed": "无法移除标签。",
-    "bulkAssigned": "已将 {{ticketCount}} 个工单分配给 {{staffCount}} 名工作人员。",
+    "bulkAssigned_one": "已分配 {{count}} 个工单。",
+    "bulkAssigned_other": "已分配 {{count}} 个工单。",
     "bulkAssignFailed": "无法分配所选工单。",
     "bulkLabelsFailed": "无法为所选工单添加标签。",
     "bulkMarkFailed": "无法将所选工单的状态设为“{{status}}”。",
@@ -1347,7 +1485,10 @@
     "clearFilters": "清除筛选",
     "filterPlaceholder": "选择...",
     "sort": "排序",
-    "removeLabel": "移除 {{label}}"
+    "removeLabel": "移除 {{label}}",
+    "selectTicket": "选择 {{ticket}}",
+    "previousPage": "上一页",
+    "nextPage": "下一页"
   },
   "ticket": {
     "backToTickets": "返回工单列表",
@@ -1458,6 +1599,8 @@
     "notFoundDesc": "未找到 ID 为 \"{{id}}\" 的工单。",
     "pendingFile": "（待上传）",
     "punishment": {
+      "attachmentsNeedReply": "请添加回复内容以发送附件。",
+      "attachmentsNotUploaded": "附件上传失败，因此未执行任何处罚。",
       "description": "在此回复中同时执行处罚",
       "noPlayerUuid": "未找到此工单的玩家 UUID，只有用户名可用：{{player}}",
       "reportedPlayer": "被举报的玩家",
@@ -1625,7 +1768,8 @@
       "affected_other": "已影响 {{count}} 个惩罚。",
       "failed": "操作失败",
       "unstartedCount_one": "{{count}} 个未开始",
-      "unstartedCount_other": "{{count}} 个未开始"
+      "unstartedCount_other": "{{count}} 个未开始",
+      "operation": "操作"
     },
     "issuerConsole": "控制台",
     "vpnAddresses": "VPN 或代理地址",
@@ -2170,13 +2314,13 @@
       "useRecovery": "使用恢复代码",
       "useAuthenticator": "使用身份验证器应用",
       "usePasskey": "使用通行密钥",
-      "passkeyUnavailable": "此次登录需要您的通行密钥，而通行密钥需要 HTTPS。请通过 HTTPS 打开面板。",
+      "passkeyUnavailable": "此次登录需要您的通行密钥，而通行密钥只能通过 HTTPS 在面板 URL 的域名上使用。请在该地址打开面板。",
       "submit": "继续",
       "invalid": "此验证码不正确或已被使用。请检查设备时间是否正确。",
       "expired": "此次登录已过期。请重新开始。",
       "enrollTitle": "需要双重身份验证",
       "enrollDesc": "添加身份验证器应用或通行密钥以继续。",
-      "passkeyNeedsHttps": "通行密钥需要 HTTPS。请在此地址使用身份验证器应用。",
+      "passkeyNeedsPanelDomain": "通行密钥只能通过 HTTPS 在面板 URL 的域名上使用。请在此地址使用身份验证器应用。",
       "verifyTitle": "请重新登录以继续",
       "verifyDesc": "所有者现在要求双重身份验证。请使用第二验证因素登录。",
       "signOut": "退出登录"
@@ -2424,8 +2568,7 @@
       "gameplay": "游戏行为",
       "social": "社交行为",
       "administrative": "行政操作"
-    },
-    "noTypesInCategory": "未配置处罚类型。"
+    }
   },
   "evidence": {
     "uploadUnavailable": "上传不可用",
@@ -2436,7 +2579,7 @@
     "player": "玩家",
     "uploadedBy": "上传者",
     "dragAndDrop": "拖放文件至此处，或点击进行选择",
-    "fileTypes": "支持图片、视频和其他类型的文件，最大支持 1GB",
+    "maxFileSize": "每个文件最大 {{limit}}",
     "uploaded": "已上传",
     "savingEvidence": "正在保存证据...",
     "saveEvidence": "保存 {{count}} 个证据文件",
@@ -2450,7 +2593,7 @@
     "confirmFailed": "无法确认上传",
     "submitFailed": "无法提交证据",
     "uploadFailed": "上传失败",
-    "filesTooLarge": "以下文件超过 1GB 限制：{{names}}"
+    "filesTooLarge": "以下文件超过 {{limit}} 限制：{{names}}"
   },
   "upload": {
     "downloadFile": "下载文件",
@@ -2575,8 +2718,6 @@
     "repliesLocked": "锁定回复",
     "repliesLockedDesc": "此申诉已被工作人员锁定，不再接受新的回复。",
     "appealConversation": "申诉对话",
-    "appealNotAvailable": "申诉不可用",
-    "appealNotAvailableDesc": "此处罚类型无法申诉。如果您认为这是个错误，请联系支持团队。",
     "submitAppeal": "提交申诉",
     "emailPlaceholder": "用于接收通知的电子邮件",
     "emailDesc": "我们将在您的申诉处理完毕后通知您",
@@ -2707,7 +2848,6 @@
     "openInNewTab": "在新标签页中打开",
     "enterContent": "输入内容...",
     "editorLabel": "Markdown 内容编辑器",
-    "supportedNotice": "支持 Markdown。",
     "helpExample": "**粗体文本**和*斜体文本*\n\n`行内代码`和代码块：\n```\nconsole.log(\"Hello World\");\n```\n\n> 这是一段引用\n> 可以跨越多行\n\n- 无序列表\n- 受支持\n- 可包含多个项目\n\n1. 有序列表\n2. 同样受支持\n3. 并会自动编号\n\n[链接](https://example.com)同样可用。\n\n---\n\n水平线用于分隔内容。",
     "formattingHelp": "格式化帮助"
   },

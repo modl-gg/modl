@@ -101,7 +101,15 @@ function punishmentDataJson(data: PunishmentApplicationData): JsonObject {
   });
 }
 
-function createPunishmentRequest(request: PunishmentApplicationRequest): PanelCreatePunishmentRequest {
+export interface ReportReplyInput {
+  readonly ticketId: string;
+  readonly reply: TicketReplyInput;
+}
+
+function createPunishmentRequest(
+  request: PunishmentApplicationRequest,
+  reportReply: ReportReplyInput | undefined,
+): PanelCreatePunishmentRequest {
   return create(PanelCreatePunishmentRequestSchema, {
     typeOrdinal: request.typeOrdinal,
     reason: request.reason,
@@ -119,17 +127,24 @@ function createPunishmentRequest(request: PunishmentApplicationRequest): PanelCr
     })),
     attachedTicketIds: [...request.attachedTicketIds],
     data: punishmentDataJson(request.data),
+    reportReply: reportReply === undefined
+      ? undefined
+      : { ticketId: reportReply.ticketId, reply: toAddReplyRequest(reportReply.reply) },
   });
 }
 
 export function useApplyPunishment() {
   return useMutation({
-    mutationFn: async ({ uuid, request }: { uuid: string; request: PunishmentApplicationRequest }) => {
+    mutationFn: async ({ uuid, request, reportReply }: {
+      uuid: string;
+      request: PunishmentApplicationRequest;
+      reportReply?: ReportReplyInput | undefined;
+    }) => {
       return protoSend(
         'POST',
         `${PANEL_PLAYERS_PATH}/${encodeURIComponent(uuid)}/punishments`,
         PanelCreatePunishmentRequestSchema,
-        createPunishmentRequest(request),
+        createPunishmentRequest(request, reportReply),
         SimpleResponseSchema,
       );
     },

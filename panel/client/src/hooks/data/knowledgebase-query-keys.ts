@@ -1,4 +1,4 @@
-import { PUBLIC_HOMEPAGE_CARDS_QUERY_KEY } from './homepage-query-keys.ts';
+import { PANEL_HOMEPAGE_SETTINGS_QUERY_KEY, PUBLIC_HOMEPAGE_CARDS_QUERY_KEY } from './homepage-query-keys.ts';
 
 export const KNOWLEDGEBASE_CATEGORIES_QUERY_KEY = ['knowledgebaseCategories'] as const;
 
@@ -13,4 +13,5 @@ export const KNOWLEDGEBASE_CONTENT_QUERY_KEYS = [
   [PUBLIC_ARTICLES_PATH],
   [PUBLIC_SEARCH_PATH],
   PUBLIC_HOMEPAGE_CARDS_QUERY_KEY,
+  PANEL_HOMEPAGE_SETTINGS_QUERY_KEY,
 ] as const;

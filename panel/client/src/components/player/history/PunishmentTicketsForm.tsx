@@ -20,12 +20,6 @@ interface PunishmentTicketsFormProps {
   readonly onClose: () => void;
 }
 
-const SHORT_TICKET_ID_LENGTH = 8;
-
-function shortTicketId(ticketId: string): string {
-  return ticketId.slice(-SHORT_TICKET_ID_LENGTH);
-}
-
 function AttachedTicketRow({ ticketId, ticket, isNew, onRemove }: {
   readonly ticketId: string;
   readonly ticket: PlayerTicket | undefined;
@@ -36,7 +30,7 @@ function AttachedTicketRow({ ticketId, ticket, isNew, onRemove }: {
   return (
     <div className={`flex items-center justify-between gap-2 rounded-md px-2 py-1 text-sm ${isNew ? 'bg-success/10' : ''}`}>
       <span className="flex min-w-0 items-center gap-2 truncate">
-        {ticket === undefined ? shortTicketId(ticketId) : t('player.ticketWithType', { id: shortTicketId(ticketId), type: ticket.type })}
+        {ticket === undefined ? ticketId : t('player.ticketWithType', { id: ticketId, type: ticket.type })}
         {ticket !== undefined && (
           <StatusBadge>{ticket.locked ? t('player.ticketClosed') : t('player.ticketOpen')}</StatusBadge>
         )}
@@ -124,10 +118,10 @@ export function PunishmentTicketsForm({ playerId, entry, tickets, onClose }: Pun
                 type="button"
                 key={ticket.id}
                 className="flex w-full items-center justify-between gap-2 rounded-md px-2 py-1 text-left text-sm hover:bg-muted/50"
-                aria-label={t('player.addTicketNamed', { ticket: shortTicketId(ticket.id) })}
+                aria-label={t('player.addTicketNamed', { ticket: ticket.id })}
                 onClick={() => setAdded([...added, ticket.id])}
               >
-                <span className="truncate">{t('player.ticketWithType', { id: shortTicketId(ticket.id), type: ticket.type })}</span>
+                <span className="truncate">{t('player.ticketWithType', { id: ticket.id, type: ticket.type })}</span>
                 <Plus className="h-4 w-4 shrink-0 text-muted-foreground" />
               </button>
             ))}

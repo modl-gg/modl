@@ -1,7 +1,7 @@
 import { useCallback } from 'react';
-import { queryOptions, useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { queryOptions, useQuery, useMutation, useQueryClient, type QueryKey } from '@tanstack/react-query';
 import { create, type Message, type MessageInitShape } from '@bufbuild/protobuf';
-import { z } from 'zod';
+import { z } from '@/lib/zod';
 import type { GenMessage } from '@bufbuild/protobuf/codegenv2';
 import {
   DataRetentionSettingsEnvelopeSchema,
@@ -62,6 +62,7 @@ import { definedFields, optionalField } from '@/lib/defined-fields';
 import { tsToDate } from '@/lib/proto-ui';
 import { PUBLIC_SETTINGS_QUERY_KEY } from '@/lib/public-queries';
 import type { QueryGate } from './query-gate';
+import { PANEL_TICKETS_QUERY_ROOT } from './ticket-query-keys';
 
 interface SettingsMetaShape {
   version: number;
@@ -363,6 +364,7 @@ function useSectionSettingsMutation<Envelope extends SettingsEnvelopeMessage, Va
   path: string,
   send: (write: SettingsWrite<Value>) => Promise<Envelope>,
   toValue: (data: NonNullable<Envelope['data']> | null) => Value,
+  dependentQueries: readonly QueryKey[] = [],
 ) {
   const queryClient = useQueryClient();
   return useMutation({
@@ -372,6 +374,9 @@ function useSectionSettingsMutation<Envelope extends SettingsEnvelopeMessage, Va
     },
     onSuccess: ({ envelope }) => {
       queryClient.setQueryData([path], envelope);
+      for (const queryKey of dependentQueries) {
+        void queryClient.invalidateQueries({ queryKey });
+      }
     },
     onError: async (error) => {
       if (isStaleOrForbiddenWrite(error)) {
@@ -418,7 +423,7 @@ export function usePatchTicketLabels() {
     PatchTicketLabelSettingsRequestSchema,
     create(PatchTicketLabelSettingsRequestSchema, { expectedVersion: BigInt(expectedVersion), labels: value }),
     TicketLabelSettingsEnvelopeSchema,
-  ), toTicketLabels);
+  ), toTicketLabels, [PANEL_TICKETS_QUERY_ROOT]);
 }
 
 const AI_MODERATION_PATH = '/v1/panel/settings/ai-moderation';

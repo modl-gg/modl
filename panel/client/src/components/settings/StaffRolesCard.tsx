@@ -10,6 +10,7 @@ import { SUPER_ADMIN_ROLE, usePermissions as useUserPermissions } from '@/hooks/
 import { useToast } from '@/hooks/use-toast';
 import { describeError } from '@/lib/http-error';
 import { indexRoleCatalog } from '@/lib/role-catalog';
+import { isRoleInUseError } from '@/lib/role-delete';
 import { canEditRole, editableRoleOrder, type RoleEditor } from '@/lib/role-order';
 import { RoleCard } from './RoleCard';
 import { RoleEditorDialog } from './RoleEditorDialog';
@@ -77,7 +78,10 @@ export default function StaffRolesCard() {
     if (!confirmed) return;
     deleteRole.mutate(role.id, {
       onError: (error) => {
-        toast({ title: t('toast.error'), description: describeError(error, t('settings.roles.deleteRoleFailed')), variant: 'destructive' });
+        const description = isRoleInUseError(error)
+          ? t('settings.roles.deleteRoleInUse')
+          : describeError(error, t('settings.roles.deleteRoleFailed'));
+        toast({ title: t('toast.error'), description, variant: 'destructive' });
       },
     });
   };

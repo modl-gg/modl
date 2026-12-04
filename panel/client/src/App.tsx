@@ -16,7 +16,7 @@ import { PlayerWindowProvider } from "@/contexts/PlayerWindowContext";
 import { SetupGate } from "@/components/setup/SetupGate";
 import { PanelNotices } from "@/components/layout/PanelNotices";
 import { SecondFactorGate } from "@/components/auth/SecondFactorGate";
-import { PageEndSourceCodeLink } from "@/components/layout/SourceCodeLink";
+import { mobileNavHeight } from "@/components/layout/mobile-nav-height";
 import { PublicMain } from "@/components/layout/PublicMain";
 import { RouteErrorBoundary } from "@/components/layout/RouteErrorBoundary";
 import { ReplayDialogHost } from "@/components/replays/ReplayDialogHost";
@@ -180,13 +180,12 @@ function PanelShell() {
   return (
     <PlayerWindowProvider key={user?.id ?? SIGNED_OUT_WINDOW_SCOPE}>
       {user !== null && <ReplayDialogHost />}
-      <div className={cn("flex min-h-dvh bg-background", isMobile && "flex-col")}>
+      <div className={cn("flex min-h-dvh bg-background", isMobile && `flex-col ${mobileNavHeight(isSettingsPage)}`)}>
         {!isMobile && <Sidebar showSourceLink={isSettingsPage} />}
-        <main className={cn("flex-1 bg-background", isMobile ? "pb-16" : "min-w-0 pl-24")}>
+        <main className={cn("flex-1 bg-background", isMobile ? "pb-[calc(var(--mobile-nav-height)+env(safe-area-inset-bottom))]" : "min-w-0 pl-24")}>
           <PanelRoutes />
-          {isMobile && isSettingsPage && <PageEndSourceCodeLink />}
         </main>
-        {isMobile && <MobileNavbar />}
+        {isMobile && <MobileNavbar showSourceLink={isSettingsPage} />}
       </div>
     </PlayerWindowProvider>
   );

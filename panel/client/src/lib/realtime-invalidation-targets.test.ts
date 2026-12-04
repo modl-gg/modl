@@ -7,6 +7,7 @@ import {
   DASHBOARD_TARGETS,
   HOMEPAGE_TARGETS,
   KNOWLEDGEBASE_TARGETS,
+  NOTIFICATION_TARGETS,
   isQueryScope,
   playerInvalidationTargets,
   punishmentInvalidationTargets,
@@ -32,8 +33,10 @@ import {
   punishmentQueryKey,
 } from '../hooks/data/punishment-query-keys.ts';
 import {
+  assignedTicketUpdatesQueryKey,
   panelTicketQueryKey,
   playerTicketsQueryKey,
+  subscribedTicketUpdatesQueryKey,
   ticketCountsQueryKey,
   ticketListQueryKey,
 } from '../hooks/data/ticket-query-keys.ts';
@@ -70,12 +73,25 @@ await test('a ticket change covers every ticket query key the data hooks build',
   assertCovers(targets, playerTicketsQueryKey('player-1'));
 });
 
-await test('a knowledgebase change refreshes the panel categories, the public knowledgebase, and the homepage cards', () => {
+await test('a ticket change refreshes the updates on subscribed and assigned tickets', () => {
+  for (const targets of [ticketInvalidationTargets(), ticketInvalidationTargets('ticket-1')]) {
+    assertCovers(targets, subscribedTicketUpdatesQueryKey(10));
+    assertCovers(targets, assignedTicketUpdatesQueryKey(5));
+  }
+});
+
+await test('a notification change refreshes the updates on subscribed and assigned tickets', () => {
+  assertCovers(NOTIFICATION_TARGETS, subscribedTicketUpdatesQueryKey(10));
+  assertCovers(NOTIFICATION_TARGETS, assignedTicketUpdatesQueryKey(5));
+});
+
+await test('a knowledgebase change refreshes the panel categories, the public knowledgebase, the homepage cards, and the homepage settings', () => {
   assertIncludes(KNOWLEDGEBASE_TARGETS, ['knowledgebaseCategories']);
   assertIncludes(KNOWLEDGEBASE_TARGETS, ['/v1/public/knowledgebase/categories']);
   assertIncludes(KNOWLEDGEBASE_TARGETS, ['/v1/public/knowledgebase/articles']);
   assertIncludes(KNOWLEDGEBASE_TARGETS, ['/v1/public/knowledgebase/search']);
   assertIncludes(KNOWLEDGEBASE_TARGETS, ['/v1/public/homepage-cards']);
+  assertIncludes(KNOWLEDGEBASE_TARGETS, ['/v1/panel/settings/homepage']);
 });
 
 await test('a homepage change refreshes the public homepage, its cards, and the homepage settings', () => {

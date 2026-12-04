@@ -23,6 +23,7 @@ import {
 import {
   PANEL_TICKETS_QUERY_ROOT,
   TICKET_COUNTS_QUERY_ROOT,
+  TICKET_UPDATES_QUERY_ROOTS,
   panelTicketQueryKey,
 } from '../hooks/data/ticket-query-keys.ts';
 
@@ -53,10 +54,7 @@ export const KNOWLEDGEBASE_TARGETS: readonly InvalidationTarget[] = KNOWLEDGEBAS
 
 export const HOMEPAGE_TARGETS: readonly InvalidationTarget[] = HOMEPAGE_CONTENT_QUERY_KEYS;
 
-export const NOTIFICATION_TARGETS: readonly InvalidationTarget[] = [
-  ['/v1/panel/ticket-subscriptions/updates'],
-  ['/v1/panel/ticket-subscriptions/assigned-updates'],
-];
+export const NOTIFICATION_TARGETS: readonly InvalidationTarget[] = TICKET_UPDATES_QUERY_ROOTS;
 
 export function ticketInvalidationTargets(ticketId?: string): InvalidationTarget[] {
   return [
@@ -64,6 +62,7 @@ export function ticketInvalidationTargets(ticketId?: string): InvalidationTarget
     TICKET_COUNTS_QUERY_ROOT,
     ...(ticketId ? [panelTicketQueryKey(ticketId)] : []),
     ...TICKET_DASHBOARD_TARGETS,
+    ...NOTIFICATION_TARGETS,
   ];
 }
 

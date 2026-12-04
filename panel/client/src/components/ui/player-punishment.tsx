@@ -1,8 +1,7 @@
 import type React from 'react';
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { PUNISHMENT_CATEGORY_LABEL_KEYS } from '@/lib/punishment-category-labels';
-import { z } from 'zod';
+import { z } from '@/lib/zod';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { ArrowLeft } from 'lucide-react';
@@ -10,7 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { LoadFailure } from '@/components/ui/load-failure';
 import { Textarea } from '@/components/ui/textarea';
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { SegmentedControl } from '@/components/ui/segmented-control';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
 import MediaUpload from '@/components/MediaUpload';
@@ -43,7 +42,12 @@ import {
   type PunishmentSelection,
   type PunishmentTypeConfig,
 } from '@/lib/punishment-preview';
-import { allPunishmentTypes as flattenPunishmentTypes, type PunishmentTypesByCategory } from '@/lib/punishment-categories';
+import {
+  allPunishmentTypes as flattenPunishmentTypes,
+  punishmentCategorySections,
+  type PunishmentCategorySection,
+  type PunishmentTypesByCategory,
+} from '@/lib/punishment-categories';
 import { useStableRowKeys } from './stable-keys';
 
 export interface PlayerPunishmentData extends PunishmentSelection {
@@ -240,29 +244,23 @@ const PlayerPunishment: React.FC<PlayerPunishmentProps> = ({
     updateData({ evidence: evidence.filter((_, i) => i !== index) });
   };
 
-  const renderCategoryGrid = (types: PunishmentTypeConfig[], title: string) => (
-    <div className="space-y-1.5">
-      <p className="text-xs font-medium text-muted-foreground">{title}</p>
-      {types.length > 0 ? (
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2">
-          {types.map(type => (
-            <Button
-              key={type.name}
-              variant="outline"
-              size="sm"
-              className="text-xs"
-              disabled={requiresOnlinePlayer(type.name) && !isOnline}
-              onClick={() => handleCategorySelect(type)}
-            >
-              {type.name}
-            </Button>
-          ))}
-        </div>
-      ) : (
-        <p className="text-xs text-muted-foreground">
-          {isLoading ? t('common.loading') : t('punishment.noTypesInCategory')}
-        </p>
-      )}
+  const renderCategoryGrid = (section: PunishmentCategorySection) => (
+    <div key={section.labelKey} className="space-y-1.5">
+      <p className="text-xs font-medium text-muted-foreground">{t(section.labelKey)}</p>
+      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2">
+        {section.types.map(type => (
+          <Button
+            key={type.name}
+            variant="outline"
+            size="sm"
+            className="text-xs"
+            disabled={requiresOnlinePlayer(type.name) && !isOnline}
+            onClick={() => handleCategorySelect(type)}
+          >
+            {type.name}
+          </Button>
+        ))}
+      </div>
     </div>
   );
 
@@ -274,19 +272,12 @@ const PlayerPunishment: React.FC<PlayerPunishmentProps> = ({
   ) => (
     <div className="space-y-2">
       <Label>{label}</Label>
-      <Tabs
-        value={value ?? ''}
-        onValueChange={(next) => {
-          const option = options.find((candidate) => candidate.value === next);
-          if (option) onSelect(option.value);
-        }}
-      >
-        <TabsList className="grid w-full" style={{ gridTemplateColumns: `repeat(${String(options.length)}, minmax(0, 1fr))` }}>
-          {options.map((option) => (
-            <TabsTrigger key={option.value} value={option.value}>{t(option.labelKey)}</TabsTrigger>
-          ))}
-        </TabsList>
-      </Tabs>
+      <SegmentedControl
+        label={label}
+        value={value}
+        options={options.map((option) => ({ value: option.value, label: t(option.labelKey) }))}
+        onValueChange={onSelect}
+      />
     </div>
   );
 
@@ -614,9 +605,9 @@ const PlayerPunishment: React.FC<PlayerPunishmentProps> = ({
     return (
       <div className={compact ? "space-y-3" : "space-y-4"}>
         <div className="space-y-4">
-          {renderCategoryGrid(punishmentTypesByCategory.Administrative, t(PUNISHMENT_CATEGORY_LABEL_KEYS.administrative))}
-          {renderCategoryGrid(punishmentTypesByCategory.Social, t(PUNISHMENT_CATEGORY_LABEL_KEYS.social))}
-          {renderCategoryGrid(punishmentTypesByCategory.Gameplay, t(PUNISHMENT_CATEGORY_LABEL_KEYS.gameplay))}
+          {isLoading
+            ? <p className="text-xs text-muted-foreground">{t('common.loading')}</p>
+            : punishmentCategorySections(punishmentTypesByCategory).map((section) => renderCategoryGrid(section))}
         </div>
       </div>
     );

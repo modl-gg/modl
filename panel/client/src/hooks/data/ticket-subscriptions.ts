@@ -7,6 +7,13 @@ import {
   MarkSubscriptionUpdateReadResponseSchema,
   MarkTicketSubscriptionReadResponseSchema,
 } from '@proto/modl/v1/ticket_pb.ts';
+import { invalidateQueryKeys } from './invalidating-mutation';
+import type { QueryGate } from './query-gate';
+import {
+  TICKET_UPDATES_QUERY_ROOTS,
+  assignedTicketUpdatesQueryKey,
+  subscribedTicketUpdatesQueryKey,
+} from './ticket-query-keys';
 
 function withIsoReplyAt(update: SubscriptionUpdateResponse) {
   return { ...update, replyAt: new Date(Number(update.replyAt)).toISOString() };
@@ -16,7 +23,7 @@ export type TicketSubscriptionUpdate = ReturnType<typeof withIsoReplyAt>;
 
 export function useTicketSubscriptionUpdates(limit = 10) {
   return useQuery({
-    queryKey: ['/v1/panel/ticket-subscriptions/updates', limit],
+    queryKey: subscribedTicketUpdatesQueryKey(limit),
     queryFn: async () => {
       const response = await protoFetch(
         SubscriptionUpdatesResponseSchema,
@@ -41,7 +48,7 @@ export function useUnsubscribeFromTicket() {
       ),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['/v1/panel/ticket-subscriptions'] });
-      void queryClient.invalidateQueries({ queryKey: ['/v1/panel/ticket-subscriptions/updates'] });
+      void invalidateQueryKeys(queryClient, TICKET_UPDATES_QUERY_ROOTS);
     },
   });
 }
@@ -57,8 +64,7 @@ export function useMarkSubscriptionUpdateAsRead() {
         { method: 'POST' },
       ),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['/v1/panel/ticket-subscriptions/updates'] });
-      void queryClient.invalidateQueries({ queryKey: ['/v1/panel/ticket-subscriptions/assigned-updates'] });
+      void invalidateQueryKeys(queryClient, TICKET_UPDATES_QUERY_ROOTS);
     },
   });
 }
@@ -74,15 +80,15 @@ export function useMarkTicketAsRead() {
         { method: 'POST' },
       ),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['/v1/panel/ticket-subscriptions/updates'] });
-      void queryClient.invalidateQueries({ queryKey: ['/v1/panel/ticket-subscriptions/assigned-updates'] });
+      void invalidateQueryKeys(queryClient, TICKET_UPDATES_QUERY_ROOTS);
     },
   });
 }
 
-export function useAssignedTicketUpdates(limit = 10) {
+export function useAssignedTicketUpdates(limit = 10, { enabled = true }: QueryGate = {}) {
   return useQuery({
-    queryKey: ['/v1/panel/ticket-subscriptions/assigned-updates', limit],
+    queryKey: assignedTicketUpdatesQueryKey(limit),
+    enabled,
     queryFn: async () => {
       const response = await protoFetch(
         SubscriptionUpdatesResponseSchema,

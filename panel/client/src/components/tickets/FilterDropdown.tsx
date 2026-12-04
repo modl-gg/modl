@@ -18,6 +18,7 @@ interface FilterDropdownProps {
   multiSelect?: boolean;
   placeholder?: string;
   searchable?: boolean;
+  maxSelected?: number;
 }
 
 export function FilterDropdown({
@@ -28,6 +29,7 @@ export function FilterDropdown({
   multiSelect = false,
   placeholder,
   searchable = false,
+  maxSelected = Number.POSITIVE_INFINITY,
 }: FilterDropdownProps) {
   const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
@@ -62,11 +64,13 @@ export function FilterDropdown({
       )
     : options;
 
+  const limitReached = multiSelect && selected.length >= maxSelected;
+
   const handleSelect = (value: string) => {
     if (multiSelect) {
       if (selected.includes(value)) {
         onChange(selected.filter((v) => v !== value));
-      } else {
+      } else if (!limitReached) {
         onChange([...selected, value]);
       }
     } else {
@@ -122,7 +126,8 @@ export function FilterDropdown({
                     type="button"
                     role={multiSelect ? 'menuitemcheckbox' : 'menuitemradio'}
                     aria-checked={isSelected}
-                    className="w-full flex items-center gap-2 px-2 py-1.5 text-sm rounded-md transition-colors hover:bg-muted"
+                    disabled={limitReached && !isSelected}
+                    className="w-full flex items-center gap-2 px-2 py-1.5 text-sm rounded-md transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent"
                     onClick={() => handleSelect(option.value)}
                   >
                     <span

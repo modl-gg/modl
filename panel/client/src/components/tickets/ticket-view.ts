@@ -52,6 +52,10 @@ export function ticketCategoryOf(ticket: PanelTicket): TicketCategory {
   return CATEGORY_BY_TYPE.get(inferredTicketType(ticket)) ?? 'support';
 }
 
+export function ticketCategoryOfType(type: string): TicketCategory | undefined {
+  return CATEGORY_BY_TYPE.get(type);
+}
+
 export function isReportCategory(category: TicketCategory): boolean {
   return category === 'player_report' || category === 'chat_report';
 }

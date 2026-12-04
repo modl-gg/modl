@@ -66,16 +66,28 @@ export function canAttachTicketsAtCreation(granted: readonly string[]): boolean 
 }
 
 export interface DashboardFeedAccess {
+  readonly assignedTicketUpdates: boolean;
   readonly tickets: boolean;
   readonly punishments: boolean;
 }
 
 export function dashboardFeedAccess(granted: readonly string[]): DashboardFeedAccess {
   const dashboard = granted.includes(PERMISSIONS.ADMIN_AUDIT_VIEW_DASHBOARD);
+  const viewsTickets = granted.includes(PERMISSIONS.TICKET_VIEW_ALL);
   return {
-    tickets: dashboard && granted.includes(PERMISSIONS.TICKET_VIEW_ALL),
+    assignedTicketUpdates: viewsTickets,
+    tickets: dashboard && viewsTickets,
     punishments: dashboard && canViewPlayers(granted),
   };
+}
+
+export interface PlayerProfileAccess {
+  readonly tickets: boolean;
+  readonly punish: boolean;
+}
+
+export function playerProfileAccess(granted: readonly string[], canApplyAnyPunishmentType: boolean): PlayerProfileAccess {
+  return { tickets: granted.includes(PERMISSIONS.TICKET_VIEW_ALL), punish: canApplyAnyPunishmentType };
 }
 
 export interface TicketNoteAccess {

@@ -76,7 +76,7 @@ function TicketMessageAvatarView({ message, creatorUuid, staff }: TicketMessageA
 
   if (message.senderType === 'user') {
     const initials = message.sender.substring(0, 2) || t('ticket.initials.user');
-    const fallback = { initials, className: 'bg-blue-100', textClassName: 'text-blue-600' };
+    const fallback = { initials, className: 'bg-primary/10', textClassName: 'text-primary' };
     return creatorUuid
       ? <AvatarImage key={creatorUuid} src={getAvatarUrl(creatorUuid, AVATAR_SIZE)} alt={alt} initials={initials} fallback={fallback} />
       : <AvatarFallback {...fallback} />;
@@ -84,14 +84,14 @@ function TicketMessageAvatarView({ message, creatorUuid, staff }: TicketMessageA
 
   if (message.senderType === 'staff' || message.staff) {
     const initials = message.sender.substring(0, 2) || t('ticket.initials.staff');
-    const fallback = { initials, className: 'bg-green-100', textClassName: 'text-green-600' };
+    const fallback = { initials, className: 'bg-success/10', textClassName: 'text-success' };
     const avatarUrl = staffAvatarUrl(message, staff);
     return avatarUrl
       ? <AvatarImage key={avatarUrl} src={avatarUrl} alt={alt} initials={initials} fallback={fallback} />
       : <AvatarFallback {...fallback} />;
   }
 
-  return <AvatarFallback initials={t('ticket.initials.system')} className="bg-gray-100" textClassName="text-gray-600" />;
+  return <AvatarFallback initials={t('ticket.initials.system')} className="bg-muted" textClassName="text-muted-foreground" />;
 }
 
 export const TicketMessageAvatar = memo(TicketMessageAvatarView);

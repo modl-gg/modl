@@ -1,6 +1,7 @@
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { StatusBadge, type StatusIntent } from '@/components/ui/status-badge';
+import { punishmentOptionBadges, type PunishmentOptionFlags } from '@/lib/punishment-option-badges';
 
 type LevelTone = 'low' | 'medium' | 'high';
 
@@ -64,12 +65,13 @@ export function OffenseStatusBadge({ status }: { status: string }) {
   return <LevelBadge label={labelOf(status, OFFENSE_STATUS_LABEL_KEYS, t)} tone={offenseStatusTone(status.toLowerCase())} />;
 }
 
-export function PunishmentOptionBadges({ altBlocking, statWiping }: { altBlocking: boolean; statWiping: boolean }) {
+export function PunishmentOptionBadges({ options }: { options: PunishmentOptionFlags }) {
   const { t } = useTranslation();
   return (
     <>
-      {altBlocking && <StatusBadge intent="warning">{t('punishment.altBlocking')}</StatusBadge>}
-      {statWiping && <StatusBadge intent="destructive">{t('punishment.statWiping')}</StatusBadge>}
+      {punishmentOptionBadges(options).map(({ labelKey, intent }) => (
+        <StatusBadge key={labelKey} intent={intent}>{t(labelKey)}</StatusBadge>
+      ))}
     </>
   );
 }

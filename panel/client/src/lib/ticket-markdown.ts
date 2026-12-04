@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from './zod.ts';
 
 const CHAT_MESSAGES_HEADER = '**Chat Messages:**';
 const CHAT_SECTION_END = /\n[ \t]*\n|\n\*\*[^*]+\*\*:|$/;

@@ -1,6 +1,8 @@
 import { PERMISSIONS } from './permissions.ts';
 import type { PermissionCheck } from './punishment-actions.ts';
 
+export const MAX_TICKET_ASSIGNEES = 20;
+
 export interface BulkTicketActions {
   readonly changeStatus: boolean;
   readonly label: boolean;

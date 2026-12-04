@@ -1,6 +1,6 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { create } from '@bufbuild/protobuf';
-import { z } from 'zod';
+import { z } from '@/lib/zod';
 import { startRegistration } from '@simplewebauthn/browser';
 import {
   RenameWebAuthnCredentialRequestSchema,

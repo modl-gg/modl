@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
+import { z } from '@/lib/zod';
 import { Loader2 } from 'lucide-react';
 import { signInEmail } from '@/lib/form-schemas';
 import { Button } from '@/components/ui/button';

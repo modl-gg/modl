@@ -1,9 +1,9 @@
-import { z } from 'zod';
-import type { JsonObject } from '@bufbuild/protobuf';
+import { z } from './zod.ts';
 import { TICKET_FORM_FIELD_TYPES, type TicketFormField, type TicketFormSection, type TicketFormSettings } from '../types/forms.ts';
 import { byOrder, formFieldSchema, formSectionSchema, validEntries } from './form-definition.ts';
 import { isFieldVisible, visibleFormSections } from './form-visibility.ts';
 import { optionalField } from './defined-fields.ts';
+import type { TicketAttachmentInput } from './ticket-attachments.ts';
 import { isValidEmail, normalizeEmail } from '../utils/email-validation.ts';
 import { isEmailAuthSelected, type TicketEmailPolicy } from '../utils/ticket-email-policy.ts';
 
@@ -184,7 +184,7 @@ export function ticketEmailField(label: string, description: string, required: b
   return { id: EMAIL_FIELD_ID, type: 'text', label, description, required, order: EMAIL_FIELD_ORDER };
 }
 
-export function ticketFormFileAttachmentJson(attachment: TicketFormFileAttachment): JsonObject {
+export function ticketFormFileAttachmentJson(attachment: TicketFormFileAttachment): TicketAttachmentInput {
   return {
     url: attachment.url,
     key: attachment.key,
@@ -226,7 +226,7 @@ export function fieldsWithEmail(form: TicketFormSettings, emailPolicy: TicketEma
 export interface PreparedTicketSubmission {
   formData: Record<string, string>;
   fieldLabels: Record<string, string>;
-  attachments: JsonObject[];
+  attachments: TicketAttachmentInput[];
   hiddenExcludedFiles: number;
 }
 

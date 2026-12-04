@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from './zod.ts';
 import { hasStaffChosenDuration, isManualPunishment, playerFacingReason, punishmentOptionsLayout } from './manual-punishments.ts';
 import {
   DURATION_UNIT_MILLIS,

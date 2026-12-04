@@ -20,10 +20,13 @@ interface PlayerPunishTabProps {
 export function PlayerPunishTab({ playerId, profile, tickets, punishmentTypes, permittedTypesByCategory, isLoadingPunishmentTypes }: PlayerPunishTabProps) {
   const [form, setForm] = useState<PlayerPunishmentData>({});
   const { canAttachTicketsToNewPunishment } = usePermissions();
-  const apply = usePunishmentSubmission({
+  const preparePunishment = usePunishmentSubmission({
     playerUuid: playerId,
     punishmentTypes,
   });
+  const apply = async (data: PlayerPunishmentData): Promise<void> => {
+    await preparePunishment(data)();
+  };
 
   return (
     <PlayerPunishment

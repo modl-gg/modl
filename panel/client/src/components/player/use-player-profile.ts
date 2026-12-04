@@ -3,8 +3,10 @@ import { usePlayer, useLinkedAccounts, useLinkedAccountSearch } from '@/hooks/da
 import { usePlayerAllTickets } from '@/hooks/data/tickets';
 import { usePunishmentTypes } from '@/hooks/data/punishments';
 import { usePermissions } from '@/hooks/use-permissions';
+import { playerProfileAccess } from '@/lib/permissions';
 import { buildPlayerProfile, type PlayerProfile } from './player-profile';
 import { usePunishmentTypeCatalog } from '@/hooks/use-punishment-type-catalog';
+import { hasPunishmentTypes } from '@/lib/punishment-categories';
 
 const PLAYER_UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -24,15 +26,18 @@ function profileViewOf(profile: PlayerProfile | null, query: { data: unknown; is
 
 export function usePlayerProfile(requestedPlayerId: string) {
   const playerId = validPlayerId(requestedPlayerId);
-  const { canReadPunishmentTypes, canModifyPunishments } = usePermissions();
-  const playerQuery = usePlayer(playerId);
-  const ticketsQuery = usePlayerAllTickets(playerId);
-  const linkedAccountsQuery = useLinkedAccounts(playerId);
+  const { userPermissions, canReadPunishmentTypes, canModifyPunishments } = usePermissions();
   const punishmentTypesQuery = usePunishmentTypes({ enabled: canReadPunishmentTypes });
+  const { punishmentTypes, permittedTypesByCategory } = usePunishmentTypeCatalog(punishmentTypesQuery.data);
+  const access = useMemo(
+    () => playerProfileAccess(userPermissions, hasPunishmentTypes(permittedTypesByCategory)),
+    [userPermissions, permittedTypesByCategory],
+  );
+  const playerQuery = usePlayer(playerId);
+  const ticketsQuery = usePlayerAllTickets(playerId, { enabled: access.tickets });
+  const linkedAccountsQuery = useLinkedAccounts(playerId);
   const player = playerQuery.data;
   const linkedAccountSearch = useLinkedAccountSearch(playerId, canModifyPunishments && (player ?? null) !== null);
-
-  const { punishmentTypes, permittedTypesByCategory } = usePunishmentTypeCatalog(punishmentTypesQuery.data);
 
   const linkedAccounts = linkedAccountsQuery.data?.linkedAccounts;
   const profile = useMemo(
@@ -57,6 +62,7 @@ export function usePlayerProfile(requestedPlayerId: string) {
     ...profileViewOf(profile, playerQuery),
     playerId,
     playerQuery,
+    access,
     refresh,
     retryLoad,
     tickets: ticketsQuery.data ?? [],

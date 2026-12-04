@@ -1,8 +1,9 @@
-import { createContext, use, useCallback, useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject } from 'react';
+import { createContext, use, useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { ChevronDown, ChevronUp, RefreshCcw, User, X } from 'lucide-react';
 import { IconAction } from '@/components/ui/icon-action';
+import { useWindowFocus } from '@/hooks/use-focus-return';
 import { cn } from '@/lib/utils';
 
 interface Size {
@@ -168,12 +169,20 @@ export function ResizableWindow({ title, layer, stagger, minSize, onActivate, on
   const [geometry, setGeometry] = useState(() => initialGeometry(stagger));
   const [minimized, setMinimized] = useState(false);
   const dock = use(WindowDockContext);
+  const windowRef = useRef<HTMLDivElement>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);
   const refocusToggleRef = useRef(false);
   const geometryRef = useRef(geometry);
   const pointerTrackingRef = useRef<AbortController | null>(null);
   useEffect(() => () => { pointerTrackingRef.current?.abort(); }, []);
+  useWindowFocus(windowRef);
   const { size, position } = geometry;
+
+  const closeOnEscape = (event: ReactKeyboardEvent) => {
+    if (event.key !== 'Escape' || event.defaultPrevented) return;
+    event.preventDefault();
+    onClose();
+  };
 
   useLayoutEffect(() => {
     if (!refocusToggleRef.current) return;
@@ -255,7 +264,7 @@ export function ResizableWindow({ title, layer, stagger, minSize, onActivate, on
 
   if (minimized) {
     const docked = (
-      <div role="dialog" aria-label={title} style={{ width: MINIMIZED_WIDTH_PX }} onPointerDownCapture={onActivate} onFocusCapture={onActivate}>
+      <div ref={windowRef} role="dialog" aria-label={title} style={{ width: MINIMIZED_WIDTH_PX }} onPointerDownCapture={onActivate} onFocusCapture={onActivate} onKeyDown={closeOnEscape}>
         {header}
       </div>
     );
@@ -264,9 +273,11 @@ export function ResizableWindow({ title, layer, stagger, minSize, onActivate, on
 
   return (
     <div
+      ref={windowRef}
       role="dialog"
       aria-label={title}
-      className="fixed rounded-card border border-border bg-background shadow-card-elevated"
+      tabIndex={-1}
+      className="fixed rounded-card border border-border bg-background shadow-card-elevated outline-hidden"
       style={{
         top: position.y,
         left: position.x,
@@ -276,6 +287,7 @@ export function ResizableWindow({ title, layer, stagger, minSize, onActivate, on
       }}
       onPointerDownCapture={onActivate}
       onFocusCapture={onActivate}
+      onKeyDown={closeOnEscape}
     >
       {header}
       <div className="scrollbar h-[calc(100%-28px)] w-full overflow-y-auto p-4">{children}</div>

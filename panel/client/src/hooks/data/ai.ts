@@ -29,7 +29,7 @@ import {
 } from '@proto/modl/v1/ai_pb.ts';
 import { apiErrorCode, isConflictError } from '@/lib/http-error';
 import { protoFetch, protoSend } from '@/lib/proto-fetch';
-import { tsToIso } from '@/lib/proto-ui';
+import { tsToIso, tsToUtcDay } from '@/lib/proto-ui';
 import { optionalField } from '@/lib/defined-fields';
 
 export const AI_SETTINGS_PATH = '/v1/panel/settings/ai';
@@ -120,7 +120,7 @@ export interface AiHealthState {
   callsThisHour: number;
   callsToday: number;
   modelWarning: AiModelWarningId | null;
-  modelRetiresAt: string | null;
+  modelRetiresOn: string | null;
 }
 
 export interface AiSettingsState {
@@ -146,7 +146,7 @@ export interface AiModelOption {
   displayName: string | null;
   chatCapable: boolean;
   deprecated: boolean;
-  retiresAt: string | null;
+  retiresOn: string | null;
   structuredOutputs: boolean | null;
 }
 
@@ -328,7 +328,7 @@ function toHealth(health: AiHealth | undefined): AiHealthState {
     callsThisHour: health?.callsThisHour ?? 0,
     callsToday: health?.callsToday ?? 0,
     modelWarning: health ? MODEL_WARNINGS[health.modelWarning] : null,
-    modelRetiresAt: tsToIso(health?.modelRetiresAt),
+    modelRetiresOn: tsToUtcDay(health?.modelRetiresAt),
   };
 }
 
@@ -365,7 +365,7 @@ function toModel(model: AiModel): AiModelOption {
     displayName: model.displayName ?? null,
     chatCapable: model.chatCapable,
     deprecated: model.deprecated,
-    retiresAt: tsToIso(model.retiresAt),
+    retiresOn: tsToUtcDay(model.retiresAt),
     structuredOutputs: model.structuredOutputs ?? null,
   };
 }

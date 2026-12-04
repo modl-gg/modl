@@ -1,5 +1,5 @@
 import { skipToken, useMutation, useQuery } from '@tanstack/react-query';
-import { z } from 'zod';
+import { z } from '@/lib/zod';
 import { apiFetch, type ApiRequestOptions } from '@/lib/api';
 import { apiErrorBodyMessage, parseJsonOrNull } from '@/lib/http-error';
 import i18n from '@/lib/i18n';

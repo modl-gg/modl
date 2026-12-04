@@ -1,16 +1,15 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation, useSearch } from 'wouter';
-import { z } from 'zod';
+import { z } from '@/lib/zod';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Loader2 } from 'lucide-react';
 import { useAuth } from '@/hooks/use-auth';
-import { usePublicSettings } from '@/hooks/use-public-settings';
+import { usePasskeysAvailable, usePublicSettings } from '@/hooks/use-public-settings';
 import { useSetupStatus } from '@/hooks/data/setup';
 import { PANEL_HOME_PATH, readReturnPath } from '@/lib/return-path';
 import { setupPath } from '@/lib/setup-steps';
-import { arePasskeysAvailable } from '@/lib/passkeys';
 import { Notice } from '@/components/ui/notice';
 import { SignInBrand } from '@/components/brand/BrandLogo';
 import { PasswordLoginForm } from '@/components/auth/PasswordLoginForm';
@@ -47,7 +46,7 @@ const AuthPage = () => {
   const setupPhase = setupStatus?.phase;
   const search = useSearch();
   const landingPath = readReturnPath(search) ?? PANEL_HOME_PATH;
-  const passkeysAvailable = arePasskeysAvailable();
+  const passkeysAvailable = usePasskeysAvailable();
   const emailDelivery = publicSettings?.emailDelivery === true;
   const [loginStep, setLoginStep] = useState<'email' | 'verification'>('email');
 

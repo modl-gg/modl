@@ -40,11 +40,11 @@ export function PendingFilePreview({ file }: { file: File }) {
           />
         </button>
       </PopoverTrigger>
-      <PopoverContent className="p-0 w-auto border-none bg-transparent">
+      <PopoverContent className="p-0 w-auto border-none bg-transparent shadow-lg">
         <ObjectUrlImage
           file={file}
           alt={t('ticket.filePreviewFull')}
-          className="max-w-[300px] max-h-[300px] rounded-md shadow-lg border bg-background"
+          className="max-w-[300px] max-h-[300px] rounded-md border bg-background"
         />
       </PopoverContent>
     </Popover>

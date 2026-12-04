@@ -1,6 +1,6 @@
 import { useMutation } from '@tanstack/react-query';
 import { fromJson, toJson, type JsonObject, type JsonValue } from '@bufbuild/protobuf';
-import { z } from 'zod';
+import { z } from '@/lib/zod';
 import { ProtoHttpError, protoFetchOrNull, protoSend } from '@/lib/proto-fetch';
 import { apiErrorCode } from '@/lib/http-error';
 import { parseAppealFormSettings } from '@/lib/appeal-form';

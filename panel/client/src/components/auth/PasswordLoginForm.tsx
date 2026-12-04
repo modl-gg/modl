@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
+import { z } from '@/lib/zod';
 import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
@@ -12,7 +12,7 @@ import { useAuth } from '@/hooks/use-auth';
 import { useAuthFailureMessage } from '@/hooks/use-auth-failure-message';
 import { usePasskeySignIn } from '@/hooks/use-passkey-sign-in';
 import { signInEmail } from '@/lib/form-schemas';
-import { arePasskeysAvailable } from '@/lib/passkeys';
+import { usePasskeysAvailable } from '@/hooks/use-public-settings';
 import { InsecurePasswordNotice } from './InsecurePasswordNotice';
 
 export function PasswordLoginForm({ onSignedIn }: { onSignedIn: () => void }) {
@@ -20,6 +20,7 @@ export function PasswordLoginForm({ onSignedIn }: { onSignedIn: () => void }) {
   const { loginWithPassword } = useAuth();
   const failureMessage = useAuthFailureMessage();
   const passkey = usePasskeySignIn(onSignedIn);
+  const passkeysAvailable = usePasskeysAvailable();
   const [failure, setFailure] = useState<string | null>(null);
   const schema = useMemo(() => z.object({
     email: signInEmail(t('auth.invalidEmail')),
@@ -75,7 +76,7 @@ export function PasswordLoginForm({ onSignedIn }: { onSignedIn: () => void }) {
           {form.formState.isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />}
           {t('auth.signIn')}
         </Button>
-        {arePasskeysAvailable() && (
+        {passkeysAvailable && (
           <Button
             type="button"
             variant="outline"

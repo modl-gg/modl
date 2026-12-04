@@ -118,6 +118,7 @@ export function TicketReplyComposer({ ticket, category, punishmentTypes, reply }
           playerUuid={ticket.reportedPlayerUuid}
           playerName={ticket.reportedPlayer}
           punishmentTypes={punishmentTypes}
+          sendWithPunishment={reply.sendWithPunishment}
         />
       )}
 

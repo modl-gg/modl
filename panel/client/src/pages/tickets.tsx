@@ -91,6 +91,7 @@ interface TicketRowProps {
   ticketMetaLabel: string;
   hiddenLabel: string;
   repliesCountLabel: string;
+  selectLabel: string;
 }
 
 const TicketRow = memo(({
@@ -105,6 +106,7 @@ const TicketRow = memo(({
   ticketMetaLabel,
   hiddenLabel,
   repliesCountLabel,
+  selectLabel,
 }: TicketRowProps) => {
   const assigneeDisplay = ticket.assignedTo.join(', ');
 
@@ -116,6 +118,7 @@ const TicketRow = memo(({
         <Checkbox
           checked={isSelected}
           onCheckedChange={() => onSelect(ticket.id)}
+          aria-label={selectLabel}
         />
       </TableCell>
       <TableCell onClick={() => onNavigate(ticket.id)}>
@@ -166,6 +169,7 @@ interface TicketCardProps {
   onRemoveLabel?: LabelHandler | undefined;
   ticketMetaLabel: string;
   hiddenLabel: string;
+  selectLabel: string;
 }
 
 const TicketCard = memo(({
@@ -179,6 +183,7 @@ const TicketCard = memo(({
   onRemoveLabel,
   ticketMetaLabel,
   hiddenLabel,
+  selectLabel,
 }: TicketCardProps) => {
   const assigneeDisplay = ticket.assignedTo.join(', ');
 
@@ -191,6 +196,7 @@ const TicketCard = memo(({
         <Checkbox
           checked={isSelected}
           onCheckedChange={() => onSelect(ticket.id)}
+          aria-label={selectLabel}
         />
       </div>
       <div className="flex-1 min-w-0 space-y-1">
@@ -435,7 +441,7 @@ const Tickets = () => {
   const handleBulkAssign = (assignees: string[]) => {
     runBulkUpdate(
       { assignTo: assignees.join(',') },
-      t('tickets.bulkAssigned', { ticketCount: selectedTickets.size, staffCount: assignees.length }),
+      t('tickets.bulkAssigned', { count: selectedTickets.size }),
       t('tickets.bulkAssignFailed'),
     );
   };
@@ -610,6 +616,7 @@ const Tickets = () => {
                     onRemoveLabel={canTagTickets ? handleRemoveLabel : undefined}
                     ticketMetaLabel={t('tickets.ticketMeta', { id: ticket.id, timeAgo: formatTimeAgo(new Date(ticket.date)), by: ticket.reportedByName || ticket.reportedBy })}
                     hiddenLabel={t('tickets.hidden')}
+                    selectLabel={t('tickets.selectTicket', { ticket: ticket.id })}
                   />
                 ))}
               </div>
@@ -645,6 +652,7 @@ const Tickets = () => {
                       ticketMetaLabel={t('tickets.ticketMeta', { id: ticket.id, timeAgo: formatTimeAgo(new Date(ticket.date)), by: ticket.reportedByName || ticket.reportedBy })}
                       hiddenLabel={t('tickets.hidden')}
                       repliesCountLabel={t('common.replyCount', { count: ticket.replyCount })}
+                      selectLabel={t('tickets.selectTicket', { ticket: ticket.id })}
                     />
                   ))}
                 </TableBody>
@@ -664,8 +672,9 @@ const Tickets = () => {
                 size="sm"
                 disabled={!pagination.hasPrev}
                 onClick={() => changePage(pagination.current - 1)}
+                aria-label={t('tickets.previousPage')}
               >
-                <ChevronLeft className="h-4 w-4" />
+                <ChevronLeft className="h-4 w-4" aria-hidden="true" />
               </Button>
               {pageWindow(pagination.current, pagination.total).map((page) => (
                 <Button
@@ -673,6 +682,7 @@ const Tickets = () => {
                   variant={page === pagination.current ? 'default' : 'outline'}
                   size="sm"
                   onClick={() => changePage(page)}
+                  aria-current={page === pagination.current ? 'page' : undefined}
                 >
                   {page}
                 </Button>
@@ -682,8 +692,9 @@ const Tickets = () => {
                 size="sm"
                 disabled={!pagination.hasNext}
                 onClick={() => changePage(pagination.current + 1)}
+                aria-label={t('tickets.nextPage')}
               >
-                <ChevronRight className="h-4 w-4" />
+                <ChevronRight className="h-4 w-4" aria-hidden="true" />
               </Button>
             </div>
           </div>

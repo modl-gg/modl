@@ -1,19 +1,32 @@
-import { z } from 'zod';
+import { z } from './zod.ts';
 
 export class ApiHttpError extends Error {
   readonly status: number;
   readonly statusText: string;
   readonly bodyText: string;
   readonly retryAfterSeconds: number | null;
+  readonly feedbackShown: boolean;
 
-  constructor(status: number, statusText: string, bodyText: string, retryAfterSeconds: number | null = null) {
+  constructor(
+    status: number,
+    statusText: string,
+    bodyText: string,
+    retryAfterSeconds: number | null = null,
+    feedbackShown = false,
+  ) {
     super(`${status}: ${bodyText || statusText}`);
     this.name = 'ApiHttpError';
     this.status = status;
     this.statusText = statusText;
     this.bodyText = bodyText;
     this.retryAfterSeconds = retryAfterSeconds;
+    this.feedbackShown = feedbackShown;
   }
+}
+
+export function isFeedbackShown(error: unknown): boolean {
+  if (error instanceof ApiHttpError) return error.feedbackShown;
+  return error instanceof Error && error.cause !== undefined && isFeedbackShown(error.cause);
 }
 
 const DELTA_SECONDS = /^\d+$/;

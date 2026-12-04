@@ -336,10 +336,99 @@
         "admin": "Admin",
         "staff": "Equipe"
       },
-      "saveRoleFailed": "Não foi possível salvar o cargo.",
+      "permissionName": {
+        "adminSettingsView": "Ver configurações",
+        "adminSettingsViewPunishments": "Ver configuração de punições",
+        "adminSettingsViewContent": "Ver conteúdo",
+        "adminSettingsViewStorage": "Ver armazenamento",
+        "adminSettingsModify": "Modificar configurações",
+        "adminSettingsModifyPunishments": "Modificar configuração de punições",
+        "adminSettingsModifyContent": "Modificar conteúdo",
+        "adminSettingsModifyStorage": "Modificar armazenamento",
+        "adminStaffManage": "Gerenciar equipe",
+        "adminStaffManageMembers": "Gerenciar membros",
+        "adminStaffManageRoles": "Gerenciar cargos",
+        "adminAuditView": "Ver auditoria",
+        "adminAuditViewDashboard": "Ver painel",
+        "adminAuditViewAnalytics": "Ver estatísticas",
+        "adminAuditViewLogs": "Ver registros",
+        "punishmentView": "Ver punições",
+        "punishmentModify": "Modificar punições",
+        "punishmentModifyPardon": "Perdoar punições",
+        "punishmentModifyDuration": "Modificar duração",
+        "punishmentModifyNote": "Adicionar notas",
+        "punishmentModifyEvidence": "Gerenciar provas",
+        "punishmentModifyOptions": "Alternar opções",
+        "punishmentModifyTickets": "Gerenciar tickets vinculados",
+        "playerNote": "Adicionar notas de jogador",
+        "playerWarn": "Advertir jogadores",
+        "replayShare": "Compartilhar replays",
+        "appealModify": "Modificar apelações",
+        "staffChatToggle": "Ativar ou desativar o chat",
+        "staffChatClear": "Limpar o chat",
+        "staffChatSlow": "Desacelerar o chat",
+        "staffModactions": "Ações de moderação",
+        "staffIntercept": "Interceptar o chat",
+        "staffChatlogs": "Registros de chat",
+        "staffCommandlogs": "Registros de comandos",
+        "ticketViewAll": "Ver todos os tickets",
+        "ticketViewAllNotes": "Ver notas da equipe",
+        "ticketReplyAll": "Responder a todos os tickets",
+        "ticketReplyAllNotes": "Adicionar notas da equipe",
+        "ticketCloseAll": "Fechar e reabrir todos os tickets",
+        "ticketManage": "Gerenciar tickets",
+        "ticketManageTags": "Gerenciar etiquetas",
+        "ticketManageHide": "Ocultar tickets"
+      },
+      "permissionDescription": {
+        "adminSettingsView": "Ver todas as configurações do sistema (inclui todas as subpermissões)",
+        "adminSettingsViewPunishments": "Ver a configuração dos tipos de punição",
+        "adminSettingsViewContent": "Ver cartões da página inicial, base de conhecimento e mídia",
+        "adminSettingsViewStorage": "Ver a configuração de armazenamento",
+        "adminSettingsModify": "Controle total das configurações do sistema (inclui todas as subpermissões)",
+        "adminSettingsModifyPunishments": "Criar, editar e excluir tipos de punição",
+        "adminSettingsModifyContent": "Editar cartões da página inicial, base de conhecimento e mídia",
+        "adminSettingsModifyStorage": "Configurar os sistemas de armazenamento e os limites",
+        "adminStaffManage": "Gerenciamento completo da equipe (inclui todas as subpermissões)",
+        "adminStaffManageMembers": "Convidar, remover e reatribuir membros da equipe",
+        "adminStaffManageRoles": "Criar, editar e excluir cargos e permissões",
+        "adminAuditView": "Acesso completo à auditoria (inclui todas as subpermissões)",
+        "adminAuditViewDashboard": "Ver as estatísticas do painel",
+        "adminAuditViewAnalytics": "Ver estatísticas de jogadores e tickets",
+        "adminAuditViewLogs": "Ver o registro de auditoria das ações da equipe",
+        "punishmentView": "Ver perfis de jogadores, punições e contas vinculadas",
+        "punishmentModify": "Controle total das punições existentes (inclui todas as subpermissões)",
+        "punishmentModifyPardon": "Perdoar punições e apagar os pontos associados",
+        "punishmentModifyDuration": "Alterar a duração das punições",
+        "punishmentModifyNote": "Adicionar notas da equipe às punições",
+        "punishmentModifyEvidence": "Adicionar e ver provas nas punições",
+        "punishmentModifyOptions": "Alternar as opções de bloqueio de contas alternativas e de redefinição de estatísticas",
+        "punishmentModifyTickets": "Vincular e desvincular tickets das punições",
+        "playerNote": "Adicionar notas da equipe aos perfis de jogadores",
+        "playerWarn": "Advertir jogadores com /warn",
+        "replayShare": "Criar e revogar links públicos para replays",
+        "appealModify": "Responder a apelações e atualizá-las",
+        "staffChatToggle": "Ativar ou desativar o chat do servidor",
+        "staffChatClear": "Limpar o chat do servidor",
+        "staffChatSlow": "Definir o modo lento no chat do servidor",
+        "staffModactions": "Modo equipe, invisibilidade, congelar e seguir jogadores",
+        "staffIntercept": "Interceptar e ver todo o chat da rede",
+        "staffChatlogs": "Ver o histórico de chat dos jogadores",
+        "staffCommandlogs": "Ver o histórico de comandos dos jogadores",
+        "ticketViewAll": "Ver todos os tickets, sem as notas internas da equipe",
+        "ticketViewAllNotes": "Ver as notas internas da equipe nos tickets (concedida separadamente)",
+        "ticketReplyAll": "Responder a todos os tipos de ticket, sem adicionar notas internas da equipe",
+        "ticketReplyAllNotes": "Adicionar notas internas da equipe aos tickets (concedida separadamente)",
+        "ticketCloseAll": "Fechar e reabrir todos os tipos de ticket (inclui todas as subpermissões)",
+        "ticketManage": "Gerenciamento avançado de tickets (inclui todas as subpermissões)",
+        "ticketManageTags": "Adicionar e remover etiquetas dos tickets",
+        "ticketManageHide": "Ocultar tickets da visualização pública"
+      },
+      "saveRoleFailed":"Não foi possível salvar o cargo.",
       "deleteRoleFailed": "Não foi possível excluir o cargo.",
       "deleteRoleTitle": "Excluir Cargo",
-      "deleteRoleConfirm": "Tem certeza de que deseja excluir '{{name}}'? Os membros da equipe com este cargo precisarão ser reatribuídos.",
+      "deleteRoleConfirm": "Tem certeza de que deseja excluir '{{name}}'?",
+      "deleteRoleInUse": "Membros da equipe ainda têm este cargo. Atribua outro cargo a eles primeiro.",
       "deleteRole": "Excluir Cargo",
       "categorySummary": "{{category}} {{granted}}/{{total}}",
       "usersCount_one": "{{count}} usuário",
@@ -1011,6 +1100,54 @@
         "ok": "OK",
         "warning": "Aviso",
         "problem": "Problema"
+      },
+      "section": {
+        "instance": "Instância",
+        "network": "Rede",
+        "database": "Banco de dados",
+        "storage": "Armazenamento",
+        "backups": "Backups",
+        "email": "E-mail",
+        "updates": "Atualizações"
+      },
+      "item": {
+        "instance": {
+          "version": "Versão",
+          "deployment": "Executado como",
+          "java": "Java",
+          "os": "Sistema operacional",
+          "uptime": "Tempo em execução",
+          "setup": "Configuração inicial"
+        },
+        "network": {
+          "panelUrl": "URL do painel",
+          "port": "Escutando em",
+          "proxyHeaders": "Confia nos cabeçalhos do proxy",
+          "reachability": "Acessível na URL do painel",
+          "tunnel": "Cloudflare Tunnel"
+        },
+        "database": {
+          "type": "Tipo"
+        },
+        "storage": {
+          "backend": "Envios armazenados em",
+          "used": "Envios",
+          "transfer": "Cópia de arquivos",
+          "diskFree": "Espaço livre em disco"
+        },
+        "backups": {
+          "latest": "Último backup noturno",
+          "count": "Backups noturnos mantidos",
+          "schedule": "Agendamento"
+        },
+        "email": {
+          "delivery": "Entrega"
+        },
+        "updates": {
+          "checks": "Verificação de atualizações",
+          "available": "Atualização disponível",
+          "lastFailure": "Última atualização com falha"
+        }
       }
     },
     "storage": {
@@ -1337,7 +1474,8 @@
     },
     "addLabelFailed": "Não foi possível adicionar a etiqueta.",
     "removeLabelFailed": "Não foi possível remover a etiqueta.",
-    "bulkAssigned": "{{ticketCount}} ticket(s) atribuído(s) a {{staffCount}} membro(s) da equipe.",
+    "bulkAssigned_one": "{{count}} ticket atribuído.",
+    "bulkAssigned_other": "{{count}} tickets atribuídos.",
     "bulkAssignFailed": "Não foi possível atribuir os tickets selecionados.",
     "bulkLabelsFailed": "Não foi possível adicionar etiquetas aos tickets selecionados.",
     "bulkMarkFailed": "Não foi possível definir o status dos tickets selecionados como \"{{status}}\".",
@@ -1348,7 +1486,10 @@
     "clearFilters": "Limpar filtros",
     "filterPlaceholder": "Selecionar...",
     "sort": "Ordenar",
-    "removeLabel": "Remover {{label}}"
+    "removeLabel": "Remover {{label}}",
+    "selectTicket": "Selecionar {{ticket}}",
+    "previousPage": "Página anterior",
+    "nextPage": "Próxima página"
   },
   "ticket": {
     "backToTickets": "Voltar para os Tickets",
@@ -1459,6 +1600,8 @@
     "notFoundDesc": "Não foi possível encontrar o ticket com ID \"{{id}}\".",
     "pendingFile": "(Pendente)",
     "punishment": {
+      "attachmentsNeedReply": "Adicione um texto de resposta para enviar os anexos.",
+      "attachmentsNotUploaded": "Não foi possível enviar os anexos, então nada foi aplicado.",
       "description": "Aplique uma punição como parte desta resposta",
       "noPlayerUuid": "Nenhum UUID de jogador encontrado para este ticket. Apenas o nome de usuário está disponível: {{player}}",
       "reportedPlayer": "jogador denunciado",
@@ -1633,7 +1776,8 @@
       "failed": "Falha na Operação",
       "unstartedCount_one": "{{count}} não iniciada",
       "unstartedCount_many": "{{count}} não iniciadas",
-      "unstartedCount_other": "{{count}} não iniciadas"
+      "unstartedCount_other": "{{count}} não iniciadas",
+      "operation": "Ação"
     },
     "issuerConsole": "Console",
     "vpnAddresses": "Endereços de VPN ou proxy",
@@ -2178,13 +2322,13 @@
       "useRecovery": "Usar um código de recuperação",
       "useAuthenticator": "Usar seu aplicativo autenticador",
       "usePasskey": "Usar uma chave de acesso",
-      "passkeyUnavailable": "Este acesso precisa da sua chave de acesso, e chaves de acesso precisam de HTTPS. Abra o painel por HTTPS.",
+      "passkeyUnavailable": "Este acesso precisa da sua chave de acesso, e chaves de acesso só funcionam por HTTPS no nome de domínio da URL do painel. Abra o painel lá.",
       "submit": "Continuar",
       "invalid": "Este código está incorreto ou já foi usado. Verifique se o horário do seu dispositivo está correto.",
       "expired": "Este acesso expirou. Comece novamente.",
       "enrollTitle": "A autenticação de dois fatores é obrigatória",
       "enrollDesc": "Adicione um aplicativo autenticador ou uma chave de acesso para continuar.",
-      "passkeyNeedsHttps": "Chaves de acesso precisam de HTTPS. Use um aplicativo autenticador neste endereço.",
+      "passkeyNeedsPanelDomain": "Chaves de acesso só funcionam por HTTPS no nome de domínio da URL do painel. Use um aplicativo autenticador neste endereço.",
       "verifyTitle": "Entre novamente para continuar",
       "verifyDesc": "O proprietário agora exige autenticação de dois fatores. Entre com seu segundo fator.",
       "signOut": "Sair"
@@ -2432,8 +2576,7 @@
       "gameplay": "Jogabilidade",
       "social": "Social",
       "administrative": "Ações administrativas"
-    },
-    "noTypesInCategory": "Nenhum tipo de punição configurado."
+    }
   },
   "evidence": {
     "uploadUnavailable": "Upload indisponível",
@@ -2444,7 +2587,7 @@
     "player": "Jogador",
     "uploadedBy": "Enviado por",
     "dragAndDrop": "Arraste e solte arquivos aqui, ou clique para selecionar",
-    "fileTypes": "Suporta imagens, vídeos e outros tipos de arquivos de até 1 GB",
+    "maxFileSize": "Até {{limit}} por arquivo",
     "uploaded": "Enviado",
     "savingEvidence": "Salvando provas...",
     "saveEvidence": "Salvar {{count}} arquivo(s) de prova",
@@ -2458,7 +2601,7 @@
     "confirmFailed": "Não foi possível confirmar o upload",
     "submitFailed": "Não foi possível enviar as provas",
     "uploadFailed": "Falha no upload",
-    "filesTooLarge": "Arquivo(s) acima do limite de 1 GB: {{names}}"
+    "filesTooLarge": "Arquivo(s) acima do limite de {{limit}}: {{names}}"
   },
   "upload": {
     "downloadFile": "Baixar arquivo",
@@ -2583,8 +2726,6 @@
     "repliesLocked": "Respostas bloqueadas",
     "repliesLockedDesc": "Esta apelação foi bloqueada pela equipe e não aceita mais novas respostas.",
     "appealConversation": "Conversa da apelação",
-    "appealNotAvailable": "Apelação não disponível",
-    "appealNotAvailableDesc": "Este tipo de punição não pode ser apelada. Entre em contato com o suporte se achar que isso é um erro.",
     "submitAppeal": "Enviar apelação",
     "emailPlaceholder": "Seu e-mail para notificações",
     "emailDesc": "Nós o notificaremos quando sua apelação for processada",
@@ -2715,7 +2856,6 @@
     "openInNewTab": "Abrir em nova aba",
     "enterContent": "Digite o conteúdo...",
     "editorLabel": "Editor de conteúdo Markdown",
-    "supportedNotice": "Markdown é suportado.",
     "helpExample": "**Texto em negrito** e *texto em itálico*\n\n`código embutido` e blocos de código:\n```\nconsole.log(\"Hello World\");\n```\n\n> Isto é uma citação\n> Ela pode ocupar várias linhas\n\n- Listas com marcadores\n- são compatíveis\n- com vários itens\n\n1. Listas numeradas\n2. também são compatíveis\n3. e numeradas automaticamente\n\n[Links](https://example.com) também funcionam.\n\n---\n\nLinhas horizontais separam o conteúdo.",
     "formattingHelp": "Ajuda de formatação"
   },

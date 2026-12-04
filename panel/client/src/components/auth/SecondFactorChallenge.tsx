@@ -8,7 +8,7 @@ import { Notice } from '@/components/ui/notice';
 import { useAuth } from '@/hooks/use-auth';
 import { useAuthFailureMessage } from '@/hooks/use-auth-failure-message';
 import { usePasskeySignIn } from '@/hooks/use-passkey-sign-in';
-import { arePasskeysAvailable } from '@/lib/passkeys';
+import { usePasskeysAvailable } from '@/hooks/use-public-settings';
 import { acceptsCode, acceptsPasskey, type SignInChallenge } from '@/lib/sign-in-outcome';
 
 interface SecondFactorChallengeProps {
@@ -25,7 +25,7 @@ export function SecondFactorChallenge({ challenge, onSignedIn }: SecondFactorCha
   const [code, setCode] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
-  const passkeysAvailable = arePasskeysAvailable();
+  const passkeysAvailable = usePasskeysAvailable();
 
   const submit = async () => {
     setSubmitting(true);

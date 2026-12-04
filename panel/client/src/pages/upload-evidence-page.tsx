@@ -10,7 +10,8 @@ import {
   type EvidenceSubmission,
 } from "@/hooks/data/evidence-upload";
 import { describeError } from "@/lib/http-error";
-import { hasUploadsInFlight, type EvidenceUploadState } from "@/lib/evidence-upload-rows";
+import { hasUploadsInFlight, splitBySizeLimit, type EvidenceUploadState } from "@/lib/evidence-upload-rows";
+import { formatFileSize } from "@/utils/file-utils";
 
 interface EvidenceFileRow {
   id: string;
@@ -85,13 +86,15 @@ export default function UploadEvidencePage() {
     if (token === "" || submitted || submitting || maxUploadBytes === undefined) return;
     setError(null);
 
-    const oversizedFiles = newFiles.filter((f) => f.size > maxUploadBytes);
-    if (oversizedFiles.length > 0) {
-      setError(t('evidence.filesTooLarge', { names: oversizedFiles.map((f) => f.name).join(", ") }));
-      return;
+    const { fitting, oversized } = splitBySizeLimit(newFiles, maxUploadBytes);
+    if (oversized.length > 0) {
+      setError(t('evidence.filesTooLarge', {
+        limit: formatFileSize(maxUploadBytes),
+        names: oversized.map((file) => file.name).join(", "),
+      }));
     }
 
-    const rows: EvidenceFileRow[] = newFiles.map((file) => ({
+    const rows: EvidenceFileRow[] = fitting.map((file) => ({
       id: makeFileId(),
       file,
       upload: { status: "pending" },
@@ -204,7 +207,7 @@ export default function UploadEvidencePage() {
             {t('evidence.dragAndDrop')}
           </span>
           <span className="block text-xs text-muted-foreground">
-            {t('evidence.fileTypes')}
+            {t('evidence.maxFileSize', { limit: formatFileSize(tokenInfo.maxUploadBytes) })}
           </span>
           <input
             type="file"
@@ -230,7 +233,7 @@ export default function UploadEvidencePage() {
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-medium truncate">{f.file.name}</p>
                   <p className="text-xs text-muted-foreground">
-                    {(f.file.size / 1024 / 1024).toFixed(2)} MB
+                    {formatFileSize(f.file.size)}
                     {uploadStatusSuffix(f.upload, t('evidence.uploaded'))}
                   </p>
                   {f.upload.status === "uploading" && (
@@ -247,10 +250,10 @@ export default function UploadEvidencePage() {
                     <Loader2 className="h-4 w-4 animate-spin text-primary" />
                   )}
                   {f.upload.status === "uploaded" && (
-                    <CheckCircle className="h-4 w-4 text-green-500" />
+                    <CheckCircle className="h-4 w-4 text-success" />
                   )}
                   {f.upload.status === "error" && (
-                    <AlertCircle className="h-4 w-4 text-destructive" />
+                    <AlertCircle className="h-4 w-4 text-destructive-text" />
                   )}
                   {(f.upload.status === "uploaded" || f.upload.status === "error") && (
                     <button
@@ -269,7 +272,7 @@ export default function UploadEvidencePage() {
         )}
 
         {error !== null && (
-          <div className="mt-4 p-3 rounded-lg bg-destructive/10 text-destructive text-sm">
+          <div className="mt-4 p-3 rounded-lg bg-destructive/10 text-destructive-text text-sm">
             {error}
           </div>
         )}

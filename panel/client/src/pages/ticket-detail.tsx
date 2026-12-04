@@ -26,12 +26,14 @@ import { CopyField } from '@/components/ui/copy-button';
 import { IconAction } from '@/components/ui/icon-action';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { keyByContent } from '@/components/ui/stable-keys';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { usePermissions } from '@/hooks/use-permissions';
 import { ticketNoteAccess } from '@/lib/permissions';
 import { usePanelTicket, type PanelTicket } from '@/hooks/data/tickets';
+import { invalidateQueryKeys } from '@/hooks/data/invalidating-mutation';
+import { TICKET_UPDATES_QUERY_ROOTS } from '@/hooks/data/ticket-query-keys';
 import { usePunishmentTypes } from '@/hooks/data/punishments';
 import { useStaff } from '@/hooks/data/staff';
 import { queryClient } from '@/lib/queryClient';
@@ -188,25 +190,22 @@ function TicketWorkspace({ ticket }: { ticket: PanelTicket }) {
         />
       )}
 
-      <div className="space-y-4">
-        {showsNotes && (
-          <Tabs value={activeTab} onValueChange={(value) => { if (value === 'conversation' || value === 'notes') setActiveTab(value); }}>
-            <TabsList>
-              <TabsTrigger value="conversation">{t('ticket.tabs.conversation')}</TabsTrigger>
-              <TabsTrigger value="notes">{t('ticket.tabs.notes')}</TabsTrigger>
-            </TabsList>
-          </Tabs>
-        )}
-
-        <div hidden={activeTab !== 'conversation'}>
-          <TicketConversation ticket={ticket} />
-        </div>
-        {showsNotes && (
-          <div hidden={activeTab !== 'notes'}>
+      {showsNotes ? (
+        <Tabs value={activeTab} onValueChange={(value) => { if (value === 'conversation' || value === 'notes') setActiveTab(value); }} className="space-y-4">
+          <TabsList>
+            <TabsTrigger value="conversation">{t('ticket.tabs.conversation')}</TabsTrigger>
+            <TabsTrigger value="notes">{t('ticket.tabs.notes')}</TabsTrigger>
+          </TabsList>
+          <TabsContent value="conversation" forceMount hidden={activeTab !== 'conversation'} className="mt-0">
+            <TicketConversation ticket={ticket} />
+          </TabsContent>
+          <TabsContent value="notes" forceMount hidden={activeTab !== 'notes'} className="mt-0">
             <TicketNotesPanel ticketId={ticket.id} notes={ticket.notes} canView={noteAccess.canView} canAdd={noteAccess.canAdd} />
-          </div>
-        )}
-      </div>
+          </TabsContent>
+        </Tabs>
+      ) : (
+        <TicketConversation ticket={ticket} />
+      )}
     </>
   );
 }
@@ -223,8 +222,7 @@ const TicketDetail = () => {
 
   useEffect(() => {
     if (loadedTicketId) {
-      void queryClient.invalidateQueries({ queryKey: ['/v1/panel/ticket-subscriptions/updates'] });
-      void queryClient.invalidateQueries({ queryKey: ['/v1/panel/ticket-subscriptions/assigned-updates'] });
+      void invalidateQueryKeys(queryClient, TICKET_UPDATES_QUERY_ROOTS);
     }
   }, [loadedTicketId]);
 

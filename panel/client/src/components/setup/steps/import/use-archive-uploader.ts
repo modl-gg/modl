@@ -2,8 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { IMPORT_PATH, useCompleteImportUpload, useImportUploadProgress, type ImportState } from '@/hooks/data/hosted-import';
 import { httpChunkSender } from '@/lib/archive-chunk-sender';
 import { uploadArchive } from '@/lib/archive-upload';
-import { apiErrorCode } from '@/lib/http-error';
-import { errorKey } from './import-labels';
+import { importFailureKey } from './import-failure';
 
 const UPLOAD_PATH = `${IMPORT_PATH}/upload`;
 
@@ -40,7 +39,7 @@ export function useArchiveUploader(): ArchiveUploader {
       }, httpChunkSender({ path: UPLOAD_PATH, importId: state.importId }), progress, abort.signal);
       await complete.mutateAsync(state.importId);
     } catch (error: unknown) {
-      if (!abort.signal.aborted) setFailedKey(errorKey(apiErrorCode(error)));
+      if (!abort.signal.aborted) setFailedKey(importFailureKey(error));
     } finally {
       setUploading(false);
     }

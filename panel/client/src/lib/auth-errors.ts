@@ -13,7 +13,8 @@ export type AuthFailure =
   | 'last-factor'
   | 'owner-password-required'
   | 'owner-factor-required'
-  | 'passkey-limit';
+  | 'passkey-limit'
+  | 'passkey-address';
 
 const FAILURES_BY_CODE: ReadonlyMap<string, AuthFailure> = new Map<string, AuthFailure>([
   ['INVALID_CREDENTIALS', 'invalid-credentials'],
@@ -33,6 +34,7 @@ const FAILURES_BY_CODE: ReadonlyMap<string, AuthFailure> = new Map<string, AuthF
   ['OWNER_PASSWORD_REQUIRED', 'owner-password-required'],
   ['OWNER_SECOND_FACTOR_REQUIRED', 'owner-factor-required'],
   ['PASSKEY_LIMIT_REACHED', 'passkey-limit'],
+  ['PASSKEY_ADDRESS_UNSUPPORTED', 'passkey-address'],
 ]);
 
 export const AUTH_FAILURE_KEYS: Readonly<Record<AuthFailure, string>> = {
@@ -51,6 +53,7 @@ export const AUTH_FAILURE_KEYS: Readonly<Record<AuthFailure, string>> = {
   'owner-password-required': 'settings.signIn.ownerPasswordRequired',
   'owner-factor-required': 'settings.signIn.ownerFactorRequired',
   'passkey-limit': 'settings.passkey.limitReached',
+  'passkey-address': 'pages.secondFactor.passkeyNeedsPanelDomain',
 };
 
 export function authFailureOf(code: string | null): AuthFailure | null {

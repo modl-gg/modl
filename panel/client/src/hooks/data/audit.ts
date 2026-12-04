@@ -49,9 +49,10 @@ export interface StaffPerformance {
   lastActive: Date | null;
 }
 
-export function useStaffPerformance(period: string) {
+export function useStaffPerformance(period: string, { enabled = true }: QueryGate = {}) {
   return useQuery({
     queryKey: ['staff-performance', period],
+    enabled,
     queryFn: async (): Promise<StaffPerformance[]> => {
       const res = await protoFetch(
         StaffPerformanceListResponseSchema,
@@ -80,9 +81,10 @@ export interface TicketAnalytics {
   dailyTickets: DailyCount[];
 }
 
-export function useTicketAnalytics(period: string) {
+export function useTicketAnalytics(period: string, { enabled = true }: QueryGate = {}) {
   return useQuery({
     queryKey: ['ticket-analytics', period],
+    enabled,
     queryFn: async (): Promise<TicketAnalytics> => {
       const res = await protoFetch(
         TicketAnalyticsResponseSchema,
@@ -128,9 +130,10 @@ function issuerKindOf(kind: ProtoPunishmentIssuerKind): PunishmentIssuerKind {
   }
 }
 
-export function usePunishmentAnalytics(period: string) {
+export function usePunishmentAnalytics(period: string, { enabled = true }: QueryGate = {}) {
   return useQuery({
     queryKey: ['punishment-analytics', period],
+    enabled,
     queryFn: async (): Promise<PunishmentAnalytics> => {
       const res = await protoFetch(
         PunishmentAnalyticsResponseSchema,
@@ -155,9 +158,10 @@ export interface PlayerActivity {
   hostingCount: number;
 }
 
-export function usePlayerActivity(period: string) {
+export function usePlayerActivity(period: string, { enabled = true }: QueryGate = {}) {
   return useQuery({
     queryKey: ['player-activity', period],
+    enabled,
     queryFn: async (): Promise<PlayerActivity> => {
       const res = await protoFetch(
         PlayerActivityResponseSchema,

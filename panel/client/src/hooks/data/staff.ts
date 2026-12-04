@@ -1,5 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { create, fromJsonString } from '@bufbuild/protobuf';
+import { create } from '@bufbuild/protobuf';
 import { PanelAuthResponseSchema } from '@proto/modl/v1/auth_pb.ts';
 import {
   AcceptInvitationRequestSchema,
@@ -18,7 +18,7 @@ import {
   ReorderRolesRequestSchema,
 } from '@proto/modl/v1/staff_pb.ts';
 import { ApiHttpError } from '@/lib/http-error';
-import { protoFetch, protoSend, ProtoHttpError, READ_OPTS } from '@/lib/proto-fetch';
+import { protoFetch, protoSend } from '@/lib/proto-fetch';
 import { toNum } from '@/lib/proto-ui';
 import { optionalField } from '@/lib/defined-fields';
 import type { QueryGate } from './query-gate';
@@ -103,31 +103,13 @@ function toInviteLinks(result: InviteResultResponse): InviteLink[] {
   return result.inviteLinks.map(({ email, url }) => ({ email, url }));
 }
 
-function rejectedInviteReason(error: unknown): string | null {
-  if (!(error instanceof ProtoHttpError)) return null;
-  try {
-    const result = fromJsonString(InviteResultResponseSchema, error.bodyText, READ_OPTS);
-    return result.failed[0]?.reason || result.message || null;
-  } catch {
-    return null;
-  }
-}
-
-async function readInviteResult(send: () => Promise<InviteResultResponse>): Promise<InviteLink[]> {
-  try {
-    return toInviteLinks(await send());
-  } catch (error) {
-    throw new Error(rejectedInviteReason(error) ?? '', { cause: error });
-  }
-}
-
 export const INVITE_STAFF_MUTATION_KEY = ['/v1/panel/staff/invite'] as const;
 
 export function useInviteStaff() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationKey: INVITE_STAFF_MUTATION_KEY,
-    mutationFn: async (input: InviteStaffInput) => readInviteResult(async () => protoSend(
+    mutationFn: async (input: InviteStaffInput) => toInviteLinks(await protoSend(
       'POST',
       '/v1/panel/staff/invite',
       InviteStaffRequestSchema,
@@ -141,7 +123,7 @@ export function useInviteStaff() {
 export function useResendInvitation() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (invitationId: string) => readInviteResult(async () => protoFetch(
+    mutationFn: async (invitationId: string) => toInviteLinks(await protoFetch(
       InviteResultResponseSchema,
       `/v1/panel/staff/invitations/${encodeURIComponent(invitationId)}/resend`,
       { method: 'POST' },

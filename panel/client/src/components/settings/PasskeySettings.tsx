@@ -23,7 +23,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { arePasskeysAvailable } from '@/lib/passkeys';
+import { usePasskeysAvailable } from '@/hooks/use-public-settings';
 import { CredentialProofDialog } from '@/components/auth/CredentialProofDialog';
 import { useCredentialProof } from '@/hooks/use-credential-proof';
 import { proofKindFor, type ProofFactors } from '@/lib/reauthentication';
@@ -266,6 +266,6 @@ const PasskeyManager = ({ security }: PasskeySettingsProps) => {
   );
 };
 
-const PasskeySettings = ({ security }: PasskeySettingsProps) => (arePasskeysAvailable() ? <PasskeyManager security={security} /> : null);
+const PasskeySettings = ({ security }: PasskeySettingsProps) => (usePasskeysAvailable() ? <PasskeyManager security={security} /> : null);
 
 export default PasskeySettings;

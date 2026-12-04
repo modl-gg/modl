@@ -14,6 +14,7 @@ import {
   type RefusedServer,
   type UpdateStatus,
 } from '@/hooks/data/updates';
+import { platformLabel } from '@/lib/platform-labels';
 import { canUpdateNow } from '@/lib/update-instructions';
 import { UpdateInstructions } from '@/components/updates/UpdateInstructions';
 import { UpdateNowDialog } from '@/components/updates/UpdateNowDialog';
@@ -103,7 +104,7 @@ function RefusedServers({ servers }: { servers: RefusedServer[] }) {
         {servers.map((server) => (
           <li key={`${server.platform}-${server.pluginVersion}-${server.refusedAt ?? ''}`}
             className="flex items-center justify-between gap-2 border-b px-3 py-1 last:border-b-0">
-            <span>{server.platform}</span>
+            <span>{platformLabel(server.platform, t)}</span>
             <span className="font-mono text-xs">{server.pluginVersion}</span>
             <span className="text-xs text-muted-foreground">{t('settings.servers.refused')} · {t(REFUSED_KEYS[server.compatibility])}</span>
           </li>
@@ -189,7 +190,7 @@ export default function UpdatesSettings() {
           <CheckSummary status={current} />
           <Button
             variant="outline"
-            disabled={check.isPending || busy}
+            disabled={!current.canCheckNow || check.isPending || busy}
             onClick={() => {
               check.mutate(undefined, {
                 onError: (error) => {

@@ -336,10 +336,99 @@
         "admin": "Beheerder",
         "staff": "Staf"
       },
-      "saveRoleFailed": "Kan de rol niet opslaan.",
+      "permissionName": {
+        "adminSettingsView": "Instellingen bekijken",
+        "adminSettingsViewPunishments": "Strafconfiguratie bekijken",
+        "adminSettingsViewContent": "Inhoud bekijken",
+        "adminSettingsViewStorage": "Opslag bekijken",
+        "adminSettingsModify": "Instellingen wijzigen",
+        "adminSettingsModifyPunishments": "Strafconfiguratie wijzigen",
+        "adminSettingsModifyContent": "Inhoud wijzigen",
+        "adminSettingsModifyStorage": "Opslag wijzigen",
+        "adminStaffManage": "Staf beheren",
+        "adminStaffManageMembers": "Leden beheren",
+        "adminStaffManageRoles": "Rollen beheren",
+        "adminAuditView": "Audit bekijken",
+        "adminAuditViewDashboard": "Dashboard bekijken",
+        "adminAuditViewAnalytics": "Analyses bekijken",
+        "adminAuditViewLogs": "Logboeken bekijken",
+        "punishmentView": "Straffen bekijken",
+        "punishmentModify": "Straffen wijzigen",
+        "punishmentModifyPardon": "Straffen kwijtschelden",
+        "punishmentModifyDuration": "Duur wijzigen",
+        "punishmentModifyNote": "Notities toevoegen",
+        "punishmentModifyEvidence": "Bewijs beheren",
+        "punishmentModifyOptions": "Opties omschakelen",
+        "punishmentModifyTickets": "Gekoppelde tickets beheren",
+        "playerNote": "Spelernotities toevoegen",
+        "playerWarn": "Spelers waarschuwen",
+        "replayShare": "Replays delen",
+        "appealModify": "Bezwaren wijzigen",
+        "staffChatToggle": "Chat aan- of uitzetten",
+        "staffChatClear": "Chat wissen",
+        "staffChatSlow": "Chat vertragen",
+        "staffModactions": "Moderatieacties",
+        "staffIntercept": "Chat meelezen",
+        "staffChatlogs": "Chatlogboeken",
+        "staffCommandlogs": "Commandologboeken",
+        "ticketViewAll": "Alle tickets bekijken",
+        "ticketViewAllNotes": "Stafnotities bekijken",
+        "ticketReplyAll": "Op alle tickets reageren",
+        "ticketReplyAllNotes": "Stafnotities toevoegen",
+        "ticketCloseAll": "Alle tickets sluiten en heropenen",
+        "ticketManage": "Tickets beheren",
+        "ticketManageTags": "Tags beheren",
+        "ticketManageHide": "Tickets verbergen"
+      },
+      "permissionDescription": {
+        "adminSettingsView": "Alle systeeminstellingen bekijken (inclusief alle subrechten)",
+        "adminSettingsViewPunishments": "De configuratie van straftypen bekijken",
+        "adminSettingsViewContent": "Homepagekaarten, kennisbank en media bekijken",
+        "adminSettingsViewStorage": "De opslagconfiguratie bekijken",
+        "adminSettingsModify": "Volledige controle over de systeeminstellingen (inclusief alle subrechten)",
+        "adminSettingsModifyPunishments": "Straftypen aanmaken, bewerken en verwijderen",
+        "adminSettingsModifyContent": "Homepagekaarten, kennisbank en media bewerken",
+        "adminSettingsModifyStorage": "Opslagbackends en limieten configureren",
+        "adminStaffManage": "Volledig stafbeheer (inclusief alle subrechten)",
+        "adminStaffManageMembers": "Staf uitnodigen, verwijderen en opnieuw toewijzen",
+        "adminStaffManageRoles": "Rollen en rechten aanmaken, bewerken en verwijderen",
+        "adminAuditView": "Volledige toegang tot de audit (inclusief alle subrechten)",
+        "adminAuditViewDashboard": "Dashboardstatistieken bekijken",
+        "adminAuditViewAnalytics": "Analyses van spelers en tickets bekijken",
+        "adminAuditViewLogs": "Het auditlogboek van stafacties bekijken",
+        "punishmentView": "Spelerprofielen, straffen en gekoppelde accounts bekijken",
+        "punishmentModify": "Volledige controle over bestaande straffen (inclusief alle subrechten)",
+        "punishmentModifyPardon": "Straffen kwijtschelden en bijbehorende punten wissen",
+        "punishmentModifyDuration": "De duur van straffen wijzigen",
+        "punishmentModifyNote": "Stafnotities aan straffen toevoegen",
+        "punishmentModifyEvidence": "Bewijs bij straffen toevoegen en bekijken",
+        "punishmentModifyOptions": "Opties voor het blokkeren van alt-accounts en het wissen van statistieken omschakelen",
+        "punishmentModifyTickets": "Tickets aan straffen koppelen en ontkoppelen",
+        "playerNote": "Stafnotities aan spelerprofielen toevoegen",
+        "playerWarn": "Spelers waarschuwen met /warn",
+        "replayShare": "Openbare links naar replays aanmaken en intrekken",
+        "appealModify": "Op bezwaren reageren en ze bijwerken",
+        "staffChatToggle": "De serverchat aan- of uitzetten",
+        "staffChatClear": "De serverchat wissen",
+        "staffChatSlow": "De langzame modus voor de serverchat instellen",
+        "staffModactions": "Stafmodus, onzichtbaarheid, bevriezen en spelers volgen",
+        "staffIntercept": "Alle netwerkchat meelezen en bekijken",
+        "staffChatlogs": "De chatgeschiedenis van spelers bekijken",
+        "staffCommandlogs": "De commandogeschiedenis van spelers bekijken",
+        "ticketViewAll": "Alle tickets bekijken, zonder hun interne stafnotities",
+        "ticketViewAllNotes": "Interne stafnotities bij tickets bekijken (apart toegekend)",
+        "ticketReplyAll": "Op alle tickettypen reageren, zonder interne stafnotities toe te voegen",
+        "ticketReplyAllNotes": "Interne stafnotities aan tickets toevoegen (apart toegekend)",
+        "ticketCloseAll": "Alle tickettypen sluiten en heropenen (inclusief alle subrechten)",
+        "ticketManage": "Geavanceerd ticketbeheer (inclusief alle subrechten)",
+        "ticketManageTags": "Tags aan tickets toevoegen en verwijderen",
+        "ticketManageHide": "Tickets verbergen voor de openbare weergave"
+      },
+      "saveRoleFailed":"Kan de rol niet opslaan.",
       "deleteRoleFailed": "Kan de rol niet verwijderen.",
       "deleteRoleTitle": "Rol verwijderen",
-      "deleteRoleConfirm": "Weet je zeker dat je '{{name}}' wilt verwijderen? Stafleden met deze rol moeten opnieuw worden toegewezen.",
+      "deleteRoleConfirm": "Weet je zeker dat je '{{name}}' wilt verwijderen?",
+      "deleteRoleInUse": "Stafleden hebben deze rol nog. Geef ze eerst een andere rol.",
       "deleteRole": "Rol verwijderen",
       "categorySummary": "{{category}} {{granted}}/{{total}}",
       "usersCount_one": "{{count}} gebruiker",
@@ -1010,6 +1099,54 @@
         "ok": "OK",
         "warning": "Waarschuwing",
         "problem": "Probleem"
+      },
+      "section": {
+        "instance": "Instantie",
+        "network": "Netwerk",
+        "database": "Database",
+        "storage": "Opslag",
+        "backups": "Back-ups",
+        "email": "E-mail",
+        "updates": "Updates"
+      },
+      "item": {
+        "instance": {
+          "version": "Versie",
+          "deployment": "Draait als",
+          "java": "Java",
+          "os": "Besturingssysteem",
+          "uptime": "Actief sinds",
+          "setup": "Installatie"
+        },
+        "network": {
+          "panelUrl": "Panel-URL",
+          "port": "Luistert op",
+          "proxyHeaders": "Vertrouwt proxyheaders",
+          "reachability": "Bereikbaar via de panel-URL",
+          "tunnel": "Cloudflare Tunnel"
+        },
+        "database": {
+          "type": "Type"
+        },
+        "storage": {
+          "backend": "Uploads opgeslagen in",
+          "used": "Uploads",
+          "transfer": "Bestandskopie",
+          "diskFree": "Vrije schijfruimte"
+        },
+        "backups": {
+          "latest": "Laatste nachtelijke back-up",
+          "count": "Bewaarde nachtelijke back-ups",
+          "schedule": "Planning"
+        },
+        "email": {
+          "delivery": "Bezorging"
+        },
+        "updates": {
+          "checks": "Updatecontroles",
+          "available": "Beschikbare update",
+          "lastFailure": "Laatste mislukte update"
+        }
       }
     },
     "storage": {
@@ -1336,7 +1473,8 @@
     },
     "addLabelFailed": "Het label kon niet worden toegevoegd.",
     "removeLabelFailed": "Het label kon niet worden verwijderd.",
-    "bulkAssigned": "{{ticketCount}} ticket(s) toegewezen aan {{staffCount}} staflid/stafleden.",
+    "bulkAssigned_one": "{{count}} ticket toegewezen.",
+    "bulkAssigned_other": "{{count}} tickets toegewezen.",
     "bulkAssignFailed": "De geselecteerde tickets konden niet worden toegewezen.",
     "bulkLabelsFailed": "Er konden geen labels aan de geselecteerde tickets worden toegevoegd.",
     "bulkMarkFailed": "De status van de geselecteerde tickets kon niet op \"{{status}}\" worden ingesteld.",
@@ -1347,7 +1485,10 @@
     "clearFilters": "Filters wissen",
     "filterPlaceholder": "Selecteren...",
     "sort": "Sorteren",
-    "removeLabel": "{{label}} verwijderen"
+    "removeLabel": "{{label}} verwijderen",
+    "selectTicket": "{{ticket}} selecteren",
+    "previousPage": "Vorige pagina",
+    "nextPage": "Volgende pagina"
   },
   "ticket": {
     "backToTickets": "Terug naar Tickets",
@@ -1458,6 +1599,8 @@
     "notFoundDesc": "Het ticket met ID \"{{id}}\" is niet gevonden.",
     "pendingFile": "(In afwachting)",
     "punishment": {
+      "attachmentsNeedReply": "Voeg een antwoordtekst toe om de bijlagen te verzenden.",
+      "attachmentsNotUploaded": "De bijlagen konden niet worden geüpload, dus er is niets opgelegd.",
       "description": "Pas een straf toe als onderdeel van dit antwoord",
       "noPlayerUuid": "Geen speler-UUID gevonden voor dit ticket. Alleen de gebruikersnaam is beschikbaar: {{player}}",
       "reportedPlayer": "gemelde speler",
@@ -1625,7 +1768,8 @@
       "affected_other": "{{count}} straffen aangepast.",
       "failed": "Bewerking mislukt",
       "unstartedCount_one": "{{count}} niet gestart",
-      "unstartedCount_other": "{{count}} niet gestart"
+      "unstartedCount_other": "{{count}} niet gestart",
+      "operation": "Actie"
     },
     "issuerConsole": "Console",
     "vpnAddresses": "VPN- of proxyadressen",
@@ -2170,13 +2314,13 @@
       "useRecovery": "Een herstelcode gebruiken",
       "useAuthenticator": "Je authenticator-app gebruiken",
       "usePasskey": "Een passkey gebruiken",
-      "passkeyUnavailable": "Deze aanmelding vereist je passkey en passkeys vereisen HTTPS. Open het paneel via HTTPS.",
+      "passkeyUnavailable": "Deze aanmelding vereist je passkey en passkeys werken alleen via HTTPS op de domeinnaam van de Panel-URL. Open het paneel daar.",
       "submit": "Doorgaan",
       "invalid": "Deze code is onjuist of al gebruikt. Controleer of de tijd van je apparaat klopt.",
       "expired": "Deze aanmelding is verlopen. Begin opnieuw.",
       "enrollTitle": "Tweestapsverificatie is verplicht",
       "enrollDesc": "Voeg een authenticator-app of passkey toe om door te gaan.",
-      "passkeyNeedsHttps": "Passkeys vereisen HTTPS. Gebruik op dit adres een authenticator-app.",
+      "passkeyNeedsPanelDomain": "Passkeys werken alleen via HTTPS op de domeinnaam van de Panel-URL. Gebruik op dit adres een authenticator-app.",
       "verifyTitle": "Log opnieuw in om door te gaan",
       "verifyDesc": "De eigenaar vereist nu tweestapsverificatie. Log in met je tweede factor.",
       "signOut": "Uitloggen"
@@ -2424,8 +2568,7 @@
       "gameplay": "Gameplay",
       "social": "Sociaal",
       "administrative": "Administratieve acties"
-    },
-    "noTypesInCategory": "Geen straftypes geconfigureerd."
+    }
   },
   "evidence": {
     "uploadUnavailable": "Uploaden niet beschikbaar",
@@ -2436,7 +2579,7 @@
     "player": "Speler",
     "uploadedBy": "Geüpload door",
     "dragAndDrop": "Sleep bestanden hier naartoe of klik om te selecteren",
-    "fileTypes": "Ondersteunt afbeeldingen, video's en andere bestandstypen tot 1 GB",
+    "maxFileSize": "Tot {{limit}} per bestand",
     "uploaded": "Geüpload",
     "savingEvidence": "Bewijs opslaan...",
     "saveEvidence": "{{count}} bewijsbestand(en) opslaan",
@@ -2450,7 +2593,7 @@
     "confirmFailed": "Upload kon niet worden bevestigd",
     "submitFailed": "Bewijs kon niet worden ingediend",
     "uploadFailed": "Uploaden mislukt",
-    "filesTooLarge": "Bestand(en) groter dan de limiet van 1 GB: {{names}}"
+    "filesTooLarge": "Bestand(en) groter dan de limiet van {{limit}}: {{names}}"
   },
   "upload": {
     "downloadFile": "Bestand downloaden",
@@ -2573,8 +2716,6 @@
     "appealApproved": "Beroep goedgekeurd",
     "appealApprovedDesc": "Je straf is opgeheven of verlaagd.",
     "appealConversation": "Beroepsgesprek",
-    "appealNotAvailable": "Beroep niet beschikbaar",
-    "appealNotAvailableDesc": "Dit straftype kan niet worden aangevochten. Neem contact op met ondersteuning als je denkt dat dit een fout is.",
     "submitAppeal": "Beroep indienen",
     "emailPlaceholder": "Je e-mail voor meldingen",
     "emailDesc": "We sturen je een melding wanneer je beroep is verwerkt",
@@ -2707,7 +2848,6 @@
     "openInNewTab": "Openen in nieuw tabblad",
     "enterContent": "Voer inhoud in...",
     "editorLabel": "Markdown-inhoudseditor",
-    "supportedNotice": "Markdown wordt ondersteund.",
     "helpExample": "**Vetgedrukte tekst** en *cursieve tekst*\n\n`inline code` en codeblokken:\n```\nconsole.log(\"Hello World\");\n```\n\n> Dit is een citaat\n> Het kan meerdere regels beslaan\n\n- Lijsten met opsommingstekens\n- worden ondersteund\n- met meerdere items\n\n1. Genummerde lijsten\n2. worden ook ondersteund\n3. en automatisch genummerd\n\n[Links](https://example.com) werken ook.\n\n---\n\nHorizontale lijnen scheiden inhoud.",
     "formattingHelp": "Opmaakhulp"
   },

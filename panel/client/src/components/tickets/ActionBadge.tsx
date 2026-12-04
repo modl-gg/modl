@@ -7,7 +7,7 @@ export function ActionBadge({ action }: { action: string }) {
   const { t } = useTranslation();
   const badge = actionBadgeOf(action, t);
   return (
-    <Badge variant={badge.variant} className="gap-1">
+    <Badge variant={badge.variant} className="min-w-0 gap-1 whitespace-normal wrap-anywhere">
       <ActionIcon kind={badge.icon} className="h-3 w-3" />
       {badge.text}
     </Badge>

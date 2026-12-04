@@ -12,7 +12,13 @@ import {
   type OffenseDurations,
   type OffenseLevel,
 } from '@/hooks/data/punishment-types';
-import { DURATION_VALUE_RANGE, PUNISHMENT_POINTS_RANGE, wholeNumberInputValue } from '@/lib/punishment-type-limits';
+import {
+  DURATION_VALUE_RANGE,
+  PUNISHMENT_POINTS_RANGE,
+  hasEnforceableLength,
+  isPermanentDuration,
+  wholeNumberInputValue,
+} from '@/lib/punishment-type-limits';
 
 const OFFENSE_LABEL_KEYS: Record<OffenseLevel, string> = {
   first: 'settings.punishmentTypeDialog.firstOffense',
@@ -44,10 +50,6 @@ function isDurationKind(value: string): value is DurationKind {
   return DURATION_KINDS.some((kind) => kind === value);
 }
 
-function isPermanent(setting: DurationSetting): boolean {
-  return setting.type === 'permanent mute' || setting.type === 'permanent ban';
-}
-
 interface OffenseDurationsEditorProps {
   idPrefix: string;
   durations: OffenseDurations;
@@ -69,8 +71,9 @@ export function OffenseDurationsEditor({
     <div className="space-y-3">
       {OFFENSE_LEVELS.map((level) => {
         const setting = durations[level];
-        const locked = lockPermanentDurations && isPermanent(setting);
+        const locked = lockPermanentDurations && isPermanentDuration(setting);
         const lockedClass = locked ? 'opacity-50' : '';
+        const missingLength = !hasEnforceableLength(setting);
         const inputId = `${idPrefix}-${level}`;
         return (
           <div key={level} className="min-w-0">
@@ -89,7 +92,8 @@ export function OffenseDurationsEditor({
                   if (value !== null) onChange(level, { ...setting, value });
                 }}
                 disabled={locked}
-                className={`h-9 w-16 shrink-0 ${lockedClass}`}
+                aria-invalid={missingLength}
+                className={`h-9 w-16 shrink-0 ${lockedClass} ${missingLength ? 'border-destructive-text' : ''}`}
                 placeholder={valuePlaceholder}
               />
               <Select

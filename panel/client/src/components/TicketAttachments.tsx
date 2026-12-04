@@ -3,26 +3,17 @@ import { useTranslation } from 'react-i18next';
 import { Chip, ChipRemoveButton } from '@/components/ui/chip';
 import { truncateFileName } from '@/components/tickets/file-names';
 import { useToast } from '@/hooks/use-toast';
+import type { UploadedTicketAttachment } from '@/lib/ticket-attachments';
 import MediaUpload from './MediaUpload';
 
 const MAX_CHIP_FILE_NAME_LENGTH = 20;
 
-export interface TicketAttachment {
-  id: string;
-  url: string;
-  key: string;
-  fileName: string;
-  fileType: string;
-  fileSize: number;
-  uploadedAt: string;
-}
-
 interface TicketAttachmentsProps {
   ticketId: string;
   ticketType?: string;
-  attachments: readonly TicketAttachment[];
-  onAdd: (attachment: TicketAttachment) => void;
-  onRemove: (attachment: TicketAttachment) => void;
+  attachments: readonly UploadedTicketAttachment[];
+  onAdd: (attachment: UploadedTicketAttachment) => void;
+  onRemove: (attachment: UploadedTicketAttachment) => void;
 }
 
 function FileIcon({ type }: { type: string }) {
@@ -48,7 +39,7 @@ export function TicketAttachments({ ticketId, ticketType = 'general', attachment
     });
   };
 
-  const remove = (attachment: TicketAttachment) => {
+  const remove = (attachment: UploadedTicketAttachment) => {
     onRemove(attachment);
     toast({
       title: t('upload.attachmentRemoved'),

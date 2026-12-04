@@ -2,7 +2,7 @@ import { useEffect, useEffectEvent, useId, useRef, useState, type KeyboardEvent 
 import { useLocation } from "wouter";
 import { useTranslation } from "react-i18next";
 import { noop } from "@tanstack/react-query";
-import { FileText, Home, Loader2, Search, Settings, Ticket } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,7 +10,7 @@ import { BrandLogo } from "@/components/brand/BrandLogo";
 import { PlayerSearchFailure } from "@/components/player/PlayerSearchFailure";
 import { usePlayerWindow } from "@/contexts/PlayerWindowContext";
 import { usePunishmentLookup } from "@/hooks/use-player-lookup";
-import { usePermissions, PERMISSIONS } from "@/hooks/use-permissions";
+import { usePermissions } from "@/hooks/use-permissions";
 import { usePlayerSearch, type PlayerSearch } from "@/hooks/use-data";
 import { useRecentPlayerSearches } from "@/hooks/use-recent-player-searches";
 import { recentPunishmentsQuery, recentTicketsQuery } from "@/hooks/data/dashboard";
@@ -19,11 +19,11 @@ import { punishmentTypesQuery } from "@/hooks/data/punishments";
 import { queryClient } from "@/lib/queryClient";
 import { isNavPathActive } from "@/lib/nav-active";
 import { dashboardFeedAccess, type DashboardFeedAccess } from "@/lib/permissions";
-import { SETTINGS_ROOT_PATH } from "@/lib/settings-access";
-import { LOOKUP_PATH } from "@/lib/player-links";
+import type { PanelNavId } from "@/lib/panel-nav";
 import { isPlayerOnline, recentPlayerOf, type RecentPlayer } from "@/lib/recent-player-searches";
 import { cn } from "@/lib/utils";
 import { SourceCodeLink } from "./SourceCodeLink";
+import { usePanelNavItems } from "./use-panel-nav-items";
 
 const VISIBLE_RECENT_SEARCHES = 5;
 const CLOSE_DELAY_MS = 300;
@@ -33,26 +33,20 @@ const NAV_PADDING_PX = 16;
 const MIN_SIDEBAR_HEIGHT_PX = 200;
 const PUNISHMENT_ID_PREFIX = "#";
 
-interface NavItem {
-  name: string;
-  path: string;
-  icon: ReactNode;
-  permission?: string;
-}
-
-function prefetchRouteData(path: string, dashboardFeeds: DashboardFeedAccess, canPrefetchPunishmentTypes: boolean) {
-  switch (path) {
-    case "/panel":
+function prefetchRouteData(id: PanelNavId, dashboardFeeds: DashboardFeedAccess, canPrefetchPunishmentTypes: boolean) {
+  switch (id) {
+    case "home":
       if (dashboardFeeds.tickets) queryClient.query(recentTicketsQuery(3)).catch(noop);
       if (dashboardFeeds.punishments) queryClient.query(recentPunishmentsQuery(5)).catch(noop);
       return;
-    case "/panel/tickets":
+    case "tickets":
       queryClient.query(ticketsQuery()).catch(noop);
       return;
-    case SETTINGS_ROOT_PATH:
+    case "settings":
       if (canPrefetchPunishmentTypes) queryClient.query(punishmentTypesQuery()).catch(noop);
       return;
-    default:
+    case "lookup":
+    case "audit":
       return;
   }
 }
@@ -283,7 +277,7 @@ const Sidebar = ({ showSourceLink }: { showSourceLink: boolean }) => {
   const { t } = useTranslation();
   const { openPlayerWindow, openPlayerPunishment } = usePlayerWindow();
   const [location, navigate] = useLocation();
-  const { userPermissions, hasPermission, isPermissionsLoading, canLoadSettingsData } = usePermissions();
+  const { userPermissions, canLoadSettingsData } = usePermissions();
   const [recentSearches, rememberPlayer] = useRecentPlayerSearches();
   const lookup = useLookupPanel();
 
@@ -304,14 +298,7 @@ const Sidebar = ({ showSourceLink }: { showSourceLink: boolean }) => {
     lookup.close();
   };
 
-  const navItems: NavItem[] = [
-    { name: t("nav.home"), path: "/panel", icon: <Home className="h-5 w-5" /> },
-    { name: t("nav.lookup"), path: LOOKUP_PATH, icon: <Search className="h-5 w-5" /> },
-    { name: t("nav.tickets"), path: "/panel/tickets", icon: <Ticket className="h-5 w-5" /> },
-    { name: t("nav.audit"), path: "/panel/audit", icon: <FileText className="h-5 w-5" />, permission: PERMISSIONS.ADMIN_AUDIT_VIEW },
-    { name: t("nav.settings"), path: SETTINGS_ROOT_PATH, icon: <Settings className="h-5 w-5" /> },
-  ];
-  const visibleNavItems = navItems.filter((item) => item.permission === undefined || (!isPermissionsLoading && hasPermission(item.permission)));
+  const visibleNavItems = usePanelNavItems();
   const sidebarHeight = Math.max(MIN_SIDEBAR_HEIGHT_PX, visibleNavItems.length * NAV_ITEM_HEIGHT_PX + NAV_PADDING_PX);
 
   const navigateTo = (path: string) => {
@@ -337,31 +324,31 @@ const Sidebar = ({ showSourceLink }: { showSourceLink: boolean }) => {
             <nav className="w-16 p-2 py-4">
               <ul className="space-y-4">
                 {visibleNavItems.map((item) => {
-                  const isLookup = item.path === LOOKUP_PATH;
+                  const isLookup = item.id === "lookup";
                   const isActive = isNavPathActive(item.path, location) || (isLookup && lookup.isOpen);
                   return (
-                    <li key={item.path}>
+                    <li key={item.id}>
                       <Tooltip>
                         <TooltipTrigger asChild>
                           <Button
                             ref={isLookup ? lookup.triggerRef : undefined}
                             variant={isActive ? "secondary" : "ghost"}
                             size="icon"
-                            aria-label={item.name}
+                            aria-label={item.label}
                             aria-expanded={isLookup ? lookup.isOpen : undefined}
                             aria-controls={isLookup && lookup.isOpen ? lookup.panelId : undefined}
                             className={cn("h-10 w-full", isActive && "bg-sidebar-primary/10 text-sidebar-primary hover:bg-sidebar-primary/20")}
                             onClick={isLookup ? lookup.toggle : () => { navigateTo(item.path); }}
                             onKeyDown={isLookup ? lookup.closeOnEscape : undefined}
                             onMouseEnter={isLookup ? lookup.preview : () => {
-                              prefetchRouteData(item.path, dashboardFeedAccess(userPermissions), canLoadSettingsData("punishmentTypes"));
+                              prefetchRouteData(item.id, dashboardFeedAccess(userPermissions), canLoadSettingsData("punishmentTypes"));
                             }}
                             onMouseLeave={isLookup ? lookup.leave : undefined}
                           >
                             {item.icon}
                           </Button>
                         </TooltipTrigger>
-                        <TooltipContent side="right">{item.name}</TooltipContent>
+                        <TooltipContent side="right">{item.label}</TooltipContent>
                       </Tooltip>
                     </li>
                   );

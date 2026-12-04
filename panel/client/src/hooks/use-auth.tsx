@@ -1,6 +1,6 @@
 import { createContext, type ReactNode, use, useCallback, useEffect, useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { z } from "zod";
+import { z } from "@/lib/zod";
 import { PanelAuthResponseSchema, type PanelAuthResponse } from "@proto/modl/v1/auth_pb.ts";
 import { useLocation } from "wouter";
 import { useToast } from "@/hooks/use-toast";
@@ -210,7 +210,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (!startRes.ok) {
         toast({
           title: i18n.t('toast.loginError'),
-          description: i18n.t('toast.passkeyStartFailed'),
+          description: await authFailureDescription(startRes, 'toast.passkeyStartFailed'),
           variant: 'destructive',
         });
         return false;

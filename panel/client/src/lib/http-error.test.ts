@@ -7,6 +7,7 @@ import {
   apiErrorBodyMessage,
   apiErrorCode,
   describeError,
+  isFeedbackShown,
   isRetryableHttpError,
   parseRetryAfterSeconds,
   serverErrorMessage,
@@ -86,4 +87,15 @@ await test('an error is described by its server message, its own message, or the
   assert.equal(describeError(new Error('Upload too large'), 'Could not delete'), 'Upload too large');
   assert.equal(describeError(new Error(''), 'Could not delete'), 'Could not delete');
   assert.equal(describeError('offline', 'Could not delete'), 'Could not delete');
+});
+
+await test('feedback already shown for a request is found on the error or on any error it caused', () => {
+  const shown = new ApiHttpError(429, 'Too Many Requests', '{"code":"RATE_LIMITED"}', 6, true);
+  assert.equal(isFeedbackShown(shown), true);
+  assert.equal(isFeedbackShown(new Error('Upload failed', { cause: shown })), true);
+  assert.equal(isFeedbackShown(new Error('Upload failed', { cause: new Error('wrapped', { cause: shown }) })), true);
+  assert.equal(isFeedbackShown(new ApiHttpError(429, 'Too Many Requests', '{"code":"SETUP_CODE_COOLDOWN"}', 6)), false);
+  assert.equal(isFeedbackShown(new ApiHttpError(500, 'Internal Server Error', '')), false);
+  assert.equal(isFeedbackShown(new Error('Upload failed')), false);
+  assert.equal(isFeedbackShown('offline'), false);
 });

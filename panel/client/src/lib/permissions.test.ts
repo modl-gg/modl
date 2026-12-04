@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { PERMISSIONS, canAttachTicketsAtCreation, canViewPlayers, dashboardFeedAccess, ticketNoteAccess } from './permissions.ts';
+import { PERMISSIONS, canAttachTicketsAtCreation, canViewPlayers, dashboardFeedAccess, playerProfileAccess, ticketNoteAccess } from './permissions.ts';
 
 await test('view, modify or any apply permission views players', () => {
   for (const granted of ['punishment.view', 'punishment.modify', 'punishment.apply.7']) {
@@ -22,10 +22,27 @@ await test('other permissions do not view players', () => {
 
 await test('each dashboard feed needs the dashboard permission plus the permission for its content', () => {
   const dashboard = PERMISSIONS.ADMIN_AUDIT_VIEW_DASHBOARD;
-  assert.deepEqual(dashboardFeedAccess([dashboard]), { tickets: false, punishments: false });
-  assert.deepEqual(dashboardFeedAccess([dashboard, PERMISSIONS.TICKET_VIEW_ALL]), { tickets: true, punishments: false });
-  assert.deepEqual(dashboardFeedAccess([dashboard, 'punishment.apply.3']), { tickets: false, punishments: true });
-  assert.deepEqual(dashboardFeedAccess([PERMISSIONS.TICKET_VIEW_ALL, PERMISSIONS.PUNISHMENT_VIEW]), { tickets: false, punishments: false });
+  assert.deepEqual(dashboardFeedAccess([dashboard]), { assignedTicketUpdates: false, tickets: false, punishments: false });
+  assert.deepEqual(dashboardFeedAccess([dashboard, PERMISSIONS.TICKET_VIEW_ALL]), { assignedTicketUpdates: true, tickets: true, punishments: false });
+  assert.deepEqual(dashboardFeedAccess([dashboard, 'punishment.apply.3']), { assignedTicketUpdates: false, tickets: false, punishments: true });
+  assert.deepEqual(dashboardFeedAccess([PERMISSIONS.TICKET_VIEW_ALL, PERMISSIONS.PUNISHMENT_VIEW]), { assignedTicketUpdates: true, tickets: false, punishments: false });
+});
+
+await test('the assigned ticket updates card needs only the ticket view permission', () => {
+  assert.equal(dashboardFeedAccess([]).assignedTicketUpdates, false);
+  assert.equal(dashboardFeedAccess([PERMISSIONS.TICKET_REPLY_ALL, PERMISSIONS.TICKET_CLOSE_ALL]).assignedTicketUpdates, false);
+  assert.equal(dashboardFeedAccess([PERMISSIONS.TICKET_VIEW_ALL]).assignedTicketUpdates, true);
+});
+
+await test('the player tickets feed needs the ticket view permission', () => {
+  assert.equal(playerProfileAccess([PERMISSIONS.PUNISHMENT_VIEW, PERMISSIONS.PUNISHMENT_MODIFY], true).tickets, false);
+  assert.equal(playerProfileAccess([PERMISSIONS.TICKET_REPLY_ALL, PERMISSIONS.TICKET_CLOSE_ALL], true).tickets, false);
+  assert.equal(playerProfileAccess([PERMISSIONS.PUNISHMENT_VIEW, PERMISSIONS.TICKET_VIEW_ALL], false).tickets, true);
+});
+
+await test('the punish tab needs a punishment type the staff member can apply', () => {
+  assert.equal(playerProfileAccess([PERMISSIONS.PUNISHMENT_VIEW], false).punish, false);
+  assert.equal(playerProfileAccess([PERMISSIONS.PUNISHMENT_VIEW], true).punish, true);
 });
 
 await test('ticket notes need their own permissions, not the ticket view and reply permissions', () => {

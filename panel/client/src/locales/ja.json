@@ -336,10 +336,99 @@
         "admin": "管理",
         "staff": "スタッフ"
       },
-      "saveRoleFailed": "役割を保存できませんでした。",
+      "permissionName": {
+        "adminSettingsView": "設定の閲覧",
+        "adminSettingsViewPunishments": "処罰設定の閲覧",
+        "adminSettingsViewContent": "コンテンツの閲覧",
+        "adminSettingsViewStorage": "ストレージの閲覧",
+        "adminSettingsModify": "設定の変更",
+        "adminSettingsModifyPunishments": "処罰設定の変更",
+        "adminSettingsModifyContent": "コンテンツの変更",
+        "adminSettingsModifyStorage": "ストレージの変更",
+        "adminStaffManage": "スタッフの管理",
+        "adminStaffManageMembers": "メンバーの管理",
+        "adminStaffManageRoles": "役割の管理",
+        "adminAuditView": "監査の閲覧",
+        "adminAuditViewDashboard": "ダッシュボードの閲覧",
+        "adminAuditViewAnalytics": "分析の閲覧",
+        "adminAuditViewLogs": "ログの閲覧",
+        "punishmentView": "処罰の閲覧",
+        "punishmentModify": "処罰の変更",
+        "punishmentModifyPardon": "処罰の取り消し",
+        "punishmentModifyDuration": "期間の変更",
+        "punishmentModifyNote": "メモの追加",
+        "punishmentModifyEvidence": "証拠の管理",
+        "punishmentModifyOptions": "オプションの切り替え",
+        "punishmentModifyTickets": "関連チケットの管理",
+        "playerNote": "プレイヤーメモの追加",
+        "playerWarn": "プレイヤーへの警告",
+        "replayShare": "リプレイの共有",
+        "appealModify": "異議申し立ての変更",
+        "staffChatToggle": "チャットの切り替え",
+        "staffChatClear": "チャットの消去",
+        "staffChatSlow": "チャットの低速化",
+        "staffModactions": "モデレーション操作",
+        "staffIntercept": "チャットの傍受",
+        "staffChatlogs": "チャットログ",
+        "staffCommandlogs": "コマンドログ",
+        "ticketViewAll": "すべてのチケットの閲覧",
+        "ticketViewAllNotes": "スタッフメモの閲覧",
+        "ticketReplyAll": "すべてのチケットへの返信",
+        "ticketReplyAllNotes": "スタッフメモの追加",
+        "ticketCloseAll": "すべてのチケットのクローズと再オープン",
+        "ticketManage": "チケットの管理",
+        "ticketManageTags": "タグの管理",
+        "ticketManageHide": "チケットの非表示"
+      },
+      "permissionDescription": {
+        "adminSettingsView": "すべてのシステム設定を閲覧します (すべてのサブ権限を含む)",
+        "adminSettingsViewPunishments": "処罰タイプの設定を閲覧します",
+        "adminSettingsViewContent": "ホームページのカード、ナレッジベース、メディアを閲覧します",
+        "adminSettingsViewStorage": "ストレージの設定を閲覧します",
+        "adminSettingsModify": "システム設定を完全に管理します (すべてのサブ権限を含む)",
+        "adminSettingsModifyPunishments": "処罰タイプを作成、編集、削除します",
+        "adminSettingsModifyContent": "ホームページのカード、ナレッジベース、メディアを編集します",
+        "adminSettingsModifyStorage": "ストレージのバックエンドと上限を設定します",
+        "adminStaffManage": "スタッフを完全に管理します (すべてのサブ権限を含む)",
+        "adminStaffManageMembers": "スタッフの招待、削除、再割り当てを行います",
+        "adminStaffManageRoles": "役割と権限を作成、編集、削除します",
+        "adminAuditView": "監査への完全なアクセス (すべてのサブ権限を含む)",
+        "adminAuditViewDashboard": "ダッシュボードの統計を閲覧します",
+        "adminAuditViewAnalytics": "プレイヤーとチケットの分析を閲覧します",
+        "adminAuditViewLogs": "スタッフ操作の監査記録を閲覧します",
+        "punishmentView": "プレイヤーのプロフィール、処罰、関連アカウントを閲覧します",
+        "punishmentModify": "既存の処罰を完全に管理します (すべてのサブ権限を含む)",
+        "punishmentModifyPardon": "処罰を取り消し、関連するポイントを消去します",
+        "punishmentModifyDuration": "処罰の期間を変更します",
+        "punishmentModifyNote": "処罰にスタッフメモを追加します",
+        "punishmentModifyEvidence": "処罰の証拠を追加して閲覧します",
+        "punishmentModifyOptions": "サブアカウントのブロックと統計リセットのオプションを切り替えます",
+        "punishmentModifyTickets": "処罰にチケットを関連付け、関連付けを解除します",
+        "playerNote": "プレイヤーのプロフィールにスタッフメモを追加します",
+        "playerWarn": "/warn でプレイヤーに警告します",
+        "replayShare": "リプレイの公開リンクを作成、取り消しします",
+        "appealModify": "異議申し立てに返信し、更新します",
+        "staffChatToggle": "サーバーチャットのオンとオフを切り替えます",
+        "staffChatClear": "サーバーチャットを消去します",
+        "staffChatSlow": "サーバーチャットに低速モードを設定します",
+        "staffModactions": "スタッフモード、透明化、フリーズ、プレイヤーの追跡",
+        "staffIntercept": "ネットワーク全体のチャットを傍受して閲覧します",
+        "staffChatlogs": "プレイヤーのチャット履歴を閲覧します",
+        "staffCommandlogs": "プレイヤーのコマンド履歴を閲覧します",
+        "ticketViewAll": "内部スタッフメモを除くすべてのチケットを閲覧します",
+        "ticketViewAllNotes": "チケットの内部スタッフメモを閲覧します (個別に付与)",
+        "ticketReplyAll": "内部スタッフメモを追加せずに、すべての種類のチケットに返信します",
+        "ticketReplyAllNotes": "チケットに内部スタッフメモを追加します (個別に付与)",
+        "ticketCloseAll": "すべての種類のチケットをクローズ、再オープンします (すべてのサブ権限を含む)",
+        "ticketManage": "高度なチケット管理 (すべてのサブ権限を含む)",
+        "ticketManageTags": "チケットのタグを追加、削除します",
+        "ticketManageHide": "チケットを公開表示から隠します"
+      },
+      "saveRoleFailed":"役割を保存できませんでした。",
       "deleteRoleFailed": "役割を削除できませんでした。",
       "deleteRoleTitle": "役割を削除",
-      "deleteRoleConfirm": "本当に '{{name}}' を削除しますか？この役割を持つスタッフメンバーは再割り当てする必要があります。",
+      "deleteRoleConfirm": "本当に '{{name}}' を削除しますか？",
+      "deleteRoleInUse": "この役割を持つスタッフメンバーがまだいます。先に別の役割を割り当ててください。",
       "deleteRole": "役割を削除",
       "categorySummary": "{{category}} {{granted}}/{{total}}",
       "usersCount_one": "{{count}} ユーザー",
@@ -1010,6 +1099,54 @@
         "ok": "OK",
         "warning": "警告",
         "problem": "問題"
+      },
+      "section": {
+        "instance": "インスタンス",
+        "network": "ネットワーク",
+        "database": "データベース",
+        "storage": "ストレージ",
+        "backups": "バックアップ",
+        "email": "メール",
+        "updates": "アップデート"
+      },
+      "item": {
+        "instance": {
+          "version": "バージョン",
+          "deployment": "実行形態",
+          "java": "Java",
+          "os": "オペレーティングシステム",
+          "uptime": "稼働時間",
+          "setup": "セットアップ"
+        },
+        "network": {
+          "panelUrl": "パネル URL",
+          "port": "待ち受けアドレス",
+          "proxyHeaders": "プロキシヘッダーを信頼",
+          "reachability": "パネル URL で到達可能",
+          "tunnel": "Cloudflare Tunnel"
+        },
+        "database": {
+          "type": "種類"
+        },
+        "storage": {
+          "backend": "アップロードの保存先",
+          "used": "アップロード",
+          "transfer": "ファイルのコピー",
+          "diskFree": "ディスクの空き容量"
+        },
+        "backups": {
+          "latest": "最新の夜間バックアップ",
+          "count": "保持している夜間バックアップ",
+          "schedule": "スケジュール"
+        },
+        "email": {
+          "delivery": "配信"
+        },
+        "updates": {
+          "checks": "アップデートの確認",
+          "available": "利用可能なアップデート",
+          "lastFailure": "最後に失敗したアップデート"
+        }
       }
     },
     "storage": {
@@ -1336,7 +1473,8 @@
     },
     "addLabelFailed": "ラベルを追加できませんでした。",
     "removeLabelFailed": "ラベルを削除できませんでした。",
-    "bulkAssigned": "{{ticketCount}} 件のチケットを {{staffCount}} 人のスタッフに割り当てました。",
+    "bulkAssigned_one": "{{count}} 件のチケットを割り当てました。",
+    "bulkAssigned_other": "{{count}} 件のチケットを割り当てました。",
     "bulkAssignFailed": "選択したチケットを割り当てられませんでした。",
     "bulkLabelsFailed": "選択したチケットにラベルを追加できませんでした。",
     "bulkMarkFailed": "選択したチケットのステータスを「{{status}}」に設定できませんでした。",
@@ -1347,7 +1485,10 @@
     "clearFilters": "フィルターをクリア",
     "filterPlaceholder": "選択...",
     "sort": "並べ替え",
-    "removeLabel": "{{label}} を外す"
+    "removeLabel": "{{label}} を外す",
+    "selectTicket": "{{ticket}} を選択",
+    "previousPage": "前のページ",
+    "nextPage": "次のページ"
   },
   "ticket": {
     "backToTickets": "チケット一覧に戻る",
@@ -1458,6 +1599,8 @@
     "notFoundDesc": "ID \"{{id}}\" のチケットが見つかりませんでした。",
     "pendingFile": "(保留中)",
     "punishment": {
+      "attachmentsNeedReply": "添付ファイルを送信するには返信テキストを入力してください。",
+      "attachmentsNotUploaded": "添付ファイルをアップロードできなかったため、何も適用されませんでした。",
       "description": "この返信の一部として処罰を適用します",
       "noPlayerUuid": "このチケットのプレイヤーUUIDが見つかりません。ユーザー名のみ利用できます: {{player}}",
       "reportedPlayer": "通報されたプレイヤー",
@@ -1625,7 +1768,8 @@
       "affected_other": "{{count}} 件の処罰に適用されました。",
       "failed": "操作に失敗しました",
       "unstartedCount_one": "未開始 {{count}} 件",
-      "unstartedCount_other": "未開始 {{count}} 件"
+      "unstartedCount_other": "未開始 {{count}} 件",
+      "operation": "操作"
     },
     "issuerConsole": "コンソール",
     "vpnAddresses": "VPN またはプロキシのアドレス",
@@ -2170,13 +2314,13 @@
       "useRecovery": "リカバリーコードを使用",
       "useAuthenticator": "認証アプリを使用",
       "usePasskey": "パスキーを使用",
-      "passkeyUnavailable": "このサインインにはパスキーが必要で、パスキーにはHTTPSが必要です。HTTPSでパネルを開いてください。",
+      "passkeyUnavailable": "このサインインにはパスキーが必要ですが、パスキーはパネルURLのドメイン名でHTTPS経由でのみ使用できます。そのアドレスでパネルを開いてください。",
       "submit": "続行",
       "invalid": "コードが正しくないか、すでに使用されています。端末の時刻が正しいか確認してください。",
       "expired": "このサインインは期限切れです。最初からやり直してください。",
       "enrollTitle": "二要素認証が必要です",
       "enrollDesc": "続行するには認証アプリまたはパスキーを追加してください。",
-      "passkeyNeedsHttps": "パスキーにはHTTPSが必要です。このアドレスでは認証アプリを使用してください。",
+      "passkeyNeedsPanelDomain": "パスキーはパネルURLのドメイン名でHTTPS経由でのみ使用できます。このアドレスでは認証アプリを使用してください。",
       "verifyTitle": "続行するには再度サインインしてください",
       "verifyDesc": "オーナーが二要素認証を必須にしました。第二要素でサインインしてください。",
       "signOut": "サインアウト"
@@ -2424,8 +2568,7 @@
       "gameplay": "ゲームプレイ",
       "social": "ソーシャル",
       "administrative": "管理アクション"
-    },
-    "noTypesInCategory": "処罰タイプが設定されていません。"
+    }
   },
   "evidence": {
     "uploadUnavailable": "アップロード不可",
@@ -2436,7 +2579,7 @@
     "player": "プレイヤー",
     "uploadedBy": "アップロード者",
     "dragAndDrop": "ファイルをここにドラッグ＆ドロップするか、クリックして選択してください",
-    "fileTypes": "画像、動画、およびその他のファイル形式（最大1GB）をサポート",
+    "maxFileSize": "ファイルごとに最大 {{limit}}",
     "uploaded": "アップロード完了",
     "savingEvidence": "証拠を保存中...",
     "saveEvidence": "{{count}} 個の証拠ファイルを保存",
@@ -2450,7 +2593,7 @@
     "confirmFailed": "アップロードを確認できませんでした",
     "submitFailed": "証拠を送信できませんでした",
     "uploadFailed": "アップロードに失敗しました",
-    "filesTooLarge": "1GBの上限を超えるファイルがあります: {{names}}"
+    "filesTooLarge": "{{limit}} の上限を超えるファイルがあります: {{names}}"
   },
   "upload": {
     "downloadFile": "ファイルをダウンロード",
@@ -2575,8 +2718,6 @@
     "repliesLocked": "返信ロック",
     "repliesLockedDesc": "この不服申し立てはスタッフによってロックされており、これ以上の返信は送信できません。",
     "appealConversation": "不服申し立ての対話",
-    "appealNotAvailable": "不服申し立て利用不可",
-    "appealNotAvailableDesc": "この処罰タイプは不服申し立てができません。これがエラーだと思われる場合は、サポートにお問い合わせください。",
     "submitAppeal": "不服申し立てを送信",
     "emailPlaceholder": "通知用のメールアドレス",
     "emailDesc": "不服申し立てが処理された際にお知らせします",
@@ -2707,7 +2848,6 @@
     "openInNewTab": "新しいタブで開く",
     "enterContent": "内容を入力...",
     "editorLabel": "Markdown コンテンツエディター",
-    "supportedNotice": "Markdown に対応しています。",
     "helpExample": "**太字のテキスト**と*斜体のテキスト*\n\n`インラインコード`とコードブロック:\n```\nconsole.log(\"Hello World\");\n```\n\n> これは引用です\n> 複数行にまたがることができます\n\n- 箇条書きリスト\n- に対応しています\n- 複数の項目を使用できます\n\n1. 番号付きリスト\n2. にも対応しています\n3. 番号は自動で振られます\n\n[リンク](https://example.com)も使えます。\n\n---\n\n水平線でコンテンツを区切ります。",
     "formattingHelp": "フォーマットのヘルプ"
   },

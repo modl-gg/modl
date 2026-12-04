@@ -21,3 +21,7 @@ await test('machine codes choose the message, never the message text', () => {
   assert.equal(authFailureOf(null), null);
   assert.equal(authFailureKey('SOMETHING_ELSE', 'toast.error'), 'toast.error');
 });
+
+await test('a passkey ceremony refused for the Panel URL explains where passkeys work', () => {
+  assert.equal(authFailureKey('PASSKEY_ADDRESS_UNSUPPORTED', 'toast.passkeyStartFailed'), 'pages.secondFactor.passkeyNeedsPanelDomain');
+});

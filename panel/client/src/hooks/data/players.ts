@@ -1,7 +1,7 @@
 import { useCallback, useEffect } from 'react';
 import { noop, queryOptions, useQuery, useMutation } from '@tanstack/react-query';
 import { create, type JsonObject } from '@bufbuild/protobuf';
-import { z } from 'zod';
+import { z } from '@/lib/zod';
 import { queryClient } from '../../lib/queryClient';
 import { useDebouncedValue } from '../use-debounced-value';
 import { protoFetch, protoFetchOrNull, protoSend } from '@/lib/proto-fetch';

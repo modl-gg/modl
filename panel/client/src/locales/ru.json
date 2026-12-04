@@ -338,10 +338,99 @@
         "admin": "Админ",
         "staff": "Персонал"
       },
-      "saveRoleFailed": "Не удалось сохранить роль.",
+      "permissionName": {
+        "adminSettingsView": "Просмотр настроек",
+        "adminSettingsViewPunishments": "Просмотр настроек наказаний",
+        "adminSettingsViewContent": "Просмотр контента",
+        "adminSettingsViewStorage": "Просмотр хранилища",
+        "adminSettingsModify": "Изменение настроек",
+        "adminSettingsModifyPunishments": "Изменение настроек наказаний",
+        "adminSettingsModifyContent": "Изменение контента",
+        "adminSettingsModifyStorage": "Изменение хранилища",
+        "adminStaffManage": "Управление персоналом",
+        "adminStaffManageMembers": "Управление участниками",
+        "adminStaffManageRoles": "Управление ролями",
+        "adminAuditView": "Просмотр аудита",
+        "adminAuditViewDashboard": "Просмотр панели мониторинга",
+        "adminAuditViewAnalytics": "Просмотр аналитики",
+        "adminAuditViewLogs": "Просмотр журналов",
+        "punishmentView": "Просмотр наказаний",
+        "punishmentModify": "Изменение наказаний",
+        "punishmentModifyPardon": "Снятие наказаний",
+        "punishmentModifyDuration": "Изменение срока",
+        "punishmentModifyNote": "Добавление заметок",
+        "punishmentModifyEvidence": "Управление доказательствами",
+        "punishmentModifyOptions": "Переключение параметров",
+        "punishmentModifyTickets": "Управление связанными тикетами",
+        "playerNote": "Добавление заметок об игроках",
+        "playerWarn": "Предупреждение игроков",
+        "replayShare": "Публикация повторов",
+        "appealModify": "Изменение апелляций",
+        "staffChatToggle": "Включение и отключение чата",
+        "staffChatClear": "Очистка чата",
+        "staffChatSlow": "Замедление чата",
+        "staffModactions": "Действия модерации",
+        "staffIntercept": "Перехват чата",
+        "staffChatlogs": "Журналы чата",
+        "staffCommandlogs": "Журналы команд",
+        "ticketViewAll": "Просмотр всех тикетов",
+        "ticketViewAllNotes": "Просмотр заметок персонала",
+        "ticketReplyAll": "Ответ на все тикеты",
+        "ticketReplyAllNotes": "Добавление заметок персонала",
+        "ticketCloseAll": "Закрытие и повторное открытие всех тикетов",
+        "ticketManage": "Управление тикетами",
+        "ticketManageTags": "Управление тегами",
+        "ticketManageHide": "Скрытие тикетов"
+      },
+      "permissionDescription": {
+        "adminSettingsView": "Просмотр всех системных настроек (включает все вложенные права)",
+        "adminSettingsViewPunishments": "Просмотр настроек типов наказаний",
+        "adminSettingsViewContent": "Просмотр карточек главной страницы, базы знаний и медиафайлов",
+        "adminSettingsViewStorage": "Просмотр настроек хранилища",
+        "adminSettingsModify": "Полный контроль над системными настройками (включает все вложенные права)",
+        "adminSettingsModifyPunishments": "Создание, изменение и удаление типов наказаний",
+        "adminSettingsModifyContent": "Изменение карточек главной страницы, базы знаний и медиафайлов",
+        "adminSettingsModifyStorage": "Настройка хранилищ и ограничений",
+        "adminStaffManage": "Полное управление персоналом (включает все вложенные права)",
+        "adminStaffManageMembers": "Приглашение, удаление и переназначение персонала",
+        "adminStaffManageRoles": "Создание, изменение и удаление ролей и прав",
+        "adminAuditView": "Полный доступ к аудиту (включает все вложенные права)",
+        "adminAuditViewDashboard": "Просмотр статистики панели мониторинга",
+        "adminAuditViewAnalytics": "Просмотр аналитики по игрокам и тикетам",
+        "adminAuditViewLogs": "Просмотр журнала аудита действий персонала",
+        "punishmentView": "Просмотр профилей игроков, наказаний и связанных аккаунтов",
+        "punishmentModify": "Полный контроль над существующими наказаниями (включает все вложенные права)",
+        "punishmentModifyPardon": "Снятие наказаний и сброс связанных очков",
+        "punishmentModifyDuration": "Изменение срока наказаний",
+        "punishmentModifyNote": "Добавление заметок персонала к наказаниям",
+        "punishmentModifyEvidence": "Добавление и просмотр доказательств к наказаниям",
+        "punishmentModifyOptions": "Переключение блокировки твинков и сброса статистики",
+        "punishmentModifyTickets": "Привязка и отвязка тикетов от наказаний",
+        "playerNote": "Добавление заметок персонала в профили игроков",
+        "playerWarn": "Предупреждение игроков командой /warn",
+        "replayShare": "Создание и отзыв публичных ссылок на повторы",
+        "appealModify": "Ответ на апелляции и их обновление",
+        "staffChatToggle": "Включение и отключение чата сервера",
+        "staffChatClear": "Очистка чата сервера",
+        "staffChatSlow": "Включение медленного режима в чате сервера",
+        "staffModactions": "Режим персонала, невидимость, заморозка и слежка за игроками",
+        "staffIntercept": "Перехват и просмотр всего чата сети",
+        "staffChatlogs": "Просмотр истории чата игроков",
+        "staffCommandlogs": "Просмотр истории команд игроков",
+        "ticketViewAll": "Просмотр всех тикетов без внутренних заметок персонала",
+        "ticketViewAllNotes": "Просмотр внутренних заметок персонала в тикетах (выдаётся отдельно)",
+        "ticketReplyAll": "Ответ на все типы тикетов без добавления внутренних заметок персонала",
+        "ticketReplyAllNotes": "Добавление внутренних заметок персонала в тикеты (выдаётся отдельно)",
+        "ticketCloseAll": "Закрытие и повторное открытие всех типов тикетов (включает все вложенные права)",
+        "ticketManage": "Расширенное управление тикетами (включает все вложенные права)",
+        "ticketManageTags": "Добавление и удаление тегов тикетов",
+        "ticketManageHide": "Скрытие тикетов из публичного просмотра"
+      },
+      "saveRoleFailed":"Не удалось сохранить роль.",
       "deleteRoleFailed": "Не удалось удалить роль.",
       "deleteRoleTitle": "Удалить роль",
-      "deleteRoleConfirm": "Вы уверены, что хотите удалить '{{name}}'? Сотрудникам с этой ролью потребуется переназначить новую роль.",
+      "deleteRoleConfirm": "Вы уверены, что хотите удалить '{{name}}'?",
+      "deleteRoleInUse": "У сотрудников ещё есть эта роль. Сначала назначьте им другую роль.",
       "deleteRole": "Удалить роль",
       "categorySummary": "{{category}} {{granted}}/{{total}}",
       "usersCount_one": "{{count}} пользователь",
@@ -1016,6 +1105,54 @@
         "ok": "OK",
         "warning": "Предупреждение",
         "problem": "Проблема"
+      },
+      "section": {
+        "instance": "Экземпляр",
+        "network": "Сеть",
+        "database": "База данных",
+        "storage": "Хранилище",
+        "backups": "Резервные копии",
+        "email": "Электронная почта",
+        "updates": "Обновления"
+      },
+      "item": {
+        "instance": {
+          "version": "Версия",
+          "deployment": "Запущен как",
+          "java": "Java",
+          "os": "Операционная система",
+          "uptime": "Время работы",
+          "setup": "Настройка"
+        },
+        "network": {
+          "panelUrl": "URL панели",
+          "port": "Прослушивает",
+          "proxyHeaders": "Доверяет заголовкам прокси",
+          "reachability": "Доступен по URL панели",
+          "tunnel": "Cloudflare Tunnel"
+        },
+        "database": {
+          "type": "Тип"
+        },
+        "storage": {
+          "backend": "Место хранения загрузок",
+          "used": "Загрузки",
+          "transfer": "Копирование файлов",
+          "diskFree": "Свободное место на диске"
+        },
+        "backups": {
+          "latest": "Последняя ночная копия",
+          "count": "Хранимые ночные копии",
+          "schedule": "Расписание"
+        },
+        "email": {
+          "delivery": "Доставка"
+        },
+        "updates": {
+          "checks": "Проверка обновлений",
+          "available": "Доступное обновление",
+          "lastFailure": "Последнее неудачное обновление"
+        }
       }
     },
     "storage": {
@@ -1342,7 +1479,10 @@
     },
     "addLabelFailed": "Не удалось добавить метку.",
     "removeLabelFailed": "Не удалось удалить метку.",
-    "bulkAssigned": "Назначено тикетов: {{ticketCount}}, сотрудников: {{staffCount}}.",
+    "bulkAssigned_one": "Назначен {{count}} тикет.",
+    "bulkAssigned_few": "Назначено {{count}} тикета.",
+    "bulkAssigned_many": "Назначено {{count}} тикетов.",
+    "bulkAssigned_other": "Назначено {{count}} тикета.",
     "bulkAssignFailed": "Не удалось назначить выбранные тикеты.",
     "bulkLabelsFailed": "Не удалось добавить метки к выбранным тикетам.",
     "bulkMarkFailed": "Не удалось изменить статус выбранных тикетов на «{{status}}».",
@@ -1357,7 +1497,10 @@
     "clearFilters": "Сбросить фильтры",
     "filterPlaceholder": "Выберите...",
     "sort": "Сортировка",
-    "removeLabel": "Убрать {{label}}"
+    "removeLabel": "Убрать {{label}}",
+    "selectTicket": "Выбрать {{ticket}}",
+    "previousPage": "Предыдущая страница",
+    "nextPage": "Следующая страница"
   },
   "ticket": {
     "backToTickets": "Назад к тикетам",
@@ -1470,6 +1613,8 @@
     "notFoundDesc": "Тикет с ID \"{{id}}\" не найден.",
     "pendingFile": "(Ожидает)",
     "punishment": {
+      "attachmentsNeedReply": "Добавьте текст ответа, чтобы отправить вложения.",
+      "attachmentsNotUploaded": "Не удалось загрузить вложения, поэтому ничего не было применено.",
       "description": "Примените наказание в рамках этого ответа",
       "noPlayerUuid": "Для этого тикета не найден UUID игрока. Доступен только ник: {{player}}",
       "reportedPlayer": "игрока из жалобы",
@@ -1651,7 +1796,8 @@
       "unstartedCount_one": "не начато: {{count}}",
       "unstartedCount_few": "не начато: {{count}}",
       "unstartedCount_many": "не начато: {{count}}",
-      "unstartedCount_other": "не начато: {{count}}"
+      "unstartedCount_other": "не начато: {{count}}",
+      "operation": "Действие"
     },
     "issuerConsole": "Консоль",
     "vpnAddresses": "Адреса VPN или прокси",
@@ -2288,13 +2434,13 @@
       "useRecovery": "Использовать код восстановления",
       "useAuthenticator": "Использовать приложение-аутентификатор",
       "usePasskey": "Использовать ключ доступа",
-      "passkeyUnavailable": "Для этого входа нужен ключ доступа, а ключам доступа нужен HTTPS. Откройте панель по HTTPS.",
+      "passkeyUnavailable": "Для этого входа нужен ключ доступа, а ключи доступа работают только по HTTPS на доменном имени URL панели. Откройте панель там.",
       "submit": "Продолжить",
       "invalid": "Код неверен или уже использован. Проверьте, правильно ли установлено время на устройстве.",
       "expired": "Время входа истекло. Начните заново.",
       "enrollTitle": "Требуется двухфакторная аутентификация",
       "enrollDesc": "Добавьте приложение-аутентификатор или ключ доступа, чтобы продолжить.",
-      "passkeyNeedsHttps": "Ключам доступа нужен HTTPS. На этом адресе используйте приложение-аутентификатор.",
+      "passkeyNeedsPanelDomain": "Ключи доступа работают только по HTTPS на доменном имени URL панели. На этом адресе используйте приложение-аутентификатор.",
       "verifyTitle": "Войдите снова, чтобы продолжить",
       "verifyDesc": "Владелец теперь требует двухфакторную аутентификацию. Войдите с помощью второго фактора.",
       "signOut": "Выйти"
@@ -2558,8 +2704,7 @@
       "gameplay": "Игровой процесс",
       "social": "Общение",
       "administrative": "Административные действия"
-    },
-    "noTypesInCategory": "Типы наказаний не настроены."
+    }
   },
   "evidence": {
     "uploadUnavailable": "Загрузка недоступна",
@@ -2570,7 +2715,7 @@
     "player": "Игрок",
     "uploadedBy": "Загрузил",
     "dragAndDrop": "Перетащите файлы сюда или нажмите для выбора",
-    "fileTypes": "Поддерживаются изображения, видео и другие типы файлов размером до 1 ГБ",
+    "maxFileSize": "До {{limit}} на файл",
     "uploaded": "Загружено",
     "savingEvidence": "Сохранение доказательств...",
     "saveEvidence": "Сохранить {{count}} файл(ов) доказательств",
@@ -2584,7 +2729,7 @@
     "confirmFailed": "Не удалось подтвердить загрузку",
     "submitFailed": "Не удалось отправить доказательства",
     "uploadFailed": "Ошибка загрузки",
-    "filesTooLarge": "Файл(ы) превышают лимит 1 ГБ: {{names}}"
+    "filesTooLarge": "Файл(ы) превышают лимит {{limit}}: {{names}}"
   },
   "upload": {
     "downloadFile": "Скачать файл",
@@ -2717,8 +2862,6 @@
     "repliesLocked": "Ответы заблокированы",
     "repliesLockedDesc": "Эта апелляция была заблокирована персоналом, новые ответы больше не принимаются.",
     "appealConversation": "Диалог по апелляции",
-    "appealNotAvailable": "Апелляция недоступна",
-    "appealNotAvailableDesc": "Этот тип наказания не подлежит обжалованию. Свяжитесь с поддержкой, если вы считаете, что это ошибка.",
     "submitAppeal": "Отправить апелляцию",
     "emailPlaceholder": "Ваша электронная почта для уведомлений",
     "emailDesc": "Мы уведомим вас, когда ваша апелляция будет обработана",
@@ -2851,7 +2994,6 @@
     "openInNewTab": "Открыть в новой вкладке",
     "enterContent": "Введите содержимое...",
     "editorLabel": "Редактор Markdown",
-    "supportedNotice": "Поддерживается Markdown.",
     "helpExample": "**Жирный текст** и *курсив*\n\n`встроенный код` и блоки кода:\n```\nconsole.log(\"Hello World\");\n```\n\n> Это цитата\n> Она может занимать несколько строк\n\n- Маркированные списки\n- поддерживаются\n- с несколькими пунктами\n\n1. Нумерованные списки\n2. тоже поддерживаются\n3. и нумеруются автоматически\n\n[Ссылки](https://example.com) тоже работают.\n\n---\n\nГоризонтальные линии разделяют содержимое.",
     "formattingHelp": "Справка по форматированию"
   },

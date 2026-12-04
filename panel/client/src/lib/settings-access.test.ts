@@ -100,14 +100,34 @@ await test('each page is changed with its own modify permission', () => {
   assert.ok(SETTINGS_PAGE_IDS.every((pageId) => canModifySettingsPage(pageId, SUPER_ADMIN)));
 });
 
+const route = (page: string | undefined, search = '', menuAtRoot = false) => ({ page, search, menuAtRoot });
+
 await test('pages resolve from the URL and fall back to the profile', () => {
-  assert.deepEqual(resolveSettingsPage(undefined, NO_SETTINGS), { kind: 'redirect', pageId: 'profile' });
-  assert.deepEqual(resolveSettingsPage('profile', NO_SETTINGS), { kind: 'page', pageId: 'profile' });
-  assert.deepEqual(resolveSettingsPage('webhooks', SETTINGS_ADMIN), { kind: 'page', pageId: 'webhooks' });
-  assert.deepEqual(resolveSettingsPage('email', SETTINGS_ADMIN), { kind: 'redirect', pageId: 'profile' });
-  assert.deepEqual(resolveSettingsPage('not-a-page', SUPER_ADMIN), { kind: 'redirect', pageId: 'profile' });
-  assert.deepEqual(resolveSettingsPage('toString', SUPER_ADMIN), { kind: 'redirect', pageId: 'profile' });
+  assert.deepEqual(resolveSettingsPage(route(undefined), NO_SETTINGS), { kind: 'redirect', pageId: 'profile' });
+  assert.deepEqual(resolveSettingsPage(route(undefined, '', true), NO_SETTINGS), { kind: 'menu' });
+  assert.deepEqual(resolveSettingsPage(route('profile'), NO_SETTINGS), { kind: 'page', pageId: 'profile' });
+  assert.deepEqual(resolveSettingsPage(route('webhooks'), SETTINGS_ADMIN), { kind: 'page', pageId: 'webhooks' });
+  assert.deepEqual(resolveSettingsPage(route('email'), SETTINGS_ADMIN), { kind: 'redirect', pageId: 'profile' });
+  assert.deepEqual(resolveSettingsPage(route('not-a-page'), SUPER_ADMIN), { kind: 'redirect', pageId: 'profile' });
+  assert.deepEqual(resolveSettingsPage(route('toString'), SUPER_ADMIN), { kind: 'redirect', pageId: 'profile' });
+  assert.deepEqual(resolveSettingsPage(route('profile', '?category=general&sub=email'), SUPER_ADMIN), { kind: 'page', pageId: 'profile' });
   assert.equal(isSettingsPageId('constructor'), false);
+});
+
+await test('old links redirect once, straight to a page the viewer can open', () => {
+  const cases: [string, SettingsAccess, boolean, string][] = [
+    ['?category=general&section=api-key', SUPER_ADMIN, false, 'minecraft-servers'],
+    ['?category=general&section=api-key', NO_SETTINGS, false, 'profile'],
+    ['?category=general&section=api-key', NO_SETTINGS, true, 'profile'],
+    ['?category=general&sub=database', SETTINGS_ADMIN, false, 'profile'],
+    ['?category=general&sub=webhooks', SETTINGS_ADMIN, false, 'webhooks'],
+    ['?category=general&sub=webhooks', SETTINGS_ADMIN, true, 'webhooks'],
+    ['?category=staff', SETTINGS_ADMIN, false, 'profile'],
+  ];
+  for (const [search, access, menuAtRoot, expected] of cases) {
+    assert.deepEqual(resolveSettingsPage(route(undefined, search, menuAtRoot), access), { kind: 'redirect', pageId: expected }, search);
+    assert.deepEqual(resolveSettingsPage(route(expected, '', menuAtRoot), access), { kind: 'page', pageId: expected }, search);
+  }
 });
 
 await test('every page has its own address', () => {

@@ -3,13 +3,17 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { PUBLIC_CUSTOM_CSS_MAX_BYTES, customCssFits } from './custom-css.ts';
 
-const SETTINGS_PROTO = new URL('../../../../proto/proto/modl/v1/settings.proto', import.meta.url);
-const CUSTOM_CSS_RULE = /message UpdatePublicCustomCssRequest \{[^}]*string css = \d+ \[\(buf\.validate\.field\)\.string\.max_bytes = (\d+)\]/;
+const CUSTOM_CSS_POLICY = new URL('../../../../backend/src/main/java/gg/modl/backend/theme/service/CustomCssPolicy.java', import.meta.url);
+const POLICY_LIMIT = /public static final int MAX_BYTES = ([\d\s*]+);/;
 
-await test('the custom CSS limit is 1 MiB, the limit of the save request', () => {
-  const rule = CUSTOM_CSS_RULE.exec(readFileSync(SETTINGS_PROTO, 'utf8'));
+function bytesOf(expression: string | undefined): number {
+  return (expression ?? '').split('*').map(Number).reduce((product, factor) => product * factor, 1);
+}
+
+await test('the custom CSS limit is 1 MiB, the limit the server enforces', () => {
+  const limit = POLICY_LIMIT.exec(readFileSync(CUSTOM_CSS_POLICY, 'utf8'));
   assert.equal(PUBLIC_CUSTOM_CSS_MAX_BYTES, 1024 * 1024);
-  assert.equal(Number(rule?.[1]), PUBLIC_CUSTOM_CSS_MAX_BYTES);
+  assert.equal(bytesOf(limit?.[1]), PUBLIC_CUSTOM_CSS_MAX_BYTES);
 });
 
 await test('a stylesheet fits up to the last byte of the limit, counted in UTF-8', () => {

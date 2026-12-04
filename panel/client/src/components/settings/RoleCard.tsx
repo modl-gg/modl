@@ -5,6 +5,7 @@ import { IconAction } from '@/components/ui/icon-action';
 import type { StaffPermission, StaffPermissionCategory, StaffRole } from '@/hooks/data/staff';
 import { useSortable } from '@/hooks/use-sortable';
 import type { RoleCatalog } from '@/lib/role-catalog';
+import { canDeleteRole } from '@/lib/role-delete';
 
 const ROLE_DRAG_TYPE = 'role';
 
@@ -61,7 +62,7 @@ export function RoleCard({ role, index, count, editable, catalog, isSettling, ca
       actions={editable && (
         <>
           <IconAction icon={Pencil} label={t('settings.roles.editRole')} onClick={() => { onEdit(role); }} />
-          <IconAction icon={Trash2} label={t('settings.roles.deleteRole')} destructive onClick={() => { onDelete(role); }} />
+          <IconAction icon={Trash2} label={t('settings.roles.deleteRole')} destructive disabled={!canDeleteRole(role)} onClick={() => { onDelete(role); }} />
         </>
       )}
     />

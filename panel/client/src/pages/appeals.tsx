@@ -2,10 +2,9 @@ import { useState } from 'react';
 import type { PublicMessageSender } from '@/lib/public-style-hooks';
 import { useTranslation } from 'react-i18next';
 import { useLocation } from 'wouter';
-import { z } from 'zod';
+import { z } from '@/lib/zod';
 import { useForm, useWatch, type Resolver } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import type { JsonObject } from '@bufbuild/protobuf';
 import { File, Image, Video, FileText } from 'lucide-react';
 import { formatDate } from '../utils/date-utils';
 import { getAvatarUrl } from '@/lib/avatars';
@@ -36,8 +35,10 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { StatusBanner } from "@/components/ui/status-banner";
+import MarkdownRenderer from '@/components/ui/markdown-renderer';
 import { useToast } from '@/hooks/use-toast';
 import { Badge } from '@/components/ui/badge';
+import { MessageHeader } from '@/components/tickets/MessageHeader';
 import { Chip, ChipAction, ChipButton, ChipRemoveButton } from '@/components/ui/chip';
 import {
   fetchPublicAppeal,
@@ -73,7 +74,9 @@ import {
 import { trimmedEmail } from '@/lib/form-schemas';
 import { byOrder } from '@/lib/form-definition';
 import { ApiHttpError, describeError, serverErrorMessage } from '@/lib/http-error';
+import { toastFailure } from '@/lib/failure-toast';
 import { isThreadFullError } from '@/lib/public-reply';
+import { ticketAttachmentInput, ticketAttachmentStructs, type UploadedTicketAttachment } from '@/lib/ticket-attachments';
 import { PublicReplyInput } from '@/components/public/PublicReplyInput';
 
 const BAN_ID_MIN_LENGTH = 6;
@@ -122,28 +125,6 @@ interface AppealInfo {
   messages: AppealMessage[];
 }
 
-interface ReplyAttachment {
-  id: string;
-  url: string;
-  key: string;
-  fileName: string;
-  fileType: string;
-  fileSize: number;
-  uploadedAt: string;
-}
-
-function replyAttachmentJson(attachment: ReplyAttachment): JsonObject {
-  return {
-    id: attachment.id,
-    url: attachment.url,
-    key: attachment.key,
-    fileName: attachment.fileName,
-    fileType: attachment.fileType,
-    fileSize: attachment.fileSize,
-    uploadedAt: attachment.uploadedAt,
-  };
-}
-
 function fileIcon(type: string) {
   if (type.startsWith('image/')) return <Image className="h-3 w-3" />;
   if (type.startsWith('video/')) return <Video className="h-3 w-3" />;
@@ -184,8 +165,8 @@ const MessageAvatar = ({ message, playerUuid }: { message: AppealMessage; player
 
   if (message.sender === 'staff') {
     return (
-      <div className="h-8 w-8 bg-green-100 dark:bg-green-900 rounded-md flex items-center justify-center shrink-0">
-        <span className="text-xs font-bold text-green-600 dark:text-green-300">{initials || 'S'}</span>
+      <div className="h-8 w-8 bg-success/10 rounded-md flex items-center justify-center shrink-0">
+        <span className="text-xs font-bold text-success">{initials || 'S'}</span>
       </div>
     );
   }
@@ -216,8 +197,8 @@ const MessageAvatar = ({ message, playerUuid }: { message: AppealMessage; player
   }
 
   return (
-    <div className="h-8 w-8 bg-blue-100 dark:bg-blue-900 rounded-md flex items-center justify-center shrink-0">
-      <span className="text-xs font-bold text-blue-600 dark:text-blue-300">{initials || 'P'}</span>
+    <div className="h-8 w-8 bg-primary/10 rounded-md flex items-center justify-center shrink-0">
+      <span className="text-xs font-bold text-primary">{initials || 'P'}</span>
     </div>
   );
 };
@@ -237,7 +218,7 @@ const AppealsPage = () => {
   const [verificationEmailHint, setVerificationEmailHint] = useState('');
   const [verificationCode, setVerificationCode] = useState('');
   const [verificationCodeSent, setVerificationCodeSent] = useState(false);
-  const [replyAttachments, setReplyAttachments] = useState<ReplyAttachment[]>([]);
+  const [replyAttachments, setReplyAttachments] = useState<UploadedTicketAttachment[]>([]);
   const [isSendingReply, setIsSendingReply] = useState(false);
   const [appealFormSettings, setAppealFormSettings] = useState<AppealFormSettings | undefined>(undefined);
 
@@ -336,10 +317,9 @@ const AppealsPage = () => {
     try {
       await loadAppealDetails(appealId, punishmentId);
     } catch (error) {
-      toast({
+      toastFailure(error, {
         title: t('appeals.error'),
         description: lookupFailureMessage(error),
-        variant: "destructive"
       });
     }
   };
@@ -464,10 +444,9 @@ const AppealsPage = () => {
           });
           return;
         }
-        toast({
+        toastFailure(error, {
           title: t('appeals.error'),
           description: t('appeals.submitFailed'),
-          variant: "destructive"
         });
       },
     });
@@ -485,10 +464,9 @@ const AppealsPage = () => {
         });
       },
       onError: (error) => {
-        toast({
+        toastFailure(error, {
           title: t('playerTicket.codeFailed'),
           description: describeError(error, t('playerTicket.tryAgain')),
-          variant: "destructive"
         });
       },
     });
@@ -509,10 +487,9 @@ const AppealsPage = () => {
         void refreshAppealDetails(id, banId);
       },
       onError: (error) => {
-        toast({
+        toastFailure(error, {
           title: t('playerTicket.verificationFailed'),
           description: describeError(error, t('playerTicket.invalidCode')),
-          variant: "destructive"
         });
       },
     });
@@ -522,7 +499,7 @@ const AppealsPage = () => {
     try {
       await postPublicAppealReply(appeal.id, {
         content,
-        attachments: replyAttachments.map(replyAttachmentJson),
+        attachments: ticketAttachmentStructs(replyAttachments.map(ticketAttachmentInput)),
       });
     } catch (replyError) {
       if (replyError instanceof ApiHttpError && replyError.status === 409) {
@@ -546,10 +523,9 @@ const AppealsPage = () => {
     setIsSendingReply(true);
     sendReply(appealInfo, newReply)
       .catch((error: unknown) => {
-        toast({
+        toastFailure(error, {
           title: t('appeals.error'),
           description: isThreadFullError(error) ? t('publicReply.threadFull') : describeError(error, t('appeals.replyFailed')),
-          variant: "destructive"
         });
       })
       .finally(() => setIsSendingReply(false));
@@ -812,7 +788,7 @@ const AppealsPage = () => {
                               <button
                                 type="button"
                                 onClick={() => handleRemoveFile(file)}
-                                className="text-destructive hover:text-destructive/80 text-sm"
+                                className="text-destructive-text hover:text-destructive-text/80 text-sm"
                               >
                                 {t('appeals.remove')}
                               </button>
@@ -910,7 +886,7 @@ const AppealsPage = () => {
                       </FormDescription>
                       <FormMessage />
                       {punishmentError && (
-                        <p className="text-sm font-medium text-destructive">{punishmentError}</p>
+                        <p className="text-sm font-medium text-destructive-text">{punishmentError}</p>
                       )}
                     </FormItem>
                   )}
@@ -1033,19 +1009,15 @@ const AppealsPage = () => {
                             <div className="flex items-start gap-3">
                               <MessageAvatar message={message} playerUuid={banInfo?.playerUuid ?? ''} />
                               <div className="flex-1 min-w-0">
-                                <div className="flex items-center gap-2 mb-1">
-                                  <span className="font-medium text-sm">{message.senderName}</span>
-                                  <span className="text-xs text-muted-foreground">
-                                    {formatDate(message.timestamp)}
-                                  </span>
+                                <MessageHeader sender={message.senderName} date={formatDate(message.timestamp)}>
                                   {message.sender === 'staff' && (
                                     <Badge variant="secondary">
                                       {t('playerTicket.staffBadge')}
                                     </Badge>
                                   )}
-                                </div>
+                                </MessageHeader>
                                 <div className="text-sm">
-                                  <div className="whitespace-pre-wrap wrap-break-word" style={{ whiteSpace: 'pre-wrap' }}>{message.content}</div>
+                                  <MarkdownRenderer content={message.content} disableClickablePlayers={true} />
 
                                   {message.attachments.length > 0 && (
                                     <div className="flex flex-wrap gap-2 mt-2">
@@ -1108,7 +1080,7 @@ const AppealsPage = () => {
                                 attachedCount={replyAttachments.length}
                                 onUploadComplete={(result, file) => {
                                   if (file) {
-                                    const newAttachment: ReplyAttachment = {
+                                    const newAttachment: UploadedTicketAttachment = {
                                       id: Date.now().toString(),
                                       url: result.url,
                                       key: result.key,
@@ -1144,15 +1116,7 @@ const AppealsPage = () => {
               </Card>
             )}
 
-            {showAppealForm && banInfo && (
-              <>
-                {!banInfo.appealable && (
-                  <StatusBanner variant="error" announce title={t('appeals.appealNotAvailable')}>
-                    {t('appeals.appealNotAvailableDesc')}
-                  </StatusBanner>
-                )}
-
-                {banInfo.appealable && (
+            {showAppealForm && (
                   <Card data-modl="form-card" className="shadow-card">
                     <CardHeader>
                       <CardTitle data-modl="form-title">{t('appeals.submitAppeal')}</CardTitle>
@@ -1232,8 +1196,6 @@ const AppealsPage = () => {
                       </Button>
                     </CardFooter>
                   </Card>
-                )}
-              </>
             )}
       </div>
     </div>

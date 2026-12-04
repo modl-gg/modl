@@ -15,10 +15,9 @@ import {
   type RetentionChoiceId,
   type RetentionOption,
 } from '@/hooks/data/hosted-import';
-import { apiErrorCode } from '@/lib/http-error';
 import { formatFileSize } from '@/utils/file-utils';
 import { ImportIssues, ImportTotals } from './ImportIssues';
-import { errorKey } from './import-labels';
+import { importFailureKey } from './import-failure';
 import { useImportDiscard } from './use-import-discard';
 
 const BLOCKED_KEYS: Readonly<Record<string, string>> = {
@@ -155,6 +154,7 @@ export function ImportReview({ state }: { state: ImportState }) {
   const view = preview.data;
   const diskShort = view.availableBytes < (view.retention.find((option) => option.choice === retention)?.requiredBytes ?? 0);
   const canStart = retention !== null && confirmed && !diskShort && !start.isPending;
+  const startFailureKey = importFailureKey(start.error);
 
   const begin = () => {
     if (retention === null) return;
@@ -201,7 +201,7 @@ export function ImportReview({ state }: { state: ImportState }) {
         <Label htmlFor="import-confirm">{t('pages.setup.import.review.confirm')}</Label>
       </div>
       <p className="text-xs text-muted-foreground">{t('pages.setup.import.trustWarning')}</p>
-      {start.error !== null && <Notice variant="error" announce>{t(errorKey(apiErrorCode(start.error)))}</Notice>}
+      {startFailureKey !== null && <Notice variant="error" announce>{t(startFailureKey)}</Notice>}
       <div className="flex flex-wrap gap-2">
         <Button type="button" disabled={!canStart} onClick={begin}>{t('pages.setup.import.review.start')}</Button>
         <Button type="button" variant="outline" disabled={discard.pending} onClick={() => { void discard.confirmDiscard(); }}>

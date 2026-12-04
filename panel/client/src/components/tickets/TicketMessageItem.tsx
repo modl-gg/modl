@@ -9,6 +9,7 @@ import type { TicketAttachment } from '@/hooks/data/tickets';
 import { openExternalUrl } from '@/lib/utils';
 import { formatDate } from '@/utils/date-utils';
 import { ActionBadge } from './ActionBadge';
+import { MessageHeader } from './MessageHeader';
 import { TicketFileIcon } from './TicketFileIcon';
 import { TicketMessageAvatar } from './TicketMessageAvatar';
 import { lastPathSegment, previewableTypeOfUrl, truncateFileName } from './file-names';
@@ -96,11 +97,7 @@ export function TicketMessageItem({ message, creatorUuid, staff }: TicketMessage
       <div className="flex items-start gap-3">
         <TicketMessageAvatar message={message} creatorUuid={creatorUuid} staff={staff} />
         <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2 mb-1">
-            <span className="font-medium text-sm">{senderName}</span>
-            {message.created > 0 && (
-              <span className="text-xs text-muted-foreground">{formatDate(new Date(message.created).toISOString())}</span>
-            )}
+          <MessageHeader sender={senderName} date={message.created > 0 ? formatDate(new Date(message.created).toISOString()) : null}>
             {isNamed && isStaffMessage(message) && (
               <Badge variant="secondary">{t('playerTicket.staffBadge')}</Badge>
             )}
@@ -108,7 +105,7 @@ export function TicketMessageItem({ message, creatorUuid, staff }: TicketMessage
               <Badge variant="outline">{t('playerTicket.systemBadge')}</Badge>
             )}
             {message.closedAs !== undefined && <ActionBadge action={message.closedAs} />}
-          </div>
+          </MessageHeader>
 
           <div className="text-sm">
             <MarkdownRenderer content={message.content} />

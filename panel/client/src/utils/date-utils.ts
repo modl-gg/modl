@@ -1,4 +1,5 @@
 import i18n from '@/lib/i18n';
+import { calendarDayDate } from '@/lib/calendar-day';
 import { relativeTimeTier } from './relative-time';
 
 export const PRETTY_DATE_FORMAT = 'MMM D, YYYY';
@@ -107,16 +108,15 @@ const formatDateParts = (date: Date, includeTime: boolean): string => {
   return `${datePart} ${hh}:${min}`;
 };
 
-const ISO_DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
-
 export const formatChartDateLabel = (label: string | number): string => {
   const text = String(label);
-  const match = ISO_DATE_PATTERN.exec(text);
-  if (!match) {
-    return text;
-  }
-  const date = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
-  return formatDateParts(date, false);
+  const date = calendarDayDate(text);
+  return date === null ? text : formatDateParts(date, false);
+};
+
+export const formatCalendarDay = (day: string): string => {
+  const date = calendarDayDate(day);
+  return date === null ? invalidDateText() : formatDateParts(date, false);
 };
 
 export const formatDate = (dateString: string): string => {

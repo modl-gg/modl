@@ -1,4 +1,4 @@
-import { useApplyPunishment } from '@/hooks/data/punishments';
+import { useApplyPunishment, type ReportReplyInput } from '@/hooks/data/punishments';
 import { usePermissions } from '@/hooks/use-permissions';
 import {
   buildPunishmentRequest,
@@ -13,11 +13,13 @@ interface PunishmentSubmissionTarget {
   readonly ticketIds?: readonly string[] | undefined;
 }
 
-export function usePunishmentSubmission(target: PunishmentSubmissionTarget) {
+export type PreparedPunishment = (reportReply?: ReportReplyInput) => Promise<void>;
+
+export function usePunishmentSubmission(target: PunishmentSubmissionTarget): (data: PunishmentRequestForm) => PreparedPunishment {
   const applyPunishment = useApplyPunishment();
   const { canAttachTicketsToNewPunishment } = usePermissions();
 
-  return async (data: PunishmentRequestForm): Promise<void> => {
+  return (data) => {
     const result = buildPunishmentRequest(canAttachTicketsToNewPunishment ? data : { ...data, attachReports: [] }, {
       punishmentTypes: target.punishmentTypes,
       ticketIds: canAttachTicketsToNewPunishment ? target.ticketIds : undefined,
@@ -25,6 +27,9 @@ export function usePunishmentSubmission(target: PunishmentSubmissionTarget) {
     if (!result.ok) {
       throw new PunishmentFormError(result.issue);
     }
-    await applyPunishment.mutateAsync({ uuid: target.playerUuid, request: result.request });
+    const { request } = result;
+    return async (reportReply) => {
+      await applyPunishment.mutateAsync({ uuid: target.playerUuid, request, reportReply });
+    };
   };
 }

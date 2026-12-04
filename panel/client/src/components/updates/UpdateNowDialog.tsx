@@ -16,6 +16,7 @@ import {
 import { useToast } from '@/hooks/use-toast';
 import { useConnectedServers } from '@/hooks/data/servers';
 import { useInstallUpdate, type AvailableUpdate, type UpdateStatus } from '@/hooks/data/updates';
+import { platformLabel } from '@/lib/platform-labels';
 import { compatiblePluginVersions, pluginRunsWith } from '@/lib/release-versions';
 import { updateErrorKey } from './update-errors';
 
@@ -27,6 +28,7 @@ interface UpdateNowDialogProps {
 }
 
 function ServersToUpdate({ release }: { release: string }) {
+  const { t } = useTranslation();
   const servers = useConnectedServers();
   const behind = (servers.data ?? []).filter((server) => !pluginRunsWith(server.pluginVersion, release));
   if (behind.length === 0) return null;
@@ -34,7 +36,7 @@ function ServersToUpdate({ release }: { release: string }) {
     <ul className="max-h-40 overflow-y-auto rounded border text-sm">
       {behind.map((server) => (
         <li key={server.instanceId} className="flex justify-between gap-2 border-b px-3 py-1 last:border-b-0">
-          <span>{server.name || server.platform}</span>
+          <span>{server.name || platformLabel(server.platform, t)}</span>
           <span className="font-mono text-xs text-muted-foreground">{server.pluginVersion}</span>
         </li>
       ))}

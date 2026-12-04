@@ -10,7 +10,9 @@ import { useConfirmation } from '@/hooks/use-confirmation';
 import { useToast } from '@/hooks/use-toast';
 import { usePermissions } from '@/hooks/use-permissions';
 import { describeError } from '@/lib/http-error';
+import { formatList } from '@/lib/list-format';
 import { isS3Complete } from '@/lib/s3-connection';
+import { oldCopyPlaces, storageMove, unfinishedTransfer } from '@/lib/storage-move';
 import { formatFileSize } from '@/utils/file-utils';
 import { StorageUsageBar } from './StorageUsageBar';
 import {
@@ -26,7 +28,6 @@ import {
   type S3Connection,
   type S3ConnectionDraft,
   type S3TestResult,
-  type StorageBackendId,
   type StorageSettings as StorageSettingsData,
   type StorageTransfer,
 } from '@/hooks/data/operations';
@@ -279,13 +280,13 @@ function TransferStatus({ transfer, canModify }: { transfer: StorageTransfer; ca
 }
 
 function OldCopies({ settings, canRemove }: { settings: StorageSettingsData; canRemove: boolean }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { toast } = useToast();
   const remove = useRemoveOldCopies();
   const confirmation = useConfirmation();
   if (settings.oldCopies.length === 0) return null;
-  const places = settings.oldCopies.map((backend) => t(`settings.storage.backend.${backend}`)).join(', ');
-  const moving = settings.transfer?.state === 'running' || settings.transfer?.state === 'failed';
+  const places = formatList(oldCopyPlaces(settings.oldCopies).map((backend) => t(`settings.storage.backend.${backend}`)), i18n.language);
+  const moving = unfinishedTransfer(settings.transfer) !== null;
 
   const confirmRemove = async () => {
     const confirmed = await confirmation.confirm({
@@ -320,12 +321,8 @@ function SwitchBackend({ settings, s3Unsaved }: { settings: StorageSettingsData;
   const { t } = useTranslation();
   const { toast } = useToast();
   const switchBackend = useSwitchStorageBackend();
-  const moving = settings.transfer?.state === 'running' || settings.transfer?.state === 'failed';
-  const target: StorageBackendId = moving && settings.transfer !== null
-    ? settings.transfer.source
-    : settings.active === 's3' ? 'local' : 's3';
-  const blocked = target === 's3' && (!settings.s3Configured || s3Unsaved);
-  const labelKey = moving ? 'settings.storage.moveBack' : `settings.storage.moveTo.${target}`;
+  const { target, movingBack, allowed } = storageMove(settings, s3Unsaved);
+  const labelKey = movingBack ? 'settings.storage.moveBack' : `settings.storage.moveTo.${target}`;
   const confirmation = useConfirmation();
 
   const confirmSwitch = async () => {
@@ -344,7 +341,7 @@ function SwitchBackend({ settings, s3Unsaved }: { settings: StorageSettingsData;
 
   return (
     <>
-      <Button type="button" variant="outline" disabled={blocked || switchBackend.isPending} onClick={() => { void confirmSwitch(); }}>
+      <Button type="button" variant="outline" disabled={!allowed || switchBackend.isPending} onClick={() => { void confirmSwitch(); }}>
         {t(labelKey)}
       </Button>
       {confirmation.dialog}
