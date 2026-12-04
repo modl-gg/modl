@@ -23,6 +23,7 @@ import static gg.modl.backend.minecraft.BackendPunishmentPreviewFactory.severity
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.google.protobuf.NullValue;
@@ -38,6 +39,7 @@ import gg.modl.backend.infrastructure.proto.ProtobufMediaTypes;
 import gg.modl.backend.infrastructure.rest.RESTMappingV1;
 import gg.modl.backend.infrastructure.rest.RESTMappingV3;
 import gg.modl.backend.infrastructure.rest.RequestAttribute;
+import gg.modl.backend.instance.MinecraftCredential;
 import gg.modl.backend.player.controller.MinecraftPunishmentController;
 import gg.modl.backend.player.controller.MinecraftPunishmentV3Controller;
 import gg.modl.backend.player.dto.request.MinecraftCreatePunishmentRequest;
@@ -45,6 +47,7 @@ import gg.modl.backend.player.dto.response.PunishmentPreviewView;
 import gg.modl.backend.player.dto.response.PunishmentSeverityPreviewView;
 import gg.modl.backend.player.dto.response.PunishmentView;
 import gg.modl.backend.player.service.MinecraftPunishmentActions;
+import gg.modl.backend.player.service.PunishmentAccountState;
 import gg.modl.backend.player.service.PunishmentEvidenceService;
 import gg.modl.backend.player.service.PunishmentLifecycleService;
 import gg.modl.backend.player.service.PunishmentModificationAuthorizer;
@@ -52,6 +55,7 @@ import gg.modl.backend.player.service.PunishmentMutationService;
 import gg.modl.backend.player.service.PunishmentQueryService.PunishmentOperationResult;
 import gg.modl.backend.player.service.PunishmentQueryService.PunishmentOperationStatus;
 import gg.modl.backend.player.service.PunishmentQueryService;
+import gg.modl.backend.player.service.StatWipeAcknowledgements;
 import gg.modl.backend.role.service.MinecraftIssuer;
 import gg.modl.backend.role.service.MinecraftIssuerAuthorizer;
 import gg.modl.backend.role.service.PermissionService;
@@ -105,6 +109,7 @@ class MinecraftPunishmentV3ControllerTest {
 
     private PunishmentLifecycleService punishmentLifecycleService;
     private PunishmentMutationService punishmentMutationService;
+    private StatWipeAcknowledgements statWipeAcknowledgements;
     private PunishmentEvidenceService punishmentEvidenceService;
     private PunishmentQueryService punishmentQueryService;
     private MinecraftIssuerAuthorizer issuerAuthorizer;
@@ -116,6 +121,7 @@ class MinecraftPunishmentV3ControllerTest {
     void setUp() {
         punishmentLifecycleService = mock(PunishmentLifecycleService.class);
         punishmentMutationService = mock(PunishmentMutationService.class);
+        statWipeAcknowledgements = mock(StatWipeAcknowledgements.class);
         punishmentEvidenceService = mock(PunishmentEvidenceService.class);
         punishmentQueryService = mock(PunishmentQueryService.class);
         issuerAuthorizer = mock(MinecraftIssuerAuthorizer.class);
@@ -130,7 +136,7 @@ class MinecraftPunishmentV3ControllerTest {
 
         v3MockMvc = MockMvcBuilders.standaloneSetup(new MinecraftPunishmentV3Controller(
                 punishmentLifecycleService,
-                punishmentMutationService,
+                statWipeAcknowledgements,
                 punishmentQueryService,
                 actions
             ))
@@ -142,7 +148,7 @@ class MinecraftPunishmentV3ControllerTest {
         v1MockMvc = MockMvcBuilders.standaloneSetup(new MinecraftPunishmentController(
                 punishmentQueryService,
                 punishmentLifecycleService,
-                punishmentMutationService,
+                statWipeAcknowledgements,
                 actions
             ))
             .setControllerAdvice(new GlobalExceptionHandler(new ProtobufErrorResponseWriter()))
@@ -278,6 +284,8 @@ class MinecraftPunishmentV3ControllerTest {
     @Test
     void v3DetailSuccessReturnsBinaryResponseMappedFromLegacyPunishmentMap() throws Exception {
         Map<String, Object> data = nestedStructMap();
+        data.put(PunishmentAccountState.ACTIVE_DATA_KEY, false);
+        data.put(PunishmentAccountState.EXPIRES_DATA_KEY, 1_700_000_020_000L);
 
         Map<String, Object> modification = new LinkedHashMap<>();
         modification.put("id", "mod-1");
@@ -318,8 +326,12 @@ class MinecraftPunishmentV3ControllerTest {
         assertEquals(PLAYER_UUID, detail.getPlayerUuid());
         assertEquals("punishment-1", detail.getId());
         assertEquals("Mod", detail.getIssuerName());
-        assertEquals("2023-11-14T22:13:20Z", detail.getIssued());
-        assertEquals("2023-11-14T22:13:30Z", detail.getStarted());
+        assertEquals(1_700_000_000_000L, detail.getIssuedAt());
+        assertTrue(detail.hasStartedAt());
+        assertEquals(1_700_000_010_000L, detail.getStartedAt());
+        assertFalse(detail.getActive());
+        assertTrue(detail.hasExpiresAt());
+        assertEquals(1_700_000_020_000L, detail.getExpiresAt());
         assertEquals("Mute", detail.getType());
         assertEquals(7, detail.getTypeOrdinal());
         assertEquals(List.of("ticket-1", "ticket-2"), detail.getAttachedTicketIdsList());
@@ -382,6 +394,20 @@ class MinecraftPunishmentV3ControllerTest {
         assertEquals(406, error.getStatusCode());
         assertEquals("NOT_ACCEPTABLE", error.getCode());
         verifyNoInteractions(punishmentQueryService);
+    }
+
+    @Test
+    void v1DetailNotFoundReturnsCodedErrorBody() throws Exception {
+        when(punishmentQueryService.getMinecraftPunishmentById(server, "missing"))
+            .thenReturn(Optional.empty());
+
+        v1MockMvc.perform(get(RESTMappingV1.MINECRAFT_PUNISHMENTS + "/missing")
+                .accept(MediaType.APPLICATION_JSON))
+            .andExpect(status().isNotFound())
+            .andExpect(jsonPath("$.status").value(404))
+            .andExpect(jsonPath("$.error").value("Punishment not found"))
+            .andExpect(jsonPath("$.message").value("Punishment not found"))
+            .andExpect(jsonPath("$.code").value("NOT_FOUND"));
     }
 
     @Test
@@ -1096,7 +1122,7 @@ class MinecraftPunishmentV3ControllerTest {
     }
 
     @Test
-    void v3AcknowledgeNotFoundReturnsBinaryNotFoundStatusMessage() throws Exception {
+    void v3AcknowledgeNotFoundReturnsBinaryApiErrorWithTheMessage() throws Exception {
         when(punishmentLifecycleService.acknowledgePunishment(same(server), any(), any(), anyBoolean()))
             .thenReturn(new PunishmentOperationResult(PunishmentOperationStatus.NOT_FOUND, "Punishment not found", false, 0));
 
@@ -1105,14 +1131,11 @@ class MinecraftPunishmentV3ControllerTest {
             .andExpect(content().contentTypeCompatibleWith(ProtobufMediaTypes.APPLICATION_X_PROTOBUF))
             .andReturn();
 
-        PunishmentAcknowledgeResponse response =
-            PunishmentAcknowledgeResponse.parseFrom(result.getResponse().getContentAsByteArray());
-        assertEquals(404, response.getStatus());
-        assertEquals("Punishment not found", response.getMessage());
+        assertApiError(result, 404, "NOT_FOUND", "Punishment not found");
     }
 
     @Test
-    void v3AcknowledgeInvalidRequestReturnsBinaryBadRequestStatusMessage() throws Exception {
+    void v3AcknowledgeInvalidRequestReturnsBinaryApiErrorWithTheMessage() throws Exception {
         when(punishmentLifecycleService.acknowledgePunishment(same(server), any(), any(), anyBoolean()))
             .thenReturn(new PunishmentOperationResult(PunishmentOperationStatus.INVALID_REQUEST, "Invalid acknowledgement", false, 0));
 
@@ -1121,10 +1144,7 @@ class MinecraftPunishmentV3ControllerTest {
             .andExpect(content().contentTypeCompatibleWith(ProtobufMediaTypes.APPLICATION_X_PROTOBUF))
             .andReturn();
 
-        PunishmentAcknowledgeResponse response =
-            PunishmentAcknowledgeResponse.parseFrom(result.getResponse().getContentAsByteArray());
-        assertEquals(400, response.getStatus());
-        assertEquals("Invalid acknowledgement", response.getMessage());
+        assertApiError(result, 400, "INVALID_ARGUMENT", "Invalid acknowledgement");
     }
 
     @Test
@@ -1173,7 +1193,7 @@ class MinecraftPunishmentV3ControllerTest {
 
     @Test
     void v3StatWipeAcknowledgeSuccessReturnsBinaryStatusSuccessMessageAndUsesPathPunishmentId() throws Exception {
-        when(punishmentMutationService.acknowledgeStatWipe(same(server), any()))
+        when(statWipeAcknowledgements.acknowledge(same(server), any(), any(), any()))
             .thenReturn(new PunishmentOperationResult(PunishmentOperationStatus.SUCCESS, "Stat wipe acknowledged", true, 1));
 
         MvcResult result = performV3StatWipeAcknowledge("path-punishment", validStatWipeRequest("body-punishment"))
@@ -1187,13 +1207,13 @@ class MinecraftPunishmentV3ControllerTest {
         assertTrue(response.getSuccess());
         assertEquals("Stat wipe acknowledged", response.getMessage());
 
-        verify(punishmentMutationService).acknowledgeStatWipe(server, "path-punishment");
-        verifyNoMoreInteractions(punishmentMutationService);
+        verify(statWipeAcknowledgements).acknowledge(server, "path-punishment", MinecraftCredential.instanceKey(), "hub");
+        verifyNoMoreInteractions(statWipeAcknowledgements);
     }
 
     @Test
     void v3StatWipeAcknowledgeNoOpReturnsBinaryOkStatusMessageAndDefaultSuccess() throws Exception {
-        when(punishmentMutationService.acknowledgeStatWipe(same(server), any()))
+        when(statWipeAcknowledgements.acknowledge(same(server), any(), any(), any()))
             .thenReturn(new PunishmentOperationResult(PunishmentOperationStatus.NO_OP, "Already acknowledged", false, 0));
 
         MvcResult result = performV3StatWipeAcknowledge("punishment-1", validStatWipeRequest("punishment-1"))
@@ -1209,8 +1229,8 @@ class MinecraftPunishmentV3ControllerTest {
     }
 
     @Test
-    void v3StatWipeAcknowledgeNotFoundReturnsBinaryNotFoundStatusMessage() throws Exception {
-        when(punishmentMutationService.acknowledgeStatWipe(same(server), any()))
+    void v3StatWipeAcknowledgeNotFoundReturnsBinaryApiErrorWithTheMessage() throws Exception {
+        when(statWipeAcknowledgements.acknowledge(same(server), any(), any(), any()))
             .thenReturn(new PunishmentOperationResult(PunishmentOperationStatus.NOT_FOUND, "Punishment not found", false, 0));
 
         MvcResult result = performV3StatWipeAcknowledge("missing-punishment", validStatWipeRequest("missing-punishment"))
@@ -1218,16 +1238,12 @@ class MinecraftPunishmentV3ControllerTest {
             .andExpect(content().contentTypeCompatibleWith(ProtobufMediaTypes.APPLICATION_X_PROTOBUF))
             .andReturn();
 
-        StatWipeAcknowledgeResponse response =
-            StatWipeAcknowledgeResponse.parseFrom(result.getResponse().getContentAsByteArray());
-        assertEquals(404, response.getStatus());
-        assertFalse(response.getSuccess());
-        assertEquals("Punishment not found", response.getMessage());
+        assertApiError(result, 404, "NOT_FOUND", "Punishment not found");
     }
 
     @Test
-    void v3StatWipeAcknowledgeInvalidRequestReturnsBinaryBadRequestStatusMessage() throws Exception {
-        when(punishmentMutationService.acknowledgeStatWipe(same(server), any()))
+    void v3StatWipeAcknowledgeInvalidRequestReturnsBinaryApiErrorWithTheMessage() throws Exception {
+        when(statWipeAcknowledgements.acknowledge(same(server), any(), any(), any()))
             .thenReturn(new PunishmentOperationResult(PunishmentOperationStatus.INVALID_REQUEST, "Invalid acknowledgement", false, 0));
 
         MvcResult result = performV3StatWipeAcknowledge("punishment-1", validStatWipeRequest("punishment-1"))
@@ -1235,11 +1251,7 @@ class MinecraftPunishmentV3ControllerTest {
             .andExpect(content().contentTypeCompatibleWith(ProtobufMediaTypes.APPLICATION_X_PROTOBUF))
             .andReturn();
 
-        StatWipeAcknowledgeResponse response =
-            StatWipeAcknowledgeResponse.parseFrom(result.getResponse().getContentAsByteArray());
-        assertEquals(400, response.getStatus());
-        assertFalse(response.getSuccess());
-        assertEquals("Invalid acknowledgement", response.getMessage());
+        assertApiError(result, 400, "INVALID_ARGUMENT", "Invalid acknowledgement");
     }
 
     @Test
@@ -1262,7 +1274,7 @@ class MinecraftPunishmentV3ControllerTest {
             .anyMatch(violation -> violation.getField().contains("punishment_id")));
         assertTrue(error.getFieldViolationsList().stream()
             .anyMatch(violation -> violation.getField().contains("server_name")));
-        verifyNoInteractions(punishmentMutationService);
+        verifyNoInteractions(statWipeAcknowledgements);
     }
 
     @Test
@@ -1279,7 +1291,7 @@ class MinecraftPunishmentV3ControllerTest {
         ApiError error = ApiError.parseFrom(result.getResponse().getContentAsByteArray());
         assertEquals(415, error.getStatusCode());
         assertEquals("UNSUPPORTED_MEDIA_TYPE", error.getCode());
-        verifyNoInteractions(punishmentMutationService);
+        verifyNoInteractions(statWipeAcknowledgements);
     }
 
     @Test
@@ -1354,7 +1366,7 @@ class MinecraftPunishmentV3ControllerTest {
     }
 
     @Test
-    void v3AddNoteNotFoundReturnsBinaryNotFoundStatusMessageWithoutSuccess() throws Exception {
+    void v3AddNoteNotFoundReturnsBinaryApiErrorWithTheMessage() throws Exception {
         when(punishmentEvidenceService.addPunishmentNote(same(server), any(), any(), any(), any()))
             .thenReturn(new PunishmentOperationResult(PunishmentOperationStatus.NOT_FOUND, "Punishment not found", false, 0));
 
@@ -1363,11 +1375,7 @@ class MinecraftPunishmentV3ControllerTest {
             .andExpect(content().contentTypeCompatibleWith(ProtobufMediaTypes.APPLICATION_X_PROTOBUF))
             .andReturn();
 
-        AddPunishmentNoteResponse response =
-            AddPunishmentNoteResponse.parseFrom(result.getResponse().getContentAsByteArray());
-        assertEquals(404, response.getStatus());
-        assertFalse(response.hasSuccess());
-        assertEquals("Punishment not found", response.getMessage());
+        assertApiError(result, 404, "NOT_FOUND", "Punishment not found");
     }
 
     @Test
@@ -1532,7 +1540,7 @@ class MinecraftPunishmentV3ControllerTest {
     }
 
     @Test
-    void v3AddEvidenceNotFoundReturnsBinaryNotFoundStatusMessageWithoutSuccess() throws Exception {
+    void v3AddEvidenceNotFoundReturnsBinaryApiErrorWithTheMessage() throws Exception {
         when(punishmentEvidenceService.addEvidence(same(server), any(), any(), any(), any()))
             .thenReturn(new PunishmentOperationResult(PunishmentOperationStatus.NOT_FOUND, "Punishment not found", false, 0));
 
@@ -1541,11 +1549,7 @@ class MinecraftPunishmentV3ControllerTest {
             .andExpect(content().contentTypeCompatibleWith(ProtobufMediaTypes.APPLICATION_X_PROTOBUF))
             .andReturn();
 
-        AddPunishmentEvidenceResponse response =
-            AddPunishmentEvidenceResponse.parseFrom(result.getResponse().getContentAsByteArray());
-        assertEquals(404, response.getStatus());
-        assertFalse(response.hasSuccess());
-        assertEquals("Punishment not found", response.getMessage());
+        assertApiError(result, 404, "NOT_FOUND", "Punishment not found");
     }
 
     @Test
@@ -1718,7 +1722,7 @@ class MinecraftPunishmentV3ControllerTest {
     }
 
     @Test
-    void v3CreateUploadTokenNotFoundReturnsBinaryNotFoundStatusAndDefaultToken() throws Exception {
+    void v3CreateUploadTokenNotFoundReturnsBinaryApiError() throws Exception {
         when(punishmentQueryService.createEvidenceUploadToken(same(server), any(), any()))
             .thenReturn(Optional.empty());
 
@@ -1727,10 +1731,7 @@ class MinecraftPunishmentV3ControllerTest {
             .andExpect(content().contentTypeCompatibleWith(ProtobufMediaTypes.APPLICATION_X_PROTOBUF))
             .andReturn();
 
-        EvidenceUploadTokenResponse response =
-            EvidenceUploadTokenResponse.parseFrom(result.getResponse().getContentAsByteArray());
-        assertEquals(404, response.getStatus());
-        assertEquals("", response.getToken());
+        assertApiError(result, 404, "NOT_FOUND", "Punishment not found");
     }
 
     @Test
@@ -1859,7 +1860,7 @@ class MinecraftPunishmentV3ControllerTest {
     }
 
     @Test
-    void v3PardonNotFoundReturnsBinaryNotFoundStatusMessageAndDefaultFailureFields() throws Exception {
+    void v3PardonNotFoundReturnsBinaryApiErrorWithTheMessage() throws Exception {
         when(punishmentLifecycleService.pardonPunishment(same(server), any(), any(), any(), any(), any()))
             .thenReturn(new PunishmentOperationResult(PunishmentOperationStatus.NOT_FOUND, "Punishment not found", false, 0));
 
@@ -1868,15 +1869,11 @@ class MinecraftPunishmentV3ControllerTest {
             .andExpect(content().contentTypeCompatibleWith(ProtobufMediaTypes.APPLICATION_X_PROTOBUF))
             .andReturn();
 
-        PardonResponse response = PardonResponse.parseFrom(result.getResponse().getContentAsByteArray());
-        assertEquals(404, response.getStatus());
-        assertFalse(response.getSuccess());
-        assertEquals(0, response.getPardonedCount());
-        assertEquals("Punishment not found", response.getMessage());
+        assertApiError(result, 404, "NOT_FOUND", "Punishment not found");
     }
 
     @Test
-    void v3PardonInvalidRequestReturnsBinaryBadRequestStatusMessageAndDefaultFailureFields() throws Exception {
+    void v3PardonInvalidRequestReturnsBinaryApiErrorWithTheMessage() throws Exception {
         when(punishmentLifecycleService.pardonPunishment(same(server), any(), any(), any(), any(), any()))
             .thenReturn(new PunishmentOperationResult(PunishmentOperationStatus.INVALID_REQUEST, "Invalid pardon", false, 0));
 
@@ -1885,11 +1882,7 @@ class MinecraftPunishmentV3ControllerTest {
             .andExpect(content().contentTypeCompatibleWith(ProtobufMediaTypes.APPLICATION_X_PROTOBUF))
             .andReturn();
 
-        PardonResponse response = PardonResponse.parseFrom(result.getResponse().getContentAsByteArray());
-        assertEquals(400, response.getStatus());
-        assertFalse(response.getSuccess());
-        assertEquals(0, response.getPardonedCount());
-        assertEquals("Invalid pardon", response.getMessage());
+        assertApiError(result, 400, "INVALID_ARGUMENT", "Invalid pardon");
     }
 
     @Test
@@ -2006,7 +1999,7 @@ class MinecraftPunishmentV3ControllerTest {
     }
 
     @Test
-    void v3ToggleOptionInvalidRequestReturnsBinaryBadRequestStatusMessage() throws Exception {
+    void v3ToggleOptionInvalidRequestReturnsBinaryApiErrorWithTheMessage() throws Exception {
         when(punishmentMutationService.toggleOption(same(server), any(), any(), any(Boolean.class), any(), any(), any()))
             .thenReturn(new PunishmentOperationResult(PunishmentOperationStatus.INVALID_REQUEST, "Invalid option", false, 0));
 
@@ -2015,15 +2008,11 @@ class MinecraftPunishmentV3ControllerTest {
             .andExpect(content().contentTypeCompatibleWith(ProtobufMediaTypes.APPLICATION_X_PROTOBUF))
             .andReturn();
 
-        TogglePunishmentOptionResponse response =
-            TogglePunishmentOptionResponse.parseFrom(result.getResponse().getContentAsByteArray());
-        assertEquals(400, response.getStatus());
-        assertFalse(response.hasSuccess());
-        assertEquals("Invalid option", response.getMessage());
+        assertApiError(result, 400, "INVALID_ARGUMENT", "Invalid option");
     }
 
     @Test
-    void v3ToggleOptionNotFoundReturnsBinaryNotFoundStatusMessage() throws Exception {
+    void v3ToggleOptionNotFoundReturnsBinaryApiErrorWithTheMessage() throws Exception {
         when(punishmentMutationService.toggleOption(same(server), any(), any(), any(Boolean.class), any(), any(), any()))
             .thenReturn(new PunishmentOperationResult(PunishmentOperationStatus.NOT_FOUND, "Punishment not found", false, 0));
 
@@ -2032,11 +2021,7 @@ class MinecraftPunishmentV3ControllerTest {
             .andExpect(content().contentTypeCompatibleWith(ProtobufMediaTypes.APPLICATION_X_PROTOBUF))
             .andReturn();
 
-        TogglePunishmentOptionResponse response =
-            TogglePunishmentOptionResponse.parseFrom(result.getResponse().getContentAsByteArray());
-        assertEquals(404, response.getStatus());
-        assertFalse(response.hasSuccess());
-        assertEquals("Punishment not found", response.getMessage());
+        assertApiError(result, 404, "NOT_FOUND", "Punishment not found");
     }
 
     @Test
@@ -2209,7 +2194,7 @@ class MinecraftPunishmentV3ControllerTest {
     }
 
     @Test
-    void v3ChangeDurationNotFoundReturnsBinaryNotFoundStatusMessageWithoutSuccess() throws Exception {
+    void v3ChangeDurationNotFoundReturnsBinaryApiErrorWithTheMessage() throws Exception {
         when(punishmentMutationService.changeDuration(same(server), any(), any(), any(), any(), any()))
             .thenReturn(new PunishmentOperationResult(PunishmentOperationStatus.NOT_FOUND, "Punishment not found", false, 0));
 
@@ -2218,15 +2203,11 @@ class MinecraftPunishmentV3ControllerTest {
             .andExpect(content().contentTypeCompatibleWith(ProtobufMediaTypes.APPLICATION_X_PROTOBUF))
             .andReturn();
 
-        ChangePunishmentDurationResponse response =
-            ChangePunishmentDurationResponse.parseFrom(result.getResponse().getContentAsByteArray());
-        assertEquals(404, response.getStatus());
-        assertFalse(response.hasSuccess());
-        assertEquals("Punishment not found", response.getMessage());
+        assertApiError(result, 404, "NOT_FOUND", "Punishment not found");
     }
 
     @Test
-    void v3ChangeDurationInvalidRequestReturnsBinaryBadRequestStatusMessageAndDefaultFailureFields() throws Exception {
+    void v3ChangeDurationInvalidRequestReturnsBinaryApiErrorWithTheMessage() throws Exception {
         when(punishmentMutationService.changeDuration(same(server), any(), any(), any(), any(), any()))
             .thenReturn(new PunishmentOperationResult(PunishmentOperationStatus.INVALID_REQUEST, "Invalid duration", false, 0));
 
@@ -2235,11 +2216,7 @@ class MinecraftPunishmentV3ControllerTest {
             .andExpect(content().contentTypeCompatibleWith(ProtobufMediaTypes.APPLICATION_X_PROTOBUF))
             .andReturn();
 
-        ChangePunishmentDurationResponse response =
-            ChangePunishmentDurationResponse.parseFrom(result.getResponse().getContentAsByteArray());
-        assertEquals(400, response.getStatus());
-        assertFalse(response.hasSuccess());
-        assertEquals("Invalid duration", response.getMessage());
+        assertApiError(result, 400, "INVALID_ARGUMENT", "Invalid duration");
     }
 
     @Test
@@ -2411,7 +2388,7 @@ class MinecraftPunishmentV3ControllerTest {
     }
 
     @Test
-    void v3ModifyTicketsNotFoundReturnsBinaryNotFoundStatusMessageWithoutSuccess() throws Exception {
+    void v3ModifyTicketsNotFoundReturnsBinaryApiErrorWithTheMessage() throws Exception {
         when(punishmentMutationService.modifyPunishmentTickets(same(server), any(), any()))
             .thenReturn(new PunishmentOperationResult(PunishmentOperationStatus.NOT_FOUND, "Failed to modify punishment tickets", false, 0));
 
@@ -2420,11 +2397,7 @@ class MinecraftPunishmentV3ControllerTest {
             .andExpect(content().contentTypeCompatibleWith(ProtobufMediaTypes.APPLICATION_X_PROTOBUF))
             .andReturn();
 
-        ModifyPunishmentTicketsResponse response =
-            ModifyPunishmentTicketsResponse.parseFrom(result.getResponse().getContentAsByteArray());
-        assertEquals(404, response.getStatus());
-        assertFalse(response.hasSuccess());
-        assertEquals("Failed to modify punishment tickets", response.getMessage());
+        assertApiError(result, 404, "NOT_FOUND", "Failed to modify punishment tickets");
     }
 
     @Test
@@ -2810,6 +2783,92 @@ class MinecraftPunishmentV3ControllerTest {
         verifyNoInteractions(punishmentLifecycleService);
     }
 
+    @Test
+    void v3NoteEvidenceAndTicketsAnswerAnInvalidRequestWithAnApiError() throws Exception {
+        stubNoteEvidenceAndTickets(new PunishmentOperationResult(PunishmentOperationStatus.INVALID_REQUEST, "Not applicable", false, 0));
+
+        assertApiError(performV3AddNote("punishment-1", validAddNoteRequest("punishment-1"))
+            .andExpect(status().isBadRequest()).andReturn(), 400, "INVALID_ARGUMENT", "Not applicable");
+        assertApiError(performV3AddEvidence("punishment-1", validAddEvidenceRequest("punishment-1"))
+            .andExpect(status().isBadRequest()).andReturn(), 400, "INVALID_ARGUMENT", "Not applicable");
+        assertApiError(performV3ModifyTickets("punishment-1", validModifyTicketsRequest("punishment-1"))
+            .andExpect(status().isBadRequest()).andReturn(), 400, "INVALID_ARGUMENT", "Not applicable");
+    }
+
+    @Test
+    void v3NoteEvidenceAndTicketsReportANoOpAsNotSucceeded() throws Exception {
+        stubNoteEvidenceAndTickets(new PunishmentOperationResult(PunishmentOperationStatus.NO_OP, "Nothing changed", false, 0));
+
+        AddPunishmentNoteResponse note = AddPunishmentNoteResponse.parseFrom(
+            performV3AddNote("punishment-1", validAddNoteRequest("punishment-1"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray());
+        AddPunishmentEvidenceResponse evidence = AddPunishmentEvidenceResponse.parseFrom(
+            performV3AddEvidence("punishment-1", validAddEvidenceRequest("punishment-1"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray());
+        ModifyPunishmentTicketsResponse tickets = ModifyPunishmentTicketsResponse.parseFrom(
+            performV3ModifyTickets("punishment-1", validModifyTicketsRequest("punishment-1"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray());
+
+        assertFalse(note.getSuccess());
+        assertEquals("Nothing changed", note.getMessage());
+        assertFalse(evidence.getSuccess());
+        assertEquals("Nothing changed", evidence.getMessage());
+        assertFalse(tickets.getSuccess());
+        assertEquals("Nothing changed", tickets.getMessage());
+    }
+
+    @Test
+    void v1NoteEvidenceDurationAndTicketsAnswerAnInvalidRequestWith400() throws Exception {
+        stubNoteEvidenceAndTickets(new PunishmentOperationResult(PunishmentOperationStatus.INVALID_REQUEST, "Not applicable", false, 0));
+        when(punishmentMutationService.changeDuration(same(server), any(), any(), any(), any(), any()))
+            .thenReturn(new PunishmentOperationResult(PunishmentOperationStatus.INVALID_REQUEST, "Not applicable", false, 0));
+
+        for (Map.Entry<String, String> route : v1ModificationRoutes().entrySet()) {
+            performV1Modification(route.getKey(), route.getValue())
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.code").value("INVALID_ARGUMENT"))
+                .andExpect(jsonPath("$.message").value("Not applicable"));
+        }
+    }
+
+    @Test
+    void v1NoteEvidenceDurationAndTicketsReportANoOpAsNotSucceeded() throws Exception {
+        stubNoteEvidenceAndTickets(new PunishmentOperationResult(PunishmentOperationStatus.NO_OP, "Nothing changed", false, 0));
+        when(punishmentMutationService.changeDuration(same(server), any(), any(), any(), any(), any()))
+            .thenReturn(new PunishmentOperationResult(PunishmentOperationStatus.NO_OP, "Nothing changed", false, 0));
+
+        for (Map.Entry<String, String> route : v1ModificationRoutes().entrySet()) {
+            performV1Modification(route.getKey(), route.getValue())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.message").value("Nothing changed"));
+        }
+    }
+
+    private void stubNoteEvidenceAndTickets(PunishmentOperationResult result) {
+        when(punishmentEvidenceService.addPunishmentNote(same(server), any(), any(), any(), any())).thenReturn(result);
+        when(punishmentEvidenceService.addEvidence(same(server), any(), any(), any(), any())).thenReturn(result);
+        when(punishmentMutationService.modifyPunishmentTickets(same(server), any(), any())).thenReturn(result);
+    }
+
+    private static Map<String, String> v1ModificationRoutes() {
+        Map<String, String> routes = new LinkedHashMap<>();
+        routes.put("note", "{\"issuerName\":\"Mod\",\"issuerId\":\"issuer-1\",\"note\":\"Needs review\"}");
+        routes.put("evidence", "{\"issuerName\":\"Mod\",\"issuerId\":\"issuer-1\",\"evidenceUrl\":\"https://example.com/evidence.png\"}");
+        routes.put("duration", "{\"issuerName\":\"Mod\",\"issuerId\":\"issuer-1\",\"newDuration\":3600}");
+        routes.put("tickets", "{\"issuerName\":\"Mod\",\"issuerId\":\"issuer-1\",\"addTicketIds\":[\"ticket-1\"],"
+            + "\"removeTicketIds\":[],\"modifyAssociatedTickets\":false}");
+        return routes;
+    }
+
+    private ResultActions performV1Modification(String route, String body) throws Exception {
+        return v1MockMvc.perform(post(RESTMappingV1.MINECRAFT_PUNISHMENTS + "/punishment-1/" + route)
+            .contentType(MediaType.APPLICATION_JSON)
+            .accept(MediaType.APPLICATION_JSON)
+            .content(body));
+    }
+
     private ResultActions performV3Acknowledge(
         PunishmentAcknowledgeRequest request
     ) throws Exception {
@@ -3083,6 +3142,13 @@ class MinecraftPunishmentV3ControllerTest {
         assertEquals(newGameplayStatus, response.getNewGameplayStatus());
         assertEquals(newSocialPoints, response.getNewSocialPoints());
         assertEquals(newGameplayPoints, response.getNewGameplayPoints());
+    }
+
+    private static void assertApiError(MvcResult result, int status, String code, String message) throws Exception {
+        ApiError error = ApiError.parseFrom(result.getResponse().getContentAsByteArray());
+        assertEquals(status, error.getStatusCode());
+        assertEquals(code, error.getCode());
+        assertEquals(message, error.getMessage());
     }
 
     private void assertStructField(Struct struct, String field, String value) {

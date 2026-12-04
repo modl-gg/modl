@@ -2,6 +2,7 @@
 set -euo pipefail
 
 : "${DIST_DIR:?}"
+.github/scripts/release-version.sh --check-fixture
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 version="$(sed -n 's/^modl\.version=//p' gradle.properties)"

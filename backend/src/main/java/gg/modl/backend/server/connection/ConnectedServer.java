@@ -44,7 +44,7 @@ public record ConnectedServer(
     ConnectedServer withHub(LiveNetworkSession live, Instant now) {
         return new ConnectedServer(instanceId, live.name().isEmpty() ? name : live.name(), platform,
             live.pluginVersion().isEmpty() ? pluginVersion : live.pluginVersion(), serverVersion,
-            live.role() == ServerRole.SERVER_ROLE_MEMBER ? live.onlinePlayers() : onlinePlayers, now, live.role(),
+            live.onlinePlayers(), now, live.role(),
             live.keyName() != null ? live.keyName() : keyName, true, compatibility, live.features());
     }
 
@@ -56,6 +56,10 @@ public record ConnectedServer(
     static ConnectedServer refused(RefusedServers.RefusedServer refused) {
         return new ConnectedServer(refused.bootId(), "", refused.platform(), refused.pluginVersion(), "", 0, refused.refusedAt(),
             ServerRole.SERVER_ROLE_UNSPECIFIED, null, false, refused.compatibility(), null);
+    }
+
+    boolean pollsSince(Instant since) {
+        return role != ServerRole.SERVER_ROLE_MEMBER && !lastSeen.isBefore(since);
     }
 
     ConnectedServer judgedBy(PluginCompatibilityPolicy policy) {

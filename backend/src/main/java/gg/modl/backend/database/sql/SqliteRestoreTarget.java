@@ -2,6 +2,7 @@ package gg.modl.backend.database.sql;
 
 import gg.modl.backend.backup.BackupDiskSpace;
 import gg.modl.backend.database.DatabaseDialect;
+import gg.modl.backend.infrastructure.disk.DurableFiles;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -82,10 +83,12 @@ final class SqliteRestoreTarget implements RestoreTarget {
     }
 
     @Override
-    public void replaceWith(SqliteFile verified, Set<String> newerVersionTables) throws IOException {
+    public void replaceWith(SqliteFile verified, Set<String> newerVersionTables, BackupDiskSpace diskSpace) throws IOException {
         access.requireNoOpenConnections();
         access.fence().requireServing();
-        SqliteFile installed = holdsOtherObjects(newerVersionTables) ? mergedWithCurrent(verified, newerVersionTables) : verified;
+        SqliteFile installed = holdsOtherObjects(newerVersionTables)
+            ? mergedWithCurrent(verified, newerVersionTables, diskSpace)
+            : verified;
         requireNoPendingChanges(installed.path());
         DurableFiles.forceFile(installed.path());
         if (SqliteBackupSource.hasContent(file)) {
@@ -117,18 +120,21 @@ final class SqliteRestoreTarget implements RestoreTarget {
         return current.holdsObjectsOutside(modls);
     }
 
-    private SqliteFile mergedWithCurrent(SqliteFile verified, Set<String> newerVersionTables) throws IOException {
+    private SqliteFile mergedWithCurrent(SqliteFile verified, Set<String> newerVersionTables, BackupDiskSpace diskSpace)
+        throws IOException {
         Path directory = verified.directory();
-        BackupDiskSpace.SYSTEM.require(directory, access.sqliteFile(file).sizeBytes() + Files.size(verified.path()));
+        diskSpace.require(directory, access.sqliteFile(file).sizeBytes() + Files.size(verified.path()));
         SqliteFile merged = new SqliteSnapshots(access, live).copyInto(directory.resolve(MERGED_FILE));
         verified.read(view -> {
             merged.replaceOwnedTables(view, newerVersionTables);
             return view.schemaVersion();
         });
         merged.requireIntact();
-        return merged.usesIncrementalAutoVacuum()
-            ? merged
-            : merged.convertedToIncrementalAutoVacuum(directory.resolve(CONVERTED_MERGED_FILE));
+        if (merged.usesIncrementalAutoVacuum()) {
+            return merged;
+        }
+        diskSpace.require(directory, merged.sizeBytes());
+        return merged.convertedToIncrementalAutoVacuum(directory.resolve(CONVERTED_MERGED_FILE));
     }
 
     private void checkpointCurrentDatabase() {

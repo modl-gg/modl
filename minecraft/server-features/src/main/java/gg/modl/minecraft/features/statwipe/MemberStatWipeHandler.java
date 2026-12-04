@@ -43,12 +43,18 @@ public final class MemberStatWipeHandler implements MemberStatWipes {
             logger.warning("[stat-wipe] Skipped a stat wipe with an invalid player name or punishment id from the modl network");
             return false;
         }
-        if (acknowledged.contains(punishmentId) || !inFlight.add(punishmentId)) return false;
+        if (!inFlight.add(punishmentId)) return false;
+        if (acknowledged.contains(punishmentId)) {
+            logger.debug("[stat-wipe] The stat wipe for " + username + " (punishment: " + punishmentId
+                    + ") already ran on this server; acknowledging it again");
+            acknowledge(punishmentId);
+            return true;
+        }
         logger.debug("[stat-wipe] Processing stat-wipe for " + username + " (punishment: " + punishmentId + ")");
         scheduler.runOnMainThread(() -> {
             boolean wiped;
             try {
-                wiped = commands.execute(username, uuid.toString(), punishmentId);
+                wiped = commands.execute(username, uuid, punishmentId);
             } catch (RuntimeException failure) {
                 logger.warning("[stat-wipe] Stat-wipe for " + username + " failed: " + failure);
                 wiped = false;
@@ -63,13 +69,13 @@ public final class MemberStatWipeHandler implements MemberStatWipes {
         try {
             Futures.whenComplete(httpClient.get().acknowledgeStatWipe(
                     new StatWipeAcknowledgeRequest(punishmentId, serverName.get(), true)), (ignored, failure) -> {
-                        inFlight.remove(punishmentId);
                         if (failure == null) acknowledged.markIfNew(punishmentId);
                         else logger.warning("[stat-wipe] Failed to acknowledge for " + punishmentId + ": " + failure.getMessage());
+                        inFlight.remove(punishmentId);
                     }, logger);
-        } catch (IllegalStateException disconnected) {
+        } catch (RuntimeException unsent) {
             inFlight.remove(punishmentId);
-            logger.warning("[stat-wipe] Failed to acknowledge for " + punishmentId + ": " + disconnected.getMessage());
+            logger.warning("[stat-wipe] Failed to acknowledge for " + punishmentId + ": " + unsent.getMessage());
         }
     }
 }

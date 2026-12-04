@@ -31,7 +31,6 @@ private static final long serialVersionUID = 0L;
     text_ = "";
     issuerName_ = "";
     issuerId_ = "";
-    date_ = "";
     kind_ = 0;
   }
 
@@ -187,53 +186,6 @@ private static final long serialVersionUID = 0L;
     }
   }
 
-  public static final int DATE_FIELD_NUMBER = 4;
-  @SuppressWarnings("serial")
-  private volatile java.lang.Object date_ = "";
-  /**
-   * <code>optional string date = 4 [json_name = "date"];</code>
-   * @return Whether the date field is set.
-   */
-  @java.lang.Override
-  public boolean hasDate() {
-    return ((bitField0_ & 0x00000004) != 0);
-  }
-  /**
-   * <code>optional string date = 4 [json_name = "date"];</code>
-   * @return The date.
-   */
-  @java.lang.Override
-  public java.lang.String getDate() {
-    java.lang.Object ref = date_;
-    if (ref instanceof java.lang.String) {
-      return (java.lang.String) ref;
-    } else {
-      com.google.protobuf.ByteString bs = 
-          (com.google.protobuf.ByteString) ref;
-      java.lang.String s = bs.toStringUtf8();
-      date_ = s;
-      return s;
-    }
-  }
-  /**
-   * <code>optional string date = 4 [json_name = "date"];</code>
-   * @return The bytes for date.
-   */
-  @java.lang.Override
-  public com.google.protobuf.ByteString
-      getDateBytes() {
-    java.lang.Object ref = date_;
-    if (ref instanceof java.lang.String) {
-      com.google.protobuf.ByteString b = 
-          com.google.protobuf.ByteString.copyFromUtf8(
-              (java.lang.String) ref);
-      date_ = b;
-      return b;
-    } else {
-      return (com.google.protobuf.ByteString) ref;
-    }
-  }
-
   public static final int CONSOLE_FIELD_NUMBER = 5;
   private boolean console_ = false;
   /**
@@ -286,9 +238,6 @@ private static final long serialVersionUID = 0L;
     if (((bitField0_ & 0x00000002) != 0)) {
       com.google.protobuf.GeneratedMessage.writeString(output, 3, issuerId_);
     }
-    if (((bitField0_ & 0x00000004) != 0)) {
-      com.google.protobuf.GeneratedMessage.writeString(output, 4, date_);
-    }
     if (console_ != false) {
       output.writeBool(5, console_);
     }
@@ -307,9 +256,6 @@ private static final long serialVersionUID = 0L;
     }
     if (((bitField0_ & 0x00000002) != 0)) {
       size += com.google.protobuf.GeneratedMessage.computeStringSize(3, issuerId_);
-    }
-    if (((bitField0_ & 0x00000004) != 0)) {
-      size += com.google.protobuf.GeneratedMessage.computeStringSize(4, date_);
     }
     if (console_ != false) {
       size += com.google.protobuf.CodedOutputStream
@@ -355,11 +301,6 @@ private static final long serialVersionUID = 0L;
       if (!getIssuerId()
           .equals(other.getIssuerId())) return false;
     }
-    if (hasDate() != other.hasDate()) return false;
-    if (hasDate()) {
-      if (!getDate()
-          .equals(other.getDate())) return false;
-    }
     if (getConsole()
         != other.getConsole()) return false;
     if (kind_ != other.kind_) return false;
@@ -383,10 +324,6 @@ private static final long serialVersionUID = 0L;
     if (hasIssuerId()) {
       hash = (37 * hash) + ISSUER_ID_FIELD_NUMBER;
       hash = (53 * hash) + getIssuerId().hashCode();
-    }
-    if (hasDate()) {
-      hash = (37 * hash) + DATE_FIELD_NUMBER;
-      hash = (53 * hash) + getDate().hashCode();
     }
     hash = (37 * hash) + CONSOLE_FIELD_NUMBER;
     hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
@@ -527,7 +464,6 @@ private static final long serialVersionUID = 0L;
       text_ = "";
       issuerName_ = "";
       issuerId_ = "";
-      date_ = "";
       console_ = false;
       kind_ = 0;
       return this;
@@ -576,13 +512,9 @@ private static final long serialVersionUID = 0L;
         to_bitField0_ |= 0x00000002;
       }
       if (((from_bitField0_ & 0x00000008) != 0)) {
-        result.date_ = date_;
-        to_bitField0_ |= 0x00000004;
-      }
-      if (((from_bitField0_ & 0x00000010) != 0)) {
         result.console_ = console_;
       }
-      if (((from_bitField0_ & 0x00000020) != 0)) {
+      if (((from_bitField0_ & 0x00000010) != 0)) {
         result.kind_ = kind_;
       }
       result.bitField0_ |= to_bitField0_;
@@ -613,11 +545,6 @@ private static final long serialVersionUID = 0L;
       if (other.hasIssuerId()) {
         issuerId_ = other.issuerId_;
         bitField0_ |= 0x00000004;
-        onChanged();
-      }
-      if (other.hasDate()) {
-        date_ = other.date_;
-        bitField0_ |= 0x00000008;
         onChanged();
       }
       if (other.getConsole() != false) {
@@ -665,19 +592,14 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000004;
               break;
             } // case 26
-            case 34: {
-              date_ = input.readStringRequireUtf8();
-              bitField0_ |= 0x00000008;
-              break;
-            } // case 34
             case 40: {
               console_ = input.readBool();
-              bitField0_ |= 0x00000010;
+              bitField0_ |= 0x00000008;
               break;
             } // case 40
             case 48: {
               kind_ = input.readEnum();
-              bitField0_ |= 0x00000020;
+              bitField0_ |= 0x00000010;
               break;
             } // case 48
             default: {
@@ -927,85 +849,6 @@ private static final long serialVersionUID = 0L;
       return this;
     }
 
-    private java.lang.Object date_ = "";
-    /**
-     * <code>optional string date = 4 [json_name = "date"];</code>
-     * @return Whether the date field is set.
-     */
-    public boolean hasDate() {
-      return ((bitField0_ & 0x00000008) != 0);
-    }
-    /**
-     * <code>optional string date = 4 [json_name = "date"];</code>
-     * @return The date.
-     */
-    public java.lang.String getDate() {
-      java.lang.Object ref = date_;
-      if (!(ref instanceof java.lang.String)) {
-        com.google.protobuf.ByteString bs =
-            (com.google.protobuf.ByteString) ref;
-        java.lang.String s = bs.toStringUtf8();
-        date_ = s;
-        return s;
-      } else {
-        return (java.lang.String) ref;
-      }
-    }
-    /**
-     * <code>optional string date = 4 [json_name = "date"];</code>
-     * @return The bytes for date.
-     */
-    public com.google.protobuf.ByteString
-        getDateBytes() {
-      java.lang.Object ref = date_;
-      if (ref instanceof String) {
-        com.google.protobuf.ByteString b = 
-            com.google.protobuf.ByteString.copyFromUtf8(
-                (java.lang.String) ref);
-        date_ = b;
-        return b;
-      } else {
-        return (com.google.protobuf.ByteString) ref;
-      }
-    }
-    /**
-     * <code>optional string date = 4 [json_name = "date"];</code>
-     * @param value The date to set.
-     * @return This builder for chaining.
-     */
-    public Builder setDate(
-        java.lang.String value) {
-      java.util.Objects.requireNonNull(value);
-      date_ = value;
-      bitField0_ |= 0x00000008;
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>optional string date = 4 [json_name = "date"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearDate() {
-      date_ = getDefaultInstance().getDate();
-      bitField0_ = (bitField0_ & ~0x00000008);
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>optional string date = 4 [json_name = "date"];</code>
-     * @param value The bytes for date to set.
-     * @return This builder for chaining.
-     */
-    public Builder setDateBytes(
-        com.google.protobuf.ByteString value) {
-      java.util.Objects.requireNonNull(value);
-      checkByteStringIsUtf8(value);
-      date_ = value;
-      bitField0_ |= 0x00000008;
-      onChanged();
-      return this;
-    }
-
     private boolean console_ ;
     /**
      * <code>bool console = 5 [json_name = "console"];</code>
@@ -1023,7 +866,7 @@ private static final long serialVersionUID = 0L;
     public Builder setConsole(boolean value) {
 
       console_ = value;
-      bitField0_ |= 0x00000010;
+      bitField0_ |= 0x00000008;
       onChanged();
       return this;
     }
@@ -1032,7 +875,7 @@ private static final long serialVersionUID = 0L;
      * @return This builder for chaining.
      */
     public Builder clearConsole() {
-      bitField0_ = (bitField0_ & ~0x00000010);
+      bitField0_ = (bitField0_ & ~0x00000008);
       console_ = false;
       onChanged();
       return this;
@@ -1053,7 +896,7 @@ private static final long serialVersionUID = 0L;
      */
     public Builder setKindValue(int value) {
       kind_ = value;
-      bitField0_ |= 0x00000020;
+      bitField0_ |= 0x00000010;
       onChanged();
       return this;
     }
@@ -1074,7 +917,7 @@ private static final long serialVersionUID = 0L;
      */
     public Builder setKind(gg.modl.proto.modl.v1.PlayerNoteKind value) {
       java.util.Objects.requireNonNull(value);
-      bitField0_ |= 0x00000020;
+      bitField0_ |= 0x00000010;
       kind_ = value.getNumber();
       onChanged();
       return this;
@@ -1084,7 +927,7 @@ private static final long serialVersionUID = 0L;
      * @return This builder for chaining.
      */
     public Builder clearKind() {
-      bitField0_ = (bitField0_ & ~0x00000020);
+      bitField0_ = (bitField0_ & ~0x00000010);
       kind_ = 0;
       onChanged();
       return this;

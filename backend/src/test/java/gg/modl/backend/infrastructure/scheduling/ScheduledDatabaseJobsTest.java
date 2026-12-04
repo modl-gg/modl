@@ -15,12 +15,23 @@ class ScheduledDatabaseJobsTest {
         try (DatabaseWorkExecutor work = new DatabaseWorkExecutor(1, DatabaseWorkExecutor.JOB_THREADS)) {
             ScheduledDatabaseJobs jobs = new ScheduledDatabaseJobs(work, committed::get);
 
-            jobs.run("A test job", runs::incrementAndGet);
+            assertThat(jobs.run("A test job", runs::incrementAndGet)).isFalse();
             assertThat(runs).hasValue(0);
 
             committed.set(true);
-            jobs.run("A test job", runs::incrementAndGet);
+            assertThat(jobs.run("A test job", runs::incrementAndGet)).isTrue();
             assertThat(runs).hasValue(1);
+        }
+    }
+
+    @Test
+    void aFailedJobReportsThatItDidNotComplete() {
+        try (DatabaseWorkExecutor work = new DatabaseWorkExecutor(1, DatabaseWorkExecutor.JOB_THREADS)) {
+            ScheduledDatabaseJobs jobs = new ScheduledDatabaseJobs(work, () -> true);
+
+            assertThat(jobs.run("A failing job", () -> {
+                throw new IllegalStateException("failed");
+            })).isFalse();
         }
     }
 }

@@ -4,11 +4,13 @@ import static gg.modl.backend.database.jooq.Tables.HOMEPAGE_CARDS;
 import static gg.modl.backend.database.jooq.Tables.KNOWLEDGEBASE_ARTICLES;
 import static gg.modl.backend.database.jooq.Tables.KNOWLEDGEBASE_CATEGORIES;
 
+import gg.modl.backend.database.TextLimits;
 import gg.modl.backend.hostedimport.archive.ArchiveDocument;
 import gg.modl.backend.hostedimport.mapping.ImportedIds.IdKind;
 import gg.modl.backend.hostedimport.model.ImportSubject;
 import gg.modl.backend.hostedimport.model.IssueCode;
 import gg.modl.backend.homepage.data.HomepageCard;
+import gg.modl.backend.homepage.data.HomepageCardAction;
 import gg.modl.backend.knowledgebase.data.KnowledgebaseArticle;
 import gg.modl.backend.knowledgebase.data.KnowledgebaseCategory;
 import java.time.Instant;
@@ -21,6 +23,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import org.jooq.TableField;
 import org.jspecify.annotations.Nullable;
 
 public final class ContentMapper {
@@ -67,7 +70,8 @@ public final class ContentMapper {
         return Optional.of(KnowledgebaseCategory.builder()
             .id(id)
             .name(name)
-            .slug(uniqueSlug(fit.columnIfPresent(KNOWLEDGEBASE_CATEGORIES.SLUG, source.text("slug")), name, id, categorySlugs))
+            .slug(uniqueSlug(fit.columnIfPresent(KNOWLEDGEBASE_CATEGORIES.SLUG, source.text("slug")), name, id,
+                KNOWLEDGEBASE_CATEGORIES.SLUG, categorySlugs))
             .description(fit.textIfPresent(source.string("description")))
             .ordinal(Objects.requireNonNullElse(source.intValue("ordinal"), 0))
             .isVisible(!Boolean.FALSE.equals(source.boolOrNull("isVisible")))
@@ -95,7 +99,8 @@ public final class ContentMapper {
         return Optional.of(KnowledgebaseArticle.builder()
             .id(id)
             .title(title)
-            .slug(uniqueSlug(fit.columnIfPresent(KNOWLEDGEBASE_ARTICLES.SLUG, source.text("slug")), title, id, articleSlugs))
+            .slug(uniqueSlug(fit.columnIfPresent(KNOWLEDGEBASE_ARTICLES.SLUG, source.text("slug")), title, id,
+                KNOWLEDGEBASE_ARTICLES.SLUG, articleSlugs))
             .content(fit.text(context.urls().rewriteText(Objects.requireNonNullElse(source.string("content"), ""))))
             .categoryId(categoryId)
             .ordinal(Objects.requireNonNullElse(source.intValue("ordinal"), 0))
@@ -119,6 +124,11 @@ public final class ContentMapper {
             if (categorySource != null && categoryId == null) {
                 context.issues().report(IssueCode.REFERENCE_DANGLING, sourceId);
             }
+            String actionType = fit.columnIfPresent(HOMEPAGE_CARDS.ACTION_TYPE, source.text("actionType"));
+            if (categoryId == null && HomepageCardAction.ofStored(actionType) == HomepageCardAction.CATEGORY) {
+                context.issues().skipped(ImportSubject.CARDS);
+                continue;
+            }
             Instant created = Objects.requireNonNullElse(source.instant("createdAt"), context.exportTime());
             cards.add(HomepageCard.builder()
                 .id(context.ids().adopt(IdKind.CARD, "", sourceId, ID_LIMIT))
@@ -126,7 +136,7 @@ public final class ContentMapper {
                 .description(fit.text(context.urls().rewriteText(Objects.requireNonNullElse(source.string("description"), ""))))
                 .icon(fit.columnIfPresent(HOMEPAGE_CARDS.ICON, source.text("icon")))
                 .iconColor(fit.columnIfPresent(HOMEPAGE_CARDS.ICON_COLOR, source.text("iconColor")))
-                .actionType(fit.columnIfPresent(HOMEPAGE_CARDS.ACTION_TYPE, source.text("actionType")))
+                .actionType(actionType)
                 .actionUrl(context.urls().safeUrl(source.string("actionUrl")))
                 .categoryId(categoryId)
                 .backgroundColor(fit.columnIfPresent(HOMEPAGE_CARDS.BACKGROUND_COLOR, source.text("backgroundColor")))
@@ -145,7 +155,7 @@ public final class ContentMapper {
         orphanCategory = KnowledgebaseCategory.builder()
             .id(id)
             .name(ORPHAN_CATEGORY_NAME)
-            .slug(uniqueSlug(ORPHAN_CATEGORY_SLUG, ORPHAN_CATEGORY_NAME, id, categorySlugs))
+            .slug(uniqueSlug(ORPHAN_CATEGORY_SLUG, ORPHAN_CATEGORY_NAME, id, KNOWLEDGEBASE_CATEGORIES.SLUG, categorySlugs))
             .ordinal(Integer.MAX_VALUE / 2)
             .isVisible(false)
             .createdAt(context.acceptedAt())
@@ -154,16 +164,16 @@ public final class ContentMapper {
         return id;
     }
 
-    private String uniqueSlug(@Nullable String slug, String fallback, String id, Set<String> taken) {
-        String base = slug == null || slug.isBlank() ? fallback.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "-") : slug;
-        if (base.isBlank()) {
-            base = "item";
-        }
+    private String uniqueSlug(@Nullable String slug, String fallback, String id, TableField<?, String> column, Set<String> taken) {
+        int limit = TextLimits.limit(column);
+        String derived = slug == null || slug.isBlank() ? fallback.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "-") : slug;
+        String base = derived.isBlank() ? "item" : fit.cut(derived, limit);
         String candidate = base;
-        if (!taken.add(candidate.toLowerCase(Locale.ROOT))) {
-            String suffix = "-" + Long.toHexString(ImportedIds.hash64(id) & 0xffffffL);
-            candidate = fit.cut(base, 255 - suffix.length()) + suffix;
-            taken.add(candidate.toLowerCase(Locale.ROOT));
+        for (int attempt = 0; !taken.add(candidate.toLowerCase(Locale.ROOT)); attempt++) {
+            String suffix = "-" + Long.toHexString(ImportedIds.hash64(attempt == 0 ? id : id + "#" + attempt) & 0xffffffL);
+            candidate = fit.cut(base, limit - suffix.length()) + suffix;
+        }
+        if (!candidate.equals(base)) {
             context.issues().report(IssueCode.SLUG_RENAMED, base);
         }
         return candidate;

@@ -28,6 +28,9 @@ final class TargetPackets {
     private static final int PLAYER_WINDOW = 0;
     private static final int DIRECT_INVENTORY_WINDOW = -2;
     private static final int HOTBAR_START = 36;
+    private static final int HOTBAR_SLOTS = 9;
+    private static final double WORLD_HORIZONTAL_LIMIT = 3.0E7;
+    private static final double WORLD_VERTICAL_LIMIT = 2.0E7;
 
     private final TranslationContext context;
 
@@ -148,18 +151,36 @@ final class TargetPackets {
     private void move(PacketReceiveEvent event, Recording recording, long time) {
         WrapperPlayClientPlayerFlying packet = new WrapperPlayClientPlayerFlying(event);
         Location location = packet.getLocation();
+        boolean positionChanged = packet.hasPositionChanged();
+        boolean rotationChanged = packet.hasRotationChanged();
+        if ((positionChanged && !withinWorld(location)) || (rotationChanged && !finiteRotation(location))) return;
         int mask = 0;
-        if (packet.hasPositionChanged()) {
+        if (positionChanged) {
             mask |= Records.MOVE_POSITION;
             recording.targetChunk(((int) Math.floor(location.getX())) >> 4, ((int) Math.floor(location.getZ())) >> 4);
         }
-        if (packet.hasRotationChanged()) mask |= Records.MOVE_ROTATION;
+        if (rotationChanged) mask |= Records.MOVE_ROTATION;
         recording.append(RecordEncoder.targetMove(time, mask, Fixed.of(location.getX()), Fixed.of(location.getY()), Fixed.of(location.getZ()),
                 location.getYaw(), location.getPitch(), packet.isOnGround()), time);
     }
 
+    private static boolean withinWorld(Location location) {
+        return within(location.getX(), WORLD_HORIZONTAL_LIMIT) && within(location.getY(), WORLD_VERTICAL_LIMIT)
+                && within(location.getZ(), WORLD_HORIZONTAL_LIMIT);
+    }
+
+    private static boolean within(double value, double limit) {
+        return Math.abs(value) <= limit;
+    }
+
+    private static boolean finiteRotation(Location location) {
+        return Float.isFinite(location.getYaw()) && Float.isFinite(location.getPitch());
+    }
+
     private void selectSlot(PacketReceiveEvent event, Recording recording, long time) {
-        recording.append(RecordEncoder.targetSlot(time, new WrapperPlayClientHeldItemChange(event).getSlot()), time);
+        int slot = new WrapperPlayClientHeldItemChange(event).getSlot();
+        if (slot < 0 || slot >= HOTBAR_SLOTS) return;
+        recording.append(RecordEncoder.targetSlot(time, slot), time);
     }
 
     private void swing(PacketReceiveEvent event, Recording recording, long time) {

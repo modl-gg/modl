@@ -10,6 +10,7 @@ import gg.modl.backend.hostedimport.model.IssueEntry;
 import gg.modl.backend.hostedimport.model.IssueLog;
 import gg.modl.backend.hostedimport.storage.ImportedUrls;
 import gg.modl.backend.settings.data.DefaultPunishmentTypes;
+import gg.modl.backend.settings.data.PunishmentType;
 import gg.modl.backend.settings.data.SettingsType;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
@@ -60,6 +61,24 @@ class SettingsImportGuardTest {
             .plan(DefaultPunishmentTypes.getAll());
 
         assertThat(plan.documents().get("webhookSettings")).containsEntry("avatarUrl", "/avatar.png");
+    }
+
+    @Test
+    void anImportedCustomTypeGetsAKnownCategoryAndACoreTypeKeepsItsOwn() throws IOException {
+        ArchiveIndex index = ImportTestContexts.index(new HostedArchiveFixture()
+            .line("settings", "{\"_id\":\"1\",\"type\":\"punishmentTypes\",\"data\":["
+                + "{\"_id\":2,\"ordinal\":2,\"name\":\"Manual Ban\",\"category\":\"Administrative\"},"
+                + "{\"_id\":30,\"ordinal\":30,\"name\":\"Urban Rules\",\"category\":\"Urban Ban\"},"
+                + "{\"_id\":31,\"ordinal\":31,\"name\":\"Chat Spam\",\"category\":\"social\"}]}"), directory);
+        IssueLog issues = new IssueLog();
+        SettingsImport.SettingsImportPlan plan = new SettingsImport(index, VALIDATOR,
+            new ImportedUrls(index.manifest(), index.keyPlan(), ImportTestContexts.storage(), issues), new ImportFit(issues))
+            .plan(DefaultPunishmentTypes.getAll());
+
+        assertThat(plan.types().fromArchive()).isTrue();
+        assertThat(plan.types().byOrdinal(2)).extracting(PunishmentType::getCategory).isEqualTo("Administrative");
+        assertThat(plan.types().byOrdinal(30)).extracting(PunishmentType::getCategory).isEqualTo("Gameplay");
+        assertThat(plan.types().byOrdinal(31)).extracting(PunishmentType::getCategory).isEqualTo("Social");
     }
 
     @Test

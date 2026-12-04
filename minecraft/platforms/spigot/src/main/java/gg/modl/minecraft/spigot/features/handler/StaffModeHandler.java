@@ -14,6 +14,7 @@ import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
+import org.bukkit.event.HandlerList;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
 import org.bukkit.event.block.BlockBreakEvent;
@@ -46,26 +47,34 @@ import static gg.modl.minecraft.core.util.Java8Collections.mapOf;
 public class StaffModeHandler implements Listener {
     private final JavaPlugin plugin;
     private final FeaturesLocaleManager localeManager;
+    private final PluginLogger pluginLogger;
     private final StaffModeCore core;
+    private final SilentContainerGuard silentContainerGuard = new SilentContainerGuard();
 
     public StaffModeHandler(JavaPlugin plugin, FreezeHandler freezeHandler, FeaturesLocaleManager localeManager,
                             PluginLogger pluginLogger, StaffModeConfig staffModeConfig, FeatureScheduler scheduler,
                             MemberActionSender actions, Supplier<String> serverName) {
         this.plugin = plugin;
         this.localeManager = localeManager;
+        this.pluginLogger = pluginLogger;
         this.core = new StaffModeCore(staffModeConfig, localeManager, pluginLogger, scheduler,
                 freezeHandler.getFreezeCore(),
-                new SpigotStaffModeOps(plugin.getLogger(), new AsyncTeleporter(pluginLogger), localeManager),
+                new SpigotStaffModeOps(plugin.getLogger(), new AsyncTeleporter(pluginLogger), scheduler, localeManager),
                 new SpigotBelongings(plugin), StaffModePersistence.in(plugin.getDataFolder().toPath(), pluginLogger),
                 actions, serverName);
     }
 
     public void register() {
         Bukkit.getPluginManager().registerEvents(this, plugin);
+        Bukkit.getPluginManager().registerEvents(silentContainerGuard, plugin);
+        AdvancementAnnouncements.detect(core::announcesAdvancements, pluginLogger)
+                .ifPresent(announcements -> announcements.registerWith(plugin, this));
         core.start();
     }
 
     public void shutdown() {
+        HandlerList.unregisterAll(this);
+        HandlerList.unregisterAll(silentContainerGuard);
         core.shutdown();
     }
 
@@ -159,11 +168,9 @@ public class StaffModeHandler implements Listener {
 
     @EventHandler(priority = EventPriority.HIGH)
     public void onDamageOther(EntityDamageByEntityEvent event) {
-        if (event.getDamager() instanceof Player) {
-            Player player = (Player) event.getDamager();
-            if (core.isInStaffMode(player.getUniqueId())) {
-                event.setCancelled(true);
-            }
+        Player attacker = DamagingPlayer.of(event.getDamager());
+        if (attacker != null && core.isInStaffMode(attacker.getUniqueId())) {
+            event.setCancelled(true);
         }
     }
 
@@ -204,21 +211,12 @@ public class StaffModeHandler implements Listener {
 
     @EventHandler(priority = EventPriority.HIGH)
     public void onInventoryClick(InventoryClickEvent event) {
-        if (!(event.getWhoClicked() instanceof Player)) return;
-        Player player = (Player) event.getWhoClicked();
-        if (!isRestricted(player)) return;
-
-        if (SilentContainer.isSilent(event.getInventory())) {
-            return;
-        }
-        event.setCancelled(true);
+        if (event.getWhoClicked() instanceof Player) cancelIfRestricted((Player) event.getWhoClicked(), event);
     }
 
     @EventHandler(priority = EventPriority.HIGH)
     public void onInventoryDrag(InventoryDragEvent event) {
-        if (!(event.getWhoClicked() instanceof Player)) return;
-        Player player = (Player) event.getWhoClicked();
-        if (isRestricted(player) && !SilentContainer.isSilent(event.getInventory())) event.setCancelled(true);
+        if (event.getWhoClicked() instanceof Player) cancelIfRestricted((Player) event.getWhoClicked(), event);
     }
 
     @EventHandler(priority = EventPriority.HIGH)
@@ -236,9 +234,16 @@ public class StaffModeHandler implements Listener {
         core.handlePlayerJoin(event.getPlayer().getUniqueId());
     }
 
+    @EventHandler(priority = EventPriority.HIGHEST)
+    public void silenceVanishedJoin(PlayerJoinEvent event) {
+        if (core.isVanished(event.getPlayer().getUniqueId())) event.setJoinMessage(null);
+    }
+
     @EventHandler(priority = EventPriority.LOWEST)
     public void onQuit(PlayerQuitEvent event) {
-        core.handlePlayerQuit(event.getPlayer().getUniqueId());
+        UUID uuid = event.getPlayer().getUniqueId();
+        if (core.isVanished(uuid)) event.setQuitMessage(null);
+        core.handlePlayerQuit(uuid);
     }
 
     private boolean isRestricted(Player player) {

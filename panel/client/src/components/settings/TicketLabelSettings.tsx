@@ -32,10 +32,22 @@ const LABEL_COLOR_PRESETS = [
   '#ffffff',
 ];
 
+const MAX_LABELS = 100;
+const LABEL_NAME_MAX_LENGTH = 64;
+const LABEL_DESCRIPTION_MAX_LENGTH = 512;
+
 interface LabelDraft {
   name: string;
   color: string;
   description: string;
+}
+
+function sameLabelName(left: string, right: string): boolean {
+  return left.trim().toLowerCase() === right.trim().toLowerCase();
+}
+
+function namesAnotherLabel(name: string, labels: readonly TicketLabel[], editedId: string | null): boolean {
+  return labels.some((existing) => existing.id !== editedId && sameLabelName(existing.name, name));
 }
 
 const EMPTY_LABEL_DRAFT: LabelDraft = { name: '', color: DEFAULT_LABEL_COLOR, description: '' };
@@ -93,15 +105,16 @@ interface LabelEditor {
 
 interface LabelDialogProps {
   label: TicketLabel | null;
+  labels: readonly TicketLabel[];
   onSubmit: (draft: LabelDraft) => void;
   onClose: () => void;
 }
 
-function LabelDialog({ label, onSubmit, onClose }: LabelDialogProps) {
+function LabelDialog({ label, labels, onSubmit, onClose }: LabelDialogProps) {
   const { t } = useTranslation();
   const fieldId = useId();
   const [draft, setDraft] = useState<LabelDraft>(() => (label === null ? EMPTY_LABEL_DRAFT : draftOf(label)));
-  const valid = draft.name.trim() !== '';
+  const valid = draft.name.trim() !== '' && !namesAnotherLabel(draft.name, labels, label?.id ?? null);
 
   const update = (change: Partial<LabelDraft>) => {
     setDraft((current) => ({ ...current, ...change }));
@@ -127,6 +140,7 @@ function LabelDialog({ label, onSubmit, onClose }: LabelDialogProps) {
             <Label htmlFor={`${fieldId}-name`}>{t('settings.tickets.name')}</Label>
             <Input
               id={`${fieldId}-name`}
+              maxLength={LABEL_NAME_MAX_LENGTH}
               value={draft.name}
               placeholder={t('settings.tickets.labelNamePlaceholder')}
               onChange={(event) => {
@@ -138,6 +152,7 @@ function LabelDialog({ label, onSubmit, onClose }: LabelDialogProps) {
             <Label htmlFor={`${fieldId}-description`}>{t('settings.tickets.descriptionOptional')}</Label>
             <Input
               id={`${fieldId}-description`}
+              maxLength={LABEL_DESCRIPTION_MAX_LENGTH}
               value={draft.description}
               onChange={(event) => {
                 update({ description: event.target.value });
@@ -194,7 +209,12 @@ export default function TicketLabelSettings({ labels, onLabelsChange }: TicketLa
   return (
     <div>
       <SettingsPageAction>
-        <SettingsPageActionButton icon={Plus} label={t('settings.tickets.addLabel')} onClick={() => { setEditor({ label: null }); }} />
+        <SettingsPageActionButton
+          icon={Plus}
+          label={t('settings.tickets.addLabel')}
+          disabled={labels.length >= MAX_LABELS}
+          onClick={() => { setEditor({ label: null }); }}
+        />
       </SettingsPageAction>
       {labels.length === 0 ? (
         <p className="py-8 text-center text-sm text-muted-foreground">{t('settings.tickets.noLabels')}</p>
@@ -220,6 +240,7 @@ export default function TicketLabelSettings({ labels, onLabelsChange }: TicketLa
       {editor !== null && (
         <LabelDialog
           label={editor.label}
+          labels={labels}
           onSubmit={(draft) => {
             submit(editor.label, draft);
           }}

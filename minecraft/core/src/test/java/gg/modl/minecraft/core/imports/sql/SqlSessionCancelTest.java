@@ -5,6 +5,8 @@ import gg.modl.minecraft.core.imports.source.SourcePlayer;
 import gg.modl.minecraft.core.imports.source.UnreadablePlayerException;
 import org.junit.jupiter.api.Test;
 
+import java.lang.reflect.Proxy;
+import java.sql.PreparedStatement;
 import java.sql.SQLException;
 import java.util.Arrays;
 import java.util.Collections;
@@ -15,6 +17,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
@@ -55,6 +58,22 @@ class SqlSessionCancelTest {
         }
         assertTrue(fake.validationTimeouts().isEmpty());
         assertEquals(0, fake.prepared());
+    }
+
+    @Test
+    void aDriverThatRefusesTheCancelStillEndsEveryLaterQuery() throws SQLException {
+        PreparedStatement refusing = (PreparedStatement) Proxy.newProxyInstance(SqlSessionCancelTest.class.getClassLoader(),
+                new Class<?>[]{PreparedStatement.class}, (proxy, method, arguments) -> {
+                    if ("cancel".equals(method.getName())) throw new SQLException("Cancel is not supported");
+                    return null;
+                });
+        CancellableQueries queries = new CancellableQueries();
+        queries.open(refusing);
+
+        assertDoesNotThrow(queries::cancel);
+
+        assertTrue(queries.isCancelled());
+        assertThrows(SQLException.class, queries::requireActive);
     }
 
     @Test

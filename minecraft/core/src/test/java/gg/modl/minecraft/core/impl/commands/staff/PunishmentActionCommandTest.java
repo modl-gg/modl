@@ -5,8 +5,11 @@ import gg.modl.minecraft.core.connection.PanelUrl;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import gg.modl.minecraft.api.AbstractPlayer;
+import gg.modl.minecraft.api.http.ApiClientException;
 import gg.modl.minecraft.api.http.ModlHttpClient;
+import gg.modl.minecraft.api.http.PanelUnavailableException;
 import gg.modl.minecraft.api.http.response.EvidenceUploadTokenResponse;
+import gg.modl.minecraft.api.http.response.PunishmentDetailResponse;
 import gg.modl.minecraft.core.PluginServices;
 import gg.modl.minecraft.core.TestHttpClients;
 import gg.modl.minecraft.core.cache.Cache;
@@ -17,6 +20,7 @@ import gg.modl.minecraft.core.support.FakeModlHttpClient;
 import gg.modl.minecraft.core.support.FakePlatform;
 import gg.modl.minecraft.core.support.MapLocaleManager;
 import gg.modl.minecraft.core.support.TestPluginServices;
+import gg.modl.minecraft.core.util.Java8Collections;
 import gg.modl.minecraft.core.util.Permissions;
 import org.junit.jupiter.api.Test;
 
@@ -38,7 +42,7 @@ class PunishmentActionCommandTest {
     void encodesTheDynamicUploadTokenInTheClickableUploadLink() throws Exception {
         UUID senderUuid = UUID.fromString("123e4567-e89b-12d3-a456-426614174302");
         CompletableFuture<EvidenceUploadTokenResponse> tokenFuture = new CompletableFuture<>();
-        String punishmentId = "punish\"\\id\nnext";
+        String punishmentId = "punish\"\\id next";
         String token = "token\"\\line\nnext";
         FakePlatform platform = new FakePlatform()
                 .register(new AbstractPlayer(senderUuid, "Staff", "203.0.113.20", true));
@@ -92,6 +96,72 @@ class PunishmentActionCommandTest {
         } finally {
             PluginServices.uninstall(services);
         }
+    }
+
+    @Test
+    void aMalformedPunishmentIdIsRefusedBeforeAnyRequest() {
+        UUID senderUuid = UUID.fromString("123e4567-e89b-12d3-a456-426614174304");
+        FakePlatform platform = new FakePlatform().register(new AbstractPlayer(senderUuid, "Staff", "203.0.113.22", true));
+        MapLocaleManager localeManager = localeManager().put("print.punishment_detail.not_found", "No punishment {id}");
+        PunishmentActionCommand command = new PunishmentActionCommand(TestHttpClients.connected(new FakeModlHttpClient()),
+                platform, new Cache(new CachedProfileRegistry()), localeManager, PanelUrl.of("https://panel.example.com"));
+        FakeCommandActor actor = new FakeCommandActor(senderUuid, "Staff");
+
+        command.punishmentAction(actor, "modify", "BAD\nID");
+        command.punishmentAction(actor, "upload-evidence", "");
+
+        assertEquals("No punishment BAD\nID", actor.messages().get(0));
+        assertEquals("No punishment ", actor.messages().get(1));
+    }
+
+    @Test
+    void modifyingAPunishmentTheServerDoesNotKnowNamesTheIdInsteadOfAnUnreachablePanel() {
+        UUID senderUuid = UUID.fromString("123e4567-e89b-12d3-a456-426614174305");
+        FakeCommandActor actor = new FakeCommandActor(senderUuid, "Staff");
+
+        modifyAnswering(senderUuid, Java8Collections.failedFuture(
+                new ApiClientException(404, "Punishment not found", "NOT_FOUND"))).punishmentAction(actor, "modify", "not-an-id");
+
+        assertEquals(Collections.singletonList("No punishment not-an-id"), actor.messages());
+    }
+
+    @Test
+    void modifyingWhileThePanelIsUnreachableSaysSo() {
+        UUID senderUuid = UUID.fromString("123e4567-e89b-12d3-a456-426614174306");
+        FakeCommandActor actor = new FakeCommandActor(senderUuid, "Staff");
+
+        modifyAnswering(senderUuid, Java8Collections.failedFuture(
+                new PanelUnavailableException("/minecraft/punishments/ZZZZZZZZ", 503, "down"))).punishmentAction(actor, "modify", "ZZZZZZZZ");
+
+        assertEquals(Collections.singletonList("Panel unavailable"), actor.messages());
+    }
+
+    @Test
+    void modifyingWhenTheServerRefusesForAnotherReasonNamesTheReason() {
+        UUID senderUuid = UUID.fromString("123e4567-e89b-12d3-a456-426614174307");
+        FakeCommandActor actor = new FakeCommandActor(senderUuid, "Staff");
+
+        modifyAnswering(senderUuid, Java8Collections.failedFuture(
+                new ApiClientException(400, "Bad punishment id", "INVALID_ARGUMENT"))).punishmentAction(actor, "modify", "ZZZZZZZZ");
+
+        assertEquals(Collections.singletonList("Load failed: Bad punishment id"), actor.messages());
+    }
+
+    private static PunishmentActionCommand modifyAnswering(UUID senderUuid,
+                                                           CompletableFuture<PunishmentDetailResponse> answer) {
+        FakePlatform platform = new FakePlatform().register(new AbstractPlayer(senderUuid, "Staff", "203.0.113.23", true));
+        MapLocaleManager localeManager = localeManager()
+                .put("print.punishment_detail.not_found", "No punishment {id}")
+                .put("print.punishment_detail.load_failed", "Load failed: {error}")
+                .put("api_errors.panel_unavailable", "Panel unavailable");
+        FakeModlHttpClient httpClient = new FakeModlHttpClient() {
+            @Override
+            public CompletableFuture<PunishmentDetailResponse> getPunishmentDetail(String punishmentId) {
+                return answer;
+            }
+        };
+        return new PunishmentActionCommand(TestHttpClients.connected(httpClient), platform,
+                new Cache(new CachedProfileRegistry()), localeManager, PanelUrl.of("https://panel.example.com"));
     }
 
     private static void uploadThenResolve(PunishmentActionCommand command, UUID senderUuid,

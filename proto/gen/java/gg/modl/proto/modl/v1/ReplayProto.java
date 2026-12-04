@@ -152,44 +152,44 @@ public final class ReplayProto extends com.google.protobuf.GeneratedFile {
       "\004meta\030\002 \001(\0132\025.modl.v1.SettingsMetaR\005_met" +
       "a\022E\n\016choice_made_at\030\003 \001(\0132\032.google.proto" +
       "buf.TimestampH\000R\014choiceMadeAt\210\001\001B\021\n\017_cho" +
-      "ice_made_at\"\205\001\n\033UpdateReplaySettingsRequ" +
-      "est\022)\n\020expected_version\030\001 \001(\003R\017expectedV" +
-      "ersion\022;\n\010settings\030\002 \001(\0132\027.modl.v1.Repla" +
-      "ySettingsB\006\272H\003\310\001\001R\010settings\"Z\n\030CreateRep" +
-      "layShareRequest\022>\n\006expiry\030\001 \001(\0162\032.modl.v" +
-      "1.ReplayShareExpiryB\n\272H\007\202\001\004\020\001 \000R\006expiry\"" +
-      "\216\003\n\013ReplayShare\022\016\n\002id\030\001 \001(\tR\002id\022\035\n\ncreat" +
-      "ed_by\030\002 \001(\tR\tcreatedBy\0229\n\ncreated_at\030\003 \001" +
-      "(\0132\032.google.protobuf.TimestampR\tcreatedA" +
-      "t\022>\n\nexpires_at\030\004 \001(\0132\032.google.protobuf." +
-      "TimestampH\000R\texpiresAt\210\001\001\022>\n\nrevoked_at\030" +
-      "\005 \001(\0132\032.google.protobuf.TimestampH\001R\trev" +
-      "okedAt\210\001\001\022\035\n\nview_count\030\006 \001(\003R\tviewCount" +
-      "\022E\n\016last_viewed_at\030\007 \001(\0132\032.google.protob" +
-      "uf.TimestampH\002R\014lastViewedAt\210\001\001B\r\n\013_expi" +
-      "res_atB\r\n\013_revoked_atB\021\n\017_last_viewed_at" +
-      "\"o\n\031CreateReplayShareResponse\022*\n\005share\030\001" +
-      " \001(\0132\024.modl.v1.ReplayShareR\005share\022\024\n\005tok" +
-      "en\030\002 \001(\tR\005token\022\020\n\003url\030\003 \001(\tR\003url\"D\n\024Rep" +
-      "laySharesResponse\022,\n\006shares\030\001 \003(\0132\024.modl" +
-      ".v1.ReplayShareR\006shares\"\221\002\n\024SharedReplay" +
-      "Response\022\037\n\013target_name\030\001 \001(\tR\ntargetNam" +
-      "e\022\037\n\013server_name\030\002 \001(\tR\nserverName\022\035\n\nmc" +
-      "_version\030\003 \001(\tR\tmcVersion\0229\n\ncreated_at\030" +
-      "\004 \001(\0132\032.google.protobuf.TimestampR\tcreat" +
-      "edAt\022%\n\016format_version\030\005 \001(\rR\rformatVers" +
-      "ion\022\033\n\tfile_size\030\006 \001(\003R\010fileSize\022\031\n\010file" +
-      "_url\030\007 \001(\tR\007fileUrl\"c\n\024FeatureSettingsEv" +
-      "ent\0221\n\007replays\030\001 \001(\0132\027.modl.v1.ReplaySet" +
-      "tingsR\007replays\022\030\n\007version\030\002 \001(\003R\007version" +
-      "*\301\001\n\021ReplayShareExpiry\022#\n\037REPLAY_SHARE_E" +
-      "XPIRY_UNSPECIFIED\020\000\022\037\n\033REPLAY_SHARE_EXPI" +
-      "RY_ONE_DAY\020\001\022\"\n\036REPLAY_SHARE_EXPIRY_SEVE" +
-      "N_DAYS\020\002\022#\n\037REPLAY_SHARE_EXPIRY_THIRTY_D" +
-      "AYS\020\003\022\035\n\031REPLAY_SHARE_EXPIRY_NEVER\020\004Ba\n\025" +
-      "gg.modl.proto.modl.v1B\013ReplayProtoP\001\242\002\003M" +
-      "XX\252\002\007Modl.V1\312\002\007Modl\\V1\342\002\023Modl\\V1\\GPBMeta" +
-      "data\352\002\010Modl::V1b\006proto3"
+      "ice_made_at\"\216\001\n\033UpdateReplaySettingsRequ" +
+      "est\0222\n\020expected_version\030\001 \001(\003B\007\272H\004\"\002(\000R\017" +
+      "expectedVersion\022;\n\010settings\030\002 \001(\0132\027.modl" +
+      ".v1.ReplaySettingsB\006\272H\003\310\001\001R\010settings\"Z\n\030" +
+      "CreateReplayShareRequest\022>\n\006expiry\030\001 \001(\016" +
+      "2\032.modl.v1.ReplayShareExpiryB\n\272H\007\202\001\004\020\001 \000" +
+      "R\006expiry\"\216\003\n\013ReplayShare\022\016\n\002id\030\001 \001(\tR\002id" +
+      "\022\035\n\ncreated_by\030\002 \001(\tR\tcreatedBy\0229\n\ncreat" +
+      "ed_at\030\003 \001(\0132\032.google.protobuf.TimestampR" +
+      "\tcreatedAt\022>\n\nexpires_at\030\004 \001(\0132\032.google." +
+      "protobuf.TimestampH\000R\texpiresAt\210\001\001\022>\n\nre" +
+      "voked_at\030\005 \001(\0132\032.google.protobuf.Timesta" +
+      "mpH\001R\trevokedAt\210\001\001\022\035\n\nview_count\030\006 \001(\003R\t" +
+      "viewCount\022E\n\016last_viewed_at\030\007 \001(\0132\032.goog" +
+      "le.protobuf.TimestampH\002R\014lastViewedAt\210\001\001" +
+      "B\r\n\013_expires_atB\r\n\013_revoked_atB\021\n\017_last_" +
+      "viewed_at\"o\n\031CreateReplayShareResponse\022*" +
+      "\n\005share\030\001 \001(\0132\024.modl.v1.ReplayShareR\005sha" +
+      "re\022\024\n\005token\030\002 \001(\tR\005token\022\020\n\003url\030\003 \001(\tR\003u" +
+      "rl\"D\n\024ReplaySharesResponse\022,\n\006shares\030\001 \003" +
+      "(\0132\024.modl.v1.ReplayShareR\006shares\"\221\002\n\024Sha" +
+      "redReplayResponse\022\037\n\013target_name\030\001 \001(\tR\n" +
+      "targetName\022\037\n\013server_name\030\002 \001(\tR\nserverN" +
+      "ame\022\035\n\nmc_version\030\003 \001(\tR\tmcVersion\0229\n\ncr" +
+      "eated_at\030\004 \001(\0132\032.google.protobuf.Timesta" +
+      "mpR\tcreatedAt\022%\n\016format_version\030\005 \001(\rR\rf" +
+      "ormatVersion\022\033\n\tfile_size\030\006 \001(\003R\010fileSiz" +
+      "e\022\031\n\010file_url\030\007 \001(\tR\007fileUrl\"c\n\024FeatureS" +
+      "ettingsEvent\0221\n\007replays\030\001 \001(\0132\027.modl.v1." +
+      "ReplaySettingsR\007replays\022\030\n\007version\030\002 \001(\003" +
+      "R\007version*\301\001\n\021ReplayShareExpiry\022#\n\037REPLA" +
+      "Y_SHARE_EXPIRY_UNSPECIFIED\020\000\022\037\n\033REPLAY_S" +
+      "HARE_EXPIRY_ONE_DAY\020\001\022\"\n\036REPLAY_SHARE_EX" +
+      "PIRY_SEVEN_DAYS\020\002\022#\n\037REPLAY_SHARE_EXPIRY" +
+      "_THIRTY_DAYS\020\003\022\035\n\031REPLAY_SHARE_EXPIRY_NE" +
+      "VER\020\004Ba\n\025gg.modl.proto.modl.v1B\013ReplayPr" +
+      "otoP\001\242\002\003MXX\252\002\007Modl.V1\312\002\007Modl\\V1\342\002\023Modl\\V" +
+      "1\\GPBMetadata\352\002\010Modl::V1b\006proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,

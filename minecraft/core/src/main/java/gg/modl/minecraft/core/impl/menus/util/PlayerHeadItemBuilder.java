@@ -7,47 +7,30 @@ import dev.simplix.cirrus.text.CirrusChatElement;
 import gg.modl.minecraft.api.Account;
 import gg.modl.minecraft.api.IPAddress;
 import gg.modl.minecraft.core.Platform;
-import gg.modl.minecraft.core.cache.Cache;
 import gg.modl.minecraft.core.cache.CachedProfile;
 import gg.modl.minecraft.core.locale.LocaleManager;
-import gg.modl.minecraft.core.integration.mojang.MojangProfiles;
-import gg.modl.minecraft.core.integration.mojang.WebPlayer;
-import gg.modl.minecraft.core.util.SharedExecutor;
 import org.jspecify.annotations.Nullable;
 
-import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ExecutorService;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.Executors;
-import java.util.function.Function;
+
 import static gg.modl.minecraft.core.util.Java8Collections.mapOf;
 
 public final class PlayerHeadItemBuilder {
-    private static final Set<UUID> PENDING_TEXTURE_LOOKUPS = ConcurrentHashMap.newKeySet();
-    private static final SharedExecutor<ExecutorService> TEXTURE_LOOKUP_SCHEDULER = new SharedExecutor<>(() ->
-            Executors.newSingleThreadExecutor(r -> {
-                Thread thread = new Thread(r, "modl-head-texture-lookup");
-                thread.setDaemon(true);
-                return thread;
-            }));
-    private final Function<UUID, CompletableFuture<WebPlayer>> textureLookup;
+    private final SkinTextureCache textures;
 
     public PlayerHeadItemBuilder() {
-        this(uuid -> MojangProfiles.client().get(uuid));
+        this(SkinTextureCache.shared());
     }
 
-    public PlayerHeadItemBuilder(Function<UUID, CompletableFuture<WebPlayer>> textureLookup) {
-        this.textureLookup = textureLookup;
+    PlayerHeadItemBuilder(SkinTextureCache textures) {
+        this.textures = textures;
     }
 
     public CirrusItem create(Platform platform, Account targetAccount, String targetName, UUID targetUuid) {
@@ -56,22 +39,12 @@ public final class PlayerHeadItemBuilder {
         String notAvailable = locale.getMessage("general.not_available");
         List<String> lore = new ArrayList<>();
 
-        String firstLogin = unknown;
-        if (!targetAccount.getUsernames().isEmpty()) {
-            Instant earliest = targetAccount.getUsernames().stream()
-                    .map(Account.Username::getDate)
-                    .filter(Objects::nonNull)
-                    .min(Instant::compareTo)
-                    .orElse(null);
-            if (earliest != null) firstLogin = MenuItems.formatDate(earliest);
-        }
+        String firstLogin = Presence.firstJoinText(locale, targetAccount);
 
         CachedProfile targetProfile = PluginServices.cache().getPlayerProfile(targetUuid);
         boolean isOnline = targetProfile != null;
-        boolean isBanned = targetAccount.getPunishments().stream()
-                .anyMatch(p -> p.isActive() && p.isBanType());
-        boolean isMuted = targetAccount.getPunishments().stream()
-                .anyMatch(p -> p.isActive() && p.isMuteType());
+        boolean isBanned = targetAccount.hasActiveBan();
+        boolean isMuted = targetAccount.hasActiveMute();
 
         boolean realIpLogged = !targetAccount.getIpList().isEmpty();
 
@@ -121,43 +94,7 @@ public final class PlayerHeadItemBuilder {
                 MenuItems.lore(lore)
         );
 
-        if (PluginServices.cache() != null) {
-            Cache cache = PluginServices.cache();
-            String cachedTexture = cache.getSkinTexture(targetUuid);
-            if (cachedTexture == null) {
-                requestTextureLookup(cache, targetUuid);
-            }
-            if (cachedTexture != null) headItem = headItem.texture(cachedTexture);
-        }
-
-        return headItem;
-    }
-
-    private void requestTextureLookup(Cache cache, UUID targetUuid) {
-        if (!PENDING_TEXTURE_LOOKUPS.add(targetUuid)) return;
-        try {
-            CompletableFuture.completedFuture(targetUuid)
-                    .thenComposeAsync(uuid -> {
-                        CompletableFuture<WebPlayer> textureFuture = textureLookup.apply(uuid);
-                        return textureFuture != null ? textureFuture : CompletableFuture.completedFuture(null);
-                    }, TEXTURE_LOOKUP_SCHEDULER.get())
-                    .thenAccept(webPlayer -> {
-                        if (webPlayer != null && webPlayer.isValid() && webPlayer.getTextureValue() != null) {
-                            cache.cacheSkinTexture(targetUuid, webPlayer.getTextureValue());
-                        }
-                        PENDING_TEXTURE_LOOKUPS.remove(targetUuid);
-                    })
-                    .exceptionally(unavailable -> {
-                        PENDING_TEXTURE_LOOKUPS.remove(targetUuid);
-                        return null;
-                    });
-        } catch (Exception e) {
-            PENDING_TEXTURE_LOOKUPS.remove(targetUuid);
-        }
-    }
-
-    public static void shutdown() {
-        TEXTURE_LOOKUP_SCHEDULER.shutdownNow();
+        return textures.applyOrRequest(PluginServices.cache(), headItem, targetUuid);
     }
 
     static String location(IPAddress address, String unknown) {
@@ -173,14 +110,10 @@ public final class PlayerHeadItemBuilder {
     }
 
     static List<String> renderLoreLines(List<String> loreLinesRaw, Map<String, String> vars, String missingValue) {
+        Map<String, String> displayed = new HashMap<>();
+        vars.forEach((name, value) -> displayed.put(name, displayValue(value, missingValue)));
         List<String> lore = new ArrayList<>();
-        for (String line : loreLinesRaw) {
-            String processed = line;
-            for (Map.Entry<String, String> entry : vars.entrySet()) {
-                processed = processed.replace("{" + entry.getKey() + "}", displayValue(entry.getValue(), missingValue));
-            }
-            lore.add(processed);
-        }
+        for (String line : loreLinesRaw) lore.add(MenuItems.substitute(line, displayed));
         return lore;
     }
 }

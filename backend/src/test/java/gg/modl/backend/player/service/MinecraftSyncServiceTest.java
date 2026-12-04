@@ -1,6 +1,7 @@
 package gg.modl.backend.player.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.doAnswer;
@@ -16,12 +17,17 @@ import gg.modl.backend.player.data.punishment.Punishment;
 import gg.modl.backend.player.dto.response.SyncResult;
 import gg.modl.backend.player.repository.PlayerRepository;
 import gg.modl.backend.player.repository.PunishmentRepository;
+import gg.modl.backend.player.repository.SessionReport;
 import gg.modl.backend.player.service.MinecraftSyncService.ChatLogInput;
 import gg.modl.backend.player.service.MinecraftSyncService.CommandLogInput;
 import gg.modl.backend.player.service.MinecraftSyncService.OnlinePlayerInput;
+import gg.modl.backend.realtime.publish.RealtimeEventPublisher;
 import gg.modl.backend.server.data.Server;
+import gg.modl.backend.staff.data.Staff;
+import gg.modl.backend.staff.repository.PendingTwoFactorDelivery;
 import gg.modl.backend.staff.repository.StaffRepository;
 import gg.modl.backend.support.TestServers;
+import gg.modl.proto.modl.v1.PanelResource;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -31,6 +37,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.IntStream;
+import org.jooq.exception.DataAccessException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -43,8 +50,10 @@ class MinecraftSyncServiceTest {
     private final Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
     private final PlayerRepository players = mock(PlayerRepository.class);
     private final PunishmentRepository punishments = mock(PunishmentRepository.class);
+    private final StaffRepository staff = mock(StaffRepository.class);
     private final MinecraftChatLogService chatLogs = mock(MinecraftChatLogService.class);
     private final PublicUrls publicUrls = mock(PublicUrls.class);
+    private final RealtimeEventPublisher realtime = mock(RealtimeEventPublisher.class);
     private final PunishmentTypesFixture types = new PunishmentTypesFixture();
     private MinecraftSyncService service;
 
@@ -55,7 +64,7 @@ class MinecraftSyncServiceTest {
             clock,
             players,
             punishments,
-            mock(StaffRepository.class),
+            staff,
             new PlayerStatusCalculator(types.types(), types.thresholds(), clock),
             types.types(),
             mock(PunishmentLifecycleService.class),
@@ -63,7 +72,9 @@ class MinecraftSyncServiceTest {
             mock(IssuerNameResolver.class),
             mock(SyncStaffEventService.class),
             mock(SyncActiveStaffService.class),
-            publicUrls
+            publicUrls,
+            new PlayerNotificationLinks(publicUrls),
+            new PlayerPresence(unitOfWork, players, realtime)
         );
     }
 
@@ -93,25 +104,39 @@ class MinecraftSyncServiceTest {
     }
 
     @Test
-    void presenceWritesOnlyTheDifference() {
+    void syncReconcilesTheSessionsOfItsServerWithThePlayersItLists() {
         String stays = UUID.randomUUID().toString();
-        String left = UUID.randomUUID().toString();
-        when(players.findOnlineUuids("lobby")).thenReturn(Set.of(stays, left));
+        SessionReport report = new SessionReport(Set.of(stays), "lobby", NOW.minus(PlayerPresence.SETTLING), NOW);
+        when(players.hasSessionChanges(report)).thenReturn(true);
 
-        service.applyPresence(server, List.of(new OnlinePlayerInput(stays, "Stays", null)), "lobby");
+        service.sync(server, null, List.of(new OnlinePlayerInput(stays, "Stays", null)), "lobby", List.of(), List.of());
 
-        verify(players).markOfflineAll(Set.of(left), NOW);
+        verify(players).reconcileSessions(report);
         assertThat(unitOfWork.committedWrites()).isEqualTo(1);
     }
 
     @Test
-    void presenceWithNobodyMissingTakesNoWriter() {
+    void aPlayerWhoseSessionTheSyncChangedHasTheirPlayerWindowRefreshed() {
         String stays = UUID.randomUUID().toString();
-        when(players.findOnlineUuids(null)).thenReturn(Set.of(stays));
+        String left = UUID.randomUUID().toString();
+        SessionReport report = new SessionReport(Set.of(stays), "lobby", NOW.minus(PlayerPresence.SETTLING), NOW);
+        when(players.hasSessionChanges(report)).thenReturn(true);
+        when(players.reconcileSessions(report)).thenReturn(Set.of(left));
 
-        service.applyPresence(server, List.of(new OnlinePlayerInput(stays, "Stays", null)), " ");
+        service.sync(server, null, List.of(new OnlinePlayerInput(stays, "Stays", null)), "lobby", List.of(), List.of());
 
-        verify(players, never()).markOfflineAll(any(), any());
+        verify(realtime).invalidatePanel(server, PanelResource.PANEL_RESOURCE_PLAYERS, left);
+        verify(realtime, never()).invalidatePanel(server, PanelResource.PANEL_RESOURCE_PLAYERS, stays);
+    }
+
+    @Test
+    void syncThatChangesNoSessionTakesNoWriter() {
+        String stays = UUID.randomUUID().toString();
+
+        service.sync(server, null, List.of(new OnlinePlayerInput(stays, "Stays", null)), " ", List.of(), List.of());
+
+        verify(players).hasSessionChanges(new SessionReport(Set.of(stays), null, NOW.minus(PlayerPresence.SETTLING), NOW));
+        verify(players, never()).reconcileSessions(any());
         assertThat(unitOfWork.committedWrites()).isZero();
     }
 
@@ -127,12 +152,37 @@ class MinecraftSyncServiceTest {
         }).when(chatLogs).submitCommandLogs(any(), anyList());
         String uuid = UUID.randomUUID().toString();
 
-        service.submitLogs(server,
+        service.sync(server, null, List.of(), "lobby",
             IntStream.range(0, 1_200).mapToObj(index -> new ChatLogInput(uuid, "Steve", "hi " + index, index, "lobby")).toList(),
             List.of(new CommandLogInput(uuid, "Steve", "/spawn", 1L, "lobby")));
 
         verify(chatLogs).submitChatLogs(any(), anyList());
         verify(chatLogs).submitCommandLogs(any(), anyList());
+    }
+
+    @Test
+    void aTwoFactorDeliveryIsClearedForTheSessionThatWasRead() {
+        Staff pending = Staff.builder().id("staff-1").assignedMinecraftUuid("staff-uuid")
+            .twoFactorSessionIp("203.0.113.7").twoFactorSessionExpiresAt(NOW.toEpochMilli()).build();
+        when(staff.findWithPendingTwoFactorDelivery()).thenReturn(List.of(pending));
+
+        SyncResult response = service.sync(server, null, List.of(), "lobby", List.of(), List.of());
+
+        assertThat(response.data().staff2faVerifications())
+            .containsExactly(Map.of("minecraftUuid", "staff-uuid", "ip", "203.0.113.7"));
+        verify(staff).clearPendingTwoFactorDelivery(List.of(new PendingTwoFactorDelivery("staff-1", NOW)));
+    }
+
+    @Test
+    void aFailedTwoFactorClearFailsTheSyncSoThePluginRetries() {
+        Staff pending = Staff.builder().id("staff-1").assignedMinecraftUuid("staff-uuid")
+            .twoFactorSessionIp("203.0.113.7").twoFactorSessionExpiresAt(NOW.toEpochMilli()).build();
+        when(staff.findWithPendingTwoFactorDelivery()).thenReturn(List.of(pending));
+        DataAccessException failure = new DataAccessException("database unavailable");
+        when(staff.clearPendingTwoFactorDelivery(any())).thenThrow(failure);
+
+        assertThatThrownBy(() -> service.sync(server, null, List.of(), "lobby", List.of(), List.of()))
+            .isSameAs(failure);
     }
 
     @Test
@@ -160,5 +210,18 @@ class MinecraftSyncServiceTest {
             List.of(new OnlinePlayerInput(UUID.randomUUID().toString(), "Steve", null)), null, List.of(), List.of());
 
         verify(punishments).findSyncRelevant(List.of("player0000000001"), Instant.EPOCH, NOW);
+    }
+
+    @Test
+    void aFutureLastSyncIsClampedToNow() {
+        when(players.findByMinecraftUuids(any())).thenReturn(
+            List.of(Player.builder().id("player0000000001").minecraftUuid(UUID.randomUUID()).build()));
+
+        SyncResult response = service.sync(server, NOW.plusSeconds(3600).toString(),
+            List.of(new OnlinePlayerInput(UUID.randomUUID().toString(), "Steve", null)), null, List.of(), List.of());
+
+        Instant clamped = NOW.minus(MinecraftSyncService.COMMIT_OVERLAP);
+        verify(punishments).findSyncRelevant(List.of("player0000000001"), clamped, NOW);
+        assertThat(response.timestamp()).isEqualTo(clamped.toString());
     }
 }

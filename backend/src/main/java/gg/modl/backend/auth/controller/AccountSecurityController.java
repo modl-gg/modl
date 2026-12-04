@@ -3,6 +3,7 @@ package gg.modl.backend.auth.controller;
 import gg.modl.backend.auth.password.PasswordChangeService;
 import gg.modl.backend.auth.session.AuthSessionData;
 import gg.modl.backend.auth.signin.AccountSecurityService;
+import gg.modl.backend.auth.signin.Reauthentication;
 import gg.modl.backend.auth.signin.SignInClient;
 import gg.modl.backend.auth.signin.SignInClientResolver;
 import gg.modl.backend.auth.totp.TotpEnrollmentService;
@@ -18,6 +19,7 @@ import gg.modl.proto.modl.v1.StartTotpEnrollmentRequest;
 import gg.modl.proto.modl.v1.TotpEnrollmentResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -31,10 +33,17 @@ public class AccountSecurityController {
     private final PasswordChangeService passwordChangeService;
     private final TotpEnrollmentService totpEnrollmentService;
     private final SignInClientResolver signInClientResolver;
+    private final Reauthentication reauthentication;
 
     @GetMapping(RESTMappingV1.PANEL_AUTH_SECURITY)
     public AccountSecurityResponse security(HttpServletRequest request) {
         return describe(request);
+    }
+
+    @PostMapping(RESTMappingV1.PANEL_AUTH_REAUTHENTICATION_CODE)
+    public ResponseEntity<Void> sendReauthenticationCode(HttpServletRequest request) {
+        reauthentication.sendCurrentAddressCode(RequestUtil.getRequestServer(request), RequestUtil.requireSession(request));
+        return ResponseEntity.noContent().build();
     }
 
     @PutMapping(RESTMappingV1.PANEL_AUTH_PASSWORD)

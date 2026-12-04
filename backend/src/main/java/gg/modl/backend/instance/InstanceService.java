@@ -92,7 +92,19 @@ public class InstanceService {
     }
 
     public Server changeApiKey(String apiKey) {
-        return change(now -> instanceRepository.updateApiKey(apiKey, now));
+        return unitOfWork.write(() -> {
+            boolean replaced = !apiKey.equals(storedInstance().getApiKey());
+            instanceRepository.updateApiKey(apiKey, clock.instant());
+            unitOfWork.afterCommit(() -> refreshAfterKeyChange(replaced));
+            return storedInstance();
+        });
+    }
+
+    private void refreshAfterKeyChange(boolean replaced) {
+        instanceContext.refresh();
+        if (replaced) {
+            eventPublisher.publishEvent(new InstanceApiKeyChangedEvent());
+        }
     }
 
     private Server change(Consumer<Instant> write) {

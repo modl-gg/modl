@@ -6,6 +6,7 @@ import type { PlayerTicket } from '@/hooks/data/tickets';
 import { PERMISSIONS, usePermissions } from '@/hooks/use-permissions';
 import { MANUAL_PUNISHMENTS } from '@/lib/manual-punishments';
 import { allowedModifications, type ModificationType } from '@/lib/punishment-actions';
+import { motionScrollBehavior } from '@/lib/reduced-motion';
 import { formatDateWithTime } from '@/utils/date-utils';
 import { derivePunishmentStatusFromState } from '@/utils/punishment-status';
 import { hasPunishmentDetails, isRecordedPunishment, punishmentReason, type PunishmentHistoryEntry } from '../player-profile';
@@ -73,7 +74,7 @@ export function PunishmentHistoryItem({ playerId, entry, tickets, now, focusRequ
   }
 
   useEffect(() => {
-    if (focusRequest !== null) containerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    if (focusRequest !== null) containerRef.current?.scrollIntoView({ behavior: motionScrollBehavior(), block: 'center' });
   }, [focusRequest]);
 
   const [actionForm, setActionForm] = useState<PunishmentActionForm | null>(null);

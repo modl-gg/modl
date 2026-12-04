@@ -1,24 +1,24 @@
 package gg.modl.minecraft.core.session;
 
 import gg.modl.minecraft.core.PluginServices;
+import gg.modl.minecraft.core.StaffAudience;
+import gg.modl.minecraft.core.login.LoginService;
 import gg.modl.minecraft.api.http.ModlHttpClient;
 import gg.modl.minecraft.api.http.request.PlayerDisconnectRequest;
 import gg.modl.minecraft.core.HttpClientHolder;
 import gg.modl.minecraft.core.Platform;
 import gg.modl.minecraft.core.cache.Cache;
-import gg.modl.minecraft.core.cache.CachedProfile;
 import gg.modl.minecraft.core.cache.CachedProfileRegistry;
 import gg.modl.minecraft.core.cache.LoginCache;
+import gg.modl.minecraft.core.cache.PlayerConnection;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.network.LeftNetworkOutcome;
 import gg.modl.minecraft.core.network.ModerationSessionService;
-import gg.modl.minecraft.core.service.ChatMessageCache;
 import gg.modl.minecraft.core.service.ReplayService;
 import gg.modl.minecraft.core.service.Staff2faService;
 import gg.modl.minecraft.core.service.sync.SyncService;
 import gg.modl.minecraft.core.staff.PermissionUtil;
 import gg.modl.minecraft.core.util.Futures;
-import org.jspecify.annotations.Nullable;
 
 import java.util.UUID;
 
@@ -32,16 +32,16 @@ public final class PlayerSessionService {
     private final SyncService syncService;
     private final HttpClientHolder httpClientHolder;
     private final LoginCache loginCache;
-    private final ChatMessageCache chatMessageCache;
     private final ModerationSessionService moderation;
     private final CachedProfileRegistry registry;
-    private final @Nullable String serverInstanceId;
+    private final LoginService loginService;
+    private final StaffAudience verifiedStaff;
 
     public PlayerSessionService(Platform platform, Cache cache, LocaleManager localeManager,
                                 Staff2faService staff2faService, SyncService syncService,
                                 HttpClientHolder httpClientHolder, LoginCache loginCache,
-                                ChatMessageCache chatMessageCache, ModerationSessionService moderation,
-                                CachedProfileRegistry registry, @Nullable String serverInstanceId) {
+                                ModerationSessionService moderation, CachedProfileRegistry registry,
+                                LoginService loginService, StaffAudience verifiedStaff) {
         this.platform = platform;
         this.cache = cache;
         this.localeManager = localeManager;
@@ -49,23 +49,27 @@ public final class PlayerSessionService {
         this.syncService = syncService;
         this.httpClientHolder = httpClientHolder;
         this.loginCache = loginCache;
-        this.chatMessageCache = chatMessageCache;
         this.moderation = moderation;
         this.registry = registry;
-        this.serverInstanceId = serverInstanceId;
+        this.loginService = loginService;
+        this.verifiedStaff = verifiedStaff;
     }
 
-    public void handlePlayerJoin(UUID uuid, String playerName) {
+    public void handlePlayerJoin(UUID uuid, String playerName, PlayerConnection connection) {
         if (!platform.isOnline(uuid)) {
             return;
         }
 
-        cache.getRegistry().createProfile(uuid);
+        registry.createProfile(uuid, connection);
+        LoginCache.CachedLoginResult login = loginCache.takeLoginResult(uuid);
+        if (login != null) loginService.cacheLoginData(uuid, login.getResponse());
 
-        if (staff2faService != null && staff2faService.isEnabled() && PermissionUtil.isStaff(uuid, cache)) staff2faService.onStaffJoin(uuid);
+        if (staff2faService != null && staff2faService.isEnabled() && PermissionUtil.isStaff(uuid, cache)) {
+            staff2faService.onStaffJoin(uuid);
+            syncService.runBaselineFetch("staff 2FA check at join");
+        }
 
-        if (PermissionUtil.isStaff(uuid, cache)
-                && (staff2faService == null || !staff2faService.isEnabled() || staff2faService.isAuthenticated(uuid))) {
+        if (verifiedStaff.includes(uuid)) {
             String panelName = cache.getStaffDisplayName(uuid);
             if (panelName == null) panelName = playerName;
             platform.staffBroadcast(localeManager.getMessage("staff_notifications.join",
@@ -75,19 +79,20 @@ public final class PlayerSessionService {
         syncService.deliverPendingNotifications(uuid);
     }
 
-    public void handlePlayerDisconnect(UUID uuid, String playerName) {
+    public void handlePlayerDisconnect(UUID uuid, String playerName, PlayerConnection connection) {
+        if (registry.isSuperseded(uuid, connection)) return;
+
         ModlHttpClient httpClient = httpClientHolder.getClient();
 
-        CachedProfile profile = registry.getProfile(uuid);
-        long sessionDuration = profile != null ? profile.getSessionDuration() : 0;
-        PlayerDisconnectRequest request = new PlayerDisconnectRequest(uuid.toString(), sessionDuration, serverInstanceId);
-        Futures.ignoreResult(httpClient.playerDisconnect(request), platform.getLogger());
+        Futures.ignoreResult(httpClient.playerDisconnect(new PlayerDisconnectRequest(uuid.toString())), platform.getLogger());
 
-        if (PermissionUtil.isStaff(uuid, cache)) {
+        if (verifiedStaff.includes(uuid)) {
             String displayName = cache.getDisplayName(uuid, playerName);
             platform.staffBroadcast(localeManager.getMessage("staff_notifications.leave",
                     mapOf("staff", displayName, "in-game-name", playerName)));
-            Futures.ignoreResult(httpClient.reportStaffDisconnect(uuid.toString(), sessionDuration), platform.getLogger());
+        }
+        if (PermissionUtil.isStaff(uuid, cache)) {
+            Futures.ignoreResult(httpClient.reportStaffDisconnect(uuid.toString()), platform.getLogger());
         }
 
         releaseModerationState(playerName, moderation.playerLeftNetwork(uuid));
@@ -97,10 +102,8 @@ public final class PlayerSessionService {
             replayService.onPlayerDisconnect(uuid);
         }
 
-        registry.destroyProfile(uuid);
+        registry.destroyProfile(uuid, connection);
         cache.setOffline(uuid);
-        loginCache.invalidateLoginResult(uuid);
-        chatMessageCache.removePlayer(uuid.toString());
         PluginServices.chatInput().clearOnDisconnect(uuid);
     }
 

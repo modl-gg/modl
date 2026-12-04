@@ -1,7 +1,7 @@
 package gg.modl.backend.storage;
 
 import gg.modl.backend.storage.repository.StorageFileRepository;
-import java.util.concurrent.atomic.AtomicLong;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.concurrent.locks.ReentrantLock;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -9,23 +9,21 @@ import org.springframework.stereotype.Component;
 @Component
 @RequiredArgsConstructor
 public class ConfirmedStorageTotal {
-    private static final long UNKNOWN = -1L;
+    private static final int LOAD_ATTEMPTS = 3;
 
     private final StorageFileRepository storageFileRepository;
-    private final AtomicLong bytes = new AtomicLong(UNKNOWN);
+    private final AtomicReference<Total> total = new AtomicReference<>(Total.UNLOADED);
     private final ReentrantLock loadLock = new ReentrantLock();
 
     public long bytes() {
-        long known = bytes.get();
-        if (known != UNKNOWN) {
-            return known;
+        Total known = total.get();
+        if (known.current()) {
+            return known.bytes();
         }
         loadLock.lock();
         try {
-            if (bytes.get() == UNKNOWN) {
-                bytes.set(storageFileRepository.sumTotalSize());
-            }
-            return bytes.get();
+            Total latest = total.get();
+            return latest.current() ? latest.bytes() : load(!latest.stale());
         } finally {
             loadLock.unlock();
         }
@@ -42,13 +40,42 @@ public class ConfirmedStorageTotal {
     public void resync() {
         loadLock.lock();
         try {
-            bytes.set(storageFileRepository.sumTotalSize());
+            load(true);
         } finally {
             loadLock.unlock();
         }
     }
 
+    private long load(boolean reloadWhenRaced) {
+        long sum = 0L;
+        for (int attempt = 0; attempt < LOAD_ATTEMPTS; attempt++) {
+            Total before = total.get();
+            sum = storageFileRepository.sumTotalSize();
+            if (total.compareAndSet(before, Total.loaded(sum, false))) {
+                return sum;
+            }
+        }
+        total.set(Total.loaded(sum, reloadWhenRaced));
+        return sum;
+    }
+
     private void adjust(long delta) {
-        bytes.updateAndGet(current -> current == UNKNOWN ? UNKNOWN : Math.max(0L, current + delta));
+        total.updateAndGet(current -> current.adjustedBy(delta));
+    }
+
+    private record Total(long bytes, boolean loaded, boolean stale) {
+        static final Total UNLOADED = new Total(0L, false, false);
+
+        static Total loaded(long bytes, boolean stale) {
+            return new Total(bytes, true, stale);
+        }
+
+        boolean current() {
+            return loaded && !stale;
+        }
+
+        Total adjustedBy(long delta) {
+            return new Total(loaded ? Math.max(0L, bytes + delta) : bytes, loaded, stale);
+        }
     }
 }

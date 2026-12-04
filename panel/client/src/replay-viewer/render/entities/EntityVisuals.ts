@@ -350,6 +350,7 @@ export class BoxVisual implements EntityVisual {
   }
 
   update(frame: EntityFrame): void {
+    this.root.visible = !flagsOf(frame.metadata).invisible;
     this.root.position.set(frame.pose.x, frame.pose.y, frame.pose.z);
     this.root.rotation.y = -frame.pose.yaw * DEG;
   }

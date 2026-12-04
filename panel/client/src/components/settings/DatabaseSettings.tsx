@@ -12,8 +12,8 @@ import { Notice } from '@/components/ui/notice';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { checkPassed, useCheckOutcome, type CheckOutcome } from '@/hooks/use-check-outcome';
 import { useConfirmation } from '@/hooks/use-confirmation';
-import { useToast } from '@/hooks/use-toast';
-import { describeError } from '@/lib/http-error';
+import { toastFailure } from '@/lib/failure-toast';
+import { apiErrorCode, describeError } from '@/lib/http-error';
 import {
   isMoveActive,
   useDatabaseSettings,
@@ -39,24 +39,33 @@ const DEFAULT_PORTS: Record<DatabaseKindId, number> = {
   postgresql: 5432,
 };
 
-const RESULT_CODES: ReadonlySet<string> = new Set([
-  'OK',
-  'DATABASE_INVALID',
-  'DATABASE_SAME',
-  'DATABASE_UNREACHABLE',
-  'DATABASE_SIGN_IN_FAILED',
-  'DATABASE_VERSION_UNSUPPORTED',
-  'DATABASE_PRIVILEGES_MISSING',
-  'DATABASE_IN_USE',
-  'DATABASE_HOLDS_OTHER_DATA',
-  'DATABASE_FAILED',
-  'DATABASE_WRITES_BUSY',
-  'DATABASE_COPY_FAILED',
-  'DATABASE_NOT_REACHED_AT_START',
-  'DATABASE_COPY_MISSING_AT_START',
-  'DATABASE_IMPORT_RUNNING',
-  'DATABASE_STORAGE_MOVING',
-]);
+const RESULT_TEXT_TAKES_DETAIL = {
+  OK: false,
+  DATABASE_INVALID: false,
+  DATABASE_SAME: false,
+  DATABASE_UNREACHABLE: true,
+  DATABASE_SIGN_IN_FAILED: false,
+  DATABASE_VERSION_UNSUPPORTED: true,
+  DATABASE_PRIVILEGES_MISSING: true,
+  DATABASE_IN_USE: false,
+  DATABASE_HOLDS_OTHER_DATA: false,
+  DATABASE_FAILED: true,
+  DATABASE_WRITES_BUSY: false,
+  DATABASE_COPY_FAILED: true,
+  DATABASE_NOT_REACHED_AT_START: true,
+  DATABASE_COPY_MISSING_AT_START: true,
+  DATABASE_IMPORT_RUNNING: false,
+  DATABASE_STORAGE_MOVING: false,
+  DATABASE_UPDATE_INSTALLING: false,
+  DATABASE_MOVE_RUNNING: false,
+  DATABASE_RESTART_NOT_ACKNOWLEDGED: false,
+} as const satisfies Record<string, boolean>;
+
+type ResultCode = keyof typeof RESULT_TEXT_TAKES_DETAIL;
+
+function isResultCode(code: string): code is ResultCode {
+  return Object.hasOwn(RESULT_TEXT_TAKES_DETAIL, code);
+}
 
 const TEXT_FIELDS = ['host', 'database', 'username'] as const;
 
@@ -104,9 +113,19 @@ function toConnectionDraft(draft: Draft): DatabaseConnectionDraft | null {
 
 function useResultText() {
   const { t } = useTranslation();
-  return (code: string, detail: string, fallback: string) => (RESULT_CODES.has(code)
+  return (code: string, detail: string, fallback: string) => (isResultCode(code)
     ? t(`settings.database.result.${code}`, { detail })
     : fallback);
+}
+
+function useErrorText() {
+  const { t } = useTranslation();
+  return (error: unknown, fallbackKey: string) => {
+    const code = apiErrorCode(error);
+    return code !== null && isResultCode(code) && !RESULT_TEXT_TAKES_DETAIL[code]
+      ? t(`settings.database.result.${code}`)
+      : describeError(error, t(fallbackKey));
+  };
 }
 
 const CONFIRM_KEYS: Record<DatabaseRestartModeId, string> = {
@@ -156,7 +175,7 @@ function MoveStatus({ move, kindName }: { move: DatabaseMove; kindName: string }
     case 'waiting-for-restart':
       return <Notice variant="warning" announce>{t('settings.database.waitingForRestart', { target })}</Notice>;
     case 'failed':
-      return RESULT_CODES.has(move.errorCode)
+      return isResultCode(move.errorCode)
         ? <Notice variant="error" announce>{resultText(move.errorCode, move.errorDetail, move.error)}</Notice>
         : <Notice variant="error" announce title={t('settings.database.moveFailed')}>{move.error}</Notice>;
   }
@@ -164,8 +183,8 @@ function MoveStatus({ move, kindName }: { move: DatabaseMove; kindName: string }
 
 function MoveForm({ settings }: { settings: DatabaseSettingsData }) {
   const { t } = useTranslation();
-  const { toast } = useToast();
   const resultText = useResultText();
+  const errorText = useErrorText();
   const confirmation = useConfirmation();
   const tlsId = useId();
   const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT);
@@ -180,7 +199,7 @@ function MoveForm({ settings }: { settings: DatabaseSettingsData }) {
 
   const failureOf = (outcome: CheckOutcome<DatabaseTestResult> | null): string | null => {
     if (outcome === null) return null;
-    if (outcome.kind === 'error') return describeError(outcome.error, t('settings.database.testFailed'));
+    if (outcome.kind === 'error') return errorText(outcome.error, 'settings.database.testFailed');
     return outcome.result.ok ? null : resultText(outcome.result.code, outcome.result.detail, outcome.result.message);
   };
   const failure = failureOf(check.outcome);
@@ -211,7 +230,7 @@ function MoveForm({ settings }: { settings: DatabaseSettingsData }) {
     move.mutate({ draft: target, manualRestartAcknowledged: settings.restartMode === 'manual' }, {
       onSuccess: () => { setDraft(EMPTY_DRAFT); },
       onError: (error) => {
-        toast({ title: t('toast.error'), description: describeError(error, t('settings.database.moveFailed')), variant: 'destructive' });
+        toastFailure(error, { title: t('toast.error'), description: errorText(error, 'settings.database.moveFailed') });
       },
     });
   };

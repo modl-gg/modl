@@ -4,29 +4,22 @@ import gg.modl.minecraft.core.locale.LocaleManager;
 import lombok.RequiredArgsConstructor;
 import revxrsal.commands.command.CommandActor;
 
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.regex.Pattern;
 
 @RequiredArgsConstructor
-final class CommandErrorReplies {
+public final class CommandErrorReplies {
     static final int MAX_VALUE_LENGTH = 256;
 
-    private static final char FULLWIDTH_AMPERSAND = '＆';
     private static final String ELLIPSIS = "...";
-    private static final Pattern UNSAFE_CHARACTERS =
-            Pattern.compile("[\\u00a7\\p{Cc}\\u2028\\u2029\\u202a-\\u202e\\u2066-\\u2069]");
 
     private final LocaleManager localeManager;
 
-    void send(CommandActor actor, CommandError error) {
+    public void send(CommandActor actor, CommandError error) {
         Map<String, String> shown = new HashMap<>();
-        error.getValues().forEach((name, value) -> shown.put(name, asPlainText(value)));
-        actor.reply(localeManager.getMessageWithRawValues(error.getLocaleKey(), shown));
-    }
-
-    private static String asPlainText(String value) {
-        return UNSAFE_CHARACTERS.matcher(abbreviate(value)).replaceAll("").replace('&', FULLWIDTH_AMPERSAND);
+        error.getValues().forEach((name, value) -> shown.put(name, abbreviate(value)));
+        actor.reply(localeManager.getMessageWithPlayerText(error.getLocaleKey(), Collections.<String, String>emptyMap(), shown));
     }
 
     private static String abbreviate(String value) {

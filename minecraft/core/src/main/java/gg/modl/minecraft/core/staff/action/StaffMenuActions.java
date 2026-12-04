@@ -39,6 +39,6 @@ public final class StaffMenuActions {
             if (player == null) return;
             new StaffMenu(platform, httpClientHolder.getClient(), viewer, viewerName, isAdmin, panelUrl, null)
                     .display(player);
-        });
+        }, () -> context.reply(actor, "menus.common.action_failed"));
     }
 }

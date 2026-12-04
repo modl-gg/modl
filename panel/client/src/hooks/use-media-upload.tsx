@@ -27,6 +27,31 @@ export interface MediaUploadConfig {
   fileSizeLimits: Record<string, number>;
 }
 
+export type MediaUploadType = 'evidence' | 'ticket' | 'appeal' | 'article' | 'server-icon';
+
+const MEDIA_CONFIG_KEYS: Readonly<Record<MediaUploadType, string>> = {
+  evidence: 'evidence',
+  ticket: 'tickets',
+  appeal: 'appeals',
+  article: 'articles',
+  'server-icon': 'server-icons',
+};
+
+export interface MediaUploadRules {
+  readonly allowedTypes: readonly string[];
+  readonly sizeLimit: number;
+}
+
+export function mediaUploadRules(config: MediaUploadConfig, uploadType: MediaUploadType): MediaUploadRules | undefined {
+  const configKey = MEDIA_CONFIG_KEYS[uploadType];
+  const allowedTypes = config.supportedTypes[configKey];
+  const sizeLimit = config.fileSizeLimits[configKey];
+  if (allowedTypes === undefined || allowedTypes.length === 0 || sizeLimit === undefined || sizeLimit <= 0) {
+    return undefined;
+  }
+  return { allowedTypes, sizeLimit };
+}
+
 type UploadMetadata = Readonly<Record<string, unknown>>;
 
 const ENTITY_ID_KEYS = ['entityId', 'ticketId', 'appealId'] as const;
@@ -111,7 +136,7 @@ async function withMediaErrorMessage<T>(request: Promise<T>, fallbackKey: string
   }
 }
 
-async function getPresignedUrl(file: File, uploadType: string, metadata: UploadMetadata): Promise<PresignUploadResponse> {
+async function getPresignedUrl(file: File, uploadType: MediaUploadType, metadata: UploadMetadata): Promise<PresignUploadResponse> {
   const context = resolveUploadContext(metadata);
   const request = create(PresignUploadRequestSchema, {
     uploadType,
@@ -137,12 +162,11 @@ async function confirmUpload(key: string, metadata: UploadMetadata): Promise<Upl
 }
 
 export function useMediaUpload() {
-  const config = useMediaUploadConfig();
   const queryClient = useQueryClient();
 
   const uploadMedia = async (
     file: File,
-    uploadType: 'evidence' | 'ticket' | 'appeal' | 'article' | 'server-icon',
+    uploadType: MediaUploadType,
     metadata: UploadMetadata = {},
     onProgress?: (progress: UploadProgress) => void
   ): Promise<{ url: string; key: string }> => {
@@ -170,10 +194,5 @@ export function useMediaUpload() {
     return { url: confirmed.url, key: confirmed.key };
   };
 
-  return {
-    config: config.data,
-    isConfigLoading: config.isLoading,
-    configError: config.error,
-    uploadMedia,
-  };
+  return { uploadMedia };
 }

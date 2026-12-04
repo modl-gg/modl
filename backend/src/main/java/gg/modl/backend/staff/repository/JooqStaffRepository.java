@@ -204,11 +204,6 @@ public class JooqStaffRepository implements StaffRepository {
     }
 
     @Override
-    public boolean existsByEmailOrUsername(String email, String username) {
-        return dsl.fetchExists(STAFF, matchesEmail(email).or(matches(STAFF.USERNAME, username)));
-    }
-
-    @Override
     public Map<String, String> findUsernamesByIds(Collection<String> staffIds) {
         Map<String, String> usernames = new HashMap<>();
         for (List<String> chunk : InClauseChunks.<String>of(matchable(STAFF.ID, staffIds))) {
@@ -310,15 +305,31 @@ public class JooqStaffRepository implements StaffRepository {
     }
 
     @Override
-    public int clearPendingTwoFactorDelivery(Collection<String> staffIds) {
-        List<String> ids = matchable(STAFF.ID, staffIds);
-        if (ids.isEmpty()) {
+    public int clearPendingTwoFactorDelivery(Collection<PendingTwoFactorDelivery> delivered) {
+        if (delivered.isEmpty()) {
             return 0;
         }
-        return unitOfWork.write(() -> InClauseChunks.<String>sum(ids, chunk -> dsl.update(STAFF)
-            .set(STAFF.TWO_FACTOR_PENDING_DELIVERY, false)
-            .where(STAFF.ID.in(chunk).and(STAFF.TWO_FACTOR_PENDING_DELIVERY.isTrue()))
-            .execute()));
+        List<PendingTwoFactorDelivery> inKeyOrder = delivered.stream()
+            .sorted(Comparator.comparing(PendingTwoFactorDelivery::staffId))
+            .toList();
+        return unitOfWork.write(() -> {
+            int cleared = 0;
+            for (PendingTwoFactorDelivery delivery : inKeyOrder) {
+                cleared += dsl.update(STAFF)
+                    .set(STAFF.TWO_FACTOR_PENDING_DELIVERY, false)
+                    .where(matches(STAFF.ID, delivery.staffId()))
+                    .and(STAFF.TWO_FACTOR_PENDING_DELIVERY.isTrue())
+                    .and(sameTwoFactorSession(delivery.sessionExpiresAt()))
+                    .execute();
+            }
+            return cleared;
+        });
+    }
+
+    private static Condition sameTwoFactorSession(@Nullable Instant sessionExpiresAt) {
+        return sessionExpiresAt == null
+            ? STAFF.TWO_FACTOR_SESSION_EXPIRES_AT.isNull()
+            : STAFF.TWO_FACTOR_SESSION_EXPIRES_AT.eq(sessionExpiresAt);
     }
 
     @Override

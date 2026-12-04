@@ -9,7 +9,6 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import gg.modl.backend.player.data.punishment.PunishmentIssuerKind;
-import gg.modl.backend.player.controller.MinecraftPlayerProtoMapper;
 import gg.modl.backend.player.data.punishment.Punishment;
 import gg.modl.backend.player.data.punishment.PunishmentDataView;
 import gg.modl.backend.player.data.punishment.PunishmentModification;
@@ -66,7 +65,7 @@ class SimplePunishmentViewGoldenTest {
 
         assertSameJson(legacy, view);
 
-        SimplePunishment proto = MinecraftPlayerProtoMapper.toSimplePunishment(view);
+        SimplePunishment proto = SimplePunishmentProto.of(view);
         assertEquals("Chat Abuse", proto.getType());
         assertEquals("Watch your language", proto.getDescription());
         assertEquals("p-1", proto.getId());
@@ -89,7 +88,7 @@ class SimplePunishmentViewGoldenTest {
         SimplePunishmentView view = PunishmentMapper.toSimplePunishment(punishment, List.of(), statusCalculator, Map.of());
 
         assertTrue(view.silent());
-        assertTrue(MinecraftPlayerProtoMapper.toSimplePunishment(view).getSilent());
+        assertTrue(SimplePunishmentProto.of(view).getSilent());
     }
 
     @Test
@@ -105,7 +104,7 @@ class SimplePunishmentViewGoldenTest {
         assertEquals("OTHER", view.category());
         assertNull(view.description());
 
-        SimplePunishment proto = MinecraftPlayerProtoMapper.toSimplePunishment(view);
+        SimplePunishment proto = SimplePunishmentProto.of(view);
         assertEquals(0L, proto.getExpiration());
         assertEquals("", proto.getPlayerDescription());
         assertEquals("OTHER", proto.getCategory());
@@ -166,7 +165,7 @@ class SimplePunishmentViewGoldenTest {
         boolean reasonIsTypedForThePlayer = punishment.getTypeOrdinal() <= 2 && reason != null && !reason.isBlank();
         boolean describedForThePlayer = playerDescription != null && !playerDescription.isBlank();
         result.put("description", reasonIsTypedForThePlayer ? reason : describedForThePlayer ? playerDescription : null);
-        result.put("issuerName", PunishmentMapper.resolveIssuer(punishment.getIssuerId(), punishment.getIssuerName(), resolvedIssuers));
+        result.put("issuerName", PunishmentMapper.issuerLabel(punishment, resolvedIssuers));
         result.put("issuedAt", punishment.getIssued().toEpochMilli());
         result.put("playerDescription", playerDescription);
         result.put("modifications", punishment.getModifications()
@@ -175,7 +174,7 @@ class SimplePunishmentViewGoldenTest {
                 modMap.put("type", m.type());
                 modMap.put("timestamp", m.date() != null ? m.date().toEpochMilli() : null);
                 modMap.put("effectiveDuration", m.effectiveDuration() != null ? m.effectiveDuration() : 0L);
-                modMap.put("issuerName", PunishmentMapper.resolveIssuer(m.issuerId(), m.issuerName(), resolvedIssuers));
+                modMap.put("issuerName", PunishmentMapper.resolveEntryIssuer(m.issuerId(), m.issuerName(), resolvedIssuers));
                 return modMap;
             }).toList());
         result.put("silent", punishment.data().silent());

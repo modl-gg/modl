@@ -1,6 +1,7 @@
 package gg.modl.backend.theme.service;
 
 import gg.modl.backend.infrastructure.exception.ValidationException;
+import gg.modl.backend.infrastructure.web.HttpOrigin;
 import gg.modl.backend.theme.data.PublicSiteTheme;
 import java.net.URI;
 import java.net.URISyntaxException;
@@ -47,15 +48,14 @@ final class PublicThemeValues {
         try {
             URI uri = new URI(value);
             return uri.getScheme() != null && uri.getHost() != null && !uri.getHost().isEmpty() && uri.getRawUserInfo() == null
-                && (SECURE_SCHEME.equals(uri.getScheme().toLowerCase(Locale.ROOT)) || storageOrigins.contains(originOf(uri)));
+                && (SECURE_SCHEME.equals(uri.getScheme().toLowerCase(Locale.ROOT)) || isStorageOrigin(value, storageOrigins));
         } catch (URISyntaxException e) {
             return false;
         }
     }
 
-    private static String originOf(URI uri) {
-        String origin = uri.getScheme().toLowerCase(Locale.ROOT) + "://" + uri.getHost().toLowerCase(Locale.ROOT);
-        return uri.getPort() < 0 ? origin : origin + ":" + uri.getPort();
+    private static boolean isStorageOrigin(String value, Set<String> storageOrigins) {
+        return HttpOrigin.parse(value).map(HttpOrigin::value).filter(storageOrigins::contains).isPresent();
     }
 
     private static String color(String value) {

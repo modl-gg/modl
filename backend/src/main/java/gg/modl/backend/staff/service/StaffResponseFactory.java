@@ -4,8 +4,6 @@ import gg.modl.backend.staff.data.Staff;
 import gg.modl.backend.staff.dto.response.StaffResponse;
 
 final class StaffResponseFactory {
-    private static final String ACTIVE_STATUS = "Active";
-
     private StaffResponseFactory() {
     }
 
@@ -15,7 +13,7 @@ final class StaffResponseFactory {
             staff.getEmail(),
             staff.getUsername(),
             roleName,
-            ACTIVE_STATUS,
+            StaffResponse.Kind.ACTIVE,
             staff.getAssignedMinecraftUuid(),
             staff.getAssignedMinecraftUsername(),
             staff.getCreatedAt()

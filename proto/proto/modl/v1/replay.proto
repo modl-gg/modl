@@ -76,7 +76,7 @@ message ReplaySettingsEnvelope {
 }
 
 message UpdateReplaySettingsRequest {
-  int64 expected_version = 1;
+  int64 expected_version = 1 [(buf.validate.field).int64.gte = 0];
   ReplaySettings settings = 2 [(buf.validate.field).required = true];
 }
 

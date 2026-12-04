@@ -12,6 +12,7 @@ import gg.modl.backend.replay.dto.PlayerReplayResponse;
 import gg.modl.backend.replay.repository.ReplayRepository;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.storage.ObjectStorage;
+import gg.modl.backend.storage.StorageNamespace;
 import gg.modl.backend.storage.service.StorageMetadataService;
 import gg.modl.backend.support.TestServers;
 import gg.modl.backend.ticket.data.Ticket;
@@ -29,6 +30,8 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 @ExtendWith(MockitoExtension.class)
 class PlayerReplayListingServiceTest {
+    private static final String REPLAY_1_KEY = StorageNamespace.KEY_PREFIX + "replays/replay-1.modlreplay";
+    private static final String REPLAY_1_URL = "/v1/storage/objects/" + REPLAY_1_KEY;
 
     @Mock
     private ReplayRepository replayRepository;
@@ -70,14 +73,14 @@ class PlayerReplayListingServiceTest {
         directReplay.setFileSize(4096L);
         directReplay.setCreatedAt(Instant.ofEpochMilli(1000L));
         directReplay.setStatus(ReplayDocument.STATUS_COMPLETE);
-        directReplay.setStorageKey("db/replays/replay-1.modlreplay");
+        directReplay.setStorageKey(REPLAY_1_KEY);
 
         Ticket duplicateUrlTicket = Ticket.builder()
             .id("ticket-1")
             .creatorUuid(normalizedPlayerUuid)
             .creatorName("Player")
             .created(Instant.ofEpochMilli(2000L))
-            .replayUrl("/v1/storage/objects/db/replays/replay-1.modlreplay")
+            .replayUrl(REPLAY_1_URL)
             .build();
         Ticket duplicateRawIdTicket = Ticket.builder()
             .id("ticket-raw-duplicate")
@@ -102,9 +105,9 @@ class PlayerReplayListingServiceTest {
             .build();
 
         when(replayRepository.findByTargetUuid(normalizedPlayerUuid, 100)).thenReturn(List.of(directReplay));
-        when(storageMetadataService.existingKeys(eq(server), any())).thenReturn(Set.of("db/replays/replay-1.modlreplay"));
-        when(objectStorage.keyFromPublicUrl("/v1/storage/objects/db/replays/replay-1.modlreplay"))
-            .thenReturn(Optional.of("db/replays/replay-1.modlreplay"));
+        when(storageMetadataService.existingKeys(eq(server), any())).thenReturn(Set.of(REPLAY_1_KEY));
+        when(objectStorage.keyFromPublicUrl(REPLAY_1_URL))
+            .thenReturn(Optional.of(REPLAY_1_KEY));
         when(ticketRepository.findPlayerTicketsWithReplayUrl(normalizedPlayerUuid, 100))
             .thenReturn(List.of(duplicateUrlTicket, duplicateRawIdTicket, duplicateQueryIdTicket, fallbackTicket));
 
@@ -121,7 +124,7 @@ class PlayerReplayListingServiceTest {
     @Test
     void listPlayerReplaysHidesCompleteReplayWhoseFileNoLongerExists() {
         String playerUuid = "3f8c9c5a-6b6e-4f2c-9b7f-1a2b3c4d5e6f";
-        ReplayDocument orphaned = completeReplay("replay-gone", playerUuid, "db/replays/replay-gone.modlreplay");
+        ReplayDocument orphaned = completeReplay("replay-gone", playerUuid, StorageNamespace.KEY_PREFIX + "replays/replay-gone.modlreplay");
 
         when(replayRepository.findByTargetUuid(playerUuid, 100)).thenReturn(List.of(orphaned));
         when(storageMetadataService.existingKeys(eq(server), any())).thenReturn(Set.of());
@@ -135,10 +138,10 @@ class PlayerReplayListingServiceTest {
     @Test
     void listPlayerReplaysServesCompleteReplaysThroughThePanelFileRouteNeverAStorageUrl() {
         String playerUuid = "3f8c9c5a-6b6e-4f2c-9b7f-1a2b3c4d5e6f";
-        ReplayDocument replay = completeReplay("replay-1", playerUuid, "db/replays/replay-1.modlreplay");
+        ReplayDocument replay = completeReplay("replay-1", playerUuid, REPLAY_1_KEY);
 
         when(replayRepository.findByTargetUuid(playerUuid, 100)).thenReturn(List.of(replay));
-        when(storageMetadataService.existingKeys(eq(server), any())).thenReturn(Set.of("db/replays/replay-1.modlreplay"));
+        when(storageMetadataService.existingKeys(eq(server), any())).thenReturn(Set.of(REPLAY_1_KEY));
         when(ticketRepository.findPlayerTicketsWithReplayUrl(playerUuid, 100)).thenReturn(List.of());
 
         List<PlayerReplayResponse> replays = listingService.listPlayerReplays(server, playerUuid);
@@ -150,7 +153,7 @@ class PlayerReplayListingServiceTest {
     @Test
     void listPlayerReplaysSkipsTicketFallbackWhenReferencedReplayFileIsGone() {
         String playerUuid = "3f8c9c5a-6b6e-4f2c-9b7f-1a2b3c4d5e6f";
-        ReplayDocument orphaned = completeReplay("replay-1", playerUuid, "db/replays/replay-1.modlreplay");
+        ReplayDocument orphaned = completeReplay("replay-1", playerUuid, REPLAY_1_KEY);
         Ticket ticket = Ticket.builder()
             .id("ticket-1")
             .creatorUuid(playerUuid)

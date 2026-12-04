@@ -9,21 +9,27 @@ import java.io.OutputStream;
 import java.nio.channels.FileChannel;
 import java.nio.channels.FileLock;
 import java.nio.channels.OverlappingFileLockException;
+import java.nio.file.DirectoryIteratorException;
 import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.nio.file.attribute.PosixFilePermission;
 import java.security.MessageDigest;
+import java.util.Collections;
 import java.util.EnumSet;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.TimeUnit;
 
 public final class VerifiedCopy implements Closeable {
     static final String LOCK_FILE = ".in-use";
+    static final long ABANDONED_AFTER_MILLIS = TimeUnit.MINUTES.toMillis(10);
     private static final int BUFFER_BYTES = 64 * 1024;
     private static final Set<PosixFilePermission> OWNER_DIRECTORY =
         EnumSet.of(PosixFilePermission.OWNER_READ, PosixFilePermission.OWNER_WRITE, PosixFilePermission.OWNER_EXECUTE);
+    private static final Set<Path> HELD_HERE = Collections.newSetFromMap(new ConcurrentHashMap<Path, Boolean>());
 
     private final Path directory;
     private final Path file;
@@ -42,17 +48,17 @@ public final class VerifiedCopy implements Closeable {
         Files.createDirectories(runDirectory);
         removeAbandoned(runDirectory);
         Path directory = Files.createDirectory(runDirectory.resolve(UUID.randomUUID().toString()));
-        restrictDirectoryToOwner(directory);
         FileChannel lockChannel = null;
         try {
+            HELD_HERE.add(heldKey(directory));
+            restrictDirectoryToOwner(directory);
             lockChannel = FileChannel.open(directory.resolve(LOCK_FILE), StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE);
             lockChannel.lock();
             Path file = directory.resolve(artifact.file());
             copyHashing(source, file, artifact);
             return new VerifiedCopy(directory, file, lockChannel);
         } catch (IOException | RuntimeException failure) {
-            closeQuietly(lockChannel);
-            deleteQuietly(directory);
+            release(directory, lockChannel);
             throw failure;
         }
     }
@@ -63,19 +69,38 @@ public final class VerifiedCopy implements Closeable {
 
     @Override
     public void close() {
-        closeQuietly(lockChannel);
-        deleteQuietly(directory);
+        release(directory, lockChannel);
     }
 
     static void removeAbandoned(Path runDirectory) {
+        long nowMillis = System.currentTimeMillis();
         try (DirectoryStream<Path> copies = Files.newDirectoryStream(runDirectory)) {
             for (Path copy : copies) {
-                if (Files.isDirectory(copy) && !Files.isSymbolicLink(copy) && !inUse(copy)) {
+                if (Files.isDirectory(copy) && !Files.isSymbolicLink(copy) && !HELD_HERE.contains(heldKey(copy))
+                    && pastGrace(copy, nowMillis) && !inUse(copy)) {
                     deleteQuietly(copy);
                 }
             }
-        } catch (IOException ignored) {
+        } catch (IOException | DirectoryIteratorException ignored) {
             return;
+        }
+    }
+
+    private static void release(Path directory, @Nullable FileChannel lockChannel) {
+        closeQuietly(lockChannel);
+        deleteQuietly(directory);
+        HELD_HERE.remove(heldKey(directory));
+    }
+
+    private static Path heldKey(Path directory) {
+        return directory.toAbsolutePath().normalize();
+    }
+
+    private static boolean pastGrace(Path copy, long nowMillis) {
+        try {
+            return nowMillis - Files.getLastModifiedTime(copy).toMillis() >= ABANDONED_AFTER_MILLIS;
+        } catch (IOException unreadable) {
+            return false;
         }
     }
 

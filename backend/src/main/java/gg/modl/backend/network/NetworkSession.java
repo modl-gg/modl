@@ -1,9 +1,11 @@
 package gg.modl.backend.network;
 
+import gg.modl.backend.instance.MinecraftCredential;
 import gg.modl.backend.realtime.auth.RealtimePrincipal;
 import gg.modl.backend.realtime.state.RealtimeConnectionState;
 import gg.modl.proto.modl.v1.ServerRole;
 import gg.modl.proto.modl.v1.Topic;
+import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
 import java.util.Locale;
@@ -16,17 +18,19 @@ public final class NetworkSession {
     private final RealtimeConnectionState state;
     private final RealtimePrincipal principal;
     private final Instant connectedAt;
+    private final SessionRates rates;
     private final AtomicReference<@Nullable Boolean> proxyCommandsGrant = new AtomicReference<>();
     private volatile int onlinePlayers;
     private volatile List<ProxyServer> proxyServers = List.of();
     private volatile @Nullable FeatureStatus features;
     private volatile boolean welcomed;
 
-    NetworkSession(WebSocketSession socket, RealtimeConnectionState state, RealtimePrincipal principal, Instant connectedAt) {
+    NetworkSession(WebSocketSession socket, RealtimeConnectionState state, RealtimePrincipal principal, Clock clock) {
         this.socket = socket;
         this.state = state;
         this.principal = principal;
-        this.connectedAt = connectedAt;
+        this.connectedAt = clock.instant();
+        this.rates = new SessionRates(clock);
     }
 
     public String connectionId() {
@@ -68,6 +72,10 @@ public final class NetworkSession {
     @Nullable
     public String keyId() {
         return principal.credential() != null ? principal.credential().keyId() : null;
+    }
+
+    boolean usesInstanceKey() {
+        return principal.credential() != null && principal.credential().source() == MinecraftCredential.Source.INSTANCE_KEY;
     }
 
     @Nullable
@@ -127,6 +135,10 @@ public final class NetworkSession {
 
     public Instant connectedAt() {
         return connectedAt;
+    }
+
+    SessionRates rates() {
+        return rates;
     }
 
     WebSocketSession socket() {

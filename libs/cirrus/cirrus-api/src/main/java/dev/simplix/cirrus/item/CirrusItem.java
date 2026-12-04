@@ -2,16 +2,12 @@ package dev.simplix.cirrus.item;
 
 import com.github.retrooper.packetevents.protocol.nbt.NBTCompound;
 import dev.simplix.cirrus.Utils;
-import dev.simplix.cirrus.effect.AbstractMenuEffect;
 import dev.simplix.cirrus.text.CirrusChatElement;
 import dev.simplix.cirrus.util.ToStringUtil;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Objects;
-import java.util.Set;
 import org.jspecify.annotations.Nullable;
 import lombok.Getter;
 import lombok.NonNull;
@@ -29,16 +25,11 @@ public class CirrusItem implements CirrusBaseItemStack {
     protected CirrusChatElement displayName;
     protected List<CirrusChatElement> lore;
     protected NBTCompound nbtData;
-    protected int hideFlags;
-    protected Set<ItemFlag> itemFlags;
+    protected boolean glint;
 
     private String actionHandler = "noAction";
     private transient int slot = -1;
     private List<String> actionArguments = Collections.emptyList();
-    @Nullable
-    private AbstractMenuEffect<String> displayNameEffect = null;
-
-    public static CirrusItem EMPTY = new CirrusItem();
 
     public CirrusItem() {
         this(CirrusItemType.AIR);
@@ -59,19 +50,6 @@ public class CirrusItem implements CirrusBaseItemStack {
         this.displayName = CirrusChatElement.empty();
         this.lore = new ArrayList<>();
         this.nbtData = new NBTCompound();
-        this.hideFlags = 0;
-        this.itemFlags = new HashSet<>();
-    }
-
-    public CirrusItem(@NonNull CirrusBaseItemStack base) {
-        this.itemType = base.itemType();
-        this.amount = base.amount();
-        this.durability = base.durability();
-        this.displayName = base.displayName();
-        this.lore = new ArrayList<>(base.lore());
-        this.nbtData = base.nbtData() != null ? cloneNbtCompound(base.nbtData()) : new NBTCompound();
-        this.hideFlags = base.hideFlags();
-        this.itemFlags = new HashSet<>(base.itemFlags());
     }
 
     public static CirrusItem of(@NonNull CirrusItemType itemType) {
@@ -98,13 +76,6 @@ public class CirrusItem implements CirrusBaseItemStack {
         @NonNull CirrusChatElement displayName,
         @NonNull CirrusChatElement... lore) {
         return new CirrusItem(itemType).displayName(displayName).lore(lore);
-    }
-
-    public static CirrusItem of(
-        @NonNull CirrusItemType itemType,
-        @NonNull AbstractMenuEffect<String> displayNameEffect,
-        @NonNull CirrusChatElement... lore) {
-        return new CirrusItem(itemType).displayNameEffect(displayNameEffect).lore(lore);
     }
 
     public CirrusItem texture(@NonNull String texture) {
@@ -186,11 +157,6 @@ public class CirrusItem implements CirrusBaseItemStack {
         return this;
     }
 
-    public CirrusItem hideFlags(int hideFlags) {
-        this.hideFlags = hideFlags;
-        return this;
-    }
-
     public CirrusItem slot(int slot) {
         this.slot = slot;
         return this;
@@ -206,13 +172,8 @@ public class CirrusItem implements CirrusBaseItemStack {
         return this;
     }
 
-    public CirrusItem hideNbtFlags() {
-        Utils.hideNbtFlags(this.nbtData);
-        return this;
-    }
-
     public CirrusItem glow() {
-        Utils.glow(this.nbtData);
+        this.glint = true;
         return this;
     }
 
@@ -221,12 +182,10 @@ public class CirrusItem implements CirrusBaseItemStack {
         clone.displayName = this.displayName;
         clone.lore = new ArrayList<>(this.lore);
         clone.nbtData = cloneNbtCompound(this.nbtData);
-        clone.hideFlags = this.hideFlags;
-        clone.itemFlags = new HashSet<>(this.itemFlags);
+        clone.glint = this.glint;
         clone.actionHandler = this.actionHandler;
         clone.slot = this.slot;
         clone.actionArguments = new ArrayList<>(this.actionArguments);
-        clone.displayNameEffect = this.displayNameEffect;
         return clone;
     }
 
@@ -238,48 +197,13 @@ public class CirrusItem implements CirrusBaseItemStack {
     }
 
     @Override
-    public int hashCode() {
-        return Objects.hash(
-            this.itemType,
-            this.amount,
-            this.durability,
-            this.nbtData,
-            this.actionHandler,
-            this.lore);
-    }
-
-    @Override
-    public boolean equals(Object o) {
-        if (this == o) return true;
-        if (o == null) return false;
-
-        if (!(o instanceof CirrusItem)) {
-            if (o instanceof CirrusBaseItemStack) {
-                CirrusBaseItemStack base = (CirrusBaseItemStack) o;
-                return Objects.equals(itemType, base.itemType()) &&
-                       amount == base.amount() &&
-                       durability == base.durability();
-            }
-            return false;
-        }
-
-        CirrusItem item = (CirrusItem) o;
-        if (!Objects.equals(lore, item.lore)) return false;
-        if (!Objects.equals(itemType, item.itemType)) return false;
-        if (!Objects.equals(actionHandler, item.actionHandler)) return false;
-        if (!Objects.equals(actionArguments, item.actionArguments)) return false;
-        return Objects.equals(displayNameEffect, item.displayNameEffect);
-    }
-
-    @Override
     public String toString() {
         return ToStringUtil.of("CirrusItem")
             .add("displayName", this.displayName)
-            .add("displayNameEffect", this.displayNameEffect == null ? "null" : this.displayNameEffect.toString())
             .add("itemType", this.itemType)
             .add("lore", this.lore)
             .add("amount", this.amount)
-            .add("hideFlags", this.hideFlags)
+            .add("glint", this.glint)
             .add("actionArguments", this.actionArguments)
             .toString();
     }

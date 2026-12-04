@@ -1,4 +1,5 @@
 import { ConsoleCommands, punishmentIssued } from "../lib/contract";
+import { TOPOLOGY_NAMES } from "../lib/state";
 import { defineScenario, type ScenarioContext } from "./framework";
 import { awaitMembersOnHub, expectJoinRefused, memberNames, ownerSession } from "./support";
 
@@ -14,7 +15,6 @@ async function seedData(t: ScenarioContext, prefix: string): Promise<Seed> {
   await t.bot(bannedPlayer);
   t.quitBot(bannedPlayer);
   await t.consoleExpect(ConsoleCommands.ban(bannedPlayer, "harness persistence"), punishmentIssued("ban", bannedPlayer));
-  await t.sleep(3000);
   return { bannedPlayer, ownerEmail: session.profile.email, minecraftUuid: session.profile.minecraftUuid };
 }
 
@@ -38,7 +38,7 @@ async function awaitNetworkRecovered(t: ScenarioContext, server: string): Promis
 export const restartPersistence = defineScenario({
   name: "restart-persistence",
   description: "a graceful restart of the server holding the data keeps the claim, sessions, links and punishments",
-  topologies: ["standalone", "network", "remote"],
+  topologies: TOPOLOGY_NAMES,
   async run(t: ScenarioContext) {
     const server = t.env.state.dataServer;
     const seed = await t.step("seed data", async () => seedData(t, "Keep"));
@@ -59,7 +59,7 @@ export const restartPersistence = defineScenario({
 export const crashRecovery = defineScenario({
   name: "crash-recovery",
   description: "a SIGKILL of the server holding the data recovers on the next start with data intact",
-  topologies: ["standalone", "network", "remote"],
+  topologies: TOPOLOGY_NAMES,
   async run(t: ScenarioContext) {
     const server = t.env.state.dataServer;
     const seed = await t.step("seed data", async () => seedData(t, "Crash"));

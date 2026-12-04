@@ -4,6 +4,7 @@ import static gg.modl.backend.database.jooq.Tables.HOMEPAGE_CARDS;
 import static gg.modl.backend.database.jooq.Tables.KNOWLEDGEBASE_CATEGORIES;
 
 import gg.modl.backend.content.ContentRows;
+import gg.modl.backend.database.ColumnLookups;
 import gg.modl.backend.database.TextLimits;
 import gg.modl.backend.database.jooq.tables.records.HomepageCardsRecord;
 import gg.modl.backend.homepage.data.HomepageCard;
@@ -111,6 +112,11 @@ public class JooqHomepageCardRepository implements HomepageCardRepository {
     @Override
     public boolean deleteById(String id) {
         return dsl.deleteFrom(HOMEPAGE_CARDS).where(HOMEPAGE_CARDS.ID.eq(id)).execute() > 0;
+    }
+
+    @Override
+    public int deleteByCategoryId(String categoryId) {
+        return dsl.deleteFrom(HOMEPAGE_CARDS).where(ColumnLookups.matches(HOMEPAGE_CARDS.CATEGORY_ID, categoryId)).execute();
     }
 
     @Override

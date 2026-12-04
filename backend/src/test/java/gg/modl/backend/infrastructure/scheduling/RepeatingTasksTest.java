@@ -29,6 +29,22 @@ class RepeatingTasksTest {
     }
 
     @Test
+    void aTaskThatThrowsAnErrorRunsAgainAtItsNextTurn() throws InterruptedException {
+        ScheduledExecutorService executor = Executors.newSingleThreadScheduledExecutor();
+        try {
+            CountDownLatch thirdRun = new CountDownLatch(3);
+            RepeatingTasks.withFixedDelay(executor, () -> {
+                thirdRun.countDown();
+                throw new AssertionError("tick failed");
+            }, 0, 1, TimeUnit.MILLISECONDS);
+
+            assertThat(thirdRun.await(5, TimeUnit.SECONDS)).isTrue();
+        } finally {
+            executor.shutdownNow();
+        }
+    }
+
+    @Test
     void theReturnedHandleStopsTheTask() throws InterruptedException {
         ScheduledExecutorService executor = Executors.newSingleThreadScheduledExecutor();
         CountDownLatch ran = new CountDownLatch(1);

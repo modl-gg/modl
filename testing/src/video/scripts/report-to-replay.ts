@@ -130,7 +130,7 @@ async function punishFromTicket(context: VideoContext, take: Take): Promise<void
   await pointer.label(context.text(LABELS.punish));
   await take.say(context.speech(SPEECH.punish));
   await pointer.click(page.getByRole("button", { name: PUNISHMENT, exact: true }));
-  await pointer.click(page.getByRole("tab", { name: SEVERITY, exact: true }));
+  await pointer.click(page.getByRole("radio", { name: SEVERITY, exact: true }));
   const apply = page.getByRole("button", { name: /^Apply:/ });
   await apply.waitFor({ timeout: 15_000 });
   await pointer.click(apply);

@@ -1,8 +1,7 @@
 package gg.modl.backend.auth.password;
 
+import gg.modl.backend.auth.AccountOffboarding;
 import gg.modl.backend.auth.AuthFailures;
-import gg.modl.backend.auth.repository.PanelLoginTokenRepository;
-import gg.modl.backend.auth.repository.PanelSessionRepository;
 import gg.modl.backend.auth.repository.PasswordResetToken;
 import gg.modl.backend.auth.repository.PasswordResetTokenRepository;
 import gg.modl.backend.auth.repository.StaffCredentialRepository;
@@ -12,6 +11,7 @@ import gg.modl.backend.database.UnitOfWork;
 import gg.modl.backend.infrastructure.onetimecode.OneTimeCodeCodec;
 import gg.modl.backend.infrastructure.util.IdGenerator;
 import gg.modl.backend.instance.PublicUrls;
+import gg.modl.backend.log.service.AuditActor;
 import gg.modl.backend.log.service.PanelActionAuditor;
 import gg.modl.backend.role.service.PermissionService;
 import gg.modl.backend.role.service.RoleAuthorization;
@@ -30,8 +30,7 @@ public class PasswordResetService {
 
     private final PasswordResetTokenRepository resetTokenRepository;
     private final StaffCredentialRepository credentialRepository;
-    private final PanelSessionRepository sessionRepository;
-    private final PanelLoginTokenRepository loginTokenRepository;
+    private final AccountOffboarding accountOffboarding;
     private final SignInSettingsService signInSettings;
     private final PermissionService permissionService;
     private final AccountPasswords accountPasswords;
@@ -52,7 +51,8 @@ public class PasswordResetService {
         Instant expiresAt = now.plus(LINK_LIFETIME);
         unitOfWork.write(() -> {
             resetTokenRepository.replace(target.getEmail(), oneTimeCodeCodec.hash(token), now, expiresAt);
-            panelActionAuditor.recordStaffAction(server, ownerEmail, "Created a password reset link for " + target.getEmail());
+            panelActionAuditor.recordStaffAction(server, ownerEmail, "Created a password reset link for "
+                + AuditActor.named(target.getUsername()).displayName());
         });
         return new PasswordResetLink(publicUrls.passwordReset(token), target.getEmail(), expiresAt);
     }
@@ -74,8 +74,7 @@ public class PasswordResetService {
                 .filter(consumed -> isResettable(server, consumed.email()))
                 .map(consumed -> {
                     credentialRepository.replace(consumed.email(), prepared.hash(), now);
-                    sessionRepository.deleteByEmail(consumed.email());
-                    loginTokenRepository.deleteForIdentity(consumed.email());
+                    accountOffboarding.revokeRecoveredAccess(server, consumed.email(), consumed.email());
                     panelActionAuditor.recordStaffAction(server, consumed.email(), "Set a new password with a reset link");
                     return true;
                 })

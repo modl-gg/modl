@@ -21,6 +21,13 @@ import { protoFetch, protoFetchOrNull, protoSend } from '@/lib/proto-fetch';
 import { useInvalidatingMutation } from '@/hooks/data/invalidating-mutation';
 import { tsToIso } from '@/lib/proto-ui';
 import type { KnowledgebaseArticle, KnowledgebaseArticleStub, KnowledgebaseCategory } from '@/types/knowledgebase';
+import {
+  KNOWLEDGEBASE_CATEGORIES_QUERY_KEY,
+  KNOWLEDGEBASE_CONTENT_QUERY_KEYS,
+  PUBLIC_ARTICLES_PATH,
+  PUBLIC_CATEGORIES_PATH,
+  PUBLIC_SEARCH_PATH,
+} from './knowledgebase-query-keys';
 
 export type PanelKnowledgebaseArticle = KnowledgebaseArticle;
 
@@ -65,8 +72,6 @@ const mapCategory = (category: PanelKnowledgebaseCategoryWithArticlesResponse): 
   articles: category.articles.map(mapArticleStub),
 });
 
-export const KNOWLEDGEBASE_CATEGORIES_QUERY_KEY = ['knowledgebaseCategories'] as const;
-
 const knowledgebaseCategoriesPath = '/v1/panel/knowledgebase/categories';
 
 async function fetchKnowledgebaseCategories(): Promise<KnowledgebaseCategory[]> {
@@ -96,7 +101,7 @@ export function useKnowledgebaseCategories() {
 }
 
 function useKnowledgebaseMutation<TInput>(send: (input: TInput) => Promise<unknown>) {
-  return useInvalidatingMutation(KNOWLEDGEBASE_CATEGORIES_QUERY_KEY, send);
+  return useInvalidatingMutation(KNOWLEDGEBASE_CONTENT_QUERY_KEYS, send);
 }
 
 export interface KnowledgebaseCategoryInput {
@@ -104,8 +109,10 @@ export interface KnowledgebaseCategoryInput {
   description?: string;
 }
 
-export interface KnowledgebaseCategoryUpdate extends KnowledgebaseCategoryInput {
+export interface KnowledgebaseCategoryUpdate {
   id: string;
+  name: string;
+  description: string;
 }
 
 export interface KnowledgebaseArticleInput {
@@ -198,11 +205,6 @@ export function useReorderKnowledgebaseArticles() {
     KnowledgebaseMessageResponseSchema,
   ));
 }
-
-const PUBLIC_KNOWLEDGEBASE_PATH = '/v1/public/knowledgebase';
-const PUBLIC_CATEGORIES_PATH = `${PUBLIC_KNOWLEDGEBASE_PATH}/categories`;
-const PUBLIC_SEARCH_PATH = `${PUBLIC_KNOWLEDGEBASE_PATH}/search`;
-const PUBLIC_ARTICLES_PATH = `${PUBLIC_KNOWLEDGEBASE_PATH}/articles`;
 
 export const MIN_KNOWLEDGEBASE_SEARCH_LENGTH = 2;
 

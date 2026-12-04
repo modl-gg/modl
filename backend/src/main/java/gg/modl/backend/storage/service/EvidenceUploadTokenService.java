@@ -15,7 +15,7 @@ import org.springframework.stereotype.Service;
 @Service
 @RequiredArgsConstructor
 public class EvidenceUploadTokenService {
-    private static final Duration TOKEN_TTL = Duration.ofMinutes(30);
+    static final Duration TOKEN_TTL = Duration.ofMinutes(30);
     private static final String UNKNOWN_ISSUER = "Unknown";
 
     private final EvidenceUploadTokenRepository tokenRepository;

@@ -18,7 +18,7 @@ public class StaffPermissionsResponse {
 
     @Getter @NoArgsConstructor @AllArgsConstructor
     public static class StaffMember {
-        private String minecraftUuid, minecraftUsername, staffUsername, staffId, staffRole, email;
+        private String minecraftUuid, minecraftUsername, staffUsername, staffId, staffRole;
         private List<String> permissions;
     }
 }

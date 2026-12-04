@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { PUNISHMENT_CATEGORY_LABEL_KEYS } from '@/lib/punishment-category-labels';
+import { PUNISHMENT_TYPE_NAME_MAX_LENGTH, allHaveEnforceableLength, isValidPunishmentTypeName } from '@/lib/punishment-type-limits';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -52,6 +53,13 @@ const SEVERITY_LABEL_KEYS: Record<Severity, string> = {
 };
 
 const SEVERITY_VALUE_PLACEHOLDERS: Record<Severity, string> = { low: '24', regular: '48', severe: '72' };
+
+function durationsInEffect(type: PunishmentTypeConfig): OffenseDurations[] {
+  if (type.permanentUntilUsernameChange || type.permanentUntilSkinChange) return [];
+  if (type.singleSeverityPunishment) return [type.singleSeverityDurations ?? DEFAULT_SINGLE_SEVERITY_DURATIONS];
+  const durations = type.durations ?? UNSET_SEVERITY_DURATIONS;
+  return SEVERITIES.map((severity) => durations[severity]);
+}
 
 function isCustomCategory(value: string): value is CustomPunishmentCategory {
   return value === 'Gameplay' || value === 'Social';
@@ -139,6 +147,8 @@ export default function PunishmentTypeDialog({ punishment, onClose, onSave, isSa
 
   const permanentUntilChange = draft.permanentUntilUsernameChange || draft.permanentUntilSkinChange;
   const usesSeverityScale = !draft.singleSeverityPunishment && !permanentUntilChange;
+  const nameAccepted = !draft.isCustomizable || isValidPunishmentTypeName(draft.name);
+  const durationsAccepted = !draft.isCustomizable || allHaveEnforceableLength(durationsInEffect(draft));
 
   return (
     <Dialog open onOpenChange={(open) => {
@@ -163,6 +173,7 @@ export default function PunishmentTypeDialog({ punishment, onClose, onSave, isSa
                   <Input
                     id="edit-punishment-name"
                     value={draft.name}
+                    maxLength={PUNISHMENT_TYPE_NAME_MAX_LENGTH}
                     onChange={(event) => {
                       change({ name: event.target.value });
                     }}
@@ -332,7 +343,7 @@ export default function PunishmentTypeDialog({ punishment, onClose, onSave, isSa
         <DialogFooter className="gap-2">
           <Button variant="outline" onClick={onClose}>{t('common.cancel')}</Button>
           <Button
-            disabled={isSaving}
+            disabled={isSaving || !nameAccepted || !durationsAccepted}
             onClick={() => {
               onSave(draft);
             }}

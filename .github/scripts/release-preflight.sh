@@ -3,20 +3,16 @@ set -euo pipefail
 
 : "${TAG:?}" "${GITHUB_OUTPUT:?}"
 keys_file="libs/update-protocol/src/main/resources/gg/modl/update/release-keys.txt"
-version_pattern='^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z.]{1,32})?$'
 
 fail() {
-  echo "::error::$1"
+  echo "::error::$1" >&2
   exit 1
 }
 
 version="$(sed -n 's/^modl\.version=//p' gradle.properties)"
-[[ "$version" =~ $version_pattern ]] || fail "modl.version '$version' is not MAJOR.MINOR.PATCH[-pre]"
+parsed="$(.github/scripts/release-version.sh "$version")" || fail "modl.version '$version' is not MAJOR.MINOR.PATCH[-pre]"
+read -r major line prerelease <<< "$parsed"
 [ "$TAG" = "v$version" ] || fail "Tag $TAG does not match modl.version $version (expected v$version)"
-major="${BASH_REMATCH[1]}"
-line="${BASH_REMATCH[1]}.${BASH_REMATCH[2]}"
-prerelease=false
-[ -n "${BASH_REMATCH[4]}" ] && prerelease=true
 
 git merge-base --is-ancestor "$(git rev-parse HEAD)" origin/main || fail "The tagged commit is not on main"
 
@@ -31,23 +27,24 @@ done < <(grep -v '^#' "$keys_file" | grep .)
 compose_tag="$(sed -n 's/.*ghcr\.io\/modl-gg\/modl:\${MODL_IMAGE_TAG:-\([^}]*\)}.*/\1/p' docker-compose.yml)"
 [ "$compose_tag" = "$line" ] || fail "docker-compose.yml defaults to image tag '$compose_tag'; it must be $line"
 
-previous="$(git tag --list 'v*' --sort=-v:refname | grep -vx "$TAG" | head -n 1 || true)"
-if [ -n "$previous" ]; then
-  changed="$(git diff --name-status "$previous" HEAD -- backend/src/main/resources/db/migration | grep -v '^A' || true)"
-  [ -z "$changed" ] || fail "Released migrations must never change. Changed since $previous: $changed"
-fi
+.github/scripts/released-migrations.sh "$TAG"
 
-releases="$(gh release list --limit 200 --json tagName,isDraft,isPrerelease --jq '.[] | select(.isDraft | not) | select(.isPrerelease | not) | .tagName' | sed 's/^v//')"
+published="$(gh release list --limit 200 --json tagName,isDraft,isPrerelease --jq '.[] | select(.isDraft | not) | "\(.tagName | ltrimstr("v")) \(.isPrerelease)"')"
+releases="$(awk '$2 == "false" { print $1 }' <<< "$published")"
+prereleases="$(awk '$2 == "true" { print $1 }' <<< "$published")"
 newest_of() {
-  { printf '%s\n' "$releases" | grep -E "$1" || true; echo "$version"; } | grep . | sort -V | tail -n 1
+  { printf '%s\n' "$1" | grep -E "$2" || true; echo "$version"; } | grep . | sort -V | tail -n 1
 }
+line_pattern="^${line//./\\.}\\.[0-9]+"
 make_latest=false
 move_minor=false
 move_major=false
 if [ "$prerelease" = false ]; then
-  [ "$(newest_of '^[0-9]+\.[0-9]+\.[0-9]+$')" = "$version" ] && make_latest=true
-  [ "$(newest_of "^${line//./\\.}\\.[0-9]+$")" = "$version" ] && move_minor=true
-  [ "$(newest_of "^${major}\\.[0-9]+\\.[0-9]+$")" = "$version" ] && move_major=true
+  [ "$(newest_of "$releases" '^[0-9]+\.[0-9]+\.[0-9]+$')" = "$version" ] && make_latest=true
+  [ "$(newest_of "$releases" "${line_pattern}$")" = "$version" ] && move_minor=true
+  [ "$(newest_of "$releases" "^${major}\\.[0-9]+\\.[0-9]+$")" = "$version" ] && move_major=true
+elif ! grep -qE "${line_pattern}$" <<< "$releases"; then
+  [ "$(newest_of "$prereleases" "${line_pattern}-")" = "$version" ] && move_minor=true
 fi
 
 {

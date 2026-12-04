@@ -1,9 +1,12 @@
 package gg.modl.minecraft.core.config;
 
 import gg.modl.minecraft.core.util.PluginLogger;
+import gg.modl.minecraft.core.util.YamlValues;
 import gg.modl.minecraft.core.config.yaml.ConfigUpdater;
 import gg.modl.minecraft.core.config.yaml.CoreManagedConfigs;
 import gg.modl.minecraft.core.config.yaml.ManagedConfig;
+import gg.modl.minecraft.core.locale.PlayerText;
+import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.Value;
 import org.jspecify.annotations.Nullable;
@@ -16,14 +19,38 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
 import static gg.modl.minecraft.core.util.Java8Collections.listOf;
+import static gg.modl.minecraft.core.util.Java8Collections.mapOf;
 
 public class ConfigManager implements GuiConfigSource {
+    private static final String PUNISHMENT_TYPE_ITEMS = "punishment_type_items_by_ordinal";
 
     private final Path dataFolder;
     private final PluginLogger logger;
 
     private volatile LoadedConfigs loaded;
+
+    private static final class UnreadableFiles {
+        private final List<UnreadableConfigFile> files = new ArrayList<>();
+
+        <T> T readOr(Supplier<T> read, Supplier<T> defaults) {
+            try {
+                return read.get();
+            } catch (UnreadableConfigFile unreadable) {
+                if (!isKnown(unreadable)) files.add(unreadable);
+                return defaults.get();
+            }
+        }
+
+        private boolean isKnown(UnreadableConfigFile unreadable) {
+            for (UnreadableConfigFile file : files) {
+                if (file.getFileName().equals(unreadable.getFileName())) return true;
+            }
+            return false;
+        }
+    }
 
     @Value
     private static class LoadedConfigs {
@@ -40,30 +67,56 @@ public class ConfigManager implements GuiConfigSource {
         Map<Integer, String> punishmentTypeItems;
     }
 
-    @Getter
+    @Value
     public static class StaffChatConfig {
-        private boolean enabled = true;
-        private String prefix = "!";
-        private String format = "&b[Staff] &f{player}: &7{message}";
+        private static final String SECTION = "staff_chat";
 
-        public String formatMessage(String inGameName, @Nullable String panelName, String message) {
-            return format
-                .replace("{player}", sanitize(inGameName))
-                .replace("{panel-name}", sanitize(panelName != null ? panelName : inGameName))
-                .replace("{message}", sanitize(message));
+        boolean enabled;
+        @Getter(AccessLevel.NONE) String prefix;
+        @Getter(AccessLevel.NONE) String format;
+
+        public static StaffChatConfig packagedDefaults() {
+            return from(ConfiguredSection.packaged(SECTION));
         }
 
-        private static String sanitize(@Nullable String input) {
-            if (input == null) return "";
-            return input.replace('\u00a7', '&').replaceAll("&([0-9a-fk-orA-FK-OR])", "&\u200b$1");
+        static StaffChatConfig from(ConfiguredSection section) {
+            return new StaffChatConfig(section.bool("enabled"), section.string("prefix"), section.string("format"));
+        }
+
+        public boolean isPrefixed(String message) {
+            return !prefix.trim().isEmpty() && message.startsWith(prefix);
+        }
+
+        public String stripPrefix(String message) {
+            return isPrefixed(message) ? message.substring(prefix.length()) : message;
+        }
+
+        public String formatMessage(String inGameName, @Nullable String panelName, String message) {
+            return PlayerText.substitute(format, mapOf(
+                    "player", inGameName,
+                    "panel-name", panelName != null ? panelName : inGameName,
+                    "message", message));
         }
     }
 
-    @Getter
+    @Value
     public static class ChatManagementConfig {
         public static final int MAX_CLEAR_LINES = 500;
+        private static final String SECTION = "chat_management";
 
-        private int clearLines = 100;
+        int clearLines;
+
+        private ChatManagementConfig(int configured) {
+            this.clearLines = Math.max(1, Math.min(configured, MAX_CLEAR_LINES));
+        }
+
+        public static ChatManagementConfig packagedDefaults() {
+            return from(ConfiguredSection.packaged(SECTION));
+        }
+
+        static ChatManagementConfig from(ConfiguredSection section) {
+            return new ChatManagementConfig(section.integer("clear_lines"));
+        }
 
         public int linesToClear(@Nullable String requested) {
             if (requested == null || requested.trim().isEmpty()) return clearLines;
@@ -74,47 +127,62 @@ public class ConfigManager implements GuiConfigSource {
                 return clearLines;
             }
         }
+    }
 
-        private void setClearLines(int configured) {
-            clearLines = Math.max(1, Math.min(configured, MAX_CLEAR_LINES));
+    @Value
+    public static class Staff2faConfig {
+        boolean enabled;
+    }
+
+    @Value
+    public static class RealtimeConfig {
+        boolean enabled;
+    }
+
+    @Value
+    public static class PanelLoginConfig {
+        boolean allowOfflineMode;
+    }
+
+    @Value
+    public static class StaffModeSettings {
+        boolean vanishOnEnable;
+    }
+
+    @Value
+    public static class StandingGuiConfig {
+        private static final String SECTION = "standing_gui";
+
+        String socialItem;
+        String gameplayItem;
+
+        public static StandingGuiConfig packagedDefaults() {
+            return from(ConfiguredSection.packaged(SECTION));
+        }
+
+        static StandingGuiConfig from(ConfiguredSection section) {
+            return new StandingGuiConfig(section.string("social_status.item"), section.string("gameplay_status.item"));
         }
     }
 
-    @Getter
-    public static class Staff2faConfig {
-        private boolean enabled = false;
-    }
-
-    @Getter
-    public static class RealtimeConfig {
-        private boolean enabled = false;
-    }
-
-    @Getter
-    public static class PanelLoginConfig {
-        private boolean allowOfflineMode = false;
-    }
-
-    @Getter
-    public static class StaffModeSettings {
-        private boolean vanishOnEnable = true;
-    }
-
-    @Getter
-    public static class StandingGuiConfig {
-        private String socialItem = "minecraft:creeper_head";
-        private String gameplayItem = "minecraft:tnt";
-    }
     public ConfigManager(Path dataFolder, PluginLogger logger) {
         this.dataFolder = dataFolder;
         this.logger = logger;
         migrateGuiConfigsFromConfigYml();
         createDefaultGuiConfigFiles();
-        this.loaded = load();
+        UnreadableFiles unreadable = new UnreadableFiles();
+        this.loaded = load(unreadable);
+        for (UnreadableConfigFile file : unreadable.files) logger.warning(ConfigFileNotices.usingDefaults(file));
     }
 
     public void reloadAll() {
-        loaded = load();
+        UnreadableFiles unreadable = new UnreadableFiles();
+        LoadedConfigs reloaded = load(unreadable);
+        if (!unreadable.files.isEmpty()) {
+            for (UnreadableConfigFile file : unreadable.files) logger.warning(ConfigFileNotices.keepingPrevious(file));
+            throw new RejectedConfigFiles(unreadable.files);
+        }
+        loaded = reloaded;
     }
 
     public RuntimeConfigSource getRuntimeConfigSource() {
@@ -163,173 +231,73 @@ public class ConfigManager implements GuiConfigSource {
         return loaded.getPunishmentTypeItems();
     }
 
-    private LoadedConfigs load() {
-        RuntimeConfigSource source = RuntimeConfigSource.load(dataFolder, logger);
+    private LoadedConfigs load(UnreadableFiles unreadable) {
+        RuntimeConfigSource source = unreadable.readOr(() -> RuntimeConfigSource.read(dataFolder), RuntimeConfigSource::empty);
         return new LoadedConfigs(
                 source,
-                PunishGuiConfig.load(dataFolder, logger),
-                ReportGuiConfig.load(dataFolder, logger),
-                loadStandingGuiConfig(source),
-                loadStaffChatConfig(source),
-                loadChatManagementConfig(source),
-                loadStaff2faConfig(source),
-                loadRealtimeConfig(source),
-                loadPanelLoginConfig(source),
-                loadStaffModeSettings(source),
+                unreadable.readOr(() -> PunishGuiConfig.read(dataFolder, logger), PunishGuiConfig::createDefault),
+                unreadable.readOr(() -> ReportGuiConfig.read(dataFolder, logger), ReportGuiConfig::createDefault),
+                StandingGuiConfig.from(ConfiguredSection.of(source, StandingGuiConfig.SECTION)),
+                StaffChatConfig.from(ConfiguredSection.of(source, StaffChatConfig.SECTION)),
+                ChatManagementConfig.from(ConfiguredSection.of(source, ChatManagementConfig.SECTION)),
+                new Staff2faConfig(enabled(source, "staff_2fa")),
+                new RealtimeConfig(enabled(source, "realtime")),
+                new PanelLoginConfig(ConfiguredSection.of(source, "panel_login").bool("allow_offline_mode")),
+                new StaffModeSettings(ConfiguredSection.of(source, "staff_mode").bool("vanish_on_enable")),
                 loadPunishmentTypeItems(source));
     }
 
-    @SuppressWarnings("unchecked")
+    private static boolean enabled(RuntimeConfigSource source, String sectionName) {
+        return ConfiguredSection.of(source, sectionName).bool("enabled");
+    }
+
     private Map<Integer, String> loadPunishmentTypeItems(RuntimeConfigSource source) {
-        Map<Integer, String> items = new HashMap<>(getDefaultPunishmentTypeItems());
-        try {
-            Map<?, ?> itemsMap = null;
-            if (source.root().containsKey("punishment_type_items_by_ordinal")) {
-                itemsMap = (Map<?, ?>) source.root().get("punishment_type_items_by_ordinal");
-            }
-
-            if (itemsMap != null) for (Map.Entry<?, ?> entry : itemsMap.entrySet()) {
-                try {
-                    int ordinal = entry.getKey() instanceof Integer ? (Integer) entry.getKey() : Integer.parseInt(entry.getKey().toString());
-                    String itemId = entry.getValue().toString();
-                    String[] parts = itemId.split(":");
-                    if (parts.length > 2) itemId = parts[0] + ":" + parts[1];
-                    if (isMalformedMaterialId(itemId)) {
-                        logger.warning("Skipping malformed punishment type item id '" + entry.getValue() + "' for ordinal " + ordinal + "; keeping default.");
-                        continue;
-                    }
-                    items.put(ordinal, itemId);
-                } catch (NumberFormatException ignored) {
-                }
-            }
-        } catch (Exception e) { logger.warning("Failed to load punishment type items: " + e.getMessage()); }
-
+        Map<Integer, String> items = new HashMap<>();
+        putPunishmentTypeItems(PackagedConfig.section(PUNISHMENT_TYPE_ITEMS), items, problem -> {
+            throw new IllegalStateException("The plugin jar's config.yml is invalid: " + problem);
+        });
+        Object configured = source.root().get(PUNISHMENT_TYPE_ITEMS);
+        if (configured instanceof Map) putPunishmentTypeItems((Map<?, ?>) configured, items, logger::warning);
         return items;
     }
 
+    private static void putPunishmentTypeItems(Map<?, ?> entries, Map<Integer, String> items, Consumer<String> problems) {
+        for (Map.Entry<?, ?> entry : entries.entrySet()) {
+            Integer ordinal = ordinalOf(entry.getKey());
+            if (ordinal == null) {
+                problems.accept("Skipping punishment type item with malformed ordinal '" + entry.getKey() + "'; it must be a whole number.");
+                continue;
+            }
+            String itemId = materialId(YamlValues.coerceString(entry.getValue(), ""));
+            if (isMalformedMaterialId(itemId)) {
+                problems.accept("Skipping malformed punishment type item id '" + entry.getValue() + "' for ordinal " + ordinal + "; keeping default.");
+                continue;
+            }
+            items.put(ordinal, itemId);
+        }
+    }
+
+    private static @Nullable Integer ordinalOf(@Nullable Object key) {
+        if (key instanceof Integer) return (Integer) key;
+        if (!(key instanceof String)) return null;
+        try {
+            return Integer.parseInt(((String) key).trim());
+        } catch (NumberFormatException notANumber) {
+            return null;
+        }
+    }
+
+    private static String materialId(String configured) {
+        String[] parts = configured.split(":");
+        return parts.length > 2 ? parts[0] + ":" + parts[1] : configured;
+    }
+
     private static boolean isMalformedMaterialId(String itemId) {
-        if (itemId == null || itemId.trim().isEmpty()) return true;
+        if (itemId.trim().isEmpty()) return true;
         for (String part : itemId.split(":", -1)) {
             if (part.trim().isEmpty()) return true;
         }
         return false;
-    }
-
-    private static StaffChatConfig loadStaffChatConfig(RuntimeConfigSource source) {
-        StaffChatConfig config = new StaffChatConfig();
-        Map<String, Object> data = source.section("staff_chat.yml", "staff_chat");
-        if (data.isEmpty()) return config;
-
-        Object enabled = data.get("enabled");
-        if (enabled != null) config.enabled = Boolean.TRUE.equals(enabled);
-        Object prefix = data.get("prefix");
-        if (prefix != null) config.prefix = String.valueOf(prefix);
-        Object format = data.get("format");
-        if (format != null) config.format = String.valueOf(format);
-
-        return config;
-    }
-
-    private static ChatManagementConfig loadChatManagementConfig(RuntimeConfigSource source) {
-        ChatManagementConfig config = new ChatManagementConfig();
-        Map<String, Object> data = source.section("chat_management.yml", "chat_management");
-        if (data.isEmpty()) return config;
-
-        if (data.containsKey("clear_lines")) {
-            Object val = data.get("clear_lines");
-            if (val instanceof Number) config.setClearLines(((Number) val).intValue());
-            else if (val instanceof String) {
-                try {
-                    config.setClearLines(Integer.parseInt((String) val));
-                } catch (NumberFormatException ignored) {
-                }
-            }
-        }
-
-        return config;
-    }
-
-    @SuppressWarnings("unchecked")
-    private StandingGuiConfig loadStandingGuiConfig(RuntimeConfigSource source) {
-        StandingGuiConfig config = new StandingGuiConfig();
-        try {
-            Map<String, Object> gui;
-            if (source.root().containsKey("standing_gui")) {
-                gui = (Map<String, Object>) source.root().get("standing_gui");
-            } else {
-                gui = source.dedicatedSection("standing_gui.yml", "standing_gui");
-            }
-
-            if (gui.isEmpty()) return config;
-
-            if (gui.containsKey("social_status")) {
-                Map<String, Object> social = (Map<String, Object>) gui.get("social_status");
-                if (social != null && social.containsKey("item")) config.socialItem = String.valueOf(social.get("item"));
-            }
-
-            if (gui.containsKey("gameplay_status")) {
-                Map<String, Object> gameplay = (Map<String, Object>) gui.get("gameplay_status");
-                if (gameplay != null && gameplay.containsKey("item")) config.gameplayItem = String.valueOf(gameplay.get("item"));
-            }
-        } catch (Exception e) { logger.warning("Failed to load standing GUI config: " + e.getMessage()); }
-        return config;
-    }
-
-    private static Staff2faConfig loadStaff2faConfig(RuntimeConfigSource source) {
-        Staff2faConfig config = new Staff2faConfig();
-        config.enabled = loadEnabledBoolean(source, "staff_2fa.yml", "staff_2fa", config.enabled);
-        return config;
-    }
-
-    private static RealtimeConfig loadRealtimeConfig(RuntimeConfigSource source) {
-        RealtimeConfig config = new RealtimeConfig();
-        config.enabled = loadEnabledBoolean(source, "realtime.yml", "realtime", config.enabled);
-        return config;
-    }
-
-    private static PanelLoginConfig loadPanelLoginConfig(RuntimeConfigSource source) {
-        PanelLoginConfig config = new PanelLoginConfig();
-        Object allowOfflineMode = source.rootSection("panel_login").get("allow_offline_mode");
-        if (allowOfflineMode != null) config.allowOfflineMode = Boolean.TRUE.equals(allowOfflineMode);
-        return config;
-    }
-
-    private static StaffModeSettings loadStaffModeSettings(RuntimeConfigSource source) {
-        StaffModeSettings settings = new StaffModeSettings();
-        Object vanishOnEnable = source.rootSection("staff_mode").get("vanish_on_enable");
-        if (vanishOnEnable instanceof Boolean) settings.vanishOnEnable = (Boolean) vanishOnEnable;
-        return settings;
-    }
-
-    private static boolean loadEnabledBoolean(RuntimeConfigSource source, String fileName, String sectionName, boolean defaultValue) {
-        Map<String, Object> data = source.section(fileName, sectionName);
-        if (data.isEmpty()) return defaultValue;
-
-        if (data.containsKey("enabled")) return Boolean.TRUE.equals(data.get("enabled"));
-        return defaultValue;
-    }
-
-    private static Map<Integer, String> getDefaultPunishmentTypeItems() {
-        Map<Integer, String> items = new HashMap<>();
-        items.put(0, "minecraft:leather_boots");
-        items.put(1, "minecraft:paper");
-        items.put(2, "minecraft:barrier");
-        items.put(3, "minecraft:barrier");
-        items.put(4, "minecraft:player_head");
-        items.put(5, "minecraft:bedrock");
-        items.put(6, "minecraft:feather");
-        items.put(7, "minecraft:pufferfish");
-        items.put(8, "minecraft:creeper_head");
-        items.put(9, "minecraft:ink_sac");
-        items.put(10, "minecraft:name_tag");
-        items.put(11, "minecraft:armor_stand");
-        items.put(12, "minecraft:lava_bucket");
-        items.put(13, "minecraft:spider_eye");
-        items.put(14, "minecraft:diamond_sword");
-        items.put(15, "minecraft:gold_ingot");
-        items.put(16, "minecraft:experience_bottle");
-        items.put(17, "minecraft:barrier");
-        return items;
     }
 
     private void createDefaultGuiConfigFiles() {

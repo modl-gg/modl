@@ -22,6 +22,7 @@ public class SecondFactorPolicy {
         route("POST", RESTMappingV1.PANEL_AUTH_LOGOUT),
         route("DELETE", RESTMappingV1.PANEL_AUTH_SESSIONS));
     private static final Set<String> ENROLLMENT_ROUTES = Set.of(
+        route("POST", RESTMappingV1.PANEL_AUTH_REAUTHENTICATION_CODE),
         route("POST", RESTMappingV1.PANEL_AUTH_TOTP),
         route("POST", RESTMappingV1.PANEL_AUTH_TOTP_CONFIRM),
         route("POST", RESTMappingV1.PANEL_AUTH_WEBAUTHN_REGISTER_OPTIONS),

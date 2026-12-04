@@ -2,10 +2,10 @@ import { useEffect, useRef, useState, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Check, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { prefersReducedMotion } from '@/lib/reduced-motion';
 import { cn } from '@/lib/utils';
 
 const ALERT_DURATION_MS = 1200;
-const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
 const SHAKE_KEYFRAMES: Keyframe[] = [
   { transform: 'translateX(0)' },
   { transform: 'translateX(-8px)' },
@@ -24,7 +24,7 @@ export interface SaveBarAlert {
 }
 
 function shake(element: HTMLElement | null): void {
-  if (element === null || window.matchMedia(REDUCED_MOTION_QUERY).matches) return;
+  if (element === null || prefersReducedMotion()) return;
   element.animate(SHAKE_KEYFRAMES, SHAKE_TIMING);
 }
 
@@ -73,7 +73,7 @@ export function SaveBar({ visible, canSave, saving, alert, exit, onSave, onReset
   const leaving = exiting?.leaving === true;
 
   return (
-    <div className="sticky bottom-[calc(5rem+env(safe-area-inset-bottom))] z-20 mt-auto pt-6 md:bottom-[calc(1rem+var(--window-dock-height,0px))]">
+    <div className="sticky bottom-[calc(var(--mobile-nav-height,4rem)+1rem+env(safe-area-inset-bottom))] z-20 mt-auto pt-6 md:bottom-[calc(1rem+var(--window-dock-height,0px))]">
       <div
         ref={alert.barRef}
         className={cn(
@@ -81,7 +81,6 @@ export function SaveBar({ visible, canSave, saving, alert, exit, onSave, onReset
           leaving
             ? 'animate-out fade-out slide-out-to-bottom-4 fill-mode-forwards duration-200 ease-in'
             : 'animate-in fade-in slide-in-from-bottom-2',
-          'motion-reduce:[animation-duration:1ms] motion-reduce:transition-none',
           alert.active && 'border-destructive-text bg-[color-mix(in_oklab,var(--color-destructive-text)_10%,var(--color-popover))]',
           saved && 'border-success/40 bg-[color-mix(in_oklab,var(--color-success)_10%,var(--color-popover))]',
         )}

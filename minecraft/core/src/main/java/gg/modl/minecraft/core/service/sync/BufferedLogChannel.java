@@ -2,6 +2,7 @@ package gg.modl.minecraft.core.service.sync;
 
 import gg.modl.minecraft.api.http.ApiClientException;
 import gg.modl.minecraft.api.http.PanelUnavailableException;
+import gg.modl.minecraft.core.util.ApiFailures;
 import gg.modl.minecraft.core.util.PluginLogger;
 import gg.modl.minecraft.core.util.StringUtil;
 import gg.modl.minecraft.core.util.Throwables;
@@ -99,7 +100,8 @@ final class BufferedLogChannel<T> {
 
     private void handleUploadFailure(List<T> entries, Throwable throwable) {
         Throwable cause = Throwables.rootCause(throwable);
-        if (cause instanceof ApiClientException && !((ApiClientException) cause).isRateLimited()) {
+        if (cause instanceof ApiClientException && !((ApiClientException) cause).isRateLimited()
+                && !ApiFailures.isVersionRefusal(cause)) {
             logger.warning("Dropped " + entries.size() + " " + kind + " logs rejected by panel (HTTP "
                     + ((ApiClientException) cause).getStatusCode() + "): " + cause.getMessage());
             return;
@@ -108,8 +110,11 @@ final class BufferedLogChannel<T> {
     }
 
     private void rebuffer(List<T> entries, Throwable cause) {
-        String reason = cause instanceof PanelUnavailableException ? "Panel temporarily unavailable" : cause.getMessage();
-        reportOncePerOutage(uploadsFailing, "Failed to upload " + kind + " logs: " + reason + "; re-buffering");
+        if (cause instanceof PanelUnavailableException || ApiFailures.isVersionRefusal(cause)) {
+            logger.debug("Failed to upload " + kind + " logs: " + cause.getMessage() + "; re-buffering");
+        } else {
+            reportOncePerOutage(uploadsFailing, "Failed to upload " + kind + " logs: " + cause.getMessage() + "; re-buffering");
+        }
         synchronized (pending) {
             pending.addAll(0, entries);
             dropOldestOnOverflow();

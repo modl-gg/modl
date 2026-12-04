@@ -106,11 +106,4 @@ public class TicketSearchService {
             ticket.getAssignedTo()
         );
     }
-
-    public List<PlayerTicketResponse> getTicketsByTag(Server server, String tag) {
-        return ticketRepository.findByTag(tag)
-            .stream()
-            .map(this::toPlayerTicketResponse)
-            .toList();
-    }
 }

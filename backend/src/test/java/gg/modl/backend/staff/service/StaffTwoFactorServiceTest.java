@@ -15,7 +15,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-import gg.modl.backend.auth.ImmediateUnitOfWork;
+import gg.modl.backend.support.ImmediateUnitOfWork;
 import gg.modl.backend.infrastructure.onetimecode.OneTimeCodeCodec;
 import gg.modl.backend.infrastructure.util.IdGenerator;
 import gg.modl.backend.instance.PublicUrls;

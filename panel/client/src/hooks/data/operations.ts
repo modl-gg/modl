@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { create } from '@bufbuild/protobuf';
 import {
   OperatorLimitKey,
@@ -157,15 +157,24 @@ function isBusy(settings: StorageSettings | undefined): boolean {
   return settings?.transfer?.state === 'running' || settings?.removingOldCopies === true;
 }
 
-function useStorageMutation<Input>(send: (input: Input) => Promise<StorageSettingsResponse>) {
+function invalidateOperatorLimits(queryClient: QueryClient): void {
+  void queryClient.invalidateQueries({ queryKey: STORAGE_QUERY_KEY });
+  void queryClient.invalidateQueries({ queryKey: RETENTION_LIMITS_QUERY_KEY });
+}
+
+function useStorageMutation<Input>(
+  send: (input: Input) => Promise<StorageSettingsResponse>,
+  { changesOperatorLimits = false }: { changesOperatorLimits?: boolean } = {},
+) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (input: Input) => toStorageSettings(await send(input)),
     onSuccess: (settings) => {
       queryClient.setQueryData(STORAGE_QUERY_KEY, settings);
+      if (changesOperatorLimits) void queryClient.invalidateQueries({ queryKey: RETENTION_LIMITS_QUERY_KEY });
     },
     onError: (error) => {
-      if (isConflictError(error)) void queryClient.invalidateQueries({ queryKey: STORAGE_QUERY_KEY });
+      if (isConflictError(error)) invalidateOperatorLimits(queryClient);
     },
   });
 }
@@ -185,7 +194,7 @@ function toPatchRequest({ expectedVersion, values }: LimitChanges) {
 
 export function usePatchOperatorLimits() {
   return useStorageMutation(async (changes: LimitChanges) => protoSend('PATCH', `${STORAGE_PATH}/limits`,
-    PatchOperatorLimitsRequestSchema, toPatchRequest(changes), StorageSettingsResponseSchema));
+    PatchOperatorLimitsRequestSchema, toPatchRequest(changes), StorageSettingsResponseSchema), { changesOperatorLimits: true });
 }
 
 export function useRetentionLimits({ enabled = true }: QueryGate = {}) {
@@ -204,6 +213,10 @@ export function usePatchRetentionLimits() {
       PatchOperatorLimitsRequestSchema, toPatchRequest(changes), OperatorLimitsResponseSchema)),
     onSuccess: (limits) => {
       queryClient.setQueryData(RETENTION_LIMITS_QUERY_KEY, limits);
+      void queryClient.invalidateQueries({ queryKey: STORAGE_QUERY_KEY });
+    },
+    onError: (error) => {
+      if (isConflictError(error)) invalidateOperatorLimits(queryClient);
     },
   });
 }

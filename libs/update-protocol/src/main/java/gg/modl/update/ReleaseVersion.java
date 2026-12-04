@@ -93,6 +93,17 @@ public final class ReleaseVersion implements Comparable<ReleaseVersion> {
         return major == other.major && minor == other.minor;
     }
 
+    public boolean compatibleWith(ReleaseVersion other) {
+        if (isPrerelease() || other.isPrerelease()) {
+            return equals(other);
+        }
+        return sameLine(other);
+    }
+
+    public String compatibleVersions() {
+        return isPrerelease() ? toString() : line() + ".x";
+    }
+
     public boolean isNewerThan(ReleaseVersion other) {
         return compareTo(other) > 0;
     }

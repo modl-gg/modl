@@ -14,10 +14,8 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.net.URLConnection;
 import java.net.UnknownHostException;
-import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.Arrays;
@@ -102,7 +100,16 @@ public final class ArtifactDownloader {
         connection.setReadTimeout(READ_TIMEOUT_MILLIS);
         connection.setUseCaches(false);
         connection.setRequestProperty("User-Agent", LibbyProperties.HTTP_USER_AGENT);
+        try {
+            exchange(artifact, connection, url, checksum, expectedSize, target, listener);
+        } catch (IOException | RuntimeException failure) {
+            release(connection);
+            throw failure;
+        }
+    }
 
+    private void exchange(String artifact, URLConnection connection, String url, byte[] checksum, long expectedSize,
+                          Path target, TransferListener listener) throws IOException {
         Path directory = target.toAbsolutePath().getParent();
         Path partial = local(directory, () -> {
             Files.createDirectories(directory);
@@ -115,7 +122,7 @@ public final class ArtifactDownloader {
                 logInvalidChecksum(artifact, url, checksum, actual);
                 throw new IntegrityException("the download from " + url + " does not match its pinned SHA-256");
             }
-            local(directory, () -> moveIntoPlace(partial, target));
+            local(directory, () -> AtomicFiles.moveIntoPlace(partial, target));
             logger.info("Downloaded " + artifact + " from " + url);
         } finally {
             deleteQuietly(partial);
@@ -129,6 +136,20 @@ public final class ArtifactDownloader {
         String location = connection.getHeaderField("Location");
         throw new UnusableResponseException("the download from " + url + " answered HTTP " + status
                 + (location == null ? "" : ", a redirect to " + location + " that is not followed between http and https; use that address"));
+    }
+
+    private void release(URLConnection connection) {
+        if (!(connection instanceof HttpURLConnection)) return;
+        HttpURLConnection http = (HttpURLConnection) connection;
+        InputStream errorBody = http.getErrorStream();
+        if (errorBody != null) {
+            try {
+                errorBody.close();
+            } catch (IOException unreadable) {
+                logger.debug("Could not close the error response: " + describe(unreadable));
+            }
+        }
+        http.disconnect();
     }
 
     private void deleteQuietly(Path partial) {
@@ -145,6 +166,11 @@ public final class ArtifactDownloader {
         Path directory = partial.getParent();
         try (InputStream input = connection.getInputStream();
              OutputStream output = local(directory, () -> Files.newOutputStream(partial))) {
+            long announced = connection.getContentLengthLong();
+            if (expectedSize != UNKNOWN_SIZE && announced > expectedSize) {
+                throw new IntegrityException("the download from " + url + " is larger than its expected "
+                        + expectedSize + " bytes (it announces " + announced + ")");
+            }
             byte[] buffer = new byte[BUFFER_SIZE];
             long transferred = 0;
             int read;
@@ -163,6 +189,10 @@ public final class ArtifactDownloader {
                 });
                 listener.transferred(transferred);
             }
+            if (transferred < announced) {
+                throw new IOException("the download from " + url + " ended after " + transferred + " of " + announced
+                        + " bytes");
+            }
         }
         return digest.digest();
     }
@@ -172,14 +202,6 @@ public final class ArtifactDownloader {
             return operation.run();
         } catch (IOException failure) {
             throw new LocalFileException("could not write to " + directory + " (" + describe(failure) + ")", failure);
-        }
-    }
-
-    private static Path moveIntoPlace(Path partial, Path target) throws IOException {
-        try {
-            return Files.move(partial, target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
-        } catch (AtomicMoveNotSupportedException unsupported) {
-            return Files.move(partial, target, StandardCopyOption.REPLACE_EXISTING);
         }
     }
 

@@ -59,7 +59,72 @@ class RealtimeTopicAuthorizerTest {
 
         RealtimePrincipal principal = RealtimePrincipal.panel(server, "staff@example.com", "session-id");
         assertTrue(authorizer.canSubscribe(principal, Topic.TOPIC_PANEL_NOTIFICATIONS));
-        assertFalse(authorizer.canSubscribe(principal, Topic.TOPIC_PANEL_STAFF));
+        assertFalse(authorizer.canSubscribe(principal, Topic.TOPIC_PANEL_DASHBOARD));
+        assertFalse(authorizer.canSubscribe(principal, Topic.TOPIC_PANEL_AUDIT));
+    }
+
+    @Test
+    void everyStaffMemberHearsAboutStaffAndRoleChangesBecauseTheyCoverTheirOwnPermissions() {
+        PermissionService permissionService = mock(PermissionService.class);
+        StaffLookupCache staffLookupCache = mock(StaffLookupCache.class);
+        RealtimeTopicAuthorizer authorizer = new RealtimeTopicAuthorizer(permissionService, roleAuthorization(permissionService, staffLookupCache));
+        Server server = server();
+        when(staffLookupCache.findByEmail(server, "plain@example.com"))
+            .thenReturn(Optional.of(Staff.builder().email("plain@example.com").roleId("plain").build()));
+        RealtimePrincipal principal = RealtimePrincipal.panel(server, "plain@example.com", "session-id");
+
+        assertTrue(authorizer.canSubscribe(principal, Topic.TOPIC_PANEL_STAFF));
+        assertTrue(authorizer.canSubscribe(principal, Topic.TOPIC_PANEL_ROLES));
+    }
+
+    @Test
+    void ticketStaffHearAboutTheSettingsTheyReadAndTheirOwnPermissions() {
+        PermissionService permissionService = mock(PermissionService.class);
+        StaffLookupCache staffLookupCache = mock(StaffLookupCache.class);
+        RealtimeTopicAuthorizer authorizer = new RealtimeTopicAuthorizer(permissionService, roleAuthorization(permissionService, staffLookupCache));
+        Server server = server();
+        when(staffLookupCache.findByEmail(server, "support@example.com"))
+            .thenReturn(Optional.of(Staff.builder().email("support@example.com").roleId("support").build()));
+        when(permissionService.hasPermission(server, "support", PermissionService.TICKET_VIEW_ALL)).thenReturn(true);
+        when(permissionService.hasAnyPermissionWithPrefix(server, "support", PermissionService.TICKET_PERMISSION_PREFIX)).thenReturn(true);
+        RealtimePrincipal principal = RealtimePrincipal.panel(server, "support@example.com", "session-id");
+
+        assertTrue(authorizer.canSubscribe(principal, Topic.TOPIC_PANEL_SETTINGS));
+        assertTrue(authorizer.canSubscribe(principal, Topic.TOPIC_PANEL_STAFF));
+        assertTrue(authorizer.canSubscribe(principal, Topic.TOPIC_PANEL_ROLES));
+        assertFalse(authorizer.canSubscribe(principal, Topic.TOPIC_PANEL_PUNISHMENT_TYPES));
+    }
+
+    @Test
+    void staffWhoApplyPunishmentsHearAboutPunishmentTypeAndSettingsChanges() {
+        PermissionService permissionService = mock(PermissionService.class);
+        StaffLookupCache staffLookupCache = mock(StaffLookupCache.class);
+        RealtimeTopicAuthorizer authorizer = new RealtimeTopicAuthorizer(permissionService, roleAuthorization(permissionService, staffLookupCache));
+        Server server = server();
+        when(staffLookupCache.findByEmail(server, "moderator@example.com"))
+            .thenReturn(Optional.of(Staff.builder().email("moderator@example.com").roleId("moderator").build()));
+        when(permissionService.hasAnyPermissionWithPrefix(server, "moderator", PermissionService.PUNISHMENT_APPLY_PREFIX)).thenReturn(true);
+        RealtimePrincipal principal = RealtimePrincipal.panel(server, "moderator@example.com", "session-id");
+
+        assertTrue(authorizer.canSubscribe(principal, Topic.TOPIC_PANEL_PUNISHMENT_TYPES));
+        assertTrue(authorizer.canSubscribe(principal, Topic.TOPIC_PANEL_SETTINGS));
+    }
+
+    @Test
+    void aPanelPrincipalWithoutARoleIsRefusedEveryPanelTopic() {
+        PermissionService permissionService = mock(PermissionService.class);
+        StaffLookupCache staffLookupCache = mock(StaffLookupCache.class);
+        RealtimeTopicAuthorizer authorizer = new RealtimeTopicAuthorizer(permissionService, roleAuthorization(permissionService, staffLookupCache));
+        Server server = server();
+        when(staffLookupCache.findByEmail(server, "stranger@example.com")).thenReturn(Optional.empty());
+        RealtimePrincipal principal = RealtimePrincipal.panel(server, "stranger@example.com", "session-id");
+
+        for (Topic topic : Topic.values()) {
+            if (topic == Topic.UNRECOGNIZED) {
+                continue;
+            }
+            assertFalse(authorizer.canSubscribe(principal, topic), topic.name());
+        }
     }
 
     @Test
@@ -76,7 +141,7 @@ class RealtimeTopicAuthorizerTest {
         assertTrue(authorizer.canSubscribe(RealtimePrincipal.panel(server, "storage@example.com", "session-id"),
             Topic.TOPIC_PANEL_SETTINGS));
         assertFalse(authorizer.canSubscribe(RealtimePrincipal.panel(server, "storage@example.com", "session-id"),
-            Topic.TOPIC_PANEL_STAFF));
+            Topic.TOPIC_PANEL_AUDIT));
     }
 
     @Test
@@ -121,7 +186,7 @@ class RealtimeTopicAuthorizerTest {
 
         assertFalse(authorizer.canSubscribe(
             RealtimePrincipal.panel(server(), "staff@example.com", "session-id"),
-            Topic.TOPIC_MINECRAFT_PRESENCE
+            Topic.TOPIC_MINECRAFT_PERMISSIONS
         ));
     }
 
@@ -133,7 +198,6 @@ class RealtimeTopicAuthorizerTest {
         assertTrue(authorizer.canSubscribe(principal, Topic.TOPIC_MINECRAFT_PERMISSIONS));
         assertTrue(authorizer.canSubscribe(principal, Topic.TOPIC_MINECRAFT_PUNISHMENT_TYPES));
         assertTrue(authorizer.canSubscribe(principal, Topic.TOPIC_MINECRAFT_STAFF_NOTIFICATIONS));
-        assertFalse(authorizer.canSubscribe(principal, Topic.TOPIC_MINECRAFT_PRESENCE));
         assertTrue(authorizer.canSubscribe(principal, Topic.TOPIC_MINECRAFT_PUNISHMENTS));
         assertTrue(authorizer.canSubscribe(principal, Topic.TOPIC_MINECRAFT_PLAYER_NOTIFICATIONS));
         assertTrue(authorizer.canSubscribe(principal, Topic.TOPIC_MINECRAFT_STAFF_2FA));

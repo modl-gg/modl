@@ -27,6 +27,15 @@ class RateLimitConfigTest {
     }
 
     @Test
+    void evidenceUploadWritesShareThePublicUploadTier() {
+        for (String action : List.of("/presign", "/confirm", "/submit")) {
+            assertEquals(RateLimitConfig.RateLimitTier.PUBLIC_MEDIA_UPLOAD,
+                tierFor("/v1/public/evidence-upload/token-1" + action, "POST"));
+        }
+        assertEquals(RateLimitConfig.RateLimitTier.PUBLIC_STANDARD, tierFor("/v1/public/evidence-upload/token-1", "GET"));
+    }
+
+    @Test
     void creatingReplayShareLinksHasItsOwnAccountTier() {
         assertEquals(RateLimitConfig.RateLimitTier.REPLAY_SHARE_CREATE, tierFor("/v1/panel/replays/r1/shares", "POST"));
         assertEquals(RateLimitConfig.RateLimitTier.PANEL_STANDARD, tierFor("/v1/panel/replays/r1/shares", "GET"));
@@ -185,12 +194,27 @@ class RateLimitConfigTest {
             assertEquals(RateLimitConfig.RateLimitTier.IMPORT_STATUS, tierFor(HOSTED_IMPORT + read, "GET"));
         }
         assertEquals(RateLimitConfig.RateLimitTier.IMPORT_UPLOAD, tierFor(HOSTED_IMPORT + "/upload", "PUT"));
-        for (String action : List.of("/upload", "/upload/complete", "/download", "/start", "/resume", "/discard", "/abandon")) {
-            assertEquals(RateLimitConfig.RateLimitTier.IMPORT_START, tierFor(HOSTED_IMPORT + action, "POST"));
+        for (String workStart : List.of("/upload", "/download", "/start", "/resume")) {
+            assertEquals(RateLimitConfig.RateLimitTier.IMPORT_START, tierFor(HOSTED_IMPORT + workStart, "POST"));
+        }
+        for (String followUp : List.of("/upload/complete", "/discard", "/abandon", "/finish")) {
+            assertEquals(RateLimitConfig.RateLimitTier.IMPORT_ACTION, tierFor(HOSTED_IMPORT + followUp, "POST"));
         }
         assertTrue(RateLimitConfig.RateLimitTier.IMPORT_STATUS.isAccountScoped());
         assertTrue(RateLimitConfig.RateLimitTier.IMPORT_UPLOAD.isAccountScoped());
         assertTrue(RateLimitConfig.RateLimitTier.IMPORT_START.isAccountScoped());
+        assertTrue(RateLimitConfig.RateLimitTier.IMPORT_ACTION.isAccountScoped());
+    }
+
+    @Test
+    void retryingAFailedArchiveSpendsOneImportStartPerAttempt() {
+        int startsPerAttempt = 0;
+        for (String request : List.of("/upload", "/upload/complete", "/discard")) {
+            if (tierFor(HOSTED_IMPORT + request, "POST") == RateLimitConfig.RateLimitTier.IMPORT_START) {
+                startsPerAttempt++;
+            }
+        }
+        assertEquals(1, startsPerAttempt);
     }
 
     private RateLimitConfig.RateLimitTier tierFor(String path, String method) {

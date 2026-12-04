@@ -58,7 +58,7 @@ private static final long serialVersionUID = 0L;
   @SuppressWarnings("serial")
   private volatile java.lang.Object playerName_ = "";
   /**
-   * <code>string player_name = 1 [json_name = "playerName"];</code>
+   * <code>string player_name = 1 [json_name = "playerName", (.buf.validate.field) = { ... }</code>
    * @return The playerName.
    */
   @java.lang.Override
@@ -75,7 +75,7 @@ private static final long serialVersionUID = 0L;
     }
   }
   /**
-   * <code>string player_name = 1 [json_name = "playerName"];</code>
+   * <code>string player_name = 1 [json_name = "playerName", (.buf.validate.field) = { ... }</code>
    * @return The bytes for playerName.
    */
   @java.lang.Override
@@ -736,7 +736,7 @@ private static final long serialVersionUID = 0L;
 
     private java.lang.Object playerName_ = "";
     /**
-     * <code>string player_name = 1 [json_name = "playerName"];</code>
+     * <code>string player_name = 1 [json_name = "playerName", (.buf.validate.field) = { ... }</code>
      * @return The playerName.
      */
     public java.lang.String getPlayerName() {
@@ -752,7 +752,7 @@ private static final long serialVersionUID = 0L;
       }
     }
     /**
-     * <code>string player_name = 1 [json_name = "playerName"];</code>
+     * <code>string player_name = 1 [json_name = "playerName", (.buf.validate.field) = { ... }</code>
      * @return The bytes for playerName.
      */
     public com.google.protobuf.ByteString
@@ -769,7 +769,7 @@ private static final long serialVersionUID = 0L;
       }
     }
     /**
-     * <code>string player_name = 1 [json_name = "playerName"];</code>
+     * <code>string player_name = 1 [json_name = "playerName", (.buf.validate.field) = { ... }</code>
      * @param value The playerName to set.
      * @return This builder for chaining.
      */
@@ -782,7 +782,7 @@ private static final long serialVersionUID = 0L;
       return this;
     }
     /**
-     * <code>string player_name = 1 [json_name = "playerName"];</code>
+     * <code>string player_name = 1 [json_name = "playerName", (.buf.validate.field) = { ... }</code>
      * @return This builder for chaining.
      */
     public Builder clearPlayerName() {
@@ -792,7 +792,7 @@ private static final long serialVersionUID = 0L;
       return this;
     }
     /**
-     * <code>string player_name = 1 [json_name = "playerName"];</code>
+     * <code>string player_name = 1 [json_name = "playerName", (.buf.validate.field) = { ... }</code>
      * @param value The bytes for playerName to set.
      * @return This builder for chaining.
      */

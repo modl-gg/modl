@@ -6,6 +6,8 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.net.InetAddress;
+import java.net.UnknownHostException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
@@ -47,6 +49,38 @@ class AddressScopeTest {
         assertScope(AddressScope.PRIVATE, "::ffff:192.168.0.1", "::ffff:10.0.0.1", "2002:0a00:0001::1");
         assertScope(AddressScope.LOOPBACK, "64:ff9b::7f00:1");
         assertScope(AddressScope.PUBLIC, "::ffff:8.8.8.8", "2002:0808:0808::1", "64:ff9b::808:808");
+        assertScope(AddressScope.PRIVATE, "::ffff:0:a00:1", "::ffff:0:c0a8:1");
+        assertScope(AddressScope.LOOPBACK, "::ffff:0:7f00:1");
+        assertScope(AddressScope.PUBLIC, "::ffff:0:808:808");
+        assertScope(AddressScope.RESERVED, "64:ff9b:1::a00:1", "64:ff9b:1::808:808", "64:ff9b:1:a00:1::");
+    }
+
+    @Test
+    void theEffectiveAddressOfAnIpv4TranslatedAddressIsItsIpv4() throws UnknownHostException {
+        assertEquals(InetAddress.getByName("169.254.169.254"),
+                AddressScope.effectiveAddress(InetAddress.getByName("::ffff:0:a9fe:a9fe")));
+    }
+
+    @Test
+    void ipv4CompatibleAndTeredoAddressesAreReserved() {
+        assertScope(AddressScope.RESERVED, "::a9fe:a9fe", "::808:808", "::10.0.0.1", "2001:0:4136:e378::1",
+                "2001::1");
+        assertScope(AddressScope.PUBLIC, "2001:1::1", "2001:4860::1");
+    }
+
+    @Test
+    void theEffectiveAddressIsTheEmbeddedIpv4() throws UnknownHostException {
+        assertEquals(InetAddress.getByName("100.100.100.200"),
+                AddressScope.effectiveAddress(InetAddress.getByName("64:ff9b::6464:64c8")));
+        assertEquals(InetAddress.getByName("168.63.129.16"),
+                AddressScope.effectiveAddress(InetAddress.getByName("2002:a83f:8110::1")));
+        assertEquals(InetAddress.getByName("10.0.0.1"),
+                AddressScope.effectiveAddress(InetAddress.getByAddress(
+                        new byte[]{0, 0, 0, 0, 0, 0, 0, 0, 0, 0, (byte) 0xFF, (byte) 0xFF, 10, 0, 0, 1})));
+        assertEquals(InetAddress.getByName("8.8.8.8"), AddressScope.effectiveAddress(InetAddress.getByName("8.8.8.8")));
+        assertEquals(InetAddress.getByName("2606:4700::1111"),
+                AddressScope.effectiveAddress(InetAddress.getByName("2606:4700::1111")));
+        assertEquals(InetAddress.getByName("::808:808"), AddressScope.effectiveAddress(InetAddress.getByName("::808:808")));
     }
 
     @Test

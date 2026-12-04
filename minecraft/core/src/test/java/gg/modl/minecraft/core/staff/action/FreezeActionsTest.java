@@ -2,8 +2,12 @@ package gg.modl.minecraft.core.staff.action;
 
 import gg.modl.minecraft.api.AbstractPlayer;
 import gg.modl.minecraft.core.network.ModerationSessionService;
+import gg.modl.minecraft.core.util.CommandUtil;
 import org.junit.jupiter.api.Test;
+import revxrsal.commands.command.CommandActor;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -32,6 +36,46 @@ class FreezeActionsTest {
     }
 
     @Test
+    void aStaffMemberCannotFreezeThemselves() {
+        actions.toggle(fixture.actor(staff), staff);
+
+        assertFalse(fixture.moderation.isFrozen(staff.getUuid()));
+        assertEquals("freeze.cannot_freeze_self", fixture.lastMessageTo(staff));
+        assertTrue(fixture.platform.staffBroadcasts().isEmpty());
+    }
+
+    @Test
+    void theConsoleCanStillFreezeAPlayer() {
+        List<String> replies = new ArrayList<>();
+        StaffActor console = new StaffActor() {
+            @Override
+            public UUID uuid() {
+                return CommandUtil.CONSOLE_UUID;
+            }
+
+            @Override
+            public boolean isConsole() {
+                return true;
+            }
+
+            @Override
+            public void reply(String message) {
+                replies.add(message);
+            }
+
+            @Override
+            public CommandActor commandActor() {
+                throw new UnsupportedOperationException();
+            }
+        };
+
+        actions.toggle(console, target);
+
+        assertTrue(fixture.moderation.isFrozen(target.getUuid()));
+        assertFalse(replies.contains("freeze.cannot_freeze_self"));
+    }
+
+    @Test
     void anOfflineTargetIsNotFrozen() {
         AbstractPlayer offline = new AbstractPlayer(UUID.randomUUID(), "Gone", false);
 
@@ -39,6 +83,17 @@ class FreezeActionsTest {
 
         assertFalse(fixture.moderation.isFrozen(offline.getUuid()));
         assertEquals("freeze.target_offline", fixture.lastMessageTo(staff));
+    }
+
+    @Test
+    void aFrozenPlayerWhoLeftCanBeUnfrozenWhileOffline() {
+        AbstractPlayer offline = new AbstractPlayer(UUID.randomUUID(), "Gone", false);
+        fixture.moderation.freeze(offline.getUuid(), staff.getUuid());
+
+        actions.toggle(fixture.actor(staff), offline);
+
+        assertFalse(fixture.moderation.isFrozen(offline.getUuid()));
+        assertEquals("freeze.staff_notification_unfreeze", fixture.platform.staffBroadcasts().get(0));
     }
 
     @Test

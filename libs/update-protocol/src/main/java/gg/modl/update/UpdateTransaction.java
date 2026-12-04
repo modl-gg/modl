@@ -41,7 +41,7 @@ public final class UpdateTransaction {
         this.backup = builder.backup;
         this.backupSha256 = builder.backupSha256;
         this.createdAt = builder.createdAt;
-        this.failure = builder.failure;
+        this.failure = FailureText.bound(builder.failure);
     }
 
     public static Builder builder(String id, TransactionKind kind, ReleaseVersion from, ReleaseVersion to, Instant createdAt) {
@@ -73,6 +73,13 @@ public final class UpdateTransaction {
 
     public UpdateTransaction timedOut(String reason) {
         return toBuilder().attempts(Math.max(attempts, MAX_ATTEMPTS)).failure(reason).build();
+    }
+
+    public UpdateTransaction keepingTimeoutOf(@Nullable UpdateTransaction recorded) {
+        if (recorded == null || !recorded.id.equals(id) || recorded.attempts <= attempts) {
+            return this;
+        }
+        return toBuilder().attempts(recorded.attempts).failure(failure == null ? recorded.failure : failure).build();
     }
 
     public boolean rollbackAllowed() {

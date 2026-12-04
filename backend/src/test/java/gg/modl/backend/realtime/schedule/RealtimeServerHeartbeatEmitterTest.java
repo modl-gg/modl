@@ -26,6 +26,7 @@ import gg.modl.backend.realtime.transport.RealtimeSessionOperations;
 import gg.modl.backend.server.data.Server;
 import gg.modl.proto.modl.v1.RealtimeEnvelope;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import java.time.Clock;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -39,11 +40,6 @@ import org.mockito.ArgumentCaptor;
 import org.springframework.web.socket.BinaryMessage;
 import org.springframework.web.socket.WebSocketSession;
 
-/**
- * Guards the server -> client liveness contract. The Minecraft plugin force-reconnects when it sees
- * no inbound frame for 75s, so the backend must emit unsolicited heartbeats on idle connections;
- * without them a healthy, fully subscribed connection is torn down roughly every 100 seconds.
- */
 class RealtimeServerHeartbeatEmitterTest {
 
     @Test
@@ -61,10 +57,6 @@ class RealtimeServerHeartbeatEmitterTest {
         assertEquals(RealtimeEnvelope.PayloadCase.HEARTBEAT, envelope.getPayloadCase());
     }
 
-    /**
-     * Both the plugin and the panel transport-ACK any frame carrying a non-empty event_id. An
-     * event_id on a heartbeat would therefore double every keepalive into a request/response pair.
-     */
     @Test
     void heartbeatCarriesNoEventIdSoClientsDoNotAckIt() throws Exception {
         Fixture fixture = new Fixture();
@@ -153,10 +145,6 @@ class RealtimeServerHeartbeatEmitterTest {
         verify(session).sendMessage(any(BinaryMessage.class));
     }
 
-    /**
-     * Delivery must be submitted per connection, not batched per server or per shard. Any coarser
-     * grouping puts unrelated connections behind a single blocking write.
-     */
     @Test
     void submitsOneTaskPerConnection() {
         Fixture fixture = new Fixture(false);
@@ -185,7 +173,7 @@ class RealtimeServerHeartbeatEmitterTest {
             releaseWedged.await(10, TimeUnit.SECONDS);
             return null;
         }).when(wedged).sendMessage(any(BinaryMessage.class));
-        RealtimeConnectionState wedgedState = new RealtimeConnectionState(new RealtimeOutbox(16, 65_536));
+        RealtimeConnectionState wedgedState = new RealtimeConnectionState(new RealtimeOutbox(16, 65_536), Clock.systemUTC());
         wedgedState.authenticate(RealtimePrincipal.minecraft(server("shared-server")));
 
         WebSocketSession healthy = openMockSession("healthy");
@@ -193,10 +181,9 @@ class RealtimeServerHeartbeatEmitterTest {
             healthyReceived.countDown();
             return null;
         }).when(healthy).sendMessage(any(BinaryMessage.class));
-        RealtimeConnectionState healthyState = new RealtimeConnectionState(new RealtimeOutbox(16, 65_536));
+        RealtimeConnectionState healthyState = new RealtimeConnectionState(new RealtimeOutbox(16, 65_536), Clock.systemUTC());
         healthyState.authenticate(RealtimePrincipal.minecraft(server("shared-server")));
 
-        // Fixed sweep order: wedged connection first, so a sequential implementation cannot pass.
         RealtimeConnectionRegistry registry = mock(RealtimeConnectionRegistry.class);
         when(registry.snapshot()).thenReturn(List.of(
             new RealtimeConnectionRegistry.RealtimeConnectionSnapshot("wedged", wedged, wedgedState),
@@ -207,10 +194,10 @@ class RealtimeServerHeartbeatEmitterTest {
 
         RealtimeMetrics metrics = new RealtimeMetrics(new SimpleMeterRegistry());
         RealtimeConnectionCleanup cleanup =
-            new RealtimeConnectionCleanup(registry, new RealtimeMessageRateLimiter(properties), new PluginInboundBudget(), metrics, event -> { });
+            new RealtimeConnectionCleanup(registry, new RealtimeMessageRateLimiter(properties, Clock.systemUTC()), new PluginInboundBudget(Clock.systemUTC()), metrics, event -> { });
         ExecutorService deliveryExecutor = Executors.newVirtualThreadPerTaskExecutor();
         RealtimeServerHeartbeatEmitter emitter = new RealtimeServerHeartbeatEmitter(
-            properties, registry, new RealtimeCodec(properties),
+            properties, registry, new RealtimeCodec(properties, Clock.systemUTC()),
             new RealtimeSessionOperations(registry, cleanup, metrics, new RealtimeOutboundExecutor(Runnable::run)), deliveryExecutor);
 
         Thread sweep = new Thread(emitter::emitHeartbeats, "heartbeat-sweep");
@@ -240,14 +227,14 @@ class RealtimeServerHeartbeatEmitterTest {
 
         private Fixture(boolean runInline) {
             properties.setEnabled(true);
-            registry = new RealtimeConnectionRegistry(properties);
+            registry = new RealtimeConnectionRegistry(properties, Clock.systemUTC());
             RealtimeMetrics metrics = new RealtimeMetrics(new SimpleMeterRegistry());
             RealtimeConnectionCleanup cleanup =
-                new RealtimeConnectionCleanup(registry, new RealtimeMessageRateLimiter(properties), new PluginInboundBudget(), metrics, event -> { });
+                new RealtimeConnectionCleanup(registry, new RealtimeMessageRateLimiter(properties, Clock.systemUTC()), new PluginInboundBudget(Clock.systemUTC()), metrics, event -> { });
             emitter = new RealtimeServerHeartbeatEmitter(
                 properties,
                 registry,
-                new RealtimeCodec(properties),
+                new RealtimeCodec(properties, Clock.systemUTC()),
                 new RealtimeSessionOperations(registry, cleanup, metrics, new RealtimeOutboundExecutor(Runnable::run)),
                 runInline ? Runnable::run : deferred::add
             );

@@ -60,13 +60,21 @@ export function subscribeVisitorColorScheme(listener: () => void): () => void {
   };
 }
 
-export function rememberOwnerColorScheme(ownerDefault: PublicSchemeDefault): void {
-  if (readStored(OWNER_DEFAULT_KEY) !== ownerDefault) store(OWNER_DEFAULT_KEY, ownerDefault);
-}
-
-function rememberedOwnerColorScheme(): PublicSchemeDefault {
+function storedOwnerDefault(): PublicSchemeDefault {
   const stored = readStored(OWNER_DEFAULT_KEY);
   return PUBLIC_SCHEME_DEFAULTS.find((scheme) => scheme === stored) ?? 'system';
+}
+
+let rememberedOwnerDefault = storedOwnerDefault();
+
+export function ownerColorScheme(loaded: PublicSchemeDefault | undefined): PublicSchemeDefault {
+  return loaded ?? rememberedOwnerDefault;
+}
+
+export function rememberOwnerColorScheme(ownerDefault: PublicSchemeDefault): void {
+  if (rememberedOwnerDefault === ownerDefault) return;
+  rememberedOwnerDefault = ownerDefault;
+  store(OWNER_DEFAULT_KEY, ownerDefault);
 }
 
 export function systemColorScheme(): ColorScheme {
@@ -82,7 +90,7 @@ export function subscribeSystemColorScheme(listener: () => void): () => void {
 }
 
 export function initialColorScheme(onPublicPage: boolean): ColorScheme {
-  if (onPublicPage) return resolvePublicColorScheme(visitorScheme, rememberedOwnerColorScheme(), systemColorScheme());
+  if (onPublicPage) return resolvePublicColorScheme(visitorScheme, ownerColorScheme(undefined), systemColorScheme());
   return storedScheme(PANEL_KEY) ?? systemColorScheme();
 }
 

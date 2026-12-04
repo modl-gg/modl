@@ -60,6 +60,6 @@ Not imported: IP range bans, name bans and the global database (BanManager), pun
 
 - Running it again only adds records; it does not change or lift earlier imports. After a `standard` import, kept IP history is released in the background; a new import waits until that is done.
 - One import runs at a time, and none starts while uploads move to another storage or the database moves.
-- With `mode: remote` the export (it contains IP addresses) goes to `remote.url`: use HTTPS, and let any proxy or CDN accept bodies up to `MODL_IMPORT_MAX_UPLOAD_MB` (500 MB).
+- With `mode: remote` the export (it contains IP addresses) goes to `remote.url`: use HTTPS, and let any proxy or CDN accept bodies up to `MODL_IMPORT_MAX_UPLOAD_MB` (500 MB; a Cloudflare address accepts at most 100 MB on Free and Pro plans).
 - If the Minecraft server stops before the panel received the export, run it again. After that the panel finishes on its own, also after a restart.
 - BanSystem stores local times without a zone; they are read in the server's time zone.

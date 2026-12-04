@@ -3,7 +3,6 @@ package gg.modl.backend.ticket.controller;
 import static gg.modl.backend.ticket.TicketHarness.ACCESS_KEY;
 import static gg.modl.backend.ticket.TicketHarness.NOW;
 import static gg.modl.backend.ticket.TicketHarness.ticket;
-import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -11,16 +10,13 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
-import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import gg.modl.backend.infrastructure.exception.ForbiddenException;
 import gg.modl.backend.infrastructure.web.ClientIpResolver;
 import gg.modl.backend.ai.service.AITicketAnalysisService;
 import gg.modl.backend.appeal.controller.PanelAppealController;
@@ -37,25 +33,22 @@ import gg.modl.backend.infrastructure.rest.RESTMappingV1;
 import gg.modl.backend.infrastructure.rest.RESTMappingV3;
 import gg.modl.backend.infrastructure.rest.RequestAttribute;
 import gg.modl.backend.infrastructure.util.IdGenerator;
-import gg.modl.backend.log.service.PanelActionAuditor;
 import gg.modl.backend.player.data.punishment.Punishment;
 import gg.modl.backend.player.repository.PunishmentRecord;
 import gg.modl.backend.player.repository.PunishmentRepository;
 import gg.modl.backend.player.service.IssuerNameResolver;
-import gg.modl.backend.player.service.PunishmentLifecycleService;
-import gg.modl.backend.player.service.PunishmentModificationAuthorizer;
+import gg.modl.backend.player.service.PlayerStatusCalculator;
 import gg.modl.backend.player.service.PunishmentMutationService;
 import gg.modl.backend.realtime.publish.RealtimeEventPublisher;
-import gg.modl.backend.settings.data.QuickResponseSettings;
 import gg.modl.backend.staff.data.Staff;
 import gg.modl.backend.support.ApplicationJson;
 import gg.modl.backend.support.TestServers;
 import gg.modl.backend.support.sql.DialectTarget;
 import gg.modl.backend.support.sql.SqlContractTest;
 import gg.modl.backend.server.data.Server;
+import gg.modl.backend.settings.service.OffenderThresholdSettingsService;
 import gg.modl.backend.settings.service.PunishmentTypeService;
 import gg.modl.backend.ticket.TicketHarness;
-import gg.modl.backend.ticket.data.AppealWorkflowStatus;
 import gg.modl.backend.ticket.data.Ticket;
 import gg.modl.backend.ticket.data.TicketCategory;
 import gg.modl.backend.ticket.data.TicketNote;
@@ -90,6 +83,7 @@ class TicketIdentityRoutesTest {
     private static final String SESSION_EMAIL = "mod@example.com";
     private static final String SESSION_NAME = "SessionMod";
     private static final String PUNISHMENT = "BANAAAAA";
+    private static final int BAN_TYPE_ORDINAL = 2;
     private static final String PLAYER_UUID = "0f8fad5b-d9cb-469f-a165-70867728950e";
     private static final String SPOOFED_REPLY = """
         {"name":"Owner","content":"hello","type":"staff-note","staff":true,"action":"Comment",
@@ -98,8 +92,6 @@ class TicketIdentityRoutesTest {
         {"name":"Owner","content":"hello","type":"staff-note","staff":true,"avatar":"https://evil.example/owner.png"}""";
 
     private final Server server = TestServers.server("Demo", "admin@example.com");
-
-    private final PunishmentModificationAuthorizer modificationAuthorizer = mock(PunishmentModificationAuthorizer.class);
 
     @TempDir
     Path dataDirectory;
@@ -133,43 +125,6 @@ class TicketIdentityRoutesTest {
 
             assertSessionStaff(harness.stored("SUPPORT-1").getReplies().getLast());
             assertSessionIssuer(harness.stored("SUPPORT-1").getNotes().getLast());
-        }
-    }
-
-    @SqlContractTest
-    void panelQuickResponseTakesTheSessionIdentity(DialectTarget target) throws Exception {
-        try (TicketHarness harness = seeded(target)) {
-            QuickResponseSettings settings = QuickResponseSettings.builder().build();
-            when(harness.quickResponses().getQuickResponseSettings(server)).thenReturn(settings);
-            when(harness.quickResponses().findAction(settings, "general", "ok"))
-                .thenReturn(QuickResponseSettings.Action.builder().id("ok").name("Ok").message("Handled").build());
-
-            panel(harness, post(RESTMappingV1.PANEL_TICKETS + "/SUPPORT-1/quick-response"),
-                "{\"actionId\":\"ok\",\"categoryId\":\"general\",\"name\":\"Owner\"}", 200);
-
-            assertSessionStaff(harness.stored("SUPPORT-1").getReplies().getLast());
-        }
-    }
-
-    @SqlContractTest
-    void panelAppealReplyTakesTheSessionIdentity(DialectTarget target) throws Exception {
-        try (TicketHarness harness = seeded(target)) {
-            panel(harness, post(RESTMappingV1.PANEL_APPEALS + "/APPEAL-1/replies"),
-                SPOOFED_APPEAL_REPLY.replace("\"staff\":true", "\"staff\":false"), 201);
-
-            assertSessionStaff(harness.stored("APPEAL-1").getReplies().getLast());
-        }
-    }
-
-    @SqlContractTest
-    void panelAppealDecisionTakesTheSessionIdentity(DialectTarget target) throws Exception {
-        try (TicketHarness harness = seeded(target)) {
-            panel(harness, patch(RESTMappingV1.PANEL_APPEALS + "/APPEAL-1/status"),
-                "{\"status\":\"under_review\",\"staffUsername\":\"Owner\"}", 200);
-
-            TicketReply statusChange = harness.stored("APPEAL-1").getReplies().getLast();
-            assertSessionAuthor(statusChange);
-            assertEquals("system", statusChange.getType());
         }
     }
 
@@ -268,6 +223,7 @@ class TicketIdentityRoutesTest {
                 TicketReply reply = harness.stored(id).getReplies().getLast();
                 assertEquals("GameMod", reply.getName());
                 assertTrue(reply.isStaff());
+                assertEquals("staff", reply.getType());
             }
         }
     }
@@ -315,25 +271,8 @@ class TicketIdentityRoutesTest {
         return harness;
     }
 
-    @SqlContractTest
-    void theAppealStatusRouteChecksApprovalAgainstTheSession(DialectTarget target) throws Exception {
-        try (TicketHarness harness = TicketHarness.start(target, dataDirectory)) {
-            harness.insert(ticket("APPEAL-1").type(TicketCategory.APPEAL).appealWorkflowStatus(AppealWorkflowStatus.OPEN)
-                .data(Map.of("punishmentId", PUNISHMENT, "playerUuid", PLAYER_UUID)));
-            when(harness.staff().findByEmail(SESSION_EMAIL))
-                .thenReturn(Optional.of(Staff.builder().id("staff-1").email(SESSION_EMAIL).username(SESSION_NAME).build()));
-            doThrow(new ForbiddenException("denied")).when(modificationAuthorizer).requireAppealApproval(server, SESSION_EMAIL);
-
-            panel(harness, patch(RESTMappingV1.PANEL_APPEALS + "/APPEAL-1/status"), "{\"status\":\"approved\"}", 403);
-
-            verify(modificationAuthorizer).requireAppealApproval(server, SESSION_EMAIL);
-            assertThat(harness.stored("APPEAL-1").getAppealWorkflowStatus()).isEqualTo(AppealWorkflowStatus.OPEN);
-        }
-    }
-
     private void panel(TicketHarness harness, MockHttpServletRequestBuilder request, String body, int status) throws Exception {
-        AuthSessionData session = new AuthSessionData();
-        session.setEmail(SESSION_EMAIL);
+        AuthSessionData session = AuthSessionData.builder().email(SESSION_EMAIL).build();
         send(harness, request.requestAttr(RequestAttribute.SESSION, session), body, status);
     }
 
@@ -354,7 +293,6 @@ class TicketIdentityRoutesTest {
 
     private MockMvc mockMvc(TicketHarness harness) {
         RealtimeEventPublisher realtime = mock(RealtimeEventPublisher.class);
-        PanelActionAuditor auditor = mock(PanelActionAuditor.class);
         AITicketAnalysisService analysis = mock(AITicketAnalysisService.class);
         IssuerNameResolver identities = new IssuerNameResolver(harness.staff());
         PublicRecordAccessService access = new PublicRecordAccessService(
@@ -366,8 +304,8 @@ class TicketIdentityRoutesTest {
 
         return MockMvcBuilders.standaloneSetup(
                 new PanelTicketController(harness.ticketService(), new TicketSearchService(harness.tickets()),
-                    harness.replyService(), harness.subscriptions(), realtime, auditor, identities, showingNotes()),
-                new PanelAppealController(appeals, identities, realtime, auditor, showingNotes()),
+                    harness.replyService(), harness.subscriptions(), realtime, identities, showingNotes(), analysis),
+                new PanelAppealController(appeals, showingNotes()),
                 new PublicTicketController(harness.ticketService(), harness.replyService(), access, verification, realtime,
                     new ClientIpResolver()),
                 new PublicAppealController(appeals, access, verification, realtime, new ClientIpResolver()),
@@ -385,6 +323,7 @@ class TicketIdentityRoutesTest {
     private AppealService appeals(TicketHarness harness) {
         Punishment punishment = new Punishment();
         punishment.setId(PUNISHMENT);
+        punishment.setTypeOrdinal(BAN_TYPE_ORDINAL);
         punishment.setIssued(NOW);
         punishment.setStarted(NOW);
         punishment.setModifications(new ArrayList<>());
@@ -392,10 +331,13 @@ class TicketIdentityRoutesTest {
         PunishmentRepository punishments = mock(PunishmentRepository.class);
         when(punishments.findById(PUNISHMENT))
             .thenReturn(Optional.of(new PunishmentRecord("player-1", PLAYER_UUID, "Player", punishment, 0)));
-        return new AppealService(harness.tickets(), punishments, mock(PunishmentMutationService.class),
-            mock(PunishmentLifecycleService.class), modificationAuthorizer, harness.inserter(), harness.announcer(), harness.transitions(),
+        PunishmentTypeService types = appealableTypes();
+        PlayerStatusCalculator statusCalculator = new PlayerStatusCalculator(
+            types, mock(OffenderThresholdSettingsService.class), harness.database().clock());
+        return new AppealService(harness.tickets(), punishments, mock(PunishmentMutationService.class), statusCalculator,
+            harness.inserter(), harness.announcer(), harness.transitions(),
             harness.content(), harness.messages(), harness.appender(), harness.uploads(), harness.assembler(),
-            new ContactEmailPolicy(() -> false), appealableTypes(), harness.database().unitOfWork(), harness.database().clock());
+            new ContactEmailPolicy(() -> false), types, harness.database().unitOfWork(), harness.database().clock());
     }
 
     private static PunishmentTypeService appealableTypes() {

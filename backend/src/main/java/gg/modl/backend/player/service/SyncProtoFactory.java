@@ -7,7 +7,6 @@ import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.stringObje
 import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.stringValue;
 
 import gg.modl.backend.infrastructure.proto.ProtoMapperSupport;
-import gg.modl.backend.player.controller.MinecraftPlayerProtoMapper;
 import gg.modl.backend.player.dto.response.SimplePunishmentView;
 import gg.modl.backend.player.dto.response.SyncDataView;
 import gg.modl.backend.player.dto.response.SyncPunishmentEntry;
@@ -82,7 +81,7 @@ public class SyncProtoFactory {
         return SyncPendingPunishment.newBuilder()
             .setMinecraftUuid(stringValue(entry.minecraftUuid()))
             .setUsername(stringValue(entry.username()))
-            .setPunishment(MinecraftPlayerProtoMapper.toSimplePunishment(entry.punishment()))
+            .setPunishment(SimplePunishmentProto.of(entry.punishment()))
             .build();
     }
 
@@ -129,7 +128,6 @@ public class SyncProtoFactory {
             .setMinecraftUsername(stringValue(staff.get("minecraftUsername")))
             .setStaffUsername(stringValue(staff.get("staffUsername")))
             .setStaffRole(stringValue(staff.get("staffRole")))
-            .setEmail(stringValue(staff.get("email")))
             .setStaffId(stringValue(staff.get("staffId")));
 
         list(staff.get("permissions")).stream()

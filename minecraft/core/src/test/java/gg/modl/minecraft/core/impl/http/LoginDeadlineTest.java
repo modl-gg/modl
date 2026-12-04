@@ -33,7 +33,7 @@ class LoginDeadlineTest {
     private final AtomicInteger requests = new AtomicInteger();
     private final AtomicLong now = new AtomicLong();
     private HttpServer server;
-    private ModlHttpClientV2Impl client;
+    private ModlHttpClientV3Impl client;
 
     @BeforeEach
     void startServer() throws IOException {
@@ -86,8 +86,8 @@ class LoginDeadlineTest {
         assertEquals(10_000, RequestDeadline.unbounded().capMillis(Duration.ofSeconds(10)));
     }
 
-    private ModlHttpClientV2Impl clientWithClock(LongSupplier clock) {
-        return new ModlHttpClientV2Impl(
+    private ModlHttpClientV3Impl clientWithClock(LongSupplier clock) {
+        return new ModlHttpClientV3Impl(
                 TestConnections.to("http://127.0.0.1:" + server.getAddress().getPort(), "api-key"), false, clock);
     }
 
@@ -98,7 +98,6 @@ class LoginDeadlineTest {
     }
 
     private static PlayerLoginRequest login() {
-        return new PlayerLoginRequest("123e4567-e89b-12d3-a456-426614174000", "modltester", "127.0.0.1", null, "hub",
-                "hub-1");
+        return new PlayerLoginRequest("123e4567-e89b-12d3-a456-426614174000", "modltester", "127.0.0.1", null, "hub");
     }
 }

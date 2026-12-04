@@ -12,6 +12,4 @@ public interface CirrusPlayerWrapper {
     int protocolVersion();
 
     void play(SimpleSound sound);
-
-    void sendMessage(String message);
 }

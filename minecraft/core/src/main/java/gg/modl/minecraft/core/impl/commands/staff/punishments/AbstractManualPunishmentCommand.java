@@ -2,13 +2,14 @@ package gg.modl.minecraft.core.impl.commands.staff.punishments;
 
 import org.jspecify.annotations.Nullable;
 import revxrsal.commands.command.CommandActor;
-import gg.modl.minecraft.api.Account;
 import gg.modl.minecraft.api.Punishment;
 import gg.modl.minecraft.api.http.ModlHttpClient;
 import gg.modl.minecraft.api.http.request.PunishmentCreateRequest;
 import gg.modl.minecraft.core.HttpClientHolder;
 import gg.modl.minecraft.core.Platform;
 import gg.modl.minecraft.core.cache.Cache;
+import gg.modl.minecraft.core.command.PlayerTargets;
+import gg.modl.minecraft.core.player.PlayerName;
 import gg.modl.minecraft.core.punishment.PunishmentFlagParser;
 import gg.modl.minecraft.core.punishment.PunishmentIssuer;
 import gg.modl.minecraft.core.locale.LocaleManager;
@@ -21,7 +22,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
-import static gg.modl.minecraft.core.util.Java8Collections.mapOf;
+import java.util.UUID;
 
 @RequiredArgsConstructor(access = AccessLevel.PROTECTED)
 public abstract class AbstractManualPunishmentCommand {
@@ -29,6 +30,7 @@ public abstract class AbstractManualPunishmentCommand {
     protected final Platform platform;
     protected final Cache cache;
     protected final LocaleManager localeManager;
+    protected final PlayerTargets targets;
 
     protected abstract int getOrdinal();
     protected abstract String getTypeName();
@@ -39,12 +41,22 @@ public abstract class AbstractManualPunishmentCommand {
         return httpClientHolder.getClient();
     }
 
-    protected void executePunishment(CommandActor actor, AuthorizedStaff issuer, Account target, @Nullable String args) {
-        if (target == null) {
-            actor.reply(localeManager.getPunishmentMessage("general.player_not_found", mapOf()));
-            return;
-        }
+    protected boolean requiresOnlinePlayer() {
+        return false;
+    }
 
+    protected void executePunishment(CommandActor actor, AuthorizedStaff issuer, PlayerName target, @Nullable String args) {
+        if (requiresOnlinePlayer()) {
+            targets.withOnlinePlayer(actor, target,
+                player -> issuePunishment(actor, issuer, player.getUuid(), player.getUsername(), args));
+        } else {
+            targets.withAccount(actor, target, account -> issuePunishment(actor, issuer, account.getMinecraftUuid(),
+                account.currentUsernameOr(account.getMinecraftUuid().toString()), args));
+        }
+    }
+
+    private void issuePunishment(CommandActor actor, AuthorizedStaff issuer, UUID targetUuid, String targetName,
+                                 @Nullable String args) {
         Set<Flag> supportedFlags = getSupportedFlags();
         PunishmentFlagParser.Flags parsed = PunishmentFlagParser.builder()
             .silent(true)
@@ -67,7 +79,7 @@ public abstract class AbstractManualPunishmentCommand {
         dataMap.put("issuedServer", CommandUtil.resolveIssuingServer(actor, platform));
 
         PunishmentCreateRequest request = new PunishmentCreateRequest(
-            target.getMinecraftUuid().toString(),
+            targetUuid.toString(),
             issuerName,
             issuer.actionIssuer(),
             reason,
@@ -79,7 +91,6 @@ public abstract class AbstractManualPunishmentCommand {
             new ArrayList<>()
         );
 
-        String targetName = target.getUsernames().get(0).getUsername();
         new PunishmentIssuer(platform, localeManager)
             .issue(actor, getHttpClient().createPunishmentWithResponse(request), getTypeName(), targetName, duration);
     }

@@ -4,8 +4,8 @@ import gg.modl.backend.realtime.config.RealtimeProperties;
 import jakarta.annotation.PreDestroy;
 import java.util.concurrent.Executor;
 import java.util.concurrent.ExecutorService;
+import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.RejectedExecutionException;
-import java.util.concurrent.SynchronousQueue;
 import java.util.concurrent.ThreadFactory;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
@@ -22,7 +22,7 @@ public class RealtimeOutboundExecutor {
 
     @Autowired
     public RealtimeOutboundExecutor(RealtimeProperties properties) {
-        this(boundedWorkers(properties.getOutboundMaxWorkers()));
+        this(boundedWorkers(properties.getOutboundMaxWorkers(), properties.getOutboundQueueCapacity()));
     }
 
     public RealtimeOutboundExecutor(Executor workers) {
@@ -46,9 +46,11 @@ public class RealtimeOutboundExecutor {
         }
     }
 
-    static ExecutorService boundedWorkers(int maxWorkers) {
-        return new ThreadPoolExecutor(0, maxWorkers, IDLE_WORKER_SECONDS, TimeUnit.SECONDS,
-            new SynchronousQueue<>(), daemonThreads(), new ThreadPoolExecutor.AbortPolicy());
+    static ExecutorService boundedWorkers(int maxWorkers, int queueCapacity) {
+        ThreadPoolExecutor pool = new ThreadPoolExecutor(maxWorkers, maxWorkers, IDLE_WORKER_SECONDS, TimeUnit.SECONDS,
+            new LinkedBlockingQueue<>(queueCapacity), daemonThreads(), new ThreadPoolExecutor.AbortPolicy());
+        pool.allowCoreThreadTimeOut(true);
+        return pool;
     }
 
     private static ThreadFactory daemonThreads() {

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import i18next from 'i18next';
-import { z } from 'zod';
+import { z } from './zod.ts';
 
 import type { PunishmentPreviewResponse_SeverityPreview } from '@proto/modl/v1/punishment_pb.ts';
 import { describePunishment, offenseLevelToApply, type PunishmentSelection, type PunishmentTypeConfig } from './punishment-preview.ts';

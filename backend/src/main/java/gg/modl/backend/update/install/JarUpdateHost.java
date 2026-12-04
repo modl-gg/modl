@@ -7,6 +7,7 @@ import gg.modl.update.ArtifactKind;
 import gg.modl.update.EmbeddedUpdateContract;
 import gg.modl.update.HostDescriptor;
 import gg.modl.update.ReleaseKeys;
+import gg.modl.update.ReleaseVersion;
 import gg.modl.update.SignedRelease;
 import gg.modl.update.TransactionKind;
 import gg.modl.update.UpdateFiles;
@@ -39,7 +40,7 @@ public final class JarUpdateHost implements UpdateHost {
     }
 
     @Override
-    public boolean sameLineOnly() {
+    public boolean pluginJarRequiredFor(ReleaseVersion target) {
         return false;
     }
 

@@ -2,6 +2,7 @@ package gg.modl.backend.settings.controller;
 
 import gg.modl.backend.infrastructure.authorization.PanelAccessRule;
 import gg.modl.backend.infrastructure.authorization.RequiresPanelPermission;
+import gg.modl.backend.infrastructure.exception.ResourceNotFoundException;
 import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.infrastructure.validation.BeanValidationRunner;
 import gg.modl.backend.infrastructure.rest.RESTMappingV1;
@@ -18,7 +19,6 @@ import gg.modl.backend.settings.data.TicketFormSettings;
 import gg.modl.backend.settings.data.TicketLabelSettings;
 import gg.modl.backend.settings.data.WebhookSettings;
 import gg.modl.backend.settings.data.WebhookSettingsChange;
-import gg.modl.backend.settings.dto.request.PatchReplayRetentionSettingsRequest;
 import gg.modl.backend.settings.dto.request.UpdateQuickResponsesRequest;
 import gg.modl.backend.settings.service.AIModerationSettingsService;
 import gg.modl.backend.settings.service.DataRetentionSettingsService;
@@ -31,12 +31,14 @@ import gg.modl.backend.settings.service.TicketFormSettingsService;
 import gg.modl.backend.settings.service.TicketLabelSettingsService;
 import gg.modl.backend.settings.service.VersionedSettings;
 import gg.modl.backend.settings.service.WebhookSettingsService;
+import gg.modl.backend.settings.service.WebhookSettingsUpdater;
 import gg.modl.proto.modl.v1.DataRetentionSettingsEnvelope;
 import gg.modl.proto.modl.v1.GeneralSettingsEnvelope;
 import gg.modl.proto.modl.v1.OffenderThresholdSettingsEnvelope;
 import gg.modl.proto.modl.v1.PatchDataRetentionSettingsRequest;
 import gg.modl.proto.modl.v1.PatchGeneralSettingsRequest;
 import gg.modl.proto.modl.v1.PatchQuickResponsesRequest;
+import gg.modl.proto.modl.v1.PatchReplayRetentionSettingsRequest;
 import gg.modl.proto.modl.v1.PatchStatusThresholdSettingsRequest;
 import gg.modl.proto.modl.v1.PatchTicketFormSettingsRequest;
 import gg.modl.proto.modl.v1.PatchTicketLabelSettingsRequest;
@@ -49,7 +51,6 @@ import gg.modl.proto.modl.v1.UpdateAIModerationSettingsRequest;
 import gg.modl.proto.modl.v1.UpdateWebhookSettingsRequest;
 import gg.modl.proto.modl.v1.WebhookTestResponse;
 import jakarta.servlet.http.HttpServletRequest;
-import jakarta.validation.Valid;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -72,6 +73,7 @@ public class PanelSettingsController {
     private final TicketLabelSettingsService ticketLabelSettingsService;
     private final AIModerationSettingsService aiModerationSettingsService;
     private final WebhookSettingsService webhookSettingsService;
+    private final WebhookSettingsUpdater webhookSettingsUpdater;
     private final TicketFormSettingsService ticketFormSettingsService;
     private final QuickResponseSettingsService quickResponseSettingsService;
     private final IconUploadService iconUploadService;
@@ -138,11 +140,8 @@ public class PanelSettingsController {
         @RequestBody PatchStatusThresholdSettingsRequest body,
         HttpServletRequest request
     ) {
-        if (!body.getSettings().hasSocial() || !body.getSettings().hasGameplay()) {
-            throw new ValidationException("Both threshold categories are required");
-        }
         Server server = RequestUtil.getRequestServer(request);
-        VersionedSettings<OffenderThresholdSettings> updated = offenderThresholdSettingsService.patchThresholdSettings(
+        VersionedSettings<OffenderThresholdSettings> updated = offenderThresholdSettingsService.replaceThresholdSettings(
             server,
             body.getExpectedVersion(),
             PanelSettingsProtoMapper.fromOffenderThresholdSettings(body.getSettings())
@@ -160,16 +159,16 @@ public class PanelSettingsController {
     @PatchMapping("/replay-retention")
     @RequiresPanelPermission(rule = PanelAccessRule.SUPER_ADMIN)
     public ReplayRetentionSettingsEnvelope patchReplayRetentionSettings(
-        @RequestBody @Valid PatchReplayRetentionSettingsRequest body,
+        @RequestBody PatchReplayRetentionSettingsRequest body,
         HttpServletRequest request
     ) {
         Server server = RequestUtil.getRequestServer(request);
         VersionedSettings<ReplayRetentionSettings> updated = replayRetentionSettingsService.patchReplayRetentionSettings(
             server,
             RequestUtil.requireSessionEmail(request),
-            body.expectedVersion(),
-            body.enabled(),
-            body.days()
+            body.getExpectedVersion(),
+            body.hasEnabled() ? body.getEnabled() : null,
+            body.hasDays() ? body.getDays() : null
         );
         return PanelSettingsProtoMapper.toReplayRetentionSettingsEnvelope(updated);
     }
@@ -213,7 +212,7 @@ public class PanelSettingsController {
         AIModerationSettings settings = PanelSettingsProtoMapper.fromUpdateAIModerationSettingsRequest(requestBody);
         validationRunner.validate(settings);
         VersionedSettings<AIModerationSettings> updated = aiModerationSettingsService.updateAIModerationSettings(
-            server, requestBody.getExpectedVersion(), settings);
+            server, RequestUtil.requireSessionEmail(request), requestBody.getExpectedVersion(), settings);
         return PanelSettingsProtoMapper.toAIModerationSettings(updated);
     }
 
@@ -231,8 +230,8 @@ public class PanelSettingsController {
     ) {
         Server server = RequestUtil.getRequestServer(request);
         WebhookSettingsChange change = PanelSettingsProtoMapper.fromUpdateWebhookSettingsRequest(requestBody);
-        VersionedSettings<WebhookSettings> updated = webhookSettingsService.updateWebhookSettings(
-            server, requestBody.getExpectedVersion(), change);
+        VersionedSettings<WebhookSettings> updated = webhookSettingsUpdater.updateWebhookSettings(
+            server, RequestUtil.requireSessionEmail(request), requestBody.getExpectedVersion(), change);
         return PanelSettingsProtoMapper.toWebhookSettings(updated, webhookSettingsService.lastDeliveryFailure());
     }
 
@@ -260,9 +259,6 @@ public class PanelSettingsController {
         @RequestBody PatchTicketFormSettingsRequest body,
         HttpServletRequest request
     ) {
-        if (!body.hasSettings()) {
-            throw new ValidationException("The ticket form settings are required");
-        }
         Server server = RequestUtil.getRequestServer(request);
         VersionedSettings<TicketFormSettings> updated = ticketFormSettingsService.patchTicketFormSettings(
             server,
@@ -281,7 +277,7 @@ public class PanelSettingsController {
         TicketFormSettings.TicketForm form = ticketFormSettingsService.getFormByType(server, type);
 
         if (form == null) {
-            return ResponseEntity.notFound().build();
+            throw new ResourceNotFoundException("Ticket form not found");
         }
 
         return ResponseEntity.ok(PanelSettingsProtoMapper.toTicketForm(form));
@@ -315,6 +311,7 @@ public class PanelSettingsController {
 
     @PostMapping("/upload-icon")
     @RequiresPanelPermission(rule = PanelAccessRule.SUPER_ADMIN)
+    @ChangesNoSettings
     public ResponseEntity<?> uploadIcon(
         @RequestParam("icon") MultipartFile file,
         @RequestParam("iconType") String iconType,

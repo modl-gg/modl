@@ -1,6 +1,8 @@
 package gg.modl.backend.tunnel;
 
-public class TunnelConfigurationException extends IllegalStateException {
+import gg.modl.backend.infrastructure.startup.StartRefusedException;
+
+public class TunnelConfigurationException extends StartRefusedException {
     public TunnelConfigurationException(String message) {
         super(message);
     }

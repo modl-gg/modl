@@ -1,5 +1,6 @@
 package gg.modl.minecraft.core.network.link;
 
+import gg.modl.minecraft.core.service.sync.StatWipeConditions;
 import gg.modl.minecraft.core.service.sync.StatWipeOutcome;
 import gg.modl.proto.modl.v1.NetworkMember;
 import gg.modl.proto.modl.v1.NetworkRosterEvent;
@@ -11,6 +12,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class NetworkStatWipeExecutorTest {
@@ -48,6 +50,21 @@ class NetworkStatWipeExecutorTest {
         executor.executeStatWipe("Steve", "uuid", "p1", (outcome, server) -> outcomes.add(outcome));
 
         assertEquals(StatWipeOutcome.FAILED, outcomes.get(0));
+    }
+
+    @Test
+    void theConditionsOfAnAttemptChangeWhenTheServersBehindTheProxyChange() {
+        NetworkStatWipeExecutor executor = new NetworkStatWipeExecutor(roster, sent::add);
+        StatWipeConditions withoutMembers = executor.attemptConditions();
+
+        roster.replace(roster("lobby"));
+        StatWipeConditions withLobby = executor.attemptConditions();
+        roster.replace(roster("Lobby"));
+
+        assertNotEquals(withoutMembers, withLobby);
+        assertEquals(withLobby, executor.attemptConditions());
+        roster.clear();
+        assertEquals(withoutMembers, executor.attemptConditions());
     }
 
     static NetworkRosterEvent roster(String... names) {

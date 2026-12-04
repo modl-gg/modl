@@ -4,8 +4,9 @@ import gg.modl.backend.database.DatabaseDialect;
 import gg.modl.backend.database.sql.DatabaseDeparture;
 import gg.modl.backend.database.sql.DepartureMarks;
 import gg.modl.backend.database.sql.MigrationGuard;
-import gg.modl.backend.database.sql.PendingTargetCheck;
+import gg.modl.backend.database.sql.MissingCopy;
 import gg.modl.backend.infrastructure.logging.OperatorNotice;
+import gg.modl.backend.infrastructure.startup.StartRefusedException;
 import java.util.Optional;
 import javax.sql.DataSource;
 import lombok.extern.slf4j.Slf4j;
@@ -38,19 +39,19 @@ public final class DepartureGuard implements MigrationGuard, Ordered {
     @Override
     public void beforeMigration(Flyway flyway) {
         DataSource connections = flyway.getConfiguration().getDataSource();
-        Optional<DatabaseDeparture> departure = DepartureMarks.read(connections, dialect);
         if (selection.adopting()) {
-            arrive(connections, departure);
+            arrive(connections);
             return;
         }
-        departure.ifPresent(left -> settle(connections, left));
+        DepartureMarks.read(connections, dialect).ifPresent(left -> settle(connections, left));
     }
 
-    private void arrive(DataSource connections, Optional<DatabaseDeparture> departure) {
+    private void arrive(DataSource connections) {
         PanelDatabaseChoice choice = selection.choice();
         DatabaseConnection target = choice.selected();
-        if (departure.filter(copy -> choice.startedMove(copy.moveToken())).isEmpty()) {
-            DatabaseConnection kept = selection.abandonPending(PendingTargetCheck.NO_COPY);
+        Optional<MissingCopy> missing = DepartureMarks.missingCopy(connections, dialect, choice::startedMove);
+        if (missing.isPresent()) {
+            DatabaseConnection kept = selection.abandonPending(missing.get());
             throw refusal(target.describe() + " does not hold the copy modl made, so the next start uses " + kept.describe()
                 + " again. Restart modl");
         }
@@ -79,8 +80,8 @@ public final class DepartureGuard implements MigrationGuard, Ordered {
             + REOPEN_SWITCH + "=" + left.moveToken() + " for one start to use this copy again");
     }
 
-    private IllegalStateException refusal(String reason) {
+    private StartRefusedException refusal(String reason) {
         notice.publish("modl cannot start: {}.", reason);
-        return new IllegalStateException(reason);
+        return new StartRefusedException(reason);
     }
 }

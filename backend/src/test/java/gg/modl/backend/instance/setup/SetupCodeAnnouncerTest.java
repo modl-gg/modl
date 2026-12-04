@@ -49,7 +49,7 @@ class SetupCodeAnnouncerTest {
         order.verify(operatorNotice).publish("{}: {}. Open {} and enter it (valid {}).", "Setup code", "ABCD-EFGH",
             "http://<this server's address>:8080/setup", "1 hour");
         order.verify(operatorNotice).publish("{}", "The code is also saved in plugins/modl/setup-code.txt. If this console is"
-            + " unreliable, read it there, or stop the server, set embedded.admin-email in connection.yml and start it again.");
+            + " unreliable, read it there, or stop the server, set embedded.admin-email in connection.yml, and start it again.");
     }
 
     @Test
@@ -63,7 +63,7 @@ class SetupCodeAnnouncerTest {
         verify(operatorNotice).publish("{}: {}. Open {} and enter it (valid {}).", "Setup code", "ABCD-EFGH",
             "https://panel.example.com/setup", "1 hour");
         verify(operatorNotice).publish("{}", "The code is also saved in data/setup-code.txt. If this console is unreliable, read it"
-            + " there, or stop the server, set MODL_ADMIN_EMAIL and start it again.");
+            + " there, or stop the server, set MODL_ADMIN_EMAIL, and start it again.");
     }
 
     @Test
@@ -81,7 +81,7 @@ class SetupCodeAnnouncerTest {
 
         announcer(STANDALONE).announce(SetupCodeKind.SETUP, "ABCDEFGH", ISSUED);
 
-        verify(operatorNotice).publish("{}", "If this console is unreliable, stop the server, set MODL_ADMIN_EMAIL and start it again.");
+        verify(operatorNotice).publish("{}", "If this console is unreliable, stop the server, set MODL_ADMIN_EMAIL, and start it again.");
     }
 
     @Test

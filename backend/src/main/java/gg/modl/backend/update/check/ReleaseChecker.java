@@ -3,6 +3,7 @@ package gg.modl.backend.update.check;
 import gg.modl.backend.database.DatabaseUnavailableException;
 import gg.modl.backend.database.UnitOfWork;
 import gg.modl.backend.infrastructure.exception.ConflictException;
+import gg.modl.backend.infrastructure.scheduling.ScheduledDatabaseJobs;
 import gg.modl.backend.update.DeploymentDetector;
 import gg.modl.backend.update.ReleaseBuild;
 import gg.modl.backend.update.UpdateErrors;
@@ -19,6 +20,7 @@ import java.util.Optional;
 import java.util.Random;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
+import java.util.concurrent.atomic.AtomicBoolean;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import org.springframework.context.event.EventListener;
@@ -38,14 +40,16 @@ public class ReleaseChecker {
     private final ReleaseBuild build;
     private final Clock clock;
     private final CheckSchedule schedule;
+    private final ScheduledDatabaseJobs jobs;
+    private final AtomicBoolean firstCheckScheduled = new AtomicBoolean();
     private @Nullable CompletableFuture<@Nullable Void> inFlight;
-    private volatile boolean ready;
 
-    public ReleaseChecker(InstanceStateRepository repository, UnitOfWork unitOfWork, StableReleaseSource stableSource,
-                          PrereleaseSource prereleaseSource, CheckPolicy policy, UpdateNotices notices,
-                          DeploymentDetector deployment, ReleaseBuild build, Clock clock) {
+    public ReleaseChecker(InstanceStateRepository repository, UnitOfWork unitOfWork, ScheduledDatabaseJobs jobs,
+                          StableReleaseSource stableSource, PrereleaseSource prereleaseSource, CheckPolicy policy,
+                          UpdateNotices notices, DeploymentDetector deployment, ReleaseBuild build, Clock clock) {
         this.repository = repository;
         this.unitOfWork = unitOfWork;
+        this.jobs = jobs;
         this.stableSource = stableSource;
         this.prereleaseSource = prereleaseSource;
         this.policy = policy;
@@ -58,33 +62,44 @@ public class ReleaseChecker {
 
     @EventListener(InstanceCommittedEvent.class)
     public void scheduleFirstCheck() {
-        if (!policy.checksAvailable()) {
-            return;
-        }
-        try {
-            unitOfWork.write(() -> repository.find()
-                .ifPresent(state -> repository.scheduleNextCheck(schedule.firstCheck(clock.instant(), state.nextCheckAt()))));
-            ready = true;
-        } catch (DatabaseUnavailableException e) {
-            log.debug("Skipped scheduling the first release check while the database is unavailable", e);
+        if (policy.checksAvailable()) {
+            jobs.run("Scheduling the first release check", this::scheduleFirstCheckOnce);
         }
     }
 
     @Scheduled(initialDelayString = "PT1M", fixedDelayString = "PT1M")
     public void tick() {
-        if (!ready) {
+        if (!policy.checksAvailable()) {
+            return;
+        }
+        AtomicBoolean due = new AtomicBoolean();
+        jobs.run("The release check schedule", () -> {
+            scheduleFirstCheckOnce();
+            due.set(unitOfWork.read(repository::find).filter(this::automaticCheckDue).isPresent());
+        });
+        if (!due.get()) {
             return;
         }
         try {
-            Optional<InstanceState> state = unitOfWork.read(repository::find);
-            if (state.isPresent() && policy.automaticChecks(state.get()) && schedule.due(state.get().nextCheckAt(), clock.instant())) {
-                check();
-            }
+            check();
         } catch (DatabaseUnavailableException e) {
             log.debug("Skipped the release check while the database is unavailable", e);
         } catch (RuntimeException e) {
             log.warn("The release check failed", e);
         }
+    }
+
+    private void scheduleFirstCheckOnce() {
+        if (firstCheckScheduled.get()) {
+            return;
+        }
+        unitOfWork.write(() -> repository.find()
+            .ifPresent(state -> repository.scheduleNextCheck(schedule.firstCheck(clock.instant(), state.nextCheckAt()))));
+        firstCheckScheduled.set(true);
+    }
+
+    private boolean automaticCheckDue(InstanceState state) {
+        return policy.automaticChecks(state) && schedule.due(state.nextCheckAt(), clock.instant());
     }
 
     public void checkNow() {

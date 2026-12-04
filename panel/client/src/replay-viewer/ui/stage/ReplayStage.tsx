@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useEffectEvent, useMemo, useState, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { AssetLibrary } from '../../assets/AssetLibrary';
-import type { CameraMode, ReplayMarker, ReplayPlayer, ReplayPlayerInfo } from '../../engine/ReplayPlayer';
+import type { CameraMode, ReplayPlayer, ReplayPlayerInfo } from '../../engine/ReplayPlayer';
 import { ControlStrip, stripLayout, type StripActions } from '../controls/ControlStrip';
 import { timeLabelWidth } from '../controls/timeline-math';
 import { GuiEnvironmentProvider } from '../gui/GuiCanvas';
@@ -27,13 +27,7 @@ interface ReplayStageProps {
   readonly viewport: MeasuredViewport;
   readonly player: ReplayPlayer;
   readonly assets: AssetLibrary;
-  readonly markerMs: number | null;
   readonly onRetry: () => void;
-}
-
-function withCaptureMarker(markers: readonly ReplayMarker[], captureMs: number | null): readonly ReplayMarker[] {
-  if (captureMs === null || markers.some((marker) => marker.kind === 'capture')) return markers;
-  return [...markers, { timeMs: captureMs, kind: 'capture' }];
 }
 
 function defaultFollowTarget(players: readonly ReplayPlayerInfo[]): number | null {
@@ -41,7 +35,7 @@ function defaultFollowTarget(players: readonly ReplayPlayerInfo[]): number | nul
   return (followable.find((info) => info.isTarget) ?? followable.find((info) => info.present))?.entityId ?? null;
 }
 
-export function ReplayStage({ root, shortcutScope, viewport, player, assets, markerMs, onRetry }: ReplayStageProps) {
+export function ReplayStage({ root, shortcutScope, viewport, player, assets, onRetry }: ReplayStageProps) {
   const { t } = useTranslation();
   const snapshot = usePlayback(player);
   const { state, players } = snapshot;
@@ -58,7 +52,7 @@ export function ReplayStage({ root, shortcutScope, viewport, player, assets, mar
   const canFullscreen = fullscreenAvailable();
   const viewed = viewedPlayer(snapshot);
   const hudPlayer = playerHudSubject(state.cameraMode, viewed);
-  const markers = useMemo(() => withCaptureMarker(player.markers(), markerMs), [markerMs, player]);
+  const markers = useMemo(() => player.markers(), [player]);
   const viewedEntity = viewed !== null && hasEntity(viewed) ? viewed.entityId : null;
   const renderPortrait = useCallback(
     (width: number, height: number) => (viewedEntity === null ? null : player.renderPlayerPortrait(viewedEntity, width, height)),
@@ -213,7 +207,12 @@ export function ReplayStage({ root, shortcutScope, viewport, player, assets, mar
         )}
         {inventoryOpen && viewed !== null && (
           <div className="pointer-events-auto absolute" style={place(inventoryLeft, inventoryTop)}>
-            <InventoryScreen player={viewed} renderPortrait={renderPortrait} playing={state.playing} />
+            <InventoryScreen
+              player={viewed}
+              renderPortrait={renderPortrait}
+              playing={state.playing}
+              tooltipBounds={{ left: -inventoryLeft, right: frame.width - inventoryLeft }}
+            />
           </div>
         )}
         <div className="pointer-events-auto absolute left-0" style={{ top: (frame.height - strip.height) * frame.cssScale }}>

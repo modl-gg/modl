@@ -1,5 +1,6 @@
 package gg.modl.backend.ticket.util;
 
+import gg.modl.backend.infrastructure.exception.ValidationException;
 import org.jspecify.annotations.Nullable;
 import java.util.Arrays;
 import java.util.Collection;
@@ -10,6 +11,7 @@ import java.util.Set;
 
 public final class TicketAssigneeUtil {
     public static final int MAX_ASSIGNEES = 20;
+    public static final String TOO_MANY_ASSIGNEES = "TICKET_TOO_MANY_ASSIGNEES";
     private static final String UNASSIGNED = "none";
 
     private TicketAssigneeUtil() {
@@ -39,9 +41,9 @@ public final class TicketAssigneeUtil {
                 continue;
             }
             normalized.add(token);
-            if (normalized.size() >= MAX_ASSIGNEES) {
-                break;
-            }
+        }
+        if (normalized.size() > MAX_ASSIGNEES) {
+            throw new ValidationException("A ticket can have at most " + MAX_ASSIGNEES + " assignees", TOO_MANY_ASSIGNEES);
         }
 
         if (normalized.isEmpty()) {

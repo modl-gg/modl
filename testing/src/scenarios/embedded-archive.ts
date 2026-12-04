@@ -2,7 +2,8 @@ import { copyFileSync, existsSync, readFileSync, rmSync, statSync } from "node:f
 import { join } from "node:path";
 import { ConsolePatterns, StartupFailurePatterns } from "../lib/contract";
 import type { LogMark } from "../lib/logs";
-import { embeddedArchiveName, productVersion } from "../lib/product";
+import { embeddedArchiveName } from "../lib/product";
+import { installedProductVersion } from "../lib/release-fixtures";
 import { replaceSharedFile, writeSharedFile } from "../lib/shared-files";
 import { RELEASE_MIRROR_URL, ReleaseMirror } from "../lib/topologies/release-mirror";
 import { embeddedArchiveFile, embeddedServerDir, patchConnection } from "../lib/topologies/server-files";
@@ -14,6 +15,10 @@ const RESTART_TIMEOUT_MS = 600_000;
 const NOTICE_TIMEOUT_MS = 120_000;
 const UNREACHABLE_MIRROR = "http://127.0.0.1:9/releases";
 const STEP_OPTIONS = { timeoutMs: RESTART_TIMEOUT_MS, allowConsoleErrors: true } as const;
+
+function installedVersion(t: ScenarioContext): string {
+  return installedProductVersion(t.env.state.options.updateFixture);
+}
 
 async function restartFromMark(t: ScenarioContext, server: string): Promise<LogMark> {
   const since = await t.env.log(server).mark();
@@ -47,7 +52,7 @@ export const embeddedDropIn = defineScenario({
   async run(t: ScenarioContext) {
     const server = t.coreServer;
     const dir = t.env.server(server).dataDir;
-    const archive = embeddedArchiveFile(dir);
+    const archive = embeddedArchiveFile(dir, installedVersion(t));
     try {
       await t.step(
         "the panel starts from the dropped-in archive with an unreachable mirror configured",
@@ -82,8 +87,8 @@ export const embeddedTamperedArchive = defineScenario({
   async run(t: ScenarioContext) {
     const server = t.coreServer;
     const dir = t.env.server(server).dataDir;
-    const archive = embeddedArchiveFile(dir);
-    const backup = join(embeddedServerDir(dir), `${embeddedArchiveName(productVersion())}.good`);
+    const archive = embeddedArchiveFile(dir, installedVersion(t));
+    const backup = join(embeddedServerDir(dir), `${embeddedArchiveName(installedVersion(t))}.good`);
     try {
       await t.step(
         "a same-size corrupted archive is refused",
@@ -99,7 +104,7 @@ export const embeddedTamperedArchive = defineScenario({
           await t.env.waitForMinecraft(server, since, "none");
           const mismatch = await t.env.log(server).waitFor(ConsolePatterns.panelArchiveMismatch, { since, timeoutMs: NOTICE_TIMEOUT_MS });
           t.evidence("mismatch", mismatch.text);
-          t.expectMatch("the reason names the archive", mismatch.text, new RegExp(embeddedArchiveName(productVersion()).replace(/\./g, "\\.")));
+          t.expectMatch("the reason names the archive", mismatch.text, new RegExp(embeddedArchiveName(installedVersion(t)).replace(/\./g, "\\.")));
           await t.env.log(server).waitFor(StartupFailurePatterns.reason, { since, timeoutMs: NOTICE_TIMEOUT_MS });
           await t.env.log(server).waitFor(StartupFailurePatterns.consequence, { since, timeoutMs: NOTICE_TIMEOUT_MS });
           const booted = await t.env.log(server).find(ConsolePatterns.pluginBooted, since);
@@ -134,8 +139,8 @@ export const embeddedDownload = defineScenario({
   async run(t: ScenarioContext) {
     const server = t.coreServer;
     const dir = t.env.server(server).dataDir;
-    const archive = embeddedArchiveFile(dir);
-    const file = embeddedArchiveName(productVersion());
+    const archive = embeddedArchiveFile(dir, installedVersion(t));
+    const file = embeddedArchiveName(installedVersion(t));
     const mirror = new ReleaseMirror(t.env.state.project);
     await t.step(
       "the plugin downloads the archive from the mirror on its next start",

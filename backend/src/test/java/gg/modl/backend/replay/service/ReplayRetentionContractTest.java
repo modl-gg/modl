@@ -182,7 +182,7 @@ class ReplayRetentionContractTest {
     }
 
     private ReplayRetentionTask task(SqlTestDatabase database) {
-        JooqReplayRepository replays = new JooqReplayRepository(database.dsl(), database.jsonColumns());
+        JooqReplayRepository replays = new JooqReplayRepository(database.dsl(), database.jsonColumns(), database.dialect());
         JooqTicketRepository tickets = new JooqTicketRepository(database.dsl(), database.unitOfWork(), database.insertIfAbsent(),
             database.childRows(), database.jsonColumns());
         JooqPunishmentRepository punishments = new JooqPunishmentRepository(database.dsl(), database.unitOfWork(),
@@ -196,12 +196,11 @@ class ReplayRetentionContractTest {
             deletedObjects.addAll(keys);
             return StorageDeletion.NOTHING;
         }).when(storage).delete(any(), anyCollection());
-        ReplayDeletionService deletion =
-            new ReplayDeletionService(new ReplayRecordPurger(replays, tickets, database.unitOfWork()), storage);
         List<ReplayHold> holds = List.of(new OpenTicketReplayHold(tickets),
             new ActivePunishmentReplayHold(tickets, punishments, database.clock()),
             new OpenShareReplayHold(new JooqReplayShareRepository(database.dsl(), database.childRows()), database.clock()));
-        return new ReplayRetentionTask(settings, replays, holds, deletion);
+        ReplayDeletionService deletion = new ReplayDeletionService(replays, tickets, holds, storage, database.unitOfWork());
+        return new ReplayRetentionTask(settings, replays, deletion);
     }
 
     private static List<String> storedReplayIds(SqlTestDatabase database) {

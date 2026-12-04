@@ -25,6 +25,7 @@ import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
@@ -155,6 +156,87 @@ class StaffModeCoreTest {
 
         assertTrue(core.isVanished(staff));
         assertTrue(ops.hideCalls.contains(observer + "<-" + staff));
+    }
+
+    @Test
+    void aPlayerTheNetworkHasVanishedIsHiddenAsTheyJoin() throws IOException {
+        StaffModeCore core = newCore(config());
+        UUID staff = UUID.randomUUID();
+        UUID observer = UUID.randomUUID();
+        ops.connect(observer, "Observer");
+        core.expectVanishedOnArrival(Set.of(staff));
+        ops.connect(staff, "Staffer");
+
+        core.handlePlayerJoin(staff);
+
+        assertTrue(core.isVanished(staff));
+        assertTrue(ops.hideCalls.contains(observer + "<-" + staff));
+    }
+
+    @Test
+    void aPlayerTheNetworkHasNotVanishedJoinsVisible() throws IOException {
+        StaffModeCore core = newCore(config());
+        UUID staff = UUID.randomUUID();
+        UUID observer = UUID.randomUUID();
+        ops.connect(observer, "Observer");
+        core.expectVanishedOnArrival(Set.of(observer));
+        ops.connect(staff, "Staffer");
+
+        core.handlePlayerJoin(staff);
+
+        assertFalse(core.isVanished(staff));
+        assertFalse(ops.hideCalls.contains(observer + "<-" + staff));
+    }
+
+    @Test
+    void advancementsAreAnnouncedOnlyOutsideStaffModeAndVanish() throws IOException {
+        StaffModeCore core = newCore(config());
+        UUID staff = UUID.randomUUID();
+        UUID vanishedStaff = UUID.randomUUID();
+        UUID player = UUID.randomUUID();
+        ops.connect(staff, "Staffer");
+        ops.connect(vanishedStaff, "Hidden");
+        ops.connect(player, "Player");
+
+        core.enterStaffMode(staff);
+        core.applyVanish(vanishedStaff, true);
+
+        assertFalse(core.announcesAdvancements(staff));
+        assertFalse(core.announcesAdvancements(vanishedStaff));
+        assertTrue(core.announcesAdvancements(player));
+    }
+
+    @Test
+    void aJoiningViewerIsHiddenFromVanishedPlayersOnTheVanishedPlayersThread() throws IOException {
+        StaffModeCore core = newCore(config());
+        UUID hidden = UUID.randomUUID();
+        UUID viewer = UUID.randomUUID();
+        ops.connect(hidden, "Hidden");
+        core.applyVanish(hidden, true);
+        ops.connect(viewer, "Viewer");
+        ops.visibilityChangeThreads.clear();
+
+        core.handlePlayerJoin(viewer);
+
+        assertEquals(List.of("hide " + viewer + "<-" + hidden + " on " + hidden), ops.visibilityChangeThreads);
+    }
+
+    @Test
+    void staffModeShowsAndHidesVanishedPlayersOnTheVanishedPlayersThread() throws IOException {
+        StaffModeCore core = newCore(config());
+        UUID hidden = UUID.randomUUID();
+        UUID staff = UUID.randomUUID();
+        ops.connect(hidden, "Hidden");
+        ops.connect(staff, "Staffer");
+        core.applyVanish(hidden, true);
+        ops.visibilityChangeThreads.clear();
+
+        core.enterStaffMode(staff);
+        core.exitStaffMode(staff);
+
+        assertEquals(List.of(
+                "show " + staff + "<-" + hidden + " on " + hidden,
+                "hide " + staff + "<-" + hidden + " on " + hidden), ops.visibilityChangeThreads);
     }
 
     @Test
@@ -520,6 +602,25 @@ class StaffModeCoreTest {
     }
 
     @Test
+    void aReportedRefusalLeavesNothingToTurnOffSoTheNextTryStartsStaffMode() throws IOException {
+        StaffModeCore core = newCore(config());
+        UUID staff = UUID.randomUUID();
+        ops.connect(staff, "Staffer");
+        ops.saveFails = true;
+
+        core.enterStaffMode(staff);
+        assertFalse(core.isInStaffMode(staff));
+        assertFalse(ops.holdsBelongings(staff));
+
+        ops.saveFails = false;
+        core.enterStaffMode(staff);
+
+        assertTrue(core.hasStaffInventory(staff));
+        assertEquals(1, refusalsReported(staff));
+        assertEquals(1, ops.messages.get(staff).size());
+    }
+
+    @Test
     void anUnansweredRefusalIsReportedAgainInsteadOfRetryingStaffMode() throws IOException {
         StaffModeCore core = newCore(config());
         UUID staff = UUID.randomUUID();
@@ -750,6 +851,59 @@ class StaffModeCoreTest {
     }
 
     @Test
+    void reloadedStaffScoreboardSettingHidesAndShowsTheShownBoard() throws IOException {
+        StaffModeConfig config = config(scoreboards(true, true));
+        StaffModeCore core = newCore(config);
+        UUID staff = UUID.randomUUID();
+        ops.connect(staff, "Staffer");
+        core.enterStaffMode(staff);
+        assertNotNull(ops.scoreboards.get(staff));
+
+        reload(config, scoreboards(false, true));
+        scheduler.runTimerOnce();
+        assertNull(ops.scoreboards.get(staff));
+
+        reload(config, scoreboards(true, true));
+        scheduler.runTimerOnce();
+        assertEquals("Staff board", ops.scoreboards.get(staff).getTitle());
+    }
+
+    @Test
+    void reloadedTargetScoreboardSettingHidesAndShowsTheShownBoard() throws IOException {
+        StaffModeConfig config = config(scoreboards(true, true));
+        StaffModeCore core = newCore(config);
+        UUID staff = UUID.randomUUID();
+        UUID target = UUID.randomUUID();
+        ops.connect(staff, "Staffer");
+        ops.connect(target, "Target");
+        core.enterStaffMode(staff);
+        core.setTarget(staff, target);
+        assertEquals("Target board", ops.scoreboards.get(staff).getTitle());
+
+        reload(config, scoreboards(true, false));
+        scheduler.runTimerOnce();
+        assertNull(ops.scoreboards.get(staff));
+
+        reload(config, scoreboards(true, true));
+        scheduler.runTimerOnce();
+        assertEquals("Target board", ops.scoreboards.get(staff).getTitle());
+    }
+
+    @Test
+    void scoreboardTickShowsNoBoardOutsideStaffMode() throws IOException {
+        StaffModeConfig config = config(scoreboards(true, true));
+        StaffModeCore core = newCore(config);
+        UUID staff = UUID.randomUUID();
+        ops.connect(staff, "Staffer");
+        core.enterStaffMode(staff);
+        core.exitStaffMode(staff);
+
+        scheduler.runTimerOnce();
+
+        assertNull(ops.scoreboards.get(staff));
+    }
+
+    @Test
     void hotbarFreezeTargetGoesToTheSenderWithoutLocalFeedback() throws IOException {
         StaffModeCore core = newCore(config());
         UUID staff = UUID.randomUUID();
@@ -903,10 +1057,71 @@ class StaffModeCoreTest {
         assertEquals(new HashSet<>(Arrays.asList(staff, vanished)), core.sessionPlayers());
     }
 
+    private StaffModeConfig config() throws IOException {
+        return config(
+                "staff_hotbar:",
+                "  0:",
+                "    item: \"minecraft:lead\"",
+                "    action: \"target_selector\"",
+                "  3:",
+                "    item: \"minecraft:lime_dye\"",
+                "    action: \"vanish_toggle\"",
+                "    toggle_item: \"minecraft:gray_dye\"",
+                "  8:",
+                "    item: \"minecraft:compass\"",
+                "    action: \"staff_menu\"",
+                "target_hotbar:",
+                "  0:",
+                "    item: \"minecraft:ice\"",
+                "    action: \"freeze_target\"",
+                "  3:",
+                "    item: \"minecraft:nether_star\"",
+                "    action: \"stop_target\"",
+                "  4:",
+                "    item: \"minecraft:book\"",
+                "    action: \"inspect_target\"",
+                "  5:",
+                "    item: \"minecraft:chest\"",
+                "    action: \"open_inventory\"",
+                "  7:",
+                "    item: \"minecraft:lime_dye\"",
+                "    action: \"vanish_toggle\"",
+                "    toggle_item: \"minecraft:gray_dye\"",
+                "staff_scoreboard:",
+                "  enabled: false",
+                "target_scoreboard:",
+                "  enabled: false"
+        );
+    }
+
     private StaffModeConfig config(String... lines) throws IOException {
+        writeConfigFile(lines);
+        return StaffModeConfig.load(tempDir, logger);
+    }
+
+    private void reload(StaffModeConfig config, String... lines) throws IOException {
+        writeConfigFile(lines);
+        config.use(StaffModeConfig.readSnapshot(tempDir));
+    }
+
+    private void writeConfigFile(String... lines) throws IOException {
         Files.write(tempDir.resolve("staff_mode.yml"),
                 String.join(System.lineSeparator(), lines).getBytes(StandardCharsets.UTF_8));
-        return StaffModeConfig.load(tempDir, logger);
+    }
+
+    private static String[] scoreboards(boolean staffEnabled, boolean targetEnabled) {
+        return new String[] {
+                "staff_scoreboard:",
+                "  enabled: " + staffEnabled,
+                "  title: \"Staff board\"",
+                "  lines:",
+                "    - \"{player_name}\"",
+                "target_scoreboard:",
+                "  enabled: " + targetEnabled,
+                "  title: \"Target board\"",
+                "  lines:",
+                "    - \"{target_name}\""
+        };
     }
 
     private static String repeat(String value, int times) {

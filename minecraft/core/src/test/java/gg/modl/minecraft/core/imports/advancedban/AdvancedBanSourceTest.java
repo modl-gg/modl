@@ -40,6 +40,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class AdvancedBanSourceTest {
     private static final String ACTIVE = "INSERT INTO Punishments (name, uuid, reason, operator, punishmentType, start, end, calculation) VALUES (?, ?, ?, ?, ?, ?, ?, '')";
     private static final String HISTORY = "INSERT INTO PunishmentHistory (name, uuid, reason, operator, punishmentType, start, end, calculation) VALUES (?, ?, ?, ?, ?, ?, ?, '')";
+    private static final String DAVE = "44444444-4444-4444-8444-444444444444";
+    private static final String EVE = "55555555-5555-4555-8555-555555555555";
 
     @TempDir
     Path root;
@@ -85,6 +87,18 @@ class AdvancedBanSourceTest {
                 statement.setLong(7, end);
                 statement.executeUpdate();
             }
+        }
+    }
+
+    private Connection database() throws Exception {
+        String url = "jdbc:hsqldb:file:" + root.resolve("plugins").resolve("AdvancedBan").resolve("data").resolve("storage")
+                + ";hsqldb.lock_file=false";
+        return SourceFixtures.connect(JdbcDriver.HSQLDB, url, "SA");
+    }
+
+    private static void shutdown(Connection connection) throws Exception {
+        try (Statement statement = connection.createStatement()) {
+            statement.execute("SHUTDOWN");
         }
     }
 
@@ -177,15 +191,40 @@ class AdvancedBanSourceTest {
     }
 
     @Test
+    void aPunishmentWithoutAnOperatorKeepsItsIssuerUnknown() throws Exception {
+        try (Connection connection = database()) {
+            punish(connection, true, "Bob", BOB.replace("-", ""), "Unsigned", "", "BAN", NOW - DAY + 2, -1);
+            shutdown(connection);
+        }
+        try (SourceReader reader = source(false).open()) {
+            assertNull(byReason(SourceFixtures.players(reader).get(BOB), "Unsigned").getIssuerName());
+        }
+    }
+
+    @Test
+    void accountsWithNothingToImportAreNeitherCountedNorExported() throws Exception {
+        try (Connection connection = database()) {
+            punish(connection, false, "Dave", DAVE.replace("-", ""), "Removed", "Mod", "NOTE", NOW - DAY, -1);
+            punish(connection, false, "Eve", EVE.replace("-", ""), "Unknown kind", "Mod", "FREEZE", NOW - DAY, -1);
+            shutdown(connection);
+        }
+        try (SourceReader reader = source(false).open()) {
+            SourceInventory inventory = reader.inventory();
+            Map<String, SourcePlayer> players = SourceFixtures.players(reader);
+
+            assertEquals(3, inventory.getPlayers());
+            assertEquals(inventory.getPlayers(), players.size());
+            assertFalse(players.containsKey(DAVE));
+            assertFalse(players.containsKey(EVE));
+        }
+    }
+
+    @Test
     void anAccountStoredWithSeveralUuidSpellingsIsExportedOnce() throws Exception {
-        String url = "jdbc:hsqldb:file:" + root.resolve("plugins").resolve("AdvancedBan").resolve("data").resolve("storage")
-                + ";hsqldb.lock_file=false";
-        try (Connection connection = SourceFixtures.connect(JdbcDriver.HSQLDB, url, "SA")) {
+        try (Connection connection = database()) {
             punish(connection, false, "Alice", ALICE.replace("-", "").toUpperCase(Locale.ROOT), "Shouting", "Mod", "KICK",
                     NOW - DAY, -1);
-            try (Statement statement = connection.createStatement()) {
-                statement.execute("SHUTDOWN");
-            }
+            shutdown(connection);
         }
         try (SourceReader reader = source(false).open()) {
             List<SourcePlayer> alices = new ArrayList<>();

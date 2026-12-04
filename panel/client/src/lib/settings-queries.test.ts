@@ -5,9 +5,9 @@ import { isSettingsQueryKey } from './settings-queries.ts';
 
 await test('every settings area is refreshed by a settings invalidation', () => {
   for (const root of [
-    '/v1/settings',
     '/v1/public/settings',
     '/v1/panel/settings/general',
+    '/v1/panel/settings/webhooks',
     '/v1/panel/settings/storage',
     '/v1/panel/settings/data-retention/limits',
     '/v1/panel/settings/sign-in',
@@ -21,7 +21,7 @@ await test('every settings area is refreshed by a settings invalidation', () => 
 });
 
 await test('other panel data is left alone', () => {
-  for (const key of [['/v1/panel/players'], ['/v1/panel/settingsx'], ['userPermissions'], [42], []]) {
+  for (const key of [['/v1/settings'], ['/v1/panel/players'], ['/v1/panel/settingsx'], ['userPermissions'], [42], []]) {
     assert.equal(isSettingsQueryKey(key), false, JSON.stringify(key));
   }
 });

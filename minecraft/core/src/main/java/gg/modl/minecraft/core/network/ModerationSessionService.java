@@ -142,10 +142,10 @@ public final class ModerationSessionService {
     public LeftNetworkOutcome playerLeftNetwork(UUID player) {
         LeftNetworkOutcome outcome;
         synchronized (lock) {
-            boolean wasFrozen = frozen.remove(player) != null;
+            boolean stillFrozen = frozen.containsKey(player);
             StaffSessionState session = sessions.remove(player);
             List<UUID> staffWhoseTargetLeft = clearTargetsPointingAtLocked(player);
-            outcome = new LeftNetworkOutcome(wasFrozen, session != null && session.isVanished(),
+            outcome = new LeftNetworkOutcome(stillFrozen, session != null && session.isVanished(),
                     session != null && session.isStaffMode(), staffWhoseTargetLeft);
             if (outcome.changedAnything()) bumpLocked();
         }

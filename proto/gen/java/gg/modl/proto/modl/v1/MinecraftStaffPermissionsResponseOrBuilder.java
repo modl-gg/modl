@@ -94,16 +94,4 @@ public interface MinecraftStaffPermissionsResponseOrBuilder extends
    */
   com.google.protobuf.ByteString
       getPermissionsBytes(int index);
-
-  /**
-   * <code>string email = 7 [json_name = "email"];</code>
-   * @return The email.
-   */
-  java.lang.String getEmail();
-  /**
-   * <code>string email = 7 [json_name = "email"];</code>
-   * @return The bytes for email.
-   */
-  com.google.protobuf.ByteString
-      getEmailBytes();
 }

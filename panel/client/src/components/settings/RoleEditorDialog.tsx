@@ -8,6 +8,7 @@ import { Label } from '@/components/ui/label';
 import { useCreateRole, useUpdateRole, type StaffPermission, type StaffPermissionCategory, type StaffRole } from '@/hooks/data/staff';
 import { useToast } from '@/hooks/use-toast';
 import { describeError } from '@/lib/http-error';
+import { permissionText } from '@/lib/permission-labels';
 import type { RoleCatalog } from '@/lib/role-catalog';
 import type { RoleGrants } from '@/lib/role-grants';
 import { categoryGrant, permissionRuns, toggledCategory, toggledPermission } from '@/lib/role-permissions';
@@ -21,16 +22,18 @@ interface PermissionCheckboxProps {
 }
 
 function PermissionCheckbox({ permission, checked, disabled, onToggle }: PermissionCheckboxProps) {
+  const { t } = useTranslation();
   const checkboxId = useId();
+  const text = permissionText(permission, t);
 
   return (
     <div className="flex items-start gap-2">
       <Checkbox id={checkboxId} checked={checked} disabled={disabled} onCheckedChange={onToggle} />
       <div className="grid gap-1.5 leading-none">
         <Label htmlFor={checkboxId} className={cn('text-sm font-medium leading-none', disabled && 'text-muted-foreground')}>
-          {permission.name}
+          {text.name}
         </Label>
-        <p className="text-xs text-muted-foreground">{permission.description}</p>
+        <p className="text-xs text-muted-foreground">{text.description}</p>
       </div>
     </div>
   );

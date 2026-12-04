@@ -59,6 +59,17 @@ function sentenceInput(index: number, last: boolean): string {
   return `[${String(index)}:a]aresample=${String(AUDIO_SAMPLE_RATE)},aformat=channel_layouts=mono${pause}[s${String(index)}]`;
 }
 
+const ASSEMBLY = {
+  sampleRate: AUDIO_SAMPLE_RATE,
+  limiter: limiting(0),
+  trim: trimming(0, 1),
+  sentence: sentenceInput(0, false),
+  lastSentence: sentenceInput(0, true),
+  shaping: SHAPING,
+  pacing: PACING,
+  level: CLIP_LEVEL,
+} as const;
+
 function sha256(value: unknown): string {
   return createHash("sha256").update(JSON.stringify(value)).digest("hex");
 }
@@ -122,7 +133,7 @@ export class SpeechRenderer {
       text: sentence,
       key: sha256({ engine: this.engine.id, voice: voiceIdentity(this.voice), rules: TAKE_RULES, trim: TRIM_SILENCE, text: sentence }),
     }));
-    const file = join(TTS_CLIP_DIR, `scene-${sha256({ sentences: sentences.map((sentence) => sentence.key), PACING, SHAPING, CLIP_LEVEL })}.wav`);
+    const file = join(TTS_CLIP_DIR, `scene-${sha256({ sentences: sentences.map((sentence) => sentence.key), ASSEMBLY })}.wav`);
     return { sentences, file };
   }
 

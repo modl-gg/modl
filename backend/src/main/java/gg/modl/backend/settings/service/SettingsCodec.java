@@ -13,6 +13,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 public final class SettingsCodec<T> {
     private static final Logger log = LoggerFactory.getLogger(SettingsCodec.class);
+    private static final String SETTINGS_SUFFIX = "Settings";
     private static final JsonMapper DOCUMENT_MAPPER = JsonMapper.builder()
         .disable(DeserializationFeature.FAIL_ON_NULL_FOR_PRIMITIVES)
         .build();
@@ -39,16 +40,49 @@ public final class SettingsCodec<T> {
         return DOCUMENT_MAPPER.convertValue(value, DOCUMENT_TYPE);
     }
 
+    static int encodedBytes(Object value) {
+        return DOCUMENT_MAPPER.writeValueAsBytes(value).length;
+    }
+
     public T decode(@Nullable Object data) {
-        if (data == null || (data instanceof Map<?, ?> map && map.isEmpty())) {
+        if (isAbsent(data)) {
             return defaults.get();
         }
         try {
             return DOCUMENT_MAPPER.convertValue(data, type);
         } catch (JacksonException exception) {
-            log.warn("Failed to decode settings of type {}, using defaults: {}", type, exception.getMessage());
+            announceUnreadable(exception);
             return defaults.get();
         }
+    }
+
+    public T decodeForWrite(@Nullable Object data) {
+        if (isAbsent(data)) {
+            return defaults.get();
+        }
+        try {
+            return DOCUMENT_MAPPER.convertValue(data, type);
+        } catch (JacksonException exception) {
+            announceUnreadable(exception);
+            throw new UnreadableSettingsException(settingsName());
+        }
+    }
+
+    private static boolean isAbsent(@Nullable Object data) {
+        return data == null || (data instanceof Map<?, ?> map && map.isEmpty());
+    }
+
+    private void announceUnreadable(JacksonException exception) {
+        if (UnreadableSettingsNotice.announceOnce(type.toString(), settingsName())) {
+            log.warn("Failed to decode settings of type {}, using defaults: {}", type, exception.getMessage());
+        }
+    }
+
+    private String settingsName() {
+        String name = type.getRawClass().getSimpleName();
+        return name.endsWith(SETTINGS_SUFFIX) && name.length() > SETTINGS_SUFFIX.length()
+            ? name.substring(0, name.length() - SETTINGS_SUFFIX.length())
+            : name;
     }
 
     public T decodeJson(String json) {

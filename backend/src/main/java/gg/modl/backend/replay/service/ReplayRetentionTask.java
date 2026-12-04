@@ -10,10 +10,8 @@ import gg.modl.backend.settings.data.ReplayRetentionSettings;
 import gg.modl.backend.settings.service.ReplayRetentionSettingsService;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
-import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
@@ -27,7 +25,6 @@ public class ReplayRetentionTask implements RetentionTask {
 
     private final ReplayRetentionSettingsService replayRetentionSettingsService;
     private final ReplayRepository replayRepository;
-    private final List<ReplayHold> holds;
     private final ReplayDeletionService replayDeletionService;
 
     @Override
@@ -52,16 +49,8 @@ public class ReplayRetentionTask implements RetentionTask {
         return KeysetDrainer.drain(UNTIL_EXHAUSTED, PAGE_SIZE,
             (cursor, limit) -> finder.find(cutoff, cursor, limit),
             ReplayRetentionTask::cursorAfter,
-            page -> replayDeletionService.deleteReplaysWithStorage(server, releasable(server, page)));
-    }
-
-    private List<ReplayDocument> releasable(Server server, List<ReplayDocument> page) {
-        List<String> ids = page.stream().map(ReplayDocument::getId).filter(Objects::nonNull).toList();
-        Set<String> held = new HashSet<>();
-        for (ReplayHold hold : holds) {
-            held.addAll(hold.heldReplayIds(server, ids));
-        }
-        return page.stream().filter(replay -> !held.contains(replay.getId())).toList();
+            page -> replayDeletionService.deleteUnheld(server,
+                page.stream().map(ReplayDocument::getId).filter(Objects::nonNull).toList()));
     }
 
     private static ReplayCursor cursorAfter(List<ReplayDocument> page) {

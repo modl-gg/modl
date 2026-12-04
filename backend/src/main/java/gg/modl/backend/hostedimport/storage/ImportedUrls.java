@@ -264,10 +264,19 @@ public final class ImportedUrls {
     private static String withoutQuery(String value) {
         for (int i = 0; i < value.length(); i++) {
             if (value.charAt(i) == '?' || value.charAt(i) == '#') {
-                return value.substring(0, i);
+                return hasWhitespace(value, i) ? value : value.substring(0, i);
             }
         }
         return value;
+    }
+
+    private static boolean hasWhitespace(String value, int from) {
+        for (int i = from; i < value.length(); i++) {
+            if (Character.isWhitespace(value.charAt(i))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static String decoded(String value) {

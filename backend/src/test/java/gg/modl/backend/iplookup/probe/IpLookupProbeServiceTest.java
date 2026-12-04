@@ -107,11 +107,11 @@ class IpLookupProbeServiceTest {
     void aWorkingTestOfTheActiveLookupResumesPausedLookups() throws IOException {
         when(settings.current()).thenReturn(PlayerAddressSettings.EMPTY.withProvider(IpLookupProvider.PROXYCHECK_KEYLESS));
         when(transport.exchange(any())).thenReturn(new IpLookupResponse(200, KEYLESS_CLEAN));
-        backoff.pauseUntilNextDay(IpLookupProvider.PROXYCHECK_KEYLESS);
+        backoff.pauseUntilNextDay(KEYLESS);
 
         probe.test(KEYLESS);
 
-        assertThat(backoff.allows(IpLookupProvider.PROXYCHECK_KEYLESS)).isTrue();
+        assertThat(backoff.allows(KEYLESS)).isTrue();
     }
 
     @Test
@@ -119,10 +119,11 @@ class IpLookupProbeServiceTest {
         when(settings.current()).thenReturn(PlayerAddressSettings.EMPTY.withKey(IpLookupProvider.IPHUB, "saved")
             .withProvider(IpLookupProvider.IPHUB));
         when(transport.exchange(any())).thenReturn(new IpLookupResponse(200, "{\"countryCode\":\"AU\",\"block\":0}"));
-        backoff.pauseAfterRefusal(IpLookupProvider.IPHUB);
+        IpLookupAccess saved = IpLookupAccess.keyed(IpLookupProvider.IPHUB, "saved");
+        backoff.pauseAfterRefusal(saved);
 
         probe.test(IPHUB);
 
-        assertThat(backoff.allows(IpLookupProvider.IPHUB)).isFalse();
+        assertThat(backoff.allows(saved)).isFalse();
     }
 }

@@ -5,6 +5,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -21,6 +22,30 @@ public class AIModerationSettings {
     @Builder.Default
     @Size(max = RequestValidationLimits.AI_PUNISHMENT_CONFIGS_MAX_ENTRIES)
     private Map<String, @Valid AIPunishmentConfig> aiPunishmentConfigs = new HashMap<>();
+
+    public static AIModerationSettings defaults() {
+        Map<String, AIPunishmentConfig> configs = new LinkedHashMap<>();
+        configs.put("6", AIPunishmentConfig.builder()
+            .id("6")
+            .name("Chat Abuse")
+            .aiDescription(
+                "Chat abuse is the act of spamming, excessive profanity, abusive language, inappropriate topics or jokes, and misleading information")
+            .enabled(true)
+            .build());
+        configs.put("7", AIPunishmentConfig.builder()
+            .id("7")
+            .name("Anti-Social")
+            .aiDescription(
+                "Anti-social behavior is the act of harassing, threatening, black-mailing, or otherwise abusing another player or group of players. This includes bigotry and other forms of discrimination against protected classes.")
+            .enabled(true)
+            .build());
+
+        return AIModerationSettings.builder()
+            .enableAIReview(false)
+            .enableAutomatedActions(false)
+            .aiPunishmentConfigs(configs)
+            .build();
+    }
 
     @Data
     @Builder

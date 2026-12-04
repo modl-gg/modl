@@ -16,10 +16,12 @@ import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.log.service.PanelActionAuditor;
 import gg.modl.backend.network.FeatureSettingsChanged;
 import gg.modl.backend.server.data.Server;
+import gg.modl.backend.settings.service.SettingsWrite;
 import gg.modl.backend.settings.service.VersionedSettings;
 import gg.modl.backend.support.MutableClock;
 import gg.modl.backend.support.TestServers;
 import java.time.Instant;
+import java.util.function.Consumer;
 import java.util.function.UnaryOperator;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -38,9 +40,12 @@ class ReplaySettingsServiceTest {
     @Test
     void aSaveRecordsTheChoiceAuditsTheChangeAndReachesTheServers() {
         when(store.versioned()).thenReturn(new VersionedSettings<>(ReplaySettings.DEFAULTS, 0, null));
-        when(store.updateExpecting(eq(0L), any())).thenAnswer(call -> {
+        when(store.updateExpecting(eq(0L), any(), any())).thenAnswer(call -> {
             UnaryOperator<ReplaySettings> change = call.getArgument(1);
-            return new VersionedSettings<>(change.apply(ReplaySettings.DEFAULTS), 1, NOW);
+            Consumer<SettingsWrite<ReplaySettings>> inTheSameUnit = call.getArgument(2);
+            VersionedSettings<ReplaySettings> after = new VersionedSettings<>(change.apply(ReplaySettings.DEFAULTS), 1, NOW);
+            inTheSameUnit.accept(new SettingsWrite<>(ReplaySettings.DEFAULTS, after));
+            return after;
         });
         ReplaySettings requested = new ReplaySettings(true, true, true, true, 90, 48, 128, "Grim", null);
 
@@ -66,7 +71,7 @@ class ReplaySettingsServiceTest {
         assertRefused(new ReplaySettings(true, true, true, true, 60, 64, 8, "Anti-cheat", null));
         assertRefused(new ReplaySettings(true, true, true, true, 60, 64, 64, " ", null));
         assertRefused(new ReplaySettings(true, true, true, true, 60, 64, 64, "x".repeat(33), null));
-        verify(store, never()).updateExpecting(anyLong(), any());
+        verify(store, never()).updateExpecting(anyLong(), any(), any());
         verify(auditor, never()).recordStaffAction(any(), anyString(), anyString());
     }
 

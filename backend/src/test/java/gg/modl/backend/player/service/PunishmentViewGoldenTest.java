@@ -114,7 +114,7 @@ class PunishmentViewGoldenTest {
     ) {
         Map<String, Object> map = new LinkedHashMap<>();
         map.put("id", punishment.getId());
-        map.put("issuerName", PunishmentMapper.resolveIssuer(punishment.getIssuerId(), punishment.getIssuerName(), resolvedIssuers));
+        map.put("issuerName", PunishmentMapper.issuerLabel(punishment, resolvedIssuers));
         map.put("issued", punishment.getIssued());
         map.put("started", punishment.getStarted());
 
@@ -137,7 +137,7 @@ class PunishmentViewGoldenTest {
             mod.put("id", m.id());
             mod.put("type", m.type());
             mod.put("date", m.date());
-            mod.put("issuerName", PunishmentMapper.resolveIssuer(m.issuerId(), m.issuerName(), resolvedIssuers));
+            mod.put("issuerName", PunishmentMapper.resolveEntryIssuer(m.issuerId(), m.issuerName(), resolvedIssuers));
             mod.put("effectiveDuration", m.effectiveDuration());
             mod.put("data", m.data());
             return mod;
@@ -147,7 +147,7 @@ class PunishmentViewGoldenTest {
             Map<String, Object> note = new LinkedHashMap<>();
             note.put("id", n.id());
             note.put("text", n.text());
-            note.put("issuerName", PunishmentMapper.resolveIssuer(n.issuerId(), n.issuerName(), resolvedIssuers));
+            note.put("issuerName", PunishmentMapper.resolveEntryIssuer(n.issuerId(), n.issuerName(), resolvedIssuers));
             note.put("date", n.date());
             return note;
         }).toList());
@@ -157,7 +157,7 @@ class PunishmentViewGoldenTest {
             ev.put("text", e.text());
             ev.put("url", e.url());
             ev.put("type", e.type());
-            ev.put("uploadedBy", PunishmentMapper.resolveIssuer(e.uploadedById(), e.uploadedBy(), resolvedIssuers));
+            ev.put("uploadedBy", PunishmentMapper.resolveEntryIssuer(e.uploadedById(), e.uploadedBy(), resolvedIssuers));
             ev.put("uploadedAt", e.uploadedAt());
             ev.put("fileName", e.fileName());
             ev.put("fileType", e.fileType());

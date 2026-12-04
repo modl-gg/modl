@@ -82,4 +82,15 @@ public interface AccountSecurityResponseOrBuilder extends
    * @return The state.
    */
   gg.modl.proto.modl.v1.SecondFactorState getState();
+
+  /**
+   * <code>.modl.v1.EmailChangeProof email_change_proof = 10 [json_name = "emailChangeProof"];</code>
+   * @return The enum numeric value on the wire for emailChangeProof.
+   */
+  int getEmailChangeProofValue();
+  /**
+   * <code>.modl.v1.EmailChangeProof email_change_proof = 10 [json_name = "emailChangeProof"];</code>
+   * @return The emailChangeProof.
+   */
+  gg.modl.proto.modl.v1.EmailChangeProof getEmailChangeProof();
 }

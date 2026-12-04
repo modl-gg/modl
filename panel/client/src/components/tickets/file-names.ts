@@ -1,12 +1,12 @@
 const PREVIEWABLE_TYPES_BY_EXTENSION: ReadonlyMap<string, string> = new Map([
-  ['jpg', 'image/jpg'],
+  ['jpg', 'image/jpeg'],
   ['jpeg', 'image/jpeg'],
   ['png', 'image/png'],
   ['gif', 'image/gif'],
   ['webp', 'image/webp'],
   ['mp4', 'video/mp4'],
   ['webm', 'video/webm'],
-  ['mov', 'video/mov'],
+  ['mov', 'video/quicktime'],
 ]);
 
 const ELLIPSIS = '...';

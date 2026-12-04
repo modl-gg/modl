@@ -1,7 +1,7 @@
 import type { ChatSegment, ItemStackView, ReplayPlayerInfo } from '../../engine/ReplayPlayer';
 import { GUI_COLORS, parseHexColor } from '../gui/colors';
 import type { GuiPainter } from '../gui/painter';
-import { CHAT_LINE_HEIGHT, CHAT_WIDTH, type ChatRow } from './chat-layout';
+import { CHAT_LINE_HEIGHT, type ChatRow } from './chat-layout';
 import { effectIconSprite, heartKindFor, isBeneficialEffect, isHungry } from './game-text';
 import {
   armorPlacements,
@@ -23,6 +23,7 @@ export interface HudScene {
   readonly bottom: number;
   readonly player: ReplayPlayerInfo | null;
   readonly chat: readonly ChatRow[];
+  readonly chatWidth: number;
   readonly chatBottom: number;
   readonly tick: number;
   readonly offhandSlot: boolean;
@@ -117,11 +118,11 @@ function paintSegment(painter: GuiPainter, segment: ChatSegment, x: number, y: n
   return advance;
 }
 
-function paintChat(painter: GuiPainter, rows: readonly ChatRow[], bottom: number, tick: number): void {
+function paintChat(painter: GuiPainter, rows: readonly ChatRow[], width: number, bottom: number, tick: number): void {
   const context = painter.context;
   rows.forEach((row, index) => {
     const rowBottom = bottom - index * CHAT_LINE_HEIGHT;
-    painter.fill(0, rowBottom - CHAT_LINE_HEIGHT, CHAT_WIDTH + 8, CHAT_LINE_HEIGHT, (Math.round(row.backgroundAlpha * 255) << 24) >>> 0);
+    painter.fill(0, rowBottom - CHAT_LINE_HEIGHT, width + 8, CHAT_LINE_HEIGHT, (Math.round(row.backgroundAlpha * 255) << 24) >>> 0);
     context.save();
     context.globalAlpha = row.textAlpha;
     let x = 4;
@@ -141,5 +142,5 @@ export function paintHud(painter: GuiPainter, scene: HudScene): void {
     }
   }
   if (player !== null) paintEffects(painter, scene.width, player);
-  paintChat(painter, scene.chat, scene.chatBottom, scene.tick);
+  paintChat(painter, scene.chat, scene.chatWidth, scene.chatBottom, scene.tick);
 }

@@ -1,11 +1,14 @@
 package gg.modl.minecraft.core.impl.menus.util;
 
 import gg.modl.minecraft.api.http.PanelUnavailableException;
+import gg.modl.minecraft.core.PluginServices;
 import gg.modl.minecraft.core.cache.Cache;
 import gg.modl.minecraft.core.cache.CachedProfileRegistry;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.support.FakePlatform;
 import gg.modl.minecraft.core.support.TestPluginServices;
+import org.jspecify.annotations.Nullable;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -24,10 +27,16 @@ class MenuAsyncTest {
     private final FakePlatform platform = new FakePlatform();
     private final LocaleManager locale = new LocaleManager();
     private final List<String> results = new ArrayList<>();
+    private @Nullable PluginServices services;
 
     @BeforeEach
     void installServices() {
-        TestPluginServices.install(new Cache(new CachedProfileRegistry()), locale);
+        services = TestPluginServices.install(new Cache(new CachedProfileRegistry()), locale);
+    }
+
+    @AfterEach
+    void uninstallServices() {
+        if (services != null) PluginServices.uninstall(services);
     }
 
     @Test

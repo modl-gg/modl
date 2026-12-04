@@ -1,11 +1,15 @@
 package gg.modl.backend.storage.service;
 
+import gg.modl.backend.infrastructure.exception.ForbiddenException;
+import gg.modl.backend.infrastructure.exception.ResourceNotFoundException;
 import gg.modl.backend.server.data.Server;
+import gg.modl.backend.storage.MediaCategory;
 import gg.modl.backend.ticket.data.Ticket;
 import gg.modl.backend.ticket.data.TicketCategory;
 import gg.modl.backend.ticket.service.PublicRecordAccessService;
 import gg.modl.backend.ticket.service.TicketService;
-import java.util.Optional;
+import java.util.EnumSet;
+import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
@@ -13,80 +17,72 @@ import org.springframework.stereotype.Service;
 @Service
 @RequiredArgsConstructor
 public class MediaAccessService {
+    public static final String ACCESS_DENIED_CODE = "UPLOAD_ACCESS_DENIED";
+    public static final String RECORD_NOT_FOUND_CODE = "UPLOAD_RECORD_NOT_FOUND";
+    private static final String RECORD_NOT_FOUND_MESSAGE = "The ticket or appeal was not found";
+    private static final String WRONG_RECORD_MESSAGE = "The upload does not belong to this ticket or appeal";
+    private static final String PUBLIC_CATEGORIES_MESSAGE = "Public uploads are only allowed for tickets and appeals";
+    private static final Set<MediaCategory> PUBLIC_CATEGORIES = EnumSet.of(MediaCategory.TICKET, MediaCategory.APPEAL);
+
     private final TicketService ticketService;
     private final PublicRecordAccessService publicRecordAccessService;
 
-    public AccessResult validatePublicUploadAccess(
+    public MediaCategory publicUploadCategory(
         Server server,
         String uploadType,
         @Nullable String entityId,
         @Nullable String accessToken
     ) {
+        MediaCategory requested = publicCategory(uploadType);
         if (entityId == null || entityId.isBlank()) {
-            return AccessResult.denied("entityId is required for public uploads");
+            throw denied("entityId is required for public uploads");
         }
 
         String normalizedEntityId = entityId.trim();
-        String normalizedType = StorageKeyUtils.normalizeUploadType(uploadType);
-
         if (TempUploadKeys.isAnonymousTempEntity(normalizedEntityId)) {
-            if ("ticket".equals(normalizedType) || "appeal".equals(normalizedType)) {
-                return AccessResult.allowed();
-            }
-            return AccessResult.denied("Temporary uploads are only allowed for ticket and appeal types");
+            return requested;
         }
+        return categoryOf(authorizedRecord(server, normalizedEntityId, accessToken));
+    }
 
-        Optional<Ticket> found = ticketService.getTicketRaw(server, normalizedEntityId);
-        if (found.isEmpty()) {
-            return AccessResult.notFound();
+    public void requirePublicConfirmAccess(
+        Server server,
+        String uploadType,
+        @Nullable String entityId,
+        @Nullable String accessToken
+    ) {
+        if (publicUploadCategory(server, uploadType, entityId, accessToken) != publicCategory(uploadType)) {
+            throw denied(WRONG_RECORD_MESSAGE);
         }
-        Ticket ticket = found.get();
+    }
+
+    private Ticket authorizedRecord(Server server, String entityId, @Nullable String accessToken) {
+        Ticket ticket = ticketService.getTicketRaw(server, entityId).orElseThrow(MediaAccessService::recordNotFound);
         PublicRecordAccessService.AccessResult access = publicRecordAccessService.authorize(server, ticket, accessToken);
         if (access.access() == PublicRecordAccessService.Access.NOT_FOUND) {
-            return AccessResult.notFound();
+            throw recordNotFound();
         }
         if (access.access() == PublicRecordAccessService.Access.TOKEN_REQUIRED) {
-            return AccessResult.denied(access.accessRequiredMessage());
+            throw denied(access.accessRequiredMessage());
         }
-
-        boolean isAppealTicket = ticket.getType() == TicketCategory.APPEAL;
-        if ("appeal".equals(normalizedType) && !isAppealTicket) {
-            return AccessResult.denied("Entity is not an appeal ticket");
-        }
-        if ("ticket".equals(normalizedType) && isAppealTicket) {
-            return AccessResult.denied("Appeal uploads must use uploadType=appeal");
-        }
-        return AccessResult.allowed();
+        return ticket;
     }
 
-    public enum AccessStatus {
-        ALLOWED,
-        DENIED,
-        NOT_FOUND
+    private static MediaCategory categoryOf(Ticket ticket) {
+        return ticket.getType() == TicketCategory.APPEAL ? MediaCategory.APPEAL : MediaCategory.TICKET;
     }
 
-    public record AccessResult(AccessStatus status, @Nullable String error) {
-        static AccessResult allowed() {
-            return new AccessResult(AccessStatus.ALLOWED, null);
-        }
+    private static MediaCategory publicCategory(String uploadType) {
+        return MediaCategory.fromUploadType(StorageKeyUtils.normalizeUploadType(uploadType))
+            .filter(PUBLIC_CATEGORIES::contains)
+            .orElseThrow(() -> denied(PUBLIC_CATEGORIES_MESSAGE));
+    }
 
-        static AccessResult denied(String error) {
-            return new AccessResult(AccessStatus.DENIED, error);
-        }
+    private static ForbiddenException denied(String message) {
+        return new ForbiddenException(message, ACCESS_DENIED_CODE);
+    }
 
-        static AccessResult notFound() {
-            return new AccessResult(AccessStatus.NOT_FOUND, null);
-        }
-
-        public boolean isAllowed() {
-            return status == AccessStatus.ALLOWED;
-        }
-
-        public String requireError() {
-            if (error == null) {
-                throw new IllegalStateException("Only a denied upload access carries an error, this one is " + status);
-            }
-            return error;
-        }
+    private static ResourceNotFoundException recordNotFound() {
+        return new ResourceNotFoundException(RECORD_NOT_FOUND_MESSAGE, RECORD_NOT_FOUND_CODE);
     }
 }

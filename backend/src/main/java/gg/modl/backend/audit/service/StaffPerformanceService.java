@@ -5,8 +5,6 @@ import gg.modl.backend.audit.dto.response.StaffDetailsResponse;
 import gg.modl.backend.audit.dto.response.StaffPerformanceResponse;
 import gg.modl.backend.audit.repository.StaffActionSummary;
 import gg.modl.backend.audit.repository.StaffActivityRepository;
-import gg.modl.backend.database.UnitOfWork;
-import gg.modl.backend.log.repository.AuditLogRepository;
 import gg.modl.backend.player.data.punishment.Punishment;
 import gg.modl.backend.player.data.punishment.PunishmentPhase;
 import gg.modl.backend.player.repository.PunishmentRecord;
@@ -44,10 +42,8 @@ public class StaffPerformanceService {
     private static final String NO_SUBJECT = "No Subject";
     private static final String UNKNOWN_PLAYER = "Unknown";
 
-    private final UnitOfWork unitOfWork;
     private final StaffActivityRepository staffActivityRepository;
     private final PunishmentRepository punishmentRepository;
-    private final AuditLogRepository auditLogRepository;
     private final StaffRepository staffRepository;
     private final PunishmentTypeService punishmentTypeService;
     private final StaffService staffService;
@@ -134,8 +130,7 @@ public class StaffPerformanceService {
             .map(entry -> new StaffDetailsResponse.PunishmentTypeBreakdown(
                 punishmentTypeService.getPunishmentTypeName(server, entry.getKey()), Math.toIntExact(entry.getValue())))
             .toList();
-        int evidenceUploads =
-            Math.toIntExact(unitOfWork.report(() -> auditLogRepository.countEvidenceUploads(username, start)));
+        int evidenceUploads = Math.toIntExact(staffActivityRepository.countEvidenceFilesAndLinks(staffId, start));
         int averageResponse = staffActivityRepository.averageResponseMinutesOf(username, start);
 
         return new StaffDetailsResponse(username, period, punishments, tickets, daily, byType,

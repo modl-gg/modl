@@ -42,11 +42,6 @@ public final class AppealProto extends com.google.protobuf.GeneratedFile {
     com.google.protobuf.GeneratedMessage.FieldAccessorTable
       internal_static_modl_v1_AddAppealReplyRequest_fieldAccessorTable;
   static final com.google.protobuf.Descriptors.Descriptor
-    internal_static_modl_v1_UpdateAppealStatusRequest_descriptor;
-  static final 
-    com.google.protobuf.GeneratedMessage.FieldAccessorTable
-      internal_static_modl_v1_UpdateAppealStatusRequest_fieldAccessorTable;
-  static final com.google.protobuf.Descriptors.Descriptor
     internal_static_modl_v1_PublicAppealResponse_descriptor;
   static final 
     com.google.protobuf.GeneratedMessage.FieldAccessorTable
@@ -98,51 +93,42 @@ public final class AppealProto extends com.google.protobuf.GeneratedFile {
       "pealRequest.FieldLabelsEntryR\013fieldLabel" +
       "s\032>\n\020FieldLabelsEntry\022\020\n\003key\030\001 \001(\tR\003key\022" +
       "\024\n\005value\030\002 \001(\tR\005value:\0028\001B\t\n\007_reasonB\013\n\t" +
-      "_evidenceB\022\n\020_additional_data\"\206\002\n\025AddApp" +
-      "ealReplyRequest\022\033\n\004name\030\001 \001(\tB\007\272H\004r\002\020\001R\004" +
-      "name\022$\n\007content\030\002 \001(\tB\n\272H\007r\005\020\001\030\220NR\007conte" +
-      "nt\022\024\n\005staff\030\004 \001(\010R\005staff\022\033\n\006action\030\005 \001(\t" +
-      "H\000R\006action\210\001\001\022\033\n\006avatar\030\006 \001(\tH\001R\006avatar\210" +
-      "\001\001\0228\n\013attachments\030\007 \003(\0132\026.google.protobu" +
-      "f.ValueR\013attachmentsB\t\n\007_actionB\t\n\007_avat" +
-      "arJ\004\010\003\020\004R\004type\"\316\001\n\031UpdateAppealStatusReq" +
-      "uest\022\026\n\006status\030\001 \001(\tR\006status\022\033\n\006locked\030\002" +
-      " \001(\010H\000R\006locked\210\001\001\022*\n\016staff_username\030\003 \001(" +
-      "\tH\001R\rstaffUsername\210\001\001\022#\n\nresolution\030\004 \001(" +
-      "\tH\002R\nresolution\210\001\001B\t\n\007_lockedB\021\n\017_staff_" +
-      "usernameB\r\n\013_resolution\"\373\003\n\024PublicAppeal" +
-      "Response\022\016\n\002id\030\001 \001(\tR\002id\022\022\n\004type\030\002 \001(\tR\004" +
-      "type\022\030\n\007subject\030\003 \001(\tR\007subject\022\026\n\006status" +
-      "\030\004 \001(\tR\006status\0224\n\026appeal_workflow_status" +
-      "\030\005 \001(\tR\024appealWorkflowStatus\022!\n\014creator_" +
-      "name\030\006 \001(\tR\013creatorName\022!\n\014creator_uuid\030" +
-      "\007 \001(\tR\013creatorUuid\0224\n\007created\030\010 \001(\0132\032.go" +
-      "ogle.protobuf.TimestampR\007created\022\026\n\006lock" +
-      "ed\030\t \001(\010R\006locked\0220\n\010messages\030\n \003(\0132\024.mod" +
-      "l.v1.TicketReplyR\010messages\022)\n\005notes\030\013 \003(" +
-      "\0132\023.modl.v1.TicketNoteR\005notes\022\022\n\004tags\030\014 " +
-      "\003(\tR\004tags\022+\n\004data\030\r \001(\0132\027.google.protobu" +
-      "f.StructR\004data\022%\n\016creator_linked\030\016 \001(\010R\r" +
-      "creatorLinked\"\270\003\n\032CreatePublicAppealResp" +
-      "onse\022\030\n\007success\030\001 \001(\010R\007success\022\033\n\tappeal" +
-      "_id\030\002 \001(\tR\010appealId\022\030\n\007message\030\003 \001(\tR\007me" +
-      "ssage\022R\n\006appeal\030\004 \001(\0132:.modl.v1.CreatePu" +
-      "blicAppealResponse.CreatePublicAppealInf" +
-      "oR\006appeal\022\035\n\npublic_url\030\005 \001(\tR\tpublicUrl" +
-      "\032\325\001\n\026CreatePublicAppealInfo\022\016\n\002id\030\001 \001(\tR" +
-      "\002id\022\025\n\010id_alias\030\002 \001(\tR\003_id\022\022\n\004type\030\003 \001(\t" +
-      "R\004type\022\030\n\007subject\030\004 \001(\tR\007subject\022\026\n\006stat" +
-      "us\030\005 \001(\tR\006status\0224\n\026appeal_workflow_stat" +
-      "us\030\006 \001(\tR\024appealWorkflowStatus\022\030\n\007create" +
-      "d\030\007 \001(\tR\007created\"\204\001\n\034AddPublicAppealRepl" +
-      "yResponse\022\030\n\007success\030\001 \001(\010R\007success\022\030\n\007m" +
-      "essage\030\002 \001(\tR\007message\0220\n\005reply\030\003 \001(\0132\032.m" +
-      "odl.v1.PublicTicketReplyR\005reply\"J\n\025Appea" +
-      "lTicketsResponse\0221\n\007tickets\030\001 \003(\0132\027.modl" +
-      ".v1.TicketResponseR\007ticketsBa\n\025gg.modl.p" +
-      "roto.modl.v1B\013AppealProtoP\001\242\002\003MXX\252\002\007Modl" +
-      ".V1\312\002\007Modl\\V1\342\002\023Modl\\V1\\GPBMetadata\352\002\010Mo" +
-      "dl::V1b\006proto3"
+      "_evidenceB\022\n\020_additional_data\"\270\001\n\025AddApp" +
+      "ealReplyRequest\022$\n\007content\030\002 \001(\tB\n\272H\007r\005\020" +
+      "\001\030\220NR\007content\0228\n\013attachments\030\007 \003(\0132\026.goo" +
+      "gle.protobuf.ValueR\013attachmentsJ\004\010\001\020\002J\004\010" +
+      "\003\020\004J\004\010\004\020\005J\004\010\005\020\006J\004\010\006\020\007R\004nameR\004typeR\005staff" +
+      "R\006actionR\006avatar\"\306\003\n\024PublicAppealRespons" +
+      "e\022\016\n\002id\030\001 \001(\tR\002id\022\022\n\004type\030\002 \001(\tR\004type\022\030\n" +
+      "\007subject\030\003 \001(\tR\007subject\022\026\n\006status\030\004 \001(\tR" +
+      "\006status\0224\n\026appeal_workflow_status\030\005 \001(\tR" +
+      "\024appealWorkflowStatus\022!\n\014creator_name\030\006 " +
+      "\001(\tR\013creatorName\0224\n\007created\030\010 \001(\0132\032.goog" +
+      "le.protobuf.TimestampR\007created\022\026\n\006locked" +
+      "\030\t \001(\010R\006locked\0220\n\010messages\030\n \003(\0132\024.modl." +
+      "v1.TicketReplyR\010messages\022+\n\004data\030\r \001(\0132\027" +
+      ".google.protobuf.StructR\004data\022%\n\016creator" +
+      "_linked\030\016 \001(\010R\rcreatorLinkedJ\004\010\007\020\010J\004\010\013\020\014" +
+      "J\004\010\014\020\rR\014creator_uuidR\005notesR\004tags\"\270\003\n\032Cr" +
+      "eatePublicAppealResponse\022\030\n\007success\030\001 \001(" +
+      "\010R\007success\022\033\n\tappeal_id\030\002 \001(\tR\010appealId\022" +
+      "\030\n\007message\030\003 \001(\tR\007message\022R\n\006appeal\030\004 \001(" +
+      "\0132:.modl.v1.CreatePublicAppealResponse.C" +
+      "reatePublicAppealInfoR\006appeal\022\035\n\npublic_" +
+      "url\030\005 \001(\tR\tpublicUrl\032\325\001\n\026CreatePublicApp" +
+      "ealInfo\022\016\n\002id\030\001 \001(\tR\002id\022\025\n\010id_alias\030\002 \001(" +
+      "\tR\003_id\022\022\n\004type\030\003 \001(\tR\004type\022\030\n\007subject\030\004 " +
+      "\001(\tR\007subject\022\026\n\006status\030\005 \001(\tR\006status\0224\n\026" +
+      "appeal_workflow_status\030\006 \001(\tR\024appealWork" +
+      "flowStatus\022\030\n\007created\030\007 \001(\tR\007created\"\204\001\n" +
+      "\034AddPublicAppealReplyResponse\022\030\n\007success" +
+      "\030\001 \001(\010R\007success\022\030\n\007message\030\002 \001(\tR\007messag" +
+      "e\0220\n\005reply\030\003 \001(\0132\032.modl.v1.PublicTicketR" +
+      "eplyR\005reply\"J\n\025AppealTicketsResponse\0221\n\007" +
+      "tickets\030\001 \003(\0132\027.modl.v1.TicketResponseR\007" +
+      "ticketsBa\n\025gg.modl.proto.modl.v1B\013Appeal" +
+      "ProtoP\001\242\002\003MXX\252\002\007Modl.V1\312\002\007Modl\\V1\342\002\023Modl" +
+      "\\V1\\GPBMetadata\352\002\010Modl::V1b\006proto3"
     };
     descriptor = com.google.protobuf.Descriptors.FileDescriptor
       .internalBuildGeneratedFileFrom(descriptorData,
@@ -169,21 +155,15 @@ public final class AppealProto extends com.google.protobuf.GeneratedFile {
     internal_static_modl_v1_AddAppealReplyRequest_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_AddAppealReplyRequest_descriptor,
-        new java.lang.String[] { "Name", "Content", "Staff", "Action", "Avatar", "Attachments", });
-    internal_static_modl_v1_UpdateAppealStatusRequest_descriptor =
-      getDescriptor().getMessageType(2);
-    internal_static_modl_v1_UpdateAppealStatusRequest_fieldAccessorTable = new
-      com.google.protobuf.GeneratedMessage.FieldAccessorTable(
-        internal_static_modl_v1_UpdateAppealStatusRequest_descriptor,
-        new java.lang.String[] { "Status", "Locked", "StaffUsername", "Resolution", });
+        new java.lang.String[] { "Content", "Attachments", });
     internal_static_modl_v1_PublicAppealResponse_descriptor =
-      getDescriptor().getMessageType(3);
+      getDescriptor().getMessageType(2);
     internal_static_modl_v1_PublicAppealResponse_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_PublicAppealResponse_descriptor,
-        new java.lang.String[] { "Id", "Type", "Subject", "Status", "AppealWorkflowStatus", "CreatorName", "CreatorUuid", "Created", "Locked", "Messages", "Notes", "Tags", "Data", "CreatorLinked", });
+        new java.lang.String[] { "Id", "Type", "Subject", "Status", "AppealWorkflowStatus", "CreatorName", "Created", "Locked", "Messages", "Data", "CreatorLinked", });
     internal_static_modl_v1_CreatePublicAppealResponse_descriptor =
-      getDescriptor().getMessageType(4);
+      getDescriptor().getMessageType(3);
     internal_static_modl_v1_CreatePublicAppealResponse_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_CreatePublicAppealResponse_descriptor,
@@ -195,13 +175,13 @@ public final class AppealProto extends com.google.protobuf.GeneratedFile {
         internal_static_modl_v1_CreatePublicAppealResponse_CreatePublicAppealInfo_descriptor,
         new java.lang.String[] { "Id", "IdAlias", "Type", "Subject", "Status", "AppealWorkflowStatus", "Created", });
     internal_static_modl_v1_AddPublicAppealReplyResponse_descriptor =
-      getDescriptor().getMessageType(5);
+      getDescriptor().getMessageType(4);
     internal_static_modl_v1_AddPublicAppealReplyResponse_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_AddPublicAppealReplyResponse_descriptor,
         new java.lang.String[] { "Success", "Message", "Reply", });
     internal_static_modl_v1_AppealTicketsResponse_descriptor =
-      getDescriptor().getMessageType(6);
+      getDescriptor().getMessageType(5);
     internal_static_modl_v1_AppealTicketsResponse_fieldAccessorTable = new
       com.google.protobuf.GeneratedMessage.FieldAccessorTable(
         internal_static_modl_v1_AppealTicketsResponse_descriptor,

@@ -3,11 +3,15 @@ package gg.modl.minecraft.spigot.features;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.junit.jupiter.api.Test;
 
+import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.AbstractExecutorService;
+import java.util.concurrent.Callable;
 import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 
@@ -23,6 +27,14 @@ class SpigotFeatureSchedulerTest {
         assertTrue(executor.shutdownCalled);
     }
 
+    @Test
+    void timerDurationsBecomeTicksWithoutDroppingFractionsOfASecond() {
+        assertEquals(20L, SpigotFeatureScheduler.ticks(1, TimeUnit.SECONDS));
+        assertEquals(10L, SpigotFeatureScheduler.ticks(500, TimeUnit.MILLISECONDS));
+        assertEquals(30L, SpigotFeatureScheduler.ticks(1500, TimeUnit.MILLISECONDS));
+        assertEquals(1L, SpigotFeatureScheduler.ticks(0, TimeUnit.SECONDS));
+    }
+
     private static class RecordingScheduledExecutor extends AbstractExecutorService implements ScheduledExecutorService {
         private boolean shutdownCalled;
 
@@ -34,7 +46,7 @@ class SpigotFeatureSchedulerTest {
         @Override
         public List<Runnable> shutdownNow() {
             shutdownCalled = true;
-            return java.util.Collections.emptyList();
+            return Collections.emptyList();
         }
 
         @Override
@@ -58,24 +70,23 @@ class SpigotFeatureSchedulerTest {
         }
 
         @Override
-        public java.util.concurrent.ScheduledFuture<?> schedule(Runnable command, long delay, TimeUnit unit) {
+        public ScheduledFuture<?> schedule(Runnable command, long delay, TimeUnit unit) {
             return null;
         }
 
         @Override
-        public <V> java.util.concurrent.ScheduledFuture<V> schedule(
-                java.util.concurrent.Callable<V> callable, long delay, TimeUnit unit) {
+        public <V> ScheduledFuture<V> schedule(Callable<V> callable, long delay, TimeUnit unit) {
             return null;
         }
 
         @Override
-        public java.util.concurrent.ScheduledFuture<?> scheduleAtFixedRate(
+        public ScheduledFuture<?> scheduleAtFixedRate(
                 Runnable command, long initialDelay, long period, TimeUnit unit) {
             return null;
         }
 
         @Override
-        public java.util.concurrent.ScheduledFuture<?> scheduleWithFixedDelay(
+        public ScheduledFuture<?> scheduleWithFixedDelay(
                 Runnable command, long initialDelay, long delay, TimeUnit unit) {
             return null;
         }

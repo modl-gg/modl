@@ -9,6 +9,7 @@ import gg.modl.minecraft.core.Platform;
 import gg.modl.minecraft.core.impl.menus.util.InspectContext;
 import gg.modl.minecraft.core.impl.menus.util.InspectNavigationHandlers;
 import gg.modl.minecraft.core.impl.menus.util.InspectTabItems;
+import gg.modl.minecraft.core.impl.menus.util.InspectTabItems.InspectTab;
 import gg.modl.minecraft.core.impl.menus.util.MenuSlots;
 import gg.modl.minecraft.core.impl.menus.util.PlayerHeadItemBuilder;
 import gg.modl.minecraft.core.impl.menus.util.ReportRenderUtil;
@@ -29,23 +30,26 @@ public final class InspectChrome implements MenuChrome {
     private final ModlHttpClient httpClient;
     private final UUID viewerUuid;
     private final String viewerName;
+    private final InspectContext target;
     private final Account targetAccount;
     private final String targetName;
     private final UUID targetUuid;
     private final @Nullable Consumer<CirrusPlayerWrapper> navBackAction;
-    private final @Nullable InspectContext inspectContext;
+    private final @Nullable InspectTab activeTab;
 
     public InspectChrome(Platform platform, ModlHttpClient httpClient, UUID viewerUuid, String viewerName,
-                         Account targetAccount, @Nullable Consumer<CirrusPlayerWrapper> navBackAction, @Nullable InspectContext inspectContext) {
+                         InspectContext target, @Nullable Consumer<CirrusPlayerWrapper> navBackAction,
+                         @Nullable InspectTab activeTab) {
         this.platform = platform;
         this.httpClient = httpClient;
         this.viewerUuid = viewerUuid;
         this.viewerName = viewerName;
-        this.targetAccount = targetAccount;
+        this.target = target;
+        this.targetAccount = target.account();
         this.targetName = ReportRenderUtil.getPlayerName(targetAccount);
         this.targetUuid = targetAccount.getMinecraftUuid();
         this.navBackAction = navBackAction;
-        this.inspectContext = inspectContext;
+        this.activeTab = activeTab;
     }
 
     @Override
@@ -57,16 +61,8 @@ public final class InspectChrome implements MenuChrome {
             items.put(headSlot, new PlayerHeadItemBuilder().create(platform, targetAccount, targetName, targetUuid)
                     .actionHandler("targetPlayer"));
         }
-        items.putAll(InspectTabItems.create(compact, targetName, punishmentCount(), noteCount(), viewer::allows));
+        items.putAll(InspectTabItems.create(compact, targetName, target.punishmentCount(), target.noteCount(), viewer::allows));
         return items;
-    }
-
-    private int punishmentCount() {
-        return inspectContext != null ? inspectContext.punishmentCount() : targetAccount.getPunishments().size();
-    }
-
-    private int noteCount() {
-        return inspectContext != null ? inspectContext.noteCount() : targetAccount.getNotes().size();
     }
 
     @Override
@@ -74,9 +70,8 @@ public final class InspectChrome implements MenuChrome {
         registrar.accept("targetPlayer", click ->
                 TargetPlayerAction.handle(click, platform, viewerUuid, targetUuid));
         StaffViewer viewer = new StaffViewer(platform, viewerUuid);
-        InspectNavigationHandlers.registerAll(
-                (tab, handler) -> registrar.accept(tab.getAction(), viewer.guard(tab.getRequirement(), handler)),
-                platform, httpClient, viewerUuid, viewerName,
-                targetAccount, navBackAction, inspectContext);
+        InspectNavigationHandlers.registerAll((tab, handler) -> {
+            if (tab != activeTab) registrar.accept(tab.getAction(), viewer.guard(tab.getRequirement(), handler));
+        }, platform, httpClient, viewerUuid, viewerName, target, navBackAction);
     }
 }

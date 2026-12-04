@@ -6,6 +6,7 @@ export interface ConsoleEntry {
   ts: string;
   level: EntryLevel;
   lines: string[];
+  sectionSign: boolean;
 }
 
 const ENTRY_HEADER = /^\s*\[?(?:\d{4}-\d{2}-\d{2}[ T])?\d{2}:\d{2}:\d{2}/;
@@ -39,11 +40,12 @@ export function parseEntries(lines: readonly LogLine[]): ConsoleEntry[] {
   for (const line of lines) {
     const current = entries.at(-1);
     if (ENTRY_HEADER.test(line.text)) {
-      entries.push({ ts: line.ts, level: headerLevel(line.text), lines: [line.text] });
+      entries.push({ ts: line.ts, level: headerLevel(line.text), lines: [line.text], sectionSign: line.sectionSign });
     } else if (BARE_STDERR_HEADER.test(line.text) || !current) {
-      entries.push({ ts: line.ts, level: normalizeLevel(BARE_STDERR_HEADER.exec(line.text)?.[1]), lines: [line.text] });
-    } else if (line.text.length > 0) {
+      entries.push({ ts: line.ts, level: normalizeLevel(BARE_STDERR_HEADER.exec(line.text)?.[1]), lines: [line.text], sectionSign: line.sectionSign });
+    } else if (line.text.length > 0 || line.sectionSign) {
       current.lines.push(line.text);
+      current.sectionSign ||= line.sectionSign;
     }
   }
   return entries;

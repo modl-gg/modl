@@ -28,14 +28,17 @@ import gg.modl.backend.realtime.transport.RealtimeSessionOperations;
 import gg.modl.backend.realtime.transport.RealtimeCodec;
 import gg.modl.backend.server.data.Server;
 import gg.modl.proto.modl.v1.RealtimeEnvelope;
+import gg.modl.proto.modl.v1.PanelInvalidatedEvent;
+import gg.modl.proto.modl.v1.PanelResource;
 import gg.modl.proto.modl.v1.PermissionInvalidatedEvent;
-import gg.modl.proto.modl.v1.TicketChangedEvent;
 import gg.modl.proto.modl.v1.Topic;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import java.time.Clock;
 import java.util.concurrent.ConcurrentHashMap;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.web.socket.BinaryMessage;
+import org.springframework.web.socket.CloseStatus;
 import org.springframework.web.socket.WebSocketSession;
 
 class InProcessRealtimeEventDispatcherTest {
@@ -43,11 +46,11 @@ class InProcessRealtimeEventDispatcherTest {
     @Test
     void publishesOnlyToAuthenticatedSessionsOnMatchingServerAndTopic() throws Exception {
         RealtimeProperties properties = new RealtimeProperties();
-        RealtimeConnectionRegistry registry = new RealtimeConnectionRegistry(properties);
-        RealtimeCodec codec = new RealtimeCodec(properties);
+        RealtimeConnectionRegistry registry = new RealtimeConnectionRegistry(properties, Clock.systemUTC());
+        RealtimeCodec codec = new RealtimeCodec(properties, Clock.systemUTC());
         RealtimeMetrics metrics = new RealtimeMetrics(new SimpleMeterRegistry());
-        RealtimeMessageRateLimiter rateLimiter = new RealtimeMessageRateLimiter(properties);
-        RealtimeConnectionCleanup cleanup = new RealtimeConnectionCleanup(registry, rateLimiter, new PluginInboundBudget(), metrics, event -> { });
+        RealtimeMessageRateLimiter rateLimiter = new RealtimeMessageRateLimiter(properties, Clock.systemUTC());
+        RealtimeConnectionCleanup cleanup = new RealtimeConnectionCleanup(registry, rateLimiter, new PluginInboundBudget(Clock.systemUTC()), metrics, event -> { });
         InProcessRealtimeEventDispatcher dispatcher = new InProcessRealtimeEventDispatcher(
             registry,
             codec,
@@ -71,9 +74,7 @@ class InProcessRealtimeEventDispatcherTest {
         registry.onAuthenticated(wrongServerSession);
         registry.get(wrongServerSession).orElseThrow().subscribe(Topic.TOPIC_PANEL_TICKETS);
 
-        RealtimeEnvelope envelope = RealtimeEnvelope.newBuilder()
-            .setTicketChanged(TicketChangedEvent.newBuilder().setTicketId("ticket-1").build())
-            .build();
+        RealtimeEnvelope envelope = ticketInvalidated();
 
         dispatcher.publish(new RealtimeOutboundEvent("server-a", Topic.TOPIC_PANEL_TICKETS, envelope));
 
@@ -85,11 +86,11 @@ class InProcessRealtimeEventDispatcherTest {
     @Test
     void failedSendIsReportedAndSessionIsTerminallyCleanedUp() throws Exception {
         RealtimeProperties properties = new RealtimeProperties();
-        RealtimeConnectionRegistry registry = new RealtimeConnectionRegistry(properties);
-        RealtimeCodec codec = new RealtimeCodec(properties);
+        RealtimeConnectionRegistry registry = new RealtimeConnectionRegistry(properties, Clock.systemUTC());
+        RealtimeCodec codec = new RealtimeCodec(properties, Clock.systemUTC());
         RealtimeMetrics metrics = new RealtimeMetrics(new SimpleMeterRegistry());
-        RealtimeMessageRateLimiter rateLimiter = new RealtimeMessageRateLimiter(properties);
-        RealtimeConnectionCleanup cleanup = new RealtimeConnectionCleanup(registry, rateLimiter, new PluginInboundBudget(), metrics, event -> { });
+        RealtimeMessageRateLimiter rateLimiter = new RealtimeMessageRateLimiter(properties, Clock.systemUTC());
+        RealtimeConnectionCleanup cleanup = new RealtimeConnectionCleanup(registry, rateLimiter, new PluginInboundBudget(Clock.systemUTC()), metrics, event -> { });
         InProcessRealtimeEventDispatcher dispatcher = new InProcessRealtimeEventDispatcher(
             registry,
             codec,
@@ -107,9 +108,7 @@ class InProcessRealtimeEventDispatcherTest {
         registry.onAuthenticated(session);
         state.subscribe(Topic.TOPIC_PANEL_TICKETS);
 
-        RealtimeEnvelope envelope = RealtimeEnvelope.newBuilder()
-            .setTicketChanged(TicketChangedEvent.newBuilder().setTicketId("ticket-1").build())
-            .build();
+        RealtimeEnvelope envelope = ticketInvalidated();
 
         dispatcher.publish(new RealtimeOutboundEvent("server-a", Topic.TOPIC_PANEL_TICKETS, envelope));
 
@@ -121,11 +120,11 @@ class InProcessRealtimeEventDispatcherTest {
     @Test
     void terminalOpenSessionAfterFailedCloseIsNotMatchedOrUnregisteredByLaterPublish() throws Exception {
         RealtimeProperties properties = new RealtimeProperties();
-        RealtimeConnectionRegistry registry = new RealtimeConnectionRegistry(properties);
-        RealtimeCodec codec = new RealtimeCodec(properties);
+        RealtimeConnectionRegistry registry = new RealtimeConnectionRegistry(properties, Clock.systemUTC());
+        RealtimeCodec codec = new RealtimeCodec(properties, Clock.systemUTC());
         RealtimeMetrics metrics = new RealtimeMetrics(new SimpleMeterRegistry());
-        RealtimeMessageRateLimiter rateLimiter = new RealtimeMessageRateLimiter(properties);
-        RealtimeConnectionCleanup cleanup = new RealtimeConnectionCleanup(registry, rateLimiter, new PluginInboundBudget(), metrics, event -> { });
+        RealtimeMessageRateLimiter rateLimiter = new RealtimeMessageRateLimiter(properties, Clock.systemUTC());
+        RealtimeConnectionCleanup cleanup = new RealtimeConnectionCleanup(registry, rateLimiter, new PluginInboundBudget(Clock.systemUTC()), metrics, event -> { });
         InProcessRealtimeEventDispatcher dispatcher = new InProcessRealtimeEventDispatcher(
             registry,
             codec,
@@ -142,9 +141,7 @@ class InProcessRealtimeEventDispatcherTest {
         registry.onAuthenticated(session);
         state.subscribe(Topic.TOPIC_PANEL_TICKETS);
 
-        RealtimeEnvelope envelope = RealtimeEnvelope.newBuilder()
-            .setTicketChanged(TicketChangedEvent.newBuilder().setTicketId("ticket-1").build())
-            .build();
+        RealtimeEnvelope envelope = ticketInvalidated();
 
         dispatcher.publish(new RealtimeOutboundEvent("server-a", Topic.TOPIC_PANEL_TICKETS, envelope));
 
@@ -164,11 +161,11 @@ class InProcessRealtimeEventDispatcherTest {
     @Test
     void eachMatchingSessionReceivesFullPayloadBytes() throws Exception {
         RealtimeProperties properties = new RealtimeProperties();
-        RealtimeConnectionRegistry registry = new RealtimeConnectionRegistry(properties);
-        RealtimeCodec codec = new RealtimeCodec(properties);
+        RealtimeConnectionRegistry registry = new RealtimeConnectionRegistry(properties, Clock.systemUTC());
+        RealtimeCodec codec = new RealtimeCodec(properties, Clock.systemUTC());
         RealtimeMetrics metrics = new RealtimeMetrics(new SimpleMeterRegistry());
-        RealtimeMessageRateLimiter rateLimiter = new RealtimeMessageRateLimiter(properties);
-        RealtimeConnectionCleanup cleanup = new RealtimeConnectionCleanup(registry, rateLimiter, new PluginInboundBudget(), metrics, event -> { });
+        RealtimeMessageRateLimiter rateLimiter = new RealtimeMessageRateLimiter(properties, Clock.systemUTC());
+        RealtimeConnectionCleanup cleanup = new RealtimeConnectionCleanup(registry, rateLimiter, new PluginInboundBudget(Clock.systemUTC()), metrics, event -> { });
         InProcessRealtimeEventDispatcher dispatcher = new InProcessRealtimeEventDispatcher(
             registry,
             codec,
@@ -190,9 +187,7 @@ class InProcessRealtimeEventDispatcherTest {
         registry.onAuthenticated(secondSession);
         secondState.subscribe(Topic.TOPIC_PANEL_TICKETS);
 
-        RealtimeEnvelope envelope = RealtimeEnvelope.newBuilder()
-            .setTicketChanged(TicketChangedEvent.newBuilder().setTicketId("ticket-1").build())
-            .build();
+        RealtimeEnvelope envelope = ticketInvalidated();
 
         dispatcher.publish(new RealtimeOutboundEvent("server-a", Topic.TOPIC_PANEL_TICKETS, envelope));
 
@@ -204,19 +199,19 @@ class InProcessRealtimeEventDispatcherTest {
         byte[] firstPayload = payload(firstCaptor.getValue());
         byte[] secondPayload = payload(secondCaptor.getValue());
         assertArrayEquals(firstPayload, secondPayload);
-        assertEquals("ticket-1", RealtimeEnvelope.parseFrom(firstPayload).getTicketChanged().getTicketId());
-        assertEquals("ticket-1", RealtimeEnvelope.parseFrom(secondPayload).getTicketChanged().getTicketId());
+        assertEquals("ticket-1", RealtimeEnvelope.parseFrom(firstPayload).getPanelInvalidated().getResourceId());
+        assertEquals("ticket-1", RealtimeEnvelope.parseFrom(secondPayload).getPanelInvalidated().getResourceId());
     }
 
     @Test
     void invalidTopicPayloadCombinationIsDroppedBeforeDelivery() throws Exception {
         RealtimeProperties properties = new RealtimeProperties();
-        RealtimeConnectionRegistry registry = new RealtimeConnectionRegistry(properties);
-        RealtimeCodec codec = new RealtimeCodec(properties);
+        RealtimeConnectionRegistry registry = new RealtimeConnectionRegistry(properties, Clock.systemUTC());
+        RealtimeCodec codec = new RealtimeCodec(properties, Clock.systemUTC());
         SimpleMeterRegistry meterRegistry = new SimpleMeterRegistry();
         RealtimeMetrics metrics = new RealtimeMetrics(meterRegistry);
-        RealtimeMessageRateLimiter rateLimiter = new RealtimeMessageRateLimiter(properties);
-        RealtimeConnectionCleanup cleanup = new RealtimeConnectionCleanup(registry, rateLimiter, new PluginInboundBudget(), metrics, event -> { });
+        RealtimeMessageRateLimiter rateLimiter = new RealtimeMessageRateLimiter(properties, Clock.systemUTC());
+        RealtimeConnectionCleanup cleanup = new RealtimeConnectionCleanup(registry, rateLimiter, new PluginInboundBudget(Clock.systemUTC()), metrics, event -> { });
         InProcessRealtimeEventDispatcher dispatcher = new InProcessRealtimeEventDispatcher(
             registry,
             codec,
@@ -244,11 +239,11 @@ class InProcessRealtimeEventDispatcherTest {
     @Test
     void validMinecraftInvalidationPayloadIsDelivered() throws Exception {
         RealtimeProperties properties = new RealtimeProperties();
-        RealtimeConnectionRegistry registry = new RealtimeConnectionRegistry(properties);
-        RealtimeCodec codec = new RealtimeCodec(properties);
+        RealtimeConnectionRegistry registry = new RealtimeConnectionRegistry(properties, Clock.systemUTC());
+        RealtimeCodec codec = new RealtimeCodec(properties, Clock.systemUTC());
         RealtimeMetrics metrics = new RealtimeMetrics(new SimpleMeterRegistry());
-        RealtimeMessageRateLimiter rateLimiter = new RealtimeMessageRateLimiter(properties);
-        RealtimeConnectionCleanup cleanup = new RealtimeConnectionCleanup(registry, rateLimiter, new PluginInboundBudget(), metrics, event -> { });
+        RealtimeMessageRateLimiter rateLimiter = new RealtimeMessageRateLimiter(properties, Clock.systemUTC());
+        RealtimeConnectionCleanup cleanup = new RealtimeConnectionCleanup(registry, rateLimiter, new PluginInboundBudget(Clock.systemUTC()), metrics, event -> { });
         InProcessRealtimeEventDispatcher dispatcher = new InProcessRealtimeEventDispatcher(
             registry,
             codec,
@@ -272,11 +267,63 @@ class InProcessRealtimeEventDispatcherTest {
         verify(session).sendMessage(any(BinaryMessage.class));
     }
 
+    @Test
+    void aFullDispatchQueueClosesTheSubscribersThatMissTheEventSoTheyReconnectAndResync() throws Exception {
+        RealtimeProperties properties = new RealtimeProperties();
+        RealtimeConnectionRegistry registry = new RealtimeConnectionRegistry(properties, Clock.systemUTC());
+        SimpleMeterRegistry meterRegistry = new SimpleMeterRegistry();
+        RealtimeMetrics metrics = new RealtimeMetrics(meterRegistry);
+        RealtimeConnectionCleanup cleanup = new RealtimeConnectionCleanup(registry, new RealtimeMessageRateLimiter(properties, Clock.systemUTC()), new PluginInboundBudget(Clock.systemUTC()), metrics, event -> { });
+        InProcessRealtimeEventDispatcher dispatcher = new InProcessRealtimeEventDispatcher(
+            registry,
+            new RealtimeCodec(properties, Clock.systemUTC()),
+            metrics,
+            new RealtimeSessionOperations(registry, cleanup, metrics, new RealtimeOutboundExecutor(Runnable::run)),
+            new RealtimeTopicPayloadValidator(),
+            fullExecutor()
+        );
+        WebSocketSession subscriber = openSession("subscriber");
+        RealtimeConnectionState subscriberState = registry.register(subscriber);
+        subscriberState.authenticate(RealtimePrincipal.panel(server("server-a"), "staff@example.com", "session-id"));
+        registry.onAuthenticated(subscriber);
+        subscriberState.subscribe(Topic.TOPIC_PANEL_TICKETS);
+        WebSocketSession otherTopic = openSession("other-topic");
+        RealtimeConnectionState otherTopicState = registry.register(otherTopic);
+        otherTopicState.authenticate(RealtimePrincipal.panel(server("server-a"), "staff@example.com", "session-id"));
+        registry.onAuthenticated(otherTopic);
+
+        dispatcher.publish(new RealtimeOutboundEvent("server-a", Topic.TOPIC_PANEL_TICKETS, ticketInvalidated()));
+
+        verify(subscriber).close(RealtimeSessionOperations.OVERLOADED);
+        verify(otherTopic, never()).close(any(CloseStatus.class));
+        verify(subscriber, never()).sendMessage(any(BinaryMessage.class));
+        assertTrue(subscriberState.isClosing());
+        assertEquals(1.0, realtimeEventCount(meterRegistry, "dispatch_overflow"));
+    }
+
+    private static RealtimeEnvelope ticketInvalidated() {
+        return RealtimeEnvelope.newBuilder()
+            .setPanelInvalidated(PanelInvalidatedEvent.newBuilder()
+                .setResource(PanelResource.PANEL_RESOURCE_TICKETS)
+                .setResourceId("ticket-1"))
+            .build();
+    }
+
     private RealtimeDispatchExecutor inlineExecutor() {
         return new RealtimeDispatchExecutor(new RealtimeProperties(), new SimpleMeterRegistry()) {
             @Override
-            public void execute(String serverId, Runnable task) {
+            public boolean tryExecute(String serverId, Runnable task) {
                 task.run();
+                return true;
+            }
+        };
+    }
+
+    private RealtimeDispatchExecutor fullExecutor() {
+        return new RealtimeDispatchExecutor(new RealtimeProperties(), new SimpleMeterRegistry()) {
+            @Override
+            public boolean tryExecute(String serverId, Runnable task) {
+                return false;
             }
         };
     }

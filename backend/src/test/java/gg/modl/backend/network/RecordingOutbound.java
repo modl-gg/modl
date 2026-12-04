@@ -10,6 +10,7 @@ import org.springframework.web.socket.CloseStatus;
 final class RecordingOutbound extends NetworkOutbound {
     final List<Sent> sent = new ArrayList<>();
     final List<String> closed = new ArrayList<>();
+    final List<Ended> closedWith = new ArrayList<>();
     final List<Ended> ended = new ArrayList<>();
 
     RecordingOutbound() {
@@ -42,6 +43,7 @@ final class RecordingOutbound extends NetworkOutbound {
     @Override
     void close(NetworkSession target, ErrorCode code, String message, CloseStatus status, String reason) {
         closed.add(target.connectionId());
+        closedWith.add(new Ended(target.connectionId(), status.getCode()));
     }
 
     @Override

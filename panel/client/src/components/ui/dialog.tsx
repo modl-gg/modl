@@ -3,6 +3,7 @@ import * as DialogPrimitive from "@radix-ui/react-dialog"
 import { X } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
+import { useDialogFocusReturn } from "@/hooks/use-focus-return"
 import { cn } from "@/lib/utils"
 
 const Dialog = DialogPrimitive.Root
@@ -27,9 +28,12 @@ function DialogContent({
   className,
   children,
   overlayClassName,
+  onOpenAutoFocus,
+  onCloseAutoFocus,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & { overlayClassName?: string }) {
   const { t } = useTranslation()
+  const focusReturn = useDialogFocusReturn(onOpenAutoFocus, onCloseAutoFocus)
   return (
     <DialogPortal>
       <DialogOverlay className={overlayClassName} />
@@ -39,6 +43,7 @@ function DialogContent({
           className
         )}
         {...props}
+        {...focusReturn}
       >
         {children}
         <DialogPrimitive.Close className="absolute right-4 top-4 rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-hidden focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none">

@@ -46,6 +46,6 @@ public class ImportedStaffAccounts {
         String base = staff.getUsername() == null || staff.getUsername().isBlank()
             ? StaffUsernames.fromEmail(staff.getEmail())
             : staff.getUsername();
-        return StaffUsernames.insertWithFreeUsername(staffRepository, staff, base);
+        return StaffUsernames.insertWithFreeUsername(staffRepository, staff, base, UsernameHolder.STAFF);
     }
 }

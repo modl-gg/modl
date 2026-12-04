@@ -24,6 +24,20 @@ class MinecraftTicketServiceTimestampTest {
     }
 
     @Test
+    void keepsAMessageSecondsAfterTheReportOnTheSameDay() {
+        Instant result = MinecraftTicketService.reconstructTimestamp("5:22:43", REPORT_TIME);
+
+        assertEquals(Instant.parse("2026-07-08T05:22:43Z"), result);
+    }
+
+    @Test
+    void movesAMessageJustPastMidnightToTheNextDay() {
+        Instant result = MinecraftTicketService.reconstructTimestamp("0:00:01", Instant.parse("2026-07-08T23:59:59Z"));
+
+        assertEquals(Instant.parse("2026-07-09T00:00:01Z"), result);
+    }
+
+    @Test
     void fallsBackToReportTimeWhenUnparseable() {
         Instant result = MinecraftTicketService.reconstructTimestamp("not-a-time", REPORT_TIME);
 

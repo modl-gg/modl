@@ -1,7 +1,7 @@
 import { spawn } from "node:child_process";
 import { z } from "zod";
 import { BotDaemonClient } from "../lib/bots/daemon-client";
-import { flagNumber, flagSet, flagText, parseArgs, printOut } from "../lib/cli-args";
+import { flagPositiveInteger, flagSet, flagText, parseArgs, printOut } from "../lib/cli-args";
 import { createLogger } from "../lib/log";
 import { errorDetail } from "../lib/util";
 import { BOT_BEHAVIORS, devBotStatusSchema, isBotBehavior, type DevBotStatus } from "./bots";
@@ -157,7 +157,7 @@ async function main(argv: readonly string[]): Promise<number> {
       show(await DevNetwork.existing(logger).restart(rest[0] === undefined ? null : requireServer(rest[0])));
       return 0;
     case "logs":
-      return logs(rest[0], flagSet(flags, "follow"), flagNumber(flags, "tail") ?? DEFAULT_LOG_TAIL);
+      return logs(rest[0], flagSet(flags, "follow"), flagPositiveInteger(flags, "tail") ?? DEFAULT_LOG_TAIL);
     case "cmd": {
       const [server, ...words] = rest;
       if (words.length === 0) throw new Error("usage: cmd <server> <command...>");

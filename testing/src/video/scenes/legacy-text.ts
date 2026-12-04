@@ -79,7 +79,3 @@ export function legacyTextHtml(text: string): string {
   parts.push(styled(buffer, format));
   return parts.join("");
 }
-
-export function legacyPlainText(text: string): string {
-  return text.replace(/[&§][0-9a-fk-or]/gi, "");
-}

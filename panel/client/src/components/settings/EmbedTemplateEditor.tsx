@@ -37,39 +37,51 @@ const TEMPLATE_VARIABLES: Record<EmbedTemplateType, readonly string[]> = {
   auditLogs: ['user', 'action', 'target', 'details', 'auditUrl', 'panelUrl'],
 };
 
-const TEMPLATE_EXAMPLES: Record<EmbedTemplateType, Readonly<Record<string, string>>> = {
-  newTickets: {
-    id: 'SUPPORT-123456',
-    type: 'support',
-    title: 'Login Issues',
-    priority: 'High',
-    category: 'Technical',
-    submittedBy: 'PlayerName',
-    ticketUrl: 'https://panel.example.com/panel/tickets/SUPPORT-123456',
-    panelUrl: 'https://panel.example.com'
-  },
-  newPunishments: {
-    id: 'PUN-789012',
-    playerName: 'Griefer123',
-    type: 'Temporary Ban',
-    severity: 'High',
-    reason: 'Griefing other players',
-    duration: '7 days',
-    issuer: 'ModeratorName',
-    ticketId: 'REPORT-456789',
-    playerUuid: '069a79f4-44e9-4726-a5be-fca90e38aaf5',
-    playerUrl: 'https://panel.example.com/panel/player/069a79f4-44e9-4726-a5be-fca90e38aaf5',
-    panelUrl: 'https://panel.example.com'
-  },
-  auditLogs: {
-    user: 'AdminName',
-    action: 'Player Ban',
-    target: 'PlayerName',
-    details: 'Banned for 7 days',
-    auditUrl: 'https://panel.example.com/panel/audit',
-    panelUrl: 'https://panel.example.com'
-  },
-};
+const SAMPLE_PANEL_URL = 'https://panel.example.com';
+const SAMPLE_PLAYER_NAME = 'Griefer123';
+const SAMPLE_PLAYER_UUID = '069a79f4-44e9-4726-a5be-fca90e38aaf5';
+
+function useTemplateExamples(templateType: EmbedTemplateType): Readonly<Record<string, string>> {
+  const { t } = useTranslation();
+  const ticketType = t('settings.webhook.sample.ticketType');
+  const punishmentType = t('settings.webhook.sample.punishmentType');
+  switch (templateType) {
+    case 'newTickets':
+      return {
+        id: 'SUPPORT-123456',
+        type: ticketType,
+        title: t('settings.webhook.sample.ticketTitle'),
+        priority: 'HIGH',
+        category: ticketType,
+        submittedBy: 'PlayerName',
+        ticketUrl: `${SAMPLE_PANEL_URL}/panel/tickets/SUPPORT-123456`,
+        panelUrl: SAMPLE_PANEL_URL,
+      };
+    case 'newPunishments':
+      return {
+        id: 'PUN-789012',
+        playerName: SAMPLE_PLAYER_NAME,
+        type: punishmentType,
+        severity: 'regular',
+        reason: t('settings.webhook.sample.punishmentReason'),
+        duration: '7d',
+        issuer: 'ModeratorName',
+        ticketId: 'REPORT-456789',
+        playerUuid: SAMPLE_PLAYER_UUID,
+        playerUrl: `${SAMPLE_PANEL_URL}/panel/player/${SAMPLE_PLAYER_UUID}`,
+        panelUrl: SAMPLE_PANEL_URL,
+      };
+    case 'auditLogs':
+      return {
+        user: 'AdminName',
+        action: t('settings.webhook.sample.auditAction', { type: punishmentType, player: SAMPLE_PLAYER_NAME }),
+        target: SAMPLE_PLAYER_NAME,
+        details: punishmentType,
+        auditUrl: `${SAMPLE_PANEL_URL}/panel/audit`,
+        panelUrl: SAMPLE_PANEL_URL,
+      };
+  }
+}
 
 const PRESET_COLORS = [
   '#3498db',
@@ -140,7 +152,7 @@ interface VariableHelperProps {
 
 const VariableHelper = ({ templateType, disabled, onInsert }: VariableHelperProps) => {
   const { t } = useTranslation();
-  const examples = TEMPLATE_EXAMPLES[templateType];
+  const examples = useTemplateExamples(templateType);
 
   return (
     <Popover>
@@ -157,13 +169,13 @@ const VariableHelper = ({ templateType, disabled, onInsert }: VariableHelperProp
                 key={variable}
                 variant="ghost"
                 size="sm"
-                className="justify-start h-auto p-2"
+                className="justify-start h-auto p-2 whitespace-normal text-left"
                 onClick={() => onInsert(`{{${variable}}}`)}
                 disabled={disabled}
               >
-                <div className="flex flex-col items-start gap-0.5">
+                <div className="flex min-w-0 flex-col items-start gap-0.5">
                   <code className="text-xs font-mono">{`{{${variable}}}`}</code>
-                  <span className="text-xs text-muted-foreground">
+                  <span className="text-xs text-muted-foreground break-all">
                     {t('settings.webhook.example', { value: examples[variable] })}
                   </span>
                 </div>
@@ -177,13 +189,14 @@ const VariableHelper = ({ templateType, disabled, onInsert }: VariableHelperProp
 };
 
 interface ColorPickerProps {
+  id: string;
   value: string;
   disabled: boolean;
   onChange: (color: string) => void;
   colorLabel: (color: string) => string;
 }
 
-const ColorPicker = ({ value, disabled, onChange, colorLabel }: ColorPickerProps) => (
+const ColorPicker = ({ id, value, disabled, onChange, colorLabel }: ColorPickerProps) => (
   <div className="flex items-center gap-2">
     <input
       type="color"
@@ -194,6 +207,7 @@ const ColorPicker = ({ value, disabled, onChange, colorLabel }: ColorPickerProps
       aria-label={colorLabel(value)}
     />
     <Input
+      id={id}
       value={value}
       onChange={(e) => onChange(e.target.value)}
       placeholder={DEFAULT_EMBED_COLOR}
@@ -239,7 +253,7 @@ interface EmbedPreviewProps {
 }
 
 const EmbedPreview = ({ template, templateType }: EmbedPreviewProps) => {
-  const examples = TEMPLATE_EXAMPLES[templateType];
+  const examples = useTemplateExamples(templateType);
   const rows = groupPreviewRows(template.fields);
 
   return (
@@ -356,8 +370,9 @@ const EmbedTemplateEditor: React.FC<EmbedTemplateEditorProps> = ({
         </div>
 
         <div className="space-y-2">
-          <Label>{t('settings.webhook.embedColor')}</Label>
+          <Label htmlFor={`color-${templateType}`}>{t('settings.webhook.embedColor')}</Label>
           <ColorPicker
+            id={`color-${templateType}`}
             value={template.color}
             disabled={disabled}
             onChange={(color) => updateTemplate({ color })}

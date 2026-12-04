@@ -6,12 +6,12 @@ import { Button } from '@/components/ui/button';
 import { ClickablePlayer } from '@/components/ui/clickable-player';
 import { LabelChip, LabelPicker } from '@/components/ui/label-chip';
 import { keyByContent } from '@/components/ui/stable-keys';
-import { getAvatarUrl } from '@/lib/api';
+import { getAvatarUrl } from '@/lib/avatars';
 import { useAuth } from '@/hooks/use-auth';
 import { usePermissions } from '@/hooks/use-permissions';
 import { useToast } from '@/hooks/use-toast';
 import { useEmailDelivery } from '@/hooks/use-public-settings';
-import { useLabels } from '@/hooks/data/settings';
+import { useTicketLabels } from '@/hooks/data/settings';
 import { useAddTicketTag, useRemoveTicketTag, useUpdateTicket, type PanelTicket } from '@/hooks/data/tickets';
 import { formatDate } from '@/utils/date-utils';
 import { ClaimTicketNotice } from './ClaimTicketNotice';
@@ -26,7 +26,8 @@ function TicketLabels({ ticket }: { ticket: PanelTicket }) {
   const { t } = useTranslation();
   const { toast } = useToast();
   const { canTagTickets } = usePermissions();
-  const { data: availableLabels = [] } = useLabels();
+  const { data } = useTicketLabels();
+  const availableLabels = data?.value ?? [];
   const addTag = useAddTicketTag();
   const removeTag = useRemoveTicketTag();
   const unusedLabels = availableLabels.filter((label) => !ticket.tags.includes(label.name));
@@ -143,7 +144,7 @@ function TicketVisibilityToggle({ ticket }: { ticket: PanelTicket }) {
 }
 
 function PlayerAvatar({ uuid }: { uuid: string }) {
-  return <img src={getAvatarUrl(uuid, 16, true)} alt="" className="h-4 w-4 rounded-sm" />;
+  return <img src={getAvatarUrl(uuid, 16)} alt="" className="h-4 w-4 rounded-sm" />;
 }
 
 export function TicketSummaryCard({ ticket, category }: TicketSummaryCardProps) {

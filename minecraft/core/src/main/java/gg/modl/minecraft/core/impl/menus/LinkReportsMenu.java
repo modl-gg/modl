@@ -4,6 +4,7 @@ import gg.modl.minecraft.core.PluginServices;
 import dev.simplix.cirrus.actionhandler.ActionHandlers;
 import dev.simplix.cirrus.item.CirrusItem;
 import dev.simplix.cirrus.item.CirrusItemType;
+import dev.simplix.cirrus.menu.DisplayedMenu;
 import dev.simplix.cirrus.model.CallResult;
 import dev.simplix.cirrus.model.Click;
 import dev.simplix.cirrus.player.CirrusPlayerWrapper;
@@ -16,6 +17,8 @@ import gg.modl.minecraft.core.impl.menus.util.MenuItems;
 import gg.modl.minecraft.core.impl.menus.util.MenuSlots;
 import gg.modl.minecraft.core.impl.menus.util.ReportRenderUtil;
 import gg.modl.minecraft.core.impl.menus.util.ReportRenderUtil.LinkableReport;
+import gg.modl.minecraft.core.impl.menus.util.StaffViewer;
+import gg.modl.minecraft.core.staff.action.StaffRequirements;
 import lombok.Getter;
 import org.jspecify.annotations.Nullable;
 
@@ -60,6 +63,11 @@ public class LinkReportsMenu extends ChromeListMenu<LinkableReport> {
         this.onComplete = onComplete;
         this.reports = new ArrayList<>(loadedReports);
         this.dataFuture = CompletableFuture.completedFuture(null);
+    }
+
+    @Override
+    public @Nullable DisplayedMenu display(CirrusPlayerWrapper player) {
+        return new StaffViewer(platform, viewerUuid).authorize(StaffRequirements.VIEW_TICKETS) ? super.display(player) : null;
     }
 
     public LinkReportsMenu withFilter(String filter) {

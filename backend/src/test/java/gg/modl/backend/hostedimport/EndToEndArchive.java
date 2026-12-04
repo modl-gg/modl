@@ -23,11 +23,11 @@ public final class EndToEndArchive {
     public static final String ROLE = "role-mods";
     public static final String EVIDENCE = "evidence/Case.png";
     public static final String EVIDENCE_CONTENT = "upper case";
+    public static final String TICKET = "BUG-100001";
 
     private static final JsonMapper JSON = JsonMapper.builder().build();
     private static final String REPLAY = "replays/replay-1.modlreplay";
     private static final String BANNED_PUNISHMENT = "punishment-1";
-    private static final String TICKET = "BUG-100001";
 
     private final Instant recent;
     private final Instant old;

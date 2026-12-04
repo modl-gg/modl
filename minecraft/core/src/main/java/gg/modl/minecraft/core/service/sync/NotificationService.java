@@ -3,6 +3,7 @@ package gg.modl.minecraft.core.service.sync;
 import gg.modl.minecraft.core.connection.HttpUrl;
 import gg.modl.minecraft.core.connection.PanelUrl;
 import gg.modl.minecraft.api.AbstractPlayer;
+import gg.modl.minecraft.api.PlayerNames;
 import gg.modl.minecraft.api.http.PanelUnavailableException;
 import gg.modl.minecraft.api.http.request.NotificationAcknowledgeRequest;
 import gg.modl.minecraft.api.http.response.SyncResponse;
@@ -32,6 +33,7 @@ import static gg.modl.minecraft.core.util.Java8Collections.listOf;
 import static gg.modl.minecraft.core.util.Java8Collections.mapOf;
 
 class NotificationService {
+    static final String WARNING_TYPE = "PLAYER_WARNING";
     private static final String GAMEPLAY_REPORT_TYPE = "player";
     private static final int MAX_HOVER_TEXT_LENGTH = 200;
     private static final long NOTIFICATION_INITIAL_DELAY_MS = 2000, NOTIFICATION_INTER_DELAY_MS = 1500;
@@ -96,28 +98,20 @@ class NotificationService {
         String reportedPlayer = extractString(data, "reportedPlayer");
 
         String hoverText = buildTicketHoverText(subject, firstReply);
-        boolean isGameplayReport = GAMEPLAY_REPORT_TYPE.equals(ticketType) && !reportedPlayer.isEmpty();
-
-        String clickAction;
-        String clickValue;
-        if (isGameplayReport) {
-            clickAction = "run_command";
-            clickValue = "/target " + reportedPlayer;
+        boolean targetable = GAMEPLAY_REPORT_TYPE.equals(ticketType) && PlayerNames.isValid(reportedPlayer);
+        if (targetable) {
             hoverText += (hoverText.isEmpty() ? "" : "\n\n")
                     + localeManager.getMessageWithRawValues("staff_notifications.click_to_target", mapOf("player", reportedPlayer));
-        } else {
-            clickAction = "open_url";
-            clickValue = ticketUrl;
         }
 
         ClickableJsonMessage link = ClickableJsonMessage.text("[" + notification.getMessage() + "]")
                 .color("gray")
                 .italic(true)
                 .hoverText(hoverText);
-        if ("run_command".equals(clickAction)) {
-            link.runCommand(clickValue);
+        if (targetable) {
+            link.runCommand("/target " + reportedPlayer);
         } else {
-            link.openUrl(clickValue);
+            link.openUrl(ticketUrl);
         }
 
         String json = ClickableJsonMessage.empty()
@@ -133,7 +127,7 @@ class NotificationService {
 
             String targetPlayerUuid = notification.getTargetPlayerUuid();
             if (targetPlayerUuid == null || targetPlayerUuid.isEmpty()) {
-                handleNotificationForAllOnlinePlayers(notification);
+                if (debugMode) logger.info("Dropped player notification " + notification.getId() + " with empty target");
                 return;
             }
 
@@ -160,39 +154,26 @@ class NotificationService {
             return false;
         }
 
-        Map<String, Object> data = notification.getData();
-        String ticketUrl = data == null ? null : playerTicketUrl(data);
-        if (data != null && ticketUrl != null) {
-            sendClickableTicketNotification(playerUuid, notification, data, ticketUrl);
-        } else {
-            String message = localeManager.getMessage(
-                "notification.ticket_reply", mapOf("message", notification.getMessage()));
-
-            platform.runOnMainThread(() -> platform.sendMessage(playerUuid, message));
-        }
-
+        deliver(playerUuid, notification.getType(), notification.getMessage(), notification.getData());
         if (debugMode) logger.info("Delivered notification " + notification.getId() + " to " + player.getName());
         return true;
     }
 
-    private void sendClickableTicketNotification(UUID playerUuid, SyncResponse.PlayerNotification notification,
-                                                 Map<String, Object> data, String ticketUrl) {
-        String ticketId = extractString(data, "ticketId");
-        String json = buildClickableTicketJson(notification.getMessage(), ticketUrl, ticketId);
-        if (debugMode) logger.info("Sending clickable notification JSON: " + json);
-        platform.runOnMainThread(() -> platform.sendJsonMessage(playerUuid, json));
-    }
-
-    private void handleNotificationForAllOnlinePlayers(SyncResponse.PlayerNotification notification) {
-        for (AbstractPlayer player : platform.getOnlinePlayers()) {
-            try {
-                UUID playerUuid = player.getUuid();
-                CachedProfile profile = cache.getPlayerProfile(playerUuid);
-                if (profile != null) profile.addNotification(notification);
-                deliverNotificationToPlayerAndCheck(playerUuid, notification);
-            } catch (Exception e) {
-                logger.warning("Error handling notification for player " + player.getName() + ": " + e.getMessage());
-            }
+    private void deliver(UUID playerUuid, @Nullable String type, String message, @Nullable Map<String, Object> data) {
+        if (WARNING_TYPE.equals(type) && data != null) {
+            String text = localeManager.getMessageWithPlayerText("warn.player_message",
+                    mapOf("issuer", extractString(data, "issuer")), mapOf("reason", extractString(data, "reason")));
+            platform.runOnMainThread(() -> platform.sendMessage(playerUuid, text));
+            return;
+        }
+        String ticketUrl = data == null ? null : playerTicketUrl(data);
+        if (data != null && ticketUrl != null) {
+            String json = buildClickableTicketJson(message, ticketUrl, extractString(data, "ticketId"));
+            if (debugMode) logger.info("Sending clickable notification JSON: " + json);
+            platform.runOnMainThread(() -> platform.sendJsonMessage(playerUuid, json));
+        } else {
+            String text = localeManager.getMessage("notification.ticket_reply", mapOf("message", message));
+            platform.runOnMainThread(() -> platform.sendMessage(playerUuid, text));
         }
     }
 
@@ -213,22 +194,6 @@ class NotificationService {
             deliverNotificationsWithDelay(playerUuid, toProcess, deliveredIds, expiredIds);
         } catch (Exception e) {
             logger.severe("Error delivering pending notifications: " + e.getMessage());
-        }
-    }
-
-    private void deliverPendingNotificationToPlayer(UUID playerUuid, CachedProfile.PendingNotification pending) {
-        AbstractPlayer player = platform.getPlayer(playerUuid);
-        if (player == null || !player.isOnline()) return;
-
-        Map<String, Object> data = pending.getData();
-        String playerTicketUrl = data == null ? null : playerTicketUrl(data);
-        if (playerTicketUrl != null) {
-            String ticketId = extractString(data, "ticketId");
-            String json = buildClickableTicketJson(pending.getMessage(), playerTicketUrl, ticketId);
-            platform.runOnMainThread(() -> platform.sendJsonMessage(playerUuid, json));
-        } else {
-            String message = pending.getMessage();
-            platform.runOnMainThread(() -> platform.sendMessage(playerUuid, message));
         }
     }
 
@@ -261,7 +226,7 @@ class NotificationService {
                     finalizePendingNotificationDelivery(playerUuid, deliveredIds, expiredIds);
                     return;
                 }
-                deliverPendingNotificationToPlayer(playerUuid, pending);
+                deliver(playerUuid, pending.getType(), pending.getMessage(), pending.getData());
                 deliveredIds.add(pending.getId());
                 if (debugMode) logger.info("Delivered pending notification " + pending.getId() + " to " + playerUuid);
             }

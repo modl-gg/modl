@@ -4,19 +4,15 @@ import com.github.retrooper.packetevents.PacketEvents;
 import com.github.retrooper.packetevents.event.PacketListenerAbstract;
 import com.github.retrooper.packetevents.event.PacketListenerPriority;
 import com.github.retrooper.packetevents.event.PacketReceiveEvent;
-import com.github.retrooper.packetevents.protocol.item.ItemStack;
 import com.github.retrooper.packetevents.protocol.packettype.PacketType;
-import com.github.retrooper.packetevents.protocol.player.ClientVersion;
 import com.github.retrooper.packetevents.protocol.player.User;
 import com.github.retrooper.packetevents.wrapper.PacketWrapper;
 import com.github.retrooper.packetevents.wrapper.play.client.WrapperPlayClientClickWindow;
 import com.github.retrooper.packetevents.wrapper.play.client.WrapperPlayClientCloseWindow;
-import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerSetSlot;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerWindowConfirmation;
 import dev.simplix.cirrus.common.service.AbstractPacketMenuBuildService;
 import dev.simplix.cirrus.inventory.InventoryTracker;
 import dev.simplix.cirrus.inventory.InventoryTracker.TrackedInventory;
-import dev.simplix.cirrus.item.CirrusBaseItemStack;
 import dev.simplix.cirrus.model.CirrusClickType;
 import java.util.Optional;
 import java.util.UUID;
@@ -51,12 +47,22 @@ public abstract class AbstractInventoryPacketListener extends PacketListenerAbst
 
     private void handleClickWindow(PacketReceiveEvent event) {
         WrapperPlayClientClickWindow wrapper = new WrapperPlayClientClickWindow(event);
+        handleClickWindow(event, wrapper.getWindowId(), wrapper.getSlot(), wrapper.getButton(),
+            wrapper.getWindowClickType(), wrapper.getActionNumber());
+    }
+
+    void handleClickWindow(
+        PacketReceiveEvent event,
+        int windowId,
+        int slot,
+        int button,
+        WrapperPlayClientClickWindow.WindowClickType clickType,
+        Optional<Integer> actionNumber) {
         UUID playerUuid = resolvePlayerUuid(event);
         if (playerUuid == null) {
             log.warn("Ignoring {} because no player context could be resolved", event.getPacketType());
             return;
         }
-        int windowId = wrapper.getWindowId();
 
         Optional<TrackedInventory> trackedOpt = inventoryTracker.get(playerUuid, windowId);
         if (!trackedOpt.isPresent()) {
@@ -64,7 +70,6 @@ public abstract class AbstractInventoryPacketListener extends PacketListenerAbst
         }
 
         TrackedInventory tracked = trackedOpt.get();
-        int slot = wrapper.getSlot();
         event.setCancelled(true);
         Object playerHandle = resolvePlayerHandle(event, tracked);
         if (playerHandle == null) {
@@ -72,28 +77,11 @@ public abstract class AbstractInventoryPacketListener extends PacketListenerAbst
             return;
         }
 
-        int protocolVersion = resolveProtocolVersion(event, tracked);
-        int stateId = tracked.stateId().incrementAndGet();
-
-        // Immediately clear the cursor so the item never visually attaches to it
-        sendPacket(playerHandle, new WrapperPlayServerSetSlot(-1, stateId, -1, ItemStack.EMPTY));
-
-        // Immediately restore the clicked slot so the item doesn't visually disappear
-        CirrusBaseItemStack[] items = tracked.items();
-        if (slot >= 0 && slot < items.length) {
-            CirrusBaseItemStack cirrusItem = items[slot];
-            ItemStack packetItem = cirrusItem != null
-                ? PacketItemStackConverter.toPacketEventsItemStack(cirrusItem, protocolVersion)
-                : ItemStack.EMPTY;
-            sendPacket(playerHandle, new WrapperPlayServerSetSlot(windowId, stateId, slot, packetItem));
-        }
-        Optional<Integer> actionNumber = wrapper.getActionNumber();
+        menuBuildService.restoreClickedSlot(tracked, playerHandle, slot);
         if (actionNumber.isPresent()) {
             sendPacket(playerHandle, new WrapperPlayServerWindowConfirmation(windowId, actionNumber.get().shortValue(), false));
         }
-
-        int button = wrapper.getButton();
-        WrapperPlayClientClickWindow.WindowClickType clickType = wrapper.getWindowClickType();
+        menuBuildService.resyncPlayerInventory(playerUuid, playerHandle);
 
         CirrusClickType cirrusClickType = ClickTypeMapper.mapClickType(clickType, button, slot);
 
@@ -101,13 +89,15 @@ public abstract class AbstractInventoryPacketListener extends PacketListenerAbst
     }
 
     private void handleCloseWindow(PacketReceiveEvent event) {
-        WrapperPlayClientCloseWindow wrapper = new WrapperPlayClientCloseWindow(event);
+        handleCloseWindow(event, new WrapperPlayClientCloseWindow(event).getWindowId());
+    }
+
+    void handleCloseWindow(PacketReceiveEvent event, int windowId) {
         UUID playerUuid = resolvePlayerUuid(event);
         if (playerUuid == null) {
             log.warn("Ignoring {} because no player context could be resolved", event.getPacketType());
             return;
         }
-        int windowId = wrapper.getWindowId();
 
         Optional<TrackedInventory> trackedOpt = inventoryTracker.get(playerUuid, windowId);
         if (trackedOpt.isPresent()) {
@@ -147,18 +137,6 @@ public abstract class AbstractInventoryPacketListener extends PacketListenerAbst
             return null;
         }
         return normalizePlayerHandle(tracked.displayedMenu().player().handle());
-    }
-
-    private int resolveProtocolVersion(PacketReceiveEvent event, TrackedInventory tracked) {
-        User user = event.getUser();
-        if (user != null && user.getClientVersion() != null) {
-            return user.getClientVersion().getProtocolVersion();
-        }
-
-        if (tracked.displayedMenu() != null && tracked.displayedMenu().player() != null) {
-            return tracked.displayedMenu().player().protocolVersion();
-        }
-        return ClientVersion.getLatest().getProtocolVersion();
     }
 
     private void sendPacket(Object playerHandle, PacketWrapper<?> packet) {

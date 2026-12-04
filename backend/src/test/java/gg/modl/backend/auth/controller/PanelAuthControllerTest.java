@@ -3,6 +3,7 @@ package gg.modl.backend.auth.controller;
 import gg.modl.backend.support.TestServers;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -14,13 +15,13 @@ import static org.mockito.Mockito.when;
 
 import gg.modl.backend.auth.AccountOffboarding;
 import gg.modl.backend.auth.AuthConfiguration;
+import gg.modl.backend.auth.AuthFailures;
 import gg.modl.backend.auth.AuthService;
 import gg.modl.backend.auth.EmailChangeService;
-import gg.modl.backend.auth.ImmediateUnitOfWork;
+import gg.modl.backend.support.ImmediateUnitOfWork;
 import gg.modl.backend.auth.LoginCodeRequests;
 import gg.modl.backend.auth.link.PanelLoginLinkService;
 import gg.modl.backend.auth.repository.PanelSession;
-import gg.modl.backend.auth.repository.StaffTotpRepository;
 import gg.modl.backend.auth.session.AuthMethod;
 import gg.modl.backend.auth.session.AuthSessionData;
 import gg.modl.backend.auth.session.IssuedSession;
@@ -36,9 +37,12 @@ import gg.modl.backend.auth.signin.SignInClientResolver;
 import gg.modl.backend.auth.signin.SignInCompletion;
 import gg.modl.backend.auth.signin.SignInOutcome;
 import gg.modl.backend.email.EmailService;
+import gg.modl.backend.infrastructure.exception.ResourceNotFoundException;
+import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.infrastructure.rest.RequestAttribute;
 import gg.modl.backend.infrastructure.util.CookieUtil;
 import gg.modl.backend.infrastructure.web.ClientIpResolver;
+import gg.modl.backend.infrastructure.web.ClientNetworkResolver;
 import gg.modl.backend.instance.InstanceProperties;
 import gg.modl.backend.instance.InstanceService;
 import gg.modl.backend.role.service.PermissionService;
@@ -51,6 +55,7 @@ import gg.modl.proto.modl.v1.PanelAuthResponse;
 import gg.modl.proto.modl.v1.PanelSendEmailCodeRequest;
 import gg.modl.proto.modl.v1.PanelSessionsResponse;
 import gg.modl.proto.modl.v1.PanelUpdateEmailWithCodeRequest;
+import gg.modl.proto.modl.v1.PanelUpdateProfileRequest;
 import gg.modl.proto.modl.v1.PanelVerifyEmailCodeRequest;
 import jakarta.servlet.http.Cookie;
 import java.time.Instant;
@@ -58,7 +63,6 @@ import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.http.ResponseEntity;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 
@@ -66,6 +70,7 @@ class PanelAuthControllerTest {
     private static final InstanceProperties NO_PROXY = new InstanceProperties(null, null, null, null, null, null);
 
     private final LoginCodeRequests loginCodeRequests = mock(LoginCodeRequests.class);
+    private final AccountOffboarding accountOffboarding = mock(AccountOffboarding.class);
     private final SignInCompletion signInCompletion = mock(SignInCompletion.class);
     private final SignInSettingsService signInSettings = mock(SignInSettingsService.class);
 
@@ -90,7 +95,7 @@ class PanelAuthControllerTest {
 
         verify(sessionService).invalidateSession(server, "session-1");
         verify(sessionService, never()).invalidateSession(server, "someone-elses-session");
-        verify(sessionService, never()).invalidateAllSessionsForEmail(any(Server.class), eq("staff@example.com"));
+        verify(accountOffboarding, never()).revokeSignIns(any(Server.class), eq("staff@example.com"));
         assertEquals(0, response.getCookie("MODL_SESSION").getMaxAge());
     }
 
@@ -127,9 +132,8 @@ class PanelAuthControllerTest {
             mock(InstanceService.class),
             new InstanceProperties(null, null, null, null, null, null),
             accountOffboarding,
-            sessionService,
+            signInCompletion,
             mock(EmailService.class),
-            mock(StaffTotpRepository.class),
             mock(Reauthentication.class),
             new ImmediateUnitOfWork()
         );
@@ -146,9 +150,10 @@ class PanelAuthControllerTest {
 
         when(permissionService.isSuperAdmin(server, "old@example.com")).thenReturn(false);
         when(staffProfileService.isStaffEmailInUse(server, "new@example.com", "old@example.com")).thenReturn(false);
+        when(authService.matchesCode("new@example.com", "123456")).thenReturn(true);
         when(authService.verifyCode(server, "new@example.com", "123456")).thenReturn(true);
         when(staffProfileService.applyStaffEmailChange(server, "old@example.com", "new@example.com")).thenReturn(Optional.of(staff));
-        when(sessionService.createSession(server, "new@example.com", AuthMethod.EMAIL_CODE, false, "127.0.0.1", null))
+        when(signInCompletion.continueAfterIdentityMove(eq(server), eq(currentSession), eq("new@example.com"), any(SignInClient.class)))
             .thenReturn(new IssuedSession(newSession, "new-session-key"));
 
         PanelAuthResponse body = controller.updateEmail(request, response, PanelUpdateEmailWithCodeRequest.newBuilder()
@@ -157,7 +162,7 @@ class PanelAuthControllerTest {
             .build()).getBody();
 
         verify(accountOffboarding).transferIdentity(server, "old@example.com", "new@example.com");
-        verify(sessionService).createSession(server, "new@example.com", AuthMethod.EMAIL_CODE, false, "127.0.0.1", null);
+        verify(signInCompletion).continueAfterIdentityMove(eq(server), eq(currentSession), eq("new@example.com"), any(SignInClient.class));
         assertEquals("new-session-key", body.getSessionKey());
         assertEquals("new-session", response.getCookie("MODL_SESSION").getValue());
     }
@@ -175,9 +180,24 @@ class PanelAuthControllerTest {
         request.setAttribute(RequestAttribute.SESSION, currentSession);
         MockHttpServletResponse response = new MockHttpServletResponse();
 
-        assertEquals(404, controller.revokeSession(request, response, "pub-unknown").getStatusCode().value());
+        ResourceNotFoundException missing = assertThrows(ResourceNotFoundException.class,
+            () -> controller.revokeSession(request, response, "pub-unknown"));
+        assertEquals("NOT_FOUND", missing.getMachineCode());
         verify(sessionService).revokeOwnSession(server, "staff@example.com", "pub-unknown");
         assertEquals(0, response.getCookies().length);
+    }
+
+    @Test
+    void updatingTheProfileOfAnAccountWithoutAStaffRecordAnswersNotFoundWithACode() {
+        PanelAuthController controller = createController(new AuthConfiguration(), mock(SessionService.class));
+        MockHttpServletRequest request = new MockHttpServletRequest("PATCH", "/v1/panel/auth/profile");
+        request.setAttribute(RequestAttribute.SERVER, server());
+        request.setAttribute(RequestAttribute.SESSION, new AuthSessionData("session-1", "staff@example.com", Instant.now(),
+            Instant.now(), null, null, null, AuthMethod.EMAIL_CODE, false));
+
+        ResourceNotFoundException missing = assertThrows(ResourceNotFoundException.class,
+            () -> controller.updateProfile(request, PanelUpdateProfileRequest.getDefaultInstance()));
+        assertEquals("NOT_FOUND", missing.getMachineCode());
     }
 
     @Test
@@ -262,7 +282,7 @@ class PanelAuthControllerTest {
         MockHttpServletResponse response = new MockHttpServletResponse();
 
         assertEquals(200, controller.revokeAllSessions(request, response).getStatusCode().value());
-        verify(sessionService).invalidateAllSessionsForEmail(server, "staff@example.com");
+        verify(accountOffboarding).revokeSignIns(server, "staff@example.com");
         assertTrue(response.getCookies().length > 0);
     }
 
@@ -282,7 +302,7 @@ class PanelAuthControllerTest {
         MockHttpServletResponse response = new MockHttpServletResponse();
 
         when(permissionService.isAuthorizedEmail(server, "staff@example.com")).thenReturn(true);
-        when(authService.verifyCode(server, "staff@example.com", "123456")).thenReturn(true);
+        when(authService.verifySignInCode(eq(server), eq("staff@example.com"), eq("123456"), any(SignInClient.class))).thenReturn(true);
         when(signInCompletion.complete(eq(server), any(SignInAttempt.class), any(SignInClient.class)))
             .thenReturn(new SignInOutcome.Issued(new IssuedSession(session, "issued-key")));
 
@@ -323,15 +343,17 @@ class PanelAuthControllerTest {
         request.setAttribute(RequestAttribute.SERVER, server);
         when(permissionService.isAuthorizedEmail(server, "staff@example.com")).thenReturn(true);
 
-        ResponseEntity<PanelAuthResponse> wrongCode = controller.verifyEmailCode(request, new MockHttpServletResponse(),
-            PanelVerifyEmailCodeRequest.newBuilder().setEmail("staff@example.com").setCode("000000").build());
-        ResponseEntity<PanelAuthResponse> unknownAccount = controller.verifyEmailCode(request, new MockHttpServletResponse(),
-            PanelVerifyEmailCodeRequest.newBuilder().setEmail("nobody@example.com").setCode("000000").build());
+        ValidationException wrongCode = assertThrows(ValidationException.class, () -> controller.verifyEmailCode(request,
+            new MockHttpServletResponse(), PanelVerifyEmailCodeRequest.newBuilder().setEmail("staff@example.com").setCode("000000").build()));
+        ValidationException unknownAccount = assertThrows(ValidationException.class, () -> controller.verifyEmailCode(request,
+            new MockHttpServletResponse(), PanelVerifyEmailCodeRequest.newBuilder().setEmail("nobody@example.com").setCode("000000").build()));
 
-        assertEquals(wrongCode.getStatusCode(), unknownAccount.getStatusCode());
-        assertEquals(wrongCode.getBody(), unknownAccount.getBody());
-        verify(authService).verifyCode(server, "staff@example.com", "000000");
-        verify(authService).verifyCode(server, "nobody@example.com", "000000");
+        assertEquals(AuthFailures.LOGIN_CODE_INVALID, wrongCode.getMachineCode());
+        assertEquals(wrongCode.getMachineCode(), unknownAccount.getMachineCode());
+        assertEquals(wrongCode.getStatus(), unknownAccount.getStatus());
+        assertEquals(wrongCode.userMessage(), unknownAccount.userMessage());
+        verify(authService).verifySignInCode(eq(server), eq("staff@example.com"), eq("000000"), any(SignInClient.class));
+        verify(authService).verifySignInCode(eq(server), eq("nobody@example.com"), eq("000000"), any(SignInClient.class));
     }
 
     private PanelAuthController createController(AuthConfiguration authConfiguration, SessionService sessionService) {
@@ -344,7 +366,8 @@ class PanelAuthControllerTest {
                                            AuthConfiguration authConfiguration) {
         PanelSessionIssuer issuer = new PanelSessionIssuer(new CookieUtil(authConfiguration), mock(InstanceService.class),
             mock(ApplicationEventPublisher.class));
-        SignInClientResolver clients = new SignInClientResolver(new ClientIpResolver(), NO_PROXY);
+        SignInClientResolver clients = new SignInClientResolver(new ClientIpResolver(),
+            new ClientNetworkResolver(new ClientIpResolver(), NO_PROXY));
         return new PanelAuthController(
             authService,
             sessionService,
@@ -359,7 +382,8 @@ class PanelAuthControllerTest {
             mock(SecondFactorPolicy.class),
             emailChangeService,
             mock(PanelLoginLinkService.class),
-            loginCodeRequests
+            loginCodeRequests,
+            accountOffboarding
         );
     }
 

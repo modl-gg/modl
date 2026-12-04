@@ -7,6 +7,14 @@ import {
 import { protoFetch } from '@/lib/proto-fetch';
 import { toNum } from '@/lib/proto-ui';
 import type { QueryGate } from './query-gate';
+import {
+  DASHBOARD_METRICS_PATH,
+  DASHBOARD_RECENT_PUNISHMENTS_PATH,
+  DASHBOARD_RECENT_TICKETS_PATH,
+  dashboardMetricsQueryKey,
+  recentPunishmentsQueryKey,
+  recentTicketsQueryKey,
+} from './dashboard-query-keys';
 
 export interface DashboardMetrics {
   totalTickets: number;
@@ -21,11 +29,11 @@ export interface DashboardMetrics {
 
 export function useDashboardMetrics(period = '7d') {
   return useQuery({
-    queryKey: ['/v1/panel/dashboard/metrics', period],
+    queryKey: dashboardMetricsQueryKey(period),
     queryFn: async (): Promise<DashboardMetrics> => {
       const res = await protoFetch(
         DashboardMetricsResponseSchema,
-        `/v1/panel/dashboard/metrics?period=${period}`,
+        `${DASHBOARD_METRICS_PATH}?period=${period}`,
       );
       return {
         totalTickets: toNum(res.totalTickets),
@@ -56,11 +64,11 @@ export interface RecentTicket {
 
 export function recentTicketsQuery(limit: number) {
   return queryOptions({
-    queryKey: ['/v1/panel/dashboard/recent-tickets', limit],
+    queryKey: recentTicketsQueryKey(limit),
     queryFn: async (): Promise<RecentTicket[]> => {
       const res = await protoFetch(
         DashboardRecentTicketsResponseSchema,
-        `/v1/panel/dashboard/recent-tickets?limit=${limit}`,
+        `${DASHBOARD_RECENT_TICKETS_PATH}?limit=${limit}`,
       );
       return res.tickets.map((ticket) => ({
         id: ticket.id,
@@ -94,11 +102,11 @@ export interface RecentPunishment {
 
 export function recentPunishmentsQuery(limit: number) {
   return queryOptions({
-    queryKey: ['/v1/panel/dashboard/recent-punishments', limit],
+    queryKey: recentPunishmentsQueryKey(limit),
     queryFn: async (): Promise<RecentPunishment[]> => {
       const res = await protoFetch(
         DashboardRecentPunishmentsResponseSchema,
-        `/v1/panel/dashboard/recent-punishments?limit=${limit}`,
+        `${DASHBOARD_RECENT_PUNISHMENTS_PATH}?limit=${limit}`,
       );
       return res.punishments.map((punishment) => ({
         id: punishment.id,

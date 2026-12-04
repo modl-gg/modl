@@ -1,5 +1,6 @@
 import { mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { harnessLabels } from "../docker";
 import { PANEL_JAVA_VERSION } from "../java-runtime";
 import { lineOf } from "../lines";
 import { ConsolePatterns } from "../contract";
@@ -65,18 +66,23 @@ function fixtureJarVolume(state: EnvironmentState): string[] {
   return ["    volumes:", `      - ${JSON.stringify(`${state.serverJar}:${IMAGE_SERVER_JAR}:ro`)}`];
 }
 
+function mappingLines(values: Record<string, string>): string[] {
+  return Object.entries(values).map(([key, value]) => `      ${JSON.stringify(key)}: ${JSON.stringify(value)}`);
+}
+
 function renderBackendOverride(state: EnvironmentState): string {
-  const environment = Object.entries(instanceEnvironment(state)).map(([key, value]) => `      ${key}: ${JSON.stringify(value)}`);
   return [
     "services:",
     `  ${BACKEND_SERVICE}:`,
     `    container_name: ${requireServer(state, BACKEND).container}`,
+    "    labels:",
+    ...mappingLines(harnessLabels()),
     "    env_file: !reset []",
     "    ports: !override",
     `      - "127.0.0.1:${PANEL_PORT}:8080"`,
     '    restart: "no"',
     "    environment:",
-    ...environment,
+    ...mappingLines(instanceEnvironment(state)),
     ...fixtureJarVolume(state),
     "",
   ].join("\n");

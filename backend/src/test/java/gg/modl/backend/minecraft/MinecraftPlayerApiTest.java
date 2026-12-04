@@ -51,7 +51,6 @@ class MinecraftPlayerApiTest {
         var json = JsonHelper.parseObject(response.body());
         assertTrue(json.has("activePunishments"));
 
-        // DB VERIFICATION: confirm player document updated
         if (TestDatabase.isAvailable()) {
             var dbPlayer = TestDatabase.getInstance().findPlayerByUuid(testUuid);
             assertNotNull(dbPlayer, "Player should exist in DB after login");
@@ -63,8 +62,7 @@ class MinecraftPlayerApiTest {
     @Test
     void disconnect() throws Exception {
         var response = api.minecraftPost("/v1/minecraft/players/disconnect", Map.of(
-            "minecraftUuid", testUuid,
-            "sessionDurationMs", 5000
+            "minecraftUuid", testUuid
         ));
         JsonHelper.assertStatus(response, 200);
     }
@@ -117,7 +115,6 @@ class MinecraftPlayerApiTest {
         ));
         JsonHelper.assertStatus(response, 200);
 
-        // DB VERIFICATION: confirm note exists in player document
         if (TestDatabase.isAvailable()) {
             var dbPlayer = TestDatabase.getInstance().findPlayerByUuid(testUuid);
             assertNotNull(dbPlayer, "Player should exist in DB");

@@ -32,6 +32,10 @@ public class BackendEndpoint {
         return new BackendEndpoint(address, apiKey == null ? "" : apiKey);
     }
 
+    public BackendEndpoint withApiKey(String replacement) {
+        return of(address, replacement);
+    }
+
     public String baseUrl() {
         return address.toBaseUrl();
     }

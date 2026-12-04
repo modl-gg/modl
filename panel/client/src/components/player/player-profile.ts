@@ -1,5 +1,4 @@
 import type { PlayerDetail } from '@/hooks/data/players';
-import type { PlayerTicket } from '@/hooks/data/tickets';
 import type { EvidenceEntry } from '@/components/ui/evidence-list';
 import type { PunishmentTypeConfig } from '@/lib/punishment-preview';
 import { MANUAL_PUNISHMENTS } from '@/lib/manual-punishments';
@@ -46,14 +45,6 @@ export interface PlayerProfile {
   readonly history: readonly PunishmentHistoryEntry[];
   readonly notes: readonly PlayerNoteRecord[];
   readonly linkedAccounts: readonly LinkedAccountResponse[];
-}
-
-export interface AttachableTicket {
-  readonly id: string;
-  readonly subject: string;
-  readonly type: string;
-  readonly status: string;
-  readonly locked: boolean;
 }
 
 const KICK_ORDINAL = MANUAL_PUNISHMENTS.Kick.ordinal;
@@ -172,14 +163,4 @@ export function toEvidenceEntry(evidence: PunishmentEvidenceRecord): EvidenceEnt
     fileType: evidence.fileType,
     fileSize: evidence.fileSize,
   };
-}
-
-export function attachableTickets(tickets: readonly PlayerTicket[]): AttachableTicket[] {
-  return tickets.flatMap((ticket) => ticket.id === undefined ? [] : [{
-    id: ticket.id,
-    subject: ticket.subject ?? '',
-    type: ticket.type ?? '',
-    status: ticket.locked ? 'Closed' : 'Open',
-    locked: ticket.locked,
-  }]);
 }

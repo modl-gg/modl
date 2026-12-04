@@ -36,7 +36,7 @@ class SpigotListenerRefusedLoginTest {
     private final LoginPipeline pipeline = new LoginPipeline(loginService, loginCache, null);
     private final SpigotPlatform platform = mock(SpigotPlatform.class);
     private boolean vanillaRefuses;
-    private final SpigotListener listener = new SpigotListener(platform, null, null, pipeline, loginFlow,
+    private final SpigotListener listener = new SpigotListener(platform, null, pipeline, loginFlow,
             (uuid, address) -> vanillaRefuses);
     private final LegacyLoginValidation loginValidation =
             new LegacyLoginValidation(new LoginAdmission(mock(PluginLogger.class), pipeline));

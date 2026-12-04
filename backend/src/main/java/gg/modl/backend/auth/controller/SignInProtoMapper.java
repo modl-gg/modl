@@ -9,6 +9,7 @@ import gg.modl.backend.auth.settings.SignInMethod;
 import gg.modl.backend.auth.settings.SignInSettingsOverview;
 import gg.modl.backend.auth.signin.AccountSecurity;
 import gg.modl.backend.auth.signin.CredentialProof;
+import gg.modl.backend.auth.signin.EmailChangeProof;
 import gg.modl.backend.auth.signin.SecondFactorChallenge;
 import gg.modl.backend.auth.signin.SecondFactorState;
 import gg.modl.backend.auth.staffsecurity.StaffSecurityEntry;
@@ -69,6 +70,14 @@ public final class SignInProtoMapper {
         };
     }
 
+    static gg.modl.proto.modl.v1.EmailChangeProof toProto(EmailChangeProof proof) {
+        return switch (proof) {
+            case AUTHENTICATOR -> gg.modl.proto.modl.v1.EmailChangeProof.EMAIL_CHANGE_PROOF_AUTHENTICATOR;
+            case PASSWORD -> gg.modl.proto.modl.v1.EmailChangeProof.EMAIL_CHANGE_PROOF_PASSWORD;
+            case CURRENT_ADDRESS_CODE -> gg.modl.proto.modl.v1.EmailChangeProof.EMAIL_CHANGE_PROOF_CURRENT_ADDRESS_CODE;
+        };
+    }
+
     static PendingSecondFactor toProto(SecondFactorChallenge challenge) {
         PendingSecondFactor.Builder pending = PendingSecondFactor.newBuilder()
             .setChallenge(challenge.token())
@@ -87,7 +96,8 @@ public final class SignInProtoMapper {
             .setPasskeyCount(security.passkeyCount())
             .setSecondFactorRequired(security.secondFactorRequired())
             .setSessionVerified(security.sessionVerified())
-            .setState(toProto(security.state()));
+            .setState(toProto(security.state()))
+            .setEmailChangeProof(toProto(security.emailChangeProof()));
         setOptionalTimestamp(response::setTotpEnabledAt, security.totpEnabledAt());
         return response.build();
     }

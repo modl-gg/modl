@@ -10,6 +10,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import gg.modl.backend.infrastructure.exception.GlobalExceptionHandler;
+import gg.modl.backend.infrastructure.proto.ProtobufErrorResponseWriter;
 import gg.modl.backend.infrastructure.rest.RESTMappingV1;
 import gg.modl.backend.infrastructure.rest.RequestAttribute;
 import gg.modl.backend.role.service.RoleAuthorization;
@@ -32,11 +34,12 @@ class MinecraftStaffControllerTest {
         staffService = mock(MinecraftStaffService.class);
         roleAuthorization = mock(RoleAuthorization.class);
         server = TestServers.server("Demo", "admin@example.com");
-        when(roleAuthorization.minecraftPerformer(any(), any()))
+        when(roleAuthorization.minecraftIssuerPerformer(any(), any()))
             .thenReturn(RoleAuthorization.PerformerAuthority.unidentified());
 
         mockMvc = MockMvcBuilders
             .standaloneSetup(new MinecraftStaffController(staffService, roleAuthorization))
+            .setControllerAdvice(new GlobalExceptionHandler(new ProtobufErrorResponseWriter()))
             .defaultRequest(patch("/").requestAttr(RequestAttribute.SERVER, server))
             .build();
     }
@@ -49,7 +52,7 @@ class MinecraftStaffControllerTest {
 
         mockMvc.perform(patch(RESTMappingV1.MINECRAFT_STAFF + "/staff-1/role")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"role\":\"Moderator\"}"))
+                .content("{\"role\":\"Moderator\",\"issuerId\":\"staff-admin\"}"))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.status").value(200))
             .andExpect(jsonPath("$.success").value(true));
@@ -66,8 +69,10 @@ class MinecraftStaffControllerTest {
 
         mockMvc.perform(patch(RESTMappingV1.MINECRAFT_STAFF + "/missing/role")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"role\":\"Moderator\"}"))
+                .content("{\"role\":\"Moderator\",\"issuerId\":\"staff-admin\"}"))
             .andExpect(status().isNotFound())
-            .andExpect(jsonPath("$.status").value(404));
+            .andExpect(jsonPath("$.status").value(404))
+            .andExpect(jsonPath("$.message").value("Staff member not found"))
+            .andExpect(jsonPath("$.code").value("NOT_FOUND"));
     }
 }

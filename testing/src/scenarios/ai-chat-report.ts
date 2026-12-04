@@ -366,7 +366,7 @@ export const aiChatReport = defineScenario({
           allowConsoleErrors: true,
         });
       } finally {
-        await AiStub.stop();
+        await AiStub.stop(t.env.state.project);
       }
     }
   },

@@ -11,27 +11,75 @@ public interface UpdateRolePermissionsRequestOrBuilder extends
     com.google.protobuf.MessageOrBuilder {
 
   /**
-   * <code>repeated string permissions = 1 [json_name = "permissions", (.buf.validate.field) = { ... }</code>
-   * @return A list containing the permissions.
+   * <code>optional string issuer_id = 2 [json_name = "issuerId", (.buf.validate.field) = { ... }</code>
+   * @return Whether the issuerId field is set.
    */
-  java.util.List<java.lang.String>
-      getPermissionsList();
+  boolean hasIssuerId();
   /**
-   * <code>repeated string permissions = 1 [json_name = "permissions", (.buf.validate.field) = { ... }</code>
-   * @return The count of permissions.
+   * <code>optional string issuer_id = 2 [json_name = "issuerId", (.buf.validate.field) = { ... }</code>
+   * @return The issuerId.
    */
-  int getPermissionsCount();
+  java.lang.String getIssuerId();
   /**
-   * <code>repeated string permissions = 1 [json_name = "permissions", (.buf.validate.field) = { ... }</code>
-   * @param index The index of the element to return.
-   * @return The permissions at the given index.
-   */
-  java.lang.String getPermissions(int index);
-  /**
-   * <code>repeated string permissions = 1 [json_name = "permissions", (.buf.validate.field) = { ... }</code>
-   * @param index The index of the value to return.
-   * @return The bytes of the permissions at the given index.
+   * <code>optional string issuer_id = 2 [json_name = "issuerId", (.buf.validate.field) = { ... }</code>
+   * @return The bytes for issuerId.
    */
   com.google.protobuf.ByteString
-      getPermissionsBytes(int index);
+      getIssuerIdBytes();
+
+  /**
+   * <code>bool console = 3 [json_name = "console"];</code>
+   * @return The console.
+   */
+  boolean getConsole();
+
+  /**
+   * <code>repeated string grant = 4 [json_name = "grant", (.buf.validate.field) = { ... }</code>
+   * @return A list containing the grant.
+   */
+  java.util.List<java.lang.String>
+      getGrantList();
+  /**
+   * <code>repeated string grant = 4 [json_name = "grant", (.buf.validate.field) = { ... }</code>
+   * @return The count of grant.
+   */
+  int getGrantCount();
+  /**
+   * <code>repeated string grant = 4 [json_name = "grant", (.buf.validate.field) = { ... }</code>
+   * @param index The index of the element to return.
+   * @return The grant at the given index.
+   */
+  java.lang.String getGrant(int index);
+  /**
+   * <code>repeated string grant = 4 [json_name = "grant", (.buf.validate.field) = { ... }</code>
+   * @param index The index of the value to return.
+   * @return The bytes of the grant at the given index.
+   */
+  com.google.protobuf.ByteString
+      getGrantBytes(int index);
+
+  /**
+   * <code>repeated string revoke = 5 [json_name = "revoke", (.buf.validate.field) = { ... }</code>
+   * @return A list containing the revoke.
+   */
+  java.util.List<java.lang.String>
+      getRevokeList();
+  /**
+   * <code>repeated string revoke = 5 [json_name = "revoke", (.buf.validate.field) = { ... }</code>
+   * @return The count of revoke.
+   */
+  int getRevokeCount();
+  /**
+   * <code>repeated string revoke = 5 [json_name = "revoke", (.buf.validate.field) = { ... }</code>
+   * @param index The index of the element to return.
+   * @return The revoke at the given index.
+   */
+  java.lang.String getRevoke(int index);
+  /**
+   * <code>repeated string revoke = 5 [json_name = "revoke", (.buf.validate.field) = { ... }</code>
+   * @param index The index of the value to return.
+   * @return The bytes of the revoke at the given index.
+   */
+  com.google.protobuf.ByteString
+      getRevokeBytes(int index);
 }

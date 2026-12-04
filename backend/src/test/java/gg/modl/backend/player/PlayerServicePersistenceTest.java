@@ -1,6 +1,7 @@
 package gg.modl.backend.player;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -9,22 +10,27 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-import gg.modl.backend.database.EntityIds;
-import gg.modl.backend.infrastructure.exception.ConflictException;
 import gg.modl.backend.infrastructure.exception.ResourceNotFoundException;
+import gg.modl.backend.log.service.AuditActor;
 import gg.modl.backend.player.data.NoteEntry;
 import gg.modl.backend.player.data.Player;
 import gg.modl.backend.player.data.PlayerNoteKind;
 import gg.modl.backend.player.repository.PlayerParts;
 import gg.modl.backend.player.repository.PlayerRepository;
+import gg.modl.backend.player.service.IssuerNameResolver;
 import gg.modl.backend.player.service.PlayerStatusCalculator;
 import gg.modl.backend.player.service.PunishmentQueryService;
 import gg.modl.backend.realtime.publish.RealtimeEventPublisher;
 import gg.modl.backend.server.data.Server;
+import gg.modl.backend.staff.repository.StaffRepository;
 import gg.modl.backend.support.MutableClock;
 import gg.modl.proto.modl.v1.PanelResource;
 import java.time.Instant;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -52,38 +58,61 @@ class PlayerServicePersistenceTest {
     private PunishmentQueryService punishmentQueryService;
 
     @Mock
+    private StaffRepository staffRepository;
+
+    @Mock
     private Server server;
 
     private PlayerService playerService;
 
     @BeforeEach
     void setUp() {
-        playerService = new PlayerService(
-            playerRepository, statusCalculator, realtimePublisher, punishmentQueryService, new MutableClock(NOW));
+        playerService = new PlayerService(playerRepository, statusCalculator, realtimePublisher, punishmentQueryService,
+            new IssuerNameResolver(staffRepository), new MutableClock(NOW));
     }
 
     @Test
-    void createPlayerAssignsAnEntityIdAndAnnouncesOnlyAfterTheInsert() {
-        when(playerRepository.insertIfAbsent(any())).thenReturn(true);
+    void playerDetailsNameEachNoteIssuerByTheirCurrentStaffUsername() {
+        Player player = Player.builder()
+            .id("player-id")
+            .minecraftUuid(PLAYER_UUID)
+            .notes(List.of(
+                note("in-game", null, "staff-1", PlayerNoteKind.WARNING),
+                note("console", "Console", null, PlayerNoteKind.WARNING),
+                note("renamed", "OldName", "staff-1", PlayerNoteKind.NOTE),
+                note("removed", "Departed", "staff-gone", PlayerNoteKind.NOTE),
+                note("removed-unnamed", null, "staff-gone-unnamed", PlayerNoteKind.WARNING),
+                note("unattributed", null, null, PlayerNoteKind.NOTE)))
+            .build();
+        when(playerRepository.findByMinecraftUuid(PLAYER_UUID.toString(), PlayerParts.values()))
+            .thenReturn(Optional.of(player));
+        when(statusCalculator.calculateStatus(server, player.getPunishments()))
+            .thenReturn(new PlayerStatusCalculator.PlayerStatus("low", "low", 0, 0));
+        when(staffRepository.findUsernamesByIds(Set.of("staff-1", "staff-gone", "staff-gone-unnamed")))
+            .thenReturn(Map.of("staff-1", "Admin"));
 
-        Player created = playerService.createPlayer(server, PLAYER_UUID, "ApiCreatedPlayer");
+        Map<String, String> issuers = new HashMap<>();
+        playerService.getPlayerDetails(server, PLAYER_UUID).notes()
+            .forEach(note -> issuers.put(note.getId(), note.getIssuerName()));
 
-        assertEquals(EntityIds.LENGTH, created.getId().length());
-        assertEquals("ApiCreatedPlayer", created.getUsernames().getFirst().username());
-        assertEquals(NOW, created.getUsernames().getFirst().date());
-        InOrder order = inOrder(playerRepository, realtimePublisher);
-        order.verify(playerRepository).insertIfAbsent(created);
-        order.verify(realtimePublisher)
-            .invalidatePanel(server, PanelResource.PANEL_RESOURCE_PLAYERS, PLAYER_UUID.toString());
+        assertEquals("Admin", issuers.get("in-game"));
+        assertEquals("Console", issuers.get("console"));
+        assertEquals("Admin", issuers.get("renamed"));
+        assertEquals("Departed", issuers.get("removed"));
+        assertEquals(AuditActor.UNKNOWN_STAFF, issuers.get("removed-unnamed"));
+        assertNull(issuers.get("unattributed"));
+        assertNull(player.getNotes().getFirst().getIssuerName());
     }
 
-    @Test
-    void createPlayerConflictsWhenTheUuidExistsAndAnnouncesNothing() {
-        when(playerRepository.insertIfAbsent(any())).thenReturn(false);
-
-        assertThrows(ConflictException.class, () -> playerService.createPlayer(server, PLAYER_UUID, "Duplicate"));
-
-        verifyNoInteractions(realtimePublisher);
+    private static NoteEntry note(String id, String issuerName, String issuerId, PlayerNoteKind kind) {
+        return NoteEntry.builder()
+            .id(id)
+            .text(id)
+            .date(NOW)
+            .issuerName(issuerName)
+            .issuerId(issuerId)
+            .kind(kind)
+            .build();
     }
 
     @Test
@@ -112,23 +141,19 @@ class PlayerServicePersistenceTest {
         verify(playerRepository).addNote(eq("player-id"), note.capture());
         assertEquals("watch", note.getValue().getText());
         assertEquals(NOW, note.getValue().getDate());
+        InOrder order = inOrder(playerRepository, realtimePublisher);
+        order.verify(playerRepository).addNote(eq("player-id"), any(NoteEntry.class));
+        order.verify(realtimePublisher)
+            .invalidatePanel(server, PanelResource.PANEL_RESOURCE_PLAYERS, PLAYER_UUID.toString());
     }
 
     @Test
-    void addIpRecordsTheSightingAtTheClockTime() {
-        Player player = Player.builder().id("player-id").minecraftUuid(PLAYER_UUID).build();
-        when(playerRepository.findByMinecraftUuid(PLAYER_UUID.toString())).thenReturn(Optional.of(player));
-        when(playerRepository.findByMinecraftUuid(PLAYER_UUID.toString(), PlayerParts.IPS)).thenReturn(Optional.of(player));
-
-        playerService.addIp(server, PLAYER_UUID, "203.0.113.7");
-
-        verify(playerRepository).recordIp("player-id", "203.0.113.7", NOW);
-    }
-
-    @Test
-    void addUsernameOfAnUnknownPlayerIsNotFound() {
+    void addNoteOfAnUnknownPlayerIsNotFoundAndAnnouncesNothing() {
         when(playerRepository.findByMinecraftUuid(PLAYER_UUID.toString())).thenReturn(Optional.empty());
 
-        assertThrows(ResourceNotFoundException.class, () -> playerService.addUsername(server, PLAYER_UUID, "NewName"));
+        assertThrows(ResourceNotFoundException.class,
+            () -> playerService.addNote(server, PLAYER_UUID, "watch", "Moderator", null));
+
+        verifyNoInteractions(realtimePublisher);
     }
 }

@@ -3,21 +3,26 @@ package gg.modl.minecraft.core.impl.menus.inspect;
 import gg.modl.minecraft.core.PluginServices;
 import dev.simplix.cirrus.item.CirrusItem;
 import dev.simplix.cirrus.item.CirrusItemType;
+import dev.simplix.cirrus.menu.DisplayedMenu;
 import dev.simplix.cirrus.model.CirrusClickType;
 import dev.simplix.cirrus.model.Click;
 import dev.simplix.cirrus.player.CirrusPlayerWrapper;
 import dev.simplix.cirrus.text.CirrusChatElement;
-import gg.modl.minecraft.api.Account;
 import gg.modl.minecraft.api.http.ModlHttpClient;
 import gg.modl.minecraft.api.http.response.ReportsResponse;
 import gg.modl.minecraft.core.Platform;
 import gg.modl.minecraft.core.impl.menus.base.BaseInspectListMenu;
+import gg.modl.minecraft.core.impl.menus.util.InspectContext;
+import gg.modl.minecraft.core.impl.menus.util.InspectTabItems.InspectTab;
 import gg.modl.minecraft.core.impl.menus.util.MenuAsync;
 import gg.modl.minecraft.core.impl.menus.util.MenuItems;
 import gg.modl.minecraft.core.impl.menus.util.MenuSlots;
 import gg.modl.minecraft.core.impl.menus.util.ReportDismissal;
 import gg.modl.minecraft.core.impl.menus.util.ReportRenderUtil;
+import gg.modl.minecraft.core.impl.menus.util.StaffViewer;
+import gg.modl.minecraft.core.impl.menus.util.TicketStatusLabel;
 import gg.modl.minecraft.core.locale.LocaleManager;
+import gg.modl.minecraft.core.staff.action.StaffRequirements;
 import lombok.Getter;
 import org.jspecify.annotations.Nullable;
 import java.time.Instant;
@@ -55,8 +60,8 @@ public class ReportsMenu extends BaseInspectListMenu<ReportsMenu.Report> {
     @Getter private final CompletableFuture<Void> dataFuture;
 
     public ReportsMenu(Platform platform, ModlHttpClient httpClient, UUID viewerUuid, String viewerName,
-                       Account targetAccount, @Nullable Consumer<CirrusPlayerWrapper> backAction) {
-        super(ReportRenderUtil.playerTitle("menus.titles.reports", targetAccount), platform, httpClient, viewerUuid, viewerName, targetAccount, backAction);
+                       InspectContext target, @Nullable Consumer<CirrusPlayerWrapper> backAction) {
+        super(ReportRenderUtil.playerTitle("menus.titles.reports", target.account()), platform, httpClient, viewerUuid, viewerName, target, backAction, InspectTab.REPORTS);
 
         this.dataFuture = fetchReports();
     }
@@ -77,6 +82,11 @@ public class ReportsMenu extends BaseInspectListMenu<ReportsMenu.Report> {
                 }
             }
         });
+    }
+
+    @Override
+    public @Nullable DisplayedMenu display(CirrusPlayerWrapper player) {
+        return new StaffViewer(platform, viewerUuid).authorize(StaffRequirements.VIEW_PLAYER_REPORTS) ? super.display(player) : null;
     }
 
     public ReportsMenu withFilter(String filter) {
@@ -123,14 +133,14 @@ public class ReportsMenu extends BaseInspectListMenu<ReportsMenu.Report> {
 
         Map<String, String> vars = new HashMap<>();
         vars.put("id", report.getId());
-        vars.put("type", report.getType() != null ? report.getType() : locale.getUnknownWord());
+        vars.put("type", ReportRenderUtil.reportTypeLabel(locale, report.getType()));
         vars.put("date", MenuItems.formatDate(report.getDate()));
         vars.put("reporter", report.getReporterName() != null ? report.getReporterName() : locale.getUnknownWord());
-        vars.put("content", String.join("\n", ReportRenderUtil.processContent(report.getContent())));
         vars.put("reported", targetName);
-        vars.put("status", ReportRenderUtil.statusLabel(locale, report.getStatus()));
+        vars.put("status", TicketStatusLabel.of(locale, report.getStatus()));
 
-        List<String> lore = ReportRenderUtil.buildLore(locale, "menus.report_item.lore", vars);
+        List<String> lore = ReportRenderUtil.buildLore(locale, "menus.report_item.lore", vars,
+                ReportRenderUtil.processContent(report.getContent()));
         String title = locale.getMessage("menus.report_item.title", vars);
         CirrusItemType itemType = ReportRenderUtil.getReportItemType(report.getType());
 
@@ -149,7 +159,7 @@ public class ReportsMenu extends BaseInspectListMenu<ReportsMenu.Report> {
 
     private void dismissReport(Click click, Report report) {
         ReportDismissal.dismiss(platform, httpClient, viewerUuid, viewerName, report.getId(), () -> {
-            ReportsMenu refreshed = new ReportsMenu(platform, httpClient, viewerUuid, viewerName, targetAccount, backAction)
+            ReportsMenu refreshed = new ReportsMenu(platform, httpClient, viewerUuid, viewerName, target, backAction)
                     .withFilter(currentFilter).withStatusFilter(currentStatusFilter);
             MenuAsync.displayWhenLoaded(platform, refreshed.getDataFuture(), click.player(), refreshed::display);
         });
@@ -160,20 +170,19 @@ public class ReportsMenu extends BaseInspectListMenu<ReportsMenu.Report> {
         super.registerActionHandlers();
 
         registerActionHandler("filter", this::handleFilter);
-        registerActionHandler("openReports", click -> {});
     }
 
     private void handleFilter(Click click) {
         if (click.clickType().equals(CirrusClickType.RIGHT_CLICK)) {
             String newStatus = "open".equalsIgnoreCase(currentStatusFilter) ? "closed" : "open";
-            ReportsMenu refreshed = new ReportsMenu(platform, httpClient, viewerUuid, viewerName, targetAccount, backAction)
+            ReportsMenu refreshed = new ReportsMenu(platform, httpClient, viewerUuid, viewerName, target, backAction)
                     .withFilter(currentFilter)
                     .withStatusFilter(newStatus);
             MenuAsync.displayWhenLoaded(platform, refreshed.getDataFuture(), click.player(), refreshed::display);
         } else {
             String newFilter = ReportRenderUtil.REPORT_TYPE_FILTERS.next(currentFilter);
 
-            ReportsMenu refreshed = new ReportsMenu(platform, httpClient, viewerUuid, viewerName, targetAccount, backAction)
+            ReportsMenu refreshed = new ReportsMenu(platform, httpClient, viewerUuid, viewerName, target, backAction)
                     .withFilter(newFilter)
                     .withStatusFilter(currentStatusFilter);
             MenuAsync.displayWhenLoaded(platform, refreshed.getDataFuture(), click.player(), refreshed::display);

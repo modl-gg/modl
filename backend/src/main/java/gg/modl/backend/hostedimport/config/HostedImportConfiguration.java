@@ -4,6 +4,7 @@ import gg.modl.backend.hostedimport.intake.HttpArchiveTransport;
 import gg.modl.backend.hostedimport.intake.ImportArchiveFiles;
 import gg.modl.backend.hostedimport.intake.LinkDownloader;
 import gg.modl.backend.hostedimport.intake.LinkPolicy;
+import gg.modl.backend.hostedimport.intake.RetryPause;
 import gg.modl.backend.infrastructure.net.PublicAddressResolver;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -16,8 +17,13 @@ public class HostedImportConfiguration {
     }
 
     @Bean
-    LinkDownloader hostedImportDownloader(HttpArchiveTransport transport, ImportArchiveFiles files) {
-        return new LinkDownloader(transport, files);
+    RetryPause hostedImportRetryPause() {
+        return RetryPause.sleeping();
+    }
+
+    @Bean
+    LinkDownloader hostedImportDownloader(HttpArchiveTransport transport, ImportArchiveFiles files, RetryPause retryPause) {
+        return new LinkDownloader(transport, files, retryPause);
     }
 
     @Bean

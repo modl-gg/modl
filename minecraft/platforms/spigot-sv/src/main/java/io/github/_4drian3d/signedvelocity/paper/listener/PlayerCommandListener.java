@@ -1,7 +1,9 @@
 package io.github._4drian3d.signedvelocity.paper.listener;
 
 import io.github._4drian3d.signedvelocity.shared.logger.DebugLogger;
+import io.github._4drian3d.signedvelocity.common.queue.QueuedData;
 import io.github._4drian3d.signedvelocity.common.queue.SignedQueue;
+import io.github._4drian3d.signedvelocity.shared.SignedConstants;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.player.PlayerCommandPreprocessEvent;
@@ -51,19 +53,20 @@ public final class PlayerCommandListener implements EventListener<PlayerCommandP
         }
 
         final Player player = event.getPlayer();
-        this.commandQueue.dataFrom(player.getUniqueId())
-                .acceptNextResult(result -> {
-                    if (result.cancelled()) {
-                        debugLogger.debug(() -> "[COMMAND] Canceled Command");
-                        event.setCancelled(true);
-                    } else {
-                        final String modified = result.toModify();
-                        if (modified != null) {
-                            debugLogger.debug(() -> "[COMMAND] Modified Command");
-                            event.setMessage(modified);
-                        }
-                    }
-                });
+        final QueuedData data = this.commandQueue.dataFrom(player.getUniqueId());
+        final String key = SignedConstants.verdictKey(event.getMessage());
+        data.acceptEventResult(key, result -> {
+            if (result.cancelled()) {
+                debugLogger.debug(() -> "[COMMAND] Canceled Command");
+                event.setCancelled(true);
+            } else {
+                final String modified = result.toModify();
+                if (modified != null) {
+                    debugLogger.debug(() -> "[COMMAND] Modified Command");
+                    event.setMessage(modified);
+                }
+            }
+        });
     }
 
     @Override

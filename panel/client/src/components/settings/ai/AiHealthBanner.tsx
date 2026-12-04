@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { Notice } from '@/components/ui/notice';
 import type { AiHealthState, AiModelWarningId, AiSettingsState } from '@/hooks/data/ai';
-import { formatDateOnly, formatDateWithTime } from '@/utils/date-utils';
+import { formatCalendarDay, formatDateWithTime } from '@/utils/date-utils';
 import { FAILURE_MESSAGES, READINESS_MESSAGES } from './ai-messages';
 
 const WARNING_MESSAGES: Record<AiModelWarningId, string> = {
@@ -24,7 +24,7 @@ function healthNotices(t: TFunction, { health }: AiSettingsState): string[] {
   }
   if (health.modelWarning !== null) {
     notices.push(t(WARNING_MESSAGES[health.modelWarning], {
-      date: health.modelRetiresAt === null ? '' : formatDateOnly(health.modelRetiresAt),
+      date: health.modelRetiresOn === null ? '' : formatCalendarDay(health.modelRetiresOn),
     }));
   }
   return notices;

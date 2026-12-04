@@ -2,8 +2,10 @@ package gg.modl.backend.update.check;
 
 import gg.modl.backend.update.JacksonJsonMaps;
 import gg.modl.update.ArtifactKind;
+import gg.modl.update.EmbeddedUpdateContract;
 import gg.modl.update.ReleaseKeys;
 import gg.modl.update.ReleaseVersion;
+import gg.modl.update.SignedRelease;
 import java.security.KeyPair;
 import java.security.KeyPairGenerator;
 import java.security.Signature;
@@ -11,18 +13,26 @@ import java.util.Base64;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-final class SignedTestRelease {
+public final class SignedTestRelease {
     private final KeyPair pair;
 
-    SignedTestRelease() throws Exception {
+    public SignedTestRelease() throws Exception {
         pair = KeyPairGenerator.getInstance("Ed25519").generateKeyPair();
     }
 
-    ReleaseKeys keys() {
+    public ReleaseKeys keys() {
         return ReleaseKeys.parse(Base64.getEncoder().encodeToString(pair.getPublic().getEncoded()));
     }
 
-    byte[] envelope(String version) throws Exception {
+    public byte[] envelope(String version) throws Exception {
+        return envelope(version, "3.0.0");
+    }
+
+    public SignedRelease release(String version, String minUpgradeFrom) throws Exception {
+        return SignedRelease.verify(envelope(version, minUpgradeFrom), keys(), JacksonJsonMaps.INSTANCE);
+    }
+
+    public byte[] envelope(String version, String minUpgradeFrom) throws Exception {
         ReleaseVersion parsed = ReleaseVersion.parse(version);
         Map<String, Object> artifacts = new LinkedHashMap<>();
         for (ArtifactKind kind : ArtifactKind.values()) {
@@ -36,10 +46,10 @@ final class SignedTestRelease {
         manifest.put("commit", "c".repeat(40));
         manifest.put("publishedAt", "2026-12-01T12:00:00Z");
         manifest.put("critical", false);
-        manifest.put("minUpgradeFrom", "3.0.0");
+        manifest.put("minUpgradeFrom", minUpgradeFrom);
         manifest.put("minJava", 21);
-        manifest.put("launcherApi", 1);
-        manifest.put("embeddedHostApi", 1);
+        manifest.put("launcherApi", EmbeddedUpdateContract.LAUNCHER_API);
+        manifest.put("embeddedHostApi", EmbeddedUpdateContract.HOST_API);
         manifest.put("artifacts", artifacts);
         manifest.put("image", Map.of("repository", "ghcr.io/modl-gg/modl", "digest", "sha256:" + "a".repeat(64)));
         byte[] payload = JacksonJsonMaps.INSTANCE.write(manifest);

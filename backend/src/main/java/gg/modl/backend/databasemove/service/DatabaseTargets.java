@@ -5,7 +5,9 @@ import gg.modl.backend.database.selection.DatabaseConnection;
 import gg.modl.backend.database.selection.DatabaseSelection;
 import gg.modl.backend.database.sql.CopyTarget;
 import gg.modl.backend.database.sql.DatabaseTargetException;
+import gg.modl.backend.database.sql.DatabaseNameCase;
 import gg.modl.backend.database.sql.DatabaseToolException;
+import gg.modl.backend.database.sql.SqlDatabaseProperties;
 import gg.modl.backend.database.sql.TargetInspection;
 import gg.modl.backend.database.sql.TargetInspection.Contents;
 import gg.modl.backend.infrastructure.util.FailureDescriptions;
@@ -24,12 +26,14 @@ class DatabaseTargets {
     private final InstanceSecretsService secrets;
 
     OpenedTarget assess(DatabaseConnection target) {
-        if (SameDatabase.at(target.location(), selection.currentLocation())) {
+        SqlDatabaseProperties targetProperties = target.properties(selection.configured());
+        if (SameDatabase.at(target.location(), selection.currentLocation(),
+            () -> DatabaseNameCase.serverIgnoresCase(targetProperties))) {
             return OpenedTarget.refused(DatabaseTestResult.refused(DatabaseMoveCodes.SAME, "modl already uses this database", ""));
         }
         CopyTarget opened;
         try {
-            opened = CopyTarget.open(target.properties(selection.configured()), dataDirectory);
+            opened = CopyTarget.open(targetProperties, dataDirectory);
         } catch (DatabaseTargetException e) {
             return OpenedTarget.refused(refusal(e));
         }

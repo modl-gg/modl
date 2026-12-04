@@ -1,6 +1,7 @@
 package gg.modl.minecraft.spigot;
 
 import com.alessiodp.libby.BukkitLibraryManager;
+import dev.simplix.cirrus.common.CirrusRegistration;
 import dev.simplix.cirrus.spigot.CirrusSpigot;
 import gg.modl.minecraft.api.http.request.StartupRequest;
 import gg.modl.minecraft.features.AbstractServerFeatures;
@@ -9,6 +10,7 @@ import gg.modl.minecraft.features.moderation.LocalModerationSink;
 import gg.modl.minecraft.features.reporter.TicketCreator;
 import gg.modl.minecraft.core.BackendServices;
 import gg.modl.minecraft.core.HttpClientHolder;
+import gg.modl.minecraft.core.PluginConfiguration;
 import gg.modl.minecraft.core.PluginLoader;
 import gg.modl.minecraft.core.PluginServices;
 import gg.modl.minecraft.core.boot.BackendSession;
@@ -28,6 +30,8 @@ import gg.modl.minecraft.core.plugin.PluginInfo;
 import gg.modl.minecraft.core.service.ChatMessageCache;
 import gg.modl.minecraft.core.service.ReplayService;
 import gg.modl.minecraft.core.util.PluginLogger;
+import gg.modl.minecraft.api.anticheat.ModlAnticheats;
+import gg.modl.minecraft.features.reporter.hook.AnticheatRegistry;
 import gg.modl.minecraft.spigot.boot.PolarHookLatch;
 import gg.modl.minecraft.spigot.boot.SignedVelocityBootstrap;
 import gg.modl.minecraft.spigot.boot.SpigotPluginHost;
@@ -37,15 +41,12 @@ import gg.modl.minecraft.spigot.features.ServerFeaturesComponent;
 import gg.modl.minecraft.spigot.features.SpigotFeaturesResources;
 import gg.modl.minecraft.spigot.member.MemberMode;
 import org.bukkit.event.HandlerList;
+import org.bukkit.plugin.ServicePriority;
 import org.bukkit.event.Listener;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.jspecify.annotations.Nullable;
 import top.polar.api.loader.LoaderApi;
 
-import java.io.File;
-import java.io.IOException;
-import java.io.InputStream;
-import java.nio.file.Files;
 import java.nio.file.Paths;
 
 public class SpigotPlugin extends JavaPlugin {
@@ -59,6 +60,7 @@ public class SpigotPlugin extends JavaPlugin {
     private boolean polarLoaderAvailable = false;
     private ProxyForwarding proxyForwarding = ProxyForwarding.NONE;
     private @Nullable PluginLifecycle lifecycle;
+    private @Nullable AnticheatRegistry anticheats;
 
     @Override
     public synchronized void onLoad() {
@@ -76,6 +78,10 @@ public class SpigotPlugin extends JavaPlugin {
 
     @Override
     public synchronized void onEnable() {
+        AnticheatRegistry registry = new AnticheatRegistry(
+                ServerFeaturesComponent.anticheatIntegrations(this, polarLoaderAvailable), pluginLogger);
+        anticheats = registry;
+        getServer().getServicesManager().register(ModlAnticheats.class, registry.api(), this, ServicePriority.Normal);
         PluginLifecycle loaded = loadedLifecycle();
         ConnectionConfig connectionConfig = loaded.config();
         if (connectionConfig != null && connectionConfig.getMode().isMember()) {
@@ -96,14 +102,12 @@ public class SpigotPlugin extends JavaPlugin {
     }
 
     private void prepareCore(CoreAvailability availability) {
-        saveDefaultConfig();
-        createLocaleFiles();
         CoreConfigBootstrap.updateRuntimeConfigs(getDataFolder().toPath(), pluginLogger);
 
         ServerFeaturesConfig featuresConfig = AbstractServerFeatures.loadConfig(new SpigotFeaturesResources(this),
                 pluginLogger);
         SpigotPlatform platform = new SpigotPlatform(this, getLogger(), getDataFolder(),
-                featuresConfig.serverNameOrDefault(), proxyForwarding);
+                PluginConfiguration.configuredServerName(getDataFolder().toPath(), pluginLogger), proxyForwarding);
         PluginLoader loader = PluginLoader.create(platform, getDataFolder().toPath(), new ChatMessageCache(),
                 availability, driverLibraries, getConfig().getBoolean("debug", false),
                 getConfig().getBoolean("server.query_mojang", false));
@@ -127,7 +131,7 @@ public class SpigotPlugin extends JavaPlugin {
         try {
             signedVelocityBootstrap.init(proxyForwarding);
             memberMode = MemberMode.enable(this, connectionConfig, connectionSource.configPath(), startupRequest(), pluginLogger,
-                    polarLoaderAvailable, polarHooks, () -> connectionSource.reloadConnectionConfig().getRemote());
+                    anticheats(), polarHooks, () -> connectionSource.reloadConnectionConfig().getRemote());
             getLogger().info(RunningNotice.behindProxy());
         } catch (ConnectionConfigException invalid) {
             pluginLogger.severe(invalid.getMessage());
@@ -139,12 +143,13 @@ public class SpigotPlugin extends JavaPlugin {
     private void enableCoreServices(PreparedCore prepared, BackendSession session, BackendServices backend) {
         PluginLoader loader = prepared.loader;
         SpigotPlatform platform = prepared.platform;
-        new CirrusSpigot(this).init();
+        CirrusRegistration menus = new CirrusSpigot(this).init();
+        backend.onShutdown("stop the menu library", menus::close);
 
         HttpClientHolder httpClientHolder = loader.getHttpClientHolder();
         TicketCreator ticketCreator = TicketCreatorFactory.standalone(this, httpClientHolder::getClient);
         ServerFeaturesComponent features = new ServerFeaturesComponent(this, prepared.featuresConfig, pluginLogger,
-                polarLoaderAvailable);
+                anticheats());
         backend.onShutdown("disable the server features", features::disable);
         features.enableStandalone(ticketCreator, loader.getLocalMemberActionSender(), platform::getServerName,
                 loader.getLocaleManager());
@@ -163,14 +168,14 @@ public class SpigotPlugin extends JavaPlugin {
         backend.getFeatureSettings().bind(features);
         backend.onShutdown("stop applying the panel's replay settings", backend.getFeatureSettings()::unbind);
 
-        DirectStatWipeExecutor directExecutor = new DirectStatWipeExecutor(features, serverName);
+        DirectStatWipeExecutor directExecutor = new DirectStatWipeExecutor(features, serverName, pluginLogger);
         backend.getSyncService().setStatWipeExecutor(directExecutor);
 
         LoginPipeline loginPipeline = new LoginPipeline(
                 backend.getLoginService(), loader.getLoginCache(), backend.getPlayerSessionService());
 
         SpigotListener listener = new SpigotListener(
-                platform, loader.getCache(), loader.getChatMessageCache(), loginPipeline, backend.getLoginFlow(),
+                platform, loader.getCache(), loginPipeline, backend.getLoginFlow(),
                 new VanillaLoginRefusals(platform::runOnMainThread));
         getServer().getPluginManager().registerEvents(listener, this);
         backend.onShutdown("unregister the player listener", () -> HandlerList.unregisterAll(listener));
@@ -196,6 +201,18 @@ public class SpigotPlugin extends JavaPlugin {
         lifecycle = null;
         if (loaded != null) loaded.shutdown();
         stopMemberMode();
+        AnticheatRegistry registry = anticheats;
+        anticheats = null;
+        if (registry != null) {
+            getServer().getServicesManager().unregister(ModlAnticheats.class, registry.api());
+            registry.disable();
+        }
+    }
+
+    private AnticheatRegistry anticheats() {
+        AnticheatRegistry registry = anticheats;
+        if (registry == null) throw new IllegalStateException("modl's anticheat registry is used before enable");
+        return registry;
     }
 
     private void stopMemberMode() {
@@ -210,23 +227,6 @@ public class SpigotPlugin extends JavaPlugin {
             polarLoaderAvailable = true;
             LoaderApi.registerEnableCallback(polarHooks::polarEnabled);
         } catch (ClassNotFoundException ignored) {}
-    }
-
-    private void createLocaleFiles() {
-        try {
-            File localeDir = new File(getDataFolder(), "locale");
-            if (!localeDir.exists()) localeDir.mkdirs();
-
-            File enUsFile = new File(localeDir, "en_US.yml");
-            if (enUsFile.exists()) return;
-
-            try (InputStream defaultLocale = getResource("locale/en_US.yml")) {
-                if (defaultLocale != null) Files.copy(defaultLocale, enUsFile.toPath());
-                else getLogger().warning("Default locale resource not found in JAR");
-            }
-        } catch (IOException e) {
-            getLogger().severe("Failed to create locale files: " + e.getMessage());
-        }
     }
 
     private static final class PreparedCore {

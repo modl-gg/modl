@@ -53,10 +53,9 @@ public class HistoryCommand {
 
         UUID senderUuid = actor.uniqueId();
         ProfileMenuOpener.openProfileMenu(actor, httpClientHolder.getClient(), platform, cache, localeManager, playerQuery,
-                (profileResponse, senderName, viewer) -> {
+                (target, senderName, viewer) -> {
                     HistoryMenu menu = new HistoryMenu(
-                        platform, httpClientHolder.getClient(), senderUuid, senderName,
-                        profileResponse.getProfile(), null);
+                        platform, httpClientHolder.getClient(), senderUuid, senderName, target, null);
                     MenuAsync.displayWhenLoaded(platform, menu.getDataFuture(), viewer, menu::display);
                 });
     }
@@ -66,9 +65,7 @@ public class HistoryCommand {
         StaffProfileLookup.lookupPlayerProfile(httpClientHolder.getClient(), platform, playerQuery).thenAccept(profileResponse -> {
             if (profileResponse.getStatus() == 200) {
                 Account profile = profileResponse.getProfile();
-                List<Account.Username> usernames = profile.getUsernames();
-                String playerName = !usernames.isEmpty() ? usernames.get(usernames.size() - 1).getUsername() : playerQuery;
-                displayHistory(actor, playerName, profile, page);
+                displayHistory(actor, profile.currentUsernameOr(playerQuery), profile, page);
             } else actor.reply(localeManager.getMessage("general.player_not_found"));
         }).exceptionally(throwable -> {
             CommandUtil.handleException(actor, throwable, localeManager);
@@ -91,14 +88,12 @@ public class HistoryCommand {
 
     private void replyHistoryEntry(CommandActor actor, Punishment punishment, int ordinal) {
         String type = punishmentTypeCache.getNameByOrdinal(punishment.getTypeOrdinal());
-        String reason = localeManager.reasonOrDefault(punishment.getIssuedReason());
-
         boolean isKick = punishment.isKickType();
 
         Long effectiveDuration = punishment.getEffectiveDuration();
         String duration;
         if (isKick) duration = "";
-        else if (effectiveDuration == null || effectiveDuration <= 0) duration = "permanent";
+        else if (effectiveDuration == null || effectiveDuration <= 0) duration = localeManager.getPermanentDurationWord();
         else duration = MenuItems.formatDuration(effectiveDuration);
 
         Map<String, String> vars = new HashMap<>();
@@ -107,41 +102,38 @@ public class HistoryCommand {
         vars.put("id", punishment.getId());
         vars.put("issuer", punishment.getIssuerName());
         vars.put("date", localeManager.formatDate(punishment.getIssued()));
-        vars.put("reason", reason);
         vars.put("duration", duration);
 
-        if (isKick) {
-            actor.reply(localeManager.getMessage("print.history.entry_kick", vars));
-            return;
-        }
+        String entryKey = isKick ? "print.history.entry_kick" : stateEntryKey(punishment, effectiveDuration, vars);
+        actor.reply(localeManager.getMessageWithRawValues(entryKey, vars,
+                mapOf("reason", localeManager.renderedReason(punishment.getIssuedReason()))));
+    }
 
+    private static String stateEntryKey(Punishment punishment, @Nullable Long effectiveDuration, Map<String, String> vars) {
         Instant pardonDate = punishment.getPardonDate();
         Instant rollbackDate = punishment.getRollbackDate();
         if (pardonDate != null) {
             vars.put("pardoned_ago", MenuItems.formatTimeSince(pardonDate));
-            actor.reply(localeManager.getMessage("print.history.entry_pardoned", vars));
-        } else if (rollbackDate != null) {
-            vars.put("rolled_back_ago", MenuItems.formatTimeSince(rollbackDate));
-            actor.reply(localeManager.getMessage("print.history.entry_rolled_back", vars));
-        } else if (punishment.getStarted() == null)
-            actor.reply(localeManager.getMessage("print.history.entry_unstarted", vars));
-        else if (punishment.isActive()) {
-            if (effectiveDuration == null || effectiveDuration <= 0) actor.reply(localeManager.getMessage("print.history.entry_permanent", vars));
-            else {
-                Instant effectiveExpiry = punishment.getEffectiveExpiry();
-                long remaining = effectiveExpiry != null
-                        ? effectiveExpiry.toEpochMilli() - System.currentTimeMillis() : 0;
-                vars.put("expiry", MenuItems.formatDuration(remaining > 0 ? remaining : 0));
-                actor.reply(localeManager.getMessage("print.history.entry_active", vars));
-            }
-        } else {
-            Instant effectiveExpiry = punishment.getEffectiveExpiry();
-            if (effectiveExpiry != null) {
-                long expiredAgo = System.currentTimeMillis() - effectiveExpiry.toEpochMilli();
-                vars.put("expired_ago", MenuItems.formatDuration(expiredAgo > 0 ? expiredAgo : 0));
-            } else vars.put("expired_ago", "N/A");
-            actor.reply(localeManager.getMessage("print.history.entry_expired", vars));
+            return "print.history.entry_pardoned";
         }
+        if (rollbackDate != null) {
+            vars.put("rolled_back_ago", MenuItems.formatTimeSince(rollbackDate));
+            return "print.history.entry_rolled_back";
+        }
+        if (punishment.getStarted() == null) return "print.history.entry_unstarted";
+        Instant effectiveExpiry = punishment.getEffectiveExpiry();
+        if (punishment.isActive()) {
+            if (effectiveDuration == null || effectiveDuration <= 0) return "print.history.entry_permanent";
+            long remaining = effectiveExpiry != null
+                    ? effectiveExpiry.toEpochMilli() - System.currentTimeMillis() : 0;
+            vars.put("expiry", MenuItems.formatDuration(remaining > 0 ? remaining : 0));
+            return "print.history.entry_active";
+        }
+        if (effectiveExpiry != null) {
+            long expiredAgo = System.currentTimeMillis() - effectiveExpiry.toEpochMilli();
+            vars.put("expired_ago", MenuItems.formatDuration(expiredAgo > 0 ? expiredAgo : 0));
+        } else vars.put("expired_ago", "N/A");
+        return "print.history.entry_expired";
     }
 
 }

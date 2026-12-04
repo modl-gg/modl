@@ -91,10 +91,13 @@ public class ReplayService {
         }
     }
 
-    public enum SubmitLabelsResult { OK, NOT_FOUND }
+    public enum SubmitLabelsResult { OK, NOT_FOUND, ALREADY_LABELED }
 
-    public SubmitLabelsResult submitLabels(Server server, String replayId, List<ReplayLabel> labels) {
+    public SubmitLabelsResult submitLabels(String replayId, List<ReplayLabel> labels) {
         validateLabels(labels);
+        if (!TextLimits.canMatch(REPLAYS.ID, replayId)) {
+            return SubmitLabelsResult.NOT_FOUND;
+        }
 
         SubmitLabelsResult result = unitOfWork.write(() -> saveLabels(replayId, labels));
         if (result == SubmitLabelsResult.OK) {
@@ -104,16 +107,21 @@ public class ReplayService {
     }
 
     private SubmitLabelsResult saveLabels(String replayId, List<ReplayLabel> labels) {
-        return replayRepository.findById(replayId)
+        boolean complete = replayRepository.findById(replayId)
             .filter(replay -> ReplayDocument.STATUS_COMPLETE.equals(replay.getStatus()))
-            .flatMap(replay -> replayRepository.replaceLabels(replayId, labels))
-            .map(replay -> SubmitLabelsResult.OK)
-            .orElse(SubmitLabelsResult.NOT_FOUND);
+            .isPresent();
+        if (!complete) {
+            return SubmitLabelsResult.NOT_FOUND;
+        }
+        return replayRepository.labelIfUnlabeled(replayId, labels) ? SubmitLabelsResult.OK : SubmitLabelsResult.ALREADY_LABELED;
     }
 
     private void validateLabels(List<ReplayLabel> labels) {
-        if (labels.size() > RequestValidationLimits.REPLAY_LITE_LABELS_MAX_ENTRIES) {
-            throw new ValidationException("A replay can have at most " + RequestValidationLimits.REPLAY_LITE_LABELS_MAX_ENTRIES
+        if (labels.isEmpty()) {
+            throw new ValidationException("A label submission needs at least one labelled player", "INVALID_ARGUMENT");
+        }
+        if (labels.size() > ReplayLabel.MAX_PLAYERS) {
+            throw new ValidationException("A replay can have at most " + ReplayLabel.MAX_PLAYERS
                 + " labelled players", "INVALID_ARGUMENT");
         }
         for (ReplayLabel label : labels) {
@@ -124,7 +132,7 @@ public class ReplayService {
     public Optional<PanelReplayView> getPanelReplay(String replayId) {
         if (!TextLimits.canMatch(REPLAYS.ID, replayId)) return Optional.empty();
         return replayRepository.findById(replayId)
-            .filter(doc -> doc.completedStorageKey().isPresent())
+            .filter(ReplayDocument::isViewable)
             .map(doc -> new PanelReplayView(
                 doc.getId(),
                 doc.getMcVersion(),
@@ -134,7 +142,7 @@ public class ReplayService {
                 doc.getTargetUuid(),
                 doc.getTargetName(),
                 doc.hasLabels(),
-                panelFileUrl(doc.getId()),
+                doc.completedStorageKey().map(key -> panelFileUrl(doc.getId())).orElse(null),
                 doc.getFormatVersion()
             ));
     }

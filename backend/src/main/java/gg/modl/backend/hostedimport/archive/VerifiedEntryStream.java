@@ -56,6 +56,9 @@ public final class VerifiedEntryStream extends FilterInputStream {
 
     @Override
     public long skip(long count) throws IOException {
+        if (count <= 0) {
+            return 0;
+        }
         byte[] discard = new byte[(int) Math.min(count, 8192)];
         long skipped = 0;
         while (skipped < count) {

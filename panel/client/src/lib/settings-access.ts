@@ -170,10 +170,29 @@ export function accessibleSettingsGroups(access: SettingsAccess): AccessibleSett
 
 export type SettingsPageResolution =
   | { kind: 'page'; pageId: SettingsPageId }
-  | { kind: 'redirect'; pageId: SettingsPageId };
+  | { kind: 'redirect'; pageId: SettingsPageId }
+  | { kind: 'menu' };
 
-export function resolveSettingsPage(requested: string | undefined, access: SettingsAccess): SettingsPageResolution {
-  if (requested !== undefined && isSettingsPageId(requested) && canAccessSettingsPage(requested, access)) return { kind: 'page', pageId: requested };
+export interface SettingsRoute {
+  page: string | undefined;
+  search: string;
+  menuAtRoot: boolean;
+}
+
+function accessiblePageOrDefault(pageId: SettingsPageId, access: SettingsAccess): SettingsPageId {
+  return canAccessSettingsPage(pageId, access) ? pageId : DEFAULT_SETTINGS_PAGE;
+}
+
+function resolveSettingsRoot(route: SettingsRoute, access: SettingsAccess): SettingsPageResolution {
+  const legacyPage = legacySettingsPage(route.search);
+  if (legacyPage !== null) return { kind: 'redirect', pageId: accessiblePageOrDefault(legacyPage, access) };
+  return route.menuAtRoot ? { kind: 'menu' } : { kind: 'redirect', pageId: DEFAULT_SETTINGS_PAGE };
+}
+
+export function resolveSettingsPage(route: SettingsRoute, access: SettingsAccess): SettingsPageResolution {
+  const requested = route.page;
+  if (requested === undefined) return resolveSettingsRoot(route, access);
+  if (isSettingsPageId(requested) && canAccessSettingsPage(requested, access)) return { kind: 'page', pageId: requested };
   return { kind: 'redirect', pageId: DEFAULT_SETTINGS_PAGE };
 }
 

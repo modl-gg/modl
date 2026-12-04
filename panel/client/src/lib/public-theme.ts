@@ -30,7 +30,7 @@ export const DEFAULT_PUBLIC_THEME: PublicTheme = {
 };
 
 export const DEFAULT_THEME_COLORS = {
-  primary: '207 90% 54%',
+  primary: '207 90% 37%',
   accent: '273 68% 59%',
   background: '220 6% 95%',
   lightForeground: '222.2 84% 4.9%',

@@ -1,9 +1,5 @@
-import { ApiHttpError, apiErrorBodyCode, parseRetryAfterSeconds } from './http-error';
-import { attachSessionKey, observeSessionResponse } from './panel-session';
-
-export function getAvatarUrl(uuid: string, size = 32, _overlay = true): string {
-  return `https://mc-heads.net/avatar/${uuid}/${size}`;
-}
+import { ApiHttpError, apiErrorBodyCode, parseRetryAfterSeconds } from './http-error.ts';
+import { attachSessionKey, observeSessionResponse } from './panel-session.ts';
 
 export type RequestMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
@@ -41,10 +37,15 @@ function isGenericRateLimit(bodyText: string): boolean {
   return code === null || code === GENERIC_RATE_LIMIT_CODE;
 }
 
+export function showsRateLimitToast(feedback: RateLimitFeedback, bodyText: string): boolean {
+  return feedback === 'toast' && isGenericRateLimit(bodyText);
+}
+
 async function handleRateLimitIfNeeded(response: Response, feedback: RateLimitFeedback): Promise<void> {
   if (response.status !== 429) return;
   const bodyText = await response.clone().text().catch(() => '');
-  if (feedback === 'toast' && isGenericRateLimit(bodyText)) {
+  const toastShown = showsRateLimitToast(feedback, bodyText);
+  if (toastShown) {
     const { handleRateLimitResponse } = await import('../utils/rate-limit-handler');
     await handleRateLimitResponse(response);
   }
@@ -53,6 +54,7 @@ async function handleRateLimitIfNeeded(response: Response, feedback: RateLimitFe
     response.statusText,
     bodyText || 'Rate limit exceeded',
     parseRetryAfterSeconds(response.headers.get('Retry-After')),
+    toastShown,
   );
 }
 

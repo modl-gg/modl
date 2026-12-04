@@ -13,7 +13,8 @@ import { Slider } from '@/components/ui/slider';
 import NewPunishmentTypeDialog from './NewPunishmentTypeDialog';
 import PunishmentTypeDialog from './PunishmentTypeDialog';
 import { SettingsPageAction, SettingsPageActionButton, useSettingsPageCanModify } from './layout/SettingsPageFrame';
-import { SettingsLoading, SettingsSection, SettingsSections } from './layout/SettingsSections';
+import { SettingsLoadGate, SettingsLoadPlaceholder, SettingsSection, SettingsSections } from './layout/SettingsSections';
+import { isSettingsLoadReady } from './layout/settings-load';
 import { usePunishmentTypesState, useStatusThresholdsDraft } from './use-punishment-settings-state';
 import { isConfigurableInSettings, isCustomPunishmentOrdinal, isManualPunishmentOrdinal } from '@/lib/manual-punishments';
 import { OFFENDER_POINTS_MIN, offenderPointsScaleMax, withHabitualThreshold, withMediumThreshold } from '@/lib/offender-thresholds';
@@ -161,26 +162,27 @@ const inCategory = (category: string) => (type: PunishmentType) =>
 
 export function EscalationSettings() {
   const { t } = useTranslation();
-  const { draft, saved, isLoading } = useStatusThresholdsDraft();
-  if (isLoading) return <SettingsLoading />;
+  const { draft, saved, load } = useStatusThresholdsDraft();
 
   return (
-    <SettingsSections>
-      <ThresholdGroup
-        group="gameplay"
-        title={t(PUNISHMENT_CATEGORY_LABEL_KEYS.gameplay)}
-        thresholds={draft.value.gameplay}
-        saved={saved.gameplay}
-        setStatusThresholds={draft.update}
-      />
-      <ThresholdGroup
-        group="social"
-        title={t(PUNISHMENT_CATEGORY_LABEL_KEYS.social)}
-        thresholds={draft.value.social}
-        saved={saved.social}
-        setStatusThresholds={draft.update}
-      />
-    </SettingsSections>
+    <SettingsLoadGate loads={[load]}>
+      <SettingsSections>
+        <ThresholdGroup
+          group="gameplay"
+          title={t(PUNISHMENT_CATEGORY_LABEL_KEYS.gameplay)}
+          thresholds={draft.value.gameplay}
+          saved={saved.gameplay}
+          setStatusThresholds={draft.update}
+        />
+        <ThresholdGroup
+          group="social"
+          title={t(PUNISHMENT_CATEGORY_LABEL_KEYS.social)}
+          thresholds={draft.value.social}
+          saved={saved.social}
+          setStatusThresholds={draft.update}
+        />
+      </SettingsSections>
+    </SettingsLoadGate>
   );
 }
 
@@ -205,6 +207,8 @@ export function PunishmentTypesSettings() {
     { id: 'gameplay', title: t(PUNISHMENT_CATEGORY_LABEL_KEYS.gameplay) },
     { id: 'social', title: t(PUNISHMENT_CATEGORY_LABEL_KEYS.social) },
   ] as const;
+
+  if (!isSettingsLoadReady([state.load])) return <SettingsLoadPlaceholder loads={[state.load]} />;
 
   return (
     <SettingsSections>

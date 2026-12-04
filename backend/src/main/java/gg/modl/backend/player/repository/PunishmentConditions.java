@@ -4,7 +4,6 @@ import static gg.modl.backend.database.jooq.Tables.PUNISHMENTS;
 import static gg.modl.backend.database.jooq.Tables.PUNISHMENT_EVIDENCE;
 import static gg.modl.backend.database.jooq.Tables.PUNISHMENT_MODIFICATIONS;
 
-import gg.modl.backend.database.ColumnLookups;
 import gg.modl.backend.database.jooq.tables.Punishments;
 import gg.modl.backend.player.data.punishment.Punishment;
 import gg.modl.backend.player.data.punishment.PunishmentModificationType;
@@ -73,7 +72,7 @@ final class PunishmentConditions {
     private static Condition listingFilters(PunishmentListQuery query) {
         Condition listed = DSL.not(isKick());
         if (query.issuer() != null) {
-            listed = listed.and(issuedBy(query.issuer()));
+            listed = listed.and(IssuerConditions.issuedByStaff(query.issuer()));
         }
         if (query.typeOrdinal() != null) {
             listed = listed.and(PUNISHMENTS.TYPE_ORDINAL.eq(query.typeOrdinal()));
@@ -117,14 +116,6 @@ final class PunishmentConditions {
 
     static Condition queued(Punishments table) {
         return table.STATUS.eq(PunishmentStatus.UNSTARTED);
-    }
-
-    static Condition issuedBy(IssuerMatch issuer) {
-        Condition byName = issuer.issuerName() == null ? DSL.falseCondition()
-            : ColumnLookups.matches(PUNISHMENTS.ISSUER_NAME_LOWER, PunishmentRows.lowerCase(issuer.issuerName()));
-        Condition byId = issuer.issuerId() == null ? DSL.falseCondition()
-            : ColumnLookups.matches(PUNISHMENTS.ISSUER_ID, issuer.issuerId());
-        return byName.or(byId);
     }
 
     private static Select<Record1<Integer>> evidenceOfListed() {

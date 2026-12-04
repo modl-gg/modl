@@ -7,18 +7,16 @@ import {
   ReplayErrors,
   SETUP_CODE_ALPHABET,
   SETUP_CODE_ATTEMPTS_PER_IP,
-  SETUP_STEPS,
   SetupErrors,
   SetupHosts,
   SetupPhases,
-  setupStepEnum,
   SetupStepStatuses,
   SettingsErrors,
-  type SetupStep,
 } from "../lib/contract";
 import { apiErrorCode, HttpStatus, jsonArray, jsonField, jsonString, type HttpResult } from "../lib/http";
 import { setupStepStatus, type SetupCode, type SetupCodeFile, type SetupStatus, type SetupWizardState } from "../lib/instance";
 import { settings } from "../lib/settings";
+import { SETUP_REPLAY_CHOICE, SETUP_STEPS, setupStepEnum, type SetupStep } from "../lib/setup-choices";
 import { isMinecraftKind, type TopologyName, type UpOptions } from "../lib/state";
 import { defineScenario, type ScenarioContext } from "./framework";
 import { linkOwnerAccount } from "./support";
@@ -357,7 +355,7 @@ export const setupWizard = defineScenario({
         && jsonField(jsonField(before.json, "data"), "anticheatIntegration") !== true, before.json);
       const early = await t.instance.api(Endpoints.setupStep("replays"), { method: "PUT", json: { status: SetupStepStatuses.done } });
       expectRefusal(t, `marking the step before a choice is ${ReplayErrors.notChosen}`, early, HttpStatus.conflict, ReplayErrors.notChosen);
-      await t.instance.updateReplaySettings({ enabled: false, anticheatIntegration: false });
+      await t.instance.updateReplaySettings(SETUP_REPLAY_CHOICE);
       const after = await t.instance.api(Endpoints.replaySettings);
       t.check("the choice is recorded", jsonField(after.json, "choiceMadeAt") !== undefined, after.json);
       await markStep(t, "replays", SetupStepStatuses.done);

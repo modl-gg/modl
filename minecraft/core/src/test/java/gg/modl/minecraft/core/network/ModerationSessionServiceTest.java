@@ -107,7 +107,7 @@ class ModerationSessionServiceTest {
     }
 
     @Test
-    void aPlayerLeavingTheNetworkIsReleasedAndClearsEveryTargetPointingAtThem() {
+    void aPlayerLeavingTheNetworkStaysFrozenAndClearsEveryTargetPointingAtThem() {
         UUID leaver = UUID.randomUUID();
         UUID firstStaff = UUID.randomUUID();
         UUID secondStaff = UUID.randomUUID();
@@ -125,7 +125,8 @@ class ModerationSessionServiceTest {
         assertFalse(outcome.isInStaffMode());
         assertEquals(1, outcome.getStaffWhoseTargetLeft().size());
         assertEquals(firstStaff, outcome.getStaffWhoseTargetLeft().get(0));
-        assertFalse(service.isFrozen(leaver));
+        assertTrue(service.isFrozen(leaver));
+        assertEquals(firstStaff, service.snapshot().getState().getFrozen().get(leaver).getStaff());
         assertNull(service.targetOf(firstStaff));
         assertTrue(service.isInStaffMode(firstStaff));
         assertEquals(otherTarget, service.targetOf(secondStaff));
@@ -142,6 +143,22 @@ class ModerationSessionServiceTest {
         assertTrue(outcome.isInStaffMode());
         assertTrue(outcome.isVanished());
         assertFalse(service.isInStaffMode(staff));
+    }
+
+    @Test
+    void aFrozenPlayerLeavingChangesNothingButIsReportedAsFrozen() {
+        UUID leaver = UUID.randomUUID();
+        service.freeze(leaver, UUID.randomUUID());
+        long revision = service.snapshot().getRevision();
+        int changesBefore = changes.get();
+
+        LeftNetworkOutcome outcome = service.playerLeftNetwork(leaver);
+
+        assertTrue(outcome.isFrozen());
+        assertTrue(service.isFrozen(leaver));
+        assertEquals(revision, service.snapshot().getRevision());
+        assertEquals(changesBefore, changes.get());
+        assertEquals(ModerationChange.CHANGED, service.unfreeze(leaver));
     }
 
     @Test

@@ -47,6 +47,15 @@ public class AiConcurrencyLimiter {
         }
     }
 
+    int waiting() {
+        lock.lock();
+        try {
+            return waiting;
+        } finally {
+            lock.unlock();
+        }
+    }
+
     private Optional<Permit> awaitSlot(Duration maxWait) {
         waiting++;
         try {

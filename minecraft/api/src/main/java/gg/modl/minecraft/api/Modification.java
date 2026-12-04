@@ -7,6 +7,8 @@ import lombok.NoArgsConstructor;
 import org.jspecify.annotations.Nullable;
 
 import java.time.Instant;
+import java.util.List;
+import java.util.function.Predicate;
 
 @NoArgsConstructor @AllArgsConstructor @Getter
 public final class Modification {
@@ -14,6 +16,21 @@ public final class Modification {
     private @Nullable @SerializedName("issuerName") String issuer;
     private @Nullable @SerializedName("date") Instant issued;
     private @Nullable @SerializedName("effectiveDuration") Long effectiveDuration;
+
+    public static @Nullable Modification lastOf(List<Modification> modifications, Predicate<Type> matcher) {
+        Modification last = null;
+        for (Modification modification : modifications) {
+            Type modificationType = modification.getType();
+            if (modificationType != null && matcher.test(modificationType)) last = modification;
+        }
+        return last;
+    }
+
+    public static @Nullable Long effectiveDuration(List<Modification> modifications, @Nullable Long recordedDuration) {
+        Modification change = lastOf(modifications, Type::isDurationChange);
+        Long duration = change != null ? change.getEffectiveDuration() : recordedDuration;
+        return duration != null && duration > 0 ? duration : null;
+    }
 
     public enum Type {
         MANUAL_PARDON,

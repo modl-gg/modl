@@ -6,7 +6,6 @@ export interface AppealModification {
   playerUuid: string;
   punishmentId: string;
   modificationType: string;
-  reason: string;
   newDuration?: { value: number; unit: string };
   successTitleKey: string;
   successDescriptionKey: string;
@@ -29,13 +28,12 @@ function modificationFor(decision: AppealDecision, reduceDuration: ReduceDuratio
         modification: {
           ...target,
           modificationType: 'APPEAL_ACCEPT',
-          reason: 'Appeal approved - full pardon granted',
           successTitleKey: 'ticket.punishmentPardoned',
           successDescriptionKey: 'ticket.punishmentPardonedDesc',
         },
       };
     case 'reduce':
-      if (!reduceDuration.isPermanent && reduceDuration.value <= 0) {
+      if (reduceDuration.value <= 0) {
         return { ok: false, issueKey: 'ticket.reduce.invalidDuration' };
       }
       return {
@@ -43,10 +41,7 @@ function modificationFor(decision: AppealDecision, reduceDuration: ReduceDuratio
         modification: {
           ...target,
           modificationType: 'APPEAL_DURATION_CHANGE',
-          reason: 'Appeal partially approved - duration reduced',
-          newDuration: reduceDuration.isPermanent
-            ? { value: 0, unit: 'seconds' }
-            : { value: reduceDuration.value, unit: reduceDuration.unit },
+          newDuration: { value: reduceDuration.value, unit: reduceDuration.unit },
           successTitleKey: 'ticket.punishmentReduced',
           successDescriptionKey: 'ticket.punishmentReducedDesc',
         },
@@ -57,7 +52,6 @@ function modificationFor(decision: AppealDecision, reduceDuration: ReduceDuratio
         modification: {
           ...target,
           modificationType: 'APPEAL_REJECT',
-          reason: 'Appeal rejected - original punishment upheld',
           successTitleKey: 'ticket.appealRejected',
           successDescriptionKey: 'ticket.appealRejectedDesc',
         },

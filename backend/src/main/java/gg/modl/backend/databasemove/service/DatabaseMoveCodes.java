@@ -17,6 +17,7 @@ public final class DatabaseMoveCodes {
     public static final String MOVE_RUNNING = "DATABASE_MOVE_RUNNING";
     public static final String STORAGE_MOVING = "DATABASE_STORAGE_MOVING";
     public static final String IMPORT_RUNNING = "DATABASE_IMPORT_RUNNING";
+    public static final String UPDATE_INSTALLING = "DATABASE_UPDATE_INSTALLING";
     public static final String RESTART_NOT_ACKNOWLEDGED = "DATABASE_RESTART_NOT_ACKNOWLEDGED";
 
     private DatabaseMoveCodes() {

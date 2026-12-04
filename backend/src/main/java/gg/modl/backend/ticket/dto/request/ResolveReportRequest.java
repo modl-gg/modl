@@ -13,7 +13,7 @@ public record ResolveReportRequest(
     @Size(max = RequestValidationLimits.REPORT_REASON_MAX_LENGTH)
     String resolution,
 
-    @Size(max = RequestValidationLimits.REPORT_PUNISHMENT_ID_MAX_LENGTH)
+    @Size(max = RequestValidationLimits.PUNISHMENT_ID_MAX_LENGTH)
     @NotBlank
     String punishmentId,
 

@@ -8,11 +8,8 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import gg.modl.backend.analytics.dto.response.AuditLogsAnalyticsResponse;
-import gg.modl.backend.analytics.dto.response.TicketAnalyticsResponse;
 import gg.modl.backend.analytics.repository.AnalyticsRepository;
 import gg.modl.backend.analytics.repository.CategoryResolution;
-import gg.modl.backend.analytics.repository.TimeBucketCount;
 import gg.modl.backend.player.repository.PunishmentRepository;
 import gg.modl.backend.player.service.IssuerNameResolver;
 import gg.modl.backend.server.data.Server;
@@ -40,12 +37,26 @@ class AnalyticsServiceTicketAnalyticsTest {
             new CategoryResolution("bug", 7_200_000.0, 3),
             new CategoryResolution("support", 1_800_000.0, 1)));
 
-        TicketAnalyticsResponse response = service.getTicketAnalytics(server, "30d");
+        TicketAnalytics response = service.getTicketAnalytics(server, "30d");
 
         assertThat(response.avgResolutionByCategory()).containsExactly(
-            new TicketAnalyticsResponse.CategoryResolutionTime("Bug Report", 2.0),
-            new TicketAnalyticsResponse.CategoryResolutionTime("General Support", 0.5));
+            new TicketAnalytics.CategoryResolutionTime("bug", 2.0),
+            new TicketAnalytics.CategoryResolutionTime("support", 0.5));
         assertThat(response.avgResolutionHours()).isEqualTo(1.625);
+    }
+
+    @Test
+    void categoriesAreCanonicalIdsSoThePanelCanTranslateThem() {
+        Map<String, Long> byCategory = new LinkedHashMap<>();
+        byCategory.put("bug_report", 3L);
+        byCategory.put("staff", 2L);
+        byCategory.put("legacy", 1L);
+        when(repository.countTicketsByCategory(any())).thenReturn(byCategory);
+
+        assertThat(service.getTicketAnalytics(server, "30d").byCategory()).containsExactly(
+            new TicketAnalytics.CategoryCount("bug", 3),
+            new TicketAnalytics.CategoryCount("application", 2),
+            new TicketAnalytics.CategoryCount("other", 1));
     }
 
     @Test
@@ -62,9 +73,9 @@ class AnalyticsServiceTicketAnalyticsTest {
         when(repository.countTicketsByStatus(any())).thenReturn(byStatus);
 
         assertThat(service.getTicketAnalytics(server, "30d").byStatus()).containsExactly(
-            new TicketAnalyticsResponse.StatusCount("open", 4),
-            new TicketAnalyticsResponse.StatusCount("closed", 2),
-            new TicketAnalyticsResponse.StatusCount("other", 1));
+            new TicketAnalytics.StatusCount("open", 4),
+            new TicketAnalytics.StatusCount("closed", 2),
+            new TicketAnalytics.StatusCount("other", 1));
     }
 
     @Test
@@ -80,18 +91,5 @@ class AnalyticsServiceTicketAnalyticsTest {
         when(repository.countTicketsByStatus(any())).thenThrow(new IllegalStateException("busy"));
 
         assertThatThrownBy(() -> service.getTicketAnalytics(server, "7d")).isExactlyInstanceOf(IllegalStateException.class);
-    }
-
-    @Test
-    void theHourlyTrendHasTwentyFourHoursEndingWithTheCurrentOne() {
-        Instant firstHour = Instant.parse("2026-03-14T13:00:00Z");
-        when(repository.countAuditLogsByHour(firstHour))
-            .thenReturn(List.of(new TimeBucketCount(Instant.parse("2026-03-15T12:00:00Z"), 4)));
-
-        List<AuditLogsAnalyticsResponse.HourlyCount> trend = service.getAuditLogsAnalytics(server, "7d").hourlyTrend();
-
-        assertThat(trend).hasSize(24);
-        assertThat(trend.getFirst()).isEqualTo(new AuditLogsAnalyticsResponse.HourlyCount("13:00", 0));
-        assertThat(trend.getLast()).isEqualTo(new AuditLogsAnalyticsResponse.HourlyCount("12:00", 4));
     }
 }

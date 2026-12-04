@@ -18,8 +18,10 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.function.Predicate;
+import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class PunishmentModifyItemFactoryTest {
@@ -64,9 +66,56 @@ class PunishmentModifyItemFactoryTest {
         assertEquals(CHANGE_DURATION, item.actionHandler());
     }
 
+    @Test
+    void linkedTicketsAreLockedWithoutTicketViewing() {
+        CirrusItem item = itemAt(oneHour(), only(StaffRequirements.LINK_PUNISHMENT_TICKETS), MenuSlots.MODIFY_LINKED_TICKETS);
+
+        assertEquals("noAction", item.actionHandler());
+    }
+
+    @Test
+    void linkedTicketsOpenWithTicketViewing() {
+        CirrusItem item = itemAt(oneHour(), only(StaffRequirements.VIEW_TICKETS), MenuSlots.MODIFY_LINKED_TICKETS);
+
+        assertEquals("linkedTickets", item.actionHandler());
+    }
+
+    @Test
+    void aBanKnownOnlyByItsOrdinalOffersTheStatWipeAndAltBlockToggles() {
+        Punishment ban = Punishment.builder().id("BAN00001").typeOrdinal(2).started(Instant.now()).build();
+
+        assertEquals("toggleStatWipe",
+                itemAt(ban, only(StaffRequirements.CHANGE_PUNISHMENT_OPTIONS), MenuSlots.MODIFY_STAT_WIPE).actionHandler());
+        assertEquals("toggleAltBlock",
+                itemAt(ban, only(StaffRequirements.CHANGE_PUNISHMENT_OPTIONS), MenuSlots.MODIFY_ALT_BLOCK).actionHandler());
+    }
+
+    @Test
+    void banTogglesAreLockedWithoutTheOptionsRequirement() {
+        Punishment ban = Punishment.builder().id("BAN00001").typeOrdinal(2).started(Instant.now()).build();
+
+        assertEquals("noAction", itemAt(ban, only(), MenuSlots.MODIFY_STAT_WIPE).actionHandler());
+        assertEquals("noAction", itemAt(ban, only(), MenuSlots.MODIFY_ALT_BLOCK).actionHandler());
+    }
+
+    @Test
+    void aMuteOffersNeitherBanToggle() {
+        List<Integer> slots = new PunishmentModifyItemFactory(oneHour())
+                .itemsFor(only(StaffRequirements.CHANGE_PUNISHMENT_OPTIONS)).stream()
+                .map(item -> item.slot())
+                .collect(Collectors.toList());
+
+        assertFalse(slots.contains(MenuSlots.MODIFY_STAT_WIPE));
+        assertFalse(slots.contains(MenuSlots.MODIFY_ALT_BLOCK));
+    }
+
     private static CirrusItem durationItem(Punishment punishment, Predicate<StaffRequirement> allows) {
+        return itemAt(punishment, allows, MenuSlots.MODIFY_DURATION);
+    }
+
+    private static CirrusItem itemAt(Punishment punishment, Predicate<StaffRequirement> allows, int slot) {
         return new PunishmentModifyItemFactory(punishment).itemsFor(allows).stream()
-                .filter(item -> item.slot() == MenuSlots.MODIFY_DURATION)
+                .filter(item -> item.slot() == slot)
                 .findFirst()
                 .orElseThrow(IllegalStateException::new);
     }

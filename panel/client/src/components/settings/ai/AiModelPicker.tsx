@@ -12,7 +12,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { useAiModels, type AiModelList, type AiModelOption } from '@/hooks/data/ai';
 import { cn } from '@/lib/utils';
 import { canListModels, draftRequest, isTypedModelNew, visibleModels, type AiDraft } from '@/lib/ai-connection';
-import { formatDateOnly } from '@/utils/date-utils';
+import { formatCalendarDay } from '@/utils/date-utils';
 import { aiErrorMessageKey, FAILURE_MESSAGES } from './ai-messages';
 
 const MODEL_MAX_LENGTH = 200;
@@ -34,8 +34,8 @@ function ModelBadges({ model }: { model: AiModelOption }) {
   return (
     <>
       {model.deprecated && <Badge variant="destructive">{t('settings.ai.badge.deprecated')}</Badge>}
-      {model.retiresAt !== null && (
-        <Badge variant="secondary">{t('settings.ai.badge.retiring', { date: formatDateOnly(model.retiresAt) })}</Badge>
+      {model.retiresOn !== null && (
+        <Badge variant="secondary">{t('settings.ai.badge.retiring', { date: formatCalendarDay(model.retiresOn) })}</Badge>
       )}
       {model.structuredOutputs === true && <Badge variant="secondary">{t('settings.ai.badge.structured')}</Badge>}
     </>

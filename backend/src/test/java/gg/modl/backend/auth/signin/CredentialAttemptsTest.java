@@ -5,7 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import gg.modl.backend.infrastructure.exception.TooManyRequestsException;
 import gg.modl.backend.infrastructure.ratelimit.BucketPool;
-import java.util.Optional;
+import gg.modl.backend.infrastructure.web.ClientNetwork;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
@@ -13,7 +13,9 @@ import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
 
 class CredentialAttemptsTest {
-    private static final Optional<String> NETWORK = Optional.of("203.0.113.7");
+    private static final ClientNetwork NETWORK = ClientNetwork.identifiedBy("203.0.113.7");
+    private static final ClientNetwork OTHER_NETWORK = ClientNetwork.identifiedBy("198.51.100.9");
+    private static final ClientNetwork UNIDENTIFIED = ClientNetwork.unidentifiedBehind("192.0.2.1");
 
     private final CredentialAttempts attempts = new CredentialAttempts(new BucketPool());
 
@@ -28,16 +30,108 @@ class CredentialAttemptsTest {
                 assertThat(refused.getMachineCode()).isEqualTo("TOO_MANY_ATTEMPTS");
                 assertThat(refused.retryAfter()).isPresent();
             });
-        attempts.reservePassword("mod@example.com", Optional.of("198.51.100.9"));
+        attempts.reservePassword("mod@example.com", OTHER_NETWORK);
     }
 
     @Test
     void anUnidentifiedClientSkipsThePairBucketButStillSpendsTheIdentifierBudget() {
         for (int attempt = 0; attempt < 50; attempt++) {
-            attempts.reservePassword("shared@example.com", Optional.empty());
+            attempts.reservePassword("shared@example.com", UNIDENTIFIED);
         }
 
-        assertThatThrownBy(() -> attempts.reservePassword("shared@example.com", Optional.empty()))
+        assertThatThrownBy(() -> attempts.reservePassword("shared@example.com", UNIDENTIFIED))
+            .isInstanceOf(TooManyRequestsException.class);
+    }
+
+    @Test
+    void aSpentAccountBudgetStillGivesANetworkThatSignedInBeforeOneTryPerWindow() {
+        attempts.reservePassword("target@example.com", NETWORK).succeeded();
+        exhaustAccountBudget("target@example.com");
+
+        attempts.reservePassword("target@example.com", NETWORK);
+
+        assertThatThrownBy(() -> attempts.reservePassword("target@example.com", NETWORK))
+            .isInstanceOfSatisfying(TooManyRequestsException.class, refused -> {
+                assertThat(refused.getMachineCode()).isEqualTo("TOO_MANY_ATTEMPTS");
+                assertThat(refused.retryAfter()).isPresent();
+            });
+        assertThatThrownBy(() -> attempts.reservePassword("target@example.com", UNIDENTIFIED))
+            .isInstanceOf(TooManyRequestsException.class);
+    }
+
+    @Test
+    void aSpentAccountBudgetRefusesEveryNetworkThatNeverSignedIn() {
+        exhaustAccountBudget("target@example.com");
+
+        for (int network = 0; network < 100; network++) {
+            ClientNetwork guesser = ClientNetwork.identifiedBy("2001:db8:" + Integer.toHexString(network) + "::/64");
+            assertThatThrownBy(() -> attempts.reservePassword("target@example.com", guesser))
+                .isInstanceOf(TooManyRequestsException.class);
+        }
+    }
+
+    @Test
+    void anEmailCodeSignInAlsoKeepsThatNetworksTryOnASpentPasswordBudget() {
+        attempts.reserveEmailCode("owner@example.com", NETWORK).succeeded();
+        exhaustAccountBudget("owner@example.com");
+
+        attempts.reservePassword("owner@example.com", NETWORK);
+        assertThatThrownBy(() -> attempts.reservePassword("owner@example.com", OTHER_NETWORK))
+            .isInstanceOf(TooManyRequestsException.class);
+    }
+
+    @Test
+    void aSuccessfulTryOnASpentAccountBudgetKeepsTheNetworksTry() {
+        attempts.reservePassword("owner@example.com", NETWORK).succeeded();
+        exhaustAccountBudget("owner@example.com");
+
+        attempts.reservePassword("owner@example.com", NETWORK).succeeded();
+
+        attempts.reservePassword("owner@example.com", NETWORK);
+    }
+
+    @Test
+    void emailCodeFailuresFromOneIdentifiedNetworkLockOnlyThatPair() {
+        for (int attempt = 0; attempt < CredentialAttempts.EMAIL_CODE_CLIENT.capacity(); attempt++) {
+            attempts.reserveEmailCode("owner@example.com", NETWORK);
+        }
+
+        assertThatThrownBy(() -> attempts.reserveEmailCode("Owner@Example.com", NETWORK))
+            .isInstanceOfSatisfying(TooManyRequestsException.class, refused -> {
+                assertThat(refused.getMachineCode()).isEqualTo("TOO_MANY_ATTEMPTS");
+                assertThat(refused.retryAfter()).isPresent();
+            });
+        attempts.reserveEmailCode("owner@example.com", OTHER_NETWORK);
+        attempts.reserveEmailCode("owner@example.com", UNIDENTIFIED);
+    }
+
+    @Test
+    void unidentifiedEmailCodeFailuresNeverLockTheSharedPeerOutOfTheAccount() {
+        for (int attempt = 0; attempt < CredentialAttempts.EMAIL_CODE_CLIENT.capacity() * 3; attempt++) {
+            attempts.reserveEmailCode("owner@example.com", UNIDENTIFIED);
+        }
+
+        attempts.reserveEmailCode("Owner@Example.com", UNIDENTIFIED).succeeded();
+        attempts.reserveEmailCode("owner@example.com", ClientNetwork.identifiedBy("192.0.2.1"));
+    }
+
+    @Test
+    void unidentifiedEmailCodeFailuresNeverSpendAnIdentifiedNetworksBudget() {
+        for (int attempt = 0; attempt < CredentialAttempts.EMAIL_CODE_CLIENT.capacity(); attempt++) {
+            attempts.reserveEmailCode("owner@example.com", ClientNetwork.unidentifiedBehind("203.0.113.7"));
+        }
+
+        for (int attempt = 0; attempt < CredentialAttempts.EMAIL_CODE_CLIENT.capacity(); attempt++) {
+            attempts.reserveEmailCode("owner@example.com", NETWORK);
+        }
+    }
+
+    @Test
+    void anUnidentifiedSignInDoesNotEarnTheNetworksTry() {
+        attempts.reserveEmailCode("owner@example.com", UNIDENTIFIED).succeeded();
+        exhaustAccountBudget("owner@example.com");
+
+        assertThatThrownBy(() -> attempts.reservePassword("owner@example.com", ClientNetwork.identifiedBy("192.0.2.1")))
             .isInstanceOf(TooManyRequestsException.class);
     }
 
@@ -84,5 +178,11 @@ class CredentialAttemptsTest {
         callers.awaitTermination(10, TimeUnit.SECONDS);
 
         assertThat(admitted.get()).isEqualTo(5);
+    }
+
+    private void exhaustAccountBudget(String email) {
+        for (int attempt = 0; attempt < CredentialAttempts.PASSWORD_IDENTIFIER.capacity(); attempt++) {
+            attempts.reservePassword(email, UNIDENTIFIED);
+        }
     }
 }

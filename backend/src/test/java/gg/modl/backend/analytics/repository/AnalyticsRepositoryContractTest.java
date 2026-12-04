@@ -49,6 +49,19 @@ class AnalyticsRepositoryContractTest {
     }
 
     @SqlContractTest
+    void resolutionTimeEndsAtTheCloseAndIsWindowedByIt(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
+            ReadModelRows.insert(database,
+                ReadModelRows.closedTicket("T-1", "bug", YESTERDAY, YESTERDAY.plusSeconds(3_600), NOW),
+                ReadModelRows.closedTicket("T-2", "bug", SIXTY_DAYS_AGO, SIXTY_DAYS_AGO.plusSeconds(60), NOW),
+                ReadModelRows.ticket("T-3", "bug", "open", YESTERDAY, NOW));
+
+            assertThat(repository(database).averageResolutionByCategory(THIRTY_DAYS_AGO))
+                .containsExactly(new CategoryResolution("bug", 3_600_000.0, 1));
+        }
+    }
+
+    @SqlContractTest
     void punishmentBreakdownCountsEveryOrdinalAndDay(DialectTarget target) {
         try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
             ReadModelRows.insert(database,
@@ -63,22 +76,6 @@ class AnalyticsRepositoryContractTest {
 
             assertThat(breakdown.byTypeOrdinal()).containsExactly(Map.entry(2, 2L), Map.entry(18, 2L));
             assertThat(breakdown.daily()).containsExactly(new TimeBucketCount(YESTERDAY, 2), new TimeBucketCount(NOW, 2));
-        }
-    }
-
-    @SqlContractTest
-    void auditFacetsStartAtTheGivenInstantAndGroupByHour(DialectTarget target) {
-        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
-            ReadModelRows.insert(database,
-                ReadModelRows.log(1, "info", "alice", "one", YESTERDAY),
-                ReadModelRows.log(2, "info", "alice", "two", YESTERDAY.plusSeconds(3_599)),
-                ReadModelRows.log(3, "moderation", "alice", "three", YESTERDAY.plusSeconds(3_600)),
-                ReadModelRows.log(4, "info", "alice", "before the window", YESTERDAY.minusMillis(1)));
-            JooqAnalyticsRepository repository = repository(database);
-
-            assertThat(repository.countAuditLogsByLevel(YESTERDAY)).containsExactly(Map.entry("info", 2L), Map.entry("moderation", 1L));
-            assertThat(repository.countAuditLogsByHour(YESTERDAY))
-                .containsExactly(new TimeBucketCount(YESTERDAY, 2), new TimeBucketCount(YESTERDAY.plusSeconds(3_600), 1));
         }
     }
 

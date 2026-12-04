@@ -8,7 +8,7 @@ import { Notice } from '@/components/ui/notice';
 import { useAuth } from '@/hooks/use-auth';
 import { useAuthFailureMessage } from '@/hooks/use-auth-failure-message';
 import { usePasskeySignIn } from '@/hooks/use-passkey-sign-in';
-import { arePasskeysAvailable } from '@/lib/passkeys';
+import { usePasskeysAvailable } from '@/hooks/use-public-settings';
 import { acceptsCode, acceptsPasskey, type SignInChallenge } from '@/lib/sign-in-outcome';
 
 interface SecondFactorChallengeProps {
@@ -20,12 +20,12 @@ export function SecondFactorChallenge({ challenge, onSignedIn }: SecondFactorCha
   const { t } = useTranslation();
   const { cancelChallenge, completeSecondFactor } = useAuth();
   const failureMessage = useAuthFailureMessage();
-  const passkey = usePasskeySignIn(onSignedIn);
+  const passkey = usePasskeySignIn(onSignedIn, challenge.challenge);
   const [usesRecoveryCode, setUsesRecoveryCode] = useState(false);
   const [code, setCode] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
-  const passkeysAvailable = arePasskeysAvailable();
+  const passkeysAvailable = usePasskeysAvailable();
 
   const submit = async () => {
     setSubmitting(true);
@@ -85,7 +85,7 @@ export function SecondFactorChallenge({ challenge, onSignedIn }: SecondFactorCha
           variant="outline"
           className="w-full"
           disabled={passkey.pending}
-          onClick={() => { void passkey.signIn(challenge.email); }}
+          onClick={() => { void passkey.signIn(); }}
         >
           {t('pages.secondFactor.usePasskey')}
         </Button>

@@ -76,7 +76,8 @@ class MemberReplayCaptureTest {
         }
 
         @Override
-        public void dispatchConsoleCommand(String command) {
+        public boolean dispatchConsoleCommand(String command) {
+            return true;
         }
     }
 

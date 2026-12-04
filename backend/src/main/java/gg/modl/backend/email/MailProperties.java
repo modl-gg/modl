@@ -14,6 +14,8 @@ public record MailProperties(
     @Nullable Boolean starttls
 ) {
     public static final int DEFAULT_PORT = 587;
+    static final String SENDER_REQUIRED_MESSAGE =
+        "MODL_SMTP_FROM must be set when MODL_SMTP_HOST is set, unless MODL_SMTP_USERNAME is an email address";
 
     public MailProperties {
         host = trimToNull(host);
@@ -22,18 +24,24 @@ public record MailProperties(
         password = password == null || password.isEmpty() ? null : password;
         from = trimToNull(from);
         starttls = starttls == null || starttls;
+        requireSender(host, username, from);
     }
 
     public Optional<MailConfiguration> configuration() {
-        if (host == null) {
+        Optional<String> sender = sender(username, from);
+        if (host == null || sender.isEmpty()) {
             return Optional.empty();
         }
-        String fromAddress = fromAddress().orElseThrow(() -> new IllegalStateException(
-            "MODL_SMTP_FROM must be set when MODL_SMTP_HOST is set"));
-        return Optional.of(new MailConfiguration(host, port, username, password, fromAddress, Boolean.TRUE.equals(starttls)));
+        return Optional.of(new MailConfiguration(host, port, username, password, sender.get(), Boolean.TRUE.equals(starttls)));
     }
 
-    private Optional<String> fromAddress() {
+    private static void requireSender(@Nullable String host, @Nullable String username, @Nullable String from) {
+        if (host != null && sender(username, from).isEmpty()) {
+            throw new IllegalArgumentException(SENDER_REQUIRED_MESSAGE);
+        }
+    }
+
+    private static Optional<String> sender(@Nullable String username, @Nullable String from) {
         return Optional.ofNullable(from).or(() -> Optional.ofNullable(username).filter(value -> value.contains("@")));
     }
 

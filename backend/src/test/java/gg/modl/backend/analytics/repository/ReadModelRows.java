@@ -3,11 +3,13 @@ package gg.modl.backend.analytics.repository;
 import gg.modl.backend.database.jooq.tables.records.AuditLogsRecord;
 import gg.modl.backend.database.jooq.tables.records.PlayerIpsRecord;
 import gg.modl.backend.database.jooq.tables.records.PlayersRecord;
+import gg.modl.backend.database.jooq.tables.records.PunishmentEvidenceRecord;
 import gg.modl.backend.database.jooq.tables.records.PunishmentModificationsRecord;
 import gg.modl.backend.database.jooq.tables.records.PunishmentsRecord;
 import gg.modl.backend.database.jooq.tables.records.TicketRepliesRecord;
 import gg.modl.backend.database.jooq.tables.records.TicketsRecord;
 import gg.modl.backend.database.Sequencer;
+import gg.modl.backend.player.data.punishment.PunishmentIssuerKind;
 import gg.modl.backend.support.sql.SqlTestDatabase;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
@@ -63,9 +65,17 @@ public final class ReadModelRows {
         punishment.setIssuerName(issuerName);
         punishment.setIssuerNameLower(issuerName == null ? null : issuerName.toLowerCase(Locale.ROOT));
         punishment.setIssuerId(issuerId);
+        if (issuerName != null || issuerId != null) {
+            punishment.setIssuerKind(PunishmentIssuerKind.STAFF.name());
+        }
         punishment.setIssuedAt(issuedAt);
         punishment.setEnforcementCategory("BAN");
         punishment.setActiveUntilAt(activeUntil);
+        return punishment;
+    }
+
+    public static PunishmentsRecord issuedAs(PunishmentsRecord punishment, PunishmentIssuerKind kind) {
+        punishment.setIssuerKind(kind.name());
         return punishment;
     }
 
@@ -80,6 +90,19 @@ public final class ReadModelRows {
         return modification;
     }
 
+    public static PunishmentEvidenceRecord evidence(String punishmentId, int seq, @Nullable String url, @Nullable String uploadedById,
+                                                    Instant at) {
+        PunishmentEvidenceRecord evidence = new PunishmentEvidenceRecord();
+        evidence.setPunishmentId(punishmentId);
+        evidence.setSeq(seq);
+        evidence.setType(url == null ? "text" : "file");
+        evidence.setBody(url == null ? "seen in chat" : null);
+        evidence.setUrl(url);
+        evidence.setUploadedById(uploadedById);
+        evidence.setUploadedAt(at);
+        return evidence;
+    }
+
     public static TicketsRecord ticket(String id, String type, String status, Instant createdAt, Instant updatedAt) {
         TicketsRecord ticket = new TicketsRecord();
         ticket.setId(id);
@@ -88,6 +111,13 @@ public final class ReadModelRows {
         ticket.setPublicAccessKey("key-" + id);
         ticket.setCreatedAt(createdAt);
         ticket.setUpdatedAt(updatedAt);
+        ticket.setClosedAt("closed".equals(status) ? updatedAt : null);
+        return ticket;
+    }
+
+    public static TicketsRecord closedTicket(String id, String type, Instant createdAt, Instant closedAt, Instant updatedAt) {
+        TicketsRecord ticket = ticket(id, type, "closed", createdAt, updatedAt);
+        ticket.setClosedAt(closedAt);
         return ticket;
     }
 

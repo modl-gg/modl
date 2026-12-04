@@ -24,6 +24,7 @@ import gg.modl.backend.auth.repository.MinecraftLinkCodeRepository;
 import gg.modl.backend.auth.repository.PanelSession;
 import gg.modl.backend.auth.session.AuthMethod;
 import gg.modl.backend.server.data.Server;
+import gg.modl.backend.staff.service.MinecraftAccountAssignments;
 import gg.modl.backend.support.TestServers;
 import gg.modl.backend.support.sql.DialectTarget;
 import gg.modl.backend.support.sql.RetryInjection;
@@ -44,6 +45,8 @@ class AccountOffboardingTest {
     private static final List<Table<?>> ACCESS_TABLES =
         List.of(PANEL_SESSIONS, WEBAUTHN_CREDENTIALS, WEBAUTHN_CHALLENGES, AUTH_CODES, PANEL_LOGIN_TOKENS, MINECRAFT_LINK_CODES,
             STAFF_CREDENTIALS, STAFF_TOTP, STAFF_RECOVERY_CODES, PASSWORD_RESET_TOKENS);
+    private static final List<Table<?>> SIGN_IN_TABLES =
+        List.of(PANEL_SESSIONS, PANEL_LOGIN_TOKENS, MINECRAFT_LINK_CODES, PASSWORD_RESET_TOKENS, WEBAUTHN_CHALLENGES, AUTH_CODES);
 
     private final Server server = TestServers.server("Server", "owner@example.com");
 
@@ -132,6 +135,41 @@ class AccountOffboardingTest {
     }
 
     @SqlContractTest
+    void revokingSignInsEndsEveryOutstandingSignInButKeepsTheCredentials(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
+            AuthRepositories repositories = AuthRepositories.on(database);
+            seed(repositories, LEAVING);
+            seed(repositories, STAYING);
+
+            offboarding(database, repositories, repositories.linkCodes()).revokeSignIns(server, "Mod@Example.com");
+
+            ACCESS_TABLES.forEach(table ->
+                assertThat(database.dsl().fetchCount(table)).isEqualTo(SIGN_IN_TABLES.contains(table) ? 1 : 2));
+            assertThat(repositories.linkCodes().findActive("link-" + STAYING, NOW)).isPresent();
+            assertThat(repositories.loginTokens().consumeActive("token-" + STAYING, NOW)).isPresent();
+        }
+    }
+
+    @SqlContractTest
+    void revokingOtherSignInsKeepsOnlyTheNamedSession(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
+            AuthRepositories repositories = AuthRepositories.on(database);
+            seed(repositories, LEAVING);
+            seed(repositories, STAYING);
+            repositories.sessions().insert(new PanelSession("session-other", LEAVING, "digest", null, null, NOW, LATER,
+                AuthMethod.PASSWORD, true));
+
+            offboarding(database, repositories, repositories.linkCodes()).revokeOtherSignIns(server, "Mod@Example.com", "session-mod");
+
+            assertThat(repositories.sessions().findByEmail(LEAVING, NOW))
+                .extracting(PanelSession::publicId).containsExactly("session-mod");
+            ACCESS_TABLES.forEach(table ->
+                assertThat(database.dsl().fetchCount(table)).isEqualTo(SIGN_IN_TABLES.contains(table) && !table.equals(PANEL_SESSIONS) ? 1 : 2));
+            assertThat(repositories.linkCodes().findActive("link-" + LEAVING, NOW)).isEmpty();
+        }
+    }
+
+    @SqlContractTest
     void aBlankIdentityTouchesNothing(DialectTarget target) {
         try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
             AuthRepositories repositories = AuthRepositories.on(database);
@@ -149,7 +187,7 @@ class AccountOffboardingTest {
                                                   MinecraftLinkCodeRepository linkCodes) {
         return new AccountOffboarding(repositories.sessions(), repositories.credentials(), repositories.challenges(),
             repositories.authCodes(), repositories.loginTokens(), linkCodes, repositories.passwords(), repositories.totp(),
-            repositories.resetTokens(), database.unitOfWork(), database.clock());
+            repositories.resetTokens(), mock(MinecraftAccountAssignments.class), database.unitOfWork(), database.clock());
     }
 
     private static void seed(AuthRepositories repositories, String email) {

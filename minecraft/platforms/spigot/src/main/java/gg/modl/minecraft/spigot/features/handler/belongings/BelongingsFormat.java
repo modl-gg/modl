@@ -1,15 +1,12 @@
 package gg.modl.minecraft.spigot.features.handler.belongings;
 
 import gg.modl.minecraft.features.staffmode.custody.BelongingsException;
+import gg.modl.minecraft.spigot.features.MinecraftRelease;
 import org.bukkit.GameMode;
 import org.bukkit.inventory.ItemStack;
 import org.jspecify.annotations.Nullable;
 
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
-
 final class BelongingsFormat {
-    private static final Pattern MINECRAFT_VERSION = Pattern.compile("^\\d+(?:\\.\\d+)*");
     private static final int MAX_SLOTS = 256;
 
     private final ItemCodecs codecs;
@@ -17,12 +14,7 @@ final class BelongingsFormat {
 
     BelongingsFormat(ItemCodecs codecs, String bukkitVersion) {
         this.codecs = codecs;
-        this.minecraftVersion = minecraftVersionOf(bukkitVersion);
-    }
-
-    static String minecraftVersionOf(String bukkitVersion) {
-        Matcher matcher = MINECRAFT_VERSION.matcher(bukkitVersion);
-        return matcher.find() ? matcher.group() : bukkitVersion;
+        this.minecraftVersion = MinecraftRelease.of(bukkitVersion);
     }
 
     CapturedBelongings capture(@Nullable ItemStack[] contents, @Nullable ItemStack[] armor, GameMode mode, Vitals vitals)

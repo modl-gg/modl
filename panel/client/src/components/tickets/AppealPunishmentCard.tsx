@@ -137,7 +137,7 @@ function PunishmentBadges({ punishment }: { punishment: AppealPunishment }) {
 
   return (
     <div className="mt-2 flex flex-wrap gap-2">
-      <PunishmentOptionBadges altBlocking={punishment.altBlocking === true} statWiping={punishment.statWiping === true} />
+      <PunishmentOptionBadges options={punishment} />
       {severity !== undefined && <SeverityBadge severity={severity} />}
       {offenseStatus !== undefined && <OffenseStatusBadge status={offenseStatus} />}
     </div>

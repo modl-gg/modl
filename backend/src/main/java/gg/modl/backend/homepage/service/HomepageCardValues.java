@@ -4,20 +4,35 @@ import gg.modl.backend.homepage.data.HomepageCardAction;
 import gg.modl.backend.homepage.data.HomepageCardEdit;
 import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.infrastructure.validation.SafeUrls;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 final class HomepageCardValues {
     static final String CARD_INVALID_CODE = "HOMEPAGE_CARD_INVALID";
+    static final String CATEGORY_MISSING_MESSAGE = "A category card needs a knowledgebase category";
 
     private static final String TITLE_MISSING_MESSAGE = "Every homepage card needs a title";
     private static final String LINK_INVALID_MESSAGE = "A link card needs an http or https address or a path such as /appeal";
-    private static final String CATEGORY_MISSING_MESSAGE = "A category card needs a knowledgebase category";
+    private static final String CARD_REPEATED_MESSAGE = "Every homepage card can appear only once";
 
     private HomepageCardValues() {
     }
 
     static List<HomepageCardEdit> validated(List<HomepageCardEdit> cards) {
-        return cards.stream().map(HomepageCardValues::validated).toList();
+        List<HomepageCardEdit> validated = cards.stream().map(HomepageCardValues::validated).toList();
+        requireDistinctIds(validated);
+        return validated;
+    }
+
+    private static void requireDistinctIds(List<HomepageCardEdit> cards) {
+        Set<String> seen = new HashSet<>();
+        for (HomepageCardEdit card : cards) {
+            String id = card.id();
+            if (id != null && !seen.add(id)) {
+                throw new ValidationException(CARD_REPEATED_MESSAGE, CARD_INVALID_CODE);
+            }
+        }
     }
 
     private static HomepageCardEdit validated(HomepageCardEdit card) {

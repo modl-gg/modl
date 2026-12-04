@@ -58,11 +58,23 @@ public final class PacketInterceptionPolicy {
     }
 
     private static String join(List<PipelineConflict> conflicts, Function<PipelineConflict, String> part) {
+        List<String> parts = new ArrayList<>(conflicts.size());
+        for (PipelineConflict conflict : conflicts) parts.add(part.apply(conflict));
+        return joinWithSerialComma(parts);
+    }
+
+    static String joinWithSerialComma(List<String> items) {
         StringBuilder joined = new StringBuilder();
-        for (int index = 0; index < conflicts.size(); index++) {
-            if (index > 0) joined.append(index == conflicts.size() - 1 ? " and " : ", ");
-            joined.append(part.apply(conflicts.get(index)));
+        int last = items.size() - 1;
+        for (int index = 0; index <= last; index++) {
+            if (index > 0) joined.append(separatorBefore(index, last));
+            joined.append(items.get(index));
         }
         return joined.toString();
+    }
+
+    private static String separatorBefore(int index, int last) {
+        if (index < last) return ", ";
+        return last == 1 ? " and " : ", and ";
     }
 }

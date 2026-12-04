@@ -83,18 +83,6 @@ public interface PublicAppealResponseOrBuilder extends
       getCreatorNameBytes();
 
   /**
-   * <code>string creator_uuid = 7 [json_name = "creatorUuid"];</code>
-   * @return The creatorUuid.
-   */
-  java.lang.String getCreatorUuid();
-  /**
-   * <code>string creator_uuid = 7 [json_name = "creatorUuid"];</code>
-   * @return The bytes for creatorUuid.
-   */
-  com.google.protobuf.ByteString
-      getCreatorUuidBytes();
-
-  /**
    * <code>.google.protobuf.Timestamp created = 8 [json_name = "created"];</code>
    * @return Whether the created field is set.
    */
@@ -138,55 +126,6 @@ public interface PublicAppealResponseOrBuilder extends
    */
   gg.modl.proto.modl.v1.TicketReplyOrBuilder getMessagesOrBuilder(
       int index);
-
-  /**
-   * <code>repeated .modl.v1.TicketNote notes = 11 [json_name = "notes"];</code>
-   */
-  java.util.List<gg.modl.proto.modl.v1.TicketNote> 
-      getNotesList();
-  /**
-   * <code>repeated .modl.v1.TicketNote notes = 11 [json_name = "notes"];</code>
-   */
-  gg.modl.proto.modl.v1.TicketNote getNotes(int index);
-  /**
-   * <code>repeated .modl.v1.TicketNote notes = 11 [json_name = "notes"];</code>
-   */
-  int getNotesCount();
-  /**
-   * <code>repeated .modl.v1.TicketNote notes = 11 [json_name = "notes"];</code>
-   */
-  java.util.List<? extends gg.modl.proto.modl.v1.TicketNoteOrBuilder> 
-      getNotesOrBuilderList();
-  /**
-   * <code>repeated .modl.v1.TicketNote notes = 11 [json_name = "notes"];</code>
-   */
-  gg.modl.proto.modl.v1.TicketNoteOrBuilder getNotesOrBuilder(
-      int index);
-
-  /**
-   * <code>repeated string tags = 12 [json_name = "tags"];</code>
-   * @return A list containing the tags.
-   */
-  java.util.List<java.lang.String>
-      getTagsList();
-  /**
-   * <code>repeated string tags = 12 [json_name = "tags"];</code>
-   * @return The count of tags.
-   */
-  int getTagsCount();
-  /**
-   * <code>repeated string tags = 12 [json_name = "tags"];</code>
-   * @param index The index of the element to return.
-   * @return The tags at the given index.
-   */
-  java.lang.String getTags(int index);
-  /**
-   * <code>repeated string tags = 12 [json_name = "tags"];</code>
-   * @param index The index of the value to return.
-   * @return The bytes of the tags at the given index.
-   */
-  com.google.protobuf.ByteString
-      getTagsBytes(int index);
 
   /**
    * <code>.google.protobuf.Struct data = 13 [json_name = "data"];</code>

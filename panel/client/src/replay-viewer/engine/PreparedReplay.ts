@@ -33,7 +33,7 @@ function isHeader(value: unknown): value is ReplayHeader {
     && ['formatVersion', 'minY', 'height', 'startEpochMs', 'durationMs', 'radiusBlocks'].every((key) => typeof value[key] === 'number')
     && typeof value['minecraftVersion'] === 'string' && typeof value['dimension'] === 'string'
     && isNullableString(value['targetUuid']) && isNullableString(value['targetName'])
-    && isNullableNumber(value['markerMs']) && isNullableNumber(value['targetEntityId'])
+    && isNullableNumber(value['targetEntityId'])
     && ['hardcore', 'lightRecorded', 'truncated'].every((key) => typeof value[key] === 'boolean');
 }
 

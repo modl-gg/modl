@@ -1,18 +1,15 @@
 package gg.modl.backend.audit.controller;
 
 import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.stringValue;
-import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.toStruct;
 import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.toTimestamp;
 
 import gg.modl.backend.audit.dto.response.AuditPunishmentResponse;
 import gg.modl.backend.audit.dto.response.AuditPunishmentTypeResponse;
-import gg.modl.backend.audit.dto.response.DatabaseTablePage;
 import gg.modl.backend.audit.dto.response.PunishmentAuditPage;
 import gg.modl.backend.audit.dto.response.StaffDetailsResponse;
 import gg.modl.backend.audit.dto.response.StaffPerformanceResponse;
 import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.proto.modl.v1.AuditBulkOperationResponse;
-import gg.modl.proto.modl.v1.AuditDatabaseTableResponse;
 import gg.modl.backend.player.data.punishment.PunishmentPhase;
 import gg.modl.proto.modl.v1.AuditPunishment;
 import gg.modl.proto.modl.v1.AuditPunishmentPhase;
@@ -145,15 +142,6 @@ final class AuditProtoMapper {
             .setCount(count)
             .setMessage(stringValue(message))
             .build();
-    }
-
-    static AuditDatabaseTableResponse toDatabaseTableResponse(DatabaseTablePage page) {
-        AuditDatabaseTableResponse.Builder builder = AuditDatabaseTableResponse.newBuilder()
-            .setTotal(page.total())
-            .setLimit(page.limit())
-            .setSkip(page.skip());
-        page.rows().forEach(row -> builder.addData(toStruct(row)));
-        return builder.build();
     }
 
     private static gg.modl.proto.modl.v1.StaffPerformanceResponse toStaffPerformance(StaffPerformanceResponse item) {

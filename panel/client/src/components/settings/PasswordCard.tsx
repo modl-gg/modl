@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Notice } from '@/components/ui/notice';
 import { CredentialProofDialog } from '@/components/auth/CredentialProofDialog';
 import { NewPasswordFields } from '@/components/auth/NewPasswordFields';
-import { useAccountSecurity, useSetPassword, type AccountSecurity } from '@/hooks/data/sign-in';
+import { useSetPassword, type AccountSecurity } from '@/hooks/data/sign-in';
 import { useAuth } from '@/hooks/use-auth';
 import { useAuthFailureMessage } from '@/hooks/use-auth-failure-message';
 import { useCredentialProof } from '@/hooks/use-credential-proof';
@@ -67,11 +67,8 @@ function PasswordEditor({ security }: { security: AccountSecurity }) {
   );
 }
 
-export function PasswordCard() {
+export function PasswordCard({ security }: { security: AccountSecurity }) {
   const { t } = useTranslation();
-  const { data: security } = useAccountSecurity();
-
-  if (!security) return null;
 
   return (
     <section className="space-y-3">

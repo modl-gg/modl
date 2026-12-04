@@ -84,21 +84,4 @@ public interface PlayerLoginRequestOrBuilder extends
    */
   com.google.protobuf.ByteString
       getServerNameBytes();
-
-  /**
-   * <code>optional string server_instance_id = 7 [json_name = "serverInstanceId"];</code>
-   * @return Whether the serverInstanceId field is set.
-   */
-  boolean hasServerInstanceId();
-  /**
-   * <code>optional string server_instance_id = 7 [json_name = "serverInstanceId"];</code>
-   * @return The serverInstanceId.
-   */
-  java.lang.String getServerInstanceId();
-  /**
-   * <code>optional string server_instance_id = 7 [json_name = "serverInstanceId"];</code>
-   * @return The bytes for serverInstanceId.
-   */
-  com.google.protobuf.ByteString
-      getServerInstanceIdBytes();
 }

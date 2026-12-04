@@ -3,6 +3,7 @@ package gg.modl.backend.settings.service;
 import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.infrastructure.util.ByteFormatUtil;
 import gg.modl.backend.server.data.Server;
+import gg.modl.backend.storage.ImageFormat;
 import gg.modl.backend.storage.ListedObject;
 import gg.modl.backend.storage.MediaCategory;
 import gg.modl.backend.storage.ObjectStorage;
@@ -34,8 +35,6 @@ import org.springframework.web.multipart.MultipartFile;
 public class PublicImageUploader {
     static final Duration SUPERSEDED_IMAGE_GRACE = Duration.ofHours(1);
 
-    private static final String DEFAULT_IMAGE_NAME = "image";
-
     private final ObjectStorage objectStorage;
     private final StorageLimitPolicy storageLimitPolicy;
     private final StorageMetadataService storageMetadataService;
@@ -44,9 +43,9 @@ public class PublicImageUploader {
     private final Clock clock;
 
     public String upload(Server server, MultipartFile file, MediaCategory category, String folder, Supplier<String> referencedUrl) {
-        String contentType = validatedContentType(file, category);
-        String fileName = file.getOriginalFilename() != null ? file.getOriginalFilename() : DEFAULT_IMAGE_NAME;
-        String key = StorageKeyUtils.buildKey(server, folder, fileName, null);
+        ImageFormat format = validatedFormat(file, category);
+        String contentType = format.contentType();
+        String key = StorageKeyUtils.uniqueKey(server, folder, format.extension());
         storageLimitPolicy.reserve(key, file.getSize(), clock.instant());
         store(server, key, file, contentType);
         if (!storageMetadataService.confirmUpload(server, key, file.getSize(), contentType).recorded()) {
@@ -90,18 +89,24 @@ public class PublicImageUploader {
         }
     }
 
-    private String validatedContentType(MultipartFile file, MediaCategory category) {
+    private ImageFormat validatedFormat(MultipartFile file, MediaCategory category) {
         if (file.isEmpty()) {
             throw new ValidationException("No file uploaded");
-        }
-        String contentType = file.getContentType();
-        if (contentType == null || !category.allows(contentType)) {
-            throw new ValidationException("Invalid file type. Allowed: PNG, JPEG, GIF, WebP");
         }
         long maxBytes = storageLimitPolicy.maxUploadBytes(category);
         if (file.getSize() > maxBytes) {
             throw new ValidationException("File too large. Maximum size is " + ByteFormatUtil.formatCompact(maxBytes) + ".");
         }
-        return contentType;
+        return detectedFormat(file)
+            .filter(format -> category.allows(format.contentType()))
+            .orElseThrow(() -> new ValidationException("Invalid file type. Allowed: PNG, JPEG, GIF, WebP"));
+    }
+
+    private Optional<ImageFormat> detectedFormat(MultipartFile file) {
+        try (InputStream data = file.getInputStream()) {
+            return ImageFormat.detect(data);
+        } catch (IOException e) {
+            throw new UncheckedIOException("Failed to read the uploaded image", e);
+        }
     }
 }

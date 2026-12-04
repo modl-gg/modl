@@ -7,6 +7,7 @@ import java.util.concurrent.TimeUnit;
 
 @Slf4j
 public final class RepeatingTasks {
+    private static final String FAILED_MESSAGE = "A repeating task failed and runs again at its next turn";
 
     private RepeatingTasks() {
     }
@@ -25,8 +26,10 @@ public final class RepeatingTasks {
         return () -> {
             try {
                 task.run();
-            } catch (RuntimeException e) {
-                log.warn("A repeating task failed and runs again at its next turn", e);
+            } catch (Error e) {
+                log.error(FAILED_MESSAGE, e);
+            } catch (Throwable e) {
+                log.warn(FAILED_MESSAGE, e);
             }
         };
     }

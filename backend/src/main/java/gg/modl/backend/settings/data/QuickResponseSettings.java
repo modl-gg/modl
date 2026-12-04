@@ -18,8 +18,6 @@ import org.jspecify.annotations.Nullable;
 @Builder
 public class QuickResponseSettings {
     public static final int MAX_CATEGORIES = 100;
-    private static final String PARDON_APPEAL_ACTION = "pardon";
-    private static final String REDUCE_APPEAL_ACTION = "reduce";
     private static final int MAX_ACTIONS_PER_CATEGORY = 100;
     private static final int MAX_TICKET_TYPES = 50;
     private static final int NAME_MAX_LENGTH = 128;
@@ -42,8 +40,7 @@ public class QuickResponseSettings {
         private List<String> ticketTypes = new ArrayList<>();
         @Builder.Default
         @Size(max = MAX_ACTIONS_PER_CATEGORY)
-        @Valid
-        private List<Action> actions = new ArrayList<>();
+        private List<@Valid Action> actions = new ArrayList<>();
         private @Nullable Integer order;
     }
 
@@ -64,17 +61,5 @@ public class QuickResponseSettings {
         private @Nullable Boolean showPunishment;
         @Size(max = RequestValidationLimits.QUICK_RESPONSE_APPEAL_ACTION_MAX_LENGTH)
         private @Nullable String appealAction;
-
-        public boolean approvesAppeal() {
-            return hasAppealAction(PARDON_APPEAL_ACTION);
-        }
-
-        public boolean reducesAppeal() {
-            return hasAppealAction(REDUCE_APPEAL_ACTION);
-        }
-
-        private boolean hasAppealAction(String expected) {
-            return appealAction != null && expected.equalsIgnoreCase(appealAction.trim());
-        }
     }
 }

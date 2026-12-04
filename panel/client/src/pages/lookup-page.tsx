@@ -8,14 +8,19 @@ import { Button } from '@/components/ui/button';
 import { foundPlayers, usePlayerSearch, type PlayerSearch } from '@/hooks/use-data';
 import { PlayerSearchFailure } from '@/components/player/PlayerSearchFailure';
 import { useRecentPlayerSearches } from '@/hooks/use-recent-player-searches';
-import { getAvatarUrl } from '@/lib/api';
-import { recentPlayerOf, type RecentPlayer } from '@/lib/recent-player-searches';
+import { getAvatarUrl } from '@/lib/avatars';
+import { isPlayerOnline, recentPlayerOf, type RecentPlayer } from '@/lib/recent-player-searches';
 import { useTranslation } from 'react-i18next';
 import { playerPagePath } from '@/lib/player-links';
 
 const VISIBLE_RECENT_SEARCHES = 5;
 
-function PlayerRow({ player, onSelect }: { player: RecentPlayer; onSelect: (player: RecentPlayer) => void }) {
+interface PlayerRowData {
+  readonly player: RecentPlayer;
+  readonly isOnline?: boolean | undefined;
+}
+
+function PlayerRow({ player, isOnline, onSelect }: PlayerRowData & { onSelect: (player: RecentPlayer) => void }) {
   const { t } = useTranslation();
   const displayName = player.username || t('pages.lookup.unknownPlayer');
   return (
@@ -27,7 +32,7 @@ function PlayerRow({ player, onSelect }: { player: RecentPlayer; onSelect: (play
       <div className="flex items-center">
         <div className="relative h-10 w-10 bg-muted rounded-lg flex items-center justify-center overflow-hidden mr-3">
           <img
-            src={getAvatarUrl(player.uuid, 40, true)}
+            src={getAvatarUrl(player.uuid, 40)}
             alt={t('pages.lookup.playerAvatar', { name: displayName })}
             className="w-full h-full object-cover"
             onError={(e) => {
@@ -41,9 +46,11 @@ function PlayerRow({ player, onSelect }: { player: RecentPlayer; onSelect: (play
         </div>
         <div>
           <p className="font-medium text-sm">{displayName}</p>
-          <p className="text-xs text-muted-foreground">
-            {player.isOnline ? t('pages.lookup.online') : t('pages.lookup.offline')}
-          </p>
+          {isOnline !== undefined && (
+            <p className="text-xs text-muted-foreground">
+              {isOnline ? t('pages.lookup.online') : t('pages.lookup.offline')}
+            </p>
+          )}
         </div>
       </div>
 
@@ -52,10 +59,10 @@ function PlayerRow({ player, onSelect }: { player: RecentPlayer; onSelect: (play
   );
 }
 
-function PlayerList({ players, onSelect }: { players: readonly RecentPlayer[]; onSelect: (player: RecentPlayer) => void }) {
+function PlayerList({ rows, onSelect }: { rows: readonly PlayerRowData[]; onSelect: (player: RecentPlayer) => void }) {
   return (
     <div className="space-y-1">
-      {players.map((player) => <PlayerRow key={player.uuid} player={player} onSelect={onSelect} />)}
+      {rows.map((row) => <PlayerRow key={row.player.uuid} player={row.player} isOnline={row.isOnline} onSelect={onSelect} />)}
     </div>
   );
 }
@@ -72,7 +79,7 @@ function LookupResults({ search, query, recentPlayers, onSelect }: {
       return recentPlayers.length > 0 && (
         <div className="space-y-1">
           <h3 className="mb-2 text-sm font-medium text-muted-foreground">{t('pages.lookup.recentLookups')}</h3>
-          <PlayerList players={recentPlayers} onSelect={onSelect} />
+          <PlayerList rows={recentPlayers.map((player) => ({ player }))} onSelect={onSelect} />
         </div>
       );
     case 'pending':
@@ -85,7 +92,7 @@ function LookupResults({ search, query, recentPlayers, onSelect }: {
       return <PlayerSearchFailure onRetry={search.retry} />;
     case 'settled':
       return search.players.length > 0
-        ? <PlayerList players={search.players.map(recentPlayerOf)} onSelect={onSelect} />
+        ? <PlayerList rows={search.players.map((player) => ({ player: recentPlayerOf(player), isOnline: isPlayerOnline(player) }))} onSelect={onSelect} />
         : <p className="py-8 text-center text-sm text-muted-foreground">{t('search.noPlayersFound', { query: query.trim() })}</p>;
   }
 }

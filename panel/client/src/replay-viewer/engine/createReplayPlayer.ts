@@ -212,6 +212,11 @@ class ReplayPlayerImpl implements ReplayPlayer {
         this.sectionKeys.add(key);
         this.requestRender();
       },
+      sectionFailed: (key) => {
+        this.world.removeSection(key);
+        this.sectionKeys.delete(key);
+        this.requestRender();
+      },
       idle: () => {
         if (!this.ready) {
           this.ready = true;

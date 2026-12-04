@@ -1,6 +1,7 @@
 package gg.modl.minecraft.spigot;
 
 import gg.modl.minecraft.core.command.NetworkConsoleActor;
+import gg.modl.minecraft.core.command.NetworkConsoleRun;
 import gg.modl.minecraft.core.util.CommandUtil;
 import net.kyori.adventure.audience.Audience;
 import net.kyori.adventure.text.ComponentLike;
@@ -14,9 +15,16 @@ import java.util.UUID;
 
 final class SpigotConsoleActor implements BukkitCommandActor, NetworkConsoleActor {
     private final Lamp<BukkitCommandActor> lamp;
+    private final NetworkConsoleRun run;
 
-    SpigotConsoleActor(Lamp<BukkitCommandActor> lamp) {
+    SpigotConsoleActor(Lamp<BukkitCommandActor> lamp, NetworkConsoleRun run) {
         this.lamp = lamp;
+        this.run = run;
+    }
+
+    @Override
+    public NetworkConsoleRun run() {
+        return run;
     }
 
     @Override

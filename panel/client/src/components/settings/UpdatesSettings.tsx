@@ -14,6 +14,7 @@ import {
   type RefusedServer,
   type UpdateStatus,
 } from '@/hooks/data/updates';
+import { platformLabel } from '@/lib/platform-labels';
 import { canUpdateNow } from '@/lib/update-instructions';
 import { UpdateInstructions } from '@/components/updates/UpdateInstructions';
 import { UpdateNowDialog } from '@/components/updates/UpdateNowDialog';
@@ -22,6 +23,7 @@ import { updateErrorKey } from '@/components/updates/update-errors';
 import { useInstalledVersionReload } from '@/components/updates/use-installed-version-reload';
 import { SettingsLoading, SettingsSection, SettingsSections } from './layout/SettingsSections';
 import { useSettingsDraft } from './save/use-settings-draft';
+import { formatDateWithTime } from '@/utils/date-utils';
 
 const REFUSED_KEYS: Record<RefusedServer['compatibility'], string> = {
   pluginOlder: 'settings.servers.compatibilityPluginOlder',
@@ -29,13 +31,9 @@ const REFUSED_KEYS: Record<RefusedServer['compatibility'], string> = {
   unknown: 'settings.servers.compatibilityUnknown',
 };
 
-function formatDateTime(iso: string | null, language: string): string | null {
-  return iso === null ? null : new Intl.DateTimeFormat(language, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(iso));
-}
-
 function CheckSummary({ status }: { status: UpdateStatus }) {
-  const { t, i18n } = useTranslation();
-  const lastChecked = formatDateTime(status.lastCheckedAt, i18n.language);
+  const { t } = useTranslation();
+  const lastChecked = status.lastCheckedAt === null ? null : formatDateWithTime(status.lastCheckedAt);
   const failure = status.lastOutcome === 'succeeded' ? null : status.lastOutcome;
   return (
     <div className="space-y-1 text-sm">
@@ -106,7 +104,7 @@ function RefusedServers({ servers }: { servers: RefusedServer[] }) {
         {servers.map((server) => (
           <li key={`${server.platform}-${server.pluginVersion}-${server.refusedAt ?? ''}`}
             className="flex items-center justify-between gap-2 border-b px-3 py-1 last:border-b-0">
-            <span>{server.platform}</span>
+            <span>{platformLabel(server.platform, t)}</span>
             <span className="font-mono text-xs">{server.pluginVersion}</span>
             <span className="text-xs text-muted-foreground">{t('settings.servers.refused')} · {t(REFUSED_KEYS[server.compatibility])}</span>
           </li>
@@ -183,7 +181,7 @@ export default function UpdatesSettings() {
               </div>
             )}
             <UpdateInstructions deployment={current.deployment} release={release} />
-            <UpdateNowDialog status={current} release={release} open={dialogOpen} onOpenChange={setDialogOpen} />
+            <UpdateNowDialog key={release.version} status={current} release={release} open={dialogOpen} onOpenChange={setDialogOpen} />
           </div>
         )}
       </SettingsSection>
@@ -192,7 +190,7 @@ export default function UpdatesSettings() {
           <CheckSummary status={current} />
           <Button
             variant="outline"
-            disabled={check.isPending || busy}
+            disabled={!current.canCheckNow || check.isPending || busy}
             onClick={() => {
               check.mutate(undefined, {
                 onError: (error) => {

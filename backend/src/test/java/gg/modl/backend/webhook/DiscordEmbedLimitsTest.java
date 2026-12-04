@@ -40,6 +40,27 @@ class DiscordEmbedLimitsTest {
     }
 
     @Test
+    void aSmallTotalBoundsTheTitleAndDescriptionToo() {
+        List<DiscordEmbedLimits.Field> fields = List.of(new DiscordEmbedLimits.Field("Reason", "r".repeat(500), false));
+
+        DiscordEmbedLimits.Embed embed = DiscordEmbedLimits.fit("t".repeat(300), "d".repeat(4000), fields, 633);
+
+        assertThat(embed.length()).isLessThanOrEqualTo(633);
+        assertThat(embed.title()).hasSize(256);
+        assertThat(embed.description()).hasSize(633 - 256).endsWith("...");
+        assertThat(embed.fields()).isEmpty();
+    }
+
+    @Test
+    void aDescriptionWithNoRoomBeyondTheEllipsisIsLeftOut() {
+        DiscordEmbedLimits.Embed embed = DiscordEmbedLimits.fit("t".repeat(10), "d".repeat(50), List.of(), 13);
+
+        assertThat(embed.title()).hasSize(10);
+        assertThat(embed.description()).isEmpty();
+        assertThat(embed.length()).isLessThanOrEqualTo(13);
+    }
+
+    @Test
     void fieldsBeyondDiscordsCountMarkTheLastKeptFieldAndBlankValuesAreSkipped() {
         List<DiscordEmbedLimits.Field> fields = new ArrayList<>();
         fields.add(new DiscordEmbedLimits.Field("Empty", " ", false));

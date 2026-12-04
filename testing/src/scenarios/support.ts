@@ -14,7 +14,7 @@ import { lineOf } from "../lib/lines";
 import { listProxiedServers, type ListedProxiedServer, type ProxiedServerState } from "../lib/server-keys";
 import { settings } from "../lib/settings";
 import { normalizeUuid, offlineUuid, sleep } from "../lib/util";
-import { parseReplay, printable, type ParsedReplay } from "../lib/replay-file";
+import { openingTarget, openingTargetAtOrigin, parseReplay, printable, type ParsedReplay } from "../lib/replay-file";
 import type { UpOptions } from "../lib/state";
 import type { ScenarioContext } from "./framework";
 
@@ -124,6 +124,8 @@ export async function captureReplayOf(t: ScenarioContext, player: string): Promi
     events: replay.events.length,
   });
   t.check("replay file is a complete version 5 replay", replay.end !== null, { frames: replay.frameCount });
+  t.check("the replay opens with the target where it stands, not at the origin", !openingTargetAtOrigin(replay),
+    printable(openingTarget(replay)));
   return { id, replayUrl, fileSize: Number(jsonField(metadata.json, "fileSize") ?? 0), file: download.body, replay };
 }
 

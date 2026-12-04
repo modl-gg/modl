@@ -2,6 +2,9 @@ package gg.modl.backend.storage.service;
 
 import gg.modl.backend.database.ConcurrentUpdateException;
 import gg.modl.backend.database.UnitOfWork;
+import gg.modl.backend.infrastructure.exception.ForbiddenException;
+import gg.modl.backend.infrastructure.exception.ResourceNotFoundException;
+import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.infrastructure.util.UuidUtils;
 import gg.modl.backend.instance.InstanceContext;
 import gg.modl.backend.player.repository.PlayerParts;
@@ -13,27 +16,33 @@ import gg.modl.backend.player.service.PunishmentQueryService.PunishmentOperation
 import gg.modl.backend.player.service.PunishmentQueryService.UploadedEvidenceItem;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.storage.MediaCategory;
+import gg.modl.backend.storage.ObjectStorage;
 import gg.modl.backend.storage.StorageNamespace;
 import gg.modl.backend.storage.dto.request.EvidenceConfirmUploadRequest;
 import gg.modl.backend.storage.dto.request.EvidenceItemRequest;
 import gg.modl.backend.storage.dto.request.EvidencePresignUploadRequest;
 import gg.modl.backend.storage.dto.request.SubmitEvidenceRequest;
+import gg.modl.backend.storage.dto.response.PresignUploadResponse;
+import gg.modl.backend.storage.dto.response.UploadResponse;
 import gg.modl.backend.storage.repository.StorageFile;
-import gg.modl.backend.storage.repository.StorageFileRepository;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
-import java.util.Set;
+import java.util.Objects;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 @Service
 @RequiredArgsConstructor
 public class EvidenceUploadService {
+    public static final String TOKEN_INVALID_CODE = "EVIDENCE_TOKEN_INVALID";
+    public static final String KEY_MISMATCH_CODE = "UPLOAD_KEY_MISMATCH";
+    public static final String URL_INVALID_CODE = "EVIDENCE_URL_INVALID";
     private static final String UNKNOWN_PLAYER = "Unknown";
+    private static final String PUNISHMENT_NOT_FOUND_MESSAGE = "Punishment not found";
 
     private final EvidenceUploadTokenService tokenService;
+    private final EvidenceUploadAllowance uploadAllowance;
     private final PlayerRepository playerRepository;
     private final InstanceContext instanceContext;
     private final MediaValidationService validationService;
@@ -41,82 +50,65 @@ public class EvidenceUploadService {
     private final StorageMetadataService storageMetadataService;
     private final UploadOrchestrationService uploadOrchestrationService;
     private final StoredObjectUrlResolver storedObjectUrlResolver;
-    private final StorageFileRepository storageFileRepository;
+    private final ObjectStorage objectStorage;
     private final UnitOfWork unitOfWork;
 
-    public Optional<TokenInfo> validateToken(String token) {
-        Optional<AuthorizedUpload> upload = authorize(token);
-        if (upload.isEmpty()) {
-            return Optional.empty();
-        }
-        EvidenceUploadTokenService.UploadToken uploadToken = upload.get().token();
+    public TokenInfo validateToken(String token) {
+        EvidenceUploadTokenService.UploadToken uploadToken = authorize(token).token();
         String playerName = playerRepository.findByMinecraftUuid(UuidUtils.normalize(uploadToken.playerUuid()), PlayerParts.USERNAMES)
             .map(player -> PlayerDataUtils.extractLatestUsername(player.getUsernames()))
             .orElse(UNKNOWN_PLAYER);
-        return Optional.of(new TokenInfo(uploadToken.punishmentId(), playerName, uploadToken.issuerName(),
-            validationService.maxUploadBytes(MediaCategory.EVIDENCE)));
+        return new TokenInfo(uploadToken.punishmentId(), playerName, uploadToken.issuerName(),
+            validationService.maxUploadBytes(MediaCategory.EVIDENCE));
     }
 
-    public PresignUploadResult presignUpload(String token, EvidencePresignUploadRequest request) {
-        Optional<AuthorizedUpload> upload = authorize(token);
-        if (upload.isEmpty()) {
-            return new PresignUploadResult.InvalidToken();
-        }
-        UploadOrchestrationService.PresignOutcome outcome = uploadOrchestrationService.presign(upload.get().server(),
+    public PresignUploadResponse presignUpload(String token, EvidencePresignUploadRequest request) {
+        AuthorizedUpload upload = authorize(token);
+        return uploadAllowance.grant(upload.token(), () -> uploadOrchestrationService.presign(upload.server(),
             new UploadOrchestrationService.UploadPresignRequest(
                 MediaCategory.EVIDENCE.uploadType(),
                 request.fileName(),
                 request.contentType(),
                 request.fileSize(),
-                upload.get().token().punishmentId(),
+                upload.token().punishmentId(),
                 null
-            ));
-        return new PresignUploadResult.Orchestrated(outcome);
+            )));
     }
 
-    public ConfirmUploadResult confirmUpload(String token, EvidenceConfirmUploadRequest request) {
-        Optional<AuthorizedUpload> upload = authorize(token);
-        if (upload.isEmpty()) {
-            return new ConfirmUploadResult.InvalidToken();
+    public UploadResponse confirmUpload(String token, EvidenceConfirmUploadRequest request) {
+        AuthorizedUpload upload = authorize(token);
+        if (!ownsKey(upload, request.key())) {
+            throw new ForbiddenException("Upload key does not belong to this evidence token", KEY_MISMATCH_CODE);
         }
-        if (!ownsKey(upload.get(), request.key())) {
-            return new ConfirmUploadResult.InvalidKey();
-        }
-        return new ConfirmUploadResult.Orchestrated(uploadOrchestrationService.confirm(upload.get().server(), request.key()));
+        return uploadOrchestrationService.confirm(upload.server(), request.key());
     }
 
-    public SubmitEvidenceResult submitEvidence(String token, SubmitEvidenceRequest request) {
-        Optional<AuthorizedUpload> upload = authorize(token);
-        if (upload.isEmpty()) {
-            return new SubmitEvidenceResult.InvalidToken();
-        }
+    public void submitEvidence(String token, SubmitEvidenceRequest request) {
+        AuthorizedUpload upload = authorize(token);
         List<EvidenceItemRequest> items = request.evidence();
         List<String> keys = new ArrayList<>(items.size());
         for (EvidenceItemRequest item : items) {
-            Optional<String> key = storedObjectUrlResolver.keyOf(item.url()).filter(candidate -> ownsKey(upload.get(), candidate));
-            if (key.isEmpty()) {
-                return new SubmitEvidenceResult.InvalidUrl();
-            }
-            keys.add(key.get());
+            keys.add(storedObjectUrlResolver.keyOf(item.url()).filter(candidate -> ownsKey(upload, candidate))
+                .orElseThrow(EvidenceUploadService::invalidUrl));
         }
 
-        return unitOfWork.write(() -> attachEvidence(upload.get(), items, keys));
+        unitOfWork.write(() -> attachEvidence(upload, items, keys));
     }
 
-    private SubmitEvidenceResult attachEvidence(AuthorizedUpload upload, List<EvidenceItemRequest> items, List<String> keys) {
+    private void attachEvidence(AuthorizedUpload upload, List<EvidenceItemRequest> items, List<String> keys) {
         EvidenceUploadTokenService.UploadToken token = upload.token();
         if (tokenService.validateToken(token.token()) == null) {
-            return new SubmitEvidenceResult.InvalidToken();
+            throw invalidToken();
         }
         Map<String, StorageFile> confirmedFiles = storageMetadataService.findConfirmedFiles(upload.server(), keys);
         List<UploadedEvidenceItem> evidenceItems = new ArrayList<>(items.size());
         for (int i = 0; i < items.size(); i++) {
             StorageFile file = confirmedFiles.get(keys.get(i));
             if (file == null) {
-                return new SubmitEvidenceResult.InvalidUrl();
+                throw invalidUrl();
             }
-            EvidenceItemRequest item = items.get(i);
-            evidenceItems.add(new UploadedEvidenceItem(item.url(), item.fileName(), file.contentType(), file.size()));
+            evidenceItems.add(new UploadedEvidenceItem(objectStorage.publicUrl(keys.get(i)), items.get(i).fileName(),
+                file.contentType(), file.size()));
         }
 
         PunishmentOperationResult result = punishmentEvidenceService.addUploadedEvidence(
@@ -127,24 +119,27 @@ public class EvidenceUploadService {
             evidenceItems
         );
         if (result.status() == PunishmentOperationStatus.NOT_FOUND) {
-            return new SubmitEvidenceResult.PunishmentNotFound(result.message());
-        }
-        Set<String> attached = confirmedFiles.keySet();
-        if (storageFileRepository.markAttached(attached) != attached.size()) {
-            throw new ConcurrentUpdateException("An uploaded evidence file was removed while it was being submitted");
+            throw new ResourceNotFoundException(Objects.requireNonNullElse(result.message(), PUNISHMENT_NOT_FOUND_MESSAGE));
         }
         if (!tokenService.invalidateToken(token.token())) {
             throw new ConcurrentUpdateException("Another submission used the evidence upload token");
         }
-        return new SubmitEvidenceResult.Success();
     }
 
-    private Optional<AuthorizedUpload> authorize(String token) {
+    private AuthorizedUpload authorize(String token) {
         EvidenceUploadTokenService.UploadToken uploadToken = tokenService.validateToken(token);
         if (uploadToken == null) {
-            return Optional.empty();
+            throw invalidToken();
         }
-        return Optional.of(new AuthorizedUpload(instanceContext.instance(), uploadToken));
+        return new AuthorizedUpload(instanceContext.instance(), uploadToken);
+    }
+
+    private static ResourceNotFoundException invalidToken() {
+        return new ResourceNotFoundException("Invalid or expired upload token", TOKEN_INVALID_CODE);
+    }
+
+    private static ValidationException invalidUrl() {
+        return new ValidationException("Invalid evidence URL", URL_INVALID_CODE);
     }
 
     private boolean ownsKey(AuthorizedUpload upload, String key) {
@@ -158,29 +153,5 @@ public class EvidenceUploadService {
     }
 
     public record TokenInfo(String punishmentId, String playerName, String issuerName, long maxUploadBytes) {
-    }
-
-    public sealed interface PresignUploadResult {
-        record InvalidToken() implements PresignUploadResult {}
-
-        record Orchestrated(UploadOrchestrationService.PresignOutcome outcome) implements PresignUploadResult {}
-    }
-
-    public sealed interface ConfirmUploadResult {
-        record InvalidToken() implements ConfirmUploadResult {}
-
-        record InvalidKey() implements ConfirmUploadResult {}
-
-        record Orchestrated(UploadOrchestrationService.ConfirmOutcome outcome) implements ConfirmUploadResult {}
-    }
-
-    public sealed interface SubmitEvidenceResult {
-        record InvalidToken() implements SubmitEvidenceResult {}
-
-        record InvalidUrl() implements SubmitEvidenceResult {}
-
-        record PunishmentNotFound(String message) implements SubmitEvidenceResult {}
-
-        record Success() implements SubmitEvidenceResult {}
     }
 }

@@ -22,7 +22,7 @@ export function PunishmentHistoryBadges({ entry, durationLabel, status }: Punish
       </span>
       {durationLabel !== null && <span className="text-sm text-muted-foreground">{durationLabel}</span>}
       {status !== null && <PunishmentStatusBadge status={status} />}
-      <PunishmentOptionBadges altBlocking={entry.punishment.altBlocking === true} statWiping={entry.punishment.statWiping === true} />
+      <PunishmentOptionBadges options={entry.punishment} />
       {severity !== null && <SeverityBadge severity={severity} />}
       {offenseStatus !== null && <OffenseStatusBadge status={offenseStatus} />}
     </div>

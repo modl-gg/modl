@@ -4,6 +4,7 @@ import dev.simplix.cirrus.player.CirrusPlayerWrapper;
 import gg.modl.minecraft.api.AbstractPlayer;
 import gg.modl.minecraft.api.SimplePunishment;
 import gg.modl.minecraft.api.http.ModlHttpClient;
+import gg.modl.minecraft.api.http.PanelUnavailableException;
 import gg.modl.minecraft.api.http.response.PlayerStandingResponse;
 import gg.modl.minecraft.core.HttpClientHolder;
 import gg.modl.minecraft.core.TestHttpClients;
@@ -11,6 +12,7 @@ import gg.modl.minecraft.core.Platform;
 import gg.modl.minecraft.core.cache.Cache;
 import gg.modl.minecraft.core.cache.CachedProfile;
 import gg.modl.minecraft.core.cache.CachedProfileRegistry;
+import gg.modl.minecraft.core.cache.PlayerConnection;
 import gg.modl.minecraft.core.config.ConfigManager;
 import gg.modl.minecraft.core.impl.menus.StandingMenu;
 import gg.modl.minecraft.core.locale.LocaleManager;
@@ -35,6 +37,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -94,7 +97,7 @@ class StandingCommandTest {
     @Test
     void standingOnlySetsItsCooldownOnTheSessionProfile() {
         UUID playerUuid = UUID.fromString("123e4567-e89b-12d3-a456-426614174107");
-        CachedProfile profile = registry.createProfile(playerUuid);
+        CachedProfile profile = registry.createProfile(playerUuid, PlayerConnection.of(new Object()));
         SimplePunishment mute = new SimplePunishment("MUTE", "MUTE", null, "Spam", "MUTE0001", null, null, null, true, 1, false);
         profile.setActiveMute(mute);
         TestStandingCommand command = command(platform(playerUuid, true), httpClient(CompletableFuture.completedFuture(standing())));
@@ -104,6 +107,36 @@ class StandingCommandTest {
         assertSame(profile, registry.getProfile(playerUuid));
         assertSame(mute, profile.getActiveMute());
         assertTrue(profile.getCooldowns().isOnCooldown("standing", 60_000));
+    }
+
+    @Test
+    void aSecondStandingWhileTheFirstIsInFlightSendsNoSecondRequest() {
+        UUID playerUuid = UUID.fromString("123e4567-e89b-12d3-a456-426614174108");
+        registry.createProfile(playerUuid, PlayerConnection.of(new Object()));
+        AtomicInteger requests = new AtomicInteger();
+        TestStandingCommand command = command(platform(playerUuid, true),
+                countingHttpClient(new CompletableFuture<>(), requests));
+        TestActor actor = new TestActor(playerUuid);
+
+        command.standing(actor);
+        command.standing(actor);
+
+        assertEquals(1, requests.get());
+        assertEquals(Collections.singletonList(message("standing.cooldown")), actor.messages());
+    }
+
+    @Test
+    void aFailedStandingRequestLeavesNoCooldown() {
+        UUID playerUuid = UUID.fromString("123e4567-e89b-12d3-a456-426614174109");
+        CachedProfile profile = registry.createProfile(playerUuid, PlayerConnection.of(new Object()));
+        CompletableFuture<PlayerStandingResponse> future = new CompletableFuture<>();
+        TestStandingCommand command = command(platform(playerUuid, true), httpClient(future));
+
+        command.standing(new TestActor(playerUuid));
+        assertTrue(profile.getCooldowns().isOnCooldown("standing", 60_000));
+        future.completeExceptionally(new IllegalStateException("boom"));
+
+        assertFalse(profile.getCooldowns().isOnCooldown("standing", 60_000));
     }
 
     @Test
@@ -160,13 +193,47 @@ class StandingCommandTest {
         assertErrorReplyIsScheduled(platform, command, actor);
     }
 
+    @Test
+    void standingAnswersPanelUnavailableWhileThePanelCannotBeReached() {
+        UUID playerUuid = UUID.fromString("123e4567-e89b-12d3-a456-426614174110");
+        FakePlatform platform = platform(playerUuid, false);
+        CompletableFuture<PlayerStandingResponse> future = new CompletableFuture<>();
+        TestStandingCommand command = command(platform, httpClient(future));
+        TestActor actor = new TestActor(playerUuid);
+
+        command.standing(actor);
+        future.completeExceptionally(new PanelUnavailableException("/v1/minecraft/players/standing", 0, "Connection refused"));
+
+        assertReplyIsScheduled(platform, command, actor, "api_errors.panel_unavailable");
+    }
+
+    @Test
+    void standingAnswersDatabaseMovingWhileTheDatabaseMoves() {
+        UUID playerUuid = UUID.fromString("123e4567-e89b-12d3-a456-426614174111");
+        FakePlatform platform = platform(playerUuid, false);
+        CompletableFuture<PlayerStandingResponse> future = new CompletableFuture<>();
+        TestStandingCommand command = command(platform, httpClient(future));
+        TestActor actor = new TestActor(playerUuid);
+
+        command.standing(actor);
+        future.completeExceptionally(new PanelUnavailableException("/v1/minecraft/players/standing", 503,
+                "Database moving", "DATABASE_MOVING"));
+
+        assertReplyIsScheduled(platform, command, actor, "api_errors.database_moving");
+    }
+
     private static void assertErrorReplyIsScheduled(FakePlatform platform, TestStandingCommand command, TestActor actor) {
+        assertReplyIsScheduled(platform, command, actor, "standing.error");
+    }
+
+    private static void assertReplyIsScheduled(FakePlatform platform, TestStandingCommand command, TestActor actor,
+                                               String expectedKey) {
         assertEquals(1, platform.mainThreadScheduleCount());
         assertEquals(Collections.emptyList(), actor.messages());
 
         platform.runScheduledTasks();
 
-        assertEquals(Collections.singletonList(message("standing.error")), actor.messages());
+        assertEquals(Collections.singletonList(message(expectedKey)), actor.messages());
         assertEquals(0, command.displayCount.get());
     }
 
@@ -188,6 +255,17 @@ class StandingCommandTest {
         return new FakeModlHttpClient() {
             @Override
             public CompletableFuture<PlayerStandingResponse> getPlayerStanding(UUID uuid) {
+                return future;
+            }
+        };
+    }
+
+    private static ModlHttpClient countingHttpClient(CompletableFuture<PlayerStandingResponse> future,
+                                                     AtomicInteger requests) {
+        return new FakeModlHttpClient() {
+            @Override
+            public CompletableFuture<PlayerStandingResponse> getPlayerStanding(UUID uuid) {
+                requests.incrementAndGet();
                 return future;
             }
         };

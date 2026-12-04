@@ -4,6 +4,7 @@ import gg.modl.backend.ai.model.AiFailureKind;
 import org.jspecify.annotations.Nullable;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Optional;
 
 public final class AiCircuitBreaker {
     static final Duration HARD_PAUSE = Duration.ofMinutes(15);
@@ -17,15 +18,22 @@ public final class AiCircuitBreaker {
     private Instant probeStartedAt;
     private int consecutiveFailures;
 
-    public synchronized boolean allows(Instant now) {
+    public synchronized Optional<Pass> admit(Instant now) {
         if (pausedUntil == null) {
-            return true;
+            return Optional.of(Pass.THROUGH);
         }
         if (now.isBefore(pausedUntil) || (probeStartedAt != null && now.isBefore(probeStartedAt.plus(PROBE_LIFETIME)))) {
-            return false;
+            return Optional.empty();
         }
         probeStartedAt = now;
-        return true;
+        return Optional.of(new Pass(now));
+    }
+
+    public synchronized void release(Pass pass) {
+        Instant started = pass.probeStartedAt();
+        if (started != null && started.equals(probeStartedAt)) {
+            probeStartedAt = null;
+        }
     }
 
     public synchronized boolean recordFailure(AiFailureKind kind, Instant now) {
@@ -69,5 +77,9 @@ public final class AiCircuitBreaker {
     private void pause(Instant until) {
         pausedUntil = until;
         consecutiveFailures = 0;
+    }
+
+    public record Pass(@Nullable Instant probeStartedAt) {
+        public static final Pass THROUGH = new Pass(null);
     }
 }

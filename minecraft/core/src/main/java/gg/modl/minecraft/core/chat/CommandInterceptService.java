@@ -47,7 +47,7 @@ public final class CommandInterceptService {
                 return localeManager.getMessage("freeze.command_blocked");
             case BLOCKED_MUTED:
                 CachedProfile profile = cache.getPlayerProfile(uuid);
-                return punishmentMessageService.getMuteMessage(profile != null ? profile.getActiveMute() : null);
+                return punishmentMessageService.getMuteMessage(profile != null ? profile.currentMute() : null);
             default:
                 throw new IllegalArgumentException("An allowed command has no block message");
         }

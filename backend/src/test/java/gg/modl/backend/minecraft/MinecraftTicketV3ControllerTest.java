@@ -195,6 +195,87 @@ class MinecraftTicketV3ControllerTest {
     }
 
     @Test
+    void v3AnAutomatedReportNamesItsSourceInsteadOfACreator() throws Exception {
+        Ticket ticket = ticket("TICKET-AUTO");
+        when(ticketService.createMinecraftTicket(
+            same(server),
+            argThat(request -> request.creatorUuid() == null
+                && request.creatorName() == null
+                && "Anti-cheat".equals(request.automatedSource())
+                && REPORTED_PLAYER_UUID.equals(request.reportedPlayerUuid()))
+        )).thenReturn(ticket);
+
+        MinecraftCreateTicketRequest request = MinecraftCreateTicketRequest.newBuilder()
+            .setAutomatedSource("Anti-cheat")
+            .setType("player")
+            .setSubject("Anti-cheat report")
+            .setReportedPlayerUuid(REPORTED_PLAYER_UUID)
+            .setReportedPlayerName("ReportedPlayer")
+            .build();
+
+        mockMvc.perform(post(RESTMappingV3.PREFIX_MINECRAFT + "/tickets")
+                .contentType(ProtobufMediaTypes.APPLICATION_X_PROTOBUF)
+                .accept(ProtobufMediaTypes.APPLICATION_X_PROTOBUF)
+                .content(request.toByteArray()))
+            .andExpect(status().isOk());
+
+        verify(ticketService).createMinecraftTicket(same(server), argThat(created -> created.automatedSource() != null));
+    }
+
+    @Test
+    void v3ATicketNamesExactlyOneOfCreatorAndAutomatedSource() throws Exception {
+        List<MinecraftCreateTicketRequest> refused = List.of(
+            MinecraftCreateTicketRequest.newBuilder()
+                .setCreatorUuid(PLAYER_UUID)
+                .setAutomatedSource("Anti-cheat")
+                .setType("player")
+                .setReportedPlayerUuid(REPORTED_PLAYER_UUID)
+                .build(),
+            MinecraftCreateTicketRequest.newBuilder()
+                .setType("player")
+                .setReportedPlayerUuid(REPORTED_PLAYER_UUID)
+                .build());
+
+        for (MinecraftCreateTicketRequest request : refused) {
+            MvcResult result = mockMvc.perform(post(RESTMappingV3.PREFIX_MINECRAFT + "/tickets")
+                    .contentType(ProtobufMediaTypes.APPLICATION_X_PROTOBUF)
+                    .accept(ProtobufMediaTypes.APPLICATION_X_PROTOBUF)
+                    .content(request.toByteArray()))
+                .andExpect(status().isBadRequest())
+                .andReturn();
+
+            assertEquals("INVALID_ARGUMENT", ApiError.parseFrom(result.getResponse().getContentAsByteArray()).getCode());
+        }
+        verifyNoInteractions(ticketService, aiTicketAnalysisService);
+    }
+
+    @Test
+    void v3CreateTicketRefusesAReportedPlayerNameOutsideThePlayerNameRule() throws Exception {
+        for (String name : List.of("a b", "x;op me")) {
+            MinecraftCreateTicketRequest request = MinecraftCreateTicketRequest.newBuilder()
+                .setCreatorUuid(PLAYER_UUID)
+                .setCreatorName("Reporter")
+                .setType("player")
+                .setReportedPlayerUuid(REPORTED_PLAYER_UUID)
+                .setReportedPlayerName(name)
+                .build();
+
+            MvcResult result = mockMvc.perform(post(RESTMappingV3.PREFIX_MINECRAFT + "/tickets")
+                    .contentType(ProtobufMediaTypes.APPLICATION_X_PROTOBUF)
+                    .accept(ProtobufMediaTypes.APPLICATION_X_PROTOBUF)
+                    .content(request.toByteArray()))
+                .andExpect(status().isBadRequest())
+                .andReturn();
+
+            ApiError error = ApiError.parseFrom(result.getResponse().getContentAsByteArray());
+            assertEquals("INVALID_ARGUMENT", error.getCode(), name);
+            assertTrue(error.getFieldViolationsList().stream()
+                .anyMatch(violation -> violation.getField().contains("reported_player_name")), name);
+        }
+        verifyNoInteractions(ticketService, aiTicketAnalysisService);
+    }
+
+    @Test
     void v3CreateUnfinishedTicketValidationFailureReturnsBinaryApiErrorBeforeServiceCall() throws Exception {
         MinecraftCreateTicketRequest request = MinecraftCreateTicketRequest.newBuilder()
             .setCreatorUuid(PLAYER_UUID)

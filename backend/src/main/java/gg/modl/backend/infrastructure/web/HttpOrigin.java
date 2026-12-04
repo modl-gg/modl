@@ -1,5 +1,7 @@
 package gg.modl.backend.infrastructure.web;
 
+import gg.modl.address.AddressScope;
+import gg.modl.address.IpLiteral;
 import jakarta.servlet.http.HttpServletRequest;
 import org.jspecify.annotations.Nullable;
 import java.util.Locale;
@@ -17,8 +19,7 @@ public record HttpOrigin(String scheme, String host, int port) {
     private static final int MAX_PORT_DIGITS = 5;
     private static final String LOCALHOST = "localhost";
     private static final String LOCALHOST_SUFFIX = ".localhost";
-    private static final String IPV4_LOOPBACK_PREFIX = "127.";
-    private static final String IPV6_LOOPBACK = "[::1]";
+    private static final char IPV6_ZONE_SEPARATOR = '%';
 
     public HttpOrigin {
         scheme = scheme.toLowerCase(Locale.ROOT);
@@ -50,11 +51,15 @@ public record HttpOrigin(String scheme, String host, int port) {
     }
 
     public boolean isLoopback() {
-        return namesLoopback() || isIpv4Loopback(host) || IPV6_LOOPBACK.equals(host);
+        return namesLoopback() || AddressScope.ofLiteral(unbracketed(host)).filter(AddressScope.LOOPBACK::equals).isPresent();
     }
 
     public boolean namesLoopback() {
         return LOCALHOST.equals(host) || host.endsWith(LOCALHOST_SUFFIX);
+    }
+
+    public boolean namesIpAddress() {
+        return IpLiteral.isLiteral(unbracketed(host));
     }
 
     public HttpOrigin withHost(String replacement) {
@@ -110,8 +115,7 @@ public record HttpOrigin(String scheme, String host, int port) {
             if (close < 0) {
                 throw new IllegalArgumentException("has an unterminated IPv6 address");
             }
-            String host = authority.substring(0, close + 1);
-            requireIpv6Literal(host.substring(1, close));
+            String host = bracketed(requireIpv6Literal(authority.substring(1, close)));
             String afterHost = authority.substring(close + 1);
             if (afterHost.isEmpty()) {
                 return new HttpOrigin(scheme, host, -1);
@@ -143,17 +147,22 @@ public record HttpOrigin(String scheme, String host, int port) {
         }
     }
 
-    private static void requireIpv6Literal(String address) {
+    private static String requireIpv6Literal(String address) {
         if (address.isEmpty()) {
             throw new IllegalArgumentException("has an empty IPv6 address");
         }
-        for (int index = 0; index < address.length(); index++) {
-            char character = address.charAt(index);
-            boolean allowed = Character.digit(character, 16) >= 0 || character == ':' || character == '.';
-            if (!allowed) {
-                throw new IllegalArgumentException("has an invalid character '" + character + "' in the IPv6 address");
-            }
+        if (address.indexOf(IPV6_ZONE_SEPARATOR) >= 0 || !IpLiteral.isIpv6Literal(address)) {
+            throw new IllegalArgumentException("has an invalid IPv6 address");
         }
+        return IpLiteral.display(address);
+    }
+
+    private static String bracketed(String ipv6Address) {
+        return "[" + ipv6Address + "]";
+    }
+
+    private static String unbracketed(String host) {
+        return host.startsWith("[") && host.endsWith("]") ? host.substring(1, host.length() - 1) : host;
     }
 
     private static int port(String digits) {
@@ -167,14 +176,12 @@ public record HttpOrigin(String scheme, String host, int port) {
         return port;
     }
 
-    private static boolean isIpv4Loopback(String host) {
-        return host.startsWith(IPV4_LOOPBACK_PREFIX)
-            && host.chars().allMatch(character -> isAsciiDigit(character) || character == '.');
-    }
-
     private static String bracketedIfIpv6(String serverName) {
-        boolean bareIpv6 = serverName.indexOf(':') >= 0 && !serverName.startsWith("[");
-        return bareIpv6 ? "[" + serverName + "]" : serverName;
+        String address = unbracketed(serverName);
+        if (address.indexOf(':') < 0) {
+            return serverName;
+        }
+        return bracketed(IpLiteral.isIpv6Literal(address) ? IpLiteral.display(address) : address);
     }
 
     private static int indexOfAny(String value, String characters) {

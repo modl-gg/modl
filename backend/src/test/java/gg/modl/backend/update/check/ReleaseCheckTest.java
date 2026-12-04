@@ -12,7 +12,12 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import com.sun.net.httpserver.Headers;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
+import gg.modl.backend.database.DatabaseUnavailableException;
+import gg.modl.backend.database.UnitOfWork;
+import gg.modl.backend.database.sql.DatabaseWorkExecutor;
 import gg.modl.backend.infrastructure.exception.ConflictException;
+import gg.modl.backend.infrastructure.scheduling.InstanceReadiness;
+import gg.modl.backend.infrastructure.scheduling.ScheduledDatabaseJobs;
 import gg.modl.backend.support.MutableClock;
 import gg.modl.backend.support.sql.DialectTarget;
 import gg.modl.backend.support.sql.SqlContractTest;
@@ -31,13 +36,16 @@ import java.net.InetSocketAddress;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Supplier;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -189,13 +197,60 @@ class ReleaseCheckTest {
         assertThatThrownBy(() -> client.redirectTarget(start, "http://github.com/x")).isInstanceOf(IOException.class);
     }
 
+    @SqlContractTest
+    void aFailedFirstSchedulingIsRetriedByTheNextTick(DialectTarget target) throws Exception {
+        served.put(STABLE, new Served(signer.envelope("3.0.1"), "\"stable-1\""));
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
+            seedState(database, false);
+            ReleaseChecker checker = checker(database, signer.keys(), null, new FirstWriteUnavailable(database.unitOfWork()), () -> true);
+
+            checker.scheduleFirstCheck();
+            assertThat(state(database).nextCheckAt()).isNull();
+
+            checker.tick();
+            assertThat(state(database).nextCheckAt()).isAfter(database.clock().instant());
+            assertThat(paths).isEmpty();
+
+            database.clock().advance(CheckSchedule.FIRST_CHECK_MAX);
+            checker.tick();
+
+            assertThat(paths).containsExactly(STABLE);
+            assertThat(state(database).lastCheckOutcome()).isEqualTo("SUCCEEDED");
+        }
+    }
+
+    @SqlContractTest
+    void nothingRunsBeforeThisStartHasCommitted(DialectTarget target) throws Exception {
+        served.put(STABLE, new Served(signer.envelope("3.0.1"), "\"stable-1\""));
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
+            seedState(database, false);
+            database.unitOfWork().write(() -> new JooqInstanceStateRepository(database.dsl())
+                .scheduleNextCheck(database.clock().instant().minus(Duration.ofMinutes(1))));
+            Instant due = state(database).nextCheckAt();
+            ReleaseChecker checker = checker(database, signer.keys(), null, database.unitOfWork(), () -> false);
+
+            checker.scheduleFirstCheck();
+            checker.tick();
+
+            assertThat(paths).isEmpty();
+            assertThat(state(database).nextCheckAt()).isEqualTo(due);
+            verifyNoInteractions(notices);
+        }
+    }
+
     private ReleaseChecker checker(SqlTestDatabase database, ReleaseKeys keys, Boolean check) {
+        return checker(database, keys, check, database.unitOfWork(), () -> true);
+    }
+
+    private ReleaseChecker checker(SqlTestDatabase database, ReleaseKeys keys, Boolean check, UnitOfWork unitOfWork,
+                                   InstanceReadiness readiness) {
         String base = "http://127.0.0.1:" + github.getAddress().getPort();
         UpdateProperties properties = new UpdateProperties(check, null, null, base + "/releases", base + "/api/releases");
         ReleaseHttpClient http = new ReleaseHttpClient(properties, BUILD, database.clock());
         ReleaseEnvelopes envelopes = new ReleaseEnvelopes(keys);
         DeploymentDetector deployment = new DeploymentDetector(DeploymentDetector.DOCKER);
-        return new ReleaseChecker(new JooqInstanceStateRepository(database.dsl()), database.unitOfWork(),
+        ScheduledDatabaseJobs jobs = new ScheduledDatabaseJobs(database.bean(DatabaseWorkExecutor.class), readiness);
+        return new ReleaseChecker(new JooqInstanceStateRepository(database.dsl()), unitOfWork, jobs,
             new StableReleaseSource(http, envelopes, properties), new PrereleaseSource(http, envelopes, properties),
             new CheckPolicy(properties, envelopes), notices, deployment, BUILD, database.clock());
     }
@@ -232,6 +287,48 @@ class ReleaseCheckTest {
             }
         }
         exchange.close();
+    }
+
+    private static final class FirstWriteUnavailable implements UnitOfWork {
+        private final UnitOfWork delegate;
+        private final AtomicBoolean failed = new AtomicBoolean();
+
+        FirstWriteUnavailable(UnitOfWork delegate) {
+            this.delegate = delegate;
+        }
+
+        @Override
+        public <T> T write(Supplier<T> unit) {
+            failOnce();
+            return delegate.write(unit);
+        }
+
+        @Override
+        public void write(Runnable unit) {
+            failOnce();
+            delegate.write(unit);
+        }
+
+        @Override
+        public <T> T read(Supplier<T> unit) {
+            return delegate.read(unit);
+        }
+
+        @Override
+        public <T> T report(Supplier<T> unit) {
+            return delegate.report(unit);
+        }
+
+        @Override
+        public void afterCommit(Runnable effect) {
+            delegate.afterCommit(effect);
+        }
+
+        private void failOnce() {
+            if (failed.compareAndSet(false, true)) {
+                throw new DatabaseUnavailableException(DatabaseUnavailableException.Reason.MOVING);
+            }
+        }
     }
 
     private static final class Served {

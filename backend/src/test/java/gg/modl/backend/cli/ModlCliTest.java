@@ -23,6 +23,7 @@ import gg.modl.backend.support.sql.DialectTarget;
 import gg.modl.backend.support.sql.ExternalDialectTest;
 import gg.modl.backend.support.sql.SqlTestDatabase;
 import gg.modl.backend.support.sql.TestDialects;
+import gg.modl.backend.update.UpdateProperties;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -85,6 +86,38 @@ class ModlCliTest {
         assertThat(ModlCli.handles(new String[] {"backpu"})).isTrue();
         assertThat(run("backpu")).isEqualTo(2);
         assertThat(run("import-database")).isEqualTo(2);
+    }
+
+    @Test
+    void helpRequestsPrintTheUsageWithoutStartingTheServerOrTouchingTheDataDirectory() {
+        for (String[] request : List.of(new String[] {"--help"}, new String[] {"-h"}, new String[] {"help"},
+            new String[] {"--server.port=8080", "--help"})) {
+            assertThat(ModlCli.handles(request)).as(String.join(" ", request)).isTrue();
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+
+            assertThat(ModlCli.run(request, environment, printing(out), printing(new ByteArrayOutputStream()))).isZero();
+
+            assertThat(out.toString(StandardCharsets.UTF_8)).startsWith("Usage:").contains("backup --output", "copy-database --to");
+        }
+        assertThat(dataDirectory.resolve("database")).doesNotExist();
+    }
+
+    @Test
+    void aHelpOptionAfterACommandPrintsThatCommandsUsageAndRunsNothing() {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+
+        assertThat(ModlCli.run(new String[] {"backup", "--help"}, environment, printing(out), printing(new ByteArrayOutputStream())))
+            .isZero();
+
+        assertThat(out.toString(StandardCharsets.UTF_8)).isEqualTo("Usage: java -jar modl-server.jar backup --output <file.zip> [--with-storage]"
+            + System.lineSeparator());
+        assertThat(dataDirectory.resolve("database")).doesNotExist();
+    }
+
+    @Test
+    void singleDashArgumentsAreNotServerPropertiesAndPrintUsage() {
+        assertThat(ModlCli.handles(new String[] {"-x"})).isTrue();
+        assertThat(run("-x")).isEqualTo(2);
     }
 
     @Test
@@ -351,6 +384,27 @@ class ModlCliTest {
         assertThat(archive).doesNotExist();
     }
 
+    @Test
+    void updateSettingsBindToTheirDefaultsWithoutAnyVariable() {
+        UpdateProperties properties = updateProperties(Map.of());
+
+        assertThat(properties.baseUrl()).isEqualTo(UpdateProperties.DEFAULT_BASE_URL);
+        assertThat(properties.check()).isNull();
+        assertThat(properties.backsUpBeforeUpdating()).isTrue();
+        assertThat(properties.allowsDowngrade()).isFalse();
+    }
+
+    @Test
+    void updateSettingsFollowTheDotenvFile() {
+        UpdateProperties properties = updateProperties(Map.of(
+            "MODL_UPDATE_BASE_URL", "https://mirror.example/releases",
+            "MODL_UPDATE_CHECK", "false"
+        ));
+
+        assertThat(properties.baseUrl()).isEqualTo("https://mirror.example/releases");
+        assertThat(properties.checksForcedOff()).isTrue();
+    }
+
     @ExternalDialectTest
     void copyDatabaseMovesEveryRowToAnExternalDatabaseAndBack(DialectTarget target) throws Exception {
         Map<String, List<String>> saved;
@@ -424,6 +478,15 @@ class ModlCliTest {
 
     private int run(String... arguments) {
         return ModlCli.run(arguments, environment);
+    }
+
+    private static PrintStream printing(ByteArrayOutputStream bytes) {
+        return new PrintStream(bytes, true, StandardCharsets.UTF_8);
+    }
+
+    private static UpdateProperties updateProperties(Map<String, Object> dotenv) {
+        PrintStream silent = new PrintStream(OutputStream.nullOutputStream());
+        return UpdateCommand.updateProperties(new CliContext(CliSettings.resolve(dotenv), silent, Clock.systemUTC()));
     }
 
     private Map<String, Object> with(String name, Object value) {

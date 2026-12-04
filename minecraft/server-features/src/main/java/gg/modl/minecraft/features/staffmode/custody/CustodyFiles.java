@@ -2,15 +2,14 @@ package gg.modl.minecraft.features.staffmode.custody;
 
 import gg.modl.minecraft.core.util.DurableFiles;
 import gg.modl.minecraft.core.util.Java8Collections;
+import gg.modl.minecraft.core.util.OwnerOnlyFiles;
 import gg.modl.minecraft.core.util.PluginLogger;
 import org.jspecify.annotations.Nullable;
 
 import java.io.IOException;
-import java.nio.channels.FileChannel;
 import java.nio.file.Files;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
-import java.nio.file.StandardOpenOption;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -48,10 +47,9 @@ public final class CustodyFiles implements CustodyStore {
     @Override
     public CompletableFuture<@Nullable Void> save(UUID player, CustodyRecord record) {
         return onDiskThread(() -> {
-            DurableFiles.replace(fileOf(player), CustodyFormat.write(record));
-            syncDirectory(directory);
-            Path parent = directory.toAbsolutePath().getParent();
-            if (parent != null) syncDirectory(parent);
+            OwnerOnlyFiles.createDirectories(directory);
+            OwnerOnlyFiles.replace(fileOf(player), CustodyFormat.write(record));
+            DurableFiles.syncDirectory(directory.toAbsolutePath().getParent());
             return null;
         });
     }
@@ -60,7 +58,7 @@ public final class CustodyFiles implements CustodyStore {
     public CompletableFuture<@Nullable Void> remove(UUID player) {
         return onDiskThread(() -> {
             Files.deleteIfExists(fileOf(player));
-            syncDirectory(directory);
+            DurableFiles.syncDirectory(directory);
             return null;
         });
     }
@@ -70,7 +68,7 @@ public final class CustodyFiles implements CustodyStore {
         return onDiskThread(() -> {
             Path kept = directory.resolve(player + "." + System.currentTimeMillis() + "." + UUID.randomUUID() + SET_ASIDE_SUFFIX);
             Files.move(fileOf(player), kept);
-            syncDirectory(directory);
+            DurableFiles.syncDirectory(directory);
             return kept.toString();
         });
     }
@@ -105,14 +103,6 @@ public final class CustodyFiles implements CustodyStore {
 
     private Path fileOf(UUID player) {
         return directory.resolve(player + RECORD_SUFFIX);
-    }
-
-    private static void syncDirectory(Path path) {
-        try (FileChannel channel = FileChannel.open(path, StandardOpenOption.READ)) {
-            channel.force(true);
-        } catch (IOException directorySyncUnsupported) {
-            return;
-        }
     }
 
     private synchronized <T extends @Nullable Object> CompletableFuture<T> onDiskThread(DiskTask<T> task) {

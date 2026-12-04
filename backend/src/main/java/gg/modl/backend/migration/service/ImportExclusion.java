@@ -16,4 +16,11 @@ public class ImportExclusion {
             startLock.unlock();
         }
     }
+
+    public void runExclusively(Runnable start) {
+        exclusively(() -> {
+            start.run();
+            return null;
+        });
+    }
 }

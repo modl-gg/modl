@@ -8,6 +8,7 @@ import gg.modl.backend.update.ReleaseBuild;
 import gg.modl.backend.update.UpdateProperties;
 import gg.modl.backend.update.check.DockerCommands;
 import gg.modl.backend.update.check.ReleaseLookup;
+import gg.modl.backend.update.check.UpgradePath;
 import gg.modl.backend.update.install.ArtifactDownloader;
 import gg.modl.backend.update.launcher.UpdateLauncher;
 import gg.modl.update.ArtifactFiles;
@@ -28,10 +29,9 @@ import java.nio.file.Path;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
-import org.springframework.boot.context.properties.bind.Binder;
-import org.springframework.boot.context.properties.source.ConfigurationPropertySources;
 
 final class UpdateCommand implements CliCommand {
+    private static final String UPDATE_PREFIX = "modl.update";
     private static final String VERSION = "version";
     private static final String VERIFY = "verify";
     private static final String FILES = "files";
@@ -86,6 +86,7 @@ final class UpdateCommand implements CliCommand {
                 + properties.releasePage(release.version().toString()));
             return;
         }
+        requireUpgradePath(release, build);
         if (DeploymentDetector.detect(context.settings().variable("MODL_DEPLOYMENT").orElse(null)) == Deployment.DOCKER) {
             throw new CliUsageException("This is a Docker installation. " + DockerCommands.howToUpdate(release));
         }
@@ -120,21 +121,24 @@ final class UpdateCommand implements CliCommand {
             + " database first and returns to modl " + build.version() + " if the new version does not start.");
     }
 
+    private static void requireUpgradePath(SignedRelease release, ReleaseBuild build) {
+        if (UpgradePath.blocks(build.version(), release)) {
+            throw new CliFailureException("modl " + release.version() + " upgrades from modl " + release.manifest().minUpgradeFrom()
+                + " or newer. " + UpgradePath.installFirst(release));
+        }
+    }
+
     private static void requireInstallable(SignedRelease release, ReleaseBuild build, ReleaseKeys keys, boolean acknowledged) {
         ReleaseManifest manifest = release.manifest();
-        if (build.version().isOlderThan(manifest.minUpgradeFrom())) {
-            throw new CliFailureException("modl " + release.version() + " upgrades from modl " + manifest.minUpgradeFrom()
-                + " or newer. Install modl " + manifest.minUpgradeFrom() + " first.");
-        }
         if (Runtime.version().feature() < manifest.minJava()) {
             throw new CliFailureException("modl " + release.version() + " needs Java " + manifest.minJava() + " or newer");
         }
         if (manifest.launcherApi() != EmbeddedUpdateContract.LAUNCHER_API || !keys.knows(release.keyId())) {
             throw new CliFailureException("This modl cannot install modl " + release.version() + " by itself. Replace the jar by hand.");
         }
-        if (!release.version().sameLine(build.version()) && !acknowledged) {
+        if (!release.version().compatibleWith(build.version()) && !acknowledged) {
             throw new CliFailureException("modl " + release.version() + " needs the modl plugin on every server updated to "
-                + release.version().line() + ".x. Run again with --" + ACKNOWLEDGE + " once you have planned that.");
+                + release.version().compatibleVersions() + ". Run again with --" + ACKNOWLEDGE + " once you have planned that.");
         }
     }
 
@@ -151,9 +155,7 @@ final class UpdateCommand implements CliCommand {
         context.out().println("Verified modl " + release.version() + " signed with key " + release.keyId());
     }
 
-    private static UpdateProperties updateProperties(CliContext context) {
-        return new Binder(ConfigurationPropertySources.from(context.settings().variables()))
-            .bind("modl.update", UpdateProperties.class)
-            .orElseGet(UpdateProperties::defaults);
+    static UpdateProperties updateProperties(CliContext context) {
+        return context.settings().bind(UPDATE_PREFIX, UpdateProperties.class).orElseGet(UpdateProperties::defaults);
     }
 }

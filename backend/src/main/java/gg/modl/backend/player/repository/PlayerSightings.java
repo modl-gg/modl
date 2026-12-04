@@ -56,6 +56,7 @@ final class PlayerSightings {
         row.setLastLoginAt(update.loggedInAt());
         row.setLastSkinHash(skinHash(update));
         row.setLastServerName(PlayerColumns.fitOrNull(PLAYERS.LAST_SERVER_NAME, update.serverName()));
+        row.setSessionServerName(sessionServerName(update));
         return row;
     }
 
@@ -69,7 +70,13 @@ final class PlayerSightings {
             DSL.val(update.loggedInAt(), PLAYERS.FIRST_JOIN_AT)).otherwise(PLAYERS.FIRST_JOIN_AT));
         putIfPresent(changes, PLAYERS.LAST_SKIN_HASH, skinHash(update));
         putIfPresent(changes, PLAYERS.LAST_SERVER_NAME, PlayerColumns.fitOrNull(PLAYERS.LAST_SERVER_NAME, update.serverName()));
+        changes.put(PLAYERS.SESSION_SERVER_NAME, sessionServerName(update));
         dsl.update(PLAYERS).set(changes).where(PLAYERS.ID.eq(id)).execute();
+    }
+
+    @Nullable
+    private static String sessionServerName(LoginUpdate update) {
+        return PlayerColumns.fitOrNull(PLAYERS.SESSION_SERVER_NAME, update.serverName());
     }
 
     @Nullable

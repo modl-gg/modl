@@ -50,7 +50,8 @@ public class MemberRequestPolicy {
             List.of(),
             TicketPriority.NORMAL.getId(),
             member.get().keyName(),
-            request.replayUrl()
+            request.replayUrl(),
+            request.automatedSource()
         );
     }
 
@@ -67,16 +68,13 @@ public class MemberRequestPolicy {
 
     private static boolean isAnticheatReport(MinecraftCreateTicketRequest request) {
         return isPlayerReport(request.type())
+            && request.automatedSource() != null
             && request.reportedPlayerUuid() != null
-            && request.reportedPlayerUuid().equalsIgnoreCase(request.creatorUuid());
+            && request.creatorUuid() == null;
     }
 
     private static boolean isPlayerReport(String type) {
-        try {
-            return TicketCategory.fromCanonicalId(type) == TicketCategory.PLAYER;
-        } catch (IllegalArgumentException unknown) {
-            return false;
-        }
+        return TicketCategory.find(type).filter(category -> category == TicketCategory.PLAYER).isPresent();
     }
 
     private static Optional<MinecraftCredential> memberCredential(HttpServletRequest httpRequest) {

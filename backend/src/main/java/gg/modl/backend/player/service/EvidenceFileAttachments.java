@@ -1,5 +1,6 @@
 package gg.modl.backend.player.service;
 
+import gg.modl.backend.infrastructure.exception.ConflictException;
 import gg.modl.backend.storage.repository.StorageFileRepository;
 import gg.modl.backend.storage.service.StoredObjectUrlResolver;
 import java.util.Collection;
@@ -12,6 +13,8 @@ import org.springframework.stereotype.Component;
 @Component
 @RequiredArgsConstructor
 public class EvidenceFileAttachments {
+    public static final String UPLOAD_MISSING = "EVIDENCE_UPLOAD_MISSING";
+
     private final StoredObjectUrlResolver urlResolver;
     private final StorageFileRepository storageFileRepository;
 
@@ -26,8 +29,8 @@ public class EvidenceFileAttachments {
     }
 
     void markAttached(List<String> storageKeys) {
-        if (!storageKeys.isEmpty()) {
-            storageFileRepository.markAttached(storageKeys);
+        if (!storageKeys.isEmpty() && storageFileRepository.markAttached(storageKeys) < storageKeys.size()) {
+            throw new ConflictException("An uploaded evidence file is no longer stored. Upload it again.", UPLOAD_MISSING);
         }
     }
 }

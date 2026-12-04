@@ -1,14 +1,18 @@
 package gg.modl.backend.player.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import gg.modl.backend.instance.PublicUrls;
+import gg.modl.backend.player.data.punishment.Punishment;
+import gg.modl.backend.player.data.punishment.PunishmentIssuerKind;
 import gg.modl.backend.player.dto.response.SimplePunishmentView;
 import gg.modl.backend.player.dto.response.SyncPunishmentEntry;
+import gg.modl.backend.player.repository.PunishmentRecord;
 import gg.modl.backend.player.repository.PunishmentRepository;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.support.TestServers;
@@ -19,8 +23,11 @@ import gg.modl.backend.ticket.data.TicketStatus;
 import gg.modl.backend.ticket.repository.TicketRepository;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import org.jooq.exception.DataAccessException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -36,7 +43,7 @@ class SyncStaffEventServiceTest {
     @BeforeEach
     void setUp() {
         when(urls.staffTicket(any())).thenAnswer(invocation -> "https://panel.example.com/panel/tickets/" + invocation.getArgument(0));
-        when(tickets.findCreatedAfterExcludingUnfinished(any(), anyInt())).thenReturn(List.of());
+        when(tickets.findNewestCreatedSince(any(), anyInt())).thenReturn(List.of());
         when(punishments.findRecent(any(), anyInt())).thenReturn(List.of());
         StaffNotices notices = new StaffNotices(Clock.systemUTC(), urls, mock(PlayerStatusCalculator.class));
         service = new SyncStaffEventService(tickets, punishments, mock(IssuerNameResolver.class), notices);
@@ -45,7 +52,7 @@ class SyncStaffEventServiceTest {
     @Test
     void aReportCarriesTheSameNoticeAsTheRealtimePush() {
         Ticket report = ticket("CHAT-1", TicketCategory.CHAT).reportedPlayer("Steve").build();
-        when(tickets.findCreatedAfterExcludingUnfinished(any(), anyInt())).thenReturn(List.of(report));
+        when(tickets.findNewestCreatedSince(any(), anyInt())).thenReturn(List.of(report));
         when(tickets.firstReplies(List.of("CHAT-1"))).thenReturn(Map.of("CHAT-1",
             TicketReply.builder().id("r1").content("**spam** in chat").created(LAST_SYNC).build()));
 
@@ -67,7 +74,7 @@ class SyncStaffEventServiceTest {
 
     @Test
     void aStaffApplicationIsNotAnnouncedInGame() {
-        when(tickets.findCreatedAfterExcludingUnfinished(any(), anyInt()))
+        when(tickets.findNewestCreatedSince(any(), anyInt()))
             .thenReturn(List.of(ticket("STAFF-1", TicketCategory.APPLICATION).build()));
 
         assertThat(service.collectStaffEvents(server, LAST_SYNC, types(), List.of())).isEmpty();
@@ -82,6 +89,59 @@ class SyncStaffEventServiceTest {
 
         assertThat(notice).containsEntry("id", "pardon_NEW")
             .containsEntry("message", "Admin: pardoned Steve's Manual Ban");
+    }
+
+    @Test
+    void aPardonAtTheLastSyncIsAnnounced() {
+        Map<String, Object> notice = onlyNotice(List.of(pardoned("EDGE", LAST_SYNC)));
+
+        assertThat(notice).containsEntry("id", "pardon_EDGE");
+    }
+
+    @Test
+    void aPunishmentIssuedAtTheLastSyncIsAnnounced() {
+        when(punishments.findRecent(LAST_SYNC, 50)).thenReturn(List.of(issued("EDGE", LAST_SYNC)));
+
+        Map<String, Object> notice = onlyNotice(List.of());
+
+        assertThat(notice).containsEntry("id", "punishment_EDGE");
+    }
+
+    @Test
+    void noticesComeOutOldestFirst() {
+        when(tickets.findNewestCreatedSince(LAST_SYNC, 20)).thenReturn(List.of(
+            ticket("SUPPORT-2", TicketCategory.SUPPORT).created(LAST_SYNC.plusSeconds(20)).build(),
+            ticket("SUPPORT-1", TicketCategory.SUPPORT).created(LAST_SYNC.plusSeconds(10)).build()));
+        when(punishments.findRecent(LAST_SYNC, 50)).thenReturn(List.of(
+            issued("NEWER", LAST_SYNC.plusSeconds(20)),
+            issued("OLDER", LAST_SYNC.plusSeconds(10))));
+
+        List<Map<String, Object>> notices = service.collectStaffEvents(server, LAST_SYNC, types(), List.of());
+
+        assertThat(notices).extracting(notice -> notice.get("id"))
+            .containsExactly("ticket_SUPPORT-1", "ticket_SUPPORT-2", "punishment_OLDER", "punishment_NEWER");
+    }
+
+    @Test
+    void aTicketReadFailureFailsTheSync() {
+        when(tickets.findNewestCreatedSince(any(), anyInt())).thenThrow(new DataAccessException("unavailable"));
+
+        assertThatThrownBy(() -> service.collectStaffEvents(server, LAST_SYNC, types(), List.of()))
+            .isInstanceOf(DataAccessException.class);
+    }
+
+    @Test
+    void aPunishmentReadFailureFailsTheSync() {
+        when(punishments.findRecent(any(), anyInt())).thenThrow(new DataAccessException("unavailable"));
+
+        assertThatThrownBy(() -> service.collectStaffEvents(server, LAST_SYNC, types(), List.of()))
+            .isInstanceOf(DataAccessException.class);
+    }
+
+    private static PunishmentRecord issued(String id, Instant at) {
+        Punishment punishment = new Punishment(id, 2, "Mod", null, PunishmentIssuerKind.STAFF, at, null,
+            new ArrayList<>(), new ArrayList<>(), new ArrayList<>(), new ArrayList<>(), new HashMap<>());
+        return new PunishmentRecord("player-id", "11111111-2222-3333-4444-555555555555", "Steve", punishment, 0);
     }
 
     private Map<String, Object> onlyNotice(List<SyncPunishmentEntry> modified) {

@@ -18,26 +18,26 @@ import {
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/hooks/use-auth';
 import { usePanelSessions, useRevokePanelSession, type PanelSession } from '@/hooks/data/account';
+import { useAccountSecurity } from '@/hooks/data/sign-in';
+import { detectBrowser, detectOperatingSystem } from '@/lib/user-agent-labels';
 import PasskeySettings from './PasskeySettings';
 import { AuthenticatorCard } from './AuthenticatorCard';
 import { PasswordCard } from './PasswordCard';
-import { SettingsSections } from './layout/SettingsSections';
+import { SettingsLoadPlaceholder, SettingsSections } from './layout/SettingsSections';
 
-function detectBrowser(ua: string): string | null {
-  if (ua.includes('Edg')) return 'Edge';
-  if (ua.includes('Chrome')) return 'Chrome';
-  if (ua.includes('Firefox')) return 'Firefox';
-  if (ua.includes('Safari')) return 'Safari';
-  return null;
-}
+function AccountSecuritySections() {
+  const securityLoad = useAccountSecurity();
+  const security = securityLoad.data;
 
-function detectOperatingSystem(ua: string): string | null {
-  if (ua.includes('Windows')) return 'Windows';
-  if (ua.includes('Mac')) return 'macOS';
-  if (ua.includes('Linux')) return 'Linux';
-  if (ua.includes('Android')) return 'Android';
-  if (/iPhone|iPad/.test(ua)) return 'iOS';
-  return null;
+  if (security === undefined) return <SettingsLoadPlaceholder loads={[securityLoad]} />;
+
+  return (
+    <>
+      <PasswordCard security={security} />
+      <AuthenticatorCard security={security} />
+      <PasskeySettings security={security} />
+    </>
+  );
 }
 
 function SessionsSection() {
@@ -157,9 +157,7 @@ function SessionsSection() {
 export default function SecuritySettings() {
   return (
     <SettingsSections>
-      <PasswordCard />
-      <AuthenticatorCard />
-      <PasskeySettings />
+      <AccountSecuritySections />
       <SessionsSection />
     </SettingsSections>
   );

@@ -1,10 +1,11 @@
-import { z } from 'zod';
-import type { JsonObject } from '@bufbuild/protobuf';
-import type { TicketFormField, TicketFormSection, TicketFormSettings } from '@/types/forms';
-import { byOrder, formFieldSchema, formSectionSchema, validEntries } from '@/lib/form-definition';
-import { optionalField } from '@/lib/defined-fields';
-import { isValidEmail, normalizeEmail } from '@/utils/email-validation';
-import { isEmailAuthSelected, type TicketEmailPolicy } from '@/utils/ticket-email-policy';
+import { z } from './zod.ts';
+import { TICKET_FORM_FIELD_TYPES, type TicketFormField, type TicketFormSection, type TicketFormSettings } from '../types/forms.ts';
+import { byOrder, formFieldSchema, formSectionSchema, validEntries } from './form-definition.ts';
+import { isFieldVisible, visibleFormSections } from './form-visibility.ts';
+import { optionalField } from './defined-fields.ts';
+import type { TicketAttachmentInput } from './ticket-attachments.ts';
+import { isValidEmail, normalizeEmail } from '../utils/email-validation.ts';
+import { isEmailAuthSelected, type TicketEmailPolicy } from '../utils/ticket-email-policy.ts';
 
 export const EMAIL_FIELD_ID = 'email';
 export const EMAIL_AUTH_FIELD_ID = 'emailAuthEnabled';
@@ -24,20 +25,9 @@ export interface TicketFormFileAttachment {
 
 export type TicketFormUploader = (file: File, field: TicketFormField) => Promise<{ url: string; key: string }>;
 
-const TICKET_FIELD_TYPES: Readonly<Record<TicketFormField['type'], true>> = {
-  text: true,
-  textarea: true,
-  dropdown: true,
-  multiple_choice: true,
-  checkbox: true,
-  file_upload: true,
-  checkboxes: true,
-  description: true,
-};
-
 const optionalFlag = z.boolean().optional().catch(undefined);
 
-const ticketFormFieldSchema = formFieldSchema(TICKET_FIELD_TYPES);
+const ticketFormFieldSchema = formFieldSchema(TICKET_FORM_FIELD_TYPES);
 
 const receivedTicketFormSchema = z.object({
   fields: z.array(z.unknown()),
@@ -80,63 +70,21 @@ export function ticketFormFor(ticketForms: unknown, ticketType: string): TicketF
   return null;
 }
 
+function sameSection(first: TicketFormField, second: TicketFormField): boolean {
+  return (first.sectionId ?? '') === (second.sectionId ?? '');
+}
+
 export function insertFieldAtOrder(fields: readonly TicketFormField[], inserted: TicketFormField): TicketFormField[] {
-  const shifted = fields.map((field) => (field.order >= 1 ? { ...field, order: field.order + inserted.order } : field));
+  const shifted = fields.map((field) =>
+    sameSection(field, inserted) && field.order >= inserted.order ? { ...field, order: field.order + 1 } : field);
   return byOrder([inserted, ...shifted]);
-}
-
-export function selectedCheckboxValues(value: string | undefined): string[] {
-  return (value ?? '').split(',').map((option) => option.trim()).filter((option) => option !== '');
-}
-
-function mappedSections(field: TicketFormField, value: string): (string | undefined)[] {
-  const mapping = field.optionSectionMapping;
-  if (mapping === undefined || value === '') return [];
-  switch (field.type) {
-    case 'dropdown':
-    case 'multiple_choice':
-      return [mapping[value]];
-    case 'checkbox':
-      return [mapping[value] || (value === 'true' ? mapping['true'] || mapping['checked'] : undefined)];
-    case 'checkboxes':
-      return selectedCheckboxValues(value).map((option) => mapping[option]);
-    case 'text':
-    case 'textarea':
-    case 'file_upload':
-    case 'description':
-      return [];
-  }
-}
-
-function isConditionalSectionShown(section: TicketFormSection, formData: TicketFormData): boolean {
-  if (section.showIfFieldId === undefined || section.showIfFieldId === '') return false;
-  const triggerValue = formData[section.showIfFieldId];
-  if (triggerValue === undefined) return false;
-  const matchesValue = section.showIfValue !== undefined && section.showIfValue !== '' && triggerValue === section.showIfValue;
-  return matchesValue || (section.showIfValues?.includes(triggerValue) ?? false);
 }
 
 export function visibleTicketSections(
   form: TicketFormSettings,
   formData: TicketFormData,
 ): ReadonlySet<string> {
-  const visible = new Set<string>();
-  for (const section of form.sections) {
-    const unconditional = !section.showIfFieldId && section.hideByDefault !== true;
-    if (unconditional || isConditionalSectionShown(section, formData)) {
-      visible.add(section.id);
-    }
-  }
-  for (const field of form.fields) {
-    for (const sectionId of mappedSections(field, formData[field.id] ?? '')) {
-      if (sectionId) visible.add(sectionId);
-    }
-  }
-  return visible;
-}
-
-function isFieldVisible(field: TicketFormField, visibleSections: ReadonlySet<string>): boolean {
-  return !field.sectionId || visibleSections.has(field.sectionId);
+  return visibleFormSections(form, (fieldId) => formData[fieldId]);
 }
 
 export function firstMissingRequiredField(
@@ -151,13 +99,18 @@ export function firstMissingRequiredField(
     && (formData[field.id] ?? '').trim() === '');
 }
 
-export function ticketFormSubmission(fields: readonly TicketFormField[], formData: TicketFormData) {
+export function ticketFormSubmission(
+  fields: readonly TicketFormField[],
+  formData: TicketFormData,
+  visibleSections: ReadonlySet<string>,
+) {
   const fieldsById = new Map(fields.map((field) => [field.id, field]));
   const values: Record<string, string> = {};
   const fieldLabels: Record<string, string> = {};
   for (const [fieldId, value] of Object.entries(formData)) {
     const field = fieldsById.get(fieldId);
     if (field?.type === 'file_upload') continue;
+    if (field !== undefined && !isFieldVisible(field, visibleSections)) continue;
     values[fieldId] = value;
     if (field?.label) fieldLabels[fieldId] = field.label;
   }
@@ -225,11 +178,13 @@ export function validateTicketForm(
   return { kind: 'valid', visibleSections, email, emailAuthSelected };
 }
 
-export function ticketEmailField(label: string, description: string, required: boolean, order: number): TicketFormField {
-  return { id: EMAIL_FIELD_ID, type: 'text', label, description, required, order };
+export const EMAIL_FIELD_ORDER = 1;
+
+export function ticketEmailField(label: string, description: string, required: boolean): TicketFormField {
+  return { id: EMAIL_FIELD_ID, type: 'text', label, description, required, order: EMAIL_FIELD_ORDER };
 }
 
-export function ticketFormFileAttachmentJson(attachment: TicketFormFileAttachment): JsonObject {
+export function ticketFormFileAttachmentJson(attachment: TicketFormFileAttachment): TicketAttachmentInput {
   return {
     url: attachment.url,
     key: attachment.key,
@@ -271,7 +226,7 @@ export function fieldsWithEmail(form: TicketFormSettings, emailPolicy: TicketEma
 export interface PreparedTicketSubmission {
   formData: Record<string, string>;
   fieldLabels: Record<string, string>;
-  attachments: JsonObject[];
+  attachments: TicketAttachmentInput[];
   hiddenExcludedFiles: number;
 }
 
@@ -282,7 +237,7 @@ export async function prepareTicketSubmission(
   pendingFiles: TicketPendingFiles,
   upload: TicketFormUploader,
 ): Promise<PreparedTicketSubmission> {
-  const submission = ticketFormSubmission(form.fields, formData);
+  const submission = ticketFormSubmission(form.fields, formData, visibleSections);
   const uploadFields = visibleFileUploadFields(form.fields, visibleSections);
   const attachments = await uploadTicketFormFiles(uploadFields, pendingFiles, upload);
   return {

@@ -1,6 +1,8 @@
 package gg.modl.minecraft.core.impl.commands.staff;
 
 import gg.modl.minecraft.api.AbstractPlayer;
+import gg.modl.minecraft.api.http.ApiClientException;
+import gg.modl.minecraft.api.http.PanelUnavailableException;
 import gg.modl.minecraft.api.http.response.PlayerProfileResponse;
 import gg.modl.minecraft.core.support.TestAccounts;
 import org.junit.jupiter.api.Test;
@@ -13,6 +15,7 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import static gg.modl.minecraft.core.util.Java8Collections.failedFuture;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
@@ -83,6 +86,58 @@ class StaffProfileLookupTest {
         );
 
         assertSame(rootCause, thrown.getCause());
+    }
+
+    @Test
+    void anUnknownPlayerWhoIsNotOnlineIsNotFoundRatherThanAFailure() {
+        PlayerProfileResponse response = StaffProfileLookup.lookupPlayerProfile(
+                "modltarget",
+                () -> failedFuture(notFound()),
+                playerUuid -> {
+                    throw new AssertionError("uuid fallback should not run");
+                },
+                query -> null
+        ).join();
+
+        assertEquals(404, response.getStatus());
+        assertNull(response.getProfile().getMinecraftUuid());
+    }
+
+    @Test
+    void anOnlinePlayerWhoseProfileIsAlsoUnknownIsNotFound() {
+        UUID targetUuid = UUID.fromString("123e4567-e89b-12d3-a456-426614174002");
+
+        PlayerProfileResponse response = StaffProfileLookup.lookupPlayerProfile(
+                "modltarget",
+                () -> failedFuture(notFound()),
+                playerUuid -> failedFuture(notFound()),
+                query -> new AbstractPlayer(targetUuid, query, true)
+        ).join();
+
+        assertEquals(404, response.getStatus());
+    }
+
+    @Test
+    void anUnavailablePanelStillFailsTheLookup() {
+        PanelUnavailableException unavailable = new PanelUnavailableException("/v3/players/lookup", 500, "down");
+
+        CompletionException thrown = assertThrows(
+                CompletionException.class,
+                () -> StaffProfileLookup.lookupPlayerProfile(
+                        "modltarget",
+                        () -> failedFuture(unavailable),
+                        playerUuid -> {
+                            throw new AssertionError("uuid fallback should not run");
+                        },
+                        query -> null
+                ).join()
+        );
+
+        assertSame(unavailable, thrown.getCause());
+    }
+
+    private static ApiClientException notFound() {
+        return new ApiClientException(404, "Player not found", "NOT_FOUND");
     }
 
     private static PlayerProfileResponse successResponse(UUID uuid, String username) {

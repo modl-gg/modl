@@ -1,5 +1,6 @@
 package gg.modl.backend.auth.controller;
 
+import gg.modl.backend.auth.AuthFailures;
 import gg.modl.backend.auth.AuthResponseMessage;
 import gg.modl.backend.auth.WebAuthnService;
 import gg.modl.backend.auth.session.AuthMethod;
@@ -20,9 +21,7 @@ import gg.modl.proto.modl.v1.WebAuthnCredentialMutationResponse;
 import gg.modl.proto.modl.v1.WebAuthnCredentialsResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import gg.modl.backend.infrastructure.validation.RequestValidationLimits;
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.Size;
 import jakarta.validation.constraints.NotBlank;
 import java.util.List;
@@ -54,25 +53,25 @@ public class WebAuthnController {
     public ResponseEntity<?> registerOptions(HttpServletRequest request, @RequestBody(required = false) CredentialProof proof) {
         AuthSessionData session = RequestUtil.requireSession(request);
         String email = session.getEmail();
-        reauthentication.require(session, SensitiveOperation.ADD_CREDENTIAL,
+        Server server = RequestUtil.getRequestServer(request);
+        reauthentication.require(server, session, SensitiveOperation.ADD_CREDENTIAL,
             SignInProtoMapper.fromOptionalProof(proof),
             signInClientResolver.resolve(request));
 
-        Server server = RequestUtil.getRequestServer(request);
         WebAuthnService.StartRegistrationResult result = webAuthnService.startRegistration(server, HttpOrigin.of(request), email);
         Object options = jsonMapper.readValue(result.optionsJson(), Object.class);
         return ResponseEntity.ok(Map.of("challengeId", result.challengeId(), "options", options));
     }
 
     @PostMapping("/register/verify")
-    public ResponseEntity<?> registerVerify(
+    public ResponseEntity<WebAuthnCredentialMutationResponse> registerVerify(
         HttpServletRequest request,
-        @RequestBody @Valid RegisterVerifyRequest body) throws Exception {
+        @RequestBody @Valid RegisterVerifyRequest body) {
         AuthSessionData session = RequestUtil.requireSession(request);
 
         Server server = RequestUtil.getRequestServer(request);
         webAuthnService.finishRegistration(server, HttpOrigin.of(request), session, body.challengeId(), body.response(), body.name());
-        return ResponseEntity.ok(Map.of("success", true));
+        return ResponseEntity.ok(WebAuthnProtoMapper.toMutationResponse(true));
     }
 
     @GetMapping("/credentials")
@@ -94,7 +93,7 @@ public class WebAuthnController {
         Server server = RequestUtil.getRequestServer(request);
         boolean updated = webAuthnService.renameCredential(server, email, id, body.getName());
         if (!updated) {
-            return ResponseEntity.notFound().build();
+            throw AuthFailures.passkeyNotFound();
         }
         return ResponseEntity.ok(WebAuthnProtoMapper.toMutationResponse(true));
     }
@@ -102,58 +101,47 @@ public class WebAuthnController {
     @DeleteMapping("/credentials/{id}")
     public ResponseEntity<WebAuthnCredentialMutationResponse> deleteCredential(
         HttpServletRequest request,
-        @PathVariable String id) {
-        String email = RequestUtil.requireSessionEmail(request);
+        @PathVariable String id,
+        @RequestBody(required = false) CredentialProof proof) {
+        AuthSessionData session = RequestUtil.requireSession(request);
 
         Server server = RequestUtil.getRequestServer(request);
-        boolean deleted = webAuthnService.deleteCredential(server, email, id);
+        boolean deleted = webAuthnService.deleteCredential(server, session, id, SignInProtoMapper.fromOptionalProof(proof),
+            signInClientResolver.resolve(request));
         if (!deleted) {
-            return ResponseEntity.notFound().build();
+            throw AuthFailures.passkeyNotFound();
         }
         return ResponseEntity.ok(WebAuthnProtoMapper.toMutationResponse(true));
     }
 
     @PostMapping("/login/start")
-    public ResponseEntity<?> loginStart(HttpServletRequest request) {
+    public ResponseEntity<?> loginStart(HttpServletRequest request, @RequestBody(required = false) @Valid LoginStartRequest body) {
         Server server = RequestUtil.getRequestServer(request);
-        WebAuthnService.StartAuthenticationResult result = webAuthnService.startDiscoverableAuthentication(server, HttpOrigin.of(request));
+        HttpOrigin origin = HttpOrigin.of(request);
+        AuthSessionData pending = RequestUtil.getPendingSecondFactorSession(request);
+        WebAuthnService.StartAuthenticationResult result;
+        if (body != null && body.challenge() != null) {
+            result = webAuthnService.startSecondFactorAuthentication(server, origin, body.challenge());
+        } else if (pending != null) {
+            result = webAuthnService.startAccountAuthentication(server, origin, pending.getEmail());
+        } else {
+            result = webAuthnService.startDiscoverableAuthentication(server, origin);
+        }
         Object options = jsonMapper.readValue(result.optionsJson(), Object.class);
         return ResponseEntity.ok(Map.of("challengeId", result.challengeId(), "options", options));
-    }
-
-    @PostMapping("/login/options")
-    public ResponseEntity<?> loginOptions(
-        HttpServletRequest request,
-        @RequestBody @Valid LoginOptionsRequest body) {
-        Server server = RequestUtil.getRequestServer(request);
-
-        if (!permissionService.isAuthorizedEmail(server, body.email())) {
-            return ResponseEntity.ok(Map.of("hasPasskeys", false));
-        }
-
-        boolean hasPasskeys = webAuthnService.checkHasPasskeys(server, body.email());
-        if (!hasPasskeys) {
-            return ResponseEntity.ok(Map.of("hasPasskeys", false));
-        }
-
-        WebAuthnService.StartAuthenticationResult result = webAuthnService.startAuthentication(server, HttpOrigin.of(request), body.email());
-        Object options = jsonMapper.readValue(result.optionsJson(), Object.class);
-        return ResponseEntity.ok(Map.of(
-            "hasPasskeys", true,
-            "challengeId", result.challengeId(),
-            "options", options
-        ));
     }
 
     @PostMapping("/login/verify")
     public ResponseEntity<PanelAuthResponse> loginVerify(
         HttpServletRequest request,
         HttpServletResponse response,
-        @RequestBody @Valid LoginVerifyRequest body) throws Exception {
+        @RequestBody @Valid LoginVerifyRequest body) {
         Server server = RequestUtil.getRequestServer(request);
 
+        AuthSessionData pending = RequestUtil.getPendingSecondFactorSession(request);
         String email = webAuthnService.finishAuthentication(server, HttpOrigin.of(request), body.challengeId(), body.response(),
-            candidateEmail -> permissionService.isAuthorizedEmail(server, candidateEmail));
+            candidateEmail -> permissionService.isAuthorizedEmail(server, candidateEmail),
+            pending == null ? null : pending.getEmail());
 
         return ResponseEntity.ok(signInResponder.signIn(server, SignInAttempt.of(email, AuthMethod.PASSKEY),
             AuthResponseMessage.LOGIN_SUCCESS, request, response));
@@ -165,7 +153,9 @@ public class WebAuthnController {
         @Size(max = 128) String name
     ) {}
 
-    public record LoginOptionsRequest(@Email @NotBlank @Size(max = RequestValidationLimits.EMAIL_MAX_LENGTH) String email) {}
+    public record LoginStartRequest(
+        @Size(max = 256) String challenge
+    ) {}
 
     public record LoginVerifyRequest(
         @NotBlank @Size(max = 256) String challengeId,

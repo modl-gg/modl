@@ -1,6 +1,7 @@
 import { ConsoleCommands, ImportMessages } from "../../lib/contract";
 import type { Environment } from "../../lib/environment";
 import { installLiteBansFixture, removeLiteBansFixture } from "../../lib/litebans-fixture";
+import type { LogMark } from "../../lib/logs";
 import { offlineUuid } from "../../lib/util";
 import type { VideoContext, VideoDefinition } from "../definition";
 import type { StepLabel } from "../labels";
@@ -72,9 +73,20 @@ function promptLine(command: string): ConsoleLine {
   return { meta: "", text: `> ${command}`, highlight: null, name: null };
 }
 
-async function consoleReply(environment: Environment, server: string, command: string, expect: RegExp): Promise<ConsoleLine[]> {
+interface ConsoleReply {
+  lines: ConsoleLine[];
+  since: LogMark;
+}
+
+async function consoleReply(environment: Environment, server: string, command: string, expect: RegExp): Promise<ConsoleReply> {
   const result = await environment.console(server).run(command, { expect, timeoutMs: REPLY_TIMEOUT_MS });
-  return [promptLine(command), ...result.lines.filter((line) => !NOISE.test(line)).map((line) => consoleLine(line, { pattern: /./ }))];
+  if (result.matched === null) {
+    throw new Error(`${command}: no console line matching ${expect.toString()} within ${String(REPLY_TIMEOUT_MS)} ms; last lines:\n${result.lines.slice(-20).join("\n")}`);
+  }
+  return {
+    lines: [promptLine(command), ...result.lines.filter((line) => !NOISE.test(line)).map((line) => consoleLine(line, { pattern: /./ }))],
+    since: result.since,
+  };
 }
 
 async function playConsole(context: VideoContext, name: string, lines: readonly ConsoleLine[], beats: readonly RevealBeat[], shownAtStart: readonly number[] = []): Promise<Segment> {
@@ -91,15 +103,14 @@ async function record(context: VideoContext): Promise<Segment[]> {
   installLiteBansFixture(serverDir, demoSeed(Date.now()));
   await environment.restart(core);
   try {
-    const sources = await consoleReply(environment, core, ConsoleCommands.importSources, ImportMessages.detected);
+    const { lines: sources } = await consoleReply(environment, core, ConsoleCommands.importSources, ImportMessages.detected);
     const list = await playConsole(context, "list", sources, [
       { say: context.speech(SPEECH.intro), holdMs: 0 },
       { say: context.speech(SPEECH.list), label: context.text(LABELS.list), reveal: indexes(sources.length).slice(1), stepMs: 420, holdMs: 400 },
     ], [0]);
 
-    const previewLines = await consoleReply(environment, core, ConsoleCommands.importSourcePreview(SOURCE), ImportMessages.previewReady);
-    const confirmLines = await consoleReply(environment, core, ConsoleCommands.importSourceConfirm(SOURCE, "skip standard"), ImportMessages.started);
-    const since = await environment.log(core).mark();
+    const { lines: previewLines } = await consoleReply(environment, core, ConsoleCommands.importSourcePreview(SOURCE), ImportMessages.previewReady);
+    const { lines: confirmLines, since } = await consoleReply(environment, core, ConsoleCommands.importSourceConfirm(SOURCE, "skip standard"), ImportMessages.started);
     await environment.log(core).waitFor(ImportMessages.completed, { since, timeoutMs: IMPORT_TIMEOUT_MS });
     const completed = (await environment.log(core).lines(since)).filter((line) => ImportMessages.completed.test(line.text)).map((line) => consoleLine(line.text, { pattern: /./ }));
     const preview = await playConsole(context, "preview", previewLines, [

@@ -2,6 +2,7 @@ package gg.modl.backend.storage.controller;
 
 import gg.modl.backend.infrastructure.authorization.PanelAccessRule;
 import gg.modl.backend.infrastructure.exception.ForbiddenException;
+import gg.modl.backend.infrastructure.exception.ResourceNotFoundException;
 import gg.modl.backend.infrastructure.authorization.RequiresPanelPermission;
 import gg.modl.backend.infrastructure.rest.RESTMappingV1;
 import gg.modl.backend.infrastructure.rest.RequestUtil;
@@ -9,6 +10,8 @@ import gg.modl.backend.role.service.PermissionService;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.storage.MediaCategory;
 import gg.modl.backend.storage.ObjectStorage;
+import gg.modl.backend.storage.dto.response.PresignUploadResponse;
+import gg.modl.backend.storage.dto.response.UploadResponse;
 import gg.modl.backend.storage.service.MediaValidationService;
 import gg.modl.backend.storage.service.PanelMediaUploadService;
 import gg.modl.backend.storage.service.StorageDeletionService;
@@ -20,7 +23,6 @@ import gg.modl.proto.modl.v1.PresignUploadRequest;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -61,7 +63,7 @@ public class PanelMediaController {
 
         return switch (storageDeletionService.deleteRecordedMedia(server, normalizedKey, MediaCategory.ARTICLE)) {
             case DELETED -> ResponseEntity.ok(Map.of("message", "File deleted"));
-            case NOT_FOUND -> ResponseEntity.notFound().build();
+            case NOT_FOUND -> throw new ResourceNotFoundException("File not found");
             case WRONG_CATEGORY -> throw new ForbiddenException("Only knowledgebase media can be deleted here");
         };
     }
@@ -73,7 +75,7 @@ public class PanelMediaController {
         HttpServletRequest request
     ) {
         Server server = RequestUtil.getRequestServer(request);
-        UploadOrchestrationService.PresignOutcome outcome = panelMediaUploadService.presign(server,
+        PresignUploadResponse upload = panelMediaUploadService.presign(server,
             RequestUtil.requireSessionEmail(request),
             new UploadOrchestrationService.UploadPresignRequest(
                 presignRequest.getUploadType(),
@@ -83,13 +85,7 @@ public class PanelMediaController {
                 presignRequest.hasEntityId() ? presignRequest.getEntityId() : null,
                 null
             ));
-
-        return switch (outcome.status()) {
-            case SUCCESS -> ResponseEntity.ok(StorageProtoMapper.toPresignUploadResponse(outcome.requireUpload()));
-            case STORAGE_FULL -> ResponseEntity.status(HttpStatus.INSUFFICIENT_STORAGE).body(Map.of("error", outcome.requireMessage()));
-            case VALIDATION_FAILED, TEMP_LIMIT_EXCEEDED ->
-                ResponseEntity.badRequest().body(Map.of("error", outcome.requireMessage()));
-        };
+        return ResponseEntity.ok(StorageProtoMapper.toPresignUploadResponse(upload));
     }
 
     @PostMapping("/confirm")
@@ -99,15 +95,8 @@ public class PanelMediaController {
         HttpServletRequest request
     ) {
         Server server = RequestUtil.getRequestServer(request);
-        UploadOrchestrationService.ConfirmOutcome outcome =
-            panelMediaUploadService.confirm(server, RequestUtil.requireSessionEmail(request), confirmRequest.getKey());
-
-        return switch (outcome.status()) {
-            case SUCCESS -> ResponseEntity.ok(StorageProtoMapper.toUploadResponse(outcome.requireUpload()));
-            case UPLOAD_NOT_FOUND -> ResponseEntity.badRequest().body(Map.of(
-                "error", "Upload not found",
-                "message", "The file was not uploaded or the upload link expired"
-            ));
-        };
+        UploadResponse upload = panelMediaUploadService.confirm(server, RequestUtil.requireSessionEmail(request),
+            confirmRequest.getKey());
+        return ResponseEntity.ok(StorageProtoMapper.toUploadResponse(upload));
     }
 }

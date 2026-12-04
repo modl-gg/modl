@@ -101,6 +101,16 @@ public class JooqPunishmentRepository implements PunishmentRepository {
     }
 
     @Override
+    public List<PunishmentRecord> findByIds(Collection<String> ids) {
+        return unitOfWork.read(() -> completeRecords(InClauseChunks.<String, Record>collect(
+            ColumnLookups.matchable(PUNISHMENTS.ID, ids),
+            chunk -> selectWithPlayer()
+                .where(PUNISHMENTS.ID.in(chunk))
+                .orderBy(PUNISHMENTS.ID)
+                .fetch())));
+    }
+
+    @Override
     public Optional<PunishmentRecord> lockById(String id) {
         return unitOfWork.write(() -> {
             lockAll(List.of(id));
@@ -351,7 +361,7 @@ public class JooqPunishmentRepository implements PunishmentRepository {
 
     @Override
     public List<PunishmentRecord> findRecentByIssuer(IssuerMatch issuer, Instant issuedAfter, int limit) {
-        return findNewest(PUNISHMENTS.ISSUED_AT.ge(issuedAfter).and(PunishmentConditions.issuedBy(issuer)), limit);
+        return findNewest(PUNISHMENTS.ISSUED_AT.ge(issuedAfter).and(IssuerConditions.issuedByStaff(issuer)), limit);
     }
 
     @Override
@@ -365,7 +375,7 @@ public class JooqPunishmentRepository implements PunishmentRepository {
     @Override
     public List<String> pageIdsByIssuer(IssuerMatch issuer, @Nullable Instant issuedFrom, @Nullable Instant issuedUntil,
                                         @Nullable String afterId, int limit) {
-        Condition issued = PunishmentConditions.issuedBy(issuer);
+        Condition issued = IssuerConditions.issuedByStaff(issuer);
         if (issuedFrom != null) {
             issued = issued.and(PUNISHMENTS.ISSUED_AT.ge(issuedFrom));
         }
@@ -536,8 +546,8 @@ public class JooqPunishmentRepository implements PunishmentRepository {
     }
 
     private SelectOnConditionStep<Record> selectSearchRows() {
-        return dsl.select(List.<Field<?>>of(PUNISHMENTS.ID, PLAYERS.USERNAME, PUNISHMENTS.TYPE_ORDINAL, PUNISHMENTS.ISSUER_NAME,
-                PUNISHMENTS.ISSUER_ID, PUNISHMENTS.REASON, PUNISHMENTS.ISSUED_AT, PUNISHMENTS.ACTIVE_UNTIL_AT))
+        return dsl.select(List.<Field<?>>of(PUNISHMENTS.ID, PLAYERS.USERNAME, PUNISHMENTS.TYPE_ORDINAL, PUNISHMENTS.ISSUER_KIND,
+                PUNISHMENTS.ISSUER_NAME, PUNISHMENTS.ISSUER_ID, PUNISHMENTS.REASON, PUNISHMENTS.ISSUED_AT, PUNISHMENTS.ACTIVE_UNTIL_AT))
             .from(PUNISHMENTS)
             .join(PLAYERS).on(PLAYERS.ID.eq(PUNISHMENTS.PLAYER_ID));
     }
@@ -555,6 +565,7 @@ public class JooqPunishmentRepository implements PunishmentRepository {
             row.get(PUNISHMENTS.ID),
             row.get(PLAYERS.USERNAME),
             row.get(PUNISHMENTS.TYPE_ORDINAL),
+            PunishmentIssuerKind.fromStored(row.get(PUNISHMENTS.ISSUER_KIND)),
             row.get(PUNISHMENTS.ISSUER_NAME),
             row.get(PUNISHMENTS.ISSUER_ID),
             row.get(PUNISHMENTS.REASON),

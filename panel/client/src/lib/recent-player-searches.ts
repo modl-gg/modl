@@ -1,6 +1,6 @@
-import { z } from 'zod';
+import { z } from './zod.ts';
 import type { PlayerSearchResult } from '@proto/modl/v1/player_pb.ts';
-import { parseJsonOrNull } from '@/lib/http-error';
+import { parseJsonOrNull } from './http-error.ts';
 
 const STORAGE_KEY = 'recentPlayerSearches';
 const MAX_STORED_SEARCHES = 10;
@@ -9,7 +9,6 @@ const ONLINE_STATUS = 'Online';
 export interface RecentPlayer {
   uuid: string;
   username: string;
-  isOnline: boolean;
 }
 
 export interface RecentPlayerSearch {
@@ -18,16 +17,11 @@ export interface RecentPlayerSearch {
 }
 
 const optionalText = z.string().optional().catch(undefined);
-const optionalFlag = z.boolean().optional().catch(undefined);
 
 const storedPlayerSchema = z.object({
   uuid: optionalText,
   minecraftUuid: optionalText,
   username: optionalText,
-  status: optionalText,
-  isOnline: optionalFlag,
-  online: optionalFlag,
-  data: z.object({ isOnline: optionalFlag }).optional().catch(undefined),
 });
 
 const storedSearchSchema = z.object({
@@ -40,9 +34,7 @@ type StoredSearch = z.infer<typeof storedSearchSchema>;
 function normalizeStoredSearch({ player, timestamp }: StoredSearch): RecentPlayerSearch[] {
   const uuid = player.minecraftUuid || player.uuid || '';
   if (uuid === '') return [];
-  const isOnline = player.status === ONLINE_STATUS
-    || (player.isOnline ?? player.data?.isOnline ?? player.online ?? false);
-  return [{ player: { uuid, username: player.username ?? '', isOnline }, timestamp }];
+  return [{ player: { uuid, username: player.username ?? '' }, timestamp }];
 }
 
 function byNewestFirst(a: RecentPlayerSearch, b: RecentPlayerSearch): number {
@@ -75,17 +67,51 @@ function writeRecentPlayerSearches(searches: RecentPlayerSearch[]): void {
   }
 }
 
-export function recentPlayerOf(result: PlayerSearchResult): RecentPlayer {
-  return {
-    uuid: result.uuid,
-    username: result.username,
-    isOnline: result.isOnline || result.status === ONLINE_STATUS,
-  };
+export function recentPlayerOf(result: Pick<PlayerSearchResult, 'uuid' | 'username'>): RecentPlayer {
+  return { uuid: result.uuid, username: result.username };
+}
+
+export function isPlayerOnline(result: Pick<PlayerSearchResult, 'isOnline' | 'status'>): boolean {
+  return result.isOnline || result.status === ONLINE_STATUS;
 }
 
 export function withRecentPlayer(searches: RecentPlayerSearch[], player: RecentPlayer, timestamp: number): RecentPlayerSearch[] {
   const others = searches.filter((search) => search.player.uuid !== player.uuid);
-  const next = [{ player, timestamp }, ...others].slice(0, MAX_STORED_SEARCHES);
+  return [{ player, timestamp }, ...others].slice(0, MAX_STORED_SEARCHES);
+}
+
+const listeners = new Set<() => void>();
+let snapshot: RecentPlayerSearch[] | null = null;
+
+function publish(next: RecentPlayerSearch[]): void {
+  snapshot = next;
+  for (const listener of listeners) listener();
+}
+
+function reloadFromStorage(event: StorageEvent): void {
+  if (event.key === STORAGE_KEY || event.key === null) publish(readRecentPlayerSearches());
+}
+
+export function recentPlayerSearchesSnapshot(): RecentPlayerSearch[] {
+  snapshot ??= readRecentPlayerSearches();
+  return snapshot;
+}
+
+export function subscribeRecentPlayerSearches(listener: () => void): () => void {
+  if (listeners.size === 0 && typeof window !== 'undefined') {
+    window.addEventListener('storage', reloadFromStorage);
+  }
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+    if (listeners.size === 0 && typeof window !== 'undefined') {
+      window.removeEventListener('storage', reloadFromStorage);
+    }
+  };
+}
+
+export function rememberRecentPlayer(player: RecentPlayer, timestamp: number): void {
+  const next = withRecentPlayer(recentPlayerSearchesSnapshot(), player, timestamp);
   writeRecentPlayerSearches(next);
-  return next;
+  publish(next);
 }

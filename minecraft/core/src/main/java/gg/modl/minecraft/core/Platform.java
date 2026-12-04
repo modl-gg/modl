@@ -20,7 +20,7 @@ public interface Platform extends PlatformMessaging, PlatformPlayers, PlatformCo
     boolean assignsOfflineUuids();
 
     default String getPlayerServer(UUID uuid) { return getServerName(); }
-    default void connectToServer(UUID player, String serverName) {}
+    default boolean connectToServer(UUID player, String serverName) { return false; }
     default List<ProxyBackend> proxyBackends() { return Collections.emptyList(); }
     default boolean hostsNetworkMembers() { return false; }
     default boolean hostsServerFeatures() { return false; }

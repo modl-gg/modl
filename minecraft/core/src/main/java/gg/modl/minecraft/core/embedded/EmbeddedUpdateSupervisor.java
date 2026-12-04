@@ -62,9 +62,9 @@ public final class EmbeddedUpdateSupervisor {
 
     void prepare(String versionText) throws IOException {
         ReleaseVersion target = ReleaseVersion.tryParse(versionText);
-        if (target == null || !target.sameLine(pluginVersion) || !target.isNewerThan(pluginVersion)) {
-            throw new IOException("modl " + versionText + " is not a newer patch release of modl " + pluginVersion.line()
-                    + ". Replace the modl plugin jar instead.");
+        if (target == null || !target.compatibleWith(pluginVersion) || !target.isNewerThan(pluginVersion)) {
+            throw new IOException("modl " + versionText + " is not a newer patch release of modl "
+                    + pluginVersion.compatibleVersions() + ". Replace the modl plugin jar instead.");
         }
         InstalledPayload installed;
         try (VerifiedArchive archive = payloads.verifiedArchive(target)) {

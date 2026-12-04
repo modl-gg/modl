@@ -30,6 +30,7 @@ private static final long serialVersionUID = 0L;
   private AccountSecurityResponse() {
     method_ = 0;
     state_ = 0;
+    emailChangeProof_ = 0;
   }
 
   public static final com.google.protobuf.Descriptors.Descriptor
@@ -179,6 +180,24 @@ private static final long serialVersionUID = 0L;
     return result == null ? gg.modl.proto.modl.v1.SecondFactorState.UNRECOGNIZED : result;
   }
 
+  public static final int EMAIL_CHANGE_PROOF_FIELD_NUMBER = 10;
+  private int emailChangeProof_ = 0;
+  /**
+   * <code>.modl.v1.EmailChangeProof email_change_proof = 10 [json_name = "emailChangeProof"];</code>
+   * @return The enum numeric value on the wire for emailChangeProof.
+   */
+  @java.lang.Override public int getEmailChangeProofValue() {
+    return emailChangeProof_;
+  }
+  /**
+   * <code>.modl.v1.EmailChangeProof email_change_proof = 10 [json_name = "emailChangeProof"];</code>
+   * @return The emailChangeProof.
+   */
+  @java.lang.Override public gg.modl.proto.modl.v1.EmailChangeProof getEmailChangeProof() {
+    gg.modl.proto.modl.v1.EmailChangeProof result = gg.modl.proto.modl.v1.EmailChangeProof.forNumber(emailChangeProof_);
+    return result == null ? gg.modl.proto.modl.v1.EmailChangeProof.UNRECOGNIZED : result;
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -220,6 +239,9 @@ private static final long serialVersionUID = 0L;
     if (state_ != gg.modl.proto.modl.v1.SecondFactorState.SECOND_FACTOR_STATE_UNSPECIFIED.getNumber()) {
       output.writeEnum(9, state_);
     }
+    if (emailChangeProof_ != gg.modl.proto.modl.v1.EmailChangeProof.EMAIL_CHANGE_PROOF_UNSPECIFIED.getNumber()) {
+      output.writeEnum(10, emailChangeProof_);
+    }
     getUnknownFields().writeTo(output);
   }
   private int computeSerializedSize_0() {
@@ -259,6 +281,10 @@ private static final long serialVersionUID = 0L;
     if (state_ != gg.modl.proto.modl.v1.SecondFactorState.SECOND_FACTOR_STATE_UNSPECIFIED.getNumber()) {
       size += com.google.protobuf.CodedOutputStream
         .computeEnumSize(9, state_);
+    }
+    if (emailChangeProof_ != gg.modl.proto.modl.v1.EmailChangeProof.EMAIL_CHANGE_PROOF_UNSPECIFIED.getNumber()) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeEnumSize(10, emailChangeProof_);
     }
     return size;
   }
@@ -303,6 +329,7 @@ private static final long serialVersionUID = 0L;
     if (getSessionVerified()
         != other.getSessionVerified()) return false;
     if (state_ != other.state_) return false;
+    if (emailChangeProof_ != other.emailChangeProof_) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -338,6 +365,8 @@ private static final long serialVersionUID = 0L;
         getSessionVerified());
     hash = (37 * hash) + STATE_FIELD_NUMBER;
     hash = (53 * hash) + state_;
+    hash = (37 * hash) + EMAIL_CHANGE_PROOF_FIELD_NUMBER;
+    hash = (53 * hash) + emailChangeProof_;
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
     return hash;
@@ -488,6 +517,7 @@ private static final long serialVersionUID = 0L;
       secondFactorRequired_ = false;
       sessionVerified_ = false;
       state_ = 0;
+      emailChangeProof_ = 0;
       return this;
     }
 
@@ -552,6 +582,9 @@ private static final long serialVersionUID = 0L;
       if (((from_bitField0_ & 0x00000100) != 0)) {
         result.state_ = state_;
       }
+      if (((from_bitField0_ & 0x00000200) != 0)) {
+        result.emailChangeProof_ = emailChangeProof_;
+      }
       result.bitField0_ |= to_bitField0_;
     }
 
@@ -593,6 +626,9 @@ private static final long serialVersionUID = 0L;
       }
       if (other.state_ != 0) {
         setStateValue(other.getStateValue());
+      }
+      if (other.emailChangeProof_ != 0) {
+        setEmailChangeProofValue(other.getEmailChangeProofValue());
       }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
@@ -665,6 +701,11 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000100;
               break;
             } // case 72
+            case 80: {
+              emailChangeProof_ = input.readEnum();
+              bitField0_ |= 0x00000200;
+              break;
+            } // case 80
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -1093,6 +1134,58 @@ private static final long serialVersionUID = 0L;
     public Builder clearState() {
       bitField0_ = (bitField0_ & ~0x00000100);
       state_ = 0;
+      onChanged();
+      return this;
+    }
+
+    private int emailChangeProof_ = 0;
+    /**
+     * <code>.modl.v1.EmailChangeProof email_change_proof = 10 [json_name = "emailChangeProof"];</code>
+     * @return The enum numeric value on the wire for emailChangeProof.
+     */
+    @java.lang.Override public int getEmailChangeProofValue() {
+      return emailChangeProof_;
+    }
+    /**
+     * <code>.modl.v1.EmailChangeProof email_change_proof = 10 [json_name = "emailChangeProof"];</code>
+     * @param value The enum numeric value on the wire for emailChangeProof to set.
+     * @return This builder for chaining.
+     */
+    public Builder setEmailChangeProofValue(int value) {
+      emailChangeProof_ = value;
+      bitField0_ |= 0x00000200;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>.modl.v1.EmailChangeProof email_change_proof = 10 [json_name = "emailChangeProof"];</code>
+     * @return The emailChangeProof.
+     */
+    @java.lang.Override
+    public gg.modl.proto.modl.v1.EmailChangeProof getEmailChangeProof() {
+      gg.modl.proto.modl.v1.EmailChangeProof result = gg.modl.proto.modl.v1.EmailChangeProof.forNumber(emailChangeProof_);
+      return result == null ? gg.modl.proto.modl.v1.EmailChangeProof.UNRECOGNIZED : result;
+    }
+    /**
+     * <code>.modl.v1.EmailChangeProof email_change_proof = 10 [json_name = "emailChangeProof"];</code>
+     * @param value The emailChangeProof to set.
+     * @throws IllegalArgumentException if UNRECOGNIZED is provided.
+     * @return This builder for chaining.
+     */
+    public Builder setEmailChangeProof(gg.modl.proto.modl.v1.EmailChangeProof value) {
+      java.util.Objects.requireNonNull(value);
+      bitField0_ |= 0x00000200;
+      emailChangeProof_ = value.getNumber();
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>.modl.v1.EmailChangeProof email_change_proof = 10 [json_name = "emailChangeProof"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearEmailChangeProof() {
+      bitField0_ = (bitField0_ & ~0x00000200);
+      emailChangeProof_ = 0;
       onChanged();
       return this;
     }

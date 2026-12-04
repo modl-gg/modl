@@ -15,13 +15,21 @@ class NoteDisplayTest {
     @Test
     void aWarningCarriesTheLocalizedBadge() {
         assertEquals("[Warning] stop spamming",
-                NoteDisplay.text(locale, new Note("stop spamming", Instant.now(), "Mod", null, PlayerNoteKind.WARNING)));
+                NoteDisplay.renderedText(locale, new Note("stop spamming", Instant.now(), "Mod", null, PlayerNoteKind.WARNING)));
     }
 
     @Test
     void aNoteThatLooksLikeAWarningIsShownAsTyped() {
         assertEquals("WARNING: just a note",
-                NoteDisplay.text(locale, new Note("WARNING: just a note", Instant.now(), "Mod", null, PlayerNoteKind.NOTE)));
-        assertEquals("plain", NoteDisplay.text(locale, new Note("plain", Instant.now(), "Mod", null)));
+                NoteDisplay.renderedText(locale, new Note("WARNING: just a note", Instant.now(), "Mod", null, PlayerNoteKind.NOTE)));
+        assertEquals("plain", NoteDisplay.renderedText(locale, new Note("plain", Instant.now(), "Mod", null)));
+    }
+
+    @Test
+    void theBadgeKeepsItsFormattingWhileTheTypedTextStaysLiteral() {
+        MapLocaleManager formatted = new MapLocaleManager().put(NoteDisplay.WARNING_BADGE_KEY, "§c[Warning]§r ");
+
+        assertEquals("§c[Warning]§r ＆cl＆lRED <red>mini</red>",
+                NoteDisplay.renderedText(formatted, new Note("&c§l&lRED <red>mini</red>", Instant.now(), "Mod", null, PlayerNoteKind.WARNING)));
     }
 }

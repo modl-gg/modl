@@ -91,6 +91,11 @@ final class WorldModel implements RecordVisitor {
         return entities.get(entityId);
     }
 
+    boolean targetPlaced() {
+        ModelEntity self = entities.get(targetEntityId);
+        return segment >= 0 && self != null && self.isPlaced();
+    }
+
     ModelEntity targetEntity() {
         ModelEntity entity = entities.get(targetEntityId);
         if (entity == null) {
@@ -165,6 +170,8 @@ final class WorldModel implements RecordVisitor {
 
     @Override
     public void entityDeath(long time, int entityId) {
+        ModelEntity entity = entities.get(entityId);
+        if (entity != null) entity.die();
     }
 
     @Override
@@ -193,7 +200,6 @@ final class WorldModel implements RecordVisitor {
 
     @Override
     public void itemPickup(long time, int collected, int collector, int count) {
-        entities.remove(collected);
     }
 
     @Override
@@ -233,6 +239,8 @@ final class WorldModel implements RecordVisitor {
     @Override
     public void targetHealth(long time, float health, int food, float saturation) {
         target.health(health, food, saturation);
+        ModelEntity self = entities.get(targetEntityId);
+        if (self != null && health > 0F) self.revive();
     }
 
     @Override
@@ -267,7 +275,7 @@ final class WorldModel implements RecordVisitor {
         targetEntityId = newTargetEntityId;
         entities.clear();
         ModelEntity self = new ModelEntity(newTargetEntityId, playerType, targetUuid, 0);
-        self.placeAt(previous.getX(), previous.getY(), previous.getZ());
+        if (previous.isPlaced()) self.placeAt(previous.getX(), previous.getY(), previous.getZ());
         self.rotate(previous.getYaw(), previous.getPitch());
         for (Map.Entry<Integer, @Nullable ModelItem> slot : previous.getEquipment().entrySet()) self.equip(slot.getKey(), slot.getValue());
         entities.put(newTargetEntityId, self);

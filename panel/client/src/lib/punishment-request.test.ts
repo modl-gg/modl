@@ -1,7 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { buildPunishmentRequest, isWebUrl, punishmentFormIssue, type PunishmentRequestContext } from './punishment-request.ts';
+import { punishmentOptionsLayout } from './manual-punishments.ts';
+import {
+  buildPunishmentRequest,
+  durationInputValue,
+  isWebUrl,
+  parseDurationInput,
+  punishmentFormIssue,
+  type PunishmentRequestContext,
+} from './punishment-request.ts';
 
 const HOUR = 60 * 60 * 1000;
 
@@ -84,8 +92,6 @@ await test('a multi severity request maps the severity and leaves duration and o
     silent: true,
     altBlocking: undefined,
     wipeAfterExpiry: undefined,
-    banLinkedAccounts: undefined,
-    kickSameIP: undefined,
     linkedBanId: undefined,
   });
 });
@@ -99,9 +105,18 @@ await test('a single severity request records the chosen offense level', () => {
 });
 
 await test('manual punishments ignore a leftover severity', () => {
-  const result = buildPunishmentRequest({ selectedPunishmentCategory: 'Linked Ban', selectedSeverity: 'Regular' }, context);
+  const result = buildPunishmentRequest({ selectedPunishmentCategory: 'Linked Ban', selectedSeverity: 'Regular', banToLink: 'KQZPTRMA' }, context);
   assert.ok(result.ok);
   assert.equal(result.request.severity, undefined);
+});
+
+await test('a linked ban cannot be applied until the ban it links to is chosen', () => {
+  const linkedBan = { name: 'Linked Ban', ordinal: 4 };
+  const form = { selectedPunishmentCategory: 'Linked Ban' };
+  assert.equal(punishmentFormIssue(form, linkedBan), 'missingLinkedBan');
+  assert.equal(punishmentFormIssue({ ...form, banToLink: '   ' }, linkedBan), 'missingLinkedBan');
+  assert.deepEqual(buildPunishmentRequest(form, context), { ok: false, issue: 'missingLinkedBan' });
+  assert.equal(punishmentFormIssue({ ...form, banToLink: 'KQZPTRMA' }, linkedBan), null);
 });
 
 await test('options, notes, the linked ban id and tickets are carried over', () => {
@@ -109,8 +124,6 @@ await test('options, notes, the linked ban id and tickets are carried over', () 
     selectedPunishmentCategory: 'Linked Ban',
     altBlocking: true,
     statWiping: true,
-    banLinkedAccounts: true,
-    kickSameIP: true,
     banToLink: ' KQZPTRMA ',
     staffNotes: '  repeat offender ',
     attachReports: ['ticket-abc123', 'ticket-new', 'def456', ''],
@@ -121,8 +134,28 @@ await test('options, notes, the linked ban id and tickets are carried over', () 
   assert.equal(result.request.data.linkedBanId, 'KQZPTRMA');
   assert.equal(result.request.data.altBlocking, true);
   assert.equal(result.request.data.wipeAfterExpiry, true);
-  assert.equal(result.request.data.banLinkedAccounts, true);
-  assert.equal(result.request.data.kickSameIP, true);
+});
+
+await test('a manual ban sends the alt-blocking and stat wipe options its type is configured with', () => {
+  const result = buildPunishmentRequest({
+    selectedPunishmentCategory: 'Manual Ban',
+    isPermanent: true,
+    altBlocking: true,
+    statWiping: true,
+  }, { punishmentTypes: [{ name: 'Manual Ban', ordinal: 2 }] });
+  assert.ok(result.ok);
+  assert.equal(result.request.typeOrdinal, 2);
+  assert.deepEqual(result.request.data, {
+    silent: false,
+    altBlocking: true,
+    wipeAfterExpiry: true,
+    linkedBanId: undefined,
+  });
+});
+
+await test('the manual kick and ban forms offer only the options their type is configured with', () => {
+  assert.deepEqual(punishmentOptionsLayout('Kick'), { kind: 'configured' });
+  assert.deepEqual(punishmentOptionsLayout('Manual Ban'), { kind: 'configured' });
 });
 
 await test('evidence entries become uploaded files, links or text', () => {
@@ -148,4 +181,18 @@ await test('only http and https links count as web urls', () => {
   assert.equal(isWebUrl('javascript:alert(1)'), false);
   assert.equal(isWebUrl('http://exa mple'), false);
   assert.equal(isWebUrl('not a link'), false);
+});
+
+await test('a cleared or non-positive duration input is zero, so the form reports it instead of inventing a value', () => {
+  assert.equal(parseDurationInput(''), 0);
+  assert.equal(parseDurationInput('7'), 7);
+  assert.equal(parseDurationInput('-3'), 0);
+  assert.equal(parseDurationInput('0'), 0);
+  assert.equal(parseDurationInput('abc'), 0);
+});
+
+await test('the duration input shows only positive values', () => {
+  assert.equal(durationInputValue(undefined), '');
+  assert.equal(durationInputValue(0), '');
+  assert.equal(durationInputValue(5), 5);
 });

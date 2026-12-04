@@ -159,6 +159,7 @@ class StorageFileRepositoryContractTest {
     void totalsAreZeroWithoutFiles(DialectTarget target) {
         try (StorageContractFixture storage = StorageContractFixture.start(target, directory)) {
             assertThat(storage.files().sumTotalSize()).isZero();
+            assertThat(storage.files().totalUsage()).isEqualTo(new PrefixUsage(0, 0));
             assertThat(storage.files().sumSizeSince(UploadOrigin.ANONYMOUS, NOW)).isZero();
             assertThat(storage.files().hasAnyFile()).isFalse();
         }
@@ -171,6 +172,7 @@ class StorageFileRepositoryContractTest {
             storage.file("k/2", 5_000_000_001L);
 
             assertThat(storage.files().sumTotalSize()).isEqualTo(11_000_000_001L);
+            assertThat(storage.files().totalUsage()).isEqualTo(new PrefixUsage(2, 11_000_000_001L));
             assertThat(storage.files().hasAnyFile()).isTrue();
         }
     }

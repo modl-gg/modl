@@ -3,12 +3,13 @@ package gg.modl.minecraft.core.impl.menus.base;
 import dev.simplix.cirrus.menu.DisplayedMenu;
 import dev.simplix.cirrus.model.Click;
 import dev.simplix.cirrus.player.CirrusPlayerWrapper;
-import gg.modl.minecraft.api.Account;
 import gg.modl.minecraft.api.http.ModlHttpClient;
 import gg.modl.minecraft.core.Platform;
 import gg.modl.minecraft.core.impl.menus.pagination.PaginatedDataSource;
 import gg.modl.minecraft.core.impl.menus.pagination.PaginatedDataSource.FetchResult;
 import gg.modl.minecraft.core.impl.menus.util.InspectContext;
+import gg.modl.minecraft.core.impl.menus.util.InspectTabItems.InspectTab;
+import gg.modl.minecraft.core.impl.menus.util.MenuAsync;
 
 import gg.modl.minecraft.core.impl.menus.util.StaffViewer;
 import gg.modl.minecraft.core.staff.action.StaffRequirements;
@@ -20,15 +21,14 @@ import java.util.function.Consumer;
 
 public abstract class PaginatedInspectListMenu<T> extends BaseInspectListMenu<T> {
 
-    private final int pageSize;
     protected final PaginatedDataSource<T> dataSource;
     private int pageRefreshRequest;
 
     protected PaginatedInspectListMenu(String title, Platform platform, ModlHttpClient httpClient,
-                                       UUID viewerUuid, String viewerName, Account targetAccount,
-                                       @Nullable Consumer<CirrusPlayerWrapper> backAction, @Nullable InspectContext inspectContext, int pageSize) {
-        super(title, platform, httpClient, viewerUuid, viewerName, targetAccount, backAction, inspectContext);
-        this.pageSize = pageSize;
+                                       UUID viewerUuid, String viewerName, InspectContext target,
+                                       @Nullable Consumer<CirrusPlayerWrapper> backAction, InspectTab activeTab,
+                                       int pageSize) {
+        super(title, platform, httpClient, viewerUuid, viewerName, target, backAction, activeTab);
         this.dataSource = new PaginatedDataSource<>(pageSize, this::fetchPage);
     }
 
@@ -44,7 +44,7 @@ public abstract class PaginatedInspectListMenu<T> extends BaseInspectListMenu<T>
         int nextPage = currentPageIndex().get() + 1;
         if (!dataSource.isPageLoaded(nextPage)) {
             int refreshRequest = ++pageRefreshRequest;
-            dataSource.fetchPage(dataSource.getAllLoadedItems().size() / pageSize + 1, () -> {
+            MenuAsync.consume(platform, viewerUuid, dataSource.fetchNext(), loaded -> {
                 if (refreshRequest != pageRefreshRequest) return;
                 openLoadedPage(click, nextPage);
             });

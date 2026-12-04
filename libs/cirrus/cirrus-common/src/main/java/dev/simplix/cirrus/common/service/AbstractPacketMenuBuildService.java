@@ -3,10 +3,10 @@ package dev.simplix.cirrus.common.service;
 import com.github.retrooper.packetevents.PacketEvents;
 import com.github.retrooper.packetevents.protocol.item.ItemStack;
 import com.github.retrooper.packetevents.protocol.player.ClientVersion;
-import com.github.retrooper.packetevents.protocol.player.User;
 import com.github.retrooper.packetevents.wrapper.PacketWrapper;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerCloseWindow;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerOpenWindow;
+import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerSetSlot;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerWindowItems;
 import dev.simplix.cirrus.actionhandler.ActionHandler;
 import dev.simplix.cirrus.common.packet.PacketItemStackConverter;
@@ -40,8 +40,6 @@ public abstract class AbstractPacketMenuBuildService implements MenuBuildService
     @Getter
     private final InventoryTracker inventoryTracker = new InventoryTracker();
     private long nextMenuId = 0;
-
-    protected abstract User getUser(CirrusPlayerWrapper playerWrapper);
 
     protected abstract UUID getPlayerUuid(CirrusPlayerWrapper playerWrapper);
 
@@ -79,7 +77,7 @@ public abstract class AbstractPacketMenuBuildService implements MenuBuildService
             new AtomicInteger(0)
         );
 
-        inventoryTracker.track(playerUuid, windowId, tracked);
+        inventoryTracker.open(playerUuid, tracked);
 
         sendOpenWindow(playerWrapper, windowId, invType, title);
         sendWindowItems(playerWrapper, windowId, items, playerWrapper.protocolVersion(), tracked.stateId());
@@ -147,7 +145,6 @@ public abstract class AbstractPacketMenuBuildService implements MenuBuildService
         Optional<ActionHandler> handlerOpt = menu.actionHandler(slot);
 
         if (!handlerOpt.isPresent()) {
-            // Resync client inventory with incremented state ID to cancel client-side prediction
             int windowId = (int) displayedMenu.nativeMenu();
             sendWindowItems(displayedMenu.player(), windowId, tracked.items(), displayedMenu.player().protocolVersion(), tracked.stateId());
             return;
@@ -171,8 +168,49 @@ public abstract class AbstractPacketMenuBuildService implements MenuBuildService
         DisplayedMenu displayedMenu = tracked.displayedMenu();
         if (displayedMenu != null) {
             displayedMenu.closed().set(true);
+            Menus.remove(playerUuid, displayedMenu);
         }
+    }
+
+    public void restoreClickedSlot(TrackedInventory tracked, Object playerHandle, int slot) {
+        int stateId = tracked.stateId().incrementAndGet();
+        sendPacketToHandle(playerHandle, new WrapperPlayServerSetSlot(-1, stateId, -1, ItemStack.EMPTY));
+
+        CirrusBaseItemStack[] items = tracked.items();
+        if (slot < 0 || slot >= items.length) {
+            return;
+        }
+        CirrusBaseItemStack item = items[slot];
+        ItemStack packetItem = item != null
+            ? PacketItemStackConverter.toPacketEventsItemStack(item, encodingProtocolVersion(tracked))
+            : ItemStack.EMPTY;
+        sendPacketToHandle(playerHandle, new WrapperPlayServerSetSlot(tracked.windowId(), stateId, slot, packetItem));
+    }
+
+    private int encodingProtocolVersion(TrackedInventory tracked) {
+        DisplayedMenu displayedMenu = tracked.displayedMenu();
+        if (displayedMenu == null || displayedMenu.player() == null) {
+            return ClientVersion.getLatest().getProtocolVersion();
+        }
+        return displayedMenu.player().protocolVersion();
+    }
+
+    public abstract void resyncPlayerInventory(UUID playerUuid, Object playerHandle);
+
+    public void forgetPlayer(UUID playerUuid) {
         Menus.remove(playerUuid);
+        inventoryTracker.untrackAll(playerUuid);
+    }
+
+    public void closeAllMenus() {
+        for (TrackedInventory tracked : inventoryTracker.closeAll()) {
+            DisplayedMenu displayedMenu = tracked.displayedMenu();
+            if (displayedMenu == null) {
+                continue;
+            }
+            Menus.remove(getPlayerUuid(displayedMenu.player()), displayedMenu);
+            sendPacket(displayedMenu.player(), new WrapperPlayServerCloseWindow(tracked.windowId()));
+        }
     }
 
     protected void sendOpenWindow(CirrusPlayerWrapper playerWrapper, int windowId, CirrusInventoryType type, Component title) {
@@ -207,8 +245,6 @@ public abstract class AbstractPacketMenuBuildService implements MenuBuildService
             }
         }
 
-        // Increment state ID so the client accepts the resync and cancels its prediction.
-        // Set carried item to EMPTY to clear any item on the cursor.
         int newStateId = stateId.incrementAndGet();
         WrapperPlayServerWindowItems packet = new WrapperPlayServerWindowItems(windowId, newStateId, packetItems, ItemStack.EMPTY);
         sendPacket(playerWrapper, packet);
@@ -220,15 +256,16 @@ public abstract class AbstractPacketMenuBuildService implements MenuBuildService
     }
 
     protected void sendPacket(CirrusPlayerWrapper playerWrapper, PacketWrapper<?> packet) {
-        if (playerWrapper == null || PacketEvents.getAPI() == null) {
+        if (playerWrapper == null) {
             return;
         }
+        sendPacketToHandle(playerWrapper.handle(), packet);
+    }
 
-        Object playerHandle = playerWrapper.handle();
-        if (playerHandle == null) {
+    protected void sendPacketToHandle(Object playerHandle, PacketWrapper<?> packet) {
+        if (playerHandle == null || PacketEvents.getAPI() == null) {
             return;
         }
-
         PacketEvents.getAPI().getPlayerManager().sendPacket(playerHandle, packet);
     }
 

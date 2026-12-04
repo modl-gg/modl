@@ -13,7 +13,7 @@ import {
 import { apiFetch } from '@/lib/api';
 import { optionalField } from '@/lib/defined-fields';
 import { protoHttpErrorOf, protoSend } from '@/lib/proto-fetch';
-import type { AppealFormField, AppealFormSection, AppealFormSettings } from '@/types/forms';
+import { APPEAL_FORM_FIELD_TYPES, type AppealFormField, type AppealFormSection, type AppealFormSettings } from '@/types/forms';
 import { punishmentTypesQuery } from './punishments';
 import type { QueryGate } from './query-gate';
 
@@ -34,10 +34,6 @@ export type Severity = (typeof SEVERITIES)[number];
 export const PUNISHMENT_CATEGORIES = ['Gameplay', 'Social', 'Administrative'] as const;
 export type PunishmentCategory = (typeof PUNISHMENT_CATEGORIES)[number];
 export type CustomPunishmentCategory = Exclude<PunishmentCategory, 'Administrative'>;
-
-export const APPEAL_FORM_FIELD_TYPES = [
-  'text', 'textarea', 'dropdown', 'multiple_choice', 'checkbox', 'file_upload', 'checkboxes',
-] as const satisfies readonly AppealFormField['type'][];
 
 export interface DurationSetting {
   value: number;

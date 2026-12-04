@@ -24,22 +24,6 @@ public final class Util {
     }
 
     /**
-     * Convert a String of hex character to a byte array
-     *
-     * @param string The string to convert
-     * @return The byte array
-     */
-    public static byte[] hexStringToByteArray(@NotNull String string) {
-        int len = string.length();
-        byte[] data = new byte[len / 2];
-        for (int i = 0; i < len; i += 2) {
-            data[i / 2] = (byte) ((Character.digit(string.charAt(i), 16) << 4)
-                    + Character.digit(string.charAt(i+1), 16));
-        }
-        return data;
-    }
-
-    /**
      * Constructs the partial path of a {@link Library} given its artifactId, groupId and version.
      *
      * @param artifactId The artifactId of the library.

@@ -9,6 +9,7 @@ import gg.modl.minecraft.core.impl.commands.staff.FreezeCommand;
 import gg.modl.minecraft.core.impl.commands.staff.HistoryCommand;
 import gg.modl.minecraft.core.impl.commands.staff.InspectCommand;
 import gg.modl.minecraft.core.impl.commands.staff.NotesCommand;
+import gg.modl.minecraft.core.impl.commands.staff.ReportsCommand;
 import gg.modl.minecraft.core.impl.commands.staff.StaffCommand;
 import gg.modl.minecraft.core.impl.commands.staff.StaffModeCommand;
 import gg.modl.minecraft.core.impl.commands.staff.TargetCommand;
@@ -44,6 +45,7 @@ class StaffActionRequirementParityTest {
         expected.put(HistoryCommand.class, StaffRequirements.VIEW_PLAYERS);
         expected.put(NotesCommand.class, StaffRequirements.VIEW_PLAYERS);
         expected.put(AltsCommand.class, StaffRequirements.VIEW_PLAYERS);
+        expected.put(ReportsCommand.class, StaffRequirements.VIEW_TICKETS);
         expected.put(HackReportCommand.class, HackReportActions.REQUIREMENT);
 
         FakePlatform platform = new FakePlatform();

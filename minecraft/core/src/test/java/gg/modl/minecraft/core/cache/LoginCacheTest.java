@@ -24,7 +24,7 @@ class LoginCacheTest {
     void aDeniedLoginIsCheckedAgainOnTheNextAttempt() {
         cache.cacheLoginResult(player, loginWith("BAN"), "bad-skin");
 
-        assertNull(cache.getCachedLoginResult(player));
+        assertNull(cache.takeLoginResult(player));
     }
 
     @Test
@@ -32,14 +32,14 @@ class LoginCacheTest {
         cache.cacheLoginResult(player, loginWith("MUTE"), null);
         cache.cacheLoginResult(player, loginWith("BAN"), null);
 
-        assertNull(cache.getCachedLoginResult(player));
+        assertNull(cache.takeLoginResult(player));
     }
 
     @Test
     void anAllowedLoginIsStillCached() {
         cache.cacheLoginResult(player, loginWith("MUTE"), null);
 
-        assertNotNull(cache.getCachedLoginResult(player));
+        assertNotNull(cache.takeLoginResult(player));
     }
 
     private static PlayerLoginResponse loginWith(String category) {

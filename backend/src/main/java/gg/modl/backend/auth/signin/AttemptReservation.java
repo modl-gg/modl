@@ -1,19 +1,17 @@
 package gg.modl.backend.auth.signin;
 
 import io.github.bucket4j.Bucket;
-import org.jspecify.annotations.Nullable;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 public final class AttemptReservation {
     private final List<Bucket> consumed;
-    @Nullable
-    private final Bucket clearedOnSuccess;
+    private final Runnable onSuccess;
     private final AtomicBoolean settled = new AtomicBoolean();
 
-    AttemptReservation(List<Bucket> consumed, @Nullable Bucket clearedOnSuccess) {
+    AttemptReservation(List<Bucket> consumed, Runnable onSuccess) {
         this.consumed = List.copyOf(consumed);
-        this.clearedOnSuccess = clearedOnSuccess;
+        this.onSuccess = onSuccess;
     }
 
     public void refund() {
@@ -24,8 +22,6 @@ public final class AttemptReservation {
 
     public void succeeded() {
         refund();
-        if (clearedOnSuccess != null) {
-            clearedOnSuccess.reset();
-        }
+        onSuccess.run();
     }
 }

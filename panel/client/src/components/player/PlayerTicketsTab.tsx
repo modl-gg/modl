@@ -14,7 +14,7 @@ import { ticketRoutePath } from '@/components/tickets/ticket-view';
 function TicketCard({ playerId, ticket }: { readonly playerId: string; readonly ticket: PlayerTicket }) {
   const { t } = useTranslation();
   const [, navigate] = useLocation();
-  const ticketId = ticket.id ?? '';
+  const ticketId = ticket.id;
   const isCreator = ticket.creatorUuid === playerId;
   const isReported = ticket.reportedPlayerUuid === playerId;
   const assignees = ticket.assignedTo.join(', ');
@@ -67,7 +67,7 @@ export function PlayerTicketsTab({ playerId, tickets, isLoading }: PlayerTickets
       </div>
     ) : tickets.length > 0 ? (
       <div className="divide-y">
-        {keyByContent(tickets, (ticket) => ticket.id ?? '').map(({ key, item: ticket }) => (
+        {keyByContent(tickets, (ticket) => ticket.id).map(({ key, item: ticket }) => (
           <TicketCard key={key} playerId={playerId} ticket={ticket} />
         ))}
       </div>

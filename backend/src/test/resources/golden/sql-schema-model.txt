@@ -241,6 +241,7 @@ table modl_player_ips
   column retained_until_at BIGINT Instant null
   primary key pk_modl_player_ips (player_id, ip)
   index modl_idx_player_ips_ip (ip, player_id)
+  index modl_idx_player_ips_last_seen (last_seen_at, player_id, ip)
   index modl_idx_player_ips_retained (retained_until_at, player_id, ip)
   foreign key modl_fk_player_ips_player (player_id) references modl_players (id) on delete CASCADE
 table modl_player_links
@@ -268,9 +269,8 @@ table modl_player_notifications
   column id VARCHAR(64) String not null
   column payload_json CLOB String not null
   column created_at BIGINT Instant not null
-  column expires_at BIGINT Instant not null
   primary key pk_modl_player_notifications (player_id, id)
-  index modl_idx_player_notifications_expires (expires_at, player_id, id)
+  index modl_idx_player_notifications_created (created_at, player_id, id)
   foreign key modl_fk_player_notifications_player (player_id) references modl_players (id) on delete CASCADE
 table modl_player_usernames
   column player_id VARCHAR(36) String not null
@@ -296,9 +296,10 @@ table modl_players
   column last_linked_update_at BIGINT Instant null
   column extra_json CLOB String null
   column created_at BIGINT Instant not null
+  column session_server_name VARCHAR(64) String null
   primary key pk_modl_players (id)
   index modl_idx_players_first_join (first_join_at)
-  index modl_idx_players_online (is_online, last_server_name)
+  index modl_idx_players_session_server (is_online, session_server_name)
   unique index modl_uq_players_minecraft_uuid (minecraft_uuid)
 table modl_punishment_evidence
   column punishment_id VARCHAR(64) String not null
@@ -313,6 +314,7 @@ table modl_punishment_evidence
   column file_size BIGINT Long null
   column uploaded_at BIGINT Instant not null
   primary key pk_modl_punishment_evidence (punishment_id, seq)
+  index modl_idx_punishment_evidence_uploader (uploaded_by_id, uploaded_at, punishment_id, seq)
   foreign key modl_fk_punishment_evidence_punishment (punishment_id) references modl_punishments (id) on delete CASCADE
 table modl_punishment_modifications
   column punishment_id VARCHAR(64) String not null
@@ -628,8 +630,10 @@ table modl_tickets
   column created_at BIGINT Instant not null
   column updated_at BIGINT Instant not null
   column version INTEGER Integer not null default 0
+  column closed_at BIGINT Instant null
   primary key pk_modl_tickets (id)
   index modl_idx_tickets_appeal_punishment (appeal_punishment_id)
+  index modl_idx_tickets_closed (closed_at)
   index modl_idx_tickets_created (created_at)
   index modl_idx_tickets_creator_created (creator_uuid, created_at)
   index modl_idx_tickets_locked_created (is_locked, created_at)

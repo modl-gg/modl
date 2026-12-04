@@ -5,6 +5,8 @@ Commands run on the server that runs the modl core: a standalone server, or the 
 - Permissions are panel role permissions ([Permissions](Permissions)), not Bukkit or LuckPerms nodes. Staff get them by linking their Minecraft account ([First Run](First-Run#link-your-minecraft-account)).
 - "staff" below means a linked staff member. With `staff_2fa.enabled`, staff commands also need a confirmed `/verify`.
 - The console runs everything except player-only commands, with no permission check.
+- Tab completion lists every modl command to every player, because roles are checked when a command runs. Argument suggestions, such as player names, appear only for commands you can run and match what you have typed.
+- A missing, unknown, or invalid argument, or extra input after the last one, is answered by modl in the `locale` of `config.yml`; a missing argument names the usage, and a mistyped subcommand lists the closest matches.
 - Aliases are set under `commands:` in `config.yml` ([Plugin Files](Plugin-Files#configyml)).
 - `<required>`, `[optional]`.
 
@@ -32,7 +34,7 @@ Ticket commands have a 60 second cooldown per ticket type (`/report` and `/hackr
 
 https://github.com/user-attachments/assets/624395db-d5af-4c94-8408-900165f51c13
 
-1. In game: `/report <player>`, pick a reason, and confirm. Cheating reasons can capture a replay (when recording is on, [Replays](Replays)); chat reasons can attach the player's recent chat.
+1. In game: `/report <player>`, pick a reason, and confirm. Cheating reasons offer a replay capture while the reported player is being recorded ([Replays](Replays)); chat reasons can attach the player's recent chat.
 2. Panel > Tickets: open the new report.
 3. View replay opens the replay over the ticket (Esc closes it).
 4. Reply as Accept, then apply the punishment in the panel that opens. Applying it closes the ticket and sends the reply.
@@ -42,11 +44,11 @@ https://github.com/user-attachments/assets/624395db-d5af-4c94-8408-900165f51c13
 | Command | Aliases | Arguments | Permission |
 |---|---|---|---|
 | `/staffmenu` | | | staff (players only, needs menus) |
-| `/inspect` | `ins`, `check`, `lookup`, `i` | `<player> [-p]`, or `<#punishment id>` | view players |
+| `/inspect` | `ins`, `check`, `lookup`, `i` | `<player or punishment id> [-p]` | view players |
 | `/history` | `hist` | `<player> [-p [page]]` | view players |
 | `/notes` | | `<player> [-p [page]]` | view players |
 | `/alts` | `alt` | `<player> [-p [page]]` | view players |
-| `/reports` | | `[player] [-p [page]]` | staff |
+| `/reports` | | `[player] [-p [page]]` | `ticket.view.all`; with a player also view players |
 | `/punish` | `p` | `<player> [type] [reason] [flags]` | `punishment.apply.<ordinal>` of the type |
 | `/ban` | | `<player> [duration] [reason] [flags]` | `punishment.apply.2` |
 | `/mute` | | `<player> [duration] [reason] [flags]` | `punishment.apply.1` |
@@ -80,9 +82,21 @@ https://github.com/user-attachments/assets/624395db-d5af-4c94-8408-900165f51c13
 
 View players: `punishment.view`, `punishment.modify`, or any `punishment.apply.<ordinal>`.
 
-`-p` (or `print`) prints to chat instead of opening a menu. Consoles and proxies without PacketEvents always print. `/punish` with no type opens the punishment menu.
+`-p` (or `print`) prints to chat instead of opening a menu. Consoles and proxies without PacketEvents always print. `/reports` without a player lists the open reports. `/punish` with no type opens the punishment menu.
+
+`/inspect` with an 8-character uppercase punishment id (`/inspect QPGGDOOF`, as `/history` lists it, without the `#`) prints that punishment; when no punishment has that id, it inspects the player of that name.
 
 `/pardon` ends every active or not-yet-started punishment of the player; `/unban` and `/unmute` only bans or mutes. An 8-character uppercase punishment id targets that punishment.
+
+`/warn <player> <reason>` adds a warning to the player's notes and shows it to the player once: at once when they are online, else when they next join (kept for the undelivered notification period, 90 days by default, Settings > System > Data retention).
+
+`/freeze <player>` freezes an online player or unfreezes a frozen one. A frozen player cannot move, run commands, hurt players or mobs (arrows and other projectiles included), or chat with anyone but staff. A freeze stays when the player disconnects (staff see `<player> logged out while frozen.`) and applies again when they join, until staff unfreeze them, also while they are offline. Freezes are kept in the memory of the server that runs the core (the proxy on a network), so restarting it releases every freeze. At most 256 players are frozen at once.
+
+`/staffchat` without a message switches staff chat mode on or off; `/localchat` without a message switches it off. `/staffchat <message>` from the console is sent as `Console`, and the console shows the line too, also when no staff member is online. `/localchat <message>` sends one message as normal chat while staff chat mode stays on: shown as `<your in-game name> message` to the players on your server only, with the checks of normal chat (a mute or freeze stops it), and recorded in chat logs.
+
+Staff chat mode and `/interceptnetworkchat` last for one session: they start off every time you join (moving between servers of a network keeps them), so leaving the network, or a restart of the server that runs the core (the proxy on a network), turns both off. After a rejoin, switch staff chat mode on again before chatting.
+
+Vanished staff are hidden from players outside staff mode, with no join or leave message, also when they move to another server of the network. Advancements of vanished staff and staff in staff mode are not announced on Paper and Folia. In staff mode, a container a vanished staff member opens and a target's inventory open as read-only copies: items cannot be taken out or put in.
 
 ## Console only
 
@@ -101,8 +115,8 @@ In the console of the server that runs the core, not through RCON or `/proxycmd`
 
 | Command | Who | Does |
 |---|---|---|
-| `/modlserver reload` | Bukkit permission `modl.server.reload` (op) | Reload `server-features.yml` and `staff_mode.yml` |
-| `/proxycmd <command>` | console or RCON of a server behind a proxy | Run a modl command on the proxy, if its key allows it |
+| `/modlserver reload` | Bukkit permission `modl.server.reload` (op) | Reload `server-features.yml` and `staff_mode.yml`; behind a proxy also the `remote` settings of `connection.yml` and the `locale` messages |
+| `/proxycmd <command>` | console or RCON of a server behind a proxy | Run a modl command on the proxy, if its key allows it; commands for the proxy's own console are refused |
 
 ## Punishment arguments
 
@@ -113,6 +127,7 @@ In the console of the server that runs the core, not through RCON or `/proxycmd`
 | `-sw`, `-stat-wipe` | `/ban`, `/blacklist`, `/punish` | Wipe stats when it ends; `/punish` refuses it if the type does not allow it |
 | `-lenient`, `-regular` (`-normal`), `-severe`, `-severity <level>` | `/punish` | Severity, default regular. Levels: `low`, `lenient`, `regular`, `normal`, `severe`, `aggravated`. Refused on single-severity and until-change types. The offense level comes from the player's history. |
 
-- `/ban` and `/mute` take a duration: a number with a unit, combinable (`1d12h`): `s`, `m` (minutes), `h`, `d`, `w`, `mo` (30 days). The first word that reads as a duration is taken, anywhere in the arguments. Without one they are permanent.
+- `/ban` and `/mute` take a duration: a number with a unit, combinable (`1d12h`): `s`, `m` (minutes), `h`, `d`, `w`, `mo` (30 days). The first word made only of such terms is taken, anywhere in the arguments; other words (`h4x`, `m8`) stay in the reason. Without one they are permanent.
 - `/punish` always uses the type's configured duration; a duration word becomes part of the reason.
 - `/punish` takes the configurable types (ordinal 6 and up, [Permissions](Permissions#punishment-types)); names match case-insensitively and may have up to 4 words: `/punish Steve Chat Abuse spam in chat -severe`. Use `/kick`, `/mute`, `/ban`, and `/blacklist` for the fixed types.
+- `/kick` needs the player online, as does Kick in the panel; for anyone else it answers `That player is not online.` and records nothing.

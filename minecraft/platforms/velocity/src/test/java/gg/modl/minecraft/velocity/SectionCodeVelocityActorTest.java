@@ -2,6 +2,7 @@ package gg.modl.minecraft.velocity;
 
 import com.velocitypowered.api.command.CommandSource;
 import com.velocitypowered.api.proxy.ConsoleCommandSource;
+import gg.modl.minecraft.core.command.NetworkConsoleRun;
 import gg.modl.minecraft.core.util.CommandUtil;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.ComponentLike;
@@ -41,7 +42,7 @@ class SectionCodeVelocityActorTest {
     @Test
     void theNetworkConsoleActorRendersSectionCodesToo() {
         CommandSource console = mock(ConsoleCommandSource.class);
-        new VelocityNetworkConsoleActor(console, null).sendRawMessage("\u00a7aSent to the proxy");
+        new VelocityNetworkConsoleActor(console, null, new NetworkConsoleRun()).sendRawMessage("\u00a7aSent to the proxy");
 
         ArgumentCaptor<ComponentLike> message = ArgumentCaptor.forClass(ComponentLike.class);
         verify(console).sendMessage(message.capture());

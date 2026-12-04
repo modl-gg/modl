@@ -1,6 +1,5 @@
 package gg.modl.backend.analytics.service;
 
-import gg.modl.backend.analytics.dto.response.PunishmentAnalyticsResponse;
 import gg.modl.backend.player.repository.IssuerCount;
 import gg.modl.backend.player.service.IssuerAttribution;
 import java.util.Comparator;
@@ -16,7 +15,7 @@ final class PunishmentIssuers {
     private PunishmentIssuers() {
     }
 
-    static List<PunishmentAnalyticsResponse.StaffPunishment> top(
+    static List<PunishmentAnalytics.StaffPunishment> top(
         List<IssuerCount> counts, Map<String, String> staffNamesById, int limit) {
         Map<String, Tally> tallies = new LinkedHashMap<>();
         for (IssuerCount count : counts) {
@@ -26,7 +25,7 @@ final class PunishmentIssuers {
         return tallies.values().stream()
             .sorted(MOST_FIRST)
             .limit(limit)
-            .map(tally -> new PunishmentAnalyticsResponse.StaffPunishment(
+            .map(tally -> new PunishmentAnalytics.StaffPunishment(
                 tally.attribution().kind(), tally.attribution().name(), Math.toIntExact(tally.count())))
             .toList();
     }

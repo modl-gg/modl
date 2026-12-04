@@ -1,6 +1,6 @@
 import { existsSync } from "node:fs";
 import { z } from "zod";
-import { STATE_FILE } from "./paths";
+import { keptCredentialsFile, STATE_FILE } from "./paths";
 import { readJson, removePath, writeJson } from "./util";
 
 export const TOPOLOGY_NAMES = ["standalone", "network", "network-bungee", "remote"] as const;
@@ -66,15 +66,20 @@ export interface UpOptions {
   realClient: boolean;
 }
 
-export interface InstanceState {
-  baseUrl: string;
-  noticeServer: string;
-  ownerEmail: string;
-  presetAdmin: boolean;
+export interface InstanceCredentials {
   cookies: Record<string, string>;
   sessionKey: string | null;
   apiKey: string | null;
   lastLoginCodeAt: number | null;
+}
+
+export const NO_INSTANCE_CREDENTIALS: InstanceCredentials = { cookies: {}, sessionKey: null, apiKey: null, lastLoginCodeAt: null };
+
+export interface InstanceState extends InstanceCredentials {
+  baseUrl: string;
+  noticeServer: string;
+  ownerEmail: string;
+  presetAdmin: boolean;
 }
 
 export interface MemberDetection {
@@ -131,15 +136,18 @@ const upOptionsSchema: z.ZodType<UpOptions> = z.object({
   realClient: z.boolean().default(false),
 });
 
-const instanceStateSchema: z.ZodType<InstanceState> = z.object({
-  baseUrl: z.string(),
-  noticeServer: z.string(),
-  ownerEmail: z.string(),
-  presetAdmin: z.boolean(),
+const instanceCredentialsSchema = z.object({
   cookies: z.record(z.string(), z.string()),
   sessionKey: z.string().nullable(),
   apiKey: z.string().nullable(),
   lastLoginCodeAt: z.number().nullable(),
+});
+
+const instanceStateSchema: z.ZodType<InstanceState> = instanceCredentialsSchema.extend({
+  baseUrl: z.string(),
+  noticeServer: z.string(),
+  ownerEmail: z.string(),
+  presetAdmin: z.boolean(),
 });
 
 const memberDetectionSchema: z.ZodType<MemberDetection> = z.object({
@@ -185,6 +193,18 @@ export function saveState(state: EnvironmentState): void {
 
 export function clearState(): void {
   removePath(STATE_FILE);
+}
+
+export function instanceCredentials(instance: InstanceCredentials): InstanceCredentials {
+  return { cookies: instance.cookies, sessionKey: instance.sessionKey, apiKey: instance.apiKey, lastLoginCodeAt: instance.lastLoginCodeAt };
+}
+
+export function keepInstanceCredentials(state: EnvironmentState): void {
+  writeJson(keptCredentialsFile(state.topology, state.options.line), instanceCredentials(state.instance));
+}
+
+export function keptInstanceCredentials(topology: TopologyName, line: LineName): InstanceCredentials | null {
+  return readJson(keptCredentialsFile(topology, line), instanceCredentialsSchema.nullable(), null);
 }
 
 export function requireServer(state: EnvironmentState, name: string): ServerState {

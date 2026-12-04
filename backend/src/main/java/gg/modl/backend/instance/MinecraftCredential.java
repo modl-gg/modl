@@ -34,6 +34,10 @@ public record MinecraftCredential(ServerKeyScope scope, @Nullable String keyId, 
         return keyId != null;
     }
 
+    public @Nullable String serverName(@Nullable String claimedName) {
+        return keyName != null ? keyName : claimedName;
+    }
+
     public String rateLimitIdentity() {
         return source == Source.SERVER_KEY ? "key:" + keyId : source.name();
     }

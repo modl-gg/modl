@@ -7,42 +7,43 @@ import gg.modl.proto.modl.v1.ReplayWorldSection;
 import org.jspecify.annotations.Nullable;
 
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
 final class SectionWriter {
-    private final Map<Long, StoredChunk> chunks;
-    private final Map<Integer, WorldSegment> segments;
-    private final PathTracker path;
-    private final StoredPacketDecoder decoder;
+    private final List<IncludedChunk> included = new ArrayList<>();
+    private final ColumnHistory history;
     private final BiomeNames biomes;
-    private final int radiusChunks;
     private final Logger logger;
     private final Set<Long> written = new HashSet<>();
     private long sectionCount;
 
-    SectionWriter(Map<Long, StoredChunk> chunks, Map<Integer, WorldSegment> segments, PathTracker path, StoredPacketDecoder decoder,
+    SectionWriter(Map<Long, StoredChunk> chunks, Map<Integer, WorldSegment> segments, PathTracker path, ColumnHistory history,
                   BiomeNames biomes, int radiusBlocks, Logger logger) {
-        this.chunks = chunks;
-        this.segments = segments;
-        this.path = path;
-        this.decoder = decoder;
+        this.history = history;
         this.biomes = biomes;
-        this.radiusChunks = RadiusChunks.of(radiusBlocks);
         this.logger = logger;
-    }
-
-    void write(BoundedReplayWriter writer, FileTables tables) throws IOException {
+        int radiusChunks = RadiusChunks.of(radiusBlocks);
         for (Map.Entry<Long, StoredChunk> entry : chunks.entrySet()) {
             long key = entry.getKey();
             WorldSegment segment = segments.get(BlockPositions.chunkSegment(key));
             if (segment == null || !path.includes(key, radiusChunks)) continue;
-            DecodedColumn column = decode(entry.getValue(), segment, key);
+            included.add(new IncludedChunk(key, entry.getValue(), segment));
+            history.schedule(key, segment, entry.getValue());
+        }
+    }
+
+    void write(BoundedReplayWriter writer, FileTables tables) throws IOException {
+        for (IncludedChunk chunk : included) {
+            WorldSegment segment = chunk.segment;
+            DecodedColumn column = open(chunk);
             if (column == null) continue;
-            written.add(key);
+            written.add(chunk.key);
             for (DecodedSection section : column.sections()) {
                 if (section.isEmpty()) continue;
                 ReplayFrame frame = ReplayFrame.newBuilder().setSection(section(segment.getId(), column, section, tables)).build();
@@ -54,22 +55,16 @@ final class SectionWriter {
     }
 
     boolean wrote(int segment, int x, int z) {
-        return written.contains(BlockPositions.chunkKey(segment, x >> 4, z >> 4));
+        return segment >= 0 && written.contains(BlockPositions.chunkKey(segment, x >> 4, z >> 4));
     }
 
     long sectionCount() {
         return sectionCount;
     }
 
-    private @Nullable DecodedColumn decode(StoredChunk chunk, WorldSegment segment, long key) {
+    private @Nullable DecodedColumn open(IncludedChunk chunk) {
         try {
-            DecodedColumn column = decoder.decode(chunk, segment);
-            chunk.overlay().forEach((position, state) ->
-                    column.set(BlockPositions.x(position), BlockPositions.y(position), BlockPositions.z(position), state));
-            for (PendingChange change : path.pendingFor(key)) {
-                if (change.getTime() > chunk.receivedAt()) column.set(change.getX(), change.getY(), change.getZ(), change.getState());
-            }
-            return column;
+            return history.opening(chunk.key, chunk.chunk, chunk.segment);
         } catch (Exception e) {
             logger.log(Level.FINE, "[replay] Skipping a stored chunk that cannot be decoded", e);
             return null;
@@ -95,5 +90,17 @@ final class SectionWriter {
             for (int biome : biomeIds) builder.addBiomes(tables.literal(biomes.name(biome)));
         }
         return builder.build();
+    }
+
+    private static final class IncludedChunk {
+        private final long key;
+        private final StoredChunk chunk;
+        private final WorldSegment segment;
+
+        private IncludedChunk(long key, StoredChunk chunk, WorldSegment segment) {
+            this.key = key;
+            this.chunk = chunk;
+            this.segment = segment;
+        }
     }
 }

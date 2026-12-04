@@ -16,7 +16,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: build-${{ github.ref }}
+  group: build-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -30,6 +30,7 @@ jobs:
       image: ${{ steps.areas.outputs.image }}
       harness: ${{ steps.areas.outputs.harness }}
       wiki: ${{ steps.areas.outputs.wiki }}
+      proto: ${{ steps.areas.outputs.proto }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -53,6 +54,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
+
+      - name: Check that released migrations are unchanged
+        run: .github/scripts/released-migrations.sh
 
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
@@ -156,10 +161,20 @@ jobs:
         run: npm run build
 
       - name: Lint the proto sources
-        if: ${{ needs.changes.outputs.panel == 'true' }}
+        if: ${{ needs.changes.outputs.proto == 'true' }}
         run: |
           npm ci --prefix proto --no-audit --no-fund
           npm --prefix proto run lint
+
+      - name: Check the generated proto code
+        if: ${{ needs.changes.outputs.proto == 'true' }}
+        run: |
+          npm --prefix proto run generate
+          if ! git diff --exit-code --stat -- proto/gen || [ -n "$(git status --porcelain -- proto/gen)" ]; then
+            git status --porcelain -- proto/gen
+            echo "::error::proto/gen does not match the .proto sources. Run npm run generate in proto/ and commit proto/gen."
+            exit 1
+          fi
 
   harness:
     name: Harness checks

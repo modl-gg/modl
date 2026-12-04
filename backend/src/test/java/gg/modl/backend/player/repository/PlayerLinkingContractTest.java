@@ -131,6 +131,23 @@ class PlayerLinkingContractTest {
     }
 
     @SqlContractTest
+    void aLookupVerdictTakesPrecedenceOverAnEarlierProxyFlag(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
+            PlayerRepository players = PlayerRepositories.on(database).players();
+            String player = login(players, "player", VPN, proxy(), NOW);
+            login(players, "player", OFFICE, proxy(), NOW);
+            String sibling = login(players, "sibling", VPN, NOW);
+            lookups(database).save(lookup(VPN, VpnStatus.NO));
+
+            assertThat(players.addressShares(player)).containsExactly(
+                new AddressShare(VPN, 2, VpnStatus.NO),
+                new AddressShare(OFFICE, 1, VpnStatus.YES));
+            assertThat(players.findLinkCandidates(player, List.of(VPN), LIMIT))
+                .containsExactly(new LinkCandidate(sibling, true));
+        }
+    }
+
+    @SqlContractTest
     void playerIdsByAddressAreBoundedAndOrdered(DialectTarget target) {
         try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
             PlayerRepository players = PlayerRepositories.on(database).players();

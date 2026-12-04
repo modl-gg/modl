@@ -4,6 +4,8 @@ import { PUBLIC_STYLESHEET_PATH } from '@/hooks/data/public-theme';
 import { loadPublicFont } from '@/lib/public-fonts';
 import {
   chooseVisitorColorScheme,
+  ownerColorScheme,
+  rememberOwnerColorScheme,
   subscribeSystemColorScheme,
   subscribeVisitorColorScheme,
   systemColorScheme,
@@ -30,8 +32,15 @@ export interface PublicColorSchemeControl {
   toggle: () => void;
 }
 
+export function useRememberOwnerColorScheme(): void {
+  const loaded = usePublicSettings().data?.theme.colorScheme;
+  useEffect(() => {
+    if (loaded !== undefined) rememberOwnerColorScheme(loaded);
+  }, [loaded]);
+}
+
 export function usePublicColorScheme(): PublicColorSchemeControl {
-  const ownerDefault = usePublicTheme().colorScheme;
+  const ownerDefault = ownerColorScheme(usePublicSettings().data?.theme.colorScheme);
   const visitor = useSyncExternalStore(subscribeVisitorColorScheme, visitorColorScheme);
   const system = useSyncExternalStore(subscribeSystemColorScheme, systemColorScheme);
   const scheme = resolvePublicColorScheme(visitor, ownerDefault, system);

@@ -6,6 +6,7 @@ import gg.modl.backend.storage.ObjectStorage;
 import gg.modl.backend.storage.OwnershipMarker;
 import gg.modl.backend.storage.StorageLimitExceededException;
 import gg.modl.backend.storage.StorageNamespace;
+import gg.modl.backend.storage.StorageUnreachableException;
 import gg.modl.backend.storage.StoredObject;
 import gg.modl.backend.storage.StoredObjectExistsException;
 import gg.modl.backend.storage.backend.StorageTransfer.TransferCounts;
@@ -26,6 +27,8 @@ import org.jspecify.annotations.Nullable;
 final class StorageTransferJob {
     static final Duration UPLOAD_RECHECK = Duration.ofMinutes(1);
     static final Duration GRANTS_BEFORE_SWITCH = Duration.ofMinutes(1);
+    static final Duration FILE_RETRY_PAUSE = Duration.ofSeconds(5);
+    static final int FAILED_IN_A_ROW_TO_STOP = 3;
     private static final int PROGRESS_EVERY_OBJECTS = 50;
     private static final Duration PROGRESS_EVERY = Duration.ofSeconds(5);
 
@@ -35,11 +38,14 @@ final class StorageTransferJob {
     private final Clock clock;
     private final BooleanSupplier stopped;
     private final Sleeper sleeper;
+    private final Settlement settlement;
+    private final TransferCounts earlierRuns;
     private StorageTransfer transfer;
     private @Nullable Instant lastSaved;
+    private long savedHandled;
 
     StorageTransferJob(StorageRoute.Migrating route, StorageTransfer transfer, StorageTransferRepository transfers,
-                       PreSwitchUploads uploads, Clock clock, BooleanSupplier stopped, Sleeper sleeper) {
+                       PreSwitchUploads uploads, Clock clock, BooleanSupplier stopped, Sleeper sleeper, Settlement settlement) {
         this.route = route;
         this.transfer = transfer;
         this.transfers = transfers;
@@ -47,6 +53,8 @@ final class StorageTransferJob {
         this.clock = clock;
         this.stopped = stopped;
         this.sleeper = sleeper;
+        this.settlement = settlement;
+        this.earlierRuns = transfer.counts().carriedIntoAnotherRun();
     }
 
     Optional<StorageTransfer> run() throws InterruptedException {
@@ -77,7 +85,8 @@ final class StorageTransferJob {
                 return Optional.of(finish(StorageTransferState.FAILED));
             }
             if (lastPass) {
-                return Optional.of(finish(StorageTransferState.DONE));
+                transfer = settlement.settle(transfer.finished(StorageTransferState.DONE, clock.instant()));
+                return Optional.of(transfer);
             }
             waitForPreSwitchUploads(grantedBefore);
         }
@@ -94,24 +103,27 @@ final class StorageTransferJob {
         }
     }
 
-    private TransferCounts copyPass(TransferCounts carried, boolean countSkipped) {
+    private TransferCounts copyPass(TransferCounts carried, boolean countSkipped) throws InterruptedException {
         TransferCounts counts = carried;
         String error = null;
         try (Stream<ListedObject> objects = route.source().list(StorageNamespace.KEY_PREFIX)) {
             Iterator<ListedObject> iterator = objects.iterator();
+            int failedInARow = 0;
             while (iterator.hasNext() && !stopped.getAsBoolean()) {
                 ListedObject listed = iterator.next();
                 if (OwnershipMarker.isMarkerKey(listed.key())) {
                     continue;
                 }
-                CopyResult result = copy(listed);
+                CopyResult result = copyWithRetry(listed);
                 if (result.outcome() != CopyResult.Outcome.SKIPPED || countSkipped) {
                     counts = result.applyTo(counts);
                 }
                 if (result.error() != null) {
                     error = result.error();
                 }
-                if (result.stopsThePass()) {
+                failedInARow = result.isWorthRetrying() ? failedInARow + 1 : 0;
+                if (result.stopsThePass() || failedInARow >= FAILED_IN_A_ROW_TO_STOP) {
+                    log.warn("Moving the uploaded files stopped: {}", error);
                     break;
                 }
                 saveProgressIfDue(counts, error);
@@ -121,9 +133,17 @@ final class StorageTransferJob {
             counts = counts.failed();
             error = "Listing the files failed: " + FailureDescriptions.describe(e);
         }
-        transfer = transfer.progressed(counts, error, clock.instant());
-        save();
+        record(counts, error, clock.instant());
         return counts;
+    }
+
+    private CopyResult copyWithRetry(ListedObject listed) throws InterruptedException {
+        CopyResult result = copy(listed);
+        if (!result.isWorthRetrying() || stopped.getAsBoolean()) {
+            return result;
+        }
+        sleeper.sleep(FILE_RETRY_PAUSE);
+        return stopped.getAsBoolean() ? result : copy(listed);
     }
 
     private CopyResult copy(ListedObject listed) {
@@ -133,7 +153,7 @@ final class StorageTransferJob {
             if (existing.isPresent()) {
                 return existing.get().size() == listed.size()
                     ? CopyResult.SKIPPED
-                    : CopyResult.failed(key + " already exists in the new storage with a different size", false);
+                    : CopyResult.failed(key + " already exists in the new storage with a different size", Failure.CONFLICT);
             }
             Optional<StoredObject> source = route.source().stat(key);
             if (source.isEmpty()) {
@@ -146,12 +166,15 @@ final class StorageTransferJob {
             }
             return CopyResult.copied(source.get().size());
         } catch (StorageLimitExceededException e) {
-            return CopyResult.failed("The new storage is full: " + e.getMessage(), true);
+            return CopyResult.failed("The new storage is full: " + e.getMessage(), Failure.FULL);
         } catch (StoredObjectExistsException e) {
             return CopyResult.SKIPPED;
+        } catch (StorageUnreachableException e) {
+            log.debug("Copying {} failed", key, e);
+            return CopyResult.failed(FailureDescriptions.describe(e), Failure.UNREACHABLE);
         } catch (RuntimeException e) {
             log.debug("Copying {} failed", key, e);
-            return CopyResult.failed(key + ": " + FailureDescriptions.describe(e), false);
+            return CopyResult.failed(key + ": " + FailureDescriptions.describe(e), Failure.ERROR);
         }
     }
 
@@ -165,10 +188,16 @@ final class StorageTransferJob {
 
     private void saveProgressIfDue(TransferCounts counts, @Nullable String error) {
         Instant now = clock.instant();
-        if (lastSaved == null || counts.handled() % PROGRESS_EVERY_OBJECTS == 0 || !now.isBefore(lastSaved.plus(PROGRESS_EVERY))) {
-            transfer = transfer.progressed(counts, error, now);
-            save();
+        if (lastSaved == null || counts.handled() - savedHandled >= PROGRESS_EVERY_OBJECTS
+            || !now.isBefore(lastSaved.plus(PROGRESS_EVERY))) {
+            record(counts, error, now);
         }
+    }
+
+    private void record(TransferCounts thisRun, @Nullable String error, Instant now) {
+        transfer = transfer.progressed(earlierRuns.followedBy(thisRun), error, now);
+        save();
+        savedHandled = thisRun.handled();
     }
 
     private StorageTransfer finish(StorageTransferState outcome) {
@@ -187,15 +216,44 @@ final class StorageTransferJob {
         void sleep(Duration duration) throws InterruptedException;
     }
 
-    private record CopyResult(Outcome outcome, long bytes, @Nullable String error, boolean stopsThePass) {
-        static final CopyResult SKIPPED = new CopyResult(Outcome.SKIPPED, 0, null, false);
+    @FunctionalInterface
+    interface Settlement {
+        StorageTransfer settle(StorageTransfer done);
+    }
+
+    private enum Failure {
+        NONE(false, false),
+        CONFLICT(false, false),
+        FULL(false, true),
+        ERROR(true, false),
+        UNREACHABLE(true, true);
+
+        private final boolean worthRetrying;
+        private final boolean stopsThePass;
+
+        Failure(boolean worthRetrying, boolean stopsThePass) {
+            this.worthRetrying = worthRetrying;
+            this.stopsThePass = stopsThePass;
+        }
+    }
+
+    private record CopyResult(Outcome outcome, long bytes, @Nullable String error, Failure failure) {
+        static final CopyResult SKIPPED = new CopyResult(Outcome.SKIPPED, 0, null, Failure.NONE);
 
         static CopyResult copied(long bytes) {
-            return new CopyResult(Outcome.COPIED, bytes, null, false);
+            return new CopyResult(Outcome.COPIED, bytes, null, Failure.NONE);
         }
 
-        static CopyResult failed(String error, boolean stopsThePass) {
-            return new CopyResult(Outcome.FAILED, 0, error, stopsThePass);
+        static CopyResult failed(String error, Failure failure) {
+            return new CopyResult(Outcome.FAILED, 0, error, failure);
+        }
+
+        boolean isWorthRetrying() {
+            return failure.worthRetrying;
+        }
+
+        boolean stopsThePass() {
+            return failure.stopsThePass;
         }
 
         TransferCounts applyTo(TransferCounts counts) {

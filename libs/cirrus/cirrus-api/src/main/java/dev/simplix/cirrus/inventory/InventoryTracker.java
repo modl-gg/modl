@@ -4,6 +4,9 @@ import dev.simplix.cirrus.item.CirrusBaseItemStack;
 import dev.simplix.cirrus.menu.CirrusInventoryType;
 import dev.simplix.cirrus.menu.DisplayedMenu;
 import dev.simplix.cirrus.text.CirrusChatElement;
+import java.util.ArrayList;
+import java.util.Iterator;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -13,59 +16,55 @@ import lombok.NonNull;
 
 public class InventoryTracker {
 
-    private final Map<UUID, Map<Integer, TrackedInventory>> playerInventories = new ConcurrentHashMap<>();
+    public static final int FIRST_WINDOW_ID = 101;
+    public static final int WINDOW_ID_COUNT = 100;
+
+    private final Map<UUID, TrackedInventory> openWindows = new ConcurrentHashMap<>();
     private final Map<UUID, AtomicInteger> windowIdCounters = new ConcurrentHashMap<>();
 
-    public void track(@NonNull UUID player, int windowId, @NonNull TrackedInventory inventory) {
-        playerInventories
-            .computeIfAbsent(player, k -> new ConcurrentHashMap<>())
-            .put(windowId, inventory);
+    public void open(@NonNull UUID player, @NonNull TrackedInventory inventory) {
+        TrackedInventory previous = openWindows.put(player, inventory);
+        if (previous != null && previous != inventory) {
+            previous.markClosed();
+        }
     }
 
     public Optional<TrackedInventory> get(@NonNull UUID player, int windowId) {
-        Map<Integer, TrackedInventory> inventories = playerInventories.get(player);
-        if (inventories == null) {
+        TrackedInventory current = openWindows.get(player);
+        if (current == null || current.windowId() != windowId) {
             return Optional.empty();
         }
-        return Optional.ofNullable(inventories.get(windowId));
+        return Optional.of(current);
     }
 
     public void untrack(@NonNull UUID player, int windowId) {
-        Map<Integer, TrackedInventory> inventories = playerInventories.get(player);
-        if (inventories != null) {
-            inventories.remove(windowId);
-            if (inventories.isEmpty()) {
-                playerInventories.remove(player);
-            }
-        }
+        openWindows.computeIfPresent(player, (key, current) -> current.windowId() == windowId ? null : current);
     }
 
     public void untrackAll(@NonNull UUID player) {
-        playerInventories.remove(player);
+        TrackedInventory removed = openWindows.remove(player);
+        if (removed != null) {
+            removed.markClosed();
+        }
         windowIdCounters.remove(player);
     }
 
-    public int generateWindowId(@NonNull UUID player) {
-        AtomicInteger counter = windowIdCounters.computeIfAbsent(player, k -> new AtomicInteger(100));
-        Map<Integer, TrackedInventory> inventories = playerInventories.get(player);
-
-        int attempts = 0;
-        int windowId;
-        do {
-            windowId = counter.incrementAndGet();
-            if (windowId > 200) {
-                counter.set(100);
-                windowId = counter.incrementAndGet();
-            }
-            attempts++;
-        } while (inventories != null && inventories.containsKey(windowId) && attempts < 100);
-
-        return windowId;
+    public List<TrackedInventory> closeAll() {
+        List<TrackedInventory> closed = new ArrayList<>();
+        Iterator<TrackedInventory> windows = openWindows.values().iterator();
+        while (windows.hasNext()) {
+            TrackedInventory window = windows.next();
+            windows.remove();
+            window.markClosed();
+            closed.add(window);
+        }
+        windowIdCounters.clear();
+        return closed;
     }
 
-    public boolean hasOpenInventory(@NonNull UUID player) {
-        Map<Integer, TrackedInventory> inventories = playerInventories.get(player);
-        return inventories != null && !inventories.isEmpty();
+    public int generateWindowId(@NonNull UUID player) {
+        AtomicInteger counter = windowIdCounters.computeIfAbsent(player, key -> new AtomicInteger());
+        return FIRST_WINDOW_ID + Math.floorMod(counter.getAndIncrement(), WINDOW_ID_COUNT);
     }
 
     public static final class TrackedInventory {
@@ -123,6 +122,12 @@ public class InventoryTracker {
         public void setItem(int slot, CirrusBaseItemStack item) {
             if (slot >= 0 && slot < items.length) {
                 items[slot] = item;
+            }
+        }
+
+        private void markClosed() {
+            if (displayedMenu != null) {
+                displayedMenu.closed().set(true);
             }
         }
     }

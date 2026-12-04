@@ -26,6 +26,10 @@ public record ClassifiedRoute(String path, RouteGroup group, ApiVersion apiVersi
         return group == RouteGroup.STORAGE_OBJECT;
     }
 
+    public boolean isUnknownApi() {
+        return group == RouteGroup.OTHER_API;
+    }
+
     public boolean isOperational() {
         return group == RouteGroup.HEALTH || group == RouteGroup.ACTUATOR;
     }

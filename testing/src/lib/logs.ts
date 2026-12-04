@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { containerLogs, containerState, runDocker } from "./docker";
 import { MARKS_FILE } from "./paths";
-import { plainText, readJson, sleep, writeJson } from "./util";
+import { carriesSectionSign, plainText, readJson, sleep, writeJson } from "./util";
 
 export type LogMark = string;
 
@@ -10,6 +10,7 @@ export const LOG_START: LogMark = "";
 export interface LogLine {
   ts: string;
   text: string;
+  sectionSign: boolean;
 }
 
 const DOCKER_TIMESTAMP = /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})(?:\.(\d{1,9}))?Z$/;
@@ -22,12 +23,18 @@ export function timestampKey(ts: string): bigint {
   return seconds * 1_000_000_000n + nanos;
 }
 
+function visibleConsoleText(printed: string): string {
+  const line = plainText(printed).replace(/\r$/, "");
+  return line.slice(line.lastIndexOf("\r") + 1);
+}
+
 function parseLine(raw: string): LogLine | null {
   const separator = raw.indexOf(" ");
   if (separator <= 0) return null;
   const ts = raw.slice(0, separator);
   if (!DOCKER_TIMESTAMP.test(ts)) return null;
-  return { ts, text: plainText(raw.slice(separator + 1)).replace(/\r$/, "") };
+  const printed = raw.slice(separator + 1);
+  return { ts, text: visibleConsoleText(printed), sectionSign: carriesSectionSign(printed) };
 }
 
 function chronological(left: LogLine, right: LogLine): number {
@@ -35,7 +42,7 @@ function chronological(left: LogLine, right: LogLine): number {
   return difference < 0n ? -1 : difference > 0n ? 1 : 0;
 }
 
-function parseOutput(output: string): LogLine[] {
+export function parseOutput(output: string): LogLine[] {
   return output
     .split("\n")
     .map(parseLine)

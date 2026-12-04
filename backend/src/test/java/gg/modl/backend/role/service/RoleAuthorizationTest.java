@@ -9,9 +9,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import gg.modl.backend.auth.ImmediateUnitOfWork;
+import gg.modl.backend.support.ImmediateUnitOfWork;
 import gg.modl.backend.infrastructure.exception.ForbiddenException;
 import gg.modl.backend.infrastructure.exception.ValidationException;
+import gg.modl.backend.log.service.PanelActionAuditor;
+import gg.modl.backend.realtime.publish.RealtimeEventPublisher;
 import gg.modl.backend.role.data.StaffRole;
 import gg.modl.backend.role.repository.StaffRoleRepository;
 import gg.modl.backend.server.data.Server;
@@ -86,6 +88,33 @@ class RoleAuthorizationTest {
         assertFalse(roleAuthorization.minecraftPerformer(server, null).identified());
         assertFalse(roleAuthorization.minecraftPerformer(server, "  ").identified());
         assertFalse(roleAuthorization.minecraftPerformer(server, "ghost").identified());
+    }
+
+    @Test
+    void aStaffIssuerResolvesToThatStaffMembersAuthority() {
+        givenStaff("staff-mgr", "mgr@example.com", "mgr");
+
+        RoleAuthorization.PerformerAuthority performer =
+            roleAuthorization.minecraftIssuerPerformer(server, MinecraftIssuer.of("staff-mgr", false));
+
+        assertTrue(performer.identified());
+        assertEquals("mgr", performer.roleId());
+        assertEquals("mgr@example.com", performer.email());
+    }
+
+    @Test
+    void theConsoleAndUnknownStaffHoldNoStaffManagementAuthority() {
+        when(staffRepository.findById("ghost")).thenReturn(Optional.empty());
+
+        RoleAuthorization.PerformerAuthority console = roleAuthorization.minecraftIssuerPerformer(server, MinecraftIssuer.of(null, true));
+        RoleAuthorization.PerformerAuthority ghost = roleAuthorization.minecraftIssuerPerformer(server, MinecraftIssuer.of("ghost", false));
+
+        assertFalse(console.identified());
+        assertFalse(ghost.identified());
+        assertThrows(ForbiddenException.class,
+            () -> roleAuthorization.requireStaffManage(server, console, PermissionService.ADMIN_STAFF_MANAGE_MEMBERS));
+        assertThrows(ForbiddenException.class,
+            () -> roleAuthorization.requireStaffManage(server, ghost, PermissionService.ADMIN_STAFF_MANAGE_MEMBERS));
     }
 
     @Test
@@ -331,6 +360,8 @@ class RoleAuthorizationTest {
             roleAuthorization,
             mock(RankLocks.class),
             serverTimestampService,
+            mock(RealtimeEventPublisher.class),
+            mock(PanelActionAuditor.class),
             new ImmediateUnitOfWork(),
             Clock.fixed(Instant.parse("2026-01-01T00:00:00Z"), ZoneOffset.UTC));
     }
@@ -376,5 +407,24 @@ class RoleAuthorizationTest {
 
         assertFalse(RoleAuthorization.roleGrants(parentOnly, PermissionService.TICKET_VIEW_ALL_NOTES));
         assertTrue(RoleAuthorization.roleGrants(explicit, PermissionService.TICKET_VIEW_ALL_NOTES));
+    }
+
+    @Test
+    void theSuperAdminRoleIsRecognisedByItsIdAlone() {
+        StaffRole namedLikeSuperAdmin = StaffRole.builder()
+            .id("custom-x")
+            .name(RoleAuthorization.SUPER_ADMIN_ROLE_NAME)
+            .permissions(List.of())
+            .build();
+        StaffRole builtIn = StaffRole.builder()
+            .id(RoleAuthorization.SUPER_ADMIN_ROLE_ID)
+            .name("Renamed")
+            .permissions(List.of())
+            .build();
+
+        assertFalse(RoleAuthorization.isSuperAdminRole(namedLikeSuperAdmin));
+        assertFalse(RoleAuthorization.roleGrants(namedLikeSuperAdmin, PermissionService.TICKET_VIEW_ALL));
+        assertTrue(RoleAuthorization.isSuperAdminRole(builtIn));
+        assertTrue(RoleAuthorization.roleGrants(builtIn, PermissionService.TICKET_VIEW_ALL));
     }
 }

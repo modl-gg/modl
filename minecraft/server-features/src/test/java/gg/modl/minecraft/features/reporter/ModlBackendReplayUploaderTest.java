@@ -17,6 +17,8 @@ import java.io.IOException;
 import java.io.RandomAccessFile;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
+import java.net.ServerSocket;
+import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -523,6 +525,60 @@ class ModlBackendReplayUploaderTest {
             server.stop(0);
             serverExecutor.shutdownNow();
             serverExecutor.awaitTermination(5, TimeUnit.SECONDS);
+            uploadExecutor.shutdownNow();
+            uploadExecutor.awaitTermination(5, TimeUnit.SECONDS);
+        }
+    }
+
+    @Test
+    void abandoningDisconnectsAStorageUploadBlockedInSocketIo() throws Exception {
+        HttpServer server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
+        ExecutorService uploadExecutor = Executors.newSingleThreadExecutor();
+        List<String> backendPaths = new CopyOnWriteArrayList<>();
+        List<Socket> storageSockets = new CopyOnWriteArrayList<>();
+        CountDownLatch storageAccepted = new CountDownLatch(1);
+        String baseUrl = "http://127.0.0.1:" + server.getAddress().getPort();
+
+        try (ServerSocket storage = new ServerSocket()) {
+            storage.setReceiveBufferSize(1024);
+            storage.bind(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0));
+            String storageUrl = "http://127.0.0.1:" + storage.getLocalPort() + "/storage";
+            Thread acceptor = new Thread(() -> {
+                try {
+                    storageSockets.add(storage.accept());
+                    storageAccepted.countDown();
+                } catch (IOException closed) {
+                    storageAccepted.countDown();
+                }
+            }, "storage-acceptor");
+            acceptor.setDaemon(true);
+            acceptor.start();
+
+            server.createContext("/", exchange -> {
+                backendPaths.add(exchange.getRequestURI().getPath());
+                byte[] response = ("{\"replayId\":\"replay-stuck\",\"uploadUrl\":\"" + storageUrl + "\"}")
+                        .getBytes(StandardCharsets.UTF_8);
+                exchange.sendResponseHeaders(200, response.length);
+                exchange.getResponseBody().write(response);
+                exchange.close();
+            });
+            server.start();
+
+            File replayFile = Files.write(tempDir.resolve("stuck.replay"), new byte[4 * 1024 * 1024]).toFile();
+            ModlBackendReplayUploader uploader = ModlBackendReplayUploader.direct(connections(baseUrl, "secret-key"), uploadExecutor);
+
+            CompletableFuture<String> upload = uploader.uploadAsync(replayFile, "1.21.11");
+            assertTrue(storageAccepted.await(5, TimeUnit.SECONDS));
+            assertEquals(1, storageSockets.size());
+
+            uploader.awaitClosed(100, TimeUnit.MILLISECONDS);
+
+            assertTrue(upload.isCompletedExceptionally());
+            awaitExecutorDrained(uploadExecutor);
+            assertEquals(List.of("/v1/minecraft/replays/upload"), backendPaths);
+        } finally {
+            for (Socket socket : storageSockets) socket.close();
+            server.stop(0);
             uploadExecutor.shutdownNow();
             uploadExecutor.awaitTermination(5, TimeUnit.SECONDS);
         }

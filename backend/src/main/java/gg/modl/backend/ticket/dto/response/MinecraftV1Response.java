@@ -11,8 +11,7 @@ public sealed interface MinecraftV1Response permits
     MinecraftV1Response.TicketDetail,
     MinecraftV1Response.TicketClaim,
     MinecraftV1Response.ReportList,
-    MinecraftV1Response.ReportOperation,
-    MinecraftV1Response.NotFound {
+    MinecraftV1Response.ReportOperation {
 
     int status();
 
@@ -41,8 +40,5 @@ public sealed interface MinecraftV1Response permits
     }
 
     record ReportOperation(int status, boolean success, String message) implements MinecraftV1Response {
-    }
-
-    record NotFound(int status, String message) implements MinecraftV1Response {
     }
 }

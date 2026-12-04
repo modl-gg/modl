@@ -13,6 +13,8 @@ public interface ObjectStorage {
 
     String publicUrl(String key);
 
+    ServedObject serve(String key);
+
     Optional<String> keyFromPublicUrl(String url);
 
     String publicBaseUrl();
@@ -37,5 +39,5 @@ public interface ObjectStorage {
 
     Optional<String> readOwnershipMarker(String namespace);
 
-    void writeOwnershipMarker(String namespace, String owner);
+    boolean createOwnershipMarker(String namespace, String owner);
 }

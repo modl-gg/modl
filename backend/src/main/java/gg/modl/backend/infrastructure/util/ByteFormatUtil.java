@@ -1,5 +1,6 @@
 package gg.modl.backend.infrastructure.util;
 
+import java.util.Locale;
 import lombok.experimental.UtilityClass;
 
 @UtilityClass
@@ -13,21 +14,23 @@ public class ByteFormatUtil {
         if (bytes < KB) {
             return bytes + " B";
         } else if (bytes < MB) {
-            return String.format("%.2f KB", bytes / (double) KB);
+            return String.format(Locale.ROOT, "%.2f KB", bytes / (double) KB);
         } else if (bytes < GB) {
-            return String.format("%.2f MB", bytes / (double) MB);
+            return String.format(Locale.ROOT, "%.2f MB", bytes / (double) MB);
         } else {
-            return String.format("%.2f GB", bytes / (double) GB);
+            return String.format(Locale.ROOT, "%.2f GB", bytes / (double) GB);
         }
     }
 
     public String formatCompact(long bytes) {
-        if (bytes < MB) {
-            return String.format("%.0f KB", bytes / (double) KB);
+        if (bytes < KB) {
+            return bytes + " B";
+        } else if (bytes < MB) {
+            return String.format(Locale.ROOT, "%.0f KB", bytes / (double) KB);
         } else if (bytes < GB) {
-            return String.format("%.0f MB", bytes / (double) MB);
+            return String.format(Locale.ROOT, "%.0f MB", bytes / (double) MB);
         } else {
-            return String.format("%.1f GB", bytes / (double) GB);
+            return String.format(Locale.ROOT, "%.1f GB", bytes / (double) GB);
         }
     }
 }

@@ -25,7 +25,7 @@ public class IconUploadService {
 
     private enum IconType {
         HOMEPAGE("homepage", GeneralSettings::getHomepageIconUrl),
-        PANEL("panel", GeneralSettings::getPanelIconUrl);
+        PANEL(StorageFolders.PANEL_ICON_NAME, GeneralSettings::getPanelIconUrl);
 
         private final String uploadName;
         private final Function<GeneralSettings, String> referencedUrl;

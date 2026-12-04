@@ -54,6 +54,12 @@ class StorageUsageGroupTest {
     }
 
     @Test
+    void noGroupListsAPrefixTwice() {
+        assertThat(StorageUsageGroup.values())
+            .allSatisfy(group -> assertThat(group.keyPrefixes()).as(group.name()).doesNotHaveDuplicates());
+    }
+
+    @Test
     void importedHostedFilesLandInTheGroupOfTheirFolder(@TempDir Path directory) throws IOException {
         Map<String, StorageUsageGroup> expected = Map.of(
             "evidence/e1/a.png", StorageUsageGroup.EVIDENCE,

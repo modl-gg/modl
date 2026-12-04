@@ -28,6 +28,7 @@ import java.util.Map;
 import org.jspecify.annotations.Nullable;
 import org.jooq.Field;
 import org.jooq.TableField;
+import org.jooq.impl.DSL;
 import tools.jackson.core.type.TypeReference;
 
 final class TicketRows {
@@ -72,8 +73,10 @@ final class TicketRows {
         row.setChatMessagesJson(json.writeIfPresent(ticket.getChatMessages()));
         row.setAiAnalysisJson(analysisJson(ticket.getAiAnalysis()));
         row.setReplyCount(ticket.getReplies().size());
+        Instant updatedAt = ticket.getUpdatedAt() == null ? ticket.getCreated() : ticket.getUpdatedAt();
         row.setCreatedAt(ticket.getCreated());
-        row.setUpdatedAt(ticket.getUpdatedAt() == null ? ticket.getCreated() : ticket.getUpdatedAt());
+        row.setUpdatedAt(updatedAt);
+        row.setClosedAt(ticket.getStatus().isTerminal() ? updatedAt : null);
         row.setVersion(0);
         return row;
     }
@@ -113,7 +116,11 @@ final class TicketRows {
     Map<Field<?>, Object> changes(TicketHeaderPatch patch) {
         Map<Field<?>, Object> changes = new LinkedHashMap<>();
         changes.put(TICKETS.UPDATED_AT, patch.updatedAt());
-        putIfPresent(changes, TICKETS.STATUS, TextLimits.requireIfPresent(TICKETS.STATUS, idOf(patch.status())));
+        TicketStatus status = patch.status();
+        if (status != null) {
+            changes.put(TICKETS.STATUS, TextLimits.require(TICKETS.STATUS, status.getId()));
+            changes.put(TICKETS.CLOSED_AT, closedAt(status, patch.updatedAt()));
+        }
         putIfPresent(changes, TICKETS.IS_LOCKED, patch.locked());
         putIfPresent(changes, TICKETS.IS_HIDDEN, patch.hidden());
         putIfPresent(changes, TICKETS.EMAIL_AUTH_ENABLED, patch.emailAuthEnabled());
@@ -137,10 +144,10 @@ final class TicketRows {
                   List<TicketNotesRecord> notes) {
         return Ticket.builder()
             .id(row.getId())
-            .type(TicketCategory.fromCanonicalId(row.getType()))
+            .type(TicketCategory.fromStored(row.getType()))
             .subject(row.getSubject())
-            .status(TicketStatus.fromCanonicalId(row.getStatus()))
-            .priority(TicketPriority.fromCanonicalId(row.getPriority()))
+            .status(TicketStatus.fromStored(row.getStatus()))
+            .priority(TicketPriority.fromStored(row.getPriority()))
             .creatorUuid(row.getCreatorUuid())
             .creatorName(row.getCreatorName())
             .creatorAvatar(row.getCreatorAvatar())
@@ -171,10 +178,10 @@ final class TicketRows {
                           @Nullable TicketRepliesRecord lastReply) {
         return TicketSummary.builder()
             .id(row.getId())
-            .type(TicketCategory.fromCanonicalId(row.getType()))
+            .type(TicketCategory.fromStored(row.getType()))
             .subject(row.getSubject())
-            .status(TicketStatus.fromCanonicalId(row.getStatus()))
-            .priority(TicketPriority.fromCanonicalId(row.getPriority()))
+            .status(TicketStatus.fromStored(row.getStatus()))
+            .priority(TicketPriority.fromStored(row.getPriority()))
             .creatorUuid(row.getCreatorUuid())
             .creatorName(row.getCreatorName())
             .reportedPlayer(row.getReportedPlayerName())
@@ -268,8 +275,8 @@ final class TicketRows {
     }
 
     @Nullable
-    private static String idOf(@Nullable TicketStatus status) {
-        return status == null ? null : status.getId();
+    private static Field<Instant> closedAt(TicketStatus status, Instant changedAt) {
+        return status.isTerminal() ? DSL.coalesce(TICKETS.CLOSED_AT, DSL.val(changedAt, TICKETS.CLOSED_AT)) : null;
     }
 
     @Nullable
@@ -279,7 +286,7 @@ final class TicketRows {
 
     @Nullable
     private static AppealWorkflowStatus workflowStatus(@Nullable String stored) {
-        return stored == null ? null : AppealWorkflowStatus.fromCanonicalId(stored);
+        return stored == null ? null : AppealWorkflowStatus.fromStored(stored);
     }
 
     private static void putIfPresent(Map<Field<?>, Object> changes, Field<?> field, @Nullable Object value) {

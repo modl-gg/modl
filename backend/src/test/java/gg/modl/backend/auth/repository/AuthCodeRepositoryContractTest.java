@@ -242,7 +242,7 @@ class AuthCodeRepositoryContractTest {
     }
 
     @SqlContractTest
-    void simultaneousFailuresAreAllCounted(DialectTarget target) throws Exception {
+    void simultaneousFailuresAreCountedUpToTheAttemptsOfTheCode(DialectTarget target) throws Exception {
         try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
             AuthCodeRepository codes = AuthRepositories.on(database).authCodes();
             issue(codes, "right", NOW);
@@ -252,8 +252,23 @@ class AuthCodeRepositoryContractTest {
                 return caller;
             });
 
-            assertThat(stored(database).getRecentFailures()).isEqualTo(SimultaneousCalls.CALLERS);
-            assertThat(stored(database).getFailedAttempts()).isEqualTo(SimultaneousCalls.CALLERS);
+            assertThat(stored(database).getRecentFailures()).isEqualTo(OneTimeCodeConditions.MAX_FAILED_ATTEMPTS);
+            assertThat(stored(database).getFailedAttempts()).isEqualTo(OneTimeCodeConditions.MAX_FAILED_ATTEMPTS);
+        }
+    }
+
+    @SqlContractTest
+    void guessesAgainstALockedCodeNoLongerSpendTheFailureWindow(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
+            AuthCodeRepository codes = AuthRepositories.on(database).authCodes();
+            issue(codes, "right", NOW);
+            for (int attempt = 0; attempt < OneTimeCodeConditions.MAX_FAILED_ATTEMPTS * 3; attempt++) {
+                fail(codes, NOW);
+            }
+
+            AuthCodesRecord after = stored(database);
+            assertThat(after.getFailedAttempts()).isEqualTo(OneTimeCodeConditions.MAX_FAILED_ATTEMPTS);
+            assertThat(after.getRecentFailures()).isEqualTo(OneTimeCodeConditions.MAX_FAILED_ATTEMPTS);
         }
     }
 

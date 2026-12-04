@@ -1,4 +1,9 @@
 package gg.modl.backend.player.repository;
 
-public record ImportBatchResult(int created, int merged, int skipped) {
+import java.util.List;
+
+public record ImportBatchResult(int created, int merged, int skipped, List<ImportedPunishment> punishments) {
+    public ImportBatchResult {
+        punishments = List.copyOf(punishments);
+    }
 }

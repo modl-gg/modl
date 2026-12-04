@@ -28,6 +28,7 @@ import java.util.Optional;
 public final class UpdateLauncher {
     static final int FAILURE = 1;
     private static final int IN_PROCESS = -1;
+    static final String TIMED_OUT_REASON = "no healthy start within " + SupervisedServer.DEADLINE.toMinutes() + " minutes";
 
     private static volatile String[] arguments = new String[0];
     private static volatile @Nullable LauncherSettings settings;
@@ -94,16 +95,16 @@ public final class UpdateLauncher {
         return System.getenv(EmbeddedUpdateContract.LAUNCHER_ENVIRONMENT) != null;
     }
 
-    public static boolean restartsChildren(ReleaseVersion running) {
-        return restartsChildren(System.getenv(EmbeddedUpdateContract.LAUNCHER_ENVIRONMENT), running);
+    public static boolean restartsChildren() {
+        return restartsChildren(System.getenv(EmbeddedUpdateContract.LAUNCHER_ENVIRONMENT));
     }
 
-    static boolean restartsChildren(@Nullable String launcherDescriptor, ReleaseVersion running) {
+    static boolean restartsChildren(@Nullable String launcherDescriptor) {
         if (launcherDescriptor == null) {
             return true;
         }
         HostDescriptor parent = HostDescriptor.parse(launcherDescriptor);
-        return parent != null && !running.isNewerThan(parent.version());
+        return parent != null && parent.api() >= EmbeddedUpdateContract.LAUNCHER_API;
     }
 
     public static HostDescriptor descriptor(ReleaseVersion base, ReleaseKeys keys) {
@@ -129,7 +130,7 @@ public final class UpdateLauncher {
             return IN_PROCESS;
         }
         try (Launch launch = new Launch(selection, commandJar(selection))) {
-            return server.run(ServerProcessCommand.forCurrentJvm(launch.jar().path(), args), false).code();
+            return server.run(ServerProcessCommand.forCurrentJvm(launch.jar().path(), args), null).code();
         }
     }
 
@@ -161,7 +162,7 @@ public final class UpdateLauncher {
                     return IN_PROCESS;
                 }
                 first = false;
-                exit = server.run(ServerProcessCommand.forCurrentJvm(launch.jar().path(), args), selection.supervisedWithDeadline());
+                exit = server.run(ServerProcessCommand.forCurrentJvm(launch.jar().path(), args), deadlineAttempt(selection));
             }
             if (server.stopping()) {
                 return exit.code();
@@ -184,14 +185,22 @@ public final class UpdateLauncher {
             if (unfinished == null || attempted == null || !unfinished.id().equals(attempted.id())) {
                 return exit.code();
             }
-            if (!rollBackUnfinished(unfinished)) {
+            if (!rollBackUnfinished(unfinished, exit.timedOut())) {
                 return exit.code() == 0 ? FAILURE : exit.code();
             }
         }
     }
 
-    private boolean rollBackUnfinished(UpdateTransaction pending) throws IOException {
+    private static @Nullable UpdateTransaction deadlineAttempt(Selection selection) {
+        return selection.supervisedWithDeadline() ? selection.pendingToWrite() : null;
+    }
+
+    boolean rollBackUnfinished(UpdateTransaction unfinished, boolean timedOut) throws IOException {
+        UpdateTransaction pending = timedOut ? unfinished.timedOut(TIMED_OUT_REASON) : unfinished;
         if (!pending.rollbackAllowed()) {
+            if (timedOut) {
+                files.writePending(pending);
+            }
             out.println("The update from modl " + pending.from() + " to " + pending.to() + " did not finish and changed the database"
                 + " without a backup. Fix the cause and start modl again, or restore your own backup.");
             return false;

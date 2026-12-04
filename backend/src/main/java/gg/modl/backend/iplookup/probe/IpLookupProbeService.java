@@ -61,7 +61,7 @@ public class IpLookupProbeService {
         }
         IpLookupProbeOutcome outcome = outcomeOf(access.provider(), client.get().read(response.status(), response.body()));
         if (outcome == IpLookupProbeOutcome.WORKING && settings.current().activeLookup().filter(access::equals).isPresent()) {
-            backoff.clear(access.provider());
+            backoff.clear(access);
         }
         return result(access, outcome, elapsed(started), response.status());
     }

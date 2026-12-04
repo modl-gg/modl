@@ -4,14 +4,12 @@ import { Button } from '@/components/ui/button';
 import { Notice } from '@/components/ui/notice';
 import { Textarea } from '@/components/ui/textarea';
 import { usePublicCustomCss, useSavePublicCustomCss } from '@/hooks/data/public-theme';
+import { customCssFits } from '@/lib/custom-css';
 import { apiErrorCode, describeError } from '@/lib/http-error';
 import { openExternalUrl } from '@/lib/utils';
 import { SettingsPageAction, SettingsPageActionButton, useSettingsPageCanModify } from './layout/SettingsPageFrame';
 import { SettingsLoading } from './layout/SettingsSections';
 import { useVersionedSettingsDraft } from './save/use-settings-draft';
-
-const MAX_CSS_BYTES = 64 * 1024;
-const TEXT_ENCODER = new TextEncoder();
 
 const REJECTION_KEYS: Readonly<Record<string, string>> = {
   CUSTOM_CSS_TOO_LARGE: 'settings.customCss.tooLarge',
@@ -20,10 +18,6 @@ const REJECTION_KEYS: Readonly<Record<string, string>> = {
   CUSTOM_CSS_MARKUP: 'settings.customCss.markup',
   CUSTOM_CSS_SCRIPT: 'settings.customCss.script',
 };
-
-function fitsLimit(css: string): boolean {
-  return TEXT_ENCODER.encode(css).length <= MAX_CSS_BYTES;
-}
 
 const CustomCssSettings = () => {
   const { t } = useTranslation();
@@ -34,7 +28,7 @@ const CustomCssSettings = () => {
     persisted: stylesheet.data,
     fallback: '',
     save: async (write) => ({ saved: await saveStylesheet.mutateAsync(write) }),
-    isValid: fitsLimit,
+    isValid: customCssFits,
     describeRejection: (error) => {
       const code = apiErrorCode(error);
       const key = code === null ? undefined : REJECTION_KEYS[code];
@@ -52,7 +46,7 @@ const CustomCssSettings = () => {
     );
   }
 
-  const tooLarge = !fitsLimit(draft.value);
+  const tooLarge = !customCssFits(draft.value);
 
   return (
     <div className="space-y-2">

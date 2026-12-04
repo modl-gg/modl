@@ -26,6 +26,7 @@ import java.util.function.BooleanSupplier;
 import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ImportsTest {
@@ -138,6 +139,57 @@ class ImportsTest {
 
         assertTrue(backend.uploads().isEmpty());
         assertTrue(console.stream().noneMatch("import.request_failed"::equals));
+    }
+
+    @Test
+    void anExportOverTheUploadLimitSaysSoOnce() throws Exception {
+        backend.limitingUploadsTo(16);
+        imports.preview("litebans");
+        await(() -> console.contains("import.preview.confirm"));
+
+        imports.confirm("litebans", "skip", "keep");
+        await(() -> database.closes() == 1);
+
+        assertEquals(1, console.stream().filter("import.ended.file_too_large"::equals).count());
+        assertEquals(ImportEnding.FILE_TOO_LARGE.wireName(), backend.ends().get(0).getReason());
+        assertTrue(backend.uploads().isEmpty());
+    }
+
+    @Test
+    void cancellingARunningPreviewSaysItWasCancelledAndArmsNothing() throws Exception {
+        database.holdQueriesUntilCancelled();
+        imports.preview("litebans");
+        await(database::holdsAQuery);
+
+        imports.cancel();
+        await(() -> console.contains("import.ended.cancelled"));
+
+        assertTrue(console.contains("import.cancelling"));
+        assertFalse(console.contains("import.database_failed"));
+        assertFalse(console.contains("import.nothing_to_cancel"));
+        imports.confirm("litebans", "skip", "keep");
+        assertEquals("import.confirm_first", console.get(console.size() - 1));
+        assertTrue(backend.starts().isEmpty());
+    }
+
+    @Test
+    void anUncheckedErrorWhileCountingIsReportedAsUnreadableData() throws Exception {
+        database.failWith(new IllegalStateException("driver bug"));
+
+        imports.preview("litebans");
+
+        await(() -> console.contains("import.database_failed"));
+        assertFalse(console.contains("import.request_failed"));
+    }
+
+    @Test
+    void aRefusedStatusCallDuringThePreviewIsStillARequestFailure() throws Exception {
+        backend.refusingStatusWith("REFUSED");
+
+        imports.preview("litebans");
+
+        await(() -> console.contains("import.request_failed"));
+        assertFalse(console.contains("import.database_failed"));
     }
 
     @Test

@@ -37,9 +37,7 @@ final class PathTracker extends ForwardingVisitor {
         int chunkX = BlockPositions.chunkX(chunkKey);
         int chunkZ = BlockPositions.chunkZ(chunkKey);
         for (Long seen : chunks) {
-            if (Math.abs(BlockPositions.chunkX(seen) - chunkX) <= radiusChunks && Math.abs(BlockPositions.chunkZ(seen) - chunkZ) <= radiusChunks) {
-                return true;
-            }
+            if (BlockPositions.chunkDistance(seen, chunkX, chunkZ) <= radiusChunks) return true;
         }
         return false;
     }
@@ -52,7 +50,7 @@ final class PathTracker extends ForwardingVisitor {
 
     private void includeCurrent() {
         started = true;
-        if (model.getSegment() < 0) return;
+        if (!model.targetPlaced()) return;
         ModelEntity self = model.targetEntity();
         visited.computeIfAbsent(model.getSegment(), ignored -> new HashSet<>())
                 .add(BlockPositions.chunkKey(model.getSegment(), Fixed.blockOf(self.getX()) >> 4, Fixed.blockOf(self.getZ()) >> 4));

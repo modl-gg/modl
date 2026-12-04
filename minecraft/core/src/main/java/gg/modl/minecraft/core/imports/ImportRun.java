@@ -111,8 +111,7 @@ final class ImportRun {
         try {
             return opened.inventory();
         } catch (SourceException | RuntimeException failure) {
-            if (signal.isSet()) throw ImportFailure.cancelled();
-            throw ImportFailure.fromSource(failure);
+            throw ImportFailure.readingSource(signal, failure);
         }
     }
 
@@ -195,7 +194,9 @@ final class ImportRun {
             runtime.getFollower().end(jobId, ImportEnding.CANCELLED, null);
             return;
         }
-        runtime.getReporter().failed(source, failure.getMessageKey(), failure.getMessage());
+        if (failure.getProblem() != null) {
+            runtime.getReporter().failed(source, failure.getMessageKey(), failure.getMessage());
+        }
         runtime.getFollower().end(jobId, failure.getEnding(), failure.getMessage());
     }
 

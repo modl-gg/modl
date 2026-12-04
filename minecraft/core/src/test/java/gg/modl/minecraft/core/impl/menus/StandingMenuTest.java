@@ -18,6 +18,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
@@ -26,6 +27,7 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -94,6 +96,28 @@ class StandingMenuTest {
         assertEquals(DEFAULT_REASON, locale.reasonOrDefault(staffPunishment("  ").getIssuedReason()));
     }
 
+    @Test
+    void aKnownLevelShowsItsDescription() {
+        assertFalse(statusItem("Low").lore().isEmpty());
+    }
+
+    @Test
+    void anUnknownOrMissingLevelShowsNoDescriptionAndReportsNothing() {
+        List<String> reported = new ArrayList<>();
+        locale.setMissingKeyReporter(reported::add);
+
+        assertTrue(statusItem(null).lore().isEmpty());
+        assertTrue(statusItem("Bogus").lore().isEmpty());
+        assertTrue(reported.isEmpty(), reported.toString());
+    }
+
+    private CirrusItem statusItem(String level) {
+        PlayerStandingResponse standing = new PlayerStandingResponse(level, level, 0, 0, Collections.emptyList());
+        StandingMenu menu = new StandingMenu(new FakePlatform(), new FakeModlHttpClient(), viewer, "Player",
+                standing, StandingGuiConfig.packagedDefaults(), locale);
+        return menu.intercept(54).get(11);
+    }
+
     private void assertShowsStatus(Entry entry, String status) {
         CirrusItem item = item(entry);
         String shown = item.displayName().asLegacyText() + "\n" + loreOf(item);
@@ -113,7 +137,7 @@ class StandingMenuTest {
         PlayerStandingResponse standing =
                 new PlayerStandingResponse("Low", "Low", 0, 0, Collections.singletonList(entry));
         return new StandingMenu(new FakePlatform(), new FakeModlHttpClient(), viewer, "Player",
-                standing, new StandingGuiConfig(), locale).mapItem(entry);
+                standing, StandingGuiConfig.packagedDefaults(), locale).mapItem(entry);
     }
 
     private static Entry entry(State state, Long endedAt, Long expiresAt, String reason) {

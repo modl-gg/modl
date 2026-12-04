@@ -66,12 +66,39 @@ class WritePauseTest {
     }
 
     @Test
+    void aWriteAdmittedBeforeThePauseKeepsWritingUntilItEndsAndTheDrainWaitsForIt() throws Exception {
+        pause.enter();
+        CompletableFuture<Optional<PausedWrites>> drained = CompletableFuture.supplyAsync(
+            () -> pause.pauseAndDrain(Duration.ofSeconds(10)));
+        awaitPaused();
+
+        assertThat(attempt()).as("a follow-up write of the admitted write").isEmpty();
+        assertThat(CompletableFuture.supplyAsync(this::attempt).get(5, TimeUnit.SECONDS)).isEqualTo("DATABASE_MOVING");
+        assertThat(drained).isNotDone();
+
+        pause.exit();
+        PausedWrites paused = drained.get(5, TimeUnit.SECONDS).orElseThrow();
+        assertThat(attempt()).as("a new write after the admitted one ended").isEqualTo("DATABASE_MOVING");
+        paused.resume();
+    }
+
+    @Test
     void aWriteThatOutlastsTheBudgetCancelsThePause() {
         pause.enter();
 
         assertThat(pause.pauseAndDrain(Duration.ofMillis(50))).isEmpty();
         pause.exit();
         assertThat(attempt()).isEmpty();
+    }
+
+    private void awaitPaused() throws InterruptedException {
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+        while (CompletableFuture.supplyAsync(this::attempt).join().isEmpty()) {
+            if (System.nanoTime() >= deadline) {
+                throw new IllegalStateException("The pause did not start");
+            }
+            Thread.sleep(10);
+        }
     }
 
     private String attempt() {

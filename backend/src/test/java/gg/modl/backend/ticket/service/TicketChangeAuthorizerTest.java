@@ -11,7 +11,6 @@ import gg.modl.backend.role.service.PermissionService;
 import gg.modl.backend.role.service.RoleAuthorization;
 import gg.modl.backend.role.service.RoleAuthorization.PerformerAuthority;
 import gg.modl.backend.server.data.Server;
-import gg.modl.backend.settings.data.QuickResponseSettings;
 import gg.modl.backend.support.TestServers;
 import gg.modl.backend.ticket.dto.request.AddNoteRequest;
 import gg.modl.backend.ticket.dto.request.AddReplyRequest;
@@ -90,21 +89,6 @@ class TicketChangeAuthorizerTest {
     }
 
     @Test
-    void aClosingQuickResponseNeedsTheClosePermission() {
-        QuickResponseSettings.Action closing = QuickResponseSettings.Action.builder().message("Done").closeTicket(true).build();
-        QuickResponseSettings.Action replying = QuickResponseSettings.Action.builder().message("Thanks").closeTicket(false).build();
-
-        assertThatThrownBy(() -> authorizer.requirePermitted(server, EMAIL, TicketChange.requestedBy(closing)))
-            .isInstanceOf(ForbiddenException.class);
-        assertThatCode(() -> authorizer.requirePermitted(server, EMAIL, TicketChange.requestedBy(replying)))
-            .doesNotThrowAnyException();
-
-        when(permissions.hasPermission(server, "helper", PermissionService.TICKET_CLOSE_ALL)).thenReturn(true);
-        assertThatCode(() -> authorizer.requirePermitted(server, EMAIL, TicketChange.requestedBy(closing)))
-            .doesNotThrowAnyException();
-    }
-
-    @Test
     void bulkHidingAndLabellingNeedTheirOwnPermissions() {
         when(permissions.hasPermission(server, "helper", PermissionService.TICKET_CLOSE_ALL)).thenReturn(true);
 
@@ -118,5 +102,19 @@ class TicketChangeAuthorizerTest {
         when(permissions.hasPermission(server, "helper", PermissionService.TICKET_MANAGE_TAGS)).thenReturn(true);
         assertThatCode(() -> authorizer.requirePermitted(server, EMAIL,
             TicketChange.requestedBy(new BulkTicketUpdateRequest(List.of("T-1"), null, List.of("spam"), null, null, null)))).doesNotThrowAnyException();
+    }
+
+    @Test
+    void bulkAssignmentNeedsTheReplyPermissionLikeASingleAssignment() {
+        String closer = "closer@example.com";
+        when(roles.panelPerformer(server, closer)).thenReturn(new PerformerAuthority(closer, "closer", false, true));
+        when(permissions.hasPermission(server, "closer", PermissionService.TICKET_CLOSE_ALL)).thenReturn(true);
+        BulkTicketUpdateRequest assignment = new BulkTicketUpdateRequest(List.of("T-1"), null, null, null, "bob", null);
+
+        assertThat(TicketChange.requestedBy(assignment)).containsExactly(TicketChange.ASSIGNMENT);
+        assertThatThrownBy(() -> authorizer.requirePermitted(server, closer, TicketChange.requestedBy(assignment)))
+            .isInstanceOf(ForbiddenException.class);
+        assertThatCode(() -> authorizer.requirePermitted(server, EMAIL, TicketChange.requestedBy(assignment)))
+            .doesNotThrowAnyException();
     }
 }

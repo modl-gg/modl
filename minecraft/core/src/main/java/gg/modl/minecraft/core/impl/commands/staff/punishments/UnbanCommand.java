@@ -21,7 +21,7 @@ public class UnbanCommand extends AbstractPardonCommand {
         super(httpClientHolder, platform, cache, localeManager);
     }
 
-    @Override protected String getPunishmentType() { return "ban"; }
+    @Override protected PardonScope getPardonScope() { return PardonScope.BAN; }
 
     @Description("Unban a player by name or punishment ID")
     @RequiresPermission(Permissions.PUNISHMENT_MODIFY_PARDON)

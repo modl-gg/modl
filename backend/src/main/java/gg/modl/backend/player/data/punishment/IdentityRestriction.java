@@ -16,6 +16,18 @@ public final class IdentityRestriction {
             || (type.isPermanentUntilSkinChange() && isKnown(data.blockedSkin()));
     }
 
+    public static void retainRestricted(@Nullable PunishmentType type, PunishmentDataView data) {
+        if (type == null) {
+            return;
+        }
+        if (!(type.restrictsIdentity() && type.isPermanentUntilUsernameChange())) {
+            data.removeBlockedName();
+        }
+        if (!(type.restrictsIdentity() && type.isPermanentUntilSkinChange())) {
+            data.removeBlockedSkin();
+        }
+    }
+
     public static boolean isHeldBy(Punishment punishment) {
         return !PunishmentCategory.isCoreOrdinal(punishment.getTypeOrdinal())
             && (isKnown(punishment.data().blockedName()) || isKnown(punishment.data().blockedSkin()));

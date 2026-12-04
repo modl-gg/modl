@@ -14,6 +14,7 @@ import org.springframework.stereotype.Service;
 @Service
 public class ApiKeySettingsService {
     private static final String API_KEY_PREFIX = "modl_";
+    static final String MANAGED_CODE = "API_KEY_MANAGED_BY_CONFIG";
     private static final String MANAGED_BY_CONFIG_MESSAGE =
         "The API key is set by MODL_API_KEY and cannot be changed from the panel";
 
@@ -49,7 +50,7 @@ public class ApiKeySettingsService {
 
     public String generateApiKey(Server server) {
         if (isManagedByConfig()) {
-            throw new ConflictException(MANAGED_BY_CONFIG_MESSAGE);
+            throw new ConflictException(MANAGED_BY_CONFIG_MESSAGE, MANAGED_CODE);
         }
         String apiKey = generateSecureApiKey();
         instanceService.changeApiKey(apiKey);

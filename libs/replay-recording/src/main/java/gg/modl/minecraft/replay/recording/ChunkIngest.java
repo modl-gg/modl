@@ -25,9 +25,10 @@ final class ChunkIngest {
     }
 
     void chunk(PacketSendEvent event, Recording recording, long time, int kind) {
+        int segment = placedSegment(recording);
+        if (segment < 0) return;
         byte[] raw = copy(event, recording);
         if (raw == null) return;
-        int segment = recording.currentSegment();
         submit(recording, raw.length, () -> {
             RawPacket packet = RawPacket.compress(kind, raw, deflaters);
             if (kind == RawPacket.LEGACY_BULK) {
@@ -46,9 +47,10 @@ final class ChunkIngest {
     }
 
     void light(PacketSendEvent event, Recording recording, long time) {
+        int segment = placedSegment(recording);
+        if (segment < 0) return;
         byte[] raw = copy(event, recording);
         if (raw == null) return;
-        int segment = recording.currentSegment();
         submit(recording, raw.length, () -> {
             VarIntCursor cursor = new VarIntCursor(raw);
             int chunkX = cursor.next();
@@ -59,11 +61,18 @@ final class ChunkIngest {
 
     void unload(Recording recording, int chunkX, int chunkZ, long time) {
         int segment = recording.currentSegment();
+        if (segment < 0) return;
         submit(recording, 0, () -> recording.unloadChunk(chunkX, chunkZ, segment, time));
     }
 
     long pendingBytes() {
         return pendingBytes.get();
+    }
+
+    private static int placedSegment(Recording recording) {
+        int segment = recording.currentSegment();
+        if (segment < 0) recording.markTruncated();
+        return segment;
     }
 
     private byte @Nullable [] copy(PacketSendEvent event, Recording recording) {

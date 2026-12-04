@@ -7,12 +7,12 @@ import { useConfirmation } from '@/hooks/use-confirmation';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { TICKET_FORM_TYPES, type FormSection, type TicketFormField, type TicketFormSettings, type TicketFormsConfiguration, type TicketFormType } from '@/types/forms';
+import { TICKET_FORM_FIELD_TYPES, TICKET_FORM_TYPES, type FormSection, type TicketFormField, type TicketFormSettings, type TicketFormsConfiguration, type TicketFormType } from '@/types/forms';
 import FormSectionDialog from './FormSectionDialog';
 import { SettingsDndProvider } from './save/SettingsDndProvider';
 import { useSettingsPageCanModify } from './layout/SettingsPageFrame';
 import { FormSectionCard, formDeletionRequest, type FieldCardActions, type FormDeletion } from './FormLayoutCards';
-import TicketFormFieldDialog, { TICKET_FIELD_TYPE_LABEL_KEYS } from './TicketFormFieldDialog';
+import FormFieldDialog, { FORM_FIELD_TYPE_LABEL_KEYS } from './FormFieldDialog';
 import {
   moveFieldInSection,
   moveFieldToSection,
@@ -85,7 +85,7 @@ export default function TicketFormsEditor({ ticketForms, onTicketFormsChange }: 
 
   const fieldActions: FieldCardActions<TicketFormField> = {
     dragTypes: TICKET_DRAG_TYPES,
-    fieldTypeLabel: (field) => t(TICKET_FIELD_TYPE_LABEL_KEYS[field.type]),
+    fieldTypeLabel: (field) => t(FORM_FIELD_TYPE_LABEL_KEYS[field.type]),
     moveField: (dragIndex, hoverIndex, sectionId) => {
       updateForm((current) => moveFieldInSection(current, dragIndex, hoverIndex, sectionId));
     },
@@ -200,7 +200,10 @@ export default function TicketFormsEditor({ ticketForms, onTicketFormsChange }: 
       </Tabs>
 
       {fieldEditor !== null && (
-        <TicketFormFieldDialog
+        <FormFieldDialog
+          kind="ticket"
+          fieldTypes={TICKET_FORM_FIELD_TYPES}
+          defaultType="text"
           field={fieldEditor.field}
           sectionId={fieldEditor.sectionId}
           sections={sections}

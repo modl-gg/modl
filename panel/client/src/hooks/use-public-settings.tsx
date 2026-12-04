@@ -7,6 +7,7 @@ import { PUBLIC_SETTINGS_PATH, PUBLIC_SETTINGS_QUERY_KEY } from '@/lib/public-qu
 import type { PublicTheme } from '@/lib/public-theme';
 import { toPublicTheme } from '@/hooks/data/public-theme';
 import { RATE_LIMIT_AWARE_RETRY } from '@/lib/query-retry';
+import { canUsePasskeysAt, currentPageAddress } from '@/lib/passkeys';
 
 export interface PublicSettingsData {
   serverDisplayName: string;
@@ -18,6 +19,7 @@ export interface PublicSettingsData {
   signInMethod: SignInMethodId;
   theme: PublicTheme;
   customCssRevision: string;
+  passkeyRpId: string;
 }
 
 export function usePublicSettings() {
@@ -35,6 +37,7 @@ export function usePublicSettings() {
         signInMethod: toSignInMethod(settings.signInMethod),
         theme: toPublicTheme(settings.theme),
         customCssRevision: settings.customCssRevision,
+        passkeyRpId: settings.passkeyRpId,
       };
     },
     staleTime: 1000 * 30,
@@ -52,4 +55,9 @@ export function useSignInMethod(): SignInMethodId {
 export function useEmailDelivery(): boolean {
   const { data } = usePublicSettings();
   return data?.emailDelivery === true;
+}
+
+export function usePasskeysAvailable(): boolean {
+  const { data } = usePublicSettings();
+  return canUsePasskeysAt(currentPageAddress(), data?.passkeyRpId ?? '');
 }

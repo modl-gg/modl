@@ -16,6 +16,7 @@ import {
   Staff2faVerifyRequestSchema,
   Staff2faVerifyResponseSchema,
 } from '@proto/modl/v1/staff_pb.ts';
+import { CredentialProofSchema } from '@proto/modl/v1/sign_in_pb.ts';
 import { apiFetch } from '@/lib/api';
 import { protoFetch, protoHttpErrorOf, protoSend } from '@/lib/proto-fetch';
 import { toNum } from '@/lib/proto-ui';
@@ -32,8 +33,9 @@ export interface MinecraftLinkCode {
 
 export function useCreateMinecraftLinkCode() {
   return useMutation({
-    mutationFn: async (): Promise<MinecraftLinkCode> => {
-      const response = await protoFetch(PanelMinecraftLinkCodeResponseSchema, MINECRAFT_LINK_PATH, { method: 'POST' });
+    mutationFn: async (proof: CredentialProofInput): Promise<MinecraftLinkCode> => {
+      const response = await protoSend('POST', MINECRAFT_LINK_PATH, CredentialProofSchema, create(CredentialProofSchema, proof),
+        PanelMinecraftLinkCodeResponseSchema);
       return {
         code: response.code,
         command: response.command,

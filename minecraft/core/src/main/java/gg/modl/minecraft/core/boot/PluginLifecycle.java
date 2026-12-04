@@ -28,6 +28,7 @@ public final class PluginLifecycle {
     private final ConnectionConfigLoader configLoader;
     private final Function<ConnectionConfig, BackendSource> sources;
     private final IntToLongFunction retryDelaysMillis;
+    private final long mismatchRetryMillis;
     private final BackendClientIdentity identity;
     private final VersionMismatchReports mismatches = new VersionMismatchReports();
     private final LoginGate gate = new LoginGate();
@@ -35,16 +36,19 @@ public final class PluginLifecycle {
     private volatile CoreState state = CoreState.STARTING;
     private @Nullable BootLocale locale;
     private boolean loaded;
+    private boolean prerequisitesMet;
     private @Nullable ConnectionConfig config;
     private @Nullable StartupFailure loadFailure;
     private @Nullable BackendSource source;
     private @Nullable CoreBootstrap bootstrap;
     private @Nullable BackendConnector connector;
+    private @Nullable StartupRequest startupRequest;
     private boolean corePrepared;
     private @Nullable StartupFailureAnnouncer failureAnnouncer;
     private boolean gateRegistered;
     private boolean stopped;
     private @Nullable VersionMismatchFailure shownMismatch;
+    private @Nullable VersionMismatchFailure refusedAttempt;
     private @Nullable BackendConnections runningConnections;
     private @Nullable CompatibilityProbe probe;
     private Runnable stopListeningForRefusals = PluginLifecycle::nothingToStop;
@@ -55,17 +59,24 @@ public final class PluginLifecycle {
 
     private PluginLifecycle(PluginHost host, ConnectionConfigLoader configLoader) {
         this(host, configLoader,
-                loaded -> BackendSource.forConfig(loaded, host.dataFolder(), configLoader.displayPath(), host.logger()),
+                loaded -> BackendSource.forConfig(loaded, host.dataFolder(), configLoader.displayPath(), host.logger(),
+                        configLoader::readRemoteApiKey),
                 BackendConnector.DEFAULT_RETRY_DELAYS_MILLIS);
     }
 
     PluginLifecycle(PluginHost host, ConnectionConfigLoader configLoader, Function<ConnectionConfig, BackendSource> sources,
                     IntToLongFunction retryDelaysMillis) {
+        this(host, configLoader, sources, retryDelaysMillis, BackendConnector.MISMATCH_RETRY_MILLIS);
+    }
+
+    PluginLifecycle(PluginHost host, ConnectionConfigLoader configLoader, Function<ConnectionConfig, BackendSource> sources,
+                    IntToLongFunction retryDelaysMillis, long mismatchRetryMillis) {
         this.host = host;
         this.logger = host.logger();
         this.configLoader = configLoader;
         this.sources = sources;
         this.retryDelaysMillis = retryDelaysMillis;
+        this.mismatchRetryMillis = mismatchRetryMillis;
         this.identity = BackendClientIdentity.newBoot(host.platformType());
     }
 
@@ -74,6 +85,7 @@ public final class PluginLifecycle {
         loaded = true;
         try {
             prerequisites.run();
+            prerequisitesMet = true;
             Optional<StartupFailure> unmetRequirement = host.unmetRequirement();
             if (unmetRequirement.isPresent()) {
                 recordLoadFailure(unmetRequirement.get());
@@ -111,6 +123,7 @@ public final class PluginLifecycle {
     public synchronized void enable(StartupRequest request, CoreBootstrap coreBootstrap) {
         if (stopped || bootstrap != null) return;
         bootstrap = coreBootstrap;
+        startupRequest = request;
         denyLogins(CoreState.STARTING.refusalMessageKey(), Collections.<String, String>emptyMap());
         try {
             prepareAndConnect(request, coreBootstrap);
@@ -138,19 +151,26 @@ public final class PluginLifecycle {
         failureAnnouncer = StartupFailureAnnouncer.start(logger, failure.getReason(), failure.getRemedy());
     }
 
-    public synchronized void shutdown() {
-        stopped = true;
-        state = CoreState.UNAVAILABLE;
-        cancelConnector();
-        stopFailureAnnouncer();
-        stopListeningForRefusals.run();
-        stopProbe();
-        if (corePrepared) stopCore();
-        corePrepared = false;
-        allowLogins();
-        BackendSource running = source;
+    public void shutdown() {
+        boolean stopPreparedCore;
+        BackendSource running;
+        synchronized (this) {
+            stopped = true;
+            state = CoreState.UNAVAILABLE;
+            cancelConnector();
+            stopFailureAnnouncer();
+            stopListeningForRefusals.run();
+            stopProbe();
+            stopPreparedCore = corePrepared;
+            corePrepared = false;
+            running = source;
+            source = null;
+        }
+        if (stopPreparedCore) stopCore();
+        synchronized (this) {
+            allowLogins();
+        }
         if (running != null) running.shutdown();
-        source = null;
     }
 
     private void prepareAndConnect(StartupRequest request, CoreBootstrap coreBootstrap) {
@@ -158,6 +178,7 @@ public final class PluginLifecycle {
         StartupFailure loadFailed = loadFailure;
         if (loadFailed != null) {
             failClosed(loadFailed);
+            if (prerequisitesMet) prepareRefusingCore(coreBootstrap);
             return;
         }
         BackendSource connecting = source;
@@ -177,6 +198,14 @@ public final class PluginLifecycle {
         corePrepared = true;
     }
 
+    private void prepareRefusingCore(CoreBootstrap coreBootstrap) {
+        try {
+            prepareCore(coreBootstrap);
+        } catch (RuntimeException | LinkageError failure) {
+            logger.warning("modl could not register its commands", failure);
+        }
+    }
+
     private synchronized void connectOnceAvailable(StartupRequest request, BackendSource connecting,
                                                    CompletableFuture<BackendEndpoint> endpoint) {
         if (stopped || connecting != source) return;
@@ -184,7 +213,8 @@ public final class PluginLifecycle {
             Optional<BackendEndpoint> available = availableEndpoint(endpoint);
             if (!available.isPresent()) return;
             BackendConnections connections = new BackendConnections(available.get(), identity, mismatches);
-            BackendConnector started = startupConnector(new StartupClient(connections, request), connections, connecting);
+            BackendConnector started = startupConnector(configuredKeyCall(connecting, connections, request), connections,
+                    connecting);
             connector = started;
             started.connect();
         } catch (RuntimeException | LinkageError failure) {
@@ -204,11 +234,16 @@ public final class PluginLifecycle {
         }
     }
 
-    private BackendConnector startupConnector(StartupClient client, BackendConnections connections,
+    private static StartupCall configuredKeyCall(BackendSource connecting, BackendConnections connections,
+                                                 StartupRequest request) {
+        return new ConfiguredKeyStartupCall(connecting, connections, new StartupClient(connections, request));
+    }
+
+    private BackendConnector startupConnector(StartupCall client, BackendConnections connections,
                                               BackendSource connecting) {
         return new BackendConnector(client, connecting.rejectedCredentialsRemedy(), logger,
                 startup -> onConnected(BackendSession.create(connections, startup, connecting)), retryDelaysMillis,
-                () -> { }, this::showStartupMismatch);
+                this::onStartupAttemptFailed, this::recordStartupRefusal, mismatchRetryMillis);
     }
 
     private void onConnected(BackendSession session) {
@@ -224,7 +259,7 @@ public final class PluginLifecycle {
 
     private synchronized void startCore(BackendSession session) {
         CoreBootstrap core = bootstrap;
-        if (stopped || state != CoreState.STARTING || core == null) return;
+        if (stopped || !awaitingFirstStart() || core == null) return;
         try {
             core.connect(session);
         } catch (RuntimeException | LinkageError failure) {
@@ -236,39 +271,103 @@ public final class PluginLifecycle {
         stopFailureAnnouncer();
         allowLogins();
         shownMismatch = null;
-        runningConnections = session.getConnections();
+        BackendConnections connections = session.getConnections();
+        runningConnections = connections;
         stopListeningForRefusals.run();
-        stopListeningForRefusals = mismatches.listen(this::onRefusedWhileRunning);
+        Runnable stopListeningForMismatches = mismatches.listen(this::onRefusedWhileRunning);
+        Runnable stopListeningForRejectedKeys = connections.onKeyRejected(this::onKeyRejectedWhileRunning);
+        stopListeningForRefusals = () -> {
+            stopListeningForMismatches.run();
+            stopListeningForRejectedKeys.run();
+        };
     }
 
-    private synchronized void showStartupMismatch(VersionMismatchFailure mismatch) {
-        if (stopped || state != CoreState.STARTING || mismatch.sameAs(shownMismatch)) return;
+    private boolean awaitingFirstStart() {
+        return runningConnections == null && (state == CoreState.STARTING || state == CoreState.INCOMPATIBLE);
+    }
+
+    private synchronized void recordStartupRefusal(VersionMismatchFailure mismatch) {
+        refusedAttempt = mismatch;
+    }
+
+    private synchronized void onStartupAttemptFailed() {
+        VersionMismatchFailure refusal = refusedAttempt;
+        refusedAttempt = null;
+        if (stopped || !awaitingFirstStart()) return;
+        if (refusal != null) {
+            showStartupMismatch(refusal);
+        } else {
+            showStartupUnreachable();
+        }
+    }
+
+    private void showStartupMismatch(VersionMismatchFailure mismatch) {
+        if (mismatch.sameAs(shownMismatch)) return;
+        state = CoreState.INCOMPATIBLE;
         shownMismatch = mismatch;
-        denyLogins(CoreState.INCOMPATIBLE.refusalMessageKey(), Collections.<String, String>emptyMap());
+        denyLogins(state.refusalMessageKey(), Collections.<String, String>emptyMap());
         announce(mismatch);
+    }
+
+    private void showStartupUnreachable() {
+        if (state != CoreState.INCOMPATIBLE) return;
+        state = CoreState.STARTING;
+        shownMismatch = null;
+        stopFailureAnnouncer();
+        denyLogins(state.refusalMessageKey(), Collections.<String, String>emptyMap());
     }
 
     private synchronized void onRefusedWhileRunning(VersionMismatchFailure mismatch) {
         BackendConnections connections = runningConnections;
-        if (stopped || state != CoreState.RUNNING || connections == null) return;
+        if (stopped || !isConnectedCore() || connections == null) return;
+        cancelConnector();
         state = CoreState.INCOMPATIBLE;
         announce(mismatch);
         probe = CompatibilityProbe.start(connections, logger, () -> onMainThread(this::resumeCompatible));
-        onMainThread(this::denyWhileIncompatible);
+        onMainThread(() -> denyLoginsWhile(CoreState.INCOMPATIBLE));
     }
 
-    private synchronized void denyWhileIncompatible() {
-        if (stopped || state != CoreState.INCOMPATIBLE) return;
-        denyLogins(CoreState.INCOMPATIBLE.refusalMessageKey(), Collections.<String, String>emptyMap());
+    private synchronized void onKeyRejectedWhileRunning() {
+        BackendConnections connections = runningConnections;
+        BackendSource connecting = source;
+        StartupRequest request = startupRequest;
+        if (stopped || state != CoreState.RUNNING || connections == null || connecting == null || request == null) return;
+        state = CoreState.KEY_REJECTED;
+        onMainThread(() -> denyLoginsWhile(CoreState.KEY_REJECTED));
+        BackendConnector renewal = new BackendConnector(configuredKeyCall(connecting, connections, request),
+                connecting.rejectedCredentialsRemedy(), logger, startup -> onMainThread(this::resumeWithAcceptedKey),
+                retryDelaysMillis, PluginLifecycle::nothingToStop, this::onRefusedWhileRunning, mismatchRetryMillis);
+        connector = renewal;
+        renewal.connect();
+    }
+
+    private boolean isConnectedCore() {
+        return state == CoreState.RUNNING || state == CoreState.KEY_REJECTED;
+    }
+
+    private synchronized void denyLoginsWhile(CoreState refusing) {
+        if (stopped || state != refusing) return;
+        denyLogins(refusing.refusalMessageKey(), Collections.<String, String>emptyMap());
+    }
+
+    private synchronized void resumeWithAcceptedKey() {
+        BackendConnections connections = runningConnections;
+        if (stopped || state != CoreState.KEY_REJECTED || connections == null) return;
+        state = CoreState.RUNNING;
+        connector = null;
+        allowLogins();
+        connections.reportKeyAccepted();
     }
 
     private synchronized void resumeCompatible() {
-        if (stopped || state != CoreState.INCOMPATIBLE) return;
+        BackendConnections connections = runningConnections;
+        if (stopped || state != CoreState.INCOMPATIBLE || connections == null) return;
         state = CoreState.RUNNING;
         stopProbe();
         stopFailureAnnouncer();
         allowLogins();
         logger.info("The modl server accepts this plugin again.");
+        connections.reportKeyAccepted();
     }
 
     private void onMainThread(Runnable task) {
@@ -312,7 +411,6 @@ public final class PluginLifecycle {
     private void recordLoadFailure(StartupFailure failure) {
         config = null;
         loadFailure = failure;
-        logger.severe(failure.getReason());
     }
 
     private void cancelConnector() {

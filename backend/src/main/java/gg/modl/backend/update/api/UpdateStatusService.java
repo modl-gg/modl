@@ -1,9 +1,11 @@
 package gg.modl.backend.update.api;
 
 import gg.modl.backend.database.UnitOfWork;
+import gg.modl.backend.databasemove.DatabaseMoves;
 import gg.modl.backend.infrastructure.exception.ConflictException;
 import gg.modl.backend.instance.InstanceContext;
 import gg.modl.backend.log.service.PanelActionAuditor;
+import gg.modl.backend.migration.service.ImportExclusion;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.update.DeploymentDetector;
 import gg.modl.backend.update.ReleaseBuild;
@@ -49,6 +51,8 @@ public class UpdateStatusService {
     private final InstanceContext instance;
     private final CompatibilityOverview compatibility;
     private final PanelActionAuditor auditor;
+    private final DatabaseMoves databaseMoves;
+    private final ImportExclusion exclusions;
 
     public UpdateStatus status() {
         InstanceState state = currentState();
@@ -83,29 +87,43 @@ public class UpdateStatusService {
     }
 
     public UpdateStatus saveSettings(boolean checksEnabled, boolean includePrereleases, String email) {
-        InstanceState before = currentState();
-        boolean storedChecks = (policy.settingsManagedByConfig() || !policy.checksAvailable()) ? before.checksEnabled() : checksEnabled;
-        unitOfWork.write(() -> repository.updateSettings(storedChecks, includePrereleases));
-        auditor.recordStaffAction(instance.instance(), email, "Changed update settings: automatic checks "
-            + onOff(before.checksEnabled()) + " to " + onOff(storedChecks) + ", pre-releases " + onOff(before.includePrereleases())
-            + " to " + onOff(includePrereleases));
+        boolean checksFixed = policy.settingsManagedByConfig() || !policy.checksAvailable();
+        unitOfWork.write(() -> {
+            InstanceState before = repository.find().orElseThrow(UpdateStatusService::missingState);
+            boolean storedChecks = checksFixed ? before.checksEnabled() : checksEnabled;
+            if (storedChecks == before.checksEnabled() && includePrereleases == before.includePrereleases()) {
+                return;
+            }
+            repository.updateSettings(storedChecks, includePrereleases);
+            auditor.recordStaffAction(instance.instance(), email, "Changed update settings: automatic checks "
+                + onOff(before.checksEnabled()) + " to " + onOff(storedChecks) + ", pre-releases "
+                + onOff(before.includePrereleases()) + " to " + onOff(includePrereleases));
+        });
         return status();
     }
 
     public UpdateStatus install(String version, boolean acknowledgePluginUpdate, String email) {
         SignedRelease release = requireOffered(version);
+        exclusions.runExclusively(() -> startInstall(release, acknowledgePluginUpdate, email));
+        return status();
+    }
+
+    private void startInstall(SignedRelease release, boolean acknowledgePluginUpdate, String email) {
+        String version = release.version().toString();
+        if (databaseMoves.isMovingDatabase()) {
+            throw new ConflictException("Wait until the database is moved before updating modl", UpdateErrors.DATABASE_MOVING);
+        }
         if (installer.state().busy()) {
             throw new ConflictException("An update is already being installed", UpdateErrors.IN_PROGRESS);
         }
         if (installer.availability(release) != Installability.AVAILABLE) {
             throw new ConflictException("modl " + version + " cannot be installed from the panel here", UpdateErrors.NOT_INSTALLABLE);
         }
-        if (!release.version().sameLine(build.version()) && !acknowledgePluginUpdate) {
+        if (!release.version().compatibleWith(build.version()) && !acknowledgePluginUpdate) {
             throw new ConflictException("modl " + version + " needs the plugin on every server updated; confirm it first",
                 UpdateErrors.PLUGIN_ACK_REQUIRED);
         }
         installer.install(new InstallCommand(release, email));
-        return status();
     }
 
     private SignedRelease requireOffered(String version) {
@@ -117,11 +135,15 @@ public class UpdateStatusService {
     private OfferedUpdate describe(SignedRelease release) {
         ReleaseVersion version = release.version();
         return new OfferedUpdate(release, properties.releasePage(version.toString()), installer.availability(release),
-            !version.sameLine(build.version()), DockerCommands.imageReference(release));
+            !version.compatibleWith(build.version()), DockerCommands.imageReference(release));
     }
 
     private InstanceState currentState() {
-        return unitOfWork.read(repository::find).orElseThrow(() -> new IllegalStateException("The instance state row is missing"));
+        return unitOfWork.read(repository::find).orElseThrow(UpdateStatusService::missingState);
+    }
+
+    private static IllegalStateException missingState() {
+        return new IllegalStateException("The instance state row is missing");
     }
 
     @Nullable

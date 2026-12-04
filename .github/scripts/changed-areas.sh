@@ -11,12 +11,13 @@ emit() {
     echo "image=$4"
     echo "harness=$5"
     echo "wiki=$6"
+    echo "proto=$7"
   } >> "$GITHUB_OUTPUT"
-  echo "java=$1 panel=$2 sql=$3 image=$4 harness=$5 wiki=$6"
+  echo "java=$1 panel=$2 sql=$3 image=$4 harness=$5 wiki=$6 proto=$7"
 }
 
 if [ "${FORCE_ALL:-false}" = "true" ] || [ -z "${BASE_SHA:-}" ] || [ "$BASE_SHA" = "0000000000000000000000000000000000000000" ]; then
-  emit true true true true true true
+  emit true true true true true true true
   exit 0
 fi
 
@@ -24,7 +25,7 @@ if ! git cat-file -e "$BASE_SHA^{commit}" 2> /dev/null; then
   git fetch --no-tags --depth=1 origin "$BASE_SHA" || true
 fi
 if ! git cat-file -e "$BASE_SHA^{commit}" 2> /dev/null; then
-  emit true true true true true true
+  emit true true true true true true true
   exit 0
 fi
 
@@ -34,6 +35,7 @@ sql=false
 image=false
 harness=false
 wiki=false
+proto=false
 
 changed=$(git -c core.quotePath=false diff --name-only --no-renames "$BASE_SHA" "$HEAD_SHA")
 
@@ -49,13 +51,18 @@ while IFS= read -r file; do
       ;;
     listings/* | README.md)
       ;;
-    panel/* | package.json | package-lock.json)
+    panel/*)
       panel=true
+      ;;
+    package.json | package-lock.json)
+      panel=true
+      harness=true
       ;;
     proto/*)
       panel=true
       java=true
       harness=true
+      proto=true
       ;;
     testing/*)
       harness=true
@@ -74,6 +81,7 @@ while IFS= read -r file; do
       image=true
       harness=true
       wiki=true
+      proto=true
       ;;
     *)
       java=true
@@ -90,4 +98,4 @@ if [ "$java" = "true" ] || [ "$panel" = "true" ]; then
   image=true
 fi
 
-emit "$java" "$panel" "$sql" "$image" "$harness" "$wiki"
+emit "$java" "$panel" "$sql" "$image" "$harness" "$wiki" "$proto"

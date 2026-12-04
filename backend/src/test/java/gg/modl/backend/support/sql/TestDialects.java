@@ -36,7 +36,11 @@ public final class TestDialects {
     private static final String REQUIRE_ALL = "MODL_REQUIRE_ALL_DIALECTS";
     private static final String SELECTED = "MODL_TEST_DIALECTS";
     private static final String ADMIN_USER = "root";
+    private static final String APPLICATION_USER = "modl_app";
+    private static final String APPLICATION_PRIVILEGES = "SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, DROP, INDEX, REFERENCES";
+    private static final String TEST_DATABASES = "`modl\\_test\\_%`";
     private static final String PASSWORD = "modl-test";
+    private static final int POOL_SIZE = 4;
     private static final String MYSQL_DATA_DIRECTORY = "/var/lib/mysql";
     private static final String POSTGRESQL_DATA_DIRECTORY = "/var/lib/postgresql/data";
     private static final String IN_MEMORY_MOUNT = "rw";
@@ -80,18 +84,45 @@ public final class TestDialects {
         }
         String name = newDatabaseName();
         execute(target, "CREATE DATABASE " + name);
+        if (target.dialect() == DatabaseDialect.POSTGRESQL) {
+            JdbcDatabaseContainer<?> container = container(target);
+            execute(container, databaseUrl(target, container, name),
+                "CREATE SCHEMA " + APPLICATION_USER + " AUTHORIZATION " + APPLICATION_USER);
+            useApplicationSchema(target, name);
+        }
         return database(target, name);
     }
 
-    static String newDatabaseName() {
+    static SqlDatabaseProperties postgresqlCopy(DialectTarget target, String template) {
+        String name = newDatabaseName();
+        execute(target, "CREATE DATABASE " + name + " TEMPLATE " + template);
+        useApplicationSchema(target, name);
+        return database(target, name);
+    }
+
+    public static SqlDatabaseProperties signedInAsNewUser(DialectTarget target, SqlDatabaseProperties database, String user) {
+        execute(target, createUser(target, user));
+        return new SqlDatabaseProperties(database.externalUrl().orElseThrow(), user, PASSWORD, POOL_SIZE, null);
+    }
+
+    public static void dropUser(DialectTarget target, String user) {
+        execute(target, target.dialect() == DatabaseDialect.POSTGRESQL ? "DROP ROLE IF EXISTS " + user
+            : "DROP USER IF EXISTS '" + user + "'@'%'");
+    }
+
+    private static String newDatabaseName() {
         return DATABASE_PREFIX + DATABASES.incrementAndGet();
     }
 
-    static SqlDatabaseProperties database(DialectTarget target, String name) {
-        return new SqlDatabaseProperties(databaseUrl(target, container(target), name), ADMIN_USER, PASSWORD, 4, null);
+    private static SqlDatabaseProperties database(DialectTarget target, String name) {
+        return new SqlDatabaseProperties(databaseUrl(target, container(target), name), APPLICATION_USER, PASSWORD, POOL_SIZE, null);
     }
 
-    static String databaseName(SqlDatabaseProperties database) {
+    private static void useApplicationSchema(DialectTarget target, String database) {
+        execute(target, "ALTER ROLE " + APPLICATION_USER + " IN DATABASE " + database + " SET search_path = " + APPLICATION_USER);
+    }
+
+    public static String databaseName(SqlDatabaseProperties database) {
         String url = database.externalUrl().orElseThrow();
         return url.substring(url.lastIndexOf('/') + 1);
     }
@@ -108,7 +139,8 @@ public final class TestDialects {
     }
 
     public static void executeIn(DialectTarget target, SqlDatabaseProperties database, String sql) {
-        execute(container(target), database.externalUrl().orElseThrow(), sql);
+        String url = database.externalUrl().orElseThrow();
+        execute(container(target), target.dialect() == DatabaseDialect.POSTGRESQL ? url + "?currentSchema=" + APPLICATION_USER : url, sql);
     }
 
     static Connection connect(DialectTarget target, SqlDatabaseProperties database) throws SQLException {
@@ -144,9 +176,26 @@ public final class TestDialects {
     private static JdbcDatabaseContainer<?> container(DialectTarget target) {
         return CONTAINERS.computeIfAbsent(target.name(), name -> {
             JdbcDatabaseContainer<?> container = ContainerStarts.start(newContainer(target));
+            createApplicationUser(target, container);
             dropDatabasesOfEndedProcesses(target, container);
             return container;
         });
+    }
+
+    private static void createApplicationUser(DialectTarget target, JdbcDatabaseContainer<?> container) {
+        String adminUrl = adminUrl(target, container);
+        execute(container, adminUrl, createUser(target, APPLICATION_USER));
+        if (target.dialect().isMysqlFamily()) {
+            execute(container, adminUrl, "GRANT " + APPLICATION_PRIVILEGES + " ON " + TEST_DATABASES + ".* TO '" + APPLICATION_USER + "'@'%'");
+        }
+    }
+
+    private static String createUser(DialectTarget target, String user) {
+        if (target.dialect() == DatabaseDialect.POSTGRESQL) {
+            return "DO $$ BEGIN CREATE ROLE " + user + " LOGIN PASSWORD '" + PASSWORD + "';"
+                + " EXCEPTION WHEN duplicate_object OR unique_violation THEN NULL; END $$";
+        }
+        return "CREATE USER IF NOT EXISTS '" + user + "'@'%' IDENTIFIED BY '" + PASSWORD + "'";
     }
 
     private static void dropDatabasesOfEndedProcesses(DialectTarget target, JdbcDatabaseContainer<?> container) {

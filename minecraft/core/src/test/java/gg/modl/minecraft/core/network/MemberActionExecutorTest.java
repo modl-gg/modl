@@ -36,6 +36,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
+import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
@@ -53,10 +54,11 @@ class MemberActionExecutorTest {
     private final StaffActionFixture fixture = new StaffActionFixture(platform);
     private final RecordingHttpClient http = new RecordingHttpClient();
     private final HttpClientHolder httpClientHolder = TestHttpClients.connected(http);
-    private final AsyncCommandExecutor menuExecutor = new AsyncCommandExecutor();
+    private final AsyncCommandExecutor menuExecutor = new AsyncCommandExecutor(new RecordingPluginLogger());
     private final ManualExecutor async = new ManualExecutor();
     private final AtomicLong nanos = new AtomicLong();
     private final List<String> consoleCommands = new ArrayList<>();
+    private final AtomicReference<ModlConsoleCommandResult> consoleResult = new AtomicReference<>(ModlConsoleCommandResult.RAN);
     private final RecordingPluginLogger logger = new RecordingPluginLogger();
     private final AbstractPlayer staff = fixture.moderator("Mod");
     private final AbstractPlayer target = fixture.player("Target");
@@ -85,6 +87,19 @@ class MemberActionExecutorTest {
         async.runAll();
         assertEquals(MemberActionOutcome.ACCEPTED, outcome.get());
         assertTrue(fixture.moderation.isVanished(staff.getUuid()));
+    }
+
+    @Test
+    void anActionTheBusyExecutorRefusesIsAnsweredAsRateLimited() {
+        AtomicReference<MemberActionOutcome> outcome = new AtomicReference<>();
+        MemberActionExecutor executor = executorOn(task -> {
+            throw new RejectedExecutionException("busy");
+        }, ROOTS);
+
+        executor.submit(fromMember(MemberActionKind.TOGGLE_VANISH, null), ActionOrigin.NETWORK, outcome::set);
+
+        assertEquals(MemberActionOutcome.RATE_LIMITED, outcome.get());
+        assertFalse(fixture.moderation.isVanished(staff.getUuid()));
     }
 
     @Test
@@ -230,6 +245,17 @@ class MemberActionExecutorTest {
     }
 
     @Test
+    void aModlProxyCommandThatTheConsoleGateRefusesIsDeniedWithAWarning() {
+        consoleResult.set(ModlConsoleCommandResult.REFUSED);
+
+        assertEquals(MemberActionOutcome.DENIED, run(proxyCommand("ban Steve")));
+
+        assertEquals(1, consoleCommands.size());
+        assertTrue(loggedLines().stream().anyMatch(line -> line.contains("[network] Refused /ban from " + MEMBER
+                + " console: this command does not run for another server's console.")), loggedLines().toString());
+    }
+
+    @Test
     void malformedProxyCommandsAreInvalid() {
         StringBuilder tooLong = new StringBuilder("ban ");
         while (tooLong.length() <= MemberAction.MAX_COMMAND_LINE_LENGTH) tooLong.append('x');
@@ -344,6 +370,11 @@ class MemberActionExecutorTest {
         return lines;
     }
 
+    private ModlConsoleCommandResult dispatchToConsole(String commandLine) {
+        consoleCommands.add(commandLine);
+        return consoleResult.get();
+    }
+
     private static MemberAction proxyCommand(String line) {
         return MemberAction.proxyCommand(line).stampedBy(MEMBER, "member-1", true);
     }
@@ -354,19 +385,23 @@ class MemberActionExecutorTest {
     }
 
     private MemberActionExecutor executorWith(String... roots) {
+        return executorOn(async, roots);
+    }
+
+    private MemberActionExecutor executorOn(Executor asyncExecutor, String... roots) {
         Map<String, String> aliases = new HashMap<>();
         for (String root : ROOTS) aliases.put(root, root);
         aliases.put("ban", "ban|tempban");
         StaffModeActions staffModeActions = new StaffModeActions(fixture.context, () -> false);
         TicketService tickets = new TicketService(fixture.cache, httpClientHolder, platform, fixture.locale);
         MemberActionExecutor executor = MemberActionExecutor.builder()
-                .asyncExecutor(async)
+                .asyncExecutor(asyncExecutor)
                 .platform(platform)
                 .localeManager(fixture.locale)
                 .moderation(fixture.moderation)
                 .commandRoots(CommandRootRegistry.builder(new ConfiguredCommandAliases(aliases)).registered(roots).build())
                 .gate(fixture.gate)
-                .consoleCommands(consoleCommands::add)
+                .consoleCommands(this::dispatchToConsole)
                 .logger(logger)
                 .freezeActions(new FreezeActions(fixture.context, NetworkAvailability.EVERYWHERE))
                 .vanishActions(new VanishActions(fixture.context))

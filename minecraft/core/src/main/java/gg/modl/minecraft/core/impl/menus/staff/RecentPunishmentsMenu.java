@@ -12,6 +12,7 @@ import gg.modl.minecraft.core.Platform;
 import gg.modl.minecraft.core.impl.menus.base.BaseStaffListMenu;
 import gg.modl.minecraft.core.impl.menus.util.PunishmentItemRenderer;
 import gg.modl.minecraft.core.impl.menus.util.MenuAsync;
+import gg.modl.minecraft.core.impl.menus.util.StaffTabItems.StaffTab;
 import gg.modl.minecraft.core.punishment.RecentPunishmentMapper;
 import lombok.Getter;
 import lombok.Value;
@@ -59,7 +60,7 @@ public class RecentPunishmentsMenu extends BaseStaffListMenu<RecentPunishmentsMe
     public RecentPunishmentsMenu(Platform platform, ModlHttpClient httpClient, UUID viewerUuid, String viewerName,
                                   boolean isAdmin, PanelUrl panelUrl, @Nullable Consumer<CirrusPlayerWrapper> backAction,
                                   @Nullable List<PunishmentWithPlayer> preloadedData) {
-        super(PluginServices.locale().getMessage("menus.titles.recent_punishments"), platform, httpClient, viewerUuid, viewerName, isAdmin, panelUrl, backAction);
+        super(PluginServices.locale().getMessage("menus.titles.recent_punishments"), platform, httpClient, viewerUuid, viewerName, isAdmin, panelUrl, backAction, StaffTab.PUNISHMENTS);
         this.recentPunishments = preloadedData != null ? new ArrayList<>(preloadedData) : new ArrayList<>();
 
         if (preloadedData == null)
@@ -95,7 +96,7 @@ public class RecentPunishmentsMenu extends BaseStaffListMenu<RecentPunishmentsMe
     protected CirrusItem mapItem(PunishmentWithPlayer pwp) {
         Punishment punishment = pwp.getPunishment();
 
-        Object typeNameObj = punishment.getDataMap().get("typeName");
+        Object typeNameObj = punishment.getDataMap().get(Punishment.DATA_KEY_TYPE_NAME);
         String typeName = typeNameObj != null ? typeNameObj.toString() : punishment.getTypeCategory();
 
         Map<String, String> extraVars = mapOf("player", pwp.getPlayerName() != null ? pwp.getPlayerName() : localeManager().getUnknownWord());
@@ -129,12 +130,5 @@ public class RecentPunishmentsMenu extends BaseStaffListMenu<RecentPunishmentsMe
             sendMessage(localeManager().getMessage("menus.common.load_profile_error", mapOf("error", String.valueOf(e.getMessage()))));
             return null;
         });
-    }
-
-    @Override
-    protected void registerActionHandlers() {
-        super.registerActionHandlers();
-
-        registerActionHandler("openPunishments", click -> {});
     }
 }

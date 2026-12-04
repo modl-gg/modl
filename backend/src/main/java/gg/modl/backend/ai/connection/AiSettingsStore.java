@@ -5,6 +5,7 @@ import gg.modl.backend.settings.data.SettingsType;
 import gg.modl.backend.settings.service.CachedSettingsDocument;
 import gg.modl.backend.settings.service.SettingsCodec;
 import gg.modl.backend.settings.service.SettingsDocumentService;
+import gg.modl.backend.settings.service.SettingsWrite;
 import java.util.function.UnaryOperator;
 import org.springframework.stereotype.Component;
 
@@ -24,5 +25,9 @@ public class AiSettingsStore {
 
     public AiProviderSettings update(UnaryOperator<AiProviderSettings> change) {
         return document.update(change);
+    }
+
+    public SettingsWrite<AiProviderSettings> change(UnaryOperator<AiProviderSettings> change) {
+        return document.change(change);
     }
 }

@@ -37,6 +37,9 @@ export const ConsolePatterns = {
     /Could not remove the old copies in (?:S3|local) storage: .+\. Open Panel > Settings > System > Storage to try again\.|Removing the old copies of the uploaded files failed\. Open Panel > Settings > System > Storage to try again\./,
   storagePanelChoiceKept:
     /MODL_STORAGE selects (?:S3|local) storage, but files uploaded earlier are still in the storage chosen in the panel\. They stay readable from there; to move them, remove MODL_STORAGE, move the files in Panel > Settings > System > Storage, then set it again\./,
+  storageVersioningUnknown:
+    /modl cannot read the versioning state of the S3 bucket \S+; deleted files may remain as old versions\. Allow s3:GetBucketVersioning for the modl keys\./,
+  storageNotOwned: /This modl installation cannot use the storage for uploaded files: .+\./,
   tunnelConnected: /Cloudflare Tunnel connected: https:\/\/\S+/,
   tunnelNotConnected:
     /Cloudflare Tunnel is not connected after 1 minute\. Check the tunnel token \(MODL_TUNNEL_TOKEN or connection\.yml embedded\.tunnel\.token\) and that this host allows outbound connections to Cloudflare on port 7844; modl keeps retrying\./,
@@ -53,12 +56,26 @@ export const ConsolePatterns = {
   setupConfigFallback: /If this console is unreliable, stop the server, set /,
   memberModeDetected: /Proxy forwarding is enabled on this server \([^)]*\), so \S+ was created with mode: behind-proxy\./,
   networkProxyCommandRunning: /\[network\] Running \/(\S+) for (\S+) console/,
+  networkProxyCommandRefused: /\[network\] Refused \/(\S+) from (\S+) console: this command does not run for another server's console\./,
   statWipeExecuted: /Executed (\d+) stat-wipe command\(s\) for (\w+) \(punishment: ([\w-]+)\)/,
+  statWipeCommandRefused: /Stat-wipe command '.+' is unknown or was refused; check stat-wipe-commands in server-features\.yml/,
+  statWipeNotDone:
+    /\[stat-wipe\] (?:Failed for \S+(?:; it stays pending without keeping the player out|, will retry at the player's next login)|Failed to acknowledge for \S+: |Skipped a stat wipe with an invalid player (?:id|name or punishment id from the modl network))|Refused a stat wipe(?: without a punishment id|: the player name is not safe to put in a console command)|No stat-wipe-commands configured/,
+  realtimeHandshakeTimeout: /\[Realtime\] No answer from the backend within \d+s; reconnecting/,
+  realtimeEnded:
+    /\[Realtime\] The modl server ended live updates \([^)]+\); this server falls back to periodic sync until the plugin restarts\./,
+  commandTaskRefused: /Refused a command task because all \d+ async command threads and \d+ queue slots are busy\./,
+  syncRefreshFailed: /Failed to refresh punishment types: |(?:Staff permissions|Punishment types) refresh could not start: /,
+  moderationReconcilerStopTimeout: /\[server-features\] The moderation reconciler did not stop within \d+ seconds/,
+  configFileRejected:
+    /\[config\] Leaving \S+ untouched, it is not valid YAML|\[(?:config|server-features)\] Failed to (?:re)?load \S+\.yml: |\[StaffMode\] Failed to load \S+\.yml: /,
   statWipeRelog: /Your statistics are being reset pursuant to a recently expired ban/,
   networkUnknownServerName: /\[network\] .+ is not a server name in the proxy config/,
   networkRefusedStaffAction: /\[network\] Refused a staff action from /,
   backendListening: /modl \S+ listening on (\S+)/,
   remoteUnavailable: /Failed to connect to the modl server at/,
+  backendLinkLost: /Lost the connection to the modl server at \S+; reconnecting\./,
+  backendLinkRestored: /Connected to the modl server at \S+\./,
   remoteKeyRejected: /The modl server at \S+ rejected the API key/,
   memberKeyRejected:
     /The modl server at \S+ rejected the API key, retrying in \d+s\. Check remote\.api-key in \S+; create a server key in Panel > Settings > General > Minecraft servers > Add server\./,
@@ -74,6 +91,8 @@ export const ConsolePatterns = {
   memberKeyRevoked: /\[network\] The modl server rejected the server key; retrying\. Check remote\.api-key in \S+\./,
   memberSessionReplaced:
     /\[network\] Another server connected to the modl network(?: as \S+)? with this server key, so this server was disconnected; reconnecting in \d+ seconds\. Give every server its own key \(Panel > Settings > General > Minecraft servers > Add server\)\./,
+  memberServerNameMismatch:
+    /\[network\] This server's key is named \S+, but server-name in server-features\.yml is \S+\. The modl network knows this server as \S+; use a key named after this server's name in the proxy config and set server-name to the same name\./,
   keylessLookupLimitReached:
     /proxycheck\.io without a key reached its limit of \d+ lookups today for this server's address\. New player addresses stay unknown, so they cannot carry alt bans, until tomorrow \(UTC\)\. A free proxycheck\.io key raises the limit: Panel > Settings > Moderation > Player addresses\./,
   loginInvalidName:
@@ -82,6 +101,9 @@ export const ConsolePatterns = {
     /\S+ was refused before modl checked their bans, but another plugin allowed the login; modl denies it because their bans were not checked\./,
   playerAddressesNotForwarded:
     /Players are connecting from [a-z ]+ addresses, so their real IPs are not being forwarded\. modl will not link accounts by these addresses\./,
+  dateFormatFallback:
+    /locale_config\.date_format '.*' has (?:an unterminated quote|the unknown pattern letter '[A-Za-z]'|a field wider than \d+ letters|more than three 'X' letters); using .+\./,
+  timezoneFallback: /locale_config\.timezone '.*' is not a known time zone; using the server time zone\./,
   plainHttpNotice:
     /remote\.url \S+ sends the API key without encryption to a public address\. Use https:\/\/ \(see https:\/\/github\.com\/modl-gg\/modl\/wiki\/HTTPS-and-Reverse-Proxy\)\./,
   databaseLockWait: /Another modl server is using this database; waiting up to \d+ seconds for it to stop\./,
@@ -96,10 +118,20 @@ export const ConsolePatterns = {
     /A restore of .+ stopped before it finished replacing the uploaded files, so the database and the uploaded files may not match\. Stop modl and run the same restore again, or delete .+ to keep both as they are\./,
   databaseNotIncremental:
     /The database file does not return freed space to the disk\. Restore it from a nightly backup with `restore --input` to convert it\./,
+  settingsUnreadable:
+    /The stored \S+ settings cannot be read by this version of modl, so they show their defaults and cannot be changed\. Start the modl version that saved them, or restore a backup\./,
   sqliteNativeAccessWarning:
     /WARNING: (?:A restricted method in java\.lang\.System has been called|java\.lang\.System::load has been called by org\.sqlite\.SQLiteJDBCLoader in an unnamed module.*|Use --enable-native-access=ALL-UNNAMED to avoid a warning for callers in this module|Restricted methods will be blocked in a future release unless native access is enabled)/,
   importUnreadablePlayer: new RegExp(`${IMPORT_SOURCE} import could not read player \\S+: `),
   replayLink: /\/replay\?id=([A-Za-z0-9_-]+)/,
+  anticheatTicketFailed: /\[anticheat\] (?:Failed to create|Error creating) report ticket: /,
+  replayNotDelivered: /\[replay\] (?:No replay of .+ was captured: |Replay upload failed for .+: |The replay of .+ was not (?:uploaded: |captured: the replay uploader is not connected))/,
+  staffCustodySetAside:
+    /\[staff-mode\] The custody record of [0-9a-f-]{36} (?:is not marked in their saved player data, which keeps its own inventory|cannot be read and is not marked in their saved player data(?: \(.+\))?); nothing was restored and the record is kept as \S+\.kept/,
+  staffModeRefused:
+    /\[staff-mode\] Staff mode did not start for [0-9a-f-]{36} because (?:their inventory kept changing while it was saved|their player data is still marked as in custody)/,
+  staffModeSaveUnfinished: /\[staff-mode\] Saving (?:staff custody in )?.+ did not finish before shutdown/,
+  staffModeReturnsSkipped: /\[staff-mode\] Skipped \d+ unreadable lines in \S+/,
 } as const;
 
 export const HostedImportEndpoints = {
@@ -159,13 +191,13 @@ export const ImportMessages = {
   sourceMissing: new RegExp(`No ${IMPORT_SOURCE} data was found on this server\\. Run this on the server that has it`),
   sourceLocked: new RegExp(`${IMPORT_SOURCE} is running and keeps its database file open\\. Remove its jar`),
   previewReady: /To start, run within 60 seconds: \/modl import [a-z]+ confirm/,
-  previewCounts: new RegExp(`${IMPORT_SOURCE} has (\\d+) bans, (\\d+) mutes, (\\d+) warnings, (\\d+) kicks, and (\\d+) notes for (\\d+) players\\.`),
+  previewCounts: new RegExp(`${IMPORT_SOURCE} records: bans (\\d+), mutes (\\d+), warnings (\\d+), kicks (\\d+), notes (\\d+), players (\\d+)\\.`),
   detected: /Found here: [a-z, ]+\. Supported: [a-z, ]+\./,
   busyHere: /An import check or import is already running here\./,
   choicesRequired: /Both choices are required: \/modl import [a-z]+ confirm/,
   started: new RegExp(`${IMPORT_SOURCE} import started \\((?:widen|skip), (?:keep|standard)\\)\\.`),
   processingStarted: /modl received the export and is importing it\./,
-  completed: new RegExp(`${IMPORT_SOURCE} import completed(?: with problems)?: \\d+ players imported`),
+  completed: new RegExp(`${IMPORT_SOURCE} import completed(?: with problems)?\\. Players imported: \\d+`),
   statusDetails: new RegExp(`${IMPORT_SOURCE} import started from .+ \\(.+\\) with (?:widen|skip) and (?:keep|standard)\\.`),
   sourceReconnectFailed: new RegExp(`The connection to ${IMPORT_SOURCE} kept from the preview was lost and could not be opened again: `),
 } as const;
@@ -173,8 +205,9 @@ export const ImportMessages = {
 export const HostedImportMessages = {
   started: /Importing data from modl\.gg\. Bans and mutes take effect as they are imported\./,
   resumed: /Resuming the import from modl\.gg after a restart\./,
-  paused: /The import from modl\.gg paused: .+\. Open \S+ to resume it\./,
-  finished: /The import from modl\.gg finished: (\d+) players, (\d+) punishments, (\d+) tickets, and (\d+) files\. See the report at \S+\./,
+  waiting: /The import from modl\.gg is waiting: .+\. modl keeps trying for up to (?:1 minute|\d+ minutes)\./,
+  paused: /The import from modl\.gg paused: .+\. Open \S+ to (?:resume it|abandon it|finish it with the imported data)\./,
+  finished: /The import from modl\.gg finished: (\d+) players?, (\d+) punishments?, (\d+) tickets?, and (\d+) files?\. See the report at \S+\./,
 } as const;
 
 export const NetworkLimits = { proxyCommandWindowMs: 1000 } as const;
@@ -183,6 +216,8 @@ export const ProxyCommandMessages = {
   disabled: /\/proxycmd is disabled for this server's key\. The owner can allow it in Panel > Settings > General > Minecraft servers; until then, run the command in the proxy console\./,
   disabledNotice: /\[network\] \/proxycmd is disabled for this server's key; enable it in Panel > Settings > General > Minecraft servers\./,
   sent: /Sent to the proxy: (.+)/,
+  refused: /The proxy refused (.+)\. \/proxycmd runs only modl commands, except those that need the proxy's own console\./,
+  forwarded: /Sent (.+) to the proxy; its answer appears in this server's console\./,
 } as const;
 
 export const ServerKeyErrors = {
@@ -224,7 +259,7 @@ export const DatabaseMoveMessages = {
   panelChoiceRetired:
     /The database is set by MODL_DATABASE_URL or connection\.yml, so modl no longer uses the one chosen in the panel\. Its choice was kept as .+\./,
   importRefused: /modl is moving to another database\. Try again when the move finishes\./,
-  copyMissing: /.+ does not hold the copy modl made \(.*\), so modl keeps using .+\. Move again in Panel > Settings > System > Database\./,
+  copyMissing: /.+ does not hold the copy modl made \((?!it does not hold).+\), so modl keeps using .+\. Move again in Panel > Settings > System > Database\./,
   reopened: /modl reopened this database, which was moved to .+ at \S+\. Remove MODL_DATABASE_REOPEN again\./,
 } as const;
 
@@ -242,8 +277,8 @@ export const DatabaseMoveEnums = {
 
 export const CompatibilityMessages = {
   mismatch: /This plugin is modl \S+, but the modl server at \S+ runs .+\./,
-  pluginOlder: /Update the modl plugin to \S+\.x on this server and restart it\./,
-  serverOlder: /Update the modl server to \S+\.x\. modl reconnects on its own afterwards\./,
+  pluginOlder: /Update the modl plugin to (?:\d+\.\d+\.x|\d+\.\d+\.\d+-[0-9A-Za-z.]+) on this server and restart it\./,
+  serverOlder: /Update the modl server to (?:\d+\.\d+\.x|\d+\.\d+\.\d+-[0-9A-Za-z.]+)\. modl reconnects on its own afterwards\./,
   unknown: /Run the same MAJOR\.MINOR version of modl on both sides\./,
   acceptedAgain: /The modl server accepts this plugin again\./,
   playerRefusal: /being updated/i,
@@ -279,6 +314,8 @@ export const StartupFailurePatterns = {
   remedy: /(?:Edit \S+|Fix the problem|Fix the modl server address|Check the errors above|Install PacketEvents \S+ or newer) and restart the (?:server|proxy)\b/,
   coreFailure: /\[modl\]:? modl failed to (?:start|load)(?: in behind-proxy mode)?\s*$/m,
   consequence: /Players cannot join until this is fixed\./,
+  commandRefusal: /The moderation system on this server is not running\. Please try again later\./,
+  statusWithoutBackend: /modl is not connected to its server, so only the plugin part is shown\./,
 } as const;
 
 export const CONFIG_REJECTED = /\[modl\]:? connection\.yml: /;
@@ -307,6 +344,11 @@ export function replayCaptured(player: string): RegExp {
   return new RegExp(`Replay (?:successfully )?captured for ${escapeRegExp(player)}`, "i");
 }
 
+export const PunishmentActionButtons = {
+  modifyCommand: /"(\/[^"\s]+ modify [A-Za-z0-9]+)"/,
+  modifyMenuTitle: /Modify Punishment/,
+} as const;
+
 export const PACKETEVENTS_REQUIRED_REFUSAL = /PacketEvents \d+\.\d+\.\d+ or newer/;
 
 export const HotbarItems = {
@@ -324,6 +366,10 @@ export const StaffMessages = {
   staffListVanishTag: /\[V\]/,
 } as const;
 
+export function presenceAnnouncement(player: string): RegExp {
+  return new RegExp(`^${escapeRegExp(player)} (?:joined the game|left the game|has made the advancement|has completed the challenge|has reached the goal|has just earned the achievement)`);
+}
+
 export function frozeBroadcast(target: string): RegExp {
   return new RegExp(`: froze ${escapeRegExp(target)}\\]`);
 }
@@ -333,7 +379,7 @@ export const PARDON_SUCCESS = /(?:Successfully )?pardoned (?:punishment #|\S+'s 
 export const REPORT_TICKET_ID = /Ticket ID:\s*([A-Za-z0-9_-]+)/;
 
 export function reportAlert(reporter: string, reported: string): RegExp {
-  return new RegExp(`${escapeRegExp(reporter)}: reported ${escapeRegExp(reported)}\\b.*\\((?:Chat|Gameplay)\\)`);
+  return new RegExp(`${escapeRegExp(reporter)}(?: on [^:\\]]+)?: reported ${escapeRegExp(reported)}\\b.*\\((?:Chat|Gameplay)\\)`);
 }
 
 export const ReplayRecordingMessages = {
@@ -347,7 +393,7 @@ export const ReplayRecordingMessages = {
 } as const;
 
 export const REPLAY_CAPTURE_FAILED =
-  /Failed to capture replay|No active recording|No server is connected to capture a replay|Replay recording is not available/i;
+  /Failed to capture replay|No active recording| left the server|is not connected to modl\.|Replay recording is not available/i;
 
 export const LOGIN_CODE_LINE = /Login code for (\S+): (\d{6})\b/;
 
@@ -365,15 +411,27 @@ export function findLoginCode(lines: readonly string[], email: string): string |
 }
 
 export const PlayerNotices = {
+  connectionFailed: /Connection to panel failed\. Please try again in a moment\./,
   muted: /You (?:are|have been) (?:temporarily |permanently )?muted/i,
+  warned: /You have received a warning from /,
 } as const;
+
+export function publicPunishmentNotice(player: string, outcome: "banned" | "muted" | "kicked"): RegExp {
+  return new RegExp(`${escapeRegExp(player)} has been ${outcome}\\.`);
+}
+
+export function warnSuccess(player: string): RegExp {
+  return new RegExp(`Warned ${escapeRegExp(player)} for: `);
+}
 
 export const PlayerCommands = {
   link: (code: string) => `/modl link ${code}`,
   panelLogin: "/modl panel",
   standing: "/standing",
   report: (target: string) => `/report ${target}`,
+  reportWithoutTarget: "/report",
   punish: (target: string) => `/punish ${target}`,
+  mute: (target: string, reason: string) => `/mute ${target} ${reason}`,
   staffMode: "/staffmode",
   staffMenu: "/staffmenu",
   target: (player: string) => `/target ${player}`,
@@ -385,11 +443,24 @@ export const PaperProblems = {
   reloadCommandTreeRace: /Paper Async Command Builder Thread Pool[\s\S]*ConcurrentModificationException[\s\S]*net\.minecraft\.commands\.Commands\.sendAsync/,
 } as const;
 
+export const CommandErrorMessages = {
+  missingArgument: (root: string) => new RegExp(`Missing argument \\S+\\. Usage: /${escapeRegExp(root)}\\b`),
+  unknownSubcommand: (input: string) => new RegExp(`No command matches /${escapeRegExp(input)}\\. Did you mean:`),
+  tooManyArguments: (input: string) => new RegExp(`Too many arguments\\. Unexpected input: ${escapeRegExp(input)}`),
+  punishmentNotFound: (id: string) => new RegExp(`Punishment #${escapeRegExp(id)} not found\\.`),
+  serverParser: /Unknown or incomplete command|Incorrect argument for command|Expected whitespace to end one argument|<--\[HERE\]/,
+} as const;
+
 export const ConsoleCommands = {
   ban: (player: string, reason: string) => `ban ${player} ${reason}`,
+  banWithoutTarget: "ban",
+  unknownModlSubcommand: "modl hlep",
+  modlHelpWithExtraInput: (extra: string) => `modl help 1 ${extra}`,
+  inspectPunishment: (id: string) => `inspect #${id}`,
   statWipeBan: (player: string, duration: string, reason: string) => `ban ${player} ${duration} -stat-wipe ${reason}`,
   mute: (player: string, reason: string) => `mute ${player} ${reason}`,
   unmute: (player: string) => `unmute ${player}`,
+  warn: (player: string, reason: string) => `warn ${player} ${reason}`,
   alts: (player: string, page: number) => (page <= 1 ? `alts ${player} -p` : `alts ${player} -p ${page}`),
   replayCapture: (player: string) => `replay capture ${player}`,
   replayRecord: (player: string) => `replay record ${player}`,
@@ -406,8 +477,10 @@ export const ConsoleCommands = {
   importCancel: "modl import cancel",
   proxyImport: "proxycmd modl import litebans",
   proxyModlVersion: "proxycmd modl",
+  proxyModlStatus: "proxycmd modl status",
   reload: "bukkit:reload confirm",
   modlVersion: "modl",
+  modlStatus: "modl status",
   velocityPlayerList: "glist all",
 } as const;
 
@@ -428,6 +501,7 @@ export const Endpoints = {
   serverKey: (id: string) => `/v1/panel/settings/server-keys/${encodeURIComponent(id)}`,
   minecraftStartup: "/v2/minecraft/startup",
   minecraftSyncV3: "/v3/minecraft/players/sync",
+  minecraftPlayerLogin: "/v1/minecraft/players/login",
   generalSettings: "/v1/panel/settings/general",
   playerAddressSettings: "/v1/panel/settings/player-addresses",
   webhookSettings: "/v1/panel/settings/webhooks",
@@ -443,6 +517,26 @@ export const Endpoints = {
   sendEmailCode: "/v1/panel/auth/send-email-code",
   verifyEmailCode: "/v1/panel/auth/verify-email-code",
   profile: "/v1/panel/auth/me",
+  ownProfile: "/v1/panel/auth/profile",
+  ownPassword: "/v1/panel/auth/password",
+  passwordLogin: "/v1/panel/auth/password/login",
+  passwordReset: "/v1/panel/auth/password/reset",
+  secondFactor: "/v1/panel/auth/sign-in/second-factor",
+  security: "/v1/panel/auth/security",
+  totp: "/v1/panel/auth/totp",
+  totpConfirm: "/v1/panel/auth/totp/confirm",
+  totpDisable: "/v1/panel/auth/totp/disable",
+  passkeys: "/v1/panel/auth/webauthn/credentials",
+  passkey: (id: string) => `/v1/panel/auth/webauthn/credentials/${encodeURIComponent(id)}`,
+  logout: "/v1/panel/auth/logout",
+  signInSettings: "/v1/panel/settings/sign-in",
+  publicSettings: "/v1/public/settings",
+  staffSecurity: "/v1/panel/staff-security",
+  staffPasswordReset: (staffId: string) => `/v1/panel/staff-security/${encodeURIComponent(staffId)}/password-reset`,
+  staffSecondFactorReset: (staffId: string) => `/v1/panel/staff-security/${encodeURIComponent(staffId)}/second-factor`,
+  staffMember: (staffId: string) => `/v1/panel/staff/${encodeURIComponent(staffId)}`,
+  invitationInspect: "/v1/public/staff/invitations/inspect",
+  invitationAccept: "/v1/public/staff/invitations/accept",
   consumeLoginLink: "/v1/panel/auth/link",
   minecraftLink: "/v1/panel/account/minecraft-link",
   revealApiKey: "/v1/panel/settings/api-keys/panel/reveal",
@@ -540,8 +634,6 @@ export const RECORD_EVERY_PLAYER: ReplaySettings = {
   anticheatName: "Anti-cheat",
 };
 
-export const SETUP_REPLAY_CHOICE: Partial<ReplaySettings> = { enabled: false, anticheatIntegration: false };
-
 export const ReplayErrors = {
   shareNotFound: "REPLAY_SHARE_NOT_FOUND",
   notChosen: "SETUP_REPLAYS_NOT_CHOSEN",
@@ -550,27 +642,6 @@ export const ReplayErrors = {
 export const ReplayShareExpiries = { sevenDays: "REPLAY_SHARE_EXPIRY_SEVEN_DAYS" } as const;
 
 export const REPLAY_FILE_MAGIC = "MODL";
-
-export const SETUP_STEPS = [
-  "account",
-  "import",
-  "identity",
-  "address",
-  "email",
-  "servers",
-  "minecraft-account",
-  "staff",
-  "player-addresses",
-  "ai",
-  "replays",
-  "content",
-] as const;
-
-export type SetupStep = (typeof SETUP_STEPS)[number];
-
-export function setupStepEnum(step: SetupStep): string {
-  return `SETUP_STEP_${step.toUpperCase().replace(/-/g, "_")}`;
-}
 
 export const SetupStepStatuses = {
   pending: "SETUP_STEP_STATUS_PENDING",

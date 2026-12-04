@@ -27,7 +27,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Optional;
 import java.util.function.Predicate;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
@@ -72,7 +71,7 @@ public class AuditService {
                 throw new ValidationException("This punishment cannot be rolled back");
             }
             Punishment punishment = target.punishment();
-            String issuer = issuerNameResolver.resolve(punishment.getIssuerId(), punishment.getIssuerName(), server);
+            String issuer = issuerNameResolver.label(punishment, server);
             recordRollback(rollback, target, "Rolled back " + typeNameOf(server, target) + " for " + playerNameOf(target),
                 issuer, false);
             return true;
@@ -177,9 +176,7 @@ public class AuditService {
     }
 
     private int applyPage(List<String> ids, Predicate<PunishmentRecord> action) {
-        List<PunishmentRecord> targets = ids.stream()
-            .map(punishmentRepository::findById)
-            .flatMap(Optional::stream)
+        List<PunishmentRecord> targets = punishmentRepository.findByIds(ids).stream()
             .sorted(PARENTS_BEFORE_LINKED_BANS)
             .toList();
         int affected = 0;

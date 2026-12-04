@@ -79,18 +79,6 @@ const REASON_KEYS: Readonly<Record<string, string>> = {
   ARCHIVE_MISSING: 'pages.setup.import.reasons.archiveMissing',
 };
 
-const ERROR_KEYS: Readonly<Record<string, string>> = {
-  IMPORT_NOT_AVAILABLE: 'pages.setup.import.errors.notAvailable',
-  IMPORT_IN_PROGRESS: 'pages.setup.import.errors.inProgress',
-  IMPORT_TOO_LARGE: 'pages.setup.import.reasons.archiveTooLarge',
-  IMPORT_DISK_SPACE: 'pages.setup.import.reasons.diskSpace',
-  IMPORT_LINK_NOT_ALLOWED: 'pages.setup.import.errors.linkNotAllowed',
-  IMPORT_STAFF_SELECTION: 'pages.setup.import.errors.staffSelection',
-  IMPORT_STORAGE_NOT_OWNED: 'pages.setup.import.errors.storageNotOwned',
-  IMPORT_WRONG_STATE: 'pages.setup.import.errors.wrongState',
-  IMPORT_UPLOAD_OFFSET: 'pages.setup.import.errors.uploadOffset',
-};
-
 export type IssueDetails = 'none' | 'list' | 'settings';
 
 export interface IssueLabel {
@@ -148,7 +136,6 @@ export const ISSUE_LABELS: Readonly<Record<ImportIssueCode, IssueLabel>> = {
   [HostedImportIssueCode.COLLECTION_UNKNOWN]: { messageKey: 'pages.setup.import.issues.collectionUnknown', details: 'none' },
 };
 
-export const UNKNOWN_ERROR_KEY = 'pages.setup.import.errors.unknown';
 export const UNKNOWN_REASON_KEY = 'pages.setup.import.reasons.unknown';
 export const UNKNOWN_SUBJECT_KEY = 'pages.setup.import.subjects.other';
 
@@ -162,8 +149,4 @@ export function blockerKey(code: string): string {
 
 export function reasonKey(code: string): string {
   return REASON_KEYS[code] ?? (code.startsWith('ARCHIVE_') ? 'pages.setup.import.reasons.archiveInvalid' : UNKNOWN_REASON_KEY);
-}
-
-export function errorKey(code: string | null): string {
-  return code === null ? UNKNOWN_ERROR_KEY : ERROR_KEYS[code] ?? UNKNOWN_ERROR_KEY;
 }

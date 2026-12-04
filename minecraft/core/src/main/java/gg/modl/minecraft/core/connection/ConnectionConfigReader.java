@@ -47,12 +47,12 @@ final class ConnectionConfigReader {
                 .database(DatabaseSettings.builder()
                         .url(string(ConnectionYaml.DATABASE_URL, ""))
                         .username(string(ConnectionYaml.DATABASE_USERNAME, ""))
-                        .password(string(ConnectionYaml.DATABASE_PASSWORD, ""))
+                        .password(secret(ConnectionYaml.DATABASE_PASSWORD))
                         .sqliteNativeDir(string(ConnectionYaml.DATABASE_SQLITE_NATIVE_DIR, ""))
                         .build())
                 .ai(AiSettings.builder()
                         .provider(string(ConnectionYaml.AI_PROVIDER, ""))
-                        .apiKey(string(ConnectionYaml.AI_API_KEY, ""))
+                        .apiKey(secret(ConnectionYaml.AI_API_KEY))
                         .model(string(ConnectionYaml.AI_MODEL, ""))
                         .baseUrl(string(ConnectionYaml.AI_BASE_URL, ""))
                         .build())
@@ -60,13 +60,13 @@ final class ConnectionConfigReader {
                         .host(string(ConnectionYaml.SMTP_HOST, ""))
                         .port(number(ConnectionYaml.SMTP_PORT, SmtpSettings.DEFAULT_PORT))
                         .username(string(ConnectionYaml.SMTP_USERNAME, ""))
-                        .password(string(ConnectionYaml.SMTP_PASSWORD, ""))
+                        .password(secret(ConnectionYaml.SMTP_PASSWORD))
                         .from(string(ConnectionYaml.SMTP_FROM, ""))
                         .starttls(flag(ConnectionYaml.SMTP_STARTTLS, true))
                         .build())
                 .tunnel(TunnelSettings.builder()
                         .provider(string(ConnectionYaml.TUNNEL_PROVIDER, ""))
-                        .token(string(ConnectionYaml.TUNNEL_TOKEN, ""))
+                        .token(secret(ConnectionYaml.TUNNEL_TOKEN))
                         .build())
                 .build();
     }
@@ -80,6 +80,10 @@ final class ConnectionConfigReader {
 
     private String string(String path, String fallback) {
         return YamlValues.coerceString(YamlValues.nested(root, path), fallback).trim();
+    }
+
+    private String secret(String path) {
+        return YamlValues.coerceString(YamlValues.nested(root, path), "");
     }
 
     private int number(String path, int fallback) {

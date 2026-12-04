@@ -3,11 +3,12 @@ package gg.modl.minecraft.core.impl.menus.inspect;
 import dev.simplix.cirrus.menu.DisplayedMenu;
 import dev.simplix.cirrus.model.Click;
 import dev.simplix.cirrus.player.CirrusPlayerWrapper;
-import gg.modl.minecraft.api.Account;
 import gg.modl.minecraft.api.Punishment;
 import gg.modl.minecraft.api.http.ModlHttpClient;
+import gg.modl.minecraft.api.http.response.PlayerProfileResponse;
 import gg.modl.minecraft.core.Platform;
 import gg.modl.minecraft.core.impl.menus.base.BaseInspectMenu;
+import gg.modl.minecraft.core.impl.menus.util.InspectContext;
 import gg.modl.minecraft.core.impl.menus.util.MenuAsync;
 import gg.modl.minecraft.core.impl.menus.util.MenuSlots;
 import gg.modl.minecraft.core.impl.menus.util.PunishmentModificationActions;
@@ -25,14 +26,14 @@ public class ModifyPunishmentMenu extends BaseInspectMenu {
     private final PunishmentModificationActions modActions;
 
     public ModifyPunishmentMenu(Platform platform, ModlHttpClient httpClient, UUID viewerUuid, String viewerName,
-                                 Account targetAccount, Punishment punishment, @Nullable Consumer<CirrusPlayerWrapper> rootBackAction,
+                                 InspectContext target, Punishment punishment, @Nullable Consumer<CirrusPlayerWrapper> rootBackAction,
                                  @Nullable Consumer<CirrusPlayerWrapper> menuBackAction) {
-        super(platform, httpClient, viewerUuid, viewerName, targetAccount, menuBackAction, rootBackAction);
+        super(platform, httpClient, viewerUuid, viewerName, target, menuBackAction, rootBackAction);
         this.punishment = punishment;
         this.menuBackAction = menuBackAction;
         this.rootBackAction = rootBackAction;
         this.modActions = new PunishmentModificationActions(platform, httpClient, viewerUuid, viewerName,
-                targetAccount.getMinecraftUuid(), punishment, this::sendMessage, this::refreshMenu, this::display);
+                target.account().getMinecraftUuid(), punishment, this::sendMessage, this::refreshMenu, this::display);
 
         title(localeManager().getMessage("menus.titles.modify_punishment"));
         buildMenu();
@@ -59,7 +60,7 @@ public class ModifyPunishmentMenu extends BaseInspectMenu {
     }
 
     private void reopen(CirrusPlayerWrapper player) {
-        new ModifyPunishmentMenu(platform, httpClient, viewerUuid, viewerName, targetAccount, punishment,
+        new ModifyPunishmentMenu(platform, httpClient, viewerUuid, viewerName, target, punishment,
                 rootBackAction, menuBackAction).display(player);
     }
 
@@ -68,10 +69,13 @@ public class ModifyPunishmentMenu extends BaseInspectMenu {
             if (response.getStatus() != 200) {
                 throw new IllegalStateException("The profile refresh answered " + response.getStatus());
             }
-            HistoryMenu menu = new HistoryMenu(platform, httpClient, viewerUuid, viewerName,
-                    response.getProfile(), menuBackAction);
+            HistoryMenu menu = refreshedHistory(response);
             MenuAsync.displayWhenLoaded(platform, menu.getDataFuture(), click.player(), menu::display);
         });
+    }
+
+    HistoryMenu refreshedHistory(PlayerProfileResponse response) {
+        return new HistoryMenu(platform, httpClient, viewerUuid, viewerName, InspectContext.of(response), rootBackAction);
     }
 
 }

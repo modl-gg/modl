@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, type RefObject } from 'react';
+import { prefersReducedMotion } from '@/lib/reduced-motion';
 
 const FLIP_DURATION_MS = 180;
 const FLIP_TIMING: KeyframeAnimationOptions = { duration: FLIP_DURATION_MS, easing: 'cubic-bezier(0.2, 0, 0, 1)' };
-const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
 const KEY_SEPARATOR = '\u0000';
 
 export interface FlipList<T extends HTMLElement> {
@@ -56,7 +56,7 @@ export function useFlipList<T extends HTMLElement>(order: readonly string[]): Fl
     const current = measure(container, signature);
     const previous = measurementRef.current;
     const reordered = previous !== null && previous.container === container && previous.signature !== signature;
-    if (reordered && !window.matchMedia(REDUCED_MOTION_QUERY).matches && animateMoves(previous, current)) {
+    if (reordered && !prefersReducedMotion() && animateMoves(previous, current)) {
       settlingUntilRef.current = performance.now() + FLIP_DURATION_MS;
     }
     measurementRef.current = current;

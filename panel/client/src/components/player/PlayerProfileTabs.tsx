@@ -13,19 +13,7 @@ import { PlayerTicketsTab } from './PlayerTicketsTab';
 import { PreviousNamesTab } from './PreviousNamesTab';
 import { AddressesTab } from './AddressesTab';
 import { PlayerPunishTab } from './PlayerPunishTab';
-
-const PROFILE_TABS = [
-  { value: 'history', labelKey: 'player.tabs.history' },
-  { value: 'linked', labelKey: 'player.tabs.connected' },
-  { value: 'notes', labelKey: 'player.tabs.notes' },
-  { value: 'tickets', labelKey: 'player.tabs.tickets' },
-  { value: 'replays', labelKey: 'player.tabs.replays' },
-  { value: 'names', labelKey: 'player.tabs.names' },
-  { value: 'addresses', labelKey: 'player.tabs.addresses' },
-  { value: 'punishment', labelKey: 'player.tabs.punish' },
-] as const;
-
-type ProfileTab = (typeof PROFILE_TABS)[number]['value'];
+import { DEFAULT_PROFILE_TAB, profileTabOf, visibleProfileTabs, type ProfileTab, type ProfileTabDefinition } from './profile-tabs';
 
 export type ProfileTabSelector = 'list' | 'select';
 
@@ -37,11 +25,12 @@ interface PlayerProfileTabsProps {
   readonly onOpenPlayer: (uuid: string, username: string) => void;
 }
 
-function profileTabOf(value: string): ProfileTab {
-  return PROFILE_TABS.find((tab) => tab.value === value)?.value ?? 'history';
-}
-
-function TabSelector({ selector, value, onChange }: { readonly selector: ProfileTabSelector; readonly value: ProfileTab; readonly onChange: (value: string) => void }) {
+function TabSelector({ selector, tabs, value, onChange }: {
+  readonly selector: ProfileTabSelector;
+  readonly tabs: readonly ProfileTabDefinition[];
+  readonly value: ProfileTab;
+  readonly onChange: (value: string) => void;
+}) {
   const { t } = useTranslation();
   if (selector === 'select') {
     return (
@@ -50,7 +39,7 @@ function TabSelector({ selector, value, onChange }: { readonly selector: Profile
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
-          {PROFILE_TABS.map((tab) => (
+          {tabs.map((tab) => (
             <SelectItem key={tab.value} value={tab.value}>{t(tab.labelKey)}</SelectItem>
           ))}
         </SelectContent>
@@ -58,8 +47,8 @@ function TabSelector({ selector, value, onChange }: { readonly selector: Profile
     );
   }
   return (
-    <TabsList className="grid w-full grid-cols-8">
-      {PROFILE_TABS.map((tab) => (
+    <TabsList className="grid w-full auto-cols-fr grid-flow-col">
+      {tabs.map((tab) => (
         <TabsTrigger key={tab.value} value={tab.value} className="px-2 text-xs">
           {t(tab.labelKey)}
         </TabsTrigger>
@@ -77,18 +66,20 @@ function ProfileTabContent({ value, keepMounted = false, children }: { readonly 
 }
 
 export function PlayerProfileTabs({ state, profile, tabSelector, focus = null, onOpenPlayer }: PlayerProfileTabsProps) {
-  const [activeTab, setActiveTab] = useState<ProfileTab>('history');
+  const [selectedTab, setSelectedTab] = useState<ProfileTab>(DEFAULT_PROFILE_TAB);
   const [shownFocus, setShownFocus] = useState<PunishmentFocus | null>(null);
   if (focus !== shownFocus) {
     setShownFocus(focus);
-    if (focus !== null) setActiveTab('history');
+    if (focus !== null) setSelectedTab(DEFAULT_PROFILE_TAB);
   }
-  const selectTab = (value: string) => setActiveTab(profileTabOf(value));
-  const { playerId } = state;
+  const { playerId, access } = state;
+  const tabs = visibleProfileTabs(access);
+  const activeTab = profileTabOf(selectedTab, tabs);
+  const selectTab = (value: string) => setSelectedTab(profileTabOf(value, tabs));
 
   return (
     <Tabs value={activeTab} className="w-full" onValueChange={selectTab}>
-      <TabSelector selector={tabSelector} value={activeTab} onChange={selectTab} />
+      <TabSelector selector={tabSelector} tabs={tabs} value={activeTab} onChange={selectTab} />
       <ProfileTabContent value="history" keepMounted>
         <PunishmentHistoryTab
           playerId={playerId}
@@ -111,9 +102,11 @@ export function PlayerProfileTabs({ state, profile, tabSelector, focus = null, o
       <ProfileTabContent value="notes" keepMounted>
         <PlayerNotesTab playerId={playerId} notes={profile.notes} />
       </ProfileTabContent>
-      <ProfileTabContent value="tickets">
-        <PlayerTicketsTab playerId={playerId} tickets={state.tickets} isLoading={state.isLoadingTickets} />
-      </ProfileTabContent>
+      {access.tickets && (
+        <ProfileTabContent value="tickets">
+          <PlayerTicketsTab playerId={playerId} tickets={state.tickets} isLoading={state.isLoadingTickets} />
+        </ProfileTabContent>
+      )}
       <ProfileTabContent value="replays">
         <PlayerReplaysList playerId={playerId} />
       </ProfileTabContent>
@@ -123,16 +116,18 @@ export function PlayerProfileTabs({ state, profile, tabSelector, focus = null, o
       <ProfileTabContent value="addresses">
         <AddressesTab addresses={profile.addresses} />
       </ProfileTabContent>
-      <ProfileTabContent value="punishment" keepMounted>
-        <PlayerPunishTab
-          playerId={playerId}
-          profile={profile}
-          tickets={state.tickets}
-          punishmentTypes={state.punishmentTypes}
-          permittedTypesByCategory={state.permittedTypesByCategory}
-          isLoadingPunishmentTypes={state.isLoadingPunishmentTypes}
-        />
-      </ProfileTabContent>
+      {access.punish && (
+        <ProfileTabContent value="punishment" keepMounted>
+          <PlayerPunishTab
+            playerId={playerId}
+            profile={profile}
+            tickets={state.tickets}
+            punishmentTypes={state.punishmentTypes}
+            permittedTypesByCategory={state.permittedTypesByCategory}
+            isLoadingPunishmentTypes={state.isLoadingPunishmentTypes}
+          />
+        </ProfileTabContent>
+      )}
     </Tabs>
   );
 }

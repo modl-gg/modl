@@ -6,6 +6,7 @@ export interface LayoutField {
   id: string;
   order: number;
   sectionId?: string | undefined;
+  optionSectionMapping?: Readonly<Record<string, string>> | undefined;
 }
 
 export interface LayoutSection {
@@ -89,13 +90,22 @@ function endOfSection(form: FormLayout<LayoutField, LayoutSection>, sectionId: s
   return sectionFields(form, sectionId).reduce((last, field) => Math.max(last, field.order + 1), 0);
 }
 
+function withoutSectionTarget<Field extends LayoutField>(field: Field, sectionId: string): Field {
+  const mapping = field.optionSectionMapping;
+  if (mapping === undefined || !Object.values(mapping).includes(sectionId)) return field;
+  const kept = Object.entries(mapping).filter(([, target]) => target !== sectionId);
+  return { ...field, optionSectionMapping: kept.length > 0 ? Object.fromEntries(kept) : undefined };
+}
+
 export function removeSection<Field extends LayoutField, Section extends LayoutSection, Form extends FormLayout<Field, Section>>(
   form: Form & FormLayout<Field, Section>,
   sectionId: string,
 ): Form {
   return {
     ...form,
-    fields: form.fields.filter((field) => field.sectionId !== sectionId),
+    fields: form.fields
+      .filter((field) => field.sectionId !== sectionId)
+      .map((field) => withoutSectionTarget(field, sectionId)),
     sections: renumbered(sortedSections(form).filter((section) => section.id !== sectionId)),
   };
 }

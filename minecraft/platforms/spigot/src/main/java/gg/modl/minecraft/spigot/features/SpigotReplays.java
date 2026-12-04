@@ -20,6 +20,7 @@ import gg.modl.minecraft.features.reporter.ModlBackendReplayUploader;
 import gg.modl.minecraft.replay.recording.RadiusChunks;
 import gg.modl.minecraft.replay.recording.RecorderSettings;
 import gg.modl.minecraft.replay.recording.RecordingCause;
+import gg.modl.minecraft.replay.recording.RecordingPlacement;
 import gg.modl.minecraft.replay.recording.RecordingSeed;
 import gg.modl.minecraft.replay.recording.RecordingStatus;
 import gg.modl.minecraft.replay.recording.ReplayRecorder;
@@ -58,6 +59,12 @@ final class SpigotReplays implements ReplayService, Listener {
         @Override
         protected Optional<Method> computeValue(Class<?> type) {
             return PublicMethods.withoutParameters(type, "isHardcore").stream().findFirst();
+        }
+    };
+    private static final ClassValue<Optional<Method>> LEVEL_KEY = new ClassValue<Optional<Method>>() {
+        @Override
+        protected Optional<Method> computeValue(Class<?> type) {
+            return PublicMethods.withoutParameters(type, "getKey").stream().findFirst();
         }
     };
 
@@ -186,13 +193,13 @@ final class SpigotReplays implements ReplayService, Listener {
 
     @EventHandler(priority = EventPriority.LOWEST)
     public void onJoin(PlayerJoinEvent event) {
-        UUID uuid = event.getPlayer().getUniqueId();
-        recorder.start(uuid, event.getPlayer().getName());
-        if (!recorder.isRecording(uuid)) return;
+        Player player = event.getPlayer();
+        UUID uuid = player.getUniqueId();
+        RecordingSeed seed = recorder.start(uuid, player.getName(), RecordingCause.AUTO_RECORD, placement(player));
+        if (seed == null) return;
         scheduler.runForPlayerLater(uuid, () -> {
-            Player player = Bukkit.getPlayer(uuid);
-            RecordingSeed seed = player == null ? null : recorder.seedIfUnplaced(uuid);
-            if (player != null && seed != null) seedTarget(seed, player);
+            Player joined = Bukkit.getPlayer(uuid);
+            if (joined != null) seedState(seed, joined);
         }, JOIN_SEED_DELAY_TICKS);
     }
 
@@ -248,22 +255,26 @@ final class SpigotReplays implements ReplayService, Listener {
     private ReplayRecordingOutcome startMidSession(UUID uuid, RecordingCause cause) {
         Player player = Bukkit.getPlayer(uuid);
         if (player == null || !player.isOnline()) return ReplayRecordingOutcome.NOT_LOCAL;
-        RecordingSeed seed = recorder.startSeeded(uuid, player.getName(), cause);
+        RecordingSeed seed = recorder.start(uuid, player.getName(), cause, placement(player));
         if (seed == null) {
             return recorder.isRecording(uuid) ? ReplayRecordingOutcome.ALREADY_RECORDING : ReplayRecordingOutcome.NOT_AVAILABLE;
         }
-        seedTarget(seed, player);
+        seedState(seed, player);
         seedProfile(seed, player);
         nearby.seed(seed, player, settings.getRadiusBlocks());
         if (cause == RecordingCause.STAFF) refreshChunks(player);
         return ReplayRecordingOutcome.OK;
     }
 
-    @SuppressWarnings("deprecation")
-    private void seedTarget(RecordingSeed seed, Player player) {
+    private static RecordingPlacement placement(Player player) {
         World world = player.getWorld();
-        User user = PacketEvents.getAPI().getPlayerManager().getUser(player);
-        seed.world(worldKey(world), world.getName(), user, player.getEntityId());
+        return new RecordingPlacement(worldKey(world), levelName(world), PacketEvents.getAPI().getPlayerManager().getUser(player),
+                player.getEntityId());
+    }
+
+    @SuppressWarnings("deprecation")
+    private void seedState(RecordingSeed seed, Player player) {
+        World world = player.getWorld();
         Location location = player.getLocation();
         seed.position(location.getX(), location.getY(), location.getZ(), location.getYaw(), location.getPitch(), player.isOnGround());
         seed.status((float) player.getHealth(), player.getFoodLevel(), player.getSaturation(), (float) player.getMaxHealth(),
@@ -339,6 +350,17 @@ final class SpigotReplays implements ReplayService, Listener {
             return Boolean.TRUE.equals(value);
         } catch (ReflectiveOperationException | RuntimeException e) {
             return false;
+        }
+    }
+
+    static String levelName(World world) {
+        Optional<Method> probe = LEVEL_KEY.get(world.getClass());
+        if (!probe.isPresent()) return worldKey(world);
+        try {
+            Object key = probe.get().invoke(world);
+            return key == null ? worldKey(world) : key.toString();
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            return worldKey(world);
         }
     }
 

@@ -89,9 +89,10 @@ public class TicketContentService {
 
         StringBuilder content = new StringBuilder();
         for (Map.Entry<String, Object> entry : formData.entrySet()) {
-            if (entry.getValue() != null && !entry.getValue().toString().isBlank()) {
+            String answer = FormAnswerText.of(entry.getValue());
+            if (!answer.isBlank()) {
                 String heading = FormFieldLabels.heading(FormFieldLabels.resolve(entry.getKey(), fieldLabels));
-                content.append("**").append(heading).append("** ").append(entry.getValue()).append("\n\n");
+                content.append("**").append(heading).append("** ").append(answer).append("\n\n");
             }
         }
         return content.toString().trim();

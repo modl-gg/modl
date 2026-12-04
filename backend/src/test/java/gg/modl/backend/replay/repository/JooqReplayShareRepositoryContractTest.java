@@ -81,7 +81,7 @@ class JooqReplayShareRepositoryContractTest {
     void deletingTheReplayDeletesItsShares(DialectTarget target) {
         try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
             JooqReplayShareRepository shares = shares(database);
-            JooqReplayRepository replays = new JooqReplayRepository(database.dsl(), database.jsonColumns());
+            JooqReplayRepository replays = new JooqReplayRepository(database.dsl(), database.jsonColumns(), database.dialect());
             insertReplay(database, "replay");
             database.unitOfWork().write(() -> insert(shares, share("s1", "replay", "a".repeat(64), NOW, null)));
 
@@ -163,7 +163,7 @@ class JooqReplayShareRepositoryContractTest {
         replay.setStatus(ReplayDocument.STATUS_COMPLETE);
         replay.setCreatedAt(NOW);
         replay.setStorageKey("modl_instance/replays/" + id + ".modlreplay");
-        JooqReplayRepository replays = new JooqReplayRepository(database.dsl(), database.jsonColumns());
+        JooqReplayRepository replays = new JooqReplayRepository(database.dsl(), database.jsonColumns(), database.dialect());
         database.unitOfWork().write(() -> replays.insert(replay));
     }
 

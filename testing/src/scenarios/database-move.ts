@@ -154,7 +154,7 @@ export const databaseMove = defineScenario({
       try {
         await t.step("the panel is left on the built-in database", async () => leaveOnBuiltIn(t), CLEANUP_OPTIONS);
       } finally {
-        await PostgresSidecar.stop();
+        await PostgresSidecar.stop(t.env.state.project);
       }
     }
   },

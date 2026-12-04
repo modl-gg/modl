@@ -4,6 +4,10 @@ import com.google.protobuf.InvalidProtocolBufferException;
 import gg.modl.backend.realtime.config.RealtimeProperties;
 import gg.modl.proto.modl.v1.ErrorCode;
 import gg.modl.proto.modl.v1.RealtimeEnvelope;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.web.socket.BinaryMessage;
 
@@ -11,7 +15,20 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 
 class RealtimeCodecErrorTest {
-    private final RealtimeCodec codec = new RealtimeCodec(new RealtimeProperties());
+    private static final Instant NOW = Instant.parse("2026-11-22T12:00:00.250Z");
+    private final RealtimeCodec codec = new RealtimeCodec(new RealtimeProperties(), Clock.fixed(NOW, ZoneOffset.UTC));
+
+    @Test
+    void framesAreStampedWithTheInjectedClock() throws InvalidProtocolBufferException {
+        RealtimeEnvelope hello = parse(codec.serverHello("connection", List.of()));
+        RealtimeEnvelope heartbeat = parse(codec.heartbeat(1));
+
+        assertEquals(NOW.toString(), hello.getServerHello().getServerTime());
+        assertEquals(NOW.getEpochSecond(), hello.getTimestamp().getSeconds());
+        assertEquals(NOW.getNano(), hello.getTimestamp().getNanos());
+        assertEquals(NOW.getEpochSecond(), heartbeat.getTimestamp().getSeconds());
+        assertEquals(NOW.getNano(), heartbeat.getTimestamp().getNanos());
+    }
 
     @Test
     void aVersionMismatchCarriesTheServerVersionAsItsOwnField() throws InvalidProtocolBufferException {

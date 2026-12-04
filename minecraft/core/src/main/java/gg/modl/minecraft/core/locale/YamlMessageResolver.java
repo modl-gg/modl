@@ -1,5 +1,6 @@
 package gg.modl.minecraft.core.locale;
 
+import gg.modl.minecraft.core.util.StringUtil;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Map;
@@ -31,27 +32,28 @@ public final class YamlMessageResolver {
     }
 
     public String applyPlaceholders(String template, @Nullable Map<String, String> placeholders) {
-        if (placeholders == null) return template;
-        String result = template;
-        for (Map.Entry<String, String> entry : placeholders.entrySet()) {
-            result = result.replace("{" + entry.getKey() + "}", entry.getValue());
-        }
-        return result;
+        if (placeholders == null || placeholders.isEmpty()) return template;
+        return substitute(template, placeholders);
     }
 
     String substituteRawValues(String template, Map<String, String> rawValues) {
+        return substitute(template, rawValues);
+    }
+
+    public static String substitute(String template, Map<String, String> values) {
         Matcher matcher = PLACEHOLDER.matcher(template);
         StringBuilder substituted = new StringBuilder(template.length());
         int copiedUpTo = 0;
         while (matcher.find()) {
+            String value = values.get(matcher.group(1));
             substituted.append(template, copiedUpTo, matcher.start())
-                    .append(rawValues.getOrDefault(matcher.group(1), matcher.group()));
+                    .append(value != null ? value : matcher.group());
             copiedUpTo = matcher.end();
         }
         return substituted.append(template, copiedUpTo, template.length()).toString();
     }
 
     public String render(String template, Map<String, String> placeholders) {
-        return colorizer.colorize(applyPlaceholders(template, placeholders));
+        return colorizer.colorize(applyPlaceholders(StringUtil.unescapeNewlines(template), placeholders));
     }
 }

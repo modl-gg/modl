@@ -2,7 +2,7 @@ package gg.modl.minecraft.core.impl.commands.staff;
 
 import gg.modl.minecraft.api.AbstractPlayer;
 import gg.modl.minecraft.core.Platform;
-import gg.modl.minecraft.core.cache.Cache;
+import gg.modl.minecraft.core.chat.ChatService;
 import gg.modl.minecraft.core.command.ConsumeRemaining;
 import gg.modl.minecraft.core.command.PlayerOnly;
 import gg.modl.minecraft.core.command.StaffOnly;
@@ -21,7 +21,7 @@ import java.util.UUID;
 @RequiredArgsConstructor @Command("localchat") @PlayerOnly @StaffOnly
 public class LocalChatCommand {
     private final Platform platform;
-    private final Cache cache;
+    private final ChatService chatService;
     private final LocaleManager localeManager;
     private final StaffChatService staffChatService;
 
@@ -31,7 +31,7 @@ public class LocalChatCommand {
         UUID senderUuid = actor.uniqueId();
 
         if (!message.isEmpty()) {
-            sendLocalMessage(senderUuid, message);
+            sendLocalMessage(actor, senderUuid, message);
             return;
         }
 
@@ -44,12 +44,9 @@ public class LocalChatCommand {
         actor.reply(localeManager.getMessage("staff_chat.disabled"));
     }
 
-    private void sendLocalMessage(UUID senderUuid, String message) {
+    private void sendLocalMessage(CommandActor actor, UUID senderUuid, String message) {
         AbstractPlayer player = platform.getPlayer(senderUuid);
         if (player == null) return;
-
-        String displayName = cache.getStaffDisplayName(senderUuid);
-        String name = displayName != null ? displayName : player.getName();
-        platform.broadcast(String.format("\u00a7f<%s\u00a7f> %s", name, message));
+        chatService.sendLocalChat(senderUuid, player.getName(), message, actor::reply);
     }
 }

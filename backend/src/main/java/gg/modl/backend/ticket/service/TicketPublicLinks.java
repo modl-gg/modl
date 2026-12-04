@@ -13,11 +13,17 @@ public class TicketPublicLinks {
 
     @Nullable
     public String of(Ticket ticket) {
+        return hasPublicLink(ticket) ? publicUrls.ticket(ticket.getId(), ticket.getPublicAccessKey()) : null;
+    }
+
+    @Nullable
+    public String path(Ticket ticket) {
+        return hasPublicLink(ticket) ? publicUrls.ticketPath(ticket.getId(), ticket.getPublicAccessKey()) : null;
+    }
+
+    private static boolean hasPublicLink(Ticket ticket) {
         String accessKey = ticket.getPublicAccessKey();
-        if (ticket.getId() == null || accessKey == null || accessKey.isEmpty()) {
-            return null;
-        }
-        return publicUrls.ticket(ticket.getId(), accessKey);
+        return ticket.getId() != null && accessKey != null && !accessKey.isEmpty();
     }
 
     @Nullable

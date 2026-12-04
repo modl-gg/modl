@@ -22,8 +22,8 @@ export function embeddedServerDir(serverDir: string): string {
   return join(modlDir(serverDir), "server");
 }
 
-export function embeddedArchiveFile(serverDir: string): string {
-  return join(embeddedServerDir(serverDir), embeddedArchiveName(productVersion()));
+export function embeddedArchiveFile(serverDir: string, version: string): string {
+  return join(embeddedServerDir(serverDir), embeddedArchiveName(version));
 }
 
 const EMBEDDED_ARCHIVE = /^modl-embedded-.+\.zip$/;
@@ -40,7 +40,7 @@ export async function installEmbeddedServer(serverDir: string, downloadsFromMirr
   removeEmbeddedArchives(serverDir);
   if (downloadsFromMirror) return;
   mkdirSync(embeddedServerDir(serverDir), { recursive: true });
-  await replaceSharedFile(requireEmbeddedArchive(), embeddedArchiveFile(serverDir));
+  await replaceSharedFile(requireEmbeddedArchive(), embeddedArchiveFile(serverDir, productVersion()));
 }
 
 export function connectionFile(serverDir: string): string {
@@ -72,8 +72,12 @@ export function patchConnection(serverDir: string, patches: YamlPatches): void {
   patchYamlFile(file, patches);
 }
 
+export function modlConfigFile(serverDir: string): string {
+  return join(modlDir(serverDir), "config.yml");
+}
+
 export function writeModlConfig(serverDir: string, seed: string, patches: YamlPatches): void {
-  patchYamlFile(join(modlDir(serverDir), "config.yml"), patches, seed);
+  patchYamlFile(modlConfigFile(serverDir), patches, seed);
 }
 
 export function writeServerFeatures(serverDir: string, seed: string, patches: YamlPatches): void {

@@ -3,55 +3,66 @@ package gg.modl.minecraft.core.punishment;
 import com.google.gson.Gson;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import gg.modl.minecraft.api.PunishmentTypeClassification;
 import gg.modl.minecraft.api.PunishmentTypeClassifier;
 import gg.modl.minecraft.api.RebuildablePunishmentTypeClassifier;
 import gg.modl.minecraft.api.http.response.PunishmentTypesResponse;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.logging.Logger;
 
 public final class PunishmentTypeParser {
     private PunishmentTypeParser() {}
     private static final Gson gson = new Gson();
+    private static final PunishmentTypeClassification BAN = new PunishmentTypeClassification(true, false),
+            MUTE = new PunishmentTypeClassification(false, true), NEITHER = new PunishmentTypeClassification(false, false);
     private static final String[] SEVERITY_LEVELS = {"low", "regular", "severe"}, OFFENSE_LEVELS = {"first", "medium", "habitual"};
     private static final int MAX_ADMINISTRATIVE_ORDINAL = PunishmentTypeClassifier.ORDINAL_BLACKLIST;
 
     public static void populate(RebuildablePunishmentTypeClassifier classifier, List<PunishmentTypesResponse.PunishmentTypeData> types) {
-        classifier.beginRebuild();
-        try {
-            classifier.registerAdministrativeTypes();
-
-            for (PunishmentTypesResponse.PunishmentTypeData type : types) {
-                int ordinal = type.getOrdinal();
-                if (ordinal <= MAX_ADMINISTRATIVE_ORDINAL) continue;
-
-                if (Boolean.TRUE.equals(type.getPermanentUntilSkinChange()) ||
-                    Boolean.TRUE.equals(type.getPermanentUntilUsernameChange())) {
-                    classifier.register(ordinal, true, false);
-                    continue;
-                }
-
-                Object durations = type.getDurations();
-                if (durations != null) {
-                    DurationInfo info = parseDurations(durations);
-                    classifier.register(ordinal, info.hasBan, info.hasMute);
-                } else {
-                    classifier.register(ordinal, false, false);
-                }
-            }
-        } finally {
-            classifier.commitRebuild();
-        }
+        classifier.replace(classify(types));
     }
 
-    private static DurationInfo parseDurations(Object durations) {
+    static Map<Integer, PunishmentTypeClassification> classify(List<PunishmentTypesResponse.PunishmentTypeData> types) {
+        Map<Integer, PunishmentTypeClassification> classifications = administrativeTypes();
+        for (PunishmentTypesResponse.PunishmentTypeData type : types) {
+            int ordinal = type.getOrdinal();
+            if (ordinal <= MAX_ADMINISTRATIVE_ORDINAL) continue;
+            classifications.put(ordinal, classifyCustomType(type));
+        }
+        return classifications;
+    }
+
+    private static Map<Integer, PunishmentTypeClassification> administrativeTypes() {
+        Map<Integer, PunishmentTypeClassification> classifications = new HashMap<>();
+        classifications.put(PunishmentTypeClassifier.ORDINAL_KICK, NEITHER);
+        classifications.put(PunishmentTypeClassifier.ORDINAL_MUTE, MUTE);
+        classifications.put(PunishmentTypeClassifier.ORDINAL_BAN, BAN);
+        classifications.put(PunishmentTypeClassifier.ORDINAL_SECURITY_BAN, BAN);
+        classifications.put(PunishmentTypeClassifier.ORDINAL_LINKED_BAN, BAN);
+        classifications.put(PunishmentTypeClassifier.ORDINAL_BLACKLIST, BAN);
+        return classifications;
+    }
+
+    private static PunishmentTypeClassification classifyCustomType(PunishmentTypesResponse.PunishmentTypeData type) {
+        if (Boolean.TRUE.equals(type.getPermanentUntilSkinChange())
+                || Boolean.TRUE.equals(type.getPermanentUntilUsernameChange())) {
+            return BAN;
+        }
+        Object durations = type.getDurations();
+        return durations == null ? NEITHER : parseDurations(durations);
+    }
+
+    private static PunishmentTypeClassification parseDurations(Object durations) {
         boolean hasBan = false;
         boolean hasMute = false;
 
         try {
             JsonElement element = gson.toJsonTree(durations);
-            if (!element.isJsonObject()) return new DurationInfo(false, false);
+            if (!element.isJsonObject()) return NEITHER;
 
             JsonObject durationsObj = element.getAsJsonObject();
             for (String severity : SEVERITY_LEVELS) {
@@ -73,15 +84,6 @@ public final class PunishmentTypeParser {
             Logger.getLogger("modl").warning("Failed to parse punishment durations: " + e.getMessage());
         }
 
-        return new DurationInfo(hasBan, hasMute);
-    }
-
-    private static class DurationInfo {
-        final boolean hasBan, hasMute;
-
-        DurationInfo(boolean hasBan, boolean hasMute) {
-            this.hasBan = hasBan;
-            this.hasMute = hasMute;
-        }
+        return new PunishmentTypeClassification(hasBan, hasMute);
     }
 }

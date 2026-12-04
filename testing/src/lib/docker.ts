@@ -1,10 +1,11 @@
-import { runProcess, type CommandResult, type RunOptions } from "./process";
-import { errorMessage } from "./util";
+import { ProcessTimeoutError, runProcess, type CommandResult, type RunOptions } from "./process";
+import { errorMessage, randomSecret } from "./util";
 import { HARNESS_LANE } from "./paths";
 
 export const HARNESS_LABEL = "gg.modl.testing";
 export const LANE_LABEL = "gg.modl.testing.lane";
 const LANE_VALUE = HARNESS_LANE ?? "interactive";
+const ONE_SHOT_REMOVE_TIMEOUT_MS = 60_000;
 
 export function harnessLabels(): Record<string, string> {
   return { [HARNESS_LABEL]: "1", [LANE_LABEL]: LANE_VALUE };
@@ -142,11 +143,18 @@ export interface OneShotRun {
 }
 
 export async function runOneShot(run: OneShotRun): Promise<CommandResult> {
-  const args = ["run", "--rm", "--label", `${HARNESS_LABEL}=1`, "--label", `${LANE_LABEL}=${LANE_VALUE}`, "--user", run.user, "-w", run.workdir];
+  const name = `modl-oneshot-${LANE_VALUE}-${randomSecret(6)}`;
+  const args = ["run", "--rm", "--name", name, "--label", `${HARNESS_LABEL}=1`, "--label", `${LANE_LABEL}=${LANE_VALUE}`,
+    "--user", run.user, "-w", run.workdir];
   for (const volume of run.volumes) args.push("-v", volume);
   for (const [key, value] of Object.entries(run.environment ?? {})) args.push("-e", `${key}=${value}`);
   args.push(run.image, ...run.command);
-  return runDocker(args, { timeoutMs: run.timeoutMs });
+  try {
+    return await runDocker(args, { timeoutMs: run.timeoutMs });
+  } catch (error) {
+    if (error instanceof ProcessTimeoutError) await runDocker(["rm", "-f", name], { allowFailure: true, timeoutMs: ONE_SHOT_REMOVE_TIMEOUT_MS });
+    throw error;
+  }
 }
 
 export interface Sidecar {

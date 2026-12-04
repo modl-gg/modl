@@ -67,6 +67,8 @@ public class SessionAuthenticationFilter extends OncePerRequestFilter {
                 }
                 if (decision == SecondFactorDecision.ADMIT) {
                     admit(request, response, session.get(), sessionToken);
+                } else if (decision == SecondFactorDecision.ANONYMOUS) {
+                    request.setAttribute(RequestAttribute.PENDING_SECOND_FACTOR_SESSION, session.get());
                 }
                 break;
             }

@@ -112,8 +112,6 @@
     "sending": "Sending...",
     "sendCode": "Send code",
     "change": "Change",
-    "passkeyTab": "Passkey",
-    "emailCodeTab": "Email code",
     "verificationCode": "Verification code",
     "verificationCodePlaceholder": "000000",
     "verificationCodeDesc": "Enter the 6-digit code sent to your email.",
@@ -285,7 +283,8 @@
       "articleDeleteFailed": "Could not delete the article.",
       "editCategory": "Edit category",
       "hiddenArticle": "Hidden",
-      "noCategories": "No categories yet."
+      "noCategories": "No categories yet.",
+      "loadFailed": "Could not load the knowledge base categories."
     },
     "passkey": {
       "passkeys": "Passkeys",
@@ -297,6 +296,7 @@
       "registerFailed": "Could not register the passkey.",
       "renameFailed": "Could not rename the passkey.",
       "removeFailed": "Could not remove the passkey.",
+      "limitReached": "The limit of passkeys is reached. Remove one first.",
       "never": "Never",
       "addedDate": "Added {{date}}",
       "lastUsed": "Last used {{date}}",
@@ -336,10 +336,99 @@
         "admin": "Admin",
         "staff": "Staff"
       },
+      "permissionName": {
+        "adminSettingsView": "View Settings",
+        "adminSettingsViewPunishments": "View Punishments Config",
+        "adminSettingsViewContent": "View Content",
+        "adminSettingsViewStorage": "View Storage",
+        "adminSettingsModify": "Modify Settings",
+        "adminSettingsModifyPunishments": "Modify Punishments Config",
+        "adminSettingsModifyContent": "Modify Content",
+        "adminSettingsModifyStorage": "Modify Storage",
+        "adminStaffManage": "Manage Staff",
+        "adminStaffManageMembers": "Manage Members",
+        "adminStaffManageRoles": "Manage Roles",
+        "adminAuditView": "View Audit",
+        "adminAuditViewDashboard": "View Dashboard",
+        "adminAuditViewAnalytics": "View Analytics",
+        "adminAuditViewLogs": "View Logs",
+        "punishmentView": "View Punishments",
+        "punishmentModify": "Modify Punishments",
+        "punishmentModifyPardon": "Pardon Punishments",
+        "punishmentModifyDuration": "Modify Duration",
+        "punishmentModifyNote": "Add Notes",
+        "punishmentModifyEvidence": "Manage Evidence",
+        "punishmentModifyOptions": "Toggle Options",
+        "punishmentModifyTickets": "Manage Linked Tickets",
+        "playerNote": "Add Player Notes",
+        "playerWarn": "Warn Players",
+        "replayShare": "Share Replays",
+        "appealModify": "Modify Appeals",
+        "staffChatToggle": "Toggle Chat",
+        "staffChatClear": "Clear Chat",
+        "staffChatSlow": "Slow Chat",
+        "staffModactions": "Moderation Actions",
+        "staffIntercept": "Intercept Chat",
+        "staffChatlogs": "Chat Logs",
+        "staffCommandlogs": "Command Logs",
+        "ticketViewAll": "View All Tickets",
+        "ticketViewAllNotes": "View Staff Notes",
+        "ticketReplyAll": "Reply to All Tickets",
+        "ticketReplyAllNotes": "Add Staff Notes",
+        "ticketCloseAll": "Close/Reopen All Tickets",
+        "ticketManage": "Manage Tickets",
+        "ticketManageTags": "Manage Tags",
+        "ticketManageHide": "Hide Tickets"
+      },
+      "permissionDescription": {
+        "adminSettingsView": "View all system settings (includes all sub-permissions)",
+        "adminSettingsViewPunishments": "View punishment type configuration",
+        "adminSettingsViewContent": "View homepage cards, knowledgebase, and media",
+        "adminSettingsViewStorage": "View storage configuration",
+        "adminSettingsModify": "Full control over system settings (includes all sub-permissions)",
+        "adminSettingsModifyPunishments": "Create, edit, and delete punishment types",
+        "adminSettingsModifyContent": "Edit homepage cards, knowledgebase, and media",
+        "adminSettingsModifyStorage": "Configure storage backends and limits",
+        "adminStaffManage": "Full staff management (includes all sub-permissions)",
+        "adminStaffManageMembers": "Invite, remove, and reassign staff",
+        "adminStaffManageRoles": "Create, edit, and delete roles and permissions",
+        "adminAuditView": "Full audit access (includes all sub-permissions)",
+        "adminAuditViewDashboard": "View dashboard statistics",
+        "adminAuditViewAnalytics": "View player and ticket analytics",
+        "adminAuditViewLogs": "View audit trail of staff actions",
+        "punishmentView": "View player profiles, punishments, and linked accounts",
+        "punishmentModify": "Full control over existing punishments (includes all sub-permissions)",
+        "punishmentModifyPardon": "Pardon punishments and clear associated points",
+        "punishmentModifyDuration": "Change punishment duration",
+        "punishmentModifyNote": "Add staff notes to punishments",
+        "punishmentModifyEvidence": "Add and view evidence on punishments",
+        "punishmentModifyOptions": "Toggle alt-blocking and stat-wipe options",
+        "punishmentModifyTickets": "Attach and detach tickets on punishments",
+        "playerNote": "Add staff notes to player profiles",
+        "playerWarn": "Warn players with /warn",
+        "replayShare": "Create and revoke public links to replays",
+        "appealModify": "Reply to and update appeals",
+        "staffChatToggle": "Turn server chat on or off",
+        "staffChatClear": "Clear server chat",
+        "staffChatSlow": "Set slow mode on server chat",
+        "staffModactions": "Staff mode, vanish, freeze, and target players",
+        "staffIntercept": "Intercept and view all network chat",
+        "staffChatlogs": "View player chat history",
+        "staffCommandlogs": "View player command history",
+        "ticketViewAll": "View all tickets, without their internal staff notes",
+        "ticketViewAllNotes": "View internal staff notes on tickets (granted on its own)",
+        "ticketReplyAll": "Reply to all ticket types, without adding internal staff notes",
+        "ticketReplyAllNotes": "Add internal staff notes to tickets (granted on its own)",
+        "ticketCloseAll": "Close and reopen all ticket types (includes all sub-permissions)",
+        "ticketManage": "Advanced ticket management (includes all sub-permissions)",
+        "ticketManageTags": "Add and remove tags from tickets",
+        "ticketManageHide": "Hide tickets from public view"
+      },
       "saveRoleFailed": "Could not save the role.",
       "deleteRoleFailed": "Could not delete the role.",
       "deleteRoleTitle": "Delete role",
-      "deleteRoleConfirm": "Are you sure you want to delete '{{name}}'? Staff members with this role will need to be reassigned.",
+      "deleteRoleConfirm": "Are you sure you want to delete '{{name}}'?",
+      "deleteRoleInUse": "Staff members still have this role. Give them another role first.",
       "deleteRole": "Delete role",
       "categorySummary": "{{category}} {{granted}}/{{total}}",
       "usersCount_one": "{{count}} user",
@@ -455,6 +544,9 @@
       "required": "Required",
       "options": "Options",
       "addOptionPlaceholder": "Add option...",
+      "addOption": "Add option",
+      "removeOption": "Remove option {{n}}",
+      "optionN": "Option {{n}}",
       "editSection": "Edit section",
       "addSection": "Add section",
       "sectionTitle": "Section title",
@@ -514,6 +606,7 @@
       "punishmentTypeOption": "{{name}} ({{category}})"
     },
     "webhook": {
+      "loadFailed": "Could not load the webhook settings.",
       "testFailedDesc": "Could not send a test message to the Discord webhook.",
       "enableWebhook": "Discord webhook",
       "test": "Send test",
@@ -565,6 +658,13 @@
       "hideUrl": "Hide webhook URL",
       "removeField": "Remove field",
       "useColor": "Color {{color}}",
+      "sample": {
+        "ticketTitle": "Login issues",
+        "ticketType": "Support",
+        "punishmentType": "Temporary ban",
+        "punishmentReason": "Griefing other players",
+        "auditAction": "{{type}} issued for {{player}}"
+      },
       "removeWebhookUrlTitle": "Remove the webhook URL?",
       "removeWebhookUrlDesc": "Discord messages stop once you save."
     },
@@ -857,8 +957,6 @@
       "fieldDescriptionPlaceholder": "Help text for this field",
       "section": "Section",
       "selectSection": "Select section",
-      "dropdownOptions": "Dropdown options",
-      "multipleChoiceOptions": "Multiple choice options",
       "optionNavigationDesc": "Configure which section to show when each option is selected.",
       "noNavigation": "No navigation",
       "updateField": "Update field",
@@ -1001,6 +1099,54 @@
         "ok": "OK",
         "warning": "Warning",
         "problem": "Problem"
+      },
+      "section": {
+        "instance": "Instance",
+        "network": "Network",
+        "database": "Database",
+        "storage": "Storage",
+        "backups": "Backups",
+        "email": "Email",
+        "updates": "Updates"
+      },
+      "item": {
+        "instance": {
+          "version": "Version",
+          "deployment": "Runs as",
+          "java": "Java",
+          "os": "Operating system",
+          "uptime": "Uptime",
+          "setup": "Setup"
+        },
+        "network": {
+          "panelUrl": "Panel URL",
+          "port": "Listening on",
+          "proxyHeaders": "Trusts proxy headers",
+          "reachability": "Reachable at the panel URL",
+          "tunnel": "Cloudflare Tunnel"
+        },
+        "database": {
+          "type": "Type"
+        },
+        "storage": {
+          "backend": "Uploads stored in",
+          "used": "Uploads",
+          "transfer": "File copy",
+          "diskFree": "Free disk space"
+        },
+        "backups": {
+          "latest": "Latest nightly backup",
+          "count": "Nightly backups kept",
+          "schedule": "Schedule"
+        },
+        "email": {
+          "delivery": "Delivery"
+        },
+        "updates": {
+          "checks": "Update checks",
+          "available": "Available update",
+          "lastFailure": "Last failed update"
+        }
       }
     },
     "storage": {
@@ -1139,6 +1285,9 @@
         "DATABASE_NOT_REACHED_AT_START": "The new database could not be reached when modl restarted, so modl stayed on the previous one ({{detail}}).",
         "DATABASE_IMPORT_RUNNING": "Wait until the import finishes, then move again.",
         "DATABASE_STORAGE_MOVING": "Wait until the uploaded files are moved, then move again.",
+        "DATABASE_UPDATE_INSTALLING": "Wait until the update is installed, then move again.",
+        "DATABASE_MOVE_RUNNING": "The database is already being moved.",
+        "DATABASE_RESTART_NOT_ACKNOWLEDGED": "Confirm that you will restart modl yourself to finish the move.",
         "DATABASE_COPY_MISSING_AT_START": "The new database no longer held the copy when modl restarted, so modl stayed on the previous one ({{detail}})."
       },
       "moveConfirmExit": "Changes pause while modl copies everything to {{target}}, then modl exits and its container restart policy starts it on the new database. The current database is kept unchanged.",
@@ -1270,8 +1419,7 @@
     "recentTickets": {
       "title": "Recently opened tickets",
       "empty": "No recent tickets",
-      "priorityHigh": "High",
-      "priorityUrgent": "Urgent"
+      "priorityHigh": "High"
     },
     "recentPunishments": {
       "title": "Recent punishments",
@@ -1292,6 +1440,7 @@
     "title": "Tickets",
     "searchTickets": "Search tickets...",
     "noTickets": "No tickets match your current filters.",
+    "listLoadFailed": "Could not load the tickets.",
     "label": "Label",
     "assignee": "Assignee",
     "unassigned": "Unassigned",
@@ -1324,7 +1473,8 @@
     },
     "addLabelFailed": "Could not add the label.",
     "removeLabelFailed": "Could not remove the label.",
-    "bulkAssigned": "Assigned {{ticketCount}} ticket(s) to {{staffCount}} staff member(s).",
+    "bulkAssigned_one": "Assigned {{count}} ticket.",
+    "bulkAssigned_other": "Assigned {{count}} tickets.",
     "bulkAssignFailed": "Could not assign the selected tickets.",
     "bulkLabelsFailed": "Could not add labels to the selected tickets.",
     "bulkMarkFailed": "Could not set the status of the selected tickets to {{status}}.",
@@ -1335,7 +1485,10 @@
     "clearFilters": "Clear filters",
     "filterPlaceholder": "Select...",
     "sort": "Sort",
-    "removeLabel": "Remove {{label}}"
+    "removeLabel": "Remove {{label}}",
+    "selectTicket": "Select {{ticket}}",
+    "previousPage": "Previous page",
+    "nextPage": "Next page"
   },
   "ticket": {
     "backToTickets": "Back to tickets",
@@ -1373,7 +1526,14 @@
       "unknownPunishment": "Unknown punishment",
       "appliedAutomatically": "AI suggestion was automatically applied",
       "appliedByStaff": "AI suggestion was applied by staff",
-      "dismissedStatus": "AI suggestion was dismissed"
+      "dismissedStatus": "AI suggestion was dismissed",
+      "errors": {
+        "handled": "This AI suggestion was already applied or dismissed.",
+        "closed": "This ticket is already closed.",
+        "missing": "This ticket has no AI suggestion.",
+        "typeIneligible": "The suggested punishment type is not enabled for AI suggestions.",
+        "playerInvalid": "The reported player is not valid."
+      }
     },
     "appeal": {
       "attachedReports": "Attached reports",
@@ -1390,7 +1550,8 @@
       "type": "Type",
       "missingTarget": "This appeal is not linked to a punishment, so the decision cannot be applied.",
       "approvalNeedsPardon": "Approving an appeal requires the permission to pardon punishments.",
-      "reductionNeedsPardon": "Reducing a punishment requires the permissions to change its duration and to pardon punishments."
+      "reductionNeedsPardon": "Reducing a punishment requires the permissions to change its duration and to pardon punishments.",
+      "reductionNotShorter": "A reduction must make the punishment end earlier."
     },
     "assignment": {
       "assigned": "Assigned",
@@ -1403,9 +1564,7 @@
     },
     "avatarAlt": "{{name}} avatar",
     "badge": {
-      "closed": "Closed",
-      "madePermanent": "Made permanent",
-      "reducedTo": "Reduced to {{value}} {{unit}}"
+      "closed": "Closed"
     },
     "chatLog": {
       "title_one": "Chat log ({{count}} message)",
@@ -1440,14 +1599,15 @@
     "notFoundDesc": "The ticket with ID \"{{id}}\" could not be found.",
     "pendingFile": "(Pending)",
     "punishment": {
+      "attachmentsNeedReply": "Add a reply text to send the attachments.",
+      "attachmentsNotUploaded": "The attachments could not be uploaded, so nothing was issued.",
       "description": "Apply punishment as part of this response",
       "noPlayerUuid": "No player UUID found for this ticket. Only the username is available: {{player}}",
       "reportedPlayer": "reported player",
       "title": "Punish {{player}}"
     },
     "reduce": {
-      "invalidDuration": "Enter a duration greater than zero or make the punishment permanent.",
-      "permanentBan": "Permanent ban"
+      "invalidDuration": "Enter a duration greater than zero."
     },
     "removeFile": "Remove {{name}}",
     "reopen": {
@@ -1613,7 +1773,8 @@
       "affected_other": "{{count}} punishments affected.",
       "failed": "Operation failed",
       "unstartedCount_one": "{{count}} not started",
-      "unstartedCount_other": "{{count}} not started"
+      "unstartedCount_other": "{{count}} not started",
+      "operation": "Action"
     },
     "issuerConsole": "Console",
     "vpnAddresses": "VPN or proxy addresses",
@@ -1658,11 +1819,6 @@
     "notFound": {
       "title": "Page not found",
       "returnHome": "Return home"
-    },
-    "rateLimit": {
-      "title": "Rate limit exceeded",
-      "wait": "Wait {{time}}",
-      "returnToDashboard": "Return to dashboard"
     },
     "verify": {
       "title": "Staff verification",
@@ -1977,6 +2133,9 @@
           "storageNotOwned": "The file storage belongs to another modl installation.",
           "wrongState": "The import changed. Reload the page.",
           "uploadOffset": "The upload got out of step. Continue it again.",
+          "uploadIncomplete": "The upload is not complete. Continue it again.",
+          "chunkTooLarge": "Part of the upload was too large. Try again.",
+          "notFound": "The import no longer exists. Reload the page.",
           "unknown": "Something went wrong. Try again."
         },
         "issues": {
@@ -2122,7 +2281,7 @@
       },
       "replays": {
         "title": "Replays and anticheat",
-        "intro": "Replays let staff watch the last moments before a report or punishment. The anticheat integration connects Grim, Vulcan, and Polar to reports and recordings.",
+        "intro": "Replays let staff watch the last moments before a report or punishment. The anticheat integration connects Grim, Vulcan, Intave, and Polar to reports and recordings.",
         "replaysTitle": "Replays",
         "replaysOn": "Turn on replays",
         "replaysOff": "No replays",
@@ -2155,13 +2314,13 @@
       "useRecovery": "Use a recovery code",
       "useAuthenticator": "Use your authenticator app",
       "usePasskey": "Use a passkey",
-      "passkeyUnavailable": "This sign-in needs your passkey, and passkeys need HTTPS. Open the panel over HTTPS.",
+      "passkeyUnavailable": "This sign-in needs your passkey, and passkeys work only over HTTPS on the Panel URL's domain name. Open the panel there.",
       "submit": "Continue",
       "invalid": "This code is not correct or was already used. Check that your device's time is correct.",
       "expired": "This sign-in expired. Start again.",
       "enrollTitle": "Two-factor authentication is required",
       "enrollDesc": "Add an authenticator app or a passkey to continue.",
-      "passkeyNeedsHttps": "Passkeys need HTTPS. Use an authenticator app on this address.",
+      "passkeyNeedsPanelDomain": "Passkeys work only over HTTPS on the Panel URL's domain name. Use an authenticator app on this address.",
       "verifyTitle": "Sign in again to continue",
       "verifyDesc": "The owner now requires two-factor authentication. Sign in with your second factor.",
       "signOut": "Sign out"
@@ -2265,6 +2424,7 @@
     },
     "durationAmountPlaceholder": "Amount (0 for permanent)",
     "linkedBans": "Linked bans",
+    "linkedBansLoadFailed": "Could not load the linked bans.",
     "newDurationValue": "New duration: {{duration}}",
     "notePlaceholder": "Enter your note here...",
     "punishmentIdLabel": "ID: {{id}}",
@@ -2321,9 +2481,6 @@
     "days": "Days",
     "weeks": "Weeks",
     "months": "Months",
-    "kickSameIp": "Kick players with the same IP",
-    "banLinkedAccounts": "Ban linked accounts",
-    "wipeAccount": "Wipe account after expiry",
     "searchToLink": "Punishment to link",
     "altBlocking": "Alt-blocking",
     "altBlockingDesc": "Prevents alternative accounts from connecting",
@@ -2343,6 +2500,7 @@
     "missingInfo": "Missing information",
     "selectCategory": "Select a punishment category.",
     "selectSeverityLevel": "Select a severity level.",
+    "selectLinkedBan": "Select the ban to link.",
     "invalidDuration": "Invalid duration",
     "invalidDurationDesc": "Enter a duration greater than 0 or select 'Permanent'.",
     "invalidType": "Invalid punishment type",
@@ -2410,8 +2568,7 @@
       "gameplay": "Gameplay",
       "social": "Social",
       "administrative": "Administrative"
-    },
-    "noTypesInCategory": "No punishment types configured."
+    }
   },
   "evidence": {
     "uploadUnavailable": "Upload unavailable",
@@ -2422,7 +2579,7 @@
     "player": "Player",
     "uploadedBy": "Uploaded by",
     "dragAndDrop": "Drag and drop files here, or click to select",
-    "fileTypes": "Supports images, videos, and other file types up to 1GB",
+    "maxFileSize": "Up to {{limit}} per file",
     "uploaded": "Uploaded",
     "savingEvidence": "Saving evidence...",
     "saveEvidence": "Save {{count}} evidence file(s)",
@@ -2436,7 +2593,7 @@
     "confirmFailed": "Could not confirm the upload",
     "submitFailed": "Could not submit the evidence",
     "uploadFailed": "Upload failed",
-    "filesTooLarge": "File(s) exceed the 1GB limit: {{names}}"
+    "filesTooLarge": "File(s) exceed the {{limit}} limit: {{names}}"
   },
   "upload": {
     "downloadFile": "Download file",
@@ -2445,12 +2602,8 @@
     "uploading": "Uploading...",
     "attachFiles": "Attach files",
     "uploadFiles": "Upload files",
-    "uploadingFiles": "Uploading files...",
-    "dragAndDrop": "Drag and drop files here, or click to select files",
-    "maxFiles": "Maximum {{count}} files, up to {{size}} each",
     "attachmentRemoved": "Attachment removed",
     "attachmentRemovedDesc": "{{name}} has been removed from this session.",
-    "attachmentsNotAvailable": "File attachments are not available. Media storage is not configured.",
     "attachments": "Attachments",
     "storageUnavailable": "Media storage is not available. Check the storage settings in the server configuration.",
     "removeAttachment": "Remove attachment",
@@ -2483,7 +2636,6 @@
     "notFoundDesc": "This ticket doesn't exist or you don't have access to it.",
     "verificationRequired": "Verification required",
     "verificationRequiredDesc": "This ticket requires email verification to access.",
-    "codeSentTo": "A verification code has been sent to {{email}}.",
     "codeSent": "Code sent",
     "codeSentDesc": "Check your email for the verification code.",
     "codeFailed": "Could not send the code",
@@ -2509,7 +2661,6 @@
     "linkMinecraftAccount": "Link your Minecraft account",
     "staffBadge": "Staff",
     "systemBadge": "System",
-    "unverifiedBadge": "UNVERIFIED",
     "replyLabel": "Reply",
     "sendReply": "Send reply",
     "selectedFile": "Selected file: {{name}} (uploads on submit)",
@@ -2517,11 +2668,22 @@
     "submitting": "Submitting...",
     "noSubject": "No subject",
     "defaultCategory": "Support",
-    "downloadFile": "Download {{name}}",
-    "unverifiedExplanation": "This reply was made from a different browser or device than the original ticket creator, or the browser data was cleared. It could still be the same person using a different device, or it could be an attempt at impersonating the original ticket creator."
+    "downloadFile": "Download {{name}}"
   },
   "appeals": {
+    "validation": {
+      "required": "{{label}} is required",
+      "tooShort_one": "{{label}} must be at least {{count}} character",
+      "tooShort_other": "{{label}} must be at least {{count}} characters",
+      "mustBeChecked": "{{label}} must be checked",
+      "selectAtLeastOne": "Select at least one option for {{label}}",
+      "explanationTooShort_one": "Please provide a detailed explanation (at least {{count}} character)",
+      "explanationTooShort_other": "Please provide a detailed explanation (at least {{count}} characters)",
+      "banIdTooShort_one": "Ban ID must be at least {{count}} character",
+      "banIdTooShort_other": "Ban ID must be at least {{count}} characters"
+    },
     "punishmentNotStarted": "This punishment has not been started yet and cannot be appealed.",
+    "lookupFailed": "Could not load the appeal details. Try again.",
     "cannotAppeal": "Cannot appeal this punishment",
     "cannotAppealDesc": "This punishment type is not eligible for appeals. Contact support if you believe this is an error.",
     "cannotAppealInactive": "Cannot appeal inactive punishment",
@@ -2551,14 +2713,11 @@
     "appealStatus": "Appeal status",
     "appealIdLabel": "Appeal ID",
     "submittedLabel": "Submitted",
-    "lastUpdateLabel": "Last update",
     "appealApproved": "Appeal approved",
     "appealApprovedDesc": "Your punishment was lifted or reduced.",
     "repliesLocked": "Replies locked",
     "repliesLockedDesc": "This appeal has been locked by staff and no longer accepts new replies.",
     "appealConversation": "Appeal conversation",
-    "appealNotAvailable": "Appeal not available",
-    "appealNotAvailableDesc": "This punishment type is not appealable. Contact support if you believe this is an error.",
     "submitAppeal": "Submit appeal",
     "emailPlaceholder": "Your email for notifications",
     "emailDesc": "We'll notify you when your appeal is processed",
@@ -2687,12 +2846,8 @@
     "media": "Media",
     "viewFullSize": "View full size",
     "openInNewTab": "Open in new tab",
-    "bold": "Bold",
-    "italic": "Italic",
-    "link": "Link",
     "enterContent": "Enter content...",
     "editorLabel": "Markdown content editor",
-    "supportedNotice": "Markdown is supported.",
     "helpExample": "**Bold text** and *italic text*\n\n`inline code` and code blocks:\n```\nconsole.log(\"Hello World\");\n```\n\n> This is a blockquote\n> It can span multiple lines\n\n- Bulleted lists\n- Are supported\n- With multiple items\n\n1. Numbered lists\n2. Are also supported\n3. And automatically numbered\n\n[Links](https://example.com) work too.\n\n---\n\nHorizontal lines separate content.",
     "formattingHelp": "Formatting help"
   },
@@ -2716,7 +2871,7 @@
       "backup": "The database is backed up first. If the new version does not start, modl returns to {{version}} and restores the backup.",
       "backupDisabled": "Pre-update backups are turned off. A failed update may need your own backup.",
       "pluginTitle": "Update every Minecraft server",
-      "pluginWarning": "Servers below deny logins until their modl plugin runs {{line}}.x.",
+      "pluginWarning": "Servers below deny logins until their modl plugin runs {{versions}}.",
       "acknowledge": "I will update the plugin on every server",
       "confirm": "Update and restart"
     },
@@ -2743,6 +2898,7 @@
       "notInstallable": "This update cannot be installed from the panel. Follow the instructions instead.",
       "acknowledgementRequired": "Confirm that you will update the plugin on every server.",
       "inProgress": "An update is already being installed.",
+      "databaseMoving": "The database is being moved. Update modl once the move is done.",
       "generic": "Something went wrong with the update. Try again later."
     }
   },
@@ -2827,6 +2983,7 @@
       "notes": "Notes",
       "submit": "Submit labels",
       "submitFailed": "The labels could not be submitted.",
+      "alreadyLabeled": "Someone else already labeled this replay",
       "range": "{{start}} to {{end}}",
       "discardTitle": "Discard your labels?",
       "discardDescription": "The labels you have not submitted will be lost.",

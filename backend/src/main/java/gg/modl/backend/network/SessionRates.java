@@ -1,0 +1,63 @@
+package gg.modl.backend.network;
+
+import java.time.Clock;
+
+final class SessionRates {
+    private final RateBucket memberActions;
+    private final RateBucket proxyCommands;
+    private final RateBucket forwardedActions;
+    private final RateBucket captureRequests;
+    private final RateBucket hostedPlayers;
+    private final RateBucket moderationStates;
+    private final RateBucket proxyServers;
+    private final RateBucket featureStatus;
+    private final RateBucket statWipePushes;
+
+    SessionRates(Clock clock) {
+        this.memberActions = new RateBucket(NetworkLimits.MEMBER_ACTIONS_PER_SECOND, clock);
+        this.proxyCommands = new RateBucket(NetworkLimits.PROXY_COMMANDS_PER_SECOND, clock);
+        this.forwardedActions = new RateBucket(NetworkLimits.FORWARDED_ACTIONS_PER_CORE_PER_SECOND, clock);
+        this.captureRequests = new RateBucket(NetworkLimits.CAPTURE_REQUESTS_PER_SECOND, clock);
+        this.hostedPlayers = new RateBucket(NetworkLimits.HOSTED_PLAYER_EVENTS_PER_SECOND, clock);
+        this.moderationStates = new RateBucket(NetworkLimits.MODERATION_STATES_PER_SECOND, clock);
+        this.proxyServers = new RateBucket(NetworkLimits.PROXY_SERVER_REPORTS_PER_SECOND, clock);
+        this.featureStatus = new RateBucket(NetworkLimits.FEATURE_STATUS_REPORTS_PER_SECOND, clock);
+        this.statWipePushes = new RateBucket(NetworkLimits.STAT_WIPE_PUSHES_PER_SECOND, clock);
+    }
+
+    RateBucket memberActions() {
+        return memberActions;
+    }
+
+    RateBucket proxyCommands() {
+        return proxyCommands;
+    }
+
+    RateBucket forwardedActions() {
+        return forwardedActions;
+    }
+
+    RateBucket captureRequests() {
+        return captureRequests;
+    }
+
+    RateBucket hostedPlayers() {
+        return hostedPlayers;
+    }
+
+    RateBucket moderationStates() {
+        return moderationStates;
+    }
+
+    RateBucket proxyServers() {
+        return proxyServers;
+    }
+
+    RateBucket featureStatus() {
+        return featureStatus;
+    }
+
+    RateBucket statWipePushes() {
+        return statWipePushes;
+    }
+}

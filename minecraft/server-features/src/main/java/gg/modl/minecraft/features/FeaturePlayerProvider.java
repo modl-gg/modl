@@ -9,5 +9,5 @@ public interface FeaturePlayerProvider {
 
     boolean isOnline(UUID uuid);
 
-    void dispatchConsoleCommand(String command);
+    boolean dispatchConsoleCommand(String command);
 }

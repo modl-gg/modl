@@ -35,7 +35,7 @@ public final class UpdateFailureListener implements ApplicationListener<Applicat
                 return;
             }
             String reason = FailureDescriptions.describe(event.getException());
-            files.writePending(pending.toBuilder().failure(reason).build());
+            files.updatePending(pending.id(), current -> current.toBuilder().failure(reason).build());
             NOTICE.info("modl {} did not start: {}. {}", pending.to(), reason,
                 wayBack(pending, DeploymentDetector.detect(environment.getProperty(DeploymentDetector.PROPERTY))));
         } catch (IOException | RuntimeException e) {

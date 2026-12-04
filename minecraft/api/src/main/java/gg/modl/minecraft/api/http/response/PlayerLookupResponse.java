@@ -18,7 +18,6 @@ public class PlayerLookupResponse extends StatusResponse {
                 profileUrl, ticketsUrl;
         private List<String> previousUsernames;
         private PunishmentStats punishmentStats;
-        private List<RecentPunishment> recentPunishments;
         private List<RecentTicket> recentTickets;
         private boolean isOnline;
     }
@@ -27,12 +26,6 @@ public class PlayerLookupResponse extends StatusResponse {
     public static class PunishmentStats {
         private String status;
         private int totalPunishments, activePunishments, bans, mutes, kicks, warnings, points;
-    }
-
-    @Getter @NoArgsConstructor @AllArgsConstructor
-    public static class RecentPunishment {
-        private String id, type, issuer, issuedAt, expiresAt;
-        private boolean isActive;
     }
 
     @Getter @NoArgsConstructor @AllArgsConstructor

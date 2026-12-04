@@ -32,7 +32,7 @@ public class Cache {
                     return size() > TEXTURE_CACHE_MAX_SIZE;
                 }
             };
-    @Getter private volatile @Nullable PunishmentTypesResponse cachedPunishmentTypes;
+    @Getter private volatile @Nullable List<PunishmentTypesResponse.PunishmentTypeData> punishmentTypes;
     private volatile Map<Integer, String> punishmentTypeItems = Collections.emptyMap();
 
     @Getter @Setter private boolean queryMojang;
@@ -169,8 +169,9 @@ public class Cache {
     }
 
     public @Nullable String getStaffRole(UUID playerUuid) {
-        StaffPermissions cachedView = cachedStaffPermissions(playerUuid);
-        return cachedView != null ? cachedView.getStaffRole() : null;
+        StaffPermissions staff = currentStaffPermissions(playerUuid);
+        if (staff == null || staff.getStaffRole() == null || staff.getStaffRole().isEmpty()) return null;
+        return staff.getStaffRole();
     }
 
     public void endPunishment(String punishmentId) {
@@ -183,11 +184,12 @@ public class Cache {
         private final List<String> permissions;
     }
 
-    public void cachePunishmentTypes(PunishmentTypesResponse response) {
-        this.cachedPunishmentTypes = response;
+    public void replacePunishmentTypes(@Nullable List<PunishmentTypesResponse.PunishmentTypeData> types) {
+        if (types == null) return;
+        this.punishmentTypes = Collections.unmodifiableList(new ArrayList<>(types));
     }
 
     public void clearPunishmentTypes() {
-        this.cachedPunishmentTypes = null;
+        this.punishmentTypes = null;
     }
 }

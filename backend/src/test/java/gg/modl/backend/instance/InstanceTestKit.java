@@ -36,7 +36,7 @@ public final class InstanceTestKit implements AutoCloseable {
 
     private InstanceTestKit(SqlTestDatabase database) {
         this.database = database;
-        this.instanceRepository = new JooqInstanceRepository(database.dsl(), database.insertIfAbsent(), database.upserts());
+        this.instanceRepository = new JooqInstanceRepository(database.dsl(), database.insertIfAbsent(), database.upserts(), database.dialect());
         this.secretsRepository = new JooqInstanceSecretsRepository(database.dsl(), database.insertIfAbsent());
         this.settingsRepository =
             new JooqSettingsRepository(database.dsl(), database.insertIfAbsent(), database.upserts(), database.clock());
@@ -131,11 +131,18 @@ public final class InstanceTestKit implements AutoCloseable {
     }
 
     public void store(String type, Object value) {
-        String json = database.jsonColumns().write(value);
+        storeText(type, database.jsonColumns().write(value));
+    }
+
+    public void storeText(String type, String json) {
         write(() -> {
             settingsRepository.upsert(type, json);
             return json;
         });
+    }
+
+    public String storedText(String type) {
+        return settingsRepository.find(type).orElseThrow().dataJson();
     }
 
     public Map<String, Object> stored(String type) {

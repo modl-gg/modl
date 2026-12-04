@@ -1,5 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { create, fromJsonString } from '@bufbuild/protobuf';
+import { create } from '@bufbuild/protobuf';
 import { PanelAuthResponseSchema } from '@proto/modl/v1/auth_pb.ts';
 import {
   AcceptInvitationRequestSchema,
@@ -12,12 +12,13 @@ import {
   RoleRequestSchema,
   RoleMutationResponseSchema,
   AssignMinecraftPlayerRequestSchema,
+  StaffMemberKind as ProtoStaffMemberKind,
   StaffMutationResponseSchema,
   UpdateStaffRoleRequestSchema,
   ReorderRolesRequestSchema,
 } from '@proto/modl/v1/staff_pb.ts';
 import { ApiHttpError } from '@/lib/http-error';
-import { protoFetch, protoSend, ProtoHttpError, READ_OPTS } from '@/lib/proto-fetch';
+import { protoFetch, protoSend } from '@/lib/proto-fetch';
 import { toNum } from '@/lib/proto-ui';
 import { optionalField } from '@/lib/defined-fields';
 import type { QueryGate } from './query-gate';
@@ -29,16 +30,26 @@ export interface StaffMember {
   email: string;
   username: string;
   role: string;
-  status: string;
+  kind: StaffMemberKind;
   createdAt: string;
   assignedMinecraftUuid?: string;
   assignedMinecraftUsername?: string;
 }
 
-const PENDING_INVITATION_STATUS = 'Pending Invitation';
+export type StaffMemberKind = 'active' | 'invitation';
+
+function staffMemberKindOf(kind: ProtoStaffMemberKind): StaffMemberKind {
+  switch (kind) {
+    case ProtoStaffMemberKind.INVITATION:
+      return 'invitation';
+    case ProtoStaffMemberKind.ACTIVE:
+    case ProtoStaffMemberKind.UNSPECIFIED:
+      return 'active';
+  }
+}
 
 export function isPendingInvitation(member: StaffMember): boolean {
-  return member.status === PENDING_INVITATION_STATUS;
+  return member.kind === 'invitation';
 }
 
 export interface StaffRole {
@@ -92,31 +103,13 @@ function toInviteLinks(result: InviteResultResponse): InviteLink[] {
   return result.inviteLinks.map(({ email, url }) => ({ email, url }));
 }
 
-function rejectedInviteReason(error: unknown): string | null {
-  if (!(error instanceof ProtoHttpError)) return null;
-  try {
-    const result = fromJsonString(InviteResultResponseSchema, error.bodyText, READ_OPTS);
-    return result.failed[0]?.reason || result.message || null;
-  } catch {
-    return null;
-  }
-}
-
-async function readInviteResult(send: () => Promise<InviteResultResponse>): Promise<InviteLink[]> {
-  try {
-    return toInviteLinks(await send());
-  } catch (error) {
-    throw new Error(rejectedInviteReason(error) ?? '', { cause: error });
-  }
-}
-
 export const INVITE_STAFF_MUTATION_KEY = ['/v1/panel/staff/invite'] as const;
 
 export function useInviteStaff() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationKey: INVITE_STAFF_MUTATION_KEY,
-    mutationFn: async (input: InviteStaffInput) => readInviteResult(async () => protoSend(
+    mutationFn: async (input: InviteStaffInput) => toInviteLinks(await protoSend(
       'POST',
       '/v1/panel/staff/invite',
       InviteStaffRequestSchema,
@@ -130,7 +123,7 @@ export function useInviteStaff() {
 export function useResendInvitation() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (invitationId: string) => readInviteResult(async () => protoFetch(
+    mutationFn: async (invitationId: string) => toInviteLinks(await protoFetch(
       InviteResultResponseSchema,
       `/v1/panel/staff/invitations/${encodeURIComponent(invitationId)}/resend`,
       { method: 'POST' },
@@ -178,7 +171,7 @@ export function useStaff({ enabled = true }: QueryGate = {}) {
         email: member.email,
         username: member.username,
         role: member.role,
-        status: member.status,
+        kind: staffMemberKindOf(member.kind),
         createdAt: new Date(toNum(member.createdAt)).toISOString(),
         ...optionalField('assignedMinecraftUuid', member.assignedMinecraftUuid || undefined),
         ...optionalField('assignedMinecraftUsername', member.assignedMinecraftUsername || undefined),
@@ -249,7 +242,7 @@ export function useUpdateRole() {
     mutationFn: async ({ id, ...roleData }: { id: string; name: string; description: string; permissions: string[] }) =>
       protoSend(
         'PUT',
-        `/v1/panel/roles/${id}`,
+        `/v1/panel/roles/${encodeURIComponent(id)}`,
         RoleRequestSchema,
         create(RoleRequestSchema, roleData),
         RoleMutationResponseSchema,
@@ -265,7 +258,7 @@ export function useDeleteRole() {
 
   return useMutation({
     mutationFn: async (roleId: string) =>
-      protoFetch(RoleMutationResponseSchema, `/v1/panel/roles/${roleId}`, { method: 'DELETE' }),
+      protoFetch(RoleMutationResponseSchema, `/v1/panel/roles/${encodeURIComponent(roleId)}`, { method: 'DELETE' }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['/v1/panel/roles'] });
     },
@@ -278,7 +271,7 @@ export interface RoleOrderEntry {
 }
 
 export function useReorderRoles() {
-  return useInvalidatingMutation(['/v1/panel/roles'], async (roleOrder: RoleOrderEntry[]) =>
+  return useInvalidatingMutation([['/v1/panel/roles']], async (roleOrder: RoleOrderEntry[]) =>
     protoSend(
       'POST',
       '/v1/panel/roles/reorder',
@@ -321,7 +314,7 @@ export interface StaffRoleChange {
 }
 
 export function useChangeStaffRole() {
-  return useInvalidatingMutation(STAFF_QUERY_KEY, async ({ staffId, role }: StaffRoleChange) =>
+  return useInvalidatingMutation([STAFF_QUERY_KEY], async ({ staffId, role }: StaffRoleChange) =>
     protoSend(
       'PATCH',
       `/v1/panel/staff/${encodeURIComponent(staffId)}/role`,
@@ -332,6 +325,6 @@ export function useChangeStaffRole() {
 }
 
 export function useRemoveStaffMember() {
-  return useInvalidatingMutation(STAFF_QUERY_KEY, async (staffId: string) =>
+  return useInvalidatingMutation([STAFF_QUERY_KEY], async (staffId: string) =>
     protoFetch(StaffMutationResponseSchema, `/v1/panel/staff/${encodeURIComponent(staffId)}`, { method: 'DELETE' }));
 }

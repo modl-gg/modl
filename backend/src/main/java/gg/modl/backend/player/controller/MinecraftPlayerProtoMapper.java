@@ -27,8 +27,8 @@ import gg.modl.backend.player.dto.response.PlayerLookupResult;
 import gg.modl.backend.player.dto.response.PlayerLoginResult;
 import gg.modl.backend.player.dto.response.PlayerReportsResult;
 import gg.modl.backend.player.dto.response.PunishmentView;
-import gg.modl.backend.player.dto.response.SimplePunishmentView;
-import gg.modl.backend.player.service.PlayerLookupService;
+import gg.modl.backend.player.service.PunishmentAccountState;
+import gg.modl.backend.player.service.SimplePunishmentProto;
 import gg.modl.proto.modl.v1.Account;
 import gg.modl.proto.modl.v1.IPEntry;
 import gg.modl.proto.modl.v1.LinkedAccountsResponse;
@@ -52,7 +52,6 @@ import gg.modl.proto.modl.v1.PunishmentResponse;
 import gg.modl.proto.modl.v1.ReportEntry;
 import gg.modl.proto.modl.v1.ReportsResponse;
 import gg.modl.proto.modl.v1.SimpleResponse;
-import gg.modl.proto.modl.v1.SimplePunishment;
 import gg.modl.proto.modl.v1.UsernameEntry;
 import java.util.Map;
 import java.util.Objects;
@@ -67,7 +66,7 @@ public final class MinecraftPlayerProtoMapper {
             .setStatus(result.status());
 
         result.activePunishments().stream()
-            .map(MinecraftPlayerProtoMapper::toSimplePunishment)
+            .map(SimplePunishmentProto::of)
             .forEach(response::addActivePunishments);
 
         result.pendingNotifications().stream()
@@ -133,19 +132,12 @@ public final class MinecraftPlayerProtoMapper {
             .build();
     }
 
-    static PlayerNoteCreateResponse toPlayerNoteCreateResponse(CreateNoteResult result) {
-        return switch (result) {
-            case CreateNoteResult.Created created -> PlayerNoteCreateResponse.newBuilder()
-                .setStatus(200)
-                .setMessage(stringValue(created.message()))
-                .setSuccess(true)
-                .build();
-            case CreateNoteResult.NotFound notFound -> PlayerNoteCreateResponse.newBuilder()
-                .setStatus(404)
-                .setMessage(stringValue(notFound.message()))
-                .setSuccess(false)
-                .build();
-        };
+    static PlayerNoteCreateResponse toPlayerNoteCreateResponse(CreateNoteResult.Created created) {
+        return PlayerNoteCreateResponse.newBuilder()
+            .setStatus(200)
+            .setMessage(stringValue(created.message()))
+            .setSuccess(true)
+            .build();
     }
 
     static LinkedAccountsResponse toLinkedAccountsResponse(LinkedAccountsResult.Found found) {
@@ -202,42 +194,13 @@ public final class MinecraftPlayerProtoMapper {
         return response.build();
     }
 
-    static PardonResponse toPardonResponse(PardonResult result) {
-        return switch (result) {
-            case PardonResult.Pardoned pardoned -> PardonResponse.newBuilder()
-                .setStatus(200)
-                .setSuccess(pardoned.success())
-                .setPardonedCount(pardoned.pardonedCount())
-                .setMessage(stringValue(pardoned.message()))
-                .build();
-            case PardonResult.PlayerNotFound notFound -> PardonResponse.newBuilder()
-                .setStatus(404)
-                .setSuccess(false)
-                .setPardonedCount(0)
-                .setMessage(stringValue(notFound.message()))
-                .build();
-        };
-    }
-
-    public static SimplePunishment toSimplePunishment(SimplePunishmentView view) {
-        if (view == null) {
-            return SimplePunishment.getDefaultInstance();
-        }
-
-        SimplePunishment.Builder builder = SimplePunishment.newBuilder()
-            .setType(stringValue(view.type()))
-            .setDescription(stringValue(view.description()))
-            .setId(stringValue(view.id()))
-            .setStarted(view.started())
-            .setOrdinal(view.ordinal())
-            .setSilent(view.silent());
-
-        setOptionalString(builder::setCategory, view.category());
-        setOptionalLong(builder::setExpiration, view.expiration());
-        setOptionalString(builder::setIssuerName, view.issuerName());
-        setOptionalLong(builder::setIssuedAt, view.issuedAt());
-        setOptionalString(builder::setPlayerDescription, view.playerDescription());
-        return builder.build();
+    static PardonResponse toPardonResponse(PardonResult.Pardoned pardoned) {
+        return PardonResponse.newBuilder()
+            .setStatus(200)
+            .setSuccess(pardoned.success())
+            .setPardonedCount(pardoned.pardonedCount())
+            .setMessage(stringValue(pardoned.message()))
+            .build();
     }
 
     private static PendingStatWipe toPendingStatWipe(Map<String, Object> wipe) {
@@ -341,13 +304,14 @@ public final class MinecraftPlayerProtoMapper {
             .setTypeOrdinal(punishment.typeOrdinal())
             .setIssuerName(stringValue(punishment.issuerName()))
             .setIssued(longValue(punishment.issued()))
-            .setActive(booleanValue(data.get(PlayerLookupService.ACTIVE_DATA_KEY)))
-            .setIsAppealable(booleanValue(data.get(PlayerLookupService.APPEALABLE_DATA_KEY)))
+            .setActive(booleanValue(data.get(PunishmentAccountState.ACTIVE_DATA_KEY)))
+            .setIsAppealable(booleanValue(data.get(PunishmentAccountState.APPEALABLE_DATA_KEY)))
             .setAltBlocking(stored.altBlocking())
-            .setStatWiping(stored.wipeAfterExpiry());
+            .setStatWiping(stored.wipeAfterExpiry())
+            .setUnstarted(stored.isUnstarted());
 
         setOptionalLong(builder::setStarted, punishment.started());
-        setOptionalLong(builder::setExpires, data.get(PlayerLookupService.EXPIRES_DATA_KEY));
+        setOptionalLong(builder::setExpires, data.get(PunishmentAccountState.EXPIRES_DATA_KEY));
         setOptionalString(builder::setPlayerUuid, punishment.playerUuid());
         setOptionalString(builder::setReason, stored.reason());
         setOptionalString(builder::setSeverity, stored.severity());

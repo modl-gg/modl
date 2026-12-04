@@ -1,7 +1,6 @@
 import { pullIfMissing, removeSidecar, runDocker, startSidecar } from "./docker";
 import { randomSecret, sleep } from "./util";
 
-const CONTAINER = "modl-testing-mariadb";
 const IMAGE = "mariadb:11.4";
 const ALIAS = "modl-mariadb";
 const PORT = 3306;
@@ -19,18 +18,22 @@ export interface MariaDbConnection {
   password: string;
 }
 
-async function awaitReady(connection: MariaDbConnection): Promise<void> {
+function mariaDbContainer(project: string): string {
+  return `${project}-mariadb`;
+}
+
+async function awaitReady(container: string, connection: MariaDbConnection): Promise<void> {
   const deadline = Date.now() + READY_TIMEOUT_MS;
   while (Date.now() < deadline) {
     const probe = await runDocker(
-      ["exec", CONTAINER, "mariadb", "-h", "127.0.0.1", "-P", String(PORT), "-u", connection.username, `-p${connection.password}`,
+      ["exec", container, "mariadb", "-h", "127.0.0.1", "-P", String(PORT), "-u", connection.username, `-p${connection.password}`,
         "-e", "SELECT 1", connection.database],
       { allowFailure: true, timeoutMs: 10_000 },
     );
     if (probe.code === 0) return;
     await sleep(1000);
   }
-  throw new Error(`${CONTAINER} did not accept connections within ${READY_TIMEOUT_MS.toString()}ms`);
+  throw new Error(`${container} did not accept connections within ${READY_TIMEOUT_MS.toString()}ms`);
 }
 
 export class MariaDbSidecar {
@@ -46,8 +49,9 @@ export class MariaDbSidecar {
 
   static async start(project: string, database: string, username: string): Promise<MariaDbSidecar> {
     const connection: MariaDbConnection = { host: ALIAS, port: PORT, database, username, password: randomSecret(16) };
+    const container = mariaDbContainer(project);
     await startSidecar({
-      name: CONTAINER,
+      name: container,
       image: IMAGE,
       network: `${project}_default`,
       alias: ALIAS,
@@ -63,11 +67,11 @@ export class MariaDbSidecar {
       },
       command: ["mariadbd"],
     });
-    await awaitReady(connection);
+    await awaitReady(container, connection);
     return new MariaDbSidecar(connection);
   }
 
-  static async stop(): Promise<void> {
-    await removeSidecar(CONTAINER);
+  static async stop(project: string): Promise<void> {
+    await removeSidecar(mariaDbContainer(project));
   }
 }

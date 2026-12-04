@@ -1,5 +1,6 @@
 package gg.modl.backend.update.install;
 
+import gg.modl.backend.database.selection.StartupHeartbeat;
 import gg.modl.backend.update.Deployment;
 import gg.modl.backend.update.DeploymentDetector;
 import gg.modl.backend.update.ReleaseBuild;
@@ -34,14 +35,19 @@ public class UpdateHostConfiguration {
     }
 
     @Bean
+    StartupHeartbeat startupHeartbeat(ObjectProvider<EmbeddedUpdateInputs> embedded) {
+        return EmbeddedStartupHeartbeat.of(embedded.getIfAvailable());
+    }
+
+    @Bean
     InstanceRestart instanceRestart(DeploymentDetector deployment, ObjectProvider<EmbeddedPanelRestart> embedded,
-                                    ConfigurableApplicationContext context, ReleaseBuild build) {
+                                    ConfigurableApplicationContext context) {
         return switch (deployment.deployment()) {
             case EMBEDDED -> {
                 EmbeddedPanelRestart panel = embedded.getIfAvailable();
                 yield panel != null ? new AutomaticRestart(Mode.IN_PLACE, panel.request()) : InstanceRestart.MANUAL;
             }
-            case JAR -> UpdateLauncher.restartsChildren(build.version())
+            case JAR -> UpdateLauncher.restartsChildren()
                 ? new AutomaticRestart(Mode.IN_PLACE, () -> UpdateRestart.restartJar(context))
                 : InstanceRestart.MANUAL;
             case DOCKER -> new AutomaticRestart(Mode.EXIT, () -> UpdateRestart.exitToBeRestarted(context));

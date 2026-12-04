@@ -64,14 +64,14 @@ private static final long serialVersionUID = 0L;
   @SuppressWarnings("serial")
   private java.util.List<gg.modl.proto.modl.v1.Label> labels_;
   /**
-   * <code>repeated .modl.v1.Label labels = 2 [json_name = "labels"];</code>
+   * <code>repeated .modl.v1.Label labels = 2 [json_name = "labels", (.buf.validate.field) = { ... }</code>
    */
   @java.lang.Override
   public java.util.List<gg.modl.proto.modl.v1.Label> getLabelsList() {
     return labels_;
   }
   /**
-   * <code>repeated .modl.v1.Label labels = 2 [json_name = "labels"];</code>
+   * <code>repeated .modl.v1.Label labels = 2 [json_name = "labels", (.buf.validate.field) = { ... }</code>
    */
   @java.lang.Override
   public java.util.List<? extends gg.modl.proto.modl.v1.LabelOrBuilder> 
@@ -79,21 +79,21 @@ private static final long serialVersionUID = 0L;
     return labels_;
   }
   /**
-   * <code>repeated .modl.v1.Label labels = 2 [json_name = "labels"];</code>
+   * <code>repeated .modl.v1.Label labels = 2 [json_name = "labels", (.buf.validate.field) = { ... }</code>
    */
   @java.lang.Override
   public int getLabelsCount() {
     return labels_.size();
   }
   /**
-   * <code>repeated .modl.v1.Label labels = 2 [json_name = "labels"];</code>
+   * <code>repeated .modl.v1.Label labels = 2 [json_name = "labels", (.buf.validate.field) = { ... }</code>
    */
   @java.lang.Override
   public gg.modl.proto.modl.v1.Label getLabels(int index) {
     return labels_.get(index);
   }
   /**
-   * <code>repeated .modl.v1.Label labels = 2 [json_name = "labels"];</code>
+   * <code>repeated .modl.v1.Label labels = 2 [json_name = "labels", (.buf.validate.field) = { ... }</code>
    */
   @java.lang.Override
   public gg.modl.proto.modl.v1.LabelOrBuilder getLabelsOrBuilder(
@@ -519,7 +519,7 @@ private static final long serialVersionUID = 0L;
         gg.modl.proto.modl.v1.Label, gg.modl.proto.modl.v1.Label.Builder, gg.modl.proto.modl.v1.LabelOrBuilder> labelsBuilder_;
 
     /**
-     * <code>repeated .modl.v1.Label labels = 2 [json_name = "labels"];</code>
+     * <code>repeated .modl.v1.Label labels = 2 [json_name = "labels", (.buf.validate.field) = { ... }</code>
      */
     public java.util.List<gg.modl.proto.modl.v1.Label> getLabelsList() {
       if (labelsBuilder_ == null) {
@@ -529,7 +529,7 @@ private static final long serialVersionUID = 0L;
       }
     }
     /**
-     * <code>repeated .modl.v1.Label labels = 2 [json_name = "labels"];</code>
+     * <code>repeated .modl.v1.Label labels = 2 [json_name = "labels", (.buf.validate.field) = { ... }</code>
      */
     public int getLabelsCount() {
       if (labelsBuilder_ == null) {
@@ -539,7 +539,7 @@ private static final long serialVersionUID = 0L;
       }
     }
     /**
-     * <code>repeated .modl.v1.Label labels = 2 [json_name = "labels"];</code>
+     * <code>repeated .modl.v1.Label labels = 2 [json_name = "labels", (.buf.validate.field) = { ... }</code>
      */
     public gg.modl.proto.modl.v1.Label getLabels(int index) {
       if (labelsBuilder_ == null) {
@@ -549,7 +549,7 @@ private static final long serialVersionUID = 0L;
       }
     }
     /**
-     * <code>repeated .modl.v1.Label labels = 2 [json_name = "labels"];</code>
+     * <code>repeated .modl.v1.Label labels = 2 [json_name = "labels", (.buf.validate.field) = { ... }</code>
      */
     public Builder setLabels(
         int index, gg.modl.proto.modl.v1.Label value) {
@@ -564,7 +564,7 @@ private static final long serialVersionUID = 0L;
       return this;
     }
     /**
-     * <code>repeated .modl.v1.Label labels = 2 [json_name = "labels"];</code>
+     * <code>repeated .modl.v1.Label labels = 2 [json_name = "labels", (.buf.validate.field) = { ... }</code>
      */
     public Builder setLabels(
         int index, gg.modl.proto.modl.v1.Label.Builder builderForValue) {
@@ -578,7 +578,7 @@ private static final long serialVersionUID = 0L;
       return this;
     }
     /**
-     * <code>repeated .modl.v1.Label labels = 2 [json_name = "labels"];</code>
+     * <code>repeated .modl.v1.Label labels = 2 [json_name = "labels", (.buf.validate.field) = { ... }</code>
      */
     public Builder addLabels(gg.modl.proto.modl.v1.Label value) {
       if (labelsBuilder_ == null) {
@@ -592,7 +592,7 @@ private static final long serialVersionUID = 0L;
       return this;
     }
     /**
-     * <code>repeated .modl.v1.Label labels = 2 [json_name = "labels"];</code>
+     * <code>repeated .modl.v1.Label labels = 2 [json_name = "labels", (.buf.validate.field) = { ... }</code>
      */
     public Builder addLabels(
         int index, gg.modl.proto.modl.v1.Label value) {
@@ -607,7 +607,7 @@ private static final long serialVersionUID = 0L;
       return this;
     }
     /**
-     * <code>repeated .modl.v1.Label labels = 2 [json_name = "labels"];</code>
+     * <code>repeated .modl.v1.Label labels = 2 [json_name = "labels", (.buf.validate.field) = { ... }</code>
      */
     public Builder addLabels(
         gg.modl.proto.modl.v1.Label.Builder builderForValue) {
@@ -621,7 +621,7 @@ private static final long serialVersionUID = 0L;
       return this;
     }
     /**
-     * <code>repeated .modl.v1.Label labels = 2 [json_name = "labels"];</code>
+     * <code>repeated .modl.v1.Label labels = 2 [json_name = "labels", (.buf.validate.field) = { ... }</code>
      */
     public Builder addLabels(
         int index, gg.modl.proto.modl.v1.Label.Builder builderForValue) {
@@ -635,7 +635,7 @@ private static final long serialVersionUID = 0L;
       return this;
     }
     /**
-     * <code>repeated .modl.v1.Label labels = 2 [json_name = "labels"];</code>
+     * <code>repeated .modl.v1.Label labels = 2 [json_name = "labels", (.buf.validate.field) = { ... }</code>
      */
     public Builder addAllLabels(
         java.lang.Iterable<? extends gg.modl.proto.modl.v1.Label> values) {
@@ -650,7 +650,7 @@ private static final long serialVersionUID = 0L;
       return this;
     }
     /**
-     * <code>repeated .modl.v1.Label labels = 2 [json_name = "labels"];</code>
+     * <code>repeated .modl.v1.Label labels = 2 [json_name = "labels", (.buf.validate.field) = { ... }</code>
      */
     public Builder clearLabels() {
       if (labelsBuilder_ == null) {
@@ -663,7 +663,7 @@ private static final long serialVersionUID = 0L;
       return this;
     }
     /**
-     * <code>repeated .modl.v1.Label labels = 2 [json_name = "labels"];</code>
+     * <code>repeated .modl.v1.Label labels = 2 [json_name = "labels", (.buf.validate.field) = { ... }</code>
      */
     public Builder removeLabels(int index) {
       if (labelsBuilder_ == null) {
@@ -676,14 +676,14 @@ private static final long serialVersionUID = 0L;
       return this;
     }
     /**
-     * <code>repeated .modl.v1.Label labels = 2 [json_name = "labels"];</code>
+     * <code>repeated .modl.v1.Label labels = 2 [json_name = "labels", (.buf.validate.field) = { ... }</code>
      */
     public gg.modl.proto.modl.v1.Label.Builder getLabelsBuilder(
         int index) {
       return internalGetLabelsFieldBuilder().getBuilder(index);
     }
     /**
-     * <code>repeated .modl.v1.Label labels = 2 [json_name = "labels"];</code>
+     * <code>repeated .modl.v1.Label labels = 2 [json_name = "labels", (.buf.validate.field) = { ... }</code>
      */
     public gg.modl.proto.modl.v1.LabelOrBuilder getLabelsOrBuilder(
         int index) {
@@ -693,7 +693,7 @@ private static final long serialVersionUID = 0L;
       }
     }
     /**
-     * <code>repeated .modl.v1.Label labels = 2 [json_name = "labels"];</code>
+     * <code>repeated .modl.v1.Label labels = 2 [json_name = "labels", (.buf.validate.field) = { ... }</code>
      */
     public java.util.List<? extends gg.modl.proto.modl.v1.LabelOrBuilder> 
          getLabelsOrBuilderList() {
@@ -704,14 +704,14 @@ private static final long serialVersionUID = 0L;
       }
     }
     /**
-     * <code>repeated .modl.v1.Label labels = 2 [json_name = "labels"];</code>
+     * <code>repeated .modl.v1.Label labels = 2 [json_name = "labels", (.buf.validate.field) = { ... }</code>
      */
     public gg.modl.proto.modl.v1.Label.Builder addLabelsBuilder() {
       return internalGetLabelsFieldBuilder().addBuilder(
           gg.modl.proto.modl.v1.Label.getDefaultInstance());
     }
     /**
-     * <code>repeated .modl.v1.Label labels = 2 [json_name = "labels"];</code>
+     * <code>repeated .modl.v1.Label labels = 2 [json_name = "labels", (.buf.validate.field) = { ... }</code>
      */
     public gg.modl.proto.modl.v1.Label.Builder addLabelsBuilder(
         int index) {
@@ -719,7 +719,7 @@ private static final long serialVersionUID = 0L;
           index, gg.modl.proto.modl.v1.Label.getDefaultInstance());
     }
     /**
-     * <code>repeated .modl.v1.Label labels = 2 [json_name = "labels"];</code>
+     * <code>repeated .modl.v1.Label labels = 2 [json_name = "labels", (.buf.validate.field) = { ... }</code>
      */
     public java.util.List<gg.modl.proto.modl.v1.Label.Builder> 
          getLabelsBuilderList() {

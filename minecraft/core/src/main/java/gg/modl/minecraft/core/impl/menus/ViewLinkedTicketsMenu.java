@@ -2,6 +2,7 @@ package gg.modl.minecraft.core.impl.menus;
 
 import gg.modl.minecraft.core.PluginServices;
 import dev.simplix.cirrus.item.CirrusItem;
+import dev.simplix.cirrus.menu.DisplayedMenu;
 import dev.simplix.cirrus.model.Click;
 import dev.simplix.cirrus.player.CirrusPlayerWrapper;
 import gg.modl.minecraft.api.http.ModlHttpClient;
@@ -10,6 +11,8 @@ import gg.modl.minecraft.core.Platform;
 import gg.modl.minecraft.core.impl.menus.base.ChromeListMenu;
 import gg.modl.minecraft.core.impl.menus.base.MenuChrome;
 import gg.modl.minecraft.core.impl.menus.util.LinkedTicketItems;
+import gg.modl.minecraft.core.impl.menus.util.StaffViewer;
+import gg.modl.minecraft.core.staff.action.StaffRequirements;
 import lombok.Getter;
 import org.jspecify.annotations.Nullable;
 
@@ -28,6 +31,11 @@ public class ViewLinkedTicketsMenu extends ChromeListMenu<TicketsResponse.Ticket
                                  MenuChrome chrome, List<String> ticketIds, @Nullable Consumer<CirrusPlayerWrapper> backAction) {
         super(PluginServices.locale().getMessage("menus.titles.linked_tickets"), platform, httpClient, viewerUuid, viewerName, backAction, chrome);
         this.dataFuture = LinkedTicketItems.loadTickets(httpClient, ticketIds).thenAccept(tickets::addAll);
+    }
+
+    @Override
+    public @Nullable DisplayedMenu display(CirrusPlayerWrapper player) {
+        return new StaffViewer(platform, viewerUuid).authorize(StaffRequirements.VIEW_TICKETS) ? super.display(player) : null;
     }
 
     @Override

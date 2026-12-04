@@ -15,7 +15,7 @@ class WorldSegment {
     @Nullable DimensionType dimensionType;
     long startTime;
 
-    boolean sameWorldAs(String otherKey, String otherWorldName) {
-        return key.equals(otherKey) && worldName.equals(otherWorldName);
+    boolean isLevel(String otherWorldName, int otherMinY, int otherHeight) {
+        return worldName.equals(otherWorldName) && minY == otherMinY && height == otherHeight;
     }
 }

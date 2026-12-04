@@ -106,44 +106,6 @@ class PanelPermissionFilterTest {
     }
 
     @Test
-    void appealReplyWriteIsGrantedByTicketReplyAll() throws Exception {
-        PermissionService permissionService = mock(PermissionService.class);
-        StaffLookupCache staffLookupCache = mock(StaffLookupCache.class);
-        PanelPermissionFilter filter = new PanelPermissionFilter(permissionService, roleAuthorization(permissionService, staffLookupCache), POLICY_RESOLVER);
-        when(permissionService.isSuperAdmin(SERVER, STAFF_EMAIL)).thenReturn(false);
-        Staff staff = Staff.builder().email(STAFF_EMAIL).roleId("helper").build();
-        when(staffLookupCache.findByEmail(SERVER, STAFF_EMAIL)).thenReturn(Optional.of(staff));
-        when(permissionService.hasPermission(SERVER, "helper", "appeal.modify")).thenReturn(false);
-        when(permissionService.hasPermission(SERVER, "helper", "ticket.reply.all")).thenReturn(true);
-        MockHttpServletRequest request = authenticated("POST", RESTMappingV1.PANEL_APPEALS + "/appeal-1/replies", STAFF_EMAIL);
-        MockHttpServletResponse response = new MockHttpServletResponse();
-        FilterChain chain = mock(FilterChain.class);
-
-        filter.doFilter(request, response, chain);
-
-        verify(chain).doFilter(request, response);
-    }
-
-    @Test
-    void appealStatusWriteIsNotGrantedByTicketReplyAll() throws Exception {
-        PermissionService permissionService = mock(PermissionService.class);
-        StaffLookupCache staffLookupCache = mock(StaffLookupCache.class);
-        PanelPermissionFilter filter = new PanelPermissionFilter(permissionService, roleAuthorization(permissionService, staffLookupCache), POLICY_RESOLVER);
-        when(permissionService.isSuperAdmin(SERVER, STAFF_EMAIL)).thenReturn(false);
-        Staff staff = Staff.builder().email(STAFF_EMAIL).roleId("helper").build();
-        when(staffLookupCache.findByEmail(SERVER, STAFF_EMAIL)).thenReturn(Optional.of(staff));
-        when(permissionService.hasPermission(SERVER, "helper", "appeal.modify")).thenReturn(false);
-        MockHttpServletRequest request = authenticated("PATCH", RESTMappingV1.PANEL_APPEALS + "/appeal-1/status", STAFF_EMAIL);
-        MockHttpServletResponse response = new MockHttpServletResponse();
-        FilterChain chain = mock(FilterChain.class);
-
-        filter.doFilter(request, response, chain);
-
-        verify(chain, never()).doFilter(request, response);
-        Assertions.assertEquals(403, response.getStatus());
-    }
-
-    @Test
     void apiKeyStatusIsDeniedForStaffHoldingEveryPermission() throws Exception {
         PermissionService permissionService = mock(PermissionService.class);
         StaffLookupCache staffLookupCache = mock(StaffLookupCache.class);
@@ -183,8 +145,7 @@ class PanelPermissionFilterTest {
     private MockHttpServletRequest authenticated(String method, String path, String email) {
         MockHttpServletRequest request = new MockHttpServletRequest(method, path);
         request.setAttribute(RequestAttribute.SERVER, SERVER);
-        AuthSessionData session = new AuthSessionData();
-        session.setEmail(email);
+        AuthSessionData session = AuthSessionData.builder().email(email).build();
         request.setAttribute(RequestAttribute.SESSION, session);
         return request;
     }

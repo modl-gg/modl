@@ -31,6 +31,7 @@ import gg.modl.proto.modl.v1.RealtimeEnvelope;
 import gg.modl.proto.modl.v1.ServerRole;
 import gg.modl.proto.modl.v1.Topic;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import java.time.Clock;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
@@ -44,7 +45,7 @@ import org.springframework.web.socket.WebSocketSession;
 
 class RealtimeNetworkAdmissionTest {
     private final RealtimeProperties properties = new RealtimeProperties();
-    private final RealtimeConnectionRegistry registry = new RealtimeConnectionRegistry(properties);
+    private final RealtimeConnectionRegistry registry = new RealtimeConnectionRegistry(properties, Clock.systemUTC());
     private final RealtimeAuthenticator authenticator = mock(RealtimeAuthenticator.class);
     private final RealtimeTopicAuthorizer topicAuthorizer = mock(RealtimeTopicAuthorizer.class);
     private final NetworkHub hub = mock(NetworkHub.class);
@@ -56,14 +57,14 @@ class RealtimeNetworkAdmissionTest {
     @BeforeEach
     void setUp() throws Exception {
         properties.setEnabled(true);
-        RealtimeMessageRateLimiter rateLimiter = new RealtimeMessageRateLimiter(properties);
+        RealtimeMessageRateLimiter rateLimiter = new RealtimeMessageRateLimiter(properties, Clock.systemUTC());
         RealtimeMetrics metrics = new RealtimeMetrics(new SimpleMeterRegistry());
-        RealtimeConnectionCleanup cleanup = new RealtimeConnectionCleanup(registry, rateLimiter, new PluginInboundBudget(), metrics,
+        RealtimeConnectionCleanup cleanup = new RealtimeConnectionCleanup(registry, rateLimiter, new PluginInboundBudget(Clock.systemUTC()), metrics,
             event -> { });
-        handler = new RealtimeWebSocketHandler(properties, new RealtimeCodec(properties), authenticator, topicAuthorizer, registry,
+        handler = new RealtimeWebSocketHandler(properties, new RealtimeCodec(properties, Clock.systemUTC()), authenticator, topicAuthorizer, registry,
             rateLimiter, cleanup, metrics,
             new RealtimeSessionOperations(registry, cleanup, metrics, new RealtimeOutboundExecutor(Runnable::run)),
-            new RealtimeUnauthenticatedConnectionLimiter(properties), new PluginInboundBudget(), hub);
+            new RealtimeUnauthenticatedConnectionLimiter(properties), new PluginInboundBudget(Clock.systemUTC()), hub);
         when(authenticator.authenticate(any(), any(), any())).thenReturn(member);
         when(topicAuthorizer.canSubscribe(any(), any())).thenReturn(true);
     }

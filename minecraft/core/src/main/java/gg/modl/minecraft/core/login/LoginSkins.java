@@ -67,11 +67,13 @@ public final class LoginSkins {
         }
         Futures.whenComplete(profiles.apply(uuid), (profile, failure) -> {
             KnownSkin found = failure == null ? KnownSkin.ofProfile(profile) : null;
+            KnownSkin result;
             synchronized (remembered) {
                 pending.remove(uuid);
                 if (found != null) remembered.put(uuid, found);
+                result = found != null ? found : remembered.get(uuid);
             }
-            lookup.complete(found);
+            lookup.complete(result);
         }, LOGGER);
     }
 

@@ -8,14 +8,10 @@ messages:
   success: "&a{type}を送信しました。"
   created: "&a{type}を作成しました。"
   ticket_id: "&7チケットID: &f{ticketId}"
-  view_ticket: "&7チケットはこちら: &b{url}"
-  complete_form: "&7{type}の入力を完了してください: &b{url}"
-  form_title_note: "&7送信前にフォームでタイトル『&f{title}&7』を変更できます。"
   failed_submit: "&c{type}の送信に失敗しました: {error}"
   failed_create: "&c{type}の作成に失敗しました: {error}"
   try_again: "&c後ほど再度お試しいただくか、スタッフに直接ご連絡ください。"
   unknown_error: "不明なエラー"
-  no_details: "追加の詳細はありません"
   no_chat_logs_available: "&c{player}には通報できる最近のチャットメッセージがありません。"
   view_ticket_label: "チケットを表示"
   complete_form_label: "{type}の入力を完了する"
@@ -25,6 +21,7 @@ messages:
   claiming_ticket: "&eチケット&f{ticketId}&eをあなたのアカウントに紐付けています..."
   ticket_claimed_success: "&aチケット&f{ticketId}&aをあなたのアカウントに紐付けました。"
   ticket_claim_failed: "&cチケットの紐付けに失敗しました: {error}"
+  ticket_claim_cooldown: "&c別のチケットを紐付けるには{seconds}秒お待ちください。"
   ticket_cooldown: "&cこの種類のチケットを再度作成するには{seconds}秒お待ちください。"
   report_gui_title: "&f{player}を通報"
   report_skull_chat_log:
@@ -71,7 +68,37 @@ messages:
   report_close: "&c閉じる"
   report_close_lore: []
   report_details_prompt: "{player}への通報に追加する詳細を入力してください:"
-  report_submitted: "&a通報を送信しました。"
+  report_click_hint: "&eクリックして通報"
+  report_info_title: "&eクイック通報"
+  report_info_lore:
+    - "&7/chatreport <プレイヤー>"
+    - "&7/hackreport <プレイヤー> [詳細]"
+  # Report menu categories, named by "category" in report_gui.yml; "name" is also the report reason
+  report_categories:
+    chat_abuse:
+      name: "チャットの乱用"
+      description: "&7質の低いチャット、スパム、または不適切な言葉遣い"
+    anti_social:
+      name: "迷惑行為"
+      description: "&7嫌がらせ、脅迫、またはいじめ"
+    username_or_skin:
+      name: "不適切な名前/スキン"
+      description: "&7不快なユーザー名またはスキン"
+    cheating:
+      name: "チート"
+      description: "&7ハックや不正な改造の使用"
+    game_rule_violation:
+      name: "ルール違反"
+      description: "&7サーバー独自のルールへの違反"
+    exploits:
+      name: "エクスプロイト"
+      description: "&7バグやエクスプロイトの悪用"
+    stats_boosting:
+      name: "統計の水増し"
+      description: "&7統計を不正に水増しする行為"
+    other:
+      name: "その他"
+      description: "&7その他のルール違反"
   # Ticket kinds shown as {type} in ticket messages: "name" starts a sentence, "inline" appears mid-sentence
   ticket_types:
     report:
@@ -95,7 +122,6 @@ general:
   local_console_only: "&cこのコマンドはこのサーバー自身のコンソールで実行してください。"
   no_permission: "&cこのコマンドを使用する権限がありません。"
   no_permission_punishment: "&c『{type}』の処罰を実行する権限がありません。"
-  no_permission_reload: "&c処罰データを再読み込みする権限がありません。"
   invalid_syntax: "&cコマンドの構文が正しくありません。使い方をご確認ください。"
   gui_requires_player: "&cこのコマンドはGUIを開くため、プレイヤーのみ実行できます。テキスト出力には&f-p&cを使用してください。"
   gui_unavailable: "&cこのプロキシではGUIメニューを利用できません。"
@@ -108,18 +134,13 @@ general:
   never: "なし"
   permanent: "永久"
   loading: "読み込み中..."
-  no_reason: "理由なし"
   console: "コンソール"
   player_not_found: "&cプレイヤーが見つかりません。"
   punishment_error: "&c処罰の作成中にエラーが発生しました: {error}"
   punishment_types_not_loaded: "&c処罰タイプが読み込まれていません。&f/modl reload&cを実行するか、管理者にご連絡ください。"
   invalid_punishment_type: "&c無効な処罰タイプです。利用可能なタイプ: {types}"
-  invalid_duration: "&c期間の形式が正しくありません。例: 1d, 2h, 30m, 1w"
-  cannot_punish_self: "&c自分自身を処罰することはできません。"
-  target_immune: "&c{target}は免除権限を持っているため処罰できません。"
 
   punishment_issued: "&a{type}を&f{target}&aに実行しました。"
-  punishment_issued_duration: "&a{type}を&f{target}&aに実行しました（{duration}）。"
 
   reloading: "&e再読み込みしています..."
   reload_success: "&a再読み込みが完了しました。"
@@ -180,6 +201,8 @@ punishment_words:
   # {temp}, as in "You have been {temp} banned"
   temporarily: "一時的に"
   permanently: "永久に"
+  # {target} in messages shown to the punished player
+  you: "あなた"
   # Expiry texts of timed punishments; {type} is type_ban, type_mute or type_punishment
   will_expire: "\n&7この{type}はあと&f{duration}&7で解除されます。"
   duration_formatted: "\n&7この{type}はあと{duration}で解除されます"
@@ -365,8 +388,6 @@ punishment_types:
 
 notification:
   ticket_reply: "&6[チケット] &f{message}"
-  ticket_reply_with_link: "&6[チケット] &f{message} &b[クリックして表示]"
-  ticket_click_action: "&7クリックしてチケット{ticketId}を表示"
   ticket_prefix: "[チケット] "
 
 iammuted:
@@ -387,12 +408,8 @@ player_lookup:
   uuid: "&7UUID: &f{uuid}"
   currently_banned: "&7現在BAN中: {status}"
   currently_muted: "&7現在ミュート中: {status}"
-  staff_notes_label: "&7スタッフメモ:"
-  staff_note_format: "  &8• &f{text} &7- {issuer}"
-  no_staff_notes: "  &8スタッフメモはありません"
   total_punishments: "&7処罰の合計: &f{count}"
   linked_accounts_label: "&7関連アカウント:"
-  linked_account_format: "  &8• &f{username}{status}"
   linked_account_more: "  &8... 他{count}件"
   no_linked_accounts: "  &8関連アカウントはありません"
   total_tickets: "&7チケットの合計: &f{count}"
@@ -426,6 +443,7 @@ print:
 
   punishment_detail:
     not_found: "&c処罰 #{id} が見つかりません。"
+    load_failed: "&c処罰を読み込めませんでした: {error}"
     header: " "
     type: "&eタイプ: &f{type}"
     player: "&eプレイヤー: &f{player}"
@@ -479,6 +497,9 @@ print:
   reports:
     header: ""
     entry: "&6{ordinal}. &e#{id} {date} ({status}&e) &f{type}通報 &e通報者: {reporter}"
+    open_header: ""
+    open_entry: "&6{ordinal}. &e#{id} {date} &f{type}通報 &e対象: &f{player} &e通報者: {reporter}"
+    error: "&c通報を読み込めませんでした: {error}"
     entry_content: " &f{content}"
     status_open: "未対応"
     status_closed: "対応済み"
@@ -495,7 +516,6 @@ print:
 
 punishment_commands:
   invalid_severity: "&c無効な重大度です。有効な重大度: lenient, regular, severe"
-  warning_message: "&c{username}が{punishment_type}されました。"
 
 api_errors:
   panel_unavailable: "&c現在パネルに接続できません。しばらくしてから再試行してください。"
@@ -515,11 +535,8 @@ pardon:
   already_pardoned_id: "&7処罰 &e#{id}&7 はすでに無効、または解除済みです。"
   no_active_punishment: "&7{player}には解除できる有効な{type}がありません。"
   error: "&c解除に失敗しました: {error}"
-  error_player: "&c{player}の{type}の解除に失敗しました: {error}"
   error_wrong_type_ban: "&c処罰 &e#{id}&c はBANではありません。任意の処罰タイプを解除するには &e/pardon {id}&c を使用してください。"
   error_wrong_type_mute: "&c処罰 &e#{id}&c はミュートではありません。任意の処罰タイプを解除するには &e/pardon {id}&c を使用してください。"
-  staff_notification_id: "&7&o[{issuer}: 処罰 #{id} を解除&7&o]"
-  staff_notification_player: "&7&o[{issuer}: {player}の{type}を解除&7&o]"
 
 warn:
   player_message: "&c&l{issuer}から警告を受けました。\n&f理由: &7{reason}"
@@ -558,6 +575,7 @@ menus:
       chat: "チャット"
     report_status_open: "&a未対応"
     report_status_closed: "&c対応済み"
+    report_status_unfinished: "&e未完了"
     enabled: "&a有効"
     disabled: "&c無効"
     no_permission: "&c権限がありません"
@@ -707,7 +725,7 @@ menus:
     lore:
       - "&7通報者: &a{reporter} &7({type})"
       - "&f "
-      - "{content}"
+      - "&f{content}"
       - "&f "
       - "&e左クリックでプレイヤーを調査"
       - "&e右クリックで通報を却下"
@@ -763,7 +781,7 @@ menus:
     lore:
       - "&c{reported}&7 への通報者: &a{reporter} &7({type})"
       - "&f "
-      - "{content}"
+      - "&f{content}"
       - "&f "
       - "&e左クリックでプレイヤーを調査"
       - "&e右クリックで通報を却下"
@@ -774,13 +792,13 @@ menus:
     lore:
       - "&7{title}"
       - "&f "
-      - "{content}"
+      - "&f{content}"
   link_report_item_unselected:
     title: "&e{date} {id}"
     lore:
       - "&7通報者: &a{reporter} &7({type})"
       - "&f "
-      - "{content}"
+      - "&f{content}"
       - "&f "
       - "&eクリックして選択"
   link_report_item_selected:
@@ -788,7 +806,7 @@ menus:
     lore:
       - "&7通報者: &a{reporter} &7({type})"
       - "&f "
-      - "{content}"
+      - "&f{content}"
       - "&f "
       - "&eクリックして選択を解除"
 
@@ -868,6 +886,7 @@ menus:
       cancelled: "&7期間の変更をキャンセルしました。"
     linked_tickets:
       name: "&6紐付けられたチケット"
+      name_locked: "&7紐付けられたチケット"
       none: "&8(紐付けられたチケットはありません)"
       header: "&7紐付けられたチケット ({count}件):"
       entry: "&f- {ticket}"
@@ -915,8 +934,6 @@ menus:
       name: "&6情報"
       username: "&7ユーザー名: &f{username}"
       role: "&7役職: &f{role}"
-      role_admin: "Super Admin"
-      role_staff: "スタッフ"
       permissions_header: "&7権限:"
       permission_modify_settings: "&a  ✓ &7設定の変更"
       permission_manage_staff: "&a  ✓ &7スタッフの管理"
@@ -941,10 +958,10 @@ menus:
       - "&7読み込めませんでした"
     click_to_issue: "&eクリックして処罰を実行"
     click_to_select_severity: "&eクリックして重大度を選択"
+    social_offender_level: "&fソーシャル違反レベル: {status}"
+    gameplay_offender_level: "&fゲームプレイ違反レベル: {status}"
     no_permission_lore:
       - "&c権限なし"
-    type_not_found: "&c処罰タイプが見つかりません"
-    ordinal: "&7序数: {ordinal}"
 
   # Punishment severity menu. {state} is menus.common.enabled or menus.common.disabled
   punish_severity:
@@ -1014,7 +1031,6 @@ menus:
     already_current: "&7これはすでに{player}の現在の役職です。"
     applying: "&e{player}に役職&a{role}&eを適用しています..."
     updated: "&a役職を更新しました。"
-    update_failed: "&c役職の更新に失敗しました: {error}"
 
   roles:
     no_permission_lore:
@@ -1023,6 +1039,7 @@ menus:
     permission_count: "&7権限: &f{count}"
     click_to_edit: "&eクリックして権限を編集"
     cannot_edit_own: "&c自分の役職は編集できません。"
+    cannot_edit_rank: "&c自分と同じかそれ以上のランクの役職は編集できません。"
 
   role_permissions:
     apply_changes: "&a変更を適用"
@@ -1033,10 +1050,10 @@ menus:
       - "&7役職の権限を編集する"
       - "&7権限がありません"
     auto_granted: "&8親権限により自動付与"
+    not_grantable: "&8この権限を持っていません"
     nothing_to_save: "&7保存する変更はありません。"
     saving: "&e{role}の権限を保存しています..."
     saved: "&a権限を保存しました。"
-    save_failed: "&c保存に失敗しました: {error}"
 
   link_reports:
     apply: "&a選択を適用"
@@ -1066,7 +1083,6 @@ help:
   header: "&a&lmodl &av{version} &f- &eコマンド一覧"
   entry: "&f/{command} &7- {description}"
   footer: "&eページ {page}/{total_pages}。次のページは &a/modl help {next_page}&e で表示できます。"
-  no_more_pages: "&7これ以上ページはありません。"
   version_header: "&a&lmodl&a v{version}&f - &eモデレーション・サポート管理システム"
   version_footer: "&7GNU AGPLv3 フリーソフトウェア。コマンド情報は /modl help を使用してください。"
   player_commands:
@@ -1150,8 +1166,8 @@ help:
       usage: "modl reload"
       description: "設定を再読み込みする"
     modl_import:
-      usage: "modl import"
-      description: "LiteBansからインポート（コンソール専用）"
+      usage: "modl import [ソース]"
+      description: "他のプラグインから処罰をインポート（コンソール専用）"
     modl_status:
       usage: "modl status"
       description: "安全に共有できるサポートレポートを表示（コンソール専用）"
@@ -1165,8 +1181,7 @@ staff_chat:
   feature_disabled: "&cこのサーバーではスタッフチャットが有効になっていません。"
   already_normal: "&cすでに通常チャットモードです。"
   mode_lost: "&cスタッフチャットを使用できなくなったため、通常チャットに戻りました。メッセージは送信されていません。"
-  format: "&b[STAFF] &e{panel-name}&f: {message}"
-  local_chat_enabled: "&eスタッフチャットを&c無効&eにしました。以降の発言は通常チャットに送信されます。"
+  local_message: "&f<{player}&f> {message}"
 
 chat_management:
   chat_toggled_on: "&7&o[{staff}: チャットを有効化]"
@@ -1177,8 +1192,6 @@ chat_management:
   slow_mode_disabled: "&7&o[{staff}: スローモードを無効化]"
   slow_mode_wait: "&c再度発言するには{seconds}秒お待ちください。"
   invalid_seconds: "&c有効な秒数を入力してください。"
-  usage_toggle: "&f使い方: &a/chat &ftoggle"
-  usage_clear: "&f使い方: &a/chat &fclear"
   usage_slow: "&f使い方: &a/chat &fslow <秒数|off>"
   help:
     header: "&eチャットコマンド:"
@@ -1192,14 +1205,11 @@ staff_notifications:
   verified: "&7&o[{staff}: 認証済み]"
   leave: "&7&o[{staff}: 退出]"
   switch: "&7&o[{staff}: {server}に接続]"
-  generic: "&7&o[{message}]"
   click_to_target: "クリックして{player}をターゲットに設定"
 
 staff_2fa:
   not_verified: "&cスタッフコマンドを使用する前に本人確認が必要です。&f/verify&cを使用してください"
-  verify_prompt: "&aリンクをクリックして認証してください: &f{url}"
   verify_success: "&a本人確認が完了しました。"
-  verify_error: "&c認証リンクの生成に失敗しました。再度お試しください。"
   auto_verified: "&a信頼済みIPにより自動で認証されました。"
 
 verify:
@@ -1211,6 +1221,7 @@ verify:
   click_here: "クリックして認証"
   click_here_hover: "クリックして認証ページを開く"
   error: "&c認証リンクの生成に失敗しました。再度お試しください。"
+  no_address: "&c接続元のアドレスが不明なため、認証リンクを作成できません。"
   footer: "&eこのリンクはまもなく無効になります。"
 
 panel_account:
@@ -1226,19 +1237,7 @@ panel_account:
   login_link_hover: "ワンタイムリンク、{minutes}分後に無効になります"
   rate_limited: "&c操作が多すぎます。しばらく待ってから再度お試しください。"
 
-maintenance:
-  enabled: "&7&o[{staff}: メンテナンスモードを有効化]"
-  disabled: "&7&o[{staff}: メンテナンスモードを無効化]"
-  already_enabled: "&cメンテナンスモードはすでに有効です。"
-  already_disabled: "&cメンテナンスモードはすでに無効です。"
-  status_enabled: "&e現在メンテナンスモードは有効です。"
-  status_disabled: "&e現在メンテナンスモードは無効です。"
-  login_denied: "&cサーバーは現在メンテナンス中です。後ほど再度お試しください。"
-  kick_message: "&cサーバーがメンテナンスモードに入りました。後ほど再度お試しください。"
-  usage: "&f使い方: &a/maintenance&f <on|off>"
-
 freeze:
-  frozen_message: "&cあなたはフリーズされました。切断しないでください。"
   staff_notification_freeze: "&7&o[{staff}: {player}をフリーズ]"
   staff_notification_unfreeze: "&7&o[{staff}: {player}のフリーズを解除]"
   unfrozen: "&aフリーズが解除されました。"
@@ -1248,14 +1247,12 @@ freeze:
   target_offline: "&c{player}はこのサーバーにオンラインではないため、フリーズできません。"
   not_enforced: "&e{player}はフリーズされていますが、そのサーバーはまだmodlに接続されていないため、接続されるまで移動は制限されません。"
   limit_reached: "&c現在フリーズ中のプレイヤーが多すぎます。"
+  cannot_freeze_self: "&c自分自身をフリーズすることはできません。"
 
 intercept_chat:
   enabled: "&aネットワークチャットの傍受を有効にしました"
   disabled: "&aネットワークチャットの傍受を無効にしました"
-  format: "&8[G-{server}] &e{player}&f: {message}"
-
-intercept:
-  message: "&8[傍受] &f{player}: &7{message}"
+  format: "&8[傍受] [{server}] &f{player}: &7{message}"
 
 chat_logs:
   header: ""
@@ -1307,7 +1304,6 @@ replay:
   not_available: "&cこのサーバーではリプレイ録画を利用できません。"
   status_recording: "&a{player}は{duration}前から録画中です（{origin}）"
   status_not_recording: "&c{player}は録画されていません"
-  no_server_connected: "&cリプレイを保存できるサーバーが接続されていません。"
   no_active_recording: "&c{player}の録画は実行されていません"
   capturing: "&a{player}のリプレイを保存してアップロードしています..."
   capture_success: "&a{player}のリプレイを保存しました"
@@ -1460,9 +1456,9 @@ server_features:
       teleported: "&a&f{player}&f にテレポートしました。"
       target_offline: "&c対象はもうオンラインではありません。"
     custody:
-      not_saved: "&c所持品を安全に保存できなかったため、スタッフモードを開始しませんでした。所持品はそのままです。スタッフモードをオフにして、サーバー管理者にコンソールの確認を依頼してください。"
-      kept_changing: "&cインベントリが変化し続けたため、スタッフモードを開始しませんでした。所持品はそのままです。スタッフモードをオフにし、動かずにもう一度試してください。"
-      unresolved: "&c以前の所持品の保存が未解決のため、スタッフモードを開始しませんでした。サーバー管理者にコンソールの確認を依頼してから、再接続してください。"
+      not_saved: "&c所持品を安全に保存できなかったため、スタッフモードをオフにしました。所持品はそのままです。サーバー管理者にコンソールの確認を依頼してください。"
+      kept_changing: "&cインベントリが変化し続けたため、スタッフモードをオフにしました。所持品はそのままです。動かずにもう一度試してください。"
+      unresolved: "&c以前の所持品の保存が未解決のため、スタッフモードをオフにしました。サーバー管理者にコンソールの確認を依頼してから、再接続してください。"
       held: "&c所持品をまだ返却できませんでした。modl が安全に保管しており、返却されるまでアイテムはロックされます。サーバー管理者にコンソールの確認を依頼してください。"
       record_missing: "&cスタッフモードのセッションで保存された所持品が見つかりませんでした。サーバー管理者にコンソールの確認を依頼してください。"
     unknown_player: "不明"
@@ -1482,7 +1478,6 @@ server_features:
   freeze:
     frozen: "&c&lスタッフによってフリーズされました。切断しないでください。"
     unfrozen: "&aフリーズが解除されました。"
-    chat: "&b[フリーズ] &e{player}&f: {message}"
     no_commands: "&cフリーズ中はコマンドを使用できません。"
   command:
     modlserver:
@@ -1497,7 +1492,8 @@ server_features:
       usage: "使い方: &a/proxycmd &f<コマンド>"
       not_connected: "&cプロキシに接続されていません。connection.yml の接続設定を確認してください。"
       sent: "&aプロキシに送信しました: {command}"
-      refused: "&cプロキシは modl のコマンドのみ実行します。{command} は拒否されました。"
+      refused: "&cプロキシは {command} を拒否しました。/proxycmd は modl のコマンドのみ実行し、プロキシ自身のコンソールが必要なコマンドは実行しません。"
+      forwarded: "&e{command} をプロキシに送信しました。結果はこのサーバーのコンソールに表示されます。"
       disabled: "&cこのサーバーのキーでは /proxycmd が無効です。管理者は Panel > 設定 > 一般 > Minecraft サーバー で許可できます。それまではプロキシのコンソールでコマンドを実行してください。"
       no_answer: "&cプロキシが時間内に応答しませんでした。"
       rate_limited: "&c現在プロキシコマンドが多すぎます。少し待ってからもう一度お試しください。"

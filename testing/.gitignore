@@ -9,3 +9,4 @@ src/staging/
 .shots/
 runtime-lanes/
 .verify/
+.seed/

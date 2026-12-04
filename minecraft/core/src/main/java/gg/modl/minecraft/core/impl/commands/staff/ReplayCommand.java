@@ -105,10 +105,10 @@ public class ReplayCommand {
                     actor.reply(localeManager.getMessage("replay.capture_link", mapOf("url", replayLink)));
                 }
             } else {
-                actor.reply(localeManager.getMessage(statusMessageKey(result.getStatus()), mapOf("player", resolvedName)));
+                replyAll(actor, recordingReplies.captureRefused(result.getStatus(), resolvedName));
             }
         }).exceptionally(ex -> {
-            actor.reply(localeManager.getMessage("replay.capture_failed", mapOf("player", resolvedName)));
+            replyAll(actor, recordingReplies.captureFailed(resolvedName));
             return null;
         });
     }
@@ -134,14 +134,6 @@ public class ReplayCommand {
 
     private static void replyAll(CommandActor actor, List<String> lines) {
         for (String line : lines) actor.reply(line);
-    }
-
-    private String statusMessageKey(ReplayCaptureStatus status) {
-        if (status == ReplayCaptureStatus.NO_SERVER_CONNECTED) return "replay.no_server_connected";
-        if (status == ReplayCaptureStatus.NO_ACTIVE_RECORDING || status == ReplayCaptureStatus.NOT_LOCAL) {
-            return "replay.no_active_recording";
-        }
-        return "replay.capture_failed";
     }
 
     private @Nullable UUID resolveTargetUuid(CommandActor actor, @Nullable String targetName) {

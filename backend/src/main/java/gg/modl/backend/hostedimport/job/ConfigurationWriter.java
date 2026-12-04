@@ -88,6 +88,8 @@ public class ConfigurationWriter {
             String categoryId = categoryBySlug.get(slug);
             if (categoryId != null) {
                 cardRepository.update(cardId, HomepageCardPatch.builder().categoryId(categoryId).updatedAt(now).build());
+            } else {
+                cardRepository.deleteById(cardId);
             }
         });
     }

@@ -122,12 +122,33 @@ class PunishmentEscalationTest {
     }
 
     @Test
-    void unstartedPriorOffenseDoesNotCount() {
-        Punishment unstarted = lenientBan(
-            Instant.ofEpochMilli(nowMinus(10L * 60L * SECOND_MS)), FIRST_DURATION_MS, PunishmentStatus.UNSTARTED, List.of());
+    void queuedPriorOffenseCounts() {
+        PunishmentDurationCalculator.DurationResult result =
+            durationCalculator.calculate(server, List.of(queuedLenientBan()), CHEATING_ORDINAL, "lenient", null);
+
+        assertEquals("medium", result.offenseLevel());
+        assertEquals(MEDIUM_DURATION_MS, result.duration().longValue());
+    }
+
+    @Test
+    void offensesQueuedBehindARunningOneEscalateToHabitual() {
+        Punishment running = lenientBan(Instant.ofEpochMilli(nowMinus(SECOND_MS)), DAY_MS, null, List.of());
+        List<Punishment> burst = List.of(running, queuedLenientBan(), queuedLenientBan());
 
         PunishmentDurationCalculator.DurationResult result =
-            durationCalculator.calculate(server, List.of(unstarted), CHEATING_ORDINAL, "lenient", null);
+            durationCalculator.calculate(server, burst, CHEATING_ORDINAL, "lenient", null);
+
+        assertEquals("habitual", result.offenseLevel());
+        assertEquals(HABITUAL_PERMANENT_MS, result.duration().longValue());
+    }
+
+    @Test
+    void pardonedQueuedOffenseDoesNotCount() {
+        PunishmentModification pardon = new PunishmentModification(
+            "mod-1", "MANUAL_PARDON", Instant.now(), "Staff", null, "", null, null, null);
+
+        PunishmentDurationCalculator.DurationResult result =
+            durationCalculator.calculate(server, List.of(queuedLenientBan(List.of(pardon))), CHEATING_ORDINAL, "lenient", null);
 
         assertEquals("first", result.offenseLevel());
         assertEquals(FIRST_DURATION_MS, result.duration().longValue());
@@ -199,6 +220,22 @@ class PunishmentEscalationTest {
 
     private Punishment expiredLenientBan() {
         return lenientBan(Instant.ofEpochMilli(nowMinus(10L * 60L * SECOND_MS)), FIRST_DURATION_MS, null, List.of());
+    }
+
+    private Punishment queuedLenientBan() {
+        return queuedLenientBan(List.of());
+    }
+
+    private Punishment queuedLenientBan(List<PunishmentModification> modifications) {
+        Map<String, Object> data = new HashMap<>();
+        data.put("duration", FIRST_DURATION_MS);
+        data.put("severity", "lenient");
+        data.put("status", PunishmentStatus.UNSTARTED);
+        return new Punishment(
+            "queued-" + System.nanoTime(), CHEATING_ORDINAL, "Issuer", null,
+            PunishmentIssuerKind.STAFF,
+            Instant.now(), null, new ArrayList<>(modifications),
+            List.of(), List.of(), List.of(), data);
     }
 
     private Punishment lenientBan(Instant started, long durationMs, String status, List<PunishmentModification> modifications) {

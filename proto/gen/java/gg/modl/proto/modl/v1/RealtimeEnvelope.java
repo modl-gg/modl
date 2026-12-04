@@ -71,24 +71,14 @@ private static final long serialVersionUID = 0L;
     SUBSCRIBE(15),
     UNSUBSCRIBE(16),
     RECONNECT_ADVICE(17),
-    TICKET_CHANGED(30),
-    ASSIGNED_TICKET_SUBSCRIPTION_CHANGED(31),
     PERMISSION_INVALIDATED(50),
     PUNISHMENT_TYPE_INVALIDATED(51),
-    STAFF_NOTIFICATION(52),
-    PRESENCE_SNAPSHOT(53),
-    PRESENCE_DELTA(54),
-    PRESENCE_INVALIDATED(55),
-    PUNISHMENT_NOTIFICATION(56),
-    PLAYER_NOTIFICATION(57),
-    STAFF_TWO_FACTOR(58),
     PANEL_INVALIDATED(60),
     PUNISHMENT_PUSH(61),
     PLAYER_NOTIFICATION_PUSH(62),
     STAFF_NOTIFICATION_PUSH(63),
     STAT_WIPE_PUSH(64),
     STAFF_2FA_PUSH(65),
-    ACTIVE_STAFF_PUSH(67),
     SYNC_REQUESTED(68),
     MODERATION_STATE(70),
     MEMBER_ACTION(71),
@@ -125,24 +115,14 @@ private static final long serialVersionUID = 0L;
         case 15: return SUBSCRIBE;
         case 16: return UNSUBSCRIBE;
         case 17: return RECONNECT_ADVICE;
-        case 30: return TICKET_CHANGED;
-        case 31: return ASSIGNED_TICKET_SUBSCRIPTION_CHANGED;
         case 50: return PERMISSION_INVALIDATED;
         case 51: return PUNISHMENT_TYPE_INVALIDATED;
-        case 52: return STAFF_NOTIFICATION;
-        case 53: return PRESENCE_SNAPSHOT;
-        case 54: return PRESENCE_DELTA;
-        case 55: return PRESENCE_INVALIDATED;
-        case 56: return PUNISHMENT_NOTIFICATION;
-        case 57: return PLAYER_NOTIFICATION;
-        case 58: return STAFF_TWO_FACTOR;
         case 60: return PANEL_INVALIDATED;
         case 61: return PUNISHMENT_PUSH;
         case 62: return PLAYER_NOTIFICATION_PUSH;
         case 63: return STAFF_NOTIFICATION_PUSH;
         case 64: return STAT_WIPE_PUSH;
         case 65: return STAFF_2FA_PUSH;
-        case 67: return ACTIVE_STAFF_PUSH;
         case 68: return SYNC_REQUESTED;
         case 70: return MODERATION_STATE;
         case 71: return MEMBER_ACTION;
@@ -501,68 +481,6 @@ private static final long serialVersionUID = 0L;
     return gg.modl.proto.modl.v1.ReconnectAdvice.getDefaultInstance();
   }
 
-  public static final int TICKET_CHANGED_FIELD_NUMBER = 30;
-  /**
-   * <code>.modl.v1.TicketChangedEvent ticket_changed = 30 [json_name = "ticketChanged"];</code>
-   * @return Whether the ticketChanged field is set.
-   */
-  @java.lang.Override
-  public boolean hasTicketChanged() {
-    return payloadCase_ == 30;
-  }
-  /**
-   * <code>.modl.v1.TicketChangedEvent ticket_changed = 30 [json_name = "ticketChanged"];</code>
-   * @return The ticketChanged.
-   */
-  @java.lang.Override
-  public gg.modl.proto.modl.v1.TicketChangedEvent getTicketChanged() {
-    if (payloadCase_ == 30) {
-       return (gg.modl.proto.modl.v1.TicketChangedEvent) payload_;
-    }
-    return gg.modl.proto.modl.v1.TicketChangedEvent.getDefaultInstance();
-  }
-  /**
-   * <code>.modl.v1.TicketChangedEvent ticket_changed = 30 [json_name = "ticketChanged"];</code>
-   */
-  @java.lang.Override
-  public gg.modl.proto.modl.v1.TicketChangedEventOrBuilder getTicketChangedOrBuilder() {
-    if (payloadCase_ == 30) {
-       return (gg.modl.proto.modl.v1.TicketChangedEvent) payload_;
-    }
-    return gg.modl.proto.modl.v1.TicketChangedEvent.getDefaultInstance();
-  }
-
-  public static final int ASSIGNED_TICKET_SUBSCRIPTION_CHANGED_FIELD_NUMBER = 31;
-  /**
-   * <code>.modl.v1.AssignedTicketSubscriptionChangedEvent assigned_ticket_subscription_changed = 31 [json_name = "assignedTicketSubscriptionChanged"];</code>
-   * @return Whether the assignedTicketSubscriptionChanged field is set.
-   */
-  @java.lang.Override
-  public boolean hasAssignedTicketSubscriptionChanged() {
-    return payloadCase_ == 31;
-  }
-  /**
-   * <code>.modl.v1.AssignedTicketSubscriptionChangedEvent assigned_ticket_subscription_changed = 31 [json_name = "assignedTicketSubscriptionChanged"];</code>
-   * @return The assignedTicketSubscriptionChanged.
-   */
-  @java.lang.Override
-  public gg.modl.proto.modl.v1.AssignedTicketSubscriptionChangedEvent getAssignedTicketSubscriptionChanged() {
-    if (payloadCase_ == 31) {
-       return (gg.modl.proto.modl.v1.AssignedTicketSubscriptionChangedEvent) payload_;
-    }
-    return gg.modl.proto.modl.v1.AssignedTicketSubscriptionChangedEvent.getDefaultInstance();
-  }
-  /**
-   * <code>.modl.v1.AssignedTicketSubscriptionChangedEvent assigned_ticket_subscription_changed = 31 [json_name = "assignedTicketSubscriptionChanged"];</code>
-   */
-  @java.lang.Override
-  public gg.modl.proto.modl.v1.AssignedTicketSubscriptionChangedEventOrBuilder getAssignedTicketSubscriptionChangedOrBuilder() {
-    if (payloadCase_ == 31) {
-       return (gg.modl.proto.modl.v1.AssignedTicketSubscriptionChangedEvent) payload_;
-    }
-    return gg.modl.proto.modl.v1.AssignedTicketSubscriptionChangedEvent.getDefaultInstance();
-  }
-
   public static final int PERMISSION_INVALIDATED_FIELD_NUMBER = 50;
   /**
    * <code>.modl.v1.PermissionInvalidatedEvent permission_invalidated = 50 [json_name = "permissionInvalidated"];</code>
@@ -623,223 +541,6 @@ private static final long serialVersionUID = 0L;
        return (gg.modl.proto.modl.v1.PunishmentTypeInvalidatedEvent) payload_;
     }
     return gg.modl.proto.modl.v1.PunishmentTypeInvalidatedEvent.getDefaultInstance();
-  }
-
-  public static final int STAFF_NOTIFICATION_FIELD_NUMBER = 52;
-  /**
-   * <code>.modl.v1.StaffNotificationEvent staff_notification = 52 [json_name = "staffNotification"];</code>
-   * @return Whether the staffNotification field is set.
-   */
-  @java.lang.Override
-  public boolean hasStaffNotification() {
-    return payloadCase_ == 52;
-  }
-  /**
-   * <code>.modl.v1.StaffNotificationEvent staff_notification = 52 [json_name = "staffNotification"];</code>
-   * @return The staffNotification.
-   */
-  @java.lang.Override
-  public gg.modl.proto.modl.v1.StaffNotificationEvent getStaffNotification() {
-    if (payloadCase_ == 52) {
-       return (gg.modl.proto.modl.v1.StaffNotificationEvent) payload_;
-    }
-    return gg.modl.proto.modl.v1.StaffNotificationEvent.getDefaultInstance();
-  }
-  /**
-   * <code>.modl.v1.StaffNotificationEvent staff_notification = 52 [json_name = "staffNotification"];</code>
-   */
-  @java.lang.Override
-  public gg.modl.proto.modl.v1.StaffNotificationEventOrBuilder getStaffNotificationOrBuilder() {
-    if (payloadCase_ == 52) {
-       return (gg.modl.proto.modl.v1.StaffNotificationEvent) payload_;
-    }
-    return gg.modl.proto.modl.v1.StaffNotificationEvent.getDefaultInstance();
-  }
-
-  public static final int PRESENCE_SNAPSHOT_FIELD_NUMBER = 53;
-  /**
-   * <code>.modl.v1.PresenceSnapshotEvent presence_snapshot = 53 [json_name = "presenceSnapshot"];</code>
-   * @return Whether the presenceSnapshot field is set.
-   */
-  @java.lang.Override
-  public boolean hasPresenceSnapshot() {
-    return payloadCase_ == 53;
-  }
-  /**
-   * <code>.modl.v1.PresenceSnapshotEvent presence_snapshot = 53 [json_name = "presenceSnapshot"];</code>
-   * @return The presenceSnapshot.
-   */
-  @java.lang.Override
-  public gg.modl.proto.modl.v1.PresenceSnapshotEvent getPresenceSnapshot() {
-    if (payloadCase_ == 53) {
-       return (gg.modl.proto.modl.v1.PresenceSnapshotEvent) payload_;
-    }
-    return gg.modl.proto.modl.v1.PresenceSnapshotEvent.getDefaultInstance();
-  }
-  /**
-   * <code>.modl.v1.PresenceSnapshotEvent presence_snapshot = 53 [json_name = "presenceSnapshot"];</code>
-   */
-  @java.lang.Override
-  public gg.modl.proto.modl.v1.PresenceSnapshotEventOrBuilder getPresenceSnapshotOrBuilder() {
-    if (payloadCase_ == 53) {
-       return (gg.modl.proto.modl.v1.PresenceSnapshotEvent) payload_;
-    }
-    return gg.modl.proto.modl.v1.PresenceSnapshotEvent.getDefaultInstance();
-  }
-
-  public static final int PRESENCE_DELTA_FIELD_NUMBER = 54;
-  /**
-   * <code>.modl.v1.PresenceDeltaEvent presence_delta = 54 [json_name = "presenceDelta"];</code>
-   * @return Whether the presenceDelta field is set.
-   */
-  @java.lang.Override
-  public boolean hasPresenceDelta() {
-    return payloadCase_ == 54;
-  }
-  /**
-   * <code>.modl.v1.PresenceDeltaEvent presence_delta = 54 [json_name = "presenceDelta"];</code>
-   * @return The presenceDelta.
-   */
-  @java.lang.Override
-  public gg.modl.proto.modl.v1.PresenceDeltaEvent getPresenceDelta() {
-    if (payloadCase_ == 54) {
-       return (gg.modl.proto.modl.v1.PresenceDeltaEvent) payload_;
-    }
-    return gg.modl.proto.modl.v1.PresenceDeltaEvent.getDefaultInstance();
-  }
-  /**
-   * <code>.modl.v1.PresenceDeltaEvent presence_delta = 54 [json_name = "presenceDelta"];</code>
-   */
-  @java.lang.Override
-  public gg.modl.proto.modl.v1.PresenceDeltaEventOrBuilder getPresenceDeltaOrBuilder() {
-    if (payloadCase_ == 54) {
-       return (gg.modl.proto.modl.v1.PresenceDeltaEvent) payload_;
-    }
-    return gg.modl.proto.modl.v1.PresenceDeltaEvent.getDefaultInstance();
-  }
-
-  public static final int PRESENCE_INVALIDATED_FIELD_NUMBER = 55;
-  /**
-   * <code>.modl.v1.PresenceInvalidatedEvent presence_invalidated = 55 [json_name = "presenceInvalidated"];</code>
-   * @return Whether the presenceInvalidated field is set.
-   */
-  @java.lang.Override
-  public boolean hasPresenceInvalidated() {
-    return payloadCase_ == 55;
-  }
-  /**
-   * <code>.modl.v1.PresenceInvalidatedEvent presence_invalidated = 55 [json_name = "presenceInvalidated"];</code>
-   * @return The presenceInvalidated.
-   */
-  @java.lang.Override
-  public gg.modl.proto.modl.v1.PresenceInvalidatedEvent getPresenceInvalidated() {
-    if (payloadCase_ == 55) {
-       return (gg.modl.proto.modl.v1.PresenceInvalidatedEvent) payload_;
-    }
-    return gg.modl.proto.modl.v1.PresenceInvalidatedEvent.getDefaultInstance();
-  }
-  /**
-   * <code>.modl.v1.PresenceInvalidatedEvent presence_invalidated = 55 [json_name = "presenceInvalidated"];</code>
-   */
-  @java.lang.Override
-  public gg.modl.proto.modl.v1.PresenceInvalidatedEventOrBuilder getPresenceInvalidatedOrBuilder() {
-    if (payloadCase_ == 55) {
-       return (gg.modl.proto.modl.v1.PresenceInvalidatedEvent) payload_;
-    }
-    return gg.modl.proto.modl.v1.PresenceInvalidatedEvent.getDefaultInstance();
-  }
-
-  public static final int PUNISHMENT_NOTIFICATION_FIELD_NUMBER = 56;
-  /**
-   * <code>.modl.v1.PunishmentNotificationEvent punishment_notification = 56 [json_name = "punishmentNotification"];</code>
-   * @return Whether the punishmentNotification field is set.
-   */
-  @java.lang.Override
-  public boolean hasPunishmentNotification() {
-    return payloadCase_ == 56;
-  }
-  /**
-   * <code>.modl.v1.PunishmentNotificationEvent punishment_notification = 56 [json_name = "punishmentNotification"];</code>
-   * @return The punishmentNotification.
-   */
-  @java.lang.Override
-  public gg.modl.proto.modl.v1.PunishmentNotificationEvent getPunishmentNotification() {
-    if (payloadCase_ == 56) {
-       return (gg.modl.proto.modl.v1.PunishmentNotificationEvent) payload_;
-    }
-    return gg.modl.proto.modl.v1.PunishmentNotificationEvent.getDefaultInstance();
-  }
-  /**
-   * <code>.modl.v1.PunishmentNotificationEvent punishment_notification = 56 [json_name = "punishmentNotification"];</code>
-   */
-  @java.lang.Override
-  public gg.modl.proto.modl.v1.PunishmentNotificationEventOrBuilder getPunishmentNotificationOrBuilder() {
-    if (payloadCase_ == 56) {
-       return (gg.modl.proto.modl.v1.PunishmentNotificationEvent) payload_;
-    }
-    return gg.modl.proto.modl.v1.PunishmentNotificationEvent.getDefaultInstance();
-  }
-
-  public static final int PLAYER_NOTIFICATION_FIELD_NUMBER = 57;
-  /**
-   * <code>.modl.v1.PlayerNotificationEvent player_notification = 57 [json_name = "playerNotification"];</code>
-   * @return Whether the playerNotification field is set.
-   */
-  @java.lang.Override
-  public boolean hasPlayerNotification() {
-    return payloadCase_ == 57;
-  }
-  /**
-   * <code>.modl.v1.PlayerNotificationEvent player_notification = 57 [json_name = "playerNotification"];</code>
-   * @return The playerNotification.
-   */
-  @java.lang.Override
-  public gg.modl.proto.modl.v1.PlayerNotificationEvent getPlayerNotification() {
-    if (payloadCase_ == 57) {
-       return (gg.modl.proto.modl.v1.PlayerNotificationEvent) payload_;
-    }
-    return gg.modl.proto.modl.v1.PlayerNotificationEvent.getDefaultInstance();
-  }
-  /**
-   * <code>.modl.v1.PlayerNotificationEvent player_notification = 57 [json_name = "playerNotification"];</code>
-   */
-  @java.lang.Override
-  public gg.modl.proto.modl.v1.PlayerNotificationEventOrBuilder getPlayerNotificationOrBuilder() {
-    if (payloadCase_ == 57) {
-       return (gg.modl.proto.modl.v1.PlayerNotificationEvent) payload_;
-    }
-    return gg.modl.proto.modl.v1.PlayerNotificationEvent.getDefaultInstance();
-  }
-
-  public static final int STAFF_TWO_FACTOR_FIELD_NUMBER = 58;
-  /**
-   * <code>.modl.v1.StaffTwoFactorEvent staff_two_factor = 58 [json_name = "staffTwoFactor"];</code>
-   * @return Whether the staffTwoFactor field is set.
-   */
-  @java.lang.Override
-  public boolean hasStaffTwoFactor() {
-    return payloadCase_ == 58;
-  }
-  /**
-   * <code>.modl.v1.StaffTwoFactorEvent staff_two_factor = 58 [json_name = "staffTwoFactor"];</code>
-   * @return The staffTwoFactor.
-   */
-  @java.lang.Override
-  public gg.modl.proto.modl.v1.StaffTwoFactorEvent getStaffTwoFactor() {
-    if (payloadCase_ == 58) {
-       return (gg.modl.proto.modl.v1.StaffTwoFactorEvent) payload_;
-    }
-    return gg.modl.proto.modl.v1.StaffTwoFactorEvent.getDefaultInstance();
-  }
-  /**
-   * <code>.modl.v1.StaffTwoFactorEvent staff_two_factor = 58 [json_name = "staffTwoFactor"];</code>
-   */
-  @java.lang.Override
-  public gg.modl.proto.modl.v1.StaffTwoFactorEventOrBuilder getStaffTwoFactorOrBuilder() {
-    if (payloadCase_ == 58) {
-       return (gg.modl.proto.modl.v1.StaffTwoFactorEvent) payload_;
-    }
-    return gg.modl.proto.modl.v1.StaffTwoFactorEvent.getDefaultInstance();
   }
 
   public static final int PANEL_INVALIDATED_FIELD_NUMBER = 60;
@@ -1026,37 +727,6 @@ private static final long serialVersionUID = 0L;
        return (gg.modl.proto.modl.v1.Staff2faPushEvent) payload_;
     }
     return gg.modl.proto.modl.v1.Staff2faPushEvent.getDefaultInstance();
-  }
-
-  public static final int ACTIVE_STAFF_PUSH_FIELD_NUMBER = 67;
-  /**
-   * <code>.modl.v1.ActiveStaffPushEvent active_staff_push = 67 [json_name = "activeStaffPush"];</code>
-   * @return Whether the activeStaffPush field is set.
-   */
-  @java.lang.Override
-  public boolean hasActiveStaffPush() {
-    return payloadCase_ == 67;
-  }
-  /**
-   * <code>.modl.v1.ActiveStaffPushEvent active_staff_push = 67 [json_name = "activeStaffPush"];</code>
-   * @return The activeStaffPush.
-   */
-  @java.lang.Override
-  public gg.modl.proto.modl.v1.ActiveStaffPushEvent getActiveStaffPush() {
-    if (payloadCase_ == 67) {
-       return (gg.modl.proto.modl.v1.ActiveStaffPushEvent) payload_;
-    }
-    return gg.modl.proto.modl.v1.ActiveStaffPushEvent.getDefaultInstance();
-  }
-  /**
-   * <code>.modl.v1.ActiveStaffPushEvent active_staff_push = 67 [json_name = "activeStaffPush"];</code>
-   */
-  @java.lang.Override
-  public gg.modl.proto.modl.v1.ActiveStaffPushEventOrBuilder getActiveStaffPushOrBuilder() {
-    if (payloadCase_ == 67) {
-       return (gg.modl.proto.modl.v1.ActiveStaffPushEvent) payload_;
-    }
-    return gg.modl.proto.modl.v1.ActiveStaffPushEvent.getDefaultInstance();
   }
 
   public static final int SYNC_REQUESTED_FIELD_NUMBER = 68;
@@ -1447,38 +1117,11 @@ private static final long serialVersionUID = 0L;
     if (payloadCase_ == 17) {
       output.writeMessage(17, (gg.modl.proto.modl.v1.ReconnectAdvice) payload_);
     }
-    if (payloadCase_ == 30) {
-      output.writeMessage(30, (gg.modl.proto.modl.v1.TicketChangedEvent) payload_);
-    }
-    if (payloadCase_ == 31) {
-      output.writeMessage(31, (gg.modl.proto.modl.v1.AssignedTicketSubscriptionChangedEvent) payload_);
-    }
     if (payloadCase_ == 50) {
       output.writeMessage(50, (gg.modl.proto.modl.v1.PermissionInvalidatedEvent) payload_);
     }
     if (payloadCase_ == 51) {
       output.writeMessage(51, (gg.modl.proto.modl.v1.PunishmentTypeInvalidatedEvent) payload_);
-    }
-    if (payloadCase_ == 52) {
-      output.writeMessage(52, (gg.modl.proto.modl.v1.StaffNotificationEvent) payload_);
-    }
-    if (payloadCase_ == 53) {
-      output.writeMessage(53, (gg.modl.proto.modl.v1.PresenceSnapshotEvent) payload_);
-    }
-    if (payloadCase_ == 54) {
-      output.writeMessage(54, (gg.modl.proto.modl.v1.PresenceDeltaEvent) payload_);
-    }
-    if (payloadCase_ == 55) {
-      output.writeMessage(55, (gg.modl.proto.modl.v1.PresenceInvalidatedEvent) payload_);
-    }
-    if (payloadCase_ == 56) {
-      output.writeMessage(56, (gg.modl.proto.modl.v1.PunishmentNotificationEvent) payload_);
-    }
-    if (payloadCase_ == 57) {
-      output.writeMessage(57, (gg.modl.proto.modl.v1.PlayerNotificationEvent) payload_);
-    }
-    if (payloadCase_ == 58) {
-      output.writeMessage(58, (gg.modl.proto.modl.v1.StaffTwoFactorEvent) payload_);
     }
     if (payloadCase_ == 60) {
       output.writeMessage(60, (gg.modl.proto.modl.v1.PanelInvalidatedEvent) payload_);
@@ -1497,9 +1140,6 @@ private static final long serialVersionUID = 0L;
     }
     if (payloadCase_ == 65) {
       output.writeMessage(65, (gg.modl.proto.modl.v1.Staff2faPushEvent) payload_);
-    }
-    if (payloadCase_ == 67) {
-      output.writeMessage(67, (gg.modl.proto.modl.v1.ActiveStaffPushEvent) payload_);
     }
     if (payloadCase_ == 68) {
       output.writeMessage(68, (gg.modl.proto.modl.v1.SyncRequestedEvent) payload_);
@@ -1581,14 +1221,6 @@ private static final long serialVersionUID = 0L;
       size += com.google.protobuf.CodedOutputStream
         .computeMessageSize(17, (gg.modl.proto.modl.v1.ReconnectAdvice) payload_);
     }
-    if (payloadCase_ == 30) {
-      size += com.google.protobuf.CodedOutputStream
-        .computeMessageSize(30, (gg.modl.proto.modl.v1.TicketChangedEvent) payload_);
-    }
-    if (payloadCase_ == 31) {
-      size += com.google.protobuf.CodedOutputStream
-        .computeMessageSize(31, (gg.modl.proto.modl.v1.AssignedTicketSubscriptionChangedEvent) payload_);
-    }
     if (payloadCase_ == 50) {
       size += com.google.protobuf.CodedOutputStream
         .computeMessageSize(50, (gg.modl.proto.modl.v1.PermissionInvalidatedEvent) payload_);
@@ -1596,34 +1228,6 @@ private static final long serialVersionUID = 0L;
     if (payloadCase_ == 51) {
       size += com.google.protobuf.CodedOutputStream
         .computeMessageSize(51, (gg.modl.proto.modl.v1.PunishmentTypeInvalidatedEvent) payload_);
-    }
-    if (payloadCase_ == 52) {
-      size += com.google.protobuf.CodedOutputStream
-        .computeMessageSize(52, (gg.modl.proto.modl.v1.StaffNotificationEvent) payload_);
-    }
-    if (payloadCase_ == 53) {
-      size += com.google.protobuf.CodedOutputStream
-        .computeMessageSize(53, (gg.modl.proto.modl.v1.PresenceSnapshotEvent) payload_);
-    }
-    if (payloadCase_ == 54) {
-      size += com.google.protobuf.CodedOutputStream
-        .computeMessageSize(54, (gg.modl.proto.modl.v1.PresenceDeltaEvent) payload_);
-    }
-    if (payloadCase_ == 55) {
-      size += com.google.protobuf.CodedOutputStream
-        .computeMessageSize(55, (gg.modl.proto.modl.v1.PresenceInvalidatedEvent) payload_);
-    }
-    if (payloadCase_ == 56) {
-      size += com.google.protobuf.CodedOutputStream
-        .computeMessageSize(56, (gg.modl.proto.modl.v1.PunishmentNotificationEvent) payload_);
-    }
-    if (payloadCase_ == 57) {
-      size += com.google.protobuf.CodedOutputStream
-        .computeMessageSize(57, (gg.modl.proto.modl.v1.PlayerNotificationEvent) payload_);
-    }
-    if (payloadCase_ == 58) {
-      size += com.google.protobuf.CodedOutputStream
-        .computeMessageSize(58, (gg.modl.proto.modl.v1.StaffTwoFactorEvent) payload_);
     }
     if (payloadCase_ == 60) {
       size += com.google.protobuf.CodedOutputStream
@@ -1649,10 +1253,6 @@ private static final long serialVersionUID = 0L;
       size += com.google.protobuf.CodedOutputStream
         .computeMessageSize(65, (gg.modl.proto.modl.v1.Staff2faPushEvent) payload_);
     }
-    if (payloadCase_ == 67) {
-      size += com.google.protobuf.CodedOutputStream
-        .computeMessageSize(67, (gg.modl.proto.modl.v1.ActiveStaffPushEvent) payload_);
-    }
     if (payloadCase_ == 68) {
       size += com.google.protobuf.CodedOutputStream
         .computeMessageSize(68, (gg.modl.proto.modl.v1.SyncRequestedEvent) payload_);
@@ -1665,10 +1265,6 @@ private static final long serialVersionUID = 0L;
       size += com.google.protobuf.CodedOutputStream
         .computeMessageSize(71, (gg.modl.proto.modl.v1.MemberActionRequest) payload_);
     }
-    return size;
-  }
-  private int computeSerializedSize_1() {
-    int size = 0;
     if (payloadCase_ == 72) {
       size += com.google.protobuf.CodedOutputStream
         .computeMessageSize(72, (gg.modl.proto.modl.v1.MemberActionResult) payload_);
@@ -1710,7 +1306,6 @@ private static final long serialVersionUID = 0L;
 
     size = 0;
     size += computeSerializedSize_0();
-    size += computeSerializedSize_1();
     size += getUnknownFields().getSerializedSize();
     memoizedSize = size;
     return size;
@@ -1769,14 +1364,6 @@ private static final long serialVersionUID = 0L;
         if (!getReconnectAdvice()
             .equals(other.getReconnectAdvice())) return false;
         break;
-      case 30:
-        if (!getTicketChanged()
-            .equals(other.getTicketChanged())) return false;
-        break;
-      case 31:
-        if (!getAssignedTicketSubscriptionChanged()
-            .equals(other.getAssignedTicketSubscriptionChanged())) return false;
-        break;
       case 50:
         if (!getPermissionInvalidated()
             .equals(other.getPermissionInvalidated())) return false;
@@ -1784,34 +1371,6 @@ private static final long serialVersionUID = 0L;
       case 51:
         if (!getPunishmentTypeInvalidated()
             .equals(other.getPunishmentTypeInvalidated())) return false;
-        break;
-      case 52:
-        if (!getStaffNotification()
-            .equals(other.getStaffNotification())) return false;
-        break;
-      case 53:
-        if (!getPresenceSnapshot()
-            .equals(other.getPresenceSnapshot())) return false;
-        break;
-      case 54:
-        if (!getPresenceDelta()
-            .equals(other.getPresenceDelta())) return false;
-        break;
-      case 55:
-        if (!getPresenceInvalidated()
-            .equals(other.getPresenceInvalidated())) return false;
-        break;
-      case 56:
-        if (!getPunishmentNotification()
-            .equals(other.getPunishmentNotification())) return false;
-        break;
-      case 57:
-        if (!getPlayerNotification()
-            .equals(other.getPlayerNotification())) return false;
-        break;
-      case 58:
-        if (!getStaffTwoFactor()
-            .equals(other.getStaffTwoFactor())) return false;
         break;
       case 60:
         if (!getPanelInvalidated()
@@ -1836,10 +1395,6 @@ private static final long serialVersionUID = 0L;
       case 65:
         if (!getStaff2FaPush()
             .equals(other.getStaff2FaPush())) return false;
-        break;
-      case 67:
-        if (!getActiveStaffPush()
-            .equals(other.getActiveStaffPush())) return false;
         break;
       case 68:
         if (!getSyncRequested()
@@ -1940,14 +1495,6 @@ private static final long serialVersionUID = 0L;
         hash = (37 * hash) + RECONNECT_ADVICE_FIELD_NUMBER;
         hash = (53 * hash) + getReconnectAdvice().hashCode();
         break;
-      case 30:
-        hash = (37 * hash) + TICKET_CHANGED_FIELD_NUMBER;
-        hash = (53 * hash) + getTicketChanged().hashCode();
-        break;
-      case 31:
-        hash = (37 * hash) + ASSIGNED_TICKET_SUBSCRIPTION_CHANGED_FIELD_NUMBER;
-        hash = (53 * hash) + getAssignedTicketSubscriptionChanged().hashCode();
-        break;
       case 50:
         hash = (37 * hash) + PERMISSION_INVALIDATED_FIELD_NUMBER;
         hash = (53 * hash) + getPermissionInvalidated().hashCode();
@@ -1955,34 +1502,6 @@ private static final long serialVersionUID = 0L;
       case 51:
         hash = (37 * hash) + PUNISHMENT_TYPE_INVALIDATED_FIELD_NUMBER;
         hash = (53 * hash) + getPunishmentTypeInvalidated().hashCode();
-        break;
-      case 52:
-        hash = (37 * hash) + STAFF_NOTIFICATION_FIELD_NUMBER;
-        hash = (53 * hash) + getStaffNotification().hashCode();
-        break;
-      case 53:
-        hash = (37 * hash) + PRESENCE_SNAPSHOT_FIELD_NUMBER;
-        hash = (53 * hash) + getPresenceSnapshot().hashCode();
-        break;
-      case 54:
-        hash = (37 * hash) + PRESENCE_DELTA_FIELD_NUMBER;
-        hash = (53 * hash) + getPresenceDelta().hashCode();
-        break;
-      case 55:
-        hash = (37 * hash) + PRESENCE_INVALIDATED_FIELD_NUMBER;
-        hash = (53 * hash) + getPresenceInvalidated().hashCode();
-        break;
-      case 56:
-        hash = (37 * hash) + PUNISHMENT_NOTIFICATION_FIELD_NUMBER;
-        hash = (53 * hash) + getPunishmentNotification().hashCode();
-        break;
-      case 57:
-        hash = (37 * hash) + PLAYER_NOTIFICATION_FIELD_NUMBER;
-        hash = (53 * hash) + getPlayerNotification().hashCode();
-        break;
-      case 58:
-        hash = (37 * hash) + STAFF_TWO_FACTOR_FIELD_NUMBER;
-        hash = (53 * hash) + getStaffTwoFactor().hashCode();
         break;
       case 60:
         hash = (37 * hash) + PANEL_INVALIDATED_FIELD_NUMBER;
@@ -2007,10 +1526,6 @@ private static final long serialVersionUID = 0L;
       case 65:
         hash = (37 * hash) + STAFF_2FA_PUSH_FIELD_NUMBER;
         hash = (53 * hash) + getStaff2FaPush().hashCode();
-        break;
-      case 67:
-        hash = (37 * hash) + ACTIVE_STAFF_PUSH_FIELD_NUMBER;
-        hash = (53 * hash) + getActiveStaffPush().hashCode();
         break;
       case 68:
         hash = (37 * hash) + SYNC_REQUESTED_FIELD_NUMBER;
@@ -2203,7 +1718,6 @@ private static final long serialVersionUID = 0L;
     public Builder clear() {
       super.clear();
       bitField0_ = 0;
-      bitField1_ = 0;
       eventId_ = "";
       protocolVersion_ = 0;
       timestamp_ = null;
@@ -2235,38 +1749,11 @@ private static final long serialVersionUID = 0L;
       if (reconnectAdviceBuilder_ != null) {
         reconnectAdviceBuilder_.clear();
       }
-      if (ticketChangedBuilder_ != null) {
-        ticketChangedBuilder_.clear();
-      }
-      if (assignedTicketSubscriptionChangedBuilder_ != null) {
-        assignedTicketSubscriptionChangedBuilder_.clear();
-      }
       if (permissionInvalidatedBuilder_ != null) {
         permissionInvalidatedBuilder_.clear();
       }
       if (punishmentTypeInvalidatedBuilder_ != null) {
         punishmentTypeInvalidatedBuilder_.clear();
-      }
-      if (staffNotificationBuilder_ != null) {
-        staffNotificationBuilder_.clear();
-      }
-      if (presenceSnapshotBuilder_ != null) {
-        presenceSnapshotBuilder_.clear();
-      }
-      if (presenceDeltaBuilder_ != null) {
-        presenceDeltaBuilder_.clear();
-      }
-      if (presenceInvalidatedBuilder_ != null) {
-        presenceInvalidatedBuilder_.clear();
-      }
-      if (punishmentNotificationBuilder_ != null) {
-        punishmentNotificationBuilder_.clear();
-      }
-      if (playerNotificationBuilder_ != null) {
-        playerNotificationBuilder_.clear();
-      }
-      if (staffTwoFactorBuilder_ != null) {
-        staffTwoFactorBuilder_.clear();
       }
       if (panelInvalidatedBuilder_ != null) {
         panelInvalidatedBuilder_.clear();
@@ -2285,9 +1772,6 @@ private static final long serialVersionUID = 0L;
       }
       if (staff2FaPushBuilder_ != null) {
         staff2FaPushBuilder_.clear();
-      }
-      if (activeStaffPushBuilder_ != null) {
-        activeStaffPushBuilder_.clear();
       }
       if (syncRequestedBuilder_ != null) {
         syncRequestedBuilder_.clear();
@@ -2351,7 +1835,6 @@ private static final long serialVersionUID = 0L;
     public gg.modl.proto.modl.v1.RealtimeEnvelope buildPartial() {
       gg.modl.proto.modl.v1.RealtimeEnvelope result = new gg.modl.proto.modl.v1.RealtimeEnvelope(this);
       if (bitField0_ != 0) { buildPartial0(result); }
-      if (bitField1_ != 0) { buildPartial1(result); }
       buildPartialOneofs(result);
       onBuilt();
       return result;
@@ -2373,10 +1856,6 @@ private static final long serialVersionUID = 0L;
         to_bitField0_ |= 0x00000001;
       }
       result.bitField0_ |= to_bitField0_;
-    }
-
-    private void buildPartial1(gg.modl.proto.modl.v1.RealtimeEnvelope result) {
-      int from_bitField1_ = bitField1_;
     }
 
     private void buildPartialOneofs(gg.modl.proto.modl.v1.RealtimeEnvelope result) {
@@ -2414,14 +1893,6 @@ private static final long serialVersionUID = 0L;
           reconnectAdviceBuilder_ != null) {
         result.payload_ = reconnectAdviceBuilder_.build();
       }
-      if (payloadCase_ == 30 &&
-          ticketChangedBuilder_ != null) {
-        result.payload_ = ticketChangedBuilder_.build();
-      }
-      if (payloadCase_ == 31 &&
-          assignedTicketSubscriptionChangedBuilder_ != null) {
-        result.payload_ = assignedTicketSubscriptionChangedBuilder_.build();
-      }
       if (payloadCase_ == 50 &&
           permissionInvalidatedBuilder_ != null) {
         result.payload_ = permissionInvalidatedBuilder_.build();
@@ -2429,34 +1900,6 @@ private static final long serialVersionUID = 0L;
       if (payloadCase_ == 51 &&
           punishmentTypeInvalidatedBuilder_ != null) {
         result.payload_ = punishmentTypeInvalidatedBuilder_.build();
-      }
-      if (payloadCase_ == 52 &&
-          staffNotificationBuilder_ != null) {
-        result.payload_ = staffNotificationBuilder_.build();
-      }
-      if (payloadCase_ == 53 &&
-          presenceSnapshotBuilder_ != null) {
-        result.payload_ = presenceSnapshotBuilder_.build();
-      }
-      if (payloadCase_ == 54 &&
-          presenceDeltaBuilder_ != null) {
-        result.payload_ = presenceDeltaBuilder_.build();
-      }
-      if (payloadCase_ == 55 &&
-          presenceInvalidatedBuilder_ != null) {
-        result.payload_ = presenceInvalidatedBuilder_.build();
-      }
-      if (payloadCase_ == 56 &&
-          punishmentNotificationBuilder_ != null) {
-        result.payload_ = punishmentNotificationBuilder_.build();
-      }
-      if (payloadCase_ == 57 &&
-          playerNotificationBuilder_ != null) {
-        result.payload_ = playerNotificationBuilder_.build();
-      }
-      if (payloadCase_ == 58 &&
-          staffTwoFactorBuilder_ != null) {
-        result.payload_ = staffTwoFactorBuilder_.build();
       }
       if (payloadCase_ == 60 &&
           panelInvalidatedBuilder_ != null) {
@@ -2481,10 +1924,6 @@ private static final long serialVersionUID = 0L;
       if (payloadCase_ == 65 &&
           staff2FaPushBuilder_ != null) {
         result.payload_ = staff2FaPushBuilder_.build();
-      }
-      if (payloadCase_ == 67 &&
-          activeStaffPushBuilder_ != null) {
-        result.payload_ = activeStaffPushBuilder_.build();
       }
       if (payloadCase_ == 68 &&
           syncRequestedBuilder_ != null) {
@@ -2588,48 +2027,12 @@ private static final long serialVersionUID = 0L;
           mergeReconnectAdvice(other.getReconnectAdvice());
           break;
         }
-        case TICKET_CHANGED: {
-          mergeTicketChanged(other.getTicketChanged());
-          break;
-        }
-        case ASSIGNED_TICKET_SUBSCRIPTION_CHANGED: {
-          mergeAssignedTicketSubscriptionChanged(other.getAssignedTicketSubscriptionChanged());
-          break;
-        }
         case PERMISSION_INVALIDATED: {
           mergePermissionInvalidated(other.getPermissionInvalidated());
           break;
         }
         case PUNISHMENT_TYPE_INVALIDATED: {
           mergePunishmentTypeInvalidated(other.getPunishmentTypeInvalidated());
-          break;
-        }
-        case STAFF_NOTIFICATION: {
-          mergeStaffNotification(other.getStaffNotification());
-          break;
-        }
-        case PRESENCE_SNAPSHOT: {
-          mergePresenceSnapshot(other.getPresenceSnapshot());
-          break;
-        }
-        case PRESENCE_DELTA: {
-          mergePresenceDelta(other.getPresenceDelta());
-          break;
-        }
-        case PRESENCE_INVALIDATED: {
-          mergePresenceInvalidated(other.getPresenceInvalidated());
-          break;
-        }
-        case PUNISHMENT_NOTIFICATION: {
-          mergePunishmentNotification(other.getPunishmentNotification());
-          break;
-        }
-        case PLAYER_NOTIFICATION: {
-          mergePlayerNotification(other.getPlayerNotification());
-          break;
-        }
-        case STAFF_TWO_FACTOR: {
-          mergeStaffTwoFactor(other.getStaffTwoFactor());
           break;
         }
         case PANEL_INVALIDATED: {
@@ -2654,10 +2057,6 @@ private static final long serialVersionUID = 0L;
         }
         case STAFF_2FA_PUSH: {
           mergeStaff2FaPush(other.getStaff2FaPush());
-          break;
-        }
-        case ACTIVE_STAFF_PUSH: {
-          mergeActiveStaffPush(other.getActiveStaffPush());
           break;
         }
         case SYNC_REQUESTED: {
@@ -2805,20 +2204,6 @@ private static final long serialVersionUID = 0L;
               payloadCase_ = 17;
               break;
             } // case 138
-            case 242: {
-              input.readMessage(
-                  internalGetTicketChangedFieldBuilder().getBuilder(),
-                  extensionRegistry);
-              payloadCase_ = 30;
-              break;
-            } // case 242
-            case 250: {
-              input.readMessage(
-                  internalGetAssignedTicketSubscriptionChangedFieldBuilder().getBuilder(),
-                  extensionRegistry);
-              payloadCase_ = 31;
-              break;
-            } // case 250
             case 402: {
               input.readMessage(
                   internalGetPermissionInvalidatedFieldBuilder().getBuilder(),
@@ -2833,55 +2218,6 @@ private static final long serialVersionUID = 0L;
               payloadCase_ = 51;
               break;
             } // case 410
-            case 418: {
-              input.readMessage(
-                  internalGetStaffNotificationFieldBuilder().getBuilder(),
-                  extensionRegistry);
-              payloadCase_ = 52;
-              break;
-            } // case 418
-            case 426: {
-              input.readMessage(
-                  internalGetPresenceSnapshotFieldBuilder().getBuilder(),
-                  extensionRegistry);
-              payloadCase_ = 53;
-              break;
-            } // case 426
-            case 434: {
-              input.readMessage(
-                  internalGetPresenceDeltaFieldBuilder().getBuilder(),
-                  extensionRegistry);
-              payloadCase_ = 54;
-              break;
-            } // case 434
-            case 442: {
-              input.readMessage(
-                  internalGetPresenceInvalidatedFieldBuilder().getBuilder(),
-                  extensionRegistry);
-              payloadCase_ = 55;
-              break;
-            } // case 442
-            case 450: {
-              input.readMessage(
-                  internalGetPunishmentNotificationFieldBuilder().getBuilder(),
-                  extensionRegistry);
-              payloadCase_ = 56;
-              break;
-            } // case 450
-            case 458: {
-              input.readMessage(
-                  internalGetPlayerNotificationFieldBuilder().getBuilder(),
-                  extensionRegistry);
-              payloadCase_ = 57;
-              break;
-            } // case 458
-            case 466: {
-              input.readMessage(
-                  internalGetStaffTwoFactorFieldBuilder().getBuilder(),
-                  extensionRegistry);
-              payloadCase_ = 58;
-              break;
-            } // case 466
             case 482: {
               input.readMessage(
                   internalGetPanelInvalidatedFieldBuilder().getBuilder(),
@@ -2924,13 +2260,6 @@ private static final long serialVersionUID = 0L;
               payloadCase_ = 65;
               break;
             } // case 522
-            case 538: {
-              input.readMessage(
-                  internalGetActiveStaffPushFieldBuilder().getBuilder(),
-                  extensionRegistry);
-              payloadCase_ = 67;
-              break;
-            } // case 538
             case 546: {
               input.readMessage(
                   internalGetSyncRequestedFieldBuilder().getBuilder(),
@@ -3039,7 +2368,6 @@ private static final long serialVersionUID = 0L;
     }
 
     private int bitField0_;
-    private int bitField1_;
 
     private java.lang.Object eventId_ = "";
     /**
@@ -4405,286 +3733,6 @@ private static final long serialVersionUID = 0L;
     }
 
     private com.google.protobuf.SingleFieldBuilder<
-        gg.modl.proto.modl.v1.TicketChangedEvent, gg.modl.proto.modl.v1.TicketChangedEvent.Builder, gg.modl.proto.modl.v1.TicketChangedEventOrBuilder> ticketChangedBuilder_;
-    /**
-     * <code>.modl.v1.TicketChangedEvent ticket_changed = 30 [json_name = "ticketChanged"];</code>
-     * @return Whether the ticketChanged field is set.
-     */
-    @java.lang.Override
-    public boolean hasTicketChanged() {
-      return payloadCase_ == 30;
-    }
-    /**
-     * <code>.modl.v1.TicketChangedEvent ticket_changed = 30 [json_name = "ticketChanged"];</code>
-     * @return The ticketChanged.
-     */
-    @java.lang.Override
-    public gg.modl.proto.modl.v1.TicketChangedEvent getTicketChanged() {
-      if (ticketChangedBuilder_ == null) {
-        if (payloadCase_ == 30) {
-          return (gg.modl.proto.modl.v1.TicketChangedEvent) payload_;
-        }
-        return gg.modl.proto.modl.v1.TicketChangedEvent.getDefaultInstance();
-      } else {
-        if (payloadCase_ == 30) {
-          return ticketChangedBuilder_.getMessage();
-        }
-        return gg.modl.proto.modl.v1.TicketChangedEvent.getDefaultInstance();
-      }
-    }
-    /**
-     * <code>.modl.v1.TicketChangedEvent ticket_changed = 30 [json_name = "ticketChanged"];</code>
-     */
-    public Builder setTicketChanged(gg.modl.proto.modl.v1.TicketChangedEvent value) {
-      if (ticketChangedBuilder_ == null) {
-        java.util.Objects.requireNonNull(value);
-        payload_ = value;
-        onChanged();
-      } else {
-        ticketChangedBuilder_.setMessage(value);
-      }
-      payloadCase_ = 30;
-      return this;
-    }
-    /**
-     * <code>.modl.v1.TicketChangedEvent ticket_changed = 30 [json_name = "ticketChanged"];</code>
-     */
-    public Builder setTicketChanged(
-        gg.modl.proto.modl.v1.TicketChangedEvent.Builder builderForValue) {
-      if (ticketChangedBuilder_ == null) {
-        payload_ = builderForValue.build();
-        onChanged();
-      } else {
-        ticketChangedBuilder_.setMessage(builderForValue.build());
-      }
-      payloadCase_ = 30;
-      return this;
-    }
-    /**
-     * <code>.modl.v1.TicketChangedEvent ticket_changed = 30 [json_name = "ticketChanged"];</code>
-     */
-    public Builder mergeTicketChanged(gg.modl.proto.modl.v1.TicketChangedEvent value) {
-      if (ticketChangedBuilder_ == null) {
-        if (payloadCase_ == 30 &&
-            payload_ != gg.modl.proto.modl.v1.TicketChangedEvent.getDefaultInstance()) {
-          payload_ = gg.modl.proto.modl.v1.TicketChangedEvent.newBuilder((gg.modl.proto.modl.v1.TicketChangedEvent) payload_)
-              .mergeFrom(value).buildPartial();
-        } else {
-          payload_ = value;
-        }
-        onChanged();
-      } else {
-        if (payloadCase_ == 30) {
-          ticketChangedBuilder_.mergeFrom(value);
-        } else {
-          ticketChangedBuilder_.setMessage(value);
-        }
-      }
-      payloadCase_ = 30;
-      return this;
-    }
-    /**
-     * <code>.modl.v1.TicketChangedEvent ticket_changed = 30 [json_name = "ticketChanged"];</code>
-     */
-    public Builder clearTicketChanged() {
-      if (ticketChangedBuilder_ == null) {
-        if (payloadCase_ == 30) {
-          payloadCase_ = 0;
-          payload_ = null;
-          onChanged();
-        }
-      } else {
-        if (payloadCase_ == 30) {
-          payloadCase_ = 0;
-          payload_ = null;
-        }
-        ticketChangedBuilder_.clear();
-      }
-      return this;
-    }
-    /**
-     * <code>.modl.v1.TicketChangedEvent ticket_changed = 30 [json_name = "ticketChanged"];</code>
-     */
-    public gg.modl.proto.modl.v1.TicketChangedEvent.Builder getTicketChangedBuilder() {
-      return internalGetTicketChangedFieldBuilder().getBuilder();
-    }
-    /**
-     * <code>.modl.v1.TicketChangedEvent ticket_changed = 30 [json_name = "ticketChanged"];</code>
-     */
-    @java.lang.Override
-    public gg.modl.proto.modl.v1.TicketChangedEventOrBuilder getTicketChangedOrBuilder() {
-      if ((payloadCase_ == 30) && (ticketChangedBuilder_ != null)) {
-        return ticketChangedBuilder_.getMessageOrBuilder();
-      } else {
-        if (payloadCase_ == 30) {
-          return (gg.modl.proto.modl.v1.TicketChangedEvent) payload_;
-        }
-        return gg.modl.proto.modl.v1.TicketChangedEvent.getDefaultInstance();
-      }
-    }
-    /**
-     * <code>.modl.v1.TicketChangedEvent ticket_changed = 30 [json_name = "ticketChanged"];</code>
-     */
-    private com.google.protobuf.SingleFieldBuilder<
-        gg.modl.proto.modl.v1.TicketChangedEvent, gg.modl.proto.modl.v1.TicketChangedEvent.Builder, gg.modl.proto.modl.v1.TicketChangedEventOrBuilder> 
-        internalGetTicketChangedFieldBuilder() {
-      if (ticketChangedBuilder_ == null) {
-        if (!(payloadCase_ == 30)) {
-          payload_ = gg.modl.proto.modl.v1.TicketChangedEvent.getDefaultInstance();
-        }
-        ticketChangedBuilder_ = new com.google.protobuf.SingleFieldBuilder<
-            gg.modl.proto.modl.v1.TicketChangedEvent, gg.modl.proto.modl.v1.TicketChangedEvent.Builder, gg.modl.proto.modl.v1.TicketChangedEventOrBuilder>(
-                (gg.modl.proto.modl.v1.TicketChangedEvent) payload_,
-                getParentForChildren(),
-                isClean());
-        payload_ = null;
-      }
-      payloadCase_ = 30;
-      onChanged();
-      return ticketChangedBuilder_;
-    }
-
-    private com.google.protobuf.SingleFieldBuilder<
-        gg.modl.proto.modl.v1.AssignedTicketSubscriptionChangedEvent, gg.modl.proto.modl.v1.AssignedTicketSubscriptionChangedEvent.Builder, gg.modl.proto.modl.v1.AssignedTicketSubscriptionChangedEventOrBuilder> assignedTicketSubscriptionChangedBuilder_;
-    /**
-     * <code>.modl.v1.AssignedTicketSubscriptionChangedEvent assigned_ticket_subscription_changed = 31 [json_name = "assignedTicketSubscriptionChanged"];</code>
-     * @return Whether the assignedTicketSubscriptionChanged field is set.
-     */
-    @java.lang.Override
-    public boolean hasAssignedTicketSubscriptionChanged() {
-      return payloadCase_ == 31;
-    }
-    /**
-     * <code>.modl.v1.AssignedTicketSubscriptionChangedEvent assigned_ticket_subscription_changed = 31 [json_name = "assignedTicketSubscriptionChanged"];</code>
-     * @return The assignedTicketSubscriptionChanged.
-     */
-    @java.lang.Override
-    public gg.modl.proto.modl.v1.AssignedTicketSubscriptionChangedEvent getAssignedTicketSubscriptionChanged() {
-      if (assignedTicketSubscriptionChangedBuilder_ == null) {
-        if (payloadCase_ == 31) {
-          return (gg.modl.proto.modl.v1.AssignedTicketSubscriptionChangedEvent) payload_;
-        }
-        return gg.modl.proto.modl.v1.AssignedTicketSubscriptionChangedEvent.getDefaultInstance();
-      } else {
-        if (payloadCase_ == 31) {
-          return assignedTicketSubscriptionChangedBuilder_.getMessage();
-        }
-        return gg.modl.proto.modl.v1.AssignedTicketSubscriptionChangedEvent.getDefaultInstance();
-      }
-    }
-    /**
-     * <code>.modl.v1.AssignedTicketSubscriptionChangedEvent assigned_ticket_subscription_changed = 31 [json_name = "assignedTicketSubscriptionChanged"];</code>
-     */
-    public Builder setAssignedTicketSubscriptionChanged(gg.modl.proto.modl.v1.AssignedTicketSubscriptionChangedEvent value) {
-      if (assignedTicketSubscriptionChangedBuilder_ == null) {
-        java.util.Objects.requireNonNull(value);
-        payload_ = value;
-        onChanged();
-      } else {
-        assignedTicketSubscriptionChangedBuilder_.setMessage(value);
-      }
-      payloadCase_ = 31;
-      return this;
-    }
-    /**
-     * <code>.modl.v1.AssignedTicketSubscriptionChangedEvent assigned_ticket_subscription_changed = 31 [json_name = "assignedTicketSubscriptionChanged"];</code>
-     */
-    public Builder setAssignedTicketSubscriptionChanged(
-        gg.modl.proto.modl.v1.AssignedTicketSubscriptionChangedEvent.Builder builderForValue) {
-      if (assignedTicketSubscriptionChangedBuilder_ == null) {
-        payload_ = builderForValue.build();
-        onChanged();
-      } else {
-        assignedTicketSubscriptionChangedBuilder_.setMessage(builderForValue.build());
-      }
-      payloadCase_ = 31;
-      return this;
-    }
-    /**
-     * <code>.modl.v1.AssignedTicketSubscriptionChangedEvent assigned_ticket_subscription_changed = 31 [json_name = "assignedTicketSubscriptionChanged"];</code>
-     */
-    public Builder mergeAssignedTicketSubscriptionChanged(gg.modl.proto.modl.v1.AssignedTicketSubscriptionChangedEvent value) {
-      if (assignedTicketSubscriptionChangedBuilder_ == null) {
-        if (payloadCase_ == 31 &&
-            payload_ != gg.modl.proto.modl.v1.AssignedTicketSubscriptionChangedEvent.getDefaultInstance()) {
-          payload_ = gg.modl.proto.modl.v1.AssignedTicketSubscriptionChangedEvent.newBuilder((gg.modl.proto.modl.v1.AssignedTicketSubscriptionChangedEvent) payload_)
-              .mergeFrom(value).buildPartial();
-        } else {
-          payload_ = value;
-        }
-        onChanged();
-      } else {
-        if (payloadCase_ == 31) {
-          assignedTicketSubscriptionChangedBuilder_.mergeFrom(value);
-        } else {
-          assignedTicketSubscriptionChangedBuilder_.setMessage(value);
-        }
-      }
-      payloadCase_ = 31;
-      return this;
-    }
-    /**
-     * <code>.modl.v1.AssignedTicketSubscriptionChangedEvent assigned_ticket_subscription_changed = 31 [json_name = "assignedTicketSubscriptionChanged"];</code>
-     */
-    public Builder clearAssignedTicketSubscriptionChanged() {
-      if (assignedTicketSubscriptionChangedBuilder_ == null) {
-        if (payloadCase_ == 31) {
-          payloadCase_ = 0;
-          payload_ = null;
-          onChanged();
-        }
-      } else {
-        if (payloadCase_ == 31) {
-          payloadCase_ = 0;
-          payload_ = null;
-        }
-        assignedTicketSubscriptionChangedBuilder_.clear();
-      }
-      return this;
-    }
-    /**
-     * <code>.modl.v1.AssignedTicketSubscriptionChangedEvent assigned_ticket_subscription_changed = 31 [json_name = "assignedTicketSubscriptionChanged"];</code>
-     */
-    public gg.modl.proto.modl.v1.AssignedTicketSubscriptionChangedEvent.Builder getAssignedTicketSubscriptionChangedBuilder() {
-      return internalGetAssignedTicketSubscriptionChangedFieldBuilder().getBuilder();
-    }
-    /**
-     * <code>.modl.v1.AssignedTicketSubscriptionChangedEvent assigned_ticket_subscription_changed = 31 [json_name = "assignedTicketSubscriptionChanged"];</code>
-     */
-    @java.lang.Override
-    public gg.modl.proto.modl.v1.AssignedTicketSubscriptionChangedEventOrBuilder getAssignedTicketSubscriptionChangedOrBuilder() {
-      if ((payloadCase_ == 31) && (assignedTicketSubscriptionChangedBuilder_ != null)) {
-        return assignedTicketSubscriptionChangedBuilder_.getMessageOrBuilder();
-      } else {
-        if (payloadCase_ == 31) {
-          return (gg.modl.proto.modl.v1.AssignedTicketSubscriptionChangedEvent) payload_;
-        }
-        return gg.modl.proto.modl.v1.AssignedTicketSubscriptionChangedEvent.getDefaultInstance();
-      }
-    }
-    /**
-     * <code>.modl.v1.AssignedTicketSubscriptionChangedEvent assigned_ticket_subscription_changed = 31 [json_name = "assignedTicketSubscriptionChanged"];</code>
-     */
-    private com.google.protobuf.SingleFieldBuilder<
-        gg.modl.proto.modl.v1.AssignedTicketSubscriptionChangedEvent, gg.modl.proto.modl.v1.AssignedTicketSubscriptionChangedEvent.Builder, gg.modl.proto.modl.v1.AssignedTicketSubscriptionChangedEventOrBuilder> 
-        internalGetAssignedTicketSubscriptionChangedFieldBuilder() {
-      if (assignedTicketSubscriptionChangedBuilder_ == null) {
-        if (!(payloadCase_ == 31)) {
-          payload_ = gg.modl.proto.modl.v1.AssignedTicketSubscriptionChangedEvent.getDefaultInstance();
-        }
-        assignedTicketSubscriptionChangedBuilder_ = new com.google.protobuf.SingleFieldBuilder<
-            gg.modl.proto.modl.v1.AssignedTicketSubscriptionChangedEvent, gg.modl.proto.modl.v1.AssignedTicketSubscriptionChangedEvent.Builder, gg.modl.proto.modl.v1.AssignedTicketSubscriptionChangedEventOrBuilder>(
-                (gg.modl.proto.modl.v1.AssignedTicketSubscriptionChangedEvent) payload_,
-                getParentForChildren(),
-                isClean());
-        payload_ = null;
-      }
-      payloadCase_ = 31;
-      onChanged();
-      return assignedTicketSubscriptionChangedBuilder_;
-    }
-
-    private com.google.protobuf.SingleFieldBuilder<
         gg.modl.proto.modl.v1.PermissionInvalidatedEvent, gg.modl.proto.modl.v1.PermissionInvalidatedEvent.Builder, gg.modl.proto.modl.v1.PermissionInvalidatedEventOrBuilder> permissionInvalidatedBuilder_;
     /**
      * <code>.modl.v1.PermissionInvalidatedEvent permission_invalidated = 50 [json_name = "permissionInvalidated"];</code>
@@ -4962,986 +4010,6 @@ private static final long serialVersionUID = 0L;
       payloadCase_ = 51;
       onChanged();
       return punishmentTypeInvalidatedBuilder_;
-    }
-
-    private com.google.protobuf.SingleFieldBuilder<
-        gg.modl.proto.modl.v1.StaffNotificationEvent, gg.modl.proto.modl.v1.StaffNotificationEvent.Builder, gg.modl.proto.modl.v1.StaffNotificationEventOrBuilder> staffNotificationBuilder_;
-    /**
-     * <code>.modl.v1.StaffNotificationEvent staff_notification = 52 [json_name = "staffNotification"];</code>
-     * @return Whether the staffNotification field is set.
-     */
-    @java.lang.Override
-    public boolean hasStaffNotification() {
-      return payloadCase_ == 52;
-    }
-    /**
-     * <code>.modl.v1.StaffNotificationEvent staff_notification = 52 [json_name = "staffNotification"];</code>
-     * @return The staffNotification.
-     */
-    @java.lang.Override
-    public gg.modl.proto.modl.v1.StaffNotificationEvent getStaffNotification() {
-      if (staffNotificationBuilder_ == null) {
-        if (payloadCase_ == 52) {
-          return (gg.modl.proto.modl.v1.StaffNotificationEvent) payload_;
-        }
-        return gg.modl.proto.modl.v1.StaffNotificationEvent.getDefaultInstance();
-      } else {
-        if (payloadCase_ == 52) {
-          return staffNotificationBuilder_.getMessage();
-        }
-        return gg.modl.proto.modl.v1.StaffNotificationEvent.getDefaultInstance();
-      }
-    }
-    /**
-     * <code>.modl.v1.StaffNotificationEvent staff_notification = 52 [json_name = "staffNotification"];</code>
-     */
-    public Builder setStaffNotification(gg.modl.proto.modl.v1.StaffNotificationEvent value) {
-      if (staffNotificationBuilder_ == null) {
-        java.util.Objects.requireNonNull(value);
-        payload_ = value;
-        onChanged();
-      } else {
-        staffNotificationBuilder_.setMessage(value);
-      }
-      payloadCase_ = 52;
-      return this;
-    }
-    /**
-     * <code>.modl.v1.StaffNotificationEvent staff_notification = 52 [json_name = "staffNotification"];</code>
-     */
-    public Builder setStaffNotification(
-        gg.modl.proto.modl.v1.StaffNotificationEvent.Builder builderForValue) {
-      if (staffNotificationBuilder_ == null) {
-        payload_ = builderForValue.build();
-        onChanged();
-      } else {
-        staffNotificationBuilder_.setMessage(builderForValue.build());
-      }
-      payloadCase_ = 52;
-      return this;
-    }
-    /**
-     * <code>.modl.v1.StaffNotificationEvent staff_notification = 52 [json_name = "staffNotification"];</code>
-     */
-    public Builder mergeStaffNotification(gg.modl.proto.modl.v1.StaffNotificationEvent value) {
-      if (staffNotificationBuilder_ == null) {
-        if (payloadCase_ == 52 &&
-            payload_ != gg.modl.proto.modl.v1.StaffNotificationEvent.getDefaultInstance()) {
-          payload_ = gg.modl.proto.modl.v1.StaffNotificationEvent.newBuilder((gg.modl.proto.modl.v1.StaffNotificationEvent) payload_)
-              .mergeFrom(value).buildPartial();
-        } else {
-          payload_ = value;
-        }
-        onChanged();
-      } else {
-        if (payloadCase_ == 52) {
-          staffNotificationBuilder_.mergeFrom(value);
-        } else {
-          staffNotificationBuilder_.setMessage(value);
-        }
-      }
-      payloadCase_ = 52;
-      return this;
-    }
-    /**
-     * <code>.modl.v1.StaffNotificationEvent staff_notification = 52 [json_name = "staffNotification"];</code>
-     */
-    public Builder clearStaffNotification() {
-      if (staffNotificationBuilder_ == null) {
-        if (payloadCase_ == 52) {
-          payloadCase_ = 0;
-          payload_ = null;
-          onChanged();
-        }
-      } else {
-        if (payloadCase_ == 52) {
-          payloadCase_ = 0;
-          payload_ = null;
-        }
-        staffNotificationBuilder_.clear();
-      }
-      return this;
-    }
-    /**
-     * <code>.modl.v1.StaffNotificationEvent staff_notification = 52 [json_name = "staffNotification"];</code>
-     */
-    public gg.modl.proto.modl.v1.StaffNotificationEvent.Builder getStaffNotificationBuilder() {
-      return internalGetStaffNotificationFieldBuilder().getBuilder();
-    }
-    /**
-     * <code>.modl.v1.StaffNotificationEvent staff_notification = 52 [json_name = "staffNotification"];</code>
-     */
-    @java.lang.Override
-    public gg.modl.proto.modl.v1.StaffNotificationEventOrBuilder getStaffNotificationOrBuilder() {
-      if ((payloadCase_ == 52) && (staffNotificationBuilder_ != null)) {
-        return staffNotificationBuilder_.getMessageOrBuilder();
-      } else {
-        if (payloadCase_ == 52) {
-          return (gg.modl.proto.modl.v1.StaffNotificationEvent) payload_;
-        }
-        return gg.modl.proto.modl.v1.StaffNotificationEvent.getDefaultInstance();
-      }
-    }
-    /**
-     * <code>.modl.v1.StaffNotificationEvent staff_notification = 52 [json_name = "staffNotification"];</code>
-     */
-    private com.google.protobuf.SingleFieldBuilder<
-        gg.modl.proto.modl.v1.StaffNotificationEvent, gg.modl.proto.modl.v1.StaffNotificationEvent.Builder, gg.modl.proto.modl.v1.StaffNotificationEventOrBuilder> 
-        internalGetStaffNotificationFieldBuilder() {
-      if (staffNotificationBuilder_ == null) {
-        if (!(payloadCase_ == 52)) {
-          payload_ = gg.modl.proto.modl.v1.StaffNotificationEvent.getDefaultInstance();
-        }
-        staffNotificationBuilder_ = new com.google.protobuf.SingleFieldBuilder<
-            gg.modl.proto.modl.v1.StaffNotificationEvent, gg.modl.proto.modl.v1.StaffNotificationEvent.Builder, gg.modl.proto.modl.v1.StaffNotificationEventOrBuilder>(
-                (gg.modl.proto.modl.v1.StaffNotificationEvent) payload_,
-                getParentForChildren(),
-                isClean());
-        payload_ = null;
-      }
-      payloadCase_ = 52;
-      onChanged();
-      return staffNotificationBuilder_;
-    }
-
-    private com.google.protobuf.SingleFieldBuilder<
-        gg.modl.proto.modl.v1.PresenceSnapshotEvent, gg.modl.proto.modl.v1.PresenceSnapshotEvent.Builder, gg.modl.proto.modl.v1.PresenceSnapshotEventOrBuilder> presenceSnapshotBuilder_;
-    /**
-     * <code>.modl.v1.PresenceSnapshotEvent presence_snapshot = 53 [json_name = "presenceSnapshot"];</code>
-     * @return Whether the presenceSnapshot field is set.
-     */
-    @java.lang.Override
-    public boolean hasPresenceSnapshot() {
-      return payloadCase_ == 53;
-    }
-    /**
-     * <code>.modl.v1.PresenceSnapshotEvent presence_snapshot = 53 [json_name = "presenceSnapshot"];</code>
-     * @return The presenceSnapshot.
-     */
-    @java.lang.Override
-    public gg.modl.proto.modl.v1.PresenceSnapshotEvent getPresenceSnapshot() {
-      if (presenceSnapshotBuilder_ == null) {
-        if (payloadCase_ == 53) {
-          return (gg.modl.proto.modl.v1.PresenceSnapshotEvent) payload_;
-        }
-        return gg.modl.proto.modl.v1.PresenceSnapshotEvent.getDefaultInstance();
-      } else {
-        if (payloadCase_ == 53) {
-          return presenceSnapshotBuilder_.getMessage();
-        }
-        return gg.modl.proto.modl.v1.PresenceSnapshotEvent.getDefaultInstance();
-      }
-    }
-    /**
-     * <code>.modl.v1.PresenceSnapshotEvent presence_snapshot = 53 [json_name = "presenceSnapshot"];</code>
-     */
-    public Builder setPresenceSnapshot(gg.modl.proto.modl.v1.PresenceSnapshotEvent value) {
-      if (presenceSnapshotBuilder_ == null) {
-        java.util.Objects.requireNonNull(value);
-        payload_ = value;
-        onChanged();
-      } else {
-        presenceSnapshotBuilder_.setMessage(value);
-      }
-      payloadCase_ = 53;
-      return this;
-    }
-    /**
-     * <code>.modl.v1.PresenceSnapshotEvent presence_snapshot = 53 [json_name = "presenceSnapshot"];</code>
-     */
-    public Builder setPresenceSnapshot(
-        gg.modl.proto.modl.v1.PresenceSnapshotEvent.Builder builderForValue) {
-      if (presenceSnapshotBuilder_ == null) {
-        payload_ = builderForValue.build();
-        onChanged();
-      } else {
-        presenceSnapshotBuilder_.setMessage(builderForValue.build());
-      }
-      payloadCase_ = 53;
-      return this;
-    }
-    /**
-     * <code>.modl.v1.PresenceSnapshotEvent presence_snapshot = 53 [json_name = "presenceSnapshot"];</code>
-     */
-    public Builder mergePresenceSnapshot(gg.modl.proto.modl.v1.PresenceSnapshotEvent value) {
-      if (presenceSnapshotBuilder_ == null) {
-        if (payloadCase_ == 53 &&
-            payload_ != gg.modl.proto.modl.v1.PresenceSnapshotEvent.getDefaultInstance()) {
-          payload_ = gg.modl.proto.modl.v1.PresenceSnapshotEvent.newBuilder((gg.modl.proto.modl.v1.PresenceSnapshotEvent) payload_)
-              .mergeFrom(value).buildPartial();
-        } else {
-          payload_ = value;
-        }
-        onChanged();
-      } else {
-        if (payloadCase_ == 53) {
-          presenceSnapshotBuilder_.mergeFrom(value);
-        } else {
-          presenceSnapshotBuilder_.setMessage(value);
-        }
-      }
-      payloadCase_ = 53;
-      return this;
-    }
-    /**
-     * <code>.modl.v1.PresenceSnapshotEvent presence_snapshot = 53 [json_name = "presenceSnapshot"];</code>
-     */
-    public Builder clearPresenceSnapshot() {
-      if (presenceSnapshotBuilder_ == null) {
-        if (payloadCase_ == 53) {
-          payloadCase_ = 0;
-          payload_ = null;
-          onChanged();
-        }
-      } else {
-        if (payloadCase_ == 53) {
-          payloadCase_ = 0;
-          payload_ = null;
-        }
-        presenceSnapshotBuilder_.clear();
-      }
-      return this;
-    }
-    /**
-     * <code>.modl.v1.PresenceSnapshotEvent presence_snapshot = 53 [json_name = "presenceSnapshot"];</code>
-     */
-    public gg.modl.proto.modl.v1.PresenceSnapshotEvent.Builder getPresenceSnapshotBuilder() {
-      return internalGetPresenceSnapshotFieldBuilder().getBuilder();
-    }
-    /**
-     * <code>.modl.v1.PresenceSnapshotEvent presence_snapshot = 53 [json_name = "presenceSnapshot"];</code>
-     */
-    @java.lang.Override
-    public gg.modl.proto.modl.v1.PresenceSnapshotEventOrBuilder getPresenceSnapshotOrBuilder() {
-      if ((payloadCase_ == 53) && (presenceSnapshotBuilder_ != null)) {
-        return presenceSnapshotBuilder_.getMessageOrBuilder();
-      } else {
-        if (payloadCase_ == 53) {
-          return (gg.modl.proto.modl.v1.PresenceSnapshotEvent) payload_;
-        }
-        return gg.modl.proto.modl.v1.PresenceSnapshotEvent.getDefaultInstance();
-      }
-    }
-    /**
-     * <code>.modl.v1.PresenceSnapshotEvent presence_snapshot = 53 [json_name = "presenceSnapshot"];</code>
-     */
-    private com.google.protobuf.SingleFieldBuilder<
-        gg.modl.proto.modl.v1.PresenceSnapshotEvent, gg.modl.proto.modl.v1.PresenceSnapshotEvent.Builder, gg.modl.proto.modl.v1.PresenceSnapshotEventOrBuilder> 
-        internalGetPresenceSnapshotFieldBuilder() {
-      if (presenceSnapshotBuilder_ == null) {
-        if (!(payloadCase_ == 53)) {
-          payload_ = gg.modl.proto.modl.v1.PresenceSnapshotEvent.getDefaultInstance();
-        }
-        presenceSnapshotBuilder_ = new com.google.protobuf.SingleFieldBuilder<
-            gg.modl.proto.modl.v1.PresenceSnapshotEvent, gg.modl.proto.modl.v1.PresenceSnapshotEvent.Builder, gg.modl.proto.modl.v1.PresenceSnapshotEventOrBuilder>(
-                (gg.modl.proto.modl.v1.PresenceSnapshotEvent) payload_,
-                getParentForChildren(),
-                isClean());
-        payload_ = null;
-      }
-      payloadCase_ = 53;
-      onChanged();
-      return presenceSnapshotBuilder_;
-    }
-
-    private com.google.protobuf.SingleFieldBuilder<
-        gg.modl.proto.modl.v1.PresenceDeltaEvent, gg.modl.proto.modl.v1.PresenceDeltaEvent.Builder, gg.modl.proto.modl.v1.PresenceDeltaEventOrBuilder> presenceDeltaBuilder_;
-    /**
-     * <code>.modl.v1.PresenceDeltaEvent presence_delta = 54 [json_name = "presenceDelta"];</code>
-     * @return Whether the presenceDelta field is set.
-     */
-    @java.lang.Override
-    public boolean hasPresenceDelta() {
-      return payloadCase_ == 54;
-    }
-    /**
-     * <code>.modl.v1.PresenceDeltaEvent presence_delta = 54 [json_name = "presenceDelta"];</code>
-     * @return The presenceDelta.
-     */
-    @java.lang.Override
-    public gg.modl.proto.modl.v1.PresenceDeltaEvent getPresenceDelta() {
-      if (presenceDeltaBuilder_ == null) {
-        if (payloadCase_ == 54) {
-          return (gg.modl.proto.modl.v1.PresenceDeltaEvent) payload_;
-        }
-        return gg.modl.proto.modl.v1.PresenceDeltaEvent.getDefaultInstance();
-      } else {
-        if (payloadCase_ == 54) {
-          return presenceDeltaBuilder_.getMessage();
-        }
-        return gg.modl.proto.modl.v1.PresenceDeltaEvent.getDefaultInstance();
-      }
-    }
-    /**
-     * <code>.modl.v1.PresenceDeltaEvent presence_delta = 54 [json_name = "presenceDelta"];</code>
-     */
-    public Builder setPresenceDelta(gg.modl.proto.modl.v1.PresenceDeltaEvent value) {
-      if (presenceDeltaBuilder_ == null) {
-        java.util.Objects.requireNonNull(value);
-        payload_ = value;
-        onChanged();
-      } else {
-        presenceDeltaBuilder_.setMessage(value);
-      }
-      payloadCase_ = 54;
-      return this;
-    }
-    /**
-     * <code>.modl.v1.PresenceDeltaEvent presence_delta = 54 [json_name = "presenceDelta"];</code>
-     */
-    public Builder setPresenceDelta(
-        gg.modl.proto.modl.v1.PresenceDeltaEvent.Builder builderForValue) {
-      if (presenceDeltaBuilder_ == null) {
-        payload_ = builderForValue.build();
-        onChanged();
-      } else {
-        presenceDeltaBuilder_.setMessage(builderForValue.build());
-      }
-      payloadCase_ = 54;
-      return this;
-    }
-    /**
-     * <code>.modl.v1.PresenceDeltaEvent presence_delta = 54 [json_name = "presenceDelta"];</code>
-     */
-    public Builder mergePresenceDelta(gg.modl.proto.modl.v1.PresenceDeltaEvent value) {
-      if (presenceDeltaBuilder_ == null) {
-        if (payloadCase_ == 54 &&
-            payload_ != gg.modl.proto.modl.v1.PresenceDeltaEvent.getDefaultInstance()) {
-          payload_ = gg.modl.proto.modl.v1.PresenceDeltaEvent.newBuilder((gg.modl.proto.modl.v1.PresenceDeltaEvent) payload_)
-              .mergeFrom(value).buildPartial();
-        } else {
-          payload_ = value;
-        }
-        onChanged();
-      } else {
-        if (payloadCase_ == 54) {
-          presenceDeltaBuilder_.mergeFrom(value);
-        } else {
-          presenceDeltaBuilder_.setMessage(value);
-        }
-      }
-      payloadCase_ = 54;
-      return this;
-    }
-    /**
-     * <code>.modl.v1.PresenceDeltaEvent presence_delta = 54 [json_name = "presenceDelta"];</code>
-     */
-    public Builder clearPresenceDelta() {
-      if (presenceDeltaBuilder_ == null) {
-        if (payloadCase_ == 54) {
-          payloadCase_ = 0;
-          payload_ = null;
-          onChanged();
-        }
-      } else {
-        if (payloadCase_ == 54) {
-          payloadCase_ = 0;
-          payload_ = null;
-        }
-        presenceDeltaBuilder_.clear();
-      }
-      return this;
-    }
-    /**
-     * <code>.modl.v1.PresenceDeltaEvent presence_delta = 54 [json_name = "presenceDelta"];</code>
-     */
-    public gg.modl.proto.modl.v1.PresenceDeltaEvent.Builder getPresenceDeltaBuilder() {
-      return internalGetPresenceDeltaFieldBuilder().getBuilder();
-    }
-    /**
-     * <code>.modl.v1.PresenceDeltaEvent presence_delta = 54 [json_name = "presenceDelta"];</code>
-     */
-    @java.lang.Override
-    public gg.modl.proto.modl.v1.PresenceDeltaEventOrBuilder getPresenceDeltaOrBuilder() {
-      if ((payloadCase_ == 54) && (presenceDeltaBuilder_ != null)) {
-        return presenceDeltaBuilder_.getMessageOrBuilder();
-      } else {
-        if (payloadCase_ == 54) {
-          return (gg.modl.proto.modl.v1.PresenceDeltaEvent) payload_;
-        }
-        return gg.modl.proto.modl.v1.PresenceDeltaEvent.getDefaultInstance();
-      }
-    }
-    /**
-     * <code>.modl.v1.PresenceDeltaEvent presence_delta = 54 [json_name = "presenceDelta"];</code>
-     */
-    private com.google.protobuf.SingleFieldBuilder<
-        gg.modl.proto.modl.v1.PresenceDeltaEvent, gg.modl.proto.modl.v1.PresenceDeltaEvent.Builder, gg.modl.proto.modl.v1.PresenceDeltaEventOrBuilder> 
-        internalGetPresenceDeltaFieldBuilder() {
-      if (presenceDeltaBuilder_ == null) {
-        if (!(payloadCase_ == 54)) {
-          payload_ = gg.modl.proto.modl.v1.PresenceDeltaEvent.getDefaultInstance();
-        }
-        presenceDeltaBuilder_ = new com.google.protobuf.SingleFieldBuilder<
-            gg.modl.proto.modl.v1.PresenceDeltaEvent, gg.modl.proto.modl.v1.PresenceDeltaEvent.Builder, gg.modl.proto.modl.v1.PresenceDeltaEventOrBuilder>(
-                (gg.modl.proto.modl.v1.PresenceDeltaEvent) payload_,
-                getParentForChildren(),
-                isClean());
-        payload_ = null;
-      }
-      payloadCase_ = 54;
-      onChanged();
-      return presenceDeltaBuilder_;
-    }
-
-    private com.google.protobuf.SingleFieldBuilder<
-        gg.modl.proto.modl.v1.PresenceInvalidatedEvent, gg.modl.proto.modl.v1.PresenceInvalidatedEvent.Builder, gg.modl.proto.modl.v1.PresenceInvalidatedEventOrBuilder> presenceInvalidatedBuilder_;
-    /**
-     * <code>.modl.v1.PresenceInvalidatedEvent presence_invalidated = 55 [json_name = "presenceInvalidated"];</code>
-     * @return Whether the presenceInvalidated field is set.
-     */
-    @java.lang.Override
-    public boolean hasPresenceInvalidated() {
-      return payloadCase_ == 55;
-    }
-    /**
-     * <code>.modl.v1.PresenceInvalidatedEvent presence_invalidated = 55 [json_name = "presenceInvalidated"];</code>
-     * @return The presenceInvalidated.
-     */
-    @java.lang.Override
-    public gg.modl.proto.modl.v1.PresenceInvalidatedEvent getPresenceInvalidated() {
-      if (presenceInvalidatedBuilder_ == null) {
-        if (payloadCase_ == 55) {
-          return (gg.modl.proto.modl.v1.PresenceInvalidatedEvent) payload_;
-        }
-        return gg.modl.proto.modl.v1.PresenceInvalidatedEvent.getDefaultInstance();
-      } else {
-        if (payloadCase_ == 55) {
-          return presenceInvalidatedBuilder_.getMessage();
-        }
-        return gg.modl.proto.modl.v1.PresenceInvalidatedEvent.getDefaultInstance();
-      }
-    }
-    /**
-     * <code>.modl.v1.PresenceInvalidatedEvent presence_invalidated = 55 [json_name = "presenceInvalidated"];</code>
-     */
-    public Builder setPresenceInvalidated(gg.modl.proto.modl.v1.PresenceInvalidatedEvent value) {
-      if (presenceInvalidatedBuilder_ == null) {
-        java.util.Objects.requireNonNull(value);
-        payload_ = value;
-        onChanged();
-      } else {
-        presenceInvalidatedBuilder_.setMessage(value);
-      }
-      payloadCase_ = 55;
-      return this;
-    }
-    /**
-     * <code>.modl.v1.PresenceInvalidatedEvent presence_invalidated = 55 [json_name = "presenceInvalidated"];</code>
-     */
-    public Builder setPresenceInvalidated(
-        gg.modl.proto.modl.v1.PresenceInvalidatedEvent.Builder builderForValue) {
-      if (presenceInvalidatedBuilder_ == null) {
-        payload_ = builderForValue.build();
-        onChanged();
-      } else {
-        presenceInvalidatedBuilder_.setMessage(builderForValue.build());
-      }
-      payloadCase_ = 55;
-      return this;
-    }
-    /**
-     * <code>.modl.v1.PresenceInvalidatedEvent presence_invalidated = 55 [json_name = "presenceInvalidated"];</code>
-     */
-    public Builder mergePresenceInvalidated(gg.modl.proto.modl.v1.PresenceInvalidatedEvent value) {
-      if (presenceInvalidatedBuilder_ == null) {
-        if (payloadCase_ == 55 &&
-            payload_ != gg.modl.proto.modl.v1.PresenceInvalidatedEvent.getDefaultInstance()) {
-          payload_ = gg.modl.proto.modl.v1.PresenceInvalidatedEvent.newBuilder((gg.modl.proto.modl.v1.PresenceInvalidatedEvent) payload_)
-              .mergeFrom(value).buildPartial();
-        } else {
-          payload_ = value;
-        }
-        onChanged();
-      } else {
-        if (payloadCase_ == 55) {
-          presenceInvalidatedBuilder_.mergeFrom(value);
-        } else {
-          presenceInvalidatedBuilder_.setMessage(value);
-        }
-      }
-      payloadCase_ = 55;
-      return this;
-    }
-    /**
-     * <code>.modl.v1.PresenceInvalidatedEvent presence_invalidated = 55 [json_name = "presenceInvalidated"];</code>
-     */
-    public Builder clearPresenceInvalidated() {
-      if (presenceInvalidatedBuilder_ == null) {
-        if (payloadCase_ == 55) {
-          payloadCase_ = 0;
-          payload_ = null;
-          onChanged();
-        }
-      } else {
-        if (payloadCase_ == 55) {
-          payloadCase_ = 0;
-          payload_ = null;
-        }
-        presenceInvalidatedBuilder_.clear();
-      }
-      return this;
-    }
-    /**
-     * <code>.modl.v1.PresenceInvalidatedEvent presence_invalidated = 55 [json_name = "presenceInvalidated"];</code>
-     */
-    public gg.modl.proto.modl.v1.PresenceInvalidatedEvent.Builder getPresenceInvalidatedBuilder() {
-      return internalGetPresenceInvalidatedFieldBuilder().getBuilder();
-    }
-    /**
-     * <code>.modl.v1.PresenceInvalidatedEvent presence_invalidated = 55 [json_name = "presenceInvalidated"];</code>
-     */
-    @java.lang.Override
-    public gg.modl.proto.modl.v1.PresenceInvalidatedEventOrBuilder getPresenceInvalidatedOrBuilder() {
-      if ((payloadCase_ == 55) && (presenceInvalidatedBuilder_ != null)) {
-        return presenceInvalidatedBuilder_.getMessageOrBuilder();
-      } else {
-        if (payloadCase_ == 55) {
-          return (gg.modl.proto.modl.v1.PresenceInvalidatedEvent) payload_;
-        }
-        return gg.modl.proto.modl.v1.PresenceInvalidatedEvent.getDefaultInstance();
-      }
-    }
-    /**
-     * <code>.modl.v1.PresenceInvalidatedEvent presence_invalidated = 55 [json_name = "presenceInvalidated"];</code>
-     */
-    private com.google.protobuf.SingleFieldBuilder<
-        gg.modl.proto.modl.v1.PresenceInvalidatedEvent, gg.modl.proto.modl.v1.PresenceInvalidatedEvent.Builder, gg.modl.proto.modl.v1.PresenceInvalidatedEventOrBuilder> 
-        internalGetPresenceInvalidatedFieldBuilder() {
-      if (presenceInvalidatedBuilder_ == null) {
-        if (!(payloadCase_ == 55)) {
-          payload_ = gg.modl.proto.modl.v1.PresenceInvalidatedEvent.getDefaultInstance();
-        }
-        presenceInvalidatedBuilder_ = new com.google.protobuf.SingleFieldBuilder<
-            gg.modl.proto.modl.v1.PresenceInvalidatedEvent, gg.modl.proto.modl.v1.PresenceInvalidatedEvent.Builder, gg.modl.proto.modl.v1.PresenceInvalidatedEventOrBuilder>(
-                (gg.modl.proto.modl.v1.PresenceInvalidatedEvent) payload_,
-                getParentForChildren(),
-                isClean());
-        payload_ = null;
-      }
-      payloadCase_ = 55;
-      onChanged();
-      return presenceInvalidatedBuilder_;
-    }
-
-    private com.google.protobuf.SingleFieldBuilder<
-        gg.modl.proto.modl.v1.PunishmentNotificationEvent, gg.modl.proto.modl.v1.PunishmentNotificationEvent.Builder, gg.modl.proto.modl.v1.PunishmentNotificationEventOrBuilder> punishmentNotificationBuilder_;
-    /**
-     * <code>.modl.v1.PunishmentNotificationEvent punishment_notification = 56 [json_name = "punishmentNotification"];</code>
-     * @return Whether the punishmentNotification field is set.
-     */
-    @java.lang.Override
-    public boolean hasPunishmentNotification() {
-      return payloadCase_ == 56;
-    }
-    /**
-     * <code>.modl.v1.PunishmentNotificationEvent punishment_notification = 56 [json_name = "punishmentNotification"];</code>
-     * @return The punishmentNotification.
-     */
-    @java.lang.Override
-    public gg.modl.proto.modl.v1.PunishmentNotificationEvent getPunishmentNotification() {
-      if (punishmentNotificationBuilder_ == null) {
-        if (payloadCase_ == 56) {
-          return (gg.modl.proto.modl.v1.PunishmentNotificationEvent) payload_;
-        }
-        return gg.modl.proto.modl.v1.PunishmentNotificationEvent.getDefaultInstance();
-      } else {
-        if (payloadCase_ == 56) {
-          return punishmentNotificationBuilder_.getMessage();
-        }
-        return gg.modl.proto.modl.v1.PunishmentNotificationEvent.getDefaultInstance();
-      }
-    }
-    /**
-     * <code>.modl.v1.PunishmentNotificationEvent punishment_notification = 56 [json_name = "punishmentNotification"];</code>
-     */
-    public Builder setPunishmentNotification(gg.modl.proto.modl.v1.PunishmentNotificationEvent value) {
-      if (punishmentNotificationBuilder_ == null) {
-        java.util.Objects.requireNonNull(value);
-        payload_ = value;
-        onChanged();
-      } else {
-        punishmentNotificationBuilder_.setMessage(value);
-      }
-      payloadCase_ = 56;
-      return this;
-    }
-    /**
-     * <code>.modl.v1.PunishmentNotificationEvent punishment_notification = 56 [json_name = "punishmentNotification"];</code>
-     */
-    public Builder setPunishmentNotification(
-        gg.modl.proto.modl.v1.PunishmentNotificationEvent.Builder builderForValue) {
-      if (punishmentNotificationBuilder_ == null) {
-        payload_ = builderForValue.build();
-        onChanged();
-      } else {
-        punishmentNotificationBuilder_.setMessage(builderForValue.build());
-      }
-      payloadCase_ = 56;
-      return this;
-    }
-    /**
-     * <code>.modl.v1.PunishmentNotificationEvent punishment_notification = 56 [json_name = "punishmentNotification"];</code>
-     */
-    public Builder mergePunishmentNotification(gg.modl.proto.modl.v1.PunishmentNotificationEvent value) {
-      if (punishmentNotificationBuilder_ == null) {
-        if (payloadCase_ == 56 &&
-            payload_ != gg.modl.proto.modl.v1.PunishmentNotificationEvent.getDefaultInstance()) {
-          payload_ = gg.modl.proto.modl.v1.PunishmentNotificationEvent.newBuilder((gg.modl.proto.modl.v1.PunishmentNotificationEvent) payload_)
-              .mergeFrom(value).buildPartial();
-        } else {
-          payload_ = value;
-        }
-        onChanged();
-      } else {
-        if (payloadCase_ == 56) {
-          punishmentNotificationBuilder_.mergeFrom(value);
-        } else {
-          punishmentNotificationBuilder_.setMessage(value);
-        }
-      }
-      payloadCase_ = 56;
-      return this;
-    }
-    /**
-     * <code>.modl.v1.PunishmentNotificationEvent punishment_notification = 56 [json_name = "punishmentNotification"];</code>
-     */
-    public Builder clearPunishmentNotification() {
-      if (punishmentNotificationBuilder_ == null) {
-        if (payloadCase_ == 56) {
-          payloadCase_ = 0;
-          payload_ = null;
-          onChanged();
-        }
-      } else {
-        if (payloadCase_ == 56) {
-          payloadCase_ = 0;
-          payload_ = null;
-        }
-        punishmentNotificationBuilder_.clear();
-      }
-      return this;
-    }
-    /**
-     * <code>.modl.v1.PunishmentNotificationEvent punishment_notification = 56 [json_name = "punishmentNotification"];</code>
-     */
-    public gg.modl.proto.modl.v1.PunishmentNotificationEvent.Builder getPunishmentNotificationBuilder() {
-      return internalGetPunishmentNotificationFieldBuilder().getBuilder();
-    }
-    /**
-     * <code>.modl.v1.PunishmentNotificationEvent punishment_notification = 56 [json_name = "punishmentNotification"];</code>
-     */
-    @java.lang.Override
-    public gg.modl.proto.modl.v1.PunishmentNotificationEventOrBuilder getPunishmentNotificationOrBuilder() {
-      if ((payloadCase_ == 56) && (punishmentNotificationBuilder_ != null)) {
-        return punishmentNotificationBuilder_.getMessageOrBuilder();
-      } else {
-        if (payloadCase_ == 56) {
-          return (gg.modl.proto.modl.v1.PunishmentNotificationEvent) payload_;
-        }
-        return gg.modl.proto.modl.v1.PunishmentNotificationEvent.getDefaultInstance();
-      }
-    }
-    /**
-     * <code>.modl.v1.PunishmentNotificationEvent punishment_notification = 56 [json_name = "punishmentNotification"];</code>
-     */
-    private com.google.protobuf.SingleFieldBuilder<
-        gg.modl.proto.modl.v1.PunishmentNotificationEvent, gg.modl.proto.modl.v1.PunishmentNotificationEvent.Builder, gg.modl.proto.modl.v1.PunishmentNotificationEventOrBuilder> 
-        internalGetPunishmentNotificationFieldBuilder() {
-      if (punishmentNotificationBuilder_ == null) {
-        if (!(payloadCase_ == 56)) {
-          payload_ = gg.modl.proto.modl.v1.PunishmentNotificationEvent.getDefaultInstance();
-        }
-        punishmentNotificationBuilder_ = new com.google.protobuf.SingleFieldBuilder<
-            gg.modl.proto.modl.v1.PunishmentNotificationEvent, gg.modl.proto.modl.v1.PunishmentNotificationEvent.Builder, gg.modl.proto.modl.v1.PunishmentNotificationEventOrBuilder>(
-                (gg.modl.proto.modl.v1.PunishmentNotificationEvent) payload_,
-                getParentForChildren(),
-                isClean());
-        payload_ = null;
-      }
-      payloadCase_ = 56;
-      onChanged();
-      return punishmentNotificationBuilder_;
-    }
-
-    private com.google.protobuf.SingleFieldBuilder<
-        gg.modl.proto.modl.v1.PlayerNotificationEvent, gg.modl.proto.modl.v1.PlayerNotificationEvent.Builder, gg.modl.proto.modl.v1.PlayerNotificationEventOrBuilder> playerNotificationBuilder_;
-    /**
-     * <code>.modl.v1.PlayerNotificationEvent player_notification = 57 [json_name = "playerNotification"];</code>
-     * @return Whether the playerNotification field is set.
-     */
-    @java.lang.Override
-    public boolean hasPlayerNotification() {
-      return payloadCase_ == 57;
-    }
-    /**
-     * <code>.modl.v1.PlayerNotificationEvent player_notification = 57 [json_name = "playerNotification"];</code>
-     * @return The playerNotification.
-     */
-    @java.lang.Override
-    public gg.modl.proto.modl.v1.PlayerNotificationEvent getPlayerNotification() {
-      if (playerNotificationBuilder_ == null) {
-        if (payloadCase_ == 57) {
-          return (gg.modl.proto.modl.v1.PlayerNotificationEvent) payload_;
-        }
-        return gg.modl.proto.modl.v1.PlayerNotificationEvent.getDefaultInstance();
-      } else {
-        if (payloadCase_ == 57) {
-          return playerNotificationBuilder_.getMessage();
-        }
-        return gg.modl.proto.modl.v1.PlayerNotificationEvent.getDefaultInstance();
-      }
-    }
-    /**
-     * <code>.modl.v1.PlayerNotificationEvent player_notification = 57 [json_name = "playerNotification"];</code>
-     */
-    public Builder setPlayerNotification(gg.modl.proto.modl.v1.PlayerNotificationEvent value) {
-      if (playerNotificationBuilder_ == null) {
-        java.util.Objects.requireNonNull(value);
-        payload_ = value;
-        onChanged();
-      } else {
-        playerNotificationBuilder_.setMessage(value);
-      }
-      payloadCase_ = 57;
-      return this;
-    }
-    /**
-     * <code>.modl.v1.PlayerNotificationEvent player_notification = 57 [json_name = "playerNotification"];</code>
-     */
-    public Builder setPlayerNotification(
-        gg.modl.proto.modl.v1.PlayerNotificationEvent.Builder builderForValue) {
-      if (playerNotificationBuilder_ == null) {
-        payload_ = builderForValue.build();
-        onChanged();
-      } else {
-        playerNotificationBuilder_.setMessage(builderForValue.build());
-      }
-      payloadCase_ = 57;
-      return this;
-    }
-    /**
-     * <code>.modl.v1.PlayerNotificationEvent player_notification = 57 [json_name = "playerNotification"];</code>
-     */
-    public Builder mergePlayerNotification(gg.modl.proto.modl.v1.PlayerNotificationEvent value) {
-      if (playerNotificationBuilder_ == null) {
-        if (payloadCase_ == 57 &&
-            payload_ != gg.modl.proto.modl.v1.PlayerNotificationEvent.getDefaultInstance()) {
-          payload_ = gg.modl.proto.modl.v1.PlayerNotificationEvent.newBuilder((gg.modl.proto.modl.v1.PlayerNotificationEvent) payload_)
-              .mergeFrom(value).buildPartial();
-        } else {
-          payload_ = value;
-        }
-        onChanged();
-      } else {
-        if (payloadCase_ == 57) {
-          playerNotificationBuilder_.mergeFrom(value);
-        } else {
-          playerNotificationBuilder_.setMessage(value);
-        }
-      }
-      payloadCase_ = 57;
-      return this;
-    }
-    /**
-     * <code>.modl.v1.PlayerNotificationEvent player_notification = 57 [json_name = "playerNotification"];</code>
-     */
-    public Builder clearPlayerNotification() {
-      if (playerNotificationBuilder_ == null) {
-        if (payloadCase_ == 57) {
-          payloadCase_ = 0;
-          payload_ = null;
-          onChanged();
-        }
-      } else {
-        if (payloadCase_ == 57) {
-          payloadCase_ = 0;
-          payload_ = null;
-        }
-        playerNotificationBuilder_.clear();
-      }
-      return this;
-    }
-    /**
-     * <code>.modl.v1.PlayerNotificationEvent player_notification = 57 [json_name = "playerNotification"];</code>
-     */
-    public gg.modl.proto.modl.v1.PlayerNotificationEvent.Builder getPlayerNotificationBuilder() {
-      return internalGetPlayerNotificationFieldBuilder().getBuilder();
-    }
-    /**
-     * <code>.modl.v1.PlayerNotificationEvent player_notification = 57 [json_name = "playerNotification"];</code>
-     */
-    @java.lang.Override
-    public gg.modl.proto.modl.v1.PlayerNotificationEventOrBuilder getPlayerNotificationOrBuilder() {
-      if ((payloadCase_ == 57) && (playerNotificationBuilder_ != null)) {
-        return playerNotificationBuilder_.getMessageOrBuilder();
-      } else {
-        if (payloadCase_ == 57) {
-          return (gg.modl.proto.modl.v1.PlayerNotificationEvent) payload_;
-        }
-        return gg.modl.proto.modl.v1.PlayerNotificationEvent.getDefaultInstance();
-      }
-    }
-    /**
-     * <code>.modl.v1.PlayerNotificationEvent player_notification = 57 [json_name = "playerNotification"];</code>
-     */
-    private com.google.protobuf.SingleFieldBuilder<
-        gg.modl.proto.modl.v1.PlayerNotificationEvent, gg.modl.proto.modl.v1.PlayerNotificationEvent.Builder, gg.modl.proto.modl.v1.PlayerNotificationEventOrBuilder> 
-        internalGetPlayerNotificationFieldBuilder() {
-      if (playerNotificationBuilder_ == null) {
-        if (!(payloadCase_ == 57)) {
-          payload_ = gg.modl.proto.modl.v1.PlayerNotificationEvent.getDefaultInstance();
-        }
-        playerNotificationBuilder_ = new com.google.protobuf.SingleFieldBuilder<
-            gg.modl.proto.modl.v1.PlayerNotificationEvent, gg.modl.proto.modl.v1.PlayerNotificationEvent.Builder, gg.modl.proto.modl.v1.PlayerNotificationEventOrBuilder>(
-                (gg.modl.proto.modl.v1.PlayerNotificationEvent) payload_,
-                getParentForChildren(),
-                isClean());
-        payload_ = null;
-      }
-      payloadCase_ = 57;
-      onChanged();
-      return playerNotificationBuilder_;
-    }
-
-    private com.google.protobuf.SingleFieldBuilder<
-        gg.modl.proto.modl.v1.StaffTwoFactorEvent, gg.modl.proto.modl.v1.StaffTwoFactorEvent.Builder, gg.modl.proto.modl.v1.StaffTwoFactorEventOrBuilder> staffTwoFactorBuilder_;
-    /**
-     * <code>.modl.v1.StaffTwoFactorEvent staff_two_factor = 58 [json_name = "staffTwoFactor"];</code>
-     * @return Whether the staffTwoFactor field is set.
-     */
-    @java.lang.Override
-    public boolean hasStaffTwoFactor() {
-      return payloadCase_ == 58;
-    }
-    /**
-     * <code>.modl.v1.StaffTwoFactorEvent staff_two_factor = 58 [json_name = "staffTwoFactor"];</code>
-     * @return The staffTwoFactor.
-     */
-    @java.lang.Override
-    public gg.modl.proto.modl.v1.StaffTwoFactorEvent getStaffTwoFactor() {
-      if (staffTwoFactorBuilder_ == null) {
-        if (payloadCase_ == 58) {
-          return (gg.modl.proto.modl.v1.StaffTwoFactorEvent) payload_;
-        }
-        return gg.modl.proto.modl.v1.StaffTwoFactorEvent.getDefaultInstance();
-      } else {
-        if (payloadCase_ == 58) {
-          return staffTwoFactorBuilder_.getMessage();
-        }
-        return gg.modl.proto.modl.v1.StaffTwoFactorEvent.getDefaultInstance();
-      }
-    }
-    /**
-     * <code>.modl.v1.StaffTwoFactorEvent staff_two_factor = 58 [json_name = "staffTwoFactor"];</code>
-     */
-    public Builder setStaffTwoFactor(gg.modl.proto.modl.v1.StaffTwoFactorEvent value) {
-      if (staffTwoFactorBuilder_ == null) {
-        java.util.Objects.requireNonNull(value);
-        payload_ = value;
-        onChanged();
-      } else {
-        staffTwoFactorBuilder_.setMessage(value);
-      }
-      payloadCase_ = 58;
-      return this;
-    }
-    /**
-     * <code>.modl.v1.StaffTwoFactorEvent staff_two_factor = 58 [json_name = "staffTwoFactor"];</code>
-     */
-    public Builder setStaffTwoFactor(
-        gg.modl.proto.modl.v1.StaffTwoFactorEvent.Builder builderForValue) {
-      if (staffTwoFactorBuilder_ == null) {
-        payload_ = builderForValue.build();
-        onChanged();
-      } else {
-        staffTwoFactorBuilder_.setMessage(builderForValue.build());
-      }
-      payloadCase_ = 58;
-      return this;
-    }
-    /**
-     * <code>.modl.v1.StaffTwoFactorEvent staff_two_factor = 58 [json_name = "staffTwoFactor"];</code>
-     */
-    public Builder mergeStaffTwoFactor(gg.modl.proto.modl.v1.StaffTwoFactorEvent value) {
-      if (staffTwoFactorBuilder_ == null) {
-        if (payloadCase_ == 58 &&
-            payload_ != gg.modl.proto.modl.v1.StaffTwoFactorEvent.getDefaultInstance()) {
-          payload_ = gg.modl.proto.modl.v1.StaffTwoFactorEvent.newBuilder((gg.modl.proto.modl.v1.StaffTwoFactorEvent) payload_)
-              .mergeFrom(value).buildPartial();
-        } else {
-          payload_ = value;
-        }
-        onChanged();
-      } else {
-        if (payloadCase_ == 58) {
-          staffTwoFactorBuilder_.mergeFrom(value);
-        } else {
-          staffTwoFactorBuilder_.setMessage(value);
-        }
-      }
-      payloadCase_ = 58;
-      return this;
-    }
-    /**
-     * <code>.modl.v1.StaffTwoFactorEvent staff_two_factor = 58 [json_name = "staffTwoFactor"];</code>
-     */
-    public Builder clearStaffTwoFactor() {
-      if (staffTwoFactorBuilder_ == null) {
-        if (payloadCase_ == 58) {
-          payloadCase_ = 0;
-          payload_ = null;
-          onChanged();
-        }
-      } else {
-        if (payloadCase_ == 58) {
-          payloadCase_ = 0;
-          payload_ = null;
-        }
-        staffTwoFactorBuilder_.clear();
-      }
-      return this;
-    }
-    /**
-     * <code>.modl.v1.StaffTwoFactorEvent staff_two_factor = 58 [json_name = "staffTwoFactor"];</code>
-     */
-    public gg.modl.proto.modl.v1.StaffTwoFactorEvent.Builder getStaffTwoFactorBuilder() {
-      return internalGetStaffTwoFactorFieldBuilder().getBuilder();
-    }
-    /**
-     * <code>.modl.v1.StaffTwoFactorEvent staff_two_factor = 58 [json_name = "staffTwoFactor"];</code>
-     */
-    @java.lang.Override
-    public gg.modl.proto.modl.v1.StaffTwoFactorEventOrBuilder getStaffTwoFactorOrBuilder() {
-      if ((payloadCase_ == 58) && (staffTwoFactorBuilder_ != null)) {
-        return staffTwoFactorBuilder_.getMessageOrBuilder();
-      } else {
-        if (payloadCase_ == 58) {
-          return (gg.modl.proto.modl.v1.StaffTwoFactorEvent) payload_;
-        }
-        return gg.modl.proto.modl.v1.StaffTwoFactorEvent.getDefaultInstance();
-      }
-    }
-    /**
-     * <code>.modl.v1.StaffTwoFactorEvent staff_two_factor = 58 [json_name = "staffTwoFactor"];</code>
-     */
-    private com.google.protobuf.SingleFieldBuilder<
-        gg.modl.proto.modl.v1.StaffTwoFactorEvent, gg.modl.proto.modl.v1.StaffTwoFactorEvent.Builder, gg.modl.proto.modl.v1.StaffTwoFactorEventOrBuilder> 
-        internalGetStaffTwoFactorFieldBuilder() {
-      if (staffTwoFactorBuilder_ == null) {
-        if (!(payloadCase_ == 58)) {
-          payload_ = gg.modl.proto.modl.v1.StaffTwoFactorEvent.getDefaultInstance();
-        }
-        staffTwoFactorBuilder_ = new com.google.protobuf.SingleFieldBuilder<
-            gg.modl.proto.modl.v1.StaffTwoFactorEvent, gg.modl.proto.modl.v1.StaffTwoFactorEvent.Builder, gg.modl.proto.modl.v1.StaffTwoFactorEventOrBuilder>(
-                (gg.modl.proto.modl.v1.StaffTwoFactorEvent) payload_,
-                getParentForChildren(),
-                isClean());
-        payload_ = null;
-      }
-      payloadCase_ = 58;
-      onChanged();
-      return staffTwoFactorBuilder_;
     }
 
     private com.google.protobuf.SingleFieldBuilder<
@@ -6782,146 +4850,6 @@ private static final long serialVersionUID = 0L;
       payloadCase_ = 65;
       onChanged();
       return staff2FaPushBuilder_;
-    }
-
-    private com.google.protobuf.SingleFieldBuilder<
-        gg.modl.proto.modl.v1.ActiveStaffPushEvent, gg.modl.proto.modl.v1.ActiveStaffPushEvent.Builder, gg.modl.proto.modl.v1.ActiveStaffPushEventOrBuilder> activeStaffPushBuilder_;
-    /**
-     * <code>.modl.v1.ActiveStaffPushEvent active_staff_push = 67 [json_name = "activeStaffPush"];</code>
-     * @return Whether the activeStaffPush field is set.
-     */
-    @java.lang.Override
-    public boolean hasActiveStaffPush() {
-      return payloadCase_ == 67;
-    }
-    /**
-     * <code>.modl.v1.ActiveStaffPushEvent active_staff_push = 67 [json_name = "activeStaffPush"];</code>
-     * @return The activeStaffPush.
-     */
-    @java.lang.Override
-    public gg.modl.proto.modl.v1.ActiveStaffPushEvent getActiveStaffPush() {
-      if (activeStaffPushBuilder_ == null) {
-        if (payloadCase_ == 67) {
-          return (gg.modl.proto.modl.v1.ActiveStaffPushEvent) payload_;
-        }
-        return gg.modl.proto.modl.v1.ActiveStaffPushEvent.getDefaultInstance();
-      } else {
-        if (payloadCase_ == 67) {
-          return activeStaffPushBuilder_.getMessage();
-        }
-        return gg.modl.proto.modl.v1.ActiveStaffPushEvent.getDefaultInstance();
-      }
-    }
-    /**
-     * <code>.modl.v1.ActiveStaffPushEvent active_staff_push = 67 [json_name = "activeStaffPush"];</code>
-     */
-    public Builder setActiveStaffPush(gg.modl.proto.modl.v1.ActiveStaffPushEvent value) {
-      if (activeStaffPushBuilder_ == null) {
-        java.util.Objects.requireNonNull(value);
-        payload_ = value;
-        onChanged();
-      } else {
-        activeStaffPushBuilder_.setMessage(value);
-      }
-      payloadCase_ = 67;
-      return this;
-    }
-    /**
-     * <code>.modl.v1.ActiveStaffPushEvent active_staff_push = 67 [json_name = "activeStaffPush"];</code>
-     */
-    public Builder setActiveStaffPush(
-        gg.modl.proto.modl.v1.ActiveStaffPushEvent.Builder builderForValue) {
-      if (activeStaffPushBuilder_ == null) {
-        payload_ = builderForValue.build();
-        onChanged();
-      } else {
-        activeStaffPushBuilder_.setMessage(builderForValue.build());
-      }
-      payloadCase_ = 67;
-      return this;
-    }
-    /**
-     * <code>.modl.v1.ActiveStaffPushEvent active_staff_push = 67 [json_name = "activeStaffPush"];</code>
-     */
-    public Builder mergeActiveStaffPush(gg.modl.proto.modl.v1.ActiveStaffPushEvent value) {
-      if (activeStaffPushBuilder_ == null) {
-        if (payloadCase_ == 67 &&
-            payload_ != gg.modl.proto.modl.v1.ActiveStaffPushEvent.getDefaultInstance()) {
-          payload_ = gg.modl.proto.modl.v1.ActiveStaffPushEvent.newBuilder((gg.modl.proto.modl.v1.ActiveStaffPushEvent) payload_)
-              .mergeFrom(value).buildPartial();
-        } else {
-          payload_ = value;
-        }
-        onChanged();
-      } else {
-        if (payloadCase_ == 67) {
-          activeStaffPushBuilder_.mergeFrom(value);
-        } else {
-          activeStaffPushBuilder_.setMessage(value);
-        }
-      }
-      payloadCase_ = 67;
-      return this;
-    }
-    /**
-     * <code>.modl.v1.ActiveStaffPushEvent active_staff_push = 67 [json_name = "activeStaffPush"];</code>
-     */
-    public Builder clearActiveStaffPush() {
-      if (activeStaffPushBuilder_ == null) {
-        if (payloadCase_ == 67) {
-          payloadCase_ = 0;
-          payload_ = null;
-          onChanged();
-        }
-      } else {
-        if (payloadCase_ == 67) {
-          payloadCase_ = 0;
-          payload_ = null;
-        }
-        activeStaffPushBuilder_.clear();
-      }
-      return this;
-    }
-    /**
-     * <code>.modl.v1.ActiveStaffPushEvent active_staff_push = 67 [json_name = "activeStaffPush"];</code>
-     */
-    public gg.modl.proto.modl.v1.ActiveStaffPushEvent.Builder getActiveStaffPushBuilder() {
-      return internalGetActiveStaffPushFieldBuilder().getBuilder();
-    }
-    /**
-     * <code>.modl.v1.ActiveStaffPushEvent active_staff_push = 67 [json_name = "activeStaffPush"];</code>
-     */
-    @java.lang.Override
-    public gg.modl.proto.modl.v1.ActiveStaffPushEventOrBuilder getActiveStaffPushOrBuilder() {
-      if ((payloadCase_ == 67) && (activeStaffPushBuilder_ != null)) {
-        return activeStaffPushBuilder_.getMessageOrBuilder();
-      } else {
-        if (payloadCase_ == 67) {
-          return (gg.modl.proto.modl.v1.ActiveStaffPushEvent) payload_;
-        }
-        return gg.modl.proto.modl.v1.ActiveStaffPushEvent.getDefaultInstance();
-      }
-    }
-    /**
-     * <code>.modl.v1.ActiveStaffPushEvent active_staff_push = 67 [json_name = "activeStaffPush"];</code>
-     */
-    private com.google.protobuf.SingleFieldBuilder<
-        gg.modl.proto.modl.v1.ActiveStaffPushEvent, gg.modl.proto.modl.v1.ActiveStaffPushEvent.Builder, gg.modl.proto.modl.v1.ActiveStaffPushEventOrBuilder> 
-        internalGetActiveStaffPushFieldBuilder() {
-      if (activeStaffPushBuilder_ == null) {
-        if (!(payloadCase_ == 67)) {
-          payload_ = gg.modl.proto.modl.v1.ActiveStaffPushEvent.getDefaultInstance();
-        }
-        activeStaffPushBuilder_ = new com.google.protobuf.SingleFieldBuilder<
-            gg.modl.proto.modl.v1.ActiveStaffPushEvent, gg.modl.proto.modl.v1.ActiveStaffPushEvent.Builder, gg.modl.proto.modl.v1.ActiveStaffPushEventOrBuilder>(
-                (gg.modl.proto.modl.v1.ActiveStaffPushEvent) payload_,
-                getParentForChildren(),
-                isClean());
-        payload_ = null;
-      }
-      payloadCase_ = 67;
-      onChanged();
-      return activeStaffPushBuilder_;
     }
 
     private com.google.protobuf.SingleFieldBuilder<

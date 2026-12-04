@@ -7,7 +7,7 @@ import gg.modl.backend.hostedimport.archive.ArchiveDocument;
 import gg.modl.backend.hostedimport.model.ImportSubject;
 import gg.modl.backend.hostedimport.model.IssueCode;
 import gg.modl.backend.log.service.AuditActor;
-import gg.modl.backend.log.service.CredentialCommandRedactor;
+import gg.modl.redaction.CredentialCommandRedactor;
 import org.jspecify.annotations.Nullable;
 import java.time.Duration;
 import java.time.Instant;
@@ -42,7 +42,7 @@ public final class LogMapper {
 
     public Optional<PendingPlayerLog> command(ArchiveDocument source, long line) {
         String command = source.string("command");
-        String redacted = command == null ? null : CredentialCommandRedactor.redact(command);
+        String redacted = command == null ? null : CredentialCommandRedactor.builtIn().redact(command);
         if (redacted != null && !redacted.equals(command)) {
             context.issues().report(IssueCode.COMMAND_REDACTED, 1);
         }

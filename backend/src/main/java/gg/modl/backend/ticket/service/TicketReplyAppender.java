@@ -26,7 +26,7 @@ public class TicketReplyAppender {
     }
 
     public TicketReply appendPlayerReply(String ticketId, TicketReply reply, String lockedMessage, Instant now) {
-        ThreadSize thread = ticketRepository.findThreadSize(ticketId)
+        ThreadSize thread = ticketRepository.lockThreadSize(ticketId)
             .orElseThrow(() -> new ResourceNotFoundException("Not found"));
         if (thread.locked()) {
             throw new ConflictException(lockedMessage);
@@ -34,6 +34,12 @@ public class TicketReplyAppender {
         TicketReply stored = withAttachedUploads(reply);
         TicketInputLimits.requireRoomForPlayerReply(thread, ticketRepository.storedCharacters(stored));
         return appendStored(ticketId, stored, lockedMessage, now);
+    }
+
+    public TicketReply appendToDecidedTicket(String ticketId, TicketReply reply, Instant now) {
+        TicketReply stored = withAttachedUploads(reply);
+        ticketRepository.appendReply(ticketId, stored, now);
+        return stored;
     }
 
     private TicketReply append(String ticketId, TicketReply reply, String lockedMessage, Instant now) {

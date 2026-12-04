@@ -4,6 +4,7 @@ import static gg.modl.backend.database.jooq.Tables.PANEL_SESSIONS;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -11,24 +12,38 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import gg.modl.backend.auth.password.PasswordHasher;
+import gg.modl.backend.auth.password.PasswordVerification;
 import gg.modl.backend.auth.repository.AuthRepositories;
 import gg.modl.backend.auth.session.AuthMethod;
 import gg.modl.backend.auth.session.IssuedSession;
 import gg.modl.backend.auth.session.SessionService;
 import gg.modl.backend.auth.settings.SignInSettings;
 import gg.modl.backend.auth.settings.SignInSettingsService;
+import gg.modl.backend.auth.signin.AccountFactors;
+import gg.modl.backend.auth.signin.CredentialAttempts;
 import gg.modl.backend.auth.signin.CredentialProof;
 import gg.modl.backend.auth.signin.EmailChangeProof;
 import gg.modl.backend.auth.signin.Reauthentication;
+import gg.modl.backend.auth.signin.SecondFactorChallenges;
 import gg.modl.backend.auth.signin.SecondFactorPolicy;
 import gg.modl.backend.auth.signin.SignInClient;
+import gg.modl.backend.auth.signin.SignInCompletion;
+import gg.modl.backend.auth.totp.SecondFactorVerifier;
 import gg.modl.backend.email.EmailService;
+import gg.modl.backend.infrastructure.exception.BaseApplicationException;
+import gg.modl.backend.infrastructure.exception.ConflictException;
 import gg.modl.backend.infrastructure.exception.ForbiddenException;
+import gg.modl.backend.infrastructure.logging.OperatorNotice;
+import gg.modl.backend.infrastructure.onetimecode.OneTimeCodeCodec;
+import gg.modl.backend.infrastructure.ratelimit.BucketPool;
 import gg.modl.backend.infrastructure.util.IdGenerator;
+import gg.modl.backend.log.service.PanelActionAuditor;
 import gg.modl.backend.instance.InstanceProperties;
 import gg.modl.backend.instance.InstanceService;
 import gg.modl.backend.role.service.PermissionService;
 import gg.modl.backend.server.data.Server;
+import gg.modl.backend.staff.service.MinecraftAccountAssignments;
 import gg.modl.backend.staff.service.StaffProfileService;
 import gg.modl.backend.support.TestServers;
 import gg.modl.backend.support.sql.DialectTarget;
@@ -38,6 +53,7 @@ import gg.modl.backend.support.sql.SqlTestDatabase;
 import java.nio.file.Path;
 import java.util.Optional;
 import org.junit.jupiter.api.io.TempDir;
+import org.mockito.ArgumentCaptor;
 
 class EmailChangeServiceContractTest {
     private static final String CURRENT = "owner@example.com";
@@ -138,6 +154,30 @@ class EmailChangeServiceContractTest {
     }
 
     @SqlContractTest
+    void aConfiguredOwnerEmailIsRefusedWithItsCodeAndSendsNothing(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
+            SessionService sessions = sessions(database);
+            IssuedSession current = sessions.createSession(server, CURRENT, AuthMethod.PASSWORD, true, null, null);
+            givenAVerifiedOwner();
+            EmailChangeService service = service(database, sessions, authService, mock(Reauthentication.class),
+                new InstanceProperties(null, CURRENT, null, null, null, null));
+
+            assertThatThrownBy(() -> service.sendChangeCode(server, CURRENT, NEXT))
+                .isInstanceOf(ConflictException.class)
+                .extracting(failure -> ((BaseApplicationException) failure).getMachineCode())
+                .isEqualTo(AuthFailures.OWNER_EMAIL_MANAGED_BY_CONFIG);
+            assertThatThrownBy(() -> service.changeEmail(server, current.session(), NEXT, CODE, CredentialProof.NONE,
+                SignInClient.unidentified()))
+                .extracting(failure -> ((BaseApplicationException) failure).getMachineCode())
+                .isEqualTo(AuthFailures.OWNER_EMAIL_MANAGED_BY_CONFIG);
+
+            verify(authService, never()).sendEmailChangeCode(server, NEXT);
+            verify(instanceService, never()).changeAdminEmail(NEXT);
+            assertThat(sessions.findAllSessionsForEmail(server, CURRENT)).hasSize(1);
+        }
+    }
+
+    @SqlContractTest
     void aStaleSessionCannotMoveTheAccountWithoutTheEmailChangeProof(DialectTarget target) {
         try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
             SessionService sessions = sessions(database);
@@ -156,8 +196,51 @@ class EmailChangeServiceContractTest {
         }
     }
 
+    @SqlContractTest
+    void aWrongNewAddressCodeLeavesTheApprovalCodeUsableForTheNextAttempt(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
+            SessionService sessions = sessions(database);
+            AuthService codes = new AuthService(emailService, AuthRepositories.on(database).authCodes(), new AuthConfiguration(),
+                new OneTimeCodeCodec(() -> "secret"), new LoginLockoutNotice(mock(OperatorNotice.class), new AuthConfiguration()),
+                new CredentialAttempts(new BucketPool()), database.unitOfWork(), database.clock());
+            EmailChangeService service = service(database, sessions, codes, reauthentication(database, codes));
+            IssuedSession current = sessions.createSession(server, CURRENT, AuthMethod.EMAIL_CODE, false, null, null);
+            when(permissionService.isSuperAdmin(server, CURRENT)).thenReturn(true);
+            when(staffProfileService.applyStaffEmailChange(server, CURRENT, NEXT)).thenReturn(Optional.empty());
+
+            service.sendChangeCode(server, CURRENT, NEXT);
+            String newAddressCode = sentCode(NEXT);
+            CredentialProof approval = new CredentialProof(null, sentCode(CURRENT));
+            String wrongCode = "000000".equals(newAddressCode) ? "111111" : "000000";
+
+            assertThatThrownBy(() -> service.changeEmail(server, current.session(), NEXT, wrongCode, approval, SignInClient.unidentified()))
+                .hasMessage("Invalid or expired verification code.");
+            IssuedSession issued = service.changeEmail(server, current.session(), NEXT, newAddressCode, approval,
+                SignInClient.unidentified());
+
+            assertThat(issued.session().getEmail()).isEqualTo(NEXT);
+            assertThat(sessions.findAllSessionsForEmail(server, CURRENT)).isEmpty();
+        }
+    }
+
+    private String sentCode(String address) {
+        ArgumentCaptor<String> consoleLine = ArgumentCaptor.forClass(String.class);
+        verify(emailService).send(eq(address), any(), consoleLine.capture());
+        return consoleLine.getValue().replaceAll("^.*: (\\d+) \\(.*$", "$1");
+    }
+
+    private static Reauthentication reauthentication(SqlTestDatabase database, AuthService codes) {
+        AuthRepositories repositories = AuthRepositories.on(database);
+        CredentialAttempts attempts = new CredentialAttempts(new BucketPool());
+        AccountFactors factors = new AccountFactors(repositories.passwords(), repositories.totp(), repositories.credentials(),
+            repositories.sessions(), mock(SignInSettingsService.class));
+        return new Reauthentication(new PasswordVerification(attempts, repositories.passwords(), mock(PasswordHasher.class)), factors,
+            mock(SecondFactorVerifier.class), attempts, codes, database.unitOfWork(), database.clock());
+    }
+
     private void givenAVerifiedOwner() {
         when(permissionService.isSuperAdmin(server, CURRENT)).thenReturn(true);
+        when(authService.matchesCode(NEXT, CODE)).thenReturn(true);
         when(authService.verifyCode(server, NEXT, CODE)).thenReturn(true);
         when(staffProfileService.applyStaffEmailChange(server, CURRENT, NEXT)).thenReturn(Optional.empty());
     }
@@ -167,12 +250,29 @@ class EmailChangeServiceContractTest {
     }
 
     private EmailChangeService service(SqlTestDatabase database, SessionService sessions, Reauthentication reauthentication) {
+        return service(database, sessions, authService, reauthentication);
+    }
+
+    private EmailChangeService service(SqlTestDatabase database, SessionService sessions, AuthService codes,
+                                       Reauthentication reauthentication) {
+        return service(database, sessions, codes, reauthentication, new InstanceProperties(null, null, null, null, null, null));
+    }
+
+    private EmailChangeService service(SqlTestDatabase database, SessionService sessions, AuthService codes,
+                                       Reauthentication reauthentication, InstanceProperties instanceProperties) {
         AuthRepositories repositories = AuthRepositories.on(database);
         AccountOffboarding offboarding = new AccountOffboarding(repositories.sessions(), repositories.credentials(),
             repositories.challenges(), repositories.authCodes(), repositories.loginTokens(), repositories.linkCodes(),
-            repositories.passwords(), repositories.totp(), repositories.resetTokens(), database.unitOfWork(), database.clock());
-        return new EmailChangeService(permissionService, authService, staffProfileService, instanceService,
-            new InstanceProperties(null, null, null, null, null, null), offboarding, sessions, emailService, repositories.totp(),
+            repositories.passwords(), repositories.totp(), repositories.resetTokens(), mock(MinecraftAccountAssignments.class),
+            database.unitOfWork(), database.clock());
+        SignInSettingsService settings = mock(SignInSettingsService.class);
+        AccountFactors factors = new AccountFactors(repositories.passwords(), repositories.totp(), repositories.credentials(),
+            repositories.sessions(), settings);
+        SignInCompletion completion = new SignInCompletion(sessions, mock(AccountAuthorization.class), repositories.passwords(), factors,
+            settings, new SecondFactorChallenges(new IdGenerator()), mock(SecondFactorVerifier.class),
+            new CredentialAttempts(new BucketPool()), mock(PanelActionAuditor.class), database.unitOfWork());
+        return new EmailChangeService(permissionService, codes, staffProfileService, instanceService,
+            instanceProperties, offboarding, completion, emailService,
             reauthentication, database.unitOfWork());
     }
 

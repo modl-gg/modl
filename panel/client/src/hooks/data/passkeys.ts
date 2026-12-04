@@ -1,6 +1,6 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { create } from '@bufbuild/protobuf';
-import { z } from 'zod';
+import { z } from '@/lib/zod';
 import { startRegistration } from '@simplewebauthn/browser';
 import {
   RenameWebAuthnCredentialRequestSchema,
@@ -8,6 +8,7 @@ import {
   WebAuthnCredentialsResponseSchema,
   type WebAuthnCredentialMetadata,
 } from '@proto/modl/v1/webauthn_pb.ts';
+import { CredentialProofSchema } from '@proto/modl/v1/sign_in_pb.ts';
 import { apiFetch } from '@/lib/api';
 import { ApiHttpError } from '@/lib/http-error';
 import { protoFetch, protoHttpErrorOf, protoSend } from '@/lib/proto-fetch';
@@ -39,6 +40,11 @@ export interface PasskeyRegistration extends PendingPasskeyRegistration {
 export interface PasskeyRename {
   credentialId: string;
   name: string;
+}
+
+export interface PasskeyRemoval {
+  credentialId: string;
+  proof: CredentialProofInput;
 }
 
 const registrationOptionsSchema = z.object({
@@ -96,12 +102,12 @@ export function useStartPasskeyRegistration() {
 }
 
 export function useFinishPasskeyRegistration() {
-  return useInvalidatingMutation(PASSKEY_CREDENTIALS_QUERY_KEY, async (registration: PasskeyRegistration) =>
+  return useInvalidatingMutation([PASSKEY_CREDENTIALS_QUERY_KEY], async (registration: PasskeyRegistration) =>
     postJson(`${WEBAUTHN_PATH}/register/verify`, registration));
 }
 
 export function useRenamePasskey() {
-  return useInvalidatingMutation(PASSKEY_CREDENTIALS_QUERY_KEY, async ({ credentialId, name }: PasskeyRename) => protoSend(
+  return useInvalidatingMutation([PASSKEY_CREDENTIALS_QUERY_KEY], async ({ credentialId, name }: PasskeyRename) => protoSend(
     'PATCH',
     credentialPath(credentialId),
     RenameWebAuthnCredentialRequestSchema,
@@ -111,6 +117,11 @@ export function useRenamePasskey() {
 }
 
 export function useDeletePasskey() {
-  return useInvalidatingMutation(PASSKEY_CREDENTIALS_QUERY_KEY, async (credentialId: string) =>
-    protoFetch(WebAuthnCredentialMutationResponseSchema, credentialPath(credentialId), { method: 'DELETE' }));
+  return useInvalidatingMutation([PASSKEY_CREDENTIALS_QUERY_KEY], async ({ credentialId, proof }: PasskeyRemoval) => protoSend(
+    'DELETE',
+    credentialPath(credentialId),
+    CredentialProofSchema,
+    create(CredentialProofSchema, proof),
+    WebAuthnCredentialMutationResponseSchema,
+  ));
 }

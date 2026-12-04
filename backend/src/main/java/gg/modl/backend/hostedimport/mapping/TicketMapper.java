@@ -21,6 +21,7 @@ import gg.modl.backend.ticket.data.TicketPriority;
 import gg.modl.backend.ticket.data.TicketReply;
 import gg.modl.backend.ticket.data.TicketStatus;
 import gg.modl.backend.ticket.repository.TicketAttachmentLimits;
+import gg.modl.backend.ticket.service.TicketMessages;
 import org.jspecify.annotations.Nullable;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
@@ -77,13 +78,13 @@ public final class TicketMapper {
         }
         Map<String, Object> originals = new LinkedHashMap<>();
         boolean locked = source.bool("locked");
-        TicketCategory type = enumOrNull(TicketCategory::fromCanonicalId, source.string("type"), "type", originals);
+        TicketCategory type = enumOrNull(TicketCategory::find, source.string("type"), "type", originals);
         if (type == null) {
             type = typeFromPrefix(id);
         }
-        TicketStatus status = enumOrNull(TicketStatus::fromCanonicalId, source.string("status"), "status", originals);
-        TicketPriority priority = enumOrNull(TicketPriority::fromCanonicalId, source.string("priority"), "priority", originals);
-        AppealWorkflowStatus workflow = enumOrNull(AppealWorkflowStatus::fromCanonicalId, source.string("appealWorkflowStatus"),
+        TicketStatus status = enumOrNull(TicketStatus::find, source.string("status"), "status", originals);
+        TicketPriority priority = enumOrNull(TicketPriority::find, source.string("priority"), "priority", originals);
+        AppealWorkflowStatus workflow = enumOrNull(AppealWorkflowStatus::find, source.string("appealWorkflowStatus"),
             "appealWorkflowStatus", originals);
         Instant created = Objects.requireNonNullElse(source.instant("created"), context.exportTime());
         Map<String, Object> data = source.document("data").map(document -> context.urls().rewriteUntrustedMap(document.fields()))
@@ -155,14 +156,15 @@ public final class TicketMapper {
                 ? context.ids().adopt(IdKind.REPLY, ticketId, sourceId, REPLY_ID_LIMIT)
                 : context.ids().derive(IdKind.REPLY, ticketId + "#" + index, Objects.requireNonNullElse(sourceId, ""));
             used.add(id);
+            boolean staff = source.bool("staff");
             replies.add(TicketReply.builder()
                 .id(id)
                 .name(fit.columnIfPresent(TICKET_REPLIES.AUTHOR_NAME, source.text("name")))
                 .avatar(context.urls().safeUrl(source.string("avatar")))
                 .content(fit.text(context.urls().rewriteText(Objects.requireNonNullElse(source.string("content"), ""))))
-                .type(fit.columnIfPresent(TICKET_REPLIES.TYPE, source.string("type")))
+                .type(fit.columnIfPresent(TICKET_REPLIES.TYPE, TicketMessages.storedType(staff, source.string("type"))))
                 .created(Objects.requireNonNullElse(source.instant("created"), created))
-                .staff(source.bool("staff"))
+                .staff(staff)
                 .action(fit.columnIfPresent(TICKET_REPLIES.ACTION, source.string("action")))
                 .attachments(attachments(source.list("attachments")))
                 .creatorIdentifier(fit.columnIfPresent(TICKET_REPLIES.CREATOR_IDENTIFIER, source.text("creatorIdentifier")))
@@ -285,17 +287,16 @@ public final class TicketMapper {
     }
 
     @Nullable
-    private <E> E enumOrNull(Function<String, E> parse, @Nullable String value, String field, Map<String, Object> originals) {
+    private <E> E enumOrNull(Function<String, Optional<E>> find, @Nullable String value, String field, Map<String, Object> originals) {
         if (value == null || value.isBlank()) {
             return null;
         }
-        try {
-            return parse.apply(value);
-        } catch (IllegalArgumentException e) {
+        Optional<E> found = find.apply(value);
+        if (found.isEmpty()) {
             originals.put(field, fit.cut(value, 64));
             context.issues().report(IssueCode.VALUE_DEFAULTED, field);
-            return null;
         }
+        return found.orElse(null);
     }
 
     private static TicketCategory typeFromPrefix(String id) {

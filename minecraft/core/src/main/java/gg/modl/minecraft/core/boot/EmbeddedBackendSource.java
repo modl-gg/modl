@@ -26,6 +26,7 @@ import java.nio.file.Path;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -33,13 +34,11 @@ import java.util.function.Function;
 final class EmbeddedBackendSource implements BackendSource {
     private static final PanelRestart UPDATE_RESTART = new PanelRestart("Restarting the built-in panel to finish the update...",
             "The built-in panel was not running when the update asked it to restart.",
-            "The built-in panel did not stop for the update.",
             "The built-in panel did not start again for the update",
             "Restart the Minecraft server to finish or roll back the update.");
     private static final PanelRestart DATABASE_RESTART = new PanelRestart(
             "Restarting the built-in panel to finish moving the database...",
             "The built-in panel was not running when it asked to restart onto its new database.",
-            "The built-in panel did not stop to move to its new database.",
             "The built-in panel did not start again on its new database",
             "Restart the Minecraft server to finish moving the database.");
 
@@ -142,6 +141,11 @@ final class EmbeddedBackendSource implements BackendSource {
     }
 
     @Override
+    public Optional<String> configuredApiKey() {
+        return Optional.empty();
+    }
+
+    @Override
     public synchronized void shutdown() {
         stopped = true;
         handle = null;
@@ -179,11 +183,8 @@ final class EmbeddedBackendSource implements BackendSource {
             handle = null;
         }
         logger.info(reason.getStarting());
-        if (previous.close()) {
-            startReplacement(reason);
-        } else {
-            failRestart(reason.getNotStopped(), reason);
-        }
+        previous.close();
+        startReplacement(reason);
     }
 
     private synchronized void startReplacement(PanelRestart reason) {
@@ -259,7 +260,6 @@ final class EmbeddedBackendSource implements BackendSource {
     private static class PanelRestart {
         String starting;
         String notRunning;
-        String notStopped;
         String notStarted;
         String remedy;
     }

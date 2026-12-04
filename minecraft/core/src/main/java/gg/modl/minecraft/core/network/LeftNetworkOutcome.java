@@ -21,6 +21,6 @@ public class LeftNetworkOutcome {
     }
 
     boolean changedAnything() {
-        return frozen || vanished || inStaffMode || !staffWhoseTargetLeft.isEmpty();
+        return vanished || inStaffMode || !staffWhoseTargetLeft.isEmpty();
     }
 }

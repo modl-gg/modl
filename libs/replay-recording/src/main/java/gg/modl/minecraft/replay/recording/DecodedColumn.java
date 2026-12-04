@@ -4,6 +4,7 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.Collection;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
 
 final class DecodedColumn {
@@ -57,13 +58,26 @@ final class DecodedColumn {
         for (DecodedSection section : partial.sections()) put(section);
     }
 
+    DecodedColumn retaining(Set<Integer> sectionYs) {
+        DecodedColumn retained = new DecodedColumn(chunkX, chunkZ, minSection, sectionCount);
+        for (int sectionY : sectionYs) {
+            DecodedSection section = sections.get(sectionY);
+            if (section != null && !section.isAir()) retained.put(new DecodedSection(sectionY, section.getStates()));
+        }
+        return retained;
+    }
+
     Collection<DecodedSection> sections() {
         return sections.values();
     }
 
+    boolean holdsSection(int sectionY) {
+        return sectionY >= minSection && sectionY < minSection + sectionCount;
+    }
+
     void set(int x, int y, int z, int state) {
         int sectionY = y >> 4;
-        if (sectionY < minSection || sectionY >= minSection + sectionCount) return;
+        if (!holdsSection(sectionY)) return;
         sectionOrAir(sectionY).set(DecodedSection.index(x & 15, y & 15, z & 15), state);
     }
 }

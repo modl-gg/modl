@@ -21,10 +21,4 @@ public interface StaffDisconnectRequestOrBuilder extends
    */
   com.google.protobuf.ByteString
       getMinecraftUuidBytes();
-
-  /**
-   * <code>int64 session_duration_ms = 2 [json_name = "sessionDurationMs", (.buf.validate.field) = { ... }</code>
-   * @return The sessionDurationMs.
-   */
-  long getSessionDurationMs();
 }

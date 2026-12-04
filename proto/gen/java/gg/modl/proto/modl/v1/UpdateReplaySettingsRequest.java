@@ -52,7 +52,7 @@ private static final long serialVersionUID = 0L;
   public static final int EXPECTED_VERSION_FIELD_NUMBER = 1;
   private long expectedVersion_ = 0L;
   /**
-   * <code>int64 expected_version = 1 [json_name = "expectedVersion"];</code>
+   * <code>int64 expected_version = 1 [json_name = "expectedVersion", (.buf.validate.field) = { ... }</code>
    * @return The expectedVersion.
    */
   @java.lang.Override
@@ -429,7 +429,7 @@ private static final long serialVersionUID = 0L;
 
     private long expectedVersion_ ;
     /**
-     * <code>int64 expected_version = 1 [json_name = "expectedVersion"];</code>
+     * <code>int64 expected_version = 1 [json_name = "expectedVersion", (.buf.validate.field) = { ... }</code>
      * @return The expectedVersion.
      */
     @java.lang.Override
@@ -437,7 +437,7 @@ private static final long serialVersionUID = 0L;
       return expectedVersion_;
     }
     /**
-     * <code>int64 expected_version = 1 [json_name = "expectedVersion"];</code>
+     * <code>int64 expected_version = 1 [json_name = "expectedVersion", (.buf.validate.field) = { ... }</code>
      * @param value The expectedVersion to set.
      * @return This builder for chaining.
      */
@@ -449,7 +449,7 @@ private static final long serialVersionUID = 0L;
       return this;
     }
     /**
-     * <code>int64 expected_version = 1 [json_name = "expectedVersion"];</code>
+     * <code>int64 expected_version = 1 [json_name = "expectedVersion", (.buf.validate.field) = { ... }</code>
      * @return This builder for chaining.
      */
     public Builder clearExpectedVersion() {

@@ -27,13 +27,23 @@ class ImmediateFeatureScheduler implements FeatureScheduler {
     @Override
     public void runForPlayer(UUID playerUuid, Runnable task) {
         if (!ops.isOnline(playerUuid)) return;
-        task.run();
+        runOwnedBy(playerUuid, task);
     }
 
     @Override
     public void runForPlayer(UUID playerUuid, Runnable task, Runnable gone) {
-        if (ops.isOnline(playerUuid)) task.run();
+        if (ops.isOnline(playerUuid)) runOwnedBy(playerUuid, task);
         else gone.run();
+    }
+
+    private void runOwnedBy(UUID playerUuid, Runnable task) {
+        UUID previous = ops.runningFor;
+        ops.runningFor = playerUuid;
+        try {
+            task.run();
+        } finally {
+            ops.runningFor = previous;
+        }
     }
 
     @Override
@@ -49,7 +59,7 @@ class ImmediateFeatureScheduler implements FeatureScheduler {
     @Override
     public void runForPlayerLater(UUID playerUuid, Runnable task, long delayTicks) {
         if (!ops.isOnline(playerUuid)) return;
-        task.run();
+        runOwnedBy(playerUuid, task);
     }
 
     @Override

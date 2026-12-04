@@ -99,9 +99,9 @@ export default function ReplayViewer({ source, shortcutScope, onRetry, labeling 
   return (
     <div className="relative flex h-full w-full">
       <div ref={rootRef} tabIndex={-1} className="relative h-full min-w-0 flex-1 select-none overflow-hidden bg-black outline-none">
-        <canvas ref={setCanvas} {...REPLAY_WORLD_MARKER} tabIndex={0} aria-label={t('replayViewer.world')} className="absolute inset-0 block h-full w-full outline-none" />
+        <canvas ref={setCanvas} {...REPLAY_WORLD_MARKER} tabIndex={0} aria-label={t('replayViewer.world')} className="absolute inset-0 block h-full w-full touch-none outline-none" />
         {phase.kind === 'ready' && viewport !== null && (
-          <ReplayStage root={rootRef} shortcutScope={shortcutScope} viewport={viewport} player={phase.player} assets={phase.assets} markerMs={phase.replay.header.markerMs} onRetry={onRetry} />
+          <ReplayStage root={rootRef} shortcutScope={shortcutScope} viewport={viewport} player={phase.player} assets={phase.assets} onRetry={onRetry} />
         )}
         {phase.kind === 'loading' && <LoadingState progress={phase.progress} />}
         {phase.kind === 'failed' && <FailureNotice message={t(LOAD_FAILURE_LABELS[phase.failure])} onRetry={isRetryable(phase.failure) ? onRetry : null} />}

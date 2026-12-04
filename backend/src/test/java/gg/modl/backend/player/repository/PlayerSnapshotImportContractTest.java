@@ -39,6 +39,7 @@ class PlayerSnapshotImportContractTest {
                 ImportedAddressRetention.STANDARD);
 
             assertThat(result.storedIdByUuid()).containsEntry(FIRST.toString(), "archived-id");
+            assertThat(result.punishments()).containsExactly(new ImportedPunishment(FIRST.toString(), "kept-punishment"));
             assertThat(database.dsl().fetchSingle(PLAYERS).getCreatedAt()).isEqualTo(NOW.minus(Duration.ofDays(400)));
             assertThat(database.dsl().fetchSingle(PUNISHMENTS).getId()).isEqualTo("kept-punishment");
         }
@@ -57,6 +58,7 @@ class PlayerSnapshotImportContractTest {
             assertThat(again.storedIdByUuid()).containsEntry(FIRST.toString(), "live-id");
             assertThat(again.merged()).isEqualTo(1);
             assertThat(again.renamedPunishmentIds()).containsEntry("taken", "renamed-taken");
+            assertThat(again.punishments()).containsExactly(new ImportedPunishment(FIRST.toString(), "renamed-taken"));
             assertThat(database.dsl().fetchCount(PUNISHMENTS)).isEqualTo(2);
             assertThat(database.dsl().fetchSingle(PLAYERS).getCreatedAt()).isEqualTo(NOW.minus(Duration.ofDays(1)));
         }

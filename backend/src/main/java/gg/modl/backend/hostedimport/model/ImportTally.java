@@ -51,9 +51,16 @@ public record ImportTally(Map<ImportSubject, SubjectCount> counts, Map<IssueCode
         return new ImportTally(totals, carried);
     }
 
-    public static ImportTally rejected(ImportSubject subject, String sample) {
-        return new ImportTally(Map.of(subject, new SubjectCount(0, -1, 0, 1)),
-            Map.of(IssueCode.RECORD_REJECTED, IssueEntry.of(sample)));
+    public ImportTally rejectedItem(ImportSubject subject, String sample) {
+        Map<ImportSubject, SubjectCount> skipped = new EnumMap<>(ImportSubject.class);
+        counts.forEach((counted, count) -> skipped.put(counted, count.plus(SubjectCount.rejection(count.imported()))));
+        if (count(subject).imported() <= 0) {
+            skipped.merge(subject, new SubjectCount(0, 0, 0, 1), SubjectCount::plus);
+        }
+        Map<IssueCode, IssueEntry> reported = new EnumMap<>(IssueCode.class);
+        reported.putAll(issues);
+        reported.merge(IssueCode.RECORD_REJECTED, IssueEntry.of(sample), IssueEntry::plus);
+        return new ImportTally(skipped, reported);
     }
 
     public SubjectCount count(ImportSubject subject) {

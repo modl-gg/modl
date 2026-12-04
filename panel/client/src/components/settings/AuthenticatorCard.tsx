@@ -19,7 +19,6 @@ import { TotpEnrollment } from '@/components/auth/TotpEnrollment';
 import {
   ACCOUNT_SECURITY_QUERY_KEY,
   SIGN_IN_SETTINGS_QUERY_KEY,
-  useAccountSecurity,
   useDisableTotp,
   useRegenerateRecoveryCodes,
   type AccountSecurity,
@@ -97,12 +96,9 @@ function EnabledAuthenticatorActions({ security }: { security: AccountSecurity }
   );
 }
 
-export function AuthenticatorCard() {
+export function AuthenticatorCard({ security }: { security: AccountSecurity }) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
-  const { data: security } = useAccountSecurity();
-
-  if (!security) return null;
 
   const refresh = () => {
     void queryClient.invalidateQueries({ queryKey: ACCOUNT_SECURITY_QUERY_KEY });

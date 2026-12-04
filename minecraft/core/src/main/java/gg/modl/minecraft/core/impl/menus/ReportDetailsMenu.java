@@ -18,7 +18,6 @@ import gg.modl.minecraft.core.impl.menus.util.MenuItems;
 import gg.modl.minecraft.core.impl.menus.util.ReportRenderUtil;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.service.ChatMessageCache;
-import org.jspecify.annotations.Nullable;
 
 import static gg.modl.minecraft.core.util.Java8Collections.mapOf;
 
@@ -32,12 +31,11 @@ public class ReportDetailsMenu extends SimpleMenu {
     private final ReportGuiConfig guiConfig;
     private final ChatMessageCache chatMessageCache;
     private final ReportData reportData;
-    private final @Nullable SimpleMenu previousMenu;
 
     public ReportDetailsMenu(AbstractPlayer reporter, AbstractPlayer target, ModlHttpClient httpClient,
                               LocaleManager locale, Platform platform,
                               ReportGuiConfig guiConfig, ChatMessageCache chatMessageCache,
-                              ReportData reportData, @Nullable SimpleMenu previousMenu) {
+                              ReportData reportData) {
         super();
         this.reporter = reporter;
         this.target = target;
@@ -47,7 +45,6 @@ public class ReportDetailsMenu extends SimpleMenu {
         this.guiConfig = guiConfig;
         this.chatMessageCache = chatMessageCache;
         this.reportData = reportData;
-        this.previousMenu = previousMenu;
         title(locale.getMessage("messages.report_gui_title", mapOf("player", target.getUsername())));
         type(CirrusInventoryType.GENERIC_9X3);
         buildMenu();
@@ -93,7 +90,7 @@ public class ReportDetailsMenu extends SimpleMenu {
                 ));
             }, () -> displayMenu(new ReportDetailsMenu(
                 reporter, target, httpClient, locale, platform,
-                guiConfig, chatMessageCache, reportData, previousMenu
+                guiConfig, chatMessageCache, reportData
             )));
             return CallResult.DENY_GRABBING;
         });
@@ -107,7 +104,7 @@ public class ReportDetailsMenu extends SimpleMenu {
         });
 
         registerActionHandler("back", click -> {
-            if (previousMenu != null) {
+            if (reportData.hasEvidenceStep()) {
                 ActionHandlers.openMenu(new ReportChatLogMenu(
                         reporter, target, httpClient, locale, platform,
                         guiConfig, chatMessageCache, reportData

@@ -113,6 +113,30 @@ class JooqPunishmentRepositoryContractTest {
     }
 
     @SqlContractTest
+    void findingByIdsLoadsEveryKnownRowWithItsChildrenAndIgnoresUnmatchableIds(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
+            PunishmentStore store = PunishmentStore.on(database);
+            String player = store.addPlayer("p1");
+            String other = store.addPlayer("p2");
+            Punishment changed = draft("BYIDS002", BAN, HOUR, NOW, null);
+            changed.getModifications().add(change("M1", MANUAL_CHANGE, NOW.plusSeconds(1), DAY));
+            store.issue(player, changed, ResolvedCategory.BAN);
+            store.issue(other, draft("BYIDS001", MUTE, null, NOW, null), ResolvedCategory.MUTE);
+            store.issue(player, draft("BYIDS003", BAN, null, NOW, null), ResolvedCategory.BAN);
+
+            List<PunishmentRecord> found = store.punishments().findByIds(
+                List.of("BYIDS002", "MISSING1", "BYIDS001", "BYIDS002", "x".repeat(TextLimits.limit(PUNISHMENTS.ID) + 1)));
+
+            assertThat(recordIds(found)).containsExactly("BYIDS001", "BYIDS002");
+            assertThat(found.get(0).playerMinecraftUuid()).isNotEqualTo(found.get(1).playerMinecraftUuid());
+            assertThat(found.get(1).punishment().getModifications()).singleElement()
+                .satisfies(modification -> assertThat(modification.type()).isEqualTo(MANUAL_CHANGE));
+            assertThat(store.punishments().findByIds(List.of())).isEmpty();
+            assertThat(store.punishments().findByIds(List.of("MISSING1"))).isEmpty();
+        }
+    }
+
+    @SqlContractTest
     void linkedBansOfAPlayerAreTheOnesOfThatPlayerForTheGivenParents(DialectTarget target) {
         try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
             PunishmentStore store = PunishmentStore.on(database);
@@ -815,6 +839,27 @@ class JooqPunishmentRepositoryContractTest {
     }
 
     @SqlContractTest
+    void issuerMatchesOnlyStaffRowsThatShareTheName(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
+            PunishmentStore store = PunishmentStore.on(database);
+            String player = store.addPlayer("p1");
+            store.issue(player, issuedAs(draft("S1", BAN, null, NOW, null), "Console", "staff-c", PunishmentIssuerKind.STAFF),
+                ResolvedCategory.BAN);
+            store.issue(player, issuedAs(draft("C1", MUTE, null, NOW, null), "Console", null, PunishmentIssuerKind.CONSOLE),
+                ResolvedCategory.MUTE);
+            store.issue(player, issuedAs(draft("A1", MUTE, null, NOW, null), "console", null, PunishmentIssuerKind.AUTOMATED),
+                ResolvedCategory.MUTE);
+
+            IssuerMatch staffNamedConsole = new IssuerMatch("Console", "staff-c");
+            assertThat(recordIds(store.punishments().findRecentByIssuer(staffNamedConsole, NOW, 10))).containsExactly("S1");
+            assertThat(recordIds(store.punishments().findRecentByIssuer(new IssuerMatch("Console", null), NOW, 10)))
+                .containsExactly("S1");
+            assertThat(store.punishments().pageIdsByIssuer(staffNamedConsole, null, null, null, 10)).containsExactly("S1");
+            assertThat(listed(store, filtered(staffNamedConsole, null, PunishmentListQuery.Evidence.ANY))).containsExactly("S1");
+        }
+    }
+
+    @SqlContractTest
     void linkedBansAndTypePagesAreOrdered(DialectTarget target) {
         try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
             PunishmentStore store = PunishmentStore.on(database);
@@ -1128,6 +1173,9 @@ class JooqPunishmentRepositoryContractTest {
         punishment.setIssued(at);
         punishment.setIssuerName(issuerName);
         punishment.setIssuerId(issuerId);
+        if (issuerName != null || issuerId != null) {
+            punishment.setIssuerKind(PunishmentIssuerKind.STAFF);
+        }
         return punishment;
     }
 

@@ -25,10 +25,12 @@ public class TicketOpenedAnnouncer {
     private final RealtimeEventPublisher realtimeEventPublisher;
     private final SyncProtoFactory syncProtoFactory;
     private final StaffNotices staffNotices;
+    private final TicketPanelInvalidation panelInvalidation;
 
     public void opened(Server server, Ticket ticket) {
         Map<String, String> webhookVariables = webhookVariables(ticket);
         TicketReply opening = ticket.getReplies().isEmpty() ? null : ticket.getReplies().getFirst();
+        panelInvalidation.afterCommit(server, ticket.getId());
         unitOfWork.afterCommit(() -> {
             webhookPublisher.publish(WebhookEvent.NEW_TICKETS, webhookVariables);
             staffNotices.ticketCreated(ticket, opening).ifPresent(notice -> realtimeEventPublisher.pushStaffNotifications(

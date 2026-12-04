@@ -45,11 +45,8 @@ public class ImportVerifier {
 
     public void verify(String importId) {
         BooleanSupplier stop = worker.stopSignal(importId);
-        try {
-            states.current(importId, ImportStatus.VERIFYING).ifPresent(job -> verify(job, stop));
-        } catch (RuntimeException e) {
-            outcomes.failed(importId, ImportStatus.VERIFYING, e, stop);
-        }
+        outcomes.retryWhileTransient(importId, ImportStatus.VERIFYING, stop,
+            () -> states.current(importId, ImportStatus.VERIFYING).ifPresent(job -> verify(job, stop)));
     }
 
     private void verify(ImportJob job, BooleanSupplier stop) {
@@ -72,6 +69,7 @@ public class ImportVerifier {
             session.remember(job.id(), index);
             states.transition(job.id(), ImportStatus.VERIFYING, current -> current
                 .withStatus(ImportStatus.REVIEW)
+                .withReason(null)
                 .withPhase(ImportPhase.VERIFY)
                 .withArchiveSha256(sha256)
                 .withArchive(summary(manifest))

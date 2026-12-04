@@ -10,7 +10,8 @@ import { useSettingsDraft } from './save/use-settings-draft';
 export function usePanelIdentityDraft() {
   const { t } = useTranslation();
   const { hasPermission } = usePermissions();
-  const { data: snapshot } = useGeneralSettings({ enabled: hasPermission(PERMISSIONS.ADMIN_SETTINGS_VIEW) });
+  const snapshotQuery = useGeneralSettings({ enabled: hasPermission(PERMISSIONS.ADMIN_SETTINGS_VIEW) });
+  const snapshot = snapshotQuery.data;
   const patchGeneralSettings = usePatchGeneralSettings();
   const confirmation = useConfirmation();
 
@@ -37,5 +38,5 @@ export function usePanelIdentityDraft() {
     draft.update((current) => (kind === 'homepage' ? { ...current, homepageIconUrl: '' } : { ...current, panelIconUrl: '' }));
   };
 
-  return { snapshot, draft, iconUpload, removeIcon, confirmationDialog: confirmation.dialog };
+  return { snapshot, load: snapshotQuery, draft, iconUpload, removeIcon, confirmationDialog: confirmation.dialog };
 }

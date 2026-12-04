@@ -234,6 +234,7 @@ val verifyDistribution = tasks.register("verifyDistribution") {
                 "gg/modl/libs/" to "relocated library classes (the plugin relocates and loads them at runtime)",
                 "gg/modl/backend/" to "embedded server classes (the plugin downloads them in ${payloadArchive.name})",
                 "me/frep/" to "Vulcan API stub classes",
+                "de/jpx3/" to "Intave API stub classes",
                 "gg/modl/minecraft/core/query/" to "classes of the removed TCP bridge server",
                 "gg/modl/minecraft/core/bridge/" to "classes of the removed TCP bridge protocol",
                 "gg/modl/minecraft/features/query/" to "classes of the removed TCP bridge client",

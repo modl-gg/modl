@@ -1,6 +1,5 @@
 package gg.modl.backend.hostedimport.controller;
 
-import gg.modl.backend.hostedimport.mapping.StaffPlan;
 import gg.modl.backend.hostedimport.service.HostedImportService;
 import gg.modl.backend.hostedimport.service.ImportRequests;
 import gg.modl.backend.hostedimport.service.HostedImportException;
@@ -21,7 +20,6 @@ import jakarta.servlet.http.HttpServletRequest;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.HashSet;
-import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
@@ -84,11 +82,7 @@ public class PanelHostedImportController {
 
     @GetMapping("/staff")
     public HostedImportStaffPage staff(@RequestParam(required = false) @Nullable String cursor, HttpServletRequest request) {
-        Server server = RequestUtil.getRequestServer(request);
-        int offset = offset(cursor);
-        List<StaffPlan.Candidate> page = service.staffPage(server, offset);
-        return HostedImportProtoMapper.toStaffPage(page, offset, HostedImportService.staffPageSize(),
-            service.preview(server).staff().size());
+        return HostedImportProtoMapper.toStaffPage(service.staffPage(RequestUtil.getRequestServer(request), offset(cursor)));
     }
 
     @PostMapping("/start")

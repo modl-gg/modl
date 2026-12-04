@@ -67,7 +67,6 @@ class ImportDriverReleaseTest {
 
         assertEquals(0, registered.getAsInt());
         assertNull(loader.getResource(TINY_DRIVER_FILE));
-        assertNull(manager.getIsolatedClassLoaderById(LOADER_ID));
         ClassLoader again = libraries.isolatedLoader(LOADER_ID, tiny);
         assertNotSame(loader, again);
         assertNotNull(again.getResource(TINY_DRIVER_FILE));
@@ -161,7 +160,8 @@ class ImportDriverReleaseTest {
             output.closeEntry();
         }
         String checksum = Base64.getEncoder().encodeToString(MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(jar)));
-        LibraryRecord record = LibraryRecord.of("gg{}modl{}test", "tiny-driver", "1.0", "tiny-driver-1.0.jar", checksum);
+        LibraryRecord record = LibraryRecord.of("gg{}modl{}test", "tiny-driver", "1.0", "tiny-driver-1.0.jar", checksum,
+                Files.size(jar));
         Path target = temp.resolve("lib").resolve(libraryOf(record).getPath());
         Files.createDirectories(target.getParent());
         Files.move(jar, target);

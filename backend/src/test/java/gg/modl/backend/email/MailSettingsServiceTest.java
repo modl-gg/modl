@@ -3,7 +3,9 @@ package gg.modl.backend.email;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -15,6 +17,7 @@ import gg.modl.backend.settings.service.SettingsCache;
 import java.nio.file.Path;
 import java.util.Map;
 import java.util.Optional;
+import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -99,20 +102,43 @@ class MailSettingsServiceTest {
         service.save(new MailSettingsInput("SMTP.example.com", 587, "mailer", "other@example.com", true), Optional.empty());
         assertThat(service.active()).map(MailConfiguration::password).contains("secret");
 
-        service.sendTest(Optional.of(new MailSettingsInput("evil.example.net", 587, "mailer", "noreply@example.com", true)),
-            Optional.empty(), "owner@example.com");
-        verify(mailTester).sendTest(new MailConfiguration("evil.example.net", 587, "mailer", null, "noreply@example.com", true),
-            "owner@example.com");
+        assertPasswordRequired(() -> service.sendTest(
+            Optional.of(new MailSettingsInput("evil.example.net", 587, "mailer", "noreply@example.com", true)),
+            Optional.empty(), "owner@example.com"));
+        verify(mailTester, never()).sendTest(any(), any());
     }
 
     @Test
     void aStoredPasswordIsNeverSentOverAConnectionWithoutTls() {
         MailSettingsService service = service(NOT_CONFIGURED);
         service.save(INPUT, Optional.of("secret"));
+        clearInvocations(mailTester);
 
-        service.save(new MailSettingsInput("smtp.example.com", 587, "mailer", "noreply@example.com", false), Optional.empty());
+        assertPasswordRequired(() -> service.save(
+            new MailSettingsInput("smtp.example.com", 587, "mailer", "noreply@example.com", false), Optional.empty()));
 
-        assertThat(service.active()).map(MailConfiguration::password).isEmpty();
+        verify(mailTester, never()).verify(any());
+        assertThat(service.active()).map(MailConfiguration::password).contains("secret");
+    }
+
+    @Test
+    void aServerWithoutAUsernameNeedsNoPasswordAfterAnAuthenticatedOne() {
+        MailSettingsService service = service(NOT_CONFIGURED);
+        service.save(INPUT, Optional.of("secret"));
+        MailSettingsInput relay = new MailSettingsInput("relay.example.net", 25, " ", "noreply@example.com", false);
+
+        MailSettingsView view = service.save(relay, Optional.empty());
+
+        verify(mailTester).verify(relay.withPassword(null));
+        assertThat(view.passwordSet()).isFalse();
+        assertThat(service.active()).contains(relay.withPassword(null));
+    }
+
+    private static void assertPasswordRequired(ThrowingCallable call) {
+        assertThatThrownBy(call)
+            .isInstanceOf(ValidationException.class)
+            .extracting(failure -> ((BaseApplicationException) failure).getMachineCode())
+            .isEqualTo("MAIL_PASSWORD_REQUIRED");
     }
 
     @Test

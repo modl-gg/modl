@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useAuthFailureMessage } from '@/hooks/use-auth-failure-message';
 import { authFailureOf } from '@/lib/auth-errors';
 import { apiErrorCode } from '@/lib/http-error';
-import type { CredentialProofInput } from '@/hooks/data/sign-in';
+import { sendReauthenticationCode, type CredentialProofInput } from '@/hooks/data/sign-in';
 import type { ProofKind } from '@/lib/reauthentication';
 import { isWebAuthnCancellation } from '@/utils/webauthn';
 
@@ -35,6 +35,14 @@ export function useCredentialProof(onFailure: (error: unknown) => void) {
     } catch (error) {
       if (authFailureOf(apiErrorCode(error)) === 'reauthentication-required') {
         setRejection(null);
+        if (kind === 'confirmation-code') {
+          try {
+            await sendReauthenticationCode();
+          } catch (sendError) {
+            onFailure(sendError);
+            return false;
+          }
+        }
         return new Promise<boolean>((settle) => {
           setPending({ kind, action, settle });
         });

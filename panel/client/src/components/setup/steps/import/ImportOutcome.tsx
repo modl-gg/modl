@@ -13,6 +13,7 @@ import {
 } from '@/hooks/data/hosted-import';
 import { ImportCounts, ImportIssues } from './ImportIssues';
 import { ImportProgress } from './ImportTransfer';
+import { UNKNOWN_ERROR_KEY, importFailureKey } from './import-failure';
 import { reasonKey } from './import-labels';
 
 const FOLLOW_UP_KEYS: Readonly<Record<string, string>> = {
@@ -44,6 +45,7 @@ export function ImportPaused({ state }: { state: ImportState }) {
   const abandon = useAbandonImport();
   const finish = useFinishImport();
   const [confirming, setConfirming] = useState<PausedExit | null>(null);
+  const failureKey = importFailureKey(resume.error ?? abandon.error ?? finish.error);
   return (
     <div className="space-y-3">
       <ImportProgress state={state} />
@@ -77,6 +79,7 @@ export function ImportPaused({ state }: { state: ImportState }) {
           </Button>
         </div>
       )}
+      {failureKey !== null && <Notice variant="error" announce>{t(failureKey)}</Notice>}
     </div>
   );
 }
@@ -84,7 +87,7 @@ export function ImportPaused({ state }: { state: ImportState }) {
 export function ImportReport() {
   const { t } = useTranslation();
   const report = useHostedImportReport(true);
-  if (report.isError) return <Notice variant="error">{t('pages.setup.import.errors.unknown')}</Notice>;
+  if (report.isError) return <Notice variant="error">{t(UNKNOWN_ERROR_KEY)}</Notice>;
   if (!report.data) return <LoadingSpinner className="h-5 w-5" />;
   const view = report.data;
   const followUps = knownFollowUps(view.followUps);

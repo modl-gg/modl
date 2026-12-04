@@ -1,11 +1,14 @@
 package gg.modl.backend.database.sql;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
+import gg.modl.backend.infrastructure.startup.StartRefusedException;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.lang.reflect.InvocationTargetException;
@@ -93,6 +96,31 @@ class SqliteNativeLibraryTest {
             assertFalse(Files.exists(reusedPid));
             assertFalse(Files.exists(dead));
         }
+    }
+
+    @Test
+    void aFolderOnANoexecMountIsRefusedWithTheRemedy() throws Exception {
+        Path folder = folder(ProcessHandle.current().pid(), currentStart());
+        MountTable mounts = MountTable.parse(List.of(
+            "25 1 8:1 / / rw,relatime shared:1 - ext4 /dev/sda1 rw",
+            "26 25 0:40 / " + nativeParent.toRealPath() + " rw,nosuid,nodev,noexec,relatime - tmpfs tmpfs rw"));
+
+        StartRefusedException refusal = assertThrows(StartRefusedException.class,
+            () -> SqliteNativeLibrary.requireNativeExecution(folder, mounts));
+
+        assertTrue(refusal.getMessage().startsWith("The data directory does not allow executing native libraries"), refusal.getMessage());
+        assertTrue(refusal.getMessage().contains(folder.toString()), refusal.getMessage());
+        assertTrue(refusal.getMessage().contains("MODL_SQLITE_NATIVE_DIR"), refusal.getMessage());
+    }
+
+    @Test
+    void aFolderOnAnExecMountIsAccepted() throws Exception {
+        Path folder = folder(ProcessHandle.current().pid(), currentStart());
+        MountTable mounts = MountTable.parse(List.of(
+            "25 1 8:1 / / rw,relatime shared:1 - ext4 /dev/sda1 rw",
+            "26 25 0:40 / " + nativeParent.toRealPath() + " rw,nosuid,nodev,relatime - tmpfs tmpfs rw"));
+
+        assertDoesNotThrow(() -> SqliteNativeLibrary.requireNativeExecution(folder, mounts));
     }
 
     private Path initializeInFreshLoader() throws Exception {

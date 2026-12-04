@@ -23,6 +23,10 @@ public final class CommandRootRegistry {
         return new Builder(aliases);
     }
 
+    public Set<String> aliases() {
+        return rootKeyByAlias.keySet();
+    }
+
     public boolean isEnabled(String rootKey) {
         return enabledRootKeys.contains(normalize(rootKey));
     }

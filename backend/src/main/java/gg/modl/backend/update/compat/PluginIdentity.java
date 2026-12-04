@@ -8,8 +8,10 @@ import java.util.Locale;
 import java.util.regex.Pattern;
 
 public record PluginIdentity(String pluginVersion, @Nullable String bootId, String platform) {
-    private static final Pattern BOOT_ID = Pattern.compile("[0-9a-fA-F-]{8,36}");
-    private static final Pattern PLATFORM = Pattern.compile("[A-Z_]{1,16}");
+    private static final Pattern BOOT_ID =
+        Pattern.compile("[0-9a-fA-F-]{8," + CompatibilityHeaders.MAX_BOOT_ID_LENGTH + "}");
+    private static final Pattern PLATFORM =
+        Pattern.compile("[A-Z_]{1," + CompatibilityHeaders.MAX_PLATFORM_LENGTH + "}");
     private static final Pattern UNPRINTABLE = Pattern.compile("[^0-9A-Za-z.+_-]");
     private static final String UNKNOWN_PLATFORM = "UNKNOWN";
 

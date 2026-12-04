@@ -11,6 +11,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.Comparator;
 import java.util.List;
@@ -27,18 +28,28 @@ public final class BackupFiles {
 
     private final Path directory;
     private final Clock clock;
+    private final ZoneId zone;
 
-    public BackupFiles(Path directory, Clock clock) {
+    public BackupFiles(Path directory, Clock clock, ZoneId zone) {
         this.directory = directory.toAbsolutePath().normalize();
         this.clock = clock;
+        this.zone = zone;
+    }
+
+    public static BackupFiles inServerTime(Path directory, Clock clock) {
+        return new BackupFiles(directory, clock, ZoneId.systemDefault());
     }
 
     public Path directory() {
         return directory;
     }
 
+    public ZoneId zone() {
+        return zone;
+    }
+
     public Path next(String prefix) {
-        return directory.resolve(prefix + LocalDateTime.now(clock).format(TIMESTAMP) + ARCHIVE_SUFFIX);
+        return directory.resolve(prefix + LocalDateTime.ofInstant(clock.instant(), zone).format(TIMESTAMP) + ARCHIVE_SUFFIX);
     }
 
     public List<Path> archives(String prefix) throws IOException {

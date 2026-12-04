@@ -1,5 +1,7 @@
 package gg.modl.minecraft.core.chat;
 
+import gg.modl.minecraft.api.AbstractPlayer;
+import gg.modl.minecraft.api.SimplePunishment;
 import gg.modl.minecraft.core.PluginServices;
 import gg.modl.minecraft.core.Platform;
 import gg.modl.minecraft.core.cache.Cache;
@@ -63,12 +65,10 @@ public final class ChatService {
         this.staffActionGate = staffActionGate;
     }
 
-    public Result handleChat(UUID senderUuid, String senderName, String message, String serverName,
+    public Result handleChat(UUID senderUuid, String senderName, String message,
                              boolean alreadyCancelled, Consumer<String> sendMessage) {
         if (alreadyCancelled) return Result.CANCELLED;
         if (PluginServices.chatInput().handleChat(senderUuid, message)) return Result.CANCELLED;
-
-        chatMessageCache.updatePlayerServer(serverName, senderUuid.toString());
 
         if (staffChatService.isInStaffChat(senderUuid)) {
             postFromStaffChatMode(senderUuid, senderName, message, sendMessage);
@@ -76,11 +76,31 @@ public final class ChatService {
         }
 
         boolean isStaff = PermissionUtil.isStaff(senderUuid, cache);
-        if (isStaff && staffChatConfig.isEnabled() && message.startsWith(staffChatConfig.getPrefix())) {
+        if (isStaff && staffChatConfig.isEnabled() && staffChatConfig.isPrefixed(message)) {
             postWithPrefix(senderUuid, senderName, message, sendMessage);
             return Result.CANCELLED;
         }
 
+        return gatePublicChat(senderUuid, senderName, message, isStaff, sendMessage);
+    }
+
+    public void sendLocalChat(UUID senderUuid, String senderName, String message, Consumer<String> sendMessage) {
+        boolean isStaff = PermissionUtil.isStaff(senderUuid, cache);
+        if (gatePublicChat(senderUuid, senderName, message, isStaff, sendMessage) == Result.CANCELLED) return;
+
+        String serverName = platform.getPlayerServer(senderUuid);
+        String line = localeManager.getMessageWithPlayerText("staff_chat.local_message",
+                mapOf(), mapOf("player", senderName, "message", message));
+        for (AbstractPlayer recipient : platform.getOnlinePlayers()) {
+            if (serverName.equals(platform.getPlayerServer(recipient.getUuid()))) {
+                platform.sendMessage(recipient.getUuid(), line);
+            }
+        }
+        recordChat(senderUuid, senderName, message, serverName, false);
+    }
+
+    private Result gatePublicChat(UUID senderUuid, String senderName, String message, boolean isStaff,
+                                  Consumer<String> sendMessage) {
         if (!chatManagementService.canSendMessage(senderUuid, isStaff)) {
             if (!chatManagementService.isChatEnabled()) {
                 sendMessage.accept(localeManager.getMessage("chat_management.chat_disabled"));
@@ -91,14 +111,15 @@ public final class ChatService {
         }
 
         CachedProfile senderProfile = cache.getPlayerProfile(senderUuid);
-        if (senderProfile != null && senderProfile.isMuted()) {
-            sendMessage.accept(punishmentMessageService.getMuteMessage(senderProfile.getActiveMute()));
+        SimplePunishment mute = senderProfile != null ? senderProfile.currentMute() : null;
+        if (mute != null) {
+            sendMessage.accept(punishmentMessageService.getMuteMessage(mute));
             return Result.CANCELLED;
         }
 
         if (moderation.isFrozen(senderUuid)) {
-            String frozenChat = localeManager.getMessage("freeze.frozen_chat",
-                    mapOf("player", senderName, "message", message));
+            String frozenChat = localeManager.getMessageWithPlayerText("freeze.frozen_chat",
+                    mapOf(), mapOf("player", senderName, "message", message));
             platform.staffBroadcast(frozenChat);
             sendMessage.accept(frozenChat);
             return Result.CANCELLED;
@@ -118,12 +139,21 @@ public final class ChatService {
         chatMessageCache.addMessage(serverName, senderUuid.toString(), senderName, message);
         chatCommandLogService.addChatMessage(senderUuid.toString(), senderName, message, serverName);
 
+        String intercepted = null;
         for (UUID interceptor : networkChatInterceptService.getInterceptors()) {
-            if (interceptor.equals(senderUuid)) continue;
-            if (!staffActionGate.allows(StaffActors.player(interceptor, platform), StaffRequirements.INTERCEPT_CHAT)) continue;
-            platform.sendMessage(interceptor, localeManager.getMessage("intercept.message",
-                    mapOf("player", senderName, "message", message)));
+            if (!receivesInterceptedChat(interceptor, senderUuid, serverName)) continue;
+            if (intercepted == null) {
+                intercepted = localeManager.getMessageWithPlayerText("intercept_chat.format",
+                        mapOf(), mapOf("server", serverName, "player", senderName, "message", message));
+            }
+            platform.sendMessage(interceptor, intercepted);
         }
+    }
+
+    private boolean receivesInterceptedChat(UUID interceptor, UUID senderUuid, String serverName) {
+        if (interceptor.equals(senderUuid)) return false;
+        if (serverName.equals(platform.getPlayerServer(interceptor))) return false;
+        return staffActionGate.allows(StaffActors.player(interceptor, platform), StaffRequirements.INTERCEPT_CHAT);
     }
 
     private void postFromStaffChatMode(UUID senderUuid, String senderName, String message, Consumer<String> sendMessage) {
@@ -144,7 +174,7 @@ public final class ChatService {
             sendMessage.accept(denied.getMessage());
             return;
         }
-        String unprefixed = message.substring(staffChatConfig.getPrefix().length()).trim();
+        String unprefixed = staffChatConfig.stripPrefix(message).trim();
         if (!unprefixed.isEmpty()) postToStaffChat(senderUuid, senderName, unprefixed);
     }
 

@@ -45,11 +45,11 @@ public class ReplaySettingsService implements FeatureSettingsSource {
     public VersionedSettings<ReplaySettings> update(Server server, @Nullable String actorEmail, long expectedVersion,
                                                     ReplaySettings requested) {
         requireValid(requested);
-        ReplaySettings previous = store.versioned().data();
         long chosenAt = clock.millis();
-        VersionedSettings<ReplaySettings> saved = store.updateExpecting(expectedVersion, current -> requested.chosenAt(chosenAt));
+        VersionedSettings<ReplaySettings> saved = store.updateExpecting(expectedVersion, current -> requested.chosenAt(chosenAt),
+            write -> CHANGES.summary(write.before(), write.after().data())
+                .ifPresent(summary -> auditor.recordStaffAction(server, actorEmail, summary)));
         events.publishEvent(new FeatureSettingsChanged(ReplaySettingsProtos.toFeatureSettings(saved)));
-        CHANGES.summary(previous, saved.data()).ifPresent(summary -> auditor.recordStaffAction(server, actorEmail, summary));
         return saved;
     }
 

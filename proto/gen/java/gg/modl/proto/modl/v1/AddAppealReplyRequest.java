@@ -28,10 +28,7 @@ private static final long serialVersionUID = 0L;
     super(builder);
   }
   private AddAppealReplyRequest() {
-    name_ = "";
     content_ = "";
-    action_ = "";
-    avatar_ = "";
     attachments_ = java.util.Collections.emptyList();
   }
 
@@ -51,46 +48,6 @@ private static final long serialVersionUID = 0L;
     return gg.modl.proto.modl.v1.AppealProto.internal_static_modl_v1_AddAppealReplyRequest_fieldAccessorTable
         .ensureFieldAccessorsInitialized(
             gg.modl.proto.modl.v1.AddAppealReplyRequest.class, gg.modl.proto.modl.v1.AddAppealReplyRequest.Builder.class);
-  }
-
-  private int bitField0_;
-  public static final int NAME_FIELD_NUMBER = 1;
-  @SuppressWarnings("serial")
-  private volatile java.lang.Object name_ = "";
-  /**
-   * <code>string name = 1 [json_name = "name", (.buf.validate.field) = { ... }</code>
-   * @return The name.
-   */
-  @java.lang.Override
-  public java.lang.String getName() {
-    java.lang.Object ref = name_;
-    if (ref instanceof java.lang.String) {
-      return (java.lang.String) ref;
-    } else {
-      com.google.protobuf.ByteString bs = 
-          (com.google.protobuf.ByteString) ref;
-      java.lang.String s = bs.toStringUtf8();
-      name_ = s;
-      return s;
-    }
-  }
-  /**
-   * <code>string name = 1 [json_name = "name", (.buf.validate.field) = { ... }</code>
-   * @return The bytes for name.
-   */
-  @java.lang.Override
-  public com.google.protobuf.ByteString
-      getNameBytes() {
-    java.lang.Object ref = name_;
-    if (ref instanceof java.lang.String) {
-      com.google.protobuf.ByteString b = 
-          com.google.protobuf.ByteString.copyFromUtf8(
-              (java.lang.String) ref);
-      name_ = b;
-      return b;
-    } else {
-      return (com.google.protobuf.ByteString) ref;
-    }
   }
 
   public static final int CONTENT_FIELD_NUMBER = 2;
@@ -126,111 +83,6 @@ private static final long serialVersionUID = 0L;
           com.google.protobuf.ByteString.copyFromUtf8(
               (java.lang.String) ref);
       content_ = b;
-      return b;
-    } else {
-      return (com.google.protobuf.ByteString) ref;
-    }
-  }
-
-  public static final int STAFF_FIELD_NUMBER = 4;
-  private boolean staff_ = false;
-  /**
-   * <code>bool staff = 4 [json_name = "staff"];</code>
-   * @return The staff.
-   */
-  @java.lang.Override
-  public boolean getStaff() {
-    return staff_;
-  }
-
-  public static final int ACTION_FIELD_NUMBER = 5;
-  @SuppressWarnings("serial")
-  private volatile java.lang.Object action_ = "";
-  /**
-   * <code>optional string action = 5 [json_name = "action"];</code>
-   * @return Whether the action field is set.
-   */
-  @java.lang.Override
-  public boolean hasAction() {
-    return ((bitField0_ & 0x00000001) != 0);
-  }
-  /**
-   * <code>optional string action = 5 [json_name = "action"];</code>
-   * @return The action.
-   */
-  @java.lang.Override
-  public java.lang.String getAction() {
-    java.lang.Object ref = action_;
-    if (ref instanceof java.lang.String) {
-      return (java.lang.String) ref;
-    } else {
-      com.google.protobuf.ByteString bs = 
-          (com.google.protobuf.ByteString) ref;
-      java.lang.String s = bs.toStringUtf8();
-      action_ = s;
-      return s;
-    }
-  }
-  /**
-   * <code>optional string action = 5 [json_name = "action"];</code>
-   * @return The bytes for action.
-   */
-  @java.lang.Override
-  public com.google.protobuf.ByteString
-      getActionBytes() {
-    java.lang.Object ref = action_;
-    if (ref instanceof java.lang.String) {
-      com.google.protobuf.ByteString b = 
-          com.google.protobuf.ByteString.copyFromUtf8(
-              (java.lang.String) ref);
-      action_ = b;
-      return b;
-    } else {
-      return (com.google.protobuf.ByteString) ref;
-    }
-  }
-
-  public static final int AVATAR_FIELD_NUMBER = 6;
-  @SuppressWarnings("serial")
-  private volatile java.lang.Object avatar_ = "";
-  /**
-   * <code>optional string avatar = 6 [json_name = "avatar"];</code>
-   * @return Whether the avatar field is set.
-   */
-  @java.lang.Override
-  public boolean hasAvatar() {
-    return ((bitField0_ & 0x00000002) != 0);
-  }
-  /**
-   * <code>optional string avatar = 6 [json_name = "avatar"];</code>
-   * @return The avatar.
-   */
-  @java.lang.Override
-  public java.lang.String getAvatar() {
-    java.lang.Object ref = avatar_;
-    if (ref instanceof java.lang.String) {
-      return (java.lang.String) ref;
-    } else {
-      com.google.protobuf.ByteString bs = 
-          (com.google.protobuf.ByteString) ref;
-      java.lang.String s = bs.toStringUtf8();
-      avatar_ = s;
-      return s;
-    }
-  }
-  /**
-   * <code>optional string avatar = 6 [json_name = "avatar"];</code>
-   * @return The bytes for avatar.
-   */
-  @java.lang.Override
-  public com.google.protobuf.ByteString
-      getAvatarBytes() {
-    java.lang.Object ref = avatar_;
-    if (ref instanceof java.lang.String) {
-      com.google.protobuf.ByteString b = 
-          com.google.protobuf.ByteString.copyFromUtf8(
-              (java.lang.String) ref);
-      avatar_ = b;
       return b;
     } else {
       return (com.google.protobuf.ByteString) ref;
@@ -292,20 +144,8 @@ private static final long serialVersionUID = 0L;
   @java.lang.Override
   public void writeTo(com.google.protobuf.CodedOutputStream output)
                       throws java.io.IOException {
-    if (!com.google.protobuf.GeneratedMessage.isStringEmpty(name_)) {
-      com.google.protobuf.GeneratedMessage.writeString(output, 1, name_);
-    }
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(content_)) {
       com.google.protobuf.GeneratedMessage.writeString(output, 2, content_);
-    }
-    if (staff_ != false) {
-      output.writeBool(4, staff_);
-    }
-    if (((bitField0_ & 0x00000001) != 0)) {
-      com.google.protobuf.GeneratedMessage.writeString(output, 5, action_);
-    }
-    if (((bitField0_ & 0x00000002) != 0)) {
-      com.google.protobuf.GeneratedMessage.writeString(output, 6, avatar_);
     }
     for (int i = 0; i < attachments_.size(); i++) {
       output.writeMessage(7, attachments_.get(i));
@@ -314,21 +154,8 @@ private static final long serialVersionUID = 0L;
   }
   private int computeSerializedSize_0() {
     int size = 0;
-    if (!com.google.protobuf.GeneratedMessage.isStringEmpty(name_)) {
-      size += com.google.protobuf.GeneratedMessage.computeStringSize(1, name_);
-    }
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(content_)) {
       size += com.google.protobuf.GeneratedMessage.computeStringSize(2, content_);
-    }
-    if (staff_ != false) {
-      size += com.google.protobuf.CodedOutputStream
-        .computeBoolSize(4, staff_);
-    }
-    if (((bitField0_ & 0x00000001) != 0)) {
-      size += com.google.protobuf.GeneratedMessage.computeStringSize(5, action_);
-    }
-    if (((bitField0_ & 0x00000002) != 0)) {
-      size += com.google.protobuf.GeneratedMessage.computeStringSize(6, avatar_);
     }
 
         {
@@ -363,22 +190,8 @@ private static final long serialVersionUID = 0L;
     }
     gg.modl.proto.modl.v1.AddAppealReplyRequest other = (gg.modl.proto.modl.v1.AddAppealReplyRequest) obj;
 
-    if (!getName()
-        .equals(other.getName())) return false;
     if (!getContent()
         .equals(other.getContent())) return false;
-    if (getStaff()
-        != other.getStaff()) return false;
-    if (hasAction() != other.hasAction()) return false;
-    if (hasAction()) {
-      if (!getAction()
-          .equals(other.getAction())) return false;
-    }
-    if (hasAvatar() != other.hasAvatar()) return false;
-    if (hasAvatar()) {
-      if (!getAvatar()
-          .equals(other.getAvatar())) return false;
-    }
     if (!getAttachmentsList()
         .equals(other.getAttachmentsList())) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
@@ -392,21 +205,8 @@ private static final long serialVersionUID = 0L;
     }
     int hash = 41;
     hash = (19 * hash) + getDescriptor().hashCode();
-    hash = (37 * hash) + NAME_FIELD_NUMBER;
-    hash = (53 * hash) + getName().hashCode();
     hash = (37 * hash) + CONTENT_FIELD_NUMBER;
     hash = (53 * hash) + getContent().hashCode();
-    hash = (37 * hash) + STAFF_FIELD_NUMBER;
-    hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
-        getStaff());
-    if (hasAction()) {
-      hash = (37 * hash) + ACTION_FIELD_NUMBER;
-      hash = (53 * hash) + getAction().hashCode();
-    }
-    if (hasAvatar()) {
-      hash = (37 * hash) + AVATAR_FIELD_NUMBER;
-      hash = (53 * hash) + getAvatar().hashCode();
-    }
     if (getAttachmentsCount() > 0) {
       hash = (37 * hash) + ATTACHMENTS_FIELD_NUMBER;
       hash = (53 * hash) + getAttachmentsList().hashCode();
@@ -542,18 +342,14 @@ private static final long serialVersionUID = 0L;
     public Builder clear() {
       super.clear();
       bitField0_ = 0;
-      name_ = "";
       content_ = "";
-      staff_ = false;
-      action_ = "";
-      avatar_ = "";
       if (attachmentsBuilder_ == null) {
         attachments_ = java.util.Collections.emptyList();
       } else {
         attachments_ = null;
         attachmentsBuilder_.clear();
       }
-      bitField0_ = (bitField0_ & ~0x00000020);
+      bitField0_ = (bitField0_ & ~0x00000002);
       return this;
     }
 
@@ -588,9 +384,9 @@ private static final long serialVersionUID = 0L;
 
     private void buildPartialRepeatedFields(gg.modl.proto.modl.v1.AddAppealReplyRequest result) {
       if (attachmentsBuilder_ == null) {
-        if (((bitField0_ & 0x00000020) != 0)) {
+        if (((bitField0_ & 0x00000002) != 0)) {
           attachments_ = java.util.Collections.unmodifiableList(attachments_);
-          bitField0_ = (bitField0_ & ~0x00000020);
+          bitField0_ = (bitField0_ & ~0x00000002);
         }
         result.attachments_ = attachments_;
       } else {
@@ -601,24 +397,8 @@ private static final long serialVersionUID = 0L;
     private void buildPartial0(gg.modl.proto.modl.v1.AddAppealReplyRequest result) {
       int from_bitField0_ = bitField0_;
       if (((from_bitField0_ & 0x00000001) != 0)) {
-        result.name_ = name_;
-      }
-      if (((from_bitField0_ & 0x00000002) != 0)) {
         result.content_ = content_;
       }
-      if (((from_bitField0_ & 0x00000004) != 0)) {
-        result.staff_ = staff_;
-      }
-      int to_bitField0_ = 0;
-      if (((from_bitField0_ & 0x00000008) != 0)) {
-        result.action_ = action_;
-        to_bitField0_ |= 0x00000001;
-      }
-      if (((from_bitField0_ & 0x00000010) != 0)) {
-        result.avatar_ = avatar_;
-        to_bitField0_ |= 0x00000002;
-      }
-      result.bitField0_ |= to_bitField0_;
     }
 
     @java.lang.Override
@@ -633,34 +413,16 @@ private static final long serialVersionUID = 0L;
 
     public Builder mergeFrom(gg.modl.proto.modl.v1.AddAppealReplyRequest other) {
       if (other == gg.modl.proto.modl.v1.AddAppealReplyRequest.getDefaultInstance()) return this;
-      if (!other.getName().isEmpty()) {
-        name_ = other.name_;
-        bitField0_ |= 0x00000001;
-        onChanged();
-      }
       if (!other.getContent().isEmpty()) {
         content_ = other.content_;
-        bitField0_ |= 0x00000002;
-        onChanged();
-      }
-      if (other.getStaff() != false) {
-        setStaff(other.getStaff());
-      }
-      if (other.hasAction()) {
-        action_ = other.action_;
-        bitField0_ |= 0x00000008;
-        onChanged();
-      }
-      if (other.hasAvatar()) {
-        avatar_ = other.avatar_;
-        bitField0_ |= 0x00000010;
+        bitField0_ |= 0x00000001;
         onChanged();
       }
       if (attachmentsBuilder_ == null) {
         if (!other.attachments_.isEmpty()) {
           if (attachments_.isEmpty()) {
             attachments_ = other.attachments_;
-            bitField0_ = (bitField0_ & ~0x00000020);
+            bitField0_ = (bitField0_ & ~0x00000002);
           } else {
             ensureAttachmentsIsMutable();
             attachments_.addAll(other.attachments_);
@@ -673,7 +435,7 @@ private static final long serialVersionUID = 0L;
             attachmentsBuilder_.dispose();
             attachmentsBuilder_ = null;
             attachments_ = other.attachments_;
-            bitField0_ = (bitField0_ & ~0x00000020);
+            bitField0_ = (bitField0_ & ~0x00000002);
             attachmentsBuilder_ = 
               com.google.protobuf.GeneratedMessage.alwaysUseFieldBuilders ?
                  internalGetAttachmentsFieldBuilder() : null;
@@ -706,31 +468,11 @@ private static final long serialVersionUID = 0L;
             case 0:
               done = true;
               break;
-            case 10: {
-              name_ = input.readStringRequireUtf8();
-              bitField0_ |= 0x00000001;
-              break;
-            } // case 10
             case 18: {
               content_ = input.readStringRequireUtf8();
-              bitField0_ |= 0x00000002;
+              bitField0_ |= 0x00000001;
               break;
             } // case 18
-            case 32: {
-              staff_ = input.readBool();
-              bitField0_ |= 0x00000004;
-              break;
-            } // case 32
-            case 42: {
-              action_ = input.readStringRequireUtf8();
-              bitField0_ |= 0x00000008;
-              break;
-            } // case 42
-            case 50: {
-              avatar_ = input.readStringRequireUtf8();
-              bitField0_ |= 0x00000010;
-              break;
-            } // case 50
             case 58: {
               com.google.protobuf.Value m =
                   input.readMessage(
@@ -760,78 +502,6 @@ private static final long serialVersionUID = 0L;
       return this;
     }
     private int bitField0_;
-
-    private java.lang.Object name_ = "";
-    /**
-     * <code>string name = 1 [json_name = "name", (.buf.validate.field) = { ... }</code>
-     * @return The name.
-     */
-    public java.lang.String getName() {
-      java.lang.Object ref = name_;
-      if (!(ref instanceof java.lang.String)) {
-        com.google.protobuf.ByteString bs =
-            (com.google.protobuf.ByteString) ref;
-        java.lang.String s = bs.toStringUtf8();
-        name_ = s;
-        return s;
-      } else {
-        return (java.lang.String) ref;
-      }
-    }
-    /**
-     * <code>string name = 1 [json_name = "name", (.buf.validate.field) = { ... }</code>
-     * @return The bytes for name.
-     */
-    public com.google.protobuf.ByteString
-        getNameBytes() {
-      java.lang.Object ref = name_;
-      if (ref instanceof String) {
-        com.google.protobuf.ByteString b = 
-            com.google.protobuf.ByteString.copyFromUtf8(
-                (java.lang.String) ref);
-        name_ = b;
-        return b;
-      } else {
-        return (com.google.protobuf.ByteString) ref;
-      }
-    }
-    /**
-     * <code>string name = 1 [json_name = "name", (.buf.validate.field) = { ... }</code>
-     * @param value The name to set.
-     * @return This builder for chaining.
-     */
-    public Builder setName(
-        java.lang.String value) {
-      java.util.Objects.requireNonNull(value);
-      name_ = value;
-      bitField0_ |= 0x00000001;
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>string name = 1 [json_name = "name", (.buf.validate.field) = { ... }</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearName() {
-      name_ = getDefaultInstance().getName();
-      bitField0_ = (bitField0_ & ~0x00000001);
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>string name = 1 [json_name = "name", (.buf.validate.field) = { ... }</code>
-     * @param value The bytes for name to set.
-     * @return This builder for chaining.
-     */
-    public Builder setNameBytes(
-        com.google.protobuf.ByteString value) {
-      java.util.Objects.requireNonNull(value);
-      checkByteStringIsUtf8(value);
-      name_ = value;
-      bitField0_ |= 0x00000001;
-      onChanged();
-      return this;
-    }
 
     private java.lang.Object content_ = "";
     /**
@@ -876,7 +546,7 @@ private static final long serialVersionUID = 0L;
         java.lang.String value) {
       java.util.Objects.requireNonNull(value);
       content_ = value;
-      bitField0_ |= 0x00000002;
+      bitField0_ |= 0x00000001;
       onChanged();
       return this;
     }
@@ -886,7 +556,7 @@ private static final long serialVersionUID = 0L;
      */
     public Builder clearContent() {
       content_ = getDefaultInstance().getContent();
-      bitField0_ = (bitField0_ & ~0x00000002);
+      bitField0_ = (bitField0_ & ~0x00000001);
       onChanged();
       return this;
     }
@@ -900,197 +570,7 @@ private static final long serialVersionUID = 0L;
       java.util.Objects.requireNonNull(value);
       checkByteStringIsUtf8(value);
       content_ = value;
-      bitField0_ |= 0x00000002;
-      onChanged();
-      return this;
-    }
-
-    private boolean staff_ ;
-    /**
-     * <code>bool staff = 4 [json_name = "staff"];</code>
-     * @return The staff.
-     */
-    @java.lang.Override
-    public boolean getStaff() {
-      return staff_;
-    }
-    /**
-     * <code>bool staff = 4 [json_name = "staff"];</code>
-     * @param value The staff to set.
-     * @return This builder for chaining.
-     */
-    public Builder setStaff(boolean value) {
-
-      staff_ = value;
-      bitField0_ |= 0x00000004;
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>bool staff = 4 [json_name = "staff"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearStaff() {
-      bitField0_ = (bitField0_ & ~0x00000004);
-      staff_ = false;
-      onChanged();
-      return this;
-    }
-
-    private java.lang.Object action_ = "";
-    /**
-     * <code>optional string action = 5 [json_name = "action"];</code>
-     * @return Whether the action field is set.
-     */
-    public boolean hasAction() {
-      return ((bitField0_ & 0x00000008) != 0);
-    }
-    /**
-     * <code>optional string action = 5 [json_name = "action"];</code>
-     * @return The action.
-     */
-    public java.lang.String getAction() {
-      java.lang.Object ref = action_;
-      if (!(ref instanceof java.lang.String)) {
-        com.google.protobuf.ByteString bs =
-            (com.google.protobuf.ByteString) ref;
-        java.lang.String s = bs.toStringUtf8();
-        action_ = s;
-        return s;
-      } else {
-        return (java.lang.String) ref;
-      }
-    }
-    /**
-     * <code>optional string action = 5 [json_name = "action"];</code>
-     * @return The bytes for action.
-     */
-    public com.google.protobuf.ByteString
-        getActionBytes() {
-      java.lang.Object ref = action_;
-      if (ref instanceof String) {
-        com.google.protobuf.ByteString b = 
-            com.google.protobuf.ByteString.copyFromUtf8(
-                (java.lang.String) ref);
-        action_ = b;
-        return b;
-      } else {
-        return (com.google.protobuf.ByteString) ref;
-      }
-    }
-    /**
-     * <code>optional string action = 5 [json_name = "action"];</code>
-     * @param value The action to set.
-     * @return This builder for chaining.
-     */
-    public Builder setAction(
-        java.lang.String value) {
-      java.util.Objects.requireNonNull(value);
-      action_ = value;
-      bitField0_ |= 0x00000008;
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>optional string action = 5 [json_name = "action"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearAction() {
-      action_ = getDefaultInstance().getAction();
-      bitField0_ = (bitField0_ & ~0x00000008);
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>optional string action = 5 [json_name = "action"];</code>
-     * @param value The bytes for action to set.
-     * @return This builder for chaining.
-     */
-    public Builder setActionBytes(
-        com.google.protobuf.ByteString value) {
-      java.util.Objects.requireNonNull(value);
-      checkByteStringIsUtf8(value);
-      action_ = value;
-      bitField0_ |= 0x00000008;
-      onChanged();
-      return this;
-    }
-
-    private java.lang.Object avatar_ = "";
-    /**
-     * <code>optional string avatar = 6 [json_name = "avatar"];</code>
-     * @return Whether the avatar field is set.
-     */
-    public boolean hasAvatar() {
-      return ((bitField0_ & 0x00000010) != 0);
-    }
-    /**
-     * <code>optional string avatar = 6 [json_name = "avatar"];</code>
-     * @return The avatar.
-     */
-    public java.lang.String getAvatar() {
-      java.lang.Object ref = avatar_;
-      if (!(ref instanceof java.lang.String)) {
-        com.google.protobuf.ByteString bs =
-            (com.google.protobuf.ByteString) ref;
-        java.lang.String s = bs.toStringUtf8();
-        avatar_ = s;
-        return s;
-      } else {
-        return (java.lang.String) ref;
-      }
-    }
-    /**
-     * <code>optional string avatar = 6 [json_name = "avatar"];</code>
-     * @return The bytes for avatar.
-     */
-    public com.google.protobuf.ByteString
-        getAvatarBytes() {
-      java.lang.Object ref = avatar_;
-      if (ref instanceof String) {
-        com.google.protobuf.ByteString b = 
-            com.google.protobuf.ByteString.copyFromUtf8(
-                (java.lang.String) ref);
-        avatar_ = b;
-        return b;
-      } else {
-        return (com.google.protobuf.ByteString) ref;
-      }
-    }
-    /**
-     * <code>optional string avatar = 6 [json_name = "avatar"];</code>
-     * @param value The avatar to set.
-     * @return This builder for chaining.
-     */
-    public Builder setAvatar(
-        java.lang.String value) {
-      java.util.Objects.requireNonNull(value);
-      avatar_ = value;
-      bitField0_ |= 0x00000010;
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>optional string avatar = 6 [json_name = "avatar"];</code>
-     * @return This builder for chaining.
-     */
-    public Builder clearAvatar() {
-      avatar_ = getDefaultInstance().getAvatar();
-      bitField0_ = (bitField0_ & ~0x00000010);
-      onChanged();
-      return this;
-    }
-    /**
-     * <code>optional string avatar = 6 [json_name = "avatar"];</code>
-     * @param value The bytes for avatar to set.
-     * @return This builder for chaining.
-     */
-    public Builder setAvatarBytes(
-        com.google.protobuf.ByteString value) {
-      java.util.Objects.requireNonNull(value);
-      checkByteStringIsUtf8(value);
-      avatar_ = value;
-      bitField0_ |= 0x00000010;
+      bitField0_ |= 0x00000001;
       onChanged();
       return this;
     }
@@ -1098,9 +578,9 @@ private static final long serialVersionUID = 0L;
     private java.util.List<com.google.protobuf.Value> attachments_ =
       java.util.Collections.emptyList();
     private void ensureAttachmentsIsMutable() {
-      if (!((bitField0_ & 0x00000020) != 0)) {
+      if (!((bitField0_ & 0x00000002) != 0)) {
         attachments_ = new java.util.ArrayList<com.google.protobuf.Value>(attachments_);
-        bitField0_ |= 0x00000020;
+        bitField0_ |= 0x00000002;
        }
     }
 
@@ -1244,7 +724,7 @@ private static final long serialVersionUID = 0L;
     public Builder clearAttachments() {
       if (attachmentsBuilder_ == null) {
         attachments_ = java.util.Collections.emptyList();
-        bitField0_ = (bitField0_ & ~0x00000020);
+        bitField0_ = (bitField0_ & ~0x00000002);
         onChanged();
       } else {
         attachmentsBuilder_.clear();
@@ -1321,7 +801,7 @@ private static final long serialVersionUID = 0L;
         attachmentsBuilder_ = new com.google.protobuf.RepeatedFieldBuilder<
             com.google.protobuf.Value, com.google.protobuf.Value.Builder, com.google.protobuf.ValueOrBuilder>(
                 attachments_,
-                ((bitField0_ & 0x00000020) != 0),
+                ((bitField0_ & 0x00000002) != 0),
                 getParentForChildren(),
                 isClean());
         attachments_ = null;

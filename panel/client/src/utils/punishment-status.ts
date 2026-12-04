@@ -32,9 +32,6 @@ export interface PunishmentStatusInput<M extends PunishmentModificationLike = Pu
 }
 
 export interface EffectivePunishmentState<M extends PunishmentModificationLike = PunishmentModificationLike> {
-  originalActive: boolean;
-  originalExpiry?: string | Date | null | undefined;
-  originalDuration?: number | null | undefined;
   effectiveActive: boolean;
   effectiveExpiry?: string | Date | null | undefined;
   effectiveDuration?: number | null | undefined;
@@ -49,7 +46,7 @@ const DURATION_CHANGE_MODIFICATION_TYPES = new Set(['MANUAL_DURATION_CHANGE', 'A
 export const isPardonModification = (modification: { type?: string | undefined } | null | undefined): boolean =>
   PARDON_MODIFICATION_TYPES.has(modification?.type ?? '');
 
-export const isDurationChangeModification = (modification: { type?: string | undefined } | null | undefined): boolean =>
+const isDurationChangeModification = (modification: { type?: string | undefined } | null | undefined): boolean =>
   DURATION_CHANGE_MODIFICATION_TYPES.has(modification?.type ?? '');
 
 const isRollbackModification = (modification: { type?: string | undefined } | null | undefined): boolean =>
@@ -64,7 +61,9 @@ export function findEnforcementEnd<M extends PunishmentModificationLike>(modific
   return { kind: isPardonModification(modification) ? 'pardoned' : 'rolledBack', modification };
 }
 
-const isPermanentDuration = (duration: number): boolean => duration <= 0;
+export function latestDurationChange<M extends PunishmentModificationLike>(modifications: readonly M[]): M | undefined {
+  return modifications.findLast(isDurationChangeModification);
+}
 
 const toValidTime = (value: string | Date | null | undefined): number | null => {
   if (value === null || value === undefined) return null;
@@ -82,55 +81,15 @@ export function getEffectivePunishmentState<M extends PunishmentModificationLike
   punishment: EffectivePunishmentInput<M>,
 ): EffectivePunishmentState<M> {
   const modifications = punishment.modifications ?? [];
-  const originalActive = punishment.active ?? (punishment.data?.active !== false);
-
-  let effectiveActive = originalActive;
-  let effectiveExpiry = punishment.expires;
-  let effectiveDuration = punishment.duration;
-
-  const sortedModifications = [...modifications].sort(
-    (a, b) => modificationTime(a) - modificationTime(b),
-  );
-
-  for (const modification of sortedModifications) {
-    if (
-      isDurationChangeModification(modification) &&
-      modification.effectiveDuration !== null &&
-      modification.effectiveDuration !== undefined
-    ) {
-      effectiveDuration = modification.effectiveDuration;
-      if (isPermanentDuration(modification.effectiveDuration)) {
-        effectiveExpiry = null;
-        effectiveActive = true;
-      } else {
-        const changeTime = toValidTime(modification.date);
-        if (changeTime !== null) {
-          const newExpiry = new Date(changeTime + modification.effectiveDuration);
-          effectiveExpiry = newExpiry;
-          effectiveActive = newExpiry.getTime() > Date.now();
-        }
-      }
-    }
-  }
-
-  if (modifications.some(endsEnforcement)) {
-    effectiveActive = false;
-  } else if (effectiveActive) {
-    const expiryTime = toValidTime(effectiveExpiry);
-    if (expiryTime !== null && expiryTime <= Date.now()) {
-      effectiveActive = false;
-    }
-  }
+  const serverActive = punishment.active ?? (punishment.data?.active !== false);
+  const durationChange = latestDurationChange(modifications);
 
   return {
-    originalActive,
-    originalExpiry: punishment.expires,
-    originalDuration: punishment.duration,
-    effectiveActive,
-    effectiveExpiry,
-    effectiveDuration,
+    effectiveActive: serverActive && !modifications.some(endsEnforcement),
+    effectiveExpiry: punishment.expires,
+    effectiveDuration: durationChange === undefined ? punishment.duration : durationChange.effectiveDuration,
     hasModifications: modifications.length > 0,
-    modifications: sortedModifications,
+    modifications: [...modifications].sort((a, b) => modificationTime(a) - modificationTime(b)),
   };
 }
 
@@ -151,26 +110,4 @@ export function derivePunishmentStatus<M extends PunishmentModificationLike>(
   punishment: PunishmentStatusInput<M>,
 ): PunishmentStatusKind {
   return derivePunishmentStatusFromState(punishment, getEffectivePunishmentState(punishment));
-}
-
-export function deriveEffectiveDurationMs(punishment: {
-  duration?: number | null | undefined;
-  started?: string | Date | null | undefined;
-  expires?: string | Date | null | undefined;
-}): number | null {
-  const rawDuration =
-    punishment.duration !== null && punishment.duration !== undefined && !isPermanentDuration(punishment.duration)
-      ? punishment.duration
-      : null;
-
-  const startedTime = toValidTime(punishment.started);
-  const expiresTime = toValidTime(punishment.expires);
-
-  if (expiresTime === null) {
-    return startedTime === null ? rawDuration : null;
-  }
-  if (startedTime === null) {
-    return rawDuration;
-  }
-  return Math.max(expiresTime - startedTime, 0);
 }

@@ -21,7 +21,6 @@ import revxrsal.commands.annotation.Optional;
 import revxrsal.commands.annotation.Subcommand;
 import revxrsal.commands.command.CommandActor;
 
-import java.util.Collections;
 import java.util.UUID;
 import static gg.modl.minecraft.core.util.Java8Collections.mapOf;
 
@@ -83,9 +82,7 @@ public class ChatCommand {
     @Description("Clear the chat")
     @RequiresPermission("staff.chat.clear")
     public void clear(CommandActor actor, @Optional @Nullable String countArg) {
-        int lines = chatManagementConfig.linesToClear(countArg);
-
-        platform.broadcast(String.join("", Collections.nCopies(lines, "\n")));
+        platform.clearChat(chatManagementConfig.linesToClear(countArg));
 
         StaffDisplay display = StaffCommandUtil.resolveActorDisplay(actor, platform, cache, localeManager.getMessage("general.console"), localeManager.getStaffWord(), true);
         platform.broadcast(localeManager.getMessage("chat_management.chat_cleared", mapOf(

@@ -3,6 +3,7 @@ package gg.modl.minecraft.core.staff.action;
 import gg.modl.minecraft.api.AbstractPlayer;
 import gg.modl.minecraft.api.http.request.CreateTicketRequest;
 import gg.modl.minecraft.core.Platform;
+import gg.modl.minecraft.core.cache.CachedProfile.CooldownReservation;
 import gg.modl.minecraft.core.service.ReplayService;
 import gg.modl.minecraft.core.service.TicketKind;
 import gg.modl.minecraft.core.service.TicketService;
@@ -30,8 +31,6 @@ public final class HackReportActions {
 
     public void report(StaffActor actor, AbstractPlayer target, @Nullable String details) {
         CommandActor commandActor = actor.commandActor();
-        if (tickets.checkCooldown(commandActor, TICKET_TYPE)) return;
-
         Platform platform = context.getPlatform();
         AbstractPlayer reporter = platform.getAbstractPlayer(actor.uuid(), false);
         if (reporter == null) {
@@ -39,6 +38,8 @@ public final class HackReportActions {
             return;
         }
         if (tickets.denySelfReport(commandActor, reporter, target)) return;
+        CooldownReservation reservation = tickets.reserve(commandActor, TicketKind.REPORT);
+        if (reservation == null) return;
 
         String description = details != null && !details.isEmpty() ? details : null;
         String createdServer = platform.getPlayerServer(actor.uuid());
@@ -56,7 +57,7 @@ public final class HackReportActions {
                     .tags(listOf("report", "cheating"))
                     .replayUrl(failure == null ? replayUrl : null)
                     .build();
-            tickets.submitFinishedTicket(commandActor, request, TicketKind.REPORT, TICKET_TYPE);
+            tickets.submitFinishedTicket(commandActor, request, TicketKind.REPORT, reservation);
         }, platform.getLogger());
     }
 

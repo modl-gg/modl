@@ -40,6 +40,10 @@ public final class CirrusServiceRegistry {
         SERVICES.remove(serviceClass);
     }
 
+    public static void unregister(@NonNull Class<?> serviceClass, @NonNull Object implementation) {
+        SERVICES.remove(serviceClass, implementation);
+    }
+
     public static void clear() {
         SERVICES.clear();
     }

@@ -5,6 +5,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Component;
 
@@ -25,10 +26,8 @@ public class NetworkSessionRegistry implements LiveNetworkView {
         return Optional.ofNullable(sessions.remove(connectionId));
     }
 
-    synchronized void whileRegistered(String connectionId, Runnable action) {
-        if (sessions.containsKey(connectionId)) {
-            action.run();
-        }
+    synchronized <T> Optional<T> whileRegistered(String connectionId, Supplier<T> action) {
+        return sessions.containsKey(connectionId) ? Optional.of(action.get()) : Optional.empty();
     }
 
     Optional<NetworkSession> get(String connectionId) {
@@ -49,6 +48,10 @@ public class NetworkSessionRegistry implements LiveNetworkView {
 
     List<NetworkSession> usingKey(String keyId) {
         return sessions.values().stream().filter(session -> keyId.equals(session.keyId())).toList();
+    }
+
+    List<NetworkSession> usingInstanceKey() {
+        return sessions.values().stream().filter(NetworkSession::usesInstanceKey).toList();
     }
 
     @Override

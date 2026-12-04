@@ -1,13 +1,12 @@
 package gg.modl.backend.auth;
 
-import gg.modl.backend.auth.repository.StaffTotpRepository;
 import gg.modl.backend.auth.session.AuthSessionData;
 import gg.modl.backend.auth.session.IssuedSession;
 import gg.modl.backend.auth.signin.CredentialProof;
 import gg.modl.backend.auth.signin.EmailChangeProof;
 import gg.modl.backend.auth.signin.Reauthentication;
 import gg.modl.backend.auth.signin.SignInClient;
-import gg.modl.backend.auth.session.SessionService;
+import gg.modl.backend.auth.signin.SignInCompletion;
 import gg.modl.backend.database.UnitOfWork;
 import gg.modl.backend.email.EmailAddressUtil;
 import gg.modl.backend.email.EmailHTMLTemplate;
@@ -37,9 +36,8 @@ public class EmailChangeService {
     private final InstanceService instanceService;
     private final InstanceProperties instanceProperties;
     private final AccountOffboarding accountOffboarding;
-    private final SessionService sessionService;
+    private final SignInCompletion signInCompletion;
     private final EmailService emailService;
-    private final StaffTotpRepository totpRepository;
     private final Reauthentication reauthentication;
     private final UnitOfWork unitOfWork;
 
@@ -58,10 +56,13 @@ public class EmailChangeService {
         String currentEmail = session.getEmail();
         boolean isSuperAdmin = permissionService.isSuperAdmin(server, currentEmail);
         String normalizedNewEmail = validateTarget(server, currentEmail, newEmail, isSuperAdmin);
+        if (!authService.matchesCode(normalizedNewEmail, code)) {
+            throw invalidNewAddressCode();
+        }
         reauthentication.requireForEmailChange(server, session, proof, client);
 
         if (!authService.verifyCode(server, normalizedNewEmail, code)) {
-            throw new ValidationException("Invalid or expired verification code.");
+            throw invalidNewAddressCode();
         }
 
         IssuedSession newSession = unitOfWork.write(
@@ -79,9 +80,7 @@ public class EmailChangeService {
             throw new ResourceNotFoundException("Staff member not found");
         }
         accountOffboarding.transferIdentity(server, currentEmail, newEmail);
-        boolean verified = session.isSecondFactorVerified() && totpRepository.isEnabled(newEmail);
-        IssuedSession newSession = sessionService.createSession(server, newEmail, session.getAuthMethod(), verified,
-            client.ipAddress(), client.userAgent());
+        IssuedSession newSession = signInCompletion.continueAfterIdentityMove(server, session, newEmail, client);
         if (isSuperAdmin) {
             instanceService.changeAdminEmail(newEmail);
         }
@@ -90,7 +89,7 @@ public class EmailChangeService {
 
     private String validateTarget(Server server, String currentEmail, String newEmail, boolean isSuperAdmin) {
         if (isSuperAdmin && instanceProperties.configuredAdminEmail().isPresent()) {
-            throw new ConflictException("The owner email is set by MODL_ADMIN_EMAIL and cannot be changed from the panel");
+            throw AuthFailures.ownerEmailManagedByConfig();
         }
         String normalizedNewEmail = EmailAddressUtil.normalizeIfValid(newEmail);
         if (normalizedNewEmail == null) {
@@ -104,6 +103,10 @@ public class EmailChangeService {
             throw new ConflictException("Email address already in use");
         }
         return normalizedNewEmail;
+    }
+
+    private static ValidationException invalidNewAddressCode() {
+        return new ValidationException("Invalid or expired verification code.");
     }
 
     private void notifyPreviousAddress(Server server, String previousEmail, String newEmail) {

@@ -35,12 +35,14 @@ import gg.modl.backend.ticket.data.TicketStatus;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.function.Function;
 import java.util.function.Supplier;
@@ -168,16 +170,6 @@ public class JooqTicketRepository implements TicketRepository {
     }
 
     @Override
-    public List<Ticket> findByTag(String tag) {
-        return unitOfWork.read(() -> listed(dsl.selectFrom(TICKETS)
-            .where(TICKETS.ID.in(DSL.select(TICKET_TAGS.TICKET_ID).from(TICKET_TAGS)
-                .where(ColumnLookups.matches(TICKET_TAGS.TAG, tag))))
-            .orderBy(TICKETS.CREATED_AT.desc(), TICKETS.ID.desc())
-            .limit(UNPAGED_LIST_LIMIT)
-            .fetch()));
-    }
-
-    @Override
     public List<Ticket> findReportedPlayerTickets(String reportedPlayerUuid, int limit) {
         return unitOfWork.read(() -> listed(dsl.selectFrom(TICKETS)
             .where(isPlayer(TICKETS.REPORTED_PLAYER_UUID, reportedPlayerUuid))
@@ -187,28 +179,25 @@ public class JooqTicketRepository implements TicketRepository {
     }
 
     @Override
-    public List<ListedTicket> findMinecraftTickets(@Nullable String status, @Nullable String type, int limit) {
+    public List<ListedTicket> findMinecraftTickets(@Nullable TicketStatus status, @Nullable String type, int limit) {
         return unitOfWork.read(() -> withDigests(dsl.selectFrom(TICKETS)
             .where(TicketConditions.minecraftType(type))
-            .and(TicketConditions.status(status))
+            .and(TicketConditions.minecraftStatus(status))
             .orderBy(TICKETS.CREATED_AT.desc(), TICKETS.ID.desc())
             .limit(Math.min(limit, MINECRAFT_LIST_LIMIT))
             .fetch()));
     }
 
     @Override
-    public List<ListedTicket> findReports(@Nullable String status, @Nullable String playerUuid, int limit, boolean sortByCreatedDesc) {
+    public List<ListedTicket> findReports(@Nullable TicketStatus status, @Nullable String playerUuid, int limit) {
         Condition reportedPlayer = playerUuid == null || playerUuid.isBlank()
             ? DSL.noCondition()
             : isPlayer(TICKETS.REPORTED_PLAYER_UUID, playerUuid);
-        List<SortField<?>> order = sortByCreatedDesc
-            ? List.of(TICKETS.CREATED_AT.desc(), TICKETS.ID.desc())
-            : List.of(TICKETS.CREATED_AT.asc(), TICKETS.ID.asc());
         return unitOfWork.read(() -> withDigests(dsl.selectFrom(TICKETS)
             .where(TICKETS.TYPE.in(TicketCategory.reportCategoryIds()))
             .and(reportedPlayer)
-            .and(TicketConditions.status(status))
-            .orderBy(order)
+            .and(TicketConditions.minecraftStatus(status))
+            .orderBy(TICKETS.CREATED_AT.desc(), TICKETS.ID.desc())
             .limit(Math.min(limit, MINECRAFT_LIST_LIMIT))
             .fetch()));
     }
@@ -247,11 +236,11 @@ public class JooqTicketRepository implements TicketRepository {
     }
 
     @Override
-    public List<Ticket> findCreatedAfterExcludingUnfinished(Instant after, int limit) {
+    public List<Ticket> findNewestCreatedSince(Instant since, int limit) {
         return unitOfWork.read(() -> listed(dsl.selectFrom(TICKETS)
-            .where(TICKETS.CREATED_AT.ge(after))
+            .where(TICKETS.CREATED_AT.ge(since))
             .and(TicketConditions.notUnfinished())
-            .orderBy(TICKETS.CREATED_AT, TICKETS.ID)
+            .orderBy(TICKETS.CREATED_AT.desc(), TICKETS.ID.desc())
             .limit(limit)
             .fetch()));
     }
@@ -375,6 +364,47 @@ public class JooqTicketRepository implements TicketRepository {
     }
 
     @Override
+    public void retireTags(Map<String, String> renamed, Collection<String> removed) {
+        Map<String, String> replacements = new TreeMap<>();
+        renamed.forEach((from, to) -> {
+            if (TextLimits.canMatch(TICKET_TAGS.TAG, from)) {
+                replacements.put(TextLimits.require(TICKET_TAGS.TAG, from), TextLimits.require(TICKET_TAGS.TAG, to));
+            }
+        });
+        List<String> retired = ColumnLookups.matchable(TICKET_TAGS.TAG,
+            Stream.concat(replacements.keySet().stream(), removed.stream()).toList());
+        if (retired.isEmpty()) {
+            return;
+        }
+        unitOfWork.write(() -> {
+            Map<String, List<String>> taggedByNewName = new TreeMap<>();
+            replacements.forEach((from, to) -> taggedByNewName.put(to, ticketsTagged(from)));
+            for (List<String> chunk : InClauseChunks.of(retired)) {
+                dsl.deleteFrom(TICKET_TAGS).where(TICKET_TAGS.TAG.in(chunk)).execute();
+            }
+            taggedByNewName.forEach(this::tagAll);
+        });
+    }
+
+    private void tagAll(String tag, List<String> ticketIds) {
+        Set<String> alreadyTagged = new HashSet<>(ticketsTagged(tag));
+        List<String> untagged = ticketIds.stream().filter(ticketId -> !alreadyTagged.contains(ticketId)).toList();
+        for (List<String> chunk : InClauseChunks.of(untagged)) {
+            dsl.insertInto(TICKET_TAGS, TICKET_TAGS.TICKET_ID, TICKET_TAGS.TAG)
+                .valuesOfRows(chunk.stream().map(ticketId -> DSL.row(ticketId, tag)).toList())
+                .execute();
+        }
+    }
+
+    private List<String> ticketsTagged(String tag) {
+        return dsl.select(TICKET_TAGS.TICKET_ID)
+            .from(TICKET_TAGS)
+            .where(TICKET_TAGS.TAG.eq(tag))
+            .orderBy(TICKET_TAGS.TICKET_ID)
+            .fetch(TICKET_TAGS.TICKET_ID);
+    }
+
+    @Override
     public void replaceAssignees(String id, Collection<String> assignees, Instant now) {
         String ticketId = TextLimits.require(TICKET_ASSIGNEES.TICKET_ID, id);
         List<String> replacement = sortedValues(TICKET_ASSIGNEES.ASSIGNEE, assignees);
@@ -399,19 +429,6 @@ public class JooqTicketRepository implements TicketRepository {
                 throw new ConcurrentUpdateException("Ticket " + id + " changed after version " + expectedVersion + " was read");
             }
         });
-    }
-
-    @Override
-    public int closeIfUnlocked(Collection<String> ids, Instant now) {
-        List<String> keys = ticketKeys(ids);
-        return unitOfWork.write(() -> InClauseChunks.<String>sum(keys, chunk -> dsl.update(TICKETS)
-            .set(TICKETS.STATUS, TicketStatus.CLOSED.getId())
-            .set(TICKETS.IS_LOCKED, true)
-            .set(TICKETS.UPDATED_AT, now)
-            .set(TICKETS.VERSION, TICKETS.VERSION.plus(1))
-            .where(TICKETS.ID.in(chunk))
-            .and(TICKETS.IS_LOCKED.eq(false))
-            .execute()));
     }
 
     @Override
@@ -456,7 +473,11 @@ public class JooqTicketRepository implements TicketRepository {
     }
 
     @Override
-    public Optional<ThreadSize> findThreadSize(String id) {
+    public Optional<ThreadSize> lockThreadSize(String id) {
+        if (!TextLimits.canMatch(TICKETS.ID, id)) {
+            return Optional.empty();
+        }
+        childRows.lockRow(TICKETS, TICKETS.ID, id);
         Field<Integer> playerCharacters = DSL.coalesce(DSL.sum(DSL.coalesce(DSL.charLength(TICKET_REPLIES.CONTENT), 0)
             .plus(DSL.coalesce(DSL.charLength(TICKET_REPLIES.ATTACHMENTS_JSON), 0))), DSL.inline(0)).cast(Integer.class);
         return dsl.select(TICKETS.REPLY_COUNT, TICKETS.IS_LOCKED)

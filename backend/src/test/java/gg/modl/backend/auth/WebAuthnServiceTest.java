@@ -5,26 +5,49 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import gg.modl.backend.auth.data.WebAuthnChallenge;
+import gg.modl.backend.auth.data.WebAuthnCredential;
+import gg.modl.backend.auth.password.PasswordHasher;
+import gg.modl.backend.auth.password.PasswordVerification;
 import gg.modl.backend.auth.repository.PanelSessionRepository;
+import gg.modl.backend.auth.repository.StaffCredentialRepository;
 import gg.modl.backend.auth.session.AuthMethod;
 import gg.modl.backend.auth.session.AuthSessionData;
 import gg.modl.backend.auth.signin.AccountFactors;
+import gg.modl.backend.auth.signin.CredentialAttempts;
+import gg.modl.backend.auth.signin.CredentialProof;
+import gg.modl.backend.auth.signin.Reauthentication;
+import gg.modl.backend.auth.signin.SecondFactorChallenge;
+import gg.modl.backend.auth.signin.SecondFactorChallenges;
+import gg.modl.backend.auth.signin.SignInClient;
 import gg.modl.backend.auth.repository.WebAuthnChallengeRepository;
 import gg.modl.backend.auth.repository.WebAuthnCredentialRepository;
+import gg.modl.backend.auth.totp.SecondFactorMethod;
+import gg.modl.backend.auth.totp.SecondFactorVerifier;
+import gg.modl.backend.infrastructure.exception.BaseApplicationException;
+import gg.modl.backend.infrastructure.exception.ConflictException;
 import gg.modl.backend.infrastructure.exception.ValidationException;
+import gg.modl.backend.infrastructure.ratelimit.BucketPool;
 import gg.modl.backend.infrastructure.web.HttpOrigin;
+import gg.modl.backend.infrastructure.util.IdGenerator;
 import gg.modl.backend.instance.PublicUrls;
 import gg.modl.backend.server.data.Server;
+import gg.modl.backend.support.ImmediateUnitOfWork;
 import gg.modl.backend.support.TestServers;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -36,16 +59,72 @@ class WebAuthnServiceTest {
 
     private WebAuthnChallengeRepository challengeRepository;
     private WebAuthnCredentialRepository credentialRepository;
+    private AccountFactors accountFactors;
+    private SecondFactorChallenges secondFactorChallenges;
+    private PublicUrls publicUrls;
     private WebAuthnService webAuthnService;
 
     @BeforeEach
     void setUp() {
         challengeRepository = mock(WebAuthnChallengeRepository.class);
         credentialRepository = mock(WebAuthnCredentialRepository.class);
-        PublicUrls publicUrls = mock(PublicUrls.class);
+        accountFactors = mock(AccountFactors.class);
+        publicUrls = mock(PublicUrls.class);
         when(publicUrls.publicOrigin()).thenReturn(PANEL_ORIGIN);
-        webAuthnService = new WebAuthnService(challengeRepository, credentialRepository, publicUrls, mock(AccountFactors.class), mock(AccountAuthorization.class),
-            mock(PanelSessionRepository.class), new ImmediateUnitOfWork(), Clock.fixed(NOW, ZoneOffset.UTC));
+        Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
+        CredentialAttempts attempts = new CredentialAttempts(new BucketPool());
+        Reauthentication reauthentication = new Reauthentication(
+            new PasswordVerification(attempts, mock(StaffCredentialRepository.class), mock(PasswordHasher.class)),
+            accountFactors, mock(SecondFactorVerifier.class), attempts, mock(AuthService.class), new ImmediateUnitOfWork(), clock);
+        secondFactorChallenges = new SecondFactorChallenges(new IdGenerator());
+        webAuthnService = new WebAuthnService(challengeRepository, credentialRepository, publicUrls, accountFactors, mock(AccountAuthorization.class),
+            mock(PanelSessionRepository.class), reauthentication, secondFactorChallenges, new ImmediateUnitOfWork(), clock);
+    }
+
+    @Test
+    void removingAPasskeyFromAnOldSessionWithoutProofIsRefusedAndKeepsThePasskey() {
+        BaseApplicationException refused = assertThrows(BaseApplicationException.class,
+            () -> webAuthnService.deleteCredential(server(), sessionCreated(NOW.minus(Duration.ofHours(1))), "id",
+                CredentialProof.NONE, SignInClient.unidentified()));
+
+        assertEquals(AuthFailures.REAUTHENTICATION_REQUIRED, refused.getMachineCode());
+        verify(credentialRepository, never()).deleteByIdAndEmail(anyString(), anyString());
+        verify(accountFactors, never()).afterFactorRemoved(anyString());
+    }
+
+    @Test
+    void aFreshSessionRemovesAPasskeyWithoutProof() {
+        when(credentialRepository.deleteByIdAndEmail("id", "admin@example.com")).thenReturn(true);
+
+        assertTrue(webAuthnService.deleteCredential(server(), sessionCreated(NOW), "id", CredentialProof.NONE,
+            SignInClient.unidentified()));
+        verify(accountFactors).afterFactorRemoved("admin@example.com");
+    }
+
+    @Test
+    void registrationIsRefusedOnceTheAccountHasTheMostPasskeys() {
+        when(credentialRepository.countByEmail("admin@example.com")).thenReturn(WebAuthnService.MAX_PASSKEYS_PER_ACCOUNT);
+
+        ConflictException refused = assertThrows(ConflictException.class,
+            () -> webAuthnService.startRegistration(server(), PANEL_ORIGIN, "Admin@Example.com"));
+
+        assertEquals(AuthFailures.PASSKEY_LIMIT_REACHED, refused.getMachineCode());
+        verifyNoInteractions(challengeRepository);
+    }
+
+    @Test
+    void theLastAllowedPasskeyCanStillBeRegistered() {
+        when(credentialRepository.countByEmail("admin@example.com")).thenReturn(WebAuthnService.MAX_PASSKEYS_PER_ACCOUNT - 1);
+
+        WebAuthnService.StartRegistrationResult result =
+            webAuthnService.startRegistration(server(), PANEL_ORIGIN, "admin@example.com");
+
+        assertEquals(result.challengeId(), storedChallenge().getId());
+    }
+
+    private static AuthSessionData sessionCreated(Instant createdAt) {
+        return new AuthSessionData("id", "admin@example.com", createdAt, NOW.plusSeconds(60), null, null, "digest",
+            AuthMethod.EMAIL_CODE, false);
     }
 
     @Test
@@ -57,11 +136,47 @@ class WebAuthnServiceTest {
     }
 
     @Test
+    void registrationOptionsRequireADiscoverableCredential() {
+        WebAuthnService.StartRegistrationResult result =
+            webAuthnService.startRegistration(server(), PANEL_ORIGIN, "admin@example.com");
+
+        assertTrue(result.optionsJson().contains("\"residentKey\":\"required\""));
+    }
+
+    @Test
     void registrationOptionsUseThePublicUrlHostAsRelyingPartyId() {
         WebAuthnService.StartRegistrationResult result =
             webAuthnService.startRegistration(server(), PANEL_ORIGIN, "admin@example.com");
 
         assertTrue(result.optionsJson().contains("\"id\":\"panel.example.com\""));
+    }
+
+    @Test
+    void thePublicUrlHostIsThePasskeyRelyingPartyId() {
+        assertEquals(Optional.of("panel.example.com"), webAuthnService.relyingPartyId());
+    }
+
+    @Test
+    void aPanelUrlOnAnIpAddressOffersNoPasskeysAndRefusesEveryCeremony() {
+        HttpOrigin ipPanel = new HttpOrigin("http", "127.0.0.1", 18123);
+        when(publicUrls.publicOrigin()).thenReturn(ipPanel);
+
+        assertEquals(Optional.empty(), webAuthnService.relyingPartyId());
+        ConflictException registration = assertThrows(ConflictException.class,
+            () -> webAuthnService.startRegistration(server(), ipPanel, "admin@example.com"));
+        ConflictException signIn = assertThrows(ConflictException.class,
+            () -> webAuthnService.startDiscoverableAuthentication(server(), ipPanel));
+
+        assertEquals(AuthFailures.PASSKEY_ADDRESS_UNSUPPORTED, registration.getMachineCode());
+        assertEquals(AuthFailures.PASSKEY_ADDRESS_UNSUPPORTED, signIn.getMachineCode());
+        verifyNoInteractions(challengeRepository);
+    }
+
+    @Test
+    void aPanelUrlOnABracketedIpv6AddressOffersNoPasskeys() {
+        when(publicUrls.publicOrigin()).thenReturn(HttpOrigin.parseExact("https://[2001:db8::7]").orElseThrow());
+
+        assertEquals(Optional.empty(), webAuthnService.relyingPartyId());
     }
 
     @Test
@@ -91,6 +206,46 @@ class WebAuthnServiceTest {
     }
 
     @Test
+    void aSecondFactorChallengeAssertionListsTheAccountsPasskeysAndIsBoundToItsEmail() {
+        when(credentialRepository.findByEmail("owner@example.com")).thenReturn(List.of(new WebAuthnCredential(
+            "row", "owner@example.com", "AQID", new byte[] {1}, 0, "BAUG", "Security key", NOW, NOW)));
+        SecondFactorChallenge challenge = secondFactorChallenges.open("owner@example.com", AuthMethod.EMAIL_CODE, null,
+            List.of(SecondFactorMethod.PASSKEY));
+
+        WebAuthnService.StartAuthenticationResult result =
+            webAuthnService.startSecondFactorAuthentication(server(), PANEL_ORIGIN, challenge.token());
+
+        assertTrue(result.optionsJson().contains("\"allowCredentials\":[{"));
+        assertTrue(result.optionsJson().contains("\"id\":\"AQID\""));
+        assertEquals("owner@example.com", storedChallenge().getEmail());
+    }
+
+    @Test
+    void anAssertionForAPendingSessionListsOnlyThatAccountsPasskeysAndIsBoundToItsEmail() {
+        when(credentialRepository.findByEmail("owner@example.com")).thenReturn(List.of(new WebAuthnCredential(
+            "row", "owner@example.com", "AQID", new byte[] {1}, 0, "BAUG", "Security key", NOW, NOW)));
+
+        WebAuthnService.StartAuthenticationResult result =
+            webAuthnService.startAccountAuthentication(server(), PANEL_ORIGIN, "owner@example.com");
+
+        assertTrue(result.optionsJson().contains("\"allowCredentials\":[{"));
+        assertTrue(result.optionsJson().contains("\"id\":\"AQID\""));
+        assertEquals("owner@example.com", storedChallenge().getEmail());
+    }
+
+    @Test
+    void aSecondFactorAssertionNeedsAnOpenChallengeThatOffersAPasskey() {
+        SecondFactorChallenge codeOnly = secondFactorChallenges.open("owner@example.com", AuthMethod.EMAIL_CODE, null,
+            List.of(SecondFactorMethod.TOTP, SecondFactorMethod.RECOVERY_CODE));
+
+        assertThrows(ValidationException.class,
+            () -> webAuthnService.startSecondFactorAuthentication(server(), PANEL_ORIGIN, codeOnly.token()));
+        assertThrows(ValidationException.class,
+            () -> webAuthnService.startSecondFactorAuthentication(server(), PANEL_ORIGIN, "unknown"));
+        verifyNoInteractions(challengeRepository, credentialRepository);
+    }
+
+    @Test
     void aRenameIsTrimmedAndBlankNamesFallBackToTheDefault() {
         webAuthnService.renameCredential(server(), "admin@example.com", "id", " Laptop ");
         webAuthnService.renameCredential(server(), "admin@example.com", "id", "  ");
@@ -110,6 +265,26 @@ class WebAuthnServiceTest {
                 new AuthSessionData("id", "admin@example.com", NOW, NOW, null, null, "digest", AuthMethod.EMAIL_CODE, false),
                 "challenge", "{}", overlong));
         verifyNoInteractions(challengeRepository, credentialRepository);
+    }
+
+    @Test
+    void aMalformedRegistrationResponseIsAnInvalidArgumentAndLeavesTheChallengeUnspent() {
+        ValidationException refused = assertThrows(ValidationException.class,
+            () -> webAuthnService.finishRegistration(server(), PANEL_ORIGIN, sessionCreated(NOW), "challenge", "{", "Laptop"));
+
+        assertEquals("INVALID_ARGUMENT", refused.getMachineCode());
+        verify(challengeRepository, never()).consumeActive(anyString(), any());
+        verifyNoInteractions(credentialRepository);
+    }
+
+    @Test
+    void aMalformedAssertionResponseIsAnInvalidArgumentAndLeavesTheChallengeUnspent() {
+        ValidationException refused = assertThrows(ValidationException.class,
+            () -> webAuthnService.finishAuthentication(server(), PANEL_ORIGIN, "challenge", "{", email -> true, null));
+
+        assertEquals("INVALID_ARGUMENT", refused.getMachineCode());
+        verify(challengeRepository, never()).consumeActive(anyString(), any());
+        verifyNoInteractions(credentialRepository);
     }
 
     private WebAuthnChallenge storedChallenge() {

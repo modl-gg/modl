@@ -22,6 +22,7 @@ import gg.modl.backend.realtime.transport.RealtimeSessionOperations;
 import gg.modl.backend.server.data.Server;
 import gg.modl.proto.modl.v1.Topic;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import java.time.Clock;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import org.junit.jupiter.api.Test;
@@ -37,7 +38,7 @@ class RealtimePanelAuthorizationSweeperTest {
     @Test
     void revokesOnlyTopicsThatLostAuthorization() {
         RealtimeProperties properties = enabledProperties();
-        RealtimeConnectionRegistry registry = new RealtimeConnectionRegistry(properties);
+        RealtimeConnectionRegistry registry = new RealtimeConnectionRegistry(properties, Clock.systemUTC());
         RealtimeTopicAuthorizer authorizer = mock(RealtimeTopicAuthorizer.class);
         RealtimePanelAuthorizationSweeper sweeper = sweeper(properties, registry, authorizer);
 
@@ -59,7 +60,7 @@ class RealtimePanelAuthorizationSweeperTest {
     @Test
     void closesPanelConnectionsWhoseSessionEnded() {
         RealtimeProperties properties = enabledProperties();
-        RealtimeConnectionRegistry registry = new RealtimeConnectionRegistry(properties);
+        RealtimeConnectionRegistry registry = new RealtimeConnectionRegistry(properties, Clock.systemUTC());
         RealtimeTopicAuthorizer authorizer = mock(RealtimeTopicAuthorizer.class);
         RealtimePanelAuthorizationSweeper sweeper = sweeper(properties, registry, authorizer);
 
@@ -79,7 +80,7 @@ class RealtimePanelAuthorizationSweeperTest {
     @Test
     void leavesMinecraftConnectionsUntouched() {
         RealtimeProperties properties = enabledProperties();
-        RealtimeConnectionRegistry registry = new RealtimeConnectionRegistry(properties);
+        RealtimeConnectionRegistry registry = new RealtimeConnectionRegistry(properties, Clock.systemUTC());
         RealtimeTopicAuthorizer authorizer = mock(RealtimeTopicAuthorizer.class);
         RealtimePanelAuthorizationSweeper sweeper = sweeper(properties, registry, authorizer);
 
@@ -97,7 +98,7 @@ class RealtimePanelAuthorizationSweeperTest {
     void doesNothingWhenDisabled() {
         RealtimeProperties properties = new RealtimeProperties();
         properties.setEnabled(false);
-        RealtimeConnectionRegistry registry = new RealtimeConnectionRegistry(properties);
+        RealtimeConnectionRegistry registry = new RealtimeConnectionRegistry(properties, Clock.systemUTC());
         RealtimeTopicAuthorizer authorizer = mock(RealtimeTopicAuthorizer.class);
         RealtimePanelAuthorizationSweeper sweeper = sweeper(properties, registry, authorizer);
 
@@ -114,7 +115,7 @@ class RealtimePanelAuthorizationSweeperTest {
     @Test
     void skipsUnauthenticatedConnections() {
         RealtimeProperties properties = enabledProperties();
-        RealtimeConnectionRegistry registry = new RealtimeConnectionRegistry(properties);
+        RealtimeConnectionRegistry registry = new RealtimeConnectionRegistry(properties, Clock.systemUTC());
         RealtimeTopicAuthorizer authorizer = mock(RealtimeTopicAuthorizer.class);
         RealtimePanelAuthorizationSweeper sweeper = sweeper(properties, registry, authorizer);
 

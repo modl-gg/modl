@@ -19,6 +19,7 @@ import gg.modl.backend.realtime.state.RealtimeConnectionRegistry;
 import gg.modl.backend.realtime.state.RealtimeConnectionState;
 import gg.modl.proto.modl.v1.RealtimeCloseCode;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import java.time.Clock;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
@@ -28,6 +29,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 import org.springframework.web.socket.BinaryMessage;
 import org.springframework.web.socket.CloseStatus;
@@ -52,8 +54,8 @@ class RealtimeOutboundCloseTest {
     }
 
     @Test
-    void theBoundedOutboundPoolRejectsWorkOnceEveryWorkerIsBusy() throws Exception {
-        ExecutorService workers = RealtimeOutboundExecutor.boundedWorkers(1);
+    void theBoundedOutboundPoolQueuesWorkWhileEveryWorkerIsBusyAndRejectsOnlyAFullQueue() throws Exception {
+        ExecutorService workers = RealtimeOutboundExecutor.boundedWorkers(1, 1);
         RealtimeOutboundExecutor executor = new RealtimeOutboundExecutor(workers);
         CountDownLatch release = new CountDownLatch(1);
         CountDownLatch started = new CountDownLatch(1);
@@ -64,7 +66,30 @@ class RealtimeOutboundCloseTest {
             }));
             started.await();
 
+            assertTrue(executor.tryExecute(() -> { }));
             assertFalse(executor.tryExecute(() -> { }));
+        } finally {
+            release.countDown();
+            executor.shutdown();
+        }
+    }
+
+    @Test
+    void aBurstOfDrainsLargerThanTheWorkerCountIsQueuedInsteadOfRejected() throws Exception {
+        int drains = 50;
+        ExecutorService workers = RealtimeOutboundExecutor.boundedWorkers(2, 100);
+        RealtimeOutboundExecutor executor = new RealtimeOutboundExecutor(workers);
+        CountDownLatch release = new CountDownLatch(1);
+        CountDownLatch finished = new CountDownLatch(drains);
+        try {
+            for (int index = 0; index < drains; index++) {
+                assertTrue(executor.tryExecute(() -> {
+                    awaitQuietly(release);
+                    finished.countDown();
+                }));
+            }
+            release.countDown();
+            assertTrue(finished.await(10, TimeUnit.SECONDS));
         } finally {
             release.countDown();
             executor.shutdown();
@@ -74,7 +99,7 @@ class RealtimeOutboundCloseTest {
     @Test
     void aConnectionThatFindsNoFreeOutboundWorkerIsClosedAsOverloaded() throws Exception {
         RealtimeProperties properties = new RealtimeProperties();
-        RealtimeConnectionRegistry registry = new RealtimeConnectionRegistry(properties);
+        RealtimeConnectionRegistry registry = new RealtimeConnectionRegistry(properties, Clock.systemUTC());
         RealtimeSessionOperations operations = operations(registry, properties, new RealtimeOutboundExecutor(task -> {
             throw new RejectedExecutionException("saturated");
         }));
@@ -91,7 +116,7 @@ class RealtimeOutboundCloseTest {
     void sendThenCloseOnAFullOutboxClosesOnceOffTheCallerThread() throws Exception {
         RealtimeProperties properties = new RealtimeProperties();
         properties.setOutboxMaxMessages(1);
-        RealtimeConnectionRegistry registry = new RealtimeConnectionRegistry(properties);
+        RealtimeConnectionRegistry registry = new RealtimeConnectionRegistry(properties, Clock.systemUTC());
         List<Runnable> scheduled = new ArrayList<>();
         RealtimeSessionOperations operations = operations(registry, properties, new RealtimeOutboundExecutor(scheduled::add));
         WebSocketSession session = session("full-outbox");
@@ -112,7 +137,7 @@ class RealtimeOutboundCloseTest {
     private static RealtimeSessionOperations operations(RealtimeConnectionRegistry registry, RealtimeProperties properties,
                                                         RealtimeOutboundExecutor executor) {
         RealtimeMetrics metrics = new RealtimeMetrics(new SimpleMeterRegistry());
-        RealtimeConnectionCleanup cleanup = new RealtimeConnectionCleanup(registry, new RealtimeMessageRateLimiter(properties), new PluginInboundBudget(), metrics, event -> { });
+        RealtimeConnectionCleanup cleanup = new RealtimeConnectionCleanup(registry, new RealtimeMessageRateLimiter(properties, Clock.systemUTC()), new PluginInboundBudget(Clock.systemUTC()), metrics, event -> { });
         return new RealtimeSessionOperations(registry, cleanup, metrics, executor);
     }
 

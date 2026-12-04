@@ -5,7 +5,7 @@ import gg.modl.backend.infrastructure.validation.RequestValidationLimits;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
-import java.util.Locale;
+import java.util.List;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -65,27 +65,15 @@ public class PunishmentType {
     }
 
     public boolean isBan() {
-        PunishmentCategory coreCategory = PunishmentCategory.fromCoreOrdinal(ordinal);
-        if (coreCategory != null) {
-            return coreCategory == PunishmentCategory.BAN;
-        }
-        return category != null && category.toLowerCase(Locale.ROOT).contains("ban");
+        return PunishmentCategory.fromCoreOrdinal(ordinal) == PunishmentCategory.BAN;
     }
 
     public boolean isMute() {
-        PunishmentCategory coreCategory = PunishmentCategory.fromCoreOrdinal(ordinal);
-        if (coreCategory != null) {
-            return coreCategory == PunishmentCategory.MUTE;
-        }
-        return category != null && category.toLowerCase(Locale.ROOT).contains("mute");
+        return PunishmentCategory.fromCoreOrdinal(ordinal) == PunishmentCategory.MUTE;
     }
 
     public boolean isKick() {
-        PunishmentCategory coreCategory = PunishmentCategory.fromCoreOrdinal(ordinal);
-        if (coreCategory != null) {
-            return coreCategory == PunishmentCategory.KICK;
-        }
-        return !restrictsIdentity() && category != null && category.toLowerCase(Locale.ROOT).contains("kick");
+        return PunishmentCategory.fromCoreOrdinal(ordinal) == PunishmentCategory.KICK;
     }
 
     public int getPointsForSeverity(@Nullable String severity) {
@@ -111,6 +99,16 @@ public class PunishmentType {
             return detail != null ? detail.toMilliseconds() : 0L;
         }
         return 0L;
+    }
+
+    public List<DurationDetail> durationsInEffect() {
+        if (restrictsIdentity()) {
+            return List.of();
+        }
+        if (isSingleSeverityPunishment() && singleSeverityDurations != null) {
+            return singleSeverityDurations.configured();
+        }
+        return durations != null ? durations.configured() : List.of();
     }
 
     public boolean isSingleSeverityPunishment() {

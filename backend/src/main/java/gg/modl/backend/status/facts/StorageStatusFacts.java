@@ -13,6 +13,7 @@ import gg.modl.backend.storage.StorageType;
 import gg.modl.backend.storage.backend.StorageBackendService;
 import gg.modl.backend.storage.backend.StorageBackendView;
 import gg.modl.backend.storage.backend.StorageTransfer;
+import gg.modl.backend.storage.service.StorageOwnership;
 import java.io.IOException;
 import java.nio.file.FileStore;
 import java.nio.file.Files;
@@ -30,6 +31,7 @@ public class StorageStatusFacts implements StatusContributor {
     private final ConfirmedStorageTotal storageTotal;
     private final OperatorLimits limits;
     private final DataDirectoryProperties dataDirectory;
+    private final StorageOwnership ownership;
 
     @Override
     public StatusSection section() {
@@ -39,12 +41,21 @@ public class StorageStatusFacts implements StatusContributor {
     @Override
     public List<StatusFact> facts() {
         StorageBackendView view = backends.view();
-        return List.of(backend(view), used(), transfer(view), diskFree());
+        return List.of(backend(view, ownership.refusal().isPresent()), used(), transfer(view), diskFree());
     }
 
-    private static StatusFact backend(StorageBackendView view) {
-        String where = view.active() == StorageType.S3 ? "S3" : "the data directory";
-        return StatusItem.STORAGE_BACKEND.ok(where + (view.managed() ? " (set by configuration)" : ""));
+    static StatusFact backend(StorageBackendView view, boolean refused) {
+        String location = describe(view.active()) + (view.managed() ? " (set by configuration)" : "");
+        return refused
+            ? StatusItem.STORAGE_BACKEND.problem(location + ", owned by another modl installation or unmarked")
+            : StatusItem.STORAGE_BACKEND.ok(location);
+    }
+
+    private static String describe(StorageType type) {
+        return switch (type) {
+            case S3 -> "S3";
+            case LOCAL -> "the data directory";
+        };
     }
 
     private StatusFact used() {
@@ -57,14 +68,14 @@ public class StorageStatusFacts implements StatusContributor {
     }
 
     private static StatusFact transfer(StorageBackendView view) {
-        if (view.latestTransfer().isEmpty()) {
-            return StatusItem.STORAGE_TRANSFER.ok("none");
-        }
-        StorageTransfer latest = view.latestTransfer().get();
+        return view.latestTransfer().map(StorageStatusFacts::latestTransfer).orElseGet(() -> StatusItem.STORAGE_TRANSFER.ok("none"));
+    }
+
+    static StatusFact latestTransfer(StorageTransfer latest) {
         String progress = latest.counts().copiedObjects() + " copied, " + latest.counts().skippedObjects() + " already there, "
             + latest.counts().failedObjects() + " failed";
         return switch (latest.state()) {
-            case RUNNING -> StatusItem.STORAGE_TRANSFER.warning("moving to " + latest.target() + ": " + progress);
+            case RUNNING -> StatusItem.STORAGE_TRANSFER.warning("moving to " + describe(latest.target()) + ": " + progress);
             case FAILED -> StatusItem.STORAGE_TRANSFER.problem("stopped: " + progress);
             case DONE -> StatusItem.STORAGE_TRANSFER.ok("finished " + StatusFormats.instant(latest.updatedAt()));
         };

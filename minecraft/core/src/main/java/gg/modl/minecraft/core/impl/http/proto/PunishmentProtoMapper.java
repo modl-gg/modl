@@ -17,9 +17,13 @@ import gg.modl.minecraft.api.http.response.PunishmentCreateResponse;
 import gg.modl.minecraft.api.http.response.PunishmentDetailResponse;
 import gg.modl.minecraft.api.http.response.PunishmentPreviewResponse;
 import gg.modl.minecraft.api.http.response.RecentPunishmentsResponse;
+import gg.modl.minecraft.core.impl.http.WireTimestamps;
+import org.jspecify.annotations.Nullable;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 public final class PunishmentProtoMapper {
 
@@ -170,31 +174,78 @@ public final class PunishmentProtoMapper {
     public static PunishmentDetailResponse toDetailResponse(gg.modl.proto.modl.v1.PunishmentDetailResponse proto) {
         gg.modl.proto.modl.v1.PunishmentDetailResponse.PunishmentDetailEntry entry = proto.getPunishment();
 
-        List<Object> modifications = new ArrayList<>();
-        entry.getModificationsList().forEach(s -> modifications.add(ProtoConversions.structToMap(s)));
+        List<Modification> modifications = new ArrayList<>();
+        entry.getModificationsList().forEach(s -> modifications.add(toDetailModification(ProtoConversions.structToMap(s))));
 
-        List<Object> notes = new ArrayList<>();
-        entry.getNotesList().forEach(s -> notes.add(ProtoConversions.structToMap(s)));
+        List<Note> notes = new ArrayList<>();
+        entry.getNotesList().forEach(s -> notes.add(toDetailNote(ProtoConversions.structToMap(s))));
 
-        List<Object> evidence = new ArrayList<>();
-        entry.getEvidenceList().forEach(s -> evidence.add(ProtoConversions.structToMap(s)));
+        List<Evidence> evidence = new ArrayList<>();
+        entry.getEvidenceList().forEach(s -> evidence.add(toDetailEvidence(ProtoConversions.structToMap(s))));
 
         PunishmentDetailResponse.PunishmentDetail detail = PunishmentDetailResponse.PunishmentDetail.builder()
             .id(entry.getId())
             .playerUuid(entry.getPlayerUuid())
             .playerName(entry.getPlayerName())
             .issuerName(entry.getIssuerName())
-            .issued(entry.getIssued())
-            .started(entry.getStarted())
+            .issued(ProtoConversions.instantFromMillis(entry.getIssuedAt()))
+            .started(entry.hasStartedAt() ? ProtoConversions.instantFromMillis(entry.getStartedAt()) : null)
+            .active(entry.getActive())
+            .expires(entry.hasExpiresAt() ? ProtoConversions.instantFromMillis(entry.getExpiresAt()) : null)
             .type(entry.getType())
             .typeOrdinal(entry.getTypeOrdinal())
             .data(ProtoConversions.structToMap(entry.getData()))
             .modifications(modifications)
             .notes(notes)
             .evidence(evidence)
+            .attachedTicketIds(new ArrayList<>(entry.getAttachedTicketIdsList()))
             .build();
 
         return new PunishmentDetailResponse(detail, proto.getStatus());
+    }
+
+    static Modification toDetailModification(Map<String, Object> fields) {
+        Object type = fields.get("type");
+        return new Modification(
+            type instanceof String ? Modification.Type.fromName((String) type) : null,
+            detailText(fields, "issuerName"),
+            wireDate(fields.get("date")),
+            detailNumber(fields, "effectiveDuration"));
+    }
+
+    static Note toDetailNote(Map<String, Object> fields) {
+        return new Note(
+            ProtoConversions.nullToEmpty(detailText(fields, "text")),
+            wireDate(fields.get("date")),
+            detailText(fields, "issuerName"),
+            detailText(fields, "issuerId"));
+    }
+
+    static Evidence toDetailEvidence(Map<String, Object> fields) {
+        return new Evidence(
+            detailText(fields, "text"),
+            detailText(fields, "url"),
+            ProtoConversions.nullToEmpty(detailText(fields, "type")),
+            detailText(fields, "uploadedBy"),
+            wireDate(fields.get("uploadedAt")),
+            detailText(fields, "fileName"),
+            detailText(fields, "fileType"),
+            detailNumber(fields, "fileSize"));
+    }
+
+    private static @Nullable String detailText(Map<String, Object> fields, String key) {
+        Object value = fields.get(key);
+        return value instanceof String ? (String) value : null;
+    }
+
+    private static @Nullable Long detailNumber(Map<String, Object> fields, String key) {
+        Object value = fields.get(key);
+        return value instanceof Number ? Long.valueOf(((Number) value).longValue()) : null;
+    }
+
+    private static @Nullable Instant wireDate(@Nullable Object date) {
+        if (date instanceof Number) return Instant.ofEpochMilli(((Number) date).longValue());
+        return date instanceof String ? WireTimestamps.parse((String) date) : null;
     }
 
     public static RecentPunishmentsResponse toRecentResponse(gg.modl.proto.modl.v1.RecentPunishmentsResponse proto) {

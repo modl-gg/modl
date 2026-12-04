@@ -229,7 +229,7 @@ public final class PlayerMapper {
                     payload.put(key, context.urls().rewriteTree(value));
                 }
             });
-            notifications.add(new PlayerNotification(id, payload, created, expiresAt));
+            notifications.add(new PlayerNotification(id, payload, created));
             context.issues().imported(ImportSubject.NOTIFICATIONS);
         }
         return notifications;

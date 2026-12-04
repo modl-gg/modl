@@ -52,8 +52,7 @@ public interface PlayerApi {
 
     CompletableFuture<OnlinePlayersResponse> getOnlinePlayers(@Nullable String cursor);
 
-    CompletableFuture<Void> updatePlayerServer(String minecraftUuid, String serverName,
-                                                        @Nullable String serverInstanceId);
+    CompletableFuture<Void> updatePlayerServer(String minecraftUuid, String serverName);
 
     CompletableFuture<Void> acknowledgeNotifications(NotificationAcknowledgeRequest request);
 }

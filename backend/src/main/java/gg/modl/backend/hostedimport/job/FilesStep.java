@@ -1,6 +1,7 @@
 package gg.modl.backend.hostedimport.job;
 
 import gg.modl.backend.hostedimport.mapping.ArchiveIndex;
+import gg.modl.backend.hostedimport.model.ImportChoices;
 import gg.modl.backend.hostedimport.model.ImportPhase;
 import gg.modl.backend.hostedimport.model.ImportSubject;
 import gg.modl.backend.hostedimport.model.IssueCode;
@@ -36,8 +37,8 @@ public class FilesStep implements PhaseStep {
     }
 
     @Override
-    public long total(ArchiveIndex index) {
-        return index.keyPlan().size();
+    public long total(ImportPlan plan, ImportChoices choices) {
+        return plan.context().index().keyPlan().size();
     }
 
     @Override

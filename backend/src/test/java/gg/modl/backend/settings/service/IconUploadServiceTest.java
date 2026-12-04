@@ -31,9 +31,11 @@ import gg.modl.backend.storage.service.UploadConfirmation;
 import gg.modl.backend.support.TestServers;
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Stream;
@@ -47,6 +49,8 @@ class IconUploadServiceTest {
     private static final String CURRENT_ICON = "modl_instance/icons_homepage/current.png";
     private static final String OLD_ICON = "modl_instance/icons_homepage/old.png";
     private static final String RECENT_ICON = "modl_instance/icons_homepage/recent.png";
+    private static final byte[] PNG_HEADER = {(byte) 0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n', 0, 0, 0, 13};
+    private static final byte[] JPEG_HEADER = {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xE0};
 
     private final Server server = TestServers.server("server", "admin@example.com");
     private ObjectStorage objectStorage;
@@ -73,7 +77,7 @@ class IconUploadServiceTest {
         when(file.getContentType()).thenReturn("image/png");
         when(file.getSize()).thenReturn(1024L);
         when(file.getOriginalFilename()).thenReturn("icon.png");
-        when(file.getInputStream()).thenAnswer(invocation -> new ByteArrayInputStream(new byte[1024]));
+        givenContent(PNG_HEADER);
         when(storageLimitPolicy.maxUploadBytes(MediaCategory.SERVER_ICON)).thenReturn(10L * 1024 * 1024);
         when(storageMetadataService.confirmUpload(eq(server), anyString(), eq(1024L), eq("image/png"))).thenReturn(UploadConfirmation.RECORDED);
         when(objectStorage.publicUrl(anyString())).thenAnswer(invocation -> "/v1/storage/objects/" + invocation.getArgument(0));
@@ -151,15 +155,63 @@ class IconUploadServiceTest {
     }
 
     @Test
-    void uploadRejectsNonImageTypes() {
+    void uploadRejectsNonImageTypes() throws Exception {
         when(file.getContentType()).thenReturn("image/svg+xml");
+        givenContent("<svg xmlns=\"http://www.w3.org/2000/svg\"/>".getBytes(StandardCharsets.US_ASCII));
 
         assertThrows(ValidationException.class, () -> service.uploadIcon(server, file, "homepage"));
         verify(storageLimitPolicy, never()).reserve(anyString(), anyLong(), any());
     }
 
     @Test
+    void uploadRejectsPlainTextDeclaredAsAnImage() throws Exception {
+        givenContent("this is plain text".getBytes(StandardCharsets.US_ASCII));
+
+        assertThrows(ValidationException.class, () -> service.uploadIcon(server, file, "homepage"));
+        verify(storageLimitPolicy, never()).reserve(anyString(), anyLong(), any());
+        verify(objectStorage, never()).write(anyString(), any(InputStream.class), anyLong(), anyString());
+    }
+
+    @Test
+    void uploadStoresTheContentTypeOfTheBytesNotTheDeclaredOne() throws Exception {
+        givenContent(JPEG_HEADER);
+        when(storageMetadataService.confirmUpload(eq(server), anyString(), eq(1024L), eq("image/jpeg"))).thenReturn(UploadConfirmation.RECORDED);
+
+        service.uploadIcon(server, file, "homepage");
+
+        verify(objectStorage).write(anyString(), any(InputStream.class), eq(1024L), eq("image/jpeg"));
+    }
+
+    @Test
+    void theStoredKeyTakesItsExtensionFromTheBytesNotTheClientFileName() throws Exception {
+        when(file.getOriginalFilename()).thenReturn("x.html");
+        givenContent(JPEG_HEADER);
+        when(storageMetadataService.confirmUpload(eq(server), anyString(), eq(1024L), eq("image/jpeg"))).thenReturn(UploadConfirmation.RECORDED);
+
+        String url = service.uploadIcon(server, file, "homepage");
+
+        ArgumentCaptor<String> key = ArgumentCaptor.forClass(String.class);
+        verify(objectStorage).write(key.capture(), any(InputStream.class), eq(1024L), eq("image/jpeg"));
+        assertTrue(key.getValue().startsWith("modl_instance/icons_homepage/"));
+        assertTrue(key.getValue().endsWith(".jpg"));
+        assertEquals("/v1/storage/objects/" + key.getValue(), url);
+    }
+
+    @Test
+    void anUploadWithoutAFileNameStillGetsTheExtensionOfItsFormat() {
+        when(file.getOriginalFilename()).thenReturn(null);
+
+        String url = service.uploadIcon(server, file, "homepage");
+
+        assertTrue(url.endsWith(".png"));
+    }
+
+    @Test
     void uploadRejectsUnknownIconTypes() {
         assertThrows(ValidationException.class, () -> service.uploadIcon(server, file, "banner"));
+    }
+
+    private void givenContent(byte[] header) throws Exception {
+        when(file.getInputStream()).thenAnswer(invocation -> new ByteArrayInputStream(Arrays.copyOf(header, 1024)));
     }
 }

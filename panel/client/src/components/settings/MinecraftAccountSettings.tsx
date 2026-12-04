@@ -7,9 +7,13 @@ import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/hooks/use-auth';
 import { useContinueGateActive } from '@/hooks/use-before-continue';
 import { useCreateMinecraftLinkCode, useUnlinkMinecraftAccount, type MinecraftLinkCode } from '@/hooks/data/account';
+import { useAccountSecurity } from '@/hooks/data/sign-in';
+import { useCredentialProof } from '@/hooks/use-credential-proof';
+import { proofKindFor, type ProofFactors } from '@/lib/reauthentication';
+import { CredentialProofDialog } from '@/components/auth/CredentialProofDialog';
 import { useMinecraftLinkPolling } from '@/hooks/data/signed-in-profile';
 import { formatCountdown, useSecondsRemaining } from '@/hooks/use-seconds-remaining';
-import { getAvatarUrl } from '@/lib/api';
+import { getAvatarUrl } from '@/lib/avatars';
 import { FIELD_WIDTH } from './layout/SettingsSections';
 import { CopyButton } from '@/components/ui/copy-button';
 
@@ -44,6 +48,7 @@ const MinecraftAccountSettings = () => {
   const { user } = useAuth();
   const minecraftAccount = user?.minecraftAccount ?? null;
   const createLinkCode = useCreateMinecraftLinkCode();
+  const { data: security } = useAccountSecurity();
   const unlinkAccount = useUnlinkMinecraftAccount();
   const confirmation = useConfirmation();
   const insideSetup = useContinueGateActive();
@@ -58,12 +63,13 @@ const MinecraftAccountSettings = () => {
     toast({ title: t('toast.error'), description: t('settings.minecraftAccount.unlinkFailed'), variant: 'destructive' });
   };
 
-  const startLinking = () => {
-    createLinkCode.mutate(undefined, {
-      onSuccess: setLinkCode,
-      onError: () => {
-        toast({ title: t('toast.error'), description: t('settings.minecraftAccount.createCodeFailed'), variant: 'destructive' });
-      },
+  const { run, request: proofRequest } = useCredentialProof(() => {
+    toast({ title: t('toast.error'), description: t('settings.minecraftAccount.createCodeFailed'), variant: 'destructive' });
+  });
+
+  const startLinking = (factors: ProofFactors) => {
+    void run(proofKindFor('add-credential', factors), async (proof) => {
+      setLinkCode(await createLinkCode.mutateAsync(proof));
     });
   };
 
@@ -108,7 +114,12 @@ const MinecraftAccountSettings = () => {
         {codeExpired
           ? <p className="text-sm text-muted-foreground">{t('settings.minecraftAccount.codeExpired')}</p>
           : !insideSetup && <p className="text-sm text-muted-foreground">{t('settings.minecraftAccount.description')}</p>}
-        <Button variant="outline" size="sm" onClick={startLinking} disabled={createLinkCode.isPending}>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => { if (security) startLinking(security); }}
+          disabled={createLinkCode.isPending || !security}
+        >
           {createLinkCode.isPending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
           {t('settings.minecraftAccount.link')}
         </Button>
@@ -120,6 +131,7 @@ const MinecraftAccountSettings = () => {
     <>
       {renderBody()}
       {confirmation.dialog}
+      <CredentialProofDialog request={proofRequest} />
     </>
   );
 };

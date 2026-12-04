@@ -40,7 +40,6 @@ import gg.modl.proto.modl.v1.AddPunishmentNoteRequest;
 import gg.modl.proto.modl.v1.AddReplyRequest;
 import gg.modl.proto.modl.v1.AddTagRequest;
 import gg.modl.proto.modl.v1.AssignMinecraftPlayerRequest;
-import gg.modl.proto.modl.v1.AssignReportRequest;
 import gg.modl.proto.modl.v1.BulkTicketUpdateRequest;
 import gg.modl.proto.modl.v1.ChangePunishmentDurationRequest;
 import gg.modl.proto.modl.v1.ChatLogEntry;
@@ -54,12 +53,12 @@ import gg.modl.proto.modl.v1.CreateEvidenceRequest;
 import gg.modl.proto.modl.v1.CreateEvidenceUploadTokenRequest;
 import gg.modl.proto.modl.v1.CreatePlayerNoteRequest;
 import gg.modl.proto.modl.v1.CreatePunishmentRequest;
-import gg.modl.proto.modl.v1.CreateStaffRequest;
 import gg.modl.proto.modl.v1.CreateTicketRequest;
 import gg.modl.proto.modl.v1.DismissReportRequest;
 import gg.modl.proto.modl.v1.InviteStaffRequest;
 import gg.modl.proto.modl.v1.MinecraftClaimTicketRequest;
 import gg.modl.proto.modl.v1.MinecraftCreateTicketRequest;
+import gg.modl.proto.modl.v1.MinecraftUpdateStaffRoleRequest;
 import gg.modl.proto.modl.v1.ModifyPunishmentTicketsRequest;
 import gg.modl.proto.modl.v1.PanelAddEvidenceRequest;
 import gg.modl.proto.modl.v1.PanelAddModificationRequest;
@@ -83,7 +82,6 @@ import gg.modl.proto.modl.v1.TogglePunishmentOptionRequest;
 import gg.modl.proto.modl.v1.UpdateArticleRequest;
 import gg.modl.proto.modl.v1.UpdateCategoryRequest;
 import gg.modl.proto.modl.v1.UpdateRolePermissionsRequest;
-import gg.modl.proto.modl.v1.UpdateStaffRequest;
 import gg.modl.proto.modl.v1.UpdateStaffRoleRequest;
 import gg.modl.proto.modl.v1.UpdateTicketRequest;
 import java.util.stream.Stream;
@@ -167,7 +165,6 @@ class ProtoColumnLimitTest {
             limit(MinecraftCreateTicketRequest.getDescriptor(), "reported_player_name", TICKETS.REPORTED_PLAYER_NAME),
             limit(MinecraftCreateTicketRequest.getDescriptor(), "tags", TICKET_TAGS.TAG),
             limit(UpdateTicketRequest.getDescriptor(), "tags", TICKET_TAGS.TAG),
-            limit(UpdateTicketRequest.getDescriptor(), "assigned_to", TICKET_ASSIGNEES.ASSIGNEE),
             limit(TicketAssignees.getDescriptor(), "names", TICKET_ASSIGNEES.ASSIGNEE),
             limit(AddTagRequest.getDescriptor(), "tag", TICKET_TAGS.TAG),
             limit(BulkTicketUpdateRequest.getDescriptor(), "add_labels", TICKET_TAGS.TAG)
@@ -185,12 +182,8 @@ class ProtoColumnLimitTest {
 
     private static Stream<ColumnLimit> staffFields() {
         return Stream.of(
-            limit(CreateStaffRequest.getDescriptor(), "email", STAFF.EMAIL),
-            limit(CreateStaffRequest.getDescriptor(), "username", STAFF.USERNAME),
-            limit(CreateStaffRequest.getDescriptor(), "role", STAFF.ROLE_ID),
-            limit(UpdateStaffRequest.getDescriptor(), "email", STAFF.EMAIL),
-            limit(UpdateStaffRequest.getDescriptor(), "role", STAFF.ROLE_ID),
             limit(UpdateStaffRoleRequest.getDescriptor(), "role", STAFF.ROLE_ID),
+            limit(MinecraftUpdateStaffRoleRequest.getDescriptor(), "role", STAFF.ROLE_ID),
             limit(AssignMinecraftPlayerRequest.getDescriptor(), "minecraft_username", STAFF.ASSIGNED_MINECRAFT_USERNAME),
             limit(PanelUpdateProfileRequest.getDescriptor(), "username", STAFF.USERNAME),
             limit(PanelUpdateProfileRequest.getDescriptor(), "language", STAFF.LANGUAGE),
@@ -199,7 +192,8 @@ class ProtoColumnLimitTest {
             limit(InviteStaffRequest.getDescriptor(), "role", INVITATIONS.ROLE_ID),
             limit(RoleRequest.getDescriptor(), "name", STAFF_ROLES.NAME),
             limit(RoleRequest.getDescriptor(), "permissions", STAFF_ROLE_PERMISSIONS.PERMISSION),
-            limit(UpdateRolePermissionsRequest.getDescriptor(), "permissions", STAFF_ROLE_PERMISSIONS.PERMISSION)
+            limit(UpdateRolePermissionsRequest.getDescriptor(), "grant", STAFF_ROLE_PERMISSIONS.PERMISSION),
+            limit(UpdateRolePermissionsRequest.getDescriptor(), "revoke", STAFF_ROLE_PERMISSIONS.PERMISSION)
         );
     }
 
@@ -211,9 +205,9 @@ class ProtoColumnLimitTest {
             limit(CommandLogEntry.getDescriptor(), "server", COMMAND_LOGS.SERVER_NAME),
             limit(RoleRequest.getDescriptor(), "name", STAFF_ROLES.NAME_LOWER),
             limit(BulkTicketUpdateRequest.getDescriptor(), "assign_to", TICKET_ASSIGNEES.ASSIGNEE),
-            limit(AssignReportRequest.getDescriptor(), "assignee", TICKET_ASSIGNEES.ASSIGNEE),
             limit(DismissReportRequest.getDescriptor(), "dismissed_by", TICKET_REPLIES.AUTHOR_NAME),
             limit(ResolveReportRequest.getDescriptor(), "resolved_by", TICKET_REPLIES.AUTHOR_NAME),
+            limit(ResolveReportRequest.getDescriptor(), "punishment_id", PUNISHMENTS.ID),
             limit(CreateTicketRequest.getDescriptor(), "creator_name", TICKET_REPLIES.AUTHOR_NAME),
             limit(CreateTicketRequest.getDescriptor(), "creator_email", TICKET_VERIFICATIONS.EMAIL),
             limit(MinecraftCreateTicketRequest.getDescriptor(), "creator_name", TICKET_REPLIES.AUTHOR_NAME),

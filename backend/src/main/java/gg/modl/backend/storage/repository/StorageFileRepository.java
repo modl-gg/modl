@@ -26,5 +26,7 @@ public interface StorageFileRepository {
 
     PrefixUsage usageUnder(Collection<String> prefixes);
 
+    PrefixUsage totalUsage();
+
     long sumTotalSize();
 }

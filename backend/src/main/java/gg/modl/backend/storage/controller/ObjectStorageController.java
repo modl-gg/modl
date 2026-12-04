@@ -1,10 +1,9 @@
 package gg.modl.backend.storage.controller;
 
 import gg.modl.backend.infrastructure.rest.RESTMappingV1;
-import gg.modl.backend.storage.StorageFolders;
+import gg.modl.backend.storage.ObjectStorage;
+import gg.modl.backend.storage.ServedObject;
 import gg.modl.backend.storage.StoredObject;
-import gg.modl.backend.storage.local.LocalObjectFile;
-import gg.modl.backend.storage.local.LocalObjectStorage;
 import gg.modl.backend.storage.local.SignedUpload;
 import gg.modl.backend.storage.local.SignedUploadOutcome;
 import gg.modl.backend.storage.local.UploadGrant;
@@ -39,12 +38,13 @@ public class ObjectStorageController {
     private static final String SANDBOX_POLICY = "sandbox; default-src 'none'";
     private static final String NO_SNIFF = "nosniff";
     private static final CacheControl CACHE_CONTROL = CacheControl.maxAge(Duration.ofHours(1)).cachePrivate();
+    private static final CacheControl REDIRECT_CACHE_CONTROL = CacheControl.empty().cachePrivate();
     private static final Set<String> INLINE_MEDIA_TYPES = Set.of(
         "image/png", "image/jpeg", "image/gif", "image/webp", "image/apng",
         "video/mp4", "video/webm", "video/quicktime", "video/x-matroska"
     );
 
-    private final LocalObjectStorage storage;
+    private final ObjectStorage storage;
     private final SignedUploadReceiver signedUploadReceiver;
 
     @PutMapping("/{*key}")
@@ -64,16 +64,17 @@ public class ObjectStorageController {
 
     @GetMapping("/{*key}")
     public ResponseEntity<Resource> download(@PathVariable String key) {
-        String objectKey = StorageKeyUtils.stripLeadingSlash(key);
-        if (!StorageFolders.servedByStorageUrl(objectKey)) {
-            return ResponseEntity.notFound().build();
-        }
-        return storage.open(objectKey)
-            .map(ObjectStorageController::serve)
-            .orElseGet(() -> ResponseEntity.notFound().build());
+        return switch (storage.serve(StorageKeyUtils.stripLeadingSlash(key))) {
+            case ServedObject.LocalFile file -> serve(file);
+            case ServedObject.Redirect redirect -> ResponseEntity.status(HttpStatus.FOUND)
+                .header(HttpHeaders.LOCATION, redirect.url())
+                .cacheControl(REDIRECT_CACHE_CONTROL)
+                .build();
+            case ServedObject.Missing() -> ResponseEntity.notFound().build();
+        };
     }
 
-    private static ResponseEntity<Resource> serve(LocalObjectFile file) {
+    private static ResponseEntity<Resource> serve(ServedObject.LocalFile file) {
         StoredObject object = file.metadata();
         MediaType mediaType = mediaTypeOf(object.contentType());
         boolean inline = INLINE_MEDIA_TYPES.contains(mediaType.getType() + "/" + mediaType.getSubtype());

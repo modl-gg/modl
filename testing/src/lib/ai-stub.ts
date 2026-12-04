@@ -3,7 +3,6 @@ import { containerLogs, removeSidecar, startSidecar } from "./docker";
 import { CONTAINER_ASSETS_DIR } from "./paths";
 import { randomSecret, sleep } from "./util";
 
-const CONTAINER = "modl-testing-ai-stub";
 const IMAGE = "node:24-alpine";
 const ALIAS = "ai-stub";
 const PORT = 8089;
@@ -32,19 +31,25 @@ function parseRequest(line: string): StubRequest[] {
   return [STUB_REQUEST.parse(value)];
 }
 
+function stubContainer(project: string): string {
+  return `${project}-${ALIAS}`;
+}
+
 export class AiStub {
   readonly key: string;
   readonly origin = `http://${ALIAS}:${PORT}`;
   readonly baseUrl = `http://${ALIAS}:${PORT}/v1`;
+  private readonly container: string;
 
-  private constructor(key: string) {
+  private constructor(key: string, container: string) {
     this.key = key;
+    this.container = container;
   }
 
   static async start(project: string): Promise<AiStub> {
-    const stub = new AiStub(`sk-modl-testing-${randomSecret()}`);
+    const stub = new AiStub(`sk-modl-testing-${randomSecret()}`, stubContainer(project));
     await startSidecar({
-      name: CONTAINER,
+      name: stub.container,
       image: IMAGE,
       network: `${project}_default`,
       alias: ALIAS,
@@ -57,20 +62,20 @@ export class AiStub {
     return stub;
   }
 
-  static async stop(): Promise<void> {
-    await removeSidecar(CONTAINER);
+  static async stop(project: string): Promise<void> {
+    await removeSidecar(stubContainer(project));
   }
 
   async requests(): Promise<StubRequest[]> {
-    return (await containerLogs(CONTAINER)).split("\n").flatMap(parseRequest);
+    return (await containerLogs(this.container)).split("\n").flatMap(parseRequest);
   }
 
   private async awaitReady(): Promise<void> {
     const deadline = Date.now() + READY_TIMEOUT_MS;
     while (Date.now() < deadline) {
-      if ((await containerLogs(CONTAINER)).includes(READY_LINE)) return;
+      if ((await containerLogs(this.container)).includes(READY_LINE)) return;
       await sleep(500);
     }
-    throw new Error(`${CONTAINER} did not start listening within ${READY_TIMEOUT_MS}ms`);
+    throw new Error(`${this.container} did not start listening within ${READY_TIMEOUT_MS}ms`);
   }
 }

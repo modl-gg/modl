@@ -6,6 +6,8 @@ import gg.modl.backend.ai.connection.AiProviderSettings.StoredConnection;
 import gg.modl.backend.instance.InstanceTestKit;
 import gg.modl.backend.instance.ParallelCalls;
 import gg.modl.backend.settings.data.SettingsType;
+import gg.modl.backend.settings.service.SettingsCodec;
+import gg.modl.backend.settings.service.SettingsWrite;
 import gg.modl.backend.support.sql.DialectTarget;
 import gg.modl.backend.support.sql.RetryInjection;
 import gg.modl.backend.support.sql.SqlContractTest;
@@ -56,6 +58,23 @@ class AiSettingsStoreTest {
             assertThat(new AiSettingsStore(kit.documents(), kit.unitOfWork()).current().connections())
                 .containsOnlyKeys(providers.toArray(String[]::new));
             assertThat(store.current().connections()).hasSize(providers.size());
+        }
+    }
+
+    @SqlContractTest
+    void aChangeReportsTheStoredRowAsItsBeforeEvenWhenTheCacheIsBehind(DialectTarget target) {
+        try (InstanceTestKit kit = InstanceTestKit.start(target, dataDirectory, new RetryInjection())) {
+            AiSettingsStore store = new AiSettingsStore(kit.documents(), kit.unitOfWork());
+            store.update(current -> current.withConnection("openai", connection("first")));
+            AiProviderSettings underneath = store.current().withConnection("anthropic", connection("other"));
+            kit.documents().updateLatest(SettingsType.AI_PROVIDER.id(), raw -> SettingsCodec.toDocument(underneath));
+
+            SettingsWrite<AiProviderSettings> write = store.change(current -> current.withActiveProvider("openai"));
+
+            assertThat(write.before().connections()).containsOnlyKeys("openai", "anthropic");
+            assertThat(write.before().activeProvider()).isNull();
+            assertThat(write.after().data().connections()).containsOnlyKeys("openai", "anthropic");
+            assertThat(write.after().data().activeProvider()).isEqualTo("openai");
         }
     }
 

@@ -16,11 +16,13 @@ final class ModelEntity {
     private long x;
     private long y;
     private long z;
+    private boolean placed;
     private float yaw;
     private float pitch;
     private float headYaw;
     private boolean onGround;
     private @Nullable Integer vehicle;
+    private boolean dead;
     private MetadataValues metadata = MetadataValues.EMPTY;
     private final Map<Integer, @Nullable ModelItem> equipment = new TreeMap<>();
     private final Map<Integer, ModelEffect> effects = new TreeMap<>();
@@ -37,11 +39,13 @@ final class ModelEntity {
         copy.x = x;
         copy.y = y;
         copy.z = z;
+        copy.placed = placed;
         copy.yaw = yaw;
         copy.pitch = pitch;
         copy.headYaw = headYaw;
         copy.onGround = onGround;
         copy.vehicle = vehicle;
+        copy.dead = dead;
         copy.metadata = metadata;
         copy.equipment.putAll(equipment);
         copy.effects.putAll(effects);
@@ -52,6 +56,7 @@ final class ModelEntity {
         x = newX;
         y = newY;
         z = newZ;
+        placed = true;
     }
 
     void moveBy(int dx, int dy, int dz) {
@@ -77,8 +82,18 @@ final class ModelEntity {
         vehicle = vehicleId;
     }
 
+    void die() {
+        dead = true;
+    }
+
+    void revive() {
+        dead = false;
+    }
+
     void updateMetadata(MetadataValues update) {
         metadata = metadata.mergedWith(update);
+        Float health = update.getHealth();
+        if (health != null && health > 0F) revive();
     }
 
     void equip(int slot, @Nullable ModelItem item) {

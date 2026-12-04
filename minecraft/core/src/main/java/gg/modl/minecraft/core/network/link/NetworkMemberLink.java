@@ -2,7 +2,6 @@ package gg.modl.minecraft.core.network.link;
 
 import gg.modl.minecraft.api.http.response.StartupResponse;
 import gg.modl.minecraft.core.connection.PanelLocations;
-import gg.modl.minecraft.core.connection.WikiPages;
 import gg.modl.minecraft.core.member.MemberSession;
 import gg.modl.minecraft.core.feature.FeatureSettingsChannel;
 import gg.modl.minecraft.core.network.MemberAction;
@@ -53,8 +52,6 @@ import java.util.function.Supplier;
 
 public final class NetworkMemberLink implements MemberActionSender {
     static final long ACTION_TIMEOUT_MILLIS = 10_000;
-    static final long LOST_NOTICE_DELAY_MILLIS = 10_000;
-    static final long FIRST_CONNECT_NOTICE_DELAY_MILLIS = 15_000;
     static final int MAX_PENDING_ACTIONS = 256;
     private static final String THREAD_NAME = "modl-network";
     private static final String HUB_SOURCE_PREFIX = "hub:";
@@ -94,30 +91,13 @@ public final class NetworkMemberLink implements MemberActionSender {
         });
     }
 
-    static String connectedNotice(String url, String name) {
-        String named = name == null || name.isEmpty() ? "" : " as " + name;
-        return "[network] Connected to the modl network at " + url + named + ".";
-    }
-
-    static String lostNotice() {
-        return "[network] Lost the connection to the modl network; keeping the current staff state and reconnecting.";
-    }
-
-    static String websocketNotice(String url, String cause) {
-        return "[network] The modl server at " + url + " accepted the key but its websocket could not be opened ("
-                + cause + "). If a reverse proxy sits in front of the panel, allow websocket upgrades (see "
-                + WikiPages.HTTPS_AND_REVERSE_PROXY + ").";
-    }
-
-    static String replacedNotice(String name) {
-        String named = name == null || name.isEmpty() ? "" : " as " + name;
-        return "[network] Another server connected to the modl network" + named + " with this server key, so this server was "
-                + "disconnected; reconnecting in " + TimeUnit.MILLISECONDS.toSeconds(RealtimeConnection.SESSION_REPLACED_RECONNECT_DELAY_MS)
-                + " seconds. Give every server its own key (" + PanelLocations.ADD_SERVER + ").";
-    }
-
     static String rejectedKeyNotice(String configPath) {
         return "[network] The modl server rejected the server key; retrying. Check remote.api-key in " + configPath + ".";
+    }
+
+    static String endedNotice(TerminationReason reason) {
+        return "[network] Staff tools on this server stay off: the modl server ended live updates (" + reason.description()
+                + "). Restart this server once it is fixed.";
     }
 
     static String proxyCommandsDisabledNotice() {
@@ -132,7 +112,7 @@ public final class NetworkMemberLink implements MemberActionSender {
         if (topics.isEmpty()) return;
         RealtimeConnection connection = new RealtimeConnection(session.getConnections(), protocolVersion(startup), topics,
                 serverName, startup.getServerInstanceId(), ServerRole.SERVER_ROLE_MEMBER, logger, debugMode);
-        Connection created = new Connection(connection, session.getConnections().baseUrl());
+        Connection created = new Connection(connection, session.getConnections().baseUrl(), startup.getServerKeyName());
         connection.register(PayloadCase.MODERATION_STATE, envelope -> onModeration(envelope.getModerationState()));
         connection.register(PayloadCase.MEMBER_ACTION_RESULT, envelope -> onResult(envelope.getMemberActionResult()));
         connection.register(PayloadCase.REPLAY_CAPTURE_REQUEST, envelope -> onReplayRequest(envelope.getReplayCaptureRequest(), connection::send));
@@ -294,32 +274,26 @@ public final class NetworkMemberLink implements MemberActionSender {
 
     private final class Connection implements ConnectionListener {
         private final RealtimeConnection realtime;
-        private final String url;
+        private final MemberLinkNotices notices;
         private final HostedPlayerCountReporter hosted;
         private @Nullable ScheduledFuture<?> hostedFlush;
-        private @Nullable ScheduledFuture<?> lostNotice;
-        private @Nullable ScheduledFuture<?> firstConnectNotice;
-        private boolean announced;
         private volatile boolean stopped;
 
-        private Connection(RealtimeConnection realtime, String url) {
+        private Connection(RealtimeConnection realtime, String url, @Nullable String keyName) {
             this.realtime = realtime;
-            this.url = url;
+            this.notices = new MemberLinkNotices(scheduler, logger, url, keyName, serverName.get());
             this.hosted = new HostedPlayerCountReporter(onlinePlayerCount, realtime::send);
         }
 
         private void start() {
-            firstConnectNotice = schedule(() -> {
-                if (!stopped && !announced) logger.warning(websocketNotice(url, "no answer within 15 seconds"));
-            }, FIRST_CONNECT_NOTICE_DELAY_MILLIS);
+            notices.start();
             hostedFlush = scheduleRepeating(hosted::flush);
             realtime.start();
         }
 
         private void stop() {
             stopped = true;
-            cancel(firstConnectNotice);
-            cancel(lostNotice);
+            notices.stop();
             cancel(hostedFlush);
             realtime.stop();
         }
@@ -327,12 +301,7 @@ public final class NetworkMemberLink implements MemberActionSender {
         @Override
         public void onConnected(boolean first) {
             if (stopped) return;
-            cancel(firstConnectNotice);
-            cancel(lostNotice);
-            if (!announced) {
-                announced = true;
-                logger.info(connectedNotice(url, serverName.get()));
-            }
+            notices.connected();
             moderation.linkUp();
             submit(hosted::connected);
         }
@@ -343,12 +312,7 @@ public final class NetworkMemberLink implements MemberActionSender {
             moderation.linkDown();
             submit(hosted::disconnected);
             failPending(MemberActionOutcome.NO_CORE);
-            cancel(lostNotice);
-            lostNotice = schedule(() -> {
-                if (stopped || realtime.isConnected()) return;
-                announced = false;
-                logger.warning(lostNotice());
-            }, LOST_NOTICE_DELAY_MILLIS);
+            notices.disconnected();
         }
 
         @Override
@@ -358,14 +322,16 @@ public final class NetworkMemberLink implements MemberActionSender {
         @Override
         public void onReplaced() {
             if (stopped) return;
-            cancel(lostNotice);
-            announced = false;
-            logger.warning(replacedNotice(serverName.get()));
+            notices.replaced();
         }
 
         @Override
         public void onTerminated(TerminationReason reason) {
-            if (stopped || reason != TerminationReason.CREDENTIALS_REJECTED) return;
+            if (stopped) return;
+            if (reason != TerminationReason.CREDENTIALS_REJECTED) {
+                logger.warning(endedNotice(reason));
+                return;
+            }
             logger.warning(rejectedKeyNotice(configPath));
             credentialsRejected.run();
         }

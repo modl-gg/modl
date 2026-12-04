@@ -1,8 +1,10 @@
 package gg.modl.backend.iplookup.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.timeout;
@@ -45,6 +47,8 @@ class IpLookupServiceTest {
         .withProvider(IpLookupProvider.VPNAPI);
     private static final PlayerAddressSettings KEYLESS_ACTIVE = PlayerAddressSettings.EMPTY
         .withProvider(IpLookupProvider.PROXYCHECK_KEYLESS);
+    private static final IpLookupAccess VPNAPI_ACCESS = VPNAPI_ACTIVE.activeLookup().orElseThrow();
+    private static final IpLookupAccess KEYLESS_ACCESS = KEYLESS_ACTIVE.activeLookup().orElseThrow();
     private static final String KEYLESS_CLEAN_BODY = "{\"status\":\"ok\",\"203.0.113.7\":{\"proxy\":\"no\",\"type\":\"Residential\"}}";
     private static final String KEYLESS_EXHAUSTED_BODY = "{\"status\":\"denied\",\"message\":\"100 queries exhausted.\"}";
 
@@ -109,23 +113,94 @@ class IpLookupServiceTest {
         when(settings.current()).thenReturn(VPNAPI_ACTIVE);
         when(transport.exchange(any())).thenReturn(new IpLookupResponse(429, "{}"));
 
-        service.lookUp(ADDRESS, VPNAPI_ACTIVE.activeLookup().orElseThrow());
+        service.lookUp(ADDRESS, VPNAPI_ACCESS);
 
-        assertThat(backoff.allows(IpLookupProvider.VPNAPI)).isFalse();
+        assertThat(backoff.allows(VPNAPI_ACCESS)).isFalse();
         verify(repository, never()).save(any());
         clock.advance(IpLookupBackoff.AFTER_REFUSAL);
-        assertThat(backoff.allows(IpLookupProvider.VPNAPI)).isTrue();
+        assertThat(backoff.allows(VPNAPI_ACCESS)).isTrue();
     }
 
     @Test
     void anUnreachableProviderPausesBriefly() throws IOException {
+        when(settings.current()).thenReturn(VPNAPI_ACTIVE);
         when(transport.exchange(any())).thenThrow(new IOException("connect timed out"));
 
-        service.lookUp(ADDRESS, VPNAPI_ACTIVE.activeLookup().orElseThrow());
+        service.lookUp(ADDRESS, VPNAPI_ACCESS);
 
-        assertThat(backoff.allows(IpLookupProvider.VPNAPI)).isFalse();
+        assertThat(backoff.allows(VPNAPI_ACCESS)).isFalse();
         clock.advance(IpLookupBackoff.AFTER_FAILURE);
-        assertThat(backoff.allows(IpLookupProvider.VPNAPI)).isTrue();
+        assertThat(backoff.allows(VPNAPI_ACCESS)).isTrue();
+    }
+
+    @Test
+    void aQueuedLookupIsNotSentOnceLookupsAreTurnedOff() throws IOException {
+        when(settings.current()).thenReturn(PlayerAddressSettings.EMPTY.withKey(IpLookupProvider.VPNAPI, "key"));
+
+        service.lookUp(ADDRESS, VPNAPI_ACCESS);
+
+        verify(transport, never()).exchange(any());
+    }
+
+    @Test
+    void aQueuedLookupIsNotSentWithAReplacedKey() throws IOException {
+        when(settings.current()).thenReturn(VPNAPI_ACTIVE.withKey(IpLookupProvider.VPNAPI, "new-key"));
+
+        service.lookUp(ADDRESS, VPNAPI_ACCESS);
+
+        verify(transport, never()).exchange(any());
+    }
+
+    @Test
+    void aQueuedLookupIsNotSentWhileTheAccessIsPaused() throws IOException {
+        when(settings.current()).thenReturn(VPNAPI_ACTIVE);
+        backoff.pauseAfterRefusal(VPNAPI_ACCESS);
+
+        service.lookUp(ADDRESS, VPNAPI_ACCESS);
+
+        verify(transport, never()).exchange(any());
+    }
+
+    @Test
+    void aStoringFailureIsNotChargedToTheProvider() throws IOException {
+        when(settings.current()).thenReturn(VPNAPI_ACTIVE);
+        when(transport.exchange(any())).thenReturn(new IpLookupResponse(200, CLEAN_BODY));
+        doThrow(new IllegalStateException("database unavailable")).when(repository).save(any());
+
+        assertThatThrownBy(() -> service.lookUp(ADDRESS, VPNAPI_ACCESS))
+            .isInstanceOf(IllegalStateException.class);
+
+        assertThat(backoff.allows(VPNAPI_ACCESS)).isTrue();
+        verify(listener, never()).resolved(any());
+    }
+
+    @Test
+    void aListenerFailureIsNotChargedToTheProvider() throws IOException {
+        when(settings.current()).thenReturn(VPNAPI_ACTIVE);
+        when(transport.exchange(any())).thenReturn(new IpLookupResponse(200, CLEAN_BODY));
+        doThrow(new IllegalStateException("database unavailable")).when(listener).resolved(any());
+
+        assertThatThrownBy(() -> service.lookUp(ADDRESS, VPNAPI_ACCESS))
+            .isInstanceOf(IllegalStateException.class);
+
+        assertThat(backoff.allows(VPNAPI_ACCESS)).isTrue();
+    }
+
+    @Test
+    void aNewKeyIsNotHeldBackByTheRefusalOfTheOldKey() throws IOException {
+        PlayerAddressSettings newKey = VPNAPI_ACTIVE.withKey(IpLookupProvider.VPNAPI, "new-key");
+        when(settings.current()).thenReturn(VPNAPI_ACTIVE, newKey);
+        when(transport.exchange(any()))
+            .thenReturn(new IpLookupResponse(401, "{}"), new IpLookupResponse(200, CLEAN_BODY));
+
+        service.lookUp(ADDRESS, VPNAPI_ACCESS);
+        service.refreshWhenStale(ADDRESS, Optional.empty());
+
+        verify(repository, timeout(5_000)).save(any());
+        ArgumentCaptor<IpLookupCall> calls = ArgumentCaptor.forClass(IpLookupCall.class);
+        verify(transport, times(2)).exchange(calls.capture());
+        assertThat(calls.getAllValues().get(1).uri().getQuery()).isEqualTo("key=new-key");
+        assertThat(backoff.allows(VPNAPI_ACCESS)).isFalse();
     }
 
     @Test
@@ -149,48 +224,65 @@ class IpLookupServiceTest {
         when(settings.current()).thenReturn(KEYLESS_ACTIVE);
         when(transport.exchange(any())).thenReturn(new IpLookupResponse(200, KEYLESS_EXHAUSTED_BODY));
 
-        service.lookUp(ADDRESS, KEYLESS_ACTIVE.activeLookup().orElseThrow());
+        service.lookUp(ADDRESS, KEYLESS_ACCESS);
         service.refreshWhenStale("198.51.100.20", Optional.empty());
 
         verify(transport, times(1)).exchange(any());
         verify(repository, never()).save(any());
         clock.advance(Duration.ofHours(8).plusMinutes(29).plusSeconds(59));
-        assertThat(backoff.allows(IpLookupProvider.PROXYCHECK_KEYLESS)).isFalse();
+        assertThat(backoff.allows(KEYLESS_ACCESS)).isFalse();
         clock.advance(Duration.ofSeconds(1));
-        assertThat(backoff.allows(IpLookupProvider.PROXYCHECK_KEYLESS)).isTrue();
+        assertThat(backoff.allows(KEYLESS_ACCESS)).isTrue();
     }
 
     @Test
     void theConsoleHearsAboutTheKeylessDailyLimitOnceADay() throws IOException {
+        when(settings.current()).thenReturn(KEYLESS_ACTIVE);
         when(transport.exchange(any())).thenReturn(new IpLookupResponse(200, KEYLESS_EXHAUSTED_BODY));
-        IpLookupAccess keyless = KEYLESS_ACTIVE.activeLookup().orElseThrow();
 
-        service.lookUp(ADDRESS, keyless);
-        service.lookUp("198.51.100.20", keyless);
+        service.lookUp(ADDRESS, KEYLESS_ACCESS);
+        service.lookUp("198.51.100.20", KEYLESS_ACCESS);
+        verify(transport, times(1)).exchange(any());
         verify(operatorNotice, times(1)).publish(anyString(), any(Object[].class));
 
         clock.advance(Duration.ofDays(1));
-        service.lookUp(ADDRESS, keyless);
+        service.lookUp(ADDRESS, KEYLESS_ACCESS);
         verify(operatorNotice, times(2)).publish(anyString(), any(Object[].class));
     }
 
     @Test
+    void aFailureDuringTheDailyLimitDoesNotRepeatTheNotice() throws IOException {
+        when(settings.current()).thenReturn(KEYLESS_ACTIVE);
+        when(transport.exchange(any())).thenReturn(new IpLookupResponse(200, KEYLESS_EXHAUSTED_BODY));
+
+        service.lookUp(ADDRESS, KEYLESS_ACCESS);
+        backoff.pauseAfterFailure(KEYLESS_ACCESS);
+        clock.advance(IpLookupBackoff.AFTER_FAILURE.plus(Duration.ofSeconds(1)));
+        service.lookUp("198.51.100.20", KEYLESS_ACCESS);
+
+        verify(transport, times(1)).exchange(any());
+        verify(operatorNotice, times(1)).publish(anyString(), any(Object[].class));
+    }
+
+    @Test
     void aKeyedRefusalIsNotAConsoleNotice() throws IOException {
+        when(settings.current()).thenReturn(VPNAPI_ACTIVE);
         when(transport.exchange(any())).thenReturn(new IpLookupResponse(401, "{}"));
 
-        service.lookUp(ADDRESS, VPNAPI_ACTIVE.activeLookup().orElseThrow());
+        service.lookUp(ADDRESS, VPNAPI_ACCESS);
 
         verify(operatorNotice, never()).publish(anyString(), any(Object[].class));
     }
 
     @Test
     void aKeyedRefusalStillPausesForAnHourNotADay() throws IOException {
+        when(settings.current()).thenReturn(VPNAPI_ACTIVE);
         when(transport.exchange(any())).thenReturn(new IpLookupResponse(403, "{}"));
 
-        service.lookUp(ADDRESS, VPNAPI_ACTIVE.activeLookup().orElseThrow());
+        service.lookUp(ADDRESS, VPNAPI_ACCESS);
         clock.advance(IpLookupBackoff.AFTER_REFUSAL);
 
-        assertThat(backoff.allows(IpLookupProvider.VPNAPI)).isTrue();
+        assertThat(backoff.allows(VPNAPI_ACCESS)).isTrue();
     }
 
     private static IpLookup lookup(Instant at) {

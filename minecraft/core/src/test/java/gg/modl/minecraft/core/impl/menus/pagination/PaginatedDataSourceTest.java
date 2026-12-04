@@ -3,118 +3,134 @@ package gg.modl.minecraft.core.impl.menus.pagination;
 import gg.modl.minecraft.core.impl.menus.pagination.PaginatedDataSource.FetchResult;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.Deque;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class PaginatedDataSourceTest {
+    private final List<Integer> requestedPages = new ArrayList<>();
+    private final Deque<CompletableFuture<FetchResult<Integer>>> pendingFetches = new ArrayDeque<>();
+    private final PaginatedDataSource<Integer> dataSource = new PaginatedDataSource<>(2, (page, limit) -> {
+        requestedPages.add(page);
+        CompletableFuture<FetchResult<Integer>> fetch = new CompletableFuture<>();
+        pendingFetches.add(fetch);
+        return fetch;
+    });
+
     @Test
-    void fetchPageReturnsFalseWhenAnotherFetchIsAlreadyRunning() {
-        AtomicInteger fetches = new AtomicInteger();
-        CompletableFuture<FetchResult<Integer>> pendingFetch = new CompletableFuture<>();
-        PaginatedDataSource<Integer> dataSource = new PaginatedDataSource<>(2, (page, limit) -> {
-            fetches.incrementAndGet();
-            return pendingFetch;
-        });
+    void aSecondFetchWhileOneIsRunningJoinsTheRunningFetch() {
         dataSource.initialize(Arrays.asList(1, 2), 4);
 
-        assertTrue(dataSource.fetchPage(2, null));
-        assertFalse(dataSource.fetchPage(2, null));
+        CompletableFuture<Void> first = dataSource.fetchNext();
+        CompletableFuture<Void> second = dataSource.fetchNext();
+        answer(Arrays.asList(3, 4), 4);
 
-        pendingFetch.complete(new FetchResult<>(Arrays.asList(3, 4), 4));
-
-        assertEquals(1, fetches.get());
+        assertSame(first, second);
+        assertEquals(Collections.singletonList(2), requestedPages);
+        assertTrue(first.isDone());
+        assertFalse(first.isCompletedExceptionally());
         assertEquals(Arrays.asList(1, 2, 3, 4), dataSource.getAllLoadedItems());
     }
 
     @Test
-    void inFlightFetchRunsOnlyLatestAttachedRefreshCallback() {
-        AtomicInteger firstRefreshes = new AtomicInteger();
-        AtomicInteger secondRefreshes = new AtomicInteger();
-        CompletableFuture<FetchResult<Integer>> pendingFetch = new CompletableFuture<>();
-        PaginatedDataSource<Integer> dataSource = new PaginatedDataSource<>(2, (page, limit) -> pendingFetch);
-        dataSource.initialize(Collections.singletonList(1), 3);
+    void fullPagesAdvanceTheNextApiPage() {
+        dataSource.initialize(Arrays.asList(1, 2), 6);
 
-        assertTrue(dataSource.fetchPage(2, firstRefreshes::incrementAndGet));
-        dataSource.setOnDataLoaded(secondRefreshes::incrementAndGet);
+        requestNextPage();
+        answer(Arrays.asList(3, 4), 6);
+        requestNextPage();
+        answer(Arrays.asList(5, 6), 6);
 
-        pendingFetch.complete(new FetchResult<>(Arrays.asList(2, 3), 3));
-
-        assertEquals(0, firstRefreshes.get());
-        assertEquals(1, secondRefreshes.get());
+        assertEquals(Arrays.asList(2, 3), requestedPages);
+        assertEquals(Arrays.asList(1, 2, 3, 4, 5, 6), dataSource.getAllLoadedItems());
+        assertEquals(6, dataSource.getTotalCount());
     }
 
     @Test
-    void staleCallbackDoesNotOverwriteFreshPage() throws InterruptedException {
-        CompletableFuture<FetchResult<Integer>> stalePageFetch = new CompletableFuture<>();
-        PaginatedDataSource<Integer> dataSource = new PaginatedDataSource<>(2, (page, limit) -> stalePageFetch);
+    void initialItemsNotAlignedToThePageSizeAppendOnlyTheMissingTail() {
+        dataSource.initialize(Arrays.asList(1, 2, 3), 6);
+
+        requestNextPage();
+        answer(Arrays.asList(3, 4), 6);
+        requestNextPage();
+
+        assertEquals(Arrays.asList(2, 3), requestedPages);
+        assertEquals(Arrays.asList(1, 2, 3, 4), dataSource.getAllLoadedItems());
+    }
+
+    @Test
+    void aShortPageWithAStaleLargerTotalEndsTheList() {
+        dataSource.initialize(Arrays.asList(1, 2), 6);
+
+        requestNextPage();
+        answer(Collections.singletonList(3), 6);
+        dataSource.prefetchIfNeeded(1);
+
+        assertEquals(Collections.singletonList(2), requestedPages);
+        assertEquals(Arrays.asList(1, 2, 3), dataSource.getAllLoadedItems());
+        assertEquals(3, dataSource.getTotalCount());
+        assertTrue(dataSource.isPageLoaded(2));
+    }
+
+    @Test
+    void aStaleFetchDoesNotOverwriteAFreshPage() {
         dataSource.initialize(Arrays.asList(1, 2), 4);
 
-        CountDownLatch callbackCompleted = new CountDownLatch(1);
-        assertTrue(dataSource.fetchPage(2, callbackCompleted::countDown));
-
+        CompletableFuture<Void> stale = dataSource.fetchNext();
         dataSource.initialize(Arrays.asList(5, 6, 7, 8), 8);
+        answer(Arrays.asList(3, 4), 4);
 
-        stalePageFetch.complete(new FetchResult<>(Arrays.asList(3, 4), 4));
-        assertTrue(callbackCompleted.await(1, TimeUnit.SECONDS));
-
+        assertTrue(stale.isDone());
         assertEquals(Arrays.asList(5, 6, 7, 8), dataSource.getAllLoadedItems());
         assertEquals(8, dataSource.getTotalCount());
         assertEquals(4, dataSource.getTotalMenuPages());
     }
 
     @Test
-    void failedFetchDoesNotZeroTotalCount() {
-        CompletableFuture<FetchResult<Integer>> pendingFetch = new CompletableFuture<>();
-        PaginatedDataSource<Integer> dataSource = new PaginatedDataSource<>(2, (page, limit) -> pendingFetch);
+    void aFailedFetchReportsTheFailureAndKeepsTheLoadedPages() {
         dataSource.initialize(Arrays.asList(1, 2), 6);
 
-        assertTrue(dataSource.fetchPage(2, null));
-        pendingFetch.complete(failedFetchResult());
+        CompletableFuture<Void> loaded = dataSource.fetchNext();
+        nextPendingFetch().completeExceptionally(new IllegalStateException("network down"));
 
+        assertTrue(loaded.isCompletedExceptionally());
+        assertFalse(dataSource.isFetching());
         assertEquals(Arrays.asList(1, 2), dataSource.getAllLoadedItems());
         assertEquals(6, dataSource.getTotalCount());
         assertEquals(3, dataSource.getTotalMenuPages());
     }
 
     @Test
-    void failedFetchStillRunsRefreshCallback() throws InterruptedException {
-        CompletableFuture<FetchResult<Integer>> pendingFetch = new CompletableFuture<>();
-        PaginatedDataSource<Integer> dataSource = new PaginatedDataSource<>(2, (page, limit) -> pendingFetch);
+    void aFetchAfterAFailureAsksForTheSamePageAgain() {
         dataSource.initialize(Arrays.asList(1, 2), 6);
 
-        CountDownLatch callbackCompleted = new CountDownLatch(1);
-        assertTrue(dataSource.fetchPage(2, callbackCompleted::countDown));
+        requestNextPage();
+        nextPendingFetch().completeExceptionally(new IllegalStateException("network down"));
+        requestNextPage();
 
-        pendingFetch.completeExceptionally(new RuntimeException("network down"));
-
-        assertTrue(callbackCompleted.await(1, TimeUnit.SECONDS));
-        assertFalse(dataSource.isFetching());
-        assertEquals(6, dataSource.getTotalCount());
+        assertEquals(Arrays.asList(2, 2), requestedPages);
     }
 
-    @Test
-    void fetchedItemsAppendInPageOrderWithoutDuplicates() {
-        CompletableFuture<FetchResult<Integer>> pendingFetch = new CompletableFuture<>();
-        PaginatedDataSource<Integer> dataSource = new PaginatedDataSource<>(2, (page, limit) -> pendingFetch);
-        dataSource.initialize(Arrays.asList(1, 2), 4);
-
-        assertTrue(dataSource.fetchPage(2, null));
-        pendingFetch.complete(new FetchResult<>(Arrays.asList(3, 4), 4));
-
-        List<Integer> loadedItems = dataSource.getAllLoadedItems();
-        assertEquals(Arrays.asList(1, 2, 3, 4), loadedItems);
+    private void requestNextPage() {
+        assertFalse(dataSource.fetchNext().isDone());
     }
 
-    private static FetchResult<Integer> failedFetchResult() {
-        return new FetchResult<>(Collections.emptyList(), 0, false);
+    private void answer(List<Integer> items, int totalCount) {
+        nextPendingFetch().complete(new FetchResult<>(items, totalCount));
+    }
+
+    private CompletableFuture<FetchResult<Integer>> nextPendingFetch() {
+        CompletableFuture<FetchResult<Integer>> fetch = pendingFetches.poll();
+        if (fetch == null) throw new AssertionError("no page fetch is pending");
+        return fetch;
     }
 }

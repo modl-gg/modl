@@ -7,6 +7,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import gg.modl.backend.auth.data.WebAuthnCredential;
+import gg.modl.backend.auth.link.MinecraftLinkCode;
 import gg.modl.backend.auth.link.PanelLoginToken;
 import gg.modl.backend.auth.password.AccountPasswords;
 import gg.modl.backend.auth.password.PasswordHasher;
@@ -43,6 +44,9 @@ import gg.modl.backend.settings.service.PunishmentTypeService;
 import gg.modl.backend.settings.service.SettingsDocumentService;
 import gg.modl.backend.staff.data.Staff;
 import gg.modl.backend.staff.repository.StaffPorts;
+import gg.modl.backend.staff.service.MinecraftAccountAssignments;
+import gg.modl.backend.staff.service.OwnerStaffRecords;
+import gg.modl.backend.staff.service.StaffChanges;
 import gg.modl.backend.support.MutableClock;
 import gg.modl.backend.support.TestServers;
 import gg.modl.backend.support.sql.DialectTarget;
@@ -51,6 +55,7 @@ import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
+import org.jspecify.annotations.Nullable;
 
 public final class CredentialServices implements AutoCloseable {
     public static final String OWNER = "owner@example.com";
@@ -86,20 +91,27 @@ public final class CredentialServices implements AutoCloseable {
             database.unitOfWork(), database.jsonColumns()), database.unitOfWork());
         factors = new AccountFactors(repositories.passwords(), repositories.totp(), repositories.credentials(), repositories.sessions(),
             settings);
-        resets = new PasswordResetService(repositories.resetTokens(), repositories.passwords(), repositories.sessions(),
-            repositories.loginTokens(), settings,
+        MinecraftAccountAssignments assignments = new MinecraftAccountAssignments(staff.staff(),
+            new OwnerStaffRecords(staff.staff(), mock(StaffChanges.class), database.clock()),
+            new LoginLinkRevocation(repositories.loginTokens(), database.unitOfWork()), mock(StaffChanges.class), auditor,
+            database.clock());
+        AccountOffboarding offboarding = new AccountOffboarding(repositories.sessions(), repositories.credentials(),
+            repositories.challenges(), repositories.authCodes(), repositories.loginTokens(), repositories.linkCodes(),
+            repositories.passwords(), repositories.totp(), repositories.resetTokens(), assignments, database.unitOfWork(),
+            database.clock());
+        resets = new PasswordResetService(repositories.resetTokens(), repositories.passwords(), offboarding, settings,
             new PermissionService(staff.roles(), mock(PunishmentTypeService.class), staff.staff()),
             new AccountPasswords(hasher), codec, new IdGenerator(),
             new PublicUrls(new InstanceProperties(PANEL, null, null, null, null, null), mock(InstanceContext.class), 8080),
             auditor, database.unitOfWork(), database.clock());
         staffSecurity = new StaffSecurityService(staff.staff(), repositories.passwords(), repositories.totp(), repositories.credentials(),
-            repositories.challenges(), repositories.sessions(), repositories.loginTokens(), resets, auditor, database.unitOfWork());
+            offboarding, resets, auditor, database.unitOfWork());
         administration = new SignInSettingsAdministration(settings, staffSecurity, factors, repositories.sessions(), auditor,
             database.unitOfWork());
         RecoveryCodes recoveryCodes = new RecoveryCodes(codec);
         CredentialAttempts attempts = new CredentialAttempts(new BucketPool());
         verifier = new SecondFactorVerifier(repositories.totp(), recoveryCodes, database.clock());
-        enrollment = new TotpEnrollmentService(repositories.totp(), repositories.sessions(), factors,
+        enrollment = new TotpEnrollmentService(repositories.totp(), repositories.sessions(), offboarding, factors,
             new Reauthentication(new PasswordVerification(attempts, repositories.passwords(), hasher), factors, verifier, attempts,
                 mock(AuthService.class), database.unitOfWork(), database.clock()),
             new AccountAuthorization(staff.staff()), attempts, recoveryCodes, auditor, database.unitOfWork(), database.clock());
@@ -199,6 +211,31 @@ public final class CredentialServices implements AutoCloseable {
         return hasher;
     }
 
+    public void assignMinecraftAccount(Staff member, String minecraftUuid) {
+        database.unitOfWork().write(() -> {
+            staff.staff().updateMinecraftAssignment(member.getId(), minecraftUuid, member.getUsername(), clock().instant());
+        });
+    }
+
+    public @Nullable String assignedMinecraftAccount(Staff member) {
+        return staff.staff().findById(member.getId()).map(Staff::getAssignedMinecraftUuid).orElse(null);
+    }
+
+    public void addMinecraftLinkCode(String email) {
+        Instant now = clock().instant();
+        repositories.linkCodes().replaceForIdentity(MinecraftLinkCode.builder()
+            .id("link-" + email.substring(0, email.indexOf('@')))
+            .codeHash(minecraftLinkCodeHash(email))
+            .identityEmail(email)
+            .expiresAt(now.plus(TOKEN_LIFETIME))
+            .createdAt(now)
+            .build());
+    }
+
+    public boolean hasMinecraftLinkCode(String email) {
+        return repositories.linkCodes().findActive(minecraftLinkCodeHash(email), clock().instant()).isPresent();
+    }
+
     public SignInSettingsService settings() {
         return settings;
     }
@@ -234,5 +271,9 @@ public final class CredentialServices implements AutoCloseable {
 
     private static String loginTokenHash(String email) {
         return "login-" + email;
+    }
+
+    private static String minecraftLinkCodeHash(String email) {
+        return "minecraft-link-" + email;
     }
 }

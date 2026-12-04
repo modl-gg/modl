@@ -91,19 +91,16 @@ final class SchemaTemplate {
     }
 
     private SqlDatabaseProperties copy() {
-        String copyName = TestDialects.newDatabaseName();
         if (target.dialect() == DatabaseDialect.POSTGRESQL) {
-            TestDialects.execute(target, "CREATE DATABASE " + copyName + " TEMPLATE " + name);
-            return TestDialects.database(target, copyName);
+            return TestDialects.postgresqlCopy(target, name);
         }
-        TestDialects.execute(target, "CREATE DATABASE " + copyName);
-        SqlDatabaseProperties copy = TestDialects.database(target, copyName);
+        SqlDatabaseProperties copy = TestDialects.freshDatabase(target);
         try (Connection connection = TestDialects.connect(target, copy); Statement statement = connection.createStatement()) {
             for (String sql : copyStatements) {
                 statement.execute(sql);
             }
         } catch (SQLException e) {
-            throw new IllegalStateException("Could not copy the schema template into " + copyName + " on " + target, e);
+            throw new IllegalStateException("Could not copy the schema template into " + TestDialects.databaseName(copy) + " on " + target, e);
         }
         return copy;
     }

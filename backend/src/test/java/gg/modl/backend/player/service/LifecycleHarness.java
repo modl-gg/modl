@@ -21,6 +21,7 @@ import gg.modl.backend.storage.repository.StorageFileRepository;
 import gg.modl.backend.storage.service.StoredObjectUrlResolver;
 import gg.modl.backend.support.TestAddressSettings;
 import gg.modl.backend.ticket.service.AppealWorkflowTransitionService;
+import gg.modl.backend.ticket.service.TicketChangeAuthorizer;
 import gg.modl.backend.ticket.service.TicketService;
 import gg.modl.backend.webhook.WebhookPublisher;
 import java.time.Clock;
@@ -54,6 +55,7 @@ final class LifecycleHarness {
     final PermissionService permissions = mock(PermissionService.class);
     final MinecraftIssuerAuthorizer issuerAuthorizer = mock(MinecraftIssuerAuthorizer.class);
     final AppealWorkflowTransitionService appeals = mock(AppealWorkflowTransitionService.class);
+    final TicketChangeAuthorizer ticketChanges = mock(TicketChangeAuthorizer.class);
     final PunishmentTypesFixture types = new PunishmentTypesFixture();
     final PlayerStatusCalculator statusCalculator = new PlayerStatusCalculator(types.types(), types.thresholds(), clock);
     final IssuerNameResolver issuers = new IssuerNameResolver(staff);
@@ -72,7 +74,7 @@ final class LifecycleHarness {
             new PunishmentPromotion(unitOfWork, clock, punishments, lock, statusCalculator, realtime), issuerAuthorizer,
             TestAddressSettings.defaults());
         mutations = new PunishmentMutationService(unitOfWork, clock, punishments, tickets, appeals, issuers, lifecycle, realtime,
-            statusCalculator);
+            statusCalculator, ticketChanges);
         player = Player.builder()
             .id(PLAYER_ID)
             .minecraftUuid(PLAYER_UUID)

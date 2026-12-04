@@ -37,7 +37,7 @@ public class PlayerStatusCalculator {
         int gameplayPoints = 0;
 
         for (Punishment punishment : punishments) {
-            if (!isPunishmentEligible(punishment)) {
+            if (!countsTowardStanding(punishment)) {
                 continue;
             }
 
@@ -73,7 +73,7 @@ public class PlayerStatusCalculator {
     }
 
     public boolean isPunishmentActive(Punishment punishment) {
-        if (!isPunishmentEligible(punishment)) {
+        if (!countsTowardStanding(punishment) || punishment.data().isUnstarted()) {
             return false;
         }
 
@@ -85,17 +85,12 @@ public class PlayerStatusCalculator {
         return isPunishmentActive(punishment) || punishment.isUnstarted();
     }
 
-    private boolean isPunishmentEligible(Punishment punishment) {
+    private boolean countsTowardStanding(Punishment punishment) {
         if (punishment.getTypeOrdinal() == Punishment.KICK_TYPE_ORDINAL) {
             return false;
         }
 
-        PunishmentDataView data = punishment.data();
-        if (data.asMap() == null) {
-            return false;
-        }
-
-        if (data.isUnstarted()) {
+        if (punishment.data().asMap() == null) {
             return false;
         }
 

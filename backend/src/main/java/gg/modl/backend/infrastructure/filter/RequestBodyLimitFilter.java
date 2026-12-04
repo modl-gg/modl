@@ -11,7 +11,11 @@ import jakarta.servlet.ServletInputStream;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletRequestWrapper;
 import jakarta.servlet.http.HttpServletResponse;
+import java.io.BufferedReader;
 import java.io.IOException;
+import java.io.InputStreamReader;
+import java.nio.charset.Charset;
+import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.Ordered;
@@ -25,9 +29,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 @Order(Ordered.HIGHEST_PRECEDENCE + 1)
 @RequiredArgsConstructor
 public class RequestBodyLimitFilter extends OncePerRequestFilter {
-    static final long MAX_BODY_BYTES = 16L * 1024 * 1024;
-    private static final String TOO_LARGE_CODE = "PAYLOAD_TOO_LARGE";
-    private static final String TOO_LARGE_MESSAGE = "The request body is larger than " + MAX_BODY_BYTES + " bytes";
+    static final long MAX_BODY_BYTES = RequestBodyTooLargeException.MAX_BODY_BYTES;
 
     private final ProtobufErrorResponseWriter protobufErrorResponseWriter;
 
@@ -49,9 +51,11 @@ public class RequestBodyLimitFilter extends OncePerRequestFilter {
 
     private void reject(HttpServletRequest request, HttpServletResponse response) throws IOException {
         if (protobufErrorResponseWriter.shouldWriteProtobuf(request)) {
-            protobufErrorResponseWriter.write(response, HttpStatus.CONTENT_TOO_LARGE.value(), TOO_LARGE_CODE, TOO_LARGE_MESSAGE);
+            protobufErrorResponseWriter.write(response, HttpStatus.CONTENT_TOO_LARGE.value(),
+                RequestBodyTooLargeException.CODE, RequestBodyTooLargeException.MESSAGE);
         } else {
-            FilterErrorResponse.writeJson(response, HttpStatus.CONTENT_TOO_LARGE, TOO_LARGE_MESSAGE, TOO_LARGE_CODE);
+            FilterErrorResponse.writeJson(response, HttpStatus.CONTENT_TOO_LARGE,
+                RequestBodyTooLargeException.MESSAGE, RequestBodyTooLargeException.CODE);
         }
     }
 
@@ -72,6 +76,13 @@ public class RequestBodyLimitFilter extends OncePerRequestFilter {
         @Override
         public ServletInputStream getInputStream() throws IOException {
             return new BoundedInputStream(super.getInputStream());
+        }
+
+        @Override
+        public BufferedReader getReader() throws IOException {
+            String encoding = getCharacterEncoding();
+            Charset charset = encoding != null ? Charset.forName(encoding) : StandardCharsets.UTF_8;
+            return new BufferedReader(new InputStreamReader(getInputStream(), charset));
         }
     }
 
@@ -104,7 +115,7 @@ public class RequestBodyLimitFilter extends OncePerRequestFilter {
         private void count(int bytes) throws IOException {
             read += bytes;
             if (read > MAX_BODY_BYTES) {
-                throw new IOException(TOO_LARGE_MESSAGE);
+                throw new RequestBodyTooLargeException();
             }
         }
 

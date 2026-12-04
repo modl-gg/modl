@@ -144,9 +144,11 @@ class TicketEmailVerificationServiceTest {
         try (TicketHarness harness = withContact(target)) {
             TicketEmailVerificationService service = service(harness);
             int perCode = OneTimeCodeConditions.MAX_FAILED_ATTEMPTS;
-            for (int round = 0; round < 20 / perCode; round++) {
+            int rounds = 20 / perCode;
+            for (int round = 0; round < rounds; round++) {
                 service.sendVerificationCode(server, harness.stored(TICKET));
-                for (int guess = 0; guess < perCode + 2; guess++) {
+                int guesses = round < rounds - 1 ? perCode + 2 : perCode;
+                for (int guess = 0; guess < guesses; guess++) {
                     assertNull(service.verifyCode(server, TICKET, "000000", "198.51.100." + round + guess));
                 }
                 harness.database().clock().advance(Duration.ofSeconds(61));
@@ -158,7 +160,12 @@ class TicketEmailVerificationServiceTest {
                 .isEqualTo(TicketEmailVerificationService.FAILURE_BUDGET_CODE);
             harness.verifications().replaceCode(new TicketVerificationRecord(
                 "planted", TICKET, null, codec.hash(CODE), "player@example.com", 0, harness.database().clock().instant().plusSeconds(300)));
-            assertNull(service.verifyCode(server, TICKET, CODE, NETWORK));
+            assertThatThrownBy(() -> service.verifyCode(server, TICKET, CODE, NETWORK))
+                .isInstanceOf(TooManyRequestsException.class)
+                .extracting(failure -> ((BaseApplicationException) failure).getMachineCode())
+                .isEqualTo(TicketEmailVerificationService.FAILURE_BUDGET_CODE);
+            assertTrue(harness.database().dsl().fetchExists(TICKET_VERIFICATIONS,
+                TICKET_VERIFICATIONS.CODE_HASH.eq(codec.hash(CODE))));
         }
     }
 

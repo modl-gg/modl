@@ -10,6 +10,7 @@ import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -21,6 +22,8 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ImportExportWriterTest {
     private static final String WARNING_TEXT = "No reason specified";
@@ -56,6 +59,29 @@ class ImportExportWriterTest {
         assertEquals(WARNING_TEXT, notes.get(0).getAsJsonObject().get("text").getAsString());
     }
 
+    @Test
+    void anExportOverTheLimitStillClosesItsFile() throws IOException {
+        ClosingRecorder target = new ClosingRecorder();
+        List<SourcePunishment> list = Collections.singletonList(punishment("ban", PunishmentKind.BAN, "griefing"));
+        SourcePlayer player = new SourcePlayer("dfc1d5fe-106e-47b2-93b0-f2a9b0dc1f86", Collections.emptyList(), Collections.emptyList(), list);
+        ImportExportWriter writer = new ImportExportWriter("test", target, 16, 1, Instant.ofEpochMilli(ISSUED), WARNING_TEXT);
+        writer.write(player, list, false);
+
+        assertThrows(IOException.class, writer::finish);
+        assertTrue(writer.limitExceeded());
+        closeAfterTheLimit(writer);
+
+        assertTrue(target.closed);
+    }
+
+    private static void closeAfterTheLimit(ImportExportWriter writer) {
+        try {
+            writer.close();
+        } catch (IOException limitReached) {
+            assertTrue(writer.limitExceeded());
+        }
+    }
+
     private JsonObject exportOf(SourcePunishment... punishments) throws IOException {
         Path target = folder.resolve("export.json");
         List<SourcePunishment> list = Arrays.asList(punishments);
@@ -70,5 +96,14 @@ class ImportExportWriterTest {
 
     private static SourcePunishment punishment(String id, PunishmentKind kind, @Nullable String reason) {
         return SourcePunishment.builder().id(id).kind(kind).reason(reason).issuedAt(ISSUED).build();
+    }
+
+    private static final class ClosingRecorder extends ByteArrayOutputStream {
+        private boolean closed;
+
+        @Override
+        public void close() {
+            closed = true;
+        }
     }
 }

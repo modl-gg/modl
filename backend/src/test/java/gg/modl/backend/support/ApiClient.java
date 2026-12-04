@@ -65,15 +65,6 @@ public final class ApiClient {
             .build());
     }
 
-    public HttpResponse<String> minecraftPatchAs(String actingStaffId, String path, Object body)
-        throws IOException, InterruptedException {
-        return send(minecraftBuilder(path)
-            .header("X-Acting-Staff-Id", actingStaffId)
-            .header("Content-Type", "application/json")
-            .method("PATCH", jsonBody(body))
-            .build());
-    }
-
     public HttpResponse<String> panelGet(String path) throws IOException, InterruptedException {
         return send(panelBuilder(path).GET().build());
     }

@@ -1,18 +1,25 @@
 package dev.simplix.cirrus.spigot.menubuilder;
 
-import com.github.retrooper.packetevents.PacketEvents;
-import com.github.retrooper.packetevents.protocol.player.User;
 import dev.simplix.cirrus.common.service.AbstractPacketMenuBuildService;
 import dev.simplix.cirrus.player.CirrusPlayerWrapper;
+import dev.simplix.cirrus.spigot.SpigotScheduler;
 import java.util.UUID;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.bukkit.entity.Player;
 
 @Slf4j
+@RequiredArgsConstructor
 public class SpigotMenuBuildService extends AbstractPacketMenuBuildService {
 
+    private final SpigotScheduler scheduler;
+
     @Override
-    protected User getUser(CirrusPlayerWrapper playerWrapper) {
-        return PacketEvents.getAPI().getPlayerManager().getUser(playerWrapper.handle());
+    public void resyncPlayerInventory(UUID playerUuid, Object playerHandle) {
+        if (playerHandle instanceof Player) {
+            Player player = (Player) playerHandle;
+            scheduler.run(player, player::updateInventory);
+        }
     }
 
     @Override

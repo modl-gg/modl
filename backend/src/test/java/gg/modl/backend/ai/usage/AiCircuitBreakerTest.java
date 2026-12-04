@@ -14,7 +14,7 @@ class AiCircuitBreakerTest {
     void anAuthenticationFailureOpensTheBreakerAtOnce() {
         assertThat(breaker.recordFailure(AiFailureKind.AUTH, NOW)).isTrue();
 
-        assertThat(breaker.allows(NOW.plus(AiCircuitBreaker.HARD_PAUSE).minusSeconds(1))).isFalse();
+        assertThat(allows(NOW.plus(AiCircuitBreaker.HARD_PAUSE).minusSeconds(1))).isFalse();
         assertThat(breaker.pausedUntil(NOW)).isEqualTo(NOW.plus(AiCircuitBreaker.HARD_PAUSE));
     }
 
@@ -36,7 +36,7 @@ class AiCircuitBreakerTest {
             breaker.recordFailure(AiFailureKind.REPORTER_LIMIT, NOW);
         }
 
-        assertThat(breaker.allows(NOW)).isTrue();
+        assertThat(allows(NOW)).isTrue();
     }
 
     @Test
@@ -44,11 +44,11 @@ class AiCircuitBreakerTest {
         breaker.recordFailure(AiFailureKind.QUOTA, NOW);
         Instant later = NOW.plus(AiCircuitBreaker.HARD_PAUSE).plusSeconds(1);
 
-        assertThat(breaker.allows(later)).isTrue();
-        assertThat(breaker.allows(later)).isFalse();
+        assertThat(allows(later)).isTrue();
+        assertThat(allows(later)).isFalse();
 
         breaker.recordSuccess();
-        assertThat(breaker.allows(later)).isTrue();
+        assertThat(allows(later)).isTrue();
         assertThat(breaker.pausedUntil(later)).isNull();
     }
 
@@ -56,11 +56,11 @@ class AiCircuitBreakerTest {
     void aFailedHalfOpenAttemptPausesAgain() {
         breaker.recordFailure(AiFailureKind.AUTH, NOW);
         Instant later = NOW.plus(AiCircuitBreaker.HARD_PAUSE).plusSeconds(1);
-        breaker.allows(later);
+        allows(later);
 
         breaker.recordFailure(AiFailureKind.TIMEOUT, later);
 
-        assertThat(breaker.allows(later.plusSeconds(1))).isFalse();
+        assertThat(allows(later.plusSeconds(1))).isFalse();
     }
 
     @Test
@@ -69,6 +69,53 @@ class AiCircuitBreakerTest {
 
         breaker.reset();
 
-        assertThat(breaker.allows(NOW)).isTrue();
+        assertThat(allows(NOW)).isTrue();
+    }
+
+    @Test
+    void aClosedBreakerLetsCallsThroughWithoutAProbe() {
+        assertThat(breaker.admit(NOW)).contains(AiCircuitBreaker.Pass.THROUGH);
+    }
+
+    @Test
+    void aReleasedProbeWithoutAnOutcomeLetsTheNextCallProbeAtOnce() {
+        breaker.recordFailure(AiFailureKind.QUOTA, NOW);
+        Instant later = NOW.plus(AiCircuitBreaker.HARD_PAUSE).plusSeconds(1);
+        AiCircuitBreaker.Pass probe = breaker.admit(later).orElseThrow();
+        assertThat(allows(later)).isFalse();
+
+        breaker.release(probe);
+
+        assertThat(breaker.admit(later.plusSeconds(1)))
+            .hasValueSatisfying(pass -> assertThat(pass.probeStartedAt()).isEqualTo(later.plusSeconds(1)));
+    }
+
+    @Test
+    void releasingAStaleProbeLeavesTheCurrentProbeInPlace() {
+        breaker.recordFailure(AiFailureKind.QUOTA, NOW);
+        Instant later = NOW.plus(AiCircuitBreaker.HARD_PAUSE).plusSeconds(1);
+        AiCircuitBreaker.Pass stale = breaker.admit(later).orElseThrow();
+        Instant afterExpiry = later.plus(AiCircuitBreaker.PROBE_LIFETIME);
+        assertThat(allows(afterExpiry)).isTrue();
+
+        breaker.release(stale);
+
+        assertThat(allows(afterExpiry.plusSeconds(1))).isFalse();
+    }
+
+    @Test
+    void releasingAPassAfterItsOutcomeChangesNothing() {
+        breaker.recordFailure(AiFailureKind.AUTH, NOW);
+        Instant later = NOW.plus(AiCircuitBreaker.HARD_PAUSE).plusSeconds(1);
+        AiCircuitBreaker.Pass probe = breaker.admit(later).orElseThrow();
+        breaker.recordFailure(AiFailureKind.TIMEOUT, later);
+
+        breaker.release(probe);
+
+        assertThat(allows(later.plusSeconds(1))).isFalse();
+    }
+
+    private boolean allows(Instant now) {
+        return breaker.admit(now).isPresent();
     }
 }

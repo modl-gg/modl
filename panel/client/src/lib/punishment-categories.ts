@@ -1,11 +1,17 @@
-import type { PunishmentTypeConfig } from '@/lib/punishment-preview';
-import { MANUAL_PUNISHMENT_LIST } from '@/lib/manual-punishments';
-import { punishmentApplyPermission } from '@/lib/permissions';
+import type { PunishmentTypeConfig } from './punishment-preview.ts';
+import { MANUAL_PUNISHMENT_LIST } from './manual-punishments.ts';
+import { punishmentApplyPermission } from './permissions.ts';
+import { PUNISHMENT_CATEGORY_LABEL_KEYS } from './punishment-category-labels.ts';
 
 export interface PunishmentTypesByCategory {
   readonly Administrative: PunishmentTypeConfig[];
   readonly Social: PunishmentTypeConfig[];
   readonly Gameplay: PunishmentTypeConfig[];
+}
+
+export interface PunishmentCategorySection {
+  readonly labelKey: string;
+  readonly types: readonly PunishmentTypeConfig[];
 }
 
 const DEFAULT_ADMINISTRATIVE_TYPES: readonly PunishmentTypeConfig[] = MANUAL_PUNISHMENT_LIST.map(({ name, ordinal }) => ({
@@ -37,6 +43,19 @@ export function categorizePunishmentTypes(types: readonly PunishmentTypeConfig[]
 
 export function allPunishmentTypes(byCategory: PunishmentTypesByCategory): PunishmentTypeConfig[] {
   return [...byCategory.Administrative, ...byCategory.Social, ...byCategory.Gameplay];
+}
+
+export function hasPunishmentTypes(byCategory: PunishmentTypesByCategory): boolean {
+  return allPunishmentTypes(byCategory).length > 0;
+}
+
+export function punishmentCategorySections(byCategory: PunishmentTypesByCategory): PunishmentCategorySection[] {
+  const sections: readonly PunishmentCategorySection[] = [
+    { labelKey: PUNISHMENT_CATEGORY_LABEL_KEYS.administrative, types: byCategory.Administrative },
+    { labelKey: PUNISHMENT_CATEGORY_LABEL_KEYS.social, types: byCategory.Social },
+    { labelKey: PUNISHMENT_CATEGORY_LABEL_KEYS.gameplay, types: byCategory.Gameplay },
+  ];
+  return sections.filter((section) => section.types.length > 0);
 }
 
 export function permittedPunishmentTypes(

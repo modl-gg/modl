@@ -22,6 +22,8 @@ import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerUp
 import org.jspecify.annotations.Nullable;
 
 import java.util.BitSet;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.UUID;
 import java.util.zip.DataFormatException;
 
@@ -32,27 +34,39 @@ final class StoredPacketDecoder {
         this.serverVersion = serverVersion;
     }
 
-    DecodedColumn decode(StoredChunk chunk, WorldSegment segment) throws DataFormatException {
+    DecodedColumn decodeBase(StoredChunk chunk, WorldSegment segment) throws DataFormatException {
         RawPacket packet = chunk.packet();
         byte[] raw = packet.inflate();
-        DecodedColumn column;
-        if (packet.kind() == RawPacket.LEGACY_BULK) {
-            column = LegacyChunkFormat.decodeBulkEntry(raw, chunk.bulkIndex());
-        } else if (packet.kind() == RawPacket.LEGACY_CHUNK) {
-            column = LegacyChunkFormat.decodeSingle(raw);
-        } else {
-            column = decodeModern(raw, segment);
+        if (packet.kind() == RawPacket.LEGACY_BULK) return LegacyChunkFormat.decodeBulkEntry(raw, chunk.bulkIndex());
+        if (packet.kind() == RawPacket.LEGACY_CHUNK) return LegacyChunkFormat.decodeSingle(raw);
+        return decodeModern(raw, segment);
+    }
+
+    DecodedColumn decodePartial(TimedPacket partial, WorldSegment segment) throws DataFormatException {
+        RawPacket packet = partial.getPacket();
+        byte[] raw = packet.inflate();
+        return packet.kind() == RawPacket.LEGACY_CHUNK ? LegacyChunkFormat.decodeSingle(raw) : decodeModern(raw, segment);
+    }
+
+    Set<Integer> partialSections(TimedPacket partial, WorldSegment segment) throws DataFormatException {
+        RawPacket packet = partial.getPacket();
+        byte[] raw = packet.inflate();
+        Set<Integer> sectionYs = new HashSet<>();
+        if (packet.kind() == RawPacket.LEGACY_CHUNK) {
+            int mask = LegacyChunkFormat.singleMask(raw);
+            for (int sectionY = 0; mask != 0; sectionY++, mask >>>= 1) {
+                if ((mask & 1) != 0) sectionYs.add(sectionY);
+            }
+            return sectionYs;
         }
-        for (TimedPacket partial : chunk.partials()) {
-            RawPacket partialPacket = partial.getPacket();
-            byte[] partialRaw = partialPacket.inflate();
-            column.merge(partialPacket.kind() == RawPacket.LEGACY_CHUNK
-                    ? LegacyChunkFormat.decodeSingle(partialRaw) : decodeModern(partialRaw, segment));
-        }
+        for (DecodedSection section : decodeModern(raw, segment).sections()) sectionYs.add(section.getSectionY());
+        return sectionYs;
+    }
+
+    void applyLightUpdates(DecodedColumn column, StoredChunk chunk, WorldSegment segment) throws DataFormatException {
         for (TimedPacket update : chunk.lightUpdates()) {
             applyLight(column, lightOf(update.getPacket().inflate(), segment));
         }
-        return column;
     }
 
     private DecodedColumn decodeModern(byte[] raw, WorldSegment segment) {

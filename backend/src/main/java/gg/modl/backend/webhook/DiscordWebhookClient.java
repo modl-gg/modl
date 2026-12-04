@@ -1,13 +1,11 @@
 package gg.modl.backend.webhook;
 
-import gg.modl.backend.instance.PublicUrls;
 import gg.modl.backend.settings.data.WebhookSettings;
 import java.net.URI;
 import java.time.Clock;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.regex.Pattern;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -29,7 +27,7 @@ public class DiscordWebhookClient {
     private static final int NO_HTTP_STATUS = 0;
 
     private final RestClient restClient;
-    private final PublicUrls publicUrls;
+    private final WebhookAvatars avatars;
     private final WebhookDeliveryStatus deliveryStatus;
     private final Clock clock;
 
@@ -61,7 +59,7 @@ public class DiscordWebhookClient {
     Map<String, Object> payload(WebhookSettings settings, List<DiscordEmbed> embeds, boolean mentionAdmins) {
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("username", botName(settings.getBotName()));
-        avatarUrl(settings.getAvatarUrl()).ifPresent(avatar -> payload.put("avatar_url", avatar));
+        avatars.of(settings).ifPresent(avatar -> payload.put("avatar_url", avatar));
         String roleId = settings.getDiscordAdminRoleId() == null ? "" : settings.getDiscordAdminRoleId().trim();
         boolean mentionsRole = mentionAdmins && ROLE_ID.matcher(roleId).matches();
         if (mentionsRole) {
@@ -70,27 +68,6 @@ public class DiscordWebhookClient {
         payload.put("allowed_mentions", Map.of("parse", List.of(), "roles", mentionsRole ? List.of(roleId) : List.of()));
         payload.put("embeds", embeds.stream().map(DiscordEmbed::toPayload).toList());
         return payload;
-    }
-
-    Optional<String> avatarUrl(@Nullable String configured) {
-        if (configured == null || configured.isBlank()) {
-            return Optional.empty();
-        }
-        String avatar = configured.trim();
-        if (avatar.startsWith("/") && !avatar.startsWith("//")) {
-            avatar = publicUrls.origin() + avatar;
-        }
-        return isAbsoluteHttpUrl(avatar) ? Optional.of(avatar) : Optional.empty();
-    }
-
-    private static boolean isAbsoluteHttpUrl(String url) {
-        try {
-            URI uri = URI.create(url);
-            return ("https".equalsIgnoreCase(uri.getScheme()) || "http".equalsIgnoreCase(uri.getScheme()))
-                && uri.getHost() != null;
-        } catch (IllegalArgumentException malformed) {
-            return false;
-        }
     }
 
     private static String botName(@Nullable String configured) {

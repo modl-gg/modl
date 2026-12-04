@@ -1,6 +1,7 @@
 import { useUpdateProfile, type ProfileChanges } from '@/hooks/data/account';
 import { useAuth } from '@/hooks/use-auth';
 import { resolveLanguage } from '@/hooks/use-language-preference';
+import { isValidDisplayName } from '@/lib/display-name';
 import { usePublicSettings } from '@/hooks/use-public-settings';
 import { DEFAULT_DATE_FORMAT } from '@/utils/date-utils';
 import { useSettingsDraft } from './save/use-settings-draft';
@@ -39,7 +40,7 @@ export function useProfilePreferencesDraft() {
     snapshot: loaded,
     fallback: NO_PREFERENCES,
     valueOf: samePreferences,
-    isValid: (preferences) => preferences.username.trim() !== '',
+    isValid: (preferences) => isValidDisplayName(preferences.username),
     save: async (preferences, saved) => {
       await updateProfile.mutateAsync(changedPreferences(preferences, saved));
       return { ...preferences, username: preferences.username.trim() };

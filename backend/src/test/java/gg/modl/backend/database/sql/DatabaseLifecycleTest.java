@@ -35,6 +35,7 @@ class DatabaseLifecycleTest {
     private static final Duration SHORT_DRAIN_BUDGET = DatabaseLifecycle.CANCEL_MARGIN.plusMillis(50);
     private static final Duration SHORT_WAIT = Duration.ofMillis(500);
     private static final Duration AWAIT_TIMEOUT = Duration.ofSeconds(30);
+    private static final Duration POLL = Duration.ofMillis(5);
     private static final int BACKUP_MEBIBYTES = 256;
     private static final String HELD_SETTINGS = "held";
     private static final String HOLD_WRITER_SQL = "WITH RECURSIVE n(x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM n "
@@ -237,7 +238,16 @@ class DatabaseLifecycleTest {
             if (System.nanoTime() >= deadline) {
                 throw new IllegalStateException("The condition did not hold within " + AWAIT_TIMEOUT);
             }
-            Thread.onSpinWait();
+            pause();
+        }
+    }
+
+    private static void pause() {
+        try {
+            Thread.sleep(POLL);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException(e);
         }
     }
 

@@ -33,6 +33,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Supplier;
 
@@ -48,6 +49,9 @@ class PluginLifecycleTest {
     private static final StartupRequest REQUEST = new StartupRequest(PluginInfo.VERSION, "SPIGOT", "1.21.11", 20);
     private static final String STARTUP_JSON = "{\"panelUrl\":\"https://panel.example.test\",\"serverInstanceId\":\"srv-1\","
             + "\"modlVersion\":\"" + PluginInfo.VERSION + "\"}";
+    private static final String INCOMPATIBLE_STARTUP_JSON = "{\"panelUrl\":\"https://panel.example.test\","
+            + "\"serverInstanceId\":\"srv-1\",\"modlVersion\":\"9.0.0\"}";
+    private static final long TEST_MISMATCH_RETRY_MILLIS = 50;
 
     @TempDir
     Path dataFolder;
@@ -56,6 +60,9 @@ class PluginLifecycleTest {
     private final FakeHost host = new FakeHost();
     private final AtomicInteger failuresBeforeSuccess = new AtomicInteger();
     private final AtomicInteger startupRequests = new AtomicInteger();
+    private volatile String startupJson = STARTUP_JSON;
+    private volatile String acceptedKey = "modl_key";
+    private volatile String keyOnDisk = "modl_key";
     private HttpServer backend;
     private PluginLifecycle lifecycle;
 
@@ -65,8 +72,17 @@ class PluginLifecycleTest {
         backend.createContext("/v2/minecraft/startup", exchange -> {
             exchange.getRequestBody().readAllBytes();
             startupRequests.incrementAndGet();
+            if (!acceptedKey.equals(exchange.getRequestHeaders().getFirst("X-API-Key"))) {
+                byte[] rejected = "{\"message\":\"A valid API key is required\",\"code\":\"UNAUTHENTICATED\"}"
+                        .getBytes(StandardCharsets.UTF_8);
+                exchange.sendResponseHeaders(401, rejected.length);
+                try (OutputStream output = exchange.getResponseBody()) {
+                    output.write(rejected);
+                }
+                return;
+            }
             boolean fail = failuresBeforeSuccess.getAndDecrement() > 0;
-            byte[] body = (fail ? "{\"error\":\"unavailable\"}" : STARTUP_JSON).getBytes(StandardCharsets.UTF_8);
+            byte[] body = (fail ? "{\"error\":\"unavailable\"}" : startupJson).getBytes(StandardCharsets.UTF_8);
             exchange.sendResponseHeaders(fail ? 503 : 200, body.length);
             try (OutputStream output = exchange.getResponseBody()) {
                 output.write(body);
@@ -114,6 +130,159 @@ class PluginLifecycleTest {
 
         assertEquals(CoreState.INCOMPATIBLE, lifecycle.availability().state());
         assertFalse(host.gate.isOpen());
+    }
+
+    @Test
+    void aKeyRejectedWhileRunningRefusesLoginsAndReconnectsWithTheKeyFromConnectionYml() throws Exception {
+        RecordingBootstrap bootstrap = new RecordingBootstrap();
+        lifecycle = remoteLifecycle(this::configuredKeySource);
+        lifecycle.enable(REQUEST, bootstrap);
+        awaitCoreStart(bootstrap);
+        BackendConnections connections = bootstrap.sessions.get(0).getConnections();
+        AtomicInteger accepted = new AtomicInteger();
+        connections.onKeyAccepted(accepted::incrementAndGet);
+
+        acceptedKey = "renewed_key";
+        connections.reportKeyRejected();
+
+        awaitWarning("The modl server at " + connections.baseUrl() + " rejected the API key, retrying in 0s. "
+                + "Check remote.api-key.");
+        assertEquals(CoreState.KEY_REJECTED, lifecycle.availability().state());
+        assertEquals("api_errors.connection_failed", lifecycle.availability().state().refusalMessageKey());
+        assertFalse(host.gate.isOpen());
+        assertTrue(host.gate.deniedMessage().contains("Connection to panel failed"), host.gate.deniedMessage());
+
+        keyOnDisk = "renewed_key";
+
+        awaitState(CoreState.RUNNING);
+        PluginLifecycle running = lifecycle;
+        synchronized (running) {
+            assertTrue(host.gate.isOpen());
+            assertEquals(1, accepted.get());
+        }
+        assertEquals("renewed_key", connections.requestHeaders().get("X-API-Key"));
+        assertEquals(1, bootstrap.sessions.size());
+        assertTrue(logger.infos().contains("Connected to the modl server at " + connections.baseUrl() + "."),
+                logger.infos().toString());
+        assertTrue(logger.severes().isEmpty(), logger.severes().toString());
+    }
+
+    @Test
+    void aRejectionThatTheConfiguredKeyPassesAtOnceResumesWithoutAConsoleLine() throws Exception {
+        RecordingBootstrap bootstrap = new RecordingBootstrap();
+        lifecycle = remoteLifecycle(this::configuredKeySource);
+        lifecycle.enable(REQUEST, bootstrap);
+        awaitCoreStart(bootstrap);
+        BackendConnections connections = bootstrap.sessions.get(0).getConnections();
+        int requestsWhileRunning = startupRequests.get();
+
+        connections.reportKeyRejected();
+        awaitState(CoreState.RUNNING);
+        connections.reportKeyRejected();
+        awaitState(CoreState.RUNNING);
+
+        PluginLifecycle running = lifecycle;
+        synchronized (running) {
+            assertTrue(host.gate.isOpen());
+        }
+        assertEquals(requestsWhileRunning + 2, startupRequests.get());
+        assertTrue(logger.warnings().isEmpty(), logger.warnings().toString());
+        assertEquals(1, bootstrap.sessions.size());
+    }
+
+    @Test
+    void aKeyRejectedAtStartupConnectsOnceConnectionYmlHasTheAcceptedKey() throws Exception {
+        acceptedKey = "renewed_key";
+        RecordingBootstrap bootstrap = new RecordingBootstrap();
+        lifecycle = remoteLifecycle(this::configuredKeySource);
+
+        lifecycle.enable(REQUEST, bootstrap);
+
+        awaitWarning("The modl server at " + endpoint().baseUrl()
+                + " rejected the API key, retrying in 0s. Check remote.api-key.");
+        assertTrue(bootstrap.sessions.isEmpty());
+
+        keyOnDisk = "renewed_key";
+
+        awaitCoreStart(bootstrap);
+        assertEquals(CoreState.RUNNING, lifecycle.availability().state());
+        assertEquals("renewed_key", bootstrap.sessions.get(0).getConnections().requestHeaders().get("X-API-Key"));
+    }
+
+    @Test
+    void aStartupRefusalRefusesCommandsAndLoginsAsIncompatibleUntilTheServerAcceptsThePlugin() throws Exception {
+        startupJson = INCOMPATIBLE_STARTUP_JSON;
+        RecordingBootstrap bootstrap = new RecordingBootstrap();
+        lifecycle = remoteLifecycle(this::reachableSource);
+
+        lifecycle.enable(REQUEST, bootstrap);
+
+        awaitState(CoreState.INCOMPATIBLE);
+        assertEquals("api_errors.version_mismatch", lifecycle.availability().state().refusalMessageKey());
+        assertFalse(host.gate.isOpen());
+        assertTrue(host.gate.deniedMessage().contains("being updated"), host.gate.deniedMessage());
+        assertTrue(bootstrap.sessions.isEmpty());
+
+        startupJson = STARTUP_JSON;
+
+        awaitCoreStart(bootstrap);
+        assertEquals(CoreState.RUNNING, lifecycle.availability().state());
+        assertTrue(host.gate.isOpen());
+    }
+
+    @Test
+    void anUnreachableServerAfterAStartupRefusalReturnsToStarting() throws Exception {
+        startupJson = INCOMPATIBLE_STARTUP_JSON;
+        lifecycle = remoteLifecycle(this::reachableSource);
+        lifecycle.enable(REQUEST, new RecordingBootstrap());
+        awaitState(CoreState.INCOMPATIBLE);
+
+        failuresBeforeSuccess.set(Integer.MAX_VALUE);
+
+        awaitState(CoreState.STARTING);
+        assertFalse(host.gate.isOpen());
+        assertTrue(host.gate.deniedMessage().contains("Connection to panel failed"), host.gate.deniedMessage());
+    }
+
+    @Test
+    void shutdownStopsTheCoreWithoutHoldingTheLifecycleLock() throws Exception {
+        AtomicBoolean answeredWhileStopping = new AtomicBoolean();
+        RecordingBootstrap bootstrap = RecordingBootstrap.stoppingWith(
+                () -> answeredWhileStopping.set(lifecycleAnswersFromAnotherThread()));
+        lifecycle = remoteLifecycle(this::reachableSource);
+        lifecycle.enable(REQUEST, bootstrap);
+        awaitCoreStart(bootstrap);
+
+        lifecycle.shutdown();
+
+        assertTrue(answeredWhileStopping.get());
+        assertEquals(1, bootstrap.stops.get());
+        assertEquals(CoreState.UNAVAILABLE, lifecycle.availability().state());
+    }
+
+    private boolean lifecycleAnswersFromAnotherThread() {
+        PluginLifecycle stopping = lifecycle;
+        CountDownLatch answered = new CountDownLatch(1);
+        Thread caller = new Thread(() -> {
+            stopping.config();
+            answered.countDown();
+        }, "modl-lifecycle-caller");
+        caller.setDaemon(true);
+        caller.start();
+        try {
+            return answered.await(2, TimeUnit.SECONDS);
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            return false;
+        }
+    }
+
+    private void awaitState(CoreState expected) throws InterruptedException {
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(WAIT_SECONDS);
+        while (lifecycle.availability().state() != expected && System.nanoTime() < deadline) {
+            TimeUnit.MILLISECONDS.sleep(20);
+        }
+        assertEquals(expected, lifecycle.availability().state());
     }
 
     @Test
@@ -255,11 +424,55 @@ class PluginLifecycleTest {
         lifecycle.enable(REQUEST, bootstrap);
 
         assertTrue(bootstrap.sessions.isEmpty());
-        assertEquals(0, bootstrap.preparations.get());
         assertFalse(host.gate.isOpen());
         assertTrue(host.gate.deniedMessage().contains("not running"));
         assertTrue(logger.severes().stream().anyMatch(line -> line.contains("modl is not running: connection.yml: remote.api-key")));
         assertTrue(logger.severes().stream().anyMatch(line -> line.contains("Players cannot join")));
+    }
+
+    @Test
+    void aLoadFailurePreparesTheCommandsAsUnavailableAndNamesTheReasonOnce() throws IOException {
+        TempConfigs.write(dataFolder.resolve(ConnectionConfig.FILE_NAME), "mode: foo");
+        RecordingBootstrap bootstrap = new RecordingBootstrap();
+        lifecycle = new PluginLifecycle(host, loader(), config -> reachableSource(), failures -> 0);
+
+        assertNull(lifecycle.load(() -> { }));
+        assertTrue(logger.severes().isEmpty(), logger.severes().toString());
+        lifecycle.enable(REQUEST, bootstrap);
+
+        assertEquals(singletonList(CoreState.UNAVAILABLE), bootstrap.statesWhenPrepared);
+        assertEquals(CoreState.UNAVAILABLE, lifecycle.availability().state());
+        assertEquals(0, startupRequests.get());
+        assertTrue(bootstrap.sessions.isEmpty());
+        assertEquals(1, logger.severes().stream().filter(line -> line.contains("mode must be one of")).count(),
+                logger.severes().toString());
+        assertTrue(logger.warnings().isEmpty(), logger.warnings().toString());
+
+        lifecycle.shutdown();
+
+        assertEquals(1, bootstrap.stops.get());
+    }
+
+    @Test
+    void commandsThatFailToPrepareAfterALoadFailureKeepTheLoadReason() throws IOException {
+        TempConfigs.write(dataFolder.resolve(ConnectionConfig.FILE_NAME), "mode: foo");
+        RecordingBootstrap bootstrap = RecordingBootstrap.failingToPrepare(new IllegalStateException("broken command"));
+        lifecycle = new PluginLifecycle(host, loader(), config -> reachableSource(), failures -> 0);
+
+        lifecycle.enable(REQUEST, bootstrap);
+
+        assertEquals(CoreState.UNAVAILABLE, lifecycle.availability().state());
+        assertFalse(host.gate.isOpen());
+        assertEquals(1, bootstrap.stops.get());
+        assertTrue(logger.warnings().stream().anyMatch(line -> line.startsWith("modl could not register its commands")),
+                logger.warnings().toString());
+        assertTrue(logger.severes().stream().anyMatch(line -> line.startsWith("modl is not running: connection.yml: mode")),
+                logger.severes().toString());
+        assertFalse(logger.severes().stream().anyMatch(line -> line.contains("broken command")), logger.severes().toString());
+
+        lifecycle.shutdown();
+
+        assertEquals(1, bootstrap.stops.get());
     }
 
     @Test
@@ -278,7 +491,7 @@ class PluginLifecycleTest {
 
         assertEquals(0, sourcesCreated.get());
         assertEquals(0, startupRequests.get());
-        assertEquals(0, bootstrap.preparations.get());
+        assertEquals(singletonList(CoreState.UNAVAILABLE), bootstrap.statesWhenPrepared);
         assertTrue(bootstrap.sessions.isEmpty());
         assertFalse(host.gate.isOpen());
         assertTrue(host.gate.deniedMessage().contains("PacketEvents 2.14.0 or newer"));
@@ -354,12 +567,14 @@ class PluginLifecycleTest {
     void aFailingPrerequisiteFailsClosed() throws IOException {
         writeRemoteConfig();
         lifecycle = new PluginLifecycle(host, loader(), config -> reachableSource(), failures -> 0);
+        RecordingBootstrap bootstrap = new RecordingBootstrap();
 
         assertNull(lifecycle.load(() -> {
             throw new IllegalStateException("libraries could not be downloaded");
         }));
-        lifecycle.enable(REQUEST, new RecordingBootstrap());
+        lifecycle.enable(REQUEST, bootstrap);
 
+        assertEquals(0, bootstrap.preparations.get());
         assertFalse(host.gate.isOpen());
         assertTrue(logger.severes().stream().anyMatch(line -> line.contains("libraries could not be downloaded")));
     }
@@ -394,6 +609,12 @@ class PluginLifecycleTest {
         assertEquals("backend", order.get(1));
     }
 
+    private void awaitWarning(String expected) throws InterruptedException {
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(WAIT_SECONDS);
+        while (!logger.warnings().contains(expected) && System.nanoTime() < deadline) TimeUnit.MILLISECONDS.sleep(20);
+        assertTrue(logger.warnings().contains(expected), logger.warnings().toString());
+    }
+
     private void awaitSevere(String expected) throws InterruptedException {
         long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(WAIT_SECONDS);
         while (!logger.severes().contains(expected) && System.nanoTime() < deadline) TimeUnit.MILLISECONDS.sleep(20);
@@ -402,7 +623,8 @@ class PluginLifecycleTest {
 
     private PluginLifecycle remoteLifecycle(Supplier<BackendSource> source) throws IOException {
         writeRemoteConfig();
-        PluginLifecycle remote = new PluginLifecycle(host, loader(), config -> source.get(), failures -> 0);
+        PluginLifecycle remote = new PluginLifecycle(host, loader(), config -> source.get(), failures -> 0,
+                TEST_MISMATCH_RETRY_MILLIS);
         remote.load(() -> { });
         return remote;
     }
@@ -417,10 +639,12 @@ class PluginLifecycleTest {
         }, failures -> 0);
 
         assertNull(lifecycle.load(() -> { }));
+        lifecycle.enable(REQUEST, new RecordingBootstrap());
 
         assertEquals(0, sourcesCreated.get());
-        assertTrue(logger.severes().get(0).contains("embedded.port is 25565, the port players join on"),
-                logger.severes().get(0));
+        assertTrue(logger.severes().stream().anyMatch(line ->
+                        line.startsWith("modl is not running: connection.yml: embedded.port is 25565, the port players join on")),
+                logger.severes().toString());
     }
 
     @Test
@@ -434,10 +658,12 @@ class PluginLifecycleTest {
         }, failures -> 0);
 
         assertNull(lifecycle.load(() -> { }));
+        lifecycle.enable(REQUEST, new RecordingBootstrap());
 
         assertEquals(0, sourcesCreated.get());
-        assertTrue(logger.severes().get(0).contains("embedded.port is 25575, the RCON port of this server"),
-                logger.severes().get(0));
+        assertTrue(logger.severes().stream().anyMatch(line ->
+                        line.startsWith("modl is not running: connection.yml: embedded.port is 25575, the RCON port of this server")),
+                logger.severes().toString());
     }
 
     private void writeRemoteConfig() throws IOException {
@@ -451,6 +677,10 @@ class PluginLifecycleTest {
 
     private BackendSource reachableSource() {
         return new FakeSource(CompletableFuture.completedFuture(endpoint()));
+    }
+
+    private BackendSource configuredKeySource() {
+        return new FakeSource(CompletableFuture.completedFuture(endpoint()), () -> {}, () -> Optional.of(keyOnDisk));
     }
 
     private BackendEndpoint endpoint() {
@@ -482,14 +712,21 @@ class PluginLifecycleTest {
     private static final class FakeSource implements BackendSource {
         private final CompletableFuture<BackendEndpoint> endpoint;
         private final Runnable onShutdown;
+        private final Supplier<Optional<String>> configuredApiKey;
 
         private FakeSource(CompletableFuture<BackendEndpoint> endpoint) {
             this(endpoint, () -> {});
         }
 
         private FakeSource(CompletableFuture<BackendEndpoint> endpoint, Runnable onShutdown) {
+            this(endpoint, onShutdown, Optional::empty);
+        }
+
+        private FakeSource(CompletableFuture<BackendEndpoint> endpoint, Runnable onShutdown,
+                           Supplier<Optional<String>> configuredApiKey) {
             this.endpoint = endpoint;
             this.onShutdown = onShutdown;
+            this.configuredApiKey = configuredApiKey;
         }
 
         private static FakeSource failed(String message) {
@@ -502,6 +739,7 @@ class PluginLifecycleTest {
         @Override public CompletableFuture<BackendEndpoint> endpoint() { return endpoint; }
         @Override public String currentPanelUrl() { return null; }
         @Override public String rejectedCredentialsRemedy() { return "Check remote.api-key."; }
+        @Override public Optional<String> configuredApiKey() { return configuredApiKey.get(); }
         @Override public void shutdown() {
             endpoint.cancel(false);
             onShutdown.run();

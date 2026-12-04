@@ -17,7 +17,7 @@ class ChatClearLinesTest {
 
     @Test
     void aRequestedCountIsCappedAndInvalidInputUsesTheDefault() {
-        ChatManagementConfig config = new ChatManagementConfig();
+        ChatManagementConfig config = ChatManagementConfig.packagedDefaults();
 
         assertEquals(100, config.linesToClear(null));
         assertEquals(100, config.linesToClear("abc"));

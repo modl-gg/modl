@@ -21,6 +21,8 @@ import java.util.List;
 import java.util.Map;
 
 final class PacketEventsEntityStates implements EntityStates {
+    private static final OffHandItem OFF_HAND = OffHandItem.of(EntityEquipment.class);
+
     private final SpigotTrackingRanges trackingRanges;
 
     PacketEventsEntityStates(SpigotTrackingRanges trackingRanges) {
@@ -65,6 +67,7 @@ final class PacketEventsEntityStates implements EntityStates {
         if (equipment == null) return Collections.emptyMap();
         Map<EquipmentSlot, ItemStack> items = new EnumMap<>(EquipmentSlot.class);
         put(items, EquipmentSlot.MAIN_HAND, equipment.getItemInHand());
+        put(items, EquipmentSlot.OFF_HAND, OFF_HAND.read(equipment));
         put(items, EquipmentSlot.HELMET, equipment.getHelmet());
         put(items, EquipmentSlot.CHEST_PLATE, equipment.getChestplate());
         put(items, EquipmentSlot.LEGGINGS, equipment.getLeggings());

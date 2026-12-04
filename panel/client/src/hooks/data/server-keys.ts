@@ -111,7 +111,6 @@ export function useServerKeys({ enabled = true }: QueryGate = {}) {
 export function useCreateServerKey() {
   const queryClient = useQueryClient();
   return useMutation({
-    gcTime: 0,
     mutationFn: async ({ name, role, allowProxyCommands }: NewServerKey): Promise<IssuedServerKey> => {
       const behindProxy = role === 'behind-proxy';
       const request = create(CreateServerKeyRequestSchema, {

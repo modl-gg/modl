@@ -18,7 +18,6 @@ import tools.jackson.databind.json.JsonMapper;
 @Component
 public class ChatModerationPromptBuilder {
     static final int MAX_CHAT_CHARACTERS = 32_000;
-    private static final String REPORTED_PLAYER_REFERENCE = "the reported player identified in the untrusted chat data";
     private static final SecureRandom NONCE_RANDOM = new SecureRandom();
     private static final JsonMapper JSON = JsonMapper.shared();
 
@@ -33,9 +32,7 @@ public class ChatModerationPromptBuilder {
 
         String userContent = beginMarker + "\n" + chatPayload(ticket) + "\n" + endMarker;
         String systemInstruction = DefaultPrompts.MINECRAFT
-            .replace("{{REPORTED_PLAYER}}", REPORTED_PLAYER_REFERENCE)
             .replace("{{PUNISHMENT_TYPES}}", formatPunishmentTypes(types))
-            .replace("{{CHAT_LOG}}", "")
             + "\n\n"
             + DefaultPrompts.UNTRUSTED_DATA_DIRECTIVE.formatted(beginMarker, endMarker)
             + "\n\n"

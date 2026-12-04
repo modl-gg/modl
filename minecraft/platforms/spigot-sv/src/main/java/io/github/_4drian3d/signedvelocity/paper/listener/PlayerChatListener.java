@@ -3,7 +3,7 @@ package io.github._4drian3d.signedvelocity.paper.listener;
 import io.github._4drian3d.signedvelocity.shared.logger.DebugLogger;
 import io.github._4drian3d.signedvelocity.common.queue.QueuedData;
 import io.github._4drian3d.signedvelocity.common.queue.SignedQueue;
-import io.github._4drian3d.signedvelocity.common.queue.SignedResult;
+import io.github._4drian3d.signedvelocity.shared.SignedConstants;
 import io.papermc.paper.event.player.AsyncChatEvent;
 import net.kyori.adventure.text.Component;
 import org.bukkit.entity.Player;
@@ -43,9 +43,8 @@ public final class PlayerChatListener implements EventListener<AsyncChatEvent>, 
 
         debugLogger.debug(() -> "[CHAT] Waiting for next result");
 
-        data.acceptNextResult(result -> {
-            // Always advance the queue once per event; if the event was already cancelled by
-            // another plugin, consume and discard this verdict instead of leaking
+        final String key = SignedConstants.verdictKey(plainText().serialize(event.originalMessage()));
+        data.acceptEventResult(key, result -> {
             if (event.isCancelled()) {
                 debugLogger.debug(() -> "[CHAT] Event already cancelled; discarding consumed result");
                 return;

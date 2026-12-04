@@ -13,6 +13,7 @@ import gg.modl.proto.modl.v1.PunishmentNote;
 import gg.modl.proto.modl.v1.PunishmentResponse;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import java.time.Instant;
@@ -22,7 +23,9 @@ import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class FlatPunishmentMapperTest {
     private static final long ONE_DAY = TimeUnit.DAYS.toMillis(1);
@@ -64,10 +67,35 @@ class FlatPunishmentMapperTest {
     }
 
     @Test
-    void anUnstartedPunishmentUnderAMinuteIsRoundedToTheSecond() {
-        Punishment punishment = map(mute().setStatus("Unstarted").setExpires(System.currentTimeMillis() + 30_200L));
+    void aPunishmentQueuedAfterItStartedCountsAsUnstartedForShortening() {
+        long started = now - 2 * ONE_DAY;
+        Punishment punishment = map(mute().setStarted(started).setStatus("Active").setUnstarted(true)
+                .setExpires(started + SEVEN_DAYS));
 
-        assertEquals(30_000L, punishment.getEffectiveDuration());
+        assertTrue(punishment.isUnstarted());
+        assertTrue(punishment.endsEarlierWith(SEVEN_DAYS - ONE_DAY, now));
+        assertFalse(punishment.endsEarlierWith(SEVEN_DAYS, now));
+    }
+
+    @Test
+    void aRunningPunishmentIsNotUnstarted() {
+        long started = now - 2 * ONE_DAY;
+        Punishment punishment = map(mute().setStarted(started).setStatus("Active").setExpires(started + SEVEN_DAYS));
+
+        assertFalse(punishment.isUnstarted());
+        assertFalse(punishment.endsEarlierWith(SEVEN_DAYS - ONE_DAY, now));
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "30200, 30000",
+            "29600, 30000",
+            "59400, 59000",
+            "604798000, 604800000",
+            "90000, 120000"
+    })
+    void anUnstartedRemainderIsRoundedToTheSecondUnderAMinuteElseToTheMinute(long remaining, long expected) {
+        assertEquals(expected, PlayerProtoMapper.roundedRemaining(remaining));
     }
 
     @Test

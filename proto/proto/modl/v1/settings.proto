@@ -9,7 +9,8 @@ import "modl/v1/sign_in.proto";
 // --- Requests ---
 
 message ApplyAIPunishmentRequest {
-  optional string staff_name = 1 [json_name = "staffName"];
+  reserved 1;
+  reserved "staff_name";
 }
 
 message PatchDataRetentionSettingsRequest {
@@ -33,6 +34,18 @@ message PatchDataRetentionSettingsRequest {
   ];
 }
 
+message PatchReplayRetentionSettingsRequest {
+  int64 expected_version = 1 [
+    json_name = "expectedVersion",
+    (buf.validate.field).int64.gte = 0
+  ];
+  optional bool enabled = 2;
+  optional int32 days = 3 [(buf.validate.field).int32 = {
+    gte: 1
+    lte: 365
+  }];
+}
+
 message PatchGeneralSettingsRequest {
   int64 expected_version = 1 [
     json_name = "expectedVersion",
@@ -42,8 +55,14 @@ message PatchGeneralSettingsRequest {
   reserved "discord_webhook_url";
 
   optional string server_display_name = 2 [json_name = "serverDisplayName"];
-  optional string homepage_icon_url = 4 [json_name = "homepageIconUrl"];
-  optional string panel_icon_url = 5 [json_name = "panelIconUrl"];
+  optional string homepage_icon_url = 4 [
+    json_name = "homepageIconUrl",
+    (buf.validate.field).string.max_len = 2048
+  ];
+  optional string panel_icon_url = 5 [
+    json_name = "panelIconUrl",
+    (buf.validate.field).string.max_len = 2048
+  ];
   optional string default_language = 6 [json_name = "defaultLanguage"];
   optional string public_url = 7 [
     json_name = "publicUrl",
@@ -64,7 +83,7 @@ message PatchStatusThresholdSettingsRequest {
     json_name = "expectedVersion",
     (buf.validate.field).int64.gte = 0
   ];
-  OffenderThresholdSettings settings = 2;
+  OffenderThresholdSettings settings = 2 [(buf.validate.field).required = true];
 }
 
 message PatchTicketFormSettingsRequest {
@@ -72,7 +91,7 @@ message PatchTicketFormSettingsRequest {
     json_name = "expectedVersion",
     (buf.validate.field).int64.gte = 0
   ];
-  TicketFormSettings settings = 2;
+  TicketFormSettings settings = 2 [(buf.validate.field).required = true];
 }
 
 message PatchTicketLabelSettingsRequest {
@@ -80,7 +99,7 @@ message PatchTicketLabelSettingsRequest {
     json_name = "expectedVersion",
     (buf.validate.field).int64.gte = 0
   ];
-  repeated Label labels = 2;
+  repeated Label labels = 2 [(buf.validate.field).repeated.max_items = 100];
 }
 
 message PunishmentTypeRequest {
@@ -89,8 +108,11 @@ message PunishmentTypeRequest {
     max_len: 64
   }];
   string category = 2 [(buf.validate.field).string = {
-    min_len: 1
-    max_len: 32
+    in: [
+      "Social",
+      "Gameplay",
+      "Administrative"
+    ]
   }];
   PunishmentDurations durations = 3;
   OffenseLevelDurations single_severity_durations = 4 [json_name = "singleSeverityDurations"];
@@ -175,7 +197,10 @@ message WebhookEmbedTemplatesRequest {
 message WebhookEmbedTemplateRequest {
   string title = 1 [(buf.validate.field).string.max_len = 256];
   string description = 2 [(buf.validate.field).string.max_len = 4096];
-  string color = 3 [(buf.validate.field).string.max_len = 16];
+  string color = 3 [(buf.validate.field).string = {
+    max_len: 16
+    pattern: "^(#?[0-9a-fA-F]{6})?$"
+  }];
   repeated WebhookEmbedFieldRequest fields = 4 [(buf.validate.field).repeated.max_items = 25];
 }
 
@@ -208,6 +233,7 @@ message PublicSettingsResponse {
   reserved "source_code_url";
   PublicTheme theme = 12;
   string custom_css_revision = 13 [json_name = "customCssRevision"];
+  string passkey_rp_id = 14 [json_name = "passkeyRpId"];
 }
 
 message ApiKeyGenerateResponse {
@@ -229,9 +255,8 @@ message WebhookTestResponse {
 }
 
 message AISuggestionActionResponse {
-  bool success = 1;
-  string error = 2;
-  string message = 3;
+  reserved 1, 2, 3;
+  reserved "success", "error", "message";
 }
 
 // --- Settings Data Types ---
@@ -250,8 +275,8 @@ message GeneralSettings {
 }
 
 message OffenderThresholdSettings {
-  CategoryThresholds social = 1;
-  CategoryThresholds gameplay = 2;
+  CategoryThresholds social = 1 [(buf.validate.field).required = true];
+  CategoryThresholds gameplay = 2 [(buf.validate.field).required = true];
 }
 
 message CategoryThresholds {
@@ -341,10 +366,14 @@ message TicketLabelSettings {
 }
 
 message Label {
-  string id = 1;
-  string name = 2;
-  string color = 3;
-  string description = 4;
+  string id = 1 [(buf.validate.field).string.max_len = 64];
+  string name = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 64
+    pattern: ".*\\S.*"
+  }];
+  string color = 3 [(buf.validate.field).string.pattern = "^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$"];
+  string description = 4 [(buf.validate.field).string.max_len = 512];
 }
 
 message QuickResponseSettings {
@@ -679,22 +708,10 @@ enum PublicColorScheme {
 }
 
 message PublicTheme {
-  string primary_color = 1 [
-    json_name = "primaryColor",
-    (buf.validate.field).string.pattern = "^(#[0-9a-fA-F]{6})?$"
-  ];
-  string accent_color = 2 [
-    json_name = "accentColor",
-    (buf.validate.field).string.pattern = "^(#[0-9a-fA-F]{6})?$"
-  ];
-  string background_color = 3 [
-    json_name = "backgroundColor",
-    (buf.validate.field).string.pattern = "^(#[0-9a-fA-F]{6})?$"
-  ];
-  string background_image_url = 4 [
-    json_name = "backgroundImageUrl",
-    (buf.validate.field).string.max_len = 2048
-  ];
+  string primary_color = 1 [json_name = "primaryColor"];
+  string accent_color = 2 [json_name = "accentColor"];
+  string background_color = 3 [json_name = "backgroundColor"];
+  string background_image_url = 4 [json_name = "backgroundImageUrl"];
   PublicThemeFont font = 5 [(buf.validate.field).enum = {
     defined_only: true
     not_in: [0]
@@ -743,7 +760,7 @@ message UpdatePublicCustomCssRequest {
     json_name = "expectedVersion",
     (buf.validate.field).int64.gte = 0
   ];
-  string css = 2 [(buf.validate.field).string.max_bytes = 1048576];
+  string css = 2;
 }
 
 enum HomepageFooterLinkKind {
@@ -780,11 +797,7 @@ enum HomepageCardActionType {
 
 message HomepageCardDraft {
   string id = 1 [(buf.validate.field).string.max_len = 36];
-  string title = 2 [(buf.validate.field).string = {
-    min_len: 1
-    max_len: 128
-    pattern: "(?s).*\\S.*"
-  }];
+  string title = 2 [(buf.validate.field).string.max_len = 128];
   string description = 3 [(buf.validate.field).string.max_len = 500];
   string icon = 4 [(buf.validate.field).string.max_len = 128];
   HomepageCardActionType action_type = 5 [

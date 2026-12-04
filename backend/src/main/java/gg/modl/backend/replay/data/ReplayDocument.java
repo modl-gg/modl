@@ -29,6 +29,10 @@ public class ReplayDocument {
         return STATUS_COMPLETE.equals(status) ? Optional.ofNullable(storageKey) : Optional.empty();
     }
 
+    public boolean isViewable() {
+        return STATUS_COMPLETE.equals(status) || STATUS_PENDING.equals(status);
+    }
+
     public boolean hasLabels() {
         return labels != null && !labels.isEmpty();
     }

@@ -1,6 +1,7 @@
 package gg.modl.backend.player.service;
 
 import gg.modl.backend.infrastructure.exception.ResourceNotFoundException;
+import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.player.data.Player;
 import gg.modl.backend.player.data.punishment.Punishment;
 import gg.modl.backend.player.data.punishment.PunishmentEvidence;
@@ -32,6 +33,7 @@ import gg.modl.backend.settings.service.PunishmentTypeIndex;
 import gg.modl.backend.settings.service.PunishmentTypeService;
 import gg.modl.backend.infrastructure.util.UuidUtils;
 import gg.modl.backend.storage.service.EvidenceUploadTokenService;
+import gg.modl.backend.storage.service.StoredMediaLinks;
 import gg.modl.backend.ticket.data.Ticket;
 import gg.modl.backend.ticket.data.TicketStatus;
 import gg.modl.backend.ticket.repository.TicketRepository;
@@ -72,6 +74,8 @@ public class PunishmentQueryService {
     private final EvidenceUploadTokenService evidenceUploadTokenService;
     private final IssuerNameResolver issuerNameResolver;
     private final TicketRepository ticketRepository;
+    private final StoredMediaLinks mediaLinks;
+    private final MinecraftPunishmentViews punishmentViews;
 
     public List<PunishmentResponse> getActivePunishments(Server server, UUID playerUuid) {
         Player player = playerRepository.findByMinecraftUuid(playerUuid.toString()).orElse(null);
@@ -117,7 +121,7 @@ public class PunishmentQueryService {
             punishment.getId(),
             punishmentTypeService.getPunishmentTypeName(server, ordinal),
             ordinal,
-            PunishmentMapper.resolveIssuer(punishment.getIssuerId(), punishment.getIssuerName(), resolvedIssuers),
+            PunishmentMapper.issuerLabel(punishment, resolvedIssuers),
             punishment.getIssued(),
             punishment.getStarted(),
             punishmentTypeService.isAppealable(server, ordinal),
@@ -130,12 +134,14 @@ public class PunishmentQueryService {
             playerUsername,
             data.asMap() != null ? data.altBlocking() : null,
             data.asMap() != null ? data.wipeAfterExpiry() : null,
+            data.silent(),
             effectiveCategory,
             resolveModifications(punishment.getModifications(), resolvedIssuers),
             resolveNotes(punishment.getNotes(), resolvedIssuers),
             resolveEvidence(punishment.getEvidence(), resolvedIssuers),
             punishment.getAttachedTicketIds(),
-            data.duration()
+            data.duration(),
+            data.isUnstarted()
         );
     }
 
@@ -182,7 +188,7 @@ public class PunishmentQueryService {
     private static List<PunishmentModification> resolveModifications(List<PunishmentModification> modifications, Map<String, String> resolvedIssuers) {
         return modifications.stream().map(m -> new PunishmentModification(
             m.id(), m.type(), m.date(),
-            PunishmentMapper.resolveIssuer(m.issuerId(), m.issuerName(), resolvedIssuers),
+            PunishmentMapper.resolveEntryIssuer(m.issuerId(), m.issuerName(), resolvedIssuers),
             m.issuerId(), m.reason(), m.effectiveDuration(), m.appealTicketId(), m.data()
         )).toList();
     }
@@ -190,15 +196,15 @@ public class PunishmentQueryService {
     private static List<PunishmentNote> resolveNotes(List<PunishmentNote> notes, Map<String, String> resolvedIssuers) {
         return notes.stream().map(n -> new PunishmentNote(
             n.id(), n.text(), n.date(),
-            PunishmentMapper.resolveIssuer(n.issuerId(), n.issuerName(), resolvedIssuers),
+            PunishmentMapper.resolveEntryIssuer(n.issuerId(), n.issuerName(), resolvedIssuers),
             n.issuerId()
         )).toList();
     }
 
-    private static List<PunishmentEvidence> resolveEvidence(List<PunishmentEvidence> evidence, Map<String, String> resolvedIssuers) {
+    private List<PunishmentEvidence> resolveEvidence(List<PunishmentEvidence> evidence, Map<String, String> resolvedIssuers) {
         return evidence.stream().map(e -> new PunishmentEvidence(
-            e.text(), e.url(), e.type(),
-            PunishmentMapper.resolveIssuer(e.uploadedById(), e.uploadedBy(), resolvedIssuers),
+            mediaLinks.inTextIfPresent(e.text()), mediaLinks.inTextIfPresent(e.url()), e.type(),
+            PunishmentMapper.resolveEntryIssuer(e.uploadedById(), e.uploadedBy(), resolvedIssuers),
             e.uploadedById(), e.uploadedAt(), e.fileName(), e.fileType(), e.fileSize()
         )).toList();
     }
@@ -218,7 +224,7 @@ public class PunishmentQueryService {
         Map<String, String> resolvedIssuers = issuerNameResolver.resolveForPunishments(server,
             records.stream().map(PunishmentRecord::punishment).toList());
         return records.stream()
-            .map(found -> PunishmentMapper.toPunishmentView(found.punishment(), types, resolvedIssuers)
+            .map(found -> punishmentViews.of(found.punishment(), types, resolvedIssuers)
                 .withPlayer(found.playerMinecraftUuid(), found.playerUsername()))
             .toList();
     }
@@ -274,7 +280,7 @@ public class PunishmentQueryService {
 
     private static boolean matchesSearch(SearchCandidate candidate, String needle, Map<String, String> resolvedIssuers) {
         PunishmentSearchRow row = candidate.row();
-        String issuer = PunishmentMapper.resolveIssuer(row.issuerId(), row.issuerName(), resolvedIssuers);
+        String issuer = IssuerAttribution.label(row.issuerKind(), row.issuerId(), row.issuerName(), resolvedIssuers);
         return candidate.ownerMatched()
             || containsIgnoreCase(row.id(), needle)
             || containsIgnoreCase(row.playerUsername(), needle)
@@ -480,5 +486,18 @@ public class PunishmentQueryService {
         boolean success,
         int affectedCount
     ) {
+        public PunishmentOperationResult requireFound() {
+            if (status == PunishmentOperationStatus.NOT_FOUND) {
+                throw new ResourceNotFoundException(message);
+            }
+            return this;
+        }
+
+        public PunishmentOperationResult requireApplicable() {
+            if (requireFound().status == PunishmentOperationStatus.INVALID_REQUEST) {
+                throw new ValidationException(message);
+            }
+            return this;
+        }
     }
 }

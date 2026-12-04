@@ -7,7 +7,10 @@ import static gg.modl.backend.auth.CredentialServices.assertRefused;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.contains;
+import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
@@ -28,6 +31,7 @@ import java.util.List;
 import org.junit.jupiter.api.io.TempDir;
 
 class StaffSecurityServiceContractTest {
+    private static final String MINECRAFT_UUID = "069a79f4-44e9-4726-a5be-fca90e38aaf5";
     @TempDir
     Path dataDirectory;
 
@@ -96,7 +100,9 @@ class StaffSecurityServiceContractTest {
             PasswordResetLink link = services.staffSecurity().createPasswordResetLink(services.server(), OWNER, mod.getId());
 
             assertThat(link.email()).isEqualTo(MOD);
-            verify(services.auditor()).recordStaffAction(services.server(), OWNER, "Created a password reset link for " + MOD);
+            verify(services.auditor()).recordStaffAction(services.server(), OWNER,
+                "Created a password reset link for " + mod.getUsername());
+            verify(services.auditor(), never()).recordStaffAction(any(), any(), contains(MOD));
         }
     }
 
@@ -110,11 +116,14 @@ class StaffSecurityServiceContractTest {
                 services.addTotp(email);
                 services.addPasskey(email);
                 services.addLoginToken(email);
+                services.addMinecraftLinkCode(email);
                 services.addSession(email, "session-" + email, AuthMethod.PASSKEY, true);
                 services.repositories().totp().replaceRecoveryCodes(email, List.of("recovery"), now);
                 services.repositories().challenges().insert(
                     new WebAuthnChallenge("challenge-" + email, "{}", email, now.plusSeconds(600)));
             }
+
+            services.assignMinecraftAccount(mod, MINECRAFT_UUID);
 
             services.staffSecurity().resetSecondFactor(services.server(), OWNER, mod.getId());
 
@@ -123,11 +132,19 @@ class StaffSecurityServiceContractTest {
             assertThat(services.repositories().challenges().consumeActive("challenge-" + MOD, now)).isEmpty();
             assertThat(services.repositories().sessions().findByEmail(MOD, now)).isEmpty();
             assertThat(services.hasLoginToken(MOD)).isFalse();
+            assertThat(services.hasMinecraftLinkCode(MOD)).isFalse();
+            assertThat(services.assignedMinecraftAccount(mod)).isNull();
+            verify(services.auditor(), atLeastOnce()).recordStaffAction(services.server(), OWNER,
+                "Removed the Minecraft account of " + mod.getUsername());
+            verify(services.auditor(), atLeastOnce()).recordStaffAction(services.server(), OWNER,
+                "Reset two-factor authentication for " + mod.getUsername());
+            verify(services.auditor(), never()).recordStaffAction(any(), any(), contains(MOD));
             assertThat(services.repositories().passwords().findPasswordHash(MOD)).isPresent();
             assertThat(services.factors().passkeyCount(OTHER)).isEqualTo(1);
             assertThat(services.factors().totpEnabled(OTHER)).isTrue();
             assertThat(services.repositories().sessions().findByEmail(OTHER, now)).hasSize(1);
             assertThat(services.hasLoginToken(OTHER)).isTrue();
+            assertThat(services.hasMinecraftLinkCode(OTHER)).isTrue();
         }
     }
 

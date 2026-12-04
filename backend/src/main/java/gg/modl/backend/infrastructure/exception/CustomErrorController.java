@@ -1,7 +1,6 @@
 package gg.modl.backend.infrastructure.exception;
 
 import gg.modl.backend.infrastructure.proto.ProtobufErrorResponseWriter;
-import gg.modl.backend.infrastructure.proto.ProtobufMediaTypes;
 import gg.modl.proto.modl.v1.ApiError;
 import jakarta.servlet.RequestDispatcher;
 import jakarta.servlet.http.HttpServletRequest;
@@ -48,15 +47,14 @@ public class CustomErrorController implements ErrorController {
             : (statusCode >= 500 ? "INTERNAL" : "UNKNOWN");
 
         if (protobufErrorResponseWriter.shouldWriteProtobuf(request)) {
-            return ResponseEntity.status(statusCode)
-                .contentType(ProtobufMediaTypes.APPLICATION_X_PROTOBUF)
-                .body(ApiError.newBuilder()
-                    .setStatusCode(statusCode)
-                    .setCode(machineCode)
-                    .setMessage(errorMessage)
-                    .build());
+            return ErrorBodies.protobuf(ResponseEntity.status(statusCode), ApiError.newBuilder()
+                .setStatusCode(statusCode)
+                .setCode(machineCode)
+                .setMessage(errorMessage)
+                .build());
         }
 
-        return ResponseEntity.status(statusCode).body(new ErrorResponseDTO(statusCode, error, errorMessage, machineCode, null));
+        return ErrorBodies.json(ResponseEntity.status(statusCode),
+            new ErrorResponseDTO(statusCode, error, errorMessage, machineCode, null));
     }
 }

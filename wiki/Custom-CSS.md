@@ -12,7 +12,7 @@ Panel > Settings > Public site > Custom CSS, owner only. At most 1 MiB, audited.
 | Reuse the theme colors | Use the theme's variables, for example `hsl(var(--primary))`: `--primary`, `--primary-foreground`, `--accent`, `--background`, `--foreground`, `--card`, `--muted-foreground`, `--border`; plus `--radius` and `--font-sans`. |
 | Use your own font | `@font-face` with a `data:` URL or an `https:` address, then set `font-family`. |
 | Use images | `url()` with an `https:` address, an image on this server, or a `data:` SVG. |
-| Animate | `@keyframes` and transitions; wrap them in `@media (prefers-reduced-motion: reduce)` overrides for visitors who turn motion off. |
+| Animate | `@keyframes` and transitions. For visitors who turn motion off, the pages finish every animation and transition at once, yours included. |
 
 ## Refused
 

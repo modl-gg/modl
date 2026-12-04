@@ -3,6 +3,9 @@ package gg.modl.backend.settings.controller;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import gg.modl.backend.settings.data.AIModerationSettings;
+import gg.modl.backend.settings.data.DurationDetail;
+import gg.modl.backend.settings.data.OffenseLevelDurations;
+import gg.modl.backend.settings.data.PunishmentDurations;
 import gg.modl.backend.settings.data.PunishmentType;
 import gg.modl.backend.settings.data.WebhookSettings;
 import gg.modl.backend.settings.service.VersionedSettings;
@@ -43,15 +46,25 @@ class PanelSettingsProtoMapperTest {
 
     @Test
     void thePunishmentTypeResponseTellsThePanelWhichTypesTakeAiSuggestions() {
-        PunishmentType customKick = PunishmentType.builder().name("Warn Kick").category("Kick").ordinal(30).build();
-        PunishmentType manualBan = PunishmentType.builder().name("Manual Ban").category("Ban").ordinal(2).build();
-        PunishmentType identityKick = PunishmentType.builder().name("Skin Kick").category("Kick").ordinal(31)
+        PunishmentType configured = PunishmentType.builder().name("Griefing").category("Gameplay").ordinal(30)
+            .durations(new PunishmentDurations(banDurations(), banDurations(), banDurations())).build();
+        PunishmentType kickNamedCategory = PunishmentType.builder().name("Warn Kick").category("Kick").ordinal(32).build();
+        PunishmentType manualBan = PunishmentType.builder().name("Manual Ban").category("Administrative").ordinal(2).build();
+        PunishmentType identityRestricted = PunishmentType.builder().name("Skin Rule").category("Social").ordinal(31)
             .permanentUntilSkinChange(true).build();
 
-        assertThat(PanelSettingsProtoMapper.toPunishmentType(customKick).getAcceptsAiSuggestions()).isTrue();
+        assertThat(PanelSettingsProtoMapper.toPunishmentType(configured).getAcceptsAiSuggestions()).isTrue();
+        assertThat(PanelSettingsProtoMapper.toPunishmentType(kickNamedCategory).getAcceptsAiSuggestions()).isFalse();
         assertThat(PanelSettingsProtoMapper.toPunishmentType(manualBan).getAcceptsAiSuggestions()).isFalse();
-        assertThat(PanelSettingsProtoMapper.toPunishmentType(identityKick).getAcceptsAiSuggestions()).isFalse();
+        assertThat(PanelSettingsProtoMapper.toPunishmentType(identityRestricted).getAcceptsAiSuggestions()).isFalse();
         assertThat(PanelSettingsProtoMapper.toPunishmentType(manualBan).hasAcceptsAiSuggestions()).isTrue();
+    }
+
+    private static OffenseLevelDurations banDurations() {
+        return new OffenseLevelDurations(
+            new DurationDetail(1, "days", "ban"),
+            new DurationDetail(3, "days", "ban"),
+            new DurationDetail(7, "days", "ban"));
     }
 
     @Test

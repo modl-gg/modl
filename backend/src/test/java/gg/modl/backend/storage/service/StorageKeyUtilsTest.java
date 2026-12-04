@@ -44,4 +44,12 @@ class StorageKeyUtilsTest {
         assertThat(key).startsWith(StorageKeyUtils.folderPrefix(server, "icons/homepage")).endsWith(".png");
         assertThat(StorageKeyUtils.folderPrefix(server, "icons/homepage")).isEqualTo("modl_instance/icons_homepage/");
     }
+
+    @Test
+    void uniqueKeysUseTheGivenExtensionUnderTheFolderPrefix() {
+        String first = StorageKeyUtils.uniqueKey(server, "icons/panel", ".webp");
+        String second = StorageKeyUtils.uniqueKey(server, "icons/panel", ".webp");
+
+        assertThat(first).startsWith("modl_instance/icons_panel/").endsWith(".webp").isNotEqualTo(second);
+    }
 }

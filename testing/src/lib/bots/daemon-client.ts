@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { requestSignal } from "../cancellation";
 import { BOT_DAEMON_FILE, BOT_DAEMON_LOG, BOT_DAEMON_SPAWN_LOCK, HARNESS_ROOT, RUNTIME_DIR, SOURCE_DIR } from "../paths";
 import { z } from "zod";
-import { errnoCode, readJson, sleep } from "../util";
+import { errnoCode, ownProcessAlive, readJson, sleep } from "../util";
 
 export const BOT_DAEMON_TOKEN_HEADER = "x-modl-botd-token";
 
@@ -58,15 +58,6 @@ async function call(daemon: DaemonInfo, method: string, route: string, body?: un
   const reply = daemonReplySchema.parse(await response.json());
   if (!reply.ok) throw new Error(reply.error ?? `bot daemon ${route} failed`);
   return reply.result;
-}
-
-function alive(pid: number): boolean {
-  try {
-    process.kill(pid, 0);
-    return true;
-  } catch {
-    return false;
-  }
 }
 
 export class BotDaemonClient {
@@ -171,7 +162,7 @@ export class BotDaemonClient {
     await call(daemon, "POST", "/shutdown", {}, 3000).catch(() => undefined);
     let stopped = await awaitExit(daemon.pid, 4000);
     if (!stopped) {
-      process.kill(daemon.pid, "SIGTERM");
+      terminate(daemon.pid);
       stopped = await awaitExit(daemon.pid, 4000);
     }
     rmSync(this.home.file, { force: true });
@@ -192,9 +183,18 @@ async function answersAs(daemon: DaemonInfo): Promise<boolean> {
   }
 }
 
+function terminate(pid: number): void {
+  try {
+    process.kill(pid, "SIGTERM");
+  } catch (error) {
+    const code = errnoCode(error);
+    if (code !== "ESRCH" && code !== "EPERM") throw error;
+  }
+}
+
 async function awaitExit(pid: number, timeoutMs: number): Promise<boolean> {
-  for (let waited = 0; waited < timeoutMs && alive(pid); waited += 100) await sleep(100);
-  return !alive(pid);
+  for (let waited = 0; waited < timeoutMs && ownProcessAlive(pid); waited += 100) await sleep(100);
+  return !ownProcessAlive(pid);
 }
 
 const harnessDaemon = new BotDaemonClient(HARNESS_BOT_DAEMON);

@@ -1,5 +1,6 @@
 package gg.modl.backend.network;
 
+import gg.modl.backend.instance.InstanceApiKeyChangedEvent;
 import gg.modl.backend.serverkey.ServerKeyChangedEvent;
 import gg.modl.backend.serverkey.ServerKeyRevokedEvent;
 import lombok.RequiredArgsConstructor;
@@ -19,5 +20,10 @@ public class NetworkKeyEvents {
     @EventListener
     public void onChanged(ServerKeyChangedEvent event) {
         hub.refreshGrants(event.key());
+    }
+
+    @EventListener(InstanceApiKeyChangedEvent.class)
+    public void onInstanceKeyChanged() {
+        hub.revokeInstanceKey();
     }
 }

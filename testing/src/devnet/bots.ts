@@ -89,13 +89,24 @@ class DevBot {
   }
 
   async join(): Promise<void> {
+    if (this.isRemoved()) return;
     const bot = new TestBot(this.name, this.target(), this.logger);
     this.bot = bot;
-    await bot.join();
-    if (this.server !== "latest") {
-      const switches = bot.serverSwitches;
-      await bot.runCommand(`/server ${this.server}`, { timeoutMs: 3000 });
-      await bot.awaitServerSwitch(switches, SWITCH_TIMEOUT_MS);
+    try {
+      await bot.join();
+      if (this.server !== "latest" && !this.isRemoved()) {
+        const switches = bot.serverSwitches;
+        await bot.runCommand(`/server ${this.server}`, { timeoutMs: 3000 });
+        await bot.awaitServerSwitch(switches, SWITCH_TIMEOUT_MS);
+      }
+    } catch (error) {
+      this.lastProblem = this.droppedReason() ?? errorMessage(error);
+      bot.quit();
+      throw error;
+    }
+    if (this.isRemoved()) {
+      bot.quit();
+      return;
     }
     this.phase = "online";
     this.lastProblem = null;
@@ -108,13 +119,14 @@ class DevBot {
   private async loop(): Promise<void> {
     while (!this.isRemoved()) {
       const bot = this.bot;
-      if (bot?.connected === true) {
+      const online = this.phase === "online";
+      if (online && bot?.connected === true) {
         await this.tick(bot).catch((error: unknown) => {
           this.lastProblem = errorMessage(error);
         });
         continue;
       }
-      this.lastProblem = this.droppedReason() ?? this.lastProblem;
+      if (online) this.lastProblem = this.droppedReason() ?? this.lastProblem;
       if (BANNED.test(this.lastProblem ?? "")) {
         this.phase = "refused";
         return;
@@ -125,10 +137,9 @@ class DevBot {
       try {
         await this.join();
         this.failedJoins = 0;
-      } catch (error) {
-        this.lastProblem = errorMessage(error);
+      } catch {
         this.failedJoins += 1;
-        if (this.failedJoins >= MAX_FAILED_JOINS || BANNED.test(this.lastProblem)) {
+        if (this.failedJoins >= MAX_FAILED_JOINS || BANNED.test(this.lastProblem ?? "")) {
           this.phase = "refused";
           return;
         }
@@ -222,10 +233,11 @@ export class DevBotPool {
     const queue = [...bots];
     const worker = async (): Promise<void> => {
       for (let bot = queue.shift(); bot !== undefined; bot = queue.shift()) {
+        if (bot.isRemoved()) continue;
         await bot.join().catch((error: unknown) => {
-          this.logger.warn(`bot ${bot.name} could not join: ${errorMessage(error)}`);
+          if (!bot.isRemoved()) this.logger.warn(`bot ${bot.name} could not join: ${errorMessage(error)}`);
         });
-        bot.run();
+        if (!bot.isRemoved()) bot.run();
       }
     };
     await Promise.all(Array.from({ length: Math.min(JOIN_CONCURRENCY, bots.length) }, worker));

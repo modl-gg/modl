@@ -1,7 +1,7 @@
 package gg.modl.minecraft.bungee;
 
 import gg.modl.minecraft.core.cache.Cache;
-import gg.modl.minecraft.core.cache.LoginCache;
+import gg.modl.minecraft.core.cache.PlayerConnection;
 import gg.modl.minecraft.core.login.LoginAttempt;
 import gg.modl.minecraft.core.login.LoginFlow;
 import gg.modl.minecraft.core.login.LoginPipeline;
@@ -83,20 +83,17 @@ public class BungeeListener implements Listener {
     public void onPostLogin(PostLoginEvent event) {
         UUID uuid = event.getPlayer().getUniqueId();
 
-        loginPipeline.getPlayerSessionService().handlePlayerJoin(uuid, event.getPlayer().getName());
+        loginPipeline.getPlayerSessionService().handlePlayerJoin(uuid, event.getPlayer().getName(), PlayerConnection.of(event.getPlayer()));
 
         Futures.whenSucceeded(loginFlow.textureAtJoin(uuid, platform.getPlayerSkinTexture(uuid)), texture -> {
             if (texture != null) cache.cacheSkinTexture(uuid, texture);
         }, platform.getLogger());
-
-        LoginCache.CachedLoginResult cachedResult = loginPipeline.getLoginCache().getCachedLoginResult(uuid);
-        if (cachedResult != null) loginPipeline.getLoginService().cacheLoginData(uuid, cachedResult.getResponse());
     }
 
     @EventHandler
     public void onPlayerDisconnect(PlayerDisconnectEvent event) {
         loginPipeline.getPlayerSessionService().handlePlayerDisconnect(
-                event.getPlayer().getUniqueId(), event.getPlayer().getName());
+                event.getPlayer().getUniqueId(), event.getPlayer().getName(), PlayerConnection.of(event.getPlayer()));
     }
 
     @EventHandler

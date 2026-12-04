@@ -165,10 +165,7 @@ public class ImportArchiveFiles {
 
     public long availableBytes() {
         try {
-            FileStore store = fileStore();
-            long usable = store.getUsableSpace();
-            long floor = Math.max(diskSpaceFloor.minimumFreeBytes(), (long) (store.getTotalSpace() * diskSpaceFloor.minimumFreeFraction()));
-            return Math.max(0, usable - floor);
+            return diskSpaceFloor.writableBytes(fileStore());
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }

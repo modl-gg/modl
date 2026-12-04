@@ -1,10 +1,10 @@
-import { ConsoleCommands, ConsolePatterns, Endpoints, NetworkLimits, ProxyCommandMessages, ServerKeyErrors } from "../lib/contract";
+import { ConsoleCommands, ConsolePatterns, Endpoints, ImportMessages, NetworkLimits, ProxyCommandMessages, ServerKeyErrors } from "../lib/contract";
 import { apiErrorCode, HttpStatus, type HttpResult } from "../lib/http";
 import type { LogMark } from "../lib/logs";
 import { createServerKey, listServerKeys, ProxiedServerStates, replaceServerKey, revokeServerKey, ServerKeyScopes, setProxyCommands } from "../lib/server-keys";
 import { patchConnection } from "../lib/topologies/server-files";
 import { defineScenario, type ScenarioContext } from "./framework";
-import { awaitProxiedServer, memberNames } from "./support";
+import { awaitProxiedServer, hubMembers, memberNames, type HubMember } from "./support";
 
 const SCOPE_CHECK_KEY = "scope-check";
 const NOTICE_TIMEOUT_MS = 90_000;
@@ -28,6 +28,20 @@ async function awaitLine(t: ScenarioContext, server: string, pattern: RegExp, si
   return line.text;
 }
 
+async function connectedEntriesOf(t: ScenarioContext, member: string): Promise<HubMember[]> {
+  return (await hubMembers(t)).filter((entry) => entry.keyName === member || entry.name === member);
+}
+
+async function awaitConnectedEntries(t: ScenarioContext, member: string, count: number): Promise<HubMember[]> {
+  const deadline = Date.now() + NOTICE_TIMEOUT_MS;
+  let entries = await connectedEntriesOf(t, member);
+  while (entries.length !== count && Date.now() < deadline) {
+    await t.sleep(1000);
+    entries = await connectedEntriesOf(t, member);
+  }
+  return entries;
+}
+
 async function rejoinWithNewKey(t: ScenarioContext, member: string): Promise<void> {
   const key = await replaceServerKey(t.instance, member, ServerKeyScopes.behindProxy);
   const waiting = await awaitProxiedServer(t, member, ProxiedServerStates.notConnected);
@@ -36,6 +50,8 @@ async function rejoinWithNewKey(t: ScenarioContext, member: string): Promise<voi
   t.evidence("restart", await t.restart(member));
   const connected = await awaitProxiedServer(t, member, ProxiedServerStates.connected, RECONFIGURE_TIMEOUT_MS);
   t.check(`the proxy server ${member} is listed as connected with its new key`, connected.keyId === key.id, connected);
+  const entries = await awaitConnectedEntries(t, member, 1);
+  t.check(`${member} is listed once among the connected servers, without its earlier boots`, entries.length === 1 && entries[0]?.hubConnected === true, entries);
 }
 
 export const memberKeyScope = defineScenario({
@@ -97,6 +113,24 @@ export const memberKeyScope = defineScenario({
         t.check(`the proxy names ${member} as the sender`, match?.[2] === member, running);
         await awaitLine(t, proxy, ConsolePatterns.modlVersionReply, proxySince);
       });
+
+      await t.step(`/proxycmd from ${member} reports a modl command that needs the proxy's own console as refused`, async () => {
+        await t.sleep(NetworkLimits.proxyCommandWindowMs);
+        const proxySince = await t.env.log(proxy).mark();
+        await t.consoleExpect(ConsoleCommands.proxyModlStatus, ProxyCommandMessages.refused, { server: member, timeoutMs: 15_000 });
+        const refused = await awaitLine(t, proxy, ConsolePatterns.networkProxyCommandRefused, proxySince);
+        t.check(`the proxy names ${member} as the refused sender`, ConsolePatterns.networkProxyCommandRefused.exec(refused)?.[2] === member, refused);
+        const printed = await t.env.log(proxy).text(proxySince);
+        t.check("the proxy console does not print the local console refusal", !printed.some((line) => ImportMessages.localConsoleOnly.test(line)), printed);
+      });
+
+      await t.step(`/proxycmd over RCON on ${member} answers at once and prints the outcome in its console`, async () => {
+        await t.sleep(NetworkLimits.proxyCommandWindowMs);
+        const memberSince = await t.env.log(member).mark();
+        const reply = await t.env.console(member).rcon(ConsoleCommands.proxyModlStatus);
+        t.check("RCON is told where the answer appears", ProxyCommandMessages.forwarded.test(reply), reply);
+        await awaitLine(t, member, ProxyCommandMessages.refused, memberSince);
+      });
     } finally {
       await setProxyCommands(t.instance, keyId, false);
     }
@@ -114,6 +148,8 @@ export const memberKeyScope = defineScenario({
           t.check(`the panel no longer lists ${member}'s key`, !keys.some((entry) => entry.id === keyId), keys);
           const listed = await awaitProxiedServer(t, member, ProxiedServerStates.noKey);
           t.check(`the proxy server ${member} is listed without a key`, listed.keyId === null, listed);
+          const stillListed = await awaitConnectedEntries(t, member, 0);
+          t.check(`${member} is no longer listed among the connected servers`, stillListed.length === 0, stillListed);
         },
         { timeoutMs: RECONFIGURE_TIMEOUT_MS, allowConsoleErrors: true },
       );

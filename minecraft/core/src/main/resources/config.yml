@@ -1,15 +1,15 @@
 server:
-  # Name of this server in chat and command logs, reports and staff lists. The panel's name is set in Panel > Settings > General > Panel.
+  # Name of this server in chat and command logs, reports, and staff lists. The panel's name is set in Panel > Settings > General > Panel.
   name: "Server 1"
   # Look up unknown player names at Mojang.
   query_mojang: false
 
-# en_US, de_DE, es_ES, fr_FR, hi_IN, it_IT, ja_JP, nl_NL, pt_BR, ru_RU or zh_CN
+# en_US, de_DE, es_ES, fr_FR, hi_IN, it_IT, ja_JP, nl_NL, pt_BR, ru_RU, or zh_CN
 locale: "en_US"
 
 staff_chat:
   enabled: true
-  # A message starting with this prefix goes to staff chat.
+  # A message starting with this prefix goes to staff chat. Empty turns the prefix off.
   prefix: "!"
   # Placeholders: {player}, {panel-name}, {message}
   format: "&b[Staff] &f{player}: &7{message}"
@@ -63,10 +63,10 @@ muted_commands:
   - "tm"
 
 # Extra commands whose arguments are hidden from command logs, without the slash, such as "bank setpin".
-# Auth plugin commands, /modl link and /tclaim are always hidden.
+# Auth plugin commands, /modl link, and /tclaim are always hidden.
 redacted_commands: []
 
-# Chat and command logs shown in the panel. Chat reports still capture recent chat when chat is off.
+# Chat and command logs, read in game with /chatlogs and /commandlogs. Chat reports still capture recent chat when chat is off.
 logging:
   chat: true
   commands: true
@@ -100,7 +100,7 @@ commands:
   support: "support"
   tclaim: "tclaim|claimticket"
   standing: "standing"
-  punishment_action: "modl:punishment-action"
+  punishment_action: "punishment-action"
   staffchat: "staffchat|sc"
   localchat: "localchat|lc"
   chat: "chat"

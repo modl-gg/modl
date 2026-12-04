@@ -7,7 +7,6 @@ import gg.modl.backend.iplookup.http.IpLookupResponse;
 import gg.modl.backend.iplookup.http.IpLookupTransport;
 import gg.modl.backend.iplookup.model.IpLookup;
 import gg.modl.backend.iplookup.model.IpLookupAccess;
-import gg.modl.backend.iplookup.model.IpLookupProvider;
 import gg.modl.backend.iplookup.provider.IpLookupAnswer;
 import gg.modl.backend.iplookup.provider.IpLookupClient;
 import gg.modl.backend.iplookup.provider.IpLookupClients;
@@ -71,7 +70,7 @@ public class IpLookupService implements DisposableBean {
             return;
         }
         Optional<IpLookupAccess> active = settings.current().activeLookup();
-        if (active.isEmpty() || !AddressScope.isPublicLiteral(ip) || !backoff.allows(active.get().provider())
+        if (active.isEmpty() || !AddressScope.isPublicLiteral(ip) || !backoff.allows(active.get())
             || !inFlight.add(ip)) {
             return;
         }
@@ -88,42 +87,55 @@ public class IpLookupService implements DisposableBean {
         executor.awaitTermination(SHUTDOWN_SECONDS, TimeUnit.SECONDS);
     }
 
-    void lookUp(String ip, IpLookupAccess active) {
+    void lookUp(String ip, IpLookupAccess access) {
         try {
-            Optional<IpLookupClient> found = clients.of(active.provider());
-            if (found.isEmpty()) {
+            if (!stillAllowed(access)) {
                 return;
             }
-            IpLookupClient client = found.get();
-            IpLookupResponse response = transport.exchange(client.call(ip, active));
-            handle(ip, active.provider(), client.read(response.status(), response.body()));
-        } catch (IOException | RuntimeException failure) {
-            backoff.pauseAfterFailure(active.provider());
-            log.debug("IP lookup through {} failed: {}", active.provider().id(), failure.getMessage());
+            Optional<IpLookupClient> client = clients.of(access.provider());
+            if (client.isEmpty()) {
+                return;
+            }
+            fetch(ip, access, client.get()).ifPresent(answer -> handle(ip, access, answer));
         } finally {
             inFlight.remove(ip);
         }
     }
 
-    private void handle(String ip, IpLookupProvider provider, IpLookupAnswer answer) {
+    private boolean stillAllowed(IpLookupAccess access) {
+        return settings.current().activeLookup().filter(access::equals).isPresent() && backoff.allows(access);
+    }
+
+    private Optional<IpLookupAnswer> fetch(String ip, IpLookupAccess access, IpLookupClient client) {
+        try {
+            IpLookupResponse response = transport.exchange(client.call(ip, access));
+            return Optional.of(client.read(response.status(), response.body()));
+        } catch (IOException unreachable) {
+            backoff.pauseAfterFailure(access);
+            log.debug("IP lookup through {} failed: {}", access.provider().id(), unreachable.getMessage());
+            return Optional.empty();
+        }
+    }
+
+    private void handle(String ip, IpLookupAccess access, IpLookupAnswer answer) {
         switch (answer) {
             case IpLookupAnswer.Found found -> {
-                backoff.clear(provider);
-                IpLookup lookup = new IpLookup(ip, provider, found.facts(), clock.instant());
+                backoff.clear(access);
+                IpLookup lookup = new IpLookup(ip, access.provider(), found.facts(), clock.instant());
                 repository.save(lookup);
                 listeners.forEach(listener -> listener.resolved(lookup));
             }
-            case IpLookupAnswer.Refused refused -> pauseAfterRefusal(provider, refused);
+            case IpLookupAnswer.Refused refused -> pauseAfterRefusal(access, refused);
             case IpLookupAnswer.Failed failed -> {
-                backoff.pauseAfterFailure(provider);
+                backoff.pauseAfterFailure(access);
                 log.debug("IP lookup failed: {}", failed.reason());
             }
         }
     }
 
-    private void pauseAfterRefusal(IpLookupProvider provider, IpLookupAnswer.Refused refused) {
-        if (!provider.needsKey()) {
-            if (backoff.pauseUntilNextDay(provider)) {
+    private void pauseAfterRefusal(IpLookupAccess access, IpLookupAnswer.Refused refused) {
+        if (!access.provider().needsKey()) {
+            if (backoff.pauseUntilNextDay(access)) {
                 operatorNotice.publish("proxycheck.io without a key reached its limit of {} lookups today for this "
                     + "server's address. New player addresses stay unknown, so they cannot carry alt bans, until "
                     + "tomorrow (UTC). A free proxycheck.io key raises the limit: {}.", KEYLESS_DAILY_LIMIT,
@@ -131,7 +143,7 @@ public class IpLookupService implements DisposableBean {
             }
             return;
         }
-        if (backoff.pauseAfterRefusal(provider)) {
+        if (backoff.pauseAfterRefusal(access)) {
             log.warn("{}; IP lookups pause for an hour. Check the key and the daily limit in {}", refused.reason(),
                 PanelLocations.PLAYER_ADDRESSES);
         }
@@ -143,9 +155,14 @@ public class IpLookupService implements DisposableBean {
             new ArrayBlockingQueue<>(LOOKUP_QUEUE), runnable -> {
                 Thread thread = new Thread(runnable, "modl-ip-lookup-" + threads.incrementAndGet());
                 thread.setDaemon(true);
+                thread.setUncaughtExceptionHandler(IpLookupService::reportUnfinishedLookup);
                 return thread;
             }, new ThreadPoolExecutor.AbortPolicy());
         pool.allowCoreThreadTimeOut(true);
         return pool;
+    }
+
+    private static void reportUnfinishedLookup(Thread thread, Throwable failure) {
+        log.warn("An IP lookup result could not be stored or applied", failure);
     }
 }

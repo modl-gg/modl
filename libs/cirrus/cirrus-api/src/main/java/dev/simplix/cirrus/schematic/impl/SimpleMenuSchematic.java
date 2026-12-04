@@ -7,15 +7,12 @@ import dev.simplix.cirrus.item.CirrusBaseItemStack;
 import dev.simplix.cirrus.item.CirrusItem;
 import dev.simplix.cirrus.menu.CirrusInventoryType;
 import dev.simplix.cirrus.menu.MenuElement;
-import dev.simplix.cirrus.menu.MenuRow;
 import dev.simplix.cirrus.model.BusinessItemMap;
 import dev.simplix.cirrus.model.CirrusSound;
 import dev.simplix.cirrus.model.CirrusSoundCategory;
 import dev.simplix.cirrus.model.MenuContent;
-import dev.simplix.cirrus.model.PlaceholderItem;
 import dev.simplix.cirrus.model.SimpleSound;
 import dev.simplix.cirrus.schematic.MenuSchematic;
-import dev.simplix.cirrus.service.CapacityService;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -50,8 +47,6 @@ public class SimpleMenuSchematic implements MenuSchematic {
     @Builder.Default
     private CirrusInventoryType type = CirrusInventoryType.GENERIC_9X3;
     @Builder.Default
-    private PlaceholderItem placeholderItem = null;
-    @Builder.Default
     private Set<Integer> reservedSlots = new HashSet<>(0);
     @Builder.Default
     private BusinessItemMap businessItems = new BusinessItemMap();
@@ -63,19 +58,6 @@ public class SimpleMenuSchematic implements MenuSchematic {
         CirrusSoundCategory.AMBIENT,
         .4f,
         1.5f);
-
-    @Override
-    public MenuSchematic copy() {
-        return SimpleMenuSchematic
-            .builder()
-            .title(this.title)
-            .placeholderItem(this.placeholderItem.copy())
-            .reservedSlots(new HashSet<>(this.reservedSlots))
-            .businessItems(this.businessItems.copy())
-            .type(this.type)
-            .rootItems(this.rootItems.copy())
-            .build();
-    }
 
     @Override
     @Nullable
@@ -91,43 +73,6 @@ public class SimpleMenuSchematic implements MenuSchematic {
     @Override
     public CirrusInventoryType type() {
         return Objects.requireNonNull(this.type, "Type must not be null");
-    }
-
-    @Override
-    public int typicalSize(int protocolVersion) {
-        return type().typicalSize(protocolVersion);
-    }
-
-    @Override
-    public Optional<PlaceholderItem> placeholderItem() {
-        return Optional.ofNullable(this.placeholderItem);
-    }
-
-    /**
-     * returns the center slot for a menu. It does this by first calculating the typical size of the
-     * menu and dividing it by 2 to find the middle position. Then, it checks whether the typical size
-     * is odd or even by checking the remainder when divided by 2. If the typical size is odd, it
-     * returns the middle position as the center slot. Otherwise, if the typical size is even, it
-     * returns the middle position minus 5 as the center slot. This ensures that the center slot is
-     * always in the middle of the menu, regardless of whether the typical size is odd or even.
-     */
-    @Override
-    public int centerSlot() {
-        final int pos = this.typicalSize() / 2;
-        return this.typicalSize() % 2 == 1 ? pos : pos - 5;
-    }
-
-    @Override
-    public MenuRow row(int row) {
-        List<MenuElement> items = new ArrayList<>();
-
-        int i = 9 * (row - 1);
-        while (i < 9 * row) {
-            items.add(element(i));
-            i++;
-        }
-
-        return new MenuRow(items);
     }
 
     @Override
@@ -172,18 +117,6 @@ public class SimpleMenuSchematic implements MenuSchematic {
         return this.rootItems.get(slot);
     }
 
-    @Override
-    public int add(CirrusBaseItemStack item, @Nullable String actionHandler) {
-        final int capacity = Cirrus.service(CapacityService.class).capacity(type());
-        for (int i = -1; i < capacity; i++) {
-            if (!rootItems().containsKey(i) && !reservedSlots().contains(i)) {
-                rootItems().put(i, item);
-                return i;
-            }
-        }
-        return -1;
-    }
-
     private Optional<ActionHandler> findActionHandler(String actionHandlerString) {
         for (RegisteredActionHandler registeredActionHandler : actionHandlers) {
             if (registeredActionHandler.name().equals(actionHandlerString)) {
@@ -210,7 +143,6 @@ public class SimpleMenuSchematic implements MenuSchematic {
         SimpleMenuSchematic other = (SimpleMenuSchematic) obj;
         return Objects.equals(other.title(), title())
                && other.type() == type()
-               && Objects.equals(other.placeholderItem(), placeholderItem())
                && Objects.equals(other.reservedSlots(), reservedSlots())
                && Objects.equals(other.businessItems(), businessItems())
                && Objects.equals(other.rootItems(), rootItems());
@@ -218,7 +150,7 @@ public class SimpleMenuSchematic implements MenuSchematic {
 
     @Override
     public int hashCode() {
-        return Objects.hash(title(), type(), placeholderItem(), reservedSlots(), businessItems(), rootItems());
+        return Objects.hash(title(), type(), reservedSlots(), businessItems(), rootItems());
     }
 }
 

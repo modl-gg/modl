@@ -1,12 +1,13 @@
 package gg.modl.minecraft.features.locale;
 
 import gg.modl.minecraft.core.PluginConfiguration;
+import gg.modl.minecraft.core.config.RuntimeConfigSource;
+import gg.modl.minecraft.core.locale.ConfiguredLocale;
 import gg.modl.minecraft.core.locale.LegacyTextRenderer;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.locale.MessageRenderer;
 import gg.modl.minecraft.core.util.PluginLogger;
 
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Collections;
 import java.util.Map;
@@ -14,8 +15,6 @@ import java.util.function.UnaryOperator;
 
 public class FeaturesLocaleManager {
     private static final String SECTION = "server_features.";
-    private static final String LOCALE_DIRECTORY = "locale";
-    private static final String LOCALE_SUFFIX = ".yml";
 
     private final UnaryOperator<LocaleManager> reloader;
     private volatile LocaleManager messages;
@@ -36,12 +35,20 @@ public class FeaturesLocaleManager {
         return new FeaturesLocaleManager(load(dataFolder, logger), previous -> load(dataFolder, logger));
     }
 
-    public void reload() {
-        messages = reloader.apply(messages);
+    public LocaleManager loadReplacement() {
+        return reloader.apply(messages);
+    }
+
+    public void use(LocaleManager next) {
+        messages = next;
     }
 
     public String getMessage(String key, Map<String, String> placeholders) {
         return messages.getMessage(SECTION + key, placeholders);
+    }
+
+    public String getMessageWithPlayerText(String key, Map<String, String> placeholders, Map<String, String> playerText) {
+        return messages.getMessageWithPlayerText(SECTION + key, placeholders, playerText);
     }
 
     public String getMessage(String key) {
@@ -53,18 +60,10 @@ public class FeaturesLocaleManager {
     }
 
     private static LocaleManager load(Path dataFolder, PluginLogger logger) {
-        String locale = PluginConfiguration.configuredLocale(dataFolder, logger);
-        LocaleManager loaded;
-        try {
-            loaded = new LocaleManager(locale);
-        } catch (RuntimeException unknownLocale) {
-            logger.warning("[server-features] The locale '" + locale + "' is not bundled; using en_US");
-            loaded = new LocaleManager();
-        }
+        LocaleManager loaded = ConfiguredLocale.load(dataFolder,
+            PluginConfiguration.configuredLocale(RuntimeConfigSource.load(dataFolder, logger), logger), logger);
         loaded.setRenderer(new MessageRenderer());
         loaded.setMissingKeyReporter(logger::warning);
-        Path override = dataFolder.resolve(LOCALE_DIRECTORY).resolve(locale + LOCALE_SUFFIX);
-        if (Files.exists(override)) loaded.loadFromFile(override);
         return loaded;
     }
 }

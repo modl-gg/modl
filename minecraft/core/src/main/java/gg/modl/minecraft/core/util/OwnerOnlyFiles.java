@@ -40,6 +40,19 @@ public final class OwnerOnlyFiles {
         return Files.newOutputStream(file, StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE);
     }
 
+    public static void write(Path file, byte[] content) throws IOException {
+        try (OutputStream output = createFile(file)) {
+            output.write(content);
+        }
+    }
+
+    public static void replace(Path file, byte[] content) throws IOException {
+        Path folder = file.toAbsolutePath().getParent();
+        DurableFiles.replace(file, content, folder != null && supportsPosix(folder)
+                ? PosixFilePermissions.fromString(FILE_PERMISSIONS)
+                : null);
+    }
+
     private static boolean supportsPosix(Path path) {
         return Files.getFileAttributeView(path, PosixFileAttributeView.class) != null;
     }

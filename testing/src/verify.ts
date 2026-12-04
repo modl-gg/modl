@@ -14,6 +14,7 @@ interface Gate {
   command: string;
   args: string[];
   cwd: string;
+  env?: Readonly<Record<string, string>>;
 }
 
 function gitBytes(args: string[]): Buffer {
@@ -62,26 +63,48 @@ interface Areas {
   buildLogic: boolean;
   proto: boolean;
   harness: boolean;
+  image: boolean;
   runtime: boolean;
+  unmapped: string[];
 }
 
+interface AreaRule {
+  matches: (file: string) => boolean;
+  apply: (areas: Areas, file: string) => void;
+}
+
+const ROOT_NODE_FILES: readonly string[] = ["package.json", "package-lock.json", "tsconfig.strict.json", "eslint.strict.mjs"];
+const JAVA_BUILD_FILES: readonly string[] = ["build.gradle.kts", "settings.gradle.kts", "gradle.properties", "lombok.config", "gradlew", "gradlew.bat"];
+const JAVA_BUILD_FOLDERS: readonly string[] = ["build-logic/", "gradle/"];
+const LEGAL_NOTICE_FILES: readonly string[] = ["LICENSE", "THIRD_PARTY_NOTICES.md"];
+const IMAGE_FILES: readonly string[] = ["Dockerfile", ".dockerignore", "docker-compose.yml", "docker-compose.build.yml", ".github/scripts/image-smoke.sh"];
+
+function isLegalNotice(file: string): boolean {
+  return LEGAL_NOTICE_FILES.includes(file) || file.startsWith("licenses/");
+}
+const LIB_PATH = /^libs\/([^/]+)\//;
+
+const AREA_RULES: readonly AreaRule[] = [
+  { matches: (file) => file.startsWith("wiki/"), apply: (areas) => { areas.wiki = true; } },
+  { matches: (file) => file.startsWith("panel/") || ROOT_NODE_FILES.includes(file), apply: (areas) => { areas.panel = true; } },
+  { matches: (file) => file.startsWith("panel/client/src/"), apply: (areas) => { areas.panelSource = true; } },
+  { matches: (file) => file.startsWith("testing/") || ROOT_NODE_FILES.includes(file), apply: (areas) => { areas.harness = true; } },
+  { matches: (file) => JAVA_BUILD_FILES.includes(file) || JAVA_BUILD_FOLDERS.some((folder) => file.startsWith(folder)) || isLegalNotice(file), apply: (areas) => { areas.buildLogic = true; } },
+  { matches: (file) => file.startsWith("backend/"), apply: (areas) => { areas.backend = true; } },
+  { matches: (file) => file.startsWith("minecraft/"), apply: (areas) => { areas.minecraft = true; } },
+  { matches: (file) => LIB_PATH.test(file), apply: (areas, file) => { areas.libs.add(LIB_PATH.exec(file)?.[1] ?? ""); } },
+  { matches: (file) => file.startsWith("proto/"), apply: (areas) => { areas.proto = true; } },
+  { matches: (file) => IMAGE_FILES.includes(file) || isLegalNotice(file), apply: (areas) => { areas.image = true; } },
+];
+
 function areasOf(files: readonly string[]): Areas {
-  const areas: Areas = { panel: false, wiki: false, panelSource: false, backend: false, minecraft: false, libs: new Set(), buildLogic: false, proto: false, harness: false, runtime: false };
+  const areas: Areas = { panel: false, wiki: false, panelSource: false, backend: false, minecraft: false, libs: new Set(), buildLogic: false, proto: false, harness: false, image: false, runtime: false, unmapped: [] };
   const docsOnly = docsOnlyMatcher();
   for (const file of files) {
     if (docsOnly(file)) continue;
-    if (file.startsWith("wiki/")) areas.wiki = true;
-    if (file.startsWith("panel/") || ["package.json", "package-lock.json", "tsconfig.strict.json", "eslint.strict.mjs"].includes(file)) areas.panel = true;
-    if (["tsconfig.strict.json", "eslint.strict.mjs"].includes(file)) areas.harness = true;
-    if (["LICENSE", "THIRD_PARTY_NOTICES.md"].includes(file) || file.startsWith("licenses/")) areas.buildLogic = true;
-    if (file.startsWith("panel/client/src/")) areas.panelSource = true;
-    if (file.startsWith("backend/")) areas.backend = true;
-    if (file.startsWith("minecraft/")) areas.minecraft = true;
-    const lib = /^libs\/([^/]+)\//.exec(file)?.[1];
-    if (lib !== undefined) areas.libs.add(lib);
-    if (file.startsWith("build-logic/") || file.startsWith("gradle/") || ["build.gradle.kts", "settings.gradle.kts", "gradle.properties"].includes(file)) areas.buildLogic = true;
-    if (file.startsWith("proto/")) areas.proto = true;
-    if (file.startsWith("testing/")) areas.harness = true;
+    const rules = AREA_RULES.filter((rule) => rule.matches(file));
+    for (const rule of rules) rule.apply(areas, file);
+    if (rules.length === 0) areas.unmapped.push(file);
   }
   areas.runtime = areas.backend || areas.minecraft || areas.libs.size > 0 || areas.proto || areas.buildLogic;
   return areas;
@@ -94,6 +117,16 @@ function gradle(name: string, ...args: string[]): Gate {
 function npm(name: string, cwd: string, ...args: string[]): Gate {
   return { name, command: "npm", args, cwd };
 }
+
+function docker(name: string, ...args: string[]): Gate {
+  return { name, command: "docker", args, cwd: REPO_ROOT };
+}
+
+function script(name: string, path: string, env: Readonly<Record<string, string>>): Gate {
+  return { name, command: join(REPO_ROOT, path), args: [], cwd: REPO_ROOT, env };
+}
+
+const CHECK_IMAGE = "modl-selfhost:check";
 
 function gatesFor(areas: Areas, e2e: boolean): Gate[] {
   const gates: Gate[] = [];
@@ -108,6 +141,7 @@ function gatesFor(areas: Areas, e2e: boolean): Gate[] {
     for (const lib of [...areas.libs].sort()) gates.push(gradle(`libs/${lib} build`, "-p", `libs/${lib}`, "build"));
   }
   if (areas.harness || areas.proto) gates.push(npm("harness check", HARNESS_ROOT, "run", "check"));
+  if (areas.image) gates.push(docker("image build", "build", "-t", CHECK_IMAGE, "."), script("image smoke", ".github/scripts/image-smoke.sh", { IMAGE: CHECK_IMAGE }));
   const distNeeded = areas.panelSource || (e2e && (areas.runtime || areas.panel));
   if (distNeeded) gates.push(gradle("release artifacts", "dist"));
   if (areas.panelSource) gates.push(npm("screenshots", HARNESS_ROOT, "run", "shots"));
@@ -119,7 +153,11 @@ async function runGate(gate: Gate): Promise<{ ok: boolean; seconds: number }> {
   const started = Date.now();
   log.info(`> ${gate.name}: ${gate.command} ${gate.args.join(" ")}`);
   const code = await new Promise<number>((resolve) => {
-    const child = spawn(gate.command, gate.args, { cwd: gate.cwd, stdio: "inherit" });
+    const child = spawn(gate.command, gate.args, { cwd: gate.cwd, env: { ...process.env, ...gate.env }, stdio: "inherit" });
+    child.on("error", (error) => {
+      log.error(`${gate.name}: ${error.message}`);
+      resolve(1);
+    });
     child.on("close", (exit) => {
       resolve(exit ?? 1);
     });
@@ -140,8 +178,10 @@ async function main(): Promise<void> {
   const files = changedFiles();
   const areas = areasOf(files);
   const gates = gatesFor(areas, e2e);
-  if (gates.length === 0) log.info(files.length === 0 ? "no uncommitted changes" : "only documentation changed; nothing to run");
-  else log.info(`${String(files.length)} changed files; gates: ${gates.map((gate) => gate.name).join(", ")}`);
+  if (files.length === 0) log.info("no uncommitted changes");
+  else if (gates.length > 0) log.info(`${String(files.length)} changed files; gates: ${gates.map((gate) => gate.name).join(", ")}`);
+  else if (areas.unmapped.length === 0) log.info("only documentation changed; nothing to run");
+  if (areas.unmapped.length > 0) log.warn(`no gate covers: ${areas.unmapped.join(", ")}; check them by hand (verify does not record this diff as verified)`);
   if (!e2e && areas.runtime) log.info("plugin or backend code changed: add --e2e to rebuild dist and run the quick scenario matrix");
   if (dryRun) return;
   const fingerprint = diffFingerprint();
@@ -153,7 +193,7 @@ async function main(): Promise<void> {
   }
   const ok = results.every((result) => result.ok);
   const unchanged = (diffFingerprint()) === fingerprint;
-  if (ok && unchanged) writeJson(VERIFY_RECORD, { fingerprint, verifiedAt: new Date().toISOString(), e2e, gates: results });
+  if (ok && unchanged && areas.unmapped.length === 0) writeJson(VERIFY_RECORD, { fingerprint, verifiedAt: new Date().toISOString(), e2e, gates: results });
   if (ok && !unchanged) log.warn("files changed while verify ran; run it again");
   process.exitCode = ok ? 0 : 1;
 }

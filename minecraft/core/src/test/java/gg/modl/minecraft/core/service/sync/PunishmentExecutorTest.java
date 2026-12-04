@@ -9,6 +9,7 @@ import gg.modl.minecraft.core.TestHttpClients;
 import gg.modl.minecraft.core.cache.Cache;
 import gg.modl.minecraft.core.cache.CachedProfile;
 import gg.modl.minecraft.core.cache.CachedProfileRegistry;
+import gg.modl.minecraft.core.cache.PlayerConnection;
 import gg.modl.minecraft.core.connection.PanelUrl;
 import gg.modl.minecraft.core.punishment.PunishmentMessageService;
 import gg.modl.minecraft.core.support.FakeModlHttpClient;
@@ -38,7 +39,7 @@ class PunishmentExecutorTest {
 
     private final UUID player = UUID.randomUUID();
     private final CachedProfileRegistry registry = new CachedProfileRegistry();
-    private final CachedProfile profile = registry.createProfile(player);
+    private final CachedProfile profile = registry.createProfile(player, PlayerConnection.of(new Object()));
     private final RecordingPluginLogger logger = new RecordingPluginLogger();
     private final PunishmentExecutor executor = new PunishmentExecutor(new FakePlatform(), null, new Cache(registry),
             logger, null, false);
@@ -78,7 +79,7 @@ class PunishmentExecutorTest {
 
     @Test
     void anAppealDurationChangeToPermanentClearsTheCachedExpiry() {
-        profile.getActiveMute().setExpiration(MODIFIED_AT + DURATION);
+        profile.setActiveMute(profile.getActiveMute().withExpiration(MODIFIED_AT + DURATION));
 
         modify(MUTE_ID, Modification.Type.APPEAL_DURATION_CHANGE, 0L);
 
@@ -97,7 +98,7 @@ class PunishmentExecutorTest {
     @ParameterizedTest
     @ValueSource(strings = {"SET_ALT_BLOCKING_TRUE", "SET_ALT_BLOCKING_FALSE", "SET_WIPING_TRUE", "SET_WIPING_FALSE"})
     void anOptionChangeLeavesTheMuteAndItsExpiryWithoutAWarning(String type) {
-        profile.getActiveMute().setExpiration(MODIFIED_AT + DURATION);
+        profile.setActiveMute(profile.getActiveMute().withExpiration(MODIFIED_AT + DURATION));
 
         executor.processModifiedPunishment(new SyncResponse.ModifiedPunishment(player.toString(), "Player",
                 new SyncResponse.PunishmentWithModifications(MUTE_ID, Collections.singletonList(
@@ -129,7 +130,7 @@ class PunishmentExecutorTest {
         FakePlatform platform = new FakePlatform();
         List<PunishmentAcknowledgeRequest> acknowledgements = new ArrayList<>();
         UUID muted = UUID.randomUUID();
-        CachedProfile mutedProfile = registry.createProfile(muted);
+        CachedProfile mutedProfile = registry.createProfile(muted, PlayerConnection.of(new Object()));
 
         enforcingExecutor(platform, acknowledgements).processPendingPunishment(new SyncResponse.PendingPunishment(
                 muted.toString(), "Quiet", new SimplePunishment("MUTE", "MUTE", null, "Spam", "MUTE0002",
@@ -144,7 +145,7 @@ class PunishmentExecutorTest {
     void aMutedPlayerWhoIsOnlineIsToldAtOnce() {
         UUID muted = UUID.randomUUID();
         FakePlatform platform = new FakePlatform().register(new AbstractPlayer(muted, "Loud", true));
-        registry.createProfile(muted);
+        registry.createProfile(muted, PlayerConnection.of(new Object()));
 
         enforcingExecutor(platform, new ArrayList<>()).processPendingPunishment(new SyncResponse.PendingPunishment(
                 muted.toString(), "Loud", new SimplePunishment("MUTE", "MUTE", null, "Spam", "MUTE0003",
@@ -158,7 +159,7 @@ class PunishmentExecutorTest {
     void aMutedPlayerWhoIsOfflineIsNotMessaged() {
         UUID muted = UUID.randomUUID();
         FakePlatform platform = new FakePlatform();
-        registry.createProfile(muted);
+        registry.createProfile(muted, PlayerConnection.of(new Object()));
 
         enforcingExecutor(platform, new ArrayList<>()).processPendingPunishment(new SyncResponse.PendingPunishment(
                 muted.toString(), "Away", new SimplePunishment("MUTE", "MUTE", null, "Spam", "MUTE0004",

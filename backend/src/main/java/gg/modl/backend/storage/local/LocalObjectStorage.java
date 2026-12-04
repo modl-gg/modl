@@ -4,24 +4,25 @@ import gg.modl.backend.infrastructure.disk.DiskSpaceFloor;
 import gg.modl.backend.infrastructure.disk.DurableFiles;
 import gg.modl.backend.infrastructure.exception.ResourceNotFoundException;
 import gg.modl.backend.infrastructure.exception.ValidationException;
-import gg.modl.backend.infrastructure.rest.RESTMappingV1;
 import gg.modl.backend.storage.ListedObject;
 import gg.modl.backend.storage.ObjectStorage;
 import gg.modl.backend.storage.OwnershipMarker;
+import gg.modl.backend.storage.ServedObject;
 import gg.modl.backend.storage.StorageLimitExceededException;
 import gg.modl.backend.storage.StoredObject;
 import gg.modl.backend.storage.StoredObjectExistsException;
+import gg.modl.backend.storage.StoredObjectRoute;
 import gg.modl.backend.storage.UploadTarget;
 import gg.modl.backend.storage.local.ObjectMetadataFile.Contents;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
-import java.net.URI;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.DirectoryNotEmptyException;
 import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
@@ -47,7 +48,6 @@ import org.springframework.http.MediaType;
 
 @Slf4j
 public class LocalObjectStorage implements ObjectStorage {
-    private static final String OBJECTS_PREFIX = RESTMappingV1.STORAGE_OBJECTS + "/";
     private static final String UPLOAD_METHOD = "PUT";
     private static final String CONTENT_TYPE_HEADER = "Content-Type";
     private static final String TEMPORARY_PREFIX = "object-";
@@ -82,7 +82,7 @@ public class LocalObjectStorage implements ObjectStorage {
         requirePath(key);
         Instant expiresAt = clock.instant().plus(UploadTarget.VALIDITY);
         UploadGrant grant = new UploadGrant(key, expiresAt.getEpochSecond(), contentLength, contentType);
-        String url = OBJECTS_PREFIX + key
+        String url = StoredObjectRoute.of(key)
             + "?exp=" + grant.expiresAtEpochSecond()
             + "&len=" + grant.contentLength()
             + "&ct=" + URLEncoder.encode(contentType, StandardCharsets.UTF_8)
@@ -123,25 +123,12 @@ public class LocalObjectStorage implements ObjectStorage {
 
     @Override
     public String publicUrl(String key) {
-        return OBJECTS_PREFIX + key;
+        return StoredObjectRoute.of(key);
     }
 
     @Override
     public Optional<String> keyFromPublicUrl(String url) {
-        if (url == null) {
-            return Optional.empty();
-        }
-        try {
-            URI uri = URI.create(url);
-            String path = uri.getPath();
-            if (uri.getScheme() != null || uri.getRawAuthority() != null || path == null || !path.startsWith(OBJECTS_PREFIX)) {
-                return Optional.empty();
-            }
-            String key = path.substring(OBJECTS_PREFIX.length());
-            return paths.resolve(key).map(ignored -> key);
-        } catch (IllegalArgumentException e) {
-            return Optional.empty();
-        }
+        return StoredObjectRoute.keyOf(url).filter(key -> paths.resolve(key).isPresent());
     }
 
     @Override
@@ -162,7 +149,13 @@ public class LocalObjectStorage implements ObjectStorage {
         return open(key).map(LocalObjectFile::metadata);
     }
 
-    public Optional<LocalObjectFile> open(String key) {
+    @Override
+    public ServedObject serve(String key) {
+        return open(key).<ServedObject>map(file -> new ServedObject.LocalFile(file.path(), file.metadata()))
+            .orElseGet(ServedObject.Missing::new);
+    }
+
+    private Optional<LocalObjectFile> open(String key) {
         return paths.resolve(key).flatMap(path -> describe(key, path));
     }
 
@@ -247,20 +240,32 @@ public class LocalObjectStorage implements ObjectStorage {
     }
 
     @Override
-    public void writeOwnershipMarker(String namespace, String owner) {
+    public boolean createOwnershipMarker(String namespace, String owner) {
         Path marker = markerPath(namespace);
         try {
             Path partial = Files.createTempFile(paths.temporaryDirectory(), TEMPORARY_PREFIX, TEMPORARY_SUFFIX);
             try {
                 DurableFiles.writeText(partial, owner);
                 createDirectoriesDurably(parentOf(marker));
-                Files.move(partial, marker, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+                if (!movedUnlessPresent(partial, marker)) {
+                    return false;
+                }
                 forceDirectory(parentOf(marker));
+                return true;
             } finally {
                 Files.deleteIfExists(partial);
             }
         } catch (IOException e) {
             throw new UncheckedIOException(e);
+        }
+    }
+
+    private static boolean movedUnlessPresent(Path source, Path target) throws IOException {
+        try {
+            Files.move(source, target);
+            return true;
+        } catch (FileAlreadyExistsException e) {
+            return false;
         }
     }
 
@@ -402,8 +407,21 @@ public class LocalObjectStorage implements ObjectStorage {
         } catch (NoSuchFileException e) {
             return Optional.empty();
         } catch (IOException e) {
+            if (insideAFile(path)) {
+                return Optional.empty();
+            }
             throw new UncheckedIOException(e);
         }
+    }
+
+    private boolean insideAFile(Path path) {
+        for (Path ancestor = path.getParent(); ancestor != null && ancestor.startsWith(paths.root());
+             ancestor = ancestor.getParent()) {
+            if (Files.isRegularFile(ancestor, LinkOption.NOFOLLOW_LINKS)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private Optional<Contents> metadataStoredUnder(String key, Path path) {

@@ -24,11 +24,11 @@ final class SpigotChatListener implements Listener {
     public void onPlayerChat(AsyncPlayerChatEvent event) {
         Player player = event.getPlayer();
         ChatService.Result result = chatService.handleChat(player.getUniqueId(), player.getName(), event.getMessage(),
-                serverName.get(), event.isCancelled(), player::sendMessage);
+                event.isCancelled(), player::sendMessage);
         if (result == ChatService.Result.CANCELLED) event.setCancelled(true);
     }
 
-    @EventHandler(priority = EventPriority.LOWEST)
+    @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
     public void onCommandPreprocess(PlayerCommandPreprocessEvent event) {
         Player player = event.getPlayer();
         CommandInterceptService.CommandResult result = commandInterceptService.check(player.getUniqueId(), event.getMessage());

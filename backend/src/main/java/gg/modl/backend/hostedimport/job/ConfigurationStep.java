@@ -2,8 +2,8 @@ package gg.modl.backend.hostedimport.job;
 
 import gg.modl.backend.homepage.data.HomepageCard;
 import gg.modl.backend.hostedimport.mapping.ArchiveCollection;
-import gg.modl.backend.hostedimport.mapping.ArchiveIndex;
 import gg.modl.backend.hostedimport.mapping.ContentMapper;
+import gg.modl.backend.hostedimport.model.ImportChoices;
 import gg.modl.backend.hostedimport.model.ImportPhase;
 import gg.modl.backend.hostedimport.model.ImportSubject;
 import gg.modl.backend.knowledgebase.data.KnowledgebaseArticle;
@@ -28,8 +28,8 @@ public class ConfigurationStep implements PhaseStep {
     }
 
     @Override
-    public long total(ArchiveIndex index) {
-        return CONFIGURED + index.documents(ArchiveCollection.ARTICLES);
+    public long total(ImportPlan plan, ImportChoices choices) {
+        return CONFIGURED + plan.context().index().documents(ArchiveCollection.ARTICLES);
     }
 
     @Override
@@ -40,7 +40,7 @@ public class ConfigurationStep implements PhaseStep {
             run.plan().countConfiguration(run.issues());
             run.commitState(CONFIGURED, () -> {
                 writer.write(run.server(), run.plan(), content, cards, clock.instant());
-                roleService.createDefaultRoles(run.server());
+                roleService.createDefaultRoles(run.server(), run.plan().settings().types().types());
             });
         } else {
             run.issues().clear();

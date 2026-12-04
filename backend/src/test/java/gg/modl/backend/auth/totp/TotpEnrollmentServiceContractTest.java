@@ -55,9 +55,15 @@ class TotpEnrollmentServiceContractTest {
             AuthSessionData session = modSession(services, AuthMethod.EMAIL_CODE);
             services.addSession(MOD, "second-browser", AuthMethod.EMAIL_CODE, false);
             services.addSession(OTHER, "someone-else", AuthMethod.EMAIL_CODE, false);
+            services.addMinecraftLinkCode(MOD);
+            services.addMinecraftLinkCode(OTHER);
+            services.addLoginToken(MOD);
 
             List<String> codes = enable(services, session);
 
+            assertThat(services.hasMinecraftLinkCode(MOD)).isFalse();
+            assertThat(services.hasMinecraftLinkCode(OTHER)).isTrue();
+            assertThat(services.hasLoginToken(MOD)).isFalse();
             assertThat(codes).hasSize(RecoveryCodes.COUNT).doesNotHaveDuplicates();
             assertThat(services.factors().totpEnabled(MOD)).isTrue();
             assertThat(services.repositories().totp().countRecoveryCodes(MOD)).isEqualTo(RecoveryCodes.COUNT);
@@ -81,6 +87,20 @@ class TotpEnrollmentServiceContractTest {
             services.enrollment().confirm(services.server(), session, code);
 
             assertThat(services.database().unitOfWork().write(() -> services.verifier().verify(MOD, code))).isEmpty();
+        }
+    }
+
+    @SqlContractTest
+    void aCodeWrittenWithSpacesIsAcceptedLikeAtSignIn(DialectTarget target) {
+        try (CredentialServices services = CredentialServices.start(target, dataDirectory)) {
+            AuthSessionData session = modSession(services, AuthMethod.EMAIL_CODE);
+            String secret = start(services, session, CredentialProof.NONE).secret();
+            String code = currentCode(services, secret);
+            String spaced = " " + code.substring(0, 3) + " " + code.substring(3) + " ";
+
+            assertThat(services.enrollment().confirm(services.server(), session, spaced)).hasSize(RecoveryCodes.COUNT);
+
+            assertThat(services.factors().totpEnabled(MOD)).isTrue();
         }
     }
 
@@ -171,6 +191,17 @@ class TotpEnrollmentServiceContractTest {
         try (CredentialServices services = CredentialServices.start(target, dataDirectory)) {
             AuthSessionData session = modSession(services, AuthMethod.PASSWORD);
             services.addPassword(MOD);
+            services.clock().advance(Duration.ofMinutes(16));
+
+            assertRefused(() -> start(services, session, CredentialProof.NONE), AuthFailures.REAUTHENTICATION_REQUIRED);
+            assertThat(services.repositories().totp().find(MOD)).isEmpty();
+        }
+    }
+
+    @SqlContractTest
+    void anOldSessionOfAnAccountWithoutPasswordOrAuthenticatorNeedsACodeSentToItsAddress(DialectTarget target) {
+        try (CredentialServices services = CredentialServices.start(target, dataDirectory)) {
+            AuthSessionData session = modSession(services, AuthMethod.EMAIL_CODE);
             services.clock().advance(Duration.ofMinutes(16));
 
             assertRefused(() -> start(services, session, CredentialProof.NONE), AuthFailures.REAUTHENTICATION_REQUIRED);

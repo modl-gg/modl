@@ -1,7 +1,10 @@
 package gg.modl.backend.update.compat;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -26,8 +29,9 @@ class PluginCompatibilityTest {
     private static final String BOOT_ID = "11111111-2222-3333-4444-555555555555";
 
     private final RefusedServers refused = new RefusedServers(Clock.fixed(Instant.parse("2026-12-01T12:00:00Z"), ZoneOffset.UTC));
+    private final OperatorNotice notice = mock(OperatorNotice.class);
     private final PluginCompatibilityPolicy policy = new PluginCompatibilityPolicy(
-        ReleaseBuild.of(ReleaseVersion.parse("3.1.2"), ReleaseVersion.parse("3.0.0")), refused, mock(OperatorNotice.class));
+        ReleaseBuild.of(ReleaseVersion.parse("3.1.2"), ReleaseVersion.parse("3.0.0")), refused, notice);
     private final MockMvc mvc = MockMvcBuilders.standaloneSetup(new Probe(), new MinecraftCompatibilityController(policy))
         .setControllerAdvice(new CompatibilityRefusalAdvice())
         .addInterceptors(new PluginCompatibilityInterceptor(policy))
@@ -39,7 +43,7 @@ class PluginCompatibilityTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"3.1.0", "3.1.9", "3.1.2-rc.1"})
+    @CsvSource({"3.1.0", "3.1.9"})
     void theSameLineIsAllowedAndLearnsTheServerVersion(String version) throws Exception {
         mvc.perform(fromPlugin("/v3/minecraft/probe", version))
             .andExpect(status().isOk())
@@ -47,13 +51,21 @@ class PluginCompatibilityTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"3.0.9, PLUGIN_OLDER", "2.9.0, PLUGIN_OLDER", "3.2.0, SERVER_OLDER", "dev, UNKNOWN", "'', UNKNOWN"})
+    @CsvSource({"3.0.9, PLUGIN_OLDER", "2.9.0, PLUGIN_OLDER", "3.2.0, SERVER_OLDER", "3.1.2-rc.1, PLUGIN_OLDER",
+        "3.1.3-rc.1, SERVER_OLDER", "dev, UNKNOWN", "'', UNKNOWN"})
     void anotherLineIsRefusedWithTheFrozenContract(String version, String compatibility) throws Exception {
         mvc.perform(fromPlugin("/v3/minecraft/probe", version))
             .andExpect(status().isConflict())
             .andExpect(header().string("X-Modl-Compatibility", compatibility))
             .andExpect(header().string("X-Modl-Server-Version", "3.1.2"))
             .andExpect(jsonPath("$.code").value("VERSION_MISMATCH"));
+    }
+
+    @Test
+    void aReleaseCandidateIsToldToRunExactlyTheSameVersion() throws Exception {
+        mvc.perform(fromPlugin("/v3/minecraft/probe", "3.1.3-rc.1")).andExpect(status().isConflict());
+
+        verify(notice).publish(anyString(), eq("SPIGOT"), eq("3.1.3-rc.1"), eq("3.1.2"), eq("Update this modl server to 3.1.3-rc.1."));
     }
 
     @Test

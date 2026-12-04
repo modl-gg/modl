@@ -2,11 +2,9 @@ package gg.modl.backend.staff.service;
 
 import gg.modl.backend.auth.AccountOffboarding;
 import gg.modl.backend.database.UnitOfWork;
-import gg.modl.backend.email.EmailAddressUtil;
-import gg.modl.backend.infrastructure.exception.ConflictException;
-import gg.modl.backend.infrastructure.exception.ForbiddenException;
 import gg.modl.backend.infrastructure.exception.ServiceUnavailableException;
-import gg.modl.backend.infrastructure.exception.ValidationException;
+import gg.modl.backend.log.service.AuditActor;
+import gg.modl.backend.log.service.PanelActionAuditor;
 import gg.modl.backend.role.data.StaffRole;
 import gg.modl.backend.role.service.PermissionService;
 import gg.modl.backend.role.service.RankLocks;
@@ -15,11 +13,8 @@ import gg.modl.backend.server.data.Server;
 import gg.modl.backend.settings.service.GeneralSettingsService;
 import gg.modl.backend.staff.data.Invitation;
 import gg.modl.backend.staff.data.Staff;
-import gg.modl.backend.staff.dto.request.CreateStaffRequest;
-import gg.modl.backend.staff.dto.request.UpdateStaffRequest;
 import gg.modl.backend.staff.dto.response.StaffResponse;
 import gg.modl.backend.staff.repository.InvitationRepository;
-import gg.modl.backend.staff.repository.StaffInsertOutcome;
 import gg.modl.backend.staff.repository.StaffRepository;
 import java.time.Clock;
 import java.time.Instant;
@@ -37,11 +32,8 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class StaffService {
     public static final String STAFF_EMAIL_EXISTS_MESSAGE = "A staff member with this email already exists.";
-    private static final String EMAIL_OR_USERNAME_EXISTS_MESSAGE = "Staff member with this email or username already exists";
     private static final String USERNAME_UNAVAILABLE_MESSAGE =
         "Could not reserve a username for the new staff member. Please try again.";
-    private static final String DEFAULT_ROLE_NAME = "Helper";
-    private static final String PENDING_INVITATION_STATUS = "Pending Invitation";
 
     private final InvitationRepository invitationRepository;
     private final StaffRepository staffRepository;
@@ -51,6 +43,7 @@ public class StaffService {
     private final AccountOffboarding accountOffboarding;
     private final GeneralSettingsService generalSettingsService;
     private final StaffChanges staffChanges;
+    private final PanelActionAuditor panelActionAuditor;
     private final UnitOfWork unitOfWork;
     private final Clock clock;
 
@@ -92,7 +85,7 @@ public class StaffService {
                 invitation.getEmail(),
                 null,
                 fallbackRoleName(roleNamesById, invitation.getRoleId()),
-                PENDING_INVITATION_STATUS,
+                StaffResponse.Kind.INVITATION,
                 null,
                 null,
                 invitation.getCreatedAt()
@@ -130,46 +123,11 @@ public class StaffService {
         return staffRepository.findByUsername(username).map(staff -> toStaffResponse(server, staff));
     }
 
-    public boolean checkUsernameExists(Server server, String username) {
-        return staffRepository.existsByUsername(username);
-    }
-
-    public StaffResponse createStaff(Server server, CreateStaffRequest request, RoleAuthorization.PerformerAuthority performer) {
-        String email = EmailAddressUtil.normalizeIfValid(request.email());
-        if (email == null) {
-            throw new ValidationException("A valid email address is required");
-        }
-        if (RoleAuthorization.isSuperAdminEmail(server, email)) {
-            throw new ConflictException(STAFF_EMAIL_EXISTS_MESSAGE);
-        }
-        if (ReservedStaffNames.isReserved(request.username())) {
-            throw new ValidationException(ReservedStaffNames.RESERVED_MESSAGE);
-        }
-        String requestedRole = request.role() != null ? request.role() : DEFAULT_ROLE_NAME;
-
-        Staff created = unitOfWork.write(() -> {
-            rankLocks.lockStaff(server, performer);
-            if (staffRepository.existsByEmailOrUsername(email, request.username())) {
-                throw new ConflictException(EMAIL_OR_USERNAME_EXISTS_MESSAGE);
-            }
-            String grantedRoleId = roleIdNamed(server, requestedRole);
-            rankLocks.lockRoles(performer, grantedRoleId);
-            StaffRole grantedRole = roleAuthorization.assertGrantableRoleId(server, performer, grantedRoleId);
-            Staff staff = newStaff(server, email, request.username(), grantedRole.getId());
-            if (staffRepository.insert(staff) != StaffInsertOutcome.INSERTED) {
-                throw new ConflictException(EMAIL_OR_USERNAME_EXISTS_MESSAGE);
-            }
-            staffChanges.accessChanged(server, email);
-            return staff;
-        });
-        return toStaffResponse(server, created);
-    }
-
     public Optional<Staff> createInvitedStaff(Server server, String email, String roleId) {
         return unitOfWork.write(() -> {
             String baseUsername = StaffUsernames.fromEmail(email);
             Staff staff = newStaff(server, email, baseUsername, roleId);
-            return switch (StaffUsernames.insertWithFreeUsername(staffRepository, staff, baseUsername)) {
+            return switch (StaffUsernames.insertWithFreeUsername(staffRepository, staff, baseUsername, UsernameHolder.STAFF)) {
                 case INSERTED -> {
                     staffChanges.accessChanged(server, email);
                     yield Optional.of(staff);
@@ -192,26 +150,6 @@ public class StaffService {
             .build();
     }
 
-    public Optional<StaffResponse> updateStaff(Server server, String username, UpdateStaffRequest request) {
-        Staff staff = staffRepository.findByUsername(username).orElse(null);
-
-        if (staff == null) {
-            return Optional.empty();
-        }
-
-        if (request.email() != null) {
-            String requestedEmail = EmailAddressUtil.normalizeIfValid(request.email());
-            if (requestedEmail == null) {
-                throw new ValidationException("A valid email address is required");
-            }
-            if (!requestedEmail.equals(staff.getEmail())) {
-                throw new ForbiddenException("Email changes must be confirmed through email verification in Account Settings");
-            }
-        }
-
-        return Optional.of(toStaffResponse(server, staff));
-    }
-
     public boolean deleteStaff(Server server, String id, RoleAuthorization.PerformerAuthority performer) {
         return unitOfWork.write(() -> {
             rankLocks.lockStaff(server, performer, id);
@@ -228,7 +166,12 @@ public class StaffService {
     private boolean revokeInvitation(Server server, Invitation invitation, RoleAuthorization.PerformerAuthority performer) {
         rankLocks.lockRoles(performer, invitation.getRoleId());
         roleAuthorization.assertCanRevokeInvitation(server, performer, invitation.getRoleId());
-        return invitationRepository.deleteById(invitation.getId());
+        if (!invitationRepository.deleteById(invitation.getId())) {
+            return false;
+        }
+        audit(server, performer, "Revoked a staff invitation for the "
+            + permissionService.resolveRoleName(server, invitation.getRoleId()) + " role");
+        return true;
     }
 
     private boolean removeStaffMember(Server server, Staff staffToRemove, RoleAuthorization.PerformerAuthority performer) {
@@ -239,6 +182,7 @@ public class StaffService {
         }
         accountOffboarding.revokeAllAccess(server, staffToRemove.getEmail());
         staffChanges.accessChanged(server, staffToRemove.getEmail());
+        audit(server, performer, "Removed staff member " + nameOf(staffToRemove));
         return true;
     }
 
@@ -255,13 +199,26 @@ public class StaffService {
         rankLocks.lockRoles(performer, staff.getRoleId(), grantedRoleId);
         roleAuthorization.assertCanActOnStaff(server, performer, staff);
         StaffRole grantedRole = roleAuthorization.assertGrantableRoleId(server, performer, grantedRoleId);
+        String previousRoleName = permissionService.assignedRoleName(server, staff);
         String staffId = staff.requireId();
         if (!staffRepository.updateRole(staffId, grantedRole.getId(), clock.instant())) {
             return Optional.empty();
         }
         Optional<Staff> stored = staffRepository.findById(staffId);
         stored.ifPresent(changed -> staffChanges.accessChanged(server, changed.getEmail()));
+        if (stored.isPresent() && !grantedRole.getId().equals(staff.getRoleId())) {
+            audit(server, performer, "Changed the role of " + nameOf(staff) + " from " + previousRoleName
+                + " to " + grantedRole.getName());
+        }
         return stored;
+    }
+
+    private void audit(Server server, RoleAuthorization.PerformerAuthority performer, String description) {
+        panelActionAuditor.recordStaffAction(server, performer.email(), description);
+    }
+
+    private static String nameOf(Staff staff) {
+        return AuditActor.named(staff.getUsername()).displayName();
     }
 
     public void offboardPreviousAdminEmail(Server server, @Nullable String email) {

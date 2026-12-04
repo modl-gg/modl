@@ -21,8 +21,13 @@ val serverLibraryIndexFixture =
 val embeddedPayloadPinFixture =
     layout.projectDirectory.file("../minecraft/core/src/test/resources/gg/modl/minecraft/core/embedded/payload-pin.txt")
 
+val releaseVersionsFixture =
+    layout.projectDirectory.file("../libs/update-protocol/src/test/resources/gg/modl/update/release-versions.txt")
+
 tasks.test {
     useJUnitPlatform()
+    inputs.file(releaseVersionsFixture).withPropertyName("releaseVersionsFixture").withPathSensitivity(PathSensitivity.NONE)
+    systemProperty("modl.releaseVersionsFixture", releaseVersionsFixture.asFile.absolutePath)
     inputs.file(serverLibraryIndexFixture).withPropertyName("serverLibraryIndexFixture").withPathSensitivity(PathSensitivity.NONE)
     systemProperty("modl.serverLibraryIndexFixture", serverLibraryIndexFixture.asFile.absolutePath)
     inputs.file(embeddedPayloadPinFixture).withPropertyName("embeddedPayloadPinFixture").withPathSensitivity(PathSensitivity.NONE)

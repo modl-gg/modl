@@ -35,20 +35,13 @@ public final class PunishmentModifyItemFactory {
         items.add(evidence(allows.test(StaffRequirements.MANAGE_PUNISHMENT_EVIDENCE)));
         items.add(pardon(allows.test(StaffRequirements.PARDON_PUNISHMENT)));
         items.add(duration(allows));
-        items.add(linkedTickets(allows.test(StaffRequirements.LINK_PUNISHMENT_TICKETS)));
-        if (isBanType()) {
+        items.add(linkedTickets(allows));
+        if (punishment.isBanType()) {
             boolean canChangeOptions = allows.test(StaffRequirements.CHANGE_PUNISHMENT_OPTIONS);
             items.add(statWipe(canChangeOptions));
             items.add(altBlock(canChangeOptions));
         }
         return items;
-    }
-
-    private boolean isBanType() {
-        return punishment.getType() == Punishment.Type.BAN ||
-                punishment.getType() == Punishment.Type.SECURITY_BAN ||
-                punishment.getType() == Punishment.Type.LINKED_BAN ||
-                punishment.getType() == Punishment.Type.BLACKLIST;
     }
 
     private CirrusItem addNote(boolean canModify) {
@@ -130,8 +123,14 @@ public final class PunishmentModifyItemFactory {
                 .slot(MenuSlots.MODIFY_DURATION);
     }
 
-    private CirrusItem linkedTickets(boolean canModify) {
+    private CirrusItem linkedTickets(Predicate<StaffRequirement> allows) {
         LocaleManager locale = PluginServices.locale();
+        if (!allows.test(StaffRequirements.VIEW_TICKETS)) {
+            return item(locale, CirrusItemType.ENDER_EYE, KEY + "linked_tickets.name_locked",
+                    listOf(locale.getMessage(NO_PERMISSION)))
+                    .slot(MenuSlots.MODIFY_LINKED_TICKETS);
+        }
+        boolean canModify = allows.test(StaffRequirements.LINK_PUNISHMENT_TICKETS);
         List<String> ticketIds = punishment.getAttachedTicketIds();
         List<String> ticketLore = new ArrayList<>();
         if (ticketIds.isEmpty()) {

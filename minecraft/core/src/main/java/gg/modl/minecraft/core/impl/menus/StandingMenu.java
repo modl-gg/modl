@@ -120,18 +120,19 @@ public class StandingMenu extends BaseListMenu<Entry> {
 
         String title = localeManager.getMessage(localeBasePath + ".title", placeholders);
 
-        List<String> desc = localeManager.getMessageList(localeBasePath + ".description." + status, placeholders);
-        if (desc.size() == 1 && desc.get(0).contains("Missing locale list")) {
-            String capitalized = status.isEmpty() ? status : status.substring(0, 1).toUpperCase(Locale.ROOT) + status.substring(1).toLowerCase(Locale.ROOT);
-            desc = localeManager.getMessageList(localeBasePath + ".description." + capitalized, placeholders);
-            if (desc.size() == 1 && desc.get(0).contains("Missing locale list")) {
-                desc = listOf();
-            }
-        }
+        List<String> desc = statusDescription(localeBasePath + ".description.", status, placeholders);
 
         CirrusItemType type = CirrusItemType.of(itemId);
         return CirrusItem.of(type, CirrusChatElement.ofLegacyText(title),
                 MenuItems.lore(desc));
+    }
+
+    private List<String> statusDescription(String descriptionPath, String status, Map<String, String> placeholders) {
+        String capitalized = status.isEmpty() ? status : status.substring(0, 1).toUpperCase(Locale.ROOT) + status.substring(1).toLowerCase(Locale.ROOT);
+        for (String key : listOf(status, capitalized)) {
+            if (localeManager.hasMessageList(descriptionPath + key)) return localeManager.getMessageList(descriptionPath + key, placeholders);
+        }
+        return listOf();
     }
 
     private String buildStatusString(Entry entry) {

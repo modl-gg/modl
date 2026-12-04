@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from './zod.ts';
 
 const optionalText = z.string().optional().catch(undefined);
 
@@ -13,11 +13,10 @@ export const formSectionSchema = z.object({
   hideByDefault: z.boolean().optional().catch(undefined),
 });
 
-export function formFieldSchema<const Type extends string>(types: Readonly<Record<Type, true>>) {
-  const typeNames = Object.keys(types).filter((name): name is Type => name in types);
+export function formFieldSchema<const Types extends readonly string[]>(types: Types) {
   return z.object({
     id: z.string(),
-    type: z.enum(typeNames),
+    type: z.enum(types),
     label: z.string().catch(''),
     description: optionalText,
     required: z.boolean().catch(false),

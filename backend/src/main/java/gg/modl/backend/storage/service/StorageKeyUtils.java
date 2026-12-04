@@ -30,7 +30,10 @@ public final class StorageKeyUtils {
         }
 
         int dotIndex = safeFileName.lastIndexOf('.');
-        String extension = dotIndex >= 0 ? safeFileName.substring(dotIndex) : "";
+        return uniqueKey(server, uploadType, dotIndex >= 0 ? safeFileName.substring(dotIndex) : "");
+    }
+
+    public static String uniqueKey(Server server, String uploadType, String extension) {
         return folderPrefix(server, uploadType) + UUID.randomUUID() + extension;
     }
 

@@ -20,12 +20,17 @@ import gg.modl.backend.ticket.TicketHarness;
 import gg.modl.backend.ticket.data.AppealWorkflowStatus;
 import gg.modl.backend.ticket.data.Ticket;
 import gg.modl.backend.ticket.data.TicketCategory;
+import gg.modl.backend.ticket.data.TicketReply;
 import gg.modl.backend.ticket.data.TicketStatus;
+import gg.modl.backend.ticket.dto.request.AddReplyRequest;
 import java.nio.file.Path;
 import java.util.Map;
 import org.junit.jupiter.api.io.TempDir;
 
 class AppealWorkflowTransitionServiceTest {
+    private static final AddReplyRequest DECISION_REPLY =
+        new AddReplyRequest("Mod", "Your appeal was accepted.", null, "Pardon");
+
     private final Server server = TestServers.server("Demo", "admin@example.com");
 
     @TempDir
@@ -36,7 +41,7 @@ class AppealWorkflowTransitionServiceTest {
         try (TicketHarness harness = start(target)) {
             harness.insert(appeal("PUN-1", TicketStatus.OPEN, AppealWorkflowStatus.OPEN));
 
-            harness.transitions().applyOutcomeForPunishment(server, "APPEAL-1", "PUN-1", AppealWorkflowStatus.APPROVED, "Admin");
+            harness.transitions().applyOutcomeForPunishment(server, "APPEAL-1", "PUN-1", AppealWorkflowStatus.APPROVED, "Admin", null);
 
             Ticket stored = harness.stored("APPEAL-1");
             assertEquals(AppealWorkflowStatus.APPROVED, stored.getAppealWorkflowStatus());
@@ -53,7 +58,7 @@ class AppealWorkflowTransitionServiceTest {
         try (TicketHarness harness = start(target)) {
             harness.insert(appeal("OTHER", TicketStatus.OPEN, AppealWorkflowStatus.OPEN));
 
-            harness.transitions().applyOutcomeForPunishment(server, "APPEAL-1", "PUN-1", AppealWorkflowStatus.APPROVED, "Admin");
+            harness.transitions().applyOutcomeForPunishment(server, "APPEAL-1", "PUN-1", AppealWorkflowStatus.APPROVED, "Admin", null);
 
             assertEquals(AppealWorkflowStatus.OPEN, harness.stored("APPEAL-1").getAppealWorkflowStatus());
             verifyNoInteractions(harness.notifications());
@@ -66,7 +71,7 @@ class AppealWorkflowTransitionServiceTest {
             harness.insert(appeal("PUN-1", TicketStatus.CLOSED, AppealWorkflowStatus.REJECTED));
 
             assertThrows(ConflictException.class, () -> harness.transitions().applyOutcomeForPunishment(
-                server, "APPEAL-1", "PUN-1", AppealWorkflowStatus.APPROVED, "Admin"));
+                server, "APPEAL-1", "PUN-1", AppealWorkflowStatus.APPROVED, "Admin", null));
 
             assertEquals(AppealWorkflowStatus.REJECTED, harness.stored("APPEAL-1").getAppealWorkflowStatus());
         }
@@ -77,9 +82,84 @@ class AppealWorkflowTransitionServiceTest {
         try (TicketHarness harness = start(target)) {
             harness.insert(appeal("PUN-1", TicketStatus.CLOSED, AppealWorkflowStatus.APPROVED));
 
-            harness.transitions().applyOutcomeForPunishment(server, "APPEAL-1", "PUN-1", AppealWorkflowStatus.APPROVED, "Admin");
+            harness.transitions().applyOutcomeForPunishment(server, "APPEAL-1", "PUN-1", AppealWorkflowStatus.APPROVED, "Admin", null);
 
             assertEquals(0, harness.stored("APPEAL-1").getVersion());
+            verifyNoInteractions(harness.notifications());
+        }
+    }
+
+    @SqlContractTest
+    void theDecisionReplyIsAppendedAfterTheStatusReplyAndNotifiedOnce(DialectTarget target) {
+        try (TicketHarness harness = start(target)) {
+            harness.insert(appeal("PUN-1", TicketStatus.OPEN, AppealWorkflowStatus.OPEN));
+
+            harness.transitions().applyOutcomeForPunishment(server, "APPEAL-1", "PUN-1", AppealWorkflowStatus.APPROVED, "Admin",
+                DECISION_REPLY);
+
+            Ticket stored = harness.stored("APPEAL-1");
+            assertEquals(TicketStatus.CLOSED, stored.getStatus());
+            assertTrue(stored.isLocked());
+            assertEquals(2, stored.getReplies().size());
+            assertEquals("Appeal status changed to Approved.", stored.getReplies().getFirst().getContent());
+            TicketReply staffReply = stored.getReplies().get(1);
+            assertEquals("Your appeal was accepted.", staffReply.getContent());
+            assertEquals("staff", staffReply.getType());
+            assertEquals("Mod", staffReply.getName());
+            assertEquals("Pardon", staffReply.getAction());
+            verify(harness.notifications(), times(1)).notifyTicketReply(eq(server), any(), any());
+            verify(harness.notifications(), times(1)).notifyTicketClosed(eq(server), any());
+        }
+    }
+
+    @SqlContractTest
+    void aRefusedDecisionWritesNoReply(DialectTarget target) {
+        try (TicketHarness harness = start(target)) {
+            harness.insert(appeal("PUN-1", TicketStatus.CLOSED, AppealWorkflowStatus.REJECTED));
+
+            assertThrows(ConflictException.class, () -> harness.transitions().applyOutcomeForPunishment(
+                server, "APPEAL-1", "PUN-1", AppealWorkflowStatus.APPROVED, "Admin", DECISION_REPLY));
+
+            assertTrue(harness.stored("APPEAL-1").getReplies().isEmpty());
+            verifyNoInteractions(harness.notifications());
+        }
+    }
+
+    @SqlContractTest
+    void aRepeatedDecisionWithAReplyIsRefusedInsteadOfDroppingTheReply(DialectTarget target) {
+        try (TicketHarness harness = start(target)) {
+            harness.insert(appeal("PUN-1", TicketStatus.CLOSED, AppealWorkflowStatus.APPROVED));
+
+            ConflictException refused = assertThrows(ConflictException.class, () -> harness.transitions()
+                .applyOutcomeForPunishment(server, "APPEAL-1", "PUN-1", AppealWorkflowStatus.APPROVED, "Admin", DECISION_REPLY));
+
+            assertEquals(AppealWorkflowTransitionService.APPEAL_REPLY_NOT_SENT, refused.getMachineCode());
+            assertTrue(harness.stored("APPEAL-1").getReplies().isEmpty());
+            verifyNoInteractions(harness.notifications());
+        }
+    }
+
+    @SqlContractTest
+    void aReplyToAnAppealNotLinkedToThePunishmentIsRefused(DialectTarget target) {
+        try (TicketHarness harness = start(target)) {
+            harness.insert(appeal("OTHER", TicketStatus.OPEN, AppealWorkflowStatus.OPEN));
+
+            ConflictException refused = assertThrows(ConflictException.class, () -> harness.transitions()
+                .applyOutcomeForPunishment(server, "APPEAL-1", "PUN-1", AppealWorkflowStatus.APPROVED, "Admin", DECISION_REPLY));
+
+            assertEquals(AppealWorkflowTransitionService.APPEAL_NOT_LINKED, refused.getMachineCode());
+            assertTrue(harness.stored("APPEAL-1").getReplies().isEmpty());
+            verifyNoInteractions(harness.notifications());
+        }
+    }
+
+    @SqlContractTest
+    void aReplyToAMissingAppealIsRefusedAsNotLinked(DialectTarget target) {
+        try (TicketHarness harness = start(target)) {
+            ConflictException refused = assertThrows(ConflictException.class, () -> harness.transitions()
+                .applyOutcomeForPunishment(server, "APPEAL-404", "PUN-1", AppealWorkflowStatus.APPROVED, "Admin", DECISION_REPLY));
+
+            assertEquals(AppealWorkflowTransitionService.APPEAL_NOT_LINKED, refused.getMachineCode());
             verifyNoInteractions(harness.notifications());
         }
     }

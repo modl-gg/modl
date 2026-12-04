@@ -17,11 +17,13 @@ import gg.modl.backend.database.jooq.tables.records.PunishmentsRecord;
 import gg.modl.backend.instance.InstanceTestKit;
 import gg.modl.backend.instance.ParallelCalls;
 import gg.modl.backend.instance.ParallelCalls.Outcome;
+import gg.modl.backend.log.service.PanelActionAuditor;
 import gg.modl.backend.settings.data.AppealForm;
 import gg.modl.backend.settings.data.AppealFormField;
 import gg.modl.backend.settings.data.AppealFormSection;
 import gg.modl.backend.settings.data.DefaultPunishmentTypes;
 import gg.modl.backend.settings.data.PunishmentType;
+import gg.modl.backend.settings.data.SettingsType;
 import gg.modl.backend.settings.repository.SettingsRepository;
 import gg.modl.backend.support.sql.DialectTarget;
 import gg.modl.backend.support.sql.RetryInjection;
@@ -29,6 +31,7 @@ import gg.modl.backend.support.sql.SqlContractTest;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import org.assertj.core.api.InstanceOfAssertFactories;
 import org.jooq.Result;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -203,6 +206,20 @@ class PunishmentTypeCatalogContractTest {
     }
 
     @SqlContractTest
+    void deletingATypeForgetsItsAiModerationConfigInTheSameWrite(DialectTarget target) {
+        try (InstanceTestKit kit = InstanceTestKit.start(target, dataDirectory, new RetryInjection())) {
+            PunishmentTypeEditor editor = editor(kit, kit.catalog());
+            editor.seedDefaultTypes(kit.server());
+
+            editor.deletePunishmentType(kit.server(), CHAT_ABUSE);
+
+            assertThat(kit.stored(SettingsType.AI_MODERATION.id()))
+                .extractingByKey("aiPunishmentConfigs", InstanceOfAssertFactories.MAP)
+                .containsOnlyKeys("7");
+        }
+    }
+
+    @SqlContractTest
     void aLostRaceIsRetriedAgainstTheNewList(DialectTarget target) {
         try (InstanceTestKit kit = InstanceTestKit.start(target, dataDirectory, new RetryInjection())) {
             editor(kit, kit.catalog()).seedDefaultTypes(kit.server());
@@ -272,12 +289,31 @@ class PunishmentTypeCatalogContractTest {
         }
     }
 
+    @SqlContractTest
+    void aListThatIsNotValidJsonIsShownAsDefaultsAndRefusesAChange(DialectTarget target) {
+        try (InstanceTestKit kit = InstanceTestKit.start(target, dataDirectory, new RetryInjection())) {
+            String malformed = "[{\"ordinal\":0,\"name\":\"Kick";
+            kit.storeText(PunishmentTypeCatalog.TYPES_SETTINGS_TYPE, malformed);
+            PunishmentTypeCatalog catalog = kit.catalog();
+            PunishmentTypeEditor editor = editor(kit, catalog);
+
+            editor.seedDefaultTypes(kit.server());
+
+            assertThat(catalog.snapshot().types()).isEqualTo(DefaultPunishmentTypes.getAll());
+            assertThatThrownBy(() -> editor.createPunishmentType(kit.server(), custom("Griefing")))
+                .isInstanceOf(UnreadableSettingsException.class);
+            assertThat(kit.storedText(PunishmentTypeCatalog.TYPES_SETTINGS_TYPE)).isEqualTo(malformed);
+            assertThat(versionOfTypes(kit)).isEqualTo(1);
+        }
+    }
+
     private static PunishmentType custom(String name) {
         return PunishmentType.builder().name(name).category("Gameplay").build();
     }
 
     private static PunishmentTypeEditor editor(InstanceTestKit kit, PunishmentTypeCatalog catalog) {
-        return new PunishmentTypeEditor(catalog, kit.timestamps(), kit.unitOfWork());
+        return new PunishmentTypeEditor(catalog, kit.timestamps(), kit.unitOfWork(),
+            new AIModerationSettingsService(kit.documents(), mock(AiPunishmentEligibility.class), mock(PanelActionAuditor.class)));
     }
 
     private static PunishmentTypeCatalog catalog(InstanceTestKit kit, SettingsRepository repository) {

@@ -15,6 +15,7 @@ import java.util.concurrent.LinkedBlockingDeque;
 import java.util.stream.Collectors;
 
 public class ChatMessageCache {
+    public static final int REPORT_MAX_LINES = 50, REPORT_MAX_LINE_LENGTH = 512;
     private static final DateTimeFormatter REPORT_TIME_FORMAT =
             DateTimeFormatter.ofPattern("HH:mm:ss").withZone(ZoneOffset.UTC);
     private static final int DEFAULT_MAX_MESSAGES = 100, REPORT_LOOKBACK_MESSAGES = 10, REPORT_FALLBACK_SECONDS = 120;
@@ -22,7 +23,6 @@ public class ChatMessageCache {
     private static final long DEFAULT_MAX_AGE_MS = 600_000, CLEANUP_INTERVAL_MS = 30_000;
 
     private final Map<String, LinkedBlockingDeque<ChatMessage>> serverMessages = new ConcurrentHashMap<>();
-    private final Map<String, String> playerToServer = new ConcurrentHashMap<>();
     private final int maxMessagesPerServer;
     private final long maxMessageAge;
     private volatile long lastCleanupTime = 0;
@@ -41,7 +41,6 @@ public class ChatMessageCache {
     }
 
     public void addMessage(String serverName, String playerUuid, String playerName, String message) {
-        playerToServer.put(playerUuid, serverName);
         if (StringUtil.isBlank(message)) return;
         LinkedBlockingDeque<ChatMessage> queue =
                 serverMessages.computeIfAbsent(serverName, k -> new LinkedBlockingDeque<>(maxMessagesPerServer));
@@ -55,9 +54,9 @@ public class ChatMessageCache {
         }
     }
 
-    public String getChatLogForReport(String reportedPlayerUuid) {
+    public ReportChatLog getChatLogForReport(String reportedPlayerUuid) {
         List<ChatMessage> allMessages = collectMessagesForReportedPlayer(reportedPlayerUuid);
-        if (allMessages.isEmpty()) return "";
+        if (allMessages.isEmpty()) return ReportChatLog.empty();
 
         Instant startTimestamp = determineReportStartTimestamp(allMessages, reportedPlayerUuid);
 
@@ -66,24 +65,30 @@ public class ChatMessageCache {
                 .sorted(Comparator.comparing(ChatMessage::getTimestamp))
                 .collect(Collectors.toList());
 
-        if (relevantMessages.isEmpty()) return "";
+        if (relevantMessages.isEmpty()) return ReportChatLog.empty();
 
-        StringBuilder chatLog = new StringBuilder();
-        for (ChatMessage msg : relevantMessages) {
-            chatLog.append(REPORT_TIME_FORMAT.format(msg.getTimestamp()))
-                   .append(" ").append(msg.getPlayerName())
-                   .append(": ").append(msg.getMessage())
-                   .append("\n");
+        int anchor = lastIndexOfPlayer(relevantMessages, reportedPlayerUuid);
+        int from = Math.max(0, anchor + 1 - REPORT_MAX_LINES);
+        int to = Math.min(relevantMessages.size(), from + REPORT_MAX_LINES);
+
+        List<String> lines = new ArrayList<>(to - from);
+        for (ChatMessage msg : relevantMessages.subList(from, to)) lines.add(reportLine(msg));
+        return ReportChatLog.of(lines);
+    }
+
+    private static int lastIndexOfPlayer(List<ChatMessage> messages, String playerUuid) {
+        for (int i = messages.size() - 1; i >= 0; i--) {
+            if (messages.get(i).getPlayerUuid().equals(playerUuid)) return i;
         }
-        return chatLog.toString().trim();
+        return messages.size() - 1;
     }
 
-    public void updatePlayerServer(String serverName, String playerUuid) {
-        playerToServer.put(playerUuid, serverName);
-    }
-
-    public void removePlayer(String playerUuid) {
-        playerToServer.remove(playerUuid);
+    private static String reportLine(ChatMessage msg) {
+        String line = REPORT_TIME_FORMAT.format(msg.getTimestamp()) + " " + msg.getPlayerName() + ": " + msg.getMessage();
+        if (line.length() <= REPORT_MAX_LINE_LENGTH) return line;
+        int end = REPORT_MAX_LINE_LENGTH;
+        if (Character.isHighSurrogate(line.charAt(end - 1))) end--;
+        return line.substring(0, end);
     }
 
     private List<ChatMessage> collectMessagesForReportedPlayer(String reportedPlayerUuid) {

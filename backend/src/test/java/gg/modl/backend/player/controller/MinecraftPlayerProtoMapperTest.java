@@ -5,7 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import gg.modl.backend.player.dto.response.PunishmentView;
-import gg.modl.backend.player.service.PlayerLookupService;
+import gg.modl.backend.player.service.PunishmentAccountState;
 import gg.modl.proto.modl.v1.PunishmentResponse;
 import java.time.Instant;
 import java.util.List;
@@ -18,8 +18,8 @@ class MinecraftPlayerProtoMapperTest {
 
     @Test
     void anAccountPunishmentCarriesItsActiveFlagAndItsModifications() {
-        PunishmentView enforced = view(Map.of(PlayerLookupService.ACTIVE_DATA_KEY, true), List.of());
-        PunishmentView rolledBack = view(Map.of(PlayerLookupService.ACTIVE_DATA_KEY, false),
+        PunishmentView enforced = view(Map.of(PunishmentAccountState.ACTIVE_DATA_KEY, true), List.of());
+        PunishmentView rolledBack = view(Map.of(PunishmentAccountState.ACTIVE_DATA_KEY, false),
             List.of(Map.of("id", "modification", "type", "ROLLBACK", "date", ROLLED_BACK, "issuerName", "Admin")));
 
         List<PunishmentResponse> punishments = MinecraftPlayerProtoMapper
@@ -38,9 +38,9 @@ class MinecraftPlayerProtoMapperTest {
     void anAccountPunishmentCarriesTheFieldsThePluginReads() {
         PunishmentView view = view(
             Map.of(
-                PlayerLookupService.ACTIVE_DATA_KEY, false,
-                PlayerLookupService.APPEALABLE_DATA_KEY, true,
-                PlayerLookupService.EXPIRES_DATA_KEY, 1_800_000_000_000L,
+                PunishmentAccountState.ACTIVE_DATA_KEY, false,
+                PunishmentAccountState.APPEALABLE_DATA_KEY, true,
+                PunishmentAccountState.EXPIRES_DATA_KEY, 1_800_000_000_000L,
                 "reason", "x-ray",
                 "severity", "regular",
                 "status", "Unstarted",
@@ -56,6 +56,7 @@ class MinecraftPlayerProtoMapperTest {
         assertEquals("x-ray", response.getReason());
         assertEquals("regular", response.getSeverity());
         assertEquals("Unstarted", response.getStatus());
+        assertTrue(response.getUnstarted());
         assertTrue(response.getAltBlocking());
         assertTrue(response.getStatWiping());
         assertEquals("BAN", response.getEffectiveCategory());
@@ -73,6 +74,7 @@ class MinecraftPlayerProtoMapperTest {
         assertFalse(response.getIsAppealable());
         assertFalse(response.getAltBlocking());
         assertFalse(response.getStatWiping());
+        assertFalse(response.getUnstarted());
     }
 
     @Test

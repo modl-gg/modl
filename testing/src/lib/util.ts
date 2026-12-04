@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
-import { copyFileSync, createReadStream, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
-import { dirname } from "node:path";
+import { copyFileSync, createReadStream, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { pipeline } from "node:stream/promises";
 import type { z } from "zod";
 import { cancellableDelay } from "./cancellation";
@@ -19,6 +19,12 @@ export function plainText(value: string): string {
   return value.replace(ANSI_ESCAPE, "").replace(LEGACY_FORMATTING, "");
 }
 
+const SECTION_SIGN = "§";
+
+export function carriesSectionSign(value: string): boolean {
+  return value.includes(SECTION_SIGN);
+}
+
 export function readJson<T>(file: string, schema: z.ZodType<T>, fallback: T): T {
   if (!existsSync(file)) return fallback;
   try {
@@ -31,6 +37,25 @@ export function readJson<T>(file: string, schema: z.ZodType<T>, fallback: T): T 
 
 export function errnoCode(error: unknown): string | undefined {
   return error instanceof Error && "code" in error && typeof error.code === "string" ? error.code : undefined;
+}
+
+type ProcessProbe = "ours" | "another-user" | "gone";
+
+function probeProcess(pid: number): ProcessProbe {
+  try {
+    process.kill(pid, 0);
+    return "ours";
+  } catch (error) {
+    return errnoCode(error) === "EPERM" ? "another-user" : "gone";
+  }
+}
+
+export function processExists(pid: number): boolean {
+  return probeProcess(pid) !== "gone";
+}
+
+export function ownProcessAlive(pid: number): boolean {
+  return probeProcess(pid) === "ours";
 }
 
 export function readTextFile(file: string): string | null {
@@ -73,6 +98,16 @@ export function replaceFile(source: string, target: string): void {
 
 export function removePath(path: string): void {
   rmSync(path, { recursive: true, force: true });
+}
+
+export function newestModification(path: string): number {
+  const stats = statSync(path);
+  if (!stats.isDirectory()) return stats.mtimeMs;
+  let newest = 0;
+  for (const entry of readdirSync(path, { recursive: true, withFileTypes: true })) {
+    if (entry.isFile()) newest = Math.max(newest, statSync(join(entry.parentPath, entry.name)).mtimeMs);
+  }
+  return newest;
 }
 
 export async function sha256OfFile(file: string): Promise<string> {

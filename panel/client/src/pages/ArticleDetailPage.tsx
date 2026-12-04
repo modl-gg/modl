@@ -24,7 +24,7 @@ const ArticleDetailPage: React.FC = () => {
 
   if (articleQuery.isError) {
     const message = describeError(articleQuery.error, t('article.loadFailed'));
-    return <PageContainer><p className="py-16 text-center text-sm text-destructive">{t('article.error', { message })}</p></PageContainer>;
+    return <PageContainer><p className="py-16 text-center text-sm text-destructive-text">{t('article.error', { message })}</p></PageContainer>;
   }
 
   const article = articleQuery.data;

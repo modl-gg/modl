@@ -57,3 +57,22 @@ await test('removing a section keeps the order of the others even when they are 
   const reordered = removeSection(moveSection(form, 2, 0), 's2');
   assert.deepEqual(sortedSections(reordered).map((section) => section.id), ['s3', 's1']);
 });
+
+await test('removing a section clears the option mappings that point at it', () => {
+  const form = {
+    fields: [
+      { id: 'a', order: 0, sectionId: 's1', optionSectionMapping: { Yes: 's2', No: 's3' } },
+      { id: 'b', order: 1, sectionId: 's1', optionSectionMapping: { Yes: 's2' } },
+      { id: 'c', order: 2, sectionId: 's1', optionSectionMapping: { Yes: 's3' } },
+      { id: 'x', order: 0, sectionId: 's2' },
+    ],
+    sections: [{ id: 's1', order: 0 }, { id: 's2', order: 1 }, { id: 's3', order: 2 }],
+  };
+  const removed = removeSection(form, 's2');
+  assert.deepEqual(removed.fields.map((field) => [field.id, field.optionSectionMapping]), [
+    ['a', { No: 's3' }],
+    ['b', undefined],
+    ['c', { Yes: 's3' }],
+  ]);
+  assert.equal(removed.fields[2], form.fields[2]);
+});

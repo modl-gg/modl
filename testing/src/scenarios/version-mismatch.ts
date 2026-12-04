@@ -1,7 +1,10 @@
+import { EXPECTED_MODL_LINES, isModlEntry } from "../lib/console-policy";
 import { CompatibilityMessages, ConsolePatterns, PlayerCommands } from "../lib/contract";
+import { entryText } from "../lib/log-entries";
 import { replaceServerKey } from "../lib/server-keys";
 import { CONTAINER_PORTS } from "../lib/topologies/compose";
 import { patchConnection } from "../lib/topologies/server-files";
+import { sleep } from "../lib/util";
 import { defineScenario, type ScenarioContext } from "./framework";
 import { expectJoinRefused } from "./support";
 import {
@@ -20,6 +23,7 @@ const PAPER = "paper";
 const PROXY = "proxy";
 const MEMBER = "survival";
 const STEP_OPTIONS = { timeoutMs: UPDATE_TIMEOUT_MS + RESTART_TIMEOUT_MS, allowConsoleErrors: true } as const;
+const REFUSED_BACKGROUND_WINDOW_MS = 75_000;
 
 async function startWithPlugin(t: ScenarioContext, server: string, plugin: "base" | "minor"): Promise<string> {
   t.quitAllBots();
@@ -33,7 +37,7 @@ async function startWithPlugin(t: ScenarioContext, server: string, plugin: "base
 
 export const versionMismatch = defineScenario({
   name: "version-mismatch",
-  description: "older and newer plugins are denied with the remedy, and a backend rollback heals a running plugin without a restart",
+  description: "older and newer plugins are denied with the remedy, a refused running plugin stays quiet, and a backend rollback heals it without a restart",
   topologies: ["remote"],
   unsupportedBy: needsFixtureAndJarBackend,
   async run(t: ScenarioContext) {
@@ -43,6 +47,7 @@ export const versionMismatch = defineScenario({
       await t.step(
         "a newer server line gates the running older plugin",
         async () => {
+          await t.bot(t.playerName("Stay"));
           await t.env.stopGracefully(BACKEND);
           await replaceServerJar(t, "minor");
           await t.env.startExisting(BACKEND);
@@ -50,6 +55,22 @@ export const versionMismatch = defineScenario({
           await awaitConsole(t, PAPER, CompatibilityMessages.mismatch, since);
           await awaitConsole(t, PAPER, CompatibilityMessages.pluginOlder, since);
           t.expectMatch("players get the update message", await expectJoinRefused(t, t.playerName("Old")), CompatibilityMessages.playerRefusal);
+        },
+        STEP_OPTIONS,
+      );
+
+      await t.step(
+        "the refused plugin keeps chat, commands, and sync quiet",
+        async () => {
+          const online = await t.bot(t.playerName("Stay"));
+          online.chat("kept while refused");
+          await online.runCommand(PlayerCommands.standing);
+          await sleep(REFUSED_BACKGROUND_WINDOW_MS);
+          const unexpected = (await t.env.entries(PAPER, since))
+            .filter((entry) => isModlEntry(entry))
+            .map((entry) => entryText(entry))
+            .filter((text) => !EXPECTED_MODL_LINES.some((rule) => rule.pattern.test(text)));
+          t.check("no unexpected modl lines while refused", unexpected.length === 0, unexpected);
         },
         STEP_OPTIONS,
       );

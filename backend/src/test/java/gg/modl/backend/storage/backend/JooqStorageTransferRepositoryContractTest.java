@@ -33,6 +33,22 @@ class JooqStorageTransferRepositoryContractTest {
     }
 
     @SqlContractTest
+    void aLongErrorIsCutAtAWholeCharacterWithoutNul(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
+            JooqStorageTransferRepository repository = repository(database);
+            StorageTransfer running = StorageTransfer.started("t1", StorageType.LOCAL, StorageType.S3, NOW);
+            repository.insert(running);
+            String emoji = "😀";
+            String error = "\0" + "a".repeat(StorageTransfer.MAX_ERROR_LENGTH - 2) + emoji + "tail";
+
+            assertThat(repository.saveWhileRunning(running.progressed(TransferCounts.NONE, error, NOW.plusSeconds(1)))).isTrue();
+
+            assertThat(repository.latest()).hasValueSatisfying(latest -> assertThat(latest.lastError())
+                .isEqualTo("a".repeat(StorageTransfer.MAX_ERROR_LENGTH - 2) + emoji + "t"));
+        }
+    }
+
+    @SqlContractTest
     void aFinishedTransferIgnoresLateProgressFromItsJob(DialectTarget target) {
         try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
             JooqStorageTransferRepository repository = repository(database);
