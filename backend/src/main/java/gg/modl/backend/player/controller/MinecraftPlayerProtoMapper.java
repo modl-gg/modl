@@ -24,7 +24,8 @@ import gg.modl.backend.player.dto.response.PaginatedPunishmentsResult;
 import gg.modl.backend.player.dto.response.PardonResult;
 import gg.modl.backend.player.dto.response.PlayerFetchResult;
 import gg.modl.backend.player.dto.response.PlayerLookupResult;
-import gg.modl.backend.player.dto.response.PlayerLoginResult;
+import gg.modl.backend.player.dto.response.LoginCheckResult;
+import gg.modl.backend.player.dto.response.PlayerJoinResult;
 import gg.modl.backend.player.dto.response.PlayerReportsResult;
 import gg.modl.backend.player.dto.response.PunishmentView;
 import gg.modl.backend.player.service.PunishmentAccountState;
@@ -39,7 +40,8 @@ import gg.modl.proto.modl.v1.PaginatedPunishmentsResponse;
 import gg.modl.proto.modl.v1.PardonResponse;
 import gg.modl.proto.modl.v1.PendingStatWipe;
 import gg.modl.proto.modl.v1.PlayerGetResponse;
-import gg.modl.proto.modl.v1.PlayerLoginResponse;
+import gg.modl.proto.modl.v1.PlayerJoinResponse;
+import gg.modl.proto.modl.v1.PlayerLoginCheckResponse;
 import gg.modl.proto.modl.v1.PlayerLookupResponse;
 import gg.modl.proto.modl.v1.PlayerNameResponse;
 import gg.modl.proto.modl.v1.PlayerNoteCreateResponse;
@@ -61,22 +63,28 @@ public final class MinecraftPlayerProtoMapper {
     private MinecraftPlayerProtoMapper() {
     }
 
-    static PlayerLoginResponse toPlayerLoginResponse(PlayerLoginResult result) {
-        PlayerLoginResponse.Builder response = PlayerLoginResponse.newBuilder()
-            .setStatus(result.status());
-
+    static PlayerLoginCheckResponse toLoginCheckResponse(LoginCheckResult result) {
+        PlayerLoginCheckResponse.Builder response = PlayerLoginCheckResponse.newBuilder();
         result.activePunishments().stream()
             .map(SimplePunishmentProto::of)
             .forEach(response::addActivePunishments);
-
-        result.pendingNotifications().stream()
-            .map(ProtoMapperSupport::legacyStruct)
-            .forEach(response::addPendingNotifications);
-
         result.pendingStatWipes().stream()
             .map(MinecraftPlayerProtoMapper::toPendingStatWipe)
             .forEach(response::addPendingStatWipes);
+        return response.build();
+    }
 
+    static PlayerJoinResponse toPlayerJoinResponse(PlayerJoinResult result) {
+        PlayerJoinResponse.Builder response = PlayerJoinResponse.newBuilder();
+        result.activePunishments().stream()
+            .map(SimplePunishmentProto::of)
+            .forEach(response::addActivePunishments);
+        result.pendingNotifications().stream()
+            .map(ProtoMapperSupport::legacyStruct)
+            .forEach(response::addPendingNotifications);
+        if (result.sessionStartedAt() != null) {
+            response.setSessionStartedAt(result.sessionStartedAt().toEpochMilli());
+        }
         return response.build();
     }
 

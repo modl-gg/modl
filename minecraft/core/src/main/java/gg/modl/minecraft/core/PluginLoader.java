@@ -22,7 +22,6 @@ import gg.modl.minecraft.core.config.ConfigManager;
 import gg.modl.minecraft.core.config.ConfigurationReload;
 import gg.modl.minecraft.core.config.RuntimeConfigSource;
 import gg.modl.minecraft.core.cache.Cache;
-import gg.modl.minecraft.core.cache.LoginCache;
 import gg.modl.minecraft.core.cache.CachedProfileRegistry;
 import gg.modl.minecraft.core.impl.commands.staff.AltsCommand;
 import gg.modl.minecraft.core.impl.commands.staff.ChatCommand;
@@ -116,6 +115,7 @@ import gg.modl.minecraft.core.staff.StaffAudiences;
 import gg.modl.minecraft.core.staff.StaffPermissionService;
 import gg.modl.minecraft.core.chat.ChatService;
 import gg.modl.minecraft.core.integration.mojang.MojangProfiles;
+import gg.modl.minecraft.core.login.Admissions;
 import gg.modl.minecraft.core.login.ForwardedAddressNotice;
 import gg.modl.minecraft.core.login.LoginSkins;
 import gg.modl.minecraft.core.player.PlayerLookupService;
@@ -151,7 +151,7 @@ public class PluginLoader {
     private final UpdateNotice updateNotice;
     private final ChatMessageCache chatMessageCache;
     private final LocaleManager localeManager;
-    private final LoginCache loginCache;
+    private final Admissions admissions = new Admissions();
     private final LoginSkins loginSkins;
     private final ForwardedAddressNotice forwardedAddressNotice;
     @Getter(AccessLevel.NONE)
@@ -235,8 +235,6 @@ public class PluginLoader {
         cachedProfileRegistry = new CachedProfileRegistry();
         cache = new Cache(cachedProfileRegistry);
         cache.setQueryMojang(queryMojang);
-        loginCache = new LoginCache();
-        teardown.push("stop the login cache", loginCache::shutdown);
 
         this.configManager = new ConfigManager(dataDirectory, platform.getLogger());
         cache.setPunishmentTypeItems(configManager.getPunishmentTypeItems());

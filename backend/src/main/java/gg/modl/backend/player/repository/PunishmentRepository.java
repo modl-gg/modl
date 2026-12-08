@@ -33,6 +33,9 @@ public interface PunishmentRepository {
 
     List<PunishmentRecord> findActiveAltBlockingBansAmongLinked(String playerId, int sharedAccountLimit, Instant now);
 
+    List<PunishmentRecord> findActiveAltBlockingBansAtAddress(String address, @Nullable String excludedPlayerId,
+                                                              int sharedAccountLimit, Instant now);
+
     List<Punishment> findLinkedBansOfPlayer(String playerId, Collection<String> parentIds);
 
     List<String> findLinkedBanIds(Collection<String> parentIds);

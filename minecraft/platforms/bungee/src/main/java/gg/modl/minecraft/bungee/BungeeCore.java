@@ -12,7 +12,7 @@ import gg.modl.minecraft.core.boot.RunningNotice;
 import gg.modl.minecraft.core.config.yaml.CoreConfigBootstrap;
 import gg.modl.minecraft.core.config.yaml.CoreManagedConfigs;
 import gg.modl.minecraft.core.imports.sql.DriverLibraries;
-import gg.modl.minecraft.core.login.LoginPipeline;
+import gg.modl.minecraft.core.login.LoginCheck;
 import gg.modl.minecraft.core.packet.PacketInterceptionDecision;
 import gg.modl.minecraft.core.packet.PacketInterceptionMode;
 import gg.modl.minecraft.core.packet.PacketInterceptionPolicy;
@@ -33,13 +33,15 @@ final class BungeeCore implements CoreBootstrap {
     private final Plugin plugin;
     private final PluginLogger pluginLogger;
     private final DriverLibraries driverLibraries;
+    private final BungeeSkinResolver skins;
     private @Nullable PreparedCore prepared;
     private @Nullable CirrusRegistration menus;
 
-    BungeeCore(Plugin plugin, PluginLogger pluginLogger, DriverLibraries driverLibraries) {
+    BungeeCore(Plugin plugin, PluginLogger pluginLogger, DriverLibraries driverLibraries, BungeeSkinResolver skins) {
         this.plugin = plugin;
         this.pluginLogger = pluginLogger;
         this.driverLibraries = driverLibraries;
+        this.skins = skins;
     }
 
     @Override
@@ -51,7 +53,7 @@ final class BungeeCore implements CoreBootstrap {
 
         BungeePlatform platform = new BungeePlatform(plugin, plugin.getLogger(), plugin.getDataFolder(),
                 PluginConfiguration.configuredServerName(plugin.getDataFolder().toPath(), pluginLogger),
-                packetInterception);
+                packetInterception, skins);
         PluginLoader loader = PluginLoader.create(platform, plugin.getDataFolder().toPath(), new ChatMessageCache(),
                 availability, driverLibraries, configuration.getBoolean("debug", false),
                 configuration.getBoolean("server.query_mojang", false));
@@ -59,10 +61,11 @@ final class BungeeCore implements CoreBootstrap {
     }
 
     @Override
-    public void connect(BackendSession session) {
+    public LoginCheck connect(BackendSession session) {
         PreparedCore core = preparedCore();
-        core.loader.connect(session, backend -> enableCoreServices(core, backend));
+        BackendServices backend = core.loader.connect(session, services -> enableCoreServices(core, services));
         plugin.getLogger().info(RunningNotice.of("BungeeCord"));
+        return backend.getLoginCheck();
     }
 
     @Override
@@ -83,12 +86,8 @@ final class BungeeCore implements CoreBootstrap {
 
     private void enableCoreServices(PreparedCore core, BackendServices backend) {
         PluginLoader loader = core.loader;
-        LoginPipeline loginPipeline = new LoginPipeline(
-                backend.getLoginService(), loader.getLoginCache(), backend.getPlayerSessionService());
-
-        registerListener(backend, new BungeeListener(
-                core.platform, loader.getCache(), plugin, loginPipeline,
-                backend.getLoginFlow(), backend.getServerSwitchService()));
+        registerListener(backend, new BungeeListener(core.platform, plugin, backend.getPlayerSessionService(),
+                backend.getServerSwitchService()));
 
         registerListener(backend, new BungeeChatListener(loader.getChatService(), loader.getCommandInterceptService(),
                 loader.getChatCommandLogService(), loader.getAsyncCommandExecutor(), loader.getLocaleManager(),

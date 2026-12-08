@@ -53,7 +53,7 @@ public interface PlayerRepository {
 
     List<Player> search(String term, int limit);
 
-    boolean markOffline(String uuid, Instant now);
+    boolean markOffline(String uuid, @Nullable Instant sessionStartedAt, Instant now);
 
     boolean withdrawRefusedLogin(String playerId, Instant loggedInAt);
 

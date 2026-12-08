@@ -21,4 +21,15 @@ public interface PlayerDisconnectRequestOrBuilder extends
    */
   com.google.protobuf.ByteString
       getMinecraftUuidBytes();
+
+  /**
+   * <code>optional int64 session_started_at = 4 [json_name = "sessionStartedAt", (.buf.validate.field) = { ... }</code>
+   * @return Whether the sessionStartedAt field is set.
+   */
+  boolean hasSessionStartedAt();
+  /**
+   * <code>optional int64 session_started_at = 4 [json_name = "sessionStartedAt", (.buf.validate.field) = { ... }</code>
+   * @return The sessionStartedAt.
+   */
+  long getSessionStartedAt();
 }

@@ -73,7 +73,7 @@ class LoginLaneRecoveryTest {
 
     private void assertLoginFailsWith(Class<? extends Throwable> expected) {
         ExecutionException failure = assertThrows(ExecutionException.class,
-                () -> client.playerLogin(login()).get(WAIT_SECONDS, TimeUnit.SECONDS));
+                () -> client.loginCheck(login()).get(WAIT_SECONDS, TimeUnit.SECONDS));
         assertInstanceOf(expected, failure.getCause());
     }
 

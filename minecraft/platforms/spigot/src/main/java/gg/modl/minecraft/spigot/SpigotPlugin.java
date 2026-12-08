@@ -25,7 +25,7 @@ import gg.modl.minecraft.core.connection.ConnectionConfig;
 import gg.modl.minecraft.core.connection.ConnectionConfigException;
 import gg.modl.minecraft.core.connection.ProxyForwarding;
 import gg.modl.minecraft.core.imports.sql.LoadedDriverLibraries;
-import gg.modl.minecraft.core.login.LoginPipeline;
+import gg.modl.minecraft.core.login.LoginCheck;
 import gg.modl.minecraft.core.plugin.PluginInfo;
 import gg.modl.minecraft.core.service.ChatMessageCache;
 import gg.modl.minecraft.core.service.ReplayService;
@@ -42,7 +42,6 @@ import gg.modl.minecraft.spigot.features.SpigotFeaturesResources;
 import gg.modl.minecraft.spigot.member.MemberMode;
 import org.bukkit.event.HandlerList;
 import org.bukkit.plugin.ServicePriority;
-import org.bukkit.event.Listener;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.jspecify.annotations.Nullable;
 import top.polar.api.loader.LoaderApi;
@@ -88,6 +87,7 @@ public class SpigotPlugin extends JavaPlugin {
             enableMemberMode(loaded, connectionConfig);
             return;
         }
+        getServer().getPluginManager().registerEvents(new SpigotLoginListener(loaded.entrance(), pluginLogger), this);
         loaded.enable(startupRequest(), core);
     }
 
@@ -114,11 +114,12 @@ public class SpigotPlugin extends JavaPlugin {
         preparedCore = new PreparedCore(loader, platform, featuresConfig);
     }
 
-    private void connectCore(BackendSession session) {
+    private LoginCheck connectCore(BackendSession session) {
         PreparedCore prepared = preparedCore;
         if (prepared == null) throw new IllegalStateException("the core connected before it was prepared");
-        prepared.loader.connect(session, backend -> enableCoreServices(prepared, session, backend));
+        BackendServices backend = prepared.loader.connect(session, services -> enableCoreServices(prepared, session, services));
         getLogger().info(RunningNotice.of("Spigot"));
+        return backend.getLoginCheck();
     }
 
     private void stopCore() {
@@ -171,17 +172,9 @@ public class SpigotPlugin extends JavaPlugin {
         DirectStatWipeExecutor directExecutor = new DirectStatWipeExecutor(features, serverName, pluginLogger);
         backend.getSyncService().setStatWipeExecutor(directExecutor);
 
-        LoginPipeline loginPipeline = new LoginPipeline(
-                backend.getLoginService(), loader.getLoginCache(), backend.getPlayerSessionService());
-
-        SpigotListener listener = new SpigotListener(
-                platform, loader.getCache(), loginPipeline, backend.getLoginFlow(),
-                new VanillaLoginRefusals(platform::runOnMainThread));
+        SpigotListener listener = new SpigotListener(backend.getPlayerSessionService(), platform.getLogger());
         getServer().getPluginManager().registerEvents(listener, this);
         backend.onShutdown("unregister the player listener", () -> HandlerList.unregisterAll(listener));
-        Listener loginValidation = LoginValidationListeners.register(this,
-                new LoginAdmission(platform.getLogger(), loginPipeline), platform.getLogger());
-        backend.onShutdown("unregister the login validation listener", () -> HandlerList.unregisterAll(loginValidation));
         SpigotChatListener chatListener = new SpigotChatListener(loader.getChatService(),
                 loader.getCommandInterceptService(), loader.getChatCommandLogService(), platform::getServerName);
         getServer().getPluginManager().registerEvents(chatListener, this);

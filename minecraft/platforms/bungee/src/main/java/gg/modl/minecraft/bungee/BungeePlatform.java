@@ -12,6 +12,8 @@ import revxrsal.commands.command.CommandActor;
 import revxrsal.commands.bungee.BungeeLamp;
 import revxrsal.commands.bungee.actor.BungeeCommandActor;
 import gg.modl.minecraft.core.StaffAudience;
+import gg.modl.minecraft.core.cache.ConnectedPlayer;
+import gg.modl.minecraft.core.cache.PlayerConnection;
 import gg.modl.minecraft.core.command.NetworkConsoleRun;
 import gg.modl.minecraft.core.command.error.CommandErrorCatalog;
 import lombok.Setter;
@@ -52,14 +54,14 @@ public class BungeePlatform implements Platform {
     private @Setter @Nullable StaffAudience staffAudience;
 
     public BungeePlatform(Plugin plugin, Logger logger, File dataFolder, String configServerName,
-                          boolean menusAvailable) {
+                          boolean menusAvailable, BungeeSkinResolver skinResolver) {
         this.plugin = plugin;
         this.logger = logger;
         this.dataFolder = dataFolder;
         this.configServerName = configServerName;
         this.menusAvailable = menusAvailable;
         this.pluginLogger = PluginLogger.fromJul(logger);
-        this.skinResolver = new BungeeSkinResolver(pluginLogger);
+        this.skinResolver = skinResolver;
     }
 
     @Override
@@ -248,6 +250,12 @@ public class BungeePlatform implements Platform {
     }
 
     @Override
+    public void kick(PlayerConnection connection, String reason) {
+        ProxiedPlayer bungeePlayer = connection.as(ProxiedPlayer.class);
+        if (bungeePlayer != null && bungeePlayer.isConnected()) bungeePlayer.disconnect(toKickComponent(reason));
+    }
+
+    @Override
     public String getServerName() {
         return configServerName;
     }
@@ -287,9 +295,22 @@ public class BungeePlatform implements Platform {
     }
 
     private AbstractPlayer toAbstractPlayer(ProxiedPlayer player) {
-        String ip = (player.getSocketAddress() instanceof InetSocketAddress)
+        return new AbstractPlayer(player.getUniqueId(), player.getName(), addressOf(player), player.isConnected());
+    }
+
+    @Override
+    public Collection<ConnectedPlayer> getConnectedPlayers() {
+        List<ConnectedPlayer> connected = new ArrayList<>();
+        for (ProxiedPlayer player : ProxyServer.getInstance().getPlayers()) {
+            connected.add(new ConnectedPlayer(player.getUniqueId(), player.getName(), addressOf(player),
+                    PlayerConnection.of(player)));
+        }
+        return connected;
+    }
+
+    private static @Nullable String addressOf(ProxiedPlayer player) {
+        return player.getSocketAddress() instanceof InetSocketAddress
                 ? ((InetSocketAddress) player.getSocketAddress()).getAddress().getHostAddress() : null;
-        return new AbstractPlayer(player.getUniqueId(), player.getName(), ip, player.isConnected());
     }
 
     @Override
@@ -322,10 +343,6 @@ public class BungeePlatform implements Platform {
         ProxiedPlayer player = ProxyServer.getInstance().getPlayer(uuid);
         if (player == null) return null;
         return skinResolver.resolveTexture(player);
-    }
-
-    @Nullable String loginTexture(PendingConnection connection) {
-        return skinResolver.resolveTexture(connection);
     }
 
     @Override

@@ -16,8 +16,6 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import gg.modl.backend.instance.PublicUrls;
-import gg.modl.backend.iplookup.service.AddressForwardingMonitor;
-import gg.modl.backend.iplookup.service.IpLookupService;
 import gg.modl.backend.player.PlayerService;
 import gg.modl.backend.player.data.NoteEntry;
 import gg.modl.backend.player.data.Player;
@@ -36,7 +34,6 @@ import gg.modl.backend.player.dto.response.PunishmentView;
 import gg.modl.backend.player.repository.PlayerNotification;
 import gg.modl.backend.player.repository.PlayerParts;
 import gg.modl.backend.player.repository.PlayerRepository;
-import gg.modl.backend.player.repository.PunishmentRepository;
 import gg.modl.backend.realtime.publish.RealtimeEventPublisher;
 import gg.modl.backend.role.service.MinecraftIssuer;
 import gg.modl.backend.role.service.MinecraftIssuerAuthorizer;
@@ -72,9 +69,6 @@ class MinecraftPlayerServiceTest {
     private PlayerRepository playerRepository;
 
     @Mock
-    private PunishmentRepository punishmentRepository;
-
-    @Mock
     private TicketRepository ticketRepository;
 
     @Mock
@@ -87,16 +81,7 @@ class MinecraftPlayerServiceTest {
     private PunishmentLifecycleService punishmentLifecycleService;
 
     @Mock
-    private AccountLinkingService accountLinkingService;
-
-    @Mock
     private IssuerNameResolver issuerNameResolver;
-
-    @Mock
-    private IpLookupService ipLookupService;
-
-    @Mock
-    private AddressForwardingMonitor forwardingMonitor;
 
     @Mock
     private MinecraftIssuerAuthorizer issuerAuthorizer;
@@ -116,18 +101,13 @@ class MinecraftPlayerServiceTest {
         minecraftPlayerService = new MinecraftPlayerService(
             playerService,
             playerRepository,
-            punishmentRepository,
             ticketRepository,
             statusCalculator,
             punishmentTypeService,
             punishmentLifecycleService,
-            accountLinkingService,
             issuerNameResolver,
-            ipLookupService,
-            forwardingMonitor,
             issuerAuthorizer,
             new MutableClock(NOW),
-            new PlayerNotificationLinks(publicUrls),
             new MinecraftPunishmentViews(new PunishmentAccountState(statusCalculator),
                 new MinecraftEvidenceLinks(new StoredMediaLinks(mock(ObjectStorage.class)), publicUrls)),
             new PlayerWarnings(playerRepository, unitOfWork, issuerNameResolver, realtimeEventPublisher, new SyncProtoFactory(), new MutableClock(NOW)),
@@ -268,25 +248,6 @@ class MinecraftPlayerServiceTest {
         minecraftPlayerService.getPlayerReports(server, "AAAAAAAA-BBBB-CCCC-DDDD-EEEEEEEEEEEE");
 
         verify(ticketRepository).findReportedPlayerTickets(NORMALISED, 50);
-    }
-
-    @Test
-    void disconnectLowercasesUuidBeforeQueryingPlayerRepository() {
-        Server server = TestServers.server("server", "admin@example.com");
-
-        minecraftPlayerService.disconnect(server, "AAAAAAAA-BBBB-CCCC-DDDD-EEEEEEEEEEEE");
-
-        verify(playerRepository).markOffline(NORMALISED, NOW);
-    }
-
-    @Test
-    void aDisconnectThatEndsTheSessionRefreshesThePlayerWindow() {
-        Server server = TestServers.server("server", "admin@example.com");
-        when(playerRepository.markOffline(NORMALISED, NOW)).thenReturn(true);
-
-        minecraftPlayerService.disconnect(server, "AAAAAAAA-BBBB-CCCC-DDDD-EEEEEEEEEEEE");
-
-        verify(realtimeEventPublisher).invalidatePanel(server, PanelResource.PANEL_RESOURCE_PLAYERS, NORMALISED);
     }
 
     @Test

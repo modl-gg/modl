@@ -42,6 +42,7 @@ import gg.modl.minecraft.api.http.response.EvidenceUploadTokenResponse;
 import gg.modl.minecraft.api.http.response.ImportJobResponse;
 import gg.modl.minecraft.api.http.response.ImportStatusResponse;
 import gg.modl.minecraft.api.http.response.LinkedAccountsResponse;
+import gg.modl.minecraft.api.http.response.LoginCheckResponse;
 import gg.modl.minecraft.api.http.response.OnlinePlayersResponse;
 import gg.modl.minecraft.api.http.response.PaginatedNotesResponse;
 import gg.modl.minecraft.api.http.response.PaginatedPunishmentsResponse;
@@ -49,7 +50,7 @@ import gg.modl.minecraft.api.http.response.PanelAccountLinkResponse;
 import gg.modl.minecraft.api.http.response.PanelLoginLinkResponse;
 import gg.modl.minecraft.api.http.response.PardonResponse;
 import gg.modl.minecraft.api.http.response.PlayerGetResponse;
-import gg.modl.minecraft.api.http.response.PlayerLoginResponse;
+import gg.modl.minecraft.api.http.response.PlayerJoinResponse;
 import gg.modl.minecraft.api.http.response.PlayerLookupResponse;
 import gg.modl.minecraft.api.http.response.PlayerNameResponse;
 import gg.modl.minecraft.api.http.response.PlayerNoteCreateResponse;
@@ -77,6 +78,7 @@ import gg.modl.minecraft.core.impl.http.proto.SyncProtoMapper;
 import gg.modl.minecraft.core.impl.http.proto.TicketProtoMapper;
 import gg.modl.minecraft.core.player.OnlinePlayerPages;
 import gg.modl.proto.modl.v1.ApiError;
+import gg.modl.proto.modl.v1.PlayerLoginCheckResponse;
 import org.jspecify.annotations.Nullable;
 
 import java.time.Duration;
@@ -110,10 +112,15 @@ public class ModlHttpClientV3Impl extends AbstractModlHttpTransport implements M
     }
 
     @Override
-    public CompletableFuture<PlayerLoginResponse> playerLogin(PlayerLoginRequest request) {
-        return post("/minecraft/players/login", PlayerProtoMapper.toProto(request).toByteArray(), LOGIN_TIMEOUT,
-            gg.modl.proto.modl.v1.PlayerLoginResponse.parser(), PlayerProtoMapper::toLoginResponse, "LOGIN",
-            loginLane);
+    public CompletableFuture<LoginCheckResponse> loginCheck(PlayerLoginRequest request) {
+        return post("/minecraft/players/login-check", PlayerProtoMapper.toProto(request).toByteArray(), LOGIN_TIMEOUT,
+            PlayerLoginCheckResponse.parser(), PlayerProtoMapper::toLoginCheckResponse, "LOGIN_CHECK", loginLane);
+    }
+
+    @Override
+    public CompletableFuture<PlayerJoinResponse> playerJoin(PlayerLoginRequest request) {
+        return post("/minecraft/players/join", PlayerProtoMapper.toProto(request).toByteArray(), null,
+            gg.modl.proto.modl.v1.PlayerJoinResponse.parser(), PlayerProtoMapper::toPlayerJoinResponse, "JOIN");
     }
 
     @Override

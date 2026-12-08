@@ -5,8 +5,10 @@ import static gg.modl.backend.database.jooq.Tables.PUNISHMENTS;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import gg.modl.backend.database.jooq.tables.records.PunishmentsRecord;
+import gg.modl.backend.infrastructure.proto.ProtobufMediaTypes;
 import gg.modl.backend.support.sql.SqlTestDatabase;
 import gg.modl.backend.support.sql.TestDialects;
+import gg.modl.proto.modl.v1.PlayerLoginRequest;
 import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -37,9 +39,14 @@ class ServerCrashDurabilityTest {
         String punishmentId;
         try (ChildJvm server = startServer()) {
             String address = addressOf(server);
-            HttpResponse<String> login = post(address + "/v1/minecraft/players/login",
-                Map.of("minecraftUUID", PLAYER_UUID, "username", "Victim", "ip", "127.0.0.1"));
-            assertThat(login.statusCode()).as(login.body()).isEqualTo(201);
+            HttpResponse<byte[]> joined = http.send(HttpRequest.newBuilder(URI.create(address + "/v3/minecraft/players/join"))
+                .header("X-API-Key", API_KEY)
+                .header("Content-Type", ProtobufMediaTypes.APPLICATION_X_PROTOBUF_VALUE)
+                .header("Accept", ProtobufMediaTypes.APPLICATION_X_PROTOBUF_VALUE)
+                .POST(BodyPublishers.ofByteArray(PlayerLoginRequest.newBuilder()
+                    .setMinecraftUuid(PLAYER_UUID).setUsername("Victim").setIpAddress("127.0.0.1").build().toByteArray()))
+                .build(), BodyHandlers.ofByteArray());
+            assertThat(joined.statusCode()).isEqualTo(201);
             HttpResponse<String> created = post(address + "/v1/minecraft/punishments/dynamic",
                 Map.of("targetUuid", PLAYER_UUID, "issuerName", "Console", "console", true, "type_ordinal", MANUAL_BAN, "reason", REASON));
             server.kill();

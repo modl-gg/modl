@@ -4,7 +4,6 @@ import static gg.modl.backend.database.jooq.Tables.PLAYERS;
 
 import gg.modl.backend.database.InClauseChunks;
 import gg.modl.backend.player.data.PlayerSessions;
-import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -82,8 +81,7 @@ final class PlayerSessionRows {
     }
 
     private int end(SessionChange session, Instant at) {
-        Instant countedFrom = PlayerSessions.countedFrom(session.loggedInAt(), session.loggedOutAt());
-        long played = countedFrom == null ? 0L : PlayerSessions.countedSeconds(Duration.between(countedFrom, at));
+        long played = PlayerSessions.playedSeconds(session.loggedInAt(), session.loggedOutAt(), at);
         return dsl.update(PLAYERS)
             .set(PLAYERS.IS_ONLINE, false)
             .set(PLAYERS.LAST_LOGOUT_AT, at)
@@ -114,7 +112,7 @@ final class PlayerSessionRows {
         return moment.isNull().or(moment.lt(settledBefore));
     }
 
-    private static Condition unchanged(Field<Instant> moment, @Nullable Instant read) {
+    static Condition unchanged(Field<Instant> moment, @Nullable Instant read) {
         return read == null ? moment.isNull() : moment.eq(read);
     }
 

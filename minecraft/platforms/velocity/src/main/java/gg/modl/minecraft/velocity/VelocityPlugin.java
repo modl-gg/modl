@@ -26,7 +26,7 @@ import gg.modl.minecraft.core.config.yaml.CoreConfigBootstrap;
 import gg.modl.minecraft.core.config.yaml.CoreManagedConfigs;
 import gg.modl.minecraft.core.connection.ProxyForwarding;
 import gg.modl.minecraft.core.imports.sql.LoadedDriverLibraries;
-import gg.modl.minecraft.core.login.LoginPipeline;
+import gg.modl.minecraft.core.login.LoginCheck;
 import gg.modl.minecraft.core.packet.PacketInterceptionDecision;
 import gg.modl.minecraft.core.packet.PacketInterceptionMode;
 import gg.modl.minecraft.core.packet.PacketInterceptionPolicy;
@@ -70,7 +70,7 @@ public final class VelocityPlugin {
     private final PluginLogger pluginLogger;
     private final PluginLifecycle lifecycle;
     private final LoadedDriverLibraries driverLibraries = new LoadedDriverLibraries();
-    private @Nullable PreparedCore prepared;
+    private @Nullable PluginLoader prepared;
     private @Nullable CirrusRegistration menus;
 
     @Inject
@@ -79,13 +79,14 @@ public final class VelocityPlugin {
         this.folder = folder;
         this.logger = logger;
         this.pluginLogger = new VelocityPluginLogger(logger);
-        this.lifecycle = new PluginLifecycle(new VelocityPluginHost(this, server, folder, pluginLogger),
+        this.lifecycle = new PluginLifecycle(new VelocityPluginHost(server, folder, pluginLogger),
                 ProxyForwarding.NONE);
     }
 
     @Subscribe
     public synchronized void onProxyInitialize(ProxyInitializeEvent event) {
         lifecycle.load(this::loadLibraries);
+        server.getEventManager().register(this, new VelocityLoginListener(lifecycle.entrance(), logger));
         lifecycle.enable(new StartupRequest(PluginInfo.VERSION, "VELOCITY", server.getVersion().getVersion(),
                 server.getConfiguration().getShowMaxPlayers()), core);
     }
@@ -104,37 +105,32 @@ public final class VelocityPlugin {
                 driverLibraries,
                 YamlValues.nestedBool(configuration, "debug", false),
                 YamlValues.nestedBool(configuration, "server.query_mojang", false));
-        prepared = new PreparedCore(platform, pluginLoader);
+        prepared = pluginLoader;
     }
 
-    private void connectCore(BackendSession session) {
-        PreparedCore core = preparedCore();
-        core.pluginLoader.connect(session, backend -> enableCoreServices(core, backend));
+    private LoginCheck connectCore(BackendSession session) {
+        PluginLoader pluginLoader = preparedLoader();
+        BackendServices backend = pluginLoader.connect(session, services -> enableCoreServices(pluginLoader, services));
         logger.info(RunningNotice.of("Velocity"));
+        return backend.getLoginCheck();
     }
 
-    private PreparedCore preparedCore() {
-        PreparedCore core = prepared;
-        if (core == null) throw new IllegalStateException("the modl core was connected before it was prepared");
-        return core;
+    private PluginLoader preparedLoader() {
+        PluginLoader pluginLoader = prepared;
+        if (pluginLoader == null) throw new IllegalStateException("the modl core was connected before it was prepared");
+        return pluginLoader;
     }
 
-    private void enableCoreServices(PreparedCore core, BackendServices backend) {
-        PluginLoader pluginLoader = core.pluginLoader;
-        LoginPipeline loginPipeline = new LoginPipeline(
-                backend.getLoginService(), pluginLoader.getLoginCache(), backend.getPlayerSessionService());
-
-        registerListener(backend, new JoinListener(
-                pluginLoader.getCache(), logger, core.platform, loginPipeline, backend.getLoginFlow(),
-                backend.getServerSwitchService(), pluginLoader.isDebugMode()));
+    private void enableCoreServices(PluginLoader pluginLoader, BackendServices backend) {
+        registerListener(backend, new JoinListener(backend.getPlayerSessionService(), backend.getServerSwitchService()));
         registerListener(backend, new ChatListener(pluginLoader.getChatService(),
                 pluginLoader.getCommandInterceptService(), pluginLoader.getChatCommandLogService()));
     }
 
     private void stopCore() {
-        PreparedCore core = prepared;
+        PluginLoader pluginLoader = prepared;
         prepared = null;
-        if (core != null) core.pluginLoader.shutdown();
+        if (pluginLoader != null) pluginLoader.shutdown();
         CirrusRegistration registration = menus;
         menus = null;
         if (registration != null) registration.close();
@@ -197,16 +193,6 @@ public final class VelocityPlugin {
         } catch (IOException e) {
             logger.error("Failed to load configuration", e);
             return mapOf();
-        }
-    }
-
-    private static final class PreparedCore {
-        private final VelocityPlatform platform;
-        private final PluginLoader pluginLoader;
-
-        private PreparedCore(VelocityPlatform platform, PluginLoader pluginLoader) {
-            this.platform = platform;
-            this.pluginLoader = pluginLoader;
         }
     }
 }

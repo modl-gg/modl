@@ -10,6 +10,5 @@ public class LoginAttempt {
     UUID uuid;
     String username;
     String ipAddress;
-    String serverName;
     @Nullable String nativeTexture;
 }

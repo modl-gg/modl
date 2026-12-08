@@ -6,6 +6,8 @@ import gg.modl.minecraft.api.AbstractPlayer;
 import gg.modl.minecraft.core.Platform;
 import gg.modl.minecraft.core.PlatformMessaging;
 import gg.modl.minecraft.core.StaffAudience;
+import gg.modl.minecraft.core.cache.ConnectedPlayer;
+import gg.modl.minecraft.core.cache.PlayerConnection;
 import gg.modl.minecraft.core.command.NetworkConsoleRun;
 import gg.modl.minecraft.core.command.error.CommandErrorCatalog;
 import gg.modl.minecraft.core.connection.ProxyForwarding;
@@ -23,11 +25,12 @@ import org.bukkit.Bukkit;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.command.ConsoleCommandSender;
 import org.bukkit.entity.Player;
-import org.bukkit.event.player.AsyncPlayerPreLoginEvent;
 import org.bukkit.plugin.java.JavaPlugin;
 import java.util.function.Consumer;
 import java.io.File;
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.List;
 import java.util.UUID;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -46,7 +49,6 @@ public class SpigotPlatform implements Platform {
     private @Setter @Nullable StaffAudience staffAudience;
 
     private final SkinTextureSource skinTextures;
-    private final SkinTextureSource preLoginTextures;
     private final SpigotCommandNames commandNames;
 
     public SpigotPlatform(JavaPlugin plugin, Logger logger, File dataFolder, String configServerName,
@@ -59,7 +61,6 @@ public class SpigotPlatform implements Platform {
         this.pluginLogger = PluginLogger.fromJul(logger);
         this.foliaScheduler = new FoliaScheduler(plugin);
         this.skinTextures = NativeSkinTextures.detect(Player.class, pluginLogger);
-        this.preLoginTextures = NativeSkinTextures.detect(AsyncPlayerPreLoginEvent.class, pluginLogger);
         this.commandNames = SpigotCommandNames.detect(plugin.getServer(), pluginLogger);
     }
 
@@ -240,8 +241,45 @@ public class SpigotPlatform implements Platform {
     @Override
     public void kickPlayer(AbstractPlayer player, String reason) {
         if (player == null) return;
+        String message = Colors.get(reason);
+        if (!FoliaScheduler.isFolia()) {
+            runTaskWhileEnabled(() -> {
+                Player bukkitPlayer = Bukkit.getPlayer(player.getUuid());
+                if (bukkitPlayer != null) bukkitPlayer.kickPlayer(message);
+            });
+            return;
+        }
         Player bukkitPlayer = Bukkit.getPlayer(player.getUuid());
-        if (bukkitPlayer != null && bukkitPlayer.isOnline()) bukkitPlayer.kickPlayer(Colors.get(reason));
+        if (bukkitPlayer != null) kickNextTick(bukkitPlayer, message);
+    }
+
+    @Override
+    public void kick(PlayerConnection connection, String reason) {
+        Player bukkitPlayer = connection.as(Player.class);
+        if (bukkitPlayer != null) kickNextTick(bukkitPlayer, Colors.get(reason));
+    }
+
+    private void kickNextTick(Player bukkitPlayer, String message) {
+        if (!plugin.isEnabled()) return;
+        Runnable kick = () -> {
+            if (bukkitPlayer.isOnline()) bukkitPlayer.kickPlayer(message);
+        };
+        if (FoliaScheduler.isFolia()) foliaScheduler.runForEntityLater(bukkitPlayer, kick, 1);
+        else runTaskWhileEnabled(kick);
+    }
+
+    private void runTaskWhileEnabled(Runnable task) {
+        if (plugin.isEnabled()) Bukkit.getScheduler().runTask(plugin, task);
+    }
+
+    @Override
+    public Collection<ConnectedPlayer> getConnectedPlayers() {
+        List<ConnectedPlayer> connected = new ArrayList<>();
+        for (Player player : Bukkit.getOnlinePlayers()) {
+            connected.add(new ConnectedPlayer(player.getUniqueId(), player.getName(), addressOf(player),
+                    PlayerConnection.of(player)));
+        }
+        return connected;
     }
 
     @Override
@@ -281,8 +319,11 @@ public class SpigotPlatform implements Platform {
     }
 
     private AbstractPlayer toAbstractPlayer(Player player) {
-        String ip = player.getAddress() != null ? player.getAddress().getAddress().getHostAddress() : null;
-        return new AbstractPlayer(player.getUniqueId(), player.getName(), ip, player.isOnline());
+        return new AbstractPlayer(player.getUniqueId(), player.getName(), addressOf(player), player.isOnline());
+    }
+
+    private static @Nullable String addressOf(Player player) {
+        return player.getAddress() != null ? player.getAddress().getAddress().getHostAddress() : null;
     }
 
     @Override
@@ -298,15 +339,6 @@ public class SpigotPlatform implements Platform {
             foliaScheduler.runForEntity(player, () -> player.performCommand(command));
         } else {
             Bukkit.getScheduler().runTask(plugin, () -> player.performCommand(command));
-        }
-    }
-
-    @Nullable String preLoginTexture(AsyncPlayerPreLoginEvent event) {
-        try {
-            return preLoginTextures.texturesOf(event);
-        } catch (ReflectiveOperationException | ClassCastException e) {
-            logger.log(Level.FINE, "Failed to read the pre-login skin texture for " + event.getUniqueId(), e);
-            return null;
         }
     }
 

@@ -4,7 +4,8 @@ import com.sun.net.httpserver.HttpServer;
 import gg.modl.minecraft.api.http.PanelUnavailableException;
 import gg.modl.minecraft.api.http.request.PlayerLoginRequest;
 import gg.modl.minecraft.core.support.TestConnections;
-import gg.modl.proto.modl.v1.PlayerLoginResponse;
+import gg.modl.proto.modl.v1.PendingStatWipe;
+import gg.modl.proto.modl.v1.PlayerLoginCheckResponse;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -25,7 +26,13 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 class LoginBusyRetryTest {
     private static final long WAIT_SECONDS = 10;
     private static final Duration MAX_WAIT = Duration.ofSeconds(2);
-    private static final byte[] SUCCESS_BODY = PlayerLoginResponse.newBuilder().setStatus(200).build().toByteArray();
+    private static final String PUNISHMENT_ID = "punishment-1";
+    private static final byte[] SUCCESS_BODY = PlayerLoginCheckResponse.newBuilder()
+            .addPendingStatWipes(PendingStatWipe.newBuilder()
+                    .setMinecraftUuid("123e4567-e89b-12d3-a456-426614174000")
+                    .setUsername("modltester")
+                    .setPunishmentId(PUNISHMENT_ID))
+            .build().toByteArray();
     private static final byte[] BUSY_BODY = new byte[0];
 
     private final AtomicInteger requests = new AtomicInteger();
@@ -59,7 +66,8 @@ class LoginBusyRetryTest {
     void aBusyLoginIsRetriedOnceOnTheLoginLane() throws Exception {
         busyResponses = 1;
 
-        assertEquals(200, client.playerLogin(login()).get(WAIT_SECONDS, TimeUnit.SECONDS).getStatus());
+        assertEquals(PUNISHMENT_ID, client.loginCheck(login()).get(WAIT_SECONDS, TimeUnit.SECONDS)
+                .getPendingStatWipes().get(0).getPunishmentId());
         assertEquals(2, requests.get());
     }
 
@@ -93,7 +101,7 @@ class LoginBusyRetryTest {
 
     private void assertLoginUnavailable() {
         ExecutionException failure = assertThrows(ExecutionException.class,
-                () -> client.playerLogin(login()).get(WAIT_SECONDS, TimeUnit.SECONDS));
+                () -> client.loginCheck(login()).get(WAIT_SECONDS, TimeUnit.SECONDS));
         assertInstanceOf(PanelUnavailableException.class, failure.getCause());
     }
 

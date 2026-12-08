@@ -10,6 +10,10 @@ import gg.modl.backend.support.JsonHelper;
 import gg.modl.backend.support.TestDataProvider;
 import gg.modl.backend.support.TestDataProvider.PlayerInfo;
 import gg.modl.backend.support.TestDatabase;
+import gg.modl.proto.modl.v1.PlayerDisconnectRequest;
+import gg.modl.proto.modl.v1.PlayerJoinResponse;
+import gg.modl.proto.modl.v1.PlayerLoginCheckResponse;
+import gg.modl.proto.modl.v1.PlayerLoginRequest;
 import java.net.http.HttpResponse;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeAll;
@@ -33,27 +37,38 @@ class MinecraftPlayerApiTest {
         logInTestPlayer();
     }
 
-    private static HttpResponse<String> logInTestPlayer() throws Exception {
-        return api.minecraftPost("/v1/minecraft/players/login", Map.of(
-            "minecraftUUID", testUuid,
-            "username", testUsername,
-            "ip", "127.0.0.1",
-            "serverName", "lobby"
-        ));
+    private static PlayerLoginRequest loginRequest() {
+        return PlayerLoginRequest.newBuilder()
+            .setMinecraftUuid(testUuid)
+            .setUsername(testUsername)
+            .setIpAddress("127.0.0.1")
+            .setServerName("lobby")
+            .build();
+    }
+
+    private static PlayerJoinResponse logInTestPlayer() throws Exception {
+        HttpResponse<byte[]> response = api.minecraftPostProto("/v3/minecraft/players/join", loginRequest());
+        assertTrue(response.statusCode() == 200 || response.statusCode() == 201,
+            "Expected 200 or 201 but got " + response.statusCode());
+        return PlayerJoinResponse.parseFrom(response.body());
     }
 
     @Test
-    void login() throws Exception {
-        var response = logInTestPlayer();
-        // 201 for new player, 200 for returning player
-        int status = Integer.parseInt(JsonHelper.parseObject(response.body()).get("status").getAsString());
-        assertTrue(status == 200 || status == 201, "Expected 200 or 201 but got " + status);
-        var json = JsonHelper.parseObject(response.body());
-        assertTrue(json.has("activePunishments"));
+    void loginCheck() throws Exception {
+        HttpResponse<byte[]> response = api.minecraftPostProto("/v3/minecraft/players/login-check", loginRequest());
 
+        assertEquals(200, response.statusCode());
+        assertTrue(PlayerLoginCheckResponse.parseFrom(response.body()).getActivePunishmentsList().isEmpty());
+    }
+
+    @Test
+    void join() throws Exception {
+        PlayerJoinResponse joined = logInTestPlayer();
+
+        assertTrue(joined.hasSessionStartedAt());
         if (TestDatabase.isAvailable()) {
             var dbPlayer = TestDatabase.getInstance().findPlayerByUuid(testUuid);
-            assertNotNull(dbPlayer, "Player should exist in DB after login");
+            assertNotNull(dbPlayer, "Player should exist in DB after joining");
             assertTrue(TestDatabase.getInstance().usernamesOf(dbPlayer).contains(testUsername),
                 "Usernames should contain " + testUsername);
         }
@@ -61,10 +76,15 @@ class MinecraftPlayerApiTest {
 
     @Test
     void disconnect() throws Exception {
-        var response = api.minecraftPost("/v1/minecraft/players/disconnect", Map.of(
-            "minecraftUuid", testUuid
-        ));
-        JsonHelper.assertStatus(response, 200);
+        PlayerJoinResponse joined = logInTestPlayer();
+
+        HttpResponse<byte[]> response = api.minecraftPostProto("/v3/minecraft/players/disconnect",
+            PlayerDisconnectRequest.newBuilder()
+                .setMinecraftUuid(testUuid)
+                .setSessionStartedAt(joined.getSessionStartedAt())
+                .build());
+
+        assertEquals(200, response.statusCode());
     }
 
     @Test

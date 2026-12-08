@@ -1,6 +1,8 @@
 package gg.modl.backend.support;
 
 import com.google.gson.Gson;
+import com.google.protobuf.MessageLite;
+import gg.modl.backend.infrastructure.proto.ProtobufMediaTypes;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
@@ -56,6 +58,14 @@ public final class ApiClient {
             .header("Content-Type", "application/json")
             .POST(jsonBody(body))
             .build());
+    }
+
+    public HttpResponse<byte[]> minecraftPostProto(String path, MessageLite body) throws IOException, InterruptedException {
+        return send(minecraftBuilder(path)
+            .header("Content-Type", ProtobufMediaTypes.APPLICATION_X_PROTOBUF_VALUE)
+            .setHeader("Accept", ProtobufMediaTypes.APPLICATION_X_PROTOBUF_VALUE)
+            .POST(HttpRequest.BodyPublishers.ofByteArray(body.toByteArray()))
+            .build(), HttpResponse.BodyHandlers.ofByteArray());
     }
 
     public HttpResponse<String> minecraftPatch(String path, Object body) throws IOException, InterruptedException {
@@ -183,13 +193,18 @@ public final class ApiClient {
     }
 
     private HttpResponse<String> send(HttpRequest request) throws IOException, InterruptedException {
+        return send(request, HttpResponse.BodyHandlers.ofString());
+    }
+
+    private <T> HttpResponse<T> send(HttpRequest request, HttpResponse.BodyHandler<T> body)
+        throws IOException, InterruptedException {
         for (int attempt = 0; attempt < RATE_LIMIT_RETRIES; attempt++) {
-            HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+            HttpResponse<T> response = httpClient.send(request, body);
             if (response.statusCode() != 429) {
                 return response;
             }
             Thread.sleep(1000L * (attempt + 1));
         }
-        return httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+        return httpClient.send(request, body);
     }
 }

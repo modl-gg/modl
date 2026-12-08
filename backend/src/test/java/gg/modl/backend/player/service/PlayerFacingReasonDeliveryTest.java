@@ -3,14 +3,10 @@ package gg.modl.backend.player.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import gg.modl.backend.player.data.punishment.PunishmentIssuerKind;
 import gg.modl.backend.instance.PublicUrls;
-import gg.modl.backend.iplookup.service.AddressForwardingMonitor;
-import gg.modl.backend.iplookup.service.IpLookupService;
-import gg.modl.backend.player.PlayerService;
 import gg.modl.backend.player.data.Player;
 import gg.modl.backend.player.data.UsernameEntry;
 import gg.modl.backend.player.data.punishment.Punishment;
@@ -18,19 +14,16 @@ import gg.modl.backend.player.data.punishment.PunishmentModification;
 import gg.modl.backend.player.dto.response.SimplePunishmentView;
 import gg.modl.backend.player.dto.response.SyncPunishmentEntry;
 import gg.modl.backend.player.dto.response.SyncResult;
-import gg.modl.backend.player.repository.LoginRecord;
 import gg.modl.backend.player.repository.PlayerRepository;
 import gg.modl.backend.player.repository.PunishmentRepository;
 import gg.modl.backend.player.service.MinecraftSyncService.OnlinePlayerInput;
 import gg.modl.backend.realtime.publish.RealtimeEventPublisher;
-import gg.modl.backend.role.service.MinecraftIssuerAuthorizer;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.settings.data.PunishmentType;
 import gg.modl.backend.settings.service.OffenderThresholdSettingsService;
 import gg.modl.backend.settings.service.PunishmentTypeService;
 import gg.modl.backend.staff.repository.StaffRepository;
 import gg.modl.backend.support.TestServers;
-import gg.modl.backend.ticket.repository.TicketRepository;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -63,19 +56,11 @@ class PlayerFacingReasonDeliveryTest {
     @CsvSource({"1, reported by Alex", "2, reported by Alex", "4, Follow the server rules", "30, Follow the server rules"})
     void loginSendsTheReasonMeantForThePlayer(int ordinal, String shown) {
         Punishment punishment = givenPunishment(ordinal);
-        when(players.recordLogin(any())).thenReturn(new LoginRecord(PLAYER_ID, false));
-        when(punishments.findEnforcementRelevant(PLAYER_ID, NOW)).thenReturn(List.of(punishment));
-        MinecraftPlayerService service = new MinecraftPlayerService(mock(PlayerService.class), players, punishments,
-            mock(TicketRepository.class), calculator, types, lifecycle, mock(AccountLinkingService.class), issuers,
-            mock(IpLookupService.class), mock(AddressForwardingMonitor.class), mock(MinecraftIssuerAuthorizer.class), clock,
-            new PlayerNotificationLinks(mock(PublicUrls.class)),
-            mock(MinecraftPunishmentViews.class), mock(PlayerWarnings.class), presence());
 
         List<SimplePunishmentView> delivered =
-            service.login(server, PLAYER, "Steve", null, null, null).activePunishments();
+            new DeliveredPunishments(calculator, types, issuers).of(server, List.of(punishment));
 
         assertThat(delivered).singleElement().extracting(SimplePunishmentView::description).isEqualTo(shown);
-        verify(players).withdrawRefusedLogin(PLAYER_ID, NOW);
     }
 
     @ParameterizedTest

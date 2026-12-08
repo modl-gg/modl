@@ -8,10 +8,11 @@ import gg.modl.minecraft.api.http.request.PlayerLoginRequest;
 import gg.modl.minecraft.api.http.request.PlayerLookupRequest;
 import gg.modl.minecraft.api.http.request.PlayerNameRequest;
 import gg.modl.minecraft.api.http.response.LinkedAccountsResponse;
+import gg.modl.minecraft.api.http.response.LoginCheckResponse;
 import gg.modl.minecraft.api.http.response.OnlinePlayersResponse;
 import gg.modl.minecraft.api.http.response.PaginatedNotesResponse;
 import gg.modl.minecraft.api.http.response.PlayerGetResponse;
-import gg.modl.minecraft.api.http.response.PlayerLoginResponse;
+import gg.modl.minecraft.api.http.response.PlayerJoinResponse;
 import gg.modl.minecraft.api.http.response.PlayerLookupResponse;
 import gg.modl.minecraft.api.http.response.PlayerNameResponse;
 import gg.modl.minecraft.api.http.response.PlayerNoteCreateResponse;
@@ -32,7 +33,9 @@ public interface PlayerApi {
 
     CompletableFuture<LinkedAccountsResponse> getLinkedAccounts(UUID uuid, int page, int limit);
 
-    CompletableFuture<PlayerLoginResponse> playerLogin(PlayerLoginRequest request);
+    CompletableFuture<LoginCheckResponse> loginCheck(PlayerLoginRequest request);
+
+    CompletableFuture<PlayerJoinResponse> playerJoin(PlayerLoginRequest request);
 
     CompletableFuture<Void> playerDisconnect(PlayerDisconnectRequest request);
 

@@ -23,8 +23,10 @@ public class BungeePlugin extends Plugin {
         PluginLifecycle started = new PluginLifecycle(new BungeePluginHost(this, pluginLogger), ProxyForwarding.NONE);
         lifecycle = started;
         started.load(this::loadLibraries);
+        BungeeSkinResolver skins = new BungeeSkinResolver(pluginLogger);
+        getProxy().getPluginManager().registerListener(this, new BungeeLoginListener(this, started.entrance(), pluginLogger, skins));
         started.enable(new StartupRequest(PluginInfo.VERSION, "BUNGEECORD", getProxy().getVersion(),
-                getProxy().getConfig().getPlayerLimit()), new BungeeCore(this, pluginLogger, driverLibraries));
+                getProxy().getConfig().getPlayerLimit()), new BungeeCore(this, pluginLogger, driverLibraries, skins));
     }
 
     @Override

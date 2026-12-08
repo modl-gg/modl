@@ -23,7 +23,6 @@ import gg.modl.backend.player.dto.response.PaginatedNotesResult;
 import gg.modl.backend.player.dto.response.PaginatedPunishmentsResult;
 import gg.modl.backend.player.dto.response.PardonResult;
 import gg.modl.backend.player.dto.response.PlayerFetchResult;
-import gg.modl.backend.player.dto.response.PlayerLoginResult;
 import gg.modl.backend.player.dto.response.PlayerLookupResult;
 import gg.modl.backend.player.dto.response.PlayerProfileResult;
 import gg.modl.backend.player.dto.response.PlayerReportsResult;
@@ -69,42 +68,6 @@ class MinecraftPlayerV1EnvelopeGoldenTest {
         notificationController = new MinecraftNotificationController(playerService);
         request = mock(HttpServletRequest.class);
         when(request.getAttribute(RequestAttribute.SERVER)).thenReturn(mock(Server.class));
-    }
-
-    @Test
-    void loginExistingPlayerOmitsEmptyOptionalSections() throws Exception {
-        when(playerService.login(any(), any(), any(), any(), any(), any()))
-            .thenReturn(new PlayerLoginResult(200, List.of(), List.of(), List.of()));
-
-        ResponseEntity<Map<String, Object>> response = controller.login(
-            new MinecraftPlayerController.LoginRequest(UUID, "Byteful", "1.2.3.4", null, null), request);
-
-        assertEnvelope(response, 200, "{\"status\":200,\"activePunishments\":[],\"pendingNotifications\":[]}");
-    }
-
-    @Test
-    void loginNewPlayerIncludesOptionalSectionsAndReturns201() throws Exception {
-        when(playerService.login(any(), any(), any(), any(), any(), any()))
-            .thenReturn(new PlayerLoginResult(201, List.of(), List.of(),
-                List.of(Map.of("minecraftUuid", UUID))));
-
-        ResponseEntity<Map<String, Object>> response = controller.login(
-            new MinecraftPlayerController.LoginRequest(UUID, "Byteful", "1.2.3.4", null, null), request);
-
-        assertEnvelope(response, 201,
-            "{\"status\":201,\"activePunishments\":[],\"pendingNotifications\":[],"
-                + "\"pendingStatWipes\":[{\"minecraftUuid\":\"" + UUID + "\"}]}");
-    }
-
-    @Test
-    void disconnectRendersSimpleSuccess() throws Exception {
-        when(playerService.disconnect(any(), any()))
-            .thenReturn(new SimpleActionResult(true));
-
-        ResponseEntity<Map<String, Object>> response = controller.disconnect(
-            new MinecraftPlayerController.DisconnectRequest(UUID), request);
-
-        assertEnvelope(response, 200, "{\"status\":200,\"success\":true}");
     }
 
     @Test

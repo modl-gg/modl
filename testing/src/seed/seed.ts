@@ -108,6 +108,8 @@ function apiKey(): string {
   return execFileSync("sqlite3", ["-readonly", DEV_DATABASE, "select api_key from modl_instance;"], { encoding: "utf8" }).trim();
 }
 
+const PROTOBUF = "application/x-protobuf";
+
 class LenientTarget implements MinecraftTarget {
   private failures = 0;
   private readonly counts = new Map<string, number>();
@@ -135,6 +137,22 @@ class LenientTarget implements MinecraftTarget {
     if (text === "") return null;
     const parsed: unknown = JSON.parse(text);
     return parsed;
+  }
+
+  async postProtobuf(path: string, body: Uint8Array, label: string): Promise<Uint8Array | null> {
+    const response = await fetch(`${this.baseUrl}${path}`, {
+      method: "POST",
+      headers: { "Content-Type": PROTOBUF, Accept: PROTOBUF, "X-API-Key": this.key },
+      body: new Uint8Array(body),
+    });
+    const bytes = new Uint8Array(await response.arrayBuffer());
+    if (!response.ok) {
+      this.failures += 1;
+      log.warn(`${label} failed (${String(response.status)})`);
+      return null;
+    }
+    this.counts.set(label, (this.counts.get(label) ?? 0) + 1);
+    return bytes;
   }
 
   summary(): void {

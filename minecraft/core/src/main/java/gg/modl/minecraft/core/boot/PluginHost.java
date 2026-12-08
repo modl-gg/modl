@@ -14,10 +14,6 @@ public interface PluginHost {
 
     PluginLogger logger();
 
-    void registerLoginGate(LoginGate gate);
-
-    void unregisterLoginGate();
-
     void runOnMainThread(Runnable task);
 
     Optional<StartupFailure> unmetRequirement();

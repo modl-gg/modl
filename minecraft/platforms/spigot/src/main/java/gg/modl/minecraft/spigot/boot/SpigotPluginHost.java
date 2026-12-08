@@ -1,6 +1,5 @@
 package gg.modl.minecraft.spigot.boot;
 
-import gg.modl.minecraft.core.boot.LoginGate;
 import gg.modl.minecraft.core.boot.PlatformType;
 import gg.modl.minecraft.core.boot.PluginHost;
 import gg.modl.minecraft.core.boot.StartupFailure;
@@ -10,7 +9,6 @@ import gg.modl.minecraft.core.packet.PacketInterceptionPolicy;
 import gg.modl.minecraft.core.util.PluginLogger;
 import gg.modl.minecraft.spigot.features.folia.FoliaScheduler;
 import org.bukkit.Bukkit;
-import org.bukkit.event.HandlerList;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.jspecify.annotations.Nullable;
@@ -24,7 +22,6 @@ import java.util.Set;
 public final class SpigotPluginHost implements PluginHost {
     private final JavaPlugin plugin;
     private final PluginLogger logger;
-    private @Nullable SpigotLoginGateListener loginGateListener;
 
     public SpigotPluginHost(JavaPlugin plugin, PluginLogger logger) {
         this.plugin = plugin;
@@ -44,19 +41,6 @@ public final class SpigotPluginHost implements PluginHost {
     @Override
     public PluginLogger logger() {
         return logger;
-    }
-
-    @Override
-    public void registerLoginGate(LoginGate gate) {
-        loginGateListener = new SpigotLoginGateListener(gate);
-        plugin.getServer().getPluginManager().registerEvents(loginGateListener, plugin);
-    }
-
-    @Override
-    public void unregisterLoginGate() {
-        SpigotLoginGateListener registered = loginGateListener;
-        loginGateListener = null;
-        if (registered != null) HandlerList.unregisterAll(registered);
     }
 
     @Override

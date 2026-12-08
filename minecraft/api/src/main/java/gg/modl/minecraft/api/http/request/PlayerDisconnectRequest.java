@@ -5,4 +5,5 @@ import lombok.Value;
 @Value
 public class PlayerDisconnectRequest {
     String minecraftUuid;
+    long sessionStartedAt;
 }

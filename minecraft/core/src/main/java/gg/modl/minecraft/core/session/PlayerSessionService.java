@@ -1,17 +1,21 @@
 package gg.modl.minecraft.core.session;
 
-import gg.modl.minecraft.core.PluginServices;
-import gg.modl.minecraft.core.StaffAudience;
-import gg.modl.minecraft.core.login.LoginService;
-import gg.modl.minecraft.api.http.ModlHttpClient;
-import gg.modl.minecraft.api.http.request.PlayerDisconnectRequest;
+import gg.modl.minecraft.api.SimplePunishment;
+import gg.modl.minecraft.api.http.request.PlayerLoginRequest;
 import gg.modl.minecraft.core.HttpClientHolder;
 import gg.modl.minecraft.core.Platform;
+import gg.modl.minecraft.core.PluginServices;
+import gg.modl.minecraft.core.StaffAudience;
 import gg.modl.minecraft.core.cache.Cache;
+import gg.modl.minecraft.core.cache.CachedProfile;
 import gg.modl.minecraft.core.cache.CachedProfileRegistry;
-import gg.modl.minecraft.core.cache.LoginCache;
+import gg.modl.minecraft.core.cache.ConnectedPlayer;
 import gg.modl.minecraft.core.cache.PlayerConnection;
 import gg.modl.minecraft.core.locale.LocaleManager;
+import gg.modl.minecraft.core.login.Admission;
+import gg.modl.minecraft.core.login.Admissions;
+import gg.modl.minecraft.core.login.LoginMessages;
+import gg.modl.minecraft.core.login.LoginSkins;
 import gg.modl.minecraft.core.network.LeftNetworkOutcome;
 import gg.modl.minecraft.core.network.ModerationSessionService;
 import gg.modl.minecraft.core.service.ReplayService;
@@ -19,72 +23,71 @@ import gg.modl.minecraft.core.service.Staff2faService;
 import gg.modl.minecraft.core.service.sync.SyncService;
 import gg.modl.minecraft.core.staff.PermissionUtil;
 import gg.modl.minecraft.core.util.Futures;
+import lombok.Builder;
+import org.jspecify.annotations.Nullable;
 
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 
 import static gg.modl.minecraft.core.util.Java8Collections.mapOf;
 
+@Builder
 public final class PlayerSessionService {
+    private static final CompletableFuture<Void> SETTLED = CompletableFuture.completedFuture(null);
+
     private final Platform platform;
     private final Cache cache;
     private final LocaleManager localeManager;
-    private final Staff2faService staff2faService;
+    private final @Nullable Staff2faService staff2faService;
     private final SyncService syncService;
     private final HttpClientHolder httpClientHolder;
-    private final LoginCache loginCache;
     private final ModerationSessionService moderation;
     private final CachedProfileRegistry registry;
-    private final LoginService loginService;
     private final StaffAudience verifiedStaff;
+    private final Admissions admissions;
+    private final LoginSkins loginSkins;
+    private final LoginMessages messages;
+    private final SessionRecorder recorder;
 
-    public PlayerSessionService(Platform platform, Cache cache, LocaleManager localeManager,
-                                Staff2faService staff2faService, SyncService syncService,
-                                HttpClientHolder httpClientHolder, LoginCache loginCache,
-                                ModerationSessionService moderation, CachedProfileRegistry registry,
-                                LoginService loginService, StaffAudience verifiedStaff) {
-        this.platform = platform;
-        this.cache = cache;
-        this.localeManager = localeManager;
-        this.staff2faService = staff2faService;
-        this.syncService = syncService;
-        this.httpClientHolder = httpClientHolder;
-        this.loginCache = loginCache;
-        this.moderation = moderation;
-        this.registry = registry;
-        this.loginService = loginService;
-        this.verifiedStaff = verifiedStaff;
+    public CompletableFuture<Void> handlePlayerJoin(UUID uuid, String playerName, PlayerConnection connection) {
+        if (!platform.isOnline(uuid)) return SETTLED;
+        Admission admission = admissions.take(uuid);
+        if (admission == null) {
+            platform.getLogger().warning(playerName + " joined without passing modl's login check, so modl disconnected "
+                    + "them; another plugin allowed a login that was refused before modl checked their bans.");
+            platform.kick(connection, messages.notChecked());
+            return SETTLED;
+        }
+
+        CachedProfile profile = registry.createProfile(uuid, connection);
+        SimplePunishment mute = admission.getPunishments().mute();
+        if (mute != null) profile.setActiveMute(mute);
+        startStaffSession(uuid, playerName);
+        cacheSkinTexture(uuid);
+        syncService.deliverPendingNotifications(uuid);
+        return recorder.recordJoin(new SessionRecorder.Joining(uuid, playerName, connection, profile,
+                admission.getRequest(), mute));
     }
 
-    public void handlePlayerJoin(UUID uuid, String playerName, PlayerConnection connection) {
-        if (!platform.isOnline(uuid)) {
-            return;
+    public void adoptConnectedPlayers() {
+        for (ConnectedPlayer player : platform.getConnectedPlayers()) {
+            UUID uuid = player.getUuid();
+            if (registry.hasProfile(uuid)) continue;
+            CachedProfile profile = registry.createProfile(uuid, player.getConnection());
+            startStaffVerification(uuid);
+            PlayerLoginRequest request = new PlayerLoginRequest(uuid.toString(), player.getUsername(),
+                    player.getIpAddress(), loginSkins.skinHashAtLogin(uuid, platform.getPlayerSkinTexture(uuid)),
+                    platform.getServerName());
+            Futures.ignoreResult(recorder.recordJoin(new SessionRecorder.Joining(uuid, player.getUsername(),
+                    player.getConnection(), profile, request, null)), platform.getLogger());
         }
-
-        registry.createProfile(uuid, connection);
-        LoginCache.CachedLoginResult login = loginCache.takeLoginResult(uuid);
-        if (login != null) loginService.cacheLoginData(uuid, login.getResponse());
-
-        if (staff2faService != null && staff2faService.isEnabled() && PermissionUtil.isStaff(uuid, cache)) {
-            staff2faService.onStaffJoin(uuid);
-            syncService.runBaselineFetch("staff 2FA check at join");
-        }
-
-        if (verifiedStaff.includes(uuid)) {
-            String panelName = cache.getStaffDisplayName(uuid);
-            if (panelName == null) panelName = playerName;
-            platform.staffBroadcast(localeManager.getMessage("staff_notifications.join",
-                    mapOf("staff", panelName, "in-game-name", playerName, "server", platform.getServerName())));
-        }
-
-        syncService.deliverPendingNotifications(uuid);
     }
 
     public void handlePlayerDisconnect(UUID uuid, String playerName, PlayerConnection connection) {
-        if (registry.isSuperseded(uuid, connection)) return;
+        CachedProfile profile = registry.ownedProfile(uuid, connection);
+        if (profile == null) return;
 
-        ModlHttpClient httpClient = httpClientHolder.getClient();
-
-        Futures.ignoreResult(httpClient.playerDisconnect(new PlayerDisconnectRequest(uuid.toString())), platform.getLogger());
+        recorder.recordDisconnect(uuid, profile);
 
         if (verifiedStaff.includes(uuid)) {
             String displayName = cache.getDisplayName(uuid, playerName);
@@ -92,7 +95,7 @@ public final class PlayerSessionService {
                     mapOf("staff", displayName, "in-game-name", playerName)));
         }
         if (PermissionUtil.isStaff(uuid, cache)) {
-            Futures.ignoreResult(httpClient.reportStaffDisconnect(uuid.toString()), platform.getLogger());
+            Futures.ignoreResult(httpClientHolder.getClient().reportStaffDisconnect(uuid.toString()), platform.getLogger());
         }
 
         releaseModerationState(playerName, moderation.playerLeftNetwork(uuid));
@@ -105,6 +108,29 @@ public final class PlayerSessionService {
         registry.destroyProfile(uuid, connection);
         cache.setOffline(uuid);
         PluginServices.chatInput().clearOnDisconnect(uuid);
+    }
+
+    private void startStaffVerification(UUID uuid) {
+        if (staff2faService != null && staff2faService.isEnabled() && PermissionUtil.isStaff(uuid, cache)) {
+            staff2faService.onStaffJoin(uuid);
+            syncService.runBaselineFetch("staff 2FA check at join");
+        }
+    }
+
+    private void startStaffSession(UUID uuid, String playerName) {
+        startStaffVerification(uuid);
+        if (verifiedStaff.includes(uuid)) {
+            String panelName = cache.getStaffDisplayName(uuid);
+            if (panelName == null) panelName = playerName;
+            platform.staffBroadcast(localeManager.getMessage("staff_notifications.join",
+                    mapOf("staff", panelName, "in-game-name", playerName, "server", platform.getServerName())));
+        }
+    }
+
+    private void cacheSkinTexture(UUID uuid) {
+        Futures.whenSucceeded(loginSkins.textureAtJoin(uuid, platform.getPlayerSkinTexture(uuid)), texture -> {
+            if (texture != null) cache.cacheSkinTexture(uuid, texture);
+        }, platform.getLogger());
     }
 
     private void releaseModerationState(String playerName, LeftNetworkOutcome left) {

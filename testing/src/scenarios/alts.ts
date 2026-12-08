@@ -1,6 +1,7 @@
 import { randomInt } from "node:crypto";
 import { ConsoleCommands, Endpoints } from "../lib/contract";
 import { HttpStatus } from "../lib/http";
+import { decodeJoin, encodeDisconnect, encodeLogin } from "../lib/minecraft-api";
 import { TOPOLOGY_NAMES } from "../lib/state";
 import { offlineUuid } from "../lib/util";
 import { defineScenario, type ScenarioContext } from "./framework";
@@ -27,13 +28,21 @@ function lists(lines: readonly string[], player: string): boolean {
   return lines.some((line) => line.toLowerCase().includes(player.toLowerCase()));
 }
 
-async function loginThroughApi(t: ScenarioContext, player: string, ip: string): Promise<void> {
-  const result = await t.instance.apiWithCredentials(Endpoints.minecraftPlayerLogin, {
+async function joinThroughApi(t: ScenarioContext, player: string, ip: string): Promise<void> {
+  const uuid = offlineUuid(player);
+  const joined = await t.instance.apiWithCredentials(Endpoints.minecraftJoin, {
     method: "POST",
     auth: "api-key",
-    json: { minecraftUUID: offlineUuid(player), username: player, ip },
+    protobuf: encodeLogin({ uuid, name: player, ip }),
   });
-  t.check(`the first login of ${player} creates the player`, result.status === HttpStatus.created, { status: result.status, body: result.text });
+  t.check(`the first join of ${player} creates the player`, joined.status === HttpStatus.created, { status: joined.status, body: joined.text });
+  if (joined.status !== HttpStatus.created) return;
+  const left = await t.instance.apiWithCredentials(Endpoints.minecraftDisconnect, {
+    method: "POST",
+    auth: "api-key",
+    protobuf: encodeDisconnect(uuid, decodeJoin(joined.bytes).sessionStartedAt),
+  });
+  t.check(`${player} leaves again`, left.status === HttpStatus.ok, { status: left.status, body: left.text });
 }
 
 export const alts = defineScenario({
@@ -51,10 +60,10 @@ export const alts = defineScenario({
       await t.bot(second);
     });
 
-    await t.step("two other accounts log in from the same public address", async () => {
+    await t.step("two other accounts join from the same public address", async () => {
       const address = freshPublicAddress();
-      await loginThroughApi(t, publicFirst, address);
-      await loginThroughApi(t, publicSecond, address);
+      await joinThroughApi(t, publicFirst, address);
+      await joinThroughApi(t, publicSecond, address);
     });
 
     await t.step("console /alts lists the account that shares the public address", async () => {

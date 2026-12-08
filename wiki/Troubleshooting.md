@@ -33,7 +33,7 @@ Players cannot join until this is fixed.
 | `The Cloudflare Tunnel needs the panel's https address` | Set `embedded.public-url` (`MODL_PUBLIC_URL`) to the tunnel's `https://` hostname ([Panel Port and Tunnels](Panel-Port-and-Tunnels#built-in-cloudflare-tunnel)). |
 | `The Cloudflare Tunnel needs its token` or `is not a Cloudflare Tunnel token` | Copy only the token after `--token` from the Cloudflare dashboard. |
 
-Players see `The moderation system on this server is not running`, `is being updated` (version mismatch), `cannot accept players until PacketEvents ... is installed`, or `Connection to panel failed` while the plugin is still connecting.
+Players see `The moderation system on this server is not running`, `is being updated` (version mismatch), `cannot accept players until PacketEvents ... is installed`, or `Connection to panel failed` while the plugin is still connecting or cannot reach the panel.
 
 ## Connecting to the panel
 
@@ -153,7 +153,7 @@ On Velocity 3 with Java 24 or newer, loading SQLite prints four harmless `WARNIN
 | Discord messages do not arrive | Settings > General > Webhooks shows the last failure until a restart. Only Discord webhook URLs are accepted. |
 | `proxycheck.io without a key reached its limit of 100 lookups today` | New addresses stay unknown until tomorrow (UTC); save a free key in Settings > Moderation > Player addresses. |
 | `Refused the login of <uuid>: its player name does not follow the Minecraft name rule` | The name is not 1 to 16 letters, digits, or underscores (or a Bedrock prefix); fix the name source, such as an offline-mode or Bedrock plugin. |
-| `<name> was refused before modl checked their bans, but another plugin allowed the login` | Another plugin overrides login refusals (whitelist, bans); remove that override. |
+| `<name> joined without passing modl's login check, so modl disconnected them` | Another plugin allowed a login after the server or a plugin refused it (a whitelist or ban bypass), so modl never checked it; remove that override. |
 | `An earlier import's kept IP history is still being released` | A `standard` import is still releasing kept IP history; try again later. |
 | `There is not enough free disk space to copy the <source> database` | Free disk space on the server; the copy is deleted after the import. |
 | `<source> is running and keeps its database file open` | Remove that plugin's jar (keep its folder), restart, and import again ([Migrating from Other Plugins](Migrating-from-Other-Plugins)). |

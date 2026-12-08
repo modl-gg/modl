@@ -29,7 +29,7 @@ public final class PlayerFixtures {
     }
 
     public static String login(PlayerRepository players, String name, @Nullable String ip, @Nullable IpGeo geo, Instant at) {
-        return players.recordLogin(new LoginUpdate(uuid(name).toString(), name, ip, geo, null, null, at)).playerId();
+        return players.recordLogin(new LoginUpdate(uuid(name).toString(), name, ip, geo, null, null, at, Presence.OPEN)).playerId();
     }
 
     public static IpGeo proxy() {

@@ -7,10 +7,13 @@ export type HttpMethod = z.infer<typeof HTTP_METHOD>;
 export const HTTP_AUTH = z.enum(["session", "api-key", "none"]);
 export type HttpAuth = z.infer<typeof HTTP_AUTH>;
 
+const PROTOBUF = "application/x-protobuf";
+
 export interface HttpRequest {
   method?: HttpMethod;
   json?: unknown;
   octets?: Buffer;
+  protobuf?: Uint8Array;
   auth?: HttpAuth;
   headers?: Record<string, string>;
   timeoutMs?: number;
@@ -23,6 +26,7 @@ export interface HttpResult {
   contentType: string;
   text: string;
   json: unknown;
+  bytes: Buffer;
   setCookies: string[];
 }
 
@@ -107,9 +111,10 @@ export class HttpSession {
     if (auth !== "none" && url.origin !== new URL(this.baseUrl).origin) {
       throw new Error(`refusing to send instance credentials to ${url.origin}; use auth none for other hosts`);
     }
-    const headers: Record<string, string> = { Accept: "application/json", ...request.headers };
+    const headers: Record<string, string> = { Accept: request.protobuf === undefined ? "application/json" : PROTOBUF, ...request.headers };
     if (request.json !== undefined) headers["Content-Type"] ??= "application/json";
     if (request.octets !== undefined) headers["Content-Type"] ??= "application/octet-stream";
+    if (request.protobuf !== undefined) headers["Content-Type"] ??= PROTOBUF;
     if (STATE_CHANGING.has(method)) headers["Origin"] = this.baseUrl;
     if (auth === "session" && this.cookies.size > 0) headers["Cookie"] = this.cookieHeader();
     if (auth === "session" && this.sessionKey !== null && url.pathname.startsWith(PANEL_API_PREFIX)) headers[SESSION_KEY_HEADER] = this.sessionKey;
@@ -126,7 +131,8 @@ export class HttpSession {
       signal: requestSignal(request.timeoutMs ?? 20_000),
     });
     const setCookies = response.headers.getSetCookie();
-    const text = method === "HEAD" ? "" : await response.text();
+    const bytes = method === "HEAD" ? Buffer.alloc(0) : Buffer.from(await response.arrayBuffer());
+    const text = bytes.toString("utf8");
     const json = parseJson(text);
     if (auth !== "none") {
       this.absorbCookies(setCookies);
@@ -139,6 +145,7 @@ export class HttpSession {
       contentType: response.headers.get("content-type") ?? "",
       text: redactSessionKey(text),
       json: redactSessionKeyField(json),
+      bytes,
       setCookies: setCookies.map(redactCookie),
     };
   }
@@ -187,6 +194,7 @@ export class HttpSession {
 
 function requestBody(request: HttpRequest): string | Uint8Array<ArrayBuffer> | null {
   if (request.octets !== undefined) return new Uint8Array(request.octets);
+  if (request.protobuf !== undefined) return new Uint8Array(request.protobuf);
   return request.json === undefined ? null : JSON.stringify(request.json);
 }
 

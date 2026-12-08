@@ -8,11 +8,13 @@ import gg.modl.backend.database.EntityIds;
 import gg.modl.backend.database.Upserts;
 import gg.modl.backend.database.jooq.tables.records.PlayerIpsRecord;
 import gg.modl.backend.database.jooq.tables.records.PlayersRecord;
+import gg.modl.backend.player.data.PlayerSessions;
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 import org.jspecify.annotations.Nullable;
+import org.jooq.Condition;
 import org.jooq.DSLContext;
 import org.jooq.Field;
 import org.jooq.impl.DSL;
@@ -33,7 +35,7 @@ final class PlayerSightings {
         Optional<PlayersRecord> existing = findHeader(update.minecraftUuid());
         if (existing.isEmpty()) {
             String id = EntityIds.next();
-            if (writer.insertHeader(firstLogin(id, username, update))) {
+            if (writer.insertHeader(firstSighting(id, username, update))) {
                 writer.adoptUsername(id, username, update.loggedInAt());
                 return withAddress(id, true, update);
             }
@@ -42,36 +44,58 @@ final class PlayerSightings {
         PlayersRecord player = existing
             .orElseThrow(() -> new ConcurrentUpdateException("The player was created by a login that is not visible yet"));
         boolean renamed = !username.equals(player.getUsername());
-        updateHeader(player.getId(), username, update);
+        updateHeader(player, username, update);
         if (renamed) {
             writer.adoptUsername(player.getId(), username, update.loggedInAt());
         }
         return withAddress(player.getId(), false, update);
     }
 
-    private static PlayersRecord firstLogin(String id, String username, LoginUpdate update) {
+    private static PlayersRecord firstSighting(String id, String username, LoginUpdate update) {
         PlayersRecord row = PlayerRows.minimal(id, update.minecraftUuid(), username, update.loggedInAt());
-        row.setIsOnline(true);
-        row.setFirstJoinAt(update.loggedInAt());
-        row.setLastLoginAt(update.loggedInAt());
         row.setLastSkinHash(skinHash(update));
-        row.setLastServerName(PlayerColumns.fitOrNull(PLAYERS.LAST_SERVER_NAME, update.serverName()));
-        row.setSessionServerName(sessionServerName(update));
+        if (update.presence() == Presence.OPEN) {
+            row.setIsOnline(true);
+            row.setFirstJoinAt(update.loggedInAt());
+            row.setLastLoginAt(update.loggedInAt());
+            row.setLastServerName(PlayerColumns.fitOrNull(PLAYERS.LAST_SERVER_NAME, update.serverName()));
+            row.setSessionServerName(sessionServerName(update));
+        }
         return row;
     }
 
-    private void updateHeader(String id, String username, LoginUpdate update) {
+    private void updateHeader(PlayersRecord player, String username, LoginUpdate update) {
         Map<Field<?>, Object> changes = new HashMap<>();
         changes.put(PLAYERS.USERNAME, username);
         changes.put(PLAYERS.USERNAME_LOWER, PlayerColumns.fit(PLAYERS.USERNAME_LOWER, PlayerColumns.usernameKey(username)));
+        putIfPresent(changes, PLAYERS.LAST_SKIN_HASH, skinHash(update));
+        Condition target = PLAYERS.ID.eq(player.getId());
+        if (update.presence() == Presence.OPEN) {
+            openSession(changes, player, update);
+            target = target.and(sessionAsRead(player));
+        }
+        if (dsl.update(PLAYERS).set(changes).where(target).execute() == 0) {
+            throw new ConcurrentUpdateException("The session of the player changed while the join was recorded");
+        }
+    }
+
+    private static Condition sessionAsRead(PlayersRecord player) {
+        return PLAYERS.IS_ONLINE.eq(Boolean.TRUE.equals(player.getIsOnline()))
+            .and(PlayerSessionRows.unchanged(PLAYERS.LAST_LOGIN_AT, player.getLastLoginAt()))
+            .and(PlayerSessionRows.unchanged(PLAYERS.LAST_LOGOUT_AT, player.getLastLogoutAt()));
+    }
+
+    private static void openSession(Map<Field<?>, Object> changes, PlayersRecord player, LoginUpdate update) {
+        if (Boolean.TRUE.equals(player.getIsOnline())) {
+            long played = PlayerSessions.playedSeconds(player.getLastLoginAt(), player.getLastLogoutAt(), update.loggedInAt());
+            changes.put(PLAYERS.TOTAL_PLAYTIME_SECONDS, PLAYERS.TOTAL_PLAYTIME_SECONDS.plus(played));
+        }
         changes.put(PLAYERS.IS_ONLINE, true);
         changes.put(PLAYERS.LAST_LOGIN_AT, update.loggedInAt());
         changes.put(PLAYERS.FIRST_JOIN_AT, DSL.when(PLAYERS.FIRST_JOIN_AT.isNull(),
             DSL.val(update.loggedInAt(), PLAYERS.FIRST_JOIN_AT)).otherwise(PLAYERS.FIRST_JOIN_AT));
-        putIfPresent(changes, PLAYERS.LAST_SKIN_HASH, skinHash(update));
         putIfPresent(changes, PLAYERS.LAST_SERVER_NAME, PlayerColumns.fitOrNull(PLAYERS.LAST_SERVER_NAME, update.serverName()));
         changes.put(PLAYERS.SESSION_SERVER_NAME, sessionServerName(update));
-        dsl.update(PLAYERS).set(changes).where(PLAYERS.ID.eq(id)).execute();
     }
 
     @Nullable

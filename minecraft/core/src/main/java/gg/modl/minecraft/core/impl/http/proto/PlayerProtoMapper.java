@@ -18,11 +18,13 @@ import gg.modl.minecraft.api.http.request.PlayerDisconnectRequest;
 import gg.modl.minecraft.api.http.request.PlayerLoginRequest;
 import gg.modl.minecraft.api.http.request.PlayerLookupRequest;
 import gg.modl.minecraft.api.http.request.PunishmentAcknowledgeRequest;
+import gg.modl.minecraft.api.http.response.ActivePunishments;
 import gg.modl.minecraft.api.http.response.LinkedAccountsResponse;
+import gg.modl.minecraft.api.http.response.LoginCheckResponse;
 import gg.modl.minecraft.api.http.response.OnlinePlayersResponse;
 import gg.modl.minecraft.api.http.response.PardonResponse;
 import gg.modl.minecraft.api.http.response.PlayerGetResponse;
-import gg.modl.minecraft.api.http.response.PlayerLoginResponse;
+import gg.modl.minecraft.api.http.response.PlayerJoinResponse;
 import gg.modl.minecraft.api.http.response.PlayerLookupResponse;
 import gg.modl.minecraft.api.http.response.PlayerNameResponse;
 import gg.modl.minecraft.api.http.response.PlayerNoteCreateResponse;
@@ -34,6 +36,7 @@ import gg.modl.minecraft.api.http.response.SyncResponse;
 import gg.modl.proto.modl.v1.IPEntry;
 import gg.modl.proto.modl.v1.NoteEntry;
 import gg.modl.proto.modl.v1.PendingStatWipe;
+import gg.modl.proto.modl.v1.PlayerLoginCheckResponse;
 import gg.modl.proto.modl.v1.PunishmentEvidence;
 import gg.modl.proto.modl.v1.PunishmentListEntry;
 import gg.modl.proto.modl.v1.PunishmentModification;
@@ -72,6 +75,7 @@ public final class PlayerProtoMapper {
     public static gg.modl.proto.modl.v1.PlayerDisconnectRequest toProto(PlayerDisconnectRequest request) {
         return gg.modl.proto.modl.v1.PlayerDisconnectRequest.newBuilder()
             .setMinecraftUuid(request.getMinecraftUuid())
+            .setSessionStartedAt(request.getSessionStartedAt())
             .build();
     }
 
@@ -164,21 +168,23 @@ public final class PlayerProtoMapper {
         return builder.build();
     }
 
-    public static PlayerLoginResponse toLoginResponse(gg.modl.proto.modl.v1.PlayerLoginResponse proto) {
-        List<SimplePunishment> punishments = new ArrayList<>();
-        proto.getActivePunishmentsList().forEach(p -> punishments.add(toSimplePunishment(p)));
-
-        List<Map<String, Object>> notifications = new ArrayList<>();
-        proto.getPendingNotificationsList().forEach(s -> notifications.add(ProtoConversions.structToMap(s)));
-
+    public static LoginCheckResponse toLoginCheckResponse(PlayerLoginCheckResponse proto) {
         List<SyncResponse.PendingStatWipe> statWipes = new ArrayList<>();
         proto.getPendingStatWipesList().forEach(w -> statWipes.add(toPendingStatWipe(w)));
+        return new LoginCheckResponse(activePunishments(proto.getActivePunishmentsList()), statWipes);
+    }
 
-        return new PlayerLoginResponse(
-            punishments,
-            notifications,
-            statWipes,
-            proto.getStatus());
+    public static PlayerJoinResponse toPlayerJoinResponse(gg.modl.proto.modl.v1.PlayerJoinResponse proto) {
+        List<Map<String, Object>> notifications = new ArrayList<>();
+        proto.getPendingNotificationsList().forEach(s -> notifications.add(ProtoConversions.structToMap(s)));
+        return new PlayerJoinResponse(activePunishments(proto.getActivePunishmentsList()), notifications,
+            proto.hasSessionStartedAt() ? proto.getSessionStartedAt() : null);
+    }
+
+    private static ActivePunishments activePunishments(List<gg.modl.proto.modl.v1.SimplePunishment> protos) {
+        List<SimplePunishment> punishments = new ArrayList<>();
+        protos.forEach(p -> punishments.add(toSimplePunishment(p)));
+        return new ActivePunishments(punishments);
     }
 
     public static SimplePunishment toSimplePunishment(gg.modl.proto.modl.v1.SimplePunishment proto) {

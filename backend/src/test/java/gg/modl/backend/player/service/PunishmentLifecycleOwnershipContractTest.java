@@ -74,11 +74,11 @@ class PunishmentLifecycleOwnershipContractTest {
             PunishmentServices services = services(database);
             PunishmentStore store = services.store();
             String alt = givenAltBlockedParent(store, "main", "alt", "PARENTID");
-            String linkedId = login(database, services, alt).getFirst().id();
+            String linkedId = login(services, alt).getFirst().id();
 
             services.lifecycle().pardonPunishment(server, linkedId, "Moderator", null, "shared house", null);
 
-            assertThat(login(database, services, alt)).isEmpty();
+            assertThat(login(services, alt)).isEmpty();
             assertThat(store.punishments().findLinkedBans("PARENTID")).singleElement()
                 .satisfies(linked -> assertThat(linked.punishment().isPardoned()).isTrue());
         }
@@ -90,7 +90,7 @@ class PunishmentLifecycleOwnershipContractTest {
         try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory, attempt -> commits.incrementAndGet())) {
             PunishmentServices services = services(database);
             String alt = givenAltBlockedParent(services.store(), "main", "alt", "PARENTID");
-            String linkedId = login(database, services, alt).getFirst().id();
+            String linkedId = login(services, alt).getFirst().id();
             services.lifecycle().pardonPunishment(server, linkedId, "Moderator", null, "shared house", null);
             Player snapshot = Player.builder().id(alt).minecraftUuid(PunishmentStore.uuidOf(alt)).build();
             int before = commits.get();
@@ -127,7 +127,7 @@ class PunishmentLifecycleOwnershipContractTest {
 
                 assertThat(store.punishments().findLinkedBans(parentId))
                     .allSatisfy(linked -> assertThat(services.statusCalculator().isPunishmentActive(linked.punishment())).isFalse());
-                assertThat(login(database, services, alt)).isEmpty();
+                assertThat(login(services, alt)).isEmpty();
             }
         }
     }
@@ -269,7 +269,7 @@ class PunishmentLifecycleOwnershipContractTest {
             assertThatThrownBy(() -> services.lifecycle().createPunishment(server, uuid, request(KICK, null)))
                 .isInstanceOfSatisfying(ConflictException.class,
                     refused -> assertThat(refused.getMachineCode()).isEqualTo(PunishmentLifecycleService.TARGET_OFFLINE));
-            assertThat(login(database, services, player)).isEmpty();
+            assertThat(login(services, player)).isEmpty();
         }
     }
 
@@ -286,7 +286,7 @@ class PunishmentLifecycleOwnershipContractTest {
                 .isEqualTo(PunishmentOperationStatus.NO_OP);
 
             assertThat(services.store().punishment(kick).getStarted()).isNull();
-            assertThat(login(database, services, player)).extracting(SimplePunishmentView::id).contains(kick);
+            assertThat(login(services, player)).extracting(SimplePunishmentView::id).contains(kick);
             assertThat(services.lifecycle().acknowledgePunishment(server, uuid, kick, true).status())
                 .isEqualTo(PunishmentOperationStatus.SUCCESS);
             assertThat(services.store().punishment(kick).getStarted()).isNotNull();
@@ -392,26 +392,9 @@ class PunishmentLifecycleOwnershipContractTest {
             services.store().lock(), services.statusCalculator(), services.realtime());
     }
 
-    private List<SimplePunishmentView> login(SqlTestDatabase database, PunishmentServices services, String player) {
-        MinecraftPlayerService players = new MinecraftPlayerService(
-            mock(PlayerService.class),
-            services.store().players(),
-            services.store().punishments(),
-            mock(TicketRepository.class),
-            services.statusCalculator(),
-            types.types(),
-            services.lifecycle(),
-            mock(AccountLinkingService.class),
-            services.issuerNameResolver(),
-            mock(IpLookupService.class),
-            mock(AddressForwardingMonitor.class),
-            mock(MinecraftIssuerAuthorizer.class),
-            database.clock(),
-            new PlayerNotificationLinks(mock(PublicUrls.class)),
-            mock(MinecraftPunishmentViews.class),
-            mock(PlayerWarnings.class),
-            new PlayerPresence(database.unitOfWork(), services.store().players(), mock(RealtimeEventPublisher.class)));
-        return players.login(server, PunishmentStore.uuidOf(player), "Player_" + player, null, null, null).activePunishments();
+    private List<SimplePunishmentView> login(PunishmentServices services, String player) {
+        return services.logins().check(server,
+            MinecraftLogin.of(PunishmentStore.uuidOf(player), "Player_" + player, null, null, null)).activePunishments();
     }
 
     private static CreatePunishmentRequest request(int ordinal, Long duration) {

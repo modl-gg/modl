@@ -1,5 +1,7 @@
 package gg.modl.minecraft.core.cache;
 
+import org.jspecify.annotations.Nullable;
+
 import java.util.Objects;
 
 public final class PlayerConnection {
@@ -11,6 +13,10 @@ public final class PlayerConnection {
 
     public static PlayerConnection of(Object platformPlayer) {
         return new PlayerConnection(platformPlayer);
+    }
+
+    public <T> @Nullable T as(Class<T> type) {
+        return type.isInstance(platformPlayer) ? type.cast(platformPlayer) : null;
     }
 
     @Override
