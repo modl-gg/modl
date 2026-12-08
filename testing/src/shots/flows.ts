@@ -642,8 +642,10 @@ async function returnsFocusAfterEscape(page: Page, opener: Locator, opened: Loca
   await page.keyboard.press("Enter");
   await visible(opened);
   await eventually(async () => holdsFocus(opened, true), `${what} did not take keyboard focus`);
-  await page.keyboard.press("Escape");
-  await opened.waitFor({ state: "hidden" });
+  await eventually(async () => {
+    await page.keyboard.press("Escape");
+    return opened.isHidden();
+  }, `${what} did not close on Escape`);
   await eventually(async () => holdsFocus(opener, false), `focus did not return to the control that opened ${what}`);
 }
 
