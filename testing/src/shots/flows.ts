@@ -381,7 +381,7 @@ const PARDON_APPEAL: Flow = {
   },
 };
 
-const PHONE_PLAYER = seedPlayers().find((player) => player.name === "QuartzQuest");
+const PHONE_PLAYER = seedPlayers().find((player) => player.name === "RedstoneRex");
 const LONGEST_FOOTER_LABEL = "D".repeat(48);
 const FOOTER_LINKS_KEPT = 7;
 const JSON_OBJECT = z.record(z.string(), z.unknown());
@@ -415,7 +415,7 @@ async function addLongestFooterLink(context: FlowContext): Promise<void> {
 const PUBLIC_PAGES_ON_A_PHONE: Flow = {
   name: "public pages: a long footer label and a closed appeal fit a phone screen",
   async run(context) {
-    if (PHONE_PLAYER === undefined) throw new Error("the seed has no QuartzQuest");
+    if (PHONE_PLAYER === undefined) throw new Error("the seed has no RedstoneRex");
     await addLongestFooterLink(context);
     const punishmentId = await banToAppeal(context, PHONE_PLAYER.uuid, "Flow: ban to reject on appeal");
     const visitor = await context.page(false);
