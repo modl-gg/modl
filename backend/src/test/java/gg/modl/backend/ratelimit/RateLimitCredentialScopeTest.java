@@ -32,7 +32,7 @@ class RateLimitCredentialScopeTest {
 
     @Test
     void theSizesCoverAJoinBurstOfANetwork() {
-        assertEquals(10_000, RateLimitTier.MINECRAFT_LOGIN.getCapacity());
+        assertEquals(20_000, RateLimitTier.MINECRAFT_LOGIN.getCapacity());
         assertEquals(6_000, RateLimitTier.MINECRAFT_STANDARD.getCapacity());
         assertEquals(30_000, RateLimitTier.MINECRAFT_CLIENT_CEILING.getCapacity());
     }

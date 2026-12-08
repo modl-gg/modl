@@ -72,7 +72,7 @@ final class LifecycleHarness {
             statusCalculator, types.types(), new PunishmentDurationCalculator(types.types(), types.thresholds(), statusCalculator),
             issuers, permissions, mock(RoleAuthorization.class), webhooks, realtime, logs,
             new PunishmentPromotion(unitOfWork, clock, punishments, lock, statusCalculator, realtime), issuerAuthorizer,
-            TestAddressSettings.defaults());
+            new AltBlockingParents(punishments, statusCalculator, TestAddressSettings.defaults()));
         mutations = new PunishmentMutationService(unitOfWork, clock, punishments, tickets, appeals, issuers, lifecycle, realtime,
             statusCalculator, ticketChanges);
         player = Player.builder()

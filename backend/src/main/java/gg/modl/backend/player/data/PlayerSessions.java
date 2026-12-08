@@ -17,6 +17,11 @@ public final class PlayerSessions {
         return (session.compareTo(LONGEST) > 0 ? LONGEST : session).toSeconds();
     }
 
+    public static long playedSeconds(@Nullable Instant loggedInAt, @Nullable Instant loggedOutAt, Instant at) {
+        Instant from = countedFrom(loggedInAt, loggedOutAt);
+        return from == null ? 0L : countedSeconds(Duration.between(from, at));
+    }
+
     @Nullable
     public static Instant countedFrom(@Nullable Instant loggedInAt, @Nullable Instant loggedOutAt) {
         if (loggedInAt == null) {

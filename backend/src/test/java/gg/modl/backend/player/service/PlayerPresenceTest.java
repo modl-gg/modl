@@ -14,6 +14,7 @@ import static org.mockito.Mockito.when;
 
 import gg.modl.backend.player.repository.LoginRecord;
 import gg.modl.backend.player.repository.LoginUpdate;
+import gg.modl.backend.player.repository.Presence;
 import gg.modl.backend.player.repository.PlayerRepository;
 import gg.modl.backend.player.repository.SessionReport;
 import gg.modl.backend.realtime.publish.RealtimeEventPublisher;
@@ -77,12 +78,12 @@ class PlayerPresenceTest {
 
     @Test
     void aDisconnectRefreshesThePlayerWindowOnlyWhenASessionEnded() {
-        when(players.markOffline(UUID_TEXT, NOW)).thenReturn(true);
-        presence.markOffline(server, UUID_TEXT, NOW);
+        when(players.markOffline(UUID_TEXT, null, NOW)).thenReturn(true);
+        presence.markOffline(server, UUID_TEXT, null, NOW);
         verify(realtime).invalidatePanel(server, PanelResource.PANEL_RESOURCE_PLAYERS, UUID_TEXT);
 
         String alreadyOffline = UUID.randomUUID().toString();
-        presence.markOffline(server, alreadyOffline, NOW);
+        presence.markOffline(server, alreadyOffline, null, NOW);
         verify(realtime, never()).invalidatePanel(server, PanelResource.PANEL_RESOURCE_PLAYERS, alreadyOffline);
     }
 
@@ -159,7 +160,7 @@ class PlayerPresenceTest {
     }
 
     private static LoginUpdate login() {
-        return new LoginUpdate(UUID_TEXT, "Steve", null, null, "lobby", null, NOW);
+        return new LoginUpdate(UUID_TEXT, "Steve", null, null, "lobby", null, NOW, Presence.OPEN);
     }
 
     private static Set<String> uuids(int count) {

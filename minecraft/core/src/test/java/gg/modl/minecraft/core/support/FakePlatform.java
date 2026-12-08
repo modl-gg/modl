@@ -4,8 +4,11 @@ import dev.simplix.cirrus.player.CirrusPlayerWrapper;
 import gg.modl.minecraft.api.AbstractPlayer;
 import gg.modl.minecraft.core.Platform;
 import gg.modl.minecraft.core.StaffAudience;
+import gg.modl.minecraft.core.cache.ConnectedPlayer;
+import gg.modl.minecraft.core.cache.PlayerConnection;
 import gg.modl.minecraft.core.command.NetworkConsoleRun;
 import gg.modl.minecraft.core.util.PluginLogger;
+import org.jspecify.annotations.Nullable;
 import revxrsal.commands.Lamp;
 import revxrsal.commands.command.CommandActor;
 
@@ -19,11 +22,15 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 
 public class FakePlatform implements Platform {
+    private final List<ConnectedPlayer> connectedPlayers = new CopyOnWriteArrayList<>();
+    private final Map<UUID, String> kickReasons = new ConcurrentHashMap<>();
+    private final Map<PlayerConnection, String> connectionKicks = new ConcurrentHashMap<>();
     private final RecordingPluginLogger logger = new RecordingPluginLogger();
     private final Map<UUID, AbstractPlayer> playersByUuid = new HashMap<>();
     private final Map<String, AbstractPlayer> playersByName = new HashMap<>();
@@ -188,6 +195,24 @@ public class FakePlatform implements Platform {
 
     @Override
     public void kickPlayer(AbstractPlayer player, String reason) {
+        kickReasons.put(player.getUuid(), reason);
+    }
+
+    public @Nullable String kickReason(UUID uuid) {
+        return kickReasons.get(uuid);
+    }
+
+    @Override
+    public void kick(PlayerConnection connection, String reason) {
+        connectionKicks.put(connection, reason);
+    }
+
+    public @Nullable String kickReason(PlayerConnection connection) {
+        return connectionKicks.get(connection);
+    }
+
+    public boolean kickedNobody() {
+        return kickReasons.isEmpty() && connectionKicks.isEmpty();
     }
 
     @Override
@@ -203,6 +228,15 @@ public class FakePlatform implements Platform {
     @Override
     public AbstractPlayer getAbstractPlayer(String username, boolean queryMojang) {
         return playersByName.get(username);
+    }
+
+    public void connect(ConnectedPlayer player) {
+        connectedPlayers.add(player);
+    }
+
+    @Override
+    public Collection<ConnectedPlayer> getConnectedPlayers() {
+        return Collections.unmodifiableList(new ArrayList<>(connectedPlayers));
     }
 
     @Override

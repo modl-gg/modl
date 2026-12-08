@@ -15,6 +15,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Consumer;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
@@ -35,6 +37,7 @@ public class CachedProfile {
     @Setter private volatile Staff2faService.@Nullable AuthState authState;
     @Setter private volatile boolean twoFaNotified;
 
+    @Getter(AccessLevel.NONE) private final CompletableFuture<@Nullable Long> sessionStart = new CompletableFuture<>();
     private final List<PendingNotification> pendingNotifications = Collections.synchronizedList(new ArrayList<>());
     private final AtomicLong lastChatMessageTime = new AtomicLong(0L);
     private final CooldownTracker cooldowns = new CooldownTracker();
@@ -46,6 +49,16 @@ public class CachedProfile {
 
     public boolean belongsTo(PlayerConnection connection) {
         return this.connection.equals(connection);
+    }
+
+    public void joined(@Nullable Long sessionStartedAt) {
+        sessionStart.complete(sessionStartedAt);
+    }
+
+    public CompletableFuture<Void> whenSessionStarted(Consumer<Long> started) {
+        return sessionStart.thenAccept(sessionStartedAt -> {
+            if (sessionStartedAt != null) started.accept(sessionStartedAt);
+        });
     }
 
     public long getLastChatMessageTime() {
@@ -78,6 +91,10 @@ public class CachedProfile {
 
     public void clearMute() {
         mute.set(null);
+    }
+
+    public void replaceMuteIfStill(@Nullable SimplePunishment expected, @Nullable SimplePunishment replacement) {
+        mute.compareAndSet(expected, replacement);
     }
 
     public void clearBan() {

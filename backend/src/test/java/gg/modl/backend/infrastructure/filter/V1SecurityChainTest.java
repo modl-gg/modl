@@ -157,13 +157,13 @@ class V1SecurityChainTest {
 
     @Test
     void minecraftApiStillRequiresTheApiKey() throws Exception {
-        assertEquals(401, perform(post("/v1/minecraft/players/login")).getResponse().getStatus());
-        assertEquals(401, perform(post(URI.create("/%761/minecraft/players/login"))).getResponse().getStatus());
+        assertEquals(401, perform(post("/v1/minecraft/players/lookup")).getResponse().getStatus());
+        assertEquals(401, perform(post(URI.create("/%761/minecraft/players/lookup"))).getResponse().getStatus());
     }
 
     @Test
     void minecraftApiRejectionCarriesTheStandardErrorBody() throws Exception {
-        MvcResult rejected = perform(post("/v1/minecraft/players/login"));
+        MvcResult rejected = perform(post("/v1/minecraft/players/lookup"));
 
         assertEquals(401, rejected.getResponse().getStatus());
         assertEquals(MINECRAFT_UNAUTHENTICATED_BODY, rejected.getResponse().getContentAsString());
@@ -335,9 +335,9 @@ class V1SecurityChainTest {
             return "public";
         }
 
-        @PostMapping("/v1/minecraft/players/login")
-        String minecraftLogin() {
-            return "login";
+        @PostMapping("/v1/minecraft/players/lookup")
+        String minecraftLookup() {
+            return "lookup";
         }
     }
 }

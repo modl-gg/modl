@@ -1,99 +1,53 @@
 package gg.modl.minecraft.bungee;
 
-import gg.modl.minecraft.core.cache.Cache;
 import gg.modl.minecraft.core.cache.PlayerConnection;
-import gg.modl.minecraft.core.login.LoginAttempt;
-import gg.modl.minecraft.core.login.LoginFlow;
-import gg.modl.minecraft.core.login.LoginPipeline;
-import gg.modl.minecraft.core.login.LoginRefusalLog;
-import gg.modl.minecraft.core.login.LoginService;
+import gg.modl.minecraft.core.session.PlayerSessionService;
+import gg.modl.minecraft.core.session.SessionRecorder;
 import gg.modl.minecraft.core.session.ServerSwitchService;
 import gg.modl.minecraft.core.util.Futures;
+import gg.modl.minecraft.core.util.Java8Collections;
+import gg.modl.minecraft.core.util.PluginLogger;
 import lombok.RequiredArgsConstructor;
-import net.md_5.bungee.api.connection.PendingConnection;
-import net.md_5.bungee.api.event.LoginEvent;
+import net.md_5.bungee.api.connection.ProxiedPlayer;
+import net.md_5.bungee.api.event.AsyncEvent;
 import net.md_5.bungee.api.event.PlayerDisconnectEvent;
 import net.md_5.bungee.api.event.PostLoginEvent;
 import net.md_5.bungee.api.event.ServerSwitchEvent;
 import net.md_5.bungee.api.plugin.Listener;
 import net.md_5.bungee.api.plugin.Plugin;
 import net.md_5.bungee.event.EventHandler;
-import net.md_5.bungee.event.EventPriority;
-import org.jspecify.annotations.Nullable;
 
-import java.net.InetSocketAddress;
-import java.net.SocketAddress;
-import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 
 @RequiredArgsConstructor
 public class BungeeListener implements Listener {
+    private static final boolean POST_LOGIN_WAITS = AsyncEvent.class.isAssignableFrom(PostLoginEvent.class);
+
     private final BungeePlatform platform;
-    private final Cache cache;
     private final Plugin plugin;
-    private final LoginPipeline loginPipeline;
-    private final LoginFlow loginFlow;
+    private final PlayerSessionService sessions;
     private final ServerSwitchService serverSwitchService;
-
-    @EventHandler(priority = EventPriority.HIGHEST)
-    public void onLogin(LoginEvent event) {
-        if (event.isCancelled()) return;
-        event.registerIntent(plugin);
-        try {
-            PendingConnection connection = event.getConnection();
-            LoginAttempt attempt = new LoginAttempt(connection.getUniqueId(), connection.getName(),
-                    extractIpAddress(connection.getSocketAddress()), platform.getServerName(),
-                    platform.loginTexture(connection));
-            Futures.whenComplete(loginFlow.begin(attempt), (result, failure) -> applyLoginResult(event, result, failure),
-                    platform.getLogger());
-        } catch (Throwable failure) {
-            denyLogin(event, loginPipeline.getLoginService().unverifiableBanStatusMessage(), failure);
-            event.completeIntent(plugin);
-        }
-    }
-
-    private void applyLoginResult(LoginEvent event, LoginService.@Nullable LoginResult result,
-                                  @Nullable Throwable failure) {
-        try {
-            if (failure != null || result == null) {
-                denyLogin(event, loginPipeline.getLoginService().unverifiableBanStatusMessage(), failure);
-                return;
-            }
-            String message = loginPipeline.getLoginService().denialMessage(result);
-            if (message != null) denyLogin(event, message, null);
-        } catch (Throwable applyFailure) {
-            denyLogin(event, loginPipeline.getLoginService().unverifiableBanStatusMessage(), applyFailure);
-        } finally {
-            event.completeIntent(plugin);
-        }
-    }
-
-    @SuppressWarnings("deprecation")
-    private void denyLogin(LoginEvent event, String reason, @Nullable Throwable failure) {
-        event.setCancelReason(platform.toKickComponent(reason));
-        event.setCancelled(true);
-        if (failure == null) {
-            LoginRefusalLog.refused(platform.getLogger(), event.getConnection().getName(), reason);
-        } else {
-            platform.getLogger().warning("Login verification failed for " + event.getConnection().getName()
-                    + " - denying login", failure);
-        }
-    }
 
     @EventHandler
     public void onPostLogin(PostLoginEvent event) {
-        UUID uuid = event.getPlayer().getUniqueId();
-
-        loginPipeline.getPlayerSessionService().handlePlayerJoin(uuid, event.getPlayer().getName(), PlayerConnection.of(event.getPlayer()));
-
-        Futures.whenSucceeded(loginFlow.textureAtJoin(uuid, platform.getPlayerSkinTexture(uuid)), texture -> {
-            if (texture != null) cache.cacheSkinTexture(uuid, texture);
-        }, platform.getLogger());
+        ProxiedPlayer player = event.getPlayer();
+        CompletableFuture<Void> joined = sessions.handlePlayerJoin(player.getUniqueId(), player.getName(),
+                PlayerConnection.of(player));
+        PluginLogger logger = platform.getLogger();
+        if (!POST_LOGIN_WAITS) {
+            Futures.ignoreResult(joined, logger);
+            return;
+        }
+        event.registerIntent(plugin);
+        Futures.whenComplete(Java8Collections.orTimeout(joined, SessionRecorder.PROXY_JOIN_WAIT_SECONDS, TimeUnit.SECONDS),
+                (settled, failure) -> event.completeIntent(plugin), logger);
     }
 
     @EventHandler
     public void onPlayerDisconnect(PlayerDisconnectEvent event) {
-        loginPipeline.getPlayerSessionService().handlePlayerDisconnect(
-                event.getPlayer().getUniqueId(), event.getPlayer().getName(), PlayerConnection.of(event.getPlayer()));
+        ProxiedPlayer player = event.getPlayer();
+        sessions.handlePlayerDisconnect(player.getUniqueId(), player.getName(), PlayerConnection.of(player));
     }
 
     @EventHandler
@@ -101,13 +55,5 @@ public class BungeeListener implements Listener {
         serverSwitchService.handleServerSwitch(
                 event.getPlayer().getUniqueId(), event.getPlayer().getName(),
                 platform.getPlayerServer(event.getPlayer().getUniqueId()));
-    }
-
-    private String extractIpAddress(SocketAddress socketAddress) {
-        if (socketAddress instanceof InetSocketAddress) return ((InetSocketAddress) socketAddress).getAddress().getHostAddress();
-        String addr = socketAddress.toString();
-        if (addr.startsWith("/")) addr = addr.substring(1);
-        if (addr.contains(":")) addr = addr.substring(0, addr.indexOf(":"));
-        return addr;
     }
 }

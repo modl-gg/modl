@@ -120,13 +120,32 @@ public final class PunishmentStore {
     }
 
     public void crowdSharedAddress(String playerId, String linkedPlayerId, int otherPlayers) {
-        String address = sharedAddressOf(playerId, linkedPlayerId);
+        crowdAddress(sharedAddressOf(playerId, linkedPlayerId), otherPlayers);
+    }
+
+    public void crowdAddress(String address, int otherPlayers) {
         List<String> crowd = new ArrayList<>();
         for (int index = 0; index < otherPlayers; index++) {
-            crowd.add("crowd-" + index + "-" + playerId);
+            crowd.add("crowd-" + index + "-" + address);
         }
         addPlayers(crowd, false);
         database.unitOfWork().write(() -> crowd.forEach(member -> insertAddress(member, address)));
+    }
+
+    public void useAddress(String playerId, String address) {
+        database.unitOfWork().write(() -> insertAddress(playerId, address));
+    }
+
+    public void flagAsProxy(String playerId, String address) {
+        database.unitOfWork().write(() -> database.dsl().update(PLAYER_IPS)
+            .set(PLAYER_IPS.IS_PROXY, true)
+            .where(PLAYER_IPS.PLAYER_ID.eq(playerId))
+            .and(PLAYER_IPS.IP.eq(address))
+            .execute());
+    }
+
+    public void lookUpAddress(String address, VpnStatus vpn) {
+        database.unitOfWork().write(() -> insertLookup(address, vpn));
     }
 
     private static String sharedAddressOf(String playerId, String linkedPlayerId) {
@@ -142,15 +161,19 @@ public final class PunishmentStore {
                 String address = sharedAddressOf(playerId, linkedPlayerId);
                 insertAddress(playerId, address);
                 insertAddress(linkedPlayerId, address);
-                database.dsl().insertInto(IP_LOOKUPS)
-                    .set(IP_LOOKUPS.IP, address)
-                    .set(IP_LOOKUPS.PROVIDER, "test")
-                    .set(IP_LOOKUPS.VPN, VpnStatus.NO.name())
-                    .set(IP_LOOKUPS.LOOKED_UP_AT, NOW)
-                    .onDuplicateKeyIgnore()
-                    .execute();
+                insertLookup(address, VpnStatus.NO);
             }
         });
+    }
+
+    private void insertLookup(String address, VpnStatus vpn) {
+        database.dsl().insertInto(IP_LOOKUPS)
+            .set(IP_LOOKUPS.IP, address)
+            .set(IP_LOOKUPS.PROVIDER, "test")
+            .set(IP_LOOKUPS.VPN, vpn.name())
+            .set(IP_LOOKUPS.LOOKED_UP_AT, NOW)
+            .onDuplicateKeyIgnore()
+            .execute();
     }
 
     private void insertAddress(String playerId, String address) {

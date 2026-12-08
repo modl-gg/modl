@@ -1,33 +1,35 @@
 package gg.modl.minecraft.bungee;
 
 import gg.modl.minecraft.core.AsyncCommandExecutor;
-import gg.modl.minecraft.core.boot.LoginGate;
-import gg.modl.minecraft.core.cache.Cache;
-import gg.modl.minecraft.core.cache.LoginCache;
+import gg.modl.minecraft.core.boot.LoginEntrance;
 import gg.modl.minecraft.core.cache.PlayerConnection;
 import gg.modl.minecraft.core.chat.ChatService;
 import gg.modl.minecraft.core.chat.CommandInterceptService;
 import gg.modl.minecraft.core.locale.LocaleManager;
-import gg.modl.minecraft.core.login.LoginFlow;
-import gg.modl.minecraft.core.login.LoginPipeline;
-import gg.modl.minecraft.core.login.LoginService;
+import gg.modl.minecraft.core.login.LoginAttempt;
+import gg.modl.minecraft.core.login.LoginVerdict;
 import gg.modl.minecraft.core.service.ChatCommandLogService;
 import gg.modl.minecraft.core.session.PlayerSessionService;
 import gg.modl.minecraft.core.session.ServerSwitchService;
+import gg.modl.minecraft.core.util.PluginLogger;
 import net.md_5.bungee.api.ProxyServer;
 import net.md_5.bungee.api.chat.BaseComponent;
 import net.md_5.bungee.api.connection.Connection;
 import net.md_5.bungee.api.connection.PendingConnection;
 import net.md_5.bungee.api.connection.ProxiedPlayer;
 import net.md_5.bungee.api.event.ChatEvent;
+import net.md_5.bungee.api.event.LoginEvent;
 import net.md_5.bungee.api.event.PlayerDisconnectEvent;
-import net.md_5.bungee.api.event.PreLoginEvent;
 import net.md_5.bungee.api.plugin.Plugin;
 import net.md_5.bungee.event.EventBus;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
+import java.net.InetAddress;
+import java.net.InetSocketAddress;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.logging.Logger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -51,16 +53,37 @@ class BungeeEventBusDispatchTest {
     }
 
     @Test
-    void theProxyEventBusReachesTheLoginGate() {
-        LoginGate gate = mock(LoginGate.class);
-        when(gate.isOpen()).thenReturn(false);
-        when(gate.deniedMessage()).thenReturn("modl is starting");
-        eventBus.register(new BungeeLoginGateListener(gate));
-        PreLoginEvent login = new PreLoginEvent(mock(PendingConnection.class), (result, error) -> { });
+    void theProxyEventBusReachesTheLoginEntrance() {
+        LoginEntrance entrance = mock(LoginEntrance.class);
+        when(entrance.admit(any())).thenReturn(CompletableFuture.completedFuture(LoginVerdict.refused("modl is starting")));
+        eventBus.register(new BungeeLoginListener(mock(Plugin.class), entrance, PluginLogger.fromJul(Logger.getLogger("test")),
+                new BungeeSkinResolver(PluginLogger.fromJul(Logger.getLogger("test")))));
+        PendingConnection connection = mock(PendingConnection.class);
+        when(connection.getUniqueId()).thenReturn(PLAYER);
+        when(connection.getName()).thenReturn("Steve");
+        when(connection.getSocketAddress()).thenReturn(new InetSocketAddress(InetAddress.getLoopbackAddress(), 25565));
+        LoginEvent login = new LoginEvent(connection, (result, error) -> { });
 
         eventBus.post(login);
 
         assertTrue(login.isCancelled());
+        verify(entrance).admit(new LoginAttempt(PLAYER, "Steve", "127.0.0.1", null));
+    }
+
+    @Test
+    void aLoginAnotherPluginRefusedNeverReachesTheEntrance() {
+        LoginEntrance entrance = mock(LoginEntrance.class);
+        eventBus.register(new BungeeLoginListener(mock(Plugin.class), entrance, PluginLogger.fromJul(Logger.getLogger("test")),
+                new BungeeSkinResolver(PluginLogger.fromJul(Logger.getLogger("test")))));
+        PendingConnection connection = mock(PendingConnection.class);
+        when(connection.getUniqueId()).thenReturn(PLAYER);
+        LoginEvent login = new LoginEvent(connection, (result, error) -> { });
+        login.setCancelled(true);
+
+        eventBus.post(login);
+
+        verify(entrance, never()).admit(any());
+        verify(entrance).skip(PLAYER);
     }
 
     @Test
@@ -104,9 +127,8 @@ class BungeeEventBusDispatchTest {
     @Test
     void theProxyEventBusReachesThePlayerListener() {
         PlayerSessionService sessions = mock(PlayerSessionService.class);
-        LoginPipeline pipeline = new LoginPipeline(mock(LoginService.class), mock(LoginCache.class), sessions);
-        eventBus.register(new BungeeListener(null, mock(Cache.class), mock(Plugin.class), pipeline,
-                mock(LoginFlow.class), mock(ServerSwitchService.class)));
+        eventBus.register(new BungeeListener(null, mock(Plugin.class), sessions,
+                mock(ServerSwitchService.class)));
 
         eventBus.post(new PlayerDisconnectEvent(player));
 

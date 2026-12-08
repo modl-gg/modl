@@ -10,6 +10,7 @@ public record LoginUpdate(
     @Nullable IpGeo geo,
     @Nullable String serverName,
     @Nullable String skinHash,
-    Instant loggedInAt
+    Instant loggedInAt,
+    Presence presence
 ) {
 }

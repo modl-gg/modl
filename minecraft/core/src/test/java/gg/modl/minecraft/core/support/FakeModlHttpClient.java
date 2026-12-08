@@ -46,7 +46,8 @@ import gg.modl.minecraft.api.http.response.PaginatedNotesResponse;
 import gg.modl.minecraft.api.http.response.PaginatedPunishmentsResponse;
 import gg.modl.minecraft.api.http.response.PardonResponse;
 import gg.modl.minecraft.api.http.response.PlayerGetResponse;
-import gg.modl.minecraft.api.http.response.PlayerLoginResponse;
+import gg.modl.minecraft.api.http.response.LoginCheckResponse;
+import gg.modl.minecraft.api.http.response.PlayerJoinResponse;
 import gg.modl.minecraft.api.http.response.PlayerLookupResponse;
 import gg.modl.minecraft.api.http.response.PlayerNameResponse;
 import gg.modl.minecraft.api.http.response.PlayerNoteCreateResponse;
@@ -99,8 +100,13 @@ public class FakeModlHttpClient implements ModlHttpClient {
     }
 
     @Override
-    public CompletableFuture<PlayerLoginResponse> playerLogin(PlayerLoginRequest request) {
-        throw notStubbed("playerLogin");
+    public CompletableFuture<LoginCheckResponse> loginCheck(PlayerLoginRequest request) {
+        throw notStubbed("loginCheck");
+    }
+
+    @Override
+    public CompletableFuture<PlayerJoinResponse> playerJoin(PlayerLoginRequest request) {
+        throw notStubbed("playerJoin");
     }
 
     @Override

@@ -2,18 +2,13 @@ package gg.modl.backend.player.service;
 
 import gg.modl.backend.content.CappedText;
 import gg.modl.backend.database.EntityIds;
-import gg.modl.backend.infrastructure.util.IpAddresses;
 import gg.modl.backend.infrastructure.util.PaginationHelper;
 import gg.modl.backend.infrastructure.util.UuidUtils;
 import gg.modl.backend.infrastructure.validation.RequestValidationLimits;
-import gg.modl.backend.iplookup.model.IpLookup;
-import gg.modl.backend.iplookup.service.AddressForwardingMonitor;
-import gg.modl.backend.iplookup.service.IpLookupService;
 import gg.modl.backend.player.PlayerService;
 import gg.modl.backend.player.data.NoteEntry;
 import gg.modl.backend.player.data.Player;
 import gg.modl.backend.player.data.PlayerNoteKind;
-import gg.modl.backend.player.data.UsernameEntry;
 import gg.modl.backend.player.data.punishment.Punishment;
 import gg.modl.backend.player.data.punishment.ResolvedCategory;
 import gg.modl.backend.player.dto.request.AcknowledgeNotificationsRequest;
@@ -24,34 +19,23 @@ import gg.modl.backend.player.dto.response.OnlinePlayersResult;
 import gg.modl.backend.player.dto.response.PaginatedNotesResult;
 import gg.modl.backend.player.dto.response.PaginatedPunishmentsResult;
 import gg.modl.backend.player.dto.response.PardonResult;
-import gg.modl.backend.player.dto.response.PlayerLoginResult;
 import gg.modl.backend.player.dto.response.PlayerReportsResult;
 import gg.modl.backend.player.dto.response.PunishmentView;
 import gg.modl.backend.player.dto.response.SimpleActionResult;
-import gg.modl.backend.player.dto.response.SimplePunishmentView;
-import gg.modl.backend.player.repository.LoginRecord;
-import gg.modl.backend.player.repository.LoginUpdate;
-import gg.modl.backend.player.repository.PlayerColumns;
-import gg.modl.backend.player.repository.PlayerNotification;
 import gg.modl.backend.player.repository.PlayerParts;
 import gg.modl.backend.player.repository.PlayerRepository;
-import gg.modl.backend.player.repository.PunishmentRepository;
 import gg.modl.backend.role.service.MinecraftIssuer;
 import gg.modl.backend.role.service.MinecraftIssuerAuthorizer;
 import gg.modl.backend.server.data.Server;
-import gg.modl.backend.settings.data.PunishmentType;
 import gg.modl.backend.settings.service.PunishmentTypeService;
 import gg.modl.backend.ticket.repository.TicketRepository;
 import java.time.Clock;
 import java.time.Instant;
-import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
-import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
@@ -64,167 +48,19 @@ public class MinecraftPlayerService {
 
     private final PlayerService playerService;
     private final PlayerRepository playerRepository;
-    private final PunishmentRepository punishmentRepository;
     private final TicketRepository ticketRepository;
     private final PlayerStatusCalculator statusCalculator;
     private final PunishmentTypeService punishmentTypeService;
     private final PunishmentLifecycleService punishmentLifecycleService;
-    private final AccountLinkingService accountLinkingService;
     private final IssuerNameResolver issuerNameResolver;
-    private final IpLookupService ipLookupService;
-    private final AddressForwardingMonitor forwardingMonitor;
     private final MinecraftIssuerAuthorizer issuerAuthorizer;
     private final Clock clock;
-    private final PlayerNotificationLinks playerNotificationLinks;
     private final MinecraftPunishmentViews punishmentViews;
     private final PlayerWarnings playerWarnings;
     private final PlayerPresence playerPresence;
 
-    public PlayerLoginResult login(
-        Server server,
-        UUID playerUuid,
-        String requestedUsername,
-        @Nullable String reportedIp,
-        @Nullable String requestedSkinHash,
-        @Nullable String serverName
-    ) {
-        String ip = IpAddresses.literalOrNull(reportedIp);
-        String username = PlayerColumns.storedUsername(requestedUsername);
-        String skinHash = PlayerColumns.storedSkinHash(requestedSkinHash);
-        Instant now = clock.instant();
-        Optional<IpLookup> knownAddress = ip == null ? Optional.empty() : ipLookupService.known(ip);
-        LoginRecord record = playerPresence.recordLogin(server, new LoginUpdate(
-            playerUuid.toString(), username, ip, knownAddress.map(lookup -> LookupGeo.of(lookup.facts())).orElse(null),
-            serverName, skinHash, now));
-        forwardingMonitor.observeLogin(ip, serverName);
-        accountLinkingService.linkNewMatches(record.playerId(), now);
-        if (ip != null) {
-            ipLookupService.refreshWhenStale(ip, knownAddress);
-        }
-
-        Player loaded = loggedInPlayer(record.playerId(), playerUuid, username, now);
-        Player lifted = reloadedIfChanged(loaded, username,
-            punishmentLifecycleService.checkRestrictionAutoPardons(server, loaded, username, skinHash));
-        Player promoted = reloadedIfChanged(lifted, username,
-            punishmentLifecycleService.promoteUnstartedPunishments(server, lifted));
-        Player player = reloadedIfChanged(promoted, username,
-            punishmentLifecycleService.enforceAltBlockingBans(server, promoted));
-
-        PunishmentTypeLookup types = PunishmentTypeLookup.of(server, punishmentTypeService);
-        List<SimplePunishmentView> activePunishments = toActivePunishmentViews(server, deliveredPunishments(player, types), types);
-        if (refusesLogin(activePunishments)) {
-            playerPresence.withdrawRefusedLogin(server, record.playerId(), playerUuid.toString(), now);
-        }
-        return new PlayerLoginResult(
-            record.created() ? 201 : 200,
-            activePunishments,
-            pendingNotifications(record.playerId()),
-            pendingStatWipes(player, playerUuid, username));
-    }
-
-    private static boolean refusesLogin(List<SimplePunishmentView> activePunishments) {
-        return activePunishments.stream().anyMatch(punishment -> ResolvedCategory.BAN.name().equals(punishment.category()));
-    }
-
-    private Player loggedInPlayer(String playerId, UUID playerUuid, String username, Instant now) {
-        return Player.builder()
-            .id(playerId)
-            .minecraftUuid(playerUuid)
-            .usernames(new ArrayList<>(List.of(new UsernameEntry(username, now))))
-            .punishments(new ArrayList<>(punishmentRepository.findEnforcementRelevant(playerId, now)))
-            .build();
-    }
-
-    private Player reloadedIfChanged(Player player, String username, List<String> changedPunishmentIds) {
-        return changedPunishmentIds.isEmpty()
-            ? player
-            : loggedInPlayer(player.getId(), player.getMinecraftUuid(), username, clock.instant());
-    }
-
-    private List<Punishment> deliveredPunishments(Player player, PunishmentTypeLookup types) {
-        List<Punishment> delivered = new ArrayList<>();
-        for (Punishment punishment : player.getPunishments()) {
-            if (!statusCalculator.isPunishmentActive(punishment)) {
-                continue;
-            }
-            PunishmentType punishmentType = types.live(punishment.getTypeOrdinal());
-            if (punishmentType != null && punishmentType.isKick()) {
-                continue;
-            }
-            delivered.add(punishment);
-        }
-        for (Punishment punishment : player.getPunishments()) {
-            if (punishment.getTypeOrdinal() == Punishment.KICK_TYPE_ORDINAL && punishment.getStarted() == null
-                && !punishment.hasEndedEnforcement()) {
-                delivered.add(punishment);
-            }
-        }
-        return delivered;
-    }
-
-    private List<SimplePunishmentView> toActivePunishmentViews(Server server, List<Punishment> punishments,
-                                                               PunishmentTypeLookup types) {
-        if (punishments.isEmpty()) {
-            return List.of();
-        }
-        Map<String, String> resolvedIssuers = issuerNameResolver.resolveForPunishments(server, punishments);
-        return deduplicateActivePunishments(punishments.stream()
-            .map(punishment -> PunishmentMapper.toSimplePunishment(punishment, types, statusCalculator, resolvedIssuers))
-            .toList());
-    }
-
-    private List<SimplePunishmentView> deduplicateActivePunishments(List<SimplePunishmentView> punishments) {
-        Map<String, SimplePunishmentView> oldestByCategory = new LinkedHashMap<>();
-        List<SimplePunishmentView> result = new ArrayList<>();
-
-        for (SimplePunishmentView punishment : punishments) {
-            String category = punishment.category();
-            if (ResolvedCategory.BAN.name().equals(category) || ResolvedCategory.MUTE.name().equals(category)) {
-                SimplePunishmentView existing = oldestByCategory.get(category);
-                if (existing == null || punishment.issuedAt() < existing.issuedAt()) {
-                    oldestByCategory.put(category, punishment);
-                }
-            } else {
-                result.add(punishment);
-            }
-        }
-
-        result.addAll(oldestByCategory.values());
-        return result;
-    }
-
-    private List<Map<String, Object>> pendingNotifications(String playerId) {
-        return playerRepository.findNotifications(List.of(playerId))
-            .getOrDefault(playerId, List.of())
-            .stream()
-            .map(PlayerNotification::payload)
-            .map(playerNotificationLinks::forDelivery)
-            .toList();
-    }
-
-    private List<Map<String, Object>> pendingStatWipes(Player player, UUID playerUuid, String username) {
-        List<Map<String, Object>> pending = new ArrayList<>();
-        for (Punishment punishment : player.getPunishments()) {
-            if (!statusCalculator.isStatWipeDue(punishment)) {
-                continue;
-            }
-
-            pending.add(Map.of(
-                "minecraftUuid", playerUuid.toString(),
-                "username", username,
-                "punishmentId", punishment.getId()
-            ));
-        }
-        return pending;
-    }
-
     private Optional<Player> findPlayerByUuid(String uuid, PlayerParts... parts) {
         return playerRepository.findByMinecraftUuid(UuidUtils.normalize(uuid), parts);
-    }
-
-    public SimpleActionResult disconnect(Server server, String minecraftUuid) {
-        playerPresence.markOffline(server, UuidUtils.normalize(minecraftUuid), clock.instant());
-        return new SimpleActionResult(true);
     }
 
     public SimpleActionResult updateServer(Server server, String minecraftUuid, String serverName) {

@@ -7,6 +7,8 @@ import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class PlayerConnectionTest {
@@ -19,7 +21,7 @@ class PlayerConnectionTest {
         registry.createProfile(player, PlayerConnection.of(platformPlayer));
 
         assertEquals(PlayerConnection.of(platformPlayer), PlayerConnection.of(platformPlayer));
-        assertFalse(registry.isSuperseded(player, PlayerConnection.of(platformPlayer)));
+        assertNotNull(registry.ownedProfile(player, PlayerConnection.of(platformPlayer)));
         registry.destroyProfile(player, PlayerConnection.of(platformPlayer));
         assertFalse(registry.hasProfile(player));
     }
@@ -32,7 +34,7 @@ class PlayerConnectionTest {
         registry.createProfile(player, PlayerConnection.of(second));
 
         assertNotEquals(PlayerConnection.of(first), PlayerConnection.of(second));
-        assertTrue(registry.isSuperseded(player, PlayerConnection.of(first)));
+        assertNull(registry.ownedProfile(player, PlayerConnection.of(first)));
         registry.destroyProfile(player, PlayerConnection.of(first));
         assertTrue(registry.hasProfile(player));
     }

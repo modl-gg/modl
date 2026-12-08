@@ -15,17 +15,14 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import gg.modl.backend.infrastructure.exception.ErrorResponseDTO;
 import gg.modl.backend.infrastructure.exception.GlobalExceptionHandler;
 import gg.modl.backend.infrastructure.proto.ProtoBinaryHttpMessageConverter;
 import gg.modl.backend.infrastructure.proto.ProtoJsonHttpMessageConverter;
 import gg.modl.backend.infrastructure.proto.ProtoValidationAdvice;
 import gg.modl.backend.infrastructure.proto.ProtobufErrorResponseWriter;
 import gg.modl.backend.infrastructure.proto.ProtobufMediaTypes;
-import gg.modl.backend.infrastructure.rest.RESTMappingV1;
 import gg.modl.backend.infrastructure.rest.RESTMappingV3;
 import gg.modl.backend.infrastructure.rest.RequestAttribute;
-import gg.modl.backend.player.controller.MinecraftPlayerController;
 import gg.modl.backend.player.controller.MinecraftPlayerV3Controller;
 import gg.modl.backend.player.dto.response.CreateNoteResult;
 import gg.modl.backend.player.dto.response.LinkedAccountsResult;
@@ -35,7 +32,8 @@ import gg.modl.backend.player.dto.response.PaginatedNotesResult;
 import gg.modl.backend.player.dto.response.PaginatedPunishmentsResult;
 import gg.modl.backend.player.dto.response.PardonResult;
 import gg.modl.backend.player.dto.response.PlayerFetchResult;
-import gg.modl.backend.player.dto.response.PlayerLoginResult;
+import gg.modl.backend.player.dto.response.LoginCheckResult;
+import gg.modl.backend.player.dto.response.PlayerJoinResult;
 import gg.modl.backend.player.dto.response.PlayerLookupResult;
 import gg.modl.backend.player.dto.response.PlayerProfileResult;
 import gg.modl.backend.player.dto.response.PlayerReportsResult;
@@ -43,11 +41,12 @@ import gg.modl.backend.player.dto.response.PunishmentView;
 import gg.modl.backend.player.dto.response.SimpleActionResult;
 import gg.modl.backend.player.dto.response.SimplePunishmentView;
 import gg.modl.backend.player.service.MinecraftPlayerService;
+import gg.modl.backend.player.service.MinecraftLogin;
+import gg.modl.backend.player.service.PlayerLoginService;
 import gg.modl.backend.player.service.PlayerLookupService;
 import gg.modl.backend.player.data.PlayerNoteKind;
 import gg.modl.backend.role.service.MinecraftIssuer;
 import gg.modl.backend.server.data.Server;
-import gg.modl.backend.support.ApplicationJson;
 import gg.modl.backend.support.TestServers;
 import gg.modl.proto.modl.v1.Account;
 import gg.modl.proto.modl.v1.ApiError;
@@ -61,7 +60,8 @@ import gg.modl.proto.modl.v1.PardonResponse;
 import gg.modl.proto.modl.v1.PlayerDisconnectRequest;
 import gg.modl.proto.modl.v1.PlayerGetResponse;
 import gg.modl.proto.modl.v1.PlayerLoginRequest;
-import gg.modl.proto.modl.v1.PlayerLoginResponse;
+import gg.modl.proto.modl.v1.PlayerJoinResponse;
+import gg.modl.proto.modl.v1.PlayerLoginCheckResponse;
 import gg.modl.proto.modl.v1.PlayerLookupRequest;
 import gg.modl.proto.modl.v1.PlayerLookupResponse;
 import gg.modl.proto.modl.v1.PlayerNameResponse;
@@ -80,92 +80,48 @@ import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 class MinecraftPlayerV3ControllerTest {
     private static final UUID PLAYER_UUID = UUID.fromString("11111111-2222-3333-4444-555555555555");
 
     private MinecraftPlayerService minecraftPlayerService;
+    private PlayerLoginService playerLoginService;
     private PlayerLookupService playerLookupService;
     private MockMvc v3MockMvc;
-    private MockMvc v1MockMvc;
     private Server server;
 
     @BeforeEach
     void setUp() {
         minecraftPlayerService = mock(MinecraftPlayerService.class);
+        playerLoginService = mock(PlayerLoginService.class);
         playerLookupService = mock(PlayerLookupService.class);
         server = TestServers.server("Demo", "admin@example.com");
 
-        v3MockMvc = MockMvcBuilders.standaloneSetup(new MinecraftPlayerV3Controller(minecraftPlayerService, playerLookupService))
+        v3MockMvc = MockMvcBuilders.standaloneSetup(new MinecraftPlayerV3Controller(minecraftPlayerService, playerLoginService,
+                playerLookupService))
             .setControllerAdvice(new GlobalExceptionHandler(new ProtobufErrorResponseWriter()), new ProtoValidationAdvice())
             .setMessageConverters(new ProtoBinaryHttpMessageConverter(), new ProtoJsonHttpMessageConverter())
-            .defaultRequest(post("/").requestAttr(RequestAttribute.SERVER, server))
-            .build();
-
-        v1MockMvc = MockMvcBuilders.standaloneSetup(new MinecraftPlayerController(minecraftPlayerService, playerLookupService))
-            .setControllerAdvice(new GlobalExceptionHandler(new ProtobufErrorResponseWriter()))
             .defaultRequest(post("/").requestAttr(RequestAttribute.SERVER, server))
             .build();
     }
 
     @Test
-    void v3LoginAcceptsBinaryRequestAndReturnsBinaryResponse() throws Exception {
-        PlayerLoginResult serviceResult = new PlayerLoginResult(
-            201,
-            List.of(new SimplePunishmentView(
-                "punishment-1",
-                "Ban",
-                "BAN",
-                0,
-                2,
-                true,
-                1_777_777_777_000L,
-                "Rule violation",
-                "Moderator",
-                1_700_000_000_000L,
-                "You are banned",
-                List.of(),
-                false
-            )),
-            List.of(Map.of(
-                "id", "notification-1",
-                "count", 2,
-                "read", false
-            )),
+    void v3LoginCheckAcceptsBinaryRequestAndReturnsBinaryResponse() throws Exception {
+        when(playerLoginService.check(same(server), eq(login()))).thenReturn(new LoginCheckResult(
+            List.of(ban()),
             List.of(Map.of(
                 "minecraftUuid", PLAYER_UUID.toString(),
                 "username", "Byteful",
                 "punishmentId", "punishment-1"
-            ))
-        );
-        when(minecraftPlayerService.login(
-            same(server),
-            eq(PLAYER_UUID),
-            eq("Byteful"),
-            eq("203.0.113.10"),
-            eq("skin-hash"),
-            eq("hub")
-        )).thenReturn(serviceResult);
+            ))));
 
-        PlayerLoginRequest request = PlayerLoginRequest.newBuilder()
-            .setMinecraftUuid(PLAYER_UUID.toString())
-            .setUsername("Byteful")
-            .setIpAddress("203.0.113.10")
-            .setSkinHash("skin-hash")
-            .setServerName("hub")
-            .build();
-
-        MvcResult result = v3MockMvc.perform(post(RESTMappingV3.PREFIX_MINECRAFT + "/players/login")
-                .contentType(ProtobufMediaTypes.APPLICATION_X_PROTOBUF)
-                .accept(ProtobufMediaTypes.APPLICATION_X_PROTOBUF)
-                .content(request.toByteArray()))
-            .andExpect(status().isCreated())
-            .andExpect(content().contentTypeCompatibleWith(ProtobufMediaTypes.APPLICATION_X_PROTOBUF))
+        MvcResult result = postBinary("/players/login-check", loginRequest().toByteArray())
+            .andExpect(status().isOk())
             .andReturn();
 
-        PlayerLoginResponse response = PlayerLoginResponse.parseFrom(result.getResponse().getContentAsByteArray());
-        assertEquals(201, response.getStatus());
+        PlayerLoginCheckResponse response = PlayerLoginCheckResponse.parseFrom(result.getResponse().getContentAsByteArray());
         assertEquals("Ban", response.getActivePunishments(0).getType());
         assertEquals("BAN", response.getActivePunishments(0).getCategory());
         assertEquals(1_777_777_777_000L, response.getActivePunishments(0).getExpiration());
@@ -176,26 +132,92 @@ class MinecraftPlayerV3ControllerTest {
         assertEquals("You are banned", response.getActivePunishments(0).getPlayerDescription());
         assertTrue(response.getActivePunishments(0).getStarted());
         assertEquals(2, response.getActivePunishments(0).getOrdinal());
-        assertEquals("notification-1", response.getPendingNotifications(0).getFieldsOrThrow("id").getStringValue());
-        assertEquals(2, response.getPendingNotifications(0).getFieldsOrThrow("count").getNumberValue());
-        assertFalse(response.getPendingNotifications(0).getFieldsOrThrow("read").getBoolValue());
         assertEquals(PLAYER_UUID.toString(), response.getPendingStatWipes(0).getMinecraftUuid());
         assertEquals("Byteful", response.getPendingStatWipes(0).getUsername());
         assertEquals("punishment-1", response.getPendingStatWipes(0).getPunishmentId());
+        verifyNoInteractions(minecraftPlayerService);
+    }
 
-        verify(minecraftPlayerService).login(
-            same(server),
-            eq(PLAYER_UUID),
-            eq("Byteful"),
-            eq("203.0.113.10"),
-            eq("skin-hash"),
-            eq("hub")
+    @Test
+    void v3JoinAnswers201ForANewPlayerWithTheSessionStartAndNotifications() throws Exception {
+        when(playerLoginService.join(same(server), eq(login()))).thenReturn(new PlayerJoinResult(
+            true,
+            List.of(),
+            List.of(Map.of(
+                "id", "notification-1",
+                "count", 2,
+                "read", false
+            )),
+            Instant.ofEpochMilli(1_700_000_000_123L)));
+
+        MvcResult result = postBinary("/players/join", loginRequest().toByteArray())
+            .andExpect(status().isCreated())
+            .andReturn();
+
+        PlayerJoinResponse response = PlayerJoinResponse.parseFrom(result.getResponse().getContentAsByteArray());
+        assertEquals(1_700_000_000_123L, response.getSessionStartedAt());
+        assertEquals("notification-1", response.getPendingNotifications(0).getFieldsOrThrow("id").getStringValue());
+        assertEquals(2, response.getPendingNotifications(0).getFieldsOrThrow("count").getNumberValue());
+        assertFalse(response.getPendingNotifications(0).getFieldsOrThrow("read").getBoolValue());
+    }
+
+    @Test
+    void v3JoinOfARefusedPlayerAnswersWithoutASessionStart() throws Exception {
+        when(playerLoginService.join(same(server), eq(login())))
+            .thenReturn(new PlayerJoinResult(false, List.of(ban()), List.of(), null));
+
+        MvcResult result = postBinary("/players/join", loginRequest().toByteArray())
+            .andExpect(status().isOk())
+            .andReturn();
+
+        PlayerJoinResponse response = PlayerJoinResponse.parseFrom(result.getResponse().getContentAsByteArray());
+        assertFalse(response.hasSessionStartedAt());
+        assertEquals("punishment-1", response.getActivePunishments(0).getId());
+    }
+
+    private static MinecraftLogin login() {
+        return MinecraftLogin.of(PLAYER_UUID, "Byteful", "203.0.113.10", "skin-hash", "hub");
+    }
+
+    private static PlayerLoginRequest loginRequest() {
+        return PlayerLoginRequest.newBuilder()
+            .setMinecraftUuid(PLAYER_UUID.toString())
+            .setUsername("Byteful")
+            .setIpAddress("203.0.113.10")
+            .setSkinHash("skin-hash")
+            .setServerName("hub")
+            .build();
+    }
+
+    private static SimplePunishmentView ban() {
+        return new SimplePunishmentView(
+            "punishment-1",
+            "Ban",
+            "BAN",
+            0,
+            2,
+            true,
+            1_777_777_777_000L,
+            "Rule violation",
+            "Moderator",
+            1_700_000_000_000L,
+            "You are banned",
+            List.of(),
+            false
         );
+    }
+
+    private ResultActions postBinary(String path, byte[] body) throws Exception {
+        return v3MockMvc.perform(post(RESTMappingV3.PREFIX_MINECRAFT + path)
+                .contentType(ProtobufMediaTypes.APPLICATION_X_PROTOBUF)
+                .accept(ProtobufMediaTypes.APPLICATION_X_PROTOBUF)
+                .content(body))
+            .andExpect(content().contentTypeCompatibleWith(ProtobufMediaTypes.APPLICATION_X_PROTOBUF));
     }
 
     @Test
     void v3LoginRejectsJsonContentTypeWithBinaryApiError() throws Exception {
-        MvcResult result = v3MockMvc.perform(post(RESTMappingV3.PREFIX_MINECRAFT + "/players/login")
+        MvcResult result = v3MockMvc.perform(post(RESTMappingV3.PREFIX_MINECRAFT + "/players/login-check")
                 .contentType(MediaType.APPLICATION_JSON)
                 .accept(ProtobufMediaTypes.APPLICATION_X_PROTOBUF)
                 .content("{}"))
@@ -215,7 +237,7 @@ class MinecraftPlayerV3ControllerTest {
             .setUsername("Byteful")
             .build();
 
-        MvcResult result = v3MockMvc.perform(post(RESTMappingV3.PREFIX_MINECRAFT + "/players/login")
+        MvcResult result = v3MockMvc.perform(post(RESTMappingV3.PREFIX_MINECRAFT + "/players/login-check")
                 .contentType(ProtobufMediaTypes.APPLICATION_X_PROTOBUF)
                 .accept(ProtobufMediaTypes.APPLICATION_X_PROTOBUF)
                 .content(request.toByteArray()))
@@ -235,7 +257,7 @@ class MinecraftPlayerV3ControllerTest {
             .setUsername("")
             .build();
 
-        MvcResult result = v3MockMvc.perform(post(RESTMappingV3.PREFIX_MINECRAFT + "/players/login")
+        MvcResult result = v3MockMvc.perform(post(RESTMappingV3.PREFIX_MINECRAFT + "/players/login-check")
                 .contentType(ProtobufMediaTypes.APPLICATION_X_PROTOBUF)
                 .accept(ProtobufMediaTypes.APPLICATION_X_PROTOBUF)
                 .content(request.toByteArray()))
@@ -252,20 +274,22 @@ class MinecraftPlayerV3ControllerTest {
     }
 
     @Test
-    void v3LoginRefusesNamesOutsideThePlayerNameRuleBeforeTheServiceCall() throws Exception {
+    void v3LoginRoutesRefuseNamesOutsideThePlayerNameRuleBeforeTheServiceCall() throws Exception {
         for (String username : List.of("Some Name!", "Steve;op me", "A2345678901234567")) {
             PlayerLoginRequest request = PlayerLoginRequest.newBuilder()
                 .setMinecraftUuid(PLAYER_UUID.toString())
                 .setUsername(username)
                 .build();
 
-            ApiError error = postExpectingBadRequest("/players/login", request.toByteArray());
+            for (String path : List.of("/players/login-check", "/players/join")) {
+                ApiError error = postExpectingBadRequest(path, request.toByteArray());
 
-            assertEquals("INVALID_ARGUMENT", error.getCode());
-            assertTrue(error.getFieldViolationsList().stream()
-                .anyMatch(violation -> violation.getField().contains("username")));
+                assertEquals("INVALID_ARGUMENT", error.getCode());
+                assertTrue(error.getFieldViolationsList().stream()
+                    .anyMatch(violation -> violation.getField().contains("username")));
+            }
         }
-        verifyNoInteractions(minecraftPlayerService);
+        verifyNoInteractions(minecraftPlayerService, playerLoginService);
     }
 
     @Test
@@ -280,7 +304,7 @@ class MinecraftPlayerV3ControllerTest {
 
         assertEquals("INVALID_ARGUMENT", postExpectingBadRequest("/players/disconnect", disconnect.toByteArray()).getCode());
         assertEquals("INVALID_ARGUMENT", postExpectingBadRequest("/players/update-server", updateServer.toByteArray()).getCode());
-        verifyNoInteractions(minecraftPlayerService);
+        verifyNoInteractions(minecraftPlayerService, playerLoginService);
     }
 
     private ApiError postExpectingBadRequest(String path, byte[] body) throws Exception {
@@ -298,14 +322,8 @@ class MinecraftPlayerV3ControllerTest {
 
     @Test
     void v3LoginServiceFailureReturnsBinaryApiError() throws Exception {
-        when(minecraftPlayerService.login(
-            same(server),
-            eq(PLAYER_UUID),
-            eq("Byteful"),
-            eq("203.0.113.10"),
-            eq(null),
-            eq(null)
-        )).thenThrow(new RuntimeException("boom"));
+        when(playerLoginService.check(same(server), eq(MinecraftLogin.of(PLAYER_UUID, "Byteful", "203.0.113.10", null, null))))
+            .thenThrow(new RuntimeException("boom"));
 
         PlayerLoginRequest request = PlayerLoginRequest.newBuilder()
             .setMinecraftUuid(PLAYER_UUID.toString())
@@ -313,7 +331,7 @@ class MinecraftPlayerV3ControllerTest {
             .setIpAddress("203.0.113.10")
             .build();
 
-        MvcResult result = v3MockMvc.perform(post(RESTMappingV3.PREFIX_MINECRAFT + "/players/login")
+        MvcResult result = v3MockMvc.perform(post(RESTMappingV3.PREFIX_MINECRAFT + "/players/login-check")
                 .contentType(ProtobufMediaTypes.APPLICATION_X_PROTOBUF)
                 .accept(ProtobufMediaTypes.APPLICATION_X_PROTOBUF)
                 .content(request.toByteArray()))
@@ -327,12 +345,10 @@ class MinecraftPlayerV3ControllerTest {
     }
 
     @Test
-    void v3DisconnectAcceptsBinaryRequestAndReturnsBinarySimpleResponse() throws Exception {
-        when(minecraftPlayerService.disconnect(server, PLAYER_UUID.toString()))
-            .thenReturn(new SimpleActionResult(true));
-
+    void v3DisconnectEndsTheSessionItNames() throws Exception {
         PlayerDisconnectRequest request = PlayerDisconnectRequest.newBuilder()
             .setMinecraftUuid(PLAYER_UUID.toString())
+            .setSessionStartedAt(1_700_000_000_123L)
             .build();
 
         MvcResult result = v3MockMvc.perform(post(RESTMappingV3.PREFIX_MINECRAFT + "/players/disconnect")
@@ -345,7 +361,7 @@ class MinecraftPlayerV3ControllerTest {
 
         SimpleResponse response = SimpleResponse.parseFrom(result.getResponse().getContentAsByteArray());
         assertTrue(response.getSuccess());
-        verify(minecraftPlayerService).disconnect(server, PLAYER_UUID.toString());
+        verify(playerLoginService).disconnect(server, PLAYER_UUID.toString(), Instant.ofEpochMilli(1_700_000_000_123L));
     }
 
     @Test
@@ -399,65 +415,6 @@ class MinecraftPlayerV3ControllerTest {
         ApiError error = ApiError.parseFrom(result.getResponse().getContentAsByteArray());
         assertEquals(415, error.getStatusCode());
         assertEquals("UNSUPPORTED_MEDIA_TYPE", error.getCode());
-    }
-
-    @Test
-    void v1LoginInvalidUuidStillReturnsJsonError() throws Exception {
-        MvcResult result = v1MockMvc.perform(post(RESTMappingV1.MINECRAFT_PLAYERS + "/login")
-                .contentType(MediaType.APPLICATION_JSON)
-                .accept(MediaType.APPLICATION_JSON)
-                .content("""
-                    {
-                      "minecraftUUID": "not-a-uuid",
-                      "username": "Byteful",
-                      "ip": "203.0.113.10"
-                    }
-                    """))
-            .andExpect(status().isBadRequest())
-            .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
-            .andReturn();
-
-        ErrorResponseDTO error = ApplicationJson.MAPPER
-            .readValue(result.getResponse().getContentAsByteArray(), ErrorResponseDTO.class);
-        assertEquals(400, error.status());
-        // minecraftUUID now carries @Pattern(UUID) (consistent with the other minecraft request
-        // records), so a malformed UUID is rejected by bean validation -> generic invalid-data message,
-        // rather than propagating to UUID.fromString. The point of this test is the JSON (non-protobuf)
-        // error envelope on the v1 path, which is unchanged.
-        assertTrue(error.error().startsWith("Invalid data provided"));
-        assertFalse(result.getResponse().getContentType().contains(ProtobufMediaTypes.APPLICATION_X_PROTOBUF_VALUE));
-    }
-
-    @Test
-    void v1LoginServiceFailureStillReturnsJsonError() throws Exception {
-        when(minecraftPlayerService.login(
-            same(server),
-            eq(PLAYER_UUID),
-            eq("Byteful"),
-            eq("203.0.113.10"),
-            eq(null),
-            eq(null)
-        )).thenThrow(new RuntimeException("boom"));
-
-        MvcResult result = v1MockMvc.perform(post(RESTMappingV1.MINECRAFT_PLAYERS + "/login")
-                .contentType(MediaType.APPLICATION_JSON)
-                .accept(MediaType.APPLICATION_JSON)
-                .content("""
-                    {
-                      "minecraftUUID": "11111111-2222-3333-4444-555555555555",
-                      "username": "Byteful",
-                      "ip": "203.0.113.10"
-                    }
-                    """))
-            .andExpect(status().isInternalServerError())
-            .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
-            .andReturn();
-
-        ErrorResponseDTO error = ApplicationJson.MAPPER
-            .readValue(result.getResponse().getContentAsByteArray(), ErrorResponseDTO.class);
-        assertEquals(500, error.status());
-        assertEquals("An internal error occurred", error.error());
-        assertFalse(result.getResponse().getContentType().contains(ProtobufMediaTypes.APPLICATION_X_PROTOBUF_VALUE));
     }
 
     @Test

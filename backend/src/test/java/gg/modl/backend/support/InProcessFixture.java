@@ -2,6 +2,7 @@ package gg.modl.backend.support;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import gg.modl.proto.modl.v1.PlayerLoginRequest;
 import java.io.IOException;
 import java.net.http.HttpResponse;
 import java.util.List;
@@ -26,9 +27,13 @@ final class InProcessFixture {
     void seed() throws IOException, InterruptedException {
         requireSuccess(api.panelPut("/v1/panel/setup/steps/account", Map.of("status", "SETUP_STEP_STATUS_DONE")));
         for (Player player : List.of(NOTCH, JEB, DINNERBONE)) {
-            requireSuccess(api.minecraftPost("/v1/minecraft/players/login", Map.of(
-                "minecraftUUID", player.uuid(), "username", player.name(), "ip", player.ip(), "serverName", "lobby",
-                "skinHash", player.skinHash())));
+            requireSuccess(api.minecraftPostProto("/v3/minecraft/players/join", PlayerLoginRequest.newBuilder()
+                .setMinecraftUuid(player.uuid())
+                .setUsername(player.name())
+                .setIpAddress(player.ip())
+                .setServerName("lobby")
+                .setSkinHash(player.skinHash())
+                .build()));
         }
         requireSuccess(api.minecraftPost("/v1/minecraft/punishments/dynamic", Map.of(
             "targetUuid", DINNERBONE.uuid(), "issuerName", "Console", "console", true, "type_ordinal", MANUAL_MUTE, "reason", "Fixture mute")));
@@ -44,7 +49,7 @@ final class InProcessFixture {
         }
     }
 
-    private static void requireSuccess(HttpResponse<String> response) {
+    private static void requireSuccess(HttpResponse<?> response) {
         assertTrue(response.statusCode() == 200 || response.statusCode() == 201,
             () -> response.uri() + " answered " + response.statusCode() + ": " + response.body());
     }

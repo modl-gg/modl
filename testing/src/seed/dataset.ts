@@ -1,5 +1,7 @@
 import { createHash } from "node:crypto";
+import { Endpoints } from "../lib/contract";
 import { jsonField, jsonString } from "../lib/http";
+import { decodeJoin, encodeDisconnect, encodeLogin, type PlayerLogin } from "../lib/minecraft-api";
 
 export const HOUR_MS = 3_600_000;
 export const DAY_MS = 24 * HOUR_MS;
@@ -47,6 +49,28 @@ export interface SeedPlayer {
 
 export interface MinecraftTarget {
   post(path: string, body: unknown, label: string): Promise<unknown>;
+  postProtobuf(path: string, body: Uint8Array, label: string): Promise<Uint8Array | null>;
+}
+
+class PlayerSessions {
+  private readonly started = new Map<string, bigint | undefined>();
+  private readonly minecraft: MinecraftTarget;
+
+  constructor(minecraft: MinecraftTarget) {
+    this.minecraft = minecraft;
+  }
+
+  async join(login: PlayerLogin): Promise<void> {
+    const body = await this.minecraft.postProtobuf(Endpoints.minecraftJoin, encodeLogin(login), "player joins");
+    if (body !== null) this.started.set(login.uuid, decodeJoin(body).sessionStartedAt);
+  }
+
+  async disconnect(uuid: string): Promise<void> {
+    const sessionStartedAt = this.started.get(uuid);
+    if (sessionStartedAt === undefined) return;
+    this.started.delete(uuid);
+    await this.minecraft.postProtobuf(Endpoints.minecraftDisconnect, encodeDisconnect(uuid, sessionStartedAt), "disconnects");
+  }
 }
 
 export interface PanelTarget {
@@ -151,8 +175,9 @@ export function planDataset(targets: DatasetTargets): SeedTimeline {
   const players = seedPlayers();
   const [example, ...others] = players;
   if (!example) throw new Error("the example player is missing");
-  planLogins(timeline, targets.minecraft, others);
-  planExamplePlayer(timeline, targets, example, others);
+  const sessions = new PlayerSessions(targets.minecraft);
+  planLogins(timeline, sessions, others);
+  planExamplePlayer(timeline, targets, sessions, example, others);
   planChat(timeline, targets.minecraft, players);
   planPunishments(timeline, targets.minecraft, others);
   planNotes(timeline, targets.minecraft, others);
@@ -160,39 +185,38 @@ export function planDataset(targets: DatasetTargets): SeedTimeline {
   return timeline;
 }
 
-function planLogins(timeline: SeedTimeline, minecraft: MinecraftTarget, players: readonly SeedPlayer[]): void {
+function planLogins(timeline: SeedTimeline, sessions: PlayerSessions, players: readonly SeedPlayer[]): void {
   for (const [index, player] of players.entries()) {
     const firstDay = HISTORY_DAYS - (index % 10);
     for (const [visit, ip] of player.ips.entries()) {
       timeline.at(timeline.daysAgo(firstDay - visit * 3, 9 + (index % 10)), async () => {
-        await minecraft.post("/v1/minecraft/players/login", {
-          minecraftUUID: player.uuid,
-          username: player.name,
+        await sessions.join({
+          uuid: player.uuid,
+          name: player.name,
           ip,
           skinHash: skinHashFor(player.name),
           serverName: pick(SERVERS, index),
-        }, "player logins");
+        });
       });
     }
     if (index % 4 !== 0) {
-      timeline.at(timeline.daysAgo(1 + (index % 5), 20), async () => {
-        await minecraft.post("/v1/minecraft/players/disconnect", { minecraftUuid: player.uuid }, "disconnects");
+      timeline.at(timeline.daysAgo(1, 16 + (index % 5)), async () => {
+        await sessions.disconnect(player.uuid);
       });
     }
   }
 }
 
-function planExamplePlayer(timeline: SeedTimeline, targets: DatasetTargets, example: SeedPlayer, others: readonly SeedPlayer[]): void {
+function planExamplePlayer(timeline: SeedTimeline, targets: DatasetTargets, sessions: PlayerSessions, example: SeedPlayer,
+  others: readonly SeedPlayer[]): void {
   const { minecraft, panel } = targets;
   const visits = [{ day: 29, ip: 0 }, { day: 12, ip: 1 }, { day: 3, ip: 0 }];
   for (const visit of visits) {
     timeline.at(timeline.daysAgo(visit.day, 18), async () => {
-      await minecraft.post("/v1/minecraft/players/login", {
-        minecraftUUID: example.uuid,
-        username: example.name,
-        ip: pick(example.ips, visit.ip),
-        serverName: "survival",
-      }, "player logins");
+      await sessions.join({ uuid: example.uuid, name: example.name, ip: pick(example.ips, visit.ip), serverName: "survival" });
+    });
+    timeline.at(timeline.daysAgo(visit.day, 20), async () => {
+      await sessions.disconnect(example.uuid);
     });
   }
   timeline.at(timeline.daysAgo(21, 19), async () => {

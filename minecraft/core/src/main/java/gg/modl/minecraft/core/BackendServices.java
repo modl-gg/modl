@@ -4,11 +4,9 @@ import gg.modl.minecraft.api.http.response.StartupResponse;
 import gg.modl.minecraft.core.boot.BackendSession;
 import gg.modl.minecraft.core.connection.BackendLinkWatch;
 import gg.modl.minecraft.core.feature.FeatureSettingsChannel;
-import gg.modl.minecraft.core.login.BanEnforcementAcknowledger;
 import gg.modl.minecraft.core.login.InvalidNameNotice;
-import gg.modl.minecraft.core.login.LoginBudget;
-import gg.modl.minecraft.core.login.LoginFlow;
-import gg.modl.minecraft.core.login.LoginService;
+import gg.modl.minecraft.core.login.LoginCheck;
+import gg.modl.minecraft.core.login.LoginMessages;
 import gg.modl.minecraft.core.login.PlayerNotificationMapper;
 import gg.modl.minecraft.core.network.link.NetworkCoreLink;
 import gg.modl.minecraft.core.realtime.RealtimeConnection;
@@ -18,6 +16,7 @@ import gg.modl.minecraft.core.realtime.SyncPushHandler;
 import gg.modl.minecraft.core.service.sync.SyncService;
 import gg.modl.minecraft.core.service.sync.SyncServiceContext;
 import gg.modl.minecraft.core.session.PlayerSessionService;
+import gg.modl.minecraft.core.session.SessionRecorder;
 import gg.modl.minecraft.core.session.ServerSwitchService;
 import gg.modl.minecraft.core.util.PluginLogger;
 import gg.modl.minecraft.core.util.TeardownStack;
@@ -35,8 +34,7 @@ import java.util.concurrent.TimeUnit;
 public final class BackendServices {
     private final @Nullable String serverInstanceId;
     private final SyncService syncService;
-    private final LoginService loginService;
-    private final LoginFlow loginFlow;
+    private final LoginCheck loginCheck;
     private final PlayerSessionService playerSessionService;
     private final ServerSwitchService serverSwitchService;
     private final FeatureSettingsChannel featureSettings;
@@ -134,14 +132,45 @@ public final class BackendServices {
 
         core.loadServerState(syncService);
 
-        this.loginService = new LoginService(core.getLocaleManager(), syncService, core.getCache(),core.getPunishmentMessageService(),
-                new BanEnforcementAcknowledger(httpClientHolder, logger, core.isDebugMode()),
-                new PlayerNotificationMapper(logger));
-        this.loginFlow = new LoginFlow(httpClientHolder, core.getLoginCache(), loginService, core.getLoginSkins(),
-                core.getForwardedAddressNotice(), new InvalidNameNotice(logger), LoginBudget.SECONDS);
-        this.playerSessionService = new PlayerSessionService(platform, core.getCache(), core.getLocaleManager(),
-                core.getStaff2faService(), syncService, httpClientHolder, core.getLoginCache(),
-                core.getModeration(), core.getCachedProfileRegistry(), loginService, core.getPluginServices());
+        LoginMessages loginMessages = new LoginMessages(core.getLocaleManager());
+        this.loginCheck = LoginCheck.builder()
+                .httpClientHolder(httpClientHolder)
+                .admissions(core.getAdmissions())
+                .loginSkins(core.getLoginSkins())
+                .messages(loginMessages)
+                .punishmentMessages(core.getPunishmentMessageService())
+                .syncService(syncService)
+                .forwardedAddressNotice(core.getForwardedAddressNotice())
+                .invalidNameNotice(new InvalidNameNotice(logger))
+                .serverName(platform::getServerName)
+                .logger(logger)
+                .build();
+        SessionRecorder sessionRecorder = SessionRecorder.builder()
+                .platform(platform)
+                .httpClientHolder(httpClientHolder)
+                .registry(core.getCachedProfileRegistry())
+                .syncService(syncService)
+                .messages(loginMessages)
+                .punishmentMessages(core.getPunishmentMessageService())
+                .notificationMapper(new PlayerNotificationMapper(logger))
+                .logger(logger)
+                .build();
+        teardown.push("stop recording player sessions", sessionRecorder::shutdown);
+        this.playerSessionService = PlayerSessionService.builder()
+                .platform(platform)
+                .cache(core.getCache())
+                .localeManager(core.getLocaleManager())
+                .staff2faService(core.getStaff2faService())
+                .syncService(syncService)
+                .httpClientHolder(httpClientHolder)
+                .moderation(core.getModeration())
+                .registry(core.getCachedProfileRegistry())
+                .verifiedStaff(core.getPluginServices())
+                .admissions(core.getAdmissions())
+                .loginSkins(core.getLoginSkins())
+                .messages(loginMessages)
+                .recorder(sessionRecorder)
+                .build();
         this.serverSwitchService = new ServerSwitchService(httpClientHolder, core.getCache(), core.getLocaleManager(),
                 platform);
     }
@@ -156,6 +185,7 @@ public final class BackendServices {
         NetworkCoreLink link = networkCoreLink;
         if (link != null) onShutdown("stop the network link", link.install(syncService, core.getPluginServices()));
         startRealtimeConnection();
+        playerSessionService.adoptConnectedPlayers();
     }
 
     void shutdown() {

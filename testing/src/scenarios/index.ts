@@ -51,6 +51,7 @@ import { updateCheck, updateDocker } from "./update-check";
 import { updateEmbedded, updateEmbeddedRollback } from "./update-embedded";
 import { updateBackupFailure, updateJar, updateJarInterrupted, updateJarRollback, updateManualGuard } from "./update-jar";
 import { memberVersionMismatch, versionMismatch } from "./version-mismatch";
+import { whitelist } from "./whitelist";
 
 export const SCENARIOS: readonly Scenario[] = [
   setupWizard,
@@ -66,6 +67,7 @@ export const SCENARIOS: readonly Scenario[] = [
   totpLogin,
   secondFactorRequired,
   banKick,
+  whitelist,
   muteChat,
   gui,
   report,

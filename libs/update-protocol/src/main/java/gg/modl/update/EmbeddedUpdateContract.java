@@ -1,7 +1,7 @@
 package gg.modl.update;
 
 public final class EmbeddedUpdateContract {
-    public static final int HOST_API = 2;
+    public static final int HOST_API = 3;
     public static final int LAUNCHER_API = 1;
     public static final int MIN_JAVA = 21;
     public static final String PREPARE = "updatePrepare";

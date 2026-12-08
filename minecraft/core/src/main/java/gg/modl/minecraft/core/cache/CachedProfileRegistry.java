@@ -23,9 +23,9 @@ public class CachedProfileRegistry {
         return profiles.get(uuid);
     }
 
-    public boolean isSuperseded(UUID uuid, PlayerConnection connection) {
+    public @Nullable CachedProfile ownedProfile(UUID uuid, PlayerConnection connection) {
         CachedProfile profile = profiles.get(uuid);
-        return profile != null && !profile.belongsTo(connection);
+        return profile != null && profile.belongsTo(connection) ? profile : null;
     }
 
     public void destroyProfile(UUID uuid, PlayerConnection connection) {

@@ -10,7 +10,6 @@ import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.infrastructure.util.IdGenerator;
 import gg.modl.backend.infrastructure.validation.RequestValidationLimits;
 import gg.modl.backend.infrastructure.validation.SafeUrls;
-import gg.modl.backend.iplookup.settings.PlayerAddressSettingsStore;
 import gg.modl.backend.log.service.AuditActor;
 import gg.modl.backend.log.service.LogService;
 import gg.modl.backend.player.data.Player;
@@ -122,7 +121,7 @@ public class PunishmentLifecycleService {
     private final LogService logService;
     private final PunishmentPromotion promotion;
     private final MinecraftIssuerAuthorizer issuerAuthorizer;
-    private final PlayerAddressSettingsStore addressSettings;
+    private final AltBlockingParents altBlockingParents;
 
     public void validatePunishmentPermission(Server server, String email, int typeOrdinal) {
         validatePunishmentPermission(server, email, typeOrdinal, List.of());
@@ -744,8 +743,7 @@ public class PunishmentLifecycleService {
             return List.of();
         }
         String playerId = player.getId();
-        if (enforceableParents(playerId, punishmentRepository.findActiveAltBlockingBansAmongLinked(playerId, sharedAccountLimit(), clock.instant()))
-            .isEmpty()) {
+        if (altBlockingParents.amongLinked(playerId, clock.instant()).isEmpty()) {
             return List.of();
         }
         ResolvedCategory category = EnforcementCategoryResolver.resolve(
@@ -798,7 +796,8 @@ public class PunishmentLifecycleService {
     }
 
     private Optional<PunishmentRecord> lockedParentToEnforce(String playerId, Instant now) {
-        List<String> candidates = punishmentRepository.findActiveAltBlockingBansAmongLinked(playerId, sharedAccountLimit(), now).stream()
+        List<String> candidates = punishmentRepository
+            .findActiveAltBlockingBansAmongLinked(playerId, altBlockingParents.sharedAccountLimit(), now).stream()
             .map(parent -> parent.punishment().getId())
             .toList();
         if (candidates.isEmpty()) {
@@ -809,28 +808,7 @@ public class PunishmentLifecycleService {
             .map(punishmentRepository::findById)
             .flatMap(Optional::stream)
             .toList();
-        return enforceableParents(playerId, lockedParents).stream().findFirst();
-    }
-
-    private int sharedAccountLimit() {
-        return addressSettings.current().effectiveSharedAccountLimit();
-    }
-
-    private List<PunishmentRecord> enforceableParents(String playerId, List<PunishmentRecord> candidates) {
-        List<PunishmentRecord> parents = candidates.stream().filter(this::enforcesAltBlocking).toList();
-        if (parents.isEmpty()) {
-            return List.of();
-        }
-        LinkedBanExemptions exemptions = LinkedBanExemptions.of(punishmentRepository.findLinkedBansOfPlayer(playerId,
-            parents.stream().map(parent -> parent.punishment().getId()).toList()), statusCalculator);
-        return parents.stream().filter(parent -> !exemptions.covers(parent.punishment().getId())).toList();
-    }
-
-    private boolean enforcesAltBlocking(PunishmentRecord parent) {
-        Punishment punishment = parent.punishment();
-        return punishment.data().altBlocking()
-            && punishment.enforcementCategory() == ResolvedCategory.BAN
-            && statusCalculator.isPunishmentActive(punishment);
+        return altBlockingParents.enforceable(playerId, lockedParents).stream().findFirst();
     }
 
     public List<String> checkRestrictionAutoPardons(Server server, Player player, String currentUsername,

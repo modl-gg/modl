@@ -21,7 +21,6 @@ import gg.modl.backend.settings.data.PunishmentType;
 import gg.modl.backend.settings.service.PunishmentTypeService;
 import gg.modl.backend.staff.data.Staff;
 import gg.modl.backend.staff.service.StaffLookupCache;
-import gg.modl.backend.support.TestAddressSettings;
 import gg.modl.backend.ticket.dto.request.AddReplyRequest;
 import gg.modl.backend.ticket.service.TicketChange;
 import gg.modl.backend.ticket.service.TicketService;
@@ -80,7 +79,7 @@ class PunishmentPermissionAuthorityTest {
             mock(LogService.class),
             mock(PunishmentPromotion.class),
             mock(MinecraftIssuerAuthorizer.class),
-            TestAddressSettings.defaults()
+            mock(AltBlockingParents.class)
         );
     }
 

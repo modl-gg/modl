@@ -1,15 +1,19 @@
 package gg.modl.minecraft.core.boot;
 
+import gg.modl.minecraft.core.login.LoginCheck;
+
 import java.util.function.Consumer;
+import java.util.function.Function;
 
 public interface CoreBootstrap {
     void prepare(CoreAvailability availability);
 
-    void connect(BackendSession session);
+    LoginCheck connect(BackendSession session);
 
     void stop();
 
-    static CoreBootstrap of(Consumer<CoreAvailability> prepare, Consumer<BackendSession> connect, Runnable stop) {
+    static CoreBootstrap of(Consumer<CoreAvailability> prepare, Function<BackendSession, LoginCheck> connect,
+                            Runnable stop) {
         return new CoreBootstrap() {
             @Override
             public void prepare(CoreAvailability availability) {
@@ -17,8 +21,8 @@ public interface CoreBootstrap {
             }
 
             @Override
-            public void connect(BackendSession session) {
-                connect.accept(session);
+            public LoginCheck connect(BackendSession session) {
+                return connect.apply(session);
             }
 
             @Override

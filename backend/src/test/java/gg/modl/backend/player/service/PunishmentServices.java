@@ -4,8 +4,13 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import gg.modl.backend.databasemove.DatabaseMoves;
+import gg.modl.backend.instance.PublicUrls;
+import gg.modl.backend.iplookup.service.AddressForwardingMonitor;
+import gg.modl.backend.iplookup.service.IpLookupService;
 import gg.modl.backend.log.service.LogService;
 import gg.modl.backend.player.PunishmentStore;
+import gg.modl.backend.realtime.publish.RealtimeEventPublisher;
 import gg.modl.backend.role.service.MinecraftIssuerAuthorizer;
 import gg.modl.backend.role.service.PermissionService;
 import gg.modl.backend.role.service.RoleAuthorization;
@@ -28,7 +33,8 @@ public record PunishmentServices(
     IssuerNameResolver issuerNameResolver,
     PunishmentRealtimePublisher realtime,
     PunishmentLifecycleService lifecycle,
-    PunishmentMutationService mutations
+    PunishmentMutationService mutations,
+    PlayerLoginService logins
 ) {
     public static PunishmentServices on(SqlTestDatabase database, PunishmentStore store, PunishmentTypeService types,
                                         OffenderThresholdSettingsService thresholds) {
@@ -38,6 +44,8 @@ public record PunishmentServices(
         when(urls.keyOf(any())).thenReturn(Optional.empty());
         PunishmentRealtimePublisher realtime = mock(PunishmentRealtimePublisher.class);
         TicketService tickets = mock(TicketService.class);
+        AltBlockingParents altBlockingParents =
+            new AltBlockingParents(store.punishments(), statusCalculator, TestAddressSettings.defaults());
         PunishmentLifecycleService lifecycle = new PunishmentLifecycleService(
             database.unitOfWork(),
             database.clock(),
@@ -58,7 +66,7 @@ public record PunishmentServices(
             new PunishmentPromotion(database.unitOfWork(), database.clock(), store.punishments(), store.lock(), statusCalculator,
                 realtime),
             mock(MinecraftIssuerAuthorizer.class),
-            TestAddressSettings.defaults());
+            altBlockingParents);
         PunishmentMutationService mutations = new PunishmentMutationService(
             database.unitOfWork(),
             database.clock(),
@@ -70,6 +78,20 @@ public record PunishmentServices(
             realtime,
             statusCalculator,
             mock(TicketChangeAuthorizer.class));
-        return new PunishmentServices(store, statusCalculator, issuers, realtime, lifecycle, mutations);
+        PlayerPresence presence = new PlayerPresence(database.unitOfWork(), store.players(), mock(RealtimeEventPublisher.class));
+        PlayerLoginService logins = new PlayerLoginService(
+            database.unitOfWork(),
+            database.clock(),
+            mock(DatabaseMoves.class),
+            store.players(),
+            statusCalculator,
+            altBlockingParents,
+            new DeliveredPunishments(statusCalculator, types, issuers),
+            new LoginEnforcement(database.clock(), presence, store.punishments(), lifecycle, mock(AccountLinkingService.class),
+                mock(IpLookupService.class), mock(AddressForwardingMonitor.class)),
+            lifecycle,
+            presence,
+            new PlayerNotificationLinks(mock(PublicUrls.class)));
+        return new PunishmentServices(store, statusCalculator, issuers, realtime, lifecycle, mutations, logins);
     }
 }

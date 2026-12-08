@@ -16,6 +16,7 @@ import gg.modl.backend.player.data.PlayerNoteKind;
 import gg.modl.backend.player.dto.request.MinecraftCreatePlayerNoteRequest;
 import gg.modl.backend.player.dto.response.CreateNoteResult;
 import gg.modl.backend.player.service.MinecraftPlayerService;
+import gg.modl.backend.player.service.PlayerLoginService;
 import gg.modl.backend.player.service.PlayerLookupService;
 import gg.modl.backend.role.service.MinecraftIssuer;
 import gg.modl.backend.server.data.Server;
@@ -40,7 +41,8 @@ class MinecraftPlayerNoteWireTest {
     private final Server server = TestServers.server("Demo", "owner@example.com");
     private final MinecraftPlayerService players = mock(MinecraftPlayerService.class);
     private final MinecraftPlayerController v1 = new MinecraftPlayerController(players, mock(PlayerLookupService.class));
-    private final MinecraftPlayerV3Controller v3 = new MinecraftPlayerV3Controller(players, mock(PlayerLookupService.class));
+    private final MinecraftPlayerV3Controller v3 = new MinecraftPlayerV3Controller(players,
+        mock(PlayerLoginService.class), mock(PlayerLookupService.class));
     private final MockHttpServletRequest http = new MockHttpServletRequest();
 
     static Stream<Arguments> everyRouteAndKind() {

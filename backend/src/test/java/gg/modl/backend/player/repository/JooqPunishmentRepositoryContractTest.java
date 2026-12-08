@@ -19,6 +19,7 @@ import gg.modl.backend.database.ValueTooLongException;
 import gg.modl.backend.database.jooq.tables.records.PunishmentsRecord;
 import gg.modl.backend.infrastructure.proto.ProtoMapperSupport;
 import gg.modl.backend.iplookup.settings.PlayerAddressSettings;
+import gg.modl.backend.iplookup.model.VpnStatus;
 import gg.modl.backend.player.PunishmentStore;
 import gg.modl.backend.player.data.punishment.Punishment;
 import gg.modl.backend.player.data.punishment.PunishmentEvidence;
@@ -777,6 +778,64 @@ class JooqPunishmentRepositoryContractTest {
 
             assertThat(store.punishments().findActiveAltBlockingBansAmongLinked(alt, LINK_LIMIT, NOW)).isEmpty();
             assertThat(store.punishments().findActiveAltBlockingBansAmongLinked(crowdedAlt, LINK_LIMIT, NOW)).isEmpty();
+        }
+    }
+
+    @SqlContractTest
+    void aLoginAddressCarriesTheAltBlockingBansOfItsCleanSharers(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
+            PunishmentStore store = PunishmentStore.on(database);
+            String main = store.addPlayer("main");
+            String joining = store.addPlayer("joining");
+            String address = "198.51.100.20";
+            store.useAddress(main, address);
+            store.issue(main, altBlocking(draft("ALTBAN", BAN, null, null, null), NOW.minusSeconds(5)), ResolvedCategory.BAN);
+            store.issue(main, draft("PLAINBAN", BAN, null, null, null), ResolvedCategory.BAN);
+
+            assertThat(store.punishments().findActiveAltBlockingBansAtAddress(address, null, LINK_LIMIT, NOW)).isEmpty();
+
+            store.lookUpAddress(address, VpnStatus.NO);
+            store.useAddress(joining, address);
+
+            assertThat(recordIds(store.punishments().findActiveAltBlockingBansAtAddress(address, joining, LINK_LIMIT, NOW)))
+                .containsExactly("ALTBAN");
+            assertThat(recordIds(store.punishments().findActiveAltBlockingBansAtAddress(address, null, LINK_LIMIT, NOW)))
+                .containsExactly("ALTBAN");
+            assertThat(store.punishments().findActiveAltBlockingBansAtAddress(address, main, LINK_LIMIT, NOW)).isEmpty();
+            assertThat(store.punishments().findActiveAltBlockingBansAtAddress("198.51.100.21", null, LINK_LIMIT, NOW)).isEmpty();
+
+            store.crowdAddress(address, LINK_LIMIT - 1);
+
+            assertThat(store.punishments().findActiveAltBlockingBansAtAddress(address, joining, LINK_LIMIT, NOW)).isEmpty();
+        }
+    }
+
+    @SqlContractTest
+    void aSharerWhoseRowAtTheAddressIsAProxyCarriesNoAltBlockingBan(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
+            PunishmentStore store = PunishmentStore.on(database);
+            String main = store.addPlayer("main");
+            String address = "198.51.100.40";
+            store.useAddress(main, address);
+            store.lookUpAddress(address, VpnStatus.NO);
+            store.flagAsProxy(main, address);
+            store.issue(main, altBlocking(draft("ALTBAN", BAN, null, null, null), NOW.minusSeconds(5)), ResolvedCategory.BAN);
+
+            assertThat(store.punishments().findActiveAltBlockingBansAtAddress(address, null, LINK_LIMIT, NOW)).isEmpty();
+        }
+    }
+
+    @SqlContractTest
+    void aVpnLoginAddressCarriesNoAltBlockingBan(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
+            PunishmentStore store = PunishmentStore.on(database);
+            String main = store.addPlayer("main");
+            String address = "198.51.100.30";
+            store.useAddress(main, address);
+            store.lookUpAddress(address, VpnStatus.YES);
+            store.issue(main, altBlocking(draft("ALTBAN", BAN, null, null, null), NOW.minusSeconds(5)), ResolvedCategory.BAN);
+
+            assertThat(store.punishments().findActiveAltBlockingBansAtAddress(address, null, LINK_LIMIT, NOW)).isEmpty();
         }
     }
 

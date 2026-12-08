@@ -68,18 +68,14 @@ class RateLimitConfigTest {
     }
 
     @Test
-    void v3MinecraftLoginUsesLoginTier() {
+    void v3MinecraftLoginCheckAndJoinUseLoginTier() {
         assertEquals(
             RateLimitConfig.RateLimitTier.MINECRAFT_LOGIN,
-            tierFor("/v3/minecraft/players/login", "POST")
+            tierFor("/v3/minecraft/players/login-check", "POST")
         );
-    }
-
-    @Test
-    void v1MinecraftLoginUsesLoginTier() {
         assertEquals(
             RateLimitConfig.RateLimitTier.MINECRAFT_LOGIN,
-            tierFor("/v1/minecraft/players/login", "POST")
+            tierFor("/v3/minecraft/players/join", "POST")
         );
     }
 
@@ -91,7 +87,7 @@ class RateLimitConfigTest {
         );
         assertEquals(
             RateLimitConfig.RateLimitTier.MINECRAFT_STANDARD,
-            tierFor("/v1/minecraft/players/disconnect", "POST")
+            tierFor("/v3/minecraft/players/disconnect", "POST")
         );
         assertEquals(
             RateLimitConfig.RateLimitTier.MINECRAFT_STANDARD,

@@ -93,7 +93,7 @@ class LoginDeadlineTest {
 
     private void assertLoginUnavailable() {
         ExecutionException failure = assertThrows(ExecutionException.class,
-                () -> client.playerLogin(login()).get(WAIT_SECONDS, TimeUnit.SECONDS));
+                () -> client.loginCheck(login()).get(WAIT_SECONDS, TimeUnit.SECONDS));
         assertInstanceOf(PanelUnavailableException.class, failure.getCause());
     }
 

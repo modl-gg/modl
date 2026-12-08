@@ -15,10 +15,13 @@ import gg.modl.backend.player.dto.response.PaginatedNotesResult;
 import gg.modl.backend.player.dto.response.PaginatedPunishmentsResult;
 import gg.modl.backend.player.dto.response.PardonResult;
 import gg.modl.backend.player.dto.response.PlayerFetchResult;
-import gg.modl.backend.player.dto.response.PlayerLoginResult;
+import gg.modl.backend.player.dto.response.LoginCheckResult;
+import gg.modl.backend.player.dto.response.PlayerJoinResult;
 import gg.modl.backend.player.dto.response.PlayerLookupResult;
 import gg.modl.backend.player.dto.response.PlayerProfileResult;
+import gg.modl.backend.player.service.MinecraftLogin;
 import gg.modl.backend.player.service.MinecraftPlayerService;
+import gg.modl.backend.player.service.PlayerLoginService;
 import gg.modl.backend.player.service.PlayerLookupService;
 import gg.modl.backend.role.service.MinecraftIssuer;
 import gg.modl.backend.server.data.Server;
@@ -31,8 +34,9 @@ import gg.modl.proto.modl.v1.PardonPlayerRequest;
 import gg.modl.proto.modl.v1.PardonResponse;
 import gg.modl.proto.modl.v1.PlayerDisconnectRequest;
 import gg.modl.proto.modl.v1.PlayerGetResponse;
+import gg.modl.proto.modl.v1.PlayerJoinResponse;
+import gg.modl.proto.modl.v1.PlayerLoginCheckResponse;
 import gg.modl.proto.modl.v1.PlayerLoginRequest;
-import gg.modl.proto.modl.v1.PlayerLoginResponse;
 import gg.modl.proto.modl.v1.PlayerLookupRequest;
 import gg.modl.proto.modl.v1.PlayerLookupResponse;
 import gg.modl.proto.modl.v1.PlayerNameResponse;
@@ -45,8 +49,10 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import java.time.Instant;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -61,29 +67,36 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class MinecraftPlayerV3Controller {
     private final MinecraftPlayerService minecraftPlayerService;
+    private final PlayerLoginService playerLoginService;
     private final PlayerLookupService playerLookupService;
 
     @PostMapping(
-        value = "/login",
+        value = "/login-check",
         consumes = ProtobufMediaTypes.APPLICATION_X_PROTOBUF_VALUE,
         produces = ProtobufMediaTypes.APPLICATION_X_PROTOBUF_VALUE
     )
-    public ResponseEntity<PlayerLoginResponse> login(
+    public ResponseEntity<PlayerLoginCheckResponse> loginCheck(
         @RequestBody @Valid PlayerLoginRequest request,
         HttpServletRequest httpRequest
     ) {
         Server server = RequestUtil.getRequestServer(httpRequest);
-        PlayerLoginResult result = minecraftPlayerService.login(
-            server,
-            UuidUtils.requireCanonical(request.getMinecraftUuid()),
-            request.getUsername(),
-            request.hasIpAddress() ? request.getIpAddress() : null,
-            request.hasSkinHash() ? request.getSkinHash() : null,
-            request.hasServerName() ? request.getServerName() : null
-        );
+        LoginCheckResult result = playerLoginService.check(server, minecraftLogin(request));
+        return ResponseEntity.ok(MinecraftPlayerProtoMapper.toLoginCheckResponse(result));
+    }
 
-        return ResponseEntity.status(result.status())
-            .body(MinecraftPlayerProtoMapper.toPlayerLoginResponse(result));
+    @PostMapping(
+        value = "/join",
+        consumes = ProtobufMediaTypes.APPLICATION_X_PROTOBUF_VALUE,
+        produces = ProtobufMediaTypes.APPLICATION_X_PROTOBUF_VALUE
+    )
+    public ResponseEntity<PlayerJoinResponse> join(
+        @RequestBody @Valid PlayerLoginRequest request,
+        HttpServletRequest httpRequest
+    ) {
+        Server server = RequestUtil.getRequestServer(httpRequest);
+        PlayerJoinResult result = playerLoginService.join(server, minecraftLogin(request));
+        return ResponseEntity.status(result.created() ? HttpStatus.CREATED : HttpStatus.OK)
+            .body(MinecraftPlayerProtoMapper.toPlayerJoinResponse(result));
     }
 
     @PostMapping(
@@ -96,12 +109,18 @@ public class MinecraftPlayerV3Controller {
         HttpServletRequest httpRequest
     ) {
         Server server = RequestUtil.getRequestServer(httpRequest);
-        boolean success = minecraftPlayerService.disconnect(
-            server,
-            request.getMinecraftUuid()
-        ).success();
+        playerLoginService.disconnect(server, UuidUtils.requireCanonical(request.getMinecraftUuid()).toString(),
+            request.hasSessionStartedAt() ? Instant.ofEpochMilli(request.getSessionStartedAt()) : null);
+        return ResponseEntity.ok(MinecraftPlayerProtoMapper.toSimpleResponse(true));
+    }
 
-        return ResponseEntity.ok(MinecraftPlayerProtoMapper.toSimpleResponse(success));
+    private static MinecraftLogin minecraftLogin(PlayerLoginRequest request) {
+        return MinecraftLogin.of(
+            UuidUtils.requireCanonical(request.getMinecraftUuid()),
+            request.getUsername(),
+            request.hasIpAddress() ? request.getIpAddress() : null,
+            request.hasSkinHash() ? request.getSkinHash() : null,
+            request.hasServerName() ? request.getServerName() : null);
     }
 
     @PostMapping(

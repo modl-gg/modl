@@ -43,9 +43,9 @@ public class PlayerPresence {
         });
     }
 
-    public void markOffline(Server server, String minecraftUuid, Instant at) {
+    public void markOffline(Server server, String minecraftUuid, @Nullable Instant sessionStartedAt, Instant at) {
         unitOfWork.write(() -> {
-            if (playerRepository.markOffline(minecraftUuid, at)) {
+            if (playerRepository.markOffline(minecraftUuid, sessionStartedAt, at)) {
                 announceAfterCommit(server, List.of(minecraftUuid));
             }
         });

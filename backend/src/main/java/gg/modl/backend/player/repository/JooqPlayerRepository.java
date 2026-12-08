@@ -310,8 +310,10 @@ public class JooqPlayerRepository implements PlayerRepository {
     }
 
     @Override
-    public boolean markOffline(String uuid, Instant now) {
-        return unitOfWork.write(() -> sessions.endAll(PLAYERS.MINECRAFT_UUID.eq(PlayerColumns.uuid(uuid)), now)) > 0;
+    public boolean markOffline(String uuid, @Nullable Instant sessionStartedAt, Instant now) {
+        Condition player = PLAYERS.MINECRAFT_UUID.eq(PlayerColumns.uuid(uuid));
+        Condition session = sessionStartedAt == null ? player : player.and(PLAYERS.LAST_LOGIN_AT.eq(sessionStartedAt));
+        return unitOfWork.write(() -> sessions.endAll(session, now)) > 0;
     }
 
     @Override

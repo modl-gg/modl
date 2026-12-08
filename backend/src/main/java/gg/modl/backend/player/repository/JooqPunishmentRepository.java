@@ -1,6 +1,7 @@
 package gg.modl.backend.player.repository;
 
 import static gg.modl.backend.database.jooq.Tables.PLAYERS;
+import static gg.modl.backend.database.jooq.Tables.PLAYER_IPS;
 import static gg.modl.backend.database.jooq.Tables.PLAYER_LINKS;
 import static gg.modl.backend.database.jooq.Tables.PUNISHMENTS;
 import static gg.modl.backend.database.jooq.Tables.PUNISHMENT_EVIDENCE;
@@ -17,6 +18,7 @@ import gg.modl.backend.database.InsertIfAbsent;
 import gg.modl.backend.database.JsonColumns;
 import gg.modl.backend.database.TextLimits;
 import gg.modl.backend.database.UnitOfWork;
+import gg.modl.backend.database.jooq.tables.PlayerIps;
 import gg.modl.backend.database.jooq.tables.Punishments;
 import gg.modl.backend.database.jooq.tables.records.PlayersRecord;
 import gg.modl.backend.database.jooq.tables.records.PunishmentEvidenceRecord;
@@ -174,6 +176,25 @@ public class JooqPunishmentRepository implements PunishmentRepository {
             .where(ColumnLookups.matches(PLAYER_LINKS.PLAYER_ID, playerId))
             .and(PLAYER_LINKS.SHARED_CLEAN_ADDRESS.isTrue())
             .and(CleanLinkEvidence.currentlyShared(playerId, PUNISHMENTS.PLAYER_ID, sharedAccountLimit))
+            .and(PUNISHMENTS.ALT_BLOCKING.eq(true))
+            .and(PUNISHMENTS.ENFORCEMENT_CATEGORY.eq(ResolvedCategory.BAN.name()))
+            .and(PunishmentConditions.activeAt(now))
+            .orderBy(PUNISHMENTS.ISSUED_AT, PUNISHMENTS.ID)
+            .fetch(), children::forEnforcement));
+    }
+
+    @Override
+    public List<PunishmentRecord> findActiveAltBlockingBansAtAddress(String address, @Nullable String excludedPlayerId,
+                                                                     int sharedAccountLimit, Instant now) {
+        String storedAddress = PlayerColumns.storableAddress(address);
+        if (storedAddress == null) {
+            return List.of();
+        }
+        PlayerIps sharerAtAddress = PLAYER_IPS.as("sharer_at_address");
+        return unitOfWork.read(() -> records(selectWithPlayer()
+            .join(sharerAtAddress).on(sharerAtAddress.PLAYER_ID.eq(PUNISHMENTS.PLAYER_ID))
+            .where(CleanLinkEvidence.cleanSharerAt(sharerAtAddress, storedAddress, excludedPlayerId, sharedAccountLimit))
+            .and(excludedPlayerId == null ? DSL.noCondition() : PUNISHMENTS.PLAYER_ID.ne(excludedPlayerId))
             .and(PUNISHMENTS.ALT_BLOCKING.eq(true))
             .and(PUNISHMENTS.ENFORCEMENT_CATEGORY.eq(ResolvedCategory.BAN.name()))
             .and(PunishmentConditions.activeAt(now))

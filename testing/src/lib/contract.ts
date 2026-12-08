@@ -97,8 +97,8 @@ export const ConsolePatterns = {
     /proxycheck\.io without a key reached its limit of \d+ lookups today for this server's address\. New player addresses stay unknown, so they cannot carry alt bans, until tomorrow \(UTC\)\. A free proxycheck\.io key raises the limit: Panel > Settings > Moderation > Player addresses\./,
   loginInvalidName:
     /Refused the login of [0-9a-f-]{36}: its player name does not follow the Minecraft name rule /,
-  loginCheckOverridden:
-    /\S+ was refused before modl checked their bans, but another plugin allowed the login; modl denies it because their bans were not checked\./,
+  joinedWithoutLoginCheck:
+    /\S+ joined without passing modl's login check, so modl disconnected them; another plugin allowed a login that was refused before modl checked their bans\./,
   playerAddressesNotForwarded:
     /Players are connecting from [a-z ]+ addresses, so their real IPs are not being forwarded\. modl will not link accounts by these addresses\./,
   dateFormatFallback:
@@ -501,7 +501,9 @@ export const Endpoints = {
   serverKey: (id: string) => `/v1/panel/settings/server-keys/${encodeURIComponent(id)}`,
   minecraftStartup: "/v2/minecraft/startup",
   minecraftSyncV3: "/v3/minecraft/players/sync",
-  minecraftPlayerLogin: "/v1/minecraft/players/login",
+  minecraftLoginCheck: "/v3/minecraft/players/login-check",
+  minecraftJoin: "/v3/minecraft/players/join",
+  minecraftDisconnect: "/v3/minecraft/players/disconnect",
   generalSettings: "/v1/panel/settings/general",
   playerAddressSettings: "/v1/panel/settings/player-addresses",
   webhookSettings: "/v1/panel/settings/webhooks",

@@ -8,6 +8,8 @@ import com.velocitypowered.api.proxy.server.RegisteredServer;
 import dev.simplix.cirrus.player.CirrusPlayerWrapper;
 import dev.simplix.cirrus.velocity.wrapper.VelocityPlayerWrapper;
 import gg.modl.minecraft.api.AbstractPlayer;
+import gg.modl.minecraft.core.cache.ConnectedPlayer;
+import gg.modl.minecraft.core.cache.PlayerConnection;
 import gg.modl.minecraft.core.Platform;
 import gg.modl.minecraft.core.PlatformMessaging;
 import gg.modl.minecraft.core.network.ProxyBackend;
@@ -42,7 +44,6 @@ import java.util.LinkedHashSet;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
-import com.velocitypowered.api.util.GameProfile;
 import gg.modl.minecraft.core.util.PluginLogger;
 import net.kyori.adventure.text.serializer.gson.GsonComponentSerializer;
 
@@ -289,6 +290,14 @@ public class VelocityPlatform implements Platform {
     }
 
     @Override
+    public Collection<ConnectedPlayer> getConnectedPlayers() {
+        return server.getAllPlayers().stream()
+                .map(player -> new ConnectedPlayer(player.getUniqueId(), player.getUsername(),
+                        player.getRemoteAddress().getAddress().getHostAddress(), PlayerConnection.of(player)))
+                .collect(Collectors.toList());
+    }
+
+    @Override
     public @Nullable AbstractPlayer getPlayer(UUID uuid) {
         Player player = server.getPlayer(uuid).orElse(null);
         if (player == null) return null;
@@ -325,6 +334,12 @@ public class VelocityPlatform implements Platform {
     public void kickPlayer(AbstractPlayer player, String reason) {
         if (player == null) return;
         server.getPlayer(player.getUuid()).ifPresent(velocityPlayer -> velocityPlayer.disconnect(toKickComponent(reason)));
+    }
+
+    @Override
+    public void kick(PlayerConnection connection, String reason) {
+        Player velocityPlayer = connection.as(Player.class);
+        if (velocityPlayer != null && velocityPlayer.isActive()) velocityPlayer.disconnect(toKickComponent(reason));
     }
 
     @Override
@@ -373,14 +388,7 @@ public class VelocityPlatform implements Platform {
     @Override
     public @Nullable String getPlayerSkinTexture(UUID uuid) {
         Player player = getOnlinePlayer(uuid);
-        return player == null ? null : texturesOf(player);
-    }
-
-    static @Nullable String texturesOf(Player player) {
-        for (GameProfile.Property prop : player.getGameProfileProperties()) {
-            if ("textures".equals(prop.getName())) return prop.getValue();
-        }
-        return null;
+        return player == null ? null : VelocityTextures.of(player);
     }
 
     @Override

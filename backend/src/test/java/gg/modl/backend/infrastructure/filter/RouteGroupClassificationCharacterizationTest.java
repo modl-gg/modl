@@ -270,7 +270,8 @@ class RouteGroupClassificationCharacterizationTest {
         assertEquals(RateLimitTier.PUBLIC_MEDIA_UPLOAD, tier(config, "/v1/public/evidence-upload/token/presign", "POST"));
         assertEquals(RateLimitTier.PANEL_STANDARD, tier(config, "/v1/public", "GET"));
         assertEquals(RateLimitTier.PANEL_STANDARD, tier(config, "/v1/publicfoo", "GET"));
-        assertEquals(RateLimitTier.MINECRAFT_LOGIN, tier(config, "/v1/minecraft/players/login", "POST"));
+        assertEquals(RateLimitTier.MINECRAFT_LOGIN, tier(config, "/v3/minecraft/players/login-check", "POST"));
+        assertEquals(RateLimitTier.MINECRAFT_LOGIN, tier(config, "/v3/minecraft/players/join", "POST"));
         assertEquals(RateLimitTier.MINECRAFT_STANDARD, tier(config, "/v1/minecraft/players/sync", "POST"));
         assertEquals(RateLimitTier.MINECRAFT_PANEL_LINK, tier(config, "/v1/minecraft/panel/login-link", "POST"));
         assertEquals(RateLimitTier.MINECRAFT_PANEL_LINK, tier(config, "/v1/minecraft/panel/link-account", "POST"));
@@ -315,7 +316,7 @@ class RouteGroupClassificationCharacterizationTest {
         assertEquals(RateLimitTier.AUTH_SEND_CODE, tier(config, "/v1/panel/auth/send-email-code;x=1", "POST"));
         assertEquals(RateLimitTier.AUTH_SEND_CODE, tier(config, "/%761/panel/auth/%73end-email-code", "POST"));
         assertEquals(RateLimitTier.SETUP_CLAIM, tier(config, "//v1/public/setup/claim/", "POST"));
-        assertEquals(RateLimitTier.MINECRAFT_LOGIN, tier(config, "/%761/minecraft/players/login", "POST"));
+        assertEquals(RateLimitTier.MINECRAFT_LOGIN, tier(config, "/%763/minecraft/players/login-check", "POST"));
         for (String path : ENCODED_INVITATION_ACCEPT_PATHS) {
             assertEquals(RateLimitTier.INVITATION_ACCEPT, tier(config, path, "POST"), () -> "path=" + path);
         }

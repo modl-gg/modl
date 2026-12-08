@@ -54,8 +54,8 @@ public class RateLimitConfig {
         new PathRule(RESTMappingV3.PREFIX_MINECRAFT + "/", RateLimitTier.MINECRAFT_STANDARD)
     );
     private static final Map<String, RateLimitTier> EXACT_PATH_RULES = Map.ofEntries(
-        Map.entry(RESTMappingV1.MINECRAFT_PLAYERS + "/login", RateLimitTier.MINECRAFT_LOGIN),
-        Map.entry(RESTMappingV3.PREFIX_MINECRAFT + "/players/login", RateLimitTier.MINECRAFT_LOGIN),
+        Map.entry(RESTMappingV3.PREFIX_MINECRAFT + "/players/login-check", RateLimitTier.MINECRAFT_LOGIN),
+        Map.entry(RESTMappingV3.PREFIX_MINECRAFT + "/players/join", RateLimitTier.MINECRAFT_LOGIN),
         Map.entry(RESTMappingV1.PUBLIC_SETUP + "/claim", RateLimitTier.SETUP_CLAIM),
         Map.entry(RESTMappingV1.PUBLIC_SETUP + "/sign-in", RateLimitTier.SETUP_CLAIM),
         Map.entry(RESTMappingV1.PANEL_SETUP + "/public-url/check", RateLimitTier.PANEL_HEAVY),
@@ -233,7 +233,7 @@ public class RateLimitConfig {
     }
 
     public enum RateLimitTier {
-        MINECRAFT_LOGIN(10000, Duration.ofMinutes(1), RateLimitScope.CREDENTIAL),
+        MINECRAFT_LOGIN(20000, Duration.ofMinutes(1), RateLimitScope.CREDENTIAL),
         MINECRAFT_STANDARD(6000, Duration.ofMinutes(1), RateLimitScope.CREDENTIAL),
         MINECRAFT_PANEL_LINK(300, Duration.ofMinutes(1), RateLimitScope.CREDENTIAL),
         MINECRAFT_CLIENT_CEILING(30000, Duration.ofMinutes(1)),

@@ -192,7 +192,7 @@ export const EXPECTED_MODL_LINES: readonly PatternRule[] = [
   { id: "plain-http-notice", pattern: ConsolePatterns.plainHttpNotice },
   { id: "player-addresses-not-forwarded", pattern: ConsolePatterns.playerAddressesNotForwarded },
   { id: "login-invalid-name", pattern: ConsolePatterns.loginInvalidName },
-  { id: "login-check-overridden", pattern: ConsolePatterns.loginCheckOverridden },
+  { id: "joined-without-login-check", pattern: ConsolePatterns.joinedWithoutLoginCheck },
   { id: "keyless-lookup-limit", pattern: ConsolePatterns.keylessLookupLimitReached },
   { id: "member-players-can-join", pattern: ConsolePatterns.memberPlayersCanJoin },
   {

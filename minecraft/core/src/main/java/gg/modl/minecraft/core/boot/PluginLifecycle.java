@@ -31,7 +31,7 @@ public final class PluginLifecycle {
     private final long mismatchRetryMillis;
     private final BackendClientIdentity identity;
     private final VersionMismatchReports mismatches = new VersionMismatchReports();
-    private final LoginGate gate = new LoginGate();
+    private final LoginEntrance entrance = new LoginEntrance();
     private final CoreAvailability availability = () -> this.state;
     private volatile CoreState state = CoreState.STARTING;
     private @Nullable BootLocale locale;
@@ -45,7 +45,6 @@ public final class PluginLifecycle {
     private @Nullable StartupRequest startupRequest;
     private boolean corePrepared;
     private @Nullable StartupFailureAnnouncer failureAnnouncer;
-    private boolean gateRegistered;
     private boolean stopped;
     private @Nullable VersionMismatchFailure shownMismatch;
     private @Nullable VersionMismatchFailure refusedAttempt;
@@ -136,6 +135,10 @@ public final class PluginLifecycle {
         return availability;
     }
 
+    public LoginEntrance entrance() {
+        return entrance;
+    }
+
     public void failClosed(String reason, String remedy) {
         failClosed(StartupFailure.of(reason, remedy));
     }
@@ -168,7 +171,7 @@ public final class PluginLifecycle {
         }
         if (stopPreparedCore) stopCore();
         synchronized (this) {
-            allowLogins();
+            denyLogins(CoreState.UNAVAILABLE.refusalMessageKey(), Collections.<String, String>emptyMap());
         }
         if (running != null) running.shutdown();
     }
@@ -261,7 +264,7 @@ public final class PluginLifecycle {
         CoreBootstrap core = bootstrap;
         if (stopped || !awaitingFirstStart() || core == null) return;
         try {
-            core.connect(session);
+            entrance.attach(core.connect(session));
         } catch (RuntimeException | LinkageError failure) {
             failToStart(failure);
             return;
@@ -324,7 +327,7 @@ public final class PluginLifecycle {
         state = CoreState.INCOMPATIBLE;
         announce(mismatch);
         probe = CompatibilityProbe.start(connections, logger, () -> onMainThread(this::resumeCompatible));
-        onMainThread(() -> denyLoginsWhile(CoreState.INCOMPATIBLE));
+        denyLogins(CoreState.INCOMPATIBLE.refusalMessageKey(), Collections.<String, String>emptyMap());
     }
 
     private synchronized void onKeyRejectedWhileRunning() {
@@ -333,7 +336,7 @@ public final class PluginLifecycle {
         StartupRequest request = startupRequest;
         if (stopped || state != CoreState.RUNNING || connections == null || connecting == null || request == null) return;
         state = CoreState.KEY_REJECTED;
-        onMainThread(() -> denyLoginsWhile(CoreState.KEY_REJECTED));
+        denyLogins(CoreState.KEY_REJECTED.refusalMessageKey(), Collections.<String, String>emptyMap());
         BackendConnector renewal = new BackendConnector(configuredKeyCall(connecting, connections, request),
                 connecting.rejectedCredentialsRemedy(), logger, startup -> onMainThread(this::resumeWithAcceptedKey),
                 retryDelaysMillis, PluginLifecycle::nothingToStop, this::onRefusedWhileRunning, mismatchRetryMillis);
@@ -343,11 +346,6 @@ public final class PluginLifecycle {
 
     private boolean isConnectedCore() {
         return state == CoreState.RUNNING || state == CoreState.KEY_REJECTED;
-    }
-
-    private synchronized void denyLoginsWhile(CoreState refusing) {
-        if (stopped || state != refusing) return;
-        denyLogins(refusing.refusalMessageKey(), Collections.<String, String>emptyMap());
     }
 
     private synchronized void resumeWithAcceptedKey() {
@@ -395,6 +393,7 @@ public final class PluginLifecycle {
     }
 
     private void stopCore() {
+        entrance.detach();
         CoreBootstrap core = bootstrap;
         if (core == null) return;
         try {
@@ -426,22 +425,16 @@ public final class PluginLifecycle {
     }
 
     private void denyLogins(String messageKey, Map<String, String> placeholders) {
-        if (!gateRegistered) {
-            host.registerLoginGate(gate);
-            gateRegistered = true;
-        }
         try {
-            gate.deny(locale().message(messageKey, placeholders));
+            entrance.close(locale().message(messageKey, placeholders));
         } catch (RuntimeException | LinkageError unavailable) {
+            entrance.close(LoginEntrance.LOCALE_UNAVAILABLE_REFUSAL);
             logger.warning("The login message " + messageKey + " could not be loaded: " + describe(unavailable));
         }
     }
 
     private void allowLogins() {
-        gate.open();
-        if (!gateRegistered) return;
-        host.unregisterLoginGate();
-        gateRegistered = false;
+        entrance.open();
     }
 
     private BootLocale locale() {

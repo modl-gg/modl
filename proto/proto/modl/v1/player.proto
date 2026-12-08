@@ -108,6 +108,10 @@ message PlayerDisconnectRequest {
   ];
   reserved 2, 3;
   reserved "session_duration_ms", "server_instance_id";
+  optional int64 session_started_at = 4 [
+    json_name = "sessionStartedAt",
+    (buf.validate.field).int64.gt = 0
+  ];
 }
 
 message PlayerLookupRequest {
@@ -209,13 +213,15 @@ message CommandLogBatchRequest {
 
 // --- Responses ---
 
-message PlayerLoginResponse {
+message PlayerLoginCheckResponse {
+  repeated SimplePunishment active_punishments = 1 [json_name = "activePunishments"];
+  repeated PendingStatWipe pending_stat_wipes = 2 [json_name = "pendingStatWipes"];
+}
+
+message PlayerJoinResponse {
   repeated SimplePunishment active_punishments = 1 [json_name = "activePunishments"];
   repeated google.protobuf.Struct pending_notifications = 2 [json_name = "pendingNotifications"];
-  reserved 3;
-  reserved "pending_ip_lookups";
-  repeated PendingStatWipe pending_stat_wipes = 4 [json_name = "pendingStatWipes"];
-  int32 status = 5;
+  optional int64 session_started_at = 3 [json_name = "sessionStartedAt"];
 }
 
 message PlayerGetResponse {

@@ -49,6 +49,7 @@ private static final long serialVersionUID = 0L;
             gg.modl.proto.modl.v1.PlayerDisconnectRequest.class, gg.modl.proto.modl.v1.PlayerDisconnectRequest.Builder.class);
   }
 
+  private int bitField0_;
   public static final int MINECRAFT_UUID_FIELD_NUMBER = 1;
   @SuppressWarnings("serial")
   private volatile java.lang.Object minecraftUuid_ = "";
@@ -88,6 +89,25 @@ private static final long serialVersionUID = 0L;
     }
   }
 
+  public static final int SESSION_STARTED_AT_FIELD_NUMBER = 4;
+  private long sessionStartedAt_ = 0L;
+  /**
+   * <code>optional int64 session_started_at = 4 [json_name = "sessionStartedAt", (.buf.validate.field) = { ... }</code>
+   * @return Whether the sessionStartedAt field is set.
+   */
+  @java.lang.Override
+  public boolean hasSessionStartedAt() {
+    return ((bitField0_ & 0x00000001) != 0);
+  }
+  /**
+   * <code>optional int64 session_started_at = 4 [json_name = "sessionStartedAt", (.buf.validate.field) = { ... }</code>
+   * @return The sessionStartedAt.
+   */
+  @java.lang.Override
+  public long getSessionStartedAt() {
+    return sessionStartedAt_;
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -105,12 +125,19 @@ private static final long serialVersionUID = 0L;
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(minecraftUuid_)) {
       com.google.protobuf.GeneratedMessage.writeString(output, 1, minecraftUuid_);
     }
+    if (((bitField0_ & 0x00000001) != 0)) {
+      output.writeInt64(4, sessionStartedAt_);
+    }
     getUnknownFields().writeTo(output);
   }
   private int computeSerializedSize_0() {
     int size = 0;
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(minecraftUuid_)) {
       size += com.google.protobuf.GeneratedMessage.computeStringSize(1, minecraftUuid_);
+    }
+    if (((bitField0_ & 0x00000001) != 0)) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeInt64Size(4, sessionStartedAt_);
     }
     return size;
   }
@@ -138,6 +165,11 @@ private static final long serialVersionUID = 0L;
 
     if (!getMinecraftUuid()
         .equals(other.getMinecraftUuid())) return false;
+    if (hasSessionStartedAt() != other.hasSessionStartedAt()) return false;
+    if (hasSessionStartedAt()) {
+      if (getSessionStartedAt()
+          != other.getSessionStartedAt()) return false;
+    }
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -151,6 +183,11 @@ private static final long serialVersionUID = 0L;
     hash = (19 * hash) + getDescriptor().hashCode();
     hash = (37 * hash) + MINECRAFT_UUID_FIELD_NUMBER;
     hash = (53 * hash) + getMinecraftUuid().hashCode();
+    if (hasSessionStartedAt()) {
+      hash = (37 * hash) + SESSION_STARTED_AT_FIELD_NUMBER;
+      hash = (53 * hash) + com.google.protobuf.Internal.hashLong(
+          getSessionStartedAt());
+    }
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
     return hash;
@@ -283,6 +320,7 @@ private static final long serialVersionUID = 0L;
       super.clear();
       bitField0_ = 0;
       minecraftUuid_ = "";
+      sessionStartedAt_ = 0L;
       return this;
     }
 
@@ -319,6 +357,12 @@ private static final long serialVersionUID = 0L;
       if (((from_bitField0_ & 0x00000001) != 0)) {
         result.minecraftUuid_ = minecraftUuid_;
       }
+      int to_bitField0_ = 0;
+      if (((from_bitField0_ & 0x00000002) != 0)) {
+        result.sessionStartedAt_ = sessionStartedAt_;
+        to_bitField0_ |= 0x00000001;
+      }
+      result.bitField0_ |= to_bitField0_;
     }
 
     @java.lang.Override
@@ -337,6 +381,9 @@ private static final long serialVersionUID = 0L;
         minecraftUuid_ = other.minecraftUuid_;
         bitField0_ |= 0x00000001;
         onChanged();
+      }
+      if (other.hasSessionStartedAt()) {
+        setSessionStartedAt(other.getSessionStartedAt());
       }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
@@ -367,6 +414,11 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000001;
               break;
             } // case 10
+            case 32: {
+              sessionStartedAt_ = input.readInt64();
+              bitField0_ |= 0x00000002;
+              break;
+            } // case 32
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -452,6 +504,46 @@ private static final long serialVersionUID = 0L;
       checkByteStringIsUtf8(value);
       minecraftUuid_ = value;
       bitField0_ |= 0x00000001;
+      onChanged();
+      return this;
+    }
+
+    private long sessionStartedAt_ ;
+    /**
+     * <code>optional int64 session_started_at = 4 [json_name = "sessionStartedAt", (.buf.validate.field) = { ... }</code>
+     * @return Whether the sessionStartedAt field is set.
+     */
+    @java.lang.Override
+    public boolean hasSessionStartedAt() {
+      return ((bitField0_ & 0x00000002) != 0);
+    }
+    /**
+     * <code>optional int64 session_started_at = 4 [json_name = "sessionStartedAt", (.buf.validate.field) = { ... }</code>
+     * @return The sessionStartedAt.
+     */
+    @java.lang.Override
+    public long getSessionStartedAt() {
+      return sessionStartedAt_;
+    }
+    /**
+     * <code>optional int64 session_started_at = 4 [json_name = "sessionStartedAt", (.buf.validate.field) = { ... }</code>
+     * @param value The sessionStartedAt to set.
+     * @return This builder for chaining.
+     */
+    public Builder setSessionStartedAt(long value) {
+
+      sessionStartedAt_ = value;
+      bitField0_ |= 0x00000002;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>optional int64 session_started_at = 4 [json_name = "sessionStartedAt", (.buf.validate.field) = { ... }</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearSessionStartedAt() {
+      bitField0_ = (bitField0_ & ~0x00000002);
+      sessionStartedAt_ = 0L;
       onChanged();
       return this;
     }

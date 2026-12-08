@@ -6,7 +6,6 @@ import gg.modl.backend.infrastructure.rest.RESTMappingV1;
 import gg.modl.backend.infrastructure.rest.RequestUtil;
 import gg.modl.backend.infrastructure.validation.RegExpConstants;
 import gg.modl.backend.infrastructure.validation.RequestValidationLimits;
-import gg.modl.backend.infrastructure.validation.ValidIpAddress;
 import gg.modl.backend.player.data.PlayerNoteKind;
 import gg.modl.backend.player.dto.request.MinecraftCreatePlayerNoteRequest;
 import gg.modl.backend.player.dto.request.OnlinePlayerPage;
@@ -17,7 +16,6 @@ import gg.modl.backend.player.dto.response.PaginatedNotesResult;
 import gg.modl.backend.player.dto.response.PaginatedPunishmentsResult;
 import gg.modl.backend.player.dto.response.PardonResult;
 import gg.modl.backend.player.dto.response.PlayerFetchResult;
-import gg.modl.backend.player.dto.response.PlayerLoginResult;
 import gg.modl.backend.player.dto.response.PlayerLookupResult;
 import gg.modl.backend.player.dto.response.PlayerProfileResult;
 import gg.modl.backend.player.service.MinecraftPlayerService;
@@ -53,41 +51,6 @@ import org.springframework.web.bind.annotation.RestController;
 public class MinecraftPlayerController {
     private final MinecraftPlayerService minecraftPlayerService;
     private final PlayerLookupService playerLookupService;
-
-    @PostMapping("/login")
-    public ResponseEntity<Map<String, Object>> login(
-        @RequestBody @Valid LoginRequest request,
-        HttpServletRequest httpRequest
-    ) {
-        Server server = RequestUtil.getRequestServer(httpRequest);
-        PlayerLoginResult result = minecraftPlayerService.login(
-            server,
-            UUID.fromString(request.minecraftUUID()),
-            request.username(),
-            request.ip(),
-            request.skinHash(),
-            request.serverName()
-        );
-
-        Map<String, Object> body = new LinkedHashMap<>();
-        body.put("status", result.status());
-        body.put("activePunishments", result.activePunishments());
-        body.put("pendingNotifications", result.pendingNotifications());
-        if (!result.pendingStatWipes().isEmpty()) {
-            body.put("pendingStatWipes", result.pendingStatWipes());
-        }
-        return ResponseEntity.status(result.status()).body(body);
-    }
-
-    @PostMapping("/disconnect")
-    public ResponseEntity<Map<String, Object>> disconnect(
-        @RequestBody @Valid DisconnectRequest request,
-        HttpServletRequest httpRequest
-    ) {
-        Server server = RequestUtil.getRequestServer(httpRequest);
-        boolean success = minecraftPlayerService.disconnect(server, request.minecraftUuid()).success();
-        return ResponseEntity.ok(successBody(success));
-    }
 
     @PostMapping("/update-server")
     public ResponseEntity<Map<String, Object>> updateServer(
@@ -323,20 +286,6 @@ public class MinecraftPlayerController {
 
     private Map<String, Object> successBody(boolean success) {
         return Map.of("status", 200, "success", success);
-    }
-
-    public record LoginRequest(
-        @NotBlank @Pattern(regexp = RegExpConstants.UUID) String minecraftUUID,
-        @NotBlank @Pattern(regexp = RegExpConstants.MINECRAFT_USERNAME) String username,
-        @NotBlank @ValidIpAddress String ip,
-        @Size(max = RequestValidationLimits.ID_MAX_LENGTH) String skinHash,
-        @Size(max = RequestValidationLimits.LOG_SERVER_NAME_MAX_LENGTH) String serverName
-    ) {
-    }
-
-    public record DisconnectRequest(
-        @NotBlank @Pattern(regexp = RegExpConstants.UUID) String minecraftUuid
-    ) {
     }
 
     public record UpdateServerRequest(

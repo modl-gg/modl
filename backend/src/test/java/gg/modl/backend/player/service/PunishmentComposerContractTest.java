@@ -44,7 +44,7 @@ import gg.modl.backend.player.data.punishment.PunishmentStatus;
 import gg.modl.backend.player.data.punishment.ResolvedCategory;
 import gg.modl.backend.player.dto.request.AddModificationRequest;
 import gg.modl.backend.player.dto.request.CreatePunishmentRequest;
-import gg.modl.backend.player.dto.response.PlayerLoginResult;
+import gg.modl.backend.player.dto.response.LoginCheckResult;
 import gg.modl.backend.player.dto.response.SimplePunishmentView;
 import gg.modl.backend.player.dto.response.SyncPunishmentEntry;
 import gg.modl.backend.player.dto.response.SyncResult;
@@ -103,13 +103,13 @@ class PunishmentComposerContractTest {
                 request(BAN, null, null, DAY));
 
             database.clock().advance(Duration.ofDays(2));
-            assertThat(login(database, services, player)).extracting(SimplePunishmentView::id).containsExactly(id);
+            assertThat(login(services, player)).extracting(SimplePunishmentView::id).containsExactly(id);
 
             assertThat(services.lifecycle().acknowledgePunishment(server, PunishmentStore.uuidOf(player), id, true).success()).isTrue();
             assertThat(services.store().activeUntil(id)).isEqualTo(NOW.plusMillis(3 * DAY));
 
             database.clock().advance(Duration.ofDays(1).plusMillis(1));
-            assertThat(login(database, services, player)).isEmpty();
+            assertThat(login(services, player)).isEmpty();
         }
     }
 
@@ -125,10 +125,10 @@ class PunishmentComposerContractTest {
             assertThat(idsOf(sync(database, services, List.of(player)).data().pendingPunishments())).containsExactly(id);
 
             services.lifecycle().acknowledgePunishment(server, PunishmentStore.uuidOf(player), id, true);
-            assertThat(login(database, services, player)).extracting(SimplePunishmentView::id).containsExactly(id);
+            assertThat(login(services, player)).extracting(SimplePunishmentView::id).containsExactly(id);
 
             database.clock().advance(Duration.ofDays(1).plusMillis(1));
-            assertThat(login(database, services, player)).isEmpty();
+            assertThat(login(services, player)).isEmpty();
             assertThat(idsOf(sync(database, services, List.of(player)).data().pendingPunishments())).isEmpty();
         }
     }
@@ -146,15 +146,15 @@ class PunishmentComposerContractTest {
             ban.getAttachedTicketIds().add("REPORT-1");
             store.issue(main, ban, ResolvedCategory.BAN);
 
-            assertThat(login(database, services, main)).hasSize(1);
-            String linkedId = login(database, services, alt).getFirst().id();
+            assertThat(login(services, main)).hasSize(1);
+            String linkedId = login(services, alt).getFirst().id();
 
             database.clock().advance(Duration.ofSeconds(5));
             assertThat(audit(database, services).rollbackPunishment(server, "PARENTID", "mistake", OWNER_ISSUER)).isTrue();
 
             Instant now = database.clock().instant();
-            assertThat(login(database, services, main)).isEmpty();
-            assertThat(login(database, services, alt)).isEmpty();
+            assertThat(login(services, main)).isEmpty();
+            assertThat(login(services, alt)).isEmpty();
             assertThat(store.punishments().count(PunishmentPhase.ACTIVE, now)).isZero();
             assertThat(store.punishments().count(PunishmentPhase.UNSTARTED, now)).isZero();
             assertThat(store.players().findEnforcedBanHolders(List.of(main, alt), now)).isEmpty();
@@ -195,7 +195,7 @@ class PunishmentComposerContractTest {
             assertThat(idsOf(synced.data().recentlyModifiedPunishments()))
                 .containsExactlyInAnyOrder("BANBANBA", "MUTEMUTE", "QUEUEDBA");
             assertThat(synced.data().pendingPunishments()).isEmpty();
-            assertThat(login(database, services, player)).isEmpty();
+            assertThat(login(services, player)).isEmpty();
             assertThat(store.punishment("QUEUEDBA").isUnstarted()).isFalse();
             verify(services.realtime(), times(3)).punishmentModified(eq(server), any());
         }
@@ -411,8 +411,8 @@ class PunishmentComposerContractTest {
                     assertThat(modification.reason()).isEqualTo("Reviewed");
                 });
                 assertThat(services.store().punishment(pair.linkedId()).isPardoned()).isTrue();
-                assertThat(login(database, services, pair.main())).isEmpty();
-                assertThat(login(database, services, pair.alt())).isEmpty();
+                assertThat(login(services, pair.main())).isEmpty();
+                assertThat(login(services, pair.alt())).isEmpty();
             }
             verify(services.realtime(), times(3)).punishmentsPardoned(eq(server), any());
             verify(services.realtime(), times(3)).punishmentPardoned(eq(server), any());
@@ -453,7 +453,7 @@ class PunishmentComposerContractTest {
                 new AddModificationRequest("APPEAL_REJECT", "Moderator", null, null, "Upheld", null), Shortenings.PERMITTED);
 
             assertThat(services.store().punishment(pair.linkedId()).getModifications()).isEmpty();
-            assertThat(login(database, services, pair.alt())).hasSize(1);
+            assertThat(login(services, pair.alt())).hasSize(1);
         }
     }
 
@@ -471,14 +471,14 @@ class PunishmentComposerContractTest {
             assertThat(store.punishment(pair.parentId()).data().altBlocking()).isFalse();
             assertThat(store.punishment(pair.parentId()).hasEndedEnforcement()).isFalse();
             assertThat(store.punishment(pair.linkedId()).isPardoned()).isTrue();
-            assertThat(login(database, services, pair.alt())).isEmpty();
-            assertThat(login(database, services, pair.main())).hasSize(1);
+            assertThat(login(services, pair.alt())).isEmpty();
+            assertThat(login(services, pair.main())).hasSize(1);
 
             services.mutations().addModification(server, main, pair.parentId(),
                 new AddModificationRequest("SET_ALT_BLOCKING_TRUE", "Moderator", null, null, "Reviewed", null), Shortenings.PERMITTED);
 
             assertThat(store.punishment(pair.parentId()).data().altBlocking()).isTrue();
-            assertThat(login(database, services, pair.alt())).hasSize(1);
+            assertThat(login(services, pair.alt())).hasSize(1);
         }
     }
 
@@ -495,7 +495,7 @@ class PunishmentComposerContractTest {
 
             assertThat(services.store().punishment(pair.parentId()).data().altBlocking()).isTrue();
             assertThat(services.store().punishment(pair.linkedId()).isPardoned()).isFalse();
-            assertThat(login(database, services, pair.alt())).hasSize(1);
+            assertThat(login(services, pair.alt())).hasSize(1);
         }
     }
 
@@ -562,20 +562,20 @@ class PunishmentComposerContractTest {
             String player = store.addPlayer("wiped");
             store.issue(player, draft("EXPIRED1", BAN, DAY, NOW.minusMillis(2 * DAY), null), ResolvedCategory.BAN);
             UUID uuid = PunishmentStore.uuidOf(player);
-            assertThat(loginResult(database, services, player).pendingStatWipes()).isEmpty();
+            assertThat(loginResult(services, player).pendingStatWipes()).isEmpty();
 
             services.mutations().addModification(server, uuid, "EXPIRED1",
                 new AddModificationRequest("SET_WIPING_TRUE", "Moderator", null, null, "Reviewed", null), Shortenings.PERMITTED);
 
             assertThat(store.punishment("EXPIRED1").data().wipeAfterExpiry()).isTrue();
-            assertThat(loginResult(database, services, player).pendingStatWipes()).singleElement()
+            assertThat(loginResult(services, player).pendingStatWipes()).singleElement()
                 .satisfies(wipe -> assertThat(wipe).containsEntry("punishmentId", "EXPIRED1"));
 
             services.mutations().addModification(server, uuid, "EXPIRED1",
                 new AddModificationRequest("SET_WIPING_FALSE", "Moderator", null, null, "Reviewed", null), Shortenings.PERMITTED);
 
             assertThat(store.punishment("EXPIRED1").data().wipeAfterExpiry()).isFalse();
-            assertThat(loginResult(database, services, player).pendingStatWipes()).isEmpty();
+            assertThat(loginResult(services, player).pendingStatWipes()).isEmpty();
             assertThat(services.mutations().acknowledgeStatWipe(server, "EXPIRED1", () -> true).success()).isFalse();
         }
     }
@@ -597,16 +597,16 @@ class PunishmentComposerContractTest {
 
             assertThat(store.punishment(id)).isEqualTo(before);
             assertThat(store.activeUntil(id)).isEqualTo(activeUntil);
-            assertThat(login(database, services, banned)).singleElement().satisfies(view -> {
+            assertThat(login(services, banned)).singleElement().satisfies(view -> {
                 assertThat(view.category()).isEqualTo("BAN");
                 assertThat(view.type()).isEqualTo("Griefing (deleted)");
             });
-            assertThat(login(database, services, alt)).singleElement()
+            assertThat(login(services, alt)).singleElement()
                 .satisfies(view -> assertThat(view.category()).isEqualTo("BAN"));
             assertThat(store.punishments().countByCategory(PunishmentPhase.ACTIVE, database.clock().instant()))
-                .containsEntry(ResolvedCategory.BAN, 1L);
+                .containsEntry(ResolvedCategory.BAN, 2L);
             assertThat(store.punishments().countByCategory(PunishmentPhase.UNSTARTED, database.clock().instant()))
-                .containsEntry(ResolvedCategory.BAN, 1L);
+                .containsEntry(ResolvedCategory.BAN, 0L);
         }
     }
 
@@ -687,30 +687,12 @@ class PunishmentComposerContractTest {
             .getStaffDetails(server, "Mod", "all");
     }
 
-    private List<SimplePunishmentView> login(SqlTestDatabase database, PunishmentServices services, String player) {
-        return loginResult(database, services, player).activePunishments();
+    private List<SimplePunishmentView> login(PunishmentServices services, String player) {
+        return loginResult(services, player).activePunishments();
     }
 
-    private PlayerLoginResult loginResult(SqlTestDatabase database, PunishmentServices services, String player) {
-        MinecraftPlayerService players = new MinecraftPlayerService(
-            mock(PlayerService.class),
-            services.store().players(),
-            services.store().punishments(),
-            mock(TicketRepository.class),
-            services.statusCalculator(),
-            types.types(),
-            services.lifecycle(),
-            mock(AccountLinkingService.class),
-            services.issuerNameResolver(),
-            mock(IpLookupService.class),
-            mock(AddressForwardingMonitor.class),
-            mock(MinecraftIssuerAuthorizer.class),
-            database.clock(),
-            new PlayerNotificationLinks(mock(PublicUrls.class)),
-            mock(MinecraftPunishmentViews.class),
-            mock(PlayerWarnings.class),
-            presence(database, services));
-        return players.login(server, PunishmentStore.uuidOf(player), "Player_" + player, null, null, null);
+    private LoginCheckResult loginResult(PunishmentServices services, String player) {
+        return services.logins().check(server, MinecraftLogin.of(PunishmentStore.uuidOf(player), "Player_" + player, null, null, null));
     }
 
     private SyncResult sync(SqlTestDatabase database, PunishmentServices services, List<String> online) {

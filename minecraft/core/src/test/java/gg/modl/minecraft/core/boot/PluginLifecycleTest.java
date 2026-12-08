@@ -9,6 +9,9 @@ import gg.modl.minecraft.core.connection.ConnectionConfigLoader;
 import gg.modl.minecraft.core.connection.PanelUrl;
 import gg.modl.minecraft.core.connection.ProxyForwarding;
 import gg.modl.minecraft.core.embedded.EmbeddedServerException;
+import gg.modl.minecraft.core.login.LoginAttempt;
+import gg.modl.minecraft.core.login.LoginCheck;
+import gg.modl.minecraft.core.login.LoginVerdict;
 import gg.modl.minecraft.core.packet.PacketEventsRequirement;
 import gg.modl.minecraft.core.plugin.PluginInfo;
 import gg.modl.minecraft.core.support.RecordingPluginLogger;
@@ -29,6 +32,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
@@ -40,9 +44,11 @@ import java.util.function.Supplier;
 import static java.util.Collections.singletonList;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 class PluginLifecycleTest {
     private static final long WAIT_SECONDS = 45;
@@ -52,6 +58,9 @@ class PluginLifecycleTest {
     private static final String INCOMPATIBLE_STARTUP_JSON = "{\"panelUrl\":\"https://panel.example.test\","
             + "\"serverInstanceId\":\"srv-1\",\"modlVersion\":\"9.0.0\"}";
     private static final long TEST_MISMATCH_RETRY_MILLIS = 50;
+    private static final LoginAttempt ATTEMPT =
+            new LoginAttempt(UUID.fromString("123e4567-e89b-12d3-a456-426614174000"), "modltester", "127.0.0.1", null);
+    private static final LoginCheck ADMITTING_CHECK = admittingCheck();
 
     @TempDir
     Path dataFolder;
@@ -111,8 +120,7 @@ class PluginLifecycleTest {
         assertEquals("https://panel.example.test", panelUrl.get());
         assertEquals("srv-1", bootstrap.sessions.get(0).serverInstanceId());
         assertEquals(CoreState.RUNNING, lifecycle.availability().state());
-        assertTrue(host.gate.isOpen());
-        assertEquals(1, host.unregistrations.get());
+        assertTrue(loginVerdict().isAdmitted());
         assertEquals(1, host.mainThreadTasks.get());
         assertEquals(1, bootstrap.preparations.get());
         assertTrue(logger.warnings().isEmpty(), logger.warnings().toString());
@@ -129,7 +137,7 @@ class PluginLifecycleTest {
         connections.report(connections.mismatchWith("9.0.0"));
 
         assertEquals(CoreState.INCOMPATIBLE, lifecycle.availability().state());
-        assertFalse(host.gate.isOpen());
+        assertFalse(loginVerdict().isAdmitted());
     }
 
     @Test
@@ -149,15 +157,15 @@ class PluginLifecycleTest {
                 + "Check remote.api-key.");
         assertEquals(CoreState.KEY_REJECTED, lifecycle.availability().state());
         assertEquals("api_errors.connection_failed", lifecycle.availability().state().refusalMessageKey());
-        assertFalse(host.gate.isOpen());
-        assertTrue(host.gate.deniedMessage().contains("Connection to panel failed"), host.gate.deniedMessage());
+        assertFalse(loginVerdict().isAdmitted());
+        assertTrue(loginVerdict().refusal().contains("Connection to panel failed"), loginVerdict().refusal());
 
         keyOnDisk = "renewed_key";
 
         awaitState(CoreState.RUNNING);
         PluginLifecycle running = lifecycle;
         synchronized (running) {
-            assertTrue(host.gate.isOpen());
+            assertTrue(loginVerdict().isAdmitted());
             assertEquals(1, accepted.get());
         }
         assertEquals("renewed_key", connections.requestHeaders().get("X-API-Key"));
@@ -183,7 +191,7 @@ class PluginLifecycleTest {
 
         PluginLifecycle running = lifecycle;
         synchronized (running) {
-            assertTrue(host.gate.isOpen());
+            assertTrue(loginVerdict().isAdmitted());
         }
         assertEquals(requestsWhileRunning + 2, startupRequests.get());
         assertTrue(logger.warnings().isEmpty(), logger.warnings().toString());
@@ -219,15 +227,15 @@ class PluginLifecycleTest {
 
         awaitState(CoreState.INCOMPATIBLE);
         assertEquals("api_errors.version_mismatch", lifecycle.availability().state().refusalMessageKey());
-        assertFalse(host.gate.isOpen());
-        assertTrue(host.gate.deniedMessage().contains("being updated"), host.gate.deniedMessage());
+        assertFalse(loginVerdict().isAdmitted());
+        assertTrue(loginVerdict().refusal().contains("being updated"), loginVerdict().refusal());
         assertTrue(bootstrap.sessions.isEmpty());
 
         startupJson = STARTUP_JSON;
 
         awaitCoreStart(bootstrap);
         assertEquals(CoreState.RUNNING, lifecycle.availability().state());
-        assertTrue(host.gate.isOpen());
+        assertTrue(loginVerdict().isAdmitted());
     }
 
     @Test
@@ -240,8 +248,8 @@ class PluginLifecycleTest {
         failuresBeforeSuccess.set(Integer.MAX_VALUE);
 
         awaitState(CoreState.STARTING);
-        assertFalse(host.gate.isOpen());
-        assertTrue(host.gate.deniedMessage().contains("Connection to panel failed"), host.gate.deniedMessage());
+        assertFalse(loginVerdict().isAdmitted());
+        assertTrue(loginVerdict().refusal().contains("Connection to panel failed"), loginVerdict().refusal());
     }
 
     @Test
@@ -305,15 +313,12 @@ class PluginLifecycleTest {
         lifecycle = remoteLifecycle(this::reachableSource);
 
         lifecycle.enable(REQUEST, bootstrap);
-
-        assertNotNull(host.gate);
-        assertFalse(host.gate.isOpen());
-        assertTrue(host.gate.deniedMessage().contains("Connection to panel failed"));
+        assertFalse(loginVerdict().isAdmitted());
+        assertTrue(loginVerdict().refusal().contains("Connection to panel failed"));
 
         assertEquals(1, bootstrap.preparations.get());
         awaitCoreStart(bootstrap);
         assertTrue(lifecycle.availability().state().isRunning());
-        assertEquals(1, host.unregistrations.get());
         assertTrue(host.mainThreadTasks.get() >= 1);
         assertEquals(3, startupRequests.get());
     }
@@ -342,8 +347,8 @@ class PluginLifecycleTest {
 
         lifecycle.enable(REQUEST, bootstrap);
 
-        assertFalse(host.gate.isOpen());
-        assertTrue(host.gate.deniedMessage().contains("Connection to panel failed"));
+        assertFalse(loginVerdict().isAdmitted());
+        assertTrue(loginVerdict().refusal().contains("Connection to panel failed"));
         assertTrue(bootstrap.sessions.isEmpty());
         assertEquals(1, bootstrap.preparations.get());
         assertEquals(CoreState.STARTING, lifecycle.availability().state());
@@ -353,7 +358,7 @@ class PluginLifecycleTest {
 
         awaitCoreStart(bootstrap);
         assertTrue(lifecycle.availability().state().isRunning());
-        assertTrue(host.gate.isOpen());
+        assertTrue(loginVerdict().isAdmitted());
         assertTrue(logger.warnings().isEmpty(), logger.warnings().toString());
         assertFalse(logger.infos().stream().anyMatch(line -> line.startsWith("Connected to the modl server")), logger.infos().toString());
     }
@@ -369,7 +374,7 @@ class PluginLifecycleTest {
 
         awaitSevere("modl is not running: The built-in panel made no startup progress for 180 seconds.");
         assertTrue(logger.severes().stream().anyMatch(line -> line.startsWith("Fix the problem and restart the server")));
-        assertTrue(host.gate.deniedMessage().contains("not running"));
+        assertTrue(loginVerdict().refusal().contains("not running"));
         assertTrue(bootstrap.sessions.isEmpty());
         assertEquals(CoreState.UNAVAILABLE, lifecycle.availability().state());
         assertEquals(1, bootstrap.preparations.get());
@@ -424,8 +429,8 @@ class PluginLifecycleTest {
         lifecycle.enable(REQUEST, bootstrap);
 
         assertTrue(bootstrap.sessions.isEmpty());
-        assertFalse(host.gate.isOpen());
-        assertTrue(host.gate.deniedMessage().contains("not running"));
+        assertFalse(loginVerdict().isAdmitted());
+        assertTrue(loginVerdict().refusal().contains("not running"));
         assertTrue(logger.severes().stream().anyMatch(line -> line.contains("modl is not running: connection.yml: remote.api-key")));
         assertTrue(logger.severes().stream().anyMatch(line -> line.contains("Players cannot join")));
     }
@@ -462,7 +467,7 @@ class PluginLifecycleTest {
         lifecycle.enable(REQUEST, bootstrap);
 
         assertEquals(CoreState.UNAVAILABLE, lifecycle.availability().state());
-        assertFalse(host.gate.isOpen());
+        assertFalse(loginVerdict().isAdmitted());
         assertEquals(1, bootstrap.stops.get());
         assertTrue(logger.warnings().stream().anyMatch(line -> line.startsWith("modl could not register its commands")),
                 logger.warnings().toString());
@@ -493,8 +498,8 @@ class PluginLifecycleTest {
         assertEquals(0, startupRequests.get());
         assertEquals(singletonList(CoreState.UNAVAILABLE), bootstrap.statesWhenPrepared);
         assertTrue(bootstrap.sessions.isEmpty());
-        assertFalse(host.gate.isOpen());
-        assertTrue(host.gate.deniedMessage().contains("PacketEvents 2.14.0 or newer"));
+        assertFalse(loginVerdict().isAdmitted());
+        assertTrue(loginVerdict().refusal().contains("PacketEvents 2.14.0 or newer"));
         assertTrue(logger.severes().stream().anyMatch(line ->
                 line.equals("modl is not running: PacketEvents is not installed, but modl needs PacketEvents 2.14.0 or newer.")));
         assertTrue(logger.severes().stream().anyMatch(line ->
@@ -512,7 +517,7 @@ class PluginLifecycleTest {
         lifecycle.enable(REQUEST, bootstrap);
 
         assertTrue(bootstrap.sessions.isEmpty());
-        assertFalse(host.gate.isOpen());
+        assertFalse(loginVerdict().isAdmitted());
         assertTrue(logger.severes().stream().anyMatch(line -> line.contains("Port 8080 is already in use")));
     }
 
@@ -524,7 +529,7 @@ class PluginLifecycleTest {
         lifecycle.enable(REQUEST, bootstrap);
 
         awaitSevere("modl is not running: modl failed to start (broken listener).");
-        assertFalse(host.gate.isOpen());
+        assertFalse(loginVerdict().isAdmitted());
         assertEquals(CoreState.UNAVAILABLE, lifecycle.availability().state());
         assertEquals(0, bootstrap.stops.get());
 
@@ -540,7 +545,7 @@ class PluginLifecycleTest {
 
         lifecycle.enable(REQUEST, bootstrap);
 
-        assertFalse(host.gate.isOpen());
+        assertFalse(loginVerdict().isAdmitted());
         assertEquals(CoreState.UNAVAILABLE, lifecycle.availability().state());
         assertEquals(1, bootstrap.stops.get());
         assertEquals(0, startupRequests.get());
@@ -560,7 +565,7 @@ class PluginLifecycleTest {
                 RecordingBootstrap.failingToConnect(new NoClassDefFoundError("net/kyori/adventure/text/Component")));
 
         awaitSevere("modl is not running: modl failed to start (net/kyori/adventure/text/Component).");
-        assertFalse(host.gate.isOpen());
+        assertFalse(loginVerdict().isAdmitted());
     }
 
     @Test
@@ -575,7 +580,7 @@ class PluginLifecycleTest {
         lifecycle.enable(REQUEST, bootstrap);
 
         assertEquals(0, bootstrap.preparations.get());
-        assertFalse(host.gate.isOpen());
+        assertFalse(loginVerdict().isAdmitted());
         assertTrue(logger.severes().stream().anyMatch(line -> line.contains("libraries could not be downloaded")));
     }
 
@@ -587,10 +592,8 @@ class PluginLifecycleTest {
         lifecycle = remoteLifecycle(this::reachableSource);
 
         lifecycle.enable(REQUEST, new RecordingBootstrap());
-
-        assertNotNull(host.gate);
-        assertFalse(host.gate.isOpen());
-        assertTrue(host.gate.deniedMessage().contains("Connection to panel failed"));
+        assertFalse(loginVerdict().isAdmitted());
+        assertTrue(loginVerdict().refusal().contains("Connection to panel failed"));
     }
 
     @Test
@@ -607,6 +610,16 @@ class PluginLifecycleTest {
         assertEquals(2, order.size());
         assertEquals("core", order.get(0));
         assertEquals("backend", order.get(1));
+    }
+
+    private LoginVerdict loginVerdict() {
+        return lifecycle.entrance().admit(ATTEMPT).join();
+    }
+
+    private static LoginCheck admittingCheck() {
+        LoginCheck check = mock(LoginCheck.class);
+        when(check.check(any())).thenReturn(CompletableFuture.completedFuture(LoginVerdict.admitted()));
+        return check;
     }
 
     private void awaitWarning(String expected) throws InterruptedException {
@@ -688,8 +701,6 @@ class PluginLifecycleTest {
     }
 
     private final class FakeHost implements PluginHost {
-        private volatile LoginGate gate;
-        private final AtomicInteger unregistrations = new AtomicInteger();
         private volatile Optional<StartupFailure> unmetRequirement = Optional.empty();
         private volatile Set<Integer> gamePorts = Collections.singleton(25565);
         private volatile Set<Integer> rconPorts = Collections.emptySet();
@@ -698,8 +709,6 @@ class PluginLifecycleTest {
         @Override public PlatformType platformType() { return PlatformType.SPIGOT; }
         @Override public Path dataFolder() { return dataFolder; }
         @Override public RecordingPluginLogger logger() { return logger; }
-        @Override public void registerLoginGate(LoginGate gate) { this.gate = gate; }
-        @Override public void unregisterLoginGate() { unregistrations.incrementAndGet(); }
         @Override public void runOnMainThread(Runnable task) {
             mainThreadTasks.incrementAndGet();
             task.run();
@@ -794,10 +803,11 @@ class PluginLifecycleTest {
         }
 
         @Override
-        public synchronized void connect(BackendSession session) {
+        public synchronized LoginCheck connect(BackendSession session) {
             rethrow(connectFailure);
             sessions.add(session);
             started.countDown();
+            return ADMITTING_CHECK;
         }
 
         @Override

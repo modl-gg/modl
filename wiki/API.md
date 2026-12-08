@@ -103,7 +103,7 @@ curl -s -X POST "$PANEL/v1/minecraft/players/<uuid>/notes" -H "X-API-Key: $KEY" 
 | `GET /v1/minecraft/dashboard/stats` | Counts for a status display |
 | `GET /v1/health` | `{"status":"ok","timestamp":<epoch ms>}` |
 
-Do not call `/players/login`, `/players/disconnect`, `/players/sync`, `/punishments/acknowledge`, or `/v2/minecraft/startup`: they change how the panel sees online players and enforcement.
+Do not call `/players/login-check`, `/players/join`, `/players/disconnect`, `/players/sync`, `/punishments/acknowledge`, or `/v2/minecraft/startup`: they change how the panel sees online players and enforcement.
 
 ## Responses and errors
 
@@ -133,7 +133,7 @@ Minecraft routes count per key, so a script with its own key has its own budget.
 | Routes | Limit |
 |---|---|
 | `/v1`, `/v2`, `/v3` `minecraft` | 6000 per minute per key |
-| `/v1/minecraft/players/login` | 10000 per minute per key |
+| `/v3/minecraft/players/login-check`, `/v3/minecraft/players/join` | 20000 per minute per key |
 | `/v1/minecraft/panel/**` | 300 per minute per key |
 | `/v1/public/**` | 60 per minute per address (ticket creation 2, other ticket writes 10, uploads and evidence upload links 30) |
 
