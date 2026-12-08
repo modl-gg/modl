@@ -43,11 +43,12 @@ export const versionMismatch = defineScenario({
   async run(t: ScenarioContext) {
     await withUpdateLab(t, [BACKEND, PAPER], async (lab) => {
       const since = await t.env.log(PAPER).mark();
+      const stay = t.playerName("Stay");
 
       await t.step(
         "a newer server line gates the running older plugin",
         async () => {
-          await t.bot(t.playerName("Stay"));
+          await t.bot(stay);
           await t.env.stopGracefully(BACKEND);
           await replaceServerJar(t, "minor");
           await t.env.startExisting(BACKEND);
@@ -62,7 +63,7 @@ export const versionMismatch = defineScenario({
       await t.step(
         "the refused plugin keeps chat, commands, and sync quiet",
         async () => {
-          const online = await t.bot(t.playerName("Stay"));
+          const online = await t.bot(stay);
           online.chat("kept while refused");
           await online.runCommand(PlayerCommands.standing);
           await sleep(REFUSED_BACKGROUND_WINDOW_MS);
