@@ -64,10 +64,8 @@ public final class FabricPlayerEvents {
         String name = Profiles.name(sender.getGameProfile());
         String text = message.signedContent();
         ChatService.Result result = events.chat.handleChat(sender.getUUID(), name, text, false,
-                reply -> sender.sendSystemMessage(FabricText.plain(reply)));
-        boolean allowed = result != ChatService.Result.CANCELLED;
-        if (!allowed) events.chat.recordChat(sender.getUUID(), name, text, events.serverName.get(), true);
-        return allowed;
+                reply -> sender.sendSystemMessage(FabricText.colored(reply)));
+        return result != ChatService.Result.CANCELLED;
     }
 
     static void delivered(PlayerChatMessage message, ServerPlayer sender) {
@@ -84,7 +82,7 @@ public final class FabricPlayerEvents {
         events.commandLog.addCommand(player.getUUID().toString(), name, commandLine, events.serverName.get());
         CommandInterceptService.CommandResult result = events.commandIntercept.check(player.getUUID(), commandLine);
         if (result == CommandInterceptService.CommandResult.ALLOWED) return true;
-        player.sendSystemMessage(FabricText.plain(events.commandIntercept.getBlockMessage(result, player.getUUID())));
+        player.sendSystemMessage(FabricText.colored(events.commandIntercept.getBlockMessage(result, player.getUUID())));
         return false;
     }
 }

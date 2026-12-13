@@ -23,9 +23,8 @@ export function notOnFabric(reason: string): (options: Pick<UpOptions, "line">) 
 }
 
 export function needsMenus(options: Pick<UpOptions, "line">): string | null {
-  const build = lineOf(options).paper;
-  return build.packetEventsAvailable ? null
-    : `PacketEvents has no ${build.software} build for Minecraft ${build.minecraftVersion}, so modl answers with text instead of menus; fabric-without-packetevents covers that`;
+  const missing = lineOf(options).paper.packetEventsMissing;
+  return missing === null ? null : `${missing}, so modl answers with text instead of menus; fabric-without-packetevents covers that`;
 }
 
 export function reloadUnsupported(options: Pick<UpOptions, "line">): string | null {

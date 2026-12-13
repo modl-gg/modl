@@ -2,8 +2,10 @@ package gg.modl.minecraft.fabric.command;
 
 import gg.modl.minecraft.core.util.CommandUtil;
 import gg.modl.minecraft.fabric.text.Replies;
+import gg.modl.minecraft.fabric.compat.Profiles;
 import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.world.entity.Entity;
+import net.minecraft.server.level.ServerPlayer;
+import org.jspecify.annotations.Nullable;
 import revxrsal.commands.Lamp;
 import revxrsal.commands.command.CommandActor;
 
@@ -30,13 +32,14 @@ public class FabricCommandActor implements CommandActor {
 
     @Override
     public final String name() {
-        return source.getTextName();
+        @Nullable ServerPlayer player = CommandOrigins.playerOf(source);
+        return player != null ? Profiles.name(player.getGameProfile()) : source.getTextName();
     }
 
     @Override
     public final UUID uniqueId() {
-        Entity entity = source.getEntity();
-        return entity != null ? entity.getUUID() : CommandUtil.CONSOLE_UUID;
+        @Nullable ServerPlayer player = CommandOrigins.playerOf(source);
+        return player != null ? player.getUUID() : CommandUtil.CONSOLE_UUID;
     }
 
     @Override

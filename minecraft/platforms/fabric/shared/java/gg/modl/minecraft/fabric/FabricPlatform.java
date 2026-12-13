@@ -154,7 +154,7 @@ public final class FabricPlatform implements Platform {
     public @Nullable AbstractPlayer getAbstractPlayer(String username, boolean queryMojang) {
         MinecraftServer running = server.current();
         if (running == null) return null;
-        ServerPlayer player = running.getPlayerList().getPlayerByName(username);
+        ServerPlayer player = server.player(username);
         if (player != null) return toAbstractPlayer(player);
         return queryMojang ? Profiles.known(running, username) : null;
     }

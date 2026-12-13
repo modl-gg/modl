@@ -40,7 +40,7 @@ Needs Java 21 and 2 GB of heap where the panel runs, and [PacketEvents](https://
 
 ## Building from source
 
-Needs JDK 25 to run Gradle (the Fabric 26.x mods need it) and JDK 21 installed beside it (Gradle uses a JDK 21 toolchain and does not download one), and Node.js 24 or newer.
+Needs JDK 25 to run Gradle (the Fabric build plugin needs it) and JDK 21 installed beside it (Gradle uses a JDK 21 toolchain and does not download one), and Node.js 24 or newer. `-Pmodl.skipFabric=true` leaves the Fabric mods out of a build.
 
 ```bash
 npm ci

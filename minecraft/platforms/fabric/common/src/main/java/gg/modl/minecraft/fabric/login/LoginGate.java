@@ -45,10 +45,6 @@ public final class LoginGate<K> {
         entrance.skip(player);
     }
 
-    public synchronized void abandon(K connection) {
-        pending.remove(connection);
-    }
-
     private PendingLogin start(LoginAttempt attempt) {
         CompletableFuture<LoginVerdict> verdict;
         try {

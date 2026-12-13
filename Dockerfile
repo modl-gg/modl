@@ -28,7 +28,7 @@ COPY backend backend
 COPY --from=panel /workspace/panel/dist panel/dist
 RUN --mount=type=cache,target=/root/.gradle \
     chmod +x gradlew \
-    && ./gradlew :backend:bootJar -Pmodl.panelPrebuilt=true -Porg.gradle.java.installations.paths=/opt/jdk-21 --no-daemon \
+    && ./gradlew :backend:bootJar -Pmodl.panelPrebuilt=true -Pmodl.skipFabric=true -Porg.gradle.java.installations.paths=/opt/jdk-21 --no-daemon \
     && mkdir -p /out \
     && cp "$(find backend/build/libs -maxdepth 1 -name '*.jar' ! -name '*-plain.jar')" /out/modl-server.jar
 

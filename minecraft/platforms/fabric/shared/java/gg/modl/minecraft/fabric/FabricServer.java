@@ -1,6 +1,7 @@
 package gg.modl.minecraft.fabric;
 
 import gg.modl.minecraft.core.util.PluginLogger;
+import gg.modl.minecraft.fabric.compat.Profiles;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -21,6 +22,7 @@ public final class FabricServer {
     private final PriorityQueue<DelayedTask> delayed = new PriorityQueue<>();
     private final ConcurrentMap<UUID, ServerGamePacketListenerImpl> online = new ConcurrentHashMap<>();
     private volatile @Nullable MinecraftServer server;
+    private boolean detached;
     private long currentTick;
     private long sequence;
 
@@ -41,6 +43,7 @@ public final class FabricServer {
     void detach() {
         synchronized (this) {
             server = null;
+            detached = true;
             online.clear();
             waitingForServer.clear();
             delayed.clear();
@@ -77,6 +80,13 @@ public final class FabricServer {
         return connection == null ? null : connection.player;
     }
 
+    public @Nullable ServerPlayer player(String name) {
+        for (ServerGamePacketListenerImpl connection : online.values()) {
+            if (Profiles.name(connection.player.getGameProfile()).equalsIgnoreCase(name)) return connection.player;
+        }
+        return null;
+    }
+
     public List<ServerPlayer> players() {
         List<ServerPlayer> players = new ArrayList<>(online.size());
         for (ServerGamePacketListenerImpl connection : online.values()) players.add(connection.player);
@@ -105,7 +115,7 @@ public final class FabricServer {
         synchronized (this) {
             running = server;
             if (running == null) {
-                waitingForServer.add(task);
+                if (!detached) waitingForServer.add(task);
                 return;
             }
         }

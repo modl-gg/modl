@@ -19,8 +19,8 @@ public final class ItemCodec {
         return NbtText.write(compound);
     }
 
-    public static ItemStack decode(String text, MinecraftServer server) throws IOException {
-        return ItemStack.OPTIONAL_CODEC.parse(ops(server), NbtText.read(text)).getOrThrow();
+    public static ItemStack decode(String text, int savedDataVersion, MinecraftServer server) throws IOException {
+        return ItemStack.OPTIONAL_CODEC.parse(ops(server), ItemUpgrades.toCurrent(NbtText.read(text), savedDataVersion)).getOrThrow();
     }
 
     private static RegistryOps<Tag> ops(MinecraftServer server) {

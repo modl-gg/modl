@@ -1,9 +1,9 @@
 package gg.modl.minecraft.fabric.features;
 
-import gg.modl.minecraft.fabric.FabricMods;
 import gg.modl.minecraft.fabric.FabricServer;
 import gg.modl.minecraft.fabric.compat.EntityTags;
 import gg.modl.minecraft.fabric.compat.ItemCodec;
+import gg.modl.minecraft.fabric.compat.ItemUpgrades;
 import gg.modl.minecraft.fabric.mixin.FoodDataAccess;
 import gg.modl.minecraft.features.staffmode.custody.Belongings;
 import gg.modl.minecraft.features.staffmode.custody.BelongingsException;
@@ -95,7 +95,7 @@ final class FabricBelongings implements BelongingsPort {
         GameType mode = player.gameMode.getGameModeForPlayer();
         Vitals vitals = vitalsOf(player).validated();
         List<ItemStack> items = new ArrayList<>(inventory.getContainerSize());
-        StringBuilder text = new StringBuilder(FabricMods.versionOf(FabricMods.MINECRAFT)).append('\n')
+        StringBuilder text = new StringBuilder(Integer.toString(ItemUpgrades.currentDataVersion())).append('\n')
                 .append(mode.name()).append('\n')
                 .append(vitals.write()).append('\n')
                 .append(inventory.getContainerSize());
@@ -112,9 +112,11 @@ final class FabricBelongings implements BelongingsPort {
     public Belongings decode(String encoded) throws BelongingsException {
         String[] lines = encoded.split("\n", -1);
         if (lines.length < HEADER_LINES) throw new BelongingsException("The saved belongings are cut off");
+        int dataVersion;
         GameType mode;
         int slots;
         try {
+            dataVersion = Integer.parseInt(lines[0]);
             mode = GameType.valueOf(lines[1]);
             slots = Integer.parseInt(lines[3]);
         } catch (IllegalArgumentException failure) {
@@ -126,7 +128,7 @@ final class FabricBelongings implements BelongingsPort {
         Vitals vitals = Vitals.read(lines[2]);
         MinecraftServer running = running();
         List<ItemStack> items = new ArrayList<>(slots);
-        for (int slot = 0; slot < slots; slot++) items.add(decode(lines[HEADER_LINES + slot], running));
+        for (int slot = 0; slot < slots; slot++) items.add(decode(lines[HEADER_LINES + slot], dataVersion, running));
         return new Captured(Collections.unmodifiableList(items), mode, vitals, encoded);
     }
 
@@ -232,9 +234,9 @@ final class FabricBelongings implements BelongingsPort {
         }
     }
 
-    private static ItemStack decode(String text, MinecraftServer running) throws BelongingsException {
+    private static ItemStack decode(String text, int dataVersion, MinecraftServer running) throws BelongingsException {
         try {
-            return ItemCodec.decode(text, running);
+            return ItemCodec.decode(text, dataVersion, running);
         } catch (IOException | IllegalArgumentException | IllegalStateException failure) {
             throw new BelongingsException("Could not read a saved item", failure);
         }

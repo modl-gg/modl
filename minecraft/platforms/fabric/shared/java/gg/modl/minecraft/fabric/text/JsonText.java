@@ -25,7 +25,8 @@ public final class JsonText {
     public static Component parse(String json) {
         try {
             return component(JsonParser.parseString(json), 0);
-        } catch (JsonParseException | IllegalStateException | IllegalArgumentException malformed) {
+        } catch (JsonParseException | IllegalStateException | IllegalArgumentException | ClassCastException
+                 | UnsupportedOperationException malformed) {
             throw new IllegalArgumentException("The component JSON could not be parsed", malformed);
         }
     }

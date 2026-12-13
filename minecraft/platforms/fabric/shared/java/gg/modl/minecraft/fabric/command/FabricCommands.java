@@ -129,6 +129,7 @@ public final class FabricCommands {
         for (LiteralCommandNode<CommandSourceStack> node : nodes) {
             if (!BrigadierChildren.remove(root, node.getName())) {
                 logger.warning("modl could not replace the existing /" + node.getName() + " command");
+                continue;
             }
             root.addChild(node);
         }

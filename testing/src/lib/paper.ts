@@ -34,7 +34,7 @@ export interface ServerInstall {
 export interface GameServerBuild {
   readonly software: string;
   readonly connectedPlatform: ConnectedPlatform;
-  readonly packetEventsAvailable: boolean;
+  readonly packetEventsMissing: string | null;
   readonly version: string;
   readonly minecraftVersion: string;
   readonly botVersion: string;
@@ -110,7 +110,7 @@ export function baseJvmOptions(heapMb: number): string[] {
 export abstract class PaperBuild implements GameServerBuild {
   readonly artifact: PaperArtifactId;
   readonly connectedPlatform = ConnectedPlatforms.spigot;
-  readonly packetEventsAvailable = true;
+  readonly packetEventsMissing = null;
 
   constructor(artifact: PaperArtifactId) {
     this.artifact = artifact;

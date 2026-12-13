@@ -14,8 +14,6 @@ import java.net.SocketAddress;
 import java.util.UUID;
 
 public final class FabricLogins {
-    static final String NOT_READY = "modl is not ready yet. Please try again in a moment.";
-
     private static volatile @Nullable LoginGate<ServerLoginPacketListenerImpl> gate;
 
     private FabricLogins() {
@@ -28,10 +26,7 @@ public final class FabricLogins {
     public static boolean holds(ServerLoginPacketListenerImpl listener, MinecraftServer server, Connection connection,
                                 GameProfile profile) {
         LoginGate<ServerLoginPacketListenerImpl> current = gate;
-        if (current == null) {
-            listener.disconnect(FabricText.plain(NOT_READY));
-            return true;
-        }
+        if (current == null) return false;
         UUID id = Profiles.id(profile);
         SocketAddress address = connection.getRemoteAddress();
         if (Profiles.vanillaRefusal(server, address, profile) != null) {

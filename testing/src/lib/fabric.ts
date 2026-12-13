@@ -42,7 +42,7 @@ export interface FabricVersion {
   java: number;
   fabricApi: ArtifactId;
   proxyLite: ArtifactId;
-  packetEvents: boolean;
+  packetEventsMissing: string | null;
   worldRules: FabricWorldRules;
   timeOfDay: TimeOfDayQuery;
   botsJoinThroughVia: boolean;
@@ -94,8 +94,8 @@ export class FabricBuild implements GameServerBuild {
     return this.target.java;
   }
 
-  get packetEventsAvailable(): boolean {
-    return this.target.packetEvents;
+  get packetEventsMissing(): string | null {
+    return this.target.packetEventsMissing;
   }
 
   private get installDir(): string {
@@ -106,7 +106,7 @@ export class FabricBuild implements GameServerBuild {
     if (forwarding === "bungeecord") throw new Error("Fabric servers take proxy forwarding only from Velocity (FabricProxy-Lite)");
     return [
       this.target.fabricApi,
-      ...(this.target.packetEvents ? (["packeteventsFabric"] as const) : []),
+      ...(this.target.packetEventsMissing === null ? (["packeteventsFabric"] as const) : []),
       ...(forwarding === "velocity" ? [this.target.proxyLite] : []),
       ...(this.target.botsJoinThroughVia ? (["viafabric26", "viabackwardsFabric"] as const) : []),
     ];
@@ -181,19 +181,22 @@ function fabricBuild(target: Omit<FabricVersion, "timeOfDay" | "botsJoinThroughV
   });
 }
 
+const NO_PACKETEVENTS_BUILD = "PacketEvents has no Fabric build for Minecraft 1.20.1";
+const PACKETEVENTS_CRASHES = "PacketEvents 2.14.0 and 2.15.1 for Fabric stop the server at start on this version (NoSuchMethodError on a method that 1.21.5 added)";
+
 export const FABRIC_BUILDS = {
   "1.20.1": fabricBuild({ minecraft: "1.20.1", java: 17, era: "1.x", fabricApi: "fabricApi1_20_1", proxyLite: "fabricProxyLite1_20_1",
-    packetEvents: false, worldRules: "camel-case" }),
+    packetEventsMissing: NO_PACKETEVENTS_BUILD, worldRules: "camel-case" }),
   "1.21.1": fabricBuild({ minecraft: "1.21.1", java: 21, era: "1.x", fabricApi: "fabricApi1_21_1", proxyLite: "fabricProxyLite1_21_1",
-    packetEvents: true, worldRules: "camel-case" }),
+    packetEventsMissing: PACKETEVENTS_CRASHES, worldRules: "camel-case" }),
   "1.21.4": fabricBuild({ minecraft: "1.21.4", java: 21, era: "1.x", fabricApi: "fabricApi1_21_4", proxyLite: "fabricProxyLite1_21_1",
-    packetEvents: true, worldRules: "camel-case" }),
+    packetEventsMissing: PACKETEVENTS_CRASHES, worldRules: "camel-case" }),
   "1.21.11": fabricBuild({ minecraft: "1.21.11", java: 21, era: "1.x", fabricApi: "fabricApi1_21_11", proxyLite: "fabricProxyLite1_21_11",
-    packetEvents: true, worldRules: "snake-case" }),
+    packetEventsMissing: null, worldRules: "snake-case" }),
   "26.2": fabricBuild({ minecraft: "26.2", java: 25, era: "26.x", fabricApi: "fabricApi26_2", proxyLite: "fabricProxyLite26_2",
-    packetEvents: true, worldRules: "snake-case" }),
+    packetEventsMissing: null, worldRules: "snake-case" }),
   "26.3": fabricBuild({ minecraft: "26.3", java: 25, era: "26.x", fabricApi: "fabricApi26_3", proxyLite: "fabricProxyLite26_2",
-    packetEvents: true, worldRules: "snake-case" }),
+    packetEventsMissing: null, worldRules: "snake-case" }),
   "26.4": fabricBuild({ minecraft: "26.4", java: 25, era: "26.x", fabricApi: "fabricApi26_4", proxyLite: "fabricProxyLite26_4",
-    packetEvents: true, worldRules: "snake-case" }),
+    packetEventsMissing: null, worldRules: "snake-case" }),
 } as const satisfies Record<string, FabricBuild>;

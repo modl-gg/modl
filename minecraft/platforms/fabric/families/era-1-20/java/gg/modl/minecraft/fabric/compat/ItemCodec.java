@@ -14,7 +14,7 @@ public final class ItemCodec {
         return NbtText.write(item.save(new CompoundTag()));
     }
 
-    public static ItemStack decode(String text, MinecraftServer server) throws IOException {
-        return ItemStack.of(NbtText.read(text));
+    public static ItemStack decode(String text, int savedDataVersion, MinecraftServer server) throws IOException {
+        return ItemStack.of(ItemUpgrades.toCurrent(NbtText.read(text), savedDataVersion));
     }
 }

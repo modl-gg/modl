@@ -70,10 +70,10 @@ final class FabricModl {
 
     void initialize() {
         FabricEvents.register(this, server, commands, serverCommands, menus);
-        FabricLogins.install(new LoginGate<>(lifecycle.entrance(), logger, System::nanoTime));
         lifecycle.load(this::loadLibraries);
         ConnectionConfig config = lifecycle.config();
         if (config != null && config.getMode().isMember()) return;
+        FabricLogins.install(new LoginGate<>(lifecycle.entrance(), logger, System::nanoTime));
         lifecycle.enable(startupRequest(), core);
     }
 

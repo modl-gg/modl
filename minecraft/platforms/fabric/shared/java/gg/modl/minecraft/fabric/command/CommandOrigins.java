@@ -4,7 +4,9 @@ import gg.modl.minecraft.fabric.mixin.CommandSourceStackAccess;
 import net.minecraft.commands.CommandSource;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.rcon.RconConsoleSource;
+import org.jspecify.annotations.Nullable;
 
 public final class CommandOrigins {
     private CommandOrigins() {
@@ -20,6 +22,10 @@ public final class CommandOrigins {
 
     public static boolean isAnyConsole(CommandSourceStack source) {
         return isServerConsole(source) || isRemoteConsole(source);
+    }
+
+    public static @Nullable ServerPlayer playerOf(CommandSourceStack source) {
+        return originOf(source) instanceof ServerPlayer player ? player : null;
     }
 
     private static CommandSource originOf(CommandSourceStack source) {

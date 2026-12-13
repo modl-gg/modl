@@ -7,7 +7,7 @@ dev/server.sh
 dev/panel.sh
 ```
 
-- `dev/server.sh`: `./gradlew :backend:bootRun -Pmodl.skipPanel=true` on port 18080, SQLite and uploads in `dev/.data/`. Extra arguments go to Gradle.
+- `dev/server.sh`: `./gradlew :backend:bootRun -Pmodl.skipPanel=true -Pmodl.skipFabric=true` on port 18080, SQLite and uploads in `dev/.data/`. Extra arguments go to Gradle.
 - `dev/panel.sh`: Vite on http://localhost:3000, proxying `/v1` (HTTP and websocket) to the backend. Runs `npm ci` when `node_modules` is missing or older than `package-lock.json`.
 
 Open http://localhost:3000. The backend log prints the setup code and the `/setup` address; the code is also in `dev/.data/setup-code.txt`. Login codes go to the backend log until email is set up.

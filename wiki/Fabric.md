@@ -7,8 +7,8 @@ modl runs on Fabric dedicated servers as a server-side mod. Players join with th
 | Minecraft | Mod jar | Java | PacketEvents |
 |---|---|---|---|
 | 1.20.1 | `modl-fabric-1.20.1-<version>.jar` | 17 (21 for `embedded`) | not available, menus show as text |
-| 1.21.1 | `modl-fabric-1.21.1-<version>.jar` | 21 | optional |
-| 1.21.4 | `modl-fabric-1.21.4-<version>.jar` | 21 | optional |
+| 1.21.1 | `modl-fabric-1.21.1-<version>.jar` | 21 | do not install: PacketEvents 2.14.0 to 2.15.1 stop the server at start, menus show as text |
+| 1.21.4 | `modl-fabric-1.21.4-<version>.jar` | 21 | do not install: PacketEvents 2.14.0 to 2.15.1 stop the server at start, menus show as text |
 | 1.21.11 | `modl-fabric-1.21.11-<version>.jar` | 21 | optional |
 | 26.2 | `modl-fabric-26.2-<version>.jar` | 25 | optional |
 | 26.3 | `modl-fabric-26.3-<version>.jar` | 25 | optional |
@@ -20,7 +20,7 @@ Test targets: every version above with Fabric Loader 0.20.1, standalone; 1.20.1 
 
 ## Install
 
-1. Put Fabric API and the modl jar for your Minecraft version in `mods/`. For in-game menus add [PacketEvents](https://modrinth.com/plugin/packetevents) for Fabric 2.15.1 or newer.
+1. Put Fabric API and the modl jar for your Minecraft version in `mods/`. For in-game menus add [PacketEvents](https://modrinth.com/plugin/packetevents) for Fabric 2.15.1 or newer where the table says optional.
 2. Pick the mode in `config/modl/connection.yml` (created on the first start):
 
    | Mode | Use | Guide |
