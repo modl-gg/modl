@@ -26,7 +26,7 @@ export const whitelist = defineScenario({
       await t.step("a player missing from the whitelist is refused by the server", async () => {
         const reason = await expectJoinRefused(t, outsider);
         t.evidence("join refused", reason);
-        t.expectMatch("the refusal is the server's whitelist message", reason, /whitelist/i);
+        t.expectMatch("the refusal is the server's whitelist message", reason, /white-?listed/i);
       });
 
       await t.step("modl stores nothing for the refused player", async () => {

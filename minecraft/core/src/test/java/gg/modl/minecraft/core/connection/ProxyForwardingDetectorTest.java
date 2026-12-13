@@ -44,6 +44,15 @@ class ProxyForwardingDetectorTest {
     }
 
     @Test
+    void detectsBungeeCordForwardingFromPaperGlobalConfigOfMinecraft264() throws IOException {
+        Files.createDirectories(serverRoot.resolve("config"));
+        TempConfigs.write(serverRoot.resolve("config/paper-global.yml"),
+                "proxies:", "  bungee-cord:", "    enabled: true", "    online-mode: true", "  velocity:", "    enabled: false");
+
+        assertEquals(ProxyForwarding.BUNGEECORD, detect());
+    }
+
+    @Test
     void detectsVelocityForwardingFromLegacyPaperYml() throws IOException {
         TempConfigs.write(serverRoot.resolve("paper.yml"), "settings:", "  velocity-support:", "    enabled: true");
 

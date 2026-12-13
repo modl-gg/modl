@@ -2,7 +2,7 @@ import { mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { harnessLabels } from "../docker";
 import { PANEL_JAVA_VERSION } from "../java-runtime";
-import { lineOf } from "../lines";
+import { lineOf, paperPlugins } from "../lines";
 import { ConsolePatterns } from "../contract";
 import { REPO_ROOT, ROOT_COMPOSE_BUILD_FILE, ROOT_COMPOSE_FILE } from "../paths";
 import { settings } from "../settings";
@@ -94,7 +94,7 @@ export const remote: TopologyDefinition = {
   panelPort: PANEL_PORT,
   roles: { entry: PAPER, core: PAPER, data: BACKEND, notices: BACKEND },
   servers: (options: UpOptions) => [backendSpec(options), paperSpec()],
-  artifacts: (options: UpOptions) => [lineOf(options).paper.artifact, "packeteventsSpigot"],
+  artifacts: (options: UpOptions) => [lineOf(options).paper.artifact, ...paperPlugins(lineOf(options))],
   needsServerJar: (options: UpOptions) => options.remoteBackend === "jar",
   expectedBootProblems: [],
 
@@ -108,7 +108,7 @@ export const remote: TopologyDefinition = {
       motd: "modl remote",
       world: lineOf(context.state.options).paper.worldProperties(),
     });
-    await installPlugins(dir, [context.artifactPath("packeteventsSpigot"), context.state.pluginJar]);
+    await installPlugins(dir, [...paperPlugins(lineOf(context.state.options)).map((id) => context.artifactPath(id)), context.state.pluginJar]);
     writeConnection(dir, context.resources.connection, remoteConnectionPatches(REMOTE_URL, context.state.instance.apiKey ?? ""));
     writeModlConfig(dir, context.resources.config, modlConfigPatches(PAPER, context.state.options.updateFixture));
     writeServerFeatures(dir, context.resources.serverFeatures, serverFeaturesPatches(PAPER));

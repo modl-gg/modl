@@ -8,19 +8,22 @@ import org.jspecify.annotations.Nullable;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Collectors;
 
 final class NativeItems implements ItemFidelity {
+    private static final List<String> MIRROR_METHODS = Arrays.asList("asCraftMirror", "asBukkitMirror");
+
     private final Class<?> stackType;
     private final Method asNativeCopy;
-    private final Method asCraftMirror;
+    private final Method asMirror;
     private final List<Method> comparisons;
 
-    private NativeItems(Class<?> stackType, Method asNativeCopy, Method asCraftMirror) {
+    private NativeItems(Class<?> stackType, Method asNativeCopy, Method asMirror) {
         this.stackType = stackType;
         this.asNativeCopy = asNativeCopy;
-        this.asCraftMirror = asCraftMirror;
+        this.asMirror = asMirror;
         this.comparisons = Arrays.stream(stackType.getMethods())
                 .filter(method -> Modifier.isStatic(method.getModifiers()) && method.getReturnType() == boolean.class)
                 .filter(method -> Arrays.equals(method.getParameterTypes(), new Class<?>[]{stackType, stackType}))
@@ -30,10 +33,22 @@ final class NativeItems implements ItemFidelity {
 
     static NativeItems detect() throws ReflectiveOperationException {
         String craftPackage = Bukkit.getServer().getClass().getPackage().getName();
-        Class<?> craftItemStack = Class.forName(craftPackage + ".inventory.CraftItemStack");
+        return of(Class.forName(craftPackage + ".inventory.CraftItemStack"));
+    }
+
+    static NativeItems of(Class<?> craftItemStack) throws NoSuchMethodException {
         Method asNativeCopy = craftItemStack.getMethod("asNMSCopy", ItemStack.class);
         Class<?> stackType = asNativeCopy.getReturnType();
-        return new NativeItems(stackType, asNativeCopy, craftItemStack.getMethod("asCraftMirror", stackType));
+        return new NativeItems(stackType, asNativeCopy, mirrorOf(craftItemStack, stackType));
+    }
+
+    private static Method mirrorOf(Class<?> craftItemStack, Class<?> stackType) throws NoSuchMethodException {
+        return Arrays.stream(craftItemStack.getMethods())
+                .filter(method -> MIRROR_METHODS.contains(method.getName()))
+                .filter(method -> Modifier.isStatic(method.getModifiers()) && ItemStack.class.isAssignableFrom(method.getReturnType()))
+                .filter(method -> Arrays.equals(method.getParameterTypes(), new Class<?>[]{stackType}))
+                .min(Comparator.comparingInt(method -> MIRROR_METHODS.indexOf(method.getName())))
+                .orElseThrow(() -> new NoSuchMethodException(craftItemStack.getName() + " has no item mirror"));
     }
 
     Class<?> stackType() {
@@ -44,8 +59,8 @@ final class NativeItems implements ItemFidelity {
         return ReflectiveCalls.call(asNativeCopy, null, item);
     }
 
-    ItemStack craftMirror(Object nativeStack) {
-        return (ItemStack) ReflectiveCalls.call(asCraftMirror, null, nativeStack);
+    ItemStack mirror(Object nativeStack) {
+        return (ItemStack) ReflectiveCalls.call(asMirror, null, nativeStack);
     }
 
     @Override

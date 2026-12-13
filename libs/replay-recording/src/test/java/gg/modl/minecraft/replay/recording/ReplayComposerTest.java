@@ -7,11 +7,13 @@ import com.github.retrooper.packetevents.protocol.entity.type.EntityTypes;
 import com.github.retrooper.packetevents.protocol.player.ClientVersion;
 import com.github.retrooper.packetevents.protocol.player.TextureProperty;
 import com.github.retrooper.packetevents.protocol.player.UserProfile;
+import com.github.retrooper.packetevents.protocol.world.biome.Biomes;
 import com.github.retrooper.packetevents.protocol.world.chunk.BaseChunk;
 import com.github.retrooper.packetevents.protocol.world.chunk.Column;
 import com.github.retrooper.packetevents.protocol.world.chunk.LightData;
 import com.github.retrooper.packetevents.protocol.world.chunk.TileEntity;
 import com.github.retrooper.packetevents.protocol.world.chunk.impl.v_1_18.Chunk_v1_18;
+import com.github.retrooper.packetevents.protocol.world.chunk.palette.DataPalette;
 import com.github.retrooper.packetevents.protocol.world.dimension.DimensionTypes;
 import com.github.retrooper.packetevents.protocol.world.states.WrappedBlockState;
 import com.github.retrooper.packetevents.protocol.world.states.type.StateTypes;
@@ -43,6 +45,7 @@ import java.util.UUID;
 import java.util.logging.Logger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ReplayComposerTest {
@@ -84,6 +87,34 @@ class ReplayComposerTest {
         assertEquals("minecraft:oak_stairs", replay.stateAt(1, -60, 3).getName());
         assertEquals("minecraft:stone", replay.stateAt(5, 70, 5).getName());
         assertCommonContent(replay);
+    }
+
+    @Test
+    void composesBlockResolutionBiomesOfMinecraft264AsBiomeCells() throws IOException {
+        TestPacketEvents.install(ServerVersion.V_26_4);
+        Parsed replay = compose(ServerVersion.V_26_4, recording -> {
+            recording.enterWorld(WorldPackets.OVERWORLD, "minecraft:overworld", -64, 384, true, DimensionTypes.OVERWORLD, 42);
+            byte[] chunk = modernChunk(ClientVersion.V_26_4, -64, 384, BiomeCells.PER_AXIS + 1, Biomes.DESERT.getId(ClientVersion.V_26_4));
+            recording.storeChunk(0, 0, RawPacket.compress(RawPacket.CHUNK_DATA, chunk, new DeflaterPool(1)), -1, 0, recording.now());
+        });
+
+        assertEquals("minecraft:stone", replay.stateAt(5, 70, 5).getName());
+        assertEquals("minecraft:desert", replay.biomeCell(5, 70, 5, 1, 1, 1));
+        assertNotEquals("minecraft:desert", replay.biomeCell(5, 70, 5, 0, 0, 0));
+        assertNotEquals("minecraft:desert", replay.biomeCell(5, 70, 5, 2, 1, 1));
+    }
+
+    @Test
+    void composesQuarterResolutionBiomesBefore264Unchanged() throws IOException {
+        TestPacketEvents.install(ServerVersion.V_1_21_11);
+        Parsed replay = compose(ServerVersion.V_1_21_11, recording -> {
+            recording.enterWorld(WorldPackets.OVERWORLD, "minecraft:overworld", -64, 384, true, DimensionTypes.OVERWORLD, 42);
+            byte[] chunk = modernChunk(ClientVersion.V_1_21_11, -64, 384, 1, Biomes.DESERT.getId(ClientVersion.V_1_21_11));
+            recording.storeChunk(0, 0, RawPacket.compress(RawPacket.CHUNK_DATA, chunk, new DeflaterPool(1)), -1, 0, recording.now());
+        });
+
+        assertEquals("minecraft:desert", replay.biomeCell(5, 70, 5, 1, 1, 1));
+        assertNotEquals("minecraft:desert", replay.biomeCell(5, 70, 5, 0, 0, 0));
     }
 
     @Test
@@ -452,8 +483,25 @@ class ReplayComposerTest {
     }
 
     private static byte[] modernChunk(ClientVersion version, int minY, int height) {
+        return modernChunk(version, minY, height, 0, -1);
+    }
+
+    private static byte[] modernChunk(ClientVersion version, int minY, int height, int cellSize, int cellBiome) {
         Chunk_v1_18[] sections = new Chunk_v1_18[height >> 4];
         for (int i = 0; i < sections.length; i++) sections[i] = new Chunk_v1_18(version);
+        if (cellSize > 0) {
+            DataPalette biomes = sections[(70 - minY) >> 4].getBiomeData();
+            int plains = Biomes.PLAINS.getId(version);
+            int size = 1 << biomes.paletteType.getBitShift();
+            for (int y = 0; y < size; y++) {
+                for (int z = 0; z < size; z++) {
+                    for (int x = 0; x < size; x++) {
+                        boolean inCell = x >= cellSize && x < cellSize * 2 && y >= cellSize && y < cellSize * 2 && z >= cellSize && z < cellSize * 2;
+                        biomes.set(x, y, z, inCell ? cellBiome : plains);
+                    }
+                }
+            }
+        }
         int stairs = WrappedBlockState.getDefaultState(version, StateTypes.OAK_STAIRS).getGlobalId();
         int stone = WrappedBlockState.getDefaultState(version, StateTypes.STONE).getGlobalId();
         sections[(-60 - minY) >> 4].set(version, 1, (-60 - minY) & 15, 3, stairs);
@@ -520,6 +568,12 @@ class ReplayComposerTest {
                 }
             }
             return parsed;
+        }
+
+        String biomeCell(int x, int y, int z, int cellX, int cellY, int cellZ) {
+            ReplayWorldSection section = sections.get((x >> 4) + "," + (y >> 4) + "," + (z >> 4));
+            int cell = (cellY * BiomeCells.PER_AXIS + cellZ) * BiomeCells.PER_AXIS + cellX;
+            return section == null || section.getBiomesCount() <= cell ? "" : strings.get(section.getBiomes(cell));
         }
 
         ReplayBlockState stateAt(int x, int y, int z) {

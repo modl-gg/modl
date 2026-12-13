@@ -62,6 +62,11 @@ function syntheticPack(): ResourcePack {
     ['blockstates/glass_pane.json', json({ multipart: [{ apply: { model: 'block/pane_post' } }] })],
     ['blockstates/poppy.json', json({ variants: { '': { model: 'block/cross' } } })],
     ['blockstates/water.json', json({ variants: { '': { model: 'block/water' } } })],
+    ['models/block/icicle_base.json', json({ elements: [{ from: [6, 0, 6], to: [10, 8, 10], faces: ALL_FACES('#all', false) }], textures: { all: 'block/stone' } })],
+    ['blockstates/icicle.json', json({ variants: {
+      'vertical_direction=down': { model: 'block/icicle_base' },
+      'vertical_direction=up': { model: 'block/icicle_base', z: 180 },
+    } })],
     ['models/block/water.json', json({ textures: { particle: 'block/water_still' } })],
   ]);
   return new ResourcePack({ version: '26.1', primary: files, models: null });
@@ -152,7 +157,7 @@ void test('multipart conditions support values, alternatives, OR and AND', () =>
 });
 
 void test('weighted variants are chosen deterministically', () => {
-  const variants = [{ model: 'a', x: 0, y: 0, uvlock: false, weight: 1 }, { model: 'b', x: 0, y: 0, uvlock: false, weight: 3 }];
+  const variants = [{ model: 'a', x: 0, y: 0, z: 0, uvlock: false, weight: 1 }, { model: 'b', x: 0, y: 0, z: 0, uvlock: false, weight: 3 }];
   assert.equal(pickWeighted(variants, 0)?.model, 'a');
   assert.equal(pickWeighted(variants, 1)?.model, 'b');
   assert.equal(pickWeighted(variants, 4)?.model, 'a');
@@ -188,6 +193,14 @@ void test('stairs rotate with their facing and keep their quads', () => {
   };
   assert.equal(maxZ(north), 2);
   assert.equal(minZOfTop(north), 1);
+});
+
+void test('variants of Minecraft 26.4 also rotate around the z axis', () => {
+  const heights = (mesh: SectionMesh): number[] => Array.from(mesh.solid.positions).filter((_, index) => index % 3 === 1);
+  const hanging = heights(world([[1, 1, 1, 'icicle[vertical_direction=down]']]).mesh);
+  const standing = heights(world([[1, 1, 1, 'icicle[vertical_direction=up]']]).mesh);
+  assert.deepEqual([Math.min(...hanging), Math.max(...hanging)], [1, 1.5]);
+  assert.deepEqual([Math.min(...standing), Math.max(...standing)], [1.5, 2]);
 });
 
 void test('fence multipart adds the side arm only when connected', () => {

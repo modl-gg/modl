@@ -152,15 +152,18 @@ function isFlush(direction: Direction, positions: Float32Array): boolean {
 export interface VariantTransform {
   readonly x: number;
   readonly y: number;
+  readonly z: number;
   readonly uvlock: boolean;
 }
+
+export const NO_VARIANT_TRANSFORM: VariantTransform = { x: 0, y: 0, z: 0, uvlock: false };
 
 function bakeFace(model: ResolvedModel, element: ModelElement, direction: Direction, face: ModelFace, transform: VariantTransform): BakedQuad | null {
   const sprite = resolveTexture(model, face.texture);
   if (sprite === null) return null;
   const { matrix, scale } = elementMatrix(element);
-  const variant = variantRotation(transform.x, transform.y);
-  const rotated = transform.x !== 0 || transform.y !== 0;
+  const variant = variantRotation(transform.x, transform.y, transform.z);
+  const rotated = transform.x !== 0 || transform.y !== 0 || transform.z !== 0;
   const explicitUv = face.uv ?? defaultUv(direction, element.from, element.to);
   const corners = FACE_CORNERS[direction].map((corner): Corner => [
     corner[0] === 0 ? element.from[0] : element.to[0],

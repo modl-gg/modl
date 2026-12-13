@@ -47,7 +47,7 @@ class PacketInterceptionPolicyTest {
                 pluginId -> PacketInterceptionPolicy.PACKETEVENTS_PLUGIN_ID.equals(pluginId) ? "2.7.0" : null);
 
         assertFalse(decision.isEnabled());
-        assertTrue(decision.getReason().contains("2.14.0"));
+        assertTrue(decision.getReason().contains("2.15.1"));
     }
 
     @Test

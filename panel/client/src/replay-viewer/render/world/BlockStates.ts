@@ -5,6 +5,7 @@ export interface ModelVariant {
   readonly model: string;
   readonly x: number;
   readonly y: number;
+  readonly z: number;
   readonly uvlock: boolean;
   readonly weight: number;
 }
@@ -19,6 +20,7 @@ function parseVariant(value: unknown): ModelVariant | null {
     model,
     x: numberField(value, 'x') ?? 0,
     y: numberField(value, 'y') ?? 0,
+    z: numberField(value, 'z') ?? 0,
     uvlock: booleanField(value, 'uvlock') ?? false,
     weight: Math.max(1, numberField(value, 'weight') ?? 1),
   };

@@ -1,5 +1,5 @@
 import { DIRECTIONS } from './Direction.ts';
-import { type BakedModel, bakeModel } from './ModelBaker.ts';
+import { type BakedModel, bakeModel, NO_VARIANT_TRANSFORM } from './ModelBaker.ts';
 import { type ModelLookup, ModelResolver } from './ModelResolver.ts';
 import type { BlockState } from '../../format/BlockState.ts';
 import {
@@ -98,7 +98,7 @@ export class BlockLibrary {
       ambientOcclusion: true,
       generatedItem: false,
       display: {},
-    }, { x: 0, y: 0, uvlock: false });
+    }, NO_VARIANT_TRANSFORM);
     this.baked.set(sprite, model);
     return model;
   }
@@ -109,7 +109,7 @@ export class BlockLibrary {
 
   bakeModelId(modelId: string): BakedModel | null {
     const model = this.resolver.resolve(modelId);
-    return model === null ? null : bakeModel(model, { x: 0, y: 0, uvlock: false });
+    return model === null ? null : bakeModel(model, NO_VARIANT_TRANSFORM);
   }
 
   resolveModel(modelId: string): ReturnType<ModelResolver['resolve']> {
@@ -129,7 +129,7 @@ export class BlockLibrary {
   }
 
   private bakeVariant(variant: ModelVariant): BakedModel {
-    const key = `${variant.model}|${String(variant.x)}|${String(variant.y)}|${String(variant.uvlock)}`;
+    const key = `${variant.model}|${String(variant.x)}|${String(variant.y)}|${String(variant.z)}|${String(variant.uvlock)}`;
     const cached = this.baked.get(key);
     if (cached !== undefined) return cached;
     const model = this.resolver.resolve(variant.model);

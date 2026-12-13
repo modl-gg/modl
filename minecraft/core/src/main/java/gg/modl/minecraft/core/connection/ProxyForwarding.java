@@ -2,7 +2,7 @@ package gg.modl.minecraft.core.connection;
 
 public enum ProxyForwarding {
     NONE(""),
-    BUNGEECORD("spigot.yml settings.bungeecord"),
+    BUNGEECORD("Paper proxies.bungee-cord.enabled or spigot.yml settings.bungeecord"),
     VELOCITY("Paper proxies.velocity.enabled");
 
     private final String source;

@@ -39,7 +39,7 @@ export interface FillPin extends ServerPin {
   source: FillSource;
 }
 
-const PACKETEVENTS_VERSION = "2.14.0";
+const PACKETEVENTS_VERSION = "2.15.1";
 
 function fillPin(project: FillProject, version: string, build: number, java: number, sha256: string): FillPin {
   return { file: `${project}-${version}-${build}.jar`, version: `${version}-${build}`, sha256, java, source: { kind: "fill", project, version, build } };
@@ -60,15 +60,15 @@ function packetEventsPin(platform: PacketEventsPlatform, sha256: string): Artifa
 }
 
 export const ARTIFACTS = {
-  paperLatest: fillPin("paper", "26.1.2", 74, 25, "1d70b1dab9cf4a6de615209a536f3a45a2186240253c428213ce2188ab95e5f7"),
+  paperLatest: fillPin("paper", "26.4", 66, 25, "e5fc7968d3f398c7d1a14de363a4d10863156746ddf117740ee20b6587e5d480"),
   paper121: fillPin("paper", "1.21.11", 132, 21, "5ffef465eeeb5f2a3c23a24419d97c51afd7dbb4923ff42df9a3f58bba1ccfba"),
   paperLegacy: fillPin("paper", "1.8.8", 445, 8, "7ff6d2cec671ef0d95b3723b5c92890118fb882d73b7f8fa0a2cd31d97c55f86"),
-  foliaLatest: fillPin("folia", "26.1.2", 8, 25, "607afd1c3320008e1ffd2eaee6780ace4419d5f8c527b75e79f259be79ebf57b"),
-  velocityLatest: fillPin("velocity", "4.3.1", 45, 25, "0844bcabdcdb4f5b875906fd4c3365bc1bb76918e42bc595ed88ad195258dd75"),
+  foliaLatest: fillPin("folia", "26.3", 31, 25, "c6c4db65d72cad13f3c6b3ebb994298c787db4b71e849ce44153876b349a086e"),
+  velocityLatest: fillPin("velocity", "4.4.0", 1, 25, "4a0961a649e969fb900b34402d4433dc8dc6e76b17f3b0b8e6c6f984e421c7ea"),
   velocity121: fillPin("velocity", "3.5.1", 615, 21, "b4e3164df5377346854dc6cb9e6a78022b1946ff69e89676313f5f6f1c6f0fb3"),
-  packeteventsSpigot: packetEventsPin("spigot", "060087c58ec268eae7dd0eb1f17ac3bea1eaadda1693414141ff64e506091bd7"),
-  packeteventsVelocity: packetEventsPin("velocity", "0772f64b51aaf79132c76bb1503707ea0d35433713d5312e67401eaa599d271b"),
-  packeteventsBungeecord: packetEventsPin("bungeecord", "21c94ee93796161df7e6a24f66a02f2f210ee12df15aecec7f821d6356d60326"),
+  packeteventsSpigot: packetEventsPin("spigot", "7574f06ce5bbe2fc6c342c220465eeba4bae95b1aa9765d7ae2c636f370ddd53"),
+  packeteventsVelocity: packetEventsPin("velocity", "c6e191886b41da2c3925346833e5f9925a6685b1b1b3fe76db643b20374fb073"),
+  packeteventsBungeecord: packetEventsPin("bungeecord", "232c8a384eaf5f53f4737d1162409942d45cdbdfda7aba89c8aad5cc808f7f91"),
   advancedban: urlPin(
     "AdvancedBan-Bundle-2.3.0-RELEASE.jar",
     "2.3.0",
@@ -130,31 +130,31 @@ export const ARTIFACTS = {
     "bda4685105977fca2e209820a9f0ad24275bd103390a03236f38e59bfdac58e6",
   ),
   viaversion: urlPin(
-    "ViaVersion-5.12.2.jar",
-    "5.12.2",
-    "https://github.com/ViaVersion/ViaVersion/releases/download/5.12.2/ViaVersion-5.12.2.jar",
-    "24e4876fefe73e08a4c87cd6c457ee0916e62dd69656631caf41e26f909d504b",
+    "ViaVersion-5.13.0.jar",
+    "5.13.0",
+    "https://github.com/ViaVersion/ViaVersion/releases/download/5.13.0/ViaVersion-5.13.0.jar",
+    "ee701c51831df6a3e448fcbd25524c44a91fda0f5ce43b05cc4fe384c44f0c6f",
   ),
   viabackwards: urlPin(
-    "ViaBackwards-5.12.2.jar",
-    "5.12.2",
-    "https://github.com/ViaVersion/ViaBackwards/releases/download/5.12.2/ViaBackwards-5.12.2.jar",
-    "9a148a80ea22074f4bd1626cdbe254a4cd998bf44e7ceaff4e285a1b6b35da42",
+    "ViaBackwards-5.13.0.jar",
+    "5.13.0",
+    "https://github.com/ViaVersion/ViaBackwards/releases/download/5.13.0/ViaBackwards-5.13.0.jar",
+    "29bf2a19ea4cb32029694053646fb4f60cddf71987394c1fd6e48444854bc0bf",
   ),
   viarewind: urlPin(
-    "ViaRewind-4.2.0.jar",
-    "4.2.0",
-    "https://github.com/ViaVersion/ViaRewind/releases/download/4.2.0/ViaRewind-4.2.0.jar",
-    "d6634ba57bb82d5161c68dfb393571cdf40511a0beb1b04b8c7ed794a3532c6a",
+    "ViaRewind-4.2.1.jar",
+    "4.2.1",
+    "https://github.com/ViaVersion/ViaRewind/releases/download/4.2.1/ViaRewind-4.2.1.jar",
+    "6a3e948325025d521c881fc1be55aca4069ad58e1e8eca00aea90f0c2d4f74a6",
   ),
   bungeecord: {
-    file: "bungeecord-2111.jar",
-    version: "26.1-R0.1-SNAPSHOT build 2111",
-    sha256: "1d9dbc31b57b22a37553f160ac1b61762717e9e4a6a1341f3dd27a1f6f2671fd",
+    file: "bungeecord-2118.jar",
+    version: "26.1-R0.1-SNAPSHOT build 2118",
+    sha256: "e345262275e266c2750a1df9ff141b133da7321ac0e9d5a4769237fcafbfa779",
     java: 17,
     source: {
       kind: "url",
-      url: "https://hub.spigotmc.org/jenkins/job/BungeeCord/2111/artifact/bootstrap/target/BungeeCord.jar",
+      url: "https://github.com/SpigotMC/BungeeCord/releases/download/build/b2118/BungeeCord.jar",
     },
   },
 } as const satisfies Record<string, ArtifactPin | ServerPin>;

@@ -4,7 +4,7 @@ import gg.modl.minecraft.core.util.SemanticVersion;
 import org.jspecify.annotations.Nullable;
 
 public final class PacketEventsVersion {
-    public static final String MINIMUM = "2.14.0";
+    public static final String MINIMUM = "2.15.1";
 
     private PacketEventsVersion() {
     }

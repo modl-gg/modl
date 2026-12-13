@@ -7,7 +7,7 @@ import org.jspecify.annotations.Nullable;
 final class DecodedSection {
     static final int BLOCKS = 4096;
     static final int LIGHT_BYTES = 2048;
-    static final int BIOMES = 64;
+    static final int BIOMES = BiomeCells.PER_AXIS * BiomeCells.PER_AXIS * BiomeCells.PER_AXIS;
 
     private final int sectionY;
     private int @Nullable [] states;

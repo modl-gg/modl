@@ -14,7 +14,6 @@ import com.github.retrooper.packetevents.protocol.world.chunk.TileEntity;
 import com.github.retrooper.packetevents.protocol.world.chunk.impl.v1_16.Chunk_v1_9;
 import com.github.retrooper.packetevents.protocol.world.chunk.impl.v1_8.Chunk_v1_8;
 import com.github.retrooper.packetevents.protocol.world.chunk.impl.v_1_18.Chunk_v1_18;
-import com.github.retrooper.packetevents.protocol.world.chunk.palette.DataPalette;
 import com.github.retrooper.packetevents.protocol.world.dimension.DimensionType;
 import com.github.retrooper.packetevents.protocol.world.dimension.DimensionTypes;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerChunkData;
@@ -90,7 +89,7 @@ final class StoredPacketDecoder {
             }
             DecodedSection section = new DecodedSection(minSection + i, states);
             sectionLight(section, chunk);
-            if (chunk instanceof Chunk_v1_18) section.biomes(biomes(((Chunk_v1_18) chunk).getBiomeData()));
+            if (chunk instanceof Chunk_v1_18) section.biomes(BiomeCells.of(((Chunk_v1_18) chunk).getBiomeData()));
             column.put(section);
         }
         LightData light = packet.getLightData();
@@ -106,17 +105,6 @@ final class StoredPacketDecoder {
             Chunk_v1_8 legacy = (Chunk_v1_8) chunk;
             section.light(data(legacy.getSkyLight()), data(legacy.getBlockLight()));
         }
-    }
-
-    private static int[] biomes(@Nullable DataPalette palette) {
-        if (palette == null) return new int[0];
-        int[] ids = new int[DecodedSection.BIOMES];
-        for (int y = 0; y < 4; y++) {
-            for (int z = 0; z < 4; z++) {
-                for (int x = 0; x < 4; x++) ids[(y * 4 + z) * 4 + x] = palette.get(x, y, z);
-            }
-        }
-        return ids;
     }
 
     private static byte @Nullable [] data(@Nullable NibbleArray3d array) {

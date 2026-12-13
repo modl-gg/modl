@@ -12,7 +12,7 @@ A Velocity or BungeeCord proxy with Paper, Folia, or Spigot servers behind it.
 | Proxy | Proxy setting | Each backend server |
 |---|---|---|
 | Velocity | `player-info-forwarding-mode = "modern"` in `velocity.toml`; names under `[servers]` | `proxies.velocity.enabled: true` and the secret in `config/paper-global.yml` (`settings.velocity-support` in `paper.yml` on older Paper), `online-mode=false` in `server.properties` |
-| BungeeCord | `ip_forward: true` in `config.yml`; names under `servers:` | `settings.bungeecord: true` in `spigot.yml`, `online-mode=false` |
+| BungeeCord | `ip_forward: true` in `config.yml`; names under `servers:` | `settings.bungeecord: true` in `spigot.yml` (Paper 26.4: `proxies.bungee-cord.enabled: true` in `config/paper-global.yml`), `online-mode=false` |
 
 Firewall the backend servers so only the proxy can connect; a player who joins a backend directly skips the proxy's ban checks.
 

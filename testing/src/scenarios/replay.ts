@@ -15,7 +15,7 @@ import {
 } from "../lib/contract";
 import { apiErrorCode, HttpStatus, jsonArray, jsonField, jsonString } from "../lib/http";
 import { REPORTS_DIR } from "../lib/paths";
-import { blockAtEnd, printable, stringAt, type ParsedReplay } from "../lib/replay-file";
+import { biomeAt, blockAtEnd, printable, stringAt, type ParsedReplay } from "../lib/replay-file";
 import { SETUP_REPLAY_CHOICE } from "../lib/setup-choices";
 import { offlineUuid } from "../lib/util";
 import { defineScenario, type ScenarioContext } from "./framework";
@@ -304,6 +304,9 @@ function assertScene(t: ScenarioContext, scene: ReplayScene, file: ParsedReplay,
     if (actual.name !== expected.name || !propertiesMatch) mismatches.push({ at: [expected.x, scene.baseY + expected.dy, expected.z], expected, actual });
   }
   t.check("every scene block has its name and properties", mismatches.length === 0, mismatches);
+
+  const biomes = scene.biomes.map((expected) => ({ expected, actual: biomeAt(file, world, expected.x, scene.baseY + expected.dy, expected.z) }));
+  t.check("the scene biomes are recorded where the scene sets them", biomes.every(({ expected, actual }) => actual === expected.name), biomes);
 
   const entities = sceneEntities(file);
   const types = new Set(entities.map((entity) => stringAt(file, entity.type)));
