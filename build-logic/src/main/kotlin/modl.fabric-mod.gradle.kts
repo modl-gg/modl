@@ -67,7 +67,8 @@ val modlShadedClasspath = configurations.resolvable("modlShadedClasspath") {
     extendsFrom(modlShaded.get())
     attributes.addAllLater(configurations.runtimeClasspath.get().attributes)
     listOf("com.google.guava", "org.slf4j", "org.jspecify", "com.mojang", "com.github.retrooper", "net.kyori", "io.netty",
-        "org.jetbrains").forEach { exclude(group = it) }
+        "org.jetbrains", "com.google.errorprone", "com.google.code.findbugs", "com.google.j2objc", "org.checkerframework")
+        .forEach { exclude(group = it) }
 }
 configurations.implementation {
     extendsFrom(modlShaded.get())
@@ -147,7 +148,7 @@ val shadowJar = tasks.named<ShadowJar>("shadowJar") {
     archiveClassifier = if (target.unobfuscated) "" else "dev"
     configurations = listOf(modlShadedClasspath.get())
     FabricRelocations.ALL.forEach { relocation -> relocate(relocation.pattern, relocation.destination) }
-    exclude("**/module-info.class", "META-INF/maven/**")
+    exclude("**/module-info.class", "META-INF/maven/**", "META-INF/proguard/**", "META-INF/*.kotlin_module", "google/protobuf/*.proto")
     from(layout.settingsDirectory.file("LICENSE"), layout.settingsDirectory.file("THIRD_PARTY_NOTICES.md"))
     from(layout.settingsDirectory.dir("licenses")) {
         into("META-INF/licenses")

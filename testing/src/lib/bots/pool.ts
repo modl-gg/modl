@@ -10,7 +10,7 @@ export function entryTarget(state: EnvironmentState): BotTarget {
   return {
     host: "127.0.0.1",
     port: entryGamePort(state),
-    version: settings().botVersionOverride ?? lineOf(state.options).paper.minecraftVersion,
+    version: settings().botVersionOverride ?? lineOf(state.options).paper.botVersion,
     joinTimeoutMs: settings().botJoinTimeoutMs,
   };
 }

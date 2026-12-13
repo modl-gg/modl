@@ -893,6 +893,7 @@
       "platformPaper": "Paper",
       "platformVelocity": "Velocity",
       "platformBungee": "BungeeCord",
+      "platformFabric": "Fabric",
       "copySnippet": "कॉन्फ़िगरेशन कॉपी करें",
       "copySnippetFailed": "कॉन्फ़िगरेशन कॉपी नहीं किया जा सका।",
       "addServer": "सर्वर जोड़ें",

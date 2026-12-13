@@ -893,6 +893,7 @@
       "platformPaper": "Paper",
       "platformVelocity": "Velocity",
       "platformBungee": "BungeeCord",
+      "platformFabric": "Fabric",
       "copySnippet": "Copiar configuración",
       "copySnippetFailed": "No se pudo copiar la configuración.",
       "addServer": "Añadir servidor",

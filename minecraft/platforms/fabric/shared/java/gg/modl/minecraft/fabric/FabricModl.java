@@ -22,15 +22,7 @@ import gg.modl.minecraft.core.login.LoginCheck;
 import gg.modl.minecraft.core.plugin.PluginInfo;
 import gg.modl.minecraft.core.service.ChatMessageCache;
 import gg.modl.minecraft.core.util.PluginLogger;
-import gg.modl.minecraft.core.util.Slf4jPluginLogger;
 import gg.modl.minecraft.core.util.YamlValues;
-import gg.modl.minecraft.features.AbstractServerFeatures;
-import gg.modl.minecraft.features.config.ServerFeaturesConfig;
-import gg.modl.minecraft.features.member.FeaturesLifecycle;
-import gg.modl.minecraft.features.member.MemberMode;
-import gg.modl.minecraft.features.moderation.LocalModerationSink;
-import gg.modl.minecraft.features.reporter.BackendTicketCreator;
-import gg.modl.minecraft.features.statwipe.DirectStatWipeExecutor;
 import gg.modl.minecraft.fabric.command.FabricCommands;
 import gg.modl.minecraft.fabric.features.FabricFeaturesContext;
 import gg.modl.minecraft.fabric.features.FabricFeaturesResources;
@@ -42,21 +34,27 @@ import gg.modl.minecraft.fabric.menu.FabricMenus;
 import gg.modl.minecraft.fabric.player.FabricPlayerEvents;
 import gg.modl.minecraft.fabric.player.ProxyVerdictGuard;
 import gg.modl.minecraft.fabric.server.ServerProperties;
+import gg.modl.minecraft.features.AbstractServerFeatures;
+import gg.modl.minecraft.features.config.ServerFeaturesConfig;
+import gg.modl.minecraft.features.member.FeaturesLifecycle;
+import gg.modl.minecraft.features.member.MemberMode;
+import gg.modl.minecraft.features.moderation.LocalModerationSink;
+import gg.modl.minecraft.features.reporter.BackendTicketCreator;
+import gg.modl.minecraft.features.statwipe.DirectStatWipeExecutor;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.server.MinecraftServer;
 import org.jspecify.annotations.Nullable;
-import org.slf4j.LoggerFactory;
 
 import java.nio.file.Path;
 import java.util.Map;
 
 final class FabricModl {
-    private static final String LOGGER_NAME = "modl";
     private static final String PLATFORM_NAME = "Fabric";
+    private static final String DATA_FOLDER = "modl";
 
-    private final PluginLogger logger = new Slf4jPluginLogger(LoggerFactory.getLogger(LOGGER_NAME));
+    private final PluginLogger logger = FabricConsoleLogger.CONSOLE;
     private final Path serverDirectory = FabricLoader.getInstance().getGameDir();
-    private final Path dataFolder = FabricLoader.getInstance().getConfigDir().resolve(LOGGER_NAME);
+    private final Path dataFolder = FabricLoader.getInstance().getConfigDir().resolve(DATA_FOLDER);
     private final FabricServer server = new FabricServer(logger);
     private final FabricCommands commands = new FabricCommands(server, logger);
     private final FabricServerCommands serverCommands = new FabricServerCommands();

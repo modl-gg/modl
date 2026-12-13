@@ -1,8 +1,7 @@
 package gg.modl.minecraft.fabric.command;
 
 import gg.modl.minecraft.core.util.CommandUtil;
-import gg.modl.minecraft.fabric.mixin.CommandSourceStackAccess;
-import gg.modl.minecraft.fabric.text.FabricText;
+import gg.modl.minecraft.fabric.text.Replies;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.world.entity.Entity;
 import revxrsal.commands.Lamp;
@@ -26,7 +25,7 @@ public class FabricCommandActor implements CommandActor {
     }
 
     public final boolean isServerConsole() {
-        return ((CommandSourceStackAccess) source).modl$source() == source.getServer();
+        return CommandOrigins.isServerConsole(source);
     }
 
     @Override
@@ -42,12 +41,12 @@ public class FabricCommandActor implements CommandActor {
 
     @Override
     public final void sendRawMessage(String message) {
-        source.sendSystemMessage(FabricText.colored(message));
+        Replies.send(source, message);
     }
 
     @Override
     public final void sendRawError(String message) {
-        source.sendSystemMessage(FabricText.colored(ERROR_COLOR + message));
+        Replies.send(source, ERROR_COLOR + message);
     }
 
     @Override

@@ -1,8 +1,8 @@
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { DIST_DIR, LITEBANS_FIXTURE_JAR, LITEBANS_FIXTURE_SOURCES, ROOT_GRADLE_PROPERTIES } from "./paths";
+import { DIST_DIR, LITEBANS_FIXTURE_JAR, LITEBANS_FIXTURE_SOURCES, ROOT_GRADLE_PROPERTIES, VERSION_CATALOG } from "./paths";
 import { settings } from "./settings";
-import { newestModification } from "./util";
+import { escapeRegExp, newestModification } from "./util";
 
 const LITEBANS_FIXTURE_BUILD_HINT = "run npm run fixture:litebans in testing/";
 
@@ -11,6 +11,20 @@ export function productVersion(): string {
   const match = /^modl\.version\s*=\s*(\S+)/m.exec(readFileSync(ROOT_GRADLE_PROPERTIES, "utf8"));
   if (!match?.[1]) throw new Error(`modl.version is missing from ${ROOT_GRADLE_PROPERTIES}`);
   return match[1];
+}
+
+export function catalogVersion(name: string): string {
+  const match = new RegExp(`^${escapeRegExp(name)}\\s*=\\s*"([^"]+)"`, "m").exec(readFileSync(VERSION_CATALOG, "utf8"));
+  if (!match?.[1]) throw new Error(`${name} is missing from ${VERSION_CATALOG}`);
+  return match[1];
+}
+
+export function fabricModJarPath(minecraftVersion: string): string {
+  return join(DIST_DIR, `modl-fabric-${minecraftVersion}-${productVersion()}.jar`);
+}
+
+export function requireFabricModJar(minecraftVersion: string): string {
+  return requireFile(fabricModJarPath(minecraftVersion), `modl Fabric mod jar for Minecraft ${minecraftVersion}`);
 }
 
 export function pluginJarPath(): string {

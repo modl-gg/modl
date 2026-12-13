@@ -12,7 +12,7 @@ import { EMBEDDED_PORT } from "../lib/topologies/modl-config";
 import { connectionFile, modlConfigFile, patchConnection } from "../lib/topologies/server-files";
 import { randomSecret } from "../lib/util";
 import { defineScenario, type ScenarioContext } from "./framework";
-import { expectJoinRefused, memberNames, serverReloads } from "./support";
+import { expectJoinRefused, memberNames, notOnFabric, serverReloads } from "./support";
 
 const RECONFIGURE_TIMEOUT_MS = 420_000;
 const NOTICE_TIMEOUT_MS = 90_000;
@@ -69,6 +69,7 @@ export const missingPacketEvents = defineScenario({
   name: "missing-packetevents",
   description: "Paper without PacketEvents keeps modl loaded but failed closed: the console repeats what to install, players are refused with a message naming PacketEvents, its commands refuse while /modl status still reports, and modl recovers once it is installed",
   topologies: ["standalone"],
+  unsupportedBy: notOnFabric("PacketEvents is optional on Fabric; fabric-without-packetevents checks that modl runs without it"),
   async run(t: ScenarioContext) {
     const server = t.coreServer;
     const dir = t.env.server(server).dataDir;
@@ -341,10 +342,10 @@ export const embeddedNeedsJava21 = defineScenario({
   description:
     "mode: embedded on a Java 8 server keeps modl loaded but failed closed, names the Java 21 requirement and mode: remote as the fix, refuses players, and recovers once mode: remote is back",
   topologies: ["remote"],
-  lines: ["legacy"],
+  lines: ["legacy", "fabric-1.20.1"],
   unsupportedBy: (options) => {
     const java = requestedJava(options);
-    return java < PANEL_JAVA_VERSION ? null : `Paper runs on Java ${java} (--java), which can host the built-in panel`;
+    return java < PANEL_JAVA_VERSION ? null : `the server runs on Java ${java} (--java), which can host the built-in panel`;
   },
   async run(t: ScenarioContext) {
     const server = t.coreServer;

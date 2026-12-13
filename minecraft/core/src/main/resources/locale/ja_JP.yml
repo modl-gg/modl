@@ -124,7 +124,7 @@ general:
   no_permission_punishment: "&c『{type}』の処罰を実行する権限がありません。"
   invalid_syntax: "&cコマンドの構文が正しくありません。使い方をご確認ください。"
   gui_requires_player: "&cこのコマンドはGUIを開くため、プレイヤーのみ実行できます。テキスト出力には&f-p&cを使用してください。"
-  gui_unavailable: "&cこのプロキシではGUIメニューを利用できません。"
+  gui_unavailable: "&cこのサーバーではGUIメニューを利用できません。"
 
   unknown: "不明"
   staff: "スタッフ"

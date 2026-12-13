@@ -6,6 +6,7 @@ import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { z } from "zod";
 import { requestSignal } from "./cancellation";
+import { FABRIC_ARTIFACTS } from "./fabric-artifacts";
 import type { Logger } from "./log";
 import { ARTIFACT_DIR } from "./paths";
 import { settings } from "./settings";
@@ -157,6 +158,7 @@ export const ARTIFACTS = {
       url: "https://hub.spigotmc.org/jenkins/job/BungeeCord/2111/artifact/bootstrap/target/BungeeCord.jar",
     },
   },
+  ...FABRIC_ARTIFACTS,
 } as const satisfies Record<string, ArtifactPin | ServerPin>;
 
 export type ArtifactId = keyof typeof ARTIFACTS;

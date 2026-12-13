@@ -4,7 +4,8 @@ import { offlineUuid } from "../lib/util";
 import { defineScenario, type ScenarioContext } from "./framework";
 import { expectJoinRefused, ownerSession } from "./support";
 
-const WHITELIST_CHANGED = /whitelist/i;
+const WHITELIST_CHANGED = /white-?list/i;
+const WHITELIST_REFUSAL = /not white-?listed/i;
 const MADE_OPERATOR = /Made \S+ a server operator|Opped \S+/i;
 
 async function playerStatus(t: ScenarioContext, name: string): Promise<number> {
@@ -12,21 +13,25 @@ async function playerStatus(t: ScenarioContext, name: string): Promise<number> {
   return (await t.instance.api(Endpoints.panelPlayer(offlineUuid(name)))).status;
 }
 
+function offlineListName(t: ScenarioContext, prefix: string): string {
+  return t.playerName(prefix).toLowerCase();
+}
+
 export const whitelist = defineScenario({
   name: "whitelist",
   description: "the server whitelist refuses an unlisted player before modl stores anything, and listed players and operators join",
   topologies: ["standalone", "remote"],
   async run(t: ScenarioContext) {
-    const outsider = t.playerName("Unlisted");
-    const listed = t.playerName("Listed");
-    const operator = t.playerName("Operator");
+    const outsider = offlineListName(t, "Unlisted");
+    const listed = offlineListName(t, "Listed");
+    const operator = offlineListName(t, "Operator");
 
     await t.consoleExpect("whitelist on", WHITELIST_CHANGED);
     try {
       await t.step("a player missing from the whitelist is refused by the server", async () => {
         const reason = await expectJoinRefused(t, outsider);
         t.evidence("join refused", reason);
-        t.expectMatch("the refusal is the server's whitelist message", reason, /whitelist/i);
+        t.expectMatch("the refusal is the server's whitelist message", reason, WHITELIST_REFUSAL);
       });
 
       await t.step("modl stores nothing for the refused player", async () => {

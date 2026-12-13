@@ -14,6 +14,7 @@ import { commandErrors } from "./command-errors";
 import { consoleAllowlist } from "./console-allowlist";
 import { databaseMove } from "./database-move";
 import { embeddedDownload, embeddedDropIn, embeddedTamperedArchive } from "./embedded-archive";
+import { fabricReplaysUnavailable, fabricWithoutPacketEvents } from "./fabric";
 import { notApplicableReason, runScenario, type Scenario, type ScenarioReport } from "./framework";
 import { freezeSurvivesRejoin } from "./freeze-survives-rejoin";
 import { gui } from "./gui";
@@ -29,6 +30,7 @@ import {
   libertybansImport,
   libertybansStoppedImport,
   vanillaImport,
+  vanillaImportOnFabric,
 } from "./plugin-import";
 import { muteChat } from "./mute-chat";
 import { embeddedNeedsJava21, invalidDateSettings, missingPacketEvents, panelPortInUse, wrongMemberApiKey, wrongRemoteApiKey } from "./negative";
@@ -76,6 +78,8 @@ export const SCENARIOS: readonly Scenario[] = [
   alts,
   replay,
   replayLoad,
+  fabricReplaysUnavailable,
+  fabricWithoutPacketEvents,
   networkMembers,
   memberReloadResyncsFreeze,
   freezeSurvivesRejoin,
@@ -90,6 +94,7 @@ export const SCENARIOS: readonly Scenario[] = [
   banmanagerImport,
   bansystemImport,
   vanillaImport,
+  vanillaImportOnFabric,
   libertybansStoppedImport,
   banmanagerStoppedImport,
   bansystemStoppedImport,

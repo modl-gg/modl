@@ -1,12 +1,14 @@
 import { existsSync, mkdirSync } from "node:fs";
 import { basename, join } from "node:path";
-import { ARTIFACTS, ensureArtifact, jarsUnder, type FillPin, type PaperArtifactId } from "./artifacts";
+import { ARTIFACTS, artifactPath, ensureArtifact, jarsUnder, type ArtifactId, type FillPin, type PaperArtifactId } from "./artifacts";
 import { runOneShot } from "./docker";
 import type { ServerConsole } from "./console";
+import { ConnectedPlatforms, type ConnectedPlatform } from "./contract";
 import { temurinJre } from "./java-runtime";
 import type { Logger } from "./log";
 import { ARTIFACT_DIR, BUNDLER_DIR } from "./paths";
 import { hostUser } from "./settings";
+import { installPlugins, writePaperFiles, type ProxyForwarding } from "./topologies/server-files";
 import { writeText } from "./util";
 
 export interface PaperLaunch {
@@ -18,13 +20,49 @@ export interface PaperLaunch {
 
 export type WorldProperties = Record<string, string>;
 
+export type ForwardingKind = ProxyForwarding["kind"];
+
+export interface ServerInstall {
+  dir: string;
+  rconPassword: string;
+  forwarding: ProxyForwarding;
+  motd: string;
+  pluginJar: string;
+  realClient: boolean;
+}
+
+export interface GameServerBuild {
+  readonly software: string;
+  readonly connectedPlatform: ConnectedPlatform;
+  readonly packetEventsAvailable: boolean;
+  readonly version: string;
+  readonly minecraftVersion: string;
+  readonly botVersion: string;
+  readonly java: number;
+  readonly regionized: boolean;
+  readonly reloadRefusal: string | null;
+  vanillaCommand(name: string): string;
+  artifacts(forwarding: ForwardingKind, realClient: boolean): ArtifactId[];
+  prepare(logger: Logger): Promise<void>;
+  patchedJars(): string[];
+  launch(heapMb: number): PaperLaunch;
+  install(install: ServerInstall): Promise<void>;
+  worldRules(): readonly string[];
+  readTimeOfDay(serverConsole: ServerConsole): Promise<string>;
+  answersNoon(timeOfDay: string): boolean;
+}
+
+const FOLIA_RELOAD_REFUSAL = "Folia has no /reload (Bukkit.reload throws UnsupportedOperationException), so modl only restarts with the server";
+
+const REAL_CLIENT_PLUGINS: readonly ArtifactId[] = ["viaversion", "viabackwards"];
+
 const FLAT_WORLD_LAYERS = [
   { block: "minecraft:bedrock", height: 1 },
   { block: "minecraft:dirt", height: 2 },
   { block: "minecraft:grass_block", height: 1 },
 ];
 
-const PEACEFUL_FLAT_WORLD: WorldProperties = {
+export const PEACEFUL_FLAT_WORLD: WorldProperties = {
   "level-type": "minecraft\\:flat",
   "generator-settings": JSON.stringify({ biome: "minecraft:plains", layers: FLAT_WORLD_LAYERS }),
   difficulty: "peaceful",
@@ -40,20 +78,24 @@ const LEGACY_PEACEFUL_FLAT_WORLD: WorldProperties = {
 
 const NOON_TICKS = 6000;
 
-const NOON = `time set ${String(NOON_TICKS)}`;
+export const NOON = `time set ${String(NOON_TICKS)}`;
 
 const NOON_ANSWER = new RegExp(`\\b${String(NOON_TICKS)}\\b`);
 
-interface TimeOfDayQuery {
+export function answersNoon(timeOfDay: string): boolean {
+  return NOON_ANSWER.test(timeOfDay);
+}
+
+export interface TimeOfDayQuery {
   command: string;
   answer: RegExp;
 }
 
-const DAYTIME_QUERY: TimeOfDayQuery = { command: "time query daytime", answer: /\btime is \d+/i };
+export const DAYTIME_QUERY: TimeOfDayQuery = { command: "time query daytime", answer: /\btime is \d+/i };
 
-const DAY_TIMELINE_QUERY: TimeOfDayQuery = { command: "time query day", answer: /Timeline minecraft:day is at \d+ tick/ };
+export const DAY_TIMELINE_QUERY: TimeOfDayQuery = { command: "time query day", answer: /Timeline minecraft:day is at \d+ tick/ };
 
-const MODERN_WORLD_RULES: readonly string[] = ["gamerule advance_time false", "gamerule advance_weather false", NOON, "weather clear"];
+export const MODERN_WORLD_RULES: readonly string[] = ["gamerule advance_time false", "gamerule advance_weather false", NOON, "weather clear"];
 
 const LEGACY_LONGEST_CLEAR_WEATHER_SECONDS = 1_000_000;
 
@@ -61,12 +103,14 @@ const LEGACY_WORLD_RULES: readonly string[] = ["gamerule doDaylightCycle false",
 
 const SOFTWARE_NAMES: Record<FillPin["source"]["project"], string> = { paper: "Paper", folia: "Folia", velocity: "Velocity" };
 
-function baseJvmOptions(heapMb: number): string[] {
+export function baseJvmOptions(heapMb: number): string[] {
   return ["-Xms512M", `-Xmx${heapMb}M`, "-XX:+UseG1GC", "-Djava.awt.headless=true"];
 }
 
-export abstract class PaperBuild {
+export abstract class PaperBuild implements GameServerBuild {
   readonly artifact: PaperArtifactId;
+  readonly connectedPlatform = ConnectedPlatforms.spigot;
+  readonly packetEventsAvailable = true;
 
   constructor(artifact: PaperArtifactId) {
     this.artifact = artifact;
@@ -92,12 +136,30 @@ export abstract class PaperBuild {
     return SOFTWARE_NAMES[this.pin.source.project];
   }
 
+  get botVersion(): string {
+    return this.minecraftVersion;
+  }
+
+  artifacts(_forwarding: ForwardingKind, realClient: boolean): ArtifactId[] {
+    return [this.artifact, "packeteventsSpigot", ...(realClient ? REAL_CLIENT_PLUGINS : [])];
+  }
+
+  async install(install: ServerInstall): Promise<void> {
+    writePaperFiles(install.dir, { rconPassword: install.rconPassword, forwarding: install.forwarding, motd: install.motd, world: this.worldProperties() });
+    const realClient = install.realClient ? REAL_CLIENT_PLUGINS.map(artifactPath) : [];
+    await installPlugins(install.dir, [artifactPath("packeteventsSpigot"), install.pluginJar, ...realClient]);
+  }
+
   get regionized(): boolean {
     return this.pin.source.project === "folia";
   }
 
-  get reloadable(): boolean {
-    return !this.regionized;
+  get reloadRefusal(): string | null {
+    return this.regionized ? FOLIA_RELOAD_REFUSAL : null;
+  }
+
+  vanillaCommand(name: string): string {
+    return `minecraft:${name}`;
   }
 
   protected get patchDir(): string {
@@ -128,7 +190,7 @@ export abstract class PaperBuild {
 
   abstract launch(heapMb: number): PaperLaunch;
 
-  abstract worldProperties(): WorldProperties;
+  protected abstract worldProperties(): WorldProperties;
 
   abstract worldRules(): readonly string[];
 
@@ -142,7 +204,7 @@ export abstract class PaperBuild {
   }
 
   answersNoon(timeOfDay: string): boolean {
-    return NOON_ANSWER.test(timeOfDay);
+    return answersNoon(timeOfDay);
   }
 
   protected abstract readonly patchWorkdir: string;
@@ -169,7 +231,7 @@ class BundlerPaper extends PaperBuild {
     };
   }
 
-  worldProperties(): WorldProperties {
+  protected worldProperties(): WorldProperties {
     return PEACEFUL_FLAT_WORLD;
   }
 
@@ -195,7 +257,7 @@ class LegacyPaperclipPaper extends PaperBuild {
     };
   }
 
-  worldProperties(): WorldProperties {
+  protected worldProperties(): WorldProperties {
     return LEGACY_PEACEFUL_FLAT_WORLD;
   }
 

@@ -1,14 +1,28 @@
 import { ARTIFACTS, type VelocityArtifactId } from "./artifacts";
+import { FABRIC_BUILDS, FabricBuild } from "./fabric";
 import { temurinJre } from "./java-runtime";
-import { PAPER_BUILDS, type PaperBuild } from "./paper";
-import { TOPOLOGY_NAMES, type LineName, type TopologyName, type UpOptions } from "./state";
+import { PAPER_BUILDS, type GameServerBuild } from "./paper";
+import { TOPOLOGY_NAMES, type FabricLineName, type LineName, type TopologyName, type UpOptions } from "./state";
 
 export interface PlatformLine {
   name: LineName;
   description: string;
-  paper: PaperBuild;
+  paper: GameServerBuild;
   velocity: VelocityArtifactId | null;
   unavailable: Partial<Record<TopologyName, string>>;
+}
+
+const FABRIC_BEHIND_BUNGEECORD =
+  "Fabric servers take proxy forwarding only from Velocity (FabricProxy-Lite); the network topology covers Fabric behind a proxy";
+
+function fabricLine(name: FabricLineName, minecraft: keyof typeof FABRIC_BUILDS): PlatformLine {
+  return {
+    name,
+    description: `Fabric dedicated server for Minecraft ${minecraft} with Fabric API, the modl mod, and newest Velocity`,
+    paper: FABRIC_BUILDS[minecraft],
+    velocity: "velocityLatest",
+    unavailable: { "network-bungee": FABRIC_BEHIND_BUNGEECORD },
+  };
 }
 
 export const LINES: Record<LineName, PlatformLine> = {
@@ -45,7 +59,18 @@ export const LINES: Record<LineName, PlatformLine> = {
     velocity: "velocityLatest",
     unavailable: {},
   },
+  "fabric-1.20.1": fabricLine("fabric-1.20.1", "1.20.1"),
+  "fabric-1.21.1": fabricLine("fabric-1.21.1", "1.21.1"),
+  "fabric-1.21.4": fabricLine("fabric-1.21.4", "1.21.4"),
+  "fabric-1.21.11": fabricLine("fabric-1.21.11", "1.21.11"),
+  "fabric-26.2": fabricLine("fabric-26.2", "26.2"),
+  "fabric-26.3": fabricLine("fabric-26.3", "26.3"),
+  "fabric-26.4": fabricLine("fabric-26.4", "26.4"),
 };
+
+export function isFabricLine(line: PlatformLine): boolean {
+  return line.paper instanceof FabricBuild;
+}
 
 export function lineOf(options: Pick<UpOptions, "line">): PlatformLine {
   return LINES[options.line];

@@ -1,5 +1,7 @@
 package gg.modl.minecraft.fabric.features;
 
+import gg.modl.minecraft.core.feature.FeatureSettings;
+import gg.modl.minecraft.core.network.MemberActionSender;
 import gg.modl.minecraft.core.util.PluginLogger;
 import gg.modl.minecraft.fabric.FabricMods;
 import gg.modl.minecraft.fabric.FabricServer;
@@ -7,18 +9,16 @@ import gg.modl.minecraft.fabric.text.FabricText;
 import gg.modl.minecraft.features.AbstractServerFeatures;
 import gg.modl.minecraft.features.FeaturesReloadPresenter;
 import gg.modl.minecraft.features.config.ServerFeaturesConfig;
+import gg.modl.minecraft.features.config.StaffModeConfig;
 import gg.modl.minecraft.features.freeze.FreezeCore;
 import gg.modl.minecraft.features.link.CoreLink;
-import gg.modl.minecraft.core.network.MemberActionSender;
 import gg.modl.minecraft.features.link.ProxyCommandRelay;
 import gg.modl.minecraft.features.locale.FeaturesLocaleManager;
 import gg.modl.minecraft.features.moderation.FeatureModerationOps;
 import gg.modl.minecraft.features.moderation.LocalModerationOps;
 import gg.modl.minecraft.features.reporter.hook.AnticheatRegistry;
-import gg.modl.minecraft.core.feature.FeatureSettings;
 import gg.modl.minecraft.features.staffmode.StaffModeCore;
 import gg.modl.minecraft.features.staffmode.StaffModePersistence;
-import gg.modl.minecraft.features.config.StaffModeConfig;
 import net.minecraft.server.level.ServerPlayer;
 import org.jspecify.annotations.Nullable;
 

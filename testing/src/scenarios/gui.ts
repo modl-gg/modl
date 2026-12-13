@@ -2,7 +2,7 @@ import type { TestBot, WindowSlot, WindowView } from "../lib/bots/bot";
 import { frozeBroadcast, HotbarItems, PlayerCommands, PunishmentActionButtons, StaffMessages } from "../lib/contract";
 import { defineScenario, type ScenarioContext } from "./framework";
 import { sleep } from "../lib/util";
-import { awaitHotbarSlot, linkedOwnerBot, passOptionalReplayStep } from "./support";
+import { awaitHotbarSlot, linkedOwnerBot, needsMenus, passOptionalReplayStep } from "./support";
 
 function summarize(view: WindowView) {
   return {
@@ -44,6 +44,7 @@ export const gui = defineScenario({
   name: "gui",
   description: "the standing, report and punish menus open, render readable items and react to clicks, and the staff hotbar freezes a target",
   topologies: ["standalone", "network", "network-bungee", "remote"],
+  unsupportedBy: needsMenus,
   async run(t: ScenarioContext) {
     const player = await t.step("a player joins", async () => t.bot(t.playerName("Gui")));
     const target = await t.step("a target joins", async () => t.bot(t.playerName("GuiT")));

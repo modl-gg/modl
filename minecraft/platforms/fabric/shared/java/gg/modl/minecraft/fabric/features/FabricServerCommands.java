@@ -1,20 +1,19 @@
 package gg.modl.minecraft.fabric.features;
 
-import gg.modl.minecraft.fabric.FabricServer;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
+import gg.modl.minecraft.fabric.FabricServer;
+import gg.modl.minecraft.fabric.command.CommandOrigins;
 import gg.modl.minecraft.fabric.compat.Operators;
-import gg.modl.minecraft.fabric.mixin.CommandSourceStackAccess;
-import gg.modl.minecraft.fabric.text.FabricText;
+import gg.modl.minecraft.fabric.text.Replies;
 import gg.modl.minecraft.features.FeaturesReloadPresenter;
 import gg.modl.minecraft.features.link.ProxyCommandRelay;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.rcon.RconConsoleSource;
 import org.jspecify.annotations.Nullable;
 
 import java.util.function.Consumer;
@@ -82,7 +81,7 @@ public final class FabricServerCommands {
     }
 
     private static void reply(CommandSourceStack source, String message) {
-        source.sendSystemMessage(FabricText.colored(message));
+        Replies.send(source, message);
     }
 
     private static final class SourceSender implements ProxyCommandRelay.Sender {
@@ -94,8 +93,7 @@ public final class FabricServerCommands {
 
         @Override
         public boolean isConsole() {
-            Object origin = ((CommandSourceStackAccess) source).modl$source();
-            return origin instanceof MinecraftServer || origin instanceof RconConsoleSource;
+            return CommandOrigins.isAnyConsole(source);
         }
 
         @Override
@@ -105,14 +103,14 @@ public final class FabricServerCommands {
 
         @Override
         public boolean answersElsewhere() {
-            return ((CommandSourceStackAccess) source).modl$source() instanceof RconConsoleSource;
+            return CommandOrigins.isRemoteConsole(source);
         }
 
         @Override
         public Consumer<String> answerRecipient() {
             if (!answersElsewhere()) return this::reply;
             MinecraftServer server = source.getServer();
-            return message -> FabricServer.consoleSource(server).sendSystemMessage(FabricText.colored(message));
+            return message -> Replies.send(FabricServer.consoleSource(server), message);
         }
     }
 }

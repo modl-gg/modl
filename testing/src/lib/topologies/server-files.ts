@@ -10,8 +10,20 @@ import type { PluginResources } from "./types";
 
 export const MODL_FOLDER = join("plugins", "modl");
 
+export const MODS_FOLDER = "mods";
+
+export const FABRIC_MODL_FOLDER = join("config", "modl");
+
+export function isFabricServer(serverDir: string): boolean {
+  return existsSync(join(serverDir, MODS_FOLDER));
+}
+
+export function modlFolderOf(serverDir: string): string {
+  return isFabricServer(serverDir) ? FABRIC_MODL_FOLDER : MODL_FOLDER;
+}
+
 export function modlDir(serverDir: string): string {
-  return join(serverDir, MODL_FOLDER);
+  return join(serverDir, modlFolderOf(serverDir));
 }
 
 export function pluginLibraryDir(serverDir: string): string {
@@ -84,13 +96,20 @@ export function writeServerFeatures(serverDir: string, seed: string, patches: Ya
   patchYamlFile(join(modlDir(serverDir), "server-features.yml"), patches, seed);
 }
 
-export async function installPlugins(serverDir: string, jars: readonly string[]): Promise<void> {
-  const pluginsDir = join(serverDir, "plugins");
-  mkdirSync(pluginsDir, { recursive: true });
-  for (const file of readdirSync(pluginsDir)) {
-    if (file.endsWith(".jar")) rmSync(join(pluginsDir, file), { force: true });
+async function installJars(folder: string, jars: readonly string[]): Promise<void> {
+  mkdirSync(folder, { recursive: true });
+  for (const file of readdirSync(folder)) {
+    if (file.endsWith(".jar")) rmSync(join(folder, file), { force: true });
   }
-  await replaceSharedFiles(pluginsDir, jars.map((jar) => [jar, basename(jar)] as const));
+  await replaceSharedFiles(folder, jars.map((jar) => [jar, basename(jar)] as const));
+}
+
+export async function installPlugins(serverDir: string, jars: readonly string[]): Promise<void> {
+  await installJars(join(serverDir, "plugins"), jars);
+}
+
+export async function installMods(serverDir: string, jars: readonly string[]): Promise<void> {
+  await installJars(join(serverDir, MODS_FOLDER), jars);
 }
 
 export type ProxyForwarding = { kind: "none" } | { kind: "velocity"; secret: string } | { kind: "bungeecord" };
@@ -102,7 +121,7 @@ export interface PaperFiles {
   world: WorldProperties;
 }
 
-export function writePaperFiles(serverDir: string, files: PaperFiles): void {
+export function writeServerProperties(serverDir: string, files: PaperFiles): void {
   mkdirSync(serverDir, { recursive: true });
   writeText(join(serverDir, "eula.txt"), "eula=true\n");
   writeProperties(join(serverDir, "server.properties"), {
@@ -127,6 +146,10 @@ export function writePaperFiles(serverDir: string, files: PaperFiles): void {
     "white-list": "false",
     motd: files.motd,
   });
+}
+
+export function writePaperFiles(serverDir: string, files: PaperFiles): void {
+  writeServerProperties(serverDir, files);
   patchYamlFile(join(serverDir, "bukkit.yml"), { "settings.connection-throttle": -1 });
   patchYamlFile(join(serverDir, "spigot.yml"), { "settings.bungeecord": files.forwarding.kind === "bungeecord" });
   patchYamlFile(join(serverDir, "config", "paper-global.yml"), {

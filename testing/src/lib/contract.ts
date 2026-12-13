@@ -9,12 +9,12 @@ export const ConsolePatterns = {
   paperReady: /Done \([\d.,]+s\)! For help/,
   velocityReady: /Done \([\d.,]+s\)!/,
   bungeecordReady: /Listening on \/\S+:\d+/,
-  pluginBooted: /modl is running \((?:Spigot|Velocity|BungeeCord)\)\./,
-  memberBooted: /modl is running \(Spigot, behind-proxy mode\)\./,
+  pluginBooted: /modl is running \((?:Spigot|Velocity|BungeeCord|Fabric)\)\./,
+  memberBooted: /modl is running \((?:Spigot|Fabric), behind-proxy mode\)\./,
   bukkitReloadComplete: /Reload complete\./,
   commandWhileStarting: /Connection to panel failed\. Please try again in a moment\./,
   modlVersionReply: /modl v\S+ - Moderation and Support Management System/,
-  pluginFailed: /Error occurred while enabling modl|Could not load (?:plugin )?'[^']*modl[^']*'|modl is not running: /i,
+  pluginFailed: /Error occurred while enabling modl|Could not load (?:plugin )?'[^']*modl[^']*'|Could not execute entrypoint stage '\w+' due to errors, provided by 'modl'|modl is not running: /i,
   missingPacketEvents: /modl is not running: PacketEvents is not installed, but modl needs PacketEvents \S+ or newer\./,
   packetEventsRemedy: /Install PacketEvents \S+ or newer and restart the server\./,
   panelPortInUse: /Port (\d+) is already in use, so the built-in panel cannot start/,
@@ -572,13 +572,17 @@ export function setupCodeKind(text: string): SetupCodeKind {
   return OWNER_SIGN_IN_CODE.test(text) ? "owner" : "setup";
 }
 
+export const SETUP_CODE_FILE_NAME = "setup-code.txt";
+
+export const PLUGIN_DATA_FOLDER_NAME = "data";
+
 export const SetupCodeFiles = {
-  plugin: "plugins/modl/setup-code.txt",
-  standalone: "setup-code.txt",
+  plugin: `plugins/modl/${SETUP_CODE_FILE_NAME}`,
+  standalone: SETUP_CODE_FILE_NAME,
 } as const;
 
 export const DataDirectories = {
-  plugin: "plugins/modl/data",
+  plugin: `plugins/modl/${PLUGIN_DATA_FOLDER_NAME}`,
   standalone: ".",
 } as const;
 
@@ -660,8 +664,12 @@ export const PublicUrlVerdicts = {
 
 export const MailTestOutcomes = { connectFailed: "MAIL_TEST_OUTCOME_CONNECT_FAILED" } as const;
 
-const CONNECTED_PLATFORMS: Record<MinecraftKind, string> = { paper: "SPIGOT", velocity: "VELOCITY", bungeecord: "BUNGEECORD" };
+export const ConnectedPlatforms = { spigot: "SPIGOT", fabric: "FABRIC", velocity: "VELOCITY", bungeecord: "BUNGEECORD" } as const;
 
-export function connectedPlatform(kind: MinecraftKind): string {
-  return CONNECTED_PLATFORMS[kind];
+export type ConnectedPlatform = (typeof ConnectedPlatforms)[keyof typeof ConnectedPlatforms];
+
+const PROXY_PLATFORMS: Record<Exclude<MinecraftKind, "paper">, ConnectedPlatform> = { velocity: ConnectedPlatforms.velocity, bungeecord: ConnectedPlatforms.bungeecord };
+
+export function connectedPlatform(kind: MinecraftKind, gameServer: ConnectedPlatform): ConnectedPlatform {
+  return kind === "paper" ? gameServer : PROXY_PLATFORMS[kind];
 }

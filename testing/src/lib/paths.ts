@@ -37,6 +37,7 @@ export const LITEBANS_FIXTURE_SOURCES = [
 export const DIST_DIR = join(REPO_ROOT, "dist");
 export const GRADLE_WRAPPER = join(REPO_ROOT, "gradlew");
 export const ROOT_GRADLE_PROPERTIES = join(REPO_ROOT, "gradle.properties");
+export const VERSION_CATALOG = join(REPO_ROOT, "gradle", "libs.versions.toml");
 export const ROOT_COMPOSE_FILE = join(REPO_ROOT, "docker-compose.yml");
 export const ROOT_COMPOSE_BUILD_FILE = join(REPO_ROOT, "docker-compose.build.yml");
 

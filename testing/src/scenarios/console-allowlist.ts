@@ -16,6 +16,8 @@ const RAW_FORMATTING_CANARIES: readonly { name: string; line: string; kind: RawF
   { name: "a modl line with an untranslated ampersand code", line: "[12:00:00 INFO]: [modl] &cPlayer not found", kind: "ampersand-code" },
   { name: "a modl line with chained ampersand codes", line: "[12:00:00 INFO]: [modl] &8[Intercept] &fSteve: hello", kind: "ampersand-code" },
   { name: "a plain modl line", line: "[12:00:00 INFO]: [modl] Player not found", kind: null },
+  { name: "a Fabric modl line with an untranslated ampersand code", line: "[12:00:00] [Server thread/INFO]: [modl] &cPlayer not found", kind: "ampersand-code" },
+  { name: "a plain Fabric modl line", line: "[12:00:00] [Server thread/INFO]: [modl] Player not found", kind: null },
   { name: "a modl line with a query string", line: "[12:00:00 INFO]: [modl] Release notes: https://example.com/notes?tab=1&lang=en&a=b", kind: null },
   { name: "a server kick log with a section sign code", line: "[12:00:00 INFO]: Steve lost connection: §cYou are banned", kind: null },
   { name: "a Paper 1.8.8 pre-login kick log with a section sign code", line: "[12:00:00 INFO]: com.mojang.authlib.GameProfile@7626d753[id=0ff11501-0000-0000-0000-000000000000,name=Steve,properties={},legacy=false] (/10.231.40.128:51350) lost connection: §cYou have been permanently banned", kind: null },

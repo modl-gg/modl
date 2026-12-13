@@ -144,7 +144,7 @@ On Velocity 3 with Java 24 or newer, loading SQLite prints four harmless `WARNIN
 |---|---|
 | `You don't have permission to use this command.` | Link the Minecraft account to a staff account and check the role ([Permissions](Permissions)). |
 | `You must verify your identity before using staff commands. Use /verify` | Staff 2FA is on; run `/verify`. |
-| `GUI menus are not available on this proxy.` | Install PacketEvents on the proxy, or use `-p`. |
+| `GUI menus are not available on this server.` | Install PacketEvents on that proxy or Fabric server, or use `-p`. |
 | `Punishment types not loaded.` | The plugin has not reached the panel yet; check the connection lines above. |
 | Muted players still chat on a backend server | Install modl on every backend server ([Proxy Network](Proxy-Network#signed-chat-and-mutes)). |
 | Bans apply only at next login | `realtime.enabled` is off, or the websocket is blocked. |

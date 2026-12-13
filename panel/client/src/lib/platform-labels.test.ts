@@ -28,7 +28,7 @@ const t = i18n.t.bind(i18n);
 
 await test('every platform the plugin reports has a label key', () => {
   const platforms = pluginPlatforms();
-  assert.deepEqual(new Set(platforms), new Set(['BUNGEECORD', 'SPIGOT', 'VELOCITY']));
+  assert.deepEqual(new Set(platforms), new Set(['BUNGEECORD', 'FABRIC', 'SPIGOT', 'VELOCITY']));
   for (const platform of platforms) {
     const key = platformLabelKey(platform);
     assert.ok(key !== undefined, platform);
@@ -41,6 +41,7 @@ await test('platforms are shown by their product names', () => {
   assert.equal(platformLabel('spigot', t), 'Paper');
   assert.equal(platformLabel('VELOCITY', t), 'Velocity');
   assert.equal(platformLabel('BUNGEECORD', t), 'BungeeCord');
+  assert.equal(platformLabel('FABRIC', t), 'Fabric');
 });
 
 await test('an unknown platform is shown as reported', () => {
