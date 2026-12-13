@@ -3,6 +3,7 @@ package gg.modl.minecraft.fabric.command;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.ArgumentType;
 import com.mojang.brigadier.builder.ArgumentBuilder;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.mojang.brigadier.tree.ArgumentCommandNode;
 import com.mojang.brigadier.tree.CommandNode;
@@ -30,8 +31,10 @@ import revxrsal.commands.node.ParameterNode;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
@@ -142,16 +145,23 @@ public final class FabricCommands {
 
     private LiteralCommandNode<CommandSourceStack> gated(LiteralCommandNode<CommandSourceStack> node) {
         Predicate<CommandSourceStack> requirement = node.getRequirement();
-        return (LiteralCommandNode<CommandSourceStack>) rebuilt(node, source -> active && requirement.test(source));
+        LiteralArgumentBuilder<CommandSourceStack> root = node.createBuilder().requires(CommandRequirements.of(
+                source -> active && CommandOrigins.isRecognized(source) && requirement.test(source)));
+        IdentityHashMap<CommandNode<CommandSourceStack>, CommandNode<CommandSourceStack>> copies = new IdentityHashMap<>();
+        for (CommandNode<CommandSourceStack> child : node.getChildren()) root.then(rebuilt(child, copies));
+        return root.build();
     }
 
     private static CommandNode<CommandSourceStack> rebuilt(CommandNode<CommandSourceStack> node,
-                                                           Predicate<CommandSourceStack> requirement) {
-        ArgumentBuilder<CommandSourceStack, ?> builder = builderOf(node).requires(CommandRequirements.of(requirement));
-        if (node.getRedirect() == null) {
-            for (CommandNode<CommandSourceStack> child : node.getChildren()) builder.then(rebuilt(child, child.getRequirement()));
-        }
-        return builder.build();
+                                                           IdentityHashMap<CommandNode<CommandSourceStack>, CommandNode<CommandSourceStack>> copies) {
+        CommandNode<CommandSourceStack> copied = copies.get(node);
+        if (copied != null) return copied;
+        if (node.getRedirect() != null) throw new IllegalArgumentException("The command node " + node.getName() + " redirects, which modl does not rebuild");
+        ArgumentBuilder<CommandSourceStack, ?> builder = builderOf(node).requires(CommandRequirements.of(node.getRequirement()));
+        for (CommandNode<CommandSourceStack> child : node.getChildren()) builder.then(rebuilt(child, copies));
+        CommandNode<CommandSourceStack> built = builder.build();
+        copies.put(node, built);
+        return built;
     }
 
     private void refreshClients() {
@@ -168,7 +178,6 @@ public final class FabricCommands {
                 CommandNodeTypes.argument(argument.getType()));
         builder.suggests(CommandNodeTypes.suggestions(argument.getCustomSuggestions()));
         if (argument.getCommand() != null) builder.executes(argument.getCommand());
-        if (argument.getRedirect() != null) builder.forward(argument.getRedirect(), argument.getRedirectModifier(), argument.isFork());
         return builder;
     }
 

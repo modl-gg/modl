@@ -19,12 +19,10 @@ import gg.modl.minecraft.features.moderation.LocalModerationOps;
 import gg.modl.minecraft.features.reporter.hook.AnticheatRegistry;
 import gg.modl.minecraft.features.staffmode.StaffModeCore;
 import gg.modl.minecraft.features.staffmode.StaffModePersistence;
-import net.minecraft.network.protocol.game.ClientboundPlayerInfoRemovePacket;
 import net.minecraft.server.level.ServerPlayer;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Collections;
-import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -133,8 +131,6 @@ public final class FabricServerFeatures extends AbstractServerFeatures {
         if (features == null) return;
         Moderation running = features.moderation;
         if (running != null) {
-            if (running.guards.arrivesVanished(player.getUUID())) features.keepHidden(player);
-            else features.visibility.forgetHidden(player.getUUID());
             running.guards.staffMode().handlePlayerJoin(player.getUUID());
         }
         features.playerJoined(player.getUUID());
@@ -145,25 +141,16 @@ public final class FabricServerFeatures extends AbstractServerFeatures {
         if (features == null) return;
         UUID uuid = player.getUUID();
         Moderation running = features.moderation;
-        boolean leftVanished = running != null && running.guards.isVanished(uuid);
         if (running != null) {
-            if (leftVanished) features.silentQuits.add(uuid);
+            if (running.guards.isVanished(uuid)) features.silentQuits.add(uuid);
             running.guards.staffMode().handlePlayerQuit(uuid);
             running.guards.freeze().releaseLocal(uuid);
             running.freezeOps.left(uuid);
             running.interactions.forget(uuid);
         }
         features.visibility.forgetViewer(uuid);
-        if (!leftVanished) features.visibility.forgetHidden(uuid);
+        features.visibility.forgetHidden(uuid);
         features.playerLeft(uuid);
-    }
-
-    private void keepHidden(ServerPlayer arrived) {
-        List<UUID> removed = Collections.singletonList(arrived.getUUID());
-        for (UUID viewerUuid : visibility.viewersHiding(arrived.getUUID())) {
-            ServerPlayer viewer = fabricContext.server().player(viewerUuid);
-            if (viewer != null) viewer.connection.send(new ClientboundPlayerInfoRemovePacket(removed));
-        }
     }
 
     static void respawned(ServerPlayer player) {

@@ -25,6 +25,10 @@ public final class CommandOrigins {
         return isServerConsole(source) || isRemoteConsole(source);
     }
 
+    public static boolean isRecognized(CommandSourceStack source) {
+        return isAnyConsole(source) || playerOf(source) != null;
+    }
+
     public static @Nullable ServerPlayer playerOf(CommandSourceStack source) {
         @Nullable ServerPlayer player = source.getPlayer();
         return player != null && PlayerCommandSources.of(player) == originOf(source) ? player : null;

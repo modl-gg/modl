@@ -44,6 +44,10 @@ final class PlayerGuards {
         return staffMode.arrivesVanished(uuid);
     }
 
+    boolean hiddenOnArrival(UUID viewer, UUID arriving) {
+        return !viewer.equals(arriving) && staffMode.arrivesVanished(arriving) && !staffMode.isInStaffMode(viewer);
+    }
+
     boolean announcesAdvancements(UUID uuid) {
         return staffMode.announcesAdvancements(uuid);
     }

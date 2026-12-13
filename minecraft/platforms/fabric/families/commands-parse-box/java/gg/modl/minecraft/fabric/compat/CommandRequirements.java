@@ -9,7 +9,7 @@ import org.jspecify.annotations.Nullable;
 import java.util.function.Predicate;
 
 public final class CommandRequirements {
-    private static final boolean SHOWN_TO_CLIENTS = true;
+    private static final boolean ALLOWED_WITHOUT_PERMISSION_CONTEXT = false;
 
     private CommandRequirements() {
     }
@@ -18,7 +18,7 @@ public final class CommandRequirements {
         return PermissionPredicates.custom(context -> {
             @Nullable CommandSourceStack source = sourceOf(context);
             return source != null && requirement.test(source);
-        }, SHOWN_TO_CLIENTS);
+        }, ALLOWED_WITHOUT_PERMISSION_CONTEXT);
     }
 
     private static @Nullable CommandSourceStack sourceOf(PermissionContext context) {

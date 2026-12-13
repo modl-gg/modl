@@ -13,12 +13,8 @@ public final class ItemUpgrades {
     private ItemUpgrades() {
     }
 
-    public static int currentDataVersion() {
-        return GameDataVersion.current();
-    }
-
     static CompoundTag toCurrent(CompoundTag saved, int savedDataVersion) throws IOException {
-        int current = currentDataVersion();
+        int current = GameDataVersion.current();
         if (savedDataVersion == current) return saved;
         if (savedDataVersion > current) {
             throw new IOException("The items were saved by a newer Minecraft version (data version " + savedDataVersion + ")");

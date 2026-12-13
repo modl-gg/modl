@@ -9,10 +9,12 @@ import org.jspecify.annotations.Nullable;
 import revxrsal.commands.Lamp;
 import revxrsal.commands.command.CommandActor;
 
+import java.nio.charset.StandardCharsets;
 import java.util.UUID;
 
 public class FabricCommandActor implements CommandActor {
     private static final String ERROR_COLOR = "&c";
+    private static final UUID UNRECOGNIZED_ORIGIN = UUID.nameUUIDFromBytes("modl:unrecognized-command-origin".getBytes(StandardCharsets.UTF_8));
 
     private final CommandSourceStack source;
     private final Lamp<FabricCommandActor> lamp;
@@ -39,7 +41,8 @@ public class FabricCommandActor implements CommandActor {
     @Override
     public final UUID uniqueId() {
         @Nullable ServerPlayer player = CommandOrigins.playerOf(source);
-        return player != null ? player.getUUID() : CommandUtil.CONSOLE_UUID;
+        if (player != null) return player.getUUID();
+        return CommandOrigins.isAnyConsole(source) ? CommandUtil.CONSOLE_UUID : UNRECOGNIZED_ORIGIN;
     }
 
     @Override

@@ -46,11 +46,11 @@ public final class FabricServerCommands {
 
     private void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(LiteralArgumentBuilder.<CommandSourceStack>literal("modlserver")
-                .requires(CommandRequirements.of(source -> reloads != null))
+                .requires(CommandRequirements.of(source -> reloads != null && CommandOrigins.isRecognized(source)))
                 .executes(this::reloadUsage)
                 .then(LiteralArgumentBuilder.<CommandSourceStack>literal(RELOAD).executes(this::reload)));
         dispatcher.register(LiteralArgumentBuilder.<CommandSourceStack>literal("proxycmd")
-                .requires(CommandRequirements.of(source -> proxyCommands != null))
+                .requires(CommandRequirements.of(source -> proxyCommands != null && CommandOrigins.isRecognized(source)))
                 .executes(context -> relay(context, ""))
                 .then(RequiredArgumentBuilder.<CommandSourceStack, String>argument(COMMAND_LINE, CommandNodeTypes.greedyString())
                         .executes(context -> relay(context, StringArgumentType.getString(context, COMMAND_LINE)))));

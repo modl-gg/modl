@@ -25,7 +25,7 @@ export const BENIGN_PROBLEMS: readonly PatternRule[] = [
   { id: "packetevents-update-checker-failure", pattern: /com\.github\.retrooper\.packetevents\.util\.updatechecker\.UpdateChecker/ },
   { id: "bstats", pattern: /bStats/i },
   { id: "spawn-biome", pattern: /Unable to find spawn biome/ },
-  { id: "vanilla-offline-profile-lookup", pattern: /Couldn't find profile with name: \S+\s+com\.mojang\.authlib\.exceptions\.MinecraftClientHttpException/ },
+  { id: "vanilla-offline-profile-lookup", pattern: /Couldn't find profile with name: \S+(\s+com\.mojang\.authlib\.exceptions\.MinecraftClientHttpException)?/ },
   { id: "sqlite-native-access", pattern: ConsolePatterns.sqliteNativeAccessWarning },
   { id: "jvm-native-access", pattern: /terminally deprecated|sun\.misc\.Unsafe|--enable-native-access|restricted method in java\.lang/ },
 ];

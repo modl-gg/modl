@@ -122,6 +122,9 @@ export class JoinRefusedError extends Error {
   }
 }
 
+const TAB_COMPLETE_TIMEOUT_MS = 5000;
+const TAB_COMPLETE_MATCHES = z.array(z.union([z.string(), z.object({ match: z.string() })]));
+
 export class TestBot {
   private bot: Bot | null = null;
   private readonly windowItemCounts = new Map<number, number>();
@@ -295,6 +298,11 @@ export class TestBot {
 
   chat(message: string): void {
     this.require().chat(message);
+  }
+
+  async tabComplete(text: string): Promise<string[]> {
+    const matches: unknown = await this.require().tabComplete(text, true, false, TAB_COMPLETE_TIMEOUT_MS);
+    return TAB_COMPLETE_MATCHES.parse(matches).map((match) => (typeof match === "string" ? match : match.match));
   }
 
   async runCommand(command: string, options: RunCommandOptions = {}): Promise<CapturedMessage[]> {

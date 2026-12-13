@@ -2,8 +2,8 @@ package gg.modl.minecraft.fabric.features;
 
 import gg.modl.minecraft.fabric.FabricServer;
 import gg.modl.minecraft.fabric.compat.EntityTags;
+import gg.modl.minecraft.fabric.compat.GameDataVersion;
 import gg.modl.minecraft.fabric.compat.ItemCodec;
-import gg.modl.minecraft.fabric.compat.ItemUpgrades;
 import gg.modl.minecraft.fabric.mixin.FoodDataAccess;
 import gg.modl.minecraft.features.staffmode.custody.Belongings;
 import gg.modl.minecraft.features.staffmode.custody.BelongingsException;
@@ -30,6 +30,7 @@ final class FabricBelongings implements BelongingsPort {
     private static final String MARK_KIND = "entity-tag";
     private static final String MARK_PREFIX = "modl_custody_";
     private static final int HEADER_LINES = 4;
+    private static final String EMPTY_SLOT = "";
     private static final int MAX_SLOTS = 256;
 
     private final FabricServer server;
@@ -95,7 +96,7 @@ final class FabricBelongings implements BelongingsPort {
         GameType mode = player.gameMode.getGameModeForPlayer();
         Vitals vitals = vitalsOf(player).validated();
         List<ItemStack> items = new ArrayList<>(inventory.getContainerSize());
-        StringBuilder text = new StringBuilder(Integer.toString(ItemUpgrades.currentDataVersion())).append('\n')
+        StringBuilder text = new StringBuilder(Integer.toString(GameDataVersion.current())).append('\n')
                 .append(mode.name()).append('\n')
                 .append(vitals.write()).append('\n')
                 .append(inventory.getContainerSize());
@@ -227,6 +228,7 @@ final class FabricBelongings implements BelongingsPort {
     }
 
     private static String encode(ItemStack item, MinecraftServer running) throws BelongingsException {
+        if (item.isEmpty()) return EMPTY_SLOT;
         try {
             return ItemCodec.encode(item, running);
         } catch (IOException | IllegalStateException failure) {
@@ -235,6 +237,7 @@ final class FabricBelongings implements BelongingsPort {
     }
 
     private static ItemStack decode(String text, int dataVersion, MinecraftServer running) throws BelongingsException {
+        if (text.equals(EMPTY_SLOT)) return ItemStack.EMPTY;
         try {
             return ItemCodec.decode(text, dataVersion, running);
         } catch (IOException | IllegalArgumentException | IllegalStateException failure) {

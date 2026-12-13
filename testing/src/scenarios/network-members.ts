@@ -200,14 +200,16 @@ export const networkMembers = defineScenario({
 
     if (isFabricLine(lineOf(t.env.state.options))) {
       t.note("no replay capture: the Fabric mod has no replay recorder (fabric-replays-unavailable covers it)");
-    } else await t.step("a replay recorded on survival is captured through the hub and uploaded by survival itself", async () => {
-      await recordEveryPlayer(t, "survival");
-      try {
-        await captureReplay(t, target);
-      } finally {
-        await t.instance.updateReplaySettings(SETUP_REPLAY_CHOICE);
-      }
-    }, { timeoutMs: 180_000 });
+    } else {
+      await t.step("a replay recorded on survival is captured through the hub and uploaded by survival itself", async () => {
+        await recordEveryPlayer(t, "survival");
+        try {
+          await captureReplay(t, target);
+        } finally {
+          await t.instance.updateReplaySettings(SETUP_REPLAY_CHOICE);
+        }
+      }, { timeoutMs: 180_000 });
+    }
 
     await t.step("staff mode turns off", async () => {
       const replies = await owner.runCommand(PlayerCommands.staffMode, { expect: STAFF_MODE_DISABLED, timeoutMs: 8000 });

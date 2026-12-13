@@ -7,6 +7,7 @@ import com.mojang.brigadier.arguments.FloatArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.LongArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.arguments.BooleanArgument;
@@ -15,6 +16,9 @@ import net.minecraft.commands.arguments.FloatArgument;
 import net.minecraft.commands.arguments.IntegerArgument;
 import net.minecraft.commands.arguments.LongArgument;
 import net.minecraft.commands.arguments.StringArgument;
+import net.minecraft.commands.suggestions.SuggestionContext;
+import net.minecraft.commands.suggestions.SuggestionProviders;
+import net.minecraft.server.level.ServerPlayer;
 import org.jspecify.annotations.Nullable;
 
 public final class CommandNodeTypes {
@@ -32,11 +36,21 @@ public final class CommandNodeTypes {
         if (type instanceof DoubleArgumentType number) return DoubleArgument.doubleArg(number.getMinimum(), number.getMaximum());
         if (type instanceof FloatArgumentType number) return FloatArgument.floatArg(number.getMinimum(), number.getMaximum());
         if (type instanceof BoolArgumentType) return BooleanArgument.bool();
-        return type;
+        throw new IllegalArgumentException("Minecraft 26.4 commands cannot carry the argument type " + type.getClass().getName());
     }
 
     public static @Nullable SuggestionProvider<CommandSourceStack> suggestions(@Nullable SuggestionProvider<CommandSourceStack> provider) {
-        return null;
+        if (provider == null) return null;
+        return SuggestionProviders.serverOnly((server, context, builder) -> {
+            if (!(context.getSource().entity() instanceof ServerPlayer player)) return builder.buildFuture();
+            return provider.getSuggestions(sourcedBy(context, player.createCommandSourceStack()), builder);
+        });
+    }
+
+    @SuppressWarnings("unchecked")
+    private static CommandContext<CommandSourceStack> sourcedBy(CommandContext<? extends SuggestionContext> context,
+                                                                CommandSourceStack source) {
+        return ((CommandContext<CommandSourceStack>) (CommandContext<?>) context).copyFor(source);
     }
 
     private static ArgumentType<String> string(StringArgumentType type) {
