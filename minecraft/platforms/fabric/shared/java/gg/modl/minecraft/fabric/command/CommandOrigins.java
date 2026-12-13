@@ -1,5 +1,6 @@
 package gg.modl.minecraft.fabric.command;
 
+import gg.modl.minecraft.fabric.compat.PlayerCommandSources;
 import gg.modl.minecraft.fabric.mixin.CommandSourceStackAccess;
 import net.minecraft.commands.CommandSource;
 import net.minecraft.commands.CommandSourceStack;
@@ -25,7 +26,8 @@ public final class CommandOrigins {
     }
 
     public static @Nullable ServerPlayer playerOf(CommandSourceStack source) {
-        return originOf(source) instanceof ServerPlayer player ? player : null;
+        @Nullable ServerPlayer player = source.getPlayer();
+        return player != null && PlayerCommandSources.of(player) == originOf(source) ? player : null;
     }
 
     private static CommandSource originOf(CommandSourceStack source) {
