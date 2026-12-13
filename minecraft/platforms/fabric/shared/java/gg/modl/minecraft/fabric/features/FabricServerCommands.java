@@ -7,6 +7,7 @@ import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import gg.modl.minecraft.fabric.FabricServer;
 import gg.modl.minecraft.fabric.command.CommandOrigins;
+import gg.modl.minecraft.fabric.compat.CommandRequirements;
 import gg.modl.minecraft.fabric.compat.Operators;
 import gg.modl.minecraft.fabric.text.Replies;
 import gg.modl.minecraft.features.FeaturesReloadPresenter;
@@ -44,11 +45,11 @@ public final class FabricServerCommands {
 
     private void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(LiteralArgumentBuilder.<CommandSourceStack>literal("modlserver")
-                .requires(source -> reloads != null)
+                .requires(CommandRequirements.of(source -> reloads != null))
                 .executes(this::reloadUsage)
                 .then(LiteralArgumentBuilder.<CommandSourceStack>literal(RELOAD).executes(this::reload)));
         dispatcher.register(LiteralArgumentBuilder.<CommandSourceStack>literal("proxycmd")
-                .requires(source -> proxyCommands != null)
+                .requires(CommandRequirements.of(source -> proxyCommands != null))
                 .executes(context -> relay(context, ""))
                 .then(RequiredArgumentBuilder.<CommandSourceStack, String>argument(COMMAND_LINE, StringArgumentType.greedyString())
                         .executes(context -> relay(context, StringArgumentType.getString(context, COMMAND_LINE)))));

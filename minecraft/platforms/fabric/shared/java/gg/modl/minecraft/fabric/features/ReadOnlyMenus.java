@@ -1,5 +1,6 @@
 package gg.modl.minecraft.fabric.features;
 
+import gg.modl.minecraft.fabric.compat.ReadOnlyChestMenu;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.SimpleContainer;
@@ -24,7 +25,7 @@ final class ReadOnlyMenus {
             copy.setItem(slot, items.get(slot).copy());
         }
         viewer.openMenu(new SimpleMenuProvider((id, inventory, player) ->
-                new ChestMenu(menuType(rows), id, inventory, copy, rows), title));
+                new ReadOnlyChestMenu(menuType(rows), id, inventory, copy, rows), title));
     }
 
     private static MenuType<ChestMenu> menuType(int rows) {

@@ -2,7 +2,7 @@ package gg.modl.minecraft.fabric.command;
 
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.ArgumentType;
-import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import com.mojang.brigadier.builder.ArgumentBuilder;
 import com.mojang.brigadier.tree.CommandNode;
 import com.mojang.brigadier.tree.LiteralCommandNode;
 import com.mojang.brigadier.tree.RootCommandNode;
@@ -10,6 +10,7 @@ import gg.modl.minecraft.core.command.NetworkConsoleRun;
 import gg.modl.minecraft.core.command.brigadier.LampInputTree;
 import gg.modl.minecraft.core.util.PluginLogger;
 import gg.modl.minecraft.fabric.FabricServer;
+import gg.modl.minecraft.fabric.compat.CommandRequirements;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.server.MinecraftServer;
@@ -30,6 +31,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 
 public final class FabricCommands {
     private final FabricServer server;
@@ -136,10 +138,16 @@ public final class FabricCommands {
     }
 
     private LiteralCommandNode<CommandSourceStack> gated(LiteralCommandNode<CommandSourceStack> node) {
-        LiteralArgumentBuilder<CommandSourceStack> builder = LiteralArgumentBuilder.<CommandSourceStack>literal(node.getLiteral())
-                .requires(source -> active && node.getRequirement().test(source))
-                .executes(node.getCommand());
-        for (CommandNode<CommandSourceStack> child : node.getChildren()) builder.then(child);
+        Predicate<CommandSourceStack> requirement = node.getRequirement();
+        return (LiteralCommandNode<CommandSourceStack>) rebuilt(node, source -> active && requirement.test(source));
+    }
+
+    private static CommandNode<CommandSourceStack> rebuilt(CommandNode<CommandSourceStack> node,
+                                                           Predicate<CommandSourceStack> requirement) {
+        ArgumentBuilder<CommandSourceStack, ?> builder = node.createBuilder().requires(CommandRequirements.of(requirement));
+        if (node.getRedirect() == null) {
+            for (CommandNode<CommandSourceStack> child : node.getChildren()) builder.then(rebuilt(child, child.getRequirement()));
+        }
         return builder.build();
     }
 
