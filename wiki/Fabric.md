@@ -49,6 +49,7 @@ BungeeCord forwarding is not supported on Fabric.
 | Menus | Need PacketEvents; without it `/standing`, `/report`, and similar commands answer `GUI menus are not available on this server.` and staff use `-p` or the console. |
 | `/reload` | Reloads only data packs. Restart the server to restart modl; `/modl reload` and `/modlserver reload` work as on Paper. |
 | `/modlserver` | Needs operator level 2. |
+| Command blocks and `/execute as` | modl commands run only for the console, RCON, and a player acting as themselves; command blocks and `/execute as` another player or an entity cannot run them. |
 | Imports | `/modl import` offers the vanilla ban lists (`banned-players.json` and `banned-ips.json`); the other sources are Bukkit plugins. |
 | Commands, punishments, staff mode, freeze, vanish, chat, and tickets | As on Paper. |
 
