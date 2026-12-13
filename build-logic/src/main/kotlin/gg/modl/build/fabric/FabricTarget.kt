@@ -19,7 +19,7 @@ class FabricTarget private constructor(val catalogKey: String, val minecraft: St
         }
 
     val packetEventsAvailable: Boolean
-        get() = unobfuscated || atLeast(1, 21, 0)
+        get() = minecraft in PACKET_EVENTS_RELEASES
 
     private fun atLeast(vararg version: Int): Boolean {
         for (index in version.indices) {
@@ -35,6 +35,7 @@ class FabricTarget private constructor(val catalogKey: String, val minecraft: St
         private const val UNOBFUSCATED_JAVA = 25
         private const val COMPONENTS_JAVA = 21
         private const val LEGACY_JAVA = 17
+        private val PACKET_EVENTS_RELEASES = setOf("1.21.11", "26.2", "26.3")
 
         fun of(project: Project, minecraftOf: (String) -> String): FabricTarget {
             if (!project.name.startsWith(MODULE_PREFIX)) {

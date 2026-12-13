@@ -2,6 +2,7 @@ import { ConsoleCommands, ConsolePatterns, Endpoints, HotbarItems, ImportMessage
 import { SETUP_REPLAY_CHOICE } from "../lib/setup-choices";
 import { z } from "zod";
 import { HttpStatus } from "../lib/http";
+import { isFabricLine, lineOf } from "../lib/lines";
 import type { TestBot } from "../lib/bots/bot";
 import { listServerKeys, ProxiedServerStates } from "../lib/server-keys";
 import { CONTAINER_PORTS } from "../lib/topologies/compose";
@@ -197,7 +198,9 @@ export const networkMembers = defineScenario({
       t.check(`the unfreeze reached the target within ${FREEZE_DEADLINE_MS} ms`, releasedMs <= FREEZE_DEADLINE_MS, releasedMs);
     });
 
-    await t.step("a replay recorded on survival is captured through the hub and uploaded by survival itself", async () => {
+    if (isFabricLine(lineOf(t.env.state.options))) {
+      t.note("no replay capture: the Fabric mod has no replay recorder (fabric-replays-unavailable covers it)");
+    } else await t.step("a replay recorded on survival is captured through the hub and uploaded by survival itself", async () => {
       await recordEveryPlayer(t, "survival");
       try {
         await captureReplay(t, target);

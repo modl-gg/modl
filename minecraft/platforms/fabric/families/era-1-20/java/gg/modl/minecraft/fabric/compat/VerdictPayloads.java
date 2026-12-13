@@ -16,7 +16,7 @@ public final class VerdictPayloads {
         ServerPlayNetworking.registerGlobalReceiver(channel, (server, player, handler, buffer, responses) -> {
             byte[] payload = new byte[buffer.readableBytes()];
             buffer.readBytes(payload);
-            server.execute(() -> ProxyVerdictGuard.received(player, payload));
+            ProxyVerdictGuard.received(player, payload);
         });
     }
 }

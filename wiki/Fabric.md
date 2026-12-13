@@ -12,7 +12,7 @@ modl runs on Fabric dedicated servers as a server-side mod. Players join with th
 | 1.21.11 | `modl-fabric-1.21.11-<version>.jar` | 21 | optional |
 | 26.2 | `modl-fabric-26.2-<version>.jar` | 25 | optional |
 | 26.3 | `modl-fabric-26.3-<version>.jar` | 25 | optional |
-| 26.4 | `modl-fabric-26.4-<version>.jar` | 25 | optional |
+| 26.4 | `modl-fabric-26.4-<version>.jar` | 25 | do not install: PacketEvents 2.15.1 disconnects every login, menus show as text |
 
 Each jar runs only on its Minecraft version. Fabric Loader 0.20.1 or newer and [Fabric API](https://modrinth.com/mod/fabric-api) for that version are required.
 
@@ -49,7 +49,7 @@ BungeeCord forwarding is not supported on Fabric.
 | Menus | Need PacketEvents; without it `/standing`, `/report`, and similar commands answer `GUI menus are not available on this server.` and staff use `-p` or the console. |
 | `/reload` | Reloads only data packs. Restart the server to restart modl; `/modl reload` and `/modlserver reload` work as on Paper. |
 | `/modlserver` | Needs operator level 2. |
-| Imports | Plugin imports read Bukkit plugins and do not apply. |
+| Imports | `/modl import` offers the vanilla ban lists (`banned-players.json` and `banned-ips.json`); the other sources are Bukkit plugins. |
 | Commands, punishments, staff mode, freeze, vanish, chat, and tickets | As on Paper. |
 
 ## Files

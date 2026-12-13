@@ -2,10 +2,10 @@ package gg.modl.minecraft.fabric.compat;
 
 import gg.modl.minecraft.fabric.player.ProxyVerdictGuard;
 import io.github._4drian3d.signedvelocity.shared.SignedConstants;
-import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.server.level.ServerPlayer;
 
 import java.util.Objects;
 
@@ -20,8 +20,10 @@ public final class VerdictPayloads {
 
     public static void listen() {
         PlayPayloads.serverbound().register(TYPE, CODEC);
-        ServerPlayNetworking.registerGlobalReceiver(TYPE,
-                (verdict, context) -> ProxyVerdictGuard.received(context.player(), verdict.payload));
+    }
+
+    public static void arrived(ServerPlayer player, CustomPacketPayload payload) {
+        if (payload instanceof Verdict verdict) ProxyVerdictGuard.received(player, verdict.payload);
     }
 
     private static Verdict read(FriendlyByteBuf buffer) {

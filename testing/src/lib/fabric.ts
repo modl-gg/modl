@@ -182,6 +182,7 @@ function fabricBuild(target: Omit<FabricVersion, "timeOfDay" | "botsJoinThroughV
 }
 
 const NO_PACKETEVENTS_BUILD = "PacketEvents has no Fabric build for Minecraft 1.20.1";
+const PACKETEVENTS_BEHIND_LOGIN = "PacketEvents 2.15.1 maps Minecraft 26.4 as 26.1 and disconnects every login on the changed 26.4 login packets";
 const PACKETEVENTS_CRASHES = "PacketEvents 2.14.0 and 2.15.1 for Fabric stop the server at start on this version (NoSuchMethodError on a method that 1.21.5 added)";
 
 export const FABRIC_BUILDS = {
@@ -198,5 +199,5 @@ export const FABRIC_BUILDS = {
   "26.3": fabricBuild({ minecraft: "26.3", java: 25, era: "26.x", fabricApi: "fabricApi26_3", proxyLite: "fabricProxyLite26_2",
     packetEventsMissing: null, worldRules: "snake-case" }),
   "26.4": fabricBuild({ minecraft: "26.4", java: 25, era: "26.x", fabricApi: "fabricApi26_4", proxyLite: "fabricProxyLite26_4",
-    packetEventsMissing: null, worldRules: "snake-case" }),
+    packetEventsMissing: PACKETEVENTS_BEHIND_LOGIN, worldRules: "snake-case" }),
 } as const satisfies Record<string, FabricBuild>;
