@@ -4,6 +4,7 @@ import org.gradle.api.provider.Property
 import org.gradle.api.provider.SetProperty
 
 interface ModlJavaExtension {
+    val toolchain: Property<Int>
     val release: Property<Int>
     val strictness: Property<JavaStrictness>
     val unmarkedPackages: SetProperty<String>

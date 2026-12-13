@@ -6,8 +6,11 @@ import dev.simplix.cirrus.spigot.CirrusSpigot;
 import gg.modl.minecraft.api.http.request.StartupRequest;
 import gg.modl.minecraft.features.AbstractServerFeatures;
 import gg.modl.minecraft.features.config.ServerFeaturesConfig;
+import gg.modl.minecraft.features.member.MemberMode;
 import gg.modl.minecraft.features.moderation.LocalModerationSink;
+import gg.modl.minecraft.features.reporter.BackendTicketCreator;
 import gg.modl.minecraft.features.reporter.TicketCreator;
+import gg.modl.minecraft.features.statwipe.DirectStatWipeExecutor;
 import gg.modl.minecraft.core.BackendServices;
 import gg.modl.minecraft.core.HttpClientHolder;
 import gg.modl.minecraft.core.PluginConfiguration;
@@ -36,10 +39,8 @@ import gg.modl.minecraft.spigot.boot.PolarHookLatch;
 import gg.modl.minecraft.spigot.boot.SignedVelocityBootstrap;
 import gg.modl.minecraft.spigot.boot.SpigotPluginHost;
 import gg.modl.minecraft.spigot.boot.SpigotProxyForwarding;
-import gg.modl.minecraft.spigot.boot.TicketCreatorFactory;
 import gg.modl.minecraft.spigot.features.ServerFeaturesComponent;
 import gg.modl.minecraft.spigot.features.SpigotFeaturesResources;
-import gg.modl.minecraft.spigot.member.MemberMode;
 import org.bukkit.event.HandlerList;
 import org.bukkit.plugin.ServicePriority;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -131,9 +132,20 @@ public class SpigotPlugin extends JavaPlugin {
     private void enableMemberMode(PluginLifecycle connectionSource, ConnectionConfig connectionConfig) {
         try {
             signedVelocityBootstrap.init(proxyForwarding);
-            memberMode = MemberMode.enable(this, connectionConfig, connectionSource.configPath(), startupRequest(), pluginLogger,
-                    anticheats(), polarHooks, () -> connectionSource.reloadConnectionConfig().getRemote());
-            getLogger().info(RunningNotice.behindProxy());
+            ServerFeaturesConfig featuresConfig = AbstractServerFeatures.loadConfig(new SpigotFeaturesResources(this),
+                    pluginLogger);
+            memberMode = MemberMode.<ServerFeaturesComponent>starting()
+                    .features(new ServerFeaturesComponent(this, featuresConfig, pluginLogger, anticheats()))
+                    .platformType(PlatformType.SPIGOT)
+                    .config(connectionConfig)
+                    .configPath(connectionSource.configPath())
+                    .request(startupRequest())
+                    .logger(pluginLogger)
+                    .debug(getConfig().getBoolean("debug", false))
+                    .lifecycle(polarHooks)
+                    .reloadedRemoteSettings(() -> connectionSource.reloadConnectionConfig().getRemote())
+                    .enable();
+            getLogger().info(RunningNotice.behindProxy("Spigot"));
         } catch (ConnectionConfigException invalid) {
             pluginLogger.severe(invalid.getMessage());
         } catch (RuntimeException | LinkageError failure) {
@@ -148,7 +160,7 @@ public class SpigotPlugin extends JavaPlugin {
         backend.onShutdown("stop the menu library", menus::close);
 
         HttpClientHolder httpClientHolder = loader.getHttpClientHolder();
-        TicketCreator ticketCreator = TicketCreatorFactory.standalone(this, httpClientHolder::getClient);
+        TicketCreator ticketCreator = BackendTicketCreator.standalone(pluginLogger, httpClientHolder::getClient);
         ServerFeaturesComponent features = new ServerFeaturesComponent(this, prepared.featuresConfig, pluginLogger,
                 anticheats());
         backend.onShutdown("disable the server features", features::disable);
@@ -183,8 +195,8 @@ public class SpigotPlugin extends JavaPlugin {
                 platform::getServerName);
         backend.onShutdown("unregister the delivered chat listener", () -> HandlerList.unregisterAll(deliveredChat));
 
-        backend.onShutdown("stop hooking Polar", polarHooks::featuresStopped);
-        polarHooks.featuresStarted(features);
+        backend.onShutdown("stop hooking Polar", polarHooks::stopped);
+        polarHooks.started(features);
     }
 
     @Override

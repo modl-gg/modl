@@ -1,9 +1,10 @@
 package gg.modl.minecraft.spigot.boot;
 
+import gg.modl.minecraft.features.member.FeaturesLifecycle;
 import gg.modl.minecraft.spigot.features.ServerFeaturesComponent;
 import org.jspecify.annotations.Nullable;
 
-public final class PolarHookLatch {
+public final class PolarHookLatch implements FeaturesLifecycle<ServerFeaturesComponent> {
     private @Nullable ServerFeaturesComponent runningFeatures;
     private boolean polarEnabled;
 
@@ -13,12 +14,14 @@ public final class PolarHookLatch {
         if (features != null) features.anticheatLoaded();
     }
 
-    public synchronized void featuresStarted(ServerFeaturesComponent features) {
+    @Override
+    public synchronized void started(ServerFeaturesComponent features) {
         runningFeatures = features;
         if (polarEnabled) features.anticheatLoaded();
     }
 
-    public synchronized void featuresStopped() {
+    @Override
+    public synchronized void stopped() {
         runningFeatures = null;
     }
 }

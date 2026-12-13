@@ -1,0 +1,7 @@
+plugins {
+    id("modl.fabric-mod")
+}
+
+modlFabric {
+    families = listOf("era-1-20", "pre-1-21-4", "pre-1-21-11", "pre-26")
+}

@@ -127,9 +127,14 @@ abstract class VerifyPlatformLinkage @Inject constructor(private val objects: Ob
                 zip.getInputStream(entry).bufferedReader().readText()
             }
             val root = if (descriptorName.endsWith(JSON_SUFFIX)) JsonSlurper().parseText(content) else Yaml().load<Any?>(content)
-            return (root as? Map<*, *>)?.get(MAIN_CLASS_KEY) as? String
+            val descriptorRoot = root as? Map<*, *>
+            return descriptorRoot?.get(MAIN_CLASS_KEY) as? String
+                ?: serverEntrypointOf(descriptorRoot)
                 ?: throw GradleException("$descriptorName in ${jar.name} does not name a $MAIN_CLASS_KEY class")
         }
+
+        private fun serverEntrypointOf(root: Map<*, *>?): String? =
+            ((root?.get(ENTRYPOINTS_KEY) as? Map<*, *>)?.get(SERVER_ENTRYPOINT_KEY) as? List<*>)?.singleOrNull() as? String
 
         private fun internalName(binaryName: String): String = binaryName.replace('.', '/')
 
@@ -141,6 +146,8 @@ abstract class VerifyPlatformLinkage @Inject constructor(private val objects: Ob
 
         private companion object {
             const val MAIN_CLASS_KEY = "main"
+            const val ENTRYPOINTS_KEY = "entrypoints"
+            const val SERVER_ENTRYPOINT_KEY = "server"
             const val JSON_SUFFIX = ".json"
             const val NO_SERVER_LIBRARIES = "none declared"
         }

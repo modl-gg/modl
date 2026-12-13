@@ -30,6 +30,7 @@ dependencies {
     compileOnly(libs.protobuf.java)
     compileOnly(libs.guava)
     compileOnly(libs.lamp.common)
+    compileOnly(libs.brigadier)
     compileOnly(libs.snakeyaml)
     compileOnly(libs.java.websocket)
     compileOnly(libs.adventure.api)

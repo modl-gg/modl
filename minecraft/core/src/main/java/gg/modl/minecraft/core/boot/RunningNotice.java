@@ -8,7 +8,7 @@ public final class RunningNotice {
         return "modl is running (" + platformName + ").";
     }
 
-    public static String behindProxy() {
-        return of("Spigot, behind-proxy mode");
+    public static String behindProxy(String platformName) {
+        return of(platformName + ", behind-proxy mode");
     }
 }

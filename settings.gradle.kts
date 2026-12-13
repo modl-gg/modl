@@ -2,7 +2,21 @@ pluginManagement {
     includeBuild("build-logic")
     repositories {
         gradlePluginPortal()
+        exclusiveContent {
+            forRepository {
+                maven("https://maven.fabricmc.net/") {
+                    name = "fabric"
+                }
+            }
+            filter {
+                includeGroupAndSubgroups("net.fabricmc")
+            }
+        }
     }
+}
+
+plugins {
+    id("modl.fabric-repositories")
 }
 
 dependencyResolutionManagement {
@@ -59,6 +73,17 @@ dependencyResolutionManagement {
             }
             filter {
                 includeGroup("com.mojang")
+                includeVersionByRegex(".*", ".*", ".*-mojang")
+            }
+        }
+        exclusiveContent {
+            forRepository {
+                maven("https://maven.fabricmc.net/") {
+                    name = "fabric"
+                }
+            }
+            filter {
+                includeGroupAndSubgroups("net.fabricmc")
             }
         }
         exclusiveContent {
@@ -105,6 +130,14 @@ include(":minecraft:platforms:intave-api-stub")
 include(":minecraft:platforms:velocity")
 include(":minecraft:platforms:bungee")
 include(":minecraft:distribution")
+include(":minecraft:platforms:fabric:common")
+include(":minecraft:platforms:fabric:v1_20_1")
+include(":minecraft:platforms:fabric:v1_21_1")
+include(":minecraft:platforms:fabric:v1_21_4")
+include(":minecraft:platforms:fabric:v1_21_11")
+include(":minecraft:platforms:fabric:v26_2")
+include(":minecraft:platforms:fabric:v26_3")
+include(":minecraft:platforms:fabric:v26_4")
 
 include(":libs:address-scope")
 include(":libs:command-redaction")

@@ -12,6 +12,7 @@ plugins {
 }
 
 val modlJava = extensions.create<ModlJavaExtension>("modlJava").apply {
+    toolchain.convention(ModlJavaExtension.TOOLCHAIN_VERSION)
     release.convention(ModlJavaExtension.MINECRAFT_RUNTIME_RELEASE)
     strictness.convention(JavaStrictness.NULL_CHECKED)
     unmarkedPackages.convention(emptySet())
@@ -21,7 +22,7 @@ version = providers.gradleProperty("modl.version").get()
 
 java {
     toolchain {
-        languageVersion = JavaLanguageVersion.of(ModlJavaExtension.TOOLCHAIN_VERSION)
+        languageVersion = modlJava.toolchain.map(JavaLanguageVersion::of)
     }
 }
 

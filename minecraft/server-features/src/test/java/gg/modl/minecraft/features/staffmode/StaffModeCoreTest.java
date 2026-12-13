@@ -174,6 +174,17 @@ class StaffModeCoreTest {
     }
 
     @Test
+    void aPlayerTheNetworkHasVanishedIsKnownToArriveVanishedBeforeTheyJoin() throws IOException {
+        StaffModeCore core = newCore(config());
+        UUID staff = UUID.randomUUID();
+        UUID visible = UUID.randomUUID();
+        core.expectVanishedOnArrival(Set.of(staff));
+
+        assertTrue(core.arrivesVanished(staff));
+        assertFalse(core.arrivesVanished(visible));
+    }
+
+    @Test
     void aPlayerTheNetworkHasNotVanishedJoinsVisible() throws IOException {
         StaffModeCore core = newCore(config());
         UUID staff = UUID.randomUUID();

@@ -13,7 +13,7 @@ import java.util.zip.ZipFile
 
 plugins {
     id("modl.java")
-    alias(libs.plugins.shadow)
+    id("com.gradleup.shadow")
 }
 
 group = "gg.modl"

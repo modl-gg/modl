@@ -45,6 +45,7 @@ public final class Libraries {
         libraries.put(PlatformType.SPIGOT, onEveryPlatformAnd(LibraryVersions.LAMP_BUKKIT, LibraryVersions.SLF4J_SIMPLE));
         libraries.put(PlatformType.BUNGEECORD, onEveryPlatformAnd(LibraryVersions.LAMP_BUNGEE));
         libraries.put(PlatformType.VELOCITY, onEveryPlatformAnd(LibraryVersions.LAMP_VELOCITY));
+        libraries.put(PlatformType.FABRIC, Collections.<LibraryRecord>emptyList());
         return Collections.unmodifiableMap(libraries);
     }
 

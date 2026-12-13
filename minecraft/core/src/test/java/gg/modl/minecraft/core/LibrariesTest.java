@@ -49,6 +49,7 @@ class LibrariesTest {
     @Test
     void everyPlatformLoadsTheRelocatedLibrariesAndItsOwnLampPlatform() {
         for (PlatformType platform : PlatformType.values()) {
+            if (platform.shadesRuntimeLibraries()) continue;
             List<LibraryRecord> libraries = Libraries.forPlatform(platform);
             assertTrue(libraries.containsAll(Arrays.asList(LibraryVersions.PROTOBUF_JAVA, Libraries.PROTO, LibraryVersions.GSON)),
                     platform.name());
@@ -58,6 +59,13 @@ class LibrariesTest {
         assertTrue(Libraries.forPlatform(PlatformType.SPIGOT).contains(LibraryVersions.LAMP_BUKKIT));
         assertTrue(Libraries.forPlatform(PlatformType.BUNGEECORD).contains(LibraryVersions.LAMP_BUNGEE));
         assertTrue(Libraries.forPlatform(PlatformType.VELOCITY).contains(LibraryVersions.LAMP_VELOCITY));
+    }
+
+    @Test
+    void aPlatformThatShadesItsLibrariesLoadsNoneAtRuntime() {
+        for (PlatformType platform : PlatformType.values()) {
+            assertEquals(platform.shadesRuntimeLibraries(), Libraries.forPlatform(platform).isEmpty(), platform.name());
+        }
     }
 
     @Test

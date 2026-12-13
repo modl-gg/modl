@@ -3,7 +3,8 @@ package gg.modl.minecraft.core.connection;
 public enum ProxyForwarding {
     NONE(""),
     BUNGEECORD("spigot.yml settings.bungeecord"),
-    VELOCITY("Paper proxies.velocity.enabled");
+    VELOCITY("Paper proxies.velocity.enabled"),
+    FABRIC_PROXY_LITE("FabricProxy-Lite");
 
     private final String source;
 
@@ -16,7 +17,7 @@ public enum ProxyForwarding {
     }
 
     public boolean forwardsIdentitiesVerifiedByASharedSecret() {
-        return this == VELOCITY;
+        return this == VELOCITY || this == FABRIC_PROXY_LITE;
     }
 
     public String source() {

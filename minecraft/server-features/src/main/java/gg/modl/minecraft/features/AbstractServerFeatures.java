@@ -19,6 +19,7 @@ import gg.modl.minecraft.features.resource.FeaturesYamlResource;
 import gg.modl.minecraft.features.statwipe.MemberStatWipeHandler;
 import gg.modl.minecraft.features.statwipe.StatWipeHandler;
 import gg.modl.minecraft.core.config.UnreadableConfigFile;
+import gg.modl.minecraft.core.connection.BackendConnections;
 import gg.modl.minecraft.core.config.yaml.ManagedConfig;
 import gg.modl.minecraft.core.feature.FeatureSettings;
 import gg.modl.minecraft.core.feature.FeatureSettingsTarget;
@@ -174,6 +175,12 @@ public abstract class AbstractServerFeatures implements FeatureSettingsTarget {
 
     public @Nullable ReplayService getReplayService() {
         return started == null ? null : replays;
+    }
+
+    public void uploadReplaysTo(BackendConnections connections) {
+    }
+
+    public void stopReplayUploads() {
     }
 
     public ReplayCaptureHandler memberReplayCaptures() {
