@@ -3,6 +3,8 @@ package gg.modl.minecraft.fabric.command;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.ArgumentType;
 import com.mojang.brigadier.builder.ArgumentBuilder;
+import com.mojang.brigadier.builder.RequiredArgumentBuilder;
+import com.mojang.brigadier.tree.ArgumentCommandNode;
 import com.mojang.brigadier.tree.CommandNode;
 import com.mojang.brigadier.tree.LiteralCommandNode;
 import com.mojang.brigadier.tree.RootCommandNode;
@@ -10,6 +12,7 @@ import gg.modl.minecraft.core.command.NetworkConsoleRun;
 import gg.modl.minecraft.core.command.brigadier.LampInputTree;
 import gg.modl.minecraft.core.util.PluginLogger;
 import gg.modl.minecraft.fabric.FabricServer;
+import gg.modl.minecraft.fabric.compat.CommandNodeTypes;
 import gg.modl.minecraft.fabric.compat.CommandRequirements;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.minecraft.commands.CommandSourceStack;
@@ -144,7 +147,7 @@ public final class FabricCommands {
 
     private static CommandNode<CommandSourceStack> rebuilt(CommandNode<CommandSourceStack> node,
                                                            Predicate<CommandSourceStack> requirement) {
-        ArgumentBuilder<CommandSourceStack, ?> builder = node.createBuilder().requires(CommandRequirements.of(requirement));
+        ArgumentBuilder<CommandSourceStack, ?> builder = builderOf(node).requires(CommandRequirements.of(requirement));
         if (node.getRedirect() == null) {
             for (CommandNode<CommandSourceStack> child : node.getChildren()) builder.then(rebuilt(child, child.getRequirement()));
         }
@@ -157,6 +160,16 @@ public final class FabricCommands {
             if (running == null) return;
             for (ServerPlayer player : running.getPlayerList().getPlayers()) running.getCommands().sendCommands(player);
         });
+    }
+
+    private static ArgumentBuilder<CommandSourceStack, ?> builderOf(CommandNode<CommandSourceStack> node) {
+        if (!(node instanceof ArgumentCommandNode<CommandSourceStack, ?> argument)) return node.createBuilder();
+        RequiredArgumentBuilder<CommandSourceStack, ?> builder = RequiredArgumentBuilder.argument(argument.getName(),
+                CommandNodeTypes.argument(argument.getType()));
+        builder.suggests(CommandNodeTypes.suggestions(argument.getCustomSuggestions()));
+        if (argument.getCommand() != null) builder.executes(argument.getCommand());
+        if (argument.getRedirect() != null) builder.forward(argument.getRedirect(), argument.getRedirectModifier(), argument.isFork());
+        return builder;
     }
 
     private final class Converter implements BrigadierConverter<FabricCommandActor, CommandSourceStack> {
