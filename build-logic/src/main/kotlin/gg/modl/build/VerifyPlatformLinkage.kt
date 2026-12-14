@@ -84,6 +84,9 @@ abstract class VerifyPlatformLinkage @Inject constructor(private val objects: Ob
         abstract val javaVersion: Property<Int>
 
         @get:Input
+        abstract val entrypointKey: Property<String>
+
+        @get:Input
         abstract val runtimeGates: SetProperty<String>
 
         @get:Input
@@ -96,6 +99,7 @@ abstract class VerifyPlatformLinkage @Inject constructor(private val objects: Ob
         abstract val serverLibraries: ConfigurableFileCollection
 
         init {
+            entrypointKey.convention(SERVER_ENTRYPOINT_KEY)
             runtimeGates.convention(emptySet())
             serverLibraryPackages.convention(emptySet())
             unavailableServerPackages.convention(emptySet())
@@ -134,7 +138,7 @@ abstract class VerifyPlatformLinkage @Inject constructor(private val objects: Ob
         }
 
         private fun serverEntrypointOf(root: Map<*, *>?): String? =
-            ((root?.get(ENTRYPOINTS_KEY) as? Map<*, *>)?.get(SERVER_ENTRYPOINT_KEY) as? List<*>)?.singleOrNull() as? String
+            ((root?.get(ENTRYPOINTS_KEY) as? Map<*, *>)?.get(entrypointKey.get()) as? List<*>)?.singleOrNull() as? String
 
         private fun internalName(binaryName: String): String = binaryName.replace('.', '/')
 

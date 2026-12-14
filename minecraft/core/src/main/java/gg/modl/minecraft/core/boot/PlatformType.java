@@ -9,8 +9,4 @@ public enum PlatformType {
     public boolean isProxy() {
         return this == BUNGEECORD || this == VELOCITY;
     }
-
-    public boolean shadesRuntimeLibraries() {
-        return this == FABRIC;
-    }
 }

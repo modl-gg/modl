@@ -33,6 +33,34 @@ class SignedReleaseTest {
     }
 
     @Test
+    void anOlderReleaseWithoutTheFabricModStillVerifies() throws Exception {
+        ReleaseKeys keys = ReleaseKeys.parse(resource("openssl-release-keys.txt"));
+        SignedRelease release = SignedRelease.verify(resource("openssl-release.json").getBytes(StandardCharsets.UTF_8), keys, JSON);
+
+        assertEquals(3, release.manifest().artifacts().size());
+        assertThrows(IllegalStateException.class, () -> release.manifest().artifact(ArtifactKind.FABRIC));
+    }
+
+    @Test
+    void aReleaseListsItsFabricMod() throws Exception {
+        TestReleases releases = new TestReleases();
+
+        SignedRelease release = SignedRelease.verify(releases.envelope(TestReleases.manifest("3.0.1")), releases.keys(), JSON);
+
+        assertEquals("modl-fabric-3.0.1.jar", release.manifest().artifact(ArtifactKind.FABRIC).file());
+        assertEquals(ArtifactKind.values().length, release.manifest().artifacts().size());
+    }
+
+    @Test
+    void aReleaseWithoutARequiredArtifactIsRefused() throws Exception {
+        TestReleases releases = new TestReleases();
+        Map<String, Object> manifest = TestReleases.manifest("3.0.1");
+        ((Map<?, ?>) manifest.get("artifacts")).remove(ArtifactKind.PLUGIN.manifestKey());
+
+        assertReason(Reason.INVALID_MANIFEST, releases.envelope(manifest), releases.keys());
+    }
+
+    @Test
     void rejectsATamperedPayload() throws Exception {
         TestReleases releases = new TestReleases();
         byte[] payload = new GsonJson().write(TestReleases.manifest("3.0.1"));

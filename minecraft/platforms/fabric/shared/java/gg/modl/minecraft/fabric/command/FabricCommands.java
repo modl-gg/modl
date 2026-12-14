@@ -42,7 +42,6 @@ import java.util.function.Predicate;
 public final class FabricCommands {
     private final FabricServer server;
     private final PluginLogger logger;
-    private final ArgumentTypes<FabricCommandActor> argumentTypes = ArgumentTypes.<FabricCommandActor>builder().build();
     private final List<LiteralCommandNode<CommandSourceStack>> owned = new ArrayList<>();
     private volatile boolean active;
     private @Nullable CommandDispatcher<CommandSourceStack> dispatcher;
@@ -181,7 +180,9 @@ public final class FabricCommands {
         return builder;
     }
 
-    private final class Converter implements BrigadierConverter<FabricCommandActor, CommandSourceStack> {
+    private static final class Converter implements BrigadierConverter<FabricCommandActor, CommandSourceStack> {
+        private final ArgumentTypes<FabricCommandActor> argumentTypes = ArgumentTypes.<FabricCommandActor>builder().build();
+
         @Override
         public ArgumentType<?> getArgumentType(ParameterNode<FabricCommandActor, ?> parameter) {
             return argumentTypes.type(parameter);

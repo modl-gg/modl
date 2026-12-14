@@ -59,6 +59,64 @@ function proxyLiteConfig(secret: string): string {
   ].join("\n");
 }
 
+function fabricLoaderVersion(): string {
+  return catalogVersion("fabric-loader");
+}
+
+function fabricInstallDir(minecraft: string): string {
+  return join(BUNDLER_DIR, `fabric-${minecraft}-${fabricLoaderVersion()}`);
+}
+
+export async function installFabricServer(minecraft: string, java: number, logger: Logger): Promise<string> {
+  await ensureArtifact("fabricInstaller", logger);
+  const installDir = fabricInstallDir(minecraft);
+  const marker = join(installDir, ".installed");
+  if (existsSync(marker)) return installDir;
+  mkdirSync(installDir, { recursive: true });
+  logger.info(`installing Fabric loader ${fabricLoaderVersion()} for Minecraft ${minecraft} once (downloads the vanilla server from Mojang)`);
+  await runOneShot({
+    image: temurinJre(java),
+    user: hostUser(),
+    workdir: "/tmp",
+    volumes: [`${ARTIFACT_DIR}:/artifacts:ro`, `${installDir}:/install`],
+    environment: { HOME: "/tmp" },
+    command: [
+      "java", "-jar", `/artifacts/${ARTIFACTS.fabricInstaller.file}`, "server", "-dir", "/install",
+      "-mcversion", minecraft, "-loader", fabricLoaderVersion(), "-downloadMinecraft",
+    ],
+    timeoutMs: 600_000,
+  });
+  writeText(marker, new Date().toISOString());
+  return installDir;
+}
+
+export interface FabricStartAttempt {
+  exitCode: number;
+  output: string;
+}
+
+export async function startFabricServerOnce(
+  installDir: string,
+  serverDir: string,
+  java: number,
+  mods: readonly string[],
+  timeoutMs: number,
+): Promise<FabricStartAttempt> {
+  writeText(join(serverDir, LAUNCHER_PROPERTIES), `serverJar=/install/${MINECRAFT_SERVER_JAR}\n`);
+  await installMods(serverDir, mods);
+  const result = await runOneShot({
+    image: temurinJre(java),
+    user: hostUser(),
+    workdir: CONTAINER_INSTALL_DIR,
+    volumes: [`${installDir}:/install:ro`, `${serverDir}:${CONTAINER_INSTALL_DIR}`],
+    environment: { HOME: "/tmp" },
+    command: ["java", "-jar", `/install/${LAUNCH_JAR}`, "nogui"],
+    timeoutMs,
+    allowFailure: true,
+  });
+  return { exitCode: result.code, output: `${result.stdout}${result.stderr}` };
+}
+
 export class FabricBuild implements GameServerBuild {
   readonly software = "Fabric";
   readonly connectedPlatform = ConnectedPlatforms.fabric;
@@ -75,7 +133,7 @@ export class FabricBuild implements GameServerBuild {
   }
 
   get loaderVersion(): string {
-    return catalogVersion("fabric-loader");
+    return fabricLoaderVersion();
   }
 
   get version(): string {
@@ -99,7 +157,7 @@ export class FabricBuild implements GameServerBuild {
   }
 
   private get installDir(): string {
-    return join(BUNDLER_DIR, `fabric-${this.target.minecraft}-${this.loaderVersion}`);
+    return fabricInstallDir(this.target.minecraft);
   }
 
   private modArtifacts(forwarding: ForwardingKind): ArtifactId[] {
@@ -117,24 +175,7 @@ export class FabricBuild implements GameServerBuild {
   }
 
   async prepare(logger: Logger): Promise<void> {
-    await ensureArtifact("fabricInstaller", logger);
-    const marker = join(this.installDir, ".installed");
-    if (existsSync(marker)) return;
-    mkdirSync(this.installDir, { recursive: true });
-    logger.info(`installing Fabric loader ${this.loaderVersion} for Minecraft ${this.target.minecraft} once (downloads the vanilla server from Mojang)`);
-    await runOneShot({
-      image: temurinJre(this.target.java),
-      user: hostUser(),
-      workdir: "/tmp",
-      volumes: [`${ARTIFACT_DIR}:/artifacts:ro`, `${this.installDir}:/install`],
-      environment: { HOME: "/tmp" },
-      command: [
-        "java", "-jar", `/artifacts/${ARTIFACTS.fabricInstaller.file}`, "server", "-dir", "/install",
-        "-mcversion", this.target.minecraft, "-loader", this.loaderVersion, "-downloadMinecraft",
-      ],
-      timeoutMs: 600_000,
-    });
-    writeText(marker, new Date().toISOString());
+    await installFabricServer(this.target.minecraft, this.target.java, logger);
   }
 
   patchedJars(): string[] {
@@ -156,7 +197,7 @@ export class FabricBuild implements GameServerBuild {
     writeText(join(install.dir, LAUNCHER_PROPERTIES), `serverJar=${CONTAINER_INSTALL_DIR}/${MINECRAFT_SERVER_JAR}\n`);
     if (install.forwarding.kind === "velocity") writeText(join(install.dir, PROXY_LITE_CONFIG), proxyLiteConfig(install.forwarding.secret));
     const mods = this.modArtifacts(install.forwarding.kind).map(artifactPath);
-    await installMods(install.dir, [...mods, requireFabricModJar(this.target.minecraft)]);
+    await installMods(install.dir, [...mods, requireFabricModJar()]);
   }
 
   worldRules(): readonly string[] {

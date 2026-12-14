@@ -3,13 +3,13 @@ plugins {
     id("modl.release")
 }
 
-val fabricMods = rootProject.findProject(":minecraft:platforms:fabric")?.subprojects.orEmpty().filter { it.name.startsWith("v") }
+val fabricMod = rootProject.findProject(":minecraft:platforms:fabric:distribution")
 
 dependencies {
     releaseJars(project(":backend"))
     releaseJars(project(":minecraft:distribution"))
     releaseJars(project(":libs:update-protocol"))
-    fabricMods.forEach { releaseJars(project(it.path)) }
+    if (fabricMod != null) releaseJars(project(fabricMod.path))
 }
 
 tasks.check {

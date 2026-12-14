@@ -15,6 +15,7 @@ import gg.modl.update.ArtifactFiles;
 import gg.modl.update.ArtifactKind;
 import gg.modl.update.EmbeddedUpdateContract;
 import gg.modl.update.HostDescriptor;
+import gg.modl.update.ReleaseArtifact;
 import gg.modl.update.ReleaseKeys;
 import gg.modl.update.ReleaseManifest;
 import gg.modl.update.ReleaseVerificationException;
@@ -149,8 +150,8 @@ final class UpdateCommand implements CliCommand {
         } catch (ReleaseVerificationException e) {
             throw new CliFailureException(envelope + " does not verify: " + e.getMessage(), e);
         }
-        for (ArtifactKind kind : ArtifactKind.values()) {
-            ArtifactFiles.requireMatches(directory.resolve(release.manifest().artifact(kind).file()), release.manifest().artifact(kind));
+        for (ReleaseArtifact artifact : release.manifest().artifacts()) {
+            ArtifactFiles.requireMatches(directory.resolve(artifact.file()), artifact);
         }
         context.out().println("Verified modl " + release.version() + " signed with key " + release.keyId());
     }

@@ -2,6 +2,7 @@ package gg.modl.update;
 
 import java.io.IOException;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.EnumMap;
 import java.util.Map;
@@ -102,6 +103,7 @@ public final class ReleaseManifest {
         JsonFields artifactFields = fields.object("artifacts");
         Map<ArtifactKind, ReleaseArtifact> artifacts = new EnumMap<ArtifactKind, ReleaseArtifact>(ArtifactKind.class);
         for (ArtifactKind kind : ArtifactKind.values()) {
+            if (!kind.requiredInEveryRelease() && !artifactFields.has(kind.manifestKey())) continue;
             artifacts.put(kind, ReleaseArtifact.parse(kind, version, artifactFields.object(kind.manifestKey())));
         }
         JsonFields image = fields.object("image");
@@ -156,9 +158,13 @@ public final class ReleaseManifest {
     public ReleaseArtifact artifact(ArtifactKind kind) {
         ReleaseArtifact artifact = artifacts.get(kind);
         if (artifact == null) {
-            throw new IllegalStateException("A parsed release manifest lists every artifact kind, but not " + kind);
+            throw new IllegalStateException("This release manifest does not list the " + kind.manifestKey() + " artifact");
         }
         return artifact;
+    }
+
+    public Collection<ReleaseArtifact> artifacts() {
+        return artifacts.values();
     }
 
     public String imageRepository() {

@@ -45,6 +45,7 @@ import static java.util.Collections.singletonList;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
@@ -582,6 +583,32 @@ class PluginLifecycleTest {
         assertEquals(0, bootstrap.preparations.get());
         assertFalse(loginVerdict().isAdmitted());
         assertTrue(logger.severes().stream().anyMatch(line -> line.contains("libraries could not be downloaded")));
+    }
+
+    @Test
+    void aPlatformWithoutItsLibrariesFailsClosedWithoutACore() throws IOException {
+        writeRemoteConfig();
+        lifecycle = new PluginLifecycle(host, loader(), config -> reachableSource(), failures -> 0);
+
+        lifecycle.load(() -> {
+            throw new IllegalStateException("libraries could not be downloaded");
+        });
+        lifecycle.failClosedOnLoadFailure();
+
+        assertFalse(lifecycle.prerequisitesMet());
+        assertFalse(loginVerdict().isAdmitted());
+        assertTrue(logger.severes().stream().anyMatch(line -> line.contains("libraries could not be downloaded")));
+    }
+
+    @Test
+    void failingClosedWithoutALoadFailureIsRefused() throws IOException {
+        writeRemoteConfig();
+        lifecycle = new PluginLifecycle(host, loader(), config -> reachableSource(), failures -> 0);
+
+        lifecycle.load(() -> { });
+
+        assertTrue(lifecycle.prerequisitesMet());
+        assertThrows(IllegalStateException.class, lifecycle::failClosedOnLoadFailure);
     }
 
     @Test

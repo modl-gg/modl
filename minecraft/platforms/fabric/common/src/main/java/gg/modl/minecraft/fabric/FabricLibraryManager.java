@@ -4,18 +4,21 @@ import com.alessiodp.libby.LibraryManager;
 import com.alessiodp.libby.logging.LogLevel;
 import com.alessiodp.libby.logging.adapters.LogAdapter;
 import gg.modl.minecraft.core.util.PluginLogger;
+import net.fabricmc.loader.impl.launch.FabricLauncherBase;
 import org.jspecify.annotations.Nullable;
 
 import java.nio.file.Path;
 
-final class DownloadOnlyLibraryManager extends LibraryManager {
-    DownloadOnlyLibraryManager(PluginLogger logger, Path dataFolder) {
-        super(new PluginLogAdapter(logger), dataFolder, "lib");
+final class FabricLibraryManager extends LibraryManager {
+    private static final String LIBRARY_DIRECTORY = "lib";
+
+    FabricLibraryManager(PluginLogger logger, Path dataFolder) {
+        super(new PluginLogAdapter(logger), dataFolder, LIBRARY_DIRECTORY);
     }
 
     @Override
     protected void addToClasspath(Path file) {
-        throw new UnsupportedOperationException("The Fabric mod shades its libraries and never adds one to its class path");
+        FabricLauncherBase.getLauncher().addToClassPath(file);
     }
 
     private static final class PluginLogAdapter implements LogAdapter {

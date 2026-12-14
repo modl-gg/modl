@@ -28,6 +28,7 @@ embedded_host_api="$(contract_number embeddedHostApi)"
 server_artifact="$(artifact "modl-server-$VERSION.jar")"
 embedded_artifact="$(artifact "modl-embedded-$VERSION.zip")"
 plugin_artifact="$(artifact "modl-$VERSION.jar")"
+fabric_artifact="$(artifact "modl-fabric-$VERSION.jar")"
 
 jq -S -c -n \
   --argjson minJava "$min_java" --argjson launcherApi "$launcher_api" --argjson embeddedHostApi "$embedded_host_api" \
@@ -36,10 +37,11 @@ jq -S -c -n \
   --argjson server "$server_artifact" \
   --argjson embedded "$embedded_artifact" \
   --argjson plugin "$plugin_artifact" \
+  --argjson fabric "$fabric_artifact" \
   --arg repository "$IMAGE_REPOSITORY" --arg digest "$IMAGE_DIGEST" \
   '{format:1,product:"modl",version:$version,channel:$channel,commit:$commit,publishedAt:$publishedAt,critical:$critical,
     minUpgradeFrom:$minUpgradeFrom,minJava:$minJava,launcherApi:$launcherApi,embeddedHostApi:$embeddedHostApi,
-    artifacts:{server:$server,embedded:$embedded,plugin:$plugin},image:{repository:$repository,digest:$digest}}' \
+    artifacts:{server:$server,embedded:$embedded,plugin:$plugin,fabric:$fabric},image:{repository:$repository,digest:$digest}}' \
   | tr -d '\n' > "$OUTPUT"
 
 echo "sha256=$(sha256sum "$OUTPUT" | cut -d' ' -f1)"

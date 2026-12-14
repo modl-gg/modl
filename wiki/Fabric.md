@@ -4,23 +4,25 @@ modl runs on Fabric dedicated servers as a server-side mod. Players join with th
 
 ## Versions
 
-| Minecraft | Mod jar | Java | PacketEvents |
-|---|---|---|---|
-| 1.20.1 | `modl-fabric-1.20.1-<version>.jar` | 17 (21 for `embedded`) | not available, menus show as text |
-| 1.21.1 | `modl-fabric-1.21.1-<version>.jar` | 21 | do not install: PacketEvents 2.14.0 to 2.15.1 stop the server at start, menus show as text |
-| 1.21.4 | `modl-fabric-1.21.4-<version>.jar` | 21 | do not install: PacketEvents 2.14.0 to 2.15.1 stop the server at start, menus show as text |
-| 1.21.11 | `modl-fabric-1.21.11-<version>.jar` | 21 | optional |
-| 26.2 | `modl-fabric-26.2-<version>.jar` | 25 | optional |
-| 26.3 | `modl-fabric-26.3-<version>.jar` | 25 | optional |
-| 26.4 | `modl-fabric-26.4-<version>.jar` | 25 | do not install: PacketEvents 2.15.1 disconnects every login, menus show as text |
+One jar, `modl-fabric-<version>.jar`, runs on every version below; it carries one adapter per Minecraft version and Fabric Loader picks the one that matches.
 
-Each jar runs only on its Minecraft version. Fabric Loader 0.20.1 or newer and [Fabric API](https://modrinth.com/mod/fabric-api) for that version are required.
+| Minecraft | Java | PacketEvents |
+|---|---|---|
+| 1.20.1 | 17 (21 for `embedded`) | not available, menus show as text |
+| 1.21.1 | 21 | do not install: PacketEvents 2.14.0 to 2.15.1 stop the server at start, menus show as text |
+| 1.21.4 | 21 | do not install: PacketEvents 2.14.0 to 2.15.1 stop the server at start, menus show as text |
+| 1.21.11 | 21 | optional |
+| 26.2 | 25 | optional |
+| 26.3 | 25 | optional |
+| 26.4 | 25 | do not install: PacketEvents 2.15.1 disconnects every login, menus show as text |
+
+Fabric Loader 0.20.1 or newer and [Fabric API](https://modrinth.com/mod/fabric-api) for your Minecraft version are required. On any other Minecraft version the server stops at start with `Mod 'modl' (modl) <version> requires version 1.20.1, ... of 'Minecraft' (minecraft), but only the wrong version is present`.
 
 Test targets: every version above with Fabric Loader 0.20.1, standalone; 1.20.1 and 26.4 also with a separate panel and behind Velocity 4.3.1 with FabricProxy-Lite.
 
 ## Install
 
-1. Put Fabric API and the modl jar for your Minecraft version in `mods/`. For in-game menus add [PacketEvents](https://modrinth.com/plugin/packetevents) for Fabric 2.15.1 or newer where the table says optional.
+1. Put Fabric API and `modl-fabric-<version>.jar` in `mods/`. For in-game menus add [PacketEvents](https://modrinth.com/plugin/packetevents) for Fabric 2.15.1 or newer where the table says optional.
 2. Pick the mode in `config/modl/connection.yml` (created on the first start):
 
    | Mode | Use | Guide |
@@ -58,6 +60,7 @@ BungeeCord forwarding is not supported on Fabric.
 | Path | Holds |
 |---|---|
 | `config/modl/connection.yml` | Mode and panel connection ([Configuration](Configuration#connectionyml)) |
+| `config/modl/lib/` | The mod's libraries, downloaded from Maven Central on the first start and checked against pinned checksums |
 | `config/modl/config.yml`, `server-features.yml`, `staff_mode.yml`, `punish_gui.yml`, `report_gui.yml` | As in [Plugin Files](Plugin-Files) |
 | `config/modl/data/` | Database, uploads, backups (`embedded`) |
 | `config/modl/server/` | The built-in panel and its libraries (`embedded`) |

@@ -140,6 +140,7 @@ export interface OneShotRun {
   environment?: Record<string, string>;
   command: string[];
   timeoutMs: number;
+  allowFailure?: boolean;
 }
 
 export async function runOneShot(run: OneShotRun): Promise<CommandResult> {
@@ -150,7 +151,7 @@ export async function runOneShot(run: OneShotRun): Promise<CommandResult> {
   for (const [key, value] of Object.entries(run.environment ?? {})) args.push("-e", `${key}=${value}`);
   args.push(run.image, ...run.command);
   try {
-    return await runDocker(args, { timeoutMs: run.timeoutMs });
+    return await runDocker(args, { timeoutMs: run.timeoutMs, allowFailure: run.allowFailure ?? false });
   } catch (error) {
     if (error instanceof ProcessTimeoutError) await runDocker(["rm", "-f", name], { allowFailure: true, timeoutMs: ONE_SHOT_REMOVE_TIMEOUT_MS });
     throw error;

@@ -23,6 +23,10 @@ gradlePlugin {
             id = "modl.fabric-repositories"
             implementationClass = "gg.modl.build.fabric.FabricRepositories"
         }
+        create("modlFabricProjects") {
+            id = "modl.fabric-projects"
+            implementationClass = "gg.modl.build.fabric.FabricProjects"
+        }
     }
 }
 

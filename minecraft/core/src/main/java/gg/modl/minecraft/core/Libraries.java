@@ -26,8 +26,7 @@ public final class Libraries {
             LibraryVersions.GSON,
             LibraryVersions.JAVA_WEBSOCKET,
             LibraryVersions.LAMP_COMMON,
-            LibraryVersions.LAMP_BRIGADIER,
-            LibraryVersions.SLF4J_API
+            LibraryVersions.LAMP_BRIGADIER
     ));
 
     private static final Map<PlatformType, List<LibraryRecord>> BY_PLATFORM = byPlatform();
@@ -42,11 +41,20 @@ public final class Libraries {
 
     private static Map<PlatformType, List<LibraryRecord>> byPlatform() {
         Map<PlatformType, List<LibraryRecord>> libraries = new EnumMap<>(PlatformType.class);
-        libraries.put(PlatformType.SPIGOT, onEveryPlatformAnd(LibraryVersions.LAMP_BUKKIT, LibraryVersions.SLF4J_SIMPLE));
-        libraries.put(PlatformType.BUNGEECORD, onEveryPlatformAnd(LibraryVersions.LAMP_BUNGEE));
-        libraries.put(PlatformType.VELOCITY, onEveryPlatformAnd(LibraryVersions.LAMP_VELOCITY));
-        libraries.put(PlatformType.FABRIC, Collections.<LibraryRecord>emptyList());
+        libraries.put(PlatformType.SPIGOT,
+                onEveryPlatformAnd(LibraryVersions.SLF4J_API, LibraryVersions.LAMP_BUKKIT, LibraryVersions.SLF4J_SIMPLE));
+        libraries.put(PlatformType.BUNGEECORD, onEveryPlatformAnd(LibraryVersions.SLF4J_API, LibraryVersions.LAMP_BUNGEE));
+        libraries.put(PlatformType.VELOCITY, onEveryPlatformAnd(LibraryVersions.SLF4J_API, LibraryVersions.LAMP_VELOCITY));
+        libraries.put(PlatformType.FABRIC, relocatedForSharedClassLoader(EVERY_PLATFORM));
         return Collections.unmodifiableMap(libraries);
+    }
+
+    private static List<LibraryRecord> relocatedForSharedClassLoader(List<LibraryRecord> platformLibraries) {
+        List<LibraryRecord> libraries = new ArrayList<>();
+        for (LibraryRecord library : platformLibraries) {
+            libraries.add(library.relocatedBy(LibraryVersions.SHARED_CLASS_LOADER_RELOCATIONS));
+        }
+        return Collections.unmodifiableList(libraries);
     }
 
     private static List<LibraryRecord> onEveryPlatformAnd(LibraryRecord... platformLibraries) {

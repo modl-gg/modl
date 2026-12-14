@@ -28,6 +28,9 @@ abstract class GenerateLibraryVersions @Inject constructor(private val objects: 
     @get:Input
     abstract val relocations: ListProperty<PackageRelocation>
 
+    @get:Input
+    abstract val sharedClassLoaderRelocations: ListProperty<PackageRelocation>
+
     @get:Nested
     abstract val libraries: ListProperty<PinnedLibrary>
 
@@ -65,7 +68,9 @@ abstract class GenerateLibraryVersions @Inject constructor(private val objects: 
                 appendLine()
                 appendLine("    private $simpleName() {}")
                 appendLine()
-                appendLine(relocationsDeclaration())
+                appendLine(relocationsDeclaration(RELOCATIONS, relocations.get()))
+                appendLine()
+                appendLine(relocationsDeclaration(SHARED_CLASS_LOADER_RELOCATIONS, sharedClassLoaderRelocations.get()))
                 appendLine()
                 libraries.get().forEach { appendLine(it.declaration()) }
                 appendLine("}")
@@ -73,11 +78,11 @@ abstract class GenerateLibraryVersions @Inject constructor(private val objects: 
         )
     }
 
-    private fun relocationsDeclaration(): String {
-        val entries = relocations.get().joinToString(",\n") { relocation ->
+    private fun relocationsDeclaration(name: String, declared: List<PackageRelocation>): String {
+        val entries = declared.joinToString(",\n") { relocation ->
             "            new LibraryRelocation(${javaString(relocation.pattern)}, ${javaString(relocation.destination)})"
         }
-        return "    static final List<LibraryRelocation> $RELOCATIONS = Collections.unmodifiableList(Arrays.asList(\n$entries\n    ));"
+        return "    static final List<LibraryRelocation> $name = Collections.unmodifiableList(Arrays.asList(\n$entries\n    ));"
     }
 
     abstract class PinnedLibrary {
@@ -105,6 +110,7 @@ abstract class GenerateLibraryVersions @Inject constructor(private val objects: 
 
     internal companion object {
         private const val RELOCATIONS = "RELOCATIONS"
+        private const val SHARED_CLASS_LOADER_RELOCATIONS = "SHARED_CLASS_LOADER_RELOCATIONS"
         private const val LIBBY_PACKAGE_SEPARATOR = "{}"
 
         fun libraryDeclaration(

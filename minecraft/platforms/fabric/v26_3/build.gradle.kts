@@ -1,5 +1,5 @@
 plugins {
-    id("modl.fabric-mod")
+    id("modl.fabric-adapter")
 }
 
 modlFabric {

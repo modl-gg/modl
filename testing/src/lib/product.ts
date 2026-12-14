@@ -19,12 +19,12 @@ export function catalogVersion(name: string): string {
   return match[1];
 }
 
-export function fabricModJarPath(minecraftVersion: string): string {
-  return join(DIST_DIR, `modl-fabric-${minecraftVersion}-${productVersion()}.jar`);
+export function fabricModJarPath(): string {
+  return join(DIST_DIR, `modl-fabric-${productVersion()}.jar`);
 }
 
-export function requireFabricModJar(minecraftVersion: string): string {
-  return requireFile(fabricModJarPath(minecraftVersion), `modl Fabric mod jar for Minecraft ${minecraftVersion}`);
+export function requireFabricModJar(): string {
+  return requireFile(fabricModJarPath(), "modl Fabric mod jar");
 }
 
 export function pluginJarPath(): string {

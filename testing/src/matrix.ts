@@ -3,7 +3,7 @@ import { createWriteStream, mkdirSync } from "node:fs";
 import { join, relative } from "node:path";
 import { z } from "zod";
 import type { Logger } from "./lib/log";
-import { HARNESS_ROOT, REPORTS_DIR } from "./lib/paths";
+import { HARNESS_LANE, HARNESS_ROOT, REPORTS_DIR } from "./lib/paths";
 import { FABRIC_LINE_NAMES, type FabricLineName, type LineName } from "./lib/state";
 import { writeJson, writeText } from "./lib/util";
 import { scenarioByName } from "./scenarios/index";
@@ -16,6 +16,10 @@ export function isMatrixTier(value: string): value is MatrixTier {
 }
 
 type LaneName = "main" | "network";
+
+function laneEnvironment(lane: LaneName): string {
+  return HARNESS_LANE === null ? lane : `${HARNESS_LANE}-${lane}`;
+}
 
 interface MatrixJob {
   id: string;
@@ -220,7 +224,7 @@ async function runJob(job: MatrixJob, outDir: string, logger: Logger): Promise<J
   let stdout = "";
   let timedOut = false;
   const exitCode = await new Promise<number>((resolve) => {
-    const child = spawn(process.execPath, args, { cwd: HARNESS_ROOT, env: { ...process.env, MODL_TEST_LANE: job.lane }, detached: true, stdio: ["ignore", "pipe", "pipe"] });
+    const child = spawn(process.execPath, args, { cwd: HARNESS_ROOT, env: { ...process.env, MODL_TEST_LANE: laneEnvironment(job.lane) }, detached: true, stdio: ["ignore", "pipe", "pipe"] });
     running.add(child);
     const interrupt = setTimeout(() => {
       timedOut = true;

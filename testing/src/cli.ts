@@ -117,7 +117,8 @@ Scenarios
   list
   matrix [--tier quick|full|ci|fabric] [--lanes 1|2]   run scenario jobs in parallel lanes (each boots fresh and tears down);
                                         writes reports/matrix/<time>/summary.md; quick: standalone and network on latest; ci: standalone only;
-                                        fabric: every Fabric line standalone, the oldest and newest also remote and network
+                                        fabric: every Fabric line standalone, the oldest and newest also remote and network;
+                                        with MODL_TEST_LANE=<name> set, the jobs run in the lanes <name>-main and <name>-network
 
 Wiki videos
   video <id...|all>                     boot each video's topology fresh, record it, tear down (runtime data removed);
