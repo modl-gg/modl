@@ -17,6 +17,8 @@ export const FABRIC_ARTIFACTS = {
     "45eaea339da225d036151f1781566fd57359679f565e4677e040e448617db86d"),
   fabricApi1_21_4: modrinthPin("fabric-api-0.119.4+1.21.4.jar", "0.119.4+1.21.4", "P7dR8mSH/versions/p96k10UR/fabric-api-0.119.4%2B1.21.4.jar",
     "d183bacb845167f09264c2f90322b7ecffe8826debda6f60e597889264bef4af"),
+  fabricApi1_21_5: modrinthPin("fabric-api-0.128.2+1.21.5.jar", "0.128.2+1.21.5", "P7dR8mSH/versions/kKEGlsne/fabric-api-0.128.2%2B1.21.5.jar",
+    "a82fd00827206e911936ed1e0ceaec6eb55d061ca5d3c5d63c7f0031426d29ae"),
   fabricApi1_21_11: modrinthPin("fabric-api-0.141.7+1.21.11.jar", "0.141.7+1.21.11", "P7dR8mSH/versions/aBAd8A8F/fabric-api-0.141.7%2B1.21.11.jar",
     "63bcf20cf433fd6eade427be0303827b0b84c2bc48669a40037276c5e339c6be"),
   fabricApi26_2: modrinthPin("fabric-api-0.161.2+26.2.jar", "0.161.2+26.2", "P7dR8mSH/versions/DObWGuFb/fabric-api-0.161.2%2B26.2.jar",

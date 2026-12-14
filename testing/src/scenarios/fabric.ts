@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, readdirSync, renameSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { ConsoleCommands, ConsolePatterns, PlayerCommands, RECORD_EVERY_PLAYER } from "../lib/contract";
+import { ensureArtifact, type ArtifactId } from "../lib/artifacts";
 import { installFabricServer, startFabricServerOnce } from "../lib/fabric";
 import { jsonField } from "../lib/http";
 import { RUNTIME_DIR } from "../lib/paths";
@@ -26,7 +27,7 @@ const REFUSED_START_TIMEOUT_MS = 240_000;
 const REFUSED_STEP_TIMEOUT_MS = 900_000;
 const MISSING_FABRIC_API = /Mod 'modl' \(modl\) \S+ requires any version of [^\n]*fabric-api[^\n]*, which is missing!/;
 const WRONG_MINECRAFT = new RegExp(`Mod 'modl' \\(modl\\) \\S+ requires version [^\\n]* of 'Minecraft' \\(minecraft\\), but only the wrong version is present: ${UNSUPPORTED_MINECRAFT.replaceAll(".", "\\.")}!`);
-const ADAPTER_DEPENDENCY = /HARD_DEP modl \S+ \{depends modl-fabric-adapter @/;
+const ADAPTER_REFUSAL = new RegExp(`HARD_DEP modl \\S+ \\{depends modl-fabric-adapter @|Mod '[^'\\n]+' \\(modl-fabric-[0-9_]+\\) \\S+ requires version [^\\n]* of 'Minecraft' \\(minecraft\\), but only the wrong version is present: ${UNSUPPORTED_MINECRAFT.replaceAll(".", "\\.")}!`);
 const MODL_CONSOLE_TAG = "[modl]";
 const OUTPUT_TAIL_LINES = 40;
 
@@ -135,18 +136,20 @@ export const fabricWithoutPacketEvents = defineScenario({
 interface RefusedStart {
   minecraft: string;
   serverDir: string;
+  fabricApi: ArtifactId | null;
   reason: string;
   expectations: readonly (readonly [string, RegExp])[];
 }
 
 async function expectRefusedStart(t: ScenarioContext, refused: RefusedStart): Promise<void> {
   const attempt = await t.step(
-    `a Fabric ${refused.minecraft} server starts with only the modl mod`,
+    `a Fabric ${refused.minecraft} server starts with the modl mod${refused.fabricApi === null ? " and no Fabric API" : " and Fabric API"}`,
     async () => {
       const installDir = await installFabricServer(refused.minecraft, REFUSED_START_JAVA, t.logger);
+      const fabricApi = refused.fabricApi === null ? [] : [await ensureArtifact(refused.fabricApi, t.logger)];
       rmSync(refused.serverDir, { recursive: true, force: true });
       mkdirSync(refused.serverDir, { recursive: true });
-      return startFabricServerOnce(installDir, refused.serverDir, REFUSED_START_JAVA, [requireFabricModJar()], REFUSED_START_TIMEOUT_MS);
+      return startFabricServerOnce(installDir, refused.serverDir, REFUSED_START_JAVA, [...fabricApi, requireFabricModJar()], REFUSED_START_TIMEOUT_MS);
     },
     { timeoutMs: REFUSED_STEP_TIMEOUT_MS },
   );
@@ -165,17 +168,18 @@ async function expectRefusedStart(t: ScenarioContext, refused: RefusedStart): Pr
 
 export const fabricUnsupportedMinecraft = defineScenario({
   name: "fabric-unsupported-minecraft",
-  description: `the Fabric mod on Minecraft ${UNSUPPORTED_MINECRAFT}, which it has no adapter for, stops the server at mod resolution: Fabric Loader names the supported versions and the unresolved modl-fabric-adapter, and modl never loads`,
+  description: `the Fabric mod on Minecraft ${UNSUPPORTED_MINECRAFT}, which it has no adapter for, stops the server at mod resolution: Fabric Loader names the supported versions and traces the refusal to the Minecraft adapters, and modl never loads`,
   topologies: ["standalone"],
   lines: REFUSED_START_LINES,
   async run(t: ScenarioContext) {
     await expectRefusedStart(t, {
       minecraft: UNSUPPORTED_MINECRAFT,
       serverDir: join(RUNTIME_DIR, "fabric-unsupported-minecraft"),
+      fabricApi: "fabricApi1_21_5",
       reason: "for its Minecraft version and missing adapter",
       expectations: [
         ["Fabric Loader names the supported Minecraft versions", WRONG_MINECRAFT],
-        ["Fabric Loader names the unresolved modl-fabric-adapter dependency", ADAPTER_DEPENDENCY],
+        ["Fabric Loader traces the refusal to the Minecraft adapters", ADAPTER_REFUSAL],
       ],
     });
   },
@@ -190,6 +194,7 @@ export const fabricWithoutFabricApi = defineScenario({
     await expectRefusedStart(t, {
       minecraft: SUPPORTED_MINECRAFT,
       serverDir: join(RUNTIME_DIR, "fabric-without-fabric-api"),
+      fabricApi: null,
       reason: "for its missing Fabric API",
       expectations: [["Fabric Loader names the missing fabric-api", MISSING_FABRIC_API]],
     });

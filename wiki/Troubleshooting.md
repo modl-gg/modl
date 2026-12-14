@@ -35,6 +35,13 @@ Players cannot join until this is fixed.
 
 Players see `The moderation system on this server is not running`, `is being updated` (version mismatch), `cannot accept players until PacketEvents ... is installed`, or `Connection to panel failed` while the plugin is still connecting or cannot reach the panel.
 
+A Fabric server stops at start, before modl loads, when Fabric Loader refuses the mod:
+
+| Fabric Loader prints | Fix |
+|---|---|
+| `Mod 'modl' (modl) <version> requires any version of fabric-api, which is missing!` | Install [Fabric API](https://modrinth.com/mod/fabric-api) for your Minecraft version. |
+| `Mod 'modl' (modl) <version> requires version 1.20.1, ... of 'Minecraft' (minecraft), but only the wrong version is present` | Run a Minecraft version from the list ([Fabric](Fabric#versions)). |
+
 ## Connecting to the panel
 
 | Message | Fix |

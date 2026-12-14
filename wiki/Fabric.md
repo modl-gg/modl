@@ -16,7 +16,7 @@ One jar, `modl-fabric-<version>.jar`, runs on every version below; it carries on
 | 26.3 | 25 | optional |
 | 26.4 | 25 | do not install: PacketEvents 2.15.1 disconnects every login, menus show as text |
 
-Fabric Loader 0.20.1 or newer and [Fabric API](https://modrinth.com/mod/fabric-api) for your Minecraft version are required. On any other Minecraft version the server stops at start with `Mod 'modl' (modl) <version> requires version 1.20.1, ... of 'Minecraft' (minecraft), but only the wrong version is present`.
+Fabric Loader 0.20.1 or newer and [Fabric API](https://modrinth.com/mod/fabric-api) for your Minecraft version are required. Without Fabric API, or on any other Minecraft version, the server stops at start and Fabric Loader names the problem ([Troubleshooting](Troubleshooting#the-server-does-not-let-players-in)).
 
 Test targets: every version above with Fabric Loader 0.20.1, standalone; 1.20.1 and 26.4 also with a separate panel and behind Velocity 4.3.1 with FabricProxy-Lite.
 
