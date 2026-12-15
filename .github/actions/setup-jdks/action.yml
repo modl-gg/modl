@@ -1,0 +1,30 @@
+name: Set up the JDKs
+description: Installs the JDK that runs Gradle (toolchainVersion in gradle/gradle-daemon-jvm.properties) and the JDK of the build toolchain (modl.serverJava in gradle.properties), and makes Gradle find both
+
+runs:
+  using: composite
+  steps:
+    - name: Read the Java releases the build needs
+      id: releases
+      shell: bash
+      run: .github/scripts/java-releases.sh >> "$GITHUB_OUTPUT"
+
+    - id: toolchain
+      uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+      with:
+        distribution: temurin
+        java-version: ${{ steps.releases.outputs.toolchain }}
+
+    - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+      with:
+        distribution: temurin
+        java-version: ${{ steps.releases.outputs.gradle }}
+
+    - name: Point Gradle at the toolchain JDK
+      shell: bash
+      env:
+        TOOLCHAIN_JDK: ${{ steps.toolchain.outputs.path }}
+      run: |
+        gradle_home="${GRADLE_USER_HOME:-$HOME/.gradle}"
+        mkdir -p "$gradle_home"
+        printf 'org.gradle.java.installations.paths=%s\n' "$TOOLCHAIN_JDK" >> "$gradle_home/gradle.properties"

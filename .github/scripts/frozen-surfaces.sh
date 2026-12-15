@@ -20,6 +20,19 @@ if [ -z "$previous" ]; then
   exit 0
 fi
 
+requires_line='^[^[:space:]]+ requires([[:space:]]|$)'
+
+shape_lines() {
+  grep -v '^[[:space:]]*$' | { grep -Ev "$requires_line" || true; } | LC_ALL=C sort -u
+}
+
+newly_required() {
+  awk '
+    NR == FNR { if ($2 == "requires") { for (i = 3; i <= NF; i++) before[$1 SUBSEP $i] = 1; known[$1] = 1 }; next }
+    $2 == "requires" && ($1 in known) { for (i = 3; i <= NF; i++) if (!(($1 SUBSEP $i) in before)) print $1 " requires " $i }
+  ' "$1" "$2"
+}
+
 failures=0
 while read -r fixture; do
   [ -n "$fixture" ] || continue
@@ -27,13 +40,21 @@ while read -r fixture; do
     echo "::notice::$fixture did not exist in $previous, so nothing in it is frozen yet"
     continue
   fi
-  removed="$(LC_ALL=C comm -23 <(git show "$previous:$fixture" | grep -v '^[[:space:]]*$' | LC_ALL=C sort -u) \
-    <(grep -v '^[[:space:]]*$' "$fixture" | LC_ALL=C sort -u))"
+  frozen="$(mktemp)"
+  git show "$previous:$fixture" > "$frozen"
+  removed="$(LC_ALL=C comm -23 <(shape_lines < "$frozen") <(shape_lines < "$fixture"))"
   if [ -n "$removed" ]; then
     echo "::error::$fixture removes or changes lines frozen in $previous; within a MAJOR.MINOR a surface only gains lines:" >&2
     sed 's/^/  /' <<< "$removed" >&2
     failures=$((failures + 1))
   fi
+  required="$(newly_required "$frozen" "$fixture")"
+  if [ -n "$required" ]; then
+    echo "::error::$fixture requires fields that $previous did not; within a MAJOR.MINOR a reader only accepts more:" >&2
+    sed 's/^/  /' <<< "$required" >&2
+    failures=$((failures + 1))
+  fi
+  rm -f "$frozen"
 done < "$list"
 
 [ "$failures" = 0 ] || exit 1

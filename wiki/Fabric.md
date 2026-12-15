@@ -9,12 +9,12 @@ One jar, `modl-fabric-<version>.jar`, runs on every version below; it carries on
 | Minecraft | Java | PacketEvents |
 |---|---|---|
 | 1.20.1 | 17 (21 for `embedded`) | not available, menus show as text |
-| 1.21.1 | 21 | do not install: PacketEvents 2.14.0 to 2.15.1 stop the server at start, menus show as text |
-| 1.21.4 | 21 | do not install: PacketEvents 2.14.0 to 2.15.1 stop the server at start, menus show as text |
+| 1.21.1 | 21 | do not install: PacketEvents 2.14.0 to 2.15.1 crash at start, so Fabric Loader refuses them; menus show as text |
+| 1.21.4 | 21 | do not install: PacketEvents 2.14.0 to 2.15.1 crash at start, so Fabric Loader refuses them; menus show as text |
 | 1.21.11 | 21 | optional |
 | 26.2 | 25 | optional |
 | 26.3 | 25 | optional |
-| 26.4 | 25 | do not install: PacketEvents 2.15.1 disconnects every login, menus show as text |
+| 26.4 | 25 | do not install: PacketEvents 2.15.1 and older disconnect every login, so Fabric Loader refuses them; menus show as text |
 
 Fabric Loader 0.20.1 or newer and [Fabric API](https://modrinth.com/mod/fabric-api) for your Minecraft version are required. Without Fabric API, or on any other Minecraft version, the server stops at start and Fabric Loader names the problem ([Troubleshooting](Troubleshooting#the-server-does-not-let-players-in)).
 

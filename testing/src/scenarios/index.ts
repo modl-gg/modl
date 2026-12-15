@@ -129,6 +129,13 @@ export const SCENARIOS: readonly Scenario[] = [
   embeddedNeedsJava21,
 ];
 
+const KNOWN_LINES: readonly string[] = LINE_NAMES;
+const UNKNOWN_SCENARIO_LINES = SCENARIOS.flatMap((scenario) =>
+  (scenario.lines ?? []).filter((line) => !KNOWN_LINES.includes(line)).map((line) => `${scenario.name} names the line ${line}`));
+if (UNKNOWN_SCENARIO_LINES.length > 0) {
+  throw new Error(`scenarios name lines that do not exist (${LINE_NAMES.join(", ")}): ${UNKNOWN_SCENARIO_LINES.join("; ")}`);
+}
+
 export const SUITE_ALL = "all";
 
 export function scenarioByName(name: string): Scenario {
@@ -272,7 +279,7 @@ function notApplicableOn(options: UpOptions): Record<string, string> {
 }
 
 export function scenarioMatrix(): ScenarioMatrixEntry[] {
-  return Object.values(LINES).map((line) => ({
+  return LINES.map((line) => ({
     ...lineSummary(line),
     scenarios: Object.fromEntries(
       lineTopologies(line).map((topology) => [

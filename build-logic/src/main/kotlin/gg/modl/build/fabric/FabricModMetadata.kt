@@ -7,7 +7,9 @@ object FabricModMetadata {
 
     data class Description(val project: Project, val description: String)
 
-    data class Adapter(val id: String, val minecraft: String, val java: Int, val packetEventsAvailable: Boolean)
+    data class PacketEvents(val support: PacketEventsSupport, val breaks: String?)
+
+    data class Adapter(val id: String, val minecraft: String, val java: Int, val entrypoint: String, val packetEvents: PacketEvents)
 
     fun outer(modId: String, described: Description, adapters: List<FabricAdapterJar>): Map<String, Any> {
         val mod = described.project
@@ -45,7 +47,7 @@ object FabricModMetadata {
             "license" to FabricModLayout.LICENSE,
             "environment" to "server",
             "provides" to listOf(FabricModLayout.ADAPTER_CAPABILITY),
-            "entrypoints" to mapOf(FabricModLayout.ADAPTER_ENTRYPOINT_KEY to listOf(FabricModLayout.ADAPTER_ENTRYPOINT)),
+            "entrypoints" to mapOf(FabricModLayout.ADAPTER_ENTRYPOINT_KEY to listOf(adapter.entrypoint)),
             "mixins" to listOf(FabricModLayout.mixinConfig(adapter.id)),
             "depends" to linkedMapOf(
                 FabricModLayout.LOADER_MOD to ">=${mod.loader}",
@@ -54,7 +56,11 @@ object FabricModMetadata {
                 FabricModLayout.FABRIC_API_MOD to "*",
             ),
         )
-        if (adapter.packetEventsAvailable) metadata["recommends"] = mapOf(FabricModLayout.PACKET_EVENTS_MOD to "*")
+        when (adapter.packetEvents.support) {
+            PacketEventsSupport.SUPPORTED -> metadata["recommends"] = mapOf(FabricModLayout.PACKET_EVENTS_MOD to "*")
+            PacketEventsSupport.BROKEN -> metadata["breaks"] = mapOf(FabricModLayout.PACKET_EVENTS_MOD to checkNotNull(adapter.packetEvents.breaks))
+            PacketEventsSupport.UNAVAILABLE -> Unit
+        }
         return metadata
     }
 

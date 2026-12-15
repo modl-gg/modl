@@ -1,7 +1,7 @@
 import { auditConsole, type ConsoleAudit, type ConsoleProblem } from "./console-policy";
 import type { Environment } from "./environment";
 import { JAVA_FEATURE_VERSION } from "./java-runtime";
-import { LINES, type PlatformLine } from "./lines";
+import { lineNamed, type PlatformLine } from "./lines";
 import { entryText } from "./log-entries";
 import { LOG_START, loadMarks, saveMarks, type LogMark } from "./logs";
 import { isLineName, isRemoteBackendKind, isTopologyName, LINE_NAMES, REMOTE_BACKEND_KINDS, TOPOLOGY_NAMES, type TopologyName, type UpOptions } from "./state";
@@ -76,7 +76,7 @@ const DEFAULT_LINE = "latest";
 
 function platformLine(name: string): PlatformLine {
   if (!isLineName(name)) throw new Error(`unknown line '${name}' (${LINE_NAMES.join(", ")})`);
-  return LINES[name];
+  return lineNamed(name);
 }
 
 function requireTopologyOnLine(line: PlatformLine, topology: TopologyName): void {

@@ -3,12 +3,12 @@ import { join } from "node:path";
 import { artifactPath, ensureArtifacts } from "./artifacts";
 import { botDaemonRunning, stopBotDaemon } from "./bots/daemon-client";
 import type { ConsoleProblem } from "./console-policy";
-import { compose, containerState, dockerAvailability, forceRemoveProject, harnessOneShotContainers, projectResources } from "./docker";
+import { compose, containerState, dockerAvailability, forceRemoveProject, harnessOneShotContainers, portHolders, projectResources, type PortHolder } from "./docker";
 import { Environment, secondsSince, type StopReport } from "./environment";
 import { lineOf } from "./lines";
 import type { Logger } from "./log";
 import { busyPorts } from "./ports";
-import { activeReleaseDir, HARNESS_LANE, MARKS_FILE, RELEASE_MIRROR_DIR, RUNTIME_DIR, serverDataDir, topologyRuntimeDir } from "./paths";
+import { activeReleaseDir, HARNESS_LANE, HARNESS_ROOT, MARKS_FILE, RELEASE_MIRROR_DIR, RUNTIME_DIR, serverDataDir, topologyRuntimeDir } from "./paths";
 import { requirePluginJar, requireServerJar } from "./product";
 import { activateBaseRelease, prepareReleaseFixtures } from "./release-fixtures";
 import { settings } from "./settings";
@@ -130,6 +130,29 @@ export interface UpReport {
   problems: ConsoleProblem[];
 }
 
+function holderText(holder: PortHolder): string {
+  const origin = holder.origin;
+  switch (origin.kind) {
+    case "foreign":
+      return `container ${holder.container}, not started by this harness`;
+    case "harness-before-checkout-ids":
+      return `container ${holder.container}, started by a harness from before checkout ids; remove it with ${origin.project === "" ? `docker rm -f ${holder.container}` : `docker compose -p ${origin.project} down`}`;
+    case "checkout":
+      return origin.path === HARNESS_ROOT
+        ? `container ${holder.container} of this checkout's ${origin.lane} lane`
+        : `container ${holder.container} of the harness checkout ${origin.path} (lane ${origin.lane}); run down there`;
+  }
+}
+
+async function busyPortsProblem(busy: readonly number[]): Promise<string> {
+  const holders = await portHolders(busy);
+  const ports = busy.map((port) => {
+    const held = holders.filter((holder) => holder.port === port);
+    return held.length === 0 ? `${String(port)} (not a Docker container)` : `${String(port)} (${held.map(holderText).join("; ")})`;
+  });
+  return `host ports already in use: ${ports.join(", ")}; run down, or free them`;
+}
+
 export async function up(options: UpOptions, logger: Logger): Promise<UpReport> {
   const definition = TOPOLOGIES[options.topology];
   const existing = readState();
@@ -148,7 +171,7 @@ export async function up(options: UpOptions, logger: Logger): Promise<UpReport> 
   const docker = await dockerAvailability();
   if (!docker.ok) throw new Error(`Docker is not reachable: ${docker.error}`);
   const busy = await busyPorts(await portsNotHeldByThisEnvironment(definition, options));
-  if (busy.length > 0) throw new Error(`host ports already in use: ${busy.join(", ")} (run down, or free them)`);
+  if (busy.length > 0) throw new Error(await busyPortsProblem(busy));
   await ensureArtifacts(definition.artifacts(options), logger);
   await lineOf(options).paper.prepare(logger);
   const { plugin: pluginJar, server: serverJar } = await productJars(definition, options, logger);

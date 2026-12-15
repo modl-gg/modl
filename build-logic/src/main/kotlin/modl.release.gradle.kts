@@ -1,3 +1,4 @@
+import gg.modl.build.GradleDaemonJvm
 import gg.modl.build.ModlArtifacts
 import gg.modl.build.modlArtifact
 import gg.modl.build.release.ReleasePolicy
@@ -79,6 +80,7 @@ tasks.register<VerifyReleaseEnvelope>("verifyReleaseEnvelope") {
 val verifyDockerJava = tasks.register<VerifyDockerJava>("verifyDockerJava") {
     dockerfile = layout.projectDirectory.file("Dockerfile")
     serverJava = providers.gradleProperty(ReleaseProperties.SERVER_JAVA).map(String::toInt)
+    gradleJava = providers.fileContents(layout.projectDirectory.file(GradleDaemonJvm.FILE)).asText.map(GradleDaemonJvm::toolchainVersion)
     report = layout.buildDirectory.file("verify-docker-java/report.txt")
 }
 

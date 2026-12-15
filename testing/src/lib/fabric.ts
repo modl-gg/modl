@@ -1,8 +1,9 @@
 import { existsSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
-import { ARTIFACTS, artifactPath, ensureArtifact, jarsUnder, type ArtifactId } from "./artifacts";
+import { ARTIFACT_IDS, ARTIFACTS, artifactPath, ensureArtifact, isArtifactId, jarsUnder, type ArtifactId } from "./artifacts";
 import type { ServerConsole } from "./console";
 import { ConnectedPlatforms } from "./contract";
+import { compareReleases, FABRIC_TARGETS, packetEventsMissing, type FabricTarget } from "./fabric-targets";
 import { runOneShot } from "./docker";
 import { temurinJre } from "./java-runtime";
 import type { Logger } from "./log";
@@ -40,8 +41,6 @@ export type FabricWorldRules = "camel-case" | "snake-case";
 export interface FabricVersion {
   minecraft: string;
   java: number;
-  fabricApi: ArtifactId;
-  proxyLite: ArtifactId;
   packetEventsMissing: string | null;
   worldRules: FabricWorldRules;
   timeOfDay: TimeOfDayQuery;
@@ -117,6 +116,35 @@ export async function startFabricServerOnce(
   return { exitCode: result.code, output: `${result.stdout}${result.stderr}` };
 }
 
+const FIRST_SNAKE_CASE_RULES = "1.21.11";
+const FIRST_DAY_TIMELINE_MAJOR = 26;
+const FABRIC_API_PREFIX = "fabricApi";
+const PROXY_LITE_PREFIX = "fabricProxyLite";
+
+function artifactSuffix(minecraft: string): string {
+  return minecraft.replaceAll(".", "_");
+}
+
+function fabricApiFor(minecraft: string): ArtifactId {
+  const id = `${FABRIC_API_PREFIX}${artifactSuffix(minecraft)}`;
+  if (!isArtifactId(id)) throw new Error(`no Fabric API pin ${id} for Minecraft ${minecraft} in fabric-artifacts.ts`);
+  const expected = catalogVersion(`fabric-api-${minecraft.replaceAll(".", "-")}`);
+  if (ARTIFACTS[id].version !== expected) {
+    throw new Error(`the Fabric API pin ${id} is ${ARTIFACTS[id].version}, but the build compiles Minecraft ${minecraft} against ${expected}`);
+  }
+  return id;
+}
+
+function proxyLiteFor(minecraft: string): ArtifactId {
+  const candidates = ARTIFACT_IDS.filter((id) => id.startsWith(PROXY_LITE_PREFIX))
+    .map((id) => ({ id, from: id.slice(PROXY_LITE_PREFIX.length).replaceAll("_", ".") }))
+    .filter((candidate) => compareReleases(candidate.from, minecraft) <= 0)
+    .sort((left, right) => compareReleases(right.from, left.from));
+  const newest = candidates[0];
+  if (newest === undefined) throw new Error(`no FabricProxy-Lite pin in fabric-artifacts.ts supports Minecraft ${minecraft}`);
+  return newest.id;
+}
+
 export class FabricBuild implements GameServerBuild {
   readonly software = "Fabric";
   readonly connectedPlatform = ConnectedPlatforms.fabric;
@@ -163,9 +191,9 @@ export class FabricBuild implements GameServerBuild {
   private modArtifacts(forwarding: ForwardingKind): ArtifactId[] {
     if (forwarding === "bungeecord") throw new Error("Fabric servers take proxy forwarding only from Velocity (FabricProxy-Lite)");
     return [
-      this.target.fabricApi,
+      fabricApiFor(this.target.minecraft),
       ...(this.target.packetEventsMissing === null ? (["packeteventsFabric"] as const) : []),
-      ...(forwarding === "velocity" ? [this.target.proxyLite] : []),
+      ...(forwarding === "velocity" ? [proxyLiteFor(this.target.minecraft)] : []),
       ...(this.target.botsJoinThroughVia ? (["viafabric26", "viabackwardsFabric"] as const) : []),
     ];
   }
@@ -213,32 +241,16 @@ export class FabricBuild implements GameServerBuild {
   }
 }
 
-function fabricBuild(target: Omit<FabricVersion, "timeOfDay" | "botsJoinThroughVia"> & { era: "1.x" | "26.x" }): FabricBuild {
-  const { era, ...version } = target;
+function fabricBuild(target: FabricTarget): FabricBuild {
+  const dayTimeline = Number(target.minecraft.split(".")[0]) >= FIRST_DAY_TIMELINE_MAJOR;
   return new FabricBuild({
-    ...version,
-    timeOfDay: era === "26.x" ? DAY_TIMELINE_QUERY : DAYTIME_QUERY,
-    botsJoinThroughVia: era === "26.x",
+    minecraft: target.minecraft,
+    java: target.java,
+    packetEventsMissing: packetEventsMissing(target),
+    worldRules: compareReleases(target.minecraft, FIRST_SNAKE_CASE_RULES) >= 0 ? "snake-case" : "camel-case",
+    timeOfDay: dayTimeline ? DAY_TIMELINE_QUERY : DAYTIME_QUERY,
+    botsJoinThroughVia: dayTimeline,
   });
 }
 
-const NO_PACKETEVENTS_BUILD = "PacketEvents has no Fabric build for Minecraft 1.20.1";
-const PACKETEVENTS_BEHIND_LOGIN = "PacketEvents 2.15.1 maps Minecraft 26.4 as 26.1 and disconnects every login on the changed 26.4 login packets";
-const PACKETEVENTS_CRASHES = "PacketEvents 2.14.0 and 2.15.1 for Fabric stop the server at start on this version (NoSuchMethodError on a method that 1.21.5 added)";
-
-export const FABRIC_BUILDS = {
-  "1.20.1": fabricBuild({ minecraft: "1.20.1", java: 17, era: "1.x", fabricApi: "fabricApi1_20_1", proxyLite: "fabricProxyLite1_20_1",
-    packetEventsMissing: NO_PACKETEVENTS_BUILD, worldRules: "camel-case" }),
-  "1.21.1": fabricBuild({ minecraft: "1.21.1", java: 21, era: "1.x", fabricApi: "fabricApi1_21_1", proxyLite: "fabricProxyLite1_21_1",
-    packetEventsMissing: PACKETEVENTS_CRASHES, worldRules: "camel-case" }),
-  "1.21.4": fabricBuild({ minecraft: "1.21.4", java: 21, era: "1.x", fabricApi: "fabricApi1_21_4", proxyLite: "fabricProxyLite1_21_1",
-    packetEventsMissing: PACKETEVENTS_CRASHES, worldRules: "camel-case" }),
-  "1.21.11": fabricBuild({ minecraft: "1.21.11", java: 21, era: "1.x", fabricApi: "fabricApi1_21_11", proxyLite: "fabricProxyLite1_21_11",
-    packetEventsMissing: null, worldRules: "snake-case" }),
-  "26.2": fabricBuild({ minecraft: "26.2", java: 25, era: "26.x", fabricApi: "fabricApi26_2", proxyLite: "fabricProxyLite26_2",
-    packetEventsMissing: null, worldRules: "snake-case" }),
-  "26.3": fabricBuild({ minecraft: "26.3", java: 25, era: "26.x", fabricApi: "fabricApi26_3", proxyLite: "fabricProxyLite26_2",
-    packetEventsMissing: null, worldRules: "snake-case" }),
-  "26.4": fabricBuild({ minecraft: "26.4", java: 25, era: "26.x", fabricApi: "fabricApi26_4", proxyLite: "fabricProxyLite26_4",
-    packetEventsMissing: PACKETEVENTS_BEHIND_LOGIN, worldRules: "snake-case" }),
-} as const satisfies Record<string, FabricBuild>;
+export const FABRIC_BUILDS: ReadonlyMap<string, FabricBuild> = new Map(FABRIC_TARGETS.map((target) => [target.minecraft, fabricBuild(target)]));

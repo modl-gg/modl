@@ -1,3 +1,5 @@
+import gg.modl.build.fabric.WriteFabricAdapterInterface
+
 plugins {
     id("modl.minecraft-module")
     id("modl.mockito-agent")
@@ -5,6 +7,16 @@ plugins {
 
 modlJava {
     release = 17
+}
+
+val adapterInterface = tasks.register<WriteFabricAdapterInterface>("fabricAdapterInterface") {
+    group = "build"
+    description = "Writes the interface every Minecraft adapter implements, with the entrypoint key the adapters declare"
+    outputDirectory = layout.buildDirectory.dir("generated/fabric-adapter-interface")
+}
+
+sourceSets.main {
+    java.srcDir(adapterInterface)
 }
 
 dependencies {

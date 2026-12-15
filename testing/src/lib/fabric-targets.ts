@@ -1,0 +1,48 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { z } from "zod";
+import { REPO_ROOT } from "./paths";
+
+const FABRIC_TARGETS_FILE = join(REPO_ROOT, "minecraft", "platforms", "fabric", "targets.json");
+const RELEASE = /^\d+(\.\d+)+$/;
+
+const packetEventsSchema = z.discriminatedUnion("support", [
+  z.object({ support: z.literal("supported") }),
+  z.object({ support: z.literal("unavailable"), reason: z.string().min(1) }),
+  z.object({ support: z.literal("broken"), breaks: z.string().min(1), reason: z.string().min(1) }),
+]);
+
+const targetsSchema = z.object({
+  targets: z.array(z.object({ minecraft: z.string().regex(RELEASE), java: z.number().int().positive(), packetEvents: packetEventsSchema })).min(1),
+});
+
+export type FabricTarget = z.infer<typeof targetsSchema>["targets"][number];
+
+export type FabricLineName = `fabric-${string}`;
+
+export function compareReleases(left: string, right: string): number {
+  const a = left.split(".").map(Number);
+  const b = right.split(".").map(Number);
+  for (let index = 0; index < Math.max(a.length, b.length); index += 1) {
+    const difference = (a[index] ?? 0) - (b[index] ?? 0);
+    if (difference !== 0) return difference;
+  }
+  return 0;
+}
+
+function readFabricTargets(): readonly FabricTarget[] {
+  const content: unknown = JSON.parse(readFileSync(FABRIC_TARGETS_FILE, "utf8"));
+  const parsed = targetsSchema.safeParse(content);
+  if (!parsed.success) throw new Error(`${FABRIC_TARGETS_FILE} is not a valid list of Fabric targets: ${parsed.error.message}`);
+  return parsed.data.targets;
+}
+
+export const FABRIC_TARGETS: readonly FabricTarget[] = readFabricTargets();
+
+export function fabricLineName(target: FabricTarget): FabricLineName {
+  return `fabric-${target.minecraft}`;
+}
+
+export function packetEventsMissing(target: FabricTarget): string | null {
+  return target.packetEvents.support === "supported" ? null : target.packetEvents.reason;
+}

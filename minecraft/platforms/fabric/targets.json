@@ -1,0 +1,60 @@
+{
+  "targets": [
+    {
+      "minecraft": "1.20.1",
+      "java": 17,
+      "packetEvents": {
+        "support": "unavailable",
+        "reason": "PacketEvents has no Fabric build for Minecraft 1.20.1"
+      }
+    },
+    {
+      "minecraft": "1.21.1",
+      "java": 21,
+      "packetEvents": {
+        "support": "broken",
+        "breaks": ">=2.14.0 <=2.15.1",
+        "reason": "PacketEvents 2.14.0 to 2.15.1 for Fabric stop the server at start on this version (NoSuchMethodError on a method that 1.21.5 added)"
+      }
+    },
+    {
+      "minecraft": "1.21.4",
+      "java": 21,
+      "packetEvents": {
+        "support": "broken",
+        "breaks": ">=2.14.0 <=2.15.1",
+        "reason": "PacketEvents 2.14.0 to 2.15.1 for Fabric stop the server at start on this version (NoSuchMethodError on a method that 1.21.5 added)"
+      }
+    },
+    {
+      "minecraft": "1.21.11",
+      "java": 21,
+      "packetEvents": {
+        "support": "supported"
+      }
+    },
+    {
+      "minecraft": "26.2",
+      "java": 25,
+      "packetEvents": {
+        "support": "supported"
+      }
+    },
+    {
+      "minecraft": "26.3",
+      "java": 25,
+      "packetEvents": {
+        "support": "supported"
+      }
+    },
+    {
+      "minecraft": "26.4",
+      "java": 25,
+      "packetEvents": {
+        "support": "broken",
+        "breaks": "<=2.15.1",
+        "reason": "PacketEvents 2.15.1 maps Minecraft 26.4 as 26.1 and disconnects every login on the changed 26.4 login packets"
+      }
+    }
+  ]
+}

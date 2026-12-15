@@ -14,7 +14,7 @@ RUN npm run build
 FROM --platform=$BUILDPLATFORM eclipse-temurin:21-jdk AS toolchain
 
 FROM --platform=$BUILDPLATFORM eclipse-temurin:25-jdk AS server
-COPY --from=toolchain /opt/java/openjdk /opt/jdk-21
+COPY --from=toolchain /opt/java/openjdk /opt/toolchain-jdk
 WORKDIR /workspace
 COPY gradlew settings.gradle.kts build.gradle.kts gradle.properties lombok.config ./
 COPY gradle gradle
@@ -29,7 +29,7 @@ COPY backend backend
 COPY --from=panel /workspace/panel/dist panel/dist
 RUN --mount=type=cache,target=/root/.gradle \
     chmod +x gradlew \
-    && ./gradlew :backend:bootJar -Pmodl.panelPrebuilt=true -Pmodl.skipFabric=true -Porg.gradle.java.installations.paths=/opt/jdk-21 --no-daemon \
+    && ./gradlew :backend:bootJar -Pmodl.panelPrebuilt=true -Pmodl.skipFabric=true -Porg.gradle.java.installations.paths=/opt/toolchain-jdk --no-daemon \
     && mkdir -p /out \
     && cp "$(find backend/build/libs -maxdepth 1 -name '*.jar' ! -name '*-plain.jar')" /out/modl-server.jar
 

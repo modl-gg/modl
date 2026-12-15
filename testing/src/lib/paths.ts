@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+import { realpathSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -18,6 +20,7 @@ function laneFromEnvironment(): string | null {
 }
 
 export const HARNESS_LANE = laneFromEnvironment();
+export const CHECKOUT_ID = createHash("sha256").update(realpathSync(HARNESS_ROOT)).digest("hex").slice(0, 8);
 export const LANES_DIR = join(HARNESS_ROOT, "runtime-lanes");
 export const RUNTIME_DIR = HARNESS_LANE === null ? join(HARNESS_ROOT, "runtime") : join(LANES_DIR, HARNESS_LANE);
 export const REPORTS_DIR = join(HARNESS_ROOT, "reports");

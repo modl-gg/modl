@@ -1,9 +1,10 @@
 import { ARTIFACTS, type VelocityArtifactId } from "./artifacts";
 import { FABRIC_BUILDS, FabricBuild } from "./fabric";
+import { FABRIC_TARGETS, fabricLineName, type FabricTarget } from "./fabric-targets";
 import { temurinJre } from "./java-runtime";
 import { PAPER_BUILDS, type GameServerBuild } from "./paper";
 import { settings } from "./settings";
-import { TOPOLOGY_NAMES, type FabricLineName, type LineName, type TopologyName, type UpOptions } from "./state";
+import { isPaperLineName, TOPOLOGY_NAMES, type LineName, type PaperLineName, type TopologyName, type UpOptions } from "./state";
 
 export interface PlatformLine {
   name: LineName;
@@ -16,17 +17,19 @@ export interface PlatformLine {
 const FABRIC_BEHIND_BUNGEECORD =
   "Fabric servers take proxy forwarding only from Velocity (FabricProxy-Lite); the network topology covers Fabric behind a proxy";
 
-function fabricLine(name: FabricLineName, minecraft: keyof typeof FABRIC_BUILDS): PlatformLine {
+function fabricLine(target: FabricTarget): PlatformLine {
+  const build = FABRIC_BUILDS.get(target.minecraft);
+  if (build === undefined) throw new Error(`no Fabric build for Minecraft ${target.minecraft}`);
   return {
-    name,
-    description: `Fabric dedicated server for Minecraft ${minecraft} with Fabric API, the modl mod, and newest Velocity`,
-    paper: FABRIC_BUILDS[minecraft],
+    name: fabricLineName(target),
+    description: `Fabric dedicated server for Minecraft ${target.minecraft} with Fabric API, the modl mod, and newest Velocity`,
+    paper: build,
     velocity: "velocityLatest",
     unavailable: { "network-bungee": FABRIC_BEHIND_BUNGEECORD },
   };
 }
 
-export const LINES: Record<LineName, PlatformLine> = {
+export const PAPER_LINES: Record<PaperLineName, PlatformLine> = {
   latest: {
     name: "latest",
     description: "newest Minecraft and Velocity; bots join through ViaBackwards on the servers",
@@ -60,21 +63,25 @@ export const LINES: Record<LineName, PlatformLine> = {
     velocity: "velocityLatest",
     unavailable: {},
   },
-  "fabric-1.20.1": fabricLine("fabric-1.20.1", "1.20.1"),
-  "fabric-1.21.1": fabricLine("fabric-1.21.1", "1.21.1"),
-  "fabric-1.21.4": fabricLine("fabric-1.21.4", "1.21.4"),
-  "fabric-1.21.11": fabricLine("fabric-1.21.11", "1.21.11"),
-  "fabric-26.2": fabricLine("fabric-26.2", "26.2"),
-  "fabric-26.3": fabricLine("fabric-26.3", "26.3"),
-  "fabric-26.4": fabricLine("fabric-26.4", "26.4"),
 };
+
+const FABRIC_LINES: readonly PlatformLine[] = FABRIC_TARGETS.map((target) => fabricLine(target));
+
+export const LINES: readonly PlatformLine[] = [...Object.values(PAPER_LINES), ...FABRIC_LINES];
+
+export function lineNamed(name: LineName): PlatformLine {
+  if (isPaperLineName(name)) return PAPER_LINES[name];
+  const line = FABRIC_LINES.find((candidate) => candidate.name === name);
+  if (line === undefined) throw new Error(`unknown line '${name}'`);
+  return line;
+}
 
 export function isFabricLine(line: PlatformLine): boolean {
   return line.paper instanceof FabricBuild;
 }
 
 export function lineOf(options: Pick<UpOptions, "line">): PlatformLine {
-  return LINES[options.line];
+  return lineNamed(options.line);
 }
 
 export function lineTopologies(line: PlatformLine): TopologyName[] {

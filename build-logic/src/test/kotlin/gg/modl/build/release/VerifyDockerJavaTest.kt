@@ -15,20 +15,20 @@ class VerifyDockerJavaTest {
 
     @Test
     fun writesAReportWhenTheImagesMatch() {
-        val task = verifyTask("FROM eclipse-temurin:21-jdk AS server\nFROM eclipse-temurin:21-jre\n")
+        val task = verifyTask("FROM eclipse-temurin:25-jdk AS server\nRUN ./gradlew bootJar\nFROM eclipse-temurin:21-jre\nENTRYPOINT [\"java\"]\n")
 
         task.verify()
 
-        assertEquals("Dockerfile runs Java 21\n", directory.resolve("report.txt").readText())
+        assertEquals("Dockerfile runs the server on Java 21 and Gradle on Java 25\n", directory.resolve("report.txt").readText())
     }
 
     @Test
     fun failsWhenAnImageRunsAnotherRelease() {
-        val task = verifyTask("FROM eclipse-temurin:25-jre\n")
+        val task = verifyTask("FROM eclipse-temurin:25-jre\nENTRYPOINT [\"java\"]\n")
 
         val failure = assertThrows<GradleException> { task.verify() }
 
-        assertTrue(failure.message.orEmpty().contains("FROM eclipse-temurin:25-jre runs Java 25"), failure.message)
+        assertTrue(failure.message.orEmpty().contains("FROM eclipse-temurin:25-jre runs the server on Java 25"), failure.message)
     }
 
     private fun verifyTask(dockerfile: String): VerifyDockerJava {
@@ -37,6 +37,7 @@ class VerifyDockerJavaTest {
         val task = project.tasks.register("verifyDockerJava", VerifyDockerJava::class.java).get()
         task.dockerfile.set(directory.resolve("Dockerfile"))
         task.serverJava.set(21)
+        task.gradleJava.set(25)
         task.report.set(directory.resolve("report.txt"))
         return task
     }
