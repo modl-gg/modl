@@ -2,7 +2,7 @@ import { ARTIFACTS, type ArtifactId, type ProxyArtifactId } from "../artifacts";
 import { readYamlValue, type ProxyBackend } from "../config-files";
 import { ConsolePatterns } from "../contract";
 import { panelHostJava } from "../java-runtime";
-import { lineOf, requireVelocity, type PlatformLine } from "../lines";
+import { lineOf, paperPlugins, requireVelocity, type PlatformLine } from "../lines";
 import { LOG_START, type LogMark } from "../logs";
 import { settings } from "../settings";
 import { requireServer, type MemberDetection, type MinecraftKind, type TopologyName, type UpOptions } from "../state";
@@ -168,7 +168,7 @@ function networkTopology(flavor: ProxyFlavor): TopologyDefinition {
     artifacts: (options: UpOptions): ArtifactId[] => [
       flavor.proxyJar(lineOf(options)),
       lineOf(options).paper.artifact,
-      "packeteventsSpigot",
+      ...paperPlugins(lineOf(options)),
       ...(options.proxyPacketEvents ? [flavor.packetEvents] : []),
     ],
     needsServerJar: () => false,
@@ -195,7 +195,7 @@ function networkTopology(flavor: ProxyFlavor): TopologyDefinition {
           motd: `modl ${name}`,
           world: lineOf(context.state.options).paper.worldProperties(),
         });
-        await installPlugins(dir, [context.artifactPath("packeteventsSpigot"), context.state.pluginJar]);
+        await installPlugins(dir, [...paperPlugins(lineOf(context.state.options)).map((id) => context.artifactPath(id)), context.state.pluginJar]);
         writeServerFeatures(dir, context.resources.serverFeatures, memberServerFeaturesPatches(name));
       }
     },

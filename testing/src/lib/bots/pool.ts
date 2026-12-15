@@ -1,4 +1,4 @@
-import { lineOf } from "../lines";
+import { botVersion, lineOf } from "../lines";
 import type { Logger } from "../log";
 import { settings } from "../settings";
 import { entryGamePort, type EnvironmentState } from "../state";
@@ -10,7 +10,7 @@ export function entryTarget(state: EnvironmentState): BotTarget {
   return {
     host: "127.0.0.1",
     port: entryGamePort(state),
-    version: settings().botVersionOverride ?? lineOf(state.options).paper.minecraftVersion,
+    version: botVersion(lineOf(state.options)),
     joinTimeoutMs: settings().botJoinTimeoutMs,
   };
 }

@@ -134,6 +134,7 @@ export function writePaperFiles(serverDir: string, files: PaperFiles): void {
   patchYamlFile(join(serverDir, "bukkit.yml"), { "settings.connection-throttle": -1 });
   patchYamlFile(join(serverDir, "spigot.yml"), { "settings.bungeecord": files.forwarding.kind === "bungeecord" });
   patchYamlFile(join(serverDir, "config", "paper-global.yml"), {
+    "proxies.bungee-cord.enabled": files.forwarding.kind === "bungeecord",
     "proxies.bungee-cord.online-mode": false,
     "proxies.velocity.enabled": files.forwarding.kind === "velocity",
     "proxies.velocity.online-mode": false,

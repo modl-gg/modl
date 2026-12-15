@@ -14,7 +14,7 @@ Players cannot join until this is fixed.
 
 | Reason contains | Fix |
 |---|---|
-| `PacketEvents is not installed, but modl needs PacketEvents 2.14.0 or newer` | Install or update PacketEvents and restart. |
+| `PacketEvents is not installed, but modl needs PacketEvents 2.15.1 or newer` | Install or update PacketEvents and restart. |
 | `connection.yml: mode must be one of embedded, remote, behind-proxy`, or another `connection.yml:` line | Fix the named key and restart. |
 | `remote.api-key is empty` | Paste the key ([Separate Panel](Separate-Panel#connect-servers), [Proxy Network](Proxy-Network)). |
 | `Port 8080 is already in use, so the built-in panel cannot start` | Free the port or change `embedded.port`. |

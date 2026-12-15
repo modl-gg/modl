@@ -1,6 +1,6 @@
 import { TestBot, type BotTarget } from "../lib/bots/bot";
 import type { Logger } from "../lib/log";
-import { PAPER_BUILDS } from "../lib/paper";
+import { botVersion, LINES } from "../lib/lines";
 import { settings } from "../lib/settings";
 import { errorMessage, sleep } from "../lib/util";
 import { z } from "zod";
@@ -60,7 +60,7 @@ export function botTarget(port: number): BotTarget {
   return {
     host: "127.0.0.1",
     port,
-    version: settings().botVersionOverride ?? PAPER_BUILDS.paperLatest.minecraftVersion,
+    version: botVersion(LINES.latest),
     joinTimeoutMs: settings().botJoinTimeoutMs,
   };
 }

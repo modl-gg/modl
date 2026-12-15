@@ -90,7 +90,7 @@ final class NbtItemCodec implements ItemCodec {
             Object tag = SpigotReflectionUtil.readNmsNbtFromStream(new DataInputStream(new ByteArrayInputStream(bytes)));
             if (tag == null) throw new BelongingsException("The NBT of an item could not be read");
             Object stack = loadFromCompound.apply(tag);
-            return stack == null ? null : items.craftMirror(stack);
+            return stack == null ? null : items.mirror(stack);
         } catch (RuntimeException | LinkageError failure) {
             throw ReflectiveCalls.failed("read an item", failure);
         }

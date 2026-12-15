@@ -1,5 +1,5 @@
 import type { ArtifactId } from "../artifacts";
-import { lineOf } from "../lines";
+import { lineOf, paperPlugins } from "../lines";
 import { settings } from "../settings";
 import { requireServer, type UpOptions } from "../state";
 import { paperService, renderCompose } from "./compose";
@@ -31,7 +31,7 @@ export const standalone: TopologyDefinition = {
   panelPort: 18123,
   roles: { entry: PAPER, core: PAPER, data: PAPER, notices: PAPER },
   servers: () => [paperSpec()],
-  artifacts: (options) => [lineOf(options).paper.artifact, "packeteventsSpigot", ...realClientPlugins(options)],
+  artifacts: (options) => [lineOf(options).paper.artifact, ...paperPlugins(lineOf(options), realClientPlugins(options))],
   needsServerJar: () => false,
   expectedBootProblems: [],
 
@@ -43,7 +43,8 @@ export const standalone: TopologyDefinition = {
       motd: "modl standalone",
       world: lineOf(context.state.options).paper.worldProperties(),
     });
-    await installPlugins(dir, [context.artifactPath("packeteventsSpigot"), context.state.pluginJar, ...realClientPlugins(context.state.options).map((id) => context.artifactPath(id))]);
+    const plugins = paperPlugins(lineOf(context.state.options), realClientPlugins(context.state.options));
+    await installPlugins(dir, [...plugins.map((id) => context.artifactPath(id)), context.state.pluginJar]);
     await installEmbeddedServer(dir, context.state.options.updateFixture);
     writeConnection(dir, context.resources.connection, embeddedConnectionPatches(context.state.options.presetAdminEmail, context.state.instance.baseUrl));
     writeModlConfig(dir, context.resources.config, modlConfigPatches(PAPER, context.state.options.updateFixture));

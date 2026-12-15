@@ -499,11 +499,11 @@ class PluginLifecycleTest {
         assertEquals(singletonList(CoreState.UNAVAILABLE), bootstrap.statesWhenPrepared);
         assertTrue(bootstrap.sessions.isEmpty());
         assertFalse(loginVerdict().isAdmitted());
-        assertTrue(loginVerdict().refusal().contains("PacketEvents 2.14.0 or newer"));
+        assertTrue(loginVerdict().refusal().contains("PacketEvents 2.15.1 or newer"));
         assertTrue(logger.severes().stream().anyMatch(line ->
-                line.equals("modl is not running: PacketEvents is not installed, but modl needs PacketEvents 2.14.0 or newer.")));
+                line.equals("modl is not running: PacketEvents is not installed, but modl needs PacketEvents 2.15.1 or newer.")));
         assertTrue(logger.severes().stream().anyMatch(line ->
-                line.equals("Install PacketEvents 2.14.0 or newer and restart the server.")));
+                line.equals("Install PacketEvents 2.15.1 or newer and restart the server.")));
         assertFalse(lifecycle.availability().state().isRunning());
     }
 

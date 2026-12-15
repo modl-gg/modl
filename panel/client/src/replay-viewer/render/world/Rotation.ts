@@ -51,6 +51,6 @@ export function apply(matrix: Mat3, vector: Vec3): [number, number, number] {
   ];
 }
 
-export function variantRotation(x: number, y: number): Mat3 {
-  return multiply(rotationY(-y), rotationX(-x));
+export function variantRotation(x: number, y: number, z: number): Mat3 {
+  return multiply(rotationZ(-z), multiply(rotationY(-y), rotationX(-x)));
 }

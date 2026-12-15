@@ -24,6 +24,7 @@ export const BENIGN_PROBLEMS: readonly PatternRule[] = [
   { id: "packetevents-update-check", pattern: /\[packetevents\][^\n]*(?:Failed to check for updates|Failed to parse packetevents version|There is an update available|You are running a development build)/ },
   { id: "packetevents-update-checker-failure", pattern: /com\.github\.retrooper\.packetevents\.util\.updatechecker\.UpdateChecker/ },
   { id: "bstats", pattern: /bStats/i },
+  { id: "viaversion-reload", pattern: /\[ViaVersion\] ViaVersion is already loaded, this should work fine/ },
   { id: "spawn-biome", pattern: /Unable to find spawn biome/ },
   { id: "sqlite-native-access", pattern: ConsolePatterns.sqliteNativeAccessWarning },
   { id: "jvm-native-access", pattern: /terminally deprecated|sun\.misc\.Unsafe|--enable-native-access|restricted method in java\.lang/ },

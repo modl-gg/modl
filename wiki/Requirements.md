@@ -12,7 +12,7 @@
 | BungeeCord | current builds | `embedded`, `remote` | Forks such as Waterfall are not tested. |
 | Fabric, Forge, NeoForge, Sponge, Bedrock-only servers | | | Not supported. |
 
-Test targets: Paper 26.1.2, 1.21.11, and 1.8.8; Folia 26.1.2; Velocity 4.3.1 and 3.5.1; BungeeCord build 2111.
+Test targets: Paper 26.4, 1.21.11, and 1.8.8; Folia 26.3 (the newest Folia); Velocity 4.4.0 and 3.5.1; BungeeCord build 2118.
 
 ## Software
 
@@ -20,7 +20,7 @@ Test targets: Paper 26.1.2, 1.21.11, and 1.8.8; Folia 26.1.2; Velocity 4.3.1 and
 |---|---|
 | Java 21 or newer | Every server or proxy that runs the panel (`embedded`), and for `modl-server.jar`. Servers in `remote` or `behind-proxy` run on the Java their Minecraft version needs (8 or newer). |
 | At least 2 GB of heap (`-Xmx2G`) | Every server or proxy that runs the panel. modl warns at start when it has less. |
-| [PacketEvents](https://modrinth.com/plugin/packetevents) 2.14.0 or newer | Required on every Paper, Folia, and Spigot server; without it modl stays off and players cannot join. Optional on proxies, where it enables in-game menus. |
+| [PacketEvents](https://modrinth.com/plugin/packetevents) 2.15.1 or newer | Required on every Paper, Folia, and Spigot server; without it modl stays off and players cannot join. Optional on proxies, where it enables in-game menus. |
 | A local disk for `plugins/modl/data` | The built-in SQLite database does not work reliably on NFS or SMB. |
 | Docker with Compose 2.24 or newer | Only for the Docker setup. |
 | Chrome or Edge 111+, Firefox 128+, Safari 16.4+ | The panel and the public pages. |

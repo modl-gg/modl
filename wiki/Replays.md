@@ -29,7 +29,7 @@ The page has the sections Recording, Anticheat, and Retention. It lists each con
 | Local files | A replay is written to `plugins/modl/replays/` (readable only by the server's user on Linux and macOS) and deleted once its upload succeeded or failed; a capture while the server is not connected to the panel is refused. Leftovers are deleted at startup and every 5 minutes: files older than a day, unfinished files older than an hour, and, while the folder holds more than 256 MB, the oldest files older than an hour. |
 | Size | A capture always fits the upload check below: when it would not fit, the replay keeps the newest half of its history window (down to 5 seconds), a smaller radius (down to 16 blocks), or both, and a capture that does not fit even then is refused. |
 | Upload check | The panel checks every uploaded replay (at most 10 MB, 256 MB unpacked, and bounded sections, events, keyframes, block states, strings, and block entities) before it keeps it; a file that fails the check is deleted. While the panel is checking other replays or cannot read the storage, the plugin retries the upload confirmation for a few minutes. |
-| Versions | Paper, Folia, and Spigot 1.8.8 to the latest release; block, entity, and item names are stored version-neutral. |
+| Versions | Paper, Folia, and Spigot 1.8.8 to the latest release; block, entity, and item names are stored version-neutral. Biomes from 1.18 on are kept per 4x4x4 block cell (26.4 sends them per block). |
 
 ## Other anticheats
 

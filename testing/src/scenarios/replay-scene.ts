@@ -12,6 +12,13 @@ export interface SceneBlock {
   modernOnly?: boolean;
 }
 
+export interface SceneBiome {
+  x: number;
+  dy: number;
+  z: number;
+  name: string;
+}
+
 export interface ReplayScene {
   baseY: number;
   minY: number;
@@ -21,6 +28,7 @@ export interface ReplayScene {
   playerCommands: string[];
   outfit: readonly string[];
   blocks: SceneBlock[];
+  biomes: SceneBiome[];
   item(x: number, y: number, z: number, item: string): string;
 }
 
@@ -66,6 +74,12 @@ const LEGACY_BLOCKS: SceneBlock[] = [
   block(1, 0, 10, "oak_fence"),
 ];
 
+const MODERN_BIOMES: SceneBiome[] = [
+  { x: 12, dy: 0, z: 10, name: "minecraft:plains" },
+  { x: 28, dy: 0, z: 10, name: "minecraft:jungle" },
+  { x: 36, dy: 0, z: 10, name: "minecraft:swamp" },
+];
+
 const MODERN_OUTFIT: readonly string[] = ["diamond_helmet", "iron_chestplate", "golden_leggings", "leather_boots", "diamond_sword"];
 
 function lines(file: string): string[] {
@@ -83,6 +97,7 @@ export function replayScene(line: LineName): ReplayScene {
     playerCommands: lines(legacy ? "scene-legacy-player.txt" : "scene-modern-player.txt"),
     outfit: legacy ? [] : MODERN_OUTFIT,
     blocks: legacy ? [...BLOCKS.filter((entry) => entry.modernOnly !== true), ...LEGACY_BLOCKS] : BLOCKS,
+    biomes: legacy ? [] : MODERN_BIOMES,
     item: legacy
       ? (x, y, z, item) => `summon Item ${String(x)} ${String(y)} ${String(z)} {Item:{id:minecraft:${item},Count:1},PickupDelay:32767,Age:-32768}`
       : (x, y, z, item) => `summon item ${String(x)} ${String(y)} ${String(z)} {Item:{id:"minecraft:${item}",count:1},PickupDelay:32767s,Age:-32768s}`,

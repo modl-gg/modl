@@ -52,7 +52,7 @@ const VELOCITY_PROFILES: Record<"proxy" | "botgate", VelocityProfile> = {
   botgate: { motd: "<aqua>modl dev network <dark_gray>(bot gate)", onlineMode: false },
 };
 
-const VIA_PROTOCOLS: Record<BackendName, number> = { latest: 775, legacy: 47 };
+const VIA_PROTOCOLS: Record<BackendName, number> = { latest: 778, legacy: 47 };
 
 function writeProxyPluginConfigs(dir: string): void {
   patchYamlFile(join(dir, "plugins", "viaversion", "config.yml"), { "velocity-servers": { ...VIA_PROTOCOLS } });
@@ -124,6 +124,7 @@ function writeBackendConfig(dir: string, profile: BackendProfile): void {
   writeBackendPluginConfigs(dir);
   if (profile.modern) {
     patchYamlFile(join(dir, "config", "paper-global.yml"), {
+      "proxies.bungee-cord.enabled": true,
       "proxies.bungee-cord.online-mode": true,
       "proxies.velocity.enabled": false,
     });

@@ -16,6 +16,10 @@ export const REPLAY_FORMAT_VERSION = 5;
 const MAGIC = "MODL";
 const SECTION_BLOCKS = 4096;
 
+const BIOME_CELLS_PER_AXIS = 4;
+
+const BLOCKS_PER_BIOME_CELL = 16 / BIOME_CELLS_PER_AXIS;
+
 export interface TimedEvent {
   timeMs: number;
   event: ReplayEvent;
@@ -120,6 +124,14 @@ export function openingTargetAtOrigin(replay: ParsedReplay): boolean {
 
 export function blockAtEnd(replay: ParsedReplay, world: number, x: number, y: number, z: number): BlockAt {
   return blockAt(replay, world, x, y, z, Number.MAX_SAFE_INTEGER);
+}
+
+export function biomeAt(replay: ParsedReplay, world: number, x: number, y: number, z: number): string | null {
+  const section = replay.sections.get(sectionKey(world, x >> 4, y >> 4, z >> 4));
+  const cell = (Math.floor((y & 15) / BLOCKS_PER_BIOME_CELL) * BIOME_CELLS_PER_AXIS + Math.floor((z & 15) / BLOCKS_PER_BIOME_CELL)) * BIOME_CELLS_PER_AXIS
+    + Math.floor((x & 15) / BLOCKS_PER_BIOME_CELL);
+  const index = section?.biomes[cell];
+  return index === undefined ? null : stringAt(replay, index);
 }
 
 function sectionState(replay: ParsedReplay, world: number, x: number, y: number, z: number): number {

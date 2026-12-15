@@ -25,7 +25,10 @@ public final class ProxyForwardingDetector {
                 || flag(LEGACY_PAPER_CONFIG, "settings.velocity-support.enabled")) {
             return ProxyForwarding.VELOCITY;
         }
-        if (flag(SPIGOT_CONFIG, "settings.bungeecord")) return ProxyForwarding.BUNGEECORD;
+        if (flag(PAPER_GLOBAL_CONFIG, "proxies.bungee-cord.enabled")
+                || flag(SPIGOT_CONFIG, "settings.bungeecord")) {
+            return ProxyForwarding.BUNGEECORD;
+        }
         return ProxyForwarding.NONE;
     }
 
