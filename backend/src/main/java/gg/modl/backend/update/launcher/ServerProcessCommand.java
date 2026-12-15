@@ -1,6 +1,6 @@
 package gg.modl.backend.update.launcher;
 
-import gg.modl.update.EmbeddedUpdateContract;
+import gg.modl.backend.update.deployment.LauncherProtocol;
 import java.lang.management.ManagementFactory;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -23,7 +23,7 @@ public final class ServerProcessCommand {
 
     static void prepareEnvironment(Map<String, String> environment, String launcherDescriptor) {
         OPTION_VARIABLES.forEach(environment::remove);
-        environment.put(EmbeddedUpdateContract.LAUNCHER_ENVIRONMENT, launcherDescriptor);
+        environment.put(LauncherProtocol.ENVIRONMENT, launcherDescriptor);
     }
 
     static List<String> build(String java, List<String> jvmArguments, Path jar, String[] programArguments) {

@@ -424,7 +424,7 @@
         "ticketManageTags": "Adicionar e remover etiquetas dos tickets",
         "ticketManageHide": "Ocultar tickets da visualização pública"
       },
-      "saveRoleFailed":"Não foi possível salvar o cargo.",
+      "saveRoleFailed": "Não foi possível salvar o cargo.",
       "deleteRoleFailed": "Não foi possível excluir o cargo.",
       "deleteRoleTitle": "Excluir Cargo",
       "deleteRoleConfirm": "Tem certeza de que deseja excluir '{{name}}'?",
@@ -1049,7 +1049,10 @@
         "upgradePath": "Instale primeiro o modl {{version}}, inicie-o uma vez e depois atualize para esta versão.",
         "java": "Esta versão precisa do Java {{java}} ou mais recente. Atualize o Java e depois o modl.",
         "launcher": "Este modl não consegue instalar a atualização sozinho. Baixe-a em {{url}} e substitua o jar manualmente.",
-        "dataDirectory": "A pasta de dados está definida em um arquivo de configuração, então o modl não consegue se atualizar sozinho. Baixe a atualização em {{url}} e substitua o jar manualmente."
+        "hostTooOld": "Este plugin do modl não consegue instalar o modl {{version}}. Atualize primeiro o plugin do modl para {{requiredVersion}} ou mais recente.",
+        "artifactMissing": "O modl {{version}} não tem download para esta instalação. Baixe-o em {{url}} e instale-o manualmente.",
+        "signingKey": "O modl {{version}} foi assinado com uma chave de lançamento que esta instalação ainda não conhece. Baixe-o em {{url}} e instale-o manualmente.",
+        "requirement": "O modl {{version}} precisa de um instalador mais novo que este. Baixe-o em {{url}} e instale-o manualmente."
       }
     },
     "playerAddresses": {
@@ -1230,6 +1233,11 @@
         "articles": "Artigos",
         "icons": "Ícones",
         "other": "Outros"
+      },
+      "blocked": {
+        "updateInstalling": "O modl está instalando uma atualização. Altere o armazenamento quando ele reiniciar.",
+        "databaseMoving": "O modl está mudando para outro banco de dados. Altere o armazenamento quando a mudança terminar.",
+        "importRunning": "Uma importação está em andamento. Altere o armazenamento quando ela terminar."
       }
     },
     "database": {
@@ -2057,7 +2065,8 @@
           "hasArticles": "Já existem artigos na base de conhecimento.",
           "pluginImport": "Há uma importação de plugin em andamento.",
           "storageMoving": "Os arquivos enviados estão sendo movidos para outro armazenamento. Aguarde a conclusão.",
-          "databaseMoving": "O modl está sendo movido para outro banco de dados. Aguarde a conclusão."
+          "databaseMoving": "O modl está sendo movido para outro banco de dados. Aguarde a conclusão.",
+          "updateInstalling": "O modl está instalando uma atualização. Aguarde até que ela termine."
         },
         "review": {
           "title": "Revisar a importação",
@@ -2907,6 +2916,9 @@
       "acknowledgementRequired": "Confirme que você vai atualizar o plugin em cada servidor.",
       "inProgress": "Uma atualização já está sendo instalada.",
       "databaseMoving": "O banco de dados está sendo movido. Atualize o modl quando a movimentação terminar.",
+      "importRunning": "Uma importação está em andamento. Atualize o modl quando a importação terminar.",
+      "storageMoving": "Os arquivos enviados estão sendo movidos para outro armazenamento. Atualize o modl quando a mudança terminar.",
+      "stateDamaged": "O arquivo de estado da atualização está danificado. O log do servidor indica qual arquivo corrigir ou remover.",
       "generic": "Algo deu errado com a atualização. Tente novamente mais tarde."
     }
   },

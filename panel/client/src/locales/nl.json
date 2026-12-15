@@ -424,7 +424,7 @@
         "ticketManageTags": "Tags aan tickets toevoegen en verwijderen",
         "ticketManageHide": "Tickets verbergen voor de openbare weergave"
       },
-      "saveRoleFailed":"Kan de rol niet opslaan.",
+      "saveRoleFailed": "Kan de rol niet opslaan.",
       "deleteRoleFailed": "Kan de rol niet verwijderen.",
       "deleteRoleTitle": "Rol verwijderen",
       "deleteRoleConfirm": "Weet je zeker dat je '{{name}}' wilt verwijderen?",
@@ -1048,7 +1048,10 @@
         "upgradePath": "Installeer eerst modl {{version}}, start het één keer en werk daarna bij naar deze versie.",
         "java": "Deze versie heeft Java {{java}} of nieuwer nodig. Werk Java bij en daarna modl.",
         "launcher": "Deze modl kan de update niet zelf installeren. Download hem van {{url}} en vervang de jar met de hand.",
-        "dataDirectory": "De datamap is in een configuratiebestand ingesteld, dus modl kan zichzelf niet bijwerken. Download de update van {{url}} en vervang de jar met de hand."
+        "hostTooOld": "Deze modl-plugin kan modl {{version}} niet installeren. Werk eerst de modl-plugin bij naar {{requiredVersion}} of nieuwer.",
+        "artifactMissing": "modl {{version}} heeft geen download voor deze installatie. Download het van {{url}} en installeer het met de hand.",
+        "signingKey": "modl {{version}} is ondertekend met een releasesleutel die deze installatie nog niet kent. Download het van {{url}} en installeer het met de hand.",
+        "requirement": "modl {{version}} heeft een nieuwer installatieprogramma nodig dan dit. Download het van {{url}} en installeer het met de hand."
       }
     },
     "playerAddresses": {
@@ -1229,6 +1232,11 @@
         "articles": "Artikelen",
         "icons": "Iconen",
         "other": "Overig"
+      },
+      "blocked": {
+        "updateInstalling": "modl installeert een update. Wijzig de opslag zodra modl opnieuw is gestart.",
+        "databaseMoving": "modl verhuist naar een andere database. Wijzig de opslag zodra de verhuizing klaar is.",
+        "importRunning": "Er loopt een import. Wijzig de opslag zodra die klaar is."
       }
     },
     "database": {
@@ -2049,7 +2057,8 @@
           "hasArticles": "Er zijn al kennisbankartikelen.",
           "pluginImport": "Er loopt een plugin-import.",
           "storageMoving": "Geüploade bestanden worden naar een andere opslag verplaatst. Wacht tot dat klaar is.",
-          "databaseMoving": "modl verhuist naar een andere database. Wacht tot dat klaar is."
+          "databaseMoving": "modl verhuist naar een andere database. Wacht tot dat klaar is.",
+          "updateInstalling": "modl installeert een update. Wacht tot de update klaar is."
         },
         "review": {
           "title": "Import controleren",
@@ -2899,6 +2908,9 @@
       "acknowledgementRequired": "Bevestig dat je de plugin op elke server bijwerkt.",
       "inProgress": "Er wordt al een update geïnstalleerd.",
       "databaseMoving": "De database wordt verplaatst. Werk modl bij zodra het verplaatsen klaar is.",
+      "importRunning": "Er loopt een import. Werk modl bij zodra de import klaar is.",
+      "storageMoving": "Geüploade bestanden worden naar een andere opslag verplaatst. Werk modl bij zodra de verhuizing klaar is.",
+      "stateDamaged": "Het statusbestand van de update is beschadigd. In het serverlogboek staat welk bestand je moet herstellen of verplaatsen.",
       "generic": "Er ging iets mis met de update. Probeer het later opnieuw."
     }
   },

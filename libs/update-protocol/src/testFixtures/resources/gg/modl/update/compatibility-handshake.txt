@@ -1,0 +1,13 @@
+modl-compatibility-handshake 1
+request-header plugin-version X-Modl-Plugin-Version
+request-header boot-id X-Modl-Boot-Id max 36
+request-header platform X-Modl-Platform max 16
+response-header compatibility X-Modl-Compatibility
+response-header server-version X-Modl-Server-Version
+refusal 409 VERSION_MISMATCH
+missing-version 400 PLUGIN_VERSION_REQUIRED
+compatibility COMPATIBLE
+compatibility PLUGIN_OLDER
+compatibility SERVER_OLDER
+compatibility UNKNOWN
+realtime-close version-mismatch 4014

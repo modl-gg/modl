@@ -26,6 +26,10 @@ export function embeddedArchiveFile(serverDir: string, version: string): string 
   return join(embeddedServerDir(serverDir), embeddedArchiveName(version));
 }
 
+export function downloadedArchiveFile(serverDir: string, version: string): string {
+  return join(modlDir(serverDir), "data", "updates", "versions", version, embeddedArchiveName(version));
+}
+
 const EMBEDDED_ARCHIVE = /^modl-embedded-.+\.zip$/;
 
 export function removeEmbeddedArchives(serverDir: string): void {

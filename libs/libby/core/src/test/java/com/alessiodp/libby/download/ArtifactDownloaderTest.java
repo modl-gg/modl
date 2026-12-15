@@ -75,7 +75,7 @@ class ArtifactDownloaderTest {
         byte[] previous = "previous".getBytes(StandardCharsets.UTF_8);
         Files.write(target, previous);
 
-        IOException failure = assertThrows(IOException.class, () -> downloader.download("org.example:lib:1.0",
+        IntegrityException failure = assertThrows(IntegrityException.class, () -> downloader.download("org.example:lib:1.0",
                 urls(ARTIFACT_PATH), sha256("other".getBytes(StandardCharsets.UTF_8)), CONTENT.length, target,
                 TransferListener.NONE));
 
@@ -90,7 +90,7 @@ class ArtifactDownloaderTest {
     void refusesADownloadThatAnnouncesMoreThanExpectedWithoutRetrying() {
         Path target = directory.resolve("lib-1.0.jar");
 
-        IOException failure = assertThrows(IOException.class, () -> downloader.download("org.example:lib:1.0",
+        IntegrityException failure = assertThrows(IntegrityException.class, () -> downloader.download("org.example:lib:1.0",
                 urls(ARTIFACT_PATH), sha256(CONTENT), CONTENT.length - 1, target, TransferListener.NONE));
 
         assertTrue(failure.getMessage().contains("larger than its expected " + (CONTENT.length - 1) + " bytes (it announces "

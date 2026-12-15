@@ -1,10 +1,7 @@
 package gg.modl.minecraft.core.embedded;
 
 import gg.modl.minecraft.core.support.RecordingPluginLogger;
-import gg.modl.update.EmbeddedUpdateContract;
-import gg.modl.update.HostDescriptor;
 import gg.modl.update.ReleaseVersion;
-import gg.modl.update.UpdatePhase;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -13,16 +10,12 @@ import org.junit.jupiter.api.io.TempDir;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.ArrayList;
-import java.util.Map;
-import java.util.TreeSet;
+import java.time.Clock;
+import java.util.Collections;
 import java.util.concurrent.CompletionException;
-import java.util.concurrent.CompletionStage;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
-import java.util.function.Consumer;
-import java.util.function.Function;
 
 import static gg.modl.minecraft.core.embedded.EmbeddedReleases.MINOR;
 import static gg.modl.minecraft.core.embedded.EmbeddedReleases.PATCH;
@@ -38,50 +31,57 @@ class EmbeddedUpdateSupervisorTest {
     Path temp;
 
     private final RecordingPluginLogger logger = new RecordingPluginLogger();
-    private final StartupProgress progress = new StartupProgress();
-    private final CountDownLatch swapped = new CountDownLatch(1);
-    private final AtomicReference<Thread> swappedOn = new AtomicReference<>();
+    private final CountDownLatch restarted = new CountDownLatch(1);
+    private final AtomicReference<Thread> restartedOn = new AtomicReference<>();
+    private final AtomicReference<PanelRestartReason> restartReason = new AtomicReference<>();
     private EmbeddedServerPaths paths;
     private EmbeddedReleases releases;
+    private ReleaseMirrorFixture mirror;
     private EmbeddedUpdateSupervisor supervisor;
-    private Map<String, Object> inputs;
 
     @BeforeEach
     void startSupervisor() throws Exception {
         paths = EmbeddedServerPaths.forPluginDataFolder(temp.resolve("modl"));
         releases = new EmbeddedReleases(temp.resolve("work"), paths, logger);
-        ManagedPayloads payloads = releases.payloads();
-        SelectedPayload running = payloads.select(() -> false);
-        payloads.started(running.payload().install(new DownloadProgress(logger, progress), () -> false));
-        supervisor = new EmbeddedUpdateSupervisor(payloads, PLUGIN, releases.keys(), progress, () -> {
-            swappedOn.set(Thread.currentThread());
-            swapped.countDown();
-        }, logger);
-        inputs = supervisor.contractInputs();
+        releases.dropInBase();
+        mirror = ReleaseMirrorFixture.start();
+        OwnedDirectories directories = OwnedDirectories.forPaths(paths, releases.files(), logger);
+        ReleaseArtifacts artifacts = releases.artifacts(releases.keys(),
+                Collections.singletonMap(ForwardedSwitches.BASE_URL, mirror.baseUrl()), directories, new StartupProgress());
+        try (VerifiedArchive running = artifacts.pinned(() -> false)) {
+            running.payload().install(new DownloadProgress(logger, new StartupProgress()), () -> false, LibraryRetention.REMOVE_STALE);
+        }
+        supervisor = new EmbeddedUpdateSupervisor(artifacts, new StartJournal(releases.files(), Clock.systemUTC(), logger), logger);
     }
 
     @AfterEach
-    void stopSupervisor() {
+    void stopSupervisor() throws IOException {
         supervisor.shutdown();
-    }
-
-    @Test
-    void theHostDescribesTheContractThePluginVersionAndItsKeys() {
-        HostDescriptor host = HostDescriptor.parse((String) inputs.get(EmbeddedUpdateContract.HOST));
-
-        assertEquals(EmbeddedUpdateContract.HOST_API, host.api());
-        assertEquals(PLUGIN, host.version());
-        assertEquals(new ArrayList<>(new TreeSet<>(releases.keys().keyIds())), host.keyIds());
+        mirror.close();
+        releases.close();
     }
 
     @Test
     void preparingAPatchInstallsItsLibrariesBesideTheRunningOnes() throws Exception {
         releases.publish(PATCH);
 
-        prepare(PATCH.toString()).toCompletableFuture().get(WAIT_SECONDS, TimeUnit.SECONDS);
+        supervisor.prepareAsync(PATCH.toString()).toCompletableFuture().get(WAIT_SECONDS, TimeUnit.SECONDS);
 
         assertTrue(Files.exists(paths.getLibraryDirectory().resolve(EmbeddedReleases.patchLibrary(PATCH))));
         assertTrue(Files.exists(paths.getLibraryDirectory().resolve(EmbeddedReleases.patchLibrary(PLUGIN))));
+        assertTrue(logger.infos().contains("Prepared modl 3.0.1. The built-in panel restarts to finish the update."),
+                logger.infos().toString());
+    }
+
+    @Test
+    void preparingAPatchDownloadsWhatTheBackendDidNotStage() throws Exception {
+        releases.publish(PATCH);
+        releases.mirror(mirror, PATCH);
+        Files.delete(releases.files().versionDirectory(PATCH).resolve(EmbeddedReleases.archiveName(PATCH)));
+
+        supervisor.prepare(PATCH.toString());
+
+        assertEquals(1, mirror.requests(PATCH.toString(), EmbeddedReleases.archiveName(PATCH)));
     }
 
     @Test
@@ -89,24 +89,20 @@ class EmbeddedUpdateSupervisorTest {
         releases.publish(MINOR);
 
         CompletionException refused = assertThrows(CompletionException.class,
-                () -> prepare(MINOR.toString()).toCompletableFuture().join());
+                () -> supervisor.prepareAsync(MINOR.toString()).toCompletableFuture().join());
 
-        assertTrue(refused.getCause().getMessage().contains("Replace the modl plugin jar"), refused.getCause().getMessage());
+        assertTrue(refused.getCause().getMessage().contains("Replace the modl plugin jar with modl 3.1.0"),
+                refused.getCause().getMessage());
     }
 
     @Test
-    void aReleaseCandidateIsNeverInstalledUnderAnotherPluginVersion() {
-        IOException candidate = assertThrows(IOException.class, () -> supervisor.prepare("3.0.1-rc.1"));
-        assertTrue(candidate.getMessage().contains("Replace the modl plugin jar"), candidate.getMessage());
+    void aReleaseCandidateIsNeverInstalledUnderAnotherPluginVersion() throws Exception {
+        ReleaseVersion candidate = ReleaseVersion.parse("3.0.1-rc.1");
+        releases.publish(candidate);
 
-        EmbeddedUpdateSupervisor candidateHost = new EmbeddedUpdateSupervisor(releases.payloads(),
-                ReleaseVersion.parse("3.0.0-rc.1"), releases.keys(), progress, () -> { }, logger);
-        try {
-            IOException release = assertThrows(IOException.class, () -> candidateHost.prepare(PLUGIN.toString()));
-            assertTrue(release.getMessage().contains("modl 3.0.0-rc.1"), release.getMessage());
-        } finally {
-            candidateHost.shutdown();
-        }
+        IOException refused = assertThrows(IOException.class, () -> supervisor.prepare(candidate.toString()));
+
+        assertTrue(refused.getMessage().contains("Replace the modl plugin jar"), refused.getMessage());
     }
 
     @Test
@@ -117,40 +113,29 @@ class EmbeddedUpdateSupervisorTest {
 
     @Test
     void aRestartRunsOnTheHostsOwnThread() throws Exception {
-        releases.files().writePending(EmbeddedReleases.update(PLUGIN, PATCH).build());
+        releases.files().writePending(EmbeddedReleases.update(PLUGIN, PATCH));
 
-        ((Runnable) inputs.get(EmbeddedUpdateContract.RESTART)).run();
+        supervisor.restartWith(this::restart).run();
 
-        assertTrue(swapped.await(WAIT_SECONDS, TimeUnit.SECONDS));
-        assertEquals(EmbeddedUpdateSupervisor.THREAD_NAME, swappedOn.get().getName());
-        assertEquals(EmbeddedUpdateSupervisor.class.getClassLoader(), swappedOn.get().getContextClassLoader());
+        assertTrue(restarted.await(WAIT_SECONDS, TimeUnit.SECONDS));
+        assertEquals(PanelRestartReason.UPDATE, restartReason.get());
+        assertEquals(EmbeddedUpdateSupervisor.THREAD_NAME, restartedOn.get().getName());
+        assertEquals(EmbeddedUpdateSupervisor.class.getClassLoader(), restartedOn.get().getContextClassLoader());
     }
 
     @Test
     void aRestartWithoutAStagedUpdateNeverStopsThePanel() throws Exception {
-        ((Runnable) inputs.get(EmbeddedUpdateContract.RESTART)).run();
+        supervisor.restartWith(this::restart).run();
         long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(WAIT_SECONDS);
         while (logger.warnings().isEmpty() && System.nanoTime() < deadline) Thread.sleep(10);
 
-        assertEquals(1, swapped.getCount());
+        assertEquals(1, restarted.getCount());
         assertTrue(logger.warnings().get(0).contains("no staged update"), logger.warnings().toString());
     }
 
-    @Test
-    @SuppressWarnings("unchecked")
-    void reportedPhasesWidenTheStallLimit() {
-        Consumer<String> phase = (Consumer<String>) inputs.get(EmbeddedUpdateContract.PHASE);
-
-        phase.accept(UpdatePhase.BACKING_UP.name());
-        assertEquals(StartupProgress.BACKUP_STALL_TIMEOUT_SECONDS, progress.stallTimeoutSeconds());
-        phase.accept(UpdatePhase.MIGRATING.name());
-        assertEquals(StartupProgress.UPDATE_STALL_TIMEOUT_SECONDS, progress.stallTimeoutSeconds());
-        progress.beginStart();
-        assertEquals(StartupProgress.STALL_TIMEOUT_SECONDS, progress.stallTimeoutSeconds());
-    }
-
-    @SuppressWarnings("unchecked")
-    private CompletionStage<Void> prepare(String version) {
-        return ((Function<String, CompletionStage<Void>>) inputs.get(EmbeddedUpdateContract.PREPARE)).apply(version);
+    private void restart(PanelRestartReason reason) {
+        restartReason.set(reason);
+        restartedOn.set(Thread.currentThread());
+        restarted.countDown();
     }
 }

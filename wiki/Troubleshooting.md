@@ -111,7 +111,13 @@ A separate panel that refuses to start prints `APPLICATION FAILED TO START` with
 | `This database was last used by modl <newer>` | Start that version again, or restore an older backup ([Updating](Updating#going-back-after-a-completed-update)). |
 | `An update from modl <a> to <b> is unfinished` | Start `<a>` to roll back or `<b>` to finish. |
 | `The backup before updating modl from <a> to <b> failed` | Free disk space or fix `backups/`; nothing was changed. |
-| `modl <b> has been starting for more than 15 minutes after the update from <a>` | It keeps running. Read the log; the line says how to go back ([Updating](Updating)). |
+| `modl <b> has been starting for more than <n> minutes after the update from <a>` | It keeps running. Read the log; the line says how to go back ([Updating](Updating)). |
+| `The update to modl <b> cannot be prepared (<reason>). Starting modl <a>; modl tries the update again on the next start.` | The built-in panel could not download or verify the update. Fix the reason (network, mirror, disk) and restart the server, or put the file it names into `plugins/modl/server/`. |
+| `<file> is damaged (<reason>). modl downloads it again.` | Nothing; a file modl downloaded was incomplete. |
+| `The installed update cannot run on this plugin` | Replace the plugin jar with the version the line names. |
+| `The update to modl <b> did not start; returning to modl <a>` | The supervisor rolled back. Read `last-failure.json` and the server log, fix the cause, then update again. |
+| `The update from modl <a> to <b> did not finish and changed the database without a backup` | Pre-update backups were off. Fix the cause and start modl again, or restore your own backup. |
+| `modl lost the connection to its launcher` | The supervisor process was killed. Start modl again. |
 | `The stored <name> settings cannot be read by this version of modl` | Those settings were saved by another modl version or edited by hand. Start the version that saved them, or restore a backup ([Updating](Updating#going-back-after-a-completed-update)); until then they show their defaults and saving them is refused. |
 
 On Velocity 3 with Java 24 or newer, loading SQLite prints four harmless `WARNING:` lines about a restricted method.

@@ -1,0 +1,149 @@
+package gg.modl.update;
+
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+
+public final class SurfaceFixtures {
+    public static final String EMBEDDED_HOST_CONTRACT = "embedded-host-contract.txt";
+    public static final String EMBEDDED_HOST_CONTRACT_HEADER = "modl-embedded-host-contract 1";
+    public static final String COMPATIBILITY_HANDSHAKE = "compatibility-handshake.txt";
+    public static final String COMPATIBILITY_HANDSHAKE_HEADER = "modl-compatibility-handshake 1";
+    public static final String RELEASE_FILE = "release-file.txt";
+    public static final String RELEASE_FILE_HEADER = "modl-release-file 1";
+    public static final String STATE_FILES = "state-files.txt";
+    public static final String STATE_FILES_HEADER = "modl-update-state-files 1";
+    public static final String HOST_LOCKS = "host-locks.txt";
+    public static final String HOST_LOCKS_HEADER = "modl-host-locks 1";
+
+    private static final Instant SAMPLE_TIME = Instant.parse("2026-12-01T12:00:00Z");
+    private static final ReleaseVersion FROM = ReleaseVersion.parse("3.0.0");
+    private static final ReleaseVersion TO = ReleaseVersion.parse("3.0.1");
+
+    private SurfaceFixtures() {
+    }
+
+    public static List<String> lines(String fixture) {
+        try (InputStream in = SurfaceFixtures.class.getResourceAsStream(fixture)) {
+            if (in == null) {
+                throw new IllegalStateException("Missing surface fixture " + fixture);
+            }
+            BufferedReader reader = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8));
+            List<String> lines = new ArrayList<String>();
+            for (String line = reader.readLine(); line != null; line = reader.readLine()) {
+                lines.add(line);
+            }
+            return lines;
+        } catch (IOException e) {
+            throw new IllegalStateException("Cannot read surface fixture " + fixture, e);
+        }
+    }
+
+    public static List<String> embeddedHostContract() {
+        List<String> lines = new ArrayList<String>();
+        lines.add(EMBEDDED_HOST_CONTRACT_HEADER);
+        for (EmbeddedHostContract.Key key : EmbeddedHostContract.Key.values()) {
+            lines.add(key.fixtureLine());
+        }
+        return lines;
+    }
+
+    public static List<String> hostLocks() {
+        List<String> lines = new ArrayList<String>();
+        lines.add(HOST_LOCKS_HEADER);
+        lines.add("registry " + HostLocks.REGISTRY_NAME + " " + HostLocks.REGISTRY_OPERATION + "(java.lang.Object,java.lang.Object)");
+        for (HostLocks.RegistryEntry entry : HostLocks.RegistryEntry.values()) {
+            lines.add(entry.fixtureLine());
+        }
+        return lines;
+    }
+
+    public static List<String> compatibilityHandshake() {
+        List<String> lines = new ArrayList<String>();
+        lines.add(COMPATIBILITY_HANDSHAKE_HEADER);
+        lines.add("request-header plugin-version " + CompatibilityHeaders.PLUGIN_VERSION);
+        lines.add("request-header boot-id " + CompatibilityHeaders.BOOT_ID + " max " + CompatibilityHeaders.MAX_BOOT_ID_LENGTH);
+        lines.add("request-header platform " + CompatibilityHeaders.PLATFORM + " max " + CompatibilityHeaders.MAX_PLATFORM_LENGTH);
+        lines.add("response-header compatibility " + CompatibilityHeaders.COMPATIBILITY);
+        lines.add("response-header server-version " + CompatibilityHeaders.SERVER_VERSION);
+        lines.add("refusal " + CompatibilityHeaders.REFUSAL_STATUS + " " + CompatibilityHeaders.VERSION_MISMATCH_CODE);
+        lines.add("missing-version " + CompatibilityHeaders.REQUIRED_STATUS + " " + CompatibilityHeaders.PLUGIN_VERSION_REQUIRED_CODE);
+        for (VersionCompatibility compatibility : VersionCompatibility.values()) {
+            lines.add("compatibility " + compatibility.name());
+        }
+        lines.add("realtime-close version-mismatch " + CompatibilityHeaders.VERSION_MISMATCH_CLOSE_CODE);
+        return lines;
+    }
+
+    public static List<String> releaseFile() {
+        ReleaseManifestWriter writer = TestReleases.manifest(TO.toString())
+            .critical(true)
+            .minHostVersion(FROM)
+            .minLauncherVersion(FROM)
+            .revokeKey("0123456789abcdef");
+        byte[] envelope = TestReleases.envelopeSignedBy(writer.write(), Arrays.asList(TestReleases.create(), TestReleases.create()));
+        List<String> lines = new ArrayList<String>();
+        lines.add(RELEASE_FILE_HEADER);
+        lines.addAll(JsonShape.of("envelope", TestReleases.readJson(envelope)));
+        lines.addAll(JsonShape.of("manifest", TestReleases.readJson(writer.write())));
+        return lines;
+    }
+
+    public static List<String> stateFiles(Path dataDirectory) throws IOException {
+        UpdateFiles files = new UpdateFiles(dataDirectory);
+        files.writePending(UpdateTransaction.builder("sample", TransactionKind.JAR, FROM, TO, SAMPLE_TIME)
+            .fromArtifact(files.relativeArtifact(FROM, ArtifactKind.SERVER))
+            .toArtifact(files.relativeArtifact(TO, ArtifactKind.SERVER))
+            .databaseId("sample-database")
+            .build()
+            .migrating(true, "pre-update-sample.zip", TestReleases.PLACEHOLDER_SHA256)
+            .timedOut(SAMPLE_TIME, "sample failure")
+            .withHeartbeat(Heartbeat.at(SAMPLE_TIME, 60)));
+        files.writeCommitted(new CommittedUpdate("sample", TransactionKind.JAR, TO, files.relativeArtifact(TO, ArtifactKind.SERVER),
+            SAMPLE_TIME));
+        files.writeLastFailure(new FailedUpdate(FROM, TO, SAMPLE_TIME, "sample failure", true));
+        files.recordRevokedKeys(Collections.singleton("0123456789abcdef"));
+        List<String> lines = new ArrayList<String>();
+        lines.add(STATE_FILES_HEADER);
+        stateFile(files.pendingFile(), UpdateTransaction.FORMAT, lines);
+        openValues(UpdateFiles.PENDING, "kind", TransactionKind.class, TransactionKind.OTHER, lines);
+        openValues(UpdateFiles.PENDING, "phase", UpdatePhase.class, UpdatePhase.UNKNOWN, lines);
+        lines.add(UpdateFiles.PENDING + " direction closed " + names(UpdateDirection.values()));
+        stateFile(files.committedFile(), CommittedUpdate.FORMAT, lines);
+        openValues(UpdateFiles.COMMITTED, "kind", TransactionKind.class, TransactionKind.OTHER, lines);
+        stateFile(files.lastFailureFile(), FailedUpdate.FORMAT, lines);
+        stateFile(files.root().resolve(UpdateFiles.REVOKED_KEYS), UpdateFiles.REVOKED_KEYS_FORMAT, lines);
+        return lines;
+    }
+
+    private static void stateFile(Path file, int format, List<String> lines) throws IOException {
+        String name = file.getFileName().toString();
+        lines.add(name + " format " + format);
+        lines.addAll(JsonShape.of(name, TestReleases.readJson(Files.readAllBytes(file))));
+    }
+
+    private static <E extends Enum<E>> void openValues(String file, String field, Class<E> type, E fallback, List<String> lines) {
+        for (E value : type.getEnumConstants()) {
+            if (value != fallback) {
+                lines.add(file + " " + field + " value " + value.name());
+            }
+        }
+    }
+
+    private static String names(Enum<?>[] values) {
+        List<String> names = new ArrayList<String>();
+        for (Enum<?> value : values) {
+            names.add(value.name());
+        }
+        return String.join(" ", names);
+    }
+}

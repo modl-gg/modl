@@ -1402,6 +1402,7 @@ import:
   ip_history_release_running: "An earlier import's kept IP history is still being released. Try again later."
   storage_moving: "Uploaded files are being moved to another storage. Try again when the move finishes."
   database_moving: "modl is moving to another database. Try again when the move finishes."
+  update_installing: "modl is installing an update. Try again when the update finishes."
   confirm_first: "Run /modl import {source_id} first, then confirm within 60 seconds."
   choices_required: "Both choices are required: /modl import {source_id} confirm <widen|skip> <keep|standard>"
   preview:

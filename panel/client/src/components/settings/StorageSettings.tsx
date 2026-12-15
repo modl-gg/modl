@@ -9,7 +9,7 @@ import { checkPassed, useCheckOutcome, type CheckOutcome } from '@/hooks/use-che
 import { useConfirmation } from '@/hooks/use-confirmation';
 import { useToast } from '@/hooks/use-toast';
 import { usePermissions } from '@/hooks/use-permissions';
-import { describeError } from '@/lib/http-error';
+import { storageErrorText } from './storage-errors';
 import { formatList } from '@/lib/list-format';
 import { isS3Complete } from '@/lib/s3-connection';
 import { oldCopyPlaces, storageMove, unfinishedTransfer } from '@/lib/storage-move';
@@ -189,7 +189,7 @@ function S3Form({ settings, canModify, canSwitch }: S3FormProps) {
 
   const failureOf = (outcome: CheckOutcome<S3TestResult> | null): string | null => {
     if (outcome === null) return null;
-    if (outcome.kind === 'error') return describeError(outcome.error, t('settings.storage.testFailed'));
+    if (outcome.kind === 'error') return storageErrorText(outcome.error, t, t('settings.storage.testFailed'));
     if (outcome.result.ok) return null;
     return S3_FAILURE_CODES.has(outcome.result.code) ? t(`settings.storage.s3Result.${outcome.result.code}`) : outcome.result.message;
   };
@@ -266,7 +266,7 @@ function TransferStatus({ transfer, canModify }: { transfer: StorageTransfer; ca
               onClick={() => {
                 retry.mutate(undefined, {
                   onError: (error) => {
-                    toast({ title: t('toast.error'), description: describeError(error, t('settings.storage.saveFailed')), variant: 'destructive' });
+                    toast({ title: t('toast.error'), description: storageErrorText(error, t, t('settings.storage.saveFailed')), variant: 'destructive' });
                   },
                 });
               }}
@@ -298,7 +298,7 @@ function OldCopies({ settings, canRemove }: { settings: StorageSettingsData; can
     if (!confirmed) return;
     remove.mutate(undefined, {
       onError: (error) => {
-        toast({ title: t('toast.error'), description: describeError(error, t('settings.storage.saveFailed')), variant: 'destructive' });
+        toast({ title: t('toast.error'), description: storageErrorText(error, t, t('settings.storage.saveFailed')), variant: 'destructive' });
       },
     });
   };
@@ -334,7 +334,7 @@ function SwitchBackend({ settings, s3Unsaved }: { settings: StorageSettingsData;
     if (!confirmed) return;
     switchBackend.mutate(target, {
       onError: (error) => {
-        toast({ title: t('toast.error'), description: describeError(error, t('settings.storage.saveFailed')), variant: 'destructive' });
+        toast({ title: t('toast.error'), description: storageErrorText(error, t, t('settings.storage.saveFailed')), variant: 'destructive' });
       },
     });
   };

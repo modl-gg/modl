@@ -1,6 +1,8 @@
 package gg.modl.update;
 
 import gg.modl.update.ReleaseVerificationException.Reason;
+import org.jspecify.annotations.Nullable;
+
 import java.io.IOException;
 import java.security.InvalidKeyException;
 import java.security.KeyFactory;
@@ -10,71 +12,154 @@ import java.security.Signature;
 import java.security.SignatureException;
 import java.security.spec.InvalidKeySpecException;
 import java.security.spec.X509EncodedKeySpec;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Base64;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
-import java.util.regex.Pattern;
+import java.util.Set;
 
 public final class SignedRelease {
     public static final String ENVELOPE_FILE = "modl-release.json";
     public static final int MAX_ENVELOPE_BYTES = 16 * 1024;
     public static final int ENVELOPE_FORMAT = 1;
+    public static final String ED25519 = "Ed25519";
 
-    private static final String ALGORITHM = "Ed25519";
     private static final int SIGNATURE_BYTES = 64;
     private static final String SIGNATURE_NOT_VALID = "The release signature is not valid";
-    private static final Pattern KEY_ID = Pattern.compile("[0-9a-f]{" + ReleaseKeys.KEY_ID_LENGTH + "}");
 
     private final byte[] envelope;
     private final String keyId;
+    private final Set<String> signerKeyIds;
     private final ReleaseManifest manifest;
 
-    private SignedRelease(byte[] envelope, String keyId, ReleaseManifest manifest) {
+    private SignedRelease(byte[] envelope, String keyId, Set<String> signerKeyIds, ReleaseManifest manifest) {
         this.envelope = envelope;
         this.keyId = keyId;
+        this.signerKeyIds = Collections.unmodifiableSet(signerKeyIds);
         this.manifest = manifest;
     }
 
-    public static SignedRelease verify(byte[] envelope, ReleaseKeys keys, JsonMaps json) throws ReleaseVerificationException {
+    public static SignedRelease verify(byte[] envelope, ReleaseKeys keys) throws ReleaseVerificationException {
         if (envelope == null || envelope.length == 0 || envelope.length > MAX_ENVELOPE_BYTES) {
             throw new ReleaseVerificationException(Reason.INVALID_MANIFEST,
                 "The release envelope is empty or larger than " + MAX_ENVELOPE_BYTES + " bytes");
         }
-        JsonFields fields = new JsonFields(readEnvelope(envelope, json), "The release envelope");
+        JsonFields fields = new JsonFields(readEnvelope(envelope), "The release envelope");
         try {
-            int format = fields.integer("format");
-            if (format > ENVELOPE_FORMAT) {
-                throw new ReleaseVerificationException(Reason.UNSUPPORTED_FORMAT,
-                    "The release envelope has format " + format + ", which this modl does not read; update modl manually");
-            }
-            if (format != ENVELOPE_FORMAT) {
-                throw new ReleaseVerificationException(Reason.INVALID_MANIFEST, "The release envelope has an invalid format");
-            }
-            String keyId = fields.text("keyId");
-            if (!KEY_ID.matcher(keyId).matches()) {
-                throw new ReleaseVerificationException(Reason.INVALID_MANIFEST, "The release envelope has an invalid key id");
-            }
-            byte[] publicKey = keys.publicKey(keyId);
-            if (publicKey == null) {
-                throw new ReleaseVerificationException(Reason.INVALID_SIGNATURE,
-                    "The release is signed with key " + keyId + ", which this modl does not know");
-            }
+            requireFormat(fields.integer("format"));
             byte[] payload = base64(fields.text("payload"), "payload");
-            byte[] signature = base64(fields.text("signature"), "signature");
-            if (signature.length != SIGNATURE_BYTES) {
-                throw new ReleaseVerificationException(Reason.INVALID_SIGNATURE, "The release signature has the wrong length");
+            List<EnvelopeSignature> signatures = signatures(fields);
+            String verifiedBy = verifiedKey(signatures, keys, payload);
+            ReleaseManifest manifest = ReleaseManifest.parse(payload);
+            if (manifest.revokedKeys().contains(verifiedBy)) {
+                throw new ReleaseVerificationException(Reason.INVALID_MANIFEST, "The release revokes the key that signed it");
             }
-            requireSignature(publicKey, payload, signature);
-            return new SignedRelease(envelope.clone(), keyId, ReleaseManifest.parse(payload, json));
+            Set<String> signers = new LinkedHashSet<String>();
+            for (EnvelopeSignature signature : signatures) {
+                signers.add(signature.keyId());
+            }
+            return new SignedRelease(envelope.clone(), verifiedBy, signers, manifest);
         } catch (InvalidJsonFieldException e) {
             throw new ReleaseVerificationException(Reason.INVALID_MANIFEST, e.getMessage(), e);
         }
     }
 
-    private static Map<String, Object> readEnvelope(byte[] envelope, JsonMaps json) throws ReleaseVerificationException {
+    public static byte[] assemble(byte[] payload, List<EnvelopeSignature> signatures) {
+        if (signatures.isEmpty()) {
+            throw new IllegalArgumentException("A release envelope needs at least one signature");
+        }
+        EnvelopeSignature first = signatures.get(0);
+        if (!ED25519.equals(first.algorithm())) {
+            throw new IllegalArgumentException("The first release signature must be " + ED25519);
+        }
+        Map<String, Object> json = new LinkedHashMap<String, Object>();
+        json.put("format", ENVELOPE_FORMAT);
+        json.put("keyId", first.keyId());
+        json.put("payload", Base64.getEncoder().encodeToString(payload));
+        json.put("signature", Base64.getEncoder().encodeToString(first.signature()));
+        List<Object> all = new ArrayList<Object>();
+        for (EnvelopeSignature signature : signatures) {
+            all.add(signature.toJson());
+        }
+        json.put("signatures", all);
+        byte[] envelope = Json.write(json);
+        if (envelope.length > MAX_ENVELOPE_BYTES) {
+            throw new IllegalArgumentException("The release envelope is larger than " + MAX_ENVELOPE_BYTES + " bytes");
+        }
+        return envelope;
+    }
+
+    private static void requireFormat(int format) throws ReleaseVerificationException {
+        if (format > ENVELOPE_FORMAT) {
+            throw new ReleaseVerificationException(Reason.UNSUPPORTED_FORMAT,
+                "The release envelope has format " + format + ", which this modl does not read; update modl manually");
+        }
+        if (format != ENVELOPE_FORMAT) {
+            throw new ReleaseVerificationException(Reason.INVALID_MANIFEST, "The release envelope has an invalid format");
+        }
+    }
+
+    private static List<EnvelopeSignature> signatures(JsonFields fields) throws InvalidJsonFieldException, ReleaseVerificationException {
+        List<EnvelopeSignature> signatures = new ArrayList<EnvelopeSignature>();
+        String legacyKey = fields.optionalText("keyId");
+        if (legacyKey != null) {
+            signatures.add(new EnvelopeSignature(checkedKeyId(legacyKey), ED25519, base64(fields.text("signature"), "signature")));
+        }
+        for (JsonFields entry : fields.optionalObjects("signatures")) {
+            EnvelopeSignature signature = new EnvelopeSignature(checkedKeyId(entry.text("keyId")), entry.text("algorithm"),
+                base64(entry.text("signature"), "signature"));
+            if (!signatures.contains(signature)) {
+                signatures.add(signature);
+            }
+        }
+        if (signatures.isEmpty()) {
+            throw new ReleaseVerificationException(Reason.INVALID_SIGNATURE, "The release is not signed");
+        }
+        return signatures;
+    }
+
+    private static String checkedKeyId(String keyId) throws ReleaseVerificationException {
+        if (!ReleaseManifest.KEY_ID.matcher(keyId).matches()) {
+            throw new ReleaseVerificationException(Reason.INVALID_MANIFEST, "The release envelope has an invalid key id");
+        }
+        return keyId;
+    }
+
+    private static String verifiedKey(List<EnvelopeSignature> signatures, ReleaseKeys keys, byte[] payload)
+            throws ReleaseVerificationException {
+        Set<String> unknown = new LinkedHashSet<String>();
+        ReleaseVerificationException firstInvalid = null;
+        for (EnvelopeSignature signature : signatures) {
+            byte[] publicKey = keys.publicKey(signature.keyId());
+            if (publicKey == null || !ED25519.equals(signature.algorithm())) {
+                unknown.add(signature.keyId());
+                continue;
+            }
+            try {
+                requireSignature(publicKey, payload, signature.signature());
+                return signature.keyId();
+            } catch (ReleaseVerificationException invalid) {
+                if (firstInvalid == null) {
+                    firstInvalid = invalid;
+                }
+            }
+        }
+        if (firstInvalid != null) {
+            throw firstInvalid;
+        }
+        throw new ReleaseVerificationException(Reason.INVALID_SIGNATURE,
+            "The release is signed with " + unknown + ", which this modl does not trust");
+    }
+
+    private static Map<String, Object> readEnvelope(byte[] envelope) throws ReleaseVerificationException {
         try {
-            return json.read(envelope);
-        } catch (IOException | RuntimeException e) {
-            throw new ReleaseVerificationException(Reason.INVALID_MANIFEST, "The release envelope is not valid JSON", e);
+            return Json.readObject(envelope);
+        } catch (IOException e) {
+            throw new ReleaseVerificationException(Reason.INVALID_MANIFEST, "The release envelope is not valid JSON (" + e.getMessage() + ")", e);
         }
     }
 
@@ -87,10 +172,13 @@ public final class SignedRelease {
     }
 
     private static void requireSignature(byte[] publicKey, byte[] payload, byte[] signature) throws ReleaseVerificationException {
+        if (signature.length != SIGNATURE_BYTES) {
+            throw new ReleaseVerificationException(Reason.INVALID_SIGNATURE, "The release signature has the wrong length");
+        }
         boolean valid;
         try {
-            PublicKey key = KeyFactory.getInstance(ALGORITHM).generatePublic(new X509EncodedKeySpec(publicKey));
-            Signature verifier = Signature.getInstance(ALGORITHM);
+            PublicKey key = KeyFactory.getInstance(ED25519).generatePublic(new X509EncodedKeySpec(publicKey));
+            Signature verifier = Signature.getInstance(ED25519);
             verifier.initVerify(key);
             verifier.update(payload);
             valid = verifier.verify(signature);
@@ -115,11 +203,77 @@ public final class SignedRelease {
         return keyId;
     }
 
+    public Set<String> signerKeyIds() {
+        return signerKeyIds;
+    }
+
+    public boolean signedByAnyOf(Set<String> keyIds) {
+        for (String signer : signerKeyIds) {
+            if (keyIds.contains(signer)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     public ReleaseManifest manifest() {
         return manifest;
     }
 
     public ReleaseVersion version() {
         return manifest.version();
+    }
+
+    public static final class EnvelopeSignature {
+        private final String keyId;
+        private final String algorithm;
+        private final byte[] signature;
+
+        private EnvelopeSignature(String keyId, String algorithm, byte[] signature) {
+            this.keyId = keyId;
+            this.algorithm = algorithm;
+            this.signature = signature.clone();
+        }
+
+        public static EnvelopeSignature ed25519(String keyId, byte[] signature) {
+            if (!ReleaseManifest.KEY_ID.matcher(keyId).matches()) {
+                throw new IllegalArgumentException("A release signature names an invalid key id");
+            }
+            return new EnvelopeSignature(keyId, ED25519, signature);
+        }
+
+        public String keyId() {
+            return keyId;
+        }
+
+        public String algorithm() {
+            return algorithm;
+        }
+
+        byte[] signature() {
+            return signature.clone();
+        }
+
+        Map<String, Object> toJson() {
+            Map<String, Object> json = new LinkedHashMap<String, Object>();
+            json.put("keyId", keyId);
+            json.put("algorithm", algorithm);
+            json.put("signature", Base64.getEncoder().encodeToString(signature));
+            return json;
+        }
+
+        @Override
+        public boolean equals(@Nullable Object other) {
+            if (!(other instanceof EnvelopeSignature)) {
+                return false;
+            }
+            EnvelopeSignature that = (EnvelopeSignature) other;
+            return keyId.equals(that.keyId) && algorithm.equals(that.algorithm) && Arrays.equals(signature, that.signature);
+        }
+
+        @Override
+        public int hashCode() {
+            return keyId.hashCode() * 31 + Arrays.hashCode(signature);
+        }
     }
 }

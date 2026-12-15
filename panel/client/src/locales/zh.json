@@ -424,7 +424,7 @@
         "ticketManageTags": "为工单添加和移除标签",
         "ticketManageHide": "在公开视图中隐藏工单"
       },
-      "saveRoleFailed":"无法保存角色。",
+      "saveRoleFailed": "无法保存角色。",
       "deleteRoleFailed": "无法删除角色。",
       "deleteRoleTitle": "删除角色",
       "deleteRoleConfirm": "您确定要删除“{{name}}”吗？",
@@ -1048,7 +1048,10 @@
         "upgradePath": "请先安装 modl {{version}}，启动一次，然后再更新到此版本。",
         "java": "此版本需要 Java {{java}} 或更高版本。请先更新 Java，再更新 modl。",
         "launcher": "此 modl 无法自行安装更新。请从 {{url}} 下载并手动替换 jar。",
-        "dataDirectory": "数据文件夹在配置文件中设定，因此 modl 无法自行更新。请从 {{url}} 下载更新并手动替换 jar。"
+        "hostTooOld": "此 modl 插件无法安装 modl {{version}}。请先将 modl 插件更新到 {{requiredVersion}} 或更新版本。",
+        "artifactMissing": "modl {{version}} 没有适用于此安装的下载。请从 {{url}} 下载并手动安装。",
+        "signingKey": "modl {{version}} 使用了此安装尚不认识的发布密钥签名。请从 {{url}} 下载并手动安装。",
+        "requirement": "modl {{version}} 需要比当前更新的安装程序。请从 {{url}} 下载并手动安装。"
       }
     },
     "playerAddresses": {
@@ -1229,6 +1232,11 @@
         "articles": "文章",
         "icons": "图标",
         "other": "其他"
+      },
+      "blocked": {
+        "updateInstalling": "modl 正在安装更新。请在其重启后再更改存储。",
+        "databaseMoving": "modl 正在迁移到其他数据库。请在迁移完成后再更改存储。",
+        "importRunning": "正在进行导入。请在导入完成后再更改存储。"
       }
     },
     "database": {
@@ -2049,7 +2057,8 @@
           "hasArticles": "已存在知识库文章。",
           "pluginImport": "插件导入正在进行。",
           "storageMoving": "上传的文件正在迁移到其他存储。请等待迁移完成。",
-          "databaseMoving": "modl 正在迁移到另一个数据库。请等待迁移完成。"
+          "databaseMoving": "modl 正在迁移到另一个数据库。请等待迁移完成。",
+          "updateInstalling": "modl 正在安装更新。请等待更新完成。"
         },
         "review": {
           "title": "确认导入",
@@ -2899,6 +2908,9 @@
       "acknowledgementRequired": "请确认你会在每台服务器上更新插件。",
       "inProgress": "已有更新正在安装。",
       "databaseMoving": "数据库正在迁移。迁移完成后再更新 modl。",
+      "importRunning": "正在进行导入。请在导入完成后更新 modl。",
+      "storageMoving": "上传的文件正在迁移到其他存储。请在迁移完成后更新 modl。",
+      "stateDamaged": "更新状态文件已损坏。请查看服务器日志，了解需要修复或移走的文件。",
       "generic": "更新时出现问题。请稍后重试。"
     }
   },

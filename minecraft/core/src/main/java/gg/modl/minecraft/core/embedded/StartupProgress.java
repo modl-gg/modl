@@ -1,21 +1,17 @@
 package gg.modl.minecraft.core.embedded;
 
-import gg.modl.update.EmbeddedUpdateContract;
-import gg.modl.update.UpdatePhase;
-
-import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.LongSupplier;
 
 public final class StartupProgress {
     public static final long STALL_TIMEOUT_SECONDS = 180;
-    public static final long UPDATE_STALL_TIMEOUT_SECONDS = TimeUnit.MINUTES.toSeconds(15);
-    public static final long BACKUP_STALL_TIMEOUT_SECONDS = TimeUnit.MINUTES.toSeconds(60);
 
     private final LongSupplier nanoClock;
     private final AtomicLong lastAdvanceNanos;
     private volatile long stallTimeoutSeconds = STALL_TIMEOUT_SECONDS;
     private volatile boolean updating;
+    private volatile boolean waitingForPreviousStart;
+    private volatile Runnable heartbeat = StartupProgress::nobody;
 
     public StartupProgress() {
         this(System::nanoTime);
@@ -28,22 +24,33 @@ public final class StartupProgress {
 
     public void advance() {
         lastAdvanceNanos.set(nanoClock.getAsLong());
+        heartbeat.run();
+    }
+
+    public void report(long budgetSeconds) {
+        stallTimeoutSeconds = Math.max(STALL_TIMEOUT_SECONDS, budgetSeconds);
+        advance();
     }
 
     public void beginStart() {
+        heartbeat = StartupProgress::nobody;
         updating = false;
+        waitingForPreviousStart = false;
         stallTimeoutSeconds = STALL_TIMEOUT_SECONDS;
         advance();
     }
 
-    public void reportPhase(String phase) {
-        if (EmbeddedUpdateContract.PHASE_STARTUP_HEARTBEAT.equals(phase)) {
-            advance();
-            return;
-        }
+    public void attemptingUpdate() {
         updating = true;
-        stallTimeoutSeconds = longDataPhase(phase) ? BACKUP_STALL_TIMEOUT_SECONDS : UPDATE_STALL_TIMEOUT_SECONDS;
+    }
+
+    public void waitingForPreviousStart(boolean waiting) {
+        waitingForPreviousStart = waiting;
         advance();
+    }
+
+    void forwardTo(Runnable holder) {
+        heartbeat = holder;
     }
 
     public long stallTimeoutSeconds() {
@@ -54,8 +61,8 @@ public final class StartupProgress {
         return updating;
     }
 
-    long idleNanos() {
-        return nanoClock.getAsLong() - lastAdvanceNanos.get();
+    public boolean waitingForPreviousStart() {
+        return waitingForPreviousStart;
     }
 
     public long idleNanosSince(long startNanos) {
@@ -67,8 +74,6 @@ public final class StartupProgress {
         return nanoClock.getAsLong();
     }
 
-    private static boolean longDataPhase(String phase) {
-        return UpdatePhase.BACKING_UP.name().equals(phase) || EmbeddedUpdateContract.PHASE_BACKUP_HEARTBEAT.equals(phase)
-            || EmbeddedUpdateContract.PHASE_RESTORE_HEARTBEAT.equals(phase);
+    private static void nobody() {
     }
 }

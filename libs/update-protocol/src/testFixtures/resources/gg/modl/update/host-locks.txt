@@ -1,0 +1,6 @@
+modl-host-locks 1
+registry gg.modl:type=HostLocks putIfAbsent(java.lang.Object,java.lang.Object)
+permit:<path> java.util.concurrent.Semaphore
+progress:<path> java.util.concurrent.atomic.AtomicLong
+held-paths java.util.Set
+kept-channels java.util.List

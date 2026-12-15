@@ -52,6 +52,9 @@ public class StableReleaseSource {
         } catch (ReleaseVerificationException e) {
             log.warn("Ignored the latest modl release: {}", e.getMessage());
             return SourceResult.failed(CheckOutcome.of(e.reason()), previous, kept, null);
+        } catch (IOException e) {
+            log.warn("The latest modl release could not be checked against the release key state: {}", e.getMessage());
+            return SourceResult.failed(CheckOutcome.NETWORK_ERROR, previous, kept, null);
         }
     }
 }

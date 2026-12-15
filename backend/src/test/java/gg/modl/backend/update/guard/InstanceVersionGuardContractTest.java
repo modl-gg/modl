@@ -4,8 +4,6 @@ import static gg.modl.backend.database.jooq.Tables.INSTANCE_STATE;
 import static gg.modl.backend.database.jooq.Tables.SETTINGS;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
 
 import gg.modl.backend.database.DataDirectoryProperties;
 import gg.modl.backend.database.ExpiringRowsConfiguration;
@@ -21,19 +19,19 @@ import gg.modl.backend.database.sql.MaintenanceConfiguration;
 import gg.modl.backend.database.sql.SqlDatabaseProperties;
 import gg.modl.backend.database.sql.UnitOfWorkConfiguration;
 import gg.modl.backend.infrastructure.logging.OperatorNotice;
+import gg.modl.backend.infrastructure.scheduling.BulkWorkPause;
 import gg.modl.backend.infrastructure.scheduling.ScheduledDatabaseJobs;
-import gg.modl.backend.update.DeploymentDetector;
-import gg.modl.backend.update.JacksonJsonMaps;
+import gg.modl.backend.infrastructure.startup.AttemptProgress;
 import gg.modl.backend.update.ReleaseBuild;
 import gg.modl.backend.update.UpdateProperties;
 import gg.modl.backend.update.commit.UpdateGate;
-import gg.modl.backend.update.install.UpdateHosts;
+import gg.modl.backend.update.deployment.DeploymentProfile;
+import gg.modl.backend.update.install.RunningArtifact;
 import gg.modl.backend.support.MutableClock;
 import gg.modl.backend.support.sql.DialectTarget;
 import gg.modl.backend.support.sql.SqlContractTest;
 import gg.modl.backend.support.sql.SqlTestDatabase;
 import gg.modl.backend.support.sql.TestDialects;
-import gg.modl.update.EmbeddedUpdateContract;
 import gg.modl.update.ReleaseVersion;
 import gg.modl.update.UpdateFiles;
 import gg.modl.update.UpdatePhase;
@@ -44,7 +42,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.util.List;
-import java.util.Optional;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.stream.Stream;
 import org.jooq.DSLContext;
@@ -60,7 +57,7 @@ class InstanceVersionGuardContractTest {
     Path root;
 
     private final MutableClock clock = new MutableClock(SqlTestDatabase.START);
-    private final List<String> reported = new CopyOnWriteArrayList<>();
+    private final List<Long> reported = new CopyOnWriteArrayList<>();
     private SqlDatabaseProperties database;
     private DataDirectoryProperties directory;
     private volatile boolean stallDuringMigration;
@@ -109,21 +106,40 @@ class InstanceVersionGuardContractTest {
     }
 
     @SqlContractTest
+    void everyLongStepReportsProgressAndRecordsAHeartbeatOfTheAttempt(DialectTarget target) throws Exception {
+        prepare(target);
+        boot(OLD).close();
+        reported.clear();
+
+        boot(NEW).close();
+
+        assertThat(reported).as("backup, migration, and the rest of the start").hasSizeGreaterThanOrEqualTo(3);
+        UpdateTransaction unfinished = files().readPending();
+        assertThat(unfinished.heartbeat()).isNotNull();
+        assertThat(unfinished.heartbeat().budgetSeconds()).isEqualTo(InstanceVersionGuard.REST_OF_START.toSeconds());
+    }
+
+    @SqlContractTest
     void aRestoreKeepsReportingProgressToTheHost(DialectTarget target) throws Exception {
         prepare(target);
         boot(OLD).close();
         boot(NEW).close();
-        files().writePending(files().readPending().inPhase(UpdatePhase.MIGRATING));
+        UpdateTransaction started = files().readPending();
+        files().writePending(UpdateTransaction.builder(started.id(), started.kind(), started.from(), started.to(), started.createdAt())
+            .databaseId(started.databaseId())
+            .build()
+            .backingUp()
+            .migrating(true, started.backup(), started.backupSha256()));
         reported.clear();
 
         boot(NEW).close();
 
-        assertThat(reported).containsSubsequence(EmbeddedUpdateContract.PHASE_RESTORE_HEARTBEAT, UpdatePhase.MIGRATING.name());
+        assertThat(reported).as("the restore and the migration after it").hasSizeGreaterThanOrEqualTo(2);
         reported.clear();
 
         boot(OLD).close();
 
-        assertThat(reported).contains(EmbeddedUpdateContract.PHASE_RESTORE_HEARTBEAT);
+        assertThat(reported).isNotEmpty();
         assertThat(files().readLastFailure().restored()).isTrue();
     }
 
@@ -137,7 +153,7 @@ class InstanceVersionGuardContractTest {
 
         UpdateTransaction unfinished = files().readPending();
         assertThat(unfinished.phase()).isEqualTo(UpdatePhase.STARTING);
-        assertThat(unfinished.exhaustedAttempts()).isTrue();
+        assertThat(unfinished.exhausted()).isTrue();
         assertThat(unfinished.failure()).isEqualTo(STALLED);
     }
 
@@ -186,7 +202,7 @@ class InstanceVersionGuardContractTest {
     }
 
     private UpdateFiles files() {
-        return new UpdateFiles(directory.root(), JacksonJsonMaps.INSTANCE);
+        return new UpdateFiles(directory.root());
     }
 
     private AnnotationConfigApplicationContext boot(String version) {
@@ -199,8 +215,10 @@ class InstanceVersionGuardContractTest {
         context.registerBean(UpdateFiles.class, this::files);
         context.registerBean(ReleaseBuild.class, () -> ReleaseBuild.of(ReleaseVersion.parse(version), ReleaseVersion.parse(OLD)));
         context.registerBean(UpdateProperties.class, UpdateProperties::defaults);
-        context.registerBean(UpdateHosts.class, this::reportingHosts);
-        context.registerBean(DeploymentDetector.class, () -> new DeploymentDetector(DeploymentDetector.EMBEDDED));
+        context.registerBean(DeploymentProfile.class, DeploymentProfile.Unmanaged::new);
+        context.registerBean(RunningArtifact.class, () -> new RunningArtifact(null));
+        context.registerBean(AttemptProgress.class, () -> new RecordedAttemptProgress(files(), this::report, clock));
+        context.registerBean(BulkWorkPause.class, () -> BulkWorkPause.NEVER);
         context.register(DataSourceConfiguration.class, FlywayConfiguration.class, JooqConfiguration.class,
             UnitOfWorkConfiguration.class, ExpiringRowsConfiguration.class, ScheduledDatabaseJobs.class, MaintenanceConfiguration.class,
             BackupConfiguration.class, UpgradeBackups.class, UpgradeRecovery.class, UpdateGate.class, StartupDeadline.class, UpdateOutcomes.class,
@@ -215,21 +233,18 @@ class InstanceVersionGuardContractTest {
         }
     }
 
-    private UpdateHosts reportingHosts() {
-        UpdateHosts hosts = mock(UpdateHosts.class);
-        when(hosts.host()).thenReturn(Optional.empty());
-        when(hosts.reporter()).thenReturn(this::report);
-        return hosts;
-    }
-
-    private void report(String phase) {
-        reported.add(phase);
-        if (stallDuringMigration && UpdatePhase.MIGRATING.name().equals(phase)) {
-            try {
-                files().updatePending(files().readPending().id(), pending -> pending.timedOut(STALLED));
-            } catch (IOException e) {
-                throw new UncheckedIOException(e);
+    private void report(long budgetSeconds) {
+        reported.add(budgetSeconds);
+        if (!stallDuringMigration) {
+            return;
+        }
+        try {
+            UpdateTransaction pending = files().readPending();
+            if (pending != null && pending.phase() == UpdatePhase.MIGRATING) {
+                files().updatePending(pending.id(), current -> current.timedOut(clock.instant(), STALLED));
             }
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
         }
     }
 

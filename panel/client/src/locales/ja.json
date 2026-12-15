@@ -424,7 +424,7 @@
         "ticketManageTags": "チケットのタグを追加、削除します",
         "ticketManageHide": "チケットを公開表示から隠します"
       },
-      "saveRoleFailed":"役割を保存できませんでした。",
+      "saveRoleFailed": "役割を保存できませんでした。",
       "deleteRoleFailed": "役割を削除できませんでした。",
       "deleteRoleTitle": "役割を削除",
       "deleteRoleConfirm": "本当に '{{name}}' を削除しますか？",
@@ -1048,7 +1048,10 @@
         "upgradePath": "先に modl {{version}} をインストールして一度起動し、その後このバージョンへ更新してください。",
         "java": "このバージョンには Java {{java}} 以降が必要です。Java を更新してから modl を更新してください。",
         "launcher": "この modl は自分でアップデートをインストールできません。{{url}} からダウンロードして jar を手動で置き換えてください。",
-        "dataDirectory": "データフォルダーが設定ファイルで指定されているため、modl は自分で更新できません。{{url}} からアップデートをダウンロードして jar を手動で置き換えてください。"
+        "hostTooOld": "この modl プラグインは modl {{version}} をインストールできません。先に modl プラグインを {{requiredVersion}} 以降に更新してください。",
+        "artifactMissing": "modl {{version}} にはこのインストール向けのダウンロードがありません。{{url}} からダウンロードして手動でインストールしてください。",
+        "signingKey": "modl {{version}} は、このインストールがまだ知らないリリースキーで署名されています。{{url}} からダウンロードして手動でインストールしてください。",
+        "requirement": "modl {{version}} には、これより新しいインストーラーが必要です。{{url}} からダウンロードして手動でインストールしてください。"
       }
     },
     "playerAddresses": {
@@ -1229,6 +1232,11 @@
         "articles": "記事",
         "icons": "アイコン",
         "other": "その他"
+      },
+      "blocked": {
+        "updateInstalling": "modl がアップデートをインストール中です。再起動してからストレージを変更してください。",
+        "databaseMoving": "modl を別のデータベースに移動中です。移動が終わってからストレージを変更してください。",
+        "importRunning": "インポートを実行中です。終わってからストレージを変更してください。"
       }
     },
     "database": {
@@ -2049,7 +2057,8 @@
           "hasArticles": "ナレッジベースの記事がすでにあります。",
           "pluginImport": "プラグインのインポートが実行中です。",
           "storageMoving": "アップロードされたファイルを別のストレージへ移動中です。完了までお待ちください。",
-          "databaseMoving": "modl は別のデータベースへ移行中です。完了までお待ちください。"
+          "databaseMoving": "modl は別のデータベースへ移行中です。完了までお待ちください。",
+          "updateInstalling": "modl がアップデートをインストール中です。終わるまでお待ちください。"
         },
         "review": {
           "title": "インポートの確認",
@@ -2899,6 +2908,9 @@
       "acknowledgementRequired": "すべてのサーバーでプラグインを更新することを確認してください。",
       "inProgress": "すでにアップデートをインストール中です。",
       "databaseMoving": "データベースを移動中です。移動が終わってから modl をアップデートしてください。",
+      "importRunning": "インポートを実行中です。インポートが終わってから modl を更新してください。",
+      "storageMoving": "アップロードされたファイルを別のストレージに移動中です。移動が終わってから modl を更新してください。",
+      "stateDamaged": "アップデートの状態ファイルが壊れています。修正または移動するファイルはサーバーログを確認してください。",
       "generic": "アップデートで問題が発生しました。後でもう一度お試しください。"
     }
   },

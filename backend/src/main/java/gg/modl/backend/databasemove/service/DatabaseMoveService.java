@@ -14,7 +14,6 @@ import gg.modl.backend.database.selection.FailedMove;
 import gg.modl.backend.database.selection.MoveFailure;
 import gg.modl.backend.database.sql.CopyTarget;
 import gg.modl.backend.database.sql.DatabaseDeparture;
-import gg.modl.backend.databasemove.DatabaseMoves;
 import gg.modl.backend.databasemove.repository.DatabaseDepartureRepository;
 import gg.modl.backend.infrastructure.exception.ConflictException;
 import gg.modl.backend.infrastructure.exception.ServiceUnavailableException;
@@ -26,15 +25,13 @@ import gg.modl.backend.instance.PanelLocations;
 import gg.modl.backend.log.service.AuditActor;
 import gg.modl.backend.log.service.LogService;
 import gg.modl.backend.log.service.PanelActionAuditor;
-import gg.modl.backend.migration.service.ImportExclusion;
-import gg.modl.backend.migration.service.RunningImports;
+import gg.modl.backend.maintenance.MaintenanceKind;
+import gg.modl.backend.maintenance.MaintenanceLease;
+import gg.modl.backend.maintenance.MaintenanceOperations;
 import gg.modl.backend.realtime.publish.RealtimeEventPublisher;
 import gg.modl.backend.server.data.Server;
-import gg.modl.backend.storage.OldCopyRemovals;
-import gg.modl.backend.storage.StorageMoves;
 import gg.modl.backend.update.commit.InstanceCommittedEvent;
 import gg.modl.backend.update.install.InstanceRestart;
-import gg.modl.backend.update.install.UpdateInstalls;
 import gg.modl.proto.modl.v1.PanelResource;
 import jakarta.annotation.PreDestroy;
 import java.io.IOException;
@@ -57,7 +54,7 @@ import org.springframework.stereotype.Service;
 
 @Service
 @Slf4j
-public class DatabaseMoveService implements DatabaseMoves {
+public class DatabaseMoveService {
     static final int REPORTED_MISMATCHES = 3;
 
     static final Duration WRITE_DRAIN_BUDGET = Duration.ofSeconds(30);
@@ -71,11 +68,7 @@ public class DatabaseMoveService implements DatabaseMoves {
     private final UnitOfWork unitOfWork;
     private final WritePause writes;
     private final InstanceRestart restart;
-    private final ImportExclusion importExclusion;
-    private final RunningImports imports;
-    private final StorageMoves storageMoves;
-    private final OldCopyRemovals oldCopyRemovals;
-    private final UpdateInstalls updateInstalls;
+    private final MaintenanceOperations maintenance;
     private final PanelActionAuditor auditor;
     private final LogService logService;
     private final InstanceContext instance;
@@ -84,14 +77,14 @@ public class DatabaseMoveService implements DatabaseMoves {
     private final Clock clock;
     private final ExecutorService worker = Executors.newSingleThreadExecutor(DatabaseMoveService::workerThread);
     private @Nullable DatabaseMove current;
+    private @Nullable MaintenanceLease lease;
     private @Nullable OpenedTarget handedOver;
     private boolean stopping;
 
     public DatabaseMoveService(DatabaseSelection selection, DatabaseTargets targets, DatabaseCopy copy,
                                DatabaseDepartureRepository departures, UnitOfWork unitOfWork, WritePause writes,
-                               InstanceRestart restart, ImportExclusion importExclusion, RunningImports imports,
-                               StorageMoves storageMoves, OldCopyRemovals oldCopyRemovals, UpdateInstalls updateInstalls,
-                               PanelActionAuditor auditor, LogService logService, InstanceContext instance, RealtimeEventPublisher realtime,
+                               InstanceRestart restart, MaintenanceOperations maintenance, PanelActionAuditor auditor,
+                               LogService logService, InstanceContext instance, RealtimeEventPublisher realtime,
                                OperatorNotice notice, Clock clock) {
         this.selection = selection;
         this.targets = targets;
@@ -100,11 +93,7 @@ public class DatabaseMoveService implements DatabaseMoves {
         this.unitOfWork = unitOfWork;
         this.writes = writes;
         this.restart = restart;
-        this.importExclusion = importExclusion;
-        this.imports = imports;
-        this.storageMoves = storageMoves;
-        this.oldCopyRemovals = oldCopyRemovals;
-        this.updateInstalls = updateInstalls;
+        this.maintenance = maintenance;
         this.auditor = auditor;
         this.logService = logService;
         this.instance = instance;
@@ -117,11 +106,6 @@ public class DatabaseMoveService implements DatabaseMoves {
         boolean managed = selection.managed();
         return new DatabaseSettingsView(selection.currentLocation(), selection.currentUsername(), selection.currentUsesTls(), managed,
             restart.mode(), managed ? Optional.empty() : move());
-    }
-
-    @Override
-    public synchronized boolean isMovingDatabase() {
-        return current != null && current.active();
     }
 
     public DatabaseTestResult test(DatabaseConnection target) {
@@ -163,7 +147,7 @@ public class DatabaseMoveService implements DatabaseMoves {
             throw new ValidationException("Confirm that you will restart modl yourself to finish the move",
                 DatabaseMoveCodes.RESTART_NOT_ACKNOWLEDGED);
         }
-        Reservation reserved = importExclusion.exclusively(() -> reserve(target));
+        Reservation reserved = maintenance.begin(MaintenanceKind.DATABASE_MOVE, held -> reserve(target, held));
         begin(server, actorEmail, target, restartMode, reserved);
         return view();
     }
@@ -195,22 +179,28 @@ public class DatabaseMoveService implements DatabaseMoves {
         };
     }
 
-    private synchronized Reservation reserve(DatabaseConnection target) {
+    private synchronized Reservation reserve(DatabaseConnection target, MaintenanceLease held) {
         requireNoActiveMove();
         if (target.location().equals(selection.currentLocation())) {
             throw new ConflictException("modl already uses this database", DatabaseMoveCodes.SAME);
         }
-        blocker().ifPresent(failure -> {
-            throw new ConflictException(failure.message(), failure.code());
-        });
         Reservation reserved = new Reservation(DatabaseMove.started(target.location(), clock.instant()), current);
         current = reserved.started();
+        lease = held;
         return reserved;
     }
 
-    private synchronized void release(Reservation reserved) {
-        if (current == reserved.started()) {
-            current = reserved.previous();
+    private void release(Reservation reserved) {
+        MaintenanceLease released = null;
+        synchronized (this) {
+            if (current == reserved.started()) {
+                current = reserved.previous();
+                released = lease;
+                lease = null;
+            }
+        }
+        if (released != null) {
+            released.close();
         }
     }
 
@@ -337,7 +327,7 @@ public class DatabaseMoveService implements DatabaseMoves {
             }
             recordChoice(() -> selection.recordCopying(target.location(), token));
             advance(DatabaseMovePhase.PAUSING_WRITES);
-            Optional<MoveFailure> notPaused = importExclusion.exclusively(this::pauseWrites);
+            Optional<MoveFailure> notPaused = pauseWrites();
             if (notPaused.isPresent()) {
                 return notPaused;
             }
@@ -365,10 +355,6 @@ public class DatabaseMoveService implements DatabaseMoves {
         }
 
         private Optional<MoveFailure> pauseWrites() {
-            Optional<MoveFailure> blocked = blocker();
-            if (blocked.isPresent()) {
-                return blocked;
-            }
             Optional<PausedWrites> drained = writes.pauseAndDrain(WRITE_DRAIN_BUDGET);
             if (drained.isEmpty()) {
                 return Optional.of(new MoveFailure(DatabaseMoveCodes.WRITES_BUSY, "Changes still running did not finish in time",
@@ -512,10 +498,16 @@ public class DatabaseMoveService implements DatabaseMoves {
     }
 
     private void settleFailure(Server server, String actorEmail, DatabaseConnection target, MoveFailure failure) {
+        MaintenanceLease released;
         synchronized (this) {
             DatabaseMove running = current;
             current = running == null ? DatabaseMove.started(target.location(), clock.instant()).failed(failure, clock.instant())
                 : running.failed(failure, clock.instant());
+            released = lease;
+            lease = null;
+        }
+        if (released != null) {
+            released.close();
         }
         changed();
         try {
@@ -531,22 +523,6 @@ public class DatabaseMoveService implements DatabaseMoves {
         } catch (RuntimeException e) {
             log.warn("The failed database move could not be added to the audit log", e);
         }
-    }
-
-    private Optional<MoveFailure> blocker() {
-        if (imports.any()) {
-            return Optional.of(new MoveFailure(DatabaseMoveCodes.IMPORT_RUNNING,
-                "Wait until the import finishes before moving the database", ""));
-        }
-        if (storageMoves.isMovingFiles() || oldCopyRemovals.isRemovingOldCopies()) {
-            return Optional.of(new MoveFailure(DatabaseMoveCodes.STORAGE_MOVING,
-                "Wait until the uploaded files are moved before moving the database", ""));
-        }
-        if (updateInstalls.isInstalling()) {
-            return Optional.of(new MoveFailure(DatabaseMoveCodes.UPDATE_INSTALLING,
-                "Wait until the update is installed before moving the database", ""));
-        }
-        return Optional.empty();
     }
 
     private void advance(DatabaseMovePhase phase) {

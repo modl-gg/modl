@@ -18,7 +18,13 @@ public class FlywayConfiguration {
     DatabaseMigration databaseMigration(DatabaseDialect dialect, Flyway flyway, ObjectProvider<MigrationGuard> guards) {
         List<MigrationGuard> ordered = guards.orderedStream().toList();
         ordered.forEach(guard -> guard.beforeMigration(flyway));
-        DatabaseMigration migration = DatabaseMigration.migrate(dialect, flyway);
+        DatabaseMigration migration;
+        try {
+            migration = DatabaseMigration.migrate(dialect, flyway);
+        } catch (RuntimeException e) {
+            ordered.forEach(guard -> guard.migrationFailed(e));
+            throw e;
+        }
         ordered.forEach(guard -> guard.afterMigration(migration));
         return migration;
     }

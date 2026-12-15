@@ -1403,6 +1403,7 @@ import:
   ip_history_release_running: "La cronologia IP conservata da un'importazione precedente è ancora in fase di rilascio. Riprova più tardi."
   storage_moving: "I file caricati vengono spostati in un altro archivio. Riprova al termine dello spostamento."
   database_moving: "modl si sta spostando su un altro database. Riprova al termine dello spostamento."
+  update_installing: "modl sta installando un aggiornamento. Riprova al termine dell'aggiornamento."
   confirm_first: "Esegui prima /modl import {source_id}, poi conferma entro 60 secondi."
   choices_required: "Servono entrambe le scelte: /modl import {source_id} confirm <widen|skip> <keep|standard>"
   preview:

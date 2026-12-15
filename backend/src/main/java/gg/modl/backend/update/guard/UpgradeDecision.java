@@ -2,10 +2,11 @@ package gg.modl.backend.update.guard;
 
 import gg.modl.update.ReleaseVersion;
 import gg.modl.update.TransactionKind;
+import gg.modl.update.UpdateDirection;
 import gg.modl.update.UpdatePhase;
 import gg.modl.update.UpdateTransaction;
-import org.jspecify.annotations.Nullable;
 import java.time.Instant;
+import org.jspecify.annotations.Nullable;
 
 public final class UpgradeDecision {
     static final ReleaseVersion BEFORE_FIRST_RELEASE = ReleaseVersion.parse("0.0.0");
@@ -17,6 +18,7 @@ public final class UpgradeDecision {
         ReleaseVersion current,
         ReleaseVersion minUpgradeFrom,
         @Nullable UpdateTransaction pending,
+        @Nullable String runningArtifact,
         boolean hasModlTables,
         @Nullable String lastRunVersion,
         String databaseId,
@@ -50,6 +52,10 @@ public final class UpgradeDecision {
         if (pending != null) {
             return withPending(in, pending);
         }
+        return withoutPending(in);
+    }
+
+    private static Action withoutPending(Inputs in) {
         if (!in.hasModlTables()) {
             return new Proceed(true);
         }
@@ -78,14 +84,31 @@ public final class UpgradeDecision {
             + " database with this version's restore command.");
     }
 
+    public static Action returnTo(UpdateTransaction pending) {
+        if (pending.backup() != null && pending.phase().mayHaveChangedDatabase()) {
+            return new RollBack(pending, true);
+        }
+        if (!pending.databaseMayHaveChanged()) {
+            return new RollBack(pending, false);
+        }
+        return new Refuse("The update from modl " + pending.from() + " to " + pending.to() + " may have changed the database and no"
+            + " pre-update backup exists. Restore your own backup, or start modl " + pending.to() + " again.");
+    }
+
     private static Action withPending(Inputs in, UpdateTransaction pending) {
-        if (pending.databaseId() != null && !pending.databaseId().equals(in.databaseId())) {
+        String recordedDatabase = pending.databaseId();
+        if (recordedDatabase != null && !recordedDatabase.equals(in.databaseId())) {
             return new Refuse("updates/pending.json belongs to another database than the one configured. Configure that database"
                 + " again, or move updates/pending.json away if you know the update never touched this database.");
         }
         ReleaseVersion current = in.current();
         if (current.equals(pending.from())) {
-            return rollBack(pending);
+            Action deferred = deferring(in, pending);
+            return deferred != null ? deferred : returnTo(pending);
+        }
+        if (pending.direction() == UpdateDirection.ROLLBACK) {
+            return new Refuse("The update from modl " + pending.from() + " to " + pending.to() + " is being rolled back. Start modl "
+                + pending.from() + " to finish returning to it.");
         }
         if (current.equals(pending.to())) {
             return continueTo(in, pending);
@@ -94,51 +117,50 @@ public final class UpgradeDecision {
             if (tooOldFor(pending.from(), in)) {
                 return new Refuse(installFirst(pending.from(), in));
             }
-            boolean touched = pending.phase().mayHaveChangedDatabase();
-            boolean restoreFirst = touched && pending.backup() != null;
-            UpdateTransaction replacement = UpdateTransaction.builder(in.newTransactionId(), TransactionKind.NONE, pending.from(), current,
-                    in.now())
-                .databaseId(in.databaseId())
-                .backup(pending.backup(), pending.backupSha256())
-                .schemaChanged(pending.schemaChanged())
-                .phase(touched ? UpdatePhase.MIGRATING : UpdatePhase.STAGED)
-                .build();
-            return new Upgrade(replacement, pending.backup() == null && !touched, restoreFirst);
+            UpdateTransaction replacement = UpdateTransaction.replacing(pending, in.newTransactionId(), current, in.now(),
+                in.databaseId());
+            boolean changed = pending.databaseMayHaveChanged();
+            return new Upgrade(replacement, pending.backup() == null && !changed, changed && pending.backup() != null);
         }
         return new Refuse("An update from modl " + pending.from() + " to " + pending.to() + " is unfinished. Start modl "
             + pending.from() + " to roll it back, or modl " + pending.to() + " to finish it.");
     }
 
-    private static Action rollBack(UpdateTransaction pending) {
-        if (!pending.phase().mayHaveChangedDatabase()) {
-            return new RollBack(pending, false);
+    private static @Nullable Action deferring(Inputs in, UpdateTransaction pending) {
+        if (!pending.kind().supervised() || pending.direction() != UpdateDirection.FORWARD || pending.phase() != UpdatePhase.STAGED
+            || pending.exhausted()) {
+            return null;
         }
-        if (pending.backup() != null) {
-            return new RollBack(pending, true);
-        }
-        if (Boolean.FALSE.equals(pending.schemaChanged())) {
-            return new RollBack(pending, false);
-        }
-        return new Refuse("The update from modl " + pending.from() + " to " + pending.to() + " may have changed the database and no"
-            + " pre-update backup exists. Restore your own backup, or start modl " + pending.to() + " again.");
+        Action withoutPending = withoutPending(in);
+        return withoutPending instanceof Proceed ? withoutPending : null;
     }
 
     private static Action continueTo(Inputs in, UpdateTransaction pending) {
+        UpdateTransaction adopted = pending.adopted(in.databaseId(), runsStagedArtifact(in, pending));
         UpdatePhase phase = pending.phase();
+        if (phase == UpdatePhase.UNKNOWN) {
+            return new Refuse("updates/pending.json records the update to modl " + pending.to() + " in a phase this modl does not"
+                + " know. Start the modl version that wrote it, or move updates/pending.json away.");
+        }
         if (phase.beforeMigration()) {
             if (tooOldFor(pending.from(), in)) {
                 return new Refuse(installFirst(pending.from(), in));
             }
-            return new Upgrade(pending, true, false);
+            return new Upgrade(adopted, true, false);
         }
         if (phase == UpdatePhase.STARTING) {
-            return new Resume(pending);
+            return new Resume(adopted);
         }
-        return new Upgrade(pending, false, pending.backup() != null);
+        return new Upgrade(adopted, false, pending.databaseMayHaveChanged() && pending.backup() != null);
+    }
+
+    private static boolean runsStagedArtifact(Inputs in, UpdateTransaction pending) {
+        String staged = pending.toArtifact();
+        return pending.kind().supervised() && staged != null && staged.equals(in.runningArtifact());
     }
 
     private static UpdateTransaction newTransaction(Inputs in, ReleaseVersion from) {
-        return UpdateTransaction.builder(in.newTransactionId(), TransactionKind.NONE, from, in.current(), in.now())
+        return UpdateTransaction.builder(in.newTransactionId(), TransactionKind.MANUAL, from, in.current(), in.now())
             .databaseId(in.databaseId())
             .build();
     }

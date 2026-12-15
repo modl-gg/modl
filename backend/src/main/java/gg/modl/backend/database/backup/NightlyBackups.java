@@ -78,7 +78,7 @@ public class NightlyBackups {
         if (dialect.isExternal()) {
             return;
         }
-        jobs.run("The nightly database backup", this::writeBackup);
+        jobs.runBulk("The nightly database backup", this::writeBackup);
     }
 
     private void writeBackup() {

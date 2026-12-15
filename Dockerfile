@@ -15,6 +15,7 @@ FROM --platform=$BUILDPLATFORM eclipse-temurin:21-jdk AS server
 WORKDIR /workspace
 COPY gradlew settings.gradle.kts build.gradle.kts gradle.properties lombok.config ./
 COPY gradle gradle
+COPY releases releases
 COPY build-logic build-logic
 COPY LICENSE THIRD_PARTY_NOTICES.md ./
 COPY licenses licenses
@@ -29,7 +30,7 @@ RUN --mount=type=cache,target=/root/.gradle \
     && mkdir -p /out \
     && cp "$(find backend/build/libs -maxdepth 1 -name '*.jar' ! -name '*-plain.jar')" /out/modl-server.jar
 
-FROM eclipse-temurin:21-jre
+FROM eclipse-temurin:21-jre AS runtime
 RUN apt-get update \
     && apt-get install -y --no-install-recommends curl tzdata \
     && rm -rf /var/lib/apt/lists/* \
@@ -40,7 +41,6 @@ RUN apt-get update \
 WORKDIR /app
 COPY LICENSE THIRD_PARTY_NOTICES.md ./
 COPY licenses licenses
-COPY --from=server /out/modl-server.jar /app/modl-server.jar
 ENV MODL_DATA_DIR=/data \
     MODL_PORT=8080 \
     MODL_DEPLOYMENT=docker
@@ -50,3 +50,12 @@ USER modl
 HEALTHCHECK --interval=30s --timeout=5s --start-period=180s --retries=3 \
     CMD curl -fsS -o /dev/null "http://127.0.0.1:${MODL_PORT}/actuator/health" || exit 1
 ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75", "-XX:+UseG1GC", "-XX:+ExitOnOutOfMemoryError", "-jar", "/app/modl-server.jar"]
+
+FROM scratch AS release-dist
+
+FROM runtime AS release
+ARG MODL_VERSION
+COPY --from=release-dist modl-server-${MODL_VERSION}.jar /app/modl-server.jar
+
+FROM runtime AS source
+COPY --from=server /out/modl-server.jar /app/modl-server.jar

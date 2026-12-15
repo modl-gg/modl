@@ -1,5 +1,6 @@
 package gg.modl.backend.database.selection;
 
+import gg.modl.backend.infrastructure.startup.AttemptProgress;
 import java.time.Duration;
 import java.util.function.LongSupplier;
 
@@ -13,16 +14,16 @@ public final class ArrivalWait {
 
     private final LongSupplier nanoTime;
     private final Pause pause;
-    private final StartupHeartbeat heartbeat;
+    private final AttemptProgress progress;
 
-    ArrivalWait(LongSupplier nanoTime, Pause pause, StartupHeartbeat heartbeat) {
+    ArrivalWait(LongSupplier nanoTime, Pause pause, AttemptProgress progress) {
         this.nanoTime = nanoTime;
         this.pause = pause;
-        this.heartbeat = heartbeat;
+        this.progress = progress;
     }
 
-    public static ArrivalWait atStart(StartupHeartbeat heartbeat) {
-        return new ArrivalWait(System::nanoTime, Thread::sleep, heartbeat);
+    public static ArrivalWait atStart(AttemptProgress progress) {
+        return new ArrivalWait(System::nanoTime, Thread::sleep, progress);
     }
 
     long now() {
@@ -34,7 +35,8 @@ public final class ArrivalWait {
     }
 
     void pauseWithin(Duration remaining) throws InterruptedException {
-        heartbeat.beat();
-        pause.sleep(remaining.compareTo(RETRY) < 0 ? remaining : RETRY);
+        Duration nap = remaining.compareTo(RETRY) < 0 ? remaining : RETRY;
+        progress.report(nap.plus(RETRY));
+        pause.sleep(nap);
     }
 }

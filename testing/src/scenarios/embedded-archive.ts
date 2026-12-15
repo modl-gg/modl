@@ -1,12 +1,12 @@
 import { copyFileSync, existsSync, readFileSync, rmSync, statSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { ConsolePatterns, StartupFailurePatterns } from "../lib/contract";
 import type { LogMark } from "../lib/logs";
 import { embeddedArchiveName } from "../lib/product";
 import { installedProductVersion } from "../lib/release-fixtures";
 import { replaceSharedFile, writeSharedFile } from "../lib/shared-files";
 import { RELEASE_MIRROR_URL, ReleaseMirror } from "../lib/topologies/release-mirror";
-import { embeddedArchiveFile, embeddedServerDir, patchConnection } from "../lib/topologies/server-files";
+import { downloadedArchiveFile, embeddedArchiveFile, embeddedServerDir, patchConnection } from "../lib/topologies/server-files";
 import { defineScenario, type ScenarioContext } from "./framework";
 import { expectJoinRefused } from "./support";
 import { needsUpdateFixture } from "./update-support";
@@ -37,6 +37,16 @@ async function playerJoins(t: ScenarioContext, prefix: string): Promise<void> {
   t.quitBot(name);
 }
 
+async function ensureDropIn(t: ScenarioContext, dir: string, version: string): Promise<string> {
+  const archive = embeddedArchiveFile(dir, version);
+  if (!existsSync(archive)) {
+    const downloaded = downloadedArchiveFile(dir, version);
+    t.require(existsSync(downloaded), `${archive} and ${downloaded} are missing; the topology installs one, or the first start downloads it`);
+    await writeSharedFile(archive, readFileSync(downloaded));
+  }
+  return archive;
+}
+
 async function corruptedCopy(archive: string, backup: string): Promise<void> {
   copyFileSync(archive, backup);
   const bytes = readFileSync(archive);
@@ -57,7 +67,7 @@ export const embeddedDropIn = defineScenario({
       await t.step(
         "the panel starts from the dropped-in archive with an unreachable mirror configured",
         async () => {
-          t.require(existsSync(archive), `${archive} is missing; the topology installs it, or the first start downloads it`);
+          await ensureDropIn(t, dir, installedVersion(t));
           patchConnection(dir, { "embedded.download-url": UNREACHABLE_MIRROR });
           const since = await restartFromMark(t, server);
           const downloads = await downloadLines(t, server, since);
@@ -93,7 +103,7 @@ export const embeddedTamperedArchive = defineScenario({
       await t.step(
         "a same-size corrupted archive is refused",
         async () => {
-          t.require(existsSync(archive), `${archive} is missing`);
+          await ensureDropIn(t, dir, installedVersion(t));
           const size = statSync(archive).size;
           t.quitAllBots();
           await t.env.stopGracefully(server);
@@ -140,29 +150,46 @@ export const embeddedDownload = defineScenario({
     const server = t.coreServer;
     const dir = t.env.server(server).dataDir;
     const archive = embeddedArchiveFile(dir, installedVersion(t));
+    const downloaded = downloadedArchiveFile(dir, installedVersion(t));
     const file = embeddedArchiveName(installedVersion(t));
     const mirror = new ReleaseMirror(t.env.state.project);
-    await t.step(
-      "the plugin downloads the archive from the mirror on its next start",
-      async () => {
-        t.quitAllBots();
-        await t.env.stopGracefully(server);
-        rmSync(archive, { force: true });
-        await mirror.publishFiles("base");
-        const requestsSince = await mirror.mark();
-        const since = await t.env.log(server).mark();
-        await t.env.startExisting(server);
-        await t.env.waitForMinecraft(server, since, "core");
-        await t.env.waitForPanel();
-        const downloads = await downloadLines(t, server, since);
-        t.check("the download line names the archive and the mirror", downloads.some((line) => line.includes(file) && line.includes(RELEASE_MIRROR_URL)), downloads);
-        const requests = await mirror.requests(requestsSince);
-        t.check("the mirror served the archive", requests.some((line) => line.includes(`/${file}`)), requests);
-        t.check("the mirror served the signed release file", requests.some((line) => line.includes("/modl-release.json")), requests);
-        t.check("the archive was kept for later starts", existsSync(archive), archive);
-        await playerJoins(t, "Download");
-      },
-      { timeoutMs: RESTART_TIMEOUT_MS },
-    );
+    const dropIn = existsSync(archive) ? readFileSync(archive) : null;
+    try {
+      await t.step(
+        "the plugin downloads the archive from the mirror on its next start",
+        async () => {
+          t.quitAllBots();
+          await t.env.stopGracefully(server);
+          rmSync(archive, { force: true });
+          rmSync(dirname(downloaded), { recursive: true, force: true });
+          await mirror.publishFiles("base");
+          const requestsSince = await mirror.mark();
+          const since = await t.env.log(server).mark();
+          await t.env.startExisting(server);
+          await t.env.waitForMinecraft(server, since, "core");
+          await t.env.waitForPanel();
+          const downloads = await downloadLines(t, server, since);
+          t.check("the download line names the archive and the mirror", downloads.some((line) => line.includes(file) && line.includes(RELEASE_MIRROR_URL)), downloads);
+          const requests = await mirror.requests(requestsSince);
+          t.check("the mirror served the archive", requests.some((line) => line.includes(`/${file}`)), requests);
+          t.check("the mirror served the signed release file", requests.some((line) => line.includes("/modl-release.json")), requests);
+          t.check("the download was kept for later starts", existsSync(downloaded), downloaded);
+          t.check("the drop-in folder stays for files put there by hand", !existsSync(archive), archive);
+          await playerJoins(t, "Download");
+        },
+        { timeoutMs: RESTART_TIMEOUT_MS },
+      );
+    } finally {
+      if (dropIn !== null) {
+        await t.step(
+          "the dropped-in archive is put back",
+          async () => {
+            await writeSharedFile(archive, dropIn);
+            t.evidence("restart", await t.restart(server));
+          },
+          STEP_OPTIONS,
+        );
+      }
+    }
   },
 });

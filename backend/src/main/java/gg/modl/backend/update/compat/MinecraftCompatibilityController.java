@@ -16,8 +16,7 @@ public class MinecraftCompatibilityController {
     @MemberAccessible
     @GetMapping(RESTMappingV2.MINECRAFT_COMPATIBILITY)
     public ResponseEntity<Void> compatibility(HttpServletRequest request) {
-        PluginIdentity identity = PluginIdentity.fromHeaders(request);
-        policy.requireCompatible(identity == null ? PluginIdentity.of("", null, null) : identity);
+        policy.requireCompatible(PluginIdentity.required(request));
         return ResponseEntity.noContent().build();
     }
 }

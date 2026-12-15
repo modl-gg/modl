@@ -59,6 +59,17 @@ jobs:
       - name: Check that released migrations are unchanged
         run: .github/scripts/released-migrations.sh
 
+      - name: Check that the frozen surfaces only gain lines
+        run: |
+          .github/scripts/frozen-surfaces-test.sh
+          .github/scripts/frozen-surfaces.sh
+
+      - name: Check that this build does not carry a published version
+        if: ${{ github.ref_type != 'tag' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: .github/scripts/unpublished-version.sh
+
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin

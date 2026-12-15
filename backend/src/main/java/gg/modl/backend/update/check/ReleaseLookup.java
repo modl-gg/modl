@@ -3,7 +3,7 @@ package gg.modl.backend.update.check;
 import gg.modl.backend.update.ReleaseBuild;
 import gg.modl.backend.update.UpdateProperties;
 import gg.modl.backend.update.state.ReleaseChannelState;
-import gg.modl.update.ReleaseKeys;
+import gg.modl.update.ReleaseTrust;
 import gg.modl.update.ReleaseVerificationException;
 import gg.modl.update.ReleaseVersion;
 import gg.modl.update.SignedRelease;
@@ -19,10 +19,10 @@ public final class ReleaseLookup {
     private final PrereleaseSource prerelease;
     private final UpdateProperties properties;
 
-    public ReleaseLookup(UpdateProperties properties, ReleaseBuild build, ReleaseKeys keys, Clock clock) {
+    public ReleaseLookup(UpdateProperties properties, ReleaseBuild build, ReleaseTrust trust, Clock clock) {
         this.properties = properties;
         this.http = new ReleaseHttpClient(properties, build, clock);
-        this.envelopes = new ReleaseEnvelopes(keys);
+        this.envelopes = new ReleaseEnvelopes(trust);
         this.stable = new StableReleaseSource(http, envelopes, properties);
         this.prerelease = new PrereleaseSource(http, envelopes, properties);
     }

@@ -10,8 +10,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import gg.modl.backend.infrastructure.exception.GlobalExceptionHandler;
 import gg.modl.backend.infrastructure.logging.OperatorNotice;
+import gg.modl.backend.infrastructure.proto.ProtoBinaryHttpMessageConverter;
+import gg.modl.backend.infrastructure.proto.ProtobufErrorResponseWriter;
 import gg.modl.backend.update.ReleaseBuild;
+import gg.modl.proto.modl.v1.ApiError;
 import gg.modl.update.ReleaseVersion;
 import java.time.Clock;
 import java.time.Instant;
@@ -19,7 +23,10 @@ import java.time.ZoneOffset;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.springframework.http.converter.StringHttpMessageConverter;
+import org.springframework.http.converter.json.JacksonJsonHttpMessageConverter;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -33,13 +40,32 @@ class PluginCompatibilityTest {
     private final PluginCompatibilityPolicy policy = new PluginCompatibilityPolicy(
         ReleaseBuild.of(ReleaseVersion.parse("3.1.2"), ReleaseVersion.parse("3.0.0")), refused, notice);
     private final MockMvc mvc = MockMvcBuilders.standaloneSetup(new Probe(), new MinecraftCompatibilityController(policy))
-        .setControllerAdvice(new CompatibilityRefusalAdvice())
+        .setControllerAdvice(new CompatibilityRefusalAdvice(), new GlobalExceptionHandler(new ProtobufErrorResponseWriter()))
+        .setMessageConverters(new ProtoBinaryHttpMessageConverter(), new StringHttpMessageConverter(), new JacksonJsonHttpMessageConverter())
         .addInterceptors(new PluginCompatibilityInterceptor(policy))
         .build();
 
+    @ParameterizedTest
+    @CsvSource({"''", "' '"})
+    void aVersionThreeRouteWithoutThePluginVersionIsRefused(String version) throws Exception {
+        MvcResult result = mvc.perform(version.isEmpty() ? get("/v3/minecraft/probe") : fromPlugin("/v3/minecraft/probe", version))
+            .andExpect(status().isBadRequest())
+            .andReturn();
+
+        assertThat(ApiError.parseFrom(result.getResponse().getContentAsByteArray()).getCode()).isEqualTo("PLUGIN_VERSION_REQUIRED");
+    }
+
+    @ParameterizedTest
+    @CsvSource({"''", "' '"})
+    void theProbeWithoutThePluginVersionIsRefused(String version) throws Exception {
+        mvc.perform(version.isEmpty() ? get("/v2/minecraft/compatibility") : fromPlugin("/v2/minecraft/compatibility", version))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.code").value("PLUGIN_VERSION_REQUIRED"));
+    }
+
     @Test
-    void aRequestWithoutThePluginHeaderIsAllowed() throws Exception {
-        mvc.perform(get("/v3/minecraft/probe")).andExpect(status().isOk());
+    void versionOneMinecraftRoutesStayOpenWithoutThePluginVersion() throws Exception {
+        mvc.perform(get("/v1/minecraft/probe")).andExpect(status().isOk());
     }
 
     @ParameterizedTest
@@ -52,7 +78,7 @@ class PluginCompatibilityTest {
 
     @ParameterizedTest
     @CsvSource({"3.0.9, PLUGIN_OLDER", "2.9.0, PLUGIN_OLDER", "3.2.0, SERVER_OLDER", "3.1.2-rc.1, PLUGIN_OLDER",
-        "3.1.3-rc.1, SERVER_OLDER", "dev, UNKNOWN", "'', UNKNOWN"})
+        "3.1.3-rc.1, SERVER_OLDER", "dev, UNKNOWN"})
     void anotherLineIsRefusedWithTheFrozenContract(String version, String compatibility) throws Exception {
         mvc.perform(fromPlugin("/v3/minecraft/probe", version))
             .andExpect(status().isConflict())

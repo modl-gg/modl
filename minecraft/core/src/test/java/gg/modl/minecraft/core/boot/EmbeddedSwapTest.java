@@ -3,7 +3,8 @@ package gg.modl.minecraft.core.boot;
 import gg.modl.minecraft.core.connection.BackendEndpoint;
 import gg.modl.minecraft.core.embedded.EmbeddedServerException;
 import gg.modl.minecraft.core.embedded.EmbeddedServerHandle;
-import gg.modl.minecraft.core.embedded.EmbeddedServerPaths;
+import gg.modl.minecraft.core.embedded.PanelRestartReason;
+import gg.modl.minecraft.core.embedded.PanelRestarts;
 import gg.modl.minecraft.core.embedded.StartupProgress;
 import gg.modl.minecraft.core.embedded.TestEmbeddedHandles;
 import gg.modl.minecraft.core.support.RecordingPluginLogger;
@@ -13,37 +14,47 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.nio.file.Path;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.BooleanSupplier;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class EmbeddedSwapTest {
     private static final BackendEndpoint ENDPOINT = BackendEndpoint.of("http://127.0.0.1:8080", "internal-key");
+    private static final long WAIT_SECONDS = 10;
 
     @TempDir
     Path folder;
 
     private final RecordingPluginLogger logger = new RecordingPluginLogger();
-    private final AtomicInteger launches = new AtomicInteger();
     private final AtomicBoolean firstClosed = new AtomicBoolean();
+    private final AtomicReference<String> replacementThread = new AtomicReference<>();
     private final CompletableFuture<EmbeddedServerHandle> replacement = new CompletableFuture<>();
-    private volatile CountDownLatch firstMayStop = new CountDownLatch(0);
+    private final List<String> availability = new CopyOnWriteArrayList<>();
+    private FakePanelLauncher launcher;
     private EmbeddedBackendSource source;
 
     @BeforeEach
     void startPanel() throws Exception {
         CompletableFuture<EmbeddedServerHandle> first = CompletableFuture.completedFuture(
-                TestEmbeddedHandles.running(folder.resolve("first"), ENDPOINT, logger, this::stopFirst));
-        source = new EmbeddedBackendSource(EmbeddedServerPaths.forPluginDataFolder(folder),
-                logger, new StartupProgress(), progress -> launches.getAndIncrement() == 0 ? first : replacement);
-        source.start();
-        assertEquals(ENDPOINT, source.endpoint().get(10, TimeUnit.SECONDS));
+                TestEmbeddedHandles.running(folder.resolve("first"), ENDPOINT, logger, () -> firstClosed.set(true)));
+        launcher = new FakePanelLauncher(number -> {
+            if (number == 0) return first;
+            replacementThread.set(Thread.currentThread().getName());
+            return replacement;
+        });
+        source = new EmbeddedBackendSource(launcher, new StartupWatch(new StartupProgress(), logger, folder.resolve("server.log")),
+                logger);
+        source.start(new RecordingAvailability());
+        assertEquals(ENDPOINT, source.endpoint().get(WAIT_SECONDS, TimeUnit.SECONDS));
     }
 
     @AfterEach
@@ -52,100 +63,104 @@ class EmbeddedSwapTest {
     }
 
     @Test
-    void theOldPanelStopsBeforeTheNewOneStartsAndTheEndpointStays() throws Exception {
-        source.swap();
+    void theOldPanelStopsBeforeTheNewOneStartsOnTheRestartThreadAndTheEndpointStays() throws Exception {
+        launcher.restarts.request(PanelRestartReason.UPDATE);
+        await(() -> launcher.launches.get() == 2);
 
         assertTrue(firstClosed.get());
-        assertEquals(2, launches.get());
+        assertEquals(EmbeddedBackendSource.RESTART_THREAD, replacementThread.get());
+        assertEquals(Collections.singletonList("restarting"), availability);
+        assertTrue(logger.infos().contains("Restarting the built-in panel to finish the update..."), logger.infos().toString());
         replacement.complete(TestEmbeddedHandles.running(folder.resolve("second"), ENDPOINT, logger, () -> { }));
+        await(() -> availability.size() == 2);
 
+        assertEquals(Arrays.asList("restarting", "restarted"), availability);
         assertEquals(ENDPOINT, source.endpoint().join());
-        assertTrue(logger.infos().contains("The built-in panel restarted. Players can join again."), logger.infos().toString());
-        assertTrue(logger.severes().isEmpty(), logger.severes().toString());
     }
 
     @Test
-    void anOldPanelThatStopsAfterTheCloseWaitStillGetsItsReplacement() throws Exception {
-        CountDownLatch slowStop = new CountDownLatch(1);
-        firstMayStop = slowStop;
+    void repeatedRestartRequestsFromOnePanelRestartItOnce() throws Exception {
+        PanelRestarts firstPanel = launcher.restarts;
 
-        Thread.currentThread().interrupt();
-        try {
-            source.swap();
-        } finally {
-            Thread.interrupted();
-        }
-
-        assertEquals(2, launches.get());
-        assertFalse(firstClosed.get());
-        slowStop.countDown();
+        firstPanel.request(PanelRestartReason.UPDATE);
+        firstPanel.request(PanelRestartReason.UPDATE);
+        await(() -> launcher.launches.get() == 2);
         replacement.complete(TestEmbeddedHandles.running(folder.resolve("second"), ENDPOINT, logger, () -> { }));
+        await(() -> availability.size() == 2);
+        firstPanel.request(PanelRestartReason.UPDATE);
+        TimeUnit.MILLISECONDS.sleep(100);
 
-        assertEquals(ENDPOINT, source.endpoint().join());
-        assertTrue(logger.infos().contains("The built-in panel restarted. Players can join again."), logger.infos().toString());
-        assertTrue(logger.severes().isEmpty(), logger.severes().toString());
+        assertEquals(2, launcher.launches.get());
+        assertEquals(Arrays.asList("restarting", "restarted"), availability);
     }
 
     @Test
-    void aFailedReplacementSaysPlayersCannotJoinAndHowToRecover() {
-        source.swap();
+    void aFailedReplacementReportsTheReasonAndTheWayBack() throws Exception {
+        launcher.restarts.request(PanelRestartReason.UPDATE);
+        await(() -> launcher.launches.get() == 2);
 
         replacement.completeExceptionally(new EmbeddedServerException("boom"));
+        await(() -> availability.size() == 2);
 
-        assertTrue(logger.severes().stream().anyMatch(line -> line.contains("boom")), logger.severes().toString());
-        assertTrue(logger.severes().contains("Restart the Minecraft server to finish or roll back the update."),
-                logger.severes().toString());
+        assertEquals("failed: The built-in panel did not start again for the update (boom). Restart the Minecraft server to finish"
+                + " or roll back the update.", availability.get(1));
     }
 
     @Test
-    void shuttingDownDuringASwapCancelsTheReplacement() {
-        source.swap();
+    void aDatabaseMoveRestartNamesTheMoveInItsLines() throws Exception {
+        launcher.restarts.request(PanelRestartReason.DATABASE_MOVE);
+        await(() -> launcher.launches.get() == 2);
+
+        assertTrue(logger.infos().contains("Restarting the built-in panel to finish moving the database..."), logger.infos().toString());
+        replacement.completeExceptionally(new EmbeddedServerException("unreachable"));
+        await(() -> availability.size() == 2);
+
+        assertTrue(availability.get(1).endsWith("Restart the Minecraft server to finish moving the database."), availability.toString());
+    }
+
+    @Test
+    void shuttingDownDuringARestartCancelsTheReplacementAndReportsNothingMore() throws Exception {
+        launcher.restarts.request(PanelRestartReason.UPDATE);
+        await(() -> launcher.launches.get() == 2);
 
         source.shutdown();
 
         assertTrue(replacement.isCancelled());
-        assertTrue(logger.severes().isEmpty(), logger.severes().toString());
-        assertFalse(logger.infos().contains("The built-in panel restarted. Players can join again."));
+        TimeUnit.MILLISECONDS.sleep(100);
+        assertEquals(Collections.singletonList("restarting"), availability);
     }
 
     @Test
-    void aDatabaseMoveRestartsThePanelOffTheCallingThread() throws Exception {
-        source.restartForDatabase();
-
-        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
-        while (launches.get() < 2 && System.nanoTime() < deadline) {
-            Thread.sleep(10);
-        }
-        assertTrue(firstClosed.get());
-        assertEquals(2, launches.get());
-        assertTrue(logger.infos().contains("Restarting the built-in panel to finish moving the database..."), logger.infos().toString());
-        replacement.completeExceptionally(new EmbeddedServerException("unreachable"));
-
-        assertTrue(logger.severes().contains("Restart the Minecraft server to finish moving the database."),
-                logger.severes().toString());
-    }
-
-    @Test
-    void aStoppedSourceNeverSwaps() {
+    void aStoppedSourceNeverRestarts() throws Exception {
         source.shutdown();
 
-        source.swap();
+        launcher.restarts.request(PanelRestartReason.UPDATE);
+        TimeUnit.MILLISECONDS.sleep(100);
 
-        assertEquals(1, launches.get());
+        assertEquals(1, launcher.launches.get());
+        assertTrue(availability.isEmpty());
     }
 
-    private void stopFirst() {
-        CountDownLatch gate = firstMayStop;
-        boolean interrupted = false;
-        while (true) {
-            try {
-                gate.await();
-                break;
-            } catch (InterruptedException e) {
-                interrupted = true;
-            }
+    private static void await(BooleanSupplier condition) throws InterruptedException {
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(WAIT_SECONDS);
+        while (!condition.getAsBoolean() && System.nanoTime() < deadline) TimeUnit.MILLISECONDS.sleep(10);
+        assertTrue(condition.getAsBoolean());
+    }
+
+    private final class RecordingAvailability implements BackendAvailability {
+        @Override
+        public void restarting() {
+            availability.add("restarting");
         }
-        firstClosed.set(true);
-        if (interrupted) Thread.currentThread().interrupt();
+
+        @Override
+        public void restarted() {
+            availability.add("restarted");
+        }
+
+        @Override
+        public void restartFailed(StartupFailure failure) {
+            availability.add("failed: " + failure.getReason() + " " + failure.getRemedy());
+        }
     }
 }

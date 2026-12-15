@@ -21,7 +21,6 @@ import gg.modl.backend.settings.data.SettingsType;
 import gg.modl.backend.settings.service.SettingsCodec;
 import gg.modl.backend.storage.StorageType;
 import gg.modl.backend.storage.backend.StorageBackendSettings;
-import gg.modl.backend.update.JacksonJsonMaps;
 import gg.modl.update.UpdateFiles;
 import java.io.BufferedOutputStream;
 import java.io.IOException;
@@ -50,7 +49,7 @@ record CliContext(CliSettings settings, PrintStream out, Clock clock) {
     }
 
     UpdateFiles updateFiles() {
-        return new UpdateFiles(settings.dataDirectory().root(), JacksonJsonMaps.INSTANCE);
+        return new UpdateFiles(settings.dataDirectory().root());
     }
 
     DatabaseRestore restoreInto(RestoreTarget target) {

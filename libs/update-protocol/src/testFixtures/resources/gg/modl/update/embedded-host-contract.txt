@@ -1,0 +1,12 @@
+modl-embedded-host-contract 1
+in properties java.util.Map required
+in logSink java.util.function.BiConsumer required
+in progress java.util.function.LongConsumer required
+in hostVersion java.lang.String required
+in hostKeyIds java.util.List required
+in updatePrepare java.util.function.Function optional
+in updateRestart java.lang.Runnable optional
+in panelRestart java.lang.Runnable optional
+out localUrl java.lang.String required
+out publicUrl java.lang.String required
+out version java.lang.String required

@@ -80,7 +80,7 @@ final class StartupWatch {
             if (result.isDone()) return;
             long idleSeconds = TimeUnit.NANOSECONDS.toSeconds(progress.idleNanosSince(startNanos));
             long limitSeconds = progress.stallTimeoutSeconds();
-            if (idleSeconds >= limitSeconds) {
+            if (idleSeconds >= limitSeconds && !progress.waitingForPreviousStart()) {
                 String reason = stalled(limitSeconds);
                 result.completeExceptionally(new EmbeddedServerException(reason));
                 try {

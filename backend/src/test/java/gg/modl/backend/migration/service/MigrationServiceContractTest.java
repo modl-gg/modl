@@ -4,6 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import gg.modl.backend.infrastructure.exception.ConflictException;
+import gg.modl.backend.maintenance.MaintenanceConflicts;
+import gg.modl.backend.maintenance.MaintenanceKind;
+import gg.modl.backend.maintenance.MaintenanceLease;
 import gg.modl.backend.infrastructure.exception.ResourceNotFoundException;
 import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.migration.data.ExportCounts;
@@ -370,6 +373,31 @@ class MigrationServiceContractTest {
             kit.databaseMoving(false);
 
             assertThat(kit.startJob(IpHistoryRetention.STANDARD)).isNotBlank();
+        }
+    }
+
+    @SqlContractTest
+    void aStartIsRefusedWhileAnUpdateIsInstalled(DialectTarget target) {
+        try (ImportTestKit kit = start(target)) {
+            try (MaintenanceLease update = kit.maintenance().acquire(MaintenanceKind.UPDATE)) {
+                assertThatThrownBy(() -> kit.startJob(IpHistoryRetention.STANDARD))
+                    .isInstanceOfSatisfying(ConflictException.class,
+                        refused -> assertThat(refused.getMachineCode()).isEqualTo(MaintenanceConflicts.IMPORT_UPDATE_INSTALLING));
+            }
+            assertThat(kit.storedJobs()).isZero();
+
+            assertThat(kit.startJob(IpHistoryRetention.STANDARD)).isNotBlank();
+        }
+    }
+
+    @SqlContractTest
+    void anUpdateIsRefusedWhileAPluginImportRuns(DialectTarget target) {
+        try (ImportTestKit kit = start(target)) {
+            kit.startJob(IpHistoryRetention.STANDARD);
+
+            assertThatThrownBy(() -> kit.maintenance().acquire(MaintenanceKind.UPDATE))
+                .isInstanceOfSatisfying(ConflictException.class,
+                    refused -> assertThat(refused.getMachineCode()).isEqualTo(MaintenanceConflicts.UPDATE_IMPORT_RUNNING));
         }
     }
 

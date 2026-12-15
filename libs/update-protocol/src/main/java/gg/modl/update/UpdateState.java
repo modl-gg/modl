@@ -1,5 +1,9 @@
 package gg.modl.update;
 
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.Set;
+
 import org.jspecify.annotations.Nullable;
 
 public final class UpdateState {
@@ -23,5 +27,18 @@ public final class UpdateState {
 
     public boolean pendingAlreadyCommitted() {
         return pendingAlreadyCommitted;
+    }
+
+    public Set<ReleaseVersion> versionsInUse(ReleaseVersion base) {
+        Set<ReleaseVersion> inUse = new HashSet<ReleaseVersion>();
+        inUse.add(base);
+        if (committed != null) {
+            inUse.add(committed.version());
+        }
+        if (pending != null) {
+            inUse.add(pending.from());
+            inUse.add(pending.to());
+        }
+        return Collections.unmodifiableSet(inUse);
     }
 }

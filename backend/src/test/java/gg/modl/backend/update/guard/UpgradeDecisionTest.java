@@ -15,66 +15,114 @@ import gg.modl.update.UpdateTransaction;
 import java.time.Instant;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.EnumSource;
 
 class UpgradeDecisionTest {
-    private static final String DATABASE = "database-1";
-    private static final String OLD = "3.0.0";
-    private static final String NEW = "3.0.1";
-    private static final String NEWEST = "3.0.2";
+    static final String DATABASE = "database-1";
+    static final String OLD = "3.0.0";
+    static final String NEW = "3.0.1";
+    static final String NEWEST = "3.0.2";
+    static final String STAGED_ARTIFACT = "versions/3.0.1/modl-server-3.0.1.jar";
+    static final String BACKUP = "pre-update-1.zip";
     private static final Instant NOW = Instant.parse("2026-12-01T12:00:00Z");
 
     @Test
     void anotherDatabaseIsRefused() {
-        UpdateTransaction pending = pending(UpdatePhase.MIGRATING).databaseId("database-2").build();
+        UpdateTransaction pending = UpdateTransaction.builder("pending", TransactionKind.JAR, version(OLD), version(NEW), NOW)
+            .databaseId("database-2").build().backingUp().migrating(true);
 
         assertThat(decide(NEW, pending, true, OLD)).isInstanceOfSatisfying(Refuse.class,
             refuse -> assertThat(refuse.message()).contains("pending.json"));
     }
 
-    @ParameterizedTest
-    @EnumSource(names = {"STAGED", "BACKING_UP"})
-    void theOldVersionRollsBackWithoutRestoringBeforeMigration(UpdatePhase phase) {
-        assertThat(decide(OLD, pending(phase).build(), true, OLD))
-            .isInstanceOfSatisfying(RollBack.class, rollBack -> assertThat(rollBack.restore()).isFalse());
+    @Test
+    void theOldVersionRollsBackWithoutRestoringBeforeMigration() {
+        for (UpdateTransaction pending : new UpdateTransaction[] {stagedManually(), staged().backingUp()}) {
+            assertThat(decide(OLD, pending, true, OLD))
+                .isInstanceOfSatisfying(RollBack.class, rollBack -> assertThat(rollBack.restore()).isFalse());
+        }
     }
 
-    @ParameterizedTest
-    @EnumSource(names = {"MIGRATING", "STARTING", "ROLLBACK"})
-    void theOldVersionRestoresOnceTheDatabaseMayHaveChanged(UpdatePhase phase) {
-        assertThat(decide(OLD, backedUp(phase), true, NEW))
+    @Test
+    void aSupervisedHostThatStartsTheOldVersionBeforeTheAttemptKeepsTheStagedUpdate() {
+        for (TransactionKind kind : new TransactionKind[] {TransactionKind.JAR, TransactionKind.EMBEDDED}) {
+            assertThat(decide(OLD, staged(kind), true, OLD)).isInstanceOfSatisfying(Proceed.class,
+                proceed -> assertThat(proceed.freshInstall()).isFalse());
+        }
+    }
+
+    @Test
+    void aStagedUpdateIsOnlyKeptWhileTheOldVersionCouldStartWithoutIt() {
+        assertThat(decide(OLD, staged(), true, NEW)).isInstanceOf(RollBack.class);
+        assertThat(decide(OLD, staged().rollingBack(), true, OLD)).isInstanceOf(RollBack.class);
+        UpdateTransaction exhausted = staged();
+        while (!exhausted.exhausted()) {
+            exhausted = exhausted.nextAttempt();
+        }
+        assertThat(decide(OLD, exhausted, true, OLD)).isInstanceOf(RollBack.class);
+    }
+
+    @Test
+    void theOldVersionRestoresOnceTheDatabaseMayHaveChanged() {
+        for (UpdateTransaction pending : new UpdateTransaction[] {backedUp(), backedUp().starting(), backedUp().rollingBack()}) {
+            assertThat(decide(OLD, pending, true, NEW))
+                .isInstanceOfSatisfying(RollBack.class, rollBack -> assertThat(rollBack.restore()).isTrue());
+        }
+    }
+
+    @Test
+    void aBackupIsRestoredEvenWhenNoMigrationRanBecauseTheNewVersionMayHaveWrittenData() {
+        UpdateTransaction started = staged().backingUp().migrating(false, BACKUP, "a".repeat(64)).starting();
+
+        assertThat(decide(OLD, started, true, NEW))
             .isInstanceOfSatisfying(RollBack.class, rollBack -> assertThat(rollBack.restore()).isTrue());
     }
 
     @Test
     void theOldVersionRollsBackAWipedDatabaseInsteadOfInstallingFresh() {
-        assertThat(decide(OLD, backedUp(UpdatePhase.ROLLBACK), false, null))
+        assertThat(decide(OLD, backedUp().rollingBack(), false, null))
             .isInstanceOfSatisfying(RollBack.class, rollBack -> assertThat(rollBack.restore()).isTrue());
     }
 
     @Test
     void theOldVersionWithoutBackupOnlyReturnsWhenTheSchemaDidNotChange() {
-        assertThat(decide(OLD, pending(UpdatePhase.STARTING).schemaChanged(false).build(), true, NEW))
+        assertThat(decide(OLD, staged().migrating(false).starting(), true, NEW))
             .isInstanceOfSatisfying(RollBack.class, rollBack -> assertThat(rollBack.restore()).isFalse());
-        assertThat(decide(OLD, pending(UpdatePhase.STARTING).schemaChanged(true).build(), true, NEW)).isInstanceOf(Refuse.class);
-        assertThat(decide(OLD, pending(UpdatePhase.MIGRATING).build(), true, OLD)).isInstanceOf(Refuse.class);
+        assertThat(decide(OLD, staged().migrating(true).starting(), true, NEW)).isInstanceOf(Refuse.class);
+        assertThat(decide(OLD, staged().migrating(true), true, OLD)).isInstanceOf(Refuse.class);
     }
 
-    @ParameterizedTest
-    @EnumSource(names = {"STAGED", "BACKING_UP"})
-    void aRollbackFromBeforeTheMigrationNeedsNoBackup(UpdatePhase phase) {
-        assertThat(decide(OLD, pending(phase).build().rollingBack(), true, OLD))
-            .isInstanceOfSatisfying(RollBack.class, rollBack -> assertThat(rollBack.restore()).isFalse());
+    @Test
+    void aRollbackFromBeforeTheMigrationNeedsNoBackup() {
+        for (UpdateTransaction pending : new UpdateTransaction[] {staged().rollingBack(), staged().backingUp().rollingBack()}) {
+            assertThat(decide(OLD, pending, true, OLD))
+                .isInstanceOfSatisfying(RollBack.class, rollBack -> assertThat(rollBack.restore()).isFalse());
+        }
     }
 
-    @ParameterizedTest
-    @EnumSource(names = {"STAGED", "BACKING_UP"})
-    void theNewVersionBacksUpBeforeItMigrates(UpdatePhase phase) {
-        assertThat(decide(NEW, pending(phase).build(), true, OLD)).isInstanceOfSatisfying(Upgrade.class, upgrade -> {
-            assertThat(upgrade.backUp()).isTrue();
-            assertThat(upgrade.restoreFirst()).isFalse();
+    @Test
+    void theNewVersionDoesNotContinueAnUpdateThatIsRollingBack() {
+        assertThat(decide(NEW, backedUp().rollingBack(), true, NEW)).isInstanceOfSatisfying(Refuse.class,
+            refuse -> assertThat(refuse.message()).contains("rolled back").contains(OLD));
+    }
+
+    @Test
+    void theNewVersionBacksUpBeforeItMigrates() {
+        for (UpdateTransaction pending : new UpdateTransaction[] {staged(), staged().backingUp()}) {
+            assertThat(decide(NEW, pending, true, OLD)).isInstanceOfSatisfying(Upgrade.class, upgrade -> {
+                assertThat(upgrade.backUp()).isTrue();
+                assertThat(upgrade.restoreFirst()).isFalse();
+            });
+        }
+    }
+
+    @Test
+    void theStagedArtifactKeepsItsSupervisedKindAndAnyOtherStartIsManual() {
+        assertThat(decide(NEW, staged(), true, OLD, STAGED_ARTIFACT)).isInstanceOfSatisfying(Upgrade.class, upgrade -> {
+            assertThat(upgrade.transaction().kind()).isEqualTo(TransactionKind.JAR);
+            assertThat(upgrade.transaction().databaseId()).isEqualTo(DATABASE);
         });
+        assertThat(decide(NEW, staged(), true, OLD, null)).isInstanceOfSatisfying(Upgrade.class,
+            upgrade -> assertThat(upgrade.transaction().kind()).isEqualTo(TransactionKind.MANUAL));
     }
 
     @Test
@@ -84,19 +132,18 @@ class UpgradeDecisionTest {
         assertThat(decide(NEW, pending, true, "2.9.0")).isInstanceOf(Refuse.class);
     }
 
-    @ParameterizedTest
-    @EnumSource(names = {"MIGRATING", "ROLLBACK"})
-    void anInterruptedMigrationReusesItsBackupAndNeverTakesAnother(UpdatePhase phase) {
-        assertThat(decide(NEW, backedUp(phase), true, OLD)).isInstanceOfSatisfying(Upgrade.class, upgrade -> {
+    @Test
+    void anInterruptedMigrationReusesItsBackupAndNeverTakesAnother() {
+        assertThat(decide(NEW, backedUp(), true, OLD)).isInstanceOfSatisfying(Upgrade.class, upgrade -> {
             assertThat(upgrade.backUp()).isFalse();
             assertThat(upgrade.restoreFirst()).isTrue();
-            assertThat(upgrade.transaction().backup()).isEqualTo("pre-update-1.zip");
+            assertThat(upgrade.transaction().backup()).isEqualTo(BACKUP);
         });
     }
 
     @Test
     void anInterruptedMigrationWithoutBackupIsNotBackedUpEither() {
-        assertThat(decide(NEW, pending(UpdatePhase.MIGRATING).build(), true, OLD)).isInstanceOfSatisfying(Upgrade.class, upgrade -> {
+        assertThat(decide(NEW, staged().migrating(true), true, OLD)).isInstanceOfSatisfying(Upgrade.class, upgrade -> {
             assertThat(upgrade.backUp()).isFalse();
             assertThat(upgrade.restoreFirst()).isFalse();
         });
@@ -104,25 +151,25 @@ class UpgradeDecisionTest {
 
     @Test
     void aStartThatFinishedMigratingResumes() {
-        assertThat(decide(NEW, backedUp(UpdatePhase.STARTING), true, NEW)).isInstanceOf(Resume.class);
+        assertThat(decide(NEW, backedUp().starting(), true, NEW)).isInstanceOf(Resume.class);
     }
 
     @Test
     void aNewerVersionRestoresAndReplacesTheTransactionWithoutEverLookingUntouched() {
-        assertThat(decide(NEWEST, backedUp(UpdatePhase.STARTING), true, NEW)).isInstanceOfSatisfying(Upgrade.class, upgrade -> {
+        assertThat(decide(NEWEST, backedUp().starting(), true, NEW)).isInstanceOfSatisfying(Upgrade.class, upgrade -> {
             assertThat(upgrade.restoreFirst()).isTrue();
             assertThat(upgrade.backUp()).isFalse();
             assertThat(upgrade.transaction().phase()).isEqualTo(UpdatePhase.MIGRATING);
             assertThat(upgrade.transaction().from()).isEqualTo(version(OLD));
             assertThat(upgrade.transaction().to()).isEqualTo(version(NEWEST));
-            assertThat(upgrade.transaction().managed()).isFalse();
-            assertThat(upgrade.transaction().backup()).isEqualTo("pre-update-1.zip");
+            assertThat(upgrade.transaction().kind()).isEqualTo(TransactionKind.MANUAL);
+            assertThat(upgrade.transaction().backup()).isEqualTo(BACKUP);
         });
     }
 
     @Test
     void aNewerVersionBacksUpADatabaseTheUpdateNeverTouched() {
-        assertThat(decide(NEWEST, pending(UpdatePhase.STAGED).build(), true, OLD)).isInstanceOfSatisfying(Upgrade.class, upgrade -> {
+        assertThat(decide(NEWEST, staged(), true, OLD)).isInstanceOfSatisfying(Upgrade.class, upgrade -> {
             assertThat(upgrade.restoreFirst()).isFalse();
             assertThat(upgrade.backUp()).isTrue();
         });
@@ -130,26 +177,21 @@ class UpgradeDecisionTest {
 
     @Test
     void anyOtherVersionIsRefusedWithBothUsableVersions() {
-        assertThat(decide("2.9.9", backedUp(UpdatePhase.STARTING), true, NEW)).isInstanceOfSatisfying(Refuse.class,
+        assertThat(decide("2.9.9", backedUp().starting(), true, NEW)).isInstanceOfSatisfying(Refuse.class,
             refuse -> assertThat(refuse.message()).contains(OLD, NEW));
     }
 
     @Test
     void aDatabaseWithoutModlTablesIsAFreshInstall() {
+        assertThat(decide(NEW, null, true, NEW)).isEqualTo(new Proceed(false));
         assertThat(decide(NEW, null, false, null)).isEqualTo(new Proceed(true));
     }
 
     @Test
-    void theRecordedVersionStartsNormally() {
-        assertThat(decide(NEW, null, true, NEW)).isEqualTo(new Proceed(false));
-    }
-
-    @Test
-    void aManualUpgradeIsAnUnmanagedTransactionWithABackup() {
+    void aManualUpgradeIsAManualTransactionWithABackup() {
         assertThat(decide(NEW, null, true, OLD)).isInstanceOfSatisfying(Upgrade.class, upgrade -> {
             assertThat(upgrade.backUp()).isTrue();
-            assertThat(upgrade.transaction().managed()).isFalse();
-            assertThat(upgrade.transaction().kind()).isEqualTo(TransactionKind.NONE);
+            assertThat(upgrade.transaction().kind()).isEqualTo(TransactionKind.MANUAL);
             assertThat(upgrade.transaction().databaseId()).isEqualTo(DATABASE);
         });
     }
@@ -162,7 +204,7 @@ class UpgradeDecisionTest {
 
     @Test
     void aNewerVersionSupersedingAnUnfinishedUpdateStillNeedsTheMinimum() {
-        for (UpdateTransaction pending : new UpdateTransaction[] {pending(UpdatePhase.STAGED).build(), backedUp(UpdatePhase.MIGRATING)}) {
+        for (UpdateTransaction pending : new UpdateTransaction[] {staged(), backedUp()}) {
             assertThat(decideWithMinimum("4.0.0", "3.2.0", pending)).isInstanceOfSatisfying(Refuse.class,
                 refuse -> assertThat(refuse.message()).contains("Install modl 3.2.0 first").contains("last used by modl " + OLD));
             assertThat(decideWithMinimum("4.0.0", OLD, pending)).isInstanceOfSatisfying(Upgrade.class,
@@ -188,31 +230,46 @@ class UpgradeDecisionTest {
         assertThat(decide(NEW, null, true, "dev")).isInstanceOf(Refuse.class);
     }
 
-    private static Action decide(String current, @Nullable UpdateTransaction pending, boolean tables, @Nullable String lastRun) {
-        return UpgradeDecision.decide(new UpgradeDecision.Inputs(version(current), version(OLD), pending, tables, lastRun, DATABASE,
-            false, false, "created", NOW));
+    static Action decide(String current, @Nullable UpdateTransaction pending, boolean tables, @Nullable String lastRun) {
+        return decide(current, pending, tables, lastRun, STAGED_ARTIFACT);
+    }
+
+    static Action decide(String current, @Nullable UpdateTransaction pending, boolean tables, @Nullable String lastRun,
+                         @Nullable String runningArtifact) {
+        return UpgradeDecision.decide(new UpgradeDecision.Inputs(version(current), version(OLD), pending, runningArtifact, tables,
+            lastRun, DATABASE, false, false, "created", NOW));
     }
 
     private static Action decideWithMinimum(String current, String minimum, UpdateTransaction pending) {
-        return UpgradeDecision.decide(new UpgradeDecision.Inputs(version(current), version(minimum), pending, true, NEW, DATABASE,
-            false, false, "created", NOW));
+        return UpgradeDecision.decide(new UpgradeDecision.Inputs(version(current), version(minimum), pending, null, true, NEW,
+            DATABASE, false, false, "created", NOW));
     }
 
     private static Action downgrade(boolean schemaAboveBinary) {
-        return UpgradeDecision.decide(new UpgradeDecision.Inputs(version(OLD), version(OLD), null, true, NEW, DATABASE,
+        return UpgradeDecision.decide(new UpgradeDecision.Inputs(version(OLD), version(OLD), null, null, true, NEW, DATABASE,
             schemaAboveBinary, true, "created", NOW));
     }
 
-    private static UpdateTransaction.Builder pending(UpdatePhase phase) {
-        return UpdateTransaction.builder("pending", TransactionKind.JAR, version(OLD), version(NEW), NOW).managed(true).phase(phase)
-            .databaseId(DATABASE);
+    static UpdateTransaction staged() {
+        return staged(TransactionKind.JAR);
     }
 
-    private static UpdateTransaction backedUp(UpdatePhase phase) {
-        return pending(phase).backup("pre-update-1.zip", "a".repeat(64)).schemaChanged(true).build();
+    static UpdateTransaction stagedManually() {
+        return staged(TransactionKind.MANUAL);
     }
 
-    private static ReleaseVersion version(String text) {
+    static UpdateTransaction staged(TransactionKind kind) {
+        return UpdateTransaction.builder("pending", kind, version(OLD), version(NEW), NOW)
+            .toArtifact(STAGED_ARTIFACT)
+            .databaseId(DATABASE)
+            .build();
+    }
+
+    static UpdateTransaction backedUp() {
+        return staged().backingUp().migrating(true, BACKUP, "a".repeat(64));
+    }
+
+    static ReleaseVersion version(String text) {
         return ReleaseVersion.parse(text);
     }
 }

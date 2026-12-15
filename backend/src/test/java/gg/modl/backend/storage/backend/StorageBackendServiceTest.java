@@ -16,9 +16,11 @@ import gg.modl.backend.infrastructure.logging.OperatorNotice;
 import gg.modl.backend.instance.InstanceTestKit;
 import gg.modl.backend.instance.PanelLocations;
 import gg.modl.backend.log.service.PanelActionAuditor;
-import gg.modl.backend.migration.service.ImportKind;
-import gg.modl.backend.migration.service.TestImports;
-import gg.modl.backend.migration.service.ImportExclusion;
+import gg.modl.backend.maintenance.MaintenanceConflicts;
+import gg.modl.backend.maintenance.MaintenanceKind;
+import gg.modl.backend.maintenance.MaintenanceLease;
+import gg.modl.backend.maintenance.MaintenanceOperations;
+import gg.modl.backend.maintenance.TestMaintenance;
 import gg.modl.backend.storage.StorageProperties;
 import gg.modl.backend.storage.StorageType;
 import gg.modl.backend.storage.repository.StorageReservationRepository;
@@ -67,6 +69,7 @@ class StorageBackendServiceTest {
     private final List<S3ObjectStorage> s3Clients = new CopyOnWriteArrayList<>();
     private final OperatorNotice notice = mock(OperatorNotice.class);
     private SwitchableObjectStorage storage;
+    private MaintenanceOperations maintenance;
     private StorageBackendService service;
 
     @BeforeEach
@@ -283,6 +286,40 @@ class StorageBackendServiceTest {
         assertThat(service.origins()).containsExactly("https://s3.invalid", "https://cdn.example.com");
     }
 
+    @Test
+    void storageChangesAreRefusedWhileAnUpdateIsInstalled() {
+        settings.update(stored -> stored.withS3(BUCKET).migrating(StorageType.S3, StorageType.LOCAL).migrated(null));
+        service = service();
+
+        try (MaintenanceLease update = maintenance.acquire(MaintenanceKind.UPDATE)) {
+            assertThatThrownBy(() -> service.switchTo(kit.server(), OWNER, StorageType.S3))
+                .isInstanceOfSatisfying(ConflictException.class, refused ->
+                    assertThat(refused.getMachineCode()).isEqualTo(MaintenanceConflicts.STORAGE_UPDATE_INSTALLING));
+            assertThatThrownBy(() -> service.retry(kit.server(), OWNER))
+                .isInstanceOfSatisfying(ConflictException.class, refused ->
+                    assertThat(refused.getMachineCode()).isEqualTo(MaintenanceConflicts.STORAGE_UPDATE_INSTALLING));
+            assertThatThrownBy(() -> service.removeOldCopies(kit.server(), OWNER))
+                .isInstanceOfSatisfying(ConflictException.class, refused ->
+                    assertThat(refused.getMachineCode()).isEqualTo(MaintenanceConflicts.STORAGE_UPDATE_INSTALLING));
+        }
+        assertThat(settings.current().migrationTarget()).isEmpty();
+        assertThat(transfers.latest()).isEmpty();
+    }
+
+    @Test
+    void anUpdateIsRefusedWhileUploadedFilesMoveAndMovingBackStaysPossible() {
+        settings.update(stored -> stored.withS3(BUCKET).migrating(StorageType.LOCAL, StorageType.S3));
+        service = service();
+
+        assertThatThrownBy(() -> maintenance.acquire(MaintenanceKind.UPDATE))
+            .isInstanceOfSatisfying(ConflictException.class, refused ->
+                assertThat(refused.getMachineCode()).isEqualTo(MaintenanceConflicts.UPDATE_STORAGE_MOVING));
+
+        service.switchTo(kit.server(), OWNER, StorageType.LOCAL);
+
+        assertThat(transfers.latest()).hasValueSatisfying(transfer -> assertThat(transfer.target()).isEqualTo(StorageType.LOCAL));
+    }
+
     private StorageBackendService service() {
         S3ConnectionTester tester = mock(S3ConnectionTester.class);
         when(tester.test(any())).thenReturn(new S3ConnectionResult(true, S3ConnectionResult.OK, ""));
@@ -295,10 +332,13 @@ class StorageBackendServiceTest {
 
     private StorageBackendService service(S3ConnectionTester tester, StorageProperties environment) {
         storage = new SwitchableObjectStorage(StorageRoutes.initial(environment, settings.current(), backends));
+        OldCopyRemoval oldCopyRemoval = new OldCopyRemoval(ownerMarker);
+        maintenance = TestMaintenance.with(new StorageMoveActivity(settings, oldCopyRemoval),
+            TestMaintenance.activity(MaintenanceKind.HOSTED_IMPORT, importRunning::get),
+            TestMaintenance.activity(MaintenanceKind.DATABASE_MOVE, databaseMoving::get));
         return new StorageBackendService(environment, settings, backends, storage, transfers, mock(StorageReservationRepository.class),
-            tester, ownerMarker, new OldCopyRemoval(ownerMarker),
-            TestImports.running(() -> List.of(TestImports.of(ImportKind.HOSTED, importRunning::get))), new ImportExclusion(), databaseMoving::get, kit.unitOfWork(), mock(PanelActionAuditor.class),
-            notice, Clock.systemUTC());
+            tester, ownerMarker, oldCopyRemoval, maintenance, kit.unitOfWork(), mock(PanelActionAuditor.class), notice,
+            Clock.systemUTC());
     }
 
     private StorageBackendView retryOnceTheJobHasEnded() throws InterruptedException {

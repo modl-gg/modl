@@ -6,8 +6,8 @@ import gg.modl.backend.status.StatusContributor;
 import gg.modl.backend.status.StatusFact;
 import gg.modl.backend.status.StatusItem;
 import gg.modl.backend.status.StatusSection;
-import gg.modl.backend.update.DeploymentDetector;
 import gg.modl.backend.update.ReleaseBuild;
+import gg.modl.backend.update.deployment.DeploymentProfile;
 import java.lang.management.ManagementFactory;
 import java.time.Duration;
 import java.util.List;
@@ -18,7 +18,7 @@ import org.springframework.stereotype.Component;
 @Component
 @RequiredArgsConstructor
 public class InstanceStatusFacts implements StatusContributor {
-    private final DeploymentDetector deploymentDetector;
+    private final DeploymentProfile deployment;
     private final InstanceContext instanceContext;
 
     @Override
@@ -31,7 +31,7 @@ public class InstanceStatusFacts implements StatusContributor {
         SetupPhase phase = SetupPhase.of(instanceContext.instance());
         return List.of(
             StatusItem.VERSION.ok(ReleaseBuild.current().versionText()),
-            StatusItem.DEPLOYMENT.ok(deploymentDetector.deployment().name().toLowerCase(Locale.ROOT)),
+            StatusItem.DEPLOYMENT.ok(deployment.label()),
             StatusItem.JAVA.ok(Runtime.version() + " (" + System.getProperty("java.vendor", "unknown vendor") + ")"),
             StatusItem.OPERATING_SYSTEM.ok(System.getProperty("os.name") + " " + System.getProperty("os.arch")),
             StatusItem.UPTIME.ok(StatusFormats.duration(Duration.ofMillis(ManagementFactory.getRuntimeMXBean().getUptime()))),

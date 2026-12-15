@@ -1,10 +1,5 @@
 package gg.modl.backend.update.launcher;
 
-import gg.modl.update.EmbeddedUpdateContract;
-import gg.modl.update.UpdateFiles;
-import gg.modl.update.UpdateState;
-import gg.modl.update.UpdateTransaction;
-import org.jspecify.annotations.Nullable;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.io.PrintStream;
@@ -12,30 +7,30 @@ import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
+import org.jspecify.annotations.Nullable;
 
-final class SupervisedServer {
-    static final Duration DEADLINE = Duration.ofMinutes(15);
+final class SupervisedServer implements ChildRunner {
     static final Duration STOP_GRACE = Duration.ofSeconds(30);
     private static final long POLL_MILLIS = 1000;
 
-    private final UpdateFiles files;
     private final String launcherDescriptor;
     private final PrintStream out;
     private volatile @Nullable Process child;
     private volatile boolean stopping;
 
-    SupervisedServer(UpdateFiles files, String launcherDescriptor, PrintStream out) {
-        this.files = files;
+    SupervisedServer(String launcherDescriptor, PrintStream out) {
         this.launcherDescriptor = launcherDescriptor;
         this.out = out;
         Runtime.getRuntime().addShutdownHook(new Thread(this::stopChild, "modl-launcher-stop"));
     }
 
-    boolean stopping() {
+    @Override
+    public boolean stopping() {
         return stopping;
     }
 
-    ChildExit run(List<String> command, @Nullable UpdateTransaction attempt) throws IOException, InterruptedException {
+    @Override
+    public ChildExit run(List<String> command, @Nullable AttemptDeadline deadline) throws IOException, InterruptedException {
         ProcessBuilder builder = new ProcessBuilder(command)
             .directory(Path.of("").toAbsolutePath().toFile())
             .redirectOutput(ProcessBuilder.Redirect.INHERIT)
@@ -44,29 +39,14 @@ final class SupervisedServer {
         ServerProcessCommand.prepareEnvironment(builder.environment(), launcherDescriptor);
         Process process = builder.start();
         child = process;
-        AttemptDeadline deadline = attempt == null ? null : new AttemptDeadline(attempt.id(), DEADLINE);
-        long last = System.nanoTime();
         while (!process.waitFor(POLL_MILLIS, TimeUnit.MILLISECONDS)) {
-            long now = System.nanoTime();
-            long elapsed = now - last;
-            last = now;
-            if (deadline != null && deadline.armed() && check(deadline, elapsed) == AttemptDeadline.Verdict.STOP) {
-                out.println("modl did not start within " + DEADLINE.toMinutes() + " minutes; stopping it");
+            if (deadline != null && deadline.armed() && deadline.check() == AttemptDeadline.Verdict.STOP) {
+                out.println("modl made no progress while starting the update; stopping it");
                 stop(process);
                 return new ChildExit(process.exitValue(), true);
             }
         }
         return new ChildExit(process.exitValue(), false);
-    }
-
-    private AttemptDeadline.Verdict check(AttemptDeadline deadline, long elapsedNanos) {
-        UpdateState state;
-        try {
-            state = files.readState();
-        } catch (IOException e) {
-            return deadline.observeUnreadable(elapsedNanos);
-        }
-        return deadline.observe(elapsedNanos, state.pending(), state.committed());
     }
 
     private void stopChild() {
@@ -92,16 +72,6 @@ final class SupervisedServer {
         } catch (InterruptedException e) {
             process.destroyForcibly();
             Thread.currentThread().interrupt();
-        }
-    }
-
-    record ChildExit(int code, boolean timedOut) {
-        boolean restartForUpdate() {
-            return code == EmbeddedUpdateContract.RESTART_FOR_UPDATE_EXIT_CODE;
-        }
-
-        boolean restartRequested() {
-            return code == EmbeddedUpdateContract.RESTART_EXIT_CODE;
         }
     }
 }

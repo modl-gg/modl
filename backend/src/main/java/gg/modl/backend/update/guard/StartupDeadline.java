@@ -2,72 +2,50 @@ package gg.modl.backend.update.guard;
 
 import gg.modl.backend.infrastructure.logging.OperatorNotice;
 import gg.modl.backend.infrastructure.scheduling.RepeatingTasks;
-import gg.modl.backend.update.Deployment;
-import gg.modl.backend.update.DeploymentDetector;
-import gg.modl.update.EmbeddedUpdateContract;
+import gg.modl.backend.update.deployment.DeploymentProfile;
+import gg.modl.update.AttemptClock;
+import gg.modl.update.Heartbeat;
+import gg.modl.update.UpdateFiles;
 import gg.modl.update.UpdateTransaction;
 import jakarta.annotation.PreDestroy;
+import java.io.IOException;
+import java.time.Clock;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
-import java.util.function.LongSupplier;
 import org.jspecify.annotations.Nullable;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 @Component
 public class StartupDeadline {
-    public static final Duration LIMIT = Duration.ofMinutes(15);
-
     private final OperatorNotice notice;
-    private final Deployment deployment;
-    private final boolean supervisedElsewhere;
-    private final LongSupplier nanoClock;
+    private final DeploymentProfile profile;
+    private final UpdateFiles files;
+    private final Clock clock;
     private final Object lock = new Object();
     private @Nullable ScheduledExecutorService timer;
-    private long startedNanos;
-    private long pausedNanos;
-    private long pauseBeganNanos = -1;
+    private @Nullable Instant attemptStartedAt;
     private boolean reported;
 
-    @Autowired
-    public StartupDeadline(OperatorNotice notice, DeploymentDetector deployment) {
-        this(notice, deployment.deployment(), System.getenv(EmbeddedUpdateContract.LAUNCHER_ENVIRONMENT) != null, System::nanoTime);
-    }
-
-    StartupDeadline(OperatorNotice notice, Deployment deployment, boolean launcherChild, LongSupplier nanoClock) {
+    public StartupDeadline(OperatorNotice notice, DeploymentProfile profile, UpdateFiles files, Clock clock) {
         this.notice = notice;
-        this.deployment = deployment;
-        this.supervisedElsewhere = deployment == Deployment.EMBEDDED || launcherChild;
-        this.nanoClock = nanoClock;
+        this.profile = profile;
+        this.files = files;
+        this.clock = clock;
     }
 
     public void begin() {
         synchronized (lock) {
-            startedNanos = nanoClock.getAsLong();
-        }
-    }
-
-    public void pause() {
-        synchronized (lock) {
-            if (pauseBeganNanos < 0) {
-                pauseBeganNanos = nanoClock.getAsLong();
-            }
-        }
-    }
-
-    public void resume() {
-        synchronized (lock) {
-            if (pauseBeganNanos >= 0) {
-                pausedNanos += nanoClock.getAsLong() - pauseBeganNanos;
-                pauseBeganNanos = -1;
+            if (attemptStartedAt == null) {
+                attemptStartedAt = clock.instant();
             }
         }
     }
 
     public void enforce(UpdateTransaction transaction) {
-        if (supervisedElsewhere) {
+        if (profile.supervisesStarts()) {
             return;
         }
         synchronized (lock) {
@@ -95,18 +73,28 @@ public class StartupDeadline {
     }
 
     boolean reportIfLate(UpdateTransaction transaction) {
+        Instant now = clock.instant();
+        Instant started;
         synchronized (lock) {
-            long now = nanoClock.getAsLong();
-            long pausedNow = pauseBeganNanos >= 0 ? now - pauseBeganNanos : 0;
-            if (reported || now - startedNanos - pausedNanos - pausedNow < LIMIT.toNanos()) {
+            started = attemptStartedAt;
+            if (reported || started == null || !AttemptClock.stalled(started, heartbeat(transaction), now)) {
                 return false;
             }
             reported = true;
         }
         notice.publish("modl {} has been starting for more than {} minutes after the update from {}. It keeps running, because"
             + " nothing here can return to the previous version by itself. If it never finishes: {}", transaction.to(),
-            LIMIT.toMinutes(), transaction.from(), UpdateFailureListener.wayBack(transaction, deployment));
+            Duration.between(started, now).toMinutes(), transaction.from(), UpdateWayBack.describe(transaction, profile));
         cancel();
         return true;
+    }
+
+    private @Nullable Heartbeat heartbeat(UpdateTransaction transaction) {
+        try {
+            UpdateTransaction recorded = files.readPending();
+            return recorded != null && recorded.id().equals(transaction.id()) ? recorded.heartbeat() : null;
+        } catch (IOException e) {
+            return null;
+        }
     }
 }

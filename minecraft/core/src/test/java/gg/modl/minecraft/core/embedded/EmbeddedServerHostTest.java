@@ -7,6 +7,7 @@ import gg.modl.backend.embedded.EmbeddedServer;
 import gg.modl.minecraft.core.connection.EmbeddedSettings;
 import gg.modl.minecraft.core.support.RecordingPluginLogger;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -14,6 +15,7 @@ import java.io.IOException;
 import java.net.ServerSocket;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
+import java.util.Collections;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutionException;
@@ -28,29 +30,38 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class EmbeddedServerHostTest {
     private static final long WAIT_MILLIS = 10_000;
+    private static final long START_SECONDS = 30;
+    private static final long SECOND_START_WAIT_MILLIS = 750;
     private static final byte[] SPRING_JAR = "spring-classes".getBytes(StandardCharsets.UTF_8);
+    private static final PanelRestarts NO_RESTARTS = reason -> { };
 
     @TempDir
-    Path pluginFolder;
-
-    @TempDir
-    Path payloadFolder;
+    Path temp;
 
     private final RecordingPluginLogger logger = new RecordingPluginLogger();
+    private EmbeddedReleases releases;
+
+    @BeforeEach
+    void dropInTheBasePayload() throws IOException {
+        releases = new EmbeddedReleases(temp.resolve("work"), EmbeddedServerPaths.forPluginDataFolder(temp.resolve("modl")), logger);
+        releases.dropInBase();
+    }
 
     @AfterEach
-    void clearFakeServerState() {
+    void clearFakeServerState() throws IOException {
+        releases.close();
         System.clearProperty(EmbeddedServer.CLOSED_PROPERTY);
         System.clearProperty(EmbeddedServer.INTERNAL_KEY_PROPERTY);
         System.clearProperty(EmbeddedServer.STARTING_PROPERTY);
         System.clearProperty(EmbeddedServer.HOLD_PROPERTY);
         System.clearProperty(EmbeddedServer.FAIL_PROPERTY);
+        System.clearProperty(EmbeddedServer.NO_OUTPUTS_PROPERTY);
     }
 
     @Test
     void startsThePayloadInAnIsolatedLoaderAndClosesIt() throws Exception {
         int port = freePort();
-        EmbeddedServerHandle handle = host(loopback(port), fakeServer()).start().get(30, TimeUnit.SECONDS);
+        EmbeddedServerHandle handle = host(loopback(port)).start().get(START_SECONDS, TimeUnit.SECONDS);
 
         assertEquals("http://127.0.0.1:" + port, handle.endpoint().baseUrl());
         assertEquals(System.getProperty(EmbeddedServer.INTERNAL_KEY_PROPERTY), handle.endpoint().getApiKey());
@@ -65,10 +76,31 @@ class EmbeddedServerHostTest {
     }
 
     @Test
+    void theServersProgressBudgetWidensTheStallWindow() throws Exception {
+        EmbeddedBackendAssembly assembly = releases.assembly(loopback(freePort()));
+
+        assembly.launch(NO_RESTARTS).get(START_SECONDS, TimeUnit.SECONDS).close();
+
+        assertEquals(EmbeddedServer.PROGRESS_BUDGET_SECONDS, assembly.progress().stallTimeoutSeconds());
+    }
+
+    @Test
+    void aServerWithoutTheContractOutputsIsRefusedAndStopped() throws Exception {
+        System.setProperty(EmbeddedServer.NO_OUTPUTS_PROPERTY, "true");
+
+        ExecutionException failure = assertThrows(ExecutionException.class,
+                () -> host(loopback(freePort())).start().get(START_SECONDS, TimeUnit.SECONDS));
+
+        assertTrue(failure.getCause().getMessage().contains("Replace the modl plugin jar with a matching build"),
+                failure.getCause().getMessage());
+        assertEquals("true", System.getProperty(EmbeddedServer.CLOSED_PROPERTY));
+    }
+
+    @Test
     void failsWithAClearMessageWhenThePortIsTaken() throws Exception {
         try (ServerSocket occupied = new ServerSocket(0)) {
             ExecutionException failure = assertThrows(ExecutionException.class, () -> host(EmbeddedSettings.builder()
-                    .port(occupied.getLocalPort()).build(), fakeServer()).start().get(30, TimeUnit.SECONDS));
+                    .port(occupied.getLocalPort()).build()).start().get(START_SECONDS, TimeUnit.SECONDS));
 
             assertInstanceOf(EmbeddedServerException.class, failure.getCause());
             assertTrue(failure.getCause().getMessage().contains("already in use"));
@@ -82,15 +114,22 @@ class EmbeddedServerHostTest {
         try (MavenRepositoryFixture repository = MavenRepositoryFixture.start()) {
             repository.publish(springCore, SPRING_JAR);
             CountDownLatch releaseDownload = repository.holdHalfway(springCore);
-            BasePayload payload = downloadingPayload(repository, springCore);
-            int port = freePort();
+            releases.close();
+            releases = new EmbeddedReleases(temp.resolve("downloading"), EmbeddedServerPaths.forPluginDataFolder(temp.resolve("modl")),
+                    logger, builder -> builder.central(springCore, SPRING_JAR));
+            releases.dropInBase();
+            MavenCentralDownloader downloader = new MavenCentralDownloader(
+                    new ArtifactDownloader(new Logger(new DebugLogAdapter(logger)), RetryPolicy.of(1, 0)),
+                    repository.repositoryUrl(), 1);
+            EmbeddedBackendAssembly assembly = releases.assembly(loopback(freePort()), Collections.<String, String>emptyMap(),
+                    releases.keys(), downloader);
 
-            CompletableFuture<EmbeddedServerHandle> cancelled = host(loopback(port), payload).start();
+            CompletableFuture<EmbeddedServerHandle> cancelled = assembly.launch(NO_RESTARTS);
             assertTrue(repository.arrivalOf(springCore).await(WAIT_MILLIS, TimeUnit.MILLISECONDS));
             cancelled.cancel(false);
             releaseDownload.countDown();
 
-            EmbeddedServerHandle restarted = host(loopback(port), payload).start().get(30, TimeUnit.SECONDS);
+            EmbeddedServerHandle restarted = assembly.launch(NO_RESTARTS).get(START_SECONDS, TimeUnit.SECONDS);
 
             assertTrue(cancelled.isCancelled());
             assertEquals(1, panelStartedLines());
@@ -101,7 +140,7 @@ class EmbeddedServerHostTest {
     @Test
     void aStartCancelledWhileTheServerStartsClosesTheServerOnceItIsUp() throws Exception {
         System.setProperty(EmbeddedServer.HOLD_PROPERTY, "true");
-        CompletableFuture<EmbeddedServerHandle> cancelled = host(loopback(freePort()), fakeServer()).start();
+        CompletableFuture<EmbeddedServerHandle> cancelled = host(loopback(freePort())).start();
         awaitProperty(EmbeddedServer.STARTING_PROPERTY);
 
         cancelled.cancel(false);
@@ -116,19 +155,19 @@ class EmbeddedServerHostTest {
     void aSecondStartInTheSameJvmWaitsUntilTheCancelledFirstStartHasStopped() throws Exception {
         int port = freePort();
         System.setProperty(EmbeddedServer.HOLD_PROPERTY, "true");
-        CompletableFuture<EmbeddedServerHandle> first = host(loopback(port), fakeServer()).start();
+        CompletableFuture<EmbeddedServerHandle> first = host(loopback(port)).start();
         awaitProperty(EmbeddedServer.STARTING_PROPERTY);
         first.cancel(false);
         System.clearProperty(EmbeddedServer.STARTING_PROPERTY);
 
-        CompletableFuture<EmbeddedServerHandle> second = host(loopback(port), fakeServer()).start();
-        TimeUnit.MILLISECONDS.sleep(EmbeddedServerLock.RETRY_MILLIS * 3);
+        CompletableFuture<EmbeddedServerHandle> second = host(loopback(port)).start();
+        TimeUnit.MILLISECONDS.sleep(SECOND_START_WAIT_MILLIS);
 
         assertFalse(second.isDone());
         assertFalse(System.getProperties().containsKey(EmbeddedServer.STARTING_PROPERTY));
 
         System.clearProperty(EmbeddedServer.HOLD_PROPERTY);
-        EmbeddedServerHandle handle = second.get(30, TimeUnit.SECONDS);
+        EmbeddedServerHandle handle = second.get(START_SECONDS, TimeUnit.SECONDS);
 
         assertEquals("true", System.getProperty(EmbeddedServer.CLOSED_PROPERTY));
         assertEquals(1, panelStartedLines());
@@ -141,41 +180,16 @@ class EmbeddedServerHostTest {
         System.setProperty(EmbeddedServer.FAIL_PROPERTY, "true");
 
         ExecutionException failure = assertThrows(ExecutionException.class,
-                () -> host(loopback(port), fakeServer()).start().get(30, TimeUnit.SECONDS));
+                () -> host(loopback(port)).start().get(START_SECONDS, TimeUnit.SECONDS));
         System.clearProperty(EmbeddedServer.FAIL_PROPERTY);
 
         assertTrue(failure.getCause().getMessage().contains("fake server start failure"), failure.getCause().getMessage());
-        host(loopback(port), fakeServer()).start().get(30, TimeUnit.SECONDS).close();
+        host(loopback(port)).start().get(START_SECONDS, TimeUnit.SECONDS).close();
         assertEquals(1, panelStartedLines());
     }
 
-    private EmbeddedServerHost host(EmbeddedSettings settings, BasePayload payload) {
-        return EmbeddedServerHost.builder()
-                .settings(settings)
-                .paths(paths())
-                .payloads(ManagedPayloads.unmanaged(payload))
-                .progress(new StartupProgress())
-                .configPath("plugins/modl/connection.yml")
-                .logger(logger)
-                .build();
-    }
-
-    private BasePayload fakeServer() throws IOException {
-        FakeServerPayload.write(payloadFolder);
-        return PayloadZips.base(payloadFolder, pluginFolder.resolve("archive"),
-                PayloadZips.archives(paths(), MavenCentralDownloader.create(logger), logger));
-    }
-
-    private BasePayload downloadingPayload(MavenRepositoryFixture repository, MavenArtifact library) throws IOException {
-        FakeServerPayload.builder(payloadFolder).central(library, SPRING_JAR).write();
-        MavenCentralDownloader downloader = new MavenCentralDownloader(
-                new ArtifactDownloader(new Logger(new DebugLogAdapter(logger)), RetryPolicy.of(1, 0)),
-                repository.repositoryUrl(), 1);
-        return PayloadZips.base(payloadFolder, pluginFolder.resolve("archive"), PayloadZips.archives(paths(), downloader, logger));
-    }
-
-    private EmbeddedServerPaths paths() {
-        return EmbeddedServerPaths.forPluginDataFolder(pluginFolder);
+    private EmbeddedServerHost host(EmbeddedSettings settings) {
+        return releases.assembly(settings).host(NO_RESTARTS);
     }
 
     private long panelStartedLines() {
@@ -196,7 +210,7 @@ class EmbeddedServerHostTest {
         while (!condition.getAsBoolean() && System.nanoTime() < deadline) TimeUnit.MILLISECONDS.sleep(10);
     }
 
-    private static int freePort() throws IOException {
+    static int freePort() throws IOException {
         try (ServerSocket socket = new ServerSocket(0)) {
             return socket.getLocalPort();
         }

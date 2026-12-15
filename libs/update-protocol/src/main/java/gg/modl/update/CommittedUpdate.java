@@ -7,7 +7,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 public final class CommittedUpdate {
-    public static final int FORMAT = 1;
+    public static final int FORMAT = 2;
 
     private final String transactionId;
     private final TransactionKind kind;
@@ -32,14 +32,15 @@ public final class CommittedUpdate {
     }
 
     static CommittedUpdate fromJson(JsonFields fields) throws InvalidJsonFieldException {
-        if (fields.integer("format") != FORMAT) {
-            throw new InvalidJsonFieldException("has an unsupported format");
-        }
-        return new CommittedUpdate(fields.text("transactionId"), fields.constant("kind", TransactionKind.class),
+        StateFormat.require(fields, FORMAT);
+        return new CommittedUpdate(fields.text("transactionId"), fields.constantOr("kind", TransactionKind.class, TransactionKind.OTHER),
             fields.version("version"), fields.optionalText("artifact"), fields.instant("committedAt"));
     }
 
     Map<String, Object> toJson() {
+        if (kind == TransactionKind.OTHER) {
+            throw new IllegalStateException("A committed update of an unknown kind is not rewritten by this modl");
+        }
         Map<String, Object> json = new LinkedHashMap<String, Object>();
         json.put("format", FORMAT);
         json.put("transactionId", transactionId);

@@ -6,6 +6,7 @@ import gg.modl.backend.hostedimport.intake.ImportArchiveFiles;
 import gg.modl.backend.hostedimport.intake.LinkDownloader;
 import gg.modl.backend.hostedimport.intake.LinkPolicy;
 import gg.modl.backend.hostedimport.job.ArchiveSession;
+import gg.modl.backend.hostedimport.job.HostedImportActivity;
 import gg.modl.backend.hostedimport.job.ImportApplier;
 import gg.modl.backend.hostedimport.job.ImportCompletion;
 import gg.modl.backend.hostedimport.job.ImportEligibility;
@@ -30,9 +31,8 @@ import gg.modl.backend.hostedimport.model.RetentionPlan;
 import gg.modl.backend.hostedimport.repository.HostedImportStateRepository;
 import gg.modl.backend.instance.setup.SetupBlocker;
 import gg.modl.backend.log.service.PanelActionAuditor;
-import gg.modl.backend.migration.service.ConcurrentImport;
-import gg.modl.backend.migration.service.ImportKind;
-import gg.modl.backend.migration.service.ImportExclusion;
+import gg.modl.backend.maintenance.MaintenanceKind;
+import gg.modl.backend.maintenance.MaintenanceOperations;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.server.data.SetupStep;
 import gg.modl.backend.settings.service.DataRetentionSettingsService;
@@ -58,7 +58,7 @@ import org.springframework.stereotype.Service;
 
 @Service
 @RequiredArgsConstructor
-public class HostedImportService implements SetupBlocker, ConcurrentImport {
+public class HostedImportService implements SetupBlocker {
     public static final String IMPORT_ACTIVE = "IMPORT_ACTIVE";
     public static final int MAX_CHUNK_BYTES = 8 * 1024 * 1024;
     private static final Duration PROGRESS_EVERY = Duration.ofSeconds(2);
@@ -78,7 +78,8 @@ public class HostedImportService implements SetupBlocker, ConcurrentImport {
     private final ImportNotices notices;
     private final ArchiveSession session;
     private final ImportPlanFactory planFactory;
-    private final ImportExclusion exclusion;
+    private final HostedImportActivity activity;
+    private final MaintenanceOperations maintenance;
     private final StorageOwnership storageOwnership;
     private final DataRetentionSettingsService dataRetention;
     private final ReplayRetentionSettingsService replayRetention;
@@ -114,7 +115,7 @@ public class HostedImportService implements SetupBlocker, ConcurrentImport {
     }
 
     private ImportJob begin(Server server, ImportSource source, @Nullable String fileName, long size, @Nullable String expectedSha256) {
-        ImportJob created = exclusion.exclusively(() -> unitOfWork.write(() -> {
+        ImportJob created = maintenance.startDurable(MaintenanceKind.HOSTED_IMPORT, () -> unitOfWork.write(() -> {
             Optional<ImportJob> current = stateRepository.find().map(HostedImportStateRepository.StoredJob::job);
             if (current.filter(job -> job.status().isInProgress()).isPresent()) {
                 throw HostedImportException.inProgress();
@@ -240,7 +241,7 @@ public class HostedImportService implements SetupBlocker, ConcurrentImport {
     }
 
     public ImportJob start(Server server, ImportRequests.Start request) {
-        return exclusion.exclusively(() -> {
+        return maintenance.startDurable(MaintenanceKind.HOSTED_IMPORT, () -> {
             ImportJob job = requireJob(request.importId(), ImportStatus.REVIEW);
             if (!eligibility.dataBlockers(server).isEmpty()) {
                 throw HostedImportException.notAvailable();
@@ -361,18 +362,8 @@ public class HostedImportService implements SetupBlocker, ConcurrentImport {
         return step == SetupStep.IMPORT ? activeCode() : Optional.empty();
     }
 
-    @Override
-    public ImportKind kind() {
-        return ImportKind.HOSTED;
-    }
-
-    @Override
-    public boolean isInProgress() {
-        return states.current().filter(job -> job.status().isInProgress()).isPresent();
-    }
-
     private Optional<String> activeCode() {
-        return isInProgress() ? Optional.of(IMPORT_ACTIVE) : Optional.empty();
+        return activity.isActive() ? Optional.of(IMPORT_ACTIVE) : Optional.empty();
     }
 
     private ImportJob requireJob(String importId, ImportStatus status) {

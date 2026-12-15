@@ -59,6 +59,7 @@ const BLOCKER_KEYS: Readonly<Record<string, string>> = {
   PLUGIN_IMPORT_ACTIVE: 'pages.setup.import.blocked.pluginImport',
   STORAGE_MOVING: 'pages.setup.import.blocked.storageMoving',
   DATABASE_MOVING: 'pages.setup.import.blocked.databaseMoving',
+  UPDATE_INSTALLING: 'pages.setup.import.blocked.updateInstalling',
 };
 
 const REASON_KEYS: Readonly<Record<string, string>> = {

@@ -2,7 +2,7 @@ package gg.modl.backend.update.launcher;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import gg.modl.update.EmbeddedUpdateContract;
+import gg.modl.backend.update.deployment.LauncherProtocol;
 import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.List;
@@ -29,11 +29,11 @@ class ServerProcessCommandTest {
         Map<String, String> environment = new HashMap<>(Map.of("JAVA_TOOL_OPTIONS", "-agentlib:jdwp=address=5005",
             "JDK_JAVA_OPTIONS", "-Dfrom.jdk=1", "PATH", "/usr/bin"));
 
-        ServerProcessCommand.prepareEnvironment(environment, "1:3.0.0:");
+        ServerProcessCommand.prepareEnvironment(environment, "version=3.0.0");
 
         assertThat(ServerProcessCommand.OPTION_VARIABLES).containsExactly("JAVA_TOOL_OPTIONS", "JDK_JAVA_OPTIONS");
         assertThat(environment).containsOnly(Map.entry("PATH", "/usr/bin"),
-            Map.entry(EmbeddedUpdateContract.LAUNCHER_ENVIRONMENT, "1:3.0.0:"));
+            Map.entry(LauncherProtocol.ENVIRONMENT, "version=3.0.0"));
     }
 
     @Test

@@ -2,6 +2,7 @@ package gg.modl.minecraft.core.embedded;
 
 import com.alessiodp.libby.Repositories;
 import com.alessiodp.libby.download.ArtifactDownloader;
+import com.alessiodp.libby.download.IntegrityException;
 import com.alessiodp.libby.download.LocalFileException;
 import com.alessiodp.libby.logging.Logger;
 import gg.modl.minecraft.core.util.Hex;
@@ -89,22 +90,28 @@ final class MavenCentralDownloader implements ServerLibraryDownloader {
         try {
             return done.get();
         } catch (ExecutionException failed) {
-            Throwable cause = failed.getCause();
-            throw new EmbeddedServerException(failureMessage(cause, directory), cause);
+            throw classified(failed.getCause(), directory);
         }
     }
 
-    private String failureMessage(@Nullable Throwable cause, Path directory) {
-        Throwable local = cause == null ? null : cause.getCause();
-        if (cause instanceof LibraryDownloadException && local instanceof LocalFileException) {
-            return "The built-in panel could not save its libraries (" + local.getMessage() + "). Free disk "
-                    + "space or fix the permissions of " + directory + "; modl tries again on the next start.";
+    private EmbeddedServerException classified(@Nullable Throwable cause, Path directory) {
+        Throwable failure = cause instanceof LibraryDownloadException ? cause.getCause() : cause;
+        String library = cause instanceof LibraryDownloadException ? cause.getMessage() : "its libraries (" + cause + ")";
+        if (failure instanceof LocalFileException) {
+            return EmbeddedServerException.acquisition("The built-in panel could not save its libraries (" + failure.getMessage()
+                    + "). Free disk space or fix the permissions of " + directory + "; modl tries again on the next start.", cause);
         }
-        String failure = cause instanceof LibraryDownloadException
-                ? cause.getMessage()
-                : "its libraries (" + cause + ")";
-        return "The built-in panel could not download " + failure + ". This server needs outbound HTTPS access to "
-                + URI.create(repository).getHost() + "; modl tries the download again on the next start.";
+        if (failure instanceof IntegrityException) {
+            return EmbeddedServerException.integrity("The built-in panel downloaded " + library + ", which is not the published"
+                    + " library. Something between this server and " + host() + " changes downloads; modl tries the download again"
+                    + " on the next start.", cause);
+        }
+        return EmbeddedServerException.acquisition("The built-in panel could not download " + library + ". This server needs"
+                + " outbound HTTPS access to " + host() + "; modl tries the download again on the next start.", cause);
+    }
+
+    private String host() {
+        return URI.create(repository).getHost();
     }
 
     private static void requireNotCancelled(BooleanSupplier cancelled) {

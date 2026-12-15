@@ -6,15 +6,22 @@ import gg.modl.minecraft.core.connection.EmbeddedSettings;
 import gg.modl.minecraft.core.util.Hex;
 import gg.modl.minecraft.core.util.JavaRuntime;
 import gg.modl.minecraft.core.util.PluginLogger;
-import gg.modl.update.EmbeddedUpdateContract;
+import gg.modl.update.ArtifactMismatchException;
+import gg.modl.update.BuildContract;
+import gg.modl.update.EmbeddedHostContract.Inputs;
+import gg.modl.update.ReleaseTrust;
+import gg.modl.update.ReleaseVersion;
+import gg.modl.update.SignedRelease;
+import gg.modl.update.UpdateEligibility;
 import lombok.Builder;
 
 import java.io.IOException;
 import java.security.SecureRandom;
+import java.util.ArrayList;
 import java.util.Collections;
-import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
-import java.util.Optional;
+import java.util.TreeSet;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Function;
@@ -22,7 +29,6 @@ import java.util.function.Function;
 @Builder
 public final class EmbeddedServerHost {
     private static final String ENTRYPOINT_CLASS = "gg.modl.backend.embedded.EmbeddedServer";
-    private static final int REQUIRED_JAVA_VERSION = EmbeddedUpdateContract.MIN_JAVA;
     private static final long RECOMMENDED_MAX_HEAP_BYTES = 2L * 1024 * 1024 * 1024;
     private static final long BYTES_PER_MEBIBYTE = 1024L * 1024;
     private static final int INTERNAL_KEY_BYTES = 32;
@@ -30,11 +36,12 @@ public final class EmbeddedServerHost {
 
     private final EmbeddedSettings settings;
     private final EmbeddedServerPaths paths;
-    private final ManagedPayloads payloads;
-    @Builder.Default
-    private final String internalApiKey = newInternalApiKey();
-    @Builder.Default
-    private final Map<String, Object> updateInputs = Collections.emptyMap();
+    private final ReleaseArtifacts artifacts;
+    private final StartJournal journal;
+    private final OwnedDirectories directories;
+    private final EmbeddedUpdateSupervisor updates;
+    private final PanelRestarts restarts;
+    private final String internalApiKey;
     @Builder.Default
     private final Map<String, String> forwardedSwitches = Collections.emptyMap();
     private final StartupProgress progress;
@@ -69,72 +76,152 @@ public final class EmbeddedServerHost {
 
     private EmbeddedServerHandle startServer(CompletableFuture<EmbeddedServerHandle> started) throws Exception {
         progress.beginStart();
+        journal.newLaunch();
         requireSupportedJava();
         warnOnSmallHeap();
-        EmbeddedServerLock lock = EmbeddedServerLock.acquire(paths.getLockFile(), started::isCancelled, logger);
+        EmbeddedServerLock lock = lock(started);
         try {
             progress.advance();
             PortProbe.awaitAvailable(settings.bind(), configPath, PORT_RELEASE_WAIT_MILLIS);
-            return startSelected(payloads.select(started::isCancelled), lock, started);
+            return startPlanned(plan(), lock, started);
         } catch (Throwable failure) {
             lock.close();
             throw failure;
         }
     }
 
-    private EmbeddedServerHandle startSelected(SelectedPayload selected, EmbeddedServerLock lock,
-                                               CompletableFuture<EmbeddedServerHandle> started) throws Exception {
-        if (!selected.attemptsUpdate()) return startPayload(selected, lock, started);
-        EmbeddedServerHandle updated;
+    private EmbeddedServerLock lock(CompletableFuture<EmbeddedServerHandle> started) {
+        progress.waitingForPreviousStart(true);
+        EmbeddedServerLock lock;
         try {
-            updated = startPayload(selected, lock, started);
-        } catch (CancellationException cancelled) {
-            throw cancelled;
-        } catch (Exception | LinkageError failure) {
-            return startRolledBack(selected, failure, lock, started);
+            lock = EmbeddedServerLock.acquire(paths.getLockFile(), started::isCancelled);
+        } finally {
+            progress.waitingForPreviousStart(false);
         }
-        finishUpdate(selected);
-        return updated;
+        progress.forwardTo(lock::progress);
+        return lock;
     }
 
-    private EmbeddedServerHandle startRolledBack(SelectedPayload failed, Throwable failure, EmbeddedServerLock lock,
-                                                 CompletableFuture<EmbeddedServerHandle> started) throws Exception {
-        requireStillWanted(started);
-        Optional<SelectedPayload> previous = payloads.rollBack(failed, describe(failure), started::isCancelled);
-        if (!previous.isPresent()) {
-            throw new EmbeddedServerException(failed.describe() + " did not start (" + describe(failure)
-                    + ") and the update cannot be rolled back automatically. Restart the Minecraft server to finish or roll back"
-                    + " the update. Details are in " + paths.serverLog() + ".", failure);
-        }
-        logger.warning(failed.describe() + " did not start (" + describe(failure) + "). Returning to "
-                + previous.get().describe() + ".");
-        PortProbe.awaitAvailable(settings.bind(), configPath, PORT_RELEASE_WAIT_MILLIS);
-        return startPayload(previous.get(), lock, started);
+    private PayloadPlan plan() throws IOException {
+        return PayloadPlan.of(artifacts.pin().version(), journal.read());
     }
 
-    private EmbeddedServerHandle startPayload(SelectedPayload selected, EmbeddedServerLock lock,
+    private EmbeddedServerHandle startPlanned(PayloadPlan plan, EmbeddedServerLock lock,
                                               CompletableFuture<EmbeddedServerHandle> started) throws Exception {
+        if (plan.attemptsUpdate() || plan.rollsBack()) progress.attemptingUpdate();
         InstalledPayload installed;
         try {
-            installed = install(selected, started);
-        } finally {
-            selected.close();
+            installed = prepare(plan, started);
+        } catch (EmbeddedServerException unavailable) {
+            if (!plan.attemptsUpdate() || !journal.hasStagedUpdate()) throw unavailable;
+            if (unavailable.failureClass().defersUpdate()) return startDeferringTheUpdate(plan, unavailable, lock, started);
+            if (unavailable.failureClass().abandonsUpdate()) return startFallback(plan, unavailable, lock, started);
+            throw unavailable;
         }
+        BackendEndpoint endpoint = BackendEndpointResolver.embedded(settings, internalApiKey);
+        Map<String, Object> inputs = contractInputs();
         requireStillWanted(started);
         progress.advance();
-        BackendEndpoint endpoint = BackendEndpointResolver.embedded(settings, internalApiKey);
-        EmbeddedServerHandle handle = EmbeddedServerHandle.start(installed.getJars(), lock, endpoint, logger,
-                serverClassLoader -> entrypoint(serverClassLoader).apply(input()));
-        payloads.started(installed);
+        journal.begin(plan);
+        EmbeddedServerHandle handle;
+        try {
+            handle = EmbeddedServerHandle.start(installed.getJars(), lock, endpoint, logger,
+                    serverClassLoader -> entrypoint(serverClassLoader).apply(inputs));
+        } catch (Exception | LinkageError failure) {
+            if (!plan.attemptsUpdate() || !EmbeddedServerException.classOf(failure).consumesUpdateAttempt()) throw failure;
+            return startFallback(plan, failure, lock, started);
+        }
+        if (plan.attemptsUpdate()) finishUpdate(plan, installed);
         return handle;
     }
 
-    private void finishUpdate(SelectedPayload updated) {
+    private EmbeddedServerHandle startDeferringTheUpdate(PayloadPlan update, EmbeddedServerException unavailable,
+                                                         EmbeddedServerLock lock, CompletableFuture<EmbeddedServerHandle> started)
+            throws Exception {
+        PayloadPlan current = PayloadPlan.deferringTheUpdate(artifacts.pin().version(), journal.read());
+        logger.warning("The update to " + update.describe() + " cannot be prepared (" + describe(unavailable) + "). Starting "
+                + current.describe() + "; modl tries the update again on the next start.");
+        return startPlanned(current, lock, started);
+    }
+
+    private EmbeddedServerHandle startFallback(PayloadPlan failed, Throwable failure, EmbeddedServerLock lock,
+                                               CompletableFuture<EmbeddedServerHandle> started) throws Exception {
+        requireStillWanted(started);
+        String reason = describe(failure);
+        if (!journal.rollBackAfterStartFailure(failed.transactionId(), reason)) {
+            throw new EmbeddedServerException(failed.describe() + " did not start (" + reason
+                    + ") and the update cannot be rolled back automatically. Restart the Minecraft server to finish or roll back"
+                    + " the update. Details are in " + paths.serverLog() + ".", failure);
+        }
+        PayloadPlan fallback = plan();
+        logger.warning(failed.describe() + " did not start (" + reason + "). Returning to " + fallback.describe() + ".");
+        PortProbe.awaitAvailable(settings.bind(), configPath, PORT_RELEASE_WAIT_MILLIS);
+        return startPlanned(fallback, lock, started);
+    }
+
+    private InstalledPayload prepare(PayloadPlan plan, CompletableFuture<EmbeddedServerHandle> started) throws IOException {
+        try (VerifiedArchive archive = acquire(plan, started)) {
+            InstalledPayload installed = install(archive, plan, started);
+            directories.sweepForStart(artifacts.pin().version(), plan.versionsInUse());
+            return installed;
+        }
+    }
+
+    private VerifiedArchive acquire(PayloadPlan plan, CompletableFuture<EmbeddedServerHandle> started) throws IOException {
+        if (plan.source() == PayloadPlan.Source.PINNED) return artifacts.pinned(started::isCancelled);
+        SignedRelease release = artifacts.signedRelease(plan.version(), started::isCancelled);
+        if (plan.runsCommittedUpdate()) requireEligible(release);
+        return artifacts.release(release, started::isCancelled);
+    }
+
+    private void requireEligible(SignedRelease release) throws IOException {
+        ReleaseVersion host = artifacts.pin().version();
+        UpdateEligibility eligibility = EmbeddedEligibility.decide(release, host, release.version(), artifacts.trust());
+        if (!eligibility.installable()) {
+            throw new EmbeddedServerException("The installed update cannot run on this plugin: "
+                    + EmbeddedEligibility.refusal(eligibility, release.version(), host));
+        }
+    }
+
+    private InstalledPayload install(VerifiedArchive archive, PayloadPlan plan, CompletableFuture<EmbeddedServerHandle> started) {
+        DownloadProgress downloads = new DownloadProgress(logger, progress);
+        InstalledPayload installed;
         try {
-            if (payloads.committed(updated)) updated.payload().pruneLibrariesExcept(payloads.runningLibraries());
+            LibraryRetention retention = updates.preparing() ? LibraryRetention.KEEP_OTHERS : plan.libraries();
+            installed = archive.payload().install(downloads, started::isCancelled, retention);
+        } catch (ArtifactMismatchException corrupt) {
+            throw EmbeddedServerException.integrity(plan.source() == PayloadPlan.Source.PINNED
+                    ? corrupt.getMessage() + " Replace the modl plugin jar with a complete build."
+                    : String.valueOf(corrupt.getMessage()), corrupt);
+        } catch (IOException unwritable) {
+            throw EmbeddedServerException.acquisition("The built-in panel could not install its libraries to "
+                    + paths.getLibraryDirectory() + " (" + unwritable.getMessage() + "). Free disk space or fix the permissions"
+                    + " of " + paths.getLibraryDirectory() + "; modl tries again on the next start.", unwritable);
+        }
+        if (installed.changedAnything()) {
+            String downloaded = installed.getDownloadedCount() > 0 ? " (" + downloads.summary() + ")" : "";
+            logger.info("Installed modl server " + installed.getVersion() + " libraries to " + paths.getLibraryDirectory()
+                    + downloaded);
+        }
+        return installed;
+    }
+
+    private void finishUpdate(PayloadPlan updated, InstalledPayload installed) {
+        try {
+            if (journal.committed(updated.transactionId())) directories.removeStaleLibraries(installed.libraryFileNames());
         } catch (IOException unfinished) {
             logger.debug("Could not tidy up after the update to " + updated.describe() + ": " + unfinished.getMessage());
         }
+    }
+
+    Map<String, Object> contractInputs() throws IOException {
+        ReleaseTrust trust = artifacts.trust();
+        List<String> keyIds = new ArrayList<>(new TreeSet<>(trust.keys().keyIds()));
+        Inputs.Builder inputs = Inputs.builder(EmbeddedServerProperties.of(settings, paths, internalApiKey, forwardedSwitches),
+                        new EmbeddedLogSink(logger), progress::report, artifacts.pin().version(), keyIds)
+                .panelRestart(() -> restarts.request(PanelRestartReason.DATABASE_MOVE));
+        if (trust.offersUpdates()) inputs.updates(updates::prepareAsync, updates.restartWith(restarts));
+        return inputs.build().toMap();
     }
 
     private static void requireStillWanted(CompletableFuture<EmbeddedServerHandle> started) {
@@ -142,8 +229,9 @@ public final class EmbeddedServerHost {
     }
 
     private void requireSupportedJava() {
-        if (JavaRuntime.currentFeatureVersion() < REQUIRED_JAVA_VERSION) {
-            throw new EmbeddedServerException("The built-in panel needs Java 21 or newer. Update Java or use mode: remote.");
+        if (JavaRuntime.currentFeatureVersion() < BuildContract.MIN_JAVA) {
+            throw new EmbeddedServerException("The built-in panel needs Java " + BuildContract.MIN_JAVA
+                    + " or newer. Update Java or use mode: remote.");
         }
     }
 
@@ -152,18 +240,6 @@ public final class EmbeddedServerHost {
         if (maxHeap >= RECOMMENDED_MAX_HEAP_BYTES) return;
         logger.warning("This server has a maximum heap of " + maxHeap / BYTES_PER_MEBIBYTE
                 + " MiB. The built-in panel shares it, so give the server at least 2 GiB (for example -Xmx2G).");
-    }
-
-    private InstalledPayload install(SelectedPayload selected, CompletableFuture<EmbeddedServerHandle> started)
-            throws IOException {
-        DownloadProgress downloads = new DownloadProgress(logger, progress);
-        InstalledPayload installed = selected.payload().install(downloads, started::isCancelled, selected.retainedLibraries());
-        if (installed.changedAnything()) {
-            String downloaded = installed.getDownloadedCount() > 0 ? " (" + downloads.summary() + ")" : "";
-            logger.info("Installed modl server " + installed.getVersion() + " libraries to " + paths.getLibraryDirectory()
-                    + downloaded);
-        }
-        return installed;
     }
 
     @SuppressWarnings("unchecked")
@@ -175,14 +251,6 @@ public final class EmbeddedServerHost {
             throw new EmbeddedServerException(ENTRYPOINT_CLASS + " is not a valid embedded entrypoint.");
         }
         return (Function<Map<String, Object>, AutoCloseable>) instance;
-    }
-
-    private Map<String, Object> input() {
-        Map<String, Object> input = new HashMap<>(updateInputs);
-        input.put("properties", EmbeddedServerProperties.of(settings, paths, internalApiKey, forwardedSwitches));
-        input.put("logSink", new EmbeddedLogSink(logger));
-        input.put("logDir", paths.getLogDirectory().toString());
-        return input;
     }
 
     public static String newInternalApiKey() {

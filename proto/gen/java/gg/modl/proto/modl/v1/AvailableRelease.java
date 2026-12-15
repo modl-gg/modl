@@ -33,6 +33,7 @@ private static final long serialVersionUID = 0L;
     installAvailability_ = 0;
     minUpgradeFrom_ = "";
     imageReference_ = "";
+    requiredVersion_ = "";
   }
 
   public static final com.google.protobuf.Descriptors.Descriptor
@@ -298,6 +299,53 @@ private static final long serialVersionUID = 0L;
     }
   }
 
+  public static final int REQUIRED_VERSION_FIELD_NUMBER = 13;
+  @SuppressWarnings("serial")
+  private volatile java.lang.Object requiredVersion_ = "";
+  /**
+   * <code>optional string required_version = 13 [json_name = "requiredVersion"];</code>
+   * @return Whether the requiredVersion field is set.
+   */
+  @java.lang.Override
+  public boolean hasRequiredVersion() {
+    return ((bitField0_ & 0x00000002) != 0);
+  }
+  /**
+   * <code>optional string required_version = 13 [json_name = "requiredVersion"];</code>
+   * @return The requiredVersion.
+   */
+  @java.lang.Override
+  public java.lang.String getRequiredVersion() {
+    java.lang.Object ref = requiredVersion_;
+    if (ref instanceof java.lang.String) {
+      return (java.lang.String) ref;
+    } else {
+      com.google.protobuf.ByteString bs = 
+          (com.google.protobuf.ByteString) ref;
+      java.lang.String s = bs.toStringUtf8();
+      requiredVersion_ = s;
+      return s;
+    }
+  }
+  /**
+   * <code>optional string required_version = 13 [json_name = "requiredVersion"];</code>
+   * @return The bytes for requiredVersion.
+   */
+  @java.lang.Override
+  public com.google.protobuf.ByteString
+      getRequiredVersionBytes() {
+    java.lang.Object ref = requiredVersion_;
+    if (ref instanceof java.lang.String) {
+      com.google.protobuf.ByteString b = 
+          com.google.protobuf.ByteString.copyFromUtf8(
+              (java.lang.String) ref);
+      requiredVersion_ = b;
+      return b;
+    } else {
+      return (com.google.protobuf.ByteString) ref;
+    }
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -342,6 +390,9 @@ private static final long serialVersionUID = 0L;
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(imageReference_)) {
       com.google.protobuf.GeneratedMessage.writeString(output, 12, imageReference_);
     }
+    if (((bitField0_ & 0x00000002) != 0)) {
+      com.google.protobuf.GeneratedMessage.writeString(output, 13, requiredVersion_);
+    }
     getUnknownFields().writeTo(output);
   }
   private int computeSerializedSize_0() {
@@ -381,6 +432,9 @@ private static final long serialVersionUID = 0L;
     }
     if (!com.google.protobuf.GeneratedMessage.isStringEmpty(imageReference_)) {
       size += com.google.protobuf.GeneratedMessage.computeStringSize(12, imageReference_);
+    }
+    if (((bitField0_ & 0x00000002) != 0)) {
+      size += com.google.protobuf.GeneratedMessage.computeStringSize(13, requiredVersion_);
     }
     return size;
   }
@@ -428,6 +482,11 @@ private static final long serialVersionUID = 0L;
         != other.getMinJava()) return false;
     if (!getImageReference()
         .equals(other.getImageReference())) return false;
+    if (hasRequiredVersion() != other.hasRequiredVersion()) return false;
+    if (hasRequiredVersion()) {
+      if (!getRequiredVersion()
+          .equals(other.getRequiredVersion())) return false;
+    }
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -464,6 +523,10 @@ private static final long serialVersionUID = 0L;
     hash = (53 * hash) + getMinJava();
     hash = (37 * hash) + IMAGE_REFERENCE_FIELD_NUMBER;
     hash = (53 * hash) + getImageReference().hashCode();
+    if (hasRequiredVersion()) {
+      hash = (37 * hash) + REQUIRED_VERSION_FIELD_NUMBER;
+      hash = (53 * hash) + getRequiredVersion().hashCode();
+    }
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
     return hash;
@@ -615,6 +678,7 @@ private static final long serialVersionUID = 0L;
       minUpgradeFrom_ = "";
       minJava_ = 0;
       imageReference_ = "";
+      requiredVersion_ = "";
       return this;
     }
 
@@ -682,6 +746,10 @@ private static final long serialVersionUID = 0L;
       if (((from_bitField0_ & 0x00000200) != 0)) {
         result.imageReference_ = imageReference_;
       }
+      if (((from_bitField0_ & 0x00000400) != 0)) {
+        result.requiredVersion_ = requiredVersion_;
+        to_bitField0_ |= 0x00000002;
+      }
       result.bitField0_ |= to_bitField0_;
     }
 
@@ -733,6 +801,11 @@ private static final long serialVersionUID = 0L;
       if (!other.getImageReference().isEmpty()) {
         imageReference_ = other.imageReference_;
         bitField0_ |= 0x00000200;
+        onChanged();
+      }
+      if (other.hasRequiredVersion()) {
+        requiredVersion_ = other.requiredVersion_;
+        bitField0_ |= 0x00000400;
         onChanged();
       }
       this.mergeUnknownFields(other.getUnknownFields());
@@ -811,6 +884,11 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000200;
               break;
             } // case 98
+            case 106: {
+              requiredVersion_ = input.readStringRequireUtf8();
+              bitField0_ |= 0x00000400;
+              break;
+            } // case 106
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -1411,6 +1489,85 @@ private static final long serialVersionUID = 0L;
       checkByteStringIsUtf8(value);
       imageReference_ = value;
       bitField0_ |= 0x00000200;
+      onChanged();
+      return this;
+    }
+
+    private java.lang.Object requiredVersion_ = "";
+    /**
+     * <code>optional string required_version = 13 [json_name = "requiredVersion"];</code>
+     * @return Whether the requiredVersion field is set.
+     */
+    public boolean hasRequiredVersion() {
+      return ((bitField0_ & 0x00000400) != 0);
+    }
+    /**
+     * <code>optional string required_version = 13 [json_name = "requiredVersion"];</code>
+     * @return The requiredVersion.
+     */
+    public java.lang.String getRequiredVersion() {
+      java.lang.Object ref = requiredVersion_;
+      if (!(ref instanceof java.lang.String)) {
+        com.google.protobuf.ByteString bs =
+            (com.google.protobuf.ByteString) ref;
+        java.lang.String s = bs.toStringUtf8();
+        requiredVersion_ = s;
+        return s;
+      } else {
+        return (java.lang.String) ref;
+      }
+    }
+    /**
+     * <code>optional string required_version = 13 [json_name = "requiredVersion"];</code>
+     * @return The bytes for requiredVersion.
+     */
+    public com.google.protobuf.ByteString
+        getRequiredVersionBytes() {
+      java.lang.Object ref = requiredVersion_;
+      if (ref instanceof String) {
+        com.google.protobuf.ByteString b = 
+            com.google.protobuf.ByteString.copyFromUtf8(
+                (java.lang.String) ref);
+        requiredVersion_ = b;
+        return b;
+      } else {
+        return (com.google.protobuf.ByteString) ref;
+      }
+    }
+    /**
+     * <code>optional string required_version = 13 [json_name = "requiredVersion"];</code>
+     * @param value The requiredVersion to set.
+     * @return This builder for chaining.
+     */
+    public Builder setRequiredVersion(
+        java.lang.String value) {
+      java.util.Objects.requireNonNull(value);
+      requiredVersion_ = value;
+      bitField0_ |= 0x00000400;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>optional string required_version = 13 [json_name = "requiredVersion"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearRequiredVersion() {
+      requiredVersion_ = getDefaultInstance().getRequiredVersion();
+      bitField0_ = (bitField0_ & ~0x00000400);
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>optional string required_version = 13 [json_name = "requiredVersion"];</code>
+     * @param value The bytes for requiredVersion to set.
+     * @return This builder for chaining.
+     */
+    public Builder setRequiredVersionBytes(
+        com.google.protobuf.ByteString value) {
+      java.util.Objects.requireNonNull(value);
+      checkByteStringIsUtf8(value);
+      requiredVersion_ = value;
+      bitField0_ |= 0x00000400;
       onChanged();
       return this;
     }

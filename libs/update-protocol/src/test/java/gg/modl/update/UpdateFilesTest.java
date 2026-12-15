@@ -35,11 +35,11 @@ class UpdateFilesTest {
 
     @Test
     void writesAndReadsStateAtomically() throws Exception {
-        UpdateFiles files = new UpdateFiles(dataDirectory, new GsonJson());
+        UpdateFiles files = new UpdateFiles(dataDirectory);
         UpdateTransaction pending = UpdateTransaction.builder("id-1", TransactionKind.JAR, ReleaseVersion.parse("3.0.0"),
                 ReleaseVersion.parse("3.0.1"), NOW)
-            .managed(true).toArtifact(files.relativeArtifact(ReleaseVersion.parse("3.0.1"), ArtifactKind.SERVER))
-            .backup("pre-update-20261201-120000.zip", "d".repeat(64)).schemaChanged(true).build();
+            .toArtifact(files.relativeArtifact(ReleaseVersion.parse("3.0.1"), ArtifactKind.SERVER)).build()
+            .migrating(true, "pre-update-20261201-120000.zip", "d".repeat(64));
 
         files.writePending(pending);
         UpdateTransaction read = files.readPending();
@@ -47,7 +47,8 @@ class UpdateFilesTest {
         assertEquals("id-1", read.id());
         assertEquals(ReleaseVersion.parse("3.0.1"), read.to());
         assertEquals("versions/3.0.1/modl-server-3.0.1.jar", read.toArtifact());
-        assertEquals(true, read.schemaChanged());
+        assertEquals(true, read.schemaChanges());
+        assertEquals(pending, read);
         assertFalse(hasTemporaryFiles(files.root()));
         if (Files.getFileStore(files.pendingFile()).supportsFileAttributeView("posix")) {
             assertEquals(Set.of(PosixFilePermission.OWNER_READ, PosixFilePermission.OWNER_WRITE),
@@ -57,7 +58,7 @@ class UpdateFilesTest {
 
     @Test
     void missingFilesReadAsAbsent() throws Exception {
-        UpdateFiles files = new UpdateFiles(dataDirectory, new GsonJson());
+        UpdateFiles files = new UpdateFiles(dataDirectory);
 
         assertNull(files.readPending());
         assertNull(files.readCommitted());
@@ -67,7 +68,7 @@ class UpdateFilesTest {
 
     @Test
     void corruptFilesFailClosedAndNameTheFile() throws Exception {
-        UpdateFiles files = new UpdateFiles(dataDirectory, new GsonJson());
+        UpdateFiles files = new UpdateFiles(dataDirectory);
         Files.createDirectories(files.root());
         Files.write(files.pendingFile(), "{not json".getBytes(StandardCharsets.UTF_8));
 
@@ -80,7 +81,7 @@ class UpdateFilesTest {
 
     @Test
     void artifactPathsCannotEscapeTheVersionsFolder() {
-        UpdateFiles files = new UpdateFiles(dataDirectory, new GsonJson());
+        UpdateFiles files = new UpdateFiles(dataDirectory);
 
         assertThrows(UpdateStateException.class, () -> files.resolve("../../etc/passwd"));
         assertThrows(UpdateStateException.class, () -> files.resolve("versions/../pending.json"));
@@ -89,9 +90,9 @@ class UpdateFilesTest {
 
     @Test
     void committedTransactionWinsWhenReadingState() throws Exception {
-        UpdateFiles files = new UpdateFiles(dataDirectory, new GsonJson());
+        UpdateFiles files = new UpdateFiles(dataDirectory);
         UpdateTransaction pending = UpdateTransaction.builder("id-2", TransactionKind.JAR, ReleaseVersion.parse("3.0.0"),
-            ReleaseVersion.parse("3.0.1"), NOW).phase(UpdatePhase.STARTING).build();
+            ReleaseVersion.parse("3.0.1"), NOW).build().starting();
         files.writePending(pending);
         files.writeCommitted(CommittedUpdate.of(pending, NOW));
 
@@ -104,7 +105,7 @@ class UpdateFilesTest {
 
     @Test
     void deletesOtherVersionFolders() throws Exception {
-        UpdateFiles files = new UpdateFiles(dataDirectory, new GsonJson());
+        UpdateFiles files = new UpdateFiles(dataDirectory);
         ReleaseVersion kept = ReleaseVersion.parse("3.0.2");
         Files.createDirectories(files.versionDirectory(ReleaseVersion.parse("3.0.1")));
         Files.createDirectories(files.versionDirectory(kept));
@@ -116,8 +117,80 @@ class UpdateFilesTest {
     }
 
     @Test
+    void fieldsKindsAndPhasesOfALaterVersionSurviveARewrite() throws Exception {
+        UpdateFiles files = new UpdateFiles(dataDirectory);
+        files.writePending(UpdateTransaction.builder("u-later", TransactionKind.JAR, ReleaseVersion.parse("3.0.0"),
+            ReleaseVersion.parse("3.0.1"), NOW).build());
+        Path pendingFile = files.pendingFile();
+        String written = new String(Files.readAllBytes(pendingFile), StandardCharsets.UTF_8);
+        String later = written.replace("\"kind\":\"JAR\"", "\"kind\":\"SIDECAR\"")
+            .replace("\"phase\":\"STAGED\"", "\"phase\":\"WARMING\"")
+            .replaceFirst("\\{", "{\"ratio\":0.5,\"scaled\":1e3,\"huge\":12345678901234567890,"
+                + "\"nested\":{\"list\":[1,-2.25,true,null,\"x\"]},");
+        Files.write(pendingFile, later.getBytes(StandardCharsets.UTF_8));
+
+        UpdateTransaction read = files.readPending();
+        assertEquals(TransactionKind.OTHER, read.kind());
+        assertEquals(UpdatePhase.UNKNOWN, read.phase());
+        assertTrue(read.databaseMayHaveChanged());
+        files.updatePending("u-later", UpdateTransaction::rollingBack);
+
+        String rewritten = new String(Files.readAllBytes(pendingFile), StandardCharsets.UTF_8);
+        for (String kept : new String[] {"\"kind\":\"SIDECAR\"", "\"phase\":\"WARMING\"", "\"ratio\":0.5", "\"scaled\":1e3",
+            "\"huge\":12345678901234567890", "\"list\":[1,-2.25,true,null,\"x\"]", "\"direction\":\"ROLLBACK\""}) {
+            assertTrue(rewritten.contains(kept), kept + " in " + rewritten);
+        }
+    }
+
+    @Test
+    void aKnownCountThatIsNotAWholeNumberIsRefused() throws Exception {
+        UpdateFiles files = new UpdateFiles(dataDirectory);
+        files.writePending(UpdateTransaction.builder("u-count", TransactionKind.JAR, ReleaseVersion.parse("3.0.0"),
+            ReleaseVersion.parse("3.0.1"), NOW).build());
+        Path pendingFile = files.pendingFile();
+        String written = new String(Files.readAllBytes(pendingFile), StandardCharsets.UTF_8);
+        Files.write(pendingFile, written.replace("\"attempts\":0", "\"attempts\":0.5").getBytes(StandardCharsets.UTF_8));
+
+        assertThrows(IOException.class, files::readPending);
+    }
+
+    @Test
+    void keepsAVersionFolderThisProcessIsStillPreparing() throws Exception {
+        UpdateFiles files = new UpdateFiles(dataDirectory);
+        Path preparing = Files.createDirectories(files.versionDirectory(ReleaseVersion.parse("3.0.3")));
+        HostLocks.markHeld(preparing);
+        try {
+            files.deleteVersionsExcept(Set.of(ReleaseVersion.parse("3.0.2")));
+
+            assertTrue(Files.exists(preparing));
+        } finally {
+            HostLocks.releaseHeld(preparing);
+        }
+        files.deleteVersionsExcept(Set.of(ReleaseVersion.parse("3.0.2")));
+
+        assertFalse(Files.exists(preparing));
+    }
+
+    @Test
+    void theVersionsInUseAreTheBaseTheCommittedReleaseAndBothEndsOfThePendingUpdate() throws Exception {
+        UpdateFiles files = new UpdateFiles(dataDirectory);
+        ReleaseVersion base = ReleaseVersion.parse("3.0.0");
+        ReleaseVersion committed = ReleaseVersion.parse("3.0.1");
+        ReleaseVersion next = ReleaseVersion.parse("3.0.2");
+
+        assertEquals(Set.of(base), files.readState().versionsInUse(base));
+
+        UpdateTransaction update = UpdateTransaction.builder("u-1", TransactionKind.JAR, base, committed, NOW).build().backingUp()
+            .migrating(false).starting();
+        files.writeCommitted(CommittedUpdate.of(update, NOW));
+        files.writePending(UpdateTransaction.builder("u-2", TransactionKind.JAR, committed, next, NOW).build());
+
+        assertEquals(Set.of(base, committed, next), files.readState().versionsInUse(base));
+    }
+
+    @Test
     void keepsDeletingAfterAFolderFails() throws Exception {
-        UpdateFiles files = new UpdateFiles(dataDirectory, new GsonJson());
+        UpdateFiles files = new UpdateFiles(dataDirectory);
         assumeTrue(Files.getFileStore(dataDirectory).supportsFileAttributeView("posix"));
         Path undeletable = files.versionDirectory(ReleaseVersion.parse("3.0.1"));
         Path locked = Files.createDirectories(undeletable.resolve("locked"));
@@ -144,15 +217,16 @@ class UpdateFilesTest {
 
     @Test
     void failureTextIsBoundedWhereverItIsSet() throws Exception {
-        UpdateFiles files = new UpdateFiles(dataDirectory, new GsonJson());
+        UpdateFiles files = new UpdateFiles(dataDirectory);
         String huge = "x".repeat(100_000);
         UpdateTransaction staged = UpdateTransaction.builder("id-3", TransactionKind.EMBEDDED, ReleaseVersion.parse("3.0.0"),
-            ReleaseVersion.parse("3.0.1"), NOW).failure(huge).build();
+            ReleaseVersion.parse("3.0.1"), NOW).build().failed(huge);
 
         files.writePending(staged);
         assertEquals(FailureText.MAX_LENGTH, files.readState().pending().failure().length());
 
-        files.writePending(staged.toBuilder().failure(null).build().timedOut(huge));
+        files.writePending(UpdateTransaction.builder("id-3", TransactionKind.EMBEDDED, ReleaseVersion.parse("3.0.0"),
+            ReleaseVersion.parse("3.0.1"), NOW).build().timedOut(NOW, huge));
         assertEquals(FailureText.MAX_LENGTH, files.readState().pending().failure().length());
 
         files.writeLastFailure(new FailedUpdate(staged.from(), staged.to(), NOW, huge, false));
@@ -161,35 +235,35 @@ class UpdateFilesTest {
 
     @Test
     void aStaleWriteOfTheSameAttemptKeepsItsTimeout() throws Exception {
-        UpdateFiles files = new UpdateFiles(dataDirectory, new GsonJson());
+        UpdateFiles files = new UpdateFiles(dataDirectory);
         UpdateTransaction inMemory = UpdateTransaction.builder("id-4", TransactionKind.EMBEDDED, ReleaseVersion.parse("3.0.0"),
-            ReleaseVersion.parse("3.0.1"), NOW).phase(UpdatePhase.MIGRATING).attempts(1).build();
+            ReleaseVersion.parse("3.0.1"), NOW).build().nextAttempt().migrating(false);
         files.writePending(inMemory);
 
-        files.updatePending("id-4", pending -> pending.timedOut("no progress"));
-        UpdateTransaction written = files.replacePending(inMemory.inPhase(UpdatePhase.STARTING));
+        files.updatePending("id-4", pending -> pending.timedOut(NOW, "no progress"));
+        UpdateTransaction written = files.replacePending(inMemory.starting());
 
         UpdateTransaction read = files.readPending();
         assertEquals(UpdatePhase.STARTING, read.phase());
-        assertTrue(read.exhaustedAttempts());
+        assertTrue(read.exhausted());
         assertEquals("no progress", read.failure());
         assertEquals(read.attempts(), written.attempts());
     }
 
     @Test
     void aChangeForAnotherAttemptWritesNothing() throws Exception {
-        UpdateFiles files = new UpdateFiles(dataDirectory, new GsonJson());
+        UpdateFiles files = new UpdateFiles(dataDirectory);
         UpdateTransaction pending = UpdateTransaction.builder("id-5", TransactionKind.EMBEDDED, ReleaseVersion.parse("3.0.0"),
             ReleaseVersion.parse("3.0.1"), NOW).build();
         files.writePending(pending);
 
-        assertNull(files.updatePending("another", current -> current.timedOut("stalled")));
+        assertNull(files.updatePending("another", current -> current.timedOut(NOW, "stalled")));
         assertNull(files.readPending().failure());
     }
 
     @Test
     void concurrentWritersNeverDamageTheStateFile() throws Exception {
-        UpdateFiles files = new UpdateFiles(dataDirectory, new GsonJson());
+        UpdateFiles files = new UpdateFiles(dataDirectory);
         UpdateTransaction pending = UpdateTransaction.builder("id-6", TransactionKind.EMBEDDED, ReleaseVersion.parse("3.0.0"),
             ReleaseVersion.parse("3.0.1"), NOW).build();
         files.writePending(pending);
@@ -198,13 +272,13 @@ class UpdateFilesTest {
             List<Future<?>> runs = new ArrayList<>();
             runs.add(writers.submit(() -> {
                 for (int i = 0; i < 200; i++) {
-                    files.replacePending(pending.inPhase(UpdatePhase.STARTING));
+                    files.replacePending(pending.starting());
                 }
                 return null;
             }));
             runs.add(writers.submit(() -> {
                 for (int i = 0; i < 200; i++) {
-                    files.updatePending("id-6", current -> current.timedOut("stalled " + current.attempts()));
+                    files.updatePending("id-6", current -> current.timedOut(NOW, "stalled " + current.attempts()));
                 }
                 return null;
             }));
@@ -217,13 +291,13 @@ class UpdateFilesTest {
 
         UpdateTransaction read = files.readPending();
         assertEquals("id-6", read.id());
-        assertTrue(read.exhaustedAttempts());
+        assertTrue(read.exhausted());
         assertFalse(hasTemporaryFiles(files.root()));
     }
 
     @Test
     void aWriteRemovesTheTemporaryFilesAnInterruptedWriteLeftBehind() throws Exception {
-        UpdateFiles files = new UpdateFiles(dataDirectory, new GsonJson());
+        UpdateFiles files = new UpdateFiles(dataDirectory);
         Files.createDirectories(files.root());
         Path interrupted = Files.write(files.root().resolve(UpdateFiles.PENDING + ".4711.tmp"), new byte[] {1});
         Files.setLastModifiedTime(interrupted, FileTime.from(Instant.now().minus(1, ChronoUnit.HOURS)));
@@ -238,6 +312,77 @@ class UpdateFilesTest {
         assertTrue(Files.exists(inFlight));
         assertTrue(Files.exists(otherTarget));
         assertEquals("id-7", files.readPending().id());
+    }
+
+    @Test
+    void readsAPendingFileWrittenByANewerModlConservatively() throws Exception {
+        UpdateFiles files = new UpdateFiles(dataDirectory);
+        Files.createDirectories(files.root());
+        Files.write(files.pendingFile(), ("{\"format\":2,\"id\":\"id-8\",\"kind\":\"FABRIC\",\"from\":\"3.0.0\",\"to\":\"3.0.1\","
+            + "\"direction\":\"FORWARD\",\"phase\":\"VERIFYING_PAYLOAD\",\"attempts\":1,\"createdAt\":\"2026-12-01T12:00:00Z\","
+            + "\"addedLater\":{\"any\":[1,2]}}").getBytes(StandardCharsets.UTF_8));
+
+        UpdateTransaction read = files.readPending();
+
+        assertEquals(TransactionKind.OTHER, read.kind());
+        assertEquals(UpdatePhase.UNKNOWN, read.phase());
+        assertTrue(read.databaseMayHaveChanged());
+        assertFalse(read.rollbackAllowed());
+
+        files.writePending(read.timedOut(NOW, "stalled").rollingBack());
+        String rewritten = new String(Files.readAllBytes(files.pendingFile()), StandardCharsets.UTF_8);
+        assertTrue(rewritten.contains("\"kind\":\"FABRIC\""), rewritten);
+        assertTrue(rewritten.contains("\"phase\":\"VERIFYING_PAYLOAD\""), rewritten);
+        assertTrue(rewritten.contains("\"direction\":\"ROLLBACK\""), rewritten);
+        assertTrue(rewritten.contains("\"addedLater\":{\"any\":[1,2]}"), rewritten);
+    }
+
+    @Test
+    void refusesAPendingFileOfANewerFormatByName() throws Exception {
+        UpdateFiles files = new UpdateFiles(dataDirectory);
+        Files.createDirectories(files.root());
+        Files.write(files.pendingFile(), "{\"format\":3}".getBytes(StandardCharsets.UTF_8));
+
+        UpdateStateException failure = assertThrows(UpdateStateException.class, files::readPending);
+        assertTrue(failure.getMessage().contains("newer modl"), failure.getMessage());
+    }
+
+    @Test
+    void refusesAnUnknownDirection() throws Exception {
+        UpdateFiles files = new UpdateFiles(dataDirectory);
+        Files.createDirectories(files.root());
+        Files.write(files.pendingFile(), ("{\"format\":2,\"id\":\"id-9\",\"kind\":\"JAR\",\"from\":\"3.0.0\",\"to\":\"3.0.1\","
+            + "\"direction\":\"SIDEWAYS\",\"phase\":\"STAGED\",\"attempts\":0,\"createdAt\":\"2026-12-01T12:00:00Z\"}")
+            .getBytes(StandardCharsets.UTF_8));
+
+        assertThrows(UpdateStateException.class, files::readPending);
+    }
+
+    @Test
+    void recordsRevokedKeysAndNeverForgetsThem() throws Exception {
+        UpdateFiles files = new UpdateFiles(dataDirectory);
+        TestReleases kept = TestReleases.create();
+        TestReleases revoked = TestReleases.create();
+        ReleaseKeys bundled = ReleaseKeys.parse(kept.publicKeyLine() + "\n" + revoked.publicKeyLine());
+        ReleaseTrust trust = ReleaseTrust.of(bundled, files);
+
+        trust.verify(kept.envelope(TestReleases.manifest("3.0.1").revokeKey(revoked.keyId())));
+        trust.verify(kept.envelope(TestReleases.manifest("3.0.2")));
+
+        assertEquals(Set.of(revoked.keyId()), files.readRevokedKeys());
+        assertEquals(Set.of(kept.keyId()), trust.keys().keyIds());
+        assertThrows(ReleaseVerificationException.class, () -> trust.verify(revoked.envelope(TestReleases.manifest("3.0.3"))));
+    }
+
+    @Test
+    void anotherProcessWaitsForTheStateLock() throws Exception {
+        UpdateFiles files = new UpdateFiles(dataDirectory);
+        UpdateTransaction pending = UpdateTransaction.builder("id-10", TransactionKind.JAR, ReleaseVersion.parse("3.0.0"),
+            ReleaseVersion.parse("3.0.1"), NOW).build();
+        files.writePending(pending);
+
+        assertTrue(Files.exists(files.root().resolve(UpdateFiles.STATE_LOCK)));
+        assertEquals(pending.starting(), files.updatePending("id-10", UpdateTransaction::starting));
     }
 
     private static boolean hasTemporaryFiles(Path directory) throws IOException {

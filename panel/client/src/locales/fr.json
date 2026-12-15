@@ -424,7 +424,7 @@
         "ticketManageTags": "Ajouter et retirer des étiquettes sur les tickets",
         "ticketManageHide": "Masquer des tickets de la vue publique"
       },
-      "saveRoleFailed":"Impossible d'enregistrer le rôle.",
+      "saveRoleFailed": "Impossible d'enregistrer le rôle.",
       "deleteRoleFailed": "Impossible de supprimer le rôle.",
       "deleteRoleTitle": "Supprimer le rôle",
       "deleteRoleConfirm": "Êtes-vous sûr de vouloir supprimer '{{name}}' ?",
@@ -1049,7 +1049,10 @@
         "upgradePath": "Installez d’abord modl {{version}}, démarrez-le une fois, puis passez à cette version.",
         "java": "Cette version nécessite Java {{java}} ou plus récent. Mettez Java à jour, puis modl.",
         "launcher": "Ce modl ne peut pas installer la mise à jour lui-même. Téléchargez-la depuis {{url}} et remplacez le jar à la main.",
-        "dataDirectory": "Le dossier de données est défini dans un fichier de configuration, modl ne peut donc pas se mettre à jour seul. Téléchargez la mise à jour depuis {{url}} et remplacez le jar à la main."
+        "hostTooOld": "Ce plugin modl ne peut pas installer modl {{version}}. Mettez d’abord le plugin modl à jour vers {{requiredVersion}} ou plus récent.",
+        "artifactMissing": "modl {{version}} n’a pas de téléchargement pour cette installation. Téléchargez-le depuis {{url}} et installez-le à la main.",
+        "signingKey": "modl {{version}} est signé avec une clé de publication que cette installation ne connaît pas encore. Téléchargez-le depuis {{url}} et installez-le à la main.",
+        "requirement": "modl {{version}} a besoin d’un installateur plus récent que celui-ci. Téléchargez-le depuis {{url}} et installez-le à la main."
       }
     },
     "playerAddresses": {
@@ -1230,6 +1233,11 @@
         "articles": "Articles",
         "icons": "Icônes",
         "other": "Autres"
+      },
+      "blocked": {
+        "updateInstalling": "modl installe une mise à jour. Modifiez le stockage une fois qu’il a redémarré.",
+        "databaseMoving": "modl passe à une autre base de données. Modifiez le stockage une fois le déplacement terminé.",
+        "importRunning": "Une importation est en cours. Modifiez le stockage une fois terminée."
       }
     },
     "database": {
@@ -2057,7 +2065,8 @@
           "hasArticles": "Des articles de la base de connaissances existent déjà.",
           "pluginImport": "Une importation depuis un plugin est en cours.",
           "storageMoving": "Les fichiers envoyés sont déplacés vers un autre stockage. Attends la fin du déplacement.",
-          "databaseMoving": "modl passe à une autre base de données. Attends la fin du déplacement."
+          "databaseMoving": "modl passe à une autre base de données. Attends la fin du déplacement.",
+          "updateInstalling": "modl installe une mise à jour. Attendez qu’elle soit terminée."
         },
         "review": {
           "title": "Vérifier l'importation",
@@ -2907,6 +2916,9 @@
       "acknowledgementRequired": "Confirmez que vous mettrez à jour le plugin sur chaque serveur.",
       "inProgress": "Une mise à jour est déjà en cours d’installation.",
       "databaseMoving": "La base de données est en cours de déplacement. Mets à jour modl une fois le déplacement terminé.",
+      "importRunning": "Une importation est en cours. Mettez modl à jour une fois l’importation terminée.",
+      "storageMoving": "Les fichiers envoyés sont déplacés vers un autre stockage. Mettez modl à jour une fois le déplacement terminé.",
+      "stateDamaged": "Le fichier d’état de la mise à jour est endommagé. Le journal du serveur indique quel fichier réparer ou déplacer.",
       "generic": "Un problème est survenu avec la mise à jour. Réessayez plus tard."
     }
   },

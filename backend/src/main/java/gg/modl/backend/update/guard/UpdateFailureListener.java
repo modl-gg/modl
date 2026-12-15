@@ -3,11 +3,11 @@ package gg.modl.backend.update.guard;
 import gg.modl.backend.database.DataDirectoryProperties;
 import gg.modl.backend.infrastructure.logging.OperatorNotice;
 import gg.modl.backend.infrastructure.util.FailureDescriptions;
-import gg.modl.backend.update.Deployment;
-import gg.modl.backend.update.DeploymentDetector;
-import gg.modl.backend.update.JacksonJsonMaps;
 import gg.modl.backend.update.ReleaseBuild;
-import gg.modl.update.EmbeddedUpdateContract;
+import gg.modl.backend.update.deployment.DeploymentDetector;
+import gg.modl.backend.update.deployment.DeploymentProfile;
+import gg.modl.update.EmbeddedHostContract;
+import gg.modl.update.UpdateDirection;
 import gg.modl.update.UpdateFiles;
 import gg.modl.update.UpdateTransaction;
 import java.io.IOException;
@@ -15,6 +15,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.context.event.ApplicationFailedEvent;
 import org.springframework.context.ApplicationListener;
+import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.core.env.Environment;
 
 public final class UpdateFailureListener implements ApplicationListener<ApplicationFailedEvent> {
@@ -23,36 +24,37 @@ public final class UpdateFailureListener implements ApplicationListener<Applicat
 
     @Override
     public void onApplicationEvent(ApplicationFailedEvent event) {
-        if (event.getApplicationContext() == null) {
+        ConfigurableApplicationContext context = event.getApplicationContext();
+        if (context == null) {
             return;
         }
-        Environment environment = event.getApplicationContext().getEnvironment();
-        UpdateFiles files = new UpdateFiles(new DataDirectoryProperties(environment.getProperty("modl.data-dir")).root(),
-            JacksonJsonMaps.INSTANCE);
+        Environment environment = context.getEnvironment();
+        UpdateFiles files = new UpdateFiles(new DataDirectoryProperties(environment.getProperty("modl.data-dir")).root());
         try {
-            UpdateTransaction pending = files.readState().pending();
-            if (pending == null || !pending.to().equals(ReleaseBuild.current().version())) {
+            UpdateTransaction pending = files.readPending();
+            if (pending == null || pending.direction() != UpdateDirection.FORWARD
+                || !pending.to().equals(ReleaseBuild.current().version())) {
                 return;
             }
             String reason = FailureDescriptions.describe(event.getException());
-            files.updatePending(pending.id(), current -> current.toBuilder().failure(reason).build());
+            UpdateTransaction failed = files.updatePending(pending.id(), current -> current.failed(reason));
             NOTICE.info("modl {} did not start: {}. {}", pending.to(), reason,
-                wayBack(pending, DeploymentDetector.detect(environment.getProperty(DeploymentDetector.PROPERTY))));
+                UpdateWayBack.describe(failed != null ? failed : pending, profile(context, environment)));
         } catch (IOException | RuntimeException e) {
             LOG.error("Could not record the failed update start", e);
         }
     }
 
-    static String wayBack(UpdateTransaction pending, Deployment deployment) {
-        boolean supervised = deployment == Deployment.EMBEDDED || System.getenv(EmbeddedUpdateContract.LAUNCHER_ENVIRONMENT) != null;
-        if (pending.managed() && supervised) {
-            return "modl returns to " + pending.from() + " on its own.";
+    private static DeploymentProfile profile(ConfigurableApplicationContext context, Environment environment) {
+        try {
+            DeploymentProfile resolved = context.getBeanProvider(DeploymentProfile.class).getIfAvailable();
+            if (resolved != null) {
+                return resolved;
+            }
+            return DeploymentDetector.resolve(environment.getProperty(DeploymentDetector.PROPERTY),
+                context.getBeanProvider(EmbeddedHostContract.Inputs.class).getIfAvailable());
+        } catch (RuntimeException e) {
+            return new DeploymentProfile.Unmanaged();
         }
-        if (deployment == Deployment.DOCKER) {
-            return "Set MODL_IMAGE_TAG=" + pending.from() + " in .env and run docker compose up -d; modl " + pending.from()
-                + " restores the database from the pre-update backup by itself.";
-        }
-        return "Start modl " + pending.from() + " again to restore the database from the pre-update backup, or fix the cause and"
-            + " start modl " + pending.to() + " again.";
     }
 }

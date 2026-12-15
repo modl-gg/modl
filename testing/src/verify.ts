@@ -75,7 +75,7 @@ interface AreaRule {
 
 const ROOT_NODE_FILES: readonly string[] = ["package.json", "package-lock.json", "tsconfig.strict.json", "eslint.strict.mjs"];
 const JAVA_BUILD_FILES: readonly string[] = ["build.gradle.kts", "settings.gradle.kts", "gradle.properties", "lombok.config", "gradlew", "gradlew.bat"];
-const JAVA_BUILD_FOLDERS: readonly string[] = ["build-logic/", "gradle/"];
+const JAVA_BUILD_FOLDERS: readonly string[] = ["build-logic/", "gradle/", "releases/"];
 const LEGAL_NOTICE_FILES: readonly string[] = ["LICENSE", "THIRD_PARTY_NOTICES.md"];
 const IMAGE_FILES: readonly string[] = ["Dockerfile", ".dockerignore", "docker-compose.yml", "docker-compose.build.yml", ".github/scripts/image-smoke.sh"];
 
@@ -94,7 +94,7 @@ const AREA_RULES: readonly AreaRule[] = [
   { matches: (file) => file.startsWith("minecraft/"), apply: (areas) => { areas.minecraft = true; } },
   { matches: (file) => LIB_PATH.test(file), apply: (areas, file) => { areas.libs.add(LIB_PATH.exec(file)?.[1] ?? ""); } },
   { matches: (file) => file.startsWith("proto/"), apply: (areas) => { areas.proto = true; } },
-  { matches: (file) => IMAGE_FILES.includes(file) || isLegalNotice(file), apply: (areas) => { areas.image = true; } },
+  { matches: (file) => IMAGE_FILES.includes(file) || file.startsWith("releases/") || isLegalNotice(file), apply: (areas) => { areas.image = true; } },
 ];
 
 function areasOf(files: readonly string[]): Areas {

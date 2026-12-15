@@ -1,13 +1,10 @@
 package gg.modl.backend.update.api;
 
 import gg.modl.backend.database.UnitOfWork;
-import gg.modl.backend.databasemove.DatabaseMoves;
 import gg.modl.backend.infrastructure.exception.ConflictException;
 import gg.modl.backend.instance.InstanceContext;
 import gg.modl.backend.log.service.PanelActionAuditor;
-import gg.modl.backend.migration.service.ImportExclusion;
 import gg.modl.backend.server.data.Server;
-import gg.modl.backend.update.DeploymentDetector;
 import gg.modl.backend.update.ReleaseBuild;
 import gg.modl.backend.update.UpdateErrors;
 import gg.modl.backend.update.UpdateProperties;
@@ -18,9 +15,11 @@ import gg.modl.backend.update.check.DockerCommands;
 import gg.modl.backend.update.check.OfferedRelease;
 import gg.modl.backend.update.check.ReleaseChecker;
 import gg.modl.backend.update.compat.CompatibilityOverview;
+import gg.modl.backend.update.deployment.DeploymentProfile;
 import gg.modl.backend.update.install.InstallCommand;
-import gg.modl.backend.update.install.Installability;
+import gg.modl.update.UpdateEligibility;
 import gg.modl.backend.update.install.UpdateInstaller;
+import gg.modl.backend.update.install.UpdatePlanner;
 import gg.modl.backend.update.state.InstanceState;
 import gg.modl.backend.update.state.InstanceStateRepository;
 import gg.modl.update.FailedUpdate;
@@ -46,13 +45,12 @@ public class UpdateStatusService {
     private final UpdateInstaller installer;
     private final UpdateFiles files;
     private final UpdateProperties properties;
-    private final DeploymentDetector deployment;
+    private final DeploymentProfile deployment;
+    private final UpdatePlanner planner;
     private final ReleaseBuild build;
     private final InstanceContext instance;
     private final CompatibilityOverview compatibility;
     private final PanelActionAuditor auditor;
-    private final DatabaseMoves databaseMoves;
-    private final ImportExclusion exclusions;
 
     public UpdateStatus status() {
         InstanceState state = currentState();
@@ -60,7 +58,7 @@ public class UpdateStatusService {
         boolean dismissed = release.isPresent() && state.dismissed(release.get().version().toString(), ownerEmail());
         return new UpdateStatus(
             build.version(),
-            deployment.deployment(),
+            deployment,
             release.map(this::describe).orElse(null),
             dismissed,
             policy.effectiveChecksEnabled(state) && policy.checksAvailable(),
@@ -104,26 +102,17 @@ public class UpdateStatusService {
 
     public UpdateStatus install(String version, boolean acknowledgePluginUpdate, String email) {
         SignedRelease release = requireOffered(version);
-        exclusions.runExclusively(() -> startInstall(release, acknowledgePluginUpdate, email));
-        return status();
-    }
-
-    private void startInstall(SignedRelease release, boolean acknowledgePluginUpdate, String email) {
-        String version = release.version().toString();
-        if (databaseMoves.isMovingDatabase()) {
-            throw new ConflictException("Wait until the database is moved before updating modl", UpdateErrors.DATABASE_MOVING);
+        UpdateEligibility installability = planner.installability(release);
+        if (!installability.installable()) {
+            throw new ConflictException("modl " + version + " cannot be installed from the panel here. "
+                + planner.howToUpdate(release, installability), UpdateErrors.NOT_INSTALLABLE);
         }
-        if (installer.state().busy()) {
-            throw new ConflictException("An update is already being installed", UpdateErrors.IN_PROGRESS);
-        }
-        if (installer.availability(release) != Installability.AVAILABLE) {
-            throw new ConflictException("modl " + version + " cannot be installed from the panel here", UpdateErrors.NOT_INSTALLABLE);
-        }
-        if (!release.version().compatibleWith(build.version()) && !acknowledgePluginUpdate) {
+        if (planner.requiresPluginUpdate(release) && !acknowledgePluginUpdate) {
             throw new ConflictException("modl " + version + " needs the plugin on every server updated; confirm it first",
                 UpdateErrors.PLUGIN_ACK_REQUIRED);
         }
         installer.install(new InstallCommand(release, email));
+        return status();
     }
 
     private SignedRelease requireOffered(String version) {
@@ -134,8 +123,8 @@ public class UpdateStatusService {
 
     private OfferedUpdate describe(SignedRelease release) {
         ReleaseVersion version = release.version();
-        return new OfferedUpdate(release, properties.releasePage(version.toString()), installer.availability(release),
-            !version.compatibleWith(build.version()), DockerCommands.imageReference(release));
+        return new OfferedUpdate(release, properties.releasePage(version.toString()), planner.installability(release),
+            planner.requiresPluginUpdate(release), DockerCommands.imageReference(release).orElse(null));
     }
 
     private InstanceState currentState() {

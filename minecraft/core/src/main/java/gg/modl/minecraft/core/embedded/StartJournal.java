@@ -1,0 +1,80 @@
+package gg.modl.minecraft.core.embedded;
+
+import gg.modl.minecraft.core.util.PluginLogger;
+import gg.modl.update.CommittedUpdate;
+import gg.modl.update.ReleaseVersion;
+import gg.modl.update.StartPlanner;
+import gg.modl.update.TransactionKind;
+import gg.modl.update.UpdateDirection;
+import gg.modl.update.UpdateFiles;
+import gg.modl.update.UpdatePhase;
+import gg.modl.update.UpdateState;
+import gg.modl.update.UpdateTransaction;
+import org.jspecify.annotations.Nullable;
+
+import java.io.IOException;
+import java.time.Clock;
+
+public final class StartJournal {
+    private final UpdateFiles files;
+    private final Clock clock;
+    private final PluginLogger logger;
+    private volatile @Nullable String attempt;
+
+    public StartJournal(UpdateFiles files, Clock clock, PluginLogger logger) {
+        this.files = files;
+        this.clock = clock;
+        this.logger = logger;
+    }
+
+    UpdateState read() throws IOException {
+        return files.readState();
+    }
+
+    void newLaunch() {
+        attempt = null;
+    }
+
+    void begin(PayloadPlan plan) throws IOException {
+        if (plan.start().deletePending()) files.deletePending();
+        UpdateTransaction write = plan.start().pendingToWrite();
+        if (write != null) files.writePending(write);
+        if (plan.attemptsUpdate()) attempt = plan.transactionId();
+    }
+
+    boolean rollBackAfterStartFailure(String transactionId, String reason) throws IOException {
+        UpdateTransaction recorded = files.updatePending(transactionId,
+                pending -> pending.direction() == UpdateDirection.FORWARD && pending.rollbackAllowed()
+                        ? pending.rollingBack().failed(reason)
+                        : pending);
+        return recorded != null && recorded.direction() == UpdateDirection.ROLLBACK;
+    }
+
+    boolean committed(String transactionId) throws IOException {
+        CommittedUpdate committed = files.readCommitted();
+        return committed != null && committed.transactionId().equals(transactionId);
+    }
+
+    ReleaseVersion running(ReleaseVersion base) throws IOException {
+        return StartPlanner.forCommand(base, TransactionKind.EMBEDDED, read()).version();
+    }
+
+    boolean hasStagedUpdate() throws IOException {
+        UpdateTransaction pending = files.readState().pending();
+        return pending != null && pending.kind() == TransactionKind.EMBEDDED && pending.direction() == UpdateDirection.FORWARD
+                && pending.phase() == UpdatePhase.STAGED;
+    }
+
+    public void recordStall(String reason) {
+        String stalled = attempt;
+        if (stalled == null) return;
+        try {
+            files.updatePending(stalled, pending -> pending.direction() == UpdateDirection.ROLLBACK
+                    ? pending
+                    : pending.timedOut(clock.instant(), reason));
+        } catch (IOException unwritable) {
+            logger.warning("The stalled update could not be recorded (" + unwritable.getMessage()
+                    + "). Restart the Minecraft server to finish or roll back the update.");
+        }
+    }
+}

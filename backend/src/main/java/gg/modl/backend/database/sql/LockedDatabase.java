@@ -4,6 +4,7 @@ import gg.modl.backend.database.DataDirectoryProperties;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.time.Duration;
+import java.time.Instant;
 import javax.sql.DataSource;
 
 public final class LockedDatabase implements AutoCloseable {
@@ -51,6 +52,10 @@ public final class LockedDatabase implements AutoCloseable {
 
     public RestoreTarget target() {
         return database.access().restoreTarget();
+    }
+
+    public boolean recordAuditEntry(String source, String description, Instant at) {
+        return OfflineAuditEntry.record(database.access(), source, description, at);
     }
 
     @Override

@@ -1,10 +1,16 @@
 package gg.modl.update;
 
+import org.jspecify.annotations.Nullable;
+
 import java.io.IOException;
 import java.time.Instant;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.EnumMap;
+import java.util.LinkedHashSet;
 import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
 import java.util.regex.Pattern;
 
 public final class ReleaseManifest {
@@ -13,47 +19,49 @@ public final class ReleaseManifest {
     public static final String STABLE_CHANNEL = "stable";
     public static final String PRERELEASE_CHANNEL = "prerelease";
 
-    private static final Pattern COMMIT = Pattern.compile("[0-9a-f]{40}");
-    private static final Pattern IMAGE_REPOSITORY = Pattern.compile("[a-z0-9][a-z0-9._/-]{0,199}");
-    private static final Pattern IMAGE_DIGEST = Pattern.compile("sha256:[0-9a-f]{64}");
-    private static final int MIN_JAVA = 8;
-    private static final int MAX_JAVA = 1000;
+    static final Pattern IMAGE_DIGEST = Pattern.compile("sha256:[0-9a-f]{64}");
+    static final Pattern KEY_ID = Pattern.compile("[0-9a-f]{" + ReleaseKeys.KEY_ID_LENGTH + "}");
+    static final int MIN_JAVA = 8;
+    static final int MAX_JAVA = 1000;
+    static final String REQUIRES_HOST = "host";
+    static final String REQUIRES_LAUNCHER = "launcher";
+
+    private static final Set<String> KNOWN_REQUIREMENTS =
+        Collections.unmodifiableSet(new LinkedHashSet<String>(Arrays.asList(REQUIRES_HOST, REQUIRES_LAUNCHER)));
 
     private final ReleaseVersion version;
-    private final String commit;
-    private final Instant publishedAt;
+    private final @Nullable Instant publishedAt;
     private final boolean critical;
-    private final ReleaseVersion minUpgradeFrom;
+    private final @Nullable ReleaseVersion minUpgradeFrom;
     private final int minJava;
-    private final int launcherApi;
-    private final int embeddedHostApi;
+    private final @Nullable ReleaseVersion minHostVersion;
+    private final @Nullable ReleaseVersion minLauncherVersion;
     private final Map<ArtifactKind, ReleaseArtifact> artifacts;
-    private final String imageRepository;
-    private final String imageDigest;
+    private final @Nullable String imageDigest;
+    private final Set<String> revokedKeys;
+    private final Set<String> unknownRequirements;
 
-    private ReleaseManifest(ReleaseVersion version, String commit, Instant publishedAt, boolean critical, ReleaseVersion minUpgradeFrom,
-                            ReleaseRuntime runtime, Map<ArtifactKind, ReleaseArtifact> artifacts, String imageRepository,
-                            String imageDigest) {
-        this.version = version;
-        this.commit = commit;
-        this.publishedAt = publishedAt;
-        this.critical = critical;
-        this.minUpgradeFrom = minUpgradeFrom;
-        this.minJava = runtime.minJava;
-        this.launcherApi = runtime.launcherApi;
-        this.embeddedHostApi = runtime.embeddedHostApi;
-        this.artifacts = Collections.unmodifiableMap(artifacts);
-        this.imageRepository = imageRepository;
-        this.imageDigest = imageDigest;
+    private ReleaseManifest(Builder builder) {
+        this.version = builder.version;
+        this.publishedAt = builder.publishedAt;
+        this.critical = builder.critical;
+        this.minUpgradeFrom = builder.minUpgradeFrom;
+        this.minJava = builder.minJava;
+        this.minHostVersion = builder.minHostVersion;
+        this.minLauncherVersion = builder.minLauncherVersion;
+        this.artifacts = Collections.unmodifiableMap(new EnumMap<ArtifactKind, ReleaseArtifact>(builder.artifacts));
+        this.imageDigest = builder.imageDigest;
+        this.revokedKeys = Collections.unmodifiableSet(new LinkedHashSet<String>(builder.revokedKeys));
+        this.unknownRequirements = Collections.unmodifiableSet(new LinkedHashSet<String>(builder.unknownRequirements));
     }
 
-    static ReleaseManifest parse(byte[] payload, JsonMaps json) throws ReleaseVerificationException {
+    static ReleaseManifest parse(byte[] payload) throws ReleaseVerificationException {
         Map<String, Object> values;
         try {
-            values = json.read(payload);
-        } catch (IOException | RuntimeException e) {
+            values = Json.readObject(payload);
+        } catch (IOException e) {
             throw new ReleaseVerificationException(ReleaseVerificationException.Reason.INVALID_MANIFEST,
-                "The release manifest is not valid JSON", e);
+                "The release manifest is not valid JSON (" + e.getMessage() + ")", e);
         }
         JsonFields fields = new JsonFields(values, "The release manifest");
         try {
@@ -79,57 +87,46 @@ public final class ReleaseManifest {
         if (!PRODUCT.equals(fields.text("product"))) {
             throw new InvalidJsonFieldException("The release manifest is not for " + PRODUCT);
         }
-        ReleaseVersion version = fields.version("version");
-        String expectedChannel = version.isPrerelease() ? PRERELEASE_CHANNEL : STABLE_CHANNEL;
-        if (!expectedChannel.equals(fields.text("channel"))) {
-            throw new InvalidJsonFieldException("The release manifest channel does not match version " + version);
+        Builder builder = new Builder(fields.version("version"), fields.integer("minJava"));
+        String channel = fields.optionalText("channel");
+        if (channel != null && !channel.equals(channelOf(builder.version))) {
+            throw new InvalidJsonFieldException("The release manifest channel does not match version " + builder.version);
         }
-        String commit = fields.text("commit");
-        if (!COMMIT.matcher(commit).matches()) {
-            throw new InvalidJsonFieldException("The release manifest has an invalid commit");
+        builder.publishedAt = fields.optionalInstant("publishedAt");
+        builder.critical = fields.optionalFlag("critical", false);
+        builder.minUpgradeFrom = fields.optionalVersion("minUpgradeFrom");
+        JsonFields requires = fields.optionalObject("requires");
+        if (requires != null) {
+            builder.minHostVersion = requires.optionalVersion(REQUIRES_HOST);
+            builder.minLauncherVersion = requires.optionalVersion(REQUIRES_LAUNCHER);
+            for (String name : requires.names()) {
+                if (!KNOWN_REQUIREMENTS.contains(name)) {
+                    builder.unknownRequirements.add(name);
+                }
+            }
         }
-        Instant publishedAt = fields.instant("publishedAt");
-        boolean critical = fields.flag("critical");
-        ReleaseVersion minUpgradeFrom = fields.version("minUpgradeFrom");
-        if (minUpgradeFrom.isNewerThan(version)) {
-            throw new InvalidJsonFieldException("The release manifest minUpgradeFrom is newer than its version");
-        }
-        int minJava = fields.integer("minJava");
-        if (minJava < MIN_JAVA || minJava > MAX_JAVA) {
-            throw new InvalidJsonFieldException("The release manifest has an invalid minJava");
-        }
-        ReleaseRuntime runtime = new ReleaseRuntime(minJava, positive(fields, "launcherApi"), positive(fields, "embeddedHostApi"));
         JsonFields artifactFields = fields.object("artifacts");
-        Map<ArtifactKind, ReleaseArtifact> artifacts = new EnumMap<ArtifactKind, ReleaseArtifact>(ArtifactKind.class);
         for (ArtifactKind kind : ArtifactKind.values()) {
-            artifacts.put(kind, ReleaseArtifact.parse(kind, version, artifactFields.object(kind.manifestKey())));
+            JsonFields artifact = artifactFields.optionalObject(kind.manifestKey());
+            if (artifact != null) {
+                builder.artifacts.put(kind, ReleaseArtifact.parse(kind, artifact));
+            }
         }
-        JsonFields image = fields.object("image");
-        String imageRepository = image.text("repository");
-        String imageDigest = image.text("digest");
-        if (!IMAGE_REPOSITORY.matcher(imageRepository).matches() || !IMAGE_DIGEST.matcher(imageDigest).matches()) {
-            throw new InvalidJsonFieldException("The release manifest has an invalid image");
-        }
-        return new ReleaseManifest(version, commit, publishedAt, critical, minUpgradeFrom, runtime, artifacts, imageRepository, imageDigest);
+        JsonFields image = fields.optionalObject("image");
+        builder.imageDigest = image == null ? null : image.optionalText("digest");
+        builder.revokedKeys.addAll(fields.optionalTexts("revokedKeys"));
+        return builder.build();
     }
 
-    private static int positive(JsonFields fields, String name) throws InvalidJsonFieldException {
-        int value = fields.integer(name);
-        if (value < 1) {
-            throw new InvalidJsonFieldException("The release manifest has an invalid " + name);
-        }
-        return value;
+    static String channelOf(ReleaseVersion version) {
+        return version.isPrerelease() ? PRERELEASE_CHANNEL : STABLE_CHANNEL;
     }
 
     public ReleaseVersion version() {
         return version;
     }
 
-    public String commit() {
-        return commit;
-    }
-
-    public Instant publishedAt() {
+    public @Nullable Instant publishedAt() {
         return publishedAt;
     }
 
@@ -137,7 +134,7 @@ public final class ReleaseManifest {
         return critical;
     }
 
-    public ReleaseVersion minUpgradeFrom() {
+    public @Nullable ReleaseVersion minUpgradeFrom() {
         return minUpgradeFrom;
     }
 
@@ -145,39 +142,67 @@ public final class ReleaseManifest {
         return minJava;
     }
 
-    public int launcherApi() {
-        return launcherApi;
+    public @Nullable ReleaseVersion minHostVersion() {
+        return minHostVersion;
     }
 
-    public int embeddedHostApi() {
-        return embeddedHostApi;
+    public @Nullable ReleaseVersion minLauncherVersion() {
+        return minLauncherVersion;
     }
 
-    public ReleaseArtifact artifact(ArtifactKind kind) {
-        ReleaseArtifact artifact = artifacts.get(kind);
-        if (artifact == null) {
-            throw new IllegalStateException("A parsed release manifest lists every artifact kind, but not " + kind);
-        }
-        return artifact;
+    public Optional<ReleaseArtifact> artifact(ArtifactKind kind) {
+        return Optional.ofNullable(artifacts.get(kind));
     }
 
-    public String imageRepository() {
-        return imageRepository;
-    }
-
-    public String imageDigest() {
+    public @Nullable String imageDigest() {
         return imageDigest;
     }
 
-    private static final class ReleaseRuntime {
-        private final int minJava;
-        private final int launcherApi;
-        private final int embeddedHostApi;
+    public Set<String> revokedKeys() {
+        return revokedKeys;
+    }
 
-        private ReleaseRuntime(int minJava, int launcherApi, int embeddedHostApi) {
+    public Set<String> unknownRequirements() {
+        return unknownRequirements;
+    }
+
+    static final class Builder {
+        private final ReleaseVersion version;
+        private final int minJava;
+        private @Nullable Instant publishedAt;
+        private boolean critical;
+        private @Nullable ReleaseVersion minUpgradeFrom;
+        private @Nullable ReleaseVersion minHostVersion;
+        private @Nullable ReleaseVersion minLauncherVersion;
+        private final Map<ArtifactKind, ReleaseArtifact> artifacts = new EnumMap<ArtifactKind, ReleaseArtifact>(ArtifactKind.class);
+        private @Nullable String imageDigest;
+        private final Set<String> revokedKeys = new LinkedHashSet<String>();
+        private final Set<String> unknownRequirements = new LinkedHashSet<String>();
+
+        Builder(ReleaseVersion version, int minJava) {
+            this.version = version;
             this.minJava = minJava;
-            this.launcherApi = launcherApi;
-            this.embeddedHostApi = embeddedHostApi;
+        }
+
+        ReleaseManifest build() throws InvalidJsonFieldException {
+            if (minJava < MIN_JAVA || minJava > MAX_JAVA) {
+                throw new InvalidJsonFieldException("The release manifest has an invalid minJava");
+            }
+            if (minUpgradeFrom != null && minUpgradeFrom.isNewerThan(version)) {
+                throw new InvalidJsonFieldException("The release manifest minUpgradeFrom is newer than its version");
+            }
+            if (minHostVersion != null && minHostVersion.isNewerThan(version)) {
+                throw new InvalidJsonFieldException("The release manifest requires a host newer than itself");
+            }
+            if (imageDigest != null && !IMAGE_DIGEST.matcher(imageDigest).matches()) {
+                throw new InvalidJsonFieldException("The release manifest has an invalid image digest");
+            }
+            for (String keyId : revokedKeys) {
+                if (!KEY_ID.matcher(keyId).matches()) {
+                    throw new InvalidJsonFieldException("The release manifest revokes an invalid key id");
+                }
+            }
+            return new ReleaseManifest(this);
         }
     }
 }

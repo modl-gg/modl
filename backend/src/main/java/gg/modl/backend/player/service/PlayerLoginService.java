@@ -2,7 +2,8 @@ package gg.modl.backend.player.service;
 
 import gg.modl.backend.database.DatabaseUnavailableException;
 import gg.modl.backend.database.UnitOfWork;
-import gg.modl.backend.databasemove.DatabaseMoves;
+import gg.modl.backend.maintenance.MaintenanceKind;
+import gg.modl.backend.maintenance.MaintenanceOperations;
 import gg.modl.backend.player.data.Player;
 import gg.modl.backend.player.data.punishment.Punishment;
 import gg.modl.backend.player.data.punishment.ResolvedCategory;
@@ -27,7 +28,7 @@ import org.springframework.stereotype.Service;
 public class PlayerLoginService {
     private final UnitOfWork unitOfWork;
     private final Clock clock;
-    private final DatabaseMoves databaseMoves;
+    private final MaintenanceOperations maintenance;
     private final PlayerRepository playerRepository;
     private final PlayerStatusCalculator statusCalculator;
     private final AltBlockingParents altBlockingParents;
@@ -38,7 +39,7 @@ public class PlayerLoginService {
     private final PlayerNotificationLinks playerNotificationLinks;
 
     public LoginCheckResult check(Server server, MinecraftLogin login) {
-        if (databaseMoves.isMovingDatabase()) {
+        if (maintenance.active(MaintenanceKind.DATABASE_MOVE)) {
             throw new DatabaseUnavailableException(DatabaseUnavailableException.Reason.MOVING);
         }
         Instant now = clock.instant();

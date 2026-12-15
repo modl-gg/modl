@@ -1,120 +1,120 @@
 package gg.modl.backend.update.launcher;
 
-import gg.modl.backend.cli.ModlCli;
-import gg.modl.backend.update.Deployment;
-import gg.modl.backend.update.DeploymentDetector;
-import gg.modl.backend.update.JacksonJsonMaps;
 import gg.modl.backend.update.ReleaseBuild;
+import gg.modl.backend.update.deployment.LauncherProtocol;
 import gg.modl.backend.update.install.VerifiedArtifacts;
 import gg.modl.update.ArtifactKind;
-import gg.modl.update.ArtifactSelection;
-import gg.modl.update.EmbeddedUpdateContract;
-import gg.modl.update.HostDescriptor;
+import gg.modl.update.ArtifactMismatchException;
 import gg.modl.update.ReleaseKeys;
+import gg.modl.update.ReleaseTrust;
 import gg.modl.update.ReleaseVersion;
-import gg.modl.update.Selection;
+import gg.modl.update.StartPlan;
+import gg.modl.update.StartPlanner;
 import gg.modl.update.TransactionKind;
 import gg.modl.update.UpdateFiles;
+import gg.modl.update.UpdateState;
+import gg.modl.update.UpdateStateException;
 import gg.modl.update.UpdateTransaction;
 import gg.modl.update.VerifiedCopy;
-import org.jspecify.annotations.Nullable;
-import java.io.File;
 import java.io.IOException;
 import java.io.PrintStream;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
-import java.util.Map;
+import java.time.Clock;
+import java.util.List;
 import java.util.Optional;
+import java.util.function.Function;
+import org.jspecify.annotations.Nullable;
 
 public final class UpdateLauncher {
+    public static final int IN_PROCESS = -1;
     static final int FAILURE = 1;
-    private static final int IN_PROCESS = -1;
-    static final String TIMED_OUT_REASON = "no healthy start within " + SupervisedServer.DEADLINE.toMinutes() + " minutes";
-
-    private static volatile String[] arguments = new String[0];
-    private static volatile @Nullable LauncherSettings settings;
+    static final String TIMED_OUT_REASON = "The update made no progress while starting";
 
     private final UpdateFiles files;
     private final ReleaseVersion base;
-    private final ReleaseKeys keys;
+    private final ReleaseTrust trust;
     private final Path baseJar;
+    private final ChildRunner runner;
+    private final Function<Path, List<String>> command;
     private final PrintStream out;
+    private final Clock clock;
 
-    UpdateLauncher(UpdateFiles files, ReleaseVersion base, ReleaseKeys keys, Path baseJar, PrintStream out) {
+    UpdateLauncher(UpdateFiles files, ReleaseVersion base, ReleaseTrust trust, Path baseJar, ChildRunner runner,
+                   Function<Path, List<String>> command, PrintStream out, Clock clock) {
         this.files = files;
         this.base = base;
-        this.keys = keys;
+        this.trust = trust;
         this.baseJar = baseJar;
+        this.runner = runner;
+        this.command = command;
         this.out = out;
+        this.clock = clock;
     }
 
-    public static boolean takeOver(String[] args, Map<String, Object> dotenv) {
-        arguments = args.clone();
-        LauncherSettings resolved = LauncherSettings.resolve(args, dotenv);
-        settings = resolved;
-        if (isChild()) {
-            LauncherChannel.install(System.in);
-            return false;
-        }
-        File jar = DeploymentDetector.runningJar();
-        if (DeploymentDetector.detect(resolved.deployment()) != Deployment.JAR || jar == null) {
-            return false;
-        }
-        UpdateFiles files = new UpdateFiles(resolved.dataDirectory(), JacksonJsonMaps.INSTANCE);
-        if (!files.hasState()) {
-            return false;
-        }
-        int code = new UpdateLauncher(files, ReleaseBuild.current().version(), ReleaseKeys.bundled(), jar.toPath(), System.err)
-            .supervise(args, true);
-        if (code == IN_PROCESS) {
-            return false;
-        }
-        System.exit(code);
-        return true;
+    public static int superviseServer(String[] args, LauncherSettings settings, Path baseJar) {
+        return create(args, settings, baseJar).map(UpdateLauncher::superviseServer).orElse(FAILURE);
     }
 
-    public static int superviseAfterInProcessServer() {
-        File jar = DeploymentDetector.runningJar();
-        if (jar == null) {
+    public static int runCommand(String[] args, LauncherSettings settings, Path baseJar) {
+        return create(args, settings, baseJar).map(UpdateLauncher::runCommand).orElse(FAILURE);
+    }
+
+    private static Optional<UpdateLauncher> create(String[] args, LauncherSettings settings, Path baseJar) {
+        UpdateFiles files = new UpdateFiles(settings.dataDirectory());
+        ReleaseTrust trust = ReleaseTrust.of(ReleaseKeys.bundled(), files);
+        ReleaseVersion base = ReleaseBuild.current().version();
+        LauncherProtocol.Descriptor descriptor;
+        try {
+            descriptor = LauncherProtocol.Descriptor.ofThisLauncher(base, trust.keys().keyIds(), settings.dataDirectory());
+        } catch (UpdateStateException e) {
+            System.err.println("modl cannot start: " + e.getMessage());
+            return Optional.empty();
+        }
+        ChildRunner runner = new SupervisedServer(descriptor.format(), System.err);
+        return Optional.of(new UpdateLauncher(files, base, trust, baseJar, runner,
+            jar -> ServerProcessCommand.forCurrentJvm(jar, args), System.err, Clock.systemUTC()));
+    }
+
+    int runCommand() {
+        StartPlan plan;
+        try {
+            plan = StartPlanner.forCommand(base, TransactionKind.JAR, files.readState());
+        } catch (UpdateStateException e) {
+            return IN_PROCESS;
+        }
+        String artifact = plan.artifact();
+        if (artifact == null) {
+            return IN_PROCESS;
+        }
+        try (VerifiedCopy copy = VerifiedArtifacts.copy(files, artifact, ArtifactKind.SERVER, trust)) {
+            return runner.run(command.apply(copy.file()), null).code();
+        } catch (IOException e) {
+            out.println("modl cannot run the command: " + unusable(plan.version(), e));
+            return FAILURE;
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
             return FAILURE;
         }
-        UpdateFiles files = new UpdateFiles(launcherDataDirectory(), JacksonJsonMaps.INSTANCE);
-        return new UpdateLauncher(files, ReleaseBuild.current().version(), ReleaseKeys.bundled(), jar.toPath(), System.err)
-            .supervise(arguments, false);
     }
 
-    public static Path launcherDataDirectory() {
-        LauncherSettings current = settings;
-        if (current == null) {
-            current = LauncherSettings.resolve(arguments, Map.of());
-            settings = current;
-        }
-        return current.dataDirectory();
-    }
-
-    public static boolean isChild() {
-        return System.getenv(EmbeddedUpdateContract.LAUNCHER_ENVIRONMENT) != null;
-    }
-
-    public static boolean restartsChildren() {
-        return restartsChildren(System.getenv(EmbeddedUpdateContract.LAUNCHER_ENVIRONMENT));
-    }
-
-    static boolean restartsChildren(@Nullable String launcherDescriptor) {
-        if (launcherDescriptor == null) {
-            return true;
-        }
-        HostDescriptor parent = HostDescriptor.parse(launcherDescriptor);
-        return parent != null && parent.api() >= EmbeddedUpdateContract.LAUNCHER_API;
-    }
-
-    public static HostDescriptor descriptor(ReleaseVersion base, ReleaseKeys keys) {
-        return new HostDescriptor(EmbeddedUpdateContract.LAUNCHER_API, base, keys.keyIds());
-    }
-
-    int supervise(String[] args, boolean mayRunInProcess) {
-        SupervisedServer server = new SupervisedServer(files, descriptor(base, keys).toString(), out);
+    int superviseServer() {
         try {
-            return ModlCli.handles(args) ? runCommand(args, mayRunInProcess, server) : superviseServer(args, mayRunInProcess, server);
+            while (true) {
+                StartPlan plan = nextPlan();
+                if (plan.target() == StartPlan.Target.REFUSED) {
+                    out.println("modl cannot start: " + plan.refusal());
+                    return FAILURE;
+                }
+                Optional<ChildExit> exit = launch(plan);
+                if (exit.isEmpty()) {
+                    continue;
+                }
+                Optional<Integer> finished = afterExit(plan, exit.get());
+                if (finished.isPresent()) {
+                    return finished.get();
+                }
+            }
         } catch (IOException e) {
             out.println("modl cannot start: " + e.getMessage());
             return FAILURE;
@@ -124,145 +124,105 @@ public final class UpdateLauncher {
         }
     }
 
-    private int runCommand(String[] args, boolean mayRunInProcess, SupervisedServer server) throws IOException, InterruptedException {
-        Selection selection = ArtifactSelection.forCommand(base, TransactionKind.JAR, false, files.readState());
-        if (selection.usesBase() && mayRunInProcess) {
-            return IN_PROCESS;
+    private StartPlan nextPlan() throws IOException {
+        UpdateState state = files.readState();
+        StartPlan plan = StartPlanner.plan(base, TransactionKind.JAR, state);
+        if (plan.deletePending()) {
+            files.deletePending();
         }
-        try (Launch launch = new Launch(selection, commandJar(selection))) {
-            return server.run(ServerProcessCommand.forCurrentJvm(launch.jar().path(), args), null).code();
+        UpdateTransaction write = plan.pendingToWrite();
+        if (write != null) {
+            files.replacePending(write);
+        }
+        removeVersionsNotInUse(files.readState());
+        return plan;
+    }
+
+    private void removeVersionsNotInUse(UpdateState state) {
+        List<Path> remaining = files.deleteVersionsExcept(state.versionsInUse(base));
+        if (!remaining.isEmpty()) {
+            out.println("modl could not remove the earlier update files in " + remaining);
         }
     }
 
-    private ChildJar commandJar(Selection selection) throws IOException {
-        String artifact = selection.artifact();
+    private Optional<ChildExit> launch(StartPlan plan) throws IOException, InterruptedException {
+        String artifact = plan.artifact();
         if (artifact == null) {
-            return ChildJar.base(baseJar);
+            return Optional.of(runner.run(command.apply(baseJar), deadlineFor(plan)));
         }
+        VerifiedCopy copy;
         try {
-            return ChildJar.verified(VerifiedArtifacts.copy(files, artifact, ArtifactKind.SERVER, keys));
-        } catch (IOException e) {
-            throw unusable(selection, e);
+            copy = VerifiedArtifacts.copy(files, artifact, ArtifactKind.SERVER, trust);
+        } catch (ArtifactMismatchException | NoSuchFileException unusable) {
+            rollBackUnusable(plan, unusable);
+            return Optional.empty();
+        }
+        try (copy) {
+            return Optional.of(runner.run(command.apply(copy.file()), deadlineFor(plan)));
         }
     }
 
-    private int superviseServer(String[] args, boolean mayRunInProcess, SupervisedServer server)
-        throws IOException, InterruptedException {
-        boolean first = true;
-        while (true) {
-            SupervisedServer.ChildExit exit;
-            Selection selection;
-            try (Launch launch = nextLaunch()) {
-                selection = launch.selection();
-                if (selection.target() == Selection.Target.REFUSED) {
-                    out.println("modl cannot start: " + selection.refusal());
-                    return FAILURE;
-                }
-                if (selection.usesBase() && first && mayRunInProcess) {
-                    return IN_PROCESS;
-                }
-                first = false;
-                exit = server.run(ServerProcessCommand.forCurrentJvm(launch.jar().path(), args), deadlineAttempt(selection));
-            }
-            if (server.stopping()) {
-                return exit.code();
-            }
-            if (exit.restartRequested()) {
-                continue;
-            }
-            if (exit.restartForUpdate()) {
-                if (files.readState().pending() == null) {
-                    out.println("modl asked to restart for an update, but " + files.pendingFile() + " holds none");
-                    return FAILURE;
-                }
-                continue;
-            }
-            if (selection.target() != Selection.Target.PENDING) {
-                return exit.code();
-            }
-            UpdateTransaction unfinished = files.readState().pending();
-            UpdateTransaction attempted = selection.pendingToWrite();
-            if (unfinished == null || attempted == null || !unfinished.id().equals(attempted.id())) {
-                return exit.code();
-            }
-            if (!rollBackUnfinished(unfinished, exit.timedOut())) {
-                return exit.code() == 0 ? FAILURE : exit.code();
-            }
+    private @Nullable AttemptDeadline deadlineFor(StartPlan plan) {
+        UpdateTransaction attempt = plan.pendingToWrite();
+        return plan.supervisedWithDeadline() && attempt != null
+            ? new AttemptDeadline(files, attempt.id(), clock.instant(), clock)
+            : null;
+    }
+
+    private Optional<Integer> afterExit(StartPlan plan, ChildExit exit) throws IOException {
+        if (runner.stopping()) {
+            return Optional.of(exit.code());
         }
+        if (exit.restartRequested()) {
+            return Optional.empty();
+        }
+        if (exit.restartForUpdate()) {
+            if (files.readState().pending() == null) {
+                out.println("modl asked to restart for an update, but " + files.pendingFile() + " holds none");
+                return Optional.of(FAILURE);
+            }
+            return Optional.empty();
+        }
+        UpdateTransaction attempted = plan.pendingToWrite();
+        if (plan.target() != StartPlan.Target.PENDING || attempted == null) {
+            return Optional.of(exit.code());
+        }
+        UpdateState state = files.readState();
+        UpdateTransaction unfinished = state.pending();
+        if (unfinished == null || !unfinished.id().equals(attempted.id()) || state.pendingAlreadyCommitted()) {
+            return Optional.of(exit.code());
+        }
+        return rollBackUnfinished(unfinished, exit) ? Optional.empty() : Optional.of(exit.code() == 0 ? FAILURE : exit.code());
     }
 
-    private static @Nullable UpdateTransaction deadlineAttempt(Selection selection) {
-        return selection.supervisedWithDeadline() ? selection.pendingToWrite() : null;
-    }
-
-    boolean rollBackUnfinished(UpdateTransaction unfinished, boolean timedOut) throws IOException {
-        UpdateTransaction pending = timedOut ? unfinished.timedOut(TIMED_OUT_REASON) : unfinished;
+    boolean rollBackUnfinished(UpdateTransaction unfinished, ChildExit exit) throws IOException {
+        UpdateTransaction pending = unfinished;
+        if (exit.timedOut()) {
+            UpdateTransaction recorded = files.updatePending(unfinished.id(), current -> current.timedOut(clock.instant(), TIMED_OUT_REASON));
+            pending = recorded != null ? recorded : unfinished.timedOut(clock.instant(), TIMED_OUT_REASON);
+        }
         if (!pending.rollbackAllowed()) {
-            if (timedOut) {
-                files.writePending(pending);
-            }
             out.println("The update from modl " + pending.from() + " to " + pending.to() + " did not finish and changed the database"
                 + " without a backup. Fix the cause and start modl again, or restore your own backup.");
             return false;
         }
-        files.writePending(pending.rollingBack());
+        files.updatePending(pending.id(), UpdateTransaction::rollingBack);
         out.println("The update to modl " + pending.to() + " did not start; returning to modl " + pending.from());
         return true;
     }
 
-    private Launch nextLaunch() throws IOException {
-        Selection selection = ArtifactSelection.select(base, TransactionKind.JAR, false, files.readState());
-        if (selection.deletePending()) {
-            files.deletePending();
-        }
-        if (selection.pendingToWrite() != null) {
-            files.writePending(selection.pendingToWrite());
-        }
-        if (selection.artifact() == null) {
-            return new Launch(selection, ChildJar.base(baseJar));
-        }
-        try {
-            return new Launch(selection, ChildJar.verified(VerifiedArtifacts.copy(files, selection.artifact(), ArtifactKind.SERVER, keys)));
-        } catch (IOException e) {
-            rollBackUnusable(selection, e);
-            return nextLaunch();
-        }
-    }
-
-    private void rollBackUnusable(Selection selection, IOException problem) throws IOException {
+    private void rollBackUnusable(StartPlan plan, IOException problem) throws IOException {
         UpdateTransaction pending = files.readState().pending();
-        if (selection.target() != Selection.Target.PENDING || pending == null || !pending.rollbackAllowed()) {
-            throw unusable(selection, problem);
+        if (plan.target() != StartPlan.Target.PENDING || pending == null || !pending.rollbackAllowed()) {
+            throw new IOException(unusable(plan.version(), problem), problem);
         }
-        out.println("The downloaded modl " + selection.version() + " is unusable (" + problem.getMessage() + "); returning to modl "
+        out.println("The downloaded modl " + plan.version() + " is unusable (" + problem.getMessage() + "); returning to modl "
             + pending.from());
-        files.writePending(pending.rollingBack());
+        files.updatePending(pending.id(), UpdateTransaction::rollingBack);
     }
 
-    private IOException unusable(Selection selection, IOException problem) {
-        return new IOException("modl " + selection.version() + " in " + files.root() + " is unusable (" + problem.getMessage()
-            + "). Replace " + baseJar.getFileName() + " with modl " + selection.version() + " or newer.", problem);
-    }
-
-    private record Launch(Selection selection, ChildJar jar) implements AutoCloseable {
-        @Override
-        public void close() {
-            jar.close();
-        }
-    }
-
-    private record ChildJar(Path path, Optional<VerifiedCopy> copy) implements AutoCloseable {
-        static ChildJar base(Path jar) {
-            return new ChildJar(jar, Optional.empty());
-        }
-
-        static ChildJar verified(VerifiedCopy copy) {
-            return new ChildJar(copy.file(), Optional.of(copy));
-        }
-
-        @Override
-        public void close() {
-            copy.ifPresent(VerifiedCopy::close);
-        }
+    private String unusable(ReleaseVersion version, IOException problem) {
+        return "modl " + version + " in " + files.root() + " is unusable (" + problem.getMessage() + "). Replace "
+            + baseJar.getFileName() + " with modl " + version + " or newer.";
     }
 }

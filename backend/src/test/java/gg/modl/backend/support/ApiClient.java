@@ -3,6 +3,8 @@ package gg.modl.backend.support;
 import com.google.gson.Gson;
 import com.google.protobuf.MessageLite;
 import gg.modl.backend.infrastructure.proto.ProtobufMediaTypes;
+import gg.modl.backend.update.ReleaseBuild;
+import gg.modl.update.CompatibilityHeaders;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
@@ -16,6 +18,7 @@ import java.time.Duration;
 import java.util.concurrent.atomic.AtomicInteger;
 
 public final class ApiClient {
+    private static final String PLUGIN_VERSION = ReleaseBuild.current().versionText();
     private static final int RATE_LIMIT_RETRIES = 5;
     private static final int OCTET = 256;
     private static final int HTTP_PORT = 80;
@@ -142,6 +145,7 @@ public final class ApiClient {
                 "PUT " + uri.getRawPath() + " HTTP/1.1",
                 "Host: " + uri.getAuthority(),
                 "X-API-Key: " + apiKey,
+                CompatibilityHeaders.PLUGIN_VERSION + ": " + PLUGIN_VERSION,
                 "Accept: application/json",
                 "Content-Type: application/octet-stream",
                 "Content-Length: " + declaredLength,
@@ -159,7 +163,9 @@ public final class ApiClient {
     }
 
     private HttpRequest.Builder minecraftBuilder(String path) {
-        return newBuilder(path).header("X-API-Key", apiKey);
+        return newBuilder(path)
+            .header("X-API-Key", apiKey)
+            .header(CompatibilityHeaders.PLUGIN_VERSION, PLUGIN_VERSION);
     }
 
     private HttpRequest.Builder panelBuilder(String path) {

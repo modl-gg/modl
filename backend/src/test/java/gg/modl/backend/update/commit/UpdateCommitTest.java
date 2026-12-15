@@ -13,19 +13,17 @@ import static org.mockito.Mockito.when;
 import gg.modl.backend.database.UnitOfWork;
 import gg.modl.backend.database.sql.DatabaseWorkExecutor;
 import gg.modl.backend.infrastructure.logging.OperatorNotice;
+import gg.modl.backend.infrastructure.scheduling.BulkWorkPause;
 import gg.modl.backend.infrastructure.scheduling.ScheduledDatabaseJobs;
 import gg.modl.backend.instance.InstanceContext;
 import gg.modl.backend.log.service.LogService;
-import gg.modl.backend.update.JacksonJsonMaps;
 import gg.modl.backend.update.ReleaseBuild;
 import gg.modl.backend.update.guard.StartupDeadline;
 import gg.modl.backend.update.guard.UpdateOutcomes;
-import gg.modl.backend.update.install.UpdateHosts;
 import gg.modl.backend.update.state.InstanceStateRepository;
 import gg.modl.update.ReleaseVersion;
 import gg.modl.update.TransactionKind;
 import gg.modl.update.UpdateFiles;
-import gg.modl.update.UpdatePhase;
 import gg.modl.update.UpdateTransaction;
 import java.nio.file.Path;
 import java.time.Clock;
@@ -59,7 +57,7 @@ class UpdateCommitTest {
     void aStartWithoutAnUpdateCommitsAtOnceAndReleasesTheStartupWork() {
         when(outcomes.takeRolledBack()).thenReturn(Optional.empty());
 
-        commit(new UpdateFiles(temp, JacksonJsonMaps.INSTANCE)).commit();
+        commit(new UpdateFiles(temp)).commit();
 
         assertThat(gate.committed()).isTrue();
         verify(events).publishEvent(any(InstanceCommittedEvent.class));
@@ -68,11 +66,11 @@ class UpdateCommitTest {
     @Test
     void aHeldUpdateThatCannotCommitNeverReleasesTheStartupWork() throws Exception {
         when(outcomes.takeRolledBack()).thenReturn(Optional.empty());
-        UpdateFiles files = new UpdateFiles(temp, JacksonJsonMaps.INSTANCE);
-        UpdateTransaction starting = UpdateTransaction.builder("held", TransactionKind.NONE, FROM, TO, Instant.EPOCH)
-            .phase(UpdatePhase.STARTING).build();
+        UpdateFiles files = new UpdateFiles(temp);
+        UpdateTransaction starting = UpdateTransaction.builder("held", TransactionKind.MANUAL, FROM, TO, Instant.EPOCH).build()
+            .migrating(false).starting();
         gate.hold(starting);
-        files.writePending(starting.toBuilder().phase(UpdatePhase.ROLLBACK).build());
+        files.writePending(starting.rollingBack());
 
         assertThatThrownBy(() -> commit(files).commit()).isInstanceOf(IllegalStateException.class);
 
@@ -82,12 +80,12 @@ class UpdateCommitTest {
 
     @Test
     void aRollbackThatCannotBeAuditedStillReleasesTheStartupWork() {
-        UpdateTransaction rolledBack = UpdateTransaction.builder("rolled", TransactionKind.NONE, FROM, TO, Instant.EPOCH)
-            .phase(UpdatePhase.ROLLBACK).build();
+        UpdateTransaction rolledBack = UpdateTransaction.builder("rolled", TransactionKind.MANUAL, FROM, TO, Instant.EPOCH).build()
+            .rollingBack();
         when(outcomes.takeRolledBack()).thenReturn(Optional.of(new UpdateOutcomes.RolledBack(rolledBack, true)));
         doThrow(new IllegalStateException("database busy")).when(logService).recordStaffAction(any(), any(), anyString());
 
-        commit(new UpdateFiles(temp, JacksonJsonMaps.INSTANCE)).commit();
+        commit(new UpdateFiles(temp)).commit();
 
         verify(logService).recordStaffAction(any(), any(), anyString());
         assertThat(gate.committed()).isTrue();
@@ -97,6 +95,6 @@ class UpdateCommitTest {
     private UpdateCommit commit(UpdateFiles files) {
         return new UpdateCommit(gate, files, mock(InstanceStateRepository.class), mock(UnitOfWork.class), mock(StartupDeadline.class),
             outcomes, logService, mock(InstanceContext.class), mock(OperatorNotice.class), ReleaseBuild.of(TO, FROM),
-            Clock.fixed(Instant.EPOCH, ZoneOffset.UTC), mock(UpdateHosts.class), events, new ScheduledDatabaseJobs(work, gate));
+            Clock.fixed(Instant.EPOCH, ZoneOffset.UTC), events, new ScheduledDatabaseJobs(work, gate, BulkWorkPause.NEVER));
     }
 }

@@ -7,7 +7,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 public final class FailedUpdate {
-    public static final int FORMAT = 1;
+    public static final int FORMAT = 2;
 
     private final ReleaseVersion from;
     private final ReleaseVersion to;
@@ -24,9 +24,7 @@ public final class FailedUpdate {
     }
 
     static FailedUpdate fromJson(JsonFields fields) throws InvalidJsonFieldException {
-        if (fields.integer("format") != FORMAT) {
-            throw new InvalidJsonFieldException("has an unsupported format");
-        }
+        StateFormat.require(fields, FORMAT);
         return new FailedUpdate(fields.version("from"), fields.version("to"), fields.instant("failedAt"),
             fields.optionalText("reason"), fields.flag("restored"));
     }

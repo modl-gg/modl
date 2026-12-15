@@ -1,8 +1,15 @@
 import { z } from "zod";
 import { requestSignal } from "./cancellation";
+import { productVersion } from "./product";
 
 export const HTTP_METHOD = z.enum(["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE"]);
 export type HttpMethod = z.infer<typeof HTTP_METHOD>;
+
+export const PLUGIN_VERSION_HEADER = "X-Modl-Plugin-Version";
+
+export function pluginCredentialHeaders(apiKey: string): Record<string, string> {
+  return { "X-API-Key": apiKey, [PLUGIN_VERSION_HEADER]: productVersion() };
+}
 
 export const HTTP_AUTH = z.enum(["session", "api-key", "none"]);
 export type HttpAuth = z.infer<typeof HTTP_AUTH>;
@@ -121,7 +128,7 @@ export class HttpSession {
     if (auth === "api-key") {
       const apiKey = this.apiKey();
       if (!apiKey) throw new Error("no API key known for this instance yet");
-      headers["X-API-Key"] = apiKey;
+      Object.assign(headers, pluginCredentialHeaders(apiKey));
     }
     const response = await fetch(url, {
       method,

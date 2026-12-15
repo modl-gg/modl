@@ -1,85 +1,259 @@
 package gg.modl.backend.update.launcher;
 
+import static gg.modl.backend.update.launcher.LauncherFixture.BASE;
+import static gg.modl.backend.update.launcher.LauncherFixture.NOW;
+import static gg.modl.backend.update.launcher.LauncherFixture.TARGET;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import gg.modl.backend.update.JacksonJsonMaps;
-import gg.modl.update.ArtifactKind;
-import gg.modl.update.ReleaseKeys;
+import gg.modl.backend.update.deployment.LauncherProtocol;
+import gg.modl.update.CommittedUpdate;
+import gg.modl.update.FailedUpdate;
 import gg.modl.update.ReleaseVersion;
-import gg.modl.update.TransactionKind;
+import gg.modl.update.UpdateDirection;
 import gg.modl.update.UpdateFiles;
 import gg.modl.update.UpdatePhase;
 import gg.modl.update.UpdateTransaction;
-import java.io.ByteArrayOutputStream;
-import java.io.PrintStream;
-import java.nio.charset.StandardCharsets;
+import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
-import java.time.Instant;
+import java.util.List;
+import java.util.function.UnaryOperator;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 class UpdateLauncherSupervisionTest {
-    private static final ReleaseVersion BASE = ReleaseVersion.parse("3.0.0");
-    private static final ReleaseVersion TARGET = ReleaseVersion.parse("3.0.1");
+    private static final String BACKUP = "pre-update-1.zip";
 
     @TempDir
     Path temp;
 
     @Test
-    void aTimedOutAttemptThatMayRollBackRecordsTheTimeoutAndRollsBack() throws Exception {
-        UpdateFiles files = new UpdateFiles(temp, JacksonJsonMaps.INSTANCE);
-        UpdateTransaction attempt = attempt(files, UpdatePhase.STARTING).schemaChanged(false).build();
-        files.writePending(attempt);
+    void aStagedUpdateStartsTheVerifiedTargetAndEndsWithItsCommit() throws Exception {
+        LauncherFixture fixture = new LauncherFixture(temp);
+        fixture.staged();
+        fixture.thenTheSupervisorIsStopped((files, deadline) -> {
+            assertThat(deadline).isNotNull();
+            UpdateTransaction attempt = files.readPending();
+            assertThat(attempt.attempts()).isEqualTo(1);
+            commit(files);
+            return new ChildExit(0, false);
+        });
 
-        boolean rolledBack = launcher(files).rollBackUnfinished(attempt, true);
+        assertThat(fixture.supervise()).isZero();
 
-        UpdateTransaction recorded = files.readPending();
-        assertThat(rolledBack).isTrue();
-        assertThat(recorded.phase()).isEqualTo(UpdatePhase.ROLLBACK);
-        assertThat(recorded.failure()).isEqualTo(UpdateLauncher.TIMED_OUT_REASON);
-        assertThat(recorded.exhaustedAttempts()).isTrue();
+        assertThat(fixture.launched).containsExactly(TARGET.toString());
+        assertThat(fixture.files.readPending()).isNull();
+        assertThat(fixture.files.readState().committed().version()).isEqualTo(TARGET);
     }
 
     @Test
-    void aTimedOutAttemptThatMayNotRollBackStillRecordsTheTimeout() throws Exception {
-        UpdateFiles files = new UpdateFiles(temp, JacksonJsonMaps.INSTANCE);
-        UpdateTransaction attempt = attempt(files, UpdatePhase.MIGRATING).build();
-        files.writePending(attempt);
+    void aCommittedUpdateKeepsStartingTheNewVersionAcrossRestarts() throws Exception {
+        LauncherFixture fixture = new LauncherFixture(temp);
+        fixture.staged();
+        fixture.then((files, deadline) -> {
+            commit(files);
+            return new ChildExit(LauncherProtocol.RESTART_EXIT_CODE, false);
+        }).thenTheSupervisorIsStopped((files, deadline) -> {
+            assertThat(deadline).as("a committed start has no update deadline").isNull();
+            return new ChildExit(0, false);
+        });
 
-        boolean rolledBack = launcher(files).rollBackUnfinished(attempt, true);
+        assertThat(fixture.supervise()).isZero();
 
-        UpdateTransaction recorded = files.readPending();
-        assertThat(rolledBack).isFalse();
-        assertThat(recorded.phase()).isEqualTo(UpdatePhase.MIGRATING);
-        assertThat(recorded.failure()).isEqualTo(UpdateLauncher.TIMED_OUT_REASON);
-        assertThat(recorded.exhaustedAttempts()).isTrue();
+        assertThat(fixture.launched).containsExactly(TARGET.toString(), TARGET.toString());
     }
 
     @Test
-    void aCrashedAttemptRollsBackWithoutATimeout() throws Exception {
-        UpdateFiles files = new UpdateFiles(temp, JacksonJsonMaps.INSTANCE);
-        UpdateTransaction attempt = attempt(files, UpdatePhase.STARTING).schemaChanged(false).build();
-        files.writePending(attempt);
+    void everyStartRemovesOnlyTheVersionsNoLongerInUse() throws Exception {
+        LauncherFixture fixture = new LauncherFixture(temp);
+        fixture.staged();
+        Path abandoned = Files.createDirectories(fixture.files.versionDirectory(ReleaseVersion.parse("3.0.5")));
+        fixture.then((files, deadline) -> {
+            assertThat(files.versionDirectory(TARGET)).as("the pending update keeps its version").isDirectory();
+            assertThat(abandoned).doesNotExist();
+            commit(files);
+            return new ChildExit(LauncherProtocol.RESTART_EXIT_CODE, false);
+        }).thenTheSupervisorIsStopped((files, deadline) -> new ChildExit(0, false));
 
-        boolean rolledBack = launcher(files).rollBackUnfinished(attempt, false);
+        assertThat(fixture.supervise()).isZero();
 
-        UpdateTransaction recorded = files.readPending();
-        assertThat(rolledBack).isTrue();
-        assertThat(recorded.phase()).isEqualTo(UpdatePhase.ROLLBACK);
-        assertThat(recorded.failure()).isNull();
-        assertThat(recorded.exhaustedAttempts()).isFalse();
+        assertThat(fixture.files.versionDirectory(TARGET)).isDirectory();
+        assertThat(abandoned).doesNotExist();
     }
 
-    private static UpdateTransaction.Builder attempt(UpdateFiles files, UpdatePhase phase) {
-        return UpdateTransaction.builder("attempt", TransactionKind.JAR, BASE, TARGET, Instant.EPOCH)
-            .managed(true)
-            .toArtifact(files.relativeArtifact(TARGET, ArtifactKind.SERVER))
-            .phase(phase)
-            .attempts(1);
+    @Test
+    void aRestartForAnUpdateWithoutAStagedUpdateStopsWithAReason() throws Exception {
+        LauncherFixture fixture = new LauncherFixture(temp);
+        fixture.then((files, deadline) -> new ChildExit(LauncherProtocol.RESTART_FOR_UPDATE_EXIT_CODE, false));
+
+        assertThat(fixture.supervise()).isEqualTo(UpdateLauncher.FAILURE);
+
+        assertThat(fixture.launched).containsExactly(BASE.toString());
+        assertThat(fixture.console()).contains("modl asked to restart for an update, but").contains("holds none");
     }
 
-    private UpdateLauncher launcher(UpdateFiles files) {
-        PrintStream out = new PrintStream(new ByteArrayOutputStream(), true, StandardCharsets.UTF_8);
-        return new UpdateLauncher(files, BASE, ReleaseKeys.parse(""), temp.resolve("modl-server-3.0.0.jar"), out);
+    @Test
+    void aTamperedDownloadIsNeverStartedAndReturnsToTheBaseVersion() throws Exception {
+        LauncherFixture fixture = new LauncherFixture(temp);
+        UpdateTransaction staged = fixture.staged();
+        Files.write(fixture.files.resolve(staged.toArtifact()), new byte[] {9, 9});
+        fixture.thenTheSupervisorIsStopped((files, deadline) -> {
+            finishRollback(files);
+            return new ChildExit(0, false);
+        });
+
+        assertThat(fixture.supervise()).isZero();
+
+        assertThat(fixture.launched).containsExactly(BASE.toString());
+        assertThat(fixture.console()).contains("The downloaded modl 3.0.1 is unusable").contains("returning to modl 3.0.0");
+    }
+
+    @Test
+    void anAttemptThatMadeNoProgressIsRecordedAsTimedOutAndRolledBack() throws Exception {
+        LauncherFixture fixture = new LauncherFixture(temp);
+        fixture.staged();
+        fixture.then((files, deadline) -> {
+            write(files, UpdateTransaction::backingUp);
+            return new ChildExit(143, true);
+        }).thenTheSupervisorIsStopped((files, deadline) -> {
+            UpdateTransaction rollingBack = files.readPending();
+            assertThat(rollingBack.direction()).isEqualTo(UpdateDirection.ROLLBACK);
+            assertThat(rollingBack.failure()).isEqualTo(UpdateLauncher.TIMED_OUT_REASON);
+            assertThat(rollingBack.exhausted()).isTrue();
+            finishRollback(files);
+            return new ChildExit(0, false);
+        });
+
+        assertThat(fixture.supervise()).isZero();
+
+        assertThat(fixture.launched).containsExactly(TARGET.toString(), BASE.toString());
+        assertThat(fixture.console()).contains("The update to modl 3.0.1 did not start; returning to modl 3.0.0");
+    }
+
+    @Test
+    void theChildCrashingAfterEachStateWriteEitherReturnsSafelyOrStopsWithTheWayBack() throws Exception {
+        List<Step> steps = List.of(
+            new Step("staged", t -> t, true),
+            new Step("backing up", UpdateTransaction::backingUp, true),
+            new Step("migrated without schema changes", t -> t.backingUp().migrating(false), true),
+            new Step("migrating with a backup", t -> t.backingUp().migrating(true, BACKUP, "a".repeat(64)), true),
+            new Step("starting with a backup", t -> t.backingUp().migrating(true, BACKUP, "a".repeat(64)).starting(), true),
+            new Step("migrating without a backup", t -> t.migrating(true), false),
+            new Step("starting without a backup", t -> t.migrating(true).starting(), false));
+        for (Step step : steps) {
+            Path directory = temp.resolve("child-" + steps.indexOf(step));
+            Files.createDirectories(directory);
+            LauncherFixture fixture = new LauncherFixture(directory);
+            fixture.staged();
+            fixture.then((files, deadline) -> {
+                write(files, step.write());
+                return new ChildExit(1, false);
+            });
+            if (step.returns()) {
+                fixture.thenTheSupervisorIsStopped((files, deadline) -> {
+                    UpdateTransaction rollingBack = files.readPending();
+                    assertThat(rollingBack.direction()).as(step.name()).isEqualTo(UpdateDirection.ROLLBACK);
+                    if (rollingBack.databaseMayHaveChanged()) {
+                        assertThat(rollingBack.backup()).as(step.name()).isNotNull();
+                    }
+                    finishRollback(files);
+                    return new ChildExit(0, false);
+                });
+                assertThat(fixture.supervise()).as(step.name()).isZero();
+                assertThat(fixture.launched).as(step.name()).containsExactly(TARGET.toString(), BASE.toString());
+            } else {
+                assertThat(fixture.supervise()).as(step.name()).isEqualTo(1);
+                assertThat(fixture.launched).as(step.name()).containsExactly(TARGET.toString());
+                assertThat(fixture.console()).as(step.name()).contains("changed the database without a backup");
+                assertThat(fixture.files.readPending().direction()).as(step.name()).isEqualTo(UpdateDirection.FORWARD);
+            }
+        }
+    }
+
+    @Test
+    void theSupervisorDyingAfterEachStateWriteResumesFromWhatIsOnDisk() throws Exception {
+        List<UnaryOperator<UpdateTransaction>> writes = List.of(
+            t -> t,
+            fromStaged(UpdateTransaction::backingUp),
+            fromStaged(t -> t.backingUp().migrating(true, BACKUP, "a".repeat(64))),
+            fromStaged(t -> t.backingUp().migrating(true, BACKUP, "a".repeat(64)).starting()));
+        for (UnaryOperator<UpdateTransaction> write : writes) {
+            Path directory = temp.resolve("supervisor-" + writes.indexOf(write));
+            Files.createDirectories(directory);
+            LauncherFixture fixture = new LauncherFixture(directory);
+            fixture.staged();
+            for (int attempt = 1; attempt <= UpdateTransaction.MAX_ATTEMPTS; attempt++) {
+                int expected = attempt;
+                fixture.thenTheSupervisorIsStopped((files, deadline) -> {
+                    assertThat(files.readPending().attempts()).isEqualTo(expected);
+                    write(files, write);
+                    return new ChildExit(137, false);
+                });
+                fixture.supervise();
+            }
+            fixture.thenTheSupervisorIsStopped((files, deadline) -> {
+                assertThat(files.readPending().direction()).isEqualTo(UpdateDirection.ROLLBACK);
+                finishRollback(files);
+                return new ChildExit(0, false);
+            });
+
+            assertThat(fixture.supervise()).isZero();
+
+            assertThat(fixture.launched).hasSize(UpdateTransaction.MAX_ATTEMPTS + 1).endsWith(BASE.toString())
+                .startsWith(TARGET.toString(), TARGET.toString(), TARGET.toString());
+            assertThat(fixture.files.readPending()).isNull();
+        }
+    }
+
+    @Test
+    void aCommandBesideAStagedUpdateRunsInProcessAndRewritesNothing() throws Exception {
+        LauncherFixture fixture = new LauncherFixture(temp);
+        UpdateTransaction staged = fixture.staged();
+        byte[] before = Files.readAllBytes(fixture.files.pendingFile());
+
+        assertThat(fixture.runCommand()).isEqualTo(UpdateLauncher.IN_PROCESS);
+
+        assertThat(Files.readAllBytes(fixture.files.pendingFile())).isEqualTo(before);
+        assertThat(fixture.files.readPending()).isEqualTo(staged);
+        assertThat(fixture.launched).isEmpty();
+    }
+
+    @Test
+    void aCommandAfterACommittedUpdateRunsTheVerifiedNewVersion() throws Exception {
+        LauncherFixture fixture = new LauncherFixture(temp);
+        UpdateTransaction staged = fixture.staged();
+        fixture.files.writeCommitted(CommittedUpdate.of(staged, NOW));
+        fixture.files.deletePending();
+        fixture.then((files, deadline) -> {
+            assertThat(deadline).isNull();
+            return new ChildExit(0, false);
+        });
+
+        assertThat(fixture.runCommand()).isZero();
+
+        assertThat(fixture.launched).containsExactly(TARGET.toString());
+    }
+
+    private static void commit(UpdateFiles files) throws IOException {
+        UpdateTransaction pending = files.readPending();
+        files.writeCommitted(CommittedUpdate.of(pending.backingUp().migrating(false).starting(), NOW));
+        files.deletePending();
+    }
+
+    private static UnaryOperator<UpdateTransaction> fromStaged(UnaryOperator<UpdateTransaction> change) {
+        return t -> t.phase() == UpdatePhase.STAGED ? change.apply(t) : t;
+    }
+
+    private static void write(UpdateFiles files, UnaryOperator<UpdateTransaction> change) throws IOException {
+        files.writePending(change.apply(files.readPending()));
+    }
+
+    private static void finishRollback(UpdateFiles files) throws IOException {
+        UpdateTransaction pending = files.readPending();
+        files.writeLastFailure(new FailedUpdate(pending.from(), pending.to(), NOW, pending.failure(), pending.databaseMayHaveChanged()));
+        files.deletePending();
+    }
+
+    private record Step(String name, UnaryOperator<UpdateTransaction> write, boolean returns) {
     }
 }

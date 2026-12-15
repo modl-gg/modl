@@ -12,6 +12,7 @@ import gg.modl.backend.database.sql.PendingTargetCheck;
 import gg.modl.backend.database.sql.PendingTargetCheck.Result;
 import gg.modl.backend.database.sql.SqlDatabaseProperties;
 import gg.modl.backend.infrastructure.logging.OperatorNotice;
+import gg.modl.backend.infrastructure.startup.AttemptProgress;
 import gg.modl.backend.infrastructure.startup.StartRefusedException;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -150,7 +151,7 @@ class DatabaseSelectionTest {
         Thread.currentThread().interrupt();
         try {
             assertThatThrownBy(() -> DatabaseSelection.resolve(SqlDatabaseProperties.builtIn(), dataDirectory, UNREACHABLE,
-                ArrivalWait.atStart(StartupHeartbeat.NONE), new OperatorNotice()))
+                ArrivalWait.atStart(AttemptProgress.NONE), new OperatorNotice()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("MySQL at db:3306/modl");
             assertThat(Thread.currentThread().isInterrupted()).isTrue();
@@ -408,7 +409,7 @@ class DatabaseSelectionTest {
         private final AtomicInteger heartbeats = new AtomicInteger();
 
         ArrivalWait waiting() {
-            return new ArrivalWait(nanos::get, pause -> nanos.addAndGet(pause.toNanos()), heartbeats::incrementAndGet);
+            return new ArrivalWait(nanos::get, pause -> nanos.addAndGet(pause.toNanos()), budget -> heartbeats.incrementAndGet());
         }
 
         Duration elapsed() {

@@ -612,6 +612,49 @@ class PluginLifecycleTest {
         assertEquals("backend", order.get(1));
     }
 
+    @Test
+    void aPanelRestartRefusesLoginsUntilThePanelIsBackAndAFailedRestartFailsClosed() throws Exception {
+        FakeSource source = new FakeSource(CompletableFuture.completedFuture(endpoint()));
+        RecordingBootstrap bootstrap = new RecordingBootstrap();
+        lifecycle = remoteLifecycle(() -> source);
+        lifecycle.enable(REQUEST, bootstrap);
+        awaitCoreStart(bootstrap);
+
+        source.availability.restarting();
+        assertEquals(CoreState.STARTING, lifecycle.availability().state());
+        assertFalse(loginVerdict().isAdmitted());
+
+        source.availability.restarted();
+        assertEquals(CoreState.RUNNING, lifecycle.availability().state());
+        assertTrue(loginVerdict().isAdmitted());
+        assertTrue(logger.infos().contains("The built-in panel restarted. Players can join again."), logger.infos().toString());
+
+        source.availability.restarting();
+        source.availability.restartFailed(StartupFailure.of("The built-in panel did not start again for the update (boom).",
+                "Restart the Minecraft server to finish or roll back the update."));
+        assertEquals(CoreState.UNAVAILABLE, lifecycle.availability().state());
+        assertFalse(loginVerdict().isAdmitted());
+        awaitSevere("modl is not running: The built-in panel did not start again for the update (boom).");
+        awaitSevere("Restart the Minecraft server to finish or roll back the update.");
+        assertEquals(1, bootstrap.preparations.get());
+    }
+
+    @Test
+    void aRestartBeforeTheCoreFirstConnectedLeavesTheStartAlone() throws Exception {
+        CompletableFuture<BackendEndpoint> starting = new CompletableFuture<>();
+        FakeSource source = new FakeSource(starting);
+        RecordingBootstrap bootstrap = new RecordingBootstrap();
+        lifecycle = remoteLifecycle(() -> source);
+        lifecycle.enable(REQUEST, bootstrap);
+
+        source.availability.restarting();
+        source.availability.restarted();
+        starting.complete(endpoint());
+        awaitCoreStart(bootstrap);
+
+        assertEquals(CoreState.RUNNING, lifecycle.availability().state());
+    }
+
     private LoginVerdict loginVerdict() {
         return lifecycle.entrance().admit(ATTEMPT).join();
     }
@@ -722,6 +765,7 @@ class PluginLifecycleTest {
         private final CompletableFuture<BackendEndpoint> endpoint;
         private final Runnable onShutdown;
         private final Supplier<Optional<String>> configuredApiKey;
+        private volatile BackendAvailability availability = BackendAvailability.IGNORED;
 
         private FakeSource(CompletableFuture<BackendEndpoint> endpoint) {
             this(endpoint, () -> {});
@@ -744,7 +788,7 @@ class PluginLifecycleTest {
             return new FakeSource(failed);
         }
 
-        @Override public void start() {}
+        @Override public void start(BackendAvailability given) { availability = given; }
         @Override public CompletableFuture<BackendEndpoint> endpoint() { return endpoint; }
         @Override public String currentPanelUrl() { return null; }
         @Override public String rejectedCredentialsRemedy() { return "Check remote.api-key."; }

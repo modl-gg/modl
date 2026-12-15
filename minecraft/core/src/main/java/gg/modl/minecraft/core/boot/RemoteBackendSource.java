@@ -66,7 +66,7 @@ final class RemoteBackendSource implements BackendSource {
     }
 
     @Override
-    public void start() {
+    public void start(BackendAvailability availability) {
         beginCheck();
     }
 

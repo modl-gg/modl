@@ -5,7 +5,6 @@ import gg.modl.minecraft.core.connection.BackendEndpointResolver;
 import gg.modl.minecraft.core.connection.RemoteSettings;
 import gg.modl.minecraft.core.embedded.EmbeddedServerException;
 import gg.modl.minecraft.core.embedded.EmbeddedServerHandle;
-import gg.modl.minecraft.core.embedded.EmbeddedServerPaths;
 import gg.modl.minecraft.core.embedded.StartupProgress;
 import gg.modl.minecraft.core.support.RecordingPluginLogger;
 import org.junit.jupiter.api.Test;
@@ -15,7 +14,6 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
-import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
@@ -37,7 +35,7 @@ class BackendSourceTest {
     @Test
     void anEmbeddedStartFailureSurfacesItsMessage() {
         BackendSource source = embedded(failedStart("Port 8080 is already in use."));
-        source.start();
+        source.start(BackendAvailability.IGNORED);
 
         assertEquals("Port 8080 is already in use.", failureOf(source.endpoint()).getMessage());
     }
@@ -46,7 +44,7 @@ class BackendSourceTest {
     void theEndpointIsPendingWhileTheEmbeddedServerStartsAndNeverBlocksTheCaller() {
         CompletableFuture<EmbeddedServerHandle> launch = new CompletableFuture<>();
         BackendSource source = embedded(launch);
-        source.start();
+        source.start(BackendAvailability.IGNORED);
 
         CompletableFuture<BackendEndpoint> endpoint = source.endpoint();
 
@@ -62,9 +60,9 @@ class BackendSourceTest {
         CompletableFuture<EmbeddedServerHandle> launch = new CompletableFuture<>();
         AtomicLong now = new AtomicLong();
         StartupProgress progress = new StartupProgress(() -> now.addAndGet(TimeUnit.SECONDS.toNanos(10)));
-        BackendSource source = new EmbeddedBackendSource(logger, progress,
-                new StartupWatch(progress, logger, dataFolder.resolve("server.log"), 1), started -> launch);
-        source.start();
+        BackendSource source = new EmbeddedBackendSource(FakePanelLauncher.always(launch),
+                new StartupWatch(progress, logger, dataFolder.resolve("server.log"), 1), logger);
+        source.start(BackendAvailability.IGNORED);
 
         ExecutionException stalled = assertThrows(ExecutionException.class, () -> source.endpoint().get(10, TimeUnit.SECONDS));
 
@@ -77,12 +75,13 @@ class BackendSourceTest {
         CompletableFuture<EmbeddedServerHandle> launch = new CompletableFuture<>();
         AtomicLong now = new AtomicLong();
         StartupProgress progress = new StartupProgress(() -> now.addAndGet(TimeUnit.SECONDS.toNanos(10)));
-        List<String> recorded = new CopyOnWriteArrayList<>();
-        BackendSource source = new EmbeddedBackendSource(logger, progress,
-                new StartupWatch(progress, logger, dataFolder.resolve("server.log"), 1), started -> launch, recorded::add);
-        source.start();
+        FakePanelLauncher launcher = FakePanelLauncher.always(launch);
+        BackendSource source = new EmbeddedBackendSource(launcher,
+                new StartupWatch(progress, logger, dataFolder.resolve("server.log"), 1), logger);
+        source.start(BackendAvailability.IGNORED);
 
         assertThrows(ExecutionException.class, () -> source.endpoint().get(10, TimeUnit.SECONDS));
+        List<String> recorded = launcher.stalls;
 
         assertEquals(1, recorded.size());
         assertTrue(recorded.get(0).contains("no startup progress"), recorded.toString());
@@ -90,17 +89,14 @@ class BackendSourceTest {
 
     @Test
     void aStoppedEmbeddedSourceNeverRelaunches() {
-        int[] launches = {0};
-        BackendSource source = new EmbeddedBackendSource(
-                EmbeddedServerPaths.forPluginDataFolder(dataFolder), logger, new StartupProgress(), progress -> {
-            launches[0]++;
-            return failedStart("unused");
-        });
+        FakePanelLauncher launcher = FakePanelLauncher.always(failedStart("unused"));
+        BackendSource source = embedded(launcher);
 
         source.shutdown();
-        source.start();
+        source.start(BackendAvailability.IGNORED);
 
-        assertEquals(0, launches[0]);
+        assertEquals(0, launcher.launches.get());
+        assertEquals(1, launcher.shutdowns.get());
         assertEquals("The built-in panel is not running.", failureOf(source.endpoint()).getMessage());
     }
 
@@ -108,7 +104,7 @@ class BackendSourceTest {
     void shuttingDownCancelsALaunchThatHasNotFinished() {
         CompletableFuture<EmbeddedServerHandle> launch = new CompletableFuture<>();
         BackendSource source = embedded(launch);
-        source.start();
+        source.start(BackendAvailability.IGNORED);
 
         source.shutdown();
 
@@ -125,8 +121,12 @@ class BackendSourceTest {
     }
 
     private BackendSource embedded(CompletableFuture<EmbeddedServerHandle> start) {
-        return new EmbeddedBackendSource(EmbeddedServerPaths.forPluginDataFolder(dataFolder), logger,
-                new StartupProgress(), progress -> start);
+        return embedded(FakePanelLauncher.always(start));
+    }
+
+    private BackendSource embedded(FakePanelLauncher launcher) {
+        return new EmbeddedBackendSource(launcher, new StartupWatch(new StartupProgress(), logger, dataFolder.resolve("server.log")),
+                logger);
     }
 
     private static EmbeddedServerException failureOf(CompletableFuture<BackendEndpoint> endpoint) {

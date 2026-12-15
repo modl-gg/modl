@@ -3,6 +3,7 @@ import gg.modl.build.ModlArtifacts
 import gg.modl.build.VerifyJarEntries
 import gg.modl.build.VerifyVersionsEqual
 import gg.modl.build.modlArtifact
+import gg.modl.build.release.releasePolicy
 import gg.modl.build.resolvedVersionOf
 import gg.modl.build.sql.PrepareJooqCodegenDatabase
 import gg.modl.build.sql.VerifyMigrationParity
@@ -21,7 +22,7 @@ group = "gg.modl.backend"
 description = "modl server"
 
 modlJava {
-    release = 21
+    release = providers.gradleProperty("modl.serverJava").map(String::toInt)
     unmarkedPackages.add("gg.modl.backend.database.jooq")
 }
 
@@ -90,6 +91,7 @@ dependencies {
     annotationProcessor(libs.lombok)
 
     testImplementation(testFixtures(project(":proto")))
+    testImplementation(testFixtures(project(":libs:update-protocol")))
     testImplementation(libs.spring.boot.starter.test)
     testImplementation(libs.spring.security.test)
     testImplementation(libs.gson)
@@ -453,7 +455,7 @@ val generateReleaseBuild = tasks.register<WriteProperties>("generateReleaseBuild
     description = "Writes the release version and the oldest version it upgrades from into the server's resources"
     destinationFile = layout.buildDirectory.file("generated/release-build/build.properties")
     property("version", project.version.toString())
-    property("minUpgradeFrom", providers.gradleProperty("modl.minUpgradeFrom"))
+    property("minUpgradeFrom", releasePolicy().map { it.minUpgradeFrom })
 }
 
 tasks.processResources {

@@ -25,7 +25,7 @@ public class DataRetentionSweeper {
 
     @Scheduled(fixedDelayString = "PT1H", initialDelayString = "PT10M")
     public void sweep() {
-        databaseJobs.run("Removing expired data", () -> sweep(instanceContext.instance()));
+        databaseJobs.runBulk("Removing expired data", () -> sweep(instanceContext.instance()));
     }
 
     Map<String, Long> sweep(Server server) {

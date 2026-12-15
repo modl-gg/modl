@@ -105,9 +105,9 @@ export const consoleAllowlist = defineScenario({
       await auditServers(t, leaks, "activity", async (server) => t.env.entries(server, marks[server]));
     });
 
-    await t.step("the complete consoles carry no server library output", async () => {
+    await t.step("the complete consoles of the current start carry no server library output", async () => {
       for (const server of t.env.consoleServerNames()) {
-        const audit = auditConsole(server, await t.env.entries(server), leaks);
+        const audit = auditConsole(server, await t.env.entries(server, await t.env.startMark(server)), leaks);
         t.check(`${server} full log: modl lines are read as their own entries`, audit.expectedModl.length + audit.unexpectedModl.length > 0);
         reportAudit(t, `${server} full log`, audit, false);
       }

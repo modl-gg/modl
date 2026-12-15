@@ -1,0 +1,51 @@
+modl-update-state-files 1
+pending.json format 2
+pending.json format number
+pending.json id text
+pending.json kind text
+pending.json from text
+pending.json fromArtifact text
+pending.json to text
+pending.json toArtifact text
+pending.json direction text
+pending.json phase text
+pending.json attempts number
+pending.json schemaChanges flag
+pending.json databaseId text
+pending.json backup text
+pending.json backupSha256 text
+pending.json createdAt text
+pending.json timedOutAt text
+pending.json failure text
+pending.json heartbeat object
+pending.json heartbeat.at text
+pending.json heartbeat.budgetSeconds number
+pending.json kind value JAR
+pending.json kind value EMBEDDED
+pending.json kind value MANUAL
+pending.json phase value STAGED
+pending.json phase value BACKING_UP
+pending.json phase value MIGRATING
+pending.json phase value STARTING
+pending.json direction closed FORWARD ROLLBACK
+committed.json format 2
+committed.json format number
+committed.json transactionId text
+committed.json kind text
+committed.json version text
+committed.json artifact text
+committed.json committedAt text
+committed.json kind value JAR
+committed.json kind value EMBEDDED
+committed.json kind value MANUAL
+last-failure.json format 2
+last-failure.json format number
+last-failure.json from text
+last-failure.json to text
+last-failure.json failedAt text
+last-failure.json reason text
+last-failure.json restored flag
+revoked-keys.json format 1
+revoked-keys.json format number
+revoked-keys.json keys array
+revoked-keys.json keys[] text

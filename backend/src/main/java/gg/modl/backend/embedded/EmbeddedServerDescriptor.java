@@ -2,6 +2,7 @@ package gg.modl.backend.embedded;
 
 import gg.modl.backend.instance.PublicUrls;
 import gg.modl.backend.update.ReleaseBuild;
+import gg.modl.update.EmbeddedHostContract;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -9,9 +10,6 @@ import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.core.env.Environment;
 
 final class EmbeddedServerDescriptor {
-    private static final String LOCAL_URL = "localUrl";
-    private static final String PUBLIC_URL = "publicUrl";
-    private static final String VERSION = "version";
     private static final String LOCAL_PORT_PROPERTY = "local.server.port";
     private static final String BIND_ADDRESS_PROPERTY = "server.address";
     private static final String LOOPBACK_ADDRESS = "127.0.0.1";
@@ -26,11 +24,7 @@ final class EmbeddedServerDescriptor {
     }
 
     Map<String, String> describe() {
-        return Map.of(
-            LOCAL_URL, localUrl,
-            PUBLIC_URL, publicUrls.panel(),
-            VERSION, version()
-        );
+        return new EmbeddedHostContract.Outputs(localUrl, publicUrls.panel(), version()).toMap();
     }
 
     static String version() {

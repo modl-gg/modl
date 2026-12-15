@@ -17,7 +17,8 @@ Back up before a MAJOR.MINOR update ([Backups and Restore](Backups-and-Restore))
 | Plugin on any server | Replace `modl-<version>.jar` and restart | same |
 
 - Update now on a built-in panel restarts only the panel; players cannot join for a few seconds and online players stay. If the console asks for it, restart the Minecraft server to finish or roll back.
-- `java -jar modl-server.jar update` downloads and verifies the release; start modl as usual to finish. Flags: `--check`, `--version <v>`, `--prerelease`, `--acknowledge-plugin-update` (needed for another MAJOR.MINOR or a release candidate). A jar updated this way runs under a small supervisor, so two JVMs run; count `-Xms` twice.
+- `java -jar modl-server.jar update` downloads and verifies the release; start modl as usual to finish. Flags: `--check`, `--version <v>`, `--prerelease`, `--acknowledge-plugin-update` (needed for another MAJOR.MINOR or a release candidate).
+- `java -jar modl-server.jar` always starts a small supervisor that runs the server as a second JVM with the same Java options, so updates and rollbacks work on every start. Only the server JVM loads modl, but `-Xms` is reserved by both: count it twice, or leave `-Xms` out. The Docker image runs one JVM.
 - Release candidates (versions such as `3.0.0-rc.2`) are offered only with Settings > System > Updates > Include pre-releases on (Super Admin), or with `--prerelease` on the `update` command; Docker shows the `MODL_IMAGE_TAG` line to set.
 - The Docker digest is the one the signed release names, so a moved tag cannot change what you run.
 - Releases are signed. Only a release signed with a key built into your modl installs; a build without keys shows no updates, and you replace files by hand.
@@ -37,7 +38,7 @@ While you run a release candidate in Docker, keep `MODL_IMAGE_TAG` pinned to it:
 
 1. modl backs up the database to `backups/pre-update-<...>.zip` (keeps 3). `MODL_PRE_UPDATE_BACKUP=false` skips it.
 2. It upgrades the database schema. The panel answers 503 `UPDATE_STARTING` until the start completes.
-3. If the new version fails to start or is not healthy within 15 minutes, a supervised update (Update now, `update` command) returns to the previous version and restores that backup by itself. Docker and other unsupervised starts keep running and print once how to go back. After a manual update that has not finished (`updates/pending.json` exists), starting the previous version restores the pre-update backup by itself.
+3. If the new version fails to start, or stops making progress for 15 minutes (a long backup, restore, or migration keeps counting as progress), a supervised start (every jar start and the built-in panel) returns to the previous version and restores that backup by itself. Docker and other unsupervised starts keep running and print once how to go back. After a manual update that has not finished (`updates/pending.json` exists), starting the previous version restores the pre-update backup by itself.
 
 A failed pre-update backup aborts the update and keeps the old data; free disk space or fix `backups/`.
 
@@ -45,4 +46,15 @@ A failed pre-update backup aborts the update and keeps the old data; free disk s
 
 A database used by a newer version refuses an older one. Either start the newer version again, or restore a backup made by the older version into an empty database with the older version's `restore` ([Backups and Restore](Backups-and-Restore)). `MODL_ALLOW_DOWNGRADE=true` lets an older version start when the schema did not change.
 
-Files in `data/updates/`: `pending.json` (an update in progress), `committed.json`, `last-failure.json`, `versions/` (downloaded releases) and `run/` (verified copies in use).
+Files in `data/updates/`: `pending.json` (an update in progress), `committed.json`, `last-failure.json`, `revoked-keys.json` (release keys a newer release withdrew), `state.lock`, `versions/` (downloaded releases) and `run/` (verified copies in use). A built-in panel that cannot download a staged update (no network, a mirror that is down) starts the current version and tries again on the next start.
+
+## When Update now is not offered
+
+| Reason in Settings > System > Updates | What to do |
+|---|---|
+| Plugin below the version the release needs | Replace the plugin jar with the version it names first |
+| The release has no download for this installation | Download it from the release page and install it by hand |
+| Signed with a release key this installation does not know | Download it from the release page and install it by hand; later releases are offered again |
+| Needs a newer installer | Download it from the release page and install it by hand |
+| Needs Java <n> | Update Java, then update modl |
+| Install an earlier version first | Install the version it names, start it once, then update |

@@ -10,6 +10,7 @@ logs/
 
 *.jar
 !**/gradle/wrapper/gradle-wrapper.jar
+!libs/update-protocol/src/test/resources/gg/modl/update/rc1/*.jar
 
 node_modules/
 dist/

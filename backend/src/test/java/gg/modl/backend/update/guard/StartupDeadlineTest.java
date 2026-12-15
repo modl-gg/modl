@@ -9,60 +9,103 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
 import gg.modl.backend.infrastructure.logging.OperatorNotice;
-import gg.modl.backend.update.Deployment;
+import gg.modl.backend.update.deployment.DeploymentProfile;
+import gg.modl.backend.update.deployment.LauncherProtocol;
+import gg.modl.update.Heartbeat;
 import gg.modl.update.ReleaseVersion;
 import gg.modl.update.TransactionKind;
+import gg.modl.update.UpdateFiles;
 import gg.modl.update.UpdateTransaction;
+import java.nio.file.Path;
+import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
-import java.util.concurrent.atomic.AtomicLong;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 class StartupDeadlineTest {
-    private static final long MINUTE_NANOS = 60_000_000_000L;
-    private static final UpdateTransaction UPDATE = UpdateTransaction.builder("t", TransactionKind.NONE, ReleaseVersion.parse("3.0.0"),
-        ReleaseVersion.parse("3.0.1"), Instant.EPOCH).build();
+    private static final Instant START = Instant.parse("2026-12-13T10:00:00Z");
+    private static final UpdateTransaction UPDATE = UpdateTransaction.builder("t", TransactionKind.MANUAL, ReleaseVersion.parse("3.0.0"),
+        ReleaseVersion.parse("3.0.1"), START).build().starting();
+
+    @TempDir
+    Path data;
 
     private final OperatorNotice notice = mock(OperatorNotice.class);
-    private final AtomicLong now = new AtomicLong();
+    private final MutableClock clock = new MutableClock(START);
 
     @Test
-    void anUnsupervisedStartPastTheLimitIsReportedOnceAndKeepsRunning() {
-        StartupDeadline deadline = new StartupDeadline(notice, Deployment.DOCKER, false, now::get);
+    void anUnsupervisedStartPastTheLimitIsReportedOnceAndKeepsRunning() throws Exception {
+        StartupDeadline deadline = deadline(new DeploymentProfile.Docker());
         deadline.begin();
 
-        now.set(14 * MINUTE_NANOS);
+        clock.set(START.plus(Duration.ofMinutes(14)));
         assertThat(deadline.reportIfLate(UPDATE)).isFalse();
-        now.set(16 * MINUTE_NANOS);
+        clock.set(START.plus(Duration.ofMinutes(16)));
         assertThat(deadline.reportIfLate(UPDATE)).isTrue();
-        now.set(30 * MINUTE_NANOS);
+        clock.set(START.plus(Duration.ofMinutes(30)));
         assertThat(deadline.reportIfLate(UPDATE)).isFalse();
 
         verify(notice, times(1)).publish(anyString(), any(Object[].class));
     }
 
     @Test
-    void timeSpentOnTheBackupDoesNotCount() {
-        StartupDeadline deadline = new StartupDeadline(notice, Deployment.JAR, false, now::get);
+    void aRecentHeartbeatOfThisAttemptExtendsTheDeadline() throws Exception {
+        UpdateFiles files = new UpdateFiles(data);
+        StartupDeadline deadline = new StartupDeadline(notice, new DeploymentProfile.Unmanaged(), files, clock);
         deadline.begin();
-        deadline.pause();
-        now.set(40 * MINUTE_NANOS);
-        deadline.resume();
+        clock.set(START.plus(Duration.ofMinutes(40)));
+        files.writePending(UPDATE.withHeartbeat(Heartbeat.at(clock.instant(), 600)));
 
-        now.set(50 * MINUTE_NANOS);
+        clock.set(START.plus(Duration.ofMinutes(45)));
 
         assertThat(deadline.reportIfLate(UPDATE)).isFalse();
+        clock.set(START.plus(Duration.ofMinutes(51)));
+        assertThat(deadline.reportIfLate(UPDATE)).isTrue();
     }
 
     @Test
-    void supervisedStartsLeaveTheDeadlineToTheirSupervisor() {
-        StartupDeadline embedded = new StartupDeadline(notice, Deployment.EMBEDDED, false, now::get);
-        StartupDeadline launched = new StartupDeadline(notice, Deployment.JAR, true, now::get);
+    void aSupervisedStartLeavesTheDeadlineToItsSupervisor() throws Exception {
+        StartupDeadline launched = deadline(new DeploymentProfile.SupervisedJar(
+            LauncherProtocol.parse("version=3.0.0")));
 
-        embedded.enforce(UPDATE);
+        launched.begin();
         launched.enforce(UPDATE);
-        embedded.cancel();
         launched.cancel();
 
         verify(notice, never()).publish(anyString(), any(Object[].class));
+    }
+
+    private StartupDeadline deadline(DeploymentProfile profile) {
+        return new StartupDeadline(notice, profile, new UpdateFiles(data), clock);
+    }
+
+    static final class MutableClock extends Clock {
+        private volatile Instant now;
+
+        MutableClock(Instant now) {
+            this.now = now;
+        }
+
+        void set(Instant instant) {
+            now = instant;
+        }
+
+        @Override
+        public ZoneId getZone() {
+            return ZoneOffset.UTC;
+        }
+
+        @Override
+        public Clock withZone(ZoneId zone) {
+            return this;
+        }
+
+        @Override
+        public Instant instant() {
+            return now;
+        }
     }
 }

@@ -5,6 +5,7 @@ import gg.modl.update.ReleaseVersion;
 import jakarta.servlet.http.HttpServletRequest;
 import org.jspecify.annotations.Nullable;
 import java.util.Locale;
+import java.util.function.Function;
 import java.util.regex.Pattern;
 
 public record PluginIdentity(String pluginVersion, @Nullable String bootId, String platform) {
@@ -29,11 +30,23 @@ public record PluginIdentity(String pluginVersion, @Nullable String bootId, Stri
 
     @Nullable
     public static PluginIdentity fromHeaders(HttpServletRequest request) {
-        String version = request.getHeader(CompatibilityHeaders.PLUGIN_VERSION);
-        if (version == null) {
+        return fromHeaders(request::getHeader);
+    }
+
+    @Nullable
+    public static PluginIdentity fromHeaders(Function<String, @Nullable String> header) {
+        String version = header.apply(CompatibilityHeaders.PLUGIN_VERSION);
+        if (version == null || version.isBlank()) {
             return null;
         }
-        return of(version, request.getHeader(CompatibilityHeaders.BOOT_ID),
-            request.getHeader(CompatibilityHeaders.PLATFORM));
+        return of(version, header.apply(CompatibilityHeaders.BOOT_ID), header.apply(CompatibilityHeaders.PLATFORM));
+    }
+
+    public static PluginIdentity required(HttpServletRequest request) {
+        PluginIdentity identity = fromHeaders(request);
+        if (identity == null) {
+            throw new PluginVersionRequiredException();
+        }
+        return identity;
     }
 }

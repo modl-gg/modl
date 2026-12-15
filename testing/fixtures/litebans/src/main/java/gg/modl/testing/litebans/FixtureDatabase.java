@@ -8,7 +8,8 @@ import java.lang.reflect.Proxy;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.SQLException;
-import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 final class FixtureDatabase extends Database {
     static final String UNREADABLE_PLAYER = "00000000-0000-4000-8000-00000000dead";
@@ -33,11 +34,12 @@ final class FixtureDatabase extends Database {
     }
 
     private static PreparedStatement failingForUnreadablePlayer(PreparedStatement statement) {
-        AtomicBoolean unreadable = new AtomicBoolean();
+        Map<Object, Object> bound = new ConcurrentHashMap<>();
         return (PreparedStatement) Proxy.newProxyInstance(FixtureDatabase.class.getClassLoader(),
                 new Class<?>[]{PreparedStatement.class}, (proxy, method, arguments) -> {
-                    if ("setString".equals(method.getName())) unreadable.set(UNREADABLE_PLAYER.equals(arguments[1]));
-                    if ("executeQuery".equals(method.getName()) && unreadable.get()) {
+                    if ("setString".equals(method.getName())) bound.put(arguments[0], arguments[1]);
+                    if ("clearParameters".equals(method.getName())) bound.clear();
+                    if ("executeQuery".equals(method.getName()) && bound.containsValue(UNREADABLE_PLAYER)) {
                         throw new SQLException("The fixture player cannot be read");
                     }
                     try {

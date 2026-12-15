@@ -53,11 +53,21 @@ class ServerLibraryIndexTest {
                 "packed " + SHA + " 10 lib/server.jar",
                 "central " + SHA + " 10 org.example:library",
                 "central " + SHA + " 10 org.example:..:1.0",
-                "mirror " + SHA + " 10 org.example:library:1.0",
         };
         for (String line : malformed) {
             assertThrows(IOException.class, () -> ServerLibraryIndex.parse(ServerLibraryIndex.HEADER + "\n" + line + "\n"), line);
         }
+    }
+
+    @Test
+    void refusesLineKindsANewerBuildAddsInsteadOfMissingLibraries() {
+        String index = ServerLibraryIndex.HEADER + "\n"
+                + "packed " + SHA + " 10 spring-core-7.1.0.jar\n"
+                + "mirror " + SHA + " 10 org.example:library:1.0\n";
+
+        IOException refused = assertThrows(IOException.class, () -> ServerLibraryIndex.parse(index));
+
+        assertTrue(refused.getMessage().contains("mirror"), refused.getMessage());
     }
 
     @Test

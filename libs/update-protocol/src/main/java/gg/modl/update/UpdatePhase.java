@@ -5,13 +5,13 @@ public enum UpdatePhase {
     BACKING_UP,
     MIGRATING,
     STARTING,
-    ROLLBACK;
+    UNKNOWN;
 
     public boolean beforeMigration() {
         return this == STAGED || this == BACKING_UP;
     }
 
     public boolean mayHaveChangedDatabase() {
-        return this == MIGRATING || this == STARTING || this == ROLLBACK;
+        return !beforeMigration();
     }
 }

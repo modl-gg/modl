@@ -5,62 +5,79 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import gg.modl.backend.support.ImmediateUnitOfWork;
-import gg.modl.backend.update.DeploymentDetector;
 import gg.modl.backend.update.ReleaseBuild;
 import gg.modl.backend.update.UpdateProperties;
+import gg.modl.backend.update.deployment.DeploymentProfile;
 import gg.modl.backend.update.state.InstanceState;
 import gg.modl.backend.update.state.InstanceStateRepository;
 import gg.modl.backend.update.state.ReleaseChannelState;
+import gg.modl.update.EmbeddedHostContract;
+import gg.modl.update.ReleaseTrust;
 import gg.modl.update.ReleaseVersion;
+import gg.modl.update.TestReleases;
+import gg.modl.update.UpdateFiles;
+import java.nio.file.Path;
 import java.time.Instant;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 class LatestReleaseTest {
     private static final String OFFERED = "3.0.2";
 
+    @TempDir
+    Path data;
+
     private final InstanceStateRepository repository = mock(InstanceStateRepository.class);
-    private SignedTestRelease signer;
+    private TestReleases signer;
 
     @BeforeEach
     void offerARelease() throws Exception {
-        signer = new SignedTestRelease();
-        String envelope = ReleaseEnvelopes.text(signer.envelope(OFFERED));
+        signer = TestReleases.create();
+        String envelope = ReleaseEnvelopes.text(signer.envelope(TestReleases.manifest(OFFERED)));
         when(repository.find()).thenReturn(Optional.of(state(envelope)));
     }
 
     @Test
     void aPluginAlreadyOnTheOfferedReleaseIsNotTold() {
-        LatestRelease latest = latestRelease("3.0.0", DeploymentDetector.DOCKER);
+        LatestRelease latest = latestRelease("3.0.0", new DeploymentProfile.Docker());
 
         assertThat(latest.pluginNotice("3.0.2")).isEmpty();
     }
 
     @Test
     void anOlderPluginIsToldEvenWhenTheBackendIsCurrent() {
-        LatestRelease latest = latestRelease("3.0.2", DeploymentDetector.DOCKER);
+        LatestRelease latest = latestRelease("3.0.2", new DeploymentProfile.Docker());
 
         assertThat(latest.pluginNotice("3.0.1")).map(PluginReleaseNotice::version).contains(OFFERED);
     }
 
     @Test
     void anUnreadablePluginVersionIsComparedWithTheBackendVersion() {
-        assertThat(latestRelease("3.0.0", DeploymentDetector.DOCKER).pluginNotice("unknown"))
+        assertThat(latestRelease("3.0.0", new DeploymentProfile.Docker()).pluginNotice("unknown"))
             .map(PluginReleaseNotice::version).contains(OFFERED);
-        assertThat(latestRelease("3.0.2", DeploymentDetector.DOCKER).pluginNotice(null)).isEmpty();
+        assertThat(latestRelease("3.0.2", new DeploymentProfile.Docker()).pluginNotice(null)).isEmpty();
     }
 
     @Test
     void anEmbeddedPanelSendsNoNotice() {
-        assertThat(latestRelease("3.0.0", DeploymentDetector.EMBEDDED).pluginNotice("3.0.1")).isEmpty();
+        assertThat(latestRelease("3.0.0", embedded()).pluginNotice("3.0.1")).isEmpty();
     }
 
-    private LatestRelease latestRelease(String backendVersion, String deployment) {
+    private LatestRelease latestRelease(String backendVersion, DeploymentProfile deployment) {
         ReleaseBuild build = ReleaseBuild.of(ReleaseVersion.parse(backendVersion), ReleaseVersion.parse("3.0.0"));
         return new LatestRelease(repository, new ImmediateUnitOfWork(),
-            new OfferedRelease(new ReleaseEnvelopes(signer.keys())), build, UpdateProperties.defaults(),
-            new DeploymentDetector(deployment));
+            new OfferedRelease(new ReleaseEnvelopes(ReleaseTrust.of(signer.keys(), new UpdateFiles(data)))), build,
+            UpdateProperties.defaults(), deployment);
+    }
+
+    private static DeploymentProfile embedded() {
+        return new DeploymentProfile.Embedded(EmbeddedHostContract.Inputs.builder(Map.of(), (level, message) -> {
+        }, budget -> {
+        }, ReleaseVersion.parse("3.0.0"), List.of()).build());
     }
 
     private static InstanceState state(String stableEnvelope) {

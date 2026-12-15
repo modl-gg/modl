@@ -5,7 +5,7 @@ There is no separate public API. Scripts and bots use the plugin's Minecraft API
 | Prefix | Auth | Body | For |
 |---|---|---|---|
 | `/v1/minecraft/**` | `X-API-Key` | JSON | Scripts (examples below) |
-| `/v3/minecraft/**` | `X-API-Key` | protobuf (`application/x-protobuf`) | The plugin |
+| `/v3/minecraft/**` | `X-API-Key` and `X-Modl-Plugin-Version` | protobuf (`application/x-protobuf`) | The plugin; `/v2` and `/v3` answer 400 `PLUGIN_VERSION_REQUIRED` without the version header |
 | `/v1/public/**` | none | protobuf or JSON | Public website pages |
 | `/v1/panel/**` | session cookie plus `X-Modl-Session-Key` | protobuf or JSON | The panel only |
 | `/v1/health`, `/actuator/health` | none | JSON | Health checks |
@@ -115,7 +115,7 @@ Success bodies carry `"status": 200` and the data. Errors (those from filters, s
 
 | Status | Code | Meaning |
 |---|---|---|
-| 400 | `INVALID_ARGUMENT`, `MINECRAFT_ISSUER_REQUIRED`, `PLAYER_NOTE_KIND_REQUIRED` | Bad input |
+| 400 | `INVALID_ARGUMENT`, `MINECRAFT_ISSUER_REQUIRED`, `PLAYER_NOTE_KIND_REQUIRED`, `PLUGIN_VERSION_REQUIRED` | Bad input; `PLUGIN_VERSION_REQUIRED` only on `/v2` and `/v3` |
 | 401 | `UNAUTHENTICATED` | Missing, wrong, or revoked key |
 | 403 | `PERMISSION_DENIED`, `SERVER_KEY_SCOPE` | Issuer lacks the permission, or key scope |
 | 404 | `NOT_FOUND` | Player, record, or endpoint not found |

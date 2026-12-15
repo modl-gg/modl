@@ -1,5 +1,7 @@
 package gg.modl.backend.databasemove.service;
 
+import gg.modl.backend.maintenance.MaintenanceConflicts;
+
 public final class DatabaseMoveCodes {
     public static final String OK = "OK";
     public static final String INVALID = "DATABASE_INVALID";
@@ -14,10 +16,7 @@ public final class DatabaseMoveCodes {
     public static final String WRITES_BUSY = "DATABASE_WRITES_BUSY";
     public static final String COPY_FAILED = "DATABASE_COPY_FAILED";
     public static final String MANAGED = "DATABASE_MANAGED_BY_CONFIG";
-    public static final String MOVE_RUNNING = "DATABASE_MOVE_RUNNING";
-    public static final String STORAGE_MOVING = "DATABASE_STORAGE_MOVING";
-    public static final String IMPORT_RUNNING = "DATABASE_IMPORT_RUNNING";
-    public static final String UPDATE_INSTALLING = "DATABASE_UPDATE_INSTALLING";
+    public static final String MOVE_RUNNING = MaintenanceConflicts.DATABASE_MOVE_RUNNING;
     public static final String RESTART_NOT_ACKNOWLEDGED = "DATABASE_RESTART_NOT_ACKNOWLEDGED";
 
     private DatabaseMoveCodes() {

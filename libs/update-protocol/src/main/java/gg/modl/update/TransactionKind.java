@@ -3,5 +3,10 @@ package gg.modl.update;
 public enum TransactionKind {
     JAR,
     EMBEDDED,
-    NONE
+    MANUAL,
+    OTHER;
+
+    public boolean supervised() {
+        return this == JAR || this == EMBEDDED;
+    }
 }

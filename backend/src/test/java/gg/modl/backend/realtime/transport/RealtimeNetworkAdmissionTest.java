@@ -11,6 +11,7 @@ import static org.mockito.Mockito.when;
 
 import gg.modl.backend.instance.MinecraftCredential;
 import gg.modl.backend.network.NetworkHub;
+import gg.modl.backend.realtime.auth.RealtimeAuthenticationException;
 import gg.modl.backend.realtime.auth.RealtimeAuthenticator;
 import gg.modl.backend.realtime.auth.RealtimePrincipal;
 import gg.modl.backend.realtime.auth.RealtimeTopicAuthorizer;
@@ -100,6 +101,38 @@ class RealtimeNetworkAdmissionTest {
         assertThat(state.isAuthenticated()).isTrue();
         assertThat(payloadsSentTo(socket)).containsExactly(RealtimeEnvelope.PayloadCase.SERVER_HELLO);
         verify(hub).welcome(state);
+    }
+
+    @Test
+    void aPluginWithoutItsVersionIsClosedAsAnUnsupportedProtocol() throws Exception {
+        WebSocketSession socket = socket("unversioned");
+        RealtimeConnectionState state = registry.register(socket);
+        when(authenticator.authenticate(any(), any(), any())).thenThrow(RealtimeAuthenticationException.pluginVersionRequired());
+
+        handler.handleBinaryMessage(socket, hello());
+
+        assertThat(state.isAuthenticated()).isFalse();
+        assertThat(payloadsSentTo(socket)).containsExactly(RealtimeEnvelope.PayloadCase.ERROR);
+        assertThat(closeCodeOf(socket)).isEqualTo(RealtimeCloseCode.REALTIME_CLOSE_CODE_UNSUPPORTED_PROTOCOL.getNumber());
+        verify(hub, never()).admit(any(), any(), any());
+    }
+
+    @Test
+    void anIncompatiblePluginIsClosedWithTheVersionMismatchCode() throws Exception {
+        WebSocketSession socket = socket("incompatible");
+        registry.register(socket);
+        when(authenticator.authenticate(any(), any(), any()))
+            .thenThrow(RealtimeAuthenticationException.versionMismatch("Version mismatch: modl server 3.1.0", "3.1.0"));
+
+        handler.handleBinaryMessage(socket, hello());
+
+        assertThat(closeCodeOf(socket)).isEqualTo(RealtimeCloseCode.REALTIME_CLOSE_CODE_VERSION_MISMATCH.getNumber());
+    }
+
+    private static int closeCodeOf(WebSocketSession socket) throws Exception {
+        ArgumentCaptor<CloseStatus> closed = ArgumentCaptor.forClass(CloseStatus.class);
+        verify(socket).close(closed.capture());
+        return closed.getValue().getCode();
     }
 
     private BinaryMessage hello() {

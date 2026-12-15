@@ -2,129 +2,142 @@ package gg.modl.backend.update.launcher;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import gg.modl.update.AttemptClock;
 import gg.modl.update.CommittedUpdate;
+import gg.modl.update.Heartbeat;
 import gg.modl.update.ReleaseVersion;
 import gg.modl.update.TransactionKind;
-import gg.modl.update.UpdatePhase;
+import gg.modl.update.UpdateFiles;
 import gg.modl.update.UpdateTransaction;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 class AttemptDeadlineTest {
-    private static final Duration BUDGET = Duration.ofMinutes(15);
-    private static final long MINUTE = Duration.ofMinutes(1).toNanos();
-    private static final Instant NOW = Instant.parse("2026-06-15T14:00:00Z");
+    private static final Instant START = Instant.parse("2026-06-15T14:00:00Z");
+    private static final Duration BUDGET = Duration.ofSeconds(AttemptClock.START_BUDGET_SECONDS);
 
-    private final UpdateTransaction attempt = transaction("attempt-a", "3.0.0", "3.0.1");
+    @TempDir
+    Path data;
+
+    private final MovableClock clock = new MovableClock(START);
+    private final UpdateTransaction attempt = UpdateTransaction.builder("attempt-a", TransactionKind.JAR, ReleaseVersion.parse("3.0.0"),
+        ReleaseVersion.parse("3.0.1"), START).toArtifact("versions/3.0.1/modl-server-3.0.1.jar").build().nextAttempt();
+    private UpdateFiles files;
+    private AttemptDeadline deadline;
+
+    @BeforeEach
+    void stageTheAttempt() throws Exception {
+        files = new UpdateFiles(data);
+        files.writePending(attempt);
+        deadline = new AttemptDeadline(files, attempt.id(), START, clock);
+    }
 
     @Test
-    void aCommittedAttemptDisarmsForTheRestOfTheChildsLife() {
-        AttemptDeadline deadline = new AttemptDeadline(attempt.id(), BUDGET);
-        CommittedUpdate committed = CommittedUpdate.of(attempt, NOW);
+    void anAttemptWithoutHeartbeatsStopsAfterTheStartBudget() {
+        clock.set(START.plus(BUDGET).minusSeconds(1));
+        assertThat(deadline.check()).isEqualTo(AttemptDeadline.Verdict.KEEP_WAITING);
 
-        assertThat(deadline.observe(MINUTE, attempt.inPhase(UpdatePhase.STARTING), null)).isEqualTo(AttemptDeadline.Verdict.KEEP_WAITING);
-        assertThat(deadline.observe(MINUTE, null, committed)).isEqualTo(AttemptDeadline.Verdict.DISARM);
+        clock.set(START.plus(BUDGET).plusSeconds(1));
+        assertThat(deadline.check()).isEqualTo(AttemptDeadline.Verdict.STOP);
+    }
+
+    @Test
+    void aHeartbeatGrantsItsBudgetFromTheMomentItWasTaken() throws Exception {
+        Instant backingUp = START.plus(Duration.ofMinutes(10));
+        files.writePending(attempt.backingUp().withHeartbeat(Heartbeat.at(backingUp, Heartbeat.MAX_BUDGET_SECONDS)));
+
+        clock.set(backingUp.plusSeconds(Heartbeat.MAX_BUDGET_SECONDS - 1));
+        assertThat(deadline.check()).isEqualTo(AttemptDeadline.Verdict.KEEP_WAITING);
+        clock.set(backingUp.plusSeconds(Heartbeat.MAX_BUDGET_SECONDS + 1));
+        assertThat(deadline.check()).isEqualTo(AttemptDeadline.Verdict.STOP);
+    }
+
+    @Test
+    void aHeartbeatFromAnEarlierAttemptDoesNotExtendThisOne() throws Exception {
+        files.writePending(attempt.withHeartbeat(Heartbeat.at(START.minusSeconds(1), Heartbeat.MAX_BUDGET_SECONDS)));
+
+        clock.set(START.plus(BUDGET).plusSeconds(1));
+
+        assertThat(deadline.check()).isEqualTo(AttemptDeadline.Verdict.STOP);
+    }
+
+    @Test
+    void anUnreadableStateKeepsTheLastHeartbeatSeen() throws Exception {
+        Instant beat = START.plus(Duration.ofMinutes(5));
+        files.writePending(attempt.withHeartbeat(Heartbeat.at(beat, 1800)));
+        clock.set(beat);
+        assertThat(deadline.check()).isEqualTo(AttemptDeadline.Verdict.KEEP_WAITING);
+
+        Files.writeString(files.pendingFile(), "{", StandardCharsets.UTF_8);
+        clock.set(beat.plusSeconds(1799));
+        assertThat(deadline.check()).isEqualTo(AttemptDeadline.Verdict.KEEP_WAITING);
+        assertThat(deadline.armed()).isTrue();
+        clock.set(beat.plusSeconds(1801));
+        assertThat(deadline.check()).isEqualTo(AttemptDeadline.Verdict.STOP);
+    }
+
+    @Test
+    void aCommittedAttemptDisarmsForTheRestOfTheChildsLife() throws Exception {
+        files.writeCommitted(CommittedUpdate.of(attempt, START));
+        files.deletePending();
+
+        clock.set(START.plus(BUDGET.multipliedBy(4)));
+
+        assertThat(deadline.check()).isEqualTo(AttemptDeadline.Verdict.DISARM);
         assertThat(deadline.armed()).isFalse();
-
-        UpdateTransaction staged = transaction("attempt-b", "3.0.1", "3.0.2");
-        assertThat(deadline.observe(BUDGET.toNanos() * 2, staged, committed)).isEqualTo(AttemptDeadline.Verdict.DISARM);
-        assertThat(deadline.observeUnreadable(BUDGET.toNanos() * 2)).isEqualTo(AttemptDeadline.Verdict.DISARM);
+        files.writePending(attempt);
+        assertThat(deadline.check()).isEqualTo(AttemptDeadline.Verdict.DISARM);
     }
 
     @Test
-    void aPendingThatTheCommitAlreadyCoversDisarms() {
-        AttemptDeadline deadline = new AttemptDeadline(attempt.id(), BUDGET);
+    void aPendingThatTheCommitAlreadyCoversDisarms() throws Exception {
+        files.writeCommitted(CommittedUpdate.of(attempt, START));
 
-        assertThat(deadline.observe(BUDGET.toNanos() * 2, attempt, CommittedUpdate.of(attempt, NOW)))
-            .isEqualTo(AttemptDeadline.Verdict.DISARM);
+        assertThat(deadline.check()).isEqualTo(AttemptDeadline.Verdict.DISARM);
     }
 
     @Test
-    void aPendingWithAnotherIdDisarms() {
-        AttemptDeadline deadline = new AttemptDeadline(attempt.id(), BUDGET);
+    void aPendingWithAnotherIdDisarms() throws Exception {
+        files.writePending(UpdateTransaction.builder("attempt-b", TransactionKind.JAR, ReleaseVersion.parse("3.0.1"),
+            ReleaseVersion.parse("3.0.2"), START).build());
+        clock.set(START.plus(BUDGET.multipliedBy(2)));
 
-        assertThat(deadline.observe(BUDGET.toNanos() * 2, transaction("attempt-b", "3.0.1", "3.0.2"), null))
-            .isEqualTo(AttemptDeadline.Verdict.DISARM);
-        assertThat(deadline.armed()).isFalse();
+        assertThat(deadline.check()).isEqualTo(AttemptDeadline.Verdict.DISARM);
     }
 
-    @Test
-    void anUnreadableStateDuringARollbackKeepsWaiting() {
-        AttemptDeadline deadline = new AttemptDeadline(attempt.id(), BUDGET);
+    static final class MovableClock extends Clock {
+        private volatile Instant now;
 
-        assertThat(deadline.observe(BUDGET.toNanos() * 2, attempt.rollingBack(), null)).isEqualTo(AttemptDeadline.Verdict.KEEP_WAITING);
-        assertThat(deadline.observeUnreadable(MINUTE)).isEqualTo(AttemptDeadline.Verdict.KEEP_WAITING);
-        assertThat(deadline.armed()).isTrue();
-    }
+        MovableClock(Instant now) {
+            this.now = now;
+        }
 
-    @Test
-    void anUnreadableStateWhileBackingUpDoesNotSpendTheBudget() {
-        AttemptDeadline deadline = new AttemptDeadline(attempt.id(), BUDGET);
+        void set(Instant instant) {
+            now = instant;
+        }
 
-        assertThat(deadline.observe(MINUTE, attempt.inPhase(UpdatePhase.BACKING_UP), null)).isEqualTo(AttemptDeadline.Verdict.KEEP_WAITING);
-        assertThat(deadline.observeUnreadable(BUDGET.toNanos() * 4)).isEqualTo(AttemptDeadline.Verdict.KEEP_WAITING);
-        assertThat(deadline.observe(BUDGET.toNanos() - MINUTE, attempt.inPhase(UpdatePhase.MIGRATING), null))
-            .isEqualTo(AttemptDeadline.Verdict.KEEP_WAITING);
-        assertThat(deadline.observe(MINUTE, attempt.inPhase(UpdatePhase.MIGRATING), null)).isEqualTo(AttemptDeadline.Verdict.STOP);
-    }
+        @Override
+        public ZoneId getZone() {
+            return ZoneOffset.UTC;
+        }
 
-    @Test
-    void aStateUnreadableBeforeAnyPhaseStopsAfterTheBudget() {
-        AttemptDeadline deadline = new AttemptDeadline(attempt.id(), BUDGET);
+        @Override
+        public Clock withZone(ZoneId zone) {
+            return this;
+        }
 
-        assertThat(deadline.observeUnreadable(BUDGET.toNanos() - MINUTE)).isEqualTo(AttemptDeadline.Verdict.KEEP_WAITING);
-        assertThat(deadline.armed()).isTrue();
-        assertThat(deadline.observeUnreadable(MINUTE)).isEqualTo(AttemptDeadline.Verdict.STOP);
-    }
-
-    @Test
-    void unreadableTimeCountsTogetherWithReadableTime() {
-        AttemptDeadline deadline = new AttemptDeadline(attempt.id(), BUDGET);
-        UpdateTransaction migrating = attempt.inPhase(UpdatePhase.MIGRATING);
-
-        assertThat(deadline.observe(BUDGET.toNanos() / 2, migrating, null)).isEqualTo(AttemptDeadline.Verdict.KEEP_WAITING);
-        assertThat(deadline.observeUnreadable(BUDGET.toNanos() / 2 - MINUTE)).isEqualTo(AttemptDeadline.Verdict.KEEP_WAITING);
-        assertThat(deadline.observeUnreadable(MINUTE)).isEqualTo(AttemptDeadline.Verdict.STOP);
-    }
-
-    @Test
-    void aBriefReadFailureWithinTheBudgetKeepsWaiting() {
-        AttemptDeadline deadline = new AttemptDeadline(attempt.id(), BUDGET);
-        UpdateTransaction starting = attempt.inPhase(UpdatePhase.STARTING);
-
-        assertThat(deadline.observeUnreadable(MINUTE)).isEqualTo(AttemptDeadline.Verdict.KEEP_WAITING);
-        assertThat(deadline.observe(MINUTE, starting, null)).isEqualTo(AttemptDeadline.Verdict.KEEP_WAITING);
-        assertThat(deadline.armed()).isTrue();
-    }
-
-    @Test
-    void theAttemptStillPendingAfterTheBudgetStops() {
-        AttemptDeadline deadline = new AttemptDeadline(attempt.id(), BUDGET);
-        UpdateTransaction migrating = attempt.inPhase(UpdatePhase.MIGRATING);
-
-        assertThat(deadline.observe(BUDGET.toNanos() - MINUTE, migrating, null)).isEqualTo(AttemptDeadline.Verdict.KEEP_WAITING);
-        assertThat(deadline.observe(MINUTE, migrating, null)).isEqualTo(AttemptDeadline.Verdict.STOP);
-    }
-
-    @Test
-    void timeSpentBackingUpDoesNotCount() {
-        AttemptDeadline deadline = new AttemptDeadline(attempt.id(), BUDGET);
-
-        assertThat(deadline.observe(BUDGET.toNanos() * 4, attempt.inPhase(UpdatePhase.BACKING_UP), null))
-            .isEqualTo(AttemptDeadline.Verdict.KEEP_WAITING);
-        assertThat(deadline.observe(BUDGET.toNanos() - MINUTE, attempt.inPhase(UpdatePhase.MIGRATING), null))
-            .isEqualTo(AttemptDeadline.Verdict.KEEP_WAITING);
-    }
-
-    @Test
-    void aRollbackInProgressIsNotStopped() {
-        AttemptDeadline deadline = new AttemptDeadline(attempt.id(), BUDGET);
-
-        assertThat(deadline.observe(BUDGET.toNanos() * 2, attempt.rollingBack(), null)).isEqualTo(AttemptDeadline.Verdict.KEEP_WAITING);
-    }
-
-    private static UpdateTransaction transaction(String id, String from, String to) {
-        return UpdateTransaction.builder(id, TransactionKind.JAR, ReleaseVersion.parse(from), ReleaseVersion.parse(to), NOW).build();
+        @Override
+        public Instant instant() {
+            return now;
+        }
     }
 }

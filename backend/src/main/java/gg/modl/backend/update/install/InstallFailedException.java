@@ -2,7 +2,7 @@ package gg.modl.backend.update.install;
 
 import org.jspecify.annotations.Nullable;
 
-final class InstallFailedException extends Exception {
+public final class InstallFailedException extends Exception {
     private static final long serialVersionUID = 1L;
 
     private final InstallProblem problem;
@@ -17,7 +17,7 @@ final class InstallFailedException extends Exception {
         this.problem = problem;
     }
 
-    InstallProblem problem() {
+    public InstallProblem problem() {
         return problem;
     }
 }

@@ -3,7 +3,6 @@ package gg.modl.backend.storage.backend;
 import gg.modl.backend.infrastructure.util.FailureDescriptions;
 import gg.modl.backend.storage.ListedObject;
 import gg.modl.backend.storage.ObjectStorage;
-import gg.modl.backend.storage.OldCopyRemovals;
 import gg.modl.backend.storage.OwnershipMarker;
 import gg.modl.backend.storage.StorageNamespace;
 import gg.modl.backend.storage.service.StorageOwnerMarker;
@@ -19,7 +18,7 @@ import org.springframework.stereotype.Component;
 
 @Slf4j
 @Component
-class OldCopyRemoval implements OldCopyRemovals {
+class OldCopyRemoval {
     static final int DELETE_BATCH = 1000;
 
     private final StorageOwnerMarker ownerMarker;
@@ -38,8 +37,7 @@ class OldCopyRemoval implements OldCopyRemovals {
         }
     }
 
-    @Override
-    public boolean isRemovingOldCopies() {
+    boolean isRemovingOldCopies() {
         return running.get();
     }
 

@@ -16,11 +16,9 @@ import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.nio.file.attribute.PosixFilePermission;
 import java.security.MessageDigest;
-import java.util.Collections;
 import java.util.EnumSet;
 import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 
 public final class VerifiedCopy implements Closeable {
@@ -29,7 +27,6 @@ public final class VerifiedCopy implements Closeable {
     private static final int BUFFER_BYTES = 64 * 1024;
     private static final Set<PosixFilePermission> OWNER_DIRECTORY =
         EnumSet.of(PosixFilePermission.OWNER_READ, PosixFilePermission.OWNER_WRITE, PosixFilePermission.OWNER_EXECUTE);
-    private static final Set<Path> HELD_HERE = Collections.newSetFromMap(new ConcurrentHashMap<Path, Boolean>());
 
     private final Path directory;
     private final Path file;
@@ -50,7 +47,7 @@ public final class VerifiedCopy implements Closeable {
         Path directory = Files.createDirectory(runDirectory.resolve(UUID.randomUUID().toString()));
         FileChannel lockChannel = null;
         try {
-            HELD_HERE.add(heldKey(directory));
+            HostLocks.markHeld(directory);
             restrictDirectoryToOwner(directory);
             lockChannel = FileChannel.open(directory.resolve(LOCK_FILE), StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE);
             lockChannel.lock();
@@ -76,7 +73,7 @@ public final class VerifiedCopy implements Closeable {
         long nowMillis = System.currentTimeMillis();
         try (DirectoryStream<Path> copies = Files.newDirectoryStream(runDirectory)) {
             for (Path copy : copies) {
-                if (Files.isDirectory(copy) && !Files.isSymbolicLink(copy) && !HELD_HERE.contains(heldKey(copy))
+                if (Files.isDirectory(copy) && !Files.isSymbolicLink(copy) && !HostLocks.heldInThisProcess(copy)
                     && pastGrace(copy, nowMillis) && !inUse(copy)) {
                     deleteQuietly(copy);
                 }
@@ -89,11 +86,7 @@ public final class VerifiedCopy implements Closeable {
     private static void release(Path directory, @Nullable FileChannel lockChannel) {
         closeQuietly(lockChannel);
         deleteQuietly(directory);
-        HELD_HERE.remove(heldKey(directory));
-    }
-
-    private static Path heldKey(Path directory) {
-        return directory.toAbsolutePath().normalize();
+        HostLocks.releaseHeld(directory);
     }
 
     private static boolean pastGrace(Path copy, long nowMillis) {

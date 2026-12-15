@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-: "${ENVELOPE:?}" "${MANIFEST:?}" "${KEYS_FILE:?}" "${DIST_DIR:?}" "${VERSION:?}"
+: "${ENVELOPE:?}" "${MANIFEST:?}" "${KEYS_FILE:?}" "${DIST_DIR:?}" "${VERSION:?}" "${IMAGE_JARS:?}" "${IMAGE_DIGEST:?}"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 
@@ -10,27 +10,9 @@ fail() {
   exit 1
 }
 
-key_id="$(jq -r .keyId "$ENVELOPE")"
-jq -r .payload "$ENVELOPE" | base64 -d > "$work/payload.bin"
-jq -r .signature "$ENVELOPE" | base64 -d > "$work/payload.sig"
-found=false
-while read -r key; do
-  printf '%s' "$key" | base64 -d > "$work/key.der"
-  if [ "$(sha256sum "$work/key.der" | cut -c1-16)" = "$key_id" ]; then
-    found=true
-    break
-  fi
-done < <(grep -v '^#' "$KEYS_FILE" | grep .)
-[ "$found" = true ] || fail "The release is signed with key $key_id, which is not committed"
-openssl pkeyutl -verify -rawin -pubin -keyform DER -inkey "$work/key.der" -in "$work/payload.bin" -sigfile "$work/payload.sig" \
-  || fail "The release signature does not verify"
-cmp -s "$work/payload.bin" "$MANIFEST" || fail "The signed payload is not the reviewed manifest"
-
-for kind in server embedded plugin; do
-  file="$(jq -r ".artifacts.$kind.file" "$MANIFEST")"
-  [ "$(sha256sum "$DIST_DIR/$file" | cut -d' ' -f1)" = "$(jq -r ".artifacts.$kind.sha256" "$MANIFEST")" ] || fail "$file changed after signing"
-  [ "$(stat -c %s "$DIST_DIR/$file")" = "$(jq -r ".artifacts.$kind.size" "$MANIFEST")" ] || fail "$file has another size"
-done
+./gradlew --quiet verifyReleaseEnvelope -Pmodl.releaseEnvelope="$ENVELOPE" -Pmodl.releaseManifestFile="$MANIFEST" \
+  -Pmodl.releaseArtifacts="$DIST_DIR" -Pmodl.releaseImageJars="$IMAGE_JARS" -Pmodl.releaseImageDigest="$IMAGE_DIGEST" \
+  || fail "The signed release does not verify against the release keys, the reviewed manifest, the artifacts, and the image"
 
 embedded="$DIST_DIR/modl-embedded-$VERSION.zip"
 pin="$(unzip -p "$DIST_DIR/modl-$VERSION.jar" modl-server/payload.txt 2>/dev/null || true)"
@@ -58,5 +40,4 @@ server_keys="$(nested_keys "$DIST_DIR/modl-server-$VERSION.jar" '^BOOT-INF/lib/u
 [ "$server_keys" = "$expected" ] || fail "The server jar carries other keys"
 embedded_keys="$(nested_keys "$DIST_DIR/modl-embedded-$VERSION.zip" '^lib/update-protocol-.*\.jar$')"
 [ "$embedded_keys" = "$expected" ] || fail "The embedded payload carries other keys"
-
-java -jar "$DIST_DIR/modl-server-$VERSION.jar" update --verify "$ENVELOPE" --files "$DIST_DIR"
+echo "The release of modl $VERSION verifies, and every artifact pins its payload and carries the committed release keys"

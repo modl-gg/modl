@@ -1,7 +1,6 @@
 import { createPrivateKey, createPublicKey, createHash, generateKeyPairSync, sign, type KeyObject } from "node:crypto";
 import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join, posix } from "node:path";
-import { z } from "zod";
 import { runInJdkContainer } from "./jdk-container";
 import type { Logger } from "./log";
 import { GRADLE_WRAPPER, REPO_ROOT, UPDATE_FIXTURE_DIR } from "./paths";
@@ -25,10 +24,13 @@ export interface ReleaseFixture {
 }
 
 const BUILD_TIMEOUT_MS = 1_800_000;
+const MANIFEST_TIMEOUT_MS = 600_000;
 const JAR_TOOL_TIMEOUT_MS = 300_000;
 const WORK_MOUNT = "/work";
 const PRIVATE_KEY_FILE = join(UPDATE_FIXTURE_DIR, "release-key.pem");
 const PUBLIC_KEYS_FILE = join(UPDATE_FIXTURE_DIR, "release-keys.txt");
+const POLICY_FILE = join(UPDATE_FIXTURE_DIR, "release-policy.properties");
+const MANIFEST_DIR = join(UPDATE_FIXTURE_DIR, "manifests");
 const READY_FILE = join(UPDATE_FIXTURE_DIR, "ready.txt");
 const KEY_ID_LENGTH = 16;
 const FIXTURE_COMMIT = "0".repeat(40);
@@ -95,15 +97,14 @@ async function fixtureInputs(publicKey: Buffer): Promise<string> {
   return [productVersion(), ...RELEASE_NAMES.map((name) => releaseVersion(name)), publicKey.toString("base64"), ...jars].join("\n");
 }
 
+function releaseProperties(fixture: ReleaseFixture): string[] {
+  return [`-Pmodl.version=${fixture.version}`, `-Pmodl.releaseKeysFile=${PUBLIC_KEYS_FILE}`, `-Pmodl.releasePolicy=${POLICY_FILE}`];
+}
+
 async function buildRelease(name: ReleaseName, logger: Logger): Promise<void> {
   const fixture = releaseFixture(name);
   logger.info(`building the ${name} test release ${fixture.version}`);
-  const args = [
-    "dist",
-    `-Pmodl.version=${fixture.version}`,
-    `-Pmodl.releaseKeysFile=${PUBLIC_KEYS_FILE}`,
-    `-Pmodl.distDir=${fixture.directory}`,
-  ];
+  const args = ["dist", ...releaseProperties(fixture), `-Pmodl.distDir=${fixture.directory}`];
   await runProcess(GRADLE_WRAPPER, args, { cwd: REPO_ROOT, timeoutMs: BUILD_TIMEOUT_MS });
 }
 
@@ -156,58 +157,32 @@ async function breakRelease(): Promise<void> {
   removePath(work);
 }
 
-async function manifestArtifact(path: string, file: string): Promise<{ file: string; sha256: string; size: number }> {
-  return { file, sha256: await sha256OfFile(path), size: statSync(path).size };
-}
-
-const RELEASE_CONTRACT_FILE = "release-contract.json";
-
-const RELEASE_CONTRACT = z.object({
-  minJava: z.number().int(),
-  launcherApi: z.number().int(),
-  embeddedHostApi: z.number().int(),
-});
-
-function releaseContract(fixture: ReleaseFixture): z.infer<typeof RELEASE_CONTRACT> {
-  const file = join(fixture.directory, RELEASE_CONTRACT_FILE);
-  const text = readTextFile(file);
-  if (text === null) throw new Error(`${file} is missing: the ${fixture.version} test release build wrote no release contract`);
-  const parsed = RELEASE_CONTRACT.safeParse(JSON.parse(text));
-  if (!parsed.success) throw new Error(`${file} is not a valid release contract: ${parsed.error.message}`);
-  return parsed.data;
+async function writeManifest(name: ReleaseName): Promise<Buffer> {
+  const fixture = releaseFixture(name);
+  const manifest = join(MANIFEST_DIR, `${name}.json`);
+  const args = [
+    "releaseManifest",
+    ...releaseProperties(fixture),
+    `-Pmodl.releaseArtifacts=${fixture.directory}`,
+    `-Pmodl.releaseManifestFile=${manifest}`,
+    `-Pmodl.releaseCommit=${FIXTURE_COMMIT}`,
+    `-Pmodl.releasePublishedAt=${FIXTURE_PUBLISHED_AT}`,
+    `-Pmodl.releaseImageRepository=${FIXTURE_IMAGE}`,
+    `-Pmodl.releaseImageDigest=${FIXTURE_DIGEST}`,
+  ];
+  await runProcess(GRADLE_WRAPPER, args, { cwd: REPO_ROOT, timeoutMs: MANIFEST_TIMEOUT_MS });
+  return readFileSync(manifest);
 }
 
 async function signRelease(name: ReleaseName, privateKey: KeyObject): Promise<void> {
-  const fixture = releaseFixture(name);
-  const { version } = fixture;
-  const contract = releaseContract(fixture);
-  const manifest = {
-    format: 1,
-    product: "modl",
-    version,
-    channel: version.includes("-") ? "prerelease" : "stable",
-    commit: FIXTURE_COMMIT,
-    publishedAt: FIXTURE_PUBLISHED_AT,
-    critical: false,
-    minUpgradeFrom: releaseVersion("base"),
-    minJava: contract.minJava,
-    launcherApi: contract.launcherApi,
-    embeddedHostApi: contract.embeddedHostApi,
-    artifacts: {
-      server: await manifestArtifact(fixture.server, `modl-server-${version}.jar`),
-      embedded: await manifestArtifact(fixture.embedded, `modl-embedded-${version}.zip`),
-      plugin: await manifestArtifact(fixture.plugin, `modl-${version}.jar`),
-    },
-    image: { repository: FIXTURE_IMAGE, digest: FIXTURE_DIGEST },
-  };
-  const payload = Buffer.from(JSON.stringify(manifest));
+  const payload = await writeManifest(name);
   const envelope = {
     format: 1,
     keyId: createHash("sha256").update(publicKeyDer(privateKey)).digest("hex").slice(0, KEY_ID_LENGTH),
     payload: payload.toString("base64"),
     signature: sign(null, payload, privateKey).toString("base64"),
   };
-  writeText(fixture.envelope, JSON.stringify(envelope));
+  writeText(releaseFixture(name).envelope, JSON.stringify(envelope));
 }
 
 export async function prepareReleaseFixtures(logger: Logger): Promise<void> {
@@ -218,6 +193,7 @@ export async function prepareReleaseFixtures(logger: Logger): Promise<void> {
   if (readTextFile(READY_FILE) === inputs) return;
   removePath(READY_FILE);
   writeText(PUBLIC_KEYS_FILE, `${publicKey.toString("base64")}\n`);
+  writeText(POLICY_FILE, `critical=false\nminUpgradeFrom=${releaseVersion("base")}\n`);
   for (const name of ["minor", "patch", "base"] as const) await buildRelease(name, logger);
   await breakRelease();
   for (const name of RELEASE_NAMES) await signRelease(name, privateKey);

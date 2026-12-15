@@ -2,6 +2,7 @@ package gg.modl.minecraft.core.embedded;
 
 import gg.modl.minecraft.core.connection.BackendEndpoint;
 import gg.modl.minecraft.core.util.PluginLogger;
+import gg.modl.update.EmbeddedHostContract.Outputs;
 
 import java.io.IOException;
 import java.net.URLClassLoader;
@@ -15,7 +16,6 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Supplier;
 
 public final class EmbeddedServerHandle {
-    static final String PUBLIC_URL = "publicUrl";
     private static final long CLOSE_TIMEOUT_SECONDS = 15;
 
     private final AutoCloseable server;
@@ -45,7 +45,15 @@ public final class EmbeddedServerHandle {
             closeClassLoader(classLoader, logger);
             throw failure;
         }
-        return new EmbeddedServerHandle(server, classLoader, lock, endpoint, logger);
+        EmbeddedServerHandle handle = new EmbeddedServerHandle(server, classLoader, lock, endpoint, logger);
+        try {
+            Outputs.read(handle.outputs());
+        } catch (IllegalArgumentException invalid) {
+            handle.closeServer();
+            closeClassLoader(classLoader, logger);
+            throw new EmbeddedServerException(invalid.getMessage() + ". Replace the modl plugin jar with a matching build.", invalid);
+        }
+        return handle;
     }
 
     private static AutoCloseable runInContextOf(URLClassLoader classLoader, ServerEntrypoint entrypoint) throws Exception {
@@ -64,11 +72,18 @@ public final class EmbeddedServerHandle {
     }
 
     public String publicUrl() {
-        return detail(PUBLIC_URL);
+        if (closed.get()) return "";
+        try {
+            return Outputs.read(outputs()).publicUrl();
+        } catch (IllegalArgumentException invalid) {
+            logger.debug("The built-in panel reported no public URL: " + invalid.getMessage());
+            return "";
+        }
     }
 
     public boolean close() {
         if (closed.compareAndSet(false, true)) {
+            lock.progress();
             Thread stopper = new Thread(this::stop, "modl-embedded-server-stop");
             stopper.setDaemon(true);
             stopper.setContextClassLoader(classLoader);
@@ -114,15 +129,14 @@ public final class EmbeddedServerHandle {
         }
     }
 
-    private String detail(String key) {
-        String value = details().get(key);
-        return value == null ? "" : value;
+    private Map<String, ?> outputs() {
+        if (!(server instanceof Supplier)) return Collections.emptyMap();
+        Object outputs = ((Supplier<?>) server).get();
+        return outputs instanceof Map ? castOutputs((Map<?, ?>) outputs) : Collections.<String, Object>emptyMap();
     }
 
     @SuppressWarnings("unchecked")
-    private Map<String, String> details() {
-        if (closed.get() || !(server instanceof Supplier)) return Collections.emptyMap();
-        Object details = ((Supplier<?>) server).get();
-        return details instanceof Map ? (Map<String, String>) details : Collections.<String, String>emptyMap();
+    private static Map<String, ?> castOutputs(Map<?, ?> outputs) {
+        return (Map<String, ?>) outputs;
     }
 }

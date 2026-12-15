@@ -22,6 +22,7 @@ class StartupWatchTest {
     private static final long SECONDS_PER_CLOCK_READ = 10;
     private static final long POLL_MILLIS = 1;
     private static final int MAX_CHECKS = 1000;
+    private static final long BUDGET_SECONDS = 600;
 
     private final AtomicLong now = new AtomicLong();
     private final StartupProgress progress = new StartupProgress(() -> now.addAndGet(TimeUnit.SECONDS.toNanos(SECONDS_PER_CLOCK_READ)));
@@ -81,15 +82,40 @@ class StartupWatchTest {
     }
 
     @Test
-    void anUpdateWaitsLongerAndSaysHowToRecoverWhenItStalls() {
+    void aReportedBudgetWidensTheStallWindowAndAnUpdateSaysHowToRecover() {
         StartupWatch.Watch<String> updating = watch.begin(new CompletableFuture<>());
-        progress.reportPhase("MIGRATING");
+        progress.attemptingUpdate();
+        progress.report(BUDGET_SECONDS);
 
         checkUntilSettled(updating);
 
         String failure = failureOf(updating.result()).getMessage();
-        assertTrue(failure.contains(StartupProgress.UPDATE_STALL_TIMEOUT_SECONDS + " seconds while it was updating"), failure);
+        assertTrue(failure.contains(BUDGET_SECONDS + " seconds while it was updating"), failure);
         assertTrue(failure.contains("Restart the Minecraft server"), failure);
+    }
+
+    @Test
+    void aBudgetBelowTheDefaultKeepsTheDefaultWindow() {
+        StartupWatch.Watch<String> watched = watch.begin(new CompletableFuture<>());
+        progress.report(1);
+
+        checkUntilSettled(watched);
+
+        assertTrue(failureOf(watched.result()).getMessage().contains("for 180 seconds"));
+    }
+
+    @Test
+    void waitingForThePreviousStartIsNeverAStall() {
+        CompletableFuture<String> launch = new CompletableFuture<>();
+        StartupWatch.Watch<String> watched = watch.begin(launch);
+        progress.waitingForPreviousStart(true);
+
+        for (int check = 0; check < 60; check++) watched.check();
+        assertFalse(watched.result().isDone());
+
+        progress.waitingForPreviousStart(false);
+        launch.complete("started");
+        assertEquals("started", watched.result().join());
     }
 
     @Test

@@ -13,8 +13,17 @@ version="$(sed -n 's/^modl\.version=//p' gradle.properties)"
 parsed="$(.github/scripts/release-version.sh "$version")" || fail "modl.version '$version' is not MAJOR.MINOR.PATCH[-pre]"
 read -r major line prerelease <<< "$parsed"
 [ "$TAG" = "v$version" ] || fail "Tag $TAG does not match modl.version $version (expected v$version)"
+[ -f "releases/$version.properties" ] || fail "releases/$version.properties is missing: every release states its policy there"
 
 git merge-base --is-ancestor "$(git rev-parse HEAD)" origin/main || fail "The tagged commit is not on main"
+main_version="$(git show origin/main:gradle.properties | sed -n 's/^modl\.version=//p')"
+if [ "$main_version" != "$version" ]; then
+  read -r _ _ main_prerelease <<< "$(.github/scripts/release-version.sh "$main_version")" \
+    || fail "main carries modl.version '$main_version', which is not MAJOR.MINOR.PATCH[-pre]"
+  [ "$main_prerelease" = true ] \
+    || fail "main carries modl.version $main_version: main may only carry $version or a prerelease, so no build of main carries an unreleased stable version"
+fi
+.github/scripts/unpublished-version.sh "$version"
 
 key_count="$(grep -v '^#' "$keys_file" | grep -c . || true)"
 distinct="$(grep -v '^#' "$keys_file" | grep . | sort -u | wc -l | tr -d ' ')"
@@ -28,6 +37,8 @@ compose_tag="$(sed -n 's/.*ghcr\.io\/modl-gg\/modl:\${MODL_IMAGE_TAG:-\([^}]*\)}
 [ "$compose_tag" = "$line" ] || fail "docker-compose.yml defaults to image tag '$compose_tag'; it must be $line"
 
 .github/scripts/released-migrations.sh "$TAG"
+.github/scripts/frozen-surfaces.sh
+.github/scripts/proto-breaking.sh
 
 published="$(gh release list --limit 200 --json tagName,isDraft,isPrerelease --jq '.[] | select(.isDraft | not) | "\(.tagName | ltrimstr("v")) \(.isPrerelease)"')"
 releases="$(awk '$2 == "false" { print $1 }' <<< "$published")"
@@ -55,6 +66,4 @@ fi
   echo "make_latest=$make_latest"
   echo "move_minor=$move_minor"
   echo "move_major=$move_major"
-  echo "min_upgrade_from=$(sed -n 's/^modl\.minUpgradeFrom=//p' gradle.properties)"
-  echo "critical=$(sed -n 's/^modl\.release\.critical=//p' gradle.properties)"
 } >> "$GITHUB_OUTPUT"

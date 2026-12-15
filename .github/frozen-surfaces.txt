@@ -1,0 +1,7 @@
+libs/update-protocol/src/testFixtures/resources/gg/modl/update/release-file.txt
+libs/update-protocol/src/testFixtures/resources/gg/modl/update/state-files.txt
+libs/update-protocol/src/testFixtures/resources/gg/modl/update/embedded-host-contract.txt
+libs/update-protocol/src/testFixtures/resources/gg/modl/update/compatibility-handshake.txt
+backend/src/test/resources/golden/launcher-protocol.txt
+backend/src/test/resources/golden/minecraft-routes.txt
+libs/update-protocol/src/testFixtures/resources/gg/modl/update/host-locks.txt

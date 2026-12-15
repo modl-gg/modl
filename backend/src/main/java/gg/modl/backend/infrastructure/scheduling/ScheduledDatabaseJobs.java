@@ -12,6 +12,7 @@ import org.springframework.stereotype.Component;
 public class ScheduledDatabaseJobs {
     private final DatabaseWorkExecutor work;
     private final InstanceReadiness readiness;
+    private final BulkWorkPause bulkWorkPause;
 
     public boolean run(String description, Runnable job) {
         if (!readiness.committed()) {
@@ -27,5 +28,13 @@ public class ScheduledDatabaseJobs {
             log.warn("{} failed", description, e);
         }
         return false;
+    }
+
+    public boolean runBulk(String description, Runnable job) {
+        if (bulkWorkPause.pausesBulkWork()) {
+            log.debug("{} skipped while an update or a database move is running", description);
+            return false;
+        }
+        return run(description, job);
     }
 }

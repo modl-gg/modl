@@ -1402,6 +1402,7 @@ import:
   ip_history_release_running: "之前导入保留的 IP 历史仍在释放中，请稍后再试。"
   storage_moving: "上传的文件正在迁移到其他存储，请在迁移完成后再试。"
   database_moving: "modl 正在迁移到另一个数据库，请在迁移完成后再试。"
+  update_installing: "modl 正在安装更新，请在更新完成后再试。"
   confirm_first: "请先运行 /modl import {source_id}，然后在 60 秒内确认。"
   choices_required: "必须提供两个选项：/modl import {source_id} confirm <widen|skip> <keep|standard>"
   preview:

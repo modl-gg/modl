@@ -10,6 +10,9 @@ import gg.modl.backend.infrastructure.disk.DiskSpaceFloor;
 import gg.modl.backend.instance.InstanceTestKit;
 import gg.modl.backend.log.repository.JooqAuditLogRepository;
 import gg.modl.backend.log.service.LogService;
+import gg.modl.backend.maintenance.MaintenanceKind;
+import gg.modl.backend.maintenance.MaintenanceOperations;
+import gg.modl.backend.maintenance.TestMaintenance;
 import gg.modl.backend.migration.config.MigrationConfiguration;
 import gg.modl.backend.migration.data.ExportCounts;
 import gg.modl.backend.migration.data.ImportEnding;
@@ -53,6 +56,7 @@ final class ImportTestKit implements AutoCloseable {
     private final RetainedIpHistoryRelease release;
     private volatile boolean movingFiles;
     private volatile boolean movingDatabase;
+    private final MaintenanceOperations maintenance;
     private final ImportProcessingJobs processing;
     private final ImportWorkerLauncher launcher;
     private final ImportJobFileIntake intake;
@@ -67,9 +71,11 @@ final class ImportTestKit implements AutoCloseable {
         LogService log = new LogService(new JooqAuditLogRepository(database.dsl(), database.unitOfWork(), database.sequencer(),
             database.jsonColumns()), database.unitOfWork(), database.clock());
         this.release = new RetainedIpHistoryRelease(jobs, retained);
+        this.maintenance = TestMaintenance.with(new PluginImportActivity(jobs, database.clock()),
+            TestMaintenance.activity(MaintenanceKind.STORAGE_MOVE, () -> movingFiles),
+            TestMaintenance.activity(MaintenanceKind.DATABASE_MOVE, () -> movingDatabase));
         this.service = new MigrationService(jobs, release, IpHistoryPolicy.ofDays(365), new MigrationConfiguration(), log,
-            database.unitOfWork(), database.clock(), new ImportExclusion(), TestImports.none(), () -> movingFiles,
-            () -> movingDatabase);
+            database.unitOfWork(), database.clock(), maintenance);
         this.processing = new ImportProcessingJobs(jobs, retained, new RetainedIpHistoryReleaseWorker(release), log,
             database.unitOfWork(), database.clock());
         this.launcher = new ImportWorkerLauncher(instance.instanceContext(), worker, processing);
@@ -83,6 +89,10 @@ final class ImportTestKit implements AutoCloseable {
 
     InstanceTestKit instance() {
         return instance;
+    }
+
+    MaintenanceOperations maintenance() {
+        return maintenance;
     }
 
     MutableClock clock() {

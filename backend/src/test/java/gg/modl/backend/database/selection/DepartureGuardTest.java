@@ -12,6 +12,7 @@ import gg.modl.backend.database.sql.PendingTargetCheck;
 import gg.modl.backend.database.sql.SqlDatabaseProperties;
 import gg.modl.backend.databasemove.repository.JooqDatabaseDepartureRepository;
 import gg.modl.backend.infrastructure.logging.OperatorNotice;
+import gg.modl.backend.infrastructure.startup.AttemptProgress;
 import gg.modl.backend.infrastructure.startup.StartRefusedException;
 import gg.modl.backend.support.sql.SqlTestDatabase;
 import gg.modl.backend.support.sql.TestDialects;
@@ -160,7 +161,7 @@ class DepartureGuardTest {
 
     private DatabaseSelection selection() {
         return DatabaseSelection.resolve(SqlDatabaseProperties.builtIn(), dataDirectory,
-            (target, token) -> PendingTargetCheck.Result.READY, ArrivalWait.atStart(StartupHeartbeat.NONE), new OperatorNotice());
+            (target, token) -> PendingTargetCheck.Result.READY, ArrivalWait.atStart(AttemptProgress.NONE), new OperatorNotice());
     }
 
     private DepartureGuard guard(DatabaseSelection selection, @Nullable String reopenedMove) {

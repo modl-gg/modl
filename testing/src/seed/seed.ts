@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, readdirSync, renameSync } from "node:fs";
 import { join } from "node:path";
+import { pluginCredentialHeaders } from "../lib/http";
 import { createLogger } from "../lib/log";
 import { HARNESS_ROOT, REPO_ROOT } from "../lib/paths";
 import { portInUse } from "../lib/ports";
@@ -124,7 +125,7 @@ class LenientTarget implements MinecraftTarget {
   async post(path: string, body: unknown, label: string): Promise<unknown> {
     const response = await fetch(`${this.baseUrl}${path}`, {
       method: "POST",
-      headers: { "Content-Type": "application/json", "X-API-Key": this.key },
+      headers: { "Content-Type": "application/json", ...pluginCredentialHeaders(this.key) },
       body: JSON.stringify(body),
     });
     const text = await response.text();
@@ -142,7 +143,7 @@ class LenientTarget implements MinecraftTarget {
   async postProtobuf(path: string, body: Uint8Array, label: string): Promise<Uint8Array | null> {
     const response = await fetch(`${this.baseUrl}${path}`, {
       method: "POST",
-      headers: { "Content-Type": PROTOBUF, Accept: PROTOBUF, "X-API-Key": this.key },
+      headers: { "Content-Type": PROTOBUF, Accept: PROTOBUF, ...pluginCredentialHeaders(this.key) },
       body: new Uint8Array(body),
     });
     const bytes = new Uint8Array(await response.arrayBuffer());

@@ -12,13 +12,11 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import gg.modl.backend.database.UnitOfWork;
-import gg.modl.backend.databasemove.DatabaseMoves;
 import gg.modl.backend.infrastructure.exception.ConflictException;
 import gg.modl.backend.instance.InstanceContext;
 import gg.modl.backend.log.service.PanelActionAuditor;
-import gg.modl.backend.migration.service.ImportExclusion;
+import gg.modl.backend.server.data.Server;
 import gg.modl.backend.support.ImmediateUnitOfWork;
-import gg.modl.backend.update.DeploymentDetector;
 import gg.modl.backend.update.ReleaseBuild;
 import gg.modl.backend.update.UpdateErrors;
 import gg.modl.backend.update.UpdateProperties;
@@ -26,26 +24,22 @@ import gg.modl.backend.update.check.CheckPolicy;
 import gg.modl.backend.update.check.OfferedRelease;
 import gg.modl.backend.update.check.ReleaseChecker;
 import gg.modl.backend.update.check.ReleaseEnvelopes;
-import gg.modl.backend.update.check.SignedTestRelease;
 import gg.modl.backend.update.compat.CompatibilityOverview;
+import gg.modl.backend.update.deployment.DeploymentProfile;
+import gg.modl.backend.update.deployment.LauncherProtocol;
 import gg.modl.backend.update.install.InstallState;
-import gg.modl.backend.update.install.Installability;
 import gg.modl.backend.update.install.UpdateInstaller;
+import gg.modl.backend.update.install.UpdatePlanner;
 import gg.modl.backend.update.state.InstanceState;
 import gg.modl.backend.update.state.InstanceStateRepository;
 import gg.modl.backend.update.state.ReleaseChannelState;
+import gg.modl.update.ReleaseVerificationException;
 import gg.modl.update.ReleaseVersion;
 import gg.modl.update.SignedRelease;
+import gg.modl.update.TestReleases;
 import gg.modl.update.UpdateFiles;
 import java.time.Instant;
 import java.util.Optional;
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.ExecutionException;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.Future;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicBoolean;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 
@@ -56,82 +50,72 @@ class UpdateStatusServiceTest {
     private final UnitOfWork unitOfWork = mock(UnitOfWork.class);
     private final OfferedRelease offered = mock(OfferedRelease.class);
     private final UpdateInstaller installer = mock(UpdateInstaller.class);
-    private final DatabaseMoves databaseMoves = mock(DatabaseMoves.class);
-    private final ImportExclusion exclusion = new ImportExclusion();
-    private final UpdateStatusService service = new UpdateStatusService(mock(InstanceStateRepository.class), unitOfWork,
-        mock(ReleaseChecker.class), mock(CheckPolicy.class), offered, installer, mock(UpdateFiles.class), mock(UpdateProperties.class),
-        new DeploymentDetector(DeploymentDetector.EMBEDDED), BUILD, mock(InstanceContext.class), mock(CompatibilityOverview.class),
-        mock(PanelActionAuditor.class), databaseMoves, exclusion);
+    private final TestReleases signer = TestReleases.create();
 
     @Test
-    void anInstallWaitsForADatabaseMove() throws Exception {
-        SignedRelease release = new SignedTestRelease().release("3.0.1", "3.0.0");
-        when(unitOfWork.<Optional<InstanceState>>read(any())).thenReturn(Optional.of(mock(InstanceState.class)));
-        when(offered.newerThan(any(), any())).thenReturn(Optional.of(release));
-        when(installer.state()).thenReturn(InstallState.IDLE);
-        when(databaseMoves.isMovingDatabase()).thenReturn(true);
+    void aReleaseThisInstallationCannotInstallIsRefusedWithTheWayToUpdate() {
+        SignedRelease release = offer("3.0.1");
 
-        assertThatThrownBy(() -> service.install("3.0.1", false, OWNER))
-            .isInstanceOfSatisfying(ConflictException.class,
-                refused -> assertThat(refused.getMachineCode()).isEqualTo(UpdateErrors.DATABASE_MOVING));
+        assertThatThrownBy(() -> service(new DeploymentProfile.Unmanaged()).install("3.0.1", true, OWNER))
+            .isInstanceOfSatisfying(ConflictException.class, refused -> {
+                assertThat(refused.getMachineCode()).isEqualTo(UpdateErrors.NOT_INSTALLABLE);
+                assertThat(refused.getMessage()).contains("Replace modl with modl " + release.version());
+            });
         verify(installer, never()).install(any());
     }
 
     @Test
-    void aReleaseCandidateNeedsThePluginUpdateConfirmed() throws Exception {
-        SignedRelease release = new SignedTestRelease().release("3.0.1-rc.1", "3.0.0");
-        when(unitOfWork.<Optional<InstanceState>>read(any())).thenReturn(Optional.of(mock(InstanceState.class)));
-        when(offered.newerThan(any(), any())).thenReturn(Optional.of(release));
-        when(installer.state()).thenReturn(InstallState.IDLE);
-        when(installer.availability(release)).thenReturn(Installability.AVAILABLE);
+    void anotherMinorVersionNeedsThePluginUpdateConfirmed() {
+        offer("3.1.0");
+        UpdateStatusService service = service(jar());
 
-        assertThatThrownBy(() -> service.install("3.0.1-rc.1", false, OWNER))
+        assertThatThrownBy(() -> service.install("3.1.0", false, OWNER))
             .isInstanceOfSatisfying(ConflictException.class,
                 refused -> assertThat(refused.getMachineCode()).isEqualTo(UpdateErrors.PLUGIN_ACK_REQUIRED));
         verify(installer, never()).install(any());
+
+        service.install("3.1.0", true, OWNER);
+        verify(installer).install(any());
     }
 
     @Test
-    void anInstallChecksForAMoveUnderTheExclusionAMoveIsReservedIn() throws Exception {
-        SignedRelease release = new SignedTestRelease().release("3.0.1", "3.0.0");
-        AtomicBoolean moving = new AtomicBoolean();
-        CountDownLatch reserving = new CountDownLatch(1);
-        CountDownLatch installRequested = new CountDownLatch(1);
-        when(unitOfWork.<Optional<InstanceState>>read(any())).thenReturn(Optional.of(mock(InstanceState.class)));
-        when(offered.newerThan(any(), any())).thenAnswer(invocation -> {
-            installRequested.countDown();
-            return Optional.of(release);
-        });
-        when(installer.state()).thenReturn(InstallState.IDLE);
-        when(databaseMoves.isMovingDatabase()).thenAnswer(invocation -> moving.get());
-        ExecutorService threads = Executors.newFixedThreadPool(2);
-        try {
-            Future<?> move = threads.submit(() -> exclusion.runExclusively(() -> {
-                reserving.countDown();
-                awaitQuietly(installRequested);
-                moving.set(true);
-            }));
-            reserving.await(10, TimeUnit.SECONDS);
-            Future<?> install = threads.submit(() -> service.install("3.0.1", false, OWNER));
+    void anInstallableReleaseIsHandedToTheInstaller() {
+        offer("3.0.1");
 
-            move.get(10, TimeUnit.SECONDS);
-            assertThatThrownBy(() -> install.get(10, TimeUnit.SECONDS))
-                .isInstanceOf(ExecutionException.class)
-                .extracting(Throwable::getCause)
-                .isInstanceOfSatisfying(ConflictException.class,
-                    refused -> assertThat(refused.getMachineCode()).isEqualTo(UpdateErrors.DATABASE_MOVING));
-            verify(installer, never()).install(any());
-        } finally {
-            threads.shutdownNow();
-        }
+        service(jar()).install("3.0.1", false, OWNER);
+
+        verify(installer).install(any());
     }
 
-    private static void awaitQuietly(CountDownLatch latch) {
+    private SignedRelease offer(String version) {
+        SignedRelease release;
         try {
-            latch.await(10, TimeUnit.SECONDS);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
+            release = SignedRelease.verify(signer.envelope(TestReleases.manifest(version)), signer.keys());
+        } catch (ReleaseVerificationException e) {
+            throw new IllegalStateException(e);
         }
+        when(unitOfWork.<Optional<InstanceState>>read(any())).thenReturn(Optional.of(mock(InstanceState.class)));
+        when(offered.newerThan(any(), any())).thenReturn(Optional.of(release));
+        when(installer.state()).thenReturn(InstallState.IDLE);
+        return release;
+    }
+
+    private DeploymentProfile jar() {
+        return new DeploymentProfile.SupervisedJar(LauncherProtocol.parse("version=3.0.0;capabilities=restart,update;keys="
+            + signer.keyId()));
+    }
+
+    private UpdateStatusService service(DeploymentProfile profile) {
+        return new UpdateStatusService(mock(InstanceStateRepository.class), unitOfWork, mock(ReleaseChecker.class),
+            mock(CheckPolicy.class), offered, installer, mock(UpdateFiles.class), mock(UpdateProperties.class), profile,
+            new UpdatePlanner(profile, BUILD, () -> 21), BUILD, instance(), mock(CompatibilityOverview.class),
+            mock(PanelActionAuditor.class));
+    }
+
+    private static InstanceContext instance() {
+        InstanceContext instance = mock(InstanceContext.class);
+        when(instance.instance()).thenReturn(mock(Server.class));
+        return instance;
     }
 
     @Test
@@ -186,17 +170,19 @@ class UpdateStatusServiceTest {
         when(repository.find()).thenReturn(Optional.of(state(storedChecks, false)));
         when(offered.newerThan(any(), any())).thenReturn(Optional.empty());
         when(installer.state()).thenReturn(InstallState.IDLE);
+        DeploymentProfile profile = new DeploymentProfile.Docker();
         return new UpdateStatusService(repository, new ImmediateUnitOfWork(), mock(ReleaseChecker.class), policy,
-            offered, installer, mock(UpdateFiles.class), UpdateProperties.defaults(),
-            new DeploymentDetector(DeploymentDetector.EMBEDDED), BUILD, mock(InstanceContext.class),
-            mock(CompatibilityOverview.class), mock(PanelActionAuditor.class), databaseMoves, exclusion);
+            offered, installer, mock(UpdateFiles.class), UpdateProperties.defaults(), profile,
+            new UpdatePlanner(profile, BUILD, () -> 21), BUILD, mock(InstanceContext.class),
+            mock(CompatibilityOverview.class), mock(PanelActionAuditor.class));
     }
 
     private UpdateStatusService settingsService(InstanceStateRepository repository, PanelActionAuditor auditor) {
+        DeploymentProfile profile = new DeploymentProfile.Docker();
         return new UpdateStatusService(repository, new ImmediateUnitOfWork(), mock(ReleaseChecker.class), mock(CheckPolicy.class),
-            offered, installer, mock(UpdateFiles.class), mock(UpdateProperties.class),
-            new DeploymentDetector(DeploymentDetector.EMBEDDED), BUILD, mock(InstanceContext.class),
-            mock(CompatibilityOverview.class), auditor, databaseMoves, exclusion);
+            offered, installer, mock(UpdateFiles.class), mock(UpdateProperties.class), profile,
+            new UpdatePlanner(profile, BUILD, () -> 21), BUILD, mock(InstanceContext.class),
+            mock(CompatibilityOverview.class), auditor);
     }
 
     private static InstanceState state(boolean checksEnabled, boolean includePrereleases) {

@@ -1048,7 +1048,10 @@
         "upgradePath": "Install modl {{version}} first, start it once, then update to this version.",
         "java": "This version needs Java {{java}} or newer. Update Java, then update modl.",
         "launcher": "This modl cannot install the update by itself. Download it from {{url}} and replace the jar by hand.",
-        "dataDirectory": "The data folder is set in a configuration file, so modl cannot update itself. Download the update from {{url}} and replace the jar by hand."
+        "hostTooOld": "This modl plugin cannot install modl {{version}}. Update the modl plugin to {{requiredVersion}} or newer first.",
+        "artifactMissing": "modl {{version}} has no download for this installation. Download it from {{url}} and install it by hand.",
+        "signingKey": "modl {{version}} is signed with a release key this installation does not know yet. Download it from {{url}} and install it by hand.",
+        "requirement": "modl {{version}} needs a newer installer than this one. Download it from {{url}} and install it by hand."
       }
     },
     "playerAddresses": {
@@ -1229,7 +1232,12 @@
       },
       "invalidNumber": "Enter a whole number from {{min}} to {{max}}.",
       "saveFailed": "Could not save the change.",
-      "loadFailed": "The storage settings could not be loaded."
+      "loadFailed": "The storage settings could not be loaded.",
+      "blocked": {
+        "updateInstalling": "modl is installing an update. Change the storage once it has restarted.",
+        "databaseMoving": "modl is moving to another database. Change the storage once the move finishes.",
+        "importRunning": "An import is running. Change the storage once it finishes."
+      }
     },
     "database": {
       "currentTitle": "Database",
@@ -2050,7 +2058,8 @@
           "hasArticles": "Knowledgebase articles already exist.",
           "pluginImport": "A plugin import is running.",
           "storageMoving": "Uploaded files are moving to another storage. Wait until the move finishes.",
-          "databaseMoving": "modl is moving to another database. Wait until the move finishes."
+          "databaseMoving": "modl is moving to another database. Wait until the move finishes.",
+          "updateInstalling": "modl is installing an update. Wait until the update finishes."
         },
         "review": {
           "title": "Review the import",
@@ -2899,6 +2908,9 @@
       "acknowledgementRequired": "Confirm that you will update the plugin on every server.",
       "inProgress": "An update is already being installed.",
       "databaseMoving": "The database is being moved. Update modl once the move is done.",
+      "importRunning": "An import is running. Update modl once the import is done.",
+      "storageMoving": "Uploaded files are moving to another storage. Update modl once the move is done.",
+      "stateDamaged": "The update state file is damaged. Check the server log for the file to fix or move away.",
       "generic": "Something went wrong with the update. Try again later."
     }
   },

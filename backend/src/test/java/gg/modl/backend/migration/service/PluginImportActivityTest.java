@@ -28,16 +28,16 @@ class PluginImportActivityTest {
     void aJobOfAnySourceThatStillReportsCountsAsARunningImport(ImportSource source) {
         when(jobs.findActive()).thenReturn(Optional.of(job(source, NOW.minusSeconds(10))));
 
-        assertThat(activity.isInProgress()).isTrue();
+        assertThat(activity.isActive()).isTrue();
     }
 
     @Test
     void noJobOrAStaleJobDoesNotHoldBackOtherWork() {
         when(jobs.findActive()).thenReturn(Optional.empty());
-        assertThat(activity.isInProgress()).isFalse();
+        assertThat(activity.isActive()).isFalse();
 
         when(jobs.findActive()).thenReturn(Optional.of(job(ImportSource.LITEBANS, NOW.minus(Duration.ofDays(1)))));
-        assertThat(activity.isInProgress()).isFalse();
+        assertThat(activity.isActive()).isFalse();
     }
 
     private static MigrationStatus job(ImportSource source, Instant lastProgress) {

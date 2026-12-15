@@ -1,31 +1,36 @@
 package gg.modl.backend.update.install;
 
-import gg.modl.backend.database.UnitOfWork;
-import gg.modl.backend.database.backup.UpgradeBackups;
 import gg.modl.backend.infrastructure.disk.DiskSpaceFloor;
-import gg.modl.backend.update.state.InstanceStateRepository;
 import gg.modl.update.UpdateFiles;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Component;
+import java.util.function.LongSupplier;
 
-@Component
-@RequiredArgsConstructor
-public class InstallPreflight {
+public final class InstallPreflight {
     private static final String PROBE = ".modl-write-probe";
 
-    private final UpgradeBackups backups;
-    private final InstanceStateRepository repository;
-    private final UnitOfWork unitOfWork;
+    private final Path backupDirectory;
+    private final LongSupplier estimatedBackupBytes;
+    private final Runnable databaseProbe;
+
+    public InstallPreflight(Path backupDirectory, LongSupplier estimatedBackupBytes, Runnable databaseProbe) {
+        this.backupDirectory = backupDirectory;
+        this.estimatedBackupBytes = estimatedBackupBytes;
+        this.databaseProbe = databaseProbe;
+    }
 
     void check(UpdateFiles files, long artifactBytes, boolean backsUp) throws InstallFailedException {
         requireWritable(files.root(), InstallProblem.PREPARATION);
         if (backsUp) {
-            requireWritable(backups.directory(), InstallProblem.BACKUP_DIRECTORY);
+            requireWritable(backupDirectory, InstallProblem.BACKUP_DIRECTORY);
         }
-        long needed = artifactBytes + (backsUp ? backups.estimatedBytes() : 0);
+        try {
+            databaseProbe.run();
+        } catch (RuntimeException e) {
+            throw new InstallFailedException(InstallProblem.DATABASE, "The database is not reachable", e);
+        }
+        long needed = artifactBytes + (backsUp ? estimatedBackupBytes.getAsLong() : 0);
         try {
             if (!DiskSpaceFloor.DEFAULT.admits(Files.getFileStore(files.root()), needed)) {
                 throw new InstallFailedException(InstallProblem.DISK_SPACE, "Not enough free disk space in " + files.root()
@@ -33,11 +38,6 @@ public class InstallPreflight {
             }
         } catch (IOException e) {
             throw new InstallFailedException(InstallProblem.DISK_SPACE, "The free disk space could not be read", e);
-        }
-        try {
-            unitOfWork.read(repository::find);
-        } catch (RuntimeException e) {
-            throw new InstallFailedException(InstallProblem.DATABASE, "The database is not reachable", e);
         }
     }
 

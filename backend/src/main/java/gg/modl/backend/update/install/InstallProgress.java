@@ -3,7 +3,7 @@ package gg.modl.backend.update.install;
 import org.jspecify.annotations.Nullable;
 import java.util.concurrent.atomic.AtomicReference;
 
-final class InstallProgress {
+final class InstallProgress implements StagingProgress {
     private final AtomicReference<InstallState> state = new AtomicReference<>(InstallState.IDLE);
 
     InstallState current() {
@@ -15,10 +15,16 @@ final class InstallProgress {
         return !current.busy() && state.compareAndSet(current, new InstallState(InstallStage.DOWNLOADING, version, null, 0));
     }
 
-    void downloaded(int percent) {
+    @Override
+    public void downloaded(int percent) {
         state.updateAndGet(current -> current.stage() == InstallStage.DOWNLOADING
             ? new InstallState(InstallStage.DOWNLOADING, current.targetVersion(), null, percent)
             : current);
+    }
+
+    @Override
+    public void preparing() {
+        stage(InstallStage.PREPARING);
     }
 
     void stage(InstallStage stage) {

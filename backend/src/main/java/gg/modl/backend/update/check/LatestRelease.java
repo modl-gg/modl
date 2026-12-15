@@ -1,8 +1,7 @@
 package gg.modl.backend.update.check;
 
 import gg.modl.backend.database.UnitOfWork;
-import gg.modl.backend.update.Deployment;
-import gg.modl.backend.update.DeploymentDetector;
+import gg.modl.backend.update.deployment.DeploymentProfile;
 import gg.modl.backend.update.ReleaseBuild;
 import gg.modl.backend.update.UpdateProperties;
 import gg.modl.backend.update.state.InstanceStateRepository;
@@ -21,10 +20,10 @@ public class LatestRelease {
     private final OfferedRelease offered;
     private final ReleaseBuild build;
     private final UpdateProperties properties;
-    private final DeploymentDetector deployment;
+    private final DeploymentProfile deployment;
 
     public Optional<PluginReleaseNotice> pluginNotice(@Nullable String reportedPluginVersion) {
-        if (deployment.deployment() == Deployment.EMBEDDED) {
+        if (deployment.sharesPluginConsole()) {
             return Optional.empty();
         }
         ReleaseVersion pluginVersion = pluginVersion(reportedPluginVersion);

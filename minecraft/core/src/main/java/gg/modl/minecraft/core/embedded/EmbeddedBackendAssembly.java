@@ -1,0 +1,97 @@
+package gg.modl.minecraft.core.embedded;
+
+import com.alessiodp.libby.download.ArtifactDownloader;
+import com.alessiodp.libby.logging.Logger;
+import gg.modl.minecraft.core.PluginConfiguration;
+import gg.modl.minecraft.core.connection.EmbeddedSettings;
+import gg.modl.minecraft.core.util.PluginLogger;
+import gg.modl.update.ReleaseKeys;
+import gg.modl.update.ReleaseTrust;
+import gg.modl.update.UpdateFiles;
+
+import java.nio.file.Path;
+import java.time.Clock;
+import java.util.Map;
+import java.util.concurrent.CompletableFuture;
+
+public final class EmbeddedBackendAssembly implements PanelLauncher {
+    private final EmbeddedSettings settings;
+    private final EmbeddedServerPaths paths;
+    private final Map<String, String> forwardedSwitches;
+    private final StartupProgress progress;
+    private final ReleaseArtifacts artifacts;
+    private final StartJournal journal;
+    private final OwnedDirectories directories;
+    private final EmbeddedUpdateSupervisor updates;
+    private final String internalApiKey = EmbeddedServerHost.newInternalApiKey();
+    private final String configPath;
+    private final PluginLogger logger;
+
+    EmbeddedBackendAssembly(EmbeddedSettings settings, EmbeddedServerPaths paths, ClassLoader pluginLoader,
+                            Map<String, String> forwardedSwitches, ReleaseKeys keys, ServerLibraryDownloader libraries,
+                            String configPath, PluginLogger logger) {
+        this.settings = settings;
+        this.paths = paths;
+        this.forwardedSwitches = forwardedSwitches;
+        this.configPath = configPath;
+        this.logger = logger;
+        this.progress = new StartupProgress();
+        UpdateFiles files = new UpdateFiles(paths.getDataDirectory());
+        this.directories = OwnedDirectories.forPaths(paths, files, logger);
+        PayloadArchives archives = new PayloadArchives(directories, libraries, files.runDirectory(), logger);
+        ReleaseDownloads downloads = new ReleaseDownloads(paths.getServerDirectory(), forwardedSwitches,
+                new ArtifactDownloader(new Logger(new DebugLogAdapter(logger))), progress, configPath, logger);
+        this.artifacts = new ReleaseArtifacts(pluginLoader, paths.getServerDirectory(), files, ReleaseTrust.of(keys, files), downloads,
+                archives, logger);
+        this.journal = new StartJournal(files, Clock.systemUTC(), logger);
+        this.updates = new EmbeddedUpdateSupervisor(artifacts, journal, logger);
+    }
+
+    public static EmbeddedBackendAssembly forPlugin(EmbeddedSettings settings, Path dataFolder, String configPath, PluginLogger logger) {
+        Map<String, String> forwardedSwitches = ForwardedSwitches.forwarded(PluginConfiguration.updateChecksEnabled(dataFolder, logger),
+                settings.getDownloadUrl());
+        return new EmbeddedBackendAssembly(settings, EmbeddedServerPaths.forPluginDataFolder(dataFolder),
+                EmbeddedBackendAssembly.class.getClassLoader(), forwardedSwitches, ReleaseKeys.bundled(),
+                MavenCentralDownloader.create(logger), configPath, logger);
+    }
+
+    @Override
+    public CompletableFuture<EmbeddedServerHandle> launch(PanelRestarts restarts) {
+        return host(restarts).start();
+    }
+
+    @Override
+    public void recordStall(String reason) {
+        journal.recordStall(reason);
+    }
+
+    @Override
+    public void shutdown() {
+        updates.shutdown();
+    }
+
+    public StartupProgress progress() {
+        return progress;
+    }
+
+    public Path serverLog() {
+        return paths.serverLog();
+    }
+
+    EmbeddedServerHost host(PanelRestarts restarts) {
+        return EmbeddedServerHost.builder()
+                .settings(settings)
+                .paths(paths)
+                .artifacts(artifacts)
+                .journal(journal)
+                .directories(directories)
+                .updates(updates)
+                .restarts(restarts)
+                .internalApiKey(internalApiKey)
+                .forwardedSwitches(forwardedSwitches)
+                .progress(progress)
+                .configPath(configPath)
+                .logger(logger)
+                .build();
+    }
+}

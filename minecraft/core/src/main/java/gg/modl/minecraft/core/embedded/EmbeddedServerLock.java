@@ -1,125 +1,48 @@
 package gg.modl.minecraft.core.embedded;
 
-import gg.modl.minecraft.core.util.PluginLogger;
+import gg.modl.update.HostLocks;
 
 import java.io.IOException;
-import java.nio.channels.FileChannel;
-import java.nio.channels.FileLock;
-import java.nio.channels.OverlappingFileLockException;
-import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardOpenOption;
-import java.util.Queue;
 import java.util.concurrent.CancellationException;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.TimeUnit;
 import java.util.function.BooleanSupplier;
 
 final class EmbeddedServerLock implements AutoCloseable {
-    static final long RETRY_MILLIS = 250;
-    private static final long STALL_MARGIN_SECONDS = 60;
-    static final long PREVIOUS_START_WAIT_SECONDS = StartupProgress.STALL_TIMEOUT_SECONDS - STALL_MARGIN_SECONDS;
-    private static final Queue<FileChannel> CHANNELS_SHARED_WITH_PREVIOUS_STARTS = new ConcurrentLinkedQueue<>();
+    static final long PREVIOUS_START_IDLE_MILLIS = TimeUnit.SECONDS.toMillis(StartupProgress.STALL_TIMEOUT_SECONDS);
 
-    private final FileChannel channel;
-    private final Path file;
-    private final PluginLogger logger;
+    private final HostLocks.Hold hold;
+    private volatile boolean closed;
 
-    private EmbeddedServerLock(FileChannel channel, Path file, PluginLogger logger) {
-        this.channel = channel;
-        this.file = file;
-        this.logger = logger;
+    private EmbeddedServerLock(HostLocks.Hold hold) {
+        this.hold = hold;
     }
 
-    static EmbeddedServerLock acquire(Path file, BooleanSupplier cancelled, PluginLogger logger) throws IOException {
-        return acquire(file, cancelled, logger, TimeUnit.SECONDS.toMillis(PREVIOUS_START_WAIT_SECONDS));
+    static EmbeddedServerLock acquire(Path file, BooleanSupplier cancelled) {
+        return acquire(file, cancelled, PREVIOUS_START_IDLE_MILLIS);
     }
 
-    static EmbeddedServerLock acquire(Path file, BooleanSupplier cancelled, PluginLogger logger, long previousStartWaitMillis)
-            throws IOException {
-        Files.createDirectories(file.getParent());
-        requireNotCancelled(cancelled);
-        FileChannel channel = FileChannel.open(file, StandardOpenOption.CREATE, StandardOpenOption.WRITE);
-        boolean sharedWithPreviousStart = false;
+    static EmbeddedServerLock acquire(Path file, BooleanSupplier cancelled, long previousStartIdleMillis) {
         try {
-            long deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(previousStartWaitMillis);
-            while (!lockUnlessHeldByThisProcess(channel, file)) {
-                sharedWithPreviousStart = true;
-                requireNotCancelled(cancelled);
-                if (System.nanoTime() - deadline >= 0) {
-                    throw new EmbeddedServerException(previousStartStillRunning(file, previousStartWaitMillis));
-                }
-                pause();
+            return new EmbeddedServerLock(HostLocks.hold(file, previousStartIdleMillis, cancelled));
+        } catch (HostLocks.HoldRefusedException refused) {
+            if (cancelled.getAsBoolean() || Thread.currentThread().isInterrupted()) {
+                throw new CancellationException("The built-in panel start was cancelled");
             }
-            return new EmbeddedServerLock(channel, file, logger);
-        } catch (RuntimeException | Error failure) {
-            if (sharedWithPreviousStart) keepOpenUntilExit(channel);
-            else channel.close();
-            throw failure;
-        }
-    }
-
-    private static boolean lockUnlessHeldByThisProcess(FileChannel channel, Path file) {
-        FileLock lock;
-        try {
-            lock = channel.tryLock();
-        } catch (OverlappingFileLockException previousStartStillRunning) {
-            return false;
+            throw new EmbeddedServerException("The built-in panel cannot start: " + refused.getMessage(), refused);
         } catch (IOException unsupported) {
-            throw new EmbeddedServerException("Could not lock " + file + " (" + unsupported.getMessage()
+            throw EmbeddedServerException.acquisition("Could not lock " + file + " (" + unsupported.getMessage()
                     + "). Keep the plugins/modl folder on a file system that supports file locks.", unsupported);
         }
-        if (lock == null) throw new EmbeddedServerException(heldByAnotherProcess(file));
-        return true;
     }
 
-    private static void requireNotCancelled(BooleanSupplier cancelled) {
-        if (cancelled.getAsBoolean()) throw new CancellationException("The built-in panel start was cancelled");
-    }
-
-    private static synchronized void keepOpenUntilExit(FileChannel channel) {
-        if (CHANNELS_SHARED_WITH_PREVIOUS_STARTS.isEmpty()) {
-            Thread keeper = new Thread(EmbeddedServerLock::awaitExit, "modl-kept-lock-channels");
-            keeper.setDaemon(true);
-            keeper.start();
-        }
-        CHANNELS_SHARED_WITH_PREVIOUS_STARTS.add(channel);
-    }
-
-    private static void awaitExit() {
-        new CompletableFuture<Void>().join();
-    }
-
-    static long keptOpenChannels() {
-        return CHANNELS_SHARED_WITH_PREVIOUS_STARTS.stream().filter(FileChannel::isOpen).count();
-    }
-
-    private static void pause() {
-        try {
-            TimeUnit.MILLISECONDS.sleep(RETRY_MILLIS);
-        } catch (InterruptedException interrupted) {
-            Thread.currentThread().interrupt();
-            throw new CancellationException("Interrupted while waiting for the previous built-in panel to stop");
-        }
-    }
-
-    private static String previousStartStillRunning(Path file, long waitedMillis) {
-        return "The built-in panel started before the reload did not stop within "
-                + TimeUnit.MILLISECONDS.toSeconds(waitedMillis) + " seconds and still uses " + file.getParent() + ".";
-    }
-
-    private static String heldByAnotherProcess(Path file) {
-        return "Another process is running the built-in panel from " + file.getParent()
-                + ". Give every server its own plugins/modl folder.";
+    void progress() {
+        if (!closed) hold.progress();
     }
 
     @Override
     public void close() {
-        try {
-            channel.close();
-        } catch (IOException failure) {
-            logger.debug("Could not release " + file + ": " + failure.getMessage());
-        }
+        closed = true;
+        hold.close();
     }
 }

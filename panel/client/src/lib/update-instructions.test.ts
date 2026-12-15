@@ -11,6 +11,7 @@ const patch: InstructionRelease = {
   minUpgradeFrom: '3.0.0',
   minJava: 21,
   releaseUrl: 'https://github.com/modl-gg/modl/releases/tag/v3.0.1',
+  requiredVersion: null,
 };
 
 await test('docker always pins the signed image digest before pulling', () => {
@@ -33,6 +34,21 @@ await test('an unsupported upgrade path wins over the docker and unmanaged instr
   assert.equal(docker[0]?.values['version'], '3.0.5');
   const unmanaged = updateInstructions('unmanaged', { ...patch, availability: 'upgradePath', minUpgradeFrom: '3.0.5' });
   assert.deepEqual(unmanaged.map((step) => step.key), ['upgradePath']);
+});
+
+await test('a plugin below the release floor names the version it needs', () => {
+  const steps = updateInstructions('embedded', { ...patch, version: '3.0.4', availability: 'hostTooOld', requiredVersion: '3.0.2' });
+  assert.deepEqual(steps.map((step) => step.key), ['hostTooOld']);
+  assert.equal(steps[0]?.values['requiredVersion'], '3.0.2');
+  assert.equal(canUpdateNow({ ...patch, availability: 'hostTooOld' }), false);
+});
+
+await test('a release this installation cannot install points at the download', () => {
+  for (const availability of ['artifactMissing', 'signingKey', 'requirement'] as const) {
+    const steps = updateInstructions('jar', { ...patch, availability });
+    assert.deepEqual(steps.map((step) => step.key), [availability]);
+    assert.equal(steps[0]?.values['url'], patch.releaseUrl);
+  }
 });
 
 await test('the plugin needs its jar replaced for another line', () => {

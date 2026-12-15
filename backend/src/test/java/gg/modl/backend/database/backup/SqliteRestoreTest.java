@@ -20,6 +20,7 @@ import gg.modl.backend.database.sql.MaintenanceConfiguration;
 import gg.modl.backend.database.sql.SqlDatabaseProperties;
 import gg.modl.backend.database.sql.UnitOfWorkConfiguration;
 import gg.modl.backend.infrastructure.logging.OperatorNotice;
+import gg.modl.backend.infrastructure.scheduling.BulkWorkPause;
 import gg.modl.backend.infrastructure.scheduling.InstanceReadiness;
 import gg.modl.backend.infrastructure.scheduling.ScheduledDatabaseJobs;
 import gg.modl.backend.support.sql.TestDialects;
@@ -201,6 +202,7 @@ class SqliteRestoreTest {
         context.registerBean(OperatorNotice.class, OperatorNotice::new);
         context.registerBean(Clock.class, () -> BackupScenario.CLOCK);
         context.registerBean(InstanceReadiness.class, () -> SqlTestDatabase.COMMITTED);
+        context.registerBean(BulkWorkPause.class, () -> BulkWorkPause.NEVER);
         context.register(DataSourceConfiguration.class, FlywayConfiguration.class, JooqConfiguration.class,
             UnitOfWorkConfiguration.class, ExpiringRowsConfiguration.class, ScheduledDatabaseJobs.class, MaintenanceConfiguration.class,
             BackupConfiguration.class);

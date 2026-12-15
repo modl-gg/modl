@@ -1403,6 +1403,7 @@ import:
   ip_history_release_running: "以前のインポートで保持した IP 履歴をまだ解放しています。しばらくしてから再試行してください。"
   storage_moving: "アップロードされたファイルを別のストレージへ移動中です。移動が終わってから再試行してください。"
   database_moving: "modl は別のデータベースへ移行中です。移行が終わってから再試行してください。"
+  update_installing: "modl はアップデートをインストール中です。アップデートが終わってから再試行してください。"
   confirm_first: "先に /modl import {source_id} を実行し、60秒以内に確定してください。"
   choices_required: "両方の選択が必要です: /modl import {source_id} confirm <widen|skip> <keep|standard>"
   preview:

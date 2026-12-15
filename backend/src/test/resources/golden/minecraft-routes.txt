@@ -1,0 +1,71 @@
+GET /v2/minecraft/compatibility
+GET /v3/minecraft/dashboard/stats
+GET /v3/minecraft/players
+GET /v3/minecraft/players/by-name
+GET /v3/minecraft/players/online
+GET /v3/minecraft/players/{uuid}
+GET /v3/minecraft/players/{uuid}/linked-accounts
+GET /v3/minecraft/players/{uuid}/notes
+GET /v3/minecraft/players/{uuid}/punishments
+GET /v3/minecraft/players/{uuid}/reports
+GET /v3/minecraft/punishments/preview
+GET /v3/minecraft/punishments/recent
+GET /v3/minecraft/punishments/types
+GET /v3/minecraft/punishments/{punishmentId}
+GET /v3/minecraft/reports
+GET /v3/minecraft/reports/player/{uuid}
+GET /v3/minecraft/roles
+GET /v3/minecraft/roles/{id}
+GET /v3/minecraft/staff
+GET /v3/minecraft/staff/permissions
+GET /v3/minecraft/status
+GET /v3/minecraft/tickets
+GET /v3/minecraft/tickets/player/{uuid}
+GET /v3/minecraft/tickets/{id}
+POST /v2/minecraft/players/sync
+POST /v2/minecraft/startup
+POST /v3/minecraft/notifications/acknowledge
+POST /v3/minecraft/players/chat-log
+POST /v3/minecraft/players/command-log
+POST /v3/minecraft/players/disconnect
+POST /v3/minecraft/players/join
+POST /v3/minecraft/players/login-check
+POST /v3/minecraft/players/lookup
+POST /v3/minecraft/players/lookup-profile
+POST /v3/minecraft/players/pardon
+POST /v3/minecraft/players/sync
+POST /v3/minecraft/players/update-server
+POST /v3/minecraft/players/{uuid}/notes
+POST /v3/minecraft/punishments/acknowledge
+POST /v3/minecraft/punishments/create
+POST /v3/minecraft/punishments/dynamic
+POST /v3/minecraft/punishments/{punishmentId}/duration
+POST /v3/minecraft/punishments/{punishmentId}/evidence
+POST /v3/minecraft/punishments/{punishmentId}/note
+POST /v3/minecraft/punishments/{punishmentId}/pardon
+POST /v3/minecraft/punishments/{punishmentId}/stat-wipe-acknowledge
+POST /v3/minecraft/punishments/{punishmentId}/tickets
+POST /v3/minecraft/punishments/{punishmentId}/toggle
+POST /v3/minecraft/punishments/{punishmentId}/upload-token
+POST /v3/minecraft/reports/{id}/dismiss
+POST /v3/minecraft/reports/{id}/resolve
+POST /v3/minecraft/staff/disconnect
+POST /v3/minecraft/tickets
+POST /v3/minecraft/tickets/by-ids
+POST /v3/minecraft/tickets/unfinished
+POST /v3/minecraft/tickets/{id}/claim
+PUT /v3/minecraft/roles/{id}/permissions
+PUT /v3/minecraft/staff/{id}/role
+TOPIC SERVER_ROLE_CORE TOPIC_MINECRAFT_PERMISSIONS 10
+TOPIC SERVER_ROLE_CORE TOPIC_MINECRAFT_PUNISHMENT_TYPES 11
+TOPIC SERVER_ROLE_CORE TOPIC_MINECRAFT_STAFF_NOTIFICATIONS 12
+TOPIC SERVER_ROLE_CORE TOPIC_MINECRAFT_PUNISHMENTS 14
+TOPIC SERVER_ROLE_CORE TOPIC_MINECRAFT_PLAYER_NOTIFICATIONS 15
+TOPIC SERVER_ROLE_CORE TOPIC_MINECRAFT_STAFF_2FA 16
+TOPIC SERVER_ROLE_CORE TOPIC_NETWORK_MEMBER_ACTIONS 26
+TOPIC SERVER_ROLE_CORE TOPIC_NETWORK_REPLAY_CAPTURE 27
+TOPIC SERVER_ROLE_CORE TOPIC_NETWORK_ROSTER 28
+TOPIC SERVER_ROLE_CORE TOPIC_MINECRAFT_FEATURE_SETTINGS 29
+TOPIC SERVER_ROLE_MEMBER TOPIC_NETWORK_MODERATION 25
+TOPIC SERVER_ROLE_MEMBER TOPIC_NETWORK_REPLAY_CAPTURE 27
+TOPIC SERVER_ROLE_MEMBER TOPIC_MINECRAFT_FEATURE_SETTINGS 29

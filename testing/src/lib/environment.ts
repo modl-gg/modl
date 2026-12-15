@@ -183,6 +183,10 @@ export class Environment {
     return Object.fromEntries(marks);
   }
 
+  async startMark(name: string): Promise<LogMark> {
+    return (await containerState(this.server(name).container)).startedAt ?? LOG_START;
+  }
+
   async entries(name: string, since: LogMark = LOG_START): Promise<ConsoleEntry[]> {
     return parseEntries(await this.log(name).lines(since));
   }

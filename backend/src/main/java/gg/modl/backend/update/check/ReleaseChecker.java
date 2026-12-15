@@ -4,7 +4,6 @@ import gg.modl.backend.database.DatabaseUnavailableException;
 import gg.modl.backend.database.UnitOfWork;
 import gg.modl.backend.infrastructure.exception.ConflictException;
 import gg.modl.backend.infrastructure.scheduling.ScheduledDatabaseJobs;
-import gg.modl.backend.update.DeploymentDetector;
 import gg.modl.backend.update.ReleaseBuild;
 import gg.modl.backend.update.UpdateErrors;
 import gg.modl.backend.update.commit.InstanceCommittedEvent;
@@ -36,7 +35,6 @@ public class ReleaseChecker {
     private final PrereleaseSource prereleaseSource;
     private final CheckPolicy policy;
     private final UpdateNotices notices;
-    private final DeploymentDetector deployment;
     private final ReleaseBuild build;
     private final Clock clock;
     private final CheckSchedule schedule;
@@ -46,7 +44,7 @@ public class ReleaseChecker {
 
     public ReleaseChecker(InstanceStateRepository repository, UnitOfWork unitOfWork, ScheduledDatabaseJobs jobs,
                           StableReleaseSource stableSource, PrereleaseSource prereleaseSource, CheckPolicy policy,
-                          UpdateNotices notices, DeploymentDetector deployment, ReleaseBuild build, Clock clock) {
+                          UpdateNotices notices, ReleaseBuild build, Clock clock) {
         this.repository = repository;
         this.unitOfWork = unitOfWork;
         this.jobs = jobs;
@@ -54,7 +52,6 @@ public class ReleaseChecker {
         this.prereleaseSource = prereleaseSource;
         this.policy = policy;
         this.notices = notices;
-        this.deployment = deployment;
         this.build = build;
         this.clock = clock;
         this.schedule = new CheckSchedule(new Random());
@@ -160,7 +157,7 @@ public class ReleaseChecker {
             repository.recordCheck(CheckRecord.of(now, outcome.name(), failures, next, stable.state(), prereleaseState));
             newest.ifPresent(release -> {
                 if (repository.markNotified(release.version().toString())) {
-                    unitOfWork.afterCommit(() -> notices.releaseAvailable(release, build.version(), deployment.deployment()));
+                    unitOfWork.afterCommit(() -> notices.releaseAvailable(release));
                 }
             });
         });

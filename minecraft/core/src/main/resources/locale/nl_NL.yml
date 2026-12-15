@@ -1402,6 +1402,7 @@ import:
   ip_history_release_running: "De IP-geschiedenis die een eerdere import bewaarde, wordt nog vrijgegeven. Probeer het later opnieuw."
   storage_moving: "Geüploade bestanden worden naar een andere opslag verplaatst. Probeer het opnieuw als dat klaar is."
   database_moving: "modl verhuist naar een andere database. Probeer het opnieuw als dat klaar is."
+  update_installing: "modl installeert een update. Probeer het opnieuw als de update klaar is."
   confirm_first: "Voer eerst /modl import {source_id} uit en bevestig binnen 60 seconden."
   choices_required: "Beide keuzes zijn verplicht: /modl import {source_id} confirm <widen|skip> <keep|standard>"
   preview:

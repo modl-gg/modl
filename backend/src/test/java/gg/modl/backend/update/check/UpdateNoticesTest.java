@@ -7,30 +7,50 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 
 import gg.modl.backend.infrastructure.logging.OperatorNotice;
-import gg.modl.backend.update.Deployment;
+import gg.modl.backend.update.ReleaseBuild;
+import gg.modl.backend.update.deployment.DeploymentProfile;
+import gg.modl.backend.update.install.UpdatePlanner;
+import gg.modl.update.ReleaseManifestWriter;
 import gg.modl.update.ReleaseVersion;
 import gg.modl.update.SignedRelease;
+import gg.modl.update.TestReleases;
 import org.junit.jupiter.api.Test;
 
 class UpdateNoticesTest {
+    private static final ReleaseBuild BUILD = ReleaseBuild.of(ReleaseVersion.parse("3.0.0"), ReleaseVersion.parse("3.0.0"));
+
     private final OperatorNotice notice = mock(OperatorNotice.class);
-    private final UpdateNotices notices = new UpdateNotices(notice);
+    private final TestReleases signer = TestReleases.create();
 
     @Test
     void anUnsupportedUpgradePathNamesTheVersionToInstallFirstEvenOnDocker() throws Exception {
-        SignedRelease release = new SignedTestRelease().release("3.2.0", "3.1.0");
-
-        notices.releaseAvailable(release, ReleaseVersion.parse("3.0.0"), Deployment.DOCKER);
+        notices(new DeploymentProfile.Docker()).releaseAvailable(release(TestReleases.manifest("3.2.0")
+            .minUpgradeFrom(ReleaseVersion.parse("3.1.0"))));
 
         verify(notice).publish(anyString(), any(), any(), eq("Install modl 3.1.0 first, start it once, then this version."));
     }
 
     @Test
     void aSupportedDockerUpgradePinsTheImage() throws Exception {
-        SignedRelease release = new SignedTestRelease().release("3.0.1", "3.0.0");
+        SignedRelease release = release(TestReleases.manifest("3.0.1"));
 
-        notices.releaseAvailable(release, ReleaseVersion.parse("3.0.0"), Deployment.DOCKER);
+        notices(new DeploymentProfile.Docker()).releaseAvailable(release);
 
         verify(notice).publish(anyString(), any(), any(), eq(DockerCommands.howToUpdate(release)));
+    }
+
+    @Test
+    void anUnmanagedStartIsNeverSentToThePanel() throws Exception {
+        notices(new DeploymentProfile.Unmanaged()).releaseAvailable(release(TestReleases.manifest("3.0.1")));
+
+        verify(notice).publish(anyString(), any(), any(), eq("Replace modl with modl 3.0.1 and start it again."));
+    }
+
+    private UpdateNotices notices(DeploymentProfile profile) {
+        return new UpdateNotices(notice, new UpdatePlanner(profile, BUILD, () -> 21));
+    }
+
+    private SignedRelease release(ReleaseManifestWriter manifest) throws Exception {
+        return SignedRelease.verify(signer.envelope(manifest), signer.keys());
     }
 }

@@ -4,6 +4,7 @@ import com.alessiodp.libby.download.ArtifactDownloader;
 import com.alessiodp.libby.download.RetryPolicy;
 import com.alessiodp.libby.logging.Logger;
 import gg.modl.minecraft.core.support.RecordingPluginLogger;
+import gg.modl.update.UpdateFiles;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -13,7 +14,6 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.CountDownLatch;
@@ -200,13 +200,13 @@ class EmbeddedPayloadTest {
         MavenCentralDownloader downloader = new MavenCentralDownloader(
                 new ArtifactDownloader(new Logger(new DebugLogAdapter(logger)), RetryPolicy.of(2, 0)),
                 repository.repositoryUrl(), 2);
-        EmbeddedPayload payload = new EmbeddedPayload(standardPayload(), libraries, downloader, logger);
+        EmbeddedPayload payload = new EmbeddedPayload(standardPayload(), directories(), downloader, logger);
 
         InstalledPayload installed = payload.install(new DownloadProgress(logger, new StartupProgress()), EmbeddedPayloadTest::neverCancelled,
-                Collections.singleton("modl-server-2.9.0-plain.jar"));
+                LibraryRetention.KEEP_OTHERS);
         assertTrue(Files.exists(previousServer));
 
-        payload.pruneLibrariesExcept(installed.libraryFileNames());
+        directories().removeStaleLibraries(installed.libraryFileNames());
         assertFalse(Files.exists(previousServer));
     }
 
@@ -222,8 +222,13 @@ class EmbeddedPayloadTest {
         MavenCentralDownloader downloader = new MavenCentralDownloader(
                 new ArtifactDownloader(new Logger(new DebugLogAdapter(logger)), RetryPolicy.of(2, 0)),
                 repository.repositoryUrl(), 2);
-        return new EmbeddedPayload(source, libraries, downloader, logger)
-                .install(new DownloadProgress(logger, new StartupProgress()), cancelled);
+        return new EmbeddedPayload(source, directories(), downloader, logger)
+                .install(new DownloadProgress(logger, new StartupProgress()), cancelled, LibraryRetention.REMOVE_STALE);
+    }
+
+    private OwnedDirectories directories() {
+        EmbeddedServerPaths paths = EmbeddedServerPaths.forPluginDataFolder(temp.resolve("plugins/modl"));
+        return OwnedDirectories.forPaths(paths, new UpdateFiles(paths.getDataDirectory()), logger);
     }
 
     private void awaitNoPartialFiles() throws Exception {

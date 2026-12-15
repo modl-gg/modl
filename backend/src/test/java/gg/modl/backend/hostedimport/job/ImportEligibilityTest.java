@@ -2,42 +2,51 @@ package gg.modl.backend.hostedimport.job;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
 
-import gg.modl.backend.databasemove.DatabaseMoves;
 import gg.modl.backend.hostedimport.repository.ImportTargetRepository;
-import gg.modl.backend.migration.service.ImportKind;
-import gg.modl.backend.migration.service.TestImports;
+import gg.modl.backend.maintenance.MaintenanceKind;
+import gg.modl.backend.maintenance.MaintenanceLease;
+import gg.modl.backend.maintenance.MaintenanceOperations;
+import gg.modl.backend.maintenance.TestMaintenance;
 import gg.modl.backend.server.data.Server;
-import gg.modl.backend.storage.StorageMoves;
 import gg.modl.backend.support.TestServers;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
-import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 import org.junit.jupiter.api.Test;
 
 class ImportEligibilityTest {
-    private final StorageMoves storageMoves = mock(StorageMoves.class);
-    private final DatabaseMoves databaseMoves = mock(DatabaseMoves.class);
+    private final AtomicBoolean movingFiles = new AtomicBoolean();
     private final AtomicBoolean pluginImporting = new AtomicBoolean();
     private final AtomicBoolean hostedImporting = new AtomicBoolean();
-    private final ImportEligibility eligibility = new ImportEligibility(mock(ImportTargetRepository.class),
-        TestImports.running(() -> List.of(TestImports.of(ImportKind.PLUGIN, pluginImporting::get),
-            TestImports.of(ImportKind.HOSTED, hostedImporting::get))), storageMoves, databaseMoves, Clock.fixed(Instant.parse("2026-11-22T00:00:00Z"), ZoneOffset.UTC));
+    private final MaintenanceOperations maintenance = TestMaintenance.with(
+        TestMaintenance.activity(MaintenanceKind.STORAGE_MOVE, movingFiles::get),
+        TestMaintenance.activity(MaintenanceKind.PLUGIN_IMPORT, pluginImporting::get),
+        TestMaintenance.activity(MaintenanceKind.HOSTED_IMPORT, hostedImporting::get));
+    private final ImportEligibility eligibility = new ImportEligibility(mock(ImportTargetRepository.class), maintenance,
+        Clock.fixed(Instant.parse("2026-11-22T00:00:00Z"), ZoneOffset.UTC));
     private final Server server = TestServers.server("Server", "owner@example.com");
 
     @Test
     void anImportCannotStartWhileTheDatabaseMoves() {
-        when(databaseMoves.isMovingDatabase()).thenReturn(true);
+        try (MaintenanceLease move = maintenance.acquire(MaintenanceKind.DATABASE_MOVE)) {
+            assertThat(eligibility.dataBlockers(server)).contains(ImportEligibility.DATABASE_MOVING);
+        }
+        assertThat(eligibility.dataBlockers(server)).doesNotContain(ImportEligibility.DATABASE_MOVING);
+    }
 
-        assertThat(eligibility.dataBlockers(server)).contains(ImportEligibility.DATABASE_MOVING);
+    @Test
+    void anImportCannotStartWhileAnUpdateIsInstalled() {
+        try (MaintenanceLease update = maintenance.acquire(MaintenanceKind.UPDATE)) {
+            assertThat(eligibility.dataBlockers(server)).contains(ImportEligibility.UPDATE_INSTALLING);
+        }
+        assertThat(eligibility.dataBlockers(server)).doesNotContain(ImportEligibility.UPDATE_INSTALLING);
     }
 
     @Test
     void anImportCannotStartWhileUploadedFilesAreMovingToAnotherStorage() {
-        when(storageMoves.isMovingFiles()).thenReturn(true);
+        movingFiles.set(true);
 
         assertThat(eligibility.dataBlockers(server)).contains(ImportEligibility.STORAGE_MOVING);
     }
@@ -53,8 +62,6 @@ class ImportEligibilityTest {
 
     @Test
     void settledStorageDoesNotBlockAnImport() {
-        when(storageMoves.isMovingFiles()).thenReturn(false);
-
         assertThat(eligibility.dataBlockers(server)).doesNotContain(ImportEligibility.STORAGE_MOVING);
     }
 }

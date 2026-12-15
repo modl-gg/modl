@@ -9,19 +9,16 @@ import gg.modl.backend.instance.InstanceContext;
 import gg.modl.backend.update.ReleaseBuild;
 import gg.modl.backend.update.guard.StartupDeadline;
 import gg.modl.backend.update.guard.UpdateOutcomes;
-import gg.modl.backend.update.install.UpdateHosts;
 import gg.modl.backend.update.state.InstanceStateRepository;
+import gg.modl.update.CommittedUpdate;
 import gg.modl.update.UpdateFiles;
 import gg.modl.update.UpdatePhase;
 import gg.modl.update.UpdateTransaction;
 import java.io.IOException;
 import java.io.UncheckedIOException;
-import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Duration;
-import java.util.List;
 import java.util.Optional;
-import java.util.Set;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.ApplicationEventPublisher;
@@ -47,13 +44,12 @@ public class UpdateCommit {
     private final OperatorNotice notice;
     private final ReleaseBuild build;
     private final Clock clock;
-    private final UpdateHosts hosts;
     private final ApplicationEventPublisher events;
     private final ScheduledDatabaseJobs databaseJobs;
 
     public UpdateCommit(UpdateGate gate, UpdateFiles files, InstanceStateRepository repository, UnitOfWork unitOfWork,
                         StartupDeadline deadline, UpdateOutcomes outcomes, LogService logService, InstanceContext instance,
-                        OperatorNotice notice, ReleaseBuild build, Clock clock, UpdateHosts hosts, ApplicationEventPublisher events,
+                        OperatorNotice notice, ReleaseBuild build, Clock clock, ApplicationEventPublisher events,
                         ScheduledDatabaseJobs databaseJobs) {
         this.gate = gate;
         this.files = files;
@@ -66,7 +62,6 @@ public class UpdateCommit {
         this.notice = notice;
         this.build = build;
         this.clock = clock;
-        this.hosts = hosts;
         this.events = events;
         this.databaseJobs = databaseJobs;
     }
@@ -88,7 +83,7 @@ public class UpdateCommit {
         requireStillPending(transaction);
         probeWritable();
         try {
-            files.writeCommitted(hosts.committed(transaction, clock.instant()));
+            files.writeCommitted(CommittedUpdate.of(transaction, clock.instant()));
             files.deletePending();
         } catch (IOException e) {
             throw new UncheckedIOException("The finished update could not be recorded in " + files.root(), e);
@@ -135,10 +130,6 @@ public class UpdateCommit {
     }
 
     private void removeLeftovers() {
-        List<Path> remaining = files.deleteVersionsExcept(Set.of(build.version()));
-        if (!remaining.isEmpty()) {
-            log.debug("Could not remove the earlier update files in {}", remaining);
-        }
         try {
             files.deleteLastFailure();
         } catch (IOException e) {

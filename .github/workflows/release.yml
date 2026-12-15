@@ -11,6 +11,9 @@ concurrency:
   group: release
   cancel-in-progress: false
 
+env:
+  IMAGE_PLATFORMS: linux/amd64,linux/arm64
+
 jobs:
   verify:
     runs-on: ubuntu-latest
@@ -24,13 +27,20 @@ jobs:
       make_latest: ${{ steps.preflight.outputs.make_latest }}
       move_minor: ${{ steps.preflight.outputs.move_minor }}
       move_major: ${{ steps.preflight.outputs.move_major }}
-      min_upgrade_from: ${{ steps.preflight.outputs.min_upgrade_from }}
-      critical: ${{ steps.preflight.outputs.critical }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           fetch-depth: 0
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: proto/package-lock.json
+
+      - name: Install the buf CLI
+        run: npm ci --prefix proto --no-audit --no-fund
 
       - name: Preflight
         id: preflight
@@ -60,6 +70,11 @@ jobs:
         with:
           persist-credentials: false
 
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: modl-dist
+          path: dist
+
       - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
 
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
@@ -74,11 +89,12 @@ jobs:
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
-          platforms: linux/amd64,linux/arm64
+          target: release
+          build-contexts: release-dist=dist
+          platforms: ${{ env.IMAGE_PLATFORMS }}
           outputs: type=image,name=ghcr.io/${{ github.repository }},push-by-digest=true,name-canonical=true,push=true
           build-args: |
-            MODL_SOURCE_COMMIT=${{ github.sha }}
-            MODL_SOURCE_REPOSITORY=${{ github.server_url }}/${{ github.repository }}
+            MODL_VERSION=${{ needs.verify.outputs.version }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
@@ -126,6 +142,15 @@ jobs:
         with:
           persist-credentials: false
 
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          cache-provider: basic
+
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: modl-dist
@@ -134,16 +159,14 @@ jobs:
       - name: Write the release manifest
         id: write
         env:
-          DIST_DIR: dist
-          VERSION: ${{ needs.verify.outputs.version }}
-          COMMIT: ${{ github.sha }}
           IMAGE_REPOSITORY: ghcr.io/${{ github.repository }}
           IMAGE_DIGEST: ${{ needs.image.outputs.digest }}
-          MIN_UPGRADE_FROM: ${{ needs.verify.outputs.min_upgrade_from }}
-          CRITICAL: ${{ needs.verify.outputs.critical }}
-          OUTPUT: manifest.json
         run: |
-          PUBLISHED_AT="$(date -u +%Y-%m-%dT%H:%M:%SZ)" .github/scripts/release-manifest.sh >> "$GITHUB_OUTPUT"
+          published_at="$(TZ=UTC0 git show -s --date=format-local:%Y-%m-%dT%H:%M:%SZ --format=%cd HEAD)"
+          ./gradlew releaseManifest -Pmodl.releaseArtifacts=dist -Pmodl.releaseManifestFile=manifest.json \
+            -Pmodl.releaseCommit="$GITHUB_SHA" -Pmodl.releasePublishedAt="$published_at" \
+            -Pmodl.releaseImageRepository="$IMAGE_REPOSITORY" -Pmodl.releaseImageDigest="$IMAGE_DIGEST"
+          echo "sha256=$(sha256sum manifest.json | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
           {
             echo "### Release manifest for approval"
             echo '```json'
@@ -195,10 +218,11 @@ jobs:
           retention-days: 14
 
   verify-signature:
-    needs: [verify, sign]
+    needs: [verify, image, sign]
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      packages: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -208,6 +232,16 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
+
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          cache-provider: basic
+
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -224,13 +258,21 @@ jobs:
           name: modl-release-envelope
           path: signed
 
-      - name: Verify the signature and artifacts
+      - name: Take the server jar out of the pushed image
+        env:
+          IMAGE: ghcr.io/${{ github.repository }}@${{ needs.image.outputs.digest }}
+          PLATFORMS: ${{ env.IMAGE_PLATFORMS }}
+        run: .github/scripts/image-server-jars.sh image-jars
+
+      - name: Verify the signature, the artifacts, and the image
         env:
           ENVELOPE: signed/modl-release.json
           MANIFEST: signed/manifest.json
           KEYS_FILE: libs/update-protocol/src/main/resources/gg/modl/update/release-keys.txt
           DIST_DIR: dist
           VERSION: ${{ needs.verify.outputs.version }}
+          IMAGE_JARS: image-jars
+          IMAGE_DIGEST: ${{ needs.image.outputs.digest }}
         run: .github/scripts/release-verify.sh
 
   attest:
@@ -243,14 +285,25 @@ jobs:
       artifact-metadata: write
       packages: write
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: modl-dist
           path: dist
 
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: modl-release-envelope
+          path: signed
+
       - name: Checksum the release artifacts
-        working-directory: dist
-        run: sha256sum -- modl-*.jar modl-*.zip > ../SHA256SUMS
+        run: |
+          artifacts="$(.github/scripts/release-artifacts.sh signed/modl-release.json)"
+          mapfile -t files <<< "$artifacts"
+          (cd dist && sha256sum -- "${files[@]}") > SHA256SUMS
 
       - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
@@ -281,16 +334,21 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: modl-dist
-          path: release-files
+          path: dist
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: modl-release-envelope
-          path: release-files
+          path: signed
 
-      - name: Add the compose files
+      - name: Collect the release files
         run: |
-          rm release-files/release-contract.json
+          mkdir release-files
+          artifacts="$(.github/scripts/release-artifacts.sh signed/modl-release.json)"
+          while read -r file; do
+            cp "dist/$file" "release-files/$file"
+          done <<< "$artifacts"
+          cp signed/modl-release.json release-files/modl-release.json
           cp docker-compose.yml release-files/docker-compose.yml
           cp .env.example release-files/modl.env.example
 

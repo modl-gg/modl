@@ -1,58 +1,38 @@
 package gg.modl.minecraft.core.embedded;
 
 import gg.modl.minecraft.core.util.PluginLogger;
-import gg.modl.update.EmbeddedUpdateContract;
-import gg.modl.update.HostDescriptor;
-import gg.modl.update.ReleaseKeys;
+import gg.modl.update.HostLocks;
 import gg.modl.update.ReleaseVersion;
+import gg.modl.update.SignedRelease;
+import gg.modl.update.UpdateEligibility;
 
 import java.io.IOException;
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.Map;
+import java.nio.file.Path;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionStage;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
-import java.util.function.Consumer;
-import java.util.function.Function;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.BooleanSupplier;
 
 public final class EmbeddedUpdateSupervisor {
     static final String THREAD_NAME = "modl-embedded-update";
 
-    private final ManagedPayloads payloads;
-    private final ReleaseVersion pluginVersion;
-    private final ReleaseKeys keys;
-    private final StartupProgress progress;
-    private final Runnable swap;
+    private final ReleaseArtifacts artifacts;
+    private final StartJournal journal;
     private final PluginLogger logger;
     private final ThreadPoolExecutor executor;
+    private final BooleanSupplier stopping = this::stopped;
     private volatile boolean stopped;
+    private final AtomicInteger preparing = new AtomicInteger();
 
-    public EmbeddedUpdateSupervisor(ManagedPayloads payloads, ReleaseVersion pluginVersion, ReleaseKeys keys,
-                                    StartupProgress progress, Runnable swap, PluginLogger logger) {
-        this.payloads = payloads;
-        this.pluginVersion = pluginVersion;
-        this.keys = keys;
-        this.progress = progress;
-        this.swap = swap;
+    public EmbeddedUpdateSupervisor(ReleaseArtifacts artifacts, StartJournal journal, PluginLogger logger) {
+        this.artifacts = artifacts;
+        this.journal = journal;
         this.logger = logger;
         this.executor = hostThread(EmbeddedUpdateSupervisor.class.getClassLoader());
-    }
-
-    public Map<String, Object> contractInputs() {
-        Function<String, CompletionStage<Void>> prepare = this::prepareAsync;
-        Runnable restart = this::requestRestart;
-        Consumer<String> phase = progress::reportPhase;
-        Map<String, Object> inputs = new HashMap<>();
-        inputs.put(EmbeddedUpdateContract.PREPARE, prepare);
-        inputs.put(EmbeddedUpdateContract.RESTART, restart);
-        inputs.put(EmbeddedUpdateContract.PHASE, phase);
-        inputs.put(EmbeddedUpdateContract.HOST,
-                new HostDescriptor(EmbeddedUpdateContract.HOST_API, pluginVersion, keys.keyIds()).toString());
-        return Collections.unmodifiableMap(inputs);
     }
 
     public void shutdown() {
@@ -60,21 +40,7 @@ public final class EmbeddedUpdateSupervisor {
         executor.shutdownNow();
     }
 
-    void prepare(String versionText) throws IOException {
-        ReleaseVersion target = ReleaseVersion.tryParse(versionText);
-        if (target == null || !target.compatibleWith(pluginVersion) || !target.isNewerThan(pluginVersion)) {
-            throw new IOException("modl " + versionText + " is not a newer patch release of modl "
-                    + pluginVersion.compatibleVersions() + ". Replace the modl plugin jar instead.");
-        }
-        InstalledPayload installed;
-        try (VerifiedArchive archive = payloads.verifiedArchive(target)) {
-            installed = archive.payload().install(new DownloadProgress(logger, new StartupProgress()), () -> stopped,
-                    payloads.runningLibraries());
-        }
-        logger.info("Prepared modl " + installed.getVersion() + ". The built-in panel restarts to finish the update.");
-    }
-
-    private CompletionStage<Void> prepareAsync(String version) {
+    CompletionStage<Void> prepareAsync(String version) {
         CompletableFuture<Void> prepared = new CompletableFuture<>();
         try {
             executor.execute(() -> {
@@ -85,24 +51,56 @@ public final class EmbeddedUpdateSupervisor {
                     prepared.completeExceptionally(failure);
                 }
             });
-        } catch (RejectedExecutionException stopping) {
-            prepared.completeExceptionally(new IOException("The plugin is stopping", stopping));
+        } catch (RejectedExecutionException stoppingNow) {
+            prepared.completeExceptionally(new IOException("The plugin is stopping", stoppingNow));
         }
         return prepared;
     }
 
-    private void requestRestart() {
-        try {
-            executor.execute(this::restart);
-        } catch (RejectedExecutionException stopping) {
-            logger.debug("The update restart was not started because the plugin is stopping: " + stopping);
-        }
+    boolean preparing() {
+        return preparing.get() > 0;
     }
 
-    private void restart() {
+    Runnable restartWith(PanelRestarts restarts) {
+        return () -> {
+            try {
+                executor.execute(() -> restartIfStaged(restarts));
+            } catch (RejectedExecutionException stoppingNow) {
+                logger.debug("The update restart was not started because the plugin is stopping: " + stoppingNow);
+            }
+        };
+    }
+
+    void prepare(String versionText) throws IOException {
+        ReleaseVersion host = artifacts.pin().version();
+        ReleaseVersion target = ReleaseVersion.tryParse(versionText);
+        if (target == null || !target.isNewerThan(host)) {
+            throw new IOException("modl " + versionText + " is not a newer patch release of modl " + host.compatibleVersions()
+                    + ". Replace the modl plugin jar instead.");
+        }
+        InstalledPayload installed;
+        Path versionDirectory = artifacts.versionDirectory(target);
+        HostLocks.markHeld(versionDirectory);
+        preparing.incrementAndGet();
+        try {
+            SignedRelease release = artifacts.signedRelease(target, stopping);
+            UpdateEligibility eligibility = EmbeddedEligibility.decide(release, host, journal.running(host), artifacts.trust());
+            if (!eligibility.installable()) throw new IOException(EmbeddedEligibility.refusal(eligibility, target, host));
+            try (VerifiedArchive archive = artifacts.release(release, stopping)) {
+                installed = archive.payload().install(new DownloadProgress(logger, new StartupProgress()), stopping,
+                        LibraryRetention.KEEP_OTHERS);
+            }
+        } finally {
+            preparing.decrementAndGet();
+            HostLocks.releaseHeld(versionDirectory);
+        }
+        logger.info("Prepared modl " + installed.getVersion() + ". The built-in panel restarts to finish the update.");
+    }
+
+    private void restartIfStaged(PanelRestarts restarts) {
         if (stopped) return;
         try {
-            if (!payloads.hasStagedUpdate()) {
+            if (!journal.hasStagedUpdate()) {
                 logger.warning("The built-in panel asked to restart for an update, but no staged update was found.");
                 return;
             }
@@ -111,7 +109,11 @@ public final class EmbeddedUpdateSupervisor {
                     + ". Restart the Minecraft server to finish or roll back the update.");
             return;
         }
-        swap.run();
+        restarts.request(PanelRestartReason.UPDATE);
+    }
+
+    private boolean stopped() {
+        return stopped;
     }
 
     private static ThreadPoolExecutor hostThread(ClassLoader pluginLoader) {

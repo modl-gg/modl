@@ -1402,6 +1402,7 @@ import:
   ip_history_release_running: "पिछले आयात द्वारा रखा गया IP इतिहास अभी छोड़ा जा रहा है। बाद में फिर से प्रयास करें।"
   storage_moving: "अपलोड की गई फ़ाइलें दूसरे स्टोरेज में ले जाई जा रही हैं। यह पूरा होने पर फिर से प्रयास करें।"
   database_moving: "modl दूसरे डेटाबेस पर जा रहा है। यह पूरा होने पर फिर से प्रयास करें।"
+  update_installing: "modl एक अपडेट इंस्टॉल कर रहा है। अपडेट पूरा होने पर फिर से प्रयास करें।"
   confirm_first: "पहले /modl import {source_id} चलाएँ, फिर 60 सेकंड के भीतर पुष्टि करें।"
   choices_required: "दोनों विकल्प ज़रूरी हैं: /modl import {source_id} confirm <widen|skip> <keep|standard>"
   preview:

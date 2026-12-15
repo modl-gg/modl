@@ -12,7 +12,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.function.Supplier;
 
 public interface BackendSource {
-    void start();
+    void start(BackendAvailability availability);
 
     CompletableFuture<BackendEndpoint> endpoint();
 
@@ -28,7 +28,7 @@ public interface BackendSource {
                                    Supplier<Optional<String>> apiKeyOnDisk) {
         switch (config.getMode()) {
             case EMBEDDED:
-                return new EmbeddedBackendSource(config.getEmbedded(), dataFolder, configPath, logger);
+                return EmbeddedBackendSource.forPlugin(config.getEmbedded(), dataFolder, configPath, logger);
             case REMOTE:
                 return new RemoteBackendSource(config.getRemote(), BackendEndpointResolver.fromEnvironment(), configPath,
                         logger, apiKeyOnDisk);

@@ -14,6 +14,7 @@ import gg.modl.backend.database.DatabaseDialect;
 import gg.modl.backend.database.sql.DatabaseWorkExecutor;
 import gg.modl.backend.database.sql.OfflineDatabase;
 import gg.modl.backend.infrastructure.logging.OperatorNotice;
+import gg.modl.backend.infrastructure.scheduling.BulkWorkPause;
 import gg.modl.backend.infrastructure.scheduling.ScheduledDatabaseJobs;
 import gg.modl.backend.support.MutableClock;
 import gg.modl.backend.support.sql.TestDialects;
@@ -211,7 +212,7 @@ class NightlyBackupsTest {
     private NightlyBackups nightlyBackups(DatabaseDialect dialect, BackupPolicy properties, Clock clock) {
         DatabaseBackup backup = new ArchivingDatabaseBackup(database.source(), scenario.dataDirectory().temporary(),
             BackupScenario.UNLIMITED, clock);
-        return new NightlyBackups(backup, dialect, new ScheduledDatabaseJobs(work, () -> true), operatorNotice, scenario.dataDirectory(), properties, clock);
+        return new NightlyBackups(backup, dialect, new ScheduledDatabaseJobs(work, () -> true, BulkWorkPause.NEVER), operatorNotice, scenario.dataDirectory(), properties, clock);
     }
 
     private static final class MutablePolicy implements BackupPolicy {

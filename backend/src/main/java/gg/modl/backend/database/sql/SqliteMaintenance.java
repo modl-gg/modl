@@ -44,7 +44,7 @@ public final class SqliteMaintenance {
         if (checkpoints.isEmpty()) {
             return;
         }
-        jobs.run("The nightly database maintenance", this::maintain);
+        jobs.runBulk("The nightly database maintenance", this::maintain);
     }
 
     public void maintain() {

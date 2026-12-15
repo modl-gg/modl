@@ -424,7 +424,7 @@
         "ticketManageTags": "Tags zu Tickets hinzufügen und entfernen",
         "ticketManageHide": "Tickets vor der öffentlichen Ansicht verbergen"
       },
-      "saveRoleFailed":"Rolle konnte nicht gespeichert werden.",
+      "saveRoleFailed": "Rolle konnte nicht gespeichert werden.",
       "deleteRoleFailed": "Rolle konnte nicht gelöscht werden.",
       "deleteRoleTitle": "Rolle löschen",
       "deleteRoleConfirm": "Bist du sicher, dass du '{{name}}' löschen möchtest?",
@@ -1048,7 +1048,10 @@
         "upgradePath": "Installiere zuerst modl {{version}}, starte es einmal und aktualisiere dann auf diese Version.",
         "java": "Diese Version braucht Java {{java}} oder neuer. Aktualisiere Java und dann modl.",
         "launcher": "Dieses modl kann das Update nicht selbst installieren. Lade es von {{url}} und ersetze die Jar-Datei von Hand.",
-        "dataDirectory": "Der Datenordner ist in einer Konfigurationsdatei festgelegt, daher kann sich modl nicht selbst aktualisieren. Lade das Update von {{url}} und ersetze die Jar-Datei von Hand."
+        "hostTooOld": "Dieses modl-Plugin kann modl {{version}} nicht installieren. Aktualisiere zuerst das modl-Plugin auf {{requiredVersion}} oder neuer.",
+        "artifactMissing": "modl {{version}} hat keinen Download für diese Installation. Lade es von {{url}} und installiere es von Hand.",
+        "signingKey": "modl {{version}} ist mit einem Release-Schlüssel signiert, den diese Installation noch nicht kennt. Lade es von {{url}} und installiere es von Hand.",
+        "requirement": "modl {{version}} braucht ein neueres Installationsprogramm als dieses. Lade es von {{url}} und installiere es von Hand."
       }
     },
     "playerAddresses": {
@@ -1229,6 +1232,11 @@
         "articles": "Artikel",
         "icons": "Icons",
         "other": "Sonstiges"
+      },
+      "blocked": {
+        "updateInstalling": "modl installiert ein Update. Ändere den Speicher, sobald modl neu gestartet ist.",
+        "databaseMoving": "modl zieht in eine andere Datenbank um. Ändere den Speicher, sobald der Umzug fertig ist.",
+        "importRunning": "Ein Import läuft. Ändere den Speicher, sobald er fertig ist."
       }
     },
     "database": {
@@ -2049,7 +2057,8 @@
           "hasArticles": "Es gibt bereits Wissensdatenbank-Artikel.",
           "pluginImport": "Ein Plugin-Import läuft.",
           "storageMoving": "Hochgeladene Dateien werden in einen anderen Speicher verschoben. Warte, bis das abgeschlossen ist.",
-          "databaseMoving": "modl zieht in eine andere Datenbank um. Warte, bis das abgeschlossen ist."
+          "databaseMoving": "modl zieht in eine andere Datenbank um. Warte, bis das abgeschlossen ist.",
+          "updateInstalling": "modl installiert ein Update. Warte, bis das Update fertig ist."
         },
         "review": {
           "title": "Import prüfen",
@@ -2899,6 +2908,9 @@
       "acknowledgementRequired": "Bestätige, dass du das Plugin auf jedem Server aktualisierst.",
       "inProgress": "Es wird bereits ein Update installiert.",
       "databaseMoving": "Die Datenbank wird gerade verschoben. Aktualisiere modl, sobald das Verschieben fertig ist.",
+      "importRunning": "Ein Import läuft. Aktualisiere modl, sobald der Import fertig ist.",
+      "storageMoving": "Hochgeladene Dateien werden in einen anderen Speicher verschoben. Aktualisiere modl, sobald der Umzug fertig ist.",
+      "stateDamaged": "Die Update-Statusdatei ist beschädigt. Im Serverprotokoll steht, welche Datei du reparieren oder entfernen musst.",
       "generic": "Beim Update ist etwas schiefgelaufen. Versuche es später erneut."
     }
   },

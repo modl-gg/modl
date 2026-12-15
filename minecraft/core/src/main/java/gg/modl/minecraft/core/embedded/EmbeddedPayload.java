@@ -7,6 +7,7 @@ import com.alessiodp.libby.download.TransferListener;
 import com.alessiodp.libby.logging.Logger;
 import gg.modl.minecraft.core.util.Hex;
 import gg.modl.minecraft.core.util.PluginLogger;
+import gg.modl.update.ArtifactMismatchException;
 
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -14,7 +15,6 @@ import java.io.InputStreamReader;
 import java.net.URL;
 import java.net.URLConnection;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -29,37 +29,24 @@ public final class EmbeddedPayload {
     static final String VERSION_FILE = "version.txt";
 
     private final PayloadSource source;
+    private final OwnedDirectories directories;
     private final Path libraryDirectory;
     private final ServerLibraryDownloader downloader;
     private final ArtifactDownloader extractor;
-    private final PluginLogger logger;
 
-    EmbeddedPayload(PayloadSource source, Path libraryDirectory, PluginLogger logger) {
-        this(source, libraryDirectory, MavenCentralDownloader.create(logger), logger);
-    }
-
-    EmbeddedPayload(PayloadSource source, Path libraryDirectory, ServerLibraryDownloader downloader, PluginLogger logger) {
+    EmbeddedPayload(PayloadSource source, OwnedDirectories directories, ServerLibraryDownloader downloader, PluginLogger logger) {
         this.source = source;
-        this.libraryDirectory = libraryDirectory;
+        this.directories = directories;
+        this.libraryDirectory = directories.libraryDirectory();
         this.downloader = downloader;
         this.extractor = new ArtifactDownloader(new Logger(new DebugLogAdapter(logger)), RetryPolicy.of(1, 0));
-        this.logger = logger;
     }
 
     String version() throws IOException {
         return readText(VERSION_FILE).trim();
     }
 
-    Set<String> libraryFileNames() throws IOException {
-        return fileNames(index().all());
-    }
-
-    InstalledPayload install(DownloadProgress progress, BooleanSupplier cancelled) throws IOException {
-        return install(progress, cancelled, Collections.<String>emptySet());
-    }
-
-    InstalledPayload install(DownloadProgress progress, BooleanSupplier cancelled, Set<String> retainedFileNames)
-            throws IOException {
+    InstalledPayload install(DownloadProgress progress, BooleanSupplier cancelled, LibraryRetention retention) throws IOException {
         String version = version();
         ServerLibraryIndex index = index();
         Files.createDirectories(libraryDirectory);
@@ -75,7 +62,7 @@ public final class EmbeddedPayload {
             progress.begin(version, missing.size(), totalSize(missing));
             downloader.download(missing, libraryDirectory, progress, cancelled);
         }
-        removeStaleFiles(index.all(), retainedFileNames);
+        if (retention == LibraryRetention.REMOVE_STALE) directories.removeStaleLibraries(fileNames(index.all()));
 
         List<Path> jars = new ArrayList<>();
         for (ServerLibrary library : index.all()) jars.add(installed(library));
@@ -103,13 +90,9 @@ public final class EmbeddedPayload {
         } catch (LocalFileException unwritable) {
             throw unwritable;
         } catch (IOException corrupt) {
-            throw new IOException(source.displayName() + " is corrupt: " + library.getFileName() + " does not match "
-                    + ServerLibraryIndex.FILE_NAME + " (" + corrupt.getMessage() + ").", corrupt);
+            throw new ArtifactMismatchException(source.displayName() + " is corrupt: " + library.getFileName() + " does not match "
+                    + ServerLibraryIndex.FILE_NAME + " (" + corrupt.getMessage() + ").");
         }
-    }
-
-    void pruneLibrariesExcept(Set<String> keptFileNames) throws IOException {
-        removeStaleFiles(Collections.<ServerLibrary>emptyList(), keptFileNames);
     }
 
     private ServerLibraryIndex index() throws IOException {
@@ -120,24 +103,6 @@ public final class EmbeddedPayload {
         Set<String> names = new HashSet<>();
         for (ServerLibrary library : libraries) names.add(library.getFileName());
         return names;
-    }
-
-    private void removeStaleFiles(List<ServerLibrary> libraries, Set<String> retainedFileNames) throws IOException {
-        Set<String> expected = fileNames(libraries);
-        expected.addAll(retainedFileNames);
-        try (DirectoryStream<Path> files = Files.newDirectoryStream(libraryDirectory)) {
-            for (Path file : files) {
-                if (Files.isRegularFile(file) && !expected.contains(file.getFileName().toString())) deleteQuietly(file);
-            }
-        }
-    }
-
-    private void deleteQuietly(Path file) {
-        try {
-            Files.deleteIfExists(file);
-        } catch (IOException inUse) {
-            logger.debug("Could not remove the stale server library " + file + ": " + inUse.getMessage());
-        }
     }
 
     private String readText(String name) throws IOException {

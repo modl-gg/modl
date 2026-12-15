@@ -4,11 +4,11 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import gg.modl.backend.databasemove.DatabaseMoves;
 import gg.modl.backend.instance.PublicUrls;
 import gg.modl.backend.iplookup.service.AddressForwardingMonitor;
 import gg.modl.backend.iplookup.service.IpLookupService;
 import gg.modl.backend.log.service.LogService;
+import gg.modl.backend.maintenance.TestMaintenance;
 import gg.modl.backend.player.PunishmentStore;
 import gg.modl.backend.realtime.publish.RealtimeEventPublisher;
 import gg.modl.backend.role.service.MinecraftIssuerAuthorizer;
@@ -82,7 +82,7 @@ public record PunishmentServices(
         PlayerLoginService logins = new PlayerLoginService(
             database.unitOfWork(),
             database.clock(),
-            mock(DatabaseMoves.class),
+            TestMaintenance.none(),
             store.players(),
             statusCalculator,
             altBlockingParents,

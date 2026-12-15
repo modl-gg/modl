@@ -66,7 +66,7 @@ class UpdateCommitGateFilterTest {
     }
 
     private void holdGate() {
-        gate.hold(UpdateTransaction.builder("id", TransactionKind.NONE, ReleaseVersion.parse("3.0.0"), ReleaseVersion.parse("3.0.1"),
+        gate.hold(UpdateTransaction.builder("id", TransactionKind.MANUAL, ReleaseVersion.parse("3.0.0"), ReleaseVersion.parse("3.0.1"),
             Instant.EPOCH).build());
     }
 

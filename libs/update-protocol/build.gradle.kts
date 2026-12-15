@@ -3,6 +3,7 @@ import gg.modl.build.modlArtifact
 
 plugins {
     id("modl.java")
+    `java-test-fixtures`
 }
 
 group = "gg.modl"
@@ -11,7 +12,6 @@ description = "modl update protocol: versions, compatibility, signed releases an
 dependencies {
     testImplementation(platform(libs.junit.bom))
     testImplementation(libs.junit.jupiter)
-    testImplementation(libs.gson)
     testRuntimeOnly(libs.junit.platform.launcher)
 }
 
@@ -20,7 +20,7 @@ val releaseKeysFile = providers.gradleProperty("modl.releaseKeysFile")
 tasks.processResources {
     inputs.property("releaseKeysFile", releaseKeysFile.orElse(""))
     if (releaseKeysFile.isPresent) {
-        val override = file(releaseKeysFile.get())
+        val override = layout.settingsDirectory.file(releaseKeysFile.get())
         exclude("gg/modl/update/release-keys.txt")
         from(override) {
             into("gg/modl/update")
@@ -29,23 +29,60 @@ tasks.processResources {
     }
 }
 
-val releaseContractFile = layout.buildDirectory.file("release/release-contract.json")
+val serverJava = providers.gradleProperty("modl.serverJava")
+val buildContractDirectory = layout.buildDirectory.dir("generated/build-contract")
 
-val releaseContract = tasks.register<JavaExec>("releaseContract") {
+val generateBuildContract = tasks.register("generateBuildContract") {
     group = "build"
-    description = "Writes release-contract.json, the contract numbers the update hosts check, for the release manifest"
-    classpath = sourceSets.main.get().runtimeClasspath
-    mainClass = "gg.modl.update.ReleaseContractFile"
-    val output = releaseContractFile
-    outputs.file(output)
-    argumentProviders.add(CommandLineArgumentProvider { listOf(output.get().asFile.absolutePath) })
+    description = "Writes BuildContract, the Java release the server and the embedded panel need, from modl.serverJava"
+    val minJava = serverJava
+    val output = buildContractDirectory
+    inputs.property("serverJava", minJava)
+    outputs.dir(output)
+    doLast {
+        val source = output.get().file("gg/modl/update/BuildContract.java").asFile
+        source.parentFile.mkdirs()
+        source.writeText(
+            "package gg.modl.update;\n\npublic final class BuildContract {\n    public static final int MIN_JAVA = " +
+                minJava.get().toInt() + ";\n\n    private BuildContract() {\n    }\n}\n"
+        )
+    }
 }
 
-configurations.consumable("releaseJarElements") {
+sourceSets.main {
+    java.srcDir(generateBuildContract)
+}
+
+val tool = sourceSets.create("tool") {
+    compileClasspath += sourceSets.main.get().output + sourceSets.main.get().compileClasspath
+    runtimeClasspath += sourceSets.main.get().output + sourceSets.main.get().runtimeClasspath
+}
+
+sourceSets.test {
+    compileClasspath += tool.output
+    runtimeClasspath += tool.output
+}
+
+val toolJar = tasks.register<Jar>("toolJar") {
+    group = "build"
+    description = "Packs the release tools: the release manifest writer and the release envelope check"
+    archiveClassifier = "tool"
+    from(tool.output)
+}
+
+configurations.consumable("releaseToolElements") {
     attributes {
-        modlArtifact(objects, ModlArtifacts.RELEASE_JAR)
+        modlArtifact(objects, ModlArtifacts.RELEASE_TOOL)
     }
-    outgoing.artifact(releaseContractFile) {
-        builtBy(releaseContract)
-    }
+    outgoing.artifact(toolJar)
+    outgoing.artifact(tasks.jar)
+}
+
+val surfaceFixtureSources = layout.projectDirectory.dir("src/testFixtures/resources/gg/modl/update")
+val regenerateSurfaceFixtures = providers.gradleProperty("modl.regenerateSurfaceFixtures").map(String::toBoolean).orElse(false)
+
+tasks.test {
+    inputs.property("regenerateSurfaceFixtures", regenerateSurfaceFixtures)
+    systemProperty("modl.surfaceFixtureSources", surfaceFixtureSources.asFile.absolutePath)
+    systemProperty("modl.regenerateSurfaceFixtures", regenerateSurfaceFixtures.get())
 }

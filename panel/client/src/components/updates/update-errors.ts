@@ -7,6 +7,9 @@ const ERROR_KEYS: Record<string, string> = {
   UPDATE_PLUGIN_ACK_REQUIRED: 'updates.error.acknowledgementRequired',
   UPDATE_IN_PROGRESS: 'updates.error.inProgress',
   UPDATE_DATABASE_MOVING: 'updates.error.databaseMoving',
+  UPDATE_IMPORT_RUNNING: 'updates.error.importRunning',
+  UPDATE_STORAGE_MOVING: 'updates.error.storageMoving',
+  UPDATE_STATE_DAMAGED: 'updates.error.stateDamaged',
 };
 
 export function updateErrorKey(error: unknown): string {

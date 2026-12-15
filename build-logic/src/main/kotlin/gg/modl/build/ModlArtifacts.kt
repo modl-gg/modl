@@ -11,6 +11,7 @@ object ModlArtifacts {
     const val CATEGORY = "modl-artifact"
     const val EMBEDDED_SERVER = "embedded-server"
     const val RELEASE_JAR = "release-jar"
+    const val RELEASE_TOOL = "release-tool"
 }
 
 fun AttributeContainer.modlArtifact(objects: ObjectFactory, type: String) {

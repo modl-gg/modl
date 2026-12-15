@@ -3,9 +3,16 @@ package gg.modl.backend;
 import gg.modl.backend.cli.DotenvFile;
 import gg.modl.backend.cli.InvalidDotenvException;
 import gg.modl.backend.cli.ModlCli;
+import gg.modl.backend.update.deployment.DeploymentDetector;
+import gg.modl.backend.update.deployment.LauncherProtocol;
+import gg.modl.backend.update.deployment.LauncherProtocolException;
 import gg.modl.backend.update.guard.UpdateFailureListener;
+import gg.modl.backend.update.launcher.LauncherChannel;
+import gg.modl.backend.update.launcher.LauncherSettings;
 import gg.modl.backend.update.launcher.UpdateLauncher;
+import java.io.File;
 import java.util.Map;
+import java.util.Optional;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.context.event.ApplicationEnvironmentPreparedEvent;
@@ -23,20 +30,40 @@ public class BackendApplication {
 
     public static void main(String[] args) {
         Map<String, Object> dotenv;
+        Optional<LauncherProtocol.Descriptor> launcher;
         try {
             dotenv = DotenvFile.fromWorkingDirectory();
-        } catch (InvalidDotenvException e) {
-            System.err.println("modl: " + e.getMessage());
+            launcher = DeploymentDetector.launcher();
+        } catch (InvalidDotenvException | LauncherProtocolException e) {
+            System.err.println("modl cannot start: " + e.getMessage());
             System.exit(CONFIGURATION_ERROR);
             return;
         }
-        if (UpdateLauncher.takeOver(args, dotenv)) {
+        if (launcher.isPresent()) {
+            LauncherChannel.install(System.in);
+            run(args, launcher.get().childProperties(dotenv));
             return;
         }
-        if (ModlCli.handles(args)) {
-            System.exit(ModlCli.run(args, dotenv));
+        LauncherSettings settings = LauncherSettings.resolve(args, dotenv);
+        File jar = DeploymentDetector.runningJar();
+        if (jar == null || DeploymentDetector.isDocker(settings.deployment())) {
+            run(args, dotenv);
+            return;
         }
-        application(dotenv).run(args);
+        if (!ModlCli.handles(args)) {
+            System.exit(UpdateLauncher.superviseServer(args, settings, jar.toPath()));
+            return;
+        }
+        int code = UpdateLauncher.runCommand(args, settings, jar.toPath());
+        System.exit(code == UpdateLauncher.IN_PROCESS ? ModlCli.run(args, dotenv) : code);
+    }
+
+    private static void run(String[] args, Map<String, Object> properties) {
+        if (ModlCli.handles(args)) {
+            System.exit(ModlCli.run(args, properties));
+            return;
+        }
+        application(properties).run(args);
     }
 
     public static SpringApplication application(Map<String, Object> highestPriorityProperties) {

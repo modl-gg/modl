@@ -18,6 +18,7 @@ import {
 import { protoFetch, protoSend } from '@/lib/proto-fetch';
 import { tsToIso } from '@/lib/proto-ui';
 import { canCheckNow } from '@/lib/update-checks';
+import type { InstructionAvailability } from '@/lib/update-instructions';
 import type { QueryGate } from './query-gate';
 
 const UPDATES_PATH = '/v1/panel/updates';
@@ -25,15 +26,7 @@ const IDLE_REFRESH_MS = 5 * 60 * 1000;
 const INSTALLING_REFRESH_MS = 2_000;
 
 export type UpdateDeployment = 'jar' | 'embedded' | 'docker' | 'unmanaged';
-export type UpdateAvailability =
-  | 'available'
-  | 'docker'
-  | 'unmanaged'
-  | 'pluginJarRequired'
-  | 'upgradePath'
-  | 'java'
-  | 'launcher'
-  | 'dataDirectory';
+export type UpdateAvailability = InstructionAvailability;
 export type UpdateInstallStage = 'idle' | 'downloading' | 'preparing' | 'restarting' | 'failed';
 export type UpdateInstallProblem =
   | 'download'
@@ -64,6 +57,7 @@ export interface AvailableUpdate {
   imageReference: string;
   minUpgradeFrom: string;
   minJava: number;
+  requiredVersion: string | null;
 }
 
 export interface RefusedServer {
@@ -125,8 +119,14 @@ function availability(value: InstallAvailability): UpdateAvailability {
       return 'java';
     case InstallAvailability.LAUNCHER_TOO_OLD:
       return 'launcher';
-    case InstallAvailability.DATA_DIRECTORY_UNSUPPORTED:
-      return 'dataDirectory';
+    case InstallAvailability.HOST_TOO_OLD:
+      return 'hostTooOld';
+    case InstallAvailability.ARTIFACT_MISSING:
+      return 'artifactMissing';
+    case InstallAvailability.SIGNING_KEY_UNKNOWN_TO_HOST:
+      return 'signingKey';
+    case InstallAvailability.REQUIREMENT_UNKNOWN:
+      return 'requirement';
     case InstallAvailability.UNMANAGED:
     case InstallAvailability.UNSPECIFIED:
       return 'unmanaged';
@@ -216,6 +216,7 @@ function toRelease(release: AvailableRelease): AvailableUpdate {
     imageReference: release.imageReference,
     minUpgradeFrom: release.minUpgradeFrom,
     minJava: release.minJava,
+    requiredVersion: release.requiredVersion ?? null,
   };
 }
 

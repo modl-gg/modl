@@ -13,7 +13,7 @@ class ScheduledDatabaseJobsTest {
         AtomicBoolean committed = new AtomicBoolean();
         AtomicInteger runs = new AtomicInteger();
         try (DatabaseWorkExecutor work = new DatabaseWorkExecutor(1, DatabaseWorkExecutor.JOB_THREADS)) {
-            ScheduledDatabaseJobs jobs = new ScheduledDatabaseJobs(work, committed::get);
+            ScheduledDatabaseJobs jobs = new ScheduledDatabaseJobs(work, committed::get, BulkWorkPause.NEVER);
 
             assertThat(jobs.run("A test job", runs::incrementAndGet)).isFalse();
             assertThat(runs).hasValue(0);
@@ -27,11 +27,29 @@ class ScheduledDatabaseJobsTest {
     @Test
     void aFailedJobReportsThatItDidNotComplete() {
         try (DatabaseWorkExecutor work = new DatabaseWorkExecutor(1, DatabaseWorkExecutor.JOB_THREADS)) {
-            ScheduledDatabaseJobs jobs = new ScheduledDatabaseJobs(work, () -> true);
+            ScheduledDatabaseJobs jobs = new ScheduledDatabaseJobs(work, () -> true, BulkWorkPause.NEVER);
 
             assertThat(jobs.run("A failing job", () -> {
                 throw new IllegalStateException("failed");
             })).isFalse();
+        }
+    }
+
+    @Test
+    void bulkWorkWaitsWhileItIsPausedButOtherJobsRun() {
+        AtomicBoolean paused = new AtomicBoolean(true);
+        AtomicInteger runs = new AtomicInteger();
+        try (DatabaseWorkExecutor work = new DatabaseWorkExecutor(1, DatabaseWorkExecutor.JOB_THREADS)) {
+            ScheduledDatabaseJobs jobs = new ScheduledDatabaseJobs(work, () -> true, paused::get);
+
+            assertThat(jobs.runBulk("A bulk job", runs::incrementAndGet)).isFalse();
+            assertThat(runs).hasValue(0);
+            assertThat(jobs.run("A small job", runs::incrementAndGet)).isTrue();
+            assertThat(runs).hasValue(1);
+
+            paused.set(false);
+            assertThat(jobs.runBulk("A bulk job", runs::incrementAndGet)).isTrue();
+            assertThat(runs).hasValue(2);
         }
     }
 }

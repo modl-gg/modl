@@ -1402,6 +1402,7 @@ import:
   ip_history_release_running: "История IP, сохранённая предыдущим импортом, ещё освобождается. Повторите попытку позже."
   storage_moving: "Загруженные файлы переносятся в другое хранилище. Повторите попытку после завершения переноса."
   database_moving: "modl переходит на другую базу данных. Повторите попытку после завершения переноса."
+  update_installing: "modl устанавливает обновление. Повторите попытку после его завершения."
   confirm_first: "Сначала выполните /modl import {source_id}, затем подтвердите в течение 60 секунд."
   choices_required: "Нужны оба параметра: /modl import {source_id} confirm <widen|skip> <keep|standard>"
   preview:

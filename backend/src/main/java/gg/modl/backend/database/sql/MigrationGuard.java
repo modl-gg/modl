@@ -8,4 +8,7 @@ public interface MigrationGuard {
 
     default void afterMigration(DatabaseMigration migration) {
     }
+
+    default void migrationFailed(RuntimeException failure) {
+    }
 }

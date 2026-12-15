@@ -1,10 +1,14 @@
 package gg.modl.backend.update.launcher;
 
-import gg.modl.update.CommittedUpdate;
-import gg.modl.update.UpdatePhase;
+import gg.modl.update.AttemptClock;
+import gg.modl.update.Heartbeat;
+import gg.modl.update.UpdateFiles;
+import gg.modl.update.UpdateState;
 import gg.modl.update.UpdateTransaction;
+import java.io.IOException;
+import java.time.Clock;
+import java.time.Instant;
 import org.jspecify.annotations.Nullable;
-import java.time.Duration;
 
 final class AttemptDeadline {
     enum Verdict {
@@ -13,50 +17,43 @@ final class AttemptDeadline {
         STOP
     }
 
+    private final UpdateFiles files;
     private final String attemptId;
-    private long remainingNanos;
+    private final Instant attemptStartedAt;
+    private final Clock clock;
+    private @Nullable Heartbeat latest;
     private boolean armed = true;
-    private @Nullable UpdatePhase lastPhase;
 
-    AttemptDeadline(String attemptId, Duration budget) {
+    AttemptDeadline(UpdateFiles files, String attemptId, Instant attemptStartedAt, Clock clock) {
+        this.files = files;
         this.attemptId = attemptId;
-        this.remainingNanos = budget.toNanos();
+        this.attemptStartedAt = attemptStartedAt;
+        this.clock = clock;
     }
 
     boolean armed() {
         return armed;
     }
 
-    Verdict observe(long elapsedNanos, @Nullable UpdateTransaction pending, @Nullable CommittedUpdate committed) {
+    Verdict check() {
         if (!armed) {
             return Verdict.DISARM;
         }
-        if (pending == null || !stillAttempting(pending, committed)) {
-            armed = false;
-            return Verdict.DISARM;
+        try {
+            UpdateState state = files.readState();
+            UpdateTransaction pending = state.pending();
+            if (pending == null || !attemptId.equals(pending.id()) || state.pendingAlreadyCommitted()) {
+                armed = false;
+                return Verdict.DISARM;
+            }
+            latest = pending.heartbeat();
+        } catch (IOException unreadable) {
+            return verdict();
         }
-        lastPhase = pending.phase();
-        return countDown(elapsedNanos);
+        return verdict();
     }
 
-    Verdict observeUnreadable(long elapsedNanos) {
-        if (!armed) {
-            return Verdict.DISARM;
-        }
-        return countDown(elapsedNanos);
-    }
-
-    private Verdict countDown(long elapsedNanos) {
-        if (lastPhase != UpdatePhase.BACKING_UP) {
-            remainingNanos -= elapsedNanos;
-        }
-        if (lastPhase == UpdatePhase.ROLLBACK || remainingNanos > 0) {
-            return Verdict.KEEP_WAITING;
-        }
-        return Verdict.STOP;
-    }
-
-    private boolean stillAttempting(UpdateTransaction pending, @Nullable CommittedUpdate committed) {
-        return attemptId.equals(pending.id()) && (committed == null || !committed.commits(pending));
+    private Verdict verdict() {
+        return AttemptClock.stalled(attemptStartedAt, latest, clock.instant()) ? Verdict.STOP : Verdict.KEEP_WAITING;
     }
 }

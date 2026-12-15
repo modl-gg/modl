@@ -1,7 +1,7 @@
 package gg.modl.backend.update.launcher;
 
 import gg.modl.backend.database.DataDirectoryProperties;
-import gg.modl.backend.update.DeploymentDetector;
+import gg.modl.backend.update.deployment.DeploymentDetector;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Path;

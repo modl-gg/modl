@@ -36,18 +36,22 @@ final class ServerLibraryIndex {
         Set<String> fileNames = new HashSet<>();
         for (String line : lines.subList(1, lines.size())) {
             String[] fields = line.split(FIELD_SEPARATOR, -1);
+            String kind = fields[0];
+            if (!PACKED.equals(kind) && !CENTRAL.equals(kind)) {
+                throw new IOException(FILE_NAME + " lists a kind of library this modl plugin does not know (" + kind
+                        + "). Update the modl plugin to the version of this archive.");
+            }
             if (fields.length != FIELDS || !SHA256_HEX.matcher(fields[1]).matches()) throw malformed(line);
             long size = size(fields[2], line);
             ServerLibrary file;
-            if (PACKED.equals(fields[0]) && PACKED_FILE_NAME.matcher(fields[3]).matches()) {
+            if (PACKED.equals(kind)) {
+                if (!PACKED_FILE_NAME.matcher(fields[3]).matches()) throw malformed(line);
                 file = new ServerLibrary(fields[3], fields[1], size);
                 packed.add(file);
-            } else if (CENTRAL.equals(fields[0])) {
+            } else {
                 MavenArtifact artifact = MavenArtifact.parse(fields[3]);
                 file = new ServerLibrary(artifact.fileName(), fields[1], size);
                 central.add(new CentralLibrary(artifact, file));
-            } else {
-                throw malformed(line);
             }
             if (!fileNames.add(file.getFileName())) throw malformed(line);
         }

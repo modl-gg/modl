@@ -33,6 +33,22 @@ public final class PluginLifecycle {
     private final VersionMismatchReports mismatches = new VersionMismatchReports();
     private final LoginEntrance entrance = new LoginEntrance();
     private final CoreAvailability availability = () -> this.state;
+    private final BackendAvailability backendAvailability = new BackendAvailability() {
+        @Override
+        public void restarting() {
+            onBackendRestarting();
+        }
+
+        @Override
+        public void restarted() {
+            onBackendRestarted();
+        }
+
+        @Override
+        public void restartFailed(StartupFailure failure) {
+            failClosed(failure);
+        }
+    };
     private volatile CoreState state = CoreState.STARTING;
     private @Nullable BootLocale locale;
     private boolean loaded;
@@ -95,7 +111,7 @@ public final class PluginLifecycle {
             if (loadedConfig.getMode().runsCore()) {
                 BackendSource started = sources.apply(loadedConfig);
                 source = started;
-                started.start();
+                started.start(backendAvailability);
             }
             config = loadedConfig;
         } catch (ConnectionConfigException invalid) {
@@ -328,6 +344,24 @@ public final class PluginLifecycle {
         announce(mismatch);
         probe = CompatibilityProbe.start(connections, logger, () -> onMainThread(this::resumeCompatible));
         denyLogins(CoreState.INCOMPATIBLE.refusalMessageKey(), Collections.<String, String>emptyMap());
+    }
+
+    private synchronized void onBackendRestarting() {
+        if (stopped || runningConnections == null) return;
+        cancelConnector();
+        stopProbe();
+        state = CoreState.STARTING;
+        denyLogins(CoreState.STARTING.refusalMessageKey(), Collections.<String, String>emptyMap());
+    }
+
+    private synchronized void onBackendRestarted() {
+        BackendConnections connections = runningConnections;
+        if (stopped || connections == null || state != CoreState.STARTING) return;
+        state = CoreState.RUNNING;
+        stopFailureAnnouncer();
+        allowLogins();
+        logger.info("The built-in panel restarted. Players can join again.");
+        connections.reportKeyAccepted();
     }
 
     private synchronized void onKeyRejectedWhileRunning() {

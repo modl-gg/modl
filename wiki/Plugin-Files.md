@@ -15,10 +15,10 @@ Everything under `plugins/modl/` on every platform. Files are created on the fir
 | `staff_mode.yml` | Paper, Folia, Spigot | Staff and target hotbars and scoreboards | `/modlserver reload` |
 | `setup-code.txt` | panel host | Current setup code, until setup is done | |
 | `lib/` | all | Runtime libraries (downloaded) | |
-| `server/modl-embedded-<version>.zip` | panel host | The panel, downloaded on the first start or put there by hand; checked against the plugin jar on every start, other versions are removed | |
+| `server/modl-embedded-<version>.zip` | panel host | The panel, put there by hand (no download needed); checked against the plugin jar on every start, other versions are removed | |
 | `server/lib/` | panel host | Panel libraries (downloaded) | |
 | `server/logs/server.log` | panel host | Full panel log, 10 MB, 4 older files | |
-| `data/` | panel host | Database, uploads, backups, updates ([Database and Storage](Database-and-Storage)) | |
+| `data/` | panel host | Database, uploads, backups, updates; the panel modl downloads itself is kept in `data/updates/versions/<version>/` ([Database and Storage](Database-and-Storage)) | |
 | `replays/` | Paper, Folia, Spigot | Replays being written or uploaded, owner-only ([Replays](Replays#recording)) | |
 | `staff-custody/`, `staff-mode-returns.txt` | Paper, Folia, Spigot | Inventories and return points saved during staff mode, owner-only. Do not delete them; `.kept` files are copies modl did not restore, left for you to check | |
 

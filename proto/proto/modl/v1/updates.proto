@@ -33,7 +33,12 @@ enum InstallAvailability {
   INSTALL_AVAILABILITY_UPGRADE_PATH_UNSUPPORTED = 5;
   INSTALL_AVAILABILITY_JAVA_TOO_OLD = 6;
   INSTALL_AVAILABILITY_LAUNCHER_TOO_OLD = 7;
-  INSTALL_AVAILABILITY_DATA_DIRECTORY_UNSUPPORTED = 8;
+  reserved 8;
+  reserved "INSTALL_AVAILABILITY_DATA_DIRECTORY_UNSUPPORTED";
+  INSTALL_AVAILABILITY_HOST_TOO_OLD = 9;
+  INSTALL_AVAILABILITY_ARTIFACT_MISSING = 10;
+  INSTALL_AVAILABILITY_SIGNING_KEY_UNKNOWN_TO_HOST = 11;
+  INSTALL_AVAILABILITY_REQUIREMENT_UNKNOWN = 12;
 }
 
 enum InstallPhase {
@@ -69,6 +74,7 @@ message AvailableRelease {
   string min_upgrade_from = 10 [json_name = "minUpgradeFrom"];
   int32 min_java = 11 [json_name = "minJava"];
   string image_reference = 12 [json_name = "imageReference"];
+  optional string required_version = 13 [json_name = "requiredVersion"];
 }
 
 message UpdateSettings {

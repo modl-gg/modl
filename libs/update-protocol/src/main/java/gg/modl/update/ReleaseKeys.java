@@ -57,6 +57,12 @@ public final class ReleaseKeys {
         return Hex.encode(ArtifactFiles.newDigest().digest(der)).substring(0, KEY_ID_LENGTH);
     }
 
+    public ReleaseKeys without(Set<String> revokedKeyIds) {
+        Map<String, byte[]> kept = new LinkedHashMap<String, byte[]>(keysById);
+        kept.keySet().removeAll(revokedKeyIds);
+        return new ReleaseKeys(kept);
+    }
+
     public boolean isEmpty() {
         return keysById.isEmpty();
     }

@@ -8,6 +8,9 @@ public final class CompatibilityHeaders {
     public static final String SERVER_VERSION = "X-Modl-Server-Version";
     public static final String VERSION_MISMATCH_CODE = "VERSION_MISMATCH";
     public static final int REFUSAL_STATUS = 409;
+    public static final String PLUGIN_VERSION_REQUIRED_CODE = "PLUGIN_VERSION_REQUIRED";
+    public static final int REQUIRED_STATUS = 400;
+    public static final int VERSION_MISMATCH_CLOSE_CODE = 4014;
     public static final int MAX_BOOT_ID_LENGTH = 36;
     public static final int MAX_PLATFORM_LENGTH = 16;
 

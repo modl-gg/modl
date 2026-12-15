@@ -1,0 +1,16 @@
+modl-launcher-protocol 1
+environment MODL_LAUNCHER
+pair-separator ;
+list-separator ,
+value-encoding url-utf-8
+key version required
+key keys optional
+key capabilities optional
+key dataDir optional
+unknown-keys ignored
+capability restart
+capability update
+unknown-capabilities ignored
+exit restart-for-update 75
+exit restart 76
+stop stdin-eof

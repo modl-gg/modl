@@ -342,11 +342,10 @@ public class RealtimeWebSocketHandler extends BinaryWebSocketHandler {
         Optional<String> serverVersion = exception.serverVersion();
         if (serverVersion.isPresent()) {
             closeWithFrame(session, state, codec.versionMismatch(exception.userMessage(), serverVersion.get()),
-                RealtimeCloseStatuses.of(RealtimeCloseCode.REALTIME_CLOSE_CODE_VERSION_MISMATCH, exception.userMessage()));
+                RealtimeCloseStatuses.of(exception.closeCode(), exception.userMessage()));
             return;
         }
-        closeWithError(session, state, exception.getErrorCode(), exception.userMessage(),
-            RealtimeCloseCode.REALTIME_CLOSE_CODE_AUTHENTICATION_FAILED);
+        closeWithError(session, state, exception.getErrorCode(), exception.userMessage(), exception.closeCode());
     }
 
     private void closeWithError(WebSocketSession session, RealtimeConnectionState state, ErrorCode code, String message,

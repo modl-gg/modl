@@ -3,56 +3,45 @@ package gg.modl.backend.update.install;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
 
-import gg.modl.backend.update.Deployment;
-import gg.modl.backend.update.DeploymentDetector;
+import gg.modl.backend.update.deployment.DeploymentProfile;
+import gg.modl.backend.update.deployment.LauncherProtocol;
 import gg.modl.backend.update.install.InstanceRestart.Mode;
-import gg.modl.update.EmbeddedUpdateContract;
-import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
-import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.ConfigurableApplicationContext;
 
 class InstanceRestartTest {
     @Test
-    void theBuiltInPanelRestartsThroughThePluginWhenThePluginOffersIt() {
+    void theBuiltInPanelRestartsThroughThePlugin() {
         AtomicInteger requested = new AtomicInteger();
-        Runnable request = requested::incrementAndGet;
-        EmbeddedPanelRestart offered = EmbeddedPanelRestart.from(Map.of(EmbeddedUpdateContract.PANEL_RESTART, request)).orElseThrow();
 
-        InstanceRestart restart = restartFor(Deployment.EMBEDDED, offered);
+        InstanceRestart restart = restartFor(TestProfiles.embedded("3.0.0", Set.of(), requested::incrementAndGet));
         restart.restart();
 
         assertThat(restart.mode()).isEqualTo(Mode.IN_PLACE);
         assertThat(requested).hasValue(1);
-        assertThat(EmbeddedPanelRestart.from(Map.of())).isEmpty();
     }
 
     @Test
-    void theImageExitsForItsRestartPolicyAndAJarRestartsItself() {
-        assertThat(restartFor(Deployment.DOCKER, null).mode()).isEqualTo(Mode.EXIT);
-        assertThat(restartFor(Deployment.JAR, null).mode()).isEqualTo(Mode.IN_PLACE);
+    void theImageExitsForItsRestartPolicyAndASupervisedJarRestartsInPlace() {
+        assertThat(restartFor(new DeploymentProfile.Docker()).mode()).isEqualTo(Mode.EXIT);
+        assertThat(restartFor(TestProfiles.jar("3.0.0", Set.of())).mode()).isEqualTo(Mode.IN_PLACE);
     }
 
     @Test
-    void anOlderPluginAndUnmanagedStartsAreRestartedByTheOperator() {
-        for (Deployment deployment : new Deployment[] {Deployment.EMBEDDED, Deployment.UNMANAGED}) {
-            InstanceRestart restart = restartFor(deployment, null);
+    void unmanagedStartsAndLaunchersWithoutRestartAreRestartedByTheOperator() {
+        DeploymentProfile oldLauncher = new DeploymentProfile.SupervisedJar(LauncherProtocol.parse("version=3.0.0"));
+        for (DeploymentProfile profile : new DeploymentProfile[] {new DeploymentProfile.Unmanaged(), oldLauncher}) {
+            InstanceRestart restart = restartFor(profile);
 
-            assertThat(restart.mode()).as(deployment.name()).isEqualTo(Mode.MANUAL);
+            assertThat(restart.mode()).as(profile.label()).isEqualTo(Mode.MANUAL).isEqualTo(profile.restartMode());
             assertThatThrownBy(restart::restart).isInstanceOf(IllegalStateException.class);
         }
     }
 
-    @SuppressWarnings("unchecked")
-    private static InstanceRestart restartFor(Deployment deployment, @Nullable EmbeddedPanelRestart offered) {
-        DeploymentDetector detector = mock(DeploymentDetector.class);
-        when(detector.deployment()).thenReturn(deployment);
-        ObjectProvider<EmbeddedPanelRestart> provider = mock(ObjectProvider.class);
-        when(provider.getIfAvailable()).thenReturn(offered);
-        return new UpdateHostConfiguration().instanceRestart(detector, provider, mock(ConfigurableApplicationContext.class));
+    private static InstanceRestart restartFor(DeploymentProfile profile) {
+        return new UpdateHostConfiguration().instanceRestart(profile, mock(ConfigurableApplicationContext.class));
     }
 }

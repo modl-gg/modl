@@ -44,11 +44,12 @@ class DownloadProgressTest {
     @Test
     void everyTransferCountsAsStartupProgress() {
         progress.begin("3.0.0", 1, NETTY.getSize());
+        long begun = startup.nowNanos();
         advanceSeconds(100);
 
         progress.listenerFor(NETTY).transferred(1);
 
-        assertEquals(0, startup.idleNanos());
+        assertEquals(0, startup.idleNanosSince(begun));
     }
 
     @Test

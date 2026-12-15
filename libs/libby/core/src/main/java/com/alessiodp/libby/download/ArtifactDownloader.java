@@ -79,6 +79,7 @@ public final class ArtifactDownloader {
             }
         }
         IOException reported = failed != null ? failed : notFound;
+        if (reported instanceof IntegrityException) throw new IntegrityException(describe(reported), reported);
         throw new IOException(describe(reported), reported);
     }
 
@@ -122,7 +123,10 @@ public final class ArtifactDownloader {
                 logInvalidChecksum(artifact, url, checksum, actual);
                 throw new IntegrityException("the download from " + url + " does not match its pinned SHA-256");
             }
-            local(directory, () -> AtomicFiles.moveIntoPlace(partial, target));
+            local(directory, () -> {
+                AtomicFiles.forceToDisk(partial);
+                return AtomicFiles.moveIntoPlace(partial, target);
+            });
             logger.info("Downloaded " + artifact + " from " + url);
         } finally {
             deleteQuietly(partial);
@@ -233,12 +237,6 @@ public final class ArtifactDownloader {
     @FunctionalInterface
     private interface LocalOperation<T> {
         T run() throws IOException;
-    }
-
-    private static final class IntegrityException extends IOException {
-        private IntegrityException(String message) {
-            super(message);
-        }
     }
 
     private static final class UnusableResponseException extends IOException {

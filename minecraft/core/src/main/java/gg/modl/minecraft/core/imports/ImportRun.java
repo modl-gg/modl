@@ -31,7 +31,8 @@ final class ImportRun {
     private static final Map<String, String> REFUSAL_MESSAGES = mapOf(
             "IP_HISTORY_RELEASE_RUNNING", "import.ip_history_release_running",
             "IMPORT_STORAGE_MOVING", "import.storage_moving",
-            "IMPORT_DATABASE_MOVING", "import.database_moving");
+            "IMPORT_DATABASE_MOVING", "import.database_moving",
+            "IMPORT_UPDATE_INSTALLING", "import.update_installing");
     private static final int ANNOUNCE_PERCENT_STEP = 10;
 
     private final ImportRuntime runtime;

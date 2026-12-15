@@ -3,109 +3,235 @@ package gg.modl.update;
 import org.jspecify.annotations.Nullable;
 
 import java.time.Instant;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Set;
 
 public final class UpdateTransaction {
-    public static final int FORMAT = 1;
+    public static final int FORMAT = 2;
     public static final int MAX_ATTEMPTS = 3;
+    private static final Set<String> FIELDS = Collections.unmodifiableSet(new HashSet<String>(Arrays.asList("format", "id", "kind",
+        "from", "fromArtifact", "to", "toArtifact", "direction", "phase", "attempts", "schemaChanges", "databaseId", "backup",
+        "backupSha256", "createdAt", "timedOutAt", "failure", "heartbeat")));
 
     private final String id;
-    private final boolean managed;
     private final TransactionKind kind;
     private final ReleaseVersion from;
     private final @Nullable String fromArtifact;
     private final ReleaseVersion to;
     private final @Nullable String toArtifact;
+    private final UpdateDirection direction;
     private final UpdatePhase phase;
     private final int attempts;
-    private final @Nullable Boolean schemaChanged;
+    private final @Nullable Boolean schemaChanges;
     private final @Nullable String databaseId;
     private final @Nullable String backup;
     private final @Nullable String backupSha256;
     private final Instant createdAt;
+    private final @Nullable Instant timedOutAt;
     private final @Nullable String failure;
+    private final @Nullable Heartbeat heartbeat;
+    private final String kindName;
+    private final String phaseName;
+    private final Map<String, Object> laterFields;
 
     private UpdateTransaction(Builder builder) {
         this.id = builder.id;
-        this.managed = builder.managed;
         this.kind = builder.kind;
         this.from = builder.from;
         this.fromArtifact = builder.fromArtifact;
         this.to = builder.to;
         this.toArtifact = builder.toArtifact;
+        this.direction = builder.direction;
         this.phase = builder.phase;
         this.attempts = builder.attempts;
-        this.schemaChanged = builder.schemaChanged;
+        this.schemaChanges = builder.schemaChanges;
         this.databaseId = builder.databaseId;
         this.backup = builder.backup;
         this.backupSha256 = builder.backupSha256;
         this.createdAt = builder.createdAt;
+        this.timedOutAt = builder.timedOutAt;
         this.failure = FailureText.bound(builder.failure);
+        this.heartbeat = builder.heartbeat;
+        this.kindName = builder.kind == TransactionKind.OTHER ? builder.kindName : builder.kind.name();
+        this.phaseName = builder.phase == UpdatePhase.UNKNOWN ? builder.phaseName : builder.phase.name();
+        this.laterFields = Collections.unmodifiableMap(new LinkedHashMap<String, Object>(builder.laterFields));
     }
 
     public static Builder builder(String id, TransactionKind kind, ReleaseVersion from, ReleaseVersion to, Instant createdAt) {
-        return new Builder(id, kind, from, to, createdAt, UpdatePhase.STAGED);
+        if (kind == TransactionKind.OTHER) {
+            throw new IllegalArgumentException("A transaction is never written with an unknown kind");
+        }
+        return new Builder(id, kind, from, to, createdAt);
     }
 
-    public Builder toBuilder() {
-        Builder builder = new Builder(id, kind, from, to, createdAt, phase);
-        builder.managed = managed;
+    public static UpdateTransaction replacing(UpdateTransaction unfinished, String id, ReleaseVersion current, Instant now,
+                                              String databaseId) {
+        Builder builder = new Builder(id, TransactionKind.MANUAL, unfinished.from, current, now);
+        builder.databaseId = databaseId;
+        builder.backup = unfinished.backup;
+        builder.backupSha256 = unfinished.backupSha256;
+        builder.schemaChanges = unfinished.schemaChanges;
+        builder.phase = unfinished.databaseMayHaveChanged() ? UpdatePhase.MIGRATING : UpdatePhase.STAGED;
+        return builder.build();
+    }
+
+    private Builder copy() {
+        Builder builder = new Builder(id, kind, from, to, createdAt);
         builder.fromArtifact = fromArtifact;
         builder.toArtifact = toArtifact;
+        builder.direction = direction;
+        builder.phase = phase;
         builder.attempts = attempts;
-        builder.schemaChanged = schemaChanged;
+        builder.schemaChanges = schemaChanges;
         builder.databaseId = databaseId;
         builder.backup = backup;
         builder.backupSha256 = backupSha256;
+        builder.timedOutAt = timedOutAt;
+        builder.kindName = kindName;
+        builder.phaseName = phaseName;
+        builder.laterFields = laterFields;
         builder.failure = failure;
+        builder.heartbeat = heartbeat;
         return builder;
     }
 
-    public UpdateTransaction inPhase(UpdatePhase next) {
-        return toBuilder().phase(next).build();
+    public UpdateTransaction nextAttempt() {
+        requireForward("start another attempt");
+        Builder next = copy();
+        next.attempts = attempts + 1;
+        next.heartbeat = null;
+        return next.build();
+    }
+
+    public UpdateTransaction backingUp() {
+        requireForward("back up");
+        requirePhase("back up", UpdatePhase.STAGED, UpdatePhase.BACKING_UP);
+        Builder next = copy();
+        next.phase = UpdatePhase.BACKING_UP;
+        return next.build();
+    }
+
+    public UpdateTransaction migrating(boolean pendingSchemaChanges) {
+        requireForward("migrate");
+        requirePhase("migrate", UpdatePhase.STAGED, UpdatePhase.BACKING_UP, UpdatePhase.MIGRATING);
+        Builder next = copy();
+        next.phase = UpdatePhase.MIGRATING;
+        next.schemaChanges = schemaChanges == null ? pendingSchemaChanges : schemaChanges || pendingSchemaChanges;
+        return next.build();
+    }
+
+    public UpdateTransaction migrating(boolean pendingSchemaChanges, String backupFile, String backupSha256) {
+        if (!Hex.isSha256(backupSha256)) {
+            throw new IllegalArgumentException("A backup needs its SHA-256");
+        }
+        Builder next = migrating(pendingSchemaChanges).copy();
+        next.backup = backupFile;
+        next.backupSha256 = backupSha256;
+        return next.build();
+    }
+
+    public UpdateTransaction starting() {
+        requireForward("start");
+        if (phase == UpdatePhase.UNKNOWN) {
+            throw new IllegalStateException("The update " + id + " is in a phase this modl does not know");
+        }
+        Builder next = copy();
+        next.phase = UpdatePhase.STARTING;
+        return next.build();
     }
 
     public UpdateTransaction rollingBack() {
-        Builder next = toBuilder().phase(UpdatePhase.ROLLBACK);
-        return phase.beforeMigration() ? next.schemaChanged(false).build() : next.build();
-    }
-
-    public UpdateTransaction timedOut(String reason) {
-        return toBuilder().attempts(Math.max(attempts, MAX_ATTEMPTS)).failure(reason).build();
-    }
-
-    public UpdateTransaction keepingTimeoutOf(@Nullable UpdateTransaction recorded) {
-        if (recorded == null || !recorded.id.equals(id) || recorded.attempts <= attempts) {
+        if (direction == UpdateDirection.ROLLBACK) {
             return this;
         }
-        return toBuilder().attempts(recorded.attempts).failure(failure == null ? recorded.failure : failure).build();
+        Builder next = copy();
+        next.direction = UpdateDirection.ROLLBACK;
+        next.heartbeat = null;
+        if (phase.beforeMigration()) {
+            next.schemaChanges = Boolean.FALSE;
+        }
+        return next.build();
+    }
+
+    public UpdateTransaction timedOut(Instant at, String reason) {
+        Builder next = copy();
+        next.timedOutAt = timedOutAt == null ? at : timedOutAt;
+        next.failure = reason;
+        return next.build();
+    }
+
+    public UpdateTransaction failed(String reason) {
+        Builder next = copy();
+        next.failure = reason;
+        return next.build();
+    }
+
+    public UpdateTransaction withHeartbeat(Heartbeat value) {
+        Builder next = copy();
+        next.heartbeat = value;
+        return next.build();
+    }
+
+    public UpdateTransaction adopted(String databaseIdValue, boolean runsTheStagedArtifact) {
+        Builder next = copy();
+        next.databaseId = databaseIdValue;
+        if (!runsTheStagedArtifact) {
+            next.kind = TransactionKind.MANUAL;
+        }
+        return next.build();
+    }
+
+    public boolean databaseMayHaveChanged() {
+        return phase.mayHaveChangedDatabase() && !Boolean.FALSE.equals(schemaChanges);
     }
 
     public boolean rollbackAllowed() {
-        return phase.beforeMigration() || backup != null || Boolean.FALSE.equals(schemaChanged);
+        return !databaseMayHaveChanged() || backup != null;
     }
 
-    public boolean exhaustedAttempts() {
-        return attempts >= MAX_ATTEMPTS;
+    public boolean exhausted() {
+        return attempts >= MAX_ATTEMPTS || timedOutAt != null;
+    }
+
+    private void requirePhase(String action, UpdatePhase... allowed) {
+        for (UpdatePhase from : allowed) {
+            if (phase == from) {
+                return;
+            }
+        }
+        throw new IllegalStateException("The update " + id + " cannot " + action + " from the phase " + phaseName);
+    }
+
+    private void requireForward(String action) {
+        if (direction != UpdateDirection.FORWARD) {
+            throw new IllegalStateException("The update " + id + " is rolling back and cannot " + action);
+        }
     }
 
     static UpdateTransaction fromJson(JsonFields fields) throws InvalidJsonFieldException {
-        if (fields.integer("format") != FORMAT) {
-            throw new InvalidJsonFieldException("has an unsupported format");
-        }
-        Builder builder = builder(fields.text("id"), fields.constant("kind", TransactionKind.class), fields.version("from"),
-            fields.version("to"), fields.instant("createdAt"));
-        builder.managed = fields.flag("managed");
+        StateFormat.require(fields, FORMAT);
+        Builder builder = new Builder(fields.text("id"), fields.constantOr("kind", TransactionKind.class, TransactionKind.OTHER),
+            fields.version("from"), fields.version("to"), fields.instant("createdAt"));
         builder.fromArtifact = fields.optionalText("fromArtifact");
         builder.toArtifact = fields.optionalText("toArtifact");
-        builder.phase = fields.constant("phase", UpdatePhase.class);
+        builder.direction = fields.constant("direction", UpdateDirection.class);
+        builder.phase = fields.constantOr("phase", UpdatePhase.class, UpdatePhase.UNKNOWN);
         builder.attempts = fields.integer("attempts");
-        builder.schemaChanged = fields.optionalFlag("schemaChanged");
+        builder.schemaChanges = fields.has("schemaChanges") ? fields.flag("schemaChanges") : null;
         builder.databaseId = fields.optionalText("databaseId");
         builder.backup = fields.optionalText("backup");
         builder.backupSha256 = fields.optionalText("backupSha256");
+        builder.timedOutAt = fields.optionalInstant("timedOutAt");
         builder.failure = fields.optionalText("failure");
+        JsonFields heartbeat = fields.optionalObject("heartbeat");
+        builder.heartbeat = heartbeat == null ? null : Heartbeat.fromJson(heartbeat);
+        builder.kindName = fields.text("kind");
+        builder.phaseName = fields.text("phase");
+        builder.laterFields = fields.except(FIELDS);
         if (builder.attempts < 0 || (builder.backup != null && !Hex.isSha256(builder.backupSha256))) {
             throw new InvalidJsonFieldException("is inconsistent");
         }
@@ -116,20 +242,25 @@ public final class UpdateTransaction {
         Map<String, Object> json = new LinkedHashMap<String, Object>();
         json.put("format", FORMAT);
         json.put("id", id);
-        json.put("managed", managed);
-        json.put("kind", kind.name());
+        json.put("kind", kindName);
         json.put("from", from.toString());
         putIfPresent(json, "fromArtifact", fromArtifact);
         json.put("to", to.toString());
         putIfPresent(json, "toArtifact", toArtifact);
-        json.put("phase", phase.name());
+        json.put("direction", direction.name());
+        json.put("phase", phaseName);
         json.put("attempts", attempts);
-        putIfPresent(json, "schemaChanged", schemaChanged);
+        putIfPresent(json, "schemaChanges", schemaChanges);
         putIfPresent(json, "databaseId", databaseId);
         putIfPresent(json, "backup", backup);
         putIfPresent(json, "backupSha256", backupSha256);
         json.put("createdAt", createdAt.toString());
+        putIfPresent(json, "timedOutAt", timedOutAt == null ? null : timedOutAt.toString());
         putIfPresent(json, "failure", failure);
+        putIfPresent(json, "heartbeat", heartbeat == null ? null : heartbeat.toJson());
+        for (Map.Entry<String, Object> later : laterFields.entrySet()) {
+            json.put(later.getKey(), later.getValue());
+        }
         return json;
     }
 
@@ -141,10 +272,6 @@ public final class UpdateTransaction {
 
     public String id() {
         return id;
-    }
-
-    public boolean managed() {
-        return managed;
     }
 
     public TransactionKind kind() {
@@ -167,6 +294,10 @@ public final class UpdateTransaction {
         return toArtifact;
     }
 
+    public UpdateDirection direction() {
+        return direction;
+    }
+
     public UpdatePhase phase() {
         return phase;
     }
@@ -175,8 +306,8 @@ public final class UpdateTransaction {
         return attempts;
     }
 
-    public @Nullable Boolean schemaChanged() {
-        return schemaChanged;
+    public @Nullable Boolean schemaChanges() {
+        return schemaChanges;
     }
 
     public @Nullable String databaseId() {
@@ -195,49 +326,79 @@ public final class UpdateTransaction {
         return createdAt;
     }
 
+    public @Nullable Instant timedOutAt() {
+        return timedOutAt;
+    }
+
     public @Nullable String failure() {
         return failure;
+    }
+
+    public @Nullable Heartbeat heartbeat() {
+        return heartbeat;
+    }
+
+    @Override
+    public boolean equals(Object other) {
+        return other instanceof UpdateTransaction && ((UpdateTransaction) other).toComparable().equals(toComparable());
+    }
+
+    @Override
+    public int hashCode() {
+        return toComparable().hashCode();
+    }
+
+    private Map<String, Object> toComparable() {
+        Map<String, Object> json = new LinkedHashMap<String, Object>();
+        json.put("id", id);
+        json.put("kind", kindName);
+        json.put("from", from);
+        json.put("fromArtifact", fromArtifact);
+        json.put("to", to);
+        json.put("toArtifact", toArtifact);
+        json.put("direction", direction);
+        json.put("phase", phaseName);
+        json.put("attempts", attempts);
+        json.put("schemaChanges", schemaChanges);
+        json.put("databaseId", databaseId);
+        json.put("backup", backup);
+        json.put("backupSha256", backupSha256);
+        json.put("createdAt", createdAt);
+        json.put("timedOutAt", timedOutAt);
+        json.put("failure", failure);
+        json.put("heartbeat", heartbeat);
+        json.put("laterFields", laterFields);
+        return json;
     }
 
     public static final class Builder {
         private final String id;
         private final Instant createdAt;
-        private boolean managed;
         private TransactionKind kind;
-        private ReleaseVersion from;
+        private final ReleaseVersion from;
+        private final ReleaseVersion to;
         private @Nullable String fromArtifact;
-        private ReleaseVersion to;
         private @Nullable String toArtifact;
-        private UpdatePhase phase;
+        private UpdateDirection direction = UpdateDirection.FORWARD;
+        private UpdatePhase phase = UpdatePhase.STAGED;
         private int attempts;
-        private @Nullable Boolean schemaChanged;
+        private @Nullable Boolean schemaChanges;
         private @Nullable String databaseId;
         private @Nullable String backup;
         private @Nullable String backupSha256;
+        private @Nullable Instant timedOutAt;
         private @Nullable String failure;
+        private @Nullable Heartbeat heartbeat;
+        private String kindName = "";
+        private String phaseName = "";
+        private Map<String, Object> laterFields = Collections.emptyMap();
 
-        private Builder(String id, TransactionKind kind, ReleaseVersion from, ReleaseVersion to, Instant createdAt, UpdatePhase phase) {
+        private Builder(String id, TransactionKind kind, ReleaseVersion from, ReleaseVersion to, Instant createdAt) {
             this.id = id;
             this.kind = kind;
             this.from = from;
             this.to = to;
             this.createdAt = createdAt;
-            this.phase = phase;
-        }
-
-        public Builder managed(boolean value) {
-            this.managed = value;
-            return this;
-        }
-
-        public Builder kind(TransactionKind value) {
-            this.kind = value;
-            return this;
-        }
-
-        public Builder from(ReleaseVersion value) {
-            this.from = value;
-            return this;
         }
 
         public Builder fromArtifact(@Nullable String value) {
@@ -250,34 +411,8 @@ public final class UpdateTransaction {
             return this;
         }
 
-        public Builder phase(UpdatePhase value) {
-            this.phase = value;
-            return this;
-        }
-
-        public Builder attempts(int value) {
-            this.attempts = value;
-            return this;
-        }
-
-        public Builder schemaChanged(@Nullable Boolean value) {
-            this.schemaChanged = value;
-            return this;
-        }
-
         public Builder databaseId(@Nullable String value) {
             this.databaseId = value;
-            return this;
-        }
-
-        public Builder backup(@Nullable String file, @Nullable String sha256) {
-            this.backup = file;
-            this.backupSha256 = sha256;
-            return this;
-        }
-
-        public Builder failure(@Nullable String value) {
-            this.failure = value;
             return this;
         }
 

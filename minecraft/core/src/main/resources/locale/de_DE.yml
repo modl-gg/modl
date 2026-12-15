@@ -1370,6 +1370,7 @@ import:
   ip_history_release_running: "Die von einem früheren Import behaltene IP-Historie wird noch freigegeben. Versuche es später erneut."
   storage_moving: "Hochgeladene Dateien werden in einen anderen Speicher verschoben. Versuche es erneut, wenn das abgeschlossen ist."
   database_moving: "modl zieht in eine andere Datenbank um. Versuche es erneut, wenn das abgeschlossen ist."
+  update_installing: "modl installiert gerade ein Update. Versuche es erneut, wenn das Update abgeschlossen ist."
   confirm_first: "Führe zuerst /modl import {source_id} aus und bestätige dann innerhalb von 60 Sekunden."
   choices_required: "Beide Angaben sind erforderlich: /modl import {source_id} confirm <widen|skip> <keep|standard>"
   preview:

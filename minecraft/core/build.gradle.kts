@@ -39,6 +39,7 @@ dependencies {
     testImplementation(libs.brigadier)
     testImplementation(project(":proto"))
     testImplementation(testFixtures(project(":proto")))
+    testImplementation(testFixtures(project(":libs:update-protocol")))
     testImplementation(project(":libs:libby:libby-core"))
     testImplementation(libs.guava)
     testImplementation(libs.packetevents.api)

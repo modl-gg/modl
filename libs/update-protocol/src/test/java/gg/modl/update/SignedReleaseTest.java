@@ -2,6 +2,8 @@ package gg.modl.update;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -12,43 +14,94 @@ import java.nio.charset.StandardCharsets;
 import java.security.KeyPairGenerator;
 import java.util.Arrays;
 import java.util.Base64;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.function.Consumer;
 import org.junit.jupiter.api.Test;
 
 class SignedReleaseTest {
-    private static final GsonJson JSON = new GsonJson();
-
     @Test
     void verifiesAnEnvelopeSignedByOpenssl() throws Exception {
         ReleaseKeys keys = ReleaseKeys.parse(resource("openssl-release-keys.txt"));
         byte[] envelope = resource("openssl-release.json").getBytes(StandardCharsets.UTF_8);
 
-        SignedRelease release = SignedRelease.verify(envelope, keys, JSON);
+        SignedRelease release = SignedRelease.verify(envelope, keys);
 
         assertEquals(ReleaseVersion.parse("3.0.1"), release.version());
-        assertEquals("modl-server-3.0.1.jar", release.manifest().artifact(ArtifactKind.SERVER).file());
-        assertEquals(3000, release.manifest().artifact(ArtifactKind.SERVER).size());
+        ReleaseArtifact server = release.manifest().artifact(ArtifactKind.SERVER).orElseThrow();
+        assertEquals("modl-server-3.0.1.jar", server.file());
+        assertEquals(3000, server.size());
         assertEquals(ReleaseVersion.parse("3.0.0"), release.manifest().minUpgradeFrom());
         assertArrayEquals(envelope, release.envelope());
     }
 
     @Test
-    void rejectsATamperedPayload() throws Exception {
-        TestReleases releases = new TestReleases();
-        byte[] payload = new GsonJson().write(TestReleases.manifest("3.0.1"));
+    void rejectsATamperedPayload() {
+        TestReleases releases = TestReleases.create();
+        byte[] payload = TestReleases.manifest("3.0.1").write();
         byte[] signature = releases.sign(payload);
         byte[] tampered = Arrays.copyOf(payload, payload.length);
         tampered[tampered.length - 3] ^= 1;
 
-        assertReason(Reason.INVALID_SIGNATURE, TestReleases.envelope(tampered, signature, releases.keyId(), 1), releases.keys());
+        assertReason(Reason.INVALID_SIGNATURE, TestReleases.legacyEnvelope(tampered, signature, releases.keyId(), 1), releases.keys());
     }
 
     @Test
-    void rejectsAnUnknownKey() throws Exception {
-        TestReleases signer = new TestReleases();
-        TestReleases other = new TestReleases();
+    void rejectsAnUnknownKey() {
+        TestReleases signer = TestReleases.create();
 
-        assertReason(Reason.INVALID_SIGNATURE, signer.envelope(TestReleases.manifest("3.0.1")), other.keys());
+        assertReason(Reason.INVALID_SIGNATURE, signer.envelope(TestReleases.manifest("3.0.1")), TestReleases.create().keys());
+    }
+
+    @Test
+    void acceptsAnyTrustedSignatureAmongSeveral() throws Exception {
+        TestReleases retired = TestReleases.create();
+        TestReleases current = TestReleases.create();
+        byte[] envelope = TestReleases.envelopeSignedBy(TestReleases.manifest("3.0.1").write(), List.of(retired, current));
+
+        SignedRelease release = SignedRelease.verify(envelope, current.keys());
+
+        assertEquals(current.keyId(), release.keyId());
+        assertEquals(Set.of(retired.keyId(), current.keyId()), release.signerKeyIds());
+        assertTrue(release.signedByAnyOf(Set.of(retired.keyId())));
+    }
+
+    @Test
+    void aBrokenTrustedSignatureDoesNotHideAValidOne() throws Exception {
+        TestReleases broken = TestReleases.create();
+        TestReleases valid = TestReleases.create();
+        Map<String, Object> envelope = TestReleases.readJson(
+            TestReleases.envelopeSignedBy(TestReleases.manifest("3.0.1").write(), List.of(broken, valid)));
+        String wrong = Base64.getEncoder().encodeToString(new byte[64]);
+        envelope.put("signature", wrong);
+        List<?> signatures = (List<?>) envelope.get("signatures");
+        @SuppressWarnings("unchecked")
+        Map<String, Object> first = (Map<String, Object>) signatures.get(0);
+        first.put("signature", wrong);
+        ReleaseKeys both = ReleaseKeys.parse(broken.publicKeyLine() + "\n" + valid.publicKeyLine());
+
+        assertEquals(valid.keyId(), SignedRelease.verify(TestReleases.writeJson(envelope), both).keyId());
+        assertReason(Reason.INVALID_SIGNATURE, TestReleases.writeJson(envelope), broken.keys());
+    }
+
+    @Test
+    void refusesAReleaseThatRevokesItsOwnKey() {
+        TestReleases signer = TestReleases.create();
+
+        assertReason(Reason.INVALID_MANIFEST, signer.envelope(TestReleases.manifest("3.0.1").revokeKey(signer.keyId())), signer.keys());
+    }
+
+    @Test
+    void readsRevocationsOfOtherKeys() throws Exception {
+        TestReleases signer = TestReleases.create();
+        String retired = TestReleases.create().keyId();
+
+        SignedRelease release = SignedRelease.verify(signer.envelope(TestReleases.manifest("3.0.1").revokeKey(retired)), signer.keys());
+
+        assertEquals(Set.of(retired), release.manifest().revokedKeys());
+        assertTrue(signer.keys().without(Set.of(signer.keyId())).isEmpty());
     }
 
     @Test
@@ -57,80 +110,153 @@ class SignedReleaseTest {
         rsa.initialize(2048);
         byte[] rsaKey = rsa.generateKeyPair().getPublic().getEncoded();
         ReleaseKeys keys = ReleaseKeys.parse(Base64.getEncoder().encodeToString(rsaKey));
-        TestReleases signer = new TestReleases();
-        byte[] payload = JSON.write(TestReleases.manifest("3.0.1"));
-        byte[] envelope = TestReleases.envelope(payload, signer.sign(payload), ReleaseKeys.keyId(rsaKey), 1);
+        byte[] payload = TestReleases.manifest("3.0.1").write();
+        byte[] envelope = TestReleases.legacyEnvelope(payload, TestReleases.create().sign(payload), ReleaseKeys.keyId(rsaKey), 1);
 
         ReleaseVerificationException failure = assertThrows(ReleaseVerificationException.class,
-            () -> SignedRelease.verify(envelope, keys, JSON));
+            () -> SignedRelease.verify(envelope, keys));
 
         assertEquals(Reason.INVALID_SIGNATURE, failure.reason());
         assertEquals("The release key is not an Ed25519 public key", failure.getMessage());
     }
 
     @Test
-    void reportsNewerFormatsAsUnsupported() throws Exception {
-        TestReleases releases = new TestReleases();
-        byte[] payload = JSON.write(TestReleases.manifest("3.0.1"));
-        assertReason(Reason.UNSUPPORTED_FORMAT, TestReleases.envelope(payload, releases.sign(payload), releases.keyId(), 2),
+    void reportsNewerFormatsAsUnsupported() {
+        TestReleases releases = TestReleases.create();
+        byte[] payload = TestReleases.manifest("3.0.1").write();
+        assertReason(Reason.UNSUPPORTED_FORMAT, TestReleases.legacyEnvelope(payload, releases.sign(payload), releases.keyId(), 2),
             releases.keys());
 
-        Map<String, Object> newerManifest = TestReleases.manifest("3.0.1");
-        newerManifest.put("format", 2);
-        assertReason(Reason.UNSUPPORTED_FORMAT, releases.envelope(newerManifest), releases.keys());
+        assertReason(Reason.UNSUPPORTED_FORMAT, releases.envelope(changed(manifest -> manifest.put("format", 2))), releases.keys());
     }
 
     @Test
-    void rejectsOversizeEnvelopes() throws Exception {
-        TestReleases releases = new TestReleases();
+    void rejectsOversizeEnvelopes() {
         byte[] oversize = new byte[SignedRelease.MAX_ENVELOPE_BYTES + 1];
         Arrays.fill(oversize, (byte) ' ');
 
-        assertReason(Reason.INVALID_MANIFEST, oversize, releases.keys());
+        assertReason(Reason.INVALID_MANIFEST, oversize, TestReleases.create().keys());
     }
 
     @Test
-    void rejectsSignedButInvalidManifests() throws Exception {
-        TestReleases releases = new TestReleases();
-        Map<String, Object> wrongChannel = TestReleases.manifest("3.0.1-rc.1");
-        wrongChannel.put("channel", "stable");
-        assertReason(Reason.INVALID_MANIFEST, releases.envelope(wrongChannel), releases.keys());
+    void rejectsDuplicateKeys() {
+        TestReleases releases = TestReleases.create();
+        byte[] payload = "{\"format\":1,\"product\":\"modl\",\"product\":\"other\"}".getBytes(StandardCharsets.UTF_8);
 
-        Map<String, Object> wrongProduct = TestReleases.manifest("3.0.1");
-        wrongProduct.put("product", "other");
-        assertReason(Reason.INVALID_MANIFEST, releases.envelope(wrongProduct), releases.keys());
-
-        Map<String, Object> renamedArtifact = TestReleases.manifest("3.0.1");
-        @SuppressWarnings("unchecked")
-        Map<String, Object> server = (Map<String, Object>) ((Map<String, Object>) renamedArtifact.get("artifacts")).get("server");
-        server.put("file", "../modl-server-3.0.1.jar");
-        assertReason(Reason.INVALID_MANIFEST, releases.envelope(renamedArtifact), releases.keys());
+        assertReason(Reason.INVALID_MANIFEST, releases.envelope(payload), releases.keys());
     }
 
     @Test
-    void ignoresUnknownFields() throws Exception {
-        TestReleases releases = new TestReleases();
-        Map<String, Object> manifest = TestReleases.manifest("3.0.2");
-        manifest.put("notes", "added later");
-
-        assertEquals(ReleaseVersion.parse("3.0.2"), SignedRelease.verify(releases.envelope(manifest), releases.keys(), JSON).version());
+    void rejectsSignedButInvalidManifests() {
+        TestReleases releases = TestReleases.create();
+        assertReason(Reason.INVALID_MANIFEST, releases.envelope(changed(manifest -> manifest.put("channel", "stable"), "3.0.1-rc.1")),
+            releases.keys());
+        assertReason(Reason.INVALID_MANIFEST, releases.envelope(changed(manifest -> manifest.put("product", "other"))), releases.keys());
+        assertReason(Reason.INVALID_MANIFEST, releases.envelope(changed(manifest ->
+            artifact(manifest, "server").put("file", "../modl-server-3.0.1.jar"))), releases.keys());
+        assertReason(Reason.INVALID_MANIFEST, releases.envelope(changed(manifest -> manifest.remove("minJava"))), releases.keys());
     }
 
     @Test
-    void limitsTheBundledKeysToTwo() throws Exception {
-        String three = String.join("\n", firstLine(new TestReleases()), firstLine(new TestReleases()), firstLine(new TestReleases()));
+    void readsAFutureManifestWithFieldsAndArtifactsItDoesNotKnow() throws Exception {
+        TestReleases releases = TestReleases.create();
+        byte[] payload = changed(manifest -> {
+            manifest.put("notes", "added later");
+            manifest.remove("commit");
+            manifest.remove("image");
+            manifest.remove("launcherApi");
+            manifest.remove("embeddedHostApi");
+            Map<String, Object> fabric = new LinkedHashMap<>();
+            fabric.put("file", "modl-fabric-1.21.11-3.0.2.jar");
+            fabric.put("sha256", TestReleases.PLACEHOLDER_SHA256);
+            fabric.put("size", 10);
+            artifacts(manifest).put("fabric-1.21.11", fabric);
+            artifacts(manifest).remove("plugin");
+        }, "3.0.2");
+
+        ReleaseManifest manifest = SignedRelease.verify(releases.envelope(payload), releases.keys()).manifest();
+
+        assertEquals(ReleaseVersion.parse("3.0.2"), manifest.version());
+        assertFalse(manifest.artifact(ArtifactKind.PLUGIN).isPresent());
+        assertTrue(manifest.artifact(ArtifactKind.SERVER).isPresent());
+        assertNull(manifest.imageDigest());
+        assertTrue(manifest.unknownRequirements().isEmpty());
+    }
+
+    @Test
+    void collectsRequirementsItDoesNotKnow() throws Exception {
+        TestReleases releases = TestReleases.create();
+        byte[] payload = changed(manifest -> {
+            Map<String, Object> requires = new LinkedHashMap<>();
+            requires.put("host", "3.0.1");
+            requires.put("glibc", "2.40");
+            manifest.put("requires", requires);
+        });
+
+        ReleaseManifest manifest = SignedRelease.verify(releases.envelope(payload), releases.keys()).manifest();
+
+        assertEquals(ReleaseVersion.parse("3.0.1"), manifest.minHostVersion());
+        assertEquals(Set.of("glibc"), manifest.unknownRequirements());
+    }
+
+    @Test
+    void theWriterRoundTripsThroughTheReader() throws Exception {
+        TestReleases releases = TestReleases.create();
+        ReleaseManifest manifest = SignedRelease.verify(releases.envelope(TestReleases.manifest("3.0.4")
+            .critical(true)
+            .minLauncherVersion(ReleaseVersion.parse("3.0.3"))), releases.keys()).manifest();
+
+        assertTrue(manifest.critical());
+        assertEquals(ReleaseVersion.parse("3.0.3"), manifest.minLauncherVersion());
+        assertNull(manifest.minHostVersion());
+        assertEquals(BuildContract.MIN_JAVA, manifest.minJava());
+        assertEquals("sha256:" + TestReleases.PLACEHOLDER_SHA256, manifest.imageDigest());
+    }
+
+    @Test
+    void theWriterRefusesAnIncompleteRelease() {
+        assertThrows(IllegalStateException.class, () -> ReleaseManifestWriter.forVersion(ReleaseVersion.parse("3.0.1")).write());
+    }
+
+    @Test
+    void limitsTheBundledKeysToTwo() {
+        String three = String.join("\n", TestReleases.create().publicKeyLine(), TestReleases.create().publicKeyLine(),
+            TestReleases.create().publicKeyLine());
         assertThrows(IllegalStateException.class, () -> ReleaseKeys.parse(three));
         assertTrue(ReleaseKeys.parse("# only a comment\n").isEmpty());
     }
 
-    private static String firstLine(TestReleases releases) {
-        ReleaseKeys keys = releases.keys();
-        return Base64.getEncoder().encodeToString(keys.publicKey(keys.keyIds().iterator().next()));
+    private static byte[] changed(Consumer<Map<String, Object>> change) {
+        return changed(change, "3.0.1");
+    }
+
+    private static byte[] changed(Consumer<Map<String, Object>> change, String version) {
+        Map<String, Object> manifest = new LinkedHashMap<>(TestReleases.readJson(TestReleases.manifest(version).write()));
+        Map<String, Object> artifacts = new LinkedHashMap<>();
+        for (Map.Entry<String, Object> entry : artifacts(manifest).entrySet()) {
+            artifacts.put(entry.getKey(), new LinkedHashMap<>(castMap(entry.getValue())));
+        }
+        manifest.put("artifacts", artifacts);
+        change.accept(manifest);
+        return TestReleases.writeJson(manifest);
+    }
+
+    private static Map<String, Object> artifacts(Map<String, Object> manifest) {
+        return castMap(manifest.get("artifacts"));
+    }
+
+    private static Map<String, Object> artifact(Map<String, Object> manifest, String kind) {
+        return castMap(artifacts(manifest).get(kind));
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Map<String, Object> castMap(Object value) {
+        return (Map<String, Object>) value;
     }
 
     private static void assertReason(Reason expected, byte[] envelope, ReleaseKeys keys) {
         ReleaseVerificationException failure = assertThrows(ReleaseVerificationException.class,
-            () -> SignedRelease.verify(envelope, keys, JSON));
+            () -> SignedRelease.verify(envelope, keys));
         assertEquals(expected, failure.reason(), failure.getMessage());
     }
 

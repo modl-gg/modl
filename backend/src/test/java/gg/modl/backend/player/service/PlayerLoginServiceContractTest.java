@@ -17,7 +17,6 @@ import static org.mockito.Mockito.when;
 import gg.modl.backend.database.DatabaseUnavailableException;
 import gg.modl.backend.database.WriteAttemptHook;
 import gg.modl.backend.database.jooq.tables.records.PlayersRecord;
-import gg.modl.backend.databasemove.DatabaseMoves;
 import gg.modl.backend.infrastructure.logging.OperatorNotice;
 import gg.modl.backend.instance.PublicUrls;
 import gg.modl.backend.iplookup.http.IpLookupTransport;
@@ -33,6 +32,10 @@ import gg.modl.backend.iplookup.service.IpLookupService;
 import gg.modl.backend.iplookup.settings.PlayerAddressSettings;
 import gg.modl.backend.iplookup.settings.PlayerAddressSettingsStore;
 import gg.modl.backend.log.service.LogService;
+import gg.modl.backend.maintenance.MaintenanceKind;
+import gg.modl.backend.maintenance.MaintenanceLease;
+import gg.modl.backend.maintenance.MaintenanceOperations;
+import gg.modl.backend.maintenance.TestMaintenance;
 import gg.modl.backend.player.PlayerService;
 import gg.modl.backend.player.data.IPEntry;
 import gg.modl.backend.player.data.PlayerNoteKind;
@@ -88,7 +91,7 @@ class PlayerLoginServiceContractTest {
 
     private final Server server = TestServers.server("server", "admin@example.com");
     private final PunishmentTypeService types = mock(PunishmentTypeService.class);
-    private final DatabaseMoves moves = mock(DatabaseMoves.class);
+    private final MaintenanceOperations maintenance = TestMaintenance.none();
     private final AtomicInteger statements = new AtomicInteger();
     private final AtomicInteger commits = new AtomicInteger();
     private final WriteAttemptHook countingCommits = attempt -> commits.incrementAndGet();
@@ -119,9 +122,9 @@ class PlayerLoginServiceContractTest {
     void aCheckDuringADatabaseMoveIsRefusedAsMoving(DialectTarget target) {
         try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
             Logins logins = logins(database);
-            when(moves.isMovingDatabase()).thenReturn(true);
-
-            assertThatThrownBy(() -> logins.check("Steve", HOME)).isInstanceOf(DatabaseUnavailableException.class);
+            try (MaintenanceLease move = maintenance.acquire(MaintenanceKind.DATABASE_MOVE)) {
+                assertThatThrownBy(() -> logins.check("Steve", HOME)).isInstanceOf(DatabaseUnavailableException.class);
+            }
         }
     }
 
@@ -533,7 +536,7 @@ class PlayerLoginServiceContractTest {
         PlayerLoginService service = new PlayerLoginService(
             database.unitOfWork(),
             database.clock(),
-            moves,
+            maintenance,
             repositories.players(),
             calculator,
             altBlockingParents,
