@@ -1,6 +1,4 @@
-package gg.modl.minecraft.fabric.server;
-
-import gg.modl.minecraft.core.connection.RconPorts;
+package gg.modl.minecraft.core.connection;
 
 import java.io.IOException;
 import java.io.Reader;
@@ -12,38 +10,50 @@ import java.util.LinkedHashSet;
 import java.util.Properties;
 import java.util.Set;
 
-public final class ServerProperties {
+public final class ServerPropertiesFile {
+    static final String FILE_NAME = "server.properties";
+    static final String RCON_PORT = "rcon.port";
+    static final String RCON_ENABLED = "enable-rcon";
     static final String SERVER_PORT = "server-port";
     static final String QUERY_ENABLED = "enable-query";
     static final String QUERY_PORT = "query.port";
     static final String MAX_PLAYERS = "max-players";
-    static final int DEFAULT_PORT = 25565;
+    static final int DEFAULT_RCON_PORT = 25575;
+    static final int DEFAULT_SERVER_PORT = 25565;
     static final int DEFAULT_MAX_PLAYERS = 20;
 
     private final Properties properties;
 
-    private ServerProperties(Properties properties) {
+    private ServerPropertiesFile(Properties properties) {
         this.properties = properties;
     }
 
-    public static ServerProperties in(Path serverDirectory) {
-        Path file = serverDirectory.resolve(RconPorts.SERVER_PROPERTIES);
+    public static ServerPropertiesFile in(Path serverDirectory) {
+        Path file = serverDirectory.resolve(FILE_NAME);
+        return new ServerPropertiesFile(Files.isRegularFile(file) ? read(file) : new Properties());
+    }
+
+    private static Properties read(Path file) {
         Properties properties = new Properties();
-        if (!Files.isRegularFile(file)) return new ServerProperties(properties);
         try (Reader reader = Files.newBufferedReader(file, StandardCharsets.ISO_8859_1)) {
             properties.load(reader);
+            return properties;
         } catch (IOException | IllegalArgumentException unreadable) {
-            return new ServerProperties(new Properties());
+            return new Properties();
         }
-        return new ServerProperties(properties);
+    }
+
+    public Set<Integer> rconPorts() {
+        if (!enabled(RCON_ENABLED)) return Collections.emptySet();
+        return Collections.singleton(number(RCON_PORT, DEFAULT_RCON_PORT));
     }
 
     public Set<Integer> gamePorts() {
         Set<Integer> ports = new LinkedHashSet<>();
-        int gamePort = port(SERVER_PORT, DEFAULT_PORT);
+        int gamePort = number(SERVER_PORT, DEFAULT_SERVER_PORT);
         if (gamePort > 0) ports.add(gamePort);
-        if (Boolean.parseBoolean(properties.getProperty(QUERY_ENABLED, "false").trim())) {
-            int queryPort = port(QUERY_PORT, gamePort);
+        if (enabled(QUERY_ENABLED)) {
+            int queryPort = number(QUERY_PORT, gamePort);
             if (queryPort > 0) ports.add(queryPort);
         }
         return Collections.unmodifiableSet(ports);
@@ -53,8 +63,8 @@ public final class ServerProperties {
         return number(MAX_PLAYERS, DEFAULT_MAX_PLAYERS);
     }
 
-    private int port(String key, int fallback) {
-        return number(key, fallback);
+    private boolean enabled(String key) {
+        return Boolean.parseBoolean(properties.getProperty(key, "false").trim());
     }
 
     private int number(String key, int fallback) {

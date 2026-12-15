@@ -3,9 +3,8 @@ package gg.modl.minecraft.fabric;
 import gg.modl.minecraft.core.boot.PlatformType;
 import gg.modl.minecraft.core.boot.PluginHost;
 import gg.modl.minecraft.core.boot.StartupFailure;
-import gg.modl.minecraft.core.connection.RconPorts;
+import gg.modl.minecraft.core.connection.ServerPropertiesFile;
 import gg.modl.minecraft.core.util.PluginLogger;
-import gg.modl.minecraft.fabric.server.ServerProperties;
 
 import java.nio.file.Path;
 import java.util.Optional;
@@ -51,11 +50,11 @@ final class FabricPluginHost implements PluginHost {
 
     @Override
     public Set<Integer> gamePorts() {
-        return ServerProperties.in(serverDirectory).gamePorts();
+        return ServerPropertiesFile.in(serverDirectory).gamePorts();
     }
 
     @Override
     public Set<Integer> rconPorts() {
-        return RconPorts.fromServerProperties(serverDirectory.resolve(RconPorts.SERVER_PROPERTIES));
+        return ServerPropertiesFile.in(serverDirectory).rconPorts();
     }
 }

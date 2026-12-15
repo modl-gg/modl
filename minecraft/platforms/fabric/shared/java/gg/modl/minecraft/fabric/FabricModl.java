@@ -13,6 +13,7 @@ import gg.modl.minecraft.core.config.RuntimeConfigSource;
 import gg.modl.minecraft.core.config.yaml.CoreConfigBootstrap;
 import gg.modl.minecraft.core.connection.ConnectionConfig;
 import gg.modl.minecraft.core.connection.ConnectionConfigException;
+import gg.modl.minecraft.core.connection.ServerPropertiesFile;
 import gg.modl.minecraft.core.login.LoginCheck;
 import gg.modl.minecraft.core.service.ChatMessageCache;
 import gg.modl.minecraft.core.util.YamlValues;
@@ -24,7 +25,6 @@ import gg.modl.minecraft.fabric.features.FabricServerFeatures;
 import gg.modl.minecraft.fabric.menu.FabricMenus;
 import gg.modl.minecraft.fabric.player.FabricPlayerEvents;
 import gg.modl.minecraft.fabric.player.ProxyVerdictGuard;
-import gg.modl.minecraft.fabric.server.ServerProperties;
 import gg.modl.minecraft.features.AbstractServerFeatures;
 import gg.modl.minecraft.features.config.ServerFeaturesConfig;
 import gg.modl.minecraft.features.member.FeaturesLifecycle;
@@ -44,29 +44,36 @@ final class FabricModl {
     private final FabricCommands commands;
     private final FabricServerCommands serverCommands = new FabricServerCommands();
     private final FabricMenus menus;
-    private final CoreBootstrap core = CoreBootstrap.of(this::prepareCore, this::connectCore, this::stopCore);
+    private final @Nullable ConnectionConfig memberConfig;
     private @Nullable PreparedCore preparedCore;
     private @Nullable MemberMode memberMode;
 
-    FabricModl(FabricStart start) {
+    private FabricModl(FabricStart start, @Nullable ConnectionConfig memberConfig) {
         this.start = start;
+        this.memberConfig = memberConfig;
         this.commands = new FabricCommands(start.server(), start.logger());
         this.menus = FabricMenus.detect(start.server(), start.logger());
     }
 
-    void initialize() {
-        FabricEvents.register(this, start.server(), commands, serverCommands, menus);
-        ConnectionConfig config = start.lifecycle().config();
-        if (config != null && config.getMode().isMember()) return;
-        start.installLoginGate();
-        start.lifecycle().enable(start.startupRequest(), core);
+    static void member(FabricStart start, ConnectionConfig config) {
+        registered(start, config);
+    }
+
+    private static FabricModl registered(FabricStart start, @Nullable ConnectionConfig memberConfig) {
+        FabricModl modl = new FabricModl(start, memberConfig);
+        FabricEvents.register(modl, start.server(), modl.commands, modl.serverCommands, modl.menus);
+        return modl;
+    }
+
+    static CoreBootstrap core(FabricStart start) {
+        return new Core(start);
     }
 
     void serverStarted(MinecraftServer started) {
         start.server().attach(started);
         menus.start();
-        ConnectionConfig config = start.lifecycle().config();
-        if (config != null && config.getMode().isMember()) enableMemberMode(config);
+        ConnectionConfig member = memberConfig;
+        if (member != null) enableMemberMode(member);
     }
 
     void serverStopping() {
@@ -86,7 +93,7 @@ final class FabricModl {
         ServerFeaturesConfig featuresConfig = loadFeaturesConfig();
         FabricPlatform platform = new FabricPlatform(start.server(), commands, menus, start.logger(), start.dataFolder().toFile(),
                 PluginConfiguration.configuredServerName(start.dataFolder(), start.logger()), FabricStart.serverVersion(),
-                ServerProperties.in(start.serverDirectory()).maxPlayers(), start.forwarding());
+                ServerPropertiesFile.in(start.serverDirectory()).maxPlayers(), start.forwarding());
         PluginLoader loader = PluginLoader.create(platform, start.dataFolder(), new ChatMessageCache(), availability,
                 start.driverLibraries(), YamlValues.nestedBool(configuration, "debug", false),
                 YamlValues.nestedBool(configuration, "server.query_mojang", false));
@@ -175,6 +182,35 @@ final class FabricModl {
             this.loader = loader;
             this.platform = platform;
             this.featuresConfig = featuresConfig;
+        }
+    }
+
+    private static final class Core implements CoreBootstrap {
+        private final FabricStart start;
+        private @Nullable FabricModl modl;
+
+        private Core(FabricStart start) {
+            this.start = start;
+        }
+
+        @Override
+        public void prepare(CoreAvailability availability) {
+            FabricModl prepared = registered(start, null);
+            modl = prepared;
+            prepared.prepareCore(availability);
+        }
+
+        @Override
+        public LoginCheck connect(BackendSession session) {
+            FabricModl prepared = modl;
+            if (prepared == null) throw new IllegalStateException("the core connected before it was prepared");
+            return prepared.connectCore(session);
+        }
+
+        @Override
+        public void stop() {
+            FabricModl prepared = modl;
+            if (prepared != null) prepared.stopCore();
         }
     }
 }

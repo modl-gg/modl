@@ -15,9 +15,9 @@ public final class GamePortGuard {
 
     private static ConnectionConfigException takesTheRconPort(int panelPort) {
         return new ConnectionConfigException(ConnectionConfig.FILE_NAME + ": " + ConnectionYaml.EMBEDDED_PORT + " is " + panelPort
-                + ", the RCON port of this server (" + RconPorts.PORT + " in " + RconPorts.SERVER_PROPERTIES
+                + ", the RCON port of this server (" + ServerPropertiesFile.RCON_PORT + " in " + ServerPropertiesFile.FILE_NAME
                 + "), so the built-in panel and RCON cannot both listen on it. Set " + ConnectionYaml.EMBEDDED_PORT
-                + " to another port your host gives this server, or change " + RconPorts.PORT + ".");
+                + " to another port your host gives this server, or change " + ServerPropertiesFile.RCON_PORT + ".");
     }
 
     private static ConnectionConfigException takesTheGamePort(int panelPort) {

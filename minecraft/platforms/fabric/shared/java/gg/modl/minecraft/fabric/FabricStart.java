@@ -3,22 +3,25 @@ package gg.modl.minecraft.fabric;
 import gg.modl.minecraft.api.http.request.StartupRequest;
 import gg.modl.minecraft.core.boot.PlatformType;
 import gg.modl.minecraft.core.boot.PluginLifecycle;
+import gg.modl.minecraft.core.connection.ConnectionConfig;
 import gg.modl.minecraft.core.connection.ProxyForwarding;
+import gg.modl.minecraft.core.connection.ServerPropertiesFile;
 import gg.modl.minecraft.core.imports.sql.LoadedDriverLibraries;
 import gg.modl.minecraft.core.plugin.PluginInfo;
 import gg.modl.minecraft.core.util.PluginLogger;
+import gg.modl.minecraft.fabric.login.EntranceGate;
 import gg.modl.minecraft.fabric.login.FabricLogins;
 import gg.modl.minecraft.fabric.login.LoginGate;
-import gg.modl.minecraft.fabric.server.ServerProperties;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.loader.api.FabricLoader;
+import org.jspecify.annotations.Nullable;
 
 import java.nio.file.Path;
 
 final class FabricStart {
     private static final String DATA_FOLDER = "modl";
 
-    private final PluginLogger logger = FabricConsoleLogger.CONSOLE;
+    private final PluginLogger logger = FabricConsole.LOGGER;
     private final Path serverDirectory = FabricLoader.getInstance().getGameDir();
     private final Path dataFolder = FabricLoader.getInstance().getConfigDir().resolve(DATA_FOLDER);
     private final FabricServer server = new FabricServer(logger);
@@ -32,23 +35,21 @@ final class FabricStart {
         ServerLifecycleEvents.SERVER_STOPPING.register(stopping -> lifecycle.shutdown());
     }
 
-    boolean loadLibraries() {
-        lifecycle.load(() -> driverLibraries.loaded(FabricRuntimeLibraries.load(logger, dataFolder)));
-        return lifecycle.prerequisitesMet();
+    @Nullable ConnectionConfig load() {
+        return lifecycle.load(() -> driverLibraries.loaded(FabricRuntimeLibraries.load(logger, dataFolder)));
     }
 
-    void failClosed() {
-        installLoginGate();
-        lifecycle.failClosedOnLoadFailure();
+    void checkLoginsThroughLifecycle() {
+        FabricLogins.install(new EntranceGate<>(lifecycle.entrance(), logger, System::nanoTime));
     }
 
-    void installLoginGate() {
-        FabricLogins.install(new LoginGate<>(lifecycle.entrance(), logger, System::nanoTime));
+    void admitLoginsAsMember() {
+        FabricLogins.install(LoginGate.admitting());
     }
 
     StartupRequest startupRequest() {
         return new StartupRequest(PluginInfo.VERSION, PlatformType.FABRIC.name(), serverVersion(),
-                ServerProperties.in(serverDirectory).maxPlayers());
+                ServerPropertiesFile.in(serverDirectory).maxPlayers());
     }
 
     static String serverVersion() {

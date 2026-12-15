@@ -230,7 +230,7 @@ final class FabricBelongings implements BelongingsPort {
     private static String encode(ItemStack item, MinecraftServer running) throws BelongingsException {
         if (item.isEmpty()) return EMPTY_SLOT;
         try {
-            return ItemCodec.encode(item, running);
+            return ItemCodec.encode(item, running.registryAccess());
         } catch (IOException | IllegalStateException failure) {
             throw new BelongingsException("Could not save an item", failure);
         }
@@ -239,7 +239,7 @@ final class FabricBelongings implements BelongingsPort {
     private static ItemStack decode(String text, int dataVersion, MinecraftServer running) throws BelongingsException {
         if (text.equals(EMPTY_SLOT)) return ItemStack.EMPTY;
         try {
-            return ItemCodec.decode(text, dataVersion, running);
+            return ItemCodec.decode(text, dataVersion, running.registryAccess());
         } catch (IOException | IllegalArgumentException | IllegalStateException failure) {
             throw new BelongingsException("Could not read a saved item", failure);
         }
