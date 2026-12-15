@@ -3,6 +3,7 @@ package gg.modl.minecraft.core.boot;
 import gg.modl.minecraft.core.embedded.EmbeddedServerException;
 import gg.modl.minecraft.core.embedded.StartupProgress;
 import gg.modl.minecraft.core.support.RecordingPluginLogger;
+import gg.modl.update.AttemptClock;
 import org.junit.jupiter.api.Test;
 
 import java.nio.file.Paths;
@@ -65,12 +66,12 @@ class StartupWatchTest {
 
         assertEquals("started", watched.result().join());
         assertTrue(logger.infos().isEmpty(), logger.infos().toString());
-        assertTrue(TimeUnit.NANOSECONDS.toSeconds(now.get()) > StartupProgress.STALL_TIMEOUT_SECONDS * 2);
+        assertTrue(TimeUnit.NANOSECONDS.toSeconds(now.get()) > AttemptClock.EMBEDDED_IDLE_SECONDS * 2);
     }
 
     @Test
     void timeThatPassedBeforeAnyoneWaitedDoesNotCountAsAStall() {
-        now.addAndGet(TimeUnit.SECONDS.toNanos(StartupProgress.STALL_TIMEOUT_SECONDS * 5));
+        now.addAndGet(TimeUnit.SECONDS.toNanos(AttemptClock.EMBEDDED_IDLE_SECONDS * 5));
         CompletableFuture<String> launch = new CompletableFuture<>();
         StartupWatch.Watch<String> watched = watch.begin(launch);
 

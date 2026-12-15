@@ -103,7 +103,7 @@ public final class EmbeddedServerHost {
     }
 
     private PayloadPlan plan() throws IOException {
-        return PayloadPlan.of(artifacts.pin().version(), journal.read());
+        return journal.plan(artifacts.pin().version());
     }
 
     private EmbeddedServerHandle startPlanned(PayloadPlan plan, EmbeddedServerLock lock,

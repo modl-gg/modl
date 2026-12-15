@@ -3,20 +3,28 @@ package gg.modl.update;
 import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Set;
 
 public final class Heartbeat {
     public static final long MAX_BUDGET_SECONDS = 3600;
+    private static final Set<String> FIELDS = LaterFields.known("at", "budgetSeconds");
 
     private final Instant at;
     private final long budgetSeconds;
+    private final LaterFields laterFields;
 
-    private Heartbeat(Instant at, long budgetSeconds) {
+    private Heartbeat(Instant at, long budgetSeconds, LaterFields laterFields) {
         this.at = at;
         this.budgetSeconds = budgetSeconds;
+        this.laterFields = laterFields;
     }
 
     public static Heartbeat at(Instant at, long budgetSeconds) {
-        return new Heartbeat(at, Math.max(1, Math.min(MAX_BUDGET_SECONDS, budgetSeconds)));
+        return new Heartbeat(at, boundedBudget(budgetSeconds), LaterFields.NONE);
+    }
+
+    static long boundedBudget(long budgetSeconds) {
+        return Math.max(1, Math.min(MAX_BUDGET_SECONDS, budgetSeconds));
     }
 
     public Instant at() {
@@ -27,28 +35,28 @@ public final class Heartbeat {
         return budgetSeconds;
     }
 
-    public Instant deadline() {
-        return at.plusSeconds(budgetSeconds);
-    }
-
     static Heartbeat fromJson(JsonFields fields) throws InvalidJsonFieldException {
-        return at(fields.instant("at"), fields.number("budgetSeconds"));
+        return new Heartbeat(fields.instant("at"), boundedBudget(fields.number("budgetSeconds")), LaterFields.of(fields, FIELDS));
     }
 
     Map<String, Object> toJson() {
         Map<String, Object> json = new LinkedHashMap<String, Object>();
         json.put("at", at.toString());
         json.put("budgetSeconds", budgetSeconds);
-        return json;
+        return laterFields.appendTo(json);
     }
 
     @Override
     public boolean equals(Object other) {
-        return other instanceof Heartbeat && ((Heartbeat) other).at.equals(at) && ((Heartbeat) other).budgetSeconds == budgetSeconds;
+        if (!(other instanceof Heartbeat)) {
+            return false;
+        }
+        Heartbeat heartbeat = (Heartbeat) other;
+        return heartbeat.at.equals(at) && heartbeat.budgetSeconds == budgetSeconds && heartbeat.laterFields.equals(laterFields);
     }
 
     @Override
     public int hashCode() {
-        return at.hashCode() * 31 + Long.valueOf(budgetSeconds).hashCode();
+        return (at.hashCode() * 31 + Long.valueOf(budgetSeconds).hashCode()) * 31 + laterFields.hashCode();
     }
 }

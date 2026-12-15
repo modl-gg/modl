@@ -77,7 +77,7 @@ public class StartupDeadline {
         Instant started;
         synchronized (lock) {
             started = attemptStartedAt;
-            if (reported || started == null || !AttemptClock.stalled(started, heartbeat(transaction), now)) {
+            if (reported || started == null || !AttemptClock.SERVER_PROCESS.stalled(started, heartbeat(transaction), now)) {
                 return false;
             }
             reported = true;

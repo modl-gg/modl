@@ -30,7 +30,9 @@ import gg.modl.proto.modl.v1.ClientKind;
 import gg.modl.proto.modl.v1.ErrorCode;
 import gg.modl.proto.modl.v1.RealtimeCloseCode;
 import gg.modl.proto.modl.v1.ServerRole;
+import java.time.Clock;
 import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
@@ -39,11 +41,13 @@ import gg.modl.backend.update.compat.PluginCompatibilityPolicy;
 import gg.modl.backend.update.compat.RefusedServers;
 import gg.modl.update.CompatibilityHeaders;
 import gg.modl.update.ReleaseVersion;
+import gg.modl.update.VersionCompatibility;
 import gg.modl.backend.infrastructure.logging.OperatorNotice;
 
 class RealtimeAuthenticatorTest {
     private static final HttpOrigin REQUEST_ORIGIN = new HttpOrigin("https", "panel.example.com", -1);
     private static final String PANEL_ORIGIN = "https://panel.example.com";
+    private static final String BOOT_ID = "11111111-2222-3333-4444-555555555555";
 
     private final MinecraftCredentialVerifier apiKeyVerifier = mock(MinecraftCredentialVerifier.class);
     private final InstanceContext instanceContext = instanceContext();
@@ -152,6 +156,34 @@ class RealtimeAuthenticatorTest {
         assertEquals(Optional.of("3.0.2"), refused.serverVersion());
         RealtimePrincipal sameLine = assertDoesNotThrow(() -> authenticator.authenticate(keyed("api-key", "3.0.7"), null, hello));
         assertEquals("3.0.7", sameLine.pluginVersion());
+    }
+
+    @Test
+    void aRefusedHandshakeIsRecordedLikeARefusedRequestAndAnAcceptedOneClearsIt() {
+        when(apiKeyVerifier.verify("api-key")).thenReturn(Optional.of(MinecraftCredential.instanceKey()));
+        RefusedServers refusedServers = new RefusedServers(Clock.fixed(Instant.parse("2026-12-01T12:00:00Z"), ZoneOffset.UTC));
+        OperatorNotice notice = mock(OperatorNotice.class);
+        RealtimeAuthenticator recording = new RealtimeAuthenticator(apiKeyVerifier, instanceContext, sessionService,
+            new CookieUtil(authConfiguration), originValidator, new PluginCompatibilityPolicy(
+                ReleaseBuild.of(ReleaseVersion.parse("3.0.2"), ReleaseVersion.parse("3.0.0")), refusedServers, notice));
+        ClientHello hello = minecraftHello(ServerRole.SERVER_ROLE_CORE, "Proxy");
+        HttpHeaders older = keyed("api-key", "2.9.0");
+        older.set(CompatibilityHeaders.BOOT_ID, BOOT_ID);
+        older.set(CompatibilityHeaders.PLATFORM, "velocity");
+
+        assertThrows(RealtimeAuthenticationException.class, () -> recording.authenticate(older, null, hello));
+
+        assertEquals(1, refusedServers.current().size());
+        RefusedServers.RefusedServer refused = refusedServers.current().get(0);
+        assertEquals(BOOT_ID, refused.bootId());
+        assertEquals("VELOCITY", refused.platform());
+        assertEquals(VersionCompatibility.PLUGIN_OLDER, refused.compatibility());
+        verify(notice).publish(anyString(), any(Object[].class));
+
+        HttpHeaders updated = keyed("api-key", "3.0.7");
+        updated.set(CompatibilityHeaders.BOOT_ID, BOOT_ID);
+        assertDoesNotThrow(() -> recording.authenticate(updated, null, hello));
+        assertEquals(0, refusedServers.current().size());
     }
 
     @Test

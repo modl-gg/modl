@@ -23,7 +23,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 class AttemptDeadlineTest {
     private static final Instant START = Instant.parse("2026-06-15T14:00:00Z");
-    private static final Duration BUDGET = Duration.ofSeconds(AttemptClock.START_BUDGET_SECONDS);
+    private static final Duration BUDGET = Duration.ofSeconds(AttemptClock.SERVER_PROCESS_IDLE_SECONDS);
 
     @TempDir
     Path data;

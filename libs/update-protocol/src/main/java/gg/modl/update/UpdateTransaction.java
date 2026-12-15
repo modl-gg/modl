@@ -3,9 +3,6 @@ package gg.modl.update;
 import org.jspecify.annotations.Nullable;
 
 import java.time.Instant;
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
@@ -13,9 +10,9 @@ import java.util.Set;
 public final class UpdateTransaction {
     public static final int FORMAT = 2;
     public static final int MAX_ATTEMPTS = 3;
-    private static final Set<String> FIELDS = Collections.unmodifiableSet(new HashSet<String>(Arrays.asList("format", "id", "kind",
-        "from", "fromArtifact", "to", "toArtifact", "direction", "phase", "attempts", "schemaChanges", "databaseId", "backup",
-        "backupSha256", "createdAt", "timedOutAt", "failure", "heartbeat")));
+    private static final Set<String> FIELDS = LaterFields.known("format", "id", "kind", "from", "fromArtifact", "to", "toArtifact",
+        "direction", "phase", "attempts", "schemaChanges", "databaseId", "backup", "backupSha256", "createdAt", "timedOutAt", "failure",
+        "heartbeat");
 
     private final String id;
     private final TransactionKind kind;
@@ -36,7 +33,7 @@ public final class UpdateTransaction {
     private final @Nullable Heartbeat heartbeat;
     private final String kindName;
     private final String phaseName;
-    private final Map<String, Object> laterFields;
+    private final LaterFields laterFields;
 
     private UpdateTransaction(Builder builder) {
         this.id = builder.id;
@@ -58,7 +55,7 @@ public final class UpdateTransaction {
         this.heartbeat = builder.heartbeat;
         this.kindName = builder.kind == TransactionKind.OTHER ? builder.kindName : builder.kind.name();
         this.phaseName = builder.phase == UpdatePhase.UNKNOWN ? builder.phaseName : builder.phase.name();
-        this.laterFields = Collections.unmodifiableMap(new LinkedHashMap<String, Object>(builder.laterFields));
+        this.laterFields = builder.laterFields;
     }
 
     public static Builder builder(String id, TransactionKind kind, ReleaseVersion from, ReleaseVersion to, Instant createdAt) {
@@ -76,6 +73,7 @@ public final class UpdateTransaction {
         builder.backupSha256 = unfinished.backupSha256;
         builder.schemaChanges = unfinished.schemaChanges;
         builder.phase = unfinished.databaseMayHaveChanged() ? UpdatePhase.MIGRATING : UpdatePhase.STAGED;
+        builder.laterFields = unfinished.laterFields;
         return builder.build();
     }
 
@@ -231,7 +229,7 @@ public final class UpdateTransaction {
         builder.heartbeat = heartbeat == null ? null : Heartbeat.fromJson(heartbeat);
         builder.kindName = fields.text("kind");
         builder.phaseName = fields.text("phase");
-        builder.laterFields = fields.except(FIELDS);
+        builder.laterFields = LaterFields.of(fields, FIELDS);
         if (builder.attempts < 0 || (builder.backup != null && !Hex.isSha256(builder.backupSha256))) {
             throw new InvalidJsonFieldException("is inconsistent");
         }
@@ -258,10 +256,7 @@ public final class UpdateTransaction {
         putIfPresent(json, "timedOutAt", timedOutAt == null ? null : timedOutAt.toString());
         putIfPresent(json, "failure", failure);
         putIfPresent(json, "heartbeat", heartbeat == null ? null : heartbeat.toJson());
-        for (Map.Entry<String, Object> later : laterFields.entrySet()) {
-            json.put(later.getKey(), later.getValue());
-        }
-        return json;
+        return laterFields.appendTo(json);
     }
 
     private static void putIfPresent(Map<String, Object> json, String name, @Nullable Object value) {
@@ -391,7 +386,7 @@ public final class UpdateTransaction {
         private @Nullable Heartbeat heartbeat;
         private String kindName = "";
         private String phaseName = "";
-        private Map<String, Object> laterFields = Collections.emptyMap();
+        private LaterFields laterFields = LaterFields.NONE;
 
         private Builder(String id, TransactionKind kind, ReleaseVersion from, ReleaseVersion to, Instant createdAt) {
             this.id = id;

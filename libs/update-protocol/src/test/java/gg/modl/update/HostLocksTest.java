@@ -2,6 +2,9 @@ package gg.modl.update;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -10,9 +13,13 @@ import java.io.InputStreamReader;
 import java.lang.reflect.Method;
 import java.net.URL;
 import java.net.URLClassLoader;
+import java.nio.channels.FileChannel;
+import java.nio.channels.FileLock;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
@@ -124,6 +131,33 @@ class HostLocksTest {
             first.progress();
             assertThrows(HostLocks.HoldRefusedException.class, () -> HostLocks.hold(lock, 60_000, () -> true));
         }
+    }
+
+    @Test
+    void givingUpBehindAnOlderHolderInThisProcessKeepsOneChannelAndNeverReleasesItsLock() throws Exception {
+        Path lock = directory.resolve("older").resolve("server.lock");
+        Files.createDirectories(lock.getParent());
+        try (FileChannel olderStart = FileChannel.open(lock, StandardOpenOption.CREATE, StandardOpenOption.WRITE);
+             FileLock olderLock = olderStart.lock()) {
+            assertThrows(HostLocks.HoldRefusedException.class, () -> HostLocks.hold(lock, 300, () -> false));
+            FileChannel kept = HostLocks.keptChannelFor(lock);
+            assertNotNull(kept);
+            for (int reload = 0; reload < 5; reload++) {
+                assertThrows(HostLocks.HoldRefusedException.class, () -> HostLocks.hold(lock, 300, () -> false));
+                assertSame(kept, HostLocks.keptChannelFor(lock));
+            }
+            assertThrows(HostLocks.HoldRefusedException.class, () -> HostLocks.hold(lock, 60_000, () -> true));
+            assertSame(kept, HostLocks.keptChannelFor(lock));
+            assertTrue(kept.isOpen());
+            assertTrue(olderLock.isValid());
+            assertEquals(CopyLockProbe.HELD, probeFromAnotherProcess(lock));
+        }
+
+        try (HostLocks.Hold acquired = HostLocks.hold(lock, 300, () -> false)) {
+            assertNull(HostLocks.keptChannelFor(lock));
+            assertEquals(CopyLockProbe.HELD, probeFromAnotherProcess(lock));
+        }
+        assertEquals(CopyLockProbe.FREE, probeFromAnotherProcess(lock));
     }
 
     private static void sleep(long millis) {

@@ -28,14 +28,21 @@ public class PluginCompatibilityPolicy {
     }
 
     public void requireCompatible(PluginIdentity identity) {
+        VersionCompatibility compatibility = judge(identity);
+        if (!compatibility.isCompatible()) {
+            throw new VersionMismatchException(compatibility, build.versionText());
+        }
+    }
+
+    public VersionCompatibility judge(PluginIdentity identity) {
         VersionCompatibility compatibility = compatibilityOf(identity.pluginVersion());
         if (compatibility.isCompatible()) {
             refusedServers.accepted(identity.bootId());
-            return;
+            return compatibility;
         }
         refusedServers.refused(identity, compatibility);
         announceOnce(identity, compatibility);
-        throw new VersionMismatchException(compatibility, build.versionText());
+        return compatibility;
     }
 
     public String serverVersion() {

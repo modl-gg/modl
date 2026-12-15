@@ -238,6 +238,7 @@ export const UpdateMessages = {
   launcherCleanupFailed: /modl could not remove the earlier update files in /,
   launcherLost: /modl lost the connection to its launcher \(.+\) and stops/,
   unfinishedWithoutBackup: /The update from modl \S+ to \S+ did not finish and changed the database without a backup\./,
+  stranded: /The update from modl \S+ to \S+ did not finish and may have changed the database, and no pre-update backup exists, so modl stopped trying it\./,
   backupFailed: /The backup before updating modl from \S+ to \S+ failed: .+Nothing was changed\./,
   cannotStart: /modl cannot start: /,
   downgradeRefused: /This database was last used by modl \S+, which is newer than this modl \S+/,

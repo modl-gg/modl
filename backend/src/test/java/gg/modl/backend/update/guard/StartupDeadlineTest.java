@@ -57,12 +57,12 @@ class StartupDeadlineTest {
         StartupDeadline deadline = new StartupDeadline(notice, new DeploymentProfile.Unmanaged(), files, clock);
         deadline.begin();
         clock.set(START.plus(Duration.ofMinutes(40)));
-        files.writePending(UPDATE.withHeartbeat(Heartbeat.at(clock.instant(), 600)));
+        files.writePending(UPDATE.withHeartbeat(Heartbeat.at(clock.instant(), 1800)));
 
-        clock.set(START.plus(Duration.ofMinutes(45)));
+        clock.set(START.plus(Duration.ofMinutes(69)));
 
         assertThat(deadline.reportIfLate(UPDATE)).isFalse();
-        clock.set(START.plus(Duration.ofMinutes(51)));
+        clock.set(START.plus(Duration.ofMinutes(71)));
         assertThat(deadline.reportIfLate(UPDATE)).isTrue();
     }
 

@@ -81,7 +81,7 @@ class EmbeddedServerHostTest {
 
         assembly.launch(NO_RESTARTS).get(START_SECONDS, TimeUnit.SECONDS).close();
 
-        assertEquals(EmbeddedServer.PROGRESS_BUDGET_SECONDS, assembly.progress().stallTimeoutSeconds());
+        assertEquals(EmbeddedServer.PROGRESS_BUDGET_SECONDS, assembly.progress().since(assembly.progress().nowNanos()).windowSeconds());
     }
 
     @Test

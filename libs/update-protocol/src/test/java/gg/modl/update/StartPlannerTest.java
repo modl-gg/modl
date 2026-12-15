@@ -117,13 +117,30 @@ class StartPlannerTest {
     }
 
     @Test
-    void exhaustedAttemptsWithoutRollbackKeepTrying() {
+    void exhaustedAttemptsWithoutABackupStopTryingAndNameBothWaysOut() {
         UpdateTransaction pending = exhausted(staged(V300, V301).migrating(true).starting());
 
-        StartPlan plan = jar(V300, state(pending));
+        for (TransactionKind kind : new TransactionKind[] {TransactionKind.JAR, TransactionKind.EMBEDDED}) {
+            StartPlan plan = StartPlanner.plan(V300, kind, state(ofKind(pending, kind)));
+
+            assertEquals(Target.REFUSED, plan.target());
+            assertNull(plan.pendingToWrite());
+            assertFalse(plan.deletePending());
+            assertEquals(ofKind(pending, kind), plan.stranded());
+            assertTrue(plan.refusal().contains("modl 3.0.1 to finish it"), plan.refusal());
+            assertTrue(plan.refusal().contains("start modl 3.0.0"), plan.refusal());
+        }
+    }
+
+    @Test
+    void anUpdateWithAttemptsLeftIsTriedAgainEvenWithoutABackup() {
+        UpdateTransaction once = staged(V300, V301).nextAttempt().migrating(true);
+
+        StartPlan plan = jar(V300, state(once));
 
         assertEquals(Target.PENDING, plan.target());
-        assertEquals(UpdateTransaction.MAX_ATTEMPTS + 1, plan.pendingToWrite().attempts());
+        assertEquals(2, plan.pendingToWrite().attempts());
+        assertNull(plan.stranded());
     }
 
     @Test
@@ -193,10 +210,13 @@ class StartPlannerTest {
     }
 
     @Test
-    void aTimedOutAttemptThatCannotRollBackIsTriedAgain() {
-        UpdateTransaction attempt = staged(V300, V301).nextAttempt().migrating(true);
+    void aTimedOutAttemptThatCannotRollBackIsNotTriedAgain() {
+        UpdateTransaction attempt = staged(V300, V301).nextAttempt().migrating(true).timedOut(NOW, "stalled");
 
-        assertEquals(Target.PENDING, jar(V300, state(attempt.timedOut(NOW, "stalled"))).target());
+        StartPlan plan = jar(V300, state(attempt));
+
+        assertEquals(Target.REFUSED, plan.target());
+        assertEquals(attempt, plan.stranded());
     }
 
     private static StartPlan jar(ReleaseVersion base, UpdateState state) {
@@ -206,6 +226,15 @@ class StartPlannerTest {
     private static UpdateTransaction staged(ReleaseVersion from, ReleaseVersion to) {
         return UpdateTransaction.builder("t", TransactionKind.JAR, from, to, NOW)
             .toArtifact("versions/" + to + "/modl-server-" + to + ".jar").build();
+    }
+
+    private static UpdateTransaction ofKind(UpdateTransaction jar, TransactionKind kind) {
+        if (kind == TransactionKind.JAR) {
+            return jar;
+        }
+        UpdateTransaction embedded = UpdateTransaction.builder(jar.id(), kind, jar.from(), jar.to(), NOW)
+            .toArtifact("versions/" + jar.to() + "/modl-embedded-" + jar.to() + ".zip").build().migrating(true).starting();
+        return exhausted(embedded);
     }
 
     private static UpdateTransaction exhausted(UpdateTransaction pending) {

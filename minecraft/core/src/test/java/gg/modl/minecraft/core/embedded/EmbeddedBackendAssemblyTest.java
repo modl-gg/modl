@@ -89,7 +89,7 @@ class EmbeddedBackendAssemblyTest {
         EmbeddedServerHandle second = assembly.launch(restarts::add).get(START_SECONDS, TimeUnit.SECONDS);
 
         assertEquals(first.endpoint(), second.endpoint());
-        assertEquals(EmbeddedServer.PROGRESS_BUDGET_SECONDS, assembly.progress().stallTimeoutSeconds());
+        assertEquals(EmbeddedServer.PROGRESS_BUDGET_SECONDS, assembly.progress().since(assembly.progress().nowNanos()).windowSeconds());
         assertEquals(releases.paths().serverLog(), assembly.serverLog());
         second.close();
         assembly.shutdown();

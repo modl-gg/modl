@@ -22,10 +22,10 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BooleanSupplier;
 
 public final class HostLocks {
@@ -92,7 +92,8 @@ public final class HostLocks {
 
     private static FileChannel lockOtherProcesses(Path lockFile, long idleLimitMillis, BooleanSupplier cancelled) throws IOException {
         Files.createDirectories(parentOf(lockFile));
-        FileChannel channel = FileChannel.open(lockFile, StandardOpenOption.CREATE, StandardOpenOption.WRITE);
+        AtomicReference<@Nullable FileChannel> kept = keptChannel(key(lockFile));
+        FileChannel channel = reuseOrOpen(kept.getAndSet(null), lockFile);
         long waitedSince = System.currentTimeMillis();
         while (true) {
             FileLock lock;
@@ -100,11 +101,11 @@ public final class HostLocks {
                 lock = channel.tryLock();
             } catch (OverlappingFileLockException heldByAnOlderStartInThisProcess) {
                 if (System.currentTimeMillis() - waitedSince > idleLimitMillis) {
-                    keptChannels().add(channel);
+                    kept.set(channel);
                     throw new HoldRefusedException("An older modl start in this server still uses " + parentOf(lockFile)
                         + ". Restart the server.");
                 }
-                pause(cancelled, channel);
+                pause(cancelled, channel, kept);
                 continue;
             } catch (IOException | RuntimeException e) {
                 channel.close();
@@ -118,16 +119,23 @@ public final class HostLocks {
         }
     }
 
-    private static void pause(BooleanSupplier cancelled, FileChannel waitingChannel) {
+    private static FileChannel reuseOrOpen(@Nullable FileChannel kept, Path lockFile) throws IOException {
+        if (kept != null && kept.isOpen()) {
+            return kept;
+        }
+        return FileChannel.open(lockFile, StandardOpenOption.CREATE, StandardOpenOption.WRITE);
+    }
+
+    private static void pause(BooleanSupplier cancelled, FileChannel waitingChannel, AtomicReference<@Nullable FileChannel> kept) {
         try {
             TimeUnit.MILLISECONDS.sleep(RETRY_MILLIS);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            keptChannels().add(waitingChannel);
+            kept.set(waitingChannel);
             throw new HoldRefusedException("Interrupted while waiting for the previous start to stop");
         }
         if (cancelled.getAsBoolean()) {
-            keptChannels().add(waitingChannel);
+            kept.set(waitingChannel);
             throw new HoldRefusedException("The start was cancelled");
         }
     }
@@ -155,8 +163,13 @@ public final class HostLocks {
         return shared(RegistryEntry.HELD_PATHS.key(""), Collections.newSetFromMap(new ConcurrentHashMap<String, Boolean>()));
     }
 
-    private static List<FileChannel> keptChannels() {
-        return shared(RegistryEntry.KEPT_CHANNELS.key(""), new CopyOnWriteArrayList<FileChannel>());
+    private static AtomicReference<@Nullable FileChannel> keptChannel(String key) {
+        return HostLocks.<AtomicReference<@Nullable FileChannel>>shared(RegistryEntry.KEPT_CHANNEL.key(key),
+            new AtomicReference<@Nullable FileChannel>());
+    }
+
+    static @Nullable FileChannel keptChannelFor(Path lockFile) {
+        return keptChannel(key(lockFile)).get();
     }
 
     @SuppressWarnings("unchecked")
@@ -222,7 +235,8 @@ public final class HostLocks {
         PERMIT("permit:", true, Semaphore.class),
         PROGRESS("progress:", true, AtomicLong.class),
         HELD_PATHS("held-paths", false, Set.class),
-        KEPT_CHANNELS("kept-channels", false, List.class);
+        KEPT_CHANNELS("kept-channels", false, List.class),
+        KEPT_CHANNEL("kept-channel:", true, AtomicReference.class);
 
         private final String name;
         private final boolean perPath;

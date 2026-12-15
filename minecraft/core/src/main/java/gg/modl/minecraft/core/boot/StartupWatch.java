@@ -78,10 +78,9 @@ final class StartupWatch {
 
         void check() {
             if (result.isDone()) return;
-            long idleSeconds = TimeUnit.NANOSECONDS.toSeconds(progress.idleNanosSince(startNanos));
-            long limitSeconds = progress.stallTimeoutSeconds();
-            if (idleSeconds >= limitSeconds && !progress.waitingForPreviousStart()) {
-                String reason = stalled(limitSeconds);
+            StartupProgress.Reading reading = progress.since(startNanos);
+            if (reading.stalled()) {
+                String reason = stalled(reading);
                 result.completeExceptionally(new EmbeddedServerException(reason));
                 try {
                     onStall.accept(reason);
@@ -90,16 +89,17 @@ final class StartupWatch {
                 }
                 return;
             }
-            long steps = idleSeconds / NOTICE_INTERVAL_SECONDS;
+            long steps = reading.idleSeconds() / NOTICE_INTERVAL_SECONDS;
             if (steps > noticedSteps) {
                 logger.info("Waiting for the built-in panel to start (" + steps * NOTICE_INTERVAL_SECONDS + "s)...");
             }
             noticedSteps = steps;
         }
 
-        private String stalled(long limitSeconds) {
+        private String stalled(StartupProgress.Reading reading) {
+            long limitSeconds = reading.windowSeconds();
             String details = " Details are in " + serverLog + ".";
-            if (!progress.updating()) {
+            if (!reading.updating()) {
                 return "The built-in panel made no startup progress for " + limitSeconds + " seconds." + details;
             }
             return "The built-in panel made no progress for " + limitSeconds + " seconds while it was updating. Restart the"

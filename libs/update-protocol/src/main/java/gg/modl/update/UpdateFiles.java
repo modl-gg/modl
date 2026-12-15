@@ -17,6 +17,7 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
 import java.nio.file.attribute.PosixFilePermission;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumSet;
@@ -41,6 +42,7 @@ public final class UpdateFiles {
     public static final int REVOKED_KEYS_FORMAT = 1;
     public static final int MAX_STATE_BYTES = 64 * 1024;
 
+    private static final Set<String> REVOKED_KEYS_FIELDS = LaterFields.known("format", "keys");
     private static final String TEMPORARY_SUFFIX = ".tmp";
     private static final long STALE_TEMPORARY_MILLIS = TimeUnit.MINUTES.toMillis(10);
     private static final Set<PosixFilePermission> OWNER_ONLY =
@@ -170,16 +172,7 @@ public final class UpdateFiles {
     }
 
     public Set<String> readRevokedKeys() throws UpdateStateException {
-        JsonFields fields = read(root.resolve(REVOKED_KEYS));
-        if (fields == null) {
-            return Collections.emptySet();
-        }
-        try {
-            StateFormat.require(fields, REVOKED_KEYS_FORMAT);
-            return Collections.unmodifiableSet(new LinkedHashSet<String>(fields.optionalTexts("keys")));
-        } catch (InvalidJsonFieldException | RuntimeException e) {
-            throw new UpdateStateException(root.resolve(REVOKED_KEYS), "is damaged (" + e.getMessage() + ")", e);
-        }
+        return revokedKeys(read(revokedKeysFile()));
     }
 
     public void recordRevokedKeys(Set<String> revoked) throws IOException {
@@ -187,15 +180,33 @@ public final class UpdateFiles {
             return;
         }
         locked(() -> {
-            Set<String> all = new TreeSet<String>(readRevokedKeys());
+            JsonFields recorded = read(revokedKeysFile());
+            Set<String> all = new TreeSet<String>(revokedKeys(recorded));
             if (all.addAll(revoked)) {
                 Map<String, Object> json = new LinkedHashMap<String, Object>();
                 json.put("format", REVOKED_KEYS_FORMAT);
                 json.put("keys", new ArrayList<Object>(all));
-                writeAtomically(root.resolve(REVOKED_KEYS), Json.write(json));
+                LaterFields later = recorded == null ? LaterFields.NONE : LaterFields.of(recorded, REVOKED_KEYS_FIELDS);
+                writeAtomically(revokedKeysFile(), Json.write(later.appendTo(json)));
             }
             return null;
         });
+    }
+
+    private Set<String> revokedKeys(@Nullable JsonFields fields) throws UpdateStateException {
+        if (fields == null) {
+            return Collections.emptySet();
+        }
+        try {
+            StateFormat.require(fields, REVOKED_KEYS_FORMAT);
+            return Collections.unmodifiableSet(new LinkedHashSet<String>(fields.optionalTexts("keys")));
+        } catch (InvalidJsonFieldException | RuntimeException e) {
+            throw new UpdateStateException(revokedKeysFile(), "is damaged (" + e.getMessage() + ")", e);
+        }
+    }
+
+    private Path revokedKeysFile() {
+        return root.resolve(REVOKED_KEYS);
     }
 
     public @Nullable CommittedUpdate readCommitted() throws UpdateStateException {
@@ -234,6 +245,25 @@ public final class UpdateFiles {
             writeAtomically(lastFailureFile(), Json.write(failure.toJson()));
             return null;
         });
+    }
+
+    public void recordStranded(UpdateTransaction stranded, Instant at) throws IOException {
+        FailedUpdate failure = FailedUpdate.of(stranded, at, false);
+        locked(() -> {
+            if (!recordsAlready(failure, stranded.createdAt())) {
+                writeAtomically(lastFailureFile(), Json.write(failure.toJson()));
+            }
+            return null;
+        });
+    }
+
+    private boolean recordsAlready(FailedUpdate failure, Instant attemptCreatedAt) {
+        try {
+            FailedUpdate recorded = readLastFailure();
+            return recorded != null && recorded.sameOutcomeAs(failure) && !recorded.failedAt().isBefore(attemptCreatedAt);
+        } catch (UpdateStateException unreadable) {
+            return false;
+        }
     }
 
     public void deleteLastFailure() throws IOException {

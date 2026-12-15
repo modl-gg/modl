@@ -171,6 +171,32 @@ class UpdateLauncherSupervisionTest {
     }
 
     @Test
+    void anUpdateThatUsedUpItsAttemptsWithoutABackupIsNeverStartedAgain() throws Exception {
+        LauncherFixture fixture = new LauncherFixture(temp);
+        fixture.staged();
+        for (int attempt = 1; attempt <= UpdateTransaction.MAX_ATTEMPTS; attempt++) {
+            fixture.then((files, deadline) -> {
+                write(files, t -> t.phase() == UpdatePhase.STAGED ? t.migrating(true) : t);
+                return new ChildExit(1, false);
+            });
+            assertThat(fixture.supervise()).isEqualTo(1);
+        }
+        UpdateTransaction exhausted = fixture.files.readPending();
+        assertThat(exhausted.exhausted()).isTrue();
+
+        assertThat(fixture.supervise()).isEqualTo(1);
+        assertThat(fixture.supervise()).isEqualTo(1);
+
+        assertThat(fixture.launched).hasSize(UpdateTransaction.MAX_ATTEMPTS).containsOnly(TARGET.toString());
+        assertThat(fixture.files.readPending()).isEqualTo(exhausted);
+        assertThat(fixture.console()).contains("so modl stopped trying it");
+        FailedUpdate failure = fixture.files.readLastFailure();
+        assertThat(failure.from()).isEqualTo(BASE);
+        assertThat(failure.to()).isEqualTo(TARGET);
+        assertThat(failure.restored()).isFalse();
+    }
+
+    @Test
     void theSupervisorDyingAfterEachStateWriteResumesFromWhatIsOnDisk() throws Exception {
         List<UnaryOperator<UpdateTransaction>> writes = List.of(
             t -> t,

@@ -171,7 +171,7 @@ public class InstanceVersionGuard implements MigrationGuard {
             PreMigrationState.recordRunningVersion(migrationConnections(), dialect, build.versionText(), clock.instant());
         }
         try {
-            files.writeLastFailure(new FailedUpdate(pending.from(), pending.to(), clock.instant(), pending.failure(), restore));
+            files.writeLastFailure(FailedUpdate.of(pending, clock.instant(), restore));
             files.deletePending();
         } catch (IOException e) {
             throw new UpgradeRefusedException("The rolled back update could not be recorded (" + e.getMessage() + ")", e);

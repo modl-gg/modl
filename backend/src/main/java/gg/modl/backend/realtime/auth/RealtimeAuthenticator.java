@@ -87,7 +87,7 @@ public class RealtimeAuthenticator {
         if (plugin == null) {
             throw RealtimeAuthenticationException.pluginVersionRequired();
         }
-        if (!compatibility.compatibilityOf(plugin.pluginVersion()).isCompatible()) {
+        if (!compatibility.judge(plugin).isCompatible()) {
             throw RealtimeAuthenticationException.versionMismatch(
                 VERSION_MISMATCH_REASON + compatibility.serverVersion(), compatibility.serverVersion());
         }

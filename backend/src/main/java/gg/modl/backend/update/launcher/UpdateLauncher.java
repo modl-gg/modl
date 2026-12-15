@@ -104,6 +104,7 @@ public final class UpdateLauncher {
                 StartPlan plan = nextPlan();
                 if (plan.target() == StartPlan.Target.REFUSED) {
                     out.println("modl cannot start: " + plan.refusal());
+                    recordStranded(plan);
                     return FAILURE;
                 }
                 Optional<ChildExit> exit = launch(plan);
@@ -121,6 +122,18 @@ public final class UpdateLauncher {
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             return FAILURE;
+        }
+    }
+
+    private void recordStranded(StartPlan plan) {
+        UpdateTransaction stranded = plan.stranded();
+        if (stranded == null) {
+            return;
+        }
+        try {
+            files.recordStranded(stranded, clock.instant());
+        } catch (IOException unwritable) {
+            out.println("modl could not record the failed update in " + files.lastFailureFile() + " (" + unwritable.getMessage() + ")");
         }
     }
 

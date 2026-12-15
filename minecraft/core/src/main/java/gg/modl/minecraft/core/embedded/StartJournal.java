@@ -3,6 +3,7 @@ package gg.modl.minecraft.core.embedded;
 import gg.modl.minecraft.core.util.PluginLogger;
 import gg.modl.update.CommittedUpdate;
 import gg.modl.update.ReleaseVersion;
+import gg.modl.update.StartPlan;
 import gg.modl.update.StartPlanner;
 import gg.modl.update.TransactionKind;
 import gg.modl.update.UpdateDirection;
@@ -29,6 +30,22 @@ public final class StartJournal {
 
     UpdateState read() throws IOException {
         return files.readState();
+    }
+
+    PayloadPlan plan(ReleaseVersion base) throws IOException {
+        UpdateState state = read();
+        StartPlan start = StartPlanner.plan(base, TransactionKind.EMBEDDED, state);
+        UpdateTransaction stranded = start.stranded();
+        if (stranded != null) recordStranded(stranded);
+        return PayloadPlan.of(start, state.versionsInUse(base));
+    }
+
+    private void recordStranded(UpdateTransaction stranded) {
+        try {
+            files.recordStranded(stranded, clock.instant());
+        } catch (IOException unwritable) {
+            logger.debug("The failed update could not be recorded in " + files.lastFailureFile() + ": " + unwritable.getMessage());
+        }
     }
 
     void newLaunch() {

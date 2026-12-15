@@ -54,6 +54,6 @@ final class AttemptDeadline {
     }
 
     private Verdict verdict() {
-        return AttemptClock.stalled(attemptStartedAt, latest, clock.instant()) ? Verdict.STOP : Verdict.KEEP_WAITING;
+        return AttemptClock.SERVER_PROCESS.stalled(attemptStartedAt, latest, clock.instant()) ? Verdict.STOP : Verdict.KEEP_WAITING;
     }
 }

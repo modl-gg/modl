@@ -1,5 +1,6 @@
 package gg.modl.minecraft.core.embedded;
 
+import gg.modl.update.AttemptClock;
 import gg.modl.update.HostLocks;
 
 import java.io.IOException;
@@ -9,7 +10,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.BooleanSupplier;
 
 final class EmbeddedServerLock implements AutoCloseable {
-    static final long PREVIOUS_START_IDLE_MILLIS = TimeUnit.SECONDS.toMillis(StartupProgress.STALL_TIMEOUT_SECONDS);
+    static final long PREVIOUS_START_IDLE_MILLIS = TimeUnit.SECONDS.toMillis(AttemptClock.EMBEDDED_IDLE_SECONDS);
 
     private final HostLocks.Hold hold;
     private volatile boolean closed;

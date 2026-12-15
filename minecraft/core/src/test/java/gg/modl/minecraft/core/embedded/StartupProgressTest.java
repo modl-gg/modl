@@ -1,5 +1,6 @@
 package gg.modl.minecraft.core.embedded;
 
+import gg.modl.update.AttemptClock;
 import org.junit.jupiter.api.Test;
 
 import java.util.concurrent.TimeUnit;
@@ -18,14 +19,14 @@ class StartupProgressTest {
     void aReportWidensTheWindowToItsBudget() {
         progress.report(900);
 
-        assertEquals(900, progress.stallTimeoutSeconds());
+        assertEquals(900, window());
     }
 
     @Test
     void aReportNeverShortensTheDefaultWindow() {
         progress.report(5);
 
-        assertEquals(StartupProgress.STALL_TIMEOUT_SECONDS, progress.stallTimeoutSeconds());
+        assertEquals(AttemptClock.EMBEDDED_IDLE_SECONDS, window());
     }
 
     @Test
@@ -35,7 +36,19 @@ class StartupProgressTest {
 
         progress.report(0);
 
-        assertEquals(0, progress.idleNanosSince(start));
+        assertEquals(0, progress.since(start).idleSeconds());
+    }
+
+    @Test
+    void theWindowIsTheSharedAttemptPolicy() {
+        long start = progress.nowNanos();
+        progress.report(600);
+
+        now.addAndGet(TimeUnit.SECONDS.toNanos(599));
+        assertFalse(progress.since(start).stalled());
+        now.addAndGet(TimeUnit.SECONDS.toNanos(1));
+        assertTrue(progress.since(start).stalled());
+        assertEquals(AttemptClock.EMBEDDED.windowSeconds(600), progress.since(start).windowSeconds());
     }
 
     @Test
@@ -45,10 +58,25 @@ class StartupProgressTest {
         progress.report(900);
 
         progress.beginStart();
+        long start = progress.nowNanos();
+        now.addAndGet(TimeUnit.SECONDS.toNanos(AttemptClock.EMBEDDED_IDLE_SECONDS));
 
-        assertEquals(StartupProgress.STALL_TIMEOUT_SECONDS, progress.stallTimeoutSeconds());
-        assertFalse(progress.updating());
-        assertFalse(progress.waitingForPreviousStart());
+        StartupProgress.Reading reading = progress.since(start);
+        assertEquals(AttemptClock.EMBEDDED_IDLE_SECONDS, window());
+        assertFalse(reading.updating());
+        assertTrue(reading.stalled());
+    }
+
+    @Test
+    void waitingForThePreviousStartIsNeverAStall() {
+        long start = progress.nowNanos();
+        progress.waitingForPreviousStart(true);
+        now.addAndGet(TimeUnit.SECONDS.toNanos(AttemptClock.EMBEDDED_IDLE_SECONDS * 10));
+
+        assertFalse(progress.since(start).stalled());
+        progress.waitingForPreviousStart(false);
+        now.addAndGet(TimeUnit.SECONDS.toNanos(AttemptClock.EMBEDDED_IDLE_SECONDS));
+        assertTrue(progress.since(start).stalled());
     }
 
     @Test
@@ -60,6 +88,10 @@ class StartupProgressTest {
         progress.report(10);
 
         assertEquals(2, forwarded.get());
-        assertTrue(progress.stallTimeoutSeconds() >= StartupProgress.STALL_TIMEOUT_SECONDS);
+        assertTrue(window() >= AttemptClock.EMBEDDED_IDLE_SECONDS);
+    }
+
+    private long window() {
+        return progress.since(progress.nowNanos()).windowSeconds();
     }
 }

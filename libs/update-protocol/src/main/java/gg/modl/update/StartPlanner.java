@@ -43,7 +43,10 @@ public final class StartPlanner {
         if (pending.direction() == UpdateDirection.ROLLBACK) {
             return rollback(base, pending, null);
         }
-        if (pending.exhausted() && pending.rollbackAllowed()) {
+        if (pending.exhausted()) {
+            if (!pending.rollbackAllowed()) {
+                return stranded(pending);
+            }
             UpdateTransaction rolledBack = pending.rollingBack();
             return rollback(base, rolledBack, rolledBack);
         }
@@ -52,6 +55,13 @@ public final class StartPlanner {
                 + pending.to() + " or move updates/pending.json away.");
         }
         return StartPlan.pendingTarget(pending.to(), pending.toArtifact(), pending.nextAttempt());
+    }
+
+    private static StartPlan stranded(UpdateTransaction pending) {
+        return StartPlan.stranded("The update from modl " + pending.from() + " to " + pending.to() + " did not finish and may have"
+            + " changed the database, and no pre-update backup exists, so modl stopped trying it. Replace the modl jar with modl "
+            + pending.to() + " to finish it, or restore your own database backup, move updates/pending.json away, and start modl "
+            + pending.from() + ".", pending);
     }
 
     private static StartPlan rollback(ReleaseVersion base, UpdateTransaction pending, @Nullable UpdateTransaction write) {

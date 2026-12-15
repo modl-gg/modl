@@ -25,12 +25,11 @@ final class PayloadPlan {
         this.libraries = libraries;
     }
 
-    static PayloadPlan of(ReleaseVersion base, UpdateState state) {
-        StartPlan start = StartPlanner.plan(base, TransactionKind.EMBEDDED, state);
+    static PayloadPlan of(StartPlan start, Set<ReleaseVersion> versionsInUse) {
         if (start.target() == StartPlan.Target.REFUSED) throw new EmbeddedServerException(start.refusal());
         LibraryRetention libraries = start.target() == StartPlan.Target.PENDING ? LibraryRetention.KEEP_OTHERS
                 : LibraryRetention.REMOVE_STALE;
-        return new PayloadPlan(start, state.versionsInUse(base), libraries);
+        return new PayloadPlan(start, versionsInUse, libraries);
     }
 
     static PayloadPlan deferringTheUpdate(ReleaseVersion base, UpdateState state) {

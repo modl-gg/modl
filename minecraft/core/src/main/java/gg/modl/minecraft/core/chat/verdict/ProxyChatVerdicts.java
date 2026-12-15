@@ -19,6 +19,7 @@ public final class ProxyChatVerdicts {
 
     private final LongSupplier nanoClock;
     private final Map<UUID, PendingDenials> players = new ConcurrentHashMap<>();
+    private final Deque<Expiry> expiries = new ArrayDeque<>();
 
     public ProxyChatVerdicts() {
         this(System::nanoTime);
@@ -35,21 +36,42 @@ public final class ProxyChatVerdicts {
 
     void deny(UUID player, ProxyVerdictChannel channel, @Nullable String text) {
         long now = nanoClock.getAsLong();
-        forgetExpired(now);
-        players.compute(player, (ignored, pending) -> {
-            PendingDenials denials = pending == null ? new PendingDenials() : pending;
-            denials.add(channel, text, now);
-            return denials;
+        PendingDenials denials = players.compute(player, (ignored, pending) -> {
+            PendingDenials current = pending == null ? new PendingDenials() : pending;
+            current.add(channel, text, now);
+            return current;
         });
+        if (denials.claimExpiry()) schedule(new Expiry(player, denials, now));
+        sweepDue(now);
     }
 
     int trackedPlayers() {
         return players.size();
     }
 
-    private void forgetExpired(long now) {
-        for (UUID tracked : players.keySet()) {
-            players.computeIfPresent(tracked, (ignored, pending) -> pending.allExpired(now) ? null : pending);
+    int scheduledExpiries() {
+        synchronized (expiries) {
+            return expiries.size();
+        }
+    }
+
+    private void sweepDue(long now) {
+        for (Expiry due = takeDue(now); due != null; due = takeDue(now)) {
+            Expiry next = due.sweep(now);
+            if (next != null) schedule(next);
+        }
+    }
+
+    private void schedule(Expiry expiry) {
+        synchronized (expiries) {
+            expiries.addLast(expiry);
+        }
+    }
+
+    private @Nullable Expiry takeDue(long now) {
+        synchronized (expiries) {
+            Expiry head = expiries.peekFirst();
+            return head != null && head.dueAt(now) ? expiries.pollFirst() : null;
         }
     }
 
@@ -68,6 +90,9 @@ public final class ProxyChatVerdicts {
 
     public void clear() {
         players.clear();
+        synchronized (expiries) {
+            expiries.clear();
+        }
     }
 
     private static String significantText(String text) {
@@ -83,8 +108,38 @@ public final class ProxyChatVerdicts {
         return significant.toString();
     }
 
+    private final class Expiry {
+        private final UUID player;
+        private final PendingDenials denials;
+        private final long scheduledAtNanos;
+
+        private Expiry(UUID player, PendingDenials denials, long scheduledAtNanos) {
+            this.player = player;
+            this.denials = denials;
+            this.scheduledAtNanos = scheduledAtNanos;
+        }
+
+        private boolean dueAt(long now) {
+            return now - scheduledAtNanos > DENIAL_LIFETIME_NANOS;
+        }
+
+        private @Nullable Expiry sweep(long now) {
+            PendingDenials kept = players.computeIfPresent(player, (ignored, current) ->
+                    current == denials && current.allExpired(now) ? null : current);
+            return kept == denials ? new Expiry(player, denials, now) : null;
+        }
+    }
+
     private static final class PendingDenials {
         private final Map<ProxyVerdictChannel, Deque<Denial>> byChannel = new EnumMap<>(ProxyVerdictChannel.class);
+        private boolean expiryScheduled;
+
+        private synchronized boolean claimExpiry() {
+            if (expiryScheduled) return false;
+            expiryScheduled = true;
+            return true;
+        }
+
 
         private synchronized void add(ProxyVerdictChannel channel, @Nullable String text, long now) {
             Deque<Denial> denials = byChannel.computeIfAbsent(channel, ignored -> new ArrayDeque<>());

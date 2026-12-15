@@ -4,6 +4,7 @@ import gg.modl.backend.embedded.EmbeddedServer;
 import gg.modl.minecraft.core.connection.EmbeddedSettings;
 import gg.modl.minecraft.core.support.RecordingPluginLogger;
 import gg.modl.update.CommittedUpdate;
+import gg.modl.update.FailedUpdate;
 import gg.modl.update.ReleaseVersion;
 import gg.modl.update.UpdateDirection;
 import gg.modl.update.UpdateFiles;
@@ -137,6 +138,27 @@ class EmbeddedStartPlanTest {
     }
 
     @Test
+    void anUpdateThatUsedUpItsAttemptsWithoutABackupFailsClosedWithoutStartingAgain() throws Exception {
+        releases.publish(PATCH);
+        UpdateTransaction exhausted = EmbeddedReleases.update(PLUGIN, PATCH).migrating(true);
+        while (!exhausted.exhausted()) exhausted = exhausted.nextAttempt();
+        releases.files().writePending(exhausted.failed("did not start"));
+
+        for (int start = 0; start < 2; start++) {
+            ExecutionException failure = assertThrows(ExecutionException.class, this::start);
+
+            assertTrue(failure.getCause().getMessage().contains("so modl stopped trying it"), failure.getCause().getMessage());
+            assertEquals(UpdateTransaction.MAX_ATTEMPTS, releases.files().readPending().attempts());
+            assertFalse(installed(EmbeddedReleases.patchLibrary(PATCH)));
+        }
+        FailedUpdate recorded = releases.files().readLastFailure();
+        assertEquals(PLUGIN, recorded.from());
+        assertEquals(PATCH, recorded.to());
+        assertEquals("did not start", recorded.reason());
+        assertFalse(recorded.restored());
+    }
+
+    @Test
     void aStagedArchiveThatCannotBeDownloadedStartsTheCurrentVersionAndKeepsTheUpdate() throws Exception {
         Path zip = releases.publish(PATCH);
         byte[] staged = Files.readAllBytes(zip);
@@ -245,12 +267,12 @@ class EmbeddedStartPlanTest {
         releases.publish(PATCH);
         releases.files().writePending(EmbeddedReleases.update(PLUGIN, PATCH));
         StartJournal journal = new StartJournal(releases.files(), Clock.systemUTC(), logger);
-        PayloadPlan attempt = PayloadPlan.of(PLUGIN, journal.read());
+        PayloadPlan attempt = journal.plan(PLUGIN);
         journal.begin(attempt);
 
         journal.recordStall("The built-in panel made no progress for 900 seconds while it was updating.");
 
-        PayloadPlan next = PayloadPlan.of(PLUGIN, journal.read());
+        PayloadPlan next = journal.plan(PLUGIN);
         assertTrue(attempt.attemptsUpdate());
         assertTrue(next.rollsBack());
         assertEquals(PLUGIN, next.version());
@@ -260,7 +282,7 @@ class EmbeddedStartPlanTest {
     @Test
     void aStallWithoutAnUpdateAttemptChangesNothing() throws Exception {
         StartJournal journal = new StartJournal(releases.files(), Clock.systemUTC(), logger);
-        journal.begin(PayloadPlan.of(PLUGIN, journal.read()));
+        journal.begin(journal.plan(PLUGIN));
         releases.files().writePending(EmbeddedReleases.update(PLUGIN, PATCH));
 
         journal.recordStall("late stall");

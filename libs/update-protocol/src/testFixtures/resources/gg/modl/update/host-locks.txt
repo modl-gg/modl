@@ -4,3 +4,4 @@ permit:<path> java.util.concurrent.Semaphore
 progress:<path> java.util.concurrent.atomic.AtomicLong
 held-paths java.util.Set
 kept-channels java.util.List
+kept-channel:<path> java.util.concurrent.atomic.AtomicReference
