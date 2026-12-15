@@ -2,6 +2,7 @@ package gg.modl.update;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
@@ -39,8 +40,6 @@ class StateFileRewriteTest {
         transitions.put("timedOut", pending -> pending.timedOut(NOW, "stalled"));
         transitions.put("failed", pending -> pending.failed("did not start"));
         transitions.put("adopted", pending -> pending.adopted("database-2", false));
-        transitions.put("replacing", pending -> UpdateTransaction.replacing(pending, "replacement", ReleaseVersion.parse("3.0.2"), NOW,
-            "database-1"));
         for (Map.Entry<String, UnaryOperator<UpdateTransaction>> transition : transitions.entrySet()) {
             UpdateFiles files = new UpdateFiles(dataDirectory.resolve(transition.getKey()));
             files.writePending(staged().withHeartbeat(Heartbeat.at(NOW, 60)));
@@ -50,11 +49,25 @@ class StateFileRewriteTest {
 
             String rewritten = text(files.pendingFile());
             assertTrue(rewritten.contains(LATER_FIELD), transition.getKey() + ": " + rewritten);
-            if (!transition.getKey().equals("nextAttempt") && !transition.getKey().equals("rollingBack")
-                && !transition.getKey().equals("replacing")) {
+            if (!transition.getKey().equals("nextAttempt") && !transition.getKey().equals("rollingBack")) {
                 assertTrue(rewritten.contains(LATER_HEARTBEAT_FIELD), transition.getKey() + ": " + rewritten);
             }
         }
+    }
+
+    @Test
+    void aReplacementRecordDoesNotInheritTheFieldsOfTheAttemptItReplaces() throws Exception {
+        UpdateFiles files = new UpdateFiles(dataDirectory);
+        files.writePending(staged().withHeartbeat(Heartbeat.at(NOW, 60)));
+        addLaterFields(files.pendingFile());
+
+        files.writePending(UpdateTransaction.replacing(files.readPending(), "replacement", ReleaseVersion.parse("3.0.2"), NOW,
+            "database-1"));
+
+        String rewritten = text(files.pendingFile());
+        assertTrue(rewritten.contains("\"id\":\"replacement\""), rewritten);
+        assertFalse(rewritten.contains(LATER_FIELD), rewritten);
+        assertFalse(rewritten.contains(LATER_HEARTBEAT_FIELD), rewritten);
     }
 
     @Test

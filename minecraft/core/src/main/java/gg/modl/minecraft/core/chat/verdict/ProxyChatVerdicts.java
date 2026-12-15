@@ -140,7 +140,6 @@ public final class ProxyChatVerdicts {
             return true;
         }
 
-
         private synchronized void add(ProxyVerdictChannel channel, @Nullable String text, long now) {
             Deque<Denial> denials = byChannel.computeIfAbsent(channel, ignored -> new ArrayDeque<>());
             if (denials.size() >= MAX_PENDING_PER_CHANNEL) denials.pollFirst();
