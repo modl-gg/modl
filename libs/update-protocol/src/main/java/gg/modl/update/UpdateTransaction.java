@@ -73,7 +73,6 @@ public final class UpdateTransaction {
         builder.backupSha256 = unfinished.backupSha256;
         builder.schemaChanges = unfinished.schemaChanges;
         builder.phase = unfinished.databaseMayHaveChanged() ? UpdatePhase.MIGRATING : UpdatePhase.STAGED;
-        builder.laterFields = unfinished.laterFields;
         return builder.build();
     }
 
