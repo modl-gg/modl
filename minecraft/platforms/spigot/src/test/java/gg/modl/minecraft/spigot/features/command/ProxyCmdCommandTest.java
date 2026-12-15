@@ -5,6 +5,8 @@ import gg.modl.minecraft.core.util.PluginLogger;
 import gg.modl.minecraft.features.FeatureScheduler;
 import gg.modl.minecraft.features.link.CoreLink;
 import gg.modl.minecraft.features.locale.FeaturesLocaleManager;
+import gg.modl.minecraft.spigot.command.CommandBlockExecutors;
+import gg.modl.minecraft.spigot.command.SpigotCommandOrigins;
 import org.bukkit.command.BlockCommandSender;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
@@ -34,7 +36,7 @@ class ProxyCmdCommandTest {
     private final FeatureScheduler scheduler = mock(FeatureScheduler.class);
     private final ConsoleCommandSender serverConsole = mock(ConsoleCommandSender.class);
     private final ProxyCmdCommand command = new ProxyCmdCommand(locale, mock(PluginLogger.class), scheduler, coreLink,
-            () -> serverConsole);
+            new SpigotCommandOrigins(CommandBlockExecutors.withoutExecuteAs()), () -> serverConsole);
 
     ProxyCmdCommandTest() {
         when(locale.getMessage("command.proxycmd.console_only")).thenReturn("console only");

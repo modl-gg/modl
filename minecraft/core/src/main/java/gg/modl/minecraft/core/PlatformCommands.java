@@ -2,6 +2,7 @@ package gg.modl.minecraft.core;
 
 import gg.modl.minecraft.core.command.NetworkConsoleRun;
 import gg.modl.minecraft.core.command.error.CommandErrorCatalog;
+import org.jspecify.annotations.Nullable;
 import revxrsal.commands.Lamp;
 import revxrsal.commands.command.CommandActor;
 
@@ -23,6 +24,10 @@ public interface PlatformCommands {
     }
     default Collection<String> commandNames(String label) {
         return Collections.singleton(label);
+    }
+
+    default @Nullable String commandBlockLimitation() {
+        return null;
     }
 
     default void dispatchPlayerCommand(UUID uuid, String command) {}

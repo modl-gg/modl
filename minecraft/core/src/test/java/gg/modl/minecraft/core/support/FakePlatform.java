@@ -56,6 +56,7 @@ public class FakePlatform implements Platform {
     private String serverName = "test-server";
     private boolean onlineModeAuthenticated = true;
     private Lamp<CommandActor> lamp;
+    private @Nullable String commandBlockLimitation;
 
     public FakePlatform register(AbstractPlayer player) {
         playersByUuid.put(player.getUuid(), player);
@@ -71,6 +72,16 @@ public class FakePlatform implements Platform {
     public FakePlatform withServerName(String serverName) {
         this.serverName = serverName;
         return this;
+    }
+
+    public FakePlatform withCommandBlockLimitation(String warning) {
+        this.commandBlockLimitation = warning;
+        return this;
+    }
+
+    @Override
+    public @Nullable String commandBlockLimitation() {
+        return commandBlockLimitation;
     }
 
     public FakePlatform autoRunMainThread(boolean autoRun) {

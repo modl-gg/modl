@@ -595,7 +595,15 @@ public class PluginLoader {
         chatCommandLogService.setPolicy(new ChatCommandLogPolicy(logging.chat, logging.commands,
                 commandMatcher(logging.neverLoggedCommands)));
         commandInterceptService.setMutedCommands(commandMatcher(PluginConfiguration.loadMutedCommands(config, logger)));
-        commandOriginPolicy.apply(PluginConfiguration.loadCommandSources(config, logger));
+        CommandSourceSettings commandSources = PluginConfiguration.loadCommandSources(config, logger);
+        commandOriginPolicy.apply(commandSources);
+        announceCommandBlockLimitation(commandSources);
+    }
+
+    private void announceCommandBlockLimitation(CommandSourceSettings commandSources) {
+        if (!commandSources.isCommandBlocks()) return;
+        String limitation = platform.commandBlockLimitation();
+        if (limitation != null) logger.warning(limitation);
     }
 
     private CommandMatcher commandMatcher(Collection<String> commands) {

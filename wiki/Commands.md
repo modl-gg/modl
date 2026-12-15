@@ -117,19 +117,19 @@ Paper, Folia, Spigot, and Fabric. Set in `config.yml` under `command_sources` an
 
 | Runs a modl command | Runs as | Allowed |
 |---|---|---|
-| A player, or a function a player runs | that player | always |
+| A player, also through a click in a book or lectern, or a function run for a player (such as an advancement reward) | that player | always |
 | The console or RCON | the console | always |
-| A data pack function (`load`, `tick`, `/schedule`) | the console; on Fabric not for the console only commands | always |
+| A data pack function (`load`, `tick`, `/schedule`) | the console, but not for the console only commands | always |
 | A command block or command block minecart | the console | `command_blocks: true` |
-| `/execute as <player> run ...` | that player, with their staff role and `/verify` state | `execute_as: true`, from a command block also `command_blocks: true` |
+| `/execute as <player> run ...`, where modl sees the target (below) | that player, with their staff role and `/verify` state | `execute_as: true`, from a command block also `command_blocks: true` |
 | `/execute as` an entity that is not a player | | never |
-| Anything else, such as another plugin's sender, or a sign on Fabric | | never |
+| A sign click command, another plugin's sender, or anything else | | never |
 
 `/execute at`, `positioned`, and `as` yourself do not count as running as another player. `/modl link`, `/modl panel`, `/verify`, and `/tclaim` run only for the player who typed them.
 
 With `execute_as: true`, anyone who can use `/execute` (operators, and command blocks when `command_blocks` is on) can act as any online player, staff included: ban as a moderator, read staff chat, or open their menus.
 
-On Paper, Folia, and Spigot 1.13 and newer, Bukkit hands modl the sender that started `/execute`, not its target. `/execute as` from the console, RCON, or a player therefore runs as that sender, never with more power; only a command block on Paper reveals its target, and a Paper build where modl cannot read it refuses command blocks. A command block minecart, and a command block on Spigot, always runs as a command block. On 1.8 to 1.12, and on Fabric, the target is always known. On Paper a sign or lectern click command runs as the clicking player, or as the target of an `/execute as` an operator wrote into it, whatever these keys say; one without a player counts as a command block. Paper also cannot tell data pack functions from the console, so they can run the console only commands there.
+modl sees the target of `/execute as` on Fabric and on 1.8 to 1.12 from every sender, and on Paper and Folia 1.13 and newer only in a command block. Elsewhere Bukkit hands modl the sender that started `/execute`, so `execute_as` has no effect there and the command runs as that sender, never with more power. A command block minecart, and a command block on Spigot 1.13 and newer, therefore run as a command block. A Paper build where modl cannot read a command block's target refuses command blocks and, while `command_blocks` is on, says so in the console.
 
 ## Spigot, Paper, and Folia servers
 

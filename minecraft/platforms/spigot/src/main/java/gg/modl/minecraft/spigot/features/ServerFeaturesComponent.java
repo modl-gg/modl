@@ -16,6 +16,8 @@ import gg.modl.minecraft.features.moderation.LocalModerationOps;
 import gg.modl.minecraft.features.reporter.ModlBackendReplayUploader;
 import gg.modl.minecraft.features.reporter.hook.AnticheatIntegration;
 import gg.modl.minecraft.features.reporter.hook.AnticheatRegistry;
+import gg.modl.minecraft.spigot.command.CommandBlockExecutors;
+import gg.modl.minecraft.spigot.command.SpigotCommandOrigins;
 import gg.modl.minecraft.spigot.features.command.ModlServerCommand;
 import gg.modl.minecraft.spigot.features.command.ProxyCmdCommand;
 import gg.modl.minecraft.spigot.features.handler.FreezeHandler;
@@ -214,7 +216,7 @@ public class ServerFeaturesComponent extends AbstractServerFeatures implements L
             return;
         }
         command.setExecutor(new ProxyCmdCommand(localeManager, pluginLogger, context.getScheduler(), coreLink,
-                Bukkit::getConsoleSender));
+                new SpigotCommandOrigins(CommandBlockExecutors.withoutExecuteAs()), Bukkit::getConsoleSender));
         configuredCommands.add(command);
     }
 
