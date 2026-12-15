@@ -120,7 +120,7 @@ public final class SurfaceFixtures {
         files.writeCommitted(new CommittedUpdate("sample", TransactionKind.JAR, TO, files.relativeArtifact(TO, ArtifactKind.SERVER),
             SAMPLE_TIME));
         files.writeLastFailure(new FailedUpdate(FROM, TO, SAMPLE_TIME, "sample failure", true));
-        files.recordRevokedKeys(Collections.singleton("0123456789abcdef"));
+        files.recordRevokedKeys(KeyRevocations.of(Collections.singletonMap("0123456789abcdef", Collections.singleton("fedcba9876543210"))));
         List<String> lines = new ArrayList<String>();
         lines.add(STATE_FILES_HEADER);
         stateFile(files.pendingFile(), UpdateTransaction.FORMAT, files::readPending, lines);

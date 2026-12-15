@@ -124,15 +124,15 @@ class StateFileRewriteTest {
     @Test
     void revokedKeysOfANewerWriterKeepTheirFieldsWhenAKeyIsAdded() throws Exception {
         UpdateFiles files = new UpdateFiles(dataDirectory);
-        files.recordRevokedKeys(Collections.singleton("0123456789abcdef"));
+        files.recordRevokedKeys(KeyRevocations.of(Collections.singletonMap("0123456789abcdef", Collections.singleton("aaaaaaaaaaaaaaaa"))));
         Path revoked = files.root().resolve(UpdateFiles.REVOKED_KEYS);
         addLaterFields(revoked);
 
-        files.recordRevokedKeys(Collections.singleton("fedcba9876543210"));
+        files.recordRevokedKeys(KeyRevocations.of(Collections.singletonMap("fedcba9876543210", Collections.singleton("aaaaaaaaaaaaaaaa"))));
 
         String rewritten = text(revoked);
         assertTrue(rewritten.contains(LATER_FIELD), rewritten);
-        assertEquals(2, files.readRevokedKeys().size());
+        assertEquals(2, files.readRevokedKeys().keys().size());
     }
 
     private static UpdateTransaction staged() {

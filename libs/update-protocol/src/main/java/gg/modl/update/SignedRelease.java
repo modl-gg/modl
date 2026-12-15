@@ -34,10 +34,10 @@ public final class SignedRelease {
     private final byte[] envelope;
     private final Set<String> verifiedKeyIds;
     private final Set<String> signerKeyIds;
-    private final Set<String> honoredRevocations;
+    private final KeyRevocations honoredRevocations;
     private final ReleaseManifest manifest;
 
-    private SignedRelease(byte[] envelope, Set<String> verifiedKeyIds, Set<String> signerKeyIds, Set<String> honoredRevocations,
+    private SignedRelease(byte[] envelope, Set<String> verifiedKeyIds, Set<String> signerKeyIds, KeyRevocations honoredRevocations,
                           ReleaseManifest manifest) {
         this.envelope = envelope;
         this.verifiedKeyIds = Collections.unmodifiableSet(verifiedKeyIds);
@@ -58,9 +58,9 @@ public final class SignedRelease {
             List<EnvelopeSignature> signatures = signatures(fields);
             Set<String> verified = verifiedKeys(signatures, keys, payload);
             ReleaseManifest manifest = ReleaseManifest.parse(payload);
-            Set<String> honored = keys.revocationsHonored(verified, manifest.revokedKeys());
+            KeyRevocations honored = keys.revocationsHonored(verified, manifest.revokedKeys());
             Set<String> trusted = new LinkedHashSet<String>(verified);
-            trusted.removeAll(honored);
+            trusted.removeAll(honored.keys());
             for (String signer : trusted) {
                 if (manifest.revokedKeys().contains(signer)) {
                     throw new ReleaseVerificationException(Reason.INVALID_MANIFEST, "The release revokes the key that signed it");
@@ -221,7 +221,7 @@ public final class SignedRelease {
         return verifiedKeyIds;
     }
 
-    public Set<String> honoredRevocations() {
+    public KeyRevocations honoredRevocations() {
         return honoredRevocations;
     }
 

@@ -13,6 +13,7 @@ import java.net.URL;
 import java.net.URLClassLoader;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Base64;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -76,6 +77,23 @@ class Rc1ReaderConformanceTest {
         byte[] envelope = TestReleases.envelopeSignedBy(TestReleases.manifest("3.0.1").write(), List.of(first, second));
 
         assertEquals("3.0.1", call(rc1Manifest(envelope, first), "version").toString());
+    }
+
+    @Test
+    void rc1AndTheNewReaderReadARecoveryRelease() throws Exception {
+        TestReleases signing = TestReleases.create();
+        TestReleases recovery = TestReleases.create();
+        String stolen = TestReleases.create().keyId();
+        byte[] payload = TestReleases.manifest("3.0.1").revokeKey(stolen).write();
+        Map<String, Object> envelope = TestReleases.readJson(TestReleases.envelopeSignedBy(payload, List.of(signing, recovery)));
+        envelope.put("keyId", recovery.keyId());
+        envelope.put("signature", Base64.getEncoder().encodeToString(recovery.sign(payload)));
+        byte[] recoveryRelease = TestReleases.writeJson(envelope);
+
+        assertEquals("3.0.1", call(rc1Manifest(recoveryRelease, recovery), "version").toString());
+        SignedRelease release = SignedRelease.verify(recoveryRelease, TestReleases.keys(signing, recovery));
+        assertEquals(Set.of(signing.keyId(), recovery.keyId()), release.verifiedKeyIds());
+        assertEquals(Set.of(stolen), release.honoredRevocations().keys());
     }
 
     @Test

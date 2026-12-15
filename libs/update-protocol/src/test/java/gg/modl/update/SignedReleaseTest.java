@@ -120,8 +120,8 @@ class SignedReleaseTest {
         SignedRelease release = SignedRelease.verify(signer.envelope(TestReleases.manifest("3.0.1").revokeKey(retired)), signer.keys());
 
         assertEquals(Set.of(retired), release.manifest().revokedKeys());
-        assertEquals(Set.of(retired), release.honoredRevocations());
-        assertTrue(signer.keys().without(Set.of(signer.keyId())).isEmpty());
+        assertEquals(Set.of(retired), release.honoredRevocations().keys());
+        assertEquals(Set.of(signer.keyId()), release.honoredRevocations().revokers(retired));
     }
 
     @Test

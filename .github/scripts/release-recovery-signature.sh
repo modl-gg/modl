@@ -38,7 +38,7 @@ while read -r role key; do
 done < "$KEYS_FILE"
 [ "$found" = true ] || fail "$key_id is not a recovery key of $KEYS_FILE"
 openssl pkeyutl -verify -pubin -keyform DER -inkey "$work/key.der" -rawin -in "$MANIFEST" -sigfile "$work/signature" > /dev/null 2>&1 \
-  || fail "MODL_RELEASE_RECOVERY_SIGNATURE is not a signature of this release's manifest.json by $key_id; sign the manifest.json of this run and set the variable again"
+  || fail "MODL_RELEASE_RECOVERY_SIGNATURE is not a signature of this release's manifest.json by $key_id; sign the manifest.json of this run and set the variable again, or delete the variable"
 
 jq --arg keyId "$key_id" --arg signature "$signature" \
   '.signatures = ((.signatures // []) + [{keyId: .keyId, algorithm: "Ed25519", signature: .signature}, {keyId: $keyId, algorithm: "Ed25519", signature: $signature}])

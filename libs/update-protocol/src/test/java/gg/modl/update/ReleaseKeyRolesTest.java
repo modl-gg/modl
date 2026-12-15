@@ -5,6 +5,9 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import gg.modl.update.ReleaseVerificationException.Reason;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Base64;
 import java.util.List;
@@ -55,8 +58,8 @@ class ReleaseKeyRolesTest {
     void aRecoveryKeyRevokesTheSigningKeyForGood() throws Exception {
         SignedRelease release = trust.verify(recovery.envelope(TestReleases.manifest("3.0.1").revokeKey(signing.keyId())));
 
-        assertEquals(Set.of(signing.keyId()), release.honoredRevocations());
-        assertEquals(Set.of(signing.keyId()), files.readRevokedKeys());
+        assertEquals(Set.of(signing.keyId()), release.honoredRevocations().keys());
+        assertEquals(Set.of(signing.keyId()), files.readRevokedKeys().keys());
         assertEquals(Set.of(recovery.keyId(), spareRecovery.keyId()), trust.keys().keyIds());
         assertReason(Reason.INVALID_SIGNATURE, signing.envelope(TestReleases.manifest("3.0.2")));
         assertReason(Reason.INVALID_SIGNATURE, signing.envelope(TestReleases.manifest("3.0.2").revokeKey(recovery.keyId())));
@@ -67,10 +70,10 @@ class ReleaseKeyRolesTest {
     void onlyAnotherRecoveryKeyRevokesARecoveryKey() throws Exception {
         SignedRelease release = trust.verify(spareRecovery.envelope(TestReleases.manifest("3.0.1").revokeKey(recovery.keyId())));
 
-        assertEquals(Set.of(recovery.keyId()), release.honoredRevocations());
+        assertEquals(Set.of(recovery.keyId()), release.honoredRevocations().keys());
         assertEquals(Set.of(signing.keyId(), spareRecovery.keyId()), trust.keys().keyIds());
         assertReason(Reason.INVALID_SIGNATURE, recovery.envelope(TestReleases.manifest("3.0.2").revokeKey(spareRecovery.keyId())));
-        assertEquals(Set.of(recovery.keyId()), files.readRevokedKeys());
+        assertEquals(Set.of(recovery.keyId()), files.readRevokedKeys().keys());
     }
 
     @Test
@@ -87,7 +90,7 @@ class ReleaseKeyRolesTest {
             TestReleases.manifest("3.0.1").revokeKey(signing.keyId()).write(), List.of(signing, recovery)));
 
         assertEquals(Set.of(recovery.keyId()), release.verifiedKeyIds());
-        assertEquals(Set.of(signing.keyId()), files.readRevokedKeys());
+        assertEquals(Set.of(signing.keyId()), files.readRevokedKeys().keys());
     }
 
     @Test
@@ -102,8 +105,8 @@ class ReleaseKeyRolesTest {
             TestReleases.manifest("3.0.1").revokeKey(spareRecovery.keyId()).write(), List.of(signing, recovery)));
 
         assertEquals(Set.of(signing.keyId(), recovery.keyId()), release.verifiedKeyIds());
-        assertEquals(Set.of(spareRecovery.keyId()), release.honoredRevocations());
-        assertEquals(Set.of(spareRecovery.keyId()), files.readRevokedKeys());
+        assertEquals(Set.of(spareRecovery.keyId()), release.honoredRevocations().keys());
+        assertEquals(Set.of(spareRecovery.keyId()), files.readRevokedKeys().keys());
     }
 
     @Test
@@ -130,6 +133,57 @@ class ReleaseKeyRolesTest {
 
         assertTrue(trust.verify(envelope).honoredRevocations().isEmpty());
         assertTrue(files.readRevokedKeys().isEmpty());
+    }
+
+    @Test
+    void aRevocationIsRecordedWithTheRecoveryKeyThatMadeItCount() throws Exception {
+        trust.verify(recovery.envelope(TestReleases.manifest("3.0.1").revokeKey(signing.keyId())));
+
+        assertEquals(Set.of(recovery.keyId()), files.readRevokedKeys().revokers(signing.keyId()));
+        String written = new String(Files.readAllBytes(revokedKeysFile()), StandardCharsets.UTF_8);
+        assertTrue(written.contains("\"revocations\""), written);
+    }
+
+    @Test
+    void aBareRecordOfTheRecoveryKeyFromAnOlderReaderIsIgnored() throws Exception {
+        writeRevokedKeys("{\"format\":1,\"keys\":[\"" + recovery.keyId() + "\"]}");
+
+        assertEquals(Set.of(signing.keyId(), recovery.keyId(), spareRecovery.keyId()), trust.keys().keyIds());
+        assertEquals(Set.of(signing.keyId()), trust.verify(recovery.envelope(TestReleases.manifest("3.0.1").revokeKey(signing.keyId())))
+            .honoredRevocations().keys());
+        assertEquals(Set.of(recovery.keyId(), spareRecovery.keyId()), trust.keys().keyIds());
+    }
+
+    @Test
+    void aBareRecordOfTheSigningKeyFromAnOlderReaderStillCounts() throws Exception {
+        writeRevokedKeys("{\"format\":1,\"keys\":[\"" + signing.keyId() + "\"]}");
+
+        assertEquals(Set.of(recovery.keyId(), spareRecovery.keyId()), trust.keys().keyIds());
+    }
+
+    @Test
+    void aRecordedRecoveryRevocationCountsOnlyWhenAnotherRecoveryKeyMadeIt() throws Exception {
+        writeRevokedKeys(revocation(recovery.keyId(), signing.keyId()));
+        assertTrue(trust.keys().knows(recovery.keyId()));
+
+        writeRevokedKeys(revocation(recovery.keyId(), recovery.keyId()));
+        assertTrue(trust.keys().knows(recovery.keyId()));
+
+        writeRevokedKeys(revocation(recovery.keyId(), spareRecovery.keyId()));
+        assertEquals(Set.of(signing.keyId(), spareRecovery.keyId()), trust.keys().keyIds());
+    }
+
+    private static String revocation(String key, String by) {
+        return "{\"format\":1,\"keys\":[\"" + key + "\"],\"revocations\":[{\"key\":\"" + key + "\",\"by\":[\"" + by + "\"]}]}";
+    }
+
+    private Path revokedKeysFile() {
+        return files.root().resolve(UpdateFiles.REVOKED_KEYS);
+    }
+
+    private void writeRevokedKeys(String json) throws IOException {
+        Files.createDirectories(files.root());
+        Files.write(revokedKeysFile(), json.getBytes(StandardCharsets.UTF_8));
     }
 
     private void assertReason(Reason reason, byte[] envelope) {

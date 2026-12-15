@@ -369,7 +369,7 @@ class UpdateFilesTest {
         trust.verify(kept.envelope(TestReleases.manifest("3.0.1").revokeKey(revoked.keyId())));
         trust.verify(kept.envelope(TestReleases.manifest("3.0.2")));
 
-        assertEquals(Set.of(revoked.keyId()), files.readRevokedKeys());
+        assertEquals(Set.of(revoked.keyId()), files.readRevokedKeys().keys());
         assertEquals(Set.of(kept.keyId()), trust.keys().keyIds());
         assertThrows(ReleaseVerificationException.class, () -> trust.verify(revoked.envelope(TestReleases.manifest("3.0.3"))));
     }

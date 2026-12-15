@@ -14,7 +14,7 @@
 - A release's `revokedKeys` count only when a recovery key other than the revoked key signed the release; with a signing signature alone, installs verify the release and ignore its revocations.
 - A recovery key is revoked only by a release that another recovery key signed. With one recovery key, it is replaced only by shipping a build with a new key file.
 - A key a release revokes no longer counts as one of its signers, and a release whose every signer it revokes is refused.
-- Installs keep honored revocations in `updates/revoked-keys.json` and never trust those keys again.
+- Installs keep honored revocations in `updates/revoked-keys.json`, each with the recovery keys that made it count (`revocations[]`, beside the plain `keys` list older readers use), and never trust those keys again. A recorded revocation of a recovery key counts only when another recovery key of the running build made it, so a plain entry an older modl wrote after a signing-key-only release never removes a recovery key.
 - The build fails (`verifyReleaseKeys`) on a line without a valid role, a key that is not Ed25519, no recovery key, or too many keys of a role. `verifyReleaseEnvelope` refuses a release that the listed signing key did not sign, that a revoked key signed, that carries a listed key's signature that does not verify, or whose revocations would be ignored.
 
 ## Recovery release (stolen or lost signing key)

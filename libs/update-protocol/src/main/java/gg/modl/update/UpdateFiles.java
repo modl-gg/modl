@@ -42,7 +42,8 @@ public final class UpdateFiles {
     public static final int REVOKED_KEYS_FORMAT = 1;
     public static final int MAX_STATE_BYTES = 64 * 1024;
 
-    private static final Set<String> REVOKED_KEYS_FIELDS = LaterFields.known("format", "keys");
+    private static final String REVOCATIONS = "revocations";
+    private static final Set<String> REVOKED_KEYS_FIELDS = LaterFields.known("format", "keys", REVOCATIONS);
     private static final String TEMPORARY_SUFFIX = ".tmp";
     private static final long STALE_TEMPORARY_MILLIS = TimeUnit.MINUTES.toMillis(10);
     private static final Set<PosixFilePermission> OWNER_ONLY =
@@ -171,21 +172,23 @@ public final class UpdateFiles {
         return HostLocks.exclusively(root.resolve(STATE_LOCK), action);
     }
 
-    public Set<String> readRevokedKeys() throws UpdateStateException {
-        return revokedKeys(read(revokedKeysFile()));
+    public KeyRevocations readRevokedKeys() throws UpdateStateException {
+        return revocations(read(revokedKeysFile()));
     }
 
-    public void recordRevokedKeys(Set<String> revoked) throws IOException {
+    public void recordRevokedKeys(KeyRevocations revoked) throws IOException {
         if (revoked.isEmpty()) {
             return;
         }
         locked(() -> {
             JsonFields recorded = read(revokedKeysFile());
-            Set<String> all = new TreeSet<String>(revokedKeys(recorded));
-            if (all.addAll(revoked)) {
+            KeyRevocations current = revocations(recorded);
+            KeyRevocations merged = current.plus(revoked);
+            if (!merged.equals(current)) {
                 Map<String, Object> json = new LinkedHashMap<String, Object>();
                 json.put("format", REVOKED_KEYS_FORMAT);
-                json.put("keys", new ArrayList<Object>(all));
+                json.put("keys", new ArrayList<Object>(merged.keys()));
+                json.put(REVOCATIONS, revocationEntries(recorded, current, revoked));
                 LaterFields later = recorded == null ? LaterFields.NONE : LaterFields.of(recorded, REVOKED_KEYS_FIELDS);
                 writeAtomically(revokedKeysFile(), Json.write(later.appendTo(json)));
             }
@@ -193,16 +196,54 @@ public final class UpdateFiles {
         });
     }
 
-    private Set<String> revokedKeys(@Nullable JsonFields fields) throws UpdateStateException {
+    private KeyRevocations revocations(@Nullable JsonFields fields) throws UpdateStateException {
         if (fields == null) {
-            return Collections.emptySet();
+            return KeyRevocations.NONE;
         }
         try {
             StateFormat.require(fields, REVOKED_KEYS_FORMAT);
-            return Collections.unmodifiableSet(new LinkedHashSet<String>(fields.optionalTexts("keys")));
+            Map<String, Set<String>> revokers = new LinkedHashMap<String, Set<String>>();
+            for (String key : fields.optionalTexts("keys")) {
+                revokers.put(key, new LinkedHashSet<String>());
+            }
+            for (JsonFields entry : fields.optionalObjects(REVOCATIONS)) {
+                String key = entry.text("key");
+                Set<String> by = revokers.get(key);
+                if (by == null) {
+                    by = new LinkedHashSet<String>();
+                    revokers.put(key, by);
+                }
+                by.addAll(entry.optionalTexts("by"));
+            }
+            return KeyRevocations.of(revokers);
         } catch (InvalidJsonFieldException | RuntimeException e) {
             throw new UpdateStateException(revokedKeysFile(), "is damaged (" + e.getMessage() + ")", e);
         }
+    }
+
+    private List<Object> revocationEntries(@Nullable JsonFields recorded, KeyRevocations current, KeyRevocations added)
+            throws UpdateStateException {
+        List<Object> entries = new ArrayList<Object>();
+        if (recorded != null) {
+            try {
+                for (JsonFields entry : recorded.optionalObjects(REVOCATIONS)) {
+                    entries.add(entry.except(Collections.<String>emptySet()));
+                }
+            } catch (InvalidJsonFieldException e) {
+                throw new UpdateStateException(revokedKeysFile(), "is damaged (" + e.getMessage() + ")", e);
+            }
+        }
+        for (String key : added.keys()) {
+            Set<String> newRevokers = new TreeSet<String>(added.revokers(key));
+            newRevokers.removeAll(current.revokers(key));
+            if (!newRevokers.isEmpty()) {
+                Map<String, Object> entry = new LinkedHashMap<String, Object>();
+                entry.put("key", key);
+                entry.put("by", new ArrayList<Object>(newRevokers));
+                entries.add(entry);
+            }
+        }
+        return entries;
     }
 
     private Path revokedKeysFile() {

@@ -87,7 +87,7 @@ public final class ReleaseEnvelopeCheck {
 
     private static void requireHonoredRevocations(SignedRelease release) throws ReleaseToolException {
         Set<String> ignored = new TreeSet<>(release.manifest().revokedKeys());
-        ignored.removeAll(release.honoredRevocations());
+        ignored.removeAll(release.honoredRevocations().keys());
         if (!ignored.isEmpty()) {
             throw new ReleaseToolException("The release revokes " + String.join(", ", ignored) + ", but carries no "
                 + ReleaseKeyRole.RECOVERY.token() + " signature that may revoke it, so every install would ignore the revocation");

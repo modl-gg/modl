@@ -53,4 +53,10 @@ revoked-keys.json format 1
 revoked-keys.json format number
 revoked-keys.json keys array
 revoked-keys.json keys[] text
+revoked-keys.json revocations array
+revoked-keys.json revocations[] object
+revoked-keys.json revocations[].key text
+revoked-keys.json revocations[].by array
+revoked-keys.json revocations[].by[] text
 requires revoked-keys.json . format
+requires revoked-keys.json revocations[] key

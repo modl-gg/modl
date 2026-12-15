@@ -59,9 +59,13 @@ public final class ReleaseKeys {
         return Hex.encode(ArtifactFiles.newDigest().digest(der)).substring(0, KEY_ID_LENGTH);
     }
 
-    public ReleaseKeys without(Set<String> revokedKeyIds) {
+    public ReleaseKeys without(KeyRevocations recorded) {
         Map<String, ReleaseKey> kept = new LinkedHashMap<String, ReleaseKey>(keysById);
-        kept.keySet().removeAll(revokedKeyIds);
+        for (String revoked : recorded.keys()) {
+            if (role(revoked) != ReleaseKeyRole.RECOVERY || revocableBy(revoked, recorded.revokers(revoked))) {
+                kept.remove(revoked);
+            }
+        }
         return new ReleaseKeys(kept);
     }
 
@@ -90,14 +94,15 @@ public final class ReleaseKeys {
         return key == null ? null : key.role;
     }
 
-    public Set<String> revocationsHonored(Set<String> verifiedSigners, Set<String> requested) {
-        Set<String> honored = new LinkedHashSet<String>();
+    public KeyRevocations revocationsHonored(Set<String> verifiedSigners, Set<String> requested) {
+        Map<String, Set<String>> honored = new LinkedHashMap<String, Set<String>>();
         for (String revoked : requested) {
-            if (revocableBy(revoked, verifiedSigners)) {
-                honored.add(revoked);
+            Set<String> revokers = revokersOf(revoked, verifiedSigners);
+            if (!revokers.isEmpty()) {
+                honored.put(revoked, revokers);
             }
         }
-        return Collections.unmodifiableSet(honored);
+        return KeyRevocations.of(honored);
     }
 
     Map<String, byte[]> publicKeys() {
@@ -113,14 +118,19 @@ public final class ReleaseKeys {
         return key == null ? null : key.der.clone();
     }
 
-    private boolean revocableBy(String revoked, Set<String> verifiedSigners) {
-        for (String signer : verifiedSigners) {
+    private boolean revocableBy(String revoked, Set<String> signers) {
+        return !revokersOf(revoked, signers).isEmpty();
+    }
+
+    private Set<String> revokersOf(String revoked, Set<String> signers) {
+        Set<String> revokers = new LinkedHashSet<String>();
+        for (String signer : signers) {
             ReleaseKeyRole role = role(signer);
             if (role != null && role.countsRevocations() && !signer.equals(revoked)) {
-                return true;
+                revokers.add(signer);
             }
         }
-        return false;
+        return revokers;
     }
 
     private static ReleaseKey parseLine(String line, int number) {
