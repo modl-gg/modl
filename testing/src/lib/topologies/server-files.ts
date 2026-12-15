@@ -139,6 +139,7 @@ export function writeServerProperties(serverDir: string, files: PaperFiles): voi
     "rcon.password": files.rconPassword,
     "broadcast-rcon-to-ops": "false",
     "broadcast-console-to-ops": "false",
+    "enable-command-block": "true",
     ...files.world,
     "generate-structures": "false",
     "spawn-protection": "0",

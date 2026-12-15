@@ -145,7 +145,7 @@ public final class FabricCommands {
     private LiteralCommandNode<CommandSourceStack> gated(LiteralCommandNode<CommandSourceStack> node) {
         Predicate<CommandSourceStack> requirement = node.getRequirement();
         LiteralArgumentBuilder<CommandSourceStack> root = node.createBuilder().requires(CommandRequirements.of(
-                source -> active && CommandOrigins.isRecognized(source) && requirement.test(source)));
+                source -> active && requirement.test(source)));
         IdentityHashMap<CommandNode<CommandSourceStack>, CommandNode<CommandSourceStack>> copies = new IdentityHashMap<>();
         for (CommandNode<CommandSourceStack> child : node.getChildren()) root.then(rebuilt(child, copies));
         return root.build();
@@ -190,7 +190,7 @@ public final class FabricCommands {
 
         @Override
         public FabricCommandActor createActor(CommandSourceStack source, Lamp<FabricCommandActor> lamp) {
-            return new FabricCommandActor(source, lamp);
+            return new FabricCommandActor(source, CommandOrigins.of(source), lamp);
         }
     }
 }

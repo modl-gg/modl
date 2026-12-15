@@ -2,7 +2,8 @@ package gg.modl.minecraft.core.staff.action;
 
 import gg.modl.minecraft.api.AbstractPlayer;
 import gg.modl.minecraft.core.Platform;
-import gg.modl.minecraft.core.util.CommandUtil;
+import gg.modl.minecraft.core.command.CommandOrigin;
+import gg.modl.minecraft.core.command.CommandOriginActor;
 import revxrsal.commands.Lamp;
 import revxrsal.commands.command.CommandActor;
 
@@ -28,13 +29,13 @@ public final class StaffActors {
         }
 
         @Override
-        public UUID uuid() {
-            return actor.uniqueId();
+        public CommandOrigin origin() {
+            return CommandOrigin.of(actor);
         }
 
         @Override
-        public boolean isConsole() {
-            return CommandUtil.isConsole(actor);
+        public UUID uuid() {
+            return actor.uniqueId();
         }
 
         @Override
@@ -48,13 +49,18 @@ public final class StaffActors {
         }
     }
 
-    private static final class PlatformPlayerActor implements CommandActor {
+    private static final class PlatformPlayerActor implements CommandActor, CommandOriginActor {
         private final UUID uuid;
         private final Platform platform;
 
         private PlatformPlayerActor(UUID uuid, Platform platform) {
             this.uuid = uuid;
             this.platform = platform;
+        }
+
+        @Override
+        public CommandOrigin origin() {
+            return CommandOrigin.player(uuid);
         }
 
         @Override

@@ -1,5 +1,7 @@
 package gg.modl.minecraft.core.staff.action;
 
+import gg.modl.minecraft.core.command.CommandOriginPolicy;
+import gg.modl.minecraft.core.command.CommandSourceSettings;
 import gg.modl.minecraft.api.AbstractPlayer;
 import gg.modl.minecraft.core.boot.CoreState;
 import gg.modl.minecraft.core.cache.Cache;
@@ -18,7 +20,7 @@ public final class StaffActionFixture {
     public final MapLocaleManager locale = new MapLocaleManager().withFallback(path -> path);
     public final ModerationSessionService moderation = new ModerationSessionService();
     public final StaffActionContext context;
-    public final StaffActionGate gate = new StaffActionGate(() -> CoreState.RUNNING, cache, locale, null, actor -> false);
+    public final StaffActionGate gate = new StaffActionGate(() -> CoreState.RUNNING, cache, locale, null, new CommandOriginPolicy(CommandSourceSettings.NONE));
 
     public StaffActionFixture() {
         this(new FakePlatform());

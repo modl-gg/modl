@@ -13,6 +13,7 @@ import org.bukkit.command.RemoteConsoleCommandSender;
 import org.bukkit.entity.Player;
 import org.junit.jupiter.api.Test;
 
+import java.util.UUID;
 import java.util.function.Consumer;
 
 import static gg.modl.minecraft.core.util.Java8Collections.mapOf;
@@ -47,7 +48,8 @@ class ProxyCmdCommandTest {
     @Test
     void commandBlocksAndPlayersCannotForwardCommands() {
         CommandSender commandBlock = mock(BlockCommandSender.class);
-        CommandSender player = mock(Player.class);
+        Player player = mock(Player.class);
+        when(player.getUniqueId()).thenReturn(UUID.randomUUID());
 
         command.onCommand(commandBlock, mock(Command.class), "proxycmd", ARGS);
         command.onCommand(player, mock(Command.class), "proxycmd", ARGS);

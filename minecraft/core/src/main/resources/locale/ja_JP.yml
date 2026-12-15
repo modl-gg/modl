@@ -146,6 +146,13 @@ general:
   reload_success: "&a再読み込みが完了しました。"
   reload_error: "&c再読み込み中にエラーが発生しました: {error}"
 
+command_sources:
+  command_blocks_off: "&cコマンドブロックは modl のコマンドを実行できません。許可するには config.yml で &fcommand_sources.command_blocks: true&c に設定し、&f/modl reload&c を実行してください。"
+  execute_as_off: "&cmodl のコマンドは /execute as で他のプレイヤーやエンティティとして実行されません。許可するには config.yml で &fcommand_sources.execute_as: true&c に設定し、&f/modl reload&c を実行してください。"
+  execute_as_not_player: "&c/execute as では、modl のコマンドはプレイヤーとしてのみ実行されます。"
+  unrecognized: "&cここから modl のコマンドは実行できません。"
+  own_account_only: "&cこのコマンドはプレイヤー本人だけが実行できます。/execute as やコマンドブロックからは実行できません。"
+
 command_errors:
   unknown_command: "&c不明なコマンドです: &f{input}"
   unknown_command_suggestions: "&c不明なコマンドです: &f{input}&c。もしかして: &f{suggestions}"

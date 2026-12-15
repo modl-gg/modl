@@ -1,9 +1,11 @@
 package gg.modl.minecraft.fabric.text;
 
 import gg.modl.minecraft.fabric.FabricConsoleLogger;
-import gg.modl.minecraft.fabric.command.CommandOrigins;
+import gg.modl.minecraft.fabric.mixin.CommandSourceStackAccess;
+import net.minecraft.commands.CommandSource;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
 
 public final class Replies {
     private Replies() {
@@ -11,10 +13,12 @@ public final class Replies {
 
     public static void send(CommandSourceStack source, String legacyText) {
         Component message = FabricText.colored(legacyText);
-        if (CommandOrigins.isServerConsole(source)) {
+        CommandSourceStackAccess stack = (CommandSourceStackAccess) source;
+        CommandSource issuer = stack.modl$source();
+        if (issuer instanceof MinecraftServer) {
             FabricConsoleLogger.CONSOLE.info(message.getString());
             return;
         }
-        source.sendSystemMessage(message);
+        if (!stack.modl$silent()) issuer.sendSystemMessage(message);
     }
 }

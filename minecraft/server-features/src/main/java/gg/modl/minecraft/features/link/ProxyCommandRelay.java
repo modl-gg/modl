@@ -1,5 +1,6 @@
 package gg.modl.minecraft.features.link;
 
+import gg.modl.minecraft.core.command.CommandOrigin;
 import gg.modl.minecraft.core.network.MemberAction;
 import gg.modl.minecraft.core.network.MemberActionOutcome;
 import gg.modl.minecraft.core.util.PluginLogger;
@@ -26,7 +27,8 @@ public final class ProxyCommandRelay {
     }
 
     public void relay(Sender sender, String commandLine) {
-        if (!sender.isConsole()) {
+        CommandOrigin origin = sender.origin();
+        if (!origin.isServerOrRemoteConsole()) {
             sender.reply(localeManager.getMessage("command.proxycmd.console_only"));
             return;
         }
@@ -40,7 +42,7 @@ public final class ProxyCommandRelay {
         }
         logger.info("Forwarded /" + rootOf(commandLine) + " to the proxy.");
         Consumer<String> answerTo = sender.answerRecipient();
-        if (sender.answersElsewhere()) {
+        if (answersElsewhere(origin)) {
             sender.reply(localeManager.getMessage("command.proxycmd.forwarded", mapOf("command", commandLine)));
         }
         coreLink.send(MemberAction.proxyCommand(commandLine),
@@ -75,12 +77,14 @@ public final class ProxyCommandRelay {
         return withoutSlash.toLowerCase(Locale.ROOT);
     }
 
+    public static boolean answersElsewhere(CommandOrigin origin) {
+        return origin.kind() == CommandOrigin.Kind.REMOTE_CONSOLE;
+    }
+
     public interface Sender {
-        boolean isConsole();
+        CommandOrigin origin();
 
         void reply(String message);
-
-        boolean answersElsewhere();
 
         Consumer<String> answerRecipient();
     }

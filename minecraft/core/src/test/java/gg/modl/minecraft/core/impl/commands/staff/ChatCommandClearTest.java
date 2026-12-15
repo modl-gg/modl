@@ -10,7 +10,6 @@ import gg.modl.minecraft.core.service.ChatManagementService;
 import gg.modl.minecraft.core.service.StaffChatService;
 import gg.modl.minecraft.core.support.FakeCommandActor;
 import gg.modl.minecraft.core.support.FakePlatform;
-import gg.modl.minecraft.core.util.CommandUtil;
 import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;
@@ -29,7 +28,7 @@ class ChatCommandClearTest {
 
     @Test
     void theBlankLinesReachOnlyPlayersAndOnlyTheClearedLineIsBroadcast() {
-        FakeCommandActor console = new FakeCommandActor(CommandUtil.CONSOLE_UUID, "Console");
+        FakeCommandActor console = FakeCommandActor.console();
 
         command.clear(console, "600");
         command.clear(console, null);

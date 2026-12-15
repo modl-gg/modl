@@ -3,6 +3,7 @@ package gg.modl.minecraft.core.staff.action;
 import gg.modl.minecraft.core.command.AdminOnly;
 import gg.modl.minecraft.core.command.AnyCoreState;
 import gg.modl.minecraft.core.command.LocalConsoleOnly;
+import gg.modl.minecraft.core.command.OwnAccountOnly;
 import gg.modl.minecraft.core.command.PlayerOnly;
 import gg.modl.minecraft.core.command.RequiresPermission;
 import gg.modl.minecraft.core.command.RequiresPlayerView;
@@ -20,6 +21,7 @@ public class StaffRequirement {
     boolean localConsoleOnly;
     boolean anyCoreState;
     boolean playerOnly;
+    boolean ownAccountOnly;
     boolean staffOnly;
     boolean adminOnly;
     boolean playerView;
@@ -38,6 +40,7 @@ public class StaffRequirement {
                 .localConsoleOnly(annotations.contains(LocalConsoleOnly.class))
                 .anyCoreState(annotations.contains(AnyCoreState.class))
                 .playerOnly(annotations.contains(PlayerOnly.class))
+                .ownAccountOnly(annotations.contains(OwnAccountOnly.class))
                 .staffOnly(staffOnly || staffNo2fa)
                 .adminOnly(adminOnly)
                 .playerView(playerView)

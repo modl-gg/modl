@@ -1,5 +1,7 @@
 package gg.modl.minecraft.core.support;
 
+import gg.modl.minecraft.core.command.CommandOriginPolicy;
+import gg.modl.minecraft.core.command.CommandSourceSettings;
 import gg.modl.minecraft.core.PluginServices;
 import gg.modl.minecraft.core.boot.CoreState;
 import gg.modl.minecraft.core.cache.Cache;
@@ -26,7 +28,7 @@ public final class TestPluginServices {
     }
 
     public static StaffActionGate runningGate(Cache cache, LocaleManager localeManager) {
-        return new StaffActionGate(() -> CoreState.RUNNING, cache, localeManager, null, actor -> false);
+        return new StaffActionGate(() -> CoreState.RUNNING, cache, localeManager, null, new CommandOriginPolicy(CommandSourceSettings.NONE));
     }
 
     public static PluginServices install(Cache cache) {

@@ -143,6 +143,13 @@ general:
   reload_success: "&aNeu laden abgeschlossen."
   reload_error: "&cFehler beim Neuladen: {error}"
 
+command_sources:
+  command_blocks_off: "&cBefehlsblöcke können keine modl-Befehle ausführen. Setze &fcommand_sources.command_blocks: true&c in der config.yml und führe &f/modl reload&c aus, um sie zu erlauben."
+  execute_as_off: "&cmodl-Befehle laufen nicht über /execute as für einen anderen Spieler oder ein Objekt. Setze &fcommand_sources.execute_as: true&c in der config.yml und führe &f/modl reload&c aus, um das zu erlauben."
+  execute_as_not_player: "&cÜber /execute as laufen modl-Befehle nur als Spieler."
+  unrecognized: "&cmodl-Befehle können von hier aus nicht ausgeführt werden."
+  own_account_only: "&cNur der Spieler selbst kann diesen Befehl ausführen, nicht über /execute as oder einen Befehlsblock."
+
 command_errors:
   unknown_command: "&cUnbekannter Befehl: &f{input}"
   unknown_command_suggestions: "&cUnbekannter Befehl: &f{input}&c. Meintest du &f{suggestions}&c?"

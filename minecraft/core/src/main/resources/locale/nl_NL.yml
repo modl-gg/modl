@@ -146,6 +146,13 @@ general:
   reload_success: "&aHerladen voltooid."
   reload_error: "&cFout bij herladen: {error}"
 
+command_sources:
+  command_blocks_off: "&cCommandoblokken kunnen geen modl-commando's uitvoeren. Zet &fcommand_sources.command_blocks: true&c in config.yml en voer &f/modl reload&c uit om ze toe te staan."
+  execute_as_off: "&cmodl-commando's worden niet uitgevoerd via /execute as als een andere speler of entiteit. Zet &fcommand_sources.execute_as: true&c in config.yml en voer &f/modl reload&c uit om dit toe te staan."
+  execute_as_not_player: "&cVia /execute as worden modl-commando's alleen als speler uitgevoerd."
+  unrecognized: "&cmodl-commando's kunnen hier niet worden uitgevoerd."
+  own_account_only: "&cAlleen de speler zelf kan dit commando uitvoeren, niet via /execute as of een commandoblok."
+
 command_errors:
   unknown_command: "&cOnbekend commando: &f{input}"
   unknown_command_suggestions: "&cOnbekend commando: &f{input}&c. Bedoelde je &f{suggestions}&c?"

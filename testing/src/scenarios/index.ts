@@ -11,6 +11,7 @@ import { passwordLogin, passwordRestart, passwordStaff, secondFactorRequired, se
 import { banKick } from "./ban-kick";
 import { cloudflareTunnel } from "./cloudflare-tunnel";
 import { commandErrors } from "./command-errors";
+import { commandSources } from "./command-sources";
 import { consoleAllowlist } from "./console-allowlist";
 import { databaseMove } from "./database-move";
 import { embeddedDownload, embeddedDropIn, embeddedTamperedArchive } from "./embedded-archive";
@@ -74,6 +75,7 @@ export const SCENARIOS: readonly Scenario[] = [
   gui,
   report,
   commandErrors,
+  commandSources,
   aiChatReport,
   alts,
   replay,

@@ -1,8 +1,8 @@
 package gg.modl.minecraft.spigot;
 
+import gg.modl.minecraft.core.command.CommandOrigin;
 import gg.modl.minecraft.core.command.NetworkConsoleActor;
 import gg.modl.minecraft.core.command.NetworkConsoleRun;
-import gg.modl.minecraft.core.util.CommandUtil;
 import net.kyori.adventure.audience.Audience;
 import net.kyori.adventure.text.ComponentLike;
 import org.bukkit.Bukkit;
@@ -34,7 +34,7 @@ final class SpigotConsoleActor implements BukkitCommandActor, NetworkConsoleActo
 
     @Override
     public UUID uniqueId() {
-        return CommandUtil.CONSOLE_UUID;
+        return CommandOrigin.networkConsole().actorId();
     }
 
     @Override

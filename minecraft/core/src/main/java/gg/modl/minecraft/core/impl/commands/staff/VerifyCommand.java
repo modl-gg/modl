@@ -3,6 +3,7 @@ package gg.modl.minecraft.core.impl.commands.staff;
 import gg.modl.minecraft.api.AbstractPlayer;
 import gg.modl.minecraft.core.HttpClientHolder;
 import gg.modl.minecraft.core.Platform;
+import gg.modl.minecraft.core.command.OwnAccountOnly;
 import gg.modl.minecraft.core.command.PlayerOnly;
 import gg.modl.minecraft.core.command.StaffNo2fa;
 import gg.modl.minecraft.core.locale.LocaleManager;
@@ -27,7 +28,7 @@ public class VerifyCommand {
 
     @Command("verify")
     @Description("Verify your identity for staff 2FA")
-    @PlayerOnly @StaffNo2fa
+    @PlayerOnly @OwnAccountOnly @StaffNo2fa
     public void verify(CommandActor actor) {
         UUID senderUuid = actor.uniqueId();
 

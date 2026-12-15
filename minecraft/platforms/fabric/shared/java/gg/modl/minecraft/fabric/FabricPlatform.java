@@ -10,7 +10,6 @@ import gg.modl.minecraft.core.cache.PlayerConnection;
 import gg.modl.minecraft.core.command.NetworkConsoleRun;
 import gg.modl.minecraft.core.connection.ProxyForwarding;
 import gg.modl.minecraft.core.util.PluginLogger;
-import gg.modl.minecraft.fabric.command.FabricCommandActor;
 import gg.modl.minecraft.fabric.command.FabricCommands;
 import gg.modl.minecraft.fabric.compat.Profiles;
 import gg.modl.minecraft.fabric.menu.FabricMenus;
@@ -233,11 +232,6 @@ public final class FabricPlatform implements Platform {
     @Override
     public CommandActor networkConsoleActor(Lamp<? extends CommandActor> lamp, NetworkConsoleRun run) {
         return commands.networkConsoleActor(lamp, run);
-    }
-
-    @Override
-    public boolean hasConsoleSender(CommandActor actor) {
-        return actor instanceof FabricCommandActor fabricActor && fabricActor.isServerConsole();
     }
 
     @Override

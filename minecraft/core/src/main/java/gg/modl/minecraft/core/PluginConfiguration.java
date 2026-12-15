@@ -1,5 +1,6 @@
 package gg.modl.minecraft.core;
 
+import gg.modl.minecraft.core.command.CommandSourceSettings;
 import gg.modl.minecraft.core.config.PackagedConfig;
 import gg.modl.minecraft.core.config.RuntimeConfigSource;
 import gg.modl.minecraft.core.util.PluginLogger;
@@ -26,6 +27,9 @@ public final class PluginConfiguration {
     private static final String LOG_CHAT = "chat";
     private static final String LOG_COMMANDS = "commands";
     private static final String NEVER_LOGGED_COMMANDS = "never_logged_commands";
+    private static final String COMMAND_SOURCES = "command_sources";
+    private static final String COMMAND_BLOCKS = "command_blocks";
+    private static final String EXECUTE_AS = "execute_as";
 
     private PluginConfiguration() {
     }
@@ -95,6 +99,27 @@ public final class PluginConfiguration {
                 YamlValues.toBoolean(logging.get(LOG_COMMANDS), YamlValues.toBoolean(defaults.get(LOG_COMMANDS), true)),
                 commandList(logging.containsKey(NEVER_LOGGED_COMMANDS) ? logging.get(NEVER_LOGGED_COMMANDS)
                         : defaults.get(NEVER_LOGGED_COMMANDS), LOGGING + "." + NEVER_LOGGED_COMMANDS, logger));
+    }
+
+    static CommandSourceSettings loadCommandSources(Map<String, Object> config, PluginLogger logger) {
+        Map<String, Object> defaults = PackagedConfig.section(COMMAND_SOURCES);
+        Object configured = config.get(COMMAND_SOURCES);
+        Map<?, ?> sources = configured instanceof Map ? (Map<?, ?>) configured : Collections.emptyMap();
+        if (configured != null && !(configured instanceof Map)) {
+            logger.warning(COMMAND_SOURCES + " in config.yml must be a section; command blocks and /execute as stay off.");
+        }
+        return new CommandSourceSettings(
+                commandSourceSwitch(sources, defaults, COMMAND_BLOCKS, logger),
+                commandSourceSwitch(sources, defaults, EXECUTE_AS, logger));
+    }
+
+    private static boolean commandSourceSwitch(Map<?, ?> sources, Map<String, Object> defaults, String key,
+                                               PluginLogger logger) {
+        boolean shipped = packagedSwitch(defaults.get(key), COMMAND_SOURCES + "." + key);
+        Object configured = sources.get(key);
+        if (configured == null || configured instanceof Boolean) return configured == null ? shipped : (Boolean) configured;
+        logger.warning(COMMAND_SOURCES + "." + key + " in config.yml must be true or false; using " + shipped + ".");
+        return shipped;
     }
 
     private static List<String> commandList(Map<String, Object> config, String key, PluginLogger logger) {

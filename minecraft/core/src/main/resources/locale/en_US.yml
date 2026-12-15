@@ -146,6 +146,13 @@ general:
   reload_success: "&aReload complete."
   reload_error: "&cError reloading: {error}"
 
+command_sources:
+  command_blocks_off: "&cCommand blocks cannot run modl commands. Set &fcommand_sources.command_blocks: true&c in config.yml and run &f/modl reload&c to allow them."
+  execute_as_off: "&cmodl commands do not run through /execute as another player or entity. Set &fcommand_sources.execute_as: true&c in config.yml and run &f/modl reload&c to allow it."
+  execute_as_not_player: "&cThrough /execute as, modl commands run only as a player."
+  unrecognized: "&cmodl commands cannot run from here."
+  own_account_only: "&cOnly the player themselves can run this command, not through /execute as or a command block."
+
 command_errors:
   unknown_command: "&cUnknown command: &f{input}"
   unknown_command_suggestions: "&cUnknown command: &f{input}&c. Did you mean &f{suggestions}&c?"

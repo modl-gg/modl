@@ -2,7 +2,7 @@ package gg.modl.minecraft.core.staff.action;
 
 import gg.modl.minecraft.api.AbstractPlayer;
 import gg.modl.minecraft.core.network.ModerationSessionService;
-import gg.modl.minecraft.core.util.CommandUtil;
+import gg.modl.minecraft.core.command.CommandOrigin;
 import org.junit.jupiter.api.Test;
 import revxrsal.commands.command.CommandActor;
 
@@ -49,13 +49,13 @@ class FreezeActionsTest {
         List<String> replies = new ArrayList<>();
         StaffActor console = new StaffActor() {
             @Override
-            public UUID uuid() {
-                return CommandUtil.CONSOLE_UUID;
+            public CommandOrigin origin() {
+                return CommandOrigin.serverConsole();
             }
 
             @Override
-            public boolean isConsole() {
-                return true;
+            public UUID uuid() {
+                return CommandOrigin.serverConsole().actorId();
             }
 
             @Override

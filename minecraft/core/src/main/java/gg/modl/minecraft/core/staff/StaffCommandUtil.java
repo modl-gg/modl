@@ -14,13 +14,12 @@ public final class StaffCommandUtil {
     public static StaffDisplay resolveActorDisplay(CommandActor actor, Platform platform, Cache cache,
                                                    String consoleFallback, String staffFallback,
                                                    boolean useUsername) {
-        return resolveDisplay(actor.uniqueId(), platform, cache, consoleFallback, staffFallback, useUsername);
+        if (CommandUtil.isConsole(actor)) return consoleDisplay(consoleFallback);
+        return resolvePlayerDisplay(actor.uniqueId(), platform, cache, staffFallback, useUsername);
     }
 
-    public static StaffDisplay resolveDisplay(UUID uuidOrConsole, Platform platform, Cache cache,
-                                              String consoleFallback, String staffFallback, boolean useUsername) {
-        if (CommandUtil.isConsole(uuidOrConsole)) return new StaffDisplay(consoleFallback, consoleFallback);
-        return resolvePlayerDisplay(uuidOrConsole, platform, cache, staffFallback, useUsername);
+    public static StaffDisplay consoleDisplay(String consoleName) {
+        return new StaffDisplay(consoleName, consoleName);
     }
 
     public static StaffDisplay resolvePlayerDisplay(UUID uuid, Platform platform, Cache cache,

@@ -163,12 +163,6 @@ public class BungeePlatform implements Platform {
     }
 
     @Override
-    public boolean hasConsoleSender(CommandActor actor) {
-        return actor instanceof BungeeCommandActor
-                && ((BungeeCommandActor) actor).sender() == ProxyServer.getInstance().getConsole();
-    }
-
-    @Override
     public boolean hostsNetworkMembers() {
         return true;
     }

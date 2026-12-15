@@ -4,7 +4,7 @@ Commands run on the server that runs the modl core: a standalone server, or the 
 
 - Permissions are panel role permissions ([Permissions](Permissions)), not Bukkit or LuckPerms nodes. Staff get them by linking their Minecraft account ([First Run](First-Run#link-your-minecraft-account)).
 - "staff" below means a linked staff member. With `staff_2fa.enabled`, staff commands also need a confirmed `/verify`.
-- The console runs everything except player-only commands, with no permission check.
+- The console and RCON run everything except player-only commands, with no permission check; only the local console runs the [console only](#console-only) commands. Command blocks and `/execute as` are off by default ([below](#command-blocks-and-execute-as)).
 - Tab completion lists every modl command to every player, because roles are checked when a command runs. Argument suggestions, such as player names, appear only for commands you can run and match what you have typed.
 - A missing, unknown, or invalid argument, or extra input after the last one, is answered by modl in the `locale` of `config.yml`; a missing argument names the usage, and a mistyped subcommand lists the closest matches.
 - Aliases are set under `commands:` in `config.yml` ([Plugin Files](Plugin-Files#configyml)).
@@ -100,7 +100,7 @@ Vanished staff are hidden from players outside staff mode, with no join or leave
 
 ## Console only
 
-In the console of the server that runs the core, not through RCON or `/proxycmd`.
+In the console of the server that runs the core, not through RCON, command blocks, `/execute as`, or `/proxycmd`.
 
 | Command | Does |
 |---|---|
@@ -110,6 +110,26 @@ In the console of the server that runs the core, not through RCON or `/proxycmd`
 | `/modl import status` | Progress or last result |
 | `/modl import cancel` | Stop it |
 | `/modl status` | Support report without keys or emails, also while modl is not running (Settings > System > Status shows the same) |
+
+## Command blocks and /execute as
+
+Paper, Folia, Spigot, and Fabric. Set in `config.yml` under `command_sources` and applied by `/modl reload` ([Plugin Files](Plugin-Files#configyml)); a refused source is told which key to set. Proxies have neither.
+
+| Runs a modl command | Runs as | Allowed |
+|---|---|---|
+| A player, or a function a player runs | that player | always |
+| The console or RCON | the console | always |
+| A data pack function (`load`, `tick`, `/schedule`) | the console; on Fabric not for the console only commands | always |
+| A command block or command block minecart | the console | `command_blocks: true` |
+| `/execute as <player> run ...` | that player, with their staff role and `/verify` state | `execute_as: true`, from a command block also `command_blocks: true` |
+| `/execute as` an entity that is not a player | | never |
+| Anything else, such as another plugin's sender, or a sign on Fabric | | never |
+
+`/execute at`, `positioned`, and `as` yourself do not count as running as another player. `/modl link`, `/modl panel`, `/verify`, and `/tclaim` run only for the player who typed them.
+
+With `execute_as: true`, anyone who can use `/execute` (operators, and command blocks when `command_blocks` is on) can act as any online player, staff included: ban as a moderator, read staff chat, or open their menus.
+
+On Paper, Folia, and Spigot 1.13 and newer, Bukkit hands modl the sender that started `/execute`, not its target. `/execute as` from the console, RCON, or a player therefore runs as that sender, never with more power; only a command block on Paper reveals its target, and a Paper build where modl cannot read it refuses command blocks. A command block minecart, and a command block on Spigot, always runs as a command block. On 1.8 to 1.12, and on Fabric, the target is always known. On Paper a sign or lectern click command runs as the clicking player, or as the target of an `/execute as` an operator wrote into it, whatever these keys say; one without a player counts as a command block. Paper also cannot tell data pack functions from the console, so they can run the console only commands there.
 
 ## Spigot, Paper, and Folia servers
 

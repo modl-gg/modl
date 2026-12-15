@@ -1,10 +1,10 @@
 package gg.modl.minecraft.core.staff.action;
 
 import gg.modl.minecraft.api.AbstractPlayer;
+import gg.modl.minecraft.core.network.Freeze;
 import gg.modl.minecraft.core.network.ModerationChange;
 import gg.modl.minecraft.core.network.NetworkAvailability;
 import gg.modl.minecraft.core.staff.StaffCommandUtil.StaffDisplay;
-import gg.modl.minecraft.core.util.CommandUtil;
 import gg.modl.minecraft.core.util.Permissions;
 import lombok.RequiredArgsConstructor;
 
@@ -39,7 +39,7 @@ public final class FreezeActions {
     }
 
     private void freeze(StaffActor actor, UUID targetUuid, String targetName) {
-        UUID staff = actor.isConsole() ? CommandUtil.CONSOLE_UUID : actor.uuid();
+        UUID staff = actor.isConsole() ? Freeze.BY_CONSOLE : actor.uuid();
         ModerationChange change = context.getModeration().freeze(targetUuid, staff);
         if (change == ModerationChange.LIMIT_REACHED) {
             context.reply(actor, "freeze.limit_reached");

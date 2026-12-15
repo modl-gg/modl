@@ -3,16 +3,20 @@ package gg.modl.minecraft.velocity;
 import com.velocitypowered.api.command.CommandSource;
 import com.velocitypowered.api.proxy.ConsoleCommandSource;
 import gg.modl.minecraft.core.command.NetworkConsoleRun;
-import gg.modl.minecraft.core.util.CommandUtil;
+import gg.modl.minecraft.core.command.CommandOrigin;
+import com.velocitypowered.api.proxy.Player;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.ComponentLike;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
+import java.util.UUID;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 class SectionCodeVelocityActorTest {
     private final CommandSource source = mock(CommandSource.class);
@@ -50,10 +54,35 @@ class SectionCodeVelocityActorTest {
     }
 
     @Test
-    void theProxyConsoleIsTheConsoleActor() {
+    void theProxyConsoleIsTheServerConsole() {
         SectionCodeVelocityActor console = new SectionCodeVelocityActor(mock(ConsoleCommandSource.class), null);
 
-        assertEquals(CommandUtil.CONSOLE_UUID, console.uniqueId());
+        assertEquals(CommandOrigin.serverConsole(), console.origin());
+    }
+
+    @Test
+    void aPlayerIsThatPlayer() {
+        Player player = mock(Player.class);
+        UUID id = UUID.randomUUID();
+        when(player.getUniqueId()).thenReturn(id);
+
+        SectionCodeVelocityActor actor = new SectionCodeVelocityActor(player, null);
+
+        assertEquals(CommandOrigin.player(id), actor.origin());
+        assertEquals(id, actor.uniqueId());
+    }
+
+    @Test
+    void anyOtherSourceIsUnrecognized() {
+        assertEquals(CommandOrigin.unrecognized(), new SectionCodeVelocityActor(source, null).origin());
+    }
+
+    @Test
+    void theNetworkConsoleActorIsTheNetworkConsole() {
+        VelocityNetworkConsoleActor console = new VelocityNetworkConsoleActor(mock(ConsoleCommandSource.class), null,
+                new NetworkConsoleRun());
+
+        assertEquals(CommandOrigin.networkConsole(), CommandOrigin.of(console));
     }
 
     private Component sent() {

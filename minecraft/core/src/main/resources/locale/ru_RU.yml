@@ -146,6 +146,13 @@ general:
   reload_success: "&aПерезагрузка завершена."
   reload_error: "&cОшибка при перезагрузке: {error}"
 
+command_sources:
+  command_blocks_off: "&cКомандные блоки не могут выполнять команды modl. Укажите &fcommand_sources.command_blocks: true&c в config.yml и выполните &f/modl reload&c, чтобы разрешить их."
+  execute_as_off: "&cКоманды modl не выполняются через /execute as от имени другого игрока или сущности. Укажите &fcommand_sources.execute_as: true&c в config.yml и выполните &f/modl reload&c, чтобы разрешить это."
+  execute_as_not_player: "&cЧерез /execute as команды modl выполняются только от имени игрока."
+  unrecognized: "&cКоманды modl нельзя выполнить отсюда."
+  own_account_only: "&cЭту команду может выполнить только сам игрок, а не через /execute as или командный блок."
+
 command_errors:
   unknown_command: "&cНеизвестная команда: &f{input}"
   unknown_command_suggestions: "&cНеизвестная команда: &f{input}&c. Возможно, вы имели в виду &f{suggestions}&c?"

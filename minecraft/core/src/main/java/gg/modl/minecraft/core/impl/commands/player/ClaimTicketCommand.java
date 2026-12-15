@@ -9,6 +9,7 @@ import gg.modl.minecraft.core.HttpClientHolder;
 import gg.modl.minecraft.core.Platform;
 import gg.modl.minecraft.core.cache.Cache;
 import gg.modl.minecraft.core.cache.CachedProfile;
+import gg.modl.minecraft.core.command.OwnAccountOnly;
 import gg.modl.minecraft.core.command.PlayerOnly;
 import gg.modl.minecraft.core.service.TicketService;
 import gg.modl.minecraft.core.locale.LocaleManager;
@@ -30,7 +31,7 @@ public class ClaimTicketCommand {
 
     @Command("tclaim")
     @Description("Link an unlinked ticket to your account")
-    @PlayerOnly
+    @PlayerOnly @OwnAccountOnly
     public void claimTicket(CommandActor actor, String ticketId, String accessKey) {
         AbstractPlayer player = platform.getAbstractPlayer(actor.uniqueId(), false);
         if (player == null) {

@@ -9,4 +9,7 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 public interface CommandSourceStackAccess {
     @Accessor("source")
     CommandSource modl$source();
+
+    @Accessor("silent")
+    boolean modl$silent();
 }
