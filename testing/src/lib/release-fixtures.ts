@@ -33,6 +33,7 @@ const POLICY_FILE = join(UPDATE_FIXTURE_DIR, "release-policy.properties");
 const MANIFEST_DIR = join(UPDATE_FIXTURE_DIR, "manifests");
 const READY_FILE = join(UPDATE_FIXTURE_DIR, "ready.txt");
 const KEY_ID_LENGTH = 16;
+const FIXTURE_KEY_ROLE = "recovery";
 const FIXTURE_COMMIT = "0".repeat(40);
 const FIXTURE_DIGEST = `sha256:${"0".repeat(64)}`;
 const FIXTURE_PUBLISHED_AT = "2026-01-01T00:00:00Z";
@@ -92,9 +93,13 @@ function publicKeyDer(privateKey: KeyObject): Buffer {
   return createPublicKey(privateKey).export({ type: "spki", format: "der" });
 }
 
-async function fixtureInputs(publicKey: Buffer): Promise<string> {
+function releaseKeysFile(publicKey: Buffer): string {
+  return `${FIXTURE_KEY_ROLE} ${publicKey.toString("base64")}\n`;
+}
+
+async function fixtureInputs(keysFile: string): Promise<string> {
   const jars = await Promise.all([sha256OfFile(requirePluginJar()), sha256OfFile(requireServerJar())]);
-  return [productVersion(), ...RELEASE_NAMES.map((name) => releaseVersion(name)), publicKey.toString("base64"), ...jars].join("\n");
+  return [productVersion(), ...RELEASE_NAMES.map((name) => releaseVersion(name)), keysFile.trim(), ...jars].join("\n");
 }
 
 function releaseProperties(fixture: ReleaseFixture): string[] {
@@ -188,11 +193,11 @@ async function signRelease(name: ReleaseName, privateKey: KeyObject): Promise<vo
 export async function prepareReleaseFixtures(logger: Logger): Promise<void> {
   mkdirSync(UPDATE_FIXTURE_DIR, { recursive: true });
   const privateKey = signingKey();
-  const publicKey = publicKeyDer(privateKey);
-  const inputs = await fixtureInputs(publicKey);
+  const keysFile = releaseKeysFile(publicKeyDer(privateKey));
+  const inputs = await fixtureInputs(keysFile);
   if (readTextFile(READY_FILE) === inputs) return;
   removePath(READY_FILE);
-  writeText(PUBLIC_KEYS_FILE, `${publicKey.toString("base64")}\n`);
+  writeText(PUBLIC_KEYS_FILE, keysFile);
   writeText(POLICY_FILE, `critical=false\nminUpgradeFrom=${releaseVersion("base")}\n`);
   for (const name of ["minor", "patch", "base"] as const) await buildRelease(name, logger);
   await breakRelease();

@@ -21,7 +21,7 @@ Back up before a MAJOR.MINOR update ([Backups and Restore](Backups-and-Restore))
 - `java -jar modl-server.jar` always starts a small supervisor that runs the server as a second JVM with the same Java options, so updates and rollbacks work on every start. Only the server JVM loads modl, but `-Xms` is reserved by both: count it twice, or leave `-Xms` out. The Docker image runs one JVM.
 - Release candidates (versions such as `3.0.0-rc.2`) are offered only with Settings > System > Updates > Include pre-releases on (Super Admin), or with `--prerelease` on the `update` command; Docker shows the `MODL_IMAGE_TAG` line to set.
 - The Docker digest is the one the signed release names, so a moved tag cannot change what you run.
-- Releases are signed. Only a release signed with a key built into your modl installs; a build without keys shows no updates, and you replace files by hand.
+- Releases are signed. Only a release signed with a key built into your modl installs; a build without keys shows no updates, and you replace files by hand. A release can withdraw a release key only when it is also signed with modl's offline recovery key, so a stolen signing key cannot withdraw the recovery key.
 - Update checks: a conditional check of the signed release file about every 12 hours, identified only by `User-Agent: modl/<version>`. Turn them off in Settings > System > Updates or with `MODL_UPDATE_CHECK=false`.
 
 ## Release candidates
@@ -46,7 +46,7 @@ A failed pre-update backup aborts the update and keeps the old data; free disk s
 
 A database used by a newer version refuses an older one. Either start the newer version again, or restore a backup made by the older version into an empty database with the older version's `restore` ([Backups and Restore](Backups-and-Restore)). `MODL_ALLOW_DOWNGRADE=true` lets an older version start when the schema did not change.
 
-Files in `data/updates/`: `pending.json` (an update in progress), `committed.json`, `last-failure.json`, `revoked-keys.json` (release keys a newer release withdrew), `state.lock`, `versions/` (downloaded releases) and `run/` (verified copies in use). A built-in panel that cannot download a staged update (no network, a mirror that is down) starts the current version and tries again on the next start.
+Files in `data/updates/`: `pending.json` (an update in progress), `committed.json`, `last-failure.json`, `revoked-keys.json` (release keys a recovery-signed release withdrew), `state.lock`, `versions/` (downloaded releases) and `run/` (verified copies in use). A built-in panel that cannot download a staged update (no network, a mirror that is down) starts the current version and tries again on the next start.
 
 ## When Update now is not offered
 

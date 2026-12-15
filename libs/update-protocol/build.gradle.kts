@@ -70,6 +70,29 @@ val toolJar = tasks.register<Jar>("toolJar") {
     from(tool.output)
 }
 
+val verifyReleaseKeys = tasks.register<JavaExec>("verifyReleaseKeys") {
+    group = "verification"
+    description = "Checks the release keys this build bundles: every line has a role and an Ed25519 key, and the roles are complete"
+    val keys = tasks.processResources.map { it.destinationDir.resolve("gg/modl/update/release-keys.txt") }
+    val report = layout.buildDirectory.file("verify-release-keys/report.txt")
+    classpath(tool.runtimeClasspath)
+    mainClass = "gg.modl.update.ReleaseKeysCheck"
+    dependsOn(tasks.processResources)
+    inputs.file(keys).withPathSensitivity(PathSensitivity.NONE)
+    outputs.file(report)
+    argumentProviders.add(CommandLineArgumentProvider {
+        listOf("--keys", keys.get().absolutePath, "--report", report.get().asFile.absolutePath)
+    })
+}
+
+tasks.jar {
+    dependsOn(verifyReleaseKeys)
+}
+
+tasks.check {
+    dependsOn(verifyReleaseKeys)
+}
+
 configurations.consumable("releaseToolElements") {
     attributes {
         modlArtifact(objects, ModlArtifacts.RELEASE_TOOL)

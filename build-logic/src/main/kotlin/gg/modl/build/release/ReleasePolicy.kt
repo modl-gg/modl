@@ -7,11 +7,13 @@ data class ReleasePolicy(
     val minUpgradeFrom: String,
     val minHostVersion: String? = null,
     val minLauncherVersion: String? = null,
+    val revokedKeys: List<String> = emptyList(),
 ) {
     init {
         requireVersion(MIN_UPGRADE_FROM, minUpgradeFrom)
         minHostVersion?.let { requireVersion(REQUIRES_HOST, it) }
         minLauncherVersion?.let { requireVersion(REQUIRES_LAUNCHER, it) }
+        revokedKeys.forEach { require(KEY_ID.matches(it)) { "$REVOKED_KEYS $it is not a key id of 16 lowercase hex characters" } }
     }
 
     fun toolArguments(): List<String> = buildList {
@@ -27,6 +29,10 @@ data class ReleasePolicy(
             add("--requires-launcher")
             add(it)
         }
+        if (revokedKeys.isNotEmpty()) {
+            add("--revoke-keys")
+            add(revokedKeys.joinToString(","))
+        }
     }
 
     companion object {
@@ -35,8 +41,10 @@ data class ReleasePolicy(
         const val MIN_UPGRADE_FROM = "minUpgradeFrom"
         const val REQUIRES_HOST = "requires.host"
         const val REQUIRES_LAUNCHER = "requires.launcher"
-        private val KEYS = setOf(CRITICAL, MIN_UPGRADE_FROM, REQUIRES_HOST, REQUIRES_LAUNCHER)
+        const val REVOKED_KEYS = "revokedKeys"
+        private val KEYS = setOf(CRITICAL, MIN_UPGRADE_FROM, REQUIRES_HOST, REQUIRES_LAUNCHER, REVOKED_KEYS)
         private val FLAGS = mapOf("true" to true, "false" to false)
+        private val KEY_ID = Regex("[0-9a-f]{16}")
 
         fun fileName(version: String): String = "$version.properties"
 
@@ -58,6 +66,7 @@ data class ReleasePolicy(
                     minUpgradeFrom = values[MIN_UPGRADE_FROM] ?: throw IllegalArgumentException("$MIN_UPGRADE_FROM is missing"),
                     minHostVersion = values[REQUIRES_HOST],
                     minLauncherVersion = values[REQUIRES_LAUNCHER],
+                    revokedKeys = values[REVOKED_KEYS]?.split(",")?.map(String::trim).orEmpty(),
                 )
             } catch (invalid: IllegalArgumentException) {
                 throw IllegalArgumentException("$source: ${invalid.message}", invalid)

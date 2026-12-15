@@ -21,7 +21,7 @@ public final class ReleaseTrust {
 
     public SignedRelease verify(byte[] envelope) throws ReleaseVerificationException, IOException {
         SignedRelease release = SignedRelease.verify(envelope, keys());
-        files.recordRevokedKeys(release.manifest().revokedKeys());
+        files.recordRevokedKeys(release.honoredRevocations());
         return release;
     }
 

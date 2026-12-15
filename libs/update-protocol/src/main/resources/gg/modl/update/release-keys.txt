@@ -1,6 +1,12 @@
-# modl release signing keys: one base64 X.509 DER Ed25519 public key per line, at most two.
+# modl release keys: one key per line, "<role> <base64 X.509 DER Ed25519 public key>".
+# signing: signs every release in CI (the release-signing secret MODL_RELEASE_SIGNING_KEY); at most one.
+#   Its revokedKeys never count.
+# recovery: kept offline, never in CI; at most two, at least one whenever this file lists a key.
+#   Signs releases too, and only a release that another recovery key signed makes its revokedKeys count,
+#   so a stolen signing key can be revoked and can never revoke a recovery key.
 # Create a key pair with: openssl genpkey -algorithm ed25519 -out release.pem
-# Public line: openssl pkey -in release.pem -pubout -outform DER | base64
+# Public key for this file: openssl pkey -in release.pem -pubout -outform DER | base64
+# Key id: openssl pkey -in release.pem -pubout -outform DER | sha256sum | cut -c1-16
 # While this file lists no key, release checks and Update now stay off.
-MCowBQYDK2VwAyEAty/i0gd40Or+tW0jX40vWsCv1ICXIRt4wH53Jz5eP4Q=
-MCowBQYDK2VwAyEAF4FOdT/opOKXfZ8ZidHRCBQCR6E9lNh2ctmJNuKCxaI=
+signing MCowBQYDK2VwAyEAty/i0gd40Or+tW0jX40vWsCv1ICXIRt4wH53Jz5eP4Q=
+recovery MCowBQYDK2VwAyEAF4FOdT/opOKXfZ8ZidHRCBQCR6E9lNh2ctmJNuKCxaI=

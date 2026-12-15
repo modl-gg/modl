@@ -157,7 +157,7 @@ final class UpdateCommand implements CliCommand {
                 ArtifactFiles.requireMatches(directory.resolve(artifact.get().file()), artifact.get());
             }
         }
-        context.out().println("Verified modl " + release.version() + " signed with key " + release.keyId());
+        context.out().println("Verified modl " + release.version() + " signed with key " + String.join(", ", release.verifiedKeyIds()));
     }
 
     static UpdateProperties updateProperties(CliContext context) {

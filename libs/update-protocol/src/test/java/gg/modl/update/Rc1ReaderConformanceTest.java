@@ -15,6 +15,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -95,7 +96,7 @@ class Rc1ReaderConformanceTest {
 
         assertEquals(ReleaseVersion.parse("3.0.0-rc.1"), release.version());
         assertEquals("modl-server-3.0.0-rc.1.jar", release.manifest().artifact(ArtifactKind.SERVER).orElseThrow().file());
-        assertEquals("94731ab187c48467", release.keyId());
+        assertEquals(Set.of("94731ab187c48467"), release.verifiedKeyIds());
     }
 
     private static void assertRc1Reads(String version) throws Exception {
@@ -115,7 +116,7 @@ class Rc1ReaderConformanceTest {
     private static Object rc1Manifest(byte[] envelope, TestReleases signer) throws Exception {
         Class<?> keysType = rc1.loadClass("gg.modl.update.ReleaseKeys");
         Class<?> jsonType = rc1.loadClass("gg.modl.update.JsonMaps");
-        Object keys = keysType.getMethod("parse", String.class).invoke(null, signer.publicKeyLine());
+        Object keys = keysType.getMethod("parse", String.class).invoke(null, signer.publicKeyBase64());
         Object json = Proxy.newProxyInstance(rc1, new Class<?>[] {jsonType}, (proxy, method, arguments) -> {
             if ("read".equals(method.getName())) {
                 return TestReleases.readJson((byte[]) arguments[0]);
