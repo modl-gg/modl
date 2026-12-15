@@ -49,6 +49,8 @@ const PANEL_SPRING_START_MARGIN_MS = 60_000;
 const CORE_START_IDLE_MS = PANEL_STALL_TIMEOUT_MS + PANEL_SPRING_START_MARGIN_MS;
 const CORE_START_LIMIT_MS = 1_800_000;
 const PANEL_POLL_MS = 1000;
+const WORLD_RULE_TIMEOUT_MS = 30_000;
+const WORLD_RULE_RETRY_MS = 500;
 const PANEL_HOST_LOG_TAIL = 20;
 
 const STOP_PHASES: readonly (readonly ServerState["role"][])[] = [
@@ -365,9 +367,21 @@ export class Environment {
   async prepareWorlds(): Promise<void> {
     for (const name of this.serverNames().filter((server) => this.server(server).rconPort !== null)) {
       for (const command of lineOf(this.state.options).paper.worldRules()) {
-        await this.console(name)
-          .rcon(command)
-          .catch((error: unknown) => this.logger.debug(`${name}: ${command} failed: ${errorMessage(error)}`));
+        await this.sendWorldRule(name, command);
+      }
+    }
+  }
+
+  private async sendWorldRule(name: string, command: string): Promise<void> {
+    const deadline = Date.now() + WORLD_RULE_TIMEOUT_MS;
+    for (;;) {
+      try {
+        await this.console(name).rcon(command);
+        return;
+      } catch (error) {
+        if (Date.now() >= deadline) throw new Error(`${name} did not accept "${command}" over RCON: ${errorMessage(error)}`, { cause: error });
+        this.logger.debug(`${name}: ${command} failed (${errorMessage(error)}), retrying`);
+        await sleep(WORLD_RULE_RETRY_MS);
       }
     }
   }

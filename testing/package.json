@@ -17,7 +17,7 @@
     "dev": "tsx src/devnet/cli.ts",
     "scenario": "tsx src/cli.ts scenario",
     "mcp": "tsx src/mcp.ts",
-    "fixture:litebans": "../gradlew -p fixtures/litebans jar -Pmodl.serverJava=$(sed -n 's/^modl[.]serverJava=//p' ../gradle.properties)",
+    "fixture:litebans": "../gradlew -p fixtures/litebans jar -Pmodl.serverJava=$(sed -n 's/^modl[.]serverJava=//p' ../gradle.properties) && touch fixtures/litebans/build/libs/litebans-fixture.jar",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "lint:fast": "eslint . --cache --cache-strategy content --cache-location node_modules/.cache/eslint/",

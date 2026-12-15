@@ -28,6 +28,12 @@ async function rcon(t: ScenarioContext, command: string): Promise<string> {
   return reply;
 }
 
+const SNBT_ESCAPE = /\\([\\'"])/g;
+
+function unquoteSnbt(blockData: string): string {
+  return blockData.replaceAll(SNBT_ESCAPE, "$1");
+}
+
 async function runCommandBlock(t: ScenarioContext, command: string, expect: RegExp): Promise<string> {
   const { x, y, z } = BLOCK;
   await rcon(t, CommandBlockCommands.clear(x, y + 1, z));
@@ -37,7 +43,7 @@ async function runCommandBlock(t: ScenarioContext, command: string, expect: RegE
   const deadline = Date.now() + OUTPUT_TIMEOUT_MS;
   let output = "";
   while (Date.now() < deadline) {
-    output = (await t.consoleExpect(CommandBlockCommands.lastOutput(x, y, z), CommandBlockCommands.blockDataReply)).matched ?? "";
+    output = unquoteSnbt((await t.consoleExpect(CommandBlockCommands.lastOutput(x, y, z), CommandBlockCommands.blockDataReply)).matched ?? "");
     if (expect.test(output)) break;
     await t.sleep(OUTPUT_POLL_MS);
   }
