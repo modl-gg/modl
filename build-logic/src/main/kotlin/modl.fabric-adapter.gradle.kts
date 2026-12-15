@@ -1,12 +1,14 @@
 import com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar
 import gg.modl.build.ModlArtifacts
 import gg.modl.build.ModlJavaExtension
+import gg.modl.build.ModlPackages
 import gg.modl.build.PackageRelocation
 import gg.modl.build.PluginRelocations
 import gg.modl.build.VerifyPlatformLinkage
 import gg.modl.build.fabric.FabricModLayout
 import gg.modl.build.fabric.FabricRelocations
 import gg.modl.build.fabric.FabricTarget
+import gg.modl.build.fabric.FabricTargets
 import gg.modl.build.fabric.ModlFabricExtension
 import gg.modl.build.fabric.WriteFabricAdapterMetadata
 import gg.modl.build.library
@@ -27,7 +29,7 @@ fun catalogVersion(alias: String): String = catalog.findVersion(alias).orElseThr
     GradleException("Missing version $alias in gradle/libs.versions.toml")
 }.requiredVersion
 
-val target = FabricTarget.of(project) { key -> catalogVersion("fabric-minecraft-$key") }
+val target = FabricTarget.of(project, FabricTargets.parse(providers.fileContents(layout.settingsDirectory.file(FabricTargets.FILE)).asText.get()))
 val adapterModId = FabricModLayout.adapterId(project.name)
 val fabricApi = "${catalog.library("fabric-api").get().module}:${catalogVersion("fabric-api-${target.catalogKey}")}"
 val minecraft = "${catalog.library("fabric-minecraft").get().module}:${target.minecraft}"
@@ -43,7 +45,7 @@ val modlFabric = extensions.create<ModlFabricExtension>("modlFabric").apply {
 }
 
 the<ModlJavaExtension>().apply {
-    toolchain = maxOf(target.java, ModlJavaExtension.TOOLCHAIN_VERSION)
+    toolchain = ModlJavaExtension.serverJava(providers).map { maxOf(target.java, it) }
     release = target.java
     unmarkedPackages.add(FabricModLayout.MIXIN_PACKAGE)
 }
@@ -116,9 +118,11 @@ val adapterMetadata = tasks.register<WriteFabricAdapterMetadata>("fabricAdapterM
     this.minecraft = target.minecraft
     loader = loaderVersion
     java = target.java
-    packetEventsAvailable = target.packetEventsAvailable
+    packetEvents = target.packetEvents
+    packetEventsBreaks = target.packetEventsBreaks
     refmap = !target.unobfuscated
     sources.from(sourceSets.main.map { it.java.srcDirs })
+    classes.from(sourceSets.main.get().output.classesDirs)
     outputDirectory = layout.buildDirectory.dir("generated/fabric-adapter-metadata")
 }
 
@@ -155,8 +159,6 @@ val adapterJarFile: Provider<RegularFile> = if (target.unobfuscated) {
     remapJar.flatMap { it.archiveFile }
 }
 
-val minecraftServerLibraryPackages = listOf("com.google.common", "com.mojang.brigadier", "org.slf4j", "io.netty", "net.minecraft",
-    "net.fabricmc", "com.mojang.authlib")
 val minecraftServerLibraries = configurations.compileClasspath.map { classpath -> classpath.filter { it.isFile } }
 val runtimeLoadedDestinations = PluginRelocations.SHARED_CLASS_LOADER.map(PackageRelocation::destination)
 
@@ -167,11 +169,11 @@ val verifyAdapterLinkage = tasks.register<VerifyPlatformLinkage>("verifyAdapterL
     pluginJar = shadowJar.flatMap { it.archiveFile }
     runtimeLoadedLibraries.from(shippedModJar, runtimeLoadedLibraryFiles)
     report = layout.buildDirectory.file("verify-adapter-linkage/report.txt")
-    pluginPackages.add("gg.modl")
+    pluginPackages.add(ModlPackages.ROOT)
     runtimeLoadedPackages.addAll(runtimeLoadedDestinations)
     platform(FabricModLayout.MOD_METADATA, javaVersion = target.java) {
         entrypointKey = FabricModLayout.ADAPTER_ENTRYPOINT_KEY
-        serverLibraryPackages.addAll(minecraftServerLibraryPackages)
+        serverLibraryPackages.addAll(FabricModLayout.SERVER_PROVIDED_PACKAGES)
         serverLibraries.from(minecraftServerLibraries)
     }
 }
@@ -183,10 +185,10 @@ val verifyModLinkage = tasks.register<VerifyPlatformLinkage>("verifyModLinkage")
     pluginJar.fileProvider(shippedModJar.flatMap { it.elements }.map { it.single().asFile })
     runtimeLoadedLibraries.from(runtimeLoadedLibraryFiles)
     report = layout.buildDirectory.file("verify-mod-linkage/report.txt")
-    pluginPackages.add("gg.modl")
+    pluginPackages.add(ModlPackages.ROOT)
     runtimeLoadedPackages.addAll(runtimeLoadedDestinations)
     platform(FabricModLayout.MOD_METADATA, javaVersion = target.java) {
-        serverLibraryPackages.addAll(minecraftServerLibraryPackages)
+        serverLibraryPackages.addAll(FabricModLayout.SERVER_PROVIDED_PACKAGES)
         serverLibraries.from(minecraftServerLibraries)
     }
 }

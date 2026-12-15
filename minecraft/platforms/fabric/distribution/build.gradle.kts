@@ -1,8 +1,10 @@
 import gg.modl.build.ModlArtifacts
+import gg.modl.build.PluginJarContents
 import gg.modl.build.VerifyArchiveSize
 import gg.modl.build.WriteEmbeddedPayloadPin
 import gg.modl.build.fabric.FabricModLayout
 import gg.modl.build.fabric.FabricRelocations
+import gg.modl.build.fabric.FabricTargets
 import gg.modl.build.fabric.VerifyFabricMod
 import gg.modl.build.fabric.WriteFabricModMetadata
 import gg.modl.build.modlArtifact
@@ -18,11 +20,7 @@ java {
     disableAutoTargetJvm()
 }
 
-val modJarBudgetBytes = 15_300_000L
-
-val adapterProjects = project.parent?.subprojects.orEmpty()
-    .filter { FabricModLayout.ADAPTER_PROJECT_NAME.matches(it.name) }
-    .sortedBy { it.name }
+val fabricTargets = FabricTargets.parse(providers.fileContents(layout.settingsDirectory.file(FabricTargets.FILE)).asText.get())
 
 val adapters = configurations.dependencyScope("adapters")
 val adapterJarFiles = configurations.resolvable("adapterJarFiles") {
@@ -54,7 +52,7 @@ dependencies {
     implementation(project(":minecraft:server-features"))
     implementation(project(":libs:cirrus:cirrus-common"))
     implementation(project(":libs:libby:libby-core"))
-    adapterProjects.forEach { "adapters"(project(it.path)) }
+    fabricTargets.forEach { "adapters"(project(":minecraft:platforms:fabric:${it.projectName}")) }
     "runtimeLoadedLibraries"(project(":proto"))
     "embeddedServer"(project(":backend"))
 }
@@ -89,7 +87,7 @@ tasks.shadowJar {
     from(modMetadata)
     from(layout.settingsDirectory.file("LICENSE"), layout.settingsDirectory.file("THIRD_PARTY_NOTICES.md"))
     from(layout.settingsDirectory.dir("licenses")) {
-        into(FabricModLayout.LICENSES_DIRECTORY)
+        into(PluginJarContents.LICENSES_DIRECTORY)
     }
     from(embeddedPayloadPin) {
         into(FabricModLayout.PAYLOAD_PIN_DIRECTORY)
@@ -113,8 +111,8 @@ val verifyFabricMod = tasks.register<VerifyFabricMod>("verifyFabricMod") {
     bundledLibraries.from(runtimeLoadedLibraryFiles)
     modId = providers.gradleProperty("plugin.id")
     expectedVersion = project.version.toString()
-    adapterIds = adapterProjects.map { FabricModLayout.adapterId(it.name) }.toSet()
-    requiredLicenses = FabricModLayout.BUNDLED_LICENSES
+    adapterIds = fabricTargets.map { it.adapterId }.toSet()
+    requiredLicenses = PluginJarContents.BUNDLED_LICENSES
     report = layout.buildDirectory.file("verify-fabric-mod/report.txt")
 }
 
@@ -122,7 +120,7 @@ val verifyModJarSize = tasks.register<VerifyArchiveSize>("verifyModJarSize") {
     group = "verification"
     description = "Fails when the Fabric mod jar grows past its size budget; hosting panels limit uploads"
     archive.set(modJarFile)
-    maximumBytes = modJarBudgetBytes
+    maximumBytes = PluginJarContents.UPLOAD_BUDGET_BYTES
     report = layout.buildDirectory.file("verify-mod-jar-size/report.txt")
 }
 

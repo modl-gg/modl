@@ -16,11 +16,15 @@ echo >> "$work/keys.txt"
   -Pmodl.releaseCommit="$(git rev-parse HEAD)" -Pmodl.releasePublishedAt=2026-01-01T00:00:00Z \
   -Pmodl.releaseImageRepository=ghcr.io/modl-gg/modl -Pmodl.releaseImageDigest="$digest"
 
+signing_step="$(.github/scripts/workflow-step.sh .github/workflows/release.yml "Sign the manifest")"
+
 sign() {
-  openssl pkeyutl -sign -rawin -inkey "$work/key.pem" -in "$1" -out "$work/manifest.sig"
-  jq -n --arg keyId "$(openssl pkey -in "$work/key.pem" -pubout -outform DER | sha256sum | cut -c1-16)" \
-    --arg payload "$(base64 -w0 "$1")" --arg signature "$(base64 -w0 "$work/manifest.sig")" \
-    '{format:1,keyId:$keyId,payload:$payload,signature:$signature}' > "$2"
+  local step="$work/signing-step"
+  mkdir -p "$step/runner-temp"
+  cp "$1" "$step/manifest.json"
+  (cd "$step" && SIGNING_KEY="$(cat "$work/key.pem")" MANIFEST_SHA256="$(sha256sum manifest.json | cut -d' ' -f1)" \
+    RUNNER_TEMP="$step/runner-temp" bash --noprofile --norc -eo pipefail -c "$signing_step")
+  cp "$step/modl-release.json" "$2"
 }
 
 verify() {
@@ -38,4 +42,4 @@ if verify "$work/tampered-release.json" "$work/tampered.json" > "$work/tampered.
   exit 1
 fi
 grep -q "The release signature is not valid" "$work/tampered.log" || { cat "$work/tampered.log"; echo "::error::A tampered manifest failed for another reason"; exit 1; }
-echo "releaseManifest writes a manifest that the release signing step signs and verifyReleaseEnvelope verifies, and a tampered one is refused"
+echo "releaseManifest writes a manifest that the release workflow's signing step signs and verifyReleaseEnvelope verifies, and a tampered one is refused"

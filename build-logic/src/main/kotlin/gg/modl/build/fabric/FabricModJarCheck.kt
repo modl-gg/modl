@@ -1,6 +1,7 @@
 package gg.modl.build.fabric
 
 import gg.modl.build.EmbeddedPayloadPin
+import gg.modl.build.ModlPackages
 import gg.modl.build.PackageRelocation
 import gg.modl.build.linkage.ClassFile
 
@@ -10,6 +11,7 @@ class FabricModJarCheck(private val expected: Expectations) {
         val version: String,
         val adapterIds: Set<String>,
         val bundledLibraries: Set<String>,
+        val bundledLibraryClasses: Set<String>,
         val requiredFiles: List<String>,
         val payload: EmbeddedPayloadPin,
         val runtimeLoaded: List<PackageRelocation>,
@@ -21,6 +23,7 @@ class FabricModJarCheck(private val expected: Expectations) {
     private val unrelocatedPackages = (expected.runtimeLoaded + expected.shaded).map { pathOf(it.pattern) }
     private val runtimeLoadedPackages = expected.runtimeLoaded.map { pathOf(it.destination) }
     private val shadedPackages = expected.shaded.map { pathOf(it.destination) }
+    private val bundledLibraryPackages = expected.bundledLibraryClasses.filter { '/' in it }.map { it.substringBeforeLast('/') + "/" }.toSet()
 
     fun check(mod: ArchiveEntries): Result {
         val metadata = mod.json(FabricModLayout.MOD_METADATA)
@@ -121,7 +124,8 @@ class FabricModJarCheck(private val expected: Expectations) {
 
     private fun outerContentProblems(mod: ArchiveEntries, classes: Map<String, ClassFile>): List<String> {
         val problems = mutableListOf<String>()
-        mod.classes().keys.filter { it.startsWith(MIXIN_PATH) }.forEach { problems += "$it is a mixin; only the Minecraft adapters carry mixins" }
+        val classNames = mod.classes().keys
+        classNames.filter { it.startsWith(MIXIN_PATH) }.forEach { problems += "$it is a mixin; only the Minecraft adapters carry mixins" }
         classes.forEach { (entry, parsed) ->
             GAME_PACKAGES.filter { prefix -> parsed.referencedClasses.any { it.startsWith(prefix) } }
                 .forEach { problems += "$entry references $it; only the Minecraft adapters may" }
@@ -135,7 +139,11 @@ class FabricModJarCheck(private val expected: Expectations) {
         if (bundled != expected.bundledLibraries) {
             problems += "${FabricModLayout.BUNDLED_LIBRARIES_DIRECTORY}/ holds ${bundled.sorted()}, not the runtime-loaded ${expected.bundledLibraries.sorted()}"
         }
-        FORBIDDEN_PREFIXES.forEach { (prefix, label) ->
+        classNames.filterNot { it.startsWith(MODL_PATH) }
+            .forEach { problems += "$it is not a modl class; the Fabric mod ships only modl's own and relocated classes, the server and other mods provide the rest" }
+        bundledLibraryPackages.filter { prefix -> classNames.any { it.startsWith(prefix) } }
+            .forEach { problems += "$it belongs to a library bundled in ${FabricModLayout.BUNDLED_LIBRARIES_DIRECTORY}/ and must not ship as classes" }
+        OTHER_MODULES.forEach { (prefix, label) ->
             if (mod.names.any { it.startsWith(prefix) }) problems += "$label ($prefix) must not ship in the Fabric mod"
         }
         shadedPackages.filterNot { prefix -> mod.files.any { it.startsWith(prefix) && it.endsWith(CLASS_SUFFIX) } }
@@ -162,19 +170,26 @@ class FabricModJarCheck(private val expected: Expectations) {
         if (FabricModLayout.PACKET_EVENTS_MOD in depends) {
             problems += "$label must not hard-depend on PacketEvents; modl offers text menus without it"
         }
-        val entrypoints = metadata["entrypoints"] as? Map<*, *> ?: emptyMap<Any, Any>()
-        if (entrypoints.keys != setOf(FabricModLayout.ADAPTER_ENTRYPOINT_KEY) ||
-            entrypoints[FabricModLayout.ADAPTER_ENTRYPOINT_KEY] != listOf(FabricModLayout.ADAPTER_ENTRYPOINT)
-        ) {
-            problems += "$label must name ${FabricModLayout.ADAPTER_ENTRYPOINT} as its only ${FabricModLayout.ADAPTER_ENTRYPOINT_KEY} entrypoint"
-        }
-        if (!archive.has(classEntry(FabricModLayout.ADAPTER_ENTRYPOINT))) problems += "$label lacks ${FabricModLayout.ADAPTER_ENTRYPOINT}"
+        problems += entrypointProblems(label, archive, metadata)
         problems += mixinProblems(label, archive, adapter, metadata)
         archive.files.filterNot { allowedInAdapter(it, adapter.id) }
             .forEach { problems += "$label holds $it; an adapter carries only Fabric adapter classes and its mixin configuration" }
         archive.classes().keys.filter(mod::has).forEach { problems += "$label repeats $it from the outer jar" }
         problems += relocationProblems(label, archive, parsedClasses(label, archive, problems))
         return problems
+    }
+
+    private fun entrypointProblems(label: String, archive: ArchiveEntries, metadata: Map<*, *>): List<String> {
+        val entrypoints = metadata["entrypoints"] as? Map<*, *> ?: emptyMap<Any, Any>()
+        val declared = (entrypoints[FabricModLayout.ADAPTER_ENTRYPOINT_KEY] as? List<*>).orEmpty()
+        val entrypoint = declared.singleOrNull() as? String
+        if (entrypoints.keys != setOf(FabricModLayout.ADAPTER_ENTRYPOINT_KEY) || entrypoint == null) {
+            return listOf("$label must name one class as its only ${FabricModLayout.ADAPTER_ENTRYPOINT_KEY} entrypoint")
+        }
+        val parsed = archive.bytes(classEntry(entrypoint))?.let { runCatching { ClassFile.parse(it) }.getOrNull() }
+            ?: return listOf("$label lacks its ${FabricModLayout.ADAPTER_ENTRYPOINT_KEY} entrypoint $entrypoint")
+        return if (ADAPTER_INTERFACE_NAME in parsed.interfaces) emptyList()
+        else listOf("$label entrypoint $entrypoint does not implement ${FabricModLayout.ADAPTER_INTERFACE}")
     }
 
     private fun mixinProblems(label: String, archive: ArchiveEntries, adapter: FabricAdapterJar, metadata: Map<*, *>): List<String> {
@@ -233,26 +248,16 @@ class FabricModJarCheck(private val expected: Expectations) {
         const val CLASS_SUFFIX = ".class"
         const val OUTER_LABEL = "the outer jar"
         val TRAILING_ZEROS = Regex("(\\.0)+$")
-        const val ADAPTER_CLASSES = "gg/modl/minecraft/fabric/"
+        val ADAPTER_INTERFACE_NAME = FabricModLayout.internalName(FabricModLayout.ADAPTER_INTERFACE)
+        val ADAPTER_CLASSES = ADAPTER_INTERFACE_NAME.substringBeforeLast('/') + "/"
+        val MODL_PATH = FabricModLayout.internalName(ModlPackages.ROOT) + "/"
         val NESTED_PREFIX = "${FabricModLayout.NESTED_JARS_DIRECTORY}/"
         val MIXIN_PATH = FabricModLayout.MIXIN_PACKAGE.replace('.', '/') + "/"
         val ADAPTER_ID = Regex(Regex.escape(FabricModLayout.ADAPTER_ID_PREFIX) + "[0-9]+(_[0-9]+)+")
         val EXACT_RELEASE = Regex("[0-9]+(\\.[0-9]+)+")
         val GAME_PACKAGES = listOf("net/minecraft/", "net/fabricmc/fabric/", "org/spongepowered/")
 
-        val FORBIDDEN_PREFIXES = listOf(
-            "gg/modl/proto/" to "proto classes (bundled as a library jar)",
-            "com/google/common/" to "Guava classes (Minecraft provides Guava)",
-            "com/mojang/" to "Minecraft library classes",
-            "org/slf4j/" to "slf4j classes (Minecraft provides slf4j)",
-            "com/github/retrooper/" to "PacketEvents API classes",
-            "io/github/retrooper/" to "PacketEvents platform classes",
-            "net/kyori/" to "adventure classes",
-            "net/minecraft/" to "Minecraft classes",
-            "net/fabricmc/" to "Fabric classes",
-            "org/bukkit/" to "Bukkit classes",
-            "com/velocitypowered/" to "Velocity classes",
-            "net/md_5/" to "BungeeCord classes",
+        val OTHER_MODULES = listOf(
             "gg/modl/backend/" to "embedded server classes",
             "gg/modl/minecraft/spigot/" to "Spigot platform classes",
             "gg/modl/minecraft/velocity/" to "Velocity platform classes",
@@ -262,7 +267,7 @@ class FabricModJarCheck(private val expected: Expectations) {
 
         val REQUIRED_ENTRIES = listOf(
             "gg/modl/minecraft/core/boot/PluginLifecycle.class",
-            "gg/modl/minecraft/fabric/FabricAdapter.class",
+            FabricModLayout.internalName(FabricModLayout.ADAPTER_INTERFACE) + ".class",
             "gg/modl/update/release-keys.txt",
             "LICENSE",
             "THIRD_PARTY_NOTICES.md",

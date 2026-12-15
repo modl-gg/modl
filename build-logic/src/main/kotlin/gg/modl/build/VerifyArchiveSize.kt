@@ -33,7 +33,7 @@ abstract class VerifyArchiveSize : DefaultTask() {
         if (size > budget) {
             throw GradleException(
                 "${file.name} is ${megabytes(size)}, over its ${megabytes(budget)} budget. Keep runtime-downloadable " +
-                    "libraries out of the jar, or raise the budget deliberately in the build script."
+                    "libraries out of the jar, or raise the budget deliberately in PluginJarContents."
             )
         }
         report.get().asFile.writeText("${file.name}: ${megabytes(size)} of ${megabytes(budget)} ($size of $budget bytes)\n")

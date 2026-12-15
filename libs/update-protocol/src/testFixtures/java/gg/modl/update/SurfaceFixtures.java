@@ -1,5 +1,7 @@
 package gg.modl.update;
 
+import org.jspecify.annotations.Nullable;
+
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
@@ -12,6 +14,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 
 public final class SurfaceFixtures {
     public static final String EMBEDDED_HOST_CONTRACT = "embedded-host-contract.txt";
@@ -90,11 +93,17 @@ public final class SurfaceFixtures {
             .minHostVersion(FROM)
             .minLauncherVersion(FROM)
             .revokeKey("0123456789abcdef");
-        byte[] envelope = TestReleases.envelopeSignedBy(writer.write(), Arrays.asList(TestReleases.create(), TestReleases.create()));
+        TestReleases signer = TestReleases.create();
+        ReleaseKeys keys = signer.keys();
+        byte[] envelope = TestReleases.envelopeSignedBy(writer.write(), Arrays.asList(signer, TestReleases.create()));
         List<String> lines = new ArrayList<String>();
         lines.add(RELEASE_FILE_HEADER);
-        lines.addAll(JsonShape.of("envelope", TestReleases.readJson(envelope)));
-        lines.addAll(JsonShape.of("manifest", TestReleases.readJson(writer.write())));
+        Map<String, Object> envelopeJson = TestReleases.readJson(envelope);
+        lines.addAll(JsonShape.of("envelope", envelopeJson));
+        lines.add(JsonShape.requires("envelope", envelopeJson, json -> SignedRelease.verify(json, keys)));
+        Map<String, Object> manifestJson = TestReleases.readJson(writer.write());
+        lines.addAll(JsonShape.of("manifest", manifestJson));
+        lines.add(JsonShape.requires("manifest", manifestJson, json -> SignedRelease.verify(signer.envelope(json), keys)));
         return lines;
     }
 
@@ -114,21 +123,32 @@ public final class SurfaceFixtures {
         files.recordRevokedKeys(Collections.singleton("0123456789abcdef"));
         List<String> lines = new ArrayList<String>();
         lines.add(STATE_FILES_HEADER);
-        stateFile(files.pendingFile(), UpdateTransaction.FORMAT, lines);
+        stateFile(files.pendingFile(), UpdateTransaction.FORMAT, files::readPending, lines);
         openValues(UpdateFiles.PENDING, "kind", TransactionKind.class, TransactionKind.OTHER, lines);
         openValues(UpdateFiles.PENDING, "phase", UpdatePhase.class, UpdatePhase.UNKNOWN, lines);
         lines.add(UpdateFiles.PENDING + " direction closed " + names(UpdateDirection.values()));
-        stateFile(files.committedFile(), CommittedUpdate.FORMAT, lines);
+        stateFile(files.committedFile(), CommittedUpdate.FORMAT, files::readCommitted, lines);
         openValues(UpdateFiles.COMMITTED, "kind", TransactionKind.class, TransactionKind.OTHER, lines);
-        stateFile(files.lastFailureFile(), FailedUpdate.FORMAT, lines);
-        stateFile(files.root().resolve(UpdateFiles.REVOKED_KEYS), UpdateFiles.REVOKED_KEYS_FORMAT, lines);
+        stateFile(files.lastFailureFile(), FailedUpdate.FORMAT, files::readLastFailure, lines);
+        stateFile(files.root().resolve(UpdateFiles.REVOKED_KEYS), UpdateFiles.REVOKED_KEYS_FORMAT, files::readRevokedKeys, lines);
         return lines;
     }
 
-    private static void stateFile(Path file, int format, List<String> lines) throws IOException {
+    private static void stateFile(Path file, int format, StateReader reader, List<String> lines) throws IOException {
         String name = file.getFileName().toString();
+        byte[] written = Files.readAllBytes(file);
+        Map<String, Object> json = TestReleases.readJson(written);
         lines.add(name + " format " + format);
-        lines.addAll(JsonShape.of(name, TestReleases.readJson(Files.readAllBytes(file))));
+        lines.addAll(JsonShape.of(name, json));
+        lines.add(JsonShape.requires(name, json, content -> {
+            Files.write(file, content);
+            reader.read();
+        }));
+        Files.write(file, written);
+    }
+
+    private interface StateReader {
+        @Nullable Object read() throws UpdateStateException;
     }
 
     private static <E extends Enum<E>> void openValues(String file, String field, Class<E> type, E fallback, List<String> lines) {

@@ -12,7 +12,7 @@ plugins {
 }
 
 val modlJava = extensions.create<ModlJavaExtension>("modlJava").apply {
-    toolchain.convention(ModlJavaExtension.TOOLCHAIN_VERSION)
+    toolchain.convention(ModlJavaExtension.serverJava(providers))
     release.convention(ModlJavaExtension.MINECRAFT_RUNTIME_RELEASE)
     strictness.convention(JavaStrictness.NULL_CHECKED)
     unmarkedPackages.convention(emptySet())

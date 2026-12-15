@@ -4,7 +4,7 @@ import { yamlText } from "../config-files";
 import { harnessLabels } from "../docker";
 import { panelHostJava } from "../java-runtime";
 import { javaImage, lineOf } from "../lines";
-import { CONTAINER_ASSETS_DIR, HARNESS_LANE } from "../paths";
+import { CHECKOUT_ID, CONTAINER_ASSETS_DIR, HARNESS_LANE } from "../paths";
 import { hostUser, settings } from "../settings";
 import { requireServer, type EnvironmentState, type TopologyName } from "../state";
 import { RELEASE_MIRROR_SERVICE, releaseMirrorEnvironment, releaseMirrorService } from "./release-mirror";
@@ -44,7 +44,7 @@ export function containerName(topology: TopologyName, server: string): string {
 }
 
 export function projectName(topology: TopologyName): string {
-  return HARNESS_LANE === null ? `modl-testing-${topology}` : `modl-testing-${HARNESS_LANE}-${topology}`;
+  return HARNESS_LANE === null ? `modl-testing-${CHECKOUT_ID}-${topology}` : `modl-testing-${CHECKOUT_ID}-${HARNESS_LANE}-${topology}`;
 }
 
 function isPublished(port: number | undefined): port is number {

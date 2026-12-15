@@ -1,12 +1,15 @@
 package gg.modl.build.fabric
 
+import gg.modl.build.linkage.ClassFile
 import org.gradle.api.DefaultTask
+import org.gradle.api.GradleException
 import org.gradle.api.file.ConfigurableFileCollection
 import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.provider.Property
 import org.gradle.api.tasks.CacheableTask
 import org.gradle.api.tasks.Input
 import org.gradle.api.tasks.InputFiles
+import org.gradle.api.tasks.Optional
 import org.gradle.api.tasks.OutputDirectory
 import org.gradle.api.tasks.PathSensitive
 import org.gradle.api.tasks.PathSensitivity
@@ -40,7 +43,11 @@ abstract class WriteFabricAdapterMetadata : DefaultTask() {
     abstract val java: Property<Int>
 
     @get:Input
-    abstract val packetEventsAvailable: Property<Boolean>
+    abstract val packetEvents: Property<PacketEventsSupport>
+
+    @get:Input
+    @get:Optional
+    abstract val packetEventsBreaks: Property<String>
 
     @get:Input
     abstract val refmap: Property<Boolean>
@@ -48,6 +55,10 @@ abstract class WriteFabricAdapterMetadata : DefaultTask() {
     @get:InputFiles
     @get:PathSensitive(PathSensitivity.RELATIVE)
     abstract val sources: ConfigurableFileCollection
+
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val classes: ConfigurableFileCollection
 
     @get:OutputDirectory
     abstract val outputDirectory: DirectoryProperty
@@ -58,10 +69,24 @@ abstract class WriteFabricAdapterMetadata : DefaultTask() {
         output.deleteRecursively()
         output.mkdirs()
         val project = FabricModMetadata.Project(modName.get(), modVersion.get(), authors.get(), url.get(), loader.get())
-        val adapter = FabricModMetadata.Adapter(adapterId.get(), minecraft.get(), java.get(), packetEventsAvailable.get())
+        val adapter = FabricModMetadata.Adapter(adapterId.get(), minecraft.get(), java.get(), adapterClass(),
+            FabricModMetadata.PacketEvents(packetEvents.get(), packetEventsBreaks.orNull))
         output.resolve(FabricModLayout.MOD_METADATA).writeText(FabricModMetadata.json(FabricModMetadata.adapter(project, adapter)))
         output.resolve(FabricModLayout.mixinConfig(adapter.id))
             .writeText(FabricModMetadata.json(FabricModMetadata.mixinConfig(adapter, mixinClasses(), refmap.get())))
+    }
+
+    private fun adapterClass(): String {
+        val adapterInterface = FabricModLayout.internalName(FabricModLayout.ADAPTER_INTERFACE)
+        val implementations = classes.asFileTree.matching { include("**/*$CLASS_SUFFIX") }.files
+            .map { ClassFile.parse(it.readBytes()) }
+            .filter { adapterInterface in it.interfaces }
+            .map { it.name.replace('/', '.') }
+            .sorted()
+        return implementations.singleOrNull() ?: throw GradleException(
+            "The Minecraft ${minecraft.get()} adapter must have exactly one class that implements ${FabricModLayout.ADAPTER_INTERFACE}, " +
+                "but it has ${implementations.ifEmpty { listOf("none") }}"
+        )
     }
 
     private fun mixinClasses(): List<String> {
@@ -72,5 +97,9 @@ abstract class WriteFabricAdapterMetadata : DefaultTask() {
             .map { (base, file) -> file.relativeTo(base).path.removeSuffix(".java").replace(File.separatorChar, '.') }
             .sorted()
             .toList()
+    }
+
+    private companion object {
+        const val CLASS_SUFFIX = ".class"
     }
 }

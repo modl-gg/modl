@@ -33,7 +33,7 @@ interface MatrixJob {
 const QUICK_STANDALONE = ["smoke", "ban-kick", "whitelist", "mute-chat", "gui", "report", "command-errors", "alts", "panel-link-login", "console-allowlist", "reload-twice"];
 const QUICK_NETWORK = ["network-members", "member-key-scope", "wrong-member-key", "command-errors"];
 const CURRENT_LINES = ["latest", "1.21", "folia"] as const;
-const FABRIC_EDGE_LINES: readonly FabricLineName[] = ["fabric-1.20.1", "fabric-26.4"];
+const FABRIC_EDGE_LINES: readonly FabricLineName[] = [...new Set([FABRIC_LINE_NAMES.at(0), FABRIC_LINE_NAMES.at(-1)].filter((line) => line !== undefined))];
 
 interface DedicatedSetupJob {
   scenario: string;

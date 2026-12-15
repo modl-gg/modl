@@ -1,6 +1,6 @@
 import { TestBot, type BotTarget } from "../lib/bots/bot";
 import type { Logger } from "../lib/log";
-import { botVersion, LINES } from "../lib/lines";
+import { botVersion, PAPER_LINES } from "../lib/lines";
 import { settings } from "../lib/settings";
 import { errorMessage, sleep } from "../lib/util";
 import { z } from "zod";
@@ -60,7 +60,7 @@ export function botTarget(port: number): BotTarget {
   return {
     host: "127.0.0.1",
     port,
-    version: botVersion(LINES.latest),
+    version: botVersion(PAPER_LINES.latest),
     joinTimeoutMs: settings().botJoinTimeoutMs,
   };
 }

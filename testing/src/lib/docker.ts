@@ -1,14 +1,20 @@
 import { ProcessTimeoutError, runProcess, type CommandResult, type RunOptions } from "./process";
 import { errorMessage, randomSecret } from "./util";
-import { HARNESS_LANE } from "./paths";
+import { CHECKOUT_ID, HARNESS_LANE, HARNESS_ROOT } from "./paths";
 
 export const HARNESS_LABEL = "gg.modl.testing";
 export const LANE_LABEL = "gg.modl.testing.lane";
+const CHECKOUT_LABEL = "gg.modl.testing.checkout";
+const CHECKOUT_PATH_LABEL = "gg.modl.testing.checkout.path";
 const LANE_VALUE = HARNESS_LANE ?? "interactive";
 const ONE_SHOT_REMOVE_TIMEOUT_MS = 60_000;
 
 export function harnessLabels(): Record<string, string> {
-  return { [HARNESS_LABEL]: "1", [LANE_LABEL]: LANE_VALUE };
+  return { [HARNESS_LABEL]: "1", [CHECKOUT_LABEL]: CHECKOUT_ID, [CHECKOUT_PATH_LABEL]: HARNESS_ROOT, [LANE_LABEL]: LANE_VALUE };
+}
+
+function labelArguments(): string[] {
+  return Object.entries(harnessLabels()).flatMap(([key, value]) => ["--label", `${key}=${value}`]);
 }
 
 export async function runDocker(args: string[], options: RunOptions = {}): Promise<CommandResult> {
@@ -98,11 +104,9 @@ export interface ProjectResources {
   volumes: string[];
 }
 
-async function listByLabel(kind: "ps" | "network" | "volume", label: string): Promise<string[]> {
-  const args =
-    kind === "ps"
-      ? ["ps", "-a", "--filter", `label=${label}`, "--format", "{{.Names}}"]
-      : [kind, "ls", "--filter", `label=${label}`, "--format", "{{.Name}}"];
+async function listByLabel(kind: "ps" | "network" | "volume", ...labels: string[]): Promise<string[]> {
+  const filters = labels.flatMap((label) => ["--filter", `label=${label}`]);
+  const args = kind === "ps" ? ["ps", "-a", ...filters, "--format", "{{.Names}}"] : [kind, "ls", ...filters, "--format", "{{.Name}}"];
   const result = await runDocker(args, { allowFailure: true });
   return result.stdout.split("\n").map((line) => line.trim()).filter(Boolean);
 }
@@ -118,7 +122,37 @@ export async function projectResources(project: string): Promise<ProjectResource
 }
 
 export async function harnessOneShotContainers(): Promise<string[]> {
-  return listByLabel("ps", `${LANE_LABEL}=${LANE_VALUE}`);
+  return listByLabel("ps", `${CHECKOUT_LABEL}=${CHECKOUT_ID}`, `${LANE_LABEL}=${LANE_VALUE}`);
+}
+
+export type PortHolderOrigin =
+  | { kind: "foreign" }
+  | { kind: "harness-before-checkout-ids"; project: string }
+  | { kind: "checkout"; path: string; lane: string };
+
+export interface PortHolder {
+  port: number;
+  container: string;
+  origin: PortHolderOrigin;
+}
+
+function portHolderOrigin(harness: string, checkout: string, lane: string, project: string): PortHolderOrigin {
+  if (checkout !== "") return { kind: "checkout", path: checkout, lane: lane === "" ? LANE_VALUE : lane };
+  if (harness !== "") return { kind: "harness-before-checkout-ids", project };
+  return { kind: "foreign" };
+}
+
+export async function portHolders(ports: readonly number[]): Promise<PortHolder[]> {
+  const labels = [HARNESS_LABEL, CHECKOUT_PATH_LABEL, LANE_LABEL, "com.docker.compose.project"];
+  const format = ["{{.Names}}", ...labels.map((label) => `{{.Label "${label}"}}`)].join("\t");
+  const holders = await Promise.all(ports.map(async (port) => {
+    const result = await runDocker(["ps", "--filter", `publish=${String(port)}`, "--format", format], { allowFailure: true });
+    return result.stdout.split("\n").filter((line) => line.trim() !== "").map((line): PortHolder => {
+      const [container = "", harness = "", checkout = "", lane = "", project = ""] = line.split("\t").map((field) => field.trim());
+      return { port, container, origin: portHolderOrigin(harness, checkout, lane, project) };
+    });
+  }));
+  return holders.flat();
 }
 
 export async function forceRemoveProject(project: string, options: { keepVolumes: boolean }): Promise<void> {
@@ -144,9 +178,8 @@ export interface OneShotRun {
 }
 
 export async function runOneShot(run: OneShotRun): Promise<CommandResult> {
-  const name = `modl-oneshot-${LANE_VALUE}-${randomSecret(6)}`;
-  const args = ["run", "--rm", "--name", name, "--label", `${HARNESS_LABEL}=1`, "--label", `${LANE_LABEL}=${LANE_VALUE}`,
-    "--user", run.user, "-w", run.workdir];
+  const name = `modl-oneshot-${CHECKOUT_ID}-${LANE_VALUE}-${randomSecret(6)}`;
+  const args = ["run", "--rm", "--name", name, ...labelArguments(), "--user", run.user, "-w", run.workdir];
   for (const volume of run.volumes) args.push("-v", volume);
   for (const [key, value] of Object.entries(run.environment ?? {})) args.push("-e", `${key}=${value}`);
   args.push(run.image, ...run.command);
@@ -173,7 +206,7 @@ export interface Sidecar {
 
 export async function startSidecar(sidecar: Sidecar): Promise<void> {
   await removeSidecar(sidecar.name);
-  const args = ["run", "-d", "--rm", "--name", sidecar.name, "--label", `${HARNESS_LABEL}=1`, "--label", `${LANE_LABEL}=${LANE_VALUE}`, "--user", sidecar.user];
+  const args = ["run", "-d", "--rm", "--name", sidecar.name, ...labelArguments(), "--user", sidecar.user];
   args.push("--network", sidecar.network, "--network-alias", sidecar.alias, "--read-only", "--cap-drop", "ALL");
   for (const volume of sidecar.volumes) args.push("-v", volume);
   for (const mount of sidecar.tmpfs ?? []) args.push("--tmpfs", mount);

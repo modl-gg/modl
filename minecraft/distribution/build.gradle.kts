@@ -1,6 +1,8 @@
 import gg.modl.build.EmbeddedPayloadPin
 import gg.modl.build.ModlArtifacts
+import gg.modl.build.ModlPackages
 import gg.modl.build.PackageRelocation
+import gg.modl.build.PluginJarContents
 import gg.modl.build.PluginRelocations
 import gg.modl.build.ServerLibraryIndex
 import gg.modl.build.VerifyArchiveSize
@@ -29,16 +31,6 @@ val pluginDescriptors = listOf(spigotDescriptor, bungeeDescriptor, velocityDescr
 
 val embeddedServerDirectory = "modl-server"
 val bundledLibrariesDirectory = "modl-libs"
-val bundledLicensesDirectory = "META-INF/licenses"
-val bundledLicenses = listOf(
-    "cirrus-MIT.txt",
-    "libby-MIT.txt",
-    "signedvelocity-GPL-3.0.txt",
-    "protovalidate-Apache-2.0.txt",
-)
-
-val pluginJarBudgetBytes = 15_300_000L
-
 fun serverLibraryFiles(name: String) = configurations.dependencyScope(name).let { scope ->
     scope to configurations.resolvable("${name}Files") {
         extendsFrom(scope.get())
@@ -110,7 +102,7 @@ tasks.shadowJar {
 
     from(layout.settingsDirectory.file("LICENSE"), layout.settingsDirectory.file("THIRD_PARTY_NOTICES.md"))
     from(layout.settingsDirectory.dir("licenses")) {
-        into(bundledLicensesDirectory)
+        into(PluginJarContents.LICENSES_DIRECTORY)
     }
     from(embeddedPayloadPin) {
         into(embeddedServerDirectory)
@@ -128,8 +120,8 @@ val verifyDistribution = tasks.register("verifyDistribution") {
     val report = layout.buildDirectory.file("verify-distribution/report.txt")
     val pinDirectory = embeddedServerDirectory
     val librariesDirectory = bundledLibrariesDirectory
-    val licensesDirectory = bundledLicensesDirectory
-    val requiredLicenses = bundledLicenses
+    val licensesDirectory = PluginJarContents.LICENSES_DIRECTORY
+    val requiredLicenses = PluginJarContents.BUNDLED_LICENSES
     val descriptors = pluginDescriptors
     val spigotDescriptorName = spigotDescriptor
     val expectedVersion = project.version.toString()
@@ -273,7 +265,7 @@ val verifyPluginJarSize = tasks.register<VerifyArchiveSize>("verifyPluginJarSize
     group = "verification"
     description = "Fails when the plugin jar grows past its size budget; hosting panels limit plugin uploads"
     archive = tasks.shadowJar.flatMap { it.archiveFile }
-    maximumBytes = pluginJarBudgetBytes
+    maximumBytes = PluginJarContents.UPLOAD_BUDGET_BYTES
     report = layout.buildDirectory.file("verify-plugin-jar-size/report.txt")
 }
 
@@ -284,7 +276,7 @@ val verifyPlatformLinkage = tasks.register<VerifyPlatformLinkage>("verifyPlatfor
     pluginJar = tasks.shadowJar.flatMap { it.archiveFile }
     runtimeLoadedLibraries.from(runtimeLoadedLibraryFiles)
     report = layout.buildDirectory.file("verify-platform-linkage/report.txt")
-    pluginPackages.add("gg.modl")
+    pluginPackages.add(ModlPackages.ROOT)
     runtimeLoadedPackages.addAll(PluginRelocations.ALL.map(PackageRelocation::destination))
     platform(spigotDescriptor, javaVersion = 8) {
         runtimeGates.add("gg.modl.minecraft.spigot.boot.SignedVelocityBootstrap")

@@ -163,7 +163,7 @@ export const ARTIFACTS = {
 
 export type ArtifactId = keyof typeof ARTIFACTS;
 
-function isArtifactId(value: string): value is ArtifactId {
+export function isArtifactId(value: string): value is ArtifactId {
   return Object.hasOwn(ARTIFACTS, value);
 }
 

@@ -1,6 +1,7 @@
 package gg.modl.build.fabric
 
 import gg.modl.build.EmbeddedPayloadPin
+import gg.modl.build.PluginJarContents
 import gg.modl.build.PluginRelocations
 import gg.modl.build.sha256
 import gg.modl.build.toHex
@@ -62,7 +63,8 @@ abstract class VerifyFabricMod : DefaultTask() {
                 version = expectedVersion.get(),
                 adapterIds = adapterIds.get(),
                 bundledLibraries = bundledLibraries.files.map { it.name }.toSet(),
-                requiredFiles = requiredLicenses.get().map { "${FabricModLayout.LICENSES_DIRECTORY}/$it" },
+                bundledLibraryClasses = bundledLibraries.files.flatMap { ArchiveEntries.read(it).classes().keys }.toSet(),
+                requiredFiles = requiredLicenses.get().map { "${PluginJarContents.LICENSES_DIRECTORY}/$it" },
                 payload = pin,
                 runtimeLoaded = PluginRelocations.SHARED_CLASS_LOADER,
                 shaded = FabricRelocations.SHADED_ONLY,

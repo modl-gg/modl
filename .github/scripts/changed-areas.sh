@@ -74,6 +74,10 @@ while IFS= read -r file; do
     Dockerfile | .dockerignore | docker-compose.yml | docker-compose.build.yml | .github/scripts/image-smoke.sh)
       image=true
       ;;
+    .github/actions/* | .github/scripts/java-releases.sh)
+      java=true
+      sql=true
+      ;;
     .github/workflows/build.yml | .github/scripts/changed-areas.sh)
       java=true
       panel=true
@@ -88,7 +92,7 @@ while IFS= read -r file; do
       ;;
   esac
   case "$file" in
-    backend/* | gradle/libs.versions.toml | settings.gradle.kts)
+    backend/* | gradle/libs.versions.toml | settings.gradle.kts | gradle.properties | gradle/gradle-daemon-jvm.properties)
       sql=true
       ;;
   esac

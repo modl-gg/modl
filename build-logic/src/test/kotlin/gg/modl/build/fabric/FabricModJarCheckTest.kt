@@ -1,6 +1,7 @@
 package gg.modl.build.fabric
 
 import gg.modl.build.EmbeddedPayloadPin
+import gg.modl.build.PluginJarContents
 import gg.modl.build.PluginRelocations
 import groovy.json.JsonOutput
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -20,7 +21,8 @@ class FabricModJarCheckTest {
             version = VERSION,
             adapterIds = setOf(ADAPTER_1_20_1, ADAPTER_26_4),
             bundledLibraries = setOf(PROTO_JAR),
-            requiredFiles = listOf("${FabricModLayout.LICENSES_DIRECTORY}/libby-MIT.txt"),
+            bundledLibraryClasses = setOf("gg/modl/proto/modl/v1/Player.class"),
+            requiredFiles = listOf("${PluginJarContents.LICENSES_DIRECTORY}/libby-MIT.txt"),
             payload = pin,
             runtimeLoaded = PluginRelocations.SHARED_CLASS_LOADER,
             shaded = FabricRelocations.SHADED_ONLY,
@@ -45,12 +47,49 @@ class FabricModJarCheckTest {
 
     @Test
     fun anAdapterIsAnOptionalNestedModThatProvidesTheCapabilityForOneRelease() {
-        val metadata = FabricModMetadata.adapter(PROJECT, FabricModMetadata.Adapter(ADAPTER_26_4, "26.4", 25, false))
+        val metadata = FabricModMetadata.adapter(PROJECT, FabricModMetadata.Adapter(ADAPTER_26_4, "26.4", 25, ADAPTER_CLASS, UNAVAILABLE))
 
         assertEquals(listOf(FabricModLayout.ADAPTER_CAPABILITY), metadata["provides"])
         assertEquals("26.4", (metadata["depends"] as Map<*, *>)[FabricModLayout.MINECRAFT_MOD])
-        assertEquals(mapOf(FabricModLayout.ADAPTER_ENTRYPOINT_KEY to listOf(FabricModLayout.ADAPTER_ENTRYPOINT)), metadata["entrypoints"])
+        assertEquals(mapOf(FabricModLayout.ADAPTER_ENTRYPOINT_KEY to listOf(ADAPTER_CLASS)), metadata["entrypoints"])
         assertEquals(listOf("modl-fabric-26_4.mixins.json"), metadata["mixins"])
+    }
+
+    @Test
+    fun anAdapterRecommendsPacketEventsWhereItWorksAndBreaksTheBuildsKnownToFail() {
+        val supported = FabricModMetadata.adapter(PROJECT,
+            FabricModMetadata.Adapter(ADAPTER_26_4, "26.4", 25, ADAPTER_CLASS, FabricModMetadata.PacketEvents(PacketEventsSupport.SUPPORTED, null)))
+        val broken = FabricModMetadata.adapter(PROJECT,
+            FabricModMetadata.Adapter(ADAPTER_26_4, "26.4", 25, ADAPTER_CLASS, FabricModMetadata.PacketEvents(PacketEventsSupport.BROKEN, "<=2.15.1")))
+        val unavailable = FabricModMetadata.adapter(PROJECT, FabricModMetadata.Adapter(ADAPTER_1_20_1, "1.20.1", 17, ADAPTER_CLASS, UNAVAILABLE))
+
+        assertEquals(mapOf(FabricModLayout.PACKET_EVENTS_MOD to "*"), supported["recommends"])
+        assertEquals(null, supported["breaks"])
+        assertEquals(mapOf(FabricModLayout.PACKET_EVENTS_MOD to "<=2.15.1"), broken["breaks"])
+        assertEquals(null, broken["recommends"])
+        assertEquals(null, unavailable["recommends"])
+        assertEquals(null, unavailable["breaks"])
+    }
+
+    @Test
+    fun anAdapterEntrypointThatDoesNotImplementTheAdapterInterfaceIsRefused() {
+        val wrong = adapter(ADAPTER_26_4, "26.4", 25, entrypoint = classFile(name = ADAPTER_CLASS))
+
+        assertContains(problems(mod(adapters = listOf(adapter(ADAPTER_1_20_1, "1.20.1", 17), wrong))), "does not implement ${FabricModLayout.ADAPTER_INTERFACE}")
+    }
+
+    @Test
+    fun aClassOutsideModlInTheOuterJarIsRefused() {
+        val problems = problems(mod(extra = mapOf("com/google/common/base/Strings.class" to CLASS)))
+
+        assertContains(problems, "com/google/common/base/Strings.class is not a modl class")
+    }
+
+    @Test
+    fun aClassOfABundledLibraryInTheOuterJarIsRefused() {
+        val problems = problems(mod(extra = mapOf("gg/modl/proto/modl/v1/Ticket.class" to CLASS)))
+
+        assertContains(problems, "gg/modl/proto/modl/v1/ belongs to a library bundled")
     }
 
     @Test
@@ -193,9 +232,10 @@ class FabricModJarCheckTest {
         minecraft: String,
         java: Int,
         provides: List<String> = listOf(FabricModLayout.ADAPTER_CAPABILITY),
+        entrypoint: ByteArray = ADAPTER_ENTRYPOINT_CLASS,
         extra: Map<String, ByteArray> = emptyMap(),
     ): Pair<String, ByteArray> {
-        val adapter = FabricModMetadata.Adapter(id, minecraft, java, false)
+        val adapter = FabricModMetadata.Adapter(id, minecraft, java, ADAPTER_CLASS, UNAVAILABLE)
         val metadata = FabricModMetadata.adapter(PROJECT, adapter).toMutableMap()
         metadata["provides"] = provides
         val mixins = FabricModMetadata.mixinConfig(adapter, listOf("LoginGateMixin"), refmap = true)
@@ -205,7 +245,7 @@ class FabricModJarCheckTest {
                 FabricModLayout.MOD_METADATA to JsonOutput.toJson(metadata).toByteArray(),
                 FabricModLayout.mixinConfig(id) to JsonOutput.toJson(mixins).toByteArray(),
                 FabricModLayout.refmap(id) to "{}".toByteArray(),
-                classEntry(FabricModLayout.ADAPTER_ENTRYPOINT) to CLASS,
+                classEntry(ADAPTER_CLASS) to entrypoint,
                 "gg/modl/minecraft/fabric/mixin/LoginGateMixin.class" to CLASS,
             ) + extra
         )
@@ -238,12 +278,12 @@ class FabricModJarCheckTest {
             classEntry(FabricModLayout.SERVER_ENTRYPOINT) to classFile(references = listOf("net/fabricmc/loader/api/FabricLoader"), strings = listOf(FabricModLayout.ADAPTER_ENTRYPOINT_KEY)),
             "${FabricModLayout.PAYLOAD_PIN_DIRECTORY}/${EmbeddedPayloadPin.FILE_NAME}" to pinned.write().toByteArray(),
             "${FabricModLayout.BUNDLED_LIBRARIES_DIRECTORY}/$PROTO_JAR" to jar(emptyMap()),
-            "${FabricModLayout.LICENSES_DIRECTORY}/libby-MIT.txt" to "MIT".toByteArray(),
+            "${PluginJarContents.LICENSES_DIRECTORY}/libby-MIT.txt" to "MIT".toByteArray(),
             "LICENSE" to "AGPL".toByteArray(),
             "THIRD_PARTY_NOTICES.md" to "notices".toByteArray(),
             "gg/modl/update/release-keys.txt" to "keys".toByteArray(),
             "gg/modl/minecraft/core/boot/PluginLifecycle.class" to CLASS,
-            "gg/modl/minecraft/fabric/FabricAdapter.class" to CLASS,
+            classEntry(FabricModLayout.ADAPTER_INTERFACE) to CLASS,
             "gg/modl/libs/libby/LibraryManager.class" to CLASS,
             "gg/modl/libs/cirrus/common/CirrusRegistration.class" to CLASS,
             "gg/modl/libs/signedvelocity/shared/SignedConstants.class" to CLASS,
@@ -277,11 +317,20 @@ class FabricModJarCheckTest {
         const val PROTO_JAR = "proto-3.0.0.jar"
         val PROJECT = FabricModMetadata.Project("modl", VERSION, "tigerbong, byteful", "https://example.invalid", "0.20.1")
         val DESCRIPTION = FabricModMetadata.Description(PROJECT, "moderation")
+        const val ADAPTER_CLASS = "gg.modl.minecraft.fabric.ModlFabricAdapter"
+        val UNAVAILABLE = FabricModMetadata.PacketEvents(PacketEventsSupport.UNAVAILABLE, null)
         val CLASS = classFile()
+        val ADAPTER_ENTRYPOINT_CLASS = classFile(name = ADAPTER_CLASS, interfaces = listOf(FabricModLayout.ADAPTER_INTERFACE))
 
-        fun classFile(references: List<String> = emptyList(), strings: List<String> = emptyList()): ByteArray {
+        fun classFile(
+            references: List<String> = emptyList(),
+            strings: List<String> = emptyList(),
+            name: String = "gg.modl.minecraft.fabric.Example",
+            interfaces: List<String> = emptyList(),
+        ): ByteArray {
             val writer = ClassWriter(0)
-            writer.visit(Opcodes.V17, Opcodes.ACC_PUBLIC, "gg/modl/minecraft/fabric/Example", null, "java/lang/Object", null)
+            writer.visit(Opcodes.V17, Opcodes.ACC_PUBLIC, FabricModLayout.internalName(name), null, "java/lang/Object",
+                interfaces.map(FabricModLayout::internalName).toTypedArray())
             references.forEachIndexed { index, type -> writer.visitField(Opcodes.ACC_PRIVATE, "field$index", "L$type;", null, null).visitEnd() }
             val method = writer.visitMethod(Opcodes.ACC_STATIC, "constants", "()V", null, null)
             method.visitCode()

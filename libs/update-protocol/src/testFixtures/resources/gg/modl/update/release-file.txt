@@ -8,6 +8,7 @@ envelope signatures[] object
 envelope signatures[].keyId text
 envelope signatures[].algorithm text
 envelope signatures[].signature text
+envelope requires format payload signature signatures[].algorithm signatures[].keyId signatures[].signature
 manifest format number
 manifest product text
 manifest version text
@@ -44,3 +45,4 @@ manifest image.repository text
 manifest image.digest text
 manifest revokedKeys array
 manifest revokedKeys[] text
+manifest requires artifacts artifacts.embedded.file artifacts.embedded.sha256 artifacts.embedded.size artifacts.fabric.file artifacts.fabric.sha256 artifacts.fabric.size artifacts.plugin.file artifacts.plugin.sha256 artifacts.plugin.size artifacts.server.file artifacts.server.sha256 artifacts.server.size format minJava product version

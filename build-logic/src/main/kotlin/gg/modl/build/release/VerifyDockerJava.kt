@@ -21,21 +21,24 @@ abstract class VerifyDockerJava : DefaultTask() {
     @get:Input
     abstract val serverJava: Property<Int>
 
+    @get:Input
+    abstract val gradleJava: Property<Int>
+
     @get:OutputFile
     abstract val report: RegularFileProperty
 
     init {
         group = "verification"
-        description = "Fails when a Java image in the Dockerfile runs another Java release than modl.serverJava"
+        description = "Fails when a Dockerfile image runs the server, runs Gradle, or supplies its toolchain on another Java release than modl.serverJava or the Gradle daemon JVM"
     }
 
     @TaskAction
     fun verify() {
         val file = dockerfile.get().asFile
-        val problems = DockerfileJava.problems(file.readText(Charsets.UTF_8), serverJava.get())
+        val problems = DockerfileJava.problems(file.readText(Charsets.UTF_8), serverJava.get(), gradleJava.get())
         if (problems.isNotEmpty()) {
-            throw GradleException("${file.name} does not run the server's Java release:\n" + problems.joinToString("\n") { "  $it" })
+            throw GradleException("${file.name} does not use the build's Java releases:\n" + problems.joinToString("\n") { "  $it" })
         }
-        report.get().asFile.writeText("${file.name} runs Java ${serverJava.get()}\n")
+        report.get().asFile.writeText("${file.name} runs the server on Java ${serverJava.get()} and Gradle on Java ${gradleJava.get()}\n")
     }
 }

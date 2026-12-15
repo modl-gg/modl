@@ -1,5 +1,6 @@
 import { existsSync } from "node:fs";
 import { z } from "zod";
+import { FABRIC_TARGETS, fabricLineName, type FabricLineName } from "./fabric-targets";
 import { keptCredentialsFile, STATE_FILE } from "./paths";
 import { readJson, removePath, writeJson } from "./util";
 
@@ -10,11 +11,18 @@ export function isTopologyName(value: string): value is TopologyName {
   return (TOPOLOGY_NAMES as readonly string[]).includes(value);
 }
 
-export const FABRIC_LINE_NAMES = ["fabric-1.20.1", "fabric-1.21.1", "fabric-1.21.4", "fabric-1.21.11", "fabric-26.2", "fabric-26.3", "fabric-26.4"] as const;
-export type FabricLineName = (typeof FABRIC_LINE_NAMES)[number];
+export const PAPER_LINE_NAMES = ["latest", "1.21", "legacy", "folia"] as const;
+export type PaperLineName = (typeof PAPER_LINE_NAMES)[number];
 
-export const LINE_NAMES = ["latest", "1.21", "legacy", "folia", ...FABRIC_LINE_NAMES] as const;
-export type LineName = (typeof LINE_NAMES)[number];
+export type { FabricLineName };
+export const FABRIC_LINE_NAMES: readonly FabricLineName[] = FABRIC_TARGETS.map((target) => fabricLineName(target));
+
+export type LineName = PaperLineName | FabricLineName;
+export const LINE_NAMES: readonly [LineName, ...LineName[]] = [...PAPER_LINE_NAMES, ...FABRIC_LINE_NAMES];
+
+export function isPaperLineName(value: string): value is PaperLineName {
+  return (PAPER_LINE_NAMES as readonly string[]).includes(value);
+}
 
 export function isLineName(value: string): value is LineName {
   return (LINE_NAMES as readonly string[]).includes(value);
