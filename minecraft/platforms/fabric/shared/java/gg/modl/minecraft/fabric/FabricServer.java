@@ -1,0 +1,151 @@
+package gg.modl.minecraft.fabric;
+
+import gg.modl.minecraft.core.util.PluginLogger;
+import gg.modl.minecraft.fabric.compat.Profiles;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.ServerGamePacketListenerImpl;
+import org.jspecify.annotations.Nullable;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+import java.util.PriorityQueue;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentMap;
+
+public final class FabricServer {
+    private final PluginLogger logger;
+    private final List<Runnable> waitingForServer = new ArrayList<>();
+    private final PriorityQueue<DelayedTask> delayed = new PriorityQueue<>();
+    private final ConcurrentMap<UUID, ServerGamePacketListenerImpl> online = new ConcurrentHashMap<>();
+    private volatile @Nullable MinecraftServer server;
+    private boolean detached;
+    private long currentTick;
+    private long sequence;
+
+    public FabricServer(PluginLogger logger) {
+        this.logger = logger;
+    }
+
+    void attach(MinecraftServer started) {
+        List<Runnable> waiting;
+        synchronized (this) {
+            server = started;
+            waiting = new ArrayList<>(waitingForServer);
+            waitingForServer.clear();
+        }
+        for (Runnable task : waiting) started.execute(task);
+    }
+
+    void detach() {
+        synchronized (this) {
+            server = null;
+            detached = true;
+            online.clear();
+            waitingForServer.clear();
+            delayed.clear();
+        }
+    }
+
+    void tick() {
+        List<Runnable> due = new ArrayList<>();
+        synchronized (this) {
+            currentTick++;
+            while (!delayed.isEmpty() && delayed.peek().dueTick <= currentTick) due.add(delayed.poll().task);
+        }
+        for (Runnable task : due) runGuarded(task);
+    }
+
+    private void runGuarded(Runnable task) {
+        try {
+            task.run();
+        } catch (RuntimeException failure) {
+            logger.warning("A scheduled modl task failed", failure);
+        }
+    }
+
+    void joined(ServerGamePacketListenerImpl connection) {
+        online.put(connection.player.getUUID(), connection);
+    }
+
+    void left(ServerGamePacketListenerImpl connection) {
+        online.remove(connection.player.getUUID(), connection);
+    }
+
+    public @Nullable ServerPlayer player(UUID uuid) {
+        ServerGamePacketListenerImpl connection = online.get(uuid);
+        return connection == null ? null : connection.player;
+    }
+
+    public @Nullable ServerPlayer player(String name) {
+        for (ServerGamePacketListenerImpl connection : online.values()) {
+            if (Profiles.name(connection.player.getGameProfile()).equalsIgnoreCase(name)) return connection.player;
+        }
+        return null;
+    }
+
+    public List<ServerPlayer> players() {
+        List<ServerPlayer> players = new ArrayList<>(online.size());
+        for (ServerGamePacketListenerImpl connection : online.values()) players.add(connection.player);
+        return players;
+    }
+
+    public int onlineCount() {
+        return online.size();
+    }
+
+    public static CommandSourceStack consoleSource(MinecraftServer server) {
+        return Objects.requireNonNull(server.createCommandSourceStack(), "the server console has no command source");
+    }
+
+    public @Nullable MinecraftServer current() {
+        return server;
+    }
+
+    public boolean isOnMainThread() {
+        MinecraftServer running = server;
+        return running != null && running.isSameThread();
+    }
+
+    public void execute(Runnable task) {
+        MinecraftServer running;
+        synchronized (this) {
+            running = server;
+            if (running == null) {
+                if (!detached) waitingForServer.add(task);
+                return;
+            }
+        }
+        if (running.isSameThread()) task.run();
+        else running.execute(task);
+    }
+
+    public void later(Runnable task, long delayTicks) {
+        long ticks = Math.max(1L, delayTicks);
+        synchronized (this) {
+            if (server == null) return;
+            delayed.add(new DelayedTask(currentTick + ticks, sequence++, task));
+        }
+    }
+
+    private static final class DelayedTask implements Comparable<DelayedTask> {
+        private final long dueTick;
+        private final long order;
+        private final Runnable task;
+
+        private DelayedTask(long dueTick, long order, Runnable task) {
+            this.dueTick = dueTick;
+            this.order = order;
+            this.task = task;
+        }
+
+        @Override
+        public int compareTo(DelayedTask other) {
+            int byTick = Long.compare(dueTick, other.dueTick);
+            return byTick != 0 ? byTick : Long.compare(order, other.order);
+        }
+    }
+}

@@ -3,11 +3,12 @@ import { createWriteStream, mkdirSync } from "node:fs";
 import { join, relative } from "node:path";
 import { z } from "zod";
 import type { Logger } from "./lib/log";
-import { HARNESS_ROOT, REPORTS_DIR } from "./lib/paths";
+import { HARNESS_LANE, HARNESS_ROOT, REPORTS_DIR } from "./lib/paths";
+import { FABRIC_LINE_NAMES, type FabricLineName, type LineName } from "./lib/state";
 import { writeJson, writeText } from "./lib/util";
 import { scenarioByName } from "./scenarios/index";
 
-export const MATRIX_TIERS = ["quick", "full", "ci"] as const;
+export const MATRIX_TIERS = ["quick", "full", "ci", "fabric"] as const;
 export type MatrixTier = (typeof MATRIX_TIERS)[number];
 
 export function isMatrixTier(value: string): value is MatrixTier {
@@ -15,6 +16,10 @@ export function isMatrixTier(value: string): value is MatrixTier {
 }
 
 type LaneName = "main" | "network";
+
+function laneEnvironment(lane: LaneName): string {
+  return HARNESS_LANE === null ? lane : `${HARNESS_LANE}-${lane}`;
+}
 
 interface MatrixJob {
   id: string;
@@ -28,6 +33,7 @@ interface MatrixJob {
 const QUICK_STANDALONE = ["smoke", "ban-kick", "whitelist", "mute-chat", "gui", "report", "command-errors", "alts", "panel-link-login", "console-allowlist", "reload-twice"];
 const QUICK_NETWORK = ["network-members", "member-key-scope", "wrong-member-key", "command-errors"];
 const CURRENT_LINES = ["latest", "1.21", "folia"] as const;
+const FABRIC_EDGE_LINES: readonly FabricLineName[] = ["fabric-1.20.1", "fabric-26.4"];
 
 interface DedicatedSetupJob {
   scenario: string;
@@ -41,7 +47,7 @@ const DEDICATED_SETUP_JOBS: readonly DedicatedSetupJob[] = [
   { scenario: "hosted-import", flags: ["--defer-setup"] },
 ];
 
-function dedicatedSetupJobs(line: (typeof CURRENT_LINES)[number]): MatrixJob[] {
+function dedicatedSetupJobs(line: LineName): MatrixJob[] {
   return DEDICATED_SETUP_JOBS.flatMap((setup) => {
     const scenario = scenarioByName(setup.scenario);
     if (scenario.lines && !scenario.lines.includes(line)) return [];
@@ -75,8 +81,22 @@ function fullJobs(): MatrixJob[] {
   return jobs;
 }
 
+function fabricJobs(): MatrixJob[] {
+  const jobs: MatrixJob[] = [];
+  for (const line of FABRIC_LINE_NAMES) {
+    jobs.push(plannedJob("main", "standalone", line, ["all"], ["--defer-setup"]));
+    jobs.push(...dedicatedSetupJobs(line));
+  }
+  for (const line of FABRIC_EDGE_LINES) {
+    jobs.push(plannedJob("network", "network", line, ["all"], ["--defer-setup"]));
+    jobs.push(plannedJob("main", "remote", line, ["all"], ["--defer-setup"]));
+  }
+  return jobs;
+}
+
 export function matrixJobs(tier: MatrixTier): MatrixJob[] {
   if (tier === "full") return fullJobs();
+  if (tier === "fabric") return fabricJobs();
   if (tier === "ci") return [plannedJob("main", "standalone", "latest", QUICK_STANDALONE)];
   return [plannedJob("main", "standalone", "latest", QUICK_STANDALONE), plannedJob("network", "network", "latest", QUICK_NETWORK)];
 }
@@ -204,7 +224,7 @@ async function runJob(job: MatrixJob, outDir: string, logger: Logger): Promise<J
   let stdout = "";
   let timedOut = false;
   const exitCode = await new Promise<number>((resolve) => {
-    const child = spawn(process.execPath, args, { cwd: HARNESS_ROOT, env: { ...process.env, MODL_TEST_LANE: job.lane }, detached: true, stdio: ["ignore", "pipe", "pipe"] });
+    const child = spawn(process.execPath, args, { cwd: HARNESS_ROOT, env: { ...process.env, MODL_TEST_LANE: laneEnvironment(job.lane) }, detached: true, stdio: ["ignore", "pipe", "pipe"] });
     running.add(child);
     const interrupt = setTimeout(() => {
       timedOut = true;

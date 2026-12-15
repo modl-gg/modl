@@ -124,7 +124,7 @@ general:
   no_permission_punishment: "&cJe hebt geen toestemming om '{type}'-straffen toe te passen."
   invalid_syntax: "&cOngeldige commandosyntax. Controleer je gebruik."
   gui_requires_player: "&cDit commando opent een GUI en kan alleen door een speler worden uitgevoerd. Gebruik &f-p &cvoor tekstuitvoer."
-  gui_unavailable: "&cGUI-menu's zijn niet beschikbaar op deze proxy."
+  gui_unavailable: "&cGUI-menu's zijn niet beschikbaar op deze server."
 
   unknown: "Onbekend"
   staff: "Personeel"

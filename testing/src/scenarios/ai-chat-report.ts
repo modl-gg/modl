@@ -1,9 +1,10 @@
+import { join } from "node:path";
 import { AiEndpoints, AiErrors, AiFailures, AiOutputModes } from "../lib/ai-contract";
 import { AiStub, type StubRequest } from "../lib/ai-stub";
 import { readYamlValue } from "../lib/config-files";
 import { Endpoints, REPORT_TICKET_ID } from "../lib/contract";
 import { apiErrorCode, HttpStatus, jsonArray, jsonField, jsonObject, jsonString, retryAfterSeconds, type HttpMethod, type HttpResult } from "../lib/http";
-import { connectionFile, patchConnection } from "../lib/topologies/server-files";
+import { connectionFile, modlFolderOf, patchConnection } from "../lib/topologies/server-files";
 import { offlineUuid, sleep } from "../lib/util";
 import { defineScenario, type ScenarioContext } from "./framework";
 import { ownerSession } from "./support";
@@ -16,7 +17,7 @@ const CHAT_CAPTURE_MS = 1500;
 const POLL_MS = 1000;
 const DEFAULT_RETRY_AFTER_SECONDS = 5;
 const CHAT_ABUSE = "6";
-const SERVER_LOG = "plugins/modl/server/logs/server.log";
+const SERVER_LOG = join("server", "logs", "server.log");
 const SUMMARY_LINE = /\d+ warnings\/errors, see \S+/;
 const ROOMY_LIMITS = { callsPerHour: 1000, callsPerDay: 10_000, reportsPerReporterPerHour: 5, concurrentCalls: 2, maxOutputTokens: 4096 };
 const AI_CONFIG_KEYS = ["provider", "api-key", "model", "base-url"].map((key) => `embedded.ai.${key}`);
@@ -325,8 +326,9 @@ async function checkConfigManaged(t: ScenarioContext, stub: AiStub): Promise<voi
       t.check("writes are refused", write.status === HttpStatus.conflict && apiErrorCode(write) === AiErrors.managedByConfig, write.json);
       t.check("the settings never contain the key", !settings.text.includes(stub.key));
       t.check("the console never contains the key", !(await t.env.log(server).text(since)).join("\n").includes(stub.key));
-      const serverLog = await t.env.readServerFile(server, SERVER_LOG);
-      t.require(serverLog !== null, `${SERVER_LOG} could not be read`);
+      const serverLogPath = join(modlFolderOf(dataDir), SERVER_LOG);
+      const serverLog = await t.env.readServerFile(server, serverLogPath);
+      t.require(serverLog !== null, `${serverLogPath} could not be read`);
       t.check("server.log never contains the key", !serverLog.includes(stub.key));
     }, { timeoutMs: RESTART_TIMEOUT_MS });
   } finally {

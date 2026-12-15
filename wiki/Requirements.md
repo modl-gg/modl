@@ -10,9 +10,10 @@
 | Paper and Spigot forks (Purpur and similar) | as their base | all | Not tested separately. |
 | Velocity | 3.x and 4.x | `embedded`, `remote` | Velocity 4 needs Java 25. |
 | BungeeCord | current builds | `embedded`, `remote` | Forks such as Waterfall are not tested. |
-| Fabric, Forge, NeoForge, Sponge, Bedrock-only servers | | | Not supported. |
+| Fabric dedicated server | 1.20.1, 1.21.1, 1.21.4, 1.21.11, 26.2, 26.3, 26.4 | all (`behind-proxy` behind Velocity only) | One mod jar for every version, no replays ([Fabric](Fabric)). |
+| Forge, NeoForge, Sponge, Bedrock-only servers | | | Not supported. |
 
-Test targets: Paper 26.4, 1.21.11, and 1.8.8; Folia 26.3 (the newest Folia); Velocity 4.4.0 and 3.5.1; BungeeCord build 2118.
+Test targets: Paper 26.4, 1.21.11, and 1.8.8; Folia 26.3 (the newest Folia); Fabric 1.20.1, 1.21.1, 1.21.4, 1.21.11, 26.2, 26.3, and 26.4; Velocity 4.4.0 and 3.5.1; BungeeCord build 2118.
 
 ## Software
 
@@ -20,7 +21,8 @@ Test targets: Paper 26.4, 1.21.11, and 1.8.8; Folia 26.3 (the newest Folia); Vel
 |---|---|
 | Java 21 or newer | Every server or proxy that runs the panel (`embedded`), and for `modl-server.jar`. Servers in `remote` or `behind-proxy` run on the Java their Minecraft version needs (8 or newer). |
 | At least 2 GB of heap (`-Xmx2G`) | Every server or proxy that runs the panel. modl warns at start when it has less. |
-| [PacketEvents](https://modrinth.com/plugin/packetevents) 2.15.1 or newer | Required on every Paper, Folia, and Spigot server; without it modl stays off and players cannot join. Optional on proxies, where it enables in-game menus. |
+| [PacketEvents](https://modrinth.com/plugin/packetevents) 2.15.1 or newer | Required on every Paper, Folia, and Spigot server; without it modl stays off and players cannot join. Optional on proxies and Fabric servers, where it enables in-game menus. |
+| [Fabric API](https://modrinth.com/mod/fabric-api) | Required on Fabric servers. |
 | A local disk for `plugins/modl/data` | The built-in SQLite database does not work reliably on NFS or SMB. |
 | Docker with Compose 2.24 or newer | Only for the Docker setup. |
 | Chrome or Edge 111+, Firefox 128+, Safari 16.4+ | The panel and the public pages. |
@@ -44,7 +46,7 @@ Outbound HTTPS:
 | Host | Why | Can be turned off |
 |---|---|---|
 | `github.com` (redirects to `release-assets.githubusercontent.com`) | `modl-embedded-<version>.zip`, about 12 MB, on the first start of a server that runs the panel | Yes: put the file in `plugins/modl/server/`, or set a mirror (`embedded.download-url`) |
-| `repo1.maven.org` | Panel libraries, about 100 MB on the first start of a server that runs the panel; plugin libraries on every server | No; copying `plugins/modl/server/lib/` and `plugins/modl/lib/` from a server with the same modl version and platform avoids the library downloads. The Docker image and `modl-server.jar` need none. |
+| `repo1.maven.org` | Panel libraries, about 100 MB on the first start of a server that runs the panel; plugin and Fabric mod libraries on every server | No; copying `plugins/modl/server/lib/` and `plugins/modl/lib/` (on Fabric `config/modl/server/lib/` and `config/modl/lib/`) from a server with the same modl version and platform avoids the library downloads. The Docker image and `modl-server.jar` need none. |
 | `api.mojang.com`, `sessionserver.mojang.com` | Player names and skins | No |
 | The IP lookup provider you pick (`proxycheck.io`, `vpnapi.io`, IPHub, or `ipapi.is`) | Country and VPN detection of new player IPs, sent by the panel, never by the plugin | Off until you pick one in setup or Settings > Moderation > Player addresses; the Test button there sends only `1.1.1.1` |
 | `api.github.com`, `github.com` | Update checks, twice a day | Panel > Settings > System > Updates, `MODL_UPDATE_CHECK=false`, or `update_checker.enabled: false` in the plugin's `config.yml` |

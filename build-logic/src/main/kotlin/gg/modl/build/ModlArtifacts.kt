@@ -12,6 +12,7 @@ object ModlArtifacts {
     const val EMBEDDED_SERVER = "embedded-server"
     const val RELEASE_JAR = "release-jar"
     const val RELEASE_TOOL = "release-tool"
+    const val FABRIC_ADAPTER = "fabric-adapter"
 }
 
 fun AttributeContainer.modlArtifact(objects: ObjectFactory, type: String) {

@@ -3,7 +3,17 @@ import { consoleFor, type ServerConsole } from "./console";
 import { artifactPath, jarsUnder } from "./artifacts";
 import { buildLeakIndex, type LeakIndex } from "./console-leaks";
 import { scanProblems, type ConsoleProblem } from "./console-policy";
-import { ConsolePatterns, DataDirectories, EMBEDDED_STARTUP_PROGRESS, PANEL_STALL_TIMEOUT_MS, readyPattern, SetupCodeFiles, stopCommand } from "./contract";
+import {
+  ConsolePatterns,
+  DataDirectories,
+  EMBEDDED_STARTUP_PROGRESS,
+  PANEL_STALL_TIMEOUT_MS,
+  PLUGIN_DATA_FOLDER_NAME,
+  readyPattern,
+  SETUP_CODE_FILE_NAME,
+  SetupCodeFiles,
+  stopCommand,
+} from "./contract";
 import { compose, containerLogs, containerState, killContainer, readContainerFile, startContainer, stopContainer } from "./docker";
 import { InstanceClient } from "./instance";
 import { lineOf } from "./lines";
@@ -17,7 +27,7 @@ import { settings } from "./settings";
 import { isMinecraftKind, requireServer, requireState, saveState, type EnvironmentState, type MinecraftKind, type ServerState } from "./state";
 import { CONTAINER_DATA_DIR } from "./topologies/compose";
 import { TOPOLOGIES } from "./topologies/index";
-import { pluginLibraryDir } from "./topologies/server-files";
+import { modlFolderOf, pluginLibraryDir } from "./topologies/server-files";
 import type { BootContext, BootStep, ModlReadiness } from "./topologies/types";
 import { errorMessage, readTextFile, sleep, writeText } from "./util";
 
@@ -96,14 +106,18 @@ export class Environment {
     return this.server(this.state.instance.noticeServer).role === "backend";
   }
 
+  private noticeModlPath(file: string): string {
+    return join(modlFolderOf(this.server(this.state.instance.noticeServer).dataDir), file);
+  }
+
   get instance(): InstanceClient {
     this.instanceClient ??= new InstanceClient(
       this.state.instance,
       this.log(this.state.instance.noticeServer),
       {
         readFile: async (path) => this.readServerFile(this.state.instance.noticeServer, path),
-        setupCodeFile: () => (this.noticeHostIsBackend() ? SetupCodeFiles.standalone : SetupCodeFiles.plugin),
-        dataDirectory: () => (this.noticeHostIsBackend() ? DataDirectories.standalone : DataDirectories.plugin),
+        setupCodeFile: () => (this.noticeHostIsBackend() ? SetupCodeFiles.standalone : this.noticeModlPath(SETUP_CODE_FILE_NAME)),
+        dataDirectory: () => (this.noticeHostIsBackend() ? DataDirectories.standalone : this.noticeModlPath(PLUGIN_DATA_FOLDER_NAME)),
         restartForNewSetupCode: async () => this.restartForNewSetupCode(),
       },
       (instance) => {

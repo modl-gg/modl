@@ -60,7 +60,7 @@ function environment(): Environment {
 }
 
 const topology = z.enum(TOPOLOGY_NAMES);
-const line = z.enum(LINE_NAMES).describe("platform line: latest (default), 1.21, legacy (Minecraft 1.8.8 on Java 8), or folia (Folia instead of Paper); see mc_lines");
+const line = z.enum(LINE_NAMES).describe("platform line: latest (default), 1.21, legacy (Minecraft 1.8.8 on Java 8), folia (Folia instead of Paper), or fabric-<minecraft> (a Fabric dedicated server with the modl mod); see mc_lines");
 const serverName = z.string().describe("server name from mc_status (paper, proxy, lobby, survival, backend)");
 const noArguments = z.object({});
 const milliseconds = z.number().int().positive();

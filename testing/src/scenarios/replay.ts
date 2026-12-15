@@ -20,7 +20,7 @@ import { SETUP_REPLAY_CHOICE } from "../lib/setup-choices";
 import { offlineUuid } from "../lib/util";
 import { defineScenario, type ScenarioContext } from "./framework";
 import { replayScene, type ReplayScene } from "./replay-scene";
-import { awaitFeatures, captureReplayOf, memberNames, proxyLocation, recordEveryPlayer, type CapturedReplay } from "./support";
+import { awaitFeatures, captureReplayOf, memberNames, notOnFabric, proxyLocation, recordEveryPlayer, type CapturedReplay } from "./support";
 
 const CHAT_LINE = "replay harness hello";
 const SHARE_VIEW_FLUSH_TIMEOUT_MS = 90_000;
@@ -40,6 +40,7 @@ export const replay = defineScenario({
   name: "replay",
   description: "a recorded player sees the reference scene, another player, mobs, items, block changes and chat; the captured file holds them with names and properties; a share link opens it logged out until it is revoked and no storage URL serves it; on standalone and network the panel switches replays off and on live, the recording is started on demand with /replay record (auto-record and record-on-flag off) and ended with /replay stop",
   topologies: ["standalone", "network", "network-bungee", "remote"],
+  unsupportedBy: notOnFabric("the Fabric mod has no replay recorder; fabric-replays-unavailable checks that it reports replays as unavailable"),
   async run(t: ScenarioContext) {
     const onDemand = ON_DEMAND_TOPOLOGIES.includes(t.topology);
     const server = onDemand ? onDemandServer(t) : sceneServer(t);

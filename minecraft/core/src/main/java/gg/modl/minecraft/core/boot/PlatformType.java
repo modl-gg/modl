@@ -3,9 +3,10 @@ package gg.modl.minecraft.core.boot;
 public enum PlatformType {
     SPIGOT,
     BUNGEECORD,
-    VELOCITY;
+    VELOCITY,
+    FABRIC;
 
     public boolean isProxy() {
-        return this != SPIGOT;
+        return this == BUNGEECORD || this == VELOCITY;
     }
 }

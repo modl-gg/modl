@@ -35,6 +35,13 @@ Players cannot join until this is fixed.
 
 Players see `The moderation system on this server is not running`, `is being updated` (version mismatch), `cannot accept players until PacketEvents ... is installed`, or `Connection to panel failed` while the plugin is still connecting or cannot reach the panel.
 
+A Fabric server stops at start, before modl loads, when Fabric Loader refuses the mod:
+
+| Fabric Loader prints | Fix |
+|---|---|
+| `Mod 'modl' (modl) <version> requires any version of fabric-api, which is missing!` | Install [Fabric API](https://modrinth.com/mod/fabric-api) for your Minecraft version. |
+| `Mod 'modl' (modl) <version> requires version 1.20.1, ... of 'Minecraft' (minecraft), but only the wrong version is present` | Run a Minecraft version from the list ([Fabric](Fabric#versions)). |
+
 ## Connecting to the panel
 
 | Message | Fix |
@@ -150,7 +157,7 @@ On Velocity 3 with Java 24 or newer, loading SQLite prints four harmless `WARNIN
 |---|---|
 | `You don't have permission to use this command.` | Link the Minecraft account to a staff account and check the role ([Permissions](Permissions)). |
 | `You must verify your identity before using staff commands. Use /verify` | Staff 2FA is on; run `/verify`. |
-| `GUI menus are not available on this proxy.` | Install PacketEvents on the proxy, or use `-p`. |
+| `GUI menus are not available on this server.` | Install PacketEvents on that proxy or Fabric server, or use `-p`. |
 | `Punishment types not loaded.` | The plugin has not reached the panel yet; check the connection lines above. |
 | Muted players still chat on a backend server | Install modl on every backend server ([Proxy Network](Proxy-Network#signed-chat-and-mutes)). |
 | Bans apply only at next login | `realtime.enabled` is off, or the websocket is blocked. |

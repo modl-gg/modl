@@ -893,6 +893,7 @@
       "platformPaper": "Paper",
       "platformVelocity": "Velocity",
       "platformBungee": "BungeeCord",
+      "platformFabric": "Fabric",
       "copySnippet": "設定をコピー",
       "copySnippetFailed": "設定をコピーできませんでした。",
       "addServer": "サーバーを追加",

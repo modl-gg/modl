@@ -124,7 +124,7 @@ general:
   no_permission_punishment: "&cNon hai il permesso di applicare punizioni di tipo '{type}'."
   invalid_syntax: "&cSintassi del comando non valida. Controlla come si usa."
   gui_requires_player: "&cQuesto comando apre una GUI e può essere eseguito solo da un giocatore. Usa &f-p &cper l'output testuale."
-  gui_unavailable: "&cI menu GUI non sono disponibili su questo proxy."
+  gui_unavailable: "&cI menu GUI non sono disponibili su questo server."
 
   unknown: "Sconosciuto"
   staff: "Staff"

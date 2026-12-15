@@ -1,5 +1,6 @@
 package gg.modl.minecraft.spigot.features.handler.belongings;
 
+import gg.modl.minecraft.features.staffmode.custody.Vitals;
 import gg.modl.minecraft.features.staffmode.custody.Belongings;
 import gg.modl.minecraft.features.staffmode.custody.BelongingsException;
 import gg.modl.minecraft.features.staffmode.custody.BelongingsPort;
@@ -67,7 +68,7 @@ public final class SpigotBelongings implements BelongingsPort {
         if (!isEmpty(player.getItemOnCursor())) throw new BelongingsException("An item is still on the cursor");
         PlayerInventory inventory = player.getInventory();
         return itemFormat.capture(inventory.getContents(), inventory.getArmorContents(), player.getGameMode(),
-                Vitals.of(player));
+                PlayerVitals.of(player));
     }
 
     @Override
@@ -86,7 +87,7 @@ public final class SpigotBelongings implements BelongingsPort {
         PlayerInventory inventory = player.getInventory();
         return isEmpty(player.getItemOnCursor())
                 && player.getGameMode() == expected.getMode()
-                && expected.getVitals().hasSameExperience(player)
+                && expected.getVitals().hasSameExperienceAs(PlayerVitals.of(player))
                 && itemFormat.areIdentical(expected.getContents(), inventory.getContents())
                 && itemFormat.areIdentical(expected.getArmor(), inventory.getArmorContents());
     }
@@ -121,7 +122,7 @@ public final class SpigotBelongings implements BelongingsPort {
         player.closeInventory();
         inventory.setContents(contents);
         inventory.setArmorContents(armor);
-        saved.getVitals().applyTo(player);
+        PlayerVitals.apply(saved.getVitals(), player);
         mark.ifPresent(present -> present.clear(player));
     }
 

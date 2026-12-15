@@ -1,7 +1,7 @@
 import { Endpoints, PlayerCommands, REPORT_TICKET_ID, reportAlert } from "../lib/contract";
 import { TOPOLOGY_NAMES, type ServerRole } from "../lib/state";
 import { defineScenario, type ScenarioContext } from "./framework";
-import { linkedOwnerBot, ownerSession, passOptionalReplayStep } from "./support";
+import { linkedOwnerBot, needsMenus, ownerSession, passOptionalReplayStep } from "./support";
 
 const REPORT_ALERT_TIMEOUT_MS = 15_000;
 const PAPER_CORE_ROLES: readonly ServerRole[] = ["standalone", "remote-paper"];
@@ -10,6 +10,7 @@ export const report = defineScenario({
   name: "report",
   description: "a player files a report through the GUI, online staff get the in-game report alert, and the ticket is visible through the panel API",
   topologies: TOPOLOGY_NAMES,
+  unsupportedBy: needsMenus,
   async run(t: ScenarioContext) {
     await t.step("the owner has a panel session", async () => ownerSession(t));
     const staff = await t.step("a linked staff member is online", async () => linkedOwnerBot(t));

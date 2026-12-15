@@ -2,7 +2,7 @@ import { mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { harnessLabels } from "../docker";
 import { PANEL_JAVA_VERSION } from "../java-runtime";
-import { lineOf, paperPlugins } from "../lines";
+import { lineOf } from "../lines";
 import { ConsolePatterns } from "../contract";
 import { REPO_ROOT, ROOT_COMPOSE_BUILD_FILE, ROOT_COMPOSE_FILE } from "../paths";
 import { settings } from "../settings";
@@ -12,7 +12,7 @@ import { backendJvmOptions, CONTAINER_DATA_DIR, javaService, paperService, rende
 import { modlConfigPatches, remoteConnectionPatches, serverFeaturesPatches } from "./modl-config";
 import { ownerApiKey } from "./owner-api-key";
 import { releaseMirrorEnvironment } from "./release-mirror";
-import { installPlugins, patchConnection, writeConnection, writeModlConfig, writePaperFiles, writeServerFeatures } from "./server-files";
+import { patchConnection, writeConnection, writeModlConfig, writeServerFeatures } from "./server-files";
 import type { BootContext, BootStep, PrepareContext, ServerSpec, TopologyDefinition } from "./types";
 
 const BACKEND = "backend";
@@ -90,11 +90,11 @@ function renderBackendOverride(state: EnvironmentState): string {
 
 export const remote: TopologyDefinition = {
   name: "remote",
-  description: "modl server hosted separately (server jar, or the repository compose stack) + Paper in mode: remote",
+  description: "modl server hosted separately (server jar, or the repository compose stack) + Paper (or Fabric) in mode: remote",
   panelPort: PANEL_PORT,
   roles: { entry: PAPER, core: PAPER, data: BACKEND, notices: BACKEND },
   servers: (options: UpOptions) => [backendSpec(options), paperSpec()],
-  artifacts: (options: UpOptions) => [lineOf(options).paper.artifact, ...paperPlugins(lineOf(options))],
+  artifacts: (options: UpOptions) => lineOf(options).paper.artifacts("none", false),
   needsServerJar: (options: UpOptions) => options.remoteBackend === "jar",
   expectedBootProblems: [],
 
@@ -102,13 +102,14 @@ export const remote: TopologyDefinition = {
     mkdirSync(requireServer(context.state, BACKEND).dataDir, { recursive: true });
     if (context.state.options.remoteBackend === "compose") writeText(overrideFile(context.state), renderBackendOverride(context.state));
     const dir = requireServer(context.state, PAPER).dataDir;
-    writePaperFiles(dir, {
+    await lineOf(context.state.options).paper.install({
+      dir,
       rconPassword: context.state.rconPassword,
       forwarding: { kind: "none" },
       motd: "modl remote",
-      world: lineOf(context.state.options).paper.worldProperties(),
+      pluginJar: context.state.pluginJar,
+      realClient: false,
     });
-    await installPlugins(dir, [...paperPlugins(lineOf(context.state.options)).map((id) => context.artifactPath(id)), context.state.pluginJar]);
     writeConnection(dir, context.resources.connection, remoteConnectionPatches(REMOTE_URL, context.state.instance.apiKey ?? ""));
     writeModlConfig(dir, context.resources.config, modlConfigPatches(PAPER, context.state.options.updateFixture));
     writeServerFeatures(dir, context.resources.serverFeatures, serverFeaturesPatches(PAPER));

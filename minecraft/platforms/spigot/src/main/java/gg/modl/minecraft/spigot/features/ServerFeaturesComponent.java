@@ -73,10 +73,12 @@ public class ServerFeaturesComponent extends AbstractServerFeatures implements L
         this.replayFiles = LocalReplayFiles.of(plugin);
     }
 
+    @Override
     public void uploadReplaysTo(BackendConnections connections) {
         replaceReplayUploader(ModlBackendReplayUploader.direct(connections));
     }
 
+    @Override
     public void stopReplayUploads() {
         replaceReplayUploader(null);
     }

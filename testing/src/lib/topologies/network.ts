@@ -2,7 +2,8 @@ import { ARTIFACTS, type ArtifactId, type ProxyArtifactId } from "../artifacts";
 import { readYamlValue, type ProxyBackend } from "../config-files";
 import { ConsolePatterns } from "../contract";
 import { panelHostJava } from "../java-runtime";
-import { lineOf, paperPlugins, requireVelocity, type PlatformLine } from "../lines";
+import { lineOf, requireVelocity, type PlatformLine } from "../lines";
+import type { ForwardingKind } from "../paper";
 import { LOG_START, type LogMark } from "../logs";
 import { settings } from "../settings";
 import { requireServer, type MemberDetection, type MinecraftKind, type TopologyName, type UpOptions } from "../state";
@@ -26,7 +27,6 @@ import {
   writeBungeeFiles,
   writeConnection,
   writeModlConfig,
-  writePaperFiles,
   writeServerFeatures,
   writeVelocityFiles,
   type ProxyForwarding,
@@ -49,6 +49,7 @@ interface ProxyFlavor {
   proxyJar(line: PlatformLine): ProxyArtifactId;
   packetEvents: ArtifactId;
   forwardingMode: string;
+  forwardingKind: ForwardingKind;
   forwarding(context: PrepareContext): ProxyForwarding;
   writeProxyFiles(context: PrepareContext, dir: string, proxyJar: string, backends: ProxyBackend[]): Awaitable<void>;
   jvmOptions(heapMb: number): string[];
@@ -61,6 +62,7 @@ const VELOCITY: ProxyFlavor = {
   proxyJar: requireVelocity,
   packetEvents: "packeteventsVelocity",
   forwardingMode: "modern forwarding",
+  forwardingKind: "velocity",
   forwarding: (context) => ({ kind: "velocity", secret: context.state.forwardingSecret }),
   writeProxyFiles: async (context, dir, proxyJar, backends) => writeVelocityFiles(dir, { velocityJar: proxyJar, secret: context.state.forwardingSecret, backends }),
   jvmOptions: velocityJvmOptions,
@@ -73,6 +75,7 @@ const BUNGEECORD: ProxyFlavor = {
   proxyJar: () => "bungeecord",
   packetEvents: "packeteventsBungeecord",
   forwardingMode: "BungeeCord IP forwarding",
+  forwardingKind: "bungeecord",
   forwarding: () => ({ kind: "bungeecord" }),
   writeProxyFiles: (_, dir, _proxyJar, backends) => {
     writeBungeeFiles(dir, { backends });
@@ -161,14 +164,13 @@ async function connectMember(context: BootContext, name: MemberName): Promise<Bo
 function networkTopology(flavor: ProxyFlavor): TopologyDefinition {
   return {
     name: flavor.topology,
-    description: `${flavor.label} with modl embedded + two Paper servers behind it (${MEMBERS.join(", ")}), ${flavor.forwardingMode}`,
+    description: `${flavor.label} with modl embedded + two Paper (or Fabric) servers behind it (${MEMBERS.join(", ")}), ${flavor.forwardingMode}`,
     panelPort: 18124,
     roles: { entry: PROXY, core: PROXY, data: PROXY, notices: PROXY },
     servers: () => [proxySpec(flavor), ...MEMBERS.map(memberSpec)],
     artifacts: (options: UpOptions): ArtifactId[] => [
       flavor.proxyJar(lineOf(options)),
-      lineOf(options).paper.artifact,
-      ...paperPlugins(lineOf(options)),
+      ...lineOf(options).paper.artifacts(flavor.forwardingKind, false),
       ...(options.proxyPacketEvents ? [flavor.packetEvents] : []),
     ],
     needsServerJar: () => false,
@@ -189,13 +191,14 @@ function networkTopology(flavor: ProxyFlavor): TopologyDefinition {
       writeModlConfig(proxyDir, context.resources.config, modlConfigPatches(PROXY, context.state.options.updateFixture));
       for (const name of MEMBERS) {
         const dir = requireServer(context.state, name).dataDir;
-        writePaperFiles(dir, {
+        await lineOf(context.state.options).paper.install({
+          dir,
           rconPassword: context.state.rconPassword,
           forwarding: flavor.forwarding(context),
           motd: `modl ${name}`,
-          world: lineOf(context.state.options).paper.worldProperties(),
+          pluginJar: context.state.pluginJar,
+          realClient: false,
         });
-        await installPlugins(dir, [...paperPlugins(lineOf(context.state.options)).map((id) => context.artifactPath(id)), context.state.pluginJar]);
         writeServerFeatures(dir, context.resources.serverFeatures, memberServerFeaturesPatches(name));
       }
     },

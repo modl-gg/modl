@@ -15,6 +15,7 @@ import {
 } from "../lib/contract";
 import { apiErrorCode, HttpStatus, jsonArray, jsonField, jsonString, type HttpResult } from "../lib/http";
 import { setupStepStatus, type SetupCode, type SetupCodeFile, type SetupStatus, type SetupWizardState } from "../lib/instance";
+import { lineOf } from "../lib/lines";
 import { settings } from "../lib/settings";
 import { SETUP_REPLAY_CHOICE, SETUP_STEPS, setupStepEnum, type SetupStep } from "../lib/setup-choices";
 import { isMinecraftKind, type TopologyName, type UpOptions } from "../lib/state";
@@ -211,7 +212,7 @@ async function testMailAgainstClosedPort(t: ScenarioContext): Promise<void> {
 async function checkHostConnected(t: ScenarioContext): Promise<void> {
   const kind = t.env.server(t.coreServer).kind;
   t.require(isMinecraftKind(kind), `${t.coreServer} is not a Minecraft server`);
-  const servers = await awaitConnectedServer(t, connectedPlatform(kind));
+  const servers = await awaitConnectedServer(t, connectedPlatform(kind, lineOf(t.env.state.options).paper.connectedPlatform));
   t.evidence("connected servers", servers);
   const members = servers.filter(isLinkedMember);
   if (members.length > 0) t.evidence("servers behind the proxy", members);

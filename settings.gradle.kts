@@ -2,7 +2,22 @@ pluginManagement {
     includeBuild("build-logic")
     repositories {
         gradlePluginPortal()
+        exclusiveContent {
+            forRepository {
+                maven("https://maven.fabricmc.net/") {
+                    name = "fabric"
+                }
+            }
+            filter {
+                includeGroupAndSubgroups("net.fabricmc")
+            }
+        }
     }
+}
+
+plugins {
+    id("modl.fabric-repositories")
+    id("modl.fabric-projects")
 }
 
 dependencyResolutionManagement {
@@ -59,6 +74,17 @@ dependencyResolutionManagement {
             }
             filter {
                 includeGroup("com.mojang")
+                includeVersionByRegex(".*", ".*", ".*-mojang")
+            }
+        }
+        exclusiveContent {
+            forRepository {
+                maven("https://maven.fabricmc.net/") {
+                    name = "fabric"
+                }
+            }
+            filter {
+                includeGroupAndSubgroups("net.fabricmc")
             }
         }
         exclusiveContent {

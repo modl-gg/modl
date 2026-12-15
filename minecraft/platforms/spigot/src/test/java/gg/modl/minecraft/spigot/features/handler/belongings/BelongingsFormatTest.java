@@ -1,5 +1,6 @@
 package gg.modl.minecraft.spigot.features.handler.belongings;
 
+import gg.modl.minecraft.features.staffmode.custody.Vitals;
 import gg.modl.minecraft.features.staffmode.custody.BelongingsException;
 import org.bukkit.GameMode;
 import org.bukkit.Material;

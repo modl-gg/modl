@@ -6,7 +6,8 @@ import { ConsoleCommands, ImportMessages } from "../lib/contract";
 import { jsonArray, jsonField, jsonString } from "../lib/http";
 import { readJarEntry, walkJar } from "../lib/jar";
 import { MariaDbSidecar } from "../lib/mariadb-sidecar";
-import type { LineName, TopologyName, UpOptions } from "../lib/state";
+import { lineOf } from "../lib/lines";
+import { FABRIC_LINE_NAMES, type LineName, type TopologyName, type UpOptions } from "../lib/state";
 import { modlDir } from "../lib/topologies/server-files";
 import { offlineUuid, removePath } from "../lib/util";
 import { defineScenario, type Scenario, type ScenarioContext } from "./framework";
@@ -82,11 +83,12 @@ interface SourcePlugin {
   prepare?: (t: ScenarioContext, pluginsDir: string) => Promise<void>;
   release?: (t: ScenarioContext) => Promise<void>;
   commands: (names: SeedNames, uuidOf: (name: string) => string) => string[];
+  writes?: (serverDir: string, names: SeedNames) => void;
   cleanupCommands?: (serverDir: string, names: SeedNames) => string[];
   settled?: (serverDir: string, names: SeedNames) => boolean;
   expects: {
     banReason: string;
-    muteMillis: number;
+    muteMillis: number | null;
     warnings: boolean;
     kicks: boolean;
     ipBans: IpBanExpectation;
@@ -237,10 +239,12 @@ async function verifyImport(t: ScenarioContext, plugin: SourcePlugin, names: See
   t.check("the ban arrived active and issued by the console", bans.some((ban) => isActive(ban)
     && jsonString(ban, "issuerName") === "Console" && reasonOf(ban) === plugin.expects.banReason), bans);
 
-  const mutes = punishmentsOf(muted).filter((punishment) => typeOrdinalOf(punishment) === MUTE_ORDINAL);
   const muteMillis = plugin.expects.muteMillis;
-  t.check("the temporary mute arrived active with its duration", mutes.some((mute) => isActive(mute)
-    && Math.abs(durationOf(mute) - muteMillis) <= HOUR_MS), mutes);
+  if (muteMillis !== null) {
+    const mutes = punishmentsOf(muted).filter((punishment) => typeOrdinalOf(punishment) === MUTE_ORDINAL);
+    t.check("the temporary mute arrived active with its duration", mutes.some((mute) => isActive(mute)
+      && Math.abs(durationOf(mute) - muteMillis) <= HOUR_MS), mutes);
+  }
 
   if (plugin.expects.warnings) {
     const notes = jsonArray(muted, "notes");
@@ -307,6 +311,7 @@ async function seed(t: ScenarioContext, plugin: SourcePlugin, placement: Placeme
     await t.consoleRun(command, { server: placement.holder });
     await t.sleep(COMMAND_SETTLE_MS);
   }
+  plugin.writes?.(placement.holderDir, names);
   t.quitAllBots();
   const settled = plugin.settled;
   if (settled === undefined) return;
@@ -336,7 +341,7 @@ function removeCarried(plugin: SourcePlugin, placement: Placement): void {
 
 async function liftServerBans(t: ScenarioContext, plugin: SourcePlugin, placement: Placement, names: SeedNames): Promise<void> {
   const commands = [...(plugin.cleanupCommands?.(placement.holderDir, names) ?? []),
-    ...bannedAddresses(placement.holderDir).map((ip) => `minecraft:pardon-ip ${ip}`)];
+    ...bannedAddresses(placement.holderDir).map((ip) => lineOf(t.env.state.options).paper.vanillaCommand(`pardon-ip ${ip}`))];
   for (const command of commands) await t.consoleRun(command, { server: placement.holder });
 }
 
@@ -353,7 +358,8 @@ async function runImport(t: ScenarioContext, plugin: SourcePlugin): Promise<void
     { timeoutMs: 120_000 });
   const counts = preview.lines.map((line) => ImportMessages.previewCounts.exec(line)).find((match) => match !== null);
   t.evidence("preview", preview.lines);
-  t.check("the preview counted the seeded punishments", counts !== undefined && Number(counts[1]) >= 2 && Number(counts[2]) >= 1,
+  const seededMutes = plugin.expects.muteMillis === null ? 0 : 1;
+  t.check("the preview counted the seeded punishments", counts !== undefined && Number(counts[1]) >= 2 && Number(counts[2]) >= seededMutes,
     counts ?? null);
   await t.consoleExpect(ConsoleCommands.importSourceConfirm(plugin.source, "widen keep"), ImportMessages.started, { timeoutMs: 120_000 });
   const id = jsonString(await latestImportJob(t), "id");
@@ -677,6 +683,33 @@ const VANILLA: SourcePlugin = {
   expects: { banReason: "Cheating", muteMillis: MUTE_HOURS * HOUR_MS, warnings: false, kicks: false, ipBans: "unattributed", pardonIssuer: null, lifted: false, history: true },
 };
 
+const FABRIC_SERVER_CREATED = "2026-01-01 12:00:00 +0000";
+const UNUSED_ADDRESS = "203.0.113.7";
+const NOT_ON_A_FABRIC_PROXY = "a Fabric server has no BungeeCord forwarding, and on Velocity the core runs on the proxy, where the ban lists are carried from a Paper member";
+
+function vanillaBanLists(serverDir: string, names: SeedNames): void {
+  const entry = { created: FABRIC_SERVER_CREATED, source: "Server", expires: "forever" };
+  writeFileSync(join(serverDir, "banned-players.json"),
+    JSON.stringify([{ uuid: offlineUuid(names.banned), name: names.banned, ...entry, reason: "Cheating" }], null, 2));
+  writeFileSync(join(serverDir, "banned-ips.json"), JSON.stringify([{ ip: UNUSED_ADDRESS, ...entry, reason: IP_BAN_REASON }], null, 2));
+}
+
+const VANILLA_ON_FABRIC: SourcePlugin = {
+  scenario: "vanilla-import-fabric",
+  source: "vanilla",
+  description: "the banned-players.json and banned-ips.json of a Fabric server arrive in modl (the lists are written in the server's own format: modl replaces /ban, and Fabric has no minecraft: command names to reach the vanilla one)",
+  topologies: PAPER_TOPOLOGIES,
+  lines: FABRIC_LINE_NAMES,
+  proxies: { velocity: NOT_ON_A_FABRIC_PROXY, bungeecord: NOT_ON_A_FABRIC_PROXY },
+  folders: [],
+  jars: [],
+  cleanupFiles: ["banned-players.json", "banned-ips.json"],
+  runningDuringImport: true,
+  commands: () => [],
+  writes: vanillaBanLists,
+  expects: { banReason: "Cheating", muteMillis: null, warnings: false, kicks: false, ipBans: "unattributed", pardonIssuer: null, lifted: false, history: true },
+};
+
 function readFromCopy(plugin: SourcePlugin, store: string): SourcePlugin {
   return {
     ...plugin,
@@ -737,3 +770,4 @@ export const libertybansImport = pluginImportScenario(LIBERTYBANS);
 export const banmanagerImport = pluginImportScenario(BANMANAGER);
 export const bansystemImport = pluginImportScenario(BANSYSTEM);
 export const vanillaImport = pluginImportScenario(VANILLA);
+export const vanillaImportOnFabric = pluginImportScenario(VANILLA_ON_FABRIC);

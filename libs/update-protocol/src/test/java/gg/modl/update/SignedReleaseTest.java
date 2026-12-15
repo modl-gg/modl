@@ -38,6 +38,25 @@ class SignedReleaseTest {
     }
 
     @Test
+    void anOlderReleaseWithoutTheFabricModStillVerifies() throws Exception {
+        ReleaseKeys keys = ReleaseKeys.parse(resource("openssl-release-keys.txt"));
+
+        SignedRelease release = SignedRelease.verify(resource("openssl-release.json").getBytes(StandardCharsets.UTF_8), keys);
+
+        assertTrue(release.manifest().artifact(ArtifactKind.PLUGIN).isPresent());
+        assertFalse(release.manifest().artifact(ArtifactKind.FABRIC).isPresent());
+    }
+
+    @Test
+    void aReleaseListsItsFabricMod() throws Exception {
+        TestReleases releases = TestReleases.create();
+
+        SignedRelease release = SignedRelease.verify(releases.envelope(TestReleases.manifest("3.0.1")), releases.keys());
+
+        assertEquals("modl-fabric-3.0.1.jar", release.manifest().artifact(ArtifactKind.FABRIC).orElseThrow().file());
+    }
+
+    @Test
     void rejectsATamperedPayload() {
         TestReleases releases = TestReleases.create();
         byte[] payload = TestReleases.manifest("3.0.1").write();

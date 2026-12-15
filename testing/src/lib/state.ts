@@ -10,7 +10,10 @@ export function isTopologyName(value: string): value is TopologyName {
   return (TOPOLOGY_NAMES as readonly string[]).includes(value);
 }
 
-export const LINE_NAMES = ["latest", "1.21", "legacy", "folia"] as const;
+export const FABRIC_LINE_NAMES = ["fabric-1.20.1", "fabric-1.21.1", "fabric-1.21.4", "fabric-1.21.11", "fabric-26.2", "fabric-26.3", "fabric-26.4"] as const;
+export type FabricLineName = (typeof FABRIC_LINE_NAMES)[number];
+
+export const LINE_NAMES = ["latest", "1.21", "legacy", "folia", ...FABRIC_LINE_NAMES] as const;
 export type LineName = (typeof LINE_NAMES)[number];
 
 export function isLineName(value: string): value is LineName {

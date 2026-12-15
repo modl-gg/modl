@@ -164,6 +164,10 @@ public class StaffModeCore {
         return !vanished.contains(uuid) && !staffModeActive.contains(uuid);
     }
 
+    public boolean arrivesVanished(UUID uuid) {
+        return vanished.contains(uuid) || vanishedOnArrival.contains(uuid);
+    }
+
     public void expectVanishedOnArrival(Set<UUID> players) {
         vanishedOnArrival = Collections.unmodifiableSet(new HashSet<>(players));
     }

@@ -33,6 +33,7 @@ import gg.modl.minecraft.core.packet.PacketInterceptionPolicy;
 import gg.modl.minecraft.core.plugin.PluginInfo;
 import gg.modl.minecraft.core.service.ChatMessageCache;
 import gg.modl.minecraft.core.util.PluginLogger;
+import gg.modl.minecraft.core.util.Slf4jPluginLogger;
 import gg.modl.minecraft.core.util.YamlValues;
 import io.github._4drian3d.signedvelocity.velocity.SignedVelocity;
 import org.jspecify.annotations.Nullable;
@@ -78,7 +79,7 @@ public final class VelocityPlugin {
         this.server = server;
         this.folder = folder;
         this.logger = logger;
-        this.pluginLogger = new VelocityPluginLogger(logger);
+        this.pluginLogger = new Slf4jPluginLogger(logger);
         this.lifecycle = new PluginLifecycle(new VelocityPluginHost(server, folder, pluginLogger),
                 ProxyForwarding.NONE);
     }

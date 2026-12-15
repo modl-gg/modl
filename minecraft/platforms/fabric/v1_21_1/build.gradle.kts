@@ -1,0 +1,7 @@
+plugins {
+    id("modl.fabric-adapter")
+}
+
+modlFabric {
+    families = listOf("era-1-21", "pre-1-21-4", "pre-1-21-11", "pre-26", "play-c2s", "commands-parse-results")
+}

@@ -17,7 +17,7 @@ async function expectConsoleAnswer(t: ScenarioContext, command: string, answer: 
 
 export const commandErrors = defineScenario({
   name: "command-errors",
-  description: "incomplete or mistyped modl commands reach modl on every platform and are answered with its own localized command errors, never with the server's command parser text",
+  description: "incomplete or mistyped modl commands reach modl on every platform and are answered with its own localized command errors, never with the server's command parser text, and a player's tab completion lists the online players",
   topologies: ["standalone", "network", "network-bungee", "remote"],
   async run(t: ScenarioContext) {
     await t.step("the console gets modl's missing argument error for /ban without a player", async () =>
@@ -37,6 +37,11 @@ export const commandErrors = defineScenario({
     );
 
     const player = await t.step("a player joins", async () => t.bot(t.playerName("Cmd")));
+
+    await t.step("a player's tab completion of /report offers the online players", async () => {
+      const matches = await player.tabComplete("/report ");
+      t.check("the completion lists the player", matches.includes(player.username), matches);
+    });
 
     await t.step("a player gets modl's missing argument error for /report without a player", async () => {
       const expected = CommandErrorMessages.missingArgument("report");

@@ -3,7 +3,8 @@ package gg.modl.update;
 public enum ArtifactKind {
     SERVER("server", "modl-server-", ".jar"),
     EMBEDDED("embedded", "modl-embedded-", ".zip"),
-    PLUGIN("plugin", "modl-", ".jar");
+    PLUGIN("plugin", "modl-", ".jar"),
+    FABRIC("fabric", "modl-fabric-", ".jar");
 
     private final String manifestKey;
     private final String prefix;

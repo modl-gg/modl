@@ -10,7 +10,7 @@ import {
 } from "../lib/contract";
 import { HttpStatus, jsonArray, jsonField, jsonString } from "../lib/http";
 import type { Profile, SessionOutcome } from "../lib/instance";
-import { lineOf } from "../lib/lines";
+import { isFabricLine, lineOf } from "../lib/lines";
 import { listProxiedServers, type ListedProxiedServer, type ProxiedServerState } from "../lib/server-keys";
 import { settings } from "../lib/settings";
 import { normalizeUuid, offlineUuid, sleep } from "../lib/util";
@@ -18,15 +18,23 @@ import { openingTarget, openingTargetAtOrigin, parseReplay, printable, type Pars
 import type { UpOptions } from "../lib/state";
 import type { ScenarioContext } from "./framework";
 
-const NO_RELOAD = "Folia has no /reload (Bukkit.reload throws UnsupportedOperationException), so modl only restarts with the server";
+export function notOnFabric(reason: string): (options: Pick<UpOptions, "line">) => string | null {
+  return (options) => (isFabricLine(lineOf(options)) ? reason : null);
+}
+
+export function needsMenus(options: Pick<UpOptions, "line">): string | null {
+  const missing = lineOf(options).paper.packetEventsMissing;
+  return missing === null ? null : `${missing}, so modl answers with text instead of menus; fabric-without-packetevents covers that`;
+}
 
 export function reloadUnsupported(options: Pick<UpOptions, "line">): string | null {
-  return lineOf(options).paper.reloadable ? null : NO_RELOAD;
+  return lineOf(options).paper.reloadRefusal;
 }
 
 export function serverReloads(t: ScenarioContext): boolean {
-  if (reloadUnsupported(t.env.state.options) === null) return true;
-  t.note(NO_RELOAD);
+  const refusal = reloadUnsupported(t.env.state.options);
+  if (refusal === null) return true;
+  t.note(refusal);
   return false;
 }
 

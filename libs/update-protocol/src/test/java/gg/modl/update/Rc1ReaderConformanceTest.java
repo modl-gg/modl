@@ -2,6 +2,7 @@ package gg.modl.update;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -103,11 +104,12 @@ class Rc1ReaderConformanceTest {
 
         assertEquals(version, call(manifest, "version").toString());
         Class<?> kinds = rc1.loadClass("gg.modl.update.ArtifactKind");
-        for (ArtifactKind kind : ArtifactKind.values()) {
-            Object rc1Kind = rc1Enum(kinds, kind.name());
+        for (Object rc1Kind : kinds.getEnumConstants()) {
+            ArtifactKind kind = ArtifactKind.valueOf(((Enum<?>) rc1Kind).name());
             Object artifact = rc1.loadClass("gg.modl.update.ReleaseManifest").getMethod("artifact", kinds).invoke(manifest, rc1Kind);
             assertEquals(kind.fileName(ReleaseVersion.parse(version)), call(artifact, "file"));
         }
+        assertTrue(TestReleases.readJson(TestReleases.manifest(version).write()).get("artifacts").toString().contains("fabric"));
     }
 
     private static Object rc1Manifest(byte[] envelope, TestReleases signer) throws Exception {
@@ -134,11 +136,6 @@ class Rc1ReaderConformanceTest {
     @SuppressWarnings("unchecked")
     private static Map<String, Object> castMap(Object value) {
         return (Map<String, Object>) value;
-    }
-
-    @SuppressWarnings({"unchecked", "rawtypes"})
-    private static Object rc1Enum(Class<?> type, String name) {
-        return Enum.valueOf((Class) type, name);
     }
 
     private static Object call(Object target, String method) throws Exception {

@@ -127,6 +127,17 @@ public final class PluginLifecycle {
         return config;
     }
 
+    public synchronized boolean prerequisitesMet() {
+        return prerequisitesMet;
+    }
+
+    public synchronized void failClosedOnLoadFailure() {
+        if (!loaded) throw new IllegalStateException("modl has not been loaded yet");
+        StartupFailure failure = loadFailure;
+        if (failure == null) throw new IllegalStateException("modl loaded; enable its core instead");
+        failClosed(failure);
+    }
+
     public String configPath() {
         return configLoader.displayPath();
     }

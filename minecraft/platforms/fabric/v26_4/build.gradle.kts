@@ -1,0 +1,7 @@
+plugins {
+    id("modl.fabric-adapter")
+}
+
+modlFabric {
+    families = listOf("era-1-21", "post-1-21-4", "post-1-21-11", "post-26", "commands-parse-box")
+}

@@ -6,6 +6,8 @@ import com.github.retrooper.packetevents.event.PacketListenerPriority;
 import com.github.retrooper.packetevents.event.PacketReceiveEvent;
 import com.github.retrooper.packetevents.protocol.packettype.PacketType;
 import com.github.retrooper.packetevents.wrapper.play.client.WrapperPlayClientPluginMessage;
+import gg.modl.minecraft.core.chat.verdict.ProxyChatVerdicts;
+import gg.modl.minecraft.core.chat.verdict.ProxyVerdictChannel;
 import io.github._4drian3d.signedvelocity.shared.SignedConstants;
 import org.bukkit.Bukkit;
 import org.bukkit.event.EventHandler;
@@ -77,8 +79,7 @@ public final class ProxyChatVerdictListener implements Listener, AutoCloseable {
             if (connectionPlayer == null) return;
             WrapperPlayClientPluginMessage message = new WrapperPlayClientPluginMessage(event);
             if (!SignedConstants.SIGNED_PLUGIN_CHANNEL.equals(message.getChannelName())) return;
-            ProxyVerdictMessage.denialIn(connectionPlayer, message.getData())
-                    .ifPresent(denial -> verdicts.deny(connectionPlayer, denial.channel(), denial.deniedText()));
+            verdicts.recordPayload(connectionPlayer, message.getData());
         }
     }
 }

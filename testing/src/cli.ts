@@ -79,7 +79,7 @@ const out = printOut;
 const HELP = `modl testing harness (Docker Minecraft servers + Mineflayer bots)
 
 Environment
-  up <standalone|network|network-bungee|remote> [--line latest|1.21|legacy|folia] [--fresh] [--admin-email <email>]
+  up <standalone|network|network-bungee|remote> [--line latest|1.21|legacy|folia|fabric-<minecraft>] [--fresh] [--admin-email <email>]
      [--backend jar|compose] [--without-proxy-packetevents] [--java <feature version, at least the line's>]
      [--defer-setup]                    leave the claim (or owner sign-in) to a scenario or the panel; see connect
      [--update-fixture]                 build and sign test releases and add their mirror; the update scenarios need it
@@ -115,8 +115,10 @@ Bots (kept alive by a background daemon between calls)
 Scenarios
   scenario <name...|all> [--up <topology>] [--down] [--retry-failed] [up flags]   --down also tears down on Ctrl+C; --retry-failed runs a failed scenario once more and reports a pass as flaky
   list
-  matrix [--tier quick|full|ci] [--lanes 1|2]   run scenario jobs in parallel lanes (each boots fresh and tears down);
-                                        writes reports/matrix/<time>/summary.md; quick: standalone and network on latest; ci: standalone only
+  matrix [--tier quick|full|ci|fabric] [--lanes 1|2]   run scenario jobs in parallel lanes (each boots fresh and tears down);
+                                        writes reports/matrix/<time>/summary.md; quick: standalone and network on latest; ci: standalone only;
+                                        fabric: every Fabric line standalone, the oldest and newest also remote and network;
+                                        with MODL_TEST_LANE=<name> set, the jobs run in the lanes <name>-main and <name>-network
 
 Wiki videos
   video <id...|all>                     boot each video's topology fresh, record it, tear down (runtime data removed);

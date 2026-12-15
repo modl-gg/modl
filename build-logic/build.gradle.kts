@@ -7,12 +7,27 @@ dependencies {
     implementation(libs.snakeyaml)
     implementation(libs.asm)
     implementation(libs.asm.commons)
+    implementation(libs.fabric.loom)
+    implementation(libs.shadow.gradle.plugin)
     compileOnly(platform(libs.spring.boot.dependencies))
     compileOnly(libs.flyway.core)
 
     testImplementation(platform(libs.junit.bom))
     testImplementation(libs.junit.jupiter)
     testRuntimeOnly(libs.junit.platform.launcher)
+}
+
+gradlePlugin {
+    plugins {
+        create("modlFabricRepositories") {
+            id = "modl.fabric-repositories"
+            implementationClass = "gg.modl.build.fabric.FabricRepositories"
+        }
+        create("modlFabricProjects") {
+            id = "modl.fabric-projects"
+            implementationClass = "gg.modl.build.fabric.FabricProjects"
+        }
+    }
 }
 
 val serverLibraryIndexFixture =

@@ -40,6 +40,22 @@ errorprone-gradle = "5.2.0"
 grim-api = "1.2.4.0"
 polar-api = "2.4.4"
 asm = "9.11.1"
+fabric-loom = "1.20.2"
+fabric-loader = "0.20.1"
+fabric-minecraft-1-20-1 = "1.20.1"
+fabric-minecraft-1-21-1 = "1.21.1"
+fabric-minecraft-1-21-4 = "1.21.4"
+fabric-minecraft-1-21-11 = "1.21.11"
+fabric-minecraft-26-2 = "26.2"
+fabric-minecraft-26-3 = "26.3"
+fabric-minecraft-26-4 = "26.4"
+fabric-api-1-20-1 = "0.92.13+1.20.1"
+fabric-api-1-21-1 = "0.116.19+1.21.1"
+fabric-api-1-21-4 = "0.119.4+1.21.4"
+fabric-api-1-21-11 = "0.141.7+1.21.11"
+fabric-api-26-2 = "0.161.2+26.2"
+fabric-api-26-3 = "0.169.4+26.3"
+fabric-api-26-4 = "0.169.4+26.4"
 spigot-legacy-gson = "2.2.4"
 spigot-legacy-guava = "17.0"
 spigot-legacy-snakeyaml = "1.15"
@@ -152,8 +168,12 @@ mockito-junit-jupiter = { module = "org.mockito:mockito-junit-jupiter" }
 
 asm = { module = "org.ow2.asm:asm", version.ref = "asm" }
 asm-commons = { module = "org.ow2.asm:asm-commons", version.ref = "asm" }
+fabric-loom = { module = "net.fabricmc:fabric-loom", version.ref = "fabric-loom" }
+fabric-loader = { module = "net.fabricmc:fabric-loader", version.ref = "fabric-loader" }
+fabric-api = { module = "net.fabricmc.fabric-api:fabric-api" }
+fabric-minecraft = { module = "com.mojang:minecraft" }
+shadow-gradle-plugin = { module = "com.gradleup.shadow:shadow-gradle-plugin", version.ref = "shadow" }
 
 [plugins]
 spring-boot = { id = "org.springframework.boot", version.ref = "spring-boot" }
-shadow = { id = "com.gradleup.shadow", version.ref = "shadow" }
 jooq-codegen = { id = "org.jooq.jooq-codegen-gradle", version.ref = "jooq" }

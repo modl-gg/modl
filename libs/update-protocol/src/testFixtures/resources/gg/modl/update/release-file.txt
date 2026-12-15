@@ -35,6 +35,10 @@ manifest artifacts.plugin object
 manifest artifacts.plugin.file text
 manifest artifacts.plugin.sha256 text
 manifest artifacts.plugin.size number
+manifest artifacts.fabric object
+manifest artifacts.fabric.file text
+manifest artifacts.fabric.sha256 text
+manifest artifacts.fabric.size number
 manifest image object
 manifest image.repository text
 manifest image.digest text

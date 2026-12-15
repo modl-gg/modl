@@ -8,8 +8,11 @@ import org.junit.jupiter.api.Test;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 import java.util.Arrays;
+import java.util.EnumMap;
+import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -43,21 +46,44 @@ class LibrariesTest {
         pinnedLibraries().stream()
                 .filter(library -> library.getGroupId().startsWith("gg{}modl"))
                 .forEach(library -> assertEquals("proto", library.getArtifactId(), library.toString()));
-        assertTrue(everyPlatformLibrary().stream().filter(LibraryRecord::isBundled).allMatch(Libraries.PROTO::equals));
+        assertTrue(everyPlatformLibrary().stream().filter(LibraryRecord::isBundled).allMatch(library ->
+                library.getArtifactId().equals(Libraries.PROTO.getArtifactId())
+                        && Libraries.BUNDLED_DIRECTORY.equals(library.getBundledDirectory())));
     }
 
     @Test
-    void everyPlatformLoadsTheRelocatedLibrariesAndItsOwnLampPlatform() {
-        for (PlatformType platform : PlatformType.values()) {
+    void everyPluginPlatformLoadsTheRelocatedLibrariesAndItsOwnLampPlatform() {
+        Map<PlatformType, LibraryRecord> lampPlatforms = new EnumMap<>(PlatformType.class);
+        lampPlatforms.put(PlatformType.SPIGOT, LibraryVersions.LAMP_BUKKIT);
+        lampPlatforms.put(PlatformType.BUNGEECORD, LibraryVersions.LAMP_BUNGEE);
+        lampPlatforms.put(PlatformType.VELOCITY, LibraryVersions.LAMP_VELOCITY);
+        Set<PlatformType> sharedClassLoaderPlatforms = EnumSet.of(PlatformType.FABRIC);
+
+        assertEquals(EnumSet.allOf(PlatformType.class), union(lampPlatforms.keySet(), sharedClassLoaderPlatforms));
+        lampPlatforms.forEach((platform, lamp) -> {
             List<LibraryRecord> libraries = Libraries.forPlatform(platform);
-            assertTrue(libraries.containsAll(Arrays.asList(LibraryVersions.PROTOBUF_JAVA, Libraries.PROTO, LibraryVersions.GSON)),
+            assertTrue(libraries.containsAll(Arrays.asList(LibraryVersions.PROTOBUF_JAVA, Libraries.PROTO, LibraryVersions.GSON, lamp)),
                     platform.name());
             assertEquals(1, libraries.stream().filter(library -> library.getArtifactId().matches("lamp\\{}(bukkit|bungee|velocity)")).count(),
                     platform.name());
-        }
-        assertTrue(Libraries.forPlatform(PlatformType.SPIGOT).contains(LibraryVersions.LAMP_BUKKIT));
-        assertTrue(Libraries.forPlatform(PlatformType.BUNGEECORD).contains(LibraryVersions.LAMP_BUNGEE));
-        assertTrue(Libraries.forPlatform(PlatformType.VELOCITY).contains(LibraryVersions.LAMP_VELOCITY));
+        });
+    }
+
+    @Test
+    void fabricLoadsEveryLibraryRelocatedBecauseAllModsShareOneClassLoader() {
+        List<LibraryRecord> fabric = Libraries.forPlatform(PlatformType.FABRIC);
+        List<String> modules = fabric.stream().map(LibraryRecord::getArtifactId).collect(Collectors.toList());
+        assertEquals(Arrays.asList("protobuf-java", "proto", "snakeyaml", "gson", "Java-WebSocket", "lamp{}common", "lamp{}brigadier"),
+                modules);
+        fabric.forEach(library -> assertEquals(LibraryVersions.SHARED_CLASS_LOADER_RELOCATIONS, library.getRelocations(),
+                library.toString()));
+        assertTrue(LibraryVersions.SHARED_CLASS_LOADER_RELOCATIONS.containsAll(LibraryVersions.RELOCATIONS));
+    }
+
+    @Test
+    void fabricLeavesSlf4jToMinecraft() {
+        assertTrue(Libraries.forPlatform(PlatformType.FABRIC).stream()
+                .noneMatch(library -> library.getGroupId().equals(LibraryVersions.SLF4J_API.getGroupId())));
     }
 
     @Test
@@ -97,6 +123,13 @@ class LibrariesTest {
     void relocationsCannotBeChangedAfterTheFact() {
         assertThrows(UnsupportedOperationException.class, () -> LibraryVersions.GSON.getRelocations().clear());
         assertThrows(UnsupportedOperationException.class, () -> Libraries.forPlatform(PlatformType.SPIGOT).clear());
+    }
+
+    private static Set<PlatformType> union(Set<PlatformType> first, Set<PlatformType> second) {
+        Set<PlatformType> both = EnumSet.noneOf(PlatformType.class);
+        both.addAll(first);
+        both.addAll(second);
+        return both;
     }
 
     private static Set<LibraryRecord> everyPlatformLibrary() {

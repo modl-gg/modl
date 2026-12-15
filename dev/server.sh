@@ -9,4 +9,4 @@ export MODL_PUBLIC_URL="${MODL_PUBLIC_URL:-http://localhost:3000}"
 
 mkdir -p "$MODL_DATA_DIR"
 cd "$repo_root"
-exec ./gradlew :backend:bootRun -Pmodl.skipPanel=true "$@"
+exec ./gradlew :backend:bootRun -Pmodl.skipPanel=true -Pmodl.skipFabric=true "$@"

@@ -2,6 +2,7 @@ import { cpSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { AuthErrors, ConsoleCommands, Endpoints, punishmentIssued, UpdateEnums } from "../lib/contract";
 import { apiErrorCode, HttpStatus, jsonField, jsonString, type HttpResult } from "../lib/http";
+import { isFabricLine, lineOf } from "../lib/lines";
 import { activeReleaseDir, snapshotDir } from "../lib/paths";
 import { activeRelease, releaseFixture, releaseVersion, type ReleaseName } from "../lib/release-fixtures";
 import type { UpOptions } from "../lib/state";
@@ -16,7 +17,10 @@ export const UPDATE_TIMEOUT_MS = 600_000;
 export const RESTART_TIMEOUT_MS = 600_000;
 const POLL_MS = 1000;
 
+const FABRIC_NOT_RELEASED = "the signed release manifest lists the plugin, the embedded payload, and the server jar but no Fabric mod, so the test releases have no Fabric build to update from";
+
 export function needsUpdateFixture(options: UpOptions): string | null {
+  if (isFabricLine(lineOf(options))) return FABRIC_NOT_RELEASED;
   return options.updateFixture ? null : "needs the test releases (boot with up --update-fixture)";
 }
 

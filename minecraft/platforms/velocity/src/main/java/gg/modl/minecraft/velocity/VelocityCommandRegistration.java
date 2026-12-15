@@ -7,6 +7,7 @@ import com.mojang.brigadier.tree.RootCommandNode;
 import com.velocitypowered.api.command.BrigadierCommand;
 import com.velocitypowered.api.command.CommandManager;
 import com.velocitypowered.api.command.CommandSource;
+import gg.modl.minecraft.core.command.brigadier.LampInputTree;
 import revxrsal.commands.Lamp;
 import revxrsal.commands.LampVisitor;
 import revxrsal.commands.brigadier.BrigadierConverter;

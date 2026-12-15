@@ -15,14 +15,19 @@ fail() {
   || fail "The signed release does not verify against the release keys, the reviewed manifest, the artifacts, and the image"
 
 embedded="$DIST_DIR/modl-embedded-$VERSION.zip"
-pin="$(unzip -p "$DIST_DIR/modl-$VERSION.jar" modl-server/payload.txt 2>/dev/null || true)"
-pin_field() {
-  sed -n "s/^$1 //p" <<< "$pin"
+check_pin() {
+  local jar="$1" label="$2" pin
+  pin="$(unzip -p "$jar" modl-server/payload.txt 2>/dev/null || true)"
+  pin_field() {
+    sed -n "s/^$1 //p" <<< "$pin"
+  }
+  [ "$(head -n 1 <<< "$pin")" = "modl-embedded-payload 1" ] || fail "The $label jar has no embedded payload pin"
+  [ "$(pin_field version)" = "$VERSION" ] && [ "$(pin_field sha256)" = "$(sha256sum "$embedded" | cut -d' ' -f1)" ] \
+    && [ "$(pin_field size)" = "$(stat -c %s "$embedded")" ] \
+    || fail "The $label jar does not pin modl-embedded-$VERSION.zip, so its first embedded start would refuse the release"
 }
-[ "$(head -n 1 <<< "$pin")" = "modl-embedded-payload 1" ] || fail "The plugin jar has no embedded payload pin"
-[ "$(pin_field version)" = "$VERSION" ] && [ "$(pin_field sha256)" = "$(sha256sum "$embedded" | cut -d' ' -f1)" ] \
-  && [ "$(pin_field size)" = "$(stat -c %s "$embedded")" ] \
-  || fail "The plugin jar does not pin modl-embedded-$VERSION.zip, so its first embedded start would refuse the release"
+check_pin "$DIST_DIR/modl-$VERSION.jar" plugin
+check_pin "$DIST_DIR/modl-fabric-$VERSION.jar" "Fabric mod"
 
 keys_in() {
   unzip -p "$1" "$2" 2>/dev/null || true
@@ -36,6 +41,7 @@ nested_keys() {
 }
 expected="$(cat "$KEYS_FILE")"
 [ "$(keys_in "$DIST_DIR/modl-$VERSION.jar" gg/modl/update/release-keys.txt)" = "$expected" ] || fail "The plugin jar carries other keys"
+[ "$(keys_in "$DIST_DIR/modl-fabric-$VERSION.jar" gg/modl/update/release-keys.txt)" = "$expected" ] || fail "The Fabric mod jar carries other keys"
 server_keys="$(nested_keys "$DIST_DIR/modl-server-$VERSION.jar" '^BOOT-INF/lib/update-protocol-.*\.jar$')"
 [ "$server_keys" = "$expected" ] || fail "The server jar carries other keys"
 embedded_keys="$(nested_keys "$DIST_DIR/modl-embedded-$VERSION.zip" '^lib/update-protocol-.*\.jar$')"

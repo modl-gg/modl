@@ -30,6 +30,7 @@ dependencies {
     compileOnly(libs.protobuf.java)
     compileOnly(libs.guava)
     compileOnly(libs.lamp.common)
+    compileOnly(libs.brigadier)
     compileOnly(libs.snakeyaml)
     compileOnly(libs.java.websocket)
     compileOnly(libs.adventure.api)
@@ -84,7 +85,8 @@ val runtimeLibraries = mapOf<String, Pair<Provider<MinimalExternalModuleDependen
 )
 val bundledProtoLibrary = "PROTO"
 
-val unpinnedRelocationProviders = PluginRelocations.RELOCATED_LIBRARIES - runtimeLibraries.keys - bundledProtoLibrary
+val unpinnedRelocationProviders = PluginRelocations.SHARED_CLASS_LOADER.map { it.providedBy }.toSet() - runtimeLibraries.keys -
+    bundledProtoLibrary
 check(unpinnedRelocationProviders.isEmpty()) {
     "PluginRelocations relocates packages provided by runtime libraries that core does not pin: $unpinnedRelocationProviders"
 }
@@ -93,6 +95,7 @@ val generateLibraryVersions = tasks.register<GenerateLibraryVersions>("generateL
     className = "gg.modl.minecraft.core.LibraryVersions"
     outputDirectory = layout.buildDirectory.dir("generated/sources/libraryVersions/java/main")
     relocations = PluginRelocations.ALL
+    sharedClassLoaderRelocations = PluginRelocations.SHARED_CLASS_LOADER
     runtimeLibraries.forEach { (constantName, pinned) ->
         val (library, classifier) = pinned
         val dependency = library.get()
