@@ -82,7 +82,7 @@ class SignedReleaseTest {
 
         SignedRelease release = SignedRelease.verify(envelope, current.keys());
 
-        assertEquals(current.keyId(), release.keyId());
+        assertEquals(Set.of(current.keyId()), release.verifiedKeyIds());
         assertEquals(Set.of(retired.keyId(), current.keyId()), release.signerKeyIds());
         assertTrue(release.signedByAnyOf(Set.of(retired.keyId())));
     }
@@ -99,9 +99,9 @@ class SignedReleaseTest {
         @SuppressWarnings("unchecked")
         Map<String, Object> first = (Map<String, Object>) signatures.get(0);
         first.put("signature", wrong);
-        ReleaseKeys both = ReleaseKeys.parse(broken.publicKeyLine() + "\n" + valid.publicKeyLine());
+        ReleaseKeys both = TestReleases.keys(broken, valid);
 
-        assertEquals(valid.keyId(), SignedRelease.verify(TestReleases.writeJson(envelope), both).keyId());
+        assertEquals(Set.of(valid.keyId()), SignedRelease.verify(TestReleases.writeJson(envelope), both).verifiedKeyIds());
         assertReason(Reason.INVALID_SIGNATURE, TestReleases.writeJson(envelope), broken.keys());
     }
 
@@ -120,6 +120,7 @@ class SignedReleaseTest {
         SignedRelease release = SignedRelease.verify(signer.envelope(TestReleases.manifest("3.0.1").revokeKey(retired)), signer.keys());
 
         assertEquals(Set.of(retired), release.manifest().revokedKeys());
+        assertEquals(Set.of(retired), release.honoredRevocations());
         assertTrue(signer.keys().without(Set.of(signer.keyId())).isEmpty());
     }
 
@@ -128,7 +129,7 @@ class SignedReleaseTest {
         KeyPairGenerator rsa = KeyPairGenerator.getInstance("RSA");
         rsa.initialize(2048);
         byte[] rsaKey = rsa.generateKeyPair().getPublic().getEncoded();
-        ReleaseKeys keys = ReleaseKeys.parse(Base64.getEncoder().encodeToString(rsaKey));
+        ReleaseKeys keys = ReleaseKeys.parse(ReleaseKeyRole.RECOVERY.token() + " " + Base64.getEncoder().encodeToString(rsaKey));
         byte[] payload = TestReleases.manifest("3.0.1").write();
         byte[] envelope = TestReleases.legacyEnvelope(payload, TestReleases.create().sign(payload), ReleaseKeys.keyId(rsaKey), 1);
 
@@ -235,14 +236,6 @@ class SignedReleaseTest {
     @Test
     void theWriterRefusesAnIncompleteRelease() {
         assertThrows(IllegalStateException.class, () -> ReleaseManifestWriter.forVersion(ReleaseVersion.parse("3.0.1")).write());
-    }
-
-    @Test
-    void limitsTheBundledKeysToTwo() {
-        String three = String.join("\n", TestReleases.create().publicKeyLine(), TestReleases.create().publicKeyLine(),
-            TestReleases.create().publicKeyLine());
-        assertThrows(IllegalStateException.class, () -> ReleaseKeys.parse(three));
-        assertTrue(ReleaseKeys.parse("# only a comment\n").isEmpty());
     }
 
     private static byte[] changed(Consumer<Map<String, Object>> change) {

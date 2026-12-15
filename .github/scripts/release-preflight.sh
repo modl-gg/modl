@@ -2,7 +2,6 @@
 set -euo pipefail
 
 : "${TAG:?}" "${GITHUB_OUTPUT:?}"
-keys_file="libs/update-protocol/src/main/resources/gg/modl/update/release-keys.txt"
 
 fail() {
   echo "::error::$1" >&2
@@ -24,14 +23,6 @@ if [ "$main_version" != "$version" ]; then
     || fail "main carries modl.version $main_version: main may only carry $version or a prerelease, so no build of main carries an unreleased stable version"
 fi
 .github/scripts/unpublished-version.sh "$version"
-
-key_count="$(grep -v '^#' "$keys_file" | grep -c . || true)"
-distinct="$(grep -v '^#' "$keys_file" | grep . | sort -u | wc -l | tr -d ' ')"
-[ "$key_count" = 2 ] && [ "$distinct" = 2 ] || fail "$keys_file must list exactly two distinct release keys, found $key_count"
-while read -r key; do
-  printf '%s' "$key" | base64 -d > "$RUNNER_TEMP/key.der" 2>/dev/null || fail "A release key is not base64"
-  openssl pkey -pubin -inform DER -in "$RUNNER_TEMP/key.der" -noout 2>/dev/null || fail "A release key is not a public key"
-done < <(grep -v '^#' "$keys_file" | grep .)
 
 compose_tag="$(sed -n 's/.*ghcr\.io\/modl-gg\/modl:\${MODL_IMAGE_TAG:-\([^}]*\)}.*/\1/p' docker-compose.yml)"
 [ "$compose_tag" = "$line" ] || fail "docker-compose.yml defaults to image tag '$compose_tag'; it must be $line"

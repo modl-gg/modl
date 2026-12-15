@@ -1,15 +1,19 @@
 package gg.modl.update;
 
+import org.jspecify.annotations.Nullable;
+
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.time.format.DateTimeParseException;
+import java.util.Arrays;
+import java.util.List;
 import java.util.Set;
 
 public final class ReleaseManifestTool {
     private static final Set<String> ARGUMENTS = Set.of("version", "artifacts", "min-java", "commit", "published-at",
-        "image-repository", "image-digest", "critical", "min-upgrade-from", "requires-host", "requires-launcher", "output");
+        "image-repository", "image-digest", "critical", "min-upgrade-from", "requires-host", "requires-launcher", "revoke-keys", "output");
 
     private ReleaseManifestTool() {
     }
@@ -31,6 +35,9 @@ public final class ReleaseManifestTool {
             .minHostVersion(arguments.optionalVersion("requires-host"))
             .minLauncherVersion(arguments.optionalVersion("requires-launcher"))
             .image(arguments.required("image-repository"), arguments.required("image-digest"));
+        for (String keyId : keyIds(arguments.optional("revoke-keys"))) {
+            writer.revokeKey(keyId);
+        }
         for (ArtifactKind kind : ArtifactKind.values()) {
             Path file = artifacts.resolve(kind.fileName(version));
             if (!Files.isRegularFile(file)) {
@@ -47,6 +54,20 @@ public final class ReleaseManifestTool {
         Files.write(output, manifest);
         return "Wrote the release manifest of modl " + version + " to " + output + " (SHA-256 "
             + ArtifactFiles.hex(ArtifactFiles.newDigest().digest(manifest)) + ")";
+    }
+
+    private static List<String> keyIds(@Nullable String text) throws ReleaseToolException {
+        if (text == null || text.isEmpty()) {
+            return List.of();
+        }
+        List<String> keyIds = Arrays.asList(text.split(",", -1));
+        for (String keyId : keyIds) {
+            if (!ReleaseManifest.KEY_ID.matcher(keyId).matches()) {
+                throw new ReleaseToolException("--revoke-keys names \"" + keyId + "\", which is not a key id of "
+                    + ReleaseKeys.KEY_ID_LENGTH + " lowercase hex characters");
+            }
+        }
+        return keyIds;
     }
 
     private static Instant instant(String text) throws ReleaseToolException {

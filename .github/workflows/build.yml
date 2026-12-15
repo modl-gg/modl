@@ -64,6 +64,9 @@ jobs:
           .github/scripts/frozen-surfaces-test.sh
           .github/scripts/frozen-surfaces.sh
 
+      - name: Test the release recovery signature step
+        run: .github/scripts/release-recovery-signature-test.sh
+
       - name: Check that this build does not carry a published version
         if: ${{ github.ref_type != 'tag' }}
         env:

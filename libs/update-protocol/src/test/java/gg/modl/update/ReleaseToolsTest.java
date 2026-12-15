@@ -11,9 +11,13 @@ import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.security.KeyPairGenerator;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -144,6 +148,141 @@ class ReleaseToolsTest {
         assertTrue(errors.toString(StandardCharsets.UTF_8).contains("--version is required"));
     }
 
+    @Test
+    void theManifestCarriesTheRevokedKeys() throws Exception {
+        String revoked = TestReleases.create().keyId();
+
+        ReleaseManifestTool.write(manifestArguments("--revoke-keys", revoked));
+
+        assertEquals(Set.of(revoked), ReleaseManifest.parse(Files.readAllBytes(manifest)).revokedKeys());
+        ReleaseToolException failure = assertThrows(ReleaseToolException.class,
+            () -> ReleaseManifestTool.write(manifestArguments("--revoke-keys", revoked + ",ABC")));
+        assertTrue(failure.getMessage().contains("\"ABC\", which is not a key id"), failure.getMessage());
+    }
+
+    @Test
+    void aRevocationThatOnlyTheSigningKeySignedIsRefused() throws Exception {
+        TestReleases signing = TestReleases.create();
+        TestReleases recovery = TestReleases.create();
+        String stolen = TestReleases.create().keyId();
+        ReleaseManifestTool.write(manifestArguments("--revoke-keys", stolen));
+        writeEnvelope(List.of(signing));
+
+        ReleaseToolException failure = assertThrows(ReleaseToolException.class,
+            () -> ReleaseEnvelopeCheck.check(checkArguments(signing, recovery)));
+
+        assertTrue(failure.getMessage().contains("revokes " + stolen + ", but carries no recovery signature that may revoke it"), failure.getMessage());
+    }
+
+    @Test
+    void aRevocationSignedByTheRecoveryKeyPasses() throws Exception {
+        TestReleases signing = TestReleases.create();
+        TestReleases recovery = TestReleases.create();
+        String stolen = TestReleases.create().keyId();
+        ReleaseManifestTool.write(manifestArguments("--revoke-keys", stolen));
+        writeEnvelope(List.of(signing, recovery));
+
+        String report = ReleaseEnvelopeCheck.check(checkArguments(signing, recovery));
+
+        assertTrue(report.contains(signing.keyId() + " (signing), " + recovery.keyId() + " (recovery), revokes " + stolen), report);
+    }
+
+    @Test
+    void aReleaseSignedByAKeyItRevokesIsRefused() throws Exception {
+        TestReleases oldSigning = TestReleases.create();
+        TestReleases signing = TestReleases.create();
+        TestReleases recovery = TestReleases.create();
+        ReleaseManifestTool.write(manifestArguments("--revoke-keys", oldSigning.keyId()));
+        writeEnvelope(List.of(oldSigning, signing, recovery));
+
+        ReleaseToolException failure = assertThrows(ReleaseToolException.class,
+            () -> ReleaseEnvelopeCheck.check(checkArguments(signing, recovery)));
+
+        assertTrue(failure.getMessage().contains("signed by " + oldSigning.keyId() + ", which it revokes"), failure.getMessage());
+    }
+
+    @Test
+    void aReleaseWithoutTheListedSigningKeyIsRefused() throws Exception {
+        TestReleases signing = TestReleases.create();
+        TestReleases recovery = TestReleases.create();
+        ReleaseManifestTool.write(manifestArguments());
+        writeEnvelope(List.of(recovery));
+
+        ReleaseToolException failure = assertThrows(ReleaseToolException.class,
+            () -> ReleaseEnvelopeCheck.check(checkArguments(signing, recovery)));
+
+        assertTrue(failure.getMessage().contains("not signed by the signing key"), failure.getMessage());
+    }
+
+    @Test
+    void everySignatureByAListedKeyMustVerify() throws Exception {
+        TestReleases signing = TestReleases.create();
+        TestReleases recovery = TestReleases.create();
+        ReleaseManifestTool.write(manifestArguments());
+        Map<String, Object> envelope = TestReleases.readJson(TestReleases.envelopeSignedBy(Files.readAllBytes(manifest),
+            List.of(signing, recovery)));
+        List<?> signatures = (List<?>) envelope.get("signatures");
+        @SuppressWarnings("unchecked")
+        Map<String, Object> stale = (Map<String, Object>) signatures.get(1);
+        stale.put("signature", Base64.getEncoder().encodeToString(new byte[64]));
+        Files.write(directory.resolve("modl-release.json"), TestReleases.writeJson(envelope));
+
+        ReleaseToolException failure = assertThrows(ReleaseToolException.class,
+            () -> ReleaseEnvelopeCheck.check(checkArguments(signing, recovery)));
+
+        assertTrue(failure.getMessage().contains("signature by " + recovery.keyId() + " that does not verify"), failure.getMessage());
+    }
+
+    @Test
+    void theKeysCheckReportsEachKeyWithItsRole() throws Exception {
+        TestReleases signing = TestReleases.create();
+        TestReleases recovery = TestReleases.create();
+        Path keys = writeKeys(signing.keyLine(ReleaseKeyRole.SIGNING) + "\n" + recovery.keyLine(ReleaseKeyRole.RECOVERY) + "\n");
+        Path report = directory.resolve("report/keys.txt");
+
+        String printed = ReleaseKeysCheck.check(new String[] {"--keys", keys.toString(), "--report", report.toString()});
+
+        assertTrue(printed.endsWith("lists " + signing.keyId() + " signing, " + recovery.keyId() + " recovery"), printed);
+        assertEquals(printed + "\n", Files.readString(report));
+    }
+
+    @Test
+    void theKeysCheckRefusesAnIncompleteOrForeignKeyFile() throws Exception {
+        Path report = directory.resolve("report.txt");
+        Path signingOnly = writeKeys(TestReleases.create().keyLine(ReleaseKeyRole.SIGNING) + "\n");
+        ReleaseToolException incomplete = assertThrows(ReleaseToolException.class,
+            () -> ReleaseKeysCheck.check(new String[] {"--keys", signingOnly.toString(), "--report", report.toString()}));
+        assertTrue(incomplete.getMessage().contains("no recovery key"), incomplete.getMessage());
+
+        KeyPairGenerator rsa = KeyPairGenerator.getInstance("RSA");
+        rsa.initialize(2048);
+        byte[] rsaKey = rsa.generateKeyPair().getPublic().getEncoded();
+        Path foreign = writeKeys("recovery " + Base64.getEncoder().encodeToString(rsaKey) + "\n");
+        ReleaseToolException notEd25519 = assertThrows(ReleaseToolException.class,
+            () -> ReleaseKeysCheck.check(new String[] {"--keys", foreign.toString(), "--report", report.toString()}));
+        assertTrue(notEd25519.getMessage().contains("is not an Ed25519 public key"), notEd25519.getMessage());
+    }
+
+    private Path writeKeys(String text) throws IOException {
+        Path keys = directory.resolve("keys-" + System.nanoTime() + ".txt");
+        Files.write(keys, text.getBytes(StandardCharsets.UTF_8));
+        return keys;
+    }
+
+    private void writeEnvelope(List<TestReleases> signers) throws IOException {
+        Files.write(directory.resolve("modl-release.json"), TestReleases.envelopeSignedBy(Files.readAllBytes(manifest), signers));
+    }
+
+    private String[] checkArguments(TestReleases signing, TestReleases recovery) throws IOException {
+        Files.write(directory.resolve("trusted.txt"), (signing.keyLine(ReleaseKeyRole.SIGNING) + "\n"
+            + recovery.keyLine(ReleaseKeyRole.RECOVERY) + "\n").getBytes(StandardCharsets.UTF_8));
+        return new String[] {"--version", VERSION.toString(),
+            "--envelope", directory.resolve("modl-release.json").toString(),
+            "--keys", directory.resolve("trusted.txt").toString(),
+            "--payload", manifest.toString(),
+            "--artifacts", artifacts.toString()};
+    }
+
     private TestReleases signedRelease() throws Exception {
         ReleaseManifestTool.write(manifestArguments());
         TestReleases signer = TestReleases.create();
@@ -154,7 +293,8 @@ class ReleaseToolsTest {
     }
 
     private String[] checkArguments(TestReleases keys, String... extra) throws IOException {
-        Files.write(directory.resolve("trusted.txt"), (keys.publicKeyLine() + "\n").getBytes(StandardCharsets.UTF_8));
+        Files.write(directory.resolve("trusted.txt"), (keys.keyLine(ReleaseKeyRole.SIGNING) + "\n"
+            + TestReleases.create().keyLine(ReleaseKeyRole.RECOVERY) + "\n").getBytes(StandardCharsets.UTF_8));
         List<String> arguments = new ArrayList<>(List.of("--version", VERSION.toString(),
             "--envelope", directory.resolve("modl-release.json").toString(),
             "--keys", directory.resolve("trusted.txt").toString(),
@@ -164,8 +304,8 @@ class ReleaseToolsTest {
         return arguments.toArray(new String[0]);
     }
 
-    private String[] manifestArguments() {
-        return new String[] {
+    private String[] manifestArguments(String... extra) {
+        List<String> arguments = new ArrayList<>(List.of(
             "--version", VERSION.toString(),
             "--artifacts", artifacts.toString(),
             "--min-java", "21",
@@ -176,7 +316,8 @@ class ReleaseToolsTest {
             "--critical", "true",
             "--min-upgrade-from", "3.0.0-rc.1",
             "--requires-host", "3.0.0",
-            "--output", manifest.toString(),
-        };
+            "--output", manifest.toString()));
+        arguments.addAll(List.of(extra));
+        return arguments.toArray(new String[0]);
     }
 }

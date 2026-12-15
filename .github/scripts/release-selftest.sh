@@ -9,8 +9,11 @@ digest="sha256:$(printf '%064d' 0)"
 umask 077
 
 openssl genpkey -algorithm ed25519 -out "$work/key.pem"
-openssl pkey -in "$work/key.pem" -pubout -outform DER | base64 -w0 > "$work/keys.txt"
-echo >> "$work/keys.txt"
+openssl genpkey -algorithm ed25519 -out "$work/recovery.pem"
+{
+  echo "signing $(openssl pkey -in "$work/key.pem" -pubout -outform DER | base64 -w0)"
+  echo "recovery $(openssl pkey -in "$work/recovery.pem" -pubout -outform DER | base64 -w0)"
+} > "$work/keys.txt"
 
 ./gradlew --quiet releaseManifest -Pmodl.releaseArtifacts="$DIST_DIR" -Pmodl.releaseManifestFile="$work/manifest.json" \
   -Pmodl.releaseCommit="$(git rev-parse HEAD)" -Pmodl.releasePublishedAt=2026-01-01T00:00:00Z \

@@ -37,12 +37,20 @@ public final class TestReleases {
         }
     }
 
-    public String publicKeyLine() {
+    public String publicKeyBase64() {
         return Base64.getEncoder().encodeToString(pair.getPublic().getEncoded());
     }
 
+    public String keyLine(ReleaseKeyRole role) {
+        return role.token() + " " + publicKeyBase64();
+    }
+
     public ReleaseKeys keys() {
-        return ReleaseKeys.parse(publicKeyLine());
+        return ReleaseKeys.parse(keyLine(ReleaseKeyRole.RECOVERY));
+    }
+
+    public static ReleaseKeys keys(TestReleases signing, TestReleases recovery) {
+        return ReleaseKeys.parse(signing.keyLine(ReleaseKeyRole.SIGNING) + "\n" + recovery.keyLine(ReleaseKeyRole.RECOVERY));
     }
 
     public String keyId() {

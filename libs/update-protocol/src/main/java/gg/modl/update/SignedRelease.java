@@ -32,14 +32,17 @@ public final class SignedRelease {
     private static final String SIGNATURE_NOT_VALID = "The release signature is not valid";
 
     private final byte[] envelope;
-    private final String keyId;
+    private final Set<String> verifiedKeyIds;
     private final Set<String> signerKeyIds;
+    private final Set<String> honoredRevocations;
     private final ReleaseManifest manifest;
 
-    private SignedRelease(byte[] envelope, String keyId, Set<String> signerKeyIds, ReleaseManifest manifest) {
+    private SignedRelease(byte[] envelope, Set<String> verifiedKeyIds, Set<String> signerKeyIds, Set<String> honoredRevocations,
+                          ReleaseManifest manifest) {
         this.envelope = envelope;
-        this.keyId = keyId;
+        this.verifiedKeyIds = Collections.unmodifiableSet(verifiedKeyIds);
         this.signerKeyIds = Collections.unmodifiableSet(signerKeyIds);
+        this.honoredRevocations = honoredRevocations;
         this.manifest = manifest;
     }
 
@@ -53,16 +56,24 @@ public final class SignedRelease {
             requireFormat(fields.integer("format"));
             byte[] payload = base64(fields.text("payload"), "payload");
             List<EnvelopeSignature> signatures = signatures(fields);
-            String verifiedBy = verifiedKey(signatures, keys, payload);
+            Set<String> verified = verifiedKeys(signatures, keys, payload);
             ReleaseManifest manifest = ReleaseManifest.parse(payload);
-            if (manifest.revokedKeys().contains(verifiedBy)) {
-                throw new ReleaseVerificationException(Reason.INVALID_MANIFEST, "The release revokes the key that signed it");
+            Set<String> honored = keys.revocationsHonored(verified, manifest.revokedKeys());
+            Set<String> trusted = new LinkedHashSet<String>(verified);
+            trusted.removeAll(honored);
+            for (String signer : trusted) {
+                if (manifest.revokedKeys().contains(signer)) {
+                    throw new ReleaseVerificationException(Reason.INVALID_MANIFEST, "The release revokes the key that signed it");
+                }
+            }
+            if (trusted.isEmpty()) {
+                throw new ReleaseVerificationException(Reason.INVALID_MANIFEST, "The release revokes every key that signed it");
             }
             Set<String> signers = new LinkedHashSet<String>();
             for (EnvelopeSignature signature : signatures) {
                 signers.add(signature.keyId());
             }
-            return new SignedRelease(envelope.clone(), verifiedBy, signers, manifest);
+            return new SignedRelease(envelope.clone(), trusted, signers, honored, manifest);
         } catch (InvalidJsonFieldException e) {
             throw new ReleaseVerificationException(Reason.INVALID_MANIFEST, e.getMessage(), e);
         }
@@ -129,8 +140,9 @@ public final class SignedRelease {
         return keyId;
     }
 
-    private static String verifiedKey(List<EnvelopeSignature> signatures, ReleaseKeys keys, byte[] payload)
+    private static Set<String> verifiedKeys(List<EnvelopeSignature> signatures, ReleaseKeys keys, byte[] payload)
             throws ReleaseVerificationException {
+        Set<String> verified = new LinkedHashSet<String>();
         Set<String> unknown = new LinkedHashSet<String>();
         ReleaseVerificationException firstInvalid = null;
         for (EnvelopeSignature signature : signatures) {
@@ -139,14 +151,20 @@ public final class SignedRelease {
                 unknown.add(signature.keyId());
                 continue;
             }
+            if (verified.contains(signature.keyId())) {
+                continue;
+            }
             try {
                 requireSignature(publicKey, payload, signature.signature());
-                return signature.keyId();
+                verified.add(signature.keyId());
             } catch (ReleaseVerificationException invalid) {
                 if (firstInvalid == null) {
                     firstInvalid = invalid;
                 }
             }
+        }
+        if (!verified.isEmpty()) {
+            return verified;
         }
         if (firstInvalid != null) {
             throw firstInvalid;
@@ -199,8 +217,12 @@ public final class SignedRelease {
         return envelope.clone();
     }
 
-    public String keyId() {
-        return keyId;
+    public Set<String> verifiedKeyIds() {
+        return verifiedKeyIds;
+    }
+
+    public Set<String> honoredRevocations() {
+        return honoredRevocations;
     }
 
     public Set<String> signerKeyIds() {

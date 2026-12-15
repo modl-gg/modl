@@ -25,6 +25,17 @@ class ReleasePolicyTest {
     }
 
     @Test
+    fun passesTheRevokedKeysOfARecoveryRelease() {
+        val policy = ReleasePolicy.parse("critical=true\nminUpgradeFrom=3.0.0\nrevokedKeys=94731ab187c48467, 0123456789abcdef\n", SOURCE)
+
+        assertEquals(listOf("94731ab187c48467", "0123456789abcdef"), policy.revokedKeys)
+        assertEquals(
+            listOf("--critical", "true", "--min-upgrade-from", "3.0.0", "--revoke-keys", "94731ab187c48467,0123456789abcdef"),
+            policy.toolArguments(),
+        )
+    }
+
+    @Test
     fun refusesAnIncompletePolicy() {
         assertRefused("minUpgradeFrom=3.0.0\n", "critical is missing")
         assertRefused("critical=false\n", "minUpgradeFrom is missing")
@@ -43,6 +54,7 @@ class ReleasePolicyTest {
         assertRefused("critical=yes\nminUpgradeFrom=3.0.0\n", "critical must be true or false")
         assertRefused("critical=false\nminUpgradeFrom=3.0\n", "minUpgradeFrom 3.0 is not")
         assertRefused("critical=false\nminUpgradeFrom=3.0.0\nrequires.launcher=v3.0.0\n", "requires.launcher v3.0.0 is not")
+        assertRefused("critical=false\nminUpgradeFrom=3.0.0\nrevokedKeys=94731AB187C48467\n", "revokedKeys 94731AB187C48467 is not a key id")
     }
 
     @Test

@@ -363,7 +363,7 @@ class UpdateFilesTest {
         UpdateFiles files = new UpdateFiles(dataDirectory);
         TestReleases kept = TestReleases.create();
         TestReleases revoked = TestReleases.create();
-        ReleaseKeys bundled = ReleaseKeys.parse(kept.publicKeyLine() + "\n" + revoked.publicKeyLine());
+        ReleaseKeys bundled = TestReleases.keys(revoked, kept);
         ReleaseTrust trust = ReleaseTrust.of(bundled, files);
 
         trust.verify(kept.envelope(TestReleases.manifest("3.0.1").revokeKey(revoked.keyId())));
