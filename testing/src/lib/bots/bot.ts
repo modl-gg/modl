@@ -477,6 +477,31 @@ export class TestBot {
     }
   }
 
+  async teleportedBy(action: () => Promise<unknown>, timeoutMs = 8000): Promise<void> {
+    const bot = this.require();
+    const moved = new Promise<void>((resolve, reject) => {
+      const onMove = () => {
+        clearTimeout(timer);
+        resolve();
+      };
+      const timer = setTimeout(() => {
+        bot.off("forcedMove", onMove);
+        reject(new Error(`${this.username} was not moved within ${String(timeoutMs)}ms`));
+      }, timeoutMs);
+      bot.once("forcedMove", onMove);
+    });
+    await Promise.all([moved, action()]);
+  }
+
+  async activateBlock(blockX: number, blockY: number, blockZ: number): Promise<void> {
+    const bot = this.require();
+    await bot.waitForChunksToLoad();
+    const here = bot.entity.position.floored();
+    const block = bot.blockAt(here.offset(blockX - here.x, blockY - here.y, blockZ - here.z));
+    if (block === null) throw new Error(`${this.username} cannot see the block at ${String(blockX)} ${String(blockY)} ${String(blockZ)}`);
+    await bot.activateBlock(block);
+  }
+
   canSee(username: string): boolean {
     return this.require().players[username]?.entity !== undefined;
   }

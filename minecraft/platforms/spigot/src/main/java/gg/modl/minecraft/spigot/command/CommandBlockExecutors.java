@@ -58,8 +58,12 @@ public final class CommandBlockExecutors {
             logger.debug("This server does not reveal the target of /execute as in a command block; command blocks run as command blocks.");
             return WITHOUT_EXECUTE_AS;
         }
-        logger.warning("Command blocks cannot run modl commands on this Paper build: the target of /execute as cannot be read.");
+        logger.debug("This Paper build does not reveal the target of /execute as in a command block; command blocks are refused.");
         return UNREADABLE;
+    }
+
+    public boolean targetsUnreadable() {
+        return mode == Mode.UNREADABLE;
     }
 
     static CommandBlockExecutors of(Class<?> senderType, Class<?> sourceType, String executorMethod) {

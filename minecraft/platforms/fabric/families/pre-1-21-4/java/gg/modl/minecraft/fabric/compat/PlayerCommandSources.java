@@ -13,7 +13,7 @@ public final class PlayerCommandSources {
         return player;
     }
 
-    public static @Nullable ServerPlayer playerOf(CommandSource source, MinecraftServer server) {
+    public static @Nullable ServerPlayer playerOf(CommandSource source, @Nullable MinecraftServer server) {
         return source instanceof ServerPlayer player ? player : null;
     }
 }

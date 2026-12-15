@@ -52,6 +52,7 @@ public class SpigotPlatform implements Platform {
 
     private final SkinTextureSource skinTextures;
     private final SpigotCommandNames commandNames;
+    private @Nullable CommandBlockExecutors commandBlockExecutors;
 
     public SpigotPlatform(JavaPlugin plugin, Logger logger, File dataFolder, String configServerName,
                           ProxyForwarding proxyForwarding) {
@@ -158,12 +159,26 @@ public class SpigotPlatform implements Platform {
         return new SpigotConsoleActor((Lamp<BukkitCommandActor>) lamp, run);
     }
 
+    @Override
+    public @Nullable String commandBlockLimitation() {
+        if (!commandBlockExecutors().targetsUnreadable()) return null;
+        return "Command blocks cannot run modl commands on this Paper build: the target of /execute as cannot be read.";
+    }
+
     private BukkitLampConfig<BukkitCommandActor> createLampConfig() {
         return BukkitLampConfig.<BukkitCommandActor>builder(plugin)
-                .actorFactory(new SpigotCommandActor.Factory(
-                        new SpigotCommandOrigins(CommandBlockExecutors.detect(plugin.getServer(), pluginLogger))))
+                .actorFactory(new SpigotCommandActor.Factory(new SpigotCommandOrigins(commandBlockExecutors())))
                 .disableBrigadier()
                 .build();
+    }
+
+    private synchronized CommandBlockExecutors commandBlockExecutors() {
+        CommandBlockExecutors detected = commandBlockExecutors;
+        if (detected == null) {
+            detected = CommandBlockExecutors.detect(plugin.getServer(), pluginLogger);
+            commandBlockExecutors = detected;
+        }
+        return detected;
     }
 
     @Override

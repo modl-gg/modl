@@ -67,11 +67,14 @@ muted_commands:
 redacted_commands: []
 
 # Who besides players, the console, and RCON may run modl commands. Paper, Spigot, Folia, and Fabric only. /modl reload applies changes.
+# Sign click commands never run modl commands.
 command_sources:
   # Command blocks and command block minecarts run modl commands as the console.
   command_blocks: false
   # /execute as <player> runs modl commands as that player, with their staff role and /verify state.
   # Anyone who can use /execute, such as operators, can then act as any online player, staff included.
+  # On Paper and Folia 1.13 and newer this applies only in command blocks, and on Spigot 1.13 and newer not at all:
+  # there /execute as runs the modl command as whoever started it.
   execute_as: false
 
 # Chat and command logs, read in game with /chatlogs and /commandlogs. Chat reports still capture recent chat when chat is off.

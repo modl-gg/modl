@@ -354,6 +354,23 @@ class PluginLoaderCommandsTest {
         });
     }
 
+    @Test
+    void aPlatformCommandBlockLimitationIsWarnedOnlyWhileCommandBlocksAreOn() {
+        Path config = dataDirectory.resolve("config.yml");
+        String limitation = "command block targets cannot be read";
+        FakePlatform platform = new FakePlatform().withCommandBlockLimitation(limitation);
+        state.set(CoreState.RUNNING);
+
+        withLoader(platform, loader -> {
+            assertFalse(platform.recordingLogger().warnings().contains(limitation), platform.recordingLogger().warnings().toString());
+
+            assertDoesNotThrow(() -> TempConfigs.write(config, "command_sources:", "  command_blocks: true"));
+            PluginServices.configurationReload().reload(console::reply).join();
+
+            assertTrue(platform.recordingLogger().warnings().contains(limitation), platform.recordingLogger().warnings().toString());
+        });
+    }
+
     private static FakeCommandActor commandBlock() {
         return new FakeCommandActor(CommandOrigin.commandBlock(), "@");
     }

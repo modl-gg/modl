@@ -13,7 +13,8 @@ public final class PlayerCommandSources {
         return player.commandSource();
     }
 
-    public static @Nullable ServerPlayer playerOf(CommandSource source, MinecraftServer server) {
+    public static @Nullable ServerPlayer playerOf(CommandSource source, @Nullable MinecraftServer server) {
+        if (server == null) return null;
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
             if (player.commandSource() == source) return player;
         }

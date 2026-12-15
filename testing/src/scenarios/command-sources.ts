@@ -1,5 +1,5 @@
 import { patchYamlFile, readYamlValue } from "../lib/config-files";
-import { CommandBlockCommands, CommandSourceMessages, ConsoleCommands, ConsolePatterns, PlayerNotices } from "../lib/contract";
+import { CommandBlockCommands, CommandSourceMessages, ConsoleCommands, ConsolePatterns, PlayerNotices, SignCommands } from "../lib/contract";
 import { isFabricLine, lineOf } from "../lib/lines";
 import { FABRIC_LINE_NAMES } from "../lib/state";
 import { modlConfigFile } from "../lib/topologies/server-files";
@@ -10,6 +10,7 @@ const COMMAND_BLOCKS = "command_sources.command_blocks";
 const EXECUTE_AS = "command_sources.execute_as";
 const SWITCHES = [COMMAND_BLOCKS, EXECUTE_AS] as const;
 const BLOCK = { x: 0, y: 200, z: 0 } as const;
+const SIGN = { x: 4, y: 201, z: 1 } as const;
 const MODL_RELOAD_COMPLETE = ConsolePatterns.bukkitReloadComplete;
 const OUTPUT_TIMEOUT_MS = 10_000;
 const OUTPUT_POLL_MS = 500;
@@ -36,7 +37,7 @@ async function runCommandBlock(t: ScenarioContext, command: string, expect: RegE
   const deadline = Date.now() + OUTPUT_TIMEOUT_MS;
   let output = "";
   while (Date.now() < deadline) {
-    output = await t.env.console(t.coreServer).rcon(CommandBlockCommands.lastOutput(x, y, z));
+    output = (await t.consoleExpect(CommandBlockCommands.lastOutput(x, y, z), CommandBlockCommands.blockDataReply)).matched ?? "";
     if (expect.test(output)) break;
     await t.sleep(OUTPUT_POLL_MS);
   }
@@ -120,10 +121,42 @@ async function refusedThenAllowed(t: ScenarioContext, players: Players, fabric: 
   }
 }
 
+async function clickSign(t: ScenarioContext, clicker: TestBot, command: string): Promise<void> {
+  const { x, y, z } = SIGN;
+  await rcon(t, SignCommands.place(x, y, z, command));
+  await clicker.teleportedBy(async () => rcon(t, SignCommands.standBeside(clicker.username, x, y, z)));
+  await clicker.activateBlock(x, y, z);
+}
+
+async function signClicksAreRefused(t: ScenarioContext, players: Players): Promise<void> {
+  const { actor, target } = players;
+  const warn = ConsoleCommands.warn(target.username, WARN_REASON);
+  const { x, y, z } = SIGN;
+
+  await t.step("with both switches on, a sign click command is refused for the player who clicks it", async () => {
+    await setSwitches(t, true, true);
+    await rcon(t, SignCommands.platform(x, y, z));
+    const clickerSince = actor.lastSeq;
+    const targetSince = target.lastSeq;
+    await clickSign(t, actor, warn);
+    const refusal = await actor.awaitMessage(CommandSourceMessages.unrecognized, OUTPUT_TIMEOUT_MS, clickerSince);
+    t.check(`${actor.username} is told modl commands cannot run from the sign`, CommandSourceMessages.unrecognized.test(refusal.text), refusal.text);
+    await expectNotWarned(t, target, targetSince);
+  });
+
+  await t.step("a sign running /execute as another player is refused instead of running with that player's role", async () => {
+    const since = target.lastSeq;
+    await clickSign(t, actor, CommandBlockCommands.executeAs(target.username, warn));
+    const refusal = await target.awaitMessage(CommandSourceMessages.unrecognized, OUTPUT_TIMEOUT_MS, since);
+    t.check(`${target.username} is told modl commands cannot run from the sign`, CommandSourceMessages.unrecognized.test(refusal.text), refusal.text);
+    await expectNotWarned(t, target, since);
+  });
+}
+
 export const commandSources = defineScenario({
   name: "command-sources",
   description:
-    "command blocks and /execute as are refused with a message naming their config.yml switch, a command block runs as the console once command_sources.command_blocks is on and /modl reload ran, /execute as runs with the target player's role once command_sources.execute_as is on, and a non-staff player gains no staff power through either",
+    "command blocks and /execute as are refused with a message naming their config.yml switch, sign click commands are always refused on Paper (also through /execute as another player), a command block runs as the console once command_sources.command_blocks is on and /modl reload ran, /execute as runs with the target player's role once command_sources.execute_as is on, and a non-staff player gains no staff power through either",
   topologies: ["standalone"],
   lines: ["latest", "1.21", ...FABRIC_LINE_NAMES],
   async run(t: ScenarioContext) {
@@ -137,13 +170,17 @@ export const commandSources = defineScenario({
         await rcon(t, CommandBlockCommands.forceload(x, z));
         return { actor, target };
       });
-      await refusedThenAllowed(t, players, isFabricLine(lineOf(t.env.state.options)));
+      const fabric = isFabricLine(lineOf(t.env.state.options));
+      await refusedThenAllowed(t, players, fabric);
+      if (!fabric) await signClicksAreRefused(t, players);
     } finally {
       await t.step(
         "the command block is removed and command_sources is restored",
         async () => {
           await rcon(t, CommandBlockCommands.clear(x, y + 1, z));
           await rcon(t, CommandBlockCommands.clear(x, y, z));
+          await rcon(t, CommandBlockCommands.clear(SIGN.x, SIGN.y, SIGN.z));
+          await rcon(t, SignCommands.clearPlatform(SIGN.x, SIGN.y, SIGN.z));
           await rcon(t, CommandBlockCommands.unforceload(x, z));
           const patches: Record<string, unknown> = {};
           const absent: string[] = [];

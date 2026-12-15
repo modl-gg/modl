@@ -47,11 +47,11 @@ public final class FabricServerCommands {
 
     private void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(LiteralArgumentBuilder.<CommandSourceStack>literal("modlserver")
-                .requires(CommandRequirements.of(source -> reloads != null && CommandOrigins.of(source).isDirect()))
+                .requires(CommandRequirements.of(source -> reloads != null))
                 .executes(this::reloadUsage)
                 .then(LiteralArgumentBuilder.<CommandSourceStack>literal(RELOAD).executes(this::reload)));
         dispatcher.register(LiteralArgumentBuilder.<CommandSourceStack>literal("proxycmd")
-                .requires(CommandRequirements.of(source -> proxyCommands != null && CommandOrigins.of(source).isDirect()))
+                .requires(CommandRequirements.of(source -> proxyCommands != null))
                 .executes(context -> relay(context, ""))
                 .then(RequiredArgumentBuilder.<CommandSourceStack, String>argument(COMMAND_LINE, CommandNodeTypes.greedyString())
                         .executes(context -> relay(context, StringArgumentType.getString(context, COMMAND_LINE)))));
@@ -60,7 +60,8 @@ public final class FabricServerCommands {
     private int reloadUsage(CommandContext<CommandSourceStack> context) {
         FeaturesReloadPresenter presenter = reloads;
         if (presenter == null) return 0;
-        reply(context.getSource(), Operators.isOperator(context.getSource()) ? presenter.usage() : presenter.noPermission());
+        CommandSourceStack source = context.getSource();
+        reply(source, mayReload(source) ? presenter.usage() : presenter.noPermission());
         return 1;
     }
 
@@ -68,12 +69,16 @@ public final class FabricServerCommands {
         FeaturesReloadPresenter presenter = reloads;
         if (presenter == null) return 0;
         CommandSourceStack source = context.getSource();
-        if (!Operators.isOperator(source)) {
+        if (!mayReload(source)) {
             reply(source, presenter.noPermission());
             return 0;
         }
         presenter.reload(message -> reply(source, message));
         return 1;
+    }
+
+    private static boolean mayReload(CommandSourceStack source) {
+        return CommandOrigins.of(source).isDirect() && Operators.isOperator(source);
     }
 
     private int relay(CommandContext<CommandSourceStack> context, String commandLine) {
@@ -89,14 +94,16 @@ public final class FabricServerCommands {
 
     private static final class SourceSender implements ProxyCommandRelay.Sender {
         private final CommandSourceStack source;
+        private final CommandOrigin origin;
 
         private SourceSender(CommandSourceStack source) {
             this.source = source;
+            this.origin = CommandOrigins.of(source);
         }
 
         @Override
         public CommandOrigin origin() {
-            return CommandOrigins.of(source);
+            return origin;
         }
 
         @Override
