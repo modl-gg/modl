@@ -447,15 +447,20 @@ export const CommandBlockCommands = {
   power: (x: number, y: number, z: number) => `setblock ${x} ${y} ${z} redstone_block`,
   clear: (x: number, y: number, z: number) => `setblock ${x} ${y} ${z} air`,
   lastOutput: (x: number, y: number, z: number) => `data get block ${x} ${y} ${z} LastOutput`,
+  blockDataReply: /has the following block data: |Found no elements matching /,
   executeAs: (player: string, command: string) => `execute as ${player} run ${command}`,
 } as const;
+
+function signSide(command: string): string {
+  return `{messages:[{text:"modl",click_event:{action:"run_command",command:"${snbtString(command)}"}},{text:""},{text:""},{text:""}]}`;
+}
 
 export const SignCommands = {
   platform: (x: number, y: number, z: number) => `fill ${x - 1} ${y - 1} ${z} ${x + 1} ${y - 1} ${z + 2} stone`,
   clearPlatform: (x: number, y: number, z: number) => `fill ${x - 1} ${y - 1} ${z} ${x + 1} ${y - 1} ${z + 2} air`,
   place: (x: number, y: number, z: number, command: string) =>
-    `setblock ${x} ${y} ${z} oak_sign{front_text:{messages:[{text:"modl",click_event:{action:"run_command",command:"${snbtString(command)}"}},{text:""},{text:""},{text:""}]}}`,
-  standInFront: (player: string, x: number, y: number, z: number) => `tp ${player} ${x + 0.5} ${y} ${z + 2.5} 180 0`,
+    `setblock ${x} ${y} ${z} oak_sign{is_waxed:1b,allow_op_features:1b,front_text:${signSide(command)},back_text:${signSide(command)}}`,
+  standBeside: (player: string, x: number, y: number, z: number) => `tp ${player} ${x + 0.5} ${y} ${z + 2.5} 180 0`,
 } as const;
 
 export function publicPunishmentNotice(player: string, outcome: "banned" | "muted" | "kicked"): RegExp {

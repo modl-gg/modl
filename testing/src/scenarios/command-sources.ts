@@ -37,7 +37,7 @@ async function runCommandBlock(t: ScenarioContext, command: string, expect: RegE
   const deadline = Date.now() + OUTPUT_TIMEOUT_MS;
   let output = "";
   while (Date.now() < deadline) {
-    output = await t.env.console(t.coreServer).rcon(CommandBlockCommands.lastOutput(x, y, z));
+    output = (await t.consoleExpect(CommandBlockCommands.lastOutput(x, y, z), CommandBlockCommands.blockDataReply)).matched ?? "";
     if (expect.test(output)) break;
     await t.sleep(OUTPUT_POLL_MS);
   }
@@ -124,7 +124,7 @@ async function refusedThenAllowed(t: ScenarioContext, players: Players, fabric: 
 async function clickSign(t: ScenarioContext, clicker: TestBot, command: string): Promise<void> {
   const { x, y, z } = SIGN;
   await rcon(t, SignCommands.place(x, y, z, command));
-  await clicker.teleportedBy(async () => rcon(t, SignCommands.standInFront(clicker.username, x, y, z)));
+  await clicker.teleportedBy(async () => rcon(t, SignCommands.standBeside(clicker.username, x, y, z)));
   await clicker.activateBlock(x, y, z);
 }
 
