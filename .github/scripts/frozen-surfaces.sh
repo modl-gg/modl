@@ -20,7 +20,7 @@ if [ -z "$previous" ]; then
   exit 0
 fi
 
-requires_line='^[^[:space:]]+ requires([[:space:]]|$)'
+requires_line='^requires[[:space:]]'
 
 shape_lines() {
   grep -v '^[[:space:]]*$' | { grep -Ev "$requires_line" || true; } | LC_ALL=C sort -u
@@ -28,8 +28,10 @@ shape_lines() {
 
 newly_required() {
   awk '
-    NR == FNR { if ($2 == "requires") { for (i = 3; i <= NF; i++) before[$1 SUBSEP $i] = 1; known[$1] = 1 }; next }
-    $2 == "requires" && ($1 in known) { for (i = 3; i <= NF; i++) if (!(($1 SUBSEP $i) in before)) print $1 " requires " $i }
+    NR == FNR { if ($1 == "requires") { known[$2 SUBSEP $3] = 1; for (i = 4; i <= NF; i++) before[$2 SUBSEP $3 SUBSEP $i] = 1 }; next }
+    $1 == "requires" && (($2 SUBSEP $3) in known) {
+      for (i = 4; i <= NF; i++) if (!(($2 SUBSEP $3 SUBSEP $i) in before)) print $2 " " $3 " now requires " $i
+    }
   ' "$1" "$2"
 }
 

@@ -3,7 +3,6 @@ package gg.modl.update;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -13,6 +12,8 @@ import java.util.Set;
 
 final class JsonShape {
     private static final String ELEMENT = "[]";
+    private static final String REQUIRES = "requires";
+    private static final String ROOT = ".";
 
     interface Reader {
         void read(byte[] json) throws Exception;
@@ -29,22 +30,28 @@ final class JsonShape {
         return lines;
     }
 
-    static String requires(String file, Map<String, ?> sample, Reader reader) {
+    static List<String> requires(String file, Map<String, ?> sample, Reader reader) {
         if (!accepts(reader, sample)) {
             throw new IllegalStateException("The reader of " + file + " refuses its own sample");
         }
-        List<String> required = new ArrayList<>();
-        for (String path : fieldPaths("", sample)) {
-            if (!accepts(reader, without(sample, Arrays.asList(path.split("\\."))))) {
-                required.add(path);
+        Map<List<String>, Set<String>> objects = new LinkedHashMap<>();
+        collectObjects(Collections.emptyList(), sample, objects);
+        List<String> lines = new ArrayList<>();
+        for (Map.Entry<List<String>, Set<String>> object : objects.entrySet()) {
+            List<String> required = new ArrayList<>();
+            for (String field : object.getValue()) {
+                if (!accepts(reader, without(sample, append(object.getKey(), field)))) {
+                    required.add(field);
+                }
             }
+            Collections.sort(required);
+            StringBuilder line = new StringBuilder(REQUIRES).append(' ').append(file).append(' ').append(objectName(object.getKey()));
+            for (String field : required) {
+                line.append(' ').append(field);
+            }
+            lines.add(line.toString());
         }
-        Collections.sort(required);
-        StringBuilder line = new StringBuilder(file).append(" requires");
-        for (String path : required) {
-            line.append(' ').append(path);
-        }
-        return line.toString();
+        return lines;
     }
 
     private static boolean accepts(Reader reader, Map<String, ?> json) {
@@ -56,25 +63,32 @@ final class JsonShape {
         }
     }
 
-    private static List<String> fieldPaths(String prefix, Map<?, ?> object) {
-        List<String> paths = new ArrayList<>();
+    private static void collectObjects(List<String> path, Map<?, ?> object, Map<List<String>, Set<String>> objects) {
+        Set<String> fields = objects.computeIfAbsent(path, ignored -> new LinkedHashSet<>());
         for (Map.Entry<?, ?> entry : object.entrySet()) {
-            String path = prefix + entry.getKey();
-            paths.add(path);
+            String field = String.valueOf(entry.getKey());
+            fields.add(field);
             Object value = entry.getValue();
             if (value instanceof Map) {
-                paths.addAll(fieldPaths(path + ".", (Map<?, ?>) value));
+                collectObjects(append(path, field), (Map<?, ?>) value, objects);
             } else if (value instanceof List) {
-                Set<String> elementPaths = new LinkedHashSet<>();
                 for (Object element : (List<?>) value) {
                     if (element instanceof Map) {
-                        elementPaths.addAll(fieldPaths(path + ELEMENT + ".", (Map<?, ?>) element));
+                        collectObjects(append(path, field + ELEMENT), (Map<?, ?>) element, objects);
                     }
                 }
-                paths.addAll(elementPaths);
             }
         }
-        return paths;
+    }
+
+    private static List<String> append(List<String> path, String field) {
+        List<String> longer = new ArrayList<>(path);
+        longer.add(field);
+        return Collections.unmodifiableList(longer);
+    }
+
+    private static String objectName(List<String> path) {
+        return path.isEmpty() ? ROOT : String.join(".", path);
     }
 
     private static Map<String, Object> without(Map<?, ?> object, List<String> path) {

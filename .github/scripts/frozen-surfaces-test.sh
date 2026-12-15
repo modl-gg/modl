@@ -41,7 +41,12 @@ cp "$scripts/frozen-surfaces.sh" "$scripts/previous-line-tag.sh" "$repo/.github/
 printf 'contract.txt\nprotocol.txt\nstate.txt\n' > "$repo/surfaces.txt"
 printf 'header 1\nkey a text\nkey b flag\n' > "$repo/contract.txt"
 printf 'exit 75\n' > "$repo/protocol.txt"
-printf 'state.json a text\nstate.json b flag\nstate.json requires a\n' > "$repo/state.txt"
+state() {
+  printf '%s\n' "$@" > "$repo/state.txt"
+}
+
+state 'state.json a text' 'state.json b flag' 'state.json c object' 'state.json c.x text' 'state.json c.y text' \
+  'requires state.json . a' 'requires state.json c x'
 release 3.0.0-rc.1
 commit "first release"
 expect pass "a line without an earlier release freezes nothing"
@@ -66,19 +71,36 @@ printf 'header 1\nkey a number\nkey b flag\n' > "$repo/contract.txt"
 expect fail "a changed line fails"
 
 git -C "$repo" checkout -q -- contract.txt
-printf 'state.json a text\nstate.json b flag\nstate.json requires a b\n' > "$repo/state.txt"
+state 'state.json a text' 'state.json b flag' 'state.json c object' 'state.json c.x text' 'state.json c.y text' \
+  'requires state.json . a b' 'requires state.json c x'
 expect fail "an optional field that becomes required fails"
 
-printf 'state.json a text\nstate.json b flag\nstate.json c text\nstate.json requires a c\n' > "$repo/state.txt"
+state 'state.json a text' 'state.json b flag' 'state.json c object' 'state.json c.x text' 'state.json c.y text' 'state.json d text' \
+  'requires state.json . a d' 'requires state.json c x'
 expect fail "a new required field fails"
 
-printf 'state.json a text\nstate.json b flag\nstate.json c text\nstate.json requires a\n' > "$repo/state.txt"
+state 'state.json a text' 'state.json b flag' 'state.json c object' 'state.json c.x text' 'state.json c.y text' 'state.json d text' \
+  'requires state.json . a' 'requires state.json c x'
 expect pass "a new optional field passes"
 
-printf 'state.json a text\nstate.json b flag\nstate.json requires\n' > "$repo/state.txt"
+state 'state.json a text' 'state.json b flag' 'state.json c object' 'state.json c.x text' 'state.json c.y text' \
+  'requires state.json .' 'requires state.json c'
 expect pass "a required field that becomes optional passes"
 
-printf 'state.json a text\nstate.json b flag\nother.json requires z\n' > "$repo/state.txt"
+state 'state.json a text' 'state.json b flag' 'state.json c object' 'state.json c.x text' 'state.json c.y text' \
+  'state.json e object' 'state.json e.at text' 'requires state.json . a' 'requires state.json c x' 'requires state.json e at'
+expect pass "a new optional object with required children passes"
+
+state 'state.json a text' 'state.json b flag' 'state.json c object' 'state.json c.x text' 'state.json c.y text' \
+  'requires state.json . a' 'requires state.json c x y'
+expect fail "an optional child of an existing object that becomes required fails"
+
+state 'state.json a text' 'state.json b flag' 'state.json c object' 'state.json c.x text' 'state.json c.y text' \
+  'requires state.json . a c' 'requires state.json c x'
+expect fail "an optional object that becomes required fails"
+
+state 'state.json a text' 'state.json b flag' 'state.json c object' 'state.json c.x text' 'state.json c.y text' \
+  'requires state.json . a' 'requires state.json c x' 'requires other.json . z'
 expect pass "a requires line of a new file passes"
 
 git -C "$repo" checkout -q -- state.txt

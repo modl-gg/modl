@@ -100,10 +100,10 @@ public final class SurfaceFixtures {
         lines.add(RELEASE_FILE_HEADER);
         Map<String, Object> envelopeJson = TestReleases.readJson(envelope);
         lines.addAll(JsonShape.of("envelope", envelopeJson));
-        lines.add(JsonShape.requires("envelope", envelopeJson, json -> SignedRelease.verify(json, keys)));
+        lines.addAll(JsonShape.requires("envelope", envelopeJson, json -> SignedRelease.verify(json, keys)));
         Map<String, Object> manifestJson = TestReleases.readJson(writer.write());
         lines.addAll(JsonShape.of("manifest", manifestJson));
-        lines.add(JsonShape.requires("manifest", manifestJson, json -> SignedRelease.verify(signer.envelope(json), keys)));
+        lines.addAll(JsonShape.requires("manifest", manifestJson, json -> SignedRelease.verify(signer.envelope(json), keys)));
         return lines;
     }
 
@@ -140,7 +140,7 @@ public final class SurfaceFixtures {
         Map<String, Object> json = TestReleases.readJson(written);
         lines.add(name + " format " + format);
         lines.addAll(JsonShape.of(name, json));
-        lines.add(JsonShape.requires(name, json, content -> {
+        lines.addAll(JsonShape.requires(name, json, content -> {
             Files.write(file, content);
             reader.read();
         }));

@@ -20,7 +20,8 @@ pending.json failure text
 pending.json heartbeat object
 pending.json heartbeat.at text
 pending.json heartbeat.budgetSeconds number
-pending.json requires attempts backupSha256 createdAt direction format from heartbeat.at heartbeat.budgetSeconds id kind phase to
+requires pending.json . attempts backupSha256 createdAt direction format from id kind phase to
+requires pending.json heartbeat at budgetSeconds
 pending.json kind value JAR
 pending.json kind value EMBEDDED
 pending.json kind value MANUAL
@@ -36,7 +37,7 @@ committed.json kind text
 committed.json version text
 committed.json artifact text
 committed.json committedAt text
-committed.json requires committedAt format kind transactionId version
+requires committed.json . committedAt format kind transactionId version
 committed.json kind value JAR
 committed.json kind value EMBEDDED
 committed.json kind value MANUAL
@@ -47,9 +48,9 @@ last-failure.json to text
 last-failure.json failedAt text
 last-failure.json reason text
 last-failure.json restored flag
-last-failure.json requires failedAt format from restored to
+requires last-failure.json . failedAt format from restored to
 revoked-keys.json format 1
 revoked-keys.json format number
 revoked-keys.json keys array
 revoked-keys.json keys[] text
-revoked-keys.json requires format
+requires revoked-keys.json . format
