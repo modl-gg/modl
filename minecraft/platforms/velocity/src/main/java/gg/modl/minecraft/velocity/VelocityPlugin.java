@@ -79,7 +79,7 @@ public final class VelocityPlugin {
         this.server = server;
         this.folder = folder;
         this.logger = logger;
-        this.pluginLogger = new Slf4jPluginLogger(logger);
+        this.pluginLogger = Slf4jPluginLogger.untagged(logger);
         this.lifecycle = new PluginLifecycle(new VelocityPluginHost(server, folder, pluginLogger),
                 ProxyForwarding.NONE);
     }

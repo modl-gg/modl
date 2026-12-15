@@ -11,7 +11,7 @@ public final class FabricRuntimeLibraries {
     }
 
     public static RuntimeLibraryLoader load(PluginLogger logger, Path dataFolder) {
-        RuntimeLibraryLoader libraries = new RuntimeLibraryLoader(new FabricLibraryManager(logger, dataFolder), PlatformType.FABRIC,
+        RuntimeLibraryLoader libraries = new RuntimeLibraryLoader(FabricLibraryManager.create(logger, dataFolder), PlatformType.FABRIC,
                 FabricRuntimeLibraries.class.getClassLoader());
         libraries.loadAll();
         return libraries;

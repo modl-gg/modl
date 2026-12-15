@@ -18,11 +18,9 @@ import java.util.concurrent.ConcurrentMap;
 
 public final class FabricServer {
     private final PluginLogger logger;
-    private final List<Runnable> waitingForServer = new ArrayList<>();
     private final PriorityQueue<DelayedTask> delayed = new PriorityQueue<>();
     private final ConcurrentMap<UUID, ServerGamePacketListenerImpl> online = new ConcurrentHashMap<>();
-    private volatile @Nullable MinecraftServer server;
-    private boolean detached;
+    private volatile Lifecycle lifecycle = new BeforeStart();
     private long currentTick;
     private long sequence;
 
@@ -33,19 +31,17 @@ public final class FabricServer {
     void attach(MinecraftServer started) {
         List<Runnable> waiting;
         synchronized (this) {
-            server = started;
-            waiting = new ArrayList<>(waitingForServer);
-            waitingForServer.clear();
+            if (!(lifecycle instanceof BeforeStart beforeStart)) return;
+            lifecycle = new Running(started);
+            waiting = beforeStart.waiting;
         }
         for (Runnable task : waiting) started.execute(task);
     }
 
     void detach() {
         synchronized (this) {
-            server = null;
-            detached = true;
+            lifecycle = Stopped.INSTANCE;
             online.clear();
-            waitingForServer.clear();
             delayed.clear();
         }
     }
@@ -102,20 +98,22 @@ public final class FabricServer {
     }
 
     public @Nullable MinecraftServer current() {
-        return server;
+        return lifecycle instanceof Running running ? running.server() : null;
     }
 
     public boolean isOnMainThread() {
-        MinecraftServer running = server;
+        MinecraftServer running = current();
         return running != null && running.isSameThread();
     }
 
     public void execute(Runnable task) {
         MinecraftServer running;
         synchronized (this) {
-            running = server;
-            if (running == null) {
-                if (!detached) waitingForServer.add(task);
+            Lifecycle current = lifecycle;
+            if (current instanceof Running started) {
+                running = started.server();
+            } else {
+                if (current instanceof BeforeStart beforeStart) beforeStart.waiting.add(task);
                 return;
             }
         }
@@ -126,9 +124,23 @@ public final class FabricServer {
     public void later(Runnable task, long delayTicks) {
         long ticks = Math.max(1L, delayTicks);
         synchronized (this) {
-            if (server == null) return;
+            if (!(lifecycle instanceof Running)) return;
             delayed.add(new DelayedTask(currentTick + ticks, sequence++, task));
         }
+    }
+
+    private sealed interface Lifecycle permits BeforeStart, Running, Stopped {
+    }
+
+    private static final class BeforeStart implements Lifecycle {
+        private final List<Runnable> waiting = new ArrayList<>();
+    }
+
+    private record Running(MinecraftServer server) implements Lifecycle {
+    }
+
+    private enum Stopped implements Lifecycle {
+        INSTANCE
     }
 
     private static final class DelayedTask implements Comparable<DelayedTask> {

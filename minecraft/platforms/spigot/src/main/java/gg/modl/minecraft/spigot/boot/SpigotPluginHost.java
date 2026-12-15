@@ -3,7 +3,7 @@ package gg.modl.minecraft.spigot.boot;
 import gg.modl.minecraft.core.boot.PlatformType;
 import gg.modl.minecraft.core.boot.PluginHost;
 import gg.modl.minecraft.core.boot.StartupFailure;
-import gg.modl.minecraft.core.connection.RconPorts;
+import gg.modl.minecraft.core.connection.ServerPropertiesFile;
 import gg.modl.minecraft.core.packet.PacketEventsRequirement;
 import gg.modl.minecraft.core.packet.PacketInterceptionPolicy;
 import gg.modl.minecraft.core.util.PluginLogger;
@@ -61,7 +61,7 @@ public final class SpigotPluginHost implements PluginHost {
 
     @Override
     public Set<Integer> rconPorts() {
-        return RconPorts.fromServerProperties(Paths.get(RconPorts.SERVER_PROPERTIES));
+        return ServerPropertiesFile.in(Paths.get("")).rconPorts();
     }
 
     private @Nullable String installedPacketEventsVersion() {

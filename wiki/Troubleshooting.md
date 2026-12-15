@@ -32,6 +32,7 @@ Players cannot join until this is fixed.
 | `Restart the Minecraft server to finish or roll back the update` | Restart the Minecraft server. |
 | `The Cloudflare Tunnel needs the panel's https address` | Set `embedded.public-url` (`MODL_PUBLIC_URL`) to the tunnel's `https://` hostname ([Panel Port and Tunnels](Panel-Port-and-Tunnels#built-in-cloudflare-tunnel)). |
 | `The Cloudflare Tunnel needs its token` or `is not a Cloudflare Tunnel token` | Copy only the token after `--token` from the Cloudflare dashboard. |
+| `Fabric Loader <version> does not let mods add libraries to the class path` | Run a Fabric Loader version this modl release supports ([Fabric](Fabric#versions)), or update modl. |
 
 Players see `The moderation system on this server is not running`, `is being updated` (version mismatch), `cannot accept players until PacketEvents ... is installed`, or `Connection to panel failed` while the plugin is still connecting or cannot reach the panel.
 

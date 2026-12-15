@@ -114,6 +114,8 @@ public final class PluginLifecycle {
                 started.start(backendAvailability);
             }
             config = loadedConfig;
+        } catch (UnmetPrerequisiteException unmet) {
+            recordLoadFailure(unmet.failure());
         } catch (ConnectionConfigException invalid) {
             recordLoadFailure(invalid.getMessage(), "Edit " + configPath() + " and restart the " + serverNoun() + ".");
         } catch (RuntimeException | LinkageError failure) {
@@ -125,17 +127,6 @@ public final class PluginLifecycle {
 
     public synchronized @Nullable ConnectionConfig config() {
         return config;
-    }
-
-    public synchronized boolean prerequisitesMet() {
-        return prerequisitesMet;
-    }
-
-    public synchronized void failClosedOnLoadFailure() {
-        if (!loaded) throw new IllegalStateException("modl has not been loaded yet");
-        StartupFailure failure = loadFailure;
-        if (failure == null) throw new IllegalStateException("modl loaded; enable its core instead");
-        failClosed(failure);
     }
 
     public String configPath() {

@@ -10,7 +10,7 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 
 public final class LoginEntrance {
-    static final String LOCALE_UNAVAILABLE_REFUSAL = "modl is not ready yet. Please try again in a moment.";
+    public static final String LOCALE_UNAVAILABLE_REFUSAL = "modl is not ready yet. Please try again in a moment.";
 
     private volatile Door door = new Door(false, LOCALE_UNAVAILABLE_REFUSAL, null);
 

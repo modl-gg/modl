@@ -45,7 +45,6 @@ import static java.util.Collections.singletonList;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
@@ -586,29 +585,21 @@ class PluginLifecycleTest {
     }
 
     @Test
-    void aPlatformWithoutItsLibrariesFailsClosedWithoutACore() throws IOException {
+    void anUnmetPrerequisiteFailsClosedWithItsOwnReasonAndRemedy() throws IOException {
         writeRemoteConfig();
         lifecycle = new PluginLifecycle(host, loader(), config -> reachableSource(), failures -> 0);
+        RecordingBootstrap bootstrap = new RecordingBootstrap();
 
-        lifecycle.load(() -> {
-            throw new IllegalStateException("libraries could not be downloaded");
-        });
-        lifecycle.failClosedOnLoadFailure();
+        assertNull(lifecycle.load(() -> {
+            throw new UnmetPrerequisiteException(StartupFailure.of("The loader cannot add libraries.", "Update the loader."));
+        }));
+        lifecycle.enable(REQUEST, bootstrap);
 
-        assertFalse(lifecycle.prerequisitesMet());
+        assertEquals(0, bootstrap.preparations.get());
         assertFalse(loginVerdict().isAdmitted());
-        assertTrue(logger.severes().stream().anyMatch(line -> line.contains("libraries could not be downloaded")));
-    }
-
-    @Test
-    void failingClosedWithoutALoadFailureIsRefused() throws IOException {
-        writeRemoteConfig();
-        lifecycle = new PluginLifecycle(host, loader(), config -> reachableSource(), failures -> 0);
-
-        lifecycle.load(() -> { });
-
-        assertTrue(lifecycle.prerequisitesMet());
-        assertThrows(IllegalStateException.class, lifecycle::failClosedOnLoadFailure);
+        assertTrue(logger.severes().stream().anyMatch(line -> line.equals("modl is not running: The loader cannot add libraries.")));
+        assertTrue(logger.severes().contains("Update the loader."));
+        assertTrue(logger.warnings().stream().noneMatch(line -> line.contains("modl failed to load")));
     }
 
     @Test

@@ -1,20 +1,21 @@
 package gg.modl.minecraft.fabric.login;
 
 import com.mojang.authlib.GameProfile;
+import gg.modl.minecraft.core.boot.LoginEntrance;
 import gg.modl.minecraft.core.login.LoginAttempt;
 import gg.modl.minecraft.fabric.compat.Profiles;
 import gg.modl.minecraft.fabric.text.FabricText;
 import net.minecraft.network.Connection;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.network.ServerLoginPacketListenerImpl;
-import org.jspecify.annotations.Nullable;
 
 import java.net.InetSocketAddress;
 import java.net.SocketAddress;
 import java.util.UUID;
 
 public final class FabricLogins {
-    private static volatile @Nullable LoginGate<ServerLoginPacketListenerImpl> gate;
+    private static volatile LoginGate<ServerLoginPacketListenerImpl> gate =
+            LoginGate.refusing(LoginEntrance.LOCALE_UNAVAILABLE_REFUSAL);
 
     private FabricLogins() {
     }
@@ -26,7 +27,6 @@ public final class FabricLogins {
     public static boolean holds(ServerLoginPacketListenerImpl listener, MinecraftServer server, Connection connection,
                                 GameProfile profile) {
         LoginGate<ServerLoginPacketListenerImpl> current = gate;
-        if (current == null) return false;
         UUID id = Profiles.id(profile);
         SocketAddress address = connection.getRemoteAddress();
         if (Profiles.vanillaRefusal(server, address, profile) != null) {

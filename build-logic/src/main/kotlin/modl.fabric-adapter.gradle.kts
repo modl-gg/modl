@@ -56,6 +56,11 @@ sourceSets.main {
     resources.srcDir(fabricRoot.dir("shared/resources"))
 }
 
+sourceSets.test {
+    java.srcDir(fabricRoot.dir("shared/test"))
+    java.srcDir(modlFabric.families.map { names -> names.map { fabricRoot.dir("families/$it/test") } })
+}
+
 tasks.withType<JavaCompile>().configureEach {
     options.errorprone.excludedPaths = ".*/build/generated/.*|.*/${FabricModLayout.MIXIN_PACKAGE.replace('.', '/')}/.*"
 }
@@ -103,6 +108,9 @@ dependencies {
     }
     compileOnly(catalog.library("packetevents-api"))
     compileOnly(catalog.library("adventure-api"))
+    testImplementation(platform(catalog.library("junit-bom")))
+    testImplementation(catalog.library("junit-jupiter"))
+    testRuntimeOnly(catalog.library("junit-platform-launcher"))
 }
 
 val adapterMetadata = tasks.register<WriteFabricAdapterMetadata>("fabricAdapterMetadata") {

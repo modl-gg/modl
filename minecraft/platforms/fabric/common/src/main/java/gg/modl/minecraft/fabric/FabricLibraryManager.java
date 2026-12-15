@@ -4,7 +4,7 @@ import com.alessiodp.libby.LibraryManager;
 import com.alessiodp.libby.logging.LogLevel;
 import com.alessiodp.libby.logging.adapters.LogAdapter;
 import gg.modl.minecraft.core.util.PluginLogger;
-import net.fabricmc.loader.impl.launch.FabricLauncherBase;
+import net.fabricmc.loader.impl.launch.FabricLauncher;
 import org.jspecify.annotations.Nullable;
 
 import java.nio.file.Path;
@@ -12,13 +12,20 @@ import java.nio.file.Path;
 final class FabricLibraryManager extends LibraryManager {
     private static final String LIBRARY_DIRECTORY = "lib";
 
-    FabricLibraryManager(PluginLogger logger, Path dataFolder) {
+    private final FabricLauncher launcher;
+
+    private FabricLibraryManager(PluginLogger logger, Path dataFolder, FabricLauncher launcher) {
         super(new PluginLogAdapter(logger), dataFolder, LIBRARY_DIRECTORY);
+        this.launcher = launcher;
+    }
+
+    static FabricLibraryManager create(PluginLogger logger, Path dataFolder) {
+        return new FabricLibraryManager(logger, dataFolder, LoaderClassPath.require(FabricMods.versionOf(FabricMods.LOADER)));
     }
 
     @Override
     protected void addToClasspath(Path file) {
-        FabricLauncherBase.getLauncher().addToClassPath(file);
+        launcher.addToClassPath(file);
     }
 
     private static final class PluginLogAdapter implements LogAdapter {
