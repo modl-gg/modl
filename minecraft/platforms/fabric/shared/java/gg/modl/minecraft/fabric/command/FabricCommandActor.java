@@ -1,26 +1,27 @@
 package gg.modl.minecraft.fabric.command;
 
-import gg.modl.minecraft.core.util.CommandUtil;
+import gg.modl.minecraft.core.command.CommandOrigin;
+import gg.modl.minecraft.core.command.CommandOriginActor;
 import gg.modl.minecraft.fabric.text.Replies;
 import gg.modl.minecraft.fabric.compat.Profiles;
-import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.commands.CommandSourceStack;
 import org.jspecify.annotations.Nullable;
 import revxrsal.commands.Lamp;
 import revxrsal.commands.command.CommandActor;
 
-import java.nio.charset.StandardCharsets;
 import java.util.UUID;
 
-public class FabricCommandActor implements CommandActor {
+public class FabricCommandActor implements CommandActor, CommandOriginActor {
     private static final String ERROR_COLOR = "&c";
-    private static final UUID UNRECOGNIZED_ORIGIN = UUID.nameUUIDFromBytes("modl:unrecognized-command-origin".getBytes(StandardCharsets.UTF_8));
 
     private final CommandSourceStack source;
+    private final CommandOrigin origin;
     private final Lamp<FabricCommandActor> lamp;
 
-    FabricCommandActor(CommandSourceStack source, Lamp<FabricCommandActor> lamp) {
+    FabricCommandActor(CommandSourceStack source, CommandOrigin origin, Lamp<FabricCommandActor> lamp) {
         this.source = source;
+        this.origin = origin;
         this.lamp = lamp;
     }
 
@@ -28,21 +29,21 @@ public class FabricCommandActor implements CommandActor {
         return source;
     }
 
-    public final boolean isServerConsole() {
-        return CommandOrigins.isServerConsole(source);
+    @Override
+    public final CommandOrigin origin() {
+        return origin;
     }
 
     @Override
     public final String name() {
-        @Nullable ServerPlayer player = CommandOrigins.playerOf(source);
+        @Nullable UUID acting = origin.actingPlayer();
+        @Nullable ServerPlayer player = acting == null ? null : source.getServer().getPlayerList().getPlayer(acting);
         return player != null ? Profiles.name(player.getGameProfile()) : source.getTextName();
     }
 
     @Override
     public final UUID uniqueId() {
-        @Nullable ServerPlayer player = CommandOrigins.playerOf(source);
-        if (player != null) return player.getUUID();
-        return CommandOrigins.isAnyConsole(source) ? CommandUtil.CONSOLE_UUID : UNRECOGNIZED_ORIGIN;
+        return origin.actorId();
     }
 
     @Override

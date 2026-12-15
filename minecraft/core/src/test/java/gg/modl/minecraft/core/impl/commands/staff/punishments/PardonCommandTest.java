@@ -1,5 +1,7 @@
 package gg.modl.minecraft.core.impl.commands.staff.punishments;
 
+import gg.modl.minecraft.core.command.CommandOriginPolicy;
+import gg.modl.minecraft.core.command.CommandSourceSettings;
 import gg.modl.minecraft.api.SimplePunishment;
 import gg.modl.minecraft.api.http.ApiClientException;
 import gg.modl.minecraft.api.http.request.ActionIssuer;
@@ -135,7 +137,7 @@ class PardonCommandTest {
         lamp.register(new PardonCommand(TestHttpClients.connected(recording(requests)), new FakePlatform(), cache, localeManager));
 
         lamp.dispatch(pardoner(cache, UUID.randomUUID(), "staff-42"), "pardon " + TARGET);
-        lamp.dispatch(new FakeCommandActor(null, "CONSOLE"), "pardon " + TARGET);
+        lamp.dispatch(FakeCommandActor.console(), "pardon " + TARGET);
 
         assertEquals(2, requests.size());
         assertEquals(ActionIssuer.staff("staff-42"), requests.get(0).getIssuer());
@@ -210,7 +212,7 @@ class PardonCommandTest {
 
     private static Lamp<CommandActor> gatedLamp(Cache cache, MapLocaleManager localeManager) {
         CommandAccessPolicy policy = new CommandAccessPolicy(
-                new StaffActionGate(() -> CoreState.RUNNING, cache, localeManager, null, actor -> false));
+                new StaffActionGate(() -> CoreState.RUNNING, cache, localeManager, null, new CommandOriginPolicy(CommandSourceSettings.NONE)));
         Lamp.Builder<CommandActor> builder = Lamp.builder();
         policy.install(builder);
         return builder.build();

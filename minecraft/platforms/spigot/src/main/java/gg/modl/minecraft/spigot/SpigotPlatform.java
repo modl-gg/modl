@@ -17,13 +17,15 @@ import revxrsal.commands.command.CommandActor;
 import revxrsal.commands.bukkit.BukkitLamp;
 import revxrsal.commands.bukkit.BukkitLampConfig;
 import revxrsal.commands.bukkit.actor.BukkitCommandActor;
+import gg.modl.minecraft.spigot.command.CommandBlockExecutors;
+import gg.modl.minecraft.spigot.command.SpigotCommandActor;
+import gg.modl.minecraft.spigot.command.SpigotCommandOrigins;
 import gg.modl.minecraft.spigot.features.folia.FoliaScheduler;
 import lombok.Setter;
 import net.md_5.bungee.api.chat.BaseComponent;
 import net.md_5.bungee.chat.ComponentSerializer;
 import org.bukkit.Bukkit;
 import org.bukkit.OfflinePlayer;
-import org.bukkit.command.ConsoleCommandSender;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 import java.util.function.Consumer;
@@ -156,14 +158,12 @@ public class SpigotPlatform implements Platform {
         return new SpigotConsoleActor((Lamp<BukkitCommandActor>) lamp, run);
     }
 
-    @Override
-    public boolean hasConsoleSender(CommandActor actor) {
-        return actor instanceof BukkitCommandActor
-                && ((BukkitCommandActor) actor).sender() instanceof ConsoleCommandSender;
-    }
-
     private BukkitLampConfig<BukkitCommandActor> createLampConfig() {
-        return BukkitLampConfig.<BukkitCommandActor>builder(plugin).disableBrigadier().build();
+        return BukkitLampConfig.<BukkitCommandActor>builder(plugin)
+                .actorFactory(new SpigotCommandActor.Factory(
+                        new SpigotCommandOrigins(CommandBlockExecutors.detect(plugin.getServer(), pluginLogger))))
+                .disableBrigadier()
+                .build();
     }
 
     @Override

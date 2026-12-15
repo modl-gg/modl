@@ -1,5 +1,7 @@
 package gg.modl.minecraft.core.impl.commands.staff.punishments;
 
+import gg.modl.minecraft.core.command.CommandOriginPolicy;
+import gg.modl.minecraft.core.command.CommandSourceSettings;
 import gg.modl.minecraft.api.Account;
 import gg.modl.minecraft.api.http.request.PlayerNameRequest;
 import gg.modl.minecraft.api.http.request.PunishmentCreateRequest;
@@ -64,7 +66,7 @@ class PunishCommandTest {
         Lamp<CommandActor> lamp = gatedLamp(cache, localeManager);
         lamp.register(punishCommand);
 
-        lamp.dispatch(new FakeCommandActor(null, "CONSOLE"), command);
+        lamp.dispatch(FakeCommandActor.console(), command);
     }
 
     private static PunishmentTypesResponse.PunishmentTypeData cheating() {
@@ -92,7 +94,7 @@ class PunishCommandTest {
 
     private static Lamp<CommandActor> gatedLamp(Cache cache, MapLocaleManager localeManager) {
         CommandAccessPolicy policy = new CommandAccessPolicy(
-                new StaffActionGate(() -> CoreState.RUNNING, cache, localeManager, null, actor -> false));
+                new StaffActionGate(() -> CoreState.RUNNING, cache, localeManager, null, new CommandOriginPolicy(CommandSourceSettings.NONE)));
         Lamp.Builder<CommandActor> builder = Lamp.builder();
         policy.install(builder);
         builder.parameterTypes(types -> types.addParameterType(PlayerName.class,

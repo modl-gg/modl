@@ -3,23 +3,40 @@ package gg.modl.minecraft.velocity;
 import com.velocitypowered.api.command.CommandSource;
 import com.velocitypowered.api.proxy.ConsoleCommandSource;
 import com.velocitypowered.api.proxy.Player;
-import gg.modl.minecraft.core.util.CommandUtil;
+import gg.modl.minecraft.core.command.CommandOrigin;
+import gg.modl.minecraft.core.command.CommandOriginActor;
 import net.kyori.adventure.text.ComponentLike;
 import revxrsal.commands.Lamp;
 import revxrsal.commands.velocity.actor.VelocityCommandActor;
 
-import java.nio.charset.StandardCharsets;
 import java.util.UUID;
 
-class SectionCodeVelocityActor implements VelocityCommandActor {
+class SectionCodeVelocityActor implements VelocityCommandActor, CommandOriginActor {
     private static final String ERROR_COLOR = "&c";
 
     private final CommandSource source;
+    private final CommandOrigin origin;
     private final Lamp<VelocityCommandActor> lamp;
 
     SectionCodeVelocityActor(CommandSource source, Lamp<VelocityCommandActor> lamp) {
+        this(source, originOf(source), lamp);
+    }
+
+    SectionCodeVelocityActor(CommandSource source, CommandOrigin origin, Lamp<VelocityCommandActor> lamp) {
         this.source = source;
+        this.origin = origin;
         this.lamp = lamp;
+    }
+
+    static CommandOrigin originOf(CommandSource source) {
+        if (source instanceof Player player) return CommandOrigin.player(player.getUniqueId());
+        if (source instanceof ConsoleCommandSource) return CommandOrigin.serverConsole();
+        return CommandOrigin.unrecognized();
+    }
+
+    @Override
+    public final CommandOrigin origin() {
+        return origin;
     }
 
     @Override
@@ -29,9 +46,7 @@ class SectionCodeVelocityActor implements VelocityCommandActor {
 
     @Override
     public final UUID uniqueId() {
-        if (source instanceof Player player) return player.getUniqueId();
-        if (source instanceof ConsoleCommandSource) return CommandUtil.CONSOLE_UUID;
-        return UUID.nameUUIDFromBytes(name().getBytes(StandardCharsets.UTF_8));
+        return origin.actorId();
     }
 
     @Override

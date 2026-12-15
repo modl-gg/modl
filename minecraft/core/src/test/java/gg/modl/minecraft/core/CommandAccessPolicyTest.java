@@ -1,5 +1,7 @@
 package gg.modl.minecraft.core;
 
+import gg.modl.minecraft.core.command.CommandOriginPolicy;
+import gg.modl.minecraft.core.command.CommandSourceSettings;
 import gg.modl.minecraft.core.boot.CoreAvailability;
 import gg.modl.minecraft.core.boot.CoreState;
 import gg.modl.minecraft.core.cache.Cache;
@@ -35,21 +37,21 @@ class CommandAccessPolicyTest {
 
     @Test
     void twoFactorGatedCommandsRequireVerificationEvenWhenTheStaffCacheIsStale() throws Exception {
-        CommandAccessPolicy policy = new CommandAccessPolicy(new StaffActionGate(RUNNING, emptyCache, locale, new FixedStaff2fa(true, false), actor -> false));
+        CommandAccessPolicy policy = new CommandAccessPolicy(new StaffActionGate(RUNNING, emptyCache, locale, new FixedStaff2fa(true, false), new CommandOriginPolicy(CommandSourceSettings.NONE)));
 
         assertThrows(SendableException.class, () -> policy.enforce(gatedAnnotations(), player()));
     }
 
     @Test
     void verifiedPlayersPassTheTwoFactorGate() throws Exception {
-        CommandAccessPolicy policy = new CommandAccessPolicy(new StaffActionGate(RUNNING, emptyCache, locale, new FixedStaff2fa(true, true), actor -> false));
+        CommandAccessPolicy policy = new CommandAccessPolicy(new StaffActionGate(RUNNING, emptyCache, locale, new FixedStaff2fa(true, true), new CommandOriginPolicy(CommandSourceSettings.NONE)));
 
         assertDoesNotThrow(() -> policy.enforce(gatedAnnotations(), player()));
     }
 
     @Test
     void theGateIsOpenWhenStaffTwoFactorIsDisabled() throws Exception {
-        CommandAccessPolicy policy = new CommandAccessPolicy(new StaffActionGate(RUNNING, emptyCache, locale, new FixedStaff2fa(false, false), actor -> false));
+        CommandAccessPolicy policy = new CommandAccessPolicy(new StaffActionGate(RUNNING, emptyCache, locale, new FixedStaff2fa(false, false), new CommandOriginPolicy(CommandSourceSettings.NONE)));
 
         assertDoesNotThrow(() -> policy.enforce(gatedAnnotations(), player()));
     }
@@ -67,7 +69,7 @@ class CommandAccessPolicyTest {
     @Test
     void theAvailabilityIsReadOnEveryCommandSoACoreThatBecomesReadyAcceptsCommands() throws Exception {
         AtomicReference<CoreState> state = new AtomicReference<>(CoreState.STARTING);
-        CommandAccessPolicy policy = new CommandAccessPolicy(new StaffActionGate(state::get, emptyCache, locale, new FixedStaff2fa(false, false), actor -> false));
+        CommandAccessPolicy policy = new CommandAccessPolicy(new StaffActionGate(state::get, emptyCache, locale, new FixedStaff2fa(false, false), new CommandOriginPolicy(CommandSourceSettings.NONE)));
         assertThrows(SendableException.class, () -> policy.enforce(ungatedAnnotations(), player()));
 
         state.set(CoreState.RUNNING);
@@ -78,15 +80,15 @@ class CommandAccessPolicyTest {
     @Test
     void theGateAlsoRefusesTheConsoleWhileTheCoreIsNotRunning() throws Exception {
         CommandAccessPolicy policy = new CommandAccessPolicy(new StaffActionGate(() -> CoreState.STARTING, emptyCache, locale,
-                new FixedStaff2fa(false, false), actor -> false));
+                new FixedStaff2fa(false, false), new CommandOriginPolicy(CommandSourceSettings.NONE)));
 
         assertThrows(SendableException.class,
-                () -> policy.enforce(ungatedAnnotations(), new FakeCommandActor(null, "CONSOLE")));
+                () -> policy.enforce(ungatedAnnotations(), FakeCommandActor.console()));
     }
 
     @Test
     void aRefusedNetworkConsoleRecordsTheRefusalForTheMemberInsteadOfPrintingIt() throws Exception {
-        CommandAccessPolicy policy = new CommandAccessPolicy(new StaffActionGate(RUNNING, emptyCache, locale, new FixedStaff2fa(false, false), actor -> false));
+        CommandAccessPolicy policy = new CommandAccessPolicy(new StaffActionGate(RUNNING, emptyCache, locale, new FixedStaff2fa(false, false), new CommandOriginPolicy(CommandSourceSettings.NONE)));
         FakeNetworkConsole console = new FakeNetworkConsole();
 
         SendableException refusal = assertThrows(SendableException.class, () -> policy.enforce(gatedAnnotations(), console));
@@ -98,7 +100,7 @@ class CommandAccessPolicyTest {
 
     @Test
     void anAllowedNetworkConsoleIsNotMarkedRefused() throws Exception {
-        CommandAccessPolicy policy = new CommandAccessPolicy(new StaffActionGate(RUNNING, emptyCache, locale, new FixedStaff2fa(false, false), actor -> false));
+        CommandAccessPolicy policy = new CommandAccessPolicy(new StaffActionGate(RUNNING, emptyCache, locale, new FixedStaff2fa(false, false), new CommandOriginPolicy(CommandSourceSettings.NONE)));
         FakeNetworkConsole console = new FakeNetworkConsole();
 
         assertDoesNotThrow(() -> policy.enforce(ungatedAnnotations(), console));
@@ -107,7 +109,7 @@ class CommandAccessPolicyTest {
     }
 
     private String refusalWhile(CoreState state) throws Exception {
-        CommandAccessPolicy policy = new CommandAccessPolicy(new StaffActionGate(() -> state, emptyCache, locale, new FixedStaff2fa(false, false), actor -> false));
+        CommandAccessPolicy policy = new CommandAccessPolicy(new StaffActionGate(() -> state, emptyCache, locale, new FixedStaff2fa(false, false), new CommandOriginPolicy(CommandSourceSettings.NONE)));
         return assertThrows(SendableException.class, () -> policy.enforce(ungatedAnnotations(), player())).getMessage();
     }
 

@@ -5,6 +5,7 @@ import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
+import gg.modl.minecraft.core.command.CommandOrigin;
 import gg.modl.minecraft.fabric.FabricServer;
 import gg.modl.minecraft.fabric.command.CommandOrigins;
 import gg.modl.minecraft.fabric.compat.CommandNodeTypes;
@@ -46,11 +47,11 @@ public final class FabricServerCommands {
 
     private void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(LiteralArgumentBuilder.<CommandSourceStack>literal("modlserver")
-                .requires(CommandRequirements.of(source -> reloads != null && CommandOrigins.isRecognized(source)))
+                .requires(CommandRequirements.of(source -> reloads != null && CommandOrigins.of(source).isDirect()))
                 .executes(this::reloadUsage)
                 .then(LiteralArgumentBuilder.<CommandSourceStack>literal(RELOAD).executes(this::reload)));
         dispatcher.register(LiteralArgumentBuilder.<CommandSourceStack>literal("proxycmd")
-                .requires(CommandRequirements.of(source -> proxyCommands != null && CommandOrigins.isRecognized(source)))
+                .requires(CommandRequirements.of(source -> proxyCommands != null && CommandOrigins.of(source).isDirect()))
                 .executes(context -> relay(context, ""))
                 .then(RequiredArgumentBuilder.<CommandSourceStack, String>argument(COMMAND_LINE, CommandNodeTypes.greedyString())
                         .executes(context -> relay(context, StringArgumentType.getString(context, COMMAND_LINE)))));
@@ -94,8 +95,8 @@ public final class FabricServerCommands {
         }
 
         @Override
-        public boolean isConsole() {
-            return CommandOrigins.isAnyConsole(source);
+        public CommandOrigin origin() {
+            return CommandOrigins.of(source);
         }
 
         @Override
@@ -104,13 +105,8 @@ public final class FabricServerCommands {
         }
 
         @Override
-        public boolean answersElsewhere() {
-            return CommandOrigins.isRemoteConsole(source);
-        }
-
-        @Override
         public Consumer<String> answerRecipient() {
-            if (!answersElsewhere()) return this::reply;
+            if (!ProxyCommandRelay.answersElsewhere(origin())) return this::reply;
             MinecraftServer server = source.getServer();
             return message -> Replies.send(FabricServer.consoleSource(server), message);
         }

@@ -19,14 +19,15 @@ public final class PlayerQuerySuggestions {
 
     public static <A extends CommandActor> SuggestionProvider<A> onlinePlayerNames(final Platform platform,
                                                                                    final ModerationSessionService moderation) {
-        return context -> onlinePlayerNames(platform.getOnlinePlayers(), hiddenFrom(platform, moderation, context.actor()));
+        return context -> onlinePlayerNames(platform.getOnlinePlayers(), hiddenFrom(moderation, context.actor()));
     }
 
-    private static Predicate<UUID> hiddenFrom(Platform platform, ModerationSessionService moderation, CommandActor viewer) {
-        if (platform.isLocalConsole(viewer)) {
-            return player -> false;
+    private static Predicate<UUID> hiddenFrom(ModerationSessionService moderation, CommandActor viewer) {
+        UUID player = CommandOrigin.of(viewer).actingPlayer();
+        if (player == null) {
+            return hidden -> false;
         }
-        return hiddenFrom(moderation, viewer.uniqueId());
+        return hiddenFrom(moderation, player);
     }
 
     static Predicate<UUID> hiddenFrom(ModerationSessionService moderation, UUID viewer) {

@@ -1,6 +1,5 @@
 package gg.modl.minecraft.core;
 
-import gg.modl.minecraft.core.command.NetworkConsoleActor;
 import gg.modl.minecraft.core.command.NetworkConsoleRun;
 import gg.modl.minecraft.core.command.error.CommandErrorCatalog;
 import revxrsal.commands.Lamp;
@@ -15,12 +14,6 @@ public interface PlatformCommands {
     Lamp<? extends CommandActor> buildLamp(Consumer<Lamp.Builder<? extends CommandActor>> configurator);
 
     CommandActor networkConsoleActor(Lamp<? extends CommandActor> lamp, NetworkConsoleRun run);
-
-    boolean hasConsoleSender(CommandActor actor);
-
-    default boolean isLocalConsole(CommandActor actor) {
-        return !(actor instanceof NetworkConsoleActor) && hasConsoleSender(actor);
-    }
 
     default void describeCommandErrors(CommandErrorCatalog catalog) {}
 

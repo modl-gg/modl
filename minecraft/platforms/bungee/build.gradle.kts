@@ -27,6 +27,8 @@ dependencies {
     testImplementation(platform(libs.mockito.bom))
     testImplementation(libs.mockito.core)
     testImplementation(libs.bungeecord.api)
+    testImplementation(libs.lamp.common)
+    testImplementation(libs.lamp.bungee)
 }
 
 tasks.processResources {

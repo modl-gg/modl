@@ -24,8 +24,8 @@ public final class StaffActionContext {
     private final ModerationSessionService moderation;
 
     StaffDisplay displayOf(StaffActor actor) {
-        return StaffCommandUtil.resolveDisplay(actor.uuid(), platform, cache,
-                localeManager.getMessage("general.console"), localeManager.getStaffWord(), false);
+        if (actor.isConsole()) return StaffCommandUtil.consoleDisplay(localeManager.getMessage("general.console"));
+        return StaffCommandUtil.resolvePlayerDisplay(actor.uuid(), platform, cache, localeManager.getStaffWord());
     }
 
     void reply(StaffActor actor, String messageKey) {

@@ -7,6 +7,7 @@ import gg.modl.minecraft.api.http.request.PanelLoginLinkRequest;
 import gg.modl.minecraft.api.http.response.PanelLoginLinkResponse;
 import gg.modl.minecraft.core.HttpClientHolder;
 import gg.modl.minecraft.core.Platform;
+import gg.modl.minecraft.core.command.OwnAccountOnly;
 import gg.modl.minecraft.core.command.PlayerOnly;
 import gg.modl.minecraft.core.command.Staff2faGated;
 import gg.modl.minecraft.core.config.ConfigManager;
@@ -46,7 +47,7 @@ public class ModlPanelCommand {
 
     @Subcommand("link")
     @Description("Link your Minecraft account to your panel account")
-    @PlayerOnly
+    @PlayerOnly @OwnAccountOnly
     public void link(CommandActor actor, String code) {
         String trimmedCode = code.trim();
         if (!LINK_CODE.matcher(trimmedCode).matches()) {
@@ -73,7 +74,7 @@ public class ModlPanelCommand {
 
     @Subcommand("panel")
     @Description("Get a one-time login link for the panel")
-    @PlayerOnly @Staff2faGated
+    @PlayerOnly @OwnAccountOnly @Staff2faGated
     public void panel(CommandActor actor) {
         UUID playerUuid = actor.uniqueId();
         if (!platform.isOnlineModeAuthenticated(playerUuid) && !configManager.getPanelLoginConfig().isAllowOfflineMode()) {

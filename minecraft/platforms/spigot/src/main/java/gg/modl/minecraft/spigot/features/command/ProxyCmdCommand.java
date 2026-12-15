@@ -1,15 +1,15 @@
 package gg.modl.minecraft.spigot.features.command;
 
+import gg.modl.minecraft.core.command.CommandOrigin;
 import gg.modl.minecraft.core.util.PluginLogger;
 import gg.modl.minecraft.features.FeatureScheduler;
 import gg.modl.minecraft.features.link.CoreLink;
 import gg.modl.minecraft.features.link.ProxyCommandRelay;
 import gg.modl.minecraft.features.locale.FeaturesLocaleManager;
+import gg.modl.minecraft.spigot.command.SpigotCommandOrigins;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
-import org.bukkit.command.ConsoleCommandSender;
-import org.bukkit.command.RemoteConsoleCommandSender;
 
 import java.util.function.Consumer;
 import java.util.function.Supplier;
@@ -40,8 +40,8 @@ public class ProxyCmdCommand implements CommandExecutor {
         }
 
         @Override
-        public boolean isConsole() {
-            return sender instanceof ConsoleCommandSender || sender instanceof RemoteConsoleCommandSender;
+        public CommandOrigin origin() {
+            return SpigotCommandOrigins.senderOrigin(sender);
         }
 
         @Override
@@ -50,13 +50,8 @@ public class ProxyCmdCommand implements CommandExecutor {
         }
 
         @Override
-        public boolean answersElsewhere() {
-            return sender instanceof RemoteConsoleCommandSender;
-        }
-
-        @Override
         public Consumer<String> answerRecipient() {
-            CommandSender recipient = answersElsewhere() ? serverConsole.get() : sender;
+            CommandSender recipient = ProxyCommandRelay.answersElsewhere(origin()) ? serverConsole.get() : sender;
             return recipient::sendMessage;
         }
     }

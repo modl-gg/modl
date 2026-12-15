@@ -66,6 +66,14 @@ muted_commands:
 # Auth plugin commands, /modl link, and /tclaim are always hidden.
 redacted_commands: []
 
+# Who besides players, the console, and RCON may run modl commands. Paper, Spigot, Folia, and Fabric only. /modl reload applies changes.
+command_sources:
+  # Command blocks and command block minecarts run modl commands as the console.
+  command_blocks: false
+  # /execute as <player> runs modl commands as that player, with their staff role and /verify state.
+  # Anyone who can use /execute, such as operators, can then act as any online player, staff included.
+  execute_as: false
+
 # Chat and command logs, read in game with /chatlogs and /commandlogs. Chat reports still capture recent chat when chat is off.
 logging:
   chat: true

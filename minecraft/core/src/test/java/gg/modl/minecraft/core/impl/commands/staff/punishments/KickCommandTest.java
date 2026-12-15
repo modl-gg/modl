@@ -1,5 +1,7 @@
 package gg.modl.minecraft.core.impl.commands.staff.punishments;
 
+import gg.modl.minecraft.core.command.CommandOriginPolicy;
+import gg.modl.minecraft.core.command.CommandSourceSettings;
 import gg.modl.minecraft.api.AbstractPlayer;
 import gg.modl.minecraft.api.Account;
 import gg.modl.minecraft.api.http.ApiClientException;
@@ -45,7 +47,7 @@ class KickCommandTest {
     @Test
     void aKickOfAPlayerWhoIsNotOnlineIsRefusedWithoutReachingThePanel() {
         List<PunishmentCreateRequest> requests = new ArrayList<>();
-        FakeCommandActor console = new FakeCommandActor(null, "CONSOLE");
+        FakeCommandActor console = FakeCommandActor.console();
 
         kickFromConsole(new FakePlatform(), answering(requests, null), console, "kick " + TARGET_NAME + " x");
 
@@ -56,7 +58,7 @@ class KickCommandTest {
     @Test
     void aKickOfAnOnlinePlayerIsSentForThatPlayer() {
         List<PunishmentCreateRequest> requests = new ArrayList<>();
-        FakeCommandActor console = new FakeCommandActor(null, "CONSOLE");
+        FakeCommandActor console = FakeCommandActor.console();
         FakePlatform platform = new FakePlatform().register(new AbstractPlayer(TARGET_UUID, TARGET_NAME, true));
 
         kickFromConsole(platform, answering(requests, null), console, "kick " + TARGET_NAME + " x");
@@ -69,7 +71,7 @@ class KickCommandTest {
     @Test
     void aPanelRefusalBecauseThePlayerLeftSaysThePlayerIsNotOnline() {
         List<PunishmentCreateRequest> requests = new ArrayList<>();
-        FakeCommandActor console = new FakeCommandActor(null, "CONSOLE");
+        FakeCommandActor console = FakeCommandActor.console();
         FakePlatform platform = new FakePlatform().register(new AbstractPlayer(TARGET_UUID, TARGET_NAME, true));
         ApiClientException offline = new ApiClientException(409, "This player is not online",
                 ApiFailures.PUNISHMENT_TARGET_OFFLINE);
@@ -120,7 +122,7 @@ class KickCommandTest {
 
     private static Lamp<CommandActor> gatedLamp(Cache cache, MapLocaleManager localeManager) {
         CommandAccessPolicy policy = new CommandAccessPolicy(
-                new StaffActionGate(() -> CoreState.RUNNING, cache, localeManager, null, actor -> false));
+                new StaffActionGate(() -> CoreState.RUNNING, cache, localeManager, null, new CommandOriginPolicy(CommandSourceSettings.NONE)));
         Lamp.Builder<CommandActor> builder = Lamp.builder();
         policy.install(builder);
         builder.parameterTypes(types -> types.addParameterType(PlayerName.class,

@@ -13,6 +13,7 @@ import com.mojang.brigadier.tree.CommandNode;
 import com.mojang.brigadier.tree.RootCommandNode;
 import gg.modl.minecraft.core.boot.CoreState;
 import gg.modl.minecraft.core.boot.TestBackendSessions;
+import gg.modl.minecraft.core.command.CommandOrigin;
 import gg.modl.minecraft.api.http.response.PunishmentTypesResponse;
 import gg.modl.minecraft.core.service.ChatMessageCache;
 import gg.modl.minecraft.core.service.sync.SyncService;
@@ -69,7 +70,7 @@ class PluginLoaderCommandsTest {
     Path dataDirectory;
 
     private final AtomicReference<CoreState> state = new AtomicReference<>(CoreState.STARTING);
-    private final FakeCommandActor console = new FakeCommandActor(null, "CONSOLE");
+    private final FakeCommandActor console = FakeCommandActor.console();
 
     @Test
     void everyRegisteredCommandMergesIntoOneBrigadierTree() {
@@ -320,6 +321,45 @@ class PluginLoaderCommandsTest {
             assertEquals("/vault [REDACTED]", capturedCommand(loader, "/vault 9876"));
             assertEquals("/panel link [REDACTED]", capturedCommand(loader, "/panel link ABCD-1234"));
         });
+    }
+
+    @Test
+    void commandBlocksAndExecuteAsFollowTheirSwitchesThroughTheConfigurationReload() {
+        Path config = dataDirectory.resolve("config.yml");
+        FakePlatform platform = new FakePlatform();
+        state.set(CoreState.RUNNING);
+
+        withLoader(platform, loader -> {
+            String helpFooter = loader.getLocaleManager().getMessage("help.version_footer");
+            FakeCommandActor blockedBlock = commandBlock();
+            FakeCommandActor blockedExecuteAs = executedAsByConsole();
+            platform.lamp().dispatch(blockedBlock, "modl");
+            platform.lamp().dispatch(blockedExecuteAs, "modl");
+
+            assertTrue(blockedBlock.messages().contains(loader.getLocaleManager().getMessage("command_sources.command_blocks_off")),
+                    blockedBlock.messages().toString());
+            assertTrue(blockedExecuteAs.messages().contains(loader.getLocaleManager().getMessage("command_sources.execute_as_off")),
+                    blockedExecuteAs.messages().toString());
+
+            assertDoesNotThrow(() -> TempConfigs.write(config,
+                    "command_sources:", "  command_blocks: true", "  execute_as: true"));
+            PluginServices.configurationReload().reload(console::reply).join();
+            FakeCommandActor allowedBlock = commandBlock();
+            FakeCommandActor allowedExecuteAs = executedAsByConsole();
+            platform.lamp().dispatch(allowedBlock, "modl");
+            platform.lamp().dispatch(allowedExecuteAs, "modl");
+
+            assertTrue(allowedBlock.messages().contains(helpFooter), allowedBlock.messages().toString());
+            assertTrue(allowedExecuteAs.messages().contains(helpFooter), allowedExecuteAs.messages().toString());
+        });
+    }
+
+    private static FakeCommandActor commandBlock() {
+        return new FakeCommandActor(CommandOrigin.commandBlock(), "@");
+    }
+
+    private static FakeCommandActor executedAsByConsole() {
+        return new FakeCommandActor(CommandOrigin.executedAs(CommandOrigin.serverConsole(), UUID.randomUUID()), "Player");
     }
 
     private static final class PendingLookups extends FakeModlHttpClient {

@@ -41,6 +41,8 @@ Servers running the core: standalone servers and proxies (`embedded`, `remote`).
 | `panel_login.allow_offline_mode` | `false` | Allow `/modl panel` on servers that do not verify accounts. Only if players are authenticated another way. |
 | `proxy.packet_interception` | `auto` | Proxies: `auto`, `enabled`, `disabled`. Needs PacketEvents on the proxy. `auto` turns off next to plugins that rewrite packets, such as LimboAPI. |
 | `update_checker.enabled` | `true` | One update notice at start; `false` also stops a built-in panel's checks. |
+| `command_sources.command_blocks` | `false` | Paper, Folia, Spigot, and Fabric: command blocks and command block minecarts run modl commands as the console ([Commands](Commands#command-blocks-and-execute-as)). |
+| `command_sources.execute_as` | `false` | Paper, Folia, Spigot, and Fabric: `/execute as <player>` runs modl commands as that player, with their staff role and `/verify` state. Anyone who can use `/execute` can then act as any online player, staff included. |
 | `muted_commands` | `msg tell w whisper m pm message r reply me teammsg tm` | Commands muted players cannot use, without the slash. Plugin prefixes (`essentials:msg`) and every alias the server knows for a listed command are blocked too; a proxy cannot see a backend server's aliases. |
 | `redacted_commands` | `[]` | Extra commands whose arguments are hidden from command logs. Login, register, password, PIN, email, and 2FA commands of common auth plugins, `/modl link`, and `/tclaim` are always hidden, including through the aliases their plugins register and when another command runs them (such as `/sudo <player> login`), and so are `password=` and `--password` arguments. |
 | `logging.chat`, `logging.commands` | `true` | Store chat and commands for the in-game `/chatlogs` and `/commandlogs`. Chat reports still capture recent chat with chat logging off. |
@@ -54,7 +56,7 @@ Servers running the core: standalone servers and proxies (`embedded`, `remote`).
 | `punishment_type_items_by_ordinal` | | Item per punishment type in menus. |
 | `debug` | `false` | Verbose logs. |
 
-`/modl reload` (or Reload in the in-game settings menu) rereads `locale/<locale>.yml`, the punishment types, both menu files, `muted_commands`, `logging`, `redacted_commands`, `punishment_type_items_by_ordinal`, `staff_mode.vanish_on_enable`, `panel_login.allow_offline_mode`, and `standing_gui`. Restart for everything else. When `config.yml` or a menu file is not valid YAML, the reload answers with the file and the line, changes nothing, and the previous settings stay active.
+`/modl reload` (or Reload in the in-game settings menu) rereads `locale/<locale>.yml`, the punishment types, both menu files, `command_sources`, `muted_commands`, `logging`, `redacted_commands`, `punishment_type_items_by_ordinal`, `staff_mode.vanish_on_enable`, `panel_login.allow_offline_mode`, and `standing_gui`. Restart for everything else. When `config.yml` or a menu file is not valid YAML, the reload answers with the file and the line, changes nothing, and the previous settings stay active.
 
 ## punish_gui.yml
 

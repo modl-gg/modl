@@ -1,5 +1,6 @@
 package gg.modl.minecraft.core.support;
 
+import gg.modl.minecraft.core.command.CommandOrigin;
 import gg.modl.minecraft.core.command.NetworkConsoleActor;
 import gg.modl.minecraft.core.command.NetworkConsoleRun;
 
@@ -7,7 +8,7 @@ public final class FakeNetworkConsole extends FakeCommandActor implements Networ
     private volatile NetworkConsoleRun run = new NetworkConsoleRun();
 
     public FakeNetworkConsole() {
-        super(null, "CONSOLE");
+        super(CommandOrigin.networkConsole(), "CONSOLE");
     }
 
     public FakeNetworkConsole forRun(NetworkConsoleRun run) {

@@ -146,6 +146,13 @@ general:
   reload_success: "&aरीलोड पूरा हुआ।"
   reload_error: "&cरीलोड करने में त्रुटि: {error}"
 
+command_sources:
+  command_blocks_off: "&cकमांड ब्लॉक modl कमांड नहीं चला सकते। इन्हें अनुमति देने के लिए config.yml में &fcommand_sources.command_blocks: true&c सेट करें और &f/modl reload&c चलाएँ।"
+  execute_as_off: "&cmodl कमांड /execute as के ज़रिए किसी दूसरे खिलाड़ी या एंटिटी के रूप में नहीं चलते। इसकी अनुमति देने के लिए config.yml में &fcommand_sources.execute_as: true&c सेट करें और &f/modl reload&c चलाएँ।"
+  execute_as_not_player: "&c/execute as के ज़रिए modl कमांड केवल किसी खिलाड़ी के रूप में चलते हैं।"
+  unrecognized: "&cmodl कमांड यहाँ से नहीं चलाए जा सकते।"
+  own_account_only: "&cयह कमांड केवल खिलाड़ी स्वयं चला सकता है, /execute as या कमांड ब्लॉक के ज़रिए नहीं।"
+
 command_errors:
   unknown_command: "&cअज्ञात कमांड: &f{input}"
   unknown_command_suggestions: "&cअज्ञात कमांड: &f{input}&c। क्या आपका मतलब &f{suggestions}&c था?"

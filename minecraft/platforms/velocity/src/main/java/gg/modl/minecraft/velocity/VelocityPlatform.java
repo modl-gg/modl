@@ -176,12 +176,6 @@ public class VelocityPlatform implements Platform {
     }
 
     @Override
-    public boolean hasConsoleSender(CommandActor actor) {
-        return actor instanceof VelocityCommandActor velocityActor
-                && velocityActor.source() instanceof ConsoleCommandSource;
-    }
-
-    @Override
     public boolean hostsNetworkMembers() {
         return true;
     }

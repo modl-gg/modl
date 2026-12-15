@@ -97,7 +97,7 @@ class InspectCommandTest {
 
     @Test
     void aBarePunishmentIdPrintsThatPunishment() {
-        FakeCommandActor console = new FakeCommandActor(null, "CONSOLE");
+        FakeCommandActor console = FakeCommandActor.console();
         FakeModlHttpClient client = new FakeModlHttpClient() {
             @Override
             public CompletableFuture<PunishmentDetailResponse> getPunishmentDetail(String punishmentId) {
@@ -115,7 +115,7 @@ class InspectCommandTest {
 
     @Test
     void aBareIdThatNamesNoPunishmentInspectsThePlayerOfThatName() {
-        FakeCommandActor console = new FakeCommandActor(null, "CONSOLE");
+        FakeCommandActor console = FakeCommandActor.console();
         FakeModlHttpClient client = new TargetLookups(PUNISHMENT_ID, Collections.emptyList()) {
             @Override
             public CompletableFuture<PunishmentDetailResponse> getPunishmentDetail(String punishmentId) {
@@ -130,7 +130,7 @@ class InspectCommandTest {
 
     @Test
     void aHashPrefixedIdThatNamesNoPunishmentAnswersNotFoundWithoutAPlayerLookup() {
-        FakeCommandActor console = new FakeCommandActor(null, "CONSOLE");
+        FakeCommandActor console = FakeCommandActor.console();
         FakeModlHttpClient client = new FakeModlHttpClient() {
             @Override
             public CompletableFuture<PunishmentDetailResponse> getPunishmentDetail(String punishmentId) {
@@ -145,7 +145,7 @@ class InspectCommandTest {
 
     @Test
     void aPlayerNameIsNeverLookedUpAsAPunishment() {
-        FakeCommandActor console = new FakeCommandActor(null, "CONSOLE");
+        FakeCommandActor console = FakeCommandActor.console();
 
         inspectCommand(new TargetLookups("Target", Collections.emptyList())).inspect(console, "Target", "-p");
 

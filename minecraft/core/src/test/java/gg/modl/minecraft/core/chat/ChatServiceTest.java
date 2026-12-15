@@ -1,5 +1,7 @@
 package gg.modl.minecraft.core.chat;
 
+import gg.modl.minecraft.core.command.CommandOriginPolicy;
+import gg.modl.minecraft.core.command.CommandSourceSettings;
 import gg.modl.minecraft.api.AbstractPlayer;
 import gg.modl.minecraft.core.PluginServices;
 import gg.modl.minecraft.core.boot.CoreState;
@@ -271,7 +273,7 @@ class ChatServiceTest {
                 staffChatConfig, new ChatManagementService(registry), moderation, chatLogs,
                 interceptors, new PunishmentMessageService(locale,
                         PanelUrl.of("https://panel.example.com")),
-                new StaffActionGate(() -> CoreState.RUNNING, cache, locale, twoFactor, actor -> false));
+                new StaffActionGate(() -> CoreState.RUNNING, cache, locale, twoFactor, new CommandOriginPolicy(CommandSourceSettings.NONE)));
     }
 
     private ChatService.Result handle(String message, boolean cancelled) {

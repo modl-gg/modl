@@ -4,22 +4,17 @@ import revxrsal.commands.command.CommandActor;
 import gg.modl.minecraft.api.AbstractPlayer;
 import gg.modl.minecraft.core.Platform;
 import gg.modl.minecraft.core.cache.Cache;
+import gg.modl.minecraft.core.command.CommandOrigin;
 import gg.modl.minecraft.core.locale.LocaleManager;
 
 import java.util.UUID;
 
 public final class CommandUtil {
-    public static final UUID CONSOLE_UUID = new UUID(0, 0);
-
     private CommandUtil() {
     }
 
     public static boolean isConsole(CommandActor actor) {
-        return isConsole(actor.uniqueId());
-    }
-
-    public static boolean isConsole(UUID uuid) {
-        return uuid == null || CONSOLE_UUID.equals(uuid);
+        return CommandOrigin.of(actor).actsAsConsole();
     }
 
     public static boolean rendersAsText(CommandActor actor, Platform platform, boolean printMode) {

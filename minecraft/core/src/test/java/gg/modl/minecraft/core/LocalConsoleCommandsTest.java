@@ -2,6 +2,7 @@ package gg.modl.minecraft.core;
 
 import gg.modl.minecraft.core.imports.sql.LoadedDriverLibraries;
 import gg.modl.minecraft.core.boot.CoreState;
+import gg.modl.minecraft.core.command.CommandOrigin;
 import gg.modl.minecraft.core.network.ActionOrigin;
 import gg.modl.minecraft.core.network.MemberAction;
 import gg.modl.minecraft.core.network.MemberActionOutcome;
@@ -59,8 +60,7 @@ class LocalConsoleCommandsTest {
     @Test
     void theLocalConsoleRunsTheImportCommandUnderEveryAlias() {
         for (String command : Arrays.asList("modl import", "mp import")) {
-            FakeCommandActor console = new FakeCommandActor(null, "CONSOLE");
-            platform.addConsoleSender(console);
+            FakeCommandActor console = FakeCommandActor.console();
 
             lamp().dispatch(console, command);
 
@@ -76,13 +76,13 @@ class LocalConsoleCommandsTest {
     }
 
     @Test
-    void aPlayerPresentingTheConsoleUuidIsRefused() {
+    void aPlayerWhoseIdIsAllZeroIsStillAPlayer() {
         assertRefused(() -> new FakeCommandActor(new UUID(0, 0), "Player"));
     }
 
     @Test
-    void aRemoteConsoleOrCommandBlockIsRefused() {
-        assertRefused(() -> new FakeCommandActor(null, "Rcon"));
+    void aRemoteConsoleIsRefused() {
+        assertRefused(() -> new FakeCommandActor(CommandOrigin.remoteConsole(), "Rcon"));
     }
 
     @Test
@@ -134,8 +134,7 @@ class LocalConsoleCommandsTest {
     @Test
     void onlyTheLocalConsoleSeesTheImportInTheHelp() {
         String usage = loader.getLocaleManager().getMessage("help.staff_commands.modl_import.usage");
-        FakeCommandActor console = new FakeCommandActor(new UUID(0, 0), "CONSOLE");
-        platform.addConsoleSender(console);
+        FakeCommandActor console = FakeCommandActor.console();
         FakeCommandActor player = new FakeCommandActor(UUID.randomUUID(), "Player");
 
         for (int page = 1; page <= 5; page++) {

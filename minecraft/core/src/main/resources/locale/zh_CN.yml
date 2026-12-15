@@ -146,6 +146,13 @@ general:
   reload_success: "&a重载完成。"
   reload_error: "&c重载时出错: {error}"
 
+command_sources:
+  command_blocks_off: "&c命令方块不能运行 modl 命令。如需允许，请在 config.yml 中设置 &fcommand_sources.command_blocks: true&c 并运行 &f/modl reload&c。"
+  execute_as_off: "&cmodl 命令不能通过 /execute as 以其他玩家或实体的身份运行。如需允许，请在 config.yml 中设置 &fcommand_sources.execute_as: true&c 并运行 &f/modl reload&c。"
+  execute_as_not_player: "&c通过 /execute as 运行时，modl 命令只能以玩家身份运行。"
+  unrecognized: "&c无法从这里运行 modl 命令。"
+  own_account_only: "&c此命令只能由玩家本人运行，不能通过 /execute as 或命令方块运行。"
+
 command_errors:
   unknown_command: "&c未知命令: &f{input}"
   unknown_command_suggestions: "&c未知命令: &f{input}&c。你是否想输入 &f{suggestions}&c？"

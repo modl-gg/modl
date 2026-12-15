@@ -208,7 +208,7 @@ class ImportsTest {
         enabled = false;
         Lamp<CommandActor> lamp = Lamp.<CommandActor>builder().build();
         lamp.register(new ModlImportCommand(imports));
-        FakeCommandActor actor = new FakeCommandActor(null, "CONSOLE");
+        FakeCommandActor actor = FakeCommandActor.console();
 
         lamp.dispatch(actor, "modl import");
         lamp.dispatch(actor, "modl import maxbans");

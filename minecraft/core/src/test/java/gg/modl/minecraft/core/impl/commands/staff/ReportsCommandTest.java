@@ -1,5 +1,7 @@
 package gg.modl.minecraft.core.impl.commands.staff;
 
+import gg.modl.minecraft.core.command.CommandOriginPolicy;
+import gg.modl.minecraft.core.command.CommandSourceSettings;
 import gg.modl.minecraft.api.http.request.PlayerLookupRequest;
 import gg.modl.minecraft.api.http.response.PlayerLookupResponse;
 import gg.modl.minecraft.api.http.response.ReportsResponse;
@@ -154,7 +156,7 @@ class ReportsCommandTest {
     private ReportsCommand commandOn(FakePlatform platform) {
         return new ReportsCommand(TestHttpClients.connected(client), platform,
                 cache, locale, PanelUrl.of("https://panel.example.com"),
-                new StaffActionGate(() -> CoreState.RUNNING, cache, locale, null, actor -> false));
+                new StaffActionGate(() -> CoreState.RUNNING, cache, locale, null, new CommandOriginPolicy(CommandSourceSettings.NONE)));
     }
 
     private static ReportsResponse.Report report(String id, String reported, Instant createdAt, @Nullable String content) {

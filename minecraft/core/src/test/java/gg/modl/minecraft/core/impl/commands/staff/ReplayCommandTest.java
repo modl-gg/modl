@@ -16,7 +16,6 @@ import gg.modl.minecraft.core.service.ReplayService;
 import gg.modl.minecraft.core.support.FakeCommandActor;
 import gg.modl.minecraft.core.support.FakePlatform;
 import gg.modl.minecraft.core.support.TestPluginServices;
-import gg.modl.minecraft.core.util.CommandUtil;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -38,7 +37,7 @@ class ReplayCommandTest {
 
     private final LocaleManager locale = new LocaleManager();
     private final FakePlatform platform = new FakePlatform().register(new AbstractPlayer(TARGET, "Steve", true));
-    private final FakeCommandActor console = new FakeCommandActor(CommandUtil.CONSOLE_UUID, "CONSOLE");
+    private final FakeCommandActor console = FakeCommandActor.console();
     private final ReplayCommand command = new ReplayCommand(platform, locale, PanelUrl.of("https://panel.example.com"));
     private final FakeReplays replays = new FakeReplays();
     private PluginServices services;

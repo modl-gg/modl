@@ -3,16 +3,16 @@ package gg.modl.minecraft.core.staff.action;
 import gg.modl.minecraft.core.boot.CoreAvailability;
 import gg.modl.minecraft.core.boot.CoreState;
 import gg.modl.minecraft.core.cache.Cache;
+import gg.modl.minecraft.core.command.CommandOrigin;
+import gg.modl.minecraft.core.command.CommandOriginPolicy;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.service.Staff2faService;
 import gg.modl.minecraft.core.staff.PermissionUtil;
 import gg.modl.minecraft.core.util.Permissions;
 import lombok.RequiredArgsConstructor;
-import revxrsal.commands.command.CommandActor;
 
 import java.util.Optional;
 import java.util.UUID;
-import java.util.function.Predicate;
 
 @RequiredArgsConstructor
 public final class StaffActionGate {
@@ -20,7 +20,7 @@ public final class StaffActionGate {
     private final Cache cache;
     private final LocaleManager localeManager;
     private final Staff2faService staff2faService;
-    private final Predicate<CommandActor> localConsole;
+    private final CommandOriginPolicy originPolicy;
 
     public void requireRunning() throws StaffActionDenied {
         CoreState state = availability.state();
@@ -28,14 +28,18 @@ public final class StaffActionGate {
     }
 
     public AuthorizedStaff require(StaffActor actor, StaffRequirement requirement) throws StaffActionDenied {
+        CommandOrigin origin = actor.origin();
+        String refusal = originPolicy.refusal(origin);
+        if (refusal != null) throw denied(refusal);
         if (!requirement.isAnyCoreState()) requireRunning();
-        if (requirement.isPlayerOnly() && actor.isConsole()) throw denied("general.players_only");
-        if (requirement.isLocalConsoleOnly() && !localConsole.test(actor.commandActor())) {
-            throw denied("general.local_console_only");
+        if (requirement.isPlayerOnly() && origin.actsAsConsole()) throw denied("general.players_only");
+        if (requirement.isOwnAccountOnly() && origin.kind() != CommandOrigin.Kind.PLAYER) {
+            throw denied(CommandOriginPolicy.OWN_ACCOUNT_ONLY);
         }
-        if (actor.isConsole()) return AuthorizedStaff.console();
+        if (requirement.isLocalConsoleOnly() && !origin.isLocalConsole()) throw denied("general.local_console_only");
+        if (origin.actsAsConsole()) return AuthorizedStaff.console();
 
-        UUID uuid = actor.uuid();
+        UUID uuid = actingPlayer(origin);
         String staffId = cache.getStaffId(uuid);
         if (requirement.isStaffOnly() && !PermissionUtil.isStaff(uuid, cache)) throw denied("general.no_permission");
         if (actsAsStaff(requirement) && staffId == null) throw denied("general.no_permission");
@@ -75,6 +79,12 @@ public final class StaffActionGate {
         } catch (StaffActionDenied denied) {
             return false;
         }
+    }
+
+    private static UUID actingPlayer(CommandOrigin origin) {
+        UUID player = origin.actingPlayer();
+        if (player == null) throw new IllegalStateException("the admitted command origin " + origin + " acts as no player");
+        return player;
     }
 
     private static boolean actsAsStaff(StaffRequirement requirement) {

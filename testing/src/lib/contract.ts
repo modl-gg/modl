@@ -425,6 +425,26 @@ export const PlayerNotices = {
   warned: /You have received a warning from /,
 } as const;
 
+export const CommandSourceMessages = {
+  commandBlocksOff: /Command blocks cannot run modl commands\./,
+  executeAsOff: /modl commands do not run through \/execute as another player or entity\./,
+  noPermission: /You don't have permission to use this command\./,
+  executorUnreadable: /Command blocks cannot run modl commands on this Paper build: the target of \/execute as cannot be read\./,
+  configRejected:
+    /command_sources(?:\.(?:command_blocks|execute_as) in config\.yml must be true or false; using (?:true|false)| in config\.yml must be a section; command blocks and \/execute as stay off)\./,
+} as const;
+
+export const CommandBlockCommands = {
+  forceload: (x: number, z: number) => `forceload add ${x} ${z}`,
+  unforceload: (x: number, z: number) => `forceload remove ${x} ${z}`,
+  place: (x: number, y: number, z: number, command: string) =>
+    `setblock ${x} ${y} ${z} command_block{Command:"${command.replaceAll("\\", "\\\\").replaceAll('"', '\\"')}"}`,
+  power: (x: number, y: number, z: number) => `setblock ${x} ${y} ${z} redstone_block`,
+  clear: (x: number, y: number, z: number) => `setblock ${x} ${y} ${z} air`,
+  lastOutput: (x: number, y: number, z: number) => `data get block ${x} ${y} ${z} LastOutput`,
+  executeAs: (player: string, command: string) => `execute as ${player} run ${command}`,
+} as const;
+
 export function publicPunishmentNotice(player: string, outcome: "banned" | "muted" | "kicked"): RegExp {
   return new RegExp(`${escapeRegExp(player)} has been ${outcome}\\.`);
 }
@@ -490,6 +510,7 @@ export const ConsoleCommands = {
   reload: "bukkit:reload confirm",
   modlVersion: "modl",
   modlStatus: "modl status",
+  modlReload: "modl reload",
   velocityPlayerList: "glist all",
 } as const;
 

@@ -76,8 +76,7 @@ class ModlHelpCommandTest {
 
     @Test
     void theConsoleIsNotShownThePanelLogin() {
-        FakeCommandActor console = new FakeCommandActor(new UUID(0, 0), "CONSOLE");
-        platform.addConsoleSender(console);
+        FakeCommandActor console = FakeCommandActor.console();
 
         for (int page = 1; page <= 4; page++) {
             platform.lamp().dispatch(console, "modl help " + page);

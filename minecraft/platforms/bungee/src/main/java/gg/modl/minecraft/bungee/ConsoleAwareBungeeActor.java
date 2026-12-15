@@ -1,6 +1,7 @@
 package gg.modl.minecraft.bungee;
 
-import gg.modl.minecraft.core.util.CommandUtil;
+import gg.modl.minecraft.core.command.CommandOrigin;
+import gg.modl.minecraft.core.command.CommandOriginActor;
 import net.md_5.bungee.api.CommandSender;
 import net.md_5.bungee.api.ProxyServer;
 import net.md_5.bungee.api.connection.ProxiedPlayer;
@@ -8,16 +9,28 @@ import revxrsal.commands.Lamp;
 import revxrsal.commands.bungee.actor.ActorFactory;
 import revxrsal.commands.bungee.actor.BungeeCommandActor;
 
-import java.nio.charset.StandardCharsets;
 import java.util.UUID;
 
-public final class ConsoleAwareBungeeActor implements BungeeCommandActor {
+public final class ConsoleAwareBungeeActor implements BungeeCommandActor, CommandOriginActor {
     private final CommandSender sender;
+    private final CommandOrigin origin;
     private final Lamp<BungeeCommandActor> lamp;
 
     public ConsoleAwareBungeeActor(CommandSender sender, Lamp<BungeeCommandActor> lamp) {
         this.sender = sender;
+        this.origin = originOf(sender, ProxyServer.getInstance().getConsole());
         this.lamp = lamp;
+    }
+
+    static CommandOrigin originOf(CommandSender sender, CommandSender console) {
+        if (sender instanceof ProxiedPlayer) return CommandOrigin.player(((ProxiedPlayer) sender).getUniqueId());
+        if (sender == console) return CommandOrigin.serverConsole();
+        return CommandOrigin.unrecognized();
+    }
+
+    @Override
+    public CommandOrigin origin() {
+        return origin;
     }
 
     @Override
@@ -27,17 +40,7 @@ public final class ConsoleAwareBungeeActor implements BungeeCommandActor {
 
     @Override
     public UUID uniqueId() {
-        if (sender instanceof ProxiedPlayer) {
-            return ((ProxiedPlayer) sender).getUniqueId();
-        }
-        if (isConsoleSender()) {
-            return CommandUtil.CONSOLE_UUID;
-        }
-        return UUID.nameUUIDFromBytes(name().getBytes(StandardCharsets.UTF_8));
-    }
-
-    private boolean isConsoleSender() {
-        return sender == ProxyServer.getInstance().getConsole();
+        return origin.actorId();
     }
 
     @Override

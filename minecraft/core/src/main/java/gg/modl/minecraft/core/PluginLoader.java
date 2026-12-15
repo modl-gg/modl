@@ -46,7 +46,9 @@ import gg.modl.minecraft.core.impl.commands.staff.StaffListCommand;
 import gg.modl.minecraft.core.impl.commands.staff.StaffModeCommand;
 import gg.modl.minecraft.core.impl.commands.staff.ReplayCommand;
 import gg.modl.minecraft.core.impl.commands.staff.TargetCommand;
+import gg.modl.minecraft.core.command.CommandOriginPolicy;
 import gg.modl.minecraft.core.command.CommandRoots;
+import gg.modl.minecraft.core.command.CommandSourceSettings;
 import gg.modl.minecraft.core.command.ConfiguredCommandAliases;
 import gg.modl.minecraft.core.command.ConsumeRemaining;
 import gg.modl.minecraft.core.command.NetworkConsoleRun;
@@ -166,6 +168,7 @@ public class PluginLoader {
     private final NetworkChatInterceptService networkChatInterceptService;
     private final ChatCommandLogService chatCommandLogService;
     private final CommandInterceptService commandInterceptService;
+    private final CommandOriginPolicy commandOriginPolicy;
     private final Map<String, String> commandAliases;
     private final ModerationSessionService moderation;
     private final ModerationPublisher moderationPublisher;
@@ -281,6 +284,7 @@ public class PluginLoader {
         this.moderation = new ModerationSessionService();
         this.commandInterceptService = new CommandInterceptService(cache, moderation, this.localeManager,
                 this.punishmentMessageService, CommandMatcher.none());
+        this.commandOriginPolicy = new CommandOriginPolicy(CommandSourceSettings.NONE);
         applyChatAndCommandSettings(configYml);
         this.moderationPublisher = ModerationPublisher.start(moderation::snapshot, logger);
         teardown.push("stop the moderation publisher", moderationPublisher::stop);
@@ -290,7 +294,7 @@ public class PluginLoader {
         ChatInputManager chatInputManager = new ChatInputManager(platform, this.localeManager);
 
         StaffActionGate staffActionGate = new StaffActionGate(availability, cache, this.localeManager,
-                this.staff2faService, platform::isLocalConsole);
+                this.staff2faService, commandOriginPolicy);
         StaffActionContext staffActions = new StaffActionContext(platform, cache, this.localeManager, moderation);
         StaffModeActions staffModeActions = new StaffModeActions(staffActions,
                 () -> configManager.getStaffModeSettings().isVanishOnEnable());
@@ -367,8 +371,7 @@ public class PluginLoader {
         PunishCommand punish = new PunishCommand(httpClientHolder, platform, cache, this.localeManager, playerTargets);
         this.punishCommand = registerIfEnabled(configuredCommandAliases, punish) ? punish : null;
 
-        registerIfEnabled(configuredCommandAliases, new ModlHelpCommand(cache, this.localeManager,
-                platform::isLocalConsole));
+        registerIfEnabled(configuredCommandAliases, new ModlHelpCommand(cache, this.localeManager));
         registerIfEnabled(configuredCommandAliases, new ModlImportCommand(imports));
         registerIfEnabled(configuredCommandAliases, new ModlStatusCommand(platform, httpClientHolder, availability, panelUrl,
                 this.localeManager));
@@ -592,6 +595,7 @@ public class PluginLoader {
         chatCommandLogService.setPolicy(new ChatCommandLogPolicy(logging.chat, logging.commands,
                 commandMatcher(logging.neverLoggedCommands)));
         commandInterceptService.setMutedCommands(commandMatcher(PluginConfiguration.loadMutedCommands(config, logger)));
+        commandOriginPolicy.apply(PluginConfiguration.loadCommandSources(config, logger));
     }
 
     private CommandMatcher commandMatcher(Collection<String> commands) {

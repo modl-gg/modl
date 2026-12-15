@@ -1,5 +1,7 @@
 package gg.modl.minecraft.core.impl.commands.staff.punishments;
 
+import gg.modl.minecraft.core.command.CommandOriginPolicy;
+import gg.modl.minecraft.core.command.CommandSourceSettings;
 import gg.modl.minecraft.api.Account;
 import gg.modl.minecraft.api.http.request.PlayerNameRequest;
 import gg.modl.minecraft.api.http.request.PunishmentCreateRequest;
@@ -42,7 +44,7 @@ class BanCommandTest {
         Account renamed = account(Arrays.asList(
                 new Account.Username("OldName", Instant.ofEpochMilli(1_000L)),
                 new Account.Username("NewName", Instant.ofEpochMilli(2_000L))));
-        FakeCommandActor console = new FakeCommandActor(null, "CONSOLE");
+        FakeCommandActor console = FakeCommandActor.console();
 
         banFromConsole(renamed, requests, console, "ban NewName");
 
@@ -53,7 +55,7 @@ class BanCommandTest {
     @Test
     void aBanOfAnAccountWithoutUsernamesIsSentAndNamesTheUuid() {
         List<PunishmentCreateRequest> requests = new ArrayList<>();
-        FakeCommandActor console = new FakeCommandActor(null, "CONSOLE");
+        FakeCommandActor console = FakeCommandActor.console();
 
         banFromConsole(account(Collections.emptyList()), requests, console, "ban Ghost");
 
@@ -99,7 +101,7 @@ class BanCommandTest {
 
     private static Lamp<CommandActor> gatedLamp(Cache cache, MapLocaleManager localeManager) {
         CommandAccessPolicy policy = new CommandAccessPolicy(
-                new StaffActionGate(() -> CoreState.RUNNING, cache, localeManager, null, actor -> false));
+                new StaffActionGate(() -> CoreState.RUNNING, cache, localeManager, null, new CommandOriginPolicy(CommandSourceSettings.NONE)));
         Lamp.Builder<CommandActor> builder = Lamp.builder();
         policy.install(builder);
         builder.parameterTypes(types -> types.addParameterType(PlayerName.class,

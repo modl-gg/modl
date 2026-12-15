@@ -1,5 +1,6 @@
 import { leakedPackages, type LeakIndex } from "./console-leaks";
 import {
+  CommandSourceMessages,
   CompatibilityMessages,
   CONFIG_REJECTED,
   ConsolePatterns,
@@ -189,6 +190,8 @@ export const EXPECTED_MODL_LINES: readonly PatternRule[] = [
   },
   { id: "panel-stop-timeout", pattern: /The built-in panel did not stop within \d+ seconds\./ },
   { id: "unreadable-local-config", pattern: /Ignoring \S+ because it could not be read: |Could not read the locale from config\.yml, using \S+: |Unknown locale \S+, using en_US|locale in config\.yml must be a locale name; using \S+\.|server\.name in config\.yml must be a server name; using .+\./ },
+  { id: "command-sources-config", pattern: CommandSourceMessages.configRejected },
+  { id: "command-block-executor-unreadable", pattern: CommandSourceMessages.executorUnreadable },
   { id: "locale-config-fallback", pattern: new RegExp(`${ConsolePatterns.dateFormatFallback.source}|${ConsolePatterns.timezoneFallback.source}`) },
   { id: "remote-url-override", pattern: /remote\.url overridden to \S+ \(via / },
   { id: "plain-http-notice", pattern: ConsolePatterns.plainHttpNotice },

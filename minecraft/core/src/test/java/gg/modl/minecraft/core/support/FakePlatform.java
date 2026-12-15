@@ -48,7 +48,6 @@ public class FakePlatform implements Platform {
     private final List<Message> sentMessages = new CopyOnWriteArrayList<>();
 
     private final FakeNetworkConsole console = new FakeNetworkConsole();
-    private final List<CommandActor> consoleSenders = new CopyOnWriteArrayList<>(Collections.singletonList(console));
     private final List<String> dispatchedConsoleCommands = new CopyOnWriteArrayList<>();
     private final List<String> dispatchedPlayerCommands = new CopyOnWriteArrayList<>();
     private final Map<UUID, String> playerServers = new HashMap<>();
@@ -260,15 +259,6 @@ public class FakePlatform implements Platform {
     @Override
     public CommandActor networkConsoleActor(Lamp<? extends CommandActor> lamp, NetworkConsoleRun run) {
         return console.forRun(run);
-    }
-
-    @Override
-    public boolean hasConsoleSender(CommandActor actor) {
-        return consoleSenders.contains(actor);
-    }
-
-    public void addConsoleSender(CommandActor actor) {
-        consoleSenders.add(actor);
     }
 
     public FakeCommandActor console() {

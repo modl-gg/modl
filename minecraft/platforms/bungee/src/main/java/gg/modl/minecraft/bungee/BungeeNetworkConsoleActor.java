@@ -1,8 +1,8 @@
 package gg.modl.minecraft.bungee;
 
+import gg.modl.minecraft.core.command.CommandOrigin;
 import gg.modl.minecraft.core.command.NetworkConsoleActor;
 import gg.modl.minecraft.core.command.NetworkConsoleRun;
-import gg.modl.minecraft.core.util.CommandUtil;
 import net.md_5.bungee.api.CommandSender;
 import revxrsal.commands.Lamp;
 import revxrsal.commands.bungee.actor.BungeeCommandActor;
@@ -32,7 +32,7 @@ final class BungeeNetworkConsoleActor implements BungeeCommandActor, NetworkCons
 
     @Override
     public UUID uniqueId() {
-        return CommandUtil.CONSOLE_UUID;
+        return CommandOrigin.networkConsole().actorId();
     }
 
     @Override

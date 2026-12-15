@@ -146,6 +146,13 @@ general:
   reload_success: "&aRechargement terminé."
   reload_error: "&cErreur lors du rechargement : {error}"
 
+command_sources:
+  command_blocks_off: "&cLes blocs de commande ne peuvent pas exécuter les commandes modl. Mettez &fcommand_sources.command_blocks: true&c dans config.yml puis lancez &f/modl reload&c pour les autoriser."
+  execute_as_off: "&cLes commandes modl ne s'exécutent pas via /execute as un autre joueur ou une entité. Mettez &fcommand_sources.execute_as: true&c dans config.yml puis lancez &f/modl reload&c pour l'autoriser."
+  execute_as_not_player: "&cVia /execute as, les commandes modl ne s'exécutent qu'en tant que joueur."
+  unrecognized: "&cLes commandes modl ne peuvent pas être exécutées d'ici."
+  own_account_only: "&cSeul le joueur lui-même peut exécuter cette commande, pas via /execute as ni un bloc de commande."
+
 command_errors:
   unknown_command: "&cCommande inconnue : &f{input}"
   unknown_command_suggestions: "&cCommande inconnue : &f{input}&c. Voulais-tu dire &f{suggestions}&c ?"
