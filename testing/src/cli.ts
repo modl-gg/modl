@@ -13,7 +13,7 @@ import type { SetupCodeSource } from "./lib/instance";
 import { doctorReport, instanceOverview } from "./lib/overview";
 import { errorDetail, offlineUuid } from "./lib/util";
 import { runSuite, scenarioCatalog, scenarioMatrix, suiteAutoUp } from "./scenarios/index";
-import { isMatrixTier, MATRIX_TIERS, planMatrix, runMatrix } from "./matrix";
+import { isMatrixTier, MATRIX_TIERS, planMatrix, runMatrix } from "./matrix/index";
 
 const logger = createLogger("modl-testing");
 
@@ -115,7 +115,7 @@ Bots (kept alive by a background daemon between calls)
 Scenarios
   scenario <name...|all> [--up <topology>] [--down] [--retry-failed] [up flags]   --down also tears down on Ctrl+C; --retry-failed runs a failed scenario once more and reports a pass as flaky
   list
-  matrix [--tier quick|full|ci|fabric] [--lanes <n>] [--plan]
+  matrix [--tier quick|full|ci|fabric] [--lanes <n>] [--memory <MB>] [--plan]
                                         run scenario jobs on parallel lanes (each boots fresh and tears down), longest first,
                                         as many at once as the lanes and Docker's memory allow; writes reports/matrix/<time>/summary.md;
                                         quick: standalone and network on latest; ci: standalone only; full: every Paper line and topology;
@@ -123,7 +123,9 @@ Scenarios
                                         a scenario's coverage decides whether it repeats on every line and topology or runs once;
                                         long jobs are split into parts by the timings learned in .cache/scenario-timings.json;
                                         --lanes defaults to one per 2 Docker CPUs (at most 5); lane n uses port slot n (MODL_TEST_SLOT);
-                                        --plan prints the jobs and the planned time without running anything
+                                        --memory is Docker's memory in MB (default: what Docker reports); with --lanes and --memory nothing asks Docker;
+                                        --plan prints the jobs and the planned time without running anything (without Docker, capacity stays unknown);
+                                        a failure that matches an entry of known-breakages.json counts as known broken, a pass there fails
 
 Wiki videos
   video <id...|all>                     boot each video's topology fresh, record it, tear down (runtime data removed);
@@ -305,12 +307,12 @@ async function main(argv: readonly string[]): Promise<number> {
     case "matrix": {
       const tier = flagText(flags, "tier") ?? "quick";
       if (!isMatrixTier(tier)) throw new Error(`--tier must be one of ${MATRIX_TIERS.join(", ")}`);
-      const lanes = flagPositiveInteger(flags, "lanes") ?? null;
+      const capacity = { lanes: flagPositiveInteger(flags, "lanes") ?? null, memoryMb: flagPositiveInteger(flags, "memory") ?? null };
       if (flagSet(flags, "plan")) {
-        out(await planMatrix(tier, lanes));
+        out(await planMatrix(tier, capacity));
         return 0;
       }
-      const report = await runMatrix(tier, lanes, logger);
+      const report = await runMatrix(tier, capacity, logger);
       out(report);
       return report.ok ? 0 : 1;
     }

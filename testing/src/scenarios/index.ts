@@ -20,6 +20,7 @@ import { notApplicableReason, runScenario, type Scenario, type ScenarioReport } 
 import { freezeSurvivesRejoin } from "./freeze-survives-rejoin";
 import { gui } from "./gui";
 import { hostedImport } from "./hosted-import";
+import { KnownBreakages, worthRetrying, type JudgedStatus, type Judgement } from "./known-breakages";
 import { litebansImport } from "./litebans-import";
 import {
   advancedbanImport,
@@ -171,18 +172,32 @@ export interface SuiteSummary {
   passed: number;
   failed: number;
   skipped: number;
+  knownBroken: number;
   ok: boolean;
   flaky: number;
   results: SuiteResult[];
+  knownBreakages: KnownBreakageResult[];
+}
+
+export interface KnownBreakageNote {
+  id: string;
+  upstream: string;
 }
 
 export interface SuiteResult {
   scenario: string;
-  status: ScenarioReport["status"];
+  status: JudgedStatus;
   seconds?: number | undefined;
   reason?: string | undefined;
   report?: string | undefined;
+  knownBreakage?: KnownBreakageNote | undefined;
   firstAttempt?: { seconds?: number | undefined; reason?: string | undefined; report?: string | undefined };
+}
+
+export interface KnownBreakageResult extends KnownBreakageNote {
+  scenario: string;
+  reason?: string | undefined;
+  report?: string | undefined;
 }
 
 function sameEnvironment(current: UpOptions, wanted: UpOptions): boolean {
@@ -217,28 +232,64 @@ interface SuiteTarget {
   line: LineName;
 }
 
+interface Attempt {
+  report: ScenarioReport;
+  judgement: Judgement;
+}
+
+function knownBreakageOf(judgement: Judgement): KnownBreakageNote | undefined {
+  switch (judgement.kind) {
+    case "as-run":
+      return undefined;
+    case "known-broken":
+    case "breakage-gone":
+      return { id: judgement.breakage.id, upstream: judgement.breakage.upstream };
+  }
+}
+
+function resultOf(run: Attempt): SuiteResult {
+  const { report: outcome, judgement } = run;
+  return { scenario: outcome.scenario, status: judgement.status, seconds: secondsOf(outcome), reason: judgement.reason, report: outcome.file, knownBreakage: knownBreakageOf(judgement) };
+}
+
+async function runAttempt(scenario: Scenario, environment: Environment, breakages: KnownBreakages, logger: Logger): Promise<Attempt> {
+  const { report: outcome } = await runScenario(scenario, environment, logger);
+  const judgement = breakages.judge(outcome);
+  switch (judgement.kind) {
+    case "as-run":
+      break;
+    case "known-broken":
+      logger.warn(`${scenario.name} failed with known breakage ${judgement.breakage.id} (${judgement.breakage.upstream}); counted apart`);
+      break;
+    case "breakage-gone":
+      logger.warn(`${scenario.name} passed: ${judgement.reason}`);
+      break;
+  }
+  return { report: outcome, judgement };
+}
+
 async function runScenarios(names: readonly string[], options: SuiteOptions, logger: Logger, results: SuiteSummary["results"]): Promise<SuiteTarget> {
+  const breakages = KnownBreakages.load(SCENARIOS.map((scenario) => scenario.name));
   const environment = await prepareEnvironment(options.autoUp, logger);
   for (const scenario of resolveScenarios(names, environment.state.options)) {
     throwIfCancelled();
-    const { report: outcome } = await runScenario(scenario, environment, logger);
-    if (outcome.status !== "failed" || options.retryFailed !== true) {
-      results.push({ scenario: outcome.scenario, status: outcome.status, seconds: secondsOf(outcome), reason: outcome.reason, report: outcome.file });
+    const first = await runAttempt(scenario, environment, breakages, logger);
+    if (!worthRetrying(first.judgement) || options.retryFailed !== true) {
+      results.push(resultOf(first));
       continue;
     }
-    logger.warn(`${scenario.name} failed (${outcome.reason ?? "no reason"}); running it once more`);
+    logger.warn(`${scenario.name} failed (${first.report.reason ?? "no reason"}); running it once more`);
     throwIfCancelled();
-    const { report: retry } = await runScenario(scenario, environment, logger);
-    results.push({
-      scenario: retry.scenario,
-      status: retry.status,
-      seconds: secondsOf(retry),
-      reason: retry.reason,
-      report: retry.file,
-      firstAttempt: { seconds: secondsOf(outcome), reason: outcome.reason, report: outcome.file },
-    });
+    const retry = await runAttempt(scenario, environment, breakages, logger);
+    results.push({ ...resultOf(retry), firstAttempt: { seconds: secondsOf(first.report), reason: first.report.reason, report: first.report.file } });
   }
   return { topology: environment.state.topology, line: environment.state.options.line };
+}
+
+function knownBreakageSection(results: readonly SuiteResult[]): KnownBreakageResult[] {
+  return results.flatMap((result) =>
+    result.status === "known-broken" && result.knownBreakage !== undefined ? [{ scenario: result.scenario, ...result.knownBreakage, reason: result.reason, report: result.report }] : [],
+  );
 }
 
 export async function runSuite(names: readonly string[], options: SuiteOptions, logger: Logger): Promise<SuiteSummary> {
@@ -258,7 +309,7 @@ export async function runSuite(names: readonly string[], options: SuiteOptions, 
       results.push({ scenario: "teardown", status: teardown.clean ? "passed" : "failed", reason: teardown.clean ? undefined : JSON.stringify(teardown.leftovers) });
     }
   }
-  const count = (status: ScenarioReport["status"]) => results.filter((result) => result.status === status).length;
+  const count = (status: JudgedStatus) => results.filter((result) => result.status === status).length;
   return {
     topology: target?.topology ?? null,
     line: target?.line ?? null,
@@ -266,9 +317,11 @@ export async function runSuite(names: readonly string[], options: SuiteOptions, 
     passed: count("passed"),
     failed: count("failed"),
     skipped: count("skipped"),
+    knownBroken: count("known-broken"),
     flaky: results.filter((result) => result.status === "passed" && result.firstAttempt !== undefined).length,
     ok: interrupted === null && count("failed") === 0,
     results,
+    knownBreakages: knownBreakageSection(results),
   };
 }
 
