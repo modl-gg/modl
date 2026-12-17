@@ -41,20 +41,12 @@ public final class StorageKeyUtils {
         return StorageNamespace.KEY_PREFIX + sanitizeSegment(uploadType, "other") + "/";
     }
 
-    public static String folderOf(String key) {
-        String[] segments = key.split("/");
-        return segments.length >= 2 ? segments[1] : "";
+    public static Optional<MediaCategory> categoryOf(String key) {
+        return namespaceFolder(key).flatMap(MediaCategory::fromKeyFolder);
     }
 
-    public static Optional<MediaCategory> categoryOf(String key) {
-        if (!key.startsWith(StorageNamespace.KEY_PREFIX)) {
-            return Optional.empty();
-        }
-        int folderEnd = key.indexOf('/', StorageNamespace.KEY_PREFIX.length());
-        if (folderEnd < 0) {
-            return Optional.empty();
-        }
-        return MediaCategory.fromKeyFolder(key.substring(StorageNamespace.KEY_PREFIX.length(), folderEnd));
+    public static boolean inFolder(String key, String folder) {
+        return namespaceFolder(key).filter(folder::equalsIgnoreCase).isPresent();
     }
 
     public static boolean belongsTo(String key, MediaCategory category) {
@@ -73,12 +65,16 @@ public final class StorageKeyUtils {
         return key.substring(key.lastIndexOf("/") + 1);
     }
 
-    public static String normalizeUploadType(String uploadType) {
-        return MediaCategory.TICKET.entityFolder().equals(uploadType) ? MediaCategory.TICKET.uploadType() : uploadType;
-    }
-
     public static String stripLeadingSlash(String key) {
         return key.startsWith("/") ? key.substring(1) : key;
+    }
+
+    private static Optional<String> namespaceFolder(String key) {
+        if (!key.startsWith(StorageNamespace.KEY_PREFIX)) {
+            return Optional.empty();
+        }
+        int folderEnd = key.indexOf('/', StorageNamespace.KEY_PREFIX.length());
+        return folderEnd < 0 ? Optional.empty() : Optional.of(key.substring(StorageNamespace.KEY_PREFIX.length(), folderEnd));
     }
 
     private static String sanitizeFileName(String fileName) {

@@ -22,8 +22,7 @@ public final class WebhookAvatarUrls {
 
     private static boolean namesPanelIconUpload(String avatar) {
         return StoredObjectRoute.keyOf(avatar)
-            .map(StorageKeyUtils::folderOf)
-            .filter(PANEL_ICON_FOLDER::equalsIgnoreCase)
+            .filter(key -> StorageKeyUtils.inFolder(key, PANEL_ICON_FOLDER))
             .isPresent();
     }
 

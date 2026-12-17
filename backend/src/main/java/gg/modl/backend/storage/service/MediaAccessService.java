@@ -9,6 +9,7 @@ import gg.modl.backend.ticket.data.TicketCategory;
 import gg.modl.backend.ticket.service.PublicRecordAccessService;
 import gg.modl.backend.ticket.service.TicketService;
 import java.util.EnumSet;
+import java.util.Optional;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
@@ -27,13 +28,23 @@ public class MediaAccessService {
     private final TicketService ticketService;
     private final PublicRecordAccessService publicRecordAccessService;
 
+    public static Optional<MediaCategory> publicCategoryNamed(String uploadType) {
+        return MediaCategory.fromKeyFolder(uploadType).filter(PUBLIC_CATEGORIES::contains);
+    }
+
+    public static Optional<MediaCategory> publicCategoryOfKey(String key) {
+        return StorageKeyUtils.categoryOf(key).filter(PUBLIC_CATEGORIES::contains);
+    }
+
     public MediaCategory publicUploadCategory(
         Server server,
-        String uploadType,
+        MediaCategory requested,
         @Nullable String entityId,
         @Nullable String accessToken
     ) {
-        MediaCategory requested = publicCategory(uploadType);
+        if (!PUBLIC_CATEGORIES.contains(requested)) {
+            throw denied(PUBLIC_CATEGORIES_MESSAGE);
+        }
         if (entityId == null || entityId.isBlank()) {
             throw denied("entityId is required for public uploads");
         }
@@ -47,11 +58,11 @@ public class MediaAccessService {
 
     public void requirePublicConfirmAccess(
         Server server,
-        String uploadType,
+        MediaCategory requested,
         @Nullable String entityId,
         @Nullable String accessToken
     ) {
-        if (publicUploadCategory(server, uploadType, entityId, accessToken) != publicCategory(uploadType)) {
+        if (publicUploadCategory(server, requested, entityId, accessToken) != requested) {
             throw denied(WRONG_RECORD_MESSAGE);
         }
     }
@@ -70,12 +81,6 @@ public class MediaAccessService {
 
     private static MediaCategory categoryOf(Ticket ticket) {
         return ticket.getType() == TicketCategory.APPEAL ? MediaCategory.APPEAL : MediaCategory.TICKET;
-    }
-
-    private static MediaCategory publicCategory(String uploadType) {
-        return MediaCategory.fromUploadType(StorageKeyUtils.normalizeUploadType(uploadType))
-            .filter(PUBLIC_CATEGORIES::contains)
-            .orElseThrow(() -> denied(PUBLIC_CATEGORIES_MESSAGE));
     }
 
     private static ForbiddenException denied(String message) {
