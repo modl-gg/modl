@@ -72,7 +72,7 @@ class ReplayFileValidatorTest {
 
     @Test
     void aSectionMustHoldEveryBlock() throws IOException {
-        ReplayFrame section = ReplayFrame.newBuilder().setSection(ReplayWorldSection.newBuilder().addStates(1)).build();
+        ReplayFrame section = ReplayFrame.newBuilder().setSection(ReplayWorldSection.newBuilder().addStates(0)).build();
         assertThat(problem(ReplayFiles.of(List.of(ReplayFiles.header(), section, ReplayFiles.end())))).isEqualTo("malformed section");
     }
 
@@ -129,8 +129,47 @@ class ReplayFileValidatorTest {
         ReplayFrame tooBig = ReplayFrame.newBuilder().setSection(ReplayWorldSection.newBuilder()
             .addAllStates(Collections.nCopies(ReplayLimits.SECTION_STATES + 1, 1))).build();
 
-        assertThat(problem(ReplayFiles.of(List.of(ReplayFiles.header(), section, ReplayFiles.end())))).isNull();
-        assertThat(problem(ReplayFiles.of(List.of(ReplayFiles.header(), tooBig, ReplayFiles.end())))).isEqualTo("malformed section");
+        assertThat(problem(ReplayFiles.of(List.of(ReplayFiles.header(), palette(301), section, ReplayFiles.end())))).isNull();
+        assertThat(problem(ReplayFiles.of(List.of(ReplayFiles.header(), palette(2), tooBig, ReplayFiles.end())))).isEqualTo("malformed section");
+    }
+
+    @Test
+    void sectionBlockStatesStayInsideThePaletteSeenSoFar() throws IOException {
+        ReplayFrame air = sectionOfState(0);
+        ReplayFrame stateFive = sectionOfState(5);
+
+        assertThat(problem(ReplayFiles.of(List.of(ReplayFiles.header(), air, ReplayFiles.end())))).isNull();
+        assertThat(problem(ReplayFiles.of(List.of(ReplayFiles.header(), palette(6), stateFive, ReplayFiles.end())))).isNull();
+        assertThat(problem(ReplayFiles.of(List.of(ReplayFiles.header(), palette(3), palette(3), stateFive, ReplayFiles.end())))).isNull();
+        assertThat(problem(ReplayFiles.of(List.of(ReplayFiles.header(), palette(5), stateFive, ReplayFiles.end()))))
+            .isEqualTo("section block state out of range");
+        assertThat(problem(ReplayFiles.of(List.of(ReplayFiles.header(), stateFive, palette(6), ReplayFiles.end()))))
+            .isEqualTo("section block state out of range");
+    }
+
+    @Test
+    void sectionBiomesStayInsideTheStringsSeenSoFar() throws IOException {
+        ReplayFrame biomeTwo = ReplayFrame.newBuilder().setSection(ReplayWorldSection.newBuilder()
+            .addAllBiomes(Collections.nCopies(ReplayLimits.BIOME_CELLS, 2))).build();
+
+        assertThat(problem(ReplayFiles.of(List.of(ReplayFiles.header(), strings(3), biomeTwo, ReplayFiles.end())))).isNull();
+        assertThat(problem(ReplayFiles.of(List.of(ReplayFiles.header(), strings(2), biomeTwo, ReplayFiles.end()))))
+            .isEqualTo("section biome out of range");
+        assertThat(problem(ReplayFiles.of(List.of(ReplayFiles.header(), biomeTwo, strings(3), ReplayFiles.end()))))
+            .isEqualTo("section biome out of range");
+    }
+
+    @Test
+    void anOutOfRangeIndexIsJudgedAsTheUint32ADecoderReads() throws IOException {
+        ByteArrayOutputStream field = new ByteArrayOutputStream();
+        CodedOutputStream out = CodedOutputStream.newInstance(field);
+        out.writeTag(ReplayWorldSection.BIOMES_FIELD_NUMBER, WireFormat.WIRETYPE_VARINT);
+        out.writeUInt64NoTag(1L << 32);
+        out.flush();
+        byte[] wrapsToZero = field.toByteArray();
+        byte[] rest = packedBiomes(ReplayLimits.BIOME_CELLS - 1);
+
+        assertThat(problem(rawSectionFile(wrapsToZero, rest))).isNull();
     }
 
     @Test
@@ -197,7 +236,21 @@ class ReplayFileValidatorTest {
     }
 
     private static byte[] sectionFile(ReplayWorldSection.Builder section) {
-        return ReplayFiles.of(List.of(ReplayFiles.header(), ReplayFrame.newBuilder().setSection(section).build(), ReplayFiles.end()));
+        return ReplayFiles.of(List.of(ReplayFiles.header(), strings(1), ReplayFrame.newBuilder().setSection(section).build(), ReplayFiles.end()));
+    }
+
+    private static ReplayFrame sectionOfState(int state) {
+        return ReplayFrame.newBuilder().setSection(ReplayWorldSection.newBuilder()
+            .addAllStates(Collections.nCopies(ReplayLimits.SECTION_STATES, state))).build();
+    }
+
+    private static ReplayFrame palette(int states) {
+        return ReplayFrame.newBuilder().setBlockPalette(ReplayBlockPalette.newBuilder()
+            .addAllStates(Collections.nCopies(states, ReplayBlockState.getDefaultInstance()))).build();
+    }
+
+    private static ReplayFrame strings(int values) {
+        return ReplayFrame.newBuilder().setStrings(ReplayStringTable.newBuilder().addAllValues(Collections.nCopies(values, "b"))).build();
     }
 
     private static byte[] packedBiomes(int cells) throws IOException {
@@ -230,6 +283,7 @@ class ReplayFileValidatorTest {
         file.write(ReplayFileFormat.versionBytes());
         try (GZIPOutputStream gzip = new GZIPOutputStream(file)) {
             ReplayFiles.header().writeDelimitedTo(gzip);
+            strings(1).writeDelimitedTo(gzip);
             CodedOutputStream frame = CodedOutputStream.newInstance(gzip);
             frame.writeUInt32NoTag(CodedOutputStream.computeTagSize(ReplayFrame.SECTION_FIELD_NUMBER)
                 + CodedOutputStream.computeUInt32SizeNoTag(section.size()) + section.size());

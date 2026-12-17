@@ -34,8 +34,10 @@ public class ReplayFileValidator {
     }
 
     private static final class FrameScan implements ReplayFrameVisitor {
-        private static final String MALFORMED_STATES = "malformed section";
-        private static final String MALFORMED_BIOMES = "malformed section biomes";
+        private static final SectionIndexes SECTION_STATES = new SectionIndexes(ReplayLimits.SECTION_STATES, 1,
+            "malformed section", "section block state out of range");
+        private static final SectionIndexes SECTION_BIOMES = new SectionIndexes(ReplayLimits.BIOME_CELLS, 0,
+            "malformed section biomes", "section biome out of range");
         private static final String MALFORMED_LIGHT = "malformed section light";
 
         private boolean started;
@@ -44,7 +46,7 @@ public class ReplayFileValidator {
         private long events;
         private int keyframes;
         private int strings;
-        private int states;
+        private int paletteStates;
         private int blockEntities;
 
         @Override
@@ -82,7 +84,7 @@ public class ReplayFileValidator {
                 case ReplayFrame.HEADER_FIELD_NUMBER -> header(body);
                 case ReplayFrame.STRINGS_FIELD_NUMBER -> strings = bounded(strings
                     + count(body, ReplayStringTable.VALUES_FIELD_NUMBER), ReplayLimits.MAX_STRINGS, "too many strings");
-                case ReplayFrame.BLOCK_PALETTE_FIELD_NUMBER -> states = bounded(states
+                case ReplayFrame.BLOCK_PALETTE_FIELD_NUMBER -> paletteStates = bounded(paletteStates
                     + count(body, ReplayBlockPalette.STATES_FIELD_NUMBER), ReplayLimits.MAX_BLOCK_STATES, "too many block states");
                 case ReplayFrame.SECTION_FIELD_NUMBER -> section(body);
                 case ReplayFrame.BLOCK_ENTITY_FIELD_NUMBER -> {
@@ -132,14 +134,14 @@ public class ReplayFileValidator {
             int biomes = 0;
             for (int tag = body.readTag(); tag != 0; tag = body.readTag()) {
                 switch (WireFormat.getTagFieldNumber(tag)) {
-                    case ReplayWorldSection.STATES_FIELD_NUMBER -> blocks = repeatedVarints(body, tag, blocks, ReplayLimits.SECTION_STATES, MALFORMED_STATES);
-                    case ReplayWorldSection.BIOMES_FIELD_NUMBER -> biomes = repeatedVarints(body, tag, biomes, ReplayLimits.BIOME_CELLS, MALFORMED_BIOMES);
+                    case ReplayWorldSection.STATES_FIELD_NUMBER -> blocks = indexes(body, tag, blocks, SECTION_STATES, paletteStates);
+                    case ReplayWorldSection.BIOMES_FIELD_NUMBER -> biomes = indexes(body, tag, biomes, SECTION_BIOMES, strings);
                     case ReplayWorldSection.SKY_LIGHT_FIELD_NUMBER, ReplayWorldSection.BLOCK_LIGHT_FIELD_NUMBER -> light(body, tag);
                     default -> body.skipField(tag);
                 }
             }
-            requireNoneOrWhole(blocks, ReplayLimits.SECTION_STATES, MALFORMED_STATES);
-            requireNoneOrWhole(biomes, ReplayLimits.BIOME_CELLS, MALFORMED_BIOMES);
+            requireNoneOrWhole(blocks, SECTION_STATES.whole(), SECTION_STATES.malformed());
+            requireNoneOrWhole(biomes, SECTION_BIOMES.whole(), SECTION_BIOMES.malformed());
         }
 
         private static void light(CodedInputStream body, int tag) throws IOException {
@@ -151,34 +153,41 @@ public class ReplayFileValidator {
             body.skipRawBytes(length);
         }
 
-        private static int repeatedVarints(CodedInputStream body, int tag, int counted, int whole, String problem) throws IOException {
+        private static int indexes(CodedInputStream body, int tag, int counted, SectionIndexes field, int tableSize) throws IOException {
+            int entries = Math.max(tableSize, field.implicitEntries());
             int read = switch (WireFormat.getTagWireType(tag)) {
-                case WireFormat.WIRETYPE_LENGTH_DELIMITED -> packedVarints(body, whole - counted);
+                case WireFormat.WIRETYPE_LENGTH_DELIMITED -> packedIndexes(body, field.whole() - counted, entries, field);
                 case WireFormat.WIRETYPE_VARINT -> {
-                    body.readRawVarint64();
+                    index(body, entries, field);
                     yield 1;
                 }
-                default -> throw problem(problem);
+                default -> throw problem(field.malformed());
             };
-            return bounded((long) counted + read, whole, problem);
+            return bounded((long) counted + read, field.whole(), field.malformed());
+        }
+
+        private static int packedIndexes(CodedInputStream body, int allowed, int entries, SectionIndexes field) throws IOException {
+            int outer = body.pushLimit(body.readRawVarint32());
+            int count = 0;
+            while (!body.isAtEnd() && count <= allowed) {
+                index(body, entries, field);
+                count++;
+            }
+            body.skipRawBytes(body.getBytesUntilLimit());
+            body.popLimit(outer);
+            return count;
+        }
+
+        private static void index(CodedInputStream body, int entries, SectionIndexes field) throws IOException {
+            if (Integer.toUnsignedLong(body.readUInt32()) >= entries) {
+                throw problem(field.outOfRange());
+            }
         }
 
         private static void requireNoneOrWhole(int count, int whole, String problem) throws ReplayFormatException {
             if (count != 0 && count != whole) {
                 throw problem(problem);
             }
-        }
-
-        private static int packedVarints(CodedInputStream body, int allowed) throws IOException {
-            int outer = body.pushLimit(body.readRawVarint32());
-            int count = 0;
-            while (!body.isAtEnd() && count <= allowed) {
-                body.readRawVarint64();
-                count++;
-            }
-            body.skipRawBytes(body.getBytesUntilLimit());
-            body.popLimit(outer);
-            return count;
         }
 
         private static int count(CodedInputStream body, int repeatedField) throws IOException {
@@ -207,6 +216,9 @@ public class ReplayFileValidator {
 
         private static ReplayFormatException problem(String problem) {
             return new ReplayFormatException(problem);
+        }
+
+        private record SectionIndexes(int whole, int implicitEntries, String malformed, String outOfRange) {
         }
     }
 }
