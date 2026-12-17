@@ -1,4 +1,5 @@
 import type { BlockState } from './BlockState.ts';
+import { REPLAY_REFUSALS, type ReplayRefusal } from './ReplayRefusals.ts';
 import type { SectionStates } from './WorldLayout.ts';
 
 export const GAME_MODES = ['survival', 'creative', 'adventure', 'spectator'] as const;
@@ -206,8 +207,11 @@ export interface ParsedReplay {
 export const REPLAY_MAGIC: readonly number[] = [0x4d, 0x4f, 0x44, 0x4c];
 
 export class ReplayFormatError extends Error {
-  constructor(message: string) {
-    super(message);
+  readonly refusal: ReplayRefusal;
+
+  constructor(refusal: ReplayRefusal) {
+    super(REPLAY_REFUSALS[refusal]);
     this.name = 'ReplayFormatError';
+    this.refusal = refusal;
   }
 }

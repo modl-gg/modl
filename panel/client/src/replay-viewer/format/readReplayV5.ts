@@ -59,7 +59,7 @@ import {
   SECTION_BLOCKS_PER_AXIS,
   SECTION_LIGHT_BYTES,
 } from './ReplayLimits.ts';
-import { SECTION_VOLUME, SectionBudget, createStates, requireBlock, requireSection } from './WorldLayout.ts';
+import { SECTION_VOLUME, SectionBudget, type SectionStates, createStates, requireBlock, requireSection, sectionBytes } from './WorldLayout.ts';
 
 const FIXED_POINT = 4096;
 
@@ -67,13 +67,13 @@ class StringTable {
   readonly values: string[] = [];
 
   add(values: readonly string[]): void {
-    if (this.values.length + values.length > MAX_STRINGS) throw new ReplayFormatError('string table too large');
+    if (this.values.length + values.length > MAX_STRINGS) throw new ReplayFormatError('stringTableTooLarge');
     for (const value of values) this.values.push(value);
   }
 
   get(index: number): string {
     const value = this.values[index];
-    if (value === undefined) throw new ReplayFormatError(`string index ${String(index)} out of range`);
+    if (value === undefined) throw new ReplayFormatError('stringOutOfRange');
     return value;
   }
 }
@@ -99,15 +99,23 @@ function readVarint(bytes: Uint8Array, offset: number): [number, number] {
   let shift = 0;
   let cursor = offset;
   for (;;) {
-    if (cursor >= bytes.length) throw new ReplayFormatError('truncated frame length');
+    if (cursor >= bytes.length) throw new ReplayFormatError('truncatedFrameLength');
     const byte = bytes[cursor] ?? 0;
     cursor += 1;
     value += (byte & 0x7f) * 2 ** shift;
     if ((byte & 0x80) === 0) break;
     shift += 7;
-    if (shift > 35) throw new ReplayFormatError('frame length too large');
+    if (shift > 35) throw new ReplayFormatError('frameLengthTooLarge');
   }
   return [value, cursor];
+}
+
+function largest(values: readonly number[]): number {
+  let result = 0;
+  for (const value of values) {
+    if (value > result) result = value;
+  }
+  return result;
 }
 
 function fixed(value: bigint): number {
@@ -227,24 +235,24 @@ class FrameDecoder {
   private eventCount = 0;
 
   addPalette(states: readonly { name: string; properties: readonly { name: string; value: string }[] }[]): void {
-    if (this.palette.length + states.length > MAX_BLOCK_STATES) throw new ReplayFormatError('block palette too large');
+    if (this.palette.length + states.length > MAX_BLOCK_STATES) throw new ReplayFormatError('paletteTooLarge');
     for (const state of states) {
       const properties: Record<string, string> = {};
       for (const property of state.properties) properties[property.name] = property.value;
       const decoded: BlockState = { name: bareName(state.name), properties };
-      if (this.palette.length === 0 && decoded.name !== AIR_NAME) throw new ReplayFormatError('the block palette does not start with air');
+      if (this.palette.length === 0 && decoded.name !== AIR_NAME) throw new ReplayFormatError('paletteWithoutAir');
       this.palette.push(decoded);
     }
   }
 
   private stateIndex(value: number): number {
-    if (value >= this.palette.length) throw new ReplayFormatError(`block state ${String(value)} out of range`);
+    if (value >= this.palette.length) throw new ReplayFormatError('blockStateOutOfRange');
     return value;
   }
 
   dimension(value: ReplayDimension | undefined): DimensionInfo {
     if (value === undefined) return { ...DEFAULT_DIMENSION, world: 0 };
-    if (value.height === 0 || value.height > MAX_DIMENSION_HEIGHT || value.height % SECTION_BLOCKS_PER_AXIS !== 0) throw new ReplayFormatError('invalid dimension height');
+    if (value.height === 0 || value.height > MAX_DIMENSION_HEIGHT || value.height % SECTION_BLOCKS_PER_AXIS !== 0) throw new ReplayFormatError('invalidDimensionHeight');
     return { world: value.world, key: value.key === '' ? DEFAULT_DIMENSION.key : value.key, minY: value.minY, height: value.height, hasSkyLight: value.hasSkyLight };
   }
 
@@ -259,26 +267,22 @@ class FrameDecoder {
   }
 
   section(value: SectionFrame): void {
-    if (value.states.length !== SECTION_VOLUME && value.states.length !== 0) throw new ReplayFormatError(`section without ${String(SECTION_VOLUME)} states`);
+    if (value.states.length !== SECTION_VOLUME && value.states.length !== 0) throw new ReplayFormatError('incompleteSection');
     requireSection(value.x, value.y, value.z);
-    if (++this.sectionCount > MAX_SECTIONS) throw new ReplayFormatError('too many sections');
-    const states = this.sectionStates(value.states);
+    if (++this.sectionCount > MAX_SECTIONS) throw new ReplayFormatError('tooManySections');
+    const largestState = largest(value.states);
+    const states = largestState === 0 ? null : this.sectionStates(value.states, largestState);
     const skyLight = value.skyLight.length === SECTION_LIGHT_BYTES ? value.skyLight.slice() : null;
     const blockLight = value.blockLight.length === SECTION_LIGHT_BYTES ? value.blockLight.slice() : null;
     const biomes = this.sectionBiomes(value.biomes);
     if (states === null && skyLight === null && blockLight === null && biomes === null) return;
-    this.budget.charge((states?.byteLength ?? 0) + (skyLight?.byteLength ?? 0) + (blockLight?.byteLength ?? 0) + (biomes?.byteLength ?? 0));
+    this.budget.charge(sectionBytes(largestState, skyLight?.length ?? 0, blockLight?.length ?? 0, biomes?.length ?? 0));
     this.world(value.world).sections.push({ x: value.x, y: value.y, z: value.z, states, skyLight, blockLight, biomes });
   }
 
-  private sectionStates(values: readonly number[]): ReplaySection['states'] {
-    let largest = 0;
-    for (const value of values) {
-      if (value > largest) largest = value;
-    }
-    if (largest === 0) return null;
-    this.stateIndex(largest);
-    const states = createStates(largest);
+  private sectionStates(values: readonly number[], largestState: number): SectionStates {
+    this.stateIndex(largestState);
+    const states = createStates(largestState);
     states.set(values);
     return states;
   }
@@ -287,13 +291,13 @@ class FrameDecoder {
     if (values.length !== BIOME_CELLS) return null;
     const biomes = Uint32Array.from(values);
     for (const biome of biomes) {
-      if (biome >= this.strings.values.length) throw new ReplayFormatError('biome index out of range');
+      if (biome >= this.strings.values.length) throw new ReplayFormatError('biomeOutOfRange');
     }
     return biomes;
   }
 
   blockEntity(value: ReplayBlockEntity): void {
-    if (++this.blockEntityCount > MAX_BLOCK_ENTITIES) throw new ReplayFormatError('too many block entities');
+    if (++this.blockEntityCount > MAX_BLOCK_ENTITIES) throw new ReplayFormatError('tooManyBlockEntities');
     requireBlock(value.x, value.y, value.z);
   }
 
@@ -406,7 +410,7 @@ class FrameDecoder {
   }
 
   keyframe(value: ReplayKeyframe): void {
-    if (this.keyframes.length >= MAX_KEYFRAMES) throw new ReplayFormatError('too many keyframes');
+    if (this.keyframes.length >= MAX_KEYFRAMES) throw new ReplayFormatError('tooManyKeyframes');
     this.keyframes.push({
       timeMs: value.timeMs,
       world: value.world,
@@ -420,10 +424,10 @@ class FrameDecoder {
   }
 
   batch(startMs: number, events: readonly ReplayEvent[]): void {
-    if (startMs < this.lastBatchStart) throw new ReplayFormatError('event batches out of order');
+    if (startMs < this.lastBatchStart) throw new ReplayFormatError('batchesOutOfOrder');
     let time = startMs;
     for (const event of events) {
-      if (++this.eventCount > MAX_EVENTS) throw new ReplayFormatError('too many events');
+      if (++this.eventCount > MAX_EVENTS) throw new ReplayFormatError('tooManyEvents');
       time += event.deltaMs;
       const decoded = this.event(time, event);
       if (decoded !== null) this.events.push(decoded);
@@ -518,7 +522,7 @@ function decodeFrame(bytes: Uint8Array): ReplayFrame['frame'] {
   try {
     return fromBinary(ReplayFrameSchema, bytes).frame;
   } catch {
-    throw new ReplayFormatError('malformed frame');
+    throw new ReplayFormatError('malformedFrame');
   }
 }
 
@@ -528,14 +532,14 @@ export function decodeFrames(bytes: Uint8Array): ParsedReplay {
   let first = true;
   while (offset < bytes.length) {
     const [length, start] = readVarint(bytes, offset);
-    if (length > MAX_FRAME_BYTES || start + length > bytes.length) throw new ReplayFormatError('truncated frame');
+    if (length > MAX_FRAME_BYTES || start + length > bytes.length) throw new ReplayFormatError('truncatedFrame');
     const frame = decodeFrame(bytes.subarray(start, start + length));
     offset = start + length;
-    if (first && frame.case !== 'header') throw new ReplayFormatError('the first frame is not a header');
+    if (first && frame.case !== 'header') throw new ReplayFormatError('firstFrameNotHeader');
     first = false;
     switch (frame.case) {
       case 'header':
-        if (decoder.header !== null) throw new ReplayFormatError('duplicate header');
+        if (decoder.header !== null) throw new ReplayFormatError('duplicateHeader');
         decoder.header = frame.value;
         break;
       case 'strings':
@@ -565,7 +569,7 @@ export function decodeFrames(bytes: Uint8Array): ParsedReplay {
     }
   }
   const header = decoder.header;
-  if (header === null) throw new ReplayFormatError('missing header');
+  if (header === null) throw new ReplayFormatError('missingHeader');
   const dimension = decoder.dimension(header.dimension);
   const worlds = new Map<number, ReplayWorld>();
   for (const [index, world] of decoder.worlds) worlds.set(index, world);

@@ -92,22 +92,32 @@ export function nibble(array: Uint8Array, index: number): number {
   return (index & 1) === 0 ? byte & 0x0f : byte >> 4;
 }
 
+function needsWideStates(largestState: number): boolean {
+  return largestState > MAX_COMPACT_STATE;
+}
+
 export function createStates(largestState: number): SectionStates {
-  return largestState > MAX_COMPACT_STATE ? new Uint32Array(SECTION_VOLUME) : new Uint16Array(SECTION_VOLUME);
+  return needsWideStates(largestState) ? new Uint32Array(SECTION_VOLUME) : new Uint16Array(SECTION_VOLUME);
+}
+
+export function sectionBytes(largestState: number, skyLightBytes: number, blockLightBytes: number, biomeCells: number): number {
+  const bytesPerState = needsWideStates(largestState) ? Uint32Array.BYTES_PER_ELEMENT : Uint16Array.BYTES_PER_ELEMENT;
+  const statesBytes = largestState === 0 ? 0 : SECTION_VOLUME * bytesPerState;
+  return statesBytes + skyLightBytes + blockLightBytes + biomeCells * Uint32Array.BYTES_PER_ELEMENT;
 }
 
 export function statesHolding(states: SectionStates | null, state: number): SectionStates {
   if (states === null) return createStates(state);
-  if (state <= MAX_COMPACT_STATE || states instanceof Uint32Array) return states;
+  if (!needsWideStates(state) || states instanceof Uint32Array) return states;
   return Uint32Array.from(states);
 }
 
 export function requireSection(x: number, y: number, z: number): void {
-  if (!sectionInRange(x, y, z)) throw new ReplayFormatError('section outside the world');
+  if (!sectionInRange(x, y, z)) throw new ReplayFormatError('sectionOutsideWorld');
 }
 
 export function requireBlock(x: number, y: number, z: number): void {
-  if (!blockInRange(x, y, z)) throw new ReplayFormatError('block outside the world');
+  if (!blockInRange(x, y, z)) throw new ReplayFormatError('blockOutsideWorld');
 }
 
 export class SectionBudget {
@@ -115,7 +125,7 @@ export class SectionBudget {
 
   charge(bytes: number): void {
     this.spent += bytes;
-    if (this.spent > MAX_WORLD_BYTES) throw new ReplayFormatError('world sections too large');
+    if (this.spent > MAX_WORLD_BYTES) throw new ReplayFormatError('worldTooLarge');
   }
 }
 

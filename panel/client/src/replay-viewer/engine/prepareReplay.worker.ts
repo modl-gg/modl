@@ -12,7 +12,8 @@ async function prepare(buffer: ArrayBuffer): Promise<void> {
     const replay = await prepareReplayData(buffer);
     send({ type: 'prepared', replay }, preparedTransfers(replay));
   } catch (error) {
-    send({ type: 'failure', format: error instanceof ReplayFormatError, message: error instanceof Error ? error.message : 'replay preparation failed' });
+    if (error instanceof ReplayFormatError) send({ type: 'refused', refusal: error.refusal });
+    else send({ type: 'failure', message: error instanceof Error ? error.message : 'replay preparation failed' });
   }
 }
 

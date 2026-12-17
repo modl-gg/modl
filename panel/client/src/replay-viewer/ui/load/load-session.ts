@@ -85,9 +85,9 @@ async function downloadReplay(source: SessionSource, signal: AbortSignal, onProg
   const response = await requestReplay(source.replayUrl, source.access, signal);
   if (!response.ok) throw new ReplayDownloadError(response.status);
   const body = response.body;
-  if (body === null) throw new ReplayFormatError('replay download is empty');
+  if (body === null) throw new ReplayFormatError('downloadEmpty');
   const declared = declaredLength(response);
-  const bytes = await readStream(body, MAX_COMPRESSED_BYTES, () => new ReplayFormatError('replay file is too large'), (loaded) => {
+  const bytes = await readStream(body, MAX_COMPRESSED_BYTES, () => new ReplayFormatError('fileTooLarge'), (loaded) => {
     onProgress(loaded, Math.max(declared, loaded));
   });
   return bytes.buffer;
