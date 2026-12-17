@@ -234,6 +234,76 @@ class ReleaseToolsTest {
     }
 
     @Test
+    void theEnvelopeToolWritesAnEnvelopeThatVerifies() throws Exception {
+        TestReleases signing = TestReleases.create();
+        TestReleases recovery = TestReleases.create();
+        ReleaseManifestTool.write(manifestArguments());
+        Path signatures = writeSignatures(signatureLine(signing));
+
+        String report = ReleaseEnvelopeTool.write(envelopeArguments(signatures, signing, recovery));
+
+        assertTrue(report.endsWith("signed by " + signing.keyId()), report);
+        assertTrue(ReleaseEnvelopeCheck.check(checkArguments(signing, recovery)).contains(signing.keyId() + " (signing)"));
+        Map<String, Object> envelope = TestReleases.readJson(Files.readAllBytes(directory.resolve("modl-release.json")));
+        assertEquals(signing.keyId(), envelope.get("keyId"));
+    }
+
+    @Test
+    void theRecoverySignatureBecomesTheLegacyPairAndTheRevocationCounts() throws Exception {
+        TestReleases signing = TestReleases.create();
+        TestReleases recovery = TestReleases.create();
+        String stolen = TestReleases.create().keyId();
+        ReleaseManifestTool.write(manifestArguments("--revoke-keys", stolen));
+        Path signatures = writeSignatures(signatureLine(signing) + signatureLine(recovery));
+
+        ReleaseEnvelopeTool.write(envelopeArguments(signatures, signing, recovery));
+
+        Map<String, Object> envelope = TestReleases.readJson(Files.readAllBytes(directory.resolve("modl-release.json")));
+        assertEquals(recovery.keyId(), envelope.get("keyId"));
+        assertEquals(2, ((List<?>) envelope.get("signatures")).size());
+        String report = ReleaseEnvelopeCheck.check(checkArguments(signing, recovery));
+        assertTrue(report.contains(recovery.keyId() + " (recovery), revokes " + stolen), report);
+    }
+
+    @Test
+    void theEnvelopeToolRefusesSignaturesItCannotPlace() throws Exception {
+        TestReleases signing = TestReleases.create();
+        TestReleases recovery = TestReleases.create();
+        TestReleases stranger = TestReleases.create();
+        ReleaseManifestTool.write(manifestArguments());
+
+        assertRefused("which is not a release key", writeSignatures(signatureLine(stranger)), signing, recovery);
+        assertRefused("repeats the signature of " + signing.keyId(),
+            writeSignatures(signatureLine(signing) + signatureLine(signing)), signing, recovery);
+        assertRefused("is not \"<key id> <base64 signature>\"", writeSignatures(signing.keyId() + "\n"), signing, recovery);
+        assertRefused("does not end in a base64 signature", writeSignatures(signing.keyId() + " not*base64\n"), signing, recovery);
+        assertRefused("does not end in a base64 signature", writeSignatures(signing.keyId() + " \n"), signing, recovery);
+        assertRefused("holds no signature", writeSignatures(""), signing, recovery);
+    }
+
+    private void assertRefused(String expected, Path signatures, TestReleases signing, TestReleases recovery) {
+        ReleaseToolException failure = assertThrows(ReleaseToolException.class,
+            () -> ReleaseEnvelopeTool.write(envelopeArguments(signatures, signing, recovery)));
+        assertTrue(failure.getMessage().contains(expected), failure.getMessage());
+    }
+
+    private String signatureLine(TestReleases signer) throws IOException {
+        return signer.keyId() + " " + Base64.getEncoder().encodeToString(signer.sign(Files.readAllBytes(manifest))) + "\n";
+    }
+
+    private Path writeSignatures(String text) throws IOException {
+        Path signatures = directory.resolve("signatures-" + System.nanoTime() + ".txt");
+        Files.write(signatures, text.getBytes(StandardCharsets.UTF_8));
+        return signatures;
+    }
+
+    private String[] envelopeArguments(Path signatures, TestReleases signing, TestReleases recovery) throws IOException {
+        Path keys = writeKeys(signing.keyLine(ReleaseKeyRole.SIGNING) + "\n" + recovery.keyLine(ReleaseKeyRole.RECOVERY) + "\n");
+        return new String[] {"--payload", manifest.toString(), "--signatures", signatures.toString(),
+            "--keys", keys.toString(), "--output", directory.resolve("modl-release.json").toString()};
+    }
+
+    @Test
     void theKeysCheckReportsEachKeyWithItsRole() throws Exception {
         TestReleases signing = TestReleases.create();
         TestReleases recovery = TestReleases.create();

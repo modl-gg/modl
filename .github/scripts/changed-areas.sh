@@ -111,6 +111,27 @@ while IFS= read -r file; do
   esac
 done <<< "$changed"
 
+mentions_compatibility_shim() {
+  local list shim
+  for list in releases/*-compat.txt; do
+    [ -f "$list" ] || continue
+    shim="$(basename "$list" -compat.txt)"
+    if grep -qiF -- "$shim" <<< "$1" || { [ -f "$1" ] && grep -qiF -- "$shim" "$1"; }; then
+      return 0
+    fi
+  done
+  return 1
+}
+
+if [ "$java" = "false" ]; then
+  while IFS= read -r file; do
+    [ -n "$file" ] || continue
+    if mentions_compatibility_shim "$file"; then
+      java=true
+    fi
+  done <<< "$changed"
+fi
+
 if [ "$java" = "true" ] || [ "$panel" = "true" ]; then
   image=true
 fi

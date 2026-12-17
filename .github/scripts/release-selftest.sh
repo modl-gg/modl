@@ -20,6 +20,7 @@ openssl genpkey -algorithm ed25519 -out "$work/recovery.pem"
   -Pmodl.releaseImageRepository=ghcr.io/modl-gg/modl -Pmodl.releaseImageDigest="$digest"
 
 signing_step="$(.github/scripts/workflow-step.sh .github/workflows/release.yml "Sign the manifest")"
+envelope_step="$(.github/scripts/workflow-step.sh .github/workflows/release.yml "Write the release envelope")"
 
 sign() {
   local step="$work/signing-step"
@@ -27,7 +28,11 @@ sign() {
   cp "$1" "$step/manifest.json"
   (cd "$step" && SIGNING_KEY="$(cat "$work/key.pem")" MANIFEST_SHA256="$(sha256sum manifest.json | cut -d' ' -f1)" \
     RUNNER_TEMP="$step/runner-temp" bash --noprofile --norc -eo pipefail -c "$signing_step")
-  cp "$step/modl-release.json" "$2"
+  cp "$step/signatures.txt" "$2"
+}
+
+assemble() {
+  MANIFEST="$1" SIGNATURES="$2" ENVELOPE="$3" KEYS_FILE="$work/keys.txt" bash --noprofile --norc -eo pipefail -c "$envelope_step"
 }
 
 verify() {
@@ -35,11 +40,12 @@ verify() {
     -Pmodl.releaseArtifacts="$DIST_DIR" -Pmodl.releaseKeysFile="$work/keys.txt" -Pmodl.releaseImageDigest="$digest"
 }
 
-sign "$work/manifest.json" "$work/modl-release.json"
+sign "$work/manifest.json" "$work/signatures.txt"
+assemble "$work/manifest.json" "$work/signatures.txt" "$work/modl-release.json"
 verify "$work/modl-release.json" "$work/manifest.json" || { echo "::error::A freshly signed manifest does not verify"; exit 1; }
 
 jq -c '.version = "9.9.9"' "$work/manifest.json" | tr -d '\n' > "$work/tampered.json"
-jq --arg payload "$(base64 -w0 "$work/tampered.json")" '.payload = $payload' "$work/modl-release.json" > "$work/tampered-release.json"
+jq --arg payload "$(base64 -w0 < "$work/tampered.json")" '.payload = $payload' "$work/modl-release.json" > "$work/tampered-release.json"
 if verify "$work/tampered-release.json" "$work/tampered.json" > "$work/tampered.log" 2>&1; then
   echo "::error::A tampered manifest verified"
   exit 1
@@ -52,7 +58,7 @@ revoked="0123456789abcdef"
 ./gradlew --quiet releaseManifest -Pmodl.releaseArtifacts="$DIST_DIR" -Pmodl.releaseManifestFile="$work/recovery-manifest.json" \
   -Pmodl.releasePolicy="$work/recovery.properties" -Pmodl.releaseCommit="$(git rev-parse HEAD)" \
   -Pmodl.releasePublishedAt=2026-01-01T00:00:00Z -Pmodl.releaseImageRepository=ghcr.io/modl-gg/modl -Pmodl.releaseImageDigest="$digest"
-sign "$work/recovery-manifest.json" "$work/recovery-release.json"
+sign "$work/recovery-manifest.json" "$work/recovery-signatures.txt"
 recovery_step="$(.github/scripts/workflow-step.sh .github/workflows/release.yml "Add the recovery signature")"
 
 add_recovery_signature() {
@@ -60,10 +66,10 @@ add_recovery_signature() {
   mkdir -p "$step"
   ln -sfn "$PWD" "$step/source"
   cp "$work/recovery-manifest.json" "$step/manifest.json"
-  cp "$work/recovery-release.json" "$step/modl-release.json"
-  (cd "$step" && ENVELOPE=modl-release.json MANIFEST=manifest.json KEYS_FILE="$work/keys.txt" RECOVERY_SIGNATURE="$1" \
+  cp "$work/recovery-signatures.txt" "$step/signatures.txt"
+  (cd "$step" && SIGNATURES=signatures.txt MANIFEST=manifest.json KEYS_FILE="$work/keys.txt" RECOVERY_SIGNATURE="$1" \
     bash --noprofile --norc -eo pipefail -c "$recovery_step") || return 1
-  cp "$step/modl-release.json" "$work/recovery-release.json"
+  cp "$step/signatures.txt" "$work/recovery-signatures.txt"
 }
 
 if add_recovery_signature "" > "$work/unsigned-recovery.log" 2>&1; then
@@ -75,8 +81,9 @@ grep -q "counts only with a recovery signature" "$work/unsigned-recovery.log" \
 recovery_id="$(openssl pkey -in "$work/recovery.pem" -pubout -outform DER | sha256sum | cut -c1-16)"
 recovery_signature="$(openssl pkeyutl -sign -rawin -inkey "$work/recovery.pem" -in "$work/recovery-manifest.json" | base64 -w0)"
 add_recovery_signature "$recovery_id $recovery_signature"
+assemble "$work/recovery-manifest.json" "$work/recovery-signatures.txt" "$work/recovery-release.json"
 verify "$work/recovery-release.json" "$work/recovery-manifest.json" > "$work/recovery.log" \
   || { cat "$work/recovery.log"; echo "::error::A recovery release signed by the recovery key does not verify"; exit 1; }
 grep -q "(recovery), revokes $revoked" "$work/recovery.log" \
   || { cat "$work/recovery.log"; echo "::error::verifyReleaseEnvelope did not report the recovery signature and the revocation"; exit 1; }
-echo "releaseManifest writes a manifest that the release workflow's signing step signs and verifyReleaseEnvelope verifies, a tampered one is refused, and a recovery release verifies only with its recovery signature"
+echo "releaseManifest writes a manifest that the release workflow's signing step signs, releaseEnvelope assembles, and verifyReleaseEnvelope verifies, a tampered one is refused, and a recovery release verifies only with its recovery signature"

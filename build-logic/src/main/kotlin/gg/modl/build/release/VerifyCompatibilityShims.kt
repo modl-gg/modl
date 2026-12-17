@@ -7,11 +7,9 @@ import org.gradle.api.file.Directory
 import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.file.RegularFileProperty
 import org.gradle.api.provider.ListProperty
-import org.gradle.api.provider.Property
 import org.gradle.api.provider.ProviderFactory
 import org.gradle.api.tasks.CacheableTask
 import org.gradle.api.tasks.Input
-import org.gradle.api.tasks.InputFile
 import org.gradle.api.tasks.InputFiles
 import org.gradle.api.tasks.Internal
 import org.gradle.api.tasks.OutputFile
@@ -21,12 +19,9 @@ import org.gradle.api.tasks.TaskAction
 
 @CacheableTask
 abstract class VerifyCompatibilityShims : DefaultTask() {
-    @get:InputFile
+    @get:InputFiles
     @get:PathSensitive(PathSensitivity.RELATIVE)
-    abstract val shimList: RegularFileProperty
-
-    @get:Input
-    abstract val marker: Property<String>
+    abstract val shimLists: ConfigurableFileCollection
 
     @get:Input
     abstract val repositoryPaths: ListProperty<String>
@@ -43,21 +38,27 @@ abstract class VerifyCompatibilityShims : DefaultTask() {
 
     init {
         group = "verification"
-        description = "Fails when a compatibility shim list names a missing file or text, or when a repository file mentions its marker without being listed"
+        description = "Fails when a compatibility shim list <name>-compat.txt names a missing file or text, or when a repository file mentions the name without being listed"
     }
 
     @TaskAction
     fun verify() {
         val root = repository.get().asFile
-        val listFile = shimList.get().asFile
-        val listPath = listFile.relativeTo(root).invariantSeparatorsPath
-        val shims = CompatibilityShims.parse(listFile.readText(Charsets.UTF_8), listPath)
         val present = repositoryPaths.get().filter { root.resolve(it).isFile }
-        val problems = shims.problems(Regex(marker.get()), present) { path -> root.resolve(path).takeIf { it.isFile }?.readBytes() }
-        if (problems.isNotEmpty()) {
-            throw GradleException("$listPath does not match the repository:\n" + problems.joinToString("\n") { "  $it" })
+        val read = { path: String -> root.resolve(path).takeIf { it.isFile }?.readBytes() }
+        val lists = shimLists.files.sortedBy { it.name }
+        val problems = mutableListOf<String>()
+        val summaries = lists.map { listFile ->
+            val listPath = listFile.relativeTo(root).invariantSeparatorsPath
+            val shims = CompatibilityShims.parse(listFile.readText(Charsets.UTF_8), listPath)
+            val marker = CompatibilityShims.markerOf(CompatibilityShims.nameOf(listFile.name))
+            problems += shims.problems(marker, present, read)
+            "$listPath lists ${shims.shims.size} shims in ${shims.shims.map { it.path }.distinct().size} files"
         }
-        report.get().asFile.writeText("$listPath lists ${shims.shims.size} shims in ${shims.shims.map { it.path }.distinct().size} files\n")
+        if (problems.isNotEmpty()) {
+            throw GradleException("The compatibility shim lists do not match the repository:\n" + problems.joinToString("\n") { "  $it" })
+        }
+        report.get().asFile.writeText(summaries.ifEmpty { listOf("No compatibility shim lists") }.joinToString("\n", postfix = "\n"))
     }
 
     fun scan(directory: Directory, providers: ProviderFactory) {

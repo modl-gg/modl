@@ -2,6 +2,7 @@ package gg.modl.build.release
 
 import org.gradle.api.GradleException
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
@@ -53,11 +54,29 @@ class CompatibilityShimsTest {
         assertTrue(failure.message.orEmpty().contains("more than once"), failure.message)
     }
 
+    @Test
+    fun theMarkerFindsTheNameInEachCaseAsAWordOrIdentifierPart() {
+        listOf("beta7", "beta7-compat.txt", "Beta7ReaderFields", "assertBeta7Reads", "BETA7_FIELDS", "beta7Reader").forEach {
+            assertTrue(MARKER.containsMatchIn(it), it)
+        }
+        listOf("xbeta7", "beta70", "Beta7s", "XBeta7", "bETA7", "ABETA7").forEach {
+            assertFalse(MARKER.containsMatchIn(it), it)
+        }
+    }
+
+    @Test
+    fun theShimNameComesFromTheListFileName() {
+        assertEquals("beta7", CompatibilityShims.nameOf("beta7-compat.txt"))
+        listOf("beta7.txt", "BETA7-compat.txt", "-compat.txt", "beta 7-compat.txt").forEach {
+            assertThrows<GradleException>(it) { CompatibilityShims.nameOf(it) }
+        }
+    }
+
     private fun problems(list: String, files: Map<String, String>): List<String> =
         CompatibilityShims.parse(list, LIST).problems(MARKER, files.keys) { path -> files[path]?.toByteArray() }
 
     private companion object {
         const val LIST = "releases/beta7-compat.txt"
-        val MARKER = Regex("(?<![A-Za-z0-9])beta7(?![a-z0-9])|(?<![A-Z])Beta7(?![a-z0-9])")
+        val MARKER = CompatibilityShims.markerOf(CompatibilityShims.nameOf("beta7-compat.txt"))
     }
 }

@@ -15,6 +15,7 @@ object ReleaseProperties {
     const val ARTIFACTS = "modl.releaseArtifacts"
     const val MANIFEST = "modl.releaseManifestFile"
     const val ENVELOPE = "modl.releaseEnvelope"
+    const val SIGNATURES = "modl.releaseSignatures"
     const val KEYS = "modl.releaseKeysFile"
     const val COMMIT = "modl.releaseCommit"
     const val PUBLISHED_AT = "modl.releasePublishedAt"

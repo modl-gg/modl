@@ -2,6 +2,9 @@ package gg.modl.update;
 
 import java.io.IOException;
 import java.io.PrintStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 
 final class ReleaseTools {
     private ReleaseTools() {
@@ -14,6 +17,22 @@ final class ReleaseTools {
         } catch (ReleaseToolException | ReleaseVerificationException | IOException | IllegalArgumentException | IllegalStateException e) {
             err.println(e.getMessage());
             return 1;
+        }
+    }
+
+    static ReleaseKeys releaseKeys(Path file) throws IOException, ReleaseToolException {
+        ReleaseKeys keys = parseReleaseKeys(file);
+        if (keys.isEmpty()) {
+            throw new ReleaseToolException(file + " lists no release keys");
+        }
+        return keys;
+    }
+
+    static ReleaseKeys parseReleaseKeys(Path file) throws IOException, ReleaseToolException {
+        try {
+            return ReleaseKeys.parse(new String(Files.readAllBytes(file), StandardCharsets.UTF_8));
+        } catch (IllegalStateException e) {
+            throw new ReleaseToolException(file + ": " + e.getMessage());
         }
     }
 

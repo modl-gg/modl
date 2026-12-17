@@ -26,9 +26,25 @@ class CompatibilityShims private constructor(private val listPath: String, val s
     private fun isBinary(content: ByteArray): Boolean = content.take(BINARY_SNIFF_BYTES).contains(0)
 
     companion object {
+        const val LIST_SUFFIX = "-compat.txt"
+        private val SHIM_NAME = Regex("[a-z][a-z0-9]*")
         private val LOCKFILE_NAMES = listOf("package-lock.json")
         private const val LOCK_EXTENSION = ".lock"
         private const val BINARY_SNIFF_BYTES = 8000
+
+        fun nameOf(listFileName: String): String {
+            val name = listFileName.removeSuffix(LIST_SUFFIX)
+            if (name == listFileName || !SHIM_NAME.matches(name)) {
+                throw GradleException("A compatibility shim list is named <name>$LIST_SUFFIX where the name is lowercase letters and digits starting with a letter, not $listFileName")
+            }
+            return name
+        }
+
+        fun markerOf(name: String): Regex {
+            val capitalized = name.replaceFirstChar(Char::uppercaseChar)
+            val upper = name.uppercase()
+            return Regex("(?<![A-Za-z0-9])$name(?![a-z0-9])|(?<![A-Z])$capitalized(?![a-z0-9])|(?<![A-Za-z0-9])$upper(?![a-z0-9])")
+        }
 
         fun parse(text: String, listPath: String): CompatibilityShims {
             val shims = text.lines().filter(String::isNotBlank).map { line ->

@@ -23,7 +23,6 @@ libs/update-protocol/src/test/java/gg/modl/update/Rc1ReaderConformanceTest.java
 libs/update-protocol/src/test/resources/gg/modl/update/rc1/update-protocol-3.0.0-rc.1.jar
 libs/update-protocol/src/test/resources/gg/modl/update/rc1/modl-release-3.0.0-rc.1.json
 .gitignore !libs/update-protocol/src/test/resources/gg/modl/update/rc1/*.jar
-.github/scripts/release-recovery-signature.sh | .keyId = $keyId | .signature = $signature
+libs/update-protocol/src/tool/java/gg/modl/update/ReleaseEnvelopeTool.java LEGACY_PAIR_ROLE = ReleaseKeyRole.RECOVERY;
 releases/README.md (so rc.1 still reads the release)
 releases/README.md rc1-compat.txt
-build-logic/src/main/kotlin/modl.release.gradle.kts verifyRc1Shims

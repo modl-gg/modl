@@ -1,6 +1,6 @@
 import { execFileSync, spawn } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { createLogger } from "./lib/log";
 import { HARNESS_ROOT, REPO_ROOT } from "./lib/paths";
@@ -65,6 +65,7 @@ interface Areas {
   harness: boolean;
   image: boolean;
   runtime: boolean;
+  compatibilityShims: boolean;
   unmapped: string[];
 }
 
@@ -104,10 +105,26 @@ const AREA_RULES: readonly AreaRule[] = [
   { matches: (file) => IMAGE_FILES.includes(file) || file.startsWith("releases/") || isLegalNotice(file), apply: (areas) => { areas.image = true; } },
 ];
 
+const SHIM_LIST_SUFFIX = "-compat.txt";
+
+function compatibilityShimNames(): string[] {
+  return readdirSync(join(REPO_ROOT, "releases"))
+    .filter((name) => name.endsWith(SHIM_LIST_SUFFIX))
+    .map((name) => name.slice(0, -SHIM_LIST_SUFFIX.length).toLowerCase());
+}
+
+function mentionsCompatibilityShim(file: string, shims: readonly string[]): boolean {
+  const path = join(REPO_ROOT, file);
+  const text = existsSync(path) && statSync(path).isFile() ? readFileSync(path, "latin1").toLowerCase() : "";
+  return shims.some((shim) => file.toLowerCase().includes(shim) || text.includes(shim));
+}
+
 function areasOf(files: readonly string[]): Areas {
-  const areas: Areas = { panel: false, wiki: false, panelSource: false, backend: false, minecraft: false, libs: new Set(), buildLogic: false, proto: false, harness: false, image: false, runtime: false, unmapped: [] };
+  const areas: Areas = { panel: false, wiki: false, panelSource: false, backend: false, minecraft: false, libs: new Set(), buildLogic: false, proto: false, harness: false, image: false, runtime: false, compatibilityShims: false, unmapped: [] };
   const docsOnly = docsOnlyMatcher();
+  const shims = compatibilityShimNames();
   for (const file of files) {
+    if (mentionsCompatibilityShim(file, shims)) areas.compatibilityShims = true;
     if (docsOnly(file)) continue;
     const rules = AREA_RULES.filter((rule) => rule.matches(file));
     for (const rule of rules) rule.apply(areas, file);
@@ -147,6 +164,7 @@ function gatesFor(areas: Areas, e2e: boolean): Gate[] {
     if (areas.minecraft || areas.proto || libs) gates.push(gradle("minecraft build", "-p", "minecraft", "build"));
     for (const lib of [...areas.libs].sort()) gates.push(gradle(`libs/${lib} build`, "-p", `libs/${lib}`, "build"));
   }
+  if (!areas.buildLogic && (areas.compatibilityShims || areas.runtime)) gates.push(gradle("compatibility shims", "verifyCompatibilityShims"));
   if (areas.harness || areas.proto) gates.push(npm("harness check", HARNESS_ROOT, "run", "check"));
   if (areas.image) gates.push(docker("image build", "build", "-t", CHECK_IMAGE, "."), script("image smoke", ".github/scripts/image-smoke.sh", { IMAGE: CHECK_IMAGE }));
   const distNeeded = areas.panelSource || (e2e && (areas.runtime || areas.panel));

@@ -74,7 +74,7 @@ sourceSets.test {
 
 val toolJar = tasks.register<Jar>("toolJar") {
     group = "build"
-    description = "Packs the release tools: the release manifest writer and the release envelope check"
+    description = "Packs the release tools: the release manifest writer, the release envelope writer, and the release envelope check"
     archiveClassifier = "tool"
     from(tool.output)
 }

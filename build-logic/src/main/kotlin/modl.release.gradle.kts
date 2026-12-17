@@ -1,12 +1,14 @@
 import gg.modl.build.GradleDaemonJvm
 import gg.modl.build.ModlArtifacts
 import gg.modl.build.modlArtifact
+import gg.modl.build.release.CompatibilityShims
 import gg.modl.build.release.ReleasePolicy
 import gg.modl.build.release.ReleaseKeysResource
 import gg.modl.build.release.ReleaseProperties
 import gg.modl.build.release.VerifyCompatibilityShims
 import gg.modl.build.release.VerifyDockerJava
 import gg.modl.build.release.VerifyReleaseEnvelope
+import gg.modl.build.release.WriteReleaseEnvelope
 import gg.modl.build.release.WriteReleaseManifest
 import gg.modl.build.release.destinationOf
 import gg.modl.build.release.releaseDirectoryProperty
@@ -66,13 +68,26 @@ tasks.register<WriteReleaseManifest>("releaseManifest") {
     manifest = releaseManifestFile
 }
 
+val releaseEnvelopeFile = releaseFileProperty(ReleaseProperties.ENVELOPE)
+    .orElse(layout.buildDirectory.file("release/modl-release.json"))
+
+val releaseKeysFile = releaseFileProperty(ReleaseProperties.KEYS)
+    .orElse(layout.projectDirectory.file(ReleaseKeysResource.SOURCE))
+
+tasks.register<WriteReleaseEnvelope>("releaseEnvelope") {
+    classpath(releaseToolClasspath)
+    payload = releaseManifestFile
+    signatures = releaseFileProperty(ReleaseProperties.SIGNATURES)
+        .orElse(layout.buildDirectory.file("release/signatures.txt"))
+    keys = releaseKeysFile
+    envelope = releaseEnvelopeFile
+}
+
 tasks.register<VerifyReleaseEnvelope>("verifyReleaseEnvelope") {
     classpath(releaseToolClasspath)
     releaseVersion = releaseVersionText
-    envelope = releaseFileProperty(ReleaseProperties.ENVELOPE)
-        .orElse(layout.buildDirectory.file("release/modl-release.json"))
-    keys = releaseFileProperty(ReleaseProperties.KEYS)
-        .orElse(layout.projectDirectory.file(ReleaseKeysResource.SOURCE))
+    envelope = releaseEnvelopeFile
+    keys = releaseKeysFile
     payload = releaseManifestFile
     artifacts = releaseArtifacts
     imageJars = releaseDirectoryProperty(ReleaseProperties.IMAGE_JARS)
@@ -86,13 +101,12 @@ val verifyDockerJava = tasks.register<VerifyDockerJava>("verifyDockerJava") {
     report = layout.buildDirectory.file("verify-docker-java/report.txt")
 }
 
-val verifyRc1Shims = tasks.register<VerifyCompatibilityShims>("verifyRc1Shims") {
-    shimList = layout.projectDirectory.file("releases/rc1-compat.txt")
-    marker = "(?<![A-Za-z0-9])rc1(?![a-z0-9])|(?<![A-Z])Rc1(?![a-z0-9])|(?<![A-Za-z0-9])RC1(?![a-z0-9])"
+val verifyCompatibilityShims = tasks.register<VerifyCompatibilityShims>("verifyCompatibilityShims") {
+    shimLists.from(fileTree(ReleasePolicy.DIRECTORY) { include("*${CompatibilityShims.LIST_SUFFIX}") })
     scan(layout.projectDirectory, providers)
-    report = layout.buildDirectory.file("verify-rc1-shims/report.txt")
+    report = layout.buildDirectory.file("verify-compatibility-shims/report.txt")
 }
 
 tasks.check {
-    dependsOn(verifyDockerJava, verifyRc1Shims)
+    dependsOn(verifyDockerJava, verifyCompatibilityShims)
 }
