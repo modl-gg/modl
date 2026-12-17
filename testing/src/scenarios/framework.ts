@@ -104,15 +104,17 @@ export class StepFailure extends Error {}
 
 export class InconclusiveStep extends Error {}
 
-export type StepVerdict = { kind: "passed" } | { kind: "failed"; error: string } | { kind: "inconclusive"; reason: string };
+export type StepVerdict<T> = { kind: "passed"; value: T } | { kind: "failed"; error: string } | { kind: "inconclusive"; reason: string };
 
-export function stepVerdict(record: StepRecord): StepVerdict {
+export function stepVerdict<T>(record: StepRecord, outcome: { value: T } | null): StepVerdict<T> {
   const failedChecks = record.checks.filter((check) => !check.ok).map((check) => check.name);
   const failures = [
     ...(failedChecks.length > 0 ? [`failed checks: ${failedChecks.join("; ")}`] : []),
     ...(record.error === undefined ? [] : [record.error]),
   ];
-  if (record.ok && failures.length === 0) return record.inconclusive === undefined ? { kind: "passed" } : { kind: "inconclusive", reason: record.inconclusive };
+  if (outcome !== null && record.ok && failures.length === 0) {
+    return record.inconclusive === undefined ? { kind: "passed", value: outcome.value } : { kind: "inconclusive", reason: record.inconclusive };
+  }
   const failure = failures.length > 0 ? failures.join("; ") : "the step failed";
   return { kind: "failed", error: record.inconclusive === undefined ? failure : `${failure}; inconclusive: ${record.inconclusive}` };
 }
@@ -198,7 +200,7 @@ export class ScenarioContext {
         record.error ??= `${problems.length} console problem(s), first on ${firstProblem.server}: ${truncate(firstProblem.message, 200)}`;
       }
     }
-    const verdict = stepVerdict(record);
+    const verdict = stepVerdict(record, outcome);
     if (verdict.kind === "failed") {
       record.ok = false;
       record.error = verdict.error;
@@ -215,11 +217,9 @@ export class ScenarioContext {
         this.logger.warn(`INCONCLUSIVE ${name} (${record.ms}ms): ${verdict.reason}`);
         throw new InconclusiveStep(`step "${name}" was inconclusive: ${verdict.reason}`);
       case "passed":
-        break;
+        this.logger.info(`PASS ${name} (${record.ms}ms)`);
+        return verdict.value;
     }
-    if (outcome === null) throw new StepFailure(`step "${name}" failed without an error`);
-    this.logger.info(`PASS ${name} (${record.ms}ms)`);
-    return outcome.value;
   }
 
   async sendReload(server: string): Promise<void> {

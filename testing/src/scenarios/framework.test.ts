@@ -11,25 +11,26 @@ function step(overrides: Partial<StepRecord> = {}): StepRecord {
 }
 
 await test("a step with every check passing passes", () => {
-  assert.deepEqual(stepVerdict(step({ checks: [{ name: HEAP, ok: true }, { name: BUDGET, ok: true }] })), { kind: "passed" });
+  assert.deepEqual(stepVerdict(step({ checks: [{ name: HEAP, ok: true }, { name: BUDGET, ok: true }] }), { value: 7 }), { kind: "passed", value: 7 });
 });
 
 await test("a contended measurement with passing checks is inconclusive", () => {
-  assert.deepEqual(stepVerdict(step({ checks: [{ name: HEAP, ok: true }], inconclusive: CONTENDED })), { kind: "inconclusive", reason: CONTENDED });
+  assert.deepEqual(stepVerdict(step({ checks: [{ name: HEAP, ok: true }], inconclusive: CONTENDED }), { value: 7 }), { kind: "inconclusive", reason: CONTENDED });
 });
 
 await test("a heap failure is never inconclusive and keeps the contended budget in its reason", () => {
-  assert.deepEqual(stepVerdict(step({ checks: [{ name: HEAP, ok: false }], inconclusive: CONTENDED })),
+  assert.deepEqual(stepVerdict(step({ checks: [{ name: HEAP, ok: false }], inconclusive: CONTENDED }), { value: 7 }),
     { kind: "failed", error: `failed checks: ${HEAP}; inconclusive: ${CONTENDED}` });
 });
 
 await test("a heap failure and a budget failure are both named", () => {
-  assert.deepEqual(stepVerdict(step({ checks: [{ name: HEAP, ok: false }, { name: BUDGET, ok: false }] })),
+  assert.deepEqual(stepVerdict(step({ checks: [{ name: HEAP, ok: false }, { name: BUDGET, ok: false }] }), { value: 7 }),
     { kind: "failed", error: `failed checks: ${HEAP}; ${BUDGET}` });
 });
 
 await test("failed checks are named beside the error that ended the step", () => {
-  assert.deepEqual(stepVerdict(step({ ok: false, error: "tick times could not be read", checks: [{ name: HEAP, ok: false }] })),
+  assert.deepEqual(stepVerdict(step({ ok: false, error: "tick times could not be read", checks: [{ name: HEAP, ok: false }] }), null),
     { kind: "failed", error: `failed checks: ${HEAP}; tick times could not be read` });
-  assert.deepEqual(stepVerdict(step({ ok: false })), { kind: "failed", error: "the step failed" });
+  assert.deepEqual(stepVerdict(step({ ok: false }), null), { kind: "failed", error: "the step failed" });
+  assert.deepEqual(stepVerdict(step(), null), { kind: "failed", error: "the step failed" });
 });
