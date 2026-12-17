@@ -136,4 +136,82 @@ class ChunkStoreTest {
         store.clear();
         assertEquals(0, budget.usedBytes());
     }
+
+    @Test
+    void aChunkSentAgainAfterItsUnloadIsKeptWhenTheOldUnloadExpires() {
+        MemoryBudget budget = new MemoryBudget(Long.MAX_VALUE);
+        ChunkStore store = new ChunkStore(new RecordingMemory(budget));
+        store.store(0, 0, 0, packet(256), -1, 0);
+        store.unload(0, 0, 0, 10);
+        store.store(0, 0, 0, packet(256), -1, 20);
+        store.store(0, 1, 0, packet(256), -1, 20);
+        store.unload(0, 1, 0, 30);
+        store.unload(0, 1, 0, 150);
+
+        store.evict(100, 0, 100);
+
+        assertEquals(2, store.size());
+        assertEquals(1, store.pendingExpiries());
+        store.evict(200, 0, 200);
+        assertEquals(1, store.size());
+        assertEquals(0, store.pendingExpiries());
+        assertEquals(budget.usedBytes(), store.retainedBytes());
+    }
+
+    @Test
+    void evictionOnlyVisitsWhatExpiresAndForgetsItsBookkeeping() {
+        MemoryBudget budget = new MemoryBudget(Long.MAX_VALUE);
+        ChunkStore store = new ChunkStore(new RecordingMemory(budget));
+        for (int x = 0; x < 100; x++) store.store(0, x, 0, packet(64), -1, x);
+        for (int x = 0; x < 100; x += 2) store.unload(0, x, 0, 1_000 + x);
+
+        store.evict(1_050, 0, 1_050);
+
+        assertEquals(75, store.size());
+        assertEquals(25, store.pendingExpiries());
+        store.evict(10_000, 0, 10_000);
+        assertEquals(50, store.size());
+        assertEquals(0, store.pendingExpiries());
+        assertEquals(budget.usedBytes(), store.retainedBytes());
+    }
+
+    @Test
+    void orphanLightExpiresUnlessAChunkAdoptedOrANewerUpdateReplacedIt() {
+        MemoryBudget budget = new MemoryBudget(Long.MAX_VALUE);
+        ChunkStore store = new ChunkStore(new RecordingMemory(budget));
+        store.storeLight(0, 1, 1, packet(64), 0);
+        store.storeLight(0, 2, 2, packet(64), 0);
+        store.storeLight(0, 2, 2, packet(64), 4_000);
+        store.storeLight(0, 3, 3, packet(64), 0);
+        store.store(0, 3, 3, packet(256), -1, 100);
+
+        store.evict(0, 0, 6_000);
+
+        assertEquals(1, store.pendingExpiries());
+        assertEquals(budget.usedBytes(), store.retainedBytes());
+        store.store(0, 1, 1, packet(256), -1, 6_000);
+        store.store(0, 2, 2, packet(256), -1, 6_000);
+        assertEquals(1, store.snapshot(RecordingMemory.identitySet()).get(BlockPositions.chunkKey(0, 2, 2)).lightUpdates().size());
+        assertEquals(0, store.snapshot(RecordingMemory.identitySet()).get(BlockPositions.chunkKey(0, 1, 1)).lightUpdates().size());
+        store.clear();
+        assertEquals(0, budget.usedBytes());
+        assertEquals(0, store.pendingExpiries());
+    }
+
+    @Test
+    void chunksOfAnOlderWorldAreDroppedOnceTheWorldIsLeft() {
+        MemoryBudget budget = new MemoryBudget(Long.MAX_VALUE);
+        ChunkStore store = new ChunkStore(new RecordingMemory(budget));
+        store.store(0, 0, 0, packet(256), -1, 0);
+        store.store(1, 0, 0, packet(256), -1, 0);
+        store.store(2, 0, 0, packet(256), -1, 0);
+
+        store.evict(0, 0, 0);
+        assertEquals(3, store.size());
+        store.evict(0, 2, 0);
+        assertEquals(1, store.size());
+        store.evict(0, 2, 0);
+        assertEquals(1, store.size());
+        assertEquals(budget.usedBytes(), store.retainedBytes());
+    }
 }

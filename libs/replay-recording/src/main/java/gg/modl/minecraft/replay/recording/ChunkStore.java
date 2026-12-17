@@ -15,9 +15,12 @@ final class ChunkStore {
 
     private final Map<Long, StoredChunk> chunks = new HashMap<>();
     private final Map<Long, TimedPacket> orphanLight = new HashMap<>();
+    private final ExpiryQueue unloads = new ExpiryQueue();
+    private final ExpiryQueue orphanExpiries = new ExpiryQueue();
     private final RecordingMemory memory;
     private final AtomicLong retainedBytes = new AtomicLong();
     private boolean truncated;
+    private int lowestSegment = Integer.MAX_VALUE;
 
     ChunkStore(RecordingMemory memory) {
         this.memory = memory;
@@ -29,6 +32,7 @@ final class ChunkStore {
         if (packet.retain()) charge(packet.retainedBytes());
         StoredChunk chunk = new StoredChunk(packet, bulkIndex, time);
         chunks.put(key, chunk);
+        lowestSegment = Math.min(lowestSegment, segment);
         charge(chunk.retainedBytes());
         if (previous != null) {
             for (TimedPacket light : previous.lightSince(time - LIGHT_CARRY_MS)) attachLight(chunk, new TimedPacket(light.getPacket(), light.getTime()));
@@ -63,6 +67,7 @@ final class ChunkStore {
         }
         if (orphanLight.size() >= MAX_ORPHAN_LIGHT) return;
         TimedPacket replaced = orphanLight.put(key, light);
+        orphanExpiries.add(key, time);
         charge(update.retainedBytes());
         if (replaced != null) free(replaced.getPacket().retainedBytes());
     }
@@ -74,8 +79,11 @@ final class ChunkStore {
     }
 
     void unload(int segment, int chunkX, int chunkZ, long time) {
-        StoredChunk chunk = chunks.get(BlockPositions.chunkKey(segment, chunkX, chunkZ));
-        if (chunk != null) chunk.unload(time);
+        long key = BlockPositions.chunkKey(segment, chunkX, chunkZ);
+        StoredChunk chunk = chunks.get(key);
+        if (chunk == null) return;
+        chunk.unload(time);
+        unloads.add(key, time);
     }
 
     void fold(int segment, long time, int x, int y, int z, int state) {
@@ -94,24 +102,41 @@ final class ChunkStore {
     }
 
     void evict(long unloadedBefore, int oldestSegment, long now) {
+        unloads.expireBefore(unloadedBefore, (key, time) -> {
+            StoredChunk chunk = chunks.get(key);
+            if (chunk != null && chunk.unloadedAt() == time) {
+                chunks.remove(key);
+                forget(chunk);
+            }
+        });
+        if (oldestSegment > lowestSegment) evictSegmentsBefore(oldestSegment);
+        orphanExpiries.expireBefore(now - ORPHAN_LIGHT_MS, (key, time) -> {
+            TimedPacket light = orphanLight.get(key);
+            if (light != null && light.getTime() == time) {
+                orphanLight.remove(key);
+                free(light.getPacket().retainedBytes());
+            }
+        });
+    }
+
+    private void evictSegmentsBefore(int oldestSegment) {
+        int lowest = Integer.MAX_VALUE;
         Iterator<Map.Entry<Long, StoredChunk>> iterator = chunks.entrySet().iterator();
         while (iterator.hasNext()) {
             Map.Entry<Long, StoredChunk> entry = iterator.next();
-            StoredChunk chunk = entry.getValue();
-            boolean unloadedLongAgo = chunk.unloadedAt() >= 0 && chunk.unloadedAt() < unloadedBefore;
-            if (unloadedLongAgo || BlockPositions.chunkSegment(entry.getKey()) < oldestSegment) {
+            int segment = BlockPositions.chunkSegment(entry.getKey());
+            if (segment < oldestSegment) {
                 iterator.remove();
-                forget(chunk);
+                forget(entry.getValue());
+            } else {
+                lowest = Math.min(lowest, segment);
             }
         }
-        Iterator<TimedPacket> orphans = orphanLight.values().iterator();
-        while (orphans.hasNext()) {
-            TimedPacket light = orphans.next();
-            if (light.getTime() < now - ORPHAN_LIGHT_MS) {
-                orphans.remove();
-                free(light.getPacket().retainedBytes());
-            }
-        }
+        lowestSegment = lowest;
+    }
+
+    int pendingExpiries() {
+        return unloads.size() + orphanExpiries.size();
     }
 
     long shedFarthest(int segment, int chunkX, int chunkZ, int keepRadiusChunks, long bytesToFree) {
@@ -162,6 +187,9 @@ final class ChunkStore {
     void clear() {
         for (TimedPacket light : orphanLight.values()) free(light.getPacket().retainedBytes());
         orphanLight.clear();
+        orphanExpiries.clear();
+        unloads.clear();
+        lowestSegment = Integer.MAX_VALUE;
         List<StoredChunk> all = new ArrayList<>(chunks.values());
         chunks.clear();
         for (StoredChunk chunk : all) forget(chunk);

@@ -38,6 +38,7 @@ import java.util.logging.Logger;
 
 public final class ReplayRecorder implements AutoCloseable {
     static final int MAX_PENDING_CAPTURES = 2;
+    private static final int WRITER_THREADS = 1;
     private static final long MAINTENANCE_PERIOD_MS = 1_000L;
     private static final long SHUTDOWN_DEADLINE_MS = 2_000L;
     private static final String PARTIAL_EXTENSION = ".partial";
@@ -54,6 +55,7 @@ public final class ReplayRecorder implements AutoCloseable {
     private final ReplayComposer composer;
     private final DecodeFailures failures;
     private final DeflaterPool deflaters;
+    private final InflaterPool inflaters = new InflaterPool(WRITER_THREADS);
     private final ThreadPoolExecutor ingest;
     private final ThreadPoolExecutor writer;
     private final ScheduledExecutorService maintenance;
@@ -72,13 +74,13 @@ public final class ReplayRecorder implements AutoCloseable {
         ServerVersion serverVersion = PacketEvents.getAPI().getServerManager().getVersion();
         this.context = new TranslationContext(serverVersion, names);
         this.failures = new DecodeFailures(logger);
-        this.composer = new ReplayComposer(settings, serverVersion, names, context.typeName(EntityTypes.FALLING_BLOCK), logger);
+        this.composer = new ReplayComposer(settings, serverVersion, names, context.typeName(EntityTypes.FALLING_BLOCK), inflaters, logger);
         int ingestThreads = Math.max(1, Math.min(2, Runtime.getRuntime().availableProcessors() / 4));
         this.deflaters = new DeflaterPool(ingestThreads);
         this.ingest = new ThreadPoolExecutor(ingestThreads, ingestThreads, 30, TimeUnit.SECONDS, new LinkedBlockingQueue<>(),
                 threads("modl-replay-ingest"));
         this.ingest.allowCoreThreadTimeOut(true);
-        this.writer = new ThreadPoolExecutor(1, 1, 30, TimeUnit.SECONDS, new ArrayBlockingQueue<>(MAX_PENDING_CAPTURES),
+        this.writer = new ThreadPoolExecutor(WRITER_THREADS, WRITER_THREADS, 30, TimeUnit.SECONDS, new ArrayBlockingQueue<>(MAX_PENDING_CAPTURES),
                 threads("modl-replay-writer"));
         this.writer.allowCoreThreadTimeOut(true);
         this.maintenance = Executors.newSingleThreadScheduledExecutor(threads("modl-replay-maintenance"));
@@ -370,6 +372,7 @@ public final class ReplayRecorder implements AutoCloseable {
             ingest.shutdown();
             writer.shutdown();
             deflaters.close();
+            inflaters.close();
         }
     }
 

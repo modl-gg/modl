@@ -438,7 +438,8 @@ class ReplayComposerTest {
         recording.append(RecordEncoder.blockChange(time + 3, 1, version.isOlderThan(ServerVersion.V_1_18) ? 2 : -60, 3, 0), time + 3);
         ReplayComposer composer = new ReplayComposer(RecorderSettings.builder().windowSeconds(60).radiusBlocks(64)
                 .memoryBudgetBytes(1L).minecraftVersion(version.getReleaseName()).dataVersion(0).serverSoftware("test")
-                .recorderVersion("test").build(), version, names, context.typeName(EntityTypes.FALLING_BLOCK), Logger.getAnonymousLogger());
+                .recorderVersion("test").build(), version, names, context.typeName(EntityTypes.FALLING_BLOCK), new InflaterPool(1),
+                Logger.getAnonymousLogger());
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         composer.compose(new ComposeRequest("replay", "test", recording.snapshot(recording.now() + captureAfterMs), 60_000L, 64), out);
         return Parsed.of(out.toByteArray());

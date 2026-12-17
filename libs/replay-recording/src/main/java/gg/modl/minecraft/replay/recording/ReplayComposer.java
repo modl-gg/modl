@@ -26,12 +26,13 @@ final class ReplayComposer {
     private final int fallingBlockType;
     private final Logger logger;
 
-    ReplayComposer(RecorderSettings settings, ServerVersion serverVersion, NameTable names, int fallingBlockType, Logger logger) {
+    ReplayComposer(RecorderSettings settings, ServerVersion serverVersion, NameTable names, int fallingBlockType, InflaterPool inflaters,
+                   Logger logger) {
         this.settings = settings;
         this.serverVersion = serverVersion;
         this.names = names;
         this.blockNames = new BlockStateNames(serverVersion.toClientVersion());
-        this.decoder = new StoredPacketDecoder(serverVersion);
+        this.decoder = new StoredPacketDecoder(serverVersion, inflaters);
         this.fallingBlockType = fallingBlockType;
         this.logger = logger;
     }

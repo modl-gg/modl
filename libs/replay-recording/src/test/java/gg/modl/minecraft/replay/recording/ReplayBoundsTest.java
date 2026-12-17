@@ -132,7 +132,7 @@ class ReplayBoundsTest {
         return new ReplayComposer(RecorderSettings.builder().windowSeconds(MAX_WINDOW_SECONDS).radiusBlocks(128)
                 .memoryBudgetBytes(MAX_BUDGET_BYTES).minecraftVersion("1.21.11").dataVersion(0).serverSoftware("test")
                 .recorderVersion("test").build(), ServerVersion.V_1_21_11, new NameTable(),
-                context.typeName(EntityTypes.FALLING_BLOCK), Logger.getAnonymousLogger());
+                context.typeName(EntityTypes.FALLING_BLOCK), new InflaterPool(1), Logger.getAnonymousLogger());
     }
 
     private static final class MemoryTarget implements ComposeTarget {

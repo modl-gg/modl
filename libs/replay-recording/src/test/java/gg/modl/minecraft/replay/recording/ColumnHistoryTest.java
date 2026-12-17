@@ -116,7 +116,7 @@ class ColumnHistoryTest {
             Map<Integer, WorldSegment> segments = new HashMap<>();
             for (WorldSegment segment : snapshot.getSegments()) segments.put(segment.getId(), segment);
             Logger logger = Logger.getAnonymousLogger();
-            this.history = new ColumnHistory(new StoredPacketDecoder(VERSION), path, windowStart, logger);
+            this.history = new ColumnHistory(new StoredPacketDecoder(VERSION, new InflaterPool(1)), path, windowStart, logger);
             this.sections = new SectionWriter(snapshot.getChunks(), segments, path, history,
                     new BiomeNames(VERSION.toClientVersion(), snapshot.getRegistries()), RADIUS_BLOCKS, logger);
         }
