@@ -45,7 +45,7 @@ public class StorageDeletionService {
     }
 
     public MediaDeletion deleteRecordedMedia(Server server, String key, MediaCategory category) {
-        if (StorageKeyUtils.mediaCategoryOf(key).filter(category::equals).isEmpty()) {
+        if (!StorageKeyUtils.belongsTo(key, category)) {
             return MediaDeletion.WRONG_CATEGORY;
         }
         boolean recorded = unitOfWork.write(() -> storageFileRepository.findByKey(key)

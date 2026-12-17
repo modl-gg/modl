@@ -8,6 +8,7 @@ import gg.modl.backend.storage.StorageNamespace;
 import gg.modl.backend.storage.StoredObject;
 import gg.modl.backend.storage.local.ObjectKeyPaths;
 import gg.modl.backend.storage.service.MediaValidationService;
+import gg.modl.backend.storage.service.StorageKeyUtils;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -139,11 +140,7 @@ public final class ImportedKeyPlan {
 
     private static String allowedContentType(String localKey, String declared) {
         String type = declared == null ? StoredObject.DEFAULT_CONTENT_TYPE : declared.trim().toLowerCase(Locale.ROOT);
-        String[] segments = localKey.split("/");
-        String folder = segments.length > 1 ? segments[1] : "";
-        Optional<MediaCategory> category = Arrays.stream(MediaCategory.values())
-            .filter(candidate -> candidate.configKey().equals(folder) || candidate.uploadType().equals(folder))
-            .findFirst();
+        Optional<MediaCategory> category = StorageKeyUtils.categoryOf(localKey);
         boolean allowed = category
             .map(known -> known.allows(type))
             .orElseGet(() -> Arrays.stream(MediaCategory.values()).anyMatch(candidate -> candidate.allows(type)));

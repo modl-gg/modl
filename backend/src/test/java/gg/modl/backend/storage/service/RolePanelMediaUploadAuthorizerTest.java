@@ -134,7 +134,8 @@ class RolePanelMediaUploadAuthorizerTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"nonexistent-key", StorageNamespace.KEY_PREFIX + "../evidence/upload.png", StorageNamespace.KEY_PREFIX + "backup/upload.zip", ""})
+    @ValueSource(strings = {"nonexistent-key", StorageNamespace.KEY_PREFIX + "../evidence/upload.png", StorageNamespace.KEY_PREFIX + "backup/upload.zip", "",
+        "elsewhere/evidence/upload.png"})
     void unrecognizedKeysAreRejected(String key) {
         superAdmin();
 

@@ -3,13 +3,60 @@ package gg.modl.backend.storage.service;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import gg.modl.backend.server.data.Server;
+import gg.modl.backend.storage.MediaCategory;
 import gg.modl.backend.support.TestServers;
+import java.util.Arrays;
+import java.util.Locale;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 class StorageKeyUtilsTest {
     private final Server server = TestServers.server("server", "admin@example.com");
+
+    static Stream<Arguments> categoryFolders() {
+        return Arrays.stream(MediaCategory.values())
+            .flatMap(category -> category.keyFolders().stream().map(folder -> Arguments.of(category, folder)));
+    }
+
+    @ParameterizedTest
+    @MethodSource("categoryFolders")
+    void everyFolderOfACategoryNamesThatCategory(MediaCategory category, String folder) {
+        assertThat(StorageKeyUtils.categoryOf("modl_instance/" + folder + "/file.bin")).contains(category);
+        assertThat(StorageKeyUtils.categoryOf("modl_instance/" + folder + "/ENTITY-1/file.bin")).contains(category);
+        assertThat(StorageKeyUtils.categoryOf("modl_instance/" + folder.toUpperCase(Locale.ROOT) + "/file.bin")).contains(category);
+        assertThat(StorageKeyUtils.belongsTo("modl_instance/" + folder + "/file.bin", category)).isTrue();
+        assertThat(StorageKeyUtils.recordedCategory("modl_instance/" + folder + "/file.bin")).isEqualTo(category.uploadType());
+    }
+
+    @ParameterizedTest
+    @MethodSource("categoryFolders")
+    void aCategoryFolderOutsideTheNamespaceNamesNoCategory(MediaCategory category, String folder) {
+        assertThat(StorageKeyUtils.categoryOf("elsewhere/" + folder + "/file.bin")).isEmpty();
+        assertThat(StorageKeyUtils.categoryOf("/modl_instance/" + folder + "/file.bin")).isEmpty();
+        assertThat(StorageKeyUtils.categoryOf("modl_instance/" + folder)).isEmpty();
+        assertThat(StorageKeyUtils.belongsTo("elsewhere/" + folder + "/file.bin", category)).isFalse();
+    }
+
+    @Test
+    void onlyTheFolderAfterTheNamespaceDecidesTheCategory() {
+        assertThat(StorageKeyUtils.categoryOf("modl_instance/evidence/replays/clip.png")).contains(MediaCategory.EVIDENCE);
+        assertThat(StorageKeyUtils.categoryOf("modl_instance/tickets/T-1/replays/shot.png")).contains(MediaCategory.TICKET);
+        assertThat(StorageKeyUtils.categoryOf("modl_instance/imported/replays/r.modlreplay")).isEmpty();
+        assertThat(StorageKeyUtils.categoryOf("modl_instance/replays/evidence/r.modlreplay")).contains(MediaCategory.REPLAY);
+        assertThat(StorageKeyUtils.belongsTo("modl_instance/evidence/replays/clip.png", MediaCategory.REPLAY)).isFalse();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"modl_instance/icons_panel/icon.png", "modl_instance/theme_background/bg.png", "modl_instance/backup/a.zip",
+        "modl_instance/logs/a.txt", "modl_instance//evidence/a.png", "modl_instance/../evidence/a.png", "modl_instance/", ""})
+    void keysOutsideEveryMediaFolderAreUncategorized(String key) {
+        assertThat(StorageKeyUtils.categoryOf(key)).isEmpty();
+        assertThat(StorageKeyUtils.recordedCategory(key)).isEqualTo("other");
+    }
 
     @Test
     void entitySegmentsNeverStartWithADot() {

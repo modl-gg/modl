@@ -12,11 +12,9 @@ public final class StorageFolders {
     }
 
     public static boolean servedByStorageUrl(String key) {
-        return StorageKeySegments.isCanonical(key) && !isReplay(key);
-    }
-
-    public static boolean isReplay(String key) {
-        return REPLAYS.equalsIgnoreCase(StorageKeyUtils.folderOf(key));
+        return key.startsWith(StorageNamespace.KEY_PREFIX)
+            && StorageKeySegments.isCanonical(key)
+            && !StorageKeyUtils.belongsTo(key, MediaCategory.REPLAY);
     }
 
     public static String icon(String iconName) {

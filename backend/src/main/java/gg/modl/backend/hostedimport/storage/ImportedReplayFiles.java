@@ -7,13 +7,11 @@ import gg.modl.backend.replay.service.ReplayFileCheck;
 import gg.modl.backend.replay.service.ReplayFileValidator;
 import gg.modl.backend.replay.service.ReplayValidationGate;
 import gg.modl.backend.server.data.Server;
-import gg.modl.backend.storage.ObjectStorage;
-import gg.modl.backend.storage.StorageFolders;
+import gg.modl.backend.storage.MediaCategory;
 import gg.modl.backend.storage.service.StorageDeletionService;
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.UncheckedIOException;
+import gg.modl.backend.storage.service.StorageKeyUtils;
 import java.util.List;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -22,34 +20,32 @@ import org.springframework.stereotype.Component;
 @Component
 @RequiredArgsConstructor
 public class ImportedReplayFiles {
-    private final ObjectStorage objectStorage;
     private final ImportedFileWriter fileWriter;
     private final ReplayFileValidator validator;
     private final ReplayValidationGate validationGate;
     private final StorageDeletionService storageDeletionService;
 
     public ReplayFileVerdict check(Server server, PlannedObject replayFile) {
-        if (!fileWriter.isStored(replayFile)) {
+        Optional<ReplayFileCheck> scanned = scan(replayFile);
+        if (scanned.isEmpty()) {
             return new ReplayFileVerdict.Missing();
         }
-        ReplayFileCheck check = check(replayFile.localKey());
+        ReplayFileCheck check = scanned.get();
         if (check.problem() == null) {
             return new ReplayFileVerdict.Kept(check.formatVersion());
         }
         log.info("An imported replay was not kept because it fails the replay check: {}", check.problem());
-        if (!StorageFolders.isReplay(replayFile.localKey())) {
+        if (!StorageKeyUtils.belongsTo(replayFile.localKey(), MediaCategory.REPLAY)) {
             return new ReplayFileVerdict.Refused(false);
         }
         storageDeletionService.delete(server, List.of(replayFile.localKey()));
         return new ReplayFileVerdict.Refused(true);
     }
 
-    private ReplayFileCheck check(String storageKey) {
+    private Optional<ReplayFileCheck> scan(PlannedObject replayFile) {
         ReplayValidationGate.Permit permit = enterGate();
-        try (InputStream file = objectStorage.read(storageKey)) {
-            return validator.checkAnyVersion(file);
-        } catch (IOException | UncheckedIOException e) {
-            throw new ImportFailure(ImportReason.STORAGE_UNAVAILABLE, e);
+        try {
+            return fileWriter.readStored(replayFile, validator::checkAnyVersion);
         } finally {
             permit.close();
         }

@@ -2,7 +2,6 @@ package gg.modl.backend.storage.service;
 
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.storage.MediaCategory;
-import gg.modl.backend.storage.StorageFolders;
 import gg.modl.backend.storage.StorageKeySegments;
 import gg.modl.backend.storage.StorageNamespace;
 import org.jspecify.annotations.Nullable;
@@ -14,6 +13,7 @@ public final class StorageKeyUtils {
     private static final Pattern DISALLOWED_CHARACTERS = Pattern.compile("[^a-zA-Z0-9._-]");
     private static final Pattern LEADING_DOTS = Pattern.compile("^\\.+");
     private static final int MAX_SEGMENT_LENGTH = 128;
+    private static final String UNCATEGORIZED = "other";
 
     private StorageKeyUtils() {
     }
@@ -46,8 +46,23 @@ public final class StorageKeyUtils {
         return segments.length >= 2 ? segments[1] : "";
     }
 
-    public static Optional<MediaCategory> mediaCategoryOf(String key) {
-        return MediaCategory.fromUploadType(normalizeUploadType(folderOf(key)));
+    public static Optional<MediaCategory> categoryOf(String key) {
+        if (!key.startsWith(StorageNamespace.KEY_PREFIX)) {
+            return Optional.empty();
+        }
+        int folderEnd = key.indexOf('/', StorageNamespace.KEY_PREFIX.length());
+        if (folderEnd < 0) {
+            return Optional.empty();
+        }
+        return MediaCategory.fromKeyFolder(key.substring(StorageNamespace.KEY_PREFIX.length(), folderEnd));
+    }
+
+    public static boolean belongsTo(String key, MediaCategory category) {
+        return categoryOf(key).filter(category::equals).isPresent();
+    }
+
+    public static String recordedCategory(String key) {
+        return categoryOf(key).map(MediaCategory::uploadType).orElse(UNCATEGORIZED);
     }
 
     public static String parentPrefix(String key) {
@@ -56,25 +71,6 @@ public final class StorageKeyUtils {
 
     public static String extractFileName(String key) {
         return key.substring(key.lastIndexOf("/") + 1);
-    }
-
-    public static String categorizeFile(String key) {
-        if (key.contains("/evidence/")) {
-            return "evidence";
-        }
-        if (key.contains("/tickets/") || key.contains("/ticket/")) {
-            return "ticket";
-        }
-        if (key.contains("/logs/")) {
-            return "logs";
-        }
-        if (key.contains("/backup/")) {
-            return "backup";
-        }
-        if (key.contains("/" + StorageFolders.REPLAYS + "/")) {
-            return "replay";
-        }
-        return "other";
     }
 
     public static String normalizeUploadType(String uploadType) {

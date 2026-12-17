@@ -30,7 +30,7 @@ public class RolePanelMediaUploadAuthorizer implements PanelMediaUploadAuthorize
 
     @Override
     public void authorizeConfirm(Server server, @Nullable String staffEmail, String key) {
-        MediaCategory category = StorageKeyUtils.mediaCategoryOf(key)
+        MediaCategory category = StorageKeyUtils.categoryOf(key)
             .orElseThrow(() -> new ForbiddenException(UNRECOGNIZED_KEY_MESSAGE));
         requirePermitted(server, staffEmail, category);
     }

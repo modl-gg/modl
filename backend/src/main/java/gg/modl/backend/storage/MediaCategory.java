@@ -36,6 +36,12 @@ public enum MediaCategory {
             .findFirst();
     }
 
+    public static Optional<MediaCategory> fromKeyFolder(String folder) {
+        return Arrays.stream(values())
+            .filter(category -> category.keyFolders().stream().anyMatch(folder::equalsIgnoreCase))
+            .findFirst();
+    }
+
     public String uploadType() {
         return uploadType;
     }
