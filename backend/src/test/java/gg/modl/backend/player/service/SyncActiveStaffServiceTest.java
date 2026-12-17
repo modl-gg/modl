@@ -12,6 +12,7 @@ import gg.modl.backend.role.service.PermissionService;
 import gg.modl.backend.role.service.RoleAuthorization;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.staff.data.Staff;
+import gg.modl.backend.staff.repository.AssignedMinecraftStaff;
 import gg.modl.backend.staff.repository.StaffRepository;
 import gg.modl.backend.staff.service.StaffLookupCache;
 import gg.modl.backend.support.TestServers;
@@ -78,15 +79,16 @@ class SyncActiveStaffServiceTest {
     }
 
     private void givenSession(String ip) {
-        when(staffRepository.findAssignedMinecraftStaff()).thenReturn(List.of(Staff.builder()
-            .id("staff-1")
-            .email("mod@example.com")
-            .username("Mod")
-            .roleId("helper")
-            .assignedMinecraftUuid(STAFF_UUID)
-            .twoFactorSessionIp(ip)
-            .twoFactorSessionExpiresAt(NOW.toEpochMilli() + 60_000)
-            .build()));
+        when(staffRepository.findAssignedMinecraftStaff()).thenReturn(List.of(new AssignedMinecraftStaff("staff-1",
+            STAFF_UUID, Staff.builder()
+                .id("staff-1")
+                .email("mod@example.com")
+                .username("Mod")
+                .roleId("helper")
+                .assignedMinecraftUuid(STAFF_UUID)
+                .twoFactorSessionIp(ip)
+                .twoFactorSessionExpiresAt(NOW.toEpochMilli() + 60_000)
+                .build())));
     }
 
     private boolean sessionValidFrom(String ip) {
