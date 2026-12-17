@@ -14,6 +14,6 @@ public record SyncDataView(
     @Nullable Long punishmentTypesUpdatedAt,
     @Nullable List<Staff2faVerificationView> staff2faVerifications,
     String panelUrl,
-    boolean inForceComplete
+    List<SyncInForceView> inForce
 ) {
 }

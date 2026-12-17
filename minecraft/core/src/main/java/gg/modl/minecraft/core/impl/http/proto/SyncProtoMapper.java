@@ -6,6 +6,7 @@ import gg.modl.proto.modl.v1.SyncActiveStaffMember;
 import gg.modl.proto.modl.v1.SyncChatLogEntry;
 import gg.modl.proto.modl.v1.SyncCommandLogEntry;
 import gg.modl.proto.modl.v1.SyncData;
+import gg.modl.proto.modl.v1.SyncInForce;
 import gg.modl.proto.modl.v1.SyncModifiedPunishment;
 import gg.modl.proto.modl.v1.SyncOnlinePlayer;
 import gg.modl.proto.modl.v1.SyncPendingPunishment;
@@ -103,8 +104,18 @@ public final class SyncProtoMapper {
             .staffPermissionsUpdatedAt(proto.hasStaffPermissionsUpdatedAt() ? proto.getStaffPermissionsUpdatedAt() : null)
             .punishmentTypesUpdatedAt(proto.hasPunishmentTypesUpdatedAt() ? proto.getPunishmentTypesUpdatedAt() : null)
             .panelUrl(proto.hasPanelUrl() ? proto.getPanelUrl() : null)
-            .inForceComplete(proto.getInForceComplete())
+            .inForce(toInForce(proto.getInForceList()))
             .build();
+    }
+
+    private static List<SyncResponse.InForce> toInForce(List<SyncInForce> protos) {
+        List<SyncResponse.InForce> inForce = new ArrayList<>(protos.size());
+        for (SyncInForce proto : protos) {
+            inForce.add(new SyncResponse.InForce(proto.getMinecraftUuid(), proto.getUsername(),
+                proto.hasBan() ? PlayerProtoMapper.toSimplePunishment(proto.getBan()) : null,
+                proto.hasMute() ? PlayerProtoMapper.toSimplePunishment(proto.getMute()) : null));
+        }
+        return inForce;
     }
 
     private static SyncResponse.PendingPunishment toPendingPunishment(SyncPendingPunishment proto) {

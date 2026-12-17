@@ -63,6 +63,37 @@ class PunishmentExecutor {
         });
     }
 
+    void reconcileInForce(SyncResponse.InForce inForce, HeldMutes heldMutes) {
+        UUID uuid = HeldMutes.uuidOf(inForce.getMinecraftUuid());
+        if (uuid == null) return;
+        platform.runOnMainThread(() -> {
+            CachedProfile profile = cache.getPlayerProfile(uuid);
+            if (profile == null) return;
+            SimplePunishment ban = inForce.getBan();
+            if (ban != null && !ban.isExpired() && !isAlreadyEnforced(uuid.toString(), ban)) {
+                if (executeBan(uuid, inForce.getUsername(), ban)) executed.markIfNew(ban.getId());
+            }
+            SimplePunishment mute = reconcileHeldMute(profile, heldMutes.heldBy(uuid), inForce.getMute());
+            if (mute != null && !mute.isExpired() && !isCached(profile.getActiveMute(), mute)) {
+                if (executeMute(uuid, inForce.getUsername(), mute)) executed.markIfNew(mute.getId());
+            }
+        });
+    }
+
+    private static @Nullable SimplePunishment reconcileHeldMute(CachedProfile profile,
+                                                               @Nullable SimplePunishment heldAtRequest,
+                                                               @Nullable SimplePunishment inForce) {
+        SimplePunishment held = profile.getActiveMute();
+        if (heldAtRequest == null) return held == null ? inForce : null;
+        if (held != heldAtRequest) return null;
+        if (inForce != null && inForce.getId().equals(held.getId())) {
+            profile.replaceMuteIfStill(held, inForce);
+            return null;
+        }
+        profile.replaceMuteIfStill(held, null);
+        return inForce;
+    }
+
     private boolean isAlreadyEnforced(String playerUuid, SimplePunishment punishment) {
         if (executed.contains(punishment.getId())) return true;
         CachedProfile profile = cache.getPlayerProfile(UUID.fromString(playerUuid));

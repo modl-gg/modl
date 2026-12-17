@@ -37,6 +37,7 @@ private static final long serialVersionUID = 0L;
     pendingStatWipes_ = java.util.Collections.emptyList();
     staff2FaVerifications_ = java.util.Collections.emptyList();
     panelUrl_ = "";
+    inForce_ = java.util.Collections.emptyList();
   }
 
   public static final com.google.protobuf.Descriptors.Descriptor
@@ -471,23 +472,45 @@ private static final long serialVersionUID = 0L;
     }
   }
 
-  public static final int IN_FORCE_COMPLETE_FIELD_NUMBER = 13;
-  private boolean inForceComplete_ = false;
+  public static final int IN_FORCE_FIELD_NUMBER = 13;
+  @SuppressWarnings("serial")
+  private java.util.List<gg.modl.proto.modl.v1.SyncInForce> inForce_;
   /**
-   * <code>optional bool in_force_complete = 13 [json_name = "inForceComplete"];</code>
-   * @return Whether the inForceComplete field is set.
+   * <code>repeated .modl.v1.SyncInForce in_force = 13 [json_name = "inForce"];</code>
    */
   @java.lang.Override
-  public boolean hasInForceComplete() {
-    return ((bitField0_ & 0x00000008) != 0);
+  public java.util.List<gg.modl.proto.modl.v1.SyncInForce> getInForceList() {
+    return inForce_;
   }
   /**
-   * <code>optional bool in_force_complete = 13 [json_name = "inForceComplete"];</code>
-   * @return The inForceComplete.
+   * <code>repeated .modl.v1.SyncInForce in_force = 13 [json_name = "inForce"];</code>
    */
   @java.lang.Override
-  public boolean getInForceComplete() {
-    return inForceComplete_;
+  public java.util.List<? extends gg.modl.proto.modl.v1.SyncInForceOrBuilder> 
+      getInForceOrBuilderList() {
+    return inForce_;
+  }
+  /**
+   * <code>repeated .modl.v1.SyncInForce in_force = 13 [json_name = "inForce"];</code>
+   */
+  @java.lang.Override
+  public int getInForceCount() {
+    return inForce_.size();
+  }
+  /**
+   * <code>repeated .modl.v1.SyncInForce in_force = 13 [json_name = "inForce"];</code>
+   */
+  @java.lang.Override
+  public gg.modl.proto.modl.v1.SyncInForce getInForce(int index) {
+    return inForce_.get(index);
+  }
+  /**
+   * <code>repeated .modl.v1.SyncInForce in_force = 13 [json_name = "inForce"];</code>
+   */
+  @java.lang.Override
+  public gg.modl.proto.modl.v1.SyncInForceOrBuilder getInForceOrBuilder(
+      int index) {
+    return inForce_.get(index);
   }
 
   private byte memoizedIsInitialized = -1;
@@ -537,8 +560,8 @@ private static final long serialVersionUID = 0L;
     if (((bitField0_ & 0x00000004) != 0)) {
       com.google.protobuf.GeneratedMessage.writeString(output, 12, panelUrl_);
     }
-    if (((bitField0_ & 0x00000008) != 0)) {
-      output.writeBool(13, inForceComplete_);
+    for (int i = 0; i < inForce_.size(); i++) {
+      output.writeMessage(13, inForce_.get(i));
     }
     getUnknownFields().writeTo(output);
   }
@@ -627,10 +650,15 @@ private static final long serialVersionUID = 0L;
     if (((bitField0_ & 0x00000004) != 0)) {
       size += com.google.protobuf.GeneratedMessage.computeStringSize(12, panelUrl_);
     }
-    if (((bitField0_ & 0x00000008) != 0)) {
-      size += com.google.protobuf.CodedOutputStream
-        .computeBoolSize(13, inForceComplete_);
-    }
+
+        {
+          final int count = inForce_.size();
+          for (int i = 0; i < count; i++) {
+            size += com.google.protobuf.CodedOutputStream
+              .computeMessageSizeNoTag(inForce_.get(i));
+          }
+          size += 1 * count;
+        }
     return size;
   }
   @java.lang.Override
@@ -686,11 +714,8 @@ private static final long serialVersionUID = 0L;
       if (!getPanelUrl()
           .equals(other.getPanelUrl())) return false;
     }
-    if (hasInForceComplete() != other.hasInForceComplete()) return false;
-    if (hasInForceComplete()) {
-      if (getInForceComplete()
-          != other.getInForceComplete()) return false;
-    }
+    if (!getInForceList()
+        .equals(other.getInForceList())) return false;
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
   }
@@ -748,10 +773,9 @@ private static final long serialVersionUID = 0L;
       hash = (37 * hash) + PANEL_URL_FIELD_NUMBER;
       hash = (53 * hash) + getPanelUrl().hashCode();
     }
-    if (hasInForceComplete()) {
-      hash = (37 * hash) + IN_FORCE_COMPLETE_FIELD_NUMBER;
-      hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
-          getInForceComplete());
+    if (getInForceCount() > 0) {
+      hash = (37 * hash) + IN_FORCE_FIELD_NUMBER;
+      hash = (53 * hash) + getInForceList().hashCode();
     }
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
@@ -943,7 +967,13 @@ private static final long serialVersionUID = 0L;
       staffPermissionsUpdatedAt_ = 0L;
       punishmentTypesUpdatedAt_ = 0L;
       panelUrl_ = "";
-      inForceComplete_ = false;
+      if (inForceBuilder_ == null) {
+        inForce_ = java.util.Collections.emptyList();
+      } else {
+        inForce_ = null;
+        inForceBuilder_.clear();
+      }
+      bitField0_ = (bitField0_ & ~0x00000800);
       return this;
     }
 
@@ -1049,6 +1079,15 @@ private static final long serialVersionUID = 0L;
       } else {
         result.staff2FaVerifications_ = staff2FaVerificationsBuilder_.build();
       }
+      if (inForceBuilder_ == null) {
+        if (((bitField0_ & 0x00000800) != 0)) {
+          inForce_ = java.util.Collections.unmodifiableList(inForce_);
+          bitField0_ = (bitField0_ & ~0x00000800);
+        }
+        result.inForce_ = inForce_;
+      } else {
+        result.inForce_ = inForceBuilder_.build();
+      }
     }
 
     private void buildPartial0(gg.modl.proto.modl.v1.SyncData result) {
@@ -1065,10 +1104,6 @@ private static final long serialVersionUID = 0L;
       if (((from_bitField0_ & 0x00000400) != 0)) {
         result.panelUrl_ = panelUrl_;
         to_bitField0_ |= 0x00000004;
-      }
-      if (((from_bitField0_ & 0x00000800) != 0)) {
-        result.inForceComplete_ = inForceComplete_;
-        to_bitField0_ |= 0x00000008;
       }
       result.bitField0_ |= to_bitField0_;
     }
@@ -1304,8 +1339,31 @@ private static final long serialVersionUID = 0L;
         bitField0_ |= 0x00000400;
         onChanged();
       }
-      if (other.hasInForceComplete()) {
-        setInForceComplete(other.getInForceComplete());
+      if (inForceBuilder_ == null) {
+        if (!other.inForce_.isEmpty()) {
+          if (inForce_.isEmpty()) {
+            inForce_ = other.inForce_;
+            bitField0_ = (bitField0_ & ~0x00000800);
+          } else {
+            ensureInForceIsMutable();
+            inForce_.addAll(other.inForce_);
+          }
+          onChanged();
+        }
+      } else {
+        if (!other.inForce_.isEmpty()) {
+          if (inForceBuilder_.isEmpty()) {
+            inForceBuilder_.dispose();
+            inForceBuilder_ = null;
+            inForce_ = other.inForce_;
+            bitField0_ = (bitField0_ & ~0x00000800);
+            inForceBuilder_ = 
+              com.google.protobuf.GeneratedMessage.alwaysUseFieldBuilders ?
+                 internalGetInForceFieldBuilder() : null;
+          } else {
+            inForceBuilder_.addAllMessages(other.inForce_);
+          }
+        }
       }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
@@ -1450,11 +1508,19 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000400;
               break;
             } // case 98
-            case 104: {
-              inForceComplete_ = input.readBool();
-              bitField0_ |= 0x00000800;
+            case 106: {
+              gg.modl.proto.modl.v1.SyncInForce m =
+                  input.readMessage(
+                      gg.modl.proto.modl.v1.SyncInForce.parser(),
+                      extensionRegistry);
+              if (inForceBuilder_ == null) {
+                ensureInForceIsMutable();
+                inForce_.add(m);
+              } else {
+                inForceBuilder_.addMessage(m);
+              }
               break;
-            } // case 104
+            } // case 106
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -3503,44 +3569,238 @@ private static final long serialVersionUID = 0L;
       return this;
     }
 
-    private boolean inForceComplete_ ;
-    /**
-     * <code>optional bool in_force_complete = 13 [json_name = "inForceComplete"];</code>
-     * @return Whether the inForceComplete field is set.
-     */
-    @java.lang.Override
-    public boolean hasInForceComplete() {
-      return ((bitField0_ & 0x00000800) != 0);
+    private java.util.List<gg.modl.proto.modl.v1.SyncInForce> inForce_ =
+      java.util.Collections.emptyList();
+    private void ensureInForceIsMutable() {
+      if (!((bitField0_ & 0x00000800) != 0)) {
+        inForce_ = new java.util.ArrayList<gg.modl.proto.modl.v1.SyncInForce>(inForce_);
+        bitField0_ |= 0x00000800;
+       }
     }
-    /**
-     * <code>optional bool in_force_complete = 13 [json_name = "inForceComplete"];</code>
-     * @return The inForceComplete.
-     */
-    @java.lang.Override
-    public boolean getInForceComplete() {
-      return inForceComplete_;
-    }
-    /**
-     * <code>optional bool in_force_complete = 13 [json_name = "inForceComplete"];</code>
-     * @param value The inForceComplete to set.
-     * @return This builder for chaining.
-     */
-    public Builder setInForceComplete(boolean value) {
 
-      inForceComplete_ = value;
-      bitField0_ |= 0x00000800;
-      onChanged();
+    private com.google.protobuf.RepeatedFieldBuilder<
+        gg.modl.proto.modl.v1.SyncInForce, gg.modl.proto.modl.v1.SyncInForce.Builder, gg.modl.proto.modl.v1.SyncInForceOrBuilder> inForceBuilder_;
+
+    /**
+     * <code>repeated .modl.v1.SyncInForce in_force = 13 [json_name = "inForce"];</code>
+     */
+    public java.util.List<gg.modl.proto.modl.v1.SyncInForce> getInForceList() {
+      if (inForceBuilder_ == null) {
+        return java.util.Collections.unmodifiableList(inForce_);
+      } else {
+        return inForceBuilder_.getMessageList();
+      }
+    }
+    /**
+     * <code>repeated .modl.v1.SyncInForce in_force = 13 [json_name = "inForce"];</code>
+     */
+    public int getInForceCount() {
+      if (inForceBuilder_ == null) {
+        return inForce_.size();
+      } else {
+        return inForceBuilder_.getCount();
+      }
+    }
+    /**
+     * <code>repeated .modl.v1.SyncInForce in_force = 13 [json_name = "inForce"];</code>
+     */
+    public gg.modl.proto.modl.v1.SyncInForce getInForce(int index) {
+      if (inForceBuilder_ == null) {
+        return inForce_.get(index);
+      } else {
+        return inForceBuilder_.getMessage(index);
+      }
+    }
+    /**
+     * <code>repeated .modl.v1.SyncInForce in_force = 13 [json_name = "inForce"];</code>
+     */
+    public Builder setInForce(
+        int index, gg.modl.proto.modl.v1.SyncInForce value) {
+      if (inForceBuilder_ == null) {
+        java.util.Objects.requireNonNull(value);
+        ensureInForceIsMutable();
+        inForce_.set(index, value);
+        onChanged();
+      } else {
+        inForceBuilder_.setMessage(index, value);
+      }
       return this;
     }
     /**
-     * <code>optional bool in_force_complete = 13 [json_name = "inForceComplete"];</code>
-     * @return This builder for chaining.
+     * <code>repeated .modl.v1.SyncInForce in_force = 13 [json_name = "inForce"];</code>
      */
-    public Builder clearInForceComplete() {
-      bitField0_ = (bitField0_ & ~0x00000800);
-      inForceComplete_ = false;
-      onChanged();
+    public Builder setInForce(
+        int index, gg.modl.proto.modl.v1.SyncInForce.Builder builderForValue) {
+      if (inForceBuilder_ == null) {
+        ensureInForceIsMutable();
+        inForce_.set(index, builderForValue.build());
+        onChanged();
+      } else {
+        inForceBuilder_.setMessage(index, builderForValue.build());
+      }
       return this;
+    }
+    /**
+     * <code>repeated .modl.v1.SyncInForce in_force = 13 [json_name = "inForce"];</code>
+     */
+    public Builder addInForce(gg.modl.proto.modl.v1.SyncInForce value) {
+      if (inForceBuilder_ == null) {
+        java.util.Objects.requireNonNull(value);
+        ensureInForceIsMutable();
+        inForce_.add(value);
+        onChanged();
+      } else {
+        inForceBuilder_.addMessage(value);
+      }
+      return this;
+    }
+    /**
+     * <code>repeated .modl.v1.SyncInForce in_force = 13 [json_name = "inForce"];</code>
+     */
+    public Builder addInForce(
+        int index, gg.modl.proto.modl.v1.SyncInForce value) {
+      if (inForceBuilder_ == null) {
+        java.util.Objects.requireNonNull(value);
+        ensureInForceIsMutable();
+        inForce_.add(index, value);
+        onChanged();
+      } else {
+        inForceBuilder_.addMessage(index, value);
+      }
+      return this;
+    }
+    /**
+     * <code>repeated .modl.v1.SyncInForce in_force = 13 [json_name = "inForce"];</code>
+     */
+    public Builder addInForce(
+        gg.modl.proto.modl.v1.SyncInForce.Builder builderForValue) {
+      if (inForceBuilder_ == null) {
+        ensureInForceIsMutable();
+        inForce_.add(builderForValue.build());
+        onChanged();
+      } else {
+        inForceBuilder_.addMessage(builderForValue.build());
+      }
+      return this;
+    }
+    /**
+     * <code>repeated .modl.v1.SyncInForce in_force = 13 [json_name = "inForce"];</code>
+     */
+    public Builder addInForce(
+        int index, gg.modl.proto.modl.v1.SyncInForce.Builder builderForValue) {
+      if (inForceBuilder_ == null) {
+        ensureInForceIsMutable();
+        inForce_.add(index, builderForValue.build());
+        onChanged();
+      } else {
+        inForceBuilder_.addMessage(index, builderForValue.build());
+      }
+      return this;
+    }
+    /**
+     * <code>repeated .modl.v1.SyncInForce in_force = 13 [json_name = "inForce"];</code>
+     */
+    public Builder addAllInForce(
+        java.lang.Iterable<? extends gg.modl.proto.modl.v1.SyncInForce> values) {
+      if (inForceBuilder_ == null) {
+        ensureInForceIsMutable();
+        com.google.protobuf.AbstractMessageLite.Builder.addAll(
+            values, inForce_);
+        onChanged();
+      } else {
+        inForceBuilder_.addAllMessages(values);
+      }
+      return this;
+    }
+    /**
+     * <code>repeated .modl.v1.SyncInForce in_force = 13 [json_name = "inForce"];</code>
+     */
+    public Builder clearInForce() {
+      if (inForceBuilder_ == null) {
+        inForce_ = java.util.Collections.emptyList();
+        bitField0_ = (bitField0_ & ~0x00000800);
+        onChanged();
+      } else {
+        inForceBuilder_.clear();
+      }
+      return this;
+    }
+    /**
+     * <code>repeated .modl.v1.SyncInForce in_force = 13 [json_name = "inForce"];</code>
+     */
+    public Builder removeInForce(int index) {
+      if (inForceBuilder_ == null) {
+        ensureInForceIsMutable();
+        inForce_.remove(index);
+        onChanged();
+      } else {
+        inForceBuilder_.remove(index);
+      }
+      return this;
+    }
+    /**
+     * <code>repeated .modl.v1.SyncInForce in_force = 13 [json_name = "inForce"];</code>
+     */
+    public gg.modl.proto.modl.v1.SyncInForce.Builder getInForceBuilder(
+        int index) {
+      return internalGetInForceFieldBuilder().getBuilder(index);
+    }
+    /**
+     * <code>repeated .modl.v1.SyncInForce in_force = 13 [json_name = "inForce"];</code>
+     */
+    public gg.modl.proto.modl.v1.SyncInForceOrBuilder getInForceOrBuilder(
+        int index) {
+      if (inForceBuilder_ == null) {
+        return inForce_.get(index);  } else {
+        return inForceBuilder_.getMessageOrBuilder(index);
+      }
+    }
+    /**
+     * <code>repeated .modl.v1.SyncInForce in_force = 13 [json_name = "inForce"];</code>
+     */
+    public java.util.List<? extends gg.modl.proto.modl.v1.SyncInForceOrBuilder> 
+         getInForceOrBuilderList() {
+      if (inForceBuilder_ != null) {
+        return inForceBuilder_.getMessageOrBuilderList();
+      } else {
+        return java.util.Collections.unmodifiableList(inForce_);
+      }
+    }
+    /**
+     * <code>repeated .modl.v1.SyncInForce in_force = 13 [json_name = "inForce"];</code>
+     */
+    public gg.modl.proto.modl.v1.SyncInForce.Builder addInForceBuilder() {
+      return internalGetInForceFieldBuilder().addBuilder(
+          gg.modl.proto.modl.v1.SyncInForce.getDefaultInstance());
+    }
+    /**
+     * <code>repeated .modl.v1.SyncInForce in_force = 13 [json_name = "inForce"];</code>
+     */
+    public gg.modl.proto.modl.v1.SyncInForce.Builder addInForceBuilder(
+        int index) {
+      return internalGetInForceFieldBuilder().addBuilder(
+          index, gg.modl.proto.modl.v1.SyncInForce.getDefaultInstance());
+    }
+    /**
+     * <code>repeated .modl.v1.SyncInForce in_force = 13 [json_name = "inForce"];</code>
+     */
+    public java.util.List<gg.modl.proto.modl.v1.SyncInForce.Builder> 
+         getInForceBuilderList() {
+      return internalGetInForceFieldBuilder().getBuilderList();
+    }
+    private com.google.protobuf.RepeatedFieldBuilder<
+        gg.modl.proto.modl.v1.SyncInForce, gg.modl.proto.modl.v1.SyncInForce.Builder, gg.modl.proto.modl.v1.SyncInForceOrBuilder> 
+        internalGetInForceFieldBuilder() {
+      if (inForceBuilder_ == null) {
+        inForceBuilder_ = new com.google.protobuf.RepeatedFieldBuilder<
+            gg.modl.proto.modl.v1.SyncInForce, gg.modl.proto.modl.v1.SyncInForce.Builder, gg.modl.proto.modl.v1.SyncInForceOrBuilder>(
+                inForce_,
+                ((bitField0_ & 0x00000800) != 0),
+                getParentForChildren(),
+                isClean());
+        inForce_ = null;
+      }
+      return inForceBuilder_;
     }
 
     // @@protoc_insertion_point(builder_scope:modl.v1.SyncData)

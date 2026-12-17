@@ -310,10 +310,12 @@ public class SyncService {
         SyncResponse.SyncData data = response.getData();
         if (panelUrl.update(data.getPanelUrl()) && debugMode) logger.info("Panel URL changed to " + panelUrl.get());
 
-        if (data.isInForceComplete()) heldMutes.reconcile(data.getPendingPunishments());
 
         for (SyncResponse.ModifiedPunishment modified : data.getRecentlyModifiedPunishments()) punishmentExecutor.processModifiedPunishment(modified);
         for (SyncResponse.PendingPunishment pending : data.getPendingPunishments()) punishmentExecutor.processPendingPunishment(pending);
+        if (data.getInForce() != null) {
+            for (SyncResponse.InForce inForce : data.getInForce()) punishmentExecutor.reconcileInForce(inForce, heldMutes);
+        }
 
         staffSyncProcessor.reconcileActiveStaff(data.getActiveStaffMembers(), reportedIps);
 

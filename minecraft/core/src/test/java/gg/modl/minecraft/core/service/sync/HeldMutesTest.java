@@ -2,21 +2,31 @@ package gg.modl.minecraft.core.service.sync;
 
 import gg.modl.minecraft.api.AbstractPlayer;
 import gg.modl.minecraft.api.SimplePunishment;
+import gg.modl.minecraft.api.http.request.PunishmentAcknowledgeRequest;
 import gg.modl.minecraft.api.http.response.SyncResponse;
+import gg.modl.minecraft.core.TestHttpClients;
 import gg.modl.minecraft.core.cache.Cache;
 import gg.modl.minecraft.core.cache.CachedProfile;
 import gg.modl.minecraft.core.cache.CachedProfileRegistry;
 import gg.modl.minecraft.core.cache.PlayerConnection;
+import gg.modl.minecraft.core.connection.PanelUrl;
+import gg.modl.minecraft.core.punishment.PunishmentMessageService;
+import gg.modl.minecraft.core.support.FakeModlHttpClient;
+import gg.modl.minecraft.core.support.FakePlatform;
+import gg.modl.minecraft.core.support.MapLocaleManager;
+import gg.modl.minecraft.core.support.RecordingPluginLogger;
 import org.jspecify.annotations.Nullable;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
-import java.util.Arrays;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 
@@ -24,66 +34,106 @@ class HeldMutesTest {
     private static final long HOUR = 3_600_000L;
 
     private final UUID uuid = UUID.randomUUID();
+    private final AbstractPlayer player = new AbstractPlayer(uuid, "Muted", true);
     private final CachedProfileRegistry registry = new CachedProfileRegistry();
     private final CachedProfile profile = registry.createProfile(uuid, PlayerConnection.of(new Object()));
-    private final List<AbstractPlayer> online = Collections.singletonList(new AbstractPlayer(uuid, "Muted", true));
+    private final FakePlatform platform = new FakePlatform().register(player);
+    private final List<PunishmentAcknowledgeRequest> acknowledgements = new ArrayList<>();
+    private final PunishmentExecutor executor = new PunishmentExecutor(platform, TestHttpClients.connected(
+            new FakeModlHttpClient() {
+                @Override
+                public CompletableFuture<Void> acknowledgePunishment(PunishmentAcknowledgeRequest request) {
+                    acknowledgements.add(request);
+                    return CompletableFuture.completedFuture(null);
+                }
+            }), new Cache(registry), new RecordingPluginLogger(),
+            new PunishmentMessageService(new MapLocaleManager().withFallback(path -> path),
+                    PanelUrl.of("https://panel.example.com")), false);
+
+    @AfterEach
+    void theSnapshotIsNeverAcknowledged() {
+        assertEquals(Collections.emptyList(), acknowledgements);
+    }
 
     @Test
-    void aMuteMissingFromTheSetIsLifted() {
+    void aHeldMuteMissingFromTheSnapshotIsLifted() {
         profile.setActiveMute(mute("MUTE0001", null));
-        HeldMutes held = HeldMutes.of(online, new Cache(registry));
 
-        held.reconcile(Collections.<SyncResponse.PendingPunishment>emptyList());
+        reconcile(snapshot(null, null));
 
         assertNull(profile.getActiveMute());
-        assertFalse(profile.isMuted());
+        assertEquals(Collections.emptyList(), platform.broadcasts());
     }
 
     @Test
-    void aShortenedMuteTakesItsNewExpiry() {
+    void aHeldMuteStillInForceTakesItsNewExpiry() {
         profile.setActiveMute(mute("MUTE0001", null));
-        HeldMutes held = HeldMutes.of(online, new Cache(registry));
         long expiry = System.currentTimeMillis() + HOUR;
 
-        held.reconcile(Collections.singletonList(pending(mute("MUTE0001", expiry))));
+        reconcile(snapshot(null, mute("MUTE0001", expiry)));
 
         assertEquals(expiry, profile.getActiveMute().getExpiration());
+        assertEquals(Collections.emptyList(), platform.sentMessages());
+        assertEquals(Collections.emptyList(), platform.broadcasts());
     }
 
     @Test
-    void anotherMuteInForceReplacesTheHeldOneAndKeepsThePlayerMuted() {
+    void aDifferentMuteInForceReplacesTheHeldOneThroughDelivery() {
         profile.setActiveMute(mute("NEWMUTE1", null));
-        HeldMutes held = HeldMutes.of(online, new Cache(registry));
         SimplePunishment older = mute("OLDMUTE1", null);
 
-        held.reconcile(Arrays.asList(pending(ban("BAN00001")), pending(older)));
+        reconcile(snapshot(null, older));
 
         assertSame(older, profile.getActiveMute());
+        assertEquals(1, platform.sentMessages().size());
+        assertEquals(1, platform.broadcasts().size());
+    }
+
+    @Test
+    void aMuteInForceThatThisServerMissedIsDelivered() {
+        reconcile(snapshot(null, mute("MUTE0001", null)));
+
+        assertNotNull(profile.getActiveMute());
+        assertEquals(1, platform.sentMessages().size());
+    }
+
+    @Test
+    void aMuteThatAlreadyExpiredHereIsNotAnnouncedAgain() {
+        reconcile(snapshot(null, mute("MUTE0001", System.currentTimeMillis() - 1)));
+
+        assertNull(profile.getActiveMute());
+        assertEquals(Collections.emptyList(), platform.broadcasts());
     }
 
     @Test
     void aMuteThatArrivedDuringTheSyncIsKept() {
         profile.setActiveMute(mute("MUTE0001", null));
-        HeldMutes held = HeldMutes.of(online, new Cache(registry));
+        HeldMutes held = HeldMutes.of(Collections.singletonList(player), new Cache(registry));
         SimplePunishment arrived = mute("MUTE0002", null);
         profile.setActiveMute(arrived);
 
-        held.reconcile(Collections.<SyncResponse.PendingPunishment>emptyList());
+        executor.reconcileInForce(snapshot(null, null), held);
 
         assertSame(arrived, profile.getActiveMute());
     }
 
     @Test
-    void aPlayerWhoHeldNoMuteIsLeftToTheDelivery() {
-        HeldMutes held = HeldMutes.of(online, new Cache(registry));
+    void aBanInForceKicksTheOnlinePlayerOnce() {
+        SyncResponse.InForce banned = snapshot(ban("BAN00001"), null);
 
-        held.reconcile(Collections.singletonList(pending(mute("MUTE0001", null))));
+        reconcile(banned);
+        reconcile(banned);
 
-        assertNull(profile.getActiveMute());
+        assertNotNull(platform.kickReason(uuid));
+        assertEquals(1, platform.broadcasts().size());
     }
 
-    private SyncResponse.PendingPunishment pending(SimplePunishment punishment) {
-        return new SyncResponse.PendingPunishment(uuid.toString(), "Muted", punishment);
+    private void reconcile(SyncResponse.InForce inForce) {
+        executor.reconcileInForce(inForce, HeldMutes.of(Collections.singletonList(player), new Cache(registry)));
+    }
+
+    private SyncResponse.InForce snapshot(@Nullable SimplePunishment ban, @Nullable SimplePunishment mute) {
+        return new SyncResponse.InForce(uuid.toString(), "Muted", ban, mute);
     }
 
     private static SimplePunishment mute(String id, @Nullable Long expiration) {

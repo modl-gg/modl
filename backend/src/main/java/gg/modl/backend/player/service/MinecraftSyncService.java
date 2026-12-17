@@ -5,12 +5,15 @@ import gg.modl.backend.instance.PublicUrls;
 import gg.modl.backend.player.data.Player;
 import gg.modl.backend.player.data.PlayerNotification;
 import gg.modl.backend.player.data.punishment.Punishment;
+import gg.modl.backend.player.data.punishment.PunishmentModificationType;
+import gg.modl.backend.player.data.punishment.ResolvedCategory;
 import gg.modl.backend.player.dto.response.SimplePunishmentView;
 import gg.modl.backend.player.dto.response.ActiveStaffMemberView;
 import gg.modl.backend.player.dto.response.PlayerNotificationView;
 import gg.modl.backend.player.dto.response.StaffNoticeView;
 import gg.modl.backend.player.dto.response.Staff2faVerificationView;
 import gg.modl.backend.player.dto.response.SyncDataView;
+import gg.modl.backend.player.dto.response.SyncInForceView;
 import gg.modl.backend.player.dto.response.SyncPunishmentEntry;
 import gg.modl.backend.player.dto.response.SyncResult;
 import gg.modl.backend.player.repository.PlayerRepository;
@@ -27,6 +30,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -77,8 +81,7 @@ public class MinecraftSyncService {
         Instant lastSync = parseLastSync(lastSyncTimestamp, now);
 
         PunishmentTypeLookup types = PunishmentTypeLookup.of(server, punishmentTypeService);
-        List<SyncPunishmentEntry> pendingPunishments = new ArrayList<>();
-        List<SyncPunishmentEntry> recentlyModifiedPunishments = new ArrayList<>();
+        SyncPunishments punishments = new SyncPunishments(new ArrayList<>(), new ArrayList<>(), new ArrayList<>());
         List<PlayerNotificationView> playerNotifications = new ArrayList<>();
 
         List<Player> players = onlineUuids.isEmpty() ? List.of() : playerRepository.findByMinecraftUuids(onlineUuids);
@@ -91,12 +94,12 @@ public class MinecraftSyncService {
                 playerRepository.findNotifications(players.stream().map(Player::getId).toList());
 
             for (Player player : players) {
-                collectPlayerPunishments(player, types, lastSync, resolvedIssuers, pendingPunishments, recentlyModifiedPunishments);
+                collectPlayerPunishments(player, types, lastSync, resolvedIssuers, punishments);
                 collectPlayerNotifications(player, notifications.getOrDefault(player.getId(), List.of()), playerNotifications);
             }
         }
 
-        List<StaffNoticeView> staffNotifications = syncStaffEventService.collectStaffEvents(server, lastSync, types, recentlyModifiedPunishments);
+        List<StaffNoticeView> staffNotifications = syncStaffEventService.collectStaffEvents(server, lastSync, types, punishments.recentlyModified());
 
         Map<String, String> onlinePlayerIps = new HashMap<>();
         if (onlinePlayers != null) {
@@ -120,9 +123,9 @@ public class MinecraftSyncService {
         List<Staff2faVerificationView> staff2faVerifications = collectStaff2faVerifications();
 
         SyncDataView data = new SyncDataView(
-            pendingPunishments,
+            punishments.pending(),
             List.of(),
-            recentlyModifiedPunishments,
+            punishments.recentlyModified(),
             playerNotifications,
             staffNotifications,
             activeStaffMembers,
@@ -130,7 +133,7 @@ public class MinecraftSyncService {
             punishmentTypesUpdatedAt,
             staff2faVerifications,
             publicUrls.panel(),
-            true
+            punishments.inForce()
         );
 
         return new SyncResult(watermark(lastSync, now).toString(), data);
@@ -166,42 +169,57 @@ public class MinecraftSyncService {
         PunishmentTypeLookup types,
         Instant lastSync,
         Map<String, String> resolvedIssuers,
-        List<SyncPunishmentEntry> pendingPunishments,
-        List<SyncPunishmentEntry> recentlyModifiedPunishments
+        SyncPunishments collected
     ) {
         String uuid = player.getMinecraftUuid().toString();
         String username = PlayerDataUtils.extractLatestUsername(player.getUsernames());
-        List<SimplePunishmentView> toEnforce = new ArrayList<>();
+        Set<ResolvedCategory> endedSinceLastSync = EnumSet.noneOf(ResolvedCategory.class);
 
         for (Punishment punishment : player.getPunishments()) {
             boolean recentlyModified = punishment.getModifications()
                 .stream()
                 .anyMatch(mod -> mod.date() != null && mod.date().isAfter(lastSync));
             if (recentlyModified) {
-                recentlyModifiedPunishments.add(new SyncPunishmentEntry(
+                collected.recentlyModified().add(new SyncPunishmentEntry(
                     uuid, username,
                     PunishmentMapper.toSimplePunishment(punishment, types, statusCalculator, resolvedIssuers)));
             }
-            if (isUndeliveredKick(punishment) || isEnforcedInForce(punishment)) {
-                toEnforce.add(PunishmentMapper.toSimplePunishment(punishment, types, statusCalculator, resolvedIssuers));
+            boolean endedRecently = punishment.getModifications()
+                .stream()
+                .anyMatch(mod -> mod.date() != null
+                                 && mod.date().isAfter(lastSync)
+                                 && PunishmentModificationType.endsEnforcement(mod.type()));
+            if (endedRecently) {
+                endedSinceLastSync.add(statusCalculator.getEffectiveCategory(punishment));
             }
         }
 
-        for (SimplePunishmentView punishment : EnforcedPunishmentChoice.oldestBanAndMute(toEnforce)) {
-            pendingPunishments.add(new SyncPunishmentEntry(uuid, username, punishment));
+        SimplePunishmentView ban = null;
+        SimplePunishmentView mute = null;
+        for (Punishment punishment : EnforcedPunishmentChoice.select(player.getPunishments(), statusCalculator)) {
+            SimplePunishmentView view = PunishmentMapper.toSimplePunishment(punishment, types, statusCalculator, resolvedIssuers);
+            ResolvedCategory category = statusCalculator.getEffectiveCategory(punishment);
+            if (needsDelivery(punishment, category, lastSync, endedSinceLastSync)) {
+                collected.pending().add(new SyncPunishmentEntry(uuid, username, view));
+            }
+            if (category == ResolvedCategory.BAN) {
+                ban = view;
+            } else if (category == ResolvedCategory.MUTE) {
+                mute = view;
+            }
         }
+        collected.inForce().add(new SyncInForceView(uuid, username, ban, mute));
     }
 
-    private static boolean isUndeliveredKick(Punishment punishment) {
-        return punishment.getTypeOrdinal() == Punishment.KICK_TYPE_ORDINAL
-            && punishment.getStarted() == null
-            && !punishment.hasEndedEnforcement();
+    private static boolean needsDelivery(Punishment punishment, ResolvedCategory category, Instant lastSync,
+                                         Set<ResolvedCategory> endedSinceLastSync) {
+        return punishment.getStarted() == null
+            || punishment.getIssued().isAfter(lastSync)
+            || endedSinceLastSync.contains(category);
     }
 
-    private boolean isEnforcedInForce(Punishment punishment) {
-        return punishment.getTypeOrdinal() != Punishment.KICK_TYPE_ORDINAL
-            && statusCalculator.getEffectiveCategory(punishment).isEnforced()
-            && statusCalculator.isPunishmentActive(punishment);
+    private record SyncPunishments(List<SyncPunishmentEntry> pending, List<SyncPunishmentEntry> recentlyModified,
+                                   List<SyncInForceView> inForce) {
     }
 
     private void collectPlayerNotifications(Player player, List<PlayerNotification> pending,

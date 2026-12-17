@@ -242,13 +242,26 @@ public interface SyncDataOrBuilder extends
       getPanelUrlBytes();
 
   /**
-   * <code>optional bool in_force_complete = 13 [json_name = "inForceComplete"];</code>
-   * @return Whether the inForceComplete field is set.
+   * <code>repeated .modl.v1.SyncInForce in_force = 13 [json_name = "inForce"];</code>
    */
-  boolean hasInForceComplete();
+  java.util.List<gg.modl.proto.modl.v1.SyncInForce> 
+      getInForceList();
   /**
-   * <code>optional bool in_force_complete = 13 [json_name = "inForceComplete"];</code>
-   * @return The inForceComplete.
+   * <code>repeated .modl.v1.SyncInForce in_force = 13 [json_name = "inForce"];</code>
    */
-  boolean getInForceComplete();
+  gg.modl.proto.modl.v1.SyncInForce getInForce(int index);
+  /**
+   * <code>repeated .modl.v1.SyncInForce in_force = 13 [json_name = "inForce"];</code>
+   */
+  int getInForceCount();
+  /**
+   * <code>repeated .modl.v1.SyncInForce in_force = 13 [json_name = "inForce"];</code>
+   */
+  java.util.List<? extends gg.modl.proto.modl.v1.SyncInForceOrBuilder> 
+      getInForceOrBuilderList();
+  /**
+   * <code>repeated .modl.v1.SyncInForce in_force = 13 [json_name = "inForce"];</code>
+   */
+  gg.modl.proto.modl.v1.SyncInForceOrBuilder getInForceOrBuilder(
+      int index);
 }

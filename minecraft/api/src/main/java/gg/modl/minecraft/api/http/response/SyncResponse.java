@@ -26,7 +26,13 @@ public class SyncResponse {
         private List<Staff2faVerification> staff2faVerifications;
         private @Nullable Long staffPermissionsUpdatedAt, punishmentTypesUpdatedAt;
         private @Nullable String panelUrl;
-        private boolean inForceComplete;
+        private @Nullable List<InForce> inForce;
+    }
+
+    @Getter @NoArgsConstructor @AllArgsConstructor
+    public static class InForce {
+        private String minecraftUuid, username;
+        private @Nullable SimplePunishment ban, mute;
     }
 
     @Getter @NoArgsConstructor @AllArgsConstructor
