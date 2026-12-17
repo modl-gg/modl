@@ -39,6 +39,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
 
@@ -57,9 +58,11 @@ class InspectCountsTest {
     private final FakePlatform platform = new FakePlatform();
     private final List<Integer> requestedPages = new ArrayList<>();
     private final List<CompletableFuture<PaginatedPunishmentsResponse>> pendingPages = new ArrayList<>();
+    private final AtomicInteger typeRequests = new AtomicInteger();
     private final FakeModlHttpClient client = new FakeModlHttpClient() {
         @Override
         public CompletableFuture<PunishmentTypesResponse> getPunishmentTypes() {
+            typeRequests.incrementAndGet();
             return CompletableFuture.completedFuture(new PunishmentTypesResponse(Collections.emptyList(), 200));
         }
 
@@ -119,6 +122,9 @@ class InspectCountsTest {
         assertEquals(PAGE, menu.dataSource.getAllLoadedItems().size());
         assertTrue(menu.interceptNextPage(click()));
         assertEquals(Arrays.asList(1, 2), requestedPages);
+        pendingPages.get(1).complete(new PaginatedPunishmentsResponse(staffPage(1), PUNISHMENTS, 2, true, 200));
+
+        assertEquals(1, typeRequests.get());
     }
 
     @Test
