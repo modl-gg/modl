@@ -5,7 +5,7 @@ import java.util.zip.Deflater;
 
 final class Compressor {
     static final int INITIAL_OUTPUT_BYTES = 16 * 1024;
-    static final int MAX_KEPT_OUTPUT_BYTES = 256 * 1024;
+    static final int MAX_KEPT_OUTPUT_BYTES = 64 * 1024;
 
     private final Deflater deflater = new Deflater(Deflater.BEST_SPEED);
     private byte[] output = new byte[INITIAL_OUTPUT_BYTES];

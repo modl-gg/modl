@@ -214,4 +214,27 @@ class ChunkStoreTest {
         assertEquals(1, store.size());
         assertEquals(budget.usedBytes(), store.retainedBytes());
     }
+
+    @Test
+    void aChunkUnloadedAndReloadedManyTimesKeepsOneExpiryAndExpiresAtItsLastUnload() {
+        MemoryBudget budget = new MemoryBudget(Long.MAX_VALUE);
+        ChunkStore store = new ChunkStore(new RecordingMemory(budget));
+        for (int round = 0; round < 1_000; round++) {
+            store.store(0, 4, 4, packet(64), -1, round * 10L);
+            store.unload(0, 4, 4, round * 10L + 5);
+        }
+        store.storeLight(0, 9, 9, packet(64), 0);
+        for (int round = 1; round < 1_000; round++) store.storeLight(0, 9, 9, packet(64), round);
+
+        assertEquals(2, store.pendingExpiries());
+        store.evict(9_000, 0, 0);
+        assertEquals(1, store.size());
+        assertEquals(2, store.pendingExpiries());
+        store.evict(10_000, 0, 5_000 + 999);
+        assertEquals(0, store.size());
+        assertEquals(1, store.pendingExpiries());
+        store.evict(10_000, 0, 5_000 + 1_000);
+        assertEquals(0, store.pendingExpiries());
+        assertEquals(0, budget.usedBytes());
+    }
 }

@@ -22,6 +22,34 @@ final class ChunkStore {
     private boolean truncated;
     private int lowestSegment = Integer.MAX_VALUE;
 
+    private final ExpiryQueue.Expiring unloadedChunks = new ExpiryQueue.Expiring() {
+        @Override
+        public long expiresAt(long key) {
+            StoredChunk chunk = chunks.get(key);
+            return chunk == null || chunk.unloadedAt() < 0 ? ExpiryQueue.NOT_EXPIRING : chunk.unloadedAt();
+        }
+
+        @Override
+        public void expire(long key) {
+            StoredChunk chunk = chunks.remove(key);
+            if (chunk != null) forget(chunk);
+        }
+    };
+
+    private final ExpiryQueue.Expiring orphans = new ExpiryQueue.Expiring() {
+        @Override
+        public long expiresAt(long key) {
+            TimedPacket light = orphanLight.get(key);
+            return light == null ? ExpiryQueue.NOT_EXPIRING : light.getTime();
+        }
+
+        @Override
+        public void expire(long key) {
+            TimedPacket light = orphanLight.remove(key);
+            if (light != null) free(light.getPacket().retainedBytes());
+        }
+    };
+
     ChunkStore(RecordingMemory memory) {
         this.memory = memory;
     }
@@ -102,21 +130,9 @@ final class ChunkStore {
     }
 
     void evict(long unloadedBefore, int oldestSegment, long now) {
-        unloads.expireBefore(unloadedBefore, (key, time) -> {
-            StoredChunk chunk = chunks.get(key);
-            if (chunk != null && chunk.unloadedAt() == time) {
-                chunks.remove(key);
-                forget(chunk);
-            }
-        });
+        unloads.expireBefore(unloadedBefore, unloadedChunks);
         if (oldestSegment > lowestSegment) evictSegmentsBefore(oldestSegment);
-        orphanExpiries.expireBefore(now - ORPHAN_LIGHT_MS, (key, time) -> {
-            TimedPacket light = orphanLight.get(key);
-            if (light != null && light.getTime() == time) {
-                orphanLight.remove(key);
-                free(light.getPacket().retainedBytes());
-            }
-        });
+        orphanExpiries.expireBefore(now - ORPHAN_LIGHT_MS, orphans);
     }
 
     private void evictSegmentsBefore(int oldestSegment) {
