@@ -3,7 +3,10 @@ import {
   BIOME_CELL_Y_STRIDE,
   BIOME_CELL_Z_STRIDE,
   BIOME_CELLS_PER_AXIS,
-  MAX_UNCOMPRESSED_BYTES,
+  MAX_COMPACT_STATE,
+  MAX_SECTION_XZ,
+  MAX_SECTION_Y,
+  MAX_WORLD_BYTES,
   SECTION_BLOCK_X_STRIDE,
   SECTION_BLOCK_Y_STRIDE,
   SECTION_BLOCK_Z_STRIDE,
@@ -12,19 +15,16 @@ import {
 } from './ReplayLimits.ts';
 import { ReplayFormatError } from './ReplayModel.ts';
 
-const XZ_BITS = 2 ** 22;
-const Y_BITS = 2 ** 9;
-const OFFSET_XZ = XZ_BITS / 2;
-const OFFSET_Y = Y_BITS / 2;
+const OFFSET_XZ = MAX_SECTION_XZ + 1;
+const OFFSET_Y = MAX_SECTION_Y + 1;
+const XZ_BITS = OFFSET_XZ * 2;
+const Y_BITS = OFFSET_Y * 2;
 
 export const SECTION_VOLUME = SECTION_STATES;
 const SECTION_SHIFT = 31 - Math.clz32(SECTION_BLOCKS_PER_AXIS);
 const LOCAL_MASK = SECTION_BLOCKS_PER_AXIS - 1;
-const MAX_COMPACT_STATE = 0xffff;
 
 export type SectionStates = Uint16Array<ArrayBuffer> | Uint32Array<ArrayBuffer>;
-export const MAX_SECTION_XZ = OFFSET_XZ - 1;
-export const MAX_SECTION_Y = OFFSET_Y - 1;
 
 export const SECTION_CENTER = SECTION_BLOCKS_PER_AXIS / 2;
 
@@ -115,7 +115,7 @@ export class SectionBudget {
 
   charge(bytes: number): void {
     this.spent += bytes;
-    if (this.spent > MAX_UNCOMPRESSED_BYTES) throw new ReplayFormatError('world sections too large');
+    if (this.spent > MAX_WORLD_BYTES) throw new ReplayFormatError('world sections too large');
   }
 }
 

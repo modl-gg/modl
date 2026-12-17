@@ -10,6 +10,7 @@ import { BiomeTints } from './BiomeTints.ts';
 import type { Colormaps } from './Tints.ts';
 import { SECTION_BLOCKS_PER_AXIS } from '../../format/ReplayLimits.ts';
 import { blockIndex, sectionOrigin } from '../../format/WorldLayout.ts';
+import { MAX_LIGHT, packedBlock, packedSky } from './PackedLight.ts';
 
 export interface SectionMesh {
   readonly solid: LayerMesh;
@@ -164,8 +165,8 @@ export class SectionMesher {
     const a = side1 === 0 ? center : side1;
     const b = side2 === 0 ? center : side2;
     const c = diagonal === 0 ? center : diagonal;
-    this.cornerSky[corner] = ((a >> 4) + (b >> 4) + (c >> 4) + (center >> 4)) / 4;
-    this.cornerBlock[corner] = ((a & 15) + (b & 15) + (c & 15) + (center & 15)) / 4;
+    this.cornerSky[corner] = (packedSky(a) + packedSky(b) + packedSky(c) + packedSky(center)) / 4;
+    this.cornerBlock[corner] = (packedBlock(a) + packedBlock(b) + packedBlock(c) + packedBlock(center)) / 4;
   }
 
   private tintColor(render: BlockRender, x: number, y: number, z: number): number {
@@ -220,7 +221,7 @@ export class SectionMesher {
       for (let corner = 0; corner < 4; corner++) {
         const weight = weights[corner] ?? 0;
         ao += (this.cornerAo[corner] ?? 1) * weight;
-        sky += (this.cornerSky[corner] ?? 15) * weight;
+        sky += (this.cornerSky[corner] ?? MAX_LIGHT) * weight;
         block += (this.cornerBlock[corner] ?? 0) * weight;
       }
       vertex.x = localX + px;

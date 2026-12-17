@@ -50,6 +50,7 @@ import {
   BIOME_CELLS,
   MAX_BLOCK_ENTITIES,
   MAX_BLOCK_STATES,
+  MAX_DIMENSION_HEIGHT,
   MAX_EVENTS,
   MAX_FRAME_BYTES,
   MAX_KEYFRAMES,
@@ -243,7 +244,7 @@ class FrameDecoder {
 
   dimension(value: ReplayDimension | undefined): DimensionInfo {
     if (value === undefined) return { ...DEFAULT_DIMENSION, world: 0 };
-    if (value.height === 0 || value.height > 4096 || value.height % SECTION_BLOCKS_PER_AXIS !== 0) throw new ReplayFormatError('invalid dimension height');
+    if (value.height === 0 || value.height > MAX_DIMENSION_HEIGHT || value.height % SECTION_BLOCKS_PER_AXIS !== 0) throw new ReplayFormatError('invalid dimension height');
     return { world: value.world, key: value.key === '' ? DEFAULT_DIMENSION.key : value.key, minY: value.minY, height: value.height, hasSkyLight: value.hasSkyLight };
   }
 
