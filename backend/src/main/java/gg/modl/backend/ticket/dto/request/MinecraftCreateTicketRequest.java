@@ -2,7 +2,7 @@ package gg.modl.backend.ticket.dto.request;
 
 import gg.modl.backend.infrastructure.validation.RegExpConstants;
 import gg.modl.backend.infrastructure.validation.RequestValidationLimits;
-import gg.modl.backend.replay.settings.ReplaySettings;
+import gg.modl.minecraft.replay.settings.ReplayAnticheatName;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
@@ -25,6 +25,6 @@ public record MinecraftCreateTicketRequest(
     String priority,
     @Nullable @Size(max = RequestValidationLimits.MC_CREATE_TICKET_SERVER_MAX_LENGTH) String createdServer,
     @Nullable @Size(max = RequestValidationLimits.MC_CREATE_TICKET_REPLAY_URL_MAX_LENGTH) String replayUrl,
-    @Nullable @Size(min = 1, max = ReplaySettings.MAX_ANTICHEAT_NAME_LENGTH) String automatedSource
+    @Nullable @Size(min = 1, max = ReplayAnticheatName.MAX_LENGTH) String automatedSource
 ) {
 }

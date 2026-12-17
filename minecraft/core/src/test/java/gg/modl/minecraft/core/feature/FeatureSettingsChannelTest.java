@@ -1,6 +1,7 @@
 package gg.modl.minecraft.core.feature;
 
 import gg.modl.minecraft.core.util.PluginLogger;
+import gg.modl.minecraft.replay.settings.ReplayNumberSetting;
 import gg.modl.proto.modl.v1.FeatureSettingsEvent;
 import gg.modl.proto.modl.v1.RealtimeEnvelope;
 import gg.modl.proto.modl.v1.ReplaySettings;
@@ -60,9 +61,9 @@ class FeatureSettingsChannelTest {
     void missingValuesReadAsTheDefaults() {
         FeatureSettings settings = FeatureSettings.fromProto(ReplaySettings.getDefaultInstance());
 
-        assertEquals(FeatureSettings.DEFAULT_WINDOW_SECONDS, settings.getWindowSeconds());
-        assertEquals(FeatureSettings.DEFAULT_RADIUS_BLOCKS, settings.getRadiusBlocks());
-        assertEquals(FeatureSettings.DEFAULT_MEMORY_BUDGET_MB, settings.getMemoryBudgetMb());
+        assertEquals(ReplayNumberSetting.WINDOW_SECONDS.defaultValue(), settings.getWindowSeconds());
+        assertEquals(ReplayNumberSetting.RADIUS_BLOCKS.defaultValue(), settings.getRadiusBlocks());
+        assertEquals(ReplayNumberSetting.MEMORY_BUDGET_MB.defaultValue(), settings.getMemoryBudgetMb());
     }
 
     @Test
@@ -71,9 +72,9 @@ class FeatureSettingsChannelTest {
                 .setAnticheatIntegration(true).setRecordOnAnticheatFlag(true)
                 .setWindowSeconds(5).setRadiusBlocks(-1).setMemoryBudgetMb(4096).setAnticheatName("  ").build());
 
-        assertEquals(FeatureSettings.MIN_WINDOW_SECONDS, settings.getWindowSeconds());
-        assertEquals(FeatureSettings.DEFAULT_RADIUS_BLOCKS, settings.getRadiusBlocks());
-        assertEquals(FeatureSettings.MAX_MEMORY_BUDGET_MB, settings.getMemoryBudgetMb());
+        assertEquals(ReplayNumberSetting.WINDOW_SECONDS.min(), settings.getWindowSeconds());
+        assertEquals(ReplayNumberSetting.RADIUS_BLOCKS.defaultValue(), settings.getRadiusBlocks());
+        assertEquals(ReplayNumberSetting.MEMORY_BUDGET_MB.max(), settings.getMemoryBudgetMb());
         assertEquals(FeatureSettings.NONE.getAnticheatName(), settings.getAnticheatName());
         assertTrue(settings.startsRecordingAtFlags());
         assertEquals(1024L * 1024L * 1024L, settings.memoryBudgetBytes(Long.MAX_VALUE));
@@ -84,9 +85,9 @@ class FeatureSettingsChannelTest {
         FeatureSettings settings = FeatureSettings.fromProto(ReplaySettings.newBuilder().setWindowSeconds(-30)
                 .setRadiusBlocks(-1).setMemoryBudgetMb(-512).build());
 
-        assertEquals(FeatureSettings.DEFAULT_WINDOW_SECONDS, settings.getWindowSeconds());
-        assertEquals(FeatureSettings.DEFAULT_RADIUS_BLOCKS, settings.getRadiusBlocks());
-        assertEquals(FeatureSettings.DEFAULT_MEMORY_BUDGET_MB, settings.getMemoryBudgetMb());
+        assertEquals(ReplayNumberSetting.WINDOW_SECONDS.defaultValue(), settings.getWindowSeconds());
+        assertEquals(ReplayNumberSetting.RADIUS_BLOCKS.defaultValue(), settings.getRadiusBlocks());
+        assertEquals(ReplayNumberSetting.MEMORY_BUDGET_MB.defaultValue(), settings.getMemoryBudgetMb());
     }
 
     @Test

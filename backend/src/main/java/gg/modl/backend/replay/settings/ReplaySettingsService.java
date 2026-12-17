@@ -9,6 +9,8 @@ import gg.modl.backend.server.data.Server;
 import gg.modl.backend.settings.service.FieldChanges;
 import gg.modl.backend.settings.service.VersionedSettings;
 import gg.modl.backend.update.commit.InstanceCommittedEvent;
+import gg.modl.minecraft.replay.settings.ReplayAnticheatName;
+import gg.modl.minecraft.replay.settings.ReplayNumberSetting;
 import gg.modl.proto.modl.v1.FeatureSettingsEvent;
 import java.time.Clock;
 import lombok.RequiredArgsConstructor;
@@ -68,21 +70,17 @@ public class ReplaySettingsService implements FeatureSettingsSource {
     }
 
     private static void requireValid(ReplaySettings requested) {
-        if (!ReplaySettings.validWindow(requested.windowSeconds())) {
-            throw new ValidationException("The history window must be between " + ReplaySettings.MIN_WINDOW_SECONDS + " and "
-                + ReplaySettings.MAX_WINDOW_SECONDS + " seconds");
+        requireAccepted(ReplayNumberSetting.WINDOW_SECONDS, requested.windowSeconds(), "The history window", "seconds");
+        requireAccepted(ReplayNumberSetting.RADIUS_BLOCKS, requested.radiusBlocks(), "The radius", "blocks");
+        requireAccepted(ReplayNumberSetting.MEMORY_BUDGET_MB, requested.memoryBudgetMb(), "The memory budget", "MB");
+        if (!ReplayAnticheatName.accepts(requested.anticheatName())) {
+            throw new ValidationException("The anticheat name must have 1 to " + ReplayAnticheatName.MAX_LENGTH + " characters");
         }
-        if (!ReplaySettings.validRadius(requested.radiusBlocks())) {
-            throw new ValidationException("The radius must be between " + ReplaySettings.MIN_RADIUS_BLOCKS + " and "
-                + ReplaySettings.MAX_RADIUS_BLOCKS + " blocks");
-        }
-        if (!ReplaySettings.validMemoryBudget(requested.memoryBudgetMb())) {
-            throw new ValidationException("The memory budget must be between " + ReplaySettings.MIN_MEMORY_BUDGET_MB + " and "
-                + ReplaySettings.MAX_MEMORY_BUDGET_MB + " MB");
-        }
-        if (!ReplaySettings.validAnticheatName(requested.anticheatName())) {
-            throw new ValidationException("The anticheat name must have 1 to " + ReplaySettings.MAX_ANTICHEAT_NAME_LENGTH
-                + " characters");
+    }
+
+    private static void requireAccepted(ReplayNumberSetting setting, int value, String subject, String unit) {
+        if (!setting.accepts(value)) {
+            throw new ValidationException(subject + " must be between " + setting.min() + " and " + setting.max() + " " + unit);
         }
     }
 }

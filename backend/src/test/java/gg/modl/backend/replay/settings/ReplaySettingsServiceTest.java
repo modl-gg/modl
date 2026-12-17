@@ -20,6 +20,8 @@ import gg.modl.backend.settings.service.SettingsWrite;
 import gg.modl.backend.settings.service.VersionedSettings;
 import gg.modl.backend.support.MutableClock;
 import gg.modl.backend.support.TestServers;
+import gg.modl.minecraft.replay.settings.ReplayAnticheatName;
+import gg.modl.minecraft.replay.settings.ReplayNumberSetting;
 import java.time.Instant;
 import java.util.function.Consumer;
 import java.util.function.UnaryOperator;
@@ -79,10 +81,10 @@ class ReplaySettingsServiceTest {
     void storedValuesOutsideTheirRangesReadAsDefaults() {
         ReplaySettings stored = new ReplaySettings(true, false, false, false, 0, 4096, 1, "", 5L).normalized();
 
-        assertThat(stored.windowSeconds()).isEqualTo(ReplaySettings.DEFAULT_WINDOW_SECONDS);
-        assertThat(stored.radiusBlocks()).isEqualTo(ReplaySettings.MAX_RADIUS_BLOCKS);
-        assertThat(stored.memoryBudgetMb()).isEqualTo(ReplaySettings.MIN_MEMORY_BUDGET_MB);
-        assertThat(stored.anticheatName()).isEqualTo(ReplaySettings.DEFAULT_ANTICHEAT_NAME);
+        assertThat(stored.windowSeconds()).isEqualTo(ReplayNumberSetting.WINDOW_SECONDS.defaultValue());
+        assertThat(stored.radiusBlocks()).isEqualTo(ReplayNumberSetting.RADIUS_BLOCKS.max());
+        assertThat(stored.memoryBudgetMb()).isEqualTo(ReplayNumberSetting.MEMORY_BUDGET_MB.min());
+        assertThat(stored.anticheatName()).isEqualTo(ReplayAnticheatName.DEFAULT);
         assertThat(stored.choiceMadeAt()).isEqualTo(5L);
     }
 

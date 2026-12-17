@@ -7,6 +7,7 @@ import gg.modl.minecraft.replay.format.ReplayFileReader;
 import gg.modl.minecraft.replay.format.ReplayFormatException;
 import gg.modl.minecraft.replay.format.ReplayLimits;
 import gg.modl.minecraft.replay.format.ReplayWorld;
+import gg.modl.minecraft.replay.settings.ReplayNumberSetting;
 import gg.modl.proto.modl.v1.ReplayDimension;
 import gg.modl.proto.modl.v1.ReplayDimensionChange;
 import gg.modl.proto.modl.v1.ReplayEvent;
@@ -33,8 +34,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ReplayBoundsTest {
     private static final UUID TARGET = UUID.fromString("00000000-0000-0000-0000-000000000042");
-    private static final int MAX_WINDOW_SECONDS = 300;
-    private static final long MAX_BUDGET_BYTES = 1024L * 1024L * 1024L;
+    private static final int MAX_WINDOW_SECONDS = ReplayNumberSetting.WINDOW_SECONDS.max();
+    private static final long MAX_BUDGET_BYTES = ReplayNumberSetting.MEMORY_BUDGET_MB.max() * 1024L * 1024L;
 
     @Test
     void aCaptureOfTheLongestWindowAtTheLargestBudgetStaysWithinTheUploadLimits() throws IOException {
@@ -184,7 +185,7 @@ class ReplayBoundsTest {
 
     private static ReplayComposer composer() {
         TranslationContext context = context();
-        return new ReplayComposer(RecorderSettings.builder().windowSeconds(MAX_WINDOW_SECONDS).radiusBlocks(128)
+        return new ReplayComposer(RecorderSettings.builder().windowSeconds(MAX_WINDOW_SECONDS).radiusBlocks(ReplayNumberSetting.RADIUS_BLOCKS.max())
                 .memoryBudgetBytes(MAX_BUDGET_BYTES).minecraftVersion("1.21.11").dataVersion(0).serverSoftware("test")
                 .recorderVersion("test").build(), ServerVersion.V_1_21_11, new NameTable(),
                 context.typeName(EntityTypes.FALLING_BLOCK), new InflaterPool(1), Logger.getAnonymousLogger());

@@ -31,6 +31,7 @@ dependencies {
     implementation(project(":libs:address-scope"))
     implementation(project(":libs:command-redaction"))
     implementation(project(":libs:update-protocol"))
+    implementation(project(":libs:replay-format"))
     compileOnly(project(":proto")) { isTransitive = false }
     protoLibrary(project(":proto"))
     implementation(project(":libs:cirrus:cirrus-api"))
