@@ -21,7 +21,7 @@ The built-in panel ignores environment variables except the switches named at th
 
 ## connection.yml
 
-`plugins/modl/connection.yml` on every server and proxy, created on the first start. Restart after editing.
+`plugins/modl/connection.yml` on every server and proxy (`config/modl/connection.yml` on Fabric, NeoForge, and Forge), created on the first start. Restart after editing.
 
 ```yaml
 mode: embedded               # embedded, remote, or behind-proxy
@@ -62,11 +62,11 @@ remote:                      # for mode: remote and behind-proxy
 
 | Mode | Valid on | Notes |
 |---|---|---|
-| `embedded` | Paper, Folia, Spigot, Velocity, BungeeCord | Needs Java 21 |
+| `embedded` | Paper, Folia, Spigot, Velocity, BungeeCord, Fabric, NeoForge, Forge | Needs Java 21 |
 | `remote` | all | Fails closed (no joins) until it connects |
-| `behind-proxy` | Paper, Folia, Spigot behind a proxy | Players can join while it is offline; the proxy enforces |
+| `behind-proxy` | Paper, Folia, Spigot behind a proxy; Fabric, NeoForge, Forge behind Velocity ([Fabric](Fabric#behind-velocity), [NeoForge and Forge](NeoForge-and-Forge#behind-velocity)) | Players can join while it is offline; the proxy enforces |
 
-A fresh Paper, Folia, or Spigot server with proxy forwarding enabled creates the file with `mode: behind-proxy`. A server upgraded from the modl.gg plugin converts `boot.yml` into this file (kept as `boot.yml.old`) and starts with an empty panel.
+A fresh Paper, Folia, or Spigot server with proxy forwarding enabled, or a fresh Fabric, NeoForge, or Forge server with a forwarding mod, creates the file with `mode: behind-proxy`. A server upgraded from the modl.gg plugin converts `boot.yml` into this file (kept as `boot.yml.old`) and starts with an empty panel.
 
 `MODL_API_URL` or `-Dmodl.api.url` on a server overrides `remote.url`.
 

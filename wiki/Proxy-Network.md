@@ -2,7 +2,7 @@
 
 https://github.com/user-attachments/assets/9c05b8f2-a327-4b82-bc66-7cfdf72e1dd7
 
-A Velocity or BungeeCord proxy with Paper, Folia, or Spigot servers behind it.
+A Velocity or BungeeCord proxy with Paper, Folia, or Spigot servers behind it. Fabric, NeoForge, and Forge servers join a Velocity network as in [Fabric](Fabric#behind-velocity) and [NeoForge and Forge](NeoForge-and-Forge#behind-velocity).
 
 - The proxy runs the modl core, `embedded` or `remote` ([Separate Panel](Separate-Panel)): bans, mutes, kicks, commands, and menus.
 - Each backend server runs `behind-proxy` with its own server key: staff mode, freeze, anticheat reports, replays, stat wipes, and signed-chat mute enforcement. It needs no extra port.

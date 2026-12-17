@@ -1,6 +1,6 @@
 # Plugin Files
 
-Everything under `plugins/modl/` on every platform. Files are created on the first start; an update adds new options without touching your values.
+Everything under `plugins/modl/` on every platform (`config/modl/` on Fabric, NeoForge, and Forge). Files are created on the first start; an update adds new options without touching your values.
 
 ## Files and folders
 
@@ -11,8 +11,8 @@ Everything under `plugins/modl/` on every platform. Files are created on the fir
 | `locale/<locale>.yml` | servers running the core, and `behind-proxy` servers for their own messages | Message overrides you create, only the keys you change ([Placeholders](Placeholders)) | `/modl reload` (`/modlserver reload` on `behind-proxy` servers) |
 | `punish_gui.yml` | servers running the core | `/punish` menu slots | `/modl reload` |
 | `report_gui.yml` | servers running the core | `/report` menu slots | `/modl reload` |
-| `server-features.yml` | Paper, Folia, Spigot | Staff mode, freeze, anticheat reports, stat wipes | `/modlserver reload` (server-name needs a restart) |
-| `staff_mode.yml` | Paper, Folia, Spigot | Staff and target hotbars and scoreboards | `/modlserver reload` |
+| `server-features.yml` | Minecraft servers, not proxies | Staff mode, freeze, anticheat reports, stat wipes | `/modlserver reload` (server-name needs a restart) |
+| `staff_mode.yml` | Minecraft servers, not proxies | Staff and target hotbars and scoreboards | `/modlserver reload` |
 | `setup-code.txt` | panel host | Current setup code, until setup is done | |
 | `lib/` | all | Runtime libraries (downloaded) | |
 | `server/modl-embedded-<version>.zip` | panel host | The panel, put there by hand (no download needed); checked against the plugin jar on every start, other versions are removed | |
@@ -20,7 +20,7 @@ Everything under `plugins/modl/` on every platform. Files are created on the fir
 | `server/logs/server.log` | panel host | Full panel log, 10 MB, 4 older files | |
 | `data/` | panel host | Database, uploads, backups, updates; the panel modl downloads itself is kept in `data/updates/versions/<version>/` ([Database and Storage](Database-and-Storage)) | |
 | `replays/` | Paper, Folia, Spigot | Replays being written or uploaded, owner-only ([Replays](Replays#recording)) | |
-| `staff-custody/`, `staff-mode-returns.txt` | Paper, Folia, Spigot | Inventories and return points saved during staff mode, owner-only. Do not delete them; `.kept` files are copies modl did not restore, left for you to check | |
+| `staff-custody/`, `staff-mode-returns.txt` | Minecraft servers, not proxies | Inventories and return points saved during staff mode, owner-only. Do not delete them; `.kept` files are copies modl did not restore, left for you to check | |
 
 Servers running the core: standalone servers and proxies (`embedded`, `remote`). A `behind-proxy` server uses `connection.yml`, `server-features.yml`, and `staff_mode.yml`, plus `locale` from a `config.yml` you add and `locale/<locale>.yml` overrides for its own messages (`/modlserver reload` applies them); its commands come from the proxy.
 

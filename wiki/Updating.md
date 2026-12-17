@@ -14,7 +14,7 @@ Back up before a MAJOR.MINOR update ([Backups and Restore](Backups-and-Restore))
 | Docker built from source | `git pull`, then `docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build` | same |
 | Jar | Settings > System > Updates > Update now, or `java -jar modl-server.jar update` | same, or replace the jar and restart |
 | Built-in panel (plugin) | Settings > System > Updates > Update now | Replace the plugin jar on every server and restart; the new jar downloads its own `modl-embedded-<version>.zip` (or takes it from `plugins/modl/server/`). Update now is refused. |
-| Plugin on any server | Replace `modl-<version>.jar` and restart | same |
+| Plugin or mod on any server | Replace `modl-<version>.jar` (on Fabric, NeoForge, and Forge the modl jar in `mods/`) and restart | same |
 
 - Update now on a built-in panel restarts only the panel; players cannot join for a few seconds and online players stay. If the console asks for it, restart the Minecraft server to finish or roll back.
 - `java -jar modl-server.jar update` downloads and verifies the release; start modl as usual to finish. Flags: `--check`, `--version <v>`, `--prerelease`, `--acknowledge-plugin-update` (needed for another MAJOR.MINOR or a release candidate).

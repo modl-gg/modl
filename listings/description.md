@@ -12,7 +12,7 @@ It runs on **Paper, Folia, Spigot, Velocity, and BungeeCord**, from 1.8.8 to the
 
 ## Getting started
 
-1. Put [PacketEvents](https://modrinth.com/plugin/packetevents) and the modl jar in `plugins/` and start the server.
+1. Put [PacketEvents](https://modrinth.com/plugin/packetevents) and the modl jar in `plugins/` and start the server. On Fabric, NeoForge, or Forge, put the modl mod jar for your loader in `mods/` instead (with [Fabric API](https://modrinth.com/mod/fabric-api) on Fabric).
 2. Open the setup address printed in the console and follow the setup wizard.
 3. On a network, install modl on the proxy; the proxy's backend servers are listed in the panel with a one-click key for each.
 
@@ -105,3 +105,4 @@ Built to sanction players fairly and consistently while keeping moderator discre
 
 - Java 21 and 2 GB of memory on the server or proxy that runs the panel (servers behind a proxy run on any Java their Minecraft version needs)
 - [PacketEvents](https://modrinth.com/plugin/packetevents) on every Paper, Folia, and Spigot server
+- [Fabric API](https://modrinth.com/mod/fabric-api) on every Fabric server

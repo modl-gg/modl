@@ -43,7 +43,7 @@ For a built-in panel run it like the backup command, with `MODL_DATA_DIR=plugins
 
 ## Removing
 
-One server: revoke its key in Settings > General > Minecraft servers, stop it, delete `modl-<version>.jar` and `plugins/modl/`. A server behind a proxy without modl no longer blocks signed chat of muted players.
+One server: revoke its key in Settings > General > Minecraft servers, stop it, delete `modl-<version>.jar` and `plugins/modl/` (on Fabric, NeoForge, and Forge the modl jar in `mods/` and `config/modl/`). A server behind a proxy without modl no longer blocks signed chat of muted players.
 
 Everything:
 

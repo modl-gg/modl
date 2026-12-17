@@ -132,11 +132,11 @@ With `execute_as: true`, anyone who can use `/execute` (operators, and command b
 
 modl sees the target of `/execute as` on Fabric, NeoForge, and Forge, and on 1.8 to 1.12 from every sender, and on Paper and Folia 1.13 and newer only in a command block. Elsewhere Bukkit hands modl the sender that started `/execute`, so `execute_as` has no effect there and the command runs as that sender, never with more power. A command block minecart, and a command block on Spigot 1.13 and newer, therefore run as a command block. A Paper build where modl cannot read a command block's target refuses command blocks and, while `command_blocks` is on, says so in the console.
 
-## Spigot, Paper, and Folia servers
+## Minecraft servers
 
 | Command | Who | Does |
 |---|---|---|
-| `/modlserver reload` | A player with Bukkit permission `modl.server.reload` (op), the console, or RCON; never command blocks, functions, or other plugins or mods | Reload `server-features.yml` and `staff_mode.yml`; behind a proxy also the `remote` settings of `connection.yml` and the `locale` messages |
+| `/modlserver reload` | A player with Bukkit permission `modl.server.reload` (op; operator level 2 on Fabric, NeoForge, and Forge), the console, or RCON; never command blocks, functions, or other plugins or mods | Reload `server-features.yml` and `staff_mode.yml`; behind a proxy also the `remote` settings of `connection.yml` and the `locale` messages |
 | `/proxycmd <command>` | console or RCON of a server behind a proxy, or another plugin or mod running it as the console | Run a modl command on the proxy, if its key allows it; commands for the proxy's own console are refused |
 
 ## Punishment arguments
