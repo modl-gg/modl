@@ -9,7 +9,7 @@ import { LOG_START, type LogMark } from "../logs";
 import { settings } from "../settings";
 import { requireServer, type MemberDetection, type MinecraftKind, type TopologyName, type UpOptions } from "../state";
 import type { Awaitable } from "../util";
-import { bungeecordJvmOptions, CONTAINER_PORTS, javaService, paperService, renderCompose, velocityJvmOptions } from "./compose";
+import { bungeecordJvmOptions, cappedMemory, CONTAINER_PORTS, heapMegabytes, javaService, paperService, renderCompose, velocityJvmOptions } from "./compose";
 import { replaceServerKey, ServerKeyScopes } from "../server-keys";
 import {
   BEHIND_PROXY_MODE,
@@ -207,19 +207,20 @@ function networkTopology(flavor: ProxyFlavor): TopologyDefinition {
 
     compose(context: PrepareContext): string {
       const proxyJar = flavor.proxyJar(lineOf(context.state.options));
+      const proxy = proxySpec(flavor);
       const services: Record<string, object> = {
         [PROXY]: javaService({
           state: context.state,
-          spec: proxySpec(flavor),
+          spec: proxy,
           minimumJava: panelHostJava(ARTIFACTS[proxyJar].java),
           entry: jarEntry(context.artifactPath(proxyJar)),
-          jvmOptions: flavor.jvmOptions(settings().embeddedHost.heapMb),
+          jvmOptions: flavor.jvmOptions(heapMegabytes(cappedMemory(proxy))),
           serverArgs: "",
           pterodactyl: true,
         }),
       };
       for (const name of MEMBERS) {
-        services[name] = paperService({ state: context.state, spec: memberSpec(name), heapMb: settings().memberHost.heapMb, hostsPanel: false });
+        services[name] = paperService({ state: context.state, spec: memberSpec(name), hostsPanel: false });
       }
       return renderCompose(context.state, services);
     },

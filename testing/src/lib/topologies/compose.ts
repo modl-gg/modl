@@ -6,7 +6,7 @@ import { slotSubnetOctet } from "../host-slot";
 import { panelHostJava } from "../java-runtime";
 import { javaImage, lineOf } from "../lines";
 import { CHECKOUT_ID, CONTAINER_ASSETS_DIR, HARNESS_LANE } from "../paths";
-import { hostUser, settings } from "../settings";
+import { hostUser, settings, type MemoryProfile } from "../settings";
 import type { ServerEntry } from "../paper";
 import { entryGamePort, requireServer, type EnvironmentState, type TopologyName } from "../state";
 import { BOT_GATEWAY_SERVICE, botGatewayService, botGatewayVersion } from "./bot-gateway";
@@ -82,6 +82,21 @@ export function memoryMegabytes(limit: string): number {
   const match = MEMORY_LIMIT.exec(limit);
   if (!match?.[1] || !match[2]) throw new Error(`memory limit '${limit}' must look like 3g or 2048m`);
   return Number(match[1]) * (match[2].toLowerCase() === "g" ? 1024 : 1);
+}
+
+const MIN_HEAP_MB = 256;
+
+export function heapMegabytes(memory: MemoryProfile): number {
+  const heapMb = memoryMegabytes(memory.limit) - memory.nonHeapMb;
+  if (heapMb < MIN_HEAP_MB) {
+    throw new Error(`memory limit '${memory.limit}' leaves ${String(heapMb)} MB of heap after the ${String(memory.nonHeapMb)} MB non-heap reserve; at least ${String(MIN_HEAP_MB)} MB is needed`);
+  }
+  return heapMb;
+}
+
+export function cappedMemory(spec: ServerSpec): MemoryProfile {
+  if (spec.memory === null) throw new Error(`${spec.name} has no memory limit to size its heap from`);
+  return spec.memory;
 }
 
 function pterodactylEnvironment(spec: ServerSpec): Record<string, string> {
@@ -179,13 +194,12 @@ export function javaService(service: JavaService): Record<string, unknown> {
 export interface PaperService {
   state: EnvironmentState;
   spec: ServerSpec;
-  heapMb: number;
   hostsPanel: boolean;
 }
 
 export function paperService(service: PaperService): Record<string, unknown> {
   const paper = lineOf(service.state.options).paper;
-  const launch = paper.launch(service.heapMb);
+  const launch = paper.launch(heapMegabytes(cappedMemory(service.spec)));
   return javaService({
     state: service.state,
     spec: service.spec,

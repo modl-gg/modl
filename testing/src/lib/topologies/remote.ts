@@ -119,7 +119,7 @@ export const remote: TopologyDefinition = {
   },
 
   compose(context: PrepareContext): string {
-    const paper = paperService({ state: context.state, spec: paperSpec(), heapMb: settings().remotePaper.heapMb, hostsPanel: false });
+    const paper = paperService({ state: context.state, spec: paperSpec(), hostsPanel: false });
     if (context.state.options.remoteBackend === "compose") {
       return renderCompose(context.state, { [PAPER]: paper }, [{ path: [ROOT_COMPOSE_FILE, ROOT_COMPOSE_BUILD_FILE, overrideFile(context.state)], project_directory: REPO_ROOT }]);
     }
