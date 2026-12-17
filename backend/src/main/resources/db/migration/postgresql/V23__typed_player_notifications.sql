@@ -2,6 +2,9 @@ ALTER TABLE modl_player_notifications
     ADD COLUMN type VARCHAR(64) COLLATE "C",
     ADD COLUMN message TEXT COLLATE "C",
     ADD COLUMN data_json TEXT COLLATE "C";
+UPDATE modl_player_notifications
+SET payload_json = regexp_replace(payload_json, '(?<!\\)((?:\\\\)*)\\u0000', '\1', 'g')
+WHERE payload_json LIKE '%\\u0000%';
 DELETE FROM modl_player_notifications
 WHERE jsonb_typeof(payload_json::jsonb -> 'message') IS DISTINCT FROM 'string'
    OR btrim(payload_json::jsonb ->> 'message') = '';
