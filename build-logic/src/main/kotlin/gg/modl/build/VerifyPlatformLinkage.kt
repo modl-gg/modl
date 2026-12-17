@@ -20,6 +20,7 @@ import org.gradle.api.tasks.Classpath
 import org.gradle.api.tasks.Input
 import org.gradle.api.tasks.InputFile
 import org.gradle.api.tasks.Nested
+import org.gradle.api.tasks.Optional
 import org.gradle.api.tasks.OutputFile
 import org.gradle.api.tasks.PathSensitive
 import org.gradle.api.tasks.PathSensitivity
@@ -84,6 +85,10 @@ abstract class VerifyPlatformLinkage @Inject constructor(private val objects: Ob
         abstract val entrypointKey: Property<String>
 
         @get:Input
+        @get:Optional
+        abstract val entryPoint: Property<String>
+
+        @get:Input
         abstract val runtimeGates: SetProperty<String>
 
         @get:Input
@@ -108,7 +113,7 @@ abstract class VerifyPlatformLinkage @Inject constructor(private val objects: Ob
             return PlatformLinkage(
                 label = descriptor.get(),
                 plugin = plugin,
-                entryPoint = internalName(mainClassOf(jar)),
+                entryPoint = internalName(entryPoint.orNull ?: mainClassOf(jar)),
                 javaVersion = javaVersion.get(),
                 runtimeGates = runtimeGates.get().map(::internalName).toSet(),
                 serverLibraries = ServerLibraries(

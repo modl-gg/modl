@@ -49,6 +49,21 @@ fabric-api-1-21-11 = "0.141.7+1.21.11"
 fabric-api-26-2 = "0.161.2+26.2"
 fabric-api-26-3 = "0.169.4+26.3"
 fabric-api-26-4 = "0.169.4+26.4"
+moddev = "2.0.150"
+neoforge-1-21-1 = "21.1.268"
+neoforge-1-21-4 = "21.4.161"
+neoforge-1-21-11 = "21.11.48"
+neoforge-26-2 = "26.2.0.95"
+neoforge-26-3 = "26.3.0.119"
+neoforge-26-4 = "26.4.0.34-beta"
+forge-1-20-1 = "1.20.1-47.4.29"
+neoforge-fml-oldest = "4.0.45"
+neoforge-bus-oldest = "8.0.5"
+neoforge-mergetool-oldest = "2.0.0"
+maven-artifact = "3.8.5"
+sponge-mixin = "0.16.4+mixin.0.8.7"
+mixin-processor = "0.8.5"
+mixinextras = "0.5.5"
 spigot-legacy-gson = "2.2.4"
 spigot-legacy-guava = "17.0"
 spigot-legacy-snakeyaml = "1.15"
@@ -163,10 +178,22 @@ mockito-junit-jupiter = { module = "org.mockito:mockito-junit-jupiter" }
 
 asm = { module = "org.ow2.asm:asm", version.ref = "asm" }
 asm-commons = { module = "org.ow2.asm:asm-commons", version.ref = "asm" }
+asm-tree = { module = "org.ow2.asm:asm-tree", version.ref = "asm" }
+asm-util = { module = "org.ow2.asm:asm-util", version.ref = "asm" }
+asm-analysis = { module = "org.ow2.asm:asm-analysis", version.ref = "asm" }
 fabric-loom = { module = "net.fabricmc:fabric-loom", version.ref = "fabric-loom" }
 fabric-loader = { module = "net.fabricmc:fabric-loader", version.ref = "fabric-loader" }
 fabric-api = { module = "net.fabricmc.fabric-api:fabric-api" }
 fabric-minecraft = { module = "com.mojang:minecraft" }
+moddev-gradle = { module = "net.neoforged:moddev-gradle", version.ref = "moddev" }
+neoforge-fml-loader = { module = "net.neoforged.fancymodloader:loader", version.ref = "neoforge-fml-oldest" }
+neoforge-bus = { module = "net.neoforged:bus", version.ref = "neoforge-bus-oldest" }
+neoforge-mergetool = { module = "net.neoforged:mergetool", version.ref = "neoforge-mergetool-oldest" }
+maven-artifact = { module = "org.apache.maven:maven-artifact", version.ref = "maven-artifact" }
+sponge-mixin = { module = "net.fabricmc:sponge-mixin", version.ref = "sponge-mixin" }
+mixin-processor = { module = "org.spongepowered:mixin", version.ref = "mixin-processor" }
+mixinextras-common = { module = "io.github.llamalad7:mixinextras-common", version.ref = "mixinextras" }
+mixinextras-forge = { module = "io.github.llamalad7:mixinextras-forge", version.ref = "mixinextras" }
 shadow-gradle-plugin = { module = "com.gradleup.shadow:shadow-gradle-plugin", version.ref = "shadow" }
 
 [plugins]

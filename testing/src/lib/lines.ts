@@ -1,7 +1,7 @@
 import { ARTIFACTS, type VelocityArtifactId } from "./artifacts";
 import { requireTestedBotVersion } from "./bot-versions";
 import { FABRIC_BUILDS, FabricBuild } from "./fabric";
-import { FABRIC_TARGETS, fabricLineName, type FabricTarget } from "./fabric-targets";
+import { MOD_TARGETS, modLineName, type ModTarget } from "./mod-targets";
 import { temurinJre } from "./java-runtime";
 import { PAPER_BUILDS, type GameServerBuild } from "./paper";
 import { settings } from "./settings";
@@ -21,11 +21,11 @@ export interface PlatformLine {
 const FABRIC_BEHIND_BUNGEECORD =
   "Fabric servers take proxy forwarding only from Velocity (FabricProxy-Lite); the network topology covers Fabric behind a proxy";
 
-function fabricLine(target: FabricTarget): PlatformLine {
+function fabricLine(target: ModTarget): PlatformLine {
   const build = FABRIC_BUILDS.get(target.minecraft);
   if (build === undefined) throw new Error(`no Fabric build for Minecraft ${target.minecraft}`);
   return {
-    name: fabricLineName(target),
+    name: modLineName("fabric", target),
     description: `Fabric dedicated server for Minecraft ${target.minecraft} with Fabric API, the modl mod, and newest Velocity`,
     paper: build,
     velocity: "velocityLatest",
@@ -74,7 +74,7 @@ export const PAPER_LINES: Record<PaperLineName, PlatformLine> = {
   },
 };
 
-const FABRIC_LINES: readonly PlatformLine[] = FABRIC_TARGETS.map((target) => fabricLine(target));
+const FABRIC_LINES: readonly PlatformLine[] = MOD_TARGETS.fabric.map((target) => fabricLine(target));
 
 function withTestedBots(lines: readonly PlatformLine[]): readonly PlatformLine[] {
   for (const line of lines) requireTestedBotVersion(line.paper.botVersion, line.name);

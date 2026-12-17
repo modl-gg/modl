@@ -1,5 +1,7 @@
 package gg.modl.build.fabric
 
+import gg.modl.build.mods.ModLoader
+
 object FabricModLayout {
     const val MOD_METADATA = "fabric.mod.json"
     const val NESTED_JARS_DIRECTORY = "META-INF/jars"
@@ -10,7 +12,6 @@ object FabricModLayout {
     const val ADAPTER_ENTRYPOINT_KEY = "modl:adapter"
     const val ADAPTER_INTERFACE = "gg.modl.minecraft.fabric.FabricAdapter"
     const val ADAPTER_METHOD = "initialize"
-    const val ADAPTER_PROJECT_PREFIX = "v"
     const val ADAPTER_ID_PREFIX = "modl-fabric-"
     const val PACKET_EVENTS_MOD = "packetevents"
     const val FABRIC_API_MOD = "fabric-api"
@@ -19,7 +20,7 @@ object FabricModLayout {
     const val JAVA_MOD = "java"
     const val FABRIC_PROXY_LITE_MOD = "fabricproxy-lite"
     const val FABRIC_PROXY_LITE_NAME = "FabricProxy-Lite"
-    const val LICENSE = "AGPL-3.0-only"
+    const val LICENSE = ModLoader.LICENSE
     const val OUTER_ARCHIVE_NAME = "modl-fabric"
 
     val SERVER_PROVIDED_PACKAGES = listOf(
@@ -32,7 +33,7 @@ object FabricModLayout {
         "org.slf4j",
     )
 
-    fun adapterId(projectName: String): String = ADAPTER_ID_PREFIX + projectName.removePrefix(ADAPTER_PROJECT_PREFIX)
+    fun adapterId(projectName: String): String = ADAPTER_ID_PREFIX + projectName.removePrefix(ModLoader.ADAPTER_PROJECT_PREFIX)
 
     fun mixinConfig(adapterId: String): String = "$adapterId.mixins.json"
 

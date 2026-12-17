@@ -1,5 +1,6 @@
 package gg.modl.build.fabric
 
+import gg.modl.build.mods.PacketEventsSupport
 import groovy.json.JsonOutput
 
 object FabricModMetadata {

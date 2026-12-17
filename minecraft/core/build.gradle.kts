@@ -145,7 +145,7 @@ sourceSets.main {
 val verifyLocaleParity = tasks.register<VerifyLocaleParity>("verifyLocaleParity") {
     group = "verification"
     description = "Fails when a locale file has keys missing from, or absent from, en_US.yml."
-    localeDirectory = layout.projectDirectory.dir("src/main/resources/locale")
+    localeDirectory = layout.projectDirectory.dir("src/main/resources/gg/modl/minecraft/core/locale")
     referenceLocale = "en_US.yml"
     report = layout.buildDirectory.file("locale-parity/report.txt")
 }

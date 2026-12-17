@@ -6,11 +6,12 @@ import gg.modl.build.PluginRelocations
 import gg.modl.build.VerifyArchiveSize
 import gg.modl.build.WriteEmbeddedPayloadPin
 import gg.modl.build.fabric.FabricModLayout
-import gg.modl.build.fabric.FabricRelocations
-import gg.modl.build.fabric.FabricTargets
 import gg.modl.build.fabric.VerifyFabricMod
 import gg.modl.build.fabric.WriteFabricModMetadata
 import gg.modl.build.modlArtifact
+import gg.modl.build.mods.ModLoader
+import gg.modl.build.mods.ModRelocations
+import gg.modl.build.mods.ModTargets
 
 plugins {
     id("modl.java")
@@ -23,7 +24,7 @@ java {
     disableAutoTargetJvm()
 }
 
-val fabricTargets = FabricTargets.read(providers, layout.settingsDirectory)
+val fabricTargets = ModTargets.read(providers, layout.settingsDirectory, ModLoader.FABRIC)
 
 val adapters = configurations.dependencyScope("adapters")
 val adapterJarFiles = configurations.resolvable("adapterJarFiles") {
@@ -55,7 +56,7 @@ dependencies {
     implementation(project(":minecraft:server-features"))
     implementation(project(":libs:cirrus:cirrus-common"))
     implementation(project(":libs:libby:libby-core"))
-    fabricTargets.forEach { "adapters"(project(":minecraft:platforms:fabric:${it.projectName}")) }
+    fabricTargets.forEach { "adapters"(project(it.projectPath)) }
     "runtimeLoadedLibraries"(project(":proto"))
     "embeddedServer"(project(":backend"))
 }
@@ -88,7 +89,7 @@ tasks.shadowJar {
     DistributionJarLayout.pack(
         this,
         layout.settingsDirectory,
-        FabricRelocations.ALL,
+        ModRelocations.ALL,
         embeddedPayloadPin.flatMap { it.outputDirectory },
         project.configurations.runtimeClasspath.get(),
         runtimeLoadedLibraryFiles.get(),
@@ -112,9 +113,9 @@ val verifyFabricMod = tasks.register<VerifyFabricMod>("verifyFabricMod") {
     hosts = setOf(ModuleHost.FABRIC)
     expectedVersion = project.version.toString()
     runtimeLoaded = PluginRelocations.SHARED_CLASS_LOADER
-    shaded = FabricRelocations.SHADED_ONLY
+    shaded = ModRelocations.SHADED_ONLY
     modId = providers.gradleProperty("plugin.id")
-    adapterIds = fabricTargets.map { it.adapterId }.toSet()
+    adapterIds = fabricTargets.map { FabricModLayout.adapterId(it.projectName) }.toSet()
     report = layout.buildDirectory.file("verify-fabric-mod/report.txt")
 }
 

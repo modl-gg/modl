@@ -51,6 +51,31 @@ class DistributionJarCheckTest {
     }
 
     @Test
+    fun aDeclaredShadedLibraryShipsRelocatedWithItsLicenseText() {
+        val snakeyaml = module("org.yaml:snakeyaml:2.7", null, mapOf("org/yaml/snakeyaml/Yaml.class" to classFile()))
+        val relocated = "gg/modl/libs/snakeyaml/Yaml.class"
+        val license = "${LegalNotices.JAR_LICENSE_TEXTS}/${ShadedLibrary.SNAKEYAML.license}"
+        val modules = listOf(core, spigot, snakeyaml)
+        val shaded = listOf(PluginRelocations.SNAKEYAML)
+
+        assertEquals(emptyList<String>(), problems(jar(extra = mapOf(relocated to classFile(), license to TEXT)), modules, shaded,
+            shadedLibraries = setOf(ShadedLibrary.SNAKEYAML)))
+        assertContains(problems(jar(extra = mapOf(relocated to classFile())), modules, shaded, shadedLibraries = setOf(ShadedLibrary.SNAKEYAML)),
+            "missing the license text $license of the packed ${ShadedLibrary.SNAKEYAML.module}")
+        assertContains(problems(jar(extra = mapOf(relocated to classFile(), license to TEXT)), modules, shaded),
+            "org.yaml:snakeyaml:2.7 is not a modl module")
+    }
+
+    @Test
+    fun aShadedLibraryThatPacksClassesOutsideItsRelocationIsRefused() {
+        val snakeyaml = module("org.yaml:snakeyaml:2.7", null,
+            mapOf("org/yaml/snakeyaml/Yaml.class" to classFile(), "com/google/errorprone/Annotation.class" to classFile()))
+
+        assertContains(problems(jar(), listOf(core, spigot, snakeyaml), listOf(PluginRelocations.SNAKEYAML), shadedLibraries = setOf(ShadedLibrary.SNAKEYAML)),
+            "org.yaml:snakeyaml:2.7 packs com/google/errorprone/, outside the relocated org.yaml.snakeyaml")
+    }
+
+    @Test
     fun anEntryOfAPackedModuleThatDoesNotShipIsRefused() {
         assertContains(problems(jar(without = setOf(LIFECYCLE_CLASS))), "missing $LIFECYCLE_CLASS of :minecraft:core")
     }
@@ -210,6 +235,7 @@ class DistributionJarCheckTest {
         modules: List<DistributionJarCheck.Module> = listOf(core, spigot),
         shaded: List<PackageRelocation> = emptyList(),
         bundled: Bundle = proto,
+        shadedLibraries: Set<ShadedLibrary> = emptySet(),
     ) = DistributionJarCheck(
         DistributionJarCheck.Expectations(
             hosts = setOf(ModuleHost.SPIGOT),
@@ -218,6 +244,7 @@ class DistributionJarCheckTest {
             payload = pin,
             runtimeLoaded = PluginRelocations.ALL,
             shaded = shaded,
+            shadedLibraries = shadedLibraries,
         )
     )
 
@@ -226,7 +253,8 @@ class DistributionJarCheckTest {
         modules: List<DistributionJarCheck.Module> = listOf(core, spigot),
         shaded: List<PackageRelocation> = emptyList(),
         bundled: Bundle = proto,
-    ): List<String> = check(modules, shaded, bundled).check(jar) { false }
+        shadedLibraries: Set<ShadedLibrary> = emptySet(),
+    ): List<String> = check(modules, shaded, bundled, shadedLibraries).check(jar) { false }
 
     private fun assertContains(problems: List<String>, fragment: String) {
         assertTrue(problems.any { fragment in it }, "expected a problem containing '$fragment' in $problems")

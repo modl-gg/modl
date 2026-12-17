@@ -6,12 +6,11 @@ import gg.modl.build.PackageRelocation
 import gg.modl.build.PluginRelocations
 import gg.modl.build.VerifyPlatformLinkage
 import gg.modl.build.fabric.FabricModLayout
-import gg.modl.build.fabric.FabricRelocations
-import gg.modl.build.fabric.FabricTarget
-import gg.modl.build.fabric.FabricTargets
-import gg.modl.build.fabric.ModlFabricExtension
 import gg.modl.build.fabric.WriteFabricAdapterMetadata
 import gg.modl.build.library
+import gg.modl.build.mods.ModAdapterExtension
+import gg.modl.build.mods.ModRelocations
+import gg.modl.build.mods.ModTarget
 import gg.modl.build.modlArtifact
 import gg.modl.build.versionCatalog
 import net.fabricmc.loom.LoomGradleExtension
@@ -30,9 +29,9 @@ fun catalogVersion(alias: String): String = catalog.findVersion(alias).orElseThr
     GradleException("Missing version $alias in gradle/libs.versions.toml")
 }.requiredVersion
 
-val target = FabricTarget.of(project, FabricTargets.read(providers, layout.settingsDirectory))
+val target = ModTarget.of(project)
 val adapterModId = FabricModLayout.adapterId(project.name)
-val fabricApi = "${catalog.library("fabric-api").get().module}:${catalogVersion("fabric-api-${target.catalogKey}")}"
+val fabricApi = "${catalog.library("fabric-api").get().module}:${catalogVersion(target.targetCatalogKey)}"
 val minecraft = "${catalog.library("fabric-minecraft").get().module}:${target.minecraft}"
 val loaderVersion = catalogVersion("fabric-loader")
 
@@ -41,7 +40,7 @@ val loom = extensions.getByType<LoomGradleExtensionAPI>()
 loom.serverOnlyMinecraftJar()
 LoomGradleExtension.get(project).libraryProcessors.set(emptyList())
 
-val modlFabric = extensions.create<ModlFabricExtension>("modlFabric").apply {
+val modlAdapter = extensions.create<ModAdapterExtension>(ModAdapterExtension.NAME).apply {
     families.convention(emptyList())
 }
 
@@ -56,13 +55,13 @@ val fabricRoot = layout.projectDirectory.dir("..")
 
 sourceSets.main {
     java.srcDir(fabricRoot.dir("shared/java"))
-    java.srcDir(modlFabric.families.map { names -> names.map { fabricRoot.dir("families/$it/java") } })
+    java.srcDir(modlAdapter.families.map { names -> names.map { fabricRoot.dir("families/$it/java") } })
     resources.srcDir(fabricRoot.dir("shared/resources"))
 }
 
 sourceSets.test {
     java.srcDir(fabricRoot.dir("shared/test"))
-    java.srcDir(modlFabric.families.map { names -> names.map { fabricRoot.dir("families/$it/test") } })
+    java.srcDir(modlAdapter.families.map { names -> names.map { fabricRoot.dir("families/$it/test") } })
 }
 
 tasks.withType<JavaCompile>().configureEach {
@@ -156,7 +155,7 @@ val shadowJar = tasks.named<ShadowJar>("shadowJar") {
     archiveBaseName = adapterModId
     archiveClassifier = if (target.unobfuscated) "" else "dev"
     configurations = emptyList()
-    FabricRelocations.ALL.forEach { relocation -> relocate(relocation.pattern, relocation.destination) }
+    ModRelocations.ALL.forEach { relocation -> relocate(relocation.pattern, relocation.destination) }
     exclude("**/module-info.class")
 }
 

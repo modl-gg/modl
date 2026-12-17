@@ -1,0 +1,52 @@
+package gg.modl.build.mods
+
+import gg.modl.build.ArchiveEntries
+import org.objectweb.asm.ClassWriter
+import org.objectweb.asm.Opcodes
+import java.io.ByteArrayOutputStream
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
+
+object TestJars {
+    fun archive(entries: Map<String, ByteArray>): ArchiveEntries {
+        val bytes = ByteArrayOutputStream()
+        ZipOutputStream(bytes).use { zip ->
+            entries.forEach { (name, content) ->
+                zip.putNextEntry(ZipEntry(name))
+                zip.write(content)
+                zip.closeEntry()
+            }
+        }
+        return ArchiveEntries.read("test.jar", bytes.toByteArray())
+    }
+
+    fun classEntry(binaryName: String): String = binaryName.replace('.', '/') + ".class"
+
+    fun classFile(
+        name: String,
+        java: Int = 17,
+        interfaces: List<String> = emptyList(),
+        references: List<String> = emptyList(),
+        strings: List<String> = emptyList(),
+    ): ByteArray {
+        val writer = ClassWriter(0)
+        writer.visit(java + JAVA_1_0_OFFSET, Opcodes.ACC_PUBLIC, internal(name), null, "java/lang/Object",
+            interfaces.map(::internal).toTypedArray())
+        references.forEachIndexed { index, type -> writer.visitField(Opcodes.ACC_PRIVATE, "field$index", "L${internal(type)};", null, null).visitEnd() }
+        val method = writer.visitMethod(Opcodes.ACC_STATIC, "constants", "()V", null, null)
+        method.visitCode()
+        strings.forEach {
+            method.visitLdcInsn(it)
+            method.visitInsn(Opcodes.POP)
+        }
+        method.visitInsn(Opcodes.RETURN)
+        method.visitMaxs(1, 0)
+        method.visitEnd()
+        writer.visitEnd()
+        return writer.toByteArray()
+    }
+
+    private fun internal(name: String): String = name.replace('.', '/')
+
+    private const val JAVA_1_0_OFFSET = 44
+}

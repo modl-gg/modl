@@ -33,6 +33,10 @@ object DistributionJarLayout {
         val texts = repositoryRoot.dir(LegalNotices.LICENSE_TEXTS)
         return packed.map { it.incoming.artifacts.resolvedArtifacts }
             .reduce { all, next -> all.zip(next) { left, right -> left + right } }
-            .map { artifacts -> VendoredComponent.declaredBy(artifacts).map { texts.file(it.license) } }
+            .map { artifacts ->
+                val vendored = VendoredComponent.declaredBy(artifacts).map(VendoredComponent::license)
+                val shaded = artifacts.mapNotNull { ShadedLibrary.of(it.id.componentIdentifier.displayName) }.map(ShadedLibrary::license)
+                (vendored + shaded).toSortedSet().map(texts::file)
+            }
     }
 }

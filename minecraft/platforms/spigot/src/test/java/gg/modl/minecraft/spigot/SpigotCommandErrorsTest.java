@@ -2,6 +2,7 @@ package gg.modl.minecraft.spigot;
 
 import gg.modl.minecraft.core.command.error.CommandError;
 import gg.modl.minecraft.core.command.error.CommandErrorCatalog;
+import gg.modl.minecraft.core.locale.LocaleManager;
 import org.junit.jupiter.api.Test;
 import revxrsal.commands.bukkit.BukkitLamp;
 import revxrsal.commands.bukkit.exception.EmptyEntitySelectorException;
@@ -86,7 +87,7 @@ class SpigotCommandErrorsTest {
     }
 
     private static String englishLocale() throws IOException {
-        try (InputStream input = CommandError.class.getResourceAsStream("/locale/en_US.yml")) {
+        try (InputStream input = LocaleManager.class.getResourceAsStream(LocaleManager.bundledResource("en_US"))) {
             ByteArrayOutputStream text = new ByteArrayOutputStream();
             byte[] buffer = new byte[8192];
             for (int read = input.read(buffer); read != -1; read = input.read(buffer)) text.write(buffer, 0, read);

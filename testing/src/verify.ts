@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { createLogger } from "./lib/log";
+import { MOD_LOADERS } from "./lib/mod-targets";
 import { HARNESS_ROOT, REPO_ROOT } from "./lib/paths";
 import { writeJson } from "./lib/util";
 
@@ -78,13 +79,13 @@ const ROOT_NODE_FILES: readonly string[] = ["package.json", "package-lock.json",
 const JAVA_BUILD_FILES: readonly string[] = ["build.gradle.kts", "settings.gradle.kts", "gradle.properties", "lombok.config", "gradlew", "gradlew.bat"];
 const JAVA_BUILD_FOLDERS: readonly string[] = ["build-logic/", "gradle/", "releases/"];
 const LEGAL_NOTICE_FILES: readonly string[] = ["LICENSE", "THIRD_PARTY_NOTICES.md"];
-const FABRIC_TARGETS_FILE = "minecraft/platforms/fabric/targets.json";
-const FABRIC_TARGETS_SCHEMA_FILE = "minecraft/platforms/fabric/targets.schema.json";
+const MOD_TARGETS_FILES: readonly string[] = MOD_LOADERS.map((loader) => `minecraft/platforms/${loader}/targets.json`);
+const MOD_TARGETS_SCHEMA_FILE = "minecraft/platforms/targets.schema.json";
 const VERSION_CATALOG_FILE = "gradle/libs.versions.toml";
 const REPLAY_LIMITS_FIXTURE = "libs/replay-format/src/test/resources/gg/modl/minecraft/replay/format/replay-limits.txt";
 const PLATFORM_VERSION_PAGES: readonly string[] = ["wiki/Fabric.md", "wiki/Requirements.md"];
 const PANEL_FACT_FILES: readonly string[] = [REPLAY_LIMITS_FIXTURE];
-const HARNESS_FACT_FILES: readonly string[] = [FABRIC_TARGETS_FILE, FABRIC_TARGETS_SCHEMA_FILE, VERSION_CATALOG_FILE, REPLAY_LIMITS_FIXTURE, ...PLATFORM_VERSION_PAGES];
+const HARNESS_FACT_FILES: readonly string[] = [...MOD_TARGETS_FILES, MOD_TARGETS_SCHEMA_FILE, VERSION_CATALOG_FILE, REPLAY_LIMITS_FIXTURE, ...PLATFORM_VERSION_PAGES];
 const IMAGE_FILES: readonly string[] = ["Dockerfile", ".dockerignore", "docker-compose.yml", "docker-compose.build.yml", ".github/scripts/image-smoke.sh"];
 
 function isLegalNotice(file: string): boolean {

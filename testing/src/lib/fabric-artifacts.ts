@@ -1,5 +1,5 @@
 import type { ArtifactPin } from "./artifacts";
-import { FABRIC_TARGETS } from "./fabric-targets";
+import { MOD_TARGETS } from "./mod-targets";
 import { catalogVersion } from "./product";
 
 const CHECKSUM_TABLE = "testing/src/lib/fabric-artifacts.ts";
@@ -61,7 +61,7 @@ const PROXY_LITE_2_12_0 = proxyLitePin("2.12.0", "CsEpiziv", "dca0d05685afaa25d5
 const PROXY_LITE_2_13_0 = proxyLitePin("2.13.0", "ghr5GlmJ", "d368370e4507b4df50487996e3bec3323667a3654f2221aa3af2e058cd0dd571");
 
 function coveringEveryTarget(pins: Readonly<Record<string, ArtifactPin>>): Readonly<Record<string, ArtifactPin>> {
-  const targets = FABRIC_TARGETS.map((target) => target.minecraft);
+  const targets = MOD_TARGETS.fabric.map((target) => target.minecraft);
   const missing = targets.filter((minecraft) => !Object.hasOwn(pins, minecraft));
   const stale = Object.keys(pins).filter((minecraft) => !targets.includes(minecraft));
   if (missing.length > 0 || stale.length > 0) {
@@ -89,5 +89,5 @@ export function fabricProxyLite(minecraft: string): ArtifactPin {
 }
 
 export function fabricTargetArtifacts(): ArtifactPin[] {
-  return FABRIC_TARGETS.flatMap((target) => [catalogFabricApi(target.minecraft), fabricProxyLite(target.minecraft)]);
+  return MOD_TARGETS.fabric.flatMap((target) => [catalogFabricApi(target.minecraft), fabricProxyLite(target.minecraft)]);
 }

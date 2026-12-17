@@ -50,9 +50,30 @@
                 "additionalProperties": false
               }
             ]
+          },
+          "proxyForwarding": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "support": { "type": "string", "const": "supported" }
+                },
+                "required": ["support"],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "support": { "type": "string", "const": "unavailable" },
+                  "reason": { "type": "string", "minLength": 1 }
+                },
+                "required": ["support", "reason"],
+                "additionalProperties": false
+              }
+            ]
           }
         },
-        "required": ["minecraft", "java", "packetEvents"],
+        "required": ["minecraft", "java", "packetEvents", "proxyForwarding"],
         "additionalProperties": false
       }
     }

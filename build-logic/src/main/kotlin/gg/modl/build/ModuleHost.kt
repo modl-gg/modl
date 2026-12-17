@@ -1,6 +1,8 @@
 package gg.modl.build
 
 import gg.modl.build.fabric.FabricModLayout
+import gg.modl.build.forge.ForgeModLayout
+import gg.modl.build.neoforge.NeoForgeModLayout
 import org.gradle.api.attributes.Attribute
 
 enum class ModuleHost(val descriptor: String?) {
@@ -10,6 +12,8 @@ enum class ModuleHost(val descriptor: String?) {
     BUNGEECORD("bungee.yml"),
     BUNGEE_CHAT(null),
     FABRIC(FabricModLayout.MOD_METADATA),
+    NEOFORGE(NeoForgeModLayout.MOD_METADATA),
+    FORGE(ForgeModLayout.MOD_METADATA),
     SERVER(null),
     COMPILE_ONLY(null);
 

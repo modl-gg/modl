@@ -6,6 +6,9 @@
       "packetEvents": {
         "support": "unavailable",
         "reason": "PacketEvents has no Fabric build for Minecraft 1.20.1"
+      },
+      "proxyForwarding": {
+        "support": "supported"
       }
     },
     {
@@ -15,6 +18,9 @@
         "support": "broken",
         "breaks": ">=2.14.0 <=2.15.1",
         "reason": "PacketEvents 2.14.0 to 2.15.1 for Fabric stop the server at start on this version (NoSuchMethodError on a method that 1.21.5 added)"
+      },
+      "proxyForwarding": {
+        "support": "supported"
       }
     },
     {
@@ -24,12 +30,18 @@
         "support": "broken",
         "breaks": ">=2.14.0 <=2.15.1",
         "reason": "PacketEvents 2.14.0 to 2.15.1 for Fabric stop the server at start on this version (NoSuchMethodError on a method that 1.21.5 added)"
+      },
+      "proxyForwarding": {
+        "support": "supported"
       }
     },
     {
       "minecraft": "1.21.11",
       "java": 21,
       "packetEvents": {
+        "support": "supported"
+      },
+      "proxyForwarding": {
         "support": "supported"
       }
     },
@@ -38,12 +50,18 @@
       "java": 25,
       "packetEvents": {
         "support": "supported"
+      },
+      "proxyForwarding": {
+        "support": "supported"
       }
     },
     {
       "minecraft": "26.3",
       "java": 25,
       "packetEvents": {
+        "support": "supported"
+      },
+      "proxyForwarding": {
         "support": "supported"
       }
     },
@@ -54,6 +72,9 @@
         "support": "broken",
         "breaks": "<=2.15.1",
         "reason": "PacketEvents 2.15.1 maps Minecraft 26.4 as 26.1 and disconnects every login on the changed 26.4 login packets"
+      },
+      "proxyForwarding": {
+        "support": "supported"
       }
     }
   ]

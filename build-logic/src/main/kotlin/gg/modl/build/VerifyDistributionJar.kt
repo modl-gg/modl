@@ -52,8 +52,16 @@ abstract class VerifyDistributionJar : DefaultTask() {
     @get:Input
     abstract val shaded: ListProperty<PackageRelocation>
 
+    @get:Input
+    abstract val shadedLibraries: SetProperty<ShadedLibrary>
+
     @get:OutputFile
     abstract val report: RegularFileProperty
+
+    init {
+        shadedLibraries.convention(emptySet())
+        bundledModules.convention(emptyList())
+    }
 
     fun packs(runtimeClasspath: Configuration) {
         val artifacts = runtimeClasspath.incoming.artifacts
@@ -91,6 +99,7 @@ abstract class VerifyDistributionJar : DefaultTask() {
                 payload = pin,
                 runtimeLoaded = runtimeLoaded.get(),
                 shaded = shaded.get(),
+                shadedLibraries = shadedLibraries.get(),
             )
         )
         val findings = inspect(jar, payloadArchive)

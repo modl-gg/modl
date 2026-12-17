@@ -4,7 +4,7 @@ import { join } from "node:path";
 import test from "node:test";
 import { ARTIFACTS, BUNGEECORD_BUILD, SOFTWARE_NAMES } from "./artifacts";
 import { catalogFabricLoader } from "./fabric";
-import { compareReleases, FABRIC_TARGETS, type FabricTarget } from "./fabric-targets";
+import { compareReleases, MOD_TARGETS, type ModTarget } from "./mod-targets";
 import { LINES } from "./lines";
 import { REPO_ROOT } from "./paths";
 
@@ -21,7 +21,7 @@ const LOADER_MENTION = /Fabric Loader (\d+(?:\.\d+)+)/g;
 const TEST_TARGETS = /^Test targets: (.+)\.$/m;
 const TARGET_SEPARATOR = "; ";
 
-type PacketEvents = FabricTarget["packetEvents"];
+type PacketEvents = ModTarget["packetEvents"];
 
 interface VersionRow {
   minecraft: string;
@@ -93,8 +93,8 @@ function pinnedTestTargets(): TestTargets {
 await test("the Fabric version table of the wiki lists the Minecraft versions, Java, and PacketEvents support of targets.json", () => {
   const rows = versionRows(readFileSync(FABRIC_PAGE, "utf8"));
 
-  assert.deepEqual(rows.map((row) => row.minecraft), FABRIC_TARGETS.map((target) => target.minecraft));
-  for (const [index, target] of FABRIC_TARGETS.entries()) {
+  assert.deepEqual(rows.map((row) => row.minecraft), MOD_TARGETS.fabric.map((target) => target.minecraft));
+  for (const [index, target] of MOD_TARGETS.fabric.entries()) {
     const row = rows[index];
     assert.ok(row);
     assert.equal(LEADING_NUMBER.exec(row.java)?.[0], String(target.java), `Java for Minecraft ${target.minecraft}`);

@@ -11,11 +11,11 @@ object PluginRelocations {
 
     val ALL = listOf(PROTOBUF, GSON, BUF_VALIDATE)
 
-    val SHARED_CLASS_LOADER_ONLY = listOf(
-        PackageRelocation("org.yaml.snakeyaml", "gg.modl.libs.snakeyaml", providedBy = "SNAKEYAML"),
-        PackageRelocation("org.java_websocket", "gg.modl.libs.websocket", providedBy = "JAVA_WEBSOCKET"),
-        PackageRelocation("revxrsal.commands", "gg.modl.libs.lamp", providedBy = "LAMP_COMMON"),
-    )
+    val SNAKEYAML = PackageRelocation("org.yaml.snakeyaml", "gg.modl.libs.snakeyaml", providedBy = "SNAKEYAML")
+    val JAVA_WEBSOCKET = PackageRelocation("org.java_websocket", "gg.modl.libs.websocket", providedBy = "JAVA_WEBSOCKET")
+    val LAMP = PackageRelocation("revxrsal.commands", "gg.modl.libs.lamp", providedBy = "LAMP_COMMON")
+
+    val SHARED_CLASS_LOADER_ONLY = listOf(SNAKEYAML, JAVA_WEBSOCKET, LAMP)
 
     val SHARED_CLASS_LOADER = ALL + SHARED_CLASS_LOADER_ONLY
 

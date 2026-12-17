@@ -1,11 +1,11 @@
-package gg.modl.build.fabric
+package gg.modl.build.mods
 
 import gg.modl.build.PackageRelocation
 import gg.modl.build.PluginRelocations
 import gg.modl.build.VendoredComponent
 
-object FabricRelocations {
-    private const val SHADED = "FABRIC_MOD"
+object ModRelocations {
+    private const val SHADED = "MOD_JAR"
 
     val SHADED_ONLY = listOf(
         PackageRelocation(VendoredComponent.LIBBY.packageName, "gg.modl.libs.libby", providedBy = SHADED),

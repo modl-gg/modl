@@ -55,7 +55,7 @@ while IFS= read -r file; do
       ;;
     listings/* | README.md)
       ;;
-    minecraft/platforms/fabric/targets.json | minecraft/platforms/fabric/targets.schema.json | gradle/libs.versions.toml)
+    minecraft/platforms/*/targets.json | minecraft/platforms/targets.schema.json | gradle/libs.versions.toml)
       java=true
       harness=true
       ;;

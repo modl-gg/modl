@@ -6,7 +6,7 @@ import { requestSignal } from "./cancellation";
 import type { ServerConsole } from "./console";
 import { ConnectedPlatforms } from "./contract";
 import { catalogFabricApi, fabricProxyLite } from "./fabric-artifacts";
-import { compareReleases, FABRIC_TARGETS, packetEventsMissing, type FabricTarget } from "./fabric-targets";
+import { compareReleases, MOD_TARGETS, packetEventsMissing, type ModTarget } from "./mod-targets";
 import { runOneShot } from "./docker";
 import { temurinJre } from "./java-runtime";
 import type { Logger } from "./log";
@@ -240,7 +240,7 @@ export class FabricBuild implements GameServerBuild {
   }
 }
 
-function fabricBuild(target: FabricTarget): FabricBuild {
+function fabricBuild(target: ModTarget): FabricBuild {
   const dayTimeline = Number(target.minecraft.split(".")[0]) >= FIRST_DAY_TIMELINE_MAJOR;
   return new FabricBuild({
     minecraft: target.minecraft,
@@ -253,4 +253,4 @@ function fabricBuild(target: FabricTarget): FabricBuild {
   });
 }
 
-export const FABRIC_BUILDS: ReadonlyMap<string, FabricBuild> = new Map(FABRIC_TARGETS.map((target) => [target.minecraft, fabricBuild(target)]));
+export const FABRIC_BUILDS: ReadonlyMap<string, FabricBuild> = new Map(MOD_TARGETS.fabric.map((target) => [target.minecraft, fabricBuild(target)]));

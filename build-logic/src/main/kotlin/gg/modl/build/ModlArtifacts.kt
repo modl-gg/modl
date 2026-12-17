@@ -13,6 +13,8 @@ object ModlArtifacts {
     const val RELEASE_JAR = "release-jar"
     const val RELEASE_TOOL = "release-tool"
     const val FABRIC_ADAPTER = "fabric-adapter"
+    const val NEOFORGE_ADAPTER = "neoforge-adapter"
+    const val FORGE_ADAPTER = "forge-adapter"
 }
 
 fun AttributeContainer.modlArtifact(objects: ObjectFactory, type: String) {

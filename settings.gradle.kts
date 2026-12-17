@@ -16,9 +16,8 @@ pluginManagement {
 }
 
 plugins {
-    id("modl.fabric-repositories")
     id("modl.repositories")
-    id("modl.fabric-projects")
+    id("modl.mod-projects")
 }
 
 rootProject.name = "modl"

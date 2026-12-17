@@ -1,5 +1,6 @@
 package gg.modl.minecraft.core.command.error;
 
+import gg.modl.minecraft.core.locale.LocaleManager;
 import org.junit.jupiter.api.Test;
 import org.yaml.snakeyaml.Yaml;
 import revxrsal.commands.Lamp;
@@ -139,7 +140,7 @@ class StandardCommandErrorsTest {
 
     @SuppressWarnings("unchecked")
     private static Map<String, String> commandErrors(String locale) throws IOException {
-        try (InputStream input = StandardCommandErrorsTest.class.getResourceAsStream("/locale/" + locale + ".yml")) {
+        try (InputStream input = LocaleManager.class.getResourceAsStream(LocaleManager.bundledResource(locale))) {
             Map<String, Object> root = new Yaml().load(input);
             return (Map<String, String>) root.get("command_errors");
         }

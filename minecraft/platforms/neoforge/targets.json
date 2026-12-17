@@ -1,0 +1,72 @@
+{
+  "targets": [
+    {
+      "minecraft": "1.21.1",
+      "java": 21,
+      "packetEvents": {
+        "support": "unavailable",
+        "reason": "PacketEvents has no NeoForge build"
+      },
+      "proxyForwarding": {
+        "support": "supported"
+      }
+    },
+    {
+      "minecraft": "1.21.4",
+      "java": 21,
+      "packetEvents": {
+        "support": "unavailable",
+        "reason": "PacketEvents has no NeoForge build"
+      },
+      "proxyForwarding": {
+        "support": "supported"
+      }
+    },
+    {
+      "minecraft": "1.21.11",
+      "java": 21,
+      "packetEvents": {
+        "support": "unavailable",
+        "reason": "PacketEvents has no NeoForge build"
+      },
+      "proxyForwarding": {
+        "support": "supported"
+      }
+    },
+    {
+      "minecraft": "26.2",
+      "java": 25,
+      "packetEvents": {
+        "support": "unavailable",
+        "reason": "PacketEvents has no NeoForge build"
+      },
+      "proxyForwarding": {
+        "support": "supported"
+      }
+    },
+    {
+      "minecraft": "26.3",
+      "java": 25,
+      "packetEvents": {
+        "support": "unavailable",
+        "reason": "PacketEvents has no NeoForge build"
+      },
+      "proxyForwarding": {
+        "support": "unavailable",
+        "reason": "Proxy-Compatible-Forge 1.3.1 stops NeoForge 26.3 and newer at start, and NeoVelocity has no build for Minecraft 26; behind-proxy waits for a forwarding mod that supports them"
+      }
+    },
+    {
+      "minecraft": "26.4",
+      "java": 25,
+      "packetEvents": {
+        "support": "unavailable",
+        "reason": "PacketEvents has no NeoForge build"
+      },
+      "proxyForwarding": {
+        "support": "unavailable",
+        "reason": "Proxy-Compatible-Forge 1.3.1 stops NeoForge 26.3 and newer at start, and NeoVelocity has no build for Minecraft 26; behind-proxy waits for a forwarding mod that supports them"
+      }
+    }
+  ]
+}

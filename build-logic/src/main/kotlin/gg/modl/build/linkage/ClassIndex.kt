@@ -5,7 +5,9 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
 
 class ClassIndex(classFiles: Iterable<ClassFile>) {
-    private val classes = classFiles.associateBy { it.name }
+    private val classes: Map<String, ClassFile> = LinkedHashMap<String, ClassFile>().also { index ->
+        classFiles.forEach { index.putIfAbsent(it.name, it) }
+    }
 
     val names: Set<String>
         get() = classes.keys

@@ -1,5 +1,7 @@
 package gg.modl.build.fabric
 
+import gg.modl.build.mods.MixinSources
+import gg.modl.build.mods.PacketEventsSupport
 import gg.modl.build.linkage.ClassFile
 import org.gradle.api.DefaultTask
 import org.gradle.api.GradleException
@@ -14,7 +16,6 @@ import org.gradle.api.tasks.OutputDirectory
 import org.gradle.api.tasks.PathSensitive
 import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.TaskAction
-import java.io.File
 
 @CacheableTask
 abstract class WriteFabricAdapterMetadata : DefaultTask() {
@@ -89,15 +90,7 @@ abstract class WriteFabricAdapterMetadata : DefaultTask() {
         )
     }
 
-    private fun mixinClasses(): List<String> {
-        val packagePath = FabricModLayout.MIXIN_PACKAGE.replace('.', File.separatorChar)
-        return sources.files.asSequence()
-            .map { root -> root.resolve(packagePath) }
-            .flatMap { base -> base.walkTopDown().filter { it.isFile && it.extension == "java" }.map { base to it } }
-            .map { (base, file) -> file.relativeTo(base).path.removeSuffix(".java").replace(File.separatorChar, '.') }
-            .sorted()
-            .toList()
-    }
+    private fun mixinClasses(): List<String> = MixinSources.classes(sources.files, FabricModLayout.MIXIN_PACKAGE)
 
     private companion object {
         const val CLASS_SUFFIX = ".class"

@@ -70,8 +70,8 @@ public class LocaleManager {
         return LocaleManager.class.getResource(bundledResource(locale)) != null;
     }
 
-    private static String bundledResource(String locale) {
-        return "/locale/" + locale + ".yml";
+    public static String bundledResource(String locale) {
+        return locale + ".yml";
     }
 
     public void setConfigValues(@Nullable Map<String, Object> config) {

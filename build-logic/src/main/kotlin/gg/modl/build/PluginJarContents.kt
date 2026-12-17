@@ -11,7 +11,7 @@ object PluginJarContents {
     const val RUNTIME_LAYOUT_CLASS = "gg.modl.minecraft.core.PluginJarLayout"
 
     private val EXCLUDED_FILE_NAMES = setOf("module-info.class")
-    private val EXCLUDED_DIRECTORIES = listOf("META-INF/maven", "META-INF/proguard")
+    private val EXCLUDED_DIRECTORIES = listOf("META-INF/maven", "META-INF/proguard", "META-INF/versions", "google/protobuf")
     private val EXCLUDED_META_INF_SUFFIXES = listOf(".kotlin_module")
     private val LAYOUT_DIRECTORIES = listOf(LegalNotices.JAR_LICENSE_TEXTS, EMBEDDED_PAYLOAD_DIRECTORY, BUNDLED_LIBRARIES_DIRECTORY)
 

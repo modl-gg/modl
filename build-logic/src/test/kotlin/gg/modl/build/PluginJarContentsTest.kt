@@ -8,10 +8,10 @@ import org.junit.jupiter.api.Test
 class PluginJarContentsTest {
     @Test
     fun theShadowPatternsAndTheVerifierExcludeTheSameEntries() {
-        assertEquals(listOf("**/module-info.class", "META-INF/maven/**", "META-INF/proguard/**", "META-INF/*.kotlin_module"),
-            PluginJarContents.EXCLUDED_PATTERNS)
-        listOf("module-info.class", "META-INF/versions/9/module-info.class", "META-INF/maven/a/b/pom.xml", "META-INF/proguard/x.pro",
-            "META-INF/core.kotlin_module").forEach { assertTrue(PluginJarContents.isExcluded(it), it) }
+        assertEquals(listOf("**/module-info.class", "META-INF/maven/**", "META-INF/proguard/**", "META-INF/versions/**", "google/protobuf/**",
+            "META-INF/*.kotlin_module"), PluginJarContents.EXCLUDED_PATTERNS)
+        listOf("module-info.class", "META-INF/versions/9/module-info.class", "META-INF/versions/9/org/yaml/Logger.class",
+            "META-INF/maven/a/b/pom.xml", "META-INF/proguard/x.pro", "google/protobuf/any.proto", "META-INF/core.kotlin_module").forEach { assertTrue(PluginJarContents.isExcluded(it), it) }
         listOf("gg/modl/Module.class", "META-INF/services/x", "META-INF/sub/core.kotlin_module")
             .forEach { assertFalse(PluginJarContents.isExcluded(it), it) }
     }

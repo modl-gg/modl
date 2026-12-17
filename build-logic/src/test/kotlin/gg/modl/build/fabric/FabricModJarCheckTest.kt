@@ -2,6 +2,8 @@ package gg.modl.build.fabric
 
 import gg.modl.build.ArchiveEntries
 import gg.modl.build.PluginRelocations
+import gg.modl.build.mods.ModRelocations
+import gg.modl.build.mods.PacketEventsSupport
 import groovy.json.JsonOutput
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -18,7 +20,7 @@ class FabricModJarCheckTest {
             modId = MOD_ID,
             version = VERSION,
             adapterIds = setOf(ADAPTER_1_20_1, ADAPTER_26_4),
-            relocations = PluginRelocations.SHARED_CLASS_LOADER + FabricRelocations.SHADED_ONLY,
+            relocations = PluginRelocations.SHARED_CLASS_LOADER + ModRelocations.SHADED_ONLY,
         )
     )
 

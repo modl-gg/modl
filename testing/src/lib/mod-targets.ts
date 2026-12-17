@@ -3,9 +3,12 @@ import { join } from "node:path";
 import { z } from "zod";
 import { REPO_ROOT } from "./paths";
 
-const FABRIC_DIRECTORY = join(REPO_ROOT, "minecraft", "platforms", "fabric");
-const FABRIC_TARGETS_FILE = join(FABRIC_DIRECTORY, "targets.json");
-export const FABRIC_TARGETS_SCHEMA_FILE = join(FABRIC_DIRECTORY, "targets.schema.json");
+export const MOD_LOADERS = ["fabric", "neoforge", "forge"] as const;
+
+export type ModLoaderId = (typeof MOD_LOADERS)[number];
+
+const PLATFORMS_DIRECTORY = join(REPO_ROOT, "minecraft", "platforms");
+export const MOD_TARGETS_SCHEMA_FILE = join(PLATFORMS_DIRECTORY, "targets.schema.json");
 const RELEASE = /^\d+(\.\d+)+$/;
 const PACKETEVENTS_RANGE = /^(>=|<=|>|<|=)?\d+(\.\d+)*( (>=|<=|>|<|=)?\d+(\.\d+)*)*$/;
 const OLDEST_TARGET_JAVA = 17;
@@ -17,21 +20,27 @@ const packetEventsSchema = z.discriminatedUnion("support", [
   z.strictObject({ support: z.literal("broken"), breaks: z.string().regex(PACKETEVENTS_RANGE), reason: z.string().min(1) }),
 ]);
 
-export const fabricTargetsSchema = z.strictObject({
+const proxyForwardingSchema = z.discriminatedUnion("support", [
+  z.strictObject({ support: z.literal("supported") }),
+  z.strictObject({ support: z.literal("unavailable"), reason: z.string().min(1) }),
+]);
+
+export const modTargetsSchema = z.strictObject({
   targets: z
     .array(
       z.strictObject({
         minecraft: z.string().regex(RELEASE),
         java: z.number().int().min(OLDEST_TARGET_JAVA).max(NEWEST_TARGET_JAVA),
         packetEvents: packetEventsSchema,
+        proxyForwarding: proxyForwardingSchema,
       }),
     )
     .min(1),
 });
 
-export type FabricTarget = z.infer<typeof fabricTargetsSchema>["targets"][number];
+export type ModTarget = z.infer<typeof modTargetsSchema>["targets"][number];
 
-export type FabricLineName = `fabric-${string}`;
+export type ModLineName = `${ModLoaderId}-${string}`;
 
 export function compareReleases(left: string, right: string): number {
   const a = left.split(".").map(Number);
@@ -43,17 +52,26 @@ export function compareReleases(left: string, right: string): number {
   return 0;
 }
 
-function readFabricTargets(): readonly FabricTarget[] {
-  const content: unknown = JSON.parse(readFileSync(FABRIC_TARGETS_FILE, "utf8"));
-  const parsed = fabricTargetsSchema.safeParse(content);
-  if (!parsed.success) throw new Error(`${FABRIC_TARGETS_FILE} does not match ${FABRIC_TARGETS_SCHEMA_FILE}: ${parsed.error.message}`);
+export function modTargetsFile(loader: ModLoaderId): string {
+  return join(PLATFORMS_DIRECTORY, loader, "targets.json");
+}
+
+function readModTargets(loader: ModLoaderId): readonly ModTarget[] {
+  const file = modTargetsFile(loader);
+  const content: unknown = JSON.parse(readFileSync(file, "utf8"));
+  const parsed = modTargetsSchema.safeParse(content);
+  if (!parsed.success) throw new Error(`${file} does not match ${MOD_TARGETS_SCHEMA_FILE}: ${parsed.error.message}`);
   return parsed.data.targets;
 }
 
-export const FABRIC_TARGETS: readonly FabricTarget[] = readFabricTargets();
+export const MOD_TARGETS: Readonly<Record<ModLoaderId, readonly ModTarget[]>> = {
+  fabric: readModTargets("fabric"),
+  neoforge: readModTargets("neoforge"),
+  forge: readModTargets("forge"),
+};
 
-export function fabricLineName(target: FabricTarget): FabricLineName {
-  return `fabric-${target.minecraft}`;
+export function modLineName<L extends ModLoaderId>(loader: L, target: ModTarget): `${L}-${string}` {
+  return `${loader}-${target.minecraft}`;
 }
 
 const RANGE_COMPARATOR = /^(>=|<=|>|<|=)?(\d+(?:\.\d+)*)$/;
@@ -77,17 +95,17 @@ function satisfiesComparator(version: string, comparator: string, range: string)
   const operator = match?.[1] ?? "=";
   const bound = match?.[2];
   if (bound === undefined || !isComparatorOperator(operator)) {
-    throw new Error(`${FABRIC_TARGETS_FILE}: the harness reads PacketEvents ranges as space-separated >=, <=, >, <, or = comparators of plain releases, not '${range}'`);
+    throw new Error(`${MOD_TARGETS_SCHEMA_FILE}: the harness reads PacketEvents ranges as space-separated >=, <=, >, <, or = comparators of plain releases, not '${range}'`);
   }
   return COMPARATORS[operator](compareReleases(version, bound));
 }
 
 export function versionInRange(version: string, range: string): boolean {
-  if (!RELEASE.test(version)) throw new Error(`PacketEvents ${version} is not a plain release, so the harness cannot compare it with ${FABRIC_TARGETS_FILE}`);
+  if (!RELEASE.test(version)) throw new Error(`PacketEvents ${version} is not a plain release, so the harness cannot compare it with the mod targets`);
   return range.trim().split(/\s+/).every((comparator) => satisfiesComparator(version, comparator, range));
 }
 
-export function packetEventsMissing(target: FabricTarget, packetEventsVersion: string): string | null {
+export function packetEventsMissing(target: ModTarget, packetEventsVersion: string): string | null {
   switch (target.packetEvents.support) {
     case "supported":
       return null;
@@ -95,5 +113,14 @@ export function packetEventsMissing(target: FabricTarget, packetEventsVersion: s
       return target.packetEvents.reason;
     case "broken":
       return versionInRange(packetEventsVersion, target.packetEvents.breaks) ? target.packetEvents.reason : null;
+  }
+}
+
+export function proxyForwardingMissing(target: ModTarget): string | null {
+  switch (target.proxyForwarding.support) {
+    case "supported":
+      return null;
+    case "unavailable":
+      return target.proxyForwarding.reason;
   }
 }

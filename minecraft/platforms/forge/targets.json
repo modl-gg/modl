@@ -1,0 +1,15 @@
+{
+  "targets": [
+    {
+      "minecraft": "1.20.1",
+      "java": 17,
+      "packetEvents": {
+        "support": "unavailable",
+        "reason": "PacketEvents has no Forge build"
+      },
+      "proxyForwarding": {
+        "support": "supported"
+      }
+    }
+  ]
+}
