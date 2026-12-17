@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import test from "node:test";
-import { ARTIFACTS, BUNGEECORD_BUILD } from "./artifacts";
+import { ARTIFACTS, BUNGEECORD_BUILD, SOFTWARE_NAMES } from "./artifacts";
 import { catalogFabricLoader } from "./fabric";
 import { compareReleases, FABRIC_TARGETS, type FabricTarget } from "./fabric-targets";
 import { LINES } from "./lines";
@@ -20,8 +20,6 @@ const BROKEN_PREFIX = "do not install";
 const LOADER_MENTION = /Fabric Loader (\d+(?:\.\d+)+)/g;
 const TEST_TARGETS = /^Test targets: (.+)\.$/m;
 const TARGET_SEPARATOR = "; ";
-const VELOCITY = "Velocity";
-const BUNGEECORD = "BungeeCord";
 
 type PacketEvents = FabricTarget["packetEvents"];
 
@@ -86,9 +84,9 @@ function pinnedTestTargets(): TestTargets {
   };
   for (const line of LINES) {
     add(line.paper.software, line.paper.minecraftVersion);
-    if (line.velocity !== null) add(VELOCITY, ARTIFACTS[line.velocity].source.version);
+    if (line.velocity !== null) add(SOFTWARE_NAMES.velocity, ARTIFACTS[line.velocity].source.version);
   }
-  add(BUNGEECORD, String(BUNGEECORD_BUILD));
+  add(SOFTWARE_NAMES.bungeecord, String(BUNGEECORD_BUILD));
   return sorted(targets);
 }
 

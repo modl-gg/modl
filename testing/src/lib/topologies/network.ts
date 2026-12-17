@@ -1,4 +1,4 @@
-import { ARTIFACTS, type ArtifactId, type ArtifactRef, type ProxyArtifactId } from "../artifacts";
+import { ARTIFACTS, SOFTWARE_NAMES, type ArtifactId, type ArtifactRef, type ProxyArtifactId } from "../artifacts";
 import { readYamlValue, type ProxyBackend } from "../config-files";
 import { ConsolePatterns } from "../contract";
 import { slotPort, TOPOLOGY_BASE_PORTS } from "../host-slot";
@@ -60,7 +60,7 @@ interface ProxyFlavor {
 const VELOCITY: ProxyFlavor = {
   topology: "network",
   kind: "velocity",
-  label: "Velocity",
+  label: SOFTWARE_NAMES.velocity,
   proxyJar: requireVelocity,
   packetEvents: "packeteventsVelocity",
   forwardingMode: "modern forwarding",
@@ -73,7 +73,7 @@ const VELOCITY: ProxyFlavor = {
 const BUNGEECORD: ProxyFlavor = {
   topology: "network-bungee",
   kind: "bungeecord",
-  label: "BungeeCord",
+  label: SOFTWARE_NAMES.bungeecord,
   proxyJar: () => "bungeecord",
   packetEvents: "packeteventsBungeecord",
   forwardingMode: "BungeeCord IP forwarding",

@@ -15,6 +15,8 @@ import { processExists, sha256OfFile } from "./util";
 
 type FillProject = "paper" | "folia" | "velocity";
 
+export const SOFTWARE_NAMES = { paper: "Paper", folia: "Folia", velocity: "Velocity", bungeecord: "BungeeCord", fabric: "Fabric" } as const;
+
 interface FillSource {
   kind: "fill";
   project: FillProject;
