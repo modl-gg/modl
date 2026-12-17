@@ -20,12 +20,12 @@ final class TrackedDataSource implements DataSource {
 
     @Override
     public Connection getConnection() throws SQLException {
-        return tracker.tracked(target.getConnection(), role);
+        return tracker.open(role, target::getConnection);
     }
 
     @Override
     public Connection getConnection(String username, String password) throws SQLException {
-        return tracker.tracked(target.getConnection(username, password), role);
+        return tracker.open(role, () -> target.getConnection(username, password));
     }
 
     @Override

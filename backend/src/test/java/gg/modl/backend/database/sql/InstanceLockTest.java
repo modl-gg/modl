@@ -30,7 +30,6 @@ import org.junit.jupiter.api.io.TempDir;
 
 class InstanceLockTest {
     private static final Duration SHORT_WAIT = Duration.ofMillis(750);
-    private static final Duration RELEASE_WAIT = LockRelease.RECHECK_INTERVAL.multipliedBy(5);
     private static final AdvisoryInstanceLock.Timing SHORT_TIMING =
         new AdvisoryInstanceLock.Timing(Duration.ofSeconds(2), Duration.ofMillis(250), Duration.ofSeconds(30),
             Duration.ofHours(1), true, Duration.ofSeconds(5));
@@ -99,7 +98,7 @@ class InstanceLockTest {
 
         open.close();
 
-        FileInstanceLock.acquire(databaseDirectory(), releaseFor(new ConnectionTracker()), RELEASE_WAIT).destroy();
+        FileInstanceLock.acquire(databaseDirectory(), releaseFor(new ConnectionTracker()), Duration.ZERO).destroy();
         assertNull(System.getProperty(marker()));
     }
 

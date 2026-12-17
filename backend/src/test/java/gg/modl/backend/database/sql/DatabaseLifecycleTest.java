@@ -34,7 +34,6 @@ class DatabaseLifecycleTest {
     private static final Duration CLOSE_BOUND = Duration.ofSeconds(12);
     private static final Duration SHORT_DRAIN_BUDGET = DatabaseLifecycle.CANCEL_MARGIN.plusMillis(50);
     private static final Duration SHORT_WAIT = Duration.ofMillis(500);
-    private static final Duration RELEASE_WAIT = LockRelease.RECHECK_INTERVAL.multipliedBy(5);
     private static final Duration AWAIT_TIMEOUT = Duration.ofSeconds(30);
     private static final Duration POLL = Duration.ofMillis(5);
     private static final int BACKUP_MEBIBYTES = 256;
@@ -176,7 +175,7 @@ class DatabaseLifecycleTest {
         writer.close();
 
         FileInstanceLock.acquire(dataDirectory.resolve("database"),
-            new LockRelease(new ConnectionTracker(), ClassLoader.getPlatformClassLoader()), RELEASE_WAIT).destroy();
+            new LockRelease(new ConnectionTracker(), ClassLoader.getPlatformClassLoader()), Duration.ZERO).destroy();
         assertNull(System.getProperty(marker()));
     }
 

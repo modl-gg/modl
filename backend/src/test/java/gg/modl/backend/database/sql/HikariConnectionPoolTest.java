@@ -38,7 +38,7 @@ class HikariConnectionPoolTest {
         LockRelease release = new LockRelease(tracker, () -> { });
         FileInstanceLock lock = FileInstanceLock.acquire(databaseDirectory(), release, Duration.ZERO);
         SlowConnections slow = new SlowConnections(sqlite());
-        HikariConnectionPool pool = HikariConnectionPool.open("modl-test", tracker.track(slow, ConnectionRole.POOL), POOL_SIZE,
+        HikariConnectionPool pool = HikariConnectionPool.open("modl-test", slow, tracker, POOL_SIZE,
             HikariConnectionPool.NO_MAX_LIFETIME, null, HikariConnectionPool.NO_SETTINGS);
         try {
             try (Connection first = pool.dataSource().getConnection()) {
@@ -64,7 +64,7 @@ class HikariConnectionPoolTest {
     @Test
     void closingThePoolSourceClosesTheConnectionsItHandedOutAndRefusesNewOnes() throws SQLException {
         ConnectionTracker tracker = new ConnectionTracker();
-        PoolConnectionSource source = new PoolConnectionSource(tracker.track(sqlite(), ConnectionRole.POOL), AWAIT);
+        PoolConnectionSource source = new PoolConnectionSource(sqlite(), tracker);
         Connection leftBehind = source.getConnection();
 
         source.close();

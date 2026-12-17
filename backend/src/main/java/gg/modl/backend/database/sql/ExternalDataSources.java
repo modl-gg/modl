@@ -21,7 +21,7 @@ final class ExternalDataSources implements ConnectionPools {
     static ExternalDataSources open(DataSource connections, DatabaseDialect dialect, int poolSize, ConnectionTracker tracker,
                                     @Nullable MetricsTrackerFactory metrics) {
         return new ExternalDataSources(HikariConnectionPool.open("modl-" + dialect.name().toLowerCase(Locale.ROOT),
-            tracker.track(connections, ConnectionRole.POOL), poolSize, MAX_LIFETIME, metrics,
+            connections, tracker, poolSize, MAX_LIFETIME, metrics,
             config -> config.setTransactionIsolation(READ_COMMITTED)));
     }
 

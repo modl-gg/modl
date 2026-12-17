@@ -17,6 +17,10 @@ final class RetainedLocks {
         RETAINED.add(lockHolder);
     }
 
+    static synchronized void forget(Object lockHolder) {
+        RETAINED.remove(lockHolder);
+    }
+
     private static void keepReachableUntilExit() {
         Thread.ofPlatform().daemon().name("modl-retained-locks").start(RetainedLocks::awaitExit);
     }

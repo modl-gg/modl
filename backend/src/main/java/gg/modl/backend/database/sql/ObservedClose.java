@@ -5,6 +5,7 @@ import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
 import java.sql.Connection;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Consumer;
 
 final class ObservedClose {
     private static final String CLOSE = "close";
@@ -14,7 +15,7 @@ final class ObservedClose {
     private ObservedClose() {
     }
 
-    static Connection onFirstClose(Connection connection, Runnable closed) {
+    static Connection onFirstClose(Connection connection, Consumer<Connection> closed) {
         AtomicBoolean done = new AtomicBoolean();
         return (Connection) Proxy.newProxyInstance(ObservedClose.class.getClassLoader(), new Class<?>[] {Connection.class},
             (proxy, method, arguments) -> {
@@ -30,7 +31,7 @@ final class ObservedClose {
                     throw e.getCause();
                 } finally {
                     if (CLOSE.equals(method.getName()) && done.compareAndSet(false, true)) {
-                        closed.run();
+                        closed.accept((Connection) proxy);
                     }
                 }
             });

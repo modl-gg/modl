@@ -18,11 +18,11 @@ final class SqliteDataSources implements ConnectionPools {
 
     static SqliteDataSources open(SqliteConnections connections, ConnectionTracker tracker, @Nullable MetricsTrackerFactory metrics) {
         HikariConnectionPool writer = HikariConnectionPool.open("modl-sqlite-writer",
-            tracker.track(connections.writer(), ConnectionRole.POOL), WRITER_POOL_SIZE, HikariConnectionPool.NO_MAX_LIFETIME,
+            connections.writer(), tracker, WRITER_POOL_SIZE, HikariConnectionPool.NO_MAX_LIFETIME,
             metrics, HikariConnectionPool.NO_SETTINGS);
         try {
             return new SqliteDataSources(writer, HikariConnectionPool.open("modl-sqlite-reader",
-                tracker.track(connections.reader(), ConnectionRole.POOL), READER_POOL_SIZE, HikariConnectionPool.NO_MAX_LIFETIME,
+                connections.reader(), tracker, READER_POOL_SIZE, HikariConnectionPool.NO_MAX_LIFETIME,
                 metrics, config -> config.setConnectionInitSql(SqliteConnections.QUERY_ONLY)));
         } catch (RuntimeException e) {
             writer.close();

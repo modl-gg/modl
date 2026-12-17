@@ -15,8 +15,6 @@ final class HikariConnectionPool {
     static final Consumer<HikariConfig> NO_SETTINGS = config -> {
     };
 
-    private static final Duration OPENING_WAIT = DriverDataSource.DEFAULT_LOGIN_TIMEOUT.plus(CONNECTION_TIMEOUT);
-
     private final HikariDataSource pool;
     private final PoolConnectionSource connections;
 
@@ -25,9 +23,9 @@ final class HikariConnectionPool {
         this.connections = connections;
     }
 
-    static HikariConnectionPool open(String poolName, DataSource connections, int size, Duration maxLifetime,
-                                     @Nullable MetricsTrackerFactory metrics, Consumer<HikariConfig> settings) {
-        PoolConnectionSource owned = new PoolConnectionSource(connections, OPENING_WAIT);
+    static HikariConnectionPool open(String poolName, DataSource connections, ConnectionTracker tracker, int size,
+                                     Duration maxLifetime, @Nullable MetricsTrackerFactory metrics, Consumer<HikariConfig> settings) {
+        PoolConnectionSource owned = new PoolConnectionSource(connections, tracker);
         HikariConfig config = new HikariConfig();
         settings.accept(config);
         config.setPoolName(poolName);

@@ -5,7 +5,6 @@ import java.sql.Connection;
 import java.sql.SQLException;
 import java.sql.SQLFeatureNotSupportedException;
 import java.time.Duration;
-import java.util.Iterator;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -15,22 +14,20 @@ import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
 final class PoolConnectionSource implements DataSource {
+    static final Duration OPENING_MARGIN = Duration.ofSeconds(2);
+
     private static final Duration OPENING_POLL = Duration.ofMillis(10);
     private static final String CLOSED = "The connection pool is closed";
 
-    private interface Opening {
-        Connection open() throws SQLException;
-    }
-
     private final DataSource target;
-    private final Duration openingWait;
+    private final ConnectionTracker tracker;
     private final Set<Connection> open = ConcurrentHashMap.newKeySet();
     private final AtomicInteger opening = new AtomicInteger();
     private volatile boolean closed;
 
-    PoolConnectionSource(DataSource target, Duration openingWait) {
+    PoolConnectionSource(DataSource target, ConnectionTracker tracker) {
         this.target = target;
-        this.openingWait = openingWait;
+        this.tracker = tracker;
     }
 
     @Override
@@ -45,35 +42,39 @@ final class PoolConnectionSource implements DataSource {
 
     void close() {
         closed = true;
-        awaitOpening();
-        for (Iterator<Connection> connections = open.iterator(); connections.hasNext(); ) {
-            Connection connection = connections.next();
-            connections.remove();
-            closeQuietly(connection);
-        }
+        awaitOpening(openingWait());
+        open.forEach(PoolConnectionSource::closeQuietly);
     }
 
-    private Connection owned(Opening opener) throws SQLException {
+    private Connection owned(ConnectionOpening opener) throws SQLException {
         opening.incrementAndGet();
         try {
             if (closed) {
                 throw new SQLException(CLOSED);
             }
-            Connection connection = opener.open();
+            Connection connection = tracker.open(ConnectionRole.POOL, opener, open::remove);
             open.add(connection);
             if (closed) {
-                open.remove(connection);
                 closeQuietly(connection);
                 throw new SQLException(CLOSED);
             }
-            return ObservedClose.onFirstClose(connection, () -> open.remove(connection));
+            return connection;
         } finally {
             opening.decrementAndGet();
         }
     }
 
-    private void awaitOpening() {
-        long deadline = System.nanoTime() + openingWait.toNanos();
+    private Duration openingWait() {
+        try {
+            return Duration.ofSeconds(Math.max(0, target.getLoginTimeout())).plus(OPENING_MARGIN);
+        } catch (SQLException e) {
+            log.debug("The pool's data source did not report its login timeout", e);
+            return OPENING_MARGIN;
+        }
+    }
+
+    private void awaitOpening(Duration wait) {
+        long deadline = System.nanoTime() + wait.toNanos();
         while (opening.get() > 0) {
             if (System.nanoTime() >= deadline) {
                 log.warn("A database connection was still opening when its pool closed; it is closed once it opens");
