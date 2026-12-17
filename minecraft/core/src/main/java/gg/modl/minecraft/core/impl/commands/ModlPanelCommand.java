@@ -13,8 +13,11 @@ import gg.modl.minecraft.core.command.Staff2faGated;
 import gg.modl.minecraft.core.config.ConfigManager;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.staff.StaffPermissionService;
+import gg.modl.minecraft.core.text.ChatText;
+import gg.modl.minecraft.core.text.Decoration;
+import gg.modl.minecraft.core.text.NamedColor;
+import gg.modl.minecraft.core.text.TextClick;
 import gg.modl.minecraft.core.util.ApiFailures;
-import gg.modl.minecraft.core.util.ClickableJsonMessage;
 import gg.modl.minecraft.core.util.Throwables;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
@@ -92,15 +95,14 @@ public class ModlPanelCommand {
     }
 
     private void sendLoginLink(UUID playerUuid, PanelLoginLinkResponse response) {
-        String json = ClickableJsonMessage.text(localeManager.getMessage("panel_account.login_link"))
-                .color("green")
-                .bold(true)
-                .underlined(true)
-                .openUrl(response.getUrl())
-                .hoverText(localeManager.getMessage("panel_account.login_link_hover",
-                        mapOf("minutes", String.valueOf(expiryMinutes(response.getExpiresInSeconds())))))
-                .toJson();
-        platform.sendJsonMessage(playerUuid, json);
+        ChatText link = localeManager.text("panel_account.login_link")
+                .colored(NamedColor.GREEN)
+                .decorated(Decoration.BOLD)
+                .decorated(Decoration.UNDERLINED)
+                .onClick(TextClick.openUrl(response.getUrl()))
+                .withHover(localeManager.text("panel_account.login_link_hover",
+                        mapOf("minutes", String.valueOf(expiryMinutes(response.getExpiresInSeconds())))));
+        platform.sendMessage(playerUuid, link);
     }
 
     static long expiryMinutes(long expiresInSeconds) {

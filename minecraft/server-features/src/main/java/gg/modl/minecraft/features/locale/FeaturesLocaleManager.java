@@ -3,9 +3,8 @@ package gg.modl.minecraft.features.locale;
 import gg.modl.minecraft.core.PluginConfiguration;
 import gg.modl.minecraft.core.config.RuntimeConfigSource;
 import gg.modl.minecraft.core.locale.ConfiguredLocale;
-import gg.modl.minecraft.core.locale.LegacyTextRenderer;
 import gg.modl.minecraft.core.locale.LocaleManager;
-import gg.modl.minecraft.core.locale.MessageRenderer;
+import gg.modl.minecraft.core.text.ChatText;
 import gg.modl.minecraft.core.util.PluginLogger;
 
 import java.nio.file.Path;
@@ -56,13 +55,12 @@ public class FeaturesLocaleManager {
     }
 
     public String colorize(String text) {
-        return LegacyTextRenderer.colorize(text);
+        return ChatText.fromMarkup(text).legacyText();
     }
 
     private static LocaleManager load(Path dataFolder, PluginLogger logger) {
         LocaleManager loaded = ConfiguredLocale.load(dataFolder,
             PluginConfiguration.configuredLocale(RuntimeConfigSource.load(dataFolder, logger), logger), logger);
-        loaded.setRenderer(new MessageRenderer());
         loaded.setMissingKeyReporter(logger::warning);
         return loaded;
     }

@@ -22,8 +22,10 @@ import gg.modl.minecraft.core.impl.menus.util.ReportRenderUtil;
 import gg.modl.minecraft.core.impl.menus.util.StaffViewer;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.staff.action.StaffRequirements;
+import gg.modl.minecraft.core.text.ChatText;
+import gg.modl.minecraft.core.text.NamedColor;
+import gg.modl.minecraft.core.text.TextClick;
 import gg.modl.minecraft.core.util.ApiFailures;
-import gg.modl.minecraft.core.util.ClickableJsonMessage;
 import gg.modl.minecraft.core.util.NoteDisplay;
 import org.jspecify.annotations.Nullable;
 import java.util.ArrayList;
@@ -108,13 +110,11 @@ public class NotesMenu extends PaginatedInspectListMenu<Note> {
         String noteText = note.getText();
         String preview = noteText.substring(0, Math.min(30, noteText.length())) +
                 (noteText.length() > 30 ? "..." : "");
-        String json = ClickableJsonMessage.empty()
-                .suggestCommand(noteText)
-                .extra(ClickableJsonMessage.text(localeManager().getMessage("menus.notes.chat_label")).color("gray"))
-                .extra(ClickableJsonMessage.text(preview).color("white"))
-                .toJson();
+        ChatText message = localeManager().text("menus.notes.chat_label").colored(NamedColor.GRAY)
+                .append(ChatText.literal(preview).colored(NamedColor.WHITE))
+                .onClick(TextClick.suggestCommand(noteText));
 
-        platform.sendJsonMessage(viewerUuid, json);
+        platform.sendMessage(viewerUuid, message);
     }
 
     @Override

@@ -1,5 +1,6 @@
 package gg.modl.minecraft.core.locale;
 
+import gg.modl.minecraft.core.text.Placeholders;
 import org.jspecify.annotations.Nullable;
 
 import java.util.HashMap;
@@ -26,6 +27,6 @@ public final class PlayerText {
         if (playerText.isEmpty()) return rendered;
         Map<String, String> plainValues = new HashMap<>();
         playerText.forEach((name, value) -> plainValues.put(name, plain(value)));
-        return YamlMessageResolver.substitute(rendered, plainValues);
+        return Placeholders.substitute(rendered, plainValues);
     }
 }

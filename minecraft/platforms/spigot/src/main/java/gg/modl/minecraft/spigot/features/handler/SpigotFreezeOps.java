@@ -26,6 +26,7 @@ class SpigotFreezeOps implements FreezeOps {
     private final AsyncTeleporter teleporter;
     private final PluginLogger logger;
     private final Predicate<UUID> frozen;
+    private final SpigotChat chat;
     private final Map<UUID, FreezeAnchor> anchors = new ConcurrentHashMap<>();
     private final Set<UUID> returning = ConcurrentHashMap.newKeySet();
 
@@ -33,7 +34,7 @@ class SpigotFreezeOps implements FreezeOps {
     public void sendMessage(UUID uuid, String message) {
         scheduler.runForPlayer(uuid, () -> {
             Player player = Bukkit.getPlayer(uuid);
-            if (player != null) SpigotChat.send(player, message);
+            if (player != null) chat.send(player, message);
         });
     }
 

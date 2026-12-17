@@ -47,7 +47,7 @@ class RawValueSubstitutionTest {
         String shown = locale.getMessageWithPlayerText("intercept_chat.format",
                 mapOf("player", "&aSteve"), mapOf("server", "lobby", "message", "<red>hi"));
 
-        assertEquals("§8[Intercept] [lobby] §f§aSteve: §7<red>hi", shown);
+        assertEquals("§8[Intercept] [lobby] §aSteve: §7<red>hi", shown);
     }
 
     @Test
@@ -61,9 +61,9 @@ class RawValueSubstitutionTest {
         TempConfigs.write(override, "staff_text:", "  line: '&e{name}: &f{text}'", "  lines:", "    - '&e{name}'", "    - '&f{text}'");
         LocaleManager locale = new LocaleManager("en_US", override);
 
-        assertEquals("§e§aAdmin: §f＆c<red>x",
+        assertEquals("§aAdmin: §f＆c<red>x",
                 locale.getMessageWithRawValues("staff_text.line", mapOf("name", "&aAdmin"), mapOf("text", "＆c<red>x")));
-        assertEquals(Arrays.asList("§e§aAdmin", "§f＆c<red>x"),
+        assertEquals(Arrays.asList("§aAdmin", "§f＆c<red>x"),
                 locale.getMessageListWithRawValues("staff_text.lines", mapOf("name", "&aAdmin"), mapOf("text", "＆c<red>x")));
     }
 

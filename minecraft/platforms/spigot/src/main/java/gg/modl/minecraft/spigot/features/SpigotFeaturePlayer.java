@@ -10,6 +10,7 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class SpigotFeaturePlayer implements FeaturePlayer {
     private final Player player;
+    private final SpigotChat chat;
 
     public Player getBukkitPlayer() {
         return player;
@@ -27,7 +28,7 @@ public class SpigotFeaturePlayer implements FeaturePlayer {
 
     @Override
     public void sendMessage(String message) {
-        SpigotChat.send(player, message);
+        chat.send(player, message);
     }
 
     @Override

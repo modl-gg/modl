@@ -15,7 +15,10 @@ import gg.modl.minecraft.core.cache.CachedProfile;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.staff.StaffAudiences;
 import gg.modl.minecraft.core.staff.StaffNoticeType;
-import gg.modl.minecraft.core.util.ClickableJsonMessage;
+import gg.modl.minecraft.core.text.ChatText;
+import gg.modl.minecraft.core.text.Decoration;
+import gg.modl.minecraft.core.text.NamedColor;
+import gg.modl.minecraft.core.text.TextClick;
 import gg.modl.minecraft.core.util.PluginLogger;
 import gg.modl.minecraft.core.util.RecentIds;
 import gg.modl.minecraft.core.util.Scheduling;
@@ -97,27 +100,20 @@ class NotificationService {
         String ticketType = extractString(data, "ticketType");
         String reportedPlayer = extractString(data, "reportedPlayer");
 
-        String hoverText = buildTicketHoverText(subject, firstReply);
+        String ticketText = buildTicketHoverText(subject, firstReply);
+        ChatText hover = ChatText.literal(ticketText);
         boolean targetable = GAMEPLAY_REPORT_TYPE.equals(ticketType) && PlayerNames.isValid(reportedPlayer);
         if (targetable) {
-            hoverText += (hoverText.isEmpty() ? "" : "\n\n")
-                    + localeManager.getMessageWithRawValues("staff_notifications.click_to_target", mapOf("player", reportedPlayer));
+            hover = hover.append(ChatText.literal(ticketText.isEmpty() ? "" : "\n\n"))
+                    .append(localeManager.text("staff_notifications.click_to_target", mapOf("player", reportedPlayer)));
         }
 
-        ClickableJsonMessage link = ClickableJsonMessage.text("[" + notification.getMessage() + "]")
-                .color("gray")
-                .italic(true)
-                .hoverText(hoverText);
-        if (targetable) {
-            link.runCommand("/target " + reportedPlayer);
-        } else {
-            link.openUrl(ticketUrl);
-        }
-
-        String json = ClickableJsonMessage.empty()
-                .extra(link)
-                .toJson();
-        platform.staffJsonBroadcast(json, audience);
+        ChatText link = ChatText.literal("[" + notification.getMessage() + "]")
+                .colored(NamedColor.GRAY)
+                .decorated(Decoration.ITALIC)
+                .withHover(hover)
+                .onClick(targetable ? TextClick.runCommand("/target " + reportedPlayer) : TextClick.openUrl(ticketUrl));
+        platform.staffBroadcast(link, audience);
     }
 
     void processPlayerNotification(SyncResponse.PlayerNotification notification) {
@@ -168,9 +164,9 @@ class NotificationService {
         }
         String ticketUrl = data == null ? null : playerTicketUrl(data);
         if (data != null && ticketUrl != null) {
-            String json = buildClickableTicketJson(message, ticketUrl, extractString(data, "ticketId"));
-            if (debugMode) logger.info("Sending clickable notification JSON: " + json);
-            platform.runOnMainThread(() -> platform.sendJsonMessage(playerUuid, json));
+            ChatText text = buildClickableTicketText(message, ticketUrl, extractString(data, "ticketId"));
+            if (debugMode) logger.info("Sending clickable notification: " + text.plainText());
+            platform.runOnMainThread(() -> platform.sendMessage(playerUuid, text));
         } else {
             String text = localeManager.getMessage("notification.ticket_reply", mapOf("message", message));
             platform.runOnMainThread(() -> platform.sendMessage(playerUuid, text));
@@ -294,16 +290,14 @@ class NotificationService {
         }
     }
 
-    private String buildClickableTicketJson(String message, String ticketUrl, String ticketId) {
-        return ClickableJsonMessage.empty()
-                .extra(ClickableJsonMessage.text(localeManager.getMessage("notification.ticket_prefix")).color("gold"))
-                .extra(ClickableJsonMessage.text(message + " ").color("white"))
-                .extra(ClickableJsonMessage.text(localeManager.getMessage("messages.click_to_view"))
-                        .color("aqua")
-                        .underlined(true)
-                        .openUrl(ticketUrl)
-                        .hoverText(localeManager.getMessage("messages.click_to_view_hover", mapOf("ticketId", ticketId))))
-                .toJson();
+    private ChatText buildClickableTicketText(String message, String ticketUrl, String ticketId) {
+        return localeManager.text("notification.ticket_prefix").colored(NamedColor.GOLD)
+                .append(ChatText.literal(message + " ").colored(NamedColor.WHITE))
+                .append(localeManager.text("messages.click_to_view")
+                        .colored(NamedColor.AQUA)
+                        .decorated(Decoration.UNDERLINED)
+                        .onClick(TextClick.openUrl(ticketUrl))
+                        .withHover(localeManager.text("messages.click_to_view_hover", mapOf("ticketId", ticketId))));
     }
 
     private String buildTicketHoverText(String subject, String firstReply) {

@@ -1,5 +1,7 @@
 package gg.modl.minecraft.core;
 
+import gg.modl.minecraft.core.text.ChatText;
+
 import java.util.Collections;
 import java.util.UUID;
 
@@ -11,10 +13,15 @@ public interface PlatformMessaging {
     void broadcast(String string);
     void clearChat(int lines);
     void staffBroadcast(String string);
-    void staffBroadcast(String string, StaffAudience audience);
-    void staffJsonBroadcast(String jsonMessage);
-    void staffJsonBroadcast(String jsonMessage, StaffAudience audience);
-    void sendMessage(UUID uuid, String message);
-    void sendJsonMessage(UUID uuid, String jsonMessage);
+    void staffBroadcast(ChatText text, StaffAudience audience);
+    void sendMessage(UUID uuid, ChatText message);
     void setStaffAudience(StaffAudience staffAudience);
+
+    default void staffBroadcast(String string, StaffAudience audience) {
+        staffBroadcast(ChatText.fromLegacy(string), audience);
+    }
+
+    default void sendMessage(UUID uuid, String message) {
+        sendMessage(uuid, ChatText.fromLegacy(message));
+    }
 }

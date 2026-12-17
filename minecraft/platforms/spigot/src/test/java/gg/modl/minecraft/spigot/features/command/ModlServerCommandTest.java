@@ -1,6 +1,7 @@
 package gg.modl.minecraft.spigot.features.command;
 
 import gg.modl.minecraft.features.FeaturesReloadPresenter;
+import gg.modl.minecraft.spigot.TestChats;
 import gg.modl.minecraft.spigot.ReceivedChat;
 import gg.modl.minecraft.spigot.command.CommandBlockExecutors;
 import gg.modl.minecraft.spigot.command.SpigotCommandOrigins;
@@ -30,7 +31,7 @@ class ModlServerCommandTest {
 
     private final FeaturesReloadPresenter presenter = mock(FeaturesReloadPresenter.class);
     private final ModlServerCommand command = new ModlServerCommand(presenter,
-            new SpigotCommandOrigins(CommandBlockExecutors.withoutExecuteAs()));
+            new SpigotCommandOrigins(CommandBlockExecutors.withoutExecuteAs()), TestChats.chat());
 
     ModlServerCommandTest() {
         when(presenter.noPermission()).thenReturn("no permission");

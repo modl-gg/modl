@@ -16,11 +16,14 @@ public final class ConsoleAwareBungeeActor implements BungeeCommandActor, Comman
     private final CommandSender sender;
     private final CommandOrigin origin;
     private final Lamp<BungeeCommandActor> lamp;
+    private final BungeeChat chat;
 
-    private ConsoleAwareBungeeActor(CommandSender sender, CommandOrigin origin, Lamp<BungeeCommandActor> lamp) {
+    private ConsoleAwareBungeeActor(CommandSender sender, CommandOrigin origin, Lamp<BungeeCommandActor> lamp,
+                                    BungeeChat chat) {
         this.sender = sender;
         this.origin = origin;
         this.lamp = lamp;
+        this.chat = chat;
     }
 
     static CommandOrigin originOf(CommandSender sender, CommandSender console, BungeeConsoleInput consoleInput) {
@@ -46,12 +49,12 @@ public final class ConsoleAwareBungeeActor implements BungeeCommandActor, Comman
 
     @Override
     public void sendRawMessage(String message) {
-        sender.sendMessage(BungeeChat.component(message));
+        sender.sendMessage(chat.component(message));
     }
 
     @Override
     public void sendRawError(String message) {
-        sender.sendMessage(BungeeChat.component(ChatText.error(message)));
+        sender.sendMessage(chat.component(ChatText.error(message)));
     }
 
     @Override
@@ -61,10 +64,16 @@ public final class ConsoleAwareBungeeActor implements BungeeCommandActor, Comman
 
     public static final class Factory implements ActorFactory<BungeeCommandActor> {
         private final BungeeConsoleInput consoleInput = BungeeConsoleInput.currentThread();
+        private final BungeeChat chat;
+
+        Factory(BungeeChat chat) {
+            this.chat = chat;
+        }
 
         @Override
         public BungeeCommandActor create(CommandSender sender, Lamp<BungeeCommandActor> lamp) {
-            return new ConsoleAwareBungeeActor(sender, originOf(sender, ProxyServer.getInstance().getConsole(), consoleInput), lamp);
+            return new ConsoleAwareBungeeActor(sender, originOf(sender, ProxyServer.getInstance().getConsole(), consoleInput),
+                    lamp, chat);
         }
     }
 }

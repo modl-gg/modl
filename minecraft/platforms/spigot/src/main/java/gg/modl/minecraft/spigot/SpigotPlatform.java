@@ -24,7 +24,6 @@ import gg.modl.minecraft.spigot.command.SpigotCommandOrigins;
 import gg.modl.minecraft.spigot.features.folia.FoliaScheduler;
 import lombok.Setter;
 import net.md_5.bungee.api.chat.BaseComponent;
-import net.md_5.bungee.chat.ComponentSerializer;
 import org.bukkit.Bukkit;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.entity.Player;
@@ -49,6 +48,8 @@ public class SpigotPlatform implements Platform {
     private final ProxyForwarding proxyForwarding;
     private final PluginLogger pluginLogger;
     private final FoliaScheduler foliaScheduler;
+    private final SpigotChat chat;
+    private final SpigotDisconnects disconnects;
     private @Setter @Nullable StaffAudience staffAudience;
 
     private final SkinTextureSource skinTextures;
@@ -56,8 +57,10 @@ public class SpigotPlatform implements Platform {
     private @Nullable CommandBlockExecutors commandBlockExecutors;
 
     public SpigotPlatform(JavaPlugin plugin, Logger logger, File dataFolder, String configServerName,
-                          ProxyForwarding proxyForwarding) {
+                          ProxyForwarding proxyForwarding, SpigotChat chat, SpigotDisconnects disconnects) {
         this.plugin = plugin;
+        this.chat = chat;
+        this.disconnects = disconnects;
         this.logger = logger;
         this.dataFolder = dataFolder;
         this.configServerName = configServerName;
@@ -71,7 +74,7 @@ public class SpigotPlatform implements Platform {
     @Override
     public void broadcast(String string) {
         ChatText text = ChatText.fromLegacy(string);
-        List<BaseComponent[]> message = SpigotChat.lines(text);
+        List<BaseComponent[]> message = chat.lines(text);
         String consoleLine = text.legacyText();
         runOnMainThread(() -> {
             Bukkit.getOnlinePlayers().forEach(player -> SpigotChat.send(player, message));
@@ -92,49 +95,17 @@ public class SpigotPlatform implements Platform {
     }
 
     @Override
-    public void staffBroadcast(String string, StaffAudience audience) {
-        List<BaseComponent[]> message = SpigotChat.lines(ChatText.fromLegacy(string));
+    public void staffBroadcast(ChatText text, StaffAudience audience) {
+        List<BaseComponent[]> message = chat.lines(text);
         runOnMainThread(() -> Bukkit.getOnlinePlayers().stream()
             .filter(player -> audience.includes(player.getUniqueId()))
             .forEach(player -> SpigotChat.send(player, message)));
     }
 
     @Override
-    public void staffJsonBroadcast(String jsonMessage) {
-        StaffAudience audience = staffAudience;
-        if (audience != null) staffJsonBroadcast(jsonMessage, audience);
-    }
-
-    @Override
-    public void staffJsonBroadcast(String jsonMessage, StaffAudience audience) {
-        BaseComponent[] components = parseJson(jsonMessage);
-        if (components == null) return;
-        runOnMainThread(() -> Bukkit.getOnlinePlayers().stream()
-            .filter(player -> audience.includes(player.getUniqueId()))
-            .forEach(player -> player.spigot().sendMessage(components)));
-    }
-
-    @Override
-    public void sendMessage(UUID uuid, String message) {
+    public void sendMessage(UUID uuid, ChatText message) {
         Player player = Bukkit.getPlayer(uuid);
-        if (player != null && player.isOnline()) SpigotChat.send(player, message);
-    }
-
-    @Override
-    public void sendJsonMessage(UUID uuid, String jsonMessage) {
-        Player player = Bukkit.getPlayer(uuid);
-        if (player == null || !player.isOnline()) return;
-        BaseComponent[] components = parseJson(jsonMessage);
-        if (components != null) player.spigot().sendMessage(components);
-    }
-
-    private BaseComponent @Nullable [] parseJson(String jsonMessage) {
-        try {
-            return ComponentSerializer.parse(jsonMessage);
-        } catch (RuntimeException e) {
-            logger.log(Level.WARNING, "Dropped a chat message whose component JSON could not be parsed", e);
-            return null;
-        }
+        if (player != null && player.isOnline()) chat.send(player, message);
     }
 
     @Override
@@ -170,7 +141,7 @@ public class SpigotPlatform implements Platform {
 
     private BukkitLampConfig<BukkitCommandActor> createLampConfig() {
         return BukkitLampConfig.<BukkitCommandActor>builder(plugin)
-                .actorFactory(new SpigotCommandActor.Factory(new SpigotCommandOrigins(commandBlockExecutors())))
+                .actorFactory(new SpigotCommandActor.Factory(new SpigotCommandOrigins(commandBlockExecutors()), chat))
                 .disableBrigadier()
                 .build();
     }
@@ -259,11 +230,11 @@ public class SpigotPlatform implements Platform {
     @Override
     public void kickPlayer(AbstractPlayer player, String reason) {
         if (player == null) return;
-        String message = Colors.get(reason);
+        ChatText message = ChatText.fromLegacy(reason);
         if (!FoliaScheduler.isFolia()) {
             runTaskWhileEnabled(() -> {
                 Player bukkitPlayer = Bukkit.getPlayer(player.getUuid());
-                if (bukkitPlayer != null) bukkitPlayer.kickPlayer(message);
+                if (bukkitPlayer != null) disconnects.kick(bukkitPlayer, message);
             });
             return;
         }
@@ -274,13 +245,13 @@ public class SpigotPlatform implements Platform {
     @Override
     public void kick(PlayerConnection connection, String reason) {
         Player bukkitPlayer = connection.as(Player.class);
-        if (bukkitPlayer != null) kickNextTick(bukkitPlayer, Colors.get(reason));
+        if (bukkitPlayer != null) kickNextTick(bukkitPlayer, ChatText.fromLegacy(reason));
     }
 
-    private void kickNextTick(Player bukkitPlayer, String message) {
+    private void kickNextTick(Player bukkitPlayer, ChatText message) {
         if (!plugin.isEnabled()) return;
         Runnable kick = () -> {
-            if (bukkitPlayer.isOnline()) bukkitPlayer.kickPlayer(message);
+            if (bukkitPlayer.isOnline()) disconnects.kick(bukkitPlayer, message);
         };
         if (FoliaScheduler.isFolia()) foliaScheduler.runForEntityLater(bukkitPlayer, kick, 1);
         else runTaskWhileEnabled(kick);

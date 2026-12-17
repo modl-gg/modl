@@ -21,12 +21,15 @@ public final class BungeeLoginListener implements Listener {
     private final LoginEntrance entrance;
     private final PluginLogger logger;
     private final BungeeSkinResolver skins;
+    private final BungeeChat chat;
 
-    BungeeLoginListener(Plugin plugin, LoginEntrance entrance, PluginLogger logger, BungeeSkinResolver skins) {
+    BungeeLoginListener(Plugin plugin, LoginEntrance entrance, PluginLogger logger, BungeeSkinResolver skins,
+                        BungeeChat chat) {
         this.plugin = plugin;
         this.entrance = entrance;
         this.logger = logger;
         this.skins = skins;
+        this.chat = chat;
     }
 
     @EventHandler(priority = EventPriority.HIGHEST)
@@ -60,8 +63,8 @@ public final class BungeeLoginListener implements Listener {
     }
 
     @SuppressWarnings("deprecation")
-    private static void refuse(LoginEvent event, String refusal) {
-        event.setCancelReason(BungeeChat.component(refusal));
+    private void refuse(LoginEvent event, String refusal) {
+        event.setCancelReason(chat.component(refusal));
         event.setCancelled(true);
     }
 

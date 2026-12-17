@@ -151,7 +151,7 @@ public class TicketsMenu extends BaseStaffListMenu<TicketsMenu.Ticket> {
     protected void handleItemClick(Click click, Ticket ticket) {
         click.clickedMenu().close();
 
-        platform.sendJsonMessage(viewerUuid, BrowserLink.ticketJson(ticket.getId(), panelUrl.staffTicket(ticket.getId())));
+        platform.sendMessage(viewerUuid, BrowserLink.ticket(ticket.getId(), panelUrl.staffTicket(ticket.getId())));
     }
 
     @Override

@@ -56,6 +56,8 @@ public class SpigotPlugin extends JavaPlugin {
     private final PolarHookLatch polarHooks = new PolarHookLatch();
     private final LoadedDriverLibraries driverLibraries = new LoadedDriverLibraries();
     private final PluginLogger pluginLogger = PluginLogger.fromJul(getLogger());
+    private final SpigotChat chat = SpigotChat.detect(pluginLogger);
+    private final SpigotDisconnects disconnects = SpigotDisconnects.detect(pluginLogger);
     private final SignedVelocityBootstrap signedVelocityBootstrap = new SignedVelocityBootstrap(this, pluginLogger);
     private @Nullable PreparedCore preparedCore;
     private @Nullable MemberMode memberMode;
@@ -93,7 +95,7 @@ public class SpigotPlugin extends JavaPlugin {
             enableMemberMode(loaded, connectionConfig);
             return;
         }
-        getServer().getPluginManager().registerEvents(new SpigotLoginListener(loaded.entrance(), pluginLogger), this);
+        getServer().getPluginManager().registerEvents(new SpigotLoginListener(loaded.entrance(), pluginLogger, disconnects), this);
         loaded.enable(startupRequest(), core);
     }
 
@@ -113,7 +115,8 @@ public class SpigotPlugin extends JavaPlugin {
         ServerFeaturesConfig featuresConfig = AbstractServerFeatures.loadConfig(new SpigotFeaturesResources(this),
                 pluginLogger);
         SpigotPlatform platform = new SpigotPlatform(this, getLogger(), getDataFolder(),
-                PluginConfiguration.configuredServerName(getDataFolder().toPath(), pluginLogger), proxyForwarding);
+                PluginConfiguration.configuredServerName(getDataFolder().toPath(), pluginLogger), proxyForwarding,
+                chat, disconnects);
         PluginLoader loader = PluginLoader.create(platform, getDataFolder().toPath(), new ChatMessageCache(),
                 availability, driverLibraries, getConfig().getBoolean("debug", false),
                 getConfig().getBoolean("server.query_mojang", false));
@@ -140,7 +143,7 @@ public class SpigotPlugin extends JavaPlugin {
             ServerFeaturesConfig featuresConfig = AbstractServerFeatures.loadConfig(new SpigotFeaturesResources(this),
                     pluginLogger);
             memberMode = MemberMode.<ServerFeaturesComponent>starting()
-                    .features(new ServerFeaturesComponent(this, featuresConfig, pluginLogger, anticheats()))
+                    .features(new ServerFeaturesComponent(this, featuresConfig, pluginLogger, anticheats(), chat))
                     .platformType(PlatformType.SPIGOT)
                     .config(connectionConfig)
                     .configPath(connectionSource.configPath())
@@ -167,7 +170,7 @@ public class SpigotPlugin extends JavaPlugin {
         HttpClientHolder httpClientHolder = loader.getHttpClientHolder();
         TicketCreator ticketCreator = BackendTicketCreator.standalone(pluginLogger, httpClientHolder::getClient);
         ServerFeaturesComponent features = new ServerFeaturesComponent(this, prepared.featuresConfig, pluginLogger,
-                anticheats());
+                anticheats(), chat);
         backend.onShutdown("disable the server features", features::disable);
         features.enableStandalone(ticketCreator, loader.getLocalMemberActionSender(), platform::getServerName,
                 loader.getLocaleManager());
@@ -193,7 +196,7 @@ public class SpigotPlugin extends JavaPlugin {
         getServer().getPluginManager().registerEvents(listener, this);
         backend.onShutdown("unregister the player listener", () -> HandlerList.unregisterAll(listener));
         SpigotChatListener chatListener = new SpigotChatListener(loader.getChatService(),
-                loader.getCommandInterceptService(), loader.getChatCommandLogService(), platform::getServerName);
+                loader.getCommandInterceptService(), loader.getChatCommandLogService(), platform::getServerName, chat);
         getServer().getPluginManager().registerEvents(chatListener, this);
         backend.onShutdown("unregister the chat listener", () -> HandlerList.unregisterAll(chatListener));
         DeliveredChatListener deliveredChat = DeliveredChatListener.register(this, loader.getChatService(),

@@ -27,11 +27,11 @@ import static org.mockito.Mockito.verify;
 
 class SpigotPlatformBroadcastTest {
 
-    private static final String TRANSLATED = Colors.get("&c[Admin: slowed chat to 5s]");
+    private static final String TRANSLATED = "\u00a7c[Admin: slowed chat to 5s]";
 
     private final SpigotPlatform platform = new SpigotPlatform(mock(JavaPlugin.class),
             Logger.getLogger(SpigotPlatformBroadcastTest.class.getName()), new File("build"), "test",
-            ProxyForwarding.NONE);
+            ProxyForwarding.NONE, TestChats.chat(), TestChats.disconnects());
     private final Player owner = mock(Player.class);
     private final Player bystander = mock(Player.class);
     private final ConsoleCommandSender console = mock(ConsoleCommandSender.class);

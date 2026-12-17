@@ -43,6 +43,7 @@ import static org.mockito.Mockito.when;
 
 class BungeeEventBusDispatchTest {
     private static final UUID PLAYER = UUID.fromString("0f8fad5b-d9cb-469f-a165-70867728950e");
+    private static final BungeeChat CHAT = BungeeChat.detect(PluginLogger.fromJul(Logger.getLogger("test")));
 
     private final EventBus eventBus = new EventBus();
     private final ProxiedPlayer player = mock(ProxiedPlayer.class);
@@ -57,7 +58,7 @@ class BungeeEventBusDispatchTest {
         LoginEntrance entrance = mock(LoginEntrance.class);
         when(entrance.admit(any())).thenReturn(CompletableFuture.completedFuture(LoginVerdict.refused("modl is starting")));
         eventBus.register(new BungeeLoginListener(mock(Plugin.class), entrance, PluginLogger.fromJul(Logger.getLogger("test")),
-                new BungeeSkinResolver(PluginLogger.fromJul(Logger.getLogger("test")))));
+                new BungeeSkinResolver(PluginLogger.fromJul(Logger.getLogger("test"))), CHAT));
         PendingConnection connection = mock(PendingConnection.class);
         when(connection.getUniqueId()).thenReturn(PLAYER);
         when(connection.getName()).thenReturn("Steve");
@@ -74,7 +75,7 @@ class BungeeEventBusDispatchTest {
     void aLoginAnotherPluginRefusedNeverReachesTheEntrance() {
         LoginEntrance entrance = mock(LoginEntrance.class);
         eventBus.register(new BungeeLoginListener(mock(Plugin.class), entrance, PluginLogger.fromJul(Logger.getLogger("test")),
-                new BungeeSkinResolver(PluginLogger.fromJul(Logger.getLogger("test")))));
+                new BungeeSkinResolver(PluginLogger.fromJul(Logger.getLogger("test"))), CHAT));
         PendingConnection connection = mock(PendingConnection.class);
         when(connection.getUniqueId()).thenReturn(PLAYER);
         LoginEvent login = new LoginEvent(connection, (result, error) -> { });
@@ -91,7 +92,7 @@ class BungeeEventBusDispatchTest {
         ChatService chatService = mock(ChatService.class);
         eventBus.register(new BungeeChatListener(chatService, mock(CommandInterceptService.class),
                 mock(ChatCommandLogService.class), mock(AsyncCommandExecutor.class), mock(LocaleManager.class),
-                mock(ProxyServer.class)));
+                mock(ProxyServer.class), CHAT));
 
         eventBus.post(new ChatEvent(player, mock(Connection.class), "hello"));
 
@@ -112,7 +113,7 @@ class BungeeEventBusDispatchTest {
         when(locale.getMessage("menus.common.action_failed")).thenReturn("That did not work; try again in a moment.");
         ProxyServer proxy = mock(ProxyServer.class);
         eventBus.register(new BungeeChatListener(mock(ChatService.class), intercept, mock(ChatCommandLogService.class),
-                busyExecutor, locale, proxy));
+                busyExecutor, locale, proxy, CHAT));
         ChatEvent command = new ChatEvent(player, mock(Connection.class), "/ban Griefer");
 
         eventBus.post(command);

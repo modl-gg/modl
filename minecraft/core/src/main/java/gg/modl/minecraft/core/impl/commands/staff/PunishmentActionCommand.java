@@ -18,8 +18,11 @@ import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.punishment.PunishmentDetailLookup;
 import gg.modl.minecraft.core.staff.action.AuthorizedStaff;
 import gg.modl.minecraft.core.staff.action.StaffRequirements;
+import gg.modl.minecraft.core.text.ChatText;
+import gg.modl.minecraft.core.text.Decoration;
+import gg.modl.minecraft.core.text.NamedColor;
+import gg.modl.minecraft.core.text.TextClick;
 import gg.modl.minecraft.core.util.ApiFailures;
-import gg.modl.minecraft.core.util.ClickableJsonMessage;
 import gg.modl.minecraft.core.util.CommandUtil;
 import lombok.RequiredArgsConstructor;
 import revxrsal.commands.annotation.Command;
@@ -143,16 +146,14 @@ public class PunishmentActionCommand {
             }
 
             String uploadUrl = panelUrl.evidenceUpload(response.getToken());
-            String json = ClickableJsonMessage.empty()
-                    .extra(ClickableJsonMessage.text(localeManager.getMessage("punishment_action.upload_link"))
-                            .color("green")
-                            .underlined(true)
-                            .bold(true)
-                            .openUrl(uploadUrl)
-                            .hoverText(localeManager.getMessage("punishment_action.upload_link_hover")))
-                    .toJson();
+            ChatText link = localeManager.text("punishment_action.upload_link")
+                    .colored(NamedColor.GREEN)
+                    .decorated(Decoration.UNDERLINED)
+                    .decorated(Decoration.BOLD)
+                    .onClick(TextClick.openUrl(uploadUrl))
+                    .withHover(localeManager.text("punishment_action.upload_link_hover"));
 
-            platform.runOnMainThread(() -> platform.sendJsonMessage(senderUuid, json));
+            platform.runOnMainThread(() -> platform.sendMessage(senderUuid, link));
         }).exceptionally(throwable -> {
             actor.reply(localeManager.getMessage("punishment_action.upload_failed"));
             return null;

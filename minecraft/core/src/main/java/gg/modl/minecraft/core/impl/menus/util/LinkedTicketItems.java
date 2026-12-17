@@ -100,7 +100,7 @@ public final class LinkedTicketItems {
         click.clickedMenu().close();
 
         String ticketUrl = PluginServices.get().getPanelUrl().staffTicket(ticket.getId());
-        platform.sendJsonMessage(viewerUuid, BrowserLink.ticketJson(ticket.getId(), ticketUrl));
+        platform.sendMessage(viewerUuid, BrowserLink.ticket(ticket.getId(), ticketUrl));
     }
 
     public static CirrusItemType getTicketItemType(String type) {

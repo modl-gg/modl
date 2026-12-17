@@ -24,6 +24,7 @@ public final class BungeeChatListener implements Listener {
     private final AsyncCommandExecutor asyncExecutor;
     private final LocaleManager localeManager;
     private final ProxyServer proxy;
+    private final BungeeChat chat;
 
     @EventHandler(priority = EventPriority.LOWEST)
     public void onChat(ChatEvent event) {
@@ -77,8 +78,8 @@ public final class BungeeChatListener implements Listener {
         return asyncExecutor.isAsyncCommand(label) || asyncExecutor.isAsyncCommand(label.replace(MODL_NAMESPACE, ""));
     }
 
-    private static void reply(ProxiedPlayer player, String message) {
-        player.sendMessage(BungeeChat.component(message));
+    private void reply(ProxiedPlayer player, String message) {
+        player.sendMessage(chat.component(message));
     }
 
     private static String serverNameOf(ProxiedPlayer player) {

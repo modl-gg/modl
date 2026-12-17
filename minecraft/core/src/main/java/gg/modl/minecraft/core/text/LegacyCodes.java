@@ -3,7 +3,6 @@ package gg.modl.minecraft.core.text;
 import dev.simplix.cirrus.text.LegacyColorCodes;
 import org.jspecify.annotations.Nullable;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
@@ -18,16 +17,21 @@ final class LegacyCodes {
     private static final int HEX_RADIX = 16;
 
     private final String text;
-    private final List<TextRun> runs = new ArrayList<>();
-    private final StringBuilder pending = new StringBuilder();
-    private TextStyle style = TextStyle.PLAIN;
+    private final RunWriter writer;
 
-    private LegacyCodes(String text) {
+    private LegacyCodes(String text, RunWriter writer) {
         this.text = LegacyColorCodes.translateAmpersandCodes(text);
+        this.writer = writer;
     }
 
     static List<TextRun> parse(String text) {
-        return new LegacyCodes(text).parse();
+        RunWriter writer = new RunWriter();
+        parse(text, writer);
+        return writer.finish();
+    }
+
+    static void parse(String text, RunWriter writer) {
+        new LegacyCodes(text, writer).parse();
     }
 
     static String write(List<TextRun> runs) {
@@ -73,19 +77,17 @@ final class LegacyCodes {
         for (char digit : color.hex().substring(1).toCharArray()) legacy.append(SECTION).append(digit);
     }
 
-    private List<TextRun> parse() {
+    private void parse() {
         int index = 0;
         while (index < text.length()) {
             int consumed = text.charAt(index) == SECTION ? applyCode(index) : 0;
             if (consumed > 0) {
                 index += consumed;
             } else {
-                pending.append(text.charAt(index));
+                writer.append(text.charAt(index));
                 index++;
             }
         }
-        flush();
-        return runs;
     }
 
     private int applyCode(int index) {
@@ -94,33 +96,22 @@ final class LegacyCodes {
         if (code == HEX_MARKER) {
             RunColor hex = hexColorAt(index);
             if (hex == null) return 0;
-            restyle(TextStyle.colored(hex));
+            writer.style(TextStyle.colored(hex));
             return HEX_SEQUENCE_LENGTH;
         }
         if (code == RESET) {
-            restyle(TextStyle.PLAIN);
+            writer.style(TextStyle.PLAIN);
             return CODE_LENGTH;
         }
         NamedColor named = NamedColor.byCode(code);
         if (named != null) {
-            restyle(TextStyle.colored(RunColor.of(named)));
+            writer.style(TextStyle.colored(RunColor.of(named)));
             return CODE_LENGTH;
         }
         Decoration decoration = Decoration.byCode(code);
         if (decoration == null) return 0;
-        restyle(style.with(decoration));
+        writer.style(writer.style().with(decoration));
         return CODE_LENGTH;
-    }
-
-    private void restyle(TextStyle next) {
-        flush();
-        style = next;
-    }
-
-    private void flush() {
-        if (pending.length() == 0) return;
-        runs.add(new TextRun(pending.toString(), style, null));
-        pending.setLength(0);
     }
 
     private @Nullable RunColor hexColorAt(int index) {

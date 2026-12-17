@@ -10,8 +10,12 @@ import gg.modl.minecraft.core.support.FakeCommandActor;
 import gg.modl.minecraft.core.support.FakeModlHttpClient;
 import gg.modl.minecraft.core.support.FakePlatform;
 import gg.modl.minecraft.core.support.MapLocaleManager;
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
+import gg.modl.minecraft.core.text.ChatText;
+import gg.modl.minecraft.core.text.Decoration;
+import gg.modl.minecraft.core.text.NamedColor;
+import gg.modl.minecraft.core.text.RunColor;
+import gg.modl.minecraft.core.text.TextClick;
+import gg.modl.minecraft.core.text.TextRun;
 import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;
@@ -21,6 +25,7 @@ import java.util.concurrent.CompletableFuture;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class VerifyCommandTest {
     @Test
@@ -40,7 +45,7 @@ class VerifyCommandTest {
         tokenFuture.complete(response);
 
         assertEquals(Collections.emptyList(), actor.messages());
-        assertNull(platform.lastJson());
+        assertNull(platform.lastText());
 
         platform.runScheduledTasks();
 
@@ -49,18 +54,17 @@ class VerifyCommandTest {
                 "Open this link to continue",
                 "Complete verification in your browser"
         ), actor.messages());
-        assertEquals(senderUuid, platform.lastJsonUuid());
-        assertEquals(
-                "{\"text\":\"Click here\",\"color\":\"green\",\"bold\":true,"
-                        + "\"clickEvent\":{\"action\":\"open_url\",\"value\":\"https://panel.example.com/verify/token-123\"},"
-                        + "\"hoverEvent\":{\"action\":\"show_text\",\"value\":\"Open the verification page\","
-                        + "\"contents\":\"Open the verification page\"}}",
-                platform.lastJson()
-        );
+        assertEquals(senderUuid, platform.lastTextUuid());
+        TextRun link = onlyRun(platform.lastText());
+        assertEquals("Click here", link.text());
+        assertEquals(RunColor.of(NamedColor.GREEN), link.style().color());
+        assertTrue(link.style().has(Decoration.BOLD));
+        assertEquals(TextClick.openUrl("https://panel.example.com/verify/token-123"), link.click());
+        assertEquals("Open the verification page", link.hover().plainText());
     }
 
     @Test
-    void sendsValidVerifyLinkJsonForUrlsThatNeedJsonEscaping() {
+    void keepsAVerifyLinkThatNeedsEscapingIntact() {
         UUID senderUuid = UUID.fromString("123e4567-e89b-12d3-a456-426614174201");
         CompletableFuture<Staff2faTokenResponse> tokenFuture = new CompletableFuture<>();
         FakePlatform platform = platform(new AbstractPlayer(senderUuid, "ModlStaff", "203.0.113.11", true));
@@ -77,15 +81,10 @@ class VerifyCommandTest {
         tokenFuture.complete(response);
         platform.runScheduledTasks();
 
-        JsonObject json = JsonParser.parseString(platform.lastJson()).getAsJsonObject();
-        assertEquals("Click \"here\"\\now", json.get("text").getAsString());
-        assertEquals("open_url", json.getAsJsonObject("clickEvent").get("action").getAsString());
-        assertEquals("https://panel.example.com/verify/token\"\\line\nnext",
-                json.getAsJsonObject("clickEvent").get("value").getAsString());
-        assertEquals("Open the verification page",
-                json.getAsJsonObject("hoverEvent").get("contents").getAsString());
-        assertEquals("Open the verification page",
-                json.getAsJsonObject("hoverEvent").get("value").getAsString());
+        TextRun link = onlyRun(platform.lastText());
+        assertEquals("Click \"here\"\\now", link.text());
+        assertEquals(TextClick.openUrl("https://panel.example.com/verify/token\"\\line\nnext"), link.click());
+        assertEquals("Open the verification page", link.hover().plainText());
     }
 
     @Test
@@ -102,7 +101,12 @@ class VerifyCommandTest {
         platform.runScheduledTasks();
 
         assertEquals(Collections.singletonList("No address"), actor.messages());
-        assertNull(platform.lastJson());
+        assertNull(platform.lastText());
+    }
+
+    private static TextRun onlyRun(ChatText text) {
+        assertEquals(1, text.runs().size(), text.toString());
+        return text.runs().get(0);
     }
 
     private static FakePlatform platform(AbstractPlayer player) {

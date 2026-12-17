@@ -16,9 +16,12 @@ import gg.modl.minecraft.core.Platform;
 import gg.modl.minecraft.core.cache.CachedProfile;
 import gg.modl.minecraft.core.cache.Cache;
 import gg.modl.minecraft.core.command.StaffOnly;
-import gg.modl.minecraft.core.util.ClickableJsonMessage;
 import gg.modl.minecraft.core.PluginServices;
 import gg.modl.minecraft.core.locale.LocaleManager;
+import gg.modl.minecraft.core.text.ChatText;
+import gg.modl.minecraft.core.text.Decoration;
+import gg.modl.minecraft.core.text.NamedColor;
+import gg.modl.minecraft.core.text.TextClick;
 import gg.modl.minecraft.core.util.CommandUtil;
 import gg.modl.minecraft.core.punishment.PunishmentDetailLookup;
 import gg.modl.minecraft.core.punishment.PunishmentTypeCacheManager;
@@ -299,16 +302,14 @@ public class InspectCommand {
             String profileUrl = panelUrl.playerProfile(data.getMinecraftUuid());
 
             if (!CommandUtil.isConsole(actor)) {
-                String profileMessage = ClickableJsonMessage.empty()
-                        .extra(ClickableJsonMessage.text("  ").color("gold"))
-                        .extra(ClickableJsonMessage.text(localeManager.getMessage("print.inspect.web_profile_link"))
-                                .color("aqua")
-                                .underlined(true)
-                                .openUrl(profileUrl)
-                                .hoverText(localeManager.getMessage("print.inspect.web_profile_hover", mapOf("player", playerName))))
-                        .toJson();
+                ChatText profileMessage = ChatText.literal("  ")
+                        .append(localeManager.text("print.inspect.web_profile_link")
+                                .colored(NamedColor.AQUA)
+                                .decorated(Decoration.UNDERLINED)
+                                .onClick(TextClick.openUrl(profileUrl))
+                                .withHover(localeManager.text("print.inspect.web_profile_hover", mapOf("player", playerName))));
                 UUID senderUuid = actor.uniqueId();
-                platform.runOnMainThread(() -> platform.sendJsonMessage(senderUuid, profileMessage));
+                platform.runOnMainThread(() -> platform.sendMessage(senderUuid, profileMessage));
             } else {
                 actor.reply(localeManager.getMessage("print.inspect.profile_fallback", mapOf("url", profileUrl)));
             }

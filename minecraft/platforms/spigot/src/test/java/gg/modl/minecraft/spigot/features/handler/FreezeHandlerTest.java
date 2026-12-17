@@ -4,6 +4,7 @@ import gg.modl.minecraft.features.FeatureScheduler;
 import gg.modl.minecraft.features.FeatureTask;
 import gg.modl.minecraft.features.locale.FeaturesLocaleManager;
 import gg.modl.minecraft.core.util.PluginLogger;
+import gg.modl.minecraft.spigot.TestChats;
 import gg.modl.minecraft.spigot.ReceivedChat;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -55,7 +56,7 @@ class FreezeHandlerTest {
     private final Player frozenPlayer = mock(Player.class);
     private final FreezeHandler freezeHandler =
             new FreezeHandler(mock(JavaPlugin.class), mock(FeaturesLocaleManager.class, RETURNS_SMART_NULLS),
-                    mock(PluginLogger.class), scheduler);
+                    mock(PluginLogger.class), scheduler, TestChats.chat());
 
     FreezeHandlerTest() {
         when(world.getUID()).thenReturn(worldId);

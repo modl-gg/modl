@@ -18,6 +18,7 @@ public class MemberFreezeChatGuard implements Listener {
     private final JavaPlugin plugin;
     private final FeaturesLocaleManager localeManager;
     private final FrozenPlayers frozenPlayers;
+    private final SpigotChat chat;
 
     public void register() {
         Bukkit.getPluginManager().registerEvents(this, plugin);
@@ -36,6 +37,6 @@ public class MemberFreezeChatGuard implements Listener {
     public void onCommand(PlayerCommandPreprocessEvent event) {
         if (!frozenPlayers.isFrozen(event.getPlayer().getUniqueId())) return;
         event.setCancelled(true);
-        SpigotChat.send(event.getPlayer(), localeManager.getMessage("freeze.no_commands"));
+        chat.send(event.getPlayer(), localeManager.getMessage("freeze.no_commands"));
     }
 }

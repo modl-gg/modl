@@ -62,8 +62,8 @@ class StaffNotificationRecipientsTest {
         service.processStaffNotification(new SyncResponse.StaffNotification("ticket_T-1", "TICKET_CREATED",
                 "Reporter: reported Griefer", data, 1L));
 
-        assertEquals(set(ticketHandler, defaultHelper), recipientsOf(platform.sentJsonMessages().stream()
-                .map(FakePlatform.JsonMessage::uuid).collect(Collectors.toList()), 1));
+        assertEquals(set(ticketHandler, defaultHelper), recipientsOf(platform.sentTexts().stream()
+                .map(FakePlatform.TextMessage::uuid).collect(Collectors.toList()), 1));
     }
 
     @Test
@@ -80,7 +80,7 @@ class StaffNotificationRecipientsTest {
         service.processStaffNotification(new SyncResponse.StaffNotification("other_1", "SOMETHING_ELSE", "note", null, 1L));
 
         assertEquals(0, platform.sentMessages().size());
-        assertEquals(0, platform.sentJsonMessages().size());
+        assertEquals(0, platform.sentTexts().size());
     }
 
     @Test

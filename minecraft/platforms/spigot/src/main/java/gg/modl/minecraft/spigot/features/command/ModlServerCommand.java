@@ -21,18 +21,19 @@ public class ModlServerCommand implements CommandExecutor, TabCompleter {
 
     private final FeaturesReloadPresenter presenter;
     private final SpigotCommandOrigins origins;
+    private final SpigotChat chat;
 
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         if (!FeaturesReloadPolicy.admits(origins.of(sender), () -> sender.hasPermission(RELOAD_PERMISSION))) {
-            SpigotChat.send(sender, presenter.noPermission());
+            chat.send(sender, presenter.noPermission());
             return true;
         }
         if (args.length != 1 || !RELOAD_ARGUMENT.equalsIgnoreCase(args[0])) {
-            SpigotChat.send(sender, presenter.usage());
+            chat.send(sender, presenter.usage());
             return true;
         }
-        presenter.reload(line -> SpigotChat.send(sender, line));
+        presenter.reload(line -> chat.send(sender, line));
         return true;
     }
 

@@ -10,7 +10,10 @@ import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.service.ReplayCaptureStatus;
 import gg.modl.minecraft.core.service.ReplayRecordingResult;
 import gg.modl.minecraft.core.service.ReplayService;
-import gg.modl.minecraft.core.util.ClickableJsonMessage;
+import gg.modl.minecraft.core.text.ChatText;
+import gg.modl.minecraft.core.text.Decoration;
+import gg.modl.minecraft.core.text.NamedColor;
+import gg.modl.minecraft.core.text.TextClick;
 import gg.modl.minecraft.core.util.CommandUtil;
 import gg.modl.minecraft.core.util.Permissions;
 import org.jspecify.annotations.Nullable;
@@ -94,13 +97,12 @@ public class ReplayCommand {
                 String replayLink = panelUrl.replay(replayId);
                 actor.reply(localeManager.getMessage("replay.capture_success", mapOf("player", resolvedName)));
                 if (!CommandUtil.isConsole(actor)) {
-                    String clickText = localeManager.getMessage("replay.click_to_view");
-                    String hoverText = localeManager.getMessage("replay.click_to_view_hover");
-                    String json = ClickableJsonMessage.empty()
-                            .extra(ClickableJsonMessage.text(clickText).color("aqua").underlined(true)
-                                    .openUrl(replayLink).hoverText(hoverText))
-                            .toJson();
-                    platform.runOnMainThread(() -> platform.sendJsonMessage(actor.uniqueId(), json));
+                    ChatText link = localeManager.text("replay.click_to_view")
+                            .colored(NamedColor.AQUA)
+                            .decorated(Decoration.UNDERLINED)
+                            .onClick(TextClick.openUrl(replayLink))
+                            .withHover(localeManager.text("replay.click_to_view_hover"));
+                    platform.runOnMainThread(() -> platform.sendMessage(actor.uniqueId(), link));
                 } else {
                     actor.reply(localeManager.getMessage("replay.capture_link", mapOf("url", replayLink)));
                 }

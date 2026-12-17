@@ -2,6 +2,7 @@ package gg.modl.minecraft.core.locale;
 
 import gg.modl.minecraft.api.SimplePunishment;
 import gg.modl.minecraft.core.config.PackagedConfig;
+import gg.modl.minecraft.core.text.ChatText;
 import gg.modl.minecraft.core.util.DateFormatter;
 import gg.modl.minecraft.core.util.StringUtil;
 import gg.modl.minecraft.core.util.YamlMergeUtil;
@@ -46,7 +47,6 @@ public class LocaleManager {
     private final YamlMessageResolver resolver;
     private final Set<String> reportedMissingKeys = ConcurrentHashMap.newKeySet();
     private final @Nullable Path overrideFile;
-    @Setter private @Nullable MessageRenderer renderer;
     @Setter private @Nullable Consumer<String> missingKeyReporter;
     private volatile DateFormatter dateFormatter = DateFormatter.defaults();
 
@@ -120,6 +120,16 @@ public class LocaleManager {
         Object value = resolveValue(path);
         if (value instanceof String) return resolver.render((String) value, placeholders);
         return colorize(reportMissing(MISSING_MESSAGE_PREFIX, path));
+    }
+
+    public ChatText text(String path) {
+        return text(path, mapOf());
+    }
+
+    public ChatText text(String path, Map<String, String> rawValues) {
+        Object value = resolveValue(path);
+        if (value instanceof String) return ChatText.fromMarkup(StringUtil.unescapeNewlines((String) value), rawValues);
+        return ChatText.fromMarkup(reportMissing(MISSING_MESSAGE_PREFIX, path));
     }
 
     public String getMessageWithRawValues(String path, Map<String, String> rawValues) {
@@ -203,9 +213,7 @@ public class LocaleManager {
     }
 
     private String colorize(String message) {
-        MessageRenderer miniMessage = renderer;
-        if (miniMessage != null && miniMessage.isMiniMessage(message)) return miniMessage.renderToLegacy(message);
-        return LegacyTextRenderer.colorize(message);
+        return ChatText.fromMarkup(message).legacyText();
     }
 
     public String reasonOrDefault(@Nullable String reason) {

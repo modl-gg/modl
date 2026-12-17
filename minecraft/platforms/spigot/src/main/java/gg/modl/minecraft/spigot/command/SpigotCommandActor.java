@@ -18,11 +18,13 @@ public final class SpigotCommandActor implements BukkitCommandActor, CommandOrig
     private final CommandSender sender;
     private final CommandOrigin origin;
     private final Lamp<BukkitCommandActor> lamp;
+    private final SpigotChat chat;
 
-    SpigotCommandActor(CommandSender sender, CommandOrigin origin, Lamp<BukkitCommandActor> lamp) {
+    SpigotCommandActor(CommandSender sender, CommandOrigin origin, Lamp<BukkitCommandActor> lamp, SpigotChat chat) {
         this.sender = sender;
         this.origin = origin;
         this.lamp = lamp;
+        this.chat = chat;
     }
 
     @Override
@@ -42,12 +44,12 @@ public final class SpigotCommandActor implements BukkitCommandActor, CommandOrig
 
     @Override
     public void sendRawMessage(String message) {
-        SpigotChat.send(sender, message);
+        chat.send(sender, message);
     }
 
     @Override
     public void sendRawError(String message) {
-        SpigotChat.send(sender, ChatText.error(message));
+        chat.send(sender, ChatText.error(message));
     }
 
     @Override
@@ -67,14 +69,16 @@ public final class SpigotCommandActor implements BukkitCommandActor, CommandOrig
 
     public static final class Factory implements ActorFactory<BukkitCommandActor> {
         private final SpigotCommandOrigins origins;
+        private final SpigotChat chat;
 
-        public Factory(SpigotCommandOrigins origins) {
+        public Factory(SpigotCommandOrigins origins, SpigotChat chat) {
             this.origins = origins;
+            this.chat = chat;
         }
 
         @Override
         public BukkitCommandActor create(CommandSender sender, Lamp<BukkitCommandActor> lamp) {
-            return new SpigotCommandActor(sender, origins.of(sender), lamp);
+            return new SpigotCommandActor(sender, origins.of(sender), lamp, chat);
         }
     }
 }

@@ -1,8 +1,5 @@
 package gg.modl.minecraft.core.service;
 
-import com.google.gson.JsonArray;
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 import gg.modl.minecraft.api.AbstractPlayer;
 import gg.modl.minecraft.api.http.request.CreateTicketRequest;
 import gg.modl.minecraft.api.http.response.CreateTicketResponse;
@@ -14,6 +11,9 @@ import gg.modl.minecraft.core.support.FakeCommandActor;
 import gg.modl.minecraft.core.support.FakeModlHttpClient;
 import gg.modl.minecraft.core.support.FakePlatform;
 import gg.modl.minecraft.core.support.MapLocaleManager;
+import gg.modl.minecraft.core.text.ChatText;
+import gg.modl.minecraft.core.text.TextClick;
+import gg.modl.minecraft.core.text.TextRun;
 import org.junit.jupiter.api.Test;
 
 import java.util.Collections;
@@ -29,7 +29,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class TicketServiceTest {
     @Test
-    void escapesDynamicTicketUrlAndHoverValuesInClickableTicketMessage() {
+    void keepsDynamicTicketUrlAndHoverValuesLiteralInTheClickableTicketMessage() {
         UUID senderUuid = UUID.fromString("123e4567-e89b-12d3-a456-426614174301");
         String message = "Complete \"Appeal\"";
         String clickText = "Open \"ticket\"\\now";
@@ -43,13 +43,12 @@ class TicketServiceTest {
 
         service.sendTicketLink(new FakeCommandActor(senderUuid, "Reporter"), message, ticketId, ticketUrl);
 
-        JsonArray extra = JsonParser.parseString(platform.lastJson()).getAsJsonObject().getAsJsonArray("extra");
-        JsonObject link = extra.get(2).getAsJsonObject();
-        assertEquals(message + ": ", extra.get(1).getAsJsonObject().get("text").getAsString());
-        assertEquals(clickText, link.get("text").getAsString());
-        assertEquals("open_url", link.getAsJsonObject("clickEvent").get("action").getAsString());
-        assertEquals(ticketUrl, link.getAsJsonObject("clickEvent").get("value").getAsString());
-        assertEquals("Hover " + ticketId, link.getAsJsonObject("hoverEvent").get("value").getAsString());
+        ChatText sent = platform.lastText();
+        TextRun link = sent.runs().get(1);
+        assertEquals(message + ": " + clickText, sent.plainText());
+        assertEquals(clickText, link.text());
+        assertEquals(TextClick.openUrl(ticketUrl), link.click());
+        assertEquals("Hover " + ticketId, link.hover().plainText());
     }
 
     @Test
@@ -167,6 +166,6 @@ class TicketServiceTest {
 
         service.sendTicketLink(new FakeCommandActor(UUID.randomUUID(), "Reporter"), "View", "123456", null);
 
-        assertNull(platform.lastJson());
+        assertNull(platform.lastText());
     }
 }

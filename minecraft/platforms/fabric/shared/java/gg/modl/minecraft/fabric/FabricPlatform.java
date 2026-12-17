@@ -9,12 +9,12 @@ import gg.modl.minecraft.core.cache.ConnectedPlayer;
 import gg.modl.minecraft.core.cache.PlayerConnection;
 import gg.modl.minecraft.core.command.NetworkConsoleRun;
 import gg.modl.minecraft.core.connection.ProxyForwarding;
+import gg.modl.minecraft.core.text.ChatText;
 import gg.modl.minecraft.core.util.PluginLogger;
 import gg.modl.minecraft.fabric.command.FabricCommands;
 import gg.modl.minecraft.fabric.compat.Profiles;
 import gg.modl.minecraft.fabric.menu.FabricMenus;
 import gg.modl.minecraft.fabric.text.FabricText;
-import gg.modl.minecraft.fabric.text.JsonText;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -83,20 +83,8 @@ public final class FabricPlatform implements Platform {
     }
 
     @Override
-    public void staffBroadcast(String string, StaffAudience audience) {
-        sendToAudience(FabricText.colored(string), audience);
-    }
-
-    @Override
-    public void staffJsonBroadcast(String jsonMessage) {
-        StaffAudience audience = staffAudience;
-        if (audience != null) staffJsonBroadcast(jsonMessage, audience);
-    }
-
-    @Override
-    public void staffJsonBroadcast(String jsonMessage, StaffAudience audience) {
-        Component message = parseJson(jsonMessage);
-        if (message != null) sendToAudience(message, audience);
+    public void staffBroadcast(ChatText text, StaffAudience audience) {
+        sendToAudience(FabricText.colored(text), audience);
     }
 
     private void sendToAudience(Component message, StaffAudience audience) {
@@ -108,26 +96,9 @@ public final class FabricPlatform implements Platform {
     }
 
     @Override
-    public void sendMessage(UUID uuid, String message) {
+    public void sendMessage(UUID uuid, ChatText message) {
         ServerPlayer player = onlinePlayer(uuid);
         if (player != null) player.sendSystemMessage(FabricText.colored(message));
-    }
-
-    @Override
-    public void sendJsonMessage(UUID uuid, String jsonMessage) {
-        ServerPlayer player = onlinePlayer(uuid);
-        if (player == null) return;
-        Component message = parseJson(jsonMessage);
-        if (message != null) player.sendSystemMessage(message);
-    }
-
-    private @Nullable Component parseJson(String jsonMessage) {
-        try {
-            return JsonText.parse(jsonMessage);
-        } catch (IllegalArgumentException malformed) {
-            logger.warning("Dropped a chat message whose component JSON could not be parsed", malformed);
-            return null;
-        }
     }
 
     @Override

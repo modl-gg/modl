@@ -5,7 +5,7 @@ import dev.simplix.cirrus.item.CirrusItemType;
 import dev.simplix.cirrus.text.CirrusChatElement;
 import gg.modl.minecraft.core.PluginServices;
 import gg.modl.minecraft.core.locale.LocaleManager;
-import gg.modl.minecraft.core.locale.YamlMessageResolver;
+import gg.modl.minecraft.core.text.Placeholders;
 import org.jspecify.annotations.Nullable;
 
 import java.time.Instant;
@@ -209,7 +209,7 @@ public final class MenuItems {
     }
 
     public static String substitute(String line, Map<String, String> vars) {
-        return YamlMessageResolver.substitute(line, vars);
+        return Placeholders.substitute(line, vars);
     }
 
     public static List<String> renderLore(List<String> template, Map<String, String> vars) {

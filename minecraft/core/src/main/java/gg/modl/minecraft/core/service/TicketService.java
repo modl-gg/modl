@@ -1,5 +1,9 @@
 package gg.modl.minecraft.core.service;
 
+import gg.modl.minecraft.core.text.ChatText;
+import gg.modl.minecraft.core.text.Decoration;
+import gg.modl.minecraft.core.text.NamedColor;
+import gg.modl.minecraft.core.text.TextClick;
 import org.jspecify.annotations.Nullable;
 import revxrsal.commands.command.CommandActor;
 import gg.modl.minecraft.api.AbstractPlayer;
@@ -13,7 +17,6 @@ import gg.modl.minecraft.core.cache.CachedProfile;
 import gg.modl.minecraft.core.cache.CachedProfile.CooldownReservation;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.util.CommandUtil;
-import gg.modl.minecraft.core.util.ClickableJsonMessage;
 import gg.modl.minecraft.core.util.ApiFailures;
 import lombok.RequiredArgsConstructor;
 
@@ -168,17 +171,12 @@ public class TicketService {
 
     public void sendTicketLink(UUID playerUuid, String label, String ticketId, @Nullable String publicUrl) {
         if (publicUrl == null || publicUrl.isEmpty()) return;
-        String clickText = localeManager.getMessage("messages.click_to_view");
-        String hoverText = localeManager.getMessage("messages.click_to_view_hover", mapOf("ticketId", ticketId));
-        String json = ClickableJsonMessage.empty()
-                .extra(ClickableJsonMessage.text("").color("gold"))
-                .extra(ClickableJsonMessage.text(label + ": ").color("gray"))
-                .extra(ClickableJsonMessage.text(clickText)
-                        .color("aqua")
-                        .underlined(true)
-                        .openUrl(publicUrl)
-                        .hoverText(hoverText))
-                .toJson();
-        platform.runOnMainThread(() -> platform.sendJsonMessage(playerUuid, json));
+        ChatText message = ChatText.fromLegacy(label + ": ").colored(NamedColor.GRAY)
+                .append(localeManager.text("messages.click_to_view")
+                        .colored(NamedColor.AQUA)
+                        .decorated(Decoration.UNDERLINED)
+                        .onClick(TextClick.openUrl(publicUrl))
+                        .withHover(localeManager.text("messages.click_to_view_hover", mapOf("ticketId", ticketId))));
+        platform.runOnMainThread(() -> platform.sendMessage(playerUuid, message));
     }
 }

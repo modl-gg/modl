@@ -78,7 +78,6 @@ import gg.modl.minecraft.core.impl.commands.staff.punishments.UnmuteCommand;
 import gg.modl.minecraft.core.impl.commands.staff.punishments.WarnCommand;
 import gg.modl.minecraft.core.impl.menus.util.ChatInputManager;
 import gg.modl.minecraft.core.locale.LocaleManager;
-import gg.modl.minecraft.core.locale.MessageRenderer;
 import gg.modl.minecraft.core.network.CommandRootRegistry;
 import gg.modl.minecraft.core.network.LocalMemberActionSender;
 import gg.modl.minecraft.core.network.MemberActionExecutor;
@@ -252,7 +251,6 @@ public class PluginLoader {
 
         this.localeManager = ConfiguredLocale.load(dataDirectory, configuredLocale, logger);
         this.localeManager.setMissingKeyReporter(logger::warning);
-        this.localeManager.setRenderer(new MessageRenderer());
         applyLocaleConfig(configYml, logger);
         this.punishmentMessageService = new PunishmentMessageService(this.localeManager, panelUrl);
 

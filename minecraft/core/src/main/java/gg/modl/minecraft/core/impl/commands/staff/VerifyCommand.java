@@ -8,7 +8,10 @@ import gg.modl.minecraft.core.command.PlayerOnly;
 import gg.modl.minecraft.core.command.StaffNo2fa;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.service.Staff2faService;
-import gg.modl.minecraft.core.util.ClickableJsonMessage;
+import gg.modl.minecraft.core.text.ChatText;
+import gg.modl.minecraft.core.text.Decoration;
+import gg.modl.minecraft.core.text.NamedColor;
+import gg.modl.minecraft.core.text.TextClick;
 import lombok.RequiredArgsConstructor;
 import revxrsal.commands.annotation.Command;
 import revxrsal.commands.annotation.Description;
@@ -56,13 +59,12 @@ public class VerifyCommand {
             actor.reply(localeManager.getMessage("verify.header"));
             actor.reply(localeManager.getMessage("verify.instructions"));
 
-            String jsonMessage = ClickableJsonMessage.text(localeManager.getMessage("verify.click_here"))
-                    .color("green")
-                    .bold(true)
-                    .openUrl(response.getVerifyUrl())
-                    .hoverText(localeManager.getMessage("verify.click_here_hover"))
-                    .toJson();
-            platform.sendJsonMessage(senderUuid, jsonMessage);
+            ChatText link = localeManager.text("verify.click_here")
+                    .colored(NamedColor.GREEN)
+                    .decorated(Decoration.BOLD)
+                    .onClick(TextClick.openUrl(response.getVerifyUrl()))
+                    .withHover(localeManager.text("verify.click_here_hover"));
+            platform.sendMessage(senderUuid, link);
 
             actor.reply(localeManager.getMessage("verify.footer"));
         })).exceptionally(ex -> {
