@@ -202,11 +202,13 @@ export interface OneShotRun {
   command: string[];
   timeoutMs: number;
   allowFailure?: boolean;
+  processesOf?: string;
 }
 
 export async function runOneShot(run: OneShotRun): Promise<CommandResult> {
   const name = `modl-oneshot-${CHECKOUT_ID}-${LANE_VALUE}-${randomSecret(6)}`;
   const args = ["run", "--rm", "--name", name, ...labelArguments(), "--user", run.user, "-w", run.workdir];
+  if (run.processesOf !== undefined) args.push("--pid", `container:${run.processesOf}`);
   for (const volume of run.volumes) args.push("-v", volume);
   for (const [key, value] of Object.entries(run.environment ?? {})) args.push("-e", `${key}=${value}`);
   args.push(run.image, ...run.command);
