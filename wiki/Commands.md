@@ -100,7 +100,7 @@ Vanished staff are hidden from players outside staff mode, with no join or leave
 
 ## Console only
 
-In the console of the server that runs the core, not through RCON, command blocks, `/execute as`, or `/proxycmd`. On Paper, Folia, and Spigot only a command typed in the console counts, not one another plugin runs as the console; on a server build where modl cannot recognize the console input, console commands still run as the console, but these are refused.
+In the console of the server that runs the core, not through RCON, command blocks, `/execute as`, or `/proxycmd`. Only a command typed in the console counts, not one another plugin or mod runs as the console. On a server build where modl cannot recognize the console input, these are refused and the console says so at startup ([Troubleshooting](Troubleshooting#in-game)).
 
 | Command | Does |
 |---|---|
@@ -119,8 +119,8 @@ Paper, Folia, Spigot, and Fabric. Set in `config.yml` under `command_sources` an
 |---|---|---|
 | A player, also through a click in a book or lectern, or a function run for a player (such as an advancement reward) | that player | always |
 | The console or RCON | the console | always |
-| A data pack function (`load`, `tick`, `/schedule`) | the console, but not for the console only commands | always, except on [Fabric](Fabric#differences-from-paper) |
-| Another plugin running a command as the console, such as an anticheat issuing a ban | the console, but on Paper, Folia, and Spigot not for the console only commands | always |
+| A data pack function (`load`, `tick`, `/schedule`) | the console, but not for the console only commands | always |
+| Another plugin or mod running a command as the console, such as an anticheat issuing a ban | the console, but not for the console only commands | always |
 | A command block or command block minecart | the console | `command_blocks: true` |
 | `/execute as <player> run ...`, where modl sees the target (below) | that player, with their staff role and `/verify` state | `execute_as: true`, from a command block also `command_blocks: true` |
 | `/execute as` an entity that is not a player | | never |
@@ -136,8 +136,8 @@ modl sees the target of `/execute as` on Fabric and on 1.8 to 1.12 from every se
 
 | Command | Who | Does |
 |---|---|---|
-| `/modlserver reload` | A player with Bukkit permission `modl.server.reload` (op), the console, or RCON; never command blocks, functions, or other plugins | Reload `server-features.yml` and `staff_mode.yml`; behind a proxy also the `remote` settings of `connection.yml` and the `locale` messages |
-| `/proxycmd <command>` | console or RCON of a server behind a proxy, or another plugin running it as the console | Run a modl command on the proxy, if its key allows it; commands for the proxy's own console are refused |
+| `/modlserver reload` | A player with Bukkit permission `modl.server.reload` (op), the console, or RCON; never command blocks, functions, or other plugins or mods | Reload `server-features.yml` and `staff_mode.yml`; behind a proxy also the `remote` settings of `connection.yml` and the `locale` messages |
+| `/proxycmd <command>` | console or RCON of a server behind a proxy, or another plugin or mod running it as the console | Run a modl command on the proxy, if its key allows it; commands for the proxy's own console are refused |
 
 ## Punishment arguments
 

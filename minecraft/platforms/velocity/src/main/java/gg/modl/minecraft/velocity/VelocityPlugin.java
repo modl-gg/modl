@@ -71,6 +71,7 @@ public final class VelocityPlugin {
     private final PluginLogger pluginLogger;
     private final PluginLifecycle lifecycle;
     private final LoadedDriverLibraries driverLibraries = new LoadedDriverLibraries();
+    private final VelocityConsoleInput consoleInput = VelocityConsoleInput.ofThisThread();
     private @Nullable PluginLoader prepared;
     private @Nullable CirrusRegistration menus;
 
@@ -86,6 +87,7 @@ public final class VelocityPlugin {
 
     @Subscribe
     public synchronized void onProxyInitialize(ProxyInitializeEvent event) {
+        consoleInput.probe(server.getClass().getClassLoader(), pluginLogger);
         lifecycle.load(this::loadLibraries);
         server.getEventManager().register(this, new VelocityLoginListener(lifecycle.entrance(), logger));
         lifecycle.enable(new StartupRequest(PluginInfo.VERSION, "VELOCITY", server.getVersion().getVersion(),
@@ -101,7 +103,7 @@ public final class VelocityPlugin {
 
         VelocityPlatform platform = new VelocityPlatform(this, this.server, logger, folder.toFile(),
                 PluginConfiguration.configuredServerName(folder, pluginLogger),
-                pluginLogger, packetInterception);
+                pluginLogger, packetInterception, consoleInput);
         PluginLoader pluginLoader = PluginLoader.create(platform, folder, new ChatMessageCache(), availability,
                 driverLibraries,
                 YamlValues.nestedBool(configuration, "debug", false),

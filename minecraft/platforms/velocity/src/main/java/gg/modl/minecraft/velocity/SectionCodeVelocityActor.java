@@ -18,19 +18,15 @@ class SectionCodeVelocityActor implements VelocityCommandActor, CommandOriginAct
     private final CommandOrigin origin;
     private final Lamp<VelocityCommandActor> lamp;
 
-    SectionCodeVelocityActor(CommandSource source, Lamp<VelocityCommandActor> lamp) {
-        this(source, originOf(source), lamp);
-    }
-
     SectionCodeVelocityActor(CommandSource source, CommandOrigin origin, Lamp<VelocityCommandActor> lamp) {
         this.source = source;
         this.origin = origin;
         this.lamp = lamp;
     }
 
-    static CommandOrigin originOf(CommandSource source) {
+    static CommandOrigin originOf(CommandSource source, VelocityConsoleInput consoleInput) {
         if (source instanceof Player player) return CommandOrigin.player(player.getUniqueId());
-        if (source instanceof ConsoleCommandSource) return CommandOrigin.serverConsole();
+        if (source instanceof ConsoleCommandSource) return consoleInput.dispatch().origin();
         return CommandOrigin.unrecognized();
     }
 

@@ -34,24 +34,18 @@ public final class SpigotCommandOrigins {
 
     public CommandOrigin of(CommandSender sender) {
         DispatchFrames.Dispatch dispatch = frames.current();
-        if (dispatch == DispatchFrames.Dispatch.SIGN) return CommandOrigin.unrecognized();
+        if (dispatch.startedBySign()) return CommandOrigin.unrecognized();
         return of(sender, dispatch);
     }
 
     private CommandOrigin of(CommandSender sender, DispatchFrames.Dispatch dispatch) {
         if (sender instanceof ProxiedCommandSender) return proxied((ProxiedCommandSender) sender, dispatch);
         if (sender instanceof Player) return CommandOrigin.player(((Player) sender).getUniqueId());
-        if (sender instanceof ConsoleCommandSender) return console(dispatch);
+        if (sender instanceof ConsoleCommandSender) return dispatch.console().origin();
         if (sender instanceof RemoteConsoleCommandSender) return CommandOrigin.remoteConsole();
         if (sender instanceof BlockCommandSender) return commandBlock((BlockCommandSender) sender);
         if (sender instanceof CommandMinecart) return CommandOrigin.commandBlock();
         return CommandOrigin.unrecognized();
-    }
-
-    private static CommandOrigin console(DispatchFrames.Dispatch dispatch) {
-        if (dispatch == DispatchFrames.Dispatch.CONSOLE_INPUT) return CommandOrigin.serverConsole();
-        if (dispatch == DispatchFrames.Dispatch.FUNCTION) return CommandOrigin.function();
-        return CommandOrigin.indirectConsole();
     }
 
     private CommandOrigin commandBlock(BlockCommandSender sender) {

@@ -1,5 +1,7 @@
 package gg.modl.minecraft.spigot.command;
 
+import gg.modl.minecraft.core.command.ConsoleDispatch;
+import gg.modl.minecraft.core.command.ConsoleInputNotice;
 import gg.modl.minecraft.core.util.PluginLogger;
 import gg.modl.minecraft.core.util.PublicMethods;
 import org.bukkit.Server;
@@ -30,13 +32,6 @@ public final class DispatchFrames {
             "ServerFunctionManager", "CustomFunctionData");
     static final String CONSOLE_INPUT_ROLE = "console input";
 
-    enum Dispatch {
-        SIGN,
-        CONSOLE_INPUT,
-        FUNCTION,
-        OTHER
-    }
-
     private final Supplier<StackTraceElement[]> stack;
 
     DispatchFrames(Supplier<StackTraceElement[]> stack) {
@@ -48,8 +43,13 @@ public final class DispatchFrames {
     }
 
     public static void probe(Server server, PluginLogger logger) {
-        for (String role : unrecognized(server.getClass(), server.getClass().getClassLoader())) {
-            logger.debug("modl does not recognize the " + role + " classes of this server" + consequenceOf(role));
+        probe(server.getClass(), server.getClass().getClassLoader(), logger);
+    }
+
+    static void probe(Class<?> serverType, ClassLoader serverClasses, PluginLogger logger) {
+        for (String role : unrecognized(serverType, serverClasses)) {
+            if (CONSOLE_INPUT_ROLE.equals(role)) ConsoleInputNotice.announce(logger);
+            else logger.debug("modl does not recognize the " + role + " classes of this server.");
         }
     }
 
@@ -64,19 +64,15 @@ public final class DispatchFrames {
     }
 
     Dispatch current() {
-        StackTraceElement[] frames = stack.get();
-        if (startedBySign(frames)) return Dispatch.SIGN;
-        for (int index = 0; index < frames.length; index++) {
-            if (isConsoleInput(frames, index)) return Dispatch.CONSOLE_INPUT;
-            if (FUNCTIONS.contains(minecraftType(frames[index]))) return Dispatch.FUNCTION;
-        }
-        return Dispatch.OTHER;
+        return new Dispatch(stack.get());
     }
 
-    private static String consequenceOf(String role) {
-        return CONSOLE_INPUT_ROLE.equals(role)
-                ? ": commands from its console run as the console but never as the local console, so the console only commands are refused."
-                : ".";
+    private static ConsoleDispatch consoleDispatchOf(StackTraceElement[] frames) {
+        for (int index = 0; index < frames.length; index++) {
+            if (isConsoleInput(frames, index)) return ConsoleDispatch.CONSOLE_INPUT;
+            if (FUNCTIONS.contains(minecraftType(frames[index]))) return ConsoleDispatch.FUNCTION;
+        }
+        return ConsoleDispatch.OTHER;
     }
 
     private static boolean isConsoleInput(StackTraceElement[] frames, int index) {
@@ -133,6 +129,22 @@ public final class DispatchFrames {
             return Class.forName(name, false, classes);
         } catch (ClassNotFoundException | LinkageError missing) {
             return null;
+        }
+    }
+
+    static final class Dispatch {
+        private final StackTraceElement[] frames;
+
+        private Dispatch(StackTraceElement[] frames) {
+            this.frames = frames;
+        }
+
+        boolean startedBySign() {
+            return DispatchFrames.startedBySign(frames);
+        }
+
+        ConsoleDispatch console() {
+            return consoleDispatchOf(frames);
         }
     }
 

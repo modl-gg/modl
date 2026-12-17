@@ -54,15 +54,17 @@ public class VelocityPlatform implements Platform {
     private final File dataFolder;
     private final String configServerName;
     private final boolean menusAvailable;
+    private final VelocityConsoleInput consoleInput;
     private @Setter @Nullable StaffAudience staffAudience;
 
     private final PluginLogger pluginLogger;
     private final List<CommandMeta> registeredCommands = new CopyOnWriteArrayList<>();
     private volatile @Nullable VelocityLampConfig<VelocityCommandActor> lampConfig;
 
-    public VelocityPlatform(Object plugin, ProxyServer server, Logger logger, File dataFolder,
-                            String configServerName, PluginLogger pluginLogger, boolean menusAvailable) {
+    VelocityPlatform(Object plugin, ProxyServer server, Logger logger, File dataFolder,
+                     String configServerName, PluginLogger pluginLogger, boolean menusAvailable, VelocityConsoleInput consoleInput) {
         this.server = server;
+        this.consoleInput = consoleInput;
         this.plugin = plugin;
         this.logger = logger;
         this.dataFolder = dataFolder;
@@ -154,7 +156,8 @@ public class VelocityPlatform implements Platform {
     @SuppressWarnings("unchecked")
     public Lamp<VelocityCommandActor> buildLamp(Consumer<Lamp.Builder<? extends CommandActor>> configurator) {
         VelocityLampConfig<VelocityCommandActor> config = VelocityLampConfig.<VelocityCommandActor>builder(plugin, server)
-                .actorFactory(SectionCodeVelocityActor::new)
+                .actorFactory((source, actorLamp) ->
+                        new SectionCodeVelocityActor(source, SectionCodeVelocityActor.originOf(source, consoleInput), actorLamp))
                 .build();
         lampConfig = config;
         Lamp.Builder<VelocityCommandActor> builder = VelocityLamp.builder(config)
