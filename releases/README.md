@@ -29,3 +29,7 @@
 8. Delete the variable once the release is published.
 
 Installs record the revocation when they verify the recovery release, and from then on refuse releases signed only by the old key. Discovery reads only the newest release, so an install that does not check while the recovery release is the newest never sees the revocation; it reports the next release as signed with a key it does not know and needs the new jar by hand, and until then it still trusts the old key.
+
+## rc.1 compatibility shims
+
+`rc1-compat.txt` lists everything that exists only so `3.0.0-rc.1` can still read releases, punishment details, and recovery signatures; when rc.1 is retired, remove every listed item together with the list. Each line is a repository path alone (the whole file is a shim) or a path, one space, and text that must occur in that file (the shim inside it). `./gradlew verifyRc1Shims` (part of `check`) fails when a listed path or text is gone, and when a file git sees mentions `rc1`, `Rc1`, or `RC1` (in its path or its text) without being listed.

@@ -4,6 +4,7 @@ import gg.modl.build.modlArtifact
 import gg.modl.build.release.ReleasePolicy
 import gg.modl.build.release.ReleaseKeysResource
 import gg.modl.build.release.ReleaseProperties
+import gg.modl.build.release.VerifyCompatibilityShims
 import gg.modl.build.release.VerifyDockerJava
 import gg.modl.build.release.VerifyReleaseEnvelope
 import gg.modl.build.release.WriteReleaseManifest
@@ -85,6 +86,13 @@ val verifyDockerJava = tasks.register<VerifyDockerJava>("verifyDockerJava") {
     report = layout.buildDirectory.file("verify-docker-java/report.txt")
 }
 
+val verifyRc1Shims = tasks.register<VerifyCompatibilityShims>("verifyRc1Shims") {
+    shimList = layout.projectDirectory.file("releases/rc1-compat.txt")
+    marker = "(?<![A-Za-z0-9])rc1(?![a-z0-9])|(?<![A-Z])Rc1(?![a-z0-9])|(?<![A-Za-z0-9])RC1(?![a-z0-9])"
+    scan(layout.projectDirectory, providers)
+    report = layout.buildDirectory.file("verify-rc1-shims/report.txt")
+}
+
 tasks.check {
-    dependsOn(verifyDockerJava)
+    dependsOn(verifyDockerJava, verifyRc1Shims)
 }
