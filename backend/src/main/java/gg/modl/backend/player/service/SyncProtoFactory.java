@@ -7,6 +7,7 @@ import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.stringObje
 import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.stringValue;
 
 import gg.modl.backend.infrastructure.proto.ProtoMapperSupport;
+import gg.modl.backend.player.dto.response.PendingStatWipeView;
 import gg.modl.backend.player.dto.response.SimplePunishmentView;
 import gg.modl.backend.player.dto.response.SyncDataView;
 import gg.modl.backend.player.dto.response.SyncPunishmentEntry;
@@ -137,11 +138,11 @@ public class SyncProtoFactory {
         return builder.build();
     }
 
-    public SyncPendingStatWipe toPendingStatWipe(Map<String, Object> statWipe) {
+    public SyncPendingStatWipe toPendingStatWipe(PendingStatWipeView statWipe) {
         return SyncPendingStatWipe.newBuilder()
-            .setMinecraftUuid(stringValue(statWipe.get("minecraftUuid")))
-            .setUsername(stringValue(statWipe.get("username")))
-            .setPunishmentId(stringValue(statWipe.get("punishmentId")))
+            .setMinecraftUuid(statWipe.minecraftUuid())
+            .setUsername(statWipe.username())
+            .setPunishmentId(statWipe.punishmentId())
             .build();
     }
 

@@ -29,7 +29,7 @@ import gg.modl.backend.server.data.Server;
 import gg.modl.backend.settings.service.PunishmentTypeService;
 import gg.modl.backend.support.MutableClock;
 import gg.modl.backend.support.TestServers;
-import gg.modl.backend.ticket.repository.TicketRepository;
+import gg.modl.backend.ticket.service.MinecraftTicketService;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -52,7 +52,7 @@ class MinecraftPlayerActionAuthorizationTest {
     private final MinecraftPlayerService players = new MinecraftPlayerService(
         playerService,
         playerRepository,
-        mock(TicketRepository.class),
+        mock(MinecraftTicketService.class),
         mock(PlayerStatusCalculator.class),
         mock(PunishmentTypeService.class),
         lifecycle,

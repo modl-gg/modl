@@ -124,7 +124,7 @@ class PunishmentEntryWireTest {
     @Test
     void theAccountLeavesOutIssuerIdsAndModificationDetails() {
         PunishmentResponse account = MinecraftPlayerProtoMapper
-            .toPlayerProfileResponse(Map.of("punishments", List.of(view())))
+            .toPlayerProfileResponse(MinecraftPlayerProtoMapperTest.accountOf(view()))
             .getProfile()
             .getPunishments(0);
 

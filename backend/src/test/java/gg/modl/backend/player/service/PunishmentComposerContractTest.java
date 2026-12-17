@@ -569,7 +569,7 @@ class PunishmentComposerContractTest {
 
             assertThat(store.punishment("EXPIRED1").data().wipeAfterExpiry()).isTrue();
             assertThat(loginResult(services, player).pendingStatWipes()).singleElement()
-                .satisfies(wipe -> assertThat(wipe).containsEntry("punishmentId", "EXPIRED1"));
+                .satisfies(wipe -> assertThat(wipe.punishmentId()).isEqualTo("EXPIRED1"));
 
             services.mutations().addModification(server, uuid, "EXPIRED1",
                 new AddModificationRequest("SET_WIPING_FALSE", "Moderator", null, null, "Reviewed", null), Shortenings.PERMITTED);

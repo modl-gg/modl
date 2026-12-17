@@ -3,6 +3,7 @@ package gg.modl.backend.player.service;
 import gg.modl.backend.player.data.Player;
 import gg.modl.backend.player.data.punishment.Punishment;
 import gg.modl.backend.player.data.punishment.ResolvedCategory;
+import gg.modl.backend.player.dto.response.PendingStatWipeView;
 import gg.modl.backend.player.dto.response.SimplePunishmentView;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.settings.data.PunishmentType;
@@ -38,14 +39,11 @@ public class DeliveredPunishments {
         return delivered.stream().filter(punishment -> ResolvedCategory.BAN.name().equals(punishment.category())).findFirst();
     }
 
-    public List<Map<String, Object>> pendingStatWipes(Player player, String username) {
-        List<Map<String, Object>> pending = new ArrayList<>();
+    public List<PendingStatWipeView> pendingStatWipes(Player player, String username) {
+        List<PendingStatWipeView> pending = new ArrayList<>();
         for (Punishment punishment : player.getPunishments()) {
             if (statusCalculator.isStatWipeDue(punishment)) {
-                pending.add(Map.of(
-                    "minecraftUuid", player.getMinecraftUuid().toString(),
-                    "username", username,
-                    "punishmentId", punishment.getId()));
+                pending.add(new PendingStatWipeView(player.getMinecraftUuid().toString(), username, punishment.getId()));
             }
         }
         return pending;

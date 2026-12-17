@@ -14,6 +14,9 @@ import gg.modl.backend.player.data.punishment.ResolvedCategory;
 import gg.modl.backend.player.dto.response.LinkedAccountsResult;
 import gg.modl.backend.player.dto.response.PlayerFetchResult;
 import gg.modl.backend.player.dto.response.PlayerLookupResult;
+import gg.modl.backend.player.dto.response.PlayerAccountView;
+import gg.modl.backend.player.dto.response.PlayerLookupView;
+import gg.modl.backend.player.dto.response.PlayerNoteView;
 import gg.modl.backend.player.dto.response.PlayerProfileResult;
 import gg.modl.backend.player.dto.response.PunishmentView;
 import gg.modl.backend.player.repository.PlayerParts;
@@ -119,24 +122,8 @@ public class PlayerLookupService {
                                                                : mojangApiService.lookupByUsername(query);
             if (profile.isPresent()) {
                 MojangApiService.MojangProfile mojangProfile = profile.get();
-                Map<String, Object> lookupData = new LinkedHashMap<>();
-                lookupData.put("minecraftUuid", mojangProfile.uuid().toString());
-                lookupData.put("currentUsername", mojangProfile.name());
-                lookupData.put("previousUsernames", List.of());
-                lookupData.put("firstSeen", null);
-                lookupData.put("lastSeen", null);
-                lookupData.put("isOnline", false);
-                lookupData.put("punishmentStats", Map.of(
-                    "totalPunishments", 0,
-                    "activePunishments", 0,
-                    "bans", 0,
-                    "mutes", 0,
-                    "kicks", 0,
-                    "warnings", 0
-                ));
-                lookupData.put("recentPunishments", List.of());
-                lookupData.put("recentTickets", List.of());
-                return new PlayerLookupResult.Found("Player found via Mojang", lookupData);
+                return new PlayerLookupResult.Found("Player found via Mojang",
+                    PlayerLookupView.unknown(mojangProfile.uuid().toString(), mojangProfile.name()));
             }
         }
 
@@ -174,55 +161,29 @@ public class PlayerLookupService {
         return new PlayerProfileResult.Found(toPlayerProfile(server, player, types, punishmentLimit, noteLimit));
     }
 
-    Map<String, Object> toPlayerProfile(Server server, Player player, PunishmentTypeLookup punishmentTypes) {
+    PlayerAccountView toPlayerProfile(Server server, Player player, PunishmentTypeLookup punishmentTypes) {
         return toPlayerProfile(server, player, punishmentTypes, null, null);
     }
 
-    Map<String, Object> toPlayerProfile(Server server, Player player, PunishmentTypeLookup punishmentTypes, @Nullable Integer punishmentLimit, @Nullable Integer noteLimit) {
+    PlayerAccountView toPlayerProfile(Server server, Player player, PunishmentTypeLookup punishmentTypes, @Nullable Integer punishmentLimit, @Nullable Integer noteLimit) {
         return toPlayerProfile(server, player, punishmentTypes, punishmentLimit, noteLimit,
             issuerNameResolver.resolveForPlayerProfiles(server, List.of(player)));
     }
 
-    Map<String, Object> toPlayerProfile(Server server, Player player, PunishmentTypeLookup punishmentTypes, @Nullable Integer punishmentLimit, @Nullable Integer noteLimit, Map<String, String> resolvedIssuers) {
-        List<Map<String, Object>> usernames = safeUsernames(player).stream()
-            .map(username -> {
-                Map<String, Object> entry = new LinkedHashMap<>();
-                entry.put("username", username.username());
-                entry.put("date", username.date());
-                return entry;
-            })
+    PlayerAccountView toPlayerProfile(Server server, Player player, PunishmentTypeLookup punishmentTypes, @Nullable Integer punishmentLimit, @Nullable Integer noteLimit, Map<String, String> resolvedIssuers) {
+        List<PlayerAccountView.Username> usernames = safeUsernames(player).stream()
+            .map(username -> new PlayerAccountView.Username(username.username(), username.date()))
             .toList();
 
         List<NoteEntry> allNotes = safeNotes(player);
         List<NoteEntry> limitedNotes = limitNewestFirst(allNotes, noteLimit,
             Comparator.comparing(NoteEntry::getDate, Comparator.nullsLast(Comparator.naturalOrder())).reversed());
-        List<Map<String, Object>> notes = IssuerNameResolver.withIssuerNames(limitedNotes, resolvedIssuers).stream()
-            .map(note -> {
-                Map<String, Object> entry = new LinkedHashMap<>();
-                entry.put("id", note.getId());
-                entry.put("text", note.getText());
-                entry.put("date", note.getDate());
-                entry.put("issuerName", note.getIssuerName());
-                entry.put("issuerId", note.getIssuerId());
-                entry.put("kind", note.getKind());
-                return entry;
-            })
+        List<PlayerNoteView> notes = IssuerNameResolver.withIssuerNames(limitedNotes, resolvedIssuers).stream()
+            .map(PlayerNoteView::of)
             .toList();
 
-        List<Map<String, Object>> ipAddresses = safeIpAddresses(player).stream()
-            .map(ip -> {
-                Map<String, Object> entry = new LinkedHashMap<>();
-                entry.put("country", ip.getCountry());
-                entry.put("region", ip.getRegion());
-                entry.put("asn", ip.getAsn());
-                entry.put("proxy", ip.isProxy());
-                entry.put("hosting", ip.isHosting());
-                entry.put("firstLogin", ip.getFirstLogin());
-                entry.put("logins", ip.getFirstLogin() != null ? List.of(ip.lastSeen()) : List.of());
-                entry.put("lastLogin", ip.getLastLogin());
-                entry.put("loginCount", ip.getLoginCount());
-                return entry;
-            })
+        List<PlayerAccountView.Address> ipAddresses = safeIpAddresses(player).stream()
+            .map(PlayerLookupService::toAddress)
             .toList();
 
         List<Punishment> allPunishments = safePunishments(player);
@@ -236,25 +197,33 @@ public class PlayerLookupService {
             .map(notificationLinks::forDelivery)
             .toList();
 
-        Map<String, Object> profile = new LinkedHashMap<>();
-        profile.put("id", player.getId());
-        profile.put("minecraftUuid", player.getMinecraftUuid().toString());
-        profile.put("usernames", usernames);
-        profile.put("notes", notes);
-        profile.put("ipAddresses", ipAddresses);
-        profile.put("punishments", punishments);
-        profile.put("pendingNotifications", pendingNotifications);
-        profile.put("data", withDeliveredNotifications(player.data().asMapAt(clock.instant()), pendingNotifications));
-        if (punishmentLimit != null) {
-            profile.put("punishmentCount", allPunishments.size());
-        }
-        if (noteLimit != null) {
-            profile.put("noteCount", allNotes.size());
-        }
-        return profile;
+        return new PlayerAccountView(
+            player.getId(),
+            player.getMinecraftUuid().toString(),
+            usernames,
+            notes,
+            ipAddresses,
+            punishments,
+            pendingNotifications,
+            withDeliveredNotifications(player.data().asMapAt(clock.instant()), pendingNotifications),
+            punishmentLimit != null ? allPunishments.size() : null,
+            noteLimit != null ? allNotes.size() : null);
     }
 
-    private Map<String, Object> buildLookupResponse(Server server, Player player, PunishmentTypeLookup types) {
+    private static PlayerAccountView.Address toAddress(IPEntry ip) {
+        return new PlayerAccountView.Address(
+            ip.getCountry(),
+            ip.getRegion(),
+            ip.getAsn(),
+            ip.isProxy(),
+            ip.isHosting(),
+            ip.getFirstLogin(),
+            ip.getFirstLogin() != null ? List.of(ip.lastSeen()) : List.of(),
+            ip.getLastLogin(),
+            ip.getLoginCount());
+    }
+
+    private PlayerLookupView buildLookupResponse(Server server, Player player, PunishmentTypeLookup types) {
         List<UsernameEntry> usernames = safeUsernames(player);
         String currentUsername = PlayerDataUtils.extractLatestUsername(usernames);
         List<String> previousUsernames = usernames.stream()
@@ -292,73 +261,51 @@ public class PlayerLookupService {
             }
         }
 
-        List<Map<String, Object>> recentPunishments = player.getPunishments()
+        List<PlayerLookupView.RecentPunishment> recentPunishments = player.getPunishments()
             .stream()
             .sorted(Comparator.comparing(Punishment::getIssued, Comparator.nullsLast(Comparator.<Instant>reverseOrder()))
                 .thenComparing(Punishment::getId))
             .limit(RECENT_PUNISHMENT_LIMIT)
-            .map(punishment -> {
-                String typeName = types.name(punishment.getTypeOrdinal());
-
-                Map<String, Object> response = new LinkedHashMap<>();
-                response.put("id", punishment.getId());
-                response.put("type", typeName);
-                response.put("issuer", PunishmentMapper.issuerLabel(punishment, resolvedIssuers));
-                response.put("issuedAt", punishment.getIssued());
-                response.put("expiresAt", statusCalculator.getEffectiveExpiry(punishment));
-                response.put("isActive", statusCalculator.isPunishmentActive(punishment));
-                return response;
-            })
+            .map(punishment -> new PlayerLookupView.RecentPunishment(
+                punishment.getId(),
+                types.name(punishment.getTypeOrdinal()),
+                PunishmentMapper.issuerLabel(punishment, resolvedIssuers),
+                punishment.getIssued(),
+                statusCalculator.getEffectiveExpiry(punishment),
+                statusCalculator.isPunishmentActive(punishment)))
             .toList();
 
-        Map<String, Object> data = new LinkedHashMap<>();
-        data.put("minecraftUuid", player.getMinecraftUuid().toString());
-        data.put("currentUsername", currentUsername);
-        data.put("previousUsernames", previousUsernames);
-        data.put("firstSeen", firstSeen);
-        data.put("lastSeen", lastSeen);
-        data.put("isOnline", player.data().isOnline());
-        data.put("punishmentStats", Map.of(
-            "totalPunishments", totalPunishments,
-            "activePunishments", activePunishments,
-            "bans", bans,
-            "mutes", mutes,
-            "kicks", kicks,
-            "warnings", warnings
-        ));
-        data.put("recentPunishments", recentPunishments);
-        data.put("recentTickets", playerTickets(player));
-        data.put("profileUrl", publicUrls.playerProfile(player.getMinecraftUuid().toString()));
-        return data;
+        return new PlayerLookupView(
+            player.getMinecraftUuid().toString(),
+            currentUsername,
+            previousUsernames,
+            firstSeen,
+            lastSeen,
+            player.data().isOnline(),
+            new PlayerLookupView.PunishmentStats(totalPunishments, activePunishments, bans, mutes, kicks, warnings),
+            recentPunishments,
+            playerTickets(player),
+            publicUrls.playerProfile(player.getMinecraftUuid().toString()));
     }
 
-    private List<Map<String, Object>> playerTickets(Player player) {
+    private List<PlayerLookupView.RecentTicket> playerTickets(Player player) {
         return ticketRepository.findByPlayer(player.getMinecraftUuid().toString()).stream()
             .map(PlayerLookupService::toLookupTicket)
             .toList();
     }
 
-    private static Map<String, Object> toLookupTicket(Ticket ticket) {
-        Map<String, Object> entry = new LinkedHashMap<>();
-        entry.put("id", ticket.getId());
-        entry.put("title", ticket.getSubject());
-        entry.put("category", ticket.getType().getId());
-        entry.put("status", ticket.getStatus().getId());
-        entry.put("createdAt", ticket.getCreated());
-        entry.put("lastUpdated", ticket.getUpdatedAt());
-        return entry;
+    private static PlayerLookupView.RecentTicket toLookupTicket(Ticket ticket) {
+        return new PlayerLookupView.RecentTicket(
+            ticket.getId(),
+            ticket.getSubject(),
+            ticket.getType().getId(),
+            ticket.getStatus().getId(),
+            ticket.getCreated(),
+            ticket.getUpdatedAt());
     }
 
-    private Map<String, Object> toMojangProfile(MojangApiService.MojangProfile profile) {
-        return Map.of(
-            "minecraftUuid", profile.uuid().toString(),
-            "usernames", List.of(Map.of("username", profile.name())),
-            "notes", List.of(),
-            "ipAddresses", List.of(),
-            "punishments", List.of(),
-            "pendingNotifications", List.of(),
-            "data", Map.of()
-        );
+    private static PlayerAccountView toMojangProfile(MojangApiService.MojangProfile profile) {
+        return PlayerAccountView.unknown(profile.uuid().toString(), profile.name());
     }
 
     private static @Nullable Map<String, Object> withDeliveredNotifications(@Nullable Map<String, Object> data,
@@ -462,7 +409,7 @@ public class PlayerLookupService {
         return List.copyOf(idsByUuid.values());
     }
 
-    private List<Map<String, Object>> toProfiles(Server server, List<String> playerIds) {
+    private List<PlayerAccountView> toProfiles(Server server, List<String> playerIds) {
         if (playerIds.isEmpty()) {
             return List.of();
         }

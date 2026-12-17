@@ -63,7 +63,7 @@ import gg.modl.backend.support.sql.DialectTarget;
 import gg.modl.backend.support.sql.RetryInjection;
 import gg.modl.backend.support.sql.SqlContractTest;
 import gg.modl.backend.support.sql.SqlTestDatabase;
-import gg.modl.backend.ticket.repository.TicketRepository;
+import gg.modl.backend.ticket.service.MinecraftTicketService;
 import gg.modl.backend.ticket.service.TicketService;
 import gg.modl.backend.webhook.WebhookPublisher;
 import java.nio.file.Path;
@@ -548,7 +548,7 @@ class PlayerLoginServiceContractTest {
         MinecraftPlayerService players = new MinecraftPlayerService(
             mock(PlayerService.class),
             repositories.players(),
-            mock(TicketRepository.class),
+            mock(MinecraftTicketService.class),
             calculator,
             types,
             lifecycle,

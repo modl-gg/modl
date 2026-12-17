@@ -11,7 +11,7 @@ public record SyncDataView(
     List<Map<String, Object>> playerNotifications,
     List<Map<String, Object>> staffNotifications,
     List<Map<String, Object>> activeStaffMembers,
-    List<Map<String, Object>> pendingStatWipes,
+    List<PendingStatWipeView> pendingStatWipes,
     @Nullable Long staffPermissionsUpdatedAt,
     @Nullable Long punishmentTypesUpdatedAt,
     @Nullable List<Map<String, Object>> staff2faVerifications,

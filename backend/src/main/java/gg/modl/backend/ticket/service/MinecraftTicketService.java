@@ -54,7 +54,7 @@ public class MinecraftTicketService {
         Pattern.compile("^(?:(\\d{1,2}:\\d{2}:\\d{2})\\s+)?([^:]{1,48}):\\s(.*)$", Pattern.DOTALL);
     private static final DateTimeFormatter CHAT_TIME_FORMAT = DateTimeFormatter.ofPattern("H:mm:ss");
     private static final Duration HALF_DAY = Duration.ofHours(12);
-    private static final String STATUS_FILTER_ALL = "all";
+    public static final String STATUS_FILTER_ALL = "all";
 
     private final TicketRepository ticketRepository;
     private final TicketNotificationService notificationService;

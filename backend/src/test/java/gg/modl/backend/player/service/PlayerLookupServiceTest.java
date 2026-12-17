@@ -28,6 +28,9 @@ import gg.modl.backend.player.data.punishment.PunishmentModification;
 import gg.modl.backend.player.data.punishment.PunishmentModificationType;
 import gg.modl.backend.player.dto.response.LinkedAccountsResult;
 import gg.modl.backend.player.dto.response.PlayerLookupResult;
+import gg.modl.backend.player.dto.response.PlayerAccountView;
+import gg.modl.backend.player.dto.response.PlayerLookupView;
+import gg.modl.backend.player.dto.response.PlayerNoteView;
 import gg.modl.backend.player.dto.response.PunishmentView;
 import gg.modl.backend.player.repository.PlayerParts;
 import gg.modl.backend.player.repository.AddressSharers;
@@ -118,14 +121,13 @@ class PlayerLookupServiceTest {
             .data(data)
             .build();
 
-        Map<String, Object> profile = service.toPlayerProfile(server, player, PunishmentTypeLookup.ofLiveTypes(Map.of()), null, null);
+        PlayerAccountView profile = service.toPlayerProfile(server, player, PunishmentTypeLookup.ofLiveTypes(Map.of()), null, null);
 
-        Map<?, ?> delivered = (Map<?, ?>) ((List<?>) profile.get("pendingNotifications")).getFirst();
+        Map<?, ?> delivered = profile.pendingNotifications().getFirst();
         Map<?, ?> deliveredData = (Map<?, ?>) delivered.get("data");
         assertEquals(PANEL + "/ticket/T-1?key=abc", deliveredData.get(PlayerNotificationLinks.TICKET_URL));
         assertFalse(deliveredData.containsKey(PlayerNotificationLinks.TICKET_PATH));
-        Map<?, ?> playerData = (Map<?, ?>) profile.get("data");
-        assertEquals(profile.get("pendingNotifications"), playerData.get(PlayerDataKeys.PENDING_NOTIFICATIONS));
+        assertEquals(profile.pendingNotifications(), profile.data().get(PlayerDataKeys.PENDING_NOTIFICATIONS));
     }
 
     @Test
@@ -150,20 +152,14 @@ class PlayerLookupServiceTest {
             .data(new HashMap<>())
             .build();
 
-        Map<String, Object> profile = service.toPlayerProfile(server, player, PunishmentTypeLookup.ofLiveTypes(Map.of()), 3, 2);
+        PlayerAccountView profile = service.toPlayerProfile(server, player, PunishmentTypeLookup.ofLiveTypes(Map.of()), 3, 2);
 
-        List<?> punishments = (List<?>) profile.get("punishments");
-        List<?> notes = (List<?>) profile.get("notes");
-        assertEquals(3, punishments.size());
-        assertEquals(2, notes.size());
-        assertEquals(5, profile.get("punishmentCount"));
-        assertEquals(4, profile.get("noteCount"));
-        assertEquals("punishment-5", ((PunishmentView) punishments.get(0)).id());
-        assertEquals("punishment-4", ((PunishmentView) punishments.get(1)).id());
-        assertEquals("punishment-3", ((PunishmentView) punishments.get(2)).id());
-        assertEquals("note-4", ((Map<?, ?>) notes.get(0)).get("id"));
-        assertEquals("note-3", ((Map<?, ?>) notes.get(1)).get("id"));
-        assertEquals(PlayerNoteKind.WARNING, ((Map<?, ?>) notes.get(0)).get("kind"));
+        assertEquals(List.of("punishment-5", "punishment-4", "punishment-3"),
+            profile.punishments().stream().map(PunishmentView::id).toList());
+        assertEquals(List.of("note-4", "note-3"), profile.notes().stream().map(PlayerNoteView::id).toList());
+        assertEquals(5, profile.punishmentCount());
+        assertEquals(4, profile.noteCount());
+        assertEquals(PlayerNoteKind.WARNING, profile.notes().getFirst().kind());
     }
 
     @Test
@@ -180,10 +176,10 @@ class PlayerLookupServiceTest {
         when(playerService.findBestByUsername(any(), any(), any(PlayerParts[].class))).thenReturn(Optional.of(player));
         when(punishmentTypeService.getPunishmentTypeName(server, 1)).thenReturn("Griefing (deleted)");
 
-        Map<String, Object> data = ((PlayerLookupResult.Found) service.lookupPlayer(server, "Current", false)).data();
+        PlayerLookupView data = ((PlayerLookupResult.Found) service.lookupPlayer(server, "Current", false)).data();
 
-        assertEquals(List.of("First", "Second"), data.get("previousUsernames"));
-        assertEquals("Griefing (deleted)", ((Map<?, ?>) ((List<?>) data.get("recentPunishments")).getFirst()).get("type"));
+        assertEquals(List.of("First", "Second"), data.previousUsernames());
+        assertEquals("Griefing (deleted)", data.recentPunishments().getFirst().type());
     }
 
     @Test
@@ -213,18 +209,14 @@ class PlayerLookupServiceTest {
         when(playerService.findBestByUsername(any(), any(), any(PlayerParts[].class))).thenReturn(Optional.of(player));
         when(ticketRepository.findByPlayer(uuid.toString())).thenReturn(List.of(report, support));
 
-        Map<String, Object> data = ((PlayerLookupResult.Found) service.lookupPlayer(server, "Current", false)).data();
+        PlayerLookupView data = ((PlayerLookupResult.Found) service.lookupPlayer(server, "Current", false)).data();
 
-        List<?> tickets = (List<?>) data.get("recentTickets");
-        assertEquals(2, tickets.size());
-        Map<?, ?> first = (Map<?, ?>) tickets.getFirst();
-        assertEquals("CHAT-1", first.get("id"));
-        assertEquals("Chat report", first.get("title"));
-        assertEquals("chat", first.get("category"));
-        assertEquals("open", first.get("status"));
-        assertEquals(Instant.ofEpochMilli(3_000L), first.get("createdAt"));
-        assertEquals(Instant.ofEpochMilli(4_000L), first.get("lastUpdated"));
-        assertEquals("SUPPORT-1", ((Map<?, ?>) tickets.get(1)).get("id"));
+        assertEquals(List.of(
+                new PlayerLookupView.RecentTicket("CHAT-1", "Chat report", "chat", "open",
+                    Instant.ofEpochMilli(3_000L), Instant.ofEpochMilli(4_000L)),
+                new PlayerLookupView.RecentTicket("SUPPORT-1", null, "support", "closed",
+                    Instant.ofEpochMilli(2_000L), Instant.ofEpochMilli(2_500L))),
+            data.recentTickets());
     }
 
     @Test
@@ -241,9 +233,9 @@ class PlayerLookupServiceTest {
             .build();
         when(playerService.findBestByUsername(any(), any(), any(PlayerParts[].class))).thenReturn(Optional.of(player));
 
-        Map<String, Object> data = ((PlayerLookupResult.Found) service.lookupPlayer(server, "Current", false)).data();
+        PlayerLookupView data = ((PlayerLookupResult.Found) service.lookupPlayer(server, "Current", false)).data();
 
-        assertEquals(recentLogin, data.get("lastSeen"));
+        assertEquals(recentLogin, data.lastSeen());
     }
 
     @Test
@@ -261,9 +253,9 @@ class PlayerLookupServiceTest {
         when(issuerNameResolver.resolveForPunishments(server, player.getPunishments()))
             .thenReturn(Map.of("staff-1", "Moderator"));
 
-        Map<String, Object> data = ((PlayerLookupResult.Found) service.lookupPlayer(server, "Current", false)).data();
+        PlayerLookupView data = ((PlayerLookupResult.Found) service.lookupPlayer(server, "Current", false)).data();
 
-        assertEquals("Moderator", ((Map<?, ?>) ((List<?>) data.get("recentPunishments")).getFirst()).get("issuer"));
+        assertEquals("Moderator", data.recentPunishments().getFirst().issuer());
     }
 
     @Test
@@ -284,7 +276,7 @@ class PlayerLookupServiceTest {
 
         assertEquals(2, found.totalCount().intValue());
         assertTrue(found.truncated());
-        assertEquals("second", found.linkedAccounts().getFirst().get("id"));
+        assertEquals("second", found.linkedAccounts().getFirst().id());
         verify(playerRepository).findByIds(List.of("second"), PlayerParts.values());
     }
 
@@ -303,7 +295,7 @@ class PlayerLookupServiceTest {
         LinkedAccountsResult.Found found =
             (LinkedAccountsResult.Found) service.getLinkedAccounts(server, uuid.toString(), null, null);
 
-        assertEquals(List.of("stored"), found.linkedAccounts().stream().map(profile -> profile.get("id")).toList());
+        assertEquals(List.of("stored"), found.linkedAccounts().stream().map(PlayerAccountView::id).toList());
         assertFalse(found.truncated());
         verify(playerRepository, never()).findRecentByIps(any(), any(), anyInt());
     }
@@ -313,7 +305,7 @@ class PlayerLookupServiceTest {
         Punishment enforced = punishment("enforced", 3_000L);
         Punishment pardoned = endedBy(punishment("pardoned", 2_000L), PunishmentModificationType.MANUAL_PARDON);
         Punishment rolledBack = endedBy(punishment("rolled-back", 1_000L), PunishmentModificationType.ROLLBACK);
-        rolledBack.data().asMap().put(PunishmentAccountState.ACTIVE_DATA_KEY, true);
+        rolledBack.data().asMap().put("active", true);
         Player player = Player.builder()
             .id("player-id")
             .minecraftUuid(UUID.randomUUID())
@@ -321,13 +313,14 @@ class PlayerLookupServiceTest {
             .build();
         when(punishmentTypeService.getPunishmentTypeName(server, 1)).thenReturn("Griefing (deleted)");
 
-        Map<String, Object> profile =
-            service.toPlayerProfile(server, player, PunishmentTypeLookup.of(server, punishmentTypeService), 3, null);
-
-        List<PunishmentView> views = ((List<?>) profile.get("punishments")).stream().map(PunishmentView.class::cast).toList();
+        List<PunishmentView> views =
+            service.toPlayerProfile(server, player, PunishmentTypeLookup.of(server, punishmentTypeService), 3, null)
+                .punishments();
         assertEquals(List.of("enforced", "pardoned", "rolled-back"), views.stream().map(PunishmentView::id).toList());
         assertEquals(List.of(true, false, false),
-            views.stream().map(view -> view.data().get(PunishmentAccountState.ACTIVE_DATA_KEY)).toList());
+            views.stream().map(view -> view.standing().active()).toList());
+        assertEquals(true, views.get(2).data().get("active"));
+        assertEquals(false, views.get(2).releasedData().get("active"));
         assertEquals("ROLLBACK", views.get(2).modifications().getFirst().type());
         assertEquals("Griefing (deleted)", views.getFirst().type());
     }
@@ -339,7 +332,7 @@ class PlayerLookupServiceTest {
         timed.data().setDuration(60_000L);
         Punishment permanent = punishment("permanent", 1_000L);
         permanent.setTypeOrdinal(2);
-        permanent.data().asMap().put(PunishmentAccountState.EXPIRES_DATA_KEY, 1L);
+        permanent.data().asMap().put("expires", 1L);
         Player player = Player.builder()
             .id("player-id")
             .minecraftUuid(UUID.randomUUID())
@@ -348,14 +341,13 @@ class PlayerLookupServiceTest {
         when(punishmentTypeService.getPunishmentTypes(server))
             .thenReturn(List.of(PunishmentType.builder().ordinal(1).name("Mute").appealable(true).build()));
 
-        Map<String, Object> profile =
-            service.toPlayerProfile(server, player, PunishmentTypeLookup.of(server, punishmentTypeService));
-
-        List<PunishmentView> views = ((List<?>) profile.get("punishments")).stream().map(PunishmentView.class::cast).toList();
-        assertEquals(NOW.plusMillis(60_000L).toEpochMilli(), views.getFirst().data().get(PunishmentAccountState.EXPIRES_DATA_KEY));
-        assertEquals(true, views.getFirst().data().get(PunishmentAccountState.APPEALABLE_DATA_KEY));
-        assertFalse(views.get(1).data().containsKey(PunishmentAccountState.EXPIRES_DATA_KEY));
-        assertEquals(false, views.get(1).data().get(PunishmentAccountState.APPEALABLE_DATA_KEY));
+        List<PunishmentView> views =
+            service.toPlayerProfile(server, player, PunishmentTypeLookup.of(server, punishmentTypeService)).punishments();
+        assertEquals(NOW.plusMillis(60_000L), views.getFirst().standing().expires());
+        assertTrue(views.getFirst().standing().appealable());
+        assertEquals(null, views.get(1).standing().expires());
+        assertFalse(views.get(1).standing().appealable());
+        assertFalse(views.get(1).releasedData().containsKey("expires"));
         verify(punishmentTypeService).getPunishmentTypes(server);
         verify(punishmentTypeService, never()).isAppealable(server, 1);
     }

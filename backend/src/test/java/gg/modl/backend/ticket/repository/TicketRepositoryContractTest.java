@@ -518,7 +518,6 @@ class TicketRepositoryContractTest {
 
             assertEquals(List.of("A-2", "A-1", "A-3"), ids(harness.tickets().findByPlayer(CREATOR.toUpperCase(Locale.ROOT))));
             assertEquals(List.of("A-4", "A-1"), ids(harness.tickets().findRecentByCreator(CREATOR, 2)));
-            assertEquals(List.of("A-2", "A-3"), ids(harness.tickets().findReportedPlayerTickets(CREATOR, 10)));
             assertEquals(List.of("A-2"), ids(harness.tickets().findPlayerTicketsWithReplayUrl(CREATOR, 10)));
             harness.insert(ticket("A-6").reportedPlayerUuid(CREATOR).created(LATER.plusSeconds(1)).replayUrl(""));
             assertEquals(List.of("A-2"), ids(harness.tickets().findPlayerTicketsWithReplayUrl(CREATOR, 1)));

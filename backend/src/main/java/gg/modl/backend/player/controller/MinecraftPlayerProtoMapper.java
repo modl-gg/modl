@@ -3,15 +3,11 @@ package gg.modl.backend.player.controller;
 import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.booleanValue;
 import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.intValue;
 import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.legacyStruct;
-import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.list;
-import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.listOf;
-import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.listOfMaps;
 import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.longValue;
-import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.map;
+import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.setOptionalEpochMillis;
 import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.setOptionalInt;
 import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.setOptionalLong;
 import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.setOptionalString;
-import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.stringObjectMap;
 import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.stringValue;
 
 import gg.modl.backend.infrastructure.proto.ProtoMapperSupport;
@@ -22,13 +18,18 @@ import gg.modl.backend.player.dto.response.OnlinePlayersResult;
 import gg.modl.backend.player.dto.response.PaginatedNotesResult;
 import gg.modl.backend.player.dto.response.PaginatedPunishmentsResult;
 import gg.modl.backend.player.dto.response.PardonResult;
+import gg.modl.backend.player.dto.response.PendingStatWipeView;
+import gg.modl.backend.player.dto.response.PlayerAccountView;
 import gg.modl.backend.player.dto.response.PlayerFetchResult;
 import gg.modl.backend.player.dto.response.PlayerLookupResult;
+import gg.modl.backend.player.dto.response.PlayerLookupView;
+import gg.modl.backend.player.dto.response.PlayerNoteView;
 import gg.modl.backend.player.dto.response.LoginCheckResult;
 import gg.modl.backend.player.dto.response.PlayerJoinResult;
 import gg.modl.backend.player.dto.response.PlayerReportsResult;
+import gg.modl.backend.player.dto.response.PunishmentStanding;
 import gg.modl.backend.player.dto.response.PunishmentView;
-import gg.modl.backend.player.service.PunishmentAccountState;
+import gg.modl.backend.ticket.controller.MinecraftTicketProtoMapper;
 import gg.modl.backend.player.service.SimplePunishmentProto;
 import gg.modl.proto.modl.v1.Account;
 import gg.modl.proto.modl.v1.IPEntry;
@@ -48,12 +49,10 @@ import gg.modl.proto.modl.v1.PlayerNoteCreateResponse;
 import gg.modl.proto.modl.v1.PlayerProfileResponse;
 import gg.modl.proto.modl.v1.PunishmentListEntry;
 import gg.modl.proto.modl.v1.PunishmentResponse;
-import gg.modl.proto.modl.v1.ReportEntry;
 import gg.modl.proto.modl.v1.ReportsResponse;
 import gg.modl.proto.modl.v1.SimpleResponse;
 import gg.modl.proto.modl.v1.UsernameEntry;
 import java.util.Map;
-import java.util.Objects;
 
 public final class MinecraftPlayerProtoMapper {
     private MinecraftPlayerProtoMapper() {
@@ -102,13 +101,13 @@ public final class MinecraftPlayerProtoMapper {
         return response.build();
     }
 
-    static PlayerProfileResponse toPlayerProfileResponse(Map<String, Object> profile) {
+    static PlayerProfileResponse toPlayerProfileResponse(PlayerAccountView profile) {
         PlayerProfileResponse.Builder response = PlayerProfileResponse.newBuilder()
             .setStatus(200)
             .setProfile(toAccount(profile));
 
-        setOptionalInt(response::setPunishmentCount, profile.get("punishmentCount"));
-        setOptionalInt(response::setNoteCount, profile.get("noteCount"));
+        setOptionalInt(response::setPunishmentCount, profile.punishmentCount());
+        setOptionalInt(response::setNoteCount, profile.noteCount());
         return response.build();
     }
 
@@ -188,14 +187,7 @@ public final class MinecraftPlayerProtoMapper {
     }
 
     static ReportsResponse toReportsResponse(PlayerReportsResult result) {
-        ReportsResponse.Builder response = ReportsResponse.newBuilder()
-            .setStatus(200);
-
-        result.reports().stream()
-            .map(MinecraftPlayerProtoMapper::toReportEntry)
-            .forEach(response::addReports);
-
-        return response.build();
+        return MinecraftTicketProtoMapper.toReportsResponse(200, result.reports());
     }
 
     static PardonResponse toPardonResponse(PardonResult.Pardoned pardoned) {
@@ -207,11 +199,11 @@ public final class MinecraftPlayerProtoMapper {
             .build();
     }
 
-    private static PendingStatWipe toPendingStatWipe(Map<String, Object> wipe) {
+    private static PendingStatWipe toPendingStatWipe(PendingStatWipeView wipe) {
         return PendingStatWipe.newBuilder()
-            .setMinecraftUuid(stringValue(wipe.get("minecraftUuid")))
-            .setUsername(stringValue(wipe.get("username")))
-            .setPunishmentId(stringValue(wipe.get("punishmentId")))
+            .setMinecraftUuid(wipe.minecraftUuid())
+            .setUsername(wipe.username())
+            .setPunishmentId(wipe.punishmentId())
             .build();
     }
 
@@ -225,74 +217,63 @@ public final class MinecraftPlayerProtoMapper {
         return builder.build();
     }
 
-    private static Account toAccount(Map<String, Object> account) {
+    private static Account toAccount(PlayerAccountView account) {
         Account.Builder builder = Account.newBuilder()
-            .setId(stringValue(account.get("id")))
-            .setMinecraftUuid(stringValue(account.get("minecraftUuid")));
+            .setId(stringValue(account.id()))
+            .setMinecraftUuid(account.minecraftUuid());
 
-        listOfMaps(account.get("usernames")).stream()
+        account.usernames().stream()
             .map(MinecraftPlayerProtoMapper::toUsernameEntry)
             .forEach(builder::addUsernames);
-
-        listOfMaps(account.get("notes")).stream()
+        account.notes().stream()
             .map(MinecraftPlayerProtoMapper::toNoteEntry)
             .forEach(builder::addNotes);
-
-        listOfMaps(account.get("ipAddresses")).stream()
+        account.ipAddresses().stream()
             .map(MinecraftPlayerProtoMapper::toIpEntry)
             .forEach(builder::addIpAddresses);
-
-        listOf(account.get("punishments"), PunishmentView.class).stream()
+        account.punishments().stream()
             .map(MinecraftPlayerProtoMapper::toPunishmentResponse)
             .forEach(builder::addPunishments);
-
-        listOfMaps(account.get("pendingNotifications")).stream()
+        account.pendingNotifications().stream()
             .map(ProtoMapperSupport::legacyStruct)
             .forEach(builder::addPendingNotifications);
-
-        Object data = account.get("data");
-        if (data instanceof Map<?, ?> dataMap) {
-            builder.setData(legacyStruct(stringObjectMap(dataMap)));
+        if (account.data() != null) {
+            builder.setData(legacyStruct(account.data()));
         }
 
         return builder.build();
     }
 
-    private static UsernameEntry toUsernameEntry(Map<String, Object> username) {
+    private static UsernameEntry toUsernameEntry(PlayerAccountView.Username username) {
         return UsernameEntry.newBuilder()
-            .setUsername(stringValue(username.get("username")))
-            .setDate(stringValue(username.get("date")))
+            .setUsername(username.username())
+            .setDate(stringValue(username.date()))
             .build();
     }
 
-    private static NoteEntry toNoteEntry(Map<String, Object> note) {
+    private static NoteEntry toNoteEntry(PlayerNoteView note) {
         NoteEntry.Builder builder = NoteEntry.newBuilder()
-            .setText(stringValue(note.get("text")))
-            .setDate(stringValue(note.get("date")))
-            .setIssuerName(stringValue(note.get("issuerName")))
-            .setIssuerId(stringValue(note.get("issuerId")))
-            .setKind(PlayerNoteKindProto.toProto(note.get("kind")));
-        Object id = note.get("id");
-        if (id != null) {
-            builder.setId(Objects.toString(id));
-        }
+            .setText(stringValue(note.text()))
+            .setDate(stringValue(note.date()))
+            .setIssuerName(stringValue(note.issuerName()))
+            .setIssuerId(stringValue(note.issuerId()))
+            .setKind(PlayerNoteKindProto.toProto(note.kind()));
+        setOptionalString(builder::setId, note.id());
         return builder.build();
     }
 
-    private static IPEntry toIpEntry(Map<String, Object> ip) {
+    private static IPEntry toIpEntry(PlayerAccountView.Address address) {
         IPEntry.Builder builder = IPEntry.newBuilder()
-            .setProxy(booleanValue(ip.get("proxy")))
-            .setHosting(booleanValue(ip.get("hosting")))
-            .setFirstLogin(stringValue(ip.get("firstLogin")))
-            .setLastLogin(stringValue(ip.get("lastLogin")))
-            .setLoginCount(longValue(ip.get("loginCount")));
+            .setProxy(address.proxy())
+            .setHosting(address.hosting())
+            .setFirstLogin(stringValue(address.firstLogin()))
+            .setLastLogin(stringValue(address.lastLogin()))
+            .setLoginCount(address.loginCount());
 
-        setOptionalString(builder::setIpAddress, ip.get("ipAddress"));
-        setOptionalString(builder::setCountry, ip.get("country"));
-        setOptionalString(builder::setRegion, ip.get("region"));
-        setOptionalString(builder::setAsn, ip.get("asn"));
-
-        list(ip.get("logins")).stream()
+        setOptionalString(builder::setCountry, address.country());
+        setOptionalString(builder::setRegion, address.region());
+        setOptionalString(builder::setAsn, address.asn());
+        address.logins().stream()
             .map(ProtoMapperSupport::stringValue)
             .forEach(builder::addLogins);
 
@@ -300,22 +281,23 @@ public final class MinecraftPlayerProtoMapper {
     }
 
     private static PunishmentResponse toPunishmentResponse(PunishmentView punishment) {
-        Map<String, Object> data = map(punishment.data());
-        PunishmentDataView stored = PunishmentDataView.ofMap(data);
+        PunishmentDataView stored = PunishmentDataView.ofMap(punishment.data());
         PunishmentResponse.Builder builder = PunishmentResponse.newBuilder()
             .setId(stringValue(punishment.id()))
             .setType(stringValue(punishment.type()))
             .setTypeOrdinal(punishment.typeOrdinal())
             .setIssuerName(stringValue(punishment.issuerName()))
             .setIssued(longValue(punishment.issued()))
-            .setActive(booleanValue(data.get(PunishmentAccountState.ACTIVE_DATA_KEY)))
-            .setIsAppealable(booleanValue(data.get(PunishmentAccountState.APPEALABLE_DATA_KEY)))
             .setAltBlocking(stored.altBlocking())
             .setStatWiping(stored.wipeAfterExpiry())
             .setUnstarted(stored.isUnstarted());
 
+        PunishmentStanding standing = punishment.standing();
+        if (standing != null) {
+            builder.setActive(standing.active()).setIsAppealable(standing.appealable());
+            setOptionalEpochMillis(builder::setExpires, standing.expires());
+        }
         setOptionalLong(builder::setStarted, punishment.started());
-        setOptionalLong(builder::setExpires, data.get(PunishmentAccountState.EXPIRES_DATA_KEY));
         setOptionalString(builder::setPlayerUuid, punishment.playerUuid());
         setOptionalString(builder::setReason, stored.reason());
         setOptionalString(builder::setSeverity, stored.severity());
@@ -356,101 +338,63 @@ public final class MinecraftPlayerProtoMapper {
             .forEach(builder::addEvidence);
         punishment.attachedTicketIds().forEach(builder::addAttachedTicketIds);
 
-        if (punishment.data() != null) {
-            builder.setData(legacyStruct(punishment.data()));
-        }
+        builder.setData(legacyStruct(punishment.releasedData()));
 
         return builder.build();
     }
 
-    private static ReportEntry toReportEntry(Map<String, Object> report) {
-        ReportEntry.Builder builder = ReportEntry.newBuilder()
-            .setId(stringValue(report.get("id")))
-            .setType(stringValue(report.get("type")))
-            .setCategory(stringValue(report.get("category")))
-            .setReporterName(stringValue(report.get("reporterName")))
-            .setReporterUuid(stringValue(report.get("reporterUuid")))
-            .setReportedPlayerUuid(stringValue(report.get("reportedPlayerUuid")))
-            .setReportedPlayerName(stringValue(report.get("reportedPlayerName")))
-            .setSubject(stringValue(report.get("subject")))
-            .setContent(stringValue(report.get("content")))
-            .setStatus(stringValue(report.get("status")))
-            .setPriority(stringValue(report.get("priority")))
-            .setCreatedAt(longValue(report.get("createdAt")));
-
-        list(report.get("assignedTo")).stream()
-            .map(Objects::toString)
-            .forEach(builder::addAssignedTo);
-
-        listOfMaps(report.get("chatMessages")).stream()
-            .map(ProtoMapperSupport::legacyStruct)
-            .forEach(builder::addChatMessages);
-
-        setOptionalString(builder::setReplayUrl, report.get("replayUrl"));
-        return builder.build();
+    private static PlayerLookupResponse.PlayerLookupData toPlayerLookupData(PlayerLookupView data) {
+        return PlayerLookupResponse.PlayerLookupData.newBuilder()
+            .setMinecraftUuid(data.minecraftUuid())
+            .setCurrentUsername(stringValue(data.currentUsername()))
+            .setFirstSeen(stringValue(data.firstSeen()))
+            .setLastSeen(stringValue(data.lastSeen()))
+            .setProfileUrl(stringValue(data.profileUrl()))
+            .setPunishmentStats(toPlayerLookupPunishmentStats(data.punishmentStats()))
+            .setIsOnline(data.isOnline())
+            .addAllPreviousUsernames(data.previousUsernames())
+            .addAllRecentPunishments(data.recentPunishments().stream()
+                .map(MinecraftPlayerProtoMapper::toPlayerLookupRecentPunishment)
+                .toList())
+            .addAllRecentTickets(data.recentTickets().stream()
+                .map(MinecraftPlayerProtoMapper::toPlayerLookupRecentTicket)
+                .toList())
+            .build();
     }
 
-    private static PlayerLookupResponse.PlayerLookupData toPlayerLookupData(Map<String, Object> data) {
-        PlayerLookupResponse.PlayerLookupData.Builder builder = PlayerLookupResponse.PlayerLookupData.newBuilder()
-            .setMinecraftUuid(stringValue(data.get("minecraftUuid")))
-            .setCurrentUsername(stringValue(data.get("currentUsername")))
-            .setFirstSeen(stringValue(data.get("firstSeen")))
-            .setLastSeen(stringValue(data.get("lastSeen")))
-            .setCurrentServer(stringValue(data.get("currentServer")))
-            .setIpAddress(stringValue(data.get("ipAddress")))
-            .setCountry(stringValue(data.get("country")))
-            .setProfileUrl(stringValue(data.get("profileUrl")))
-            .setTicketsUrl(stringValue(data.get("ticketsUrl")))
-            .setPunishmentStats(toPlayerLookupPunishmentStats(map(data.get("punishmentStats"))))
-            .setIsOnline(booleanValue(data.get("isOnline")));
-
-        list(data.get("previousUsernames")).stream()
-            .map(Objects::toString)
-            .forEach(builder::addPreviousUsernames);
-
-        listOfMaps(data.get("recentPunishments")).stream()
-            .map(MinecraftPlayerProtoMapper::toPlayerLookupRecentPunishment)
-            .forEach(builder::addRecentPunishments);
-
-        listOfMaps(data.get("recentTickets")).stream()
-            .map(MinecraftPlayerProtoMapper::toPlayerLookupRecentTicket)
-            .forEach(builder::addRecentTickets);
-
-        return builder.build();
-    }
-
-    private static PlayerLookupResponse.PlayerLookupPunishmentStats toPlayerLookupPunishmentStats(Map<String, Object> stats) {
+    private static PlayerLookupResponse.PlayerLookupPunishmentStats toPlayerLookupPunishmentStats(
+        PlayerLookupView.PunishmentStats stats) {
         return PlayerLookupResponse.PlayerLookupPunishmentStats.newBuilder()
-            .setStatus(stringValue(stats.get("status")))
-            .setTotalPunishments(intValue(stats.get("totalPunishments")))
-            .setActivePunishments(intValue(stats.get("activePunishments")))
-            .setBans(intValue(stats.get("bans")))
-            .setMutes(intValue(stats.get("mutes")))
-            .setKicks(intValue(stats.get("kicks")))
-            .setWarnings(intValue(stats.get("warnings")))
-            .setPoints(intValue(stats.get("points")))
+            .setTotalPunishments(stats.totalPunishments())
+            .setActivePunishments(stats.activePunishments())
+            .setBans(stats.bans())
+            .setMutes(stats.mutes())
+            .setKicks(stats.kicks())
+            .setWarnings(stats.warnings())
             .build();
     }
 
-    private static PlayerLookupResponse.PlayerLookupRecentPunishment toPlayerLookupRecentPunishment(Map<String, Object> punishment) {
+    private static PlayerLookupResponse.PlayerLookupRecentPunishment toPlayerLookupRecentPunishment(
+        PlayerLookupView.RecentPunishment punishment) {
         return PlayerLookupResponse.PlayerLookupRecentPunishment.newBuilder()
-            .setId(stringValue(punishment.get("id")))
-            .setType(stringValue(punishment.get("type")))
-            .setIssuer(stringValue(punishment.get("issuer")))
-            .setIssuedAt(stringValue(punishment.get("issuedAt")))
-            .setExpiresAt(stringValue(punishment.get("expiresAt")))
-            .setIsActive(booleanValue(punishment.get("isActive")))
+            .setId(punishment.id())
+            .setType(stringValue(punishment.type()))
+            .setIssuer(punishment.issuer())
+            .setIssuedAt(stringValue(punishment.issuedAt()))
+            .setExpiresAt(stringValue(punishment.expiresAt()))
+            .setIsActive(punishment.isActive())
             .build();
     }
 
-    private static PlayerLookupResponse.PlayerLookupRecentTicket toPlayerLookupRecentTicket(Map<String, Object> ticket) {
+    private static PlayerLookupResponse.PlayerLookupRecentTicket toPlayerLookupRecentTicket(
+        PlayerLookupView.RecentTicket ticket) {
         return PlayerLookupResponse.PlayerLookupRecentTicket.newBuilder()
-            .setId(stringValue(ticket.get("id")))
-            .setTitle(stringValue(ticket.get("title")))
-            .setCategory(stringValue(ticket.get("category")))
-            .setStatus(stringValue(ticket.get("status")))
-            .setCreatedAt(stringValue(ticket.get("createdAt")))
-            .setLastUpdated(stringValue(ticket.get("lastUpdated")))
+            .setId(ticket.id())
+            .setTitle(stringValue(ticket.title()))
+            .setCategory(stringValue(ticket.category()))
+            .setStatus(stringValue(ticket.status()))
+            .setCreatedAt(stringValue(ticket.createdAt()))
+            .setLastUpdated(stringValue(ticket.lastUpdated()))
             .build();
     }
 }

@@ -1,18 +1,17 @@
 package gg.modl.backend.player.controller;
 
-import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.booleanValue;
 import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.longValue;
+import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.setOptionalEpochMillis;
 import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.setOptionalLong;
 import static gg.modl.backend.infrastructure.proto.ProtoMapperSupport.stringValue;
 
 import gg.modl.backend.infrastructure.proto.ProtoMapperSupport;
 import gg.modl.backend.player.dto.request.MinecraftCreatePunishmentRequest;
+import gg.modl.backend.player.dto.response.PunishmentStanding;
 import gg.modl.backend.player.dto.response.PunishmentView;
-import gg.modl.backend.player.service.PunishmentAccountState;
 import gg.modl.proto.modl.v1.CreatePunishmentRequest;
 import gg.modl.proto.modl.v1.PunishmentDetailResponse;
 import gg.modl.proto.modl.v1.RecentPunishmentsResponse;
-import java.util.Map;
 
 final class MinecraftPunishmentProtoMapper {
     private MinecraftPunishmentProtoMapper() {
@@ -30,14 +29,13 @@ final class MinecraftPunishmentProtoMapper {
                 .setTypeOrdinal(punishment.typeOrdinal());
 
         setOptionalLong(builder::setStartedAt, punishment.started());
-        Map<String, Object> accountState = punishment.data() == null ? Map.of() : punishment.data();
-        builder.setActive(booleanValue(accountState.get(PunishmentAccountState.ACTIVE_DATA_KEY)));
-        setOptionalLong(builder::setExpiresAt, accountState.get(PunishmentAccountState.EXPIRES_DATA_KEY));
-        punishment.attachedTicketIds().forEach(builder::addAttachedTicketIds);
-
-        if (punishment.data() != null) {
-            builder.setData(ProtoMapperSupport.legacyStruct(punishment.data()));
+        PunishmentStanding standing = punishment.standing();
+        if (standing != null) {
+            builder.setActive(standing.active());
+            setOptionalEpochMillis(builder::setExpiresAt, standing.expires());
         }
+        punishment.attachedTicketIds().forEach(builder::addAttachedTicketIds);
+        builder.setData(ProtoMapperSupport.legacyStruct(punishment.releasedData()));
         punishment.modifications().forEach(modification -> builder
             .addModificationEntries(PunishmentEntryProto.modification(modification))
             .addModifications(PunishmentEntryProto.legacyModification(modification)));
@@ -74,9 +72,7 @@ final class MinecraftPunishmentProtoMapper {
             .forEach(builder::addEvidence);
         punishment.attachedTicketIds().forEach(builder::addAttachedTicketIds);
 
-        if (punishment.data() != null) {
-            builder.setData(ProtoMapperSupport.legacyStruct(punishment.data()));
-        }
+        builder.setData(ProtoMapperSupport.legacyStruct(punishment.releasedData()));
 
         return builder.build();
     }

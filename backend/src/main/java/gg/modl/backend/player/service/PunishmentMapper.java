@@ -72,6 +72,7 @@ public final class PunishmentMapper {
             punishment.getAttachedTicketIds(),
             dataWithTypeName,
             null,
+            null,
             null
         );
     }

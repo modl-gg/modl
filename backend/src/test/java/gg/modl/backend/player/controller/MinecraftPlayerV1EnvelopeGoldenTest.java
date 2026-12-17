@@ -22,8 +22,11 @@ import gg.modl.backend.player.dto.response.OnlinePlayersResult;
 import gg.modl.backend.player.dto.response.PaginatedNotesResult;
 import gg.modl.backend.player.dto.response.PaginatedPunishmentsResult;
 import gg.modl.backend.player.dto.response.PardonResult;
+import gg.modl.backend.player.dto.response.PlayerAccountView;
 import gg.modl.backend.player.dto.response.PlayerFetchResult;
 import gg.modl.backend.player.dto.response.PlayerLookupResult;
+import gg.modl.backend.player.dto.response.PlayerLookupView;
+import gg.modl.backend.player.dto.response.PlayerNoteView;
 import gg.modl.backend.player.dto.response.PlayerProfileResult;
 import gg.modl.backend.player.dto.response.PlayerReportsResult;
 import gg.modl.backend.player.dto.response.PunishmentView;
@@ -48,9 +51,12 @@ class MinecraftPlayerV1EnvelopeGoldenTest {
 
 
     private static final String UUID = "11111111-2222-3333-4444-555555555555";
-    private static final Map<String, Object> PROFILE = Map.of("id", "player-id");
-    private static final Map<String, Object> DATA = Map.of("minecraftUuid", UUID);
-    private static final Map<String, Object> NOTE = Map.of("id", "note-1", "text", "hi");
+    private static final PlayerAccountView PROFILE = PlayerAccountView.unknown(UUID, "Byteful");
+    private static final String PROFILE_JSON = "{\"minecraftUuid\":\"" + UUID + "\",\"usernames\":[{\"username\":\"Byteful\"}],"
+        + "\"notes\":[],\"ipAddresses\":[],\"punishments\":[],\"pendingNotifications\":[],\"data\":{}}";
+    private static final PlayerLookupView DATA = PlayerLookupView.unknown(UUID, "Byteful");
+    private static final PlayerNoteView NOTE =
+        new PlayerNoteView("note-1", "hi", Instant.EPOCH, null, null, PlayerNoteKind.NOTE);
     private static final String PLAYER_NOT_FOUND_BODY =
         "{\"status\":404,\"error\":\"Player not found\",\"message\":\"Player not found\",\"code\":\"NOT_FOUND\"}";
 
@@ -95,7 +101,7 @@ class MinecraftPlayerV1EnvelopeGoldenTest {
 
         ResponseEntity<Map<String, Object>> response = controller.getPlayerByUuid(UUID, null, null, request);
 
-        assertEnvelope(response, 200, "{\"status\":200,\"profile\":{\"id\":\"player-id\"}}");
+        assertEnvelope(response, 200, "{\"status\":200,\"profile\":" + PROFILE_JSON + "}");
     }
 
     @Test
@@ -113,7 +119,7 @@ class MinecraftPlayerV1EnvelopeGoldenTest {
 
         ResponseEntity<Map<String, Object>> response = controller.getPlayerByQuery(UUID, true, request);
 
-        assertEnvelope(response, 200, "{\"status\":200,\"message\":\"Player found\",\"player\":{\"id\":\"player-id\"}}");
+        assertEnvelope(response, 200, "{\"status\":200,\"message\":\"Player found\",\"player\":" + PROFILE_JSON + "}");
     }
 
     @Test
@@ -142,7 +148,10 @@ class MinecraftPlayerV1EnvelopeGoldenTest {
         ResponseEntity<Map<String, Object>> response = controller.lookupPlayer(
             new MinecraftPlayerController.LookupRequest("Byteful", true), request);
 
-        assertEnvelope(response, 200, "{\"status\":200,\"message\":\"Player found\",\"data\":{\"minecraftUuid\":\"" + UUID + "\"}}");
+        assertEnvelope(response, 200, "{\"status\":200,\"message\":\"Player found\",\"data\":{\"minecraftUuid\":\"" + UUID
+            + "\",\"currentUsername\":\"Byteful\",\"previousUsernames\":[],\"isOnline\":false,\"punishmentStats\":"
+            + "{\"totalPunishments\":0,\"activePunishments\":0,\"bans\":0,\"mutes\":0,\"kicks\":0,\"warnings\":0},"
+            + "\"recentPunishments\":[],\"recentTickets\":[]}}");
     }
 
     @Test
@@ -207,7 +216,7 @@ class MinecraftPlayerV1EnvelopeGoldenTest {
     @Test
     void getPlayerPunishmentsFoundRendersPaginatedEnvelope() throws Exception {
         PunishmentView view = new PunishmentView("p-1", "Mod", Instant.ofEpochMilli(1_600_000_000_000L), null,
-            1, "Ban", List.of(), List.of(), List.of(), List.of(), Map.of(), null, null);
+            1, "Ban", List.of(), List.of(), List.of(), List.of(), Map.of(), null, null, null);
         when(playerService.getPlayerPunishments(any(), any(), anyInt(), anyInt()))
             .thenReturn(new PaginatedPunishmentsResult.Found(List.of(view), 1, 1, false));
 
@@ -238,7 +247,8 @@ class MinecraftPlayerV1EnvelopeGoldenTest {
         ResponseEntity<Map<String, Object>> response = controller.getPlayerNotes(UUID, 1, 7, request);
 
         assertEnvelope(response, 200,
-            "{\"status\":200,\"notes\":[{\"id\":\"note-1\",\"text\":\"hi\"}],\"totalCount\":1,\"page\":1,\"hasMore\":false}");
+            "{\"status\":200,\"notes\":[{\"id\":\"note-1\",\"text\":\"hi\",\"date\":\"1970-01-01T00:00:00.000Z\",\"kind\":\"NOTE\"}],"
+                + "\"totalCount\":1,\"page\":1,\"hasMore\":false}");
     }
 
     @Test
