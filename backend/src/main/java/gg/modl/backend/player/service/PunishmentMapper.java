@@ -51,6 +51,7 @@ public final class PunishmentMapper {
                 mod.put("type", m.type());
                 mod.put("date", m.date());
                 mod.put("issuerName", resolveEntryIssuer(m.issuerId(), m.issuerName(), resolvedIssuers));
+                mod.put("reason", m.reason());
                 mod.put("effectiveDuration", m.effectiveDuration());
                 mod.put("data", m.data());
                 return mod;

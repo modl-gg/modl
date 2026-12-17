@@ -4,10 +4,16 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import gg.modl.backend.player.data.punishment.Punishment;
+import gg.modl.backend.player.data.punishment.PunishmentIssuerKind;
+import gg.modl.backend.player.data.punishment.PunishmentModification;
 import gg.modl.backend.player.dto.response.PunishmentView;
 import gg.modl.backend.player.service.PunishmentAccountState;
+import gg.modl.backend.player.service.PunishmentMapper;
 import gg.modl.proto.modl.v1.PunishmentResponse;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -108,6 +114,20 @@ class MinecraftPlayerProtoMapperTest {
         assertFalse(response.getModifications(0).hasIssuerId());
         assertFalse(response.getModifications(0).hasData());
         assertEquals("", response.getModifications(0).getReason());
+    }
+
+    @Test
+    void aStaffModificationCarriesItsStoredReason() {
+        PunishmentModification pardon = new PunishmentModification(
+            "modification", "MANUAL_PARDON", ROLLED_BACK, "Admin", null, "Appeal accepted", null, null, null);
+        Punishment punishment = new Punishment(
+            "punishment", 2, null, "staff-1", PunishmentIssuerKind.STAFF, ISSUED, ISSUED,
+            new ArrayList<>(List.of(pardon)), new ArrayList<>(), new ArrayList<>(), new ArrayList<>(), new LinkedHashMap<>());
+
+        PunishmentView view = PunishmentMapper.toPunishmentView(punishment, List.of());
+
+        assertEquals("Appeal accepted",
+            MinecraftPlayerProtoMapper.toPunishmentModification(view.modifications().getFirst()).getReason());
     }
 
     private static PunishmentResponse account(PunishmentView view) {
