@@ -36,7 +36,7 @@ Back up first ([Backups and Restore](Backups-and-Restore)). Imported bans and mu
 | `keep` | Imported IP history is kept regardless of `MODL_IP_HISTORY_DAYS`. |
 | `standard` | IP history follows `MODL_IP_HISTORY_DAYS`; this also ends an earlier `keep`. |
 
-`modl import status` shows progress or the last result; `modl import cancel` stops it at once and keeps what was imported. Only the local console can run these; players, RCON, command blocks, and `/proxycmd` cannot.
+`modl import status` shows progress or the last result; `modl import cancel` stops it at once and keeps what was imported. Only the local console can run these; players, RCON, command blocks, and `/proxycmd` cannot, nor on Paper, Folia, and Spigot another plugin.
 
 ## What is imported
 

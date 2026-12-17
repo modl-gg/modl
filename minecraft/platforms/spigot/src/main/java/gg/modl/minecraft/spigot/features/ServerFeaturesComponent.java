@@ -56,6 +56,7 @@ public class ServerFeaturesComponent extends AbstractServerFeatures implements L
     private @Nullable FreezeHandler freezeHandler;
     private @Nullable MemberFreezeChatGuard memberFreezeChatGuard;
     private final List<PluginCommand> configuredCommands = new ArrayList<>();
+    private final SpigotCommandOrigins commandOrigins = new SpigotCommandOrigins(CommandBlockExecutors.withoutExecuteAs());
 
     private static final String PACKET_EVENTS_MISSING =
             "[replay] PacketEvents is not installed or not initialized, so this server records no replays";
@@ -202,7 +203,7 @@ public class ServerFeaturesComponent extends AbstractServerFeatures implements L
             return;
         }
         ModlServerCommand executor = new ModlServerCommand(
-                new FeaturesReloadPresenter(localeManager, this::reload));
+                new FeaturesReloadPresenter(localeManager, this::reload), commandOrigins);
         command.setExecutor(executor);
         command.setTabCompleter(executor);
         configuredCommands.add(command);
@@ -216,7 +217,7 @@ public class ServerFeaturesComponent extends AbstractServerFeatures implements L
             return;
         }
         command.setExecutor(new ProxyCmdCommand(localeManager, pluginLogger, context.getScheduler(), coreLink,
-                new SpigotCommandOrigins(CommandBlockExecutors.withoutExecuteAs()), Bukkit::getConsoleSender));
+                commandOrigins, Bukkit::getConsoleSender));
         configuredCommands.add(command);
     }
 

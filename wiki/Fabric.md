@@ -50,7 +50,8 @@ BungeeCord forwarding is not supported on Fabric.
 | Anticheat integrations | Not available (Grim, Vulcan, Intave, and Polar are Bukkit plugins). |
 | Menus | Need PacketEvents; without it `/standing`, `/report`, and similar commands answer `GUI menus are not available on this server.` and staff use `-p` or the console. |
 | `/reload` | Reloads only data packs. Restart the server to restart modl; `/modl reload` and `/modlserver reload` work as on Paper. |
-| `/modlserver` | Needs operator level 2. |
+| `/modlserver` | `reload` needs operator level 2, from a player, the console, or RCON, as on Paper. |
+| Data pack functions | Cannot contain modl commands: a function that does fails to load. |
 | Command blocks and `/execute as` | Off unless `command_sources` in `config.yml` allows them, as on Paper ([Commands](Commands#command-blocks-and-execute-as)). Fabric always sees the target of `/execute as`. |
 | Imports | `/modl import` offers the vanilla ban lists (`banned-players.json` and `banned-ips.json`); the other sources are Bukkit plugins. |
 | Commands, punishments, staff mode, freeze, vanish, chat, and tickets | As on Paper. |

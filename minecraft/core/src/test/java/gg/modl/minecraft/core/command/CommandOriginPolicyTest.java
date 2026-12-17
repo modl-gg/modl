@@ -26,6 +26,7 @@ class CommandOriginPolicyTest {
             assertNull(refusal(settings, CommandOrigin.serverConsole()), settings.toString());
             assertNull(refusal(settings, CommandOrigin.remoteConsole()), settings.toString());
             assertNull(refusal(settings, CommandOrigin.networkConsole()), settings.toString());
+            assertNull(refusal(settings, CommandOrigin.indirectConsole()), settings.toString());
             assertNull(refusal(settings, CommandOrigin.function()), settings.toString());
         }
     }

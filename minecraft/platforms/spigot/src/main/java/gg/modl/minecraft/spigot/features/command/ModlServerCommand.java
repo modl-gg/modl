@@ -1,6 +1,8 @@
 package gg.modl.minecraft.spigot.features.command;
 
+import gg.modl.minecraft.features.FeaturesReloadPolicy;
 import gg.modl.minecraft.features.FeaturesReloadPresenter;
+import gg.modl.minecraft.spigot.command.SpigotCommandOrigins;
 import lombok.RequiredArgsConstructor;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
@@ -17,10 +19,11 @@ public class ModlServerCommand implements CommandExecutor, TabCompleter {
     private static final String RELOAD_PERMISSION = "modl.server.reload";
 
     private final FeaturesReloadPresenter presenter;
+    private final SpigotCommandOrigins origins;
 
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
-        if (!sender.hasPermission(RELOAD_PERMISSION)) {
+        if (!FeaturesReloadPolicy.admits(origins.of(sender), () -> sender.hasPermission(RELOAD_PERMISSION))) {
             sender.sendMessage(presenter.noPermission());
             return true;
         }

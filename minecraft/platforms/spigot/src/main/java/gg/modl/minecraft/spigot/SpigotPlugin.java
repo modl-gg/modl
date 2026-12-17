@@ -39,6 +39,7 @@ import gg.modl.minecraft.spigot.boot.PolarHookLatch;
 import gg.modl.minecraft.spigot.boot.SignedVelocityBootstrap;
 import gg.modl.minecraft.spigot.boot.SpigotPluginHost;
 import gg.modl.minecraft.spigot.boot.SpigotProxyForwarding;
+import gg.modl.minecraft.spigot.command.DispatchFrames;
 import gg.modl.minecraft.spigot.features.ServerFeaturesComponent;
 import gg.modl.minecraft.spigot.features.SpigotFeaturesResources;
 import org.bukkit.event.HandlerList;
@@ -78,6 +79,7 @@ public class SpigotPlugin extends JavaPlugin {
 
     @Override
     public synchronized void onEnable() {
+        DispatchFrames.probe(getServer(), pluginLogger);
         AnticheatRegistry registry = new AnticheatRegistry(
                 ServerFeaturesComponent.anticheatIntegrations(this, polarLoaderAvailable), pluginLogger);
         anticheats = registry;

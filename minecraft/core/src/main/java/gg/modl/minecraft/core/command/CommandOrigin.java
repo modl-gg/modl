@@ -14,6 +14,7 @@ public final class CommandOrigin {
         SERVER_CONSOLE,
         REMOTE_CONSOLE,
         NETWORK_CONSOLE,
+        INDIRECT_CONSOLE,
         FUNCTION,
         COMMAND_BLOCK,
         EXECUTE_AS,
@@ -25,6 +26,7 @@ public final class CommandOrigin {
     private static final CommandOrigin SERVER_CONSOLE = new CommandOrigin(Kind.SERVER_CONSOLE, null, null);
     private static final CommandOrigin REMOTE_CONSOLE = new CommandOrigin(Kind.REMOTE_CONSOLE, null, null);
     private static final CommandOrigin NETWORK_CONSOLE = new CommandOrigin(Kind.NETWORK_CONSOLE, null, null);
+    private static final CommandOrigin INDIRECT_CONSOLE = new CommandOrigin(Kind.INDIRECT_CONSOLE, null, null);
     private static final CommandOrigin FUNCTION = new CommandOrigin(Kind.FUNCTION, null, null);
     private static final CommandOrigin COMMAND_BLOCK = new CommandOrigin(Kind.COMMAND_BLOCK, null, null);
     private static final CommandOrigin UNRECOGNIZED = new CommandOrigin(Kind.UNRECOGNIZED, null, null);
@@ -53,6 +55,10 @@ public final class CommandOrigin {
 
     public static CommandOrigin networkConsole() {
         return NETWORK_CONSOLE;
+    }
+
+    public static CommandOrigin indirectConsole() {
+        return INDIRECT_CONSOLE;
     }
 
     public static CommandOrigin function() {
@@ -88,19 +94,19 @@ public final class CommandOrigin {
 
     public boolean actsAsConsole() {
         return kind == Kind.SERVER_CONSOLE || kind == Kind.REMOTE_CONSOLE || kind == Kind.NETWORK_CONSOLE
-                || kind == Kind.FUNCTION || kind == Kind.COMMAND_BLOCK;
+                || kind == Kind.INDIRECT_CONSOLE || kind == Kind.FUNCTION || kind == Kind.COMMAND_BLOCK;
     }
 
     public boolean isLocalConsole() {
         return kind == Kind.SERVER_CONSOLE;
     }
 
-    public boolean isServerOrRemoteConsole() {
-        return kind == Kind.SERVER_CONSOLE || kind == Kind.REMOTE_CONSOLE;
+    public boolean isThisServersConsole() {
+        return kind == Kind.SERVER_CONSOLE || kind == Kind.REMOTE_CONSOLE || kind == Kind.INDIRECT_CONSOLE;
     }
 
     public boolean isDirect() {
-        return kind == Kind.PLAYER || isServerOrRemoteConsole();
+        return kind == Kind.PLAYER || kind == Kind.SERVER_CONSOLE || kind == Kind.REMOTE_CONSOLE;
     }
 
     public @Nullable UUID actingPlayer() {

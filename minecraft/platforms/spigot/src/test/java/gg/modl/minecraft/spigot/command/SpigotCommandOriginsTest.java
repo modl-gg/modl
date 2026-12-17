@@ -15,6 +15,7 @@ import org.bukkit.entity.minecart.CommandMinecart;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 
+import java.util.Arrays;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -35,9 +36,17 @@ class SpigotCommandOriginsTest {
     private static final String SPIGOT_COMMANDS = "net.minecraft.commands.CommandDispatcher";
     private static final String LEGACY_COMMANDS = "net.minecraft.server.v1_8_R3.CommandBlockListenerAbstract";
     private static final String CRAFT_SERVER = "org.bukkit.craftbukkit.CraftServer";
+    private static final String LEGACY_CRAFT_SERVER = "org.bukkit.craftbukkit.v1_8_R3.CraftServer";
+    private static final String DEDICATED_SERVER = "net.minecraft.server.dedicated.DedicatedServer";
+    private static final String LEGACY_DEDICATED_SERVER = "net.minecraft.server.v1_8_R3.DedicatedServer";
+    private static final String FOLIA_GLOBAL_TICK = "io.papermc.paper.threadedregions.RegionizedServer";
+    private static final String CRAFT_SCHEDULER = "org.bukkit.craftbukkit.scheduler.CraftScheduler";
     private static final String PACKET_HANDLER = "net.minecraft.server.network.ServerGamePacketListenerImpl";
 
     private final SpigotCommandOrigins origins = new SpigotCommandOrigins(CommandBlockExecutors.withoutExecuteAs());
+    private final SpigotCommandOrigins typedAtTheConsole = new SpigotCommandOrigins(CommandBlockExecutors.withoutExecuteAs(),
+            stack(frame(COMMANDS, "performPrefixedCommand"), frame(DEDICATED_SERVER, "handleConsoleInputs"),
+                    frame(DEDICATED_SERVER, "tickServer")));
     private final SpigotCommandOrigins paper = new SpigotCommandOrigins(
             CommandBlockExecutors.of(FakeCraftBlockSender.class, FakeSourceStack.class, EXECUTOR));
 
@@ -46,7 +55,7 @@ class SpigotCommandOriginsTest {
         UUID id = UUID.randomUUID();
 
         assertEquals(CommandOrigin.player(id), origins.of(player(id)));
-        assertEquals(CommandOrigin.serverConsole(), origins.of(mock(ConsoleCommandSender.class)));
+        assertEquals(CommandOrigin.serverConsole(), typedAtTheConsole.of(mock(ConsoleCommandSender.class)));
         assertEquals(CommandOrigin.remoteConsole(), origins.of(mock(RemoteConsoleCommandSender.class)));
         assertEquals(CommandOrigin.commandBlock(), origins.of(commandBlock(mock(BlockCommandSender.class))));
         assertEquals(CommandOrigin.commandBlock(), origins.of(mock(CommandMinecart.class)));
@@ -58,7 +67,7 @@ class SpigotCommandOriginsTest {
     void legacyExecuteAsAPlayerRunsAsThatPlayerForItsIssuer() {
         UUID target = UUID.randomUUID();
 
-        CommandOrigin origin = origins.of(proxied(mock(ConsoleCommandSender.class), player(target)));
+        CommandOrigin origin = typedAtTheConsole.of(proxied(mock(ConsoleCommandSender.class), player(target)));
 
         assertEquals(CommandOrigin.executedAs(CommandOrigin.serverConsole(), target), origin);
         assertEquals(CommandOrigin.serverConsole(), origin.issuer());
@@ -120,7 +129,7 @@ class SpigotCommandOriginsTest {
 
         assertTrue(executors.targetsUnreadable());
         assertEquals(CommandOrigin.unrecognized(), missingApi.of(craftBlockSender(null)));
-        assertEquals(CommandOrigin.serverConsole(), missingApi.of(mock(ConsoleCommandSender.class)));
+        assertEquals(CommandOrigin.remoteConsole(), missingApi.of(mock(RemoteConsoleCommandSender.class)));
     }
 
     @Test
@@ -189,7 +198,7 @@ class SpigotCommandOriginsTest {
                 frames(COMMANDS, CRAFT_SERVER, "com.example.SignFilter", "org.bukkit.plugin.SimplePluginManager",
                         PAPER_SIGN, PACKET_HANDLER));
 
-        assertEquals(CommandOrigin.serverConsole(), signChangeListener.of(mock(ConsoleCommandSender.class)));
+        assertEquals(CommandOrigin.indirectConsole(), signChangeListener.of(mock(ConsoleCommandSender.class)));
         assertEquals(CommandOrigin.player(id), signChangeListener.of(player(id)));
     }
 
@@ -208,7 +217,7 @@ class SpigotCommandOriginsTest {
                 frames("com.example.SignBlockEntity", "com.example.ServerFunctionManager", "net.minecraft.world.level.block.SignBlock"));
 
         assertEquals(CommandOrigin.player(id), pluginFrames.of(player(id)));
-        assertEquals(CommandOrigin.serverConsole(), pluginFrames.of(mock(ConsoleCommandSender.class)));
+        assertEquals(CommandOrigin.indirectConsole(), pluginFrames.of(mock(ConsoleCommandSender.class)));
     }
 
     @Test
@@ -234,6 +243,94 @@ class SpigotCommandOriginsTest {
         assertEquals(CommandOrigin.player(id), advancementReward.of(player(id)));
         assertEquals(CommandOrigin.remoteConsole(), advancementReward.of(mock(RemoteConsoleCommandSender.class)));
         assertEquals(CommandOrigin.unrecognized(), signAndFunction.of(mock(ConsoleCommandSender.class)));
+    }
+
+    @Test
+    void theConsoleIsTheLocalConsoleOnlyWhenItsInputIsOnTheStack() {
+        assertEquals(CommandOrigin.indirectConsole(), origins.of(mock(ConsoleCommandSender.class)));
+        assertTrue(typedAtTheConsole.of(mock(ConsoleCommandSender.class)).isLocalConsole());
+    }
+
+    @Test
+    void consoleInputIsRecognizedOnPaperFoliaSpigotAndLegacyServers() {
+        SpigotCommandOrigins folia = new SpigotCommandOrigins(CommandBlockExecutors.withoutExecuteAs(),
+                stack(frame(COMMANDS, "performPrefixedCommand"), frame(DEDICATED_SERVER, "handleConsoleInputs"),
+                        frame(FOLIA_GLOBAL_TICK, "globalTick")));
+        SpigotCommandOrigins spigot = new SpigotCommandOrigins(CommandBlockExecutors.withoutExecuteAs(),
+                stack(frame(CRAFT_SERVER, "dispatchCommand"), frame(CRAFT_SERVER, "dispatchServerCommand"),
+                        frame(DEDICATED_SERVER, "bf")));
+        SpigotCommandOrigins legacy = new SpigotCommandOrigins(CommandBlockExecutors.withoutExecuteAs(),
+                stack(frame(LEGACY_CRAFT_SERVER, "dispatchCommand"), frame(LEGACY_CRAFT_SERVER, "dispatchServerCommand"),
+                        frame(LEGACY_DEDICATED_SERVER, "aO")));
+
+        for (SpigotCommandOrigins server : Arrays.asList(folia, spigot, legacy)) {
+            assertEquals(CommandOrigin.serverConsole(), server.of(mock(ConsoleCommandSender.class)));
+        }
+    }
+
+    @Test
+    void anotherPluginsConsoleCommandActsAsTheConsoleButNotTheLocalConsole() {
+        SpigotCommandOrigins scheduledTask = new SpigotCommandOrigins(CommandBlockExecutors.withoutExecuteAs(),
+                stack(frame(CRAFT_SERVER, "dispatchCommand"), frame("com.example.anticheat.Punisher", "ban"),
+                        frame(CRAFT_SCHEDULER, "mainThreadHeartbeat"), frame(DEDICATED_SERVER, "tickServer")));
+
+        CommandOrigin origin = scheduledTask.of(mock(ConsoleCommandSender.class));
+
+        assertEquals(CommandOrigin.indirectConsole(), origin);
+        assertTrue(origin.actsAsConsole());
+        assertFalse(origin.isLocalConsole());
+    }
+
+    @Test
+    void onlyTheConsoleInputMethodsOfTheServerClassesCount() {
+        SpigotCommandOrigins otherMethods = new SpigotCommandOrigins(CommandBlockExecutors.withoutExecuteAs(),
+                stack(frame(CRAFT_SERVER, "dispatchCommand"), frame(DEDICATED_SERVER, "handleConsoleInput"),
+                        frame(DEDICATED_SERVER + "$1", "handleConsoleInputs"),
+                        frame("com.example.DedicatedServer", "handleConsoleInputs"),
+                        frame("com.example.CraftServer", "dispatchServerCommand")));
+
+        assertEquals(CommandOrigin.indirectConsole(), otherMethods.of(mock(ConsoleCommandSender.class)));
+    }
+
+    @Test
+    void aPluginCommandRunByLegacyRconIsNotTheLocalConsole() {
+        SpigotCommandOrigins legacyRcon = new SpigotCommandOrigins(CommandBlockExecutors.withoutExecuteAs(),
+                stack(frame(LEGACY_CRAFT_SERVER, "dispatchCommand"), frame("com.example.Macros", "onCommand"),
+                        frame(LEGACY_CRAFT_SERVER, "dispatchCommand"), frame(LEGACY_CRAFT_SERVER, "dispatchServerCommand"),
+                        frame(LEGACY_DEDICATED_SERVER + "$5", "evaluate"), frame("org.bukkit.craftbukkit.v1_8_R3.util.Waitable", "run")));
+        SpigotCommandOrigins lambdaRcon = new SpigotCommandOrigins(CommandBlockExecutors.withoutExecuteAs(),
+                stack(frame(CRAFT_SERVER, "dispatchCommand"), frame(CRAFT_SERVER, "dispatchServerCommand"),
+                        frame(DEDICATED_SERVER, "lambda$runCommand$3")));
+
+        assertEquals(CommandOrigin.indirectConsole(), legacyRcon.of(mock(ConsoleCommandSender.class)));
+        assertEquals(CommandOrigin.indirectConsole(), lambdaRcon.of(mock(ConsoleCommandSender.class)));
+    }
+
+    @Test
+    void aCommandTheConsoleRunsThroughAnotherPluginStaysTheLocalConsole() {
+        SpigotCommandOrigins macro = new SpigotCommandOrigins(CommandBlockExecutors.withoutExecuteAs(),
+                stack(frame(CRAFT_SERVER, "dispatchCommand"), frame("com.example.Macros", "onCommand"),
+                        frame(COMMANDS, "performPrefixedCommand"), frame(DEDICATED_SERVER, "handleConsoleInputs")));
+
+        assertEquals(CommandOrigin.serverConsole(), macro.of(mock(ConsoleCommandSender.class)));
+    }
+
+    @Test
+    void aFunctionTheConsoleStartsIsAFunction() {
+        SpigotCommandOrigins loadFunctions = new SpigotCommandOrigins(CommandBlockExecutors.withoutExecuteAs(),
+                stack(frame(COMMANDS, "performCommand"), frame(PAPER_FUNCTIONS, "execute"),
+                        frame(COMMANDS, "performPrefixedCommand"), frame(DEDICATED_SERVER, "handleConsoleInputs")));
+
+        assertEquals(CommandOrigin.function(), loadFunctions.of(mock(ConsoleCommandSender.class)));
+    }
+
+    @Test
+    void aSignClickedWhileTheConsoleRunsACommandStaysASign() {
+        SpigotCommandOrigins sign = new SpigotCommandOrigins(CommandBlockExecutors.withoutExecuteAs(),
+                stack(frame(COMMANDS, "performCommand"), frame(PAPER_SIGN, "executeClickCommands"),
+                        frame(DEDICATED_SERVER, "handleConsoleInputs")));
+
+        assertEquals(CommandOrigin.unrecognized(), sign.of(mock(ConsoleCommandSender.class)));
     }
 
     @Test
@@ -267,9 +364,17 @@ class SpigotCommandOriginsTest {
     private static DispatchFrames frames(String... classNames) {
         StackTraceElement[] stack = new StackTraceElement[classNames.length];
         for (int index = 0; index < classNames.length; index++) {
-            stack[index] = new StackTraceElement(classNames[index], "run", null, -1);
+            stack[index] = frame(classNames[index], "run");
         }
-        return new DispatchFrames(() -> stack);
+        return stack(stack);
+    }
+
+    private static DispatchFrames stack(StackTraceElement... frames) {
+        return new DispatchFrames(() -> frames);
+    }
+
+    private static StackTraceElement frame(String className, String method) {
+        return new StackTraceElement(className, method, null, -1);
     }
 
     private static ProxiedCommandSender proxied(CommandSender caller, CommandSender callee) {

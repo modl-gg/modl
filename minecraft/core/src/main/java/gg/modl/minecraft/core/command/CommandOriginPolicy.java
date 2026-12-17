@@ -33,6 +33,7 @@ public final class CommandOriginPolicy {
             case SERVER_CONSOLE:
             case REMOTE_CONSOLE:
             case NETWORK_CONSOLE:
+            case INDIRECT_CONSOLE:
             case FUNCTION:
                 return null;
             case COMMAND_BLOCK:

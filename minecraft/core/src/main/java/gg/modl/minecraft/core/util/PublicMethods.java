@@ -15,4 +15,11 @@ public final class PublicMethods {
         }
         return matches;
     }
+
+    public static boolean hasPublicMethod(Class<?> type, String name) {
+        for (Method method : type.getMethods()) {
+            if (method.getName().equals(name)) return true;
+        }
+        return false;
+    }
 }
