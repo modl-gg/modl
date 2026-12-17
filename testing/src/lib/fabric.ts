@@ -145,6 +145,10 @@ export class FabricBuild implements GameServerBuild {
     return `${this.target.vanilla.minecraft} (loader ${this.loaderVersion})`;
   }
 
+  get buildPin(): string {
+    return this.loaderVersion;
+  }
+
   get minecraftVersion(): string {
     return this.target.vanilla.minecraft;
   }

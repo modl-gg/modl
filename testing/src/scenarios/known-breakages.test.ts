@@ -51,9 +51,8 @@ await test("the committed registry is valid, names real scenarios, and each entr
   for (const breakage of breakages.all()) {
     const places = breakage.lines.flatMap((line) => breakage.topologies.filter((topology) => lineTopologies(lineNamed(line)).includes(topology)).map((topology) => upOptions({ topology, line })));
     const scenarios = breakage.scenarios === "all" ? SCENARIOS : breakage.scenarios.map(scenarioByName);
-    for (const scenario of scenarios) {
-      if (breakage.scenarios === "all") continue;
-      assert.ok(places.some((options) => notApplicableReason(scenario, options) === null), `${breakage.id} binds ${scenario.name} where it never runs`);
+    if (breakage.scenarios !== "all") {
+      for (const scenario of scenarios) assert.ok(places.some((options) => notApplicableReason(scenario, options) === null), `${breakage.id} binds ${scenario.name} where it never runs`);
     }
     assert.ok(places.some((options) => scenarios.some((scenario) => notApplicableReason(scenario, options) === null)), `${breakage.id} applies nowhere`);
   }
@@ -149,9 +148,13 @@ function raceRegistry(pinnedVersion?: PinnedVersion): KnownBreakages {
   return registry({ id: "loader-join-race", scenarios: "all", topologies: ["standalone"], lines: [RACE_LINE], pins: RACE_PIN, symptom: "Network Protocol Error$", effect: { kind: "join-race", retries: 3, console: "NetworkFilters\\.cleanIfNecessary" } }, pinnedVersion);
 }
 
-function raceReport(status: ScenarioReport["status"], retries: number, reason?: string): ScenarioReport {
+const RACE_TRACE = "\tat net.neoforged.neoforge.network.filters.NetworkFilters.cleanIfNecessary(NetworkFilters.java:63)";
+
+function raceReport(status: ScenarioReport["status"], retries: number, options: { reason?: string; serverEvidence?: boolean } = {}): ScenarioReport {
   const knownOccurrences = Array.from({ length: retries }, (_, index) => ({ breakage: "loader-join-race", detail: `Bot${String(index)} refused: Network Protocol Error` }));
-  return { ...report(status, { topology: "standalone", line: RACE_LINE, ...(reason === undefined ? {} : { reason }) }), knownOccurrences };
+  const base = report(status, { topology: "standalone", line: RACE_LINE, ...(options.reason === undefined ? {} : { reason: options.reason }) });
+  const knownProblems = options.serverEvidence === true ? [{ server: "paper", ts: "", level: "ERROR", message: "Failed to handle packet", trace: [RACE_TRACE] }] : [];
+  return { ...base, steps: base.steps.map((step) => ({ ...step, knownProblems })), knownOccurrences };
 }
 
 await test("a server build pin binds an entry to the loader build of its line", () => {
@@ -180,10 +183,30 @@ await test("a pass while the race occurred is counted apart and never as a clean
   assert.ok(!worthRetrying(judgement));
 });
 
-await test("a join race that did not happen in a run is not reported gone, and one out of retries is known broken", () => {
+await test("a join race that did not happen in a run is not reported gone, and one out of retries is known broken only with the server's signature", () => {
+  const refused = "Bot3 could not join: Network Protocol Error";
   assert.equal(raceRegistry().judge(raceReport("passed", 0)).kind, "as-run");
-  assert.equal(raceRegistry().judge(raceReport("failed", 3, "Bot3 could not join: Network Protocol Error")).kind, "known-broken");
-  assert.equal(raceRegistry().judge(raceReport("failed", 1, "Bot3 could not join: You are banned")).kind, "as-run");
+  assert.equal(raceRegistry().judge(raceReport("failed", 3, { reason: refused, serverEvidence: true })).kind, "known-broken");
+  assert.equal(raceRegistry().judge(raceReport("failed", 3, { reason: refused })).kind, "as-run");
+  assert.equal(raceRegistry().judge(raceReport("failed", 1, { reason: "Bot3 could not join: You are banned", serverEvidence: true })).kind, "as-run");
+});
+
+await test("all scenarios and overlapping races are refused where they would hide results", () => {
+  assert.throws(() => registry({ scenarios: "all" }), /only a join-race entry may/);
+  const race = { scenarios: "all", topologies: ["standalone"], lines: [RACE_LINE], pins: RACE_PIN, effect: { kind: "join-race", retries: 1, console: "x" } };
+  assert.throws(() => KnownBreakages.parse([entry({ ...race, id: "first-race" }), entry({ ...race, id: "second-race", scenarios: ["smoke"] })], NAMES), /cover the same scenario, topology, and line/);
+});
+
+await test("a stale failure entry is reported gone even when a join race occurred in the same run", () => {
+  const stale = entry({ id: "stale-failure", topologies: ["standalone"], lines: [RACE_LINE] });
+  const race = entry({ id: "loader-join-race", scenarios: "all", topologies: ["standalone"], lines: [RACE_LINE], pins: RACE_PIN, symptom: "Network Protocol Error$", effect: { kind: "join-race", retries: 3, console: "x" } });
+  assert.equal(KnownBreakages.parse([stale, race], NAMES).judge(raceReport("passed", 1)).kind, "breakage-gone");
+});
+
+await test("a known breakage on the retry of an inconclusive run leaves it inconclusive", () => {
+  const settled = settleRetry({ kind: "as-run", status: "inconclusive", reason: "contended" }, raceRegistry().judge(raceReport("failed", 3, { reason: "Bot3 could not join: Network Protocol Error", serverEvidence: true })));
+  assert.equal(settled.judgement.status, "inconclusive");
+  assert.equal(settled.decidedBy, "first");
 });
 
 await test("an inconclusive run is retried and stays inconclusive only when the retry is too", () => {

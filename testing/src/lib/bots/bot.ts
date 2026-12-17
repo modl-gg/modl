@@ -21,21 +21,11 @@ function worldOf(packet: unknown): string | null {
 
 const WINDOW_ITEMS = z.object({ windowId: z.number(), items: z.array(z.unknown()) });
 
-export interface KnownJoinRace {
-  id: string;
-  symptom: RegExp;
-  console: RegExp;
-  upstream: string;
-  retries: number;
-  occurred(detail: string): void;
-}
-
 export interface BotTarget {
   host: string;
   port: number;
   version: string;
   joinTimeoutMs: number;
-  joinRace: KnownJoinRace | null;
 }
 
 export interface CapturedMessage {
@@ -176,20 +166,6 @@ export class TestBot {
 
   async join(): Promise<BotStatus> {
     if (this.bot) throw new Error(`bot ${this.username} was already started; create a new bot to rejoin`);
-    for (let attempt = 1; ; attempt += 1) {
-      try {
-        return await this.connect();
-      } catch (error) {
-        const race = this.target.joinRace;
-        if (!(error instanceof JoinRefusedError) || race === null || attempt > race.retries || !race.symptom.test(error.reason)) throw error;
-        this.logger.warn(`bot ${this.username} was refused with known breakage ${race.id} (${race.upstream}); join attempt ${String(attempt + 1)}`);
-        race.occurred(`${this.username} refused: ${error.reason}`);
-        this.bot = null;
-      }
-    }
-  }
-
-  private async connect(): Promise<BotStatus> {
     const options: BotOptions = {
       host: this.target.host,
       port: this.target.port,

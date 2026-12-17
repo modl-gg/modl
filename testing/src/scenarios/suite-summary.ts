@@ -13,7 +13,7 @@ const SUITE_RESULT = z.object({
   report: z.string().optional(),
   knownBreakage: KNOWN_BREAKAGE_NOTE.optional(),
   firstAttempt: ATTEMPT.optional(),
-  knownOccurrences: z.number().optional(),
+  knownOccurrenceCount: z.number().optional(),
 });
 
 const KNOWN_BREAKAGE_RESULT = KNOWN_BREAKAGE_NOTE.extend({ scenario: z.string(), reason: z.string().optional(), report: z.string().optional() });
@@ -46,7 +46,7 @@ export type Teardown = z.infer<typeof TEARDOWN>;
 export type SuiteCounts = Pick<SuiteSummary, "passed" | "failed" | "skipped" | "knownBroken" | "flaky" | "inconclusive">;
 
 export function isFlaky(result: SuiteResult): boolean {
-  return result.status === "passed" && (result.firstAttempt !== undefined || result.knownOccurrences !== undefined);
+  return result.status === "passed" && (result.firstAttempt !== undefined || result.knownOccurrenceCount !== undefined);
 }
 
 export function suiteCounts(results: readonly SuiteResult[]): SuiteCounts {

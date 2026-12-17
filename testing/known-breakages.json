@@ -18,7 +18,7 @@
     "topologies": ["standalone", "remote"],
     "lines": ["neoforge-26.4"],
     "pins": {
-      "server:neoforge-26.4": "26.4 (NeoForge 26.4.0.34-beta)"
+      "server:neoforge-26.4": "26.4.0.34-beta"
     },
     "symptom": "Network Protocol Error$",
     "upstream": "NeoForge 26.4.0.34-beta re-injects its vanilla network filter while the previous one is still in the channel pipeline and refuses about a third of quick vanilla joins with 'Duplicate handler name: neoforge:vanilla_filter' during configuration, with or without modl installed (26.3.0.119 joins 12 of 12)",

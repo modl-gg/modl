@@ -1,5 +1,5 @@
 import { join } from "node:path";
-import type { KnownJoinRace, TestBot } from "../lib/bots/bot";
+import { JoinRefusedError, type TestBot } from "../lib/bots/bot";
 import { cancellable, cancellationError } from "../lib/cancellation";
 import { BotPool, entryTarget } from "../lib/bots/pool";
 import type { ConsoleResult, ConsoleRunOptions } from "../lib/console";
@@ -84,11 +84,33 @@ export interface StepRecord {
   checks: CheckRecord[];
   evidence: EvidenceRecord[];
   consoleProblems?: ConsoleProblem[];
+  knownProblems?: ConsoleProblem[];
 }
 
 export interface KnownOccurrence {
   breakage: string;
   detail: string;
+}
+
+export interface KnownJoinRace {
+  id: string;
+  symptom: RegExp;
+  console: RegExp;
+  upstream: string;
+  retries: number;
+  occurred(detail: string): void;
+}
+
+const RACE_EVIDENCE_POLLS = 5;
+const RACE_EVIDENCE_POLL_MS = 400;
+const REJOIN_BACKOFF_MS = 1000;
+
+function problemKey(problem: ConsoleProblem): string {
+  return `${problem.server}|${problem.ts}|${problem.message}`;
+}
+
+function problemText(problem: ConsoleProblem): string {
+  return [problem.message, ...problem.trace].join("\n");
 }
 
 export type JoinRaceSource = (record: (occurrence: KnownOccurrence) => void) => KnownJoinRace | null;
@@ -153,13 +175,14 @@ export class ScenarioContext {
   readonly logger: Logger;
   private readonly report: ScenarioReport;
   private readonly joinRace: KnownJoinRace | null;
+  private readonly attributedProblems = new Set<string>();
 
   constructor(env: Environment, logger: Logger, report: ScenarioReport, joinRace: KnownJoinRace | null) {
     this.env = env;
     this.logger = logger;
     this.report = report;
     this.joinRace = joinRace;
-    this.pool = new BotPool(() => entryTarget(env.state, joinRace), logger);
+    this.pool = new BotPool(() => entryTarget(env.state), logger);
   }
 
   get topology(): TopologyName {
@@ -201,7 +224,10 @@ export class ScenarioContext {
       record.error = errorMessage(error);
     }
     await sleep(400);
-    const problems = this.withoutKnownRace(await this.env.problems(marks, this.problemsExpectedInStep));
+    const scanned = await this.env.problems(marks, this.problemsExpectedInStep);
+    const known = this.knownRaceProblems(scanned);
+    if (known.length > 0) record.knownProblems = known;
+    const problems = scanned.filter((problem) => !known.includes(problem));
     const firstProblem = problems[0];
     if (firstProblem) {
       record.consoleProblems = problems;
@@ -232,14 +258,28 @@ export class ScenarioContext {
     }
   }
 
-  private withoutKnownRace(problems: readonly ConsoleProblem[]): ConsoleProblem[] {
+  private knownRaceProblems(problems: readonly ConsoleProblem[]): ConsoleProblem[] {
     const race = this.joinRace;
-    if (race === null) return [...problems];
-    return problems.filter((problem) => {
-      const known = race.console.test([problem.message, ...problem.trace].join("\n"));
-      if (known) race.occurred(`${problem.server}: ${problem.message}`);
-      return !known;
-    });
+    if (race === null) return [];
+    const known = problems.filter((problem) => race.console.test(problemText(problem)));
+    for (const problem of known) this.attribute(race, problem, `${problem.server}: ${problem.message}`);
+    return known;
+  }
+
+  private attribute(race: KnownJoinRace, problem: ConsoleProblem, detail: string): void {
+    const key = problemKey(problem);
+    if (this.attributedProblems.has(key)) return;
+    this.attributedProblems.add(key);
+    race.occurred(detail);
+  }
+
+  private async raceEvidence(race: KnownJoinRace, marks: Awaited<ReturnType<Environment["markAll"]>>): Promise<ConsoleProblem | undefined> {
+    for (let poll = 0; poll < RACE_EVIDENCE_POLLS; poll += 1) {
+      const evidence = (await this.env.problems(marks)).find((problem) => race.console.test(problemText(problem)) && !this.attributedProblems.has(problemKey(problem)));
+      if (evidence !== undefined) return evidence;
+      await sleep(RACE_EVIDENCE_POLL_MS);
+    }
+    return undefined;
   }
 
   async sendReload(server: string): Promise<void> {
@@ -287,7 +327,21 @@ export class ScenarioContext {
   }
 
   async bot(username: string): Promise<TestBot> {
-    return this.pool.join(username);
+    const race = this.joinRace;
+    if (race === null) return this.pool.join(username);
+    for (let attempt = 1; ; attempt += 1) {
+      const marks = await this.env.markAll();
+      try {
+        return await this.pool.join(username);
+      } catch (error) {
+        if (!(error instanceof JoinRefusedError) || attempt > race.retries || !race.symptom.test(error.reason)) throw error;
+        const evidence = await this.raceEvidence(race, marks);
+        if (evidence === undefined) throw error;
+        this.attribute(race, evidence, `${username} refused with ${error.reason}; ${evidence.server}: ${evidence.message}`);
+        this.logger.warn(`bot ${username} was refused by known breakage ${race.id} (${race.upstream}); join attempt ${String(attempt + 1)}`);
+        await sleep(REJOIN_BACKOFF_MS);
+      }
+    }
   }
 
   newBot(username: string): TestBot {

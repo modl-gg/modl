@@ -96,6 +96,10 @@ export class ForgeFamilyBuild implements GameServerBuild {
     return `${this.target.vanilla.minecraft} (${this.layout.software} ${this.target.loaderVersion})`;
   }
 
+  get buildPin(): string {
+    return this.target.loaderVersion;
+  }
+
   get minecraftVersion(): string {
     return this.target.vanilla.minecraft;
   }

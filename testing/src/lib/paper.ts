@@ -42,6 +42,7 @@ export interface GameServerBuild {
   readonly connectedPlatform: ConnectedPlatform;
   readonly packetEventsMissing: string | null;
   readonly version: string;
+  readonly buildPin: string;
   readonly minecraftVersion: string;
   readonly botVersion: string;
   readonly java: number;
@@ -133,6 +134,10 @@ export abstract class PaperBuild implements GameServerBuild {
   }
 
   get version(): string {
+    return this.pin.version;
+  }
+
+  get buildPin(): string {
     return this.pin.version;
   }
 

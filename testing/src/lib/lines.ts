@@ -117,7 +117,7 @@ export function lineNamed(name: LineName): PlatformLine {
 }
 
 export function isFabricLine(line: PlatformLine): boolean {
-  return line.paper instanceof FabricBuild;
+  return line.loader === "fabric";
 }
 
 export function isModLine(line: PlatformLine): boolean {

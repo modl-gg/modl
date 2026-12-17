@@ -2,12 +2,11 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { z } from "zod";
 import { ARTIFACTS, isArtifactId, type ArtifactId } from "../lib/artifacts";
-import type { KnownJoinRace } from "../lib/bots/bot";
 import { lineNamed } from "../lib/lines";
 import { HARNESS_ROOT } from "../lib/paths";
-import { LINE_NAMES, TOPOLOGY_NAMES, type LineName, type TopologyName } from "../lib/state";
+import { isLineName, LINE_NAMES, TOPOLOGY_NAMES, type LineName, type TopologyName } from "../lib/state";
 import { errorMessage } from "../lib/util";
-import type { KnownOccurrence, ScenarioReport } from "./framework";
+import type { KnownJoinRace, KnownOccurrence, ScenarioReport, StepRecord } from "./framework";
 
 export const KNOWN_BREAKAGES_FILE = join(HARNESS_ROOT, "known-breakages.json");
 
@@ -18,10 +17,6 @@ export type PinKey = { kind: "artifact"; artifact: ArtifactId } | { kind: "serve
 interface PinBinding {
   key: PinKey;
   version: string;
-}
-
-function isLineName(value: string): value is LineName {
-  return (LINE_NAMES as readonly string[]).includes(value);
 }
 
 function pinKey(value: string): PinKey | null {
@@ -79,7 +74,20 @@ const REGISTRY = z.array(ENTRY).superRefine((entries, context) => {
   const ids = entries.map((entry) => entry.id);
   const repeated = ids.filter((id, index) => ids.indexOf(id) !== index);
   if (repeated.length > 0) context.addIssue({ code: "custom", message: `ids must be unique: ${[...new Set(repeated)].join(", ")}` });
+  for (const entry of entries) {
+    if (entry.scenarios === "all" && entry.effect.kind !== "join-race") context.addIssue({ code: "custom", message: `${entry.id} covers all scenarios, which only a join-race entry may` });
+  }
+  const races = entries.filter((entry) => entry.effect.kind === "join-race");
+  for (const [index, race] of races.entries()) {
+    const overlap = races.slice(index + 1).find((other) => overlaps(race, other));
+    if (overlap !== undefined) context.addIssue({ code: "custom", message: `the join races ${race.id} and ${overlap.id} cover the same scenario, topology, and line` });
+  }
 });
+
+function overlaps(left: z.output<typeof ENTRY>, right: z.output<typeof ENTRY>): boolean {
+  const scenarios = left.scenarios === "all" || right.scenarios === "all" || left.scenarios.some((name) => right.scenarios.includes(name));
+  return scenarios && left.topologies.some((topology) => right.topologies.includes(topology)) && left.lines.some((line) => right.lines.includes(line));
+}
 
 export type KnownBreakage = z.output<typeof ENTRY>;
 
@@ -110,6 +118,7 @@ export function settleRetry(first: Judgement, retry: Judgement): SettledRetry {
     case "breakage-gone":
       return { judgement: retry, decidedBy: "retry" };
     case "known-broken": {
+      if (first.status === "inconclusive") return { judgement: first, decidedBy: "first" };
       const reason = `${first.reason ?? "the first attempt failed"}; the retry then failed with known breakage ${retry.breakage.id}`;
       return { judgement: { kind: "as-run", status: "failed", reason }, decidedBy: "first" };
     }
@@ -121,18 +130,34 @@ function harnessPin(key: PinKey): string {
     case "artifact":
       return ARTIFACTS[key.artifact].version;
     case "server":
-      return lineNamed(key.line).paper.version;
+      return lineNamed(key.line).paper.buildPin;
   }
 }
 
 export const HARNESS_PINS: PinnedVersion = harnessPin;
 
+function showsBreakage(entry: KnownBreakage, evidence: readonly string[], serverEvidence: readonly string[]): boolean {
+  if (!evidence.some((text) => entry.symptom.test(text))) return false;
+  switch (entry.effect.kind) {
+    case "failure":
+      return true;
+    case "join-race": {
+      const signature = entry.effect.console;
+      return serverEvidence.some((text) => signature.test(text));
+    }
+  }
+}
+
+function failingStep(report: ScenarioReport): StepRecord | undefined {
+  return report.steps.findLast((step) => !step.ok);
+}
+
 function failureEvidence(report: ScenarioReport): string[] {
-  const failingStep = report.steps.findLast((step) => !step.ok);
-  const problems = failingStep?.consoleProblems ?? [];
+  const failing = failingStep(report);
+  const problems = failing?.consoleProblems ?? [];
   return [
     ...(report.reason === undefined ? [] : [report.reason]),
-    ...(failingStep?.error === undefined ? [] : [failingStep.error]),
+    ...(failing?.error === undefined ? [] : [failing.error]),
     ...problems.flatMap((problem) => [problem.message, ...problem.trace]),
   ];
 }
@@ -191,15 +216,14 @@ export class KnownBreakages {
       case "inconclusive":
         return asRun;
       case "passed": {
-        const occurred = this.occurredBreakage(report.knownOccurrences ?? [], inForce);
-        if (occurred !== undefined) return occurred;
         const gone = inForce.find((entry) => entry.effect.kind === "failure");
-        if (gone === undefined) return asRun;
-        return { kind: "breakage-gone", status: "failed", reason: `known breakage ${gone.id} no longer happens; remove it from known-breakages.json`, breakage: gone };
+        if (gone !== undefined) return { kind: "breakage-gone", status: "failed", reason: `known breakage ${gone.id} no longer happens; remove it from known-breakages.json`, breakage: gone };
+        return this.occurredBreakage(report.knownOccurrences ?? [], inForce) ?? asRun;
       }
       case "failed": {
         const evidence = failureEvidence(report);
-        const matched = inForce.find((entry) => evidence.some((text) => entry.symptom.test(text)));
+        const serverEvidence = (failingStep(report)?.knownProblems ?? []).map((problem) => [problem.message, ...problem.trace].join("\n"));
+        const matched = inForce.find((entry) => showsBreakage(entry, evidence, serverEvidence));
         return matched === undefined ? asRun : { kind: "known-broken", status: "known-broken", reason: report.reason, breakage: matched };
       }
     }

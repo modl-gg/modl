@@ -228,7 +228,7 @@ function resultOf(run: Attempt): SuiteResult {
     reason: judgement.reason,
     report: outcome.file,
     knownBreakage: knownBreakageOf(judgement),
-    ...(judgement.kind === "known-race" ? { knownOccurrences: judgement.occurrences } : {}),
+    ...(judgement.kind === "known-race" ? { knownOccurrenceCount: judgement.occurrences } : {}),
   };
 }
 

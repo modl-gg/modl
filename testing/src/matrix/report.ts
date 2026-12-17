@@ -114,11 +114,13 @@ export function markdown(run: MatrixRun): string {
     const first = result.firstAttempt ? `; first attempt: ${result.firstAttempt.reason ?? "inconclusive"}${link(result.firstAttempt.report)}` : "";
     return `- ${outcome.job.id} / ${result.scenario}: ${result.reason ?? "no reason"}${link(result.report)}${first}`;
   });
-  const flaky = flakyResults(outcomes).map(({ outcome, result }) =>
-    result.firstAttempt === undefined
-      ? `- ${outcome.job.id} / ${result.scenario}: ${result.knownBreakage?.id ?? "known breakage"}: ${result.reason ?? "occurred"}${link(result.report)}`
-      : `- ${outcome.job.id} / ${result.scenario}: first attempt ${result.firstAttempt.reason ?? "failed"}${link(result.firstAttempt.report)}`,
-  );
+  const flaky = flakyResults(outcomes).map(({ outcome, result }) => {
+    const notes = [
+      ...(result.firstAttempt === undefined ? [] : [`first attempt ${result.firstAttempt.reason ?? "failed"}${link(result.firstAttempt.report)}`]),
+      ...(result.knownOccurrenceCount === undefined ? [] : [`${result.reason ?? "a known breakage occurred"}${link(result.report)}`]),
+    ];
+    return `- ${outcome.job.id} / ${result.scenario}: ${notes.join("; ")}`;
+  });
   return [
     `# Scenario matrix (${run.tier})`,
     "",
