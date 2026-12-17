@@ -5,6 +5,7 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.tree.CommandNode;
 import gg.modl.minecraft.features.FeaturesReloadPresenter;
 import gg.modl.minecraft.features.link.ProxyCommandRelay;
+import gg.modl.minecraft.modded.adapter.BootstrapsTheGame;
 import gg.modl.minecraft.modded.adapter.command.TestSourceStacks;
 import gg.modl.minecraft.modded.adapter.compat.TestRequirements;
 import net.minecraft.SharedConstants;
@@ -21,6 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 
+@BootstrapsTheGame
 class ServerCommandRequirementsTest {
     private static final List<String> ROOTS = Arrays.asList("modlserver", "proxycmd");
 

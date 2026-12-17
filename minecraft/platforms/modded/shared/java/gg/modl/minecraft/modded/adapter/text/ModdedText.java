@@ -23,10 +23,6 @@ public final class ModdedText {
         return Component.literal(text);
     }
 
-    public static Component colored(String text) {
-        return colored(ChatText.fromLegacy(text));
-    }
-
     public static Component colored(ChatText text) {
         return component(text, true);
     }

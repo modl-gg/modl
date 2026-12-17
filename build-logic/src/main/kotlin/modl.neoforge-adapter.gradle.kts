@@ -6,6 +6,7 @@ import gg.modl.build.VerifyPlatformLinkage
 import gg.modl.build.library
 import gg.modl.build.modlArtifact
 import gg.modl.build.mods.ModAdapterSources
+import gg.modl.build.mods.ModdedLayout
 import gg.modl.build.mods.ModLoader
 import gg.modl.build.mods.ModRelocations
 import gg.modl.build.mods.ModTarget
@@ -18,6 +19,7 @@ import net.neoforged.moddevgradle.dsl.NeoForgeExtension
 
 plugins {
     id("modl.java")
+    id("modl.mockito-agent")
     id("com.gradleup.shadow")
 }
 
@@ -31,9 +33,12 @@ val neoForgeVersion = catalog.findVersion(target.targetCatalogKey).orElseThrow {
 }.requiredVersion
 
 pluginManager.apply("net.neoforged.moddev")
-extensions.getByType<NeoForgeExtension>().enable {
-    version = neoForgeVersion
-    setDisableRecompilation(true)
+extensions.getByType<NeoForgeExtension>().apply {
+    enable {
+        version = neoForgeVersion
+        setDisableRecompilation(true)
+    }
+    addModdingDependenciesTo(sourceSets.test.get())
 }
 
 the<ModlJavaExtension>().apply {
@@ -65,6 +70,18 @@ sourceSets.main {
     compileClasspath += files(modl.classpath)
 }
 
+tasks.test {
+    useJUnitPlatform {
+        excludeTags(ModdedLayout.GAME_BOOTSTRAP_TEST_TAG)
+    }
+}
+
+sourceSets.test {
+    java.srcDir(adapterSources.directories(ModAdapterSources.TEST))
+    compileClasspath += files(modl.classpath)
+    runtimeClasspath += files(modl.classpath)
+}
+
 configurations.compileClasspath {
     ModlClasspath.ANNOTATIONS.forEach(::exclude)
 }
@@ -73,6 +90,12 @@ dependencies {
     ModlClasspath.DEPENDENCIES(project(ModLoader.NEOFORGE.modulePath(ModLoader.COMMON_MODULE)))
     ModlClasspath.ADAPTER_PROJECTS.forEach { ModlClasspath.DEPENDENCIES(project(it)) }
     ModlClasspath.ADAPTER_LIBRARIES.forEach { ModlClasspath.DEPENDENCIES(catalog.library(it)) }
+    testImplementation(platform(catalog.library("junit-bom")))
+    testImplementation(catalog.library("junit-jupiter"))
+    testImplementation(platform(catalog.library("mockito-bom")))
+    testImplementation(catalog.library("mockito-core"))
+    testRuntimeOnly(catalog.library("junit-platform-launcher"))
+    testRuntimeOnly(catalog.library("mixinextras-common"))
 }
 
 val adapterMixins = tasks.register<WriteNeoForgeAdapterMixins>("neoforgeAdapterMixins") {
@@ -117,7 +140,7 @@ dependencies {
 val gameLibraries = configurations.compileClasspath.map { classpath -> classpath.filter { it.isFile } }
 val shippedModFile = shippedModJar.flatMap { it.elements }.map { it.single().asFile }
 
-fun linkage(name: String, entryPoint: String, reached: String) = tasks.register<VerifyPlatformLinkage>(name) {
+fun linkage(name: String, entryPoint: String, reached: String, gates: Set<String> = emptySet()) = tasks.register<VerifyPlatformLinkage>(name) {
     group = "verification"
     description = "Verifies that every class $reached reaches in the shipped NeoForge mod loads on Java ${target.java} and links " +
         "against the libraries Minecraft ${target.minecraft} and NeoForge $neoForgeVersion provide"
@@ -125,13 +148,14 @@ fun linkage(name: String, entryPoint: String, reached: String) = tasks.register<
     report = layout.buildDirectory.file("$name/report.txt")
     platform(NeoForgeModLayout.MOD_METADATA, javaVersion = target.java) {
         this.entryPoint = entryPoint
+        runtimeGates.addAll(gates)
         serverLibraryPackages.addAll(NeoForgeModLayout.SERVER_PROVIDED_PACKAGES)
         serverLibraries.from(gameLibraries)
     }
 }
 
 val verifyAdapterLinkage = linkage("verifyAdapterLinkage", NeoForgeModLayout.adapterClass(adapterProject), "the Minecraft ${target.minecraft} adapter")
-val verifyModLinkage = linkage("verifyModLinkage", NeoForgeModLayout.MOD_CLASS, "the mod class")
+val verifyModLinkage = linkage("verifyModLinkage", NeoForgeModLayout.MOD_CLASS, "the mod class", setOf(NeoForgeModLayout.ADAPTERS_CLASS))
 
 tasks.check {
     dependsOn(verifyAdapterLinkage, verifyModLinkage)

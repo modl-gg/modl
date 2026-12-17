@@ -1,6 +1,6 @@
 package gg.modl.minecraft.modded.adapter.mixin;
 
-import gg.modl.minecraft.fabric.compat.VerdictPayloads;
+import gg.modl.minecraft.modded.adapter.compat.VerdictPayload;
 import io.netty.channel.ChannelHandlerContext;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.Packet;
@@ -18,6 +18,6 @@ public abstract class VerdictArrivalMixin {
     private void modl$takeVerdictOnArrival(ChannelHandlerContext context, Packet<?> packet, CallbackInfo callback) {
         if (!(packet instanceof ServerboundCustomPayloadPacket custom)) return;
         if (!(((Connection) (Object) this).getPacketListener() instanceof ServerGamePacketListenerImpl listener)) return;
-        VerdictPayloads.arrived(listener.player, custom.payload());
+        VerdictPayload.arrived(listener.player, custom.payload());
     }
 }
