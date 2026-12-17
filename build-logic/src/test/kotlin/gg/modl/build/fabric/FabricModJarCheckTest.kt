@@ -39,6 +39,11 @@ class FabricModJarCheckTest {
     }
 
     @Test
+    fun theOuterMetadataSuggestsTheProxyForwardingModModlDetects() {
+        assertEquals(mapOf(FabricModLayout.FABRIC_PROXY_LITE_MOD to "*"), outerMetadata()["suggests"])
+    }
+
+    @Test
     fun anAdapterIsAnOptionalNestedModThatProvidesTheCapabilityForOneRelease() {
         val metadata = FabricModMetadata.adapter(PROJECT, FabricModMetadata.Adapter(ADAPTER_26_4, "26.4", 25, ADAPTER_CLASS, UNAVAILABLE))
 

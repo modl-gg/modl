@@ -7,8 +7,6 @@ import org.jspecify.annotations.Nullable;
 import java.util.Locale;
 
 public final class FabricMods {
-    public static final String FABRIC_PROXY_LITE = "fabricproxy-lite";
-
     private FabricMods() {
     }
 

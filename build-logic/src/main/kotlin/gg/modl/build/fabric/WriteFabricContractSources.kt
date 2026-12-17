@@ -50,6 +50,8 @@ abstract class WriteFabricContractSources : DefaultTask() {
                 |    public static final String MINECRAFT = "${FabricModLayout.MINECRAFT_MOD}";
                 |    public static final String LOADER = "${FabricModLayout.LOADER_MOD}";
                 |    public static final String PACKET_EVENTS = "${FabricModLayout.PACKET_EVENTS_MOD}";
+                |    public static final String FABRIC_PROXY_LITE = "${FabricModLayout.FABRIC_PROXY_LITE_MOD}";
+                |    public static final String FABRIC_PROXY_LITE_NAME = "${FabricModLayout.FABRIC_PROXY_LITE_NAME}";
                 |
                 |    private $simpleName() {
                 |    }

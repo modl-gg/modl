@@ -17,6 +17,8 @@ object FabricModLayout {
     const val LOADER_MOD = "fabricloader"
     const val MINECRAFT_MOD = "minecraft"
     const val JAVA_MOD = "java"
+    const val FABRIC_PROXY_LITE_MOD = "fabricproxy-lite"
+    const val FABRIC_PROXY_LITE_NAME = "FabricProxy-Lite"
     const val LICENSE = "AGPL-3.0-only"
     const val OUTER_ARCHIVE_NAME = "modl-fabric"
 
