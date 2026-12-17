@@ -8,7 +8,9 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 final class WebLinks {
-    private static final Pattern WEB_ADDRESS = Pattern.compile("(?<!\\S)https?://\\S+", Pattern.CASE_INSENSITIVE);
+    private static final String URI_CHARACTERS = "[A-Za-z0-9\\-._~:/?#\\[\\]@!$&'()*+,;=%]";
+    private static final Pattern WEB_ADDRESS =
+            Pattern.compile("(?<![A-Za-z0-9])https?://" + URI_CHARACTERS + "+", Pattern.CASE_INSENSITIVE);
     private static final String TRAILING_PUNCTUATION = ".,;:!?)'\"";
 
     private WebLinks() {
