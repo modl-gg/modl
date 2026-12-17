@@ -313,9 +313,7 @@ public class SyncService {
 
         for (SyncResponse.ModifiedPunishment modified : data.getRecentlyModifiedPunishments()) punishmentExecutor.processModifiedPunishment(modified);
         for (SyncResponse.PendingPunishment pending : data.getPendingPunishments()) punishmentExecutor.processPendingPunishment(pending);
-        if (data.getInForce() != null) {
-            for (SyncResponse.InForce inForce : data.getInForce()) punishmentExecutor.reconcileInForce(inForce, heldMutes);
-        }
+        if (data.getInForce() != null) punishmentExecutor.reconcileInForce(data.getInForce(), heldMutes);
 
         staffSyncProcessor.reconcileActiveStaff(data.getActiveStaffMembers(), reportedIps);
 

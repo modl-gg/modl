@@ -20,6 +20,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
@@ -112,7 +113,7 @@ class HeldMutesTest {
         SimplePunishment arrived = mute("MUTE0002", null);
         profile.setActiveMute(arrived);
 
-        executor.reconcileInForce(snapshot(null, null), held);
+        executor.reconcileInForce(Collections.singletonList(snapshot(null, null)), held);
 
         assertSame(arrived, profile.getActiveMute());
     }
@@ -128,8 +129,30 @@ class HeldMutesTest {
         assertEquals(1, platform.broadcasts().size());
     }
 
+    @Test
+    void aBanInForceKicksAnOnlinePlayerWithoutAProfile() {
+        AbstractPlayer joining = new AbstractPlayer(UUID.randomUUID(), "Joining", true);
+        platform.register(joining);
+
+        executor.reconcileInForce(Collections.singletonList(
+                new SyncResponse.InForce(joining.getUuid().toString(), "Joining", ban("BAN00001"), null)),
+            HeldMutes.of(Collections.singletonList(joining), new Cache(registry)));
+
+        assertNotNull(platform.kickReason(joining.getUuid()));
+    }
+
+    @Test
+    void theWholeSnapshotIsReconciledInOneMainThreadTask() {
+        int before = platform.mainThreadScheduleCount();
+
+        executor.reconcileInForce(Arrays.asList(snapshot(null, null), snapshot(null, null)),
+            HeldMutes.of(Collections.singletonList(player), new Cache(registry)));
+
+        assertEquals(before + 1, platform.mainThreadScheduleCount());
+    }
+
     private void reconcile(SyncResponse.InForce inForce) {
-        executor.reconcileInForce(inForce, HeldMutes.of(Collections.singletonList(player), new Cache(registry)));
+        executor.reconcileInForce(Collections.singletonList(inForce), HeldMutes.of(Collections.singletonList(player), new Cache(registry)));
     }
 
     private SyncResponse.InForce snapshot(@Nullable SimplePunishment ban, @Nullable SimplePunishment mute) {
