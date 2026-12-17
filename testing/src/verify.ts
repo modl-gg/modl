@@ -1,7 +1,8 @@
 import { execFileSync, spawn } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { fileAreas, globToRegExp, readAreaTable, type Area } from "./lib/areas";
 import { createLogger } from "./lib/log";
 import { HARNESS_ROOT, REPO_ROOT } from "./lib/paths";
 import { writeJson } from "./lib/util";
@@ -41,11 +42,6 @@ export function diffFingerprint(): string {
 
 const DOCS_ONLY_FILE = join(HARNESS_ROOT, "docs-only-paths.txt");
 
-function globToRegExp(glob: string): RegExp {
-  const escaped = glob.replace(/[.+^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*").replace(/\?/g, ".");
-  return new RegExp(`^${escaped}$`);
-}
-
 function docsOnlyMatcher(): (file: string) => boolean {
   const lines = readFileSync(DOCS_ONLY_FILE, "utf8").split("\n").map((line) => line.trim()).filter((line) => line !== "");
   const include = lines.filter((line) => !line.startsWith("!")).map(globToRegExp);
@@ -69,66 +65,38 @@ interface Areas {
   unmapped: string[];
 }
 
-interface AreaRule {
-  matches: (file: string) => boolean;
-  apply: (areas: Areas, file: string) => void;
-}
-
-const ROOT_NODE_FILES: readonly string[] = ["package.json", "package-lock.json", "tsconfig.strict.json", "eslint.strict.mjs"];
-const JAVA_BUILD_FILES: readonly string[] = ["build.gradle.kts", "settings.gradle.kts", "gradle.properties", "lombok.config", "gradlew", "gradlew.bat"];
-const JAVA_BUILD_FOLDERS: readonly string[] = ["build-logic/", "gradle/", "releases/"];
-const LEGAL_NOTICE_FILES: readonly string[] = ["LICENSE", "THIRD_PARTY_NOTICES.md"];
-const FABRIC_TARGETS_FILE = "minecraft/platforms/fabric/targets.json";
-const FABRIC_TARGETS_SCHEMA_FILE = "minecraft/platforms/fabric/targets.schema.json";
-const VERSION_CATALOG_FILE = "gradle/libs.versions.toml";
-const REPLAY_LIMITS_FIXTURE = "libs/replay-format/src/test/resources/gg/modl/minecraft/replay/format/replay-limits.txt";
-const PLATFORM_VERSION_PAGES: readonly string[] = ["wiki/Fabric.md", "wiki/Requirements.md"];
-const PANEL_FACT_FILES: readonly string[] = [REPLAY_LIMITS_FIXTURE];
-const HARNESS_FACT_FILES: readonly string[] = [FABRIC_TARGETS_FILE, FABRIC_TARGETS_SCHEMA_FILE, VERSION_CATALOG_FILE, REPLAY_LIMITS_FIXTURE, ...PLATFORM_VERSION_PAGES];
-const IMAGE_FILES: readonly string[] = ["Dockerfile", ".dockerignore", "docker-compose.yml", "docker-compose.build.yml", ".github/scripts/image-smoke.sh"];
-
-function isLegalNotice(file: string): boolean {
-  return LEGAL_NOTICE_FILES.includes(file) || file.startsWith("licenses/");
-}
 const LIB_PATH = /^libs\/([^/]+)\//;
 
-const AREA_RULES: readonly AreaRule[] = [
-  { matches: (file) => file.startsWith("wiki/"), apply: (areas) => { areas.wiki = true; } },
-  { matches: (file) => file.startsWith("panel/") || ROOT_NODE_FILES.includes(file) || PANEL_FACT_FILES.includes(file), apply: (areas) => { areas.panel = true; } },
-  { matches: (file) => file.startsWith("panel/client/src/"), apply: (areas) => { areas.panelSource = true; } },
-  { matches: (file) => file.startsWith("testing/") || ROOT_NODE_FILES.includes(file) || HARNESS_FACT_FILES.includes(file), apply: (areas) => { areas.harness = true; } },
-  { matches: (file) => JAVA_BUILD_FILES.includes(file) || JAVA_BUILD_FOLDERS.some((folder) => file.startsWith(folder)) || isLegalNotice(file), apply: (areas) => { areas.buildLogic = true; } },
-  { matches: (file) => file.startsWith("backend/"), apply: (areas) => { areas.backend = true; } },
-  { matches: (file) => file.startsWith("minecraft/"), apply: (areas) => { areas.minecraft = true; } },
-  { matches: (file) => LIB_PATH.test(file), apply: (areas, file) => { areas.libs.add(LIB_PATH.exec(file)?.[1] ?? ""); } },
-  { matches: (file) => file.startsWith("proto/"), apply: (areas) => { areas.proto = true; } },
-  { matches: (file) => IMAGE_FILES.includes(file) || file.startsWith("releases/") || isLegalNotice(file), apply: (areas) => { areas.image = true; } },
-];
+type LocalArea = Exclude<Area, "sql" | "java" | "all" | "compatibility-shims">;
 
-const SHIM_LIST_SUFFIX = "-compat.txt";
+const LOCAL_AREAS: Readonly<Record<LocalArea, (areas: Areas, file: string) => void>> = {
+  wiki: (areas) => { areas.wiki = true; },
+  panel: (areas) => { areas.panel = true; },
+  "panel-source": (areas) => { areas.panelSource = true; },
+  harness: (areas) => { areas.harness = true; },
+  "build-logic": (areas) => { areas.buildLogic = true; },
+  backend: (areas) => { areas.backend = true; },
+  minecraft: (areas) => { areas.minecraft = true; },
+  lib: (areas, file) => { areas.libs.add(LIB_PATH.exec(file)?.[1] ?? ""); },
+  proto: (areas) => { areas.proto = true; },
+  image: (areas) => { areas.image = true; },
+};
 
-function compatibilityShimNames(): string[] {
-  return readdirSync(join(REPO_ROOT, "releases"))
-    .filter((name) => name.endsWith(SHIM_LIST_SUFFIX))
-    .map((name) => name.slice(0, -SHIM_LIST_SUFFIX.length).toLowerCase());
-}
-
-function mentionsCompatibilityShim(file: string, shims: readonly string[]): boolean {
-  const path = join(REPO_ROOT, file);
-  const text = existsSync(path) && statSync(path).isFile() ? readFileSync(path, "latin1").toLowerCase() : "";
-  return shims.some((shim) => file.toLowerCase().includes(shim) || text.includes(shim));
+function isLocalArea(area: Area): area is LocalArea {
+  return area in LOCAL_AREAS;
 }
 
 function areasOf(files: readonly string[]): Areas {
   const areas: Areas = { panel: false, wiki: false, panelSource: false, backend: false, minecraft: false, libs: new Set(), buildLogic: false, proto: false, harness: false, image: false, runtime: false, compatibilityShims: false, unmapped: [] };
   const docsOnly = docsOnlyMatcher();
-  const shims = compatibilityShimNames();
+  const table = readAreaTable(REPO_ROOT);
   for (const file of files) {
-    if (mentionsCompatibilityShim(file, shims)) areas.compatibilityShims = true;
+    const selected = fileAreas(file, table, REPO_ROOT);
+    if (selected.mentions.includes("compatibility-shims")) areas.compatibilityShims = true;
     if (docsOnly(file)) continue;
-    const rules = AREA_RULES.filter((rule) => rule.matches(file));
-    for (const rule of rules) rule.apply(areas, file);
-    if (rules.length === 0) areas.unmapped.push(file);
+    const local = selected.paths.filter(isLocalArea);
+    for (const area of local) LOCAL_AREAS[area](areas, file);
+    if (local.length === 0) areas.unmapped.push(file);
   }
   areas.runtime = areas.backend || areas.minecraft || areas.libs.size > 0 || areas.proto || areas.buildLogic;
   return areas;
