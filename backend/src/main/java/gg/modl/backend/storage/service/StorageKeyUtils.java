@@ -2,6 +2,7 @@ package gg.modl.backend.storage.service;
 
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.storage.MediaCategory;
+import gg.modl.backend.storage.StorageFolder;
 import gg.modl.backend.storage.StorageKeySegments;
 import gg.modl.backend.storage.StorageNamespace;
 import org.jspecify.annotations.Nullable;
@@ -45,8 +46,8 @@ public final class StorageKeyUtils {
         return namespaceFolder(key).flatMap(MediaCategory::fromKeyFolder);
     }
 
-    public static boolean inFolder(String key, String folder) {
-        return namespaceFolder(key).filter(folder::equalsIgnoreCase).isPresent();
+    public static boolean inFolder(String key, StorageFolder folder) {
+        return namespaceFolder(key).filter(folder.folderName()::equalsIgnoreCase).isPresent();
     }
 
     public static boolean belongsTo(String key, MediaCategory category) {

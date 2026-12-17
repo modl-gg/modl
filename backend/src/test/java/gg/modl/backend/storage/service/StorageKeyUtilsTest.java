@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.storage.MediaCategory;
+import gg.modl.backend.storage.StorageFolder;
 import gg.modl.backend.support.TestServers;
 import java.util.Arrays;
 import java.util.Locale;
@@ -56,6 +57,19 @@ class StorageKeyUtilsTest {
     void keysOutsideEveryMediaFolderAreUncategorized(String key) {
         assertThat(StorageKeyUtils.categoryOf(key)).isEmpty();
         assertThat(StorageKeyUtils.recordedCategory(key)).isEqualTo("other");
+    }
+
+    @Test
+    void aFolderOutsideTheMediaCategoriesIsMatchedOnlyRightAfterTheNamespace() {
+        for (StorageFolder folder : StorageFolder.values()) {
+            String name = folder.folderName();
+
+            assertThat(StorageKeyUtils.inFolder("modl_instance/" + name + "/a.png", folder)).as(name).isTrue();
+            assertThat(StorageKeyUtils.inFolder("modl_instance/" + name.toUpperCase(Locale.ROOT) + "/a.png", folder)).as(name).isTrue();
+            assertThat(StorageKeyUtils.inFolder("modl_instance/evidence/" + name + "/a.png", folder)).as(name).isFalse();
+            assertThat(StorageKeyUtils.inFolder("elsewhere/" + name + "/a.png", folder)).as(name).isFalse();
+            assertThat(StorageKeyUtils.categoryOf("modl_instance/" + name + "/a.png")).as(name).isEmpty();
+        }
     }
 
     @Test
