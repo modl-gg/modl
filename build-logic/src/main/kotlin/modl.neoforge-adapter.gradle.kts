@@ -82,8 +82,10 @@ sourceSets.test {
     runtimeClasspath += files(modl.classpath)
 }
 
-configurations.compileClasspath {
-    ModlClasspath.ANNOTATIONS.forEach(::exclude)
+listOf(configurations.compileClasspath, configurations.testCompileClasspath).forEach { classpath ->
+    classpath {
+        ModlClasspath.ANNOTATIONS.forEach(::exclude)
+    }
 }
 
 dependencies {
