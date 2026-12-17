@@ -66,7 +66,7 @@ public class BungeePlatform implements Platform {
 
     @Override
     public void broadcast(String string) {
-        TextComponent message = Colors.get(string);
+        TextComponent message = BungeeChat.component(string);
         ProxyServer.getInstance().broadcast(message);
     }
 
@@ -84,7 +84,7 @@ public class BungeePlatform implements Platform {
 
     @Override
     public void staffBroadcast(String string, StaffAudience audience) {
-        TextComponent message = Colors.get(string);
+        TextComponent message = BungeeChat.component(string);
         ProxyServer.getInstance().getPlayers().stream()
             .filter(player -> audience.includes(player.getUniqueId()))
             .forEach(player -> player.sendMessage(message));
@@ -117,7 +117,7 @@ public class BungeePlatform implements Platform {
     @Override
     public void sendMessage(UUID uuid, String message) {
         ProxiedPlayer player = ProxyServer.getInstance().getPlayer(uuid);
-        if (player != null && player.isConnected()) player.sendMessage(Colors.get(message));
+        if (player != null && player.isConnected()) player.sendMessage(BungeeChat.component(message));
     }
 
     @Override
@@ -194,7 +194,7 @@ public class BungeePlatform implements Platform {
     }
 
     public TextComponent toKickComponent(String reason) {
-        return Colors.get(reason);
+        return BungeeChat.component(reason);
     }
 
     @Override

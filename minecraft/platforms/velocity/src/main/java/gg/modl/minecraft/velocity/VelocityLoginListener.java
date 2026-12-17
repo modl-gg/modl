@@ -50,7 +50,7 @@ final class VelocityLoginListener {
             settled = LoginVerdict.refused(entrance.refusalAfterFailure());
         }
         if (!settled.isAdmitted()) {
-            event.setResult(ResultedEvent.ComponentResult.denied(Colors.get(settled.refusal())));
+            event.setResult(ResultedEvent.ComponentResult.denied(VelocityChat.component(settled.refusal())));
         }
     }
 }

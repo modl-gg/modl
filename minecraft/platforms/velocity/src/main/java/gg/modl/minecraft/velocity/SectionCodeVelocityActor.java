@@ -5,6 +5,7 @@ import com.velocitypowered.api.proxy.ConsoleCommandSource;
 import com.velocitypowered.api.proxy.Player;
 import gg.modl.minecraft.core.command.CommandOrigin;
 import gg.modl.minecraft.core.command.CommandOriginActor;
+import gg.modl.minecraft.core.text.ChatText;
 import net.kyori.adventure.text.ComponentLike;
 import revxrsal.commands.Lamp;
 import revxrsal.commands.velocity.actor.VelocityCommandActor;
@@ -12,8 +13,6 @@ import revxrsal.commands.velocity.actor.VelocityCommandActor;
 import java.util.UUID;
 
 class SectionCodeVelocityActor implements VelocityCommandActor, CommandOriginActor {
-    private static final String ERROR_COLOR = "&c";
-
     private final CommandSource source;
     private final CommandOrigin origin;
     private final Lamp<VelocityCommandActor> lamp;
@@ -61,12 +60,12 @@ class SectionCodeVelocityActor implements VelocityCommandActor, CommandOriginAct
 
     @Override
     public final void sendRawMessage(String message) {
-        sendRawMessage(Colors.get(message));
+        sendRawMessage(VelocityChat.component(message));
     }
 
     @Override
     public final void sendRawError(String message) {
-        sendRawMessage(Colors.get(ERROR_COLOR + message));
+        sendRawMessage(VelocityChat.component(ChatText.error(message)));
     }
 
     @Override

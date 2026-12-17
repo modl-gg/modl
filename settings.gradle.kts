@@ -36,6 +36,7 @@ include(":minecraft:platforms:vulcan-api-stub")
 include(":minecraft:platforms:intave-api-stub")
 include(":minecraft:platforms:velocity")
 include(":minecraft:platforms:bungee")
+include(":minecraft:platforms:bungee-chat")
 include(":minecraft:distribution")
 
 include(":libs:address-scope")

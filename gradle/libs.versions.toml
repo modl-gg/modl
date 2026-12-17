@@ -54,6 +54,7 @@ spigot-legacy-guava = "17.0"
 spigot-legacy-snakeyaml = "1.15"
 spigot-legacy-netty = "4.0.23.Final"
 legacy-bungeecord-guava = "18.0"
+legacy-bungeecord-chat = "1.8-SNAPSHOT"
 legacy-velocity-guava = "25.1-jre"
 legacy-adventure = "4.7.0"
 legacy-examination = "1.1.0"
@@ -137,6 +138,7 @@ packetevents-netty-common = { module = "com.github.retrooper:packetevents-netty-
 spigot-api = { module = "org.spigotmc:spigot-api", version.ref = "spigot" }
 spigot-modern-api = { module = "org.spigotmc:spigot-api", version.ref = "spigot-modern" }
 bungeecord-api = { module = "net.md-5:bungeecord-api", version.ref = "bungeecord" }
+bungeecord-chat-legacy = { module = "net.md-5:bungeecord-chat", version.ref = "legacy-bungeecord-chat" }
 velocity-api = { module = "com.velocitypowered:velocity-api", version.ref = "velocity" }
 paper-api = { module = "io.papermc.paper:paper-api", version.ref = "paper" }
 grim-api = { module = "ac.grim.grimac:GrimAPI", version.ref = "grim-api" }

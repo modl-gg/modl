@@ -33,8 +33,8 @@ class DistributionJarCheck(private val expected: Expectations) {
     private fun hostProblems(): List<String> = expected.modules.mapNotNull { module ->
         when (val host = module.host) {
             null -> "${module.component} is not a modl module; runtime libraries load through Libby or come from the server, never shaded"
-            ModuleHost.ANY, in expected.hosts -> null
-            else -> "${module.component} is a $host module, but this jar serves ${expected.hosts.sorted()}"
+            else -> if (host.isServedBy(expected.hosts)) null
+                else "${module.component} is a $host module, but this jar serves ${expected.hosts.sorted()}"
         }
     }
 

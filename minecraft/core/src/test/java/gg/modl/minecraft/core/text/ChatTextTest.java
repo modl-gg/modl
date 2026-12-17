@@ -48,7 +48,31 @@ class ChatTextTest {
 
     @Test
     void aSchemeInsideAWordIsNotALink() {
-        assertNoLinks(ChatText.fromLegacy("xhttps://example.com and (https://example.com)"));
+        assertNoLinks(ChatText.fromLegacy("xhttps://example.com and 9https://example.com"));
+    }
+
+    @Test
+    void anAddressInBracketsLinksWithoutTheBrackets() {
+        ChatText text = ChatText.fromLegacy("(https://example.com)");
+
+        assertEquals(Arrays.asList("(", "https://example.com", ")"), texts(text));
+        assertEquals("https://example.com", text.runs().get(1).link());
+    }
+
+    @Test
+    void anAddressBetweenWordsWithoutSpacesLinksOnlyTheAddress() {
+        ChatText text = ChatText.fromLegacy("、https://x.example/aにて");
+
+        assertEquals(Arrays.asList("、", "https://x.example/a", "にて"), texts(text));
+        assertEquals("https://x.example/a", text.runs().get(1).link());
+    }
+
+    @Test
+    void anErrorIsRed() {
+        TextRun run = onlyRun(ChatText.error("Usage: /ban <player>"));
+
+        assertEquals("Usage: /ban <player>", run.text());
+        assertEquals(RunColor.of(NamedColor.RED), run.style().color());
     }
 
     @Test
@@ -104,6 +128,13 @@ class ChatTextTest {
                 lines.stream().map(ChatText::plainText).collect(Collectors.toList()));
         assertEquals(RunColor.of(NamedColor.RED), onlyRun(lines.get(1)).style().color());
         assertTrue(lines.get(2).isEmpty());
+    }
+
+    @Test
+    void legacyTextWritesTheStylesBackAsSectionCodes() {
+        String legacy = "plain \u00a7cred \u00a7lbold\u00a7r back \u00a7x\u00a7f\u00a7f\u00a78\u00a78\u00a70\u00a70hex";
+
+        assertEquals(legacy, ChatText.fromLegacy(legacy).legacyText());
     }
 
     private static void assertNoLinks(ChatText text) {

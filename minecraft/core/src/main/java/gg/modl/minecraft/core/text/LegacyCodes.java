@@ -6,6 +6,7 @@ import org.jspecify.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 
 final class LegacyCodes {
     private static final char SECTION = '\u00a7';
@@ -27,6 +28,49 @@ final class LegacyCodes {
 
     static List<TextRun> parse(String text) {
         return new LegacyCodes(text).parse();
+    }
+
+    static String write(List<TextRun> runs) {
+        StringBuilder legacy = new StringBuilder();
+        TextStyle written = TextStyle.PLAIN;
+        for (TextRun run : runs) {
+            TextStyle style = run.style();
+            if (!style.equals(written)) writeChange(legacy, written, style);
+            written = style;
+            legacy.append(run.text());
+        }
+        return legacy.toString();
+    }
+
+    private static void writeChange(StringBuilder legacy, TextStyle from, TextStyle to) {
+        boolean onlyAddsDecorations = Objects.equals(from.color(), to.color()) && to.decorations().containsAll(from.decorations());
+        if (!onlyAddsDecorations) {
+            writeStyle(legacy, to);
+            return;
+        }
+        for (Decoration decoration : to.decorations()) {
+            if (!from.has(decoration)) legacy.append(SECTION).append(decoration.code());
+        }
+    }
+
+    private static void writeStyle(StringBuilder legacy, TextStyle style) {
+        RunColor color = style.color();
+        if (color == null) {
+            legacy.append(SECTION).append(RESET);
+        } else {
+            writeColor(legacy, color);
+        }
+        for (Decoration decoration : style.decorations()) legacy.append(SECTION).append(decoration.code());
+    }
+
+    private static void writeColor(StringBuilder legacy, RunColor color) {
+        NamedColor named = color.named();
+        if (named != null) {
+            legacy.append(SECTION).append(named.code());
+            return;
+        }
+        legacy.append(SECTION).append(HEX_MARKER);
+        for (char digit : color.hex().substring(1).toCharArray()) legacy.append(SECTION).append(digit);
     }
 
     private List<TextRun> parse() {

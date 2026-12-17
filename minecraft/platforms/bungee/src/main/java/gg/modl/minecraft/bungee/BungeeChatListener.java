@@ -78,7 +78,7 @@ public final class BungeeChatListener implements Listener {
     }
 
     private static void reply(ProxiedPlayer player, String message) {
-        player.sendMessage(Colors.get(message));
+        player.sendMessage(BungeeChat.component(message));
     }
 
     private static String serverNameOf(ProxiedPlayer player) {

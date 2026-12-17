@@ -70,8 +70,9 @@ public class SpigotPlatform implements Platform {
 
     @Override
     public void broadcast(String string) {
-        ChatText message = ChatText.fromLegacy(string);
-        String consoleLine = Colors.get(string);
+        ChatText text = ChatText.fromLegacy(string);
+        List<BaseComponent[]> message = SpigotChat.lines(text);
+        String consoleLine = text.legacyText();
         runOnMainThread(() -> {
             Bukkit.getOnlinePlayers().forEach(player -> SpigotChat.send(player, message));
             Bukkit.getConsoleSender().sendMessage(consoleLine);
@@ -80,8 +81,8 @@ public class SpigotPlatform implements Platform {
 
     @Override
     public void clearChat(int lines) {
-        ChatText blank = ChatText.fromLegacy(PlatformMessaging.blankLines(lines));
-        runOnMainThread(() -> Bukkit.getOnlinePlayers().forEach(player -> SpigotChat.send(player, blank)));
+        String blank = PlatformMessaging.blankLines(lines);
+        runOnMainThread(() -> Bukkit.getOnlinePlayers().forEach(player -> player.sendMessage(blank)));
     }
 
     @Override
@@ -92,7 +93,7 @@ public class SpigotPlatform implements Platform {
 
     @Override
     public void staffBroadcast(String string, StaffAudience audience) {
-        ChatText message = ChatText.fromLegacy(string);
+        List<BaseComponent[]> message = SpigotChat.lines(ChatText.fromLegacy(string));
         runOnMainThread(() -> Bukkit.getOnlinePlayers().stream()
             .filter(player -> audience.includes(player.getUniqueId()))
             .forEach(player -> SpigotChat.send(player, message)));
@@ -116,7 +117,7 @@ public class SpigotPlatform implements Platform {
     @Override
     public void sendMessage(UUID uuid, String message) {
         Player player = Bukkit.getPlayer(uuid);
-        if (player != null && player.isOnline()) SpigotChat.send(player, ChatText.fromLegacy(message));
+        if (player != null && player.isOnline()) SpigotChat.send(player, message);
     }
 
     @Override

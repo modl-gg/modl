@@ -27,7 +27,7 @@ public class ChatListener {
         ChatService.Result result = chatService.handleChat(
                 player.getUniqueId(), player.getUsername(), event.getMessage(),
                 !event.getResult().isAllowed(),
-                msg -> player.sendMessage(Colors.get(msg)));
+                msg -> player.sendMessage(VelocityChat.component(msg)));
         if (result == ChatService.Result.CANCELLED) event.setResult(PlayerChatEvent.ChatResult.denied());
     }
 
@@ -52,7 +52,7 @@ public class ChatListener {
 
         event.setResult(CommandExecuteEvent.CommandResult.denied());
         String blockMessage = commandInterceptService.getBlockMessage(result, player.getUniqueId());
-        player.sendMessage(Colors.get(Objects.requireNonNull(blockMessage)));
+        player.sendMessage(VelocityChat.component(Objects.requireNonNull(blockMessage)));
     }
 
     @SuppressWarnings("deprecation")
