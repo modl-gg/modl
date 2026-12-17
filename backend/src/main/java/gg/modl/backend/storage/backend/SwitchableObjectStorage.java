@@ -1,7 +1,7 @@
 package gg.modl.backend.storage.backend;
 
 import com.github.benmanes.caffeine.cache.Cache;
-import com.github.benmanes.caffeine.cache.Caffeine;
+import gg.modl.backend.infrastructure.util.Caches;
 import gg.modl.backend.storage.ListedObject;
 import gg.modl.backend.storage.ObjectStorage;
 import gg.modl.backend.storage.ServedObject;
@@ -32,7 +32,7 @@ public class SwitchableObjectStorage implements ObjectStorage, StorageLocation, 
     private final AtomicReference<StorageRoute> route;
     private final AtomicReference<List<Function<String, Optional<String>>>> formerUrlParsers =
         new AtomicReference<>(List.of());
-    private final Cache<String, ObjectStorage> locatedHolders = Caffeine.newBuilder().maximumSize(LOCATED_KEYS).build();
+    private final Cache<String, ObjectStorage> locatedHolders = Caches.newBuilder().maximumSize(LOCATED_KEYS).build();
     private final UnansweredBackends unanswered;
 
     SwitchableObjectStorage(StorageRoute initial) {

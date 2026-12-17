@@ -1,9 +1,9 @@
 package gg.modl.backend.ai.protocol;
 
 import com.github.benmanes.caffeine.cache.Cache;
-import com.github.benmanes.caffeine.cache.Caffeine;
 import gg.modl.backend.ai.model.AiConnection;
 import gg.modl.backend.ai.model.AiRequestShape;
+import gg.modl.backend.infrastructure.util.Caches;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Optional;
@@ -14,7 +14,7 @@ public class AiShapeMemory {
     private static final int CAPACITY = 256;
     private static final Duration LIFETIME = Duration.ofHours(1);
 
-    private final Cache<String, VerifiedShape> verified = Caffeine.newBuilder()
+    private final Cache<String, VerifiedShape> verified = Caches.newBuilder()
         .maximumSize(CAPACITY)
         .expireAfterWrite(LIFETIME)
         .build();

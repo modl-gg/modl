@@ -1,7 +1,7 @@
 package gg.modl.backend.ai.usage;
 
 import com.github.benmanes.caffeine.cache.Cache;
-import com.github.benmanes.caffeine.cache.Caffeine;
+import gg.modl.backend.infrastructure.util.Caches;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayDeque;
@@ -16,7 +16,7 @@ public class AiReporterLimiter {
     private static final Duration WINDOW = Duration.ofHours(1);
     private static final String UNKNOWN_REPORTER = "";
 
-    private final Cache<String, Deque<Instant>> recent = Caffeine.newBuilder()
+    private final Cache<String, Deque<Instant>> recent = Caches.newBuilder()
         .maximumSize(CAPACITY)
         .expireAfterAccess(WINDOW)
         .build();

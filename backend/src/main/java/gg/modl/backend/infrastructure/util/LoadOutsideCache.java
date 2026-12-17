@@ -1,7 +1,6 @@
 package gg.modl.backend.infrastructure.util;
 
 import com.github.benmanes.caffeine.cache.Cache;
-import com.github.benmanes.caffeine.cache.Caffeine;
 import java.time.Duration;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Supplier;
@@ -11,7 +10,7 @@ public final class LoadOutsideCache<K, V> {
     private final AtomicLong generation = new AtomicLong();
 
     public LoadOutsideCache(long maximumSize, Duration lifetime) {
-        this.cache = Caffeine.newBuilder().maximumSize(maximumSize).expireAfterWrite(lifetime).build();
+        this.cache = Caches.newBuilder().maximumSize(maximumSize).expireAfterWrite(lifetime).build();
     }
 
     public V get(K key, Supplier<V> loader) {
