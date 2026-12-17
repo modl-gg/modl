@@ -10,9 +10,11 @@ import gg.modl.backend.support.sql.DialectTarget;
 import gg.modl.backend.support.sql.ExternalDialectTest;
 import gg.modl.backend.support.sql.SqlTestDatabase;
 import gg.modl.backend.support.sql.TestDialects;
+import gg.modl.update.AttemptClock;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -28,6 +30,15 @@ class PendingTargetCheckTest {
             .isLessThan(AdvisoryInstanceLock.Timing.DEFAULT.acquireBudget());
         assertThat(PendingTargetCheck.Outcome.READY.waitBudget()).isZero();
         assertThat(PendingTargetCheck.Outcome.REFUSED.waitBudget()).isZero();
+    }
+
+    @Test
+    void aProbeOfATargetThatNeverAnswersEndsWithinTheEmbeddedStallWindow() {
+        Duration probe = DriverDataSource.DEFAULT_LOGIN_TIMEOUT.plus(ConnectionCheck.SOCKET_TIMEOUT);
+
+        assertThat(probe).isLessThan(Duration.ofSeconds(AttemptClock.EMBEDDED_IDLE_SECONDS));
+        assertThat(PendingTargetCheck.Outcome.UNREACHABLE.waitBudget().plus(probe))
+            .isLessThan(Duration.ofSeconds(AttemptClock.EMBEDDED_IDLE_SECONDS));
     }
 
     @Test

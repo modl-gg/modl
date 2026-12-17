@@ -8,8 +8,7 @@ import java.util.Optional;
 
 public final class ConnectionCheck {
     private static final String SIGN_IN_STATE_CLASS = "28";
-    private static final String SOCKET_TIMEOUT_PROPERTY = "socketTimeout";
-    private static final Duration SOCKET_TIMEOUT = Duration.ofSeconds(15);
+    static final Duration SOCKET_TIMEOUT = Duration.ofSeconds(15);
 
     private ConnectionCheck() {
     }
@@ -28,8 +27,7 @@ public final class ConnectionCheck {
     static Connection connect(SqlDatabaseProperties database) throws ConnectFailedException {
         DatabaseDialect dialect = database.dialect();
         DriverDataSource connections = ExternalSessions.migration(DriverDataSource.of(database), dialect)
-            .withProperty(SOCKET_TIMEOUT_PROPERTY, String.valueOf(dialect.isMysqlFamily() ? SOCKET_TIMEOUT.toMillis()
-                : SOCKET_TIMEOUT.toSeconds()));
+            .withSocketTimeout(SOCKET_TIMEOUT);
         try {
             return connections.getConnection();
         } catch (SQLException e) {

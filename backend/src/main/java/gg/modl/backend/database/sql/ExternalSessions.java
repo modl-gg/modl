@@ -4,7 +4,6 @@ import gg.modl.backend.database.DatabaseDialect;
 import java.time.Duration;
 
 final class ExternalSessions {
-    static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(10);
     static final Duration POOL_SOCKET_TIMEOUT = Duration.ofSeconds(60);
     static final Duration LOCK_SOCKET_TIMEOUT = Duration.ofSeconds(5);
     static final String MYSQL_SESSION_VARIABLES_PROPERTY = "sessionVariables";
@@ -14,14 +13,11 @@ final class ExternalSessions {
     static final String POSTGRESQL_OPTIONS_PROPERTY = "options";
     static final String POSTGRESQL_OPTIONS = "-c synchronous_commit=on -c lock_timeout=5s";
 
-    private static final String CONNECT_TIMEOUT_PROPERTY = "connectTimeout";
-    private static final String SOCKET_TIMEOUT_PROPERTY = "socketTimeout";
-
     private ExternalSessions() {
     }
 
     static DriverDataSource pooled(DriverDataSource driver, DatabaseDialect dialect) {
-        return configured(driver, dialect).withProperty(SOCKET_TIMEOUT_PROPERTY, timeout(dialect, POOL_SOCKET_TIMEOUT));
+        return configured(driver, dialect).withSocketTimeout(POOL_SOCKET_TIMEOUT);
     }
 
     static DriverDataSource migration(DriverDataSource driver, DatabaseDialect dialect) {
@@ -29,18 +25,13 @@ final class ExternalSessions {
     }
 
     static DriverDataSource lock(DriverDataSource driver, DatabaseDialect dialect) {
-        return configured(driver, dialect).withProperty(SOCKET_TIMEOUT_PROPERTY, timeout(dialect, LOCK_SOCKET_TIMEOUT));
+        return configured(driver, dialect).withSocketTimeout(LOCK_SOCKET_TIMEOUT);
     }
 
     private static DriverDataSource configured(DriverDataSource driver, DatabaseDialect dialect) {
-        DriverDataSource timed = driver.withProperty(CONNECT_TIMEOUT_PROPERTY, timeout(dialect, CONNECT_TIMEOUT));
         return dialect.isMysqlFamily()
-            ? timed.withProperty(MYSQL_SESSION_VARIABLES_PROPERTY, MYSQL_SESSION_VARIABLES)
+            ? driver.withProperty(MYSQL_SESSION_VARIABLES_PROPERTY, MYSQL_SESSION_VARIABLES)
                 .withProperty(MYSQL_AFFECTED_ROWS_PROPERTY, "false")
-            : timed.withProperty(POSTGRESQL_OPTIONS_PROPERTY, POSTGRESQL_OPTIONS);
-    }
-
-    private static String timeout(DatabaseDialect dialect, Duration timeout) {
-        return String.valueOf(dialect.isMysqlFamily() ? timeout.toMillis() : timeout.toSeconds());
+            : driver.withProperty(POSTGRESQL_OPTIONS_PROPERTY, POSTGRESQL_OPTIONS);
     }
 }

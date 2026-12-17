@@ -112,7 +112,7 @@ class AdvisoryInstanceLockTest {
     }
 
     @Test
-    void aRetainedLockKeepsBeatingAndIsReleasedOnceTheLastConnectionCloses() throws SQLException {
+    void aRetainedLockKeepsBeatingAndIsReleasedOnceTheLastConnectionCloses() throws Exception {
         AdvisoryInstanceLock lock = acquire();
         Connection open = tracker.track(server.connections(), ConnectionRole.POOL).getConnection();
         lock.destroy();
@@ -121,9 +121,7 @@ class AdvisoryInstanceLockTest {
         assertEquals(FIRST_SESSION, server.holder());
 
         open.close();
-        lock.heartbeat();
-
-        assertNull(server.holder());
+        awaitReleased();
         verify(notice, never()).publish(anyString());
     }
 

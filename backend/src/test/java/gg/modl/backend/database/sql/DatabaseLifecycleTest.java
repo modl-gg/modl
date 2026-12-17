@@ -151,11 +151,10 @@ class DatabaseLifecycleTest {
     }
 
     @Test
-    void aConnectionStillOpenAtCloseKeepsTheLockAndItsMarker() throws SQLException {
+    void aConnectionStillOpenAtCloseKeepsTheLockAndItsMarkerUntilItCloses() throws SQLException {
         ConnectionTracker tracker;
         HikariDataSource writer;
         HikariDataSource reader;
-        int retainedBefore = RetainedLocks.size();
         SqlTestDatabase database = start();
         try (Connection held = pools(database).writer().getConnection()) {
             tracker = database.connectionTracker();
@@ -166,7 +165,6 @@ class DatabaseLifecycleTest {
 
             assertTrue(tracker.openConnections() > 0);
             assertNotNull(System.getProperty(marker()));
-            assertEquals(retainedBefore + 1, RetainedLocks.size());
             assertFalse(writer.isClosed());
             assertTrue(reader.isClosed());
             IllegalStateException refused = assertThrows(IllegalStateException.class,
@@ -175,6 +173,10 @@ class DatabaseLifecycleTest {
             assertTrue(refused.getMessage().contains("has not released its database"), refused.getMessage());
         }
         writer.close();
+
+        FileInstanceLock.acquire(dataDirectory.resolve("database"),
+            new LockRelease(new ConnectionTracker(), ClassLoader.getPlatformClassLoader()), Duration.ZERO).destroy();
+        assertNull(System.getProperty(marker()));
     }
 
     private SqlTestDatabase start() {
