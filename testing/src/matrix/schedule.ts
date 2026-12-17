@@ -1,6 +1,7 @@
 export interface Capacity {
   lanes: number;
   memoryBudgetMb: number;
+  cpus: number;
 }
 
 export interface SchedulableJob {
@@ -33,6 +34,10 @@ export function expectedEnd(entry: ActiveJob, now: number): number {
 
 export function runsAlone(job: SchedulableJob, capacity: Capacity): boolean {
   return job.exclusive || job.memoryMb > capacity.memoryBudgetMb;
+}
+
+export function jobCpus(job: SchedulableJob, capacity: Capacity): number {
+  return runsAlone(job, capacity) ? capacity.cpus : Math.max(1, Math.floor(capacity.cpus / capacity.lanes));
 }
 
 function usedMemory(active: readonly ActiveJob[]): number {

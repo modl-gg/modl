@@ -112,7 +112,7 @@ function laneName(lane: number): string {
   return HARNESS_LANE === null ? name : `${HARNESS_LANE}-${name}`;
 }
 
-export async function runJob(job: MatrixJob, lane: number, outDir: string, logger: Logger): Promise<JobOutcome> {
+export async function runJob(job: MatrixJob, lane: number, cpus: number, outDir: string, logger: Logger): Promise<JobOutcome> {
   const log = join(outDir, `${job.id}.log`);
   const args = ["--import", "tsx", "src/cli.ts", "scenario", ...job.scenarios, "--up", job.topology, "--line", job.line, "--fresh", "--down", "--retry-failed", ...job.flags];
   const started = Date.now();
@@ -123,7 +123,7 @@ export async function runJob(job: MatrixJob, lane: number, outDir: string, logge
   const exitCode = await new Promise<number>((resolve) => {
     const child = spawn(process.execPath, args, {
       cwd: HARNESS_ROOT,
-      env: { ...process.env, MODL_TEST_LANE: laneName(lane), MODL_TEST_SLOT: String(lane) },
+      env: { ...process.env, MODL_TEST_LANE: laneName(lane), MODL_TEST_SLOT: String(lane), MODL_TEST_CPUS: String(cpus) },
       detached: true,
       stdio: ["ignore", "pipe", "pipe"],
     });

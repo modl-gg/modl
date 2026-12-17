@@ -104,7 +104,7 @@ const LEGACY_WORLD_RULES: readonly string[] = ["gamerule doDaylightCycle false",
 const SOFTWARE_NAMES: Record<FillPin["source"]["project"], string> = { paper: "Paper", folia: "Folia", velocity: "Velocity" };
 
 export function baseJvmOptions(heapMb: number): string[] {
-  return ["-Xms512M", `-Xmx${heapMb}M`, "-XX:+UseG1GC", "-Djava.awt.headless=true"];
+  return [`-Xms${String(heapMb)}M`, `-Xmx${String(heapMb)}M`, "-XX:+UseG1GC", "-Djava.awt.headless=true"];
 }
 
 export type BungeeCordSettingFile = "spigot.yml" | "paper-global.yml";

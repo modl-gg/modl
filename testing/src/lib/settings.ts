@@ -19,6 +19,7 @@ export interface HarnessSettings {
   remotePaper: MemoryProfile;
   backendHeapMb: number;
   pidsLimit: number;
+  cpuBudget: number | null;
   tmpSize: string;
   bootTimeoutMs: number;
   botJoinTimeoutMs: number;
@@ -51,6 +52,11 @@ function logLevel(name: string): LogLevel {
   return raw === "debug" || raw === "warn" || raw === "error" ? raw : "info";
 }
 
+function optionalPositiveNumber(name: string): number | null {
+  const parsed = Number(optionalText(name) ?? Number.NaN);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+}
+
 function integer(name: string, fallback: number): number {
   const parsed = Number(process.env[name]);
   return Number.isInteger(parsed) && parsed > 0 ? parsed : fallback;
@@ -66,7 +72,7 @@ export function settings(): HarnessSettings {
     botVersionOverride: optionalText("MODL_TEST_BOT_VERSION"),
     embeddedHost: {
       limit: text("MODL_TEST_EMBEDDED_MEMORY", "3g"),
-      heapMb: integer("MODL_TEST_EMBEDDED_HEAP_MB", 2304),
+      heapMb: integer("MODL_TEST_EMBEDDED_HEAP_MB", 2048),
     },
     memberHost: {
       limit: text("MODL_TEST_MEMBER_MEMORY", "2g"),
@@ -78,6 +84,7 @@ export function settings(): HarnessSettings {
     },
     backendHeapMb: integer("MODL_TEST_BACKEND_HEAP_MB", 1024),
     pidsLimit: integer("MODL_TEST_PIDS_LIMIT", 512),
+    cpuBudget: optionalPositiveNumber("MODL_TEST_CPUS"),
     tmpSize: text("MODL_TEST_TMP_SIZE", "100m"),
     bootTimeoutMs: integer("MODL_TEST_BOOT_TIMEOUT_MS", 300_000),
     botJoinTimeoutMs: integer("MODL_TEST_BOT_JOIN_TIMEOUT_MS", 45_000),

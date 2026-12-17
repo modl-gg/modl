@@ -8,6 +8,7 @@ import { javaImage, lineOf } from "../lines";
 import { CHECKOUT_ID, CONTAINER_ASSETS_DIR, HARNESS_LANE } from "../paths";
 import { hostUser, settings } from "../settings";
 import { requireServer, type EnvironmentState, type TopologyName } from "../state";
+import { activeProcessorCount } from "./cpu-budget";
 import { RELEASE_MIRROR_SERVICE, releaseMirrorEnvironment, releaseMirrorService } from "./release-mirror";
 import type { ServerSpec } from "./types";
 
@@ -102,6 +103,14 @@ function pterodactylConstraints(spec: ServerSpec): Record<string, unknown> {
   };
 }
 
+function cpuLimit(cpus: number | null): Record<string, unknown> {
+  return cpus === null ? {} : { cpus };
+}
+
+function processorOptions(cpus: number | null): string[] {
+  return cpus === null ? [] : [`-XX:ActiveProcessorCount=${String(activeProcessorCount(cpus))}`];
+}
+
 export function javaService(service: JavaService): Record<string, unknown> {
   const server = requireServer(service.state, service.spec.name);
   return {
@@ -113,7 +122,7 @@ export function javaService(service: JavaService): Record<string, unknown> {
     entrypoint: ["/bin/sh", "/modl-testing/run.sh"],
     environment: {
       SERVER_JAR: `/server/${basename(service.jar)}`,
-      JVM_OPTS: service.jvmOptions.join(" "),
+      JVM_OPTS: [...processorOptions(server.cpus), ...service.jvmOptions].join(" "),
       SERVER_ARGS: service.serverArgs,
       ...(service.pterodactyl ? pterodactylEnvironment(service.spec) : {}),
       ...releaseMirrorEnvironment(service.state.options.updateFixture),
@@ -129,6 +138,7 @@ export function javaService(service: JavaService): Record<string, unknown> {
     ports: publishedPorts(service.spec),
     stop_grace_period: "60s",
     restart: "no",
+    ...cpuLimit(server.cpus),
     ...(service.pterodactyl ? pterodactylConstraints(service.spec) : {}),
   };
 }

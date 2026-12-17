@@ -9,7 +9,7 @@ import { estimatedCapacity, matrixCapacity, type CapacityRequest } from "./capac
 import { matrixJobs, type MatrixTier } from "./plan";
 import { flakyResults, jobFailed, markdown, minutes } from "./report";
 import { forwardSignals, learnTimings, runJob, runPool } from "./run";
-import { longestFirst, runsAlone, simulatedSeconds } from "./schedule";
+import { jobCpus, longestFirst, runsAlone, simulatedSeconds } from "./schedule";
 
 export { isMatrixTier, MATRIX_TIERS } from "./plan";
 export type { CapacityRequest } from "./capacity";
@@ -64,7 +64,7 @@ export async function runMatrix(tier: MatrixTier, request: CapacityRequest, logg
   const started = Date.now();
   const signals = forwardSignals();
   const pool = await runPool(jobs, capacity, signals.stopping, async (job, lane) => {
-    const outcome = await runJob(job, lane, outDir, logger);
+    const outcome = await runJob(job, lane, jobCpus(job, capacity), outDir, logger);
     try {
       learnTimings(timings, outcome);
     } catch (error) {

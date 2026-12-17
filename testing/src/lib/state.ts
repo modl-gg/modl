@@ -55,6 +55,7 @@ export interface ServerState {
   rconPort: number | null;
   httpPort: number | null;
   hasConsole: boolean;
+  cpus: number | null;
 }
 
 export const REMOTE_BACKEND_KINDS = ["jar", "compose"] as const;
@@ -133,6 +134,7 @@ const serverStateSchema: z.ZodType<ServerState> = z.object({
   rconPort: z.number().nullable(),
   httpPort: z.number().nullable(),
   hasConsole: z.boolean(),
+  cpus: z.number().nullable(),
 });
 
 const upOptionsSchema: z.ZodType<UpOptions> = z.object({
