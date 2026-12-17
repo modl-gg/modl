@@ -138,6 +138,11 @@ async function listByLabel(kind: "ps" | "network" | "volume", ...labels: string[
   return result.stdout.split("\n").map((line) => line.trim()).filter(Boolean);
 }
 
+export async function runningProjectContainers(project: string): Promise<string[]> {
+  const result = await runDocker(["ps", "--filter", `label=com.docker.compose.project=${project}`, "--format", "{{.Names}}"], { timeoutMs: 30_000 });
+  return result.stdout.split("\n").map((line) => line.trim()).filter(Boolean);
+}
+
 export async function projectResources(project: string): Promise<ProjectResources> {
   const label = `com.docker.compose.project=${project}`;
   const [containers, networks, volumes] = await Promise.all([
