@@ -1,18 +1,53 @@
 package gg.modl.minecraft.velocity;
 
-import dev.simplix.cirrus.text.LegacyColorCodes;
+import gg.modl.minecraft.core.text.ChatText;
+import gg.modl.minecraft.core.text.Decoration;
+import gg.modl.minecraft.core.text.NamedColor;
+import gg.modl.minecraft.core.text.RunColor;
+import gg.modl.minecraft.core.text.TextRun;
 import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
+import net.kyori.adventure.text.event.ClickEvent;
+import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.Style;
+import net.kyori.adventure.text.format.TextColor;
+import net.kyori.adventure.text.format.TextDecoration;
+
+import java.util.List;
 
 public final class Colors {
-    private static final LegacyComponentSerializer SECTION_CODES = LegacyComponentSerializer.builder()
-            .character(LegacyComponentSerializer.SECTION_CHAR)
-            .useUnusualXRepeatedCharacterHexFormat()
-            .build();
-
     private Colors() {}
 
     public static Component get(String text) {
-        return SECTION_CODES.deserialize(LegacyColorCodes.translateAmpersandCodes(text));
+        List<TextRun> runs = ChatText.fromLegacy(text).runs();
+        if (runs.isEmpty()) return Component.empty();
+        if (runs.size() == 1) return component(runs.get(0));
+        return Component.text().append(runs.stream().map(Colors::component).toList()).build();
+    }
+
+    private static Component component(TextRun run) {
+        Style.Builder style = Style.style();
+        RunColor color = run.style().color();
+        if (color != null) style.color(textColor(color));
+        for (Decoration decoration : run.style().decorations()) style.decoration(decoration(decoration), true);
+        String link = run.link();
+        if (link != null) style.clickEvent(ClickEvent.openUrl(link));
+        return Component.text(run.text(), style.build());
+    }
+
+    private static TextColor textColor(RunColor color) {
+        NamedColor named = color.named();
+        if (named == null) return TextColor.color(color.rgb());
+        NamedTextColor namedTextColor = NamedTextColor.namedColor(named.rgb());
+        return namedTextColor != null ? namedTextColor : TextColor.color(named.rgb());
+    }
+
+    private static TextDecoration decoration(Decoration decoration) {
+        return switch (decoration) {
+            case OBFUSCATED -> TextDecoration.OBFUSCATED;
+            case BOLD -> TextDecoration.BOLD;
+            case STRIKETHROUGH -> TextDecoration.STRIKETHROUGH;
+            case UNDERLINED -> TextDecoration.UNDERLINED;
+            case ITALIC -> TextDecoration.ITALIC;
+        };
     }
 }

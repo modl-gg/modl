@@ -1,6 +1,7 @@
 package gg.modl.minecraft.spigot;
 
 import gg.modl.minecraft.core.connection.ProxyForwarding;
+import net.md_5.bungee.api.chat.BaseComponent;
 import org.bukkit.Bukkit;
 import org.bukkit.command.ConsoleCommandSender;
 import org.bukkit.entity.Player;
@@ -12,8 +13,11 @@ import java.io.File;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.List;
 import java.util.logging.Logger;
+import java.util.stream.Collectors;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
@@ -40,10 +44,14 @@ class SpigotPlatformBroadcastTest {
             bukkit.when(Bukkit::getOnlinePlayers).thenAnswer(invocation -> online);
             bukkit.when(Bukkit::getConsoleSender).thenReturn(console);
 
+            ReceivedChat ownerChat = ReceivedChat.of(owner);
+            ReceivedChat bystanderChat = ReceivedChat.of(bystander);
+
             platform.broadcast("&c[Admin: slowed chat to 5s]");
 
-            verify(owner, times(1)).sendMessage(TRANSLATED);
-            verify(bystander, times(1)).sendMessage(TRANSLATED);
+            assertEquals(Collections.singletonList(TRANSLATED), legacyLines(ownerChat));
+            assertEquals(Collections.singletonList(TRANSLATED), legacyLines(bystanderChat));
+            verify(owner, never()).sendMessage(anyString());
             verify(console, times(1)).sendMessage(TRANSLATED);
             bukkit.verify(() -> Bukkit.broadcastMessage(anyString()), never());
         }
@@ -60,5 +68,9 @@ class SpigotPlatformBroadcastTest {
 
             verify(console, times(1)).sendMessage("TgtF13 has been banned.");
         }
+    }
+
+    private static List<String> legacyLines(ReceivedChat chat) {
+        return chat.messages().stream().map(message -> BaseComponent.toLegacyText(message)).collect(Collectors.toList());
     }
 }

@@ -12,6 +12,8 @@ import revxrsal.commands.bungee.actor.BungeeCommandActor;
 import java.util.UUID;
 
 public final class ConsoleAwareBungeeActor implements BungeeCommandActor, CommandOriginActor {
+    private static final String ERROR_COLOR = "&c";
+
     private final CommandSender sender;
     private final CommandOrigin origin;
     private final Lamp<BungeeCommandActor> lamp;
@@ -41,6 +43,16 @@ public final class ConsoleAwareBungeeActor implements BungeeCommandActor, Comman
     @Override
     public UUID uniqueId() {
         return origin.actorId();
+    }
+
+    @Override
+    public void sendRawMessage(String message) {
+        sender.sendMessage(Colors.get(message));
+    }
+
+    @Override
+    public void sendRawError(String message) {
+        sender.sendMessage(Colors.get(ERROR_COLOR + message));
     }
 
     @Override

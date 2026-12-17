@@ -5,6 +5,7 @@ import gg.modl.minecraft.core.util.PluginLogger;
 import gg.modl.minecraft.features.FeatureScheduler;
 import gg.modl.minecraft.features.link.CoreLink;
 import gg.modl.minecraft.features.locale.FeaturesLocaleManager;
+import gg.modl.minecraft.spigot.ReceivedChat;
 import gg.modl.minecraft.spigot.command.CommandBlockExecutors;
 import gg.modl.minecraft.spigot.command.SpigotCommandOrigins;
 import org.bukkit.command.BlockCommandSender;
@@ -15,12 +16,15 @@ import org.bukkit.command.RemoteConsoleCommandSender;
 import org.bukkit.entity.Player;
 import org.junit.jupiter.api.Test;
 
+import java.util.Collections;
 import java.util.UUID;
 import java.util.function.Consumer;
 
 import static gg.modl.minecraft.core.util.Java8Collections.mapOf;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.RETURNS_SMART_NULLS;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -31,7 +35,7 @@ import static org.mockito.Mockito.when;
 class ProxyCmdCommandTest {
     private static final String[] ARGS = {"blacklist", "Owner", "x"};
 
-    private final FeaturesLocaleManager locale = mock(FeaturesLocaleManager.class);
+    private final FeaturesLocaleManager locale = mock(FeaturesLocaleManager.class, RETURNS_SMART_NULLS);
     private final CoreLink coreLink = mock(CoreLink.class);
     private final FeatureScheduler scheduler = mock(FeatureScheduler.class);
     private final ConsoleCommandSender serverConsole = mock(ConsoleCommandSender.class);
@@ -51,13 +55,14 @@ class ProxyCmdCommandTest {
     void commandBlocksAndPlayersCannotForwardCommands() {
         CommandSender commandBlock = mock(BlockCommandSender.class);
         Player player = mock(Player.class);
+        ReceivedChat received = ReceivedChat.of(player);
         when(player.getUniqueId()).thenReturn(UUID.randomUUID());
 
         command.onCommand(commandBlock, mock(Command.class), "proxycmd", ARGS);
         command.onCommand(player, mock(Command.class), "proxycmd", ARGS);
 
         verify(commandBlock).sendMessage("console only");
-        verify(player).sendMessage("console only");
+        assertEquals(Collections.singletonList("console only"), received.plainLines());
         verify(coreLink, never()).send(any(), any());
     }
 

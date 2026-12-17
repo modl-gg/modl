@@ -6,6 +6,7 @@ import gg.modl.minecraft.features.FeatureScheduler;
 import gg.modl.minecraft.features.link.CoreLink;
 import gg.modl.minecraft.features.link.ProxyCommandRelay;
 import gg.modl.minecraft.features.locale.FeaturesLocaleManager;
+import gg.modl.minecraft.spigot.SpigotChat;
 import gg.modl.minecraft.spigot.command.SpigotCommandOrigins;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
@@ -50,13 +51,13 @@ public class ProxyCmdCommand implements CommandExecutor {
 
         @Override
         public void reply(String message) {
-            sender.sendMessage(message);
+            SpigotChat.send(sender, message);
         }
 
         @Override
         public Consumer<String> answerRecipient() {
             CommandSender recipient = ProxyCommandRelay.answersElsewhere(origin()) ? serverConsole.get() : sender;
-            return recipient::sendMessage;
+            return message -> SpigotChat.send(recipient, message);
         }
     }
 }

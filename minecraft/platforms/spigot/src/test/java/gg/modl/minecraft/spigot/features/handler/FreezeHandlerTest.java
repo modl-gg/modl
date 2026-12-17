@@ -4,6 +4,7 @@ import gg.modl.minecraft.features.FeatureScheduler;
 import gg.modl.minecraft.features.FeatureTask;
 import gg.modl.minecraft.features.locale.FeaturesLocaleManager;
 import gg.modl.minecraft.core.util.PluginLogger;
+import gg.modl.minecraft.spigot.ReceivedChat;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.World;
@@ -38,6 +39,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.RETURNS_SMART_NULLS;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
@@ -52,12 +54,13 @@ class FreezeHandlerTest {
     private final UUID frozenUuid = UUID.randomUUID();
     private final Player frozenPlayer = mock(Player.class);
     private final FreezeHandler freezeHandler =
-            new FreezeHandler(mock(JavaPlugin.class), mock(FeaturesLocaleManager.class),
+            new FreezeHandler(mock(JavaPlugin.class), mock(FeaturesLocaleManager.class, RETURNS_SMART_NULLS),
                     mock(PluginLogger.class), scheduler);
 
     FreezeHandlerTest() {
         when(world.getUID()).thenReturn(worldId);
         when(frozenPlayer.getUniqueId()).thenReturn(frozenUuid);
+        ReceivedChat.of(frozenPlayer);
     }
 
     private void freezeAndAnchorAt(double x, double y, double z) {
