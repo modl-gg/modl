@@ -42,6 +42,8 @@ val embeddedPayloadPinFixture =
 
 val fabricTargets = layout.projectDirectory.file("../minecraft/platforms/fabric/targets.json")
 
+val fabricTargetsSchema = layout.projectDirectory.file("../minecraft/platforms/fabric/targets.schema.json")
+
 val versionCatalogFile = layout.projectDirectory.file("../gradle/libs.versions.toml")
 
 val releaseVersionsFixture =
@@ -57,6 +59,8 @@ tasks.test {
     systemProperty("modl.embeddedPayloadPinFixture", embeddedPayloadPinFixture.asFile.absolutePath)
     inputs.file(fabricTargets).withPropertyName("fabricTargets").withPathSensitivity(PathSensitivity.NONE)
     systemProperty("modl.fabricTargets", fabricTargets.asFile.absolutePath)
+    inputs.file(fabricTargetsSchema).withPropertyName("fabricTargetsSchema").withPathSensitivity(PathSensitivity.NONE)
+    systemProperty("modl.fabricTargetsSchema", fabricTargetsSchema.asFile.absolutePath)
     inputs.file(versionCatalogFile).withPropertyName("versionCatalog").withPathSensitivity(PathSensitivity.NONE)
     systemProperty("modl.versionCatalog", versionCatalogFile.asFile.absolutePath)
 }

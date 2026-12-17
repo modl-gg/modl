@@ -7,7 +7,7 @@ import { Environment } from "./lib/environment";
 import { HARNESS_VERSION } from "./lib/harness";
 import { down, status, up } from "./lib/lifecycle";
 import { HTTP_AUTH, type HttpAuth } from "./lib/http";
-import { consoleAudits, consoleErrors, markLogs, queryLogs, upOptions } from "./lib/inspect";
+import { consoleAudits, consoleErrors, markLogs, queryLogs, NEWEST_FABRIC_LOADER, resolvedUpOptions } from "./lib/inspect";
 import { JAVA_FEATURE_VERSION } from "./lib/java-runtime";
 import { createLogger } from "./lib/log";
 import { SETUP_CODE_SOURCES } from "./lib/instance";
@@ -61,6 +61,9 @@ function environment(): Environment {
 
 const topology = z.enum(TOPOLOGY_NAMES);
 const line = z.enum(LINE_NAMES).describe("platform line: latest (default), 1.21, legacy (Minecraft 1.8.8 on Java 8), folia (Folia instead of Paper), or fabric-<minecraft> (a Fabric dedicated server with the modl mod); see mc_lines");
+const fabricLoader = z
+  .string()
+  .describe(`Fabric lines only: a Fabric Loader version, or ${NEWEST_FABRIC_LOADER} for the newest stable release, instead of the version catalog's`);
 const serverName = z.string().describe("server name from mc_status (paper, proxy, lobby, survival, backend)");
 const noArguments = z.object({});
 const milliseconds = z.number().int().positive();
@@ -86,6 +89,7 @@ function registerLifecycleTools(tools: HarnessTools): void {
         .regex(JAVA_FEATURE_VERSION)
         .optional()
         .describe("Java feature version for the servers, at least the line's (latest 25, 1.21 21, legacy 8, folia 25); servers that need more keep their minimum"),
+      fabricLoader: fabricLoader.optional(),
       deferSetup: z
         .boolean()
         .optional()
@@ -94,7 +98,7 @@ function registerLifecycleTools(tools: HarnessTools): void {
     }),
     async (args) => {
       bots.quitAll();
-      return up(upOptions(args), logger);
+      return up(await resolvedUpOptions(args, logger), logger);
     },
   );
 
@@ -281,13 +285,14 @@ function registerScenarioTools(tools: HarnessTools): void {
       names: z.array(z.string()).min(1),
       up: topology.optional(),
       line: line.optional(),
+      fabricLoader: fabricLoader.optional(),
       deferSetup: z.boolean().optional().describe("with up: leave the claim or owner sign-in to the setup scenarios"),
       updateFixture: z.boolean().optional().describe("with up: build and sign test releases for the update scenarios"),
       down: z.boolean().optional(),
     }),
     async (args) => {
       bots.quitAll();
-      const autoUp = suiteAutoUp(args.up, { line: args.line, deferSetup: args.deferSetup, updateFixture: args.updateFixture });
+      const autoUp = await suiteAutoUp(args.up, { line: args.line, fabricLoader: args.fabricLoader, deferSetup: args.deferSetup, updateFixture: args.updateFixture }, logger);
       return runSuite(args.names, { autoUp, downAfter: args.down ?? false }, logger);
     },
   );

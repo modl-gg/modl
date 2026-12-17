@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "targets": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "properties": {
+          "minecraft": {
+            "type": "string",
+            "pattern": "^\\d+(\\.\\d+)+$"
+          },
+          "java": {
+            "type": "integer",
+            "minimum": 17,
+            "maximum": 99
+          },
+          "packetEvents": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "support": { "type": "string", "const": "supported" }
+                },
+                "required": ["support"],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "support": { "type": "string", "const": "unavailable" },
+                  "reason": { "type": "string", "minLength": 1 }
+                },
+                "required": ["support", "reason"],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "support": { "type": "string", "const": "broken" },
+                  "breaks": {
+                    "type": "string",
+                    "pattern": "^(>=|<=|>|<|=)?\\d+(\\.\\d+)*( (>=|<=|>|<|=)?\\d+(\\.\\d+)*)*$"
+                  },
+                  "reason": { "type": "string", "minLength": 1 }
+                },
+                "required": ["support", "breaks", "reason"],
+                "additionalProperties": false
+              }
+            ]
+          }
+        },
+        "required": ["minecraft", "java", "packetEvents"],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": ["targets"],
+  "additionalProperties": false
+}

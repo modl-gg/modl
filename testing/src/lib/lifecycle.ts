@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { artifactPath, ensureArtifacts } from "./artifacts";
 import { botDaemonRunning, stopBotDaemon } from "./bots/daemon-client";
 import type { ConsoleProblem } from "./console-policy";
-import { compose, containerState, dockerAvailability, forceRemoveProject, harnessOneShotContainers, portHolders, projectResources, type PortHolder } from "./docker";
+import { compose, containerState, dockerAvailability, forceRemoveProject, harnessRunContainers, portHolders, projectResources, type PortHolder } from "./docker";
 import { Environment, secondsSince, type StopReport } from "./environment";
 import { lineOf } from "./lines";
 import type { Logger } from "./log";
@@ -225,9 +225,9 @@ function topologiesInScope(state: EnvironmentState | null): readonly TopologyNam
 
 export async function leftovers(ports: readonly number[] = [], scope: readonly TopologyName[] = topologiesInScope(readState())): Promise<Leftovers> {
   const resources = await Promise.all(scope.map(async (topology) => projectResources(projectName(topology))));
-  const oneShots = await harnessOneShotContainers();
+  const runContainers = await harnessRunContainers();
   return {
-    containers: [...resources.flatMap((entry) => entry.containers), ...oneShots],
+    containers: [...resources.flatMap((entry) => entry.containers), ...runContainers],
     networks: resources.flatMap((entry) => entry.networks),
     volumes: resources.flatMap((entry) => entry.volumes),
     botDaemon: await botDaemonRunning(),

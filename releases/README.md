@@ -25,7 +25,11 @@
 4. Put the new private key into the secret `MODL_RELEASE_SIGNING_KEY`, then tag the release.
 5. The `sign` job stops: the release revokes a key and has no recovery signature. Download `manifest.json` from the run's `modl-manifest` artifact (kept 14 days, the deadline for the next steps).
 6. On the offline machine, sign exactly those bytes: `openssl pkeyutl -sign -rawin -inkey recovery.pem -in manifest.json | base64 -w0`, and take the key id: `openssl pkey -in recovery.pem -pubout -outform DER | sha256sum | cut -c1-16`.
-7. Set the variable `MODL_RELEASE_RECOVERY_SIGNATURE` of the `release-signing` environment to `<key id> <signature>` and re-run the failed jobs. The `sign` job checks the signature against the manifest and the listed recovery key, puts it in the envelope's legacy `keyId` and `signature` fields (so rc.1 still reads the release), and keeps the signing signature in `signatures`.
+7. Set the variable `MODL_RELEASE_RECOVERY_SIGNATURE` of the `release-signing` environment to `<key id> <signature>` and re-run the failed jobs. The `sign` job checks the signature against the manifest and the listed recovery key and adds it to `signatures.txt`; `./gradlew releaseEnvelope` then puts it in the envelope's legacy `keyId` and `signature` fields (so rc.1 still reads the release) and keeps the signing signature in `signatures`.
 8. Delete the variable once the release is published.
 
 Installs record the revocation when they verify the recovery release, and from then on refuse releases signed only by the old key. Discovery reads only the newest release, so an install that does not check while the recovery release is the newest never sees the revocation; it reports the next release as signed with a key it does not know and needs the new jar by hand, and until then it still trusts the old key.
+
+## rc.1 compatibility shims
+
+`rc1-compat.txt` lists everything that exists only so `3.0.0-rc.1` can still read releases, punishment details, and recovery signatures; when rc.1 is retired, remove every listed item together with the list. Each line is a repository path alone (the whole file is a shim) or a path, one space, and text that must occur in that file (the shim inside it). `./gradlew verifyCompatibilityShims` (part of `check`) reads every `releases/<name>-compat.txt` and fails when a listed path or text is gone, and when a file git sees mentions the name (`rc1`, `Rc1`, or `RC1`, in its path or its text) without being listed. CI runs the Java build whenever a changed file mentions the name in any case, wherever it lives.

@@ -1,6 +1,6 @@
 import { join } from "node:path";
 import { z } from "zod";
-import { ARTIFACTS, artifactPath, ensureArtifact, jarsUnder, type ArtifactRef } from "./artifacts";
+import { ARTIFACTS, artifactPath, ensureArtifact, jarsUnder, SOFTWARE_NAMES, type ArtifactRef } from "./artifacts";
 import { VIA_BOT_VERSION } from "./bot-versions";
 import { requestSignal } from "./cancellation";
 import type { ServerConsole } from "./console";
@@ -141,7 +141,7 @@ const FIRST_SNAKE_CASE_RULES = "1.21.11";
 const FIRST_DAY_TIMELINE_MAJOR = 26;
 
 export class FabricBuild implements GameServerBuild {
-  readonly software = "Fabric";
+  readonly software = SOFTWARE_NAMES.fabric;
   readonly connectedPlatform = ConnectedPlatforms.fabric;
   readonly regionized = false;
   readonly reloadRefusal = "Fabric has no plugin reload (/reload reloads only data packs), so modl only restarts with the server";

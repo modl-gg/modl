@@ -28,12 +28,12 @@ stolen_id="0123456789abcdef"
 
 reset() {
   printf '%s\n' "$1" > "$work/manifest.json"
-  jq -n --arg keyId "$2" '{format: 1, keyId: $keyId, payload: "e30=", signature: "c2ln"}' > "$work/modl-release.json"
-  cp "$work/modl-release.json" "$work/before.json"
+  printf '%s c2ln\n' "$2" > "$work/signatures.txt"
+  cp "$work/signatures.txt" "$work/before.txt"
 }
 
 run() {
-  ENVELOPE="$work/modl-release.json" MANIFEST="$work/manifest.json" KEYS_FILE="$work/keys.txt" RECOVERY_SIGNATURE="$1" \
+  SIGNATURES="$work/signatures.txt" MANIFEST="$work/manifest.json" KEYS_FILE="$work/keys.txt" RECOVERY_SIGNATURE="$1" \
     "$script" > "$work/out.log" 2>&1
 }
 
@@ -52,7 +52,7 @@ refuses() {
   if run "$signature"; then
     check false "$name"
   else
-    check "$(grep -q -- "$expected" "$work/out.log" && cmp -s "$work/modl-release.json" "$work/before.json" && echo true || echo false)" "$name"
+    check "$(grep -q -- "$expected" "$work/out.log" && cmp -s "$work/signatures.txt" "$work/before.txt" && echo true || echo false)" "$name"
   fi
 }
 
@@ -60,8 +60,8 @@ normal='{"version":"3.0.1"}'
 recovering="{\"version\":\"3.0.1\",\"revokedKeys\":[\"$stolen_id\"]}"
 
 reset "$normal" "$signing_id"
-check "$(run "" && cmp -s "$work/modl-release.json" "$work/before.json" && echo true || echo false)" \
-  "a release without revocations needs no recovery signature and keeps its envelope"
+check "$(run "" && cmp -s "$work/signatures.txt" "$work/before.txt" && echo true || echo false)" \
+  "a release without revocations needs no recovery signature and keeps its signatures"
 
 reset "$recovering" "$signing_id"
 refuses "" "revokes $stolen_id, which counts only with a recovery signature" "a revoking release needs a recovery signature"
@@ -72,11 +72,8 @@ refuses "" "signed by $stolen_id, which it revokes" "a release signed by the key
 reset "$recovering" "$signing_id"
 signature="$(sign "$work/recovery.pem" "$work/manifest.json")"
 run "$recovery_id $signature" || true
-check "$(jq -e --arg recovery "$recovery_id" --arg signing "$signing_id" --arg signature "$signature" \
-  '.keyId == $recovery and .signature == $signature
-   and .signatures == [{keyId: $signing, algorithm: "Ed25519", signature: "c2ln"}, {keyId: $recovery, algorithm: "Ed25519", signature: $signature}]' \
-  "$work/modl-release.json" > /dev/null && echo true || echo false)" \
-  "the recovery signature becomes the legacy pair and the signing signature joins the list"
+check "$([ "$(cat "$work/signatures.txt")" = "$(printf '%s c2ln\n%s %s' "$signing_id" "$recovery_id" "$signature")" ] && echo true || echo false)" \
+  "the recovery signature joins the signing signature"
 
 printf '{"version":"3.0.0"}\n' > "$work/stale.json"
 reset "$recovering" "$signing_id"

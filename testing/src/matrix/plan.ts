@@ -2,7 +2,8 @@ import { SetupPhases } from "../lib/contract";
 import { upOptions, type UpRequest } from "../lib/inspect";
 import { LINES, lineTopologies, type PlatformLine } from "../lib/lines";
 import type { TimingPlace } from "../lib/scenario-timings";
-import type { LineName, TopologyName, UpOptions } from "../lib/state";
+import { NEWEST_TESTED_JAVA } from "../lib/java-runtime";
+import { DEFAULT_LINE, DEFAULT_REMOTE_BACKEND, REMOTE_BACKEND_KINDS, type LineName, type TopologyName, type UpOptions } from "../lib/state";
 import { corePlatform, dataHost, topologyMemoryMegabytes } from "../lib/topologies/index";
 import { alts } from "../scenarios/alts";
 import { banKick } from "../scenarios/ban-kick";
@@ -61,7 +62,7 @@ export interface JobTimings {
 
 const QUICK_STANDALONE: readonly Scenario[] = [smoke, banKick, whitelist, muteChat, gui, report, commandErrors, alts, panelLinkLogin, consoleAllowlist, reloadTwice];
 const QUICK_NETWORK: readonly Scenario[] = [networkMembers, memberKeyScope, wrongMemberApiKey, commandErrors];
-const REFERENCE_LINE: LineName = "latest";
+const REFERENCE_LINE: LineName = DEFAULT_LINE;
 export const PRESET_OWNER = "owner@modl.test";
 const DEFERRED: StageRequest = { deferSetup: true };
 export const SHARD_TARGET_SECONDS = 600;
@@ -86,11 +87,16 @@ function fullTierStages(line: PlatformLine): Stage[] {
   }
 }
 
+function otherBackendStages(): Stage[] {
+  return REMOTE_BACKEND_KINDS.filter((backend) => backend !== DEFAULT_REMOTE_BACKEND).map((backend) => covered("remote", REFERENCE_LINE, { ...DEFERRED, backend }));
+}
+
+function newestJavaStage(): Stage {
+  return listed("standalone", REFERENCE_LINE, { java: String(NEWEST_TESTED_JAVA) }, [smoke]);
+}
+
 function fullPlan(): TierPlan {
-  const stages = LINES.flatMap(fullTierStages);
-  stages.push(covered("remote", REFERENCE_LINE, { ...DEFERRED, backend: "compose" }));
-  stages.push(listed("standalone", REFERENCE_LINE, { java: "27" }, [smoke]));
-  return { reference: REFERENCE_LINE, stages };
+  return { reference: REFERENCE_LINE, stages: [...LINES.flatMap(fullTierStages), ...otherBackendStages(), newestJavaStage()] };
 }
 
 function fabricPlan(): TierPlan {
