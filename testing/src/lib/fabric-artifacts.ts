@@ -17,7 +17,7 @@ export const FABRIC_ARTIFACTS = {
   },
   viafabric26: modrinthPin("ViaFabric-0.4.22+203-26.x.jar", "0.4.22+203-26.x", "YlKdE5VK/versions/wNLPnJK1/ViaFabric-0.4.22%2B203-26.x.jar",
     "281f5a8f5743d9e597b6a3b0155d36e08be431ee30fcb8fdea8b2fc50a13a9c8"),
-  viabackwardsFabric: modrinthPin("ViaBackwards-5.13.0.jar", "5.13.0", "NpvuJQoq/versions/jY013QYE/ViaBackwards-5.13.0.jar",
+  viabackwardsFabric: modrinthPin("ViaBackwards-5.13.0-fabric.jar", "5.13.0", "NpvuJQoq/versions/jY013QYE/ViaBackwards-5.13.0.jar",
     "e4917afcbce7035c4fa8ae1e719ad1230f1827325f9fe2adc4aae1404092dc35"),
 } as const satisfies Record<string, ArtifactPin>;
 

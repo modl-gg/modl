@@ -178,8 +178,15 @@ function pinOf(ref: ArtifactRef): ArtifactPin {
 }
 
 export function knownArtifacts(): ArtifactPin[] {
-  const pins = [...ARTIFACT_IDS.map(pinOf), ...fabricTargetArtifacts()];
-  return [...new Map(pins.map((pin) => [pin.file, pin])).values()];
+  const byFile = new Map<string, ArtifactPin>();
+  for (const pin of [...ARTIFACT_IDS.map(pinOf), ...fabricTargetArtifacts()]) {
+    const known = byFile.get(pin.file);
+    if (known !== undefined && known.sha256 !== pin.sha256) {
+      throw new Error(`two artifact pins share the cache file ${pin.file} with different checksums; give one a distinct file name`);
+    }
+    byFile.set(pin.file, pin);
+  }
+  return [...byFile.values()];
 }
 
 export function artifactPath(ref: ArtifactRef): string {
