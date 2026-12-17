@@ -46,7 +46,7 @@ public class ReportDetailsMenu extends SimpleMenu {
         this.guiConfig = guiConfig;
         this.chatMessageCache = chatMessageCache;
         this.reportData = reportData;
-        title(locale.getMessage("messages.report_gui_title", mapOf("player", target.getUsername())));
+        title(CirrusText.legacy(locale.text("messages.report_gui_title", mapOf("player", target.getUsername()))));
         type(CirrusInventoryType.GENERIC_9X3);
         buildMenu();
     }
@@ -55,7 +55,7 @@ public class ReportDetailsMenu extends SimpleMenu {
         set(CirrusItem.of(
                 CirrusItemType.WRITABLE_BOOK,
                 CirrusText.element(locale.text("messages.report_add_details")),
-                MenuItems.lore(locale.getMessageList("messages.report_add_details_lore"))
+                MenuItems.lore(locale.textLines("messages.report_add_details_lore"))
         ).slot(SLOT_ADD_DETAILS).actionHandler("addDetails"));
 
         set(buildTargetHead().slot(SLOT_PLAYER_HEAD));
@@ -63,7 +63,7 @@ public class ReportDetailsMenu extends SimpleMenu {
         set(CirrusItem.of(
                 CirrusItemType.of("minecraft:wooden_sword"),
                 CirrusText.element(locale.text("messages.report_skip_details")),
-                MenuItems.lore(locale.getMessageList("messages.report_skip_details_lore"))
+                MenuItems.lore(locale.textLines("messages.report_skip_details_lore"))
         ).slot(SLOT_SKIP_DETAILS).actionHandler("skipDetails"));
 
         set(MenuItems.backButton().slot(SLOT_BACK));

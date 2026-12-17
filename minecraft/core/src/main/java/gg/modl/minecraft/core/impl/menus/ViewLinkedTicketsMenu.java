@@ -29,7 +29,7 @@ public class ViewLinkedTicketsMenu extends ChromeListMenu<TicketsResponse.Ticket
 
     public ViewLinkedTicketsMenu(Platform platform, ModlHttpClient httpClient, UUID viewerUuid, String viewerName,
                                  MenuChrome chrome, List<String> ticketIds, @Nullable Consumer<CirrusPlayerWrapper> backAction) {
-        super(PluginServices.locale().getMessage("menus.titles.linked_tickets"), platform, httpClient, viewerUuid, viewerName, backAction, chrome);
+        super(PluginServices.locale().text("menus.titles.linked_tickets"), platform, httpClient, viewerUuid, viewerName, backAction, chrome);
         this.dataFuture = LinkedTicketItems.loadTickets(httpClient, ticketIds).thenAccept(tickets::addAll);
     }
 

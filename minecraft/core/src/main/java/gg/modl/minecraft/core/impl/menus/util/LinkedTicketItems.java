@@ -73,13 +73,13 @@ public final class LinkedTicketItems {
         vars.put("player", playerName);
 
         ChatText title = locale.text("menus.linked_ticket_item.title", vars);
-        List<String> lore = new ArrayList<>(ReportRenderUtil.withLinePerValue(
-                locale.getMessageList("menus.linked_ticket_item.lore", vars), ReportRenderUtil.CONTENT, wrappedContent));
+        List<ChatText> lore = new ArrayList<>(ReportRenderUtil.withLinePerValue(
+                locale.textLines("menus.linked_ticket_item.lore", vars), ReportRenderUtil.CONTENT, wrappedContent));
 
         CirrusItemType itemType = getTicketItemType(ticketType);
 
-        lore.add("");
-        lore.add(locale.getMessage("menus.linked_ticket_item.click_to_view"));
+        lore.add(ChatText.empty());
+        lore.add(locale.text("menus.linked_ticket_item.click_to_view"));
 
         return CirrusItem.of(
                 itemType,

@@ -36,7 +36,7 @@ public class StandingMenu extends BaseListMenu<Entry> {
 
     public StandingMenu(Platform platform, ModlHttpClient httpClient, UUID viewerUuid, String viewerName,
                         PlayerStandingResponse standing, StandingGuiConfig guiConfig, LocaleManager localeManager) {
-        super(localeManager.getMessage("standing_gui.title"), platform, httpClient,
+        super(localeManager.text("standing_gui.title"), platform, httpClient,
                 viewerUuid, viewerName, null);
         this.standing = standing;
         this.guiConfig = guiConfig;
@@ -92,7 +92,7 @@ public class StandingMenu extends BaseListMenu<Entry> {
         );
 
         ChatText title = localeManager.text("standing_gui.punishment_item.title", vars);
-        List<String> lore = localeManager.getMessageList("standing_gui.punishment_item.lore", vars);
+        List<ChatText> lore = localeManager.textLines("standing_gui.punishment_item.lore", vars);
         CirrusItemType itemType = entry.isBan() ? CirrusItemType.DIAMOND_SWORD : CirrusItemType.PAPER;
 
         return CirrusItem.of(itemType, CirrusText.element(title),
@@ -121,17 +121,17 @@ public class StandingMenu extends BaseListMenu<Entry> {
 
         ChatText title = localeManager.text(localeBasePath + ".title", placeholders);
 
-        List<String> desc = statusDescription(localeBasePath + ".description.", status, placeholders);
+        List<ChatText> desc = statusDescription(localeBasePath + ".description.", status, placeholders);
 
         CirrusItemType type = CirrusItemType.of(itemId);
         return CirrusItem.of(type, CirrusText.element(title),
                 MenuItems.lore(desc));
     }
 
-    private List<String> statusDescription(String descriptionPath, String status, Map<String, ?> placeholders) {
+    private List<ChatText> statusDescription(String descriptionPath, String status, Map<String, ?> placeholders) {
         String capitalized = status.isEmpty() ? status : status.substring(0, 1).toUpperCase(Locale.ROOT) + status.substring(1).toLowerCase(Locale.ROOT);
         for (String key : listOf(status, capitalized)) {
-            if (localeManager.hasMessageList(descriptionPath + key)) return localeManager.getMessageList(descriptionPath + key, placeholders);
+            if (localeManager.hasMessageList(descriptionPath + key)) return localeManager.textLines(descriptionPath + key, placeholders);
         }
         return listOf();
     }

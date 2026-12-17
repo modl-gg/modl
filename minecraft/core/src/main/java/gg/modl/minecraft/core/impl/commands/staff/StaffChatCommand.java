@@ -58,7 +58,7 @@ public class StaffChatCommand {
 
     private void sendStaffChatMessage(CommandActor actor, String message) {
         if (CommandUtil.isConsole(actor)) {
-            Object consoleName = localeManager.consoleWord();
+            ChatText consoleName = localeManager.consoleWord();
             ChatText line = staffChatConfig.formatMessage(consoleName, consoleName, message);
             platform.staffBroadcast(line);
             ChatTextActor.reply(actor, line);

@@ -64,9 +64,9 @@ public final class PunishmentItemRenderer {
         vars.put("issued_server", issuedServer);
         if (extraVars != null) vars.putAll(extraVars);
 
-        List<String> lore = renderLore(locale.getMessageList(loreKeyPrefix + ".lore"), vars);
+        List<ChatText> lore = renderLore(locale.textLines(loreKeyPrefix + ".lore"), vars);
 
-        if (clickable) lore = MenuItems.loreSections(lore, listOf(locale.getMessage(loreKeyPrefix + ".click_hint")));
+        if (clickable) lore = MenuItems.loreSections(lore, listOf(locale.text(loreKeyPrefix + ".click_hint")));
 
         String titleKey = isActive ? loreKeyPrefix + ".title_active" : loreKeyPrefix + ".title_inactive";
         ChatText title = locale.text(titleKey, vars);
@@ -86,18 +86,19 @@ public final class PunishmentItemRenderer {
                 "note", PlayerText.plain(note.getText())));
     }
 
-    static List<String> renderLore(List<String> template, Map<String, ?> vars) {
-        List<String> kept = new ArrayList<>();
-        for (String line : template) {
+    static List<ChatText> renderLore(List<ChatText> template, Map<String, ?> vars) {
+        List<ChatText> kept = new ArrayList<>();
+        for (ChatText line : template) {
             if (!everyPlaceholderEmpty(line, vars)) kept.add(line);
         }
         return MenuItems.compactSpacers(MenuItems.renderLore(kept, vars));
     }
 
-    private static boolean everyPlaceholderEmpty(String line, Map<String, ?> vars) {
+    private static boolean everyPlaceholderEmpty(ChatText line, Map<String, ?> vars) {
+        String text = line.plainText();
         boolean anyPlaceholder = false;
         for (Map.Entry<String, ?> entry : vars.entrySet()) {
-            if (!line.contains("{" + entry.getKey() + "}")) continue;
+            if (!text.contains("{" + entry.getKey() + "}")) continue;
             if (!MenuItems.isBlank(entry.getValue())) return false;
             anyPlaceholder = true;
         }

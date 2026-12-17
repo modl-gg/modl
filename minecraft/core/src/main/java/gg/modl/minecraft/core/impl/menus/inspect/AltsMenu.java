@@ -107,7 +107,7 @@ public class AltsMenu extends PaginatedInspectListMenu<Account> {
 
         Map<String, Object> vars = buildAltVars(alt, locale);
 
-        List<String> lore = MenuItems.renderLore(locale.getMessageList("menus.alt_item.lore"), vars);
+        List<ChatText> lore = MenuItems.renderLore(locale.textLines("menus.alt_item.lore"), vars);
 
         ChatText title = locale.text("menus.alt_item.title", vars);
 

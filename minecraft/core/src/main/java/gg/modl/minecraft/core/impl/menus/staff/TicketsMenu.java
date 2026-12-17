@@ -62,7 +62,7 @@ public class TicketsMenu extends BaseStaffListMenu<TicketsMenu.Ticket> {
 
     public TicketsMenu(Platform platform, ModlHttpClient httpClient, UUID viewerUuid, String viewerName,
                        boolean isAdmin, PanelUrl panelUrl, @Nullable Consumer<CirrusPlayerWrapper> backAction) {
-        super(PluginServices.locale().getMessage("menus.titles.support_tickets"), platform, httpClient, viewerUuid, viewerName, isAdmin, panelUrl, backAction, StaffTab.TICKETS);
+        super(PluginServices.locale().text("menus.titles.support_tickets"), platform, httpClient, viewerUuid, viewerName, isAdmin, panelUrl, backAction, StaffTab.TICKETS);
 
         this.dataFuture = fetchTickets();
     }
@@ -133,7 +133,7 @@ public class TicketsMenu extends BaseStaffListMenu<TicketsMenu.Ticket> {
         vars.put("date", MenuItems.formatDate(ticket.getCreated()));
         vars.put("status", TicketStatusLabel.of(locale, ticket.getStatus()));
 
-        List<String> lore = locale.getMessageList("menus.ticket_item.lore", vars);
+        List<ChatText> lore = locale.textLines("menus.ticket_item.lore", vars);
         ChatText title = locale.text("menus.ticket_item.title", vars);
 
         CirrusItemType itemType = ticket.isHasStaffResponse() ? CirrusItemType.WRITABLE_BOOK : CirrusItemType.BOOK;

@@ -17,6 +17,7 @@ import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.service.ChatMessageCache;
 import gg.modl.minecraft.core.support.FakeModlHttpClient;
 import gg.modl.minecraft.core.support.FakePlatform;
+import gg.modl.minecraft.core.support.LegacyLines;
 import gg.modl.minecraft.core.support.TestPluginServices;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -64,10 +65,10 @@ class ReportChatLogMenuTest {
     void replayOnlyStepUsesReplayLabelsAndReplaySkullLore() {
         ReportChatLogMenu menu = menu(false, true);
 
-        assertEquals(locale.getMessage("messages.report_capture_replay"), name(menu.get(11)));
-        assertEquals(locale.getMessageList("messages.report_capture_replay_lore"), lore(menu.get(11)));
-        assertEquals(locale.getMessage("messages.report_skip_replay"), name(menu.get(15)));
-        assertEquals(locale.getMessageList("messages.report_skip_replay_lore"), lore(menu.get(15)));
+        assertEquals(locale.text("messages.report_capture_replay").legacyText(), name(menu.get(11)));
+        assertEquals(LegacyLines.of(locale.textLines("messages.report_capture_replay_lore")), lore(menu.get(11)));
+        assertEquals(locale.text("messages.report_skip_replay").legacyText(), name(menu.get(15)));
+        assertEquals(LegacyLines.of(locale.textLines("messages.report_skip_replay_lore")), lore(menu.get(15)));
         assertEquals(skullLore("messages.report_skull_replay"), lore(menu.get(13)));
         assertNotEquals(skullLore("messages.report_skull_chat_log"), lore(menu.get(13)));
     }
@@ -76,8 +77,8 @@ class ReportChatLogMenuTest {
     void chatOnlyStepKeepsChatLogSkullLore() {
         ReportChatLogMenu menu = menu(true, false);
 
-        assertEquals(locale.getMessage("messages.report_attach_chat"), name(menu.get(11)));
-        assertEquals(locale.getMessage("messages.report_skip_chat"), name(menu.get(15)));
+        assertEquals(locale.text("messages.report_attach_chat").legacyText(), name(menu.get(11)));
+        assertEquals(locale.text("messages.report_skip_chat").legacyText(), name(menu.get(15)));
         assertEquals(skullLore("messages.report_skull_chat_log"), lore(menu.get(13)));
     }
 
@@ -86,14 +87,14 @@ class ReportChatLogMenuTest {
         ReportChatLogMenu menu = menu(true, true);
 
         assertEquals(skullLore("messages.report_skull_evidence"), lore(menu.get(4)));
-        assertEquals(Collections.singletonList(locale.getMessage("messages.report_chat_click_to_attach")),
+        assertEquals(Collections.singletonList(locale.text("messages.report_chat_click_to_attach").legacyText()),
                 lore(menu.get(10)));
-        assertEquals(locale.getMessage("messages.report_capture_replay"), name(menu.get(16)));
-        assertEquals(Arrays.asList(locale.getMessage("messages.report_replay_not_attached"), "",
-                locale.getMessage("menus.common.click_to_toggle")), lore(menu.get(16)));
-        assertEquals(locale.getMessage("messages.report_continue"), name(menu.get(22)));
-        assertEquals(locale.getMessageList("messages.report_continue_lore"), lore(menu.get(22)));
-        assertEquals(locale.getMessage("menus.common.back"), name(menu.get(26)));
+        assertEquals(locale.text("messages.report_capture_replay").legacyText(), name(menu.get(16)));
+        assertEquals(Arrays.asList(locale.text("messages.report_replay_not_attached").legacyText(), "",
+                locale.text("menus.common.click_to_toggle").legacyText()), lore(menu.get(16)));
+        assertEquals(locale.text("messages.report_continue").legacyText(), name(menu.get(22)));
+        assertEquals(LegacyLines.of(locale.textLines("messages.report_continue_lore")), lore(menu.get(22)));
+        assertEquals(locale.text("menus.common.back").legacyText(), name(menu.get(26)));
     }
 
     @Test
@@ -191,7 +192,7 @@ class ReportChatLogMenuTest {
     }
 
     private List<String> skullLore(String key) {
-        List<String> lines = locale.getMessageList(key, Collections.singletonMap("player", TARGET.getUsername()));
+        List<String> lines = LegacyLines.of(locale.textLines(key, Collections.singletonMap("player", TARGET.getUsername())));
         return lines.subList(1, lines.size());
     }
 

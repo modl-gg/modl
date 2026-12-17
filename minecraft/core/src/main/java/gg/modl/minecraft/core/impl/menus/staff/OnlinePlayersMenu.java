@@ -101,7 +101,7 @@ public class OnlinePlayersMenu extends BaseStaffListMenu<OnlinePlayersMenu.Onlin
     public OnlinePlayersMenu(Platform platform, ModlHttpClient httpClient, UUID viewerUuid, String viewerName,
                              boolean isAdmin, PanelUrl panelUrl, @Nullable Consumer<CirrusPlayerWrapper> backAction,
                              String sortOption, @Nullable List<OnlinePlayer> existingPlayers) {
-        super(PluginServices.locale().getMessage("menus.titles.online_players"), platform, httpClient, viewerUuid, viewerName, isAdmin, panelUrl, backAction, StaffTab.ONLINE_PLAYERS);
+        super(PluginServices.locale().text("menus.titles.online_players"), platform, httpClient, viewerUuid, viewerName, isAdmin, panelUrl, backAction, StaffTab.ONLINE_PLAYERS);
         this.currentSort = sortOption;
 
         if (existingPlayers != null) {
@@ -209,17 +209,17 @@ public class OnlinePlayersMenu extends BaseStaffListMenu<OnlinePlayersMenu.Onlin
         placeholders.put("report_count", String.valueOf(player.getRecentReportCount()));
 
         ChatText title = localeManager.text("menus.online_players.title", placeholders);
-        List<String> templateLore = localeManager.getMessageList("menus.online_players.lore", placeholders);
+        List<ChatText> templateLore = localeManager.textLines("menus.online_players.lore", placeholders);
 
-        List<String> lore = new ArrayList<>();
+        List<ChatText> lore = new ArrayList<>();
         for (int index = 0; index < templateLore.size(); index++) {
-            String line = templateLore.get(index);
-            if (line.contains("{report-list}")) {
+            ChatText line = templateLore.get(index);
+            if (line.plainText().contains("{report-list}")) {
                 List<ReportSummary> reports = player.getRecentReports();
                 if (reports.isEmpty()) {
                     if (!lore.isEmpty()) lore.remove(lore.size() - 1);
-                    boolean followedByBlank = index + 1 < templateLore.size() && templateLore.get(index + 1).trim().isEmpty();
-                    if (followedByBlank && !lore.isEmpty() && lore.get(lore.size() - 1).trim().isEmpty()) index++;
+                    boolean followedByBlank = index + 1 < templateLore.size() && MenuItems.isSpacer(templateLore.get(index + 1));
+                    if (followedByBlank && !lore.isEmpty() && MenuItems.isSpacer(lore.get(lore.size() - 1))) index++;
                 } else {
                     int shown = Math.min(reports.size(), 5);
                     for (int i = 0; i < shown; i++) {
@@ -227,10 +227,10 @@ public class OnlinePlayersMenu extends BaseStaffListMenu<OnlinePlayersMenu.Onlin
                         Map<String, Object> reportVars = new HashMap<>();
                         reportVars.put("date", MenuItems.formatDate(report.getDate()));
                         reportVars.put("reporter", report.getReporter());
-                        lore.add(localeManager.getMessage("menus.online_players.report_entry", Placeholders.merged(reportVars, mapOf("details", report.getDetails()))));
+                        lore.add(localeManager.text("menus.online_players.report_entry", Placeholders.merged(reportVars, mapOf("details", report.getDetails()))));
                     }
                     if (reports.size() > 5) {
-                        lore.add(localeManager.getMessage("menus.online_players.reports_more",
+                        lore.add(localeManager.text("menus.online_players.reports_more",
                                 mapOf("count", String.valueOf(reports.size() - 5))));
                     }
                 }

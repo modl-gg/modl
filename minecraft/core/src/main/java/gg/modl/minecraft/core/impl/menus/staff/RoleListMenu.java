@@ -68,7 +68,7 @@ public class RoleListMenu extends BaseStaffListMenu<RoleListMenu.Role> {
 
     public RoleListMenu(Platform platform, ModlHttpClient httpClient, UUID viewerUuid, String viewerName,
                         boolean isAdmin, PanelUrl panelUrl, @Nullable Consumer<CirrusPlayerWrapper> backAction) {
-        super(PluginServices.locale().getMessage("menus.titles.edit_roles"), platform, httpClient, viewerUuid, viewerName, isAdmin, panelUrl, backAction);
+        super(PluginServices.locale().text("menus.titles.edit_roles"), platform, httpClient, viewerUuid, viewerName, isAdmin, panelUrl, backAction);
 
         this.viewer = new StaffViewer(platform, viewerUuid);
         this.hasPermission = viewer.allows(StaffRequirements.MANAGE_ROLES);
@@ -112,17 +112,17 @@ public class RoleListMenu extends BaseStaffListMenu<RoleListMenu.Role> {
     protected CirrusItem mapItem(Role role) {
         LocaleManager locale = localeManager();
 
-        List<String> lore = new ArrayList<>();
+        List<ChatText> lore = new ArrayList<>();
 
         if (role.getDescription() != null && !role.getDescription().isEmpty()) {
             lore.add(MenuItems.literal(NamedColor.WHITE, role.getDescription()));
-            lore.add("");
+            lore.add(ChatText.empty());
         }
 
-        lore.add(locale.getMessage(KEY + "permission_count", mapOf("count", String.valueOf(role.getPermissions().size()))));
-        lore.add("");
+        lore.add(locale.text(KEY + "permission_count", mapOf("count", String.valueOf(role.getPermissions().size()))));
+        lore.add(ChatText.empty());
         RoleEditor.Lock lock = editor.lockOf(role);
-        lore.add(locale.getMessage(lock == RoleEditor.Lock.NONE ? KEY + "click_to_edit" : lockMessageKey(lock)));
+        lore.add(locale.text(lock == RoleEditor.Lock.NONE ? KEY + "click_to_edit" : lockMessageKey(lock)));
 
         return CirrusItem.of(
             CirrusItemType.PAPER,

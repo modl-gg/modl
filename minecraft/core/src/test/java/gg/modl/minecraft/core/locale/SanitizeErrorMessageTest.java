@@ -39,7 +39,7 @@ class SanitizeErrorMessageTest {
 
     @Test
     void playerNotFoundIsLocalized() {
-        assertEquals(locale.getMessage("general.player_not_found"), locale.sanitizeErrorMessage("Player not found").legacyText());
+        assertEquals(locale.text("general.player_not_found").legacyText(), locale.sanitizeErrorMessage("Player not found").legacyText());
     }
 
     private void assertShownAsIs(String message) {
@@ -47,6 +47,6 @@ class SanitizeErrorMessageTest {
     }
 
     private void assertUnknownError(String message) {
-        assertEquals(locale.getMessage("messages.unknown_error"), locale.sanitizeErrorMessage(message).legacyText());
+        assertEquals(locale.text("messages.unknown_error").legacyText(), locale.sanitizeErrorMessage(message).legacyText());
     }
 }

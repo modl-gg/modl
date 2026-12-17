@@ -193,7 +193,7 @@ class PunishmentModificationActionsTest {
                 Punishment.builder().id(MUTE_ID).build(), text -> messages.add(text.legacyText()), refreshed -> { }, player -> { })
                 .handleToggleStatWipe(click());
 
-        assertEquals(Collections.singletonList(PluginServices.locale().getMessage("general.no_permission")), messages);
+        assertEquals(Collections.singletonList(PluginServices.locale().text("general.no_permission").legacyText()), messages);
     }
 
     @Test
@@ -205,7 +205,7 @@ class PunishmentModificationActionsTest {
         PluginServices.chatInput().handleChat(staff, "1h");
 
         assertTrue(client.durationChanges.isEmpty());
-        assertTrue(messages.contains(PluginServices.locale().getMessage(ApiFailures.SHORTENING_NEEDS_PARDON_KEY)));
+        assertTrue(messages.contains(PluginServices.locale().text(ApiFailures.SHORTENING_NEEDS_PARDON_KEY).legacyText()));
     }
 
     @Test
@@ -243,7 +243,7 @@ class PunishmentModificationActionsTest {
         PluginServices.chatInput().handleChat(staff, "99999999999999999999d");
 
         assertTrue(client.durationChanges.isEmpty());
-        assertTrue(messages.contains(PluginServices.locale().getMessage("menus.modify_punishment.duration.invalid")));
+        assertTrue(messages.contains(PluginServices.locale().text("menus.modify_punishment.duration.invalid").legacyText()));
     }
 
     @Test
@@ -273,7 +273,7 @@ class PunishmentModificationActionsTest {
                 Punishment.builder().id(MUTE_ID).build(), text -> messages.add(text.legacyText()), refreshed -> { }, player -> { })
                 .handleToggleAltBlock(click());
 
-        assertEquals(Collections.singletonList(PluginServices.locale().getMessage(ApiFailures.SHORTENING_NEEDS_PARDON_KEY)),
+        assertEquals(Collections.singletonList(PluginServices.locale().text(ApiFailures.SHORTENING_NEEDS_PARDON_KEY).legacyText()),
                 messages);
     }
 

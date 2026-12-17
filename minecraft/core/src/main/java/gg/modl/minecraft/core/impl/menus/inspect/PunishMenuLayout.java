@@ -5,6 +5,7 @@ import gg.modl.minecraft.api.http.response.PunishmentTypesResponse.PunishmentTyp
 import gg.modl.minecraft.core.config.PunishGuiConfig;
 import gg.modl.minecraft.core.config.PunishGuiConfig.PunishSlotConfig;
 import gg.modl.minecraft.core.locale.LocaleManager;
+import gg.modl.minecraft.core.text.ChatText;
 import lombok.Value;
 
 import java.util.ArrayList;
@@ -29,7 +30,7 @@ final class PunishMenuLayout {
         int slotNumber;
         PunishmentTypeData type;
         String item;
-        List<String> description;
+        List<ChatText> description;
 
         String title() {
             return type.getName();
@@ -77,7 +78,11 @@ final class PunishMenuLayout {
         List<String> description = slot.getDescription();
         return new Placement(slot.getSlotNumber(), type,
                 item == null || item.isEmpty() ? defaultItem(type, typeItems) : item,
-                description == null ? PunishTypeLore.defaultDescription(type, locale) : description);
+                description == null ? PunishTypeLore.defaultDescription(type, locale) : configuredLines(description));
+    }
+
+    private static List<ChatText> configuredLines(List<String> lines) {
+        return lines.stream().map(ChatText::fromLegacy).collect(Collectors.toList());
     }
 
     private static String defaultItem(PunishmentTypeData type, Map<Integer, String> typeItems) {

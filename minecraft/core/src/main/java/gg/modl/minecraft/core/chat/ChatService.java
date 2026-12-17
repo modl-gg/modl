@@ -178,7 +178,8 @@ public final class ChatService {
 
     private void postToStaffChat(UUID senderUuid, String senderName, String message) {
         String panelName = cache.getStaffDisplayName(senderUuid);
-        platform.staffBroadcast(staffChatConfig.formatMessage(senderName, panelName, message));
+        platform.staffBroadcast(staffChatConfig.formatMessage(ChatText.value(senderName),
+                panelName != null ? ChatText.value(panelName) : null, message));
     }
 
     private void sendSlowModeWait(UUID senderUuid, Consumer<ChatText> sendMessage) {

@@ -224,8 +224,12 @@ public class SpigotPlatform implements Platform {
 
     @Override
     public void kickPlayer(AbstractPlayer player, String reason) {
+        kickPlayer(player, ChatText.fromLegacy(reason));
+    }
+
+    @Override
+    public void kickPlayer(AbstractPlayer player, ChatText message) {
         if (player == null) return;
-        ChatText message = ChatText.fromLegacy(reason);
         if (!FoliaScheduler.isFolia()) {
             runTaskWhileEnabled(() -> {
                 Player bukkitPlayer = Bukkit.getPlayer(player.getUuid());
@@ -239,8 +243,13 @@ public class SpigotPlatform implements Platform {
 
     @Override
     public void kick(PlayerConnection connection, String reason) {
+        kick(connection, ChatText.fromLegacy(reason));
+    }
+
+    @Override
+    public void kick(PlayerConnection connection, ChatText reason) {
         Player bukkitPlayer = connection.as(Player.class);
-        if (bukkitPlayer != null) kickNextTick(bukkitPlayer, ChatText.fromLegacy(reason));
+        if (bukkitPlayer != null) kickNextTick(bukkitPlayer, reason);
     }
 
     private void kickNextTick(Player bukkitPlayer, ChatText message) {

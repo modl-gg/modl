@@ -58,7 +58,7 @@ class MenuAsyncTest {
         assertTrue(results.isEmpty());
         assertEquals(1, platform.recordingLogger().warnings().size());
         assertTrue(platform.recordingLogger().warnings().get(0).contains("backend refused"));
-        assertEquals(Collections.singletonList(locale.getMessage("menus.common.action_failed")), messagesToViewer());
+        assertEquals(Collections.singletonList(locale.text("menus.common.action_failed").legacyText()), messagesToViewer());
     }
 
     @Test
@@ -68,7 +68,7 @@ class MenuAsyncTest {
         });
 
         assertEquals(1, platform.recordingLogger().warnings().size());
-        assertEquals(Collections.singletonList(locale.getMessage("menus.common.action_failed")), messagesToViewer());
+        assertEquals(Collections.singletonList(locale.text("menus.common.action_failed").legacyText()), messagesToViewer());
     }
 
     @Test
@@ -78,7 +78,7 @@ class MenuAsyncTest {
 
         MenuAsync.consume(platform, VIEWER, failed, results::add);
 
-        assertEquals(Collections.singletonList(locale.getMessage("api_errors.panel_unavailable")), messagesToViewer());
+        assertEquals(Collections.singletonList(locale.text("api_errors.panel_unavailable").legacyText()), messagesToViewer());
     }
 
     @Test
@@ -89,7 +89,7 @@ class MenuAsyncTest {
         MenuAsync.afterSave(platform, VIEWER, failed);
 
         assertEquals(1, platform.recordingLogger().warnings().size());
-        assertEquals(Collections.singletonList(locale.getMessage("menus.common.saved_but_incomplete")), messagesToViewer());
+        assertEquals(Collections.singletonList(locale.text("menus.common.saved_but_incomplete").legacyText()), messagesToViewer());
     }
 
     private List<String> messagesToViewer() {

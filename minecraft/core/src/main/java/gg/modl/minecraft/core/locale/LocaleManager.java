@@ -112,14 +112,6 @@ public class LocaleManager {
         }
     }
 
-    public String getMessage(String path) {
-        return getMessage(path, mapOf());
-    }
-
-    public String getMessage(String path, Map<String, ?> values) {
-        return text(path, values).legacyText();
-    }
-
     public ChatText text(String path) {
         return text(path, mapOf());
     }
@@ -127,6 +119,12 @@ public class LocaleManager {
     public ChatText text(String path, Map<String, ?> values) {
         Object value = resolveValue(path);
         if (value instanceof String) return render((String) value, values);
+        return ChatText.fromMarkup(reportMissing(MISSING_MESSAGE_PREFIX, path));
+    }
+
+    public ChatText verbatim(String path) {
+        Object value = resolveValue(path);
+        if (value instanceof String) return ChatText.literal(StringUtil.unescapeNewlines((String) value));
         return ChatText.fromMarkup(reportMissing(MISSING_MESSAGE_PREFIX, path));
     }
 
@@ -162,18 +160,6 @@ public class LocaleManager {
             return value != null ? value : resolver.lookup(messages, path);
         }
         return resolver.lookup(messages, path);
-    }
-
-    @SuppressWarnings("unchecked")
-    public List<String> getMessageList(String path) {
-        return getMessageList(path, mapOf());
-    }
-
-    @SuppressWarnings("unchecked")
-    public List<String> getMessageList(String path, Map<String, ?> values) {
-        List<String> lines = new ArrayList<>();
-        for (ChatText line : textLines(path, values)) lines.add(line.legacyText());
-        return lines;
     }
 
     public List<ChatText> textLines(String path) {
@@ -310,12 +296,6 @@ public class LocaleManager {
 
     private ChatText getTempPermanent() {
         return text("punishment_words.permanently");
-    }
-
-    public String getPlainText(String path) {
-        Object value = resolver.lookup(messages, path);
-        if (value instanceof String) return StringUtil.unescapeNewlines((String) value);
-        return reportMissing(MISSING_MESSAGE_PREFIX, path);
     }
 
     private ChatText formatExpiryTemplate(String path, @Nullable ChatText type, long timeLeftMillis) {

@@ -119,7 +119,7 @@ public class StaffModeHandler implements Listener {
                 InventoryHolder holder = (InventoryHolder) block.getState();
                 event.setCancelled(true);
                 Inventory copy = SilentContainer.create(holder.getInventory().getSize(),
-                        localeManager.getMessage("staff_mode.silent_container.block_title",
+                        localeManager.text("staff_mode.silent_container.block_title",
                                 mapOf("container", block.getType().name())));
                 copy.setContents(holder.getInventory().getContents());
                 player.openInventory(copy);

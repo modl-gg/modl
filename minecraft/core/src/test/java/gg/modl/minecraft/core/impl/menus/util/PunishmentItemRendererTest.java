@@ -82,8 +82,8 @@ class PunishmentItemRendererTest {
 
         String statusLine = PunishmentItemRenderer.buildStatusLine(locale, punishment, false, false).legacyText();
 
-        assertEquals(locale.getMessage("menus.history_item.status_inactive",
-                Collections.singletonMap("expired", locale.getMessage("general.not_available"))), statusLine);
+        assertEquals(locale.text("menus.history_item.status_inactive",
+                Collections.singletonMap("expired", locale.text("general.not_available").legacyText())).legacyText(), statusLine);
     }
 
     @Test

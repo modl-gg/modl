@@ -41,10 +41,10 @@ class TicketServiceTest {
         FakePlatform platform = new FakePlatform();
         TicketService service = new TicketService(new Cache(new CachedProfileRegistry()), null, platform, localeManager);
 
-        service.sendTicketLink(new FakeCommandActor(senderUuid, "Reporter"), message, ticketId, ticketUrl);
+        service.sendTicketLink(new FakeCommandActor(senderUuid, "Reporter"), ChatText.fromLegacy(message), ticketId, ticketUrl);
 
         ChatText sent = platform.lastText();
-        TextRun link = sent.runs().get(1);
+        TextRun link = sent.runs().get(sent.runs().size() - 1);
         assertEquals(message + ": " + clickText, sent.plainText());
         assertEquals(clickText, link.text());
         assertEquals(TextClick.openUrl(ticketUrl), link.click());
@@ -164,7 +164,7 @@ class TicketServiceTest {
         FakePlatform platform = new FakePlatform();
         TicketService service = new TicketService(new Cache(new CachedProfileRegistry()), null, platform, new MapLocaleManager());
 
-        service.sendTicketLink(new FakeCommandActor(UUID.randomUUID(), "Reporter"), "View", "123456", null);
+        service.sendTicketLink(new FakeCommandActor(UUID.randomUUID(), "Reporter"), ChatText.literal("View"), "123456", null);
 
         assertNull(platform.lastText());
     }

@@ -15,8 +15,8 @@ final class PunishTypeLore {
     private PunishTypeLore() {
     }
 
-    static List<String> defaultDescription(PunishmentTypeData type, LocaleManager locale) {
-        return locale.getMessageList(PUNISH_KEY + "default_description." + descriptionKind(type));
+    static List<ChatText> defaultDescription(PunishmentTypeData type, LocaleManager locale) {
+        return locale.textLines(PUNISH_KEY + "default_description." + descriptionKind(type));
     }
 
     private static String descriptionKind(PunishmentTypeData type) {

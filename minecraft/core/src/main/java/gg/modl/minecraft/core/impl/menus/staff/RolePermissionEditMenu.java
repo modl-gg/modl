@@ -59,7 +59,7 @@ public class RolePermissionEditMenu extends BaseStaffListMenu<RolePermissionEdit
     public RolePermissionEditMenu(Platform platform, ModlHttpClient httpClient, UUID viewerUuid, String viewerName,
                                    boolean isAdmin, PanelUrl panelUrl, RoleListMenu.Role role, RolePermissionCatalog catalog,
                                    RoleEditor editor, @Nullable Consumer<CirrusPlayerWrapper> backAction) {
-        super(PluginServices.locale().getMessage("menus.titles.edit_role", mapOf("role", String.valueOf(role.getName()))), platform, httpClient, viewerUuid, viewerName, isAdmin, panelUrl, backAction);
+        super(PluginServices.locale().text("menus.titles.edit_role", mapOf("role", String.valueOf(role.getName()))), platform, httpClient, viewerUuid, viewerName, isAdmin, panelUrl, backAction);
         this.role = role;
         this.catalog = catalog;
         this.editor = editor;
@@ -84,7 +84,7 @@ public class RolePermissionEditMenu extends BaseStaffListMenu<RolePermissionEdit
         items.put(MenuSlots.FILTER_BUTTON, CirrusItem.of(
                 hasChanges ? CirrusItemType.LIME_DYE : CirrusItemType.GRAY_DYE,
                 CirrusText.element(locale.text(KEY + (hasChanges ? "apply_changes" : "no_changes"))),
-                MenuItems.lore(locale.getMessage(KEY + (hasChanges ? "apply_changes_lore" : "no_changes_lore")))
+                MenuItems.lore(locale.text(KEY + (hasChanges ? "apply_changes_lore" : "no_changes_lore")))
         ).actionHandler("applyPermissions"));
 
         return items;
@@ -112,7 +112,7 @@ public class RolePermissionEditMenu extends BaseStaffListMenu<RolePermissionEdit
             CirrusItem item = CirrusItem.of(
                     CirrusItemType.LIME_DYE,
                     CirrusText.element(ChatText.literal(displayPrefix + label(permission.getNode())).colored(NamedColor.GREEN)),
-                    MenuItems.lore(localeManager().getMessage(KEY + "auto_granted"))
+                    MenuItems.lore(localeManager().text(KEY + "auto_granted"))
             );
             item.glow();
             return item;
@@ -122,7 +122,7 @@ public class RolePermissionEditMenu extends BaseStaffListMenu<RolePermissionEdit
             return CirrusItem.of(
                 permission.isEnabled() ? CirrusItemType.LIME_DYE : CirrusItemType.GRAY_DYE,
                 CirrusText.element(ChatText.literal(displayPrefix + label(permission.getNode())).colored(NamedColor.DARK_GRAY)),
-                MenuItems.lore(localeManager().getMessage(KEY + "not_grantable"))
+                MenuItems.lore(localeManager().text(KEY + "not_grantable"))
             );
         }
 
@@ -131,7 +131,7 @@ public class RolePermissionEditMenu extends BaseStaffListMenu<RolePermissionEdit
             CirrusText.element(ChatText.literal(displayPrefix + label(permission.getNode()))
                 .colored(permission.isEnabled() ? NamedColor.GREEN : NamedColor.GRAY)
                 .append(suffix)),
-            MenuItems.lore(localeManager().getMessage(MenuItems.CLICK_TO_TOGGLE))
+            MenuItems.lore(localeManager().text(MenuItems.CLICK_TO_TOGGLE))
         );
     }
 

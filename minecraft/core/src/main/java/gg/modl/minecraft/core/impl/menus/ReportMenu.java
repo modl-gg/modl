@@ -45,7 +45,7 @@ public class ReportMenu extends SimpleMenu {
         this.chatMessageCache = chatMessageCache;
         this.text = new ReportMenuText(locale);
 
-        title(locale.getMessage("messages.report_gui_title", mapOf("player", target.getUsername())));
+        title(CirrusText.legacy(locale.text("messages.report_gui_title", mapOf("player", target.getUsername()))));
         type(CirrusInventoryType.GENERIC_9X6);
         buildMenu();
     }

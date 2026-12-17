@@ -95,7 +95,7 @@ public class NotesMenu extends PaginatedInspectListMenu<Note> {
                 "content", NoteDisplay.renderedText(locale, note)
         );
 
-        List<String> lore = locale.getMessageList("menus.note_item.lore", vars);
+        List<ChatText> lore = locale.textLines("menus.note_item.lore", vars);
         ChatText title = locale.text("menus.note_item.title", vars);
 
         return CirrusItem.of(

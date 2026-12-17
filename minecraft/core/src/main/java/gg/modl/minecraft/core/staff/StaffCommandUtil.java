@@ -5,6 +5,7 @@ import gg.modl.minecraft.core.Platform;
 import gg.modl.minecraft.core.cache.Cache;
 import gg.modl.minecraft.core.text.ChatText;
 import gg.modl.minecraft.core.util.CommandUtil;
+import lombok.Value;
 import revxrsal.commands.command.CommandActor;
 
 import java.util.UUID;
@@ -31,30 +32,18 @@ public final class StaffCommandUtil {
     public static StaffDisplay resolvePlayerDisplay(UUID uuid, Platform platform, Cache cache,
                                                     ChatText staffFallback, boolean useUsername) {
         AbstractPlayer player = platform.getPlayer(uuid);
-        Object inGameName = player != null ? playerName(player, useUsername) : staffFallback;
+        ChatText inGameName = player != null ? ChatText.value(playerName(player, useUsername)) : staffFallback;
         String panelName = cache != null ? cache.getStaffDisplayName(uuid) : null;
-        return new StaffDisplay(inGameName, panelName != null ? panelName : inGameName);
+        return new StaffDisplay(inGameName, panelName != null ? ChatText.value(panelName) : inGameName);
     }
 
     private static String playerName(AbstractPlayer player, boolean useUsername) {
         return useUsername ? player.getUsername() : player.getName();
     }
 
-    public static final class StaffDisplay {
-        private final Object inGameName;
-        private final Object panelName;
-
-        private StaffDisplay(Object inGameName, Object panelName) {
-            this.inGameName = inGameName;
-            this.panelName = panelName;
-        }
-
-        public Object getInGameName() {
-            return inGameName;
-        }
-
-        public Object getPanelName() {
-            return panelName;
-        }
+    @Value
+    public static class StaffDisplay {
+        ChatText inGameName;
+        ChatText panelName;
     }
 }

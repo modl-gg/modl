@@ -55,7 +55,7 @@ public class ClaimTicketCommand {
                 ChatTextActor.reply(actor, localeManager.text("messages.ticket_claimed_success",
                     mapOf("ticketId", ticketId, "subject", localeManager.orUnknown(response.getSubject()))));
 
-                ticketUtil.sendTicketLink(actor, localeManager.getMessage("messages.view_ticket_label"), ticketId,
+                ticketUtil.sendTicketLink(actor, localeManager.text("messages.view_ticket_label"), ticketId,
                         response.getPublicUrl());
             } else ChatTextActor.reply(actor, localeManager.text("messages.ticket_claim_failed",
                     mapOf("error", localeManager.sanitizeErrorMessage(response.getMessage()))));

@@ -26,7 +26,7 @@ class ImportReporterTest {
 
     private final List<String> console = new ArrayList<>();
     private final ImportSource source = new NamedSource();
-    private final ImportReporter reporter = new ImportReporter(new LocaleManager(), console::add,
+    private final ImportReporter reporter = new ImportReporter(new LocaleManager(), message -> console.add(message.legacyText()),
             new ImportSources(Collections.singletonList(source)));
 
     @Test

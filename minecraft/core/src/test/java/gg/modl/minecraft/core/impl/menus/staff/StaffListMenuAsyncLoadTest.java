@@ -205,7 +205,7 @@ class StaffListMenuAsyncLoadTest {
         platform.runScheduledTasks();
 
         assertEquals(1, client.staffLoads.get());
-        assertEquals(PluginServices.locale().getMessage("general.no_permission"), platform.lastMessage());
+        assertEquals(PluginServices.locale().text("general.no_permission").legacyText(), platform.lastMessage());
     }
 
     private FakePlatform staffManagerPlatform(String... extraPermissions) {

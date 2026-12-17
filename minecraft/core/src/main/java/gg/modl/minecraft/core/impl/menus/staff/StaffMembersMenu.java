@@ -69,7 +69,7 @@ public class StaffMembersMenu extends BaseStaffListMenu<StaffMembersMenu.StaffMe
     public StaffMembersMenu(Platform platform, ModlHttpClient httpClient, UUID viewerUuid, String viewerName,
                             boolean isAdmin, PanelUrl panelUrl, @Nullable Consumer<CirrusPlayerWrapper> backAction,
                             String filter, @Nullable List<StaffMemberEntry> existingMembers) {
-        super(PluginServices.locale().getMessage("menus.titles.staff_members"), platform, httpClient, viewerUuid, viewerName, isAdmin, panelUrl, backAction);
+        super(PluginServices.locale().text("menus.titles.staff_members"), platform, httpClient, viewerUuid, viewerName, isAdmin, panelUrl, backAction);
         this.currentFilter = filter;
 
         if (existingMembers != null) {
@@ -118,11 +118,11 @@ public class StaffMembersMenu extends BaseStaffListMenu<StaffMembersMenu.StaffMe
         });
     }
 
-    private List<String> buildLore(StaffMemberEntry entry) {
+    private List<ChatText> buildLore(StaffMemberEntry entry) {
         LocaleManager localeManager = PluginServices.locale();
         Map<String, Object> placeholders = buildLorePlaceholders(entry);
 
-        return localeManager.getMessageList("menus.staff_members.lore", placeholders);
+        return localeManager.textLines("menus.staff_members.lore", placeholders);
     }
 
     private @Nullable String knownServer(StaffMemberEntry entry) {
@@ -182,7 +182,7 @@ public class StaffMembersMenu extends BaseStaffListMenu<StaffMembersMenu.StaffMe
 
     @Override
     protected CirrusItem mapItem(StaffMemberEntry entry) {
-        List<String> lore = buildLore(entry);
+        List<ChatText> lore = buildLore(entry);
 
         LocaleManager localeManager = PluginServices.locale();
         ChatText title = localeManager.text("menus.staff_members.title", mapOf(

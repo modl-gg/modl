@@ -60,7 +60,7 @@ public class RecentPunishmentsMenu extends BaseStaffListMenu<RecentPunishmentsMe
     public RecentPunishmentsMenu(Platform platform, ModlHttpClient httpClient, UUID viewerUuid, String viewerName,
                                   boolean isAdmin, PanelUrl panelUrl, @Nullable Consumer<CirrusPlayerWrapper> backAction,
                                   @Nullable List<PunishmentWithPlayer> preloadedData) {
-        super(PluginServices.locale().getMessage("menus.titles.recent_punishments"), platform, httpClient, viewerUuid, viewerName, isAdmin, panelUrl, backAction, StaffTab.PUNISHMENTS);
+        super(PluginServices.locale().text("menus.titles.recent_punishments"), platform, httpClient, viewerUuid, viewerName, isAdmin, panelUrl, backAction, StaffTab.PUNISHMENTS);
         this.recentPunishments = preloadedData != null ? new ArrayList<>(preloadedData) : new ArrayList<>();
 
         if (preloadedData == null)

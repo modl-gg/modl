@@ -1,5 +1,6 @@
 package gg.modl.minecraft.spigot.features.handler;
 
+import gg.modl.minecraft.core.text.ChatText;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.event.inventory.ClickType;
@@ -76,7 +77,7 @@ class SilentContainerGuardTest {
         try (MockedStatic<Bukkit> bukkit = mockStatic(Bukkit.class)) {
             bukkit.when(() -> Bukkit.createInventory(any(InventoryHolder.class), anyInt(), anyString()))
                     .thenAnswer(call -> inventoryHeldBy(call.getArgument(0)));
-            return SilentContainer.create(27, "Viewing: CHEST");
+            return SilentContainer.create(27, ChatText.literal("Viewing: CHEST"));
         }
     }
 

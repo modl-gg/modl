@@ -26,9 +26,9 @@ class ReportMenuTextTest {
         ReportSlotConfig chatAbuse = ReportGuiConfig.createDefault().getSlot(2);
 
         assertEquals("Chat-Missbrauch", text.title(chatAbuse).plainText());
-        assertEquals(Arrays.asList(german.getMessage("messages.report_categories.chat_abuse.description"), "",
-                german.getMessage(CLICK_HINT_KEY)), text.lore(chatAbuse));
-        assertTrue(text.lore(chatAbuse).get(2).contains("Klicken zum Melden"));
+        assertEquals(Arrays.asList(german.text("messages.report_categories.chat_abuse.description"), ChatText.empty(),
+                german.text(CLICK_HINT_KEY)), text.lore(chatAbuse));
+        assertTrue(text.lore(chatAbuse).get(2).plainText().contains("Klicken zum Melden"));
     }
 
     @Test
@@ -66,7 +66,7 @@ class ReportMenuTextTest {
         ReportMenuText text = new ReportMenuText(german);
 
         assertEquals("Hacking", text.title(slot).plainText());
-        assertEquals(Arrays.asList("&7Fly or kill aura", "", german.getMessage(CLICK_HINT_KEY)), text.lore(slot));
+        assertEquals(Arrays.asList(ChatText.fromLegacy("&7Fly or kill aura"), ChatText.empty(), german.text(CLICK_HINT_KEY)), text.lore(slot));
     }
 
     @Test
@@ -78,7 +78,7 @@ class ReportMenuTextTest {
         ReportMenuText text = new ReportMenuText(locale);
 
         assertEquals("griefing", text.title(slot).plainText());
-        assertEquals(Arrays.asList(locale.getMessage(CLICK_HINT_KEY)), text.lore(slot));
+        assertEquals(Arrays.asList(locale.text(CLICK_HINT_KEY)), text.lore(slot));
         assertEquals(locale.unknownWord().plainText(), text.title(new ReportSlotConfig()).plainText());
     }
 
@@ -88,14 +88,14 @@ class ReportMenuTextTest {
         ReportMenuText text = new ReportMenuText(german);
         InfoConfig packaged = ReportGuiConfig.createDefault().getInfoConfig();
 
-        assertEquals(german.getMessage("messages.report_info_title"), text.infoTitle(packaged).legacyText());
-        assertEquals(german.getMessageList("messages.report_info_lore"), text.infoLore(packaged));
-        assertNotEquals(new LocaleManager().getMessage("messages.report_info_title"), text.infoTitle(packaged).legacyText());
+        assertEquals(german.text("messages.report_info_title").legacyText(), text.infoTitle(packaged).legacyText());
+        assertEquals(german.textLines("messages.report_info_lore"), text.infoLore(packaged));
+        assertNotEquals(new LocaleManager().text("messages.report_info_title").legacyText(), text.infoTitle(packaged).legacyText());
 
         InfoConfig configured = new InfoConfig();
         configured.setTitle("&eTips");
         configured.setDescription(Arrays.asList("&7/report <player>"));
         assertEquals(ChatText.fromLegacy("&eTips"), text.infoTitle(configured));
-        assertEquals(Arrays.asList("&7/report <player>"), text.infoLore(configured));
+        assertEquals(Arrays.asList(ChatText.fromLegacy("&7/report <player>")), text.infoLore(configured));
     }
 }

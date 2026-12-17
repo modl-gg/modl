@@ -69,7 +69,7 @@ public class StaffReportsMenu extends BaseStaffListMenu<StaffReportsMenu.Report>
 
     public StaffReportsMenu(Platform platform, ModlHttpClient httpClient, UUID viewerUuid, String viewerName,
                             boolean isAdmin, PanelUrl panelUrl, @Nullable Consumer<CirrusPlayerWrapper> backAction) {
-        super(PluginServices.locale().getMessage("menus.titles.staff_reports"), platform, httpClient, viewerUuid, viewerName, isAdmin, panelUrl, backAction, StaffTab.REPORTS);
+        super(PluginServices.locale().text("menus.titles.staff_reports"), platform, httpClient, viewerUuid, viewerName, isAdmin, panelUrl, backAction, StaffTab.REPORTS);
 
         this.dataFuture = fetchReports();
     }
@@ -149,7 +149,7 @@ public class StaffReportsMenu extends BaseStaffListMenu<StaffReportsMenu.Report>
         vars.put("reported", locale.orUnknown(report.getReportedPlayerName()));
         vars.put("date", MenuItems.formatDate(report.getDate()));
         vars.put("status", TicketStatusLabel.of(locale, report.getStatus()));
-        List<String> lore = ReportRenderUtil.buildLore(locale, "menus.staff_report_item.lore", vars,
+        List<ChatText> lore = ReportRenderUtil.buildLore(locale, "menus.staff_report_item.lore", vars,
                 ReportRenderUtil.processContent(report.getContent()));
         ChatText title = locale.text("menus.staff_report_item.title", vars);
         CirrusItemType itemType = ReportRenderUtil.getReportItemType(report.getType());

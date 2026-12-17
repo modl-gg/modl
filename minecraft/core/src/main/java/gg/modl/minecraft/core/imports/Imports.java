@@ -7,6 +7,7 @@ import gg.modl.minecraft.api.http.response.ImportJob;
 import gg.modl.minecraft.core.imports.source.ImportProblem;
 import gg.modl.minecraft.core.imports.source.ImportSource;
 import gg.modl.minecraft.core.locale.LocaleManager;
+import gg.modl.minecraft.core.text.ChatText;
 import gg.modl.minecraft.core.util.Java8Collections;
 import gg.modl.minecraft.core.util.PluginLogger;
 import lombok.Builder;
@@ -39,7 +40,7 @@ public final class Imports {
 
     @Builder
     private Imports(ImportSources sources, ImportBackend backend, LocaleManager localeManager,
-                    Consumer<String> console, PluginLogger logger, Path dataFolder, Supplier<String> serverName) {
+                    Consumer<ChatText> console, PluginLogger logger, Path dataFolder, Supplier<String> serverName) {
         ScheduledExecutorService monitor = Executors.newSingleThreadScheduledExecutor(daemon("modl-import-monitor"));
         ImportTimings timings = ImportTimings.DEFAULT;
         ImportSignal lifecycle = new ImportSignal();
@@ -59,7 +60,7 @@ public final class Imports {
                 .timings(timings)
                 .logger(logger)
                 .serverName(serverName)
-                .warningText(() -> localeManager.getMessage("config.default_reason"))
+                .warningText(() -> localeManager.text("config.default_reason").plainText())
                 .clock(System::currentTimeMillis)
                 .build();
     }

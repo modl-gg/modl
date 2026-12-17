@@ -8,6 +8,7 @@ import gg.modl.minecraft.core.HttpClientHolder;
 import gg.modl.minecraft.core.locale.PunishmentMessageContext;
 import gg.modl.minecraft.core.punishment.PunishmentMessageService;
 import gg.modl.minecraft.core.service.sync.SyncService;
+import gg.modl.minecraft.core.text.ChatText;
 import gg.modl.minecraft.core.util.Java8Collections;
 import gg.modl.minecraft.core.util.PluginLogger;
 import lombok.Builder;
@@ -43,7 +44,7 @@ public final class LoginCheck {
             verdict = CompletableFuture.completedFuture(LoginVerdict.refused(messages.failure(failure)));
         }
         return verdict.thenApply(settled -> {
-            if (!settled.isAdmitted()) LoginRefusalLog.refused(logger, attempt.getUsername(), settled.refusal());
+            if (!settled.isAdmitted()) LoginRefusalLog.refused(logger, attempt.getUsername(), settled.refusalText());
             return settled;
         });
     }
@@ -52,7 +53,7 @@ public final class LoginCheck {
         admissions.forget(uuid);
     }
 
-    public String unverifiable() {
+    public ChatText unverifiable() {
         return messages.unverifiable();
     }
 

@@ -147,7 +147,7 @@ public class ModlHelpCommand {
     private void addEntry(List<HelpEntry> entries, String localeKey) {
         String usageKey = "help." + localeKey + ".usage";
         if (!localeManager.hasMessage(usageKey)) return;
-        String usage = localeManager.getPlainText(usageKey);
+        ChatText usage = localeManager.verbatim(usageKey);
         if (usage.isEmpty()) return;
         ChatText description = localeManager.text("help." + localeKey + ".description");
         entries.add(new HelpEntry(usage, description));
@@ -155,7 +155,7 @@ public class ModlHelpCommand {
 
     @Value
     private static class HelpEntry {
-        String command;
+        ChatText command;
         ChatText description;
     }
 }

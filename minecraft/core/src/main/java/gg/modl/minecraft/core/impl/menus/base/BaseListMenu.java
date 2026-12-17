@@ -35,7 +35,7 @@ public abstract class BaseListMenu<T> extends AbstractBrowser<BrowserRow<T>> {
     protected final String viewerName;
     protected final @Nullable Consumer<CirrusPlayerWrapper> backAction;
 
-    public BaseListMenu(String title, Platform platform, ModlHttpClient httpClient,
+    public BaseListMenu(ChatText title, Platform platform, ModlHttpClient httpClient,
                         UUID viewerUuid, String viewerName, @Nullable Consumer<CirrusPlayerWrapper> backAction) {
         super();
         this.platform = platform;
@@ -44,7 +44,7 @@ public abstract class BaseListMenu<T> extends AbstractBrowser<BrowserRow<T>> {
         this.viewerName = viewerName;
         this.backAction = backAction;
 
-        title(title);
+        title(CirrusText.legacy(title));
         fixedSize(CirrusInventoryType.GENERIC_9X6);
     }
 

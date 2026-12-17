@@ -28,6 +28,10 @@ public final class ChatText {
         return new ChatText(Collections.singletonList(new TextRun(shown, TextStyle.PLAIN, null, null)));
     }
 
+    public static ChatText value(String text) {
+        return literal(UnsafeCharacters.removed(text));
+    }
+
     public static ChatText colorMark(NamedColor color) {
         return new ChatText(Collections.singletonList(new TextRun("", TextStyle.colored(RunColor.of(color)), null, null)));
     }

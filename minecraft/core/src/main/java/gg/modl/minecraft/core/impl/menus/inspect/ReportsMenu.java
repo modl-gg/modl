@@ -140,7 +140,7 @@ public class ReportsMenu extends BaseInspectListMenu<ReportsMenu.Report> {
         vars.put("reported", targetName);
         vars.put("status", TicketStatusLabel.of(locale, report.getStatus()));
 
-        List<String> lore = ReportRenderUtil.buildLore(locale, "menus.report_item.lore", vars,
+        List<ChatText> lore = ReportRenderUtil.buildLore(locale, "menus.report_item.lore", vars,
                 ReportRenderUtil.processContent(report.getContent()));
         ChatText title = locale.text("menus.report_item.title", vars);
         CirrusItemType itemType = ReportRenderUtil.getReportItemType(report.getType());

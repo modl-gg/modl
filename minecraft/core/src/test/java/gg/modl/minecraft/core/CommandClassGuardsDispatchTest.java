@@ -129,7 +129,7 @@ class CommandClassGuardsDispatchTest {
     }
 
     private String noPermission() {
-        return loader.getLocaleManager().getMessage("general.no_permission");
+        return loader.getLocaleManager().text("general.no_permission").legacyText();
     }
 
     @Command("guardprobe")

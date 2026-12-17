@@ -32,7 +32,7 @@ class PunishmentMessageServiceTest {
         SimplePunishment ban = punishment(CUSTOM_ORDINAL, "BAN");
 
         assertEquals(publicDefault("ban_default"), messages.formatPunishmentBroadcast(TARGET, ban).legacyText());
-        assertEquals(playerDefault("ban_default"), messages.formatBanMessage(ban, PunishmentMessageContext.SYNC));
+        assertEquals(playerDefault("ban_default"), messages.formatBanMessage(ban, PunishmentMessageContext.SYNC).legacyText());
     }
 
     @Test
@@ -40,7 +40,7 @@ class PunishmentMessageServiceTest {
         SimplePunishment other = punishment(CUSTOM_ORDINAL, "OTHER");
 
         assertEquals(publicDefault("default"), messages.formatPunishmentBroadcast(TARGET, other).legacyText());
-        assertEquals(playerDefault("default"), messages.formatKickMessage(other, PunishmentMessageContext.SYNC));
+        assertEquals(playerDefault("default"), messages.formatKickMessage(other, PunishmentMessageContext.SYNC).legacyText());
     }
 
     @Test
@@ -49,23 +49,23 @@ class PunishmentMessageServiceTest {
                 true, CUSTOM_ORDINAL, false);
 
         assertEquals(publicDefault("default"), messages.formatPunishmentBroadcast(TARGET, namedKick).legacyText());
-        assertEquals(playerDefault("default"), messages.formatKickMessage(namedKick, PunishmentMessageContext.SYNC));
+        assertEquals(playerDefault("default"), messages.formatKickMessage(namedKick, PunishmentMessageContext.SYNC).legacyText());
     }
 
     @Test
     void aTypeWithItsOwnTemplateKeepsIt() {
-        String shown = messages.formatBanMessage(punishment(2, "BAN"), PunishmentMessageContext.SYNC);
+        String shown = messages.formatBanMessage(punishment(2, "BAN"), PunishmentMessageContext.SYNC).legacyText();
 
         assertTrue(shown.contains("banned for:"), shown);
     }
 
     private String publicDefault(String suffix) {
-        return locale.getMessage("punishments.public_notification." + suffix, mapOf("target", TARGET));
+        return locale.text("punishments.public_notification." + suffix, mapOf("target", TARGET)).legacyText();
     }
 
     private String playerDefault(String suffix) {
-        return locale.getMessage("punishments.player_notification." + suffix,
-                mapOf("tense", locale.getMessage("punishment_words.tense_active"), "id", ID));
+        return locale.text("punishments.player_notification." + suffix,
+                mapOf("tense", locale.text("punishment_words.tense_active").legacyText(), "id", ID)).legacyText();
     }
 
     private static SimplePunishment punishment(int ordinal, String category) {

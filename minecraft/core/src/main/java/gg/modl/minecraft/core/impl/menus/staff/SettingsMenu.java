@@ -18,6 +18,7 @@ import gg.modl.minecraft.core.impl.menus.util.StaffTabItems.StaffTab;
 import gg.modl.minecraft.core.impl.menus.util.StaffViewer;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.staff.action.StaffRequirements;
+import gg.modl.minecraft.core.text.ChatText;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -43,7 +44,7 @@ public class SettingsMenu extends BaseStaffMenu {
         this.canManageStaff = viewer.allows(StaffRequirements.MANAGE_STAFF_MEMBERS);
         this.canEditRoles = viewer.allows(StaffRequirements.MANAGE_ROLES);
 
-        title(PluginServices.locale().getMessage(SETTINGS + "title"));
+        title(CirrusText.legacy(PluginServices.locale().text(SETTINGS + "title")));
         buildMenu();
     }
 
@@ -76,16 +77,16 @@ public class SettingsMenu extends BaseStaffMenu {
         }
     }
 
-    private List<String> informationLore(LocaleManager locale) {
-        List<String> lore = new ArrayList<>();
-        lore.add(locale.getMessage(INFORMATION + "username", mapOf("username", viewerName)));
-        lore.add(locale.getMessage(INFORMATION + "role", mapOf("role", roleName(locale))));
+    private List<ChatText> informationLore(LocaleManager locale) {
+        List<ChatText> lore = new ArrayList<>();
+        lore.add(locale.text(INFORMATION + "username", mapOf("username", viewerName)));
+        lore.add(locale.text(INFORMATION + "role", mapOf("role", roleName(locale))));
         boolean canManageStaffOrRoles = canManageStaff || canEditRoles;
         if (canReload || canManageStaffOrRoles) {
-            lore.add("");
-            lore.add(locale.getMessage(INFORMATION + "permissions_header"));
-            if (canReload) lore.add(locale.getMessage(INFORMATION + "permission_modify_settings"));
-            if (canManageStaffOrRoles) lore.add(locale.getMessage(INFORMATION + "permission_manage_staff"));
+            lore.add(ChatText.empty());
+            lore.add(locale.text(INFORMATION + "permissions_header"));
+            if (canReload) lore.add(locale.text(INFORMATION + "permission_modify_settings"));
+            if (canManageStaffOrRoles) lore.add(locale.text(INFORMATION + "permission_manage_staff"));
         }
         return lore;
     }
@@ -99,7 +100,7 @@ public class SettingsMenu extends BaseStaffMenu {
         return CirrusItem.of(
                 type,
                 CirrusText.element(locale.text(SETTINGS + key + ".name")),
-                MenuItems.lore(locale.getMessageList(SETTINGS + key + ".lore"))
+                MenuItems.lore(locale.textLines(SETTINGS + key + ".lore"))
         );
     }
 

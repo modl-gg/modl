@@ -22,15 +22,15 @@ class LocaleManagerTest {
     void anOverrideFileCreatedAfterStartIsReadOnReload() throws IOException {
         Path override = folder.resolve("en_US.yml");
         LocaleManager locale = new LocaleManager("en_US", override);
-        String bundled = locale.getMessage(KEY);
+        String bundled = locale.text(KEY).legacyText();
 
         TempConfigs.write(override, "general:", "  unknown: \"&dNobody knows\"");
         locale.reloadLocale();
-        assertEquals("§dNobody knows", locale.getMessage(KEY));
+        assertEquals("§dNobody knows", locale.text(KEY).legacyText());
 
         Files.delete(override);
         locale.reloadLocale();
-        assertEquals(bundled, locale.getMessage(KEY));
+        assertEquals(bundled, locale.text(KEY).legacyText());
     }
 
     @Test

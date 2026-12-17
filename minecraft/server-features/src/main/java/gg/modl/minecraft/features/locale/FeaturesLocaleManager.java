@@ -43,7 +43,7 @@ public class FeaturesLocaleManager {
     }
 
     public String getMessage(String key, Map<String, ?> values) {
-        return messages.getMessage(SECTION + key, values);
+        return text(key, values).legacyText();
     }
 
     public String getMessage(String key) {

@@ -72,10 +72,6 @@ public class VelocityPlatform implements Platform {
         this.menusAvailable = menusAvailable;
     }
 
-    public Component toKickComponent(String reason) {
-        return VelocityChat.component(reason);
-    }
-
     @Override
     public void broadcast(ChatText text) {
         Component message = VelocityChat.component(text);
@@ -298,14 +294,24 @@ public class VelocityPlatform implements Platform {
 
     @Override
     public void kickPlayer(AbstractPlayer player, String reason) {
+        kickPlayer(player, ChatText.fromLegacy(reason));
+    }
+
+    @Override
+    public void kickPlayer(AbstractPlayer player, ChatText reason) {
         if (player == null) return;
-        server.getPlayer(player.getUuid()).ifPresent(velocityPlayer -> velocityPlayer.disconnect(toKickComponent(reason)));
+        server.getPlayer(player.getUuid()).ifPresent(velocityPlayer -> velocityPlayer.disconnect(VelocityChat.component(reason)));
     }
 
     @Override
     public void kick(PlayerConnection connection, String reason) {
+        kick(connection, ChatText.fromLegacy(reason));
+    }
+
+    @Override
+    public void kick(PlayerConnection connection, ChatText reason) {
         Player velocityPlayer = connection.as(Player.class);
-        if (velocityPlayer != null && velocityPlayer.isActive()) velocityPlayer.disconnect(toKickComponent(reason));
+        if (velocityPlayer != null && velocityPlayer.isActive()) velocityPlayer.disconnect(VelocityChat.component(reason));
     }
 
     @Override

@@ -116,7 +116,7 @@ class ModlHelpCommandTest {
     }
 
     private String error(String key, Map<String, String> values) {
-        return loader.getLocaleManager().getMessage(key, values);
+        return loader.getLocaleManager().text(key, values).legacyText();
     }
 
     private static FakeCommandActor player() {

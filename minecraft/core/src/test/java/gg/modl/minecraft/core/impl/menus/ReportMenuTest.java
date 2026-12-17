@@ -69,7 +69,7 @@ class ReportMenuTest {
         chooseCheating();
 
         ReportChatLogMenu evidence = assertInstanceOf(ReportChatLogMenu.class, lastOpened());
-        assertEquals(locale.getMessage("messages.report_capture_replay"),
+        assertEquals(locale.text("messages.report_capture_replay").legacyText(),
                 evidence.get(11).displayName().asLegacyText());
     }
 
@@ -109,7 +109,7 @@ class ReportMenuTest {
         assertEquals(NamedColor.RED.legacy() + "Chat-Missbrauch", menu.get(CHAT_ABUSE_SLOT).displayName().asLegacyText());
         assertTrue(menu.get(CHAT_ABUSE_SLOT).lore().stream()
                 .anyMatch(line -> line.asLegacyText().contains("Klicken zum Melden")));
-        assertEquals(german.getMessage("messages.report_info_title"), menu.get(INFO_SLOT).displayName().asLegacyText());
+        assertEquals(german.text("messages.report_info_title").legacyText(), menu.get(INFO_SLOT).displayName().asLegacyText());
     }
 
     private void chooseCheating() {

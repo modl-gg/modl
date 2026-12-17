@@ -4,7 +4,7 @@ import gg.modl.minecraft.api.http.response.PunishmentTypesResponse.PunishmentTyp
 import gg.modl.minecraft.core.config.PunishGuiConfig;
 import gg.modl.minecraft.core.config.PunishGuiConfig.PunishSlotConfig;
 import gg.modl.minecraft.core.locale.LocaleManager;
-import gg.modl.minecraft.core.text.NamedColor;
+import gg.modl.minecraft.core.text.ChatText;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -22,7 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class PunishMenuLayoutTest {
     private static final Map<Integer, String> NO_ITEMS = Collections.emptyMap();
     private static final LocaleManager LOCALE = new LocaleManager();
-    private static final String STAFF_DESCRIPTION = NamedColor.GRAY.legacy() + "{staff-description}";
+    private static final ChatText STAFF_DESCRIPTION = ChatText.fromLegacy("&7{staff-description}");
 
     @Test
     void thePackagedMenuShowsEveryDefaultTypeUnderItsLiveName() {
@@ -59,13 +59,13 @@ class PunishMenuLayoutTest {
         PunishMenuLayout.Placement spam = placementAt(placements, 4);
         assertEquals("S5 Spam", spam.title());
         assertEquals("minecraft:slime_ball", spam.getItem());
-        assertEquals(Arrays.asList(STAFF_DESCRIPTION, "", "{social-status-line}", "", "{click-hint}"),
+        assertEquals(Arrays.asList(STAFF_DESCRIPTION, ChatText.empty(), ChatText.fromLegacy("{social-status-line}"), ChatText.empty(), ChatText.fromLegacy("{click-hint}")),
                 spam.getDescription());
 
         PunishMenuLayout.Placement second = placementAt(placements, 11);
         assertEquals("S5 Second", second.title());
         assertEquals("minecraft:paper", second.getItem());
-        assertEquals(Arrays.asList(STAFF_DESCRIPTION, "", "{gameplay-status-line}", "", "{click-hint}"),
+        assertEquals(Arrays.asList(STAFF_DESCRIPTION, ChatText.empty(), ChatText.fromLegacy("{gameplay-status-line}"), ChatText.empty(), ChatText.fromLegacy("{click-hint}")),
                 second.getDescription());
     }
 
@@ -135,7 +135,7 @@ class PunishMenuLayoutTest {
 
         assertEquals(3, placement.getType().getOrdinal());
         assertEquals("minecraft:barrier", placement.getItem());
-        assertEquals(Arrays.asList(STAFF_DESCRIPTION, "", "{click-hint}"), placement.getDescription());
+        assertEquals(Arrays.asList(STAFF_DESCRIPTION, ChatText.empty(), ChatText.fromLegacy("{click-hint}")), placement.getDescription());
     }
 
     private static PunishMenuLayout.Placement placementAt(List<PunishMenuLayout.Placement> placements, int slotNumber) {

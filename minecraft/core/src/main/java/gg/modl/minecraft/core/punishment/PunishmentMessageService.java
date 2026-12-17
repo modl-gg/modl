@@ -23,12 +23,12 @@ public final class PunishmentMessageService {
         return panelUrl.appeal();
     }
 
-    public String formatBanMessage(SimplePunishment ban) {
+    public ChatText formatBanMessage(SimplePunishment ban) {
         return formatBanMessage(ban, PunishmentMessageContext.DEFAULT);
     }
 
-    public String formatBanMessage(SimplePunishment ban, PunishmentMessageContext context) {
-        return punishmentNotice(ban, context).legacyText();
+    public ChatText formatBanMessage(SimplePunishment ban, PunishmentMessageContext context) {
+        return punishmentNotice(ban, context);
     }
 
     public ChatText getMuteMessage(@Nullable SimplePunishment mute) {
@@ -40,8 +40,8 @@ public final class PunishmentMessageService {
         return punishmentNotice(mute, context);
     }
 
-    public String formatKickMessage(SimplePunishment kick, PunishmentMessageContext context) {
-        return punishmentNotice(kick, context).legacyText();
+    public ChatText formatKickMessage(SimplePunishment kick, PunishmentMessageContext context) {
+        return punishmentNotice(kick, context);
     }
 
     private ChatText punishmentNotice(SimplePunishment punishment, PunishmentMessageContext context) {

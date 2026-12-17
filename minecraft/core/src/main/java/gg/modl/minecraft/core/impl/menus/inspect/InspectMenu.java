@@ -6,6 +6,7 @@ import dev.simplix.cirrus.player.CirrusPlayerWrapper;
 import gg.modl.minecraft.api.http.ModlHttpClient;
 import gg.modl.minecraft.core.Platform;
 import gg.modl.minecraft.core.impl.menus.base.BaseInspectMenu;
+import gg.modl.minecraft.core.impl.menus.util.CirrusText;
 import gg.modl.minecraft.core.impl.menus.util.InspectContext;
 
 import gg.modl.minecraft.core.impl.menus.util.StaffViewer;
@@ -22,7 +23,7 @@ public class InspectMenu extends BaseInspectMenu {
                        InspectContext target, @Nullable Consumer<CirrusPlayerWrapper> backAction) {
         super(platform, httpClient, viewerUuid, viewerName, target, backAction, CirrusInventoryType.GENERIC_9X3);
 
-        title(localeManager().getMessage("menus.titles.inspect", mapOf("player", targetName)));
+        title(CirrusText.legacy(localeManager().text("menus.titles.inspect", mapOf("player", targetName))));
         buildCompactHeader();
     }
 

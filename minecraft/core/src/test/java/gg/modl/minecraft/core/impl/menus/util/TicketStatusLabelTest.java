@@ -23,7 +23,7 @@ class TicketStatusLabelTest {
             "Unfinished, menus.common.report_status_unfinished"
     })
     void aKnownStatusUsesItsLocalizedLabel(String status, String key) {
-        assertEquals(locale.getMessage(key), TicketStatusLabel.of(locale, status).legacyText());
+        assertEquals(locale.text(key).legacyText(), TicketStatusLabel.of(locale, status).legacyText());
     }
 
     @Test
