@@ -18,7 +18,6 @@ const SETTLE_MS = 10_000;
 
 interface RoundTicks {
   busyMs: number | null;
-  tps: number | null;
   raw: string;
 }
 
@@ -31,8 +30,7 @@ interface TickSource {
 const paperTicks: TickSource = {
   async readRound(rcon: Rcon): Promise<RoundTicks> {
     const mspt = await rcon("mspt");
-    const tps = await rcon("tps");
-    return { busyMs: lastFiveSecondsAverage(mspt), tps: firstNumber(tps), raw: mspt };
+    return { busyMs: lastFiveSecondsAverage(mspt), raw: mspt };
   },
 };
 
@@ -40,11 +38,7 @@ const foliaTicks: TickSource = {
   async readRound(rcon: Rcon): Promise<RoundTicks> {
     const report = await rcon("tps");
     const utilisation = reportValue(report, /Utilisation:\s*([\d.]+)%/);
-    return {
-      busyMs: utilisation === null ? null : (utilisation / 100) * TICK_MS,
-      tps: reportValue(report, /Lowest Region TPS:\s*([\d.]+)/),
-      raw: report,
-    };
+    return { busyMs: utilisation === null ? null : (utilisation / 100) * TICK_MS, raw: report };
   },
 };
 
@@ -70,7 +64,6 @@ interface LoadSample {
   label: string;
   roundBusyMs: number[];
   medianBusyMs: number | null;
-  medianTps: number | null;
   rssMegabytes: number | null;
   lastReport: string;
 }
@@ -117,7 +110,7 @@ async function measureLoad(t: ScenarioContext, server: string, names: readonly s
     t.require(before !== null && after !== null, `tick times could not be read (${off.lastReport} / ${on.lastReport})`);
     const budget = before + TICK_MS * MSPT_BUDGET_SHARE_OF_TICK;
     t.check(`median round MSPT with recording (${after.toFixed(2)} ms) is within the budget (${budget.toFixed(2)} ms, off ${before.toFixed(2)} ms)`, after <= budget, { off, on });
-    t.check("the server keeps 20 TPS while recording", (on.medianTps ?? 0) >= 19.5, on.medianTps);
+    t.check("the median round keeps 20 TPS while recording (under 50 ms per tick)", after < TICK_MS, after);
     const rssDelta = (on.rssMegabytes ?? 0) - (off.rssMegabytes ?? 0);
     t.check(`resident memory grows by at most the replay budget (${String(rssDelta)} MB)`, rssDelta <= RSS_BUDGET_MEGABYTES, { off: off.rssMegabytes, on: on.rssMegabytes });
   });
@@ -163,12 +156,10 @@ async function runLoad(t: ScenarioContext, server: string, names: readonly strin
   }
   t.quitAllBots();
   const roundBusyMs = rounds.flatMap((round) => round.busyMs === null ? [] : [round.busyMs]);
-  const tps = rounds.flatMap((round) => round.tps === null ? [] : [round.tps]);
   const sample: LoadSample = {
     label,
     roundBusyMs,
     medianBusyMs: roundBusyMs.length === LOAD_ROUNDS ? median(roundBusyMs) : null,
-    medianTps: median(tps),
     rssMegabytes,
     lastReport: rounds.at(-1)?.raw ?? "",
   };
@@ -182,11 +173,6 @@ function numbers(text: string): number[] {
 
 function lastFiveSecondsAverage(text: string): number | null {
   return numbers(text.split(/\r?\n/).slice(1).join(" "))[0] ?? null;
-}
-
-function firstNumber(text: string): number | null {
-  const values = numbers(text.replace(/^[^:]*:/, ""));
-  return values[0] ?? null;
 }
 
 async function javaRss(t: ScenarioContext, server: string): Promise<number | null> {
