@@ -239,8 +239,8 @@ jobs:
         with:
           path: |
             testing/.cache/artifacts
-            testing/.cache/bundler
-          key: harness-artifacts-${{ hashFiles('testing/src/lib/artifacts.ts', 'testing/src/lib/lines.ts') }}
+            testing/.cache/server-installs
+          key: harness-artifacts-${{ hashFiles('testing/src/lib/*artifacts.ts', 'testing/src/lib/lines.ts', 'gradle/libs.versions.toml', 'minecraft/platforms/fabric/targets.json') }}
 
       - name: Build the release artifacts
         env:
@@ -350,8 +350,8 @@ jobs:
         with:
           path: |
             testing/.cache/artifacts
-            testing/.cache/bundler
-          key: harness-artifacts-${{ hashFiles('testing/src/lib/artifacts.ts', 'testing/src/lib/lines.ts') }}
+            testing/.cache/server-installs
+          key: harness-artifacts-${{ hashFiles('testing/src/lib/*artifacts.ts', 'testing/src/lib/lines.ts', 'gradle/libs.versions.toml', 'minecraft/platforms/fabric/targets.json') }}
 
       - name: Build the release artifacts
         env:
