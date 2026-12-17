@@ -28,7 +28,7 @@ Players cannot join until this is fixed.
 | `modl-embedded-<version>.zip does not match this modl plugin jar` | The file is from another release or build, or damaged. Delete it to download it again, or use the file from the same release (for a jar you built, the same build's `dist/`). |
 | `The modl release at <url> does not verify` or `does not list the modl-embedded-<version>.zip this plugin jar pins` | The mirror serves another or an altered release. Fix it or put the file in by hand. |
 | `The built-in panel made no startup progress for 180 seconds` | Read `server.log`; usually a slow disk or network. Restart. |
-| `Another process is running the built-in panel from` | Two servers share one `plugins/modl` folder; give each its own. |
+| `The built-in panel cannot start: Another process is using <folder>` | Two servers share one `plugins/modl` folder; give each its own. |
 | `Restart the Minecraft server to finish or roll back the update` | Restart the Minecraft server. |
 | `The Cloudflare Tunnel needs the panel's https address` | Set `embedded.public-url` (`MODL_PUBLIC_URL`) to the tunnel's `https://` hostname ([Panel Port and Tunnels](Panel-Port-and-Tunnels#built-in-cloudflare-tunnel)). |
 | `The Cloudflare Tunnel needs its token` or `is not a Cloudflare Tunnel token` | Copy only the token after `--token` from the Cloudflare dashboard. |

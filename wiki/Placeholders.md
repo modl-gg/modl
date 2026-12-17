@@ -4,7 +4,8 @@
 
 Put only the keys you change in `plugins/modl/locale/<locale>.yml`; they are merged over the bundled text, so later updates still reach every other message. Run `/modl reload`. Bundled texts: `minecraft/core/src/main/resources/gg/modl/minecraft/core/locale/` in the repository.
 
-- Colors: `&` codes (`&c`, `&l`), or MiniMessage color and style tags: `<red>`, `<bold>`, `<#ff8800>`, `<color:#ff8800>`. Other MiniMessage tags (click, hover, gradients) are removed.
+- Colors and styles: `&` codes (`&c`, `&l`), or MiniMessage tags: `<red>`, `<#ff8800>`, `<color:#ff8800>`, `<bold>` (`<b>`, `<i>`, `<u>`, `<st>`, `<obf>`), and `<reset>`. `<br>` and `<newline>` break the line.
+- Chat messages also take `<click:open_url:...>`, `<click:run_command:...>`, `<click:suggest_command:...>`, `<click:copy_to_clipboard:...>`, and `<hover:show_text:'...'>`; `http://` and `https://` addresses become links by themselves. Gradients, rainbow, and the other MiniMessage tags are removed.
 - Typed text is shown as typed, without applying its `&` codes or tags: chat, report content, staff notes, warning reasons, and issued reasons in staff menus and prints.
 - Placeholders are `{name}`. A message only receives the placeholders its default text uses.
 - A missing key shows `Missing locale: <key>` (`Missing locale list: <key>` for a list) and is logged once.
