@@ -11,6 +11,7 @@ import gg.modl.backend.hostedimport.model.ImportTally;
 import gg.modl.backend.hostedimport.model.IssueCode;
 import gg.modl.backend.hostedimport.model.SubjectCount;
 import gg.modl.backend.hostedimport.storage.ImportedKeyPlan.PlannedObject;
+import gg.modl.backend.hostedimport.storage.ReplayFileVerdict;
 import gg.modl.backend.replay.data.ReplayDocument;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -18,7 +19,6 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-import java.util.OptionalInt;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -34,7 +34,7 @@ class ReplayMapperTest {
     void aReplayThatPassesItsScanKeepsItsFormatVersion() throws IOException {
         ImportContext context = context();
 
-        Optional<ReplayDocument> replay = mapper(context, OptionalInt.of(4)).map(document("COMPLETE"));
+        Optional<ReplayDocument> replay = mapper(context, new ReplayFileVerdict.Kept(4)).map(document("COMPLETE"));
 
         assertThat(replay).hasValueSatisfying(mapped -> {
             assertThat(mapped.getStatus()).isEqualTo(ReplayDocument.STATUS_COMPLETE);
@@ -44,22 +44,33 @@ class ReplayMapperTest {
     }
 
     @Test
-    void aReplayThatFailsItsScanIsRejectedAndNotStored() throws IOException {
+    void aReplayThatFailsItsScanIsRejectedAndItsRemovedFileNoLongerCountsAsImported() throws IOException {
         ImportContext context = context();
 
-        Optional<ReplayDocument> replay = mapper(context, OptionalInt.empty()).map(document("COMPLETE"));
+        Optional<ReplayDocument> replay = mapper(context, new ReplayFileVerdict.Refused(true)).map(document("COMPLETE"));
 
         ImportTally tally = context.issues().tally();
         assertThat(replay).isEmpty();
-        assertThat(tally.issues()).containsKey(IssueCode.RECORD_REJECTED);
+        assertThat(tally.issues().get(IssueCode.RECORD_REJECTED).count()).isEqualTo(2);
         assertThat(tally.counts().get(ImportSubject.REPLAYS)).isEqualTo(new SubjectCount(0, 0, 0, 1));
+        assertThat(tally.counts().get(ImportSubject.FILES)).isEqualTo(new SubjectCount(0, -1, 0, 1));
+    }
+
+    @Test
+    void aReplayWhoseFileWasNotRemovedLeavesTheFilesTallyAlone() throws IOException {
+        ImportContext context = context();
+
+        Optional<ReplayDocument> replay = mapper(context, new ReplayFileVerdict.Refused(false)).map(document("COMPLETE"));
+
+        assertThat(replay).isEmpty();
+        assertThat(context.issues().tally().counts()).doesNotContainKey(ImportSubject.FILES);
     }
 
     @Test
     void aReplayWithoutAFileIsStoredAsFailedWithoutAScan() throws IOException {
         ImportContext context = context();
 
-        Optional<ReplayDocument> replay = mapper(context, OptionalInt.of(4)).map(document("FAILED"));
+        Optional<ReplayDocument> replay = mapper(context, new ReplayFileVerdict.Kept(4)).map(document("FAILED"));
 
         assertThat(replay).hasValueSatisfying(mapped -> {
             assertThat(mapped.getStatus()).isEqualTo(ReplayDocument.STATUS_FAILED);
@@ -73,7 +84,7 @@ class ReplayMapperTest {
         return ImportTestContexts.context(ImportTestContexts.index(fixture, directory));
     }
 
-    private ReplayMapper mapper(ImportContext context, OptionalInt verdict) {
+    private ReplayMapper mapper(ImportContext context, ReplayFileVerdict verdict) {
         return new ReplayMapper(context, (PlannedObject replayFile) -> {
             scanned.add(replayFile.localKey());
             return verdict;

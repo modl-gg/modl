@@ -211,7 +211,7 @@ public class RecordSteps {
     }
 
     private void replays(PhaseRun run) {
-        ReplayMapper mapper = new ReplayMapper(run.context(), replayFile -> replayFiles.formatVersion(run.server(), replayFile));
+        ReplayMapper mapper = new ReplayMapper(run.context(), replayFile -> replayFiles.check(run.server(), replayFile));
         CollectionImport.<ReplayDocument>of(ArchiveCollection.REPLAYS, ImportSubject.REPLAYS)
             .mapper((document, line) -> mapper.map(document))
             .write(batch -> batch.forEach(replays::insert))
