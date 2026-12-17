@@ -2,6 +2,7 @@ package gg.modl.backend.minecraft;
 
 import gg.modl.backend.support.TestServers;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.same;
@@ -25,6 +26,7 @@ import gg.modl.backend.player.service.MinecraftSyncService;
 import gg.modl.backend.player.dto.response.SimplePunishmentView;
 import gg.modl.backend.player.dto.response.SyncDataView;
 import gg.modl.backend.player.service.SyncProtoFactory;
+import gg.modl.backend.player.dto.response.SyncInForceView;
 import gg.modl.backend.player.dto.response.SyncPunishmentEntry;
 import gg.modl.backend.player.dto.response.SyncResult;
 import gg.modl.backend.server.connection.ConnectedServerRegistry;
@@ -96,7 +98,8 @@ class MinecraftSyncV3ControllerTest {
                 1_700_000_000_000L,
                 1_700_000_001_000L,
                 List.of(),
-                "https://panel.example.com"
+                "https://panel.example.com",
+                List.of(new SyncInForceView("11111111-2222-3333-4444-555555555555", "Byteful", null, null))
             )
         ));
 
@@ -125,6 +128,8 @@ class MinecraftSyncV3ControllerTest {
         assertEquals(1_700_000_000_000L, response.getData().getStaffPermissionsUpdatedAt());
         assertEquals(1_700_000_001_000L, response.getData().getPunishmentTypesUpdatedAt());
         assertEquals("https://panel.example.com", response.getData().getPanelUrl());
+        assertEquals("11111111-2222-3333-4444-555555555555", response.getData().getInForce(0).getMinecraftUuid());
+        assertFalse(response.getData().getInForce(0).hasMute());
 
         verify(minecraftSyncService).sync(
             same(server),

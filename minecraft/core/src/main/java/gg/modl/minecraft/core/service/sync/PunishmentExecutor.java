@@ -15,6 +15,7 @@ import gg.modl.minecraft.core.punishment.PunishmentMessageService;
 
 
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 import gg.modl.minecraft.core.util.PluginLogger;
 import gg.modl.minecraft.core.util.RecentIds;
@@ -61,6 +62,47 @@ class PunishmentExecutor {
             if (success) executed.markIfNew(punishment.getId());
             acknowledgePunishment(punishment.getId(), playerUuid, success);
         });
+    }
+
+    void reconcileInForce(List<SyncResponse.InForce> snapshot, HeldMutes heldMutes) {
+        if (snapshot.isEmpty()) return;
+        platform.runOnMainThread(() -> {
+            for (SyncResponse.InForce inForce : snapshot) reconcile(inForce, heldMutes);
+        });
+    }
+
+    private void reconcile(SyncResponse.InForce inForce, HeldMutes heldMutes) {
+        UUID uuid = HeldMutes.uuidOf(inForce.getMinecraftUuid());
+        if (uuid == null) return;
+        SimplePunishment ban = inForce.getBan();
+        if (ban != null && !ban.isExpired() && isOnline(uuid) && !isAlreadyEnforced(uuid.toString(), ban)) {
+            if (executeBan(uuid, inForce.getUsername(), ban)) executed.markIfNew(ban.getId());
+        }
+        CachedProfile profile = cache.getPlayerProfile(uuid);
+        if (profile == null) return;
+        SimplePunishment mute = reconcileHeldMute(profile, heldMutes.heldBy(uuid), inForce.getMute());
+        if (mute != null && !mute.isExpired() && !isCached(profile.getActiveMute(), mute)) {
+            if (executeMute(uuid, inForce.getUsername(), mute)) executed.markIfNew(mute.getId());
+        }
+    }
+
+    private boolean isOnline(UUID uuid) {
+        AbstractPlayer player = platform.getPlayer(uuid);
+        return player != null && player.isOnline();
+    }
+
+    private static @Nullable SimplePunishment reconcileHeldMute(CachedProfile profile,
+                                                               @Nullable SimplePunishment heldAtRequest,
+                                                               @Nullable SimplePunishment inForce) {
+        SimplePunishment held = profile.getActiveMute();
+        if (heldAtRequest == null) return held == null ? inForce : null;
+        if (held != heldAtRequest) return null;
+        if (inForce != null && inForce.getId().equals(held.getId())) {
+            profile.replaceMuteIfStill(held, inForce);
+            return null;
+        }
+        profile.replaceMuteIfStill(held, null);
+        return inForce;
     }
 
     private boolean isAlreadyEnforced(String playerUuid, SimplePunishment punishment) {

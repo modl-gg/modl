@@ -66,6 +66,14 @@ message SyncData {
   optional int64 staff_permissions_updated_at = 10;
   optional int64 punishment_types_updated_at = 11;
   optional string panel_url = 12 [json_name = "panelUrl"];
+  repeated SyncInForce in_force = 13;
+}
+
+message SyncInForce {
+  string minecraft_uuid = 1;
+  string username = 2;
+  SimplePunishment ban = 3;
+  SimplePunishment mute = 4;
 }
 
 message SyncPendingPunishment {

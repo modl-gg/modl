@@ -11,10 +11,12 @@ import gg.modl.backend.player.dto.response.SimplePunishmentView;
 import gg.modl.backend.player.dto.response.Staff2faVerificationView;
 import gg.modl.backend.player.dto.response.StaffNoticeView;
 import gg.modl.backend.player.dto.response.SyncDataView;
+import gg.modl.backend.player.dto.response.SyncInForceView;
 import gg.modl.backend.player.dto.response.SyncPunishmentEntry;
 import gg.modl.backend.player.dto.response.SyncResult;
 import gg.modl.proto.modl.v1.SyncActiveStaffMember;
 import gg.modl.proto.modl.v1.SyncData;
+import gg.modl.proto.modl.v1.SyncInForce;
 import gg.modl.proto.modl.v1.SyncModifiedPunishment;
 import gg.modl.proto.modl.v1.SyncPendingPunishment;
 import gg.modl.proto.modl.v1.SyncPlayerNotification;
@@ -67,7 +69,23 @@ public class SyncProtoFactory {
         if (data.panelUrl() != null) {
             builder.setPanelUrl(data.panelUrl());
         }
+        data.inForce().stream()
+            .map(this::toInForce)
+            .forEach(builder::addInForce);
         return builder.build();
+    }
+
+    private SyncInForce toInForce(SyncInForceView entry) {
+        SyncInForce.Builder inForce = SyncInForce.newBuilder()
+            .setMinecraftUuid(stringValue(entry.minecraftUuid()))
+            .setUsername(stringValue(entry.username()));
+        if (entry.ban() != null) {
+            inForce.setBan(SimplePunishmentProto.of(entry.ban()));
+        }
+        if (entry.mute() != null) {
+            inForce.setMute(SimplePunishmentProto.of(entry.mute()));
+        }
+        return inForce.build();
     }
 
     public SyncPendingPunishment toPendingPunishment(SyncPunishmentEntry entry) {

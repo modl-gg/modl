@@ -35,10 +35,12 @@ import gg.modl.backend.player.PunishmentStore;
 import gg.modl.backend.player.data.Player;
 import gg.modl.backend.player.data.punishment.Punishment;
 import gg.modl.backend.player.data.punishment.PunishmentModification;
+import gg.modl.backend.player.data.punishment.PunishmentModificationType;
 import gg.modl.backend.player.data.punishment.PunishmentPhase;
 import gg.modl.backend.player.data.punishment.PunishmentState;
 import gg.modl.backend.player.data.punishment.PunishmentStatus;
 import gg.modl.backend.player.data.punishment.ResolvedCategory;
+import gg.modl.backend.player.repository.PunishmentPatch;
 import gg.modl.backend.player.dto.request.AddModificationRequest;
 import gg.modl.backend.player.dto.request.CreatePunishmentRequest;
 import gg.modl.backend.player.dto.response.LoginCheckResult;
@@ -127,6 +129,113 @@ class PunishmentComposerContractTest {
             assertThat(login(services, player)).isEmpty();
             assertThat(idsOf(sync(database, services, List.of(player)).data().pendingPunishments())).isEmpty();
         }
+    }
+
+    @SqlContractTest
+    void punishmentsInForceIssuedBeforeTheLastSyncReachTheSnapshotWithoutAwaitingDelivery(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
+            PunishmentServices services = services(database);
+            PunishmentStore store = services.store();
+            String player = store.addPlayer("imported");
+            store.issue(player, draft("OLDBANID", BAN, null, NOW, null), ResolvedCategory.BAN);
+            store.issue(player, draft("OLDMUTEI", MUTE, null, NOW, null), ResolvedCategory.MUTE);
+
+            database.clock().advance(Duration.ofDays(2));
+            SyncResult synced = sync(database, services, List.of(player));
+
+            assertThat(synced.data().pendingPunishments()).isEmpty();
+            assertThat(synced.data().inForce()).singleElement().satisfies(inForce -> {
+                assertThat(inForce.minecraftUuid()).isEqualTo(PunishmentStore.uuidOf(player).toString());
+                assertThat(inForce.ban()).extracting(SimplePunishmentView::id).isEqualTo("OLDBANID");
+                assertThat(inForce.mute()).extracting(SimplePunishmentView::id).isEqualTo("OLDMUTEI");
+            });
+        }
+    }
+
+    @SqlContractTest
+    void aPardonDatedBeforeTheLastSyncLeavesTheSnapshotWithoutTheMute(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
+            PunishmentServices services = services(database);
+            PunishmentStore store = services.store();
+            String player = store.addPlayer("pardoned");
+            store.issue(player, draft("IMPMUTE1", MUTE, null, NOW, null), ResolvedCategory.MUTE);
+            database.clock().advance(Duration.ofDays(2));
+            assertThat(sync(database, services, List.of(player)).data().inForce())
+                .singleElement().satisfies(inForce -> assertThat(inForce.mute()).isNotNull());
+
+            store.punishments().appendModification("IMPMUTE1", 0,
+                PunishmentStore.change("IMPPARDN", "MANUAL_PARDON", NOW.plus(Duration.ofHours(1)), null),
+                PunishmentPatch.NONE, List.of());
+
+            SyncResult synced = sync(database, services, List.of(player));
+            assertThat(synced.data().recentlyModifiedPunishments()).isEmpty();
+            assertThat(synced.data().pendingPunishments()).isEmpty();
+            assertThat(synced.data().inForce()).singleElement().satisfies(inForce -> {
+                assertThat(inForce.minecraftUuid()).isEqualTo(PunishmentStore.uuidOf(player).toString());
+                assertThat(inForce.mute()).isNull();
+            });
+        }
+    }
+
+    @SqlContractTest
+    void aShorteningDatedBeforeTheLastSyncReachesTheSnapshotWithItsNewExpiry(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
+            PunishmentServices services = services(database);
+            PunishmentStore store = services.store();
+            String player = store.addPlayer("shortened");
+            Instant shortenedAt = NOW.plus(Duration.ofHours(1));
+            store.issue(player, draft("IMPMUTE2", MUTE, null, NOW, null), ResolvedCategory.MUTE);
+            store.punishments().appendModification("IMPMUTE2", 0,
+                PunishmentStore.change("IMPSHORT", PunishmentModificationType.MANUAL_DURATION_CHANGE.name(),
+                    shortenedAt, 3 * DAY),
+                PunishmentPatch.builder().duration(3 * DAY).build(), List.of());
+
+            database.clock().advance(Duration.ofDays(2));
+            SyncResult synced = sync(database, services, List.of(player));
+
+            assertThat(synced.data().recentlyModifiedPunishments()).isEmpty();
+            assertThat(synced.data().pendingPunishments()).isEmpty();
+            assertThat(synced.data().inForce()).singleElement()
+                .satisfies(inForce -> assertThat(inForce.mute().expiration()).isEqualTo(shortenedAt.plusMillis(3 * DAY).toEpochMilli()));
+        }
+    }
+
+    @SqlContractTest
+    void loginAndSyncChooseTheStartedMuteOverAnOlderOneThatNeverStarted(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
+            PunishmentServices services = services(database);
+            String player = startedMuteAndOlderUnstartedMute(services.store());
+            database.clock().advance(Duration.ofMinutes(1));
+
+            assertThat(login(services, player)).extracting(SimplePunishmentView::id).containsExactly("NEWMUTE1");
+            assertThat(sync(database, services, List.of(player)).data().inForce())
+                .singleElement().satisfies(inForce -> assertThat(inForce.mute().id()).isEqualTo("NEWMUTE1"));
+        }
+    }
+
+    @SqlContractTest
+    void acknowledgingWhatSyncDeliversLeavesOneOfTwoMutesStarted(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
+            PunishmentServices services = services(database);
+            String player = startedMuteAndOlderUnstartedMute(services.store());
+            database.clock().advance(Duration.ofMinutes(1));
+
+            for (SyncPunishmentEntry pending : sync(database, services, List.of(player)).data().pendingPunishments()) {
+                services.lifecycle().acknowledgePunishment(server, PunishmentStore.uuidOf(player), pending.punishment().id(), true);
+            }
+
+            assertThat(services.store().punishment("NEWMUTE1").getStarted()).isNotNull();
+            assertThat(services.store().punishment("OLDMUTE1").getStarted()).isNull();
+        }
+    }
+
+    private static String startedMuteAndOlderUnstartedMute(PunishmentStore store) {
+        String player = store.addPlayer("twice");
+        store.issue(player, draft("NEWMUTE1", MUTE, null, NOW, null), ResolvedCategory.MUTE);
+        store.issue(player, new Punishment("OLDMUTE1", MUTE, "Mod", null, PunishmentIssuerKind.STAFF,
+            NOW.minus(Duration.ofDays(1)), null, new ArrayList<>(), new ArrayList<>(), new ArrayList<>(), new ArrayList<>(),
+            draft("OLDMUTE1", MUTE, null, null, null).data().asMap()), ResolvedCategory.MUTE);
+        return player;
     }
 
     @SqlContractTest
