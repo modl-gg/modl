@@ -1,5 +1,6 @@
 package gg.modl.minecraft.core.embedded;
 
+import gg.modl.minecraft.core.PluginJarLayout;
 import gg.modl.update.ArtifactKind;
 import gg.modl.update.ReleaseArtifact;
 import gg.modl.update.ReleaseVersion;
@@ -13,7 +14,6 @@ import java.util.ArrayList;
 import java.util.List;
 
 final class PayloadPin {
-    static final String RESOURCE = "modl-server/payload.txt";
     static final String HEADER = "modl-embedded-payload 1";
     private static final int MAX_BYTES = 1024;
     private static final String VERSION = "version";
@@ -29,8 +29,8 @@ final class PayloadPin {
     }
 
     static PayloadPin bundledIn(ClassLoader pluginLoader) throws IOException {
-        try (InputStream input = pluginLoader.getResourceAsStream(RESOURCE)) {
-            if (input == null) throw new IOException("The plugin jar has no " + RESOURCE + ". Download the full modl plugin jar.");
+        try (InputStream input = pluginLoader.getResourceAsStream(PluginJarLayout.EMBEDDED_PAYLOAD_PIN)) {
+            if (input == null) throw new IOException("The plugin jar has no " + PluginJarLayout.EMBEDDED_PAYLOAD_PIN + ". Download the full modl plugin jar.");
             return parse(readBounded(input));
         }
     }
@@ -77,6 +77,6 @@ final class PayloadPin {
     }
 
     private static IOException malformed(@Nullable String detail) {
-        return new IOException("The plugin jar's " + RESOURCE + " is invalid (" + detail + "). Download the full modl plugin jar.");
+        return new IOException("The plugin jar's " + PluginJarLayout.EMBEDDED_PAYLOAD_PIN + " is invalid (" + detail + "). Download the full modl plugin jar.");
     }
 }

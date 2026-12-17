@@ -12,6 +12,7 @@ interface ModlJavaExtension {
     val release: Property<Int>
     val strictness: Property<JavaStrictness>
     val unmarkedPackages: SetProperty<String>
+    val host: Property<ModuleHost>
 
     companion object {
         const val TOOLCHAIN_PROPERTY = ReleaseProperties.SERVER_JAVA

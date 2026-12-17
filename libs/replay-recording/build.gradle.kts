@@ -1,5 +1,11 @@
+import gg.modl.build.ModuleHost
+
 plugins {
     id("modl.java")
+}
+
+modlJava {
+    host = ModuleHost.SPIGOT
 }
 
 group = "gg.modl.minecraft.replay"

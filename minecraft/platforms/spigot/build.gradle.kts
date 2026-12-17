@@ -1,9 +1,14 @@
+import gg.modl.build.ModuleHost
 import gg.modl.build.expandPluginDescriptor
 import gg.modl.build.pluginDescriptorProperties
 
 plugins {
     id("modl.minecraft-module")
     id("modl.mockito-agent")
+}
+
+modlJava {
+    host = ModuleHost.SPIGOT
 }
 
 val grimApiJavaVersion = 17

@@ -1,3 +1,4 @@
+import gg.modl.build.ModuleHost
 import gg.modl.build.VerifyVersionLine
 
 plugins {
@@ -6,6 +7,7 @@ plugins {
 }
 
 modlJava {
+    host = ModuleHost.VELOCITY
     release = 17
 }
 

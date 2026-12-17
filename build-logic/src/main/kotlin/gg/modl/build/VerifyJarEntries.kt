@@ -3,6 +3,7 @@ package gg.modl.build
 import org.gradle.api.DefaultTask
 import org.gradle.api.GradleException
 import org.gradle.api.file.ConfigurableFileCollection
+import org.gradle.api.file.Directory
 import org.gradle.api.file.RegularFileProperty
 import org.gradle.api.provider.ListProperty
 import org.gradle.api.provider.MapProperty
@@ -38,6 +39,12 @@ abstract class VerifyJarEntries : DefaultTask() {
 
     @get:OutputFile
     abstract val report: RegularFileProperty
+
+    fun requireLegalNotices(repositoryRoot: Directory) {
+        requiredEntries.addAll(LegalNotices.noticeEntries(LegalNotices.META_INF))
+        bundledFiles.from(LegalNotices.licenseTexts(repositoryRoot).asFileTree)
+        bundledFilesDirectory.set(LegalNotices.JAR_LICENSE_TEXTS)
+    }
 
     @TaskAction
     fun verify() {

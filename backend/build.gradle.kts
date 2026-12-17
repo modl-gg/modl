@@ -1,5 +1,9 @@
+import gg.modl.build.EmbeddedPayloadArchive
 import gg.modl.build.EmbeddedPayloadIndex
+import gg.modl.build.LegalNotices
 import gg.modl.build.ModlArtifacts
+import gg.modl.build.ModlRepositories
+import gg.modl.build.ModuleHost
 import gg.modl.build.VerifyJarEntries
 import gg.modl.build.VerifyVersionsEqual
 import gg.modl.build.modlArtifact
@@ -22,6 +26,7 @@ group = "gg.modl.backend"
 description = "modl server"
 
 modlJava {
+    host = ModuleHost.SERVER
     release = providers.gradleProperty("modl.serverJava").map(String::toInt)
     unmarkedPackages.add("gg.modl.backend.database.jooq")
 }
@@ -112,7 +117,6 @@ dependencies {
 }
 
 val repositoryRoot = layout.settingsDirectory
-val licenseTexts = repositoryRoot.dir("licenses")
 
 val nativeAccessAttribute = "Enable-Native-Access" to "ALL-UNNAMED"
 
@@ -122,10 +126,7 @@ tasks.withType<Jar>().configureEach {
         attributes(mapOf(nativeAccessAttribute))
     }
     metaInf {
-        from(repositoryRoot.file("LICENSE"), repositoryRoot.file("THIRD_PARTY_NOTICES.md"))
-        into("licenses") {
-            from(licenseTexts)
-        }
+        LegalNotices.metaInf(this, repositoryRoot)
     }
 }
 
@@ -393,7 +394,7 @@ if (!skipPanel) {
     }
 }
 
-val embeddedRuntimeClasspath = configurations.resolvable("embeddedRuntimeClasspath") {
+val embeddedRuntimeClasspath = configurations.resolvable(ModlRepositories.EMBEDDED_RUNTIME_CLASSPATH) {
     extendsFrom(configurations.implementation.get(), configurations.runtimeOnly.get())
     attributes.addAllLater(configurations.runtimeClasspath.get().attributes)
     exclude(group = "org.slf4j", module = "jul-to-slf4j")
@@ -413,17 +414,14 @@ val packedProjectLibraries = embeddedRuntimeClasspath.map { classpath ->
 }
 
 val embeddedServiceEntries = listOf("META-INF/services/org.apache.juli.logging.Log")
-val legalNoticeEntries = listOf("META-INF/LICENSE", "META-INF/THIRD_PARTY_NOTICES.md")
 
 val verifyServerJar = tasks.register<VerifyJarEntries>("verifyServerJar") {
     group = "verification"
     description = "Fails when the plain server jar lacks the legal notices or the service files the embedded server depends on"
     archive = tasks.jar.flatMap { it.archiveFile }
     requiredEntries.addAll(embeddedServiceEntries)
-    requiredEntries.addAll(legalNoticeEntries)
+    requireLegalNotices(repositoryRoot)
     requiredManifestAttributes.put(nativeAccessAttribute.first, nativeAccessAttribute.second)
-    bundledFiles.from(fileTree(licenseTexts))
-    bundledFilesDirectory = "META-INF/licenses"
     report = layout.buildDirectory.file("verify-jar/server-jar.txt")
 }
 
@@ -431,10 +429,8 @@ val verifyServerBootJar = tasks.register<VerifyJarEntries>("verifyServerBootJar"
     group = "verification"
     description = "Fails when the standalone server jar lacks the legal notices or the native access manifest attribute"
     archive = tasks.bootJar.flatMap { it.archiveFile }
-    requiredEntries.addAll(legalNoticeEntries)
+    requireLegalNotices(repositoryRoot)
     requiredManifestAttributes.put(nativeAccessAttribute.first, nativeAccessAttribute.second)
-    bundledFiles.from(fileTree(licenseTexts))
-    bundledFilesDirectory = "META-INF/licenses"
     report = layout.buildDirectory.file("verify-jar/server-boot-jar.txt")
 }
 
@@ -473,7 +469,7 @@ val embeddedPayload = tasks.register<Sync>("embeddedPayload") {
     dependsOn(verifyServerJar)
     duplicatesStrategy = DuplicatesStrategy.FAIL
     into(embeddedPayloadDirectory)
-    into("lib") {
+    into(EmbeddedPayloadArchive.LIBRARY_DIRECTORY) {
         from(tasks.jar)
         from(packedProjectLibraries)
     }

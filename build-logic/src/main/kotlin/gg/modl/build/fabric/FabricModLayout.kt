@@ -19,8 +19,6 @@ object FabricModLayout {
     const val JAVA_MOD = "java"
     const val LICENSE = "AGPL-3.0-only"
     const val OUTER_ARCHIVE_NAME = "modl-fabric"
-    const val BUNDLED_LIBRARIES_DIRECTORY = "modl-libs"
-    const val PAYLOAD_PIN_DIRECTORY = "modl-server"
 
     val SERVER_PROVIDED_PACKAGES = listOf(
         "com.google.common",

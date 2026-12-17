@@ -11,8 +11,7 @@ import java.util.List;
 import java.util.Map;
 
 public final class Libraries {
-    public static final String BUNDLED_DIRECTORY = "modl-libs";
-    public static final LibraryRecord PROTO = LibraryVersions.PROTO.bundledIn(BUNDLED_DIRECTORY);
+    public static final LibraryRecord PROTO = LibraryVersions.PROTO.bundledIn(PluginJarLayout.BUNDLED_LIBRARIES_DIRECTORY);
     public static final LibraryRecord IMPORT_HSQLDB = LibraryVersions.IMPORT_HSQLDB;
     public static final LibraryRecord IMPORT_H2_LEGACY = LibraryVersions.IMPORT_H2_LEGACY;
     public static final LibraryRecord IMPORT_SQLITE = LibraryVersions.IMPORT_SQLITE;

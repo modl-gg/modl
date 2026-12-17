@@ -7,6 +7,7 @@ import com.alessiodp.libby.logging.adapters.LogAdapter;
 import com.alessiodp.libby.relocation.Relocation;
 import gg.modl.minecraft.api.LibraryRecord;
 import gg.modl.minecraft.core.Libraries;
+import gg.modl.minecraft.core.PluginJarLayout;
 import gg.modl.minecraft.core.imports.sql.JdbcDriver;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -36,7 +37,7 @@ class RuntimeLibraryLoaderTest {
             Library proto = new RuntimeLibraryLoader(new RecordingLibraryManager(temp), PlatformType.SPIGOT, pluginJar)
                     .toLibrary(Libraries.PROTO);
 
-            URL expected = pluginJar.getResource(Libraries.BUNDLED_DIRECTORY + "/proto-" + Libraries.PROTO.getVersion() + ".jar");
+            URL expected = pluginJar.getResource(PluginJarLayout.BUNDLED_LIBRARIES_DIRECTORY + "/proto-" + Libraries.PROTO.getVersion() + ".jar");
             assertEquals(Collections.singletonList(expected.toString()), new ArrayList<>(proto.getUrls()));
             assertEquals("gg.modl:proto:" + Libraries.PROTO.getVersion(), proto.toString());
             assertTrue(proto.getRelocations().contains(new Relocation("com{}google{}protobuf", "gg{}modl{}libs{}protobuf")));
@@ -77,7 +78,7 @@ class RuntimeLibraryLoaderTest {
     }
 
     private URLClassLoader pluginJarWithProto() throws IOException {
-        Path proto = temp.resolve("plugin/" + Libraries.BUNDLED_DIRECTORY + "/proto-" + Libraries.PROTO.getVersion() + ".jar");
+        Path proto = temp.resolve("plugin/" + PluginJarLayout.BUNDLED_LIBRARIES_DIRECTORY + "/proto-" + Libraries.PROTO.getVersion() + ".jar");
         Files.createDirectories(proto.getParent());
         Files.write(proto, new byte[]{1});
         return new URLClassLoader(new URL[]{temp.resolve("plugin").toUri().toURL()}, getClass().getClassLoader());

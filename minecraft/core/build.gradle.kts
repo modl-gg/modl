@@ -1,5 +1,7 @@
+import gg.modl.build.GenerateJavaConstants
 import gg.modl.build.GenerateLibraryVersions
 import gg.modl.build.MavenCoordinates
+import gg.modl.build.PluginJarContents
 import gg.modl.build.PluginRelocations
 import gg.modl.build.VerifyLocaleParity
 import gg.modl.build.expandPluginDescriptor
@@ -115,9 +117,16 @@ val generateLibraryVersions = tasks.register<GenerateLibraryVersions>("generateL
     pin(bundledProtoLibrary, protoCoordinates, protoLibraryFile.get(), PluginRelocations.relocates(bundledProtoLibrary))
 }
 
+val generatePluginJarLayout = tasks.register<GenerateJavaConstants>("generatePluginJarLayout") {
+    className = PluginJarContents.RUNTIME_LAYOUT_CLASS
+    constants = PluginJarContents.RUNTIME_LAYOUT_CONSTANTS
+    outputDirectory = layout.buildDirectory.dir("generated/sources/pluginJarLayout/java/main")
+}
+
 sourceSets.main {
     java.srcDir(generateTemplates)
     java.srcDir(generateLibraryVersions)
+    java.srcDir(generatePluginJarLayout)
 }
 
 val verifyLocaleParity = tasks.register<VerifyLocaleParity>("verifyLocaleParity") {

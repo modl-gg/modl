@@ -1,8 +1,11 @@
+import gg.modl.build.ModuleHost
+
 plugins {
     id("modl.libby-module")
 }
 
 modlJava {
+    host = ModuleHost.VELOCITY
     release = 17
 }
 

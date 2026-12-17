@@ -3,6 +3,7 @@ package gg.modl.minecraft.core.embedded;
 import com.alessiodp.libby.download.ArtifactDownloader;
 import com.alessiodp.libby.download.RetryPolicy;
 import com.alessiodp.libby.logging.Logger;
+import gg.modl.minecraft.core.PluginJarLayout;
 import gg.modl.minecraft.core.connection.EmbeddedSettings;
 import gg.modl.minecraft.core.util.PluginLogger;
 import gg.modl.update.ArtifactKind;
@@ -164,7 +165,7 @@ final class EmbeddedReleases implements AutoCloseable {
     }
 
     private static URLClassLoader pinnedJar(Path jar, byte[] archive) throws IOException {
-        Path pin = jar.resolve(PayloadPin.RESOURCE);
+        Path pin = jar.resolve(PluginJarLayout.EMBEDDED_PAYLOAD_PIN);
         Files.createDirectories(pin.getParent());
         Files.write(pin, (PayloadPin.HEADER + "\nversion " + PLUGIN + "\nsha256 " + PayloadBuilder.sha256(archive) + "\nsize "
                 + archive.length + "\n").getBytes(StandardCharsets.UTF_8));

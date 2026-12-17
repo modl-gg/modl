@@ -1,5 +1,6 @@
 package gg.modl.build.fabric
 
+import gg.modl.build.ArchiveEntries
 import org.gradle.api.GradleException
 import java.io.File
 

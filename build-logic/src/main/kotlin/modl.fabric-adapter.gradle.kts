@@ -2,6 +2,7 @@ import com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar
 import gg.modl.build.ModlArtifacts
 import gg.modl.build.ModlJavaExtension
 import gg.modl.build.ModlPackages
+import gg.modl.build.ModuleHost
 import gg.modl.build.PackageRelocation
 import gg.modl.build.PluginRelocations
 import gg.modl.build.VerifyPlatformLinkage
@@ -45,6 +46,7 @@ val modlFabric = extensions.create<ModlFabricExtension>("modlFabric").apply {
 }
 
 the<ModlJavaExtension>().apply {
+    host = ModuleHost.FABRIC
     toolchain = ModlJavaExtension.serverJava(providers).map { maxOf(target.java, it) }
     release = target.java
     unmarkedPackages.add(FabricModLayout.MIXIN_PACKAGE)
