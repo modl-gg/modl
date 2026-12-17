@@ -9,7 +9,7 @@ import java.lang.annotation.Target;
 
 @Target({ElementType.TYPE, ElementType.METHOD})
 @Retention(RetentionPolicy.RUNTIME)
-@Tag(BootstrapsTheGame.TAG)
-public @interface BootstrapsTheGame {
-    String TAG = "bootstraps-the-game";
+@Tag(UsesStandInItemTags.TAG)
+public @interface UsesStandInItemTags {
+    String TAG = "uses-stand-in-item-tags";
 }

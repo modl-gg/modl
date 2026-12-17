@@ -5,12 +5,10 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.tree.CommandNode;
 import gg.modl.minecraft.features.FeaturesReloadPresenter;
 import gg.modl.minecraft.features.link.ProxyCommandRelay;
-import gg.modl.minecraft.modded.adapter.BootstrapsTheGame;
+import gg.modl.minecraft.modded.adapter.GameBootstrap;
 import gg.modl.minecraft.modded.adapter.command.TestSourceStacks;
 import gg.modl.minecraft.modded.adapter.compat.TestRequirements;
-import net.minecraft.SharedConstants;
 import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.server.Bootstrap;
 import net.minecraft.server.MinecraftServer;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -22,7 +20,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 
-@BootstrapsTheGame
 class ServerCommandRequirementsTest {
     private static final List<String> ROOTS = Arrays.asList("modlserver", "proxycmd");
 
@@ -30,8 +27,7 @@ class ServerCommandRequirementsTest {
 
     @BeforeAll
     static void registerTheCommands() {
-        SharedConstants.tryDetectVersion();
-        Bootstrap.bootStrap();
+        GameBootstrap.run();
         ModdedServerCommands commands = new ModdedServerCommands();
         commands.serveReloads(mock(FeaturesReloadPresenter.class));
         commands.serveProxyCommands(mock(ProxyCommandRelay.class));

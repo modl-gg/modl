@@ -6,11 +6,13 @@ import gg.modl.build.VerifyPlatformLinkage
 import gg.modl.build.library
 import gg.modl.build.modlArtifact
 import gg.modl.build.mods.ModAdapterSources
-import gg.modl.build.mods.ModdedLayout
 import gg.modl.build.mods.ModLoader
 import gg.modl.build.mods.ModRelocations
 import gg.modl.build.mods.ModTarget
 import gg.modl.build.mods.ModlClasspath
+import gg.modl.build.mods.ModsTomlDialect
+import gg.modl.build.mods.UnpackModLibraries
+import gg.modl.build.mods.WriteModsToml
 import gg.modl.build.neoforge.NeoForgeModLayout
 import gg.modl.build.neoforge.WriteNeoForgeAdapterMixins
 import gg.modl.build.versionCatalog
@@ -38,7 +40,6 @@ extensions.getByType<NeoForgeExtension>().apply {
         version = neoForgeVersion
         setDisableRecompilation(true)
     }
-    addModdingDependenciesTo(sourceSets.test.get())
 }
 
 the<ModlJavaExtension>().apply {
@@ -70,16 +71,59 @@ sourceSets.main {
     compileClasspath += files(modl.classpath)
 }
 
-tasks.test {
-    useJUnitPlatform {
-        excludeTags(ModdedLayout.GAME_BOOTSTRAP_TEST_TAG)
-    }
+val testModsToml = tasks.register<WriteModsToml>("testModsToml") {
+    group = "build"
+    description = "Writes the mods.toml that lets FML load the adapter classes as a mod while the tests run"
+    dialect = ModsTomlDialect.NEOFORGE
+    metadataPath = NeoForgeModLayout.MOD_METADATA
+    loaderVersion = NeoForgeModLayout.ANY_LOADER_VERSION
+    modId = NeoForgeModLayout.TEST_MOD_ID
+    modName = NeoForgeModLayout.TEST_MOD_ID
+    modVersion = project.version.toString()
+    modDescription = NeoForgeModLayout.TEST_MOD_ID
+    authors = providers.gradleProperty("plugin.author")
+    url = providers.gradleProperty("plugin.url")
+    dependencies = emptyList()
+    outputDirectory = layout.buildDirectory.dir("generated/test-mods-toml")
+}
+
+val testModLibraries = tasks.register<UnpackModLibraries>("testModLibraries") {
+    group = "build"
+    description = "Unpacks the libraries the mod jar bundles into the tested mod, so FML loads them in the game layer like the shipped jar"
+    libraries.from(UnpackModLibraries.librariesBesides(modl.classpath, configurations.testRuntimeClasspath))
+    excludedClasses.add(NeoForgeModLayout.MOD_CLASS)
+    outputDirectory = layout.buildDirectory.dir("test-mod-libraries")
+}
+
+val testLibraries = sourceSets.create("testLibraries") {
+    output.dir(testModLibraries)
 }
 
 sourceSets.test {
+    resources.srcDir(testModsToml)
     java.srcDir(adapterSources.directories(ModAdapterSources.TEST))
     compileClasspath += files(modl.classpath)
-    runtimeClasspath += files(modl.classpath)
+    runtimeClasspath += testLibraries.output
+}
+
+if (target.release.major >= NeoForgeModLayout.FIRST_MAJOR_VALIDATING_DEV_COMPONENTS) {
+    tasks.test {
+        useJUnitPlatform {
+            excludeTags(NeoForgeModLayout.STAND_IN_ITEM_TAGS_TEST_TAG)
+        }
+    }
+}
+
+extensions.getByType<NeoForgeExtension>().apply {
+    val adapterMod = mods.create(NeoForgeModLayout.TEST_MOD_ID) {
+        sourceSet(sourceSets.main.get())
+        sourceSet(sourceSets.test.get())
+        sourceSet(testLibraries)
+    }
+    unitTest {
+        enable()
+        testedMod = adapterMod
+    }
 }
 
 listOf(configurations.compileClasspath, configurations.testCompileClasspath).forEach { classpath ->

@@ -25,6 +25,9 @@ class ModTarget private constructor(private val spec: ModTargetSpec, val lowestJ
     val packetEventsBreaks: String?
         get() = spec.packetEventsBreaks
 
+    val release: MinecraftRelease
+        get() = spec.release
+
     val unobfuscated: Boolean
         get() = spec.release.major >= FIRST_UNOBFUSCATED_MAJOR
 

@@ -4,6 +4,10 @@ import gg.modl.build.mods.ModdedLayout
 
 object NeoForgeModLayout {
     const val MOD_METADATA = "META-INF/neoforge.mods.toml"
+    const val TEST_MOD_ID = "modl_adapter_tests"
+    const val ANY_LOADER_VERSION = "[1,)"
+    const val STAND_IN_ITEM_TAGS_TEST_TAG = "uses-stand-in-item-tags"
+    const val FIRST_MAJOR_VALIDATING_DEV_COMPONENTS = 26
     const val ROOT_PACKAGE = "gg.modl.minecraft.neoforge"
     const val MOD_CLASS = "$ROOT_PACKAGE.NeoForgeMod"
     const val ADAPTER_INTERFACE = "$ROOT_PACKAGE.NeoForgeAdapter"

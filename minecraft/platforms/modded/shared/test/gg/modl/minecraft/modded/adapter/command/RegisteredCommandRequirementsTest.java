@@ -4,12 +4,10 @@ import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.tree.CommandNode;
 import gg.modl.minecraft.core.util.PluginLogger;
-import gg.modl.minecraft.modded.adapter.BootstrapsTheGame;
+import gg.modl.minecraft.modded.adapter.GameBootstrap;
 import gg.modl.minecraft.modded.adapter.ModdedServer;
 import gg.modl.minecraft.modded.adapter.compat.TestRequirements;
-import net.minecraft.SharedConstants;
 import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.server.Bootstrap;
 import net.minecraft.server.MinecraftServer;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -21,7 +19,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 
-@BootstrapsTheGame
 class RegisteredCommandRequirementsTest {
     private static final String ROOT = "modltest";
 
@@ -29,8 +26,7 @@ class RegisteredCommandRequirementsTest {
 
     @BeforeAll
     static void registerTheCommands() {
-        SharedConstants.tryDetectVersion();
-        Bootstrap.bootStrap();
+        GameBootstrap.run();
         PluginLogger logger = mock(PluginLogger.class);
         ModdedCommands commands = new ModdedCommands(new ModdedServer(logger), logger);
         Lamp<ModdedCommandActor> lamp = commands.buildLamp(builder -> {

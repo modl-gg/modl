@@ -1,6 +1,6 @@
 package gg.modl.minecraft.modded.adapter.compat;
 
-import gg.modl.minecraft.modded.adapter.BootstrapsTheGame;
+import gg.modl.minecraft.modded.adapter.UsesStandInItemTags;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
@@ -15,7 +15,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-@BootstrapsTheGame
+@UsesStandInItemTags
 class ItemUpgradesTest {
     private static final int MINECRAFT_1_20_1_DATA_VERSION = 3465;
     private static final String NAME = "Kept";

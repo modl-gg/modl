@@ -2,13 +2,11 @@ package gg.modl.minecraft.modded.adapter.text;
 
 import gg.modl.minecraft.core.text.ChatText;
 import gg.modl.minecraft.core.text.NamedColor;
-import gg.modl.minecraft.modded.adapter.BootstrapsTheGame;
+import gg.modl.minecraft.modded.adapter.GameBootstrap;
 import gg.modl.minecraft.modded.adapter.compat.ComponentEvents;
 import net.minecraft.ChatFormatting;
-import net.minecraft.SharedConstants;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
-import net.minecraft.server.Bootstrap;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -18,12 +16,10 @@ import java.util.Objects;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
-@BootstrapsTheGame
 class ModdedTextTest {
     @BeforeAll
     static void bootstrapTheGame() {
-        SharedConstants.tryDetectVersion();
-        Bootstrap.bootStrap();
+        GameBootstrap.run();
     }
 
     @Test

@@ -20,6 +20,7 @@ import net.neoforged.moddevgradle.legacyforge.dsl.MixinExtension
 
 plugins {
     id("modl.java")
+    id("modl.mockito-agent")
 }
 
 group = "gg.modl"
@@ -31,9 +32,12 @@ val forgeBuild = catalog.findVersion(target.targetCatalogKey).orElseThrow {
 }.requiredVersion
 
 pluginManager.apply("net.neoforged.moddev.legacyforge")
-extensions.getByType<LegacyForgeExtension>().enable {
-    forgeVersion = forgeBuild
-    setDisableRecompilation(true)
+extensions.getByType<LegacyForgeExtension>().apply {
+    enable {
+        forgeVersion = forgeBuild
+        setDisableRecompilation(true)
+    }
+    addModdingDependenciesTo(sourceSets.test.get())
 }
 
 the<ModlJavaExtension>().apply {
@@ -69,8 +73,16 @@ sourceSets.main {
     compileClasspath += files(modl.classpath)
 }
 
-configurations.compileClasspath {
-    ModlClasspath.ANNOTATIONS.forEach(::exclude)
+sourceSets.test {
+    java.srcDir(adapterSources.directories(ModAdapterSources.TEST))
+    compileClasspath += files(modl.classpath)
+    runtimeClasspath += files(modl.classpath)
+}
+
+listOf(configurations.compileClasspath, configurations.testCompileClasspath).forEach { classpath ->
+    classpath {
+        ModlClasspath.ANNOTATIONS.forEach(::exclude)
+    }
 }
 
 dependencies {
@@ -81,6 +93,12 @@ dependencies {
     annotationProcessor(catalog.library("mixin-processor"))
     listOf("asm", "asm-tree", "asm-commons", "asm-util", "asm-analysis", "gson", "guava").forEach { annotationProcessor(catalog.library(it)) }
     "jarJar"(catalog.library("mixinextras-forge"))
+    testImplementation(platform(catalog.library("junit-bom")))
+    testImplementation(catalog.library("junit-jupiter"))
+    testImplementation(platform(catalog.library("mockito-bom")))
+    testImplementation(catalog.library("mockito-core"))
+    testRuntimeOnly(catalog.library("junit-platform-launcher"))
+    testImplementation(catalog.library("mixinextras-common"))
 }
 
 val mixins = extensions.getByType<MixinExtension>()
