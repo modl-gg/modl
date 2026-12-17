@@ -38,7 +38,7 @@ export async function planMatrix(tier: MatrixTier, request: CapacityRequest): Pr
       scenarios: job.scenarios,
       estimateMinutes: Math.round(job.estimateSeconds / 6) / 10,
       memoryMb: job.memoryMb,
-      runsAlone: capacity === null ? null : runsAlone(job, capacity),
+      runsAlone: job.exclusive ? true : capacity === null ? null : runsAlone(job, capacity),
     })),
   };
 }

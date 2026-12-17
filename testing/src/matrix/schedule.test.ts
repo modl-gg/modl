@@ -3,7 +3,11 @@ import test from "node:test";
 import { activeJob, expectedEnd, longestFirst, nextJobIndex, runsAlone, simulatedSeconds, type Capacity, type SchedulableJob } from "./schedule";
 
 function job(estimateSeconds: number, memoryMb: number): SchedulableJob {
-  return { estimateSeconds, memoryMb };
+  return { estimateSeconds, memoryMb, exclusive: false };
+}
+
+function exclusiveJob(estimateSeconds: number, memoryMb: number): SchedulableJob {
+  return { estimateSeconds, memoryMb, exclusive: true };
 }
 
 const ROOMY: Capacity = { lanes: 3, memoryBudgetMb: 4000 };
@@ -42,6 +46,18 @@ await test("a job larger than the whole budget runs alone and is never started b
   assert.equal(nextJobIndex([huge], [], 0, ROOMY), 0);
   assert.equal(nextJobIndex([huge, job(50, 500)], running, 0, ROOMY), 1);
   assert.equal(nextJobIndex([job(500, 3000), huge], [activeJob(job(100, 2000), 0)], 0, ROOMY), -1);
+});
+
+await test("an exclusive job starts only on an idle pool and nothing starts beside it", () => {
+  const timed = exclusiveJob(300, 500);
+  assert.ok(runsAlone(timed, ROOMY));
+  const running = [activeJob(job(100, 500), 0)];
+  assert.equal(nextJobIndex([timed], running, 0, ROOMY), -1);
+  assert.equal(nextJobIndex([timed], [], 0, ROOMY), 0);
+  assert.equal(nextJobIndex([timed, job(50, 500)], running, 0, ROOMY), 1);
+  assert.equal(nextJobIndex([timed, job(150, 500)], running, 0, ROOMY), -1);
+  assert.equal(nextJobIndex([job(50, 500)], [activeJob(timed, 0)], 0, ROOMY), -1);
+  assert.equal(simulatedSeconds([job(100, 500), job(100, 500), exclusiveJob(100, 500)], ROOMY), 200);
 });
 
 await test("the simulated time follows lanes, memory, and runs-alone jobs", () => {

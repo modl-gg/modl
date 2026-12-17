@@ -136,3 +136,19 @@ await test("a stage longer than the part target is split into parts that each bo
     assert.equal(job.estimateSeconds, 90 + 300 * job.scenarios.length, job.id);
   }
 });
+
+await test("an exclusive scenario gets a job of its own, marked exclusive, behind the setup wizard where setup is deferred", () => {
+  const jobs = matrixJobs("full", fixedTimings(30));
+  for (const scenario of SCENARIOS.filter((candidate) => candidate.exclusive === true)) {
+    const own = jobsWith(jobs, scenario);
+    assert.ok(own.length > 0, `${scenario.name} has no job`);
+    for (const job of own) {
+      assert.ok(job.exclusive, job.id);
+      assert.deepEqual(job.scenarios.filter((name) => name !== setupWizard.name), [scenario.name], job.id);
+      assert.equal(job.scenarios.includes(setupWizard.name), job.flags.includes("--defer-setup"), job.id);
+    }
+  }
+  for (const job of jobs.filter((candidate) => candidate.exclusive)) {
+    assert.ok(job.scenarios.some((name) => SCENARIOS.some((scenario) => scenario.name === name && scenario.exclusive === true)), job.id);
+  }
+});

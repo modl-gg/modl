@@ -34,6 +34,7 @@ export interface Scenario {
   lines?: readonly LineName[];
   coverage: Coverage;
   setupPhase?: SetupPhase;
+  exclusive?: boolean;
   unsupportedBy?(options: UpOptions): string | null;
   run(t: ScenarioContext): Promise<void>;
 }
