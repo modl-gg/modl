@@ -4,12 +4,7 @@ Run the panel with Docker or the jar, then point your servers at it. Settings ar
 
 ## Docker
 
-1. Get the compose file and `.env`:
-   ```bash
-   git clone https://github.com/modl-gg/modl.git
-   cd modl
-   cp .env.example .env
-   ```
+1. Download `docker-compose.yml` and `modl.env.example` from the [releases page](https://github.com/modl-gg/modl/releases) into one folder, and rename `modl.env.example` to `.env`.
 2. Edit `.env`: `MODL_PORT` (host port, default 8080), and `MODL_PUBLIC_URL` if the panel has a domain. Domain on Cloudflare? Use the [built-in Cloudflare Tunnel](Panel-Port-and-Tunnels#built-in-cloudflare-tunnel) (no open port): set `MODL_TUNNEL` and `MODL_TUNNEL_TOKEN` too.
 3. Start it and read the setup code:
    ```bash
@@ -21,7 +16,7 @@ Run the panel with Docker or the jar, then point your servers at it. Settings ar
 
 | Item | Value |
 |---|---|
-| Image | `ghcr.io/modl-gg/modl:${MODL_IMAGE_TAG:-3.0}`, following 3.0 patch releases, and the newest release candidate until 3.0.0 is out; pin `MODL_IMAGE_TAG` while you run a release candidate ([Updating](Updating#release-candidates)) |
+| Image | `ghcr.io/modl-gg/modl:${MODL_IMAGE_TAG:-3.0}`, following the 3.0 patch releases ([Updating](Updating)) |
 | Data | volume `modl-data` at `/data` (database, uploads, backups) |
 | User | uid 1001 |
 | Health check | `GET /actuator/health` |
@@ -31,12 +26,12 @@ Run the panel with Docker or the jar, then point your servers at it. Settings ar
 | Memory | `MODL_MEMORY_LIMIT` in `.env`, such as `2g`, unset by default; Java takes up to 75% of it |
 | Host access | `host.docker.internal` reaches the host, also on Linux |
 
-Build the image from source: `docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build`.
+Build the image from source: clone the repository, then `docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build`.
 
 ## Java
 
 1. Download `modl-server-<version>.jar` and put it in its own folder.
-2. Copy `.env.example` from the repository to `.env` in that folder and edit it.
+2. Download `modl.env.example` from the same release, save it as `.env` in that folder, and edit it.
 3. Run it from that folder:
    ```bash
    java -jar modl-server-<version>.jar
@@ -73,7 +68,7 @@ On each standalone server or proxy:
      url: "https://panel.example.com"
      api-key: "<key>"
    ```
-3. Paper servers still need PacketEvents.
+3. Paper, Folia, and Spigot servers still need PacketEvents. On Fabric, NeoForge, and Forge the file is `config/modl/connection.yml`.
 
 Servers behind a proxy use `behind-proxy` instead ([Proxy Network](Proxy-Network)). While the panel is unreachable, a `remote` server keeps retrying and refuses logins.
 
