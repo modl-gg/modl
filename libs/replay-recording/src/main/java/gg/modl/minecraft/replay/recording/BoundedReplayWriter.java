@@ -91,7 +91,7 @@ final class BoundedReplayWriter implements Closeable {
 
     private static long decodedBytes(ReplayWorldSection section) {
         int largestState = 0;
-        for (int index = 0; index < section.getStatesCount(); index++) largestState = Math.max(largestState, section.getStates(index));
+        for (int index = 0; index < section.getStatesCount(); index++) largestState = ReplayWorld.largerState(largestState, section.getStates(index));
         return ReplayWorld.sectionBytes(largestState, section.getSkyLight().size(), section.getBlockLight().size(), section.getBiomesCount());
     }
 

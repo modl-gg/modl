@@ -56,7 +56,9 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 class ViewerRefusalsTest {
     private static final String FIXTURE = "viewer-refusals.txt";
     private static final String TRUNCATED = "Replay file is truncated";
-    private static final String VERSION_FOUR = "Unsupported replay format version 4";
+    private static final String TOO_SHORT = "Replay file is too short";
+    private static final String NOT_A_REPLAY = "Not a modl replay file";
+    private static final String RECORD_LENGTH = "Replay record length does not match its contents";
     private static final String MALFORMED_FIELD = "malformed field";
     private static final String STRING_RANGE = "string index out of range";
     private static final String BLOCK_STATE_RANGE = "block state out of range";
@@ -66,7 +68,7 @@ class ViewerRefusalsTest {
     static Stream<Arguments> refusals() {
         return Stream.of(
                 refusal("replay file is too short", TRUNCATED, () -> ReplayFileFormat.magic()),
-                refusal("not a modl replay", "Not a modl replay file", () -> "NOPE\0\5".getBytes(StandardCharsets.US_ASCII)),
+                refusal("not a modl replay", NOT_A_REPLAY, () -> "NOPE\0\5".getBytes(StandardCharsets.US_ASCII)),
                 refusal("unsupported replay format", "Unsupported replay format version 6", () -> withVersion(6, List.of(header(), end()))),
                 refusal("replay file is too large", "Replay exceeds the compressed size limit of " + ReplayLimits.MAX_COMPRESSED_BYTES + " bytes",
                         ViewerRefusalsTest::incompressible),
@@ -126,10 +128,46 @@ class ViewerRefusalsTest {
                         ReplayFrame.newBuilder().setEvents(ReplayEventBatch.newBuilder().setStartMs(10).addEvents(ReplayEvent.newBuilder().setDeltaMs(5))).build(),
                         ReplayFrame.newBuilder().setEvents(ReplayEventBatch.newBuilder().setStartMs(14)).build())),
                 refusal("too many events", "too many events", ViewerRefusalsTest::manyEvents),
-                refusal("replay download is empty", TRUNCATED, () -> new byte[0]),
-                refusal("v4 record length does not match its contents", VERSION_FOUR, ViewerRefusalsTest::versionFour),
-                refusal("truncated v4 replay", VERSION_FOUR, ViewerRefusalsTest::versionFour),
-                refusal("invalid snapshot size", VERSION_FOUR, ViewerRefusalsTest::versionFour));
+                refusal("replay download is empty", TRUNCATED, () -> new byte[0]));
+    }
+
+    static Stream<Arguments> legacyRefusals() {
+        return Stream.of(
+                refusal("replay download is empty", TOO_SHORT, () -> new byte[0]),
+                refusal("replay file is too short", TOO_SHORT, () -> new byte[]{0x1f, (byte) 0x8b, 8, 0, 0}),
+                refusal("replay file is too large", "Replay exceeds the compressed size limit of " + ReplayLimits.MAX_COMPRESSED_BYTES + " bytes",
+                        ViewerRefusalsTest::oversizedLegacy),
+                refusal("replay data is not valid gzip", "Replay file is not gzip compressed", () -> new byte[]{0x1f, (byte) 0x8b, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10}),
+                refusal("replay is too large", "Replay exceeds the uncompressed size limit of " + ReplayLimits.MAX_UNCOMPRESSED_BYTES + " bytes",
+                        ViewerRefusalsTest::inflatedLegacy),
+                refusal("not a modl replay", NOT_A_REPLAY, () -> LegacyReplayFiles.gzip("NOPE and more".getBytes(StandardCharsets.US_ASCII))),
+                refusal("unsupported replay format", "Unsupported replay format version 0", () -> LegacyReplayFiles.empty(0).bytes()),
+                refusal("unsupported replay format", "Unsupported replay format version 5", () -> LegacyReplayFiles.empty(5).gzipped()),
+                refusal("truncated v4 replay", TRUNCATED, () -> Arrays.copyOf(LegacyReplayFiles.empty(4).bytes(), 12)),
+                refusal("truncated v4 replay", TRUNCATED, () -> LegacyReplayFiles.empty(3).u8(LegacyReplayFiles.REMOVE_ENTITY).i32(0).u16(1).bytes()),
+                refusal("v4 record length does not match its contents", RECORD_LENGTH, () -> LegacyReplayFiles.empty(4)
+                        .record(LegacyReplayFiles.REMOVE_ENTITY, LegacyReplayFiles.payload().i32(7), 2).bytes()),
+                refusal("v4 record length does not match its contents", RECORD_LENGTH, () -> LegacyReplayFiles.empty(4)
+                        .record(LegacyReplayFiles.REMOVE_ENTITY, LegacyReplayFiles.payload().i32(7), 400).bytes()),
+                refusal("invalid snapshot size", "invalid snapshot size", () -> LegacyReplayFiles.version(4).i32(-1).bytes()),
+                refusal("invalid snapshot size", "invalid snapshot size", () -> LegacyReplayFiles.version(4).i32(16_000_001).bytes()),
+                refusal("block outside the world", BLOCK_OUTSIDE, () -> LegacyReplayFiles.withBlocks(4, new int[][]{{Integer.MAX_VALUE, 0, 0, 1}}).bytes()),
+                refusal("block outside the world", BLOCK_OUTSIDE, () -> LegacyReplayFiles.empty(4).record(LegacyReplayFiles.BLOCK_CHANGE,
+                        LegacyReplayFiles.payload().i32(0).u16(Short.MAX_VALUE).i32(0).i32(1)).bytes()),
+                refusal("world sections too large", "world sections too large", ViewerRefusalsTest::heavyLegacyWorld),
+                refusal("too many events", "too many events", ViewerRefusalsTest::manyLegacyEvents));
+    }
+
+    @ParameterizedTest(name = "{0}: {1}")
+    @MethodSource("legacyRefusals")
+    void theStoredReplayScanRefusesEveryLegacyFileTheViewerRefuses(String viewerRefusal, String scanRefusal, Supplier<byte[]> replay) throws IOException {
+        assertEquals(scanRefusal, ReplayVersionScanTest.problem(replay.get()), viewerRefusal);
+    }
+
+    @ParameterizedTest(name = "{0}: {1}")
+    @MethodSource("refusals")
+    void theStoredReplayScanRefusesEveryFramedFileTheViewerRefuses(String viewerRefusal, String scanRefusal, Supplier<byte[]> replay) throws IOException {
+        assertNotNull(ReplayVersionScanTest.problem(replay.get()), viewerRefusal);
     }
 
     @ParameterizedTest(name = "{0}: {1}")
@@ -140,7 +178,8 @@ class ViewerRefusalsTest {
 
     @Test
     void everyViewerRefusalHasAScanCounterpart() throws IOException {
-        Set<String> covered = refusals().map(arguments -> String.valueOf(arguments.get()[0])).collect(Collectors.toCollection(TreeSet::new));
+        Set<String> covered = Stream.concat(refusals(), legacyRefusals())
+                .map(arguments -> String.valueOf(arguments.get()[0])).collect(Collectors.toCollection(TreeSet::new));
         assertEquals(fixture(), covered);
     }
 
@@ -185,8 +224,42 @@ class ViewerRefusalsTest {
         return prefixed(compressed.toByteArray());
     }
 
-    private static byte[] versionFour() {
-        return withVersion(4, List.of(header(), end()));
+    private static byte[] oversizedLegacy() {
+        int blocks = (int) (ReplayLimits.MAX_COMPRESSED_BYTES / 14) + 1;
+        int[][] same = new int[blocks][];
+        Arrays.fill(same, new int[]{0, 64, 0, 1});
+        return LegacyReplayFiles.withBlocks(4, same).bytes();
+    }
+
+    private static byte[] inflatedLegacy() {
+        ByteArrayOutputStream compressed = new ByteArrayOutputStream();
+        try (GZIPOutputStream gzip = new GZIPOutputStream(compressed)) {
+            gzip.write(LegacyReplayFiles.empty(4).bytes());
+            byte[] unknownRecords = new byte[1024 * 1024];
+            for (long written = 0; written <= ReplayLimits.MAX_UNCOMPRESSED_BYTES; written += unknownRecords.length) gzip.write(unknownRecords);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        return compressed.toByteArray();
+    }
+
+    private static byte[] heavyLegacyWorld() {
+        long sectionCost = ReplayWorld.sectionBytes(1, 0, 0, 0);
+        int sections = (int) (ReplayLimits.MAX_WORLD_BYTES / sectionCost) + 1;
+        int[][] blocks = new int[sections][];
+        for (int index = 0; index < sections; index++) {
+            blocks[index] = new int[]{(index % 256) * ReplayLimits.SECTION_BLOCKS_PER_AXIS, 0, (index / 256) * ReplayLimits.SECTION_BLOCKS_PER_AXIS, 1};
+        }
+        return LegacyReplayFiles.withBlocks(4, blocks).bytes();
+    }
+
+    private static byte[] manyLegacyEvents() {
+        int perRecord = 255;
+        LegacyReplayFiles effects = LegacyReplayFiles.payload().raw(new byte[16]).u8(perRecord);
+        for (int index = 0; index < perRecord; index++) effects.u8(1).u8(0).i32(20);
+        LegacyReplayFiles file = LegacyReplayFiles.empty(4);
+        for (long events = 0; events <= ReplayLimits.MAX_EVENTS; events += perRecord) file.record(LegacyReplayFiles.EFFECTS, effects);
+        return file.gzipped();
     }
 
     private static byte[] incompressible() {

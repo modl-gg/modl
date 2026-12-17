@@ -184,7 +184,7 @@ public final class ReplayFileScan implements ReplayFrameVisitor {
     private void requireSectionState(int index) throws ReplayFormatException {
         if (index == 0) return;
         tables.requireBlockState(index);
-        largestSectionState = Math.max(largestSectionState, index);
+        largestSectionState = ReplayWorld.largerState(largestSectionState, index);
     }
 
     private void chargeWorld(long bytes) throws ReplayFormatException {

@@ -30,7 +30,7 @@ public final class ReplayFileReader implements Closeable {
             byte[] prefix = new byte[ReplayFileFormat.prefixLength()];
             new DataInputStream(raw).readFully(prefix);
             if (!ReplayFileFormat.hasMagic(prefix)) throw new ReplayFormatException("Not a modl replay file");
-            int version = ((prefix[4] & 0xFF) << 8) | (prefix[5] & 0xFF);
+            int version = ReplayFileFormat.versionOf(prefix);
             if (version != ReplayFileFormat.FORMAT_VERSION) {
                 throw new ReplayFormatException("Unsupported replay format version " + version);
             }
@@ -88,7 +88,7 @@ public final class ReplayFileReader implements Closeable {
         return classified(failure, decoded.ended());
     }
 
-    private static IOException classified(IOException failure, boolean decodedEnded) {
+    static IOException classified(IOException failure, boolean decodedEnded) {
         if (failure instanceof SourceReadException) return ((SourceReadException) failure).failure();
         if (failure instanceof ReplayFormatException) return failure;
         boolean cutShort = failure instanceof EOFException || (decodedEnded && failure instanceof InvalidProtocolBufferException);

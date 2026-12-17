@@ -13,8 +13,32 @@ public final class ReplayWorld {
         if (!isValidHeight(height)) throw new ReplayFormatException("invalid dimension height");
     }
 
+    public static int largerState(int largest, int state) {
+        return Integer.compareUnsigned(state, largest) > 0 ? state : largest;
+    }
+
+    static boolean isSectionXzInWorld(int section) {
+        return within(section, ReplayLimits.MAX_SECTION_XZ);
+    }
+
+    static boolean isSectionYInWorld(int section) {
+        return within(section, ReplayLimits.MAX_SECTION_Y);
+    }
+
+    static boolean isBlockXzInWorld(int block) {
+        return isSectionXzInWorld(ReplayLimits.sectionOf(block));
+    }
+
+    static boolean isBlockYInWorld(int block) {
+        return isSectionYInWorld(ReplayLimits.sectionOf(block));
+    }
+
     public static long sectionBytes(int largestState, int skyLightBytes, int blockLightBytes, int biomeCells) {
         return statesBytes(largestState) + skyLightBytes + blockLightBytes + (long) biomeCells * Integer.BYTES;
+    }
+
+    private static boolean within(int value, int bound) {
+        return value >= -bound && value <= bound;
     }
 
     private static long statesBytes(int largestState) {

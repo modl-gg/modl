@@ -40,6 +40,13 @@ class ReplayWorldTest {
         assertFalse(ReplayWorld.isValidHeight(-ReplayLimits.SECTION_BLOCKS_PER_AXIS));
     }
 
+    @Test
+    void theLargestStateComparesStatesAsUnsigned() {
+        assertEquals(7, ReplayWorld.largerState(3, 7));
+        assertEquals(7, ReplayWorld.largerState(7, 3));
+        assertEquals(-1, ReplayWorld.largerState(ReplayLimits.MAX_COMPACT_STATE, -1));
+    }
+
     private static List<String> rows() throws IOException {
         try (InputStream file = ReplayWorldTest.class.getResourceAsStream(FIXTURE)) {
             assertNotNull(file, FIXTURE);

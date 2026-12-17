@@ -63,10 +63,14 @@ final class SingleMemberGzipInputStream extends InflaterInputStream {
         if (source.read() != -1) throw new ReplayFormatException("Replay file has data after its compressed frames");
     }
 
+    static boolean hasMagic(byte[] head) {
+        return head.length >= 2 && (head[0] & 0xFF) == GZIP_MAGIC_FIRST && (head[1] & 0xFF) == GZIP_MAGIC_SECOND;
+    }
+
     private static void requireHeader(InputStream source) throws IOException {
         byte[] header = new byte[HEADER_BYTES];
         new DataInputStream(source).readFully(header);
-        if ((header[0] & 0xFF) != GZIP_MAGIC_FIRST || (header[1] & 0xFF) != GZIP_MAGIC_SECOND || header[2] != DEFLATE) {
+        if (!hasMagic(header) || header[2] != DEFLATE) {
             throw new ReplayFormatException("Replay file is not gzip compressed");
         }
         if (header[3] != 0) throw new ReplayFormatException("Replay file uses gzip header fields modl does not write");

@@ -31,6 +31,10 @@ public final class ReplayFileFormat {
         return AIR_BLOCK_STATE.equals(blockStateName) || AIR_BLOCK_STATE.equals(DEFAULT_NAMESPACE + blockStateName);
     }
 
+    static int versionOf(byte[] prefix) {
+        return ((prefix[MAGIC.length] & 0xFF) << 8) | (prefix[MAGIC.length + 1] & 0xFF);
+    }
+
     static boolean hasMagic(byte[] prefix) {
         if (prefix.length < MAGIC.length) return false;
         for (int i = 0; i < MAGIC.length; i++) {

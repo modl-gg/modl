@@ -21,25 +21,25 @@ enum ValueRule {
     SECTION_XZ {
         @Override
         void require(int value, ReplayTables tables) throws ReplayFormatException {
-            within(value, ReplayLimits.MAX_SECTION_XZ, SECTION_OUTSIDE);
+            requireInWorld(ReplayWorld.isSectionXzInWorld(value), SECTION_OUTSIDE);
         }
     },
     SECTION_Y {
         @Override
         void require(int value, ReplayTables tables) throws ReplayFormatException {
-            within(value, ReplayLimits.MAX_SECTION_Y, SECTION_OUTSIDE);
+            requireInWorld(ReplayWorld.isSectionYInWorld(value), SECTION_OUTSIDE);
         }
     },
     BLOCK_XZ {
         @Override
         void require(int value, ReplayTables tables) throws ReplayFormatException {
-            within(ReplayLimits.sectionOf(value), ReplayLimits.MAX_SECTION_XZ, BLOCK_OUTSIDE);
+            requireInWorld(ReplayWorld.isBlockXzInWorld(value), BLOCK_OUTSIDE);
         }
     },
     BLOCK_Y {
         @Override
         void require(int value, ReplayTables tables) throws ReplayFormatException {
-            within(ReplayLimits.sectionOf(value), ReplayLimits.MAX_SECTION_Y, BLOCK_OUTSIDE);
+            requireInWorld(ReplayWorld.isBlockYInWorld(value), BLOCK_OUTSIDE);
         }
     },
     DIMENSION_HEIGHT {
@@ -49,12 +49,12 @@ enum ValueRule {
         }
     };
 
-    private static final String SECTION_OUTSIDE = "section outside the world";
-    private static final String BLOCK_OUTSIDE = "block outside the world";
+    static final String SECTION_OUTSIDE = "section outside the world";
+    static final String BLOCK_OUTSIDE = "block outside the world";
 
     abstract void require(int value, ReplayTables tables) throws ReplayFormatException;
 
-    private static void within(int value, int bound, String problem) throws ReplayFormatException {
-        if (value < -bound || value > bound) throw new ReplayFormatException(problem);
+    private static void requireInWorld(boolean inWorld, String problem) throws ReplayFormatException {
+        if (!inWorld) throw new ReplayFormatException(problem);
     }
 }
