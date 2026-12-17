@@ -71,7 +71,7 @@ tasks.register<WriteReleaseManifest>("releaseManifest") {
 val releaseEnvelopeFile = releaseFileProperty(ReleaseProperties.ENVELOPE)
     .orElse(layout.buildDirectory.file("release/modl-release.json"))
 
-val releaseKeysFile = releaseFileProperty(ReleaseProperties.KEYS)
+val releaseTrustedKeys = releaseFileProperty(ReleaseProperties.TRUSTED_KEYS)
     .orElse(layout.projectDirectory.file(ReleaseKeysResource.SOURCE))
 
 tasks.register<WriteReleaseEnvelope>("releaseEnvelope") {
@@ -79,7 +79,7 @@ tasks.register<WriteReleaseEnvelope>("releaseEnvelope") {
     payload = releaseManifestFile
     signatures = releaseFileProperty(ReleaseProperties.SIGNATURES)
         .orElse(layout.buildDirectory.file("release/signatures.txt"))
-    keys = releaseKeysFile
+    keys = releaseTrustedKeys
     envelope = releaseEnvelopeFile
 }
 
@@ -87,7 +87,7 @@ tasks.register<VerifyReleaseEnvelope>("verifyReleaseEnvelope") {
     classpath(releaseToolClasspath)
     releaseVersion = releaseVersionText
     envelope = releaseEnvelopeFile
-    keys = releaseKeysFile
+    keys = releaseTrustedKeys
     payload = releaseManifestFile
     artifacts = releaseArtifacts
     imageJars = releaseDirectoryProperty(ReleaseProperties.IMAGE_JARS)

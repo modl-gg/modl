@@ -280,7 +280,7 @@ jobs:
           KEYS_FILE: libs/update-protocol/src/main/resources/gg/modl/update/release-keys.txt
         run: |
           ./gradlew --quiet releaseEnvelope -Pmodl.releaseManifestFile="$MANIFEST" -Pmodl.releaseSignatures="$SIGNATURES" \
-            -Pmodl.releaseEnvelope="$ENVELOPE" -Pmodl.releaseKeysFile="$KEYS_FILE"
+            -Pmodl.releaseEnvelope="$ENVELOPE" -Pmodl.releaseTrustedKeys="$KEYS_FILE"
 
       - name: Take the server jar out of the pushed image
         env:
