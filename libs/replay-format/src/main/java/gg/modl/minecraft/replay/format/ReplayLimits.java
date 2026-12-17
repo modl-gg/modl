@@ -10,6 +10,11 @@ public final class ReplayLimits {
     public static final int MAX_BLOCK_STATES = 131_072;
     public static final int MAX_STRINGS = 131_072;
     public static final int MAX_BLOCK_ENTITIES = 65_536;
+    public static final long MAX_WORLD_BYTES = 256L * 1024 * 1024;
+    public static final int MAX_COMPACT_STATE = 0xFFFF;
+    public static final int MAX_SECTION_XZ = (1 << 21) - 1;
+    public static final int MAX_SECTION_Y = (1 << 8) - 1;
+    public static final int MAX_DIMENSION_HEIGHT = 4_096;
     public static final int SECTION_BLOCKS_PER_AXIS = 16;
     public static final int SECTION_BLOCK_X_STRIDE = 1;
     public static final int SECTION_BLOCK_Z_STRIDE = SECTION_BLOCKS_PER_AXIS;
@@ -27,6 +32,10 @@ public final class ReplayLimits {
 
     public static int sectionBlock(int localX, int localY, int localZ) {
         return localY * SECTION_BLOCK_Y_STRIDE + localZ * SECTION_BLOCK_Z_STRIDE + localX * SECTION_BLOCK_X_STRIDE;
+    }
+
+    public static int sectionOf(int blockCoordinate) {
+        return Math.floorDiv(blockCoordinate, SECTION_BLOCKS_PER_AXIS);
     }
 
     public static int biomeCell(int cellX, int cellY, int cellZ) {

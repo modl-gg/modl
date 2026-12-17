@@ -13,6 +13,7 @@ import java.io.InputStream;
 public final class ReplayFileReader implements Closeable {
     private static final int BUFFER_BYTES = 64 * 1024;
     private static final int NO_FRAME = -1;
+    private static final int MAX_FRAME_LENGTH_BYTES = 5;
 
     private final InputStream decoded;
     private final CodedInputStream frames;
@@ -23,7 +24,7 @@ public final class ReplayFileReader implements Closeable {
     }
 
     public static ReplayFileReader open(InputStream source, long maxUncompressedBytes) throws IOException {
-        InputStream raw = new SourceInputStream(source);
+        InputStream raw = new BoundedInputStream(new SourceInputStream(source), ReplayLimits.MAX_COMPRESSED_BYTES, "compressed");
         try {
             byte[] prefix = new byte[ReplayFileFormat.prefixLength()];
             new DataInputStream(raw).readFully(prefix);
@@ -32,7 +33,7 @@ public final class ReplayFileReader implements Closeable {
             if (version != ReplayFileFormat.FORMAT_VERSION) {
                 throw new ReplayFormatException("Unsupported replay format version " + version);
             }
-            return new ReplayFileReader(new BoundedInputStream(SingleMemberGzipInputStream.open(raw, BUFFER_BYTES), maxUncompressedBytes));
+            return new ReplayFileReader(new BoundedInputStream(SingleMemberGzipInputStream.open(raw, BUFFER_BYTES), maxUncompressedBytes, "uncompressed"));
         } catch (IOException e) {
             throw classified(e);
         }
@@ -74,11 +75,12 @@ public final class ReplayFileReader implements Closeable {
     private int nextFrameLength() throws IOException {
         frames.resetSizeCounter();
         if (frames.isAtEnd()) return NO_FRAME;
-        int length = frames.readRawVarint32();
-        if (length < 0 || length > ReplayLimits.MAX_FRAME_BYTES) {
-            throw new ReplayFormatException("Replay frame length " + length + " is out of range");
+        int start = frames.getTotalBytesRead();
+        long length = frames.readRawVarint64();
+        if (frames.getTotalBytesRead() - start > MAX_FRAME_LENGTH_BYTES || length < 0 || length > ReplayLimits.MAX_FRAME_BYTES) {
+            throw new ReplayFormatException("Replay frame length " + Long.toUnsignedString(length) + " is out of range");
         }
-        return length;
+        return (int) length;
     }
 
     private static IOException classified(IOException failure) {

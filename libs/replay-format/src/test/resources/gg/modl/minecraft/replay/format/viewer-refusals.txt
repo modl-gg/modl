@@ -1,0 +1,29 @@
+biome index out of range
+block outside the world
+block palette too large
+block state {} out of range
+duplicate header
+event batches out of order
+frame length too large
+invalid dimension height
+malformed frame
+missing header
+not a modl replay
+replay data is not valid gzip
+replay file is too large
+replay file is too short
+replay is too large
+section outside the world
+section without {} states
+string index {} out of range
+string table too large
+the block palette does not start with air
+the first frame is not a header
+too many block entities
+too many events
+too many keyframes
+too many sections
+truncated frame
+truncated frame length
+unsupported replay format {}
+world sections too large

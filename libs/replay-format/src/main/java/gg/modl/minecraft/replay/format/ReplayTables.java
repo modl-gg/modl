@@ -12,6 +12,14 @@ public final class ReplayTables {
         blockStates = grown(blockStates, count, ReplayLimits.MAX_BLOCK_STATES, "too many block states");
     }
 
+    public boolean isPaletteEmpty() {
+        return blockStates == 0;
+    }
+
+    public void requireLeadingAir(String firstBlockStateName) throws ReplayFormatException {
+        if (!ReplayFileFormat.isAir(firstBlockStateName)) throw new ReplayFormatException("the block palette does not start with air");
+    }
+
     public void requireString(int index) throws ReplayFormatException {
         requireRead(index, strings, "string index out of range");
     }

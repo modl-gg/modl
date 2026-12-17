@@ -3,6 +3,8 @@ package gg.modl.minecraft.replay.format;
 import com.google.protobuf.CodedInputStream;
 import com.google.protobuf.WireFormat;
 import gg.modl.proto.modl.v1.ReplayBlockPalette;
+import gg.modl.proto.modl.v1.ReplayBlockState;
+import gg.modl.proto.modl.v1.ReplayEvent;
 import gg.modl.proto.modl.v1.ReplayEventBatch;
 import gg.modl.proto.modl.v1.ReplayFrame;
 import gg.modl.proto.modl.v1.ReplayHeader;
@@ -15,12 +17,10 @@ public final class ReplayFileScan implements ReplayFrameVisitor {
     private static final String MALFORMED_STATES = "malformed section";
     private static final String MALFORMED_BIOMES = "malformed section biomes";
     private static final String MALFORMED_LIGHT = "malformed section light";
-    private static final String MALFORMED_REFERENCE = "malformed table reference";
 
     private final ReplayTables tables = new ReplayTables();
-    private final IndexCheck sectionState = index -> {
-        if (index != 0) tables.requireBlockState(index);
-    };
+    private final FieldWalk walk = new FieldWalk(tables);
+    private final IndexCheck sectionState = this::requireSectionState;
     private final IndexCheck sectionBiome = tables::requireString;
     private boolean started;
     private boolean ended;
@@ -28,6 +28,9 @@ public final class ReplayFileScan implements ReplayFrameVisitor {
     private long events;
     private int keyframes;
     private int blockEntities;
+    private int largestSectionState;
+    private long worldBytes;
+    private long eventTime;
 
     private ReplayFileScan() {
     }
@@ -65,27 +68,26 @@ public final class ReplayFileScan implements ReplayFrameVisitor {
                 header(body);
                 break;
             case ReplayFrame.STRINGS_FIELD_NUMBER:
-                tables.addStrings(count(body, ReplayStringTable.VALUES_FIELD_NUMBER));
+                tables.addStrings(strings(body));
                 break;
             case ReplayFrame.BLOCK_PALETTE_FIELD_NUMBER:
-                tables.addBlockStates(count(body, ReplayBlockPalette.STATES_FIELD_NUMBER));
+                tables.addBlockStates(palette(body));
                 break;
             case ReplayFrame.SECTION_FIELD_NUMBER:
                 section(body);
                 break;
             case ReplayFrame.BLOCK_ENTITY_FIELD_NUMBER:
-                blockEntities = bounded(blockEntities + 1L, ReplayLimits.MAX_BLOCK_ENTITIES, "too many block entities");
-                skipAll(body);
+                blockEntity(body);
                 break;
             case ReplayFrame.KEYFRAME_FIELD_NUMBER:
                 keyframes = bounded(keyframes + 1L, ReplayLimits.MAX_KEYFRAMES, "too many keyframes");
-                references(body, ReplayReferences.KEYFRAME);
+                rest(body, ReplayRules.KEYFRAME);
                 break;
             case ReplayFrame.EVENTS_FIELD_NUMBER:
                 eventBatch(body);
                 break;
             case ReplayFrame.END_FIELD_NUMBER:
-                skipAll(body);
+                rest(body, ReplayRules.END);
                 ended = true;
                 break;
             default:
@@ -97,76 +99,64 @@ public final class ReplayFileScan implements ReplayFrameVisitor {
         if (started) throw problem("second header");
         started = true;
         int version = 0;
+        int seen = 0;
         for (int tag = body.readTag(); tag != 0; tag = body.readTag()) {
-            if (WireFormat.getTagFieldNumber(tag) == ReplayHeader.FORMAT_VERSION_FIELD_NUMBER
-                    && WireFormat.getTagWireType(tag) == WireFormat.WIRETYPE_VARINT) {
-                version = body.readUInt32();
-            } else {
-                body.skipField(tag);
-            }
+            if (is(tag, ReplayHeader.FORMAT_VERSION_FIELD_NUMBER, WireFormat.WIRETYPE_VARINT)) version = body.readUInt32();
+            else seen |= walk.field(body, ReplayRules.HEADER, tag);
         }
+        walk.finish(ReplayRules.HEADER, seen);
         if (version != ReplayFileFormat.FORMAT_VERSION) throw problem("header version mismatch");
     }
 
-    private void eventBatch(CodedInputStream body) throws IOException {
-        for (int tag = body.readTag(); tag != 0; tag = body.readTag()) {
-            if (WireFormat.getTagFieldNumber(tag) != ReplayEventBatch.EVENTS_FIELD_NUMBER) {
-                body.skipField(tag);
-                continue;
-            }
-            if (++events > ReplayLimits.MAX_EVENTS) throw problem("too many events");
-            if (WireFormat.getTagWireType(tag) == WireFormat.WIRETYPE_LENGTH_DELIMITED) {
-                nested(body, ReplayReferences.EVENT);
-            } else {
-                body.skipField(tag);
-            }
-        }
-    }
-
-    private void references(CodedInputStream body, ReferenceShape shape) throws IOException {
+    private int strings(CodedInputStream body) throws IOException {
+        int count = 0;
         int seen = 0;
         for (int tag = body.readTag(); tag != 0; tag = body.readTag()) {
-            int field = WireFormat.getTagFieldNumber(tag);
-            if (shape.isString(field)) {
-                tables.requireString(referenceIndex(body, tag));
-                seen |= ReferenceShape.bit(field);
-            } else if (shape.isBlockState(field)) {
-                tables.requireBlockState(referenceIndex(body, tag));
-                seen |= ReferenceShape.bit(field);
-            } else if (shape.hasMessage(field)) {
-                if (WireFormat.getTagWireType(tag) != WireFormat.WIRETYPE_LENGTH_DELIMITED) throw problem(MALFORMED_REFERENCE);
-                nested(body, shape.message(field));
+            if (WireFormat.getTagFieldNumber(tag) == ReplayStringTable.VALUES_FIELD_NUMBER) count++;
+            seen |= walk.field(body, ReplayRules.STRINGS, tag);
+        }
+        walk.finish(ReplayRules.STRINGS, seen);
+        return count;
+    }
+
+    private int palette(CodedInputStream body) throws IOException {
+        boolean leading = tables.isPaletteEmpty();
+        int count = 0;
+        int seen = 0;
+        for (int tag = body.readTag(); tag != 0; tag = body.readTag()) {
+            if (WireFormat.getTagFieldNumber(tag) == ReplayBlockPalette.STATES_FIELD_NUMBER) count++;
+            if (leading && is(tag, ReplayBlockPalette.STATES_FIELD_NUMBER, WireFormat.WIRETYPE_LENGTH_DELIMITED)) {
+                leading = false;
+                leadingState(body);
             } else {
-                body.skipField(tag);
+                seen |= walk.field(body, ReplayRules.PALETTE, tag);
             }
         }
-        requireAbsentReferences(shape, shape.presentWithoutTag() & ~seen);
+        walk.finish(ReplayRules.PALETTE, seen);
+        return count;
     }
 
-    private void requireAbsentReferences(ReferenceShape shape, int absent) throws ReplayFormatException {
-        for (int field = 1; absent != 0 && field < Integer.SIZE; field++) {
-            if ((absent & ReferenceShape.bit(field)) == 0) continue;
-            if (shape.isString(field)) tables.requireString(0);
-            else tables.requireBlockState(0);
-            absent &= ~ReferenceShape.bit(field);
-        }
-    }
-
-    private void nested(CodedInputStream body, ReferenceShape shape) throws IOException {
+    private void leadingState(CodedInputStream body) throws IOException {
         int outer = body.pushLimit(body.readRawVarint32());
-        references(body, shape);
+        String name = "";
+        int seen = 0;
+        for (int tag = body.readTag(); tag != 0; tag = body.readTag()) {
+            if (is(tag, ReplayBlockState.NAME_FIELD_NUMBER, WireFormat.WIRETYPE_LENGTH_DELIMITED)) name = FieldWalk.text(body);
+            else seen |= walk.field(body, ReplayRules.BLOCK_STATE, tag);
+        }
+        walk.finish(ReplayRules.BLOCK_STATE, seen);
         body.popLimit(outer);
-    }
-
-    private static int referenceIndex(CodedInputStream body, int tag) throws IOException {
-        if (WireFormat.getTagWireType(tag) != WireFormat.WIRETYPE_VARINT) throw problem(MALFORMED_REFERENCE);
-        return body.readUInt32();
+        tables.requireLeadingAir(name);
     }
 
     private void section(CodedInputStream body) throws IOException {
         sections = bounded(sections + 1L, ReplayLimits.MAX_SECTIONS, "too many sections");
+        largestSectionState = 0;
         int blocks = 0;
         int biomes = 0;
+        int skyLight = 0;
+        int blockLight = 0;
+        int seen = 0;
         for (int tag = body.readTag(); tag != 0; tag = body.readTag()) {
             switch (WireFormat.getTagFieldNumber(tag)) {
                 case ReplayWorldSection.STATES_FIELD_NUMBER:
@@ -176,15 +166,88 @@ public final class ReplayFileScan implements ReplayFrameVisitor {
                     biomes = sectionIndexes(body, tag, biomes, ReplayLimits.BIOME_CELLS, MALFORMED_BIOMES, sectionBiome);
                     break;
                 case ReplayWorldSection.SKY_LIGHT_FIELD_NUMBER:
+                    skyLight = light(body, tag);
+                    break;
                 case ReplayWorldSection.BLOCK_LIGHT_FIELD_NUMBER:
-                    light(body, tag);
+                    blockLight = light(body, tag);
                     break;
                 default:
-                    body.skipField(tag);
+                    seen |= walk.field(body, ReplayRules.SECTION, tag);
             }
         }
+        walk.finish(ReplayRules.SECTION, seen);
         requireNoneOrWhole(blocks, ReplayLimits.SECTION_STATES, MALFORMED_STATES);
         requireNoneOrWhole(biomes, ReplayLimits.BIOME_CELLS, MALFORMED_BIOMES);
+        chargeWorld(statesBytes() + skyLight + blockLight + (long) biomes * Integer.BYTES);
+    }
+
+    private void requireSectionState(int index) throws ReplayFormatException {
+        if (index == 0) return;
+        tables.requireBlockState(index);
+        largestSectionState = Math.max(largestSectionState, index);
+    }
+
+    private long statesBytes() {
+        if (largestSectionState == 0) return 0;
+        int bytesPerState = largestSectionState > ReplayLimits.MAX_COMPACT_STATE ? Integer.BYTES : Short.BYTES;
+        return (long) ReplayLimits.SECTION_STATES * bytesPerState;
+    }
+
+    private void chargeWorld(long bytes) throws ReplayFormatException {
+        worldBytes += bytes;
+        if (worldBytes > ReplayLimits.MAX_WORLD_BYTES) throw problem("world sections too large");
+    }
+
+    private void blockEntity(CodedInputStream body) throws IOException {
+        blockEntities = bounded(blockEntities + 1L, ReplayLimits.MAX_BLOCK_ENTITIES, "too many block entities");
+        rest(body, ReplayRules.BLOCK_ENTITY);
+    }
+
+    private void eventBatch(CodedInputStream body) throws IOException {
+        long start = 0;
+        long elapsed = 0;
+        int seen = 0;
+        for (int tag = body.readTag(); tag != 0; tag = body.readTag()) {
+            if (is(tag, ReplayEventBatch.START_MS_FIELD_NUMBER, WireFormat.WIRETYPE_VARINT)) {
+                start = Integer.toUnsignedLong(body.readUInt32());
+            } else if (is(tag, ReplayEventBatch.EVENTS_FIELD_NUMBER, WireFormat.WIRETYPE_LENGTH_DELIMITED)) {
+                if (++events > ReplayLimits.MAX_EVENTS) throw problem("too many events");
+                elapsed += event(body);
+            } else {
+                seen |= walk.field(body, ReplayRules.EVENT_BATCH, tag);
+            }
+        }
+        walk.finish(ReplayRules.EVENT_BATCH, seen);
+        if (start < eventTime) throw problem("event batches out of order");
+        eventTime = start + elapsed;
+    }
+
+    private long event(CodedInputStream body) throws IOException {
+        int outer = body.pushLimit(body.readRawVarint32());
+        long delta = 0;
+        int seen = 0;
+        for (int tag = body.readTag(); tag != 0; tag = body.readTag()) {
+            if (is(tag, ReplayEvent.DELTA_MS_FIELD_NUMBER, WireFormat.WIRETYPE_VARINT)) {
+                delta = Integer.toUnsignedLong(body.readUInt32());
+            } else if (is(tag, ReplayEvent.BLOCK_ENTITY_FIELD_NUMBER, WireFormat.WIRETYPE_LENGTH_DELIMITED)) {
+                int entity = body.pushLimit(body.readRawVarint32());
+                blockEntity(body);
+                body.popLimit(entity);
+            } else {
+                seen |= walk.field(body, ReplayRules.EVENT, tag);
+            }
+        }
+        walk.finish(ReplayRules.EVENT, seen);
+        body.popLimit(outer);
+        return delta;
+    }
+
+    private void rest(CodedInputStream body, MessageRules rules) throws IOException {
+        int seen = 0;
+        for (int tag = body.readTag(); tag != 0; tag = body.readTag()) {
+            seen |= walk.field(body, rules, tag);
+        }
+        walk.finish(rules, seen);
     }
 
     private static int sectionIndexes(CodedInputStream body, int tag, int counted, int whole, String problem, IndexCheck check) throws IOException {
@@ -213,30 +276,20 @@ public final class ReplayFileScan implements ReplayFrameVisitor {
         return count;
     }
 
-    private static void light(CodedInputStream body, int tag) throws IOException {
+    private static int light(CodedInputStream body, int tag) throws IOException {
         if (WireFormat.getTagWireType(tag) != WireFormat.WIRETYPE_LENGTH_DELIMITED) throw problem(MALFORMED_LIGHT);
         int length = body.readRawVarint32();
         requireNoneOrWhole(length, ReplayLimits.SECTION_LIGHT_BYTES, MALFORMED_LIGHT);
         body.skipRawBytes(length);
+        return length;
+    }
+
+    private static boolean is(int tag, int field, int wireType) {
+        return WireFormat.getTagFieldNumber(tag) == field && WireFormat.getTagWireType(tag) == wireType;
     }
 
     private static void requireNoneOrWhole(int count, int whole, String problem) throws ReplayFormatException {
         if (count != 0 && count != whole) throw problem(problem);
-    }
-
-    private static int count(CodedInputStream body, int repeatedField) throws IOException {
-        int count = 0;
-        for (int tag = body.readTag(); tag != 0; tag = body.readTag()) {
-            if (WireFormat.getTagFieldNumber(tag) == repeatedField) count++;
-            body.skipField(tag);
-        }
-        return count;
-    }
-
-    private static void skipAll(CodedInputStream body) throws IOException {
-        for (int tag = body.readTag(); tag != 0; tag = body.readTag()) {
-            body.skipField(tag);
-        }
     }
 
     private static int bounded(long value, int limit, String problem) throws ReplayFormatException {

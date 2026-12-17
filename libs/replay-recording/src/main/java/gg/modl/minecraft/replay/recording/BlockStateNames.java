@@ -3,6 +3,7 @@ package gg.modl.minecraft.replay.recording;
 import com.github.retrooper.packetevents.protocol.player.ClientVersion;
 import com.github.retrooper.packetevents.protocol.world.states.WrappedBlockState;
 import com.github.retrooper.packetevents.protocol.world.states.type.StateValue;
+import gg.modl.minecraft.replay.format.ReplayFileFormat;
 import gg.modl.proto.modl.v1.ReplayBlockProperty;
 import gg.modl.proto.modl.v1.ReplayBlockState;
 
@@ -14,7 +15,6 @@ import java.util.concurrent.ConcurrentHashMap;
 
 final class BlockStateNames {
     static final String UNKNOWN = "minecraft:unknown";
-    private static final String AIR = "minecraft:air";
     private static final int MAX_CACHED = 65536;
 
     private final ClientVersion version;
@@ -25,7 +25,7 @@ final class BlockStateNames {
     }
 
     static ReplayBlockState air() {
-        return ReplayBlockState.newBuilder().setName(AIR).build();
+        return ReplayBlockState.newBuilder().setName(ReplayFileFormat.AIR_BLOCK_STATE).build();
     }
 
     ReplayBlockState state(int globalId) {
