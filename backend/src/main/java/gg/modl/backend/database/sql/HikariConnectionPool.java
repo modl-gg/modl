@@ -15,7 +15,7 @@ final class HikariConnectionPool {
     static final Consumer<HikariConfig> NO_SETTINGS = config -> {
     };
 
-    private static final Duration OPENING_WAIT = ExternalSessions.CONNECT_TIMEOUT.plus(CONNECTION_TIMEOUT);
+    private static final Duration OPENING_WAIT = DriverDataSource.DEFAULT_LOGIN_TIMEOUT.plus(CONNECTION_TIMEOUT);
 
     private final HikariDataSource pool;
     private final PoolConnectionSource connections;
