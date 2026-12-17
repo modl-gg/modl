@@ -2,7 +2,7 @@ import { Endpoints, LOGIN_LINK_URL, PlayerCommands } from "../lib/contract";
 import { jsonField, jsonString } from "../lib/http";
 import { settings } from "../lib/settings";
 import { offlineUuid } from "../lib/util";
-import { defineScenario, type ScenarioContext } from "./framework";
+import { COVERAGE, defineScenario, type ScenarioContext } from "./framework";
 import { isLinkedTo } from "./support";
 
 function redactToken(text: string): string {
@@ -13,6 +13,7 @@ export const panelLinkLogin = defineScenario({
   name: "panel-link-login",
   description: "claim, owner sign-in code or email-code login, link the Minecraft account with /modl link, and log in with the /modl panel link",
   topologies: ["standalone", "network", "remote"],
+  coverage: COVERAGE.everywhere,
   async run(t: ScenarioContext) {
     await t.step("the owner gets a new panel session through the setup code or a console login code", async () => {
       const { path, profile } = await t.instance.newOwnerSession();

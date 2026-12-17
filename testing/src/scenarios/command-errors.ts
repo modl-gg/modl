@@ -1,5 +1,5 @@
 import { CommandErrorMessages, ConsoleCommands, PlayerCommands } from "../lib/contract";
-import { defineScenario, type ScenarioContext } from "./framework";
+import { COVERAGE, defineScenario, type ScenarioContext } from "./framework";
 
 const UNKNOWN_PUNISHMENT_ID = "ZZZZZZZZ";
 const EXTRA_INPUT = "extra";
@@ -19,6 +19,7 @@ export const commandErrors = defineScenario({
   name: "command-errors",
   description: "incomplete or mistyped modl commands reach modl on every platform and are answered with its own localized command errors, never with the server's command parser text, and a player's tab completion lists the online players",
   topologies: ["standalone", "network", "network-bungee", "remote"],
+  coverage: COVERAGE.everywhere,
   async run(t: ScenarioContext) {
     await t.step("the console gets modl's missing argument error for /ban without a player", async () =>
       expectConsoleAnswer(t, ConsoleCommands.banWithoutTarget, CommandErrorMessages.missingArgument("ban")),

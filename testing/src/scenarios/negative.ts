@@ -11,7 +11,7 @@ import { CONTAINER_PORTS } from "../lib/topologies/compose";
 import { EMBEDDED_PORT } from "../lib/topologies/modl-config";
 import { connectionFile, modlConfigFile, patchConnection } from "../lib/topologies/server-files";
 import { randomSecret } from "../lib/util";
-import { defineScenario, type ScenarioContext } from "./framework";
+import { COVERAGE, defineScenario, type ScenarioContext } from "./framework";
 import { expectJoinRefused, memberNames, notOnFabric, serverReloads } from "./support";
 
 const RECONFIGURE_TIMEOUT_MS = 420_000;
@@ -69,6 +69,7 @@ export const missingPacketEvents = defineScenario({
   name: "missing-packetevents",
   description: "Paper without PacketEvents keeps modl loaded but failed closed: the console repeats what to install, players are refused with a message naming PacketEvents, its commands refuse while /modl status still reports, and modl recovers once it is installed",
   topologies: ["standalone"],
+  coverage: COVERAGE.everywhere,
   unsupportedBy: notOnFabric("PacketEvents is optional on Fabric; fabric-without-packetevents checks that modl runs without it"),
   async run(t: ScenarioContext) {
     const server = t.coreServer;
@@ -111,6 +112,7 @@ export const panelPortInUse = defineScenario({
   name: "panel-port-in-use",
   description: "an embedded.port equal to the game port, or bound by another process, disables modl with a clear message instead of a stack trace, and its commands refuse while /modl status still reports",
   topologies: ["standalone"],
+  coverage: COVERAGE.everywhere,
   async run(t: ScenarioContext) {
     const server = t.coreServer;
     const handle = t.env.server(server);
@@ -265,6 +267,7 @@ export const wrongMemberApiKey = defineScenario({
   name: "wrong-member-key",
   description: "a server behind the proxy with a wrong remote.api-key repeats a warning that names the setting, still lets players in through the proxy, and rejoins the network once fixed",
   topologies: ["network", "network-bungee"],
+  coverage: COVERAGE.everywhere,
   run: wrongMemberKey,
 });
 
@@ -273,6 +276,7 @@ export const wrongRemoteApiKey = defineScenario({
   description:
     "a remote-mode server with a wrong remote.api-key says the API key was rejected and which setting to fix, refuses logins, and connects without a restart once the key in connection.yml is fixed",
   topologies: ["remote"],
+  coverage: COVERAGE.everywhere,
   run: wrongRemoteKey,
 });
 
@@ -304,6 +308,7 @@ export const invalidDateSettings = defineScenario({
   description:
     "an invalid locale_config.date_format and an unknown locale_config.timezone each print one allowlisted warning naming the fallback, and modl starts with the defaults",
   topologies: ["standalone", "remote"],
+  coverage: COVERAGE.everywhere,
   async run(t: ScenarioContext) {
     const server = t.coreServer;
     const file = modlConfigFile(t.env.server(server).dataDir);
@@ -342,6 +347,7 @@ export const embeddedNeedsJava21 = defineScenario({
   description:
     "mode: embedded on a Java 8 server keeps modl loaded but failed closed, names the Java 21 requirement and mode: remote as the fix, refuses players, and recovers once mode: remote is back",
   topologies: ["remote"],
+  coverage: COVERAGE.everywhere,
   lines: ["legacy", "fabric-1.20.1"],
   unsupportedBy: (options) => {
     const java = requestedJava(options);

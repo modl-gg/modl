@@ -32,7 +32,7 @@ export interface Scenario {
   description: string;
   topologies: readonly TopologyName[];
   lines?: readonly LineName[];
-  coverage?: Coverage;
+  coverage: Coverage;
   setupPhase?: SetupPhase;
   unsupportedBy?(options: UpOptions): string | null;
   run(t: ScenarioContext): Promise<void>;

@@ -1,12 +1,13 @@
 import { Endpoints } from "../lib/contract";
 import { jsonField } from "../lib/http";
 import { lineOf } from "../lib/lines";
-import { defineScenario, type ScenarioContext } from "./framework";
+import { COVERAGE, defineScenario, type ScenarioContext } from "./framework";
 
 export const smoke = defineScenario({
   name: "smoke",
   description: "a player joins and chats; the panel serves the SPA, health and the public setup status",
   topologies: ["standalone", "network", "network-bungee", "remote"],
+  coverage: COVERAGE.everywhere,
   async run(t: ScenarioContext) {
     const bot = await t.step("a player joins through the entry point", async () => t.bot(t.playerName("Smoke")));
 

@@ -1,5 +1,5 @@
 import { ConsoleCommands, StaffMessages } from "../lib/contract";
-import { defineScenario, type ScenarioContext } from "./framework";
+import { COVERAGE, defineScenario, type ScenarioContext } from "./framework";
 import { memberNames, probeMovement } from "./support";
 
 const HELD_WITHIN_BLOCKS = 0.2;
@@ -11,6 +11,7 @@ export const freezeSurvivesRejoin = defineScenario({
   name: "freeze-survives-rejoin",
   description: "a console teleport does not move a frozen player away, a frozen player who disconnects is still frozen when they join again, and the next freeze toggle releases them",
   topologies: ["standalone", "network", "network-bungee"],
+  coverage: COVERAGE.everywhere,
   async run(t: ScenarioContext) {
     const name = t.playerName("FrzR");
     const target = await t.step("a target joins", async () => t.bot(name));

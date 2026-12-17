@@ -1,7 +1,7 @@
 import { ConsoleCommands, PARDON_SUCCESS, PlayerNotices, publicPunishmentNotice, punishmentIssued } from "../lib/contract";
 import type { TestBot } from "../lib/bots/bot";
 import { TOPOLOGY_NAMES } from "../lib/state";
-import { defineScenario, type ScenarioContext } from "./framework";
+import { COVERAGE, defineScenario, type ScenarioContext } from "./framework";
 
 async function observerSees(t: ScenarioContext, speaker: TestBot, observer: TestBot, marker: string): Promise<boolean> {
   const since = observer.lastSeq;
@@ -14,6 +14,7 @@ export const muteChat = defineScenario({
   name: "mute-chat",
   description: "a console mute blocks the target's chat in realtime; unmute restores it",
   topologies: TOPOLOGY_NAMES,
+  coverage: COVERAGE.everywhere,
   async run(t: ScenarioContext) {
     const targetName = t.playerName("Mute");
     const target = await t.step("the target joins", async () => t.bot(targetName));

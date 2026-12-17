@@ -1,5 +1,5 @@
 import { ConsoleCommands, ConsolePatterns, PlayerCommands, StaffMessages } from "../lib/contract";
-import { defineScenario, type ScenarioContext } from "./framework";
+import { COVERAGE, defineScenario, type ScenarioContext } from "./framework";
 import { probeMovement, reloadUnsupported } from "./support";
 
 const MEMBER = "survival";
@@ -9,6 +9,7 @@ export const memberReloadResyncsFreeze = defineScenario({
   name: "member-reload-resyncs-freeze",
   description: "a player frozen on a Paper server behind the proxy stays frozen after that server reloads, because the network hub resends the proxy's moderation state",
   topologies: ["network", "network-bungee"],
+  coverage: COVERAGE.everywhere,
   unsupportedBy: reloadUnsupported,
   async run(t: ScenarioContext) {
     const target = await t.step("a target joins through the proxy", async () => t.bot(t.playerName("Frz")));

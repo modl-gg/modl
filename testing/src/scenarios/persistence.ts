@@ -1,6 +1,6 @@
 import { ConsoleCommands, punishmentIssued } from "../lib/contract";
 import { TOPOLOGY_NAMES } from "../lib/state";
-import { defineScenario, type ScenarioContext } from "./framework";
+import { COVERAGE, defineScenario, type ScenarioContext } from "./framework";
 import { awaitMembersOnHub, expectJoinRefused, memberNames, ownerSession } from "./support";
 
 interface Seed {
@@ -39,6 +39,7 @@ export const restartPersistence = defineScenario({
   name: "restart-persistence",
   description: "a graceful restart of the server holding the data keeps the claim, sessions, links and punishments",
   topologies: TOPOLOGY_NAMES,
+  coverage: COVERAGE.everywhere,
   async run(t: ScenarioContext) {
     const server = t.env.state.dataServer;
     const seed = await t.step("seed data", async () => seedData(t, "Keep"));
@@ -60,6 +61,7 @@ export const crashRecovery = defineScenario({
   name: "crash-recovery",
   description: "a SIGKILL of the server holding the data recovers on the next start with data intact",
   topologies: TOPOLOGY_NAMES,
+  coverage: COVERAGE.everywhere,
   async run(t: ScenarioContext) {
     const server = t.env.state.dataServer;
     const seed = await t.step("seed data", async () => seedData(t, "Crash"));

@@ -3,7 +3,7 @@ import { CommandBlockCommands, CommandSourceMessages, ConsoleCommands, ConsolePa
 import { isFabricLine, lineOf } from "../lib/lines";
 import { FABRIC_LINE_NAMES } from "../lib/state";
 import { modlConfigFile } from "../lib/topologies/server-files";
-import { defineScenario, type ScenarioContext } from "./framework";
+import { COVERAGE, defineScenario, type ScenarioContext } from "./framework";
 import type { TestBot } from "../lib/bots/bot";
 
 const COMMAND_BLOCKS = "command_sources.command_blocks";
@@ -164,6 +164,7 @@ export const commandSources = defineScenario({
   description:
     "command blocks and /execute as are refused with a message naming their config.yml switch, sign click commands are always refused on Paper (also through /execute as another player), a command block runs as the console once command_sources.command_blocks is on and /modl reload ran, /execute as runs with the target player's role once command_sources.execute_as is on, and a non-staff player gains no staff power through either",
   topologies: ["standalone"],
+  coverage: COVERAGE.everywhere,
   lines: ["latest", "1.21", ...FABRIC_LINE_NAMES],
   async run(t: ScenarioContext) {
     const file = modlConfigFile(t.env.server(t.coreServer).dataDir);

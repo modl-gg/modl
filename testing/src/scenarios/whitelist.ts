@@ -1,7 +1,7 @@
 import { Endpoints } from "../lib/contract";
 import { HttpStatus } from "../lib/http";
 import { offlineUuid } from "../lib/util";
-import { defineScenario, type ScenarioContext } from "./framework";
+import { COVERAGE, defineScenario, type ScenarioContext } from "./framework";
 import { expectJoinRefused, ownerSession } from "./support";
 
 const WHITELIST_CHANGED = /white-?list/i;
@@ -21,6 +21,7 @@ export const whitelist = defineScenario({
   name: "whitelist",
   description: "the server whitelist refuses an unlisted player before modl stores anything, and listed players and operators join",
   topologies: ["standalone", "remote"],
+  coverage: COVERAGE.everywhere,
   async run(t: ScenarioContext) {
     const outsider = offlineListName(t, "Unlisted");
     const listed = offlineListName(t, "Listed");
