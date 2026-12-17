@@ -81,8 +81,8 @@ class ReplayCommandTest {
         command.stop(console, "Steve");
 
         assertEquals(Arrays.asList("stop " + TARGET + " Steve", "stop " + TARGET + " Steve"), replays.calls);
-        assertEquals(Arrays.asList(locale.getMessage("replay.recording_kept", mapOf("player", "Steve",
-                "origin", locale.getMessage("replay.origins.anticheat_flag"))), message("replay.record_stopped")), console.messages());
+        assertEquals(Arrays.asList(locale.text("replay.recording_kept", mapOf("player", "Steve",
+                "origin", locale.text("replay.origins.anticheat_flag").legacyText())).legacyText(), message("replay.record_stopped")), console.messages());
     }
 
     @Test
@@ -93,9 +93,9 @@ class ReplayCommandTest {
         command.status(console, "Steve");
 
         assertEquals(Arrays.asList(
-                locale.getMessage("replay.status_recording", mapOf("player", "Steve",
-                        "origin", locale.getMessage("replay.origins.staff"), "duration", "2m")),
-                locale.getMessage("replay.memory", mapOf("used", "1.5", "limit", "64.0", "recordings", "2"))),
+                locale.text("replay.status_recording", mapOf("player", "Steve",
+                        "origin", locale.text("replay.origins.staff").legacyText(), "duration", "2m")).legacyText(),
+                locale.text("replay.memory", mapOf("used", "1.5", "limit", "64.0", "recordings", "2")).legacyText()),
                 console.messages());
     }
 
@@ -189,7 +189,7 @@ class ReplayCommandTest {
         command.record(console, "Nobody");
 
         assertTrue(replays.calls.isEmpty());
-        assertEquals(Collections.singletonList(locale.getMessage("general.player_not_found")), console.messages());
+        assertEquals(Collections.singletonList(locale.text("general.player_not_found").legacyText()), console.messages());
     }
 
     @Test
@@ -197,7 +197,7 @@ class ReplayCommandTest {
         command.status(console, null);
 
         assertTrue(replays.calls.isEmpty());
-        assertEquals(Collections.singletonList(locale.getMessage("replay.console_specify_player")), console.messages());
+        assertEquals(Collections.singletonList(locale.text("replay.console_specify_player").legacyText()), console.messages());
     }
 
     @Test
@@ -206,11 +206,11 @@ class ReplayCommandTest {
 
         command.record(console, "Steve");
 
-        assertEquals(Collections.singletonList(locale.getMessage("replay.not_available")), console.messages());
+        assertEquals(Collections.singletonList(locale.text("replay.not_available").legacyText()), console.messages());
     }
 
     private String message(String key) {
-        return locale.getMessage(key, mapOf("player", "Steve"));
+        return locale.text(key, mapOf("player", "Steve")).legacyText();
     }
 
     private static final class FakeReplays implements ReplayService {

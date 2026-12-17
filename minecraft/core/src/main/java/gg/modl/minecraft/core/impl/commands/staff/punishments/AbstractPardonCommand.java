@@ -1,5 +1,7 @@
 package gg.modl.minecraft.core.impl.commands.staff.punishments;
 
+import gg.modl.minecraft.core.command.ChatTextActor;
+import gg.modl.minecraft.core.text.ChatText;
 import revxrsal.commands.command.CommandActor;
 import gg.modl.minecraft.api.AbstractPlayer;
 import gg.modl.minecraft.api.PlayerNames;
@@ -49,16 +51,16 @@ public abstract class AbstractPardonCommand {
             new CommandErrorReplies(localeManager).send(actor, CommandError.invalidPlayer(playerName));
             return;
         }
-        String displayType = scope.word(localeManager);
+        ChatText displayType = scope.word(localeManager);
 
         httpClientHolder.getClient().pardonPlayer(new PardonPlayerRequest(
             playerName, issuerName, actionIssuer, scope.wireType(), reason.isEmpty() ? null : reason
         )).thenAccept(response -> {
             if (response.hasPardoned()) {
-                actor.reply(localeManager.getMessage("pardon.success_player",
+                ChatTextActor.reply(actor, localeManager.text("pardon.success_player",
                     mapOf("player", playerName, "type", displayType, "count", String.valueOf(response.getPardonedCount()))));
                 invalidatePlayerCache(playerName, scope);
-            } else actor.reply(localeManager.getMessage("pardon.no_active_punishment",
+            } else ChatTextActor.reply(actor, localeManager.text("pardon.no_active_punishment",
                     mapOf("player", playerName, "type", displayType)));
         }).exceptionally(throwable -> {
             CommandUtil.handleException(actor, throwable, localeManager, "pardon.error");
@@ -73,21 +75,21 @@ public abstract class AbstractPardonCommand {
 
         httpClientHolder.getClient().pardonPunishment(request).thenAccept(response -> {
             if (response.hasPardoned()) {
-                actor.reply(localeManager.getMessage("pardon.success_id",
+                ChatTextActor.reply(actor, localeManager.text("pardon.success_id",
                     mapOf("id", target)));
                 cache.endPunishment(target);
-            } else actor.reply(localeManager.getMessage("pardon.already_pardoned_id",
+            } else ChatTextActor.reply(actor, localeManager.text("pardon.already_pardoned_id",
                     mapOf("id", target)));
         }).exceptionally(throwable -> {
             Throwable cause = throwable.getCause() != null ? throwable.getCause() : throwable;
 
             if (cause instanceof PanelUnavailableException) {
-                actor.reply(ApiFailures.unavailable(localeManager, (PanelUnavailableException) cause));
+                ChatTextActor.reply(actor, ApiFailures.unavailable(localeManager, (PanelUnavailableException) cause));
                 return null;
             }
 
             if (ApiClientException.isPermissionDenied(cause)) {
-                actor.reply(localeManager.getMessage("general.no_permission"));
+                ChatTextActor.reply(actor, localeManager.text("general.no_permission"));
                 return null;
             }
 
@@ -98,18 +100,18 @@ public abstract class AbstractPardonCommand {
 
             String errorMessage = cause.getMessage();
             if (ApiFailures.PUNISHMENT_TYPE_MISMATCH.equals(ApiClientException.codeOf(cause))) replyWrongType(actor, target, scope, errorMessage);
-            else actor.reply(localeManager.getMessage("pardon.error",
+            else ChatTextActor.reply(actor, localeManager.text("pardon.error",
                     mapOf("error", localeManager.sanitizeErrorMessage(errorMessage))));
             return null;
         });
     }
 
     private void replyWrongType(CommandActor actor, String target, PardonScope scope, @Nullable String errorMessage) {
-        if (scope == PardonScope.BAN) actor.reply(localeManager.getMessage("pardon.error_wrong_type_ban",
+        if (scope == PardonScope.BAN) ChatTextActor.reply(actor, localeManager.text("pardon.error_wrong_type_ban",
                 mapOf("id", target)));
-        else if (scope == PardonScope.MUTE) actor.reply(localeManager.getMessage("pardon.error_wrong_type_mute",
+        else if (scope == PardonScope.MUTE) ChatTextActor.reply(actor, localeManager.text("pardon.error_wrong_type_mute",
                 mapOf("id", target)));
-        else actor.reply(localeManager.getMessage("pardon.error",
+        else ChatTextActor.reply(actor, localeManager.text("pardon.error",
                 mapOf("error", localeManager.sanitizeErrorMessage(errorMessage))));
     }
 

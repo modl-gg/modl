@@ -1,5 +1,6 @@
 package gg.modl.minecraft.core.impl.commands.staff;
 
+import gg.modl.minecraft.core.command.ChatTextActor;
 import gg.modl.minecraft.core.connection.PanelUrl;
 import dev.simplix.cirrus.player.CirrusPlayerWrapper;
 import gg.modl.minecraft.api.Punishment;
@@ -18,8 +19,11 @@ import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.punishment.PunishmentDetailLookup;
 import gg.modl.minecraft.core.staff.action.AuthorizedStaff;
 import gg.modl.minecraft.core.staff.action.StaffRequirements;
+import gg.modl.minecraft.core.text.ChatText;
+import gg.modl.minecraft.core.text.Decoration;
+import gg.modl.minecraft.core.text.NamedColor;
+import gg.modl.minecraft.core.text.TextClick;
 import gg.modl.minecraft.core.util.ApiFailures;
-import gg.modl.minecraft.core.util.ClickableJsonMessage;
 import gg.modl.minecraft.core.util.CommandUtil;
 import lombok.RequiredArgsConstructor;
 import revxrsal.commands.annotation.Command;
@@ -41,18 +45,18 @@ public class PunishmentActionCommand {
     @StaffOnly
     public void punishmentAction(CommandActor actor, String action, String punishmentId) {
         if (CommandUtil.isConsole(actor)) {
-            actor.reply(localeManager.getMessage("general.gui_requires_player"));
+            ChatTextActor.reply(actor, localeManager.text("general.gui_requires_player"));
             return;
         }
 
         if (!PunishmentIds.isWellFormed(punishmentId)) {
-            actor.reply(localeManager.getMessage("print.punishment_detail.not_found", mapOf("id", punishmentId)));
+            ChatTextActor.reply(actor, localeManager.text("print.punishment_detail.not_found", mapOf("id", punishmentId)));
             return;
         }
 
         if ("modify".equals(action)) {
             if (!platform.areMenusAvailable()) {
-                actor.reply(localeManager.getMessage("general.gui_unavailable"));
+                ChatTextActor.reply(actor, localeManager.text("general.gui_unavailable"));
                 return;
             }
             openModifyMenu(actor, punishmentId);
@@ -61,7 +65,7 @@ public class PunishmentActionCommand {
         } else if ("upload-evidence".equals(action)) {
             openUploadPage(actor, punishmentId);
         } else {
-            actor.reply(localeManager.getMessage("punishment_action.unknown_action", mapOf("action", action)));
+            ChatTextActor.reply(actor, localeManager.text("punishment_action.unknown_action", mapOf("action", action)));
         }
     }
 
@@ -70,7 +74,7 @@ public class PunishmentActionCommand {
 
         PunishmentDetailLookup.find(httpClient, punishmentId).<Void>thenCompose(found -> {
             if (!found.isPresent()) {
-                actor.reply(localeManager.getMessage("print.punishment_detail.not_found", mapOf("id", punishmentId)));
+                ChatTextActor.reply(actor, localeManager.text("print.punishment_detail.not_found", mapOf("id", punishmentId)));
                 return CompletableFuture.<Void>completedFuture(null);
             }
 
@@ -78,7 +82,7 @@ public class PunishmentActionCommand {
             UUID playerUuid = UUID.fromString(detail.getPlayerUuid());
             return httpClient.getPlayerProfile(playerUuid).thenAccept(profileResponse -> {
                 if (profileResponse.getStatus() != 200) {
-                    actor.reply(localeManager.getMessage("general.player_not_found"));
+                    ChatTextActor.reply(actor, localeManager.text("general.player_not_found"));
                     return;
                 }
                 displayModifyMenu(actor, InspectContext.of(profileResponse), detail.toPunishment());
@@ -103,10 +107,10 @@ public class PunishmentActionCommand {
         UUID senderUuid = actor.uniqueId();
         String senderName = CommandUtil.resolveSenderName(senderUuid, cache, platform);
         new StaffViewer(platform, senderUuid).prompt(StaffRequirements.MANAGE_PUNISHMENT_EVIDENCE,
-                localeManager.getMessage("punishment_action.enter_evidence_url", mapOf("id", punishmentId)),
+                localeManager.text("punishment_action.enter_evidence_url", mapOf("id", punishmentId)),
                 (issuer, url) -> {
                     if (url == null || url.trim().isEmpty()) {
-                        platform.sendMessage(senderUuid, localeManager.getMessage("punishment_action.no_url"));
+                        platform.sendMessage(senderUuid, localeManager.text("punishment_action.no_url"));
                         return;
                     }
 
@@ -114,13 +118,13 @@ public class PunishmentActionCommand {
                             punishmentId, senderName, issuer.actionIssuer(), url
                     );
 
-                    httpClientHolder.getClient().addPunishmentEvidence(request).thenAccept(v -> platform.sendMessage(senderUuid, localeManager.getMessage("punishment_action.evidence_linked", mapOf("id", punishmentId)))).exceptionally(throwable -> {
+                    httpClientHolder.getClient().addPunishmentEvidence(request).thenAccept(v -> platform.sendMessage(senderUuid, localeManager.text("punishment_action.evidence_linked", mapOf("id", punishmentId)))).exceptionally(throwable -> {
                         platform.sendMessage(senderUuid,
                                 ApiFailures.describe(localeManager, "punishment_action.evidence_link_failed", throwable));
                         return null;
                     });
                 },
-                () -> platform.sendMessage(senderUuid, localeManager.getMessage("punishment_action.evidence_cancelled"))
+                () -> platform.sendMessage(senderUuid, localeManager.text("punishment_action.evidence_cancelled"))
         );
     }
 
@@ -134,27 +138,25 @@ public class PunishmentActionCommand {
         UUID senderUuid = actor.uniqueId();
         String senderName = CommandUtil.resolveSenderName(senderUuid, cache, platform);
 
-        actor.reply(localeManager.getMessage("punishment_action.generating_upload"));
+        ChatTextActor.reply(actor, localeManager.text("punishment_action.generating_upload"));
 
         httpClientHolder.getClient().createEvidenceUploadToken(punishmentId, senderName, issuer.actionIssuer()).thenAccept(response -> {
             if (!response.isSuccess() || response.getToken() == null) {
-                actor.reply(localeManager.getMessage("punishment_action.upload_failed"));
+                ChatTextActor.reply(actor, localeManager.text("punishment_action.upload_failed"));
                 return;
             }
 
             String uploadUrl = panelUrl.evidenceUpload(response.getToken());
-            String json = ClickableJsonMessage.empty()
-                    .extra(ClickableJsonMessage.text(localeManager.getMessage("punishment_action.upload_link"))
-                            .color("green")
-                            .underlined(true)
-                            .bold(true)
-                            .openUrl(uploadUrl)
-                            .hoverText(localeManager.getMessage("punishment_action.upload_link_hover")))
-                    .toJson();
+            ChatText link = localeManager.text("punishment_action.upload_link")
+                    .colored(NamedColor.GREEN)
+                    .decorated(Decoration.UNDERLINED)
+                    .decorated(Decoration.BOLD)
+                    .onClick(TextClick.openUrl(uploadUrl))
+                    .withHover(localeManager.text("punishment_action.upload_link_hover"));
 
-            platform.runOnMainThread(() -> platform.sendJsonMessage(senderUuid, json));
+            platform.runOnMainThread(() -> platform.sendMessage(senderUuid, link));
         }).exceptionally(throwable -> {
-            actor.reply(localeManager.getMessage("punishment_action.upload_failed"));
+            ChatTextActor.reply(actor, localeManager.text("punishment_action.upload_failed"));
             return null;
         });
     }

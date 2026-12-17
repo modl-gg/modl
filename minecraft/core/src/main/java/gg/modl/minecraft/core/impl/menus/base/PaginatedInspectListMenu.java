@@ -13,6 +13,7 @@ import gg.modl.minecraft.core.impl.menus.util.MenuAsync;
 
 import gg.modl.minecraft.core.impl.menus.util.StaffViewer;
 import gg.modl.minecraft.core.staff.action.StaffRequirements;
+import gg.modl.minecraft.core.text.ChatText;
 import org.jspecify.annotations.Nullable;
 import java.util.Collection;
 import java.util.UUID;
@@ -24,7 +25,7 @@ public abstract class PaginatedInspectListMenu<T> extends BaseInspectListMenu<T>
     protected final PaginatedDataSource<T> dataSource;
     private int pageRefreshRequest;
 
-    protected PaginatedInspectListMenu(String title, Platform platform, ModlHttpClient httpClient,
+    protected PaginatedInspectListMenu(ChatText title, Platform platform, ModlHttpClient httpClient,
                                        UUID viewerUuid, String viewerName, InspectContext target,
                                        @Nullable Consumer<CirrusPlayerWrapper> backAction, InspectTab activeTab,
                                        int pageSize) {

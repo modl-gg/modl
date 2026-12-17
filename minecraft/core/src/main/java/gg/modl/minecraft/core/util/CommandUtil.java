@@ -1,5 +1,6 @@
 package gg.modl.minecraft.core.util;
 
+import gg.modl.minecraft.core.command.ChatTextActor;
 import revxrsal.commands.command.CommandActor;
 import gg.modl.minecraft.api.AbstractPlayer;
 import gg.modl.minecraft.core.Platform;
@@ -55,7 +56,7 @@ public final class CommandUtil {
 
     public static Void handleException(CommandActor actor, Throwable throwable, LocaleManager localeManager,
             String errorKey) {
-        actor.reply(ApiFailures.describe(localeManager, errorKey, throwable));
+        ChatTextActor.reply(actor, ApiFailures.describe(localeManager, errorKey, throwable));
         return null;
     }
 }

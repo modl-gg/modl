@@ -20,6 +20,7 @@ public enum NamedColor {
     YELLOW('e', 0xFFFF55),
     WHITE('f', 0xFFFFFF);
 
+    private static final String LEGACY_PREFIX = "\u00a7";
     private static final int CHANNEL_MASK = 0xFF;
     private static final int RED_SHIFT = 16;
     private static final int GREEN_SHIFT = 8;
@@ -38,6 +39,10 @@ public enum NamedColor {
 
     public int rgb() {
         return rgb;
+    }
+
+    public String legacy() {
+        return LEGACY_PREFIX + code;
     }
 
     static @Nullable NamedColor byCode(char code) {

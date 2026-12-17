@@ -29,6 +29,7 @@ dependencies {
 
     implementation(project(":minecraft:core"))
     implementation(project(":minecraft:platforms:bungee-chat"))
+    implementation(project(":minecraft:platforms:adventure-chat"))
     implementation(project(":minecraft:api"))
     implementation(project(":minecraft:server-features"))
 

@@ -49,7 +49,7 @@ class LocalConsoleCommandsTest {
         TempConfigs.write(dataDirectory.resolve("config.yml"), "commands:", "  modl: \"modl|mp\"");
         loader = PluginLoader.create(platform, dataDirectory, new ChatMessageCache(), () -> CoreState.RUNNING, new LoadedDriverLibraries(),
                 false, false);
-        refusal = loader.getLocaleManager().getMessage("general.local_console_only");
+        refusal = loader.getLocaleManager().text("general.local_console_only").legacyText();
     }
 
     @AfterEach
@@ -66,7 +66,7 @@ class LocalConsoleCommandsTest {
 
             assertFalse(repliesOf(console).contains(refusal), command);
         }
-        assertTrue(consoleLines().contains(loader.getLocaleManager().getMessage("import.usage")),
+        assertTrue(consoleLines().contains(loader.getLocaleManager().text("import.usage").legacyText()),
                 consoleLines().toString());
     }
 
@@ -103,7 +103,7 @@ class LocalConsoleCommandsTest {
     @Test
     void theNetworkConsoleRunsACommandItIsAllowedTo() {
         assertEquals(ModlConsoleCommandResult.RAN, loader.dispatchModlConsoleCommand("modl"));
-        assertTrue(platform.console().messages().contains(loader.getLocaleManager().getMessage("help.version_footer")),
+        assertTrue(platform.console().messages().contains(loader.getLocaleManager().text("help.version_footer").legacyText()),
                 repliesOf(platform.console()));
     }
 
@@ -133,7 +133,7 @@ class LocalConsoleCommandsTest {
 
     @Test
     void onlyTheLocalConsoleSeesTheImportInTheHelp() {
-        String usage = loader.getLocaleManager().getMessage("help.staff_commands.modl_import.usage");
+        String usage = loader.getLocaleManager().text("help.staff_commands.modl_import.usage").legacyText();
         FakeCommandActor console = FakeCommandActor.console();
         FakeCommandActor player = new FakeCommandActor(UUID.randomUUID(), "Player");
 

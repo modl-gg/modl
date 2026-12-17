@@ -23,6 +23,7 @@ import gg.modl.minecraft.core.impl.menus.base.MenuChrome;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.staff.action.AuthorizedStaff;
 import gg.modl.minecraft.core.staff.action.StaffRequirements;
+import gg.modl.minecraft.core.text.ChatText;
 import gg.modl.minecraft.core.util.ApiFailures;
 import gg.modl.minecraft.core.util.TimeUtil;
 
@@ -48,13 +49,13 @@ public final class PunishmentModificationActions {
     private final String viewerName;
     private final UUID targetUuid;
     private final Punishment punishment;
-    private final Consumer<String> sendMessage;
+    private final Consumer<ChatText> sendMessage;
     private final Consumer<Click> refreshMenu;
     private final Consumer<CirrusPlayerWrapper> displayMenu;
 
     public PunishmentModificationActions(Platform platform, ModlHttpClient httpClient,
                                           UUID viewerUuid, String viewerName, UUID targetUuid,
-                                          Punishment punishment, Consumer<String> sendMessage,
+                                          Punishment punishment, Consumer<ChatText> sendMessage,
                                           Consumer<Click> refreshMenu, Consumer<CirrusPlayerWrapper> displayMenu) {
         this.platform = platform;
         this.httpClient = httpClient;
@@ -79,11 +80,11 @@ public final class PunishmentModificationActions {
         registrar.accept("toggleAltBlock", this::handleToggleAltBlock);
     }
 
-    private static String text(String key) {
-        return PluginServices.locale().getMessage(key);
+    private static ChatText text(String key) {
+        return PluginServices.locale().text(key);
     }
 
-    private static String error(String key, Throwable throwable) {
+    private static ChatText error(String key, Throwable throwable) {
         return ApiFailures.describe(PluginServices.locale(), key, throwable);
     }
 
@@ -122,17 +123,17 @@ public final class PunishmentModificationActions {
                 return;
             }
 
-            sendMessage.accept("");
+            sendMessage.accept(ChatText.empty());
             LocaleManager locale = PluginServices.locale();
-            sendMessage.accept(locale.getMessage(KEY + "evidence.chat_header", mapOf("id", String.valueOf(punishment.getId()))));
+            sendMessage.accept(locale.text(KEY + "evidence.chat_header", mapOf("id", String.valueOf(punishment.getId()))));
             for (int i = 0; i < evidenceList.size(); i++) {
                 Evidence ev = evidenceList.get(i);
-                sendMessage.accept(locale.getMessageWithRawValues(KEY + "evidence.chat_entry",
+                sendMessage.accept(locale.text(KEY + "evidence.chat_entry",
                         mapOf("index", String.valueOf(i + 1), "evidence", String.valueOf(ev.getDisplayText()))));
-                sendMessage.accept(locale.getMessage(KEY + "evidence.chat_added_by",
+                sendMessage.accept(locale.text(KEY + "evidence.chat_added_by",
                         mapOf("uploader", String.valueOf(ev.getUploadedBy()), "date", MenuItems.formatDate(ev.getUploadedAt()))));
             }
-            sendMessage.accept("");
+            sendMessage.accept(ChatText.empty());
             return;
         }
 
@@ -182,7 +183,7 @@ public final class PunishmentModificationActions {
 
     public void handleChangeDuration(Click click) {
         viewer.promptFromMenu(click, StaffRequirements.CHANGE_PUNISHMENT_DURATION,
-                PluginServices.locale().getMessage(KEY + "duration.prompt", mapOf("permanent_keyword", PERMANENT_KEYWORD)),
+                PluginServices.locale().text(KEY + "duration.prompt", mapOf("permanent_keyword", PERMANENT_KEYWORD)),
                 (issuer, input) -> {
                     boolean permanent = isPermanentKeyword(input);
                     long typedDuration = permanent ? TimeUtil.NO_DURATION : TimeUtil.getDuration(input.trim());

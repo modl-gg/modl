@@ -2,6 +2,7 @@ package gg.modl.minecraft.core.config;
 
 import gg.modl.minecraft.core.support.RecordingPluginLogger;
 import gg.modl.minecraft.core.support.TempConfigs;
+import gg.modl.minecraft.core.text.ChatText;
 import gg.modl.minecraft.core.util.YamlValues;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -43,7 +44,7 @@ class ConfigManagerDefaultsTest {
         ConfigManager.StaffChatConfig staffChat = manager.getStaffChatConfig();
         assertEquals(packagedBoolean("staff_chat.enabled"), staffChat.isEnabled());
         assertTrue(staffChat.isPrefixed(packaged("staff_chat.prefix") + "hello"));
-        assertEquals("&b[Staff] &fSteve: &7hello", staffChat.formatMessage("Steve", null, "hello"));
+        assertEquals("§b[Staff] §fSteve: §7hello", staffChat.formatMessage(ChatText.value("Steve"), null, "hello").legacyText());
         assertEquals(ConfigManager.StaffChatConfig.packagedDefaults(), staffChat);
     }
 

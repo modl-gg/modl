@@ -84,6 +84,6 @@ class ReportResolutionTest {
     }
 
     private CompletableFuture<Void> resolve(String... reportIds) {
-        return ReportResolution.resolveLinked(client, Arrays.asList(reportIds), "Mod", "PUNISH01", ISSUER, messages::add);
+        return ReportResolution.resolveLinked(client, Arrays.asList(reportIds), "Mod", "PUNISH01", ISSUER, text -> messages.add(text.legacyText()));
     }
 }

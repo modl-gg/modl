@@ -5,6 +5,7 @@ import gg.modl.minecraft.core.cache.CachedProfile;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.punishment.PunishmentMessageService;
 import gg.modl.minecraft.core.network.ModerationSessionService;
+import gg.modl.minecraft.core.text.ChatText;
 
 import java.util.Objects;
 import java.util.UUID;
@@ -41,10 +42,10 @@ public final class CommandInterceptService {
         return CommandResult.ALLOWED;
     }
 
-    public String getBlockMessage(CommandResult result, UUID uuid) {
+    public ChatText getBlockMessage(CommandResult result, UUID uuid) {
         switch (result) {
             case BLOCKED_FROZEN:
-                return localeManager.getMessage("freeze.command_blocked");
+                return localeManager.text("freeze.command_blocked");
             case BLOCKED_MUTED:
                 CachedProfile profile = cache.getPlayerProfile(uuid);
                 return punishmentMessageService.getMuteMessage(profile != null ? profile.currentMute() : null);

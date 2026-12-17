@@ -22,7 +22,7 @@ public class InspectMenu extends BaseInspectMenu {
                        InspectContext target, @Nullable Consumer<CirrusPlayerWrapper> backAction) {
         super(platform, httpClient, viewerUuid, viewerName, target, backAction, CirrusInventoryType.GENERIC_9X3);
 
-        title(localeManager().getMessage("menus.titles.inspect", mapOf("player", targetName)));
+        title(localeManager().text("menus.titles.inspect", mapOf("player", targetName)));
         buildCompactHeader();
     }
 

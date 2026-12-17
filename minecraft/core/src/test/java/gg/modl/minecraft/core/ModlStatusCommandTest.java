@@ -61,6 +61,6 @@ class ModlStatusCommandTest {
     }
 
     private String message(String key) {
-        return loader.getLocaleManager().getMessage(key);
+        return loader.getLocaleManager().text(key).legacyText();
     }
 }

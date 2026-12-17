@@ -22,6 +22,14 @@ public final class TextStyle {
         return new TextStyle(color, EnumSet.noneOf(Decoration.class));
     }
 
+    TextStyle withColor(RunColor replacement) {
+        return new TextStyle(replacement, decorations);
+    }
+
+    TextStyle withDefaultColor(RunColor fallback) {
+        return color == null ? withColor(fallback) : this;
+    }
+
     TextStyle with(Decoration decoration) {
         if (decorations.contains(decoration)) return this;
         EnumSet<Decoration> added = decorations.isEmpty() ? EnumSet.noneOf(Decoration.class) : EnumSet.copyOf(decorations);

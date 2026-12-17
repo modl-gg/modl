@@ -52,7 +52,7 @@ public final class TargetActions {
         String targetServer = platform.getPlayerServer(target);
         if (targetServer == null || targetServer.equals(staffServer)) return;
         if (!platform.connectToServer(staff, targetServer)) return;
-        actor.reply(context.getLocaleManager().getMessage("target.connecting",
+        actor.reply(context.getLocaleManager().text("target.connecting",
                 mapOf("player", targetName, "server", targetServer)));
     }
 }

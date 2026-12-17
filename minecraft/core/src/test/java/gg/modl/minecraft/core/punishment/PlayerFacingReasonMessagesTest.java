@@ -32,31 +32,31 @@ class PlayerFacingReasonMessagesTest {
         LOGIN_BAN(2, 10) {
             @Override
             String render(PunishmentMessageService messages, SimplePunishment punishment) {
-                return messages.formatBanMessage(punishment, PunishmentMessageContext.LOGIN);
+                return messages.formatBanMessage(punishment, PunishmentMessageContext.LOGIN).legacyText();
             }
         },
         SYNC_BAN(2, 10) {
             @Override
             String render(PunishmentMessageService messages, SimplePunishment punishment) {
-                return messages.formatBanMessage(punishment, PunishmentMessageContext.SYNC);
+                return messages.formatBanMessage(punishment, PunishmentMessageContext.SYNC).legacyText();
             }
         },
         KICK(0, 18) {
             @Override
             String render(PunishmentMessageService messages, SimplePunishment punishment) {
-                return messages.formatKickMessage(punishment, PunishmentMessageContext.SYNC);
+                return messages.formatKickMessage(punishment, PunishmentMessageContext.SYNC).legacyText();
             }
         },
         MUTE(1, 6) {
             @Override
             String render(PunishmentMessageService messages, SimplePunishment punishment) {
-                return messages.getMuteMessage(punishment);
+                return messages.getMuteMessage(punishment).legacyText();
             }
         },
         BROADCAST(2, 4) {
             @Override
             String render(PunishmentMessageService messages, SimplePunishment punishment) {
-                return messages.formatPunishmentBroadcast("Player", punishment);
+                return messages.formatPunishmentBroadcast("Player", punishment).legacyText();
             }
         };
 

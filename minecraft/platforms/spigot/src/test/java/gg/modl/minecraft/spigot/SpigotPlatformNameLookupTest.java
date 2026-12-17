@@ -24,7 +24,7 @@ class SpigotPlatformNameLookupTest {
 
     private final SpigotPlatform platform = new SpigotPlatform(mock(JavaPlugin.class),
             Logger.getLogger(SpigotPlatformNameLookupTest.class.getName()), new File("build"), "test",
-            ProxyForwarding.NONE, SignCommands.byFrames());
+            ProxyForwarding.NONE, TestChats.chat(), TestChats.disconnects(), SignCommands.byFrames());
     private final Player steve = mock(Player.class);
     private final UUID steveId = UUID.randomUUID();
 

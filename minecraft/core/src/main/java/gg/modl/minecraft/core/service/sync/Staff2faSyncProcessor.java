@@ -47,11 +47,11 @@ class Staff2faSyncProcessor {
     }
 
     private void notifyVerified(UUID uuid, AbstractPlayer player) {
-        platform.sendMessage(uuid, localeManager.getMessage("staff_2fa.verify_success"));
+        platform.sendMessage(uuid, localeManager.text("staff_2fa.verify_success"));
         String inGameName = player.getUsername();
         String panelName = cache.getStaffDisplayName(uuid);
         if (panelName == null) panelName = inGameName;
-        platform.staffBroadcast(localeManager.getMessage("staff_notifications.verified",
+        platform.staffBroadcast(localeManager.text("staff_notifications.verified",
                 mapOf("staff", panelName, "in-game-name", inGameName, "server", platform.getServerName())));
     }
 }

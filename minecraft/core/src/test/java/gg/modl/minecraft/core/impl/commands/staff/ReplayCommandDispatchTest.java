@@ -47,7 +47,7 @@ class ReplayCommandDispatchTest {
 
         platform.lamp().dispatch(helper, input);
 
-        assertEquals(Collections.singletonList(loader.getLocaleManager().getMessage("general.no_permission")), helper.messages());
+        assertEquals(Collections.singletonList(loader.getLocaleManager().text("general.no_permission").legacyText()), helper.messages());
     }
 
     @ParameterizedTest
@@ -60,6 +60,6 @@ class ReplayCommandDispatchTest {
 
         platform.lamp().dispatch(moderator, input);
 
-        assertEquals(Collections.singletonList(loader.getLocaleManager().getMessage("replay.not_available")), moderator.messages());
+        assertEquals(Collections.singletonList(loader.getLocaleManager().text("replay.not_available").legacyText()), moderator.messages());
     }
 }

@@ -206,7 +206,7 @@ public final class MemberActionExecutor {
     }
 
     private MemberActionOutcome unavailable(StaffActor actor) {
-        actor.reply(localeManager.getMessage("network.action_unavailable"));
+        actor.reply(localeManager.text("network.action_unavailable"));
         return MemberActionOutcome.DENIED;
     }
 

@@ -1,7 +1,6 @@
 package gg.modl.minecraft.core.impl.menus.base;
 
 import dev.simplix.cirrus.menu.CirrusInventoryType;
-import dev.simplix.cirrus.menus.SimpleMenu;
 import dev.simplix.cirrus.model.Click;
 import dev.simplix.cirrus.player.CirrusPlayerWrapper;
 import gg.modl.minecraft.api.http.ModlHttpClient;
@@ -10,12 +9,13 @@ import gg.modl.minecraft.core.PluginServices;
 import gg.modl.minecraft.core.impl.menus.util.MenuItems;
 import gg.modl.minecraft.core.impl.menus.util.MenuSlots;
 import gg.modl.minecraft.core.locale.LocaleManager;
+import gg.modl.minecraft.core.text.ChatText;
 import org.jspecify.annotations.Nullable;
 
 import java.util.UUID;
 import java.util.function.Consumer;
 
-public abstract class BaseMenu extends SimpleMenu {
+public abstract class BaseMenu extends TitledMenu {
 
     protected final Platform platform;
     protected final ModlHttpClient httpClient;
@@ -47,7 +47,7 @@ public abstract class BaseMenu extends SimpleMenu {
         if (backAction != null) set(MenuItems.backButton().slot(MenuSlots.COMPACT_BACK_BUTTON));
     }
 
-    protected void sendMessage(String message) {
+    protected void sendMessage(ChatText message) {
         platform.sendMessage(viewerUuid, message);
     }
 

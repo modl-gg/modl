@@ -20,8 +20,16 @@ public final class PublicMethods {
     }
 
     public static Optional<Method> staticWithParameters(Class<?> type, String name, Class<?>... parameterTypes) {
+        return withParameters(type, name, true, parameterTypes);
+    }
+
+    public static Optional<Method> instanceWithParameters(Class<?> type, String name, Class<?>... parameterTypes) {
+        return withParameters(type, name, false, parameterTypes);
+    }
+
+    private static Optional<Method> withParameters(Class<?> type, String name, boolean isStatic, Class<?>... parameterTypes) {
         for (Method method : type.getMethods()) {
-            if (method.getName().equals(name) && Modifier.isStatic(method.getModifiers())
+            if (method.getName().equals(name) && Modifier.isStatic(method.getModifiers()) == isStatic
                     && Arrays.equals(method.getParameterTypes(), parameterTypes)) {
                 return Optional.of(method);
             }

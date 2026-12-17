@@ -3,6 +3,7 @@ package gg.modl.minecraft.spigot;
 import gg.modl.minecraft.core.boot.LoginEntrance;
 import gg.modl.minecraft.core.login.LoginAttempt;
 import gg.modl.minecraft.core.login.LoginVerdict;
+import gg.modl.minecraft.core.text.ChatText;
 import gg.modl.minecraft.core.util.PluginLogger;
 import org.bukkit.event.player.AsyncPlayerPreLoginEvent;
 import org.junit.jupiter.api.Test;
@@ -24,7 +25,7 @@ class SpigotLoginListenerTest {
 
     private final LoginEntrance entrance = mock(LoginEntrance.class);
     private final SpigotLoginListener listener =
-            new SpigotLoginListener(entrance, PluginLogger.fromJul(Logger.getLogger("test")));
+            new SpigotLoginListener(entrance, PluginLogger.fromJul(Logger.getLogger("test")), TestChats.disconnects());
 
     @Test
     void aRefusedLoginIsDisallowedWithTheRefusal() throws Exception {
@@ -65,7 +66,7 @@ class SpigotLoginListenerTest {
         CompletableFuture<LoginVerdict> failed = new CompletableFuture<>();
         failed.completeExceptionally(new IllegalStateException("boom"));
         when(entrance.admit(any())).thenReturn(failed);
-        when(entrance.refusalAfterFailure()).thenReturn("could not be checked");
+        when(entrance.refusalTextAfterFailure()).thenReturn(ChatText.literal("could not be checked"));
         AsyncPlayerPreLoginEvent event = event();
 
         listener.onAsyncPlayerPreLogin(event);

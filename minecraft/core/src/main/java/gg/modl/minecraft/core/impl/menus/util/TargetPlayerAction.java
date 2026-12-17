@@ -22,7 +22,7 @@ public final class TargetPlayerAction {
         if (!services.getStaffActionGate().authorize(viewer, TargetActions.REQUIREMENT)) return;
         AbstractPlayer target = platform.getPlayer(targetUuid);
         if (target == null) {
-            viewer.reply(services.getLocaleManager().getMessage("target.not_online"));
+            viewer.reply(services.getLocaleManager().text("target.not_online"));
             return;
         }
         click.clickedMenu().close();

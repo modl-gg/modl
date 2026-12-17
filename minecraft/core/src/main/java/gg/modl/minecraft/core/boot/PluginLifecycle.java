@@ -9,6 +9,7 @@ import gg.modl.minecraft.core.connection.ConnectionConfigException;
 import gg.modl.minecraft.core.connection.ConnectionConfigLoader;
 import gg.modl.minecraft.core.connection.DetectedForwarding;
 import gg.modl.minecraft.core.connection.GamePortGuard;
+import gg.modl.minecraft.core.text.ChatText;
 import gg.modl.minecraft.core.util.Futures;
 import gg.modl.minecraft.core.util.PluginLogger;
 import org.jspecify.annotations.Nullable;
@@ -464,7 +465,7 @@ public final class PluginLifecycle {
         try {
             entrance.close(locale().message(messageKey, placeholders));
         } catch (RuntimeException | LinkageError unavailable) {
-            entrance.close(LoginEntrance.LOCALE_UNAVAILABLE_REFUSAL);
+            entrance.close(ChatText.literal(LoginEntrance.LOCALE_UNAVAILABLE_REFUSAL));
             logger.warning("The login message " + messageKey + " could not be loaded: " + describe(unavailable));
         }
     }

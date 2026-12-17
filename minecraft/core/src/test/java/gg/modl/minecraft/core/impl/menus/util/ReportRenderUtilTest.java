@@ -2,6 +2,7 @@ package gg.modl.minecraft.core.impl.menus.util;
 
 import gg.modl.minecraft.api.Account;
 import gg.modl.minecraft.core.locale.LocaleManager;
+import gg.modl.minecraft.core.support.LegacyLines;
 import gg.modl.minecraft.core.support.MapLocaleManager;
 import gg.modl.minecraft.core.support.TestAccounts;
 import org.junit.jupiter.api.Test;
@@ -36,10 +37,10 @@ class ReportRenderUtilTest {
                 .put("menus.common.report_filters.gameplay", "Spielverhalten")
                 .put("menus.common.report_filters.chat", "Chat-Meldung");
 
-        assertEquals("Spielverhalten", ReportRenderUtil.reportTypeLabel(locale, "player"));
-        assertEquals("Spielverhalten", ReportRenderUtil.reportTypeLabel(locale, "Gameplay"));
-        assertEquals("Chat-Meldung", ReportRenderUtil.reportTypeLabel(locale, "chat"));
-        assertEquals("appeal", ReportRenderUtil.reportTypeLabel(locale, "appeal"));
+        assertEquals("Spielverhalten", ReportRenderUtil.reportTypeLabel(locale, "player").plainText());
+        assertEquals("Spielverhalten", ReportRenderUtil.reportTypeLabel(locale, "Gameplay").plainText());
+        assertEquals("Chat-Meldung", ReportRenderUtil.reportTypeLabel(locale, "chat").plainText());
+        assertEquals("appeal", ReportRenderUtil.reportTypeLabel(locale, "appeal").plainText());
     }
 
     @Test
@@ -50,7 +51,7 @@ class ReportRenderUtilTest {
         for (String localeName : LOCALES) {
             LocaleManager locale = new LocaleManager(localeName);
             for (String key : CONTENT_LORE_KEYS) {
-                List<String> lore = ReportRenderUtil.buildLore(locale, key, Collections.<String, String>emptyMap(), content);
+                List<String> lore = LegacyLines.of(ReportRenderUtil.buildLore(locale, key, Collections.<String, String>emptyMap(), content));
                 if (!lore.contains("§fReason: Chat Abuse") || !lore.contains("§fDetails: spamming ＆4red in chat"))
                     problems.add(localeName + " " + key + " " + lore);
             }

@@ -6,7 +6,11 @@ import gg.modl.minecraft.core.PluginServices;
 import gg.modl.minecraft.core.cache.Cache;
 import gg.modl.minecraft.core.cache.CachedProfileRegistry;
 import gg.modl.minecraft.core.locale.LocaleManager;
+import gg.modl.minecraft.core.support.LegacyLines;
 import gg.modl.minecraft.core.support.TestPluginServices;
+import gg.modl.minecraft.core.text.ChatText;
+import gg.modl.minecraft.core.text.NamedColor;
+import java.util.ArrayList;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -20,6 +24,8 @@ import java.util.stream.Collectors;
 
 import static gg.modl.minecraft.core.util.Java8Collections.mapOf;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class MenuItemsTest {
     private LocaleManager locale;
@@ -38,10 +44,10 @@ class MenuItemsTest {
 
     @Test
     void navigationButtonsReadTheirLabelsFromTheLocale() {
-        assertEquals(locale.getMessage("menus.common.back"), name(MenuItems.backButton()));
-        assertEquals(locale.getMessageList("menus.common.back_lore"), lore(MenuItems.backButton()));
-        assertEquals(locale.getMessage("menus.common.previous_page"), name(MenuItems.previousPageButton()));
-        assertEquals(locale.getMessage("menus.common.next_page"), name(MenuItems.nextPageButton()));
+        assertEquals(locale.text("menus.common.back").legacyText(), name(MenuItems.backButton()));
+        assertEquals(LegacyLines.of(locale.textLines("menus.common.back_lore")), lore(MenuItems.backButton()));
+        assertEquals(locale.text("menus.common.previous_page").legacyText(), name(MenuItems.previousPageButton()));
+        assertEquals(locale.text("menus.common.next_page").legacyText(), name(MenuItems.nextPageButton()));
     }
 
     @Test
@@ -49,17 +55,17 @@ class MenuItemsTest {
         CirrusItem button = MenuItems.filterButton(ReportRenderUtil.REPORT_TYPE_FILTERS, "gameplay", "open",
                 "menus.common.items_reports");
 
-        assertEquals(locale.getMessage("menus.common.filter"), name(button));
+        assertEquals(locale.text("menus.common.filter").legacyText(), name(button));
         assertEquals(Arrays.asList(
-                locale.getMessage("menus.common.filter_by_type"),
+                locale.text("menus.common.filter_by_type").legacyText(),
                 "",
                 option("menus.common.option_unselected", "menus.common.report_filters.all"),
                 option("menus.common.option_selected", "menus.common.report_filters.gameplay"),
                 option("menus.common.option_unselected", "menus.common.report_filters.chat"),
                 "",
-                locale.getMessage("menus.common.cycle_filters"),
-                locale.getMessage("menus.common.status_right_click_toggle",
-                        status("menus.common.status_closed", "menus.common.items_reports"))
+                locale.text("menus.common.cycle_filters").legacyText(),
+                locale.text("menus.common.status_right_click_toggle",
+                        status("menus.common.status_closed", "menus.common.items_reports")).legacyText()
         ), lore(button));
     }
 
@@ -68,43 +74,55 @@ class MenuItemsTest {
         CirrusItem button = MenuItems.statusToggleButton("closed", "menus.common.items_tickets");
 
         assertEquals(Arrays.asList(
-                locale.getMessage("menus.common.status_showing",
-                        status("menus.common.status_closed", "menus.common.items_tickets")),
+                locale.text("menus.common.status_showing",
+                        status("menus.common.status_closed", "menus.common.items_tickets")).legacyText(),
                 "",
-                locale.getMessage("menus.common.status_click_toggle",
-                        status("menus.common.status_open", "menus.common.items_tickets"))
+                locale.text("menus.common.status_click_toggle",
+                        status("menus.common.status_open", "menus.common.items_tickets")).legacyText()
         ), lore(button));
     }
 
     @Test
     void formatDurationUsesLocalizedPermanentWord() {
-        assertEquals(locale.getMessage("general.permanent"), MenuItems.formatDuration(null));
+        assertEquals(locale.text("general.permanent").legacyText(), MenuItems.formatDuration(null).legacyText());
     }
 
     @Test
     void formatDurationUsesTheConfiguredDurationFormat() {
-        assertEquals("0s", MenuItems.formatDuration(0L));
-        assertEquals("1h 30m", MenuItems.formatDuration(90 * 60 * 1000L));
-        assertEquals(locale.formatSpan(3_723_000L), MenuItems.formatDuration(3_723_000L));
+        assertEquals("0s", MenuItems.formatDuration(0L).legacyText());
+        assertEquals("1h 30m", MenuItems.formatDuration(90 * 60 * 1000L).legacyText());
+        assertEquals(locale.formatSpan(3_723_000L).legacyText(), MenuItems.formatDuration(3_723_000L).legacyText());
     }
 
     @Test
     void substituteFillsKnownPlaceholdersAndKeepsUnknownOnes() {
-        assertEquals("&7Status: &aOPEN {missing}",
-                MenuItems.substitute("&7Status: {status} {missing}", mapOf("status", "&aOPEN")));
+        assertEquals("\u00a77Status: \u00a7aOPEN {missing}",
+                ChatText.fromLegacy("&7Status: {status} {missing}").withValues(mapOf("status", ChatText.literal("OPEN").colored(NamedColor.GREEN))).legacyText());
+    }
+
+    @Test
+    void substituteInsertsAStringValueAsLiteralText() {
+        assertEquals("\u00a77Status: \uff06cX<red>",
+                ChatText.fromLegacy("&7Status: {status}").withValues(mapOf("status", "&c\u00a7lX<red>")).legacyText());
     }
 
     @Test
     void substituteDoesNotExpandPlaceholdersInsideValues() {
         assertEquals("{reason} by Staff",
-                MenuItems.substitute("{note} by {issuer}", mapOf("note", "{reason}", "issuer", "Staff", "reason", "spam")));
+                ChatText.fromLegacy("{note} by {issuer}").withValues(mapOf("note", "{reason}", "issuer", "Staff", "reason", "spam")).legacyText());
     }
 
     @Test
-    void renderLoreSplitsMultiLineValuesIntoSeparateLines() {
-        assertEquals(Arrays.asList("&7Notes:", "first", "second", "&7Id: {id}"),
-                MenuItems.renderLore(Arrays.asList("&7Notes:", "{notes}", "&7Id: {id}"),
-                        mapOf("notes", "first\nsecond")));
+    void renderLoreSplitsMultiLineRenderedValuesIntoSeparateLines() {
+        assertEquals(Arrays.asList("\u00a77Notes:", "\u00a77first", "\u00a77\uff06csecond", "\u00a77Id: {id}"),
+                LegacyLines.of(MenuItems.renderLore(templates("&7Notes:", "&7{notes}", "&7Id: {id}"),
+                        mapOf("notes", ChatText.literal("first\n&c\u00a7lsecond")))));
+    }
+
+    @Test
+    void aStringValueCannotAddLoreLines() {
+        assertEquals(Arrays.asList("\u00a77Notes: first\uff06csecond"),
+                LegacyLines.of(MenuItems.renderLore(templates("&7Notes: {notes}"), mapOf("notes", "first\n&c\u00a7lsecond"))));
     }
 
     @Test
@@ -115,11 +133,20 @@ class MenuItemsTest {
     }
 
     private String option(String lineKey, String labelKey) {
-        return locale.getMessage(lineKey, Collections.singletonMap("option", locale.getMessage(labelKey)));
+        return locale.text(lineKey, Collections.singletonMap("option", locale.text(labelKey).legacyText())).legacyText();
+    }
+
+    @Test
+    void placeholderValueIsBlankOnlyWhenItRendersNothing() {
+        assertTrue(MenuItems.isBlank(null));
+        assertTrue(MenuItems.isBlank("  "));
+        assertTrue(MenuItems.isBlank(ChatText.literal(" ").colored(NamedColor.GRAY)));
+        assertFalse(MenuItems.isBlank("&7"));
+        assertFalse(MenuItems.isBlank(0));
     }
 
     private Map<String, String> status(String statusKey, String itemsKey) {
-        return mapOf("status", locale.getMessage(statusKey), "items", locale.getMessage(itemsKey));
+        return mapOf("status", locale.text(statusKey).legacyText(), "items", locale.text(itemsKey).legacyText());
     }
 
     private static String name(CirrusItem item) {
@@ -128,5 +155,11 @@ class MenuItemsTest {
 
     private static List<String> lore(CirrusItem item) {
         return item.lore().stream().map(CirrusChatElement::asLegacyText).collect(Collectors.toList());
+    }
+
+    private static List<ChatText> templates(String... lines) {
+        List<ChatText> templates = new ArrayList<>();
+        for (String line : lines) templates.add(ChatText.fromLegacy(line));
+        return templates;
     }
 }

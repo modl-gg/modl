@@ -11,7 +11,7 @@ public class CommandError {
     private static final String KEY_PREFIX = "command_errors.";
 
     String localeKey;
-    Map<String, String> values;
+    Map<String, ?> values;
 
     public static CommandError playersOnly() {
         return new CommandError("general.players_only", mapOf());
@@ -29,7 +29,7 @@ public class CommandError {
         return of(name, mapOf());
     }
 
-    public static CommandError of(String name, Map<String, String> values) {
+    public static CommandError of(String name, Map<String, ?> values) {
         return new CommandError(KEY_PREFIX + name, values);
     }
 

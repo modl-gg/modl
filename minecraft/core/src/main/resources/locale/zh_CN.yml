@@ -958,6 +958,23 @@ menus:
         - "&7重载配置文件和语言文件"
 
   punish:
+    default_description:
+      social:
+        - "&7{staff-description}"
+        - ""
+        - "{social-status-line}"
+        - ""
+        - "{click-hint}"
+      gameplay:
+        - "&7{staff-description}"
+        - ""
+        - "{gameplay-status-line}"
+        - ""
+        - "{click-hint}"
+      other:
+        - "&7{staff-description}"
+        - ""
+        - "{click-hint}"
     no_types: "&c无处罚类型"
     no_types_lore:
       - "&7无法从 API 加载"

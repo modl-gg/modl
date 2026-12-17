@@ -17,7 +17,7 @@ public class StaffMenu extends BaseStaffMenu {
                      boolean isAdmin, PanelUrl panelUrl, @Nullable Consumer<CirrusPlayerWrapper> backAction) {
         super(platform, httpClient, viewerUuid, viewerName, isAdmin, panelUrl, backAction, CirrusInventoryType.GENERIC_9X3);
 
-        title(localeManager().getMessage("menus.titles.staff_panel"));
+        title(localeManager().text("menus.titles.staff_panel"));
         buildCompactHeader();
     }
 }

@@ -959,6 +959,23 @@ menus:
         - "&7Ricarica i file di configurazione e di lingua"
 
   punish:
+    default_description:
+      social:
+        - "&7{staff-description}"
+        - ""
+        - "{social-status-line}"
+        - ""
+        - "{click-hint}"
+      gameplay:
+        - "&7{staff-description}"
+        - ""
+        - "{gameplay-status-line}"
+        - ""
+        - "{click-hint}"
+      other:
+        - "&7{staff-description}"
+        - ""
+        - "{click-hint}"
     no_types: "&cNessun tipo di punizione"
     no_types_lore:
       - "&7Impossibile caricare i tipi di punizione"

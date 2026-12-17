@@ -77,7 +77,7 @@ class ImportJobFollowerTest {
     }
 
     private ImportJobFollower follower(ImportFiles files, ImportSignal lifecycle) {
-        ImportReporter reporter = new ImportReporter(new MapLocaleManager().withFallback(path -> path), console::add,
+        ImportReporter reporter = new ImportReporter(new MapLocaleManager().withFallback(path -> path), message -> console.add(message.legacyText()),
                 new ImportSources(Collections.emptyList()));
         return new ImportJobFollower(new ImportCalls(backend, 0), files, reporter, lifecycle, ImportTimings.DEFAULT);
     }

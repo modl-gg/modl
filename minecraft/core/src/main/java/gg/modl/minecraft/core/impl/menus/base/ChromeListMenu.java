@@ -4,6 +4,7 @@ import dev.simplix.cirrus.item.CirrusItem;
 import dev.simplix.cirrus.player.CirrusPlayerWrapper;
 import gg.modl.minecraft.api.http.ModlHttpClient;
 import gg.modl.minecraft.core.Platform;
+import gg.modl.minecraft.core.text.ChatText;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Map;
@@ -14,7 +15,7 @@ public abstract class ChromeListMenu<T> extends BaseListMenu<T> {
 
     protected final MenuChrome chrome;
 
-    public ChromeListMenu(String title, Platform platform, ModlHttpClient httpClient,
+    public ChromeListMenu(ChatText title, Platform platform, ModlHttpClient httpClient,
                           UUID viewerUuid, String viewerName, @Nullable Consumer<CirrusPlayerWrapper> backAction, MenuChrome chrome) {
         super(title, platform, httpClient, viewerUuid, viewerName, backAction);
         this.chrome = chrome;

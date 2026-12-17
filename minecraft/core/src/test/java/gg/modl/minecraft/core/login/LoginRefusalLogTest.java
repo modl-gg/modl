@@ -1,5 +1,6 @@
 package gg.modl.minecraft.core.login;
 
+import gg.modl.minecraft.core.text.ChatText;
 import gg.modl.minecraft.core.util.PluginLogger;
 import org.junit.jupiter.api.Test;
 
@@ -15,7 +16,7 @@ class LoginRefusalLogTest {
         RecordingLogger logger = new RecordingLogger();
 
         LoginRefusalLog.refused(logger, "Steve",
-                "§c§lYou are permanently banned\n§fReason: §7Cheating\n§x§a§b§c§d§e§fAppeal at https://panel.example.com/appeal");
+                ChatText.fromLegacy("§c§lYou are permanently banned\n§fReason: §7Cheating\n§x§a§b§c§d§e§fAppeal at https://panel.example.com/appeal"));
 
         assertEquals(1, logger.debug.size());
         assertEquals("Login blocked for Steve: You are permanently banned", logger.debug.get(0));
@@ -24,7 +25,7 @@ class LoginRefusalLogTest {
 
     @Test
     void aRefusalStartingWithABlankLineSummarizesItsFirstText() {
-        assertEquals("Please re-log momentarily.", LoginRefusalLog.summary("\n§cPlease re-log momentarily.\n§7More"));
+        assertEquals("Please re-log momentarily.", LoginRefusalLog.summary(ChatText.fromLegacy("\n§cPlease re-log momentarily.\n§7More")));
     }
 
     private static final class RecordingLogger implements PluginLogger {

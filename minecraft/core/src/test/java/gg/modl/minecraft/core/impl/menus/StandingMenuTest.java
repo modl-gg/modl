@@ -87,13 +87,13 @@ class StandingMenuTest {
 
     @Test
     void theIssuedReasonIsShownToStaff() {
-        assertEquals(ISSUED_REASON, locale.reasonOrDefault(staffPunishment(ISSUED_REASON).getIssuedReason()));
+        assertEquals(ISSUED_REASON, locale.renderedReason(staffPunishment(ISSUED_REASON).getIssuedReason()).plainText());
     }
 
     @Test
     void staffSeeTheDefaultReasonWhenNoneOrABlankOneWasGiven() {
-        assertEquals(DEFAULT_REASON, locale.reasonOrDefault(staffPunishment(null).getIssuedReason()));
-        assertEquals(DEFAULT_REASON, locale.reasonOrDefault(staffPunishment("  ").getIssuedReason()));
+        assertEquals(DEFAULT_REASON, locale.renderedReason(staffPunishment(null).getIssuedReason()).plainText());
+        assertEquals(DEFAULT_REASON, locale.renderedReason(staffPunishment("  ").getIssuedReason()).plainText());
     }
 
     @Test

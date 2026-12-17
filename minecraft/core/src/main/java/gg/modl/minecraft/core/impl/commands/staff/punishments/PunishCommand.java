@@ -1,5 +1,7 @@
 package gg.modl.minecraft.core.impl.commands.staff.punishments;
 
+import gg.modl.minecraft.core.command.ChatTextActor;
+import gg.modl.minecraft.core.text.ChatText;
 import org.jspecify.annotations.Nullable;
 import revxrsal.commands.annotation.Command;
 import revxrsal.commands.annotation.Description;
@@ -74,17 +76,17 @@ public class PunishCommand {
         if ((args == null || args.length == 0) && !CommandUtil.isConsole(actor)) {
             if (platform.areMenusAvailable()) {
                 openPunishmentGui(actor, target);
-            } else actor.reply(localeManager.getMessage("general.gui_unavailable"));
+            } else ChatTextActor.reply(actor, localeManager.text("general.gui_unavailable"));
             return;
         }
 
         if (args == null || args.length == 0) {
-            actor.reply(localeManager.getPunishmentMessage("general.invalid_syntax", mapOf()));
+            ChatTextActor.reply(actor, localeManager.getPunishmentMessage("general.invalid_syntax", mapOf()));
             return;
         }
 
         if (!cacheInitialized || cachedPunishmentTypes.isEmpty()) {
-            actor.reply(localeManager.getPunishmentMessage("general.punishment_types_not_loaded", mapOf()));
+            ChatTextActor.reply(actor, localeManager.getPunishmentMessage("general.punishment_types_not_loaded", mapOf()));
             return;
         }
 
@@ -94,7 +96,7 @@ public class PunishCommand {
             String availableTypes = punishmentTypes.stream()
                     .map(PunishmentTypesResponse.PunishmentTypeData::getName)
                     .collect(Collectors.joining(", "));
-            actor.reply(localeManager.getPunishmentMessage("general.invalid_punishment_type",
+            ChatTextActor.reply(actor, localeManager.getPunishmentMessage("general.invalid_punishment_type",
                 mapOf("types", availableTypes)));
             return;
         }
@@ -102,7 +104,7 @@ public class PunishCommand {
         final PunishmentTypesResponse.PunishmentTypeData punishmentType = parsed.punishmentType;
         String punishmentPermission = PermissionUtil.punishmentApplyPermission(punishmentType.getOrdinal());
         if (!PermissionUtil.hasPermission(actor, cache, punishmentPermission)) {
-            actor.reply(localeManager.getPunishmentMessage("general.no_permission_punishment",
+            ChatTextActor.reply(actor, localeManager.getPunishmentMessage("general.no_permission_punishment",
                 mapOf("type", punishmentType.getName())));
             return;
         }
@@ -111,13 +113,13 @@ public class PunishCommand {
             .severity(true).silent(true).altBlocking(true).statWipe(true).build()
             .parse(parsed.remainingArgs);
         if (punishmentArgs.getSeverity() != null && !VALID_SEVERITIES.contains(punishmentArgs.getSeverity())) {
-            actor.reply(localeManager.getMessage("punishment_commands.invalid_severity"));
+            ChatTextActor.reply(actor, localeManager.text("punishment_commands.invalid_severity"));
             return;
         }
 
-        String validationError = validatePunishmentCompatibility(punishmentArgs, punishmentType);
+        ChatText validationError = validatePunishmentCompatibility(punishmentArgs, punishmentType);
         if (validationError != null) {
-            actor.reply(validationError);
+            ChatTextActor.reply(actor, validationError);
             return;
         }
 
@@ -209,7 +211,7 @@ public class PunishCommand {
         }
     }
 
-    private @Nullable String validatePunishmentCompatibility(PunishmentFlagParser.Flags args, PunishmentTypesResponse.PunishmentTypeData punishmentType) {
+    private @Nullable ChatText validatePunishmentCompatibility(PunishmentFlagParser.Flags args, PunishmentTypesResponse.PunishmentTypeData punishmentType) {
         if (Boolean.TRUE.equals(punishmentType.getSingleSeverityPunishment()) && args.getSeverity() != null)
             return localeManager.getPunishmentMessage("validation.single_severity_error",
                 mapOf("type", punishmentType.getName()));

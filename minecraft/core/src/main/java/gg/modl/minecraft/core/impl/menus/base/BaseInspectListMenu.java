@@ -7,6 +7,7 @@ import gg.modl.minecraft.core.Platform;
 import gg.modl.minecraft.core.impl.menus.util.InspectContext;
 import gg.modl.minecraft.core.impl.menus.util.InspectTabItems.InspectTab;
 import gg.modl.minecraft.core.impl.menus.util.ReportRenderUtil;
+import gg.modl.minecraft.core.text.ChatText;
 import org.jspecify.annotations.Nullable;
 
 import java.util.UUID;
@@ -20,7 +21,7 @@ public abstract class BaseInspectListMenu<T> extends ChromeListMenu<T> {
     protected final UUID targetUuid;
 
 
-    protected BaseInspectListMenu(String title, Platform platform, ModlHttpClient httpClient,
+    protected BaseInspectListMenu(ChatText title, Platform platform, ModlHttpClient httpClient,
                                   UUID viewerUuid, String viewerName, InspectContext target,
                                   @Nullable Consumer<CirrusPlayerWrapper> backAction, InspectTab activeTab) {
         super(title, platform, httpClient, viewerUuid, viewerName, backAction,

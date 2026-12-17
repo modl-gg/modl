@@ -25,6 +25,7 @@ import gg.modl.minecraft.core.staff.action.StaffActionGate;
 import gg.modl.minecraft.core.support.FakePlatform;
 import gg.modl.minecraft.core.support.MapLocaleManager;
 import gg.modl.minecraft.core.support.TestPluginServices;
+import gg.modl.minecraft.core.text.ChatText;
 import gg.modl.minecraft.core.util.Permissions;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -73,7 +74,7 @@ class ChatServiceTest {
     @Test
     void chatCancelledByAnotherPluginIsNotTakenAsMenuInput() {
         AtomicReference<String> typed = new AtomicReference<>();
-        chatInput.requestInput(player, "prompt", typed::set, () -> { });
+        chatInput.requestInput(player, ChatText.literal("prompt"), typed::set, () -> { });
 
         assertEquals(ChatService.Result.CANCELLED, handle(PASSWORD, true));
 
@@ -161,7 +162,7 @@ class ChatServiceTest {
         ChatService withoutPrefix = chatService(new StaffChatConfig(true, "", "&b[Staff] &f{player}: &7{message}"));
 
         assertEquals(ChatService.Result.ALLOWED,
-                withoutPrefix.handleChat(player, "Player", "hello", false, replies::add));
+                withoutPrefix.handleChat(player, "Player", "hello", false, reply -> replies.add(reply.legacyText())));
 
         assertTrue(platform.staffBroadcasts().isEmpty());
     }
@@ -186,9 +187,9 @@ class ChatServiceTest {
 
         assertEquals(1, platform.staffBroadcasts().size());
         String broadcast = platform.staffBroadcasts().get(0);
-        assertEquals("&b[FROZEN] &ePlayer&f: ＆r<newline>＆c[Staff] kAdmin＼n", broadcast);
+        assertEquals("§b[FROZEN] §ePlayer§f: ＆r<newline>＆c[Staff] Admin\\n", broadcast);
         assertFalse(broadcast.contains("\n"));
-        assertFalse(broadcast.contains("§"));
+        assertFalse(broadcast.contains("§k"));
         assertEquals(Collections.singletonList(broadcast), replies);
     }
 
@@ -202,8 +203,7 @@ class ChatServiceTest {
 
         assertEquals(1, platform.sentMessages().size());
         String shown = platform.sentMessages().get(0).message();
-        assertEquals("&8[Intercept] [survival] &fPlayer: &7hi＼n＆4[Staff] x <br>y", shown);
-        assertFalse(shown.contains("\\"));
+        assertEquals("§8[Intercept] [survival] §fPlayer: §7hi\\n＆4[Staff] x <br>y", shown);
         assertFalse(shown.contains("\n"));
     }
 
@@ -230,11 +230,11 @@ class ChatServiceTest {
         UUID elsewhere = online("Elsewhere", "survival");
         platform.register(new AbstractPlayer(player, "ModlOwner", true)).onServer(player, "lobby");
 
-        chat.sendLocalChat(player, "ModlOwner", "local &4message", replies::add);
+        chat.sendLocalChat(player, "ModlOwner", "local &4message", reply -> replies.add(reply.legacyText()));
 
         List<UUID> recipients = new ArrayList<>();
         for (FakePlatform.Message sent : platform.sentMessages()) {
-            assertEquals("&f<ModlOwner&f> local ＆4message", sent.message());
+            assertEquals("§f<ModlOwner> local ＆4message", sent.message());
             recipients.add(sent.uuid());
         }
         assertEquals(2, recipients.size());
@@ -254,7 +254,7 @@ class ChatServiceTest {
         online("Neighbour", platform.getServerName());
         moderation.freeze(player, UUID.randomUUID());
 
-        chat.sendLocalChat(player, "ModlOwner", "let me go", replies::add);
+        chat.sendLocalChat(player, "ModlOwner", "let me go", reply -> replies.add(reply.legacyText()));
 
         assertTrue(platform.sentMessages().isEmpty());
         assertTrue(chatLogs.drainChatBuffer().isEmpty());
@@ -277,7 +277,7 @@ class ChatServiceTest {
     }
 
     private ChatService.Result handle(String message, boolean cancelled) {
-        return chat.handleChat(player, "Player", message, cancelled, replies::add);
+        return chat.handleChat(player, "Player", message, cancelled, reply -> replies.add(reply.legacyText()));
     }
 
     private UUID staff(String permission) {

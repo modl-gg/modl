@@ -19,6 +19,7 @@ import gg.modl.minecraft.features.reporter.hook.AnticheatRegistry;
 import gg.modl.minecraft.spigot.command.CommandBlockExecutors;
 import gg.modl.minecraft.spigot.command.SignCommands;
 import gg.modl.minecraft.spigot.command.SpigotCommandOrigins;
+import gg.modl.minecraft.spigot.SpigotChat;
 import gg.modl.minecraft.spigot.features.command.ModlServerCommand;
 import gg.modl.minecraft.spigot.features.command.ProxyCmdCommand;
 import gg.modl.minecraft.spigot.features.handler.FreezeHandler;
@@ -64,6 +65,7 @@ public class ServerFeaturesComponent extends AbstractServerFeatures implements L
     private static final long UPLOAD_SHUTDOWN_GRACE_SECONDS = 5L;
 
     private final LocalReplayFiles replayFiles;
+    private final SpigotChat chat;
     private volatile @Nullable SpigotReplays recorder;
     private volatile @Nullable FeatureTask cleanupTask;
     private final Set<SpigotReplays> stoppingRecorders = ConcurrentHashMap.newKeySet();
@@ -71,9 +73,10 @@ public class ServerFeaturesComponent extends AbstractServerFeatures implements L
     private volatile @Nullable ModlBackendReplayUploader replayUploader;
 
     public ServerFeaturesComponent(JavaPlugin plugin, ServerFeaturesConfig featuresConfig, PluginLogger logger,
-                                   AnticheatRegistry anticheats, SignCommands signCommands) {
+                                   AnticheatRegistry anticheats, SpigotChat chat, SignCommands signCommands) {
         super(new SpigotFeaturesContext(plugin), featuresConfig, logger, anticheats);
         this.plugin = plugin;
+        this.chat = chat;
         this.commandOrigins = new SpigotCommandOrigins(CommandBlockExecutors.withoutExecuteAs(), signCommands);
         this.replayFiles = LocalReplayFiles.of(plugin);
     }
@@ -92,13 +95,13 @@ public class ServerFeaturesComponent extends AbstractServerFeatures implements L
     protected LocalModerationOps startModerationHandlers(FeaturesLocaleManager localeManager,
                                                          StaffModeConfig staffModeConfig, MemberActionSender actions,
                                                          Supplier<String> serverName, boolean coreOnAnotherServer) {
-        FreezeHandler freeze = new FreezeHandler(plugin, localeManager, pluginLogger, context.getScheduler());
+        FreezeHandler freeze = new FreezeHandler(plugin, localeManager, pluginLogger, context.getScheduler(), chat);
         StaffModeHandler staffMode = new StaffModeHandler(plugin, freeze, localeManager, pluginLogger,
-                staffModeConfig, context.getScheduler(), actions, serverName);
+                staffModeConfig, context.getScheduler(), actions, serverName, chat);
         freezeHandler = freeze;
         freeze.register();
         if (coreOnAnotherServer) {
-            MemberFreezeChatGuard guard = new MemberFreezeChatGuard(plugin, localeManager, freeze.getFreezeCore());
+            MemberFreezeChatGuard guard = new MemberFreezeChatGuard(plugin, localeManager, freeze.getFreezeCore(), chat);
             memberFreezeChatGuard = guard;
             guard.register();
         }
@@ -205,7 +208,7 @@ public class ServerFeaturesComponent extends AbstractServerFeatures implements L
             return;
         }
         ModlServerCommand executor = new ModlServerCommand(
-                new FeaturesReloadPresenter(localeManager, this::reload), commandOrigins);
+                new FeaturesReloadPresenter(localeManager, this::reload), commandOrigins, chat);
         command.setExecutor(executor);
         command.setTabCompleter(executor);
         configuredCommands.add(command);
@@ -219,7 +222,7 @@ public class ServerFeaturesComponent extends AbstractServerFeatures implements L
             return;
         }
         command.setExecutor(new ProxyCmdCommand(localeManager, pluginLogger, context.getScheduler(), coreLink,
-                commandOrigins, Bukkit::getConsoleSender));
+                commandOrigins, Bukkit::getConsoleSender, chat));
         configuredCommands.add(command);
     }
 

@@ -1,5 +1,6 @@
 package gg.modl.minecraft.core.impl.commands.staff;
 
+import gg.modl.minecraft.core.command.ChatTextActor;
 import gg.modl.minecraft.core.command.RequiresPlayerView;
 import gg.modl.minecraft.core.connection.PanelUrl;
 import gg.modl.minecraft.api.Account;
@@ -16,9 +17,13 @@ import gg.modl.minecraft.core.Platform;
 import gg.modl.minecraft.core.cache.CachedProfile;
 import gg.modl.minecraft.core.cache.Cache;
 import gg.modl.minecraft.core.command.StaffOnly;
-import gg.modl.minecraft.core.util.ClickableJsonMessage;
 import gg.modl.minecraft.core.PluginServices;
+import gg.modl.minecraft.core.impl.menus.util.PlayerHeadItemBuilder;
 import gg.modl.minecraft.core.locale.LocaleManager;
+import gg.modl.minecraft.core.text.ChatText;
+import gg.modl.minecraft.core.text.Decoration;
+import gg.modl.minecraft.core.text.NamedColor;
+import gg.modl.minecraft.core.text.TextClick;
 import gg.modl.minecraft.core.util.CommandUtil;
 import gg.modl.minecraft.core.punishment.PunishmentDetailLookup;
 import gg.modl.minecraft.core.punishment.PunishmentTypeCacheManager;
@@ -43,7 +48,7 @@ import static gg.modl.minecraft.core.util.Java8Collections.mapOf;
 
 @RequiredArgsConstructor
 public class InspectCommand {
-    private static final String COLOR_YES = "&c", COLOR_NO = "&a", COLOR_ACTIVE = "&a", COLOR_INACTIVE = "&7";
+    private static final NamedColor COLOR_ACTIVE = NamedColor.GREEN, COLOR_INACTIVE = NamedColor.GRAY;
     private static final String STATUS_ACTIVE = "status_active", STATUS_INACTIVE = "status_inactive",
             STATUS_PARDONED = "status_pardoned", STATUS_ROLLED_BACK = "status_rolled_back";
     private static final int MAX_NOTES_DISPLAYED = 3, MAX_LINKED_ACCOUNTS_DISPLAYED = 5;
@@ -88,7 +93,7 @@ public class InspectCommand {
     }
 
     private void replyPunishmentNotFound(CommandActor actor, String punishmentId) {
-        actor.reply(localeManager.getMessage("print.punishment_detail.not_found", mapOf("id", punishmentId)));
+        ChatTextActor.reply(actor, localeManager.text("print.punishment_detail.not_found", mapOf("id", punishmentId)));
     }
 
     private void printPunishmentDetail(CommandActor actor, String punishmentId, Runnable whenAbsent) {
@@ -100,39 +105,39 @@ public class InspectCommand {
 
             PunishmentDetailResponse.PunishmentDetail p = found.get();
             String typeName = getPunishmentTypeName(p.getTypeOrdinal());
-            String playerName = p.getPlayerName() != null ? p.getPlayerName() : localeManager.getUnknownWord();
-            String issuerName = p.getIssuerName() != null ? p.getIssuerName() : localeManager.getUnknownWord();
-            String issued = localeManager.formatDate(p.getIssued());
+            Object playerName = localeManager.orUnknown(p.getPlayerName());
+            Object issuerName = localeManager.orUnknown(p.getIssuerName());
+            Object issued = localeManager.formatDate(p.getIssued());
 
             Map<String, Object> data = p.getData();
             String statusKey = detailStatusKey(p);
             boolean active = STATUS_ACTIVE.equals(statusKey);
 
-            String status = localeManager.getMessage("print.punishment_detail." + statusKey);
+            ChatText status = localeManager.text("print.punishment_detail." + statusKey).colored(active ? COLOR_ACTIVE : COLOR_INACTIVE);
             Long effectiveDuration = p.getEffectiveDuration();
-            String duration = effectiveDuration != null
+            ChatText duration = effectiveDuration != null
                     ? localeManager.formatSpan(effectiveDuration)
-                    : localeManager.getMessage("general.permanent");
+                    : localeManager.text("general.permanent");
 
             Object storedReason = data != null ? data.get("reason") : null;
-            String reason = localeManager.renderedReason(storedReason instanceof String ? (String) storedReason : null);
+            ChatText reason = localeManager.renderedReason(storedReason instanceof String ? (String) storedReason : null);
 
             int evidenceCount = p.getEvidence() != null ? p.getEvidence().size() : 0;
             int notesCount = p.getNotes() != null ? p.getNotes().size() : 0;
             int modsCount = p.getModifications().size();
 
-            actor.reply(localeManager.getMessage("print.punishment_detail.header", mapOf("id", punishmentId)));
-            actor.reply(localeManager.getMessage("print.punishment_detail.type", mapOf("type", typeName)));
-            actor.reply(localeManager.getMessage("print.punishment_detail.player", mapOf("player", playerName)));
-            actor.reply(localeManager.getMessage("print.punishment_detail.issuer", mapOf("issuer", issuerName)));
-            actor.reply(localeManager.getMessage("print.punishment_detail.date", mapOf("date", issued)));
-            actor.reply(localeManager.getMessage("print.punishment_detail.status", mapOf("status", (active ? COLOR_ACTIVE : COLOR_INACTIVE) + status)));
-            actor.reply(localeManager.getMessage("print.punishment_detail.duration", mapOf("duration", duration)));
-            actor.reply(localeManager.getMessageWithRawValues("print.punishment_detail.reason", mapOf("reason", reason)));
-            actor.reply(localeManager.getMessage("print.punishment_detail.evidence", mapOf("count", String.valueOf(evidenceCount))));
-            actor.reply(localeManager.getMessage("print.punishment_detail.notes", mapOf("count", String.valueOf(notesCount))));
-            actor.reply(localeManager.getMessage("print.punishment_detail.modifications", mapOf("count", String.valueOf(modsCount))));
-            actor.reply(localeManager.getMessage("print.punishment_detail.footer"));
+            ChatTextActor.reply(actor, localeManager.text("print.punishment_detail.header", mapOf("id", punishmentId)));
+            ChatTextActor.reply(actor, localeManager.text("print.punishment_detail.type", mapOf("type", typeName)));
+            ChatTextActor.reply(actor, localeManager.text("print.punishment_detail.player", mapOf("player", playerName)));
+            ChatTextActor.reply(actor, localeManager.text("print.punishment_detail.issuer", mapOf("issuer", issuerName)));
+            ChatTextActor.reply(actor, localeManager.text("print.punishment_detail.date", mapOf("date", issued)));
+            ChatTextActor.reply(actor, localeManager.text("print.punishment_detail.status", mapOf("status", status)));
+            ChatTextActor.reply(actor, localeManager.text("print.punishment_detail.duration", mapOf("duration", duration)));
+            ChatTextActor.reply(actor, localeManager.text("print.punishment_detail.reason", mapOf("reason", reason)));
+            ChatTextActor.reply(actor, localeManager.text("print.punishment_detail.evidence", mapOf("count", String.valueOf(evidenceCount))));
+            ChatTextActor.reply(actor, localeManager.text("print.punishment_detail.notes", mapOf("count", String.valueOf(notesCount))));
+            ChatTextActor.reply(actor, localeManager.text("print.punishment_detail.modifications", mapOf("count", String.valueOf(modsCount))));
+            ChatTextActor.reply(actor, localeManager.text("print.punishment_detail.footer"));
 
             if (!CommandUtil.isConsole(actor)) {
                 UUID senderUuid = actor.uniqueId();
@@ -153,7 +158,7 @@ public class InspectCommand {
             if (response.isSuccess() && response.getData() != null) {
                 UUID playerUuid = UUID.fromString(response.getData().getMinecraftUuid());
                 resolveProfileThenDisplay(actor, response.getData(), playerUuid, playerQuery);
-            } else actor.reply(localeManager.getMessage("general.player_not_found"));
+            } else ChatTextActor.reply(actor, localeManager.text("general.player_not_found"));
         }).exceptionally(throwable -> {
             CommandUtil.handleException(actor, throwable, localeManager);
             return null;
@@ -176,7 +181,7 @@ public class InspectCommand {
         httpClientHolder.getClient().getLinkedAccounts(playerUuid)
                 .thenAccept(linkedResponse -> displayPlayerInfo(actor, data, playerUuid, linkedResponse, profile))
                 .exceptionally(linkedThrowable -> {
-                    if (linkedThrowable.getCause() instanceof PanelUnavailableException) actor.reply(localeManager.getMessage("api_errors.panel_unavailable"));
+                    if (linkedThrowable.getCause() instanceof PanelUnavailableException) ChatTextActor.reply(actor, localeManager.text("api_errors.panel_unavailable"));
                     else displayPlayerInfo(actor, data, playerUuid, null, profile);
                     return null;
                 });
@@ -184,7 +189,7 @@ public class InspectCommand {
 
     private void displayPlayerInfo(CommandActor actor, PlayerLookupResponse.PlayerData data, UUID playerUuid,
                                    @Nullable LinkedAccountsResponse linkedResponse, @Nullable Account profile) {
-        String playerName = data.getCurrentUsername() != null ? data.getCurrentUsername() : localeManager.getUnknownWord();
+        Object playerName = localeManager.orUnknown(data.getCurrentUsername());
         List<Note> targetNotes = profile != null ? profile.getNotes() : Collections.emptyList();
 
         replyIdentity(actor, data, playerName);
@@ -196,9 +201,9 @@ public class InspectCommand {
         replyProfileFooter(actor, data, playerName);
     }
 
-    private void replyIdentity(CommandActor actor, PlayerLookupResponse.PlayerData data, String playerName) {
-        actor.reply(localeManager.getMessage("print.inspect.header", mapOf("player", playerName)));
-        actor.reply(localeManager.getMessage("print.inspect.uuid", mapOf("player", playerName, "uuid", data.getMinecraftUuid())));
+    private void replyIdentity(CommandActor actor, PlayerLookupResponse.PlayerData data, Object playerName) {
+        ChatTextActor.reply(actor, localeManager.text("print.inspect.header", mapOf("player", playerName)));
+        ChatTextActor.reply(actor, localeManager.text("print.inspect.uuid", mapOf("player", playerName, "uuid", data.getMinecraftUuid())));
     }
 
     private void replyPunishmentStatus(CommandActor actor, UUID playerUuid, @Nullable Account profile) {
@@ -206,15 +211,15 @@ public class InspectCommand {
         boolean cachedBan = cachedProfile != null && cachedProfile.isBanned();
         boolean cachedMute = cachedProfile != null && cachedProfile.isMuted();
 
-        String bannedStatus = standingStatus(cachedBan, profile, Account::hasActiveBan);
-        String mutedStatus = standingStatus(cachedMute, profile, Account::hasActiveMute);
-        actor.reply(localeManager.getMessage("print.inspect.currently_banned", mapOf("status", bannedStatus)));
-        actor.reply(localeManager.getMessage("print.inspect.currently_muted", mapOf("status", mutedStatus)));
+        ChatText bannedStatus = standingStatus(cachedBan, profile, Account::hasActiveBan);
+        ChatText mutedStatus = standingStatus(cachedMute, profile, Account::hasActiveMute);
+        ChatTextActor.reply(actor, localeManager.text("print.inspect.currently_banned", mapOf("status", bannedStatus)));
+        ChatTextActor.reply(actor, localeManager.text("print.inspect.currently_muted", mapOf("status", mutedStatus)));
     }
 
-    private String standingStatus(boolean cached, @Nullable Account profile, Predicate<Account> standing) {
+    private ChatText standingStatus(boolean cached, @Nullable Account profile, Predicate<Account> standing) {
         if (cached) return yesNoStatus(true);
-        if (profile == null) return localeManager.getUnknownWord();
+        if (profile == null) return localeManager.text("general.unknown");
         return yesNoStatus(standing.test(profile));
     }
 
@@ -225,40 +230,39 @@ public class InspectCommand {
         return detail.isActive() ? STATUS_ACTIVE : STATUS_INACTIVE;
     }
 
-    private String yesNoStatus(boolean value) {
-        return (value ? COLOR_YES : COLOR_NO) + localeManager.getYesNoWord(value);
+    private ChatText yesNoStatus(boolean value) {
+        return PlayerHeadItemBuilder.answer(localeManager, value, !value);
     }
 
     private void replyNotesSection(CommandActor actor, List<Note> targetNotes) {
-        actor.reply(localeManager.getMessage("print.inspect.notes_label"));
+        ChatTextActor.reply(actor, localeManager.text("print.inspect.notes_label"));
         if (targetNotes != null && !targetNotes.isEmpty()) {
             int noteOrdinal = 1;
             for (Note note : targetNotes) {
                 if (noteOrdinal > MAX_NOTES_DISPLAYED) break;
-                actor.reply(localeManager.getMessageWithRawValues("print.inspect.note_entry", mapOf(
-                    "ordinal", String.valueOf(noteOrdinal),
-                    "issuer", note.issuerNameOr(localeManager.getUnknownWord())
-                ), mapOf("text", NoteDisplay.renderedText(localeManager, note))));
+                ChatTextActor.reply(actor, localeManager.text("print.inspect.note_entry", mapOf("ordinal", String.valueOf(noteOrdinal),
+                    "issuer", localeManager.orUnknown(note.getIssuerName())
+                ,"text", NoteDisplay.renderedText(localeManager, note))));
                 noteOrdinal++;
             }
         } else {
-            actor.reply(localeManager.getMessage("print.inspect.no_notes"));
+            ChatTextActor.reply(actor, localeManager.text("print.inspect.no_notes"));
         }
     }
 
     private void replyPunishmentTotal(CommandActor actor, PlayerLookupResponse.PlayerData data) {
         int totalPunishments = 0;
         if (data.getPunishmentStats() != null) totalPunishments = data.getPunishmentStats().getTotalPunishments();
-        actor.reply(localeManager.getMessage("print.inspect.total_punishments", mapOf("count", String.valueOf(totalPunishments))));
+        ChatTextActor.reply(actor, localeManager.text("print.inspect.total_punishments", mapOf("count", String.valueOf(totalPunishments))));
     }
 
     private void replyLinkedAccountsSection(CommandActor actor, @Nullable LinkedAccountsResponse linkedResponse) {
-        actor.reply(localeManager.getMessage("print.inspect.linked_accounts_label"));
+        ChatTextActor.reply(actor, localeManager.text("print.inspect.linked_accounts_label"));
         if (linkedResponse != null && !linkedResponse.getLinkedAccounts().isEmpty()) {
             int accountOrdinal = 1;
             for (Account account : linkedResponse.getLinkedAccounts()) {
                 if (accountOrdinal > MAX_LINKED_ACCOUNTS_DISPLAYED) break;
-                actor.reply(localeManager.getMessage("print.inspect.linked_account_entry", mapOf(
+                ChatTextActor.reply(actor, localeManager.text("print.inspect.linked_account_entry", mapOf(
                     "ordinal", String.valueOf(accountOrdinal),
                     "username", linkedAccountName(account),
                     "status", linkedAccountStatus(account)
@@ -266,51 +270,49 @@ public class InspectCommand {
                 accountOrdinal++;
             }
             if (linkedResponse.getLinkedAccounts().size() > MAX_LINKED_ACCOUNTS_DISPLAYED)
-                actor.reply(localeManager.getMessage("print.inspect.linked_account_more", mapOf(
+                ChatTextActor.reply(actor, localeManager.text("print.inspect.linked_account_more", mapOf(
                     "count", String.valueOf(linkedResponse.getLinkedAccounts().size() - MAX_LINKED_ACCOUNTS_DISPLAYED)
                 )));
-        } else actor.reply(localeManager.getMessage("print.inspect.no_linked_accounts"));
+        } else ChatTextActor.reply(actor, localeManager.text("print.inspect.no_linked_accounts"));
     }
 
-    private String linkedAccountName(Account account) {
-        return account.currentUsernameOr(localeManager.getUnknownWord());
+    private Object linkedAccountName(Account account) {
+        return localeManager.orUnknown(account.currentUsername());
     }
 
-    private String linkedAccountStatus(Account account) {
+    private ChatText linkedAccountStatus(Account account) {
         boolean accountBanned = account.hasActiveBan();
         boolean accountMuted = account.hasActiveMute();
 
-        if (accountBanned && accountMuted) return localeManager.getMessage("player_lookup.status.banned_and_muted");
-        if (accountBanned) return localeManager.getMessage("player_lookup.status.banned");
-        if (accountMuted) return localeManager.getMessage("player_lookup.status.muted");
-        return localeManager.getMessage("player_lookup.status.no_punishments");
+        if (accountBanned && accountMuted) return localeManager.text("player_lookup.status.banned_and_muted");
+        if (accountBanned) return localeManager.text("player_lookup.status.banned");
+        if (accountMuted) return localeManager.text("player_lookup.status.muted");
+        return localeManager.text("player_lookup.status.no_punishments");
     }
 
     private void replyTicketTotal(CommandActor actor, PlayerLookupResponse.PlayerData data) {
         int totalTickets = 0;
         if (data.getRecentTickets() != null) totalTickets = data.getRecentTickets().size();
-        actor.reply(localeManager.getMessage("print.inspect.total_tickets", mapOf("count", String.valueOf(totalTickets))));
+        ChatTextActor.reply(actor, localeManager.text("print.inspect.total_tickets", mapOf("count", String.valueOf(totalTickets))));
     }
 
-    private void replyProfileFooter(CommandActor actor, PlayerLookupResponse.PlayerData data, String playerName) {
-        actor.reply(localeManager.getMessage("print.inspect.footer"));
+    private void replyProfileFooter(CommandActor actor, PlayerLookupResponse.PlayerData data, Object playerName) {
+        ChatTextActor.reply(actor, localeManager.text("print.inspect.footer"));
 
         if (data.getMinecraftUuid() != null) {
             String profileUrl = panelUrl.playerProfile(data.getMinecraftUuid());
 
             if (!CommandUtil.isConsole(actor)) {
-                String profileMessage = ClickableJsonMessage.empty()
-                        .extra(ClickableJsonMessage.text("  ").color("gold"))
-                        .extra(ClickableJsonMessage.text(localeManager.getMessage("print.inspect.web_profile_link"))
-                                .color("aqua")
-                                .underlined(true)
-                                .openUrl(profileUrl)
-                                .hoverText(localeManager.getMessage("print.inspect.web_profile_hover", mapOf("player", playerName))))
-                        .toJson();
+                ChatText profileMessage = ChatText.literal("  ")
+                        .append(localeManager.text("print.inspect.web_profile_link")
+                                .colored(NamedColor.AQUA)
+                                .decorated(Decoration.UNDERLINED)
+                                .onClick(TextClick.openUrl(profileUrl))
+                                .withHover(localeManager.text("print.inspect.web_profile_hover", mapOf("player", playerName))));
                 UUID senderUuid = actor.uniqueId();
-                platform.runOnMainThread(() -> platform.sendJsonMessage(senderUuid, profileMessage));
+                platform.runOnMainThread(() -> platform.sendMessage(senderUuid, profileMessage));
             } else {
-                actor.reply(localeManager.getMessage("print.inspect.profile_fallback", mapOf("url", profileUrl)));
+                ChatTextActor.reply(actor, localeManager.text("print.inspect.profile_fallback", mapOf("url", profileUrl)));
             }
         }
     }

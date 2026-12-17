@@ -54,7 +54,7 @@ class StaffTextPrintTest {
         assertEquals(2, count(printed, "＆c＆lRED <red>mini</red> {\"text\":\"x\"}"));
         assertTrue(printed.contains(SHOWN));
         assertTrue(printed.contains(CLICK));
-        assertTrue(printed.contains(locale.getMessage("print.notes.warning_badge") + "＆c＆lRED"));
+        assertTrue(printed.contains(locale.text("print.notes.warning_badge").legacyText() + "＆c＆lRED"));
         assertFalse(printed.contains("§c§lRED"));
     }
 
@@ -79,7 +79,7 @@ class StaffTextPrintTest {
 
         historyCommand(punishment).history(actor, "Target", "-p");
 
-        assertTrue(String.join("\n", actor.messages()).contains("§f" + locale.getMessage("config.default_reason")));
+        assertTrue(String.join("\n", actor.messages()).contains("§f" + locale.text("config.default_reason").legacyText()));
     }
 
     private HistoryCommand historyCommand(Punishment punishment) {

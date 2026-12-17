@@ -1,6 +1,7 @@
 package gg.modl.minecraft.core.impl.commands.staff;
 
 import gg.modl.minecraft.core.command.AdminOnly;
+import gg.modl.minecraft.core.command.ChatTextActor;
 import gg.modl.minecraft.core.config.ConfigurationReload;
 import lombok.RequiredArgsConstructor;
 import revxrsal.commands.annotation.Command;
@@ -16,6 +17,6 @@ public class ModlReloadCommand {
     @Description("Reload modl configuration and locale files")
     @AdminOnly
     public void reload(CommandActor actor) {
-        configurationReload.reload(actor::reply).exceptionally(alreadyReported -> null);
+        configurationReload.reload(text -> ChatTextActor.reply(actor, text)).exceptionally(alreadyReported -> null);
     }
 }

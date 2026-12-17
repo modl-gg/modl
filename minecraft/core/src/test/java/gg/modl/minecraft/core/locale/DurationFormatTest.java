@@ -18,26 +18,26 @@ class DurationFormatTest {
 
     @Test
     void anElapsedSpanRendersZeroSecondsThroughTheTemplate() {
-        assertEquals("0s", locale.formatSpan(0));
-        assertEquals("0s", locale.formatSpan(-5 * SECOND));
+        assertEquals("0s", locale.formatSpan(0).legacyText());
+        assertEquals("0s", locale.formatSpan(-5 * SECOND).legacyText());
     }
 
     @Test
     void aPartialSecondRoundsUp() {
-        assertEquals("1s", locale.formatSpan(1));
-        assertEquals("1s", locale.formatSpan(999));
+        assertEquals("1s", locale.formatSpan(1).legacyText());
+        assertEquals("1s", locale.formatSpan(999).legacyText());
     }
 
     @Test
     void secondsShowOnlyWithoutALargerUnit() {
-        assertEquals("59s", locale.formatSpan(59 * SECOND));
-        assertEquals("1m", locale.formatSpan(MINUTE + 30 * SECOND));
+        assertEquals("59s", locale.formatSpan(59 * SECOND).legacyText());
+        assertEquals("1m", locale.formatSpan(MINUTE + 30 * SECOND).legacyText());
     }
 
     @Test
     void daysHoursAndMinutesAreJoined() {
-        assertEquals("1d 2h 3m", locale.formatSpan(DAY + 2 * HOUR + 3 * MINUTE));
-        assertEquals("1d 3m", locale.formatSpan(DAY + 3 * MINUTE));
+        assertEquals("1d 2h 3m", locale.formatSpan(DAY + 2 * HOUR + 3 * MINUTE).legacyText());
+        assertEquals("1d 3m", locale.formatSpan(DAY + 3 * MINUTE).legacyText());
     }
 
     @Test
@@ -49,20 +49,20 @@ class DurationFormatTest {
                 "seconds", "{seconds} Sek.");
         locale.setConfigValues(Collections.<String, Object>singletonMap("duration_format", format));
 
-        assertEquals("1 Tage 2 Std. 3 Min.", locale.formatSpan(DAY + 2 * HOUR + 3 * MINUTE));
-        assertEquals("0 Sek.", locale.formatSpan(0));
+        assertEquals("1 Tage 2 Std. 3 Min.", locale.formatSpan(DAY + 2 * HOUR + 3 * MINUTE).legacyText());
+        assertEquals("0 Sek.", locale.formatSpan(0).legacyText());
     }
 
     @Test
     void missingOwnerTemplatesFallBackToThePackagedDefaults() {
         locale.setConfigValues(Collections.<String, Object>singletonMap("default_reason", "Rules"));
 
-        assertEquals("2h", locale.formatSpan(2 * HOUR));
+        assertEquals("2h", locale.formatSpan(2 * HOUR).legacyText());
     }
 
     @Test
     void aZeroOrNegativeDurationIsPermanent() {
-        assertEquals(locale.getPermanentDurationWord(), locale.formatDuration(0));
-        assertEquals("5m", locale.formatDuration(5 * MINUTE));
+        assertEquals(locale.permanentDurationWord().legacyText(), locale.formatDuration(0).legacyText());
+        assertEquals("5m", locale.formatDuration(5 * MINUTE).legacyText());
     }
 }

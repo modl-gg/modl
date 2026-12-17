@@ -5,22 +5,23 @@ import dev.simplix.cirrus.actionhandler.ActionHandlers;
 import dev.simplix.cirrus.item.CirrusItem;
 import dev.simplix.cirrus.item.CirrusItemType;
 import dev.simplix.cirrus.menu.CirrusInventoryType;
-import dev.simplix.cirrus.menus.SimpleMenu;
 import dev.simplix.cirrus.model.CallResult;
-import dev.simplix.cirrus.text.CirrusChatElement;
 import gg.modl.minecraft.api.AbstractPlayer;
 import gg.modl.minecraft.api.http.ModlHttpClient;
 import gg.modl.minecraft.core.Platform;
 import gg.modl.minecraft.core.config.ReportGuiConfig;
+import gg.modl.minecraft.core.impl.menus.base.TitledMenu;
+import gg.modl.minecraft.core.impl.menus.util.CirrusText;
 import gg.modl.minecraft.core.impl.menus.util.MenuItems;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.service.ChatMessageCache;
 import gg.modl.minecraft.core.service.ReplayService;
+import gg.modl.minecraft.core.text.NamedColor;
 
 import static gg.modl.minecraft.core.util.Java8Collections.listOf;
 import static gg.modl.minecraft.core.util.Java8Collections.mapOf;
 
-public class ReportMenu extends SimpleMenu {
+public class ReportMenu extends TitledMenu {
     private static final int[] GUI_SLOTS = {19, 20, 21, 22, 23, 24, 25, 28, 29, 30, 31, 32, 33, 34};
 
     private final AbstractPlayer reporter, target;
@@ -44,14 +45,14 @@ public class ReportMenu extends SimpleMenu {
         this.chatMessageCache = chatMessageCache;
         this.text = new ReportMenuText(locale);
 
-        title(locale.getMessage("messages.report_gui_title", mapOf("player", target.getUsername())));
+        title(locale.text("messages.report_gui_title", mapOf("player", target.getUsername())));
         type(CirrusInventoryType.GENERIC_9X6);
         buildMenu();
     }
 
     private void buildMenu() {
         CirrusItem headItem = MenuItems.playerHead(
-                locale.getMessage("messages.report_gui_title", mapOf("player", target.getUsername())),
+                locale.text("messages.report_gui_title", mapOf("player", target.getUsername())),
                 listOf()
         );
         String texture = PluginServices.cache().getSkinTexture(target.getUuid());
@@ -70,7 +71,7 @@ public class ReportMenu extends SimpleMenu {
         if (infoConfig != null) {
             set(CirrusItem.of(
                     CirrusItemType.of(infoConfig.getItem()),
-                    CirrusChatElement.ofLegacyText(text.infoTitle(infoConfig)),
+                    CirrusText.element(text.infoTitle(infoConfig)),
                     MenuItems.lore(text.infoLore(infoConfig))
             ).slot(48));
         }
@@ -82,7 +83,7 @@ public class ReportMenu extends SimpleMenu {
     private CirrusItem createCategoryItem(ReportGuiConfig.ReportSlotConfig slotConfig) {
         return CirrusItem.of(
                 CirrusItemType.of(slotConfig.getItem()),
-                CirrusChatElement.ofLegacyText(MenuItems.COLOR_RED + text.title(slotConfig)),
+                CirrusText.element(text.title(slotConfig).colored(NamedColor.RED)),
                 MenuItems.lore(text.lore(slotConfig))
         ).actionHandler("category_" + slotConfig.getSlotNumber());
     }
@@ -99,7 +100,7 @@ public class ReportMenu extends SimpleMenu {
 
             final ReportGuiConfig.ReportSlotConfig finalSlot = slotConfig;
             registerActionHandler("category_" + configSlot, click -> {
-                ReportData reportData = new ReportData(text.title(finalSlot), finalSlot.isChatReport());
+                ReportData reportData = new ReportData(text.title(finalSlot).plainText(), finalSlot.isChatReport());
                 reportData.setReplayCapture(finalSlot.isReplayCapture() && replayOffered());
 
                 if (reportData.hasEvidenceStep()) {

@@ -19,6 +19,7 @@ dependencies {
     annotationProcessor(libs.lombok)
 
     implementation(project(":minecraft:core"))
+    implementation(project(":minecraft:platforms:adventure-chat"))
 
     compileOnly(libs.lamp.common)
     compileOnly(libs.lamp.brigadier)

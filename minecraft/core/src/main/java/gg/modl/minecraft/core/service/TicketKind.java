@@ -1,6 +1,7 @@
 package gg.modl.minecraft.core.service;
 
 import gg.modl.minecraft.core.locale.LocaleManager;
+import gg.modl.minecraft.core.text.ChatText;
 
 public enum TicketKind {
     REPORT("report"),
@@ -15,11 +16,11 @@ public enum TicketKind {
         this.localeKey = "messages.ticket_types." + localeKeySuffix;
     }
 
-    public String displayName(LocaleManager locale) {
-        return locale.getMessage(localeKey + ".name");
+    public ChatText displayName(LocaleManager locale) {
+        return locale.text(localeKey + ".name");
     }
 
-    public String inlineName(LocaleManager locale) {
-        return locale.getMessage(localeKey + ".inline");
+    public ChatText inlineName(LocaleManager locale) {
+        return locale.text(localeKey + ".inline");
     }
 }

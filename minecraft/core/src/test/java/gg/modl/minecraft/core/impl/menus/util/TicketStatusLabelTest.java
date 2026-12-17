@@ -1,6 +1,7 @@
 package gg.modl.minecraft.core.impl.menus.util;
 
 import gg.modl.minecraft.core.locale.LocaleManager;
+import gg.modl.minecraft.core.text.NamedColor;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -22,24 +23,24 @@ class TicketStatusLabelTest {
             "Unfinished, menus.common.report_status_unfinished"
     })
     void aKnownStatusUsesItsLocalizedLabel(String status, String key) {
-        assertEquals(locale.getMessage(key), TicketStatusLabel.of(locale, status));
+        assertEquals(locale.text(key).legacyText(), TicketStatusLabel.of(locale, status).legacyText());
     }
 
     @Test
     void aMissingStatusShowsTheUnknownWordInGray() {
-        assertEquals(MenuItems.COLOR_GRAY + locale.getUnknownWord(), TicketStatusLabel.of(locale, null));
+        assertEquals(NamedColor.GRAY.legacy() + locale.unknownWord().legacyText(), TicketStatusLabel.of(locale, null).legacyText());
     }
 
     @Test
     void anUnrecognizedStatusShowsTheUnknownWordInGray() {
-        assertEquals(MenuItems.COLOR_GRAY + locale.getUnknownWord(), TicketStatusLabel.of(locale, "escalated"));
+        assertEquals(NamedColor.GRAY.legacy() + locale.unknownWord().legacyText(), TicketStatusLabel.of(locale, "escalated").legacyText());
     }
 
     @Test
     void theStatusesHaveDistinctLabels() {
-        String open = TicketStatusLabel.of(locale, "open");
-        String closed = TicketStatusLabel.of(locale, "closed");
-        String unfinished = TicketStatusLabel.of(locale, "unfinished");
+        String open = TicketStatusLabel.of(locale, "open").legacyText();
+        String closed = TicketStatusLabel.of(locale, "closed").legacyText();
+        String unfinished = TicketStatusLabel.of(locale, "unfinished").legacyText();
 
         assertEquals(3, new HashSet<>(Arrays.asList(open, closed, unfinished)).size());
     }

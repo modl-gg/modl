@@ -7,11 +7,11 @@ import dev.simplix.cirrus.menu.DisplayedMenu;
 import dev.simplix.cirrus.model.CirrusClickType;
 import dev.simplix.cirrus.model.Click;
 import dev.simplix.cirrus.player.CirrusPlayerWrapper;
-import dev.simplix.cirrus.text.CirrusChatElement;
 import gg.modl.minecraft.api.http.ModlHttpClient;
 import gg.modl.minecraft.api.http.response.ReportsResponse;
 import gg.modl.minecraft.core.Platform;
 import gg.modl.minecraft.core.impl.menus.base.BaseInspectListMenu;
+import gg.modl.minecraft.core.impl.menus.util.CirrusText;
 import gg.modl.minecraft.core.impl.menus.util.InspectContext;
 import gg.modl.minecraft.core.impl.menus.util.InspectTabItems.InspectTab;
 import gg.modl.minecraft.core.impl.menus.util.MenuAsync;
@@ -23,6 +23,7 @@ import gg.modl.minecraft.core.impl.menus.util.StaffViewer;
 import gg.modl.minecraft.core.impl.menus.util.TicketStatusLabel;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.staff.action.StaffRequirements;
+import gg.modl.minecraft.core.text.ChatText;
 import lombok.Getter;
 import org.jspecify.annotations.Nullable;
 import java.time.Instant;
@@ -124,29 +125,29 @@ public class ReportsMenu extends BaseInspectListMenu<ReportsMenu.Report> {
 
     @Override
     protected CirrusItem emptyPlaceholder() {
-        return createEmptyPlaceholder(PluginServices.locale().getMessage("menus.empty.reports"));
+        return createEmptyPlaceholder(PluginServices.locale().text("menus.empty.reports"));
     }
 
     @Override
     protected CirrusItem mapItem(Report report) {
         LocaleManager locale = PluginServices.locale();
 
-        Map<String, String> vars = new HashMap<>();
+        Map<String, Object> vars = new HashMap<>();
         vars.put("id", report.getId());
         vars.put("type", ReportRenderUtil.reportTypeLabel(locale, report.getType()));
         vars.put("date", MenuItems.formatDate(report.getDate()));
-        vars.put("reporter", report.getReporterName() != null ? report.getReporterName() : locale.getUnknownWord());
+        vars.put("reporter", locale.orUnknown(report.getReporterName()));
         vars.put("reported", targetName);
         vars.put("status", TicketStatusLabel.of(locale, report.getStatus()));
 
-        List<String> lore = ReportRenderUtil.buildLore(locale, "menus.report_item.lore", vars,
+        List<ChatText> lore = ReportRenderUtil.buildLore(locale, "menus.report_item.lore", vars,
                 ReportRenderUtil.processContent(report.getContent()));
-        String title = locale.getMessage("menus.report_item.title", vars);
+        ChatText title = locale.text("menus.report_item.title", vars);
         CirrusItemType itemType = ReportRenderUtil.getReportItemType(report.getType());
 
         return CirrusItem.of(
                 itemType,
-                CirrusChatElement.ofLegacyText(title),
+                CirrusText.element(title),
                 MenuItems.lore(lore)
         );
     }

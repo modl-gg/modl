@@ -4,6 +4,7 @@ import dev.simplix.cirrus.player.CirrusPlayerWrapper;
 import gg.modl.minecraft.api.http.ModlHttpClient;
 import gg.modl.minecraft.core.Platform;
 import gg.modl.minecraft.core.cache.Cache;
+import gg.modl.minecraft.core.command.ChatTextActor;
 import gg.modl.minecraft.core.impl.menus.util.InspectContext;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.util.CommandUtil;
@@ -34,7 +35,7 @@ public final class ProfileMenuOpener {
                 String senderName = CommandUtil.resolveSenderName(senderUuid, cache, platform);
                 CirrusPlayerWrapper viewer = platform.getPlayerWrapper(senderUuid);
                 if (viewer != null) display.open(InspectContext.of(profileResponse), senderName, viewer);
-            } else actor.reply(localeManager.getMessage("general.player_not_found"));
+            } else ChatTextActor.reply(actor, localeManager.text("general.player_not_found"));
         }).exceptionally(throwable -> {
             onFailure.accept(playerQuery, throwable);
             CommandUtil.handleException(actor, throwable, localeManager);

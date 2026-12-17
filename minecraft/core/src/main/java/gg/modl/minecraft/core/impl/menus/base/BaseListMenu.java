@@ -6,14 +6,16 @@ import dev.simplix.cirrus.menu.CirrusInventoryType;
 import dev.simplix.cirrus.menus.AbstractBrowser;
 import dev.simplix.cirrus.model.Click;
 import dev.simplix.cirrus.player.CirrusPlayerWrapper;
-import dev.simplix.cirrus.text.CirrusChatElement;
 import gg.modl.minecraft.api.http.ModlHttpClient;
 import gg.modl.minecraft.core.Platform;
 import gg.modl.minecraft.core.PluginServices;
+import gg.modl.minecraft.core.impl.menus.util.CirrusText;
 import gg.modl.minecraft.core.impl.menus.util.MenuItems;
 import gg.modl.minecraft.core.impl.menus.util.MenuSlots;
 import gg.modl.minecraft.core.locale.LocaleManager;
 
+import gg.modl.minecraft.core.text.ChatText;
+import gg.modl.minecraft.core.text.NamedColor;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -33,7 +35,7 @@ public abstract class BaseListMenu<T> extends AbstractBrowser<BrowserRow<T>> {
     protected final String viewerName;
     protected final @Nullable Consumer<CirrusPlayerWrapper> backAction;
 
-    public BaseListMenu(String title, Platform platform, ModlHttpClient httpClient,
+    public BaseListMenu(ChatText title, Platform platform, ModlHttpClient httpClient,
                         UUID viewerUuid, String viewerName, @Nullable Consumer<CirrusPlayerWrapper> backAction) {
         super();
         this.platform = platform;
@@ -42,7 +44,7 @@ public abstract class BaseListMenu<T> extends AbstractBrowser<BrowserRow<T>> {
         this.viewerName = viewerName;
         this.backAction = backAction;
 
-        title(title);
+        title(CirrusText.title(title));
         fixedSize(CirrusInventoryType.GENERIC_9X6);
     }
 
@@ -99,10 +101,10 @@ public abstract class BaseListMenu<T> extends AbstractBrowser<BrowserRow<T>> {
 
     protected abstract void handleItemClick(Click click, T item);
 
-    protected CirrusItem createEmptyPlaceholder(String message) {
+    protected CirrusItem createEmptyPlaceholder(ChatText message) {
         return CirrusItem.of(
                 CirrusItemType.GRAY_STAINED_GLASS_PANE,
-                CirrusChatElement.ofLegacyText(MenuItems.COLOR_GRAY + message)
+                CirrusText.element(message.colored(NamedColor.GRAY))
         );
     }
 
@@ -122,7 +124,7 @@ public abstract class BaseListMenu<T> extends AbstractBrowser<BrowserRow<T>> {
         MenuNavigation.handleBack(click, backAction);
     }
 
-    protected void sendMessage(String message) {
+    protected void sendMessage(ChatText message) {
         platform.sendMessage(viewerUuid, message);
     }
 

@@ -12,7 +12,6 @@ import gg.modl.minecraft.core.PluginServices;
 import gg.modl.minecraft.core.cache.Cache;
 import gg.modl.minecraft.core.cache.CachedProfileRegistry;
 import gg.modl.minecraft.core.config.ReportGuiConfig;
-import gg.modl.minecraft.core.impl.menus.util.MenuItems;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.service.ChatMessageCache;
 import gg.modl.minecraft.core.service.ReplayCaptureResult;
@@ -23,6 +22,7 @@ import gg.modl.minecraft.core.service.ReplayService;
 import gg.modl.minecraft.core.support.FakeModlHttpClient;
 import gg.modl.minecraft.core.support.FakePlatform;
 import gg.modl.minecraft.core.support.TestPluginServices;
+import gg.modl.minecraft.core.text.NamedColor;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -69,7 +69,7 @@ class ReportMenuTest {
         chooseCheating();
 
         ReportChatLogMenu evidence = assertInstanceOf(ReportChatLogMenu.class, lastOpened());
-        assertEquals(locale.getMessage("messages.report_capture_replay"),
+        assertEquals(locale.text("messages.report_capture_replay").legacyText(),
                 evidence.get(11).displayName().asLegacyText());
     }
 
@@ -106,10 +106,10 @@ class ReportMenuTest {
         ReportMenu menu = new ReportMenu(REPORTER, TARGET, new FakeModlHttpClient(), german, new FakePlatform(),
                 ReportGuiConfig.createDefault(), new ChatMessageCache());
 
-        assertEquals(MenuItems.COLOR_RED + "Chat-Missbrauch", menu.get(CHAT_ABUSE_SLOT).displayName().asLegacyText());
+        assertEquals(NamedColor.RED.legacy() + "Chat-Missbrauch", menu.get(CHAT_ABUSE_SLOT).displayName().asLegacyText());
         assertTrue(menu.get(CHAT_ABUSE_SLOT).lore().stream()
                 .anyMatch(line -> line.asLegacyText().contains("Klicken zum Melden")));
-        assertEquals(german.getMessage("messages.report_info_title"), menu.get(INFO_SLOT).displayName().asLegacyText());
+        assertEquals(german.text("messages.report_info_title").legacyText(), menu.get(INFO_SLOT).displayName().asLegacyText());
     }
 
     private void chooseCheating() {

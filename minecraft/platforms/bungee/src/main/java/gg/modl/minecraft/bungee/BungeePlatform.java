@@ -16,11 +16,10 @@ import gg.modl.minecraft.core.cache.ConnectedPlayer;
 import gg.modl.minecraft.core.cache.PlayerConnection;
 import gg.modl.minecraft.core.command.NetworkConsoleRun;
 import gg.modl.minecraft.core.command.error.CommandErrorCatalog;
+import gg.modl.minecraft.core.text.ChatText;
 import lombok.Setter;
 import net.md_5.bungee.api.ProxyServer;
-import net.md_5.bungee.api.chat.BaseComponent;
 import net.md_5.bungee.api.chat.TextComponent;
-import net.md_5.bungee.api.connection.PendingConnection;
 import net.md_5.bungee.api.connection.ProxiedPlayer;
 import java.util.function.Consumer;
 import java.io.File;
@@ -34,13 +33,11 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
-import java.util.logging.Level;
 import java.util.logging.Logger;
 import java.util.stream.Collectors;
 import gg.modl.minecraft.core.util.PluginLogger;
 import net.md_5.bungee.api.config.ServerInfo;
 import net.md_5.bungee.api.plugin.Command;
-import net.md_5.bungee.chat.ComponentSerializer;
 import org.jspecify.annotations.Nullable;
 
 public class BungeePlatform implements Platform {
@@ -51,10 +48,11 @@ public class BungeePlatform implements Platform {
     private final boolean menusAvailable;
     private final PluginLogger pluginLogger;
     private final BungeeSkinResolver skinResolver;
+    private final BungeeChat chat;
     private @Setter @Nullable StaffAudience staffAudience;
 
     public BungeePlatform(Plugin plugin, Logger logger, File dataFolder, String configServerName,
-                          boolean menusAvailable, BungeeSkinResolver skinResolver) {
+                          boolean menusAvailable, BungeeSkinResolver skinResolver, BungeeChat chat) {
         this.plugin = plugin;
         this.logger = logger;
         this.dataFolder = dataFolder;
@@ -62,11 +60,12 @@ public class BungeePlatform implements Platform {
         this.menusAvailable = menusAvailable;
         this.pluginLogger = PluginLogger.fromJul(logger);
         this.skinResolver = skinResolver;
+        this.chat = chat;
     }
 
     @Override
-    public void broadcast(String string) {
-        TextComponent message = BungeeChat.component(string);
+    public void broadcast(ChatText text) {
+        TextComponent message = chat.component(text);
         ProxyServer.getInstance().broadcast(message);
     }
 
@@ -77,14 +76,14 @@ public class BungeePlatform implements Platform {
     }
 
     @Override
-    public void staffBroadcast(String string) {
+    public void staffBroadcast(ChatText text) {
         StaffAudience audience = staffAudience;
-        if (audience != null) staffBroadcast(string, audience);
+        if (audience != null) staffBroadcast(text, audience);
     }
 
     @Override
-    public void staffBroadcast(String string, StaffAudience audience) {
-        TextComponent message = BungeeChat.component(string);
+    public void staffBroadcast(ChatText text, StaffAudience audience) {
+        TextComponent message = chat.component(text);
         ProxyServer.getInstance().getPlayers().stream()
             .filter(player -> audience.includes(player.getUniqueId()))
             .forEach(player -> player.sendMessage(message));
@@ -100,41 +99,9 @@ public class BungeePlatform implements Platform {
     }
 
     @Override
-    public void staffJsonBroadcast(String jsonMessage) {
-        StaffAudience audience = staffAudience;
-        if (audience != null) staffJsonBroadcast(jsonMessage, audience);
-    }
-
-    @Override
-    public void staffJsonBroadcast(String jsonMessage, StaffAudience audience) {
-        BaseComponent[] components = parseJson(jsonMessage);
-        if (components == null) return;
-        ProxyServer.getInstance().getPlayers().stream()
-            .filter(player -> audience.includes(player.getUniqueId()))
-            .forEach(player -> player.sendMessage(components));
-    }
-
-    @Override
-    public void sendMessage(UUID uuid, String message) {
+    public void sendMessage(UUID uuid, ChatText message) {
         ProxiedPlayer player = ProxyServer.getInstance().getPlayer(uuid);
-        if (player != null && player.isConnected()) player.sendMessage(BungeeChat.component(message));
-    }
-
-    @Override
-    public void sendJsonMessage(UUID uuid, String jsonMessage) {
-        ProxiedPlayer player = ProxyServer.getInstance().getPlayer(uuid);
-        if (player == null || !player.isConnected()) return;
-        BaseComponent[] components = parseJson(jsonMessage);
-        if (components != null) player.sendMessage(components);
-    }
-
-    private BaseComponent @Nullable [] parseJson(String jsonMessage) {
-        try {
-            return ComponentSerializer.parse(jsonMessage);
-        } catch (RuntimeException e) {
-            logger.log(Level.WARNING, "Dropped a chat message whose component JSON could not be parsed", e);
-            return null;
-        }
+        if (player != null && player.isConnected()) player.sendMessage(chat.component(message));
     }
 
     @Override
@@ -146,7 +113,7 @@ public class BungeePlatform implements Platform {
     @Override
     @SuppressWarnings("unchecked")
     public Lamp<BungeeCommandActor> buildLamp(Consumer<Lamp.Builder<? extends CommandActor>> configurator) {
-        Lamp.Builder<BungeeCommandActor> builder = BungeeLamp.builder(plugin, new ConsoleAwareBungeeActor.Factory());
+        Lamp.Builder<BungeeCommandActor> builder = BungeeLamp.builder(plugin, new ConsoleAwareBungeeActor.Factory(chat));
         configurator.accept((Lamp.Builder) builder);
         return builder.build();
     }
@@ -193,10 +160,6 @@ public class BungeePlatform implements Platform {
         return menusAvailable;
     }
 
-    public TextComponent toKickComponent(String reason) {
-        return BungeeChat.component(reason);
-    }
-
     @Override
     public @Nullable CirrusPlayerWrapper getPlayerWrapper(UUID uuid) {
         if (!menusAvailable) return null;
@@ -238,15 +201,25 @@ public class BungeePlatform implements Platform {
 
     @Override
     public void kickPlayer(AbstractPlayer player, String reason) {
+        kickPlayer(player, ChatText.fromLegacy(reason));
+    }
+
+    @Override
+    public void kickPlayer(AbstractPlayer player, ChatText reason) {
         if (player == null) return;
         ProxiedPlayer bungeePlayer = ProxyServer.getInstance().getPlayer(player.getUuid());
-        if (bungeePlayer != null && bungeePlayer.isConnected()) bungeePlayer.disconnect(toKickComponent(reason));
+        if (bungeePlayer != null && bungeePlayer.isConnected()) bungeePlayer.disconnect(chat.component(reason));
     }
 
     @Override
     public void kick(PlayerConnection connection, String reason) {
+        kick(connection, ChatText.fromLegacy(reason));
+    }
+
+    @Override
+    public void kick(PlayerConnection connection, ChatText reason) {
         ProxiedPlayer bungeePlayer = connection.as(ProxiedPlayer.class);
-        if (bungeePlayer != null && bungeePlayer.isConnected()) bungeePlayer.disconnect(toKickComponent(reason));
+        if (bungeePlayer != null && bungeePlayer.isConnected()) bungeePlayer.disconnect(chat.component(reason));
     }
 
     @Override
