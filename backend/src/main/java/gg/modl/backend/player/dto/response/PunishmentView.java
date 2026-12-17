@@ -1,5 +1,7 @@
 package gg.modl.backend.player.dto.response;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import org.jspecify.annotations.Nullable;
 import java.time.Instant;
 import java.util.List;
@@ -16,17 +18,23 @@ public record PunishmentView(
     List<PunishmentNoteView> notes,
     List<PunishmentEvidenceView> evidence,
     List<String> attachedTicketIds,
-    Map<String, Object> data,
+    @JsonIgnore Map<String, Object> data,
     @Nullable String playerUuid,
-    @Nullable String playerName
+    @Nullable String playerName,
+    @JsonIgnore PunishmentStanding standing
 ) {
+    @JsonProperty("data")
+    public Map<String, Object> releasedData() {
+        return standing.releasedDataOver(data);
+    }
+
     public PunishmentView withPlayer(@Nullable String playerUuid, @Nullable String playerName) {
         return new PunishmentView(id, issuerName, issued, started, typeOrdinal, type,
-            modifications, notes, evidence, attachedTicketIds, data, playerUuid, playerName);
+            modifications, notes, evidence, attachedTicketIds, data, playerUuid, playerName, standing);
     }
 
     public PunishmentView withEvidence(List<PunishmentEvidenceView> evidence) {
         return new PunishmentView(id, issuerName, issued, started, typeOrdinal, type,
-            modifications, notes, evidence, attachedTicketIds, data, playerUuid, playerName);
+            modifications, notes, evidence, attachedTicketIds, data, playerUuid, playerName, standing);
     }
 }

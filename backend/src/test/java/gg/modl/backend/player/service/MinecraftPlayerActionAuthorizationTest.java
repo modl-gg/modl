@@ -12,6 +12,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import gg.modl.backend.infrastructure.exception.ForbiddenException;
+import gg.modl.backend.instance.PublicUrls;
 import gg.modl.backend.player.PlayerService;
 import gg.modl.backend.player.data.Player;
 import gg.modl.backend.player.data.PlayerNoteKind;
@@ -29,7 +30,7 @@ import gg.modl.backend.server.data.Server;
 import gg.modl.backend.settings.service.PunishmentTypeService;
 import gg.modl.backend.support.MutableClock;
 import gg.modl.backend.support.TestServers;
-import gg.modl.backend.ticket.repository.TicketRepository;
+import gg.modl.backend.ticket.service.MinecraftTicketService;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -52,7 +53,7 @@ class MinecraftPlayerActionAuthorizationTest {
     private final MinecraftPlayerService players = new MinecraftPlayerService(
         playerService,
         playerRepository,
-        mock(TicketRepository.class),
+        mock(MinecraftTicketService.class),
         mock(PlayerStatusCalculator.class),
         mock(PunishmentTypeService.class),
         lifecycle,
@@ -61,7 +62,7 @@ class MinecraftPlayerActionAuthorizationTest {
         new MutableClock(Instant.parse("2026-01-01T00:00:00Z")),
         mock(MinecraftPunishmentViews.class),
         new PlayerWarnings(playerRepository, new DirectUnitOfWork(), mock(IssuerNameResolver.class),
-            mock(RealtimeEventPublisher.class), new SyncProtoFactory(),
+            mock(RealtimeEventPublisher.class), new SyncProtoFactory(), new PlayerNotificationLinks(mock(PublicUrls.class)),
             new MutableClock(Instant.parse("2026-01-01T00:00:00Z"))),
         new PlayerPresence(new DirectUnitOfWork(), playerRepository, mock(RealtimeEventPublisher.class)));
 

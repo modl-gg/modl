@@ -25,6 +25,7 @@ import gg.modl.backend.player.data.NoteEntry;
 import gg.modl.backend.player.data.Player;
 import gg.modl.backend.player.data.PlayerDataKeys;
 import gg.modl.backend.player.data.PlayerNoteKind;
+import gg.modl.backend.player.data.PlayerNotification;
 import gg.modl.backend.player.data.UsernameEntry;
 import gg.modl.backend.player.data.punishment.Punishment;
 import java.time.Clock;
@@ -163,6 +164,7 @@ final class PlayerReader {
             .notes(new ArrayList<>(children.notes().getOrDefault(id, List.of())))
             .ipAddresses(new ArrayList<>(children.addresses().getOrDefault(id, List.of())))
             .punishments(new ArrayList<>(children.punishments().getOrDefault(id, List.of())))
+            .pendingNotifications(new ArrayList<>(children.notifications().getOrDefault(id, List.of())))
             .data(data(header, children))
             .build();
     }
@@ -190,11 +192,6 @@ final class PlayerReader {
         if (linked != null) {
             data.put(PlayerDataKeys.LINKED_ACCOUNTS, List.copyOf(linked));
         }
-        List<PlayerNotification> notifications = children.notifications().get(header.getId());
-        if (notifications != null) {
-            data.put(PlayerDataKeys.PENDING_NOTIFICATIONS,
-                notifications.stream().map(PlayerNotification::payload).toList());
-        }
         return data;
     }
 
@@ -205,9 +202,9 @@ final class PlayerReader {
     }
 
     private PlayerNotification toNotification(PlayerNotificationsRecord row) {
-        Map<String, Object> payload = new LinkedHashMap<>(json.readMap(row.getPayloadJson()));
-        payload.put("id", row.getId());
-        return new PlayerNotification(row.getId(), payload, row.getCreatedAt());
+        String data = row.getDataJson();
+        return new PlayerNotification(row.getId(), row.getType(), row.getMessage(),
+            data == null ? Map.of() : json.readMap(data), row.getCreatedAt());
     }
 
     private static NoteEntry toNote(PlayerNotesRecord row) {

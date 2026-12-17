@@ -161,7 +161,8 @@ public final class ReportRenderUtil {
     }
 
     public static String getReportContent(ReportsResponse.Report report) {
-        return report.getContent() != null ? report.getContent() : report.getSubject();
+        String content = report.getContent();
+        return content == null || content.isEmpty() ? report.getSubject() : content;
     }
 
     public static @Nullable UUID parseReportedPlayerUuid(ReportsResponse.Report report) {

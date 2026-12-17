@@ -30,10 +30,7 @@ import gg.modl.backend.database.jooq.tables.records.StaffRecord;
 import gg.modl.backend.infrastructure.exception.ForbiddenException;
 import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.instance.PublicUrls;
-import gg.modl.backend.iplookup.service.AddressForwardingMonitor;
-import gg.modl.backend.iplookup.service.IpLookupService;
 import gg.modl.backend.log.repository.JooqAuditLogRepository;
-import gg.modl.backend.player.PlayerService;
 import gg.modl.backend.player.PunishmentStore;
 import gg.modl.backend.player.data.Player;
 import gg.modl.backend.player.data.punishment.Punishment;
@@ -46,11 +43,11 @@ import gg.modl.backend.player.dto.request.AddModificationRequest;
 import gg.modl.backend.player.dto.request.CreatePunishmentRequest;
 import gg.modl.backend.player.dto.response.LoginCheckResult;
 import gg.modl.backend.player.dto.response.SimplePunishmentView;
+import gg.modl.backend.player.dto.response.Staff2faVerificationView;
 import gg.modl.backend.player.dto.response.SyncPunishmentEntry;
 import gg.modl.backend.player.dto.response.SyncResult;
 import gg.modl.backend.player.service.MinecraftSyncService.OnlinePlayerInput;
 import gg.modl.backend.realtime.publish.RealtimeEventPublisher;
-import gg.modl.backend.role.service.MinecraftIssuerAuthorizer;
 import gg.modl.backend.role.service.PermissionService;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.staff.repository.JooqStaffRepository;
@@ -61,7 +58,6 @@ import gg.modl.backend.support.sql.DialectTarget;
 import gg.modl.backend.support.sql.RetryInjection;
 import gg.modl.backend.support.sql.SqlContractTest;
 import gg.modl.backend.support.sql.SqlTestDatabase;
-import gg.modl.backend.ticket.repository.TicketRepository;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
@@ -277,9 +273,9 @@ class PunishmentComposerContractTest {
             MinecraftSyncService sync = syncService(database, services, staff);
 
             assertThat(runSync(sync, database, List.of()).data().staff2faVerifications())
-                .containsExactly(Map.of("minecraftUuid", first.toString(), "ip", STAFF_IP));
+                .containsExactly(new Staff2faVerificationView(first.toString(), STAFF_IP));
             assertThat(runSync(sync, database, List.of()).data().staff2faVerifications())
-                .containsExactly(Map.of("minecraftUuid", late.toString(), "ip", STAFF_IP));
+                .containsExactly(new Staff2faVerificationView(late.toString(), STAFF_IP));
         }
     }
 
@@ -569,7 +565,7 @@ class PunishmentComposerContractTest {
 
             assertThat(store.punishment("EXPIRED1").data().wipeAfterExpiry()).isTrue();
             assertThat(loginResult(services, player).pendingStatWipes()).singleElement()
-                .satisfies(wipe -> assertThat(wipe).containsEntry("punishmentId", "EXPIRED1"));
+                .satisfies(wipe -> assertThat(wipe.punishmentId()).isEqualTo("EXPIRED1"));
 
             services.mutations().addModification(server, uuid, "EXPIRED1",
                 new AddModificationRequest("SET_WIPING_FALSE", "Moderator", null, null, "Reviewed", null), Shortenings.PERMITTED);

@@ -217,7 +217,10 @@ public final class PunishmentProtoMapper {
             type instanceof String ? Modification.Type.fromName((String) type) : null,
             detailText(fields, "issuerName"),
             wireDate(fields.get("date")),
-            detailNumber(fields, "effectiveDuration"));
+            detailNumber(fields, "effectiveDuration"),
+            ProtoConversions.emptyToNull(detailText(fields, "reason")),
+            detailText(fields, "issuerId"),
+            detailText(fields, "appealTicketId"));
     }
 
     static Note toDetailNote(Map<String, Object> fields) {

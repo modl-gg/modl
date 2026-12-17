@@ -45,6 +45,7 @@ import gg.modl.backend.player.data.punishment.PunishmentModificationType;
 import gg.modl.backend.player.data.punishment.ResolvedCategory;
 import gg.modl.backend.player.dto.response.LoginCheckResult;
 import gg.modl.backend.player.dto.response.PlayerJoinResult;
+import gg.modl.backend.player.dto.response.PlayerNotificationView;
 import gg.modl.backend.player.dto.response.SimplePunishmentView;
 import gg.modl.backend.player.repository.PlayerFixtures;
 import gg.modl.backend.player.repository.PlayerParts;
@@ -63,7 +64,7 @@ import gg.modl.backend.support.sql.DialectTarget;
 import gg.modl.backend.support.sql.RetryInjection;
 import gg.modl.backend.support.sql.SqlContractTest;
 import gg.modl.backend.support.sql.SqlTestDatabase;
-import gg.modl.backend.ticket.repository.TicketRepository;
+import gg.modl.backend.ticket.service.MinecraftTicketService;
 import gg.modl.backend.ticket.service.TicketService;
 import gg.modl.backend.webhook.WebhookPublisher;
 import java.nio.file.Path;
@@ -296,15 +297,15 @@ class PlayerLoginServiceContractTest {
 
             logins.players().createNote(server, uuid("Steve").toString(), PlayerNoteKind.WARNING, "spam", "Console",
                 MinecraftIssuer.of(null, true));
-            List<Map<String, Object>> delivered = logins.join("Steve", HOME).pendingNotifications();
-            List<Map<String, Object>> redelivered = logins.join("Steve", HOME).pendingNotifications();
+            List<PlayerNotificationView> delivered = logins.join("Steve", HOME).pendingNotifications();
+            List<PlayerNotificationView> redelivered = logins.join("Steve", HOME).pendingNotifications();
             logins.players().acknowledgeNotifications(server, uuid("Steve").toString(),
-                List.of(String.valueOf(delivered.getFirst().get("id"))), null);
+                List.of(String.valueOf(delivered.getFirst().id())), null);
 
             assertThat(delivered).singleElement().satisfies(notice -> {
-                assertThat(notice.get("type")).isEqualTo(PlayerWarnings.NOTIFICATION_TYPE);
-                assertThat(notice.get("targetPlayerUuid")).isEqualTo(uuid("Steve").toString());
-                assertThat(notice.get("data")).isEqualTo(Map.of(PlayerWarnings.ISSUER, "Console", PlayerWarnings.REASON, "spam"));
+                assertThat(notice.type()).isEqualTo(PlayerWarnings.NOTIFICATION_TYPE);
+                assertThat(notice.targetPlayerUuid()).isEqualTo(uuid("Steve").toString());
+                assertThat(notice.data()).isEqualTo(Map.of(PlayerWarnings.ISSUER, "Console", PlayerWarnings.REASON, "spam"));
             });
             assertThat(redelivered).isEqualTo(delivered);
             assertThat(logins.join("Steve", HOME).pendingNotifications()).isEmpty();
@@ -520,8 +521,9 @@ class PlayerLoginServiceContractTest {
             altBlockingParents);
         PlayerPresence presence = new PlayerPresence(database.unitOfWork(), repositories.players(),
             mock(RealtimeEventPublisher.class));
+        PlayerNotificationLinks notificationLinks = new PlayerNotificationLinks(mock(PublicUrls.class));
         PlayerWarnings warnings = new PlayerWarnings(repositories.players(), database.unitOfWork(), issuers,
-            mock(RealtimeEventPublisher.class), new SyncProtoFactory(), database.clock());
+            mock(RealtimeEventPublisher.class), new SyncProtoFactory(), notificationLinks, database.clock());
         LoginEnforcement enforcement = new LoginEnforcement(
             database.clock(),
             presence,
@@ -544,11 +546,11 @@ class PlayerLoginServiceContractTest {
             enforcement,
             lifecycle,
             presence,
-            new PlayerNotificationLinks(mock(PublicUrls.class)));
+            notificationLinks);
         MinecraftPlayerService players = new MinecraftPlayerService(
             mock(PlayerService.class),
             repositories.players(),
-            mock(TicketRepository.class),
+            mock(MinecraftTicketService.class),
             calculator,
             types,
             lifecycle,

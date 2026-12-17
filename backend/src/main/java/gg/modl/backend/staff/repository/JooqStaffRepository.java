@@ -225,8 +225,12 @@ public class JooqStaffRepository implements StaffRepository {
     }
 
     @Override
-    public List<Staff> findAssignedMinecraftStaff() {
-        return fetchStaff(STAFF.ASSIGNED_MINECRAFT_UUID.isNotNull());
+    public List<AssignedMinecraftStaff> findAssignedMinecraftStaff() {
+        return dsl.selectFrom(STAFF)
+            .where(STAFF.ASSIGNED_MINECRAFT_UUID.isNotNull())
+            .orderBy(STAFF.CREATED_AT, STAFF.ID)
+            .fetch()
+            .map(row -> new AssignedMinecraftStaff(row.getId(), row.getAssignedMinecraftUuid(), toStaff(row)));
     }
 
     @Override

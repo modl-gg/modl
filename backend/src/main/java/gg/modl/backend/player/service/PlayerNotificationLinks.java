@@ -1,6 +1,8 @@
 package gg.modl.backend.player.service;
 
 import gg.modl.backend.instance.PublicUrls;
+import gg.modl.backend.player.data.PlayerNotification;
+import gg.modl.backend.player.dto.response.PlayerNotificationView;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
@@ -11,21 +13,21 @@ import org.springframework.stereotype.Component;
 public class PlayerNotificationLinks {
     public static final String TICKET_PATH = "ticketPath";
     static final String TICKET_URL = "ticketUrl";
-    private static final String DATA = "data";
 
     private final PublicUrls publicUrls;
 
-    public Map<String, Object> forDelivery(Map<String, Object> payload) {
-        if (!(payload.get(DATA) instanceof Map<?, ?> data) || !(data.get(TICKET_PATH) instanceof String path)
-            || !path.startsWith("/")) {
-            return payload;
+    public PlayerNotificationView forDelivery(PlayerNotification notification, String targetPlayerUuid) {
+        return new PlayerNotificationView(notification.id(), notification.type(), notification.message(),
+            notification.createdAt().toEpochMilli(), targetPlayerUuid, withTicketUrl(notification.data()));
+    }
+
+    private Map<String, Object> withTicketUrl(Map<String, Object> data) {
+        if (!(data.get(TICKET_PATH) instanceof String path) || !path.startsWith("/")) {
+            return data;
         }
-        Map<String, Object> resolvedData = new LinkedHashMap<>();
-        data.forEach((key, value) -> resolvedData.put(String.valueOf(key), value));
-        resolvedData.remove(TICKET_PATH);
-        resolvedData.put(TICKET_URL, publicUrls.absolute(path));
-        Map<String, Object> resolved = new LinkedHashMap<>(payload);
-        resolved.put(DATA, resolvedData);
+        Map<String, Object> resolved = new LinkedHashMap<>(data);
+        resolved.remove(TICKET_PATH);
+        resolved.put(TICKET_URL, publicUrls.absolute(path));
         return resolved;
     }
 }

@@ -16,7 +16,7 @@ final class PlayerNoteKindProto {
         };
     }
 
-    static gg.modl.proto.modl.v1.PlayerNoteKind toProto(@Nullable Object kind) {
+    static gg.modl.proto.modl.v1.PlayerNoteKind toProto(@Nullable PlayerNoteKind kind) {
         return kind == PlayerNoteKind.WARNING
             ? gg.modl.proto.modl.v1.PlayerNoteKind.PLAYER_NOTE_KIND_WARNING
             : gg.modl.proto.modl.v1.PlayerNoteKind.PLAYER_NOTE_KIND_NOTE;

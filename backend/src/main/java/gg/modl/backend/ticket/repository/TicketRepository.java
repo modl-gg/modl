@@ -27,7 +27,6 @@ public interface TicketRepository {
 
     List<Ticket> findByPlayer(String playerUuid);
 
-    List<Ticket> findReportedPlayerTickets(String reportedPlayerUuid, int limit);
 
     List<ListedTicket> findMinecraftTickets(@Nullable TicketStatus status, @Nullable String type, int limit);
 

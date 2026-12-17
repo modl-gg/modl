@@ -279,7 +279,16 @@ public class MinecraftTicketService {
     }
 
     public List<MinecraftReportView> getMinecraftReportsForPlayer(Server server, String playerUuid, String status, int limit) {
-        return ticketRepository.findReports(requestedStatus(status), UuidUtils.normalize(playerUuid), limit)
+        return reportsAgainst(requestedStatus(status), playerUuid, limit);
+    }
+
+    public List<MinecraftReportView> reportsAgainst(String playerUuid, int limit) {
+        return reportsAgainst(null, playerUuid, limit);
+    }
+
+    private List<MinecraftReportView> reportsAgainst(@Nullable TicketStatus status, String playerUuid, int limit) {
+        String reportedPlayer = UuidUtils.requireCanonical(playerUuid).toString();
+        return ticketRepository.findReports(status, reportedPlayer, limit)
             .stream()
             .map(this::toMinecraftReport)
             .toList();

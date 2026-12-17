@@ -25,6 +25,7 @@ import gg.modl.minecraft.core.text.Decoration;
 import gg.modl.minecraft.core.text.NamedColor;
 import gg.modl.minecraft.core.text.TextClick;
 import gg.modl.minecraft.core.util.CommandUtil;
+import gg.modl.minecraft.core.punishment.ModificationLines;
 import gg.modl.minecraft.core.punishment.PunishmentDetailLookup;
 import gg.modl.minecraft.core.punishment.PunishmentTypeCacheManager;
 import gg.modl.minecraft.core.staff.action.InspectActions;
@@ -137,6 +138,7 @@ public class InspectCommand {
             ChatTextActor.reply(actor, localeManager.text("print.punishment_detail.evidence", mapOf("count", String.valueOf(evidenceCount))));
             ChatTextActor.reply(actor, localeManager.text("print.punishment_detail.notes", mapOf("count", String.valueOf(notesCount))));
             ChatTextActor.reply(actor, localeManager.text("print.punishment_detail.modifications", mapOf("count", String.valueOf(modsCount))));
+            for (ChatText line : ModificationLines.of(localeManager, p.getModifications())) ChatTextActor.reply(actor, line);
             ChatTextActor.reply(actor, localeManager.text("print.punishment_detail.footer"));
 
             if (!CommandUtil.isConsole(actor)) {

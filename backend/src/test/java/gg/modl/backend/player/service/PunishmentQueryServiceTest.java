@@ -165,11 +165,10 @@ class PunishmentQueryServiceTest {
         PunishmentView running = service.getMinecraftPunishmentById(server, "RUNNING1").orElseThrow();
         PunishmentView kicked = service.getMinecraftPunishmentById(server, "KICKED01").orElseThrow();
 
-        assertEquals(false, expired.data().get(PunishmentAccountState.ACTIVE_DATA_KEY));
-        assertEquals(now.minus(Duration.ofHours(2)).plusMillis(60_000L).toEpochMilli(),
-            expired.data().get(PunishmentAccountState.EXPIRES_DATA_KEY));
-        assertEquals(true, running.data().get(PunishmentAccountState.ACTIVE_DATA_KEY));
-        assertEquals(false, kicked.data().get(PunishmentAccountState.ACTIVE_DATA_KEY));
+        assertEquals(false, expired.standing().active());
+        assertEquals(now.minus(Duration.ofHours(2)).plusMillis(60_000L), expired.standing().expires());
+        assertEquals(true, running.standing().active());
+        assertEquals(false, kicked.standing().active());
     }
 
     @Test
@@ -311,7 +310,7 @@ class PunishmentQueryServiceTest {
     }
 
     private static MinecraftPunishmentViews punishmentViews(PlayerStatusCalculator statusCalculator) {
-        return new MinecraftPunishmentViews(new PunishmentAccountState(statusCalculator), evidenceLinks());
+        return new MinecraftPunishmentViews(statusCalculator, evidenceLinks());
     }
 
     private static MinecraftEvidenceLinks evidenceLinks() {

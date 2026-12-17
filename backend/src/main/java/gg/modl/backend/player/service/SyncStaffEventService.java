@@ -2,6 +2,7 @@ package gg.modl.backend.player.service;
 
 import gg.modl.backend.player.data.punishment.PunishmentModificationType;
 import gg.modl.backend.player.dto.response.SimplePunishmentView;
+import gg.modl.backend.player.dto.response.StaffNoticeView;
 import gg.modl.backend.player.dto.response.SyncPunishmentEntry;
 import gg.modl.backend.player.repository.PunishmentRecord;
 import gg.modl.backend.player.repository.PunishmentRepository;
@@ -27,20 +28,20 @@ public class SyncStaffEventService {
     private final IssuerNameResolver issuerNameResolver;
     private final StaffNotices staffNotices;
 
-    public List<Map<String, Object>> collectStaffEvents(
+    public List<StaffNoticeView> collectStaffEvents(
         Server server,
         Instant lastSync,
         PunishmentTypeLookup types,
         List<SyncPunishmentEntry> recentlyModifiedPunishments
     ) {
-        List<Map<String, Object>> notifications = new ArrayList<>();
+        List<StaffNoticeView> notifications = new ArrayList<>();
         collectTicketNotifications(lastSync, notifications);
         collectPunishmentNotifications(server, lastSync, types, notifications);
         collectPardonNotifications(lastSync, recentlyModifiedPunishments, notifications);
         return notifications;
     }
 
-    private void collectTicketNotifications(Instant lastSync, List<Map<String, Object>> notifications) {
+    private void collectTicketNotifications(Instant lastSync, List<StaffNoticeView> notifications) {
         List<Ticket> recentTickets = ticketRepository.findNewestCreatedSince(lastSync, TICKET_EVENT_LIMIT).reversed();
         Map<String, TicketReply> firstReplies = ticketRepository.firstReplies(
             recentTickets.stream().map(Ticket::getId).toList());
@@ -50,7 +51,7 @@ public class SyncStaffEventService {
     }
 
     private void collectPunishmentNotifications(Server server, Instant lastSync, PunishmentTypeLookup types,
-                                                List<Map<String, Object>> notifications) {
+                                                List<StaffNoticeView> notifications) {
         List<PunishmentRecord> issued = punishmentRepository.findRecent(lastSync, PUNISHMENT_EVENT_LIMIT).reversed();
         if (issued.isEmpty()) {
             return;
@@ -63,7 +64,7 @@ public class SyncStaffEventService {
     }
 
     private void collectPardonNotifications(Instant lastSync, List<SyncPunishmentEntry> recentlyModifiedPunishments,
-                                            List<Map<String, Object>> notifications) {
+                                            List<StaffNoticeView> notifications) {
         long since = lastSync.toEpochMilli();
         for (SyncPunishmentEntry modified : recentlyModifiedPunishments) {
             for (SimplePunishmentView.Modification modification : modified.punishment().modifications()) {

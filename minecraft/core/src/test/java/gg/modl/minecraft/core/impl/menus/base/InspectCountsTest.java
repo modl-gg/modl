@@ -32,12 +32,14 @@ import org.junit.jupiter.api.Test;
 import java.lang.reflect.Proxy;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
 
@@ -49,22 +51,27 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class InspectCountsTest {
     private static final UUID VIEWER = UUID.fromString("123e4567-e89b-12d3-a456-426614174601");
     private static final UUID TARGET = UUID.fromString("123e4567-e89b-12d3-a456-426614174602");
-    private static final int PRELOADED = 14, PUNISHMENTS = 40, NOTES = 3;
+    private static final int PRELOADED = 14, PUNISHMENTS = 40, NOTES = 3, PAGE = 7;
 
     private final Cache cache = new Cache(new CachedProfileRegistry());
     private final PluginServices services = TestPluginServices.install(cache, new LocaleManager());
     private final FakePlatform platform = new FakePlatform();
     private final List<Integer> requestedPages = new ArrayList<>();
+    private final List<CompletableFuture<PaginatedPunishmentsResponse>> pendingPages = new ArrayList<>();
+    private final AtomicInteger typeRequests = new AtomicInteger();
     private final FakeModlHttpClient client = new FakeModlHttpClient() {
         @Override
         public CompletableFuture<PunishmentTypesResponse> getPunishmentTypes() {
+            typeRequests.incrementAndGet();
             return CompletableFuture.completedFuture(new PunishmentTypesResponse(Collections.emptyList(), 200));
         }
 
         @Override
         public CompletableFuture<PaginatedPunishmentsResponse> getPlayerPunishments(UUID uuid, int page, int limit) {
             requestedPages.add(page);
-            return new CompletableFuture<>();
+            CompletableFuture<PaginatedPunishmentsResponse> pending = new CompletableFuture<>();
+            pendingPages.add(pending);
+            return pending;
         }
 
         @Override
@@ -92,12 +99,32 @@ class InspectCountsTest {
     }
 
     @Test
-    void historySpansEveryPunishmentAndFetchesThePageAfterThePreloadedOnes() {
+    void historyTakesItsFirstPageFromTheStaffRouteOncePerOpen() {
         HistoryMenu menu = new HistoryMenu(platform, client, VIEWER, "Staff", InspectContext.of(profile()), null);
 
         assertEquals(6, menu.dataSource.getTotalMenuPages());
-        assertFalse(menu.interceptNextPage(click()));
-        assertEquals(Collections.singletonList(3), requestedPages);
+        assertEquals(Collections.singletonList(1), requestedPages);
+        assertTrue(menu.dataSource.getAllLoadedItems().isEmpty());
+        assertFalse(menu.getDataFuture().isDone());
+
+        assertTrue(menu.interceptNextPage(click()));
+        assertEquals(Collections.singletonList(1), requestedPages);
+    }
+
+    @Test
+    void historyShowsTheStaffRoutesPunishmentsInsteadOfTheProfilesAndThenPagesOn() {
+        HistoryMenu menu = new HistoryMenu(platform, client, VIEWER, "Staff", InspectContext.of(profile()), null);
+
+        pendingPages.get(0).complete(new PaginatedPunishmentsResponse(staffPage(0), PUNISHMENTS, 1, true, 200));
+
+        assertTrue(menu.getDataFuture().isDone());
+        assertEquals("STAFF0", menu.dataSource.getAllLoadedItems().get(0).getId());
+        assertEquals(PAGE, menu.dataSource.getAllLoadedItems().size());
+        assertTrue(menu.interceptNextPage(click()));
+        assertEquals(Arrays.asList(1, 2), requestedPages);
+        pendingPages.get(1).complete(new PaginatedPunishmentsResponse(staffPage(1), PUNISHMENTS, 2, true, 200));
+
+        assertEquals(1, typeRequests.get());
     }
 
     @Test
@@ -111,6 +138,15 @@ class InspectCountsTest {
 
         assertTrue(lore(header.get(MenuSlots.INSPECT_HISTORY)).contains(String.valueOf(PUNISHMENTS)));
         assertTrue(lore(header.get(MenuSlots.INSPECT_NOTES)).contains(String.valueOf(NOTES)));
+    }
+
+    private static List<Punishment> staffPage(int page) {
+        List<Punishment> punishments = new ArrayList<>();
+        for (int index = 0; index < PAGE; index++) {
+            punishments.add(Punishment.builder().id("STAFF" + (page * PAGE + index))
+                    .issued(Instant.ofEpochSecond(1_000 - index)).build());
+        }
+        return punishments;
     }
 
     private static PlayerProfileResponse profile() {

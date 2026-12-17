@@ -1,6 +1,7 @@
 package gg.modl.backend.player.service;
 
 import gg.modl.backend.player.dto.response.SimplePunishmentView;
+import gg.modl.backend.player.dto.response.StaffNoticeView;
 import gg.modl.backend.player.dto.response.SyncPunishmentEntry;
 import gg.modl.backend.player.repository.PunishmentRecord;
 import gg.modl.backend.realtime.publish.RealtimeEventPublisher;
@@ -112,7 +113,7 @@ public class PunishmentRealtimePublisher {
         pushStaffNotices(server, List.of(staffNotices.punishmentIssued(issued, resolution.types(), resolution.issuers())));
     }
 
-    private void pushStaffNotices(Server server, List<Map<String, Object>> notices) {
+    private void pushStaffNotices(Server server, List<StaffNoticeView> notices) {
         if (!notices.isEmpty()) {
             publisher.pushStaffNotifications(server, notices.stream().map(syncProtoFactory::toStaffNotification).toList());
         }

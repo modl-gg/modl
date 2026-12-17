@@ -696,6 +696,8 @@ menus:
       - "&f "
       - "{notes}"
       - "&f "
+      - "{modifications}"
+      - "&f "
       - "&7Server: &f{issued_server}"
       - "&7ID: &f{punishment_id}"
     click_hint: "&eClicca per modificare questa punizione"
@@ -715,6 +717,8 @@ menus:
       - "&7{status_line}"
       - "&f "
       - "{notes}"
+      - "&f "
+      - "{modifications}"
       - "&f "
       - "&7Server: &f{issued_server}"
       - "&7ID: &f{punishment_id}"
@@ -1195,6 +1199,23 @@ help:
     modl_status:
       usage: "modl status"
       description: "Mostra un report di supporto che si può condividere senza rischi (solo console)"
+
+punishment_modifications:
+  line: "&e{date} {issuer}&f: {type}"
+  line_without_issuer: "&e{date}&f: {type}"
+  reason: "&7  {reason}"
+  types:
+    manual_pardon: "Revocata"
+    appeal_accept: "Ricorso accettato"
+    appeal_reject: "Ricorso respinto"
+    appeal_duration_change: "Durata modificata dopo il ricorso"
+    system_pardon: "Revocata automaticamente"
+    manual_duration_change: "Durata modificata"
+    rollback: "Annullata"
+    set_alt_blocking_true: "Blocco degli alt attivato"
+    set_alt_blocking_false: "Blocco degli alt disattivato"
+    set_wiping_true: "Azzeramento delle statistiche attivato"
+    set_wiping_false: "Azzeramento delle statistiche disattivato"
 
 stat_wipe:
   kick_message: "&cRientra tra un momento. Le tue statistiche vengono azzerate a causa di un ban scaduto di recente."

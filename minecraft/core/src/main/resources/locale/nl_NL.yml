@@ -683,6 +683,8 @@ menus:
       - "&f "
       - "{notes}"
       - "&f "
+      - "{modifications}"
+      - "&f "
       - "&7Server: &f{issued_server}"
       - "&7ID: &f{punishment_id}"
     click_hint: "&eKlik om deze straf te wijzigen"
@@ -701,6 +703,8 @@ menus:
       - "&7{status_line}"
       - "&f "
       - "{notes}"
+      - "&f "
+      - "{modifications}"
       - "&f "
       - "&7Server: &f{issued_server}"
       - "&7ID: &f{punishment_id}"
@@ -1252,6 +1256,23 @@ help:
     modl_status:
       usage: "modl status"
       description: "Een supportrapport tonen dat veilig gedeeld kan worden (alleen console)"
+
+punishment_modifications:
+  line: "&e{date} {issuer}&f: {type}"
+  line_without_issuer: "&e{date}&f: {type}"
+  reason: "&7  {reason}"
+  types:
+    manual_pardon: "Kwijtgescholden"
+    appeal_accept: "Beroep toegewezen"
+    appeal_reject: "Beroep afgewezen"
+    appeal_duration_change: "Duur gewijzigd na beroep"
+    system_pardon: "Automatisch kwijtgescholden"
+    manual_duration_change: "Duur gewijzigd"
+    rollback: "Teruggedraaid"
+    set_alt_blocking_true: "Alt-blokkering ingeschakeld"
+    set_alt_blocking_false: "Alt-blokkering uitgeschakeld"
+    set_wiping_true: "Stat-reset ingeschakeld"
+    set_wiping_false: "Stat-reset uitgeschakeld"
 
 stat_wipe:
   kick_message: "&cLog alsjeblieft even opnieuw in. Je statistieken worden gereset vanwege een recent verlopen ban."

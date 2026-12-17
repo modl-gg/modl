@@ -119,6 +119,8 @@ class PunishmentProtoMapperTest {
                                 .setDate(ISSUED_AT + 5_000L)
                                 .setIssuerName("Senior Mod")
                                 .setIssuerId("staff-1")
+                                .setReason("Shortened after appeal")
+                                .setAppealTicketId("ticket-9")
                                 .setEffectiveDuration(3_600_000L))
                         .addNoteEntries(PunishmentNote.newBuilder()
                                 .setId("note-1")
@@ -144,6 +146,9 @@ class PunishmentProtoMapperTest {
         assertEquals("Senior Mod", modification.getIssuer());
         assertEquals(Instant.ofEpochMilli(ISSUED_AT + 5_000L), modification.getIssued());
         assertEquals(Long.valueOf(3_600_000L), modification.getEffectiveDuration());
+        assertEquals("Shortened after appeal", modification.getReason());
+        assertEquals("staff-1", modification.getIssuerId());
+        assertEquals("ticket-9", modification.getAppealTicketId());
         assertEquals(1, detail.getNotes().size());
         Note note = detail.getNotes().get(0);
         assertEquals("Repeated spam", note.getText());

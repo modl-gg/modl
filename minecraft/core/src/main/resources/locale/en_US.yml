@@ -695,6 +695,8 @@ menus:
       - "&f "
       - "{notes}"
       - "&f "
+      - "{modifications}"
+      - "&f "
       - "&7Server: &f{issued_server}"
       - "&7ID: &f{punishment_id}"
     click_hint: "&eClick to modify this punishment"
@@ -714,6 +716,8 @@ menus:
       - "&7{status_line}"
       - "&f "
       - "{notes}"
+      - "&f "
+      - "{modifications}"
       - "&f "
       - "&7Server: &f{issued_server}"
       - "&7ID: &f{punishment_id}"
@@ -1194,6 +1198,23 @@ help:
     modl_status:
       usage: "modl status"
       description: "Show a support report that is safe to share (console only)"
+
+punishment_modifications:
+  line: "&e{date} {issuer}&f: {type}"
+  line_without_issuer: "&e{date}&f: {type}"
+  reason: "&7  {reason}"
+  types:
+    manual_pardon: "Pardoned"
+    appeal_accept: "Appeal accepted"
+    appeal_reject: "Appeal rejected"
+    appeal_duration_change: "Duration changed on appeal"
+    system_pardon: "Pardoned automatically"
+    manual_duration_change: "Duration changed"
+    rollback: "Rolled back"
+    set_alt_blocking_true: "Alt blocking turned on"
+    set_alt_blocking_false: "Alt blocking turned off"
+    set_wiping_true: "Stat wiping turned on"
+    set_wiping_false: "Stat wiping turned off"
 
 stat_wipe:
   kick_message: "&cPlease re-log momentarily. Your statistics are being reset pursuant to a recently expired ban."

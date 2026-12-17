@@ -21,6 +21,7 @@ import gg.modl.backend.staff.dto.request.AssignMinecraftPlayerRequest;
 import gg.modl.backend.staff.dto.response.MinecraftStaffPermissionsResponse;
 import gg.modl.backend.staff.dto.response.MinecraftStaffSummaryResponse;
 import gg.modl.backend.staff.dto.response.StaffResponse;
+import gg.modl.backend.staff.repository.AssignedMinecraftStaff;
 import gg.modl.backend.staff.repository.StaffRepository;
 import java.time.Clock;
 import java.time.Instant;
@@ -135,19 +136,21 @@ public class MinecraftStaffService {
     }
 
     public List<MinecraftStaffPermissionsResponse> getMinecraftStaffPermissions(Server server) {
-        List<Staff> staffWithMinecraft = staffRepository.findAssignedMinecraftStaff();
-        Map<String, StaffRole> rolesById = loadRolesByStaffRoleId(server, staffWithMinecraft);
+        List<AssignedMinecraftStaff> staffWithMinecraft = staffRepository.findAssignedMinecraftStaff();
+        Map<String, StaffRole> rolesById = loadRolesByStaffRoleId(server,
+            staffWithMinecraft.stream().map(AssignedMinecraftStaff::staff).toList());
         Function<StaffRole, List<String>> effectivePermissions = roleAuthorization.effectivePermissionsOf(server);
 
         return staffWithMinecraft.stream()
-            .map(staff -> {
+            .map(assigned -> {
+                Staff staff = assigned.staff();
                 String roleId = RoleAuthorization.effectiveRoleId(server, staff);
                 StaffRole role = roleId != null ? rolesById.get(roleId) : null;
                 return new MinecraftStaffPermissionsResponse(
-                    staff.getAssignedMinecraftUuid(),
+                    assigned.minecraftUuid(),
                     staff.getAssignedMinecraftUsername() != null ? staff.getAssignedMinecraftUsername() : "",
                     staff.getUsername() != null ? staff.getUsername() : "",
-                    staff.requireId(),
+                    assigned.id(),
                     roleNameOrFallback(rolesById, roleId),
                     role != null ? effectivePermissions.apply(role) : List.of()
                 );

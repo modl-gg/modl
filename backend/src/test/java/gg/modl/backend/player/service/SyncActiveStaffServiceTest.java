@@ -5,16 +5,19 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import gg.modl.backend.player.dto.response.ActiveStaffMemberView;
 import gg.modl.backend.role.data.StaffRole;
 import gg.modl.backend.role.repository.StaffRoleRepository;
 import gg.modl.backend.role.service.PermissionService;
 import gg.modl.backend.role.service.RoleAuthorization;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.staff.data.Staff;
+import gg.modl.backend.staff.repository.AssignedMinecraftStaff;
 import gg.modl.backend.staff.repository.StaffRepository;
 import gg.modl.backend.staff.service.StaffLookupCache;
 import gg.modl.backend.support.TestServers;
 import gg.modl.proto.modl.v1.SyncActiveStaffMember;
+import java.lang.reflect.RecordComponent;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -37,15 +40,15 @@ class SyncActiveStaffServiceTest {
     void aZonedIpv6AddressKeepsItsTwoFactorSession() {
         givenSession("fe80::1");
 
-        assertThat(sessionValidFrom("fe80::1%eth0")).isEqualTo(true);
+        assertThat(sessionValidFrom("fe80::1%eth0")).isTrue();
     }
 
     @Test
     void anotherAddressHasNoTwoFactorSession() {
         givenSession("fe80::1");
 
-        assertThat(sessionValidFrom("fe80::2%eth0")).isEqualTo(false);
-        assertThat(sessionValidFrom(null)).isEqualTo(false);
+        assertThat(sessionValidFrom("fe80::2%eth0")).isFalse();
+        assertThat(sessionValidFrom(null)).isFalse();
     }
 
     @Test
@@ -58,7 +61,7 @@ class SyncActiveStaffServiceTest {
             .build()));
         givenSession("fe80::1");
 
-        assertThat(service.getActiveStaffMembers(server, Map.of()).getFirst().get("permissions")).isEqualTo(List.of(
+        assertThat(service.getActiveStaffMembers(server, Map.of()).getFirst().permissions()).isEqualTo(List.of(
             PermissionService.TICKET_VIEW_ALL, PermissionService.PUNISHMENT_MODIFY, PermissionService.PUNISHMENT_MODIFY_PARDON));
     }
 
@@ -66,28 +69,30 @@ class SyncActiveStaffServiceTest {
     void theStaffEmailNeverLeavesForAMinecraftServer() {
         givenSession("fe80::1");
 
-        Map<String, Object> entry = service.getActiveStaffMembers(server, Map.of()).getFirst();
+        ActiveStaffMemberView entry = service.getActiveStaffMembers(server, Map.of()).getFirst();
 
-        assertThat(entry).doesNotContainKey("email");
-        assertThat(entry.values()).doesNotContain("mod@example.com");
+        assertThat(ActiveStaffMemberView.class.getRecordComponents()).extracting(RecordComponent::getName)
+            .doesNotContain("email");
+        assertThat(entry.toString()).doesNotContain("mod@example.com");
         assertThat(new SyncProtoFactory().toActiveStaffMember(entry).toString()).doesNotContain("mod@example.com");
         assertThat(SyncActiveStaffMember.getDescriptor().findFieldByName("email")).isNull();
     }
 
     private void givenSession(String ip) {
-        when(staffRepository.findAssignedMinecraftStaff()).thenReturn(List.of(Staff.builder()
-            .id("staff-1")
-            .email("mod@example.com")
-            .username("Mod")
-            .roleId("helper")
-            .assignedMinecraftUuid(STAFF_UUID)
-            .twoFactorSessionIp(ip)
-            .twoFactorSessionExpiresAt(NOW.toEpochMilli() + 60_000)
-            .build()));
+        when(staffRepository.findAssignedMinecraftStaff()).thenReturn(List.of(new AssignedMinecraftStaff("staff-1",
+            STAFF_UUID, Staff.builder()
+                .id("staff-1")
+                .email("mod@example.com")
+                .username("Mod")
+                .roleId("helper")
+                .assignedMinecraftUuid(STAFF_UUID)
+                .twoFactorSessionIp(ip)
+                .twoFactorSessionExpiresAt(NOW.toEpochMilli() + 60_000)
+                .build())));
     }
 
-    private Object sessionValidFrom(String ip) {
+    private boolean sessionValidFrom(String ip) {
         Map<String, String> ips = ip == null ? Map.of() : Map.of(STAFF_UUID, ip);
-        return service.getActiveStaffMembers(server, ips).getFirst().get("twoFactorSessionValid");
+        return service.getActiveStaffMembers(server, ips).getFirst().twoFactorSessionValid();
     }
 }

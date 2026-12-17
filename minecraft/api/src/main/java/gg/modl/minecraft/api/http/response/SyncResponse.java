@@ -23,7 +23,6 @@ public class SyncResponse {
         private List<PlayerNotification> playerNotifications;
         private List<ActiveStaffMember> activeStaffMembers;
         private List<StaffNotification> staffNotifications;
-        private List<PendingStatWipe> pendingStatWipes;
         private List<Staff2faVerification> staff2faVerifications;
         private @Nullable Long staffPermissionsUpdatedAt, punishmentTypesUpdatedAt;
         private @Nullable String panelUrl;

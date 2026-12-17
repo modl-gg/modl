@@ -5,6 +5,7 @@ import gg.modl.backend.player.data.punishment.Punishment;
 import gg.modl.backend.player.data.punishment.PunishmentModificationType;
 import gg.modl.backend.player.data.punishment.ResolvedCategory;
 import gg.modl.backend.player.dto.response.SimplePunishmentView;
+import gg.modl.backend.player.dto.response.StaffNoticeView;
 import gg.modl.backend.player.dto.response.SyncPunishmentEntry;
 import gg.modl.backend.player.repository.PunishmentRecord;
 import gg.modl.backend.settings.data.PunishmentType;
@@ -31,7 +32,7 @@ public class StaffNotices {
     private final PublicUrls publicUrls;
     private final PlayerStatusCalculator statusCalculator;
 
-    public Optional<Map<String, Object>> ticketCreated(Ticket ticket, @Nullable TicketReply opening) {
+    public Optional<StaffNoticeView> ticketCreated(Ticket ticket, @Nullable TicketReply opening) {
         TicketCategory category = ticket.getType();
         if (category == TicketCategory.APPLICATION) {
             return Optional.empty();
@@ -50,29 +51,24 @@ public class StaffNotices {
             data.put("category", category.getId());
         }
 
-        Map<String, Object> notice = new LinkedHashMap<>();
-        notice.put("id", "ticket_" + ticket.getId());
-        notice.put("type", StaffNoticeType.TICKET_CREATED.name());
-        notice.put("message", ticketMessage(ticket, creatorName));
-        notice.put("timestamp", ticket.getCreated().toEpochMilli());
-        notice.put("data", data);
-        return Optional.of(notice);
+        return Optional.of(new StaffNoticeView("ticket_" + ticket.getId(), StaffNoticeType.TICKET_CREATED,
+            ticketMessage(ticket, creatorName), ticket.getCreated().toEpochMilli(), data));
     }
 
-    public Map<String, Object> punishmentIssued(PunishmentRecord issued, PunishmentTypeLookup types,
-                                                Map<String, String> resolvedIssuers) {
+    public StaffNoticeView punishmentIssued(PunishmentRecord issued, PunishmentTypeLookup types,
+                                            Map<String, String> resolvedIssuers) {
         Punishment punishment = issued.punishment();
         String issuerName = PunishmentMapper.issuerLabel(punishment, resolvedIssuers);
-        return Map.of(
-            "id", "punishment_" + punishment.getId(),
-            "type", StaffNoticeType.PUNISHMENT_ISSUED.name(),
-            "message", issuerName + ": " + issuedAction(punishment, types.live(punishment.getTypeOrdinal())) + " "
+        return new StaffNoticeView(
+            "punishment_" + punishment.getId(),
+            StaffNoticeType.PUNISHMENT_ISSUED,
+            issuerName + ": " + issuedAction(punishment, types.live(punishment.getTypeOrdinal())) + " "
                 + issued.playerUsername() + " (" + types.name(punishment.getTypeOrdinal()) + ")",
-            "timestamp", punishment.getIssued().toEpochMilli()
-        );
+            punishment.getIssued().toEpochMilli(),
+            null);
     }
 
-    public Optional<Map<String, Object>> latestPardon(SyncPunishmentEntry modified) {
+    public Optional<StaffNoticeView> latestPardon(SyncPunishmentEntry modified) {
         List<SimplePunishmentView.Modification> modifications = modified.punishment().modifications();
         if (modifications.isEmpty()) {
             return Optional.empty();
@@ -83,14 +79,14 @@ public class StaffNotices {
             : Optional.empty();
     }
 
-    public Map<String, Object> punishmentPardoned(SyncPunishmentEntry pardoned, SimplePunishmentView.Modification pardon) {
+    public StaffNoticeView punishmentPardoned(SyncPunishmentEntry pardoned, SimplePunishmentView.Modification pardon) {
         SimplePunishmentView punishment = pardoned.punishment();
-        Map<String, Object> notice = new LinkedHashMap<>();
-        notice.put("id", "pardon_" + punishment.id());
-        notice.put("type", StaffNoticeType.PUNISHMENT_PARDONED.name());
-        notice.put("message", pardon.issuerName() + ": pardoned " + pardoned.username() + "'s " + punishment.type());
-        notice.put("timestamp", Objects.requireNonNullElseGet(pardon.timestamp(), clock::millis));
-        return notice;
+        return new StaffNoticeView(
+            "pardon_" + punishment.id(),
+            StaffNoticeType.PUNISHMENT_PARDONED,
+            pardon.issuerName() + ": pardoned " + pardoned.username() + "'s " + punishment.type(),
+            Objects.requireNonNullElseGet(pardon.timestamp(), clock::millis),
+            null);
     }
 
     private String issuedAction(Punishment punishment, @Nullable PunishmentType type) {

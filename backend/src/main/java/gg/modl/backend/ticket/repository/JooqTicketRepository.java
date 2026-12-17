@@ -170,15 +170,6 @@ public class JooqTicketRepository implements TicketRepository {
     }
 
     @Override
-    public List<Ticket> findReportedPlayerTickets(String reportedPlayerUuid, int limit) {
-        return unitOfWork.read(() -> listed(dsl.selectFrom(TICKETS)
-            .where(isPlayer(TICKETS.REPORTED_PLAYER_UUID, reportedPlayerUuid))
-            .orderBy(TICKETS.CREATED_AT.desc(), TICKETS.ID.desc())
-            .limit(limit)
-            .fetch()));
-    }
-
-    @Override
     public List<ListedTicket> findMinecraftTickets(@Nullable TicketStatus status, @Nullable String type, int limit) {
         return unitOfWork.read(() -> withDigests(dsl.selectFrom(TICKETS)
             .where(TicketConditions.minecraftType(type))

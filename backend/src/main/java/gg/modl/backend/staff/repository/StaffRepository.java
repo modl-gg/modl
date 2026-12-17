@@ -52,7 +52,7 @@ public interface StaffRepository {
 
     Optional<String> findUsernameByEmail(String email);
 
-    List<Staff> findAssignedMinecraftStaff();
+    List<AssignedMinecraftStaff> findAssignedMinecraftStaff();
 
     List<String> findAssignedMinecraftUuids();
 
