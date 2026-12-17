@@ -15,6 +15,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.UUID;
 
 public final class ReplayMapper {
@@ -22,10 +23,12 @@ public final class ReplayMapper {
 
     private final ImportContext context;
     private final ImportFit fit;
+    private final ImportedReplayVersions versions;
 
-    public ReplayMapper(ImportContext context) {
+    public ReplayMapper(ImportContext context, ImportedReplayVersions versions) {
         this.context = context;
         this.fit = context.fit();
+        this.versions = versions;
     }
 
     public Optional<ReplayDocument> map(ArchiveDocument source) {
@@ -34,6 +37,18 @@ public final class ReplayMapper {
             context.issues().skipped(ImportSubject.REPLAYS);
             return Optional.empty();
         }
+        Optional<ImportedKeyPlan.PlannedObject> object = Optional.ofNullable(source.string("storageKey"))
+            .flatMap(context.index().keyPlan()::forOriginalKey);
+        boolean complete = ReplayDocument.STATUS_COMPLETE.equals(source.string("status")) && object.isPresent();
+        OptionalInt formatVersion = complete ? versions.formatVersion(object.orElseThrow()) : OptionalInt.empty();
+        if (complete && formatVersion.isEmpty()) {
+            context.issues().report(IssueCode.RECORD_REJECTED, sourceId);
+            context.issues().skipped(ImportSubject.REPLAYS);
+            return Optional.empty();
+        }
+        if (!complete && !ReplayDocument.STATUS_FAILED.equals(source.string("status"))) {
+            context.issues().report(IssueCode.REPLAY_FILE_MISSING, sourceId);
+        }
         ReplayDocument replay = new ReplayDocument();
         replay.setId(context.ids().adopt(IdKind.REPLAY, "", sourceId, ID_LIMIT));
         replay.setMcVersion(fit.columnIfPresent(REPLAYS.MC_VERSION, source.text("mcVersion")));
@@ -41,13 +56,8 @@ public final class ReplayMapper {
         replay.setTargetUuid(target == null ? null : target.toString());
         replay.setTargetName(fit.columnIfPresent(REPLAYS.TARGET_NAME, source.text("targetName")));
         replay.setCreatedAt(Objects.requireNonNullElse(source.instant("createdAt"), context.exportTime()));
-        Optional<ImportedKeyPlan.PlannedObject> object = Optional.ofNullable(source.string("storageKey"))
-            .flatMap(context.index().keyPlan()::forOriginalKey);
-        boolean complete = ReplayDocument.STATUS_COMPLETE.equals(source.string("status")) && object.isPresent();
-        if (!complete && !ReplayDocument.STATUS_FAILED.equals(source.string("status"))) {
-            context.issues().report(IssueCode.REPLAY_FILE_MISSING, sourceId);
-        }
         replay.setStatus(complete ? ReplayDocument.STATUS_COMPLETE : ReplayDocument.STATUS_FAILED);
+        replay.setFormatVersion(formatVersion.isPresent() ? formatVersion.getAsInt() : null);
         replay.setStorageKey(object.map(ImportedKeyPlan.PlannedObject::localKey).orElse(null));
         replay.setFileSize(object.map(planned -> planned.source().size()).orElse(0L));
         replay.setLabels(labels(source.documents("labels")));

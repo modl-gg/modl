@@ -16,6 +16,7 @@ import gg.modl.backend.hostedimport.model.ImportPhase;
 import gg.modl.backend.hostedimport.model.ImportSubject;
 import gg.modl.backend.hostedimport.model.IssueCode;
 import gg.modl.backend.hostedimport.repository.HostedImportStateRepository;
+import gg.modl.backend.hostedimport.storage.ImportedReplayFiles;
 import gg.modl.backend.instance.PublicUrls;
 import gg.modl.backend.log.repository.ChatLogRepository;
 import gg.modl.backend.log.repository.ChatLogRow;
@@ -61,6 +62,7 @@ public class RecordSteps {
     private final TicketRepository tickets;
     private final TicketAccessKeys accessKeys;
     private final ReplayRepository replays;
+    private final ImportedReplayFiles replayFiles;
     private final ChatLogRepository chatLogs;
     private final CommandLogRepository commandLogs;
     private final ImportedLogRepository importedLogs;
@@ -209,7 +211,7 @@ public class RecordSteps {
     }
 
     private void replays(PhaseRun run) {
-        ReplayMapper mapper = new ReplayMapper(run.context());
+        ReplayMapper mapper = new ReplayMapper(run.context(), replayFile -> replayFiles.formatVersion(run.server(), replayFile));
         CollectionImport.<ReplayDocument>of(ArchiveCollection.REPLAYS, ImportSubject.REPLAYS)
             .mapper((document, line) -> mapper.map(document))
             .write(batch -> batch.forEach(replays::insert))

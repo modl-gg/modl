@@ -3,6 +3,7 @@ package gg.modl.backend.replay.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import gg.modl.backend.hostedimport.LegacyReplays;
 import gg.modl.minecraft.replay.format.ReplayFileFormat;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -27,6 +28,21 @@ class ReplayFileValidatorTest {
         ReplayFileCheck check = validator.check(new ByteArrayInputStream(ReplayFiles.of(List.of(ReplayFiles.header()))));
 
         assertThat(check.problem()).isEqualTo("missing end frame");
+    }
+
+    @Test
+    void anUploadMustBeTheCurrentFormat() throws IOException {
+        ReplayFileCheck check = validator.check(new ByteArrayInputStream(LegacyReplays.minimal(4)));
+
+        assertThat(check.problem()).isEqualTo("Unsupported replay format version 4");
+    }
+
+    @Test
+    void aStoredReplayOfAnyKnownFormatReportsItsVersion() throws IOException {
+        assertThat(validator.checkAnyVersion(new ByteArrayInputStream(LegacyReplays.minimal(4))).formatVersion()).isEqualTo(4);
+        assertThat(validator.checkAnyVersion(new ByteArrayInputStream(ReplayFiles.minimal())).formatVersion())
+            .isEqualTo(ReplayFileFormat.FORMAT_VERSION);
+        assertThat(validator.checkAnyVersion(new ByteArrayInputStream(LegacyReplays.minimal(6))).problem()).isNotNull();
     }
 
     @Test
