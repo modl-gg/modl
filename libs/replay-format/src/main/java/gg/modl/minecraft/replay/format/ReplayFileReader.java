@@ -1,6 +1,7 @@
 package gg.modl.minecraft.replay.format;
 
 import com.google.protobuf.CodedInputStream;
+import com.google.protobuf.InvalidProtocolBufferException;
 import gg.modl.proto.modl.v1.ReplayFrame;
 import org.jspecify.annotations.Nullable;
 
@@ -15,10 +16,10 @@ public final class ReplayFileReader implements Closeable {
     private static final int NO_FRAME = -1;
     private static final int MAX_FRAME_LENGTH_BYTES = 5;
 
-    private final InputStream decoded;
+    private final EndAwareInputStream decoded;
     private final CodedInputStream frames;
 
-    private ReplayFileReader(InputStream decoded) {
+    private ReplayFileReader(EndAwareInputStream decoded) {
         this.decoded = decoded;
         this.frames = CodedInputStream.newInstance(decoded, BUFFER_BYTES);
     }
@@ -33,9 +34,9 @@ public final class ReplayFileReader implements Closeable {
             if (version != ReplayFileFormat.FORMAT_VERSION) {
                 throw new ReplayFormatException("Unsupported replay format version " + version);
             }
-            return new ReplayFileReader(new BoundedInputStream(SingleMemberGzipInputStream.open(raw, BUFFER_BYTES), maxUncompressedBytes, "uncompressed"));
+            return new ReplayFileReader(new EndAwareInputStream(new BoundedInputStream(SingleMemberGzipInputStream.open(raw, BUFFER_BYTES), maxUncompressedBytes, "uncompressed")));
         } catch (IOException e) {
-            throw classified(e);
+            throw classified(e, false);
         }
     }
 
@@ -83,10 +84,15 @@ public final class ReplayFileReader implements Closeable {
         return (int) length;
     }
 
-    private static IOException classified(IOException failure) {
+    private IOException classified(IOException failure) {
+        return classified(failure, decoded.ended());
+    }
+
+    private static IOException classified(IOException failure, boolean decodedEnded) {
         if (failure instanceof SourceReadException) return ((SourceReadException) failure).failure();
         if (failure instanceof ReplayFormatException) return failure;
-        if (failure instanceof EOFException) return new ReplayFormatException("Replay file is truncated", failure);
-        return new ReplayFormatException("Replay file is malformed: " + failure.getMessage(), failure);
+        boolean cutShort = failure instanceof EOFException || (decodedEnded && failure instanceof InvalidProtocolBufferException);
+        if (cutShort) return new ReplayFormatException("Replay file is truncated", failure);
+        return new ReplayFormatException("Replay file is malformed", failure);
     }
 }

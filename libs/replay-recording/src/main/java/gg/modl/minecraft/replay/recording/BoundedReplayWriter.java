@@ -2,9 +2,14 @@ package gg.modl.minecraft.replay.recording;
 
 import com.google.protobuf.CodedOutputStream;
 import gg.modl.minecraft.replay.format.ReplayFileWriter;
+import gg.modl.minecraft.replay.format.ReplayFormatException;
 import gg.modl.minecraft.replay.format.ReplayLimits;
+import gg.modl.minecraft.replay.format.ReplayWorld;
 import gg.modl.minecraft.replay.recording.ReplayTooLargeException.Overflow;
+import gg.modl.proto.modl.v1.ReplayEvent;
+import gg.modl.proto.modl.v1.ReplayEventBatch;
 import gg.modl.proto.modl.v1.ReplayFrame;
+import gg.modl.proto.modl.v1.ReplayWorldSection;
 
 import java.io.Closeable;
 import java.io.FilterOutputStream;
@@ -22,6 +27,7 @@ final class BoundedReplayWriter implements Closeable {
     private int blockStates;
     private int strings;
     private int blockEntities;
+    private long worldBytes;
 
     BoundedReplayWriter(OutputStream target, ReplayBounds bounds) throws IOException {
         this.bounds = bounds;
@@ -35,12 +41,18 @@ final class BoundedReplayWriter implements Closeable {
         uncompressedBytes += size + CodedOutputStream.computeUInt32SizeNoTag(size);
         check(uncompressedBytes <= bounds.getUncompressedBytes(), "unpacked size", Overflow.SIZE);
         switch (frame.getFrameCase()) {
+            case HEADER:
+                if (frame.getHeader().hasDimension()) ReplayWorld.requireValidHeight(frame.getHeader().getDimension().getHeight());
+                break;
             case EVENTS:
                 events += frame.getEvents().getEventsCount();
                 check(events <= bounds.getEvents(), "events", Overflow.HISTORY);
+                requireValidDimensions(frame.getEvents());
                 break;
             case SECTION:
                 check(++sections <= bounds.getSections(), "sections", Overflow.TERRAIN);
+                worldBytes += decodedBytes(frame.getSection());
+                check(worldBytes <= bounds.getWorldBytes(), "decoded world size", Overflow.TERRAIN);
                 break;
             case KEYFRAME:
                 check(++keyframes <= bounds.getKeyframes(), "keyframes", Overflow.HISTORY);
@@ -67,6 +79,20 @@ final class BoundedReplayWriter implements Closeable {
     public void close() throws IOException {
         writer.close();
         check(counted.count <= bounds.getCompressedBytes(), "file size", Overflow.SIZE);
+    }
+
+    private static void requireValidDimensions(ReplayEventBatch batch) throws ReplayFormatException {
+        for (ReplayEvent event : batch.getEventsList()) {
+            if (event.hasDimensionChange() && event.getDimensionChange().hasDimension()) {
+                ReplayWorld.requireValidHeight(event.getDimensionChange().getDimension().getHeight());
+            }
+        }
+    }
+
+    private static long decodedBytes(ReplayWorldSection section) {
+        int largestState = 0;
+        for (int index = 0; index < section.getStatesCount(); index++) largestState = Math.max(largestState, section.getStates(index));
+        return ReplayWorld.sectionBytes(largestState, section.getSkyLight().size(), section.getBlockLight().size(), section.getBiomesCount());
     }
 
     private static void check(boolean within, String limit, Overflow overflow) throws ReplayTooLargeException {

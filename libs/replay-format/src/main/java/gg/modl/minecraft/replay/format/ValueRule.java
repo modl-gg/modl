@@ -45,10 +45,7 @@ enum ValueRule {
     DIMENSION_HEIGHT {
         @Override
         void require(int value, ReplayTables tables) throws ReplayFormatException {
-            boolean whole = value != 0 && value % ReplayLimits.SECTION_BLOCKS_PER_AXIS == 0;
-            if (!whole || Integer.compareUnsigned(value, ReplayLimits.MAX_DIMENSION_HEIGHT) > 0) {
-                throw new ReplayFormatException("invalid dimension height");
-            }
+            ReplayWorld.requireValidHeight(value);
         }
     };
 

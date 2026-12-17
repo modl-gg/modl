@@ -52,12 +52,11 @@ import static gg.modl.minecraft.replay.format.ReplayTestFiles.strings;
 import static gg.modl.minecraft.replay.format.ReplayTestFiles.withVersion;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ViewerRefusalsTest {
     private static final String FIXTURE = "viewer-refusals.txt";
     private static final String TRUNCATED = "Replay file is truncated";
-    private static final String MALFORMED_STREAM = "Replay file is malformed: ";
+    private static final String VERSION_FOUR = "Unsupported replay format version 4";
     private static final String MALFORMED_FIELD = "malformed field";
     private static final String STRING_RANGE = "string index out of range";
     private static final String BLOCK_STATE_RANGE = "block state out of range";
@@ -68,16 +67,16 @@ class ViewerRefusalsTest {
         return Stream.of(
                 refusal("replay file is too short", TRUNCATED, () -> ReplayFileFormat.magic()),
                 refusal("not a modl replay", "Not a modl replay file", () -> "NOPE\0\5".getBytes(StandardCharsets.US_ASCII)),
-                refusal("unsupported replay format {}", "Unsupported replay format version 6", () -> withVersion(6, List.of(header(), end()))),
+                refusal("unsupported replay format", "Unsupported replay format version 6", () -> withVersion(6, List.of(header(), end()))),
                 refusal("replay file is too large", "Replay exceeds the compressed size limit of " + ReplayLimits.MAX_COMPRESSED_BYTES + " bytes",
                         ViewerRefusalsTest::incompressible),
                 refusal("replay data is not valid gzip", "Replay file is not gzip compressed", () -> prefixed(new byte[]{1, 2, 3, 4, 5, 6, 7, 8, 9, 10})),
                 refusal("replay is too large", "Replay exceeds the uncompressed size limit of " + ReplayLimits.MAX_UNCOMPRESSED_BYTES + " bytes",
                         ViewerRefusalsTest::inflated),
-                refusal("truncated frame length", MALFORMED_STREAM, () -> gzipped(concat(delimited(header()), new byte[]{(byte) 0x80}))),
+                refusal("truncated frame length", TRUNCATED, () -> gzipped(concat(delimited(header()), new byte[]{(byte) 0x80}))),
                 refusal("frame length too large", "Replay frame length 1 is out of range",
                         () -> gzipped(concat(delimited(header()), new byte[]{(byte) 0x81, (byte) 0x80, (byte) 0x80, (byte) 0x80, (byte) 0x80, 0}))),
-                refusal("truncated frame", MALFORMED_STREAM, () -> gzipped(concat(delimited(header()), new byte[]{10, 0x12, 0x05}))),
+                refusal("truncated frame", TRUNCATED, () -> gzipped(concat(delimited(header()), new byte[]{10, 0x12, 0x05}))),
                 refusal("truncated frame", TRUNCATED, () -> {
                     byte[] whole = file();
                     return Arrays.copyOf(whole, whole.length - 12);
@@ -95,18 +94,18 @@ class ViewerRefusalsTest {
                         ReplayTestFiles.tag(99, WireFormat.WIRETYPE_END_GROUP))))),
                 refusal("string table too large", "too many strings", () -> frames(framed(ReplayFrame.newBuilder().setStrings(ReplayStringTable.newBuilder()
                         .addAllValues(Collections.nCopies(ReplayLimits.MAX_STRINGS + 1, ""))).build(), 1))),
-                refusal("string index {} out of range", STRING_RANGE, () -> file(strings(1), keyframeOfType(1))),
+                refusal("string index out of range", STRING_RANGE, () -> file(strings(1), keyframeOfType(1))),
                 refusal("block palette too large", "too many block states", () -> file(palette(ReplayLimits.MAX_BLOCK_STATES + 1))),
                 refusal("the block palette does not start with air", "the block palette does not start with air",
                         () -> file(ReplayFrame.newBuilder().setBlockPalette(ReplayBlockPalette.newBuilder()
                                 .addStates(ReplayBlockState.newBuilder().setName("minecraft:stone"))).build())),
-                refusal("block state {} out of range", BLOCK_STATE_RANGE, () -> file(palette(1), section(ReplayWorldSection.newBuilder()
+                refusal("block state out of range", BLOCK_STATE_RANGE, () -> file(palette(1), section(ReplayWorldSection.newBuilder()
                         .addAllStates(Collections.nCopies(ReplayLimits.SECTION_STATES, 1))))),
-                refusal("block state {} out of range", BLOCK_STATE_RANGE, () -> file(palette(1), events(ReplayEvent.newBuilder()
+                refusal("block state out of range", BLOCK_STATE_RANGE, () -> file(palette(1), events(ReplayEvent.newBuilder()
                         .setBlockChange(ReplayBlockChange.newBuilder().setState(1))))),
                 refusal("invalid dimension height", "invalid dimension height", () -> frames(List.of(ReplayFrame.newBuilder()
                         .setHeader(header().getHeader().toBuilder().setDimension(ReplayDimension.newBuilder().setHeight(100))).build(), end()))),
-                refusal("section without {} states", "malformed section", () -> file(section(ReplayWorldSection.newBuilder().addStates(0)))),
+                refusal("section without every block state", "malformed section", () -> file(section(ReplayWorldSection.newBuilder().addStates(0)))),
                 refusal("section outside the world", "section outside the world",
                         () -> file(section(ReplayWorldSection.newBuilder().setY(ReplayLimits.MAX_SECTION_Y + 1)))),
                 refusal("too many sections", "too many sections", () -> frames(framed(section(ReplayWorldSection.newBuilder()), ReplayLimits.MAX_SECTIONS + 1))),
@@ -126,15 +125,17 @@ class ViewerRefusalsTest {
                 refusal("event batches out of order", "event batches out of order", () -> file(
                         ReplayFrame.newBuilder().setEvents(ReplayEventBatch.newBuilder().setStartMs(10).addEvents(ReplayEvent.newBuilder().setDeltaMs(5))).build(),
                         ReplayFrame.newBuilder().setEvents(ReplayEventBatch.newBuilder().setStartMs(14)).build())),
-                refusal("too many events", "too many events", ViewerRefusalsTest::manyEvents));
+                refusal("too many events", "too many events", ViewerRefusalsTest::manyEvents),
+                refusal("replay download is empty", TRUNCATED, () -> new byte[0]),
+                refusal("v4 record length does not match its contents", VERSION_FOUR, ViewerRefusalsTest::versionFour),
+                refusal("truncated v4 replay", VERSION_FOUR, ViewerRefusalsTest::versionFour),
+                refusal("invalid snapshot size", VERSION_FOUR, ViewerRefusalsTest::versionFour));
     }
 
     @ParameterizedTest(name = "{0}: {1}")
     @MethodSource("refusals")
     void theScanRefusesEveryFileTheViewerRefuses(String viewerRefusal, String scanRefusal, Supplier<byte[]> replay) throws IOException {
-        String problem = problem(replay.get());
-        assertNotNull(problem, viewerRefusal);
-        assertTrue(problem.startsWith(scanRefusal), viewerRefusal + " was refused with " + problem);
+        assertEquals(scanRefusal, problem(replay.get()), viewerRefusal);
     }
 
     @Test
@@ -182,6 +183,10 @@ class ViewerRefusalsTest {
             throw new UncheckedIOException(e);
         }
         return prefixed(compressed.toByteArray());
+    }
+
+    private static byte[] versionFour() {
+        return withVersion(4, List.of(header(), end()));
     }
 
     private static byte[] incompressible() {

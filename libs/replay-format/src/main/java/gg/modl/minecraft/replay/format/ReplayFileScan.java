@@ -178,19 +178,13 @@ public final class ReplayFileScan implements ReplayFrameVisitor {
         walk.finish(ReplayRules.SECTION, seen);
         requireNoneOrWhole(blocks, ReplayLimits.SECTION_STATES, MALFORMED_STATES);
         requireNoneOrWhole(biomes, ReplayLimits.BIOME_CELLS, MALFORMED_BIOMES);
-        chargeWorld(statesBytes() + skyLight + blockLight + (long) biomes * Integer.BYTES);
+        chargeWorld(ReplayWorld.sectionBytes(largestSectionState, skyLight, blockLight, biomes));
     }
 
     private void requireSectionState(int index) throws ReplayFormatException {
         if (index == 0) return;
         tables.requireBlockState(index);
         largestSectionState = Math.max(largestSectionState, index);
-    }
-
-    private long statesBytes() {
-        if (largestSectionState == 0) return 0;
-        int bytesPerState = largestSectionState > ReplayLimits.MAX_COMPACT_STATE ? Integer.BYTES : Short.BYTES;
-        return (long) ReplayLimits.SECTION_STATES * bytesPerState;
     }
 
     private void chargeWorld(long bytes) throws ReplayFormatException {
