@@ -51,6 +51,10 @@ while IFS= read -r file; do
       ;;
     listings/* | README.md)
       ;;
+    minecraft/platforms/fabric/targets.json)
+      java=true
+      wiki=true
+      ;;
     panel/*)
       panel=true
       ;;

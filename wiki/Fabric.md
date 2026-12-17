@@ -18,7 +18,7 @@ One jar, `modl-fabric-<version>.jar`, runs on every version below; it carries on
 
 Fabric Loader 0.20.1 or newer and [Fabric API](https://modrinth.com/mod/fabric-api) for your Minecraft version are required. Without Fabric API, or on any other Minecraft version, the server stops at start and Fabric Loader names the problem ([Troubleshooting](Troubleshooting#the-server-does-not-let-players-in)).
 
-Test targets: every version above with Fabric Loader 0.20.1, standalone; 1.20.1 and 26.4 also with a separate panel and behind Velocity 4.3.1 with FabricProxy-Lite.
+Test targets: every version above with Fabric Loader 0.20.1, standalone; the oldest and the newest also with a separate panel and behind Velocity with FabricProxy-Lite.
 
 ## Install
 
