@@ -1,11 +1,12 @@
 import { auditConsole, type ConsoleAudit, type ConsoleProblem } from "./console-policy";
 import type { Environment } from "./environment";
-import { requireFabricLoaderVersion } from "./fabric";
-import { JAVA_FEATURE_VERSION } from "./java-runtime";
+import { newestFabricLoader, requireFabricLoaderVersion } from "./fabric";
+import { JAVA_FEATURE_VERSION, NEWEST_TESTED_JAVA } from "./java-runtime";
 import { isFabricLine, lineNamed, type PlatformLine } from "./lines";
+import type { Logger } from "./log";
 import { entryText } from "./log-entries";
 import { LOG_START, loadMarks, saveMarks, type LogMark } from "./logs";
-import { isLineName, isRemoteBackendKind, isTopologyName, LINE_NAMES, REMOTE_BACKEND_KINDS, TOPOLOGY_NAMES, type TopologyName, type UpOptions } from "./state";
+import { DEFAULT_LINE, DEFAULT_REMOTE_BACKEND, isLineName, isRemoteBackendKind, isTopologyName, LINE_NAMES, REMOTE_BACKEND_KINDS, TOPOLOGY_NAMES, type TopologyName, type UpOptions } from "./state";
 
 export interface LogQuery {
   server: string;
@@ -74,8 +75,6 @@ export interface UpRequest {
   realClient?: boolean | undefined;
 }
 
-const DEFAULT_LINE = "latest";
-
 function platformLine(name: string): PlatformLine {
   if (!isLineName(name)) throw new Error(`unknown line '${name}' (${LINE_NAMES.join(", ")})`);
   return lineNamed(name);
@@ -88,21 +87,27 @@ function requireTopologyOnLine(line: PlatformLine, topology: TopologyName): void
 
 function javaOverride(line: PlatformLine, version: string | undefined): number | null {
   if (version === undefined) return null;
-  if (!JAVA_FEATURE_VERSION.test(version)) throw new Error(`--java takes a Java feature version such as ${line.paper.java} or 27, got '${version}'`);
+  if (!JAVA_FEATURE_VERSION.test(version)) throw new Error(`--java takes a Java feature version such as ${line.paper.java} or ${String(NEWEST_TESTED_JAVA)}, got '${version}'`);
   const java = Number(version);
   if (java < line.paper.java) throw new Error(`${line.paper.software} ${line.paper.version} on the ${line.name} line needs Java ${line.paper.java} or newer, got --java ${version}`);
   return java;
 }
 
+export const NEWEST_FABRIC_LOADER = "newest";
+
+function requireFabricLine(line: PlatformLine): void {
+  if (!isFabricLine(line)) throw new Error(`--fabric-loader applies only to Fabric lines, not ${line.name}`);
+}
+
 function fabricLoaderOverride(line: PlatformLine, version: string | undefined): string | null {
   if (version === undefined) return null;
-  if (!isFabricLine(line)) throw new Error(`--fabric-loader applies only to Fabric lines, not ${line.name}`);
+  requireFabricLine(line);
   return requireFabricLoaderVersion(version);
 }
 
 export function upOptions(request: UpRequest): UpOptions {
   if (!isTopologyName(request.topology)) throw new Error(`unknown topology '${request.topology}' (${TOPOLOGY_NAMES.join(", ")})`);
-  const backend = request.backend ?? "jar";
+  const backend = request.backend ?? DEFAULT_REMOTE_BACKEND;
   if (!isRemoteBackendKind(backend)) throw new Error(`unknown remote backend '${backend}' (${REMOTE_BACKEND_KINDS.join(", ")})`);
   const line = platformLine(request.line ?? DEFAULT_LINE);
   requireTopologyOnLine(line, request.topology);
@@ -119,4 +124,12 @@ export function upOptions(request: UpRequest): UpOptions {
     updateFixture: request.updateFixture ?? false,
     realClient: request.realClient ?? false,
   };
+}
+
+export async function resolvedUpOptions(request: UpRequest, logger: Logger): Promise<UpOptions> {
+  if (request.fabricLoader !== NEWEST_FABRIC_LOADER) return upOptions(request);
+  requireFabricLine(lineNamed(upOptions({ ...request, fabricLoader: undefined }).line));
+  const newest = await newestFabricLoader();
+  logger.info(`the newest Fabric Loader release is ${newest}`);
+  return upOptions({ ...request, fabricLoader: newest });
 }

@@ -7,6 +7,7 @@ import gg.modl.minecraft.core.StaffAudience;
 import gg.modl.minecraft.core.cache.ConnectedPlayer;
 import gg.modl.minecraft.core.cache.PlayerConnection;
 import gg.modl.minecraft.core.command.NetworkConsoleRun;
+import gg.modl.minecraft.core.text.ChatText;
 import gg.modl.minecraft.core.util.PluginLogger;
 import org.jspecify.annotations.Nullable;
 import revxrsal.commands.Lamp;
@@ -41,10 +42,11 @@ public class FakePlatform implements Platform {
     private boolean autoRunMainThread = true;
 
     private final List<String> broadcasts = new CopyOnWriteArrayList<>();
+    private final List<ChatText> broadcastTexts = new CopyOnWriteArrayList<>();
     private final List<Integer> chatClears = new CopyOnWriteArrayList<>();
     private final List<String> staffBroadcasts = new CopyOnWriteArrayList<>();
-    private final List<String> staffJsonBroadcasts = new CopyOnWriteArrayList<>();
-    private final List<JsonMessage> sentJsonMessages = new CopyOnWriteArrayList<>();
+    private final List<ChatText> staffTextBroadcasts = new CopyOnWriteArrayList<>();
+    private final List<TextMessage> sentTexts = new CopyOnWriteArrayList<>();
     private final List<Message> sentMessages = new CopyOnWriteArrayList<>();
 
     private final FakeNetworkConsole console = new FakeNetworkConsole();
@@ -107,28 +109,32 @@ public class FakePlatform implements Platform {
         return chatClears;
     }
 
+    public List<ChatText> broadcastTexts() {
+        return broadcastTexts;
+    }
+
     public List<String> staffBroadcasts() {
         return staffBroadcasts;
     }
 
-    public List<String> staffJsonBroadcasts() {
-        return staffJsonBroadcasts;
+    public List<ChatText> staffTextBroadcasts() {
+        return staffTextBroadcasts;
     }
 
-    public String lastStaffJsonBroadcast() {
-        return staffJsonBroadcasts.isEmpty() ? null : staffJsonBroadcasts.get(staffJsonBroadcasts.size() - 1);
+    public ChatText lastStaffTextBroadcast() {
+        return staffTextBroadcasts.isEmpty() ? null : staffTextBroadcasts.get(staffTextBroadcasts.size() - 1);
     }
 
-    public List<JsonMessage> sentJsonMessages() {
-        return sentJsonMessages;
+    public List<TextMessage> sentTexts() {
+        return sentTexts;
     }
 
-    public String lastJson() {
-        return sentJsonMessages.isEmpty() ? null : sentJsonMessages.get(sentJsonMessages.size() - 1).json();
+    public ChatText lastText() {
+        return sentTexts.isEmpty() ? null : sentTexts.get(sentTexts.size() - 1).text();
     }
 
-    public UUID lastJsonUuid() {
-        return sentJsonMessages.isEmpty() ? null : sentJsonMessages.get(sentJsonMessages.size() - 1).uuid();
+    public UUID lastTextUuid() {
+        return sentTexts.isEmpty() ? null : sentTexts.get(sentTexts.size() - 1).uuid();
     }
 
     public List<Message> sentMessages() {
@@ -144,8 +150,9 @@ public class FakePlatform implements Platform {
     }
 
     @Override
-    public void broadcast(String string) {
-        broadcasts.add(string);
+    public void broadcast(ChatText text) {
+        broadcastTexts.add(text);
+        broadcasts.add(text.legacyText());
     }
 
     @Override
@@ -154,39 +161,24 @@ public class FakePlatform implements Platform {
     }
 
     @Override
-    public void staffBroadcast(String string) {
-        staffBroadcasts.add(string);
+    public void staffBroadcast(ChatText text) {
+        staffTextBroadcasts.add(text);
+        staffBroadcasts.add(text.legacyText());
     }
 
     @Override
-    public void staffJsonBroadcast(String jsonMessage) {
-        staffJsonBroadcasts.add(jsonMessage);
-    }
-
-    @Override
-    public void staffBroadcast(String string, StaffAudience audience) {
-        staffBroadcasts.add(string);
+    public void staffBroadcast(ChatText text, StaffAudience audience) {
+        staffTextBroadcasts.add(text);
+        staffBroadcasts.add(text.legacyText());
         for (UUID recipient : playersByUuid.keySet()) {
-            if (audience.includes(recipient)) sentMessages.add(new Message(recipient, string));
+            if (audience.includes(recipient)) sendMessage(recipient, text);
         }
     }
 
     @Override
-    public void staffJsonBroadcast(String jsonMessage, StaffAudience audience) {
-        staffJsonBroadcasts.add(jsonMessage);
-        for (UUID recipient : playersByUuid.keySet()) {
-            if (audience.includes(recipient)) sentJsonMessages.add(new JsonMessage(recipient, jsonMessage));
-        }
-    }
-
-    @Override
-    public void sendMessage(UUID uuid, String message) {
-        sentMessages.add(new Message(uuid, message));
-    }
-
-    @Override
-    public void sendJsonMessage(UUID uuid, String jsonMessage) {
-        sentJsonMessages.add(new JsonMessage(uuid, jsonMessage));
+    public void sendMessage(UUID uuid, ChatText message) {
+        sentTexts.add(new TextMessage(uuid, message));
+        sentMessages.add(new Message(uuid, message.legacyText()));
     }
 
     @Override
@@ -384,21 +376,21 @@ public class FakePlatform implements Platform {
         this.onlineModeAuthenticated = onlineModeAuthenticated;
     }
 
-    public static final class JsonMessage {
+    public static final class TextMessage {
         private final UUID uuid;
-        private final String json;
+        private final ChatText text;
 
-        public JsonMessage(UUID uuid, String json) {
+        public TextMessage(UUID uuid, ChatText text) {
             this.uuid = uuid;
-            this.json = json;
+            this.text = text;
         }
 
         public UUID uuid() {
             return uuid;
         }
 
-        public String json() {
-            return json;
+        public ChatText text() {
+            return text;
         }
     }
 

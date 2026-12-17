@@ -2,6 +2,7 @@ package gg.modl.minecraft.core.impl.commands.staff;
 
 import gg.modl.minecraft.core.Platform;
 import gg.modl.minecraft.core.cache.Cache;
+import gg.modl.minecraft.core.command.ChatTextActor;
 import gg.modl.minecraft.core.command.RequiresPermission;
 import gg.modl.minecraft.core.command.StaffOnly;
 import gg.modl.minecraft.core.config.ConfigManager.ChatManagementConfig;
@@ -36,31 +37,31 @@ public class ChatCommand {
 
     @Description("Show chat command help")
     public void showHelp(CommandActor actor) {
-        actor.reply(localeManager.getMessage("chat_management.help.header"));
-        actor.reply(localeManager.getMessage("chat_management.help.staff"));
-        actor.reply(localeManager.getMessage("chat_management.help.toggle"));
-        actor.reply(localeManager.getMessage("chat_management.help.clear"));
-        actor.reply(localeManager.getMessage("chat_management.help.slow"));
+        ChatTextActor.reply(actor, localeManager.text("chat_management.help.header"));
+        ChatTextActor.reply(actor, localeManager.text("chat_management.help.staff"));
+        ChatTextActor.reply(actor, localeManager.text("chat_management.help.toggle"));
+        ChatTextActor.reply(actor, localeManager.text("chat_management.help.clear"));
+        ChatTextActor.reply(actor, localeManager.text("chat_management.help.slow"));
     }
 
     @Subcommand("staff")
     @Description("Toggle staff chat mode")
     public void staff(CommandActor actor) {
         if (!staffChatConfig.isEnabled()) {
-            actor.reply(localeManager.getMessage("staff_chat.feature_disabled"));
+            ChatTextActor.reply(actor, localeManager.text("staff_chat.feature_disabled"));
             return;
         }
 
         if (CommandUtil.isConsole(actor)) {
-            actor.reply(localeManager.getMessage("general.players_only"));
+            ChatTextActor.reply(actor, localeManager.text("general.players_only"));
             return;
         }
 
         UUID senderUuid = actor.uniqueId();
         ChatMode newMode = staffChatService.toggleStaffChat(senderUuid);
 
-        if (newMode == ChatMode.STAFF) actor.reply(localeManager.getMessage("staff_chat.enabled"));
-        else actor.reply(localeManager.getMessage("staff_chat.disabled"));
+        if (newMode == ChatMode.STAFF) ChatTextActor.reply(actor, localeManager.text("staff_chat.enabled"));
+        else ChatTextActor.reply(actor, localeManager.text("staff_chat.disabled"));
     }
 
     @Subcommand("toggle")
@@ -69,10 +70,10 @@ public class ChatCommand {
     public void toggle(CommandActor actor) {
         boolean newState = chatManagementService.toggleChat();
 
-        StaffDisplay display = StaffCommandUtil.resolveActorDisplay(actor, platform, cache, localeManager.getMessage("general.console"), localeManager.getStaffWord(), true);
+        StaffDisplay display = StaffCommandUtil.resolveActorDisplay(actor, platform, cache, localeManager.consoleWord(), localeManager.staffWord(), true);
 
         String messageKey = newState ? "chat_management.chat_toggled_on" : "chat_management.chat_toggled_off";
-        platform.broadcast(localeManager.getMessage(messageKey, mapOf(
+        platform.broadcast(localeManager.text(messageKey, mapOf(
                     "staff", display.getPanelName(),
                     "in-game-name", display.getInGameName()
             )));
@@ -84,8 +85,8 @@ public class ChatCommand {
     public void clear(CommandActor actor, @Optional @Nullable String countArg) {
         platform.clearChat(chatManagementConfig.linesToClear(countArg));
 
-        StaffDisplay display = StaffCommandUtil.resolveActorDisplay(actor, platform, cache, localeManager.getMessage("general.console"), localeManager.getStaffWord(), true);
-        platform.broadcast(localeManager.getMessage("chat_management.chat_cleared", mapOf(
+        StaffDisplay display = StaffCommandUtil.resolveActorDisplay(actor, platform, cache, localeManager.consoleWord(), localeManager.staffWord(), true);
+        platform.broadcast(localeManager.text("chat_management.chat_cleared", mapOf(
                 "staff", display.getPanelName(),
                 "in-game-name", display.getInGameName()
         )));
@@ -96,16 +97,16 @@ public class ChatCommand {
     @RequiresPermission("staff.chat.slow")
     public void slow(CommandActor actor, @Optional @Nullable String secondsArg) {
         if (secondsArg == null) secondsArg = "";
-        StaffDisplay display = StaffCommandUtil.resolveActorDisplay(actor, platform, cache, localeManager.getMessage("general.console"), localeManager.getStaffWord(), true);
+        StaffDisplay display = StaffCommandUtil.resolveActorDisplay(actor, platform, cache, localeManager.consoleWord(), localeManager.staffWord(), true);
 
         if (secondsArg.isEmpty()) {
-            actor.reply(localeManager.getMessage("chat_management.usage_slow"));
+            ChatTextActor.reply(actor, localeManager.text("chat_management.usage_slow"));
             return;
         }
 
         if (secondsArg.equalsIgnoreCase("off") || secondsArg.equals("0")) {
             chatManagementService.disableSlowMode();
-            platform.broadcast(localeManager.getMessage("chat_management.slow_mode_disabled", mapOf(
+            platform.broadcast(localeManager.text("chat_management.slow_mode_disabled", mapOf(
                     "staff", display.getPanelName(),
                     "in-game-name", display.getInGameName()
             )));
@@ -115,18 +116,18 @@ public class ChatCommand {
         try {
             int seconds = Integer.parseInt(secondsArg);
             if (seconds < 1) {
-                actor.reply(localeManager.getMessage("chat_management.invalid_seconds"));
+                ChatTextActor.reply(actor, localeManager.text("chat_management.invalid_seconds"));
                 return;
             }
 
             chatManagementService.setSlowMode(seconds);
-            platform.broadcast(localeManager.getMessage("chat_management.slow_mode_enabled", mapOf(
+            platform.broadcast(localeManager.text("chat_management.slow_mode_enabled", mapOf(
                     "staff", display.getPanelName(),
                     "in-game-name", display.getInGameName(),
                     "seconds", String.valueOf(seconds)
             )));
         } catch (NumberFormatException e) {
-            actor.reply(localeManager.getMessage("chat_management.invalid_seconds"));
+            ChatTextActor.reply(actor, localeManager.text("chat_management.invalid_seconds"));
         }
     }
 }

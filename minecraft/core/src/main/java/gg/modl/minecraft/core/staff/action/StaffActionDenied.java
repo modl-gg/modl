@@ -1,17 +1,18 @@
 package gg.modl.minecraft.core.staff.action;
 
+import gg.modl.minecraft.core.text.ChatText;
+
 public final class StaffActionDenied extends Exception {
     private static final long serialVersionUID = 1L;
 
-    private final String reason;
+    private final transient ChatText reason;
 
-    public StaffActionDenied(String reason) {
-        super(reason, null, false, false);
+    public StaffActionDenied(ChatText reason) {
+        super(reason.plainText(), null, false, false);
         this.reason = reason;
     }
 
-    @Override
-    public String getMessage() {
+    public ChatText reason() {
         return reason;
     }
 }

@@ -1,5 +1,6 @@
 package gg.modl.minecraft.features.staffmode;
 
+import gg.modl.minecraft.core.text.ChatText;
 import gg.modl.minecraft.core.util.PluginLogger;
 import gg.modl.minecraft.features.TeleportOutcome;
 import org.jspecify.annotations.Nullable;
@@ -167,7 +168,7 @@ final class GuardedStaffModeOps implements StaffModeOps {
     }
 
     @Override
-    public void sendMessage(UUID uuid, String message) {
+    public void sendMessage(UUID uuid, ChatText message) {
         delegate.sendMessage(uuid, message);
     }
 }

@@ -2,9 +2,11 @@ package gg.modl.minecraft.core.punishment;
 
 import gg.modl.minecraft.api.Modification;
 import gg.modl.minecraft.core.locale.LocaleManager;
+import gg.modl.minecraft.core.text.ChatText;
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
@@ -26,12 +28,12 @@ class ModificationLinesTest {
         Modification change = new Modification(Modification.Type.APPEAL_DURATION_CHANGE, "Senior Mod", CHANGED,
                 3_600_000L, "Shortened after appeal", "staff-1", "ticket-9");
 
-        List<String> lines = ModificationLines.of(locale, Collections.singletonList(change));
+        List<String> lines = plain(ModificationLines.of(locale, Collections.singletonList(change)));
 
         assertEquals(2, lines.size());
         assertTrue(lines.get(0).contains("Senior Mod"), lines.get(0));
         assertTrue(lines.get(0).contains("Duration changed on appeal"), lines.get(0));
-        assertTrue(lines.get(0).contains(locale.formatDate(CHANGED)), lines.get(0));
+        assertTrue(lines.get(0).contains(locale.formatDate(CHANGED).plainText()), lines.get(0));
         assertTrue(lines.get(1).contains("Shortened after appeal"), lines.get(1));
     }
 
@@ -39,11 +41,11 @@ class ModificationLinesTest {
     void anAccountModificationShowsOnlyItsDateAndType() {
         Modification pardon = new Modification(Modification.Type.MANUAL_PARDON, null, CHANGED, null);
 
-        List<String> lines = ModificationLines.of(locale, Collections.singletonList(pardon));
+        List<String> lines = plain(ModificationLines.of(locale, Collections.singletonList(pardon)));
 
         assertEquals(1, lines.size());
         assertTrue(lines.get(0).contains("Pardoned"), lines.get(0));
-        assertFalse(lines.get(0).contains(locale.getUnknownWord()), lines.get(0));
+        assertFalse(lines.get(0).contains(locale.unknownWord().plainText()), lines.get(0));
     }
 
     @Test
@@ -51,7 +53,7 @@ class ModificationLinesTest {
         Modification pardon = new Modification(Modification.Type.MANUAL_PARDON, "Mod", CHANGED, null, "&kHidden",
                 null, null);
 
-        String reasonLine = ModificationLines.of(locale, Collections.singletonList(pardon)).get(1);
+        String reasonLine = ModificationLines.of(locale, Collections.singletonList(pardon)).get(1).legacyText();
 
         assertFalse(reasonLine.contains("\u00a7k"), reasonLine);
     }
@@ -68,5 +70,11 @@ class ModificationLinesTest {
                         localeName + " " + type);
             }
         }
+    }
+
+    private static List<String> plain(List<ChatText> lines) {
+        List<String> plain = new ArrayList<>();
+        for (ChatText line : lines) plain.add(line.plainText());
+        return plain;
     }
 }

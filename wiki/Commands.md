@@ -100,7 +100,7 @@ Vanished staff are hidden from players outside staff mode, with no join or leave
 
 ## Console only
 
-In the console of the server that runs the core, not through RCON, command blocks, `/execute as`, or `/proxycmd`. Only a command typed in the console counts, not one another plugin or mod runs as the console. On a server build where modl cannot recognize the console input, these are refused and the console says so at startup ([Troubleshooting](Troubleshooting#in-game)).
+In the console of the server that runs the core, not through RCON, command blocks, `/execute as`, or `/proxycmd`. Only a command typed in the console counts, not one another plugin or mod runs as the console on its own. Exceptions on Paper, Folia, Spigot, BungeeCord, and Fabric: a command that a plugin or mod runs as the console while it handles the line you typed (a console macro or alias) counts, and so does a data pack function you start with `/function` in the console; functions started any other way (ticks, schedules, advancements) never count. On Velocity only the line you typed counts: a command another plugin runs as the console while it handles that line is refused. On a server build where modl cannot recognize the console input, these are refused and the console says so at startup ([Troubleshooting](Troubleshooting#in-game)).
 
 | Command | Does |
 |---|---|

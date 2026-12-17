@@ -43,7 +43,11 @@ public final class HostedArchiveFixture {
     }
 
     public HostedArchiveFixture object(String relativeKey, String content) {
-        objects.put(PREFIX + relativeKey, content.getBytes(StandardCharsets.UTF_8));
+        return object(relativeKey, content.getBytes(StandardCharsets.UTF_8));
+    }
+
+    public HostedArchiveFixture object(String relativeKey, byte[] content) {
+        objects.put(PREFIX + relativeKey, content.clone());
         return this;
     }
 

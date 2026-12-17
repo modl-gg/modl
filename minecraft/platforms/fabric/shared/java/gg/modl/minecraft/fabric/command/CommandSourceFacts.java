@@ -1,14 +1,14 @@
 package gg.modl.minecraft.fabric.command;
 
-import gg.modl.minecraft.core.command.ConsoleDispatch;
 import org.jspecify.annotations.Nullable;
 
 import java.util.UUID;
 
-record CommandSourceFacts(Source source, @Nullable UUID sourcePlayer, ConsoleDispatch serverDispatch, Executor executor,
-                          @Nullable UUID executorPlayer) {
+record CommandSourceFacts(Source source, @Nullable UUID sourcePlayer, Executor executor, @Nullable UUID executorPlayer) {
     enum Source {
-        SERVER,
+        SERVER_CONSOLE_INPUT,
+        SERVER_FUNCTION,
+        SERVER_OTHER,
         REMOTE_CONSOLE,
         COMMAND_BLOCK,
         PLAYER,

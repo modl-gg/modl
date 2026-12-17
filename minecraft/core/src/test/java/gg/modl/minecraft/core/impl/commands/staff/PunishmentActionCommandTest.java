@@ -2,8 +2,6 @@ package gg.modl.minecraft.core.impl.commands.staff;
 
 import gg.modl.minecraft.api.http.request.ActionIssuer;
 import gg.modl.minecraft.core.connection.PanelUrl;
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 import gg.modl.minecraft.api.AbstractPlayer;
 import gg.modl.minecraft.api.http.ApiClientException;
 import gg.modl.minecraft.api.http.ModlHttpClient;
@@ -20,6 +18,8 @@ import gg.modl.minecraft.core.support.FakeModlHttpClient;
 import gg.modl.minecraft.core.support.FakePlatform;
 import gg.modl.minecraft.core.support.MapLocaleManager;
 import gg.modl.minecraft.core.support.TestPluginServices;
+import gg.modl.minecraft.core.text.TextClick;
+import gg.modl.minecraft.core.text.TextRun;
 import gg.modl.minecraft.core.util.Java8Collections;
 import gg.modl.minecraft.core.util.Permissions;
 import org.junit.jupiter.api.Test;
@@ -65,13 +65,11 @@ class PunishmentActionCommandTest {
             PluginServices.uninstall(services);
         }
 
-        JsonObject link = JsonParser.parseString(platform.lastJson()).getAsJsonObject()
-                .getAsJsonArray("extra").get(0).getAsJsonObject();
-        assertEquals(UPLOAD_LINK, link.get("text").getAsString());
-        assertEquals("open_url", link.getAsJsonObject("clickEvent").get("action").getAsString());
-        assertEquals("https://panel.example.com/upload-evidence/" + URLEncoder.encode(token, StandardCharsets.UTF_8),
-                link.getAsJsonObject("clickEvent").get("value").getAsString());
-        assertEquals(UPLOAD_LINK_HOVER, link.getAsJsonObject("hoverEvent").get("value").getAsString());
+        TextRun link = platform.lastText().runs().get(0);
+        assertEquals(UPLOAD_LINK, link.text());
+        assertEquals(TextClick.openUrl("https://panel.example.com/upload-evidence/" + URLEncoder.encode(token, StandardCharsets.UTF_8)),
+                link.click());
+        assertEquals(UPLOAD_LINK_HOVER, link.hover().plainText());
     }
 
     @Test
@@ -92,7 +90,8 @@ class PunishmentActionCommandTest {
             command.punishmentAction(actor, "link-evidence", "PUNISH01");
 
             assertFalse(chatInput.handleChat(senderUuid, "https://evidence.example/clip"));
-            assertTrue(platform.sentJsonMessages().isEmpty());
+            assertTrue(platform.sentTexts().stream()
+                    .allMatch(sent -> sent.text().equals(localeManager().text("general.no_permission"))));
         } finally {
             PluginServices.uninstall(services);
         }
@@ -110,7 +109,7 @@ class PunishmentActionCommandTest {
         command.punishmentAction(actor, "modify", "BAD\nID");
         command.punishmentAction(actor, "upload-evidence", "");
 
-        assertEquals("No punishment BAD\nID", actor.messages().get(0));
+        assertEquals("No punishment BADID", actor.messages().get(0));
         assertEquals("No punishment ", actor.messages().get(1));
     }
 

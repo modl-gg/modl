@@ -46,7 +46,7 @@ class PresenceTest {
                 Collections.singletonList(address(EARLIEST_ADDRESS)));
 
         assertEquals(FIRST_JOIN, Presence.firstJoin(account));
-        assertEquals(locale.formatDate(FIRST_JOIN), Presence.firstJoinText(locale, account));
+        assertEquals(locale.formatDate(FIRST_JOIN).legacyText(), Presence.firstJoinText(locale, account).legacyText());
     }
 
     @Test
@@ -78,7 +78,7 @@ class PresenceTest {
         Account account = account(Collections.<String, Object>emptyMap(), Collections.<IPAddress>emptyList());
 
         assertNull(Presence.firstJoin(account));
-        assertEquals(locale.getUnknownWord(), Presence.firstJoinText(locale, account));
+        assertEquals(locale.unknownWord(), Presence.firstJoinText(locale, account));
     }
 
     private static Account account(Map<String, Object> data, List<IPAddress> addresses) {

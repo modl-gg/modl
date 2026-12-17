@@ -20,6 +20,10 @@ public final class ComponentEvents {
         return new ClickEvent(ClickEvent.Action.SUGGEST_COMMAND, command);
     }
 
+    public static ClickEvent copyToClipboard(String text) {
+        return new ClickEvent(ClickEvent.Action.COPY_TO_CLIPBOARD, text);
+    }
+
     public static HoverEvent showText(Component text) {
         return new HoverEvent(HoverEvent.Action.SHOW_TEXT, text);
     }

@@ -1,6 +1,6 @@
 import { ReplayFormatError } from '../format/ReplayModel.ts';
 import type { PreparedReplay } from './PreparedReplay.ts';
-import { type PreparationRequest, parsePreparationResponse } from './preparationProtocol.ts';
+import { type PreparationRequest, type PreparationResponse, parsePreparationResponse } from './preparationProtocol.ts';
 
 export class ReplayPreparationError extends Error {
   constructor(message: string) {
@@ -9,7 +9,20 @@ export class ReplayPreparationError extends Error {
   }
 }
 
-export async function loadPreparedReplay(buffer: ArrayBuffer, signal: AbortSignal): Promise<PreparedReplay> {
+function settle(response: PreparationResponse, resolve: (replay: PreparedReplay) => void, reject: (error: Error) => void): void {
+  switch (response.type) {
+    case 'prepared':
+      resolve(response.replay);
+      return;
+    case 'refused':
+      reject(new ReplayFormatError(response.refusal));
+      return;
+    case 'failure':
+      reject(new ReplayPreparationError(response.message));
+  }
+}
+
+export async function loadPreparedReplay(buffer: ArrayBuffer, formatVersion: number | null, signal: AbortSignal): Promise<PreparedReplay> {
   signal.throwIfAborted();
   const worker = new Worker(new URL('./prepareReplay.worker.ts', import.meta.url), { type: 'module', name: 'modl-replay-prepare' });
   return new Promise<PreparedReplay>((resolve, reject) => {
@@ -34,10 +47,9 @@ export async function loadPreparedReplay(buffer: ArrayBuffer, signal: AbortSigna
       finish();
       const response = parsePreparationResponse(event.data);
       if (response === null) reject(new ReplayPreparationError('unexpected replay preparation message'));
-      else if (response.type === 'prepared') resolve(response.replay);
-      else reject(response.format ? new ReplayFormatError(response.message) : new ReplayPreparationError(response.message));
+      else settle(response, resolve, reject);
     });
-    const request: PreparationRequest = { buffer };
+    const request: PreparationRequest = { buffer, formatVersion };
     worker.postMessage(request, [buffer]);
   });
 }

@@ -15,6 +15,7 @@ import gg.modl.minecraft.core.service.sync.SyncService;
 import gg.modl.minecraft.core.support.FakeModlHttpClient;
 import gg.modl.minecraft.core.support.MapLocaleManager;
 import gg.modl.minecraft.core.support.RecordingPluginLogger;
+import gg.modl.minecraft.core.text.ChatText;
 import org.junit.jupiter.api.Test;
 
 import java.util.Collections;
@@ -67,7 +68,7 @@ class LoginCheckTest {
     @Test
     void aBannedPlayerIsRefusedWithTheBanMessageAndNotAdmitted() {
         SimplePunishment ban = punishment("BAN");
-        when(punishmentMessages.formatBanMessage(ban, PunishmentMessageContext.LOGIN)).thenReturn(BANNED);
+        when(punishmentMessages.formatBanMessage(ban, PunishmentMessageContext.LOGIN)).thenReturn(ChatText.literal(BANNED));
         client.answer(new LoginCheckResponse(new ActivePunishments(Collections.singletonList(ban)),
                 Collections.<SyncResponse.PendingStatWipe>emptyList()));
 

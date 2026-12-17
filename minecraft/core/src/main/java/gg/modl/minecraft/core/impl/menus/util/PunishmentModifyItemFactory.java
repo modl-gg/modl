@@ -2,7 +2,6 @@ package gg.modl.minecraft.core.impl.menus.util;
 
 import dev.simplix.cirrus.item.CirrusItem;
 import dev.simplix.cirrus.item.CirrusItemType;
-import dev.simplix.cirrus.text.CirrusChatElement;
 import gg.modl.minecraft.api.Evidence;
 import gg.modl.minecraft.api.Punishment;
 import gg.modl.minecraft.core.PluginServices;
@@ -10,6 +9,7 @@ import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.staff.action.StaffRequirement;
 import gg.modl.minecraft.core.staff.action.StaffRequirements;
 
+import gg.modl.minecraft.core.text.ChatText;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -48,45 +48,45 @@ public final class PunishmentModifyItemFactory {
         LocaleManager locale = PluginServices.locale();
         if (canModify) {
             return item(locale, CirrusItemType.OAK_SIGN, KEY + "add_note.name",
-                    locale.getMessageList(KEY + "add_note.lore"))
+                    locale.textLines(KEY + "add_note.lore"))
                     .slot(MenuSlots.MODIFY_ADD_NOTE).actionHandler("addNote");
         }
         return item(locale, CirrusItemType.OAK_SIGN, KEY + "add_note.name_locked",
-                listOf(locale.getMessage(NO_PERMISSION)))
+                listOf(locale.text(NO_PERMISSION)))
                 .slot(MenuSlots.MODIFY_ADD_NOTE);
     }
 
     private CirrusItem evidence(boolean canModify) {
         LocaleManager locale = PluginServices.locale();
-        List<String> evidenceLore = new ArrayList<>();
+        List<ChatText> evidenceLore = new ArrayList<>();
         List<Evidence> evidenceList = punishment.getEvidence();
         if (evidenceList.isEmpty()) {
-            evidenceLore.add(locale.getMessage(KEY + "evidence.none"));
+            evidenceLore.add(locale.text(KEY + "evidence.none"));
         } else {
-            evidenceLore.add(locale.getMessage(KEY + "evidence.header", mapOf("count", String.valueOf(evidenceList.size()))));
+            evidenceLore.add(locale.text(KEY + "evidence.header", mapOf("count", String.valueOf(evidenceList.size()))));
             for (int i = 0; i < Math.min(evidenceList.size(), MAX_LISTED_ENTRIES); i++) {
                 String display = evidenceList.get(i).getDisplayText();
                 if (display.length() > 40) display = display.substring(0, 37) + "...";
-                evidenceLore.add(locale.getMessageWithRawValues(KEY + "evidence.entry", mapOf("evidence", display)));
+                evidenceLore.add(locale.text(KEY + "evidence.entry", mapOf("evidence", display)));
             }
             if (evidenceList.size() > MAX_LISTED_ENTRIES)
-                evidenceLore.add(locale.getMessage(KEY + "evidence.more",
+                evidenceLore.add(locale.text(KEY + "evidence.more",
                         mapOf("count", String.valueOf(evidenceList.size() - MAX_LISTED_ENTRIES))));
         }
 
         CirrusItemType itemType = evidenceList.isEmpty() ? CirrusItemType.ARROW : CirrusItemType.SPECTRAL_ARROW;
-        evidenceLore.add("");
+        evidenceLore.add(ChatText.empty());
 
         if (canModify) {
-            evidenceLore.add(locale.getMessage(KEY + "evidence.left_click_add"));
+            evidenceLore.add(locale.text(KEY + "evidence.left_click_add"));
             if (!evidenceList.isEmpty())
-                evidenceLore.add(locale.getMessage(KEY + "evidence.right_click_view"));
+                evidenceLore.add(locale.text(KEY + "evidence.right_click_view"));
 
             return item(locale, itemType, KEY + "evidence.name", evidenceLore)
                     .slot(MenuSlots.MODIFY_EVIDENCE).actionHandler("evidence");
         }
 
-        evidenceLore.add(locale.getMessage("menus.common.no_permission_modify"));
+        evidenceLore.add(locale.text("menus.common.no_permission_modify"));
         return item(locale, itemType, KEY + "evidence.name_locked", evidenceLore).slot(MenuSlots.MODIFY_EVIDENCE);
     }
 
@@ -94,32 +94,32 @@ public final class PunishmentModifyItemFactory {
         LocaleManager locale = PluginServices.locale();
         if (canModify) {
             return item(locale, CirrusItemType.GOLDEN_APPLE, KEY + "pardon.name",
-                    locale.getMessageList(KEY + "pardon.lore"))
+                    locale.textLines(KEY + "pardon.lore"))
                     .slot(MenuSlots.MODIFY_PARDON).actionHandler("pardon");
         }
         return item(locale, CirrusItemType.GOLDEN_APPLE, KEY + "pardon.name_locked",
-                listOf(locale.getMessage(NO_PERMISSION)))
+                listOf(locale.text(NO_PERMISSION)))
                 .slot(MenuSlots.MODIFY_PARDON);
     }
 
     private CirrusItem duration(Predicate<StaffRequirement> allows) {
         LocaleManager locale = PluginServices.locale();
-        String current = locale.getMessage(KEY + "duration.current",
+        ChatText current = locale.text(KEY + "duration.current",
                 mapOf("duration", MenuItems.formatDuration(punishment.getEffectiveDuration())));
         if (!allows.test(StaffRequirements.CHANGE_PUNISHMENT_DURATION)) return lockedDuration(locale, current, NO_PERMISSION);
         boolean mayShorten = StaffRequirements.allowsShortening(allows);
         if (!mayShorten && punishment.endsEarlierWith(Long.MAX_VALUE, System.currentTimeMillis())) {
             return lockedDuration(locale, current, KEY + "duration.needs_pardon");
         }
-        List<String> lore = MenuItems.loreSections(listOf(current),
-                mayShorten ? Collections.<String>emptyList() : listOf(locale.getMessage(KEY + "duration.lengthen_only")));
+        List<ChatText> lore = MenuItems.loreSections(listOf(current),
+                mayShorten ? Collections.<ChatText>emptyList() : listOf(locale.text(KEY + "duration.lengthen_only")));
         return item(locale, CirrusItemType.ANVIL, KEY + "duration.name", lore)
                 .slot(MenuSlots.MODIFY_DURATION).actionHandler("changeDuration");
     }
 
-    private CirrusItem lockedDuration(LocaleManager locale, String current, String reasonKey) {
+    private CirrusItem lockedDuration(LocaleManager locale, ChatText current, String reasonKey) {
         return item(locale, CirrusItemType.ANVIL, KEY + "duration.name_locked",
-                MenuItems.loreSections(listOf(current), listOf(locale.getMessage(reasonKey))))
+                MenuItems.loreSections(listOf(current), listOf(locale.text(reasonKey))))
                 .slot(MenuSlots.MODIFY_DURATION);
     }
 
@@ -127,27 +127,27 @@ public final class PunishmentModifyItemFactory {
         LocaleManager locale = PluginServices.locale();
         if (!allows.test(StaffRequirements.VIEW_TICKETS)) {
             return item(locale, CirrusItemType.ENDER_EYE, KEY + "linked_tickets.name_locked",
-                    listOf(locale.getMessage(NO_PERMISSION)))
+                    listOf(locale.text(NO_PERMISSION)))
                     .slot(MenuSlots.MODIFY_LINKED_TICKETS);
         }
         boolean canModify = allows.test(StaffRequirements.LINK_PUNISHMENT_TICKETS);
         List<String> ticketIds = punishment.getAttachedTicketIds();
-        List<String> ticketLore = new ArrayList<>();
+        List<ChatText> ticketLore = new ArrayList<>();
         if (ticketIds.isEmpty()) {
-            ticketLore.add(locale.getMessage(KEY + "linked_tickets.none"));
+            ticketLore.add(locale.text(KEY + "linked_tickets.none"));
         } else {
-            ticketLore.add(locale.getMessage(KEY + "linked_tickets.header", mapOf("count", String.valueOf(ticketIds.size()))));
+            ticketLore.add(locale.text(KEY + "linked_tickets.header", mapOf("count", String.valueOf(ticketIds.size()))));
             for (int i = 0; i < Math.min(ticketIds.size(), MAX_LISTED_ENTRIES); i++) {
-                ticketLore.add(locale.getMessage(KEY + "linked_tickets.entry", mapOf("ticket", String.valueOf(ticketIds.get(i)))));
+                ticketLore.add(locale.text(KEY + "linked_tickets.entry", mapOf("ticket", String.valueOf(ticketIds.get(i)))));
             }
             if (ticketIds.size() > MAX_LISTED_ENTRIES)
-                ticketLore.add(locale.getMessage(KEY + "linked_tickets.more",
+                ticketLore.add(locale.text(KEY + "linked_tickets.more",
                         mapOf("count", String.valueOf(ticketIds.size() - MAX_LISTED_ENTRIES))));
         }
-        ticketLore.add("");
-        ticketLore.add(locale.getMessage(KEY + "linked_tickets.left_click_view"));
+        ticketLore.add(ChatText.empty());
+        ticketLore.add(locale.text(KEY + "linked_tickets.left_click_view"));
         if (canModify)
-            ticketLore.add(locale.getMessage(KEY + "linked_tickets.right_click_link"));
+            ticketLore.add(locale.text(KEY + "linked_tickets.right_click_link"));
 
         return item(locale, CirrusItemType.ENDER_EYE, KEY + "linked_tickets.name", ticketLore)
                 .slot(MenuSlots.MODIFY_LINKED_TICKETS).actionHandler("linkedTickets");
@@ -169,16 +169,16 @@ public final class PunishmentModifyItemFactory {
 
     private CirrusItem optionToggle(String optionKey, boolean enabled, CirrusItemType itemType, boolean canModify) {
         LocaleManager locale = PluginServices.locale();
-        String current = locale.getMessage(KEY + "current_state",
-                mapOf("state", locale.getMessage(enabled ? "menus.common.enabled" : "menus.common.disabled")));
+        ChatText current = locale.text(KEY + "current_state",
+                mapOf("state", locale.text(enabled ? "menus.common.enabled" : "menus.common.disabled")));
         if (canModify) {
-            String action = locale.getMessage(optionKey + (enabled ? "disable_lore" : "enable_lore"));
-            return item(locale, itemType, optionKey + "name", listOf(action, "", current));
+            ChatText action = locale.text(optionKey + (enabled ? "disable_lore" : "enable_lore"));
+            return item(locale, itemType, optionKey + "name", listOf(action, ChatText.empty(), current));
         }
-        return item(locale, itemType, optionKey + "name_locked", listOf(current, "", locale.getMessage(NO_PERMISSION)));
+        return item(locale, itemType, optionKey + "name_locked", listOf(current, ChatText.empty(), locale.text(NO_PERMISSION)));
     }
 
-    private static CirrusItem item(LocaleManager locale, CirrusItemType type, String nameKey, List<String> lore) {
-        return CirrusItem.of(type, CirrusChatElement.ofLegacyText(locale.getMessage(nameKey)), MenuItems.lore(lore));
+    private static CirrusItem item(LocaleManager locale, CirrusItemType type, String nameKey, List<ChatText> lore) {
+        return CirrusItem.of(type, CirrusText.element(locale.text(nameKey)), MenuItems.lore(lore));
     }
 }

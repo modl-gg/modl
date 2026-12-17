@@ -21,6 +21,10 @@ const TUNNEL_KEYS = ["embedded.tunnel.provider", "embedded.tunnel.token", "embed
 const PANEL_CONTAINER_PORT = 8080;
 const BOOT_TIMEOUT_MS = 600_000;
 const NOTICE_TIMEOUT_MS = 180_000;
+const SUPERVISOR_LONGEST_RETRY_MS = 300_000;
+const LAUNCH_WAIT_MS = SUPERVISOR_LONGEST_RETRY_MS + 30_000;
+const LAUNCH_POLL_MS = 1_000;
+const RELOAD_STEP_TIMEOUT_MS = LAUNCH_WAIT_MS + 420_000;
 const STEP_OPTIONS = { timeoutMs: BOOT_TIMEOUT_MS } as const;
 
 interface PinnedBuild {
@@ -61,6 +65,24 @@ async function cloudflaredPids(container: string): Promise<number[]> {
   const listing = await containerShell(container,
     "for p in /proc/[0-9]*; do case \"$(readlink \"$p/exe\" 2>/dev/null)\" in */tunnel/cloudflared-*) echo \"${p#/proc/}\";; esac; done");
   return listing.stdout.split("\n").filter((line) => line !== "").map(Number);
+}
+
+function recordedPid(serverDir: string): number | null {
+  const pidFile = join(tunnelDir(serverDir), "cloudflared.pid");
+  if (!existsSync(pidFile)) return null;
+  const pid = Number(readFileSync(pidFile, "utf8").trim());
+  return Number.isInteger(pid) && pid > 0 ? pid : null;
+}
+
+async function recordedLiveCloudflared(t: ScenarioContext, serverDir: string, container: string): Promise<number[]> {
+  const deadline = Date.now() + LAUNCH_WAIT_MS;
+  for (;;) {
+    const pid = recordedPid(serverDir);
+    const running = await cloudflaredPids(container);
+    if (pid !== null && running.includes(pid)) return running;
+    if (Date.now() >= deadline) return running;
+    await t.sleep(LAUNCH_POLL_MS);
+  }
 }
 
 async function startWithTunnel(t: ScenarioContext, server: string): Promise<void> {
@@ -129,9 +151,9 @@ export const cloudflareTunnel = defineScenario({
       });
 
       if (serverReloads(t)) await t.step("/reload stops cloudflared and starts one new process", async () => {
-        const before = await cloudflaredPids(container);
+        const before = await recordedLiveCloudflared(t, dir, container);
         t.evidence("cloudflared before", before);
-        t.require(before.length === 1, `expected one cloudflared process, found ${String(before.length)}`);
+        t.require(before.length === 1, `expected one cloudflared process within ${String(LAUNCH_WAIT_MS / 1000)} seconds, found ${String(before.length)}`);
         const mark = await t.env.log(server).mark();
         await t.sendReload(server);
         await t.env.log(server).waitFor(ConsolePatterns.bukkitReloadComplete, { since: mark, timeoutMs: 120_000, requireRunning: true });
@@ -145,7 +167,7 @@ export const cloudflareTunnel = defineScenario({
         t.check("at most one cloudflared runs", after.length <= 1, after);
         const cannotStart = await t.env.log(server).find(ConsolePatterns.tunnelCannotStart, since);
         t.check("stopping and restarting the tunnel printed no cannot-start notice", cannotStart.length === 0, cannotStart.map((line) => line.text));
-      }, { timeoutMs: 420_000 });
+      }, { timeoutMs: RELOAD_STEP_TIMEOUT_MS });
     } finally {
       await t.step("the tunnel settings are reset", async () => {
         patchConnection(dir, original);

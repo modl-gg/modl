@@ -1,5 +1,6 @@
 package gg.modl.minecraft.bungee;
 
+import gg.modl.minecraft.core.command.ChatTextActor;
 import gg.modl.minecraft.core.command.CommandOrigin;
 import gg.modl.minecraft.core.command.CommandOriginActor;
 import gg.modl.minecraft.core.text.ChatText;
@@ -12,15 +13,18 @@ import revxrsal.commands.bungee.actor.BungeeCommandActor;
 
 import java.util.UUID;
 
-public final class ConsoleAwareBungeeActor implements BungeeCommandActor, CommandOriginActor {
+public final class ConsoleAwareBungeeActor implements BungeeCommandActor, CommandOriginActor, ChatTextActor {
     private final CommandSender sender;
     private final CommandOrigin origin;
     private final Lamp<BungeeCommandActor> lamp;
+    private final BungeeChat chat;
 
-    private ConsoleAwareBungeeActor(CommandSender sender, CommandOrigin origin, Lamp<BungeeCommandActor> lamp) {
+    private ConsoleAwareBungeeActor(CommandSender sender, CommandOrigin origin, Lamp<BungeeCommandActor> lamp,
+                                    BungeeChat chat) {
         this.sender = sender;
         this.origin = origin;
         this.lamp = lamp;
+        this.chat = chat;
     }
 
     static CommandOrigin originOf(CommandSender sender, CommandSender console, BungeeConsoleInput consoleInput) {
@@ -46,12 +50,17 @@ public final class ConsoleAwareBungeeActor implements BungeeCommandActor, Comman
 
     @Override
     public void sendRawMessage(String message) {
-        sender.sendMessage(BungeeChat.component(message));
+        sender.sendMessage(chat.component(ChatText.fromLegacy(message)));
+    }
+
+    @Override
+    public void reply(ChatText text) {
+        sender.sendMessage(chat.component(text));
     }
 
     @Override
     public void sendRawError(String message) {
-        sender.sendMessage(BungeeChat.component(ChatText.error(message)));
+        sender.sendMessage(chat.component(ChatText.error(message)));
     }
 
     @Override
@@ -61,10 +70,16 @@ public final class ConsoleAwareBungeeActor implements BungeeCommandActor, Comman
 
     public static final class Factory implements ActorFactory<BungeeCommandActor> {
         private final BungeeConsoleInput consoleInput = BungeeConsoleInput.currentThread();
+        private final BungeeChat chat;
+
+        Factory(BungeeChat chat) {
+            this.chat = chat;
+        }
 
         @Override
         public BungeeCommandActor create(CommandSender sender, Lamp<BungeeCommandActor> lamp) {
-            return new ConsoleAwareBungeeActor(sender, originOf(sender, ProxyServer.getInstance().getConsole(), consoleInput), lamp);
+            return new ConsoleAwareBungeeActor(sender, originOf(sender, ProxyServer.getInstance().getConsole(), consoleInput),
+                    lamp, chat);
         }
     }
 }

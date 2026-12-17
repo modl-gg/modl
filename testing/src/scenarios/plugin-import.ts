@@ -71,7 +71,7 @@ interface SourcePlugin {
   description: string;
   topologies: readonly TopologyName[];
   lines: readonly LineName[];
-  coverage?: Coverage;
+  coverage: Coverage;
   unavailableOn?: Partial<Record<LineName, string>>;
   proxies: Record<ProxyPlatform, ProxyVariant | string>;
   folders: readonly string[];
@@ -378,7 +378,7 @@ function pluginImportScenario(plugin: SourcePlugin): Scenario {
     description: plugin.description,
     topologies: plugin.topologies,
     lines: linesOf(plugin),
-    coverage: plugin.coverage ?? COVERAGE.onePerCorePlatform,
+    coverage: plugin.coverage,
     unsupportedBy: (options) => unsupportedOn(plugin, options),
     async run(t: ScenarioContext) {
       const installed = onTopology(plugin, t.env.state.topology);
@@ -481,6 +481,7 @@ const ADVANCEDBAN: SourcePlugin = {
   description: "the real AdvancedBan 2.3.0: punishments made with its commands on its HSQLDB arrive in modl after it is removed",
   topologies: EVERY_TOPOLOGY,
   lines: ["latest", "1.21", "legacy", "folia"],
+  coverage: COVERAGE.onePerCorePlatform,
   unavailableOn: notOnFolia("AdvancedBan 2.3.0"),
   proxies: {
     velocity: "AdvancedBan 2.3.0 has no Velocity version (its jar declares only plugin.yml and bungee.yml), so it cannot run on the proxy that runs the core",
@@ -543,6 +544,7 @@ const LIBERTYBANS: SourcePlugin = {
   description: "the real LibertyBans 1.1.4: punishments made with its commands arrive in modl, read through its own connection while it runs",
   topologies: EVERY_TOPOLOGY,
   lines: ["latest", "1.21", "folia"],
+  coverage: COVERAGE.onePerCorePlatform,
   proxies: {
     velocity: { lines: ["1.21"], folders: ["libertybans"], jars: libertyBansJars("libertybans"), commands: LIBERTYBANS_COMMANDS,
       unavailableOn: { latest: LIBERTYBANS_ON_VELOCITY_4, folia: LIBERTYBANS_ON_VELOCITY_4 } },
@@ -570,6 +572,7 @@ const BANMANAGER: SourcePlugin = {
   description: "the real BanManager 7.11.0: punishments made with its commands on its H2 database arrive in modl, read through its own connection",
   topologies: EVERY_TOPOLOGY,
   lines: ["latest", "1.21", "folia"],
+  coverage: COVERAGE.onePerCorePlatform,
   unavailableOn: notOnFolia("BanManager 7.11.0"),
   proxies: {
     velocity: { lines: ["latest", "1.21", "folia"], folders: ["banmanager"], jars: [plainJar("banmanagerVelocity", "BanManagerVelocity-7.11.0.jar")],
@@ -612,6 +615,7 @@ const BANSYSTEM: SourcePlugin = {
   description: "the real BanSystem 3.1 (BanSystem mit IDs): ID punishments on its SQLite database arrive in modl, read from a copy while it runs (on a proxy with Floodgate, which BanSystem needs there)",
   topologies: EVERY_TOPOLOGY,
   lines: ["latest", "1.21", "folia"],
+  coverage: COVERAGE.onePerCorePlatform,
   unavailableOn: notOnFolia("BanSystem 3.1"),
   proxies: {
     velocity: { lines: ["latest", "1.21", "folia"], folders: ["BanSystem", "floodgate"],
@@ -670,6 +674,7 @@ const VANILLA: SourcePlugin = {
   description: "banned-players.json, banned-ips.json and EssentialsX 2.22.0 mutes made with real commands arrive in modl (on a network: made on lobby, copied to the proxy)",
   topologies: EVERY_TOPOLOGY,
   lines: ["latest", "1.21", "legacy", "folia"],
+  coverage: COVERAGE.onePerCorePlatform,
   unavailableOn: ESSENTIALS_ON_FOLIA,
   proxies: { velocity: vanillaBehindProxy(["latest", "1.21", "folia"]), bungeecord: vanillaBehindProxy(["latest", "1.21", "legacy", "folia"]) },
   folders: ["Essentials"],
@@ -702,6 +707,7 @@ const VANILLA_ON_FABRIC: SourcePlugin = {
   description: "the banned-players.json and banned-ips.json of a Fabric server arrive in modl (the lists are written in the server's own format: modl replaces /ban, and Fabric has no minecraft: command names to reach the vanilla one)",
   topologies: PAPER_TOPOLOGIES,
   lines: FABRIC_LINE_NAMES,
+  coverage: COVERAGE.onePerCorePlatform,
   proxies: { velocity: NOT_ON_A_FABRIC_PROXY, bungeecord: NOT_ON_A_FABRIC_PROXY },
   folders: [],
   jars: [],

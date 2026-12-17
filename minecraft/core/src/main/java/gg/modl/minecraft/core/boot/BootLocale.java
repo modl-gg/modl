@@ -4,6 +4,7 @@ import gg.modl.minecraft.core.PluginConfiguration;
 import gg.modl.minecraft.core.config.RuntimeConfigSource;
 import gg.modl.minecraft.core.locale.ConfiguredLocale;
 import gg.modl.minecraft.core.locale.LocaleManager;
+import gg.modl.minecraft.core.text.ChatText;
 import gg.modl.minecraft.core.util.PluginLogger;
 
 import java.nio.file.Path;
@@ -22,8 +23,8 @@ final class BootLocale {
         return new BootLocale(ConfiguredLocale.load(dataFolder, configuredLocale(dataFolder, logger), logger));
     }
 
-    String message(String key, Map<String, String> placeholders) {
-        return manager.getMessage(key, placeholders);
+    ChatText message(String key, Map<String, String> placeholders) {
+        return manager.text(key, placeholders);
     }
 
     private static String configuredLocale(Path dataFolder, PluginLogger logger) {

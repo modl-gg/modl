@@ -1,7 +1,9 @@
 package gg.modl.minecraft.spigot.features.handler;
 
+import gg.modl.minecraft.core.text.ChatText;
 import gg.modl.minecraft.features.locale.FeaturesLocaleManager;
 import gg.modl.minecraft.features.freeze.FrozenPlayers;
+import gg.modl.minecraft.spigot.TestChats;
 import gg.modl.minecraft.spigot.ReceivedChat;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
@@ -34,7 +36,7 @@ class MemberFreezeChatGuardTest {
     void frozenChatIsCancelledWithoutASecondFrozenChatLine() {
         FakeFrozenPlayers frozenPlayers = new FakeFrozenPlayers();
         MemberFreezeChatGuard handler = new MemberFreezeChatGuard(
-                mock(JavaPlugin.class), mock(FeaturesLocaleManager.class), frozenPlayers);
+                mock(JavaPlugin.class), mock(FeaturesLocaleManager.class), frozenPlayers, TestChats.chat());
 
         Player frozenPlayer = mock(Player.class);
         ReceivedChat received = ReceivedChat.of(frozenPlayer);
@@ -59,7 +61,7 @@ class MemberFreezeChatGuardTest {
     @Test
     void chatOfPlayersWhoAreNotFrozenPasses() {
         MemberFreezeChatGuard handler = new MemberFreezeChatGuard(
-                mock(JavaPlugin.class), mock(FeaturesLocaleManager.class), new FakeFrozenPlayers());
+                mock(JavaPlugin.class), mock(FeaturesLocaleManager.class), new FakeFrozenPlayers(), TestChats.chat());
 
         Player player = mock(Player.class);
         when(player.getUniqueId()).thenReturn(UUID.randomUUID());
@@ -76,13 +78,13 @@ class MemberFreezeChatGuardTest {
         FeaturesLocaleManager localeManager = mock(FeaturesLocaleManager.class);
         FakeFrozenPlayers frozenPlayers = new FakeFrozenPlayers();
         MemberFreezeChatGuard handler = new MemberFreezeChatGuard(
-                mock(JavaPlugin.class), localeManager, frozenPlayers);
+                mock(JavaPlugin.class), localeManager, frozenPlayers, TestChats.chat());
 
         Player frozenPlayer = mock(Player.class);
         ReceivedChat received = ReceivedChat.of(frozenPlayer);
         UUID frozenUuid = UUID.randomUUID();
         when(frozenPlayer.getUniqueId()).thenReturn(frozenUuid);
-        when(localeManager.getMessage("freeze.no_commands")).thenReturn("No commands while frozen");
+        when(localeManager.text("freeze.no_commands")).thenReturn(ChatText.literal("No commands while frozen"));
         frozenPlayers.frozen.add(frozenUuid);
 
         PlayerCommandPreprocessEvent event = mock(PlayerCommandPreprocessEvent.class);
@@ -113,7 +115,7 @@ class MemberFreezeChatGuardTest {
     @Test
     void unregisteringRemovesTheGuard() {
         MemberFreezeChatGuard guard = new MemberFreezeChatGuard(mock(JavaPlugin.class),
-                mock(FeaturesLocaleManager.class), new FakeFrozenPlayers());
+                mock(FeaturesLocaleManager.class), new FakeFrozenPlayers(), TestChats.chat());
         RegisteredListeners.register(guard, PlayerCommandPreprocessEvent.getHandlerList());
 
         guard.unregister();

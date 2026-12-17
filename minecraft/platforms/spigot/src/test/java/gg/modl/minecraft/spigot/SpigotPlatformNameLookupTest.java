@@ -2,6 +2,7 @@ package gg.modl.minecraft.spigot;
 
 import gg.modl.minecraft.api.AbstractPlayer;
 import gg.modl.minecraft.core.connection.ProxyForwarding;
+import gg.modl.minecraft.spigot.command.SignCommands;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -23,7 +24,7 @@ class SpigotPlatformNameLookupTest {
 
     private final SpigotPlatform platform = new SpigotPlatform(mock(JavaPlugin.class),
             Logger.getLogger(SpigotPlatformNameLookupTest.class.getName()), new File("build"), "test",
-            ProxyForwarding.NONE);
+            ProxyForwarding.NONE, TestChats.chat(), TestChats.disconnects(), SignCommands.byFrames());
     private final Player steve = mock(Player.class);
     private final UUID steveId = UUID.randomUUID();
 

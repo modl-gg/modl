@@ -64,7 +64,7 @@ class SettingsMenuTest {
 
     @Test
     void aViewerWithoutAKnownRoleSeesTheStaffWord() {
-        assertTrue(informationLore(false).contains(roleLine(locale.getStaffWord())));
+        assertTrue(informationLore(false).contains(roleLine(locale.staffWord().legacyText())));
     }
 
     private List<String> informationLore(boolean isAdmin) {
@@ -75,6 +75,6 @@ class SettingsMenuTest {
     }
 
     private String roleLine(String role) {
-        return CirrusChatElement.ofLegacyText(locale.getMessage(ROLE_LINE, mapOf("role", role))).asLegacyText();
+        return CirrusChatElement.ofLegacyText(locale.text(ROLE_LINE, mapOf("role", role)).legacyText()).asLegacyText();
     }
 }

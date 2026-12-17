@@ -7,6 +7,7 @@ import type { EntityTextures, LoadedTexture } from './EntityTextures.ts';
 import { type ModelDef, buildModel, cube, part } from './ModelParts.ts';
 import type { LightProbe } from './EntityRenderer.ts';
 import { chestTexture } from './blockEntityStates.ts';
+import { packedBlock, packedSky } from '../world/PackedLight.ts';
 
 type ChestKind = 'single' | 'left' | 'right';
 
@@ -95,7 +96,7 @@ export class BlockEntities {
     object.rotation.y = -(FACING_ANGLE.get(state.properties['facing'] ?? 'south') ?? 0) * Math.PI / 180;
     object.add(centered);
     const light = this.probe(x + 0.5, y + 0.5, z + 0.5);
-    setEntityLight(material, light >> 4, light & 15);
+    setEntityLight(material, packedSky(light), packedBlock(light));
     this.group.add(object);
     this.placed.set(position, { key, object, material });
   }

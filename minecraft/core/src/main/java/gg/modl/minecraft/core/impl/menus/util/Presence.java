@@ -4,6 +4,7 @@ import gg.modl.minecraft.api.Account;
 import gg.modl.minecraft.api.IPAddress;
 import gg.modl.minecraft.core.impl.http.WireTimestamps;
 import gg.modl.minecraft.core.locale.LocaleManager;
+import gg.modl.minecraft.core.text.ChatText;
 import org.jspecify.annotations.Nullable;
 
 import java.time.Instant;
@@ -18,18 +19,18 @@ public final class Presence {
     private Presence() {
     }
 
-    public static String describe(LocaleManager locale, boolean online, long sessionMillis, @Nullable Instant lastSeen,
-                                  @Nullable String server) {
-        String time = online
+    public static ChatText describe(LocaleManager locale, boolean online, long sessionMillis, @Nullable Instant lastSeen,
+                                    @Nullable String server) {
+        Object time = online
                 ? MenuItems.formatDuration(sessionMillis)
-                : lastSeen != null ? MenuItems.formatDate(lastSeen) : locale.getMessage("general.never");
-        if (server == null || server.trim().isEmpty()) return locale.getMessage(KEY, mapOf("time", time));
-        return locale.getMessage(KEY + "_on_server", mapOf("time", time, "server", server));
+                : lastSeen != null ? MenuItems.formatDate(lastSeen) : locale.text("general.never");
+        if (server == null || server.trim().isEmpty()) return locale.text(KEY, mapOf("time", time));
+        return locale.text(KEY + "_on_server", mapOf("time", time, "server", server));
     }
 
-    public static String firstJoinText(LocaleManager locale, Account account) {
+    public static ChatText firstJoinText(LocaleManager locale, Account account) {
         Instant firstJoin = firstJoin(account);
-        return firstJoin != null ? MenuItems.formatDate(firstJoin) : locale.getUnknownWord();
+        return firstJoin != null ? MenuItems.formatDate(firstJoin) : locale.unknownWord();
     }
 
     public static @Nullable Instant firstJoin(Account account) {

@@ -193,6 +193,7 @@ export const EXPECTED_MODL_LINES: readonly PatternRule[] = [
   { id: "command-sources-config", pattern: CommandSourceMessages.configRejected },
   { id: "command-block-executor-unreadable", pattern: CommandSourceMessages.executorUnreadable },
   { id: "console-input-unrecognized", pattern: CommandSourceMessages.consoleInputUnrecognized },
+  { id: "sign-commands-unrecognized", pattern: CommandSourceMessages.signCommandsUnrecognized },
   { id: "locale-config-fallback", pattern: new RegExp(`${ConsolePatterns.dateFormatFallback.source}|${ConsolePatterns.timezoneFallback.source}`) },
   { id: "remote-url-override", pattern: /remote\.url overridden to \S+ \(via / },
   { id: "plain-http-notice", pattern: ConsolePatterns.plainHttpNotice },

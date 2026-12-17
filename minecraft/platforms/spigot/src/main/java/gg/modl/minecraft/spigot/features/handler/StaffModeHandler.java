@@ -7,6 +7,7 @@ import gg.modl.minecraft.features.staffmode.StaffModeCore;
 import gg.modl.minecraft.features.staffmode.StaffModePersistence;
 import gg.modl.minecraft.core.network.MemberActionSender;
 import gg.modl.minecraft.core.util.PluginLogger;
+import gg.modl.minecraft.spigot.SpigotChat;
 import gg.modl.minecraft.spigot.features.folia.AsyncTeleporter;
 import gg.modl.minecraft.spigot.features.handler.belongings.SpigotBelongings;
 import org.bukkit.Bukkit;
@@ -53,13 +54,13 @@ public class StaffModeHandler implements Listener {
 
     public StaffModeHandler(JavaPlugin plugin, FreezeHandler freezeHandler, FeaturesLocaleManager localeManager,
                             PluginLogger pluginLogger, StaffModeConfig staffModeConfig, FeatureScheduler scheduler,
-                            MemberActionSender actions, Supplier<String> serverName) {
+                            MemberActionSender actions, Supplier<String> serverName, SpigotChat chat) {
         this.plugin = plugin;
         this.localeManager = localeManager;
         this.pluginLogger = pluginLogger;
         this.core = new StaffModeCore(staffModeConfig, localeManager, pluginLogger, scheduler,
                 freezeHandler.getFreezeCore(),
-                new SpigotStaffModeOps(plugin.getLogger(), new AsyncTeleporter(pluginLogger), scheduler, localeManager),
+                new SpigotStaffModeOps(plugin.getLogger(), new AsyncTeleporter(pluginLogger), scheduler, localeManager, chat),
                 new SpigotBelongings(plugin), StaffModePersistence.in(plugin.getDataFolder().toPath(), pluginLogger),
                 actions, serverName);
     }
@@ -118,7 +119,7 @@ public class StaffModeHandler implements Listener {
                 InventoryHolder holder = (InventoryHolder) block.getState();
                 event.setCancelled(true);
                 Inventory copy = SilentContainer.create(holder.getInventory().getSize(),
-                        localeManager.getMessage("staff_mode.silent_container.block_title",
+                        localeManager.text("staff_mode.silent_container.block_title",
                                 mapOf("container", block.getType().name())));
                 copy.setContents(holder.getInventory().getContents());
                 player.openInventory(copy);

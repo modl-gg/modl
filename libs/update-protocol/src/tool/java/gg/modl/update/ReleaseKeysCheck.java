@@ -25,12 +25,7 @@ public final class ReleaseKeysCheck {
     static String check(String[] args) throws ReleaseToolException, IOException {
         ToolArguments arguments = ToolArguments.parse(args, ARGUMENTS);
         Path file = arguments.path("keys");
-        ReleaseKeys keys;
-        try {
-            keys = ReleaseKeys.parse(new String(Files.readAllBytes(file), StandardCharsets.UTF_8));
-        } catch (IllegalStateException e) {
-            throw new ReleaseToolException(file + ": " + e.getMessage());
-        }
+        ReleaseKeys keys = ReleaseTools.parseReleaseKeys(file);
         for (Map.Entry<String, byte[]> key : keys.publicKeys().entrySet()) {
             requireEd25519(file, key.getKey(), key.getValue());
         }

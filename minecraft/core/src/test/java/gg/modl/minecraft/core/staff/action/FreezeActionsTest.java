@@ -3,6 +3,7 @@ package gg.modl.minecraft.core.staff.action;
 import gg.modl.minecraft.api.AbstractPlayer;
 import gg.modl.minecraft.core.network.ModerationSessionService;
 import gg.modl.minecraft.core.command.CommandOrigin;
+import gg.modl.minecraft.core.text.ChatText;
 import org.junit.jupiter.api.Test;
 import revxrsal.commands.command.CommandActor;
 
@@ -59,8 +60,8 @@ class FreezeActionsTest {
             }
 
             @Override
-            public void reply(String message) {
-                replies.add(message);
+            public void reply(ChatText text) {
+                replies.add(text.legacyText());
             }
 
             @Override

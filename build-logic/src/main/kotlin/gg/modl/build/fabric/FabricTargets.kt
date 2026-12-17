@@ -1,7 +1,10 @@
 package gg.modl.build.fabric
 
+import gg.modl.build.JsonSchemaSubset
 import groovy.json.JsonSlurper
 import org.gradle.api.GradleException
+import org.gradle.api.file.Directory
+import org.gradle.api.provider.ProviderFactory
 
 enum class PacketEventsSupport(val key: String) {
     SUPPORTED("supported"),
@@ -36,14 +39,16 @@ data class FabricTargetSpec(
 
 object FabricTargets {
     const val FILE = "minecraft/platforms/fabric/targets.json"
+    const val SCHEMA_FILE = "minecraft/platforms/fabric/targets.schema.json"
 
-    private val EXACT_RELEASE = Regex("[0-9]+(\\.[0-9]+)+")
+    fun read(providers: ProviderFactory, root: Directory): List<FabricTargetSpec> =
+        parse(providers.fileContents(root.file(FILE)).asText.get(), providers.fileContents(root.file(SCHEMA_FILE)).asText.get())
 
-    fun parse(text: String): List<FabricTargetSpec> {
-        val root = JsonSlurper().parseText(text) as? Map<*, *> ?: throw invalid("is not a JSON object")
-        val entries = root["targets"] as? List<*> ?: throw invalid("has no targets list")
-        val targets = entries.mapIndexed { index, entry -> target(entry as? Map<*, *> ?: throw invalid("target $index is not an object")) }
-        if (targets.isEmpty()) throw invalid("lists no targets")
+    fun parse(text: String, schemaText: String): List<FabricTargetSpec> {
+        val document = JsonSlurper().parseText(text)
+        val problems = JsonSchemaSubset.parse(schemaText, SCHEMA_FILE).problems(document)
+        if (problems.isNotEmpty()) throw GradleException("$FILE does not match $SCHEMA_FILE:\n" + problems.joinToString("\n") { "  $it" })
+        val targets = ((document as Map<*, *>)["targets"] as List<*>).map { target(it as Map<*, *>) }
         val duplicates = targets.groupBy { it.minecraft }.filterValues { it.size > 1 }.keys
         if (duplicates.isNotEmpty()) throw invalid("lists Minecraft ${duplicates.sorted()} more than once")
         if (targets.sortedWith(RELEASE_ORDER) != targets) throw invalid("must list the targets from the oldest to the newest Minecraft release")
@@ -51,19 +56,10 @@ object FabricTargets {
     }
 
     private fun target(entry: Map<*, *>): FabricTargetSpec {
-        val minecraft = entry["minecraft"] as? String ?: throw invalid("has a target without a minecraft version")
-        if (!EXACT_RELEASE.matches(minecraft)) throw invalid("target $minecraft is not one exact Minecraft release")
-        val java = entry["java"] as? Int ?: throw invalid("target $minecraft has no java release")
-        val packetEvents = entry["packetEvents"] as? Map<*, *> ?: throw invalid("target $minecraft has no packetEvents object")
-        val support = PacketEventsSupport.of(packetEvents["support"] as? String ?: "", "$FILE target $minecraft")
-        val breaks = packetEvents["breaks"] as? String
-        if ((support == PacketEventsSupport.BROKEN) != (breaks != null)) {
-            throw invalid("target $minecraft must name the PacketEvents versions it breaks exactly when its support is broken")
-        }
-        if (support != PacketEventsSupport.SUPPORTED && (packetEvents["reason"] as? String).isNullOrBlank()) {
-            throw invalid("target $minecraft must give the reason PacketEvents is not supported")
-        }
-        return FabricTargetSpec(minecraft, java, support, breaks)
+        val minecraft = entry["minecraft"] as String
+        val packetEvents = entry["packetEvents"] as Map<*, *>
+        val support = PacketEventsSupport.of(packetEvents["support"] as String, "$FILE target $minecraft")
+        return FabricTargetSpec(minecraft, (entry["java"] as Number).toInt(), support, packetEvents["breaks"] as String?)
     }
 
     private val RELEASE_ORDER: Comparator<FabricTargetSpec> = Comparator { first, second ->

@@ -20,14 +20,16 @@ public class BungeePlugin extends Plugin {
     @Override
     public synchronized void onEnable() {
         PluginLogger pluginLogger = PluginLogger.fromJul(getLogger());
-        BungeeConsoleInput.probe(getProxy().getClass().getClassLoader(), pluginLogger);
+        BungeeConsoleInput.probe(getProxy().getClass().getClassLoader(), Thread.currentThread().getStackTrace(), pluginLogger);
         PluginLifecycle started = new PluginLifecycle(new BungeePluginHost(this, pluginLogger), DetectedForwarding.none());
         lifecycle = started;
         started.load(this::loadLibraries);
         BungeeSkinResolver skins = new BungeeSkinResolver(pluginLogger);
-        getProxy().getPluginManager().registerListener(this, new BungeeLoginListener(this, started.entrance(), pluginLogger, skins));
+        BungeeChat chat = BungeeChat.detect(pluginLogger);
+        getProxy().getPluginManager().registerListener(this,
+                new BungeeLoginListener(this, started.entrance(), pluginLogger, skins, chat));
         started.enable(new StartupRequest(PluginInfo.VERSION, "BUNGEECORD", getProxy().getVersion(),
-                getProxy().getConfig().getPlayerLimit()), new BungeeCore(this, pluginLogger, driverLibraries, skins));
+                getProxy().getConfig().getPlayerLimit()), new BungeeCore(this, pluginLogger, driverLibraries, skins, chat));
     }
 
     @Override

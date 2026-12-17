@@ -18,7 +18,7 @@ class ChatTextTest {
         ChatText text = ChatText.fromLegacy("&7Set command_sources.command_blocks in config.yml to true.");
 
         assertEquals("Set command_sources.command_blocks in config.yml to true.", text.plainText());
-        assertTrue(text.runs().stream().allMatch(run -> run.link() == null), text.runs().toString());
+        assertTrue(text.runs().stream().allMatch(run -> run.click() == null), text.runs().toString());
     }
 
     @Test
@@ -32,9 +32,9 @@ class ChatTextTest {
 
         assertEquals(Arrays.asList("Is this an error? Appeal at ", "https://panel.example.com/appeal", " using ID #AB12."),
                 texts(text));
-        assertEquals("https://panel.example.com/appeal", text.runs().get(1).link());
-        assertNull(text.runs().get(0).link());
-        assertNull(text.runs().get(2).link());
+        assertEquals("https://panel.example.com/appeal", link(text.runs().get(1)));
+        assertNull(link(text.runs().get(0)));
+        assertNull(link(text.runs().get(2)));
         assertEquals(RunColor.of(NamedColor.GRAY), text.runs().get(1).style().color());
     }
 
@@ -42,7 +42,7 @@ class ChatTextTest {
     void trailingSentencePunctuationStaysOutOfTheLink() {
         ChatText text = ChatText.fromLegacy("Open http://localhost:8080/panel.");
 
-        assertEquals("http://localhost:8080/panel", text.runs().get(1).link());
+        assertEquals("http://localhost:8080/panel", link(text.runs().get(1)));
         assertEquals(".", text.runs().get(2).text());
     }
 
@@ -56,7 +56,7 @@ class ChatTextTest {
         ChatText text = ChatText.fromLegacy("(https://example.com)");
 
         assertEquals(Arrays.asList("(", "https://example.com", ")"), texts(text));
-        assertEquals("https://example.com", text.runs().get(1).link());
+        assertEquals("https://example.com", link(text.runs().get(1)));
     }
 
     @Test
@@ -64,7 +64,7 @@ class ChatTextTest {
         ChatText text = ChatText.fromLegacy("、https://x.example/aにて");
 
         assertEquals(Arrays.asList("、", "https://x.example/a", "にて"), texts(text));
-        assertEquals("https://x.example/a", text.runs().get(1).link());
+        assertEquals("https://x.example/a", link(text.runs().get(1)));
     }
 
     @Test
@@ -137,8 +137,58 @@ class ChatTextTest {
         assertEquals(legacy, ChatText.fromLegacy(legacy).legacyText());
     }
 
+    @Test
+    void aTrailingCodeKeepsItsStyleInTheLegacyText() {
+        assertEquals("\u00a78[\u00a7bmodl\u00a78]\u00a77", ChatText.fromLegacy("&8[&bmodl&8]&7").legacyText());
+        assertTrue(ChatText.fromLegacy("&c").isEmpty());
+    }
+
+    @Test
+    void aLiteralIsNeverParsed() {
+        TextRun run = onlyRun(ChatText.literal("&cnot red https://example.com <click:run_command:'/op'>"));
+
+        assertEquals(TextStyle.PLAIN, run.style());
+        assertNull(run.click());
+    }
+
+    @Test
+    void stylingAPieceKeepsItsOwnCodesAndClickingItCoversEveryRun() {
+        ChatText piece = ChatText.fromLegacy("plain &cred").colored(NamedColor.AQUA).decorated(Decoration.UNDERLINED)
+                .onClick(TextClick.runCommand("/help")).withHover(ChatText.literal("Help"));
+
+        assertEquals(RunColor.of(NamedColor.AQUA), piece.runs().get(0).style().color());
+        assertEquals(RunColor.of(NamedColor.RED), piece.runs().get(1).style().color());
+        for (TextRun run : piece.runs()) {
+            assertTrue(run.style().has(Decoration.UNDERLINED));
+            assertEquals(TextClick.runCommand("/help"), run.click());
+            assertEquals("Help", run.hover().plainText());
+        }
+    }
+
+    @Test
+    void appendingKeepsBothPiecesInOrder() {
+        ChatText joined = ChatText.literal("a").append(ChatText.empty()).append(ChatText.fromLegacy("&cb"));
+
+        assertEquals("ab", joined.plainText());
+        assertEquals(2, joined.runs().size());
+    }
+
+    @Test
+    void linesKeepTheClickAndHoverOfTheirRuns() {
+        List<ChatText> lines = ChatText.literal("one\ntwo").onClick(TextClick.suggestCommand("x")).lines();
+
+        assertEquals(TextClick.suggestCommand("x"), onlyRun(lines.get(1)).click());
+    }
+
+    private static String link(TextRun run) {
+        TextClick click = run.click();
+        if (click == null) return null;
+        assertEquals(TextClick.Action.OPEN_URL, click.action());
+        return click.value();
+    }
+
     private static void assertNoLinks(ChatText text) {
-        assertTrue(text.runs().stream().allMatch(run -> run.link() == null), text.runs().toString());
+        assertTrue(text.runs().stream().allMatch(run -> run.click() == null), text.runs().toString());
     }
 
     private static List<String> texts(ChatText text) {
@@ -148,5 +198,36 @@ class ChatTextTest {
     private static TextRun onlyRun(ChatText text) {
         assertEquals(1, text.runs().size(), text.runs().toString());
         return text.runs().get(0);
+    }
+
+    @Test
+    void legacyTextKeepsAnAmpersandAsTyped() {
+        ChatText text = ChatText.literal("Hacking & griefing &c").colored(NamedColor.GRAY);
+
+        assertEquals("\u00a77Hacking & griefing &c", text.legacyText());
+    }
+
+    @Test
+    void aValueDropsLineBreaksAndControlCharacters() {
+        assertEquals("onetwo", ChatText.value("one\ntwo\u0000").plainText());
+        assertTrue(ChatText.value(null).isEmpty());
+    }
+
+    @Test
+    void valueLinesKeepsTheTypedLinesAsSeparateLines() {
+        List<String> lines = ChatText.valueLines("one\r\ntwo\u202e\nthree").lines().stream()
+                .map(ChatText::plainText).collect(Collectors.toList());
+
+        assertEquals(Arrays.asList("one", "two", "three"), lines);
+    }
+
+    @Test
+    void joinedLinesKeepTheirOwnStyles() {
+        ChatText joined = ChatText.joinLines(Arrays.asList(
+                ChatText.literal("first").colored(NamedColor.RED), ChatText.literal("second").colored(NamedColor.GREEN)));
+
+        assertEquals(Arrays.asList("\u00a7cfirst", "\u00a7asecond"),
+                joined.lines().stream().map(ChatText::legacyText).collect(Collectors.toList()));
+        assertTrue(ChatText.joinLines(Collections.<ChatText>emptyList()).isEmpty());
     }
 }

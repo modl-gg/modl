@@ -50,9 +50,8 @@ public final class StaffNavigationHandlers {
 
         registrar.accept(StaffTab.PANEL, click -> {
             click.clickedMenu().close();
-            String panelJson = BrowserLink.json(
-                    PluginServices.locale().getMessage("menus.staff_tabs.panel_link_label"), panelUrl.get());
-            platform.sendJsonMessage(viewerUuid, panelJson);
+            platform.sendMessage(viewerUuid,
+                    BrowserLink.of(PluginServices.locale().text("menus.staff_tabs.panel_link_label"), panelUrl.get()));
         });
 
         registrar.accept(StaffTab.SETTINGS, click ->

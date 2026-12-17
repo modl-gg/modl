@@ -962,6 +962,23 @@ menus:
         - "&7Reload configuration and locale files"
 
   punish:
+    default_description:
+      social:
+        - "&7{staff-description}"
+        - ""
+        - "{social-status-line}"
+        - ""
+        - "{click-hint}"
+      gameplay:
+        - "&7{staff-description}"
+        - ""
+        - "{gameplay-status-line}"
+        - ""
+        - "{click-hint}"
+      other:
+        - "&7{staff-description}"
+        - ""
+        - "{click-hint}"
     no_types: "&cNo Punishment Types"
     no_types_lore:
       - "&7Failed to load punishment types"

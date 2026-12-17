@@ -1,6 +1,7 @@
 import gg.modl.build.GenerateJavaConstants
 import gg.modl.build.ModlArtifacts
 import gg.modl.build.release.ReleaseKeysResource
+import gg.modl.build.release.ReleaseProperties
 import gg.modl.build.modlArtifact
 
 plugins {
@@ -17,7 +18,7 @@ dependencies {
     testRuntimeOnly(libs.junit.platform.launcher)
 }
 
-val releaseKeysFile = providers.gradleProperty("modl.releaseKeysFile")
+val releaseKeysFile = providers.gradleProperty(ReleaseProperties.BUNDLED_KEYS)
 
 tasks.processResources {
     inputs.property("releaseKeysFile", releaseKeysFile.orElse(""))
@@ -74,7 +75,7 @@ sourceSets.test {
 
 val toolJar = tasks.register<Jar>("toolJar") {
     group = "build"
-    description = "Packs the release tools: the release manifest writer and the release envelope check"
+    description = "Packs the release tools: the release manifest writer, the release envelope writer, and the release envelope check"
     archiveClassifier = "tool"
     from(tool.output)
 }

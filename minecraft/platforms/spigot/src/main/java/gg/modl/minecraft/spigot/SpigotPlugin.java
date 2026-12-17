@@ -23,6 +23,7 @@ import gg.modl.minecraft.core.boot.PlatformType;
 import gg.modl.minecraft.core.boot.PluginLifecycle;
 import gg.modl.minecraft.core.boot.RunningNotice;
 import gg.modl.minecraft.core.boot.RuntimeLibraryLoader;
+import gg.modl.minecraft.core.command.ConsoleInputNotice;
 import gg.modl.minecraft.core.config.yaml.CoreConfigBootstrap;
 import gg.modl.minecraft.core.connection.ConnectionConfig;
 import gg.modl.minecraft.core.connection.ConnectionConfigException;
@@ -41,6 +42,7 @@ import gg.modl.minecraft.spigot.boot.SignedVelocityBootstrap;
 import gg.modl.minecraft.spigot.boot.SpigotPluginHost;
 import gg.modl.minecraft.spigot.boot.SpigotProxyForwarding;
 import gg.modl.minecraft.spigot.command.DispatchFrames;
+import gg.modl.minecraft.spigot.command.SignCommands;
 import gg.modl.minecraft.spigot.features.ServerFeaturesComponent;
 import gg.modl.minecraft.spigot.features.SpigotFeaturesResources;
 import org.bukkit.event.HandlerList;
@@ -56,6 +58,8 @@ public class SpigotPlugin extends JavaPlugin {
     private final PolarHookLatch polarHooks = new PolarHookLatch();
     private final LoadedDriverLibraries driverLibraries = new LoadedDriverLibraries();
     private final PluginLogger pluginLogger = PluginLogger.fromJul(getLogger());
+    private final SpigotChat chat = SpigotChat.detect(pluginLogger);
+    private final SpigotDisconnects disconnects = SpigotDisconnects.detect(pluginLogger);
     private final SignedVelocityBootstrap signedVelocityBootstrap = new SignedVelocityBootstrap(this, pluginLogger);
     private @Nullable PreparedCore preparedCore;
     private @Nullable MemberMode memberMode;
@@ -63,6 +67,7 @@ public class SpigotPlugin extends JavaPlugin {
     private ProxyForwarding proxyForwarding = ProxyForwarding.NONE;
     private @Nullable PluginLifecycle lifecycle;
     private @Nullable AnticheatRegistry anticheats;
+    private @Nullable SignCommands signCommands;
 
     @Override
     public synchronized void onLoad() {
@@ -82,18 +87,20 @@ public class SpigotPlugin extends JavaPlugin {
 
     @Override
     public synchronized void onEnable() {
-        DispatchFrames.probe(getServer(), pluginLogger);
+        PluginLifecycle loaded = loadedLifecycle();
+        ConnectionConfig connectionConfig = loaded.config();
+        boolean member = connectionConfig != null && connectionConfig.getMode().isMember();
+        ConsoleInputNotice consoleInputNotice = member ? ConsoleInputNotice.SERVER_BEHIND_PROXY : ConsoleInputNotice.SERVER;
+        signCommands = SignCommands.detect(this, DispatchFrames.probe(getServer(), pluginLogger, consoleInputNotice), pluginLogger);
         AnticheatRegistry registry = new AnticheatRegistry(
                 ServerFeaturesComponent.anticheatIntegrations(this, polarLoaderAvailable), pluginLogger);
         anticheats = registry;
         getServer().getServicesManager().register(ModlAnticheats.class, registry.api(), this, ServicePriority.Normal);
-        PluginLifecycle loaded = loadedLifecycle();
-        ConnectionConfig connectionConfig = loaded.config();
-        if (connectionConfig != null && connectionConfig.getMode().isMember()) {
+        if (member && connectionConfig != null) {
             enableMemberMode(loaded, connectionConfig);
             return;
         }
-        getServer().getPluginManager().registerEvents(new SpigotLoginListener(loaded.entrance(), pluginLogger), this);
+        getServer().getPluginManager().registerEvents(new SpigotLoginListener(loaded.entrance(), pluginLogger, disconnects), this);
         loaded.enable(startupRequest(), core);
     }
 
@@ -113,7 +120,8 @@ public class SpigotPlugin extends JavaPlugin {
         ServerFeaturesConfig featuresConfig = AbstractServerFeatures.loadConfig(new SpigotFeaturesResources(this),
                 pluginLogger);
         SpigotPlatform platform = new SpigotPlatform(this, getLogger(), getDataFolder(),
-                PluginConfiguration.configuredServerName(getDataFolder().toPath(), pluginLogger), proxyForwarding);
+                PluginConfiguration.configuredServerName(getDataFolder().toPath(), pluginLogger), proxyForwarding,
+                chat, disconnects, signCommands());
         PluginLoader loader = PluginLoader.create(platform, getDataFolder().toPath(), new ChatMessageCache(),
                 availability, driverLibraries, getConfig().getBoolean("debug", false),
                 getConfig().getBoolean("server.query_mojang", false));
@@ -140,7 +148,7 @@ public class SpigotPlugin extends JavaPlugin {
             ServerFeaturesConfig featuresConfig = AbstractServerFeatures.loadConfig(new SpigotFeaturesResources(this),
                     pluginLogger);
             memberMode = MemberMode.<ServerFeaturesComponent>starting()
-                    .features(new ServerFeaturesComponent(this, featuresConfig, pluginLogger, anticheats()))
+                    .features(new ServerFeaturesComponent(this, featuresConfig, pluginLogger, anticheats(), chat, signCommands()))
                     .platformType(PlatformType.SPIGOT)
                     .config(connectionConfig)
                     .configPath(connectionSource.configPath())
@@ -167,7 +175,7 @@ public class SpigotPlugin extends JavaPlugin {
         HttpClientHolder httpClientHolder = loader.getHttpClientHolder();
         TicketCreator ticketCreator = BackendTicketCreator.standalone(pluginLogger, httpClientHolder::getClient);
         ServerFeaturesComponent features = new ServerFeaturesComponent(this, prepared.featuresConfig, pluginLogger,
-                anticheats());
+                anticheats(), chat, signCommands());
         backend.onShutdown("disable the server features", features::disable);
         features.enableStandalone(ticketCreator, loader.getLocalMemberActionSender(), platform::getServerName,
                 loader.getLocaleManager());
@@ -193,7 +201,7 @@ public class SpigotPlugin extends JavaPlugin {
         getServer().getPluginManager().registerEvents(listener, this);
         backend.onShutdown("unregister the player listener", () -> HandlerList.unregisterAll(listener));
         SpigotChatListener chatListener = new SpigotChatListener(loader.getChatService(),
-                loader.getCommandInterceptService(), loader.getChatCommandLogService(), platform::getServerName);
+                loader.getCommandInterceptService(), loader.getChatCommandLogService(), platform::getServerName, chat);
         getServer().getPluginManager().registerEvents(chatListener, this);
         backend.onShutdown("unregister the chat listener", () -> HandlerList.unregisterAll(chatListener));
         DeliveredChatListener deliveredChat = DeliveredChatListener.register(this, loader.getChatService(),
@@ -217,6 +225,12 @@ public class SpigotPlugin extends JavaPlugin {
             getServer().getServicesManager().unregister(ModlAnticheats.class, registry.api());
             registry.disable();
         }
+    }
+
+    private SignCommands signCommands() {
+        SignCommands detected = signCommands;
+        if (detected == null) throw new IllegalStateException("modl's sign command detection is used before enable");
+        return detected;
     }
 
     private AnticheatRegistry anticheats() {

@@ -113,7 +113,7 @@ class PunishSeverityLinkReportsTest {
         menu.actionHandler(MenuSlots.SEVERITY_LINK_REPORTS).orElseThrow(AssertionError::new).handle(click());
 
         assertTrue(reportLookups.isEmpty());
-        assertEquals(locale.getMessage("general.no_permission"), platform.lastMessage());
+        assertEquals(locale.text("general.no_permission").legacyText(), platform.lastMessage());
     }
 
     @Test

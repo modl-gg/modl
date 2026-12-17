@@ -10,6 +10,8 @@ import gg.modl.minecraft.core.staff.PermissionUtil;
 import gg.modl.minecraft.core.staff.StaffAudiences;
 import gg.modl.minecraft.core.staff.StaffNoticeType;
 import gg.modl.minecraft.core.support.FakePlatform;
+import gg.modl.minecraft.core.text.ChatText;
+import gg.modl.minecraft.core.text.NamedColor;
 import gg.modl.minecraft.core.util.Permissions;
 import org.junit.jupiter.api.Test;
 
@@ -23,6 +25,8 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class StaffNotificationRecipientsTest {
     private final FakePlatform platform = new FakePlatform();
@@ -62,8 +66,8 @@ class StaffNotificationRecipientsTest {
         service.processStaffNotification(new SyncResponse.StaffNotification("ticket_T-1", "TICKET_CREATED",
                 "Reporter: reported Griefer", data, 1L));
 
-        assertEquals(set(ticketHandler, defaultHelper), recipientsOf(platform.sentJsonMessages().stream()
-                .map(FakePlatform.JsonMessage::uuid).collect(Collectors.toList()), 1));
+        assertEquals(set(ticketHandler, defaultHelper), recipientsOf(platform.sentTexts().stream()
+                .map(FakePlatform.TextMessage::uuid).collect(Collectors.toList()), 1));
     }
 
     @Test
@@ -76,11 +80,22 @@ class StaffNotificationRecipientsTest {
     }
 
     @Test
+    void panelTextWithSectionCodesNeverChangesColors() {
+        service.processStaffNotification(new SyncResponse.StaffNotification("punishment_2", "PUNISHMENT_ISSUED",
+                "Mod: banned \u00a7cGriefer\u00a7k (&aGriefing)", null, 1L));
+
+        ChatText shown = platform.sentTexts().get(0).text();
+        assertEquals("[Mod: banned Griefer (&aGriefing)]", shown.plainText());
+        assertTrue(shown.runs().stream().allMatch(run -> run.style().color().rgb() == NamedColor.GRAY.rgb()));
+        assertFalse(shown.legacyText().contains("\u00a7c"));
+    }
+
+    @Test
     void aNoticeOfAnUnknownTypeReachesNoOne() {
         service.processStaffNotification(new SyncResponse.StaffNotification("other_1", "SOMETHING_ELSE", "note", null, 1L));
 
         assertEquals(0, platform.sentMessages().size());
-        assertEquals(0, platform.sentJsonMessages().size());
+        assertEquals(0, platform.sentTexts().size());
     }
 
     @Test

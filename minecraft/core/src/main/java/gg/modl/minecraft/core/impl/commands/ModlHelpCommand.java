@@ -1,5 +1,7 @@
 package gg.modl.minecraft.core.impl.commands;
 
+import gg.modl.minecraft.core.command.ChatTextActor;
+import gg.modl.minecraft.core.text.ChatText;
 import revxrsal.commands.annotation.Command;
 import revxrsal.commands.annotation.Default;
 import revxrsal.commands.annotation.Description;
@@ -32,8 +34,8 @@ public class ModlHelpCommand {
 
     @Description("")
     public void showHelp(CommandActor actor) {
-        actor.reply(localeManager.getMessage("help.version_header", mapOf("version", PluginInfo.VERSION)));
-        actor.reply(localeManager.getMessage("help.version_footer"));
+        ChatTextActor.reply(actor, localeManager.text("help.version_header", mapOf("version", PluginInfo.VERSION)));
+        ChatTextActor.reply(actor, localeManager.text("help.version_footer"));
     }
 
     @Subcommand("help")
@@ -113,8 +115,8 @@ public class ModlHelpCommand {
         if (pg.getPage() != page)
             throw new InvalidHelpPageException(Collections.emptyList(), page, ENTRIES_PER_PAGE, pg.getTotalPages());
 
-        actor.reply("");
-        actor.reply(localeManager.getMessage("help.header", mapOf(
+        ChatTextActor.reply(actor, ChatText.empty());
+        ChatTextActor.reply(actor, localeManager.text("help.header", mapOf(
                 "version", PluginInfo.VERSION,
                 "page", String.valueOf(pg.getPage()),
                 "total_pages", String.valueOf(pg.getTotalPages())
@@ -122,19 +124,19 @@ public class ModlHelpCommand {
 
         for (int i = pg.getStart(); i < pg.getEnd(); i++) {
             HelpEntry entry = entries.get(i);
-            actor.reply(localeManager.getMessageWithRawValues("help.entry", mapOf(
+            ChatTextActor.reply(actor, localeManager.text("help.entry", mapOf(
                     "command", entry.getCommand(),
                     "description", entry.getDescription()
             )));
         }
 
         if (pg.hasNextPage())
-            actor.reply(localeManager.getMessage("help.footer", mapOf(
+            ChatTextActor.reply(actor, localeManager.text("help.footer", mapOf(
                     "page", String.valueOf(pg.getPage()),
                     "total_pages", String.valueOf(pg.getTotalPages()),
                     "next_page", String.valueOf(pg.getPage() + 1)
             )));
-        actor.reply("");
+        ChatTextActor.reply(actor, ChatText.empty());
     }
 
     private boolean visibleWith(CommandOrigin origin, String permission) {
@@ -145,15 +147,15 @@ public class ModlHelpCommand {
     private void addEntry(List<HelpEntry> entries, String localeKey) {
         String usageKey = "help." + localeKey + ".usage";
         if (!localeManager.hasMessage(usageKey)) return;
-        String usage = localeManager.getPlainText(usageKey);
+        ChatText usage = localeManager.verbatim(usageKey);
         if (usage.isEmpty()) return;
-        String description = localeManager.getMessage("help." + localeKey + ".description");
+        ChatText description = localeManager.text("help." + localeKey + ".description");
         entries.add(new HelpEntry(usage, description));
     }
 
     @Value
     private static class HelpEntry {
-        String command;
-        String description;
+        ChatText command;
+        ChatText description;
     }
 }

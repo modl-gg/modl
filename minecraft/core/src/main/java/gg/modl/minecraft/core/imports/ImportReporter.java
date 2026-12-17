@@ -6,6 +6,7 @@ import gg.modl.minecraft.api.http.response.ImportStatusResponse;
 import gg.modl.minecraft.core.imports.source.ImportSource;
 import gg.modl.minecraft.core.imports.source.SourceInventory;
 import gg.modl.minecraft.core.locale.LocaleManager;
+import gg.modl.minecraft.core.text.ChatText;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 
@@ -23,15 +24,15 @@ final class ImportReporter {
     private static final String NOT_REPORTED = "-";
 
     private final LocaleManager locale;
-    private final Consumer<String> console;
+    private final Consumer<ChatText> console;
     private final ImportSources sources;
 
     void say(String key) {
-        console.accept(locale.getMessage(key));
+        console.accept(locale.text(key));
     }
 
     void say(String key, Map<String, String> values) {
-        console.accept(locale.getMessageWithRawValues(key, values));
+        console.accept(locale.text(key, values));
     }
 
     void say(ImportSource source, String key) {

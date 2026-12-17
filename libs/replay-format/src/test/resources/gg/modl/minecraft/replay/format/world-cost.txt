@@ -1,0 +1,9 @@
+largest-state 0 sky-light-bytes 0 block-light-bytes 0 biome-cells 0 bytes 0
+largest-state 0 sky-light-bytes 2048 block-light-bytes 0 biome-cells 0 bytes 2048
+largest-state 0 sky-light-bytes 0 block-light-bytes 2048 biome-cells 0 bytes 2048
+largest-state 0 sky-light-bytes 0 block-light-bytes 0 biome-cells 64 bytes 256
+largest-state 1 sky-light-bytes 0 block-light-bytes 0 biome-cells 0 bytes 8192
+largest-state 65535 sky-light-bytes 0 block-light-bytes 0 biome-cells 0 bytes 8192
+largest-state 65536 sky-light-bytes 0 block-light-bytes 0 biome-cells 0 bytes 16384
+largest-state 1 sky-light-bytes 2048 block-light-bytes 2048 biome-cells 64 bytes 12544
+largest-state 131071 sky-light-bytes 2048 block-light-bytes 2048 biome-cells 64 bytes 20736

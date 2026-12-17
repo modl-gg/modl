@@ -2,7 +2,7 @@ package gg.modl.minecraft.core.util;
 
 import gg.modl.minecraft.api.Note;
 import gg.modl.minecraft.core.locale.LocaleManager;
-import gg.modl.minecraft.core.locale.PlayerText;
+import gg.modl.minecraft.core.text.ChatText;
 
 public final class NoteDisplay {
     public static final String WARNING_BADGE_KEY = "print.notes.warning_badge";
@@ -10,8 +10,8 @@ public final class NoteDisplay {
     private NoteDisplay() {
     }
 
-    public static String renderedText(LocaleManager locale, Note note) {
-        String text = PlayerText.plain(note.getText());
-        return note.isWarning() ? locale.getMessage(WARNING_BADGE_KEY) + text : text;
+    public static ChatText renderedText(LocaleManager locale, Note note) {
+        ChatText text = ChatText.value(note.getText());
+        return note.isWarning() ? locale.text(WARNING_BADGE_KEY).append(text) : text;
     }
 }

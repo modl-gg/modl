@@ -78,11 +78,11 @@ class StaffSyncProcessor {
 
         if (Boolean.TRUE.equals(staffMember.getTwoFactorSessionValid())
                 && staff2faService.verifyConnection(uuid, reportedIp, player.getIpAddress())) {
-            platform.sendMessage(uuid, localeManager.getMessage("staff_2fa.auto_verified"));
+            platform.sendMessage(uuid, localeManager.text("staff_2fa.auto_verified"));
             broadcastStaffJoin(uuid, player);
         } else {
             if (staff2faService.markNotified(uuid)) {
-                platform.sendMessage(uuid, localeManager.getMessage("staff_2fa.not_verified"));
+                platform.sendMessage(uuid, localeManager.text("staff_2fa.not_verified"));
             }
         }
     }
@@ -91,7 +91,7 @@ class StaffSyncProcessor {
         String inGameName = player.getUsername();
         String panelName = cache.getStaffDisplayName(uuid);
         if (panelName == null) panelName = inGameName;
-        platform.staffBroadcast(localeManager.getMessage("staff_notifications.join",
+        platform.staffBroadcast(localeManager.text("staff_notifications.join",
                 mapOf("staff", panelName, "in-game-name", inGameName, "server", platform.getServerName())));
     }
 

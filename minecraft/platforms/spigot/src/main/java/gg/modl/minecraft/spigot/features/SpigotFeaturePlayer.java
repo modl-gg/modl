@@ -1,7 +1,6 @@
 package gg.modl.minecraft.spigot.features;
 
 import gg.modl.minecraft.features.FeaturePlayer;
-import gg.modl.minecraft.spigot.SpigotChat;
 import lombok.RequiredArgsConstructor;
 import org.bukkit.entity.Player;
 
@@ -23,11 +22,6 @@ public class SpigotFeaturePlayer implements FeaturePlayer {
     @Override
     public String getName() {
         return player.getName();
-    }
-
-    @Override
-    public void sendMessage(String message) {
-        SpigotChat.send(player, message);
     }
 
     @Override

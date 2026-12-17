@@ -431,7 +431,9 @@ export const CommandSourceMessages = {
   unrecognized: /modl commands cannot run from here\./,
   executorUnreadable: /Command blocks cannot run modl commands on this Paper build: the target of \/execute as cannot be read\./,
   consoleInputUnrecognized:
-    /modl cannot recognize commands typed in this server's console, so console-only commands such as \/modl import are refused until modl is updated\./,
+    /modl cannot recognize commands typed in this server's console, so (?:console-only commands such as \/modl import(?:, and \/modlserver reload from the console,)?|\/modlserver reload from the console) (?:are|is) refused until modl is updated\./,
+  signCommandsUnrecognized:
+    /modl cannot recognize sign commands on this server, so players can run modl commands only by typing them until modl is updated\./,
   configRejected:
     /command_sources(?:\.(?:command_blocks|execute_as) in config\.yml must be true or false; using (?:true|false)| in config\.yml must be a section; command blocks and \/execute as stay off)\./,
 } as const;
@@ -488,7 +490,7 @@ export const PlayerCommands = {
 } as const;
 
 export const PaperProblems = {
-  reloadCommandTreeRace: /Paper Async Command Builder Thread Pool[\s\S]*ConcurrentModificationException[\s\S]*net\.minecraft\.commands\.Commands\.sendAsync/,
+  reloadCommandTreeRace: /Paper Async Command Builder Thread Pool[\s\S]*ConcurrentModificationException[\s\S]*net\.minecraft\.commands\.Commands\.lambda\$sendCommands\$\d+/,
 } as const;
 
 export const CommandErrorMessages = {

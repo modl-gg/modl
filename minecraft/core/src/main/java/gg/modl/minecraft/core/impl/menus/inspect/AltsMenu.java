@@ -5,7 +5,6 @@ import dev.simplix.cirrus.item.CirrusItem;
 import dev.simplix.cirrus.item.CirrusItemType;
 import dev.simplix.cirrus.model.Click;
 import dev.simplix.cirrus.player.CirrusPlayerWrapper;
-import dev.simplix.cirrus.text.CirrusChatElement;
 import gg.modl.minecraft.api.Account;
 import gg.modl.minecraft.api.Punishment;
 import gg.modl.minecraft.api.http.ModlHttpClient;
@@ -13,18 +12,21 @@ import gg.modl.minecraft.core.Platform;
 import gg.modl.minecraft.core.cache.CachedProfile;
 import gg.modl.minecraft.core.impl.menus.base.PaginatedInspectListMenu;
 import gg.modl.minecraft.core.impl.menus.pagination.PaginatedDataSource.FetchResult;
+import gg.modl.minecraft.core.impl.menus.util.CirrusText;
 import gg.modl.minecraft.core.impl.menus.util.InspectContext;
 import gg.modl.minecraft.core.impl.menus.util.InspectTabItems.InspectTab;
 import gg.modl.minecraft.core.impl.menus.util.InspectProfiles;
 import gg.modl.minecraft.core.impl.menus.util.MenuAsync;
 import gg.modl.minecraft.core.impl.menus.util.MenuItems;
+import gg.modl.minecraft.core.impl.menus.util.PlayerHeadItemBuilder;
 import gg.modl.minecraft.core.impl.menus.util.Presence;
 import gg.modl.minecraft.core.impl.menus.util.ReportRenderUtil;
 import gg.modl.minecraft.core.impl.menus.util.SkinTextureCache;
 import gg.modl.minecraft.core.locale.LocaleManager;
+import gg.modl.minecraft.core.text.ChatText;
+import gg.modl.minecraft.core.text.NamedColor;
 import java.time.Instant;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -34,6 +36,8 @@ import java.util.stream.Collectors;
 import java.util.function.Consumer;
 import lombok.Getter;
 import org.jspecify.annotations.Nullable;
+
+import static gg.modl.minecraft.core.util.Java8Collections.mapOf;
 
 public class AltsMenu extends PaginatedInspectListMenu<Account> {
     private static final int PAGE_SIZE = 7;
@@ -94,39 +98,29 @@ public class AltsMenu extends PaginatedInspectListMenu<Account> {
 
     @Override
     protected CirrusItem emptyPlaceholder() {
-        return createEmptyPlaceholder(PluginServices.locale().getMessage("menus.empty.alts"));
+        return createEmptyPlaceholder(PluginServices.locale().text("menus.empty.alts"));
     }
 
     @Override
     protected CirrusItem mapItem(Account alt) {
         LocaleManager locale = PluginServices.locale();
 
-        Map<String, String> vars = buildAltVars(alt, locale);
+        Map<String, Object> vars = buildAltVars(alt, locale);
 
-        List<String> lore = new ArrayList<>();
-        for (String line : locale.getMessageList("menus.alt_item.lore")) {
-            String processed = line;
-            for (Map.Entry<String, String> entry : vars.entrySet()) {
-                processed = processed.replace("{" + entry.getKey() + "}", entry.getValue());
-            }
-            if (processed.contains("\n"))
-                lore.addAll(Arrays.asList(processed.split("\n")));
-            else
-                lore.add(processed);
-        }
+        List<ChatText> lore = MenuItems.renderLore(locale.textLines("menus.alt_item.lore"), vars);
 
-        String title = locale.getMessage("menus.alt_item.title", vars);
+        ChatText title = locale.text("menus.alt_item.title", vars);
 
         CirrusItem headItem = CirrusItem.of(
                 CirrusItemType.PLAYER_HEAD,
-                CirrusChatElement.ofLegacyText(title),
+                CirrusText.element(title),
                 MenuItems.lore(lore)
         );
 
         return SkinTextureCache.applyCached(headItem, alt.getMinecraftUuid());
     }
 
-    private Map<String, String> buildAltVars(Account alt, LocaleManager locale) {
+    private Map<String, Object> buildAltVars(Account alt, LocaleManager locale) {
         List<Punishment> activePunishments = alt.getPunishments().stream()
                 .filter(Punishment::isActive)
                 .collect(Collectors.toList());
@@ -137,25 +131,25 @@ public class AltsMenu extends PaginatedInspectListMenu<Account> {
         boolean isOnline = onlineProfile != null;
         String knownServer = knownServer(alt, isOnline);
 
-        Map<String, String> vars = new HashMap<>();
-        vars.put("color", resolveStatusColor(activePunishments));
+        Map<String, Object> vars = new HashMap<>();
+        vars.put("color", ChatText.colorMark(resolveStatusColor(activePunishments)));
         vars.put("player_name", getPlayerName(alt));
         vars.put("uuid", alt.getMinecraftUuid().toString());
-        vars.put("is_online", (isOnline ? "&a" : "&c") + locale.getYesNoWord(isOnline));
+        vars.put("is_online", PlayerHeadItemBuilder.answer(locale, isOnline, isOnline));
         vars.put("presence", Presence.describe(locale, isOnline, onlineProfile != null ? onlineProfile.getSessionDuration() : 0L,
                 Presence.latestUsernameDate(alt), knownServer));
-        vars.put("server", knownServer != null ? knownServer : locale.getUnknownWord());
+        vars.put("server", knownServer != null ? knownServer : locale.text("general.unknown"));
         boolean realIpLogged = !alt.getIpList().isEmpty();
-        vars.put("real_ip", (realIpLogged ? "&a" : "&c") + locale.getYesNoWord(realIpLogged));
+        vars.put("real_ip", PlayerHeadItemBuilder.answer(locale, realIpLogged, realIpLogged));
         vars.put("first_login", Presence.firstJoinText(locale, alt));
         vars.put("punishments", buildPunishmentsSummary(locale, activePunishments, activeCount, inactiveCount));
         return vars;
     }
 
-    private static String resolveStatusColor(List<Punishment> activePunishments) {
-        if (activePunishments.stream().anyMatch(Punishment::isBanType)) return "&c";
-        if (activePunishments.stream().anyMatch(Punishment::isMuteType)) return "&e";
-        return "&a";
+    private static NamedColor resolveStatusColor(List<Punishment> activePunishments) {
+        if (activePunishments.stream().anyMatch(Punishment::isBanType)) return NamedColor.RED;
+        if (activePunishments.stream().anyMatch(Punishment::isMuteType)) return NamedColor.YELLOW;
+        return NamedColor.GREEN;
     }
 
     private @Nullable String knownServer(Account alt, boolean isOnline) {
@@ -164,50 +158,27 @@ public class AltsMenu extends PaginatedInspectListMenu<Account> {
         return lastServer instanceof String ? (String) lastServer : null;
     }
 
-    private static String buildPunishmentsSummary(LocaleManager locale, List<Punishment> activePunishments,
-                                                  long activeCount, long inactiveCount) {
-        StringBuilder punishmentsBuilder = new StringBuilder();
-        if (activeCount > 0) {
-            List<String> activeLines = locale.getMessageList("menus.alt_item.punishment_line_active_true");
-            String activeFormat = locale.getMessage("menus.alt_item.active_punishment_format");
-            StringBuilder activePunishmentList = new StringBuilder();
-            for (int i = 0; i < activePunishments.size(); i++) {
-                Punishment p = activePunishments.get(i);
-                String pRemaining = locale.getMessage("general.permanent");
-                Instant effectiveExpiry = p.getEffectiveExpiry();
-                if (effectiveExpiry != null) {
-                    long remaining = effectiveExpiry.toEpochMilli() - System.currentTimeMillis();
-                    pRemaining = MenuItems.formatDuration(remaining > 0 ? remaining : 0);
-                }
-                String formattedPunishment = activeFormat
-                        .replace("{punishment_id}", p.getId())
-                        .replace("{punishment_date}", MenuItems.formatDate(p.getIssued()))
-                        .replace("{punishment_type}", p.getTypeCategory())
-                        .replace("{punishment_remaining}", pRemaining);
-                if (i > 0)
-                    activePunishmentList.append("\n");
-                activePunishmentList.append(formattedPunishment);
-            }
-
-            for (int i = 0; i < activeLines.size(); i++) {
-                String line = activeLines.get(i)
-                        .replace("{active_count}", String.valueOf(activeCount))
-                        .replace("{active_punishment_list}", activePunishmentList.toString());
-                if (i > 0)
-                    punishmentsBuilder.append("\n");
-                punishmentsBuilder.append(line);
-            }
-        } else {
-            List<String> inactiveLines = locale.getMessageList("menus.alt_item.punishment_line_active_false");
-            for (int i = 0; i < inactiveLines.size(); i++) {
-                String line = inactiveLines.get(i)
-                        .replace("{inactive_count}", String.valueOf(inactiveCount));
-                if (i > 0)
-                    punishmentsBuilder.append("\n");
-                punishmentsBuilder.append(line);
-            }
+    private static ChatText buildPunishmentsSummary(LocaleManager locale, List<Punishment> activePunishments,
+                                                    long activeCount, long inactiveCount) {
+        if (activeCount == 0) {
+            return ChatText.joinLines(locale.textLines("menus.alt_item.punishment_line_active_false",
+                    mapOf("inactive_count", String.valueOf(inactiveCount))));
         }
-        return punishmentsBuilder.toString();
+        List<ChatText> activeList = new ArrayList<>();
+        for (Punishment p : activePunishments) {
+            Instant effectiveExpiry = p.getEffectiveExpiry();
+            Object remaining = effectiveExpiry == null
+                    ? locale.text("general.permanent")
+                    : MenuItems.formatDuration(Math.max(0, effectiveExpiry.toEpochMilli() - System.currentTimeMillis()));
+            activeList.add(locale.text("menus.alt_item.active_punishment_format", mapOf(
+                    "punishment_id", p.getId(),
+                    "punishment_date", MenuItems.formatDate(p.getIssued()),
+                    "punishment_type", p.getTypeCategory(),
+                    "punishment_remaining", remaining)));
+        }
+        return ChatText.joinLines(locale.textLines("menus.alt_item.punishment_line_active_true", mapOf(
+                "active_count", String.valueOf(activeCount),
+                "active_punishment_list", ChatText.joinLines(activeList))));
     }
 
     @Override

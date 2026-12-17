@@ -18,6 +18,7 @@ import com.github.retrooper.packetevents.protocol.world.dimension.DimensionType;
 import com.github.retrooper.packetevents.protocol.world.dimension.DimensionTypes;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerChunkData;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerUpdateLight;
+import gg.modl.minecraft.replay.format.ReplayLimits;
 import org.jspecify.annotations.Nullable;
 
 import java.util.BitSet;
@@ -77,12 +78,12 @@ final class StoredPacketDecoder {
         for (int i = 0; i < chunks.length; i++) {
             BaseChunk chunk = chunks[i];
             if (chunk == null) continue;
-            int @Nullable [] states = chunk.isEmpty() ? null : new int[DecodedSection.BLOCKS];
+            int @Nullable [] states = chunk.isEmpty() ? null : new int[ReplayLimits.SECTION_STATES];
             if (states != null) {
-                for (int y = 0; y < 16; y++) {
-                    for (int z = 0; z < 16; z++) {
-                        for (int x = 0; x < 16; x++) {
-                            states[DecodedSection.index(x, y, z)] = chunk.getBlockId(x, y, z);
+                for (int y = 0; y < ReplayLimits.SECTION_BLOCKS_PER_AXIS; y++) {
+                    for (int z = 0; z < ReplayLimits.SECTION_BLOCKS_PER_AXIS; z++) {
+                        for (int x = 0; x < ReplayLimits.SECTION_BLOCKS_PER_AXIS; x++) {
+                            states[ReplayLimits.sectionBlock(x, y, z)] = chunk.getBlockId(x, y, z);
                         }
                     }
                 }

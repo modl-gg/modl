@@ -5,7 +5,7 @@ import dev.simplix.cirrus.item.CirrusItemType;
 import dev.simplix.cirrus.text.CirrusChatElement;
 import gg.modl.minecraft.core.PluginServices;
 import gg.modl.minecraft.core.locale.LocaleManager;
-import gg.modl.minecraft.core.locale.YamlMessageResolver;
+import gg.modl.minecraft.core.text.ChatText;
 import org.jspecify.annotations.Nullable;
 
 import java.time.Instant;
@@ -13,18 +13,14 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
-import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 import static gg.modl.minecraft.core.util.Java8Collections.mapOf;
 
 public final class MenuItems {
     public static final String CLICK_TO_TOGGLE = "menus.common.click_to_toggle";
-    private static final Pattern LEGACY_FORMAT = Pattern.compile("(?i)[&\u00a7][0-9a-fk-or]");
     private MenuItems() {}
 
-    public static final String COLOR_GOLD = "§6", COLOR_YELLOW = "§e", COLOR_GREEN = "§a", COLOR_RED = "§c",
-            COLOR_GRAY = "§7", COLOR_DARK_GRAY = "§8", COLOR_WHITE = "§f", COLOR_AQUA = "§b";
 
     public static CirrusItem backButton() {
         return localized(CirrusItemType.RED_BED, "menus.common.back", "menus.common.back_lore").actionHandler("back");
@@ -39,7 +35,7 @@ public final class MenuItems {
     }
 
     public static CirrusItem named(CirrusItemType type, String nameKey) {
-        return CirrusItem.of(type, CirrusChatElement.ofLegacyText(locale().getMessage(nameKey)));
+        return CirrusItem.of(type, CirrusText.element(locale().text(nameKey)));
     }
 
     public static CirrusItem localized(CirrusItemType type, String nameKey, String loreKey) {
@@ -50,15 +46,15 @@ public final class MenuItems {
         LocaleManager locale = locale();
         return CirrusItem.of(
                 type,
-                CirrusChatElement.ofLegacyText(locale.getMessage(nameKey, placeholders)),
-                lore(locale.getMessageList(loreKey, placeholders))
+                CirrusText.element(locale.text(nameKey, placeholders)),
+                lore(locale.textLines(loreKey, placeholders))
         );
     }
 
-    public static CirrusItem playerHead(String title, List<String> loreLines) {
+    public static CirrusItem playerHead(ChatText title, List<ChatText> loreLines) {
         return CirrusItem.of(
                 CirrusItemType.PLAYER_HEAD,
-                CirrusChatElement.ofLegacyText(title),
+                CirrusText.element(title),
                 lore(loreLines)
         );
     }
@@ -72,8 +68,8 @@ public final class MenuItems {
 
     public static CirrusItem filterButton(OptionCycle filters, String currentFilter, String currentStatusFilter, String itemsKey) {
         LocaleManager locale = locale();
-        List<String> loreLines = optionLore(locale, "menus.common.filter_by_type", filters, currentFilter, "menus.common.cycle_filters");
-        loreLines.add(locale.getMessage("menus.common.status_right_click_toggle",
+        List<ChatText> loreLines = optionLore(locale, "menus.common.filter_by_type", filters, currentFilter, "menus.common.cycle_filters");
+        loreLines.add(locale.text("menus.common.status_right_click_toggle",
                 statusPlaceholders(locale, !isOpenStatus(currentStatusFilter), itemsKey)));
         return optionButton(locale, "menus.common.filter", loreLines, "filter");
     }
@@ -81,10 +77,10 @@ public final class MenuItems {
     public static CirrusItem statusToggleButton(String currentStatusFilter, String itemsKey) {
         LocaleManager locale = locale();
         boolean showingOpen = isOpenStatus(currentStatusFilter);
-        List<String> loreLines = new ArrayList<>();
-        loreLines.add(locale.getMessage("menus.common.status_showing", statusPlaceholders(locale, showingOpen, itemsKey)));
-        loreLines.add("");
-        loreLines.add(locale.getMessage("menus.common.status_click_toggle", statusPlaceholders(locale, !showingOpen, itemsKey)));
+        List<ChatText> loreLines = new ArrayList<>();
+        loreLines.add(locale.text("menus.common.status_showing", statusPlaceholders(locale, showingOpen, itemsKey)));
+        loreLines.add(ChatText.empty());
+        loreLines.add(locale.text("menus.common.status_click_toggle", statusPlaceholders(locale, !showingOpen, itemsKey)));
         return optionButton(locale, "menus.common.filter", loreLines, "filter");
     }
 
@@ -95,25 +91,25 @@ public final class MenuItems {
                 "sort");
     }
 
-    private static CirrusItem optionButton(LocaleManager locale, String titleKey, List<String> loreLines, String actionHandler) {
+    private static CirrusItem optionButton(LocaleManager locale, String titleKey, List<ChatText> loreLines, String actionHandler) {
         return CirrusItem.of(
                 CirrusItemType.ANVIL,
-                CirrusChatElement.ofLegacyText(locale.getMessage(titleKey)),
+                CirrusText.element(locale.text(titleKey)),
                 lore(loreLines)
         ).actionHandler(actionHandler);
     }
 
-    private static List<String> optionLore(LocaleManager locale, String headerKey, OptionCycle options,
-                                           String currentOption, String hintKey) {
-        List<String> loreLines = new ArrayList<>();
-        loreLines.add(locale.getMessage(headerKey));
-        loreLines.add("");
+    private static List<ChatText> optionLore(LocaleManager locale, String headerKey, OptionCycle options,
+                                             String currentOption, String hintKey) {
+        List<ChatText> loreLines = new ArrayList<>();
+        loreLines.add(locale.text(headerKey));
+        loreLines.add(ChatText.empty());
         for (String option : options.ids()) {
             String lineKey = option.equalsIgnoreCase(currentOption) ? "menus.common.option_selected" : "menus.common.option_unselected";
-            loreLines.add(locale.getMessage(lineKey, mapOf("option", options.label(locale, option))));
+            loreLines.add(locale.text(lineKey, mapOf("option", options.label(locale, option))));
         }
-        loreLines.add("");
-        loreLines.add(locale.getMessage(hintKey));
+        loreLines.add(ChatText.empty());
+        loreLines.add(locale.text(hintKey));
         return loreLines;
     }
 
@@ -121,23 +117,23 @@ public final class MenuItems {
         return "open".equalsIgnoreCase(statusFilter);
     }
 
-    private static Map<String, String> statusPlaceholders(LocaleManager locale, boolean open, String itemsKey) {
+    private static Map<String, ChatText> statusPlaceholders(LocaleManager locale, boolean open, String itemsKey) {
         return mapOf(
-                "status", locale.getMessage(open ? "menus.common.status_open" : "menus.common.status_closed"),
-                "items", locale.getMessage(itemsKey)
+                "status", locale.text(open ? "menus.common.status_open" : "menus.common.status_closed"),
+                "items", locale.text(itemsKey)
         );
     }
 
-    public static String formatDate(@Nullable Instant date) {
+    public static ChatText formatDate(@Nullable Instant date) {
         return locale().formatDate(date);
     }
 
-    public static String formatTimeSince(Instant date) {
+    public static ChatText formatTimeSince(Instant date) {
         return formatDuration(Math.max(0, System.currentTimeMillis() - date.toEpochMilli()));
     }
 
-    public static String formatDuration(@Nullable Long durationMs) {
-        if (durationMs == null || durationMs < 0) return locale().getMessage("general.permanent");
+    public static ChatText formatDuration(@Nullable Long durationMs) {
+        if (durationMs == null || durationMs < 0) return locale().text("general.permanent");
         return locale().formatSpan(durationMs);
     }
 
@@ -165,34 +161,32 @@ public final class MenuItems {
         return lines;
     }
 
-    public static List<CirrusChatElement> lore(String... lines) {
-        return Arrays.stream(lines)
-                .map(CirrusChatElement::ofLegacyText)
-                .collect(Collectors.toList());
+    public static List<CirrusChatElement> lore(ChatText... lines) {
+        return lore(Arrays.asList(lines));
     }
 
     @SafeVarargs
-    public static List<String> loreSections(List<String>... sections) {
-        List<String> lines = new ArrayList<>();
-        for (List<String> section : sections) {
+    public static List<ChatText> loreSections(List<ChatText>... sections) {
+        List<ChatText> lines = new ArrayList<>();
+        for (List<ChatText> section : sections) {
             if (isBlank(section)) continue;
-            if (!lines.isEmpty()) lines.add("");
+            if (!lines.isEmpty()) lines.add(ChatText.empty());
             lines.addAll(section);
         }
         return lines;
     }
 
-    private static boolean isBlank(List<String> section) {
-        for (String line : section) {
+    private static boolean isBlank(List<ChatText> section) {
+        for (ChatText line : section) {
             if (!isSpacer(line)) return false;
         }
         return true;
     }
 
-    public static List<String> compactSpacers(List<String> lines) {
-        List<String> compacted = new ArrayList<>();
-        @Nullable String pendingSpacer = null;
-        for (String line : lines) {
+    public static List<ChatText> compactSpacers(List<ChatText> lines) {
+        List<ChatText> compacted = new ArrayList<>();
+        @Nullable ChatText pendingSpacer = null;
+        for (ChatText line : lines) {
             if (isSpacer(line)) {
                 if (!compacted.isEmpty()) pendingSpacer = line;
                 continue;
@@ -204,23 +198,24 @@ public final class MenuItems {
         return compacted;
     }
 
-    public static boolean isSpacer(String line) {
-        return LEGACY_FORMAT.matcher(line).replaceAll("").trim().isEmpty();
+    public static boolean isSpacer(ChatText line) {
+        return line.plainText().trim().isEmpty();
     }
 
-    public static String substitute(String line, Map<String, String> vars) {
-        return YamlMessageResolver.substitute(line, vars);
+    public static boolean isBlank(@Nullable Object value) {
+        if (value == null) return true;
+        return isSpacer(value instanceof ChatText ? (ChatText) value : ChatText.value(String.valueOf(value)));
     }
 
-    public static List<String> renderLore(List<String> template, Map<String, String> vars) {
-        List<String> lines = new ArrayList<>();
-        for (String line : template) lines.addAll(Arrays.asList(substitute(line, vars).split("\n")));
+    public static List<ChatText> renderLore(List<ChatText> template, Map<String, ?> vars) {
+        List<ChatText> lines = new ArrayList<>();
+        for (ChatText line : template) lines.addAll(line.withValues(vars).lines());
         return lines;
     }
 
-    public static List<CirrusChatElement> lore(List<String> lines) {
+    public static List<CirrusChatElement> lore(List<ChatText> lines) {
         return lines.stream()
-                .map(CirrusChatElement::ofLegacyText)
+                .map(CirrusText::element)
                 .collect(Collectors.toList());
     }
 

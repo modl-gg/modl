@@ -1,5 +1,6 @@
 package gg.modl.minecraft.core.impl.menus.inspect;
 
+import gg.modl.minecraft.core.impl.menus.util.CirrusText;
 import gg.modl.minecraft.core.impl.menus.util.MenuAsync;
 import gg.modl.minecraft.api.PlayerNoteKind;
 import gg.modl.minecraft.core.PluginServices;
@@ -7,7 +8,6 @@ import dev.simplix.cirrus.item.CirrusItem;
 import dev.simplix.cirrus.item.CirrusItemType;
 import dev.simplix.cirrus.model.Click;
 import dev.simplix.cirrus.player.CirrusPlayerWrapper;
-import dev.simplix.cirrus.text.CirrusChatElement;
 import gg.modl.minecraft.api.Note;
 import gg.modl.minecraft.api.http.ModlHttpClient;
 import gg.modl.minecraft.api.http.request.CreatePlayerNoteRequest;
@@ -22,8 +22,10 @@ import gg.modl.minecraft.core.impl.menus.util.ReportRenderUtil;
 import gg.modl.minecraft.core.impl.menus.util.StaffViewer;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.staff.action.StaffRequirements;
+import gg.modl.minecraft.core.text.ChatText;
+import gg.modl.minecraft.core.text.NamedColor;
+import gg.modl.minecraft.core.text.TextClick;
 import gg.modl.minecraft.core.util.ApiFailures;
-import gg.modl.minecraft.core.util.ClickableJsonMessage;
 import gg.modl.minecraft.core.util.NoteDisplay;
 import org.jspecify.annotations.Nullable;
 import java.util.ArrayList;
@@ -80,25 +82,25 @@ public class NotesMenu extends PaginatedInspectListMenu<Note> {
 
     @Override
     protected CirrusItem emptyPlaceholder() {
-        return createEmptyPlaceholder(PluginServices.locale().getMessage("menus.empty.notes"));
+        return createEmptyPlaceholder(PluginServices.locale().text("menus.empty.notes"));
     }
 
     @Override
     protected CirrusItem mapItem(Note note) {
         LocaleManager locale = PluginServices.locale();
 
-        Map<String, String> vars = mapOf(
+        Map<String, Object> vars = mapOf(
                 "date", MenuItems.formatDate(note.getDate()),
-                "author", note.issuerNameOr("")
+                "author", note.issuerNameOr(""),
+                "content", NoteDisplay.renderedText(locale, note)
         );
-        Map<String, String> content = mapOf("content", NoteDisplay.renderedText(locale, note));
 
-        List<String> lore = locale.getMessageListWithRawValues("menus.note_item.lore", vars, content);
-        String title = locale.getMessageWithRawValues("menus.note_item.title", vars, content);
+        List<ChatText> lore = locale.textLines("menus.note_item.lore", vars);
+        ChatText title = locale.text("menus.note_item.title", vars);
 
         return CirrusItem.of(
                 CirrusItemType.PAPER,
-                CirrusChatElement.ofLegacyText(title),
+                CirrusText.element(title),
                 MenuItems.lore(lore)
         );
     }
@@ -108,13 +110,11 @@ public class NotesMenu extends PaginatedInspectListMenu<Note> {
         String noteText = note.getText();
         String preview = noteText.substring(0, Math.min(30, noteText.length())) +
                 (noteText.length() > 30 ? "..." : "");
-        String json = ClickableJsonMessage.empty()
-                .suggestCommand(noteText)
-                .extra(ClickableJsonMessage.text(localeManager().getMessage("menus.notes.chat_label")).color("gray"))
-                .extra(ClickableJsonMessage.text(preview).color("white"))
-                .toJson();
+        ChatText message = localeManager().text("menus.notes.chat_label").colored(NamedColor.GRAY)
+                .append(ChatText.value(preview).colored(NamedColor.WHITE))
+                .onClick(TextClick.suggestCommand(noteText));
 
-        platform.sendJsonMessage(viewerUuid, json);
+        platform.sendMessage(viewerUuid, message);
     }
 
     @Override
@@ -126,7 +126,7 @@ public class NotesMenu extends PaginatedInspectListMenu<Note> {
 
     private void handleCreateNote(Click click) {
         new StaffViewer(platform, viewerUuid).promptFromMenu(click, StaffRequirements.ADD_PLAYER_NOTE,
-                localeManager().getMessage("menus.notes.prompt", mapOf("player", targetName)),
+                localeManager().text("menus.notes.prompt", mapOf("player", targetName)),
                 (issuer, input) -> {
                     CreatePlayerNoteRequest request = new CreatePlayerNoteRequest(
                             targetUuid.toString(),
@@ -137,7 +137,7 @@ public class NotesMenu extends PaginatedInspectListMenu<Note> {
                     );
 
                     httpClient.createPlayerNote(request).thenAccept(v -> {
-                        sendMessage(PluginServices.locale().getMessage("menus.notes.created"));
+                        sendMessage(PluginServices.locale().text("menus.notes.created"));
                         MenuAsync.afterSave(platform, viewerUuid, httpClient.getPlayerProfile(targetUuid), response -> {
                             if (response.getStatus() != 200) {
                                 throw new IllegalStateException("The profile refresh answered " + response.getStatus());
@@ -152,7 +152,7 @@ public class NotesMenu extends PaginatedInspectListMenu<Note> {
                     });
                 },
                 () -> {
-                    sendMessage(PluginServices.locale().getMessage("menus.notes.cancelled"));
+                    sendMessage(PluginServices.locale().text("menus.notes.cancelled"));
                     display(click.player());
                 }
         );

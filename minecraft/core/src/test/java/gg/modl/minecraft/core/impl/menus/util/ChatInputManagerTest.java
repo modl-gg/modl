@@ -2,6 +2,7 @@ package gg.modl.minecraft.core.impl.menus.util;
 
 import gg.modl.minecraft.core.support.FakePlatform;
 import gg.modl.minecraft.core.support.MapLocaleManager;
+import gg.modl.minecraft.core.text.ChatText;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -27,7 +28,7 @@ class ChatInputManagerTest {
 
     @Test
     void anExpiredPromptLetsTheNextChatMessageThrough() {
-        chatInput.requestInput(STAFF, "Duration", answers::add, () -> cancelled.set(true));
+        chatInput.requestInput(STAFF, ChatText.literal("Duration"), answers::add, () -> cancelled.set(true));
         nowMillis.addAndGet(61_000L);
 
         assertFalse(chatInput.handleChat(STAFF, "hello"));
@@ -42,7 +43,7 @@ class ChatInputManagerTest {
 
     @Test
     void aPromptWithinItsWindowStillTakesTheAnswer() {
-        chatInput.requestInput(STAFF, "Duration", answers::add, () -> cancelled.set(true));
+        chatInput.requestInput(STAFF, ChatText.literal("Duration"), answers::add, () -> cancelled.set(true));
         nowMillis.addAndGet(59_000L);
 
         assertTrue(chatInput.handleChat(STAFF, "1h"));
@@ -56,8 +57,8 @@ class ChatInputManagerTest {
     void aNewPromptReplacesTheOldOneWithoutCancellingIt() {
         List<String> secondAnswers = new ArrayList<>();
         AtomicBoolean secondCancelled = new AtomicBoolean();
-        chatInput.requestInput(STAFF, "Duration", answers::add, () -> cancelled.set(true));
-        chatInput.requestInput(STAFF, "Reason", secondAnswers::add, () -> secondCancelled.set(true));
+        chatInput.requestInput(STAFF, ChatText.literal("Duration"), answers::add, () -> cancelled.set(true));
+        chatInput.requestInput(STAFF, ChatText.literal("Reason"), secondAnswers::add, () -> secondCancelled.set(true));
 
         assertFalse(cancelled.get());
         assertTrue(chatInput.handleChat(STAFF, "griefing"));
@@ -75,7 +76,7 @@ class ChatInputManagerTest {
 
     @Test
     void skippingAnOptionalPromptAnswersWithNothing() {
-        chatInput.requestOptionalInput(STAFF, "Reason", answers::add, () -> cancelled.set(true));
+        chatInput.requestOptionalInput(STAFF, ChatText.literal("Reason"), answers::add, () -> cancelled.set(true));
 
         assertTrue(chatInput.handleChat(STAFF, "SKIP"));
 
@@ -86,14 +87,14 @@ class ChatInputManagerTest {
 
     @Test
     void anOptionalPromptShowsTheSkipHint() {
-        chatInput.requestOptionalInput(STAFF, "Reason", answers::add, () -> cancelled.set(true));
+        chatInput.requestOptionalInput(STAFF, ChatText.literal("Reason"), answers::add, () -> cancelled.set(true));
 
         assertTrue(platform.sentMessages().stream().anyMatch(sent -> sent.message().equals("menus.chat_input.optional_hint")));
     }
 
     @Test
     void cancelStillCancelsAnOptionalPrompt() {
-        chatInput.requestOptionalInput(STAFF, "Reason", answers::add, () -> cancelled.set(true));
+        chatInput.requestOptionalInput(STAFF, ChatText.literal("Reason"), answers::add, () -> cancelled.set(true));
 
         assertTrue(chatInput.handleChat(STAFF, "cancel"));
 
@@ -103,7 +104,7 @@ class ChatInputManagerTest {
 
     @Test
     void aRequiredPromptTakesSkipAsItsAnswer() {
-        chatInput.requestInput(STAFF, "Reason", answers::add, () -> cancelled.set(true));
+        chatInput.requestInput(STAFF, ChatText.literal("Reason"), answers::add, () -> cancelled.set(true));
 
         assertTrue(chatInput.handleChat(STAFF, "skip"));
 

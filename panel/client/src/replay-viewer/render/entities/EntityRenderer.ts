@@ -48,6 +48,7 @@ import { type AtlasView, ItemMeshFactory } from './ItemMeshes.ts';
 import { armorAssets } from './armorAssets.ts';
 import { NameTag } from './NameTag.ts';
 import { decodeSkin } from '../../assets/Skins.ts';
+import { MAX_LIGHT, packedBlock, packedSky } from '../world/PackedLight.ts';
 
 export type LightProbe = (x: number, y: number, z: number) => number;
 
@@ -190,8 +191,8 @@ export class EntityRenderer {
       frame.offhandSwing = track.swingProgress(time, true);
       frame.hurt = track.hurtProgress(time);
       frame.deathMs = track.deathTime(time);
-      frame.sky = light >> 4;
-      frame.block = flagsOf(metadata).onFire ? 15 : light & 15;
+      frame.sky = packedSky(light);
+      frame.block = flagsOf(metadata).onFire ? MAX_LIGHT : packedBlock(light);
       frame.ageTicks = time / 50;
       visual.update(frame);
       if (track.id === this.hiddenEntity) visual.root.visible = false;

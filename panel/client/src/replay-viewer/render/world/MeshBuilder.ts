@@ -1,4 +1,12 @@
 export const LIGHT_SCALE = 16;
+const INITIAL_VERTEX_CAPACITY = 4096;
+const POSITION_COMPONENTS = 3;
+const UV_COMPONENTS = 2;
+const COLOR_COMPONENTS = 4;
+const LIGHT_COMPONENTS = 4;
+const QUAD_VERTICES = 4;
+const QUAD_INDICES = 6;
+const CHANNEL_MAX = 255;
 
 export interface LayerMesh {
   readonly positions: Float32Array;
@@ -31,14 +39,14 @@ function grow<T extends Float32Array | Uint8Array>(array: T, needed: number, cre
 }
 
 export class MeshBuilder {
-  private positions = new Float32Array(4096 * 3);
-  private uvs = new Float32Array(4096 * 2);
-  private colors = new Uint8Array(4096 * 4);
-  private lights = new Uint8Array(4096 * 4);
+  private positions = new Float32Array(INITIAL_VERTEX_CAPACITY * POSITION_COMPONENTS);
+  private uvs = new Float32Array(INITIAL_VERTEX_CAPACITY * UV_COMPONENTS);
+  private colors = new Uint8Array(INITIAL_VERTEX_CAPACITY * COLOR_COMPONENTS);
+  private lights = new Uint8Array(INITIAL_VERTEX_CAPACITY * LIGHT_COMPONENTS);
   private vertices = 0;
 
   get quadCount(): number {
-    return this.vertices / 4;
+    return this.vertices / QUAD_VERTICES;
   }
 
   reset(): void {
@@ -47,49 +55,53 @@ export class MeshBuilder {
 
   addQuad(corners: readonly QuadVertex[], animationSlot: number): void {
     const base = this.vertices;
-    const needed = base + 4;
-    this.positions = grow(this.positions, needed * 3, (length) => new Float32Array(length));
-    this.uvs = grow(this.uvs, needed * 2, (length) => new Float32Array(length));
-    this.colors = grow(this.colors, needed * 4, (length) => new Uint8Array(length));
-    this.lights = grow(this.lights, needed * 4, (length) => new Uint8Array(length));
+    const needed = base + QUAD_VERTICES;
+    this.positions = grow(this.positions, needed * POSITION_COMPONENTS, (length) => new Float32Array(length));
+    this.uvs = grow(this.uvs, needed * UV_COMPONENTS, (length) => new Float32Array(length));
+    this.colors = grow(this.colors, needed * COLOR_COMPONENTS, (length) => new Uint8Array(length));
+    this.lights = grow(this.lights, needed * LIGHT_COMPONENTS, (length) => new Uint8Array(length));
     const ao0 = corners[0]?.ao ?? 1;
     const ao1 = corners[1]?.ao ?? 1;
     const ao2 = corners[2]?.ao ?? 1;
     const ao3 = corners[3]?.ao ?? 1;
     const rotate = ao0 + ao2 < ao1 + ao3;
-    for (let index = 0; index < 4; index++) {
-      const vertex = corners[rotate ? (index + 1) % 4 : index];
+    for (let index = 0; index < QUAD_VERTICES; index++) {
+      const vertex = corners[rotate ? (index + 1) % QUAD_VERTICES : index];
       if (vertex === undefined) continue;
       const at = base + index;
-      this.positions[at * 3] = vertex.x;
-      this.positions[at * 3 + 1] = vertex.y;
-      this.positions[at * 3 + 2] = vertex.z;
-      this.uvs[at * 2] = vertex.u;
-      this.uvs[at * 2 + 1] = vertex.v;
-      this.colors[at * 4] = Math.round(Math.min(1, vertex.r * vertex.ao) * 255);
-      this.colors[at * 4 + 1] = Math.round(Math.min(1, vertex.g * vertex.ao) * 255);
-      this.colors[at * 4 + 2] = Math.round(Math.min(1, vertex.b * vertex.ao) * 255);
-      this.colors[at * 4 + 3] = 255;
-      this.lights[at * 4] = vertex.sky;
-      this.lights[at * 4 + 1] = vertex.block;
-      this.lights[at * 4 + 2] = animationSlot & 0xff;
-      this.lights[at * 4 + 3] = animationSlot >> 8;
+      const position = at * POSITION_COMPONENTS;
+      const uv = at * UV_COMPONENTS;
+      const color = at * COLOR_COMPONENTS;
+      const light = at * LIGHT_COMPONENTS;
+      this.positions[position] = vertex.x;
+      this.positions[position + 1] = vertex.y;
+      this.positions[position + 2] = vertex.z;
+      this.uvs[uv] = vertex.u;
+      this.uvs[uv + 1] = vertex.v;
+      this.colors[color] = Math.round(Math.min(1, vertex.r * vertex.ao) * CHANNEL_MAX);
+      this.colors[color + 1] = Math.round(Math.min(1, vertex.g * vertex.ao) * CHANNEL_MAX);
+      this.colors[color + 2] = Math.round(Math.min(1, vertex.b * vertex.ao) * CHANNEL_MAX);
+      this.colors[color + 3] = CHANNEL_MAX;
+      this.lights[light] = vertex.sky;
+      this.lights[light + 1] = vertex.block;
+      this.lights[light + 2] = animationSlot & 0xff;
+      this.lights[light + 3] = animationSlot >> 8;
     }
     this.vertices = needed;
   }
 
   build(): LayerMesh {
-    const quads = this.vertices / 4;
-    const indices = new Uint32Array(quads * 6);
+    const quads = this.vertices / QUAD_VERTICES;
+    const indices = new Uint32Array(quads * QUAD_INDICES);
     for (let quad = 0; quad < quads; quad++) {
-      const vertex = quad * 4;
-      indices.set([vertex, vertex + 1, vertex + 2, vertex, vertex + 2, vertex + 3], quad * 6);
+      const vertex = quad * QUAD_VERTICES;
+      indices.set([vertex, vertex + 1, vertex + 2, vertex, vertex + 2, vertex + 3], quad * QUAD_INDICES);
     }
     return {
-      positions: this.positions.slice(0, this.vertices * 3),
-      uvs: this.uvs.slice(0, this.vertices * 2),
-      colors: this.colors.slice(0, this.vertices * 4),
-      lights: this.lights.slice(0, this.vertices * 4),
+      positions: this.positions.slice(0, this.vertices * POSITION_COMPONENTS),
+      uvs: this.uvs.slice(0, this.vertices * UV_COMPONENTS),
+      colors: this.colors.slice(0, this.vertices * COLOR_COMPONENTS),
+      lights: this.lights.slice(0, this.vertices * LIGHT_COMPONENTS),
       indices,
       quadCount: quads,
     };

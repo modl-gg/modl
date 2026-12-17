@@ -23,6 +23,10 @@ final class WebLinks {
     }
 
     private static void linkInto(List<TextRun> linked, TextRun run) {
+        if (run.click() != null) {
+            linked.add(run);
+            return;
+        }
         String text = run.text();
         Matcher matcher = WEB_ADDRESS.matcher(text);
         int copiedUpTo = 0;
@@ -31,7 +35,7 @@ final class WebLinks {
             String address = text.substring(matcher.start(), end);
             if (!isWebAddress(address)) continue;
             if (matcher.start() > copiedUpTo) linked.add(run.withText(text.substring(copiedUpTo, matcher.start())));
-            linked.add(run.withText(address).linkedTo(address));
+            linked.add(run.withText(address).withClick(TextClick.openUrl(address)));
             copiedUpTo = end;
         }
         if (copiedUpTo == 0) {

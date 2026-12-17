@@ -60,7 +60,7 @@ public class RecentPunishmentsMenu extends BaseStaffListMenu<RecentPunishmentsMe
     public RecentPunishmentsMenu(Platform platform, ModlHttpClient httpClient, UUID viewerUuid, String viewerName,
                                   boolean isAdmin, PanelUrl panelUrl, @Nullable Consumer<CirrusPlayerWrapper> backAction,
                                   @Nullable List<PunishmentWithPlayer> preloadedData) {
-        super(PluginServices.locale().getMessage("menus.titles.recent_punishments"), platform, httpClient, viewerUuid, viewerName, isAdmin, panelUrl, backAction, StaffTab.PUNISHMENTS);
+        super(PluginServices.locale().text("menus.titles.recent_punishments"), platform, httpClient, viewerUuid, viewerName, isAdmin, panelUrl, backAction, StaffTab.PUNISHMENTS);
         this.recentPunishments = preloadedData != null ? new ArrayList<>(preloadedData) : new ArrayList<>();
 
         if (preloadedData == null)
@@ -89,7 +89,7 @@ public class RecentPunishmentsMenu extends BaseStaffListMenu<RecentPunishmentsMe
 
     @Override
     protected CirrusItem emptyPlaceholder() {
-        return createEmptyPlaceholder(PluginServices.locale().getMessage("menus.empty.punishments"));
+        return createEmptyPlaceholder(PluginServices.locale().text("menus.empty.punishments"));
     }
 
     @Override
@@ -99,7 +99,7 @@ public class RecentPunishmentsMenu extends BaseStaffListMenu<RecentPunishmentsMe
         Object typeNameObj = punishment.getDataMap().get(Punishment.DATA_KEY_TYPE_NAME);
         String typeName = typeNameObj != null ? typeNameObj.toString() : punishment.getTypeCategory();
 
-        Map<String, String> extraVars = mapOf("player", pwp.getPlayerName() != null ? pwp.getPlayerName() : localeManager().getUnknownWord());
+        Map<String, Object> extraVars = mapOf("player", localeManager().orUnknown(pwp.getPlayerName()));
 
         return PunishmentItemRenderer.render(punishment, typeName, "menus.recent_item", extraVars);
     }
@@ -115,7 +115,7 @@ public class RecentPunishmentsMenu extends BaseStaffListMenu<RecentPunishmentsMe
         UUID playerUuid = pwp.getPlayerUuid();
         click.clickedMenu().close();
         if (playerUuid == null) {
-            sendMessage(localeManager().getMessage("menus.common.load_profile_failed"));
+            sendMessage(localeManager().text("menus.common.load_profile_failed"));
             return;
         }
         httpClient.getPlayerProfile(playerUuid).thenAccept(response -> {
@@ -124,10 +124,10 @@ public class RecentPunishmentsMenu extends BaseStaffListMenu<RecentPunishmentsMe
                     response.getProfile(), pwp.getPunishment(), isAdmin, panelUrl, returnToPunishments)
                     .display(click.player());
             } else {
-                sendMessage(localeManager().getMessage("menus.common.load_profile_failed"));
+                sendMessage(localeManager().text("menus.common.load_profile_failed"));
             }
         }).exceptionally(e -> {
-            sendMessage(localeManager().getMessage("menus.common.load_profile_error", mapOf("error", String.valueOf(e.getMessage()))));
+            sendMessage(localeManager().text("menus.common.load_profile_error", mapOf("error", String.valueOf(e.getMessage()))));
             return null;
         });
     }

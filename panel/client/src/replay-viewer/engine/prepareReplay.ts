@@ -55,8 +55,8 @@ function initialStates(replay: ParsedReplay): (world: number, x: number, y: numb
   return (world, x, y, z) => worlds.get(world)?.get(blockSectionKey(x, y, z))?.[localIndex(x, y, z)] ?? 0;
 }
 
-export async function prepareReplayData(buffer: ArrayBuffer): Promise<PreparedReplay> {
-  const replay = await readReplay(buffer);
+export async function prepareReplayData(buffer: ArrayBuffer, formatVersion: number | null): Promise<PreparedReplay> {
+  const replay = await readReplay(buffer, formatVersion);
   const timeline = buildTimelineData(replay, initialStates(replay));
   const handled = new Set<number>();
   replay.palette.forEach((state, index) => {

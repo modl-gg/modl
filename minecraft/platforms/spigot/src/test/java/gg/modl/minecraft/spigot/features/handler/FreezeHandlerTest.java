@@ -1,9 +1,11 @@
 package gg.modl.minecraft.spigot.features.handler;
 
+import gg.modl.minecraft.core.text.ChatText;
 import gg.modl.minecraft.features.FeatureScheduler;
 import gg.modl.minecraft.features.FeatureTask;
 import gg.modl.minecraft.features.locale.FeaturesLocaleManager;
 import gg.modl.minecraft.core.util.PluginLogger;
+import gg.modl.minecraft.spigot.TestChats;
 import gg.modl.minecraft.spigot.ReceivedChat;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -34,6 +36,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
+import org.mockito.invocation.InvocationOnMock;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -54,8 +57,13 @@ class FreezeHandlerTest {
     private final UUID frozenUuid = UUID.randomUUID();
     private final Player frozenPlayer = mock(Player.class);
     private final FreezeHandler freezeHandler =
-            new FreezeHandler(mock(JavaPlugin.class), mock(FeaturesLocaleManager.class, RETURNS_SMART_NULLS),
-                    mock(PluginLogger.class), scheduler);
+            new FreezeHandler(mock(JavaPlugin.class), mock(FeaturesLocaleManager.class, FreezeHandlerTest::emptyText),
+                    mock(PluginLogger.class), scheduler, TestChats.chat());
+
+    private static Object emptyText(InvocationOnMock invocation) throws Throwable {
+        if (invocation.getMethod().getReturnType() == ChatText.class) return ChatText.literal("");
+        return RETURNS_SMART_NULLS.answer(invocation);
+    }
 
     FreezeHandlerTest() {
         when(world.getUID()).thenReturn(worldId);

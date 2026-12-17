@@ -8,6 +8,9 @@ import { FluidMesher } from './FluidMesher.ts';
 import { LIGHT_SCALE, type LayerMesh, MeshBuilder, type QuadVertex } from './MeshBuilder.ts';
 import { BiomeTints } from './BiomeTints.ts';
 import type { Colormaps } from './Tints.ts';
+import { SECTION_BLOCKS_PER_AXIS } from '../../format/ReplayLimits.ts';
+import { blockIndex, sectionOrigin } from '../../format/WorldLayout.ts';
+import { MAX_LIGHT, packedBlock, packedSky } from './PackedLight.ts';
 
 export interface SectionMesh {
   readonly solid: LayerMesh;
@@ -62,22 +65,23 @@ export class SectionMesher {
     const world = this.context.world;
     const states = world.section(sectionX, sectionY, sectionZ)?.states ?? null;
     if (states !== null) {
-      const originX = sectionX * 16;
-      const originY = sectionY * 16;
-      const originZ = sectionZ * 16;
-      for (let index = 0; index < 4096; index++) {
-        const stateIndex = states[index] ?? 0;
-        if (stateIndex === 0) continue;
-        const render = this.context.renders.get(stateIndex);
-        if (render.air) continue;
-        const localX = index & 15;
-        const localZ = (index >> 4) & 15;
-        const localY = index >> 8;
-        const x = originX + localX;
-        const y = originY + localY;
-        const z = originZ + localZ;
-        this.meshBlock(render, x, y, z, localX, localY, localZ);
-        if (render.block.fluid !== null) this.fluids.mesh(render, x, y, z, localX, localY, localZ);
+      const originX = sectionOrigin(sectionX);
+      const originY = sectionOrigin(sectionY);
+      const originZ = sectionOrigin(sectionZ);
+      for (let localY = 0; localY < SECTION_BLOCKS_PER_AXIS; localY++) {
+        for (let localZ = 0; localZ < SECTION_BLOCKS_PER_AXIS; localZ++) {
+          for (let localX = 0; localX < SECTION_BLOCKS_PER_AXIS; localX++) {
+            const stateIndex = states[blockIndex(localX, localY, localZ)] ?? 0;
+            if (stateIndex === 0) continue;
+            const render = this.context.renders.get(stateIndex);
+            if (render.air) continue;
+            const x = originX + localX;
+            const y = originY + localY;
+            const z = originZ + localZ;
+            this.meshBlock(render, x, y, z, localX, localY, localZ);
+            if (render.block.fluid !== null) this.fluids.mesh(render, x, y, z, localX, localY, localZ);
+          }
+        }
       }
     }
     return {
@@ -161,8 +165,8 @@ export class SectionMesher {
     const a = side1 === 0 ? center : side1;
     const b = side2 === 0 ? center : side2;
     const c = diagonal === 0 ? center : diagonal;
-    this.cornerSky[corner] = ((a >> 4) + (b >> 4) + (c >> 4) + (center >> 4)) / 4;
-    this.cornerBlock[corner] = ((a & 15) + (b & 15) + (c & 15) + (center & 15)) / 4;
+    this.cornerSky[corner] = (packedSky(a) + packedSky(b) + packedSky(c) + packedSky(center)) / 4;
+    this.cornerBlock[corner] = (packedBlock(a) + packedBlock(b) + packedBlock(c) + packedBlock(center)) / 4;
   }
 
   private tintColor(render: BlockRender, x: number, y: number, z: number): number {
@@ -217,7 +221,7 @@ export class SectionMesher {
       for (let corner = 0; corner < 4; corner++) {
         const weight = weights[corner] ?? 0;
         ao += (this.cornerAo[corner] ?? 1) * weight;
-        sky += (this.cornerSky[corner] ?? 15) * weight;
+        sky += (this.cornerSky[corner] ?? MAX_LIGHT) * weight;
         block += (this.cornerBlock[corner] ?? 0) * weight;
       }
       vertex.x = localX + px;

@@ -15,6 +15,11 @@ public class ReplayValidationGate {
         return permits.tryAcquire() ? Optional.of(new Permit(permits)) : Optional.empty();
     }
 
+    public Permit enter() throws InterruptedException {
+        permits.acquire();
+        return new Permit(permits);
+    }
+
     public static final class Permit implements AutoCloseable {
         private final Semaphore permits;
         private final AtomicBoolean released = new AtomicBoolean();

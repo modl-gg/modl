@@ -10,7 +10,7 @@ fail() {
   exit 1
 }
 
-./gradlew --quiet verifyReleaseEnvelope -Pmodl.releaseEnvelope="$ENVELOPE" -Pmodl.releaseManifestFile="$MANIFEST" \
+./gradlew --quiet verifyReleaseEnvelope -Pmodl.releaseEnvelope="$ENVELOPE" -Pmodl.releaseManifestFile="$MANIFEST" -Pmodl.releaseTrustedKeys="$KEYS_FILE" \
   -Pmodl.releaseArtifacts="$DIST_DIR" -Pmodl.releaseImageJars="$IMAGE_JARS" -Pmodl.releaseImageDigest="$IMAGE_DIGEST" \
   || fail "The signed release does not verify against the release keys, the reviewed manifest, the artifacts, and the image"
 

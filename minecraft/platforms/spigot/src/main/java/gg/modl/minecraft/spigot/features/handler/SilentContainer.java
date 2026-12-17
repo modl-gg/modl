@@ -1,5 +1,6 @@
 package gg.modl.minecraft.spigot.features.handler;
 
+import gg.modl.minecraft.core.text.ChatText;
 import org.bukkit.Bukkit;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
@@ -20,8 +21,8 @@ final class SilentContainer implements InventoryHolder {
         return Math.max(1, Math.min(MAX_ROWS, rows)) * ROW_SLOTS;
     }
 
-    static Inventory create(int size, String title) {
-        return new SilentContainer(size, title).inventory;
+    static Inventory create(int size, ChatText title) {
+        return new SilentContainer(size, title.legacyText()).inventory;
     }
 
     static boolean isSilent(@Nullable Inventory inventory) {

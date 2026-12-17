@@ -3,6 +3,7 @@ package gg.modl.minecraft.core.login;
 import gg.modl.minecraft.api.http.PanelUnavailableException;
 import gg.modl.minecraft.core.boot.CoreState;
 import gg.modl.minecraft.core.locale.LocaleManager;
+import gg.modl.minecraft.core.text.ChatText;
 import gg.modl.minecraft.core.util.ApiFailures;
 import gg.modl.minecraft.core.util.Throwables;
 
@@ -20,32 +21,32 @@ public final class LoginMessages {
         this.localeManager = localeManager;
     }
 
-    public String failure(Throwable error) {
+    public ChatText failure(Throwable error) {
         Throwable cause = Throwables.rootCause(error);
-        if (ApiFailures.isDatabaseMoving(cause)) return localeManager.getMessage(ApiFailures.DATABASE_MOVING_KEY);
+        if (ApiFailures.isDatabaseMoving(cause)) return localeManager.text(ApiFailures.DATABASE_MOVING_KEY);
         if (cause instanceof TimeoutException || cause instanceof InterruptedIOException
                 || cause instanceof PanelUnavailableException) {
-            return localeManager.getMessage(CONNECTION_FAILED_KEY);
+            return localeManager.text(CONNECTION_FAILED_KEY);
         }
         if (ApiFailures.isVersionRefusal(cause)) {
-            return localeManager.getMessage(CoreState.INCOMPATIBLE.refusalMessageKey());
+            return localeManager.text(CoreState.INCOMPATIBLE.refusalMessageKey());
         }
         return unverifiable();
     }
 
-    public String unverifiable() {
-        return localeManager.getMessage(BAN_CHECK_FAILED_KEY);
+    public ChatText unverifiable() {
+        return localeManager.text(BAN_CHECK_FAILED_KEY);
     }
 
-    public String invalidName() {
-        return localeManager.getMessage(INVALID_NAME_KEY);
+    public ChatText invalidName() {
+        return localeManager.text(INVALID_NAME_KEY);
     }
 
-    public String notChecked() {
-        return localeManager.getMessage(NOT_CHECKED_KEY);
+    public ChatText notChecked() {
+        return localeManager.text(NOT_CHECKED_KEY);
     }
 
-    public String statWipe() {
-        return localeManager.getMessage(STAT_WIPE_KEY);
+    public ChatText statWipe() {
+        return localeManager.text(STAT_WIPE_KEY);
     }
 }

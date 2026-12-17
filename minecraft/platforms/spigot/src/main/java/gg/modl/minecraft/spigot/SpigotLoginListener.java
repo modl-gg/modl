@@ -21,10 +21,12 @@ public final class SpigotLoginListener implements Listener {
     private final LoginEntrance entrance;
     private final PluginLogger logger;
     private final SkinTextureSource preLoginTextures;
+    private final SpigotDisconnects disconnects;
 
-    public SpigotLoginListener(LoginEntrance entrance, PluginLogger logger) {
+    public SpigotLoginListener(LoginEntrance entrance, PluginLogger logger, SpigotDisconnects disconnects) {
         this.entrance = entrance;
         this.logger = logger;
+        this.disconnects = disconnects;
         this.preLoginTextures = NativeSkinTextures.detect(AsyncPlayerPreLoginEvent.class, logger);
     }
 
@@ -35,7 +37,7 @@ public final class SpigotLoginListener implements Listener {
             return;
         }
         LoginVerdict verdict = await(event);
-        if (!verdict.isAdmitted()) event.disallow(AsyncPlayerPreLoginEvent.Result.KICK_OTHER, Colors.get(verdict.refusal()));
+        if (!verdict.isAdmitted()) disconnects.refuse(event, verdict.refusalText());
     }
 
     private LoginVerdict await(AsyncPlayerPreLoginEvent event) {
@@ -45,10 +47,10 @@ public final class SpigotLoginListener implements Listener {
             return entrance.admit(attempt).get(LoginBudget.SECONDS + RESULT_MARGIN_SECONDS, TimeUnit.SECONDS);
         } catch (InterruptedException interrupted) {
             Thread.currentThread().interrupt();
-            return LoginVerdict.refused(entrance.refusalAfterFailure());
+            return LoginVerdict.refused(entrance.refusalTextAfterFailure());
         } catch (ExecutionException | TimeoutException | RuntimeException failure) {
             logger.warning("The login check for " + event.getName() + " failed: " + failure);
-            return LoginVerdict.refused(entrance.refusalAfterFailure());
+            return LoginVerdict.refused(entrance.refusalTextAfterFailure());
         }
     }
 

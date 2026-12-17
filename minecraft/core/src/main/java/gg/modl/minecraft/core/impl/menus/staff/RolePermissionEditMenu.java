@@ -8,10 +8,10 @@ import dev.simplix.cirrus.item.CirrusItemType;
 import dev.simplix.cirrus.model.CallResult;
 import dev.simplix.cirrus.model.Click;
 import dev.simplix.cirrus.player.CirrusPlayerWrapper;
-import dev.simplix.cirrus.text.CirrusChatElement;
 import gg.modl.minecraft.api.http.ModlHttpClient;
 import gg.modl.minecraft.api.http.request.RolePermissionChange;
 import gg.modl.minecraft.core.Platform;
+import gg.modl.minecraft.core.impl.menus.util.CirrusText;
 import gg.modl.minecraft.core.impl.menus.util.MenuAsync;
 import gg.modl.minecraft.core.impl.menus.util.StaffViewer;
 import gg.modl.minecraft.core.locale.LocaleManager;
@@ -19,6 +19,8 @@ import gg.modl.minecraft.core.impl.menus.base.BaseStaffListMenu;
 import gg.modl.minecraft.core.impl.menus.util.MenuItems;
 import gg.modl.minecraft.core.impl.menus.util.MenuSlots;
 import gg.modl.minecraft.core.staff.action.StaffRequirements;
+import gg.modl.minecraft.core.text.ChatText;
+import gg.modl.minecraft.core.text.NamedColor;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.Setter;
@@ -57,7 +59,7 @@ public class RolePermissionEditMenu extends BaseStaffListMenu<RolePermissionEdit
     public RolePermissionEditMenu(Platform platform, ModlHttpClient httpClient, UUID viewerUuid, String viewerName,
                                    boolean isAdmin, PanelUrl panelUrl, RoleListMenu.Role role, RolePermissionCatalog catalog,
                                    RoleEditor editor, @Nullable Consumer<CirrusPlayerWrapper> backAction) {
-        super(PluginServices.locale().getMessage("menus.titles.edit_role", mapOf("role", String.valueOf(role.getName()))), platform, httpClient, viewerUuid, viewerName, isAdmin, panelUrl, backAction);
+        super(PluginServices.locale().text("menus.titles.edit_role", mapOf("role", String.valueOf(role.getName()))), platform, httpClient, viewerUuid, viewerName, isAdmin, panelUrl, backAction);
         this.role = role;
         this.catalog = catalog;
         this.editor = editor;
@@ -81,8 +83,8 @@ public class RolePermissionEditMenu extends BaseStaffListMenu<RolePermissionEdit
         boolean hasChanges = !enabledPermissions.equals(originalPermissions);
         items.put(MenuSlots.FILTER_BUTTON, CirrusItem.of(
                 hasChanges ? CirrusItemType.LIME_DYE : CirrusItemType.GRAY_DYE,
-                CirrusChatElement.ofLegacyText(locale.getMessage(KEY + (hasChanges ? "apply_changes" : "no_changes"))),
-                MenuItems.lore(locale.getMessage(KEY + (hasChanges ? "apply_changes_lore" : "no_changes_lore")))
+                CirrusText.element(locale.text(KEY + (hasChanges ? "apply_changes" : "no_changes"))),
+                MenuItems.lore(locale.text(KEY + (hasChanges ? "apply_changes_lore" : "no_changes_lore")))
         ).actionHandler("applyPermissions"));
 
         return items;
@@ -97,20 +99,20 @@ public class RolePermissionEditMenu extends BaseStaffListMenu<RolePermissionEdit
     protected CirrusItem emptyPlaceholder() {
         if (!hasPermission)
             return MenuItems.localized(CirrusItemType.BARRIER, "menus.common.no_permission", KEY + "no_permission_lore");
-        return createEmptyPlaceholder(localeManager().getMessage("menus.empty.permissions"));
+        return createEmptyPlaceholder(localeManager().text("menus.empty.permissions"));
     }
 
     @Override
     protected CirrusItem mapItem(Permission permission) {
         boolean changed = permission.isEnabled() != originalPermissions.contains(permission.getNode());
-        String suffix = changed ? MenuItems.COLOR_YELLOW + " *" : "";
+        ChatText suffix = changed ? ChatText.literal(" *").colored(NamedColor.YELLOW) : ChatText.empty();
         String displayPrefix = catalog.hasGrantableParent(permission.getNode()) ? "  ↳ " : "";
 
         if (catalog.grantedByParent(permission.getNode(), enabledPermissions)) {
             CirrusItem item = CirrusItem.of(
                     CirrusItemType.LIME_DYE,
-                    CirrusChatElement.ofLegacyText(MenuItems.COLOR_GREEN + displayPrefix + label(permission.getNode())),
-                    MenuItems.lore(localeManager().getMessage(KEY + "auto_granted"))
+                    CirrusText.element(ChatText.value(displayPrefix + label(permission.getNode())).colored(NamedColor.GREEN)),
+                    MenuItems.lore(localeManager().text(KEY + "auto_granted"))
             );
             item.glow();
             return item;
@@ -119,17 +121,17 @@ public class RolePermissionEditMenu extends BaseStaffListMenu<RolePermissionEdit
         if (!editor.canGrant(permission.getNode())) {
             return CirrusItem.of(
                 permission.isEnabled() ? CirrusItemType.LIME_DYE : CirrusItemType.GRAY_DYE,
-                CirrusChatElement.ofLegacyText(MenuItems.COLOR_DARK_GRAY + displayPrefix + label(permission.getNode())),
-                MenuItems.lore(localeManager().getMessage(KEY + "not_grantable"))
+                CirrusText.element(ChatText.value(displayPrefix + label(permission.getNode())).colored(NamedColor.DARK_GRAY)),
+                MenuItems.lore(localeManager().text(KEY + "not_grantable"))
             );
         }
 
         return CirrusItem.of(
             permission.isEnabled() ? CirrusItemType.LIME_DYE : CirrusItemType.GRAY_DYE,
-            CirrusChatElement.ofLegacyText(
-                (permission.isEnabled() ? MenuItems.COLOR_GREEN : MenuItems.COLOR_GRAY) + displayPrefix + label(permission.getNode()) + suffix
-            ),
-            MenuItems.lore(localeManager().getMessage(MenuItems.CLICK_TO_TOGGLE))
+            CirrusText.element(ChatText.value(displayPrefix + label(permission.getNode()))
+                .colored(permission.isEnabled() ? NamedColor.GREEN : NamedColor.GRAY)
+                .append(suffix)),
+            MenuItems.lore(localeManager().text(MenuItems.CLICK_TO_TOGGLE))
         );
     }
 
@@ -188,16 +190,16 @@ public class RolePermissionEditMenu extends BaseStaffListMenu<RolePermissionEdit
         if (!mayEdit()) return;
         RolePermissionChange change = RolePermissionChange.between(originalPermissions, enabledPermissions);
         if (change.isEmpty()) {
-            sendMessage(localeManager().getMessage(KEY + "nothing_to_save"));
+            sendMessage(localeManager().text(KEY + "nothing_to_save"));
             return;
         }
 
-        sendMessage(localeManager().getMessage(KEY + "saving", mapOf("role", String.valueOf(role.getName()))));
+        sendMessage(localeManager().text(KEY + "saving", mapOf("role", String.valueOf(role.getName()))));
 
         String issuerId = PluginServices.cache().getStaffId(viewerUuid);
         MenuAsync.consume(platform, viewerUuid,
                 httpClient.updateRolePermissions(role.getId(), change, issuerId), saved -> {
-            sendMessage(localeManager().getMessage(KEY + "saved"));
+            sendMessage(localeManager().text(KEY + "saved"));
             if (backAction != null) backAction.accept(click.player());
         });
     }

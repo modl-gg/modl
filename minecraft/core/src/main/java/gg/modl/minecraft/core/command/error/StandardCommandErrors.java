@@ -1,5 +1,6 @@
 package gg.modl.minecraft.core.command.error;
 
+import gg.modl.minecraft.core.text.ChatText;
 import revxrsal.commands.exception.CommandErrorException;
 import revxrsal.commands.exception.CooldownException;
 import revxrsal.commands.exception.EnumNotFoundException;
@@ -34,7 +35,7 @@ final class StandardCommandErrors {
     private StandardCommandErrors() {
     }
 
-    static void addTo(CommandErrorCatalog catalog, LongFunction<String> spanFormat) {
+    static void addTo(CommandErrorCatalog catalog, LongFunction<ChatText> spanFormat) {
         addInputErrors(catalog);
         addValueErrors(catalog);
         addLimitErrors(catalog);

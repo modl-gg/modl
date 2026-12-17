@@ -100,9 +100,9 @@ class RolePermissionEditMenuTest {
 
         assertTrue(menu.toggleable(held));
         assertFalse(menu.toggleable(lacking));
-        assertEquals(Collections.singletonList(locale.getMessage("menus.role_permissions.not_grantable")),
+        assertEquals(Collections.singletonList(locale.text("menus.role_permissions.not_grantable").legacyText()),
                 lore(menu.mapItem(lacking)));
-        assertEquals(Collections.singletonList(locale.getMessage(MenuItems.CLICK_TO_TOGGLE)), lore(menu.mapItem(held)));
+        assertEquals(Collections.singletonList(locale.text(MenuItems.CLICK_TO_TOGGLE).legacyText()), lore(menu.mapItem(held)));
     }
 
     @Test

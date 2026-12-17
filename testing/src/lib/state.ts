@@ -13,6 +13,7 @@ export function isTopologyName(value: string): value is TopologyName {
 
 export const PAPER_LINE_NAMES = ["latest", "1.21", "legacy", "folia"] as const;
 export type PaperLineName = (typeof PAPER_LINE_NAMES)[number];
+export const DEFAULT_LINE: PaperLineName = "latest";
 
 export type { FabricLineName };
 export const FABRIC_LINE_NAMES: readonly FabricLineName[] = FABRIC_TARGETS.map((target) => fabricLineName(target));
@@ -59,6 +60,7 @@ export interface ServerState {
 
 export const REMOTE_BACKEND_KINDS = ["jar", "compose"] as const;
 export type RemoteBackendKind = (typeof REMOTE_BACKEND_KINDS)[number];
+export const DEFAULT_REMOTE_BACKEND: RemoteBackendKind = "jar";
 
 export function isRemoteBackendKind(value: string): value is RemoteBackendKind {
   return (REMOTE_BACKEND_KINDS as readonly string[]).includes(value);

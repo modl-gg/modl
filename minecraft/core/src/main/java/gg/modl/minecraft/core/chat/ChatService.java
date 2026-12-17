@@ -22,6 +22,7 @@ import gg.modl.minecraft.core.staff.action.StaffActionGate;
 import gg.modl.minecraft.core.staff.action.StaffActors;
 import gg.modl.minecraft.core.staff.action.StaffRequirements;
 
+import gg.modl.minecraft.core.text.ChatText;
 import java.util.UUID;
 import java.util.function.Consumer;
 
@@ -66,7 +67,7 @@ public final class ChatService {
     }
 
     public Result handleChat(UUID senderUuid, String senderName, String message,
-                             boolean alreadyCancelled, Consumer<String> sendMessage) {
+                             boolean alreadyCancelled, Consumer<ChatText> sendMessage) {
         if (alreadyCancelled) return Result.CANCELLED;
         if (PluginServices.chatInput().handleChat(senderUuid, message)) return Result.CANCELLED;
 
@@ -84,13 +85,12 @@ public final class ChatService {
         return gatePublicChat(senderUuid, senderName, message, isStaff, sendMessage);
     }
 
-    public void sendLocalChat(UUID senderUuid, String senderName, String message, Consumer<String> sendMessage) {
+    public void sendLocalChat(UUID senderUuid, String senderName, String message, Consumer<ChatText> sendMessage) {
         boolean isStaff = PermissionUtil.isStaff(senderUuid, cache);
         if (gatePublicChat(senderUuid, senderName, message, isStaff, sendMessage) == Result.CANCELLED) return;
 
         String serverName = platform.getPlayerServer(senderUuid);
-        String line = localeManager.getMessageWithPlayerText("staff_chat.local_message",
-                mapOf(), mapOf("player", senderName, "message", message));
+        ChatText line = localeManager.text("staff_chat.local_message", mapOf("player", senderName, "message", message));
         for (AbstractPlayer recipient : platform.getOnlinePlayers()) {
             if (serverName.equals(platform.getPlayerServer(recipient.getUuid()))) {
                 platform.sendMessage(recipient.getUuid(), line);
@@ -100,10 +100,10 @@ public final class ChatService {
     }
 
     private Result gatePublicChat(UUID senderUuid, String senderName, String message, boolean isStaff,
-                                  Consumer<String> sendMessage) {
+                                  Consumer<ChatText> sendMessage) {
         if (!chatManagementService.canSendMessage(senderUuid, isStaff)) {
             if (!chatManagementService.isChatEnabled()) {
-                sendMessage.accept(localeManager.getMessage("chat_management.chat_disabled"));
+                sendMessage.accept(localeManager.text("chat_management.chat_disabled"));
             } else {
                 sendSlowModeWait(senderUuid, sendMessage);
             }
@@ -118,8 +118,7 @@ public final class ChatService {
         }
 
         if (moderation.isFrozen(senderUuid)) {
-            String frozenChat = localeManager.getMessageWithPlayerText("freeze.frozen_chat",
-                    mapOf(), mapOf("player", senderName, "message", message));
+            ChatText frozenChat = localeManager.text("freeze.frozen_chat", mapOf("player", senderName, "message", message));
             platform.staffBroadcast(frozenChat);
             sendMessage.accept(frozenChat);
             return Result.CANCELLED;
@@ -139,12 +138,11 @@ public final class ChatService {
         chatMessageCache.addMessage(serverName, senderUuid.toString(), senderName, message);
         chatCommandLogService.addChatMessage(senderUuid.toString(), senderName, message, serverName);
 
-        String intercepted = null;
+        ChatText intercepted = null;
         for (UUID interceptor : networkChatInterceptService.getInterceptors()) {
             if (!receivesInterceptedChat(interceptor, senderUuid, serverName)) continue;
             if (intercepted == null) {
-                intercepted = localeManager.getMessageWithPlayerText("intercept_chat.format",
-                        mapOf(), mapOf("server", serverName, "player", senderName, "message", message));
+                intercepted = localeManager.text("intercept_chat.format", mapOf("server", serverName, "player", senderName, "message", message));
             }
             platform.sendMessage(interceptor, intercepted);
         }
@@ -156,22 +154,22 @@ public final class ChatService {
         return staffActionGate.allows(StaffActors.player(interceptor, platform), StaffRequirements.INTERCEPT_CHAT);
     }
 
-    private void postFromStaffChatMode(UUID senderUuid, String senderName, String message, Consumer<String> sendMessage) {
+    private void postFromStaffChatMode(UUID senderUuid, String senderName, String message, Consumer<ChatText> sendMessage) {
         try {
             staffActionGate.require(StaffActors.player(senderUuid, platform), StaffRequirements.STAFF);
         } catch (StaffActionDenied denied) {
             staffChatService.setMode(senderUuid, ChatMode.NORMAL);
-            sendMessage.accept(localeManager.getMessage("staff_chat.mode_lost"));
+            sendMessage.accept(localeManager.text("staff_chat.mode_lost"));
             return;
         }
         postToStaffChat(senderUuid, senderName, message);
     }
 
-    private void postWithPrefix(UUID senderUuid, String senderName, String message, Consumer<String> sendMessage) {
+    private void postWithPrefix(UUID senderUuid, String senderName, String message, Consumer<ChatText> sendMessage) {
         try {
             staffActionGate.require(StaffActors.player(senderUuid, platform), StaffRequirements.STAFF);
         } catch (StaffActionDenied denied) {
-            sendMessage.accept(denied.getMessage());
+            sendMessage.accept(denied.reason());
             return;
         }
         String unprefixed = staffChatConfig.stripPrefix(message).trim();
@@ -180,12 +178,13 @@ public final class ChatService {
 
     private void postToStaffChat(UUID senderUuid, String senderName, String message) {
         String panelName = cache.getStaffDisplayName(senderUuid);
-        platform.staffBroadcast(staffChatConfig.formatMessage(senderName, panelName, message));
+        platform.staffBroadcast(staffChatConfig.formatMessage(ChatText.value(senderName),
+                panelName != null ? ChatText.value(panelName) : null, message));
     }
 
-    private void sendSlowModeWait(UUID senderUuid, Consumer<String> sendMessage) {
+    private void sendSlowModeWait(UUID senderUuid, Consumer<ChatText> sendMessage) {
         int remaining = chatManagementService.getSlowModeRemaining(senderUuid);
-        sendMessage.accept(localeManager.getMessage("chat_management.slow_mode_wait",
+        sendMessage.accept(localeManager.text("chat_management.slow_mode_wait",
                 mapOf("seconds", String.valueOf(remaining))));
     }
 }

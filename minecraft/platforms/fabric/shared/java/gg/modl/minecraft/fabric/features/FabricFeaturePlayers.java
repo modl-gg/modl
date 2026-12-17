@@ -3,7 +3,6 @@ package gg.modl.minecraft.fabric.features;
 import gg.modl.minecraft.fabric.FabricServer;
 import gg.modl.minecraft.fabric.compat.Ids;
 import gg.modl.minecraft.fabric.compat.Profiles;
-import gg.modl.minecraft.fabric.text.FabricText;
 import gg.modl.minecraft.features.FeaturePlayer;
 import gg.modl.minecraft.features.FeaturePlayerProvider;
 import net.minecraft.server.MinecraftServer;
@@ -61,14 +60,6 @@ final class FabricFeaturePlayers implements FeaturePlayerProvider {
         @Override
         public String getName() {
             return name;
-        }
-
-        @Override
-        public void sendMessage(String message) {
-            server.execute(() -> {
-                ServerPlayer player = server.player(uuid);
-                if (player != null) player.sendSystemMessage(FabricText.colored(message));
-            });
         }
 
         @Override

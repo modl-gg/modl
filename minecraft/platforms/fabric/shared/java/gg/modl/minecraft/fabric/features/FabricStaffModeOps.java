@@ -1,5 +1,6 @@
 package gg.modl.minecraft.fabric.features;
 
+import gg.modl.minecraft.core.text.ChatText;
 import gg.modl.minecraft.core.util.PluginLogger;
 import gg.modl.minecraft.fabric.FabricServer;
 import gg.modl.minecraft.fabric.compat.Ids;
@@ -236,7 +237,7 @@ final class FabricStaffModeOps implements StaffModeOps {
     }
 
     @Override
-    public void sendMessage(UUID uuid, String message) {
+    public void sendMessage(UUID uuid, ChatText message) {
         ServerPlayer player = server.player(uuid);
         if (player != null) player.sendSystemMessage(FabricText.colored(message));
     }

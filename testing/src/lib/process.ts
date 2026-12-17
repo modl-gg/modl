@@ -70,6 +70,13 @@ export async function runProcess(command: string, args: string[], options: RunOp
       }
       resolve(result);
     });
+    child.stdin.on("error", (error) => {
+      if (!isBrokenPipe(error)) stderr.push(Buffer.from(`${error.message}\n`));
+    });
     child.stdin.end(options.input ?? "");
   });
+}
+
+function isBrokenPipe(error: Error): boolean {
+  return "code" in error && error.code === "EPIPE";
 }

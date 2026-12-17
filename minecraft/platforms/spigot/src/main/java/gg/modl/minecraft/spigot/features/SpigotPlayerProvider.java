@@ -10,11 +10,10 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 
 public class SpigotPlayerProvider implements FeaturePlayerProvider {
-
     @Override
     public Collection<FeaturePlayer> getOnlinePlayers() {
         return Bukkit.getOnlinePlayers().stream()
-                .map(SpigotFeaturePlayer::new)
+                .map(player -> new SpigotFeaturePlayer(player))
                 .collect(Collectors.toList());
     }
 

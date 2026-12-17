@@ -1,5 +1,6 @@
 package gg.modl.minecraft.features.freeze;
 
+import gg.modl.minecraft.core.text.ChatText;
 import gg.modl.minecraft.features.locale.FeaturesLocaleManager;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import org.junit.jupiter.api.Test;
@@ -153,8 +154,8 @@ class FreezeCoreTest {
         final List<String> hookEvents = new ArrayList<>();
 
         @Override
-        public void sendMessage(UUID uuid, String message) {
-            sent.add(new Sent(uuid, message));
+        public void sendMessage(UUID uuid, ChatText message) {
+            sent.add(new Sent(uuid, message.legacyText()));
         }
 
         @Override

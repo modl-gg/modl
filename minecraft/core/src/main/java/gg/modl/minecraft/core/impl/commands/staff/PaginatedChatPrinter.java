@@ -1,5 +1,6 @@
 package gg.modl.minecraft.core.impl.commands.staff;
 
+import gg.modl.minecraft.core.command.ChatTextActor;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.util.Pagination;
 import revxrsal.commands.command.CommandActor;
@@ -25,7 +26,7 @@ final class PaginatedChatPrinter {
     static void printPageWithTotal(CommandActor actor, LocaleManager localeManager, List<?> entries,
                                    int perPage, int page, String totalKey, EntryRenderer renderer) {
         Pagination.Page pg = printPage(entries, perPage, page, renderer);
-        actor.reply(localeManager.getMessage(totalKey, mapOf(
+        ChatTextActor.reply(actor, localeManager.text(totalKey, mapOf(
                 "count", String.valueOf(entries.size()),
                 "page", String.valueOf(pg.getPage()),
                 "total_pages", String.valueOf(pg.getTotalPages())

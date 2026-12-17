@@ -37,7 +37,7 @@ public class StaffModifyPunishmentMenu extends BaseStaffMenu {
         this.modActions = new PunishmentModificationActions(platform, httpClient, viewerUuid, viewerName,
                 targetAccount.getMinecraftUuid(), punishment, this::sendMessage, this::refreshMenu, this::display);
 
-        title(localeManager().getMessage("menus.titles.modify_punishment"));
+        title(localeManager().text("menus.titles.modify_punishment"));
         buildMenu();
     }
 

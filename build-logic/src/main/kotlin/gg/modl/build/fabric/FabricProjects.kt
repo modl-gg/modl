@@ -7,7 +7,7 @@ import org.gradle.api.initialization.Settings
 class FabricProjects : Plugin<Settings> {
     override fun apply(settings: Settings) {
         if (settings.providers.gradleProperty(SKIP_PROPERTY).map(String::toBoolean).getOrElse(false)) return
-        val targets = FabricTargets.parse(settings.providers.fileContents(settings.layout.settingsDirectory.file(FabricTargets.FILE)).asText.get())
+        val targets = FabricTargets.read(settings.providers, settings.layout.settingsDirectory)
         val adapters = targets.map(FabricTargetSpec::projectName)
         val fabricDirectory = settings.settingsDir.resolve(FABRIC_DIRECTORY)
         adapters.filterNot { fabricDirectory.resolve(it).resolve(BUILD_FILE).isFile }.takeIf { it.isNotEmpty() }?.let { missing ->

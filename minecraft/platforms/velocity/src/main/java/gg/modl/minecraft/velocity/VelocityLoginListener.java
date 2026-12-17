@@ -47,10 +47,10 @@ final class VelocityLoginListener {
         LoginVerdict settled = verdict;
         if (failure != null || settled == null) {
             logger.error("The login check for {} failed", event.getPlayer().getUsername(), failure);
-            settled = LoginVerdict.refused(entrance.refusalAfterFailure());
+            settled = LoginVerdict.refused(entrance.refusalTextAfterFailure());
         }
         if (!settled.isAdmitted()) {
-            event.setResult(ResultedEvent.ComponentResult.denied(VelocityChat.component(settled.refusal())));
+            event.setResult(ResultedEvent.ComponentResult.denied(VelocityChat.component(settled.refusalText())));
         }
     }
 }

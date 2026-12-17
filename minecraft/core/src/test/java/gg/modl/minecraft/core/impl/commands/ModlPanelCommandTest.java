@@ -65,9 +65,9 @@ class ModlPanelCommandTest {
     @Test
     void aSpecificRefusalUsesItsOwnMessage() {
         assertEquals("Invalid code", ModlPanelCommand.linkFailureMessage(locale,
-                new CompletionException(new ApiClientException(400, "bad", "PANEL_LINK_CODE_INVALID"))));
+                new CompletionException(new ApiClientException(400, "bad", "PANEL_LINK_CODE_INVALID"))).plainText());
         assertEquals("Not online", ModlPanelCommand.loginFailureMessage(locale,
-                new CompletionException(new ApiClientException(409, "offline", "PANEL_LINK_NOT_ONLINE"))));
+                new CompletionException(new ApiClientException(409, "offline", "PANEL_LINK_NOT_ONLINE"))).plainText());
     }
 
     @Test
@@ -75,21 +75,21 @@ class ModlPanelCommandTest {
         PanelUnavailableException moving = new PanelUnavailableException("/v1/minecraft/panel/link-account", 503, "moving",
                 ApiFailures.DATABASE_MOVING);
 
-        assertEquals("Moving", ModlPanelCommand.linkFailureMessage(locale, new CompletionException(moving)));
-        assertEquals("Moving", ModlPanelCommand.loginFailureMessage(locale, new CompletionException(moving)));
+        assertEquals("Moving", ModlPanelCommand.linkFailureMessage(locale, new CompletionException(moving)).plainText());
+        assertEquals("Moving", ModlPanelCommand.loginFailureMessage(locale, new CompletionException(moving)).plainText());
     }
 
     @Test
     void anUnavailablePanelUsesTheSharedMessage() {
         assertEquals("Panel restarting", ModlPanelCommand.loginFailureMessage(locale,
-                new CompletionException(new PanelUnavailableException("/v1/minecraft/panel/login-link", 503, "down"))));
+                new CompletionException(new PanelUnavailableException("/v1/minecraft/panel/login-link", 503, "down"))).plainText());
     }
 
     @Test
     void anyOtherFailureUsesTheCommandsGenericMessage() {
         assertEquals("Could not link", ModlPanelCommand.linkFailureMessage(locale,
-                new CompletionException(new ApiClientException(400, "bad", "INVALID_ARGUMENT"))));
+                new CompletionException(new ApiClientException(400, "bad", "INVALID_ARGUMENT"))).plainText());
         assertEquals("Could not create link", ModlPanelCommand.loginFailureMessage(locale,
-                new CompletionException(new IllegalStateException("broken"))));
+                new CompletionException(new IllegalStateException("broken"))).plainText());
     }
 }

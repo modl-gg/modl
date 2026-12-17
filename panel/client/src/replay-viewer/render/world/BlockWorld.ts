@@ -4,11 +4,11 @@ import {
   blockInRange,
   blockSectionKey,
   localIndex,
-  nibble,
   sectionInRange,
   sectionKey,
   statesHolding,
 } from '../../format/WorldLayout.ts';
+import { MAX_LIGHT, sectionLight } from './PackedLight.ts';
 
 export interface SectionData {
   readonly states: SectionStates | null;
@@ -84,13 +84,7 @@ export class BlockWorld {
   }
 
   light(x: number, y: number, z: number): number {
-    const section = this.stored(blockSectionKey(x, y, z));
-    const defaultSky = this.options.hasSkyLight ? 15 : 0;
-    if (section === undefined) return defaultSky << 4;
-    const index = localIndex(x, y, z);
-    const sky = section.skyLight === null ? defaultSky : nibble(section.skyLight, index);
-    const block = section.blockLight === null ? 0 : nibble(section.blockLight, index);
-    return (sky << 4) | block;
+    return sectionLight(this.stored(blockSectionKey(x, y, z)), this.options.hasSkyLight ? MAX_LIGHT : 0, localIndex(x, y, z));
   }
 
   biome(x: number, y: number, z: number): number {

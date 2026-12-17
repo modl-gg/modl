@@ -6,7 +6,7 @@ import { BlockRenders } from './BlockRenders.ts';
 import type { BlockState } from '../../format/BlockState.ts';
 import type { WorldDimension } from '../../format/ReplayModel.ts';
 import { StatePalette } from '../../format/StatePalette.ts';
-import { SECTION_VOLUME, blockOrigin, sectionKey, unpackSectionKey } from '../../format/WorldLayout.ts';
+import { SECTION_VOLUME, blockOrigin, sectionKey, sectionOf, unpackSectionKey } from '../../format/WorldLayout.ts';
 import { BlockWorld, type SectionData } from './BlockWorld.ts';
 import { FLUID_SPRITES } from './FluidMesher.ts';
 import { itemModelId } from './ItemModels.ts';
@@ -166,9 +166,9 @@ export class WorldService {
     for (let dy = -1; dy <= 1; dy++) {
       for (let dz = -1; dz <= 1; dz++) {
         for (let dx = -1; dx <= 1; dx++) {
-          const sectionX = (x + dx) >> 4;
-          const sectionY = (y + dy) >> 4;
-          const sectionZ = (z + dz) >> 4;
+          const sectionX = sectionOf(x + dx);
+          const sectionY = sectionOf(y + dy);
+          const sectionZ = sectionOf(z + dz);
           if (this.world.section(sectionX, sectionY, sectionZ) === undefined) continue;
           dirty.add(sectionKey(sectionX, sectionY, sectionZ));
         }
