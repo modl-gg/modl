@@ -266,6 +266,61 @@ jobs:
             testing/reports/logs
           retention-days: 14
 
+  fabric-loader:
+    name: Fabric smoke on the newest Fabric Loader
+    needs: changes
+    if: ${{ github.event_name != 'pull_request' && needs.changes.outputs.java == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup-jdks
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            testing/package-lock.json
+
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          cache-provider: basic
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: testing/.cache/artifacts
+          key: harness-fabric-artifacts-${{ hashFiles('testing/src/lib/*artifacts.ts', 'gradle/libs.versions.toml', 'minecraft/platforms/fabric/targets.json') }}
+
+      - name: Build the release artifacts
+        env:
+          MODL_SOURCE_COMMIT: ${{ github.sha }}
+          MODL_SOURCE_REPOSITORY: ${{ github.server_url }}/${{ github.repository }}
+        run: ./gradlew dist
+
+      - name: Install the npm projects
+        run: |
+          npm ci --no-audit --no-fund
+          npm ci --prefix testing --no-audit --no-fund
+
+      - name: Run the smoke scenario on the newest Fabric target and Fabric Loader
+        run: |
+          minecraft=$(jq -r '.targets[-1].minecraft' minecraft/platforms/fabric/targets.json)
+          npm --prefix testing run cli -- scenario smoke --up standalone --line "fabric-$minecraft" --fabric-loader newest --fresh --retry-failed --down
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: fabric-loader-reports
+          path: |
+            testing/reports/scenarios
+            testing/reports/logs
+          retention-days: 14
+
   panel-e2e:
     name: Panel screenshots and flows
     needs: changes
