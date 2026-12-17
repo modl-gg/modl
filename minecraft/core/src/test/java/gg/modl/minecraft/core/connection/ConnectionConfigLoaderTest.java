@@ -29,7 +29,7 @@ class ConnectionConfigLoaderTest {
 
     @Test
     void firstStartWritesThePackagedEmbeddedDefaults() throws IOException {
-        ConnectionConfig config = loader(PlatformType.SPIGOT, ProxyForwarding.NONE).load();
+        ConnectionConfig config = loader(PlatformType.SPIGOT, DetectedForwarding.none()).load();
 
         assertEquals(ConnectionMode.EMBEDDED, config.getMode());
         assertEquals(EmbeddedSettings.DEFAULT_PORT, config.getEmbedded().getPort());
@@ -43,7 +43,7 @@ class ConnectionConfigLoaderTest {
     void aCreatedConnectionFileIsReadableOnlyByTheOwner() throws IOException {
         assumeTrue(Files.getFileStore(dataFolder).supportsFileAttributeView(PosixFileAttributeView.class));
 
-        loader(PlatformType.SPIGOT, ProxyForwarding.NONE).load();
+        loader(PlatformType.SPIGOT, DetectedForwarding.none()).load();
 
         assertEquals("rw-------", PosixFilePermissions.toString(
                 Files.getPosixFilePermissions(dataFolder.resolve(ConnectionConfig.FILE_NAME))));
@@ -55,7 +55,7 @@ class ConnectionConfigLoaderTest {
                 "mode: embedded", "embedded:", "  ai:", "    provider: \"anthropic\"", "    api-key: \"sk-ant-secret\"",
                 "    model: \"claude-model\"", "    base-url: \"\"");
 
-        AiSettings ai = loader(PlatformType.SPIGOT, ProxyForwarding.NONE).load().getEmbedded().getAi();
+        AiSettings ai = loader(PlatformType.SPIGOT, DetectedForwarding.none()).load().getEmbedded().getAi();
 
         assertEquals("anthropic", ai.getProvider());
         assertEquals("sk-ant-secret", ai.getApiKey());
@@ -69,7 +69,7 @@ class ConnectionConfigLoaderTest {
         TempConfigs.write(dataFolder.resolve(ConnectionConfig.FILE_NAME),
                 "mode: embedded", "embedded:", "  smtp:", "    host: \" smtp.example.com \"", "    password: \" s3cret \"");
 
-        SmtpSettings smtp = loader(PlatformType.SPIGOT, ProxyForwarding.NONE).load().getEmbedded().getSmtp();
+        SmtpSettings smtp = loader(PlatformType.SPIGOT, DetectedForwarding.none()).load().getEmbedded().getSmtp();
 
         assertEquals(" s3cret ", smtp.getPassword());
         assertEquals("smtp.example.com", smtp.getHost());
@@ -82,7 +82,7 @@ class ConnectionConfigLoaderTest {
                 "  trust-proxy-headers: false", "  trusted-proxy: \"private\"",
                 "  tunnel:", "    provider: \"cloudflare\"", "    token: \"eyJhIjoiYSIsInQiOiJ0IiwicyI6InMifQ==\"");
 
-        EmbeddedSettings embedded = loader(PlatformType.SPIGOT, ProxyForwarding.NONE).load().getEmbedded();
+        EmbeddedSettings embedded = loader(PlatformType.SPIGOT, DetectedForwarding.none()).load().getEmbedded();
 
         assertEquals("127.0.0.1", embedded.getBindAddress());
         assertTrue(embedded.isTrustProxyHeaders());
@@ -97,7 +97,7 @@ class ConnectionConfigLoaderTest {
                 "mode: embedded", "embedded:", "  bind-address: \"10.0.0.5\"", "  public-url: \"https://panel.example.com\"",
                 "  tunnel:", "    provider: \"cloudflare\"", "    token: \"token\"");
 
-        assertEquals("10.0.0.5", loader(PlatformType.SPIGOT, ProxyForwarding.NONE).load().getEmbedded().getBindAddress());
+        assertEquals("10.0.0.5", loader(PlatformType.SPIGOT, DetectedForwarding.none()).load().getEmbedded().getBindAddress());
     }
 
     @Test
@@ -107,18 +107,18 @@ class ConnectionConfigLoaderTest {
                 "  tunnel:", "    provider: \"ngrok\"", "    token: \"token\"");
 
         assertTrue(assertThrows(ConnectionConfigException.class,
-                () -> loader(PlatformType.SPIGOT, ProxyForwarding.NONE).load()).getMessage()
+                () -> loader(PlatformType.SPIGOT, DetectedForwarding.none()).load()).getMessage()
                 .contains("embedded.tunnel.provider must be cloudflare or empty"));
     }
 
     @Test
     void firstStartBehindAProxyWritesBehindProxyModeAndStartsWithoutAKey() throws IOException {
-        ConnectionConfig config = loader(PlatformType.SPIGOT, ProxyForwarding.BUNGEECORD).load();
+        ConnectionConfig config = loader(PlatformType.SPIGOT, DetectedForwarding.by(ForwardingSetting.SPIGOT_BUNGEECORD)).load();
 
         assertEquals(ConnectionMode.BEHIND_PROXY, config.getMode());
         assertFalse(config.getRemote().hasApiKey());
         assertTrue(read(ConnectionConfig.FILE_NAME).contains("mode: behind-proxy"));
-        assertTrue(logger.infos().stream().anyMatch(line -> line.contains("spigot.yml settings.bungeecord")
+        assertTrue(logger.infos().stream().anyMatch(line -> line.contains("(spigot.yml settings.bungeecord)")
                 && line.endsWith("was created with mode: behind-proxy.")));
     }
 
@@ -127,7 +127,7 @@ class ConnectionConfigLoaderTest {
         TempConfigs.write(dataFolder.resolve("boot.yml"),
                 "mode: bridge-only", "api-key: \"modl_legacy\"", "proxy-host: \"10.0.0.5\"", "proxy-port: 25591");
 
-        ConnectionConfig config = loader(PlatformType.SPIGOT, ProxyForwarding.NONE).load();
+        ConnectionConfig config = loader(PlatformType.SPIGOT, DetectedForwarding.none()).load();
 
         assertEquals(ConnectionMode.BEHIND_PROXY, config.getMode());
         assertEquals("", config.getRemote().getApiKey());
@@ -143,7 +143,7 @@ class ConnectionConfigLoaderTest {
     void legacyStandaloneBootConfigBecomesEmbedded() throws IOException {
         TempConfigs.write(dataFolder.resolve("boot.yml"), "mode: standalone", "api-key: \"modl_legacy\"");
 
-        ConnectionConfig config = loader(PlatformType.SPIGOT, ProxyForwarding.BUNGEECORD).load();
+        ConnectionConfig config = loader(PlatformType.SPIGOT, DetectedForwarding.by(ForwardingSetting.SPIGOT_BUNGEECORD)).load();
 
         assertEquals(ConnectionMode.EMBEDDED, config.getMode());
         assertEquals("", config.getRemote().getApiKey());
@@ -154,7 +154,7 @@ class ConnectionConfigLoaderTest {
     void legacyProxyBootConfigBecomesEmbeddedWithoutABridgePort() throws IOException {
         TempConfigs.write(dataFolder.resolve("boot.yml"), "mode: proxy", "api-key: \"modl_legacy\"", "bridge-port: 25600");
 
-        ConnectionConfig config = loader(PlatformType.VELOCITY, ProxyForwarding.NONE).load();
+        ConnectionConfig config = loader(PlatformType.VELOCITY, DetectedForwarding.none()).load();
 
         assertEquals(ConnectionMode.EMBEDDED, config.getMode());
         assertFalse(read(ConnectionConfig.FILE_NAME).contains("25600"));
@@ -165,7 +165,7 @@ class ConnectionConfigLoaderTest {
         TempConfigs.write(dataFolder.resolve(ConnectionConfig.FILE_NAME),
                 "mode: remote", "remote:", "  url: \"https://modl.example.com\"", "  api-key: \"modl_remote\"");
 
-        ConnectionConfig config = loader(PlatformType.VELOCITY, ProxyForwarding.NONE).load();
+        ConnectionConfig config = loader(PlatformType.VELOCITY, DetectedForwarding.none()).load();
 
         assertEquals(ConnectionMode.REMOTE, config.getMode());
         assertEquals("https://modl.example.com", config.getRemote().getUrl());
@@ -179,7 +179,7 @@ class ConnectionConfigLoaderTest {
                 "mode: behind-proxy", "remote:", "  api-key: \"msk_key\"");
 
         ConnectionConfigException error = assertThrows(ConnectionConfigException.class,
-                () -> loader(PlatformType.BUNGEECORD, ProxyForwarding.NONE).load());
+                () -> loader(PlatformType.BUNGEECORD, DetectedForwarding.none()).load());
 
         assertTrue(error.getMessage().contains("only for Paper servers"));
     }
@@ -189,7 +189,7 @@ class ConnectionConfigLoaderTest {
         TempConfigs.write(dataFolder.resolve(ConnectionConfig.FILE_NAME), "mode: hybrid");
 
         ConnectionConfigException error = assertThrows(ConnectionConfigException.class,
-                () -> loader(PlatformType.SPIGOT, ProxyForwarding.NONE).load());
+                () -> loader(PlatformType.SPIGOT, DetectedForwarding.none()).load());
 
         assertTrue(error.getMessage().contains("embedded, remote, behind-proxy"));
         assertTrue(error.getMessage().contains("hybrid"));
@@ -201,7 +201,7 @@ class ConnectionConfigLoaderTest {
                 "mode: bridge", "bridge:", "  proxy-host: \"10.0.0.5\"", "  api-key: \"modl_key\"");
 
         ConnectionConfigException error = assertThrows(ConnectionConfigException.class,
-                () -> loader(PlatformType.SPIGOT, ProxyForwarding.NONE).load());
+                () -> loader(PlatformType.SPIGOT, DetectedForwarding.none()).load());
 
         assertTrue(error.getMessage().contains("embedded, remote, behind-proxy"));
         assertTrue(error.getMessage().contains("'bridge'"));
@@ -212,35 +212,35 @@ class ConnectionConfigLoaderTest {
         TempConfigs.write(dataFolder.resolve(ConnectionConfig.FILE_NAME),
                 "mode: remote", "remote:", "  url: \"https://modl.example.com\"", "  api-key: \"\"");
         assertTrue(assertThrows(ConnectionConfigException.class,
-                () -> loader(PlatformType.SPIGOT, ProxyForwarding.NONE).load()).getMessage().contains("remote.api-key"));
+                () -> loader(PlatformType.SPIGOT, DetectedForwarding.none()).load()).getMessage().contains("remote.api-key"));
 
         TempConfigs.write(dataFolder.resolve(ConnectionConfig.FILE_NAME),
                 "mode: remote", "remote:", "  url: \"ftp://modl.example.com\"", "  api-key: \"modl_key\"");
         assertTrue(assertThrows(ConnectionConfigException.class,
-                () -> loader(PlatformType.SPIGOT, ProxyForwarding.NONE).load()).getMessage().contains("remote.url"));
+                () -> loader(PlatformType.SPIGOT, DetectedForwarding.none()).load()).getMessage().contains("remote.url"));
     }
 
     @Test
     void invalidNumbersAndPublicUrlsAreRejected() throws IOException {
         TempConfigs.write(dataFolder.resolve(ConnectionConfig.FILE_NAME), "mode: embedded", "embedded:", "  port: \"abc\"");
         assertTrue(assertThrows(ConnectionConfigException.class,
-                () -> loader(PlatformType.SPIGOT, ProxyForwarding.NONE).load()).getMessage().contains("embedded.port"));
+                () -> loader(PlatformType.SPIGOT, DetectedForwarding.none()).load()).getMessage().contains("embedded.port"));
 
         TempConfigs.write(dataFolder.resolve(ConnectionConfig.FILE_NAME), "mode: embedded", "embedded:",
                 "  public-url: \"https://panel.example.com/path\"");
         assertTrue(assertThrows(ConnectionConfigException.class,
-                () -> loader(PlatformType.SPIGOT, ProxyForwarding.NONE).load()).getMessage().contains("embedded.public-url"));
+                () -> loader(PlatformType.SPIGOT, DetectedForwarding.none()).load()).getMessage().contains("embedded.public-url"));
     }
 
     @Test
     void hostNamesWithUnderscoresAreAcceptedEverywhere() throws IOException {
         TempConfigs.write(dataFolder.resolve(ConnectionConfig.FILE_NAME),
                 "mode: behind-proxy", "remote:", "  url: \"http://velocity_proxy:8080\"", "  api-key: \"msk_key\"");
-        assertEquals("http://velocity_proxy:8080", loader(PlatformType.SPIGOT, ProxyForwarding.NONE).load().getRemote().getUrl());
+        assertEquals("http://velocity_proxy:8080", loader(PlatformType.SPIGOT, DetectedForwarding.none()).load().getRemote().getUrl());
 
         TempConfigs.write(dataFolder.resolve(ConnectionConfig.FILE_NAME),
                 "mode: remote", "remote:", "  url: \"http://modl_server:8080\"", "  api-key: \"modl_key\"");
-        assertEquals("http://modl_server:8080", loader(PlatformType.SPIGOT, ProxyForwarding.NONE).load().getRemote().getUrl());
+        assertEquals("http://modl_server:8080", loader(PlatformType.SPIGOT, DetectedForwarding.none()).load().getRemote().getUrl());
     }
 
     @Test
@@ -248,16 +248,16 @@ class ConnectionConfigLoaderTest {
         TempConfigs.write(dataFolder.resolve(ConnectionConfig.FILE_NAME),
                 "mode: embedded", "embedded:", "  bind-address: \"bad host\"");
         assertTrue(assertThrows(ConnectionConfigException.class,
-                () -> loader(PlatformType.SPIGOT, ProxyForwarding.NONE).load()).getMessage().contains("embedded.bind-address"));
+                () -> loader(PlatformType.SPIGOT, DetectedForwarding.none()).load()).getMessage().contains("embedded.bind-address"));
 
         TempConfigs.write(dataFolder.resolve(ConnectionConfig.FILE_NAME), "mode: embedded", "embedded:", "  port: 70000");
         assertTrue(assertThrows(ConnectionConfigException.class,
-                () -> loader(PlatformType.VELOCITY, ProxyForwarding.NONE).load()).getMessage().contains("embedded.port"));
+                () -> loader(PlatformType.VELOCITY, DetectedForwarding.none()).load()).getMessage().contains("embedded.port"));
 
         TempConfigs.write(dataFolder.resolve(ConnectionConfig.FILE_NAME),
                 "mode: remote", "remote:", "  url: \"http://modl.example.com:0\"", "  api-key: \"modl_key\"");
         assertTrue(assertThrows(ConnectionConfigException.class,
-                () -> loader(PlatformType.SPIGOT, ProxyForwarding.NONE).load()).getMessage().contains("not between 1 and 65535"));
+                () -> loader(PlatformType.SPIGOT, DetectedForwarding.none()).load()).getMessage().contains("not between 1 and 65535"));
     }
 
     @Test
@@ -266,7 +266,7 @@ class ConnectionConfigLoaderTest {
                 "mode: remote", "remote:", "  url: \"http://modl_server:8080\"", "  api-key: \"renewed_key\"");
         String written = read(ConnectionConfig.FILE_NAME);
 
-        assertEquals(Optional.of("renewed_key"), loader(PlatformType.SPIGOT, ProxyForwarding.NONE).readRemoteApiKey());
+        assertEquals(Optional.of("renewed_key"), loader(PlatformType.SPIGOT, DetectedForwarding.none()).readRemoteApiKey());
         assertEquals(written, read(ConnectionConfig.FILE_NAME));
         assertTrue(logger.infos().isEmpty() && logger.warnings().isEmpty(), logger.infos() + " " + logger.warnings());
     }
@@ -275,14 +275,14 @@ class ConnectionConfigLoaderTest {
     void aConnectionFileMidEditGivesNoApiKeyAndNoNotice() throws IOException {
         TempConfigs.write(dataFolder.resolve(ConnectionConfig.FILE_NAME), "mode: remote", "remote:", "  api-key: [broken");
 
-        assertEquals(Optional.empty(), loader(PlatformType.SPIGOT, ProxyForwarding.NONE).readRemoteApiKey());
+        assertEquals(Optional.empty(), loader(PlatformType.SPIGOT, DetectedForwarding.none()).readRemoteApiKey());
         assertTrue(logger.infos().isEmpty() && logger.warnings().isEmpty(), logger.infos() + " " + logger.warnings());
         Files.delete(dataFolder.resolve(ConnectionConfig.FILE_NAME));
-        assertEquals(Optional.empty(), loader(PlatformType.SPIGOT, ProxyForwarding.NONE).readRemoteApiKey());
+        assertEquals(Optional.empty(), loader(PlatformType.SPIGOT, DetectedForwarding.none()).readRemoteApiKey());
         assertFalse(Files.exists(dataFolder.resolve(ConnectionConfig.FILE_NAME)));
     }
 
-    private ConnectionConfigLoader loader(PlatformType platform, ProxyForwarding forwarding) {
+    private ConnectionConfigLoader loader(PlatformType platform, DetectedForwarding forwarding) {
         return new ConnectionConfigLoader(dataFolder, platform, forwarding, logger);
     }
 

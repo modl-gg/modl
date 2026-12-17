@@ -24,7 +24,7 @@ import gg.modl.minecraft.core.boot.RunningNotice;
 import gg.modl.minecraft.core.boot.RuntimeLibraryLoader;
 import gg.modl.minecraft.core.config.yaml.CoreConfigBootstrap;
 import gg.modl.minecraft.core.config.yaml.CoreManagedConfigs;
-import gg.modl.minecraft.core.connection.ProxyForwarding;
+import gg.modl.minecraft.core.connection.DetectedForwarding;
 import gg.modl.minecraft.core.imports.sql.LoadedDriverLibraries;
 import gg.modl.minecraft.core.login.LoginCheck;
 import gg.modl.minecraft.core.packet.PacketInterceptionDecision;
@@ -81,7 +81,7 @@ public final class VelocityPlugin {
         this.logger = logger;
         this.pluginLogger = Slf4jPluginLogger.untagged(logger);
         this.lifecycle = new PluginLifecycle(new VelocityPluginHost(server, folder, pluginLogger),
-                ProxyForwarding.NONE);
+                DetectedForwarding.none());
     }
 
     @Subscribe

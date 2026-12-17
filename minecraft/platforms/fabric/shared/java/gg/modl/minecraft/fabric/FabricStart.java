@@ -4,6 +4,7 @@ import gg.modl.minecraft.api.http.request.StartupRequest;
 import gg.modl.minecraft.core.boot.PlatformType;
 import gg.modl.minecraft.core.boot.PluginLifecycle;
 import gg.modl.minecraft.core.connection.ConnectionConfig;
+import gg.modl.minecraft.core.connection.DetectedForwarding;
 import gg.modl.minecraft.core.connection.ProxyForwarding;
 import gg.modl.minecraft.core.connection.ServerPropertiesFile;
 import gg.modl.minecraft.core.imports.sql.LoadedDriverLibraries;
@@ -20,14 +21,16 @@ import java.nio.file.Path;
 
 final class FabricStart {
     private static final String DATA_FOLDER = "modl";
+    private static final String FABRIC_PROXY_LITE_NAME = "FabricProxy-Lite";
 
     private final PluginLogger logger = FabricConsole.LOGGER;
     private final Path serverDirectory = FabricLoader.getInstance().getGameDir();
     private final Path dataFolder = FabricLoader.getInstance().getConfigDir().resolve(DATA_FOLDER);
     private final FabricServer server = new FabricServer(logger);
     private final LoadedDriverLibraries driverLibraries = new LoadedDriverLibraries();
-    private final ProxyForwarding forwarding = FabricMods.isLoaded(FabricMods.FABRIC_PROXY_LITE)
-            ? ProxyForwarding.FABRIC_PROXY_LITE : ProxyForwarding.NONE;
+    private final DetectedForwarding forwarding = FabricMods.isLoaded(FabricMods.FABRIC_PROXY_LITE)
+            ? DetectedForwarding.byMod(ProxyForwarding.FABRIC_PROXY_LITE, FABRIC_PROXY_LITE_NAME)
+            : DetectedForwarding.none();
     private final PluginLifecycle lifecycle =
             new PluginLifecycle(new FabricPluginHost(server, dataFolder, serverDirectory, logger), forwarding);
 
@@ -77,7 +80,7 @@ final class FabricStart {
     }
 
     ProxyForwarding forwarding() {
-        return forwarding;
+        return forwarding.kind();
     }
 
     PluginLifecycle lifecycle() {

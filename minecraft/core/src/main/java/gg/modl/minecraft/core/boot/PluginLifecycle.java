@@ -7,8 +7,8 @@ import gg.modl.minecraft.core.connection.BackendEndpoint;
 import gg.modl.minecraft.core.connection.ConnectionConfig;
 import gg.modl.minecraft.core.connection.ConnectionConfigException;
 import gg.modl.minecraft.core.connection.ConnectionConfigLoader;
+import gg.modl.minecraft.core.connection.DetectedForwarding;
 import gg.modl.minecraft.core.connection.GamePortGuard;
-import gg.modl.minecraft.core.connection.ProxyForwarding;
 import gg.modl.minecraft.core.util.Futures;
 import gg.modl.minecraft.core.util.PluginLogger;
 import org.jspecify.annotations.Nullable;
@@ -68,7 +68,7 @@ public final class PluginLifecycle {
     private @Nullable CompatibilityProbe probe;
     private Runnable stopListeningForRefusals = PluginLifecycle::nothingToStop;
 
-    public PluginLifecycle(PluginHost host, ProxyForwarding forwarding) {
+    public PluginLifecycle(PluginHost host, DetectedForwarding forwarding) {
         this(host, new ConnectionConfigLoader(host.dataFolder(), host.platformType(), forwarding, host.logger()));
     }
 

@@ -26,6 +26,7 @@ import gg.modl.minecraft.core.boot.RuntimeLibraryLoader;
 import gg.modl.minecraft.core.config.yaml.CoreConfigBootstrap;
 import gg.modl.minecraft.core.connection.ConnectionConfig;
 import gg.modl.minecraft.core.connection.ConnectionConfigException;
+import gg.modl.minecraft.core.connection.DetectedForwarding;
 import gg.modl.minecraft.core.connection.ProxyForwarding;
 import gg.modl.minecraft.core.imports.sql.LoadedDriverLibraries;
 import gg.modl.minecraft.core.login.LoginCheck;
@@ -64,8 +65,10 @@ public class SpigotPlugin extends JavaPlugin {
 
     @Override
     public synchronized void onLoad() {
-        proxyForwarding = SpigotProxyForwarding.detect(getServer(), Paths.get("").toAbsolutePath(), pluginLogger);
-        PluginLifecycle loaded = new PluginLifecycle(new SpigotPluginHost(this, pluginLogger), proxyForwarding);
+        DetectedForwarding detectedForwarding =
+                SpigotProxyForwarding.detect(getServer(), Paths.get("").toAbsolutePath(), pluginLogger);
+        proxyForwarding = detectedForwarding.kind();
+        PluginLifecycle loaded = new PluginLifecycle(new SpigotPluginHost(this, pluginLogger), detectedForwarding);
         lifecycle = loaded;
         loaded.load(() -> {
             registerPolarLoaderCallback();

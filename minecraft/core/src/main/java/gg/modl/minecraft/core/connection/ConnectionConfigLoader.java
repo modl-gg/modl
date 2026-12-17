@@ -22,10 +22,10 @@ import java.util.Optional;
 public final class ConnectionConfigLoader {
     private final Path dataFolder;
     private final PlatformType platform;
-    private final ProxyForwarding forwarding;
+    private final DetectedForwarding forwarding;
     private final PluginLogger logger;
 
-    public ConnectionConfigLoader(Path dataFolder, PlatformType platform, ProxyForwarding forwarding, PluginLogger logger) {
+    public ConnectionConfigLoader(Path dataFolder, PlatformType platform, DetectedForwarding forwarding, PluginLogger logger) {
         this.dataFolder = dataFolder;
         this.platform = platform;
         this.forwarding = forwarding;
