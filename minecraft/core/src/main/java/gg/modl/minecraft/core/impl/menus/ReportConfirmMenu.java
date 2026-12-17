@@ -1,5 +1,6 @@
 package gg.modl.minecraft.core.impl.menus;
 
+import gg.modl.minecraft.core.impl.menus.util.CirrusText;
 import gg.modl.minecraft.core.impl.menus.util.MenuAsync;
 import gg.modl.minecraft.core.PluginServices;
 import dev.simplix.cirrus.actionhandler.ActionHandlers;
@@ -8,7 +9,6 @@ import dev.simplix.cirrus.item.CirrusItemType;
 import dev.simplix.cirrus.menu.CirrusInventoryType;
 import dev.simplix.cirrus.menus.SimpleMenu;
 import dev.simplix.cirrus.model.CallResult;
-import dev.simplix.cirrus.text.CirrusChatElement;
 import gg.modl.minecraft.api.AbstractPlayer;
 import gg.modl.minecraft.api.http.ModlHttpClient;
 import gg.modl.minecraft.api.http.PanelUnavailableException;
@@ -73,7 +73,7 @@ public class ReportConfirmMenu extends SimpleMenu {
 
         set(CirrusItem.of(
                 CirrusItemType.of("minecraft:lime_terracotta"),
-                CirrusChatElement.ofLegacyText(locale.getMessage("messages.report_confirm")),
+                CirrusText.element(locale.text("messages.report_confirm")),
                 MenuItems.lore(confirmLore)
         ).slot(11).actionHandler("confirm"));
 
@@ -82,7 +82,7 @@ public class ReportConfirmMenu extends SimpleMenu {
 
         set(CirrusItem.of(
                 CirrusItemType.of("minecraft:red_terracotta"),
-                CirrusChatElement.ofLegacyText(locale.getMessage("messages.report_cancel")),
+                CirrusText.element(locale.text("messages.report_cancel")),
                 MenuItems.lore(locale.getMessageList("messages.report_cancel_lore"))
         ).slot(15).actionHandler("cancel"));
 
@@ -91,7 +91,7 @@ public class ReportConfirmMenu extends SimpleMenu {
             List<String> replayLore = ReportRenderUtil.replayToggleLore(locale, replayOn);
             CirrusItem replayItem = CirrusItem.of(
                     CirrusItemType.of("minecraft:ender_eye"),
-                    CirrusChatElement.ofLegacyText(locale.getMessage("messages.report_attach_replay")),
+                    CirrusText.element(locale.text("messages.report_attach_replay")),
                     MenuItems.lore(replayLore)
             ).slot(4).actionHandler("toggleReplay");
             if (replayOn) replayItem.glow();

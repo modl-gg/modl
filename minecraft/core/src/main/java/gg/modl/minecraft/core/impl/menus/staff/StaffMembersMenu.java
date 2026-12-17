@@ -7,13 +7,13 @@ import dev.simplix.cirrus.item.CirrusItem;
 import dev.simplix.cirrus.item.CirrusItemType;
 import dev.simplix.cirrus.model.Click;
 import dev.simplix.cirrus.player.CirrusPlayerWrapper;
-import dev.simplix.cirrus.text.CirrusChatElement;
 import gg.modl.minecraft.api.http.ModlHttpClient;
 import gg.modl.minecraft.api.http.response.StaffListResponse;
 import gg.modl.minecraft.core.Platform;
 import gg.modl.minecraft.core.cache.CachedProfile;
 import gg.modl.minecraft.core.cache.Cache;
 import gg.modl.minecraft.core.impl.menus.base.BaseStaffListMenu;
+import gg.modl.minecraft.core.impl.menus.util.CirrusText;
 import gg.modl.minecraft.core.impl.menus.util.MenuItems;
 import gg.modl.minecraft.core.impl.menus.util.PlayerHeadItemBuilder;
 import gg.modl.minecraft.core.impl.menus.util.Presence;
@@ -21,6 +21,7 @@ import gg.modl.minecraft.core.impl.menus.util.OptionCycle;
 import gg.modl.minecraft.core.impl.menus.util.MenuSlots;
 import gg.modl.minecraft.core.impl.menus.util.SkinTextureCache;
 import gg.modl.minecraft.core.locale.LocaleManager;
+import gg.modl.minecraft.core.text.ChatText;
 import lombok.Getter;
 import lombok.Value;
 import org.jspecify.annotations.Nullable;
@@ -133,15 +134,15 @@ public class StaffMembersMenu extends BaseStaffListMenu<StaffMembersMenu.StaffMe
     private Map<String, Object> buildLorePlaceholders(StaffMemberEntry entry) {
         LocaleManager locale = localeManager();
         Map<String, Object> placeholders = new HashMap<>();
-        placeholders.put("panel_name", entry.getPanelName() != null ? entry.getPanelName() : locale.getUnknownWord());
-        placeholders.put("role", entry.getRole() != null ? entry.getRole() : locale.getUnknownWord());
+        placeholders.put("panel_name", locale.orUnknown(entry.getPanelName()));
+        placeholders.put("role", locale.orUnknown(entry.getRole()));
         placeholders.put("minecraft_username", entry.getMinecraftUsername() != null
                 ? entry.getMinecraftUsername() : locale.text("menus.staff_members.not_linked"));
         placeholders.put("is_online", PlayerHeadItemBuilder.answer(locale, entry.isOnline(), entry.isOnline()));
         String knownServer = knownServer(entry);
         placeholders.put("presence", Presence.describe(locale, entry.isOnline(), entry.getSessionDuration(),
                 entry.getLastSeen(), knownServer));
-        placeholders.put("server", knownServer != null ? knownServer : locale.getUnknownWord());
+        placeholders.put("server", locale.orUnknown(knownServer));
         placeholders.put("playtime", MenuItems.formatDuration(
                 entry.getTotalPlaytimeMs() != null ? entry.getTotalPlaytimeMs() : 0L));
         placeholders.put("punishments_count", String.valueOf(entry.getPunishmentsIssuedCount()));
@@ -176,7 +177,7 @@ public class StaffMembersMenu extends BaseStaffListMenu<StaffMembersMenu.StaffMe
     protected CirrusItem emptyPlaceholder() {
         String emptyKey = FILTER_ONLINE.equals(currentFilter) ? "menus.empty.staff_online" :
                 FILTER_OFFLINE.equals(currentFilter) ? "menus.empty.staff_offline" : "menus.empty.staff_members";
-        return createEmptyPlaceholder(localeManager().getMessage(emptyKey));
+        return createEmptyPlaceholder(localeManager().text(emptyKey));
     }
 
     @Override
@@ -184,13 +185,13 @@ public class StaffMembersMenu extends BaseStaffListMenu<StaffMembersMenu.StaffMe
         List<String> lore = buildLore(entry);
 
         LocaleManager localeManager = PluginServices.locale();
-        String title = localeManager.getMessage("menus.staff_members.title", mapOf(
-                "panel_name", entry.getPanelName() != null ? entry.getPanelName() : localeManager.getUnknownWord()
+        ChatText title = localeManager.text("menus.staff_members.title", mapOf(
+                "panel_name", localeManager.orUnknown(entry.getPanelName())
         ));
 
         CirrusItem headItem = CirrusItem.of(
                 CirrusItemType.PLAYER_HEAD,
-                CirrusChatElement.ofLegacyText(title),
+                CirrusText.element(title),
                 MenuItems.lore(lore)
         );
 

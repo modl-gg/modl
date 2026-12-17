@@ -4,6 +4,7 @@ import gg.modl.minecraft.core.config.ReportGuiConfig;
 import gg.modl.minecraft.core.config.ReportGuiConfig.InfoConfig;
 import gg.modl.minecraft.core.config.ReportGuiConfig.ReportSlotConfig;
 import gg.modl.minecraft.core.locale.LocaleManager;
+import gg.modl.minecraft.core.text.ChatText;
 import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;
@@ -24,7 +25,7 @@ class ReportMenuTextTest {
         ReportMenuText text = new ReportMenuText(german);
         ReportSlotConfig chatAbuse = ReportGuiConfig.createDefault().getSlot(2);
 
-        assertEquals("Chat-Missbrauch", text.title(chatAbuse));
+        assertEquals("Chat-Missbrauch", text.title(chatAbuse).plainText());
         assertEquals(Arrays.asList(german.getMessage("messages.report_categories.chat_abuse.description"), "",
                 german.getMessage(CLICK_HINT_KEY)), text.lore(chatAbuse));
         assertTrue(text.lore(chatAbuse).get(2).contains("Klicken zum Melden"));
@@ -50,8 +51,8 @@ class ReportMenuTextTest {
     void theReportReasonIsTheCategoryNameOfTheServersLocale() {
         ReportSlotConfig cheating = ReportGuiConfig.createDefault().getSlot(5);
 
-        assertEquals("Cheating", new ReportMenuText(new LocaleManager()).title(cheating));
-        assertEquals("Triche", new ReportMenuText(new LocaleManager("fr_FR")).title(cheating));
+        assertEquals("Cheating", new ReportMenuText(new LocaleManager()).title(cheating).plainText());
+        assertEquals("Triche", new ReportMenuText(new LocaleManager("fr_FR")).title(cheating).plainText());
     }
 
     @Test
@@ -64,7 +65,7 @@ class ReportMenuTextTest {
 
         ReportMenuText text = new ReportMenuText(german);
 
-        assertEquals("Hacking", text.title(slot));
+        assertEquals("Hacking", text.title(slot).plainText());
         assertEquals(Arrays.asList("&7Fly or kill aura", "", german.getMessage(CLICK_HINT_KEY)), text.lore(slot));
     }
 
@@ -76,9 +77,9 @@ class ReportMenuTextTest {
 
         ReportMenuText text = new ReportMenuText(locale);
 
-        assertEquals("griefing", text.title(slot));
+        assertEquals("griefing", text.title(slot).plainText());
         assertEquals(Arrays.asList(locale.getMessage(CLICK_HINT_KEY)), text.lore(slot));
-        assertEquals(locale.getUnknownWord(), text.title(new ReportSlotConfig()));
+        assertEquals(locale.unknownWord().plainText(), text.title(new ReportSlotConfig()).plainText());
     }
 
     @Test
@@ -87,14 +88,14 @@ class ReportMenuTextTest {
         ReportMenuText text = new ReportMenuText(german);
         InfoConfig packaged = ReportGuiConfig.createDefault().getInfoConfig();
 
-        assertEquals(german.getMessage("messages.report_info_title"), text.infoTitle(packaged));
+        assertEquals(german.getMessage("messages.report_info_title"), text.infoTitle(packaged).legacyText());
         assertEquals(german.getMessageList("messages.report_info_lore"), text.infoLore(packaged));
-        assertNotEquals(new LocaleManager().getMessage("messages.report_info_title"), text.infoTitle(packaged));
+        assertNotEquals(new LocaleManager().getMessage("messages.report_info_title"), text.infoTitle(packaged).legacyText());
 
         InfoConfig configured = new InfoConfig();
         configured.setTitle("&eTips");
         configured.setDescription(Arrays.asList("&7/report <player>"));
-        assertEquals("&eTips", text.infoTitle(configured));
+        assertEquals(ChatText.fromLegacy("&eTips"), text.infoTitle(configured));
         assertEquals(Arrays.asList("&7/report <player>"), text.infoLore(configured));
     }
 }

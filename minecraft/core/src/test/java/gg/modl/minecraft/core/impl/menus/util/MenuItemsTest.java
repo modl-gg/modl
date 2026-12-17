@@ -80,14 +80,14 @@ class MenuItemsTest {
 
     @Test
     void formatDurationUsesLocalizedPermanentWord() {
-        assertEquals(locale.getMessage("general.permanent"), MenuItems.formatDuration(null));
+        assertEquals(locale.getMessage("general.permanent"), MenuItems.formatDuration(null).legacyText());
     }
 
     @Test
     void formatDurationUsesTheConfiguredDurationFormat() {
-        assertEquals("0s", MenuItems.formatDuration(0L));
-        assertEquals("1h 30m", MenuItems.formatDuration(90 * 60 * 1000L));
-        assertEquals(locale.formatSpan(3_723_000L), MenuItems.formatDuration(3_723_000L));
+        assertEquals("0s", MenuItems.formatDuration(0L).legacyText());
+        assertEquals("1h 30m", MenuItems.formatDuration(90 * 60 * 1000L).legacyText());
+        assertEquals(locale.formatSpan(3_723_000L).legacyText(), MenuItems.formatDuration(3_723_000L).legacyText());
     }
 
     @Test

@@ -10,6 +10,7 @@ import gg.modl.minecraft.core.command.RequiresPlayerView;
 import gg.modl.minecraft.core.command.StaffOnly;
 import gg.modl.minecraft.core.impl.menus.inspect.NotesMenu;
 import gg.modl.minecraft.core.locale.LocaleManager;
+import gg.modl.minecraft.core.text.ChatText;
 import gg.modl.minecraft.core.util.CommandUtil;
 import gg.modl.minecraft.core.util.NoteDisplay;
 import gg.modl.minecraft.core.util.Pagination;
@@ -78,14 +79,14 @@ public class NotesCommand {
                     Note note = notes.get(index);
                     ChatTextActor.reply(actor, localeManager.text("print.notes.entry", mapOf("ordinal", String.valueOf(ordinal),
                             "date", formatNoteDate(note),
-                            "author", note.issuerNameOr(localeManager.getUnknownWord())
+                            "author", localeManager.orUnknown(note.getIssuerName())
                     ,"content", NoteDisplay.renderedText(localeManager, note))));
                 });
 
         ChatTextActor.reply(actor, localeManager.text("print.notes.footer"));
     }
 
-    private String formatNoteDate(Note note) {
+    private ChatText formatNoteDate(Note note) {
         return localeManager.formatDate(note.getDate());
     }
 

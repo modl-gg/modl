@@ -70,7 +70,7 @@ public class ChatCommand {
     public void toggle(CommandActor actor) {
         boolean newState = chatManagementService.toggleChat();
 
-        StaffDisplay display = StaffCommandUtil.resolveActorDisplay(actor, platform, cache, localeManager.getMessage("general.console"), localeManager.getStaffWord(), true);
+        StaffDisplay display = StaffCommandUtil.resolveActorDisplay(actor, platform, cache, localeManager.consoleWord(), localeManager.staffWord(), true);
 
         String messageKey = newState ? "chat_management.chat_toggled_on" : "chat_management.chat_toggled_off";
         platform.broadcast(localeManager.text(messageKey, mapOf(
@@ -85,7 +85,7 @@ public class ChatCommand {
     public void clear(CommandActor actor, @Optional @Nullable String countArg) {
         platform.clearChat(chatManagementConfig.linesToClear(countArg));
 
-        StaffDisplay display = StaffCommandUtil.resolveActorDisplay(actor, platform, cache, localeManager.getMessage("general.console"), localeManager.getStaffWord(), true);
+        StaffDisplay display = StaffCommandUtil.resolveActorDisplay(actor, platform, cache, localeManager.consoleWord(), localeManager.staffWord(), true);
         platform.broadcast(localeManager.text("chat_management.chat_cleared", mapOf(
                 "staff", display.getPanelName(),
                 "in-game-name", display.getInGameName()
@@ -97,7 +97,7 @@ public class ChatCommand {
     @RequiresPermission("staff.chat.slow")
     public void slow(CommandActor actor, @Optional @Nullable String secondsArg) {
         if (secondsArg == null) secondsArg = "";
-        StaffDisplay display = StaffCommandUtil.resolveActorDisplay(actor, platform, cache, localeManager.getMessage("general.console"), localeManager.getStaffWord(), true);
+        StaffDisplay display = StaffCommandUtil.resolveActorDisplay(actor, platform, cache, localeManager.consoleWord(), localeManager.staffWord(), true);
 
         if (secondsArg.isEmpty()) {
             ChatTextActor.reply(actor, localeManager.text("chat_management.usage_slow"));

@@ -154,21 +154,21 @@ public class ReportsCommand {
     }
 
     private void replyReportEntry(CommandActor actor, String entryKey, ReportsResponse.Report report, int ordinal) {
-        String date = localeManager.formatDate(report.getCreatedAt());
+        Object date = localeManager.formatDate(report.getCreatedAt());
         String id = report.getId() != null ? report.getId() : "?";
-        String status = report.getStatus() != null ? report.getStatus() : localeManager.getUnknownWord();
+        String status = report.getStatus();
         ChatText type = ReportRenderUtil.reportTypeLabel(localeManager, report.getType());
-        String reporter = report.getReporterName() != null ? report.getReporterName() : localeManager.getUnknownWord();
-        String reported = report.getReportedPlayerName() != null ? report.getReportedPlayerName() : localeManager.getUnknownWord();
+        Object reporter = localeManager.orUnknown(report.getReporterName());
+        Object reported = localeManager.orUnknown(report.getReportedPlayerName());
 
-        String statusLower = status.toLowerCase(Locale.ROOT);
+        String statusLower = status != null ? status.toLowerCase(Locale.ROOT) : "";
         ChatText coloredStatus;
         if ("open".equals(statusLower)) {
             coloredStatus = localeManager.text("print.reports.status_open").colored(STATUS_OPEN_COLOR);
         } else if ("closed".equals(statusLower)) {
             coloredStatus = localeManager.text("print.reports.status_closed").colored(STATUS_CLOSED_COLOR);
         } else {
-            coloredStatus = ChatText.literal(status).colored(STATUS_DEFAULT_COLOR);
+            coloredStatus = status != null ? ChatText.literal(status).colored(STATUS_DEFAULT_COLOR) : localeManager.unknownWord();
         }
 
         ChatTextActor.reply(actor, localeManager.text(entryKey, mapOf(

@@ -24,8 +24,8 @@ public final class StaffActionContext {
     private final ModerationSessionService moderation;
 
     StaffDisplay displayOf(StaffActor actor) {
-        if (actor.isConsole()) return StaffCommandUtil.consoleDisplay(localeManager.getMessage("general.console"));
-        return StaffCommandUtil.resolvePlayerDisplay(actor.uuid(), platform, cache, localeManager.getStaffWord());
+        if (actor.isConsole()) return StaffCommandUtil.consoleDisplay(localeManager.consoleWord());
+        return StaffCommandUtil.resolvePlayerDisplay(actor.uuid(), platform, cache, localeManager.staffWord());
     }
 
     void reply(StaffActor actor, String messageKey) {
@@ -41,7 +41,7 @@ public final class StaffActionContext {
     }
 
     void broadcast(String messageKey, StaffDisplay display, @Nullable String player) {
-        Map<String, String> placeholders = new HashMap<>();
+        Map<String, Object> placeholders = new HashMap<>();
         placeholders.put("staff", display.getPanelName());
         placeholders.put("in-game-name", display.getInGameName());
         if (player != null) placeholders.put("player", player);

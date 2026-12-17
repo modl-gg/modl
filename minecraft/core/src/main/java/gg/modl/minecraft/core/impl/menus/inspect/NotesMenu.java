@@ -1,5 +1,6 @@
 package gg.modl.minecraft.core.impl.menus.inspect;
 
+import gg.modl.minecraft.core.impl.menus.util.CirrusText;
 import gg.modl.minecraft.core.impl.menus.util.MenuAsync;
 import gg.modl.minecraft.api.PlayerNoteKind;
 import gg.modl.minecraft.core.PluginServices;
@@ -7,7 +8,6 @@ import dev.simplix.cirrus.item.CirrusItem;
 import dev.simplix.cirrus.item.CirrusItemType;
 import dev.simplix.cirrus.model.Click;
 import dev.simplix.cirrus.player.CirrusPlayerWrapper;
-import dev.simplix.cirrus.text.CirrusChatElement;
 import gg.modl.minecraft.api.Note;
 import gg.modl.minecraft.api.http.ModlHttpClient;
 import gg.modl.minecraft.api.http.request.CreatePlayerNoteRequest;
@@ -82,7 +82,7 @@ public class NotesMenu extends PaginatedInspectListMenu<Note> {
 
     @Override
     protected CirrusItem emptyPlaceholder() {
-        return createEmptyPlaceholder(PluginServices.locale().getMessage("menus.empty.notes"));
+        return createEmptyPlaceholder(PluginServices.locale().text("menus.empty.notes"));
     }
 
     @Override
@@ -96,11 +96,11 @@ public class NotesMenu extends PaginatedInspectListMenu<Note> {
         );
 
         List<String> lore = locale.getMessageList("menus.note_item.lore", vars);
-        String title = locale.getMessage("menus.note_item.title", vars);
+        ChatText title = locale.text("menus.note_item.title", vars);
 
         return CirrusItem.of(
                 CirrusItemType.PAPER,
-                CirrusChatElement.ofLegacyText(title),
+                CirrusText.element(title),
                 MenuItems.lore(lore)
         );
     }

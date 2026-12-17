@@ -8,18 +8,19 @@ import dev.simplix.cirrus.item.CirrusItemType;
 import dev.simplix.cirrus.model.CirrusClickType;
 import dev.simplix.cirrus.model.Click;
 import dev.simplix.cirrus.player.CirrusPlayerWrapper;
-import dev.simplix.cirrus.text.CirrusChatElement;
 import gg.modl.minecraft.api.http.ModlHttpClient;
 import gg.modl.minecraft.api.http.response.RolesListResponse;
 import gg.modl.minecraft.api.http.response.StaffListResponse;
 import gg.modl.minecraft.core.Platform;
 import gg.modl.minecraft.core.impl.menus.base.BaseStaffListMenu;
+import gg.modl.minecraft.core.impl.menus.util.CirrusText;
 import gg.modl.minecraft.core.impl.menus.util.MenuAsync;
 import gg.modl.minecraft.core.impl.menus.util.MenuItems;
 import gg.modl.minecraft.core.impl.menus.util.SkinTextureCache;
 import gg.modl.minecraft.core.impl.menus.util.StaffViewer;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.staff.action.StaffRequirements;
+import gg.modl.minecraft.core.text.ChatText;
 import gg.modl.minecraft.core.text.NamedColor;
 import lombok.Getter;
 import org.jspecify.annotations.Nullable;
@@ -167,7 +168,7 @@ public class StaffListMenu extends BaseStaffListMenu<StaffListMenu.StaffMember> 
     protected CirrusItem emptyPlaceholder() {
         if (!hasPermission)
             return MenuItems.localized(CirrusItemType.BARRIER, "menus.common.no_permission", KEY + "no_permission_lore");
-        return createEmptyPlaceholder(localeManager().getMessage("menus.empty.staff_members"));
+        return createEmptyPlaceholder(localeManager().text("menus.empty.staff_members"));
     }
 
     @Override
@@ -177,8 +178,7 @@ public class StaffListMenu extends BaseStaffListMenu<StaffListMenu.StaffMember> 
 
         CirrusItem headItem = CirrusItem.of(
                 CirrusItemType.PLAYER_HEAD,
-                CirrusChatElement.ofLegacyText(
-                        MenuItems.literal(canMod ? NamedColor.GOLD : NamedColor.GRAY, staff.getUsername())),
+                CirrusText.element(ChatText.literal(staff.getUsername()).colored(canMod ? NamedColor.GOLD : NamedColor.GRAY)),
                 MenuItems.lore(lore)
         );
 

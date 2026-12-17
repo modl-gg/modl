@@ -91,9 +91,9 @@ public class AltsCommand {
     }
 
     private void replyAltEntry(CommandActor actor, Account account, int ordinal) {
-        String username = account.currentUsernameOr(localeManager.getUnknownWord());
+        Object username = localeManager.orUnknown(account.currentUsername());
 
-        String uuid = account.getMinecraftUuid() != null ? account.getMinecraftUuid().toString() : localeManager.getUnknownWord();
+        Object uuid = account.getMinecraftUuid() != null ? account.getMinecraftUuid().toString() : localeManager.unknownWord();
         boolean isBanned = account.hasActiveBan();
         boolean isMuted = account.hasActiveMute();
 

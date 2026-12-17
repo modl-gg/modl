@@ -38,7 +38,7 @@ public final class MenuItems {
     }
 
     public static CirrusItem named(CirrusItemType type, String nameKey) {
-        return CirrusItem.of(type, CirrusChatElement.ofLegacyText(locale().getMessage(nameKey)));
+        return CirrusItem.of(type, CirrusText.element(locale().text(nameKey)));
     }
 
     public static CirrusItem localized(CirrusItemType type, String nameKey, String loreKey) {
@@ -49,15 +49,15 @@ public final class MenuItems {
         LocaleManager locale = locale();
         return CirrusItem.of(
                 type,
-                CirrusChatElement.ofLegacyText(locale.getMessage(nameKey, placeholders)),
+                CirrusText.element(locale.text(nameKey, placeholders)),
                 lore(locale.getMessageList(loreKey, placeholders))
         );
     }
 
-    public static CirrusItem playerHead(String title, List<String> loreLines) {
+    public static CirrusItem playerHead(ChatText title, List<String> loreLines) {
         return CirrusItem.of(
                 CirrusItemType.PLAYER_HEAD,
-                CirrusChatElement.ofLegacyText(title),
+                CirrusText.element(title),
                 lore(loreLines)
         );
     }
@@ -97,7 +97,7 @@ public final class MenuItems {
     private static CirrusItem optionButton(LocaleManager locale, String titleKey, List<String> loreLines, String actionHandler) {
         return CirrusItem.of(
                 CirrusItemType.ANVIL,
-                CirrusChatElement.ofLegacyText(locale.getMessage(titleKey)),
+                CirrusText.element(locale.text(titleKey)),
                 lore(loreLines)
         ).actionHandler(actionHandler);
     }
@@ -127,16 +127,16 @@ public final class MenuItems {
         );
     }
 
-    public static String formatDate(@Nullable Instant date) {
+    public static ChatText formatDate(@Nullable Instant date) {
         return locale().formatDate(date);
     }
 
-    public static String formatTimeSince(Instant date) {
+    public static ChatText formatTimeSince(Instant date) {
         return formatDuration(Math.max(0, System.currentTimeMillis() - date.toEpochMilli()));
     }
 
-    public static String formatDuration(@Nullable Long durationMs) {
-        if (durationMs == null || durationMs < 0) return locale().getMessage("general.permanent");
+    public static ChatText formatDuration(@Nullable Long durationMs) {
+        if (durationMs == null || durationMs < 0) return locale().text("general.permanent");
         return locale().formatSpan(durationMs);
     }
 
@@ -208,7 +208,7 @@ public final class MenuItems {
     }
 
     public static String literal(NamedColor color, String value) {
-        return ChatText.literal(value).colored(color).legacyText();
+        return CirrusText.legacy(ChatText.literal(value).colored(color));
     }
 
     public static boolean isBlank(@Nullable Object value) {
@@ -217,13 +217,13 @@ public final class MenuItems {
     }
 
     public static String substitute(String line, Map<String, ?> vars) {
-        return ChatText.fromLegacy(line).withValues(vars).legacyText();
+        return CirrusText.legacy(ChatText.fromLegacy(line).withValues(vars));
     }
 
     public static List<String> renderLore(List<String> template, Map<String, ?> vars) {
         List<String> lines = new ArrayList<>();
         for (String line : template) {
-            for (ChatText shown : ChatText.fromLegacy(line).withValues(vars).lines()) lines.add(shown.legacyText());
+            for (ChatText shown : ChatText.fromLegacy(line).withValues(vars).lines()) lines.add(CirrusText.legacy(shown));
         }
         return lines;
     }

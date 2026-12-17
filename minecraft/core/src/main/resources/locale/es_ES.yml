@@ -912,6 +912,23 @@ menus:
         - "&7Recargar los archivos de configuración e idioma"
 
   punish:
+    default_description:
+      social:
+        - "&7{staff-description}"
+        - ""
+        - "{social-status-line}"
+        - ""
+        - "{click-hint}"
+      gameplay:
+        - "&7{staff-description}"
+        - ""
+        - "{gameplay-status-line}"
+        - ""
+        - "{click-hint}"
+      other:
+        - "&7{staff-description}"
+        - ""
+        - "{click-hint}"
     no_types: "&cSin Tipos de Sanción"
     no_types_lore:
       - "&7Error al cargar los tipos de sanción"

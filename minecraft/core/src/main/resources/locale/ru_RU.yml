@@ -958,6 +958,23 @@ menus:
         - "&7Перезагрузка файлов конфигурации и локализации"
 
   punish:
+    default_description:
+      social:
+        - "&7{staff-description}"
+        - ""
+        - "{social-status-line}"
+        - ""
+        - "{click-hint}"
+      gameplay:
+        - "&7{staff-description}"
+        - ""
+        - "{gameplay-status-line}"
+        - ""
+        - "{click-hint}"
+      other:
+        - "&7{staff-description}"
+        - ""
+        - "{click-hint}"
     no_types: "&cНет типов наказаний"
     no_types_lore:
       - "&7Не удалось загрузить типы"

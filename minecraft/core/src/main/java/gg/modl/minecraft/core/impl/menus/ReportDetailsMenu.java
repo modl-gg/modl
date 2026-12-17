@@ -8,12 +8,12 @@ import dev.simplix.cirrus.menu.CirrusInventoryType;
 import dev.simplix.cirrus.menus.SimpleMenu;
 import dev.simplix.cirrus.model.CallResult;
 import dev.simplix.cirrus.player.CirrusPlayerWrapper;
-import dev.simplix.cirrus.text.CirrusChatElement;
 import gg.modl.minecraft.api.AbstractPlayer;
 import gg.modl.minecraft.api.http.ModlHttpClient;
 import gg.modl.minecraft.core.Platform;
 import gg.modl.minecraft.core.config.ReportGuiConfig;
 
+import gg.modl.minecraft.core.impl.menus.util.CirrusText;
 import gg.modl.minecraft.core.impl.menus.util.MenuItems;
 import gg.modl.minecraft.core.impl.menus.util.ReportRenderUtil;
 import gg.modl.minecraft.core.locale.LocaleManager;
@@ -54,7 +54,7 @@ public class ReportDetailsMenu extends SimpleMenu {
     private void buildMenu() {
         set(CirrusItem.of(
                 CirrusItemType.WRITABLE_BOOK,
-                CirrusChatElement.ofLegacyText(locale.getMessage("messages.report_add_details")),
+                CirrusText.element(locale.text("messages.report_add_details")),
                 MenuItems.lore(locale.getMessageList("messages.report_add_details_lore"))
         ).slot(SLOT_ADD_DETAILS).actionHandler("addDetails"));
 
@@ -62,7 +62,7 @@ public class ReportDetailsMenu extends SimpleMenu {
 
         set(CirrusItem.of(
                 CirrusItemType.of("minecraft:wooden_sword"),
-                CirrusChatElement.ofLegacyText(locale.getMessage("messages.report_skip_details")),
+                CirrusText.element(locale.text("messages.report_skip_details")),
                 MenuItems.lore(locale.getMessageList("messages.report_skip_details_lore"))
         ).slot(SLOT_SKIP_DETAILS).actionHandler("skipDetails"));
 

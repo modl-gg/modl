@@ -52,7 +52,7 @@ class PlayerNotificationVariablesTest {
         String message = messages.formatBanMessage(punishment("Admin"), PunishmentMessageContext.LOGIN);
 
         assertTrue(message.contains("temp=" + locale.getMessage("punishment_words.permanently") + ";"), message);
-        assertTrue(message.contains("issued=" + locale.formatDate(Instant.ofEpochMilli(ISSUED_AT)) + ";"), message);
+        assertTrue(message.contains("issued=" + locale.formatDate(Instant.ofEpochMilli(ISSUED_AT)).legacyText() + ";"), message);
         assertTrue(message.contains("issuer=Admin;"), message);
     }
 
@@ -61,8 +61,8 @@ class PlayerNotificationVariablesTest {
         String message = messages.formatBanMessage(punishment(null), PunishmentMessageContext.LOGIN);
 
         assertEquals("target=Du;temp=" + locale.getMessage("punishment_words.permanently")
-                + ";issued=" + locale.formatDate(Instant.ofEpochMilli(ISSUED_AT))
-                + ";issuer=" + locale.getStaffWord() + ";", message);
+                + ";issued=" + locale.formatDate(Instant.ofEpochMilli(ISSUED_AT)).legacyText()
+                + ";issuer=" + locale.staffWord().legacyText() + ";", message);
     }
 
     private static SimplePunishment punishment(@Nullable String issuer) {

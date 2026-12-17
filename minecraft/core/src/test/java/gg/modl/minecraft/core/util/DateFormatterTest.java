@@ -78,9 +78,9 @@ class DateFormatterTest {
         DateFormatter formatter = DateFormatter.configured("yyyy-MM-dd HH:mm z", "UTC", logger);
         locale.applyDateFormat(formatter);
 
-        assertEquals("1970-01-01 00:00 UTC", MenuItems.formatDate(EPOCH));
-        assertEquals("1970-01-01 00:00 UTC", locale.formatDate(EPOCH));
-        assertEquals(locale.getUnknownWord(), MenuItems.formatDate(null));
+        assertEquals("1970-01-01 00:00 UTC", MenuItems.formatDate(EPOCH).legacyText());
+        assertEquals("1970-01-01 00:00 UTC", locale.formatDate(EPOCH).legacyText());
+        assertEquals(locale.unknownWord().legacyText(), MenuItems.formatDate(null).legacyText());
     }
 
     @Test

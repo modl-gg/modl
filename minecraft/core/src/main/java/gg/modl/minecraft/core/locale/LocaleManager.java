@@ -226,23 +226,15 @@ public class LocaleManager {
         return new PunishmentMessageBuilder(this);
     }
 
-    public String getPublicNotificationMessage(SimplePunishment punishment, Map<String, ?> variables) {
-        return publicNotification(punishment, variables).legacyText();
-    }
-
     public ChatText publicNotification(SimplePunishment punishment, Map<String, ?> variables) {
         String path = typeNotificationPath(punishment, "public_notification");
         if (hasMessage(path)) return text(path, variables);
         return text("punishments.public_notification." + categorySuffix(punishment), variables);
     }
 
-    public String getPlayerNotificationMessage(Map<String, ?> baseVariables, SimplePunishment punishment, PunishmentMessageContext context) {
-        return playerNotification(baseVariables, punishment, context).legacyText();
-    }
-
     public ChatText playerNotification(Map<String, ?> baseVariables, SimplePunishment punishment, PunishmentMessageContext context) {
         Map<String, Object> variables = new HashMap<>(baseVariables);
-        variables.put("target", word("punishment_words.you"));
+        variables.put("target", text("punishment_words.you"));
         variables.put("tense", getTenseForContext(context));
         variables.put("tense2", getTense2ForContext(context));
         variables.put("temp", punishment.isPermanent() ? getTempPermanent() : getTempTemporary());
@@ -254,7 +246,7 @@ public class LocaleManager {
         variables.put("player_description", playerDesc != null ? playerDesc : "");
 
         String issuer = punishment.getIssuerName();
-        variables.put("issuer", issuer != null ? issuer : word("general.staff"));
+        variables.put("issuer", issuer != null ? issuer : staffWord());
 
         variables.put("will_expire", getWillExpireMessage(punishment));
         ChatText typeTemplate = joinedLines(typeNotificationPath(punishment, "player_notification"), variables);
@@ -274,7 +266,7 @@ public class LocaleManager {
         return "default";
     }
 
-    private String formatIssuedDate(SimplePunishment punishment) {
+    private ChatText formatIssuedDate(SimplePunishment punishment) {
         return formatDate(punishment.getIssuedInstant());
     }
 
@@ -293,41 +285,37 @@ public class LocaleManager {
     }
 
     private ChatText getPunishmentTypeWord(SimplePunishment punishment) {
-        if (punishment.isBan()) return word("punishment_words.type_ban");
-        if (punishment.isMute()) return word("punishment_words.type_mute");
-        return word("punishment_words.type_punishment");
+        if (punishment.isBan()) return text("punishment_words.type_ban");
+        if (punishment.isMute()) return text("punishment_words.type_mute");
+        return text("punishment_words.type_punishment");
     }
 
     private ChatText getTenseForContext(PunishmentMessageContext context) {
         if (context == PunishmentMessageContext.SYNC || context == PunishmentMessageContext.CHAT) {
-            return word("punishment_words.tense_active");
+            return text("punishment_words.tense_active");
         }
-        return word("punishment_words.tense_default");
+        return text("punishment_words.tense_default");
     }
 
     private ChatText getTense2ForContext(PunishmentMessageContext context) {
         if (context == PunishmentMessageContext.SYNC || context == PunishmentMessageContext.CHAT) {
-            return word("punishment_words.tense2_active");
+            return text("punishment_words.tense2_active");
         }
-        return word("punishment_words.tense2_default");
+        return text("punishment_words.tense2_default");
     }
 
     private ChatText getTempTemporary() {
-        return word("punishment_words.temporarily");
+        return text("punishment_words.temporarily");
     }
 
     private ChatText getTempPermanent() {
-        return word("punishment_words.permanently");
+        return text("punishment_words.permanently");
     }
 
     public String getPlainText(String path) {
         Object value = resolver.lookup(messages, path);
         if (value instanceof String) return StringUtil.unescapeNewlines((String) value);
         return reportMissing(MISSING_MESSAGE_PREFIX, path);
-    }
-
-    private ChatText word(String path) {
-        return text(path);
     }
 
     private ChatText formatExpiryTemplate(String path, @Nullable ChatText type, long timeLeftMillis) {
@@ -356,53 +344,59 @@ public class LocaleManager {
         return formatExpiryTemplate("punishment_words.mute_duration_formatted", null, timeLeft);
     }
 
-    public String getPermanentDurationWord() {
+    public ChatText permanentDurationWord() {
         Object configuredOverride = resolver.lookup(configValues, "duration_format.permanent");
-        if (configuredOverride instanceof String) return render((String) configuredOverride, mapOf()).legacyText();
-        return getMessage("punishment_words.duration_permanent");
+        if (configuredOverride instanceof String) return render((String) configuredOverride, mapOf());
+        return text("punishment_words.duration_permanent");
     }
 
-    public String getUnknownWord() {
-        return getMessage("general.unknown");
+    public ChatText unknownWord() {
+        return text("general.unknown");
     }
 
-    public String getStaffWord() {
-        return getMessage("general.staff");
+    public ChatText staffWord() {
+        return text("general.staff");
     }
 
-    public String getYesNoWord(boolean value) {
-        return yesNo(value).legacyText();
+    public ChatText consoleWord() {
+        return text("general.console");
     }
 
-    public String formatDuration(long durationMs) {
-        return durationMs <= 0 ? getPermanentDurationWord() : formatSpan(durationMs);
+    public Object orUnknown(@Nullable String value) {
+        return value != null ? value : unknownWord();
     }
 
-    public String formatSpan(long millis) {
+    public ChatText formatDuration(long durationMs) {
+        return durationMs <= 0 ? permanentDurationWord() : formatSpan(durationMs);
+    }
+
+    public ChatText formatSpan(long millis) {
         long totalSeconds = millis <= 0 ? 0 : millis / 1000 + (millis % 1000 == 0 ? 0 : 1);
         long days = TimeUnit.SECONDS.toDays(totalSeconds);
         long hours = TimeUnit.SECONDS.toHours(totalSeconds) % 24;
         long minutes = TimeUnit.SECONDS.toMinutes(totalSeconds) % 60;
         long seconds = totalSeconds % 60;
 
-        List<String> parts = new ArrayList<>();
+        List<ChatText> parts = new ArrayList<>();
         if (days > 0) parts.add(durationUnit("days", days));
         if (hours > 0) parts.add(durationUnit("hours", hours));
         if (minutes > 0) parts.add(durationUnit("minutes", minutes));
         if (parts.isEmpty()) parts.add(durationUnit("seconds", seconds));
-        return String.join(" ", parts);
+        ChatText span = parts.get(0);
+        for (int index = 1; index < parts.size(); index++) span = span.append(ChatText.literal(" ")).append(parts.get(index));
+        return span;
     }
 
-    private String durationUnit(String unit, long amount) {
-        return getMessage("config.duration_format." + unit, mapOf(unit, String.valueOf(amount)));
+    private ChatText durationUnit(String unit, long amount) {
+        return text("config.duration_format." + unit, mapOf(unit, String.valueOf(amount)));
     }
 
     public void applyDateFormat(DateFormatter formatter) {
         this.dateFormatter = formatter;
     }
 
-    public String formatDate(@Nullable Instant date) {
-        return date == null ? getUnknownWord() : dateFormatter.format(date);
+    public ChatText formatDate(@Nullable Instant date) {
+        return date == null ? unknownWord() : ChatText.literal(dateFormatter.format(date));
     }
 
     public static class PunishmentMessageBuilder {
@@ -426,7 +420,7 @@ public class LocaleManager {
         }
 
         public PunishmentMessageBuilder duration(long durationMs) {
-            String formattedDuration = localeManager.formatDuration(durationMs);
+            ChatText formattedDuration = localeManager.formatDuration(durationMs);
             variables.put("duration", formattedDuration);
             variables.put("for_duration", localeManager.text("punishment_words.for_duration", mapOf("duration", formattedDuration)));
             return this;
@@ -446,8 +440,8 @@ public class LocaleManager {
         publishMessages(composeMessages());
     }
 
-    public String sanitizeErrorMessage(@Nullable String errorMessage) {
-        if (errorMessage == null || errorMessage.isEmpty()) return getMessage("messages.unknown_error");
+    public ChatText sanitizeErrorMessage(@Nullable String errorMessage) {
+        if (errorMessage == null || errorMessage.isEmpty()) return text("messages.unknown_error");
 
         String unwrapped = errorMessage;
         while (EXCEPTION_PREFIX_PATTERN.matcher(unwrapped).matches()) {
@@ -457,12 +451,12 @@ public class LocaleManager {
             unwrapped = unwrapped.substring(unwrapped.indexOf(": ") + 2);
         }
 
-        if (unwrapped.equalsIgnoreCase("Player not found")) return getMessage("general.player_not_found");
-        if (unwrapped.contains("Missing locale:") || LOCALE_PATH_PATTERN.matcher(unwrapped).matches()) return getMessage("messages.unknown_error");
+        if (unwrapped.equalsIgnoreCase("Player not found")) return text("general.player_not_found");
+        if (unwrapped.contains("Missing locale:") || LOCALE_PATH_PATTERN.matcher(unwrapped).matches()) return text("messages.unknown_error");
 
         String cleaned = unwrapped.replaceAll("[\u00a7&][0-9a-fk-or]", "");
-        if (cleaned.contains("Exception") || cleaned.contains("java.") || NULL_WORD_PATTERN.matcher(cleaned).find()) return getMessage("messages.unknown_error");
+        if (cleaned.contains("Exception") || cleaned.contains("java.") || NULL_WORD_PATTERN.matcher(cleaned).find()) return text("messages.unknown_error");
 
-        return cleaned;
+        return ChatText.literal(cleaned);
     }
 }

@@ -7,10 +7,10 @@ import dev.simplix.cirrus.item.CirrusItem;
 import dev.simplix.cirrus.item.CirrusItemType;
 import dev.simplix.cirrus.model.Click;
 import dev.simplix.cirrus.player.CirrusPlayerWrapper;
-import dev.simplix.cirrus.text.CirrusChatElement;
 import gg.modl.minecraft.api.http.ModlHttpClient;
 import gg.modl.minecraft.core.Platform;
 import gg.modl.minecraft.core.impl.menus.base.BaseStaffMenu;
+import gg.modl.minecraft.core.impl.menus.util.CirrusText;
 import gg.modl.minecraft.core.impl.menus.util.MenuItems;
 import gg.modl.minecraft.core.impl.menus.util.MenuSlots;
 import gg.modl.minecraft.core.impl.menus.util.MenuAsync;
@@ -53,7 +53,7 @@ public class SettingsMenu extends BaseStaffMenu {
 
         set(CirrusItem.of(
                 CirrusItemType.BOOK,
-                CirrusChatElement.ofLegacyText(locale.getMessage(INFORMATION + "name")),
+                CirrusText.element(locale.text(INFORMATION + "name")),
                 MenuItems.lore(informationLore(locale))
         ).slot(MenuSlots.SETTINGS_INFO));
 
@@ -90,15 +90,15 @@ public class SettingsMenu extends BaseStaffMenu {
         return lore;
     }
 
-    private String roleName(LocaleManager locale) {
+    private Object roleName(LocaleManager locale) {
         String role = PluginServices.cache().getStaffRole(viewerUuid);
-        return role != null ? role : locale.getStaffWord();
+        return role != null ? role : locale.staffWord();
     }
 
     private static CirrusItem settingsItem(LocaleManager locale, CirrusItemType type, String key) {
         return CirrusItem.of(
                 type,
-                CirrusChatElement.ofLegacyText(locale.getMessage(SETTINGS + key + ".name")),
+                CirrusText.element(locale.text(SETTINGS + key + ".name")),
                 MenuItems.lore(locale.getMessageList(SETTINGS + key + ".lore"))
         );
     }

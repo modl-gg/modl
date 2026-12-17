@@ -89,7 +89,7 @@ public class RecentPunishmentsMenu extends BaseStaffListMenu<RecentPunishmentsMe
 
     @Override
     protected CirrusItem emptyPlaceholder() {
-        return createEmptyPlaceholder(PluginServices.locale().getMessage("menus.empty.punishments"));
+        return createEmptyPlaceholder(PluginServices.locale().text("menus.empty.punishments"));
     }
 
     @Override
@@ -99,7 +99,7 @@ public class RecentPunishmentsMenu extends BaseStaffListMenu<RecentPunishmentsMe
         Object typeNameObj = punishment.getDataMap().get(Punishment.DATA_KEY_TYPE_NAME);
         String typeName = typeNameObj != null ? typeNameObj.toString() : punishment.getTypeCategory();
 
-        Map<String, String> extraVars = mapOf("player", pwp.getPlayerName() != null ? pwp.getPlayerName() : localeManager().getUnknownWord());
+        Map<String, Object> extraVars = mapOf("player", localeManager().orUnknown(pwp.getPlayerName()));
 
         return PunishmentItemRenderer.render(punishment, typeName, "menus.recent_item", extraVars);
     }

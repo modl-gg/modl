@@ -45,7 +45,7 @@ public class ViewLinkedTicketsMenu extends ChromeListMenu<TicketsResponse.Ticket
 
     @Override
     protected CirrusItem emptyPlaceholder() {
-        return createEmptyPlaceholder(localeManager().getMessage("menus.empty.linked_tickets"));
+        return createEmptyPlaceholder(localeManager().text("menus.empty.linked_tickets"));
     }
 
     @Override

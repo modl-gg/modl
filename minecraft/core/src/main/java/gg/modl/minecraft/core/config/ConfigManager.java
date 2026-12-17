@@ -91,7 +91,7 @@ public class ConfigManager implements GuiConfigSource {
             return isPrefixed(message) ? message.substring(prefix.length()) : message;
         }
 
-        public ChatText formatMessage(String inGameName, @Nullable String panelName, String message) {
+        public ChatText formatMessage(Object inGameName, @Nullable Object panelName, String message) {
             return ChatText.fromMarkup(format, mapOf(
                     "player", inGameName,
                     "panel-name", panelName != null ? panelName : inGameName,

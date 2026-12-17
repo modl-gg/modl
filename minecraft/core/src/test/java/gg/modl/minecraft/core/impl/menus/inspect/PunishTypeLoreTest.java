@@ -17,6 +17,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class PunishTypeLoreTest {
+    private static final String CLICK_HINT = "{click-hint}";
     private final LocaleManager locale = new LocaleManager();
 
     @Test
@@ -46,8 +47,8 @@ class PunishTypeLoreTest {
             if (!(description instanceof List)) continue;
             List<?> lines = (List<?>) description;
             described++;
-            assertEquals(PunishTypeLore.CLICK_HINT, lines.get(lines.size() - 1));
-            assertEquals(1, Collections.frequency(lines, PunishTypeLore.CLICK_HINT));
+            assertEquals(CLICK_HINT, lines.get(lines.size() - 1));
+            assertEquals(1, Collections.frequency(lines, CLICK_HINT));
         }
         assertTrue(described > 0);
     }

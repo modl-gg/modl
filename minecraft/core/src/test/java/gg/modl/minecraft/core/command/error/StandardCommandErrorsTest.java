@@ -1,5 +1,6 @@
 package gg.modl.minecraft.core.command.error;
 
+import gg.modl.minecraft.core.text.ChatText;
 import org.junit.jupiter.api.Test;
 import org.yaml.snakeyaml.Yaml;
 import revxrsal.commands.Lamp;
@@ -120,7 +121,7 @@ class StandardCommandErrorsTest {
 
     private static CommandErrorCatalog standardCatalog() {
         CommandErrorCatalog catalog = new CommandErrorCatalog();
-        StandardCommandErrors.addTo(catalog, millis -> millis + "ms");
+        StandardCommandErrors.addTo(catalog, millis -> ChatText.literal(millis + "ms"));
         return catalog;
     }
 

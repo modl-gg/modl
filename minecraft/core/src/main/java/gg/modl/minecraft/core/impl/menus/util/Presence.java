@@ -28,9 +28,9 @@ public final class Presence {
         return locale.text(KEY + "_on_server", mapOf("time", time, "server", server));
     }
 
-    public static Object firstJoinText(LocaleManager locale, Account account) {
+    public static ChatText firstJoinText(LocaleManager locale, Account account) {
         Instant firstJoin = firstJoin(account);
-        return firstJoin != null ? MenuItems.formatDate(firstJoin) : locale.text("general.unknown");
+        return firstJoin != null ? MenuItems.formatDate(firstJoin) : locale.unknownWord();
     }
 
     public static @Nullable Instant firstJoin(Account account) {

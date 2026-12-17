@@ -4,6 +4,7 @@ import gg.modl.minecraft.api.PunishmentTypeClassifier;
 import gg.modl.minecraft.api.http.response.PunishmentTypesResponse.PunishmentTypeData;
 import gg.modl.minecraft.core.config.PunishGuiConfig;
 import gg.modl.minecraft.core.config.PunishGuiConfig.PunishSlotConfig;
+import gg.modl.minecraft.core.locale.LocaleManager;
 import lombok.Value;
 
 import java.util.ArrayList;
@@ -35,7 +36,8 @@ final class PunishMenuLayout {
         }
     }
 
-    static List<Placement> arrange(PunishGuiConfig config, List<PunishmentTypeData> types, Map<Integer, String> typeItems) {
+    static List<Placement> arrange(PunishGuiConfig config, List<PunishmentTypeData> types, Map<Integer, String> typeItems,
+                                   LocaleManager locale) {
         Map<Integer, PunishmentTypeData> typesByOrdinal = new HashMap<>();
         for (PunishmentTypeData type : types) typesByOrdinal.put(type.getOrdinal(), type);
 
@@ -50,7 +52,7 @@ final class PunishMenuLayout {
                 continue;
             }
             PunishmentTypeData type = ordinal == null ? null : typesByOrdinal.get(ordinal);
-            if (type != null) placements.put(slot.getSlotNumber(), configured(slot, type, typeItems));
+            if (type != null) placements.put(slot.getSlotNumber(), configured(slot, type, typeItems, locale));
         }
 
         Iterator<PunishmentTypeData> unplaced = types.stream()
@@ -63,18 +65,19 @@ final class PunishMenuLayout {
             if (placements.containsKey(slotNumber) || emptySlots.contains(slotNumber)) continue;
             PunishmentTypeData type = unplaced.next();
             placements.put(slotNumber, new Placement(slotNumber, type, defaultItem(type, typeItems),
-                    PunishTypeLore.defaultDescription(type)));
+                    PunishTypeLore.defaultDescription(type, locale)));
         }
 
         return new ArrayList<>(placements.values());
     }
 
-    private static Placement configured(PunishSlotConfig slot, PunishmentTypeData type, Map<Integer, String> typeItems) {
+    private static Placement configured(PunishSlotConfig slot, PunishmentTypeData type, Map<Integer, String> typeItems,
+                                        LocaleManager locale) {
         String item = slot.getItem();
         List<String> description = slot.getDescription();
         return new Placement(slot.getSlotNumber(), type,
                 item == null || item.isEmpty() ? defaultItem(type, typeItems) : item,
-                description == null ? PunishTypeLore.defaultDescription(type) : description);
+                description == null ? PunishTypeLore.defaultDescription(type, locale) : description);
     }
 
     private static String defaultItem(PunishmentTypeData type, Map<Integer, String> typeItems) {

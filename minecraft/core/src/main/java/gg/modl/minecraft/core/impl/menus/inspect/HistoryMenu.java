@@ -75,7 +75,7 @@ public class HistoryMenu extends PaginatedInspectListMenu<Punishment> {
 
     @Override
     protected CirrusItem emptyPlaceholder() {
-        return createEmptyPlaceholder(PluginServices.locale().getMessage("menus.empty.history"));
+        return createEmptyPlaceholder(PluginServices.locale().text("menus.empty.history"));
     }
 
     @Override

@@ -51,7 +51,7 @@ class PlayerHeadItemBuilderTest {
         Map<String, String> vars = new HashMap<>();
         vars.put("location", null);
 
-        String unknown = new LocaleManager().getUnknownWord();
+        String unknown = new LocaleManager().unknownWord().legacyText();
 
         List<String> rendered = assertDoesNotThrow(() -> PlayerHeadItemBuilder.renderLoreLines(
             Collections.singletonList("&7Region: &f{location}"),
@@ -148,7 +148,7 @@ class PlayerHeadItemBuilderTest {
         StringBuilder lore = new StringBuilder();
         head.lore().forEach(line -> lore.append(line.asLegacyText()).append('\n'));
         LocaleManager locale = PluginServices.locale();
-        assertTrue(lore.toString().contains(locale.formatDate(firstJoin)));
+        assertTrue(lore.toString().contains(locale.formatDate(firstJoin).legacyText()));
     }
 
     private static PlayerHeadItemBuilder builder(Function<UUID, CompletableFuture<WebPlayer>> lookup) {

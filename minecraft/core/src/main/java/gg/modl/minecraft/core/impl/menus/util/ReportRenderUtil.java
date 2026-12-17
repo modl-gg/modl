@@ -3,7 +3,6 @@ package gg.modl.minecraft.core.impl.menus.util;
 import gg.modl.minecraft.core.PluginServices;
 import dev.simplix.cirrus.item.CirrusItem;
 import dev.simplix.cirrus.item.CirrusItemType;
-import dev.simplix.cirrus.text.CirrusChatElement;
 import gg.modl.minecraft.api.Account;
 import gg.modl.minecraft.api.AbstractPlayer;
 import gg.modl.minecraft.api.http.ModlHttpClient;
@@ -111,12 +110,12 @@ public final class ReportRenderUtil {
         vars.put("reporter", report.getReporterName() != null ? report.getReporterName() : unknown);
         String localeKey = selected ? "menus.link_report_item_selected" : "menus.link_report_item_unselected";
         List<String> lore = buildLore(locale, localeKey + ".lore", vars, processContent(report.getContent()));
-        String title = locale.getMessage(localeKey + ".title", vars);
+        ChatText title = locale.text(localeKey + ".title", vars);
         CirrusItemType itemType = selected ? CirrusItemType.LIME_DYE : getReportItemType(report.getType());
 
         return CirrusItem.of(
                 itemType,
-                CirrusChatElement.ofLegacyText(title),
+                CirrusText.element(title),
                 MenuItems.lore(lore)
         ).actionHandler("toggleReport_" + report.getId());
     }
@@ -210,10 +209,10 @@ public final class ReportRenderUtil {
     }
 
     public static CirrusItem buildTargetHead(LocaleManager locale, Platform platform, AbstractPlayer target, String localeKey) {
-        List<String> skullLines = locale.getMessageList(localeKey, mapOf("player", target.getUsername()));
+        List<ChatText> skullLines = locale.textLines(localeKey, mapOf("player", target.getUsername()));
         CirrusItem head = MenuItems.playerHead(
                 skullLines.get(0),
-                skullLines.subList(1, skullLines.size())
+                CirrusText.legacy(skullLines.subList(1, skullLines.size()))
         );
         return SkinTextureCache.applyCached(head, target.getUuid());
     }
@@ -249,7 +248,7 @@ public final class ReportRenderUtil {
                 return fallbackName;
             }
         }
-        return PluginServices.locale().getUnknownWord();
+        return PluginServices.locale().unknownWord().plainText();
     }
 
     public static String extractReportDetails(String content, String subject) {

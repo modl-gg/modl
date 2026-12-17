@@ -64,7 +64,7 @@ class SettingsMenuTest {
 
     @Test
     void aViewerWithoutAKnownRoleSeesTheStaffWord() {
-        assertTrue(informationLore(false).contains(roleLine(locale.getStaffWord())));
+        assertTrue(informationLore(false).contains(roleLine(locale.staffWord().legacyText())));
     }
 
     private List<String> informationLore(boolean isAdmin) {

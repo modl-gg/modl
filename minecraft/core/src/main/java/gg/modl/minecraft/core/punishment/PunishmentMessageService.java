@@ -69,9 +69,9 @@ public final class PunishmentMessageService {
         variables.put("description", reason);
     }
 
-    private String formatRemainingDuration(SimplePunishment punishment) {
+    private ChatText formatRemainingDuration(SimplePunishment punishment) {
         if (punishment.isPermanent() || punishment.getExpiration() == null) {
-            return localeManager.getPermanentDurationWord();
+            return localeManager.permanentDurationWord();
         }
         return localeManager.formatSpan(punishment.getExpiration() - System.currentTimeMillis());
     }

@@ -3,7 +3,6 @@ package gg.modl.minecraft.core.impl.menus.util;
 import gg.modl.minecraft.core.PluginServices;
 import dev.simplix.cirrus.item.CirrusItem;
 import dev.simplix.cirrus.item.CirrusItemType;
-import dev.simplix.cirrus.text.CirrusChatElement;
 import gg.modl.minecraft.api.Account;
 import gg.modl.minecraft.api.IPAddress;
 import gg.modl.minecraft.core.Platform;
@@ -88,11 +87,11 @@ public final class PlayerHeadItemBuilder {
         List<String> loreLinesRaw = locale.getMessageList("menus.player_head.lore");
         lore.addAll(renderLoreLines(loreLinesRaw, vars, unknown));
 
-        String title = locale.getMessage("menus.player_head.title", mapOf("player_name", targetName));
+        ChatText title = locale.text("menus.player_head.title", mapOf("player_name", targetName));
 
         CirrusItem headItem = CirrusItem.of(
                 CirrusItemType.PLAYER_HEAD,
-                CirrusChatElement.ofLegacyText(title),
+                CirrusText.element(title),
                 MenuItems.lore(lore)
         );
 

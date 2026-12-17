@@ -58,7 +58,7 @@ public class StaffChatCommand {
 
     private void sendStaffChatMessage(CommandActor actor, String message) {
         if (CommandUtil.isConsole(actor)) {
-            String consoleName = localeManager.getMessage("general.console");
+            Object consoleName = localeManager.consoleWord();
             ChatText line = staffChatConfig.formatMessage(consoleName, consoleName, message);
             platform.staffBroadcast(line);
             ChatTextActor.reply(actor, line);
@@ -66,7 +66,7 @@ public class StaffChatCommand {
         }
 
         UUID senderUuid = actor.uniqueId();
-        StaffDisplay display = StaffCommandUtil.resolvePlayerDisplay(senderUuid, platform, cache, localeManager.getStaffWord());
+        StaffDisplay display = StaffCommandUtil.resolvePlayerDisplay(senderUuid, platform, cache, localeManager.staffWord());
 
         platform.staffBroadcast(staffChatConfig.formatMessage(display.getInGameName(), display.getPanelName(), message));
     }

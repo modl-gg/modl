@@ -3,6 +3,7 @@ package gg.modl.minecraft.core.impl.menus;
 import gg.modl.minecraft.core.config.ReportGuiConfig.InfoConfig;
 import gg.modl.minecraft.core.config.ReportGuiConfig.ReportSlotConfig;
 import gg.modl.minecraft.core.locale.LocaleManager;
+import gg.modl.minecraft.core.text.ChatText;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -22,13 +23,13 @@ final class ReportMenuText {
         this.locale = locale;
     }
 
-    String title(ReportSlotConfig slot) {
+    ChatText title(ReportSlotConfig slot) {
         String configured = slot.getTitle();
-        if (configured != null) return configured;
+        if (configured != null) return ChatText.fromLegacy(configured);
         String nameKey = categoryKey(slot, "name");
-        if (nameKey != null) return locale.getPlainText(nameKey);
+        if (nameKey != null) return locale.text(nameKey);
         String category = slot.getCategory();
-        return category != null ? category : locale.getUnknownWord();
+        return category != null ? ChatText.literal(category) : locale.unknownWord();
     }
 
     List<String> lore(ReportSlotConfig slot) {
@@ -49,9 +50,9 @@ final class ReportMenuText {
         return lines;
     }
 
-    String infoTitle(InfoConfig info) {
+    ChatText infoTitle(InfoConfig info) {
         String configured = info.getTitle();
-        return configured != null ? configured : locale.getMessage(INFO_TITLE_KEY);
+        return configured != null ? ChatText.fromLegacy(configured) : locale.text(INFO_TITLE_KEY);
     }
 
     List<String> infoLore(InfoConfig info) {

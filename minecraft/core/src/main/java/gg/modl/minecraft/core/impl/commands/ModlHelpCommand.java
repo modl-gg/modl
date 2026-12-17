@@ -149,13 +149,13 @@ public class ModlHelpCommand {
         if (!localeManager.hasMessage(usageKey)) return;
         String usage = localeManager.getPlainText(usageKey);
         if (usage.isEmpty()) return;
-        String description = localeManager.getMessage("help." + localeKey + ".description");
+        ChatText description = localeManager.text("help." + localeKey + ".description");
         entries.add(new HelpEntry(usage, description));
     }
 
     @Value
     private static class HelpEntry {
         String command;
-        String description;
+        ChatText description;
     }
 }

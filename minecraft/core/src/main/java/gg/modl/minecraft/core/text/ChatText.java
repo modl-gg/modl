@@ -23,7 +23,7 @@ public final class ChatText {
     }
 
     public static ChatText literal(String text) {
-        String shown = PlaceholderValues.literal(text);
+        String shown = UnsafeCharacters.withoutSectionCodes(text);
         if (shown.isEmpty()) return EMPTY;
         return new ChatText(Collections.singletonList(new TextRun(shown, TextStyle.PLAIN, null, null)));
     }

@@ -12,8 +12,6 @@ import java.util.regex.Pattern;
 
 final class PlaceholderValues {
     private static final Pattern PLACEHOLDER = Pattern.compile("\\{([^{}]+)}");
-    private static final Pattern SECTION_CODE = Pattern.compile("\\u00a7[0-9a-fk-orx]?", Pattern.CASE_INSENSITIVE);
-    private static final Pattern UNSAFE_VALUE_CHARACTERS = Pattern.compile("[\\p{Cc}\\u2028\\u2029\\u202a-\\u202e\\u2066-\\u2069]");
 
     private final Map<String, ?> values;
     private final Map<String, String> plainValues;
@@ -29,14 +27,6 @@ final class PlaceholderValues {
     static List<TextRun> insert(List<TextRun> runs, Map<String, ?> values) {
         if (values.isEmpty()) return runs;
         return new PlaceholderValues(values).insert(runs);
-    }
-
-    static String literal(String value) {
-        return value.indexOf(LegacyCodes.SECTION) < 0 ? value : SECTION_CODE.matcher(value).replaceAll("");
-    }
-
-    static String value(String value) {
-        return UNSAFE_VALUE_CHARACTERS.matcher(literal(value)).replaceAll("");
     }
 
     private List<TextRun> insert(List<TextRun> runs) {
@@ -68,7 +58,7 @@ final class PlaceholderValues {
     }
 
     private static TextStyle insertLiteral(List<TextRun> inserted, TextRun run, TextStyle style, String value) {
-        String text = value(value);
+        String text = UnsafeCharacters.removed(value);
         if (!text.isEmpty()) append(inserted, run.withText(text).withStyle(style));
         return style;
     }
@@ -120,6 +110,6 @@ final class PlaceholderValues {
     }
 
     private static String plain(Object value) {
-        return value instanceof ChatText ? ((ChatText) value).plainText() : value(String.valueOf(value));
+        return value instanceof ChatText ? ((ChatText) value).plainText() : UnsafeCharacters.removed(String.valueOf(value));
     }
 }

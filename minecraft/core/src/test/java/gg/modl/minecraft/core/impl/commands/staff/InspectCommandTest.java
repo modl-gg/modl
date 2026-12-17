@@ -88,11 +88,11 @@ class InspectCommandTest {
     void theIssuedDateIsFormattedForTheLocaleInsteadOfPrintedRaw() {
         LocaleManager locale = new LocaleManager();
 
-        String printed = locale.formatDate(ISSUED);
+        String printed = locale.formatDate(ISSUED).legacyText();
 
         assertNotEquals(ISSUED.toString(), printed);
-        assertNotEquals(locale.getUnknownWord(), printed);
-        assertEquals(locale.getUnknownWord(), locale.formatDate(null));
+        assertNotEquals(locale.unknownWord().legacyText(), printed);
+        assertEquals(locale.unknownWord().legacyText(), locale.formatDate(null).legacyText());
     }
 
     @Test

@@ -2,7 +2,6 @@ package gg.modl.minecraft.core.impl.menus.util;
 
 import dev.simplix.cirrus.item.CirrusItem;
 import dev.simplix.cirrus.item.CirrusItemType;
-import dev.simplix.cirrus.text.CirrusChatElement;
 import gg.modl.minecraft.api.Note;
 import gg.modl.minecraft.api.Punishment;
 import gg.modl.minecraft.core.PluginServices;
@@ -70,12 +69,12 @@ public final class PunishmentItemRenderer {
         if (clickable) lore = MenuItems.loreSections(lore, listOf(locale.getMessage(loreKeyPrefix + ".click_hint")));
 
         String titleKey = isActive ? loreKeyPrefix + ".title_active" : loreKeyPrefix + ".title_inactive";
-        String title = locale.getMessage(titleKey, vars);
+        ChatText title = locale.text(titleKey, vars);
         CirrusItemType itemType = itemType(punishment);
 
         return CirrusItem.of(
                 itemType,
-                CirrusChatElement.ofLegacyText(title),
+                CirrusText.element(title),
                 MenuItems.lore(lore)
         );
     }
@@ -83,7 +82,7 @@ public final class PunishmentItemRenderer {
     static ChatText formatNote(LocaleManager locale, Note note) {
         return locale.text(STATUS_KEY_PREFIX + ".note_format", mapOf(
                 "note_date", MenuItems.formatDate(note.getDate()),
-                "note_issuer", note.issuerNameOr(locale.getUnknownWord()),
+                "note_issuer", locale.orUnknown(note.getIssuerName()),
                 "note", PlayerText.plain(note.getText())));
     }
 
@@ -125,7 +124,7 @@ public final class PunishmentItemRenderer {
     private static ChatText initialDuration(LocaleManager locale, Punishment punishment) {
         Long duration = punishment.getDuration();
         if (duration == null || duration <= 0) return locale.text("general.permanent");
-        return ChatText.literal(MenuItems.formatDuration(duration));
+        return MenuItems.formatDuration(duration);
     }
 
     private static ChatText kindWord(LocaleManager locale, Punishment punishment, boolean isKick) {

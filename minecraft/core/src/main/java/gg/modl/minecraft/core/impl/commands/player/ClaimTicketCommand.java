@@ -53,7 +53,7 @@ public class ClaimTicketCommand {
         httpClientHolder.getClient().claimTicket(request).thenAccept(response -> {
             if (response.isSuccess()) {
                 ChatTextActor.reply(actor, localeManager.text("messages.ticket_claimed_success",
-                    mapOf("ticketId", ticketId, "subject", response.getSubject() != null ? response.getSubject() : localeManager.getUnknownWord())));
+                    mapOf("ticketId", ticketId, "subject", localeManager.orUnknown(response.getSubject()))));
 
                 ticketUtil.sendTicketLink(actor, localeManager.getMessage("messages.view_ticket_label"), ticketId,
                         response.getPublicUrl());

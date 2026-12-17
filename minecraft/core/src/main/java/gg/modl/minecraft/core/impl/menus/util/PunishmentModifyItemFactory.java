@@ -2,7 +2,6 @@ package gg.modl.minecraft.core.impl.menus.util;
 
 import dev.simplix.cirrus.item.CirrusItem;
 import dev.simplix.cirrus.item.CirrusItemType;
-import dev.simplix.cirrus.text.CirrusChatElement;
 import gg.modl.minecraft.api.Evidence;
 import gg.modl.minecraft.api.Punishment;
 import gg.modl.minecraft.core.PluginServices;
@@ -179,6 +178,6 @@ public final class PunishmentModifyItemFactory {
     }
 
     private static CirrusItem item(LocaleManager locale, CirrusItemType type, String nameKey, List<String> lore) {
-        return CirrusItem.of(type, CirrusChatElement.ofLegacyText(locale.getMessage(nameKey)), MenuItems.lore(lore));
+        return CirrusItem.of(type, CirrusText.element(locale.text(nameKey)), MenuItems.lore(lore));
     }
 }

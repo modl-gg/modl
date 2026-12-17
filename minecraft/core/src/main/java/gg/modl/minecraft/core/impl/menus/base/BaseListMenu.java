@@ -6,10 +6,10 @@ import dev.simplix.cirrus.menu.CirrusInventoryType;
 import dev.simplix.cirrus.menus.AbstractBrowser;
 import dev.simplix.cirrus.model.Click;
 import dev.simplix.cirrus.player.CirrusPlayerWrapper;
-import dev.simplix.cirrus.text.CirrusChatElement;
 import gg.modl.minecraft.api.http.ModlHttpClient;
 import gg.modl.minecraft.core.Platform;
 import gg.modl.minecraft.core.PluginServices;
+import gg.modl.minecraft.core.impl.menus.util.CirrusText;
 import gg.modl.minecraft.core.impl.menus.util.MenuItems;
 import gg.modl.minecraft.core.impl.menus.util.MenuSlots;
 import gg.modl.minecraft.core.locale.LocaleManager;
@@ -101,10 +101,10 @@ public abstract class BaseListMenu<T> extends AbstractBrowser<BrowserRow<T>> {
 
     protected abstract void handleItemClick(Click click, T item);
 
-    protected CirrusItem createEmptyPlaceholder(String message) {
+    protected CirrusItem createEmptyPlaceholder(ChatText message) {
         return CirrusItem.of(
                 CirrusItemType.GRAY_STAINED_GLASS_PANE,
-                CirrusChatElement.ofLegacyText(NamedColor.GRAY.legacy() + message)
+                CirrusText.element(message.colored(NamedColor.GRAY))
         );
     }
 

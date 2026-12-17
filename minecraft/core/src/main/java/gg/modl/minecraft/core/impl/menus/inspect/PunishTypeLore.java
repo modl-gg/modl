@@ -4,36 +4,25 @@ import gg.modl.minecraft.api.http.response.PunishmentTypesResponse.PunishmentTyp
 import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.text.ChatText;
 
-import java.util.ArrayList;
 import java.util.List;
 
 import static gg.modl.minecraft.core.util.Java8Collections.mapOf;
 
 final class PunishTypeLore {
-    static final String SOCIAL_STATUS_LINE = "{social-status-line}";
-    static final String GAMEPLAY_STATUS_LINE = "{gameplay-status-line}";
-    static final String CLICK_HINT = "{click-hint}";
-
     private static final String PUNISH_KEY = "menus.punish.";
-    private static final String STAFF_DESCRIPTION_LINE = "&7{staff-description}";
     private static final String SOCIAL_CATEGORY = "Social", GAMEPLAY_CATEGORY = "Gameplay";
 
     private PunishTypeLore() {
     }
 
-    static List<String> defaultDescription(PunishmentTypeData type) {
-        List<String> lines = new ArrayList<>();
-        lines.add(STAFF_DESCRIPTION_LINE);
-        lines.add("");
-        if (SOCIAL_CATEGORY.equalsIgnoreCase(type.getCategory())) {
-            lines.add(SOCIAL_STATUS_LINE);
-            lines.add("");
-        } else if (GAMEPLAY_CATEGORY.equalsIgnoreCase(type.getCategory())) {
-            lines.add(GAMEPLAY_STATUS_LINE);
-            lines.add("");
-        }
-        lines.add(CLICK_HINT);
-        return lines;
+    static List<String> defaultDescription(PunishmentTypeData type, LocaleManager locale) {
+        return locale.getMessageList(PUNISH_KEY + "default_description." + descriptionKind(type));
+    }
+
+    private static String descriptionKind(PunishmentTypeData type) {
+        if (SOCIAL_CATEGORY.equalsIgnoreCase(type.getCategory())) return "social";
+        if (GAMEPLAY_CATEGORY.equalsIgnoreCase(type.getCategory())) return "gameplay";
+        return "other";
     }
 
     static ChatText clickHint(PunishmentTypeData type, LocaleManager locale) {

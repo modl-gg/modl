@@ -28,12 +28,12 @@ class TicketStatusLabelTest {
 
     @Test
     void aMissingStatusShowsTheUnknownWordInGray() {
-        assertEquals(NamedColor.GRAY.legacy() + locale.getUnknownWord(), TicketStatusLabel.of(locale, null).legacyText());
+        assertEquals(NamedColor.GRAY.legacy() + locale.unknownWord().legacyText(), TicketStatusLabel.of(locale, null).legacyText());
     }
 
     @Test
     void anUnrecognizedStatusShowsTheUnknownWordInGray() {
-        assertEquals(NamedColor.GRAY.legacy() + locale.getUnknownWord(), TicketStatusLabel.of(locale, "escalated").legacyText());
+        assertEquals(NamedColor.GRAY.legacy() + locale.unknownWord().legacyText(), TicketStatusLabel.of(locale, "escalated").legacyText());
     }
 
     @Test

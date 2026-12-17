@@ -31,7 +31,7 @@ public abstract class AbstractLogCommand<T> {
     protected abstract CompletableFuture<List<T>> fetchEntries(String uuid);
     protected abstract long getTimestamp(T entry);
     protected abstract String getServer(T entry);
-    protected abstract Map<String, String> entryPlaceholders(T entry, String playerName, String timestamp, String server);
+    protected abstract Map<String, Object> entryPlaceholders(T entry, String playerName, Object timestamp, Object server);
     protected abstract Map<String, String> entryPlayerText(T entry);
 
     protected void execute(CommandActor actor, String playerQuery, String pageArg) {
@@ -65,8 +65,8 @@ public abstract class AbstractLogCommand<T> {
 
         Pagination.Page pg = PaginatedChatPrinter.printPage(entries, ENTRIES_PER_PAGE, page, (index, ordinal) -> {
             T entry = entries.get(index);
-            String timestamp = localeManager.formatDate(Instant.ofEpochMilli(getTimestamp(entry)));
-            String server = getServer(entry) != null ? getServer(entry) : localeManager.getUnknownWord();
+            Object timestamp = localeManager.formatDate(Instant.ofEpochMilli(getTimestamp(entry)));
+            Object server = getServer(entry) != null ? getServer(entry) : localeManager.unknownWord();
             ChatTextActor.reply(actor, localeManager.text(localePrefix() + ".entry", Placeholders.merged(entryPlaceholders(entry, playerName, timestamp, server), entryPlayerText(entry))));
         });
 

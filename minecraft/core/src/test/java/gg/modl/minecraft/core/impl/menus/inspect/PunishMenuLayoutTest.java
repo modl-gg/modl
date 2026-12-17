@@ -3,6 +3,8 @@ package gg.modl.minecraft.core.impl.menus.inspect;
 import gg.modl.minecraft.api.http.response.PunishmentTypesResponse.PunishmentTypeData;
 import gg.modl.minecraft.core.config.PunishGuiConfig;
 import gg.modl.minecraft.core.config.PunishGuiConfig.PunishSlotConfig;
+import gg.modl.minecraft.core.locale.LocaleManager;
+import gg.modl.minecraft.core.text.NamedColor;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -19,11 +21,13 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class PunishMenuLayoutTest {
     private static final Map<Integer, String> NO_ITEMS = Collections.emptyMap();
+    private static final LocaleManager LOCALE = new LocaleManager();
+    private static final String STAFF_DESCRIPTION = NamedColor.GRAY.legacy() + "{staff-description}";
 
     @Test
     void thePackagedMenuShowsEveryDefaultTypeUnderItsLiveName() {
         List<PunishMenuLayout.Placement> placements = PunishMenuLayout.arrange(
-                PunishGuiConfig.createDefault(), defaultTypes(), NO_ITEMS);
+                PunishGuiConfig.createDefault(), defaultTypes(), NO_ITEMS, LOCALE);
 
         assertEquals(12, placements.size());
         assertEquals(Arrays.asList(6, 7, 8, 12, 13, 14, 9, 10, 11, 15, 16, 17), ordinals(placements));
@@ -37,7 +41,7 @@ class PunishMenuLayoutTest {
         types.set(7, type("Anti Social Five", "Social", 7));
 
         PunishMenuLayout.Placement slot2 = placementAt(
-                PunishMenuLayout.arrange(PunishGuiConfig.createDefault(), types, NO_ITEMS), 2);
+                PunishMenuLayout.arrange(PunishGuiConfig.createDefault(), types, NO_ITEMS, LOCALE), 2);
 
         assertEquals("Anti Social Five", slot2.title());
         assertEquals(7, slot2.getType().getOrdinal());
@@ -50,18 +54,18 @@ class PunishMenuLayoutTest {
         types.add(type("S5 Second", "Gameplay", 19));
 
         List<PunishMenuLayout.Placement> placements = PunishMenuLayout.arrange(
-                PunishGuiConfig.createDefault(), types, mapOf(18, "minecraft:slime_ball"));
+                PunishGuiConfig.createDefault(), types, mapOf(18, "minecraft:slime_ball"), LOCALE);
 
         PunishMenuLayout.Placement spam = placementAt(placements, 4);
         assertEquals("S5 Spam", spam.title());
         assertEquals("minecraft:slime_ball", spam.getItem());
-        assertEquals(Arrays.asList("&7{staff-description}", "", "{social-status-line}", "", "{click-hint}"),
+        assertEquals(Arrays.asList(STAFF_DESCRIPTION, "", "{social-status-line}", "", "{click-hint}"),
                 spam.getDescription());
 
         PunishMenuLayout.Placement second = placementAt(placements, 11);
         assertEquals("S5 Second", second.title());
         assertEquals("minecraft:paper", second.getItem());
-        assertEquals(Arrays.asList("&7{staff-description}", "", "{gameplay-status-line}", "", "{click-hint}"),
+        assertEquals(Arrays.asList(STAFF_DESCRIPTION, "", "{gameplay-status-line}", "", "{click-hint}"),
                 second.getDescription());
     }
 
@@ -74,7 +78,7 @@ class PunishMenuLayoutTest {
         types.add(type("Overflow", "Social", 20));
 
         List<PunishMenuLayout.Placement> placements = PunishMenuLayout.arrange(
-                PunishGuiConfig.createDefault(), types, NO_ITEMS);
+                PunishGuiConfig.createDefault(), types, NO_ITEMS, LOCALE);
 
         assertEquals("Newest", placementAt(placements, 4).title());
         assertEquals("Newer", placementAt(placements, 10).title());
@@ -88,7 +92,7 @@ class PunishMenuLayoutTest {
         for (int ordinal = 18; ordinal < 22; ordinal++) types.add(type("Extra " + ordinal, "Social", ordinal));
 
         List<PunishMenuLayout.Placement> placements = PunishMenuLayout.arrange(
-                PunishGuiConfig.createDefault(), types, NO_ITEMS);
+                PunishGuiConfig.createDefault(), types, NO_ITEMS, LOCALE);
 
         assertEquals(14, placements.size());
         assertTrue(ordinals(placements).containsAll(Arrays.asList(18, 19)));
@@ -98,7 +102,7 @@ class PunishMenuLayoutTest {
     @Test
     void administrativeTypesNeverFillFreeSlots() {
         List<PunishMenuLayout.Placement> placements = PunishMenuLayout.arrange(
-                new PunishGuiConfig(), defaultTypes(), NO_ITEMS);
+                new PunishGuiConfig(), defaultTypes(), NO_ITEMS, LOCALE);
 
         assertEquals(12, placements.size());
         assertTrue(ordinals(placements).stream().allMatch(ordinal -> ordinal > 5));
@@ -112,7 +116,7 @@ class PunishMenuLayoutTest {
         config.getSlots().put(1, slot(1, false, 6));
         config.getSlots().put(2, slot(2, false, null));
 
-        List<PunishMenuLayout.Placement> placements = PunishMenuLayout.arrange(config, defaultTypes(), NO_ITEMS);
+        List<PunishMenuLayout.Placement> placements = PunishMenuLayout.arrange(config, defaultTypes(), NO_ITEMS, LOCALE);
 
         assertFalse(ordinals(placements).contains(6));
         assertFalse(slots(placements).contains(1));
@@ -127,11 +131,11 @@ class PunishMenuLayoutTest {
         config.getSlots().put(5, slot(5, true, 3));
 
         PunishMenuLayout.Placement placement = placementAt(
-                PunishMenuLayout.arrange(config, defaultTypes(), mapOf(3, "minecraft:barrier")), 5);
+                PunishMenuLayout.arrange(config, defaultTypes(), mapOf(3, "minecraft:barrier"), LOCALE), 5);
 
         assertEquals(3, placement.getType().getOrdinal());
         assertEquals("minecraft:barrier", placement.getItem());
-        assertEquals(Arrays.asList("&7{staff-description}", "", "{click-hint}"), placement.getDescription());
+        assertEquals(Arrays.asList(STAFF_DESCRIPTION, "", "{click-hint}"), placement.getDescription());
     }
 
     private static PunishMenuLayout.Placement placementAt(List<PunishMenuLayout.Placement> placements, int slotNumber) {
