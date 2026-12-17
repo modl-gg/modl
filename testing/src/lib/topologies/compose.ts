@@ -2,7 +2,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { yamlText } from "../config-files";
 import { harnessLabels } from "../docker";
-import { slotSubnetOctet } from "../host-slot";
+import { HARNESS_SLOT, subnetOctetInSlot } from "../host-slot";
 import { panelHostJava } from "../java-runtime";
 import { javaImage, lineOf } from "../lines";
 import { CHECKOUT_ID, CONTAINER_ASSETS_DIR, HARNESS_LANE } from "../paths";
@@ -138,17 +138,24 @@ function gameThroughGateway(state: EnvironmentState, spec: ServerSpec): boolean 
   return spec.name === state.entryServer && botGatewayVersion(state.options) !== null;
 }
 
-function botGateway(state: EnvironmentState): Record<string, Record<string, unknown>> {
+export interface GatewayPlacement {
+  entryService: string;
+  service(backendHost: string): Record<string, unknown>;
+}
+
+function botGateway(state: EnvironmentState): GatewayPlacement | null {
   const version = botGatewayVersion(state.options);
-  if (version === null) return {};
-  const route = {
-    container: containerName(state.topology, BOT_GATEWAY_SERVICE),
-    backendService: requireServer(state, state.entryServer).service,
-    backendPort: CONTAINER_PORTS.game,
-    listenPort: CONTAINER_PORTS.game,
-    hostPort: entryGamePort(state),
+  if (version === null) return null;
+  return {
+    entryService: requireServer(state, state.entryServer).service,
+    service: (backendHost) => botGatewayService({
+      container: containerName(state.topology, BOT_GATEWAY_SERVICE),
+      backendHost,
+      backendPort: CONTAINER_PORTS.game,
+      listenPort: CONTAINER_PORTS.game,
+      hostPort: entryGamePort(state),
+    }, version, state.helperCpus[BOT_GATEWAY_SERVICE]),
   };
-  return { [BOT_GATEWAY_SERVICE]: botGatewayService(route, version, state.helperCpus[BOT_GATEWAY_SERVICE]) };
 }
 
 function cpuLimit(cpus: number | null): Record<string, unknown> {
@@ -237,23 +244,31 @@ const TOPOLOGY_SUBNETS: Record<TopologyName, number> = {
 };
 const FIRST_STATIC_HOST = 10;
 
-function withStaticAddresses(prefix: string, services: Record<string, object>): Record<string, object> {
+export function topologySubnet(topology: TopologyName, slot: number = HARNESS_SLOT): string {
+  return `10.231.${String(subnetOctetInSlot(TOPOLOGY_SUBNETS[topology], slot))}`;
+}
+
+export function addressedServices(subnet: string, services: Record<string, object>, gateway: GatewayPlacement | null): Record<string, object> {
+  const names = [...Object.keys(services), ...(gateway === null ? [] : [BOT_GATEWAY_SERVICE])];
+  const addressOf = (name: string): string => {
+    const index = names.indexOf(name);
+    if (index < 0) throw new Error(`the bot gateway's entry service ${name} is not in this compose file (services: ${names.join(", ")})`);
+    return `${subnet}.${String(FIRST_STATIC_HOST + index)}`;
+  };
+  const all: Record<string, object> = gateway === null ? services : { ...services, [BOT_GATEWAY_SERVICE]: gateway.service(addressOf(gateway.entryService)) };
   return Object.fromEntries(
-    Object.entries(services).map(([name, service], index) => [
-      name,
-      { ...service, networks: { default: { ipv4_address: `${prefix}.${FIRST_STATIC_HOST + index}` } } },
-    ]),
+    Object.entries(all).map(([name, service]) => [name, { ...service, networks: { default: { ipv4_address: addressOf(name) } } }]),
   );
 }
 
 export function renderCompose(state: EnvironmentState, services: Record<string, object>, include: ComposeInclude[] = []): string {
   const mirror = state.options.updateFixture ? { [RELEASE_MIRROR_SERVICE]: releaseMirrorService(state.project, state.helperCpus[RELEASE_MIRROR_SERVICE]) } : {};
-  const prefix = `10.231.${String(slotSubnetOctet(TOPOLOGY_SUBNETS[state.topology]))}`;
+  const prefix = topologySubnet(state.topology);
   writeContainerIdentity(state);
   return yamlText({
     name: state.project,
     ...(include.length > 0 ? { include } : {}),
-    services: withStaticAddresses(prefix, { ...services, ...mirror, ...botGateway(state) }),
+    services: addressedServices(prefix, { ...services, ...mirror }, botGateway(state)),
     networks: {
       default: {
         labels: harnessLabels(),

@@ -30,6 +30,6 @@ export function harnessHostPorts(): ReadonlySet<number> {
   return new Set(bases.flatMap((base) => Array.from({ length: HARNESS_SLOTS }, (_, slot) => portInSlot(base, slot))));
 }
 
-export function slotSubnetOctet(base: number): number {
-  return base + HARNESS_SLOT;
+export function subnetOctetInSlot(base: number, slot: number): number {
+  return base + slot;
 }
