@@ -22,6 +22,7 @@ import net.ltgt.gradle.errorprone.errorprone
 
 plugins {
     id("modl.minecraft-module")
+    id("modl.mockito-agent")
     id("com.gradleup.shadow")
 }
 
@@ -73,6 +74,9 @@ val outerMod = configurations.dependencyScope("outerMod")
 configurations.compileOnly {
     extendsFrom(outerMod.get())
 }
+configurations.testImplementation {
+    extendsFrom(outerMod.get())
+}
 
 val shippedMod = configurations.dependencyScope("shippedMod")
 val shippedModJar = configurations.resolvable("shippedModJar") {
@@ -109,11 +113,14 @@ dependencies {
     "runtimeLoadedLibraries"(project(":proto"))
     listOf("protobuf-java", "gson", "snakeyaml", "java-websocket", "lamp-common", "lamp-brigadier").forEach {
         compileOnly(catalog.library(it))
+        testImplementation(catalog.library(it))
     }
     compileOnly(catalog.library("packetevents-api"))
     compileOnly(catalog.library("adventure-api"))
     testImplementation(platform(catalog.library("junit-bom")))
     testImplementation(catalog.library("junit-jupiter"))
+    testImplementation(platform(catalog.library("mockito-bom")))
+    testImplementation(catalog.library("mockito-core"))
     testRuntimeOnly(catalog.library("junit-platform-launcher"))
 }
 

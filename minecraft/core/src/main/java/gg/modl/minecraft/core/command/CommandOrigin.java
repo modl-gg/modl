@@ -4,27 +4,48 @@ import org.jspecify.annotations.Nullable;
 import revxrsal.commands.command.CommandActor;
 
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
+import java.util.EnumSet;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.UUID;
 
 public final class CommandOrigin {
     public enum Kind {
-        PLAYER,
-        SERVER_CONSOLE,
-        REMOTE_CONSOLE,
-        NETWORK_CONSOLE,
-        FUNCTION,
-        COMMAND_BLOCK,
+        PLAYER(Trait.DIRECT),
+        SERVER_CONSOLE(Trait.ACTS_AS_CONSOLE, Trait.THIS_SERVERS_CONSOLE, Trait.LOCAL_CONSOLE, Trait.DIRECT),
+        REMOTE_CONSOLE(Trait.ACTS_AS_CONSOLE, Trait.THIS_SERVERS_CONSOLE, Trait.DIRECT),
+        NETWORK_CONSOLE(Trait.ACTS_AS_CONSOLE),
+        INDIRECT_CONSOLE(Trait.ACTS_AS_CONSOLE, Trait.THIS_SERVERS_CONSOLE),
+        FUNCTION(Trait.ACTS_AS_CONSOLE),
+        COMMAND_BLOCK(Trait.ACTS_AS_CONSOLE),
         EXECUTE_AS,
         UNRECOGNIZED;
 
         private final UUID actorId = UUID.nameUUIDFromBytes(("modl:command-origin:" + name()).getBytes(StandardCharsets.UTF_8));
+        private final EnumSet<Trait> traits;
+
+        Kind(Trait... traits) {
+            this.traits = EnumSet.noneOf(Trait.class);
+            this.traits.addAll(Arrays.asList(traits));
+        }
+
+        private boolean has(Trait trait) {
+            return traits.contains(trait);
+        }
+    }
+
+    private enum Trait {
+        ACTS_AS_CONSOLE,
+        THIS_SERVERS_CONSOLE,
+        LOCAL_CONSOLE,
+        DIRECT
     }
 
     private static final CommandOrigin SERVER_CONSOLE = new CommandOrigin(Kind.SERVER_CONSOLE, null, null);
     private static final CommandOrigin REMOTE_CONSOLE = new CommandOrigin(Kind.REMOTE_CONSOLE, null, null);
     private static final CommandOrigin NETWORK_CONSOLE = new CommandOrigin(Kind.NETWORK_CONSOLE, null, null);
+    private static final CommandOrigin INDIRECT_CONSOLE = new CommandOrigin(Kind.INDIRECT_CONSOLE, null, null);
     private static final CommandOrigin FUNCTION = new CommandOrigin(Kind.FUNCTION, null, null);
     private static final CommandOrigin COMMAND_BLOCK = new CommandOrigin(Kind.COMMAND_BLOCK, null, null);
     private static final CommandOrigin UNRECOGNIZED = new CommandOrigin(Kind.UNRECOGNIZED, null, null);
@@ -53,6 +74,10 @@ public final class CommandOrigin {
 
     public static CommandOrigin networkConsole() {
         return NETWORK_CONSOLE;
+    }
+
+    public static CommandOrigin indirectConsole() {
+        return INDIRECT_CONSOLE;
     }
 
     public static CommandOrigin function() {
@@ -87,20 +112,19 @@ public final class CommandOrigin {
     }
 
     public boolean actsAsConsole() {
-        return kind == Kind.SERVER_CONSOLE || kind == Kind.REMOTE_CONSOLE || kind == Kind.NETWORK_CONSOLE
-                || kind == Kind.FUNCTION || kind == Kind.COMMAND_BLOCK;
+        return kind.has(Trait.ACTS_AS_CONSOLE);
     }
 
     public boolean isLocalConsole() {
-        return kind == Kind.SERVER_CONSOLE;
+        return kind.has(Trait.LOCAL_CONSOLE);
     }
 
-    public boolean isServerOrRemoteConsole() {
-        return kind == Kind.SERVER_CONSOLE || kind == Kind.REMOTE_CONSOLE;
+    public boolean isThisServersConsole() {
+        return kind.has(Trait.THIS_SERVERS_CONSOLE);
     }
 
     public boolean isDirect() {
-        return kind == Kind.PLAYER || isServerOrRemoteConsole();
+        return kind.has(Trait.DIRECT);
     }
 
     public @Nullable UUID actingPlayer() {

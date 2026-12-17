@@ -1,5 +1,6 @@
 package gg.modl.minecraft.fabric.command;
 
+import com.mojang.brigadier.Command;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.ArgumentType;
 import com.mojang.brigadier.builder.ArgumentBuilder;
@@ -14,7 +15,6 @@ import gg.modl.minecraft.core.command.brigadier.LampInputTree;
 import gg.modl.minecraft.core.util.PluginLogger;
 import gg.modl.minecraft.fabric.FabricServer;
 import gg.modl.minecraft.fabric.compat.CommandNodeTypes;
-import gg.modl.minecraft.fabric.compat.CommandRequirements;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.server.MinecraftServer;
@@ -144,8 +144,9 @@ public final class FabricCommands {
 
     private LiteralCommandNode<CommandSourceStack> gated(LiteralCommandNode<CommandSourceStack> node) {
         Predicate<CommandSourceStack> requirement = node.getRequirement();
-        LiteralArgumentBuilder<CommandSourceStack> root = node.createBuilder().requires(CommandRequirements.of(
-                source -> active && requirement.test(source)));
+        Predicate<CommandSourceStack> check = source -> active && requirement.test(source);
+        LiteralArgumentBuilder<CommandSourceStack> root = node.createBuilder();
+        onServer(root, check, node.getCommand());
         IdentityHashMap<CommandNode<CommandSourceStack>, CommandNode<CommandSourceStack>> copies = new IdentityHashMap<>();
         for (CommandNode<CommandSourceStack> child : node.getChildren()) root.then(rebuilt(child, copies));
         return root.build();
@@ -156,7 +157,8 @@ public final class FabricCommands {
         CommandNode<CommandSourceStack> copied = copies.get(node);
         if (copied != null) return copied;
         if (node.getRedirect() != null) throw new IllegalArgumentException("The command node " + node.getName() + " redirects, which modl does not rebuild");
-        ArgumentBuilder<CommandSourceStack, ?> builder = builderOf(node).requires(CommandRequirements.of(node.getRequirement()));
+        ArgumentBuilder<CommandSourceStack, ?> builder = builderOf(node);
+        onServer(builder, node.getRequirement(), node.getCommand());
         for (CommandNode<CommandSourceStack> child : node.getChildren()) builder.then(rebuilt(child, copies));
         CommandNode<CommandSourceStack> built = builder.build();
         copies.put(node, built);
@@ -176,8 +178,13 @@ public final class FabricCommands {
         RequiredArgumentBuilder<CommandSourceStack, ?> builder = RequiredArgumentBuilder.argument(argument.getName(),
                 CommandNodeTypes.argument(argument.getType()));
         builder.suggests(CommandNodeTypes.suggestions(argument.getCustomSuggestions()));
-        if (argument.getCommand() != null) builder.executes(argument.getCommand());
         return builder;
+    }
+
+    private static void onServer(ArgumentBuilder<CommandSourceStack, ?> builder, Predicate<CommandSourceStack> check,
+                                 @Nullable Command<CommandSourceStack> command) {
+        builder.requires(ServerSources.requirement(check));
+        if (command != null) builder.executes(ServerSources.command(check, command));
     }
 
     private static final class Converter implements BrigadierConverter<FabricCommandActor, CommandSourceStack> {

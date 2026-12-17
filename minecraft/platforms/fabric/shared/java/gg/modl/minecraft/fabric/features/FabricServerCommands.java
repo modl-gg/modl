@@ -8,10 +8,11 @@ import com.mojang.brigadier.context.CommandContext;
 import gg.modl.minecraft.core.command.CommandOrigin;
 import gg.modl.minecraft.fabric.FabricServer;
 import gg.modl.minecraft.fabric.command.CommandOrigins;
+import gg.modl.minecraft.fabric.command.ServerSources;
 import gg.modl.minecraft.fabric.compat.CommandNodeTypes;
-import gg.modl.minecraft.fabric.compat.CommandRequirements;
 import gg.modl.minecraft.fabric.compat.Operators;
 import gg.modl.minecraft.fabric.text.Replies;
+import gg.modl.minecraft.features.FeaturesReloadPolicy;
 import gg.modl.minecraft.features.FeaturesReloadPresenter;
 import gg.modl.minecraft.features.link.ProxyCommandRelay;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
@@ -20,6 +21,7 @@ import net.minecraft.server.MinecraftServer;
 import org.jspecify.annotations.Nullable;
 
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 
 public final class FabricServerCommands {
     private static final String RELOAD = "reload";
@@ -46,15 +48,23 @@ public final class FabricServerCommands {
     }
 
     private void register(CommandDispatcher<CommandSourceStack> dispatcher) {
+        Predicate<CommandSourceStack> reloading = source -> reloads != null;
+        Predicate<CommandSourceStack> relaying = source -> proxyCommands != null;
+        Predicate<CommandSourceStack> reloadRequirement = ServerSources.requirement(reloading);
+        Predicate<CommandSourceStack> relayRequirement = ServerSources.requirement(relaying);
         dispatcher.register(LiteralArgumentBuilder.<CommandSourceStack>literal("modlserver")
-                .requires(CommandRequirements.of(source -> reloads != null))
-                .executes(this::reloadUsage)
-                .then(LiteralArgumentBuilder.<CommandSourceStack>literal(RELOAD).executes(this::reload)));
+                .requires(reloadRequirement)
+                .executes(ServerSources.command(reloading, this::reloadUsage))
+                .then(LiteralArgumentBuilder.<CommandSourceStack>literal(RELOAD)
+                        .requires(reloadRequirement)
+                        .executes(ServerSources.command(reloading, this::reload))));
         dispatcher.register(LiteralArgumentBuilder.<CommandSourceStack>literal("proxycmd")
-                .requires(CommandRequirements.of(source -> proxyCommands != null))
-                .executes(context -> relay(context, ""))
+                .requires(relayRequirement)
+                .executes(ServerSources.command(relaying, context -> relay(context, "")))
                 .then(RequiredArgumentBuilder.<CommandSourceStack, String>argument(COMMAND_LINE, CommandNodeTypes.greedyString())
-                        .executes(context -> relay(context, StringArgumentType.getString(context, COMMAND_LINE)))));
+                        .requires(relayRequirement)
+                        .executes(ServerSources.command(relaying,
+                                context -> relay(context, StringArgumentType.getString(context, COMMAND_LINE))))));
     }
 
     private int reloadUsage(CommandContext<CommandSourceStack> context) {
@@ -78,7 +88,7 @@ public final class FabricServerCommands {
     }
 
     private static boolean mayReload(CommandSourceStack source) {
-        return CommandOrigins.of(source).isDirect() && Operators.isOperator(source);
+        return FeaturesReloadPolicy.admits(CommandOrigins.of(source), () -> Operators.isOperator(source));
     }
 
     private int relay(CommandContext<CommandSourceStack> context, String commandLine) {

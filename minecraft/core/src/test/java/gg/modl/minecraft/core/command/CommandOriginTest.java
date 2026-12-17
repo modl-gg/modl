@@ -27,6 +27,7 @@ class CommandOriginTest {
         assertTrue(CommandOrigin.serverConsole().actsAsConsole());
         assertTrue(CommandOrigin.remoteConsole().actsAsConsole());
         assertTrue(CommandOrigin.networkConsole().actsAsConsole());
+        assertTrue(CommandOrigin.indirectConsole().actsAsConsole());
         assertTrue(CommandOrigin.function().actsAsConsole());
         assertTrue(CommandOrigin.commandBlock().actsAsConsole());
         assertFalse(CommandOrigin.player(issuer).actsAsConsole());
@@ -47,10 +48,20 @@ class CommandOriginTest {
         assertTrue(CommandOrigin.serverConsole().isDirect());
         assertTrue(CommandOrigin.remoteConsole().isDirect());
         assertFalse(CommandOrigin.networkConsole().isDirect());
+        assertFalse(CommandOrigin.indirectConsole().isDirect());
         assertFalse(CommandOrigin.function().isDirect());
         assertFalse(CommandOrigin.commandBlock().isDirect());
         assertFalse(CommandOrigin.executedAs(CommandOrigin.player(issuer), target).isDirect());
         assertFalse(CommandOrigin.unrecognized().isDirect());
+    }
+
+    @Test
+    void thisServersConsoleIsTheConsoleTypedAtRconAndAnotherPluginsConsoleCommand() {
+        for (CommandOrigin origin : everyOrigin()) {
+            boolean expected = origin.kind() == CommandOrigin.Kind.SERVER_CONSOLE || origin.kind() == CommandOrigin.Kind.REMOTE_CONSOLE
+                    || origin.kind() == CommandOrigin.Kind.INDIRECT_CONSOLE;
+            assertEquals(expected, origin.isThisServersConsole(), origin.toString());
+        }
     }
 
     @Test
@@ -105,7 +116,7 @@ class CommandOriginTest {
 
     private List<CommandOrigin> everyOrigin() {
         return Arrays.asList(CommandOrigin.player(issuer), CommandOrigin.serverConsole(), CommandOrigin.remoteConsole(),
-                CommandOrigin.networkConsole(), CommandOrigin.function(), CommandOrigin.commandBlock(),
+                CommandOrigin.networkConsole(), CommandOrigin.indirectConsole(), CommandOrigin.function(), CommandOrigin.commandBlock(),
                 CommandOrigin.executedAs(CommandOrigin.commandBlock(), null), CommandOrigin.unrecognized());
     }
 }

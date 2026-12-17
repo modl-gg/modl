@@ -4,6 +4,7 @@ import gg.modl.minecraft.core.command.CommandOrigin;
 import gg.modl.minecraft.core.command.CommandOriginActor;
 import gg.modl.minecraft.fabric.text.Replies;
 import gg.modl.minecraft.fabric.compat.Profiles;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.commands.CommandSourceStack;
 import org.jspecify.annotations.Nullable;
@@ -37,7 +38,8 @@ public class FabricCommandActor implements CommandActor, CommandOriginActor {
     @Override
     public final String name() {
         @Nullable UUID acting = origin.actingPlayer();
-        @Nullable ServerPlayer player = acting == null ? null : source.getServer().getPlayerList().getPlayer(acting);
+        @Nullable MinecraftServer server = source.getServer();
+        @Nullable ServerPlayer player = acting == null || server == null ? null : server.getPlayerList().getPlayer(acting);
         return player != null ? Profiles.name(player.getGameProfile()) : source.getTextName();
     }
 

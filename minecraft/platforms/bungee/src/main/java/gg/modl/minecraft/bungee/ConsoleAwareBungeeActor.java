@@ -18,15 +18,15 @@ public final class ConsoleAwareBungeeActor implements BungeeCommandActor, Comman
     private final CommandOrigin origin;
     private final Lamp<BungeeCommandActor> lamp;
 
-    public ConsoleAwareBungeeActor(CommandSender sender, Lamp<BungeeCommandActor> lamp) {
+    private ConsoleAwareBungeeActor(CommandSender sender, CommandOrigin origin, Lamp<BungeeCommandActor> lamp) {
         this.sender = sender;
-        this.origin = originOf(sender, ProxyServer.getInstance().getConsole());
+        this.origin = origin;
         this.lamp = lamp;
     }
 
-    static CommandOrigin originOf(CommandSender sender, CommandSender console) {
+    static CommandOrigin originOf(CommandSender sender, CommandSender console, BungeeConsoleInput consoleInput) {
         if (sender instanceof ProxiedPlayer) return CommandOrigin.player(((ProxiedPlayer) sender).getUniqueId());
-        if (sender == console) return CommandOrigin.serverConsole();
+        if (sender == console) return consoleInput.dispatch().origin();
         return CommandOrigin.unrecognized();
     }
 
@@ -61,9 +61,11 @@ public final class ConsoleAwareBungeeActor implements BungeeCommandActor, Comman
     }
 
     public static final class Factory implements ActorFactory<BungeeCommandActor> {
+        private final BungeeConsoleInput consoleInput = BungeeConsoleInput.currentThread();
+
         @Override
         public BungeeCommandActor create(CommandSender sender, Lamp<BungeeCommandActor> lamp) {
-            return new ConsoleAwareBungeeActor(sender, lamp);
+            return new ConsoleAwareBungeeActor(sender, originOf(sender, ProxyServer.getInstance().getConsole(), consoleInput), lamp);
         }
     }
 }

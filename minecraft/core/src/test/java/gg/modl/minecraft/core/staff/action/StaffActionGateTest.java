@@ -281,6 +281,15 @@ class StaffActionGateTest {
     }
 
     @Test
+    void anotherPluginsConsoleCommandActsAsTheConsoleButNeverAsTheLocalConsole() {
+        StaffActionGate gate = new StaffActionGate(RUNNING, cache, locale, null, noSources());
+        StaffActor plugin = origin(CommandOrigin.indirectConsole());
+
+        assertTrue(assertDoesNotThrow(() -> gate.require(plugin, ADMIN)).isConsole());
+        assertEquals("Local console only", denial(gate, plugin, LOCAL_CONSOLE));
+    }
+
+    @Test
     void ownAccountCommandsRunOnlyForThePlayerWhoTypedThem() {
         StaffActionGate gate = new StaffActionGate(RUNNING, cache, locale, null, sources(true, true));
         UUID victim = UUID.randomUUID();

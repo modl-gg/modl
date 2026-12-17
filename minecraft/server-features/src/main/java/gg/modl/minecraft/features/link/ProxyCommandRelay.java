@@ -28,7 +28,7 @@ public final class ProxyCommandRelay {
 
     public void relay(Sender sender, String commandLine) {
         CommandOrigin origin = sender.origin();
-        if (!origin.isServerOrRemoteConsole()) {
+        if (!origin.isThisServersConsole()) {
             sender.reply(localeManager.getMessage("command.proxycmd.console_only"));
             return;
         }

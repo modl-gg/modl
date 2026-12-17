@@ -50,7 +50,7 @@ class VelocityLampWiringTest {
         when(server.getCommandManager()).thenReturn(commandManager);
         when(commandManager.metaBuilder(anyString())).thenReturn(mock(CommandMeta.Builder.class, RETURNS_SELF));
         VelocityPlatform platform = new VelocityPlatform(new Object(), server, mock(Logger.class), dataFolder, "proxy",
-                mock(PluginLogger.class), false);
+                mock(PluginLogger.class), false, new VelocityConsoleInput(() -> new StackTraceElement[0]));
 
         Lamp<VelocityCommandActor> lamp = platform.buildLamp(builder -> {
         });

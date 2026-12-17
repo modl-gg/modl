@@ -20,6 +20,7 @@ public class BungeePlugin extends Plugin {
     @Override
     public synchronized void onEnable() {
         PluginLogger pluginLogger = PluginLogger.fromJul(getLogger());
+        BungeeConsoleInput.probe(getProxy().getClass().getClassLoader(), pluginLogger);
         PluginLifecycle started = new PluginLifecycle(new BungeePluginHost(this, pluginLogger), DetectedForwarding.none());
         lifecycle = started;
         started.load(this::loadLibraries);
