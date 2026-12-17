@@ -28,11 +28,4 @@ public final class PublicMethods {
         }
         return Optional.empty();
     }
-
-    public static boolean hasPublicMethod(Class<?> type, String name) {
-        for (Method method : type.getMethods()) {
-            if (method.getName().equals(name)) return true;
-        }
-        return false;
-    }
 }

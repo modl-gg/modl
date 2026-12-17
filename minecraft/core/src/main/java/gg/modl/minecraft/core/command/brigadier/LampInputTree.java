@@ -41,8 +41,7 @@ public final class LampInputTree<S> {
     }
 
     private void completeInto(ArgumentBuilder<S, ?> builder, CommandNode<S> node) {
-        Command<S> command = node.getCommand();
-        builder.executes(command == null ? dispatch : ownInput(command));
+        builder.executes(dispatch);
         for (CommandNode<S> child : node.getChildren()) builder.then(completedCopy(child));
         if (!takesRemainingInput(node) && node.getChild(REMAINING_INPUT) == null) builder.then(remainingInput());
     }

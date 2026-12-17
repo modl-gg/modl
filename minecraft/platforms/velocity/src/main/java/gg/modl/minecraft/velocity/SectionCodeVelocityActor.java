@@ -5,12 +5,14 @@ import com.velocitypowered.api.proxy.ConsoleCommandSource;
 import com.velocitypowered.api.proxy.Player;
 import gg.modl.minecraft.core.command.CommandOrigin;
 import gg.modl.minecraft.core.command.CommandOriginActor;
+import gg.modl.minecraft.core.command.ConsoleDispatch;
 import gg.modl.minecraft.core.text.ChatText;
 import net.kyori.adventure.text.ComponentLike;
 import revxrsal.commands.Lamp;
 import revxrsal.commands.velocity.actor.VelocityCommandActor;
 
 import java.util.UUID;
+import java.util.function.Supplier;
 
 class SectionCodeVelocityActor implements VelocityCommandActor, CommandOriginActor {
     private final CommandSource source;
@@ -23,9 +25,9 @@ class SectionCodeVelocityActor implements VelocityCommandActor, CommandOriginAct
         this.lamp = lamp;
     }
 
-    static CommandOrigin originOf(CommandSource source, VelocityConsoleInput consoleInput) {
+    static CommandOrigin originOf(CommandSource source, Supplier<ConsoleDispatch> consoleDispatch) {
         if (source instanceof Player player) return CommandOrigin.player(player.getUniqueId());
-        if (source instanceof ConsoleCommandSource) return consoleInput.dispatch().origin();
+        if (source instanceof ConsoleCommandSource) return consoleDispatch.get().origin();
         return CommandOrigin.unrecognized();
     }
 

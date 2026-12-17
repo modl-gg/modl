@@ -54,7 +54,7 @@ public class VelocityPlatform implements Platform {
     private final File dataFolder;
     private final String configServerName;
     private final boolean menusAvailable;
-    private final VelocityConsoleInput consoleInput;
+    private final VelocityActors actors;
     private @Setter @Nullable StaffAudience staffAudience;
 
     private final PluginLogger pluginLogger;
@@ -64,7 +64,7 @@ public class VelocityPlatform implements Platform {
     VelocityPlatform(Object plugin, ProxyServer server, Logger logger, File dataFolder,
                      String configServerName, PluginLogger pluginLogger, boolean menusAvailable, VelocityConsoleInput consoleInput) {
         this.server = server;
-        this.consoleInput = consoleInput;
+        this.actors = new VelocityActors(consoleInput);
         this.plugin = plugin;
         this.logger = logger;
         this.dataFolder = dataFolder;
@@ -156,8 +156,7 @@ public class VelocityPlatform implements Platform {
     @SuppressWarnings("unchecked")
     public Lamp<VelocityCommandActor> buildLamp(Consumer<Lamp.Builder<? extends CommandActor>> configurator) {
         VelocityLampConfig<VelocityCommandActor> config = VelocityLampConfig.<VelocityCommandActor>builder(plugin, server)
-                .actorFactory((source, actorLamp) ->
-                        new SectionCodeVelocityActor(source, SectionCodeVelocityActor.originOf(source, consoleInput), actorLamp))
+                .actorFactory(actors)
                 .build();
         lampConfig = config;
         Lamp.Builder<VelocityCommandActor> builder = VelocityLamp.builder(config)
@@ -197,7 +196,7 @@ public class VelocityPlatform implements Platform {
         Lamp<VelocityCommandActor> velocityLamp = (Lamp<VelocityCommandActor>) lamp;
         VelocityLampConfig<VelocityCommandActor> config = lampConfig;
         if (config == null) throw new IllegalStateException("finalizeLampRegistration ran before buildLamp");
-        velocityLamp.accept(new VelocityCommandRegistration(config));
+        velocityLamp.accept(new VelocityCommandRegistration(config, actors));
         for (String label : rootLabels(lamp)) {
             CommandMeta registered = server.getCommandManager().getCommandMeta(label);
             if (registered != null) registeredCommands.add(registered);

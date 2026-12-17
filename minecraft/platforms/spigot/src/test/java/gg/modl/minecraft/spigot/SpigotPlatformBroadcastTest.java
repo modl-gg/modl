@@ -1,6 +1,7 @@
 package gg.modl.minecraft.spigot;
 
 import gg.modl.minecraft.core.connection.ProxyForwarding;
+import gg.modl.minecraft.spigot.command.SignCommands;
 import net.md_5.bungee.api.chat.BaseComponent;
 import org.bukkit.Bukkit;
 import org.bukkit.command.ConsoleCommandSender;
@@ -31,7 +32,7 @@ class SpigotPlatformBroadcastTest {
 
     private final SpigotPlatform platform = new SpigotPlatform(mock(JavaPlugin.class),
             Logger.getLogger(SpigotPlatformBroadcastTest.class.getName()), new File("build"), "test",
-            ProxyForwarding.NONE);
+            ProxyForwarding.NONE, SignCommands.byFrames());
     private final Player owner = mock(Player.class);
     private final Player bystander = mock(Player.class);
     private final ConsoleCommandSender console = mock(ConsoleCommandSender.class);

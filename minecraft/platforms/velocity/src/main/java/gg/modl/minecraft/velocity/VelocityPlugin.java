@@ -3,6 +3,7 @@ package gg.modl.minecraft.velocity;
 import com.alessiodp.libby.VelocityLibraryManager;
 import com.google.inject.Inject;
 import com.velocitypowered.api.event.Subscribe;
+import com.velocitypowered.api.event.command.CommandExecuteEvent;
 import com.velocitypowered.api.event.proxy.ProxyInitializeEvent;
 import com.velocitypowered.api.event.proxy.ProxyShutdownEvent;
 import com.velocitypowered.api.plugin.Dependency;
@@ -88,6 +89,8 @@ public final class VelocityPlugin {
     @Subscribe
     public synchronized void onProxyInitialize(ProxyInitializeEvent event) {
         consoleInput.probe(server.getClass().getClassLoader(), pluginLogger);
+        server.getEventManager().register(this, CommandExecuteEvent.class, VelocityConsoleInput.BEFORE_EVERY_LISTENER,
+                consoleInput::observe);
         lifecycle.load(this::loadLibraries);
         server.getEventManager().register(this, new VelocityLoginListener(lifecycle.entrance(), logger));
         lifecycle.enable(new StartupRequest(PluginInfo.VERSION, "VELOCITY", server.getVersion().getVersion(),
