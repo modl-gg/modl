@@ -8,10 +8,11 @@ import com.mojang.brigadier.context.CommandContext;
 import gg.modl.minecraft.core.command.CommandOrigin;
 import gg.modl.minecraft.fabric.FabricServer;
 import gg.modl.minecraft.fabric.command.CommandOrigins;
+import gg.modl.minecraft.fabric.command.SourceRequirements;
 import gg.modl.minecraft.fabric.compat.CommandNodeTypes;
-import gg.modl.minecraft.fabric.compat.CommandRequirements;
 import gg.modl.minecraft.fabric.compat.Operators;
 import gg.modl.minecraft.fabric.text.Replies;
+import gg.modl.minecraft.features.FeaturesReloadPolicy;
 import gg.modl.minecraft.features.FeaturesReloadPresenter;
 import gg.modl.minecraft.features.link.ProxyCommandRelay;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
@@ -20,6 +21,7 @@ import net.minecraft.server.MinecraftServer;
 import org.jspecify.annotations.Nullable;
 
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 
 public final class FabricServerCommands {
     private static final String RELOAD = "reload";
@@ -46,14 +48,17 @@ public final class FabricServerCommands {
     }
 
     private void register(CommandDispatcher<CommandSourceStack> dispatcher) {
+        Predicate<CommandSourceStack> reloading = SourceRequirements.onServer(source -> reloads != null);
+        Predicate<CommandSourceStack> relaying = SourceRequirements.onServer(source -> proxyCommands != null);
         dispatcher.register(LiteralArgumentBuilder.<CommandSourceStack>literal("modlserver")
-                .requires(CommandRequirements.of(source -> reloads != null))
+                .requires(reloading)
                 .executes(this::reloadUsage)
-                .then(LiteralArgumentBuilder.<CommandSourceStack>literal(RELOAD).executes(this::reload)));
+                .then(LiteralArgumentBuilder.<CommandSourceStack>literal(RELOAD).requires(reloading).executes(this::reload)));
         dispatcher.register(LiteralArgumentBuilder.<CommandSourceStack>literal("proxycmd")
-                .requires(CommandRequirements.of(source -> proxyCommands != null))
+                .requires(relaying)
                 .executes(context -> relay(context, ""))
                 .then(RequiredArgumentBuilder.<CommandSourceStack, String>argument(COMMAND_LINE, CommandNodeTypes.greedyString())
+                        .requires(relaying)
                         .executes(context -> relay(context, StringArgumentType.getString(context, COMMAND_LINE)))));
     }
 
@@ -78,7 +83,7 @@ public final class FabricServerCommands {
     }
 
     private static boolean mayReload(CommandSourceStack source) {
-        return CommandOrigins.of(source).isDirect() && Operators.isOperator(source);
+        return FeaturesReloadPolicy.admits(CommandOrigins.of(source), () -> Operators.isOperator(source));
     }
 
     private int relay(CommandContext<CommandSourceStack> context, String commandLine) {

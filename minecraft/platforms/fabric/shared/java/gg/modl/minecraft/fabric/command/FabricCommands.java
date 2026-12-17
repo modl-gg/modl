@@ -14,7 +14,6 @@ import gg.modl.minecraft.core.command.brigadier.LampInputTree;
 import gg.modl.minecraft.core.util.PluginLogger;
 import gg.modl.minecraft.fabric.FabricServer;
 import gg.modl.minecraft.fabric.compat.CommandNodeTypes;
-import gg.modl.minecraft.fabric.compat.CommandRequirements;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.server.MinecraftServer;
@@ -144,7 +143,7 @@ public final class FabricCommands {
 
     private LiteralCommandNode<CommandSourceStack> gated(LiteralCommandNode<CommandSourceStack> node) {
         Predicate<CommandSourceStack> requirement = node.getRequirement();
-        LiteralArgumentBuilder<CommandSourceStack> root = node.createBuilder().requires(CommandRequirements.of(
+        LiteralArgumentBuilder<CommandSourceStack> root = node.createBuilder().requires(SourceRequirements.onServer(
                 source -> active && requirement.test(source)));
         IdentityHashMap<CommandNode<CommandSourceStack>, CommandNode<CommandSourceStack>> copies = new IdentityHashMap<>();
         for (CommandNode<CommandSourceStack> child : node.getChildren()) root.then(rebuilt(child, copies));
@@ -156,7 +155,7 @@ public final class FabricCommands {
         CommandNode<CommandSourceStack> copied = copies.get(node);
         if (copied != null) return copied;
         if (node.getRedirect() != null) throw new IllegalArgumentException("The command node " + node.getName() + " redirects, which modl does not rebuild");
-        ArgumentBuilder<CommandSourceStack, ?> builder = builderOf(node).requires(CommandRequirements.of(node.getRequirement()));
+        ArgumentBuilder<CommandSourceStack, ?> builder = builderOf(node).requires(SourceRequirements.onServer(node.getRequirement()));
         for (CommandNode<CommandSourceStack> child : node.getChildren()) builder.then(rebuilt(child, copies));
         CommandNode<CommandSourceStack> built = builder.build();
         copies.put(node, built);
