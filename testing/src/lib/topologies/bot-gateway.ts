@@ -18,7 +18,7 @@ const GATEWAY_LOG_TAIL = 20;
 
 export interface GatewayRoute {
   container: string;
-  backendService: string;
+  backendHost: string;
   backendPort: number;
   listenPort: number;
   hostPort: number;
@@ -38,7 +38,7 @@ export function botGatewayService(route: GatewayRoute, backendVersion: string, c
     command: [
       "java", `-Xmx${String(GATEWAY_HEAP_MB)}M`, "-jar", GATEWAY_JAR, "cli",
       "--bind-address", `0.0.0.0:${String(route.listenPort)}`,
-      "--backend-address", `${route.backendService}:${String(route.backendPort)}`,
+      "--backend-address", `${route.backendHost}:${String(route.backendPort)}`,
       "--backend-version", JSON.stringify(backendVersion),
       "--auth-method", "NONE",
     ],
