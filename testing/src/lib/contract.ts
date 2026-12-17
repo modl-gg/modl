@@ -487,8 +487,17 @@ export const PlayerCommands = {
   switchServer: (server: string) => `/server ${server}`,
 } as const;
 
+export const PaperReloadRaceAnchors = {
+  threadName: "Paper Async Command Builder Thread Pool",
+  frameClass: "net.minecraft.commands.Commands",
+  frameMethodPrefix: "lambda$sendCommands$",
+} as const;
+
 export const PaperProblems = {
-  reloadCommandTreeRace: /Paper Async Command Builder Thread Pool[\s\S]*ConcurrentModificationException[\s\S]*net\.minecraft\.commands\.Commands\.lambda\$sendCommands\$\d+/,
+  reloadCommandTreeRace: new RegExp(
+    `${escapeRegExp(PaperReloadRaceAnchors.threadName)}[\\s\\S]*ConcurrentModificationException[\\s\\S]*`
+      + `${escapeRegExp(`${PaperReloadRaceAnchors.frameClass}.${PaperReloadRaceAnchors.frameMethodPrefix}`)}\\d+\\(`,
+  ),
 } as const;
 
 export const CommandErrorMessages = {
