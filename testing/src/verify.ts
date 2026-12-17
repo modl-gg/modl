@@ -77,7 +77,11 @@ const ROOT_NODE_FILES: readonly string[] = ["package.json", "package-lock.json",
 const JAVA_BUILD_FILES: readonly string[] = ["build.gradle.kts", "settings.gradle.kts", "gradle.properties", "lombok.config", "gradlew", "gradlew.bat"];
 const JAVA_BUILD_FOLDERS: readonly string[] = ["build-logic/", "gradle/", "releases/"];
 const LEGAL_NOTICE_FILES: readonly string[] = ["LICENSE", "THIRD_PARTY_NOTICES.md"];
-const WIKI_FACT_FILES: readonly string[] = ["minecraft/platforms/fabric/targets.json"];
+const FABRIC_TARGETS_FILE = "minecraft/platforms/fabric/targets.json";
+const REPLAY_LIMITS_FIXTURE = "libs/replay-format/src/test/resources/gg/modl/minecraft/replay/format/replay-limits.txt";
+const WIKI_FACT_FILES: readonly string[] = [FABRIC_TARGETS_FILE];
+const PANEL_FACT_FILES: readonly string[] = [REPLAY_LIMITS_FIXTURE];
+const HARNESS_FACT_FILES: readonly string[] = [FABRIC_TARGETS_FILE, "gradle/libs.versions.toml", REPLAY_LIMITS_FIXTURE];
 const IMAGE_FILES: readonly string[] = ["Dockerfile", ".dockerignore", "docker-compose.yml", "docker-compose.build.yml", ".github/scripts/image-smoke.sh"];
 
 function isLegalNotice(file: string): boolean {
@@ -87,9 +91,9 @@ const LIB_PATH = /^libs\/([^/]+)\//;
 
 const AREA_RULES: readonly AreaRule[] = [
   { matches: (file) => file.startsWith("wiki/") || WIKI_FACT_FILES.includes(file), apply: (areas) => { areas.wiki = true; } },
-  { matches: (file) => file.startsWith("panel/") || ROOT_NODE_FILES.includes(file), apply: (areas) => { areas.panel = true; } },
+  { matches: (file) => file.startsWith("panel/") || ROOT_NODE_FILES.includes(file) || PANEL_FACT_FILES.includes(file), apply: (areas) => { areas.panel = true; } },
   { matches: (file) => file.startsWith("panel/client/src/"), apply: (areas) => { areas.panelSource = true; } },
-  { matches: (file) => file.startsWith("testing/") || ROOT_NODE_FILES.includes(file), apply: (areas) => { areas.harness = true; } },
+  { matches: (file) => file.startsWith("testing/") || ROOT_NODE_FILES.includes(file) || HARNESS_FACT_FILES.includes(file), apply: (areas) => { areas.harness = true; } },
   { matches: (file) => JAVA_BUILD_FILES.includes(file) || JAVA_BUILD_FOLDERS.some((folder) => file.startsWith(folder)) || isLegalNotice(file), apply: (areas) => { areas.buildLogic = true; } },
   { matches: (file) => file.startsWith("backend/"), apply: (areas) => { areas.backend = true; } },
   { matches: (file) => file.startsWith("minecraft/"), apply: (areas) => { areas.minecraft = true; } },

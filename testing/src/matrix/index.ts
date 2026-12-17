@@ -4,9 +4,10 @@ import type { Logger } from "../lib/log";
 import { REPORTS_DIR } from "../lib/paths";
 import { ScenarioTimings } from "../lib/scenario-timings";
 import { errorMessage, writeJson, writeText } from "../lib/util";
+import type { SuiteSummary } from "../scenarios/suite-summary";
 import { estimatedCapacity, matrixCapacity, type CapacityRequest } from "./capacity";
 import { matrixJobs, type MatrixTier } from "./plan";
-import { flakyResults, jobFailed, markdown, minutes, type JobSummary } from "./report";
+import { flakyResults, jobFailed, markdown, minutes } from "./report";
 import { forwardSignals, learnTimings, runJob, runPool } from "./run";
 import { longestFirst, runsAlone, simulatedSeconds } from "./schedule";
 
@@ -84,7 +85,7 @@ export async function runMatrix(tier: MatrixTier, request: CapacityRequest, logg
     notStarted: notStarted.map((job) => job.id),
   });
   const failed = outcomes.filter(jobFailed).length;
-  const total = (count: (summary: JobSummary) => number) => outcomes.reduce((sum, outcome) => sum + (outcome.summary === null ? 0 : count(outcome.summary)), 0);
+  const total = (count: (summary: SuiteSummary) => number) => outcomes.reduce((sum, outcome) => sum + (outcome.summary === null ? 0 : count(outcome.summary)), 0);
   if (process.env["GITHUB_ACTIONS"] === "true") {
     for (const { outcome, result } of flakyResults(outcomes)) {
       process.stdout.write(`::warning title=Flaky scenario::${outcome.job.id} / ${result.scenario} passed only on its second attempt: ${(result.firstAttempt?.reason ?? "").replace(/\n/g, " ")}\n`);

@@ -1,34 +1,10 @@
 import { relative } from "node:path";
-import { z } from "zod";
 import { REPORTS_DIR } from "../lib/paths";
+import { SUITE_SUMMARY, type SuiteResult, type SuiteSummary } from "../scenarios/suite-summary";
 import type { MatrixJob, MatrixTier } from "./plan";
 import type { Capacity } from "./schedule";
 
 export const JOB_TIMEOUT_MS = 60 * 60_000;
-
-const RESULT = z.object({
-  scenario: z.string(),
-  status: z.string(),
-  seconds: z.number().optional(),
-  reason: z.string().optional(),
-  report: z.string().optional(),
-  knownBreakage: z.object({ id: z.string(), upstream: z.string() }).optional(),
-  firstAttempt: z.object({ seconds: z.number().optional(), reason: z.string().optional(), report: z.string().optional() }).optional(),
-});
-
-const SUMMARY = z.object({
-  ok: z.boolean(),
-  interrupted: z.string().nullable(),
-  passed: z.number(),
-  failed: z.number(),
-  skipped: z.number(),
-  flaky: z.number().default(0),
-  knownBroken: z.number().default(0),
-  results: z.array(RESULT),
-});
-
-export type JobSummary = z.infer<typeof SUMMARY>;
-type JobResult = z.infer<typeof RESULT>;
 
 export interface JobOutcome {
   job: MatrixJob;
@@ -36,17 +12,17 @@ export interface JobOutcome {
   seconds: number;
   exitCode: number;
   timedOut: boolean;
-  summary: JobSummary | null;
+  summary: SuiteSummary | null;
   log: string | null;
   crash: string | null;
 }
 
-export function parseSummary(stdout: string): JobSummary | null {
+export function parseSummary(stdout: string): SuiteSummary | null {
   const start = stdout.startsWith("{") ? 0 : stdout.lastIndexOf("\n{") + 1;
   if (start < 0 || stdout.charAt(start) !== "{") return null;
   try {
     const raw: unknown = JSON.parse(stdout.slice(start));
-    const parsed = SUMMARY.safeParse(raw);
+    const parsed = SUITE_SUMMARY.safeParse(raw);
     return parsed.success ? parsed.data : null;
   } catch {
     return null;
@@ -61,11 +37,13 @@ export function stopReason(outcome: JobOutcome): string | null {
   if (outcome.crash !== null) return `the matrix could not run it: ${outcome.crash}`;
   if (outcome.timedOut) return `timed out after ${String(JOB_TIMEOUT_MS / 60_000)} min`;
   if (typeof outcome.summary?.interrupted === "string") return `interrupted (exit ${String(outcome.exitCode)})`;
+  const teardown = outcome.summary?.teardown;
+  if (teardown?.clean === false) return `teardown left ${teardown.leftovers ?? "containers behind"}`;
   if (outcome.exitCode !== 0 && outcome.summary?.ok === true) return `exited ${String(outcome.exitCode)}`;
   return null;
 }
 
-export function outcomeCounts(summary: JobSummary): string {
+export function outcomeCounts(summary: SuiteSummary): string {
   return `${String(summary.passed)} passed, ${String(summary.failed)} failed, ${String(summary.flaky)} flaky, ${String(summary.knownBroken)} known broken`;
 }
 
@@ -81,11 +59,11 @@ function logLink(outcome: JobOutcome): string {
   return outcome.log === null ? "" : `; see [its log](${relative(REPORTS_DIR, outcome.log)})`;
 }
 
-function resultsWith(outcomes: readonly JobOutcome[], keep: (result: JobResult) => boolean): { outcome: JobOutcome; result: JobResult }[] {
+function resultsWith(outcomes: readonly JobOutcome[], keep: (result: SuiteResult) => boolean): { outcome: JobOutcome; result: SuiteResult }[] {
   return outcomes.flatMap((outcome) => (outcome.summary?.results ?? []).filter(keep).map((result) => ({ outcome, result })));
 }
 
-export function flakyResults(outcomes: readonly JobOutcome[]): { outcome: JobOutcome; result: JobResult }[] {
+export function flakyResults(outcomes: readonly JobOutcome[]): { outcome: JobOutcome; result: SuiteResult }[] {
   return resultsWith(outcomes, (result) => result.firstAttempt !== undefined && result.status === "passed");
 }
 

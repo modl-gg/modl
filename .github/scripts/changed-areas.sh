@@ -54,6 +54,16 @@ while IFS= read -r file; do
     minecraft/platforms/fabric/targets.json)
       java=true
       wiki=true
+      harness=true
+      ;;
+    gradle/libs.versions.toml)
+      java=true
+      harness=true
+      ;;
+    libs/replay-format/src/test/resources/gg/modl/minecraft/replay/format/replay-limits.txt)
+      java=true
+      panel=true
+      harness=true
       ;;
     panel/*)
       panel=true

@@ -24,11 +24,11 @@ import {
   type ServerInstall,
   type TimeOfDayQuery,
 } from "./paper";
-import { ARTIFACT_DIR, BUNDLER_DIR } from "./paths";
+import { ARTIFACT_DIR } from "./paths";
 import { packetEventsVersion } from "./packetevents-artifacts";
 import { catalogVersion, requireFabricModJar } from "./product";
 import { hostUser, settings } from "./settings";
-import { publishOnce } from "./published-directory";
+import { publishServerInstall, serverInstallDir } from "./server-installs";
 import { installMods, writeServerProperties } from "./topologies/server-files";
 import { writeText } from "./util";
 
@@ -87,14 +87,13 @@ export async function newestFabricLoader(): Promise<string> {
   return requireFabricLoaderVersion(newest.version);
 }
 
-function fabricInstallDir(minecraft: string, loader: string): string {
-  return join(BUNDLER_DIR, `fabric-${minecraft}-${loader}`);
+function fabricInstallName(minecraft: string, loader: string): string {
+  return `fabric-${minecraft}-${loader}`;
 }
 
 export async function installFabricServer(minecraft: string, loader: string, java: number, logger: Logger): Promise<string> {
   await ensureArtifact("fabricInstaller", logger);
-  const installDir = fabricInstallDir(minecraft, loader);
-  await publishOnce(installDir, async (staging) => {
+  return publishServerInstall(fabricInstallName(minecraft, loader), async (staging) => {
     logger.info(`installing Fabric loader ${loader} for Minecraft ${minecraft} once (downloads the vanilla server from Mojang)`);
     await runOneShot({
       image: temurinJre(java),
@@ -109,7 +108,6 @@ export async function installFabricServer(minecraft: string, loader: string, jav
       timeoutMs: 600_000,
     });
   });
-  return installDir;
 }
 
 export interface FabricStartAttempt {
@@ -186,7 +184,7 @@ export class FabricBuild implements GameServerBuild {
   }
 
   private get installDir(): string {
-    return fabricInstallDir(this.target.minecraft, this.target.loader);
+    return serverInstallDir(fabricInstallName(this.target.minecraft, this.target.loader));
   }
 
   private modArtifacts(forwarding: ForwardingKind): ArtifactRef[] {

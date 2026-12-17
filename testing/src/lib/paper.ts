@@ -6,8 +6,8 @@ import type { ServerConsole } from "./console";
 import { ConnectedPlatforms, type ConnectedPlatform } from "./contract";
 import { temurinJre } from "./java-runtime";
 import type { Logger } from "./log";
-import { ARTIFACT_DIR, BUNDLER_DIR } from "./paths";
-import { publishOnce } from "./published-directory";
+import { ARTIFACT_DIR } from "./paths";
+import { publishServerInstall, serverInstallDir } from "./server-installs";
 import { hostUser } from "./settings";
 import { installPlugins, writePaperFiles, type ProxyForwarding } from "./topologies/server-files";
 
@@ -178,12 +178,12 @@ export abstract class PaperBuild implements GameServerBuild {
   }
 
   protected get patchDir(): string {
-    return join(BUNDLER_DIR, basename(this.pin.file, ".jar"));
+    return serverInstallDir(basename(this.pin.file, ".jar"));
   }
 
   async prepare(logger: Logger): Promise<void> {
     await ensureArtifact(this.artifact, logger);
-    await publishOnce(this.patchDir, async (staging) => {
+    await publishServerInstall(basename(this.pin.file, ".jar"), async (staging) => {
       logger.info(`pre-patching ${this.pin.file} once (downloads the vanilla server from Mojang)`);
       await runOneShot({
         image: temurinJre(this.java),

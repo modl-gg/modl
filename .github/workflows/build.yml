@@ -240,7 +240,7 @@ jobs:
           path: |
             testing/.cache/artifacts
             testing/.cache/server-installs
-          key: harness-artifacts-${{ hashFiles('testing/src/lib/*artifacts.ts', 'testing/src/lib/lines.ts', 'gradle/libs.versions.toml', 'minecraft/platforms/fabric/targets.json') }}
+          key: harness-artifacts-${{ hashFiles('testing/src/lib/*artifacts.ts', 'testing/src/lib/lines.ts', 'testing/src/lib/paper.ts', 'testing/src/lib/fabric.ts', 'testing/src/lib/published-directory.ts', 'testing/src/lib/server-installs.ts', 'gradle/libs.versions.toml', 'minecraft/platforms/fabric/targets.json') }}
 
       - name: Build the release artifacts
         env:
@@ -269,7 +269,7 @@ jobs:
   fabric-loader:
     name: Fabric smoke on the newest Fabric Loader
     needs: changes
-    if: ${{ github.event_name != 'pull_request' && needs.changes.outputs.java == 'true' }}
+    if: ${{ github.event_name != 'pull_request' && (needs.changes.outputs.java == 'true' || needs.changes.outputs.harness == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     continue-on-error: true
@@ -352,7 +352,7 @@ jobs:
           path: |
             testing/.cache/artifacts
             testing/.cache/server-installs
-          key: harness-artifacts-${{ hashFiles('testing/src/lib/*artifacts.ts', 'testing/src/lib/lines.ts', 'gradle/libs.versions.toml', 'minecraft/platforms/fabric/targets.json') }}
+          key: harness-artifacts-${{ hashFiles('testing/src/lib/*artifacts.ts', 'testing/src/lib/lines.ts', 'testing/src/lib/paper.ts', 'testing/src/lib/fabric.ts', 'testing/src/lib/published-directory.ts', 'testing/src/lib/server-installs.ts', 'gradle/libs.versions.toml', 'minecraft/platforms/fabric/targets.json') }}
 
       - name: Build the release artifacts
         env:

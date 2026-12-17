@@ -65,11 +65,33 @@ export function worthRetrying(judgement: Judgement): boolean {
   return judgement.kind === "as-run" && judgement.status === "failed";
 }
 
+export interface SettledRetry {
+  judgement: Judgement;
+  decidedBy: "first" | "retry";
+}
+
+export function settleRetry(first: Judgement, retry: Judgement): SettledRetry {
+  switch (retry.kind) {
+    case "as-run":
+    case "breakage-gone":
+      return { judgement: retry, decidedBy: "retry" };
+    case "known-broken": {
+      const reason = `${first.reason ?? "the first attempt failed"}; the retry then failed with known breakage ${retry.breakage.id}`;
+      return { judgement: { kind: "as-run", status: "failed", reason }, decidedBy: "first" };
+    }
+  }
+}
+
 const HARNESS_PINS: PinnedVersion = (artifact) => ARTIFACTS[artifact].version;
 
 function failureEvidence(report: ScenarioReport): string[] {
-  const problems = report.steps.flatMap((step) => step.consoleProblems ?? []);
-  return [...(report.reason === undefined ? [] : [report.reason]), ...problems.flatMap((problem) => [problem.message, ...problem.trace])];
+  const failingStep = report.steps.findLast((step) => !step.ok);
+  const problems = failingStep?.consoleProblems ?? [];
+  return [
+    ...(report.reason === undefined ? [] : [report.reason]),
+    ...(failingStep?.error === undefined ? [] : [failingStep.error]),
+    ...problems.flatMap((problem) => [problem.message, ...problem.trace]),
+  ];
 }
 
 export class KnownBreakages {

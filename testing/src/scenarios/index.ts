@@ -20,7 +20,7 @@ import { notApplicableReason, runScenario, type Scenario, type ScenarioReport } 
 import { freezeSurvivesRejoin } from "./freeze-survives-rejoin";
 import { gui } from "./gui";
 import { hostedImport } from "./hosted-import";
-import { KnownBreakages, worthRetrying, type JudgedStatus, type Judgement } from "./known-breakages";
+import { KnownBreakages, settleRetry, worthRetrying, type Judgement } from "./known-breakages";
 import { litebansImport } from "./litebans-import";
 import {
   advancedbanImport,
@@ -50,6 +50,7 @@ import { replay } from "./replay";
 import { replayLoad } from "./replay-load";
 import { report } from "./report";
 import { setupConfigClaim, setupNoConsole, setupWizard } from "./setup";
+import type { KnownBreakageNote, KnownBreakageResult, SuiteResult, SuiteStatus, SuiteSummary, Teardown } from "./suite-summary";
 import { smoke } from "./smoke";
 import { updateCheck, updateDocker } from "./update-check";
 import { updateEmbedded, updateEmbeddedRollback } from "./update-embedded";
@@ -165,41 +166,6 @@ export interface SuiteOptions {
   signal?: AbortSignal;
 }
 
-export interface SuiteSummary {
-  topology: TopologyName | null;
-  line: LineName | null;
-  interrupted: string | null;
-  passed: number;
-  failed: number;
-  skipped: number;
-  knownBroken: number;
-  ok: boolean;
-  flaky: number;
-  results: SuiteResult[];
-  knownBreakages: KnownBreakageResult[];
-}
-
-export interface KnownBreakageNote {
-  id: string;
-  upstream: string;
-}
-
-export interface SuiteResult {
-  scenario: string;
-  status: JudgedStatus;
-  seconds?: number | undefined;
-  reason?: string | undefined;
-  report?: string | undefined;
-  knownBreakage?: KnownBreakageNote | undefined;
-  firstAttempt?: { seconds?: number | undefined; reason?: string | undefined; report?: string | undefined };
-}
-
-export interface KnownBreakageResult extends KnownBreakageNote {
-  scenario: string;
-  reason?: string | undefined;
-  report?: string | undefined;
-}
-
 function sameEnvironment(current: UpOptions, wanted: UpOptions): boolean {
   return (
     current.topology === wanted.topology &&
@@ -208,7 +174,8 @@ function sameEnvironment(current: UpOptions, wanted: UpOptions): boolean {
     current.proxyPacketEvents === wanted.proxyPacketEvents &&
     current.line === wanted.line &&
     current.java === wanted.java &&
-    current.updateFixture === wanted.updateFixture
+    current.updateFixture === wanted.updateFixture &&
+    current.fabricLoader === wanted.fabricLoader
   );
 }
 
@@ -281,7 +248,9 @@ async function runScenarios(names: readonly string[], options: SuiteOptions, log
     logger.warn(`${scenario.name} failed (${first.report.reason ?? "no reason"}); running it once more`);
     throwIfCancelled();
     const retry = await runAttempt(scenario, environment, breakages, logger);
-    results.push({ ...resultOf(retry), firstAttempt: { seconds: secondsOf(first.report), reason: first.report.reason, report: first.report.file } });
+    const settled = settleRetry(first.judgement, retry.judgement);
+    const decisive = settled.decidedBy === "first" ? first.report : retry.report;
+    results.push({ ...resultOf({ report: decisive, judgement: settled.judgement }), firstAttempt: { seconds: secondsOf(first.report), reason: first.report.reason, report: first.report.file } });
   }
   return { topology: environment.state.topology, line: environment.state.options.line };
 }
@@ -298,6 +267,7 @@ export async function runSuite(names: readonly string[], options: SuiteOptions, 
   const current = readState();
   let target: SuiteTarget | null = options.autoUp ?? (current ? { topology: current.topology, line: current.options.line } : null);
   let interrupted: string | null = null;
+  let teardown: Teardown | null = null;
   try {
     target = await (options.signal ? cancellable(options.signal, run) : run());
   } catch (error) {
@@ -305,11 +275,11 @@ export async function runSuite(names: readonly string[], options: SuiteOptions, 
     interrupted = cancellationError(options.signal).message;
   } finally {
     if (options.downAfter) {
-      const teardown = await down({ keepData: false }, logger);
-      results.push({ scenario: "teardown", status: teardown.clean ? "passed" : "failed", reason: teardown.clean ? undefined : JSON.stringify(teardown.leftovers) });
+      const removal = await down({ keepData: false }, logger);
+      teardown = removal.clean ? { clean: true } : { clean: false, leftovers: JSON.stringify(removal.leftovers) };
     }
   }
-  const count = (status: JudgedStatus) => results.filter((result) => result.status === status).length;
+  const count = (status: SuiteStatus) => results.filter((result) => result.status === status).length;
   return {
     topology: target?.topology ?? null,
     line: target?.line ?? null,
@@ -319,7 +289,8 @@ export async function runSuite(names: readonly string[], options: SuiteOptions, 
     skipped: count("skipped"),
     knownBroken: count("known-broken"),
     flaky: results.filter((result) => result.status === "passed" && result.firstAttempt !== undefined).length,
-    ok: interrupted === null && count("failed") === 0,
+    ok: interrupted === null && count("failed") === 0 && teardown?.clean !== false,
+    teardown,
     results,
     knownBreakages: knownBreakageSection(results),
   };

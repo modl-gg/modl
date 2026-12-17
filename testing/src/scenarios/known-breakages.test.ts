@@ -7,7 +7,7 @@ import { lineNamed, lineTopologies } from "../lib/lines";
 import type { LineName, TopologyName } from "../lib/state";
 import { notApplicableReason, type ScenarioReport } from "./framework";
 import { SCENARIOS, scenarioByName } from "./index";
-import { KNOWN_BREAKAGES_FILE, KnownBreakages, worthRetrying, type PinnedVersion } from "./known-breakages";
+import { KNOWN_BREAKAGES_FILE, KnownBreakages, settleRetry, worthRetrying, type PinnedVersion } from "./known-breakages";
 
 const NAMES = SCENARIOS.map((scenario) => scenario.name);
 const BRAND_PROBLEM = "java.lang.IllegalStateException: Brand already set to vanilla";
@@ -57,6 +57,15 @@ await test("the committed registry is valid, names real scenarios, and each entr
   }
 });
 
+await test("every committed entry is bound to the current pins, so a pin bump needs the entry rebound or removed", () => {
+  const raw: unknown = JSON.parse(readFileSync(KNOWN_BREAKAGES_FILE, "utf8"));
+  for (const breakage of KnownBreakages.parse(raw, NAMES).all()) {
+    for (const pin of breakage.pins) {
+      assert.equal(ARTIFACTS[pin.artifact].version, pin.version, `${breakage.id} is bound to ${pin.artifact} ${pin.version}; rerun its scenarios on the new pin, then rebind or remove it`);
+    }
+  }
+});
+
 await test("a failure that shows the symptom is known broken and is not retried", () => {
   const judgement = registry().judge(report("failed", { reason: "the bot was disconnected", problem: BRAND_PROBLEM }));
   assert.equal(judgement.kind, "known-broken");
@@ -100,4 +109,29 @@ await test("an invalid registry is refused", () => {
   assert.throws(() => registry({ since: "yesterday" }));
   assert.throws(() => registry({ symptom: undefined }));
   assert.throws(() => KnownBreakages.parse([entry(), entry()], NAMES), /unique/);
+});
+
+await test("only the failing step's console problems count as evidence", () => {
+  const failing = report("failed", { reason: "a check failed" });
+  const passedWithProblems = { name: "an earlier step allowed console errors", ok: true, ms: 1, checks: [], evidence: [], consoleProblems: [{ server: "lobby", ts: "", level: "ERROR", message: BRAND_PROBLEM, trace: [] }] };
+  const judgement = registry().judge({ ...failing, steps: [passedWithProblems, ...failing.steps] });
+  assert.equal(judgement.kind, "as-run");
+  const failingStepError = { ...failing, steps: failing.steps.map((step) => ({ ...step, error: `1 console problem(s), first on lobby: ${BRAND_PROBLEM}` })) };
+  assert.equal(registry().judge(failingStepError).kind, "known-broken");
+});
+
+await test("a retry rescues a failure only by passing", () => {
+  const breakages = registry();
+  const first = breakages.judge(report("failed", { reason: "a check failed" }));
+  const knownBroken = settleRetry(first, breakages.judge(report("failed", { problem: BRAND_PROBLEM })));
+  assert.equal(knownBroken.decidedBy, "first");
+  assert.equal(knownBroken.judgement.kind, "as-run");
+  assert.equal(knownBroken.judgement.status, "failed");
+  assert.match(knownBroken.judgement.reason ?? "", /^a check failed; the retry then failed with known breakage proxy-brand$/);
+  const unbound = registry({ topologies: ["network"] });
+  const passed = settleRetry(unbound.judge(report("failed", { reason: "a check failed" })), unbound.judge(report("passed")));
+  assert.deepEqual(passed, { judgement: { kind: "as-run", status: "passed", reason: undefined }, decidedBy: "retry" });
+  const failedAgain = settleRetry(first, breakages.judge(report("failed", { reason: "another check failed" })));
+  assert.deepEqual(failedAgain, { judgement: { kind: "as-run", status: "failed", reason: "another check failed" }, decidedBy: "retry" });
+  assert.equal(settleRetry(first, breakages.judge(report("passed"))).judgement.kind, "breakage-gone");
 });
