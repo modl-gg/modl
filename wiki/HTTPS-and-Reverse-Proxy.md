@@ -24,7 +24,7 @@ Domain on Cloudflare? Use the [built-in Cloudflare Tunnel](Panel-Port-and-Tunnel
 
 Caddy gets the certificate and passes websockets by itself.
 
-```
+```caddyfile
 panel.example.com {
     reverse_proxy 127.0.0.1:8080
     request_body {

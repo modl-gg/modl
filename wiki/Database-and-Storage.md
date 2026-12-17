@@ -41,7 +41,7 @@ Tested: MySQL 8.4+, MariaDB 10.11+, PostgreSQL 15+.
    ALTER ROLE modl IN DATABASE modl SET search_path = modl;
    ```
 2. An existing panel moves to it in Settings > System > Database ([below](#moving-in-the-panel)) or offline with `copy-database` ([Moving and Removing](Moving-and-Removing#to-another-database)). Otherwise set the URL, user, and password: `embedded.database` in `connection.yml`, or `MODL_DATABASE_URL`, `MODL_DATABASE_USERNAME`, `MODL_DATABASE_PASSWORD`.
-   ```
+   ```text
    jdbc:mysql://db.example.com:3306/modl?sslMode=VERIFY_IDENTITY
    jdbc:mariadb://db.example.com:3306/modl?sslMode=verify-full
    jdbc:postgresql://db.example.com:5432/modl?sslmode=verify-full
