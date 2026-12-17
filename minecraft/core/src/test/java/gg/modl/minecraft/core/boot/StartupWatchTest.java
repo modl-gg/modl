@@ -27,7 +27,8 @@ class StartupWatchTest {
     private static final long BUDGET_SECONDS = 600;
 
     private final AtomicLong now = new AtomicLong();
-    private final StartupProgress progress = new StartupProgress(() -> now.addAndGet(TimeUnit.SECONDS.toNanos(SECONDS_PER_CLOCK_READ)));
+    private final StartupProgress progress = new StartupProgress(() -> now.addAndGet(TimeUnit.SECONDS.toNanos(SECONDS_PER_CLOCK_READ)),
+            () -> { });
     private final RecordingPluginLogger logger = new RecordingPluginLogger();
     private final AtomicBoolean updateInProgress = new AtomicBoolean();
     private final StartupWatch watch = new StartupWatch(progress, updateInProgress::get, logger,

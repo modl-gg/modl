@@ -13,7 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class StartupProgressTest {
     private final AtomicLong now = new AtomicLong();
-    private final StartupProgress progress = new StartupProgress(now::get);
+    private final StartupProgress progress = new StartupProgress(now::get, () -> { });
 
     @Test
     void aReportWidensTheWindowToItsBudget() {

@@ -3,6 +3,7 @@ package gg.modl.update;
 import org.jspecify.annotations.Nullable;
 
 import java.nio.file.Path;
+import java.util.Optional;
 
 public final class StartPlanner {
     private StartPlanner() {
@@ -46,8 +47,9 @@ public final class StartPlanner {
             return rollback(base, pending, null);
         }
         if (pending.exhausted()) {
-            if (!pending.rollbackAllowed()) {
-                return StartPlan.stranded(UnrecoverableUpdate.refusal(pending, pendingFile), pending);
+            Optional<String> refusal = UnrecoverableUpdate.refusalFor(pending, pendingFile);
+            if (refusal.isPresent()) {
+                return StartPlan.stranded(refusal.get(), pending);
             }
             UpdateTransaction rolledBack = pending.rollingBack();
             return rollback(base, rolledBack, rolledBack);

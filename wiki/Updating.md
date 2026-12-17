@@ -39,7 +39,7 @@ While you run a release candidate in Docker, keep `MODL_IMAGE_TAG` pinned to it:
 1. modl backs up the database to `backups/pre-update-<...>.zip` (keeps 3). `MODL_PRE_UPDATE_BACKUP=false` skips it.
 2. It upgrades the database schema. The panel answers 503 `UPDATE_STARTING` until the start completes.
 3. If the new version fails to start, or stops making progress for 15 minutes (a long backup, restore, or migration keeps counting as progress), a supervised start (every jar start and the built-in panel) returns to the previous version and restores that backup by itself. Docker and other unsupervised starts keep running and print once how to go back. After a manual update that has not finished (`updates/pending.json` exists), starting the previous version restores the pre-update backup by itself.
-4. Without a pre-update backup, a supervised start that may have changed the database cannot go back by itself. After 3 failed starts, or one that stopped making progress, it stops trying, records the failure in `last-failure.json`, and refuses to start until you start the new version, or restore your own backup, move `updates/pending.json` away, and start the previous version.
+4. Without a pre-update backup, a supervised start that may have changed the database cannot go back by itself. After 3 failed starts, or one that stopped making progress, it stops trying, records the failure in `last-failure.json`, and refuses to start until you replace this modl with the new version (the server jar, the plugin, or the image tag), or restore your own backup, move `updates/pending.json` away, and start the previous version.
 
 A failed pre-update backup aborts the update and keeps the old data; free disk space or fix `backups/`.
 

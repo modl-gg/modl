@@ -124,14 +124,14 @@ final class EmbeddedReleases implements AutoCloseable {
 
     ReleaseArtifacts artifacts(ReleaseKeys keys, Map<String, String> forwardedSwitches) {
         OwnedDirectories directories = OwnedDirectories.forPaths(paths, files, logger);
-        return artifacts(keys, forwardedSwitches, directories, new StartupProgress());
+        return artifacts(keys, forwardedSwitches, directories, new StartupProgress(System::nanoTime, () -> { }));
     }
 
     ReleaseArtifacts artifacts(ReleaseKeys keys, Map<String, String> forwardedSwitches, OwnedDirectories directories,
                                StartupProgress progress) {
         PayloadArchives archives = new PayloadArchives(directories, MavenCentralDownloader.create(logger), files.runDirectory(), logger);
         ReleaseDownloads downloads = new ReleaseDownloads(paths.getServerDirectory(), forwardedSwitches,
-                new ArtifactDownloader(new Logger(new DebugLogAdapter(logger)), RetryPolicy.of(1, 0)), progress::advance, CONFIG_PATH,
+                new ArtifactDownloader(new Logger(new DebugLogAdapter(logger)), RetryPolicy.of(1, 0)), progress::nowNanos, progress::advance, CONFIG_PATH,
                 logger);
         return new ReleaseArtifacts(pluginJar, paths.getServerDirectory(), files, ReleaseTrust.of(keys, files), downloads, archives,
                 logger);
@@ -147,7 +147,8 @@ final class EmbeddedReleases implements AutoCloseable {
 
     EmbeddedBackendAssembly assembly(EmbeddedSettings settings, Map<String, String> forwardedSwitches, ReleaseKeys keys,
                                      ServerLibraryDownloader libraries) {
-        return new EmbeddedBackendAssembly(settings, paths, pluginJar, forwardedSwitches, keys, libraries, CONFIG_PATH, logger);
+        return new EmbeddedBackendAssembly(settings, paths, pluginJar, forwardedSwitches, keys, libraries, System::nanoTime, CONFIG_PATH,
+                logger);
     }
 
     @Override

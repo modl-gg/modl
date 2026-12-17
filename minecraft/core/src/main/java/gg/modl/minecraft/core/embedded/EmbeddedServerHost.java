@@ -21,10 +21,12 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.TreeSet;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Function;
+import java.util.function.LongSupplier;
 
 @Builder
 public final class EmbeddedServerHost {
@@ -44,6 +46,7 @@ public final class EmbeddedServerHost {
     private final String internalApiKey;
     @Builder.Default
     private final Map<String, String> forwardedSwitches = Collections.emptyMap();
+    private final LongSupplier nanoClock;
     private final StartupProgress progress;
     private final LockHeartbeat heartbeat;
     @Builder.Default
@@ -150,10 +153,10 @@ public final class EmbeddedServerHost {
                                                CompletableFuture<EmbeddedServerHandle> started) throws Exception {
         requireStillWanted(started);
         String reason = describe(failure);
-        if (!journal.rollBackAfterStartFailure(failed.transactionId(), reason)) {
-            throw new EmbeddedServerException(failed.describe() + " did not start (" + reason
-                    + ") and the update cannot be rolled back automatically. Restart the Minecraft server to finish or roll back"
-                    + " the update. Details are in " + paths.serverLog() + ".", failure);
+        Optional<String> refusal = journal.rollBackAfterStartFailure(failed.transactionId(), reason);
+        if (refusal.isPresent()) {
+            throw new EmbeddedServerException(failed.describe() + " did not start (" + reason + "). " + refusal.get()
+                    + " Details are in " + paths.serverLog() + ".", failure);
         }
         PayloadPlan fallback = plan();
         logger.warning(failed.describe() + " did not start (" + reason + "). Returning to " + fallback.describe() + ".");
@@ -186,7 +189,7 @@ public final class EmbeddedServerHost {
     }
 
     private InstalledPayload install(VerifiedArchive archive, PayloadPlan plan, CompletableFuture<EmbeddedServerHandle> started) {
-        DownloadProgress downloads = new DownloadProgress(logger, System::nanoTime, progress::advance);
+        DownloadProgress downloads = new DownloadProgress(logger, nanoClock, progress::advance);
         InstalledPayload installed;
         try {
             LibraryRetention retention = updates.preparing() ? LibraryRetention.KEEP_OTHERS : plan.libraries();

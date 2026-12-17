@@ -92,7 +92,7 @@ class UpgradeDecisionTest {
         assertThat(decide(OLD, staged().migrating(false).starting(), true, NEW))
             .isInstanceOfSatisfying(RollBack.class, rollBack -> assertThat(rollBack.restore()).isFalse());
         UpdateTransaction started = staged().migrating(true).starting();
-        assertThat(decide(OLD, started, true, NEW)).isEqualTo(new Refuse(UnrecoverableUpdate.refusal(started, PENDING_FILE)));
+        assertThat(decide(OLD, started, true, NEW)).isEqualTo(new Refuse(UnrecoverableUpdate.refusalFor(started, PENDING_FILE).orElseThrow()));
         assertThat(decide(OLD, staged().migrating(true), true, OLD)).isInstanceOf(Refuse.class);
     }
 

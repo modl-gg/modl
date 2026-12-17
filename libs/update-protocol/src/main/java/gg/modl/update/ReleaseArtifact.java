@@ -10,13 +10,13 @@ public final class ReleaseArtifact {
     public static final long MAX_SIZE = 512L * 1024 * 1024;
 
     private final ArtifactKind kind;
-    private final String file;
+    private final ReleaseVersion version;
     private final String sha256;
     private final long size;
 
-    ReleaseArtifact(ArtifactKind kind, String file, String sha256, long size) {
+    ReleaseArtifact(ArtifactKind kind, ReleaseVersion version, String sha256, long size) {
         this.kind = kind;
-        this.file = file;
+        this.version = version;
         this.sha256 = sha256;
         this.size = size;
     }
@@ -32,12 +32,12 @@ public final class ReleaseArtifact {
         if (problem != null) {
             throw new InvalidJsonFieldException(problem);
         }
-        return new ReleaseArtifact(kind, file, sha256, size);
+        return new ReleaseArtifact(kind, version, sha256, size);
     }
 
     Map<String, Object> toJson() {
         Map<String, Object> json = new LinkedHashMap<String, Object>();
-        json.put("file", file);
+        json.put("file", file());
         json.put("sha256", sha256);
         json.put("size", size);
         return json;
@@ -48,7 +48,7 @@ public final class ReleaseArtifact {
         if (problem != null) {
             throw new IllegalArgumentException(problem);
         }
-        return new ReleaseArtifact(kind, kind.fileName(version), sha256, size);
+        return new ReleaseArtifact(kind, version, sha256, size);
     }
 
     private static @Nullable String problemWith(ArtifactKind kind, String sha256, long size) {
@@ -66,7 +66,7 @@ public final class ReleaseArtifact {
     }
 
     public String file() {
-        return file;
+        return kind.fileName(version);
     }
 
     public String sha256() {
@@ -86,11 +86,11 @@ public final class ReleaseArtifact {
             return false;
         }
         ReleaseArtifact artifact = (ReleaseArtifact) other;
-        return size == artifact.size && kind == artifact.kind && file.equals(artifact.file) && sha256.equals(artifact.sha256);
+        return size == artifact.size && kind == artifact.kind && version.equals(artifact.version) && sha256.equals(artifact.sha256);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(kind, file, sha256, size);
+        return Objects.hash(kind, version, sha256, size);
     }
 }

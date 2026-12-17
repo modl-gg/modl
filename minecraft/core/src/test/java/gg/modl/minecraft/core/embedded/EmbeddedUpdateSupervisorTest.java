@@ -47,11 +47,13 @@ class EmbeddedUpdateSupervisorTest {
         mirror = ReleaseMirrorFixture.start();
         OwnedDirectories directories = OwnedDirectories.forPaths(paths, releases.files(), logger);
         ReleaseArtifacts artifacts = releases.artifacts(releases.keys(),
-                Collections.singletonMap(ForwardedSwitches.BASE_URL, mirror.baseUrl()), directories, new StartupProgress());
+                Collections.singletonMap(ForwardedSwitches.BASE_URL, mirror.baseUrl()), directories,
+                new StartupProgress(System::nanoTime, () -> { }));
         try (VerifiedArchive running = artifacts.pinned(() -> false)) {
             running.payload().install(new DownloadProgress(logger, System::nanoTime, () -> { }), () -> false, LibraryRetention.REMOVE_STALE);
         }
-        supervisor = new EmbeddedUpdateSupervisor(artifacts, new StartJournal(releases.files(), Clock.systemUTC(), logger), logger);
+        supervisor = new EmbeddedUpdateSupervisor(artifacts, new StartJournal(releases.files(), Clock.systemUTC(), logger), System::nanoTime,
+                logger);
     }
 
     @AfterEach
