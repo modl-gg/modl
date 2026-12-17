@@ -657,6 +657,8 @@ menus:
       - "&f "
       - "{notes}"
       - "&f "
+      - "{modifications}"
+      - "&f "
       - "&7Server: &f{issued_server}"
       - "&7ID: &f{punishment_id}"
     click_hint: "&eKlicke, um diese Strafe zu bearbeiten"
@@ -675,6 +677,8 @@ menus:
       - "&7{status_line}"
       - "&f "
       - "{notes}"
+      - "&f "
+      - "{modifications}"
       - "&f "
       - "&7Server: &f{issued_server}"
       - "&7ID: &f{punishment_id}"
@@ -1203,6 +1207,23 @@ help:
     modl_status:
       usage: "modl status"
       description: "Einen Support-Bericht zeigen, der gefahrlos geteilt werden kann (nur Konsole)"
+
+punishment_modifications:
+  line: "&e{date} {issuer}&f: {type}"
+  line_without_issuer: "&e{date}&f: {type}"
+  reason: "&7  {reason}"
+  types:
+    manual_pardon: "Begnadigt"
+    appeal_accept: "Einspruch angenommen"
+    appeal_reject: "Einspruch abgelehnt"
+    appeal_duration_change: "Dauer nach Einspruch geändert"
+    system_pardon: "Automatisch begnadigt"
+    manual_duration_change: "Dauer geändert"
+    rollback: "Zurückgerollt"
+    set_alt_blocking_true: "Alt-Blockierung aktiviert"
+    set_alt_blocking_false: "Alt-Blockierung deaktiviert"
+    set_wiping_true: "Statistik-Zurücksetzung aktiviert"
+    set_wiping_false: "Statistik-Zurücksetzung deaktiviert"
 
 stat_wipe:
   kick_message: "&cBitte logge dich kurz neu ein. Deine Statistiken werden aufgrund eines kürzlich abgelaufenen Banns zurückgesetzt."

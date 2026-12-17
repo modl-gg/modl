@@ -656,6 +656,8 @@ menus:
       - "&f "
       - "{notes}"
       - "&f "
+      - "{modifications}"
+      - "&f "
       - "&7Servidor: &f{issued_server}"
       - "&7ID: &f{punishment_id}"
     click_hint: "&eClic para modificar esta sanción"
@@ -674,6 +676,8 @@ menus:
       - "&7{status_line}"
       - "&f "
       - "{notes}"
+      - "&f "
+      - "{modifications}"
       - "&f "
       - "&7Servidor: &f{issued_server}"
       - "&7ID: &f{punishment_id}"
@@ -1202,6 +1206,23 @@ help:
     modl_status:
       usage: "modl status"
       description: "Mostrar un informe de soporte que se puede compartir sin riesgo (solo consola)"
+
+punishment_modifications:
+  line: "&e{date} {issuer}&f: {type}"
+  line_without_issuer: "&e{date}&f: {type}"
+  reason: "&7  {reason}"
+  types:
+    manual_pardon: "Perdonada"
+    appeal_accept: "Apelación aceptada"
+    appeal_reject: "Apelación rechazada"
+    appeal_duration_change: "Duración cambiada por apelación"
+    system_pardon: "Perdonada automáticamente"
+    manual_duration_change: "Duración cambiada"
+    rollback: "Revertida"
+    set_alt_blocking_true: "Bloqueo de cuentas alternativas activado"
+    set_alt_blocking_false: "Bloqueo de cuentas alternativas desactivado"
+    set_wiping_true: "Borrado de estadísticas activado"
+    set_wiping_false: "Borrado de estadísticas desactivado"
 
 stat_wipe:
   kick_message: "&cPor favor reconéctate momentáneamente. Tus estadísticas están siendo reiniciadas debido a un baneo expirado recientemente."

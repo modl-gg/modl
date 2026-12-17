@@ -21,6 +21,9 @@ class PunishmentDetailModificationMappingTest {
         fields.put("issuerName", "Admin");
         fields.put("date", "2026-04-21T01:36:48.919Z");
         fields.put("effectiveDuration", (double) ONE_HOUR);
+        fields.put("reason", "Shortened after appeal");
+        fields.put("issuerId", "staff-1");
+        fields.put("appealTicketId", "ticket-9");
 
         Modification modification = PunishmentProtoMapper.toDetailModification(fields);
 
@@ -28,6 +31,9 @@ class PunishmentDetailModificationMappingTest {
         assertEquals("Admin", modification.getIssuer());
         assertEquals(Instant.parse("2026-04-21T01:36:48.919Z"), modification.getIssued());
         assertEquals(ONE_HOUR, modification.getEffectiveDuration());
+        assertEquals("Shortened after appeal", modification.getReason());
+        assertEquals("staff-1", modification.getIssuerId());
+        assertEquals("ticket-9", modification.getAppealTicketId());
     }
 
     @Test
@@ -47,5 +53,16 @@ class PunishmentDetailModificationMappingTest {
         assertNull(modification.getIssuer());
         assertNull(modification.getIssued());
         assertNull(modification.getEffectiveDuration());
+        assertNull(modification.getReason());
+        assertNull(modification.getIssuerId());
+        assertNull(modification.getAppealTicketId());
+    }
+
+    @Test
+    void anEmptyLegacyReasonIsNoReason() {
+        Modification modification = PunishmentProtoMapper.toDetailModification(
+                Collections.singletonMap("reason", (Object) ""));
+
+        assertNull(modification.getReason());
     }
 }

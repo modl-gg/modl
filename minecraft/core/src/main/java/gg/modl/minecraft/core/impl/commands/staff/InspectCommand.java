@@ -25,6 +25,7 @@ import gg.modl.minecraft.core.punishment.PunishmentTypeCacheManager;
 import gg.modl.minecraft.core.staff.action.InspectActions;
 import gg.modl.minecraft.core.staff.action.StaffActors;
 import gg.modl.minecraft.core.util.NoteDisplay;
+import gg.modl.minecraft.core.punishment.ModificationLines;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import revxrsal.commands.annotation.Command;
@@ -132,6 +133,7 @@ public class InspectCommand {
             actor.reply(localeManager.getMessage("print.punishment_detail.evidence", mapOf("count", String.valueOf(evidenceCount))));
             actor.reply(localeManager.getMessage("print.punishment_detail.notes", mapOf("count", String.valueOf(notesCount))));
             actor.reply(localeManager.getMessage("print.punishment_detail.modifications", mapOf("count", String.valueOf(modsCount))));
+            ModificationLines.of(localeManager, p.getModifications()).forEach(actor::reply);
             actor.reply(localeManager.getMessage("print.punishment_detail.footer"));
 
             if (!CommandUtil.isConsole(actor)) {

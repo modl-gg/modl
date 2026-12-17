@@ -695,6 +695,8 @@ menus:
       - "&f "
       - "{notes}"
       - "&f "
+      - "{modifications}"
+      - "&f "
       - "&7सर्वर: &f{issued_server}"
       - "&7ID: &f{punishment_id}"
     click_hint: "&eइस सज़ा को बदलने के लिए क्लिक करें"
@@ -714,6 +716,8 @@ menus:
       - "&7{status_line}"
       - "&f "
       - "{notes}"
+      - "&f "
+      - "{modifications}"
       - "&f "
       - "&7सर्वर: &f{issued_server}"
       - "&7ID: &f{punishment_id}"
@@ -1177,6 +1181,23 @@ help:
     modl_status:
       usage: "modl status"
       description: "सुरक्षित रूप से साझा करने योग्य सपोर्ट रिपोर्ट दिखाएँ (केवल कंसोल)"
+
+punishment_modifications:
+  line: "&e{date} {issuer}&f: {type}"
+  line_without_issuer: "&e{date}&f: {type}"
+  reason: "&7  {reason}"
+  types:
+    manual_pardon: "माफ़ की गई"
+    appeal_accept: "अपील स्वीकार की गई"
+    appeal_reject: "अपील अस्वीकार की गई"
+    appeal_duration_change: "अपील पर अवधि बदली गई"
+    system_pardon: "अपने आप माफ़ की गई"
+    manual_duration_change: "अवधि बदली गई"
+    rollback: "वापस ली गई"
+    set_alt_blocking_true: "ऑल्ट-ब्लॉकिंग चालू की गई"
+    set_alt_blocking_false: "ऑल्ट-ब्लॉकिंग बंद की गई"
+    set_wiping_true: "स्टैट-वाइपिंग चालू की गई"
+    set_wiping_false: "स्टैट-वाइपिंग बंद की गई"
 
 stat_wipe:
   kick_message: "&cकृपया थोड़ी देर में दोबारा लॉगिन करें। हाल ही में समाप्त हुए बैन के कारण आपके आँकड़े रीसेट किए जा रहे हैं।"

@@ -16,6 +16,14 @@ public final class Modification {
     private @Nullable @SerializedName("issuerName") String issuer;
     private @Nullable @SerializedName("date") Instant issued;
     private @Nullable @SerializedName("effectiveDuration") Long effectiveDuration;
+    private @Nullable @SerializedName("reason") String reason;
+    private @Nullable @SerializedName("issuerId") String issuerId;
+    private @Nullable @SerializedName("appealTicketId") String appealTicketId;
+
+    public Modification(@Nullable Type type, @Nullable String issuer, @Nullable Instant issued,
+                        @Nullable Long effectiveDuration) {
+        this(type, issuer, issued, effectiveDuration, null, null, null);
+    }
 
     public static @Nullable Modification lastOf(List<Modification> modifications, Predicate<Type> matcher) {
         Modification last = null;

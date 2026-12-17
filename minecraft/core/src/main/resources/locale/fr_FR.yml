@@ -696,6 +696,8 @@ menus:
       - "&f "
       - "{notes}"
       - "&f "
+      - "{modifications}"
+      - "&f "
       - "&7Serveur : &f{issued_server}"
       - "&7ID : &f{punishment_id}"
     click_hint: "&eClique pour modifier cette sanction"
@@ -715,6 +717,8 @@ menus:
       - "&7{status_line}"
       - "&f "
       - "{notes}"
+      - "&f "
+      - "{modifications}"
       - "&f "
       - "&7Serveur : &f{issued_server}"
       - "&7ID : &f{punishment_id}"
@@ -1178,6 +1182,23 @@ help:
     modl_status:
       usage: "modl status"
       description: "Afficher un rapport de support que l'on peut partager sans risque (console uniquement)"
+
+punishment_modifications:
+  line: "&e{date} {issuer}&f : {type}"
+  line_without_issuer: "&e{date}&f : {type}"
+  reason: "&7  {reason}"
+  types:
+    manual_pardon: "Révoquée"
+    appeal_accept: "Appel accepté"
+    appeal_reject: "Appel refusé"
+    appeal_duration_change: "Durée modifiée après appel"
+    system_pardon: "Révoquée automatiquement"
+    manual_duration_change: "Durée modifiée"
+    rollback: "Annulée"
+    set_alt_blocking_true: "Blocage des comptes liés activé"
+    set_alt_blocking_false: "Blocage des comptes liés désactivé"
+    set_wiping_true: "Réinitialisation des statistiques activée"
+    set_wiping_false: "Réinitialisation des statistiques désactivée"
 
 stat_wipe:
   kick_message: "&cMerci de te reconnecter dans un instant. Tes statistiques sont en cours de réinitialisation suite à un bannissement récemment expiré."

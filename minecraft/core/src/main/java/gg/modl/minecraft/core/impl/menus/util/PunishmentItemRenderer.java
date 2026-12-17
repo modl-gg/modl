@@ -9,6 +9,7 @@ import gg.modl.minecraft.core.PluginServices;
 import gg.modl.minecraft.core.cache.Cache;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.locale.PlayerText;
+import gg.modl.minecraft.core.punishment.ModificationLines;
 
 import java.time.Instant;
 import java.util.ArrayList;
@@ -56,6 +57,7 @@ public final class PunishmentItemRenderer {
         vars.put("details", titleDetails(locale, punishment, typeName, isKick));
         vars.put("status_line", statusLine);
         vars.put("notes", notesBuilder.toString());
+        vars.put("modifications", String.join("\n", ModificationLines.of(locale, punishment.getModifications())));
         vars.put("reason", locale.renderedReason(punishment.getIssuedReason()));
         vars.put("issuer", punishment.getIssuerName());
         vars.put("issued_date", MenuItems.formatDate(punishment.getIssued()));

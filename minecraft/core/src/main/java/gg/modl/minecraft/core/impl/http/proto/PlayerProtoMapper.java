@@ -417,7 +417,10 @@ public final class PlayerProtoMapper {
             type,
             proto.hasIssuerName() ? proto.getIssuerName() : null,
             ProtoConversions.instantFromMillis(proto.getDate()),
-            proto.hasEffectiveDuration() ? proto.getEffectiveDuration() : null);
+            proto.hasEffectiveDuration() ? proto.getEffectiveDuration() : null,
+            ProtoConversions.emptyToNull(proto.getReason()),
+            proto.hasIssuerId() ? proto.getIssuerId() : null,
+            proto.hasAppealTicketId() ? proto.getAppealTicketId() : null);
     }
 
     static Note toNote(PunishmentNote proto) {

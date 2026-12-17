@@ -696,6 +696,8 @@ menus:
       - "&f "
       - "{notes}"
       - "&f "
+      - "{modifications}"
+      - "&f "
       - "&7サーバー: &f{issued_server}"
       - "&7ID: &f{punishment_id}"
     click_hint: "&eクリックしてこの処罰を変更"
@@ -715,6 +717,8 @@ menus:
       - "&7{status_line}"
       - "&f "
       - "{notes}"
+      - "&f "
+      - "{modifications}"
       - "&f "
       - "&7サーバー: &f{issued_server}"
       - "&7ID: &f{punishment_id}"
@@ -1178,6 +1182,23 @@ help:
     modl_status:
       usage: "modl status"
       description: "安全に共有できるサポートレポートを表示（コンソール専用）"
+
+punishment_modifications:
+  line: "&e{date} {issuer}&f: {type}"
+  line_without_issuer: "&e{date}&f: {type}"
+  reason: "&7  {reason}"
+  types:
+    manual_pardon: "解除"
+    appeal_accept: "異議申し立てを承認"
+    appeal_reject: "異議申し立てを却下"
+    appeal_duration_change: "異議申し立てにより期間を変更"
+    system_pardon: "自動で解除"
+    manual_duration_change: "期間を変更"
+    rollback: "ロールバック"
+    set_alt_blocking_true: "サブアカウントのブロックを有効化"
+    set_alt_blocking_false: "サブアカウントのブロックを無効化"
+    set_wiping_true: "統計データの初期化を有効化"
+    set_wiping_false: "統計データの初期化を無効化"
 
 stat_wipe:
   kick_message: "&c少々お待ちいただき、再度ログインしてください。期限切れとなったBANに伴い、統計データを初期化しています。"

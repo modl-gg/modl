@@ -695,6 +695,8 @@ menus:
       - "&f "
       - "{notes}"
       - "&f "
+      - "{modifications}"
+      - "&f "
       - "&7服务器: &f{issued_server}"
       - "&7ID: &f{punishment_id}"
     click_hint: "&e点击以修改此处罚"
@@ -714,6 +716,8 @@ menus:
       - "&7{status_line}"
       - "&f "
       - "{notes}"
+      - "&f "
+      - "{modifications}"
       - "&f "
       - "&7服务器: &f{issued_server}"
       - "&7ID: &f{punishment_id}"
@@ -1177,6 +1181,23 @@ help:
     modl_status:
       usage: "modl status"
       description: "显示可安全分享的支持报告（仅限控制台）"
+
+punishment_modifications:
+  line: "&e{date} {issuer}&f: {type}"
+  line_without_issuer: "&e{date}&f: {type}"
+  reason: "&7  {reason}"
+  types:
+    manual_pardon: "已撤销"
+    appeal_accept: "申诉已通过"
+    appeal_reject: "申诉已驳回"
+    appeal_duration_change: "因申诉修改时长"
+    system_pardon: "已自动撤销"
+    manual_duration_change: "修改时长"
+    rollback: "已回滚"
+    set_alt_blocking_true: "开启封锁小号"
+    set_alt_blocking_false: "关闭封锁小号"
+    set_wiping_true: "开启清除统计数据"
+    set_wiping_false: "关闭清除统计数据"
 
 stat_wipe:
   kick_message: "&c请稍后重新登录。由于一项刚刚到期的封禁，你的统计数据正在被重置。"
