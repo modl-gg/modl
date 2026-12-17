@@ -1,17 +1,12 @@
 package gg.modl.backend.database.sql;
 
-import java.lang.reflect.InvocationTargetException;
-import java.lang.reflect.Proxy;
 import java.sql.Connection;
 import java.util.EnumMap;
 import java.util.Map;
-import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import javax.sql.DataSource;
 
 public final class ConnectionTracker {
-    private static final String CLOSE = "close";
-
     private final Map<ConnectionRole, AtomicInteger> open = new EnumMap<>(ConnectionRole.class);
 
     public ConnectionTracker() {
@@ -46,18 +41,6 @@ public final class ConnectionTracker {
     Connection tracked(Connection connection, ConnectionRole role) {
         AtomicInteger counter = counter(role);
         counter.incrementAndGet();
-        AtomicBoolean closed = new AtomicBoolean();
-        return (Connection) Proxy.newProxyInstance(ConnectionTracker.class.getClassLoader(), new Class<?>[] {Connection.class},
-            (proxy, method, arguments) -> {
-                try {
-                    return method.invoke(connection, arguments);
-                } catch (InvocationTargetException e) {
-                    throw e.getCause();
-                } finally {
-                    if (CLOSE.equals(method.getName()) && closed.compareAndSet(false, true)) {
-                        counter.decrementAndGet();
-                    }
-                }
-            });
+        return ObservedClose.onFirstClose(connection, counter::decrementAndGet);
     }
 }
