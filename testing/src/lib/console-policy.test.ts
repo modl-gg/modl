@@ -63,3 +63,19 @@ await test("modl lines are recognized in the console layout of every server soft
   for (const layout of layouts) assert.ok(consoleLines("t", [layout]).every(isModlEntry), layout);
   assert.ok(!consoleLines("t", ["[09:18:50] [main/INFO] [minecraft/DedicatedServer]: Starting minecraft server"]).some(isModlEntry));
 });
+
+await test("proxy-compatible-forge logging a peer that closed is not a problem, its other failures are", () => {
+  const closed = consoleLines("2026-12-17T17:25:26.000Z", [
+    "[17:25:26] [Netty Epoll IO #0/ERROR] [pcf/]: Exception in PacketDecoder for /10.231.21.10:54996: writevAddresses(..) failed with error(-32): Broken pipe",
+    "io.netty.channel.unix.Errors$NativeIoException: writevAddresses(..) failed with error(-32): Broken pipe",
+  ]);
+  const reset = consoleLines("2026-12-17T17:27:09.000Z", [
+    "[17:27:09] [Netty Epoll IO #1/ERROR] [pcf/]: Exception in PacketDecoder for /10.231.21.10:49992: recvAddress(..) failed with error(-104): Connection reset by peer",
+  ]);
+  const decoding = consoleLines("2026-12-17T17:27:10.000Z", [
+    "[17:27:10] [Netty Epoll IO #1/ERROR] [pcf/]: Exception in PacketDecoder for /10.231.21.10:49992: Bad packet id 77",
+  ]);
+  assert.deepEqual(scanProblems("lobby", closed), []);
+  assert.deepEqual(scanProblems("lobby", reset), []);
+  assert.equal(scanProblems("lobby", decoding).length, 1);
+});

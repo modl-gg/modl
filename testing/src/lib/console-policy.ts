@@ -30,6 +30,7 @@ export const BENIGN_PROBLEMS: readonly PatternRule[] = [
   { id: "vanilla-offline-profile-lookup", pattern: /Couldn't find profile with name: \S+(\s+com\.mojang\.authlib\.exceptions\.MinecraftClientHttpException)?/ },
   { id: "sqlite-native-access", pattern: ConsolePatterns.sqliteNativeAccessWarning },
   { id: "minecraft-netty-kqueue-probe", pattern: /Appender DebugFile[\s\S]*io\.netty\.channel\.kqueue\.Native/ },
+  { id: "proxy-compatible-forge-peer-closed", pattern: /\[pcf\/\]: Exception in PacketDecoder for \/\S+: \w+\(\.\.\) failed with error\(-(?:32|104)\): (?:Broken pipe|Connection reset by peer)$/m },
   { id: "jvm-native-access", pattern: /terminally deprecated|sun\.misc\.Unsafe|--enable-native-access|restricted method in java\.lang/ },
 ];
 
