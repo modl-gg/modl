@@ -135,3 +135,27 @@ await test("a retry rescues a failure only by passing", () => {
   assert.deepEqual(failedAgain, { judgement: { kind: "as-run", status: "failed", reason: "another check failed" }, decidedBy: "retry" });
   assert.equal(settleRetry(first, breakages.judge(report("passed"))).judgement.kind, "breakage-gone");
 });
+
+await test("an inconclusive run is retried and stays inconclusive only when the retry is too", () => {
+  const unbound = registry({ topologies: ["network"] });
+  const inconclusive = unbound.judge(report("inconclusive", { reason: "the host was contended" }));
+  assert.deepEqual(inconclusive, { kind: "as-run", status: "inconclusive", reason: "the host was contended" });
+  assert.equal(worthRetrying(inconclusive), true);
+  assert.equal(worthRetrying(unbound.judge(report("skipped"))), false);
+  const again = settleRetry(inconclusive, unbound.judge(report("inconclusive", { reason: "still contended" })));
+  assert.deepEqual(again, { judgement: { kind: "as-run", status: "inconclusive", reason: "still contended" }, decidedBy: "retry" });
+  assert.equal(settleRetry(inconclusive, unbound.judge(report("passed"))).judgement.status, "passed");
+  assert.deepEqual(settleRetry(inconclusive, unbound.judge(report("failed", { reason: "over budget on a quiet host" }))).judgement,
+    { kind: "as-run", status: "failed", reason: "over budget on a quiet host" });
+});
+
+await test("an inconclusive retry never rescues a failure", () => {
+  const unbound = registry({ topologies: ["network"] });
+  const failed = unbound.judge(report("failed", { reason: "over budget on a quiet host" }));
+  const settled = settleRetry(failed, unbound.judge(report("inconclusive", { reason: "the host was contended" })));
+  assert.deepEqual(settled, { judgement: failed, decidedBy: "first" });
+});
+
+await test("known breakages never claim an inconclusive run", () => {
+  assert.equal(registry().judge(report("inconclusive", { reason: BRAND_PROBLEM })).kind, "as-run");
+});

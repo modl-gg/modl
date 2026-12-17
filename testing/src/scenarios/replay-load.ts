@@ -1,6 +1,9 @@
 import type { TestBot } from "../lib/bots/bot";
-import { execInContainer } from "../lib/docker";
 import { RECORD_EVERY_PLAYER } from "../lib/contract";
+import { botDaemonStatus } from "../lib/bots/daemon-client";
+import { runningProjectContainers } from "../lib/docker";
+import { contendedFromOutside, cpuLoadBetween, readCpuCounters, type CpuCounters, type CpuLoad, type ScenarioProcesses } from "../lib/host-cpu";
+import { liveHeapMegabytes } from "../lib/jvm-heap";
 import { lineOf } from "../lib/lines";
 import { SETUP_REPLAY_CHOICE } from "../lib/setup-choices";
 import { COVERAGE, defineScenario, type ScenarioContext } from "./framework";
@@ -12,9 +15,11 @@ const ROUND_MS = 5000;
 const SPREAD_BLOCKS = 600;
 const MSPT_BUDGET_SHARE_OF_TICK = 0.05;
 const SURFACE_Y = -59;
-const RSS_BUDGET_MEGABYTES = 64 * 1.1 + 48;
+const LIVE_HEAP_SLACK_MEGABYTES = 48;
+const LIVE_HEAP_BUDGET_MEGABYTES = RECORD_EVERY_PLAYER.memoryBudgetMb * 1.1 + LIVE_HEAP_SLACK_MEGABYTES;
 const TICK_MS = 50;
 const SETTLE_MS = 10_000;
+const CONTENDED_ROUNDS_SHARE = 0.25;
 
 interface RoundTicks {
   busyMs: number | null;
@@ -64,8 +69,14 @@ interface LoadSample {
   label: string;
   roundBusyMs: number[];
   medianBusyMs: number | null;
-  rssMegabytes: number | null;
+  roundCpu: CpuLoad[];
+  contendedRounds: number;
+  liveHeapMegabytes: number;
   lastReport: string;
+}
+
+function contended(sample: LoadSample): boolean {
+  return sample.contendedRounds >= Math.ceil(LOAD_ROUNDS * CONTENDED_ROUNDS_SHARE);
 }
 
 export const replayLoad = defineScenario({
@@ -74,6 +85,7 @@ export const replayLoad = defineScenario({
   topologies: ["standalone", "remote"],
   coverage: COVERAGE.oneTopology,
   lines: ["latest", "1.21", "folia"],
+  exclusive: true,
   async run(t: ScenarioContext) {
     const server = t.coreServer;
     const names = Array.from({ length: BOTS }, (_, index) => t.playerName(`L${String(index)}`));
@@ -108,11 +120,18 @@ async function measureLoad(t: ScenarioContext, server: string, names: readonly s
     const before = off.medianBusyMs;
     const after = on.medianBusyMs;
     t.require(before !== null && after !== null, `tick times could not be read (${off.lastReport} / ${on.lastReport})`);
+    const heapDelta = on.liveHeapMegabytes - off.liveHeapMegabytes;
+    t.check(`the live heap after a full GC grows by at most the replay budget plus ${String(LIVE_HEAP_SLACK_MEGABYTES)} MB (${String(heapDelta)} MB)`,
+      heapDelta <= LIVE_HEAP_BUDGET_MEGABYTES, { off: off.liveHeapMegabytes, on: on.liveHeapMegabytes });
     const budget = before + TICK_MS * MSPT_BUDGET_SHARE_OF_TICK;
+    const withinBudget = after <= budget && after < TICK_MS;
+    if (!withinBudget && (contended(off) || contended(on))) {
+      t.inconclusive(`the median round MSPT with recording (${after.toFixed(2)} ms, budget ${budget.toFixed(2)} ms, off ${before.toFixed(2)} ms) was measured `
+        + `while processes outside this scenario kept at least half the host CPUs busy (${String(off.contendedRounds)} off and ${String(on.contendedRounds)} on rounds of ${String(LOAD_ROUNDS)})`);
+      return;
+    }
     t.check(`median round MSPT with recording (${after.toFixed(2)} ms) is within the budget (${budget.toFixed(2)} ms, off ${before.toFixed(2)} ms)`, after <= budget, { off, on });
     t.check("the median round keeps 20 TPS while recording (under 50 ms per tick)", after < TICK_MS, after);
-    const rssDelta = (on.rssMegabytes ?? 0) - (off.rssMegabytes ?? 0);
-    t.check(`resident memory grows by at most the replay budget (${String(rssDelta)} MB)`, rssDelta <= RSS_BUDGET_MEGABYTES, { off: off.rssMegabytes, on: on.rssMegabytes });
   });
 }
 
@@ -122,11 +141,12 @@ async function configureReplays(t: ScenarioContext, server: string, enabled: boo
   await t.restart(server);
 }
 
-async function travel(t: ScenarioContext, server: string, names: readonly string[], afterRound: (rcon: Rcon) => Promise<void>): Promise<void> {
+async function travel(t: ScenarioContext, server: string, names: readonly string[], afterRound: (rcon: Rcon) => Promise<void>, beforeRounds?: () => Promise<void>): Promise<void> {
   const bots: TestBot[] = [];
   for (const name of names) bots.push(await t.bot(name));
   const rcon = async (command: string): Promise<string> => t.env.console(server).rcon(command);
   await t.sleep(SETTLE_MS);
+  await beforeRounds?.();
   for (let round = 0; round < LOAD_ROUNDS; round++) {
     const gather = round % 3 === 2;
     await Promise.all(bots.map(async (bot, index) => {
@@ -144,27 +164,45 @@ async function travel(t: ScenarioContext, server: string, names: readonly string
 
 async function runLoad(t: ScenarioContext, server: string, names: readonly string[], label: string, capture = false): Promise<LoadSample> {
   const ticks = tickSource(t);
+  const container = t.env.server(server).container;
   const rounds: RoundTicks[] = [];
+  const roundCpu: CpuLoad[] = [];
+  let processes: ScenarioProcesses | null = null;
+  let lastCounters: CpuCounters | null = null;
   await travel(t, server, names, async (rcon) => {
     rounds.push(await ticks.readRound(rcon));
+    if (processes === null) return;
+    const counters = await readCpuCounters(processes);
+    if (lastCounters !== null) roundCpu.push(cpuLoadBetween(lastCounters, counters));
+    lastCounters = counters;
+  }, async () => {
+    processes = await scenarioProcesses(t, container);
+    lastCounters = await readCpuCounters(processes);
   });
-  const rssMegabytes = await javaRss(t, server);
   const first = names[0];
   if (capture && first !== undefined) {
     const captured = await captureReplayOf(t, first);
     t.evidence("replay captured under load", { bytes: captured.file.length, sections: captured.replay.sections.size, events: captured.replay.events.length });
   }
+  const live = await liveHeapMegabytes(container);
   t.quitAllBots();
   const roundBusyMs = rounds.flatMap((round) => round.busyMs === null ? [] : [round.busyMs]);
   const sample: LoadSample = {
     label,
     roundBusyMs,
     medianBusyMs: roundBusyMs.length === LOAD_ROUNDS ? median(roundBusyMs) : null,
-    rssMegabytes,
+    roundCpu,
+    contendedRounds: roundCpu.filter(contendedFromOutside).length,
+    liveHeapMegabytes: live,
     lastReport: rounds.at(-1)?.raw ?? "",
   };
   t.evidence(label, sample);
   return sample;
+}
+
+async function scenarioProcesses(t: ScenarioContext, core: string): Promise<ScenarioProcesses> {
+  const [containers, daemon] = await Promise.all([runningProjectContainers(t.env.state.project), botDaemonStatus()]);
+  return { core, others: containers.filter((name) => name !== core), botPid: daemon.pid ?? null };
 }
 
 function numbers(text: string): number[] {
@@ -173,11 +211,4 @@ function numbers(text: string): number[] {
 
 function lastFiveSecondsAverage(text: string): number | null {
   return numbers(text.split(/\r?\n/).slice(1).join(" "))[0] ?? null;
-}
-
-async function javaRss(t: ScenarioContext, server: string): Promise<number | null> {
-  const script = "for p in /proc/[0-9]*; do if tr '\\0' ' ' < $p/cmdline 2>/dev/null | grep -q java; then grep VmRSS $p/status; fi; done";
-  const result = await execInContainer(t.env.server(server).container, ["/bin/sh", "-c", script]);
-  const kilobytes = numbers(result.stdout)[0];
-  return kilobytes === undefined ? null : Math.round(kilobytes / 1024);
 }

@@ -60,10 +60,6 @@ final class StoredChunk {
         unloadedAt = time;
     }
 
-    void reload() {
-        unloadedAt = -1;
-    }
-
     TimedOverlay overlay() {
         return overlay;
     }

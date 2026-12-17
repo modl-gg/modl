@@ -29,14 +29,16 @@ import java.util.zip.DataFormatException;
 
 final class StoredPacketDecoder {
     private final ServerVersion serverVersion;
+    private final InflaterPool inflaters;
 
-    StoredPacketDecoder(ServerVersion serverVersion) {
+    StoredPacketDecoder(ServerVersion serverVersion, InflaterPool inflaters) {
         this.serverVersion = serverVersion;
+        this.inflaters = inflaters;
     }
 
     DecodedColumn decodeBase(StoredChunk chunk, WorldSegment segment) throws DataFormatException {
         RawPacket packet = chunk.packet();
-        byte[] raw = packet.inflate();
+        byte[] raw = packet.inflate(inflaters);
         if (packet.kind() == RawPacket.LEGACY_BULK) return LegacyChunkFormat.decodeBulkEntry(raw, chunk.bulkIndex());
         if (packet.kind() == RawPacket.LEGACY_CHUNK) return LegacyChunkFormat.decodeSingle(raw);
         return decodeModern(raw, segment);
@@ -44,13 +46,13 @@ final class StoredPacketDecoder {
 
     DecodedColumn decodePartial(TimedPacket partial, WorldSegment segment) throws DataFormatException {
         RawPacket packet = partial.getPacket();
-        byte[] raw = packet.inflate();
+        byte[] raw = packet.inflate(inflaters);
         return packet.kind() == RawPacket.LEGACY_CHUNK ? LegacyChunkFormat.decodeSingle(raw) : decodeModern(raw, segment);
     }
 
     Set<Integer> partialSections(TimedPacket partial, WorldSegment segment) throws DataFormatException {
         RawPacket packet = partial.getPacket();
-        byte[] raw = packet.inflate();
+        byte[] raw = packet.inflate(inflaters);
         Set<Integer> sectionYs = new HashSet<>();
         if (packet.kind() == RawPacket.LEGACY_CHUNK) {
             int mask = LegacyChunkFormat.singleMask(raw);
@@ -65,7 +67,7 @@ final class StoredPacketDecoder {
 
     void applyLightUpdates(DecodedColumn column, StoredChunk chunk, WorldSegment segment) throws DataFormatException {
         for (TimedPacket update : chunk.lightUpdates()) {
-            applyLight(column, lightOf(update.getPacket().inflate(), segment));
+            applyLight(column, lightOf(update.getPacket().inflate(inflaters), segment));
         }
     }
 

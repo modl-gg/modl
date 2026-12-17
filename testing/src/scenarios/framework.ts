@@ -34,6 +34,7 @@ export interface Scenario {
   lines?: readonly LineName[];
   coverage: Coverage;
   setupPhase?: SetupPhase;
+  exclusive?: boolean;
   unsupportedBy?(options: UpOptions): string | null;
   run(t: ScenarioContext): Promise<void>;
 }
@@ -79,6 +80,7 @@ export interface StepRecord {
   ok: boolean;
   ms: number;
   error?: string;
+  inconclusive?: string;
   checks: CheckRecord[];
   evidence: EvidenceRecord[];
   consoleProblems?: ConsoleProblem[];
@@ -91,7 +93,7 @@ export interface ScenarioReport {
   line: LineName;
   startedAt: string;
   finishedAt?: string;
-  status: "passed" | "failed" | "skipped";
+  status: "passed" | "failed" | "skipped" | "inconclusive";
   reason?: string;
   steps: StepRecord[];
   notes: string[];
@@ -99,6 +101,23 @@ export interface ScenarioReport {
 }
 
 export class StepFailure extends Error {}
+
+export class InconclusiveStep extends Error {}
+
+export type StepVerdict<T> = { kind: "passed"; value: T } | { kind: "failed"; error: string } | { kind: "inconclusive"; reason: string };
+
+export function stepVerdict<T>(record: StepRecord, outcome: { value: T } | null): StepVerdict<T> {
+  const failedChecks = record.checks.filter((check) => !check.ok).map((check) => check.name);
+  const failures = [
+    ...(failedChecks.length > 0 ? [`failed checks: ${failedChecks.join("; ")}`] : []),
+    ...(record.error === undefined ? [] : [record.error]),
+  ];
+  if (outcome !== null && record.ok && failures.length === 0) {
+    return record.inconclusive === undefined ? { kind: "passed", value: outcome.value } : { kind: "inconclusive", reason: record.inconclusive };
+  }
+  const failure = failures.length > 0 ? failures.join("; ") : "the step failed";
+  return { kind: "failed", error: record.inconclusive === undefined ? failure : `${failure}; inconclusive: ${record.inconclusive}` };
+}
 
 const DEFAULT_STEP_TIMEOUT_MS = 120_000;
 const CONNECT_MARGIN_MS = 240_000;
@@ -181,22 +200,26 @@ export class ScenarioContext {
         record.error ??= `${problems.length} console problem(s), first on ${firstProblem.server}: ${truncate(firstProblem.message, 200)}`;
       }
     }
-    const failedChecks = record.checks.filter((check) => !check.ok);
-    if (failedChecks.length > 0) {
+    const verdict = stepVerdict(record, outcome);
+    if (verdict.kind === "failed") {
       record.ok = false;
-      record.error ??= `failed checks: ${failedChecks.map((check) => check.name).join("; ")}`;
+      record.error = verdict.error;
     }
     record.ms = Date.now() - started;
     this.report.steps.push(record);
     this.current = null;
     this.problemsExpectedInStep = [];
-    if (outcome === null || !record.ok) {
-      const failure = record.error ?? "the step failed";
-      this.logger.info(`FAIL ${name} (${record.ms}ms): ${failure}`);
-      throw new StepFailure(`step "${name}" failed: ${failure}`);
+    switch (verdict.kind) {
+      case "failed":
+        this.logger.info(`FAIL ${name} (${record.ms}ms): ${verdict.error}`);
+        throw new StepFailure(`step "${name}" failed: ${verdict.error}`);
+      case "inconclusive":
+        this.logger.warn(`INCONCLUSIVE ${name} (${record.ms}ms): ${verdict.reason}`);
+        throw new InconclusiveStep(`step "${name}" was inconclusive: ${verdict.reason}`);
+      case "passed":
+        this.logger.info(`PASS ${name} (${record.ms}ms)`);
+        return verdict.value;
     }
-    this.logger.info(`PASS ${name} (${record.ms}ms)`);
-    return outcome.value;
   }
 
   async sendReload(server: string): Promise<void> {
@@ -226,6 +249,11 @@ export class ScenarioContext {
 
   fail(message: string): never {
     throw new StepFailure(message);
+  }
+
+  inconclusive(reason: string): void {
+    if (this.current === null) throw new StepFailure(`an inconclusive verdict needs a step: ${reason}`);
+    this.current.inconclusive = reason;
   }
 
   evidence(label: string, data: unknown): void {
@@ -323,9 +351,9 @@ export async function runScenario(scenario: Scenario, env: Environment, logger: 
     if (!scenario.setupPhase) await context.connectPendingServers("the servers waiting for the API key are connected");
     await scenario.run(context);
   } catch (error) {
-    report.status = "failed";
+    report.status = error instanceof InconclusiveStep ? "inconclusive" : "failed";
     report.reason = errorMessage(error);
-    if (!(error instanceof StepFailure)) report.notes.push(`aborted: ${errorDetail(error)}`);
+    if (!(error instanceof StepFailure) && !(error instanceof InconclusiveStep)) report.notes.push(`aborted: ${errorDetail(error)}`);
   } finally {
     context.quitAllBots();
   }

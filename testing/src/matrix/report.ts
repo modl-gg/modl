@@ -44,7 +44,7 @@ export function stopReason(outcome: JobOutcome): string | null {
 }
 
 export function outcomeCounts(summary: SuiteSummary): string {
-  return `${String(summary.passed)} passed, ${String(summary.failed)} failed, ${String(summary.flaky)} flaky, ${String(summary.knownBroken)} known broken`;
+  return `${String(summary.passed)} passed, ${String(summary.failed)} failed, ${String(summary.flaky)} flaky, ${String(summary.inconclusive)} inconclusive, ${String(summary.knownBroken)} known broken`;
 }
 
 export function minutes(seconds: number): string {
@@ -67,6 +67,10 @@ export function flakyResults(outcomes: readonly JobOutcome[]): { outcome: JobOut
   return resultsWith(outcomes, (result) => result.firstAttempt !== undefined && result.status === "passed");
 }
 
+export function inconclusiveResults(outcomes: readonly JobOutcome[]): { outcome: JobOutcome; result: SuiteResult }[] {
+  return resultsWith(outcomes, (result) => result.status === "inconclusive");
+}
+
 export interface MatrixRun {
   tier: MatrixTier;
   capacity: Capacity;
@@ -83,11 +87,11 @@ export function markdown(run: MatrixRun): string {
     const stopped = stopReason(outcome);
     const note = stopped === null ? "" : `, ${stopped}`;
     const counts = summary
-      ? `${String(summary.passed)} | ${String(summary.failed)}${note} | ${String(summary.flaky)} | ${String(summary.knownBroken)} | ${String(summary.skipped)}`
-      : `- | ${stopped ?? `crashed (exit ${String(outcome.exitCode)})`} | - | - | -`;
+      ? `${String(summary.passed)} | ${String(summary.failed)}${note} | ${String(summary.flaky)} | ${String(summary.inconclusive)} | ${String(summary.knownBroken)} | ${String(summary.skipped)}`
+      : `- | ${stopped ?? `crashed (exit ${String(outcome.exitCode)})`} | - | - | - | -`;
     return `| ${outcome.job.id} | ${String(outcome.lane)} | ${counts} | ${String(outcome.seconds)} s |`;
   });
-  const notStartedRows = notStarted.map((job) => `| ${job.id} | - | - | not started | - | - | - | - |`);
+  const notStartedRows = notStarted.map((job) => `| ${job.id} | - | - | not started | - | - | - | - | - |`);
   const stoppedJobs = outcomes.flatMap((outcome) => {
     const stopped = stopReason(outcome);
     if (outcome.summary === null || stopped === null) return [];
@@ -106,6 +110,10 @@ export function markdown(run: MatrixRun): string {
     const breakage = result.knownBreakage === undefined ? "" : `${result.knownBreakage.id}: ${result.knownBreakage.upstream}; `;
     return `- ${outcome.job.id} / ${result.scenario}: ${breakage}${result.reason ?? "no reason"}${link(result.report)}`;
   });
+  const inconclusive = inconclusiveResults(outcomes).map(({ outcome, result }) => {
+    const first = result.firstAttempt ? `; first attempt: ${result.firstAttempt.reason ?? "inconclusive"}${link(result.firstAttempt.report)}` : "";
+    return `- ${outcome.job.id} / ${result.scenario}: ${result.reason ?? "no reason"}${link(result.report)}${first}`;
+  });
   const flaky = flakyResults(outcomes).map(({ outcome, result }) => `- ${outcome.job.id} / ${result.scenario}: first attempt ${result.firstAttempt?.reason ?? "failed"}${link(result.firstAttempt?.report)}`);
   return [
     `# Scenario matrix (${run.tier})`,
@@ -113,12 +121,13 @@ export function markdown(run: MatrixRun): string {
     `${String(outcomes.length)} jobs in ${minutes(run.seconds)} min on ${String(run.capacity.lanes)} lanes with ${String(run.capacity.memoryBudgetMb)} MB for containers (planned ${minutes(run.plannedSeconds)} min).`,
     ...(notStarted.length > 0 ? ["", `Interrupted: ${String(notStarted.length)} queued jobs were not started.`] : []),
     "",
-    "| Job | Lane | Passed | Failed | Flaky | Known broken | Skipped | Time |",
-    "|---|---|---|---|---|---|---|---|",
+    "| Job | Lane | Passed | Failed | Flaky | Inconclusive | Known broken | Skipped | Time |",
+    "|---|---|---|---|---|---|---|---|---|",
     ...rows,
     ...notStartedRows,
     "",
     ...(failures.length + crashed.length + stoppedJobs.length > 0 ? ["## Failures", "", ...crashed, ...stoppedJobs, ...failures, ""] : []),
+    ...(inconclusive.length > 0 ? ["## Inconclusive (measured on a contended host, also on the retry)", "", ...inconclusive, ""] : []),
     ...(knownBroken.length > 0 ? ["## Known breakages", "", ...knownBroken, ""] : []),
     ...(flaky.length > 0 ? ["## Flaky (passed on the second attempt)", "", ...flaky, ""] : []),
   ].join("\n");

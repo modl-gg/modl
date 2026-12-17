@@ -1,7 +1,6 @@
 import { lineOf, lineSummary } from "../lines";
-import { settings } from "../settings";
 import type { TopologyName, UpOptions } from "../state";
-import { memoryMegabytes } from "./compose";
+import { serverMemoryMegabytes } from "./cpu-budget";
 import { network, networkBungee } from "./network";
 import { remote } from "./remote";
 import { standalone } from "./standalone";
@@ -16,12 +15,10 @@ export function publishedPorts(definition: TopologyDefinition, options: Paramete
     .filter((port): port is number => port !== undefined);
 }
 
-const UNCAPPED_SERVER_HEADROOM_MB = 512;
-
 export function topologyMemoryMegabytes(options: UpOptions): number {
   return TOPOLOGIES[options.topology]
     .servers(options)
-    .reduce((total, spec) => total + (spec.memory === null ? settings().backendHeapMb + UNCAPPED_SERVER_HEADROOM_MB : memoryMegabytes(spec.memory.limit)), 0);
+    .reduce((total, spec) => total + serverMemoryMegabytes(spec), 0);
 }
 
 export function corePlatform(options: UpOptions): string {
