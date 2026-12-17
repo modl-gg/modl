@@ -23,7 +23,6 @@ import gg.modl.proto.modl.v1.SyncPunishmentWithModifications;
 import gg.modl.proto.modl.v1.SyncResponse;
 import gg.modl.proto.modl.v1.SyncStaff2faVerification;
 import gg.modl.proto.modl.v1.SyncStaffNotification;
-import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.Consumer;

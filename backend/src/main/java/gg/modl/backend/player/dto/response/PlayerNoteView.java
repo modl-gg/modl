@@ -6,7 +6,7 @@ import org.jspecify.annotations.Nullable;
 import java.time.Instant;
 
 public record PlayerNoteView(
-    @Nullable String id,
+    String id,
     String text,
     Instant date,
     @Nullable String issuerName,

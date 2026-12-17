@@ -54,7 +54,7 @@ public class MinecraftTicketService {
         Pattern.compile("^(?:(\\d{1,2}:\\d{2}:\\d{2})\\s+)?([^:]{1,48}):\\s(.*)$", Pattern.DOTALL);
     private static final DateTimeFormatter CHAT_TIME_FORMAT = DateTimeFormatter.ofPattern("H:mm:ss");
     private static final Duration HALF_DAY = Duration.ofHours(12);
-    public static final String STATUS_FILTER_ALL = "all";
+    private static final String STATUS_FILTER_ALL = "all";
 
     private final TicketRepository ticketRepository;
     private final TicketNotificationService notificationService;
@@ -279,7 +279,16 @@ public class MinecraftTicketService {
     }
 
     public List<MinecraftReportView> getMinecraftReportsForPlayer(Server server, String playerUuid, String status, int limit) {
-        return ticketRepository.findReports(requestedStatus(status), UuidUtils.normalize(playerUuid), limit)
+        return reportsAgainst(requestedStatus(status), playerUuid, limit);
+    }
+
+    public List<MinecraftReportView> reportsAgainst(String playerUuid, int limit) {
+        return reportsAgainst(null, playerUuid, limit);
+    }
+
+    private List<MinecraftReportView> reportsAgainst(@Nullable TicketStatus status, String playerUuid, int limit) {
+        String reportedPlayer = UuidUtils.requireCanonical(playerUuid).toString();
+        return ticketRepository.findReports(status, reportedPlayer, limit)
             .stream()
             .map(this::toMinecraftReport)
             .toList();

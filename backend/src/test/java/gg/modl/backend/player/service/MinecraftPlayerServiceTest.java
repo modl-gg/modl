@@ -244,11 +244,11 @@ class MinecraftPlayerServiceTest {
     @Test
     void playerReportsComeFromTheSameReportListingAsTheReportsRoute() {
         Server server = TestServers.server("server", "admin@example.com");
-        when(minecraftTicketService.getMinecraftReportsForPlayer(server, NORMALISED, "all", 50)).thenReturn(List.of());
+        when(minecraftTicketService.reportsAgainst(NORMALISED, 50)).thenReturn(List.of());
 
         minecraftPlayerService.getPlayerReports(server, NORMALISED);
 
-        verify(minecraftTicketService).getMinecraftReportsForPlayer(server, NORMALISED, "all", 50);
+        verify(minecraftTicketService).reportsAgainst(NORMALISED, 50);
     }
 
     @Test

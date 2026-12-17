@@ -174,7 +174,7 @@ public class MinecraftPlayerService {
 
     public PlayerReportsResult getPlayerReports(Server server, String uuid) {
         return new PlayerReportsResult(
-            minecraftTicketService.getMinecraftReportsForPlayer(server, uuid, MinecraftTicketService.STATUS_FILTER_ALL, REPORT_LIMIT));
+            minecraftTicketService.reportsAgainst(uuid, REPORT_LIMIT));
     }
 
     public PardonResult pardonPlayer(Server server, String playerName, @Nullable String punishmentType,

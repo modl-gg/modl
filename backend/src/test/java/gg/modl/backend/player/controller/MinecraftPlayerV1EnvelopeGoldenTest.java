@@ -36,6 +36,8 @@ import gg.modl.backend.player.service.PlayerLookupService;
 import gg.modl.backend.player.data.PlayerNoteKind;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.support.ApplicationJson;
+import gg.modl.backend.ticket.data.Ticket;
+import gg.modl.backend.ticket.dto.response.MinecraftReportView;
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.Instant;
 import java.util.List;
@@ -261,11 +263,19 @@ class MinecraftPlayerV1EnvelopeGoldenTest {
 
     @Test
     void getPlayerReportsRendersReportsEnvelope() throws Exception {
-        when(playerService.getPlayerReports(any(), any())).thenReturn(new PlayerReportsResult(List.of()));
+        when(playerService.getPlayerReports(any(), any())).thenReturn(new PlayerReportsResult(List.of(
+            new MinecraftReportView("R-1", "player", "Reporter", "reporter-uuid", UUID, "Byteful", "Flying",
+                "Seen flying", "open", "high", Instant.EPOCH, List.of("staff-1"),
+                List.of(new Ticket.ChatMessage("hello", Instant.EPOCH, "Byteful")), "/replay/abc"))));
 
         ResponseEntity<Map<String, Object>> response = controller.getPlayerReports(UUID, request);
 
-        assertEnvelope(response, 200, "{\"status\":200,\"reports\":[]}");
+        assertEnvelope(response, 200, "{\"status\":200,\"reports\":[{\"id\":\"R-1\",\"type\":\"player\","
+            + "\"reporterName\":\"Reporter\",\"reporterUuid\":\"reporter-uuid\",\"reportedPlayerUuid\":\"" + UUID + "\","
+            + "\"reportedPlayerName\":\"Byteful\",\"subject\":\"Flying\",\"content\":\"Seen flying\","
+            + "\"status\":\"open\",\"priority\":\"high\",\"createdAt\":\"1970-01-01T00:00:00.000Z\","
+            + "\"assignedTo\":[\"staff-1\"],\"chatMessages\":[{\"content\":\"hello\","
+            + "\"timestamp\":\"1970-01-01T00:00:00.000Z\",\"sender\":\"Byteful\"}],\"replayUrl\":\"/replay/abc\"}]}");
     }
 
     @Test
