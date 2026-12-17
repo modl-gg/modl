@@ -1,0 +1,45 @@
+path wiki/* wiki
+path wiki/Fabric.md harness
+path wiki/Requirements.md harness
+path listings/*
+path README.md
+path LICENSE build-logic image
+path THIRD_PARTY_NOTICES.md build-logic image
+path licenses/* build-logic image
+path panel/* panel
+path panel/client/src/* panel-source
+path package.json panel harness
+path package-lock.json panel harness
+path tsconfig.strict.json panel harness
+path eslint.strict.mjs panel harness
+path testing/* harness
+path minecraft/platforms/*/targets.json harness
+path minecraft/platforms/targets.schema.json harness
+path gradle/libs.versions.toml harness sql
+path libs/replay-format/src/test/resources/gg/modl/minecraft/replay/format/replay-limits.txt panel harness
+path build.gradle.kts build-logic
+path settings.gradle.kts build-logic sql
+path gradle.properties build-logic sql
+path lombok.config build-logic
+path gradlew build-logic
+path gradlew.bat build-logic
+path build-logic/* build-logic
+path gradle/* build-logic
+path gradle/gradle-daemon-jvm.properties sql
+path releases/* build-logic image
+path backend/* backend sql
+path minecraft/* minecraft
+path libs/*/* lib
+path proto/* proto
+path Dockerfile image
+path .dockerignore image
+path docker-compose.yml image
+path docker-compose.build.yml image
+path .github/scripts/image-smoke.sh image
+path .github/actions/* java sql
+path .github/scripts/java-releases.sh java sql
+path .github/workflows/build.yml all
+path .github/scripts/changed-areas.sh all harness
+path .github/areas.txt all harness
+default java
+mention releases/*-compat.txt compatibility-shims

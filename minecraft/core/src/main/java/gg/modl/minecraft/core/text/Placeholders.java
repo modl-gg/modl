@@ -6,7 +6,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 public final class Placeholders {
-    private static final Pattern PLACEHOLDER = Pattern.compile("\\{([^{}]+)}");
+    static final Pattern PLACEHOLDER = Pattern.compile("\\{([^{}]+)}");
 
     private Placeholders() {
     }

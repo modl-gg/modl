@@ -3,23 +3,42 @@ import {
   BIOME_CELL_Y_STRIDE,
   BIOME_CELL_Z_STRIDE,
   BIOME_CELLS_PER_AXIS,
-  MAX_UNCOMPRESSED_BYTES,
+  MAX_COMPACT_STATE,
+  MAX_SECTION_XZ,
+  MAX_SECTION_Y,
+  MAX_WORLD_BYTES,
+  SECTION_BLOCK_X_STRIDE,
+  SECTION_BLOCK_Y_STRIDE,
+  SECTION_BLOCK_Z_STRIDE,
+  SECTION_BLOCKS_PER_AXIS,
   SECTION_STATES,
 } from './ReplayLimits.ts';
 import { ReplayFormatError } from './ReplayModel.ts';
 
-const XZ_BITS = 2 ** 22;
-const Y_BITS = 2 ** 9;
-const OFFSET_XZ = XZ_BITS / 2;
-const OFFSET_Y = Y_BITS / 2;
+const OFFSET_XZ = MAX_SECTION_XZ + 1;
+const OFFSET_Y = MAX_SECTION_Y + 1;
+const XZ_BITS = OFFSET_XZ * 2;
+const Y_BITS = OFFSET_Y * 2;
 
 export const SECTION_VOLUME = SECTION_STATES;
-export const LIGHT_BYTES = SECTION_VOLUME / 2;
-const MAX_COMPACT_STATE = 0xffff;
+const SECTION_SHIFT = 31 - Math.clz32(SECTION_BLOCKS_PER_AXIS);
+const LOCAL_MASK = SECTION_BLOCKS_PER_AXIS - 1;
 
 export type SectionStates = Uint16Array<ArrayBuffer> | Uint32Array<ArrayBuffer>;
-export const MAX_SECTION_XZ = OFFSET_XZ - 1;
-export const MAX_SECTION_Y = OFFSET_Y - 1;
+
+export const SECTION_CENTER = SECTION_BLOCKS_PER_AXIS / 2;
+
+export function sectionOf(coordinate: number): number {
+  return coordinate >> SECTION_SHIFT;
+}
+
+export function sectionOrigin(section: number): number {
+  return section * SECTION_BLOCKS_PER_AXIS;
+}
+
+function localOf(coordinate: number): number {
+  return coordinate & LOCAL_MASK;
+}
 
 export function sectionInRange(sectionX: number, sectionY: number, sectionZ: number): boolean {
   return Number.isInteger(sectionX) && Number.isInteger(sectionY) && Number.isInteger(sectionZ)
@@ -27,7 +46,7 @@ export function sectionInRange(sectionX: number, sectionY: number, sectionZ: num
 }
 
 export function blockInRange(x: number, y: number, z: number): boolean {
-  return sectionInRange(x >> 4, y >> 4, z >> 4);
+  return sectionInRange(sectionOf(x), sectionOf(y), sectionOf(z));
 }
 
 export function sectionKey(sectionX: number, sectionY: number, sectionZ: number): number {
@@ -43,21 +62,25 @@ export function unpackSectionKey(key: number): [number, number, number] {
 }
 
 export function blockIndex(localX: number, localY: number, localZ: number): number {
-  return (localY << 8) | (localZ << 4) | localX;
+  return localY * SECTION_BLOCK_Y_STRIDE + localZ * SECTION_BLOCK_Z_STRIDE + localX * SECTION_BLOCK_X_STRIDE;
+}
+
+function blockLocal(index: number, stride: number): number {
+  return Math.floor(index / stride) % SECTION_BLOCKS_PER_AXIS;
 }
 
 export function blockSectionKey(x: number, y: number, z: number): number {
-  return sectionKey(x >> 4, y >> 4, z >> 4);
+  return sectionKey(sectionOf(x), sectionOf(y), sectionOf(z));
 }
 
 export function localIndex(x: number, y: number, z: number): number {
-  return blockIndex(x & 15, y & 15, z & 15);
+  return blockIndex(localOf(x), localOf(y), localOf(z));
 }
 
-const BLOCKS_PER_BIOME_CELL = 16 / BIOME_CELLS_PER_AXIS;
+const BLOCKS_PER_BIOME_CELL = SECTION_BLOCKS_PER_AXIS / BIOME_CELLS_PER_AXIS;
 
 function biomeCellOf(coordinate: number): number {
-  return Math.floor((coordinate & 15) / BLOCKS_PER_BIOME_CELL);
+  return Math.floor(localOf(coordinate) / BLOCKS_PER_BIOME_CELL);
 }
 
 export function biomeCell(x: number, y: number, z: number): number {
@@ -69,22 +92,32 @@ export function nibble(array: Uint8Array, index: number): number {
   return (index & 1) === 0 ? byte & 0x0f : byte >> 4;
 }
 
+function needsWideStates(largestState: number): boolean {
+  return largestState > MAX_COMPACT_STATE;
+}
+
 export function createStates(largestState: number): SectionStates {
-  return largestState > MAX_COMPACT_STATE ? new Uint32Array(SECTION_VOLUME) : new Uint16Array(SECTION_VOLUME);
+  return needsWideStates(largestState) ? new Uint32Array(SECTION_VOLUME) : new Uint16Array(SECTION_VOLUME);
+}
+
+export function sectionBytes(largestState: number, skyLightBytes: number, blockLightBytes: number, biomeCells: number): number {
+  const bytesPerState = needsWideStates(largestState) ? Uint32Array.BYTES_PER_ELEMENT : Uint16Array.BYTES_PER_ELEMENT;
+  const statesBytes = largestState === 0 ? 0 : SECTION_VOLUME * bytesPerState;
+  return statesBytes + skyLightBytes + blockLightBytes + biomeCells * Uint32Array.BYTES_PER_ELEMENT;
 }
 
 export function statesHolding(states: SectionStates | null, state: number): SectionStates {
   if (states === null) return createStates(state);
-  if (state <= MAX_COMPACT_STATE || states instanceof Uint32Array) return states;
+  if (!needsWideStates(state) || states instanceof Uint32Array) return states;
   return Uint32Array.from(states);
 }
 
 export function requireSection(x: number, y: number, z: number): void {
-  if (!sectionInRange(x, y, z)) throw new ReplayFormatError('section outside the world');
+  if (!sectionInRange(x, y, z)) throw new ReplayFormatError('sectionOutsideWorld');
 }
 
 export function requireBlock(x: number, y: number, z: number): void {
-  if (!blockInRange(x, y, z)) throw new ReplayFormatError('block outside the world');
+  if (!blockInRange(x, y, z)) throw new ReplayFormatError('blockOutsideWorld');
 }
 
 export class SectionBudget {
@@ -92,14 +125,18 @@ export class SectionBudget {
 
   charge(bytes: number): void {
     this.spent += bytes;
-    if (this.spent > MAX_UNCOMPRESSED_BYTES) throw new ReplayFormatError('world sections too large');
+    if (this.spent > MAX_WORLD_BYTES) throw new ReplayFormatError('worldTooLarge');
   }
 }
 
 export type BlockVisitor<T> = (x: number, y: number, z: number, value: T) => void;
 
 export function blockOrigin(sectionX: number, sectionY: number, sectionZ: number, index: number): [number, number, number] {
-  return [sectionX * 16 + (index & 15), sectionY * 16 + (index >> 8), sectionZ * 16 + ((index >> 4) & 15)];
+  return [
+    sectionOrigin(sectionX) + blockLocal(index, SECTION_BLOCK_X_STRIDE),
+    sectionOrigin(sectionY) + blockLocal(index, SECTION_BLOCK_Y_STRIDE),
+    sectionOrigin(sectionZ) + blockLocal(index, SECTION_BLOCK_Z_STRIDE),
+  ];
 }
 
 export class SparseBlockMap<T> {

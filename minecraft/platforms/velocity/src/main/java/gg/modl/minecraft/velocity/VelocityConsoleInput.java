@@ -20,19 +20,24 @@ final class VelocityConsoleInput {
     private static final MethodFrame CONSOLE_COMMAND = MethodFrame.of("com.velocitypowered.proxy.console.VelocityConsole", "runCommand");
     private static final MethodFrame EXECUTE = MethodFrame.of("com.velocitypowered.proxy.command.VelocityCommandManager", "executeAsync");
     private static final MethodFrame PROXY_MAIN = MethodFrame.of("com.velocitypowered.proxy.Velocity", "main");
+    private static final MethodFrame AWAIT_RESULT = MethodFrame.of("java.util.concurrent.CompletableFuture", "join");
 
     private final BooleanSupplier onConsoleThread;
     private final Supplier<StackTraceElement[]> consoleThread;
+    private final Supplier<StackTraceElement[]> observingThread;
     private final AtomicReference<@Nullable TypedLine> typed = new AtomicReference<>();
 
-    VelocityConsoleInput(BooleanSupplier onConsoleThread, Supplier<StackTraceElement[]> consoleThread) {
+    VelocityConsoleInput(BooleanSupplier onConsoleThread, Supplier<StackTraceElement[]> consoleThread,
+                         Supplier<StackTraceElement[]> observingThread) {
         this.onConsoleThread = onConsoleThread;
         this.consoleThread = consoleThread;
+        this.observingThread = observingThread;
     }
 
     static VelocityConsoleInput ofThisThread() {
         Thread console = Thread.currentThread();
-        return new VelocityConsoleInput(() -> Thread.currentThread() == console, console::getStackTrace);
+        return new VelocityConsoleInput(() -> Thread.currentThread() == console, console::getStackTrace,
+                () -> Thread.currentThread().getStackTrace());
     }
 
     void probe(ClassLoader proxyClasses, PluginLogger logger) {
@@ -46,10 +51,20 @@ final class VelocityConsoleInput {
     }
 
     void observe(CommandSource source, String line) {
-        if (!(source instanceof ConsoleCommandSource) || !onConsoleThread.getAsBoolean()) return;
-        StackTraceElement[] frames = consoleThread.get();
+        if (!(source instanceof ConsoleCommandSource)) return;
+        boolean typedLine = onConsoleThread.getAsBoolean() ? firedByTheConsole(consoleThread.get()) : handedOverByTheConsole();
+        if (typedLine) typed.set(new TypedLine(line));
+    }
+
+    private boolean handedOverByTheConsole() {
+        if (EXECUTE.isOn(observingThread.get())) return false;
+        StackTraceElement[] console = consoleThread.get();
+        return firedByTheConsole(console) || AWAIT_RESULT.isCalledBy(console, CONSOLE_COMMAND);
+    }
+
+    private static boolean firedByTheConsole(StackTraceElement[] frames) {
         int execute = EXECUTE.indexIn(frames);
-        if (execute >= 0 && EXECUTE.isCalledBy(frames, execute, CONSOLE_COMMAND)) typed.set(new TypedLine(line));
+        return execute >= 0 && EXECUTE.isCalledBy(frames, execute, CONSOLE_COMMAND);
     }
 
     ConsoleDispatch dispatch(String input) {

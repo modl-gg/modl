@@ -102,7 +102,7 @@ class MenuItemsTest {
 
     @Test
     void substituteInsertsAStringValueAsLiteralText() {
-        assertEquals("\u00a77Status: \uff06cX<red>",
+        assertEquals("\u00a77Status: &cX<red>",
                 ChatText.fromLegacy("&7Status: {status}").withValues(mapOf("status", "&c\u00a7lX<red>")).legacyText());
     }
 
@@ -114,14 +114,14 @@ class MenuItemsTest {
 
     @Test
     void renderLoreSplitsMultiLineRenderedValuesIntoSeparateLines() {
-        assertEquals(Arrays.asList("\u00a77Notes:", "\u00a77first", "\u00a77\uff06csecond", "\u00a77Id: {id}"),
+        assertEquals(Arrays.asList("\u00a77Notes:", "\u00a77first", "\u00a77&csecond", "\u00a77Id: {id}"),
                 LegacyLines.of(MenuItems.renderLore(templates("&7Notes:", "&7{notes}", "&7Id: {id}"),
                         mapOf("notes", ChatText.literal("first\n&c\u00a7lsecond")))));
     }
 
     @Test
     void aStringValueCannotAddLoreLines() {
-        assertEquals(Arrays.asList("\u00a77Notes: first\uff06csecond"),
+        assertEquals(Arrays.asList("\u00a77Notes: first&csecond"),
                 LegacyLines.of(MenuItems.renderLore(templates("&7Notes: {notes}"), mapOf("notes", "first\n&c\u00a7lsecond"))));
     }
 

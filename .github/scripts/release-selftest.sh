@@ -37,7 +37,7 @@ assemble() {
 
 verify() {
   ./gradlew --quiet verifyReleaseEnvelope -Pmodl.releaseEnvelope="$1" -Pmodl.releaseManifestFile="$2" \
-    -Pmodl.releaseArtifacts="$DIST_DIR" -Pmodl.releaseKeysFile="$work/keys.txt" -Pmodl.releaseImageDigest="$digest"
+    -Pmodl.releaseArtifacts="$DIST_DIR" -Pmodl.releaseTrustedKeys="$work/keys.txt" -Pmodl.releaseImageDigest="$digest"
 }
 
 sign "$work/manifest.json" "$work/signatures.txt"

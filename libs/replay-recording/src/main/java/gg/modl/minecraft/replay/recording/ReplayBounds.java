@@ -17,6 +17,7 @@ class ReplayBounds {
             .blockStates(ReplayLimits.MAX_BLOCK_STATES)
             .strings(ReplayLimits.MAX_STRINGS)
             .blockEntities(ReplayLimits.MAX_BLOCK_ENTITIES)
+            .worldBytes(ReplayLimits.MAX_WORLD_BYTES)
             .partialSections(MAX_PARTIAL_SECTIONS)
             .build();
 
@@ -28,5 +29,6 @@ class ReplayBounds {
     int blockStates;
     int strings;
     int blockEntities;
+    long worldBytes;
     int partialSections;
 }

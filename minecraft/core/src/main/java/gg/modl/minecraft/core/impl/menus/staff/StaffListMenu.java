@@ -178,7 +178,7 @@ public class StaffListMenu extends BaseStaffListMenu<StaffListMenu.StaffMember> 
 
         CirrusItem headItem = CirrusItem.of(
                 CirrusItemType.PLAYER_HEAD,
-                CirrusText.element(ChatText.literal(staff.getUsername()).colored(canMod ? NamedColor.GOLD : NamedColor.GRAY)),
+                CirrusText.element(ChatText.value(staff.getUsername()).colored(canMod ? NamedColor.GOLD : NamedColor.GRAY)),
                 MenuItems.lore(lore)
         );
 

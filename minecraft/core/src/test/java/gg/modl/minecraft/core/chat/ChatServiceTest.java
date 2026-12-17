@@ -187,7 +187,7 @@ class ChatServiceTest {
 
         assertEquals(1, platform.staffBroadcasts().size());
         String broadcast = platform.staffBroadcasts().get(0);
-        assertEquals("§b[FROZEN] §ePlayer§f: ＆r<newline>＆c[Staff] Admin\\n", broadcast);
+        assertEquals("§b[FROZEN] §ePlayer§f: &r<newline>&c[Staff] Admin\\n", broadcast);
         assertFalse(broadcast.contains("\n"));
         assertFalse(broadcast.contains("§k"));
         assertEquals(Collections.singletonList(broadcast), replies);
@@ -203,7 +203,7 @@ class ChatServiceTest {
 
         assertEquals(1, platform.sentMessages().size());
         String shown = platform.sentMessages().get(0).message();
-        assertEquals("§8[Intercept] [survival] §fPlayer: §7hi\\n＆4[Staff] x <br>y", shown);
+        assertEquals("§8[Intercept] [survival] §fPlayer: §7hi\\n&4[Staff] x <br>y", shown);
         assertFalse(shown.contains("\n"));
     }
 
@@ -234,7 +234,7 @@ class ChatServiceTest {
 
         List<UUID> recipients = new ArrayList<>();
         for (FakePlatform.Message sent : platform.sentMessages()) {
-            assertEquals("§f<ModlOwner> local ＆4message", sent.message());
+            assertEquals("§f<ModlOwner> local &4message", sent.message());
             recipients.add(sent.uuid());
         }
         assertEquals(2, recipients.size());

@@ -111,7 +111,7 @@ public class RolePermissionEditMenu extends BaseStaffListMenu<RolePermissionEdit
         if (catalog.grantedByParent(permission.getNode(), enabledPermissions)) {
             CirrusItem item = CirrusItem.of(
                     CirrusItemType.LIME_DYE,
-                    CirrusText.element(ChatText.literal(displayPrefix + label(permission.getNode())).colored(NamedColor.GREEN)),
+                    CirrusText.element(ChatText.value(displayPrefix + label(permission.getNode())).colored(NamedColor.GREEN)),
                     MenuItems.lore(localeManager().text(KEY + "auto_granted"))
             );
             item.glow();
@@ -121,14 +121,14 @@ public class RolePermissionEditMenu extends BaseStaffListMenu<RolePermissionEdit
         if (!editor.canGrant(permission.getNode())) {
             return CirrusItem.of(
                 permission.isEnabled() ? CirrusItemType.LIME_DYE : CirrusItemType.GRAY_DYE,
-                CirrusText.element(ChatText.literal(displayPrefix + label(permission.getNode())).colored(NamedColor.DARK_GRAY)),
+                CirrusText.element(ChatText.value(displayPrefix + label(permission.getNode())).colored(NamedColor.DARK_GRAY)),
                 MenuItems.lore(localeManager().text(KEY + "not_grantable"))
             );
         }
 
         return CirrusItem.of(
             permission.isEnabled() ? CirrusItemType.LIME_DYE : CirrusItemType.GRAY_DYE,
-            CirrusText.element(ChatText.literal(displayPrefix + label(permission.getNode()))
+            CirrusText.element(ChatText.value(displayPrefix + label(permission.getNode()))
                 .colored(permission.isEnabled() ? NamedColor.GREEN : NamedColor.GRAY)
                 .append(suffix)),
             MenuItems.lore(localeManager().text(MenuItems.CLICK_TO_TOGGLE))

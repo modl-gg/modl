@@ -1,16 +1,25 @@
 import { isRecord } from '../format/guards.ts';
+import { type ReplayRefusal, isReplayRefusal } from '../format/ReplayRefusals.ts';
 import { type PreparedReplay, parsePreparedReplay } from './PreparedReplay.ts';
 
 export interface PreparationRequest {
   readonly buffer: ArrayBuffer;
+  readonly formatVersion: number | null;
 }
 
 export type PreparationResponse =
   | { readonly type: 'prepared'; readonly replay: PreparedReplay }
-  | { readonly type: 'failure'; readonly format: boolean; readonly message: string };
+  | { readonly type: 'refused'; readonly refusal: ReplayRefusal }
+  | { readonly type: 'failure'; readonly message: string };
+
+function isFormatVersion(value: unknown): value is number | null {
+  return value === null || (typeof value === 'number' && Number.isInteger(value));
+}
 
 export function parsePreparationRequest(value: unknown): PreparationRequest | null {
-  return isRecord(value) && value['buffer'] instanceof ArrayBuffer ? { buffer: value['buffer'] } : null;
+  if (!isRecord(value)) return null;
+  const { buffer, formatVersion } = value;
+  return buffer instanceof ArrayBuffer && isFormatVersion(formatVersion) ? { buffer, formatVersion } : null;
 }
 
 export function parsePreparationResponse(value: unknown): PreparationResponse | null {
@@ -20,9 +29,13 @@ export function parsePreparationResponse(value: unknown): PreparationResponse | 
       const replay = parsePreparedReplay(value['replay']);
       return replay === null ? null : { type: 'prepared', replay };
     }
+    case 'refused': {
+      const { refusal } = value;
+      return isReplayRefusal(refusal) ? { type: 'refused', refusal } : null;
+    }
     case 'failure': {
-      const { format, message } = value;
-      return typeof format === 'boolean' && typeof message === 'string' ? { type: 'failure', format, message } : null;
+      const { message } = value;
+      return typeof message === 'string' ? { type: 'failure', message } : null;
     }
     default:
       return null;

@@ -1,6 +1,7 @@
 import type { ReplaySection } from '../format/ReplayModel.ts';
-import { SparseBlockMap, biomeCell, blockSectionKey, localIndex, nibble, sectionKey } from '../format/WorldLayout.ts';
+import { SparseBlockMap, biomeCell, blockSectionKey, localIndex, sectionKey } from '../format/WorldLayout.ts';
 import { SECTION_BIT_BYTES, collisionBit } from '../render/world/CollisionBits.ts';
+import { MAX_LIGHT, sectionLight } from '../render/world/PackedLight.ts';
 
 interface ProbeSection {
   readonly skyLight: Uint8Array | null;
@@ -20,7 +21,7 @@ export class WorldProbe {
   private readonly overrides = new SparseBlockMap<boolean>();
 
   constructor(hasSkyLight: boolean, sections: readonly ReplaySection[]) {
-    this.defaultSky = hasSkyLight ? 15 : 0;
+    this.defaultSky = hasSkyLight ? MAX_LIGHT : 0;
     for (const section of sections) {
       if (section.skyLight === null && section.blockLight === null && section.biomes === null) continue;
       this.sections.set(sectionKey(section.x, section.y, section.z), { skyLight: section.skyLight, blockLight: section.blockLight, biomes: section.biomes });
@@ -45,12 +46,7 @@ export class WorldProbe {
   }
 
   light(x: number, y: number, z: number): number {
-    const section = this.sections.get(blockSectionKey(x, y, z));
-    if (section === undefined) return this.defaultSky << 4;
-    const index = localIndex(x, y, z);
-    const sky = section.skyLight === null ? this.defaultSky : nibble(section.skyLight, index);
-    const block = section.blockLight === null ? 0 : nibble(section.blockLight, index);
-    return (sky << 4) | block;
+    return sectionLight(this.sections.get(blockSectionKey(x, y, z)), this.defaultSky, localIndex(x, y, z));
   }
 
   biome(x: number, y: number, z: number): number {

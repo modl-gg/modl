@@ -25,6 +25,7 @@ public class ReplayCapture {
         MEMORY_BUDGET("the replay memory budget has no room for another capture"),
         WRITER_BUSY("too many replays are being written"),
         TOO_LARGE("the replay would exceed the upload limits even for a short window"),
+        UNUPLOADABLE("the replay would not pass the panel's upload check"),
         WRITE_FAILED("the replay file could not be written");
 
         private final String reason;

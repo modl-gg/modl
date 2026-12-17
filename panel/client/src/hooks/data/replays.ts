@@ -2,7 +2,7 @@ import { skipToken, useMutation, useQuery, useQueryClient } from '@tanstack/reac
 import { PanelReplayResponseSchema, type PanelReplayResponse } from '@proto/modl/v1/replay_pb.ts';
 import { apiErrorCode } from '@/lib/http-error';
 import { protoFetchOrNull } from '@/lib/proto-fetch';
-import { toNum } from '@/lib/proto-ui';
+import { toNum, zeroAsNull } from '@/lib/proto-ui';
 import { submitReplayLabels, type ReplayLabelInput } from '@/lib/replay-api';
 
 export const REPLAY_COMPLETE_STATUS = 'COMPLETE';
@@ -22,6 +22,7 @@ export interface ReplayMetadata {
   readonly targetName: string;
   readonly labeled: boolean;
   readonly replayUrl: string;
+  readonly formatVersion: number | null;
 }
 
 function mapReplayMetadata(replay: PanelReplayResponse): ReplayMetadata {
@@ -33,6 +34,7 @@ function mapReplayMetadata(replay: PanelReplayResponse): ReplayMetadata {
     targetName: replay.targetName,
     labeled: replay.labeled,
     replayUrl: replay.replayUrl,
+    formatVersion: zeroAsNull(replay.formatVersion),
   };
 }
 

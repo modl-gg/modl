@@ -59,7 +59,7 @@ class SectionCodeVelocityActor implements VelocityCommandActor, CommandOriginAct
 
     @Override
     public final void sendRawMessage(String message) {
-        sendRawMessage(VelocityChat.component(message));
+        sendRawMessage(VelocityChat.component(ChatText.fromLegacy(message)));
     }
 
     @Override

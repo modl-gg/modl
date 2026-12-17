@@ -490,7 +490,7 @@ export const PlayerCommands = {
 } as const;
 
 export const PaperProblems = {
-  reloadCommandTreeRace: /Paper Async Command Builder Thread Pool[\s\S]*ConcurrentModificationException[\s\S]*net\.minecraft\.commands\.Commands\.sendAsync/,
+  reloadCommandTreeRace: /Paper Async Command Builder Thread Pool[\s\S]*ConcurrentModificationException[\s\S]*net\.minecraft\.commands\.Commands\.lambda\$sendCommands\$\d+/,
 } as const;
 
 export const CommandErrorMessages = {

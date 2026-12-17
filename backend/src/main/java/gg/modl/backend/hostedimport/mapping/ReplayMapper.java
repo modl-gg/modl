@@ -6,7 +6,8 @@ import gg.modl.backend.hostedimport.archive.ArchiveDocument;
 import gg.modl.backend.hostedimport.mapping.ImportedIds.IdKind;
 import gg.modl.backend.hostedimport.model.ImportSubject;
 import gg.modl.backend.hostedimport.model.IssueCode;
-import gg.modl.backend.hostedimport.storage.ImportedKeyPlan;
+import gg.modl.backend.hostedimport.storage.ImportedKeyPlan.PlannedObject;
+import gg.modl.backend.hostedimport.storage.ReplayFileVerdict;
 import gg.modl.backend.replay.data.ReplayDocument;
 import gg.modl.backend.replay.data.ReplayLabel;
 import org.jspecify.annotations.Nullable;
@@ -22,10 +23,12 @@ public final class ReplayMapper {
 
     private final ImportContext context;
     private final ImportFit fit;
+    private final ImportedReplayChecks checks;
 
-    public ReplayMapper(ImportContext context) {
+    public ReplayMapper(ImportContext context, ImportedReplayChecks checks) {
         this.context = context;
         this.fit = context.fit();
+        this.checks = checks;
     }
 
     public Optional<ReplayDocument> map(ArchiveDocument source) {
@@ -34,6 +37,23 @@ public final class ReplayMapper {
             context.issues().skipped(ImportSubject.REPLAYS);
             return Optional.empty();
         }
+        Optional<PlannedObject> object = Optional.ofNullable(source.string("storageKey"))
+            .flatMap(context.index().keyPlan()::forOriginalKey);
+        boolean complete = ReplayDocument.STATUS_COMPLETE.equals(source.string("status")) && object.isPresent();
+        Integer formatVersion = null;
+        if (complete) {
+            PlannedObject replayFile = object.orElseThrow();
+            switch (checks.check(replayFile)) {
+                case ReplayFileVerdict.Kept kept -> formatVersion = kept.formatVersion();
+                case ReplayFileVerdict.Refused refused -> {
+                    reject(sourceId, replayFile, refused);
+                    return Optional.empty();
+                }
+            }
+        }
+        if (!complete && !ReplayDocument.STATUS_FAILED.equals(source.string("status"))) {
+            context.issues().report(IssueCode.REPLAY_FILE_MISSING, sourceId);
+        }
         ReplayDocument replay = new ReplayDocument();
         replay.setId(context.ids().adopt(IdKind.REPLAY, "", sourceId, ID_LIMIT));
         replay.setMcVersion(fit.columnIfPresent(REPLAYS.MC_VERSION, source.text("mcVersion")));
@@ -41,18 +61,21 @@ public final class ReplayMapper {
         replay.setTargetUuid(target == null ? null : target.toString());
         replay.setTargetName(fit.columnIfPresent(REPLAYS.TARGET_NAME, source.text("targetName")));
         replay.setCreatedAt(Objects.requireNonNullElse(source.instant("createdAt"), context.exportTime()));
-        Optional<ImportedKeyPlan.PlannedObject> object = Optional.ofNullable(source.string("storageKey"))
-            .flatMap(context.index().keyPlan()::forOriginalKey);
-        boolean complete = ReplayDocument.STATUS_COMPLETE.equals(source.string("status")) && object.isPresent();
-        if (!complete && !ReplayDocument.STATUS_FAILED.equals(source.string("status"))) {
-            context.issues().report(IssueCode.REPLAY_FILE_MISSING, sourceId);
-        }
         replay.setStatus(complete ? ReplayDocument.STATUS_COMPLETE : ReplayDocument.STATUS_FAILED);
-        replay.setStorageKey(object.map(ImportedKeyPlan.PlannedObject::localKey).orElse(null));
+        replay.setFormatVersion(formatVersion);
+        replay.setStorageKey(object.map(PlannedObject::localKey).orElse(null));
         replay.setFileSize(object.map(planned -> planned.source().size()).orElse(0L));
         replay.setLabels(labels(source.documents("labels")));
         context.issues().imported(ImportSubject.REPLAYS);
         return Optional.of(replay);
+    }
+
+    private void reject(String sourceId, PlannedObject replayFile, ReplayFileVerdict.Refused refused) {
+        context.issues().report(IssueCode.RECORD_REJECTED, sourceId);
+        context.issues().skipped(ImportSubject.REPLAYS);
+        if (refused.fileRemoved()) {
+            context.issues().rejected(ImportSubject.FILES, replayFile.source().key());
+        }
     }
 
     private List<ReplayLabel> labels(List<ArchiveDocument> sources) {

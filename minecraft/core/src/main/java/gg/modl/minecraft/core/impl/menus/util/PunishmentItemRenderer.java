@@ -7,7 +7,6 @@ import gg.modl.minecraft.api.Punishment;
 import gg.modl.minecraft.core.PluginServices;
 import gg.modl.minecraft.core.cache.Cache;
 import gg.modl.minecraft.core.locale.LocaleManager;
-import gg.modl.minecraft.core.locale.PlayerText;
 import gg.modl.minecraft.core.text.ChatText;
 
 import java.time.Instant;
@@ -43,12 +42,9 @@ public final class PunishmentItemRenderer {
 
         ChatText statusLine = buildStatusLine(locale, punishment, isKick, isActive);
 
-        ChatText notesText = ChatText.empty();
-        List<Note> notes = punishment.getStaffNotes();
-        for (int i = 0; i < notes.size(); i++) {
-            if (i > 0) notesText = notesText.append(ChatText.literal("\n"));
-            notesText = notesText.append(formatNote(locale, notes.get(i)));
-        }
+        List<ChatText> noteLines = new ArrayList<>();
+        for (Note note : punishment.getStaffNotes()) noteLines.add(formatNote(locale, note));
+        ChatText notesText = ChatText.joinLines(noteLines);
 
         Map<String, Object> vars = new HashMap<>();
         vars.put("punishment_id", punishment.getId());
@@ -83,7 +79,7 @@ public final class PunishmentItemRenderer {
         return locale.text(STATUS_KEY_PREFIX + ".note_format", mapOf(
                 "note_date", MenuItems.formatDate(note.getDate()),
                 "note_issuer", locale.orUnknown(note.getIssuerName()),
-                "note", PlayerText.plain(note.getText())));
+                "note", ChatText.value(note.getText())));
     }
 
     static List<ChatText> renderLore(List<ChatText> template, Map<String, ?> vars) {

@@ -24,7 +24,7 @@ class BungeeChatTest {
     @Test
     void ampersandAndSectionCodesBothBecomeColours() {
         for (String text : new String[]{"&cBanned", "§cBanned"}) {
-            BaseComponent part = onlyPart(chat.component(text));
+            BaseComponent part = onlyPart(chat.component(ChatText.fromLegacy(text)));
             assertEquals("Banned", part.toPlainText(), text);
             assertEquals(ChatColor.RED, part.getColor(), text);
         }
@@ -32,12 +32,12 @@ class BungeeChatTest {
 
     @Test
     void ampersandPairsThatAreNotColourCodesStayLiteral() {
-        assertEquals("Tom & Jerry &z &x&#ff0000", chat.component("Tom & Jerry &z &x&#ff0000").toPlainText());
+        assertEquals("Tom & Jerry &z &x&#ff0000", chat.component(ChatText.fromLegacy("Tom & Jerry &z &x&#ff0000")).toPlainText());
     }
 
     @Test
     void theHexColourThatMiniMessageTagsRenderToIsKept() {
-        BaseComponent part = onlyPart(chat.component("§x§f§f§8§8§0§0Notice"));
+        BaseComponent part = onlyPart(chat.component(ChatText.fromLegacy("§x§f§f§8§8§0§0Notice")));
 
         assertEquals("Notice", part.toPlainText());
         assertEquals(ChatColor.of("#ff8800"), part.getColor());
@@ -45,7 +45,7 @@ class BungeeChatTest {
 
     @Test
     void aDottedWordGetsNoClickEvent() {
-        TextComponent message = chat.component("&7Set command_sources.command_blocks in config.yml to true.");
+        TextComponent message = chat.component(ChatText.fromLegacy("&7Set command_sources.command_blocks in config.yml to true."));
 
         assertEquals("Set command_sources.command_blocks in config.yml to true.", message.toPlainText());
         for (BaseComponent part : message.getExtra()) assertNull(part.getClickEvent());
@@ -53,7 +53,7 @@ class BungeeChatTest {
 
     @Test
     void aPanelAddressStaysClickable() {
-        BaseComponent part = onlyPart(chat.component("&bhttps://panel.example.com/appeal"));
+        BaseComponent part = onlyPart(chat.component(ChatText.fromLegacy("&bhttps://panel.example.com/appeal")));
 
         assertEquals(ClickEvent.Action.OPEN_URL, part.getClickEvent().getAction());
         assertEquals("https://panel.example.com/appeal", part.getClickEvent().getValue());

@@ -16,10 +16,6 @@ final class BungeeChat {
         return new BungeeChat(ChatComponents.detect(logger));
     }
 
-    TextComponent component(String legacyText) {
-        return component(ChatText.fromLegacy(legacyText));
-    }
-
     TextComponent component(ChatText text) {
         return new TextComponent(components.of(text));
     }

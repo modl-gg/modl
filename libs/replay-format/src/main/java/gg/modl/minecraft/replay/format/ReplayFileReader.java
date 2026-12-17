@@ -1,6 +1,7 @@
 package gg.modl.minecraft.replay.format;
 
 import com.google.protobuf.CodedInputStream;
+import com.google.protobuf.InvalidProtocolBufferException;
 import gg.modl.proto.modl.v1.ReplayFrame;
 import org.jspecify.annotations.Nullable;
 
@@ -13,28 +14,29 @@ import java.io.InputStream;
 public final class ReplayFileReader implements Closeable {
     private static final int BUFFER_BYTES = 64 * 1024;
     private static final int NO_FRAME = -1;
+    private static final int MAX_FRAME_LENGTH_BYTES = 5;
 
-    private final InputStream decoded;
+    private final EndAwareInputStream decoded;
     private final CodedInputStream frames;
 
-    private ReplayFileReader(InputStream decoded) {
+    private ReplayFileReader(EndAwareInputStream decoded) {
         this.decoded = decoded;
         this.frames = CodedInputStream.newInstance(decoded, BUFFER_BYTES);
     }
 
     public static ReplayFileReader open(InputStream source, long maxUncompressedBytes) throws IOException {
-        InputStream raw = new SourceInputStream(source);
+        InputStream raw = new BoundedInputStream(new SourceInputStream(source), ReplayLimits.MAX_COMPRESSED_BYTES, "compressed");
         try {
             byte[] prefix = new byte[ReplayFileFormat.prefixLength()];
             new DataInputStream(raw).readFully(prefix);
             if (!ReplayFileFormat.hasMagic(prefix)) throw new ReplayFormatException("Not a modl replay file");
-            int version = ((prefix[4] & 0xFF) << 8) | (prefix[5] & 0xFF);
+            int version = ReplayFileFormat.versionOf(prefix);
             if (version != ReplayFileFormat.FORMAT_VERSION) {
                 throw new ReplayFormatException("Unsupported replay format version " + version);
             }
-            return new ReplayFileReader(new BoundedInputStream(SingleMemberGzipInputStream.open(raw, BUFFER_BYTES), maxUncompressedBytes));
+            return new ReplayFileReader(new EndAwareInputStream(new BoundedInputStream(SingleMemberGzipInputStream.open(raw, BUFFER_BYTES), maxUncompressedBytes, "uncompressed")));
         } catch (IOException e) {
-            throw classified(e);
+            throw classified(e, false);
         }
     }
 
@@ -74,17 +76,23 @@ public final class ReplayFileReader implements Closeable {
     private int nextFrameLength() throws IOException {
         frames.resetSizeCounter();
         if (frames.isAtEnd()) return NO_FRAME;
-        int length = frames.readRawVarint32();
-        if (length < 0 || length > ReplayLimits.MAX_FRAME_BYTES) {
-            throw new ReplayFormatException("Replay frame length " + length + " is out of range");
+        int start = frames.getTotalBytesRead();
+        long length = frames.readRawVarint64();
+        if (frames.getTotalBytesRead() - start > MAX_FRAME_LENGTH_BYTES || length < 0 || length > ReplayLimits.MAX_FRAME_BYTES) {
+            throw new ReplayFormatException("Replay frame length " + Long.toUnsignedString(length) + " is out of range");
         }
-        return length;
+        return (int) length;
     }
 
-    private static IOException classified(IOException failure) {
+    private IOException classified(IOException failure) {
+        return classified(failure, decoded.ended());
+    }
+
+    static IOException classified(IOException failure, boolean decodedEnded) {
         if (failure instanceof SourceReadException) return ((SourceReadException) failure).failure();
         if (failure instanceof ReplayFormatException) return failure;
-        if (failure instanceof EOFException) return new ReplayFormatException("Replay file is truncated", failure);
-        return new ReplayFormatException("Replay file is malformed: " + failure.getMessage(), failure);
+        boolean cutShort = failure instanceof EOFException || (decodedEnded && failure instanceof InvalidProtocolBufferException);
+        if (cutShort) return new ReplayFormatException("Replay file is truncated", failure);
+        return new ReplayFormatException("Replay file is malformed", failure);
     }
 }

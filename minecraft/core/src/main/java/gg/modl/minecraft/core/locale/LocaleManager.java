@@ -3,6 +3,7 @@ package gg.modl.minecraft.core.locale;
 import gg.modl.minecraft.api.SimplePunishment;
 import gg.modl.minecraft.core.config.PackagedConfig;
 import gg.modl.minecraft.core.text.ChatText;
+import gg.modl.minecraft.core.text.MarkupTemplate;
 import gg.modl.minecraft.core.util.DateFormatter;
 import gg.modl.minecraft.core.util.StringUtil;
 import gg.modl.minecraft.core.util.YamlMergeUtil;
@@ -46,6 +47,7 @@ public class LocaleManager {
     private final String currentLocale;
     private final YamlMessageResolver resolver;
     private final Set<String> reportedMissingKeys = ConcurrentHashMap.newKeySet();
+    private final Map<String, MarkupTemplate> templates = new ConcurrentHashMap<>();
     private final @Nullable Path overrideFile;
     @Setter private @Nullable Consumer<String> missingKeyReporter;
     private volatile DateFormatter dateFormatter = DateFormatter.defaults();
@@ -76,10 +78,12 @@ public class LocaleManager {
 
     public void setConfigValues(@Nullable Map<String, Object> config) {
         this.configValues = config != null ? config : new HashMap<>();
+        templates.clear();
     }
 
     private void publishMessages(Map<String, Object> composedMessages) {
         this.messages = composedMessages;
+        templates.clear();
         reportedMissingKeys.clear();
     }
 
@@ -132,8 +136,8 @@ public class LocaleManager {
         return text(value ? "general.answer_yes" : "general.answer_no");
     }
 
-    private static ChatText render(String template, Map<String, ?> values) {
-        return ChatText.fromMarkup(StringUtil.unescapeNewlines(template), values);
+    private ChatText render(String template, Map<String, ?> values) {
+        return templates.computeIfAbsent(template, raw -> MarkupTemplate.parse(StringUtil.unescapeNewlines(raw))).render(values);
     }
 
     private String reportMissing(String markerPrefix, String path) {
@@ -190,7 +194,7 @@ public class LocaleManager {
     }
 
     public ChatText renderedReason(@Nullable String reason) {
-        return givenReason(reason).map(PlayerText::plain).map(ChatText::literal).orElseGet(this::defaultReason);
+        return givenReason(reason).map(ChatText::value).orElseGet(this::defaultReason);
     }
 
     private ChatText defaultReason() {
@@ -437,6 +441,6 @@ public class LocaleManager {
         String cleaned = unwrapped.replaceAll("[\u00a7&][0-9a-fk-or]", "");
         if (cleaned.contains("Exception") || cleaned.contains("java.") || NULL_WORD_PATTERN.matcher(cleaned).find()) return text("messages.unknown_error");
 
-        return ChatText.literal(cleaned);
+        return ChatText.value(cleaned);
     }
 }

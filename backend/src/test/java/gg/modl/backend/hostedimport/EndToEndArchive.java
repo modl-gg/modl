@@ -24,6 +24,7 @@ public final class EndToEndArchive {
     public static final String EVIDENCE = "evidence/Case.png";
     public static final String EVIDENCE_CONTENT = "upper case";
     public static final String TICKET = "BUG-100001";
+    public static final int LEGACY_REPLAY_VERSION = 4;
 
     private static final JsonMapper JSON = JsonMapper.builder().build();
     private static final String REPLAY = "replays/replay-1.modlreplay";
@@ -129,7 +130,7 @@ public final class EndToEndArchive {
         for (int index = 0; index < NUMBERED_OBJECTS; index++) {
             fixture.object("evidence/file-%02d.png".formatted(index), "content " + index);
         }
-        fixture.object(EVIDENCE, EVIDENCE_CONTENT).object(EVIDENCE.toLowerCase(Locale.ROOT), "lower case").object(REPLAY, "MODL");
+        fixture.object(EVIDENCE, EVIDENCE_CONTENT).object(EVIDENCE.toLowerCase(Locale.ROOT), "lower case").object(REPLAY, LegacyReplays.minimal(LEGACY_REPLAY_VERSION));
     }
 
     private void line(String collection, Map<String, ?> document) {

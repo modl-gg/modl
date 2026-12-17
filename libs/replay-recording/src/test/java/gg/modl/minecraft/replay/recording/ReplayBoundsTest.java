@@ -4,18 +4,30 @@ import com.github.retrooper.packetevents.manager.server.ServerVersion;
 import com.github.retrooper.packetevents.protocol.entity.type.EntityTypes;
 import com.github.retrooper.packetevents.protocol.world.dimension.DimensionTypes;
 import gg.modl.minecraft.replay.format.ReplayFileReader;
+import gg.modl.minecraft.replay.format.ReplayFormatException;
 import gg.modl.minecraft.replay.format.ReplayLimits;
+import gg.modl.minecraft.replay.format.ReplayWorld;
+import gg.modl.proto.modl.v1.ReplayDimension;
+import gg.modl.proto.modl.v1.ReplayDimensionChange;
+import gg.modl.proto.modl.v1.ReplayEvent;
+import gg.modl.proto.modl.v1.ReplayEventBatch;
 import gg.modl.proto.modl.v1.ReplayFrame;
+import gg.modl.proto.modl.v1.ReplayHeader;
+import gg.modl.proto.modl.v1.ReplayWorldSection;
 import gg.modl.proto.modl.v1.ReplayStringTable;
 import org.junit.jupiter.api.Test;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.OutputStream;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.UUID;
 import java.util.logging.Logger;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -111,6 +123,49 @@ class ReplayBoundsTest {
         }
     }
 
+    @Test
+    void theDecodedWorldBudgetIsTerrainThatNarrowsTheRadius() throws IOException {
+        ReplayWorldSection.Builder section = ReplayWorldSection.newBuilder()
+                .addAllStates(Collections.nCopies(ReplayLimits.SECTION_STATES, 1));
+        long cost = ReplayWorld.sectionBytes(1, 0, 0, 0);
+        ReplayBounds bounds = ReplayBounds.UPLOAD.toBuilder().worldBytes(cost).build();
+        try (BoundedReplayWriter writer = new BoundedReplayWriter(new ByteArrayOutputStream(), bounds)) {
+            writer.write(ReplayFrame.newBuilder().setSection(section).build());
+            ReplayTooLargeException tooLarge = assertThrows(ReplayTooLargeException.class,
+                    () -> writer.write(ReplayFrame.newBuilder().setSection(section).build()));
+            assertEquals(ReplayTooLargeException.Overflow.TERRAIN, tooLarge.overflow());
+        }
+    }
+
+    @Test
+    void aDimensionTheViewerCannotHoldIsRefusedRatherThanWritten() throws IOException {
+        ReplayDimension flat = ReplayDimension.newBuilder().setHeight(ReplayLimits.SECTION_BLOCKS_PER_AXIS + 1).build();
+        ReplayFrame header = ReplayFrame.newBuilder().setHeader(ReplayHeader.newBuilder().setDimension(flat)).build();
+        ReplayFrame change = ReplayFrame.newBuilder().setEvents(ReplayEventBatch.newBuilder().addEvents(ReplayEvent.newBuilder()
+                .setDimensionChange(ReplayDimensionChange.newBuilder().setDimension(flat)))).build();
+        try (BoundedReplayWriter writer = new BoundedReplayWriter(new ByteArrayOutputStream(), ReplayBounds.UPLOAD)) {
+            assertThrows(ReplayFormatException.class, () -> writer.write(header));
+            assertThrows(ReplayFormatException.class, () -> writer.write(change));
+        }
+    }
+
+    @Test
+    void aComposedFileThatFailsTheUploadScanIsNotHandedBack() {
+        Recording recording = recording(64L * 1024 * 1024);
+        recording.append(RecordEncoder.entitySpawn(0, 7, context().typeName(EntityTypes.ZOMBIE), null, 0, Fixed.of(65), 0,
+                0F, 0F, 0F, 0), 0);
+        MemoryTarget damaged = new MemoryTarget() {
+            @Override
+            public InputStream read() {
+                byte[] whole = bytes();
+                return new ByteArrayInputStream(Arrays.copyOf(whole, whole.length - 8));
+            }
+        };
+
+        assertThrows(ReplayFormatException.class, () -> composer().composeWithinLimits(new ComposeRequest("damaged", "test",
+                recording.snapshot(1_000), 1_000, 64), damaged));
+    }
+
     private static Recording recording(long budgetBytes) {
         TestPacketEvents.install(ServerVersion.V_1_21_11);
         Recording recording = new Recording(TARGET, "Target", RecordingCause.AUTO_RECORD, context().getPlayerType(),
@@ -135,7 +190,7 @@ class ReplayBoundsTest {
                 context.typeName(EntityTypes.FALLING_BLOCK), Logger.getAnonymousLogger());
     }
 
-    private static final class MemoryTarget implements ComposeTarget {
+    private static class MemoryTarget implements ComposeTarget {
         private ByteArrayOutputStream buffer = new ByteArrayOutputStream();
         private int discarded;
 
@@ -143,6 +198,11 @@ class ReplayBoundsTest {
         public OutputStream open() {
             buffer = new ByteArrayOutputStream();
             return buffer;
+        }
+
+        @Override
+        public InputStream read() {
+            return new ByteArrayInputStream(bytes());
         }
 
         @Override

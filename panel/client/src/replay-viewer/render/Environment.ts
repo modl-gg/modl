@@ -1,5 +1,6 @@
 import type { Biome } from './world/Biomes.ts';
 import { type DayState, scaleColor, skyBrightness } from './Lighting.ts';
+import { SECTION_BLOCKS_PER_AXIS } from '../format/ReplayLimits.ts';
 
 export interface EnvironmentInput {
   readonly dimension: string;
@@ -46,7 +47,7 @@ export function environment(input: EnvironmentInput): Environment {
   if (input.dimension.endsWith('the_end')) {
     return { fogColor: END_FOG, fogNear: input.radius * 0.75, fogFar: input.radius, skyTop: END_FOG, skyHorizon: END_FOG, depthFog: false, squareEdge: null };
   }
-  const chunks = input.radius / 16;
+  const chunks = input.radius / SECTION_BLOCKS_PER_AXIS;
   const blend = 1 - Math.pow(0.25 + 0.75 * chunks / 32, 0.25);
   const base = mix(input.biome.fogColor ?? OVERWORLD_FOG, input.biome.skyColor ?? DEFAULT_SKY, blend);
   const brightness = input.fullBright ? 1 : Math.max(0.05, skyBrightness(input.day));
@@ -59,7 +60,7 @@ export function environment(input: EnvironmentInput): Environment {
       skyTop: scaleColor(mix(base, input.biome.skyColor ?? DEFAULT_SKY, LEGACY_TOP_BLEND), brightness),
       skyHorizon: scaleColor(mix(base, OVERWORLD_FOG, LEGACY_HORIZON_BLEND), brightness),
       depthFog: true,
-      squareEdge: Math.max(2, Math.floor(input.radius / 16)),
+      squareEdge: Math.max(2, Math.floor(input.radius / SECTION_BLOCKS_PER_AXIS)),
     };
   }
   return {

@@ -5,6 +5,7 @@ import { type Direction, DIRECTION_INDEX, FACE_SHADE, OPPOSITE } from './Directi
 import { LIGHT_SCALE, type MeshBuilder, type QuadVertex } from './MeshBuilder.ts';
 import type { MesherContext } from './SectionMesher.ts';
 import type { BiomeTints } from './BiomeTints.ts';
+import { MAX_LIGHT, packLight, packedBlock, packedSky } from './PackedLight.ts';
 
 export const FLUID_SPRITES: Readonly<Record<FluidKind, readonly [string, string]>> = {
   water: ['block/water_still', 'block/water_flow'],
@@ -20,7 +21,7 @@ const HORIZONTAL: readonly (readonly [Direction, number, number])[] = [
 ];
 
 function maxLight(left: number, right: number): number {
-  return (Math.max(left >> 4, right >> 4) << 4) | Math.max(left & 15, right & 15);
+  return packLight(Math.max(packedSky(left), packedSky(right)), Math.max(packedBlock(left), packedBlock(right)));
 }
 
 function ownHeight(level: number): number {
@@ -112,7 +113,7 @@ export class FluidMesher {
         ];
     const [hNw, hSw, hSe, hNe] = heights.map((height) => height - (sameAbove ? 0 : SURFACE_OFFSET));
     const ownLight = this.context.world.light(x, y, z);
-    const lavaLight = fluid === 'lava' ? 15 : 0;
+    const lavaLight = fluid === 'lava' ? MAX_LIGHT : 0;
     if (!sameAbove) {
       const light = maxLight(ownLight, this.context.world.light(x, y + 1, z));
       const uvs = this.topUvs(fluid, x, y, z, self);
@@ -205,8 +206,8 @@ export class FluidMesher {
       vertex.g = green;
       vertex.b = blue;
       vertex.ao = 1;
-      vertex.sky = (light >> 4) * LIGHT_SCALE;
-      vertex.block = Math.max(light & 15, minimumBlock) * LIGHT_SCALE;
+      vertex.sky = packedSky(light) * LIGHT_SCALE;
+      vertex.block = Math.max(packedBlock(light), minimumBlock) * LIGHT_SCALE;
     }
     this.layers[layer].addQuad(this.vertices, sprite.animationSlot);
   }

@@ -8,11 +8,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 final class PlaceholderValues {
-    private static final Pattern PLACEHOLDER = Pattern.compile("\\{([^{}]+)}");
-
     private final Map<String, ?> values;
     private final Map<String, String> plainValues;
 
@@ -38,7 +35,7 @@ final class PlaceholderValues {
     private void insertInto(List<TextRun> inserted, TextRun template) {
         TextRun run = withEvents(template);
         String text = run.text();
-        Matcher matcher = PLACEHOLDER.matcher(text);
+        Matcher matcher = Placeholders.PLACEHOLDER.matcher(text);
         TextStyle style = run.style();
         int copiedUpTo = 0;
         while (matcher.find()) {

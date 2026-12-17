@@ -1,5 +1,7 @@
 package gg.modl.minecraft.replay.recording;
 
+import gg.modl.minecraft.replay.format.ReplayLimits;
+
 final class LegacyChunkFormat {
     private static final int SECTIONS = 16;
     private static final int BLOCK_BYTES = 8192;
@@ -61,8 +63,8 @@ final class LegacyChunkFormat {
         for (int sectionY = 0; sectionY < SECTIONS; sectionY++) {
             if ((mask & (1 << sectionY)) == 0) continue;
             int base = offset + ordinal * BLOCK_BYTES;
-            int[] states = new int[DecodedSection.BLOCKS];
-            for (int i = 0; i < DecodedSection.BLOCKS; i++) {
+            int[] states = new int[ReplayLimits.SECTION_STATES];
+            for (int i = 0; i < ReplayLimits.SECTION_STATES; i++) {
                 states[i] = (raw[base + i * 2] & 0xFF) | ((raw[base + i * 2 + 1] & 0xFF) << 8);
             }
             DecodedSection section = new DecodedSection(sectionY, states);

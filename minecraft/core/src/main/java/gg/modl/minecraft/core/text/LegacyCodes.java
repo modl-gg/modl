@@ -9,8 +9,6 @@ import java.util.Objects;
 
 final class LegacyCodes {
     static final char SECTION = '\u00a7';
-    private static final char AMPERSAND = '&';
-    private static final char FULLWIDTH_AMPERSAND = '\uff06';
     private static final char HEX_MARKER = 'x';
     private static final char RESET = 'r';
     private static final int CODE_LENGTH = 2;
@@ -49,12 +47,9 @@ final class LegacyCodes {
     }
 
     private static void appendLiteral(StringBuilder legacy, String text) {
-        String translated = LegacyColorCodes.translateAmpersandCodes(text);
         for (int index = 0; index < text.length(); index++) {
             char character = text.charAt(index);
-            if (character == SECTION) continue;
-            boolean wouldBecomeACode = character == AMPERSAND && translated.charAt(index) == SECTION;
-            legacy.append(wouldBecomeACode ? FULLWIDTH_AMPERSAND : character);
+            if (character != SECTION) legacy.append(character);
         }
     }
 

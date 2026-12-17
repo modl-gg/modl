@@ -6,11 +6,13 @@ import java.io.InputStream;
 final class BoundedInputStream extends InputStream {
     private final InputStream source;
     private final long limit;
+    private final String measure;
     private long remaining;
 
-    BoundedInputStream(InputStream source, long limit) {
+    BoundedInputStream(InputStream source, long limit, String measure) {
         this.source = source;
         this.limit = limit;
+        this.measure = measure;
         this.remaining = limit;
     }
 
@@ -38,6 +40,6 @@ final class BoundedInputStream extends InputStream {
 
     private int endOrOverflow() throws IOException {
         if (source.read() < 0) return -1;
-        throw new ReplayFormatException("Replay exceeds the uncompressed size limit of " + limit + " bytes");
+        throw new ReplayFormatException("Replay exceeds the " + measure + " size limit of " + limit + " bytes");
     }
 }

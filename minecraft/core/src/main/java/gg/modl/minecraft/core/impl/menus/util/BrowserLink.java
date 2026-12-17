@@ -15,7 +15,7 @@ public final class BrowserLink {
     public static ChatText of(ChatText label, String url) {
         LocaleManager locale = PluginServices.locale();
         return label.colored(NamedColor.GOLD)
-                .append(ChatText.literal(url)
+                .append(ChatText.value(url)
                         .colored(NamedColor.AQUA)
                         .decorated(Decoration.UNDERLINED)
                         .onClick(TextClick.openUrl(url))

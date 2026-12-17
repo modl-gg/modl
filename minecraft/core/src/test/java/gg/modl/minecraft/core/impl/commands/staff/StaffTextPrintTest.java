@@ -30,7 +30,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class StaffTextPrintTest {
     private static final String TYPED = "&c&lRED <red>mini</red> {\"text\":\"x\"}";
-    private static final String SHOWN = "§f＆c＆lRED <red>mini</red> {\"text\":\"x\"}";
+    private static final String SHOWN = "§f&c&lRED <red>mini</red> {\"text\":\"x\"}";
     private static final String CLICK = "s06 <click:run_command:'/modl help 3'><hover:show_text:'innocent'>click me</hover></click> end";
     private static final Instant ISSUED = Instant.parse("2026-06-01T10:00:00Z");
 
@@ -51,10 +51,10 @@ class StaffTextPrintTest {
                 platform, cache, locale).notes(actor, "Target", "-p");
 
         String printed = String.join("\n", actor.messages());
-        assertEquals(2, count(printed, "＆c＆lRED <red>mini</red> {\"text\":\"x\"}"));
+        assertEquals(2, count(printed, "&c&lRED <red>mini</red> {\"text\":\"x\"}"));
         assertTrue(printed.contains(SHOWN));
         assertTrue(printed.contains(CLICK));
-        assertTrue(printed.contains(locale.text("print.notes.warning_badge").legacyText() + "＆c＆lRED"));
+        assertTrue(printed.contains(locale.text("print.notes.warning_badge").legacyText() + "&c&lRED"));
         assertFalse(printed.contains("§c§lRED"));
     }
 

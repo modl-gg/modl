@@ -111,7 +111,7 @@ public class NotesMenu extends PaginatedInspectListMenu<Note> {
         String preview = noteText.substring(0, Math.min(30, noteText.length())) +
                 (noteText.length() > 30 ? "..." : "");
         ChatText message = localeManager().text("menus.notes.chat_label").colored(NamedColor.GRAY)
-                .append(ChatText.literal(preview).colored(NamedColor.WHITE))
+                .append(ChatText.value(preview).colored(NamedColor.WHITE))
                 .onClick(TextClick.suggestCommand(noteText));
 
         platform.sendMessage(viewerUuid, message);

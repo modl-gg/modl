@@ -10,6 +10,8 @@ export const tsToMillis = (t?: Timestamp): number | null => (t ? timestampDate(t
 // Never blindly Number() a bigint that could exceed Number.MAX_SAFE_INTEGER.
 export const toNum = (v: bigint): number => Number(v);
 
+export const zeroAsNull = (v: number): number | null => (v === 0 ? null : v);
+
 export const tsToIso = (t?: Timestamp): string | null => tsToDate(t)?.toISOString() ?? null;
 
 export const tsToUtcDay = (t?: Timestamp): string | null => {
