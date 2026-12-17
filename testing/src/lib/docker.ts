@@ -50,6 +50,16 @@ export async function dockerResources(): Promise<DockerResources> {
   return resources;
 }
 
+export async function runningMountSources(): Promise<string[] | null> {
+  const running = await runDocker(["ps", "-q"], { allowFailure: true, timeoutMs: 20_000 });
+  if (running.code !== 0) return null;
+  const ids = running.stdout.split("\n").map((line) => line.trim()).filter((line) => line !== "");
+  if (ids.length === 0) return [];
+  const mounts = await runDocker(["inspect", "--format", "{{range .Mounts}}{{println .Source}}{{end}}", ...ids], { allowFailure: true, timeoutMs: 30_000 });
+  if (mounts.code !== 0) return null;
+  return mounts.stdout.split("\n").map((line) => line.trim()).filter((line) => line !== "");
+}
+
 export async function pullIfMissing(image: string, timeoutMs: number): Promise<void> {
   const present = await runDocker(["image", "inspect", image], { allowFailure: true });
   if (present.code !== 0) await runDocker(["pull", image], { timeoutMs });

@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
-import { existsSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, realpathSync, rmSync } from "node:fs";
 import { join } from "node:path";
+import { runningMountSources } from "./docker";
 import { BUNDLER_DIR, SOURCE_DIR } from "./paths";
 import { publishOnce } from "./published-directory";
 
@@ -20,17 +21,32 @@ export function serverInstallDir(name: string): string {
   return join(BUNDLER_DIR, `${name}-${installProcedureDigest()}`);
 }
 
-function sweepOtherProcedures(): void {
+function overlaps(path: string, mount: string): boolean {
+  return path === mount || path.startsWith(`${mount}/`) || mount.startsWith(`${path}/`);
+}
+
+export function staleInstalls(installRoot: string, entries: readonly string[], digest: string, mountSources: readonly string[]): string[] {
+  return entries.filter((entry) => {
+    if (entry.startsWith(".") || entry.endsWith(`-${digest}`)) return false;
+    const path = join(installRoot, entry);
+    return !mountSources.some((mount) => overlaps(path, mount));
+  });
+}
+
+async function sweepOtherProcedures(): Promise<void> {
   if (!existsSync(BUNDLER_DIR)) return;
-  const current = `-${installProcedureDigest()}`;
-  for (const entry of readdirSync(BUNDLER_DIR)) {
-    if (!entry.startsWith(".") && !entry.endsWith(current)) rmSync(join(BUNDLER_DIR, entry), { recursive: true, force: true });
+  const mountSources = await runningMountSources();
+  if (mountSources === null) return;
+  const installRoot = realpathSync(BUNDLER_DIR);
+  const resolvedSources = [...mountSources, ...mountSources.filter((source) => existsSync(source)).map((source) => realpathSync(source))];
+  for (const entry of staleInstalls(installRoot, readdirSync(installRoot), installProcedureDigest(), resolvedSources)) {
+    rmSync(join(installRoot, entry), { recursive: true, force: true });
   }
 }
 
 export async function publishServerInstall(name: string, build: (staging: string) => Promise<void>): Promise<string> {
   const target = serverInstallDir(name);
-  sweepOtherProcedures();
+  await sweepOtherProcedures();
   await publishOnce(target, build);
   return target;
 }
