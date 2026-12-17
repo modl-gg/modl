@@ -27,10 +27,17 @@ sourceSets.main {
 }
 
 dependencies {
+    compileOnly(project(":minecraft:platforms:modded:outer"))
     compileOnly(libs.neoforge.fml.loader) { isTransitive = false }
     compileOnly(libs.neoforge.bus) { isTransitive = false }
     compileOnly(variantOf(libs.neoforge.mergetool) { classifier("api") }) { isTransitive = false }
     compileOnly(libs.maven.artifact)
     compileOnly(libs.sponge.mixin) { isTransitive = false }
     compileOnly(libs.asm.tree)
+
+    testImplementation(libs.sponge.mixin) { isTransitive = false }
+    testImplementation(libs.asm.tree)
+    testImplementation(platform(libs.junit.bom))
+    testImplementation(libs.junit.jupiter)
+    testRuntimeOnly(libs.junit.platform.launcher)
 }

@@ -3,6 +3,7 @@ package gg.modl.minecraft.bungee;
 import gg.modl.minecraft.core.command.ChatTextActor;
 import gg.modl.minecraft.core.command.CommandOrigin;
 import gg.modl.minecraft.core.command.CommandOriginActor;
+import gg.modl.minecraft.core.command.ConnectedPlayers;
 import gg.modl.minecraft.core.text.ChatText;
 import net.md_5.bungee.api.CommandSender;
 import net.md_5.bungee.api.ProxyServer;
@@ -27,8 +28,9 @@ public final class ConsoleAwareBungeeActor implements BungeeCommandActor, Comman
         this.chat = chat;
     }
 
-    static CommandOrigin originOf(CommandSender sender, CommandSender console, BungeeConsoleInput consoleInput) {
-        if (sender instanceof ProxiedPlayer) return CommandOrigin.player(((ProxiedPlayer) sender).getUniqueId());
+    static CommandOrigin originOf(CommandSender sender, CommandSender console, ConnectedPlayers<ProxiedPlayer> players,
+                                  BungeeConsoleInput consoleInput) {
+        if (sender instanceof ProxiedPlayer) return players.originOf((ProxiedPlayer) sender, ((ProxiedPlayer) sender).getUniqueId());
         if (sender == console) return consoleInput.dispatch().origin();
         return CommandOrigin.unrecognized();
     }
@@ -78,8 +80,8 @@ public final class ConsoleAwareBungeeActor implements BungeeCommandActor, Comman
 
         @Override
         public BungeeCommandActor create(CommandSender sender, Lamp<BungeeCommandActor> lamp) {
-            return new ConsoleAwareBungeeActor(sender, originOf(sender, ProxyServer.getInstance().getConsole(), consoleInput),
-                    lamp, chat);
+            ProxyServer proxy = ProxyServer.getInstance();
+            return new ConsoleAwareBungeeActor(sender, originOf(sender, proxy.getConsole(), proxy::getPlayer, consoleInput), lamp, chat);
         }
     }
 }

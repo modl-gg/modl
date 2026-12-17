@@ -5,17 +5,16 @@ import gg.modl.build.ShadedLibrary
 import gg.modl.build.VerifyArchiveSize
 import gg.modl.build.WriteEmbeddedPayloadPin
 import gg.modl.build.library
+import gg.modl.build.forgefamily.ForgeFamilyLoader
+import gg.modl.build.forgefamily.VerifyForgeFamilyMod
 import gg.modl.build.modlArtifact
-import gg.modl.build.mods.ForgeFamilyMod
 import gg.modl.build.mods.ModAdapter
 import gg.modl.build.mods.ModdedLayout
-import gg.modl.build.mods.ModLoader
 import gg.modl.build.mods.ModRelocations
 import gg.modl.build.mods.ModTargets
 import gg.modl.build.mods.ModlClasspath
 import gg.modl.build.mods.ModsToml
 import gg.modl.build.mods.ModsTomlDependency
-import gg.modl.build.mods.VerifyForgeFamilyMod
 import gg.modl.build.mods.WriteModsToml
 import gg.modl.build.versionCatalog
 
@@ -24,8 +23,9 @@ plugins {
     id("com.gradleup.shadow")
 }
 
-val mod = ForgeFamilyMod.of(ModLoader.of(project.path))
-val modLoader = mod.loader
+val family = ForgeFamilyLoader.of(project.path)
+val mod = family.mod
+val modLoader = family.loader
 val catalog = versionCatalog
 
 group = "gg.modl.${modLoader.id}"
@@ -137,7 +137,7 @@ val verifyMod = tasks.register<VerifyForgeFamilyMod>("verify${modLoader.displayN
     runtimeLoaded = emptyList()
     shaded = ModRelocations.ALL
     shadedLibraries = ShadedLibrary.entries.toSet()
-    loader = modLoader
+    loader = family
     modId = providers.gradleProperty("plugin.id")
     adapters = modAdapters
     java = lowestJava

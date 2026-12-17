@@ -8,6 +8,7 @@ import gg.modl.minecraft.core.connection.ServerPropertiesFile;
 import gg.modl.minecraft.core.imports.sql.LoadedDriverLibraries;
 import gg.modl.minecraft.core.plugin.PluginInfo;
 import gg.modl.minecraft.core.util.PluginLogger;
+import gg.modl.minecraft.modded.MixinTargets;
 import gg.modl.minecraft.modded.ModdedConsole;
 import gg.modl.minecraft.modded.adapter.login.ModdedLogins;
 import gg.modl.minecraft.modded.login.EntranceGate;
@@ -38,6 +39,7 @@ public final class ModdedStart {
     }
 
     public static void run(ModdedLoader loader) {
+        MixinTargets.loadAll(ModdedStart.class.getClassLoader());
         ModdedStart start = new ModdedStart(loader);
         loader.onServerStopping(start.lifecycle::shutdown);
         ModdedLogins.install(new EntranceGate<>(start.lifecycle.entrance(), start.logger, System::nanoTime));

@@ -43,6 +43,7 @@ class SpigotCommandOriginsTest {
     private static final String CRAFT_SCHEDULER = "org.bukkit.craftbukkit.scheduler.CraftScheduler";
     private static final String PACKET_HANDLER = "net.minecraft.server.network.ServerGamePacketListenerImpl";
 
+    private final TestOnlinePlayers online = new TestOnlinePlayers();
     private final SpigotCommandOrigins origins = classifier(CommandBlockExecutors.withoutExecuteAs());
     private final SpigotCommandOrigins typedAtTheConsole = classifier(CommandBlockExecutors.withoutExecuteAs(),
             stack(frame(COMMANDS, "performPrefixedCommand"), frame(DEDICATED_SERVER, "handleConsoleInputs"),
@@ -61,6 +62,26 @@ class SpigotCommandOriginsTest {
         assertEquals(CommandOrigin.commandBlock(), origins.of(mock(CommandMinecart.class)));
         assertEquals(CommandOrigin.unrecognized(), origins.of(mock(CommandSender.class)));
         assertEquals(CommandOrigin.unrecognized(), origins.of(mock(Zombie.class)));
+    }
+
+    @Test
+    void aPlayerThatIsNotTheConnectedPlayerIsUnrecognized() {
+        UUID id = UUID.randomUUID();
+        player(id);
+
+        assertEquals(CommandOrigin.unrecognized(), origins.of(TestOnlinePlayers.notConnected(UUID.randomUUID())));
+        assertEquals(CommandOrigin.unrecognized(), origins.of(TestOnlinePlayers.notConnected(id)));
+    }
+
+    @Test
+    void executeAsAFakePlayerRunsAsNoPlayer() {
+        UUID id = UUID.randomUUID();
+        player(id);
+
+        assertEquals(CommandOrigin.executedAs(CommandOrigin.remoteConsole(), null),
+                origins.of(proxied(mock(RemoteConsoleCommandSender.class), TestOnlinePlayers.notConnected(id))));
+        assertEquals(CommandOrigin.executedAs(CommandOrigin.commandBlock(), null),
+                paper.of(craftBlockSender(TestOnlinePlayers.notConnected(id))));
     }
 
     @Test
@@ -87,7 +108,8 @@ class SpigotCommandOriginsTest {
         Player player = player(id);
 
         assertEquals(CommandOrigin.player(id), origins.of(proxied(player, player)));
-        assertEquals(CommandOrigin.player(id), origins.of(proxied(player, player(id))));
+        assertEquals(CommandOrigin.executedAs(CommandOrigin.player(id), null),
+                origins.of(proxied(player, TestOnlinePlayers.notConnected(id))));
     }
 
     @Test
@@ -359,10 +381,8 @@ class SpigotCommandOriginsTest {
         assertEquals(CommandOrigin.commandBlock(), paper.of(mock(CommandMinecart.class)));
     }
 
-    private static Player player(UUID id) {
-        Player player = mock(Player.class);
-        when(player.getUniqueId()).thenReturn(id);
-        return player;
+    private Player player(UUID id) {
+        return online.join(id);
     }
 
     private static FakeCraftBlockSender craftBlockSender(@Nullable Entity executor) {
@@ -394,12 +414,12 @@ class SpigotCommandOriginsTest {
         return new DispatchFrames(Thread::currentThread, () -> frames);
     }
 
-    private static SpigotCommandOrigins classifier(CommandBlockExecutors executors) {
-        return new SpigotCommandOrigins(executors, SignCommands.byFrames());
+    private SpigotCommandOrigins classifier(CommandBlockExecutors executors) {
+        return new SpigotCommandOrigins(executors, SignCommands.byFrames(), online);
     }
 
-    private static SpigotCommandOrigins classifier(CommandBlockExecutors executors, DispatchFrames frames) {
-        return new SpigotCommandOrigins(executors, SignCommands.byFrames(), frames);
+    private SpigotCommandOrigins classifier(CommandBlockExecutors executors, DispatchFrames frames) {
+        return new SpigotCommandOrigins(executors, SignCommands.byFrames(), frames, online);
     }
 
     private static StackTraceElement frame(String className, String method) {

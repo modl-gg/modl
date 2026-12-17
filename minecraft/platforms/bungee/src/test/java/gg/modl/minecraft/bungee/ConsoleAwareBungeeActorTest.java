@@ -5,6 +5,8 @@ import net.md_5.bungee.api.CommandSender;
 import net.md_5.bungee.api.connection.ProxiedPlayer;
 import org.junit.jupiter.api.Test;
 
+import java.util.HashMap;
+import java.util.Map;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -16,19 +18,29 @@ class ConsoleAwareBungeeActorTest {
     private static final String LAUNCHER = "net.md_5.bungee.BungeeCordLauncher";
 
     private final CommandSender console = mock(CommandSender.class);
+    private final Map<UUID, ProxiedPlayer> online = new HashMap<>();
 
     @Test
     void aPlayerIsThatPlayer() {
-        ProxiedPlayer player = mock(ProxiedPlayer.class);
         UUID id = UUID.randomUUID();
-        when(player.getUniqueId()).thenReturn(id);
+        ProxiedPlayer player = player(id);
+        online.put(id, player);
 
-        assertEquals(CommandOrigin.player(id), ConsoleAwareBungeeActor.originOf(player, console, typedAtTheConsole()));
+        assertEquals(CommandOrigin.player(id), originOf(player));
+    }
+
+    @Test
+    void aPlayerThatIsNotTheConnectedPlayerIsUnrecognized() {
+        UUID id = UUID.randomUUID();
+        online.put(id, player(id));
+
+        assertEquals(CommandOrigin.unrecognized(), originOf(player(id)));
+        assertEquals(CommandOrigin.unrecognized(), originOf(player(UUID.randomUUID())));
     }
 
     @Test
     void aCommandTypedInTheProxyConsoleIsTheServerConsole() {
-        assertEquals(CommandOrigin.serverConsole(), ConsoleAwareBungeeActor.originOf(console, console, typedAtTheConsole()));
+        assertEquals(CommandOrigin.serverConsole(), ConsoleAwareBungeeActor.originOf(console, console, online::get, typedAtTheConsole()));
     }
 
     @Test
@@ -36,7 +48,7 @@ class ConsoleAwareBungeeActorTest {
         BungeeConsoleInput macro = stack(frame("com.example.Macro", "run"), frame(PLUGIN_MANAGER, "dispatchCommand"),
                 frame("com.example.Macro", "execute"), frame(PLUGIN_MANAGER, "dispatchCommand"), frame(LAUNCHER, "main"));
 
-        assertEquals(CommandOrigin.serverConsole(), ConsoleAwareBungeeActor.originOf(console, console, macro));
+        assertEquals(CommandOrigin.serverConsole(), ConsoleAwareBungeeActor.originOf(console, console, online::get, macro));
     }
 
     @Test
@@ -44,7 +56,7 @@ class ConsoleAwareBungeeActorTest {
         BungeeConsoleInput scheduled = stack(frame(PLUGIN_MANAGER, "dispatchCommand"), frame("com.example.AntiCheat", "punish"),
                 frame("java.lang.Thread", "run"));
 
-        CommandOrigin origin = ConsoleAwareBungeeActor.originOf(console, console, scheduled);
+        CommandOrigin origin = ConsoleAwareBungeeActor.originOf(console, console, online::get, scheduled);
 
         assertEquals(CommandOrigin.indirectConsole(), origin);
         assertEquals(false, origin.isLocalConsole());
@@ -56,13 +68,23 @@ class ConsoleAwareBungeeActorTest {
                 frame("net.md_5.bungee.api.plugin.PluginManager", "enablePlugins"), frame("net.md_5.bungee.BungeeCord", "start"),
                 frame(LAUNCHER, "main"));
 
-        assertEquals(CommandOrigin.indirectConsole(), ConsoleAwareBungeeActor.originOf(console, console, enabling));
+        assertEquals(CommandOrigin.indirectConsole(), ConsoleAwareBungeeActor.originOf(console, console, online::get, enabling));
     }
 
     @Test
     void anyOtherSenderIsUnrecognized() {
         assertEquals(CommandOrigin.unrecognized(),
-                ConsoleAwareBungeeActor.originOf(mock(CommandSender.class), console, typedAtTheConsole()));
+                ConsoleAwareBungeeActor.originOf(mock(CommandSender.class), console, online::get, typedAtTheConsole()));
+    }
+
+    private CommandOrigin originOf(CommandSender sender) {
+        return ConsoleAwareBungeeActor.originOf(sender, console, online::get, typedAtTheConsole());
+    }
+
+    private static ProxiedPlayer player(UUID id) {
+        ProxiedPlayer player = mock(ProxiedPlayer.class);
+        when(player.getUniqueId()).thenReturn(id);
+        return player;
     }
 
     private static BungeeConsoleInput typedAtTheConsole() {

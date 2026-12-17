@@ -86,7 +86,7 @@ val embeddedPayloadPin = tasks.register<WriteEmbeddedPayloadPin>("embeddedPayloa
 }
 
 tasks.shadowJar {
-    archiveBaseName = FabricModLayout.OUTER_ARCHIVE_NAME
+    archiveBaseName = ModLoader.FABRIC.archiveName
     archiveClassifier = ""
     DistributionJarLayout.pack(
         this,

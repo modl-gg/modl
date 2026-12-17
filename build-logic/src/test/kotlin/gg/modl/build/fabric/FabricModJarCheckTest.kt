@@ -3,6 +3,7 @@ package gg.modl.build.fabric
 import gg.modl.build.ArchiveEntries
 import gg.modl.build.PluginRelocations
 import gg.modl.build.mods.ModRelocations
+import gg.modl.build.mods.ModdedLayout
 import gg.modl.build.mods.PacketEventsSupport
 import groovy.json.JsonOutput
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -209,6 +210,7 @@ class FabricModJarCheckTest {
                 FabricModLayout.mixinConfig(id) to JsonOutput.toJson(mixins).toByteArray(),
                 FabricModLayout.refmap(id) to "{}".toByteArray(),
                 classEntry(ADAPTER_CLASS) to entrypoint,
+                classEntry(ModdedLayout.MIXIN_TARGET_PLUGIN) to CLASS,
                 "${FabricModLayout.MIXIN_PACKAGE.replace('.', '/')}/LoginGateMixin.class" to CLASS,
             ) + extra
         )

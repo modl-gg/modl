@@ -22,7 +22,6 @@ object FabricModLayout {
     const val FABRIC_PROXY_LITE_MOD = "fabricproxy-lite"
     const val FABRIC_PROXY_LITE_NAME = "FabricProxy-Lite"
     const val LICENSE = ModLoader.LICENSE
-    const val OUTER_ARCHIVE_NAME = "modl-fabric"
 
     val SERVER_PROVIDED_PACKAGES = listOf(
         "com.google.common",

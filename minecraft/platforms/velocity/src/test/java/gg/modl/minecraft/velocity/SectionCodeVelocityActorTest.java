@@ -12,6 +12,8 @@ import net.kyori.adventure.text.format.NamedTextColor;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
+import java.util.HashMap;
+import java.util.Map;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -20,6 +22,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class SectionCodeVelocityActorTest {
+    private final Map<UUID, Player> online = new HashMap<>();
     private final CommandSource source = mock(CommandSource.class);
     private final SectionCodeVelocityActor actor = actorOf(source);
 
@@ -57,8 +60,8 @@ class SectionCodeVelocityActorTest {
     @Test
     void aConsoleSourceIsWhatItsConsoleDispatchSays() {
         assertEquals(CommandOrigin.serverConsole(),
-                SectionCodeVelocityActor.originOf(mock(ConsoleCommandSource.class), () -> ConsoleDispatch.CONSOLE_INPUT));
-        CommandOrigin other = SectionCodeVelocityActor.originOf(mock(ConsoleCommandSource.class), () -> ConsoleDispatch.OTHER);
+                SectionCodeVelocityActor.originOf(mock(ConsoleCommandSource.class), online::get, () -> ConsoleDispatch.CONSOLE_INPUT));
+        CommandOrigin other = SectionCodeVelocityActor.originOf(mock(ConsoleCommandSource.class), online::get, () -> ConsoleDispatch.OTHER);
 
         assertEquals(CommandOrigin.indirectConsole(), other);
         assertEquals(false, other.isLocalConsole());
@@ -66,14 +69,23 @@ class SectionCodeVelocityActorTest {
 
     @Test
     void aPlayerIsThatPlayer() {
-        Player player = mock(Player.class);
         UUID id = UUID.randomUUID();
-        when(player.getUniqueId()).thenReturn(id);
+        Player player = player(id);
+        online.put(id, player);
 
         SectionCodeVelocityActor actor = actorOf(player);
 
         assertEquals(CommandOrigin.player(id), actor.origin());
         assertEquals(id, actor.uniqueId());
+    }
+
+    @Test
+    void aPlayerThatIsNotTheConnectedPlayerIsUnrecognized() {
+        UUID id = UUID.randomUUID();
+        online.put(id, player(id));
+
+        assertEquals(CommandOrigin.unrecognized(), actorOf(player(id)).origin());
+        assertEquals(CommandOrigin.unrecognized(), actorOf(player(UUID.randomUUID())).origin());
     }
 
     @Test
@@ -89,8 +101,14 @@ class SectionCodeVelocityActorTest {
         assertEquals(CommandOrigin.networkConsole(), CommandOrigin.of(console));
     }
 
-    private static SectionCodeVelocityActor actorOf(CommandSource source) {
-        return new SectionCodeVelocityActor(source, SectionCodeVelocityActor.originOf(source, () -> ConsoleDispatch.OTHER), null);
+    private SectionCodeVelocityActor actorOf(CommandSource source) {
+        return new SectionCodeVelocityActor(source, SectionCodeVelocityActor.originOf(source, online::get, () -> ConsoleDispatch.OTHER), null);
+    }
+
+    private static Player player(UUID id) {
+        Player player = mock(Player.class);
+        when(player.getUniqueId()).thenReturn(id);
+        return player;
     }
 
     private Component sent() {

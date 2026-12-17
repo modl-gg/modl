@@ -22,9 +22,4 @@ public abstract class ChatMixin {
     private void modl$decideChat(CallbackInfo callback, @Local PlayerChatMessage message) {
         if (!PlayerHooks.allowsChat(player, message.signedContent())) callback.cancel();
     }
-
-    @Inject(method = "broadcastChatMessage(Lnet/minecraft/network/chat/PlayerChatMessage;)V", at = @At("TAIL"))
-    private void modl$chatDelivered(PlayerChatMessage message, CallbackInfo callback) {
-        PlayerHooks.chatDelivered(player, message.signedContent());
-    }
 }

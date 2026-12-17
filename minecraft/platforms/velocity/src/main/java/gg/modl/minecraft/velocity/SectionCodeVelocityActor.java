@@ -6,6 +6,7 @@ import com.velocitypowered.api.proxy.Player;
 import gg.modl.minecraft.core.command.ChatTextActor;
 import gg.modl.minecraft.core.command.CommandOrigin;
 import gg.modl.minecraft.core.command.CommandOriginActor;
+import gg.modl.minecraft.core.command.ConnectedPlayers;
 import gg.modl.minecraft.core.command.ConsoleDispatch;
 import gg.modl.minecraft.core.text.ChatText;
 import net.kyori.adventure.text.ComponentLike;
@@ -26,8 +27,8 @@ class SectionCodeVelocityActor implements VelocityCommandActor, CommandOriginAct
         this.lamp = lamp;
     }
 
-    static CommandOrigin originOf(CommandSource source, Supplier<ConsoleDispatch> consoleDispatch) {
-        if (source instanceof Player player) return CommandOrigin.player(player.getUniqueId());
+    static CommandOrigin originOf(CommandSource source, ConnectedPlayers<Player> players, Supplier<ConsoleDispatch> consoleDispatch) {
+        if (source instanceof Player player) return players.originOf(player, player.getUniqueId());
         if (source instanceof ConsoleCommandSource) return consoleDispatch.get().origin();
         return CommandOrigin.unrecognized();
     }

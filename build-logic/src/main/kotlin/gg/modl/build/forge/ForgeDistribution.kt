@@ -5,19 +5,18 @@ import gg.modl.build.ModlArtifacts
 import gg.modl.build.ModuleHost
 import gg.modl.build.library
 import gg.modl.build.mods.ForgeFamilyExpectations
+import gg.modl.build.mods.ForgeFamilyJarCheck
 import gg.modl.build.mods.ForgeFamilyMod
 import gg.modl.build.mods.ModAdapter
-import gg.modl.build.mods.ModLoader
 import gg.modl.build.mods.ModdedLayout
 import gg.modl.build.mods.ModsToml
 import gg.modl.build.mods.ModsTomlDialect
 import org.gradle.api.artifacts.VersionCatalog
 
-object ForgeDistribution : ForgeFamilyMod {
+object ForgeDistribution : ForgeFamilyMod, ForgeFamilyJarCheck {
     private const val NESTED_MIXIN_EXTRAS = "mixinextras-forge"
     private val ADAPTER_PATHS = listOf(ForgeModLayout.ROOT_PACKAGE, ModdedLayout.ADAPTER_PACKAGE).map { ForgeModLayout.internalName(it) + "/" }
 
-    override val loader = ModLoader.FORGE
     override val host = ModuleHost.FORGE
     override val adapterArtifact = ModlArtifacts.FORGE_ADAPTER
     override val dialect = ModsTomlDialect.FORGE

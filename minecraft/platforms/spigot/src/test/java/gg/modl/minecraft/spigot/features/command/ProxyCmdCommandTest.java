@@ -11,6 +11,7 @@ import gg.modl.minecraft.spigot.ReceivedChat;
 import gg.modl.minecraft.spigot.command.CommandBlockExecutors;
 import gg.modl.minecraft.spigot.command.SignCommands;
 import gg.modl.minecraft.spigot.command.SpigotCommandOrigins;
+import gg.modl.minecraft.spigot.command.TestOnlinePlayers;
 import org.bukkit.command.BlockCommandSender;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
@@ -43,8 +44,9 @@ class ProxyCmdCommandTest {
     private final CoreLink coreLink = mock(CoreLink.class);
     private final FeatureScheduler scheduler = mock(FeatureScheduler.class);
     private final ConsoleCommandSender serverConsole = mock(ConsoleCommandSender.class);
+    private final TestOnlinePlayers online = new TestOnlinePlayers();
     private final ProxyCmdCommand command = new ProxyCmdCommand(locale, mock(PluginLogger.class), scheduler, coreLink,
-            new SpigotCommandOrigins(CommandBlockExecutors.withoutExecuteAs(), SignCommands.byFrames()), () -> serverConsole, TestChats.chat());
+            new SpigotCommandOrigins(CommandBlockExecutors.withoutExecuteAs(), SignCommands.byFrames(), online), () -> serverConsole, TestChats.chat());
 
     ProxyCmdCommandTest() {
         when(locale.text(anyString(), any())).thenReturn(ChatText.empty());
@@ -59,9 +61,8 @@ class ProxyCmdCommandTest {
     @Test
     void commandBlocksAndPlayersCannotForwardCommands() {
         CommandSender commandBlock = mock(BlockCommandSender.class);
-        Player player = mock(Player.class);
+        Player player = online.join(UUID.randomUUID());
         ReceivedChat received = ReceivedChat.of(player);
-        when(player.getUniqueId()).thenReturn(UUID.randomUUID());
 
         command.onCommand(commandBlock, mock(Command.class), "proxycmd", ARGS);
         command.onCommand(player, mock(Command.class), "proxycmd", ARGS);

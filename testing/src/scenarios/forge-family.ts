@@ -12,7 +12,6 @@ const UNSUPPORTED_MINECRAFT = "1.21.5";
 const UNSUPPORTED_NEOFORGE = "21.5.101";
 const UNSUPPORTED_NEOFORGE_INSTALLER_SHA256 = "a337d3d6de4b0bc5e0c38bde829078b071ddd55352395b944f4f9020a1b37974";
 const UNSUPPORTED_NEOFORGE_JAVA = 21;
-const REFUSED_START_LINES = ["neoforge-1.21.1"] as const;
 const REFUSED_START_TIMEOUT_MS = 240_000;
 
 const unsupportedNeoForge = new ForgeFamilyBuild({
@@ -38,8 +37,7 @@ export const neoforgeUnsupportedMinecraft = defineScenario({
   name: "neoforge-unsupported-minecraft",
   description: `the NeoForge mod on Minecraft ${UNSUPPORTED_MINECRAFT}, which it has no adapter for, stops the server at mod loading: NeoForge names the Minecraft versions the mod declares, and modl never loads`,
   topologies: ["standalone"],
-  coverage: COVERAGE.everywhere,
-  lines: REFUSED_START_LINES,
+  coverage: COVERAGE.once,
   async run(t: ScenarioContext) {
     const serverDir = join(RUNTIME_DIR, "neoforge-unsupported-minecraft");
     await expectRefusedStart(t, {

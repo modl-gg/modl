@@ -4,6 +4,7 @@ import gg.modl.build.PluginJarContents
 import gg.modl.build.mods.ForgeFamilyExpectations
 import gg.modl.build.mods.ModAdapter
 import gg.modl.build.mods.ModLoader
+import gg.modl.build.mods.ModdedLayout
 import gg.modl.build.mods.ModsToml
 import gg.modl.build.mods.ModsTomlDependency
 import gg.modl.build.mods.ModsTomlDialect
@@ -69,6 +70,7 @@ class ForgeModJarCheckTest {
             ModsToml.PACK_METADATA to toml.packMetadata().orEmpty().toByteArray(),
             PluginJarContents.MANIFEST to "Manifest-Version: 1.0\n${ForgeModLayout.MIXIN_CONFIGS_ATTRIBUTE}: ${ForgeModLayout.MIXIN_CONFIG}\n".toByteArray(),
             TestJars.classEntry(ForgeModLayout.MOD_CLASS) to TestJars.classFile(ForgeModLayout.MOD_CLASS, JAVA),
+            TestJars.classEntry(ModdedLayout.MIXIN_TARGET_PLUGIN) to TestJars.classFile(ModdedLayout.MIXIN_TARGET_PLUGIN, JAVA),
             TestJars.classEntry(mixin) to TestJars.classFile(mixin, JAVA),
             ForgeModLayout.MIXIN_CONFIG to JsonOutput.toJson(WriteForgeMixinConfig.mixinConfig(JAVA, listOf("ExampleMixin"))).toByteArray(),
             ForgeModLayout.REFMAP to "{}".toByteArray(),

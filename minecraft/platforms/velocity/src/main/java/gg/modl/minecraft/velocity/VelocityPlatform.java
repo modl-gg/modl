@@ -63,7 +63,7 @@ public class VelocityPlatform implements Platform {
     VelocityPlatform(Object plugin, ProxyServer server, Logger logger, File dataFolder,
                      String configServerName, PluginLogger pluginLogger, boolean menusAvailable, VelocityConsoleInput consoleInput) {
         this.server = server;
-        this.actors = new VelocityActors(consoleInput);
+        this.actors = new VelocityActors(consoleInput, id -> server.getPlayer(id).orElse(null));
         this.plugin = plugin;
         this.logger = logger;
         this.dataFolder = dataFolder;

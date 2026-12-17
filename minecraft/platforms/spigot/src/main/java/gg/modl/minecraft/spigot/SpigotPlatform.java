@@ -140,7 +140,7 @@ public class SpigotPlatform implements Platform {
 
     private BukkitLampConfig<BukkitCommandActor> createLampConfig() {
         return BukkitLampConfig.<BukkitCommandActor>builder(plugin)
-                .actorFactory(new SpigotCommandActor.Factory(new SpigotCommandOrigins(commandBlockExecutors(), signCommands), chat))
+                .actorFactory(new SpigotCommandActor.Factory(new SpigotCommandOrigins(commandBlockExecutors(), signCommands, Bukkit::getPlayer), chat))
                 .disableBrigadier()
                 .build();
     }

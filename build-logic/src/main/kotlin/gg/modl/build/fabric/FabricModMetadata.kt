@@ -1,5 +1,6 @@
 package gg.modl.build.fabric
 
+import gg.modl.build.mods.ModdedLayout
 import gg.modl.build.mods.PacketEventsSupport
 import groovy.json.JsonOutput
 
@@ -71,6 +72,7 @@ object FabricModMetadata {
             "required" to true,
             "minVersion" to FabricModLayout.MIXIN_MIN_VERSION,
             "package" to FabricModLayout.MIXIN_PACKAGE,
+            "plugin" to ModdedLayout.MIXIN_TARGET_PLUGIN,
             "compatibilityLevel" to "JAVA_${adapter.java}",
             "server" to mixins,
             "injectors" to mapOf("defaultRequire" to 1),

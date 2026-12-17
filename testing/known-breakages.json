@@ -23,6 +23,6 @@
     "symptom": "Network Protocol Error$",
     "upstream": "NeoForge 26.4.0.34-beta re-injects its vanilla network filter while the previous one is still in the channel pipeline and refuses about a third of quick vanilla joins with 'Duplicate handler name: neoforge:vanilla_filter' during configuration, with or without modl installed (26.3.0.119 joins 12 of 12)",
     "since": "2026-12-17",
-    "effect": { "kind": "join-race", "retries": 5, "console": "Duplicate handler name: neoforge:vanilla_filter|NetworkFilters\\.(?:cleanIfNecessary|injectIfNecessary)" }
+    "effect": { "kind": "join-race", "retries": 5, "console": "java\\.lang\\.IllegalArgumentException: Duplicate handler name: neoforge:vanilla_filter(?:\\n|$)|java\\.util\\.NoSuchElementException: [^\\n]*(?:\\n\\s+at [^\\n]*)*?\\n\\s+at [^\\n]*net\\.neoforged\\.neoforge\\.network\\.filters\\.NetworkFilters\\.cleanIfNecessary\\(" }
   }
 ]

@@ -1,5 +1,6 @@
 package gg.modl.minecraft.modded.adapter.command;
 
+import gg.modl.minecraft.core.command.ConnectedPlayers;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
@@ -11,6 +12,7 @@ final class OnlinePlayers {
 
     static @Nullable ServerPlayer connected(@Nullable Entity entity, @Nullable MinecraftServer server) {
         if (!(entity instanceof ServerPlayer player) || server == null) return null;
-        return server.getPlayerList().getPlayer(player.getUUID()) == player ? player : null;
+        ConnectedPlayers<ServerPlayer> online = server.getPlayerList()::getPlayer;
+        return online.isConnected(player, player.getUUID()) ? player : null;
     }
 }

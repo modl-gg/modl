@@ -1,6 +1,7 @@
 package gg.modl.build.forge
 
 import gg.modl.build.mods.MixinSources
+import gg.modl.build.mods.ModdedLayout
 import groovy.json.JsonOutput
 import org.gradle.api.DefaultTask
 import org.gradle.api.file.ConfigurableFileCollection
@@ -40,6 +41,7 @@ abstract class WriteForgeMixinConfig : DefaultTask() {
             "required" to true,
             "minVersion" to ForgeModLayout.MIXIN_MIN_VERSION,
             "package" to ForgeModLayout.MIXIN_PACKAGE,
+            "plugin" to ModdedLayout.MIXIN_TARGET_PLUGIN,
             "compatibilityLevel" to "JAVA_$java",
             "refmap" to ForgeModLayout.REFMAP,
             "mixins" to mixins,

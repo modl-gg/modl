@@ -77,7 +77,7 @@ public class ServerFeaturesComponent extends AbstractServerFeatures implements L
         super(new SpigotFeaturesContext(plugin), featuresConfig, logger, anticheats);
         this.plugin = plugin;
         this.chat = chat;
-        this.commandOrigins = new SpigotCommandOrigins(CommandBlockExecutors.withoutExecuteAs(), signCommands);
+        this.commandOrigins = new SpigotCommandOrigins(CommandBlockExecutors.withoutExecuteAs(), signCommands, Bukkit::getPlayer);
         this.replayFiles = LocalReplayFiles.of(plugin);
     }
 

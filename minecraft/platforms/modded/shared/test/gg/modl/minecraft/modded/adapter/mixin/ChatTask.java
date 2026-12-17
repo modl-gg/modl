@@ -31,15 +31,15 @@ record ChatTask(String name, String descriptor, List<String> calls) {
     }
 
     static Inject decision() {
-        return injectOn("modl$decideChat");
+        return injectOn(ChatMixin.class, "modl$decideChat");
     }
 
     static Inject delivery() {
-        return injectOn("modl$chatDelivered");
+        return injectOn(ChatDeliveryMixin.class, "modl$chatDelivered");
     }
 
-    private static Inject injectOn(String handler) {
-        for (Method method : ChatMixin.class.getDeclaredMethods()) {
+    private static Inject injectOn(Class<?> mixin, String handler) {
+        for (Method method : mixin.getDeclaredMethods()) {
             Inject inject = method.getAnnotation(Inject.class);
             if (inject != null && method.getName().equals(handler)) return inject;
         }

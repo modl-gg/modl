@@ -1,6 +1,7 @@
 package gg.modl.minecraft.spigot.command;
 
 import gg.modl.minecraft.core.command.CommandOrigin;
+import gg.modl.minecraft.core.command.ConnectedPlayers;
 import org.bukkit.Material;
 import org.bukkit.command.BlockCommandSender;
 import org.bukkit.command.CommandSender;
@@ -23,15 +24,18 @@ public final class SpigotCommandOrigins {
     private final CommandBlockExecutors commandBlockExecutors;
     private final SignCommands signs;
     private final DispatchFrames frames;
+    private final ConnectedPlayers<Player> players;
 
-    public SpigotCommandOrigins(CommandBlockExecutors commandBlockExecutors, SignCommands signs) {
-        this(commandBlockExecutors, signs, DispatchFrames.currentThread());
+    public SpigotCommandOrigins(CommandBlockExecutors commandBlockExecutors, SignCommands signs, ConnectedPlayers<Player> players) {
+        this(commandBlockExecutors, signs, DispatchFrames.currentThread(), players);
     }
 
-    SpigotCommandOrigins(CommandBlockExecutors commandBlockExecutors, SignCommands signs, DispatchFrames frames) {
+    SpigotCommandOrigins(CommandBlockExecutors commandBlockExecutors, SignCommands signs, DispatchFrames frames,
+                         ConnectedPlayers<Player> players) {
         this.commandBlockExecutors = commandBlockExecutors;
         this.signs = signs;
         this.frames = frames;
+        this.players = players;
     }
 
     public CommandOrigin of(CommandSender sender) {
@@ -42,7 +46,7 @@ public final class SpigotCommandOrigins {
 
     private CommandOrigin of(CommandSender sender, DispatchFrames.Dispatch dispatch) {
         if (sender instanceof ProxiedCommandSender) return proxied((ProxiedCommandSender) sender, dispatch);
-        if (sender instanceof Player) return CommandOrigin.player(((Player) sender).getUniqueId());
+        if (sender instanceof Player) return players.originOf((Player) sender, ((Player) sender).getUniqueId());
         if (sender instanceof ConsoleCommandSender) return dispatch.console().origin();
         if (sender instanceof RemoteConsoleCommandSender) return CommandOrigin.remoteConsole();
         if (sender instanceof BlockCommandSender) return commandBlock((BlockCommandSender) sender);
@@ -83,7 +87,7 @@ public final class SpigotCommandOrigins {
         return materials;
     }
 
-    private static @Nullable UUID playerId(Entity entity) {
-        return entity instanceof Player ? entity.getUniqueId() : null;
+    private @Nullable UUID playerId(Entity entity) {
+        return entity instanceof Player ? players.idOf((Player) entity, entity.getUniqueId()) : null;
     }
 }

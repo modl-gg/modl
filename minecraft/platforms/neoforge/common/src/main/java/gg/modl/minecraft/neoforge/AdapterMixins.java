@@ -1,5 +1,6 @@
 package gg.modl.minecraft.neoforge;
 
+import gg.modl.minecraft.modded.MixinTargets;
 import org.jspecify.annotations.Nullable;
 import org.objectweb.asm.tree.ClassNode;
 import org.spongepowered.asm.mixin.extensibility.IMixinConfigPlugin;
@@ -20,10 +21,12 @@ public final class AdapterMixins implements IMixinConfigPlugin {
     private static final String ADAPTER_PACKAGE_PREFIX = AdapterMixins.class.getPackage().getName() + ".";
 
     private String adapterId = "";
+    private String mixinPackage = "";
     private boolean current;
 
     @Override
     public void onLoad(String mixinPackage) {
+        this.mixinPackage = mixinPackage;
         String relative = mixinPackage.substring(ADAPTER_PACKAGE_PREFIX.length());
         adapterId = relative.substring(0, relative.indexOf('.'));
         current = adapterId.equals(NeoForgeAdapters.adapterId(MinecraftRelease.version()));
@@ -50,7 +53,9 @@ public final class AdapterMixins implements IMixinConfigPlugin {
         try (InputStream in = AdapterMixins.class.getResourceAsStream(list)) {
             if (in == null) throw new IllegalStateException("modl's NeoForge mod lacks its mixin list " + list);
             try (BufferedReader reader = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8))) {
-                return reader.lines().filter(line -> !line.isEmpty()).collect(Collectors.toList());
+                List<String> mixins = reader.lines().filter(line -> !line.isEmpty()).collect(Collectors.toList());
+                MixinTargets.record(DeclaredMixinTargets.of(mixinPackage, mixins));
+                return mixins;
             }
         } catch (IOException failure) {
             throw new UncheckedIOException(failure);

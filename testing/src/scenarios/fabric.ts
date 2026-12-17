@@ -5,6 +5,7 @@ import { ensureArtifact, type ArtifactPin } from "../lib/artifacts";
 import { catalogFabricLoader, installFabricServer, startFabricServerOnce } from "../lib/fabric";
 import { fabricApiPin } from "../lib/fabric-artifacts";
 import { readShippedFabricMod, type ShippedFabricMod } from "../lib/fabric-mod-metadata";
+import { MOD_TARGETS } from "../lib/mod-targets";
 import { RUNTIME_DIR } from "../lib/paths";
 import { requireModJar } from "../lib/product";
 import { FABRIC_LINE_NAMES } from "../lib/state";
@@ -18,11 +19,15 @@ const HELD_MODS = "held-mods";
 const RESTART_TIMEOUT_MS = 420_000;
 const UNSUPPORTED_MINECRAFT = "1.21.5";
 const UNSUPPORTED_MINECRAFT_FABRIC_API = "0.128.2+1.21.5";
-const REFUSED_START_LINE = "fabric-1.21.11";
-const SUPPORTED_MINECRAFT = REFUSED_START_LINE.slice("fabric-".length);
 const REFUSED_START_JAVA = 21;
-const REFUSED_START_LINES = [REFUSED_START_LINE] as const;
 const REFUSED_START_TIMEOUT_MS = 240_000;
+const SUPPORTED_MINECRAFT = newestFabricMinecraftOn(REFUSED_START_JAVA);
+
+function newestFabricMinecraftOn(java: number): string {
+  const target = MOD_TARGETS.fabric.findLast((candidate) => candidate.java === java);
+  if (target === undefined) throw new Error(`no Fabric target runs on Java ${String(java)}`);
+  return target.minecraft;
+}
 
 function refusedMod(mod: ShippedFabricMod): string {
   return `Mod '${escapeRegExp(mod.modName)}' \\(${escapeRegExp(mod.modId)}\\) \\S+`;
@@ -121,8 +126,7 @@ export const fabricUnsupportedMinecraft = defineScenario({
   name: "fabric-unsupported-minecraft",
   description: `the Fabric mod on Minecraft ${UNSUPPORTED_MINECRAFT}, which it has no adapter for, stops the server at mod resolution: Fabric Loader names the supported versions and traces the refusal to the Minecraft adapters, and modl never loads`,
   topologies: ["standalone"],
-  coverage: COVERAGE.everywhere,
-  lines: REFUSED_START_LINES,
+  coverage: COVERAGE.once,
   async run(t: ScenarioContext) {
     const mod = await readShippedFabricMod(requireModJar("fabric"));
     await expectFabricRefusedStart(t, {
@@ -142,8 +146,7 @@ export const fabricWithoutFabricApi = defineScenario({
   name: "fabric-without-fabric-api",
   description: `the Fabric mod on Minecraft ${SUPPORTED_MINECRAFT} without Fabric API stops the server at mod resolution: Fabric Loader names the missing fabric-api, and modl never loads`,
   topologies: ["standalone"],
-  coverage: COVERAGE.everywhere,
-  lines: REFUSED_START_LINES,
+  coverage: COVERAGE.once,
   async run(t: ScenarioContext) {
     const mod = await readShippedFabricMod(requireModJar("fabric"));
     await expectFabricRefusedStart(t, {

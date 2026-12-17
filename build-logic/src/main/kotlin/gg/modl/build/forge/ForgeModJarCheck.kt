@@ -5,6 +5,7 @@ import gg.modl.build.PluginJarContents
 import gg.modl.build.mods.ForgeFamilyExpectations
 import gg.modl.build.mods.ModAdapter
 import gg.modl.build.mods.ModLoader
+import gg.modl.build.mods.ModdedLayout
 import gg.modl.build.mods.ModsToml
 import gg.modl.build.mods.ModsTomlChecks
 import gg.modl.build.mods.ModuleJarRules
@@ -46,6 +47,7 @@ class ForgeModJarCheck(private val expected: ForgeFamilyExpectations) {
             problems += "the manifest must name ${ForgeModLayout.MIXIN_CONFIG} in ${ForgeModLayout.MIXIN_CONFIGS_ATTRIBUTE}"
         }
         if (!jar.has(ModuleJarRules.classEntry(ForgeModLayout.MOD_CLASS))) problems += "missing the mod class ${ForgeModLayout.MOD_CLASS}"
+        if (!jar.has(ModuleJarRules.classEntry(ModdedLayout.MIXIN_TARGET_PLUGIN))) problems += "missing the mixin plugin ${ModdedLayout.MIXIN_TARGET_PLUGIN}"
         val config = jar.json(ForgeModLayout.MIXIN_CONFIG) ?: return problems + "missing ${ForgeModLayout.MIXIN_CONFIG}"
         val mixins = (config["mixins"] as? List<*>).orEmpty().filterIsInstance<String>()
         WriteForgeMixinConfig.mixinConfig(expected.java, mixins).filter { (key, value) -> config[key] != value }

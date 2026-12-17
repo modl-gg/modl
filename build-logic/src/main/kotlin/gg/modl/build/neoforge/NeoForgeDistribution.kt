@@ -4,16 +4,15 @@ import gg.modl.build.ArchiveEntries
 import gg.modl.build.ModlArtifacts
 import gg.modl.build.ModuleHost
 import gg.modl.build.mods.ForgeFamilyExpectations
+import gg.modl.build.mods.ForgeFamilyJarCheck
 import gg.modl.build.mods.ForgeFamilyMod
 import gg.modl.build.mods.ModAdapter
-import gg.modl.build.mods.ModLoader
 import gg.modl.build.mods.ModsTomlDialect
 import org.gradle.api.artifacts.VersionCatalog
 
-object NeoForgeDistribution : ForgeFamilyMod {
+object NeoForgeDistribution : ForgeFamilyMod, ForgeFamilyJarCheck {
     private const val OLDEST_FML = "neoforge-fml-oldest"
 
-    override val loader = ModLoader.NEOFORGE
     override val host = ModuleHost.NEOFORGE
     override val adapterArtifact = ModlArtifacts.NEOFORGE_ADAPTER
     override val dialect = ModsTomlDialect.NEOFORGE

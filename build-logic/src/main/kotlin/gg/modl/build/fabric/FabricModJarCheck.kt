@@ -176,6 +176,9 @@ class FabricModJarCheck(private val expected: Expectations) {
         val problems = mutableListOf<String>()
         if (mixins["package"] != FabricModLayout.MIXIN_PACKAGE) problems += "$label $config must use package ${FabricModLayout.MIXIN_PACKAGE}"
         if (mixins["compatibilityLevel"] != "JAVA_${adapter.java}") problems += "$label $config must target JAVA_${adapter.java}"
+        if (mixins["plugin"] != ModdedLayout.MIXIN_TARGET_PLUGIN || !archive.has(classEntry(ModdedLayout.MIXIN_TARGET_PLUGIN))) {
+            problems += "$label $config must name the mixin plugin ${ModdedLayout.MIXIN_TARGET_PLUGIN}, which the adapter carries"
+        }
         val classes = (mixins["server"] as? List<*>).orEmpty()
         if (classes.isEmpty()) problems += "$label $config lists no server mixins"
         classes.filterIsInstance<String>().map { classEntry("${FabricModLayout.MIXIN_PACKAGE}.$it") }

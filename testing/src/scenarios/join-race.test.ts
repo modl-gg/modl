@@ -1,12 +1,31 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import type { ConsoleProblem } from "../lib/console-policy";
+import { SCENARIOS } from "./index";
 import { JoinRaceLedger, type KnownJoinRace } from "./join-race";
+import { KNOWN_BREAKAGES_FILE, KnownBreakages } from "./known-breakages";
 
 const SIGNATURE = "\tat net.neoforged.neoforge.network.filters.NetworkFilters.cleanIfNecessary(NetworkFilters.java:63)";
 
-function problem(ts: string, trace: string = SIGNATURE): ConsoleProblem {
-  return { server: "neoforge", ts, level: "ERROR", message: "Failed to handle packet", trace: [trace] };
+const VANILLA_FILTER_RACE = "neoforge-26-4-vanilla-filter-race";
+const FILTER_FRAME = "\tat TRANSFORMER/neoforge@26.4.0.34-beta/net.neoforged.neoforge.network.filters.NetworkFilters.cleanIfNecessary(NetworkFilters.java:63)";
+const INJECT_FRAME = "\tat TRANSFORMER/neoforge@26.4.0.34-beta/net.neoforged.neoforge.network.filters.NetworkFilters.injectIfNecessary(NetworkFilters.java:31)";
+const PIPELINE_FRAME = "\tat io.netty.channel.DefaultChannelPipeline.remove(DefaultChannelPipeline.java:366)";
+
+function problem(ts: string, ...trace: string[]): ConsoleProblem {
+  return { server: "neoforge", ts, level: "ERROR", message: "Failed to handle packet", trace: trace.length === 0 ? [SIGNATURE] : trace };
+}
+
+function vanillaFilterRace(): RegExp {
+  const raw: unknown = JSON.parse(readFileSync(KNOWN_BREAKAGES_FILE, "utf8"));
+  const entry = KnownBreakages.parse(raw, SCENARIOS.map((scenario) => scenario.name)).all().find((candidate) => candidate.id === VANILLA_FILTER_RACE);
+  if (entry?.effect.kind !== "join-race") throw new Error(`${VANILLA_FILTER_RACE} is not a join race in ${KNOWN_BREAKAGES_FILE}`);
+  return entry.effect.console;
+}
+
+function committedLedger(): JoinRaceLedger {
+  return new JoinRaceLedger({ id: VANILLA_FILTER_RACE, symptom: /Network Protocol Error$/, console: vanillaFilterRace(), upstream: "upstream", retries: 5, occurred: () => undefined });
 }
 
 function ledger(recorded: string[]): JoinRaceLedger {
@@ -53,4 +72,27 @@ await test("only problems paired with a refusal or a join are tolerated, and eac
   assert.deepEqual(races.tolerated([refusedJoin, successfulJoin, unpaired]), [refusedJoin, successfulJoin]);
   assert.equal(recorded.length, 2);
   assert.match(recorded[1] ?? "", /^Bot1 joined; neoforge: Failed to handle packet$/);
+});
+
+await test("the vanilla filter race tolerates exactly its two documented forms", () => {
+  const duplicate = problem("10:00:01", "java.lang.IllegalArgumentException: Duplicate handler name: neoforge:vanilla_filter", INJECT_FRAME);
+  const missing = problem("10:00:02", "java.util.NoSuchElementException: net.neoforged.neoforge.network.filters.VanillaConnectionNetworkFilter", PIPELINE_FRAME, FILTER_FRAME, INJECT_FRAME);
+  const races = committedLedger();
+
+  assert.deepEqual(races.refusal("Bot0", "Network Protocol Error", [duplicate]), duplicate);
+  assert.deepEqual(races.refusal("Bot1", "Network Protocol Error", [missing]), missing);
+});
+
+await test("the vanilla filter race does not tolerate any other failure through the network filters", () => {
+  const races = committedLedger();
+  const otherFailures = [
+    problem("10:00:01", "java.lang.NullPointerException: Cannot invoke \"Object.getClass()\"", FILTER_FRAME, INJECT_FRAME),
+    problem("10:00:02", "java.lang.IllegalStateException: unexpected pipeline", INJECT_FRAME),
+    problem("10:00:03", "java.lang.IllegalArgumentException: Duplicate handler name: other:filter", INJECT_FRAME),
+    problem("10:00:04", "java.util.NoSuchElementException: some.other.Handler", PIPELINE_FRAME, "\tat some.other.Frame"),
+  ];
+
+  for (const failure of otherFailures) assert.equal(races.refusal("Bot0", "Network Protocol Error", [failure]), undefined, failure.trace.join("\n"));
+  races.joined("Bot1", otherFailures);
+  assert.deepEqual(races.tolerated(otherFailures), []);
 });

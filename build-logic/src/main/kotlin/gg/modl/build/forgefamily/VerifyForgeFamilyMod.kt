@@ -1,7 +1,9 @@
-package gg.modl.build.mods
+package gg.modl.build.forgefamily
 
 import gg.modl.build.ArchiveEntries
 import gg.modl.build.VerifyDistributionJar
+import gg.modl.build.mods.ForgeFamilyExpectations
+import gg.modl.build.mods.ModAdapter
 import org.gradle.api.provider.ListProperty
 import org.gradle.api.provider.Property
 import org.gradle.api.provider.SetProperty
@@ -12,7 +14,7 @@ import java.io.File
 @CacheableTask
 abstract class VerifyForgeFamilyMod : VerifyDistributionJar() {
     @get:Input
-    abstract val loader: Property<ModLoader>
+    abstract val loader: Property<ForgeFamilyLoader>
 
     @get:Input
     abstract val modId: Property<String>
@@ -28,9 +30,9 @@ abstract class VerifyForgeFamilyMod : VerifyDistributionJar() {
 
     override fun inspect(jar: ArchiveEntries, payloadArchive: File): Findings {
         val expected = ForgeFamilyExpectations(modId.get(), expectedVersion.get(), adapters.get(), java.get(), nestedModules.get())
-        val problems = ForgeFamilyMod.of(loader.get()).problems(jar, expected)
+        val problems = loader.get().jarCheck.problems(jar, expected)
         return Findings(problems, adapters.get().joinToString("") { "  ${it.id}: Minecraft ${it.minecraft}, Java ${java.get()}\n" })
     }
 
-    override fun ownEntry(entry: String): Boolean = ForgeFamilyMod.of(loader.get()).ownEntry(entry, adapters.get())
+    override fun ownEntry(entry: String): Boolean = loader.get().jarCheck.ownEntry(entry, adapters.get())
 }
