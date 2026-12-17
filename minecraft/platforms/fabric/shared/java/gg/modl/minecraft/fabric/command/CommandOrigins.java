@@ -1,6 +1,7 @@
 package gg.modl.minecraft.fabric.command;
 
 import gg.modl.minecraft.core.command.CommandOrigin;
+import gg.modl.minecraft.core.command.ConsoleDispatch;
 import gg.modl.minecraft.fabric.command.CommandSourceFacts.Executor;
 import gg.modl.minecraft.fabric.command.CommandSourceFacts.Source;
 import gg.modl.minecraft.fabric.compat.CommandBlockSources;
@@ -25,19 +26,18 @@ public final class CommandOrigins {
     }
 
     private static CommandSourceFacts factsOf(CommandSourceStack stack) {
-        CommandSourceStackAccess access = (CommandSourceStackAccess) stack;
-        CommandSource source = access.modl$source();
-        boolean silent = access.modl$silent();
+        CommandSource source = ((CommandSourceStackAccess) stack).modl$source();
         @Nullable Entity executor = stack.getEntity();
         if (executor instanceof ServerPlayer player && PlayerCommandSources.of(player) == source) {
-            return new CommandSourceFacts(Source.PLAYER, player.getUUID(), silent, Executor.SOURCE, null);
+            return new CommandSourceFacts(Source.PLAYER, player.getUUID(), ConsoleDispatch.OTHER, Executor.SOURCE, null);
         }
         Source declared = kindOf(source);
         @Nullable UUID sourcePlayer = declared == Source.UNKNOWN ? playerIdOf(source, stack.getServer()) : null;
         Source kind = sourcePlayer != null ? Source.PLAYER : declared;
+        ConsoleDispatch serverDispatch = source instanceof MinecraftServer server ? ServerDispatches.of(server) : ConsoleDispatch.OTHER;
         Executor executes = executorOf(executor, kind);
         @Nullable UUID executorPlayer = executes == Executor.PLAYER && executor != null ? executor.getUUID() : null;
-        return new CommandSourceFacts(kind, sourcePlayer, silent, executes, executorPlayer);
+        return new CommandSourceFacts(kind, sourcePlayer, serverDispatch, executes, executorPlayer);
     }
 
     private static Source kindOf(CommandSource source) {

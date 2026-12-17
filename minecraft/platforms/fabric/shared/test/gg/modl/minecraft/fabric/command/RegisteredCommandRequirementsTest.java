@@ -1,6 +1,7 @@
 package gg.modl.minecraft.fabric.command;
 
 import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.tree.CommandNode;
 import gg.modl.minecraft.core.util.PluginLogger;
 import gg.modl.minecraft.fabric.compat.TestRequirements;
@@ -16,7 +17,7 @@ import revxrsal.commands.Lamp;
 import revxrsal.commands.annotation.Command;
 import revxrsal.commands.command.CommandActor;
 
-import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 
@@ -41,12 +42,25 @@ class RegisteredCommandRequirementsTest {
     }
 
     @Test
-    void everyModlNodeRefusesAStackWithoutAServer() throws ReflectiveOperationException {
+    void aDataPackFunctionWithModlCommandsCompiles() throws ReflectiveOperationException {
         CommandSourceStack compilingFunctions = TestSourceStacks.withoutServer();
 
         for (CommandNode<CommandSourceStack> node : TestSourceStacks.nodesUnder(dispatcher, ROOT)) {
-            assertFalse(TestRequirements.admits(node, compilingFunctions), node.getUsageText());
+            assertTrue(TestRequirements.admits(node, compilingFunctions), node.getUsageText());
         }
+    }
+
+    @Test
+    void nothingRunsOnAStackWithoutAServer() throws ReflectiveOperationException, CommandSyntaxException {
+        CommandSourceStack withoutServer = TestSourceStacks.withoutServer();
+        int executable = 0;
+
+        for (CommandNode<CommandSourceStack> node : TestSourceStacks.nodesUnder(dispatcher, ROOT)) {
+            if (node.getCommand() == null) continue;
+            executable++;
+            assertEquals(0, TestSourceStacks.run(dispatcher, node, withoutServer), node.getUsageText());
+        }
+        assertTrue(executable > 0);
     }
 
     @Test

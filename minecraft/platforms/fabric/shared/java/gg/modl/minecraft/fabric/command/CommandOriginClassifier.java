@@ -19,7 +19,7 @@ final class CommandOriginClassifier {
 
     private static CommandOrigin issuerOf(CommandSourceFacts facts) {
         return switch (facts.source()) {
-            case SERVER -> facts.silent() ? CommandOrigin.function() : CommandOrigin.serverConsole();
+            case SERVER -> facts.serverDispatch().origin();
             case REMOTE_CONSOLE -> CommandOrigin.remoteConsole();
             case COMMAND_BLOCK -> CommandOrigin.commandBlock();
             case PLAYER -> CommandOrigin.player(Objects.requireNonNull(facts.sourcePlayer(), "player source"));

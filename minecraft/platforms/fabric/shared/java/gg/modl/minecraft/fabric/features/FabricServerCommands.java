@@ -8,7 +8,7 @@ import com.mojang.brigadier.context.CommandContext;
 import gg.modl.minecraft.core.command.CommandOrigin;
 import gg.modl.minecraft.fabric.FabricServer;
 import gg.modl.minecraft.fabric.command.CommandOrigins;
-import gg.modl.minecraft.fabric.command.SourceRequirements;
+import gg.modl.minecraft.fabric.command.ServerSources;
 import gg.modl.minecraft.fabric.compat.CommandNodeTypes;
 import gg.modl.minecraft.fabric.compat.Operators;
 import gg.modl.minecraft.fabric.text.Replies;
@@ -48,18 +48,23 @@ public final class FabricServerCommands {
     }
 
     private void register(CommandDispatcher<CommandSourceStack> dispatcher) {
-        Predicate<CommandSourceStack> reloading = SourceRequirements.onServer(source -> reloads != null);
-        Predicate<CommandSourceStack> relaying = SourceRequirements.onServer(source -> proxyCommands != null);
+        Predicate<CommandSourceStack> reloading = source -> reloads != null;
+        Predicate<CommandSourceStack> relaying = source -> proxyCommands != null;
+        Predicate<CommandSourceStack> reloadRequirement = ServerSources.requirement(reloading);
+        Predicate<CommandSourceStack> relayRequirement = ServerSources.requirement(relaying);
         dispatcher.register(LiteralArgumentBuilder.<CommandSourceStack>literal("modlserver")
-                .requires(reloading)
-                .executes(this::reloadUsage)
-                .then(LiteralArgumentBuilder.<CommandSourceStack>literal(RELOAD).requires(reloading).executes(this::reload)));
+                .requires(reloadRequirement)
+                .executes(ServerSources.command(reloading, this::reloadUsage))
+                .then(LiteralArgumentBuilder.<CommandSourceStack>literal(RELOAD)
+                        .requires(reloadRequirement)
+                        .executes(ServerSources.command(reloading, this::reload))));
         dispatcher.register(LiteralArgumentBuilder.<CommandSourceStack>literal("proxycmd")
-                .requires(relaying)
-                .executes(context -> relay(context, ""))
+                .requires(relayRequirement)
+                .executes(ServerSources.command(relaying, context -> relay(context, "")))
                 .then(RequiredArgumentBuilder.<CommandSourceStack, String>argument(COMMAND_LINE, CommandNodeTypes.greedyString())
-                        .requires(relaying)
-                        .executes(context -> relay(context, StringArgumentType.getString(context, COMMAND_LINE)))));
+                        .requires(relayRequirement)
+                        .executes(ServerSources.command(relaying,
+                                context -> relay(context, StringArgumentType.getString(context, COMMAND_LINE))))));
     }
 
     private int reloadUsage(CommandContext<CommandSourceStack> context) {

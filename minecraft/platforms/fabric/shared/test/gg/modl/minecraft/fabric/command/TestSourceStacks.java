@@ -1,6 +1,9 @@
 package gg.modl.minecraft.fabric.command;
 
 import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.context.CommandContextBuilder;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.tree.CommandNode;
 import net.minecraft.commands.CommandSource;
 import net.minecraft.commands.CommandSourceStack;
@@ -40,6 +43,13 @@ public final class TestSourceStacks {
         List<CommandNode<CommandSourceStack>> nodes = new ArrayList<>();
         collect(top, seen, nodes);
         return nodes;
+    }
+
+    public static int run(CommandDispatcher<CommandSourceStack> dispatcher, CommandNode<CommandSourceStack> node,
+                          CommandSourceStack source) throws CommandSyntaxException {
+        CommandContext<CommandSourceStack> context = new CommandContextBuilder<>(dispatcher, source, dispatcher.getRoot(), 0)
+                .build(node.getName());
+        return node.getCommand().run(context);
     }
 
     private static void collect(CommandNode<CommandSourceStack> node, Set<CommandNode<CommandSourceStack>> seen,
