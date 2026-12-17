@@ -17,7 +17,7 @@ public final class ProxyForwardingDetector {
     }
 
     public DetectedForwarding detect() {
-        for (ForwardingSetting setting : ForwardingSetting.values()) {
+        for (ForwardingSetting setting : ForwardingSetting.IN_PRECEDENCE) {
             if (enabled(setting)) return DetectedForwarding.by(setting);
         }
         return DetectedForwarding.none();
