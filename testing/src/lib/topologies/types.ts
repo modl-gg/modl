@@ -1,4 +1,4 @@
-import type { ArtifactId } from "../artifacts";
+import type { ArtifactRef } from "../artifacts";
 import type { ServerConsole } from "../console";
 import type { InstanceClient } from "../instance";
 import type { Logger } from "../log";
@@ -32,7 +32,7 @@ export interface PluginResources {
 export interface PrepareContext {
   state: EnvironmentState;
   resources: PluginResources;
-  artifactPath(id: ArtifactId): string;
+  artifactPath(ref: ArtifactRef): string;
   logger: Logger;
 }
 
@@ -65,7 +65,7 @@ export interface TopologyDefinition {
   panelPort: number;
   servers(options: UpOptions): ServerSpec[];
   roles: { entry: string; core: string; data: string; notices: string };
-  artifacts(options: UpOptions): ArtifactId[];
+  artifacts(options: UpOptions): ArtifactRef[];
   needsServerJar(options: UpOptions): boolean;
   expectedBootProblems: readonly RegExp[];
   prepare(context: PrepareContext): Awaitable<void>;

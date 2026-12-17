@@ -3,13 +3,14 @@ import { cpSync, existsSync, mkdirSync, statSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { yamlText } from "../lib/config-files";
 import { DataDirectories, SetupCodeFiles } from "../lib/contract";
-import { compose, containerLogs, containerState, runDocker } from "../lib/docker";
+import { compose, containerLogs, containerState, harnessLabels, runDocker } from "../lib/docker";
 import { HttpStatus, jsonField, type HttpResult, type SessionCredentials } from "../lib/http";
 import { InstanceClient, InstanceError } from "../lib/instance";
 import { PANEL_JAVA_VERSION, temurinJdk } from "../lib/java-runtime";
 import type { Logger } from "../lib/log";
 import { ContainerLog } from "../lib/logs";
-import { CONTAINER_ASSETS_DIR, REPO_ROOT } from "../lib/paths";
+import { HARNESS_SLOTS } from "../lib/host-slot";
+import { CHECKOUT_ID, CONTAINER_ASSETS_DIR, REPO_ROOT } from "../lib/paths";
 import { nearestFreePort } from "../lib/ports";
 import { serverJarPath } from "../lib/product";
 import { hostUser } from "../lib/settings";
@@ -18,10 +19,13 @@ import { backendJvmOptions, identityMounts, writeIdentityFiles } from "../lib/to
 import { newestModification, readTextFile, removePath, sleep, writeText } from "../lib/util";
 import { REVIEW_DIR, SHOTS_CLOCK_DIR, SHOTS_COMPOSE_FILE, SHOTS_DATA, SHOTS_IDENTITY } from "./paths";
 
-const PROJECT = "modl-shots";
+const PROJECT = `modl-shots-${CHECKOUT_ID}`;
 const SERVICE = "backend";
-const CONTAINER = "modl-shots-backend";
+export const SHOTS_CONTAINER = `${PROJECT}-${SERVICE}`;
+const SHOTS_LANE = "screenshots";
 const PREFERRED_PORT = 18130;
+const HARNESS_BASE_PORTS: readonly number[] = [18123, 18124, 18125, 25700, 25701, 25702, 25750, 25751, 25752, 25753];
+const HARNESS_SLOT_PORT_STRIDE = 1000;
 const CONTAINER_DATA = "/data";
 const CLOCK_FILE = "offset";
 const CLOCK_CACHE_SECONDS = 1;
@@ -85,9 +89,14 @@ function retryAfterMs(result: HttpResult): number {
 
 export type DataSource = { kind: "fresh" } | { kind: "snapshot"; dir: string };
 
+function harnessPortsOfEverySlot(): ReadonlySet<number> {
+  const slots = Array.from({ length: HARNESS_SLOTS }, (_, slot) => slot * HARNESS_SLOT_PORT_STRIDE);
+  return new Set(slots.flatMap((offset) => HARNESS_BASE_PORTS.map((port) => port + offset)));
+}
+
 export class ShotsBackend {
   readonly port: number;
-  readonly log = new ContainerLog(SERVICE, CONTAINER);
+  readonly log = new ContainerLog(SERVICE, SHOTS_CONTAINER);
   private readonly logger: Logger;
   private client: InstanceClient | null = null;
   private offsetMs = 0;
@@ -100,11 +109,11 @@ export class ShotsBackend {
   }
 
   static async open(logger: Logger, preferredPort: number | null = null): Promise<ShotsBackend> {
-    if ((await containerState(CONTAINER)).status === "running") {
-      throw new Error(`a screenshot panel is already running (${CONTAINER}, for example npm run serve); stop it first`);
+    if ((await containerState(SHOTS_CONTAINER)).status === "running") {
+      throw new Error(`a screenshot panel is already running (${SHOTS_CONTAINER}, for example npm run serve); stop it first`);
     }
     await compose(PROJECT, SHOTS_COMPOSE_FILE, ["down", "--volumes", "--timeout", "30"], { allowFailure: true, timeoutMs: 120_000 });
-    return new ShotsBackend(await nearestFreePort(preferredPort ?? PREFERRED_PORT, new Set()), logger);
+    return new ShotsBackend(await nearestFreePort(preferredPort ?? PREFERRED_PORT, harnessPortsOfEverySlot()), logger);
   }
 
   get baseUrl(): string {
@@ -175,7 +184,7 @@ export class ShotsBackend {
   }
 
   async stop(): Promise<void> {
-    const logs = await containerLogs(CONTAINER).catch(() => "");
+    const logs = await containerLogs(SHOTS_CONTAINER).catch(() => "");
     if (logs !== "") writeText(join(REVIEW_DIR, "backend.log"), logs);
     await compose(PROJECT, SHOTS_COMPOSE_FILE, ["down", "--volumes", "--timeout", "60"], { allowFailure: true, timeoutMs: 180_000 });
   }
@@ -238,7 +247,8 @@ export class ShotsBackend {
       services: {
         [SERVICE]: {
           image,
-          container_name: CONTAINER,
+          container_name: SHOTS_CONTAINER,
+          labels: harnessLabels(SHOTS_LANE),
           user: hostUser(),
           working_dir: CONTAINER_DATA,
           entrypoint: ["/bin/sh", "/modl-testing/run.sh"],

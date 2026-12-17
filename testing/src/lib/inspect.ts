@@ -1,7 +1,8 @@
 import { auditConsole, type ConsoleAudit, type ConsoleProblem } from "./console-policy";
 import type { Environment } from "./environment";
+import { requireFabricLoaderVersion } from "./fabric";
 import { JAVA_FEATURE_VERSION } from "./java-runtime";
-import { lineNamed, type PlatformLine } from "./lines";
+import { isFabricLine, lineNamed, type PlatformLine } from "./lines";
 import { entryText } from "./log-entries";
 import { LOG_START, loadMarks, saveMarks, type LogMark } from "./logs";
 import { isLineName, isRemoteBackendKind, isTopologyName, LINE_NAMES, REMOTE_BACKEND_KINDS, TOPOLOGY_NAMES, type TopologyName, type UpOptions } from "./state";
@@ -67,6 +68,7 @@ export interface UpRequest {
   proxyPacketEvents?: boolean | undefined;
   line?: string | undefined;
   java?: string | undefined;
+  fabricLoader?: string | undefined;
   deferSetup?: boolean | undefined;
   updateFixture?: boolean | undefined;
   realClient?: boolean | undefined;
@@ -92,6 +94,12 @@ function javaOverride(line: PlatformLine, version: string | undefined): number |
   return java;
 }
 
+function fabricLoaderOverride(line: PlatformLine, version: string | undefined): string | null {
+  if (version === undefined) return null;
+  if (!isFabricLine(line)) throw new Error(`--fabric-loader applies only to Fabric lines, not ${line.name}`);
+  return requireFabricLoaderVersion(version);
+}
+
 export function upOptions(request: UpRequest): UpOptions {
   if (!isTopologyName(request.topology)) throw new Error(`unknown topology '${request.topology}' (${TOPOLOGY_NAMES.join(", ")})`);
   const backend = request.backend ?? "jar";
@@ -106,6 +114,7 @@ export function upOptions(request: UpRequest): UpOptions {
     proxyPacketEvents: request.proxyPacketEvents ?? true,
     line: line.name,
     java: javaOverride(line, request.java),
+    fabricLoader: fabricLoaderOverride(line, request.fabricLoader),
     deferSetup: request.deferSetup ?? false,
     updateFixture: request.updateFixture ?? false,
     realClient: request.realClient ?? false,

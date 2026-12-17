@@ -9,8 +9,8 @@ const CHECKOUT_PATH_LABEL = "gg.modl.testing.checkout.path";
 const LANE_VALUE = HARNESS_LANE ?? "interactive";
 const ONE_SHOT_REMOVE_TIMEOUT_MS = 60_000;
 
-export function harnessLabels(): Record<string, string> {
-  return { [HARNESS_LABEL]: "1", [CHECKOUT_LABEL]: CHECKOUT_ID, [CHECKOUT_PATH_LABEL]: HARNESS_ROOT, [LANE_LABEL]: LANE_VALUE };
+export function harnessLabels(lane: string = LANE_VALUE): Record<string, string> {
+  return { [HARNESS_LABEL]: "1", [CHECKOUT_LABEL]: CHECKOUT_ID, [CHECKOUT_PATH_LABEL]: HARNESS_ROOT, [LANE_LABEL]: lane };
 }
 
 function labelArguments(): string[] {

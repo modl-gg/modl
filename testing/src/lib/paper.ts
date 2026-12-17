@@ -1,5 +1,6 @@
 import { basename, join } from "node:path";
-import { ARTIFACTS, artifactPath, ensureArtifact, jarsUnder, type ArtifactId, type FillPin, type PaperArtifactId } from "./artifacts";
+import { ARTIFACTS, artifactPath, ensureArtifact, jarsUnder, type ArtifactId, type ArtifactRef, type FillPin, type PaperArtifactId } from "./artifacts";
+import { VIA_BOT_VERSION } from "./bot-versions";
 import { runOneShot } from "./docker";
 import type { ServerConsole } from "./console";
 import { ConnectedPlatforms, type ConnectedPlatform } from "./contract";
@@ -41,7 +42,7 @@ export interface GameServerBuild {
   readonly regionized: boolean;
   readonly reloadRefusal: string | null;
   vanillaCommand(name: string): string;
-  artifacts(forwarding: ForwardingKind, realClient: boolean): ArtifactId[];
+  artifacts(forwarding: ForwardingKind, realClient: boolean): ArtifactRef[];
   prepare(logger: Logger): Promise<void>;
   patchedJars(): string[];
   launch(heapMb: number): PaperLaunch;
@@ -54,8 +55,6 @@ export interface GameServerBuild {
 const FOLIA_RELOAD_REFUSAL = "Folia has no /reload (Bukkit.reload throws UnsupportedOperationException), so modl only restarts with the server";
 
 const VIA_PLUGINS: readonly ArtifactId[] = ["viaversion", "viabackwards"];
-
-const NEWEST_BOT_VERSION = "26.1";
 
 const FLAT_WORLD_LAYERS = [
   { block: "minecraft:bedrock", height: 1 },
@@ -140,10 +139,10 @@ export abstract class PaperBuild implements GameServerBuild {
   }
 
   get botVersion(): string {
-    return this.botsJoinThroughVia ? NEWEST_BOT_VERSION : this.minecraftVersion;
+    return this.botsJoinThroughVia ? VIA_BOT_VERSION : this.minecraftVersion;
   }
 
-  artifacts(_forwarding: ForwardingKind, realClient: boolean): ArtifactId[] {
+  artifacts(_forwarding: ForwardingKind, realClient: boolean): ArtifactRef[] {
     return [this.artifact, ...this.serverPlugins(realClient)];
   }
 
@@ -231,7 +230,7 @@ class BundlerPaper extends PaperBuild {
       jar: join(ARTIFACT_DIR, this.pin.file),
       jvmOptions: [...baseJvmOptions(heapMb), "-Dterminal.jline=false", "-Dterminal.ansi=false", "-DbundlerRepoDir=/bundler"],
       serverArgs: "--nogui",
-      extraVolumes: [`${this.patchDir}:/bundler`],
+      extraVolumes: [`${this.patchDir}:/bundler:ro`],
     };
   }
 

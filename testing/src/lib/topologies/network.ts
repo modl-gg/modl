@@ -1,4 +1,4 @@
-import { ARTIFACTS, type ArtifactId, type ProxyArtifactId } from "../artifacts";
+import { ARTIFACTS, type ArtifactId, type ArtifactRef, type ProxyArtifactId } from "../artifacts";
 import { readYamlValue, type ProxyBackend } from "../config-files";
 import { ConsolePatterns } from "../contract";
 import { slotPort } from "../host-slot";
@@ -169,7 +169,7 @@ function networkTopology(flavor: ProxyFlavor): TopologyDefinition {
     panelPort: slotPort(18124),
     roles: { entry: PROXY, core: PROXY, data: PROXY, notices: PROXY },
     servers: () => [proxySpec(flavor), ...MEMBERS.map(memberSpec)],
-    artifacts: (options: UpOptions): ArtifactId[] => [
+    artifacts: (options: UpOptions): ArtifactRef[] => [
       flavor.proxyJar(lineOf(options)),
       ...lineOf(options).paper.artifacts(flavor.forwardingKind, false),
       ...(options.proxyPacketEvents ? [flavor.packetEvents] : []),

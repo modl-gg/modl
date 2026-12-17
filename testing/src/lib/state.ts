@@ -72,6 +72,7 @@ export interface UpOptions {
   proxyPacketEvents: boolean;
   line: LineName;
   java: number | null;
+  fabricLoader: string | null;
   deferSetup: boolean;
   updateFixture: boolean;
   realClient: boolean;
@@ -142,6 +143,7 @@ const upOptionsSchema: z.ZodType<UpOptions> = z.object({
   proxyPacketEvents: z.boolean(),
   line: z.enum(LINE_NAMES),
   java: z.number().nullable(),
+  fabricLoader: z.string().nullable().default(null),
   deferSetup: z.boolean(),
   updateFixture: z.boolean().default(false),
   realClient: z.boolean().default(false),

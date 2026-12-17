@@ -1,10 +1,11 @@
 import { z } from "zod";
-import { artifactStatuses, ensureArtifacts, ARTIFACT_IDS } from "./lib/artifacts";
+import { artifactStatuses, ensureArtifacts, knownArtifacts } from "./lib/artifacts";
 import { BOT_ACTIONS } from "./lib/bots/actions";
 import { CancelledError } from "./lib/cancellation";
 import { flagPositiveInteger, flagSet, flagText, parseArgs, printOut, type ParsedArgs } from "./lib/cli-args";
 import { botDaemonStatus, botRequest, stopBotDaemon } from "./lib/bots/daemon-client";
 import { Environment } from "./lib/environment";
+import { newestFabricLoader } from "./lib/fabric";
 import { down, status, up } from "./lib/lifecycle";
 import { HTTP_AUTH, HTTP_METHOD } from "./lib/http";
 import { consoleAudits, consoleErrors, markLogs, queryLogs, upOptions, type UpRequest } from "./lib/inspect";
@@ -19,7 +20,17 @@ const logger = createLogger("modl-testing");
 
 const BOOLEAN_FLAGS = new Set(["fresh", "keep-data", "down", "since-mark", "without-proxy-packetevents", "defer-setup", "update-fixture", "file", "help", "retry-failed", "real-client", "plan"]);
 
-function upRequestFrom(flags: ParsedArgs["flags"]): Omit<UpRequest, "topology"> {
+const NEWEST_FABRIC_LOADER = "newest";
+
+async function fabricLoaderRequest(flags: ParsedArgs["flags"]): Promise<string | undefined> {
+  const requested = flagText(flags, "fabric-loader");
+  if (requested !== NEWEST_FABRIC_LOADER) return requested;
+  const newest = await newestFabricLoader();
+  logger.info(`the newest Fabric Loader release is ${newest}`);
+  return newest;
+}
+
+async function upRequestFrom(flags: ParsedArgs["flags"]): Promise<Omit<UpRequest, "topology">> {
   return {
     fresh: flagSet(flags, "fresh"),
     adminEmail: flagText(flags, "admin-email") ?? null,
@@ -27,6 +38,7 @@ function upRequestFrom(flags: ParsedArgs["flags"]): Omit<UpRequest, "topology"> 
     proxyPacketEvents: !flagSet(flags, "without-proxy-packetevents"),
     line: flagText(flags, "line"),
     java: flagText(flags, "java"),
+    fabricLoader: await fabricLoaderRequest(flags),
     deferSetup: flagSet(flags, "defer-setup"),
     updateFixture: flagSet(flags, "update-fixture"),
     realClient: flagSet(flags, "real-client"),
@@ -84,6 +96,8 @@ Environment
      [--defer-setup]                    leave the claim (or owner sign-in) to a scenario or the panel; see connect
      [--update-fixture]                 build and sign test releases and add their mirror; the update scenarios need it
      [--real-client]                    add ViaVersion and ViaBackwards to the standalone Paper for a newer real client
+     [--fabric-loader newest|<version>] Fabric lines only: this Fabric Loader instead of the version catalog's (newest: the
+                                        newest stable release on meta.fabricmc.net, resolved at up and not checksum-pinned)
   lines                                 platform lines: pins, Java, topologies and the scenarios that apply
   down [--keep-data]                    stop everything, verify nothing is left (data removed unless --keep-data)
   status | doctor
@@ -182,7 +196,7 @@ async function main(argv: readonly string[]): Promise<number> {
   const environment = () => Environment.current(logger);
   switch (command) {
     case "up": {
-      const report = await up(upOptions({ ...upRequestFrom(flags), topology: rest[0] ?? "" }), logger);
+      const report = await up(upOptions({ ...(await upRequestFrom(flags)), topology: rest[0] ?? "" }), logger);
       out(report);
       return report.problems.length > 0 ? 2 : 0;
     }
@@ -216,7 +230,7 @@ async function main(argv: readonly string[]): Promise<number> {
       return 0;
     }
     case "deps": {
-      if (rest[0] === "fetch") await ensureArtifacts(ARTIFACT_IDS, logger);
+      if (rest[0] === "fetch") await ensureArtifacts(knownArtifacts(), logger);
       out(await artifactStatuses());
       return 0;
     }
@@ -316,7 +330,9 @@ async function main(argv: readonly string[]): Promise<number> {
     }
     case "scenario": {
       if (rest.length === 0) throw new Error("usage: scenario <name...|all>");
-      const autoUp = suiteAutoUp(flagText(flags, "up"), upRequestFrom(flags));
+      const topology = flagText(flags, "up");
+      if (topology === undefined && flagText(flags, "fabric-loader") !== undefined) throw new Error("--fabric-loader chooses what --up boots; add --up <topology>");
+      const autoUp = suiteAutoUp(topology, await upRequestFrom(flags));
       const downAfter = flagSet(flags, "down");
       const interruption = new AbortController();
       const releaseSignals = downAfter ? interruptOnSignal(interruption) : () => undefined;

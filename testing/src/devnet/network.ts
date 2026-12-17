@@ -29,7 +29,7 @@ import { BEHIND_PROXY_MODE } from "../lib/topologies/modl-config";
 import { connectionFile, loadPluginResources } from "../lib/topologies/server-files";
 import { errorMessage, readTextFile, removePath, sha256OfFile, sleep } from "../lib/util";
 import { writeDevCompose } from "./compose";
-import { DEV_ARTIFACTS, installPlugins, panelUrlInside, panelUrlOnHost, seedServer, writeBotGateKey, writeMemberKey } from "./files";
+import { DEV_ARTIFACTS, installPlugins, panelUrlInside, panelUrlOnHost, seedServer, writeBotGateKey, writeMemberKey, writeViaProtocols } from "./files";
 import {
   BACKEND_NAMES,
   DEV_BOT_DAEMON,
@@ -243,7 +243,11 @@ export class DevNetwork {
     await PAPER_BUILDS.paperLatest.prepare(this.logger);
     await PAPER_BUILDS.paperLegacy.prepare(this.logger);
     const unseeded = DEV_SERVER_NAMES.filter((name) => !this.state.seeded.includes(name));
-    if (unseeded.length === 0 && this.state.installed !== null) return;
+    if (unseeded.length > 0 || this.state.installed === null) await this.seedAndInstall(unseeded);
+    await writeViaProtocols();
+  }
+
+  private async seedAndInstall(unseeded: readonly DevServerName[]): Promise<void> {
     const pluginJar = requirePluginJar();
     requireEmbeddedArchive();
     const resources = await loadPluginResources(pluginJar);
@@ -423,6 +427,7 @@ export class DevNetwork {
     const running = await this.runningServers();
     await this.stopAll();
     await ensureArtifacts(DEV_ARTIFACTS, this.logger);
+    await writeViaProtocols();
     await this.install(pluginJar);
     if (running.length === 0) return this.overview();
     writeDevCompose(this.state.ports);
