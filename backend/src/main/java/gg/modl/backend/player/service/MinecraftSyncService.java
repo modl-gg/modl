@@ -5,7 +5,6 @@ import gg.modl.backend.instance.PublicUrls;
 import gg.modl.backend.player.data.Player;
 import gg.modl.backend.player.data.PlayerNotification;
 import gg.modl.backend.player.data.punishment.Punishment;
-import gg.modl.backend.player.data.punishment.PunishmentModificationType;
 import gg.modl.backend.player.data.punishment.ResolvedCategory;
 import gg.modl.backend.player.dto.response.SimplePunishmentView;
 import gg.modl.backend.player.dto.response.ActiveStaffMemberView;
@@ -175,14 +174,10 @@ public class MinecraftSyncService {
         String uuid = player.getMinecraftUuid().toString();
         String username = PlayerDataUtils.extractLatestUsername(player.getUsernames());
 
-        Set<String> categoriesWithActiveStarted = new HashSet<>();
+        Set<String> categoriesInForce = new HashSet<>();
         Map<String, Punishment> oldestUnstartedPerCategory = new LinkedHashMap<>();
-        Set<String> endedCategories = new HashSet<>();
 
         for (Punishment punishment : player.getPunishments()) {
-            boolean active = statusCalculator.isPunishmentActive(punishment);
-            String category = statusCalculator.getEffectiveCategory(punishment).displayName();
-
             boolean recentlyModified = punishment.getModifications()
                 .stream()
                 .anyMatch(mod -> mod.date() != null && mod.date().isAfter(lastSync));
@@ -190,15 +185,6 @@ public class MinecraftSyncService {
                 recentlyModifiedPunishments.add(new SyncPunishmentEntry(
                     uuid, username,
                     PunishmentMapper.toSimplePunishment(punishment, types, statusCalculator, resolvedIssuers)));
-            }
-
-            boolean recentlyEnded = punishment.getModifications()
-                .stream()
-                .anyMatch(mod -> mod.date() != null
-                                 && mod.date().isAfter(lastSync)
-                                 && PunishmentModificationType.endsEnforcement(mod.type()));
-            if (recentlyEnded && category != null) {
-                endedCategories.add(category);
             }
 
             if (punishment.getTypeOrdinal() == Punishment.KICK_TYPE_ORDINAL && punishment.getStarted() == null) {
@@ -210,22 +196,17 @@ public class MinecraftSyncService {
                 continue;
             }
 
-            if (!active) {
+            String category = statusCalculator.getEffectiveCategory(punishment).displayName();
+            if (category == null || !statusCalculator.isPunishmentActive(punishment)) {
                 continue;
             }
 
-            if (punishment.getStarted() != null
-                && punishment.getIssued() != null
-                && punishment.getIssued().isAfter(lastSync)
-                && category != null) {
+            if (punishment.getStarted() != null) {
                 pendingPunishments.add(new SyncPunishmentEntry(
                     uuid, username,
                     PunishmentMapper.toSimplePunishment(punishment, types, statusCalculator, resolvedIssuers)));
-            }
-
-            if (category != null && punishment.getStarted() != null) {
-                categoriesWithActiveStarted.add(category);
-            } else if (category != null && punishment.getStarted() == null) {
+                categoriesInForce.add(category);
+            } else {
                 Punishment existing = oldestUnstartedPerCategory.get(category);
                 if (existing == null
                     || (punishment.getIssued() != null
@@ -237,26 +218,10 @@ public class MinecraftSyncService {
         }
 
         for (Map.Entry<String, Punishment> entry : oldestUnstartedPerCategory.entrySet()) {
-            if (!categoriesWithActiveStarted.contains(entry.getKey())) {
+            if (!categoriesInForce.contains(entry.getKey())) {
                 pendingPunishments.add(new SyncPunishmentEntry(
                     uuid, username,
                     PunishmentMapper.toSimplePunishment(entry.getValue(), types, statusCalculator, resolvedIssuers)));
-            }
-        }
-
-        if (!endedCategories.isEmpty()) {
-            for (Punishment punishment : player.getPunishments()) {
-                if (!statusCalculator.isPunishmentActive(punishment) || punishment.getStarted() == null) {
-                    continue;
-                }
-
-                String category = statusCalculator.getEffectiveCategory(punishment).displayName();
-                if (category != null && endedCategories.contains(category)) {
-                    pendingPunishments.add(new SyncPunishmentEntry(
-                        uuid, username,
-                        PunishmentMapper.toSimplePunishment(punishment, types, statusCalculator, resolvedIssuers)));
-                    endedCategories.remove(category);
-                }
             }
         }
     }

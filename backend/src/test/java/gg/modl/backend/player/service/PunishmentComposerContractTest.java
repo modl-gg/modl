@@ -130,6 +130,22 @@ class PunishmentComposerContractTest {
     }
 
     @SqlContractTest
+    void punishmentsInForceIssuedBeforeTheLastSyncStillReachTheirOnlinePlayer(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
+            PunishmentServices services = services(database);
+            PunishmentStore store = services.store();
+            String player = store.addPlayer("imported");
+            store.issue(player, draft("OLDBANID", BAN, null, NOW, null), ResolvedCategory.BAN);
+            store.issue(player, draft("OLDMUTEI", MUTE, null, NOW, null), ResolvedCategory.MUTE);
+
+            database.clock().advance(Duration.ofDays(2));
+
+            assertThat(idsOf(sync(database, services, List.of(player)).data().pendingPunishments()))
+                .containsExactlyInAnyOrder("OLDBANID", "OLDMUTEI");
+        }
+    }
+
+    @SqlContractTest
     void aSingleRollbackUnblocksThePlayerAndTheLinkedAltButCountsAsARollback(DialectTarget target) {
         try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
             PunishmentServices services = services(database);
