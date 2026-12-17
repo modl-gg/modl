@@ -1,5 +1,5 @@
 import { join } from "node:path";
-import type { TestBot } from "../lib/bots/bot";
+import type { KnownJoinRace, TestBot } from "../lib/bots/bot";
 import { cancellable, cancellationError } from "../lib/cancellation";
 import { BotPool, entryTarget } from "../lib/bots/pool";
 import type { ConsoleResult, ConsoleRunOptions } from "../lib/console";
@@ -84,6 +84,13 @@ export interface StepRecord {
   consoleProblems?: ConsoleProblem[];
 }
 
+export interface KnownOccurrence {
+  breakage: string;
+  detail: string;
+}
+
+export type JoinRaceSource = (record: (occurrence: KnownOccurrence) => void) => KnownJoinRace | null;
+
 export interface ScenarioReport {
   scenario: string;
   description: string;
@@ -95,6 +102,7 @@ export interface ScenarioReport {
   reason?: string;
   steps: StepRecord[];
   notes: string[];
+  knownOccurrences?: KnownOccurrence[];
   file?: string;
 }
 
@@ -125,12 +133,14 @@ export class ScenarioContext {
   readonly env: Environment;
   readonly logger: Logger;
   private readonly report: ScenarioReport;
+  private readonly joinRace: KnownJoinRace | null;
 
-  constructor(env: Environment, logger: Logger, report: ScenarioReport) {
+  constructor(env: Environment, logger: Logger, report: ScenarioReport, joinRace: KnownJoinRace | null) {
     this.env = env;
     this.logger = logger;
     this.report = report;
-    this.pool = new BotPool(() => entryTarget(env.state), logger);
+    this.joinRace = joinRace;
+    this.pool = new BotPool(() => entryTarget(env.state, joinRace), logger);
   }
 
   get topology(): TopologyName {
@@ -172,7 +182,7 @@ export class ScenarioContext {
       record.error = errorMessage(error);
     }
     await sleep(400);
-    const problems = await this.env.problems(marks, this.problemsExpectedInStep);
+    const problems = this.withoutKnownRace(await this.env.problems(marks, this.problemsExpectedInStep));
     const firstProblem = problems[0];
     if (firstProblem) {
       record.consoleProblems = problems;
@@ -197,6 +207,16 @@ export class ScenarioContext {
     }
     this.logger.info(`PASS ${name} (${record.ms}ms)`);
     return outcome.value;
+  }
+
+  private withoutKnownRace(problems: readonly ConsoleProblem[]): ConsoleProblem[] {
+    const race = this.joinRace;
+    if (race === null) return [...problems];
+    return problems.filter((problem) => {
+      const known = race.console.test([problem.message, ...problem.trace].join("\n"));
+      if (known) race.occurred(`${problem.server}: ${problem.message}`);
+      return !known;
+    });
   }
 
   async sendReload(server: string): Promise<void> {
@@ -300,7 +320,7 @@ function reportFile(report: ScenarioReport): string {
   return join(REPORTS_DIR, "scenarios", report.topology, `${report.scenario}--${report.line}--${stamp}.json`);
 }
 
-export async function runScenario(scenario: Scenario, env: Environment, logger: Logger): Promise<RunResult> {
+export async function runScenario(scenario: Scenario, env: Environment, logger: Logger, joinRaceSource: JoinRaceSource): Promise<RunResult> {
   const report: ScenarioReport = {
     scenario: scenario.name,
     description: scenario.description,
@@ -318,7 +338,10 @@ export async function runScenario(scenario: Scenario, env: Environment, logger: 
     return { report, ok: true };
   }
   logger.info(`=== ${scenario.name} (${env.state.topology}, ${env.state.options.line} line): ${scenario.description}`);
-  const context = new ScenarioContext(env, logger, report);
+  const joinRace = joinRaceSource((occurrence) => {
+    report.knownOccurrences = [...(report.knownOccurrences ?? []), occurrence];
+  });
+  const context = new ScenarioContext(env, logger, report, joinRace);
   try {
     if (!scenario.setupPhase) await context.connectPendingServers("the servers waiting for the API key are connected");
     await scenario.run(context);

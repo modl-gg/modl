@@ -6,6 +6,7 @@ import { network, networkBungee } from "./network";
 import { remote } from "./remote";
 import { standalone } from "./standalone";
 import type { TopologyDefinition } from "./types";
+import { BOT_GATEWAY_MEMORY_MB, botGatewayVersion } from "./bot-gateway";
 
 export const TOPOLOGIES: Record<TopologyName, TopologyDefinition> = { standalone, network, "network-bungee": networkBungee, remote };
 
@@ -19,9 +20,10 @@ export function publishedPorts(definition: TopologyDefinition, options: Paramete
 const UNCAPPED_SERVER_HEADROOM_MB = 512;
 
 export function topologyMemoryMegabytes(options: UpOptions): number {
+  const gateway = botGatewayVersion(options) === null ? 0 : BOT_GATEWAY_MEMORY_MB;
   return TOPOLOGIES[options.topology]
     .servers(options)
-    .reduce((total, spec) => total + (spec.memory === null ? settings().backendHeapMb + UNCAPPED_SERVER_HEADROOM_MB : memoryMegabytes(spec.memory.limit)), 0);
+    .reduce((total, spec) => total + (spec.memory === null ? settings().backendHeapMb + UNCAPPED_SERVER_HEADROOM_MB : memoryMegabytes(spec.memory.limit)), gateway);
 }
 
 export function corePlatform(options: UpOptions): string {

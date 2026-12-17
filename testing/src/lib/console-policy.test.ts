@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { scanProblems } from "./console-policy";
+import { isModlEntry, scanProblems } from "./console-policy";
 import { PaperProblems } from "./contract";
 import { parseEntries } from "./log-entries";
 
@@ -50,4 +50,16 @@ await test("the reload command tree race is expected on every pinned Paper line"
 await test("another failure on Paper's command builder stays a problem during a reload", () => {
   const entries = consoleLines("2026-12-17T06:14:08.352Z", OTHER_ASYNC_BUILDER_FAILURE);
   assert.equal(scanProblems("survival", entries, [PaperProblems.reloadCommandTreeRace]).length, 1);
+});
+
+await test("modl lines are recognized in the console layout of every server software", () => {
+  const layouts = [
+    "[09:18:50 INFO]: [modl] Setup code: ABCD-EFGH.",
+    "09:18:50 [INFO] [modl] Setup code: ABCD-EFGH.",
+    "[09:18:50] [modl-embedded-server/INFO]: [modl] Setup code: ABCD-EFGH.",
+    "[09:18:50] [modl-embedded-server/INFO] [modl/]: [modl] Setup code: ABCD-EFGH.",
+    "[09:18:50] [modl-embedded-server/INFO] [gg.modl.minecraft.core/MODL]: [modl] Setup code: ABCD-EFGH.",
+  ];
+  for (const layout of layouts) assert.ok(consoleLines("t", [layout]).every(isModlEntry), layout);
+  assert.ok(!consoleLines("t", ["[09:18:50] [main/INFO] [minecraft/DedicatedServer]: Starting minecraft server"]).some(isModlEntry));
 });

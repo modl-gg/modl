@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { ARTIFACTS, type ArtifactId } from "../lib/artifacts";
+import { ARTIFACTS } from "../lib/artifacts";
 import { upOptions } from "../lib/inspect";
 import { lineNamed, lineTopologies } from "../lib/lines";
 import type { LineName, TopologyName } from "../lib/state";
 import { notApplicableReason, type ScenarioReport } from "./framework";
 import { SCENARIOS, scenarioByName } from "./index";
-import { KNOWN_BREAKAGES_FILE, KnownBreakages, settleRetry, worthRetrying, type PinnedVersion } from "./known-breakages";
+import { HARNESS_PINS, KNOWN_BREAKAGES_FILE, KnownBreakages, pinName, settleRetry, worthRetrying, type PinKey, type PinnedVersion } from "./known-breakages";
 
 const NAMES = SCENARIOS.map((scenario) => scenario.name);
 const BRAND_PROBLEM = "java.lang.IllegalStateException: Brand already set to vanilla";
@@ -49,11 +49,13 @@ await test("the committed registry is valid, names real scenarios, and each entr
   const raw: unknown = JSON.parse(readFileSync(KNOWN_BREAKAGES_FILE, "utf8"));
   const breakages = KnownBreakages.parse(raw, NAMES);
   for (const breakage of breakages.all()) {
-    for (const name of breakage.scenarios) {
-      const scenario = scenarioByName(name);
-      const places = breakage.lines.flatMap((line) => breakage.topologies.filter((topology) => lineTopologies(lineNamed(line)).includes(topology)).map((topology) => upOptions({ topology, line })));
-      assert.ok(places.some((options) => notApplicableReason(scenario, options) === null), `${breakage.id} binds ${name} where it never runs`);
+    const places = breakage.lines.flatMap((line) => breakage.topologies.filter((topology) => lineTopologies(lineNamed(line)).includes(topology)).map((topology) => upOptions({ topology, line })));
+    const scenarios = breakage.scenarios === "all" ? SCENARIOS : breakage.scenarios.map(scenarioByName);
+    for (const scenario of scenarios) {
+      if (breakage.scenarios === "all") continue;
+      assert.ok(places.some((options) => notApplicableReason(scenario, options) === null), `${breakage.id} binds ${scenario.name} where it never runs`);
     }
+    assert.ok(places.some((options) => scenarios.some((scenario) => notApplicableReason(scenario, options) === null)), `${breakage.id} applies nowhere`);
   }
 });
 
@@ -61,7 +63,7 @@ await test("every committed entry is bound to the current pins, so a pin bump ne
   const raw: unknown = JSON.parse(readFileSync(KNOWN_BREAKAGES_FILE, "utf8"));
   for (const breakage of KnownBreakages.parse(raw, NAMES).all()) {
     for (const pin of breakage.pins) {
-      assert.equal(ARTIFACTS[pin.artifact].version, pin.version, `${breakage.id} is bound to ${pin.artifact} ${pin.version}; rerun its scenarios on the new pin, then rebind or remove it`);
+      assert.equal(HARNESS_PINS(pin.key), pin.version, `${breakage.id} is bound to ${pinName(pin.key)} ${pin.version}; rerun its scenarios on the new pin, then rebind or remove it`);
     }
   }
 });
@@ -90,7 +92,7 @@ await test("a pass where a breakage is in force fails and names the entry to rem
 });
 
 await test("an entry applies only to its scenarios, topologies, lines, and current pins", () => {
-  const otherPin: PinnedVersion = (artifact: ArtifactId) => `${ARTIFACTS[artifact].version}-next`;
+  const otherPin: PinnedVersion = (key: PinKey) => `${HARNESS_PINS(key)}-next`;
   const failing = report("failed", { problem: BRAND_PROBLEM });
   assert.equal(registry({}, otherPin).judge(failing).kind, "as-run");
   assert.equal(registry({}, otherPin).judge(report("passed")).kind, "as-run");
@@ -102,8 +104,12 @@ await test("an entry applies only to its scenarios, topologies, lines, and curre
 
 await test("an invalid registry is refused", () => {
   assert.throws(() => registry({ symptom: "(" }), /symptom is not a regular expression/);
-  assert.throws(() => registry({ pins: { nothing: "1" } }), /not an artifact/);
+  assert.throws(() => registry({ pins: { nothing: "1" } }), /neither an artifact/);
+  assert.throws(() => registry({ pins: { "server:no-such-line": "1" } }), /neither an artifact/);
   assert.throws(() => registry({ pins: {} }), /at least one artifact/);
+  assert.throws(() => registry({ effect: { kind: "join-race", retries: 0, console: "x" } }));
+  assert.throws(() => registry({ effect: { kind: "join-race", retries: 1 } }));
+  assert.throws(() => registry({ scenarios: "some" }));
   assert.throws(() => registry({ scenarios: ["no-such-scenario"] }), /no-such-scenario/);
   assert.throws(() => registry({ topologies: ["lan"] }));
   assert.throws(() => registry({ since: "yesterday" }));
@@ -134,4 +140,48 @@ await test("a retry rescues a failure only by passing", () => {
   const failedAgain = settleRetry(first, breakages.judge(report("failed", { reason: "another check failed" })));
   assert.deepEqual(failedAgain, { judgement: { kind: "as-run", status: "failed", reason: "another check failed" }, decidedBy: "retry" });
   assert.equal(settleRetry(first, breakages.judge(report("passed"))).judgement.kind, "breakage-gone");
+});
+
+const RACE_LINE = "neoforge-26.4";
+const RACE_PIN = { [`server:${RACE_LINE}`]: HARNESS_PINS({ kind: "server", line: RACE_LINE }) };
+
+function raceRegistry(pinnedVersion?: PinnedVersion): KnownBreakages {
+  return registry({ id: "loader-join-race", scenarios: "all", topologies: ["standalone"], lines: [RACE_LINE], pins: RACE_PIN, symptom: "Network Protocol Error$", effect: { kind: "join-race", retries: 3, console: "NetworkFilters\\.cleanIfNecessary" } }, pinnedVersion);
+}
+
+function raceReport(status: ScenarioReport["status"], retries: number, reason?: string): ScenarioReport {
+  const knownOccurrences = Array.from({ length: retries }, (_, index) => ({ breakage: "loader-join-race", detail: `Bot${String(index)} refused: Network Protocol Error` }));
+  return { ...report(status, { topology: "standalone", line: RACE_LINE, ...(reason === undefined ? {} : { reason }) }), knownOccurrences };
+}
+
+await test("a server build pin binds an entry to the loader build of its line", () => {
+  assert.ok(raceRegistry().joinRace("smoke", "standalone", RACE_LINE, () => undefined) !== null);
+  assert.equal(raceRegistry((key) => `${HARNESS_PINS(key)}-next`).joinRace("smoke", "standalone", RACE_LINE, () => undefined), null);
+  assert.equal(raceRegistry().joinRace("smoke", "network", RACE_LINE, () => undefined), null);
+});
+
+await test("a join race hands bots its symptoms and records every occurrence", () => {
+  const recorded: string[] = [];
+  const race = raceRegistry().joinRace("ban-kick", "standalone", RACE_LINE, (occurrence) => recorded.push(`${occurrence.breakage}: ${occurrence.detail}`));
+  assert.ok(race !== null);
+  assert.equal(race.retries, 3);
+  assert.ok(race.symptom.test("Bot0 could not join: Network Protocol Error"));
+  assert.ok(!race.symptom.test("You are banned"));
+  assert.ok(race.console.test("at net.neoforged.neoforge.network.filters.NetworkFilters.cleanIfNecessary(NetworkFilters.java:63)"));
+  race.occurred("Bot0 refused: Network Protocol Error");
+  assert.deepEqual(recorded, ["loader-join-race: Bot0 refused: Network Protocol Error"]);
+});
+
+await test("a pass while the race occurred is counted apart and never as a clean pass", () => {
+  const judgement = raceRegistry().judge(raceReport("passed", 2));
+  assert.equal(judgement.kind, "known-race");
+  assert.equal(judgement.status, "passed");
+  assert.match(judgement.reason, /known breakage loader-join-race occurred 2 time\(s\): Bot0 refused: Network Protocol Error; Bot1 refused/);
+  assert.ok(!worthRetrying(judgement));
+});
+
+await test("a join race that did not happen in a run is not reported gone, and one out of retries is known broken", () => {
+  assert.equal(raceRegistry().judge(raceReport("passed", 0)).kind, "as-run");
+  assert.equal(raceRegistry().judge(raceReport("failed", 3, "Bot3 could not join: Network Protocol Error")).kind, "known-broken");
+  assert.equal(raceRegistry().judge(raceReport("failed", 1, "Bot3 could not join: You are banned")).kind, "as-run");
 });

@@ -1,6 +1,7 @@
 import { SetupPhases } from "../lib/contract";
 import { upOptions, type UpRequest } from "../lib/inspect";
 import { LINES, lineTopologies, type PlatformLine } from "../lib/lines";
+import { MOD_LOADERS, type ModLoaderId } from "../lib/mod-targets";
 import type { TimingPlace } from "../lib/scenario-timings";
 import { NEWEST_TESTED_JAVA } from "../lib/java-runtime";
 import { DEFAULT_LINE, DEFAULT_REMOTE_BACKEND, REMOTE_BACKEND_KINDS, type LineName, type TopologyName, type UpOptions } from "../lib/state";
@@ -23,7 +24,7 @@ import { setupWizard } from "../scenarios/setup";
 import { smoke } from "../scenarios/smoke";
 import { whitelist } from "../scenarios/whitelist";
 
-export const MATRIX_TIERS = ["quick", "full", "ci", "fabric"] as const;
+export const MATRIX_TIERS = ["quick", "full", "ci", ...MOD_LOADERS] as const;
 export type MatrixTier = (typeof MATRIX_TIERS)[number];
 
 export function isMatrixTier(value: string): value is MatrixTier {
@@ -82,7 +83,7 @@ function fullTierStages(line: PlatformLine): Stage[] {
       return lineTopologies(line).map((topology) => covered(topology, line.name, DEFERRED));
     case "legacy":
       return lineTopologies(line).map((topology) => covered(topology, line.name, {}));
-    case "fabric":
+    case "mod":
       return [];
   }
 }
@@ -99,14 +100,18 @@ function fullPlan(): TierPlan {
   return { reference: REFERENCE_LINE, stages: [...LINES.flatMap(fullTierStages), ...otherBackendStages(), newestJavaStage()] };
 }
 
-function fabricPlan(): TierPlan {
-  const fabricLines = LINES.filter((line) => line.matrix === "fabric").map((line) => line.name);
-  const oldest = fabricLines.at(0);
-  const newest = fabricLines.at(-1);
-  if (oldest === undefined || newest === undefined) throw new Error("no Fabric lines are defined");
-  const stages: Stage[] = fabricLines.map((line) => covered("standalone", line, DEFERRED));
-  for (const line of new Set([oldest, newest])) stages.push(covered("network", line, DEFERRED), covered("remote", line, DEFERRED));
-  return { reference: newest, stages };
+const MOD_PROXY_TOPOLOGIES: readonly TopologyName[] = ["network", "remote"];
+
+function modPlan(loader: ModLoaderId): TierPlan {
+  const lines = LINES.filter((line) => line.loader === loader);
+  const newest = lines.at(-1);
+  if (newest === undefined) throw new Error(`no ${loader} lines are defined`);
+  const stages: Stage[] = lines.map((line) => covered("standalone", line.name, DEFERRED));
+  for (const topology of MOD_PROXY_TOPOLOGIES) {
+    const supporting = lines.filter((line) => lineTopologies(line).includes(topology)).map((line) => line.name);
+    for (const line of new Set([supporting.at(0), supporting.at(-1)])) if (line !== undefined) stages.push(covered(topology, line, DEFERRED));
+  }
+  return { reference: newest.name, stages };
 }
 
 export function tierPlan(tier: MatrixTier): TierPlan {
@@ -114,7 +119,9 @@ export function tierPlan(tier: MatrixTier): TierPlan {
     case "full":
       return fullPlan();
     case "fabric":
-      return fabricPlan();
+    case "neoforge":
+    case "forge":
+      return modPlan(tier);
     case "ci":
       return { reference: REFERENCE_LINE, stages: [listed("standalone", REFERENCE_LINE, {}, QUICK_STANDALONE)] };
     case "quick":

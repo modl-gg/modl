@@ -1,32 +1,19 @@
 import { join } from "node:path";
 import { z } from "zod";
 import { ARTIFACTS, artifactPath, ensureArtifact, jarsUnder, SOFTWARE_NAMES, type ArtifactRef } from "./artifacts";
-import { VIA_BOT_VERSION } from "./bot-versions";
 import { requestSignal } from "./cancellation";
 import type { ServerConsole } from "./console";
 import { ConnectedPlatforms } from "./contract";
 import { catalogFabricApi, fabricProxyLite } from "./fabric-artifacts";
-import { compareReleases, MOD_TARGETS, packetEventsMissing, type ModTarget } from "./mod-targets";
+import { MOD_TARGETS, packetEventsMissing, type ModTarget } from "./mod-targets";
 import { runOneShot } from "./docker";
 import { temurinJre } from "./java-runtime";
 import type { Logger } from "./log";
-import {
-  answersNoon,
-  baseJvmOptions,
-  DAY_TIMELINE_QUERY,
-  DAYTIME_QUERY,
-  MODERN_WORLD_RULES,
-  NOON,
-  PEACEFUL_FLAT_WORLD,
-  type ForwardingKind,
-  type GameServerBuild,
-  type PaperLaunch,
-  type ServerInstall,
-  type TimeOfDayQuery,
-} from "./paper";
+import { modReloadRefusal, VanillaTraits } from "./mod-servers";
+import { baseJvmOptions, jarEntry, PEACEFUL_FLAT_WORLD, type ForwardingKind, type GameServerBuild, type PaperLaunch, type ServerInstall } from "./paper";
 import { ARTIFACT_DIR } from "./paths";
 import { packetEventsVersion } from "./packetevents-artifacts";
-import { catalogVersion, requireFabricModJar } from "./product";
+import { catalogVersion, requireModJar } from "./product";
 import { hostUser, settings } from "./settings";
 import { publishServerInstall, serverInstallDir } from "./server-installs";
 import { installMods, writeServerProperties } from "./topologies/server-files";
@@ -40,18 +27,11 @@ const PROXY_LITE_CONFIG = join("config", "FabricProxy-Lite.toml");
 const LOADER_VERSIONS_URL = "https://meta.fabricmc.net/v2/versions/loader";
 const LOADER_VERSION = /^\d+(\.\d+)+$/;
 
-const CAMEL_CASE_WORLD_RULES: readonly string[] = ["gamerule doDaylightCycle false", "gamerule doWeatherCycle false", NOON, "weather clear"];
-
-export type FabricWorldRules = "camel-case" | "snake-case";
-
 export interface FabricVersion {
-  minecraft: string;
+  vanilla: VanillaTraits;
   loader: string;
   java: number;
   packetEventsMissing: string | null;
-  worldRules: FabricWorldRules;
-  timeOfDay: TimeOfDayQuery;
-  botsJoinThroughVia: boolean;
 }
 
 function proxyLiteConfig(secret: string): string {
@@ -137,14 +117,12 @@ export async function startFabricServerOnce(
   return { exitCode: result.code, output: `${result.stdout}${result.stderr}` };
 }
 
-const FIRST_SNAKE_CASE_RULES = "1.21.11";
-const FIRST_DAY_TIMELINE_MAJOR = 26;
-
 export class FabricBuild implements GameServerBuild {
   readonly software = SOFTWARE_NAMES.fabric;
   readonly connectedPlatform = ConnectedPlatforms.fabric;
   readonly regionized = false;
-  readonly reloadRefusal = "Fabric has no plugin reload (/reload reloads only data packs), so modl only restarts with the server";
+  readonly reloadRefusal = modReloadRefusal(SOFTWARE_NAMES.fabric);
+  readonly botGateway = null;
   private readonly target: FabricVersion;
 
   constructor(target: FabricVersion) {
@@ -164,15 +142,15 @@ export class FabricBuild implements GameServerBuild {
   }
 
   get version(): string {
-    return `${this.target.minecraft} (loader ${this.loaderVersion})`;
+    return `${this.target.vanilla.minecraft} (loader ${this.loaderVersion})`;
   }
 
   get minecraftVersion(): string {
-    return this.target.minecraft;
+    return this.target.vanilla.minecraft;
   }
 
   get botVersion(): string {
-    return this.target.botsJoinThroughVia ? VIA_BOT_VERSION : this.target.minecraft;
+    return this.target.vanilla.botVersion;
   }
 
   get java(): number {
@@ -184,16 +162,16 @@ export class FabricBuild implements GameServerBuild {
   }
 
   private get installDir(): string {
-    return serverInstallDir(fabricInstallName(this.target.minecraft, this.target.loader));
+    return serverInstallDir(fabricInstallName(this.target.vanilla.minecraft, this.target.loader));
   }
 
   private modArtifacts(forwarding: ForwardingKind): ArtifactRef[] {
     if (forwarding === "bungeecord") throw new Error("Fabric servers take proxy forwarding only from Velocity (FabricProxy-Lite)");
     return [
-      catalogFabricApi(this.target.minecraft),
+      catalogFabricApi(this.target.vanilla.minecraft),
       ...(this.target.packetEventsMissing === null ? (["packeteventsFabric"] as const) : []),
-      ...(forwarding === "velocity" ? [fabricProxyLite(this.target.minecraft)] : []),
-      ...(this.target.botsJoinThroughVia ? (["viafabric26", "viabackwardsFabric"] as const) : []),
+      ...(forwarding === "velocity" ? [fabricProxyLite(this.target.vanilla.minecraft)] : []),
+      ...(this.target.vanilla.botsNeedVia ? (["viafabric26", "viabackwardsFabric"] as const) : []),
     ];
   }
 
@@ -202,7 +180,7 @@ export class FabricBuild implements GameServerBuild {
   }
 
   async prepare(logger: Logger): Promise<void> {
-    await installFabricServer(this.target.minecraft, this.target.loader, this.target.java, logger);
+    await installFabricServer(this.target.vanilla.minecraft, this.target.loader, this.target.java, logger);
   }
 
   patchedJars(): string[] {
@@ -210,7 +188,7 @@ export class FabricBuild implements GameServerBuild {
   }
 
   launch(heapMb: number): PaperLaunch {
-    return { jar: join(this.installDir, LAUNCH_JAR), jvmOptions: baseJvmOptions(heapMb), serverArgs: "nogui", extraVolumes: [] };
+    return { entry: jarEntry(join(this.installDir, LAUNCH_JAR)), jvmOptions: baseJvmOptions(heapMb), serverArgs: "nogui", extraVolumes: [] };
   }
 
   async install(install: ServerInstall): Promise<void> {
@@ -224,32 +202,28 @@ export class FabricBuild implements GameServerBuild {
     writeText(join(install.dir, LAUNCHER_PROPERTIES), `serverJar=${CONTAINER_INSTALL_DIR}/${MINECRAFT_SERVER_JAR}\n`);
     if (install.forwarding.kind === "velocity") writeText(join(install.dir, PROXY_LITE_CONFIG), proxyLiteConfig(install.forwarding.secret));
     const mods = this.modArtifacts(install.forwarding.kind).map(artifactPath);
-    await installMods(install.dir, [...mods, requireFabricModJar()]);
+    await installMods(install.dir, [...mods, requireModJar("fabric")]);
   }
 
   worldRules(): readonly string[] {
-    return this.target.worldRules === "camel-case" ? CAMEL_CASE_WORLD_RULES : MODERN_WORLD_RULES;
+    return this.target.vanilla.worldRules();
   }
 
   async readTimeOfDay(serverConsole: ServerConsole): Promise<string> {
-    return serverConsole.rcon(this.target.timeOfDay.command);
+    return this.target.vanilla.readTimeOfDay(serverConsole);
   }
 
   answersNoon(timeOfDay: string): boolean {
-    return answersNoon(timeOfDay);
+    return this.target.vanilla.answersNoon(timeOfDay);
   }
 }
 
 function fabricBuild(target: ModTarget): FabricBuild {
-  const dayTimeline = Number(target.minecraft.split(".")[0]) >= FIRST_DAY_TIMELINE_MAJOR;
   return new FabricBuild({
-    minecraft: target.minecraft,
+    vanilla: new VanillaTraits(target.minecraft),
     loader: catalogFabricLoader(),
     java: target.java,
     packetEventsMissing: packetEventsMissing(target, packetEventsVersion()),
-    worldRules: compareReleases(target.minecraft, FIRST_SNAKE_CASE_RULES) >= 0 ? "snake-case" : "camel-case",
-    timeOfDay: dayTimeline ? DAY_TIMELINE_QUERY : DAYTIME_QUERY,
-    botsJoinThroughVia: dayTimeline,
   });
 }
 

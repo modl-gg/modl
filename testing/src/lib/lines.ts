@@ -1,13 +1,14 @@
 import { ARTIFACTS, type VelocityArtifactId } from "./artifacts";
 import { requireTestedBotVersion } from "./bot-versions";
 import { FABRIC_BUILDS, FabricBuild } from "./fabric";
-import { MOD_TARGETS, modLineName, type ModTarget } from "./mod-targets";
+import { FORGE_FAMILY_BUILDS } from "./forge-servers";
+import { MOD_LOADERS, MOD_TARGETS, modLineName, proxyForwardingMissing, type ModLoaderId, type ModTarget } from "./mod-targets";
 import { temurinJre } from "./java-runtime";
 import { PAPER_BUILDS, type GameServerBuild } from "./paper";
 import { settings } from "./settings";
 import { isPaperLineName, TOPOLOGY_NAMES, type LineName, type PaperLineName, type TopologyName, type UpOptions } from "./state";
 
-export type MatrixRole = "current" | "legacy" | "fabric";
+export type MatrixRole = "current" | "legacy" | "mod";
 
 export interface PlatformLine {
   name: LineName;
@@ -16,21 +17,42 @@ export interface PlatformLine {
   velocity: VelocityArtifactId | null;
   unavailable: Partial<Record<TopologyName, string>>;
   matrix: MatrixRole;
+  loader: ModLoaderId | null;
 }
 
-const FABRIC_BEHIND_BUNGEECORD =
-  "Fabric servers take proxy forwarding only from Velocity (FabricProxy-Lite); the network topology covers Fabric behind a proxy";
+const VELOCITY_FORWARDING_MOD: Readonly<Record<ModLoaderId, string>> = {
+  fabric: "FabricProxy-Lite",
+  neoforge: "Proxy-Compatible-Forge",
+  forge: "Proxy-Compatible-Forge",
+};
 
-function fabricLine(target: ModTarget): PlatformLine {
-  const build = FABRIC_BUILDS.get(target.minecraft);
-  if (build === undefined) throw new Error(`no Fabric build for Minecraft ${target.minecraft}`);
+function behindBungeeCord(loader: ModLoaderId, software: string): string {
+  return `${software} servers take proxy forwarding only from Velocity (${VELOCITY_FORWARDING_MOD[loader]}); the network topology covers ${software} behind a proxy`;
+}
+
+function modBuild(loader: ModLoaderId, target: ModTarget): GameServerBuild {
+  const build = loader === "fabric" ? FABRIC_BUILDS.get(target.minecraft) : FORGE_FAMILY_BUILDS[loader].get(target.minecraft);
+  if (build === undefined) throw new Error(`no ${loader} build for Minecraft ${target.minecraft}`);
+  return build;
+}
+
+function modLineDescription(loader: ModLoaderId, build: GameServerBuild): string {
+  const server = `${build.software} dedicated server for Minecraft ${build.minecraftVersion}`;
+  const gateway = build.botGateway === null ? "" : "; bots join through a ViaProxy gateway";
+  return loader === "fabric" ? `${server} with Fabric API, the modl mod, and newest Velocity${gateway}` : `${server} with the modl mod and newest Velocity${gateway}`;
+}
+
+function modLine(loader: ModLoaderId, target: ModTarget): PlatformLine {
+  const build = modBuild(loader, target);
+  const forwarding = proxyForwardingMissing(target);
   return {
-    name: modLineName("fabric", target),
-    description: `Fabric dedicated server for Minecraft ${target.minecraft} with Fabric API, the modl mod, and newest Velocity`,
+    name: modLineName(loader, target),
+    description: modLineDescription(loader, build),
     paper: build,
     velocity: "velocityLatest",
-    unavailable: { "network-bungee": FABRIC_BEHIND_BUNGEECORD },
-    matrix: "fabric",
+    unavailable: { ...(forwarding === null ? {} : { network: forwarding }), "network-bungee": behindBungeeCord(loader, build.software) },
+    matrix: "mod",
+    loader,
   };
 }
 
@@ -42,6 +64,7 @@ export const PAPER_LINES: Record<PaperLineName, PlatformLine> = {
     velocity: "velocityLatest",
     unavailable: {},
     matrix: "current",
+    loader: null,
   },
   "1.21": {
     name: "1.21",
@@ -50,6 +73,7 @@ export const PAPER_LINES: Record<PaperLineName, PlatformLine> = {
     velocity: "velocity121",
     unavailable: {},
     matrix: "current",
+    loader: null,
   },
   legacy: {
     name: "legacy",
@@ -63,6 +87,7 @@ export const PAPER_LINES: Record<PaperLineName, PlatformLine> = {
         "Paper 1.8.8 has no Velocity modern forwarding, and 1.8 networks run behind BungeeCord, which the network-bungee topology covers",
     },
     matrix: "legacy",
+    loader: null,
   },
   folia: {
     name: "folia",
@@ -71,27 +96,32 @@ export const PAPER_LINES: Record<PaperLineName, PlatformLine> = {
     velocity: "velocityLatest",
     unavailable: {},
     matrix: "current",
+    loader: null,
   },
 };
 
-const FABRIC_LINES: readonly PlatformLine[] = MOD_TARGETS.fabric.map((target) => fabricLine(target));
+const MOD_LINES: readonly PlatformLine[] = MOD_LOADERS.flatMap((loader) => MOD_TARGETS[loader].map((target) => modLine(loader, target)));
 
 function withTestedBots(lines: readonly PlatformLine[]): readonly PlatformLine[] {
   for (const line of lines) requireTestedBotVersion(line.paper.botVersion, line.name);
   return lines;
 }
 
-export const LINES: readonly PlatformLine[] = withTestedBots([...Object.values(PAPER_LINES), ...FABRIC_LINES]);
+export const LINES: readonly PlatformLine[] = withTestedBots([...Object.values(PAPER_LINES), ...MOD_LINES]);
 
 export function lineNamed(name: LineName): PlatformLine {
   if (isPaperLineName(name)) return PAPER_LINES[name];
-  const line = FABRIC_LINES.find((candidate) => candidate.name === name);
+  const line = MOD_LINES.find((candidate) => candidate.name === name);
   if (line === undefined) throw new Error(`unknown line '${name}'`);
   return line;
 }
 
 export function isFabricLine(line: PlatformLine): boolean {
   return line.paper instanceof FabricBuild;
+}
+
+export function isModLine(line: PlatformLine): boolean {
+  return line.loader !== null;
 }
 
 export type LineChoice = Pick<UpOptions, "line"> & Partial<Pick<UpOptions, "fabricLoader">>;

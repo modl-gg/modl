@@ -7,7 +7,7 @@ import { jsonArray, jsonField, jsonString } from "../lib/http";
 import { readJarEntry, walkJar } from "../lib/jar";
 import { MariaDbSidecar } from "../lib/mariadb-sidecar";
 import { lineOf } from "../lib/lines";
-import { FABRIC_LINE_NAMES, type LineName, type TopologyName, type UpOptions } from "../lib/state";
+import { MOD_LINE_NAMES, type LineName, type TopologyName, type UpOptions } from "../lib/state";
 import { modlDir } from "../lib/topologies/server-files";
 import { offlineUuid, removePath } from "../lib/util";
 import { COVERAGE, defineScenario, type Coverage, type Scenario, type ScenarioContext } from "./framework";
@@ -690,25 +690,25 @@ const VANILLA: SourcePlugin = {
   expects: { banReason: "Cheating", muteMillis: MUTE_HOURS * HOUR_MS, warnings: false, kicks: false, ipBans: "unattributed", pardonIssuer: null, lifted: false, history: true },
 };
 
-const FABRIC_SERVER_CREATED = "2026-01-01 12:00:00 +0000";
+const MOD_SERVER_CREATED = "2026-01-01 12:00:00 +0000";
 const UNUSED_ADDRESS = "203.0.113.7";
-const NOT_ON_A_FABRIC_PROXY = "a Fabric server has no BungeeCord forwarding, and on Velocity the core runs on the proxy, where the ban lists are carried from a Paper member";
+const NOT_ON_A_MOD_PROXY = "a mod server has no BungeeCord forwarding, and on Velocity the core runs on the proxy, where the ban lists are carried from a Paper member";
 
 function vanillaBanLists(serverDir: string, names: SeedNames): void {
-  const entry = { created: FABRIC_SERVER_CREATED, source: "Server", expires: "forever" };
+  const entry = { created: MOD_SERVER_CREATED, source: "Server", expires: "forever" };
   writeFileSync(join(serverDir, "banned-players.json"),
     JSON.stringify([{ uuid: offlineUuid(names.banned), name: names.banned, ...entry, reason: "Cheating" }], null, 2));
   writeFileSync(join(serverDir, "banned-ips.json"), JSON.stringify([{ ip: UNUSED_ADDRESS, ...entry, reason: IP_BAN_REASON }], null, 2));
 }
 
-const VANILLA_ON_FABRIC: SourcePlugin = {
-  scenario: "vanilla-import-fabric",
+const VANILLA_ON_MODS: SourcePlugin = {
+  scenario: "vanilla-import-mods",
   source: "vanilla",
-  description: "the banned-players.json and banned-ips.json of a Fabric server arrive in modl (the lists are written in the server's own format: modl replaces /ban, and Fabric has no minecraft: command names to reach the vanilla one)",
+  description: "the banned-players.json and banned-ips.json of a Fabric, NeoForge, or Forge server arrive in modl (the lists are written in the server's own format: modl replaces /ban, and the mod servers have no minecraft: command names to reach the vanilla one)",
   topologies: PAPER_TOPOLOGIES,
-  lines: FABRIC_LINE_NAMES,
+  lines: MOD_LINE_NAMES,
   coverage: COVERAGE.onePerCorePlatform,
-  proxies: { velocity: NOT_ON_A_FABRIC_PROXY, bungeecord: NOT_ON_A_FABRIC_PROXY },
+  proxies: { velocity: NOT_ON_A_MOD_PROXY, bungeecord: NOT_ON_A_MOD_PROXY },
   folders: [],
   jars: [],
   cleanupFiles: ["banned-players.json", "banned-ips.json"],
@@ -779,4 +779,4 @@ export const libertybansImport = pluginImportScenario(LIBERTYBANS);
 export const banmanagerImport = pluginImportScenario(BANMANAGER);
 export const bansystemImport = pluginImportScenario(BANSYSTEM);
 export const vanillaImport = pluginImportScenario(VANILLA);
-export const vanillaImportOnFabric = pluginImportScenario(VANILLA_ON_FABRIC);
+export const vanillaImportOnMods = pluginImportScenario(VANILLA_ON_MODS);

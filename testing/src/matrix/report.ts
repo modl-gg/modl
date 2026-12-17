@@ -64,7 +64,7 @@ function resultsWith(outcomes: readonly JobOutcome[], keep: (result: SuiteResult
 }
 
 export function flakyResults(outcomes: readonly JobOutcome[]): { outcome: JobOutcome; result: SuiteResult }[] {
-  return resultsWith(outcomes, (result) => result.firstAttempt !== undefined && result.status === "passed");
+  return resultsWith(outcomes, (result) => result.status === "passed" && (result.firstAttempt !== undefined || result.knownOccurrences !== undefined));
 }
 
 export interface MatrixRun {
@@ -106,7 +106,11 @@ export function markdown(run: MatrixRun): string {
     const breakage = result.knownBreakage === undefined ? "" : `${result.knownBreakage.id}: ${result.knownBreakage.upstream}; `;
     return `- ${outcome.job.id} / ${result.scenario}: ${breakage}${result.reason ?? "no reason"}${link(result.report)}`;
   });
-  const flaky = flakyResults(outcomes).map(({ outcome, result }) => `- ${outcome.job.id} / ${result.scenario}: first attempt ${result.firstAttempt?.reason ?? "failed"}${link(result.firstAttempt?.report)}`);
+  const flaky = flakyResults(outcomes).map(({ outcome, result }) =>
+    result.firstAttempt === undefined
+      ? `- ${outcome.job.id} / ${result.scenario}: ${result.knownBreakage?.id ?? "known breakage"}: ${result.reason ?? "occurred"}${link(result.report)}`
+      : `- ${outcome.job.id} / ${result.scenario}: first attempt ${result.firstAttempt.reason ?? "failed"}${link(result.firstAttempt.report)}`,
+  );
   return [
     `# Scenario matrix (${run.tier})`,
     "",
@@ -120,6 +124,6 @@ export function markdown(run: MatrixRun): string {
     "",
     ...(failures.length + crashed.length + stoppedJobs.length > 0 ? ["## Failures", "", ...crashed, ...stoppedJobs, ...failures, ""] : []),
     ...(knownBroken.length > 0 ? ["## Known breakages", "", ...knownBroken, ""] : []),
-    ...(flaky.length > 0 ? ["## Flaky (passed on the second attempt)", "", ...flaky, ""] : []),
+    ...(flaky.length > 0 ? ["## Flaky (passed on the second attempt, or while a known breakage occurred)", "", ...flaky, ""] : []),
   ].join("\n");
 }

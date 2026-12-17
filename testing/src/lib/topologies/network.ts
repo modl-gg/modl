@@ -4,7 +4,7 @@ import { ConsolePatterns } from "../contract";
 import { slotPort, TOPOLOGY_BASE_PORTS } from "../host-slot";
 import { panelHostJava } from "../java-runtime";
 import { lineOf, requireVelocity, type PlatformLine } from "../lines";
-import type { ForwardingKind } from "../paper";
+import { jarEntry, type ForwardingKind } from "../paper";
 import { LOG_START, type LogMark } from "../logs";
 import { settings } from "../settings";
 import { requireServer, type MemberDetection, type MinecraftKind, type TopologyName, type UpOptions } from "../state";
@@ -212,7 +212,7 @@ function networkTopology(flavor: ProxyFlavor): TopologyDefinition {
           state: context.state,
           spec: proxySpec(flavor),
           minimumJava: panelHostJava(ARTIFACTS[proxyJar].java),
-          jar: context.artifactPath(proxyJar),
+          entry: jarEntry(context.artifactPath(proxyJar)),
           jvmOptions: flavor.jvmOptions(settings().embeddedHost.heapMb),
           serverArgs: "",
           pterodactyl: true,

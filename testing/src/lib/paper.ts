@@ -11,8 +11,14 @@ import { publishServerInstall, serverInstallDir } from "./server-installs";
 import { hostUser } from "./settings";
 import { installPlugins, writePaperFiles, type ProxyForwarding } from "./topologies/server-files";
 
+export type ServerEntry = { kind: "jar"; file: string } | { kind: "argument-file"; file: string };
+
+export function jarEntry(file: string): ServerEntry {
+  return { kind: "jar", file };
+}
+
 export interface PaperLaunch {
-  jar: string;
+  entry: ServerEntry;
   jvmOptions: string[];
   serverArgs: string;
   extraVolumes: string[];
@@ -41,6 +47,7 @@ export interface GameServerBuild {
   readonly java: number;
   readonly regionized: boolean;
   readonly reloadRefusal: string | null;
+  readonly botGateway: string | null;
   vanillaCommand(name: string): string;
   artifacts(forwarding: ForwardingKind, realClient: boolean): ArtifactRef[];
   prepare(logger: Logger): Promise<void>;
@@ -111,6 +118,7 @@ export abstract class PaperBuild implements GameServerBuild {
   readonly artifact: PaperArtifactId;
   readonly connectedPlatform = ConnectedPlatforms.spigot;
   readonly packetEventsMissing = null;
+  readonly botGateway = null;
   private readonly botsJoinThroughVia: boolean;
   private readonly bungeeCordSetting: BungeeCordSettingFile;
 
@@ -235,7 +243,7 @@ class BundlerPaper extends PaperBuild {
 
   launch(heapMb: number): PaperLaunch {
     return {
-      jar: join(ARTIFACT_DIR, this.pin.file),
+      entry: jarEntry(join(ARTIFACT_DIR, this.pin.file)),
       jvmOptions: [...baseJvmOptions(heapMb), "-Dterminal.jline=false", "-Dterminal.ansi=false", "-DbundlerRepoDir=/bundler"],
       serverArgs: "--nogui",
       extraVolumes: [`${this.patchDir}:/bundler:ro`],
@@ -261,7 +269,7 @@ class LegacyPaperclipPaper extends PaperBuild {
 
   launch(heapMb: number): PaperLaunch {
     return {
-      jar: join(this.patchDir, "cache", `patched_${this.minecraftVersion}.jar`),
+      entry: jarEntry(join(this.patchDir, "cache", `patched_${this.minecraftVersion}.jar`)),
       jvmOptions: baseJvmOptions(heapMb),
       serverArgs: "--nojline",
       extraVolumes: [],

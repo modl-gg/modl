@@ -31,16 +31,23 @@ import {
 } from "./state";
 import { containerName, projectName } from "./topologies/compose";
 import { publishedPorts, TOPOLOGIES } from "./topologies/index";
+import { BOT_GATEWAY_SERVICE, botGatewayVersion, waitForBotGateway } from "./topologies/bot-gateway";
 import { RELEASE_MIRROR_SERVICE, ReleaseMirror } from "./topologies/release-mirror";
 import { loadPluginResources } from "./topologies/server-files";
 import type { BootStep, PrepareContext, TopologyDefinition } from "./topologies/types";
 import { errorMessage, randomSecret, removePath, sleep, writeText } from "./util";
 
+async function runs(topology: TopologyName, service: string): Promise<boolean> {
+  return (await containerState(containerName(topology, service))).status === "running";
+}
+
 async function portsNotHeldByThisEnvironment(definition: TopologyDefinition, options: UpOptions): Promise<number[]> {
+  const gatewayHoldsEntry = botGatewayVersion(options) !== null && (await runs(definition.name, BOT_GATEWAY_SERVICE));
   const ports = await Promise.all(
     definition.servers(options).map(async (spec) => {
-      const running = (await containerState(containerName(definition.name, spec.name))).status === "running";
-      return running ? [] : [spec.ports.game, spec.ports.rcon, spec.ports.http].filter((port): port is number => port !== undefined);
+      if (await runs(definition.name, spec.name)) return [];
+      const game = gatewayHoldsEntry && spec.name === definition.roles.entry ? undefined : spec.ports.game;
+      return [game, spec.ports.rcon, spec.ports.http].filter((port): port is number => port !== undefined);
     }),
   );
   return ports.flat();
@@ -190,6 +197,10 @@ export async function up(options: UpOptions, logger: Logger): Promise<UpReport> 
   const steps = await bootSteps(definition, environment, options).catch((error: unknown) => {
     throw new Error(`${definition.name} did not come up: ${errorMessage(error)}\nInspect with "logs <server>" or "errors"; tear down with "down".`);
   });
+  if (botGatewayVersion(options) !== null) {
+    await environment.composeUp([BOT_GATEWAY_SERVICE]);
+    await waitForBotGateway(containerName(options.topology, BOT_GATEWAY_SERVICE));
+  }
   state.bootedAt = new Date().toISOString();
   environment.save();
   return {

@@ -12,14 +12,14 @@ export const MODL_FOLDER = join("plugins", "modl");
 
 export const MODS_FOLDER = "mods";
 
-export const FABRIC_MODL_FOLDER = join("config", "modl");
+export const MOD_MODL_FOLDER = join("config", "modl");
 
-export function isFabricServer(serverDir: string): boolean {
+export function isModServer(serverDir: string): boolean {
   return existsSync(join(serverDir, MODS_FOLDER));
 }
 
 export function modlFolderOf(serverDir: string): string {
-  return isFabricServer(serverDir) ? FABRIC_MODL_FOLDER : MODL_FOLDER;
+  return isModServer(serverDir) ? MOD_MODL_FOLDER : MODL_FOLDER;
 }
 
 export function modlDir(serverDir: string): string {

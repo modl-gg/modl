@@ -15,6 +15,7 @@ import { ownerApiKey } from "./owner-api-key";
 import { releaseMirrorEnvironment } from "./release-mirror";
 import { patchConnection, writeConnection, writeModlConfig, writeServerFeatures } from "./server-files";
 import type { BootContext, BootStep, PrepareContext, ServerSpec, TopologyDefinition } from "./types";
+import { jarEntry } from "../paper";
 
 const BACKEND = "backend";
 const PAPER = "paper";
@@ -128,7 +129,7 @@ export const remote: TopologyDefinition = {
       state: context.state,
       spec: backendSpec(context.state.options),
       minimumJava: PANEL_JAVA_VERSION,
-      jar: serverJar,
+      entry: jarEntry(serverJar),
       jvmOptions: backendJvmOptions(settings().backendHeapMb),
       serverArgs: "",
       environment: jarBackendEnvironment(context.state),

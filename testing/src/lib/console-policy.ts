@@ -29,6 +29,7 @@ export const BENIGN_PROBLEMS: readonly PatternRule[] = [
   { id: "spawn-biome", pattern: /Unable to find spawn biome/ },
   { id: "vanilla-offline-profile-lookup", pattern: /Couldn't find profile with name: \S+(\s+com\.mojang\.authlib\.exceptions\.MinecraftClientHttpException)?/ },
   { id: "sqlite-native-access", pattern: ConsolePatterns.sqliteNativeAccessWarning },
+  { id: "minecraft-netty-kqueue-probe", pattern: /Appender DebugFile[\s\S]*io\.netty\.channel\.kqueue\.Native/ },
   { id: "jvm-native-access", pattern: /terminally deprecated|sun\.misc\.Unsafe|--enable-native-access|restricted method in java\.lang/ },
 ];
 
@@ -43,7 +44,7 @@ export interface ConsoleProblem {
   trace: string[];
 }
 
-const CONSOLE_TIMESTAMP = /^\s*(?:\[\d{2}:\d{2}:\d{2} [A-Z]+\]:?|\d{2}:\d{2}:\d{2} \[[A-Z]+\]|\[\d{2}:\d{2}:\d{2}\] \[[^\]]+\/[A-Z]+\]:) /;
+const CONSOLE_TIMESTAMP = /^\s*(?:\[\d{2}:\d{2}:\d{2} [A-Z]+\]:?|\d{2}:\d{2}:\d{2} \[[A-Z]+\]|\[\d{2}:\d{2}:\d{2}\] \[[^\]]+\/[A-Z]+\](?: \[[^\]]*\/[A-Z]*\])?:) /;
 const MODL_TAG = new RegExp(`${CONSOLE_TIMESTAMP.source}\\[(?:modl|gg\\.modl\\.[\\w.$]+)\\]:? `);
 
 export function isModlEntry(entry: ConsoleEntry): boolean {

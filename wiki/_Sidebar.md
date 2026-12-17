@@ -6,6 +6,7 @@
 - [Proxy Network](Proxy-Network)
 - [Separate Panel](Separate-Panel)
 - [Fabric](Fabric)
+- [NeoForge and Forge](NeoForge-and-Forge)
 - [First Run](First-Run)
 - [Panel Port and Tunnels](Panel-Port-and-Tunnels)
 - [HTTPS and Reverse Proxy](HTTPS-and-Reverse-Proxy)

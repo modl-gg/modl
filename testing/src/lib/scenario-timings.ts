@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { z } from "zod";
 import { CACHE_DIR } from "./paths";
-import { FABRIC_LINE_NAMES } from "./state";
+import { MOD_LOADERS } from "./mod-targets";
 import { writeJson } from "./util";
 
 const TIMINGS_FILE = join(CACHE_DIR, "scenario-timings.json");
@@ -10,7 +10,6 @@ const DEFAULT_SCENARIO_SECONDS = 45;
 const DEFAULT_BOOT_SECONDS = 90;
 const WEIGHT_OF_LATEST = 0.5;
 const BOOT_ENTRY = "boot";
-const FABRIC_FAMILY = "fabric";
 const TIMINGS = z.record(z.string(), z.number().nonnegative());
 
 export interface TimingPlace {
@@ -20,7 +19,7 @@ export interface TimingPlace {
 }
 
 function lineFamily(line: string): string {
-  return FABRIC_LINE_NAMES.some((name) => name === line) ? FABRIC_FAMILY : line;
+  return MOD_LOADERS.find((loader) => line.startsWith(`${loader}-`)) ?? line;
 }
 
 function placeTopology(place: TimingPlace): string {

@@ -1,7 +1,7 @@
 import { patchYamlFile, readYamlValue } from "../lib/config-files";
 import { CommandBlockCommands, CommandSourceMessages, ConsoleCommands, ConsolePatterns, PlayerNotices, SignCommands } from "../lib/contract";
-import { isFabricLine, lineOf } from "../lib/lines";
-import { FABRIC_LINE_NAMES } from "../lib/state";
+import { isModLine, lineOf } from "../lib/lines";
+import { MOD_LINE_NAMES } from "../lib/state";
 import { modlConfigFile } from "../lib/topologies/server-files";
 import { COVERAGE, defineScenario, type ScenarioContext } from "./framework";
 import type { TestBot } from "../lib/bots/bot";
@@ -67,7 +67,7 @@ async function expectNotWarned(t: ScenarioContext, target: TestBot, since: numbe
   t.check(`${target.username} is not warned`, notices.length === 0, notices.map((message) => message.text));
 }
 
-async function refusedThenAllowed(t: ScenarioContext, players: Players, fabric: boolean): Promise<void> {
+async function refusedThenAllowed(t: ScenarioContext, players: Players, modded: boolean): Promise<void> {
   const { actor, target } = players;
   const warn = ConsoleCommands.warn(target.username, WARN_REASON);
   const warnAsActor = CommandBlockCommands.executeAs(actor.username, warn);
@@ -105,8 +105,8 @@ async function refusedThenAllowed(t: ScenarioContext, players: Players, fabric: 
     await expectNotWarned(t, target, since);
   });
 
-  if (fabric) {
-    await t.step("on Fabric, RCON running /execute as a player follows execute_as", async () => {
+  if (modded) {
+    await t.step("on a mod server, RCON running /execute as a player follows execute_as", async () => {
       await setSwitches(t, false, false);
       const refusedSince = target.lastSeq;
       t.expectMatch("the RCON reply names command_sources.execute_as", await rcon(t, warnAsActor), CommandSourceMessages.executeAsOff);
@@ -165,7 +165,7 @@ export const commandSources = defineScenario({
     "command blocks and /execute as are refused with a message naming their config.yml switch, sign click commands are always refused on Paper (also through /execute as another player), a command block runs as the console once command_sources.command_blocks is on and /modl reload ran, /execute as runs with the target player's role once command_sources.execute_as is on, and a non-staff player gains no staff power through either",
   topologies: ["standalone"],
   coverage: COVERAGE.everywhere,
-  lines: ["latest", "1.21", ...FABRIC_LINE_NAMES],
+  lines: ["latest", "1.21", ...MOD_LINE_NAMES],
   async run(t: ScenarioContext) {
     const file = modlConfigFile(t.env.server(t.coreServer).dataDir);
     const saved = new Map(SWITCHES.map((key): [string, unknown] => [key, readYamlValue(file, key)]));
@@ -177,9 +177,9 @@ export const commandSources = defineScenario({
         await rcon(t, CommandBlockCommands.forceload(x, z));
         return { actor, target };
       });
-      const fabric = isFabricLine(lineOf(t.env.state.options));
-      await refusedThenAllowed(t, players, fabric);
-      if (!fabric) await signClicksAreRefused(t, players);
+      const modded = isModLine(lineOf(t.env.state.options));
+      await refusedThenAllowed(t, players, modded);
+      if (!modded) await signClicksAreRefused(t, players);
     } finally {
       await t.step(
         "the command block is removed and command_sources is restored",

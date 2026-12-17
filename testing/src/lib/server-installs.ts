@@ -5,7 +5,7 @@ import { runningMountSources } from "./docker";
 import { BUNDLER_DIR, SOURCE_DIR } from "./paths";
 import { publishOnce } from "./published-directory";
 
-const INSTALL_PROCEDURE_SOURCES: readonly string[] = ["paper.ts", "fabric.ts", "published-directory.ts", "server-installs.ts"].map((file) => join(SOURCE_DIR, "lib", file));
+const INSTALL_PROCEDURE_SOURCES: readonly string[] = ["paper.ts", "fabric.ts", "forge-servers.ts", "published-directory.ts", "server-installs.ts"].map((file) => join(SOURCE_DIR, "lib", file));
 
 let procedureDigest: string | null = null;
 

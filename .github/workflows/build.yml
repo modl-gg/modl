@@ -240,7 +240,7 @@ jobs:
           path: |
             testing/.cache/artifacts
             testing/.cache/server-installs
-          key: harness-artifacts-${{ hashFiles('testing/src/lib/*artifacts.ts', 'testing/src/lib/lines.ts', 'testing/src/lib/paper.ts', 'testing/src/lib/fabric.ts', 'testing/src/lib/published-directory.ts', 'testing/src/lib/server-installs.ts', 'gradle/libs.versions.toml', 'minecraft/platforms/*/targets.json') }}
+          key: harness-artifacts-${{ hashFiles('testing/src/lib/*artifacts.ts', 'testing/src/lib/lines.ts', 'testing/src/lib/paper.ts', 'testing/src/lib/fabric.ts', 'testing/src/lib/forge-servers.ts', 'testing/src/lib/published-directory.ts', 'testing/src/lib/server-installs.ts', 'gradle/libs.versions.toml', 'minecraft/platforms/*/targets.json') }}
 
       - name: Build the release artifacts
         env:
@@ -352,7 +352,7 @@ jobs:
           path: |
             testing/.cache/artifacts
             testing/.cache/server-installs
-          key: harness-artifacts-${{ hashFiles('testing/src/lib/*artifacts.ts', 'testing/src/lib/lines.ts', 'testing/src/lib/paper.ts', 'testing/src/lib/fabric.ts', 'testing/src/lib/published-directory.ts', 'testing/src/lib/server-installs.ts', 'gradle/libs.versions.toml', 'minecraft/platforms/*/targets.json') }}
+          key: harness-artifacts-${{ hashFiles('testing/src/lib/*artifacts.ts', 'testing/src/lib/lines.ts', 'testing/src/lib/paper.ts', 'testing/src/lib/fabric.ts', 'testing/src/lib/forge-servers.ts', 'testing/src/lib/published-directory.ts', 'testing/src/lib/server-installs.ts', 'gradle/libs.versions.toml', 'minecraft/platforms/*/targets.json') }}
 
       - name: Build the release artifacts
         env:

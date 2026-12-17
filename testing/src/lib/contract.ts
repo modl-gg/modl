@@ -9,8 +9,8 @@ export const ConsolePatterns = {
   paperReady: /Done \([\d.,]+s\)! For help/,
   velocityReady: /Done \([\d.,]+s\)!/,
   bungeecordReady: /Listening on \/\S+:\d+/,
-  pluginBooted: /modl is running \((?:Spigot|Velocity|BungeeCord|Fabric)\)\./,
-  memberBooted: /modl is running \((?:Spigot|Fabric), behind-proxy mode\)\./,
+  pluginBooted: /modl is running \((?:Spigot|Velocity|BungeeCord|Fabric|NeoForge|Forge)\)\./,
+  memberBooted: /modl is running \((?:Spigot|Fabric|NeoForge|Forge), behind-proxy mode\)\./,
   bukkitReloadComplete: /Reload complete\./,
   commandWhileStarting: /Connection to panel failed\. Please try again in a moment\./,
   modlVersionReply: /modl v\S+ - Moderation and Support Management System/,
@@ -54,7 +54,7 @@ export const ConsolePatterns = {
   setupCode: /(?:Setup|Owner sign-in) code: ([A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4})\. Open (.+?\/setup) and enter it \(valid 1 hour\)\./,
   setupCodeFile: /The code is also saved in (\S+)\./,
   setupConfigFallback: /If this console is unreliable, stop the server, set /,
-  memberModeDetected: /Proxy forwarding is enabled on this server \((?:\S+\.yml \S+|FabricProxy-Lite)\), so \S+ was created with mode: behind-proxy\./,
+  memberModeDetected: /Proxy forwarding is enabled on this server \((?:\S+\.yml \S+|FabricProxy-Lite|Proxy-Compatible-Forge|NeoVelocity)\), so \S+ was created with mode: behind-proxy\./,
   networkProxyCommandRunning: /\[network\] Running \/(\S+) for (\S+) console/,
   networkProxyCommandRefused: /\[network\] Refused \/(\S+) from (\S+) console: this command does not run for another server's console\./,
   statWipeExecuted: /Executed (\d+) stat-wipe command\(s\) for (\w+) \(punishment: ([\w-]+)\)/,
@@ -715,7 +715,14 @@ export const PublicUrlVerdicts = {
 
 export const MailTestOutcomes = { connectFailed: "MAIL_TEST_OUTCOME_CONNECT_FAILED" } as const;
 
-export const ConnectedPlatforms = { spigot: "SPIGOT", fabric: "FABRIC", velocity: "VELOCITY", bungeecord: "BUNGEECORD" } as const;
+export const ConnectedPlatforms = {
+  spigot: "SPIGOT",
+  fabric: "FABRIC",
+  neoforge: "NEOFORGE",
+  forge: "FORGE",
+  velocity: "VELOCITY",
+  bungeecord: "BUNGEECORD",
+} as const;
 
 export type ConnectedPlatform = (typeof ConnectedPlatforms)[keyof typeof ConnectedPlatforms];
 

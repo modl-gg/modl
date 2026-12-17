@@ -1,6 +1,6 @@
 import { existsSync } from "node:fs";
 import { z } from "zod";
-import { MOD_TARGETS, modLineName } from "./mod-targets";
+import { MOD_LOADERS, MOD_TARGETS, modLineName, type ModLineName, type ModLoaderId } from "./mod-targets";
 import { keptCredentialsFile, STATE_FILE } from "./paths";
 import { readJson, removePath, writeJson } from "./util";
 
@@ -15,11 +15,16 @@ export const PAPER_LINE_NAMES = ["latest", "1.21", "legacy", "folia"] as const;
 export type PaperLineName = (typeof PAPER_LINE_NAMES)[number];
 export const DEFAULT_LINE: PaperLineName = "latest";
 
-export type FabricLineName = `fabric-${string}`;
-export const FABRIC_LINE_NAMES: readonly FabricLineName[] = MOD_TARGETS.fabric.map((target) => modLineName("fabric", target));
+export function modLineNames<L extends ModLoaderId>(loader: L): readonly `${L}-${string}`[] {
+  return MOD_TARGETS[loader].map((target) => modLineName(loader, target));
+}
 
-export type LineName = PaperLineName | FabricLineName;
-export const LINE_NAMES: readonly [LineName, ...LineName[]] = [...PAPER_LINE_NAMES, ...FABRIC_LINE_NAMES];
+export type FabricLineName = `fabric-${string}`;
+export const FABRIC_LINE_NAMES: readonly FabricLineName[] = modLineNames("fabric");
+export const MOD_LINE_NAMES: readonly ModLineName[] = MOD_LOADERS.flatMap((loader) => modLineNames(loader));
+
+export type LineName = PaperLineName | ModLineName;
+export const LINE_NAMES: readonly [LineName, ...LineName[]] = [...PAPER_LINE_NAMES, ...MOD_LINE_NAMES];
 
 export function isPaperLineName(value: string): value is PaperLineName {
   return (PAPER_LINE_NAMES as readonly string[]).includes(value);

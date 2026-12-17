@@ -12,7 +12,7 @@ import { EMBEDDED_PORT } from "../lib/topologies/modl-config";
 import { connectionFile, modlConfigFile, patchConnection } from "../lib/topologies/server-files";
 import { randomSecret } from "../lib/util";
 import { COVERAGE, defineScenario, type ScenarioContext } from "./framework";
-import { expectJoinRefused, memberNames, notOnFabric, serverReloads } from "./support";
+import { expectJoinRefused, memberNames, notOnMods, serverReloads } from "./support";
 
 const RECONFIGURE_TIMEOUT_MS = 420_000;
 const NOTICE_TIMEOUT_MS = 90_000;
@@ -70,7 +70,7 @@ export const missingPacketEvents = defineScenario({
   description: "Paper without PacketEvents keeps modl loaded but failed closed: the console repeats what to install, players are refused with a message naming PacketEvents, its commands refuse while /modl status still reports, and modl recovers once it is installed",
   topologies: ["standalone"],
   coverage: COVERAGE.everywhere,
-  unsupportedBy: notOnFabric("PacketEvents is optional on Fabric; fabric-without-packetevents checks that modl runs without it"),
+  unsupportedBy: notOnMods("PacketEvents is optional on mod servers; fabric-without-packetevents and menus-unavailable check that modl runs without it"),
   async run(t: ScenarioContext) {
     const server = t.coreServer;
     const dir = t.env.server(server).dataDir;

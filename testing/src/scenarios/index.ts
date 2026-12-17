@@ -15,7 +15,8 @@ import { commandSources } from "./command-sources";
 import { consoleAllowlist } from "./console-allowlist";
 import { databaseMove } from "./database-move";
 import { embeddedDownload, embeddedDropIn, embeddedTamperedArchive } from "./embedded-archive";
-import { fabricReplaysUnavailable, fabricUnsupportedMinecraft, fabricWithoutFabricApi, fabricWithoutPacketEvents } from "./fabric";
+import { fabricUnsupportedMinecraft, fabricWithoutFabricApi, fabricWithoutPacketEvents } from "./fabric";
+import { menusUnavailable, modReplaysUnavailable } from "./mod-servers";
 import { notApplicableReason, runScenario, type Scenario, type ScenarioReport } from "./framework";
 import { freezeSurvivesRejoin } from "./freeze-survives-rejoin";
 import { gui } from "./gui";
@@ -32,7 +33,7 @@ import {
   libertybansImport,
   libertybansStoppedImport,
   vanillaImport,
-  vanillaImportOnFabric,
+  vanillaImportOnMods,
 } from "./plugin-import";
 import { muteChat } from "./mute-chat";
 import { embeddedNeedsJava21, invalidDateSettings, missingPacketEvents, panelPortInUse, wrongMemberApiKey, wrongRemoteApiKey } from "./negative";
@@ -82,7 +83,8 @@ export const SCENARIOS: readonly Scenario[] = [
   alts,
   replay,
   replayLoad,
-  fabricReplaysUnavailable,
+  modReplaysUnavailable,
+  menusUnavailable,
   fabricWithoutPacketEvents,
   fabricUnsupportedMinecraft,
   fabricWithoutFabricApi,
@@ -100,7 +102,7 @@ export const SCENARIOS: readonly Scenario[] = [
   banmanagerImport,
   bansystemImport,
   vanillaImport,
-  vanillaImportOnFabric,
+  vanillaImportOnMods,
   libertybansStoppedImport,
   banmanagerStoppedImport,
   bansystemStoppedImport,
@@ -210,6 +212,7 @@ function knownBreakageOf(judgement: Judgement): KnownBreakageNote | undefined {
   switch (judgement.kind) {
     case "as-run":
       return undefined;
+    case "known-race":
     case "known-broken":
     case "breakage-gone":
       return { id: judgement.breakage.id, upstream: judgement.breakage.upstream };
@@ -218,14 +221,27 @@ function knownBreakageOf(judgement: Judgement): KnownBreakageNote | undefined {
 
 function resultOf(run: Attempt): SuiteResult {
   const { report: outcome, judgement } = run;
-  return { scenario: outcome.scenario, status: judgement.status, seconds: secondsOf(outcome), reason: judgement.reason, report: outcome.file, knownBreakage: knownBreakageOf(judgement) };
+  return {
+    scenario: outcome.scenario,
+    status: judgement.status,
+    seconds: secondsOf(outcome),
+    reason: judgement.reason,
+    report: outcome.file,
+    knownBreakage: knownBreakageOf(judgement),
+    ...(judgement.kind === "known-race" ? { knownOccurrences: judgement.occurrences } : {}),
+  };
 }
 
 async function runAttempt(scenario: Scenario, environment: Environment, breakages: KnownBreakages, logger: Logger): Promise<Attempt> {
-  const { report: outcome } = await runScenario(scenario, environment, logger);
+  const { topology } = environment.state;
+  const { line } = environment.state.options;
+  const { report: outcome } = await runScenario(scenario, environment, logger, (record) => breakages.joinRace(scenario.name, topology, line, record));
   const judgement = breakages.judge(outcome);
   switch (judgement.kind) {
     case "as-run":
+      break;
+    case "known-race":
+      logger.warn(`${scenario.name} passed, but ${judgement.reason} (${judgement.breakage.upstream}); counted as flaky`);
       break;
     case "known-broken":
       logger.warn(`${scenario.name} failed with known breakage ${judgement.breakage.id} (${judgement.breakage.upstream}); counted apart`);
@@ -255,6 +271,10 @@ async function runScenarios(names: readonly string[], options: SuiteOptions, log
     results.push({ ...resultOf({ report: decisive, judgement: settled.judgement }), firstAttempt: { seconds: secondsOf(first.report), reason: first.report.reason, report: first.report.file } });
   }
   return { topology: environment.state.topology, line: environment.state.options.line };
+}
+
+export function isFlaky(result: SuiteResult): boolean {
+  return result.status === "passed" && (result.firstAttempt !== undefined || result.knownOccurrences !== undefined);
 }
 
 function knownBreakageSection(results: readonly SuiteResult[]): KnownBreakageResult[] {
@@ -290,7 +310,7 @@ export async function runSuite(names: readonly string[], options: SuiteOptions, 
     failed: count("failed"),
     skipped: count("skipped"),
     knownBroken: count("known-broken"),
-    flaky: results.filter((result) => result.status === "passed" && result.firstAttempt !== undefined).length,
+    flaky: results.filter(isFlaky).length,
     ok: interrupted === null && count("failed") === 0 && teardown?.clean !== false,
     teardown,
     results,

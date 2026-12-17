@@ -13,6 +13,7 @@ const SUITE_RESULT = z.object({
   report: z.string().optional(),
   knownBreakage: KNOWN_BREAKAGE_NOTE.optional(),
   firstAttempt: ATTEMPT.optional(),
+  knownOccurrences: z.number().optional(),
 });
 
 const KNOWN_BREAKAGE_RESULT = KNOWN_BREAKAGE_NOTE.extend({ scenario: z.string(), reason: z.string().optional(), report: z.string().optional() });

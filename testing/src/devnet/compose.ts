@@ -1,11 +1,11 @@
-import { basename, dirname, join } from "node:path";
+import { join } from "node:path";
 import { ARTIFACTS, artifactPath } from "../lib/artifacts";
 import { yamlText } from "../lib/config-files";
 import { PANEL_JAVA_VERSION, temurinJre } from "../lib/java-runtime";
-import { PAPER_BUILDS, type PaperLaunch } from "../lib/paper";
+import { jarEntry, PAPER_BUILDS, type PaperLaunch } from "../lib/paper";
 import { CONTAINER_ASSETS_DIR } from "../lib/paths";
 import { hostUser, settings } from "../lib/settings";
-import { CONTAINER_DATA_DIR, identityMounts, velocityJvmOptions, writeIdentityFiles } from "../lib/topologies/compose";
+import { CONTAINER_DATA_DIR, entryEnvironment, entryVolume, identityMounts, velocityJvmOptions, writeIdentityFiles } from "../lib/topologies/compose";
 import { embeddedServerDir } from "../lib/topologies/server-files";
 import { writeText } from "../lib/util";
 import {
@@ -38,7 +38,7 @@ interface DevLaunch extends PaperLaunch {
 function velocityLaunch(heapMb: number): DevLaunch {
   return {
     image: temurinJre(PROXY_JAVA),
-    jar: artifactPath("velocityLatest"),
+    entry: jarEntry(artifactPath("velocityLatest")),
     jvmOptions: velocityJvmOptions(heapMb),
     serverArgs: "",
     extraVolumes: [],
@@ -93,14 +93,14 @@ function minecraftService(name: DevServerName, ports: DevPorts): Record<string, 
     working_dir: CONTAINER_DATA_DIR,
     entrypoint: ["/bin/sh", "/modl-testing/run.sh"],
     environment: {
-      SERVER_JAR: `/server/${basename(launch.jar)}`,
+      ...entryEnvironment(launch.entry),
       JVM_OPTS: [...launch.jvmOptions, DIRECT_MEMORY_CAP].join(" "),
       SERVER_ARGS: launch.serverArgs,
     },
     volumes: [
       `${devServerDir(name)}:${CONTAINER_DATA_DIR}`,
       `${CONTAINER_ASSETS_DIR}:/modl-testing:ro`,
-      `${dirname(launch.jar)}:/server:ro`,
+      entryVolume(launch.entry),
       ...identityMounts(DEV_IDENTITY_DIR),
       ...launch.extraVolumes,
     ],

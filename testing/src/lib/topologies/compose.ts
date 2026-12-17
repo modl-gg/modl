@@ -7,7 +7,9 @@ import { panelHostJava } from "../java-runtime";
 import { javaImage, lineOf } from "../lines";
 import { CHECKOUT_ID, CONTAINER_ASSETS_DIR, HARNESS_LANE } from "../paths";
 import { hostUser, settings } from "../settings";
-import { requireServer, type EnvironmentState, type TopologyName } from "../state";
+import type { ServerEntry } from "../paper";
+import { entryGamePort, requireServer, type EnvironmentState, type TopologyName } from "../state";
+import { BOT_GATEWAY_SERVICE, botGatewayService, botGatewayVersion } from "./bot-gateway";
 import { RELEASE_MIRROR_SERVICE, releaseMirrorEnvironment, releaseMirrorService } from "./release-mirror";
 import type { ServerSpec } from "./types";
 
@@ -52,10 +54,10 @@ function isPublished(port: number | undefined): port is number {
   return port !== undefined && port !== 0;
 }
 
-function publishedPorts(spec: ServerSpec): string[] {
+function publishedPorts(spec: ServerSpec, gatewayServesGame: boolean): string[] {
   const mappings: string[] = [];
   const { game, rcon, http } = spec.ports;
-  if (isPublished(game)) mappings.push(`127.0.0.1:${game}:${CONTAINER_PORTS.game}`);
+  if (isPublished(game) && !gatewayServesGame) mappings.push(`127.0.0.1:${game}:${CONTAINER_PORTS.game}`);
   if (isPublished(rcon)) mappings.push(`127.0.0.1:${rcon}:${CONTAINER_PORTS.rcon}`);
   if (isPublished(http)) mappings.push(`127.0.0.1:${http}:${CONTAINER_PORTS.http}`);
   return mappings;
@@ -65,7 +67,7 @@ export interface JavaService {
   state: EnvironmentState;
   spec: ServerSpec;
   minimumJava: number;
-  jar: string;
+  entry: ServerEntry;
   jvmOptions: string[];
   serverArgs: string;
   extraVolumes?: string[];
@@ -102,6 +104,37 @@ function pterodactylConstraints(spec: ServerSpec): Record<string, unknown> {
   };
 }
 
+export function entryEnvironment(entry: ServerEntry): Record<string, string> {
+  const file = `/server/${basename(entry.file)}`;
+  switch (entry.kind) {
+    case "jar":
+      return { SERVER_JAR: file };
+    case "argument-file":
+      return { SERVER_ARGUMENT_FILE: file };
+  }
+}
+
+export function entryVolume(entry: ServerEntry): string {
+  return `${dirname(entry.file)}:/server:ro`;
+}
+
+function gameThroughGateway(state: EnvironmentState, spec: ServerSpec): boolean {
+  return spec.name === state.entryServer && botGatewayVersion(state.options) !== null;
+}
+
+function botGateway(state: EnvironmentState): Record<string, Record<string, unknown>> {
+  const version = botGatewayVersion(state.options);
+  if (version === null) return {};
+  const route = {
+    container: containerName(state.topology, BOT_GATEWAY_SERVICE),
+    backendService: requireServer(state, state.entryServer).service,
+    backendPort: CONTAINER_PORTS.game,
+    listenPort: CONTAINER_PORTS.game,
+    hostPort: entryGamePort(state),
+  };
+  return { [BOT_GATEWAY_SERVICE]: botGatewayService(route, version) };
+}
+
 export function javaService(service: JavaService): Record<string, unknown> {
   const server = requireServer(service.state, service.spec.name);
   return {
@@ -112,7 +145,7 @@ export function javaService(service: JavaService): Record<string, unknown> {
     working_dir: CONTAINER_DATA_DIR,
     entrypoint: ["/bin/sh", "/modl-testing/run.sh"],
     environment: {
-      SERVER_JAR: `/server/${basename(service.jar)}`,
+      ...entryEnvironment(service.entry),
       JVM_OPTS: service.jvmOptions.join(" "),
       SERVER_ARGS: service.serverArgs,
       ...(service.pterodactyl ? pterodactylEnvironment(service.spec) : {}),
@@ -122,11 +155,11 @@ export function javaService(service: JavaService): Record<string, unknown> {
     volumes: [
       `${server.dataDir}:${CONTAINER_DATA_DIR}`,
       `${CONTAINER_ASSETS_DIR}:/modl-testing:ro`,
-      `${dirname(service.jar)}:/server:ro`,
+      entryVolume(service.entry),
       ...identityVolumes(service.state),
       ...(service.extraVolumes ?? []),
     ],
-    ports: publishedPorts(service.spec),
+    ports: publishedPorts(service.spec, gameThroughGateway(service.state, service.spec)),
     stop_grace_period: "60s",
     restart: "no",
     ...(service.pterodactyl ? pterodactylConstraints(service.spec) : {}),
@@ -147,7 +180,7 @@ export function paperService(service: PaperService): Record<string, unknown> {
     state: service.state,
     spec: service.spec,
     minimumJava: service.hostsPanel ? panelHostJava(paper.java) : paper.java,
-    jar: launch.jar,
+    entry: launch.entry,
     jvmOptions: launch.jvmOptions,
     serverArgs: launch.serverArgs,
     extraVolumes: launch.extraVolumes,
@@ -196,7 +229,7 @@ export function renderCompose(state: EnvironmentState, services: Record<string, 
   return yamlText({
     name: state.project,
     ...(include.length > 0 ? { include } : {}),
-    services: withStaticAddresses(prefix, { ...services, ...mirror }),
+    services: withStaticAddresses(prefix, { ...services, ...mirror, ...botGateway(state) }),
     networks: {
       default: {
         labels: harnessLabels(),

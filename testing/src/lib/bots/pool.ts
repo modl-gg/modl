@@ -2,16 +2,17 @@ import { botVersion, lineOf } from "../lines";
 import type { Logger } from "../log";
 import { settings } from "../settings";
 import { entryGamePort, type EnvironmentState } from "../state";
-import { TestBot, type BotStatus, type BotTarget } from "./bot";
+import { TestBot, type BotStatus, type BotTarget, type KnownJoinRace } from "./bot";
 
 const PLAYER_NAME = /^[A-Za-z0-9_]{3,16}$/;
 
-export function entryTarget(state: EnvironmentState): BotTarget {
+export function entryTarget(state: EnvironmentState, joinRace: KnownJoinRace | null = null): BotTarget {
   return {
     host: "127.0.0.1",
     port: entryGamePort(state),
     version: botVersion(lineOf(state.options)),
     joinTimeoutMs: settings().botJoinTimeoutMs,
+    joinRace,
   };
 }
 

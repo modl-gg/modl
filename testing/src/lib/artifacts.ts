@@ -7,6 +7,7 @@ import { pipeline } from "node:stream/promises";
 import { z } from "zod";
 import { requestSignal } from "./cancellation";
 import { FABRIC_ARTIFACTS, fabricTargetArtifacts } from "./fabric-artifacts";
+import { FORGE_FAMILY_ARTIFACTS, forgeFamilyTargetArtifacts } from "./forge-artifacts";
 import type { Logger } from "./log";
 import { packetEventsPin } from "./packetevents-artifacts";
 import { ARTIFACT_DIR } from "./paths";
@@ -15,7 +16,15 @@ import { processExists, sha256OfFile } from "./util";
 
 type FillProject = "paper" | "folia" | "velocity";
 
-export const SOFTWARE_NAMES = { paper: "Paper", folia: "Folia", velocity: "Velocity", bungeecord: "BungeeCord", fabric: "Fabric" } as const;
+export const SOFTWARE_NAMES = {
+  paper: "Paper",
+  folia: "Folia",
+  velocity: "Velocity",
+  bungeecord: "BungeeCord",
+  fabric: "Fabric",
+  neoforge: "NeoForge",
+  forge: "Forge",
+} as const;
 
 interface FillSource {
   kind: "fill";
@@ -159,6 +168,7 @@ export const ARTIFACTS = {
     },
   },
   ...FABRIC_ARTIFACTS,
+  ...FORGE_FAMILY_ARTIFACTS,
 } as const satisfies Record<string, ArtifactPin | ServerPin>;
 
 export type ArtifactId = keyof typeof ARTIFACTS;
@@ -183,7 +193,7 @@ function pinOf(ref: ArtifactRef): ArtifactPin {
 
 export function knownArtifacts(): ArtifactPin[] {
   const byFile = new Map<string, ArtifactPin>();
-  for (const pin of [...ARTIFACT_IDS.map(pinOf), ...fabricTargetArtifacts()]) {
+  for (const pin of [...ARTIFACT_IDS.map(pinOf), ...fabricTargetArtifacts(), ...forgeFamilyTargetArtifacts()]) {
     const known = byFile.get(pin.file);
     if (known !== undefined && known.sha256 !== pin.sha256) {
       throw new Error(`two artifact pins share the cache file ${pin.file} with different checksums; give one a distinct file name`);

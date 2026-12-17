@@ -4,12 +4,16 @@ import { join } from "node:path";
 import test from "node:test";
 import { ARTIFACTS, BUNGEECORD_BUILD, SOFTWARE_NAMES } from "./artifacts";
 import { catalogFabricLoader } from "./fabric";
+import { catalogLoaderVersion, type ForgeFamilyLoader } from "./forge-artifacts";
 import { compareReleases, MOD_TARGETS, type ModTarget } from "./mod-targets";
 import { LINES } from "./lines";
 import { REPO_ROOT } from "./paths";
 
 const FABRIC_PAGE = join(REPO_ROOT, "wiki", "Fabric.md");
 const REQUIREMENTS_PAGE = join(REPO_ROOT, "wiki", "Requirements.md");
+const FORGE_FAMILY_PAGE = join(REPO_ROOT, "wiki", "NeoForge-and-Forge.md");
+const FORGE_FAMILY_HEADER = "| Jar | Minecraft | Java | Tested loader build |";
+const FORGE_FAMILY_JARS: Readonly<Record<ForgeFamilyLoader, string>> = { neoforge: "`modl-neoforge-<version>.jar`", forge: "`modl-forge-<version>.jar`" };
 const VERSIONS_HEADER = "| Minecraft | Java | PacketEvents |";
 const LEADING_NUMBER = /^\d+/;
 const RELEASE = /\d+(?:\.\d+)+/g;
@@ -32,17 +36,49 @@ interface VersionRow {
 type TestTargets = Record<string, string[]>;
 
 function versionRows(markdown: string): VersionRow[] {
+  return tableRows(markdown, VERSIONS_HEADER).map(([minecraft = "", java = "", packetEvents = ""]) => ({ minecraft, java, packetEvents }));
+}
+
+interface LoaderRow {
+  jar: string;
+  minecraft: string;
+  java: string;
+  build: string;
+}
+
+function tableRows(markdown: string, header: string): string[][] {
   const lines = markdown.split("\n");
-  const header = lines.indexOf(VERSIONS_HEADER);
-  assert.notEqual(header, -1, `wiki/Fabric.md has no table headed ${VERSIONS_HEADER}`);
-  const rows: VersionRow[] = [];
-  for (const line of lines.slice(header + 2)) {
+  const start = lines.indexOf(header);
+  assert.notEqual(start, -1, `no table headed ${header}`);
+  const width = header.split("|").length - 2;
+  const rows: string[][] = [];
+  for (const line of lines.slice(start + 2)) {
     if (!line.startsWith("|")) break;
-    const [minecraft, java, packetEvents, ...rest] = line.slice(1, -1).split("|").map((cell) => cell.trim());
-    assert.ok(minecraft !== undefined && java !== undefined && packetEvents !== undefined && rest.length === 0, `malformed version row: ${line}`);
-    rows.push({ minecraft, java, packetEvents });
+    const cells = line.slice(1, -1).split("|").map((cell) => cell.trim());
+    assert.equal(cells.length, width, `malformed row: ${line}`);
+    rows.push(cells);
   }
   return rows;
+}
+
+function loaderRows(markdown: string): LoaderRow[] {
+  let jar = "";
+  return tableRows(markdown, FORGE_FAMILY_HEADER).map(([jarCell = "", minecraft = "", java = "", build = ""]) => {
+    if (jarCell !== "") jar = jarCell;
+    return { jar, minecraft, java, build };
+  });
+}
+
+function pinnedLoaderRows(): LoaderRow[] {
+  const loaders: readonly ForgeFamilyLoader[] = ["neoforge", "forge"];
+  return loaders.flatMap((loader) =>
+    MOD_TARGETS[loader].map((target) => ({
+      jar: FORGE_FAMILY_JARS[loader],
+      minecraft: target.minecraft,
+      java: String(target.java),
+      build: `${SOFTWARE_NAMES[loader]} ${catalogLoaderVersion(loader, target)}`,
+    })),
+  );
 }
 
 function describesPacketEvents(cell: string, packetEvents: PacketEvents): boolean {
@@ -100,6 +136,19 @@ await test("the Fabric version table of the wiki lists the Minecraft versions, J
     assert.equal(LEADING_NUMBER.exec(row.java)?.[0], String(target.java), `Java for Minecraft ${target.minecraft}`);
     assert.ok(describesPacketEvents(row.packetEvents, target.packetEvents), `PacketEvents for Minecraft ${target.minecraft} is ${target.packetEvents.support}, but the wiki says: ${row.packetEvents}`);
   }
+});
+
+await test("the NeoForge and Forge version table of the wiki lists every target with its Java and the loader build the harness pins", () => {
+  const rows = loaderRows(readFileSync(FORGE_FAMILY_PAGE, "utf8")).map((row) => ({ ...row, java: LEADING_NUMBER.exec(row.java)?.[0] ?? row.java }));
+  assert.deepEqual(rows, pinnedLoaderRows());
+});
+
+await test("a loader row without a jar belongs to the jar of the row above", () => {
+  const markdown = [FORGE_FAMILY_HEADER, "|---|---|---|---|", "| `a.jar` | 1.21.1 | 21 | X 1 |", "| | 26.2 | 25 | X 2 |"].join("\n");
+  assert.deepEqual(loaderRows(markdown), [
+    { jar: "`a.jar`", minecraft: "1.21.1", java: "21", build: "X 1" },
+    { jar: "`a.jar`", minecraft: "26.2", java: "25", build: "X 2" },
+  ]);
 });
 
 await test("a version row is read cell by cell after the table header", () => {

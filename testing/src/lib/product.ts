@@ -1,5 +1,6 @@
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
+import type { ModLoaderId } from "./mod-targets";
 import { DIST_DIR, LITEBANS_FIXTURE_JAR, LITEBANS_FIXTURE_SOURCES, ROOT_GRADLE_PROPERTIES, VERSION_CATALOG } from "./paths";
 import { settings } from "./settings";
 import { escapeRegExp, newestModification } from "./util";
@@ -19,12 +20,12 @@ export function catalogVersion(name: string): string {
   return match[1];
 }
 
-export function fabricModJarPath(): string {
-  return join(DIST_DIR, `modl-fabric-${productVersion()}.jar`);
+export function modJarPath(loader: ModLoaderId): string {
+  return join(DIST_DIR, `modl-${loader}-${productVersion()}.jar`);
 }
 
-export function requireFabricModJar(): string {
-  return requireFile(fabricModJarPath(), "modl Fabric mod jar");
+export function requireModJar(loader: ModLoaderId): string {
+  return requireFile(modJarPath(loader), `modl ${loader} mod jar`);
 }
 
 export function pluginJarPath(): string {

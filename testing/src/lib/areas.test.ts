@@ -12,6 +12,7 @@ const SCRIPT = join(REPO_ROOT, ".github", "scripts", "changed-areas.sh");
 const SAMPLES: Readonly<Record<string, string>> = {
   "wiki/Home.md": "wiki",
   "wiki/Fabric.md": "harness wiki",
+  "wiki/NeoForge-and-Forge.md": "harness wiki",
   "wiki/Requirements.md": "harness wiki",
   "listings/modrinth.md": "",
   "README.md": "",

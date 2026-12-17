@@ -62,6 +62,7 @@ export function botTarget(port: number): BotTarget {
     port,
     version: botVersion(PAPER_LINES.latest),
     joinTimeoutMs: settings().botJoinTimeoutMs,
+    joinRace: null,
   };
 }
 

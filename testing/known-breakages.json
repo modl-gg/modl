@@ -11,5 +11,18 @@
     "symptom": "Brand already set to vanilla|Couldn't handle custom payload on channel minecraft:brand",
     "upstream": "BungeeCord forwards the client brand again after a server switch, Paper 26.4 refuses a second minecraft:brand payload (IllegalStateException: Brand already set to vanilla) and drops the player; modl never touches the brand",
     "since": "2026-12-16"
+  },
+  {
+    "id": "neoforge-26-4-vanilla-filter-race",
+    "scenarios": "all",
+    "topologies": ["standalone", "remote"],
+    "lines": ["neoforge-26.4"],
+    "pins": {
+      "server:neoforge-26.4": "26.4 (NeoForge 26.4.0.34-beta)"
+    },
+    "symptom": "Network Protocol Error$",
+    "upstream": "NeoForge 26.4.0.34-beta re-injects its vanilla network filter while the previous one is still in the channel pipeline and refuses about a third of quick vanilla joins with 'Duplicate handler name: neoforge:vanilla_filter' during configuration, with or without modl installed (26.3.0.119 joins 12 of 12)",
+    "since": "2026-12-17",
+    "effect": { "kind": "join-race", "retries": 5, "console": "Duplicate handler name: neoforge:vanilla_filter|NetworkFilters\\.(?:cleanIfNecessary|injectIfNecessary)" }
   }
 ]
