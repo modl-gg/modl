@@ -7,12 +7,15 @@ import { PAPER_BUILDS, type GameServerBuild } from "./paper";
 import { settings } from "./settings";
 import { isPaperLineName, TOPOLOGY_NAMES, type LineName, type PaperLineName, type TopologyName, type UpOptions } from "./state";
 
+export type MatrixRole = "current" | "legacy" | "fabric";
+
 export interface PlatformLine {
   name: LineName;
   description: string;
   paper: GameServerBuild;
   velocity: VelocityArtifactId | null;
   unavailable: Partial<Record<TopologyName, string>>;
+  matrix: MatrixRole;
 }
 
 const FABRIC_BEHIND_BUNGEECORD =
@@ -27,6 +30,7 @@ function fabricLine(target: FabricTarget): PlatformLine {
     paper: build,
     velocity: "velocityLatest",
     unavailable: { "network-bungee": FABRIC_BEHIND_BUNGEECORD },
+    matrix: "fabric",
   };
 }
 
@@ -37,6 +41,7 @@ export const PAPER_LINES: Record<PaperLineName, PlatformLine> = {
     paper: PAPER_BUILDS.paperLatest,
     velocity: "velocityLatest",
     unavailable: {},
+    matrix: "current",
   },
   "1.21": {
     name: "1.21",
@@ -44,6 +49,7 @@ export const PAPER_LINES: Record<PaperLineName, PlatformLine> = {
     paper: PAPER_BUILDS.paper121,
     velocity: "velocity121",
     unavailable: {},
+    matrix: "current",
   },
   legacy: {
     name: "legacy",
@@ -56,6 +62,7 @@ export const PAPER_LINES: Record<PaperLineName, PlatformLine> = {
       network:
         "Paper 1.8.8 has no Velocity modern forwarding, and 1.8 networks run behind BungeeCord, which the network-bungee topology covers",
     },
+    matrix: "legacy",
   },
   folia: {
     name: "folia",
@@ -63,6 +70,7 @@ export const PAPER_LINES: Record<PaperLineName, PlatformLine> = {
     paper: PAPER_BUILDS.foliaLatest,
     velocity: "velocityLatest",
     unavailable: {},
+    matrix: "current",
   },
 };
 

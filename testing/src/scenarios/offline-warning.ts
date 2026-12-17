@@ -1,5 +1,5 @@
 import { ConsoleCommands, PlayerNotices, warnSuccess } from "../lib/contract";
-import { defineScenario, type ScenarioContext } from "./framework";
+import { COVERAGE, defineScenario, type ScenarioContext } from "./framework";
 
 const DISCONNECT_SETTLE_MS = 2000;
 const DELIVERY_TIMEOUT_MS = 20_000;
@@ -9,6 +9,7 @@ export const offlineWarning = defineScenario({
   name: "offline-warning",
   description: "a warning given while the player is away is shown once when they join, never again, and a warning given while they play is shown once",
   topologies: ["standalone", "network", "network-bungee"],
+  coverage: COVERAGE.everywhere,
   async run(t: ScenarioContext) {
     const name = t.playerName("Warn");
 

@@ -1,0 +1,15 @@
+[
+  {
+    "id": "bungeecord-paper-brand",
+    "scenarios": ["network-members", "member-reload-resyncs-freeze", "wrong-member-key"],
+    "topologies": ["network-bungee"],
+    "lines": ["latest"],
+    "pins": {
+      "bungeecord": "26.1-R0.1-SNAPSHOT build 2118",
+      "paperLatest": "26.4-66"
+    },
+    "symptom": "Brand already set to vanilla|Couldn't handle custom payload on channel minecraft:brand",
+    "upstream": "BungeeCord forwards the client brand again after a server switch, Paper 26.4 refuses a second minecraft:brand payload (IllegalStateException: Brand already set to vanilla) and drops the player; modl never touches the brand",
+    "since": "2026-12-16"
+  }
+]

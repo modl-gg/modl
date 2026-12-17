@@ -3,7 +3,7 @@ import { apiErrorCode, HttpStatus, pluginCredentialHeaders, type HttpResult } fr
 import type { LogMark } from "../lib/logs";
 import { createServerKey, listServerKeys, ProxiedServerStates, replaceServerKey, revokeServerKey, ServerKeyScopes, setProxyCommands } from "../lib/server-keys";
 import { patchConnection } from "../lib/topologies/server-files";
-import { defineScenario, type ScenarioContext } from "./framework";
+import { COVERAGE, defineScenario, type ScenarioContext } from "./framework";
 import { awaitProxiedServer, hubMembers, memberNames, type HubMember } from "./support";
 
 const SCOPE_CHECK_KEY = "scope-check";
@@ -58,6 +58,7 @@ export const memberKeyScope = defineScenario({
   name: "member-key-scope",
   description: "a behind-proxy server key reaches only the member endpoints, cannot start a core, runs /proxycmd only after the owner allows it, and revoking it disconnects the member at once",
   topologies: ["network", "network-bungee"],
+  coverage: COVERAGE.everywhere,
   async run(t: ScenarioContext) {
     const member = memberNames(t).at(-1);
     t.require(member, "the topology has no server behind the proxy");

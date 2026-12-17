@@ -10,7 +10,7 @@ import { requireFabricModJar } from "../lib/product";
 import { settings } from "../lib/settings";
 import { FABRIC_LINE_NAMES } from "../lib/state";
 import { modlDir, MODS_FOLDER } from "../lib/topologies/server-files";
-import { defineScenario, type ScenarioContext } from "./framework";
+import { COVERAGE, defineScenario, type ScenarioContext } from "./framework";
 import { awaitFeatures, memberNames } from "./support";
 
 const REPLAY_NOT_AVAILABLE = /Replay recording is not available on this server\./;
@@ -51,6 +51,7 @@ export const fabricReplaysUnavailable = defineScenario({
   description:
     "with replays switched on for every player in the panel, a Fabric server reports replays as not supported and inactive with no memory reserved, /replay answers that recording is not available, and no capture folder appears",
   topologies: ["standalone", "network", "remote"],
+  coverage: COVERAGE.everywhere,
   lines: FABRIC_LINE_NAMES,
   async run(t: ScenarioContext) {
     const server = gameServer(t);
@@ -90,6 +91,7 @@ export const fabricWithoutPacketEvents = defineScenario({
   description:
     "a Fabric server without PacketEvents runs modl: players join, punishments apply, and menu commands answer that menus are not available on this server instead of opening one",
   topologies: ["standalone"],
+  coverage: COVERAGE.everywhere,
   lines: FABRIC_LINE_NAMES,
   async run(t: ScenarioContext) {
     const server = t.coreServer;
@@ -172,6 +174,7 @@ export const fabricUnsupportedMinecraft = defineScenario({
   name: "fabric-unsupported-minecraft",
   description: `the Fabric mod on Minecraft ${UNSUPPORTED_MINECRAFT}, which it has no adapter for, stops the server at mod resolution: Fabric Loader names the supported versions and traces the refusal to the Minecraft adapters, and modl never loads`,
   topologies: ["standalone"],
+  coverage: COVERAGE.everywhere,
   lines: REFUSED_START_LINES,
   async run(t: ScenarioContext) {
     await expectRefusedStart(t, {
@@ -191,6 +194,7 @@ export const fabricWithoutFabricApi = defineScenario({
   name: "fabric-without-fabric-api",
   description: `the Fabric mod on Minecraft ${SUPPORTED_MINECRAFT} without Fabric API stops the server at mod resolution: Fabric Loader names the missing fabric-api, and modl never loads`,
   topologies: ["standalone"],
+  coverage: COVERAGE.everywhere,
   lines: REFUSED_START_LINES,
   async run(t: ScenarioContext) {
     await expectRefusedStart(t, {

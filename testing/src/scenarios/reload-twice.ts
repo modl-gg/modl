@@ -1,5 +1,5 @@
 import { ConsoleCommands, ConsolePatterns, Endpoints } from "../lib/contract";
-import { defineScenario, type ScenarioContext } from "./framework";
+import { COVERAGE, defineScenario, type ScenarioContext } from "./framework";
 import { ownerSession, reloadUnsupported } from "./support";
 
 const COMMAND_REPLY = new RegExp(`${ConsolePatterns.commandWhileStarting.source}|${ConsolePatterns.modlVersionReply.source}`);
@@ -37,6 +37,7 @@ export const reloadTwice = defineScenario({
   name: "reload-twice",
   description: "/reload confirm twice on standalone Paper restarts the embedded panel in the same JVM and keeps it working",
   topologies: ["standalone"],
+  coverage: COVERAGE.everywhere,
   unsupportedBy: reloadUnsupported,
   async run(t: ScenarioContext) {
     await t.step("the owner has a session before reloading", async () => ownerSession(t));

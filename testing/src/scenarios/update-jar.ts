@@ -5,7 +5,7 @@ import { containerState } from "../lib/docker";
 import { HttpStatus, jsonField, jsonString } from "../lib/http";
 import { releaseVersion, type ReleaseName } from "../lib/release-fixtures";
 import { sleep } from "../lib/util";
-import { defineScenario, type ScenarioContext } from "./framework";
+import { COVERAGE, defineScenario, type ScenarioContext } from "./framework";
 import {
   awaitConsole,
   awaitRolledBack,
@@ -58,6 +58,7 @@ export const updateJar = defineScenario({
   name: "update-jar",
   description: "Update now installs a signed patch of the server jar, keeps the data and survives a clean stop",
   topologies: ["remote"],
+  coverage: COVERAGE.everywhere,
   unsupportedBy: needsFixtureAndJarBackend,
   async run(t: ScenarioContext) {
     await withUpdateLab(t, SERVERS, async (lab) => {
@@ -97,6 +98,7 @@ export const updateJarRollback = defineScenario({
   name: "update-jar-rollback",
   description: "a broken release returns the server jar to the old version and restores the database",
   topologies: ["remote"],
+  coverage: COVERAGE.everywhere,
   unsupportedBy: needsFixtureAndJarBackend,
   async run(t: ScenarioContext) {
     await withUpdateLab(t, SERVERS, async (lab) => {
@@ -123,6 +125,7 @@ export const updateJarInterrupted = defineScenario({
   name: "update-jar-interrupted",
   description: "a SIGKILL during an update is finished or rolled back by the next start, never both",
   topologies: ["remote"],
+  coverage: COVERAGE.everywhere,
   unsupportedBy: needsFixtureAndJarBackend,
   async run(t: ScenarioContext) {
     await withUpdateLab(t, SERVERS, async (lab) => {
@@ -164,6 +167,7 @@ export const updateBackupFailure = defineScenario({
   name: "update-backup-failure",
   description: "an unwritable backups folder refuses Update now and aborts a manual upgrade without changing anything",
   topologies: ["remote"],
+  coverage: COVERAGE.everywhere,
   unsupportedBy: needsFixtureAndJarBackend,
   async run(t: ScenarioContext) {
     await withUpdateLab(t, SERVERS, async (lab) => {
@@ -218,6 +222,7 @@ export const updateManualGuard = defineScenario({
   name: "update-manual-guard",
   description: "a manual upgrade backs up, refuses a downgrade, and the old jar undoes a failed upgrade by itself",
   topologies: ["remote"],
+  coverage: COVERAGE.everywhere,
   unsupportedBy: needsFixtureAndJarBackend,
   async run(t: ScenarioContext) {
     await withUpdateLab(t, SERVERS, async (lab) => {

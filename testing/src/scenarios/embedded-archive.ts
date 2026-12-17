@@ -7,7 +7,7 @@ import { installedProductVersion } from "../lib/release-fixtures";
 import { replaceSharedFile, writeSharedFile } from "../lib/shared-files";
 import { RELEASE_MIRROR_URL, ReleaseMirror } from "../lib/topologies/release-mirror";
 import { downloadedArchiveFile, embeddedArchiveFile, embeddedServerDir, patchConnection } from "../lib/topologies/server-files";
-import { defineScenario, type ScenarioContext } from "./framework";
+import { COVERAGE, defineScenario, type ScenarioContext } from "./framework";
 import { expectJoinRefused } from "./support";
 import { needsUpdateFixture } from "./update-support";
 
@@ -59,6 +59,7 @@ export const embeddedDropIn = defineScenario({
   name: "embedded-drop-in",
   description: "an archive in plugins/modl/server/ starts the built-in panel with no download, even when every release source is unreachable",
   topologies: ["standalone"],
+  coverage: COVERAGE.everywhere,
   async run(t: ScenarioContext) {
     const server = t.coreServer;
     const dir = t.env.server(server).dataDir;
@@ -94,6 +95,7 @@ export const embeddedTamperedArchive = defineScenario({
   name: "embedded-tampered-archive",
   description: "an archive in plugins/modl/server/ that does not match the plugin jar's pin is refused: modl fails closed and names the file, and recovers once the right file is back",
   topologies: ["standalone"],
+  coverage: COVERAGE.everywhere,
   async run(t: ScenarioContext) {
     const server = t.coreServer;
     const dir = t.env.server(server).dataDir;
@@ -145,6 +147,7 @@ export const embeddedDownload = defineScenario({
   name: "embedded-download",
   description: "without an archive in plugins/modl/server/ the plugin downloads its pinned release (archive and signed release file) from the release mirror and starts",
   topologies: ["standalone"],
+  coverage: COVERAGE.everywhere,
   unsupportedBy: needsUpdateFixture,
   async run(t: ScenarioContext) {
     const server = t.coreServer;

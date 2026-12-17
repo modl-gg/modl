@@ -4,7 +4,7 @@ import { PlayerCommands } from "../lib/contract";
 import { parseEntries, type ConsoleEntry } from "../lib/log-entries";
 import { parseOutput, timestampKey } from "../lib/logs";
 import { errorMessage } from "../lib/util";
-import { defineScenario, type ScenarioContext } from "./framework";
+import { COVERAGE, defineScenario, type ScenarioContext } from "./framework";
 
 const BOOT_GRACE_NS = 20_000_000_000n;
 
@@ -64,6 +64,7 @@ export const consoleAllowlist = defineScenario({
   name: "console-allowlist",
   description: "the Minecraft consoles show only expected modl lines during up and during play, and no output from the bundled server libraries",
   topologies: ["standalone", "network", "network-bungee", "remote"],
+  coverage: COVERAGE.everywhere,
   async run(t: ScenarioContext) {
     await t.step("the console policy recognizes raw formatting codes", () => {
       for (const canary of RAW_FORMATTING_CANARIES) {

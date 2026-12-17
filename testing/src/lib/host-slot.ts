@@ -1,6 +1,12 @@
 export const HARNESS_SLOTS = 8;
 const PORT_STRIDE = 1000;
 
+export const TOPOLOGY_BASE_PORTS = {
+  standalone: { game: 25700, rcon: 25750, panel: 18123 },
+  network: { game: 25701, panel: 18124, lobbyRcon: 25751, survivalRcon: 25752 },
+  remote: { game: 25702, rcon: 25753, panel: 18125 },
+} as const satisfies Record<string, Record<string, number>>;
+
 function slotFromEnvironment(): number {
   const text = process.env["MODL_TEST_SLOT"] ?? "";
   if (text === "") return 0;
@@ -11,8 +17,17 @@ function slotFromEnvironment(): number {
 
 export const HARNESS_SLOT = slotFromEnvironment();
 
+function portInSlot(base: number, slot: number): number {
+  return base + slot * PORT_STRIDE;
+}
+
 export function slotPort(base: number): number {
-  return base + HARNESS_SLOT * PORT_STRIDE;
+  return portInSlot(base, HARNESS_SLOT);
+}
+
+export function harnessHostPorts(): ReadonlySet<number> {
+  const bases = Object.values(TOPOLOGY_BASE_PORTS).flatMap((ports) => Object.values(ports));
+  return new Set(bases.flatMap((base) => Array.from({ length: HARNESS_SLOTS }, (_, slot) => portInSlot(base, slot))));
 }
 
 export function slotSubnetOctet(base: number): number {

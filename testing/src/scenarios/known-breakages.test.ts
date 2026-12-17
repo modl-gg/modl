@@ -1,0 +1,103 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+import { ARTIFACTS, type ArtifactId } from "../lib/artifacts";
+import { upOptions } from "../lib/inspect";
+import { lineNamed, lineTopologies } from "../lib/lines";
+import type { LineName, TopologyName } from "../lib/state";
+import { notApplicableReason, type ScenarioReport } from "./framework";
+import { SCENARIOS, scenarioByName } from "./index";
+import { KNOWN_BREAKAGES_FILE, KnownBreakages, worthRetrying, type PinnedVersion } from "./known-breakages";
+
+const NAMES = SCENARIOS.map((scenario) => scenario.name);
+const BRAND_PROBLEM = "java.lang.IllegalStateException: Brand already set to vanilla";
+
+function entry(overrides: Record<string, unknown> = {}): Record<string, unknown> {
+  return {
+    id: "proxy-brand",
+    scenarios: ["smoke"],
+    topologies: ["network-bungee"],
+    lines: ["latest"],
+    pins: { bungeecord: ARTIFACTS.bungeecord.version },
+    symptom: "Brand already set",
+    upstream: "the proxy resends the brand",
+    since: "2026-12-16",
+    ...overrides,
+  };
+}
+
+function registry(overrides: Record<string, unknown> = {}, pinnedVersion?: PinnedVersion): KnownBreakages {
+  return KnownBreakages.parse([entry(overrides)], NAMES, pinnedVersion);
+}
+
+function report(status: ScenarioReport["status"], options: { reason?: string; problem?: string; topology?: TopologyName; line?: LineName } = {}): ScenarioReport {
+  const problems = options.problem === undefined ? [] : [{ server: "lobby", ts: "", level: "ERROR", message: "Couldn't handle custom payload", trace: [options.problem] }];
+  return {
+    scenario: "smoke",
+    description: "",
+    topology: options.topology ?? "network-bungee",
+    line: options.line ?? "latest",
+    startedAt: "2026-12-16T00:00:00.000Z",
+    status,
+    ...(options.reason === undefined ? {} : { reason: options.reason }),
+    steps: [{ name: "a player switches servers", ok: status !== "failed", ms: 1, checks: [], evidence: [], consoleProblems: problems }],
+    notes: [],
+  };
+}
+
+await test("the committed registry is valid, names real scenarios, and each entry applies where it is bound", () => {
+  const raw: unknown = JSON.parse(readFileSync(KNOWN_BREAKAGES_FILE, "utf8"));
+  const breakages = KnownBreakages.parse(raw, NAMES);
+  for (const breakage of breakages.all()) {
+    for (const name of breakage.scenarios) {
+      const scenario = scenarioByName(name);
+      const places = breakage.lines.flatMap((line) => breakage.topologies.filter((topology) => lineTopologies(lineNamed(line)).includes(topology)).map((topology) => upOptions({ topology, line })));
+      assert.ok(places.some((options) => notApplicableReason(scenario, options) === null), `${breakage.id} binds ${name} where it never runs`);
+    }
+  }
+});
+
+await test("a failure that shows the symptom is known broken and is not retried", () => {
+  const judgement = registry().judge(report("failed", { reason: "the bot was disconnected", problem: BRAND_PROBLEM }));
+  assert.equal(judgement.kind, "known-broken");
+  assert.equal(judgement.status, "known-broken");
+  assert.equal(judgement.reason, "the bot was disconnected");
+  assert.ok(!worthRetrying(judgement));
+  assert.equal(registry().judge(report("failed", { reason: BRAND_PROBLEM })).kind, "known-broken");
+});
+
+await test("a failure without the symptom stays a failure and is retried", () => {
+  const judgement = registry().judge(report("failed", { reason: "a check failed", problem: "java.lang.NullPointerException" }));
+  assert.deepEqual(judgement, { kind: "as-run", status: "failed", reason: "a check failed" });
+  assert.ok(worthRetrying(judgement));
+});
+
+await test("a pass where a breakage is in force fails and names the entry to remove", () => {
+  const judgement = registry().judge(report("passed"));
+  assert.equal(judgement.kind, "breakage-gone");
+  assert.equal(judgement.status, "failed");
+  assert.match(judgement.reason, /known breakage proxy-brand no longer happens; remove it/);
+  assert.ok(!worthRetrying(judgement));
+});
+
+await test("an entry applies only to its scenarios, topologies, lines, and current pins", () => {
+  const otherPin: PinnedVersion = (artifact: ArtifactId) => `${ARTIFACTS[artifact].version}-next`;
+  const failing = report("failed", { problem: BRAND_PROBLEM });
+  assert.equal(registry({}, otherPin).judge(failing).kind, "as-run");
+  assert.equal(registry({}, otherPin).judge(report("passed")).kind, "as-run");
+  assert.equal(registry().judge(report("failed", { problem: BRAND_PROBLEM, topology: "network" })).kind, "as-run");
+  assert.equal(registry().judge(report("failed", { problem: BRAND_PROBLEM, line: "1.21" })).kind, "as-run");
+  assert.equal(registry({ scenarios: ["ban-kick"] }).judge(failing).kind, "as-run");
+  assert.equal(registry().judge(report("skipped")).kind, "as-run");
+});
+
+await test("an invalid registry is refused", () => {
+  assert.throws(() => registry({ symptom: "(" }), /symptom is not a regular expression/);
+  assert.throws(() => registry({ pins: { nothing: "1" } }), /not an artifact/);
+  assert.throws(() => registry({ pins: {} }), /at least one artifact/);
+  assert.throws(() => registry({ scenarios: ["no-such-scenario"] }), /no-such-scenario/);
+  assert.throws(() => registry({ topologies: ["lan"] }));
+  assert.throws(() => registry({ since: "yesterday" }));
+  assert.throws(() => registry({ symptom: undefined }));
+  assert.throws(() => KnownBreakages.parse([entry(), entry()], NAMES), /unique/);
+});

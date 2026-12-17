@@ -8,7 +8,7 @@ import { listServerKeys, ProxiedServerStates } from "../lib/server-keys";
 import { CONTAINER_PORTS } from "../lib/topologies/compose";
 import { BEHIND_PROXY_MODE } from "../lib/topologies/modl-config";
 import { offlineUuid } from "../lib/util";
-import { defineScenario, type ScenarioContext } from "./framework";
+import { COVERAGE, defineScenario, type ScenarioContext } from "./framework";
 import { awaitHotbarSlot, awaitMembersOnHub, awaitProxiedServer, awaitVisibility, captureReplay, linkedOwnerBot, memberNames, proxyLocation, recordEveryPlayer } from "./support";
 
 const STAFF_MODE_ENABLED = StaffMessages.staffModeEnabled;
@@ -78,6 +78,7 @@ export const networkMembers = defineScenario({
   name: "network-members",
   description: "behind-proxy auto-detection, server keys on the network hub, cross-server staff target, hotbar vanish as a staff action, freeze latency, a replay captured on a member and uploaded directly, and a stat wipe run and acknowledged by the members",
   topologies: ["network", "network-bungee"],
+  coverage: COVERAGE.everywhere,
   async run(t: ScenarioContext) {
     const members = memberNames(t);
 

@@ -1,6 +1,6 @@
 import { runDocker } from "../lib/docker";
 import { CONTAINER_PORTS } from "../lib/topologies/compose";
-import { defineScenario, type ScenarioContext } from "./framework";
+import { COVERAGE, defineScenario, type ScenarioContext } from "./framework";
 import { memberNames } from "./support";
 
 const REMOVED_BRIDGE_PORT = 25590;
@@ -20,6 +20,7 @@ export const noBridgePort = defineScenario({
   name: "no-bridge-port",
   description: "the proxy no longer listens on the old bridge port 25590 and prints no bridge lines: servers behind it reach modl only through the panel port",
   topologies: ["network", "network-bungee"],
+  coverage: COVERAGE.everywhere,
   async run(t: ScenarioContext) {
     const member = memberNames(t)[0];
     t.require(member, "the topology has no server behind the proxy");

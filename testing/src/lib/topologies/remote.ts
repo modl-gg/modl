@@ -1,7 +1,7 @@
 import { mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { harnessLabels } from "../docker";
-import { slotPort } from "../host-slot";
+import { slotPort, TOPOLOGY_BASE_PORTS } from "../host-slot";
 import { PANEL_JAVA_VERSION } from "../java-runtime";
 import { lineOf } from "../lines";
 import { ConsolePatterns } from "../contract";
@@ -20,7 +20,8 @@ const BACKEND = "backend";
 const PAPER = "paper";
 const BACKEND_SERVICE = "modl";
 const REMOTE_URL = `http://${BACKEND_SERVICE}:8080`;
-const PANEL_PORT = slotPort(18125);
+const BASE_PORTS = TOPOLOGY_BASE_PORTS.remote;
+const PANEL_PORT = slotPort(BASE_PORTS.panel);
 const IMAGE_SERVER_JAR = "/app/modl-server.jar";
 
 function backendSpec(options: UpOptions): ServerSpec {
@@ -42,7 +43,7 @@ function paperSpec(): ServerSpec {
     role: "remote-paper",
     service: PAPER,
     memory: settings().remotePaper,
-    ports: { game: slotPort(25702), rcon: slotPort(25753) },
+    ports: { game: slotPort(BASE_PORTS.game), rcon: slotPort(BASE_PORTS.rcon) },
   };
 }
 

@@ -1,5 +1,5 @@
 import { ConsolePatterns } from "../lib/contract";
-import { defineScenario, type ScenarioContext } from "./framework";
+import { COVERAGE, defineScenario, type ScenarioContext } from "./framework";
 import { expectJoinRefused } from "./support";
 
 const BACKEND = "backend";
@@ -60,6 +60,7 @@ export const remoteLateBackend = defineScenario({
   name: "remote-late-backend",
   description: "Paper in remote mode starts before the modl server, refuses logins, then finishes its late bootstrap",
   topologies: ["remote"],
+  coverage: COVERAGE.everywhere,
   async run(t: ScenarioContext) {
     const recovery: Recovery = { recovered: false };
     try {

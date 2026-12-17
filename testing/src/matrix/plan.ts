@@ -1,0 +1,267 @@
+import { SetupPhases } from "../lib/contract";
+import { upOptions, type UpRequest } from "../lib/inspect";
+import { LINES, lineTopologies, type PlatformLine } from "../lib/lines";
+import type { TimingPlace } from "../lib/scenario-timings";
+import type { LineName, TopologyName, UpOptions } from "../lib/state";
+import { corePlatform, dataHost, topologyMemoryMegabytes } from "../lib/topologies/index";
+import { alts } from "../scenarios/alts";
+import { banKick } from "../scenarios/ban-kick";
+import { commandErrors } from "../scenarios/command-errors";
+import { consoleAllowlist } from "../scenarios/console-allowlist";
+import { notApplicableReason, type Scenario } from "../scenarios/framework";
+import { gui } from "../scenarios/gui";
+import { SCENARIOS } from "../scenarios/index";
+import { memberKeyScope } from "../scenarios/member-key-scope";
+import { muteChat } from "../scenarios/mute-chat";
+import { wrongMemberApiKey } from "../scenarios/negative";
+import { networkMembers } from "../scenarios/network-members";
+import { panelLinkLogin } from "../scenarios/panel-link-login";
+import { reloadTwice } from "../scenarios/reload-twice";
+import { report } from "../scenarios/report";
+import { setupWizard } from "../scenarios/setup";
+import { smoke } from "../scenarios/smoke";
+import { whitelist } from "../scenarios/whitelist";
+
+export const MATRIX_TIERS = ["quick", "full", "ci", "fabric"] as const;
+export type MatrixTier = (typeof MATRIX_TIERS)[number];
+
+export function isMatrixTier(value: string): value is MatrixTier {
+  return MATRIX_TIERS.some((tier) => tier === value);
+}
+
+export type StageRequest = Omit<UpRequest, "topology" | "line" | "fresh">;
+
+export interface Stage {
+  topology: TopologyName;
+  line: LineName;
+  request: StageRequest;
+  scenarios: readonly Scenario[] | null;
+}
+
+export interface TierPlan {
+  reference: LineName;
+  stages: readonly Stage[];
+}
+
+export interface MatrixJob {
+  id: string;
+  topology: TopologyName;
+  line: LineName;
+  timingPlace: TimingPlace;
+  scenarios: string[];
+  flags: string[];
+  estimateSeconds: number;
+  memoryMb: number;
+}
+
+export interface JobTimings {
+  scenarioSeconds(scenario: string, place: TimingPlace): number;
+  bootSeconds(place: TimingPlace): number;
+}
+
+const QUICK_STANDALONE: readonly Scenario[] = [smoke, banKick, whitelist, muteChat, gui, report, commandErrors, alts, panelLinkLogin, consoleAllowlist, reloadTwice];
+const QUICK_NETWORK: readonly Scenario[] = [networkMembers, memberKeyScope, wrongMemberApiKey, commandErrors];
+const REFERENCE_LINE: LineName = "latest";
+export const PRESET_OWNER = "owner@modl.test";
+const DEFERRED: StageRequest = { deferSetup: true };
+export const SHARD_TARGET_SECONDS = 600;
+const JOB_HEADROOM_MB = 512;
+
+function covered(topology: TopologyName, line: LineName, request: StageRequest): Stage {
+  return { topology, line, request, scenarios: null };
+}
+
+function listed(topology: TopologyName, line: LineName, request: StageRequest, scenarios: readonly Scenario[]): Stage {
+  return { topology, line, request, scenarios };
+}
+
+function fullTierStages(line: PlatformLine): Stage[] {
+  switch (line.matrix) {
+    case "current":
+      return lineTopologies(line).map((topology) => covered(topology, line.name, DEFERRED));
+    case "legacy":
+      return lineTopologies(line).map((topology) => covered(topology, line.name, {}));
+    case "fabric":
+      return [];
+  }
+}
+
+function fullPlan(): TierPlan {
+  const stages = LINES.flatMap(fullTierStages);
+  stages.push(covered("remote", REFERENCE_LINE, { ...DEFERRED, backend: "compose" }));
+  stages.push(listed("standalone", REFERENCE_LINE, { java: "27" }, [smoke]));
+  return { reference: REFERENCE_LINE, stages };
+}
+
+function fabricPlan(): TierPlan {
+  const fabricLines = LINES.filter((line) => line.matrix === "fabric").map((line) => line.name);
+  const oldest = fabricLines.at(0);
+  const newest = fabricLines.at(-1);
+  if (oldest === undefined || newest === undefined) throw new Error("no Fabric lines are defined");
+  const stages: Stage[] = fabricLines.map((line) => covered("standalone", line, DEFERRED));
+  for (const line of new Set([oldest, newest])) stages.push(covered("network", line, DEFERRED), covered("remote", line, DEFERRED));
+  return { reference: newest, stages };
+}
+
+export function tierPlan(tier: MatrixTier): TierPlan {
+  switch (tier) {
+    case "full":
+      return fullPlan();
+    case "fabric":
+      return fabricPlan();
+    case "ci":
+      return { reference: REFERENCE_LINE, stages: [listed("standalone", REFERENCE_LINE, {}, QUICK_STANDALONE)] };
+    case "quick":
+      return { reference: REFERENCE_LINE, stages: [listed("standalone", REFERENCE_LINE, {}, QUICK_STANDALONE), listed("network", REFERENCE_LINE, {}, QUICK_NETWORK)] };
+  }
+}
+
+export function stageOptions(stage: Stage, request: StageRequest = stage.request): UpOptions {
+  return upOptions({ ...request, topology: stage.topology, line: stage.line });
+}
+
+export function stageFlags(request: StageRequest): string[] {
+  return [
+    ...(request.deferSetup === true ? ["--defer-setup"] : []),
+    ...(request.backend === undefined ? [] : ["--backend", request.backend]),
+    ...(request.adminEmail === undefined || request.adminEmail === null ? [] : ["--admin-email", request.adminEmail]),
+    ...(request.java === undefined ? [] : ["--java", request.java]),
+  ];
+}
+
+function requestNames(request: StageRequest): string[] {
+  return [
+    ...(request.backend === undefined ? [] : [`backend-${request.backend}`]),
+    ...(request.java === undefined ? [] : [`java${request.java}`]),
+    ...(request.deferSetup === true ? ["defer-setup"] : []),
+    ...(request.adminEmail === undefined || request.adminEmail === null ? [] : ["admin-email"]),
+  ];
+}
+
+function jobId(stage: Stage, request: StageRequest, detail: string | null): string {
+  return [stage.topology, stage.line, ...(detail === null ? [] : [detail]), ...requestNames(request)].join("-");
+}
+
+function timingPlace(stage: Stage, request: StageRequest): TimingPlace {
+  const variant = [...(request.backend === undefined ? [] : [request.backend]), ...(request.java === undefined ? [] : [`java${request.java}`])].join("+");
+  return { topology: stage.topology, line: stage.line, variant: variant === "" ? null : variant };
+}
+
+export function isDedicatedSetup(scenario: Scenario): boolean {
+  return scenario.setupPhase !== undefined && scenario !== setupWizard;
+}
+
+function dedicatedRequest(stage: Stage, scenario: Scenario): StageRequest {
+  return scenario.setupPhase === SetupPhases.ownerSignIn ? { ...stage.request, adminEmail: PRESET_OWNER } : stage.request;
+}
+
+export function placeOf(stage: Stage): string {
+  return [stage.topology, stage.line, ...requestNames(stage.request)].join("@");
+}
+
+function placeGroup(scenario: Scenario, stage: Stage, options: UpOptions): string {
+  switch (scenario.coverage.topologies) {
+    case "every":
+      return placeOf(stage);
+    case "one-per-core-platform":
+      return corePlatform(options);
+    case "one-per-backend":
+      return `${stage.line}@${dataHost(options)}`;
+    case "one":
+      return stage.line;
+  }
+}
+
+function coveredPlaces(scenario: Scenario, plan: TierPlan, candidates: readonly Stage[], request: (stage: Stage) => StageRequest): Set<string> {
+  const chosen = new Map<string, Stage>();
+  for (const stage of candidates) {
+    if (scenario.coverage.lines === "reference" && stage.line !== plan.reference) continue;
+    const options = stageOptions(stage, request(stage));
+    if (notApplicableReason(scenario, options) !== null) continue;
+    const group = placeGroup(scenario, stage, options);
+    const current = chosen.get(group);
+    if (current === undefined || scenario.topologies.indexOf(stage.topology) < scenario.topologies.indexOf(current.topology)) chosen.set(group, stage);
+  }
+  return new Set([...chosen.values()].map(placeOf));
+}
+
+export function splitIntoParts<T>(pool: readonly T[], seconds: (item: T) => number, targetSeconds: number, name: (item: T) => string): T[][] {
+  const total = pool.reduce((sum, item) => sum + seconds(item), 0);
+  const parts = Array.from({ length: Math.max(1, Math.ceil(total / targetSeconds)) }, () => ({ seconds: 0, items: new Array<T>() }));
+  const byLength = [...pool].sort((left, right) => seconds(right) - seconds(left) || name(left).localeCompare(name(right)));
+  for (const item of byLength) {
+    const lightest = parts.reduce((best, part) => (part.seconds < best.seconds ? part : best));
+    lightest.items.push(item);
+    lightest.seconds += seconds(item);
+  }
+  const order = (item: T) => pool.indexOf(item);
+  return parts.map((part) => part.items.sort((left, right) => order(left) - order(right)));
+}
+
+class JobPlanner {
+  private readonly plan: TierPlan;
+  private readonly timings: JobTimings;
+  private readonly coveredStages: readonly Stage[];
+  private readonly deferredStages: readonly Stage[];
+
+  constructor(plan: TierPlan, timings: JobTimings) {
+    this.plan = plan;
+    this.timings = timings;
+    this.coveredStages = plan.stages.filter((stage) => stage.scenarios === null);
+    this.deferredStages = this.coveredStages.filter((stage) => stage.request.deferSetup === true);
+  }
+
+  jobs(): MatrixJob[] {
+    this.requireEveryScenarioPlaced();
+    return [...this.plan.stages.flatMap((stage) => this.stageJobs(stage)), ...this.dedicatedSetupJobs()];
+  }
+
+  private requireEveryScenarioPlaced(): void {
+    const unplaced = SCENARIOS.filter((scenario) => {
+      if (scenario === setupWizard) return false;
+      const dedicated = isDedicatedSetup(scenario);
+      const candidates = dedicated ? this.deferredStages : this.coveredStages;
+      const request = (stage: Stage) => (dedicated ? dedicatedRequest(stage, scenario) : stage.request);
+      const applicable = candidates.some((stage) => notApplicableReason(scenario, stageOptions(stage, request(stage))) === null);
+      return applicable && coveredPlaces(scenario, this.plan, candidates, request).size === 0;
+    });
+    if (unplaced.length > 0) throw new Error(`these scenarios apply to the plan but its coverage gives them no place: ${unplaced.map((scenario) => scenario.name).join(", ")}`);
+  }
+
+  private stageJobs(stage: Stage): MatrixJob[] {
+    if (stage.scenarios !== null) return [this.job(stage, stage.request, stage.scenarios.map((scenario) => scenario.name), null)];
+    const options = stageOptions(stage);
+    const place = placeOf(stage);
+    const pool = SCENARIOS.filter((scenario) => scenario.setupPhase === undefined && coveredPlaces(scenario, this.plan, this.coveredStages, (candidate) => candidate.request).has(place));
+    const lead = options.deferSetup && notApplicableReason(setupWizard, options) === null ? [setupWizard.name] : [];
+    const timing = timingPlace(stage, stage.request);
+    const parts = splitIntoParts(pool, (scenario) => this.timings.scenarioSeconds(scenario.name, timing), SHARD_TARGET_SECONDS, (scenario) => scenario.name);
+    return parts.map((part, index) => this.job(stage, stage.request, [...lead, ...part.map((scenario) => scenario.name)], parts.length === 1 ? null : `part${String(index + 1)}`));
+  }
+
+  private dedicatedSetupJobs(): MatrixJob[] {
+    return SCENARIOS.filter(isDedicatedSetup).flatMap((scenario) => {
+      const places = coveredPlaces(scenario, this.plan, this.deferredStages, (stage) => dedicatedRequest(stage, scenario));
+      return this.deferredStages.filter((stage) => places.has(placeOf(stage))).map((stage) => this.job(stage, dedicatedRequest(stage, scenario), [scenario.name], scenario.name));
+    });
+  }
+
+  private job(stage: Stage, request: StageRequest, scenarios: string[], detail: string | null): MatrixJob {
+    const place = timingPlace(stage, request);
+    const estimateSeconds = this.timings.bootSeconds(place) + scenarios.reduce((sum, name) => sum + this.timings.scenarioSeconds(name, place), 0);
+    return {
+      id: jobId(stage, request, detail),
+      topology: stage.topology,
+      line: stage.line,
+      timingPlace: place,
+      scenarios,
+      flags: stageFlags(request),
+      estimateSeconds: Math.round(estimateSeconds),
+      memoryMb: topologyMemoryMegabytes(stageOptions(stage, request)) + JOB_HEADROOM_MB,
+    };
+  }
+}
+
+export function matrixJobs(tier: MatrixTier, timings: JobTimings): MatrixJob[] {
+  return new JobPlanner(tierPlan(tier), timings).jobs();
+}

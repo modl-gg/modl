@@ -2,7 +2,7 @@ import { EXPECTED_MODL_LINES, isModlEntry } from "../lib/console-policy";
 import { ConsolePatterns, PlayerNotices } from "../lib/contract";
 import { entryText } from "../lib/log-entries";
 import type { LogMark } from "../lib/logs";
-import { defineScenario, type ScenarioContext } from "./framework";
+import { COVERAGE, defineScenario, type ScenarioContext } from "./framework";
 import { expectJoinRefused } from "./support";
 
 const BACKEND = "backend";
@@ -68,6 +68,7 @@ export const remoteBackendOutage = defineScenario({
   name: "remote-backend-outage",
   description: "A running remote-mode server loses the modl server, says so once, refuses logins, and says when it is back",
   topologies: ["remote"],
+  coverage: COVERAGE.everywhere,
   async run(t: ScenarioContext) {
     const outage: Outage = { over: false };
     try {

@@ -1,7 +1,7 @@
 import { ConsolePatterns, UpdateEnums, UpdateErrors, UpdateMessages } from "../lib/contract";
 import { apiErrorCode, HttpStatus, jsonString } from "../lib/http";
 import { releaseVersion } from "../lib/release-fixtures";
-import { defineScenario, type ScenarioContext } from "./framework";
+import { COVERAGE, defineScenario, type ScenarioContext } from "./framework";
 import { serverReloads } from "./support";
 import {
   awaitConsole,
@@ -46,6 +46,7 @@ export const updateEmbedded = defineScenario({
   name: "update-embedded",
   description: "Update now swaps a patch of the built-in panel in place; another line needs the plugin jar",
   topologies: ["standalone", "network"],
+  coverage: COVERAGE.everywhere,
   unsupportedBy: needsUpdateFixture,
   async run(t: ScenarioContext) {
     const host = t.coreServer;
@@ -106,6 +107,7 @@ export const updateEmbeddedRollback = defineScenario({
   name: "update-embedded-rollback",
   description: "a broken payload returns the built-in panel to the packed version with its data and without a stuck lock",
   topologies: ["standalone"],
+  coverage: COVERAGE.everywhere,
   unsupportedBy: needsUpdateFixture,
   async run(t: ScenarioContext) {
     const host = t.coreServer;

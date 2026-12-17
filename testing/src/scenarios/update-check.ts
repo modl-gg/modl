@@ -4,7 +4,7 @@ import { apiErrorCode, HttpStatus, jsonField, jsonString } from "../lib/http";
 import { releaseVersion } from "../lib/release-fixtures";
 import { ReleaseMirror } from "../lib/topologies/release-mirror";
 import { writeText } from "../lib/util";
-import { defineScenario, type ScenarioContext } from "./framework";
+import { COVERAGE, defineScenario, type ScenarioContext } from "./framework";
 import {
   awaitConsole,
   checkNow,
@@ -25,6 +25,7 @@ export const updateCheck = defineScenario({
   name: "update-check",
   description: "the release check shows the offer, notifies once across restarts, honours dismissal, and sends nothing when switched off",
   topologies: ["remote"],
+  coverage: COVERAGE.everywhere,
   unsupportedBy: needsFixtureAndJarBackend,
   async run(t: ScenarioContext) {
     await withUpdateLab(t, SERVERS, async (lab) => {
@@ -86,6 +87,7 @@ export const updateDocker = defineScenario({
   name: "update-docker",
   description: "the compose deployment reports Docker, refuses Update now and names the image tag of the offered release",
   topologies: ["remote"],
+  coverage: COVERAGE.everywhere,
   unsupportedBy: (options) =>
     needsUpdateFixture(options) ?? (options.remoteBackend === "compose" ? null : "needs the compose backend (--backend compose)"),
   async run(t: ScenarioContext) {

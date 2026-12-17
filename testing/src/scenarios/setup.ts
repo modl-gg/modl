@@ -244,6 +244,7 @@ export const setupWizard = defineScenario({
   description:
     "a fresh instance: wrong codes lock the address out, a restart of the host issues a new code, the owner claims with the code and the email, confirms the sign-in step, walks every wizard step through the API, and the code cannot be used again",
   topologies: SETUP_TOPOLOGIES,
+  coverage: COVERAGE.everywhere,
   setupPhase: SetupPhases.unclaimed,
   unsupportedBy: requireNoPresetOwner,
   async run(t: ScenarioContext) {
