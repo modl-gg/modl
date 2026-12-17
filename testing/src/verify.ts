@@ -77,7 +77,7 @@ const ROOT_NODE_FILES: readonly string[] = ["package.json", "package-lock.json",
 const JAVA_BUILD_FILES: readonly string[] = ["build.gradle.kts", "settings.gradle.kts", "gradle.properties", "lombok.config", "gradlew", "gradlew.bat"];
 const JAVA_BUILD_FOLDERS: readonly string[] = ["build-logic/", "gradle/", "releases/"];
 const LEGAL_NOTICE_FILES: readonly string[] = ["LICENSE", "THIRD_PARTY_NOTICES.md"];
-const WIKI_FACT_FILES: readonly string[] = ["minecraft/platforms/fabric/targets.json"];
+const WIKI_FACT_FILES: readonly string[] = ["minecraft/platforms/fabric/targets.json", "gradle/libs.versions.toml"];
 const IMAGE_FILES: readonly string[] = ["Dockerfile", ".dockerignore", "docker-compose.yml", "docker-compose.build.yml", ".github/scripts/image-smoke.sh"];
 
 function isLegalNotice(file: string): boolean {

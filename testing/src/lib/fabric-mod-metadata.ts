@@ -5,14 +5,16 @@ const MOD_METADATA = "fabric.mod.json";
 
 const modMetadataSchema = z.object({
   id: z.string().min(1),
+  name: z.string().min(1),
   jars: z.array(z.object({ file: z.string().min(1) })).optional(),
   provides: z.array(z.string().min(1)).optional(),
 });
 
 type ModMetadata = z.infer<typeof modMetadataSchema>;
 
-export interface FabricModAdapters {
+export interface ShippedFabricMod {
   modId: string;
+  modName: string;
   capability: string;
   adapterIds: readonly string[];
 }
@@ -35,7 +37,7 @@ async function nestedModMetadata(bytes: Buffer, nestedJar: string): Promise<ModM
   return parseModMetadata(content, nestedJar);
 }
 
-export async function readFabricModAdapters(jar: string): Promise<FabricModAdapters> {
+export async function readShippedFabricMod(jar: string): Promise<ShippedFabricMod> {
   const outer = parseModMetadata(await readJarEntry(jar, MOD_METADATA), jar);
   const nestedJars = new Set((outer.jars ?? []).map((nested) => nested.file));
   const adapters: ModMetadata[] = [];
@@ -51,5 +53,5 @@ export async function readFabricModAdapters(jar: string): Promise<FabricModAdapt
   if (adapters.length === 0 || capabilities.size !== 1 || capability === undefined || !everyAdapterProvidesIt) {
     throw new Error(`${jar} must nest adapters that all provide one capability, found ${String(adapters.length)} adapters providing ${[...capabilities].join(", ") || "nothing"}`);
   }
-  return { modId: outer.id, capability, adapterIds: adapters.map((adapter) => adapter.id).sort() };
+  return { modId: outer.id, modName: outer.name, capability, adapterIds: adapters.map((adapter) => adapter.id).sort() };
 }
