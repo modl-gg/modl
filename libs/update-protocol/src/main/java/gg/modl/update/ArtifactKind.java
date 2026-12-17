@@ -4,7 +4,9 @@ public enum ArtifactKind {
     SERVER("server", "modl-server-", ".jar"),
     EMBEDDED("embedded", "modl-embedded-", ".zip"),
     PLUGIN("plugin", "modl-", ".jar"),
-    FABRIC("fabric", "modl-fabric-", ".jar");
+    FABRIC("fabric", "modl-fabric-", ".jar"),
+    NEOFORGE("neoforge", "modl-neoforge-", ".jar"),
+    FORGE("forge", "modl-forge-", ".jar");
 
     private final String manifestKey;
     private final String prefix;

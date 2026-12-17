@@ -11,3 +11,16 @@ The text of modl's pages on plugin marketplaces. Edit here first, then paste int
 Images live in `images/` and are linked from the descriptions as `https://raw.githubusercontent.com/modl-gg/modl/main/listings/images/<file>`, so marketplace pages keep working after `cdn.modl.gg` is gone. Never rename or delete a file there: published pages link it. Add a new file instead, and keep GIFs around 3 MB. The replay is the exception: a moving 3D view at full size and 25 fps does not fit a small GIF, so `panel-replay.webp` (about 6 MB) is used where WebP renders (README, `description.md`) and `panel-replay.gif` (about 34 MB) in the BBCode description. `panel-replay.gif` is recorded by `npm run listing-replay` in `testing/` (bots fight on generated terrain, then the viewer plays the last seconds of the fight, stepped frame by frame with a paused browser clock); it writes `panel-replay.gif` and `panel-replay.webp` to `testing/reports/review/replay-gif/` to copy here.
 
 `description.md` and `description.bbcode` carry the same content. Change both in the same commit, and check them against the wiki when a feature, a requirement, or a supported platform changes.
+
+## Files on a listing
+
+Each marketplace has one modl project, and every release uploads all of its Minecraft files to it, each tagged with its own loaders and Minecraft versions:
+
+| File | Loaders | Minecraft |
+|---|---|---|
+| `modl-<v>.jar` | Paper, Folia, Spigot, Velocity, BungeeCord | 1.8.8 to latest |
+| `modl-fabric-<v>.jar` | Fabric | the versions of `minecraft/platforms/fabric/targets.json` |
+| `modl-neoforge-<v>.jar` | NeoForge | the versions of `minecraft/platforms/neoforge/targets.json` |
+| `modl-forge-<v>.jar` | Forge | the versions of `minecraft/platforms/forge/targets.json` |
+
+Sites that take only plugins (SpigotMC, Hangar) get `modl-<v>.jar`.

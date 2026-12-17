@@ -27,7 +27,10 @@ check_pin() {
     || fail "The $label jar does not pin modl-embedded-$VERSION.zip, so its first embedded start would refuse the release"
 }
 check_pin "$DIST_DIR/modl-$VERSION.jar" plugin
-check_pin "$DIST_DIR/modl-fabric-$VERSION.jar" "Fabric mod"
+mods=(fabric:Fabric neoforge:NeoForge forge:Forge)
+for mod in "${mods[@]}"; do
+  check_pin "$DIST_DIR/modl-${mod%%:*}-$VERSION.jar" "${mod#*:} mod"
+done
 
 keys_in() {
   unzip -p "$1" "$2" 2>/dev/null || true
@@ -41,7 +44,9 @@ nested_keys() {
 }
 expected="$(cat "$KEYS_FILE")"
 [ "$(keys_in "$DIST_DIR/modl-$VERSION.jar" gg/modl/update/release-keys.txt)" = "$expected" ] || fail "The plugin jar carries other keys"
-[ "$(keys_in "$DIST_DIR/modl-fabric-$VERSION.jar" gg/modl/update/release-keys.txt)" = "$expected" ] || fail "The Fabric mod jar carries other keys"
+for mod in "${mods[@]}"; do
+  [ "$(keys_in "$DIST_DIR/modl-${mod%%:*}-$VERSION.jar" gg/modl/update/release-keys.txt)" = "$expected" ] || fail "The ${mod#*:} mod jar carries other keys"
+done
 server_keys="$(nested_keys "$DIST_DIR/modl-server-$VERSION.jar" '^BOOT-INF/lib/update-protocol-.*\.jar$')"
 [ "$server_keys" = "$expected" ] || fail "The server jar carries other keys"
 embedded_keys="$(nested_keys "$DIST_DIR/modl-embedded-$VERSION.zip" '^lib/update-protocol-.*\.jar$')"

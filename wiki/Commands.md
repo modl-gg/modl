@@ -113,7 +113,7 @@ In the console of the server that runs the core, not through RCON, command block
 
 ## Command blocks and /execute as
 
-Paper, Folia, Spigot, and Fabric. Set in `config.yml` under `command_sources` and applied by `/modl reload` ([Plugin Files](Plugin-Files#configyml)); a refused source is told which key to set. Proxies have neither.
+Paper, Folia, Spigot, Fabric, NeoForge, and Forge. Set in `config.yml` under `command_sources` and applied by `/modl reload` ([Plugin Files](Plugin-Files#configyml)); a refused source is told which key to set. Proxies have neither.
 
 | Runs a modl command | Runs as | Allowed |
 |---|---|---|
@@ -130,7 +130,7 @@ Paper, Folia, Spigot, and Fabric. Set in `config.yml` under `command_sources` an
 
 With `execute_as: true`, anyone who can use `/execute` (operators, and command blocks when `command_blocks` is on) can act as any online player, staff included: ban as a moderator, read staff chat, or open their menus.
 
-modl sees the target of `/execute as` on Fabric and on 1.8 to 1.12 from every sender, and on Paper and Folia 1.13 and newer only in a command block. Elsewhere Bukkit hands modl the sender that started `/execute`, so `execute_as` has no effect there and the command runs as that sender, never with more power. A command block minecart, and a command block on Spigot 1.13 and newer, therefore run as a command block. A Paper build where modl cannot read a command block's target refuses command blocks and, while `command_blocks` is on, says so in the console.
+modl sees the target of `/execute as` on Fabric, NeoForge, and Forge, and on 1.8 to 1.12 from every sender, and on Paper and Folia 1.13 and newer only in a command block. Elsewhere Bukkit hands modl the sender that started `/execute`, so `execute_as` has no effect there and the command runs as that sender, never with more power. A command block minecart, and a command block on Spigot 1.13 and newer, therefore run as a command block. A Paper build where modl cannot read a command block's target refuses command blocks and, while `command_blocks` is on, says so in the console.
 
 ## Spigot, Paper, and Folia servers
 

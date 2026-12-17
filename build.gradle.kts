@@ -1,14 +1,16 @@
+import gg.modl.build.mods.ModLoader
+
 plugins {
     id("modl.release")
 }
 
-val fabricMod = rootProject.findProject(":minecraft:platforms:fabric:distribution")
+val shippedMods = ModLoader.entries.mapNotNull { rootProject.findProject(it.distributionPath) }
 
 dependencies {
     releaseJars(project(":backend"))
     releaseJars(project(":minecraft:distribution"))
     releaseTool(project(":libs:update-protocol"))
-    if (fabricMod != null) releaseJars(project(fabricMod.path))
+    shippedMods.forEach { releaseJars(project(it.path)) }
 }
 
 tasks.check {

@@ -41,6 +41,14 @@ manifest artifacts.fabric object
 manifest artifacts.fabric.file text
 manifest artifacts.fabric.sha256 text
 manifest artifacts.fabric.size number
+manifest artifacts.neoforge object
+manifest artifacts.neoforge.file text
+manifest artifacts.neoforge.sha256 text
+manifest artifacts.neoforge.size number
+manifest artifacts.forge object
+manifest artifacts.forge.file text
+manifest artifacts.forge.sha256 text
+manifest artifacts.forge.size number
 manifest image object
 manifest image.repository text
 manifest image.digest text
@@ -53,4 +61,6 @@ requires manifest artifacts.server file sha256 size
 requires manifest artifacts.embedded file sha256 size
 requires manifest artifacts.plugin file sha256 size
 requires manifest artifacts.fabric file sha256 size
+requires manifest artifacts.neoforge file sha256 size
+requires manifest artifacts.forge file sha256 size
 requires manifest image

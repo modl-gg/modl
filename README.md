@@ -19,6 +19,7 @@ From the [releases page](https://github.com/modl-gg/modl/releases):
 - `modl-<version>.jar`: the plugin. It can run the panel inside your server or proxy.
 - `modl-embedded-<version>.zip`: the panel for that plugin. The plugin downloads it on first start; without GitHub access, put it in `plugins/modl/server/` yourself.
 - `modl-fabric-<version>.jar`: the mod for Fabric servers, one jar for every supported Minecraft version ([Fabric](https://github.com/modl-gg/modl/wiki/Fabric)).
+- `modl-neoforge-<version>.jar` and `modl-forge-<version>.jar`: the mods for NeoForge (one jar for every supported Minecraft version) and Forge 1.20.1 servers ([NeoForge and Forge](https://github.com/modl-gg/modl/wiki/NeoForge-and-Forge)).
 - `modl-server-<version>.jar`: the panel as a standalone server.
 - `ghcr.io/modl-gg/modl:3.0`: the panel as a Docker image, following the 3.0 patch releases, and the newest release candidate until 3.0.0 is out (pin `MODL_IMAGE_TAG` while you run a release candidate).
 

@@ -43,6 +43,8 @@ A Fabric server stops at start, before modl loads, when Fabric Loader refuses th
 | `Mod 'modl' (modl) <version> requires any version of fabric-api, which is missing!` | Install [Fabric API](https://modrinth.com/mod/fabric-api) for your Minecraft version. |
 | `Mod 'modl' (modl) <version> requires version 1.20.1, ... of 'Minecraft' (minecraft), but only the wrong version is present` | Run a Minecraft version from the list ([Fabric](Fabric#versions)). |
 
+A NeoForge server stops at start with `modl supports Minecraft ... on NeoForge, not <version>` on a Minecraft version the mod has no adapter for; run one from the list ([NeoForge and Forge](NeoForge-and-Forge#versions)). Forge refuses the Forge jar on any Minecraft version but 1.20.1.
+
 ## Connecting to the panel
 
 | Message | Fix |
@@ -160,7 +162,7 @@ On Velocity 3 with Java 24 or newer, loading SQLite prints four harmless `WARNIN
 | `You must verify your identity before using staff commands. Use /verify` | Staff 2FA is on; run `/verify`. |
 | `modl cannot recognize commands typed in this server's console, so ... are refused until modl is updated.` (or `... is refused ...`) | modl does not know how this server or proxy build reads its console, so the console-only commands, and `/modlserver reload` from the console of a Paper server, are refused there. Update modl; until then other modl commands from the console still run as the console, and `/modlserver reload` works in game. |
 | `modl cannot recognize sign commands on this server, so players can run modl commands only by typing them until modl is updated.` | modl cannot tell a sign click apart from a typed command on this server build, so modl commands that a sign, another plugin, or `/execute` runs for a player are refused. Update modl. |
-| `GUI menus are not available on this server.` | Install PacketEvents on that proxy or Fabric server, or use `-p`. |
+| `GUI menus are not available on this server.` | Install PacketEvents on that proxy or Fabric server, or use `-p`. NeoForge and Forge have no menus ([NeoForge and Forge](NeoForge-and-Forge#differences-from-paper)). |
 | `Punishment types not loaded.` | The plugin has not reached the panel yet; check the connection lines above. |
 | Muted players still chat on a backend server | Install modl on every backend server ([Proxy Network](Proxy-Network#signed-chat-and-mutes)). |
 | Bans apply only at next login | `realtime.enabled` is off, or the websocket is blocked. |
