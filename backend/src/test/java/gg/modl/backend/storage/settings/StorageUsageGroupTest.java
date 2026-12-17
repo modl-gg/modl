@@ -7,6 +7,7 @@ import gg.modl.backend.hostedimport.ImportTestContexts;
 import gg.modl.backend.hostedimport.storage.ImportedKeyPlan;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.storage.MediaCategory;
+import gg.modl.backend.storage.StorageFolder;
 import gg.modl.backend.storage.StorageFolders;
 import gg.modl.backend.storage.service.StorageKeyUtils;
 import gg.modl.backend.support.TestServers;
@@ -36,14 +37,23 @@ class StorageUsageGroupTest {
     @Test
     void replaysPanelIconsAndTheThemeBackgroundLandInTheirGroups() {
         String replay = StorageKeyUtils.buildKey(SERVER, StorageFolders.REPLAYS, "replay.modlreplay", null);
-        String homepageIcon = StorageKeyUtils.buildKey(SERVER, StorageFolders.icon("homepage"), "icon.png", null);
-        String panelIcon = StorageKeyUtils.buildKey(SERVER, StorageFolders.icon("panel"), "icon.png", null);
+        String homepageIcon = StorageKeyUtils.buildKey(SERVER, StorageFolder.HOMEPAGE_ICON.folderName(), "icon.png", null);
+        String panelIcon = StorageKeyUtils.buildKey(SERVER, StorageFolder.PANEL_ICON.folderName(), "icon.png", null);
 
         assertThat(groupsOf(replay)).containsExactly(StorageUsageGroup.REPLAYS);
         assertThat(groupsOf(homepageIcon)).containsExactly(StorageUsageGroup.ICONS);
         assertThat(groupsOf(panelIcon)).containsExactly(StorageUsageGroup.ICONS);
-        assertThat(groupsOf(StorageKeyUtils.buildKey(SERVER, StorageFolders.THEME_BACKGROUND, "background.png", null)))
+        assertThat(groupsOf(StorageKeyUtils.buildKey(SERVER, StorageFolder.THEME_BACKGROUND.folderName(), "background.png", null)))
             .containsExactly(StorageUsageGroup.ICONS);
+    }
+
+    @Test
+    void everyFolderOutsideTheMediaCategoriesIsCountedAsAnIcon() {
+        for (StorageFolder folder : StorageFolder.values()) {
+            String key = StorageKeyUtils.uniqueKey(SERVER, folder.folderName(), ".png");
+
+            assertThat(groupsOf(key)).as(key).containsExactly(StorageUsageGroup.ICONS);
+        }
     }
 
     @Test

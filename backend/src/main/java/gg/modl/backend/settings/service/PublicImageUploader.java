@@ -7,6 +7,7 @@ import gg.modl.backend.storage.ImageFormat;
 import gg.modl.backend.storage.ListedObject;
 import gg.modl.backend.storage.MediaCategory;
 import gg.modl.backend.storage.ObjectStorage;
+import gg.modl.backend.storage.StorageFolder;
 import gg.modl.backend.storage.StorageLimitPolicy;
 import gg.modl.backend.storage.StoredObjectExistsException;
 import gg.modl.backend.storage.UploadRecordFailedException;
@@ -42,10 +43,10 @@ public class PublicImageUploader {
     private final StoredObjectUrlResolver storedObjectUrlResolver;
     private final Clock clock;
 
-    public String upload(Server server, MultipartFile file, MediaCategory category, String folder, Supplier<String> referencedUrl) {
+    public String upload(Server server, MultipartFile file, MediaCategory category, StorageFolder folder, Supplier<String> referencedUrl) {
         ImageFormat format = validatedFormat(file, category);
         String contentType = format.contentType();
-        String key = StorageKeyUtils.uniqueKey(server, folder, format.extension());
+        String key = StorageKeyUtils.uniqueKey(server, folder.folderName(), format.extension());
         storageLimitPolicy.reserve(key, file.getSize(), clock.instant());
         store(server, key, file, contentType);
         if (!storageMetadataService.confirmUpload(server, key, file.getSize(), contentType).recorded()) {
@@ -70,12 +71,12 @@ public class PublicImageUploader {
         }
     }
 
-    private void removeSuperseded(Server server, String folder, String uploadedKey, Supplier<String> referencedUrl) {
+    private void removeSuperseded(Server server, StorageFolder folder, String uploadedKey, Supplier<String> referencedUrl) {
         try {
             Optional<String> referencedKey = storedObjectUrlResolver.keyOf(referencedUrl.get());
             Instant graceCutoff = clock.instant().minus(SUPERSEDED_IMAGE_GRACE);
             List<String> superseded;
-            try (Stream<ListedObject> images = objectStorage.list(StorageKeyUtils.folderPrefix(server, folder))) {
+            try (Stream<ListedObject> images = objectStorage.list(StorageKeyUtils.folderPrefix(server, folder.folderName()))) {
                 superseded = images
                     .filter(image -> !image.key().equals(uploadedKey))
                     .filter(image -> referencedKey.filter(image.key()::equals).isEmpty())

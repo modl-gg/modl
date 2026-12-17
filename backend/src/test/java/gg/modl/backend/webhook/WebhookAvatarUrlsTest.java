@@ -44,7 +44,8 @@ class WebhookAvatarUrlsTest {
     @ValueSource(strings = {
         " ",
         "/v1/storage/objects/modl_instance/icons_panel/62ba92fa.png",
-        " /v1/storage/objects/modl_instance/icons_panel/62ba92fa.png "
+        " /v1/storage/objects/modl_instance/icons_panel/62ba92fa.png ",
+        "/v1/storage/objects/modl_instance/ICONS_PANEL/62ba92fa.png"
     })
     void noAvatarAndACopyOfAPanelIconUploadMeanThePanelIcon(String avatar) {
         assertThat(WebhookAvatarUrls.ownerChosen(avatar)).isEmpty();
@@ -54,6 +55,7 @@ class WebhookAvatarUrlsTest {
     @ValueSource(strings = {
         "https://cdn.example.com/a.png",
         "/v1/storage/objects/modl_instance/icons_homepage/62ba92fa.png",
+        "/v1/storage/objects/modl_instance/icons_homepage/icons_panel/62ba92fa.png",
         "/v1/public/icons/panel.png"
     })
     void anyOtherAvatarIsTheOwnersChoice(String avatar) {

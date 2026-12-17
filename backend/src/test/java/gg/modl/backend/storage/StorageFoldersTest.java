@@ -13,6 +13,14 @@ class StorageFoldersTest {
         assertThat(StorageFolders.servedByStorageUrl("/modl_instance/replays/abc.modlreplay")).isFalse();
         assertThat(StorageFolders.servedByStorageUrl("modl_instance/REPLAYS/abc.modlreplay")).isFalse();
         assertThat(StorageFolders.servedByStorageUrl("modl_instance/evidence/../replays/abc.modlreplay")).isFalse();
+        assertThat(StorageFolders.servedByStorageUrl("modl_instance/replay/abc.modlreplay")).isFalse();
+        assertThat(StorageFolders.servedByStorageUrl("modl_instance/Replay/R-1/abc.modlreplay")).isFalse();
+    }
+
+    @Test
+    void keysOutsideTheNamespaceAreNeverServed() {
+        assertThat(StorageFolders.servedByStorageUrl("elsewhere/evidence/abc.png")).isFalse();
+        assertThat(StorageFolders.servedByStorageUrl("MODL_INSTANCE/replays/abc.modlreplay")).isFalse();
     }
 
     @Test
@@ -26,5 +34,6 @@ class StorageFoldersTest {
     void otherFoldersAreServed() {
         assertThat(StorageFolders.servedByStorageUrl("modl_instance/evidence/abc.png")).isTrue();
         assertThat(StorageFolders.servedByStorageUrl("modl_instance/icons_panel/icon.png")).isTrue();
+        assertThat(StorageFolders.servedByStorageUrl("modl_instance/evidence/replays/abc.png")).isTrue();
     }
 }

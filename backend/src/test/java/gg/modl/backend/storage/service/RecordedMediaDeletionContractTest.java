@@ -46,6 +46,19 @@ class RecordedMediaDeletionContractTest {
     }
 
     @SqlContractTest
+    void articleMediaInThePluralArticleFolderCanBeDeleted(DialectTarget target) {
+        String imported = "modl_instance/articles/imported/guide.png";
+        try (StorageContractFixture storage = StorageContractFixture.start(target, directory)) {
+            storage.file(imported, 10);
+
+            assertThat(storage.deletion().deleteRecordedMedia(storage.server(), imported, MediaCategory.ARTICLE))
+                .isEqualTo(MediaDeletion.DELETED);
+
+            assertThat(storage.hasFile(imported)).isFalse();
+        }
+    }
+
+    @SqlContractTest
     void aRecordedArticleObjectIsDeletedWithItsRecord(DialectTarget target) {
         try (StorageContractFixture storage = StorageContractFixture.start(target, directory)) {
             storage.file(ARTICLE_KEY, 10);

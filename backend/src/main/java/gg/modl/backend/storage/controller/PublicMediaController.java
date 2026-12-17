@@ -16,7 +16,6 @@ import gg.modl.proto.modl.v1.ConfirmUploadRequest;
 import gg.modl.proto.modl.v1.MediaConfigResponse;
 import gg.modl.proto.modl.v1.PresignUploadRequest;
 import jakarta.servlet.http.HttpServletRequest;
-import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -35,9 +34,8 @@ public class PublicMediaController {
     private final UploadOrchestrationService uploadOrchestrationService;
     private final ClientIpResolver clientIpResolver;
 
-    private static final List<String> PUBLIC_ALLOWED_UPLOAD_TYPES = List.of("appeal", "ticket", "tickets");
     static final String TYPE_NOT_ALLOWED_CODE = "UPLOAD_TYPE_NOT_ALLOWED";
-    static final String TYPE_NOT_ALLOWED_MESSAGE = "Upload type not allowed for public uploads. Allowed: appeal, ticket, and tickets";
+    static final String TYPE_NOT_ALLOWED_MESSAGE = "Upload type not allowed for public uploads. Allowed: ticket and appeal";
 
     @GetMapping("/config")
     public ResponseEntity<MediaConfigResponse> getMediaConfig() {
@@ -54,16 +52,13 @@ public class PublicMediaController {
         HttpServletRequest request
     ) {
         Server server = RequestUtil.getRequestServer(request);
-        String uploadType = presignRequest.getUploadType();
         String entityId = presignRequest.hasEntityId() ? presignRequest.getEntityId() : null;
         String normalizedEntityId = entityId != null ? entityId.trim() : null;
         String accessToken = presignRequest.hasAccessToken() ? presignRequest.getAccessToken() : null;
 
-        if (!PUBLIC_ALLOWED_UPLOAD_TYPES.contains(uploadType)) {
-            throw new ValidationException(TYPE_NOT_ALLOWED_MESSAGE, TYPE_NOT_ALLOWED_CODE);
-        }
-
-        MediaCategory category = mediaAccessService.publicUploadCategory(server, uploadType, normalizedEntityId, accessToken);
+        MediaCategory requested = MediaAccessService.publicCategoryNamed(presignRequest.getUploadType())
+            .orElseThrow(() -> new ValidationException(TYPE_NOT_ALLOWED_MESSAGE, TYPE_NOT_ALLOWED_CODE));
+        MediaCategory category = mediaAccessService.publicUploadCategory(server, requested, normalizedEntityId, accessToken);
 
         PresignUploadResponse upload = uploadOrchestrationService.presign(server,
             new UploadOrchestrationService.UploadPresignRequest(
@@ -86,16 +81,14 @@ public class PublicMediaController {
         String key = confirmRequest.getKey();
         validationService.assertKeyOwnedByServer(server, key);
 
-        String uploadType = validationService.extractUploadType(key);
+        MediaCategory requested = MediaAccessService.publicCategoryOfKey(key)
+            .orElseThrow(() -> new ForbiddenException("Upload type not allowed for public confirmation", TYPE_NOT_ALLOWED_CODE));
         String entityId = validationService.extractEntityId(key);
-        if (!PUBLIC_ALLOWED_UPLOAD_TYPES.contains(uploadType)) {
-            throw new ForbiddenException("Upload type not allowed for public confirmation", TYPE_NOT_ALLOWED_CODE);
-        }
         if (entityId == null || entityId.isBlank()) {
             throw new ValidationException("Invalid upload key");
         }
 
-        mediaAccessService.requirePublicConfirmAccess(server, uploadType, entityId,
+        mediaAccessService.requirePublicConfirmAccess(server, requested, entityId,
             confirmRequest.hasAccessToken() ? confirmRequest.getAccessToken() : null);
 
         return ResponseEntity.ok(StorageProtoMapper.toUploadResponse(uploadOrchestrationService.confirm(server, key)));

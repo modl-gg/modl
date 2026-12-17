@@ -10,9 +10,12 @@ import gg.modl.backend.storage.StorageLimitExceededException;
 import gg.modl.backend.storage.StoredObject;
 import gg.modl.backend.storage.StoredObjectExistsException;
 import gg.modl.backend.storage.UploadLimits;
+import java.io.FilterInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.io.UncheckedIOException;
+import java.security.DigestInputStream;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
@@ -25,8 +28,6 @@ import org.springframework.stereotype.Component;
 @Component
 @RequiredArgsConstructor
 public class ImportedFileWriter {
-    private static final int BUFFER = 64 * 1024;
-
     private final ObjectStorage objectStorage;
     private final UploadLimits uploadLimits;
     private final ConfirmedStorageTotal confirmedStorageTotal;
@@ -53,12 +54,34 @@ public class ImportedFileWriter {
         }
     }
 
-    public boolean isStored(ImportedKeyPlan.PlannedObject planned) {
-        return stat(planned.localKey()).filter(existing -> holds(existing, planned)).isPresent();
+    public <T> Optional<T> readStored(ImportedKeyPlan.PlannedObject planned, StoredReader<T> reader) {
+        return stat(planned.localKey()).flatMap(existing -> readIfHeld(existing, planned, reader));
     }
 
     private boolean holds(StoredObject existing, ImportedKeyPlan.PlannedObject planned) {
-        return existing.size() == planned.source().size() && planned.source().sha256().equals(storedSha256(planned.localKey()));
+        return readIfHeld(existing, planned, stored -> Boolean.TRUE).isPresent();
+    }
+
+    private <T> Optional<T> readIfHeld(StoredObject existing, ImportedKeyPlan.PlannedObject planned, StoredReader<T> reader) {
+        if (existing.size() != planned.source().size()) {
+            return Optional.empty();
+        }
+        MessageDigest digest = sha256();
+        T result;
+        try (InputStream stored = objectStorage.read(planned.localKey())) {
+            DigestInputStream digesting = new DigestInputStream(stored, digest);
+            result = reader.read(new KeptOpen(digesting));
+            digesting.transferTo(OutputStream.nullOutputStream());
+        } catch (IOException | UncheckedIOException e) {
+            throw new ImportFailure(ImportReason.STORAGE_UNAVAILABLE, e);
+        } catch (ImportFailure e) {
+            throw e;
+        } catch (RuntimeException e) {
+            log.debug("An existing object could not be read back for comparison", e);
+            return Optional.empty();
+        }
+        boolean held = planned.source().sha256().equals(HexFormat.of().formatHex(digest.digest()));
+        return held ? Optional.of(result) : Optional.empty();
     }
 
     private void store(String key, InputStream source, long size, String contentType) {
@@ -90,28 +113,26 @@ public class ImportedFileWriter {
         }
     }
 
-    private String storedSha256(String key) {
-        MessageDigest digest = sha256();
-        try (InputStream stored = objectStorage.read(key)) {
-            byte[] buffer = new byte[BUFFER];
-            int read;
-            while ((read = stored.read(buffer)) >= 0) {
-                digest.update(buffer, 0, read);
-            }
-        } catch (IOException | UncheckedIOException e) {
-            throw new ImportFailure(ImportReason.STORAGE_UNAVAILABLE, e);
-        } catch (RuntimeException e) {
-            log.debug("An existing object could not be read back for comparison", e);
-            return "";
-        }
-        return HexFormat.of().formatHex(digest.digest());
-    }
-
     private static MessageDigest sha256() {
         try {
             return MessageDigest.getInstance("SHA-256");
         } catch (NoSuchAlgorithmException e) {
             throw new IllegalStateException("SHA-256 is unavailable", e);
+        }
+    }
+
+    @FunctionalInterface
+    public interface StoredReader<T> {
+        T read(InputStream stored) throws IOException;
+    }
+
+    private static final class KeptOpen extends FilterInputStream {
+        private KeptOpen(InputStream in) {
+            super(in);
+        }
+
+        @Override
+        public void close() {
         }
     }
 

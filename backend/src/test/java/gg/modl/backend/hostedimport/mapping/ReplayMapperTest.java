@@ -67,6 +67,25 @@ class ReplayMapperTest {
     }
 
     @Test
+    void aCompleteReplayWhoseFileIsMissingIsStoredAsFailedLikeOneMissingFromTheArchive() throws IOException {
+        ImportContext context = context();
+
+        Optional<ReplayDocument> replay = mapper(context, new ReplayFileVerdict.Missing()).map(document("COMPLETE"));
+
+        ImportTally tally = context.issues().tally();
+        assertThat(replay).hasValueSatisfying(mapped -> {
+            assertThat(mapped.getStatus()).isEqualTo(ReplayDocument.STATUS_FAILED);
+            assertThat(mapped.getFormatVersion()).isNull();
+            assertThat(mapped.getStorageKey()).isNull();
+            assertThat(mapped.getFileSize()).isZero();
+        });
+        assertThat(tally.issues().get(IssueCode.REPLAY_FILE_MISSING).count()).isEqualTo(1);
+        assertThat(tally.issues()).doesNotContainKey(IssueCode.RECORD_REJECTED);
+        assertThat(tally.counts().get(ImportSubject.REPLAYS)).isEqualTo(new SubjectCount(0, 1, 0, 0));
+        assertThat(tally.counts()).doesNotContainKey(ImportSubject.FILES);
+    }
+
+    @Test
     void aReplayWithoutAFileIsStoredAsFailedWithoutAScan() throws IOException {
         ImportContext context = context();
 

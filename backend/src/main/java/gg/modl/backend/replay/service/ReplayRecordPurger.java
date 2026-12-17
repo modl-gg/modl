@@ -5,6 +5,7 @@ import gg.modl.backend.database.UnitOfWork;
 import gg.modl.backend.replay.data.ReplayDocument;
 import gg.modl.backend.replay.repository.ReplayRepository;
 import gg.modl.backend.server.data.Server;
+import gg.modl.backend.storage.MediaCategory;
 import gg.modl.backend.storage.service.StorageKeyUtils;
 import gg.modl.backend.storage.service.StoredObjectDeletionListener;
 import gg.modl.backend.ticket.repository.TicketRepository;
@@ -18,7 +19,6 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 @Slf4j
 public class ReplayRecordPurger implements StoredObjectDeletionListener {
-    private static final String REPLAY_STORAGE_CATEGORY = "replay";
 
     private final ReplayRepository replayRepository;
     private final TicketRepository ticketRepository;
@@ -27,7 +27,7 @@ public class ReplayRecordPurger implements StoredObjectDeletionListener {
     @Override
     public void onStoredObjectsDeleted(Server server, Collection<String> keys) {
         List<String> replayKeys = keys.stream()
-            .filter(key -> key != null && REPLAY_STORAGE_CATEGORY.equals(StorageKeyUtils.categorizeFile(key)))
+            .filter(key -> key != null && StorageKeyUtils.belongsTo(key, MediaCategory.REPLAY))
             .toList();
         if (replayKeys.isEmpty()) {
             return;
