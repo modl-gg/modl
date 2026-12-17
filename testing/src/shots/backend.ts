@@ -9,7 +9,7 @@ import { InstanceClient, InstanceError } from "../lib/instance";
 import { PANEL_JAVA_VERSION, temurinJdk } from "../lib/java-runtime";
 import type { Logger } from "../lib/log";
 import { ContainerLog } from "../lib/logs";
-import { HARNESS_SLOTS } from "../lib/host-slot";
+import { harnessHostPorts } from "../lib/host-slot";
 import { CHECKOUT_ID, CONTAINER_ASSETS_DIR, REPO_ROOT } from "../lib/paths";
 import { nearestFreePort } from "../lib/ports";
 import { serverJarPath } from "../lib/product";
@@ -24,8 +24,6 @@ const SERVICE = "backend";
 export const SHOTS_CONTAINER = `${PROJECT}-${SERVICE}`;
 const SHOTS_LANE = "screenshots";
 const PREFERRED_PORT = 18130;
-const HARNESS_BASE_PORTS: readonly number[] = [18123, 18124, 18125, 25700, 25701, 25702, 25750, 25751, 25752, 25753];
-const HARNESS_SLOT_PORT_STRIDE = 1000;
 const CONTAINER_DATA = "/data";
 const CLOCK_FILE = "offset";
 const CLOCK_CACHE_SECONDS = 1;
@@ -89,11 +87,6 @@ function retryAfterMs(result: HttpResult): number {
 
 export type DataSource = { kind: "fresh" } | { kind: "snapshot"; dir: string };
 
-function harnessPortsOfEverySlot(): ReadonlySet<number> {
-  const slots = Array.from({ length: HARNESS_SLOTS }, (_, slot) => slot * HARNESS_SLOT_PORT_STRIDE);
-  return new Set(slots.flatMap((offset) => HARNESS_BASE_PORTS.map((port) => port + offset)));
-}
-
 export class ShotsBackend {
   readonly port: number;
   readonly log = new ContainerLog(SERVICE, SHOTS_CONTAINER);
@@ -113,7 +106,7 @@ export class ShotsBackend {
       throw new Error(`a screenshot panel is already running (${SHOTS_CONTAINER}, for example npm run serve); stop it first`);
     }
     await compose(PROJECT, SHOTS_COMPOSE_FILE, ["down", "--volumes", "--timeout", "30"], { allowFailure: true, timeoutMs: 120_000 });
-    return new ShotsBackend(await nearestFreePort(preferredPort ?? PREFERRED_PORT, harnessPortsOfEverySlot()), logger);
+    return new ShotsBackend(await nearestFreePort(preferredPort ?? PREFERRED_PORT, harnessHostPorts()), logger);
   }
 
   get baseUrl(): string {
