@@ -115,7 +115,7 @@ public class RoleListMenu extends BaseStaffListMenu<RoleListMenu.Role> {
         List<ChatText> lore = new ArrayList<>();
 
         if (role.getDescription() != null && !role.getDescription().isEmpty()) {
-            lore.add(MenuItems.literal(NamedColor.WHITE, role.getDescription()));
+            lore.add(ChatText.value(role.getDescription()).colored(NamedColor.WHITE));
             lore.add(ChatText.empty());
         }
 
@@ -126,7 +126,7 @@ public class RoleListMenu extends BaseStaffListMenu<RoleListMenu.Role> {
 
         return CirrusItem.of(
             CirrusItemType.PAPER,
-            CirrusText.element(ChatText.literal(role.getName()).colored(lock == RoleEditor.Lock.NONE ? NamedColor.GOLD : NamedColor.GRAY)),
+            CirrusText.element(ChatText.value(role.getName()).colored(lock == RoleEditor.Lock.NONE ? NamedColor.GOLD : NamedColor.GRAY)),
                 MenuItems.lore(lore)
         );
     }

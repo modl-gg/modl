@@ -26,6 +26,9 @@ class VelocityConsoleInputTest {
     private static final StackTraceElement[] RUNNING_THE_TYPED_LINE = {
             frame("java.util.concurrent.CompletableFuture", "join"), frame(CONSOLE, "runCommand"),
             frame(CONSOLE, "processInput"), frame(PROXY_MAIN, "main")};
+    private static final StackTraceElement[] HANDED_TO_THE_PLUGIN_EXECUTOR = {
+            frame("gg.modl.minecraft.velocity.VelocityConsoleInput", "observe"), frame(EVENTS, "fire"),
+            frame("java.util.concurrent.ThreadPoolExecutor$Worker", "run"), frame("java.lang.Thread", "run")};
     private static final StackTraceElement[] IDLE = {
             frame("org.jline.reader.impl.LineReaderImpl", "readLine"), frame(PROXY_MAIN, "main")};
 
@@ -66,9 +69,50 @@ class VelocityConsoleInputTest {
     }
 
     @Test
-    void aCommandFiredOutsideTheConsoleThreadGrantsNothing() {
+    void theTypedLineHandedToThePluginExecutorIsTheConsoleInputOnce() {
+        ConsoleThread thread = new ConsoleThread(RUNNING_THE_TYPED_LINE);
+        thread.current = false;
+        thread.observing = HANDED_TO_THE_PLUGIN_EXECUTOR;
+        VelocityConsoleInput input = thread.input();
+
+        input.observe(console, "modl import");
+
+        assertEquals(ConsoleDispatch.CONSOLE_INPUT, input.dispatch("modl import"));
+        assertEquals(ConsoleDispatch.OTHER, input.dispatch("modl import"));
+    }
+
+    @Test
+    void theTypedLineHandedOverWhileTheConsoleStillFiresItIsTheConsoleInput() {
         ConsoleThread thread = new ConsoleThread(FIRING_THE_TYPED_LINE);
         thread.current = false;
+        thread.observing = HANDED_TO_THE_PLUGIN_EXECUTOR;
+        VelocityConsoleInput input = thread.input();
+
+        input.observe(console, "modl import");
+        thread.frames = RUNNING_THE_TYPED_LINE;
+
+        assertEquals(ConsoleDispatch.CONSOLE_INPUT, input.dispatch("modl import"));
+    }
+
+    @Test
+    void aConsoleCommandAPluginDispatchesFromAnotherThreadGrantsNothing() {
+        ConsoleThread thread = new ConsoleThread(RUNNING_THE_TYPED_LINE);
+        thread.current = false;
+        thread.observing = new StackTraceElement[] {
+                frame("gg.modl.minecraft.velocity.VelocityConsoleInput", "observe"), frame(EVENTS, "fire"),
+                frame(COMMANDS, "callCommandEvent"), frame(COMMANDS, "executeAsync"), frame("com.example.Relay", "run")};
+        VelocityConsoleInput input = thread.input();
+
+        input.observe(console, "modl import");
+
+        assertEquals(ConsoleDispatch.OTHER, input.dispatch("modl import"));
+    }
+
+    @Test
+    void aCommandFiredOffTheConsoleThreadWhileTheConsoleIsIdleGrantsNothing() {
+        ConsoleThread thread = new ConsoleThread(IDLE);
+        thread.current = false;
+        thread.observing = HANDED_TO_THE_PLUGIN_EXECUTOR;
         VelocityConsoleInput input = thread.input();
 
         input.observe(console, "modl import");
@@ -139,13 +183,14 @@ class VelocityConsoleInputTest {
     private static final class ConsoleThread {
         private StackTraceElement[] frames;
         private boolean current = true;
+        private StackTraceElement[] observing = new StackTraceElement[0];
 
         private ConsoleThread(StackTraceElement[] frames) {
             this.frames = frames;
         }
 
         private VelocityConsoleInput input() {
-            return new VelocityConsoleInput(() -> current, () -> frames);
+            return new VelocityConsoleInput(() -> current, () -> frames, () -> observing);
         }
     }
 }

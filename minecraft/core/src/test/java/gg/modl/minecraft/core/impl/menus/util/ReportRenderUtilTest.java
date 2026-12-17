@@ -52,7 +52,7 @@ class ReportRenderUtilTest {
             LocaleManager locale = new LocaleManager(localeName);
             for (String key : CONTENT_LORE_KEYS) {
                 List<String> lore = LegacyLines.of(ReportRenderUtil.buildLore(locale, key, Collections.<String, String>emptyMap(), content));
-                if (!lore.contains("§fReason: Chat Abuse") || !lore.contains("§fDetails: spamming ＆4red in chat"))
+                if (!lore.contains("§fReason: Chat Abuse") || !lore.contains("§fDetails: spamming &4red in chat"))
                     problems.add(localeName + " " + key + " " + lore);
             }
         }

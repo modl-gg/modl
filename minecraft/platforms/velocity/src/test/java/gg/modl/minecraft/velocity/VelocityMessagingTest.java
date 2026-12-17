@@ -28,7 +28,7 @@ class VelocityMessagingTest {
     private final Player player = mock(Player.class);
     private final UUID playerId = UUID.randomUUID();
     private final VelocityPlatform platform = new VelocityPlatform(new Object(), server, mock(Logger.class), new File("build"),
-            "proxy", mock(PluginLogger.class), false, new VelocityConsoleInput(() -> false, () -> new StackTraceElement[0]));
+            "proxy", mock(PluginLogger.class), false, new VelocityConsoleInput(() -> false, () -> new StackTraceElement[0], () -> new StackTraceElement[0]));
 
     VelocityMessagingTest() {
         when(player.getUniqueId()).thenReturn(playerId);

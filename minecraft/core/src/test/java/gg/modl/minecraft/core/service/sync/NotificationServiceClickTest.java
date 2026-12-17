@@ -54,7 +54,7 @@ class NotificationServiceClickTest {
         service.processStaffNotification(notification);
 
         TextRun link = platform.lastStaffTextBroadcast().runs().get(0);
-        assertEquals("[New \"ticket\"\\notice\nnext]", link.text());
+        assertEquals("[New \"ticket\"\\noticenext]", link.text());
         assertEquals(TextClick.Action.OPEN_URL, link.click().action());
         assertEquals("Report \"subject\"\\line\nnext\n\nFirst reply \"quoted\"\\line\nnext",
                 link.hover().plainText());
@@ -141,7 +141,7 @@ class NotificationServiceClickTest {
         Map<String, String> values = new HashMap<>();
         values.put("issuer", "Moderator");
         String expected = localeManager.text("warn.player_message", values).legacyText()
-                .replace("{reason}", "＆cspam <red>now");
+                .replace("{reason}", "&cspam <red>now");
         assertEquals(expected, platform.sentMessages().get(0).message());
         assertEquals(expected, platform.sentMessages().get(1).message());
         assertEquals(2, platform.sentTexts().size());

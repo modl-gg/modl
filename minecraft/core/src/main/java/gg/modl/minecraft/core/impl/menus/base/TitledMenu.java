@@ -7,6 +7,6 @@ import gg.modl.minecraft.core.text.ChatText;
 public abstract class TitledMenu extends SimpleMenu {
 
     protected final void title(ChatText title) {
-        title(CirrusText.title(title));
+        title(CirrusText.legacy(title));
     }
 }

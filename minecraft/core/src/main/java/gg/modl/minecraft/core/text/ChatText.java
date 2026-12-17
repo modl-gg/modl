@@ -7,9 +7,11 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.function.UnaryOperator;
+import java.util.regex.Pattern;
 
 public final class ChatText {
     private static final char LINE_BREAK = '\n';
+    private static final Pattern LINE_SEPARATOR = Pattern.compile("\r\n|[\n\r\u2028\u2029]");
     private static final ChatText EMPTY = new ChatText(Collections.<TextRun>emptyList());
 
     private final List<TextRun> runs;
@@ -28,8 +30,15 @@ public final class ChatText {
         return new ChatText(Collections.singletonList(new TextRun(shown, TextStyle.PLAIN, null, null)));
     }
 
-    public static ChatText value(String text) {
-        return literal(UnsafeCharacters.removed(text));
+    public static ChatText value(@Nullable String text) {
+        return text == null ? EMPTY : literal(UnsafeCharacters.removed(text));
+    }
+
+    public static ChatText valueLines(@Nullable String text) {
+        if (text == null) return EMPTY;
+        List<ChatText> lines = new ArrayList<>();
+        for (String line : LINE_SEPARATOR.split(text, -1)) lines.add(value(line));
+        return joinLines(lines);
     }
 
     public static ChatText colorMark(NamedColor color) {
@@ -41,11 +50,20 @@ public final class ChatText {
     }
 
     public static ChatText fromMarkup(String markup) {
-        return new ChatText(WebLinks.link(Markup.parse(markup)));
+        return MarkupTemplate.parse(markup).render(Collections.<String, Object>emptyMap());
     }
 
     public static ChatText fromMarkup(String markup, Map<String, ?> values) {
-        return new ChatText(WebLinks.link(PlaceholderValues.insert(Markup.parse(markup), values)));
+        return MarkupTemplate.parse(markup).render(values);
+    }
+
+    public static ChatText joinLines(List<ChatText> lines) {
+        ChatText joined = EMPTY;
+        for (int index = 0; index < lines.size(); index++) {
+            if (index > 0) joined = joined.append(literal(String.valueOf(LINE_BREAK)));
+            joined = joined.append(lines.get(index));
+        }
+        return joined;
     }
 
     static ChatText of(List<TextRun> runs) {

@@ -59,7 +59,7 @@ public class ModlStatusCommand {
 
     private void print(CommandActor actor, List<String> report, @Nullable String noteKey) {
         ChatTextActor.reply(actor, localeManager.text("support_status.header"));
-        for (String line : report) ChatTextActor.reply(actor, ChatText.literal(line));
+        for (String line : report) ChatTextActor.reply(actor, ChatText.value(line));
         if (noteKey != null) ChatTextActor.reply(actor, localeManager.text(noteKey));
         ChatTextActor.reply(actor, localeManager.text("support_status.footer"));
     }

@@ -29,7 +29,7 @@ class NoteDisplayTest {
     void theBadgeKeepsItsFormattingWhileTheTypedTextStaysLiteral() {
         MapLocaleManager formatted = new MapLocaleManager().put(NoteDisplay.WARNING_BADGE_KEY, "§c[Warning]§r ");
 
-        assertEquals("§c[Warning]§r ＆c＆lRED <red>mini</red>",
+        assertEquals("§c[Warning]§r &c&lRED <red>mini</red>",
                 NoteDisplay.renderedText(formatted, new Note("&c§l&lRED <red>mini</red>", Instant.now(), "Mod", null, PlayerNoteKind.WARNING)).legacyText());
     }
 }

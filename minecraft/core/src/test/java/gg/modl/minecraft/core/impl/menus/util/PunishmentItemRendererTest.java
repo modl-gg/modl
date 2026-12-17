@@ -56,7 +56,7 @@ class PunishmentItemRendererTest {
 
         String formatted = PunishmentItemRenderer.formatNote(locale, note).legacyText();
 
-        assertTrue(formatted.contains("＆cred text"));
+        assertTrue(formatted.contains("&cred text"));
         assertTrue(formatted.contains("Moderator"));
     }
 

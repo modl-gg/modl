@@ -84,7 +84,7 @@ class NotificationService {
             if (type == StaffNoticeType.TICKET_CREATED && data != null) {
                 processTicketCreatedNotification(notification, data, audience);
             } else {
-                platform.staffBroadcast(ChatText.literal("[" + notification.getMessage() + "]")
+                platform.staffBroadcast(ChatText.value("[" + notification.getMessage() + "]")
                         .colored(NamedColor.GRAY).decorated(Decoration.ITALIC), audience);
             }
             if (debugMode) logger.info("Processed staff notification: " + notification.getMessage());
@@ -101,15 +101,12 @@ class NotificationService {
         String ticketType = extractString(data, "ticketType");
         String reportedPlayer = extractString(data, "reportedPlayer");
 
-        String ticketText = buildTicketHoverText(subject, firstReply);
-        ChatText hover = ChatText.literal(ticketText);
+        List<ChatText> hoverParagraphs = ticketHoverParagraphs(subject, firstReply);
         boolean targetable = GAMEPLAY_REPORT_TYPE.equals(ticketType) && PlayerNames.isValid(reportedPlayer);
-        if (targetable) {
-            hover = hover.append(ChatText.literal(ticketText.isEmpty() ? "" : "\n\n"))
-                    .append(localeManager.text("staff_notifications.click_to_target", mapOf("player", reportedPlayer)));
-        }
+        if (targetable) hoverParagraphs.add(localeManager.text("staff_notifications.click_to_target", mapOf("player", reportedPlayer)));
+        ChatText hover = ChatText.joinLines(withBlankLinesBetween(hoverParagraphs));
 
-        ChatText link = ChatText.literal("[" + notification.getMessage() + "]")
+        ChatText link = ChatText.value("[" + notification.getMessage() + "]")
                 .colored(NamedColor.GRAY)
                 .decorated(Decoration.ITALIC)
                 .withHover(hover)
@@ -292,7 +289,7 @@ class NotificationService {
 
     private ChatText buildClickableTicketText(String message, String ticketUrl, String ticketId) {
         return localeManager.text("notification.ticket_prefix").colored(NamedColor.GOLD)
-                .append(ChatText.literal(message + " ").colored(NamedColor.WHITE))
+                .append(ChatText.value(message + " ").colored(NamedColor.WHITE))
                 .append(localeManager.text("messages.click_to_view")
                         .colored(NamedColor.AQUA)
                         .decorated(Decoration.UNDERLINED)
@@ -300,16 +297,24 @@ class NotificationService {
                         .withHover(localeManager.text("messages.click_to_view_hover", mapOf("ticketId", ticketId))));
     }
 
-    private String buildTicketHoverText(String subject, String firstReply) {
-        StringBuilder hover = new StringBuilder();
-        if (!subject.isEmpty()) hover.append(subject);
+    private static List<ChatText> ticketHoverParagraphs(String subject, String firstReply) {
+        List<ChatText> paragraphs = new ArrayList<>();
+        if (!subject.isEmpty()) paragraphs.add(ChatText.valueLines(subject));
         if (!firstReply.isEmpty()) {
-            if (hover.length() > 0) hover.append("\n\n");
-            hover.append(firstReply.length() > MAX_HOVER_TEXT_LENGTH
+            paragraphs.add(ChatText.valueLines(firstReply.length() > MAX_HOVER_TEXT_LENGTH
                     ? firstReply.substring(0, MAX_HOVER_TEXT_LENGTH) + "..."
-                    : firstReply);
+                    : firstReply));
         }
-        return hover.toString();
+        return paragraphs;
+    }
+
+    private static List<ChatText> withBlankLinesBetween(List<ChatText> paragraphs) {
+        List<ChatText> lines = new ArrayList<>();
+        for (ChatText paragraph : paragraphs) {
+            if (!lines.isEmpty()) lines.add(ChatText.empty());
+            lines.add(paragraph);
+        }
+        return lines;
     }
 
     private String staffTicketUrl(Map<String, Object> data) {

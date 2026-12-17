@@ -47,7 +47,7 @@ class VelocityLampWiringTest {
     private final CommandSource source = mock(CommandSource.class);
     private final CommandDispatcher<CommandSource> dispatcher = new CommandDispatcher<>();
     private StackTraceElement[] consoleThread = new StackTraceElement[0];
-    private final VelocityConsoleInput consoleInput = new VelocityConsoleInput(() -> true, () -> consoleThread);
+    private final VelocityConsoleInput consoleInput = new VelocityConsoleInput(() -> true, () -> consoleThread, () -> consoleThread);
 
     @TempDir
     File dataFolder;

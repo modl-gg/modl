@@ -168,7 +168,7 @@ public class ReportsCommand {
         } else if ("closed".equals(statusLower)) {
             coloredStatus = localeManager.text("print.reports.status_closed").colored(STATUS_CLOSED_COLOR);
         } else {
-            coloredStatus = status != null ? ChatText.literal(status).colored(STATUS_DEFAULT_COLOR) : localeManager.unknownWord();
+            coloredStatus = status != null ? ChatText.value(status).colored(STATUS_DEFAULT_COLOR) : localeManager.unknownWord();
         }
 
         ChatTextActor.reply(actor, localeManager.text(entryKey, mapOf(

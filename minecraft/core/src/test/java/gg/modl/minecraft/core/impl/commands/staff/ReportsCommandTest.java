@@ -97,7 +97,7 @@ class ReportsCommandTest {
 
         assertEquals(Collections.singletonList("open"), reportStatuses);
         assertEquals(Arrays.asList("print.reports.open_header", "newer Bravo Reporter", "older Alpha Reporter",
-                "＆4spoofed", "1/1", "print.reports.footer"), actor.messages());
+                "&4spoofed", "1/1", "print.reports.footer"), actor.messages());
     }
 
     @Test

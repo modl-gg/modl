@@ -161,7 +161,7 @@ public class AltsMenu extends PaginatedInspectListMenu<Account> {
     private static ChatText buildPunishmentsSummary(LocaleManager locale, List<Punishment> activePunishments,
                                                     long activeCount, long inactiveCount) {
         if (activeCount == 0) {
-            return joinedLines(locale.textLines("menus.alt_item.punishment_line_active_false",
+            return ChatText.joinLines(locale.textLines("menus.alt_item.punishment_line_active_false",
                     mapOf("inactive_count", String.valueOf(inactiveCount))));
         }
         List<ChatText> activeList = new ArrayList<>();
@@ -176,18 +176,9 @@ public class AltsMenu extends PaginatedInspectListMenu<Account> {
                     "punishment_type", p.getTypeCategory(),
                     "punishment_remaining", remaining)));
         }
-        return joinedLines(locale.textLines("menus.alt_item.punishment_line_active_true", mapOf(
+        return ChatText.joinLines(locale.textLines("menus.alt_item.punishment_line_active_true", mapOf(
                 "active_count", String.valueOf(activeCount),
-                "active_punishment_list", joinedLines(activeList))));
-    }
-
-    private static ChatText joinedLines(List<ChatText> lines) {
-        ChatText joined = ChatText.empty();
-        for (int i = 0; i < lines.size(); i++) {
-            if (i > 0) joined = joined.append(ChatText.literal("\n"));
-            joined = joined.append(lines.get(i));
-        }
-        return joined;
+                "active_punishment_list", ChatText.joinLines(activeList))));
     }
 
     @Override

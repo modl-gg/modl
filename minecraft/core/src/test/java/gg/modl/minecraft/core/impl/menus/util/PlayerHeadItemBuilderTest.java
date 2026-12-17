@@ -73,7 +73,7 @@ class PlayerHeadItemBuilderTest {
         List<String> rendered = LegacyLines.of(PlayerHeadItemBuilder.renderLoreLines(
             Arrays.asList(ChatText.fromLegacy("&7Server: &f{server}"), ChatText.fromLegacy("&7Online: {online}")), vars, "?"));
 
-        assertEquals("\u00a77Server: \u00a7f\uff06chub<red>", rendered.get(0));
+        assertEquals("\u00a77Server: \u00a7f&chub<red>", rendered.get(0));
         assertEquals("\u00a77Online: \u00a7a" + new LocaleManager().yesNo(true).plainText(), rendered.get(1));
     }
 

@@ -6,7 +6,6 @@ import dev.simplix.cirrus.text.CirrusChatElement;
 import gg.modl.minecraft.core.PluginServices;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.text.ChatText;
-import gg.modl.minecraft.core.text.NamedColor;
 import org.jspecify.annotations.Nullable;
 
 import java.time.Instant;
@@ -201,10 +200,6 @@ public final class MenuItems {
 
     public static boolean isSpacer(ChatText line) {
         return line.plainText().trim().isEmpty();
-    }
-
-    public static ChatText literal(NamedColor color, String value) {
-        return ChatText.literal(value).colored(color);
     }
 
     public static boolean isBlank(@Nullable Object value) {

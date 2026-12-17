@@ -199,4 +199,35 @@ class ChatTextTest {
         assertEquals(1, text.runs().size(), text.runs().toString());
         return text.runs().get(0);
     }
+
+    @Test
+    void legacyTextKeepsAnAmpersandAsTyped() {
+        ChatText text = ChatText.literal("Hacking & griefing &c").colored(NamedColor.GRAY);
+
+        assertEquals("\u00a77Hacking & griefing &c", text.legacyText());
+    }
+
+    @Test
+    void aValueDropsLineBreaksAndControlCharacters() {
+        assertEquals("onetwo", ChatText.value("one\ntwo\u0000").plainText());
+        assertTrue(ChatText.value(null).isEmpty());
+    }
+
+    @Test
+    void valueLinesKeepsTheTypedLinesAsSeparateLines() {
+        List<String> lines = ChatText.valueLines("one\r\ntwo\u202e\nthree").lines().stream()
+                .map(ChatText::plainText).collect(Collectors.toList());
+
+        assertEquals(Arrays.asList("one", "two", "three"), lines);
+    }
+
+    @Test
+    void joinedLinesKeepTheirOwnStyles() {
+        ChatText joined = ChatText.joinLines(Arrays.asList(
+                ChatText.literal("first").colored(NamedColor.RED), ChatText.literal("second").colored(NamedColor.GREEN)));
+
+        assertEquals(Arrays.asList("\u00a7cfirst", "\u00a7asecond"),
+                joined.lines().stream().map(ChatText::legacyText).collect(Collectors.toList()));
+        assertTrue(ChatText.joinLines(Collections.<ChatText>emptyList()).isEmpty());
+    }
 }

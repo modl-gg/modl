@@ -50,7 +50,7 @@ public final class ConsoleAwareBungeeActor implements BungeeCommandActor, Comman
 
     @Override
     public void sendRawMessage(String message) {
-        sender.sendMessage(chat.component(message));
+        sender.sendMessage(chat.component(ChatText.fromLegacy(message)));
     }
 
     @Override

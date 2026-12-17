@@ -42,11 +42,11 @@ class RawValueSubstitutionTest {
     void aPlaceholderValueIsShownLiterallyByGetMessage(@TempDir Path folder) throws IOException {
         LocaleManager locale = localeWith(folder, "line: '&7Reason: {reason}'");
 
-        String shown = locale.text("test.line", mapOf("reason", HOSTILE)).legacyText();
+        ChatText shown = locale.text("test.line", mapOf("reason", HOSTILE));
 
-        assertEquals("\u00a77Reason: <click:run_command:/op x>\uff06cfree <red>now", shown);
-        assertEquals("Reason: " + HOSTILE, ChatText.fromLegacy(shown).plainText().replace('\uff06', '&'));
-        assertTrue(ChatText.fromLegacy(shown).runs().stream().allMatch(run -> run.click() == null));
+        assertEquals("\u00a77Reason: <click:run_command:/op x>&cfree <red>now", shown.legacyText());
+        assertEquals("Reason: " + HOSTILE, shown.plainText());
+        assertTrue(shown.runs().stream().allMatch(run -> run.click() == null));
     }
 
     @Test
@@ -69,7 +69,7 @@ class RawValueSubstitutionTest {
 
         String shown = locale.text("intercept_chat.format", mapOf("server", "lobby", "player", "Steve", "message", "&c<br>{player}")).legacyText();
 
-        assertEquals("§8[Intercept] [lobby] §fSteve: §7＆c<br>{player}", shown);
+        assertEquals("§8[Intercept] [lobby] §fSteve: §7&c<br>{player}", shown);
     }
 
     @Test
@@ -80,7 +80,7 @@ class RawValueSubstitutionTest {
         String ampersand = locale.text("intercept_chat.format", mapOf("player", "&aSteve", "server", "lobby", "message", "hi")).legacyText();
 
         assertEquals("\u00a78[Intercept] [lobby] \u00a7fSteve: \u00a77<red>hi", section);
-        assertEquals("\u00a78[Intercept] [lobby] \u00a7f\uff06aSteve: \u00a77hi", ampersand);
+        assertEquals("\u00a78[Intercept] [lobby] \u00a7f&aSteve: \u00a77hi", ampersand);
     }
 
     @Test
@@ -119,9 +119,9 @@ class RawValueSubstitutionTest {
 
         ChatText admin = ChatText.literal("Admin").colored(NamedColor.GREEN);
 
-        assertEquals("\u00a7aAdmin: \u00a7f\uff06c<red>x",
+        assertEquals("\u00a7aAdmin: \u00a7f&c<red>x",
                 locale.text("staff_text.line", mapOf("name", admin, "text", "&c\u00a7l<red>x")).legacyText());
-        assertEquals(Arrays.asList("\u00a7aAdmin", "\u00a7f\uff06c<red>x"),
+        assertEquals(Arrays.asList("\u00a7aAdmin", "\u00a7f&c<red>x"),
                 LegacyLines.of(locale.textLines("staff_text.lines", mapOf("name", admin, "text", "&c\u00a7l<red>x"))));
     }
 
@@ -129,7 +129,7 @@ class RawValueSubstitutionTest {
     void aGivenReasonIsRenderedLiterallyAndAMissingOneIsTheConfiguredDefault() {
         LocaleManager locale = new LocaleManager();
 
-        assertEquals("\uff06c\uff06lRED <red>mini</red>", locale.renderedReason("&c\u00a7l&lRED <red>mini</red>").legacyText());
+        assertEquals("&c&lRED <red>mini</red>", locale.renderedReason("&c\u00a7l&lRED <red>mini</red>").legacyText());
         assertEquals(locale.text("config.default_reason"), locale.renderedReason("  "));
         assertEquals(locale.text("config.default_reason"), locale.renderedReason(null));
     }
@@ -142,7 +142,7 @@ class RawValueSubstitutionTest {
 
         String shown = locale.text("intercept_chat.format", mapOf("message", "&c<br>one\\ntwo")).legacyText();
 
-        assertEquals("§8[Intercept]\n§7＆c<br>one\\ntwo", shown);
+        assertEquals("§8[Intercept]\n§7&c<br>one\\ntwo", shown);
     }
 
     private static LocaleManager localeWith(Path folder, String entry) throws IOException {

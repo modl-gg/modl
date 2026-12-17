@@ -8,6 +8,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
+import static gg.modl.minecraft.core.util.Java8Collections.mapOf;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -31,6 +32,17 @@ class LocaleManagerTest {
         Files.delete(override);
         locale.reloadLocale();
         assertEquals(bundled, locale.text(KEY).legacyText());
+    }
+
+    @Test
+    void aCachedTemplateRendersEachCallWithItsOwnValues() throws IOException {
+        Path override = folder.resolve("en_US.yml");
+        TempConfigs.write(override, "general:", "  unknown: \"&7Hello {name}\"");
+        LocaleManager locale = new LocaleManager("en_US", override);
+
+        assertEquals("\u00a77Hello Alex", locale.text(KEY, mapOf("name", "Alex")).legacyText());
+        assertEquals("\u00a77Hello Sam", locale.text(KEY, mapOf("name", "Sam")).legacyText());
+        assertEquals("\u00a77Hello {name}", locale.text(KEY).legacyText());
     }
 
     @Test

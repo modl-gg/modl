@@ -46,7 +46,7 @@ public final class ReportRenderUtil {
         if (PLAYER_REPORT_TYPE.equals(id) || GAMEPLAY_REPORT_TYPE.equals(id))
             return REPORT_TYPE_FILTERS.label(locale, GAMEPLAY_REPORT_TYPE);
         if (CHAT_REPORT_TYPE.equals(id)) return REPORT_TYPE_FILTERS.label(locale, CHAT_REPORT_TYPE);
-        return ChatText.literal(type);
+        return ChatText.value(type);
     }
 
     public static List<ChatText> replayToggleLore(LocaleManager locale, boolean attached) {
