@@ -55,12 +55,15 @@ class MinecraftSectionLayoutTest {
         TestPacketEvents.install(version);
         WorldSegment segment = new WorldSegment(0, WorldPackets.OVERWORLD, "world", MODERN_MIN_Y, MODERN_HEIGHT, true,
             DimensionTypes.OVERWORLD, 0L);
-        RawPacket packet = RawPacket.compress(RawPacket.CHUNK_DATA, modernChunk(version.toClientVersion()), new DeflaterPool(1));
+        try (DeflaterPool deflaters = new DeflaterPool(1); InflaterPool inflaters = new InflaterPool(1)) {
+            RawPacket packet = RawPacket.compress(RawPacket.CHUNK_DATA, modernChunk(version.toClientVersion()), deflaters);
 
-        DecodedSection section = new StoredPacketDecoder(version).decodeBase(new StoredChunk(packet, -1, 0L), segment).section(MODERN_SECTION_Y);
+            DecodedSection section = new StoredPacketDecoder(version, inflaters)
+                .decodeBase(new StoredChunk(packet, -1, 0L), segment).section(MODERN_SECTION_Y);
 
-        assertNotNull(section);
-        assertKnownSection(section);
+            assertNotNull(section);
+            assertKnownSection(section);
+        }
     }
 
     private static void assertKnownSection(DecodedSection section) {
