@@ -34,6 +34,7 @@ class DatabaseLifecycleTest {
     private static final Duration CLOSE_BOUND = Duration.ofSeconds(12);
     private static final Duration SHORT_DRAIN_BUDGET = DatabaseLifecycle.CANCEL_MARGIN.plusMillis(50);
     private static final Duration SHORT_WAIT = Duration.ofMillis(500);
+    private static final Duration RELEASE_WAIT = LockRelease.RECHECK_INTERVAL.multipliedBy(5);
     private static final Duration AWAIT_TIMEOUT = Duration.ofSeconds(30);
     private static final Duration POLL = Duration.ofMillis(5);
     private static final int BACKUP_MEBIBYTES = 256;
@@ -151,11 +152,10 @@ class DatabaseLifecycleTest {
     }
 
     @Test
-    void aConnectionStillOpenAtCloseKeepsTheLockAndItsMarker() throws SQLException {
+    void aConnectionStillOpenAtCloseKeepsTheLockAndItsMarkerUntilItCloses() throws SQLException {
         ConnectionTracker tracker;
         HikariDataSource writer;
         HikariDataSource reader;
-        int retainedBefore = RetainedLocks.size();
         SqlTestDatabase database = start();
         try (Connection held = pools(database).writer().getConnection()) {
             tracker = database.connectionTracker();
@@ -166,7 +166,6 @@ class DatabaseLifecycleTest {
 
             assertTrue(tracker.openConnections() > 0);
             assertNotNull(System.getProperty(marker()));
-            assertEquals(retainedBefore + 1, RetainedLocks.size());
             assertFalse(writer.isClosed());
             assertTrue(reader.isClosed());
             IllegalStateException refused = assertThrows(IllegalStateException.class,
@@ -175,6 +174,10 @@ class DatabaseLifecycleTest {
             assertTrue(refused.getMessage().contains("has not released its database"), refused.getMessage());
         }
         writer.close();
+
+        FileInstanceLock.acquire(dataDirectory.resolve("database"),
+            new LockRelease(new ConnectionTracker(), ClassLoader.getPlatformClassLoader()), RELEASE_WAIT).destroy();
+        assertNull(System.getProperty(marker()));
     }
 
     private SqlTestDatabase start() {

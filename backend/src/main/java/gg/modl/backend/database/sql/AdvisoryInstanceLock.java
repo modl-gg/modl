@@ -96,14 +96,12 @@ final class AdvisoryInstanceLock implements InstanceLock {
         if (!destroyed.compareAndSet(false, true)) {
             return;
         }
-        if (!release.connectionsClosed()) {
-            log.warn("{} database connections are still open, so the database lock stays held until they close",
-                release.openConnections());
-            if (!mode.compareAndSet(Mode.SERVING, Mode.RETAINED)) {
-                heartbeats.shutdown();
-            }
-            return;
+        if (!release.releaseNowOrOnceConnectionsClose(this::releaseSession)) {
+            mode.compareAndSet(Mode.SERVING, Mode.RETAINED);
         }
+    }
+
+    private void releaseSession() {
         Future<?> released;
         try {
             released = heartbeats.submit(this::endSessionAndReleaseDrivers);
@@ -159,14 +157,7 @@ final class AdvisoryInstanceLock implements InstanceLock {
         switch (mode.get()) {
             case ENDED -> {
             }
-            case RETAINED -> {
-                if (release.connectionsClosed()) {
-                    endSessionAndReleaseDrivers();
-                } else {
-                    keepLock();
-                }
-            }
-            case SERVING -> keepLock();
+            case SERVING, RETAINED -> keepLock();
         }
     }
 
