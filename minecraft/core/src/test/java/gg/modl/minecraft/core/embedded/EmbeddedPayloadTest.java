@@ -190,7 +190,7 @@ class EmbeddedPayloadTest {
     void rejectsAMissingPayload() {
         IOException failure = assertThrows(IOException.class, () -> install(name -> null, EmbeddedPayloadTest::neverCancelled));
 
-        assertTrue(failure.getMessage().contains(EmbeddedPayload.VERSION_FILE), failure.getMessage());
+        assertTrue(failure.getMessage().contains(EmbeddedPayloadLayout.VERSION_FILE), failure.getMessage());
     }
 
     @Test

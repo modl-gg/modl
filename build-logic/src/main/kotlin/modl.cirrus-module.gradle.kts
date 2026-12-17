@@ -1,5 +1,6 @@
 import gg.modl.build.JavaStrictness
 import gg.modl.build.ModlJavaExtension
+import gg.modl.build.VendoredComponent
 import gg.modl.build.library
 import gg.modl.build.versionCatalog
 
@@ -10,7 +11,10 @@ plugins {
 group = "gg.modl.minecraft.cirrus"
 version = "4.2.4"
 
-the<ModlJavaExtension>().strictness = JavaStrictness.BUG_CHECKED
+the<ModlJavaExtension>().apply {
+    strictness = JavaStrictness.BUG_CHECKED
+    vendored.add(VendoredComponent.CIRRUS)
+}
 
 val catalog = versionCatalog
 

@@ -1,5 +1,7 @@
 package gg.modl.build.linkage
 
+import gg.modl.build.ModlPackages
+import gg.modl.build.VendoredComponent
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -80,6 +82,18 @@ class PlatformLinkageTest {
 
         assertEquals(1, problems.size, problems.toString())
         assertTrue(problems.single().contains("uses class app/Unshaded, which is neither in the plugin jar"), problems.single())
+    }
+
+    @Test
+    fun vendoredClassesMustShipLikeModlClasses() {
+        val menu = VendoredComponent.CIRRUS.packagePath + "Menu"
+        val loader = VendoredComponent.LIBBY.packagePath + "LibraryManager"
+        val entry = SyntheticClass(SHIPPED_ENTRY).calling(menu, "open", "()V").calling(loader, "load", "()V").toClassFile()
+
+        val problems = verify(entry, SyntheticClass(loader).toClassFile(), pluginPackages = PackageSet(ModlPackages.SHIPPED)).problems
+
+        assertEquals(1, problems.size, problems.toString())
+        assertTrue(problems.single().contains("uses class $menu, which is neither in the plugin jar"), problems.single())
     }
 
     @Test
@@ -200,19 +214,21 @@ class PlatformLinkageTest {
         vararg classes: ClassFile,
         runtimeGates: Set<String> = emptySet(),
         serverLibraries: ServerLibraries = serverLibrary,
+        pluginPackages: PackageSet = PackageSet(listOf("app")),
     ): LinkageResult =
         PlatformLinkage(
             label = "test",
             plugin = ClassIndex(classes.toList()),
-            entryPoint = "app/Entry",
+            entryPoint = classes.first().name,
             javaVersion = 8,
             runtimeGates = runtimeGates,
             serverLibraries = serverLibraries,
-            pluginPackages = PackageSet(listOf("app")),
+            pluginPackages = pluginPackages,
             runtimeLoadedPackages = PackageSet(listOf("app.runtime")),
         ).verify()
 
     private companion object {
+        const val SHIPPED_ENTRY = "gg/modl/Entry"
         const val PARSE_DESCRIPTOR = "(Ljava/lang/String;)Llib/json/Element;"
         const val STRING_GETTER = "()Ljava/lang/String;"
         const val COMPONENT_FACTORY = "()Llib/text/Component;"

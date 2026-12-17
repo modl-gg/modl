@@ -85,7 +85,14 @@ val embeddedPayloadPin = tasks.register<WriteEmbeddedPayloadPin>("embeddedPayloa
 tasks.shadowJar {
     archiveBaseName = FabricModLayout.OUTER_ARCHIVE_NAME
     archiveClassifier = ""
-    DistributionJarLayout.pack(this, layout.settingsDirectory, FabricRelocations.ALL, embeddedPayloadPin, runtimeLoadedLibraryFiles)
+    DistributionJarLayout.pack(
+        this,
+        layout.settingsDirectory,
+        FabricRelocations.ALL,
+        embeddedPayloadPin.flatMap { it.outputDirectory },
+        project.configurations.runtimeClasspath.get(),
+        runtimeLoadedLibraryFiles.get(),
+    )
     from(modMetadata)
     from(adapterJarFiles) {
         into(FabricModLayout.NESTED_JARS_DIRECTORY)
@@ -100,8 +107,8 @@ val verifyFabricMod = tasks.register<VerifyFabricMod>("verifyFabricMod") {
         "the payload pin, the bundled libraries, license texts, and the shading boundaries"
     distributionJar = modJarFile
     payload.from(embeddedServerPayload)
-    bundledLibraries.from(runtimeLoadedLibraryFiles)
     packs(configurations.runtimeClasspath.get())
+    bundles(runtimeLoadedLibraryFiles.get())
     hosts = setOf(ModuleHost.FABRIC)
     expectedVersion = project.version.toString()
     runtimeLoaded = PluginRelocations.SHARED_CLASS_LOADER

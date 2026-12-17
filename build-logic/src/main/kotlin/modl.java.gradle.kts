@@ -2,6 +2,7 @@ import gg.modl.build.JavaStrictness
 import gg.modl.build.LintArguments
 import gg.modl.build.ModlJavaExtension
 import gg.modl.build.ModuleHost
+import gg.modl.build.VendoredComponent
 import gg.modl.build.library
 import gg.modl.build.versionCatalog
 import net.ltgt.gradle.errorprone.CheckSeverity
@@ -18,11 +19,13 @@ val modlJava = extensions.create<ModlJavaExtension>("modlJava").apply {
     strictness.convention(JavaStrictness.NULL_CHECKED)
     unmarkedPackages.convention(emptySet())
     host.convention(ModuleHost.ANY)
+    vendored.convention(emptySet())
 }
 
 listOf(JavaPlugin.API_ELEMENTS_CONFIGURATION_NAME, JavaPlugin.RUNTIME_ELEMENTS_CONFIGURATION_NAME).forEach { name ->
     configurations.named(name) {
         attributes.attributeProvider(ModuleHost.ATTRIBUTE, modlJava.host.map { it.name })
+        attributes.attributeProvider(VendoredComponent.ATTRIBUTE, modlJava.vendored.map(VendoredComponent::encode))
     }
 }
 

@@ -1,3 +1,4 @@
+import gg.modl.build.VendoredComponent
 import net.ltgt.gradle.errorprone.errorprone
 
 
@@ -7,6 +8,10 @@ plugins {
 }
 
 group = "gg.modl"
+
+modlJava {
+    vendored.add(VendoredComponent.PROTOVALIDATE)
+}
 
 sourceSets {
     main {

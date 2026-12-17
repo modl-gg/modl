@@ -6,6 +6,13 @@ import java.util.zip.ZipFile
 object EmbeddedPayloadArchive {
     const val LIBRARY_DIRECTORY = "lib"
     const val VERSION_FILE = "version.txt"
+    const val RUNTIME_LAYOUT_CLASS = "gg.modl.minecraft.core.embedded.EmbeddedPayloadLayout"
+
+    val RUNTIME_LAYOUT_CONSTANTS = mapOf(
+        "LIBRARY_DIRECTORY" to LIBRARY_DIRECTORY,
+        "VERSION_FILE" to VERSION_FILE,
+        "LIBRARY_INDEX" to ServerLibraryIndex.FILE_NAME_IN_PAYLOAD,
+    )
 
     fun problems(archive: File, expectedVersion: String): List<String> = ZipFile(archive).use { payload ->
         val label = archive.name

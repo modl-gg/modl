@@ -29,7 +29,10 @@ abstract class VerifyDistributionJar : DefaultTask() {
 
     @get:InputFiles
     @get:PathSensitive(PathSensitivity.NAME_ONLY)
-    abstract val bundledLibraries: ConfigurableFileCollection
+    abstract val bundledFiles: ConfigurableFileCollection
+
+    @get:Input
+    abstract val bundledModules: ListProperty<PackedModule>
 
     @get:Classpath
     abstract val packedFiles: ConfigurableFileCollection
@@ -58,6 +61,12 @@ abstract class VerifyDistributionJar : DefaultTask() {
         packedModules.set(artifacts.resolvedArtifacts.map(PackedModule::of))
     }
 
+    fun bundles(runtimeLoadedLibraries: Configuration) {
+        val artifacts = runtimeLoadedLibraries.incoming.artifacts
+        bundledFiles.from(artifacts.artifactFiles)
+        bundledModules.set(artifacts.resolvedArtifacts.map(PackedModule::of))
+    }
+
     protected class Findings(val problems: List<String>, val summary: String)
 
     protected abstract fun inspect(jar: ArchiveEntries, payloadArchive: File): Findings
@@ -78,8 +87,7 @@ abstract class VerifyDistributionJar : DefaultTask() {
             DistributionJarCheck.Expectations(
                 hosts = hosts.get(),
                 modules = modules(),
-                bundledLibraries = bundledLibraries.files.sortedBy { it.name }
-                    .map { DistributionJarCheck.BundledLibrary(it.sha256().toHex(), ArchiveEntries.read(it)) },
+                bundledLibraries = bundledLibraries(),
                 payload = pin,
                 runtimeLoaded = runtimeLoaded.get(),
                 shaded = shaded.get(),
@@ -95,12 +103,16 @@ abstract class VerifyDistributionJar : DefaultTask() {
         )
     }
 
-    private fun modules(): List<DistributionJarCheck.Module> {
-        val files = packedFiles.files.groupBy { it.name }
-        return packedModules.get().map { module ->
-            val file = files[module.fileName]?.singleOrNull()
-                ?: throw GradleException("${module.component} packs ${module.fileName}, which is not exactly one file on the classpath")
-            DistributionJarCheck.Module(module.component, module.host, ArchiveEntries.read(file))
-        }
+    private fun modules(): List<DistributionJarCheck.Module> = packedModules.get().map { module ->
+        DistributionJarCheck.Module(module.component, module.host, module.vendored, ArchiveEntries.read(fileOf(module, packedFiles)))
     }
+
+    private fun bundledLibraries(): List<DistributionJarCheck.BundledLibrary> = bundledModules.get().map { module ->
+        val file = fileOf(module, bundledFiles)
+        DistributionJarCheck.BundledLibrary(module.component, module.vendored, file.sha256().toHex(), ArchiveEntries.read(file))
+    }
+
+    private fun fileOf(module: PackedModule, files: ConfigurableFileCollection): File =
+        files.files.singleOrNull { it.name == module.fileName }
+            ?: throw GradleException("${module.component} resolves to ${module.fileName}, which is not exactly one file on its classpath")
 }
