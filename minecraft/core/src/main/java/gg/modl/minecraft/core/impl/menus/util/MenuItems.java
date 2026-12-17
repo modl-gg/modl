@@ -14,14 +14,12 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
-import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 import static gg.modl.minecraft.core.util.Java8Collections.mapOf;
 
 public final class MenuItems {
     public static final String CLICK_TO_TOGGLE = "menus.common.click_to_toggle";
-    private static final Pattern LEGACY_FORMAT = Pattern.compile("(?i)[&\u00a7][0-9a-fk-or]");
     private MenuItems() {}
 
 
@@ -210,8 +208,8 @@ public final class MenuItems {
     }
 
     public static boolean isBlank(@Nullable Object value) {
-        if (value instanceof ChatText) return isSpacer((ChatText) value);
-        return value == null || LEGACY_FORMAT.matcher(String.valueOf(value)).replaceAll("").trim().isEmpty();
+        if (value == null) return true;
+        return isSpacer(value instanceof ChatText ? (ChatText) value : ChatText.value(String.valueOf(value)));
     }
 
     public static List<ChatText> renderLore(List<ChatText> template, Map<String, ?> vars) {

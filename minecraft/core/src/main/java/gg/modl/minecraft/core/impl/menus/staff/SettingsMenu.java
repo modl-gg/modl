@@ -44,7 +44,7 @@ public class SettingsMenu extends BaseStaffMenu {
         this.canManageStaff = viewer.allows(StaffRequirements.MANAGE_STAFF_MEMBERS);
         this.canEditRoles = viewer.allows(StaffRequirements.MANAGE_ROLES);
 
-        title(CirrusText.legacy(PluginServices.locale().text(SETTINGS + "title")));
+        title(PluginServices.locale().text(SETTINGS + "title"));
         buildMenu();
     }
 

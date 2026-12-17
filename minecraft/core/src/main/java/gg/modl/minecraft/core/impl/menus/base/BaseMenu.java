@@ -1,7 +1,6 @@
 package gg.modl.minecraft.core.impl.menus.base;
 
 import dev.simplix.cirrus.menu.CirrusInventoryType;
-import dev.simplix.cirrus.menus.SimpleMenu;
 import dev.simplix.cirrus.model.Click;
 import dev.simplix.cirrus.player.CirrusPlayerWrapper;
 import gg.modl.minecraft.api.http.ModlHttpClient;
@@ -16,7 +15,7 @@ import org.jspecify.annotations.Nullable;
 import java.util.UUID;
 import java.util.function.Consumer;
 
-public abstract class BaseMenu extends SimpleMenu {
+public abstract class BaseMenu extends TitledMenu {
 
     protected final Platform platform;
     protected final ModlHttpClient httpClient;

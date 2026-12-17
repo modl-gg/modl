@@ -44,7 +44,7 @@ public abstract class BaseListMenu<T> extends AbstractBrowser<BrowserRow<T>> {
         this.viewerName = viewerName;
         this.backAction = backAction;
 
-        title(CirrusText.legacy(title));
+        title(CirrusText.title(title));
         fixedSize(CirrusInventoryType.GENERIC_9X6);
     }
 

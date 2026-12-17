@@ -13,6 +13,7 @@ import gg.modl.minecraft.api.http.ModlHttpClient;
 import gg.modl.minecraft.core.Platform;
 import gg.modl.minecraft.core.config.ReportGuiConfig;
 
+import gg.modl.minecraft.core.impl.menus.base.TitledMenu;
 import gg.modl.minecraft.core.impl.menus.util.CirrusText;
 import gg.modl.minecraft.core.impl.menus.util.MenuItems;
 import gg.modl.minecraft.core.impl.menus.util.ReportRenderUtil;
@@ -22,7 +23,7 @@ import gg.modl.minecraft.core.text.ChatText;
 
 import static gg.modl.minecraft.core.util.Java8Collections.mapOf;
 
-public class ReportDetailsMenu extends SimpleMenu {
+public class ReportDetailsMenu extends TitledMenu {
     private static final int SLOT_ADD_DETAILS = 11, SLOT_PLAYER_HEAD = 13, SLOT_SKIP_DETAILS = 15, SLOT_BACK = 22;
 
     private final AbstractPlayer reporter, target;
@@ -46,7 +47,7 @@ public class ReportDetailsMenu extends SimpleMenu {
         this.guiConfig = guiConfig;
         this.chatMessageCache = chatMessageCache;
         this.reportData = reportData;
-        title(CirrusText.legacy(locale.text("messages.report_gui_title", mapOf("player", target.getUsername()))));
+        title(locale.text("messages.report_gui_title", mapOf("player", target.getUsername())));
         type(CirrusInventoryType.GENERIC_9X3);
         buildMenu();
     }

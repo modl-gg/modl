@@ -87,7 +87,7 @@ public class PunishSeverityMenu extends BaseInspectMenu {
         this.rootBackAction = rootBackAction;
         this.options = options;
 
-        title(CirrusText.legacy(localeManager().text("menus.titles.punish_type", mapOf("type", String.valueOf(punishmentType.getName())))));
+        title(localeManager().text("menus.titles.punish_type", mapOf("type", String.valueOf(punishmentType.getName()))));
 
         this.dataFuture = loadPreviewData().thenRun(this::buildMenu);
     }

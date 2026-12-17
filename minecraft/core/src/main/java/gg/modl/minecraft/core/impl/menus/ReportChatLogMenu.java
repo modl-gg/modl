@@ -4,13 +4,13 @@ import dev.simplix.cirrus.actionhandler.ActionHandlers;
 import dev.simplix.cirrus.item.CirrusItem;
 import dev.simplix.cirrus.item.CirrusItemType;
 import dev.simplix.cirrus.menu.CirrusInventoryType;
-import dev.simplix.cirrus.menus.SimpleMenu;
 import dev.simplix.cirrus.model.CallResult;
 import dev.simplix.cirrus.model.Click;
 import gg.modl.minecraft.api.AbstractPlayer;
 import gg.modl.minecraft.api.http.ModlHttpClient;
 import gg.modl.minecraft.core.Platform;
 import gg.modl.minecraft.core.config.ReportGuiConfig;
+import gg.modl.minecraft.core.impl.menus.base.TitledMenu;
 import gg.modl.minecraft.core.impl.menus.util.CirrusText;
 import gg.modl.minecraft.core.impl.menus.util.MenuItems;
 import gg.modl.minecraft.core.impl.menus.util.ReportRenderUtil;
@@ -22,7 +22,7 @@ import java.util.List;
 
 import static gg.modl.minecraft.core.util.Java8Collections.mapOf;
 
-public class ReportChatLogMenu extends SimpleMenu {
+public class ReportChatLogMenu extends TitledMenu {
 
     private final AbstractPlayer reporter, target;
     private final ModlHttpClient httpClient;
@@ -57,7 +57,7 @@ public class ReportChatLogMenu extends SimpleMenu {
         this.chatToggled = reportData.getChatLog() != null;
         this.replayToggled = reportData.isAttachReplay();
 
-        title(CirrusText.legacy(locale.text("messages.report_gui_title", mapOf("player", target.getUsername()))));
+        title(locale.text("messages.report_gui_title", mapOf("player", target.getUsername())));
         type(CirrusInventoryType.GENERIC_9X3);
         buildMenu();
     }

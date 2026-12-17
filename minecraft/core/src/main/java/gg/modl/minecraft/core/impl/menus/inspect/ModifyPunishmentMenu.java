@@ -8,7 +8,6 @@ import gg.modl.minecraft.api.http.ModlHttpClient;
 import gg.modl.minecraft.api.http.response.PlayerProfileResponse;
 import gg.modl.minecraft.core.Platform;
 import gg.modl.minecraft.core.impl.menus.base.BaseInspectMenu;
-import gg.modl.minecraft.core.impl.menus.util.CirrusText;
 import gg.modl.minecraft.core.impl.menus.util.InspectContext;
 import gg.modl.minecraft.core.impl.menus.util.MenuAsync;
 import gg.modl.minecraft.core.impl.menus.util.MenuSlots;
@@ -36,7 +35,7 @@ public class ModifyPunishmentMenu extends BaseInspectMenu {
         this.modActions = new PunishmentModificationActions(platform, httpClient, viewerUuid, viewerName,
                 target.account().getMinecraftUuid(), punishment, this::sendMessage, this::refreshMenu, this::display);
 
-        title(CirrusText.legacy(localeManager().text("menus.titles.modify_punishment")));
+        title(localeManager().text("menus.titles.modify_punishment"));
         buildMenu();
     }
 
