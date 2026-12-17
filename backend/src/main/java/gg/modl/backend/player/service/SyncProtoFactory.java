@@ -67,6 +67,9 @@ public class SyncProtoFactory {
         if (data.panelUrl() != null) {
             builder.setPanelUrl(data.panelUrl());
         }
+        if (data.inForceComplete()) {
+            builder.setInForceComplete(true);
+        }
         return builder.build();
     }
 

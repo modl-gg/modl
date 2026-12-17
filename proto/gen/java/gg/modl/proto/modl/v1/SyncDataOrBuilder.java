@@ -240,4 +240,15 @@ public interface SyncDataOrBuilder extends
    */
   com.google.protobuf.ByteString
       getPanelUrlBytes();
+
+  /**
+   * <code>optional bool in_force_complete = 13 [json_name = "inForceComplete"];</code>
+   * @return Whether the inForceComplete field is set.
+   */
+  boolean hasInForceComplete();
+  /**
+   * <code>optional bool in_force_complete = 13 [json_name = "inForceComplete"];</code>
+   * @return The inForceComplete.
+   */
+  boolean getInForceComplete();
 }

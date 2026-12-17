@@ -224,12 +224,13 @@ public class SyncService {
             try {
                 Collection<AbstractPlayer> onlinePlayers = platform.getOnlinePlayers();
                 SyncRequest request = buildSyncRequest(onlinePlayers);
+                HeldMutes heldMutes = HeldMutes.of(onlinePlayers, cache);
 
                 SyncResponse response = orTimeout(httpClientHolder.getClient().sync(request),
                     SYNC_HTTP_TIMEOUT_SECONDS, TimeUnit.SECONDS)
                     .join();
                 reachability.answered();
-                handleSyncResponse(response, reportedIpsOf(request.getOnlinePlayers()));
+                handleSyncResponse(response, reportedIpsOf(request.getOnlinePlayers()), heldMutes);
             } catch (CompletionException e) {
                 handleSyncException(e);
             } catch (Exception e) {
@@ -304,10 +305,12 @@ public class SyncService {
         return ips;
     }
 
-    private void handleSyncResponse(SyncResponse response, Map<UUID, @Nullable String> reportedIps) {
+    private void handleSyncResponse(SyncResponse response, Map<UUID, @Nullable String> reportedIps, HeldMutes heldMutes) {
         this.lastSyncTimestamp = response.getTimestamp();
         SyncResponse.SyncData data = response.getData();
         if (panelUrl.update(data.getPanelUrl()) && debugMode) logger.info("Panel URL changed to " + panelUrl.get());
+
+        if (data.isInForceComplete()) heldMutes.reconcile(data.getPendingPunishments());
 
         for (SyncResponse.ModifiedPunishment modified : data.getRecentlyModifiedPunishments()) punishmentExecutor.processModifiedPunishment(modified);
         for (SyncResponse.PendingPunishment pending : data.getPendingPunishments()) punishmentExecutor.processPendingPunishment(pending);

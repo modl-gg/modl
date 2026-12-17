@@ -26,6 +26,7 @@ public class SyncResponse {
         private List<Staff2faVerification> staff2faVerifications;
         private @Nullable Long staffPermissionsUpdatedAt, punishmentTypesUpdatedAt;
         private @Nullable String panelUrl;
+        private boolean inForceComplete;
     }
 
     @Getter @NoArgsConstructor @AllArgsConstructor

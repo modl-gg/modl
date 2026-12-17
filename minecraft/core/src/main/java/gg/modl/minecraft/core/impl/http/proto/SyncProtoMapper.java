@@ -103,6 +103,7 @@ public final class SyncProtoMapper {
             .staffPermissionsUpdatedAt(proto.hasStaffPermissionsUpdatedAt() ? proto.getStaffPermissionsUpdatedAt() : null)
             .punishmentTypesUpdatedAt(proto.hasPunishmentTypesUpdatedAt() ? proto.getPunishmentTypesUpdatedAt() : null)
             .panelUrl(proto.hasPanelUrl() ? proto.getPanelUrl() : null)
+            .inForceComplete(proto.getInForceComplete())
             .build();
     }
 

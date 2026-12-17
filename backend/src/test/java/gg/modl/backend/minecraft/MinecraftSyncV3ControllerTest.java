@@ -2,6 +2,7 @@ package gg.modl.backend.minecraft;
 
 import gg.modl.backend.support.TestServers;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.same;
@@ -96,7 +97,8 @@ class MinecraftSyncV3ControllerTest {
                 1_700_000_000_000L,
                 1_700_000_001_000L,
                 List.of(),
-                "https://panel.example.com"
+                "https://panel.example.com",
+                true
             )
         ));
 
@@ -125,6 +127,7 @@ class MinecraftSyncV3ControllerTest {
         assertEquals(1_700_000_000_000L, response.getData().getStaffPermissionsUpdatedAt());
         assertEquals(1_700_000_001_000L, response.getData().getPunishmentTypesUpdatedAt());
         assertEquals("https://panel.example.com", response.getData().getPanelUrl());
+        assertTrue(response.getData().getInForceComplete());
 
         verify(minecraftSyncService).sync(
             same(server),

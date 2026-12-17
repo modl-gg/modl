@@ -66,6 +66,7 @@ message SyncData {
   optional int64 staff_permissions_updated_at = 10;
   optional int64 punishment_types_updated_at = 11;
   optional string panel_url = 12 [json_name = "panelUrl"];
+  optional bool in_force_complete = 13;
 }
 
 message SyncPendingPunishment {

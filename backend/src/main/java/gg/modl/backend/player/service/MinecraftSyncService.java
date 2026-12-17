@@ -5,7 +5,6 @@ import gg.modl.backend.instance.PublicUrls;
 import gg.modl.backend.player.data.Player;
 import gg.modl.backend.player.data.PlayerNotification;
 import gg.modl.backend.player.data.punishment.Punishment;
-import gg.modl.backend.player.data.punishment.ResolvedCategory;
 import gg.modl.backend.player.dto.response.SimplePunishmentView;
 import gg.modl.backend.player.dto.response.ActiveStaffMemberView;
 import gg.modl.backend.player.dto.response.PlayerNotificationView;
@@ -30,7 +29,6 @@ import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -98,7 +96,6 @@ public class MinecraftSyncService {
             }
         }
 
-        pendingPunishments = deduplicatePendingPunishments(pendingPunishments);
         List<StaffNoticeView> staffNotifications = syncStaffEventService.collectStaffEvents(server, lastSync, types, recentlyModifiedPunishments);
 
         Map<String, String> onlinePlayerIps = new HashMap<>();
@@ -132,7 +129,8 @@ public class MinecraftSyncService {
             staffPermissionsUpdatedAt,
             punishmentTypesUpdatedAt,
             staff2faVerifications,
-            publicUrls.panel()
+            publicUrls.panel(),
+            true
         );
 
         return new SyncResult(watermark(lastSync, now).toString(), data);
@@ -173,9 +171,7 @@ public class MinecraftSyncService {
     ) {
         String uuid = player.getMinecraftUuid().toString();
         String username = PlayerDataUtils.extractLatestUsername(player.getUsernames());
-
-        Set<String> categoriesInForce = new HashSet<>();
-        Map<String, Punishment> oldestUnstartedPerCategory = new LinkedHashMap<>();
+        List<SimplePunishmentView> toEnforce = new ArrayList<>();
 
         for (Punishment punishment : player.getPunishments()) {
             boolean recentlyModified = punishment.getModifications()
@@ -186,44 +182,26 @@ public class MinecraftSyncService {
                     uuid, username,
                     PunishmentMapper.toSimplePunishment(punishment, types, statusCalculator, resolvedIssuers)));
             }
-
-            if (punishment.getTypeOrdinal() == Punishment.KICK_TYPE_ORDINAL && punishment.getStarted() == null) {
-                if (!punishment.hasEndedEnforcement()) {
-                    pendingPunishments.add(new SyncPunishmentEntry(
-                        uuid, username,
-                        PunishmentMapper.toSimplePunishment(punishment, types, statusCalculator, resolvedIssuers)));
-                }
-                continue;
-            }
-
-            String category = statusCalculator.getEffectiveCategory(punishment).displayName();
-            if (category == null || !statusCalculator.isPunishmentActive(punishment)) {
-                continue;
-            }
-
-            if (punishment.getStarted() != null) {
-                pendingPunishments.add(new SyncPunishmentEntry(
-                    uuid, username,
-                    PunishmentMapper.toSimplePunishment(punishment, types, statusCalculator, resolvedIssuers)));
-                categoriesInForce.add(category);
-            } else {
-                Punishment existing = oldestUnstartedPerCategory.get(category);
-                if (existing == null
-                    || (punishment.getIssued() != null
-                        && (existing.getIssued() == null
-                            || punishment.getIssued().isBefore(existing.getIssued())))) {
-                    oldestUnstartedPerCategory.put(category, punishment);
-                }
+            if (isUndeliveredKick(punishment) || isEnforcedInForce(punishment)) {
+                toEnforce.add(PunishmentMapper.toSimplePunishment(punishment, types, statusCalculator, resolvedIssuers));
             }
         }
 
-        for (Map.Entry<String, Punishment> entry : oldestUnstartedPerCategory.entrySet()) {
-            if (!categoriesInForce.contains(entry.getKey())) {
-                pendingPunishments.add(new SyncPunishmentEntry(
-                    uuid, username,
-                    PunishmentMapper.toSimplePunishment(entry.getValue(), types, statusCalculator, resolvedIssuers)));
-            }
+        for (SimplePunishmentView punishment : EnforcedPunishmentChoice.oldestBanAndMute(toEnforce)) {
+            pendingPunishments.add(new SyncPunishmentEntry(uuid, username, punishment));
         }
+    }
+
+    private static boolean isUndeliveredKick(Punishment punishment) {
+        return punishment.getTypeOrdinal() == Punishment.KICK_TYPE_ORDINAL
+            && punishment.getStarted() == null
+            && !punishment.hasEndedEnforcement();
+    }
+
+    private boolean isEnforcedInForce(Punishment punishment) {
+        return punishment.getTypeOrdinal() != Punishment.KICK_TYPE_ORDINAL
+            && statusCalculator.getEffectiveCategory(punishment).isEnforced()
+            && statusCalculator.isPunishmentActive(punishment);
     }
 
     private void collectPlayerNotifications(Player player, List<PlayerNotification> pending,
@@ -306,30 +284,6 @@ public class MinecraftSyncService {
             }
         }
         return onlineUuids;
-    }
-
-    private List<SyncPunishmentEntry> deduplicatePendingPunishments(List<SyncPunishmentEntry> punishments) {
-        Map<String, SyncPunishmentEntry> oldestByPlayerCategory = new LinkedHashMap<>();
-        List<SyncPunishmentEntry> result = new ArrayList<>();
-
-        for (SyncPunishmentEntry entry : punishments) {
-            SimplePunishmentView punishment = entry.punishment();
-            String category = punishment.category();
-            if (ResolvedCategory.BAN.name().equals(category) || ResolvedCategory.MUTE.name().equals(category)) {
-                String key = entry.minecraftUuid() + "|" + category;
-                SyncPunishmentEntry existing = oldestByPlayerCategory.get(key);
-                if (existing == null) {
-                    oldestByPlayerCategory.put(key, entry);
-                } else if (punishment.issuedAt() < existing.punishment().issuedAt()) {
-                    oldestByPlayerCategory.put(key, entry);
-                }
-            } else {
-                result.add(entry);
-            }
-        }
-
-        result.addAll(oldestByPlayerCategory.values());
-        return result;
     }
 
     public record OnlinePlayerInput(String uuid, String username, String ipAddress) {

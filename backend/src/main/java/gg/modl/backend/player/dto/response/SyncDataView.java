@@ -13,6 +13,7 @@ public record SyncDataView(
     @Nullable Long staffPermissionsUpdatedAt,
     @Nullable Long punishmentTypesUpdatedAt,
     @Nullable List<Staff2faVerificationView> staff2faVerifications,
-    String panelUrl
+    String panelUrl,
+    boolean inForceComplete
 ) {
 }

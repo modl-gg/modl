@@ -9,7 +9,6 @@ import gg.modl.backend.server.data.Server;
 import gg.modl.backend.settings.data.PunishmentType;
 import gg.modl.backend.settings.service.PunishmentTypeService;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -30,7 +29,7 @@ public class DeliveredPunishments {
             return List.of();
         }
         Map<String, String> resolvedIssuers = issuerNameResolver.resolveForPunishments(server, delivered);
-        return deduplicated(delivered.stream()
+        return EnforcedPunishmentChoice.oldestBanAndMute(delivered.stream()
             .map(punishment -> PunishmentMapper.toSimplePunishment(punishment, types, statusCalculator, resolvedIssuers))
             .toList());
     }
@@ -68,23 +67,5 @@ public class DeliveredPunishments {
             }
         }
         return delivered;
-    }
-
-    private static List<SimplePunishmentView> deduplicated(List<SimplePunishmentView> punishments) {
-        Map<String, SimplePunishmentView> oldestByCategory = new LinkedHashMap<>();
-        List<SimplePunishmentView> result = new ArrayList<>();
-        for (SimplePunishmentView punishment : punishments) {
-            String category = punishment.category();
-            if (ResolvedCategory.BAN.name().equals(category) || ResolvedCategory.MUTE.name().equals(category)) {
-                SimplePunishmentView existing = oldestByCategory.get(category);
-                if (existing == null || punishment.issuedAt() < existing.issuedAt()) {
-                    oldestByCategory.put(category, punishment);
-                }
-            } else {
-                result.add(punishment);
-            }
-        }
-        result.addAll(oldestByCategory.values());
-        return result;
     }
 }

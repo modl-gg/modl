@@ -61,7 +61,7 @@ class SyncResultGoldenTest {
             1_700_000_000_000L,
             1_700_000_001_000L,
             List.of(new Staff2faVerificationView("staff-uuid", "203.0.113.7")),
-            "https://panel.example.com"));
+            "https://panel.example.com", true));
 
         Map<String, Object> legacyData = new LinkedHashMap<>();
         legacyData.put("pendingPunishments", List.of(Map.of("minecraftUuid", "uuid-1", "username", "Byteful", "punishment", punishment)));
@@ -74,6 +74,7 @@ class SyncResultGoldenTest {
         legacyData.put("punishmentTypesUpdatedAt", 1_700_000_001_000L);
         legacyData.put("staff2faVerifications", List.of(Map.of("minecraftUuid", "staff-uuid", "ip", "203.0.113.7")));
         legacyData.put("panelUrl", "https://panel.example.com");
+        legacyData.put("inForceComplete", true);
         Map<String, Object> legacy = Map.of("timestamp", "2026-01-01T00:00:00Z", "data", legacyData);
 
         assertEquals(ApplicationJson.MAPPER.readTree(ApplicationJson.MAPPER.writeValueAsString(legacy)), ApplicationJson.MAPPER.readTree(ApplicationJson.MAPPER.writeValueAsString(view)));
@@ -83,7 +84,7 @@ class SyncResultGoldenTest {
     void syncResultWithAbsentOptionalSectionsOmitsThoseKeys() throws Exception {
         SyncResult view = new SyncResult("2026-01-01T00:00:00Z", new SyncDataView(
             List.of(), List.of(), List.of(), List.of(), List.of(), List.of(),
-            null, null, null, "https://panel.example.com"));
+            null, null, null, "https://panel.example.com", true));
 
         Map<String, Object> legacyData = new LinkedHashMap<>();
         legacyData.put("pendingPunishments", List.of());
@@ -93,6 +94,7 @@ class SyncResultGoldenTest {
         legacyData.put("staffNotifications", List.of());
         legacyData.put("activeStaffMembers", List.of());
         legacyData.put("panelUrl", "https://panel.example.com");
+        legacyData.put("inForceComplete", true);
         Map<String, Object> legacy = Map.of("timestamp", "2026-01-01T00:00:00Z", "data", legacyData);
 
         assertEquals(ApplicationJson.MAPPER.readTree(ApplicationJson.MAPPER.writeValueAsString(legacy)), ApplicationJson.MAPPER.readTree(ApplicationJson.MAPPER.writeValueAsString(view)));

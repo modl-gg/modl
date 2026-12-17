@@ -471,6 +471,25 @@ private static final long serialVersionUID = 0L;
     }
   }
 
+  public static final int IN_FORCE_COMPLETE_FIELD_NUMBER = 13;
+  private boolean inForceComplete_ = false;
+  /**
+   * <code>optional bool in_force_complete = 13 [json_name = "inForceComplete"];</code>
+   * @return Whether the inForceComplete field is set.
+   */
+  @java.lang.Override
+  public boolean hasInForceComplete() {
+    return ((bitField0_ & 0x00000008) != 0);
+  }
+  /**
+   * <code>optional bool in_force_complete = 13 [json_name = "inForceComplete"];</code>
+   * @return The inForceComplete.
+   */
+  @java.lang.Override
+  public boolean getInForceComplete() {
+    return inForceComplete_;
+  }
+
   private byte memoizedIsInitialized = -1;
   @java.lang.Override
   public final boolean isInitialized() {
@@ -517,6 +536,9 @@ private static final long serialVersionUID = 0L;
     }
     if (((bitField0_ & 0x00000004) != 0)) {
       com.google.protobuf.GeneratedMessage.writeString(output, 12, panelUrl_);
+    }
+    if (((bitField0_ & 0x00000008) != 0)) {
+      output.writeBool(13, inForceComplete_);
     }
     getUnknownFields().writeTo(output);
   }
@@ -605,6 +627,10 @@ private static final long serialVersionUID = 0L;
     if (((bitField0_ & 0x00000004) != 0)) {
       size += com.google.protobuf.GeneratedMessage.computeStringSize(12, panelUrl_);
     }
+    if (((bitField0_ & 0x00000008) != 0)) {
+      size += com.google.protobuf.CodedOutputStream
+        .computeBoolSize(13, inForceComplete_);
+    }
     return size;
   }
   @java.lang.Override
@@ -659,6 +685,11 @@ private static final long serialVersionUID = 0L;
     if (hasPanelUrl()) {
       if (!getPanelUrl()
           .equals(other.getPanelUrl())) return false;
+    }
+    if (hasInForceComplete() != other.hasInForceComplete()) return false;
+    if (hasInForceComplete()) {
+      if (getInForceComplete()
+          != other.getInForceComplete()) return false;
     }
     if (!getUnknownFields().equals(other.getUnknownFields())) return false;
     return true;
@@ -716,6 +747,11 @@ private static final long serialVersionUID = 0L;
     if (hasPanelUrl()) {
       hash = (37 * hash) + PANEL_URL_FIELD_NUMBER;
       hash = (53 * hash) + getPanelUrl().hashCode();
+    }
+    if (hasInForceComplete()) {
+      hash = (37 * hash) + IN_FORCE_COMPLETE_FIELD_NUMBER;
+      hash = (53 * hash) + com.google.protobuf.Internal.hashBoolean(
+          getInForceComplete());
     }
     hash = (29 * hash) + getUnknownFields().hashCode();
     memoizedHashCode = hash;
@@ -907,6 +943,7 @@ private static final long serialVersionUID = 0L;
       staffPermissionsUpdatedAt_ = 0L;
       punishmentTypesUpdatedAt_ = 0L;
       panelUrl_ = "";
+      inForceComplete_ = false;
       return this;
     }
 
@@ -1028,6 +1065,10 @@ private static final long serialVersionUID = 0L;
       if (((from_bitField0_ & 0x00000400) != 0)) {
         result.panelUrl_ = panelUrl_;
         to_bitField0_ |= 0x00000004;
+      }
+      if (((from_bitField0_ & 0x00000800) != 0)) {
+        result.inForceComplete_ = inForceComplete_;
+        to_bitField0_ |= 0x00000008;
       }
       result.bitField0_ |= to_bitField0_;
     }
@@ -1263,6 +1304,9 @@ private static final long serialVersionUID = 0L;
         bitField0_ |= 0x00000400;
         onChanged();
       }
+      if (other.hasInForceComplete()) {
+        setInForceComplete(other.getInForceComplete());
+      }
       this.mergeUnknownFields(other.getUnknownFields());
       onChanged();
       return this;
@@ -1406,6 +1450,11 @@ private static final long serialVersionUID = 0L;
               bitField0_ |= 0x00000400;
               break;
             } // case 98
+            case 104: {
+              inForceComplete_ = input.readBool();
+              bitField0_ |= 0x00000800;
+              break;
+            } // case 104
             default: {
               if (!super.parseUnknownField(input, extensionRegistry, tag)) {
                 done = true; // was an endgroup tag
@@ -3450,6 +3499,46 @@ private static final long serialVersionUID = 0L;
       checkByteStringIsUtf8(value);
       panelUrl_ = value;
       bitField0_ |= 0x00000400;
+      onChanged();
+      return this;
+    }
+
+    private boolean inForceComplete_ ;
+    /**
+     * <code>optional bool in_force_complete = 13 [json_name = "inForceComplete"];</code>
+     * @return Whether the inForceComplete field is set.
+     */
+    @java.lang.Override
+    public boolean hasInForceComplete() {
+      return ((bitField0_ & 0x00000800) != 0);
+    }
+    /**
+     * <code>optional bool in_force_complete = 13 [json_name = "inForceComplete"];</code>
+     * @return The inForceComplete.
+     */
+    @java.lang.Override
+    public boolean getInForceComplete() {
+      return inForceComplete_;
+    }
+    /**
+     * <code>optional bool in_force_complete = 13 [json_name = "inForceComplete"];</code>
+     * @param value The inForceComplete to set.
+     * @return This builder for chaining.
+     */
+    public Builder setInForceComplete(boolean value) {
+
+      inForceComplete_ = value;
+      bitField0_ |= 0x00000800;
+      onChanged();
+      return this;
+    }
+    /**
+     * <code>optional bool in_force_complete = 13 [json_name = "inForceComplete"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearInForceComplete() {
+      bitField0_ = (bitField0_ & ~0x00000800);
+      inForceComplete_ = false;
       onChanged();
       return this;
     }
