@@ -12,7 +12,7 @@ public final class FabricMod implements DedicatedServerModInitializer {
     public void onInitializeServer() {
         List<EntrypointContainer<FabricAdapter>> adapters =
                 FabricLoader.getInstance().getEntrypointContainers(FabricAdapter.ENTRYPOINT, FabricAdapter.class);
-        onlyAdapter(adapters, FabricMods.versionOf(FabricMods.MINECRAFT)).initialize();
+        onlyAdapter(adapters, FabricMods.versionOf(FabricModIds.MINECRAFT)).initialize();
     }
 
     static FabricAdapter onlyAdapter(List<EntrypointContainer<FabricAdapter>> adapters, String minecraft) {

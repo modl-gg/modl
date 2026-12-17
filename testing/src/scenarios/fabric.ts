@@ -3,12 +3,14 @@ import { join } from "node:path";
 import { ConsoleCommands, ConsolePatterns, PlayerCommands, RECORD_EVERY_PLAYER } from "../lib/contract";
 import { ensureArtifact, type ArtifactId } from "../lib/artifacts";
 import { installFabricServer, startFabricServerOnce } from "../lib/fabric";
+import { readFabricModAdapters, type FabricModAdapters } from "../lib/fabric-mod-metadata";
 import { jsonField } from "../lib/http";
 import { RUNTIME_DIR } from "../lib/paths";
 import { requireFabricModJar } from "../lib/product";
 import { settings } from "../lib/settings";
 import { FABRIC_LINE_NAMES } from "../lib/state";
 import { modlDir, MODS_FOLDER } from "../lib/topologies/server-files";
+import { escapeRegExp } from "../lib/util";
 import { defineScenario, type ScenarioContext } from "./framework";
 import { awaitFeatures, memberNames } from "./support";
 
@@ -27,9 +29,15 @@ const REFUSED_START_TIMEOUT_MS = 240_000;
 const REFUSED_STEP_TIMEOUT_MS = 900_000;
 const MISSING_FABRIC_API = /Mod 'modl' \(modl\) \S+ requires any version of [^\n]*fabric-api[^\n]*, which is missing!/;
 const WRONG_MINECRAFT = new RegExp(`Mod 'modl' \\(modl\\) \\S+ requires version [^\\n]* of 'Minecraft' \\(minecraft\\), but only the wrong version is present: ${UNSUPPORTED_MINECRAFT.replaceAll(".", "\\.")}!`);
-const ADAPTER_REFUSAL = new RegExp(`HARD_DEP modl \\S+ \\{depends modl-fabric-adapter @|Mod '[^'\\n]+' \\(modl-fabric-[0-9_]+\\) \\S+ requires version [^\\n]* of 'Minecraft' \\(minecraft\\), but only the wrong version is present: ${UNSUPPORTED_MINECRAFT.replaceAll(".", "\\.")}!`);
 const MODL_CONSOLE_TAG = "[modl]";
 const OUTPUT_TAIL_LINES = 40;
+
+function adapterRefusal(mod: FabricModAdapters): RegExp {
+  const adapterIds = mod.adapterIds.map(escapeRegExp).join("|");
+  return new RegExp(
+    `HARD_DEP ${escapeRegExp(mod.modId)} \\S+ \\{depends ${escapeRegExp(mod.capability)} @|Mod '[^'\\n]+' \\((?:${adapterIds})\\) \\S+ requires version [^\\n]* of 'Minecraft' \\(minecraft\\), but only the wrong version is present: ${escapeRegExp(UNSUPPORTED_MINECRAFT)}!`,
+  );
+}
 
 function gameServer(t: ScenarioContext): string {
   return t.topology === "network" ? (memberNames(t)[0] ?? t.coreServer) : t.coreServer;
@@ -179,7 +187,7 @@ export const fabricUnsupportedMinecraft = defineScenario({
       reason: "for its Minecraft version and missing adapter",
       expectations: [
         ["Fabric Loader names the supported Minecraft versions", WRONG_MINECRAFT],
-        ["Fabric Loader traces the refusal to the Minecraft adapters", ADAPTER_REFUSAL],
+        ["Fabric Loader traces the refusal to the Minecraft adapters", adapterRefusal(await readFabricModAdapters(requireFabricModJar()))],
       ],
     });
   },

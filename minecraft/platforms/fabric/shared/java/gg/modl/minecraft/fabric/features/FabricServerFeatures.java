@@ -3,6 +3,7 @@ package gg.modl.minecraft.fabric.features;
 import gg.modl.minecraft.core.feature.FeatureSettings;
 import gg.modl.minecraft.core.network.MemberActionSender;
 import gg.modl.minecraft.core.util.PluginLogger;
+import gg.modl.minecraft.fabric.FabricModIds;
 import gg.modl.minecraft.fabric.FabricMods;
 import gg.modl.minecraft.fabric.FabricServer;
 import gg.modl.minecraft.fabric.text.FabricText;
@@ -73,7 +74,7 @@ public final class FabricServerFeatures extends AbstractServerFeatures {
         FabricServer server = fabricContext.server();
         FabricFreeze freezeOps = new FabricFreeze(server);
         FreezeCore freeze = new FreezeCore(localeManager, freezeOps);
-        Sidebar sidebar = FabricMods.isLoaded(FabricMods.PACKET_EVENTS)
+        Sidebar sidebar = FabricMods.isLoaded(FabricModIds.PACKET_EVENTS)
                 ? new PacketEventsSidebar(SCOREBOARD_OBJECTIVE_NAME) : Sidebar.NONE;
         StaffModeCore staffMode = new StaffModeCore(staffModeConfig, localeManager, pluginLogger, context.getScheduler(),
                 freeze, new FabricStaffModeOps(server, pluginLogger, localeManager, visibility, sidebar),
