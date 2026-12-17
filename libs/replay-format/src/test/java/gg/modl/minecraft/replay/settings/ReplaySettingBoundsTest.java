@@ -5,6 +5,7 @@ import com.buf.validate.StringRules;
 import com.buf.validate.UInt32Rules;
 import com.buf.validate.ValidateProto;
 import com.google.protobuf.Descriptors.FieldDescriptor;
+import gg.modl.proto.modl.v1.MinecraftCreateTicketRequest;
 import gg.modl.proto.modl.v1.ReplaySettings;
 import org.junit.jupiter.api.Test;
 
@@ -20,6 +21,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ReplaySettingBoundsTest {
     private static final String ANTICHEAT_NAME_FIELD = "anticheat_name";
+    private static final String AUTOMATED_SOURCE_FIELD = "automated_source";
 
     @Test
     void everyBoundedNumberInTheWireMessageHasOneSettingWithTheSameRange() {
@@ -50,6 +52,13 @@ class ReplaySettingBoundsTest {
     }
 
     @Test
+    void anAutomatedReportNamesItsAnticheatWithinTheSameLength() {
+        StringRules rules = rulesOf(MinecraftCreateTicketRequest.getDescriptor().findFieldByName(AUTOMATED_SOURCE_FIELD)).getString();
+
+        assertEquals(ReplayAnticheatName.MAX_LENGTH, rules.getMaxLen());
+    }
+
+    @Test
     void numbersAreBoundedAndMissingOrNegativeOnesReadAsTheDefault() {
         ReplayNumberSetting window = ReplayNumberSetting.WINDOW_SECONDS;
 
@@ -70,6 +79,8 @@ class ReplaySettingBoundsTest {
             assertEquals(ReplayAnticheatName.DEFAULT, ReplayAnticheatName.orDefault(name));
         }
         assertEquals("Grim", ReplayAnticheatName.orDefault("  Grim "));
+        assertEquals("Grim", ReplayAnticheatName.orDefault("\u2003Grim\t"));
+        assertEquals("", ReplayAnticheatName.normalized(null));
         String longest = "x".repeat(ReplayAnticheatName.MAX_LENGTH);
         assertEquals(longest, ReplayAnticheatName.orDefault(longest));
     }

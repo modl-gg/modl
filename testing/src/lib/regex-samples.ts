@@ -2,18 +2,18 @@ import { RegExpParser, type AST } from "@eslint-community/regexpp";
 
 const SAMPLE_LIMIT = 4096;
 const CHARACTER_CANDIDATES = ["x", "1", "a", "A", " ", "-", ".", "_", "/", ":"] as const;
-const STATEFUL_FLAGS = /[gy]/g;
+const MATCHING_IRRELEVANT_FLAGS = /[dgy]/g;
 
-export function withoutStatefulFlags(pattern: RegExp): string {
-  return pattern.flags.replace(STATEFUL_FLAGS, "");
+export function matchingFlags(pattern: RegExp): string {
+  return pattern.flags.replace(MATCHING_IRRELEVANT_FLAGS, "");
 }
 
 export function topLevelAlternatives(pattern: RegExp): AST.Alternative[] {
-  return new RegExpParser().parsePattern(pattern.source, 0, pattern.source.length, { unicode: pattern.unicode }).alternatives;
+  return new RegExpParser().parsePattern(pattern.source, 0, pattern.source.length, { unicode: pattern.unicode, unicodeSets: pattern.flags.includes("v") }).alternatives;
 }
 
 export function regexSamples(pattern: RegExp): string[] {
-  return alternativesSamples(topLevelAlternatives(pattern), withoutStatefulFlags(pattern));
+  return alternativesSamples(topLevelAlternatives(pattern), matchingFlags(pattern));
 }
 
 export function variableParts(element: AST.Element): AST.Element[] {
@@ -50,8 +50,9 @@ function sequenceSamples(elements: readonly AST.Element[], flags: string): strin
 function elementSamples(element: AST.Element, flags: string): string[] {
   switch (element.type) {
     case "Assertion":
-    case "Backreference":
       return [""];
+    case "Backreference":
+      throw new Error(`Backreferences are not supported: ${element.raw}`);
     case "Character":
       return [String.fromCodePoint(element.value)];
     case "CharacterClass":

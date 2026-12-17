@@ -10,7 +10,7 @@ import { REPO_ROOT } from "./paths";
 const SCRIPT = join(REPO_ROOT, ".github", "scripts", "changed-areas.sh");
 
 const SAMPLES: Readonly<Record<string, string>> = {
-  "wiki/Home.md": "wiki",
+  "wiki/Home.md": "harness wiki",
   "wiki/Fabric.md": "harness wiki",
   "wiki/NeoForge-and-Forge.md": "harness wiki",
   "wiki/Requirements.md": "harness wiki",
@@ -72,7 +72,7 @@ const CONTENTS: Readonly<Record<string, string>> = {
 };
 
 const CI_SELECTIONS: readonly (readonly [readonly string[], string])[] = [
-  [["wiki/Home.md"], "java=false panel=false sql=false image=false harness=false wiki=true proto=false"],
+  [["wiki/Home.md"], "java=false panel=false sql=false image=false harness=true wiki=true proto=false"],
   [["wiki/Fabric.md"], "java=false panel=false sql=false image=false harness=true wiki=true proto=false"],
   [["listings/modrinth.md", "README.md"], "java=false panel=false sql=false image=false harness=false wiki=false proto=false"],
   [["testing/src/plain.ts"], "java=false panel=false sql=false image=false harness=true wiki=false proto=false"],

@@ -1,7 +1,4 @@
-path wiki/* wiki
-path wiki/Fabric.md harness
-path wiki/NeoForge-and-Forge.md harness
-path wiki/Requirements.md harness
+path wiki/* wiki harness
 path listings/*
 path README.md
 path LICENSE build-logic image

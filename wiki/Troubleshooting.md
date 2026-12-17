@@ -6,7 +6,7 @@ Check the console first, then `plugins/modl/server/logs/server.log` (built-in pa
 
 A server that cannot start modl refuses joins and every modl command except `/modl status`, and repeats every minute:
 
-```
+```log
 modl is not running: <reason>
 <remedy>
 Players cannot join until this is fixed.

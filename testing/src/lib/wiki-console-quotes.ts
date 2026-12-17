@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { AST } from "@eslint-community/regexpp";
-import { regexSamples, topLevelAlternatives, variableParts, withoutStatefulFlags } from "./regex-samples";
+import { regexSamples, topLevelAlternatives, variableParts, matchingFlags } from "./regex-samples";
 import { escapeRegExp } from "./util";
 
 export interface WikiQuote {
@@ -35,6 +35,7 @@ interface HarnessPattern {
 
 const QUOTING_TABLE_HEADERS = new Set(["Message", "Reason contains", "Symptom"]);
 const FENCE = /^\s*```(.*)$/;
+const CONSOLE_FENCE = "log";
 const TABLE_ROW = /^\s*\|/;
 const TABLE_RULE = /^:?-+:?$/;
 const CODE_SPAN = /`([^`]+)`/g;
@@ -43,8 +44,9 @@ const LOGGER_TAG = "[modl] ";
 const COMMAND_PREFIX = "/";
 const PLACEHOLDER = /(<[^<>]+>|\.\.\.)/;
 const OMISSION = "...";
-const NUMBER = /(\d+)/;
 const WHITESPACE = /\s/;
+const WORD_EDGE_START = /^\w/;
+const WORD_EDGE_END = /\w$/;
 const TRAILING_CUT = "[\\s;,:]*";
 const PLACEHOLDER_SAMPLES: Readonly<Record<string, string>> = {
   "<n>": "5",
@@ -67,30 +69,42 @@ export function pageQuotes(page: string, markdown: string): WikiQuote[] {
   const quotes: WikiQuote[] = [];
   const add = (index: number, text: string): void => {
     const message = text.startsWith(LOGGER_TAG) ? text.slice(LOGGER_TAG.length) : text;
-    if (!message.startsWith(COMMAND_PREFIX)) quotes.push({ page, line: index + 1, text: message });
+    if (!message.startsWith(COMMAND_PREFIX) && quoteFragments(message).length > 0) quotes.push({ page, line: index + 1, text: message });
   };
   let fence: "console" | "other" | null = null;
   let quotingTable = false;
   for (const [index, line] of lines.entries()) {
     const fenceInfo = FENCE.exec(line)?.[1];
     if (fenceInfo !== undefined) {
-      fence = fence === null ? (fenceInfo.trim() === "" ? "console" : "other") : null;
+      fence = fence === null ? (fenceInfo.trim() === CONSOLE_FENCE ? "console" : "other") : null;
       continue;
     }
     if (fence !== null) {
       if (fence === "console" && line.trim() !== "") add(index, line.trim());
       continue;
     }
-    if (TABLE_ROW.test(line)) {
-      const first = firstCell(line);
-      if (!TABLE_ROW.test(lines[index - 1] ?? "")) quotingTable = QUOTING_TABLE_HEADERS.has(first);
-      else if (quotingTable && !TABLE_RULE.test(first)) for (const span of spans(first, CODE_SPAN)) add(index, span);
+    for (const span of spans(line, PRINTED_SPAN)) add(index, span);
+    if (!TABLE_ROW.test(line)) {
+      quotingTable = false;
       continue;
     }
-    quotingTable = false;
-    for (const span of spans(line, PRINTED_SPAN)) add(index, span);
+    const first = firstCell(line);
+    if (!TABLE_ROW.test(lines[index - 1] ?? "")) quotingTable = QUOTING_TABLE_HEADERS.has(first);
+    else if (quotingTable && !TABLE_RULE.test(first)) for (const span of spans(first, CODE_SPAN)) add(index, span);
   }
   return quotes;
+}
+
+export function unlabelledFenceLines(markdown: string): number[] {
+  const unlabelled: number[] = [];
+  let open = false;
+  for (const [index, line] of markdown.split("\n").entries()) {
+    const fenceInfo = FENCE.exec(line)?.[1];
+    if (fenceInfo === undefined) continue;
+    if (!open && fenceInfo.trim() === "") unlabelled.push(index + 1);
+    open = !open;
+  }
+  return unlabelled;
 }
 
 function firstCell(row: string): string {
@@ -132,15 +146,11 @@ function sampledQuote(quote: string): SampledQuote {
 
 function fragmentPattern(quote: string, flags: string): RegExp {
   const source = quoteParts(quote)
-    .map((part) => {
-      if (part.placeholder) return part.text === OMISSION ? ".*?" : ".+?";
-      return part.text
-        .split(NUMBER)
-        .map((piece) => (NUMBER.test(piece) ? "\\d+" : escapeRegExp(piece)))
-        .join("");
-    })
+    .map((part) => (part.placeholder ? (part.text === OMISSION ? ".*?" : ".+?") : escapeRegExp(part.text)))
     .join("");
-  return new RegExp(source, flags);
+  const start = WORD_EDGE_START.test(quote) ? "(?<!\\w)" : "";
+  const end = WORD_EDGE_END.test(quote) ? "(?!\\w)" : "";
+  return new RegExp(`${start}${source}${end}`, flags);
 }
 
 function withVariablesNamed(source: string, from: number, to: number, variables: readonly AST.Element[]): string {
@@ -164,7 +174,7 @@ function leadingLiteral(alternative: AST.Alternative, ignoreCase: boolean): stri
 }
 
 function linePrefixes(pattern: RegExp): LinePrefixes[] {
-  const flags = `${withoutStatefulFlags(pattern)}d`;
+  const flags = `${matchingFlags(pattern)}d`;
   return topLevelAlternatives(pattern).map((alternative) => {
     const variables = alternative.elements.flatMap(variableParts);
     const patterns = alternative.elements.map((element) => {

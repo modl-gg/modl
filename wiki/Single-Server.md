@@ -14,7 +14,7 @@ One Paper, Folia, or Spigot server that runs the panel itself (`mode: embedded`)
    | Domain on Cloudflare? Use the [built-in Cloudflare Tunnel](Panel-Port-and-Tunnels#built-in-cloudflare-tunnel) (no open port) | Set `embedded.tunnel` and `embedded.public-url`; no allocation needed |
    | Open port | On Pterodactyl and similar hosts, add an allocation and set it as `embedded.port` ([Panel Port and Tunnels](Panel-Port-and-Tunnels)) |
 3. Start the server. The first start downloads the panel (`modl-embedded-<version>.zip`, about 12 MB, from GitHub) and about 100 MB of libraries (Maven Central), then prints:
-   ```
+   ```log
    [modl] Setup code: ABCD-EFGH. Open http://<this server's address>:8080/setup and enter it (valid 1 hour).
    [modl] The built-in panel is listening on port 8080. It opens only if your host forwards port 8080 to this server; ...
    [modl] modl is running (Spigot).

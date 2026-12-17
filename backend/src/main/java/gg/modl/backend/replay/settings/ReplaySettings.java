@@ -21,7 +21,7 @@ public record ReplaySettings(
             ReplayAnticheatName.DEFAULT, null);
 
     public ReplaySettings {
-        anticheatName = anticheatName == null ? "" : anticheatName.strip();
+        anticheatName = ReplayAnticheatName.normalized(anticheatName);
     }
 
     public ReplaySettings normalized() {

@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import test from "node:test";
 import { EXPECTED_MODL_LINES } from "./console-policy";
-import * as contract from "./contract";
+import { CommandSourceMessages, ConsolePatterns } from "./contract";
 import { REPO_ROOT } from "./paths";
-import { ConsoleQuoteMatcher, pageQuotes, quoteFragments, wikiConsoleQuotes, type WikiQuote } from "./wiki-console-quotes";
+import { ConsoleQuoteMatcher, pageQuotes, quoteFragments, unlabelledFenceLines, wikiConsoleQuotes, type WikiQuote } from "./wiki-console-quotes";
 
 interface PrintedWithoutPattern {
   quote: string;
@@ -15,7 +15,7 @@ interface PrintedWithoutPattern {
 
 const WIKI = join(REPO_ROOT, "wiki");
 const SHORTEST_PRINTED_PIECE = 3;
-const NUMBER = /\d+/;
+const NUMBER = /\d+/g;
 const STRING_CONCATENATION = /"\s*\+\s*"/g;
 const COLOR_CODE = /&[0-9a-fk-or]/g;
 
@@ -29,7 +29,11 @@ const YAML_PROBLEMS = `${CORE}/config/YamlProblems.java`;
 const YAML_PROBLEM_PIECES = ["not valid YAML", "at line", ", column"] as const;
 
 const PRINTED_WITHOUT_PATTERN: readonly PrintedWithoutPattern[] = [
-  { quote: "PacketEvents is not installed, but modl needs PacketEvents 2.15.1 or newer", sources: [`${CORE}/packet/PacketEventsVersion.java`] },
+  {
+    quote: "PacketEvents is not installed, but modl needs PacketEvents 2.15.1 or newer",
+    sources: [`${CORE}/packet/PacketEventsVersion.java`],
+    printed: ["PacketEvents is not installed, but modl needs PacketEvents", "2.15.1", "or newer"],
+  },
   {
     quote: "connection.yml: mode must be one of embedded, remote, behind-proxy",
     sources: [`${CORE}/connection/ConnectionConfigReader.java`],
@@ -45,6 +49,11 @@ const PRINTED_WITHOUT_PATTERN: readonly PrintedWithoutPattern[] = [
     sources: [`${CORE}/connection/GamePortGuard.java`, `${CORE}/connection/ConnectionYaml.java`],
     printed: ["embedded.port", ", the RCON port of this server"],
   },
+  {
+    quote: "The built-in panel needs Java 21 or newer",
+    sources: [`${CORE}/embedded/EmbeddedServerHost.java`, "gradle.properties"],
+    printed: ["The built-in panel needs Java", "21", "or newer"],
+  },
   { quote: "is not allowed to listen on port", sources: [`${CORE}/embedded/PortProbe.java`] },
   {
     quote: "The built-in panel could not download modl-embedded-<version>.zip",
@@ -53,13 +62,22 @@ const PRINTED_WITHOUT_PATTERN: readonly PrintedWithoutPattern[] = [
   },
   { quote: "The built-in panel could not download <library> from Maven Central", sources: [`${CORE}/embedded/MavenCentralDownloader.java`] },
   { quote: "The built-in panel could not save", sources: [`${CORE}/embedded/ReleaseDownloads.java`] },
+  {
+    quote: "modl-embedded-<version>.zip does not match this modl plugin jar",
+    sources: [`${CORE}/embedded/ReleaseArtifacts.java`],
+    printed: ["does not match this modl plugin jar"],
+  },
   { quote: "The modl release at <url> does not verify", sources: [`${CORE}/embedded/ReleaseArtifacts.java`] },
   {
     quote: "does not list the modl-embedded-<version>.zip this plugin jar pins",
     sources: [`${CORE}/embedded/ReleaseArtifacts.java`],
     printed: ["does not list the", "this plugin jar pins"],
   },
-  { quote: "The built-in panel made no startup progress for 180 seconds", sources: [`${CORE}/boot/StartupWatch.java`] },
+  {
+    quote: "The built-in panel made no startup progress for 180 seconds",
+    sources: [`${CORE}/boot/StartupWatch.java`, `${UPDATE_PROTOCOL}/AttemptClock.java`],
+    printed: ["The built-in panel made no startup progress for", "180", "seconds"],
+  },
   {
     quote: "The built-in panel cannot start: Another process is using <folder>",
     sources: [`${CORE}/embedded/EmbeddedServerLock.java`, `${UPDATE_PROTOCOL}/HostLocks.java`],
@@ -161,15 +179,13 @@ const PRINTED_WITHOUT_PATTERN: readonly PrintedWithoutPattern[] = [
   },
 ];
 
-const OTHER_PROGRAMS_LINES: ReadonlyMap<string, string> = new Map([["APPLICATION FAILED TO START", "Spring Boot's startup failure report"]]);
+const SPRING_BOOT_LINES: ReadonlySet<string> = new Set(["APPLICATION FAILED TO START"]);
 
-function regexpsIn(value: unknown): RegExp[] {
-  if (value instanceof RegExp) return [value];
-  if (typeof value === "object" && value !== null) return Object.values(value).flatMap(regexpsIn);
-  return [];
-}
-
-const HARNESS = new ConsoleQuoteMatcher([...EXPECTED_MODL_LINES.map((rule) => rule.pattern), ...regexpsIn(contract)]);
+const HARNESS = new ConsoleQuoteMatcher([
+  ...EXPECTED_MODL_LINES.map((rule) => rule.pattern),
+  ...Object.values(ConsolePatterns),
+  ...Object.values(CommandSourceMessages),
+]);
 const QUOTES = wikiConsoleQuotes(WIKI);
 const QUOTED = new Set(QUOTES.map((quote) => quote.text));
 
@@ -186,18 +202,12 @@ function sourceText(path: string): string {
 }
 
 function printedPieces(entry: PrintedWithoutPattern): readonly string[] {
-  return (
-    entry.printed
-    ?? quoteFragments(entry.quote)
-      .flatMap((fragment) => fragment.split(NUMBER))
-      .map((piece) => piece.trim())
-      .filter((piece) => piece.length >= SHORTEST_PRINTED_PIECE)
-  );
+  return entry.printed ?? quoteFragments(entry.quote).filter((piece) => piece.length >= SHORTEST_PRINTED_PIECE);
 }
 
 await test("every console line the wiki quotes matches a harness pattern or is listed as printed without one", () => {
   const listed = new Set(PRINTED_WITHOUT_PATTERN.map((entry) => entry.quote));
-  const unexplained = QUOTES.filter((quote) => !OTHER_PROGRAMS_LINES.has(quote.text) && !listed.has(quote.text) && !HARNESS.matches(quote.text));
+  const unexplained = QUOTES.filter((quote) => !SPRING_BOOT_LINES.has(quote.text) && !listed.has(quote.text) && !HARNESS.matches(quote.text));
   assert.deepEqual(unexplained.map(located), []);
 });
 
@@ -206,15 +216,26 @@ await test("every line listed as printed without a harness pattern is quoted, ha
     assert.ok(QUOTED.has(entry.quote), `${entry.quote} is no longer quoted by the wiki`);
     assert.ok(!HARNESS.matches(entry.quote), `${entry.quote} matches a harness pattern now, so it no longer needs its entry`);
     const texts = entry.sources.map(sourceText);
-    for (const piece of printedPieces(entry)) {
+    const pieces = printedPieces(entry);
+    for (const number of entry.quote.match(NUMBER) ?? []) {
+      assert.ok(pieces.some((piece) => piece.includes(number)), `${number} of ${entry.quote} is not checked against its source`);
+    }
+    for (const piece of pieces) {
       assert.ok(entry.quote.includes(piece), `${piece} is not part of ${entry.quote}`);
       assert.ok(texts.some((text) => text.includes(piece)), `${entry.sources.join(", ")} no longer print ${piece} of ${entry.quote}`);
     }
   }
 });
 
-await test("every line the wiki quotes from another program is still quoted", () => {
-  for (const line of OTHER_PROGRAMS_LINES.keys()) assert.ok(QUOTED.has(line), `${line} is no longer quoted by the wiki`);
+await test("every Spring Boot line the wiki quotes is still quoted", () => {
+  for (const line of SPRING_BOOT_LINES) assert.ok(QUOTED.has(line), `${line} is no longer quoted by the wiki`);
+});
+
+await test("every code block in the wiki names its language, log for console output", () => {
+  const unlabelled = readdirSync(WIKI)
+    .filter((page) => page.endsWith(".md"))
+    .flatMap((page) => unlabelledFenceLines(readFileSync(join(WIKI, page), "utf8")).map((line) => `wiki/${page}:${line}`));
+  assert.deepEqual(unlabelled, []);
 });
 
 await test("a quote matches a pattern as a fragment, a cut line, or an example, and a reworded quote does not", () => {
@@ -235,6 +256,8 @@ await test("a quote matches a pattern as a fragment, a cut line, or an example, 
   assert.ok(!matcher.matches("Players are connecting from private addresses, so their real IPs are lost"));
   assert.ok(!matcher.matches("The whole server joined without passing modl's login check"));
   assert.ok(!matcher.matches("[network] Connected to the modl network at https://panel.example.com as the survival server."));
+  assert.ok(!matcher.matches("The built-in panel is listening on port 8080. It opens only if your host forwards port 8080 to this machine"));
+  assert.ok(!matcher.matches("ing"));
 });
 
 await test("quotes are read from message tables, unlabelled code blocks, and printed spans", () => {
@@ -244,13 +267,18 @@ await test("quotes are read from message tables, unlabelled code blocks, and pri
     "| Message | Fix |",
     "|---|---|",
     "| `Lost the connection` or `/modl reload` | Restart. |",
+    "| `Backed up` | Anything else prints `Restart modl to finish the move` |",
     "",
     "| Setting | Value |",
     "|---|---|",
     "| `port` | `8080` |",
     "",
-    "```",
+    "```log",
     "modl is not running: <reason>",
+    "<remedy>",
+    "```",
+    "```",
+    "java -jar modl-server.jar",
     "```",
     "```yaml",
     "mode: embedded",
@@ -259,6 +287,6 @@ await test("quotes are read from message tables, unlabelled code blocks, and pri
 
   assert.deepEqual(
     pageQuotes("Example.md", markdown).map((quote) => quote.text),
-    ["modl is running (Spigot).", "Lost the connection", "modl is not running: <reason>"],
+    ["modl is running (Spigot).", "Lost the connection", "Restart modl to finish the move", "Backed up", "modl is not running: <reason>"],
   );
 });
