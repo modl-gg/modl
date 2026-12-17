@@ -24,6 +24,8 @@ import java.util.stream.Collectors;
 
 import static gg.modl.minecraft.core.util.Java8Collections.mapOf;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class MenuItemsTest {
     private LocaleManager locale;
@@ -132,6 +134,15 @@ class MenuItemsTest {
 
     private String option(String lineKey, String labelKey) {
         return locale.text(lineKey, Collections.singletonMap("option", locale.text(labelKey).legacyText())).legacyText();
+    }
+
+    @Test
+    void placeholderValueIsBlankOnlyWhenItRendersNothing() {
+        assertTrue(MenuItems.isBlank(null));
+        assertTrue(MenuItems.isBlank("  "));
+        assertTrue(MenuItems.isBlank(ChatText.literal(" ").colored(NamedColor.GRAY)));
+        assertFalse(MenuItems.isBlank("&7"));
+        assertFalse(MenuItems.isBlank(0));
     }
 
     private Map<String, String> status(String statusKey, String itemsKey) {

@@ -6,7 +6,11 @@ import gg.modl.minecraft.core.text.ChatText;
 public final class CirrusText {
     private CirrusText() {}
 
-    public static String legacy(ChatText text) {
+    public static String title(ChatText text) {
+        return legacy(text);
+    }
+
+    private static String legacy(ChatText text) {
         return text.legacyText();
     }
 

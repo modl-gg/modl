@@ -52,7 +52,7 @@ public class PunishMenu extends BaseInspectMenu {
                       InspectContext target, @Nullable Consumer<CirrusPlayerWrapper> backAction) {
         super(platform, httpClient, viewerUuid, viewerName, target, backAction, InspectTab.PUNISH);
 
-        title(CirrusText.legacy(localeManager().text("menus.titles.punish", mapOf("player", targetName))));
+        title(localeManager().text("menus.titles.punish", mapOf("player", targetName)));
 
         this.guiConfig = PluginServices.guiConfigs().getPunishGuiConfig();
 
