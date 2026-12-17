@@ -1,5 +1,5 @@
 import { basename, join } from "node:path";
-import { ARTIFACTS, artifactPath, ensureArtifact, jarsUnder, type ArtifactId, type ArtifactRef, type FillPin, type PaperArtifactId } from "./artifacts";
+import { ARTIFACTS, artifactPath, ensureArtifact, jarsUnder, SOFTWARE_NAMES, type ArtifactId, type ArtifactRef, type FillPin, type PaperArtifactId } from "./artifacts";
 import { VIA_BOT_VERSION } from "./bot-versions";
 import { runOneShot } from "./docker";
 import type { ServerConsole } from "./console";
@@ -100,8 +100,6 @@ export const MODERN_WORLD_RULES: readonly string[] = ["gamerule advance_time fal
 const LEGACY_LONGEST_CLEAR_WEATHER_SECONDS = 1_000_000;
 
 const LEGACY_WORLD_RULES: readonly string[] = ["gamerule doDaylightCycle false", NOON, `weather clear ${String(LEGACY_LONGEST_CLEAR_WEATHER_SECONDS)}`];
-
-const SOFTWARE_NAMES: Record<FillPin["source"]["project"], string> = { paper: "Paper", folia: "Folia", velocity: "Velocity" };
 
 export function baseJvmOptions(heapMb: number): string[] {
   return ["-Xms512M", `-Xmx${heapMb}M`, "-XX:+UseG1GC", "-Djava.awt.headless=true"];

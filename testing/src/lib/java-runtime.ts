@@ -6,6 +6,8 @@ export function panelHostJava(serverJava: number): number {
 
 export const JAVA_FEATURE_VERSION = /^\d{1,2}$/;
 
+export const NEWEST_TESTED_JAVA = 27;
+
 export function temurinJre(featureVersion: number): string {
   return `eclipse-temurin:${featureVersion}-jre`;
 }

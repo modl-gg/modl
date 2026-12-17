@@ -74,6 +74,27 @@ class WriteReleaseManifestTest {
         )
     }
 
+    @Test
+    fun passesTheManifestAndItsSignaturesToTheEnvelopeWriter() {
+        val project = ProjectBuilder.builder().withProjectDir(directory).build()
+        val task = project.tasks.register("releaseEnvelope", WriteReleaseEnvelope::class.java).get()
+        task.payload.set(directory.resolve("manifest.json"))
+        task.signatures.set(directory.resolve("signatures.txt"))
+        task.keys.set(directory.resolve("keys.txt"))
+        task.envelope.set(directory.resolve("modl-release.json"))
+
+        assertEquals(WriteReleaseEnvelope.MAIN_CLASS, task.mainClass.get())
+        assertEquals(
+            listOf(
+                "--payload", directory.resolve("manifest.json").absolutePath,
+                "--signatures", directory.resolve("signatures.txt").absolutePath,
+                "--keys", directory.resolve("keys.txt").absolutePath,
+                "--output", directory.resolve("modl-release.json").absolutePath,
+            ),
+            task.arguments(),
+        )
+    }
+
     private fun manifestTask(): WriteReleaseManifest {
         val project = ProjectBuilder.builder().withProjectDir(directory).build()
         val task = project.tasks.register("releaseManifest", WriteReleaseManifest::class.java).get()

@@ -23,14 +23,21 @@ export async function busyPorts(ports: readonly number[]): Promise<number[]> {
   return checks.filter((port): port is number => port !== null);
 }
 
-const SEARCH_SPAN = 40;
+const LOWEST_PORT = 1025;
+const HIGHEST_PORT = 65535;
 
-export async function nearestFreePort(preferred: number, reserved: ReadonlySet<number>): Promise<number> {
-  for (let distance = 0; distance <= SEARCH_SPAN; distance += 1) {
+export function* candidatePorts(preferred: number, reserved: ReadonlySet<number>): Generator<number> {
+  const span = Math.max(preferred - LOWEST_PORT, HIGHEST_PORT - preferred);
+  for (let distance = 0; distance <= span; distance += 1) {
     for (const candidate of distance === 0 ? [preferred] : [preferred + distance, preferred - distance]) {
-      if (candidate <= 1024 || candidate > 65535 || reserved.has(candidate)) continue;
-      if (!(await portInUse(candidate))) return candidate;
+      if (candidate >= LOWEST_PORT && candidate <= HIGHEST_PORT && !reserved.has(candidate)) yield candidate;
     }
   }
-  throw new Error(`no free port within ${SEARCH_SPAN} of ${preferred}`);
+}
+
+export async function nearestFreePort(preferred: number, reserved: ReadonlySet<number>): Promise<number> {
+  for (const candidate of candidatePorts(preferred, reserved)) {
+    if (!(await portInUse(candidate))) return candidate;
+  }
+  throw new Error(`no free port from ${String(LOWEST_PORT)} to ${String(HIGHEST_PORT)} outside the ${String(reserved.size)} reserved ones`);
 }

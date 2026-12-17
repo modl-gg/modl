@@ -23,7 +23,7 @@ java {
     disableAutoTargetJvm()
 }
 
-val fabricTargets = FabricTargets.parse(providers.fileContents(layout.settingsDirectory.file(FabricTargets.FILE)).asText.get())
+val fabricTargets = FabricTargets.read(providers, layout.settingsDirectory)
 
 val adapters = configurations.dependencyScope("adapters")
 val adapterJarFiles = configurations.resolvable("adapterJarFiles") {

@@ -216,13 +216,11 @@ jobs:
           printf '%s\n' "$SIGNING_KEY" > "$key"
           openssl pkeyutl -sign -rawin -inkey "$key" -in manifest.json -out manifest.sig
           key_id="$(openssl pkey -in "$key" -pubout -outform DER | sha256sum | cut -c1-16)"
-          jq -n --arg keyId "$key_id" --arg payload "$(base64 -w0 manifest.json)" \
-            --arg signature "$(base64 -w0 manifest.sig)" \
-            '{format:1,keyId:$keyId,payload:$payload,signature:$signature}' > modl-release.json
+          printf '%s %s\n' "$key_id" "$(base64 -w0 < manifest.sig)" > signatures.txt
 
       - name: Add the recovery signature
         env:
-          ENVELOPE: modl-release.json
+          SIGNATURES: signatures.txt
           MANIFEST: manifest.json
           KEYS_FILE: source/libs/update-protocol/src/main/resources/gg/modl/update/release-keys.txt
           RECOVERY_SIGNATURE: ${{ vars.MODL_RELEASE_RECOVERY_SIGNATURE }}
@@ -231,8 +229,8 @@ jobs:
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: modl-release-envelope
-          path: modl-release.json
+          name: modl-release-signatures
+          path: signatures.txt
           if-no-files-found: error
           retention-days: 14
 
@@ -271,8 +269,18 @@ jobs:
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: modl-release-envelope
+          name: modl-release-signatures
           path: signed
+
+      - name: Write the release envelope
+        env:
+          MANIFEST: signed/manifest.json
+          SIGNATURES: signed/signatures.txt
+          ENVELOPE: signed/modl-release.json
+          KEYS_FILE: libs/update-protocol/src/main/resources/gg/modl/update/release-keys.txt
+        run: |
+          ./gradlew --quiet releaseEnvelope -Pmodl.releaseManifestFile="$MANIFEST" -Pmodl.releaseSignatures="$SIGNATURES" \
+            -Pmodl.releaseEnvelope="$ENVELOPE" -Pmodl.releaseKeysFile="$KEYS_FILE"
 
       - name: Take the server jar out of the pushed image
         env:
@@ -290,6 +298,13 @@ jobs:
           IMAGE_JARS: image-jars
           IMAGE_DIGEST: ${{ needs.image.outputs.digest }}
         run: .github/scripts/release-verify.sh
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: modl-release-envelope
+          path: signed/modl-release.json
+          if-no-files-found: error
+          retention-days: 14
 
   attest:
     needs: [verify, image, verify-signature]

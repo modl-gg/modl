@@ -15,6 +15,8 @@ import { processExists, sha256OfFile } from "./util";
 
 type FillProject = "paper" | "folia" | "velocity";
 
+export const SOFTWARE_NAMES = { paper: "Paper", folia: "Folia", velocity: "Velocity", bungeecord: "BungeeCord", fabric: "Fabric" } as const;
+
 interface FillSource {
   kind: "fill";
   project: FillProject;
@@ -46,6 +48,8 @@ function fillPin(project: FillProject, version: string, build: number, java: num
 function urlPin(file: string, version: string, url: string, sha256: string): ArtifactPin {
   return { file, version, sha256, source: { kind: "url", url } };
 }
+
+export const BUNGEECORD_BUILD = 2118;
 
 export const ARTIFACTS = {
   paperLatest: fillPin("paper", "26.4", 66, 25, "e5fc7968d3f398c7d1a14de363a4d10863156746ddf117740ee20b6587e5d480"),
@@ -145,13 +149,13 @@ export const ARTIFACTS = {
     "6a3e948325025d521c881fc1be55aca4069ad58e1e8eca00aea90f0c2d4f74a6",
   ),
   bungeecord: {
-    file: "bungeecord-2118.jar",
-    version: "26.1-R0.1-SNAPSHOT build 2118",
+    file: `bungeecord-${String(BUNGEECORD_BUILD)}.jar`,
+    version: `26.1-R0.1-SNAPSHOT build ${String(BUNGEECORD_BUILD)}`,
     sha256: "e345262275e266c2750a1df9ff141b133da7321ac0e9d5a4769237fcafbfa779",
     java: 17,
     source: {
       kind: "url",
-      url: "https://github.com/SpigotMC/BungeeCord/releases/download/build/b2118/BungeeCord.jar",
+      url: `https://github.com/SpigotMC/BungeeCord/releases/download/build/b${String(BUNGEECORD_BUILD)}/BungeeCord.jar`,
     },
   },
   ...FABRIC_ARTIFACTS,

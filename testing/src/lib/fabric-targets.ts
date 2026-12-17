@@ -3,20 +3,33 @@ import { join } from "node:path";
 import { z } from "zod";
 import { REPO_ROOT } from "./paths";
 
-const FABRIC_TARGETS_FILE = join(REPO_ROOT, "minecraft", "platforms", "fabric", "targets.json");
+const FABRIC_DIRECTORY = join(REPO_ROOT, "minecraft", "platforms", "fabric");
+const FABRIC_TARGETS_FILE = join(FABRIC_DIRECTORY, "targets.json");
+export const FABRIC_TARGETS_SCHEMA_FILE = join(FABRIC_DIRECTORY, "targets.schema.json");
 const RELEASE = /^\d+(\.\d+)+$/;
+const PACKETEVENTS_RANGE = /^(>=|<=|>|<|=)?\d+(\.\d+)*( (>=|<=|>|<|=)?\d+(\.\d+)*)*$/;
+const OLDEST_TARGET_JAVA = 17;
+const NEWEST_TARGET_JAVA = 99;
 
 const packetEventsSchema = z.discriminatedUnion("support", [
-  z.object({ support: z.literal("supported") }),
-  z.object({ support: z.literal("unavailable"), reason: z.string().min(1) }),
-  z.object({ support: z.literal("broken"), breaks: z.string().min(1), reason: z.string().min(1) }),
+  z.strictObject({ support: z.literal("supported") }),
+  z.strictObject({ support: z.literal("unavailable"), reason: z.string().min(1) }),
+  z.strictObject({ support: z.literal("broken"), breaks: z.string().regex(PACKETEVENTS_RANGE), reason: z.string().min(1) }),
 ]);
 
-const targetsSchema = z.object({
-  targets: z.array(z.object({ minecraft: z.string().regex(RELEASE), java: z.number().int().positive(), packetEvents: packetEventsSchema })).min(1),
+export const fabricTargetsSchema = z.strictObject({
+  targets: z
+    .array(
+      z.strictObject({
+        minecraft: z.string().regex(RELEASE),
+        java: z.number().int().min(OLDEST_TARGET_JAVA).max(NEWEST_TARGET_JAVA),
+        packetEvents: packetEventsSchema,
+      }),
+    )
+    .min(1),
 });
 
-export type FabricTarget = z.infer<typeof targetsSchema>["targets"][number];
+export type FabricTarget = z.infer<typeof fabricTargetsSchema>["targets"][number];
 
 export type FabricLineName = `fabric-${string}`;
 
@@ -32,8 +45,8 @@ export function compareReleases(left: string, right: string): number {
 
 function readFabricTargets(): readonly FabricTarget[] {
   const content: unknown = JSON.parse(readFileSync(FABRIC_TARGETS_FILE, "utf8"));
-  const parsed = targetsSchema.safeParse(content);
-  if (!parsed.success) throw new Error(`${FABRIC_TARGETS_FILE} is not a valid list of Fabric targets: ${parsed.error.message}`);
+  const parsed = fabricTargetsSchema.safeParse(content);
+  if (!parsed.success) throw new Error(`${FABRIC_TARGETS_FILE} does not match ${FABRIC_TARGETS_SCHEMA_FILE}: ${parsed.error.message}`);
   return parsed.data.targets;
 }
 

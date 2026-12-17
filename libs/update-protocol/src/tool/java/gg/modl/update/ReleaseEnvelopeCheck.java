@@ -3,7 +3,6 @@ package gg.modl.update;
 import org.jspecify.annotations.Nullable;
 
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -31,7 +30,7 @@ public final class ReleaseEnvelopeCheck {
         ReleaseVersion version = arguments.version("version");
         Path envelopeFile = arguments.path("envelope");
         byte[] envelope = Files.readAllBytes(envelopeFile);
-        ReleaseKeys keys = keys(arguments.path("keys"));
+        ReleaseKeys keys = ReleaseTools.releaseKeys(arguments.path("keys"));
         SignedRelease release = SignedRelease.verify(envelope, keys);
         requireNoRevokedSigner(release);
         requireEveryListedSignature(release, keys);
@@ -106,14 +105,6 @@ public final class ReleaseEnvelopeCheck {
 
     private static String revocations(ReleaseManifest manifest) {
         return manifest.revokedKeys().isEmpty() ? "" : ", revokes " + String.join(", ", new TreeSet<>(manifest.revokedKeys()));
-    }
-
-    private static ReleaseKeys keys(Path file) throws IOException, ReleaseToolException {
-        ReleaseKeys keys = ReleaseKeys.parse(new String(Files.readAllBytes(file), StandardCharsets.UTF_8));
-        if (keys.isEmpty()) {
-            throw new ReleaseToolException(file + " lists no release keys");
-        }
-        return keys;
     }
 
     private static void requireReviewedPayload(byte[] envelope, Path reviewed) throws IOException, ReleaseToolException {

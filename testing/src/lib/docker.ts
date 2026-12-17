@@ -6,15 +6,16 @@ export const HARNESS_LABEL = "gg.modl.testing";
 export const LANE_LABEL = "gg.modl.testing.lane";
 const CHECKOUT_LABEL = "gg.modl.testing.checkout";
 const CHECKOUT_PATH_LABEL = "gg.modl.testing.checkout.path";
+const RUN_LABEL = "gg.modl.testing.run";
 const LANE_VALUE = HARNESS_LANE ?? "interactive";
 const ONE_SHOT_REMOVE_TIMEOUT_MS = 60_000;
 
-export function harnessLabels(lane: string = LANE_VALUE): Record<string, string> {
-  return { [HARNESS_LABEL]: "1", [CHECKOUT_LABEL]: CHECKOUT_ID, [CHECKOUT_PATH_LABEL]: HARNESS_ROOT, [LANE_LABEL]: lane };
+export function harnessLabels(): Record<string, string> {
+  return { [HARNESS_LABEL]: "1", [CHECKOUT_LABEL]: CHECKOUT_ID, [CHECKOUT_PATH_LABEL]: HARNESS_ROOT, [LANE_LABEL]: LANE_VALUE };
 }
 
-function labelArguments(): string[] {
-  return Object.entries(harnessLabels()).flatMap(([key, value]) => ["--label", `${key}=${value}`]);
+function runLabelArguments(): string[] {
+  return Object.entries({ ...harnessLabels(), [RUN_LABEL]: "1" }).flatMap(([key, value]) => ["--label", `${key}=${value}`]);
 }
 
 export async function runDocker(args: string[], options: RunOptions = {}): Promise<CommandResult> {
@@ -148,8 +149,8 @@ export async function projectResources(project: string): Promise<ProjectResource
   return { containers, networks, volumes };
 }
 
-export async function harnessOneShotContainers(): Promise<string[]> {
-  return listByLabel("ps", `${CHECKOUT_LABEL}=${CHECKOUT_ID}`, `${LANE_LABEL}=${LANE_VALUE}`);
+export async function harnessRunContainers(): Promise<string[]> {
+  return listByLabel("ps", RUN_LABEL, `${CHECKOUT_LABEL}=${CHECKOUT_ID}`, `${LANE_LABEL}=${LANE_VALUE}`);
 }
 
 export type PortHolderOrigin =
@@ -185,8 +186,8 @@ export async function portHolders(ports: readonly number[]): Promise<PortHolder[
 export async function forceRemoveProject(project: string, options: { keepVolumes: boolean }): Promise<void> {
   const resources = await projectResources(project);
   if (resources.containers.length > 0) await runDocker(["rm", "-f", "-v", ...resources.containers], { allowFailure: true });
-  const oneShots = await harnessOneShotContainers();
-  if (oneShots.length > 0) await runDocker(["rm", "-f", ...oneShots], { allowFailure: true });
+  const runContainers = await harnessRunContainers();
+  if (runContainers.length > 0) await runDocker(["rm", "-f", ...runContainers], { allowFailure: true });
   for (const network of resources.networks) await runDocker(["network", "rm", network], { allowFailure: true });
   if (!options.keepVolumes) {
     for (const volume of resources.volumes) await runDocker(["volume", "rm", "-f", volume], { allowFailure: true });
@@ -206,7 +207,7 @@ export interface OneShotRun {
 
 export async function runOneShot(run: OneShotRun): Promise<CommandResult> {
   const name = `modl-oneshot-${CHECKOUT_ID}-${LANE_VALUE}-${randomSecret(6)}`;
-  const args = ["run", "--rm", "--name", name, ...labelArguments(), "--user", run.user, "-w", run.workdir];
+  const args = ["run", "--rm", "--name", name, ...runLabelArguments(), "--user", run.user, "-w", run.workdir];
   for (const volume of run.volumes) args.push("-v", volume);
   for (const [key, value] of Object.entries(run.environment ?? {})) args.push("-e", `${key}=${value}`);
   args.push(run.image, ...run.command);
@@ -233,7 +234,7 @@ export interface Sidecar {
 
 export async function startSidecar(sidecar: Sidecar): Promise<void> {
   await removeSidecar(sidecar.name);
-  const args = ["run", "-d", "--rm", "--name", sidecar.name, ...labelArguments(), "--user", sidecar.user];
+  const args = ["run", "-d", "--rm", "--name", sidecar.name, ...runLabelArguments(), "--user", sidecar.user];
   args.push("--network", sidecar.network, "--network-alias", sidecar.alias, "--read-only", "--cap-drop", "ALL");
   for (const volume of sidecar.volumes) args.push("-v", volume);
   for (const mount of sidecar.tmpfs ?? []) args.push("--tmpfs", mount);

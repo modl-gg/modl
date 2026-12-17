@@ -5,10 +5,9 @@ import { CancelledError } from "./lib/cancellation";
 import { flagPositiveInteger, flagSet, flagText, parseArgs, printOut, type ParsedArgs } from "./lib/cli-args";
 import { botDaemonStatus, botRequest, stopBotDaemon } from "./lib/bots/daemon-client";
 import { Environment } from "./lib/environment";
-import { newestFabricLoader } from "./lib/fabric";
 import { down, status, up } from "./lib/lifecycle";
 import { HTTP_AUTH, HTTP_METHOD } from "./lib/http";
-import { consoleAudits, consoleErrors, markLogs, queryLogs, upOptions, type UpRequest } from "./lib/inspect";
+import { consoleAudits, consoleErrors, markLogs, queryLogs, resolvedUpOptions, type UpRequest } from "./lib/inspect";
 import { createLogger } from "./lib/log";
 import type { SetupCodeSource } from "./lib/instance";
 import { doctorReport, instanceOverview } from "./lib/overview";
@@ -20,17 +19,7 @@ const logger = createLogger("modl-testing");
 
 const BOOLEAN_FLAGS = new Set(["fresh", "keep-data", "down", "since-mark", "without-proxy-packetevents", "defer-setup", "update-fixture", "file", "help", "retry-failed", "real-client", "plan"]);
 
-const NEWEST_FABRIC_LOADER = "newest";
-
-async function fabricLoaderRequest(flags: ParsedArgs["flags"]): Promise<string | undefined> {
-  const requested = flagText(flags, "fabric-loader");
-  if (requested !== NEWEST_FABRIC_LOADER) return requested;
-  const newest = await newestFabricLoader();
-  logger.info(`the newest Fabric Loader release is ${newest}`);
-  return newest;
-}
-
-async function upRequestFrom(flags: ParsedArgs["flags"]): Promise<Omit<UpRequest, "topology">> {
+function upRequestFrom(flags: ParsedArgs["flags"]): Omit<UpRequest, "topology"> {
   return {
     fresh: flagSet(flags, "fresh"),
     adminEmail: flagText(flags, "admin-email") ?? null,
@@ -38,7 +27,7 @@ async function upRequestFrom(flags: ParsedArgs["flags"]): Promise<Omit<UpRequest
     proxyPacketEvents: !flagSet(flags, "without-proxy-packetevents"),
     line: flagText(flags, "line"),
     java: flagText(flags, "java"),
-    fabricLoader: await fabricLoaderRequest(flags),
+    fabricLoader: flagText(flags, "fabric-loader"),
     deferSetup: flagSet(flags, "defer-setup"),
     updateFixture: flagSet(flags, "update-fixture"),
     realClient: flagSet(flags, "real-client"),
@@ -198,7 +187,7 @@ async function main(argv: readonly string[]): Promise<number> {
   const environment = () => Environment.current(logger);
   switch (command) {
     case "up": {
-      const report = await up(upOptions({ ...(await upRequestFrom(flags)), topology: rest[0] ?? "" }), logger);
+      const report = await up(await resolvedUpOptions({ ...upRequestFrom(flags), topology: rest[0] ?? "" }, logger), logger);
       out(report);
       return report.problems.length > 0 ? 2 : 0;
     }
@@ -333,8 +322,7 @@ async function main(argv: readonly string[]): Promise<number> {
     case "scenario": {
       if (rest.length === 0) throw new Error("usage: scenario <name...|all>");
       const topology = flagText(flags, "up");
-      if (topology === undefined && flagText(flags, "fabric-loader") !== undefined) throw new Error("--fabric-loader chooses what --up boots; add --up <topology>");
-      const autoUp = suiteAutoUp(topology, await upRequestFrom(flags));
+      const autoUp = await suiteAutoUp(topology, upRequestFrom(flags), logger);
       const downAfter = flagSet(flags, "down");
       const interruption = new AbortController();
       const releaseSignals = downAfter ? interruptOnSignal(interruption) : () => undefined;
