@@ -3,6 +3,7 @@ package gg.modl.backend.replay.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.google.protobuf.ByteString;
 import com.google.protobuf.CodedOutputStream;
 import com.google.protobuf.WireFormat;
 import com.sun.management.ThreadMXBean;
@@ -133,6 +134,47 @@ class ReplayFileValidatorTest {
     }
 
     @Test
+    void aSectionHoldsEveryBiomeCellOrNone() throws IOException {
+        assertThat(problem(sectionFile(withBiomes(ReplayLimits.BIOME_CELLS)))).isNull();
+        assertThat(problem(sectionFile(withBiomes(ReplayLimits.BIOME_CELLS - 1)))).isEqualTo("malformed section biomes");
+        assertThat(problem(sectionFile(withBiomes(ReplayLimits.BIOME_CELLS + 1)))).isEqualTo("malformed section biomes");
+        assertThat(problem(sectionFile(withBiomes(1)))).isEqualTo("malformed section biomes");
+    }
+
+    @Test
+    void biomesSplitAcrossPackedRunsAreCountedTogether() throws IOException {
+        int half = ReplayLimits.BIOME_CELLS / 2;
+
+        assertThat(problem(rawSectionFile(packedBiomes(half), packedBiomes(half)))).isNull();
+        assertThat(problem(rawSectionFile(packedBiomes(half), packedBiomes(half), packedBiomes(1)))).isEqualTo("malformed section biomes");
+        assertThat(problem(rawSectionFile(packedBiomes(half), unpackedBiome()))).isEqualTo("malformed section biomes");
+    }
+
+    @Test
+    void aSectionLightArrayCoversEveryBlockOrIsAbsent() throws IOException {
+        byte[] whole = new byte[ReplayLimits.SECTION_LIGHT_BYTES];
+        byte[] shorter = new byte[ReplayLimits.SECTION_LIGHT_BYTES - 1];
+        byte[] longer = new byte[ReplayLimits.SECTION_LIGHT_BYTES + 1];
+
+        assertThat(problem(sectionFile(ReplayWorldSection.newBuilder().setSkyLight(ByteString.copyFrom(whole))
+            .setBlockLight(ByteString.copyFrom(whole))))).isNull();
+        assertThat(problem(sectionFile(ReplayWorldSection.newBuilder().setSkyLight(ByteString.copyFrom(shorter)))))
+            .isEqualTo("malformed section light");
+        assertThat(problem(sectionFile(ReplayWorldSection.newBuilder().setBlockLight(ByteString.copyFrom(longer)))))
+            .isEqualTo("malformed section light");
+    }
+
+    @Test
+    void aSectionLightArrayOfAnotherWireTypeIsRefused() throws IOException {
+        ByteArrayOutputStream section = new ByteArrayOutputStream();
+        CodedOutputStream out = CodedOutputStream.newInstance(section);
+        out.writeUInt32(ReplayWorldSection.SKY_LIGHT_FIELD_NUMBER, 1);
+        out.flush();
+
+        assertThat(problem(rawSectionFile(section.toByteArray()))).isEqualTo("malformed section light");
+    }
+
+    @Test
     void aReadFailureOfTheSourceIsNotAFormatProblem() {
         byte[] file = ReplayFiles.minimal();
         InputStream failing = new SequenceInputStream(new ByteArrayInputStream(file, 0, 8), new InputStream() {
@@ -148,6 +190,56 @@ class ReplayFileValidatorTest {
         });
 
         assertThatThrownBy(() -> validator.check(failing)).isInstanceOf(IOException.class).hasMessage("connection reset");
+    }
+
+    private static ReplayWorldSection.Builder withBiomes(int cells) {
+        return ReplayWorldSection.newBuilder().addAllBiomes(Collections.nCopies(cells, 0));
+    }
+
+    private static byte[] sectionFile(ReplayWorldSection.Builder section) {
+        return ReplayFiles.of(List.of(ReplayFiles.header(), ReplayFrame.newBuilder().setSection(section).build(), ReplayFiles.end()));
+    }
+
+    private static byte[] packedBiomes(int cells) throws IOException {
+        ByteArrayOutputStream field = new ByteArrayOutputStream();
+        CodedOutputStream out = CodedOutputStream.newInstance(field);
+        out.writeTag(ReplayWorldSection.BIOMES_FIELD_NUMBER, WireFormat.WIRETYPE_LENGTH_DELIMITED);
+        out.writeUInt32NoTag(cells);
+        for (int cell = 0; cell < cells; cell++) {
+            out.writeUInt32NoTag(0);
+        }
+        out.flush();
+        return field.toByteArray();
+    }
+
+    private static byte[] unpackedBiome() throws IOException {
+        ByteArrayOutputStream field = new ByteArrayOutputStream();
+        CodedOutputStream out = CodedOutputStream.newInstance(field);
+        out.writeUInt32(ReplayWorldSection.BIOMES_FIELD_NUMBER, 0);
+        out.flush();
+        return field.toByteArray();
+    }
+
+    private static byte[] rawSectionFile(byte[]... fields) throws IOException {
+        ByteArrayOutputStream section = new ByteArrayOutputStream();
+        for (byte[] field : fields) {
+            section.write(field);
+        }
+        ByteArrayOutputStream file = new ByteArrayOutputStream();
+        file.write(ReplayFileFormat.magic());
+        file.write(ReplayFileFormat.versionBytes());
+        try (GZIPOutputStream gzip = new GZIPOutputStream(file)) {
+            ReplayFiles.header().writeDelimitedTo(gzip);
+            CodedOutputStream frame = CodedOutputStream.newInstance(gzip);
+            frame.writeUInt32NoTag(CodedOutputStream.computeTagSize(ReplayFrame.SECTION_FIELD_NUMBER)
+                + CodedOutputStream.computeUInt32SizeNoTag(section.size()) + section.size());
+            frame.writeTag(ReplayFrame.SECTION_FIELD_NUMBER, WireFormat.WIRETYPE_LENGTH_DELIMITED);
+            frame.writeUInt32NoTag(section.size());
+            frame.writeRawBytes(section.toByteArray());
+            frame.flush();
+            ReplayFiles.end().writeDelimitedTo(gzip);
+        }
+        return file.toByteArray();
     }
 
     private static List<ReplayFrame> framed(ReplayFrame frame, int copies) {

@@ -34,6 +34,10 @@ public class ReplayFileValidator {
     }
 
     private static final class FrameScan implements ReplayFrameVisitor {
+        private static final String MALFORMED_STATES = "malformed section";
+        private static final String MALFORMED_BIOMES = "malformed section biomes";
+        private static final String MALFORMED_LIGHT = "malformed section light";
+
         private boolean started;
         private boolean ended;
         private int sections;
@@ -125,21 +129,43 @@ public class ReplayFileValidator {
         private void section(CodedInputStream body) throws IOException {
             sections = bounded(sections + 1, ReplayLimits.MAX_SECTIONS, "too many sections");
             int blocks = 0;
+            int biomes = 0;
             for (int tag = body.readTag(); tag != 0; tag = body.readTag()) {
-                if (WireFormat.getTagFieldNumber(tag) != ReplayWorldSection.STATES_FIELD_NUMBER) {
-                    body.skipField(tag);
-                } else if (WireFormat.getTagWireType(tag) == WireFormat.WIRETYPE_LENGTH_DELIMITED) {
-                    blocks += packedVarints(body, ReplayLimits.SECTION_STATES - blocks);
-                } else {
-                    body.skipField(tag);
-                    blocks++;
-                }
-                if (blocks > ReplayLimits.SECTION_STATES) {
-                    throw problem("malformed section");
+                switch (WireFormat.getTagFieldNumber(tag)) {
+                    case ReplayWorldSection.STATES_FIELD_NUMBER -> blocks = repeatedVarints(body, tag, blocks, ReplayLimits.SECTION_STATES, MALFORMED_STATES);
+                    case ReplayWorldSection.BIOMES_FIELD_NUMBER -> biomes = repeatedVarints(body, tag, biomes, ReplayLimits.BIOME_CELLS, MALFORMED_BIOMES);
+                    case ReplayWorldSection.SKY_LIGHT_FIELD_NUMBER, ReplayWorldSection.BLOCK_LIGHT_FIELD_NUMBER -> light(body, tag);
+                    default -> body.skipField(tag);
                 }
             }
-            if (blocks != 0 && blocks != ReplayLimits.SECTION_STATES) {
-                throw problem("malformed section");
+            requireNoneOrWhole(blocks, ReplayLimits.SECTION_STATES, MALFORMED_STATES);
+            requireNoneOrWhole(biomes, ReplayLimits.BIOME_CELLS, MALFORMED_BIOMES);
+        }
+
+        private static void light(CodedInputStream body, int tag) throws IOException {
+            if (WireFormat.getTagWireType(tag) != WireFormat.WIRETYPE_LENGTH_DELIMITED) {
+                throw problem(MALFORMED_LIGHT);
+            }
+            int length = body.readRawVarint32();
+            requireNoneOrWhole(length, ReplayLimits.SECTION_LIGHT_BYTES, MALFORMED_LIGHT);
+            body.skipRawBytes(length);
+        }
+
+        private static int repeatedVarints(CodedInputStream body, int tag, int counted, int whole, String problem) throws IOException {
+            int read = switch (WireFormat.getTagWireType(tag)) {
+                case WireFormat.WIRETYPE_LENGTH_DELIMITED -> packedVarints(body, whole - counted);
+                case WireFormat.WIRETYPE_VARINT -> {
+                    body.readRawVarint64();
+                    yield 1;
+                }
+                default -> throw problem(problem);
+            };
+            return bounded((long) counted + read, whole, problem);
+        }
+
+        private static void requireNoneOrWhole(int count, int whole, String problem) throws ReplayFormatException {
+            if (count != 0 && count != whole) {
+                throw problem(problem);
             }
         }
 
