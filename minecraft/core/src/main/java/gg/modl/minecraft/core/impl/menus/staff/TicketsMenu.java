@@ -7,11 +7,11 @@ import dev.simplix.cirrus.item.CirrusItemType;
 import dev.simplix.cirrus.menu.DisplayedMenu;
 import dev.simplix.cirrus.model.Click;
 import dev.simplix.cirrus.player.CirrusPlayerWrapper;
-import dev.simplix.cirrus.text.CirrusChatElement;
 import gg.modl.minecraft.api.http.ModlHttpClient;
 import gg.modl.minecraft.api.http.response.TicketsResponse;
 import gg.modl.minecraft.core.Platform;
 import gg.modl.minecraft.core.impl.menus.base.BaseStaffListMenu;
+import gg.modl.minecraft.core.impl.menus.util.CirrusText;
 import gg.modl.minecraft.core.impl.menus.util.MenuItems;
 import gg.modl.minecraft.core.impl.menus.util.BrowserLink;
 import gg.modl.minecraft.core.impl.menus.util.MenuSlots;
@@ -22,6 +22,7 @@ import gg.modl.minecraft.core.impl.menus.util.StaffViewer;
 import gg.modl.minecraft.core.impl.menus.util.TicketStatusLabel;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.staff.action.StaffRequirements;
+import gg.modl.minecraft.core.text.ChatText;
 import lombok.Getter;
 import org.jspecify.annotations.Nullable;
 
@@ -61,7 +62,7 @@ public class TicketsMenu extends BaseStaffListMenu<TicketsMenu.Ticket> {
 
     public TicketsMenu(Platform platform, ModlHttpClient httpClient, UUID viewerUuid, String viewerName,
                        boolean isAdmin, PanelUrl panelUrl, @Nullable Consumer<CirrusPlayerWrapper> backAction) {
-        super(PluginServices.locale().getMessage("menus.titles.support_tickets"), platform, httpClient, viewerUuid, viewerName, isAdmin, panelUrl, backAction, StaffTab.TICKETS);
+        super(PluginServices.locale().text("menus.titles.support_tickets"), platform, httpClient, viewerUuid, viewerName, isAdmin, panelUrl, backAction, StaffTab.TICKETS);
 
         this.dataFuture = fetchTickets();
     }
@@ -118,7 +119,7 @@ public class TicketsMenu extends BaseStaffListMenu<TicketsMenu.Ticket> {
 
     @Override
     protected CirrusItem emptyPlaceholder() {
-        return createEmptyPlaceholder(PluginServices.locale().getMessage("menus.empty.tickets"));
+        return createEmptyPlaceholder(PluginServices.locale().text("menus.empty.tickets"));
     }
 
     @Override
@@ -132,14 +133,14 @@ public class TicketsMenu extends BaseStaffListMenu<TicketsMenu.Ticket> {
         vars.put("date", MenuItems.formatDate(ticket.getCreated()));
         vars.put("status", TicketStatusLabel.of(locale, ticket.getStatus()));
 
-        List<String> lore = locale.getMessageList("menus.ticket_item.lore", vars);
-        String title = locale.getMessage("menus.ticket_item.title", vars);
+        List<ChatText> lore = locale.textLines("menus.ticket_item.lore", vars);
+        ChatText title = locale.text("menus.ticket_item.title", vars);
 
         CirrusItemType itemType = ticket.isHasStaffResponse() ? CirrusItemType.WRITABLE_BOOK : CirrusItemType.BOOK;
 
         return CirrusItem.of(
                 itemType,
-                CirrusChatElement.ofLegacyText(title),
+                CirrusText.element(title),
                 MenuItems.lore(lore)
         );
     }

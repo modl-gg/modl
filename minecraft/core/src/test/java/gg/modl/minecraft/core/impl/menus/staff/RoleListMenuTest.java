@@ -44,11 +44,11 @@ class RoleListMenuTest {
 
         assertEquals(Arrays.asList("Head Admin", "Admin", "Moderator"), names(menu));
         assertEquals(NamedColor.GRAY.legacy() + "Head Admin", name(menu, "Head Admin"));
-        assertEquals(locale.getMessage("menus.roles.cannot_edit_rank"), lastLoreLine(menu, "Head Admin"));
+        assertEquals(locale.text("menus.roles.cannot_edit_rank").legacyText(), lastLoreLine(menu, "Head Admin"));
         assertEquals(NamedColor.GRAY.legacy() + "Admin", name(menu, "Admin"));
-        assertEquals(locale.getMessage("menus.roles.cannot_edit_own"), lastLoreLine(menu, "Admin"));
+        assertEquals(locale.text("menus.roles.cannot_edit_own").legacyText(), lastLoreLine(menu, "Admin"));
         assertEquals(NamedColor.GOLD.legacy() + "Moderator", name(menu, "Moderator"));
-        assertEquals(locale.getMessage("menus.roles.click_to_edit"), lastLoreLine(menu, "Moderator"));
+        assertEquals(locale.text("menus.roles.click_to_edit").legacyText(), lastLoreLine(menu, "Moderator"));
     }
 
     @Test
@@ -58,7 +58,7 @@ class RoleListMenuTest {
 
         assertEquals(Arrays.asList("Head Admin", "Admin", "Moderator"), names(menu));
         for (String role : names(menu))
-            assertEquals(locale.getMessage("menus.roles.click_to_edit"), lastLoreLine(menu, role));
+            assertEquals(locale.text("menus.roles.click_to_edit").legacyText(), lastLoreLine(menu, role));
     }
 
     private RoleListMenu menu() {

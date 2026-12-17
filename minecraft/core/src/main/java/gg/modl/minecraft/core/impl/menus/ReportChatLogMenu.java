@@ -7,16 +7,17 @@ import dev.simplix.cirrus.menu.CirrusInventoryType;
 import dev.simplix.cirrus.menus.SimpleMenu;
 import dev.simplix.cirrus.model.CallResult;
 import dev.simplix.cirrus.model.Click;
-import dev.simplix.cirrus.text.CirrusChatElement;
 import gg.modl.minecraft.api.AbstractPlayer;
 import gg.modl.minecraft.api.http.ModlHttpClient;
 import gg.modl.minecraft.core.Platform;
 import gg.modl.minecraft.core.config.ReportGuiConfig;
+import gg.modl.minecraft.core.impl.menus.util.CirrusText;
 import gg.modl.minecraft.core.impl.menus.util.MenuItems;
 import gg.modl.minecraft.core.impl.menus.util.ReportRenderUtil;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.service.ChatMessageCache;
 import gg.modl.minecraft.core.service.ReportChatLog;
+import gg.modl.minecraft.core.text.ChatText;
 import java.util.List;
 
 import static gg.modl.minecraft.core.util.Java8Collections.mapOf;
@@ -56,7 +57,7 @@ public class ReportChatLogMenu extends SimpleMenu {
         this.chatToggled = reportData.getChatLog() != null;
         this.replayToggled = reportData.isAttachReplay();
 
-        title(locale.getMessage("messages.report_gui_title", mapOf("player", target.getUsername())));
+        title(CirrusText.legacy(locale.text("messages.report_gui_title", mapOf("player", target.getUsername()))));
         type(CirrusInventoryType.GENERIC_9X3);
         buildMenu();
     }
@@ -76,18 +77,18 @@ public class ReportChatLogMenu extends SimpleMenu {
 
         CirrusItem chatItem = CirrusItem.of(
                 CirrusItemType.of(chatToggled ? "minecraft:lime_terracotta" : "minecraft:orange_terracotta"),
-                CirrusChatElement.ofLegacyText(locale.getMessage("messages.report_attach_chat")),
-                MenuItems.lore(locale.getMessage(chatToggled
+                CirrusText.element(locale.text("messages.report_attach_chat")),
+                MenuItems.lore(locale.text(chatToggled
                         ? "messages.report_chat_attached"
                         : "messages.report_chat_click_to_attach"))
         ).slot(10).actionHandler("toggleChat");
         if (chatToggled) chatItem.glow();
         set(chatItem);
 
-        List<String> replayLore = ReportRenderUtil.replayToggleLore(locale, replayToggled);
+        List<ChatText> replayLore = ReportRenderUtil.replayToggleLore(locale, replayToggled);
         CirrusItem replayItem = CirrusItem.of(
                 CirrusItemType.of("minecraft:ender_eye"),
-                CirrusChatElement.ofLegacyText(locale.getMessage("messages.report_capture_replay")),
+                CirrusText.element(locale.text("messages.report_capture_replay")),
                 MenuItems.lore(replayLore)
         ).slot(16).actionHandler("toggleReplay");
         if (replayToggled) replayItem.glow();

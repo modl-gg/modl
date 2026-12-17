@@ -46,7 +46,7 @@ public class ChatLogsCommand extends AbstractLogCommand<ChatLogEntry> {
     @Override protected String getServer(ChatLogEntry entry) { return entry.getServer(); }
 
     @Override
-    protected Map<String, String> entryPlaceholders(ChatLogEntry entry, String playerName, String timestamp, String server) {
+    protected Map<String, Object> entryPlaceholders(ChatLogEntry entry, String playerName, Object timestamp, Object server) {
         return mapOf("timestamp", timestamp, "server", server);
     }
 

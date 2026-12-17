@@ -1,5 +1,7 @@
 package gg.modl.minecraft.core.impl.menus.util;
 
+import gg.modl.minecraft.core.support.LegacyLines;
+import gg.modl.minecraft.core.text.ChatText;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
@@ -51,13 +53,13 @@ class PlayerHeadItemBuilderTest {
         Map<String, String> vars = new HashMap<>();
         vars.put("location", null);
 
-        String unknown = new LocaleManager().getUnknownWord();
+        String unknown = new LocaleManager().unknownWord().legacyText();
 
-        List<String> rendered = assertDoesNotThrow(() -> PlayerHeadItemBuilder.renderLoreLines(
-            Collections.singletonList("&7Region: &f{location}"),
+        List<String> rendered = LegacyLines.of(assertDoesNotThrow(() -> PlayerHeadItemBuilder.renderLoreLines(
+            Collections.singletonList(ChatText.fromLegacy("&7Region: &f{location}")),
             vars,
             unknown
-        ));
+        )));
 
         assertEquals(Collections.singletonList("\u00a77Region: \u00a7f" + unknown), rendered);
     }
@@ -68,8 +70,8 @@ class PlayerHeadItemBuilderTest {
         vars.put("server", "&c\u00a7lhub<red>");
         vars.put("online", PlayerHeadItemBuilder.answer(new LocaleManager(), true, true));
 
-        List<String> rendered = PlayerHeadItemBuilder.renderLoreLines(
-            Arrays.asList("&7Server: &f{server}", "&7Online: {online}"), vars, "?");
+        List<String> rendered = LegacyLines.of(PlayerHeadItemBuilder.renderLoreLines(
+            Arrays.asList(ChatText.fromLegacy("&7Server: &f{server}"), ChatText.fromLegacy("&7Online: {online}")), vars, "?"));
 
         assertEquals("\u00a77Server: \u00a7f\uff06chub<red>", rendered.get(0));
         assertEquals("\u00a77Online: \u00a7a" + new LocaleManager().yesNo(true).plainText(), rendered.get(1));
@@ -148,7 +150,7 @@ class PlayerHeadItemBuilderTest {
         StringBuilder lore = new StringBuilder();
         head.lore().forEach(line -> lore.append(line.asLegacyText()).append('\n'));
         LocaleManager locale = PluginServices.locale();
-        assertTrue(lore.toString().contains(locale.formatDate(firstJoin)));
+        assertTrue(lore.toString().contains(locale.formatDate(firstJoin).legacyText()));
     }
 
     private static PlayerHeadItemBuilder builder(Function<UUID, CompletableFuture<WebPlayer>> lookup) {

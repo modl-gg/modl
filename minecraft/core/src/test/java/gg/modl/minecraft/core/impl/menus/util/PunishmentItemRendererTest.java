@@ -46,7 +46,7 @@ class PunishmentItemRendererTest {
 
         StringBuilder lore = new StringBuilder();
         item.lore().forEach(line -> lore.append(line.asLegacyText()).append('\n'));
-        assertTrue(lore.toString().contains(locale.getUnknownWord()));
+        assertTrue(lore.toString().contains(locale.unknownWord().legacyText()));
         assertTrue(lore.toString().contains("imported note"));
     }
 
@@ -82,8 +82,8 @@ class PunishmentItemRendererTest {
 
         String statusLine = PunishmentItemRenderer.buildStatusLine(locale, punishment, false, false).legacyText();
 
-        assertEquals(locale.getMessage("menus.history_item.status_inactive",
-                Collections.singletonMap("expired", locale.getMessage("general.not_available"))), statusLine);
+        assertEquals(locale.text("menus.history_item.status_inactive",
+                Collections.singletonMap("expired", locale.text("general.not_available").legacyText())).legacyText(), statusLine);
     }
 
     @Test
@@ -92,8 +92,8 @@ class PunishmentItemRendererTest {
 
         String formatted = PunishmentItemRenderer.formatNote(locale, note).legacyText();
 
-        assertTrue(formatted.contains(locale.getUnknownWord()));
-        assertTrue(formatted.contains(locale.formatDate(NOTE_DATE)));
+        assertTrue(formatted.contains(locale.unknownWord().legacyText()));
+        assertTrue(formatted.contains(locale.formatDate(NOTE_DATE).legacyText()));
         assertFalse(formatted.contains("{note_issuer}"));
     }
 }

@@ -3,7 +3,9 @@ package gg.modl.minecraft.core.staff;
 import gg.modl.minecraft.api.AbstractPlayer;
 import gg.modl.minecraft.core.Platform;
 import gg.modl.minecraft.core.cache.Cache;
+import gg.modl.minecraft.core.text.ChatText;
 import gg.modl.minecraft.core.util.CommandUtil;
+import lombok.Value;
 import revxrsal.commands.command.CommandActor;
 
 import java.util.UUID;
@@ -12,48 +14,36 @@ public final class StaffCommandUtil {
     private StaffCommandUtil() {}
 
     public static StaffDisplay resolveActorDisplay(CommandActor actor, Platform platform, Cache cache,
-                                                   String consoleFallback, String staffFallback,
+                                                   ChatText consoleFallback, ChatText staffFallback,
                                                    boolean useUsername) {
         if (CommandUtil.isConsole(actor)) return consoleDisplay(consoleFallback);
         return resolvePlayerDisplay(actor.uniqueId(), platform, cache, staffFallback, useUsername);
     }
 
-    public static StaffDisplay consoleDisplay(String consoleName) {
+    public static StaffDisplay consoleDisplay(ChatText consoleName) {
         return new StaffDisplay(consoleName, consoleName);
     }
 
     public static StaffDisplay resolvePlayerDisplay(UUID uuid, Platform platform, Cache cache,
-                                                    String staffFallback) {
+                                                    ChatText staffFallback) {
         return resolvePlayerDisplay(uuid, platform, cache, staffFallback, false);
     }
 
     public static StaffDisplay resolvePlayerDisplay(UUID uuid, Platform platform, Cache cache,
-                                                    String staffFallback, boolean useUsername) {
+                                                    ChatText staffFallback, boolean useUsername) {
         AbstractPlayer player = platform.getPlayer(uuid);
-        String inGameName = player != null ? playerName(player, useUsername) : staffFallback;
+        ChatText inGameName = player != null ? ChatText.value(playerName(player, useUsername)) : staffFallback;
         String panelName = cache != null ? cache.getStaffDisplayName(uuid) : null;
-        return new StaffDisplay(inGameName, panelName != null ? panelName : inGameName);
+        return new StaffDisplay(inGameName, panelName != null ? ChatText.value(panelName) : inGameName);
     }
 
     private static String playerName(AbstractPlayer player, boolean useUsername) {
         return useUsername ? player.getUsername() : player.getName();
     }
 
-    public static final class StaffDisplay {
-        private final String inGameName;
-        private final String panelName;
-
-        private StaffDisplay(String inGameName, String panelName) {
-            this.inGameName = inGameName;
-            this.panelName = panelName;
-        }
-
-        public String getInGameName() {
-            return inGameName;
-        }
-
-        public String getPanelName() {
-            return panelName;
-        }
+    @Value
+    public static class StaffDisplay {
+        ChatText inGameName;
+        ChatText panelName;
     }
 }

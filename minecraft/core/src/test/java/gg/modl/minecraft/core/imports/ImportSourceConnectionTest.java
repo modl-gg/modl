@@ -135,7 +135,7 @@ class ImportSourceConnectionTest {
                 .sources(new ImportSources(Collections.singletonList(new SlowSqlSource())))
                 .backend(backend)
                 .localeManager(new MapLocaleManager().withFallback(path -> path))
-                .console(console::add)
+                .console(message -> console.add(message.legacyText()))
                 .logger(new RecordingPluginLogger())
                 .dataFolder(dataFolder)
                 .serverName(() -> "proxy")

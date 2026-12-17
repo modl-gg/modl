@@ -100,7 +100,7 @@ public class LinkReportsMenu extends ChromeListMenu<LinkableReport> {
 
     @Override
     protected CirrusItem emptyPlaceholder() {
-        return createEmptyPlaceholder(PluginServices.locale().getMessage("menus.empty.reports"));
+        return createEmptyPlaceholder(PluginServices.locale().text("menus.empty.reports"));
     }
 
     @Override

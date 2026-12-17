@@ -23,17 +23,17 @@ class TicketStatusLabelTest {
             "Unfinished, menus.common.report_status_unfinished"
     })
     void aKnownStatusUsesItsLocalizedLabel(String status, String key) {
-        assertEquals(locale.getMessage(key), TicketStatusLabel.of(locale, status).legacyText());
+        assertEquals(locale.text(key).legacyText(), TicketStatusLabel.of(locale, status).legacyText());
     }
 
     @Test
     void aMissingStatusShowsTheUnknownWordInGray() {
-        assertEquals(NamedColor.GRAY.legacy() + locale.getUnknownWord(), TicketStatusLabel.of(locale, null).legacyText());
+        assertEquals(NamedColor.GRAY.legacy() + locale.unknownWord().legacyText(), TicketStatusLabel.of(locale, null).legacyText());
     }
 
     @Test
     void anUnrecognizedStatusShowsTheUnknownWordInGray() {
-        assertEquals(NamedColor.GRAY.legacy() + locale.getUnknownWord(), TicketStatusLabel.of(locale, "escalated").legacyText());
+        assertEquals(NamedColor.GRAY.legacy() + locale.unknownWord().legacyText(), TicketStatusLabel.of(locale, "escalated").legacyText());
     }
 
     @Test

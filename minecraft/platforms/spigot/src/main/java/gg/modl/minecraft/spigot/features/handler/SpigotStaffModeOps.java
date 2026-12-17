@@ -249,7 +249,7 @@ class SpigotStaffModeOps implements StaffModeOps {
         Player viewer = Bukkit.getPlayer(viewerUuid);
         if (viewer == null) return;
         Inventory copy = SilentContainer.create(TARGET_INVENTORY_SIZE,
-                localeManager.getMessage("staff_mode.silent_container.inventory_title", mapOf("player", targetName)));
+                localeManager.text("staff_mode.silent_container.inventory_title", mapOf("player", targetName)));
         for (int i = 0; i < snapshot.length; i++) {
             copy.setItem(i, snapshot[i]);
         }

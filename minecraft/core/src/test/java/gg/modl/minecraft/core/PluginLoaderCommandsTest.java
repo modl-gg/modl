@@ -185,7 +185,7 @@ class PluginLoaderCommandsTest {
 
             platform.lamp().dispatch(player, "freeze Steve");
 
-            assertEquals(singletonList(loader.getLocaleManager().getMessage("general.no_permission")), player.messages());
+            assertEquals(singletonList(loader.getLocaleManager().text("general.no_permission").legacyText()), player.messages());
             assertEquals(Collections.emptyList(), lookups.names);
         });
     }
@@ -203,7 +203,7 @@ class PluginLoaderCommandsTest {
 
             platform.lamp().dispatch(reporter, "report Steve");
 
-            assertEquals(singletonList(loader.getLocaleManager().getMessage("messages.player_not_online")),
+            assertEquals(singletonList(loader.getLocaleManager().text("messages.player_not_online").legacyText()),
                     reporter.messages());
             assertEquals(Collections.emptyList(), lookups.names);
         });
@@ -330,15 +330,15 @@ class PluginLoaderCommandsTest {
         state.set(CoreState.RUNNING);
 
         withLoader(platform, loader -> {
-            String helpFooter = loader.getLocaleManager().getMessage("help.version_footer");
+            String helpFooter = loader.getLocaleManager().text("help.version_footer").legacyText();
             FakeCommandActor blockedBlock = commandBlock();
             FakeCommandActor blockedExecuteAs = executedAsByConsole();
             platform.lamp().dispatch(blockedBlock, "modl");
             platform.lamp().dispatch(blockedExecuteAs, "modl");
 
-            assertTrue(blockedBlock.messages().contains(loader.getLocaleManager().getMessage("command_sources.command_blocks_off")),
+            assertTrue(blockedBlock.messages().contains(loader.getLocaleManager().text("command_sources.command_blocks_off").legacyText()),
                     blockedBlock.messages().toString());
-            assertTrue(blockedExecuteAs.messages().contains(loader.getLocaleManager().getMessage("command_sources.execute_as_off")),
+            assertTrue(blockedExecuteAs.messages().contains(loader.getLocaleManager().text("command_sources.execute_as_off").legacyText()),
                     blockedExecuteAs.messages().toString());
 
             assertDoesNotThrow(() -> TempConfigs.write(config,

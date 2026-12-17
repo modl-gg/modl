@@ -959,6 +959,23 @@ menus:
         - "&7設定ファイルと言語ファイルを再読み込み"
 
   punish:
+    default_description:
+      social:
+        - "&7{staff-description}"
+        - ""
+        - "{social-status-line}"
+        - ""
+        - "{click-hint}"
+      gameplay:
+        - "&7{staff-description}"
+        - ""
+        - "{gameplay-status-line}"
+        - ""
+        - "{click-hint}"
+      other:
+        - "&7{staff-description}"
+        - ""
+        - "{click-hint}"
     no_types: "&c処罰タイプがありません"
     no_types_lore:
       - "&7APIから処罰タイプを"

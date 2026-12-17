@@ -148,9 +148,9 @@ public class TicketService {
         ChatTextActor.reply(actor, localeManager.text(successKey, mapOf("type", kind.displayName(localeManager))));
         ChatTextActor.reply(actor, localeManager.text("messages.ticket_id", mapOf("ticketId", ticketId)));
 
-        String label = finished
-                ? localeManager.getMessage("messages.view_ticket_label")
-                : localeManager.getMessage("messages.complete_form_label", mapOf("type", kind.inlineName(localeManager)));
+        ChatText label = finished
+                ? localeManager.text("messages.view_ticket_label")
+                : localeManager.text("messages.complete_form_label", mapOf("type", kind.inlineName(localeManager)));
         sendTicketLink(actor, label, ticketId, publicUrl);
     }
 
@@ -161,7 +161,7 @@ public class TicketService {
         ChatTextActor.reply(actor, localeManager.text("messages.try_again"));
     }
 
-    public void sendTicketLink(CommandActor actor, String label, String ticketId, @Nullable String publicUrl) {
+    public void sendTicketLink(CommandActor actor, ChatText label, String ticketId, @Nullable String publicUrl) {
         if (publicUrl == null || publicUrl.isEmpty()) return;
         if (CommandUtil.isConsole(actor)) {
             ChatTextActor.reply(actor, localeManager.text("messages.console_ticket_url", mapOf("message", label, "url", publicUrl)));
@@ -170,9 +170,9 @@ public class TicketService {
         sendTicketLink(actor.uniqueId(), label, ticketId, publicUrl);
     }
 
-    public void sendTicketLink(UUID playerUuid, String label, String ticketId, @Nullable String publicUrl) {
+    public void sendTicketLink(UUID playerUuid, ChatText label, String ticketId, @Nullable String publicUrl) {
         if (publicUrl == null || publicUrl.isEmpty()) return;
-        ChatText message = ChatText.fromLegacy(label + ": ").colored(NamedColor.GRAY)
+        ChatText message = label.append(ChatText.literal(": ")).colored(NamedColor.GRAY)
                 .append(localeManager.text("messages.click_to_view")
                         .colored(NamedColor.AQUA)
                         .decorated(Decoration.UNDERLINED)

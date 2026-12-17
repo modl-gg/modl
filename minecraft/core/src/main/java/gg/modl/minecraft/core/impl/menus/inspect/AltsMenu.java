@@ -5,7 +5,6 @@ import dev.simplix.cirrus.item.CirrusItem;
 import dev.simplix.cirrus.item.CirrusItemType;
 import dev.simplix.cirrus.model.Click;
 import dev.simplix.cirrus.player.CirrusPlayerWrapper;
-import dev.simplix.cirrus.text.CirrusChatElement;
 import gg.modl.minecraft.api.Account;
 import gg.modl.minecraft.api.Punishment;
 import gg.modl.minecraft.api.http.ModlHttpClient;
@@ -13,6 +12,7 @@ import gg.modl.minecraft.core.Platform;
 import gg.modl.minecraft.core.cache.CachedProfile;
 import gg.modl.minecraft.core.impl.menus.base.PaginatedInspectListMenu;
 import gg.modl.minecraft.core.impl.menus.pagination.PaginatedDataSource.FetchResult;
+import gg.modl.minecraft.core.impl.menus.util.CirrusText;
 import gg.modl.minecraft.core.impl.menus.util.InspectContext;
 import gg.modl.minecraft.core.impl.menus.util.InspectTabItems.InspectTab;
 import gg.modl.minecraft.core.impl.menus.util.InspectProfiles;
@@ -98,7 +98,7 @@ public class AltsMenu extends PaginatedInspectListMenu<Account> {
 
     @Override
     protected CirrusItem emptyPlaceholder() {
-        return createEmptyPlaceholder(PluginServices.locale().getMessage("menus.empty.alts"));
+        return createEmptyPlaceholder(PluginServices.locale().text("menus.empty.alts"));
     }
 
     @Override
@@ -107,13 +107,13 @@ public class AltsMenu extends PaginatedInspectListMenu<Account> {
 
         Map<String, Object> vars = buildAltVars(alt, locale);
 
-        List<String> lore = MenuItems.renderLore(locale.getMessageList("menus.alt_item.lore"), vars);
+        List<ChatText> lore = MenuItems.renderLore(locale.textLines("menus.alt_item.lore"), vars);
 
-        String title = locale.getMessage("menus.alt_item.title", vars);
+        ChatText title = locale.text("menus.alt_item.title", vars);
 
         CirrusItem headItem = CirrusItem.of(
                 CirrusItemType.PLAYER_HEAD,
-                CirrusChatElement.ofLegacyText(title),
+                CirrusText.element(title),
                 MenuItems.lore(lore)
         );
 

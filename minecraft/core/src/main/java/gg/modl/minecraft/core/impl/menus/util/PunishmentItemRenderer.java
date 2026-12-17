@@ -2,7 +2,6 @@ package gg.modl.minecraft.core.impl.menus.util;
 
 import dev.simplix.cirrus.item.CirrusItem;
 import dev.simplix.cirrus.item.CirrusItemType;
-import dev.simplix.cirrus.text.CirrusChatElement;
 import gg.modl.minecraft.api.Note;
 import gg.modl.minecraft.api.Punishment;
 import gg.modl.minecraft.core.PluginServices;
@@ -65,17 +64,17 @@ public final class PunishmentItemRenderer {
         vars.put("issued_server", issuedServer);
         if (extraVars != null) vars.putAll(extraVars);
 
-        List<String> lore = renderLore(locale.getMessageList(loreKeyPrefix + ".lore"), vars);
+        List<ChatText> lore = renderLore(locale.textLines(loreKeyPrefix + ".lore"), vars);
 
-        if (clickable) lore = MenuItems.loreSections(lore, listOf(locale.getMessage(loreKeyPrefix + ".click_hint")));
+        if (clickable) lore = MenuItems.loreSections(lore, listOf(locale.text(loreKeyPrefix + ".click_hint")));
 
         String titleKey = isActive ? loreKeyPrefix + ".title_active" : loreKeyPrefix + ".title_inactive";
-        String title = locale.getMessage(titleKey, vars);
+        ChatText title = locale.text(titleKey, vars);
         CirrusItemType itemType = itemType(punishment);
 
         return CirrusItem.of(
                 itemType,
-                CirrusChatElement.ofLegacyText(title),
+                CirrusText.element(title),
                 MenuItems.lore(lore)
         );
     }
@@ -83,22 +82,23 @@ public final class PunishmentItemRenderer {
     static ChatText formatNote(LocaleManager locale, Note note) {
         return locale.text(STATUS_KEY_PREFIX + ".note_format", mapOf(
                 "note_date", MenuItems.formatDate(note.getDate()),
-                "note_issuer", note.issuerNameOr(locale.getUnknownWord()),
+                "note_issuer", locale.orUnknown(note.getIssuerName()),
                 "note", PlayerText.plain(note.getText())));
     }
 
-    static List<String> renderLore(List<String> template, Map<String, ?> vars) {
-        List<String> kept = new ArrayList<>();
-        for (String line : template) {
+    static List<ChatText> renderLore(List<ChatText> template, Map<String, ?> vars) {
+        List<ChatText> kept = new ArrayList<>();
+        for (ChatText line : template) {
             if (!everyPlaceholderEmpty(line, vars)) kept.add(line);
         }
         return MenuItems.compactSpacers(MenuItems.renderLore(kept, vars));
     }
 
-    private static boolean everyPlaceholderEmpty(String line, Map<String, ?> vars) {
+    private static boolean everyPlaceholderEmpty(ChatText line, Map<String, ?> vars) {
+        String text = line.plainText();
         boolean anyPlaceholder = false;
         for (Map.Entry<String, ?> entry : vars.entrySet()) {
-            if (!line.contains("{" + entry.getKey() + "}")) continue;
+            if (!text.contains("{" + entry.getKey() + "}")) continue;
             if (!MenuItems.isBlank(entry.getValue())) return false;
             anyPlaceholder = true;
         }
@@ -125,7 +125,7 @@ public final class PunishmentItemRenderer {
     private static ChatText initialDuration(LocaleManager locale, Punishment punishment) {
         Long duration = punishment.getDuration();
         if (duration == null || duration <= 0) return locale.text("general.permanent");
-        return ChatText.literal(MenuItems.formatDuration(duration));
+        return MenuItems.formatDuration(duration);
     }
 
     private static ChatText kindWord(LocaleManager locale, Punishment punishment, boolean isKick) {

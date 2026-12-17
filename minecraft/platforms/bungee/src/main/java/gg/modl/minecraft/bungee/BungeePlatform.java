@@ -160,10 +160,6 @@ public class BungeePlatform implements Platform {
         return menusAvailable;
     }
 
-    public TextComponent toKickComponent(String reason) {
-        return chat.component(reason);
-    }
-
     @Override
     public @Nullable CirrusPlayerWrapper getPlayerWrapper(UUID uuid) {
         if (!menusAvailable) return null;
@@ -205,15 +201,25 @@ public class BungeePlatform implements Platform {
 
     @Override
     public void kickPlayer(AbstractPlayer player, String reason) {
+        kickPlayer(player, ChatText.fromLegacy(reason));
+    }
+
+    @Override
+    public void kickPlayer(AbstractPlayer player, ChatText reason) {
         if (player == null) return;
         ProxiedPlayer bungeePlayer = ProxyServer.getInstance().getPlayer(player.getUuid());
-        if (bungeePlayer != null && bungeePlayer.isConnected()) bungeePlayer.disconnect(toKickComponent(reason));
+        if (bungeePlayer != null && bungeePlayer.isConnected()) bungeePlayer.disconnect(chat.component(reason));
     }
 
     @Override
     public void kick(PlayerConnection connection, String reason) {
+        kick(connection, ChatText.fromLegacy(reason));
+    }
+
+    @Override
+    public void kick(PlayerConnection connection, ChatText reason) {
         ProxiedPlayer bungeePlayer = connection.as(ProxiedPlayer.class);
-        if (bungeePlayer != null && bungeePlayer.isConnected()) bungeePlayer.disconnect(toKickComponent(reason));
+        if (bungeePlayer != null && bungeePlayer.isConnected()) bungeePlayer.disconnect(chat.component(reason));
     }
 
     @Override

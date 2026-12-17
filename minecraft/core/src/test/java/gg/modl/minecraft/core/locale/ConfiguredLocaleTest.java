@@ -25,7 +25,7 @@ class ConfiguredLocaleTest {
     void anUnknownLocaleFallsBackToEnglishWithOneWarning() {
         LocaleManager locale = ConfiguredLocale.load(dataDirectory, "xx_XX", logger);
 
-        assertEquals(new LocaleManager(ConfiguredLocale.FALLBACK_LOCALE).getMessage(KEY), locale.getMessage(KEY));
+        assertEquals(new LocaleManager(ConfiguredLocale.FALLBACK_LOCALE).text(KEY).legacyText(), locale.text(KEY).legacyText());
         assertEquals(Collections.singletonList("Unknown locale xx_XX, using en_US"), logger.warnings());
     }
 
@@ -33,7 +33,7 @@ class ConfiguredLocaleTest {
     void aBundledLocaleIsUsedWithoutAWarning() {
         LocaleManager locale = ConfiguredLocale.load(dataDirectory, "de_DE", logger);
 
-        assertEquals(new LocaleManager("de_DE").getMessage(KEY), locale.getMessage(KEY));
+        assertEquals(new LocaleManager("de_DE").text(KEY).legacyText(), locale.text(KEY).legacyText());
         assertEquals(Collections.emptyList(), logger.warnings());
     }
 
@@ -44,7 +44,7 @@ class ConfiguredLocaleTest {
 
         LocaleManager locale = ConfiguredLocale.load(dataDirectory, "en_US", logger);
 
-        assertEquals(new LocaleManager("en_US").getMessage(KEY), locale.getMessage(KEY));
+        assertEquals(new LocaleManager("en_US").text(KEY).legacyText(), locale.text(KEY).legacyText());
         assertEquals(1, logger.warnings().size());
         assertTrue(logger.warnings().get(0).startsWith("Ignoring " + override + " because it could not be read: "),
                 logger.warnings().get(0));
@@ -57,8 +57,8 @@ class ConfiguredLocaleTest {
 
         LocaleManager locale = ConfiguredLocale.load(dataDirectory, "en_US", logger);
 
-        assertTrue(locale.getMessage(KEY).contains("Nobody here"), locale.getMessage(KEY));
-        assertEquals(new LocaleManager("en_US").getMessage("general.reloading"), locale.getMessage("general.reloading"));
+        assertTrue(locale.text(KEY).legacyText().contains("Nobody here"), locale.text(KEY).legacyText());
+        assertEquals(new LocaleManager("en_US").text("general.reloading").legacyText(), locale.text("general.reloading").legacyText());
         assertEquals(Collections.emptyList(), logger.warnings());
     }
 }

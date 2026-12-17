@@ -3,7 +3,6 @@ package gg.modl.minecraft.core.impl.menus.util;
 import gg.modl.minecraft.core.PluginServices;
 import dev.simplix.cirrus.item.CirrusItem;
 import dev.simplix.cirrus.item.CirrusItemType;
-import dev.simplix.cirrus.text.CirrusChatElement;
 import gg.modl.minecraft.api.Account;
 import gg.modl.minecraft.api.IPAddress;
 import gg.modl.minecraft.core.Platform;
@@ -39,7 +38,7 @@ public final class PlayerHeadItemBuilder {
         LocaleManager locale = PluginServices.locale();
         ChatText unknown = locale.text("general.unknown");
         ChatText notAvailable = locale.text("general.not_available");
-        List<String> lore = new ArrayList<>();
+        List<ChatText> lore = new ArrayList<>();
 
         Object firstLogin = Presence.firstJoinText(locale, targetAccount);
 
@@ -85,14 +84,14 @@ public final class PlayerHeadItemBuilder {
         vars.put("server", server);
         vars.put("location", location);
 
-        List<String> loreLinesRaw = locale.getMessageList("menus.player_head.lore");
+        List<ChatText> loreLinesRaw = locale.textLines("menus.player_head.lore");
         lore.addAll(renderLoreLines(loreLinesRaw, vars, unknown));
 
-        String title = locale.getMessage("menus.player_head.title", mapOf("player_name", targetName));
+        ChatText title = locale.text("menus.player_head.title", mapOf("player_name", targetName));
 
         CirrusItem headItem = CirrusItem.of(
                 CirrusItemType.PLAYER_HEAD,
-                CirrusChatElement.ofLegacyText(title),
+                CirrusText.element(title),
                 MenuItems.lore(lore)
         );
 
@@ -115,11 +114,11 @@ public final class PlayerHeadItemBuilder {
         return value == null || MenuItems.isBlank(value) ? fallback : value;
     }
 
-    static List<String> renderLoreLines(List<String> loreLinesRaw, Map<String, ?> vars, Object missingValue) {
+    static List<ChatText> renderLoreLines(List<ChatText> loreLinesRaw, Map<String, ?> vars, Object missingValue) {
         Map<String, Object> displayed = new HashMap<>();
         vars.forEach((name, value) -> displayed.put(name, displayValue(value, missingValue)));
-        List<String> lore = new ArrayList<>();
-        for (String line : loreLinesRaw) lore.add(MenuItems.substitute(line, displayed));
+        List<ChatText> lore = new ArrayList<>();
+        for (ChatText line : loreLinesRaw) lore.add(line.withValues(displayed));
         return lore;
     }
 }

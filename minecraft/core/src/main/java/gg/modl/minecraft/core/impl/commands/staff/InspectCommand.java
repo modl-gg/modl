@@ -105,9 +105,9 @@ public class InspectCommand {
 
             PunishmentDetailResponse.PunishmentDetail p = found.get();
             String typeName = getPunishmentTypeName(p.getTypeOrdinal());
-            String playerName = p.getPlayerName() != null ? p.getPlayerName() : localeManager.getUnknownWord();
-            String issuerName = p.getIssuerName() != null ? p.getIssuerName() : localeManager.getUnknownWord();
-            String issued = localeManager.formatDate(p.getIssued());
+            Object playerName = localeManager.orUnknown(p.getPlayerName());
+            Object issuerName = localeManager.orUnknown(p.getIssuerName());
+            Object issued = localeManager.formatDate(p.getIssued());
 
             Map<String, Object> data = p.getData();
             String statusKey = detailStatusKey(p);
@@ -115,9 +115,9 @@ public class InspectCommand {
 
             ChatText status = localeManager.text("print.punishment_detail." + statusKey).colored(active ? COLOR_ACTIVE : COLOR_INACTIVE);
             Long effectiveDuration = p.getEffectiveDuration();
-            String duration = effectiveDuration != null
+            ChatText duration = effectiveDuration != null
                     ? localeManager.formatSpan(effectiveDuration)
-                    : localeManager.getMessage("general.permanent");
+                    : localeManager.text("general.permanent");
 
             Object storedReason = data != null ? data.get("reason") : null;
             ChatText reason = localeManager.renderedReason(storedReason instanceof String ? (String) storedReason : null);
@@ -189,7 +189,7 @@ public class InspectCommand {
 
     private void displayPlayerInfo(CommandActor actor, PlayerLookupResponse.PlayerData data, UUID playerUuid,
                                    @Nullable LinkedAccountsResponse linkedResponse, @Nullable Account profile) {
-        String playerName = data.getCurrentUsername() != null ? data.getCurrentUsername() : localeManager.getUnknownWord();
+        Object playerName = localeManager.orUnknown(data.getCurrentUsername());
         List<Note> targetNotes = profile != null ? profile.getNotes() : Collections.emptyList();
 
         replyIdentity(actor, data, playerName);
@@ -201,7 +201,7 @@ public class InspectCommand {
         replyProfileFooter(actor, data, playerName);
     }
 
-    private void replyIdentity(CommandActor actor, PlayerLookupResponse.PlayerData data, String playerName) {
+    private void replyIdentity(CommandActor actor, PlayerLookupResponse.PlayerData data, Object playerName) {
         ChatTextActor.reply(actor, localeManager.text("print.inspect.header", mapOf("player", playerName)));
         ChatTextActor.reply(actor, localeManager.text("print.inspect.uuid", mapOf("player", playerName, "uuid", data.getMinecraftUuid())));
     }
@@ -241,7 +241,7 @@ public class InspectCommand {
             for (Note note : targetNotes) {
                 if (noteOrdinal > MAX_NOTES_DISPLAYED) break;
                 ChatTextActor.reply(actor, localeManager.text("print.inspect.note_entry", mapOf("ordinal", String.valueOf(noteOrdinal),
-                    "issuer", note.issuerNameOr(localeManager.getUnknownWord())
+                    "issuer", localeManager.orUnknown(note.getIssuerName())
                 ,"text", NoteDisplay.renderedText(localeManager, note))));
                 noteOrdinal++;
             }
@@ -276,8 +276,8 @@ public class InspectCommand {
         } else ChatTextActor.reply(actor, localeManager.text("print.inspect.no_linked_accounts"));
     }
 
-    private String linkedAccountName(Account account) {
-        return account.currentUsernameOr(localeManager.getUnknownWord());
+    private Object linkedAccountName(Account account) {
+        return localeManager.orUnknown(account.currentUsername());
     }
 
     private ChatText linkedAccountStatus(Account account) {
@@ -296,7 +296,7 @@ public class InspectCommand {
         ChatTextActor.reply(actor, localeManager.text("print.inspect.total_tickets", mapOf("count", String.valueOf(totalTickets))));
     }
 
-    private void replyProfileFooter(CommandActor actor, PlayerLookupResponse.PlayerData data, String playerName) {
+    private void replyProfileFooter(CommandActor actor, PlayerLookupResponse.PlayerData data, Object playerName) {
         ChatTextActor.reply(actor, localeManager.text("print.inspect.footer"));
 
         if (data.getMinecraftUuid() != null) {

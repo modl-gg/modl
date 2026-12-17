@@ -76,8 +76,8 @@ class CommandErrorLocalizationTest {
 
     @Test
     void aMistypedCommandGetsATranslatedSuggestion() {
-        assertReplies("sampel", locale.getMessage("command_errors.unknown_command_suggestions",
-                mapOf("input", "sampel", "suggestions", "sample")));
+        assertReplies("sampel", locale.text("command_errors.unknown_command_suggestions",
+                mapOf("input", "sampel", "suggestions", "sample")).legacyText());
     }
 
     @Test
@@ -92,14 +92,14 @@ class CommandErrorLocalizationTest {
 
     @Test
     void aSingleExpectedSubcommandIsTranslated() {
-        assertReplies("lonely other", locale.getMessage("command_errors.expected_literal",
-                mapOf("expected", "only", "input", "other")));
+        assertReplies("lonely other", locale.text("command_errors.expected_literal",
+                mapOf("expected", "only", "input", "other")).legacyText());
     }
 
     @Test
     void aMissingArgumentNamesTheParameterAndTheUsage() {
-        assertReplies("sample number", locale.getMessage("command_errors.missing_argument",
-                mapOf("parameter", "amount", "usage", "sample number <amount>")));
+        assertReplies("sample number", locale.text("command_errors.missing_argument",
+                mapOf("parameter", "amount", "usage", "sample number <amount>")).legacyText());
     }
 
     @Test
@@ -119,21 +119,21 @@ class CommandErrorLocalizationTest {
 
     @Test
     void aNumberOutsideItsRangeNamesTheLimit() {
-        assertReplies("sample number 9", locale.getMessage("command_errors.number_too_large",
-                mapOf("value", "9", "maximum", "5")));
+        assertReplies("sample number 9", locale.text("command_errors.number_too_large",
+                mapOf("value", "9", "maximum", "5")).legacyText());
         actor.messages().clear();
-        assertReplies("sample number 0", locale.getMessage("command_errors.number_too_small",
-                mapOf("value", "0", "minimum", "1")));
+        assertReplies("sample number 0", locale.text("command_errors.number_too_small",
+                mapOf("value", "0", "minimum", "1")).legacyText());
     }
 
     @Test
     void anUnclosedQuoteIsTranslated() {
-        assertReplies("sample text \"never closed", locale.getMessage("command_errors.unclosed_quote"));
+        assertReplies("sample text \"never closed", locale.text("command_errors.unclosed_quote").legacyText());
     }
 
     @Test
     void aLibraryErrorTextNeverReachesTheSenderInEnglish() {
-        assertReplies("sample library", locale.getMessage("general.invalid_syntax"));
+        assertReplies("sample library", locale.text("general.invalid_syntax").legacyText());
     }
 
     @Test
@@ -144,7 +144,7 @@ class CommandErrorLocalizationTest {
 
     @Test
     void aFailingCommandIsLoggedAndAnsweredWithoutItsDetails() {
-        assertReplies("sample crash", locale.getMessage("command_errors.failed"));
+        assertReplies("sample crash", locale.text("command_errors.failed").legacyText());
 
         assertEquals(1, logger.warnings().size());
         assertTrue(logger.warnings().get(0).startsWith("[commands] /sample failed"));
@@ -188,7 +188,7 @@ class CommandErrorLocalizationTest {
     }
 
     private String expected(String key, String placeholder, String value) {
-        return locale.getMessage("command_errors." + key, mapOf(placeholder, value));
+        return locale.text("command_errors." + key, mapOf(placeholder, value)).legacyText();
     }
 
     private void assertReplies(String input, String reply) {

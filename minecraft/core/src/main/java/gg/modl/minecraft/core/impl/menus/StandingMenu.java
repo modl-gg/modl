@@ -3,7 +3,6 @@ package gg.modl.minecraft.core.impl.menus;
 import dev.simplix.cirrus.item.CirrusItem;
 import dev.simplix.cirrus.item.CirrusItemType;
 import dev.simplix.cirrus.model.Click;
-import dev.simplix.cirrus.text.CirrusChatElement;
 import gg.modl.minecraft.api.http.ModlHttpClient;
 import gg.modl.minecraft.api.http.response.PlayerStandingResponse;
 import gg.modl.minecraft.api.http.response.PlayerStandingResponse.Entry;
@@ -11,6 +10,7 @@ import gg.modl.minecraft.api.http.response.PlayerStandingResponse.State;
 import gg.modl.minecraft.core.Platform;
 import gg.modl.minecraft.core.config.ConfigManager.StandingGuiConfig;
 import gg.modl.minecraft.core.impl.menus.base.BaseListMenu;
+import gg.modl.minecraft.core.impl.menus.util.CirrusText;
 import gg.modl.minecraft.core.impl.menus.util.MenuItems;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.text.ChatText;
@@ -36,7 +36,7 @@ public class StandingMenu extends BaseListMenu<Entry> {
 
     public StandingMenu(Platform platform, ModlHttpClient httpClient, UUID viewerUuid, String viewerName,
                         PlayerStandingResponse standing, StandingGuiConfig guiConfig, LocaleManager localeManager) {
-        super(localeManager.getMessage("standing_gui.title"), platform, httpClient,
+        super(localeManager.text("standing_gui.title"), platform, httpClient,
                 viewerUuid, viewerName, null);
         this.standing = standing;
         this.guiConfig = guiConfig;
@@ -70,16 +70,16 @@ public class StandingMenu extends BaseListMenu<Entry> {
 
     @Override
     protected CirrusItem emptyPlaceholder() {
-        return createEmptyPlaceholder(localeManager.getMessage("menus.empty.punishments"));
+        return createEmptyPlaceholder(localeManager.text("menus.empty.punishments"));
     }
 
     @Override
     protected CirrusItem mapItem(Entry entry) {
         Long durationMs = entry.getDurationMs();
-        String duration = durationMs != null && durationMs > 0
+        ChatText duration = durationMs != null && durationMs > 0
                 ? MenuItems.formatDuration(durationMs)
-                : localeManager.getMessage("general.permanent");
-        String typeName = entry.getType() != null ? entry.getType() : localeManager.getUnknownWord();
+                : localeManager.text("general.permanent");
+        Object typeName = localeManager.orUnknown(entry.getType());
 
         Map<String, Object> vars = mapOf(
                 "id", entry.getId(),
@@ -91,11 +91,11 @@ public class StandingMenu extends BaseListMenu<Entry> {
                 "reason", localeManager.renderedReason(entry.getReason())
         );
 
-        String title = localeManager.getMessage("standing_gui.punishment_item.title", vars);
-        List<String> lore = localeManager.getMessageList("standing_gui.punishment_item.lore", vars);
+        ChatText title = localeManager.text("standing_gui.punishment_item.title", vars);
+        List<ChatText> lore = localeManager.textLines("standing_gui.punishment_item.lore", vars);
         CirrusItemType itemType = entry.isBan() ? CirrusItemType.DIAMOND_SWORD : CirrusItemType.PAPER;
 
-        return CirrusItem.of(itemType, CirrusChatElement.ofLegacyText(title),
+        return CirrusItem.of(itemType, CirrusText.element(title),
                 MenuItems.lore(lore));
     }
 
@@ -103,35 +103,35 @@ public class StandingMenu extends BaseListMenu<Entry> {
     protected void handleItemClick(Click click, Entry entry) {
     }
 
-    private Object kindLabel(Entry entry, String typeName) {
+    private Object kindLabel(Entry entry, Object typeName) {
         if (entry.isBan()) return localeManager.text("punishment_words.type_ban");
         if (entry.isMute()) return localeManager.text("punishment_words.type_mute");
         return typeName;
     }
 
     private CirrusItem buildStatusItem(String itemId, String localeBasePath, @Nullable String level, int points) {
-        String status = level != null ? level : localeManager.getUnknownWord();
+        String status = level != null ? level : "";
         String statusKey = "standing_gui.status_display." + status;
-        Object displayStatus = localeManager.hasMessage(statusKey) ? localeManager.text(statusKey) : status;
+        Object displayStatus = localeManager.hasMessage(statusKey) ? localeManager.text(statusKey) : localeManager.orUnknown(level);
 
         Map<String, Object> placeholders = mapOf(
                 "status", displayStatus,
                 "points", String.valueOf(points)
         );
 
-        String title = localeManager.getMessage(localeBasePath + ".title", placeholders);
+        ChatText title = localeManager.text(localeBasePath + ".title", placeholders);
 
-        List<String> desc = statusDescription(localeBasePath + ".description.", status, placeholders);
+        List<ChatText> desc = statusDescription(localeBasePath + ".description.", status, placeholders);
 
         CirrusItemType type = CirrusItemType.of(itemId);
-        return CirrusItem.of(type, CirrusChatElement.ofLegacyText(title),
+        return CirrusItem.of(type, CirrusText.element(title),
                 MenuItems.lore(desc));
     }
 
-    private List<String> statusDescription(String descriptionPath, String status, Map<String, ?> placeholders) {
+    private List<ChatText> statusDescription(String descriptionPath, String status, Map<String, ?> placeholders) {
         String capitalized = status.isEmpty() ? status : status.substring(0, 1).toUpperCase(Locale.ROOT) + status.substring(1).toLowerCase(Locale.ROOT);
         for (String key : listOf(status, capitalized)) {
-            if (localeManager.hasMessageList(descriptionPath + key)) return localeManager.getMessageList(descriptionPath + key, placeholders);
+            if (localeManager.hasMessageList(descriptionPath + key)) return localeManager.textLines(descriptionPath + key, placeholders);
         }
         return listOf();
     }

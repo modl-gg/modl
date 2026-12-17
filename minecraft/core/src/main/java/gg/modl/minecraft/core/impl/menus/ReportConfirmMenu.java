@@ -1,5 +1,6 @@
 package gg.modl.minecraft.core.impl.menus;
 
+import gg.modl.minecraft.core.impl.menus.util.CirrusText;
 import gg.modl.minecraft.core.impl.menus.util.MenuAsync;
 import gg.modl.minecraft.core.PluginServices;
 import dev.simplix.cirrus.actionhandler.ActionHandlers;
@@ -8,7 +9,6 @@ import dev.simplix.cirrus.item.CirrusItemType;
 import dev.simplix.cirrus.menu.CirrusInventoryType;
 import dev.simplix.cirrus.menus.SimpleMenu;
 import dev.simplix.cirrus.model.CallResult;
-import dev.simplix.cirrus.text.CirrusChatElement;
 import gg.modl.minecraft.api.AbstractPlayer;
 import gg.modl.minecraft.api.http.ModlHttpClient;
 import gg.modl.minecraft.api.http.PanelUnavailableException;
@@ -58,22 +58,22 @@ public class ReportConfirmMenu extends SimpleMenu {
         this.chatMessageCache = chatMessageCache;
         this.reportData = reportData;
 
-        title(locale.getMessage("messages.report_gui_title", mapOf("player", target.getUsername())));
+        title(CirrusText.legacy(locale.text("messages.report_gui_title", mapOf("player", target.getUsername()))));
         type(CirrusInventoryType.GENERIC_9X3);
         buildMenu();
     }
 
     private void buildMenu() {
-        List<String> confirmLore = new ArrayList<>();
-        confirmLore.add(locale.getMessage("messages.report_summary_reason", mapOf("reason", String.valueOf(reportData.getReason()))));
+        List<ChatText> confirmLore = new ArrayList<>();
+        confirmLore.add(locale.text("messages.report_summary_reason", mapOf("reason", String.valueOf(reportData.getReason()))));
         if (reportData.getDetails() != null)
-            confirmLore.add(locale.getMessage("messages.report_summary_details", mapOf("details", reportData.getDetails())));
-        if (reportData.getChatLog() != null) confirmLore.add(locale.getMessage("messages.report_summary_chat_log"));
-        if (reportData.isAttachReplay()) confirmLore.add(locale.getMessage("messages.report_summary_replay"));
+            confirmLore.add(locale.text("messages.report_summary_details", mapOf("details", reportData.getDetails())));
+        if (reportData.getChatLog() != null) confirmLore.add(locale.text("messages.report_summary_chat_log"));
+        if (reportData.isAttachReplay()) confirmLore.add(locale.text("messages.report_summary_replay"));
 
         set(CirrusItem.of(
                 CirrusItemType.of("minecraft:lime_terracotta"),
-                CirrusChatElement.ofLegacyText(locale.getMessage("messages.report_confirm")),
+                CirrusText.element(locale.text("messages.report_confirm")),
                 MenuItems.lore(confirmLore)
         ).slot(11).actionHandler("confirm"));
 
@@ -82,16 +82,16 @@ public class ReportConfirmMenu extends SimpleMenu {
 
         set(CirrusItem.of(
                 CirrusItemType.of("minecraft:red_terracotta"),
-                CirrusChatElement.ofLegacyText(locale.getMessage("messages.report_cancel")),
-                MenuItems.lore(locale.getMessageList("messages.report_cancel_lore"))
+                CirrusText.element(locale.text("messages.report_cancel")),
+                MenuItems.lore(locale.textLines("messages.report_cancel_lore"))
         ).slot(15).actionHandler("cancel"));
 
         if (reportData.isReplayCapture()) {
             boolean replayOn = reportData.isAttachReplay();
-            List<String> replayLore = ReportRenderUtil.replayToggleLore(locale, replayOn);
+            List<ChatText> replayLore = ReportRenderUtil.replayToggleLore(locale, replayOn);
             CirrusItem replayItem = CirrusItem.of(
                     CirrusItemType.of("minecraft:ender_eye"),
-                    CirrusChatElement.ofLegacyText(locale.getMessage("messages.report_attach_replay")),
+                    CirrusText.element(locale.text("messages.report_attach_replay")),
                     MenuItems.lore(replayLore)
             ).slot(4).actionHandler("toggleReplay");
             if (replayOn) replayItem.glow();
@@ -170,7 +170,7 @@ public class ReportConfirmMenu extends SimpleMenu {
                     sendMessage(locale.text("messages.ticket_id", mapOf("ticketId", ticketId)));
 
                     if (tickets != null) tickets.sendTicketLink(reporter.getUuid(),
-                            locale.getMessage("messages.view_ticket_label"), ticketId, response.getPublicUrl());
+                            locale.text("messages.view_ticket_label"), ticketId, response.getPublicUrl());
                 } else {
                     reservation.release();
                     sendMessage(locale.text("messages.failed_submit",

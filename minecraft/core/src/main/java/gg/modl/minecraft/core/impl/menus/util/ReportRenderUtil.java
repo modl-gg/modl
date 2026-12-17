@@ -3,7 +3,6 @@ package gg.modl.minecraft.core.impl.menus.util;
 import gg.modl.minecraft.core.PluginServices;
 import dev.simplix.cirrus.item.CirrusItem;
 import dev.simplix.cirrus.item.CirrusItemType;
-import dev.simplix.cirrus.text.CirrusChatElement;
 import gg.modl.minecraft.api.Account;
 import gg.modl.minecraft.api.AbstractPlayer;
 import gg.modl.minecraft.api.http.ModlHttpClient;
@@ -50,10 +49,10 @@ public final class ReportRenderUtil {
         return ChatText.literal(type);
     }
 
-    public static List<String> replayToggleLore(LocaleManager locale, boolean attached) {
+    public static List<ChatText> replayToggleLore(LocaleManager locale, boolean attached) {
         return MenuItems.loreSections(
-                listOf(locale.getMessage(attached ? "messages.report_replay_attached" : "messages.report_replay_not_attached")),
-                listOf(locale.getMessage(MenuItems.CLICK_TO_TOGGLE)));
+                listOf(locale.text(attached ? "messages.report_replay_attached" : "messages.report_replay_not_attached")),
+                listOf(locale.text(MenuItems.CLICK_TO_TOGGLE)));
     }
 
     @Value
@@ -110,13 +109,13 @@ public final class ReportRenderUtil {
         vars.put("date", report.getDate() != null ? MenuItems.formatDate(report.getDate()) : unknown);
         vars.put("reporter", report.getReporterName() != null ? report.getReporterName() : unknown);
         String localeKey = selected ? "menus.link_report_item_selected" : "menus.link_report_item_unselected";
-        List<String> lore = buildLore(locale, localeKey + ".lore", vars, processContent(report.getContent()));
-        String title = locale.getMessage(localeKey + ".title", vars);
+        List<ChatText> lore = buildLore(locale, localeKey + ".lore", vars, processContent(report.getContent()));
+        ChatText title = locale.text(localeKey + ".title", vars);
         CirrusItemType itemType = selected ? CirrusItemType.LIME_DYE : getReportItemType(report.getType());
 
         return CirrusItem.of(
                 itemType,
-                CirrusChatElement.ofLegacyText(title),
+                CirrusText.element(title),
                 MenuItems.lore(lore)
         ).actionHandler("toggleReport_" + report.getId());
     }
@@ -188,29 +187,29 @@ public final class ReportRenderUtil {
         return wrapped;
     }
 
-    public static List<String> buildLore(LocaleManager locale, String localeKey, Map<String, ?> vars,
+    public static List<ChatText> buildLore(LocaleManager locale, String localeKey, Map<String, ?> vars,
                                          List<String> contentLines) {
-        List<String> templateLines = new ArrayList<>();
-        for (String line : locale.getMessageList(localeKey, vars))
+        List<ChatText> templateLines = new ArrayList<>();
+        for (ChatText line : locale.textLines(localeKey, vars))
             if (!line.isEmpty()) templateLines.add(line);
         return withLinePerValue(templateLines, CONTENT, contentLines);
     }
 
-    public static List<String> withLinePerValue(List<String> renderedLines, String name, List<String> textLines) {
+    public static List<ChatText> withLinePerValue(List<ChatText> renderedLines, String name, List<String> textLines) {
         String placeholder = "{" + name + "}";
-        List<String> lines = new ArrayList<>();
-        for (String line : renderedLines) {
-            if (!line.contains(placeholder)) {
+        List<ChatText> lines = new ArrayList<>();
+        for (ChatText line : renderedLines) {
+            if (!line.plainText().contains(placeholder)) {
                 lines.add(line);
                 continue;
             }
-            for (String textLine : textLines) lines.add(MenuItems.substitute(line, mapOf(name, textLine)));
+            for (String textLine : textLines) lines.add(line.withValues(mapOf(name, textLine)));
         }
         return lines;
     }
 
     public static CirrusItem buildTargetHead(LocaleManager locale, Platform platform, AbstractPlayer target, String localeKey) {
-        List<String> skullLines = locale.getMessageList(localeKey, mapOf("player", target.getUsername()));
+        List<ChatText> skullLines = locale.textLines(localeKey, mapOf("player", target.getUsername()));
         CirrusItem head = MenuItems.playerHead(
                 skullLines.get(0),
                 skullLines.subList(1, skullLines.size())
@@ -218,8 +217,8 @@ public final class ReportRenderUtil {
         return SkinTextureCache.applyCached(head, target.getUuid());
     }
 
-    public static String playerTitle(String titleKey, Account account) {
-        return PluginServices.locale().getMessage(titleKey, mapOf("player", getPlayerName(account)));
+    public static ChatText playerTitle(String titleKey, Account account) {
+        return PluginServices.locale().text(titleKey, mapOf("player", getPlayerName(account)));
     }
 
     public static String getPlayerName(Account account) {
@@ -249,7 +248,7 @@ public final class ReportRenderUtil {
                 return fallbackName;
             }
         }
-        return PluginServices.locale().getUnknownWord();
+        return PluginServices.locale().unknownWord().plainText();
     }
 
     public static String extractReportDetails(String content, String subject) {

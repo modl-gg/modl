@@ -41,28 +41,28 @@ class PlayerNotificationVariablesTest {
 
     @Test
     void theTargetIsTheLocalizedWordForThePunishedPlayer() {
-        String message = messages.formatBanMessage(punishment("Admin"), PunishmentMessageContext.LOGIN);
+        String message = messages.formatBanMessage(punishment("Admin"), PunishmentMessageContext.LOGIN).legacyText();
 
-        assertTrue(message.contains("target=" + locale.getMessage("punishment_words.you") + ";"), message);
+        assertTrue(message.contains("target=" + locale.text("punishment_words.you").legacyText() + ";"), message);
         assertTrue(message.contains("target=Du;"), message);
     }
 
     @Test
     void theIssuedDateTempWordAndIssuerStillRender() {
-        String message = messages.formatBanMessage(punishment("Admin"), PunishmentMessageContext.LOGIN);
+        String message = messages.formatBanMessage(punishment("Admin"), PunishmentMessageContext.LOGIN).legacyText();
 
-        assertTrue(message.contains("temp=" + locale.getMessage("punishment_words.permanently") + ";"), message);
-        assertTrue(message.contains("issued=" + locale.formatDate(Instant.ofEpochMilli(ISSUED_AT)) + ";"), message);
+        assertTrue(message.contains("temp=" + locale.text("punishment_words.permanently").legacyText() + ";"), message);
+        assertTrue(message.contains("issued=" + locale.formatDate(Instant.ofEpochMilli(ISSUED_AT)).legacyText() + ";"), message);
         assertTrue(message.contains("issuer=Admin;"), message);
     }
 
     @Test
     void aPunishmentWithoutIssuerNamesTheStaffWord() {
-        String message = messages.formatBanMessage(punishment(null), PunishmentMessageContext.LOGIN);
+        String message = messages.formatBanMessage(punishment(null), PunishmentMessageContext.LOGIN).legacyText();
 
-        assertEquals("target=Du;temp=" + locale.getMessage("punishment_words.permanently")
-                + ";issued=" + locale.formatDate(Instant.ofEpochMilli(ISSUED_AT))
-                + ";issuer=" + locale.getStaffWord() + ";", message);
+        assertEquals("target=Du;temp=" + locale.text("punishment_words.permanently").legacyText()
+                + ";issued=" + locale.formatDate(Instant.ofEpochMilli(ISSUED_AT)).legacyText()
+                + ";issuer=" + locale.staffWord().legacyText() + ";", message);
     }
 
     private static SimplePunishment punishment(@Nullable String issuer) {

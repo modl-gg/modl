@@ -4,7 +4,6 @@ import gg.modl.minecraft.core.PluginServices;
 import dev.simplix.cirrus.item.CirrusItem;
 import dev.simplix.cirrus.item.CirrusItemType;
 import dev.simplix.cirrus.model.Click;
-import dev.simplix.cirrus.text.CirrusChatElement;
 import gg.modl.minecraft.api.http.ModlHttpClient;
 import gg.modl.minecraft.api.http.response.TicketsResponse;
 import gg.modl.minecraft.core.Platform;
@@ -73,18 +72,18 @@ public final class LinkedTicketItems {
         vars.put("date", formattedDate);
         vars.put("player", playerName);
 
-        String title = locale.getMessage("menus.linked_ticket_item.title", vars);
-        List<String> lore = new ArrayList<>(ReportRenderUtil.withLinePerValue(
-                locale.getMessageList("menus.linked_ticket_item.lore", vars), ReportRenderUtil.CONTENT, wrappedContent));
+        ChatText title = locale.text("menus.linked_ticket_item.title", vars);
+        List<ChatText> lore = new ArrayList<>(ReportRenderUtil.withLinePerValue(
+                locale.textLines("menus.linked_ticket_item.lore", vars), ReportRenderUtil.CONTENT, wrappedContent));
 
         CirrusItemType itemType = getTicketItemType(ticketType);
 
-        lore.add("");
-        lore.add(locale.getMessage("menus.linked_ticket_item.click_to_view"));
+        lore.add(ChatText.empty());
+        lore.add(locale.text("menus.linked_ticket_item.click_to_view"));
 
         return CirrusItem.of(
                 itemType,
-                CirrusChatElement.ofLegacyText(title),
+                CirrusText.element(title),
                 MenuItems.lore(lore)
         );
     }

@@ -93,12 +93,12 @@ public class HistoryCommand {
         boolean isKick = punishment.isKickType();
 
         Long effectiveDuration = punishment.getEffectiveDuration();
-        String duration;
+        Object duration;
         if (isKick) duration = "";
-        else if (effectiveDuration == null || effectiveDuration <= 0) duration = localeManager.getPermanentDurationWord();
+        else if (effectiveDuration == null || effectiveDuration <= 0) duration = localeManager.permanentDurationWord();
         else duration = MenuItems.formatDuration(effectiveDuration);
 
-        Map<String, String> vars = new HashMap<>();
+        Map<String, Object> vars = new HashMap<>();
         vars.put("ordinal", String.valueOf(ordinal));
         vars.put("type", type);
         vars.put("id", punishment.getId());
@@ -110,7 +110,7 @@ public class HistoryCommand {
         ChatTextActor.reply(actor, localeManager.text(entryKey, Placeholders.merged(vars, mapOf("reason", localeManager.renderedReason(punishment.getIssuedReason())))));
     }
 
-    private static String stateEntryKey(Punishment punishment, @Nullable Long effectiveDuration, Map<String, String> vars) {
+    private static String stateEntryKey(Punishment punishment, @Nullable Long effectiveDuration, Map<String, Object> vars) {
         Instant pardonDate = punishment.getPardonDate();
         Instant rollbackDate = punishment.getRollbackDate();
         if (pardonDate != null) {

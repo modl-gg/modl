@@ -6,7 +6,6 @@ import dev.simplix.cirrus.item.CirrusItemType;
 import dev.simplix.cirrus.model.CallResult;
 import dev.simplix.cirrus.model.Click;
 import dev.simplix.cirrus.player.CirrusPlayerWrapper;
-import dev.simplix.cirrus.text.CirrusChatElement;
 import gg.modl.minecraft.api.http.ModlHttpClient;
 import gg.modl.minecraft.api.http.response.PunishmentPreviewResponse;
 import gg.modl.minecraft.api.http.response.PunishmentTypesResponse;
@@ -14,6 +13,7 @@ import gg.modl.minecraft.core.Platform;
 import gg.modl.minecraft.core.config.PunishGuiConfig;
 import gg.modl.minecraft.core.cache.Cache;
 import gg.modl.minecraft.core.impl.menus.base.BaseInspectMenu;
+import gg.modl.minecraft.core.impl.menus.util.CirrusText;
 import gg.modl.minecraft.core.impl.menus.util.InspectContext;
 import gg.modl.minecraft.core.impl.menus.util.InspectTabItems.InspectTab;
 import gg.modl.minecraft.core.impl.menus.util.MenuAsync;
@@ -21,6 +21,7 @@ import gg.modl.minecraft.core.impl.menus.util.MenuItems;
 import gg.modl.minecraft.core.impl.menus.util.StaffViewer;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.staff.action.StaffRequirements;
+import gg.modl.minecraft.core.text.ChatText;
 import gg.modl.minecraft.core.text.NamedColor;
 import java.util.HashMap;
 import lombok.Getter;
@@ -51,7 +52,7 @@ public class PunishMenu extends BaseInspectMenu {
                       InspectContext target, @Nullable Consumer<CirrusPlayerWrapper> backAction) {
         super(platform, httpClient, viewerUuid, viewerName, target, backAction, InspectTab.PUNISH);
 
-        title(localeManager().getMessage("menus.titles.punish", mapOf("player", targetName)));
+        title(CirrusText.legacy(localeManager().text("menus.titles.punish", mapOf("player", targetName))));
 
         this.guiConfig = PluginServices.guiConfigs().getPunishGuiConfig();
 
@@ -80,7 +81,7 @@ public class PunishMenu extends BaseInspectMenu {
 
     private void applyPunishmentTypes(List<PunishmentTypesResponse.PunishmentTypeData> data) {
         punishmentTypes = new ArrayList<>(data);
-        placements = PunishMenuLayout.arrange(guiConfig, punishmentTypes, PluginServices.cache().getPunishmentTypeItems());
+        placements = PunishMenuLayout.arrange(guiConfig, punishmentTypes, PluginServices.cache().getPunishmentTypeItems(), localeManager());
     }
 
     private CompletableFuture<Void> loadPreviews() {
@@ -128,14 +129,14 @@ public class PunishMenu extends BaseInspectMenu {
 
     private CirrusItem createPunishmentTypeItem(PunishMenuLayout.Placement placement) {
         PunishmentTypesResponse.PunishmentTypeData type = placement.getType();
-        List<String> description = new ArrayList<>();
-        for (String line : placement.getDescription()) {
+        List<ChatText> description = new ArrayList<>();
+        for (ChatText line : placement.getDescription()) {
             description.add(processPlaceholder(line, type));
         }
 
         return CirrusItem.of(
                 CirrusItemType.of(placement.getItem()),
-                CirrusChatElement.ofLegacyText(MenuItems.literal(NamedColor.RED, placement.title())),
+                CirrusText.element(ChatText.literal(placement.title()).colored(NamedColor.RED)),
                 MenuItems.lore(description)
         ).actionHandler("punishType_" + type.getOrdinal());
     }
@@ -143,12 +144,12 @@ public class PunishMenu extends BaseInspectMenu {
     private CirrusItem createDisabledPunishmentTypeItem(PunishMenuLayout.Placement placement) {
         return CirrusItem.of(
                 CirrusItemType.of(placement.getItem()),
-                CirrusChatElement.ofLegacyText(MenuItems.literal(NamedColor.GRAY, placement.title())),
-                MenuItems.lore(localeManager().getMessageList(PUNISH_KEY + "no_permission_lore"))
+                CirrusText.element(ChatText.literal(placement.title()).colored(NamedColor.GRAY)),
+                MenuItems.lore(localeManager().textLines(PUNISH_KEY + "no_permission_lore"))
         );
     }
 
-    private String processPlaceholder(String line, PunishmentTypesResponse.PunishmentTypeData type) {
+    private ChatText processPlaceholder(ChatText line, PunishmentTypesResponse.PunishmentTypeData type) {
         LocaleManager locale = localeManager();
         PunishmentPreviewResponse preview = previewByOrdinal.get(type.getOrdinal());
         Object socialStatus;
@@ -171,7 +172,7 @@ public class PunishMenu extends BaseInspectMenu {
         values.put("social-status-line", PunishTypeLore.socialStatusLine(socialStatus, locale));
         values.put("gameplay-status-line", PunishTypeLore.gameplayStatusLine(gameplayStatus, locale));
         values.put("click-hint", PunishTypeLore.clickHint(type, locale));
-        return MenuItems.substitute(line, values);
+        return line.withValues(values);
     }
 
     @Override

@@ -17,8 +17,8 @@ public final class CommandErrorReplies {
     private final LocaleManager localeManager;
 
     public void send(CommandActor actor, CommandError error) {
-        Map<String, String> shown = new HashMap<>();
-        error.getValues().forEach((name, value) -> shown.put(name, abbreviate(value)));
+        Map<String, Object> shown = new HashMap<>();
+        error.getValues().forEach((name, value) -> shown.put(name, value instanceof String ? abbreviate((String) value) : value));
         ChatTextActor.reply(actor, localeManager.text(error.getLocaleKey(), shown));
     }
 

@@ -945,6 +945,23 @@ menus:
         - "&7Herlaad configuratie- en taalbestanden"
 
   punish:
+    default_description:
+      social:
+        - "&7{staff-description}"
+        - ""
+        - "{social-status-line}"
+        - ""
+        - "{click-hint}"
+      gameplay:
+        - "&7{staff-description}"
+        - ""
+        - "{gameplay-status-line}"
+        - ""
+        - "{click-hint}"
+      other:
+        - "&7{staff-description}"
+        - ""
+        - "{click-hint}"
     no_types: "&cGeen straftypes"
     no_types_lore:
       - "&7Kon straftypes niet laden"

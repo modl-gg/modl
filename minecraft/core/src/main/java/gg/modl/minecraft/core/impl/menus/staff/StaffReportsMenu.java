@@ -8,12 +8,12 @@ import dev.simplix.cirrus.menu.DisplayedMenu;
 import dev.simplix.cirrus.model.CirrusClickType;
 import dev.simplix.cirrus.model.Click;
 import dev.simplix.cirrus.player.CirrusPlayerWrapper;
-import dev.simplix.cirrus.text.CirrusChatElement;
 import gg.modl.minecraft.api.http.ModlHttpClient;
 import gg.modl.minecraft.api.http.response.ReportsResponse;
 import gg.modl.minecraft.core.Platform;
 import gg.modl.minecraft.core.impl.menus.base.BaseStaffListMenu;
 import gg.modl.minecraft.core.impl.menus.inspect.InspectMenu;
+import gg.modl.minecraft.core.impl.menus.util.CirrusText;
 import gg.modl.minecraft.core.impl.menus.util.InspectContext;
 import gg.modl.minecraft.core.impl.menus.util.MenuItems;
 import gg.modl.minecraft.core.impl.menus.util.MenuSlots;
@@ -25,6 +25,7 @@ import gg.modl.minecraft.core.impl.menus.util.StaffViewer;
 import gg.modl.minecraft.core.impl.menus.util.TicketStatusLabel;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.staff.action.StaffRequirements;
+import gg.modl.minecraft.core.text.ChatText;
 import lombok.Getter;
 import org.jspecify.annotations.Nullable;
 
@@ -68,7 +69,7 @@ public class StaffReportsMenu extends BaseStaffListMenu<StaffReportsMenu.Report>
 
     public StaffReportsMenu(Platform platform, ModlHttpClient httpClient, UUID viewerUuid, String viewerName,
                             boolean isAdmin, PanelUrl panelUrl, @Nullable Consumer<CirrusPlayerWrapper> backAction) {
-        super(PluginServices.locale().getMessage("menus.titles.staff_reports"), platform, httpClient, viewerUuid, viewerName, isAdmin, panelUrl, backAction, StaffTab.REPORTS);
+        super(PluginServices.locale().text("menus.titles.staff_reports"), platform, httpClient, viewerUuid, viewerName, isAdmin, panelUrl, backAction, StaffTab.REPORTS);
 
         this.dataFuture = fetchReports();
     }
@@ -134,7 +135,7 @@ public class StaffReportsMenu extends BaseStaffListMenu<StaffReportsMenu.Report>
 
     @Override
     protected CirrusItem emptyPlaceholder() {
-        return createEmptyPlaceholder(PluginServices.locale().getMessage("menus.empty.staff_reports"));
+        return createEmptyPlaceholder(PluginServices.locale().text("menus.empty.staff_reports"));
     }
 
     @Override
@@ -143,19 +144,19 @@ public class StaffReportsMenu extends BaseStaffListMenu<StaffReportsMenu.Report>
 
         Map<String, Object> vars = new HashMap<>();
         vars.put("id", report.getId());
-        vars.put("type", report.getType() != null ? report.getType() : locale.getUnknownWord());
-        vars.put("reporter", report.getReporterName() != null ? report.getReporterName() : locale.getUnknownWord());
-        vars.put("reported", report.getReportedPlayerName() != null ? report.getReportedPlayerName() : locale.getUnknownWord());
+        vars.put("type", locale.orUnknown(report.getType()));
+        vars.put("reporter", locale.orUnknown(report.getReporterName()));
+        vars.put("reported", locale.orUnknown(report.getReportedPlayerName()));
         vars.put("date", MenuItems.formatDate(report.getDate()));
         vars.put("status", TicketStatusLabel.of(locale, report.getStatus()));
-        List<String> lore = ReportRenderUtil.buildLore(locale, "menus.staff_report_item.lore", vars,
+        List<ChatText> lore = ReportRenderUtil.buildLore(locale, "menus.staff_report_item.lore", vars,
                 ReportRenderUtil.processContent(report.getContent()));
-        String title = locale.getMessage("menus.staff_report_item.title", vars);
+        ChatText title = locale.text("menus.staff_report_item.title", vars);
         CirrusItemType itemType = ReportRenderUtil.getReportItemType(report.getType());
 
         return CirrusItem.of(
                 itemType,
-                CirrusChatElement.ofLegacyText(title),
+                CirrusText.element(title),
                 MenuItems.lore(lore)
         );
     }

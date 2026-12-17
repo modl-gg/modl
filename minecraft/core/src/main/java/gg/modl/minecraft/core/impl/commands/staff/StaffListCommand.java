@@ -113,8 +113,8 @@ public class StaffListCommand {
             entries.add(new StaffEntry(
                     displayName != null ? displayName : inGameName,
                     inGameName,
-                    role != null ? role : localeManager.getStaffWord(),
-                    server != null ? server : localeManager.getUnknownWord(),
+                    role != null ? role : localeManager.staffWord(),
+                    localeManager.orUnknown(server),
                     moderation.isVanished(uuid)
             ));
         }
@@ -125,8 +125,8 @@ public class StaffListCommand {
     private static class StaffEntry {
         String displayName;
         String inGameName;
-        String role;
-        String server;
+        Object role;
+        Object server;
         boolean vanished;
     }
 }

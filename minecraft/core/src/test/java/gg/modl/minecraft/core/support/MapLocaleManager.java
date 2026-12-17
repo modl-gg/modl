@@ -30,21 +30,4 @@ public class MapLocaleManager extends LocaleManager {
         String message = resolve(path);
         return message == null ? ChatText.empty() : ChatText.fromMarkup(message, values);
     }
-
-    @Override
-    public String getMessage(String path) {
-        return resolve(path);
-    }
-
-    @Override
-    public String getMessage(String path, Map<String, ?> placeholders) {
-        String message = resolve(path);
-        if (message == null) return null;
-        for (Map.Entry<String, ?> entry : placeholders.entrySet()) {
-            Object value = entry.getValue();
-            String shown = value instanceof ChatText text ? text.legacyText() : String.valueOf(value);
-            message = message.replace("{" + entry.getKey() + "}", shown);
-        }
-        return message;
-    }
 }

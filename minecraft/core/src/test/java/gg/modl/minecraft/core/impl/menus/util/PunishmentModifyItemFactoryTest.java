@@ -47,7 +47,7 @@ class PunishmentModifyItemFactoryTest {
         CirrusItem item = durationItem(permanent(), only(StaffRequirements.CHANGE_PUNISHMENT_DURATION));
 
         assertEquals("noAction", item.actionHandler());
-        assertTrue(loreContains(item, PluginServices.locale().getMessage("menus.modify_punishment.duration.needs_pardon")));
+        assertTrue(loreContains(item, PluginServices.locale().text("menus.modify_punishment.duration.needs_pardon").legacyText()));
     }
 
     @Test
@@ -55,7 +55,7 @@ class PunishmentModifyItemFactoryTest {
         CirrusItem item = durationItem(oneHour(), only(StaffRequirements.CHANGE_PUNISHMENT_DURATION));
 
         assertEquals(CHANGE_DURATION, item.actionHandler());
-        assertTrue(loreContains(item, PluginServices.locale().getMessage("menus.modify_punishment.duration.lengthen_only")));
+        assertTrue(loreContains(item, PluginServices.locale().text("menus.modify_punishment.duration.lengthen_only").legacyText()));
     }
 
     @Test

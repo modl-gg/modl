@@ -31,7 +31,7 @@ class PunishmentActionMessageServiceTest {
         assertEquals("Punishment #" + punishmentId + ": [Modify] [Link Evidence] [Upload Evidence]", message.plainText());
         List<TextRun> buttons = buttons(message);
         assertEquals(3, buttons.size());
-        assertEquals(localeManager.getMessage("punishment_action.buttons.upload_evidence_hover"),
+        assertEquals(localeManager.text("punishment_action.buttons.upload_evidence_hover").legacyText(),
                 buttons.get(2).hover().plainText());
         assertEquals(TextClick.runCommand("/" + commandPath + " modify " + punishmentId), buttons.get(0).click());
         assertEquals(TextClick.runCommand("/" + commandPath + " link-evidence " + punishmentId), buttons.get(1).click());

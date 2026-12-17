@@ -7,6 +7,7 @@ import gg.modl.minecraft.core.imports.sql.LoadedDriverLibraries;
 import gg.modl.minecraft.core.service.ChatMessageCache;
 import gg.modl.minecraft.core.support.FakeCommandActor;
 import gg.modl.minecraft.core.support.FakePlatform;
+import gg.modl.minecraft.core.text.ChatText;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -40,7 +41,7 @@ class StaffChatCommandTest {
     void theConsoleSeesItsStaffChatMessageEvenWithNoStaffOnline() {
         platform.lamp().dispatch(console, "staffchat hello from console");
 
-        String consoleName = loader.getLocaleManager().getMessage("general.console");
+        ChatText consoleName = loader.getLocaleManager().consoleWord();
         String line = StaffChatConfig.packagedDefaults().formatMessage(consoleName, consoleName, "hello from console").legacyText();
         assertEquals(singletonList(line), platform.staffBroadcasts());
         assertEquals(singletonList(line), console.messages());

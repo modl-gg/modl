@@ -7,7 +7,6 @@ import dev.simplix.cirrus.item.CirrusItemType;
 import dev.simplix.cirrus.model.CallResult;
 import dev.simplix.cirrus.model.Click;
 import dev.simplix.cirrus.player.CirrusPlayerWrapper;
-import dev.simplix.cirrus.text.CirrusChatElement;
 import gg.modl.minecraft.api.http.ModlHttpClient;
 import gg.modl.minecraft.api.http.request.PunishmentCreateRequest;
 import gg.modl.minecraft.api.http.response.PunishmentPreviewResponse;
@@ -16,6 +15,7 @@ import gg.modl.minecraft.core.Platform;
 import gg.modl.minecraft.core.impl.menus.LinkReportsMenu;
 import gg.modl.minecraft.core.impl.menus.base.BaseInspectMenu;
 import gg.modl.minecraft.core.impl.menus.base.InspectChrome;
+import gg.modl.minecraft.core.impl.menus.util.CirrusText;
 import gg.modl.minecraft.core.impl.menus.util.InspectContext;
 import gg.modl.minecraft.core.impl.menus.util.MenuAsync;
 import gg.modl.minecraft.core.impl.menus.util.MenuItems;
@@ -87,7 +87,7 @@ public class PunishSeverityMenu extends BaseInspectMenu {
         this.rootBackAction = rootBackAction;
         this.options = options;
 
-        title(localeManager().getMessage("menus.titles.punish_type", mapOf("type", String.valueOf(punishmentType.getName()))));
+        title(CirrusText.legacy(localeManager().text("menus.titles.punish_type", mapOf("type", String.valueOf(punishmentType.getName())))));
 
         this.dataFuture = loadPreviewData().thenRun(this::buildMenu);
     }
@@ -127,25 +127,25 @@ public class PunishSeverityMenu extends BaseInspectMenu {
         boolean restrictedUntilUsername = Boolean.TRUE.equals(punishmentType.getPermanentUntilUsernameChange());
         boolean restrictedUntilSkin = Boolean.TRUE.equals(punishmentType.getPermanentUntilSkinChange());
 
-        List<String> lore = new ArrayList<>();
+        List<ChatText> lore = new ArrayList<>();
 
         if (!restrictedUntilUsername && !restrictedUntilSkin && preview != null) {
             lore.addAll(previewLines(locale, preview));
         }
 
         if (restrictedUntilUsername) {
-            lore.addAll(locale.getMessageList(SEVERITY_KEY + "restricted_until_username"));
-            lore.add("");
+            lore.addAll(locale.textLines(SEVERITY_KEY + "restricted_until_username"));
+            lore.add(ChatText.empty());
         } else if (restrictedUntilSkin) {
-            lore.addAll(locale.getMessageList(SEVERITY_KEY + "restricted_until_skin"));
-            lore.add("");
+            lore.addAll(locale.textLines(SEVERITY_KEY + "restricted_until_skin"));
+            lore.add(ChatText.empty());
         }
 
-        lore.add(locale.getMessage(SEVERITY_KEY + (options.isSilent() ? "single_click_to_issue_silent" : "single_click_to_issue")));
+        lore.add(locale.text(SEVERITY_KEY + (options.isSilent() ? "single_click_to_issue_silent" : "single_click_to_issue")));
 
         set(CirrusItem.of(
                 CirrusItemType.YELLOW_WOOL,
-                CirrusChatElement.ofLegacyText(locale.getMessage(SEVERITY_KEY + "issue_punishment")),
+                CirrusText.element(locale.text(SEVERITY_KEY + "issue_punishment")),
                 MenuItems.lore(lore)
         ).slot(31).actionHandler("issueSingle"));
     }
@@ -165,43 +165,43 @@ public class PunishSeverityMenu extends BaseInspectMenu {
                                              PunishmentPreviewResponse.@Nullable SeverityPreview preview, String action, int slot) {
         LocaleManager locale = localeManager();
         String severityKey = SEVERITY_KEY + "severities." + severity;
-        List<String> lore = new ArrayList<>();
+        List<ChatText> lore = new ArrayList<>();
 
         if (preview != null) {
             lore.addAll(previewLines(locale, preview));
         }
 
-        lore.add(locale.getMessage(SEVERITY_KEY + (options.isSilent() ? "click_to_issue_silent" : "click_to_issue")));
+        lore.add(locale.text(SEVERITY_KEY + (options.isSilent() ? "click_to_issue_silent" : "click_to_issue")));
 
         return CirrusItem.of(
                 itemType,
-                CirrusChatElement.ofLegacyText(locale.getMessage(severityKey + ".title")),
+                CirrusText.element(locale.text(severityKey + ".title")),
                 MenuItems.lore(lore)
         ).slot(slot).actionHandler(action);
     }
 
-    private List<String> previewLines(LocaleManager locale, PunishmentPreviewResponse.SeverityPreview preview) {
-        List<String> lines = new ArrayList<>();
-        lines.add(locale.getMessage(SEVERITY_KEY + (preview.isPermanent() ? "preview_duration_permanent" : "preview_duration"),
+    private List<ChatText> previewLines(LocaleManager locale, PunishmentPreviewResponse.SeverityPreview preview) {
+        List<ChatText> lines = new ArrayList<>();
+        lines.add(locale.text(SEVERITY_KEY + (preview.isPermanent() ? "preview_duration_permanent" : "preview_duration"),
                 mapOf("duration", String.valueOf(preview.getDurationFormatted()))));
-        lines.add(locale.getMessage(SEVERITY_KEY + "preview_type", mapOf("type", String.valueOf(capitalizeFirst(preview.getPunishmentType())))));
-        lines.add(locale.getMessage(SEVERITY_KEY + "preview_points", mapOf("points", String.valueOf(preview.getPoints()))));
-        lines.add("");
+        lines.add(locale.text(SEVERITY_KEY + "preview_type", mapOf("type", String.valueOf(capitalizeFirst(preview.getPunishmentType())))));
+        lines.add(locale.text(SEVERITY_KEY + "preview_points", mapOf("points", String.valueOf(preview.getPoints()))));
+        lines.add(ChatText.empty());
 
         PunishmentPreviewResponse response = previewData;
         if (response != null) {
             lines.add(offenderLevelLine(locale, response, preview));
-            lines.add("");
+            lines.add(ChatText.empty());
         }
         return lines;
     }
 
-    private String offenderLevelLine(LocaleManager locale, PunishmentPreviewResponse response,
+    private ChatText offenderLevelLine(LocaleManager locale, PunishmentPreviewResponse response,
                                      PunishmentPreviewResponse.SeverityPreview preview) {
         boolean social = "Social".equalsIgnoreCase(punishmentType.getCategory());
         String current = social ? response.getSocialStatus() : response.getGameplayStatus();
         String next = social ? preview.getNewSocialStatus() : preview.getNewGameplayStatus();
-        return locale.getMessage(SEVERITY_KEY + "offender_level", mapOf(
+        return locale.text(SEVERITY_KEY + "offender_level", mapOf(
                 "current", offenseLevel(current),
                 "next", offenseLevel(next)));
     }
@@ -234,23 +234,23 @@ public class PunishSeverityMenu extends BaseInspectMenu {
 
     private void buildLinkReportsButton(LocaleManager locale) {
         List<String> linkedReportIds = options.getLinkedReportIds();
-        String linkTitle = linkedReportIds.isEmpty()
-                ? locale.getMessage(SEVERITY_KEY + "link_reports")
-                : locale.getMessage(SEVERITY_KEY + "link_reports_selected", mapOf("count", String.valueOf(linkedReportIds.size())));
-        List<String> linkLore;
+        ChatText linkTitle = linkedReportIds.isEmpty()
+                ? locale.text(SEVERITY_KEY + "link_reports")
+                : locale.text(SEVERITY_KEY + "link_reports_selected", mapOf("count", String.valueOf(linkedReportIds.size())));
+        List<ChatText> linkLore;
         if (linkedReportIds.isEmpty()) {
-            linkLore = listOf(locale.getMessage(SEVERITY_KEY + "select_reports"));
+            linkLore = listOf(locale.text(SEVERITY_KEY + "select_reports"));
         } else {
-            List<String> linked = new ArrayList<>();
-            linked.add(locale.getMessage(SEVERITY_KEY + "linked_reports_header"));
+            List<ChatText> linked = new ArrayList<>();
+            linked.add(locale.text(SEVERITY_KEY + "linked_reports_header"));
             for (String reportId : linkedReportIds) {
-                linked.add(locale.getMessage(SEVERITY_KEY + "linked_report_entry", mapOf("id", reportId)));
+                linked.add(locale.text(SEVERITY_KEY + "linked_report_entry", mapOf("id", reportId)));
             }
-            linkLore = MenuItems.loreSections(linked, listOf(locale.getMessage(SEVERITY_KEY + "modify_selection")));
+            linkLore = MenuItems.loreSections(linked, listOf(locale.text(SEVERITY_KEY + "modify_selection")));
         }
         set(CirrusItem.of(
                 CirrusItemType.BOOK,
-                CirrusChatElement.ofLegacyText(linkTitle),
+                CirrusText.element(linkTitle),
                 MenuItems.lore(linkLore)
         ).slot(MenuSlots.SEVERITY_LINK_REPORTS).actionHandler("linkReports"));
     }
@@ -258,12 +258,12 @@ public class PunishSeverityMenu extends BaseInspectMenu {
     private CirrusItem toggleItem(LocaleManager locale, String toggleKey, boolean enabled, CirrusItemType itemType,
                                   String enabledKey, String disabledKey) {
         ChatText state = locale.text(enabled ? "menus.common.enabled" : "menus.common.disabled");
-        List<String> lore = MenuItems.loreSections(
-                listOf(locale.getMessage(SEVERITY_KEY + (enabled ? enabledKey : disabledKey))),
-                listOf(locale.getMessage(MenuItems.CLICK_TO_TOGGLE)));
+        List<ChatText> lore = MenuItems.loreSections(
+                listOf(locale.text(SEVERITY_KEY + (enabled ? enabledKey : disabledKey))),
+                listOf(locale.text(MenuItems.CLICK_TO_TOGGLE)));
         return CirrusItem.of(
                 itemType,
-                CirrusChatElement.ofLegacyText(locale.getMessage(SEVERITY_KEY + toggleKey, mapOf("state", state))),
+                CirrusText.element(locale.text(SEVERITY_KEY + toggleKey, mapOf("state", state))),
                 MenuItems.lore(lore)
         );
     }

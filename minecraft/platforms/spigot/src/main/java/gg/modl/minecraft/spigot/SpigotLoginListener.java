@@ -4,7 +4,6 @@ import gg.modl.minecraft.core.boot.LoginEntrance;
 import gg.modl.minecraft.core.login.LoginAttempt;
 import gg.modl.minecraft.core.login.LoginBudget;
 import gg.modl.minecraft.core.login.LoginVerdict;
-import gg.modl.minecraft.core.text.ChatText;
 import gg.modl.minecraft.core.util.PluginLogger;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -38,7 +37,7 @@ public final class SpigotLoginListener implements Listener {
             return;
         }
         LoginVerdict verdict = await(event);
-        if (!verdict.isAdmitted()) disconnects.refuse(event, ChatText.fromLegacy(verdict.refusal()));
+        if (!verdict.isAdmitted()) disconnects.refuse(event, verdict.refusalText());
     }
 
     private LoginVerdict await(AsyncPlayerPreLoginEvent event) {
@@ -48,10 +47,10 @@ public final class SpigotLoginListener implements Listener {
             return entrance.admit(attempt).get(LoginBudget.SECONDS + RESULT_MARGIN_SECONDS, TimeUnit.SECONDS);
         } catch (InterruptedException interrupted) {
             Thread.currentThread().interrupt();
-            return LoginVerdict.refused(entrance.refusalAfterFailure());
+            return LoginVerdict.refused(entrance.refusalTextAfterFailure());
         } catch (ExecutionException | TimeoutException | RuntimeException failure) {
             logger.warning("The login check for " + event.getName() + " failed: " + failure);
-            return LoginVerdict.refused(entrance.refusalAfterFailure());
+            return LoginVerdict.refused(entrance.refusalTextAfterFailure());
         }
     }
 

@@ -60,7 +60,7 @@ public class RecentPunishmentsMenu extends BaseStaffListMenu<RecentPunishmentsMe
     public RecentPunishmentsMenu(Platform platform, ModlHttpClient httpClient, UUID viewerUuid, String viewerName,
                                   boolean isAdmin, PanelUrl panelUrl, @Nullable Consumer<CirrusPlayerWrapper> backAction,
                                   @Nullable List<PunishmentWithPlayer> preloadedData) {
-        super(PluginServices.locale().getMessage("menus.titles.recent_punishments"), platform, httpClient, viewerUuid, viewerName, isAdmin, panelUrl, backAction, StaffTab.PUNISHMENTS);
+        super(PluginServices.locale().text("menus.titles.recent_punishments"), platform, httpClient, viewerUuid, viewerName, isAdmin, panelUrl, backAction, StaffTab.PUNISHMENTS);
         this.recentPunishments = preloadedData != null ? new ArrayList<>(preloadedData) : new ArrayList<>();
 
         if (preloadedData == null)
@@ -89,7 +89,7 @@ public class RecentPunishmentsMenu extends BaseStaffListMenu<RecentPunishmentsMe
 
     @Override
     protected CirrusItem emptyPlaceholder() {
-        return createEmptyPlaceholder(PluginServices.locale().getMessage("menus.empty.punishments"));
+        return createEmptyPlaceholder(PluginServices.locale().text("menus.empty.punishments"));
     }
 
     @Override
@@ -99,7 +99,7 @@ public class RecentPunishmentsMenu extends BaseStaffListMenu<RecentPunishmentsMe
         Object typeNameObj = punishment.getDataMap().get(Punishment.DATA_KEY_TYPE_NAME);
         String typeName = typeNameObj != null ? typeNameObj.toString() : punishment.getTypeCategory();
 
-        Map<String, String> extraVars = mapOf("player", pwp.getPlayerName() != null ? pwp.getPlayerName() : localeManager().getUnknownWord());
+        Map<String, Object> extraVars = mapOf("player", localeManager().orUnknown(pwp.getPlayerName()));
 
         return PunishmentItemRenderer.render(punishment, typeName, "menus.recent_item", extraVars);
     }

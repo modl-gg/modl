@@ -108,7 +108,7 @@ class PlayerPermissionMenusTest {
         assertNull(new StaffReportsMenu(platform, pendingReports, viewer, "Staff", false, panelUrl, null).display(player));
         assertNull(new TicketsMenu(platform, pendingReports, viewer, "Staff", false, panelUrl, null).display(player));
 
-        assertEquals(locale.getMessage("general.no_permission"), platform.lastMessage());
+        assertEquals(locale.text("general.no_permission").legacyText(), platform.lastMessage());
         assertEquals(3, platform.sentMessages().size());
     }
 
@@ -132,7 +132,7 @@ class PlayerPermissionMenusTest {
         assertNull(new InspectMenu(platform, client, viewer, "Staff", target, null).display(player));
         assertNull(new NotesMenu(platform, client, viewer, "Staff", target, null).display(player));
 
-        assertEquals(locale.getMessage("general.no_permission"), platform.lastMessage());
+        assertEquals(locale.text("general.no_permission").legacyText(), platform.lastMessage());
         assertEquals(2, platform.sentMessages().size());
     }
 

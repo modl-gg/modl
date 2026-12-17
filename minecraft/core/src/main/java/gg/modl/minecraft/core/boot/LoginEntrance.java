@@ -3,6 +3,7 @@ package gg.modl.minecraft.core.boot;
 import gg.modl.minecraft.core.login.LoginAttempt;
 import gg.modl.minecraft.core.login.LoginCheck;
 import gg.modl.minecraft.core.login.LoginVerdict;
+import gg.modl.minecraft.core.text.ChatText;
 import lombok.Value;
 import org.jspecify.annotations.Nullable;
 
@@ -12,7 +13,7 @@ import java.util.concurrent.CompletableFuture;
 public final class LoginEntrance {
     public static final String LOCALE_UNAVAILABLE_REFUSAL = "modl is not ready yet. Please try again in a moment.";
 
-    private volatile Door door = new Door(false, LOCALE_UNAVAILABLE_REFUSAL, null);
+    private volatile Door door = new Door(false, ChatText.literal(LOCALE_UNAVAILABLE_REFUSAL), null);
 
     LoginEntrance() {
     }
@@ -32,13 +33,17 @@ public final class LoginEntrance {
         if (check != null) check.forget(uuid);
     }
 
-    public String refusalAfterFailure() {
+    public ChatText refusalTextAfterFailure() {
         Door current = door;
         LoginCheck check = current.check;
         return check == null ? current.refusal : check.unverifiable();
     }
 
-    synchronized void close(String refusal) {
+    public String refusalAfterFailure() {
+        return refusalTextAfterFailure().legacyText();
+    }
+
+    synchronized void close(ChatText refusal) {
         door = new Door(false, refusal, door.check);
     }
 
@@ -57,7 +62,7 @@ public final class LoginEntrance {
     @Value
     private static class Door {
         boolean open;
-        String refusal;
+        ChatText refusal;
         @Nullable LoginCheck check;
     }
 }

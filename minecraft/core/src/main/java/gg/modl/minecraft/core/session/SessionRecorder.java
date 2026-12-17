@@ -16,6 +16,7 @@ import gg.modl.minecraft.core.login.LoginMessages;
 import gg.modl.minecraft.core.login.PlayerNotificationMapper;
 import gg.modl.minecraft.core.punishment.PunishmentMessageService;
 import gg.modl.minecraft.core.service.sync.SyncService;
+import gg.modl.minecraft.core.text.ChatText;
 import gg.modl.minecraft.core.util.Futures;
 import gg.modl.minecraft.core.util.Java8Collections;
 import gg.modl.minecraft.core.util.PluginLogger;
@@ -148,7 +149,7 @@ public final class SessionRecorder {
         if (!stillConnected(joining)) return;
         if (response.isRefused()) {
             SimplePunishment ban = response.getActivePunishments().ban();
-            String refusal = ban == null ? messages.unverifiable()
+            ChatText refusal = ban == null ? messages.unverifiable()
                     : punishmentMessages.formatBanMessage(ban, PunishmentMessageContext.LOGIN);
             platform.kick(joining.connection, refusal);
             return;

@@ -8,18 +8,19 @@ import dev.simplix.cirrus.item.CirrusItemType;
 import dev.simplix.cirrus.model.CirrusClickType;
 import dev.simplix.cirrus.model.Click;
 import dev.simplix.cirrus.player.CirrusPlayerWrapper;
-import dev.simplix.cirrus.text.CirrusChatElement;
 import gg.modl.minecraft.api.http.ModlHttpClient;
 import gg.modl.minecraft.api.http.response.RolesListResponse;
 import gg.modl.minecraft.api.http.response.StaffListResponse;
 import gg.modl.minecraft.core.Platform;
 import gg.modl.minecraft.core.impl.menus.base.BaseStaffListMenu;
+import gg.modl.minecraft.core.impl.menus.util.CirrusText;
 import gg.modl.minecraft.core.impl.menus.util.MenuAsync;
 import gg.modl.minecraft.core.impl.menus.util.MenuItems;
 import gg.modl.minecraft.core.impl.menus.util.SkinTextureCache;
 import gg.modl.minecraft.core.impl.menus.util.StaffViewer;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.staff.action.StaffRequirements;
+import gg.modl.minecraft.core.text.ChatText;
 import gg.modl.minecraft.core.text.NamedColor;
 import lombok.Getter;
 import org.jspecify.annotations.Nullable;
@@ -66,7 +67,7 @@ public class StaffListMenu extends BaseStaffListMenu<StaffListMenu.StaffMember> 
 
     public StaffListMenu(Platform platform, ModlHttpClient httpClient, UUID viewerUuid, String viewerName,
                          boolean isAdmin, PanelUrl panelUrl, @Nullable Consumer<CirrusPlayerWrapper> backAction) {
-        super(PluginServices.locale().getMessage("menus.titles.manage_staff"), platform, httpClient, viewerUuid, viewerName, isAdmin, panelUrl, backAction);
+        super(PluginServices.locale().text("menus.titles.manage_staff"), platform, httpClient, viewerUuid, viewerName, isAdmin, panelUrl, backAction);
 
         this.viewer = new StaffViewer(platform, viewerUuid);
         this.hasPermission = viewer.allows(StaffRequirements.MANAGE_STAFF_MEMBERS);
@@ -82,7 +83,7 @@ public class StaffListMenu extends BaseStaffListMenu<StaffListMenu.StaffMember> 
                           boolean isAdmin, PanelUrl panelUrl, @Nullable Consumer<CirrusPlayerWrapper> backAction,
                           List<StaffMember> existingStaff, List<String> existingRoles, RoleEditor editor,
                           Map<String, String> existingSelections) {
-        super(PluginServices.locale().getMessage("menus.titles.manage_staff"), platform, httpClient, viewerUuid, viewerName, isAdmin, panelUrl, backAction);
+        super(PluginServices.locale().text("menus.titles.manage_staff"), platform, httpClient, viewerUuid, viewerName, isAdmin, panelUrl, backAction);
 
         this.viewer = new StaffViewer(platform, viewerUuid);
         this.hasPermission = viewer.allows(StaffRequirements.MANAGE_STAFF_MEMBERS);
@@ -167,18 +168,17 @@ public class StaffListMenu extends BaseStaffListMenu<StaffListMenu.StaffMember> 
     protected CirrusItem emptyPlaceholder() {
         if (!hasPermission)
             return MenuItems.localized(CirrusItemType.BARRIER, "menus.common.no_permission", KEY + "no_permission_lore");
-        return createEmptyPlaceholder(localeManager().getMessage("menus.empty.staff_members"));
+        return createEmptyPlaceholder(localeManager().text("menus.empty.staff_members"));
     }
 
     @Override
     protected CirrusItem mapItem(StaffMember staff) {
         boolean canMod = canModify(staff);
-        List<String> lore = canMod ? buildSelectableStaffLore(staff) : buildLockedStaffLore(staff);
+        List<ChatText> lore = canMod ? buildSelectableStaffLore(staff) : buildLockedStaffLore(staff);
 
         CirrusItem headItem = CirrusItem.of(
                 CirrusItemType.PLAYER_HEAD,
-                CirrusChatElement.ofLegacyText(
-                        MenuItems.literal(canMod ? NamedColor.GOLD : NamedColor.GRAY, staff.getUsername())),
+                CirrusText.element(ChatText.literal(staff.getUsername()).colored(canMod ? NamedColor.GOLD : NamedColor.GRAY)),
                 MenuItems.lore(lore)
         );
 
@@ -187,37 +187,37 @@ public class StaffListMenu extends BaseStaffListMenu<StaffListMenu.StaffMember> 
         return headItem;
     }
 
-    private List<String> buildLockedStaffLore(StaffMember staff) {
+    private List<ChatText> buildLockedStaffLore(StaffMember staff) {
         LocaleManager locale = localeManager();
-        List<String> lore = new ArrayList<>();
-        lore.add(locale.getMessage(KEY + "role", mapOf("role", String.valueOf(staff.getCurrentRole()))));
-        lore.add("");
+        List<ChatText> lore = new ArrayList<>();
+        lore.add(locale.text(KEY + "role", mapOf("role", String.valueOf(staff.getCurrentRole()))));
+        lore.add(ChatText.empty());
         if (isSuperAdmin(staff)) {
-            lore.add(locale.getMessage(KEY + "super_admin_locked"));
+            lore.add(locale.text(KEY + "super_admin_locked"));
         } else if (isViewerSelf(staff)) {
-            lore.add(locale.getMessage(KEY + "self_locked"));
+            lore.add(locale.text(KEY + "self_locked"));
         } else {
-            lore.addAll(locale.getMessageList(KEY + "rank_locked"));
+            lore.addAll(locale.textLines(KEY + "rank_locked"));
         }
         return lore;
     }
 
-    private List<String> buildSelectableStaffLore(StaffMember staff) {
+    private List<ChatText> buildSelectableStaffLore(StaffMember staff) {
         LocaleManager locale = localeManager();
-        List<String> lore = new ArrayList<>();
+        List<ChatText> lore = new ArrayList<>();
         String selectedRole = selectedRoles.getOrDefault(staff.getId(), staff.getCurrentRole());
 
-        lore.add(locale.getMessage(KEY + "roles_header"));
+        lore.add(locale.text(KEY + "roles_header"));
         for (String role : grantableRoles()) {
             String lineKey;
             if (role.equals(staff.getCurrentRole())) lineKey = "role_current";
             else if (role.equals(selectedRole)) lineKey = "role_selected";
             else lineKey = "role_option";
-            lore.add(locale.getMessage(KEY + lineKey, mapOf("role", role)));
+            lore.add(locale.text(KEY + lineKey, mapOf("role", role)));
         }
-        lore.add("");
-        lore.add(locale.getMessage(KEY + "cycle_roles"));
-        lore.add(locale.getMessage(KEY + "apply_role"));
+        lore.add(ChatText.empty());
+        lore.add(locale.text(KEY + "cycle_roles"));
+        lore.add(locale.text(KEY + "apply_role"));
         return lore;
     }
 

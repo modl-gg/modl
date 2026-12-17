@@ -3,14 +3,18 @@ package gg.modl.minecraft.core.impl.menus;
 import gg.modl.minecraft.core.config.ReportGuiConfig.InfoConfig;
 import gg.modl.minecraft.core.config.ReportGuiConfig.ReportSlotConfig;
 import gg.modl.minecraft.core.locale.LocaleManager;
+import gg.modl.minecraft.core.text.ChatText;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
+import static gg.modl.minecraft.core.util.Java8Collections.mapOf;
+
 final class ReportMenuText {
-    static final String CLICK_HINT = "{click-hint}";
+    private static final String CLICK_HINT = "click-hint";
 
     private static final String CATEGORY_KEY = "messages.report_categories.";
     private static final String CLICK_HINT_KEY = "messages.report_click_hint";
@@ -22,41 +26,43 @@ final class ReportMenuText {
         this.locale = locale;
     }
 
-    String title(ReportSlotConfig slot) {
+    ChatText title(ReportSlotConfig slot) {
         String configured = slot.getTitle();
-        if (configured != null) return configured;
+        if (configured != null) return ChatText.fromLegacy(configured);
         String nameKey = categoryKey(slot, "name");
-        if (nameKey != null) return locale.getPlainText(nameKey);
+        if (nameKey != null) return locale.text(nameKey);
         String category = slot.getCategory();
-        return category != null ? category : locale.getUnknownWord();
+        return category != null ? ChatText.literal(category) : locale.unknownWord();
     }
 
-    List<String> lore(ReportSlotConfig slot) {
-        String clickHint = locale.getMessage(CLICK_HINT_KEY);
+    List<ChatText> lore(ReportSlotConfig slot) {
+        ChatText clickHint = locale.text(CLICK_HINT_KEY);
         List<String> configured = slot.getDescription();
         if (configured != null) {
+            Map<String, ChatText> values = mapOf(CLICK_HINT, clickHint);
             return configured.stream()
-                    .map(line -> line.replace(CLICK_HINT, clickHint))
+                    .map(line -> ChatText.fromLegacy(line).withValues(values))
                     .collect(Collectors.toList());
         }
-        List<String> lines = new ArrayList<>();
+        List<ChatText> lines = new ArrayList<>();
         String descriptionKey = categoryKey(slot, "description");
         if (descriptionKey != null) {
-            lines.add(locale.getMessage(descriptionKey));
-            lines.add("");
+            lines.add(locale.text(descriptionKey));
+            lines.add(ChatText.empty());
         }
         lines.add(clickHint);
         return lines;
     }
 
-    String infoTitle(InfoConfig info) {
+    ChatText infoTitle(InfoConfig info) {
         String configured = info.getTitle();
-        return configured != null ? configured : locale.getMessage(INFO_TITLE_KEY);
+        return configured != null ? ChatText.fromLegacy(configured) : locale.text(INFO_TITLE_KEY);
     }
 
-    List<String> infoLore(InfoConfig info) {
+    List<ChatText> infoLore(InfoConfig info) {
         List<String> configured = info.getDescription();
-        return configured != null ? configured : locale.getMessageList(INFO_LORE_KEY);
+        if (configured == null) return locale.textLines(INFO_LORE_KEY);
+        return configured.stream().map(ChatText::fromLegacy).collect(Collectors.toList());
     }
 
     private @Nullable String categoryKey(ReportSlotConfig slot, String field) {

@@ -3,6 +3,7 @@ package gg.modl.minecraft.core.boot;
 import gg.modl.minecraft.core.login.LoginAttempt;
 import gg.modl.minecraft.core.login.LoginCheck;
 import gg.modl.minecraft.core.login.LoginVerdict;
+import gg.modl.minecraft.core.text.ChatText;
 import org.junit.jupiter.api.Test;
 
 import java.util.UUID;
@@ -28,7 +29,7 @@ class LoginEntranceTest {
     @Test
     void aClosedEntranceRefusesWithItsMessageAndNeverRunsTheCheck() {
         entrance.attach(check);
-        entrance.close("modl is starting");
+        entrance.close(ChatText.literal("modl is starting"));
 
         LoginVerdict verdict = entrance.admit(ATTEMPT).join();
 
@@ -57,7 +58,7 @@ class LoginEntranceTest {
 
     @Test
     void anOpenEntranceWithoutACheckFailsClosed() {
-        entrance.close("modl is not running");
+        entrance.close(ChatText.literal("modl is not running"));
         entrance.open();
 
         assertFalse(entrance.admit(ATTEMPT).join().isAdmitted());
@@ -77,7 +78,7 @@ class LoginEntranceTest {
     void detachingTheCheckClosesTheEntrance() {
         entrance.attach(check);
         entrance.open();
-        entrance.close("modl stopped");
+        entrance.close(ChatText.literal("modl stopped"));
 
         entrance.detach();
         entrance.open();
@@ -88,8 +89,8 @@ class LoginEntranceTest {
 
     @Test
     void aFailedCheckIsRefusedWithTheCheckMessageWhileOneIsAttached() {
-        when(check.unverifiable()).thenReturn("could not be checked");
-        entrance.close("modl is starting");
+        when(check.unverifiable()).thenReturn(ChatText.literal("could not be checked"));
+        entrance.close(ChatText.literal("modl is starting"));
 
         assertEquals("modl is starting", entrance.refusalAfterFailure());
         entrance.attach(check);
