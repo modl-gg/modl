@@ -8,7 +8,7 @@ import { jsonString, type HttpResult } from "../lib/http";
 import { findInJson } from "./json";
 import { createLogger, type Logger } from "../lib/log";
 import { errorMessage } from "../lib/util";
-import { SHOTS_OWNER_EMAIL, ShotsBackend } from "./backend";
+import { SHOTS_CONTAINER, SHOTS_OWNER_EMAIL, ShotsBackend } from "./backend";
 import { capturePanel, captureSetup, type Shot } from "./capture";
 import { bootTime, datasetKey, datasetPort, ensureDataset } from "./dataset";
 import { REVIEW_CURRENT, REVIEW_FEEDBACK } from "./paths";
@@ -170,7 +170,7 @@ async function serve(logger: Logger): Promise<void> {
     const dataset = await ensureDataset(backend, logger, { rebuild: false });
     backend.useSession({ cookies: dataset.meta.cookies, sessionKey: dataset.meta.sessionKey }, dataset.meta.apiKey);
     await backend.start({ kind: "snapshot", dir: dataset.dir }, bootTime());
-    logger.info(`the seeded panel is up at ${backend.baseUrl} (owner ${SHOTS_OWNER_EMAIL}; sign-in codes print in docker logs modl-shots-backend); Ctrl-C stops it`);
+    logger.info(`the seeded panel is up at ${backend.baseUrl} (owner ${SHOTS_OWNER_EMAIL}; sign-in codes print in docker logs ${SHOTS_CONTAINER}); Ctrl-C stops it`);
     await new Promise<void>((resolve) => {
       const keepAlive = setInterval(() => undefined, 60_000);
       const stop = () => {

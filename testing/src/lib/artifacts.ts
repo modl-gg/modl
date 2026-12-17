@@ -6,15 +6,14 @@ import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { z } from "zod";
 import { requestSignal } from "./cancellation";
-import { FABRIC_ARTIFACTS } from "./fabric-artifacts";
+import { FABRIC_ARTIFACTS, fabricTargetArtifacts } from "./fabric-artifacts";
 import type { Logger } from "./log";
+import { packetEventsPin } from "./packetevents-artifacts";
 import { ARTIFACT_DIR } from "./paths";
 import { settings } from "./settings";
 import { processExists, sha256OfFile } from "./util";
 
 type FillProject = "paper" | "folia" | "velocity";
-
-type PacketEventsPlatform = "spigot" | "velocity" | "bungeecord";
 
 interface FillSource {
   kind: "fill";
@@ -40,24 +39,12 @@ export interface FillPin extends ServerPin {
   source: FillSource;
 }
 
-const PACKETEVENTS_VERSION = "2.15.1";
-
 function fillPin(project: FillProject, version: string, build: number, java: number, sha256: string): FillPin {
   return { file: `${project}-${version}-${build}.jar`, version: `${version}-${build}`, sha256, java, source: { kind: "fill", project, version, build } };
 }
 
 function urlPin(file: string, version: string, url: string, sha256: string): ArtifactPin {
   return { file, version, sha256, source: { kind: "url", url } };
-}
-
-function packetEventsPin(platform: PacketEventsPlatform, sha256: string): ArtifactPin {
-  const file = `packetevents-${platform}-${PACKETEVENTS_VERSION}.jar`;
-  return {
-    file,
-    version: PACKETEVENTS_VERSION,
-    sha256,
-    source: { kind: "url", url: `https://github.com/retrooper/packetevents/releases/download/v${PACKETEVENTS_VERSION}/${file}` },
-  };
 }
 
 export const ARTIFACTS = {
@@ -67,9 +54,18 @@ export const ARTIFACTS = {
   foliaLatest: fillPin("folia", "26.3", 31, 25, "c6c4db65d72cad13f3c6b3ebb994298c787db4b71e849ce44153876b349a086e"),
   velocityLatest: fillPin("velocity", "4.4.0", 1, 25, "4a0961a649e969fb900b34402d4433dc8dc6e76b17f3b0b8e6c6f984e421c7ea"),
   velocity121: fillPin("velocity", "3.5.1", 615, 21, "b4e3164df5377346854dc6cb9e6a78022b1946ff69e89676313f5f6f1c6f0fb3"),
-  packeteventsSpigot: packetEventsPin("spigot", "7574f06ce5bbe2fc6c342c220465eeba4bae95b1aa9765d7ae2c636f370ddd53"),
-  packeteventsVelocity: packetEventsPin("velocity", "c6e191886b41da2c3925346833e5f9925a6685b1b1b3fe76db643b20374fb073"),
-  packeteventsBungeecord: packetEventsPin("bungeecord", "232c8a384eaf5f53f4737d1162409942d45cdbdfda7aba89c8aad5cc808f7f91"),
+  get packeteventsSpigot(): ArtifactPin {
+    return packetEventsPin("spigot");
+  },
+  get packeteventsVelocity(): ArtifactPin {
+    return packetEventsPin("velocity");
+  },
+  get packeteventsBungeecord(): ArtifactPin {
+    return packetEventsPin("bungeecord");
+  },
+  get packeteventsFabric(): ArtifactPin {
+    return packetEventsPin("fabric");
+  },
   advancedban: urlPin(
     "AdvancedBan-Bundle-2.3.0-RELEASE.jar",
     "2.3.0",
@@ -175,8 +171,19 @@ export type VelocityArtifactId = Extract<ArtifactId, `velocity${string}`>;
 
 export type ProxyArtifactId = VelocityArtifactId | "bungeecord";
 
-export function artifactPath(id: ArtifactId): string {
-  return join(ARTIFACT_DIR, ARTIFACTS[id].file);
+export type ArtifactRef = ArtifactId | ArtifactPin;
+
+function pinOf(ref: ArtifactRef): ArtifactPin {
+  return typeof ref === "string" ? ARTIFACTS[ref] : ref;
+}
+
+export function knownArtifacts(): ArtifactPin[] {
+  const pins = [...ARTIFACT_IDS.map(pinOf), ...fabricTargetArtifacts()];
+  return [...new Map(pins.map((pin) => [pin.file, pin])).values()];
+}
+
+export function artifactPath(ref: ArtifactRef): string {
+  return join(ARTIFACT_DIR, pinOf(ref).file);
 }
 
 const fillBuildSchema = z.object({
@@ -254,9 +261,9 @@ async function seedFromDirectory(pin: ArtifactPin, destination: string): Promise
   return true;
 }
 
-export async function ensureArtifact(id: ArtifactId, logger: Logger): Promise<string> {
-  const pin: ArtifactPin = ARTIFACTS[id];
-  const destination = artifactPath(id);
+export async function ensureArtifact(ref: ArtifactRef, logger: Logger): Promise<string> {
+  const pin = pinOf(ref);
+  const destination = artifactPath(pin);
   mkdirSync(ARTIFACT_DIR, { recursive: true });
   removeAbandonedPartials(pin);
   if (await matchesPin(destination, pin)) return destination;
@@ -270,8 +277,8 @@ export async function ensureArtifact(id: ArtifactId, logger: Logger): Promise<st
   return destination;
 }
 
-export async function ensureArtifacts(ids: readonly ArtifactId[], logger: Logger): Promise<void> {
-  await Promise.all(ids.map(async (id) => ensureArtifact(id, logger)));
+export async function ensureArtifacts(refs: readonly ArtifactRef[], logger: Logger): Promise<void> {
+  await Promise.all(refs.map(async (ref) => ensureArtifact(ref, logger)));
 }
 
 export function jarsUnder(directory: string): string[] {
@@ -282,7 +289,6 @@ export function jarsUnder(directory: string): string[] {
 }
 
 export interface ArtifactStatus {
-  id: ArtifactId;
   file: string;
   version: string;
   cached: boolean;
@@ -290,11 +296,6 @@ export interface ArtifactStatus {
 
 export async function artifactStatuses(): Promise<ArtifactStatus[]> {
   return Promise.all(
-    ARTIFACT_IDS.map(async (id) => ({
-      id,
-      file: ARTIFACTS[id].file,
-      version: ARTIFACTS[id].version,
-      cached: await matchesPin(artifactPath(id), ARTIFACTS[id]),
-    })),
+    knownArtifacts().map(async (pin) => ({ file: pin.file, version: pin.version, cached: await matchesPin(artifactPath(pin), pin) })),
   );
 }

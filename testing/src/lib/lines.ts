@@ -1,4 +1,5 @@
 import { ARTIFACTS, type VelocityArtifactId } from "./artifacts";
+import { requireTestedBotVersion } from "./bot-versions";
 import { FABRIC_BUILDS, FabricBuild } from "./fabric";
 import { FABRIC_TARGETS, fabricLineName, type FabricTarget } from "./fabric-targets";
 import { temurinJre } from "./java-runtime";
@@ -67,7 +68,12 @@ export const PAPER_LINES: Record<PaperLineName, PlatformLine> = {
 
 const FABRIC_LINES: readonly PlatformLine[] = FABRIC_TARGETS.map((target) => fabricLine(target));
 
-export const LINES: readonly PlatformLine[] = [...Object.values(PAPER_LINES), ...FABRIC_LINES];
+function withTestedBots(lines: readonly PlatformLine[]): readonly PlatformLine[] {
+  for (const line of lines) requireTestedBotVersion(line.paper.botVersion, line.name);
+  return lines;
+}
+
+export const LINES: readonly PlatformLine[] = withTestedBots([...Object.values(PAPER_LINES), ...FABRIC_LINES]);
 
 export function lineNamed(name: LineName): PlatformLine {
   if (isPaperLineName(name)) return PAPER_LINES[name];
@@ -80,8 +86,13 @@ export function isFabricLine(line: PlatformLine): boolean {
   return line.paper instanceof FabricBuild;
 }
 
-export function lineOf(options: Pick<UpOptions, "line">): PlatformLine {
-  return lineNamed(options.line);
+export type LineChoice = Pick<UpOptions, "line"> & Partial<Pick<UpOptions, "fabricLoader">>;
+
+export function lineOf(options: LineChoice): PlatformLine {
+  const line = lineNamed(options.line);
+  const loader = options.fabricLoader ?? null;
+  if (loader === null || !(line.paper instanceof FabricBuild)) return line;
+  return { ...line, paper: line.paper.withLoader(loader) };
 }
 
 export function lineTopologies(line: PlatformLine): TopologyName[] {
@@ -97,11 +108,11 @@ export function requireVelocity(line: PlatformLine): VelocityArtifactId {
   return line.velocity;
 }
 
-export function requestedJava(options: Pick<UpOptions, "line" | "java">): number {
+export function requestedJava(options: LineChoice & Pick<UpOptions, "java">): number {
   return options.java ?? lineOf(options).paper.java;
 }
 
-export function javaImage(options: Pick<UpOptions, "line" | "java">, minimumJava: number): string {
+export function javaImage(options: LineChoice & Pick<UpOptions, "java">, minimumJava: number): string {
   return temurinJre(Math.max(requestedJava(options), minimumJava));
 }
 

@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, rmSync } from "node:fs";
 import { basename, join } from "node:path";
+import { z } from "zod";
 import { artifactPath, type ArtifactId } from "../lib/artifacts";
 import { patchYamlFile, renderVelocityToml, writeProperties, type ProxyBackend } from "../lib/config-files";
 import { readJarEntry } from "../lib/jar";
@@ -47,15 +48,37 @@ interface VelocityProfile {
   onlineMode: boolean;
 }
 
-const VELOCITY_PROFILES: Record<"proxy" | "botgate", VelocityProfile> = {
+const VELOCITY_PROFILES: Record<(typeof VIA_PROXIES)[number], VelocityProfile> = {
   proxy: { motd: "<aqua>modl dev network", onlineMode: true },
   botgate: { motd: "<aqua>modl dev network <dark_gray>(bot gate)", onlineMode: false },
 };
 
-const VIA_PROTOCOLS: Record<BackendName, number> = { latest: 778, legacy: 47 };
+const VIA_PROXIES = ["proxy", "botgate"] as const satisfies readonly DevServerName[];
+const PAPER_1_8_PROTOCOL = 47;
+const MINECRAFT_VERSION_ENTRY = "version.json";
+const minecraftVersionSchema = z.object({ protocol_version: z.number().int().positive() });
+
+async function jarProtocol(jar: string): Promise<number> {
+  const text = await readJarEntry(jar, MINECRAFT_VERSION_ENTRY);
+  if (text === null) throw new Error(`${jar} has no ${MINECRAFT_VERSION_ENTRY} to read its protocol version from`);
+  const content: unknown = JSON.parse(text);
+  return minecraftVersionSchema.parse(content).protocol_version;
+}
+
+async function viaProtocols(): Promise<Record<BackendName, number>> {
+  return { latest: await jarProtocol(artifactPath("paperLatest")), legacy: PAPER_1_8_PROTOCOL };
+}
+
+function viaConfigFile(dir: string): string {
+  return join(dir, "plugins", "viaversion", "config.yml");
+}
+
+export async function writeViaProtocols(): Promise<void> {
+  const protocols = await viaProtocols();
+  for (const name of VIA_PROXIES) patchYamlFile(viaConfigFile(devServerDir(name)), { "velocity-servers": protocols });
+}
 
 function writeProxyPluginConfigs(dir: string): void {
-  patchYamlFile(join(dir, "plugins", "viaversion", "config.yml"), { "velocity-servers": { ...VIA_PROTOCOLS } });
   writeText(join(dir, "plugins", "bStats", "config.txt"), `enabled=false\nserver-uuid=${randomUUID()}\nlog-errors=false\nlog-sent-data=false\nlog-response-status-text=false\n`);
 }
 

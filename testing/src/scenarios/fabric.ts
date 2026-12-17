@@ -1,8 +1,9 @@
 import { existsSync, mkdirSync, readdirSync, renameSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { ConsoleCommands, ConsolePatterns, PlayerCommands, RECORD_EVERY_PLAYER } from "../lib/contract";
-import { ensureArtifact, type ArtifactId } from "../lib/artifacts";
-import { installFabricServer, startFabricServerOnce } from "../lib/fabric";
+import { ensureArtifact, type ArtifactPin } from "../lib/artifacts";
+import { catalogFabricLoader, installFabricServer, startFabricServerOnce } from "../lib/fabric";
+import { fabricApiPin } from "../lib/fabric-artifacts";
 import { jsonField } from "../lib/http";
 import { RUNTIME_DIR } from "../lib/paths";
 import { requireFabricModJar } from "../lib/product";
@@ -19,6 +20,7 @@ const HELD_MODS = "held-mods";
 const RESTART_TIMEOUT_MS = 420_000;
 const REPLAYS_OFF = { enabled: false } as const;
 const UNSUPPORTED_MINECRAFT = "1.21.5";
+const UNSUPPORTED_MINECRAFT_FABRIC_API = "0.128.2+1.21.5";
 const REFUSED_START_LINE = "fabric-1.21.11";
 const SUPPORTED_MINECRAFT = REFUSED_START_LINE.slice("fabric-".length);
 const REFUSED_START_JAVA = 21;
@@ -136,7 +138,7 @@ export const fabricWithoutPacketEvents = defineScenario({
 interface RefusedStart {
   minecraft: string;
   serverDir: string;
-  fabricApi: ArtifactId | null;
+  fabricApi: ArtifactPin | null;
   reason: string;
   expectations: readonly (readonly [string, RegExp])[];
 }
@@ -145,7 +147,7 @@ async function expectRefusedStart(t: ScenarioContext, refused: RefusedStart): Pr
   const attempt = await t.step(
     `a Fabric ${refused.minecraft} server starts with the modl mod${refused.fabricApi === null ? " and no Fabric API" : " and Fabric API"}`,
     async () => {
-      const installDir = await installFabricServer(refused.minecraft, REFUSED_START_JAVA, t.logger);
+      const installDir = await installFabricServer(refused.minecraft, catalogFabricLoader(), REFUSED_START_JAVA, t.logger);
       const fabricApi = refused.fabricApi === null ? [] : [await ensureArtifact(refused.fabricApi, t.logger)];
       rmSync(refused.serverDir, { recursive: true, force: true });
       mkdirSync(refused.serverDir, { recursive: true });
@@ -175,7 +177,7 @@ export const fabricUnsupportedMinecraft = defineScenario({
     await expectRefusedStart(t, {
       minecraft: UNSUPPORTED_MINECRAFT,
       serverDir: join(RUNTIME_DIR, "fabric-unsupported-minecraft"),
-      fabricApi: "fabricApi1_21_5",
+      fabricApi: fabricApiPin(UNSUPPORTED_MINECRAFT_FABRIC_API),
       reason: "for its Minecraft version and missing adapter",
       expectations: [
         ["Fabric Loader names the supported Minecraft versions", WRONG_MINECRAFT],

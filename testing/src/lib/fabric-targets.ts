@@ -43,6 +43,44 @@ export function fabricLineName(target: FabricTarget): FabricLineName {
   return `fabric-${target.minecraft}`;
 }
 
-export function packetEventsMissing(target: FabricTarget): string | null {
-  return target.packetEvents.support === "supported" ? null : target.packetEvents.reason;
+const RANGE_COMPARATOR = /^(>=|<=|>|<|=)?(\d+(?:\.\d+)*)$/;
+
+const COMPARATORS = {
+  ">=": (order: number) => order >= 0,
+  "<=": (order: number) => order <= 0,
+  ">": (order: number) => order > 0,
+  "<": (order: number) => order < 0,
+  "=": (order: number) => order === 0,
+} as const satisfies Record<string, (order: number) => boolean>;
+
+type ComparatorOperator = keyof typeof COMPARATORS;
+
+function isComparatorOperator(value: string): value is ComparatorOperator {
+  return Object.hasOwn(COMPARATORS, value);
+}
+
+function satisfiesComparator(version: string, comparator: string, range: string): boolean {
+  const match = RANGE_COMPARATOR.exec(comparator);
+  const operator = match?.[1] ?? "=";
+  const bound = match?.[2];
+  if (bound === undefined || !isComparatorOperator(operator)) {
+    throw new Error(`${FABRIC_TARGETS_FILE}: the harness reads PacketEvents ranges as space-separated >=, <=, >, <, or = comparators of plain releases, not '${range}'`);
+  }
+  return COMPARATORS[operator](compareReleases(version, bound));
+}
+
+export function versionInRange(version: string, range: string): boolean {
+  if (!RELEASE.test(version)) throw new Error(`PacketEvents ${version} is not a plain release, so the harness cannot compare it with ${FABRIC_TARGETS_FILE}`);
+  return range.trim().split(/\s+/).every((comparator) => satisfiesComparator(version, comparator, range));
+}
+
+export function packetEventsMissing(target: FabricTarget, packetEventsVersion: string): string | null {
+  switch (target.packetEvents.support) {
+    case "supported":
+      return null;
+    case "unavailable":
+      return target.packetEvents.reason;
+    case "broken":
+      return versionInRange(packetEventsVersion, target.packetEvents.breaks) ? target.packetEvents.reason : null;
+  }
 }
