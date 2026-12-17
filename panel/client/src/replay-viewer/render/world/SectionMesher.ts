@@ -8,6 +8,8 @@ import { FluidMesher } from './FluidMesher.ts';
 import { LIGHT_SCALE, type LayerMesh, MeshBuilder, type QuadVertex } from './MeshBuilder.ts';
 import { BiomeTints } from './BiomeTints.ts';
 import type { Colormaps } from './Tints.ts';
+import { SECTION_BLOCKS_PER_AXIS } from '../../format/ReplayLimits.ts';
+import { blockIndex } from '../../format/WorldLayout.ts';
 
 export interface SectionMesh {
   readonly solid: LayerMesh;
@@ -65,19 +67,20 @@ export class SectionMesher {
       const originX = sectionX * 16;
       const originY = sectionY * 16;
       const originZ = sectionZ * 16;
-      for (let index = 0; index < 4096; index++) {
-        const stateIndex = states[index] ?? 0;
-        if (stateIndex === 0) continue;
-        const render = this.context.renders.get(stateIndex);
-        if (render.air) continue;
-        const localX = index & 15;
-        const localZ = (index >> 4) & 15;
-        const localY = index >> 8;
-        const x = originX + localX;
-        const y = originY + localY;
-        const z = originZ + localZ;
-        this.meshBlock(render, x, y, z, localX, localY, localZ);
-        if (render.block.fluid !== null) this.fluids.mesh(render, x, y, z, localX, localY, localZ);
+      for (let localY = 0; localY < SECTION_BLOCKS_PER_AXIS; localY++) {
+        for (let localZ = 0; localZ < SECTION_BLOCKS_PER_AXIS; localZ++) {
+          for (let localX = 0; localX < SECTION_BLOCKS_PER_AXIS; localX++) {
+            const stateIndex = states[blockIndex(localX, localY, localZ)] ?? 0;
+            if (stateIndex === 0) continue;
+            const render = this.context.renders.get(stateIndex);
+            if (render.air) continue;
+            const x = originX + localX;
+            const y = originY + localY;
+            const z = originZ + localZ;
+            this.meshBlock(render, x, y, z, localX, localY, localZ);
+            if (render.block.fluid !== null) this.fluids.mesh(render, x, y, z, localX, localY, localZ);
+          }
+        }
       }
     }
     return {

@@ -12,4 +12,9 @@ max-keyframes 4096
 max-sections 65536
 max-strings 131072
 max-uncompressed-bytes 268435456
+section-block-x-stride 1
+section-block-y-stride 256
+section-block-z-stride 16
+section-blocks-per-axis 16
+section-light-bytes 2048
 section-states 4096

@@ -11,11 +11,21 @@ import {
   type ReplayKeyframe,
   type ReplayWorldSection,
 } from "@proto/modl/v1/replay_format_pb";
-import { BIOME_CELL_X_STRIDE, BIOME_CELL_Y_STRIDE, BIOME_CELL_Z_STRIDE, BIOME_CELLS_PER_AXIS, SECTION_STATES } from "./replay-limits";
+import {
+  BIOME_CELL_X_STRIDE,
+  BIOME_CELL_Y_STRIDE,
+  BIOME_CELL_Z_STRIDE,
+  BIOME_CELLS_PER_AXIS,
+  SECTION_BLOCK_X_STRIDE,
+  SECTION_BLOCK_Y_STRIDE,
+  SECTION_BLOCK_Z_STRIDE,
+  SECTION_BLOCKS_PER_AXIS,
+  SECTION_STATES,
+} from "./replay-limits";
 
 export const REPLAY_FORMAT_VERSION = 5;
 const MAGIC = "MODL";
-const BLOCKS_PER_BIOME_CELL = 16 / BIOME_CELLS_PER_AXIS;
+const BLOCKS_PER_BIOME_CELL = SECTION_BLOCKS_PER_AXIS / BIOME_CELLS_PER_AXIS;
 
 export interface TimedEvent {
   timeMs: number;
@@ -124,7 +134,7 @@ export function blockAtEnd(replay: ParsedReplay, world: number, x: number, y: nu
 }
 
 function biomeCellOf(coordinate: number): number {
-  return Math.floor((coordinate & 15) / BLOCKS_PER_BIOME_CELL);
+  return Math.floor(localCoordinate(coordinate) / BLOCKS_PER_BIOME_CELL);
 }
 
 export function biomeAt(replay: ParsedReplay, world: number, x: number, y: number, z: number): string | null {
@@ -137,7 +147,15 @@ export function biomeAt(replay: ParsedReplay, world: number, x: number, y: numbe
 function sectionState(replay: ParsedReplay, world: number, x: number, y: number, z: number): number {
   const section = replay.sections.get(sectionKey(world, x >> 4, y >> 4, z >> 4));
   if (section?.states.length !== SECTION_STATES) return 0;
-  return section.states[((y & 15) << 8) | ((z & 15) << 4) | (x & 15)] ?? 0;
+  return section.states[sectionBlock(x, y, z)] ?? 0;
+}
+
+function localCoordinate(coordinate: number): number {
+  return coordinate & (SECTION_BLOCKS_PER_AXIS - 1);
+}
+
+function sectionBlock(x: number, y: number, z: number): number {
+  return localCoordinate(y) * SECTION_BLOCK_Y_STRIDE + localCoordinate(z) * SECTION_BLOCK_Z_STRIDE + localCoordinate(x) * SECTION_BLOCK_X_STRIDE;
 }
 
 function describe(state: ReplayBlockState | undefined): BlockAt {

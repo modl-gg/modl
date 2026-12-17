@@ -1,5 +1,6 @@
 package gg.modl.minecraft.replay.recording;
 
+import gg.modl.minecraft.replay.format.ReplayLimits;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -134,15 +135,20 @@ final class ColumnHistory {
             int sectionY = section.getSectionY();
             if (!column.holdsSection(sectionY) || !entry.sectionYs.contains(sectionY)) continue;
             DecodedSection current = column.section(sectionY);
-            for (int index = 0; index < DecodedSection.BLOCKS; index++) {
-                int state = section.stateAt(index);
-                if (state == stateAt(current, index)) continue;
-                int x = baseX | (index & 15);
-                int y = (sectionY << 4) | (index >> 8);
-                int z = baseZ | ((index >> 4) & 15);
-                column.set(x, y, z, state);
-                if (current == null) current = column.section(sectionY);
-                sink.changed(world, x, y, z, state);
+            for (int localY = 0; localY < ReplayLimits.SECTION_BLOCKS_PER_AXIS; localY++) {
+                for (int localZ = 0; localZ < ReplayLimits.SECTION_BLOCKS_PER_AXIS; localZ++) {
+                    for (int localX = 0; localX < ReplayLimits.SECTION_BLOCKS_PER_AXIS; localX++) {
+                        int index = ReplayLimits.sectionBlock(localX, localY, localZ);
+                        int state = section.stateAt(index);
+                        if (state == stateAt(current, index)) continue;
+                        int x = baseX | localX;
+                        int y = (sectionY << 4) | localY;
+                        int z = baseZ | localZ;
+                        column.set(x, y, z, state);
+                        if (current == null) current = column.section(sectionY);
+                        sink.changed(world, x, y, z, state);
+                    }
+                }
             }
         }
     }

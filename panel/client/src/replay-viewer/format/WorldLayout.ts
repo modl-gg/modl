@@ -4,6 +4,10 @@ import {
   BIOME_CELL_Z_STRIDE,
   BIOME_CELLS_PER_AXIS,
   MAX_UNCOMPRESSED_BYTES,
+  SECTION_BLOCK_X_STRIDE,
+  SECTION_BLOCK_Y_STRIDE,
+  SECTION_BLOCK_Z_STRIDE,
+  SECTION_BLOCKS_PER_AXIS,
   SECTION_STATES,
 } from './ReplayLimits.ts';
 import { ReplayFormatError } from './ReplayModel.ts';
@@ -14,7 +18,6 @@ const OFFSET_XZ = XZ_BITS / 2;
 const OFFSET_Y = Y_BITS / 2;
 
 export const SECTION_VOLUME = SECTION_STATES;
-export const LIGHT_BYTES = SECTION_VOLUME / 2;
 const MAX_COMPACT_STATE = 0xffff;
 
 export type SectionStates = Uint16Array<ArrayBuffer> | Uint32Array<ArrayBuffer>;
@@ -43,7 +46,11 @@ export function unpackSectionKey(key: number): [number, number, number] {
 }
 
 export function blockIndex(localX: number, localY: number, localZ: number): number {
-  return (localY << 8) | (localZ << 4) | localX;
+  return localY * SECTION_BLOCK_Y_STRIDE + localZ * SECTION_BLOCK_Z_STRIDE + localX * SECTION_BLOCK_X_STRIDE;
+}
+
+function blockLocal(index: number, stride: number): number {
+  return Math.floor(index / stride) % SECTION_BLOCKS_PER_AXIS;
 }
 
 export function blockSectionKey(x: number, y: number, z: number): number {
@@ -54,7 +61,7 @@ export function localIndex(x: number, y: number, z: number): number {
   return blockIndex(x & 15, y & 15, z & 15);
 }
 
-const BLOCKS_PER_BIOME_CELL = 16 / BIOME_CELLS_PER_AXIS;
+const BLOCKS_PER_BIOME_CELL = SECTION_BLOCKS_PER_AXIS / BIOME_CELLS_PER_AXIS;
 
 function biomeCellOf(coordinate: number): number {
   return Math.floor((coordinate & 15) / BLOCKS_PER_BIOME_CELL);
@@ -99,7 +106,11 @@ export class SectionBudget {
 export type BlockVisitor<T> = (x: number, y: number, z: number, value: T) => void;
 
 export function blockOrigin(sectionX: number, sectionY: number, sectionZ: number, index: number): [number, number, number] {
-  return [sectionX * 16 + (index & 15), sectionY * 16 + (index >> 8), sectionZ * 16 + ((index >> 4) & 15)];
+  return [
+    sectionX * SECTION_BLOCKS_PER_AXIS + blockLocal(index, SECTION_BLOCK_X_STRIDE),
+    sectionY * SECTION_BLOCKS_PER_AXIS + blockLocal(index, SECTION_BLOCK_Y_STRIDE),
+    sectionZ * SECTION_BLOCKS_PER_AXIS + blockLocal(index, SECTION_BLOCK_Z_STRIDE),
+  ];
 }
 
 export class SparseBlockMap<T> {

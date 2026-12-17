@@ -456,7 +456,7 @@ class ReplayComposerTest {
     private static byte[] legacyChunk(boolean groundUp, int x, int y, int z, int state) {
         ByteArrayOutputStream data = new ByteArrayOutputStream();
         byte[] blocks = new byte[8192];
-        int index = DecodedSection.index(x, y, z);
+        int index = ReplayLimits.sectionBlock(x, y, z);
         blocks[index * 2] = (byte) (state & 0xFF);
         blocks[index * 2 + 1] = (byte) (state >> 8);
         data.write(blocks, 0, blocks.length);
@@ -579,7 +579,7 @@ class ReplayComposerTest {
         ReplayBlockState stateAt(int x, int y, int z) {
             ReplayWorldSection section = sections.get((x >> 4) + "," + (y >> 4) + "," + (z >> 4));
             if (section == null) return palette.get(0);
-            return palette.get(section.getStates(DecodedSection.index(x & 15, y & 15, z & 15)));
+            return palette.get(section.getStates(ReplayLimits.sectionBlock(x & 15, y & 15, z & 15)));
         }
     }
 }

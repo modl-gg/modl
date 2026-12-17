@@ -10,7 +10,12 @@ public final class ReplayLimits {
     public static final int MAX_BLOCK_STATES = 131_072;
     public static final int MAX_STRINGS = 131_072;
     public static final int MAX_BLOCK_ENTITIES = 65_536;
-    public static final int SECTION_STATES = 4_096;
+    public static final int SECTION_BLOCKS_PER_AXIS = 16;
+    public static final int SECTION_BLOCK_X_STRIDE = 1;
+    public static final int SECTION_BLOCK_Z_STRIDE = SECTION_BLOCKS_PER_AXIS;
+    public static final int SECTION_BLOCK_Y_STRIDE = SECTION_BLOCKS_PER_AXIS * SECTION_BLOCKS_PER_AXIS;
+    public static final int SECTION_STATES = SECTION_BLOCK_Y_STRIDE * SECTION_BLOCKS_PER_AXIS;
+    public static final int SECTION_LIGHT_BYTES = SECTION_STATES / 2;
     public static final int BIOME_CELLS_PER_AXIS = 4;
     public static final int BIOME_CELL_X_STRIDE = 1;
     public static final int BIOME_CELL_Z_STRIDE = BIOME_CELLS_PER_AXIS;
@@ -18,6 +23,10 @@ public final class ReplayLimits {
     public static final int BIOME_CELLS = BIOME_CELL_Y_STRIDE * BIOME_CELLS_PER_AXIS;
 
     private ReplayLimits() {
+    }
+
+    public static int sectionBlock(int localX, int localY, int localZ) {
+        return localY * SECTION_BLOCK_Y_STRIDE + localZ * SECTION_BLOCK_Z_STRIDE + localX * SECTION_BLOCK_X_STRIDE;
     }
 
     public static int biomeCell(int cellX, int cellY, int cellZ) {

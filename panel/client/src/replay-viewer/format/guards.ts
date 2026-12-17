@@ -1,7 +1,7 @@
 import type { BlockState } from './BlockState.ts';
 import type { DimensionInfo, ReplaySection, WorldDimension } from './ReplayModel.ts';
-import { BIOME_CELLS } from './ReplayLimits.ts';
-import { LIGHT_BYTES, SECTION_VOLUME, type SectionStates } from './WorldLayout.ts';
+import { BIOME_CELLS, SECTION_LIGHT_BYTES } from './ReplayLimits.ts';
+import { SECTION_VOLUME, type SectionStates } from './WorldLayout.ts';
 
 export type JsonRecord = Readonly<Record<string, unknown>>;
 
@@ -35,7 +35,7 @@ function isStates(value: unknown): value is SectionStates | null {
 }
 
 function isLight(value: unknown): value is Uint8Array | null {
-  return value === null || (value instanceof Uint8Array && value.length === LIGHT_BYTES);
+  return value === null || (value instanceof Uint8Array && value.length === SECTION_LIGHT_BYTES);
 }
 
 export function isSection(value: unknown): value is ReplaySection {

@@ -7,7 +7,12 @@ export const MAX_KEYFRAMES = 4_096;
 export const MAX_SECTIONS = 65_536;
 export const MAX_STRINGS = 131_072;
 export const MAX_UNCOMPRESSED_BYTES = 256 * 1024 * 1024;
-export const SECTION_STATES = 4_096;
+export const SECTION_BLOCKS_PER_AXIS = 16;
+export const SECTION_BLOCK_X_STRIDE = 1;
+export const SECTION_BLOCK_Z_STRIDE = SECTION_BLOCKS_PER_AXIS;
+export const SECTION_BLOCK_Y_STRIDE = SECTION_BLOCKS_PER_AXIS * SECTION_BLOCKS_PER_AXIS;
+export const SECTION_STATES = SECTION_BLOCK_Y_STRIDE * SECTION_BLOCKS_PER_AXIS;
+export const SECTION_LIGHT_BYTES = SECTION_STATES / 2;
 export const BIOME_CELLS_PER_AXIS = 4;
 export const BIOME_CELL_X_STRIDE = 1;
 export const BIOME_CELL_Z_STRIDE = BIOME_CELLS_PER_AXIS;
@@ -29,5 +34,10 @@ export const REPLAY_LIMITS: ReadonlyMap<string, number> = new Map([
   ['max-sections', MAX_SECTIONS],
   ['max-strings', MAX_STRINGS],
   ['max-uncompressed-bytes', MAX_UNCOMPRESSED_BYTES],
+  ['section-block-x-stride', SECTION_BLOCK_X_STRIDE],
+  ['section-block-y-stride', SECTION_BLOCK_Y_STRIDE],
+  ['section-block-z-stride', SECTION_BLOCK_Z_STRIDE],
+  ['section-blocks-per-axis', SECTION_BLOCKS_PER_AXIS],
+  ['section-light-bytes', SECTION_LIGHT_BYTES],
   ['section-states', SECTION_STATES],
 ]);

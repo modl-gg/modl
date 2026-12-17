@@ -46,8 +46,18 @@ import {
   type ReplayWorld,
   type TargetStateData,
 } from './ReplayModel.ts';
-import { BIOME_CELLS, MAX_BLOCK_ENTITIES, MAX_BLOCK_STATES, MAX_EVENTS, MAX_FRAME_BYTES, MAX_KEYFRAMES, MAX_SECTIONS, MAX_STRINGS } from './ReplayLimits.ts';
-import { LIGHT_BYTES, SECTION_VOLUME, SectionBudget, createStates, requireBlock, requireSection } from './WorldLayout.ts';
+import {
+  BIOME_CELLS,
+  MAX_BLOCK_ENTITIES,
+  MAX_BLOCK_STATES,
+  MAX_EVENTS,
+  MAX_FRAME_BYTES,
+  MAX_KEYFRAMES,
+  MAX_SECTIONS,
+  MAX_STRINGS,
+  SECTION_LIGHT_BYTES,
+} from './ReplayLimits.ts';
+import { SECTION_VOLUME, SectionBudget, createStates, requireBlock, requireSection } from './WorldLayout.ts';
 
 const FIXED_POINT = 4096;
 
@@ -251,8 +261,8 @@ class FrameDecoder {
     requireSection(value.x, value.y, value.z);
     if (++this.sectionCount > MAX_SECTIONS) throw new ReplayFormatError('too many sections');
     const states = this.sectionStates(value.states);
-    const skyLight = value.skyLight.length === LIGHT_BYTES ? value.skyLight.slice() : null;
-    const blockLight = value.blockLight.length === LIGHT_BYTES ? value.blockLight.slice() : null;
+    const skyLight = value.skyLight.length === SECTION_LIGHT_BYTES ? value.skyLight.slice() : null;
+    const blockLight = value.blockLight.length === SECTION_LIGHT_BYTES ? value.blockLight.slice() : null;
     const biomes = this.sectionBiomes(value.biomes);
     if (states === null && skyLight === null && blockLight === null && biomes === null) return;
     this.budget.charge((states?.byteLength ?? 0) + (skyLight?.byteLength ?? 0) + (blockLight?.byteLength ?? 0) + (biomes?.byteLength ?? 0));
