@@ -9,7 +9,7 @@ import { LIGHT_SCALE, type LayerMesh, MeshBuilder, type QuadVertex } from './Mes
 import { BiomeTints } from './BiomeTints.ts';
 import type { Colormaps } from './Tints.ts';
 import { SECTION_BLOCKS_PER_AXIS } from '../../format/ReplayLimits.ts';
-import { blockIndex } from '../../format/WorldLayout.ts';
+import { blockIndex, sectionOrigin } from '../../format/WorldLayout.ts';
 
 export interface SectionMesh {
   readonly solid: LayerMesh;
@@ -64,9 +64,9 @@ export class SectionMesher {
     const world = this.context.world;
     const states = world.section(sectionX, sectionY, sectionZ)?.states ?? null;
     if (states !== null) {
-      const originX = sectionX * 16;
-      const originY = sectionY * 16;
-      const originZ = sectionZ * 16;
+      const originX = sectionOrigin(sectionX);
+      const originY = sectionOrigin(sectionY);
+      const originZ = sectionOrigin(sectionZ);
       for (let localY = 0; localY < SECTION_BLOCKS_PER_AXIS; localY++) {
         for (let localZ = 0; localZ < SECTION_BLOCKS_PER_AXIS; localZ++) {
           for (let localX = 0; localX < SECTION_BLOCKS_PER_AXIS; localX++) {

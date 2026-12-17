@@ -26,8 +26,14 @@ export type SectionStates = Uint16Array<ArrayBuffer> | Uint32Array<ArrayBuffer>;
 export const MAX_SECTION_XZ = OFFSET_XZ - 1;
 export const MAX_SECTION_Y = OFFSET_Y - 1;
 
-function sectionOf(coordinate: number): number {
+export const SECTION_CENTER = SECTION_BLOCKS_PER_AXIS / 2;
+
+export function sectionOf(coordinate: number): number {
   return coordinate >> SECTION_SHIFT;
+}
+
+export function sectionOrigin(section: number): number {
+  return section * SECTION_BLOCKS_PER_AXIS;
 }
 
 function localOf(coordinate: number): number {
@@ -117,9 +123,9 @@ export type BlockVisitor<T> = (x: number, y: number, z: number, value: T) => voi
 
 export function blockOrigin(sectionX: number, sectionY: number, sectionZ: number, index: number): [number, number, number] {
   return [
-    sectionX * SECTION_BLOCKS_PER_AXIS + blockLocal(index, SECTION_BLOCK_X_STRIDE),
-    sectionY * SECTION_BLOCKS_PER_AXIS + blockLocal(index, SECTION_BLOCK_Y_STRIDE),
-    sectionZ * SECTION_BLOCKS_PER_AXIS + blockLocal(index, SECTION_BLOCK_Z_STRIDE),
+    sectionOrigin(sectionX) + blockLocal(index, SECTION_BLOCK_X_STRIDE),
+    sectionOrigin(sectionY) + blockLocal(index, SECTION_BLOCK_Y_STRIDE),
+    sectionOrigin(sectionZ) + blockLocal(index, SECTION_BLOCK_Z_STRIDE),
   ];
 }
 

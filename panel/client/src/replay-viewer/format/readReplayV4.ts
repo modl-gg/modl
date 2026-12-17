@@ -14,7 +14,7 @@ import {
   type ReplaySection,
 } from './ReplayModel.ts';
 import { MAX_BLOCK_STATES, MAX_EVENTS, MAX_SECTIONS } from './ReplayLimits.ts';
-import { SectionBudget, type SectionStates, blockSectionKey, localIndex, requireBlock, statesHolding } from './WorldLayout.ts';
+import { SectionBudget, type SectionStates, blockSectionKey, localIndex, requireBlock, sectionOf, statesHolding } from './WorldLayout.ts';
 
 const MAX_SNAPSHOT_BLOCKS = 16_000_000;
 const PLAYER_ID_BASE = 2_000_000_000;
@@ -183,7 +183,7 @@ function readEnchantments(reader: Reader, present: boolean): boolean {
   return count > 0;
 }
 
-function sectionOf(section: SectionBuilder): ReplaySection {
+function builtSection(section: SectionBuilder): ReplaySection {
   return { x: section.x, y: section.y, z: section.z, states: section.states, skyLight: null, blockLight: null, biomes: null };
 }
 
@@ -224,7 +224,7 @@ export function readReplayV4(bytes: Uint8Array): ParsedReplay {
     let section = sections.get(key);
     if (section === undefined) {
       if (sections.size >= MAX_SECTIONS) throw new ReplayFormatError('too many sections');
-      section = { x: x >> 4, y: y >> 4, z: z >> 4, states: null };
+      section = { x: sectionOf(x), y: sectionOf(y), z: sectionOf(z), states: null };
       sections.set(key, section);
     }
     const states = statesHolding(section.states, state);
@@ -441,7 +441,7 @@ export function readReplayV4(bytes: Uint8Array): ParsedReplay {
     },
     palette: palette.states,
     biomeKeys: [],
-    worlds: new Map([[0, { dimension, sections: [...sections.values()].map(sectionOf) }]]),
+    worlds: new Map([[0, { dimension, sections: [...sections.values()].map(builtSection) }]]),
     keyframes: [],
     events,
   };

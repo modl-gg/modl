@@ -55,6 +55,7 @@ import {
   MAX_KEYFRAMES,
   MAX_SECTIONS,
   MAX_STRINGS,
+  SECTION_BLOCKS_PER_AXIS,
   SECTION_LIGHT_BYTES,
 } from './ReplayLimits.ts';
 import { SECTION_VOLUME, SectionBudget, createStates, requireBlock, requireSection } from './WorldLayout.ts';
@@ -242,7 +243,7 @@ class FrameDecoder {
 
   dimension(value: ReplayDimension | undefined): DimensionInfo {
     if (value === undefined) return { ...DEFAULT_DIMENSION, world: 0 };
-    if (value.height === 0 || value.height > 4096 || value.height % 16 !== 0) throw new ReplayFormatError('invalid dimension height');
+    if (value.height === 0 || value.height > 4096 || value.height % SECTION_BLOCKS_PER_AXIS !== 0) throw new ReplayFormatError('invalid dimension height');
     return { world: value.world, key: value.key === '' ? DEFAULT_DIMENSION.key : value.key, minY: value.minY, height: value.height, hasSkyLight: value.hasSkyLight };
   }
 
@@ -257,7 +258,7 @@ class FrameDecoder {
   }
 
   section(value: SectionFrame): void {
-    if (value.states.length !== SECTION_VOLUME && value.states.length !== 0) throw new ReplayFormatError('section without 4096 states');
+    if (value.states.length !== SECTION_VOLUME && value.states.length !== 0) throw new ReplayFormatError(`section without ${String(SECTION_VOLUME)} states`);
     requireSection(value.x, value.y, value.z);
     if (++this.sectionCount > MAX_SECTIONS) throw new ReplayFormatError('too many sections');
     const states = this.sectionStates(value.states);
