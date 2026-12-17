@@ -90,6 +90,16 @@ class ModTargetsTest {
     }
 
     @Test
+    fun aBlankReasonIsRefused() {
+        assertRefused(targets(entry("1.20.1", 17, """{"support":"unavailable","reason":" "}""")), "targets[0].packetEvents.reason ' ' does not match")
+    }
+
+    @Test
+    fun aReleaseWithATrailingNewlineIsRefused() {
+        assertRefused(targets(entry("1.21.11\\n", 21, """{"support":"supported"}""")), "targets[0].minecraft '1.21.11\n' does not match")
+    }
+
+    @Test
     fun aSupportedTargetWithAReasonIsRefused() {
         assertRefused(targets(entry("26.2", 25, """{"support":"supported","reason":"works"}""")), "has the unknown field reason")
     }

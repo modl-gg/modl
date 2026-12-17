@@ -7,7 +7,7 @@ const ATTEMPT = z.object({ seconds: z.number().optional(), reason: z.string().op
 
 const SUITE_RESULT = z.object({
   scenario: z.string(),
-  status: z.enum(["passed", "failed", "skipped", "known-broken"]),
+  status: z.enum(["passed", "failed", "skipped", "known-broken", "inconclusive"]),
   seconds: z.number().optional(),
   reason: z.string().optional(),
   report: z.string().optional(),
@@ -29,6 +29,7 @@ export const SUITE_SUMMARY = z.object({
   skipped: z.number(),
   knownBroken: z.number(),
   flaky: z.number(),
+  inconclusive: z.number(),
   ok: z.boolean(),
   teardown: TEARDOWN.nullable(),
   results: z.array(SUITE_RESULT),
@@ -41,3 +42,21 @@ export type SuiteStatus = SuiteResult["status"];
 export type KnownBreakageNote = z.infer<typeof KNOWN_BREAKAGE_NOTE>;
 export type KnownBreakageResult = z.infer<typeof KNOWN_BREAKAGE_RESULT>;
 export type Teardown = z.infer<typeof TEARDOWN>;
+
+export type SuiteCounts = Pick<SuiteSummary, "passed" | "failed" | "skipped" | "knownBroken" | "flaky" | "inconclusive">;
+
+export function isFlaky(result: SuiteResult): boolean {
+  return result.status === "passed" && (result.firstAttempt !== undefined || result.knownOccurrences !== undefined);
+}
+
+export function suiteCounts(results: readonly SuiteResult[]): SuiteCounts {
+  const count = (status: SuiteStatus) => results.filter((result) => result.status === status).length;
+  return {
+    passed: count("passed"),
+    failed: count("failed"),
+    skipped: count("skipped"),
+    knownBroken: count("known-broken"),
+    flaky: results.filter(isFlaky).length,
+    inconclusive: count("inconclusive"),
+  };
+}

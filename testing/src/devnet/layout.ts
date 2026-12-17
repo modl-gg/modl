@@ -84,5 +84,6 @@ export function devServerState(name: DevServerName): ServerState {
     rconPort: null,
     httpPort: null,
     hasConsole: true,
+    cpus: null,
   };
 }

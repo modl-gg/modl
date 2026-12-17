@@ -19,7 +19,7 @@ import gg.modl.backend.instance.InstanceContext;
 import gg.modl.backend.instance.InstanceProperties;
 import gg.modl.backend.instance.PublicUrls;
 import gg.modl.backend.player.data.Player;
-import gg.modl.backend.player.repository.PlayerNotification;
+import gg.modl.backend.player.data.PlayerNotification;
 import gg.modl.backend.player.repository.PlayerRepository;
 import gg.modl.backend.player.service.PlayerNotificationLinks;
 import gg.modl.backend.player.service.SyncProtoFactory;
@@ -65,8 +65,8 @@ class TicketNotificationServiceTest {
         ArgumentCaptor<PlayerNotification> stored = ArgumentCaptor.forClass(PlayerNotification.class);
         verify(players).addNotification(eq("player-1"), stored.capture());
         assertEquals(NOW, stored.getValue().createdAt());
-        assertEquals("TICKET_CLOSED", stored.getValue().payload().get("type"));
-        assertEquals(stored.getValue().id(), stored.getValue().payload().get("id"));
+        assertEquals(TicketNotificationService.TICKET_CLOSED_TYPE, stored.getValue().type());
+        assertEquals("Your ticket #A-1 has been closed", stored.getValue().message());
     }
 
     @Test
@@ -92,7 +92,7 @@ class TicketNotificationServiceTest {
         String path = "/ticket/A-1?key=" + TicketHarness.ACCESS_KEY;
         ArgumentCaptor<PlayerNotification> stored = ArgumentCaptor.forClass(PlayerNotification.class);
         verify(players).addNotification(eq("player-1"), stored.capture());
-        assertEquals(Map.of("ticketId", "A-1", PlayerNotificationLinks.TICKET_PATH, path), stored.getValue().payload().get("data"));
+        assertEquals(Map.of("ticketId", "A-1", PlayerNotificationLinks.TICKET_PATH, path), stored.getValue().data());
         verify(realtime).pushPlayerNotifications(any(), argThat(pushed -> pushed.size() == 1
             && pushedTicketUrl(pushed.getFirst()).equals("https://panel.example.com" + path)
             && !pushed.getFirst().getData().getFieldsMap().containsKey(PlayerNotificationLinks.TICKET_PATH)));

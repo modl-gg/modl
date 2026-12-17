@@ -38,7 +38,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
-final class MinecraftTicketProtoMapper {
+public final class MinecraftTicketProtoMapper {
     private MinecraftTicketProtoMapper() {
     }
 
@@ -63,7 +63,7 @@ final class MinecraftTicketProtoMapper {
         return response.build();
     }
 
-    static ReportsResponse toReportsResponse(int status, List<MinecraftReportView> reports) {
+    public static ReportsResponse toReportsResponse(int status, List<MinecraftReportView> reports) {
         ReportsResponse.Builder response = ReportsResponse.newBuilder()
             .setStatus(status);
         addAll(reports, MinecraftTicketProtoMapper::toReportEntry, response::addReports);

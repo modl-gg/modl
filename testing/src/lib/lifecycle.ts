@@ -30,6 +30,7 @@ import {
   type UpOptions,
 } from "./state";
 import { containerName, projectName } from "./topologies/compose";
+import { containerCpus } from "./topologies/cpu-budget";
 import { publishedPorts, TOPOLOGIES } from "./topologies/index";
 import { BOT_GATEWAY_SERVICE, botGatewayVersion, waitForBotGateway } from "./topologies/bot-gateway";
 import { RELEASE_MIRROR_SERVICE, ReleaseMirror } from "./topologies/release-mirror";
@@ -62,8 +63,10 @@ function buildState(
   credentials: InstanceCredentials,
 ): EnvironmentState {
   const topology = definition.name;
+  const specs = definition.servers(options);
+  const cpus = containerCpus(specs, settings().cpuBudget);
   const servers = Object.fromEntries(
-    definition.servers(options).map((spec) => [
+    specs.map((spec) => [
       spec.name,
       {
         name: spec.name,
@@ -77,6 +80,7 @@ function buildState(
         rconPort: spec.ports.rcon ?? null,
         httpPort: spec.ports.http ?? null,
         hasConsole: isMinecraftKind(spec.kind),
+        cpus: cpus.get(spec.name) ?? null,
       } satisfies ServerState,
     ]),
   );

@@ -68,7 +68,7 @@ public class StorageMetadataService {
         }
         Instant now = clock.instant();
         StorageFile file = new StorageFile(
-            key, StorageKeyUtils.extractFileName(key), size, contentType, StorageKeyUtils.categorizeFile(key), now);
+            key, StorageKeyUtils.extractFileName(key), size, contentType, StorageKeyUtils.recordedCategory(key), now);
         if (!storageFileRepository.insertIfAbsent(file, reservation.get().origin(), unattachedExpiry(key, now))) {
             return UploadConfirmation.ALREADY_RECORDED;
         }
@@ -78,7 +78,7 @@ public class StorageMetadataService {
 
     @Nullable
     private Instant unattachedExpiry(String key, Instant confirmedAt) {
-        return StorageKeyUtils.mediaCategoryOf(key)
+        return StorageKeyUtils.categoryOf(key)
             .filter(MediaCategory::attachedOnSubmission)
             .map(category -> confirmedAt.plus(unattachedUploadTtl))
             .orElse(null);

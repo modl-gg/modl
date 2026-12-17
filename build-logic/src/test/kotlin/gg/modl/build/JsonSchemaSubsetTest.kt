@@ -32,6 +32,19 @@ class JsonSchemaSubsetTest {
     }
 
     @Test
+    fun aDollarAnchorsAtTheEndOfTheTextLikeEcmaScript() {
+        assertEquals(listOf("name 'a\n' does not match ^[a-z]+$"), problems("""{"name":"a\n"}"""))
+    }
+
+    @Test
+    fun aDollarInAClassOrEscapedStaysALiteralDollar() {
+        val schema = JsonSchemaSubset.parse("""{"type":"string","pattern":"^[$]\\$$"}""", "s.json")
+
+        assertEquals(emptyList<String>(), schema.problems("$$"))
+        assertEquals(listOf("the document '$$\n' does not match ^[$]\\$$"), schema.problems("$$\n"))
+    }
+
+    @Test
     fun aDiscriminatedFormReportsTheProblemsOfTheFormItNames() {
         val schema = JsonSchemaSubset.parse(FORMS, "forms.json")
 

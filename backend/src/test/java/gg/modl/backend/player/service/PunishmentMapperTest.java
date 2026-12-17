@@ -70,7 +70,7 @@ class PunishmentMapperTest {
         data.put("reason", "reported by Alex");
         Punishment punishment = punishment(6, List.of(autoNote()), data);
 
-        assertEquals("reported by Alex", PunishmentMapper.toPunishmentView(punishment, types).data().get("reason"));
+        assertEquals("reported by Alex", TestPunishmentViews.of(punishment, types).data().get("reason"));
     }
 
     private String descriptionShownToThePlayer(int typeOrdinal, String reason) {
@@ -114,7 +114,7 @@ class PunishmentMapperTest {
     void anUnknownIssuerIsLabelledUnknownInEveryView() {
         Punishment punishment = issuedBy(PunishmentIssuerKind.UNKNOWN, null, null);
 
-        assertEquals("Unknown", PunishmentMapper.toPunishmentView(punishment, types).issuerName());
+        assertEquals("Unknown", TestPunishmentViews.of(punishment, types).issuerName());
         assertEquals("Unknown", PunishmentMapper.toSimplePunishment(punishment, types, statusCalculator, Map.of()).issuerName());
     }
 

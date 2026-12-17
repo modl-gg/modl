@@ -18,21 +18,27 @@ import gg.modl.backend.player.dto.request.MinecraftCreatePlayerNoteRequest;
 import gg.modl.backend.player.dto.response.AcknowledgeResult;
 import gg.modl.backend.player.dto.response.CreateNoteResult;
 import gg.modl.backend.player.dto.response.LinkedAccountsResult;
+import gg.modl.backend.player.dto.response.OnlinePlayerView;
 import gg.modl.backend.player.dto.response.OnlinePlayersResult;
 import gg.modl.backend.player.dto.response.PaginatedNotesResult;
 import gg.modl.backend.player.dto.response.PaginatedPunishmentsResult;
 import gg.modl.backend.player.dto.response.PardonResult;
+import gg.modl.backend.player.dto.response.PlayerAccountView;
 import gg.modl.backend.player.dto.response.PlayerFetchResult;
 import gg.modl.backend.player.dto.response.PlayerLookupResult;
+import gg.modl.backend.player.dto.response.PlayerLookupView;
+import gg.modl.backend.player.dto.response.PlayerNoteView;
 import gg.modl.backend.player.dto.response.PlayerProfileResult;
 import gg.modl.backend.player.dto.response.PlayerReportsResult;
 import gg.modl.backend.player.dto.response.PunishmentView;
-import gg.modl.backend.player.dto.response.SimpleActionResult;
 import gg.modl.backend.player.service.MinecraftPlayerService;
 import gg.modl.backend.player.service.PlayerLookupService;
 import gg.modl.backend.player.data.PlayerNoteKind;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.support.ApplicationJson;
+import gg.modl.backend.ticket.data.Ticket;
+import gg.modl.backend.ticket.dto.response.MinecraftReportView;
+import gg.modl.backend.player.service.TestPunishmentViews;
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.Instant;
 import java.util.List;
@@ -48,9 +54,12 @@ class MinecraftPlayerV1EnvelopeGoldenTest {
 
 
     private static final String UUID = "11111111-2222-3333-4444-555555555555";
-    private static final Map<String, Object> PROFILE = Map.of("id", "player-id");
-    private static final Map<String, Object> DATA = Map.of("minecraftUuid", UUID);
-    private static final Map<String, Object> NOTE = Map.of("id", "note-1", "text", "hi");
+    private static final PlayerAccountView PROFILE = PlayerAccountView.unknown(UUID, "Byteful");
+    private static final String PROFILE_JSON = "{\"minecraftUuid\":\"" + UUID + "\",\"usernames\":[{\"username\":\"Byteful\"}],"
+        + "\"notes\":[],\"ipAddresses\":[],\"punishments\":[],\"pendingNotifications\":[],\"data\":{}}";
+    private static final PlayerLookupView DATA = PlayerLookupView.unknown(UUID, "Byteful");
+    private static final PlayerNoteView NOTE =
+        new PlayerNoteView("note-1", "hi", Instant.EPOCH, null, null, PlayerNoteKind.NOTE);
     private static final String PLAYER_NOT_FOUND_BODY =
         "{\"status\":404,\"error\":\"Player not found\",\"message\":\"Player not found\",\"code\":\"NOT_FOUND\"}";
 
@@ -80,6 +89,19 @@ class MinecraftPlayerV1EnvelopeGoldenTest {
     }
 
     @Test
+    void getOnlinePlayersRendersEachPlayer() throws Exception {
+        when(playerService.getOnlinePlayers(any(), any())).thenReturn(new OnlinePlayersResult(List.of(
+            new OnlinePlayerView(UUID, "Byteful", Instant.EPOCH, 12_000L),
+            new OnlinePlayerView(UUID, "Unknown", null, 0L)), null));
+
+        ResponseEntity<Map<String, Object>> response = controller.getOnlinePlayers(request, null, null);
+
+        assertEnvelope(response, 200, "{\"status\":200,\"players\":[{\"uuid\":\"" + UUID + "\",\"username\":\"Byteful\","
+            + "\"joinedAt\":\"1970-01-01T00:00:00.000Z\",\"totalPlaytimeMs\":12000},{\"uuid\":\"" + UUID + "\","
+            + "\"username\":\"Unknown\",\"totalPlaytimeMs\":0}]}");
+    }
+
+    @Test
     void getOnlinePlayersAddsTheNextCursorOnlyWhenMorePagesExist() throws Exception {
         when(playerService.getOnlinePlayers(any(), any())).thenReturn(new OnlinePlayersResult(List.of(), "p-500"));
 
@@ -95,7 +117,7 @@ class MinecraftPlayerV1EnvelopeGoldenTest {
 
         ResponseEntity<Map<String, Object>> response = controller.getPlayerByUuid(UUID, null, null, request);
 
-        assertEnvelope(response, 200, "{\"status\":200,\"profile\":{\"id\":\"player-id\"}}");
+        assertEnvelope(response, 200, "{\"status\":200,\"profile\":" + PROFILE_JSON + "}");
     }
 
     @Test
@@ -113,7 +135,7 @@ class MinecraftPlayerV1EnvelopeGoldenTest {
 
         ResponseEntity<Map<String, Object>> response = controller.getPlayerByQuery(UUID, true, request);
 
-        assertEnvelope(response, 200, "{\"status\":200,\"message\":\"Player found\",\"player\":{\"id\":\"player-id\"}}");
+        assertEnvelope(response, 200, "{\"status\":200,\"message\":\"Player found\",\"player\":" + PROFILE_JSON + "}");
     }
 
     @Test
@@ -142,7 +164,10 @@ class MinecraftPlayerV1EnvelopeGoldenTest {
         ResponseEntity<Map<String, Object>> response = controller.lookupPlayer(
             new MinecraftPlayerController.LookupRequest("Byteful", true), request);
 
-        assertEnvelope(response, 200, "{\"status\":200,\"message\":\"Player found\",\"data\":{\"minecraftUuid\":\"" + UUID + "\"}}");
+        assertEnvelope(response, 200, "{\"status\":200,\"message\":\"Player found\",\"data\":{\"minecraftUuid\":\"" + UUID
+            + "\",\"currentUsername\":\"Byteful\",\"previousUsernames\":[],\"isOnline\":false,\"punishmentStats\":"
+            + "{\"totalPunishments\":0,\"activePunishments\":0,\"bans\":0,\"mutes\":0,\"kicks\":0,\"warnings\":0},"
+            + "\"recentPunishments\":[],\"recentTickets\":[]}}");
     }
 
     @Test
@@ -207,7 +232,7 @@ class MinecraftPlayerV1EnvelopeGoldenTest {
     @Test
     void getPlayerPunishmentsFoundRendersPaginatedEnvelope() throws Exception {
         PunishmentView view = new PunishmentView("p-1", "Mod", Instant.ofEpochMilli(1_600_000_000_000L), null,
-            1, "Ban", List.of(), List.of(), List.of(), List.of(), Map.of(), null, null);
+            1, "Ban", List.of(), List.of(), List.of(), List.of(), Map.of(), null, null, TestPunishmentViews.ENDED);
         when(playerService.getPlayerPunishments(any(), any(), anyInt(), anyInt()))
             .thenReturn(new PaginatedPunishmentsResult.Found(List.of(view), 1, 1, false));
 
@@ -238,7 +263,8 @@ class MinecraftPlayerV1EnvelopeGoldenTest {
         ResponseEntity<Map<String, Object>> response = controller.getPlayerNotes(UUID, 1, 7, request);
 
         assertEnvelope(response, 200,
-            "{\"status\":200,\"notes\":[{\"id\":\"note-1\",\"text\":\"hi\"}],\"totalCount\":1,\"page\":1,\"hasMore\":false}");
+            "{\"status\":200,\"notes\":[{\"id\":\"note-1\",\"text\":\"hi\",\"date\":\"1970-01-01T00:00:00.000Z\",\"kind\":\"NOTE\"}],"
+                + "\"totalCount\":1,\"page\":1,\"hasMore\":false}");
     }
 
     @Test
@@ -251,11 +277,19 @@ class MinecraftPlayerV1EnvelopeGoldenTest {
 
     @Test
     void getPlayerReportsRendersReportsEnvelope() throws Exception {
-        when(playerService.getPlayerReports(any(), any())).thenReturn(new PlayerReportsResult(List.of()));
+        when(playerService.getPlayerReports(any(), any())).thenReturn(new PlayerReportsResult(List.of(
+            new MinecraftReportView("R-1", "player", "Reporter", "reporter-uuid", UUID, "Byteful", "Flying",
+                "Seen flying", "open", "high", Instant.EPOCH, List.of("staff-1"),
+                List.of(new Ticket.ChatMessage("hello", Instant.EPOCH, "Byteful")), "/replay/abc"))));
 
         ResponseEntity<Map<String, Object>> response = controller.getPlayerReports(UUID, request);
 
-        assertEnvelope(response, 200, "{\"status\":200,\"reports\":[]}");
+        assertEnvelope(response, 200, "{\"status\":200,\"reports\":[{\"id\":\"R-1\",\"type\":\"player\","
+            + "\"reporterName\":\"Reporter\",\"reporterUuid\":\"reporter-uuid\",\"reportedPlayerUuid\":\"" + UUID + "\","
+            + "\"reportedPlayerName\":\"Byteful\",\"subject\":\"Flying\",\"content\":\"Seen flying\","
+            + "\"status\":\"open\",\"priority\":\"high\",\"createdAt\":\"1970-01-01T00:00:00.000Z\","
+            + "\"assignedTo\":[\"staff-1\"],\"chatMessages\":[{\"content\":\"hello\","
+            + "\"timestamp\":\"1970-01-01T00:00:00.000Z\",\"sender\":\"Byteful\"}],\"replayUrl\":\"/replay/abc\"}]}");
     }
 
     @Test

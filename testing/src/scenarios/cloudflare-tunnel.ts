@@ -6,6 +6,7 @@ import { auditConsole } from "../lib/console-policy";
 import { ConsolePatterns } from "../lib/contract";
 import { runDocker } from "../lib/docker";
 import { REPO_ROOT } from "../lib/paths";
+import { TUNNEL_CONFIG_FILE, TUNNEL_LONGEST_RETRY_MS, TUNNEL_PID_FILE } from "../lib/tunnel-supervision";
 import { connectionFile, embeddedServerDir, modlDir, patchConnection } from "../lib/topologies/server-files";
 import { COVERAGE, defineScenario, type ScenarioContext } from "./framework";
 import { serverReloads } from "./support";
@@ -21,8 +22,7 @@ const TUNNEL_KEYS = ["embedded.tunnel.provider", "embedded.tunnel.token", "embed
 const PANEL_CONTAINER_PORT = 8080;
 const BOOT_TIMEOUT_MS = 600_000;
 const NOTICE_TIMEOUT_MS = 180_000;
-const SUPERVISOR_LONGEST_RETRY_MS = 300_000;
-const LAUNCH_WAIT_MS = SUPERVISOR_LONGEST_RETRY_MS + 30_000;
+const LAUNCH_WAIT_MS = TUNNEL_LONGEST_RETRY_MS + 30_000;
 const LAUNCH_POLL_MS = 1_000;
 const RELOAD_STEP_TIMEOUT_MS = LAUNCH_WAIT_MS + 420_000;
 const STEP_OPTIONS = { timeoutMs: BOOT_TIMEOUT_MS } as const;
@@ -68,7 +68,7 @@ async function cloudflaredPids(container: string): Promise<number[]> {
 }
 
 function recordedPid(serverDir: string): number | null {
-  const pidFile = join(tunnelDir(serverDir), "cloudflared.pid");
+  const pidFile = join(tunnelDir(serverDir), TUNNEL_PID_FILE);
   if (!existsSync(pidFile)) return null;
   const pid = Number(readFileSync(pidFile, "utf8").trim());
   return Number.isInteger(pid) && pid > 0 ? pid : null;
@@ -128,7 +128,7 @@ export const cloudflareTunnel = defineScenario({
         t.require(binary !== undefined, `no pinned cloudflared build in ${tunnelDir(dir)}`);
         t.check("the binary has the pinned SHA-256", fileSha256(join(tunnelDir(dir), binary.file)) === binary.sha256);
         t.check("nothing but the binary, its config and its pid file is kept",
-          files.every((file) => [binary.file, "config.yml", "cloudflared.pid"].includes(file)), files);
+          files.every((file) => [binary.file, TUNNEL_CONFIG_FILE, TUNNEL_PID_FILE].includes(file)), files);
         const serverLog = readFileSync(join(embeddedServerDir(dir), "logs", "server.log"), "utf8");
         t.check("the server log records the install", /Installed cloudflared \S+ at \S+/.test(serverLog)
           || /Starting Cloudflare Tunnel for \S+ with cloudflared \S+/.test(serverLog));

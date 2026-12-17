@@ -54,6 +54,7 @@ export interface MatrixJob {
   flags: string[];
   estimateSeconds: number;
   memoryMb: number;
+  exclusive: boolean;
 }
 
 export interface JobTimings {
@@ -242,35 +243,38 @@ class JobPlanner {
   }
 
   private stageJobs(stage: Stage): MatrixJob[] {
-    if (stage.scenarios !== null) return [this.job(stage, stage.request, stage.scenarios.map((scenario) => scenario.name), null)];
+    if (stage.scenarios !== null) return [this.job(stage, stage.request, stage.scenarios, null)];
     const options = stageOptions(stage);
     const place = placeOf(stage);
     const pool = SCENARIOS.filter((scenario) => scenario.setupPhase === undefined && coveredPlaces(scenario, this.plan, this.coveredStages, (candidate) => candidate.request).has(place));
-    const lead = options.deferSetup && notApplicableReason(setupWizard, options) === null ? [setupWizard.name] : [];
+    const lead = options.deferSetup && notApplicableReason(setupWizard, options) === null ? [setupWizard] : [];
     const timing = timingPlace(stage, stage.request);
-    const parts = splitIntoParts(pool, (scenario) => this.timings.scenarioSeconds(scenario.name, timing), SHARD_TARGET_SECONDS, (scenario) => scenario.name);
-    return parts.map((part, index) => this.job(stage, stage.request, [...lead, ...part.map((scenario) => scenario.name)], parts.length === 1 ? null : `part${String(index + 1)}`));
+    const shared = pool.filter((scenario) => scenario.exclusive !== true);
+    const parts = shared.length === 0 ? [] : splitIntoParts(shared, (scenario) => this.timings.scenarioSeconds(scenario.name, timing), SHARD_TARGET_SECONDS, (scenario) => scenario.name);
+    const exclusive = pool.filter((scenario) => scenario.exclusive === true).map((scenario) => this.job(stage, stage.request, [...lead, scenario], scenario.name));
+    return [...parts.map((part, index) => this.job(stage, stage.request, [...lead, ...part], parts.length === 1 ? null : `part${String(index + 1)}`)), ...exclusive];
   }
 
   private dedicatedSetupJobs(): MatrixJob[] {
     return SCENARIOS.filter(isDedicatedSetup).flatMap((scenario) => {
       const places = coveredPlaces(scenario, this.plan, this.deferredStages, (stage) => dedicatedRequest(stage, scenario));
-      return this.deferredStages.filter((stage) => places.has(placeOf(stage))).map((stage) => this.job(stage, dedicatedRequest(stage, scenario), [scenario.name], scenario.name));
+      return this.deferredStages.filter((stage) => places.has(placeOf(stage))).map((stage) => this.job(stage, dedicatedRequest(stage, scenario), [scenario], scenario.name));
     });
   }
 
-  private job(stage: Stage, request: StageRequest, scenarios: string[], detail: string | null): MatrixJob {
+  private job(stage: Stage, request: StageRequest, scenarios: readonly Scenario[], detail: string | null): MatrixJob {
     const place = timingPlace(stage, request);
-    const estimateSeconds = this.timings.bootSeconds(place) + scenarios.reduce((sum, name) => sum + this.timings.scenarioSeconds(name, place), 0);
+    const estimateSeconds = this.timings.bootSeconds(place) + scenarios.reduce((sum, scenario) => sum + this.timings.scenarioSeconds(scenario.name, place), 0);
     return {
       id: jobId(stage, request, detail),
       topology: stage.topology,
       line: stage.line,
       timingPlace: place,
-      scenarios,
+      scenarios: scenarios.map((scenario) => scenario.name),
       flags: stageFlags(request),
       estimateSeconds: Math.round(estimateSeconds),
       memoryMb: topologyMemoryMegabytes(stageOptions(stage, request)) + JOB_HEADROOM_MB,
+      exclusive: scenarios.some((scenario) => scenario.exclusive === true),
     };
   }
 }

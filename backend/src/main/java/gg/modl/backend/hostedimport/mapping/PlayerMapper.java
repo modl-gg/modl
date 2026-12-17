@@ -18,9 +18,9 @@ import gg.modl.backend.player.data.LegacyNoteText;
 import gg.modl.backend.player.data.NoteEntry;
 import gg.modl.backend.player.data.Player;
 import gg.modl.backend.player.data.PlayerDataKeys;
+import gg.modl.backend.player.data.PlayerNotification;
 import gg.modl.backend.player.data.UsernameEntry;
 import gg.modl.backend.player.data.punishment.Punishment;
-import gg.modl.backend.player.repository.PlayerNotification;
 import gg.modl.backend.player.repository.PlayerSnapshot;
 import org.jspecify.annotations.Nullable;
 import java.time.Instant;
@@ -44,7 +44,12 @@ public final class PlayerMapper {
         PlayerDataKeys.IS_ONLINE, PlayerDataKeys.LAST_LOGIN, PlayerDataKeys.LAST_LOGOUT, PlayerDataKeys.LAST_SERVER,
         PlayerDataKeys.TOTAL_PLAYTIME_SECONDS, PlayerDataKeys.FIRST_JOIN, PlayerDataKeys.LAST_SKIN_HASH,
         PlayerDataKeys.LAST_LINKED_UPDATE, PlayerDataKeys.PENDING_NOTIFICATIONS, PlayerDataKeys.LINKED_ACCOUNTS);
-    private static final Set<String> NOTIFICATION_IDENTITY_KEYS = Set.of("id", "_id", "targetPlayerUuid");
+    private static final int NOTIFICATION_TYPE_LIMIT = 64;
+    private static final String NOTIFICATION_TYPE = "type";
+    private static final String NOTIFICATION_MESSAGE = "message";
+    private static final String NOTIFICATION_DATA = "data";
+    private static final Set<String> NOTIFICATION_KEYS = Set.of("id", "_id", "targetPlayerUuid", "timestamp",
+        NOTIFICATION_TYPE, NOTIFICATION_MESSAGE, NOTIFICATION_DATA);
 
     private final ImportContext context;
     private final PunishmentMapper punishments;
@@ -213,8 +218,12 @@ public final class PlayerMapper {
                 : null;
             Instant created = Objects.requireNonNullElse(createdAt, context.exportTime());
             Instant expiresAt = created.plus(context.notificationLifetime());
-            String message = source.string("message");
-            if (message == null || message.isBlank() || !expiresAt.isAfter(context.acceptedAt())) {
+            String message = source.string(NOTIFICATION_MESSAGE);
+            if (message == null || message.isBlank()) {
+                context.issues().report(IssueCode.RECORD_REJECTED, "notification without a message");
+                continue;
+            }
+            if (!expiresAt.isAfter(context.acceptedAt())) {
                 context.issues().report(IssueCode.NOTIFICATION_EXPIRED, 1);
                 continue;
             }
@@ -223,16 +232,36 @@ public final class PlayerMapper {
                 ? context.ids().adopt(IdKind.NOTIFICATION, playerId, sourceId, NOTIFICATION_ID_LIMIT)
                 : context.ids().derive(IdKind.NOTIFICATION, playerId + "#" + index, Objects.requireNonNullElse(sourceId, ""));
             used.add(id);
-            Map<String, Object> payload = new LinkedHashMap<>();
-            source.fields().forEach((key, value) -> {
-                if (!NOTIFICATION_IDENTITY_KEYS.contains(key)) {
-                    payload.put(key, context.urls().rewriteTree(value));
-                }
-            });
-            notifications.add(new PlayerNotification(id, payload, created));
+            source.fields().keySet().stream()
+                .filter(key -> !NOTIFICATION_KEYS.contains(key))
+                .forEach(key -> context.issues().report(IssueCode.VALUE_DEFAULTED, "notification." + key));
+            notifications.add(new PlayerNotification(id, notificationType(source),
+                String.valueOf(context.urls().rewriteTree(message)), notificationData(source), created));
             context.issues().imported(ImportSubject.NOTIFICATIONS);
         }
         return notifications;
+    }
+
+    private String notificationType(ArchiveDocument source) {
+        String type = source.string(NOTIFICATION_TYPE);
+        String trimmed = type == null ? "" : type.strip();
+        if (trimmed.isEmpty() || trimmed.length() > NOTIFICATION_TYPE_LIMIT) {
+            context.issues().report(IssueCode.VALUE_DEFAULTED, "notification.type");
+            return PlayerNotification.GENERIC_TYPE;
+        }
+        return trimmed;
+    }
+
+    private Map<String, Object> notificationData(ArchiveDocument source) {
+        if (!source.has(NOTIFICATION_DATA)) {
+            return Map.of();
+        }
+        Optional<ArchiveDocument> data = source.document(NOTIFICATION_DATA);
+        if (data.isEmpty()) {
+            context.issues().report(IssueCode.VALUE_DEFAULTED, "notification.data");
+            return Map.of();
+        }
+        return context.urls().rewriteMap(data.get().fields());
     }
 
     private static void putInstant(Map<String, Object> data, String key, @Nullable Instant value) {

@@ -7,9 +7,9 @@ import { errorMessage, writeJson, writeText } from "../lib/util";
 import type { SuiteSummary } from "../scenarios/suite-summary";
 import { estimatedCapacity, matrixCapacity, type CapacityRequest } from "./capacity";
 import { matrixJobs, type MatrixTier } from "./plan";
-import { flakyResults, jobFailed, markdown, minutes } from "./report";
+import { flakyResults, inconclusiveResults, jobFailed, markdown, minutes } from "./report";
 import { forwardSignals, learnTimings, runJob, runPool } from "./run";
-import { longestFirst, runsAlone, simulatedSeconds } from "./schedule";
+import { jobCpus, longestFirst, runsAlone, simulatedSeconds } from "./schedule";
 
 export { isMatrixTier, MATRIX_TIERS } from "./plan";
 export type { CapacityRequest } from "./capacity";
@@ -38,7 +38,7 @@ export async function planMatrix(tier: MatrixTier, request: CapacityRequest): Pr
       scenarios: job.scenarios,
       estimateMinutes: Math.round(job.estimateSeconds / 6) / 10,
       memoryMb: job.memoryMb,
-      runsAlone: capacity === null ? null : runsAlone(job, capacity),
+      runsAlone: job.exclusive ? true : capacity === null ? null : runsAlone(job, capacity),
     })),
   };
 }
@@ -49,6 +49,7 @@ export interface MatrixReport {
   jobs: number;
   failed: number;
   flaky: number;
+  inconclusive: number;
   knownBroken: number;
   notStarted: number;
 }
@@ -64,7 +65,7 @@ export async function runMatrix(tier: MatrixTier, request: CapacityRequest, logg
   const started = Date.now();
   const signals = forwardSignals();
   const pool = await runPool(jobs, capacity, signals.stopping, async (job, lane) => {
-    const outcome = await runJob(job, lane, outDir, logger);
+    const outcome = await runJob(job, lane, jobCpus(job, capacity), outDir, logger);
     try {
       learnTimings(timings, outcome);
     } catch (error) {
@@ -90,6 +91,9 @@ export async function runMatrix(tier: MatrixTier, request: CapacityRequest, logg
     for (const { outcome, result } of flakyResults(outcomes)) {
       process.stdout.write(`::warning title=Flaky scenario::${outcome.job.id} / ${result.scenario} passed only on its second attempt: ${(result.firstAttempt?.reason ?? "").replace(/\n/g, " ")}\n`);
     }
+    for (const { outcome, result } of inconclusiveResults(outcomes)) {
+      process.stdout.write(`::warning title=Inconclusive scenario::${outcome.job.id} / ${result.scenario}: ${(result.reason ?? "").replace(/\n/g, " ")}\n`);
+    }
   }
   return {
     ok: failed === 0 && notStarted.length === 0,
@@ -97,6 +101,7 @@ export async function runMatrix(tier: MatrixTier, request: CapacityRequest, logg
     jobs: outcomes.length,
     failed,
     flaky: total((summary) => summary.flaky),
+    inconclusive: total((summary) => summary.inconclusive),
     knownBroken: total((summary) => summary.knownBroken),
     notStarted: notStarted.length,
   };

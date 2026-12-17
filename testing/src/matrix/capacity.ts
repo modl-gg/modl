@@ -26,11 +26,13 @@ function memoryBudget(memoryMb: number): number {
 
 function capacityFrom(request: CapacityRequest, resources: DockerResources): Capacity {
   const lanes = request.lanes ?? Math.min(MAX_LANES, Math.max(1, Math.floor(resources.cpus / CPUS_PER_LANE)));
-  return { lanes: requireSlots(lanes), memoryBudgetMb: memoryBudget(request.memoryMb ?? resources.memoryMb) };
+  return { lanes: requireSlots(lanes), memoryBudgetMb: memoryBudget(request.memoryMb ?? resources.memoryMb), cpus: resources.cpus };
 }
 
 export async function matrixCapacity(request: CapacityRequest): Promise<Capacity> {
-  if (request.lanes !== null && request.memoryMb !== null) return { lanes: requireSlots(request.lanes), memoryBudgetMb: memoryBudget(request.memoryMb) };
+  if (request.lanes !== null && request.memoryMb !== null) {
+    return { lanes: requireSlots(request.lanes), memoryBudgetMb: memoryBudget(request.memoryMb), cpus: request.lanes * CPUS_PER_LANE };
+  }
   return capacityFrom(request, await dockerResources());
 }
 

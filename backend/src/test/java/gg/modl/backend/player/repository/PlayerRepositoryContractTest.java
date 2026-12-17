@@ -10,9 +10,11 @@ import static gg.modl.backend.player.repository.PlayerFixtures.NOW;
 import static gg.modl.backend.player.repository.PlayerFixtures.login;
 import static gg.modl.backend.player.repository.PlayerFixtures.uuid;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
 
 import gg.modl.backend.database.TextLimits;
+import gg.modl.backend.database.ValueTooLongException;
 import gg.modl.backend.database.WriteAttemptHook;
 import gg.modl.backend.database.jooq.tables.records.IpLookupsRecord;
 import gg.modl.backend.database.jooq.tables.records.PlayerIpsRecord;
@@ -23,6 +25,7 @@ import gg.modl.backend.player.data.IPEntry;
 import gg.modl.backend.player.data.NoteEntry;
 import gg.modl.backend.player.data.Player;
 import gg.modl.backend.player.data.PlayerNoteKind;
+import gg.modl.backend.player.data.PlayerNotification;
 import gg.modl.backend.player.data.UsernameEntry;
 import gg.modl.backend.player.data.punishment.Punishment;
 import gg.modl.backend.player.data.punishment.PunishmentModification;
@@ -724,18 +727,47 @@ class PlayerRepositoryContractTest {
         try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
             PlayerRepository players = PlayerRepositories.on(database).players();
             String id = login(players, "Steve", null, NOW);
-            players.addNotification(id, new PlayerNotification("b", Map.of("message", "second"), NOW.plusSeconds(1)));
-            players.addNotification(id, new PlayerNotification("a", Map.of("message", "first"), NOW));
-            players.addNotification(id, new PlayerNotification("", Map.of("message", "generated"), NOW.plusSeconds(2)));
+            players.addNotification(id, notification("b", "second", NOW.plusSeconds(1)));
+            players.addNotification(id, notification("a", "first", NOW));
 
             List<PlayerNotification> pending = players.findNotifications(List.of(id)).get(id);
 
-            assertThat(pending).hasSize(3);
-            assertThat(pending.subList(0, 2)).extracting(PlayerNotification::id).containsExactly("a", "b");
+            assertThat(pending).extracting(PlayerNotification::id).containsExactly("a", "b");
             assertThat(pending.getFirst().createdAt()).isEqualTo(NOW);
-            assertThat(pending.getLast().payload()).containsEntry("id", pending.getLast().id());
             assertThat(players.acknowledgeNotifications(id, List.of("a", "missing"))).isEqualTo(1);
             assertThat(players.findNotifications(List.of(id)).get(id)).extracting(PlayerNotification::id).doesNotContain("a");
+        }
+    }
+
+    @SqlContractTest
+    void aNotificationKeepsItsTypeMessageAndDataAndStoresNoEmptyData(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
+            PlayerRepository players = PlayerRepositories.on(database).players();
+            String id = login(players, "Steve", null, NOW);
+            Map<String, Object> data = new LinkedHashMap<>();
+            data.put("ticketId", "T-1");
+            data.put("count", 2);
+            players.addNotification(id, new PlayerNotification("typed", "TICKET_REPLY", "Staff replied", data, NOW));
+            players.addNotification(id, notification("plain", "Hello", NOW.plusSeconds(1)));
+
+            assertThat(players.findNotifications(List.of(id)).get(id)).containsExactly(
+                new PlayerNotification("typed", "TICKET_REPLY", "Staff replied", data, NOW),
+                notification("plain", "Hello", NOW.plusSeconds(1)));
+            assertThat(database.dsl().select(PLAYER_NOTIFICATIONS.DATA_JSON).from(PLAYER_NOTIFICATIONS)
+                .where(PLAYER_NOTIFICATIONS.ID.eq("plain")).fetchOne(PLAYER_NOTIFICATIONS.DATA_JSON)).isNull();
+        }
+    }
+
+    @SqlContractTest
+    void aNotificationTypeOverItsColumnIsRefused(DialectTarget target) {
+        try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
+            PlayerRepository players = PlayerRepositories.on(database).players();
+            String id = login(players, "Steve", null, NOW);
+
+            assertThatThrownBy(() -> players.addNotification(id,
+                new PlayerNotification("long", "x".repeat(65), "Hello", Map.of(), NOW)))
+                .isInstanceOf(ValueTooLongException.class);
+            assertThat(database.dsl().fetchCount(PLAYER_NOTIFICATIONS)).isZero();
         }
     }
 
@@ -859,7 +891,7 @@ class PlayerRepositoryContractTest {
             String id = login(players, "Steve", IP, NOW);
             String other = login(players, "Alex", IP, NOW);
             players.addNote(id, new NoteEntry("note", "text", NOW, "Moderator", null, PlayerNoteKind.WARNING));
-            players.addNotification(id, new PlayerNotification("n", Map.of(), NOW));
+            players.addNotification(id, notification("n", "Hello", NOW));
             players.linkUnverified(id, List.of(other), NOW);
 
             database.unitOfWork().write(() -> database.dsl().deleteFrom(PLAYERS).where(PLAYERS.ID.eq(id)).execute());
@@ -905,5 +937,9 @@ class PlayerRepositoryContractTest {
 
     private static PlayerIpsRecord address(SqlTestDatabase database, String id, String ip) {
         return database.dsl().fetchSingle(PLAYER_IPS, PLAYER_IPS.PLAYER_ID.eq(id).and(PLAYER_IPS.IP.eq(ip)));
+    }
+
+    private static PlayerNotification notification(String id, String message, Instant createdAt) {
+        return new PlayerNotification(id, PlayerNotification.GENERIC_TYPE, message, Map.of(), createdAt);
     }
 }

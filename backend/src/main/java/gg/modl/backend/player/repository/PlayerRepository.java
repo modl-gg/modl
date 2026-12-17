@@ -2,6 +2,7 @@ package gg.modl.backend.player.repository;
 
 import gg.modl.backend.player.data.NoteEntry;
 import gg.modl.backend.player.data.Player;
+import gg.modl.backend.player.data.PlayerNotification;
 import org.jspecify.annotations.Nullable;
 import java.time.Instant;
 import java.util.Collection;

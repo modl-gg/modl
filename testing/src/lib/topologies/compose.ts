@@ -10,6 +10,7 @@ import { hostUser, settings } from "../settings";
 import type { ServerEntry } from "../paper";
 import { entryGamePort, requireServer, type EnvironmentState, type TopologyName } from "../state";
 import { BOT_GATEWAY_SERVICE, botGatewayService, botGatewayVersion } from "./bot-gateway";
+import { activeProcessorCount } from "./cpu-budget";
 import { RELEASE_MIRROR_SERVICE, releaseMirrorEnvironment, releaseMirrorService } from "./release-mirror";
 import type { ServerSpec } from "./types";
 
@@ -135,6 +136,14 @@ function botGateway(state: EnvironmentState): Record<string, Record<string, unkn
   return { [BOT_GATEWAY_SERVICE]: botGatewayService(route, version) };
 }
 
+function cpuLimit(cpus: number | null): Record<string, unknown> {
+  return cpus === null ? {} : { cpus };
+}
+
+function processorOptions(cpus: number | null): string[] {
+  return cpus === null ? [] : [`-XX:ActiveProcessorCount=${String(activeProcessorCount(cpus))}`];
+}
+
 export function javaService(service: JavaService): Record<string, unknown> {
   const server = requireServer(service.state, service.spec.name);
   return {
@@ -146,7 +155,7 @@ export function javaService(service: JavaService): Record<string, unknown> {
     entrypoint: ["/bin/sh", "/modl-testing/run.sh"],
     environment: {
       ...entryEnvironment(service.entry),
-      JVM_OPTS: service.jvmOptions.join(" "),
+      JVM_OPTS: [...processorOptions(server.cpus), ...service.jvmOptions].join(" "),
       SERVER_ARGS: service.serverArgs,
       ...(service.pterodactyl ? pterodactylEnvironment(service.spec) : {}),
       ...releaseMirrorEnvironment(service.state.options.updateFixture),
@@ -162,6 +171,7 @@ export function javaService(service: JavaService): Record<string, unknown> {
     ports: publishedPorts(service.spec, gameThroughGateway(service.state, service.spec)),
     stop_grace_period: "60s",
     restart: "no",
+    ...cpuLimit(server.cpus),
     ...(service.pterodactyl ? pterodactylConstraints(service.spec) : {}),
   };
 }

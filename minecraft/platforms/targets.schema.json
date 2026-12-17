@@ -31,7 +31,7 @@
                 "type": "object",
                 "properties": {
                   "support": { "type": "string", "const": "unavailable" },
-                  "reason": { "type": "string", "minLength": 1 }
+                  "reason": { "type": "string", "minLength": 1, "pattern": "\\S" }
                 },
                 "required": ["support", "reason"],
                 "additionalProperties": false
@@ -44,7 +44,7 @@
                     "type": "string",
                     "pattern": "^(>=|<=|>|<|=)?\\d+(\\.\\d+)*( (>=|<=|>|<|=)?\\d+(\\.\\d+)*)*$"
                   },
-                  "reason": { "type": "string", "minLength": 1 }
+                  "reason": { "type": "string", "minLength": 1, "pattern": "\\S" }
                 },
                 "required": ["support", "breaks", "reason"],
                 "additionalProperties": false

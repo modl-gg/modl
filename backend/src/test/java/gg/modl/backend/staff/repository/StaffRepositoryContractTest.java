@@ -6,6 +6,7 @@ import static gg.modl.backend.database.jooq.Tables.TICKETS;
 import static gg.modl.backend.staff.repository.StaffPorts.member;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 
 import gg.modl.backend.database.DuplicateRowException;
 import gg.modl.backend.database.ReferenceViolationException;
@@ -392,7 +393,9 @@ class StaffRepositoryContractTest {
             staff.insert(assigned("a", UUID));
             staff.insert(member("none", "none@example.com", "none"));
 
-            assertThat(staff.findAssignedMinecraftStaff()).extracting(Staff::getId).containsExactly("a", "b");
+            assertThat(staff.findAssignedMinecraftStaff())
+                .extracting(AssignedMinecraftStaff::id, AssignedMinecraftStaff::minecraftUuid)
+                .containsExactly(tuple("a", UUID), tuple("b", OTHER_UUID));
             assertThat(staff.findAssignedMinecraftUuids()).containsExactly(OTHER_UUID, UUID);
         }
     }

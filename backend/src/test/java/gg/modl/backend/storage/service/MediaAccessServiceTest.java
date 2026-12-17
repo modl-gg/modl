@@ -43,8 +43,8 @@ class MediaAccessServiceTest {
 
     @Test
     void uploadsWithoutTheKeyAreDeniedBeforeTheRecordTypeIsRevealed() {
-        ForbiddenException asTicket = denial("ticket", null);
-        ForbiddenException asAppeal = denial("appeal", null);
+        ForbiddenException asTicket = denial(MediaCategory.TICKET, null);
+        ForbiddenException asAppeal = denial(MediaCategory.APPEAL, null);
 
         assertThat(asTicket.getMachineCode()).isEqualTo(MediaAccessService.ACCESS_DENIED_CODE);
         assertThat(asTicket.getMessage()).isEqualTo(asAppeal.getMessage());
@@ -53,50 +53,70 @@ class MediaAccessServiceTest {
 
     @Test
     void anAppealTakesAppealUploadsWhicheverTypeItsPageRequested() {
-        assertThat(service.publicUploadCategory(server, "ticket", APPEAL_ID, ACCESS_KEY)).isEqualTo(MediaCategory.APPEAL);
-        assertThat(service.publicUploadCategory(server, "tickets", APPEAL_ID, ACCESS_KEY)).isEqualTo(MediaCategory.APPEAL);
-        assertThat(service.publicUploadCategory(server, "appeal", APPEAL_ID, ACCESS_KEY)).isEqualTo(MediaCategory.APPEAL);
+        assertThat(service.publicUploadCategory(server, MediaCategory.TICKET, APPEAL_ID, ACCESS_KEY)).isEqualTo(MediaCategory.APPEAL);
+        assertThat(service.publicUploadCategory(server, MediaCategory.APPEAL, APPEAL_ID, ACCESS_KEY)).isEqualTo(MediaCategory.APPEAL);
     }
 
     @Test
     void anyOtherTicketTakesTicketUploadsWhicheverTypeItsPageRequested() {
-        assertThat(service.publicUploadCategory(server, "appeal", SUPPORT_ID, ACCESS_KEY)).isEqualTo(MediaCategory.TICKET);
-        assertThat(service.publicUploadCategory(server, "ticket", SUPPORT_ID, ACCESS_KEY)).isEqualTo(MediaCategory.TICKET);
+        assertThat(service.publicUploadCategory(server, MediaCategory.APPEAL, SUPPORT_ID, ACCESS_KEY)).isEqualTo(MediaCategory.TICKET);
+        assertThat(service.publicUploadCategory(server, MediaCategory.TICKET, SUPPORT_ID, ACCESS_KEY)).isEqualTo(MediaCategory.TICKET);
     }
 
     @Test
     void anUploadForARecordNotCreatedYetKeepsTheRequestedType() {
-        assertThat(service.publicUploadCategory(server, "appeal", "new", null)).isEqualTo(MediaCategory.APPEAL);
-        assertThat(service.publicUploadCategory(server, "ticket", " NEW ", null)).isEqualTo(MediaCategory.TICKET);
+        assertThat(service.publicUploadCategory(server, MediaCategory.APPEAL, "new", null)).isEqualTo(MediaCategory.APPEAL);
+        assertThat(service.publicUploadCategory(server, MediaCategory.TICKET, " NEW ", null)).isEqualTo(MediaCategory.TICKET);
     }
 
     @Test
     void onlyTicketAndAppealUploadsArePublic() {
-        assertThatThrownBy(() -> service.publicUploadCategory(server, "evidence", APPEAL_ID, ACCESS_KEY))
+        assertThatThrownBy(() -> service.publicUploadCategory(server, MediaCategory.EVIDENCE, APPEAL_ID, ACCESS_KEY))
             .isInstanceOfSatisfying(ForbiddenException.class, refused ->
                 assertThat(refused.getMachineCode()).isEqualTo(MediaAccessService.ACCESS_DENIED_CODE));
     }
 
     @Test
     void aConfirmNeedsTheKeyFolderOfTheRecordItNames() {
-        assertThatCode(() -> service.requirePublicConfirmAccess(server, "appeal", APPEAL_ID, ACCESS_KEY))
+        assertThatCode(() -> service.requirePublicConfirmAccess(server, MediaCategory.APPEAL, APPEAL_ID, ACCESS_KEY))
             .doesNotThrowAnyException();
-        assertThatCode(() -> service.requirePublicConfirmAccess(server, "tickets", SUPPORT_ID, ACCESS_KEY))
+        assertThatCode(() -> service.requirePublicConfirmAccess(server, MediaCategory.TICKET, SUPPORT_ID, ACCESS_KEY))
             .doesNotThrowAnyException();
-        assertThatCode(() -> service.requirePublicConfirmAccess(server, "appeal", "new", null))
+        assertThatCode(() -> service.requirePublicConfirmAccess(server, MediaCategory.APPEAL, "new", null))
             .doesNotThrowAnyException();
 
-        assertThatThrownBy(() -> service.requirePublicConfirmAccess(server, "tickets", APPEAL_ID, ACCESS_KEY))
+        assertThatThrownBy(() -> service.requirePublicConfirmAccess(server, MediaCategory.TICKET, APPEAL_ID, ACCESS_KEY))
             .isInstanceOf(ForbiddenException.class);
-        assertThatThrownBy(() -> service.requirePublicConfirmAccess(server, "appeal", SUPPORT_ID, ACCESS_KEY))
+        assertThatThrownBy(() -> service.requirePublicConfirmAccess(server, MediaCategory.APPEAL, SUPPORT_ID, ACCESS_KEY))
             .isInstanceOf(ForbiddenException.class);
+    }
+
+    @Test
+    void everyNameOfATicketOrAppealFolderIsPublicAndNothingElseIs() {
+        assertThat(MediaAccessService.publicCategoryNamed("ticket")).contains(MediaCategory.TICKET);
+        assertThat(MediaAccessService.publicCategoryNamed("tickets")).contains(MediaCategory.TICKET);
+        assertThat(MediaAccessService.publicCategoryNamed("appeal")).contains(MediaCategory.APPEAL);
+        assertThat(MediaAccessService.publicCategoryNamed("appeals")).contains(MediaCategory.APPEAL);
+        assertThat(MediaAccessService.publicCategoryNamed("evidence")).isEmpty();
+        assertThat(MediaAccessService.publicCategoryNamed("replays")).isEmpty();
+        assertThat(MediaAccessService.publicCategoryNamed("other")).isEmpty();
+    }
+
+    @Test
+    void aKeyIsPublicOnlyWhenItsFolderAfterTheNamespaceIsATicketOrAppealFolder() {
+        assertThat(MediaAccessService.publicCategoryOfKey("modl_instance/tickets/T-1/shot.png")).contains(MediaCategory.TICKET);
+        assertThat(MediaAccessService.publicCategoryOfKey("modl_instance/ticket/T-1/shot.png")).contains(MediaCategory.TICKET);
+        assertThat(MediaAccessService.publicCategoryOfKey("modl_instance/appeal/A-1/shot.png")).contains(MediaCategory.APPEAL);
+        assertThat(MediaAccessService.publicCategoryOfKey("modl_instance/appeals/A-1/shot.png")).contains(MediaCategory.APPEAL);
+        assertThat(MediaAccessService.publicCategoryOfKey("modl_instance/evidence/tickets/shot.png")).isEmpty();
+        assertThat(MediaAccessService.publicCategoryOfKey("elsewhere/tickets/T-1/shot.png")).isEmpty();
     }
 
     @Test
     void anUnknownRecordIsNotFound() {
         when(ticketService.getTicketRaw(server, "SUPPORT-404")).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> service.publicUploadCategory(server, "ticket", "SUPPORT-404", ACCESS_KEY))
+        assertThatThrownBy(() -> service.publicUploadCategory(server, MediaCategory.TICKET, "SUPPORT-404", ACCESS_KEY))
             .isInstanceOfSatisfying(ResourceNotFoundException.class, refused ->
                 assertThat(refused.getMachineCode()).isEqualTo(MediaAccessService.RECORD_NOT_FOUND_CODE));
     }
@@ -106,7 +126,7 @@ class MediaAccessServiceTest {
         when(ticketService.getTicketRaw(server, id)).thenReturn(Optional.of(ticket));
     }
 
-    private ForbiddenException denial(String uploadType, String accessKey) {
+    private ForbiddenException denial(MediaCategory uploadType, String accessKey) {
         return assertThrows(ForbiddenException.class,
             () -> service.publicUploadCategory(server, uploadType, APPEAL_ID, accessKey));
     }

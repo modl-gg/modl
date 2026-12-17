@@ -94,7 +94,7 @@ export type JudgedStatus = Judgement["status"];
 export type PinnedVersion = (key: PinKey) => string;
 
 export function worthRetrying(judgement: Judgement): boolean {
-  return judgement.kind === "as-run" && judgement.status === "failed";
+  return judgement.kind === "as-run" && (judgement.status === "failed" || judgement.status === "inconclusive");
 }
 
 export interface SettledRetry {
@@ -105,6 +105,7 @@ export interface SettledRetry {
 export function settleRetry(first: Judgement, retry: Judgement): SettledRetry {
   switch (retry.kind) {
     case "as-run":
+      return first.status === "failed" && retry.status === "inconclusive" ? { judgement: first, decidedBy: "first" } : { judgement: retry, decidedBy: "retry" };
     case "known-race":
     case "breakage-gone":
       return { judgement: retry, decidedBy: "retry" };
@@ -187,6 +188,7 @@ export class KnownBreakages {
     const inForce = this.inForce(report.scenario, report.topology, report.line);
     switch (report.status) {
       case "skipped":
+      case "inconclusive":
         return asRun;
       case "passed": {
         const occurred = this.occurredBreakage(report.knownOccurrences ?? [], inForce);

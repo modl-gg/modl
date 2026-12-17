@@ -67,8 +67,25 @@ class JsonSchemaSubset private constructor(private val root: Map<*, *>, private 
         val minLength = schema["minLength"] as Number?
         if (minLength != null && value.codePointCount(0, value.length) < minLength.toInt()) problems += "${label(path)} is shorter than ${minLength.toInt()} characters"
         val pattern = schema["pattern"] as String?
-        if (pattern != null && !Regex(pattern).containsMatchIn(value)) problems += "${label(path)} '$value' does not match $pattern"
+        if (pattern != null && !ecmaScriptRegex(pattern).containsMatchIn(value)) problems += "${label(path)} '$value' does not match $pattern"
         return problems
+    }
+
+    private fun ecmaScriptRegex(pattern: String): Regex {
+        val translated = StringBuilder()
+        var escaped = false
+        var inClass = false
+        for (character in pattern) {
+            when {
+                escaped -> translated.append(character).also { escaped = false }
+                character == '\\' -> translated.append(character).also { escaped = true }
+                inClass -> translated.append(character).also { inClass = character != ']' }
+                character == '[' -> translated.append(character).also { inClass = true }
+                character == '$' -> translated.append(END_OF_INPUT)
+                else -> translated.append(character)
+            }
+        }
+        return Regex(translated.toString())
     }
 
     private fun numberProblems(schema: Map<*, *>, value: Number, path: String): List<String> {
@@ -115,6 +132,7 @@ class JsonSchemaSubset private constructor(private val root: Map<*, *>, private 
             ?: throw GradleException("$source has a oneOf that is not a list")
 
     companion object {
+        private const val END_OF_INPUT = "\\z"
         private val KEYWORDS = setOf(
             "\$schema", "type", "const", "oneOf", "properties", "required", "additionalProperties",
             "items", "minItems", "pattern", "minLength", "minimum", "maximum",

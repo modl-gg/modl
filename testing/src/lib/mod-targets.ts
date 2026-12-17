@@ -11,13 +11,14 @@ const PLATFORMS_DIRECTORY = join(REPO_ROOT, "minecraft", "platforms");
 export const MOD_TARGETS_SCHEMA_FILE = join(PLATFORMS_DIRECTORY, "targets.schema.json");
 const RELEASE = /^\d+(\.\d+)+$/;
 const PACKETEVENTS_RANGE = /^(>=|<=|>|<|=)?\d+(\.\d+)*( (>=|<=|>|<|=)?\d+(\.\d+)*)*$/;
+const VISIBLE_TEXT = /\S/;
 const OLDEST_TARGET_JAVA = 17;
 const NEWEST_TARGET_JAVA = 99;
 
 const packetEventsSchema = z.discriminatedUnion("support", [
   z.strictObject({ support: z.literal("supported") }),
-  z.strictObject({ support: z.literal("unavailable"), reason: z.string().min(1) }),
-  z.strictObject({ support: z.literal("broken"), breaks: z.string().regex(PACKETEVENTS_RANGE), reason: z.string().min(1) }),
+  z.strictObject({ support: z.literal("unavailable"), reason: z.string().min(1).regex(VISIBLE_TEXT) }),
+  z.strictObject({ support: z.literal("broken"), breaks: z.string().regex(PACKETEVENTS_RANGE), reason: z.string().min(1).regex(VISIBLE_TEXT) }),
 ]);
 
 const proxyForwardingSchema = z.discriminatedUnion("support", [

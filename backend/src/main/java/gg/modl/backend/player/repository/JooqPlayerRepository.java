@@ -20,6 +20,7 @@ import gg.modl.backend.database.jooq.tables.records.PlayersRecord;
 import gg.modl.backend.infrastructure.util.UuidUtils;
 import gg.modl.backend.player.data.NoteEntry;
 import gg.modl.backend.player.data.Player;
+import gg.modl.backend.player.data.PlayerNotification;
 import gg.modl.backend.player.data.UsernameEntry;
 import gg.modl.backend.player.data.punishment.ResolvedCategory;
 import gg.modl.backend.ticket.config.NotificationExpiry;
@@ -253,12 +254,13 @@ public class JooqPlayerRepository implements PlayerRepository {
 
     @Override
     public void addNotification(String playerId, PlayerNotification notification) {
-        String id = notification.id() == null || notification.id().isBlank() ? EntityIds.next() : notification.id();
         PlayerNotificationsRecord row = new PlayerNotificationsRecord(
             TextLimits.require(PLAYER_NOTIFICATIONS.PLAYER_ID, playerId),
-            TextLimits.require(PLAYER_NOTIFICATIONS.ID, id),
-            json.write(notification.payload()),
-            notification.createdAt());
+            TextLimits.require(PLAYER_NOTIFICATIONS.ID, notification.id()),
+            notification.createdAt(),
+            TextLimits.require(PLAYER_NOTIFICATIONS.TYPE, notification.type()),
+            notification.message(),
+            notification.data().isEmpty() ? null : json.write(notification.data()));
         unitOfWork.write(() -> insertIfAbsent.onPrimaryKey(PLAYER_NOTIFICATIONS).insert(row));
     }
 

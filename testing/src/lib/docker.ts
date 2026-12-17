@@ -139,6 +139,11 @@ async function listByLabel(kind: "ps" | "network" | "volume", ...labels: string[
   return result.stdout.split("\n").map((line) => line.trim()).filter(Boolean);
 }
 
+export async function runningProjectContainers(project: string): Promise<string[]> {
+  const result = await runDocker(["ps", "--filter", `label=com.docker.compose.project=${project}`, "--format", "{{.Names}}"], { timeoutMs: 30_000 });
+  return result.stdout.split("\n").map((line) => line.trim()).filter(Boolean);
+}
+
 export async function projectResources(project: string): Promise<ProjectResources> {
   const label = `com.docker.compose.project=${project}`;
   const [containers, networks, volumes] = await Promise.all([
@@ -203,11 +208,13 @@ export interface OneShotRun {
   command: string[];
   timeoutMs: number;
   allowFailure?: boolean;
+  processesOf?: string;
 }
 
 export async function runOneShot(run: OneShotRun): Promise<CommandResult> {
   const name = `modl-oneshot-${CHECKOUT_ID}-${LANE_VALUE}-${randomSecret(6)}`;
   const args = ["run", "--rm", "--name", name, ...runLabelArguments(), "--user", run.user, "-w", run.workdir];
+  if (run.processesOf !== undefined) args.push("--pid", `container:${run.processesOf}`);
   for (const volume of run.volumes) args.push("-v", volume);
   for (const [key, value] of Object.entries(run.environment ?? {})) args.push("-e", `${key}=${value}`);
   args.push(run.image, ...run.command);

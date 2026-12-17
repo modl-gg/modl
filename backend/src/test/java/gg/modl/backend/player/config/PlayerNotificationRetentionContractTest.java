@@ -5,7 +5,7 @@ import static gg.modl.backend.player.repository.PlayerFixtures.login;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import gg.modl.backend.database.ExpiredRowSweeper;
-import gg.modl.backend.player.repository.PlayerNotification;
+import gg.modl.backend.player.data.PlayerNotification;
 import gg.modl.backend.player.repository.PlayerRepositories;
 import gg.modl.backend.player.repository.PlayerRepository;
 import gg.modl.backend.support.sql.DialectTarget;
@@ -13,6 +13,7 @@ import gg.modl.backend.support.sql.SqlContractTest;
 import gg.modl.backend.support.sql.SqlTestDatabase;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
@@ -27,9 +28,9 @@ class PlayerNotificationRetentionContractTest {
         try (SqlTestDatabase database = SqlTestDatabase.start(target, dataDirectory)) {
             PlayerRepository players = PlayerRepositories.on(database).players();
             String id = login(players, "Steve", null, NOW);
-            players.addNotification(id, new PlayerNotification("old", Map.of(), NOW.minus(Duration.ofDays(10))));
-            players.addNotification(id, new PlayerNotification("days", Map.of(), NOW.minus(Duration.ofDays(2))));
-            players.addNotification(id, new PlayerNotification("recent", Map.of(), NOW.minus(Duration.ofHours(1))));
+            players.addNotification(id, notice("old", NOW.minus(Duration.ofDays(10))));
+            players.addNotification(id, notice("days", NOW.minus(Duration.ofDays(2))));
+            players.addNotification(id, notice("recent", NOW.minus(Duration.ofHours(1))));
             AtomicReference<Duration> period = new AtomicReference<>(Duration.ofDays(90));
             ExpiredRowSweeper sweeper = new ExpiredRowSweeper(
                 List.of(new PlayerNotificationRetentionConfiguration().expiringPlayerNotifications(period::get)),
@@ -56,9 +57,9 @@ class PlayerNotificationRetentionContractTest {
             AtomicReference<Duration> period = new AtomicReference<>(Duration.ofDays(90));
             PlayerRepository players = PlayerRepositories.on(database, period::get).players();
             String id = login(players, "Steve", null, NOW);
-            players.addNotification(id, new PlayerNotification("old", Map.of(), NOW.minus(Duration.ofDays(10))));
-            players.addNotification(id, new PlayerNotification("edge", Map.of(), NOW.minus(Duration.ofDays(1))));
-            players.addNotification(id, new PlayerNotification("recent", Map.of(), NOW.minus(Duration.ofHours(1))));
+            players.addNotification(id, notice("old", NOW.minus(Duration.ofDays(10))));
+            players.addNotification(id, notice("edge", NOW.minus(Duration.ofDays(1))));
+            players.addNotification(id, notice("recent", NOW.minus(Duration.ofHours(1))));
 
             period.set(Duration.ofDays(1));
 
@@ -68,5 +69,9 @@ class PlayerNotificationRetentionContractTest {
             assertThat(players.findNotifications(List.of(id)).get(id))
                 .extracting(PlayerNotification::id).containsExactly("recent");
         }
+    }
+
+    private static PlayerNotification notice(String id, Instant createdAt) {
+        return new PlayerNotification(id, PlayerNotification.GENERIC_TYPE, "Notice", Map.of(), createdAt);
     }
 }

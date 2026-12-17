@@ -23,6 +23,7 @@ import gg.modl.backend.storage.ObjectStorage;
 import gg.modl.backend.storage.StorageLimitExceededException;
 import gg.modl.backend.storage.TemporaryUploadLimitExceededException;
 import gg.modl.backend.storage.dto.response.PresignUploadResponse;
+import gg.modl.backend.storage.dto.response.UploadResponse;
 import gg.modl.backend.storage.service.MediaAccessService;
 import gg.modl.backend.storage.service.MediaValidationService;
 import gg.modl.backend.storage.service.UploadOrchestrationService;
@@ -44,6 +45,7 @@ class PublicMediaControllerTest {
 
     private UploadOrchestrationService uploads;
     private MediaAccessService access;
+    private MediaValidationService validation;
     private MockMvc mockMvc;
     private Server server;
 
@@ -55,8 +57,9 @@ class PublicMediaControllerTest {
         server = TestServers.server("Demo", "admin@example.com");
         access = mock(MediaAccessService.class);
         when(access.publicUploadCategory(eq(server), any(), any(), any())).thenReturn(MediaCategory.TICKET);
+        validation = mock(MediaValidationService.class);
         PublicMediaController controller = new PublicMediaController(mock(ObjectStorage.class),
-            mock(MediaValidationService.class), access, uploads, clientIpResolver);
+            validation, access, uploads, clientIpResolver);
         mockMvc = MockMvcBuilders.standaloneSetup(controller)
             .setControllerAdvice(new GlobalExceptionHandler(new ProtobufErrorResponseWriter()))
             .setMessageConverters(new ProtoJsonHttpMessageConverter(), new ProtoBinaryHttpMessageConverter(),
@@ -84,7 +87,7 @@ class PublicMediaControllerTest {
 
     @Test
     void aPresignStoresTheUploadUnderTheCategoryOfTheRecord() throws Exception {
-        when(access.publicUploadCategory(server, "ticket", "T-1", "token")).thenReturn(MediaCategory.APPEAL);
+        when(access.publicUploadCategory(server, MediaCategory.TICKET, "T-1", "token")).thenReturn(MediaCategory.APPEAL);
         when(uploads.presign(eq(server), any())).thenReturn(
             new PresignUploadResponse("/upload", "modl_instance/appeal/T-1/shot.png", Instant.EPOCH, "PUT", Map.of()));
 
@@ -101,6 +104,28 @@ class PublicMediaControllerTest {
         expectError(presign("{\"uploadType\":\"evidence\",\"fileName\":\"shot.png\","
                 + "\"contentType\":\"image/png\",\"fileSize\":1024}"),
             400, PublicMediaController.TYPE_NOT_ALLOWED_CODE);
+    }
+
+    @Test
+    void anUploadInThePluralAppealFolderIsConfirmedAsAnAppeal() throws Exception {
+        String key = "modl_instance/appeals/A-1/shot.png";
+        when(validation.extractEntityId(key)).thenReturn("A-1");
+        when(uploads.confirm(server, key)).thenReturn(new UploadResponse(key, "/v1/storage/objects/" + key, "shot.png", 1L, "image/png"));
+
+        confirm(key).andExpect(status().isOk());
+
+        verify(access).requirePublicConfirmAccess(server, MediaCategory.APPEAL, "A-1", "token");
+    }
+
+    @Test
+    void anUploadOutsideTheTicketAndAppealFoldersIsNeverConfirmedPublicly() throws Exception {
+        expectError(confirm("modl_instance/evidence/tickets/shot.png"), 403, PublicMediaController.TYPE_NOT_ALLOWED_CODE);
+    }
+
+    private ResultActions confirm(String key) throws Exception {
+        return mockMvc.perform(post(RESTMappingV1.PUBLIC_MEDIA + "/confirm")
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("{\"key\":\"" + key + "\",\"accessToken\":\"token\"}"));
     }
 
     private ResultActions presign(String body) throws Exception {

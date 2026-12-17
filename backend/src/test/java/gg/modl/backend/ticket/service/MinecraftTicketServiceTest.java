@@ -303,6 +303,23 @@ class MinecraftTicketServiceTest {
     }
 
     @SqlContractTest
+    void reportsAgainstAPlayerCoverEveryStatusAndNeverAnotherPlayer(DialectTarget target) {
+        try (TicketHarness harness = start(target)) {
+            harness.insert(
+                ticket("PLAYER-1").type(TicketCategory.PLAYER).reportedPlayerUuid(OTHER),
+                ticket("PLAYER-2").type(TicketCategory.PLAYER).reportedPlayerUuid(OTHER).status(TicketStatus.CLOSED),
+                ticket("PLAYER-3").type(TicketCategory.PLAYER).reportedPlayerUuid(CLAIMER));
+            MinecraftTicketService service = harness.minecraftService();
+
+            assertEquals(2, service.reportsAgainst(OTHER.toUpperCase(Locale.ROOT), 10).size());
+            assertEquals("INVALID_ARGUMENT", assertThrows(ValidationException.class,
+                () -> service.reportsAgainst(" ", 10)).getMachineCode());
+            assertEquals("INVALID_ARGUMENT", assertThrows(ValidationException.class,
+                () -> service.getMinecraftReportsForPlayer(server, "", "all", 10)).getMachineCode());
+        }
+    }
+
+    @SqlContractTest
     void listStatusFiltersAcceptAllAndAliasesAndRefuseUnknownValues(DialectTarget target) {
         try (TicketHarness harness = start(target)) {
             harness.insert(

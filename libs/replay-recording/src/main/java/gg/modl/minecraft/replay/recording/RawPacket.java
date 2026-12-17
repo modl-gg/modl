@@ -1,7 +1,6 @@
 package gg.modl.minecraft.replay.recording;
 
 import java.util.zip.DataFormatException;
-import java.util.zip.Inflater;
 
 final class RawPacket {
     static final int CHUNK_DATA = 1;
@@ -24,22 +23,8 @@ final class RawPacket {
         return new RawPacket(kind, deflaters.deflate(raw), raw.length);
     }
 
-    byte[] inflate() throws DataFormatException {
-        Inflater inflater = new Inflater();
-        try {
-            inflater.setInput(compressed);
-            byte[] raw = new byte[rawLength];
-            int offset = 0;
-            while (offset < rawLength && !inflater.finished()) {
-                int n = inflater.inflate(raw, offset, rawLength - offset);
-                if (n == 0 && (inflater.needsInput() || inflater.needsDictionary())) break;
-                offset += n;
-            }
-            if (offset != rawLength) throw new DataFormatException("Stored packet is truncated");
-            return raw;
-        } finally {
-            inflater.end();
-        }
+    byte[] inflate(InflaterPool inflaters) throws DataFormatException {
+        return inflaters.inflate(compressed, rawLength);
     }
 
     int kind() {

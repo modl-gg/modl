@@ -9,15 +9,14 @@ import gg.modl.backend.player.data.punishment.Punishment;
 import gg.modl.backend.player.data.punishment.ResolvedCategory;
 import gg.modl.backend.player.dto.response.LoginCheckResult;
 import gg.modl.backend.player.dto.response.PlayerJoinResult;
+import gg.modl.backend.player.dto.response.PlayerNotificationView;
 import gg.modl.backend.player.dto.response.SimplePunishmentView;
-import gg.modl.backend.player.repository.PlayerNotification;
 import gg.modl.backend.player.repository.PlayerRepository;
 import gg.modl.backend.player.repository.Presence;
 import gg.modl.backend.server.data.Server;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
@@ -64,7 +63,7 @@ public class PlayerLoginService {
             Delivered delivered = startRefusingBan(server, login, enforced.player(), views);
             return new PlayerJoinResult(created, delivered.views(), List.of(), null);
         }
-        return new PlayerJoinResult(created, views, pendingNotifications(playerId), now);
+        return new PlayerJoinResult(created, views, pendingNotifications(playerId, login.playerUuid().toString()), now);
     }
 
     public void disconnect(Server server, String minecraftUuid, @Nullable Instant sessionStartedAt) {
@@ -100,12 +99,11 @@ public class PlayerLoginService {
         return new Delivered(current, deliveredPunishments.of(server, current.getPunishments()));
     }
 
-    private List<Map<String, Object>> pendingNotifications(String playerId) {
+    private List<PlayerNotificationView> pendingNotifications(String playerId, String playerUuid) {
         return playerRepository.findNotifications(List.of(playerId))
             .getOrDefault(playerId, List.of())
             .stream()
-            .map(PlayerNotification::payload)
-            .map(playerNotificationLinks::forDelivery)
+            .map(notification -> playerNotificationLinks.forDelivery(notification, playerUuid))
             .toList();
     }
 

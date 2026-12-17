@@ -696,6 +696,8 @@ menus:
       - "&f "
       - "{notes}"
       - "&f "
+      - "{modifications}"
+      - "&f "
       - "&7Servidor: &f{issued_server}"
       - "&7ID: &f{punishment_id}"
     click_hint: "&eClique para modificar esta punição"
@@ -715,6 +717,8 @@ menus:
       - "&7{status_line}"
       - "&f "
       - "{notes}"
+      - "&f "
+      - "{modifications}"
       - "&f "
       - "&7Servidor: &f{issued_server}"
       - "&7ID: &f{punishment_id}"
@@ -1195,6 +1199,23 @@ help:
     modl_status:
       usage: "modl status"
       description: "Mostrar um relatório de suporte que pode ser compartilhado com segurança (somente console)"
+
+punishment_modifications:
+  line: "&e{date} {issuer}&f: {type}"
+  line_without_issuer: "&e{date}&f: {type}"
+  reason: "&7  {reason}"
+  types:
+    manual_pardon: "Perdoada"
+    appeal_accept: "Apelação aceita"
+    appeal_reject: "Apelação recusada"
+    appeal_duration_change: "Duração alterada por apelação"
+    system_pardon: "Perdoada automaticamente"
+    manual_duration_change: "Duração alterada"
+    rollback: "Revertida"
+    set_alt_blocking_true: "Bloqueio de alts ativado"
+    set_alt_blocking_false: "Bloqueio de alts desativado"
+    set_wiping_true: "Limpeza de estatísticas ativada"
+    set_wiping_false: "Limpeza de estatísticas desativada"
 
 stat_wipe:
   kick_message: "&cPor favor, entre novamente em instantes. Suas estatísticas estão sendo redefinidas por causa de um banimento que expirou recentemente."

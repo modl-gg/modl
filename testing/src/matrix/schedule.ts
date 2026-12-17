@@ -1,17 +1,20 @@
 export interface Capacity {
   lanes: number;
   memoryBudgetMb: number;
+  cpus: number;
 }
 
 export interface SchedulableJob {
   estimateSeconds: number;
   memoryMb: number;
+  exclusive: boolean;
 }
 
 export interface ActiveJob {
   memoryMb: number;
   endsAt: number;
   estimateSeconds: number;
+  exclusive: boolean;
 }
 
 const OVERRUN_GRACE_SECONDS = 60;
@@ -22,7 +25,7 @@ export function longestFirst<T extends SchedulableJob>(jobs: readonly T[]): T[] 
 }
 
 export function activeJob(job: SchedulableJob, startsAt: number): ActiveJob {
-  return { memoryMb: job.memoryMb, endsAt: startsAt + job.estimateSeconds, estimateSeconds: job.estimateSeconds };
+  return { memoryMb: job.memoryMb, endsAt: startsAt + job.estimateSeconds, estimateSeconds: job.estimateSeconds, exclusive: job.exclusive };
 }
 
 export function expectedEnd(entry: ActiveJob, now: number): number {
@@ -30,7 +33,11 @@ export function expectedEnd(entry: ActiveJob, now: number): number {
 }
 
 export function runsAlone(job: SchedulableJob, capacity: Capacity): boolean {
-  return job.memoryMb > capacity.memoryBudgetMb;
+  return job.exclusive || job.memoryMb > capacity.memoryBudgetMb;
+}
+
+export function jobCpus(job: SchedulableJob, capacity: Capacity): number {
+  return runsAlone(job, capacity) ? capacity.cpus : Math.max(1, Math.floor(capacity.cpus / capacity.lanes));
 }
 
 function usedMemory(active: readonly ActiveJob[]): number {
@@ -38,6 +45,7 @@ function usedMemory(active: readonly ActiveJob[]): number {
 }
 
 function headStartsAt(head: SchedulableJob, active: readonly ActiveJob[], now: number, capacity: Capacity): number {
+  if (runsAlone(head, capacity)) return Math.max(now, ...active.map((entry) => expectedEnd(entry, now)));
   let usedMb = usedMemory(active);
   for (const entry of [...active].sort((left, right) => expectedEnd(left, now) - expectedEnd(right, now))) {
     usedMb -= entry.memoryMb;
@@ -50,6 +58,7 @@ export function nextJobIndex(pending: readonly SchedulableJob[], active: readonl
   const head = pending.at(0);
   if (head === undefined) return -1;
   if (active.length === 0) return 0;
+  if (active.some((entry) => entry.exclusive)) return -1;
   const usedMb = usedMemory(active);
   if (!runsAlone(head, capacity) && usedMb + head.memoryMb <= capacity.memoryBudgetMb) return 0;
   const headStart = headStartsAt(head, active, now, capacity);

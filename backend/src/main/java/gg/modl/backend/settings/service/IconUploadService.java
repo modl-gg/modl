@@ -4,7 +4,7 @@ import gg.modl.backend.infrastructure.exception.ValidationException;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.settings.data.GeneralSettings;
 import gg.modl.backend.storage.MediaCategory;
-import gg.modl.backend.storage.StorageFolders;
+import gg.modl.backend.storage.StorageFolder;
 import java.util.Arrays;
 import java.util.function.Function;
 import lombok.RequiredArgsConstructor;
@@ -24,14 +24,16 @@ public class IconUploadService {
     }
 
     private enum IconType {
-        HOMEPAGE("homepage", GeneralSettings::getHomepageIconUrl),
-        PANEL(StorageFolders.PANEL_ICON_NAME, GeneralSettings::getPanelIconUrl);
+        HOMEPAGE("homepage", StorageFolder.HOMEPAGE_ICON, GeneralSettings::getHomepageIconUrl),
+        PANEL("panel", StorageFolder.PANEL_ICON, GeneralSettings::getPanelIconUrl);
 
         private final String uploadName;
+        private final StorageFolder folder;
         private final Function<GeneralSettings, String> referencedUrl;
 
-        IconType(String uploadName, Function<GeneralSettings, String> referencedUrl) {
+        IconType(String uploadName, StorageFolder folder, Function<GeneralSettings, String> referencedUrl) {
             this.uploadName = uploadName;
+            this.folder = folder;
             this.referencedUrl = referencedUrl;
         }
 
@@ -42,8 +44,8 @@ public class IconUploadService {
                 .orElseThrow(() -> new ValidationException("Invalid icon type. Must be 'homepage' or 'panel'."));
         }
 
-        String folder() {
-            return StorageFolders.icon(uploadName);
+        StorageFolder folder() {
+            return folder;
         }
 
         String referencedUrl(GeneralSettings settings) {

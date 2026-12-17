@@ -15,10 +15,12 @@ import gg.modl.backend.player.dto.request.AcknowledgeNotificationsRequest;
 import gg.modl.backend.player.dto.request.OnlinePlayerPage;
 import gg.modl.backend.player.dto.response.AcknowledgeResult;
 import gg.modl.backend.player.dto.response.CreateNoteResult;
+import gg.modl.backend.player.dto.response.OnlinePlayerView;
 import gg.modl.backend.player.dto.response.OnlinePlayersResult;
 import gg.modl.backend.player.dto.response.PaginatedNotesResult;
 import gg.modl.backend.player.dto.response.PaginatedPunishmentsResult;
 import gg.modl.backend.player.dto.response.PardonResult;
+import gg.modl.backend.player.dto.response.PlayerNoteView;
 import gg.modl.backend.player.dto.response.PlayerReportsResult;
 import gg.modl.backend.player.dto.response.PunishmentView;
 import gg.modl.backend.player.dto.response.SimpleActionResult;
@@ -28,11 +30,10 @@ import gg.modl.backend.role.service.MinecraftIssuer;
 import gg.modl.backend.role.service.MinecraftIssuerAuthorizer;
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.settings.service.PunishmentTypeService;
-import gg.modl.backend.ticket.repository.TicketRepository;
+import gg.modl.backend.ticket.service.MinecraftTicketService;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Comparator;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -48,7 +49,7 @@ public class MinecraftPlayerService {
 
     private final PlayerService playerService;
     private final PlayerRepository playerRepository;
-    private final TicketRepository ticketRepository;
+    private final MinecraftTicketService minecraftTicketService;
     private final PlayerStatusCalculator statusCalculator;
     private final PunishmentTypeService punishmentTypeService;
     private final PunishmentLifecycleService punishmentLifecycleService;
@@ -73,18 +74,13 @@ public class MinecraftPlayerService {
         boolean hasMore = found.size() > page.size();
         List<Player> shown = hasMore ? found.subList(0, page.size()) : found;
         Instant now = clock.instant();
-        List<Map<String, Object>> players = shown
+        List<OnlinePlayerView> players = shown
             .stream()
-            .map(player -> {
-                long totalPlaytimeMs = player.data().playtimeSecondsAt(now) * MILLIS_PER_SECOND;
-
-                Map<String, Object> entry = new LinkedHashMap<>();
-                entry.put("uuid", player.getMinecraftUuid().toString());
-                entry.put("username", PlayerDataUtils.extractLatestUsername(player.getUsernames()));
-                entry.put("joinedAt", player.data().lastLogin());
-                entry.put("totalPlaytimeMs", totalPlaytimeMs);
-                return entry;
-            })
+            .map(player -> new OnlinePlayerView(
+                player.getMinecraftUuid().toString(),
+                PlayerDataUtils.extractLatestUsername(player.getUsernames()),
+                player.data().lastLogin(),
+                player.data().playtimeSecondsAt(now) * MILLIS_PER_SECOND))
             .toList();
 
         return new OnlinePlayersResult(players, hasMore ? shown.getLast().getId() : null);
@@ -163,41 +159,17 @@ public class MinecraftPlayerService {
             .sorted((a, b) -> b.getDate().compareTo(a.getDate()))
             .toList();
         PaginationHelper.PageResult<NoteEntry> result = PaginationHelper.paginate(newestFirst, page, limit);
-        List<Map<String, Object>> notes = issuerNameResolver.withIssuerNames(server, result.items())
+        List<PlayerNoteView> notes = issuerNameResolver.withIssuerNames(server, result.items())
             .stream()
-            .map(note -> {
-                Map<String, Object> entry = new LinkedHashMap<>();
-                entry.put("id", note.getId());
-                entry.put("text", note.getText());
-                entry.put("date", note.getDate());
-                entry.put("issuerName", note.getIssuerName());
-                entry.put("issuerId", note.getIssuerId());
-                entry.put("kind", note.getKind());
-                return entry;
-            })
+            .map(PlayerNoteView::of)
             .toList();
 
         return new PaginatedNotesResult.Found(notes, result.totalCount(), result.page(), result.hasMore());
     }
 
     public PlayerReportsResult getPlayerReports(Server server, String uuid) {
-        List<Map<String, Object>> reports = ticketRepository.findReportedPlayerTickets(UuidUtils.normalize(uuid), REPORT_LIMIT)
-            .stream()
-            .map(ticket -> {
-                Map<String, Object> report = new LinkedHashMap<>();
-                report.put("id", ticket.getId());
-                report.put("type", ticket.getType() != null ? ticket.getType().getId() : null);
-                report.put("reporterName", ticket.getCreatorName());
-                report.put("reporterUuid", ticket.getCreatorUuid());
-                report.put("subject", ticket.getSubject());
-                report.put("status", ticket.getStatus() != null ? ticket.getStatus().getId() : null);
-                report.put("priority", ticket.getPriority() != null ? ticket.getPriority().getId() : null);
-                report.put("createdAt", ticket.getCreated());
-                return report;
-            })
-            .toList();
-
-        return new PlayerReportsResult(reports);
+        return new PlayerReportsResult(
+            minecraftTicketService.reportsAgainst(uuid, REPORT_LIMIT));
     }
 
     public PardonResult pardonPlayer(Server server, String playerName, @Nullable String punishmentType,

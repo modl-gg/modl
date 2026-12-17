@@ -52,6 +52,24 @@ class ReplayRecordPurgerTest {
     }
 
     @Test
+    void aDeletedReplayInTheSingularReplayFolderPurgesItsRecord() {
+        String key = StorageNamespace.KEY_PREFIX + "replay/R-2/r2.modlreplay";
+        when(replayRepository.findByStorageKeys(List.of(key))).thenReturn(List.of(replay("r2", key)));
+        when(replayRepository.deleteByIds(List.of("r2"))).thenReturn(1L);
+
+        purger.onStoredObjectsDeleted(server, List.of(key));
+
+        verify(replayRepository).deleteByIds(List.of("r2"));
+    }
+
+    @Test
+    void aDeletedFileWithAReplaysSegmentDeeperInItsKeyIsNotAReplay() {
+        purger.onStoredObjectsDeleted(server, List.of(StorageNamespace.KEY_PREFIX + "article/replays/guide.png"));
+
+        verify(replayRepository, never()).findByStorageKeys(any());
+    }
+
+    @Test
     void deletedNonReplayFilesAreIgnored() {
         purger.onStoredObjectsDeleted(server, List.of(EVIDENCE_KEY));
 

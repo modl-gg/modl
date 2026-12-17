@@ -97,10 +97,6 @@ public class MediaValidationService {
         }
     }
 
-    public String extractUploadType(String key) {
-        return StorageKeyUtils.folderOf(key);
-    }
-
     public @Nullable String extractEntityId(String key) {
         String[] parts = key.split("/");
         return parts.length >= 4 ? parts[2] : null;

@@ -695,6 +695,8 @@ menus:
       - "&f "
       - "{notes}"
       - "&f "
+      - "{modifications}"
+      - "&f "
       - "&7Сервер: &f{issued_server}"
       - "&7ID: &f{punishment_id}"
     click_hint: "&eНажмите, чтобы изменить это наказание"
@@ -714,6 +716,8 @@ menus:
       - "&7{status_line}"
       - "&f "
       - "{notes}"
+      - "&f "
+      - "{modifications}"
       - "&f "
       - "&7Сервер: &f{issued_server}"
       - "&7ID: &f{punishment_id}"
@@ -1194,6 +1198,23 @@ help:
     modl_status:
       usage: "modl status"
       description: "Показать отчёт для поддержки, которым можно безопасно поделиться (только консоль)"
+
+punishment_modifications:
+  line: "&e{date} {issuer}&f: {type}"
+  line_without_issuer: "&e{date}&f: {type}"
+  reason: "&7  {reason}"
+  types:
+    manual_pardon: "Снято"
+    appeal_accept: "Апелляция принята"
+    appeal_reject: "Апелляция отклонена"
+    appeal_duration_change: "Срок изменён по апелляции"
+    system_pardon: "Снято автоматически"
+    manual_duration_change: "Срок изменён"
+    rollback: "Отменено"
+    set_alt_blocking_true: "Блокировка альт-аккаунтов включена"
+    set_alt_blocking_false: "Блокировка альт-аккаунтов выключена"
+    set_wiping_true: "Сброс статистики включён"
+    set_wiping_false: "Сброс статистики выключен"
 
 stat_wipe:
   kick_message: "&cПожалуйста, перезайдите на сервер. Ваша статистика сбрасывается в связи с недавно истёкшим баном."

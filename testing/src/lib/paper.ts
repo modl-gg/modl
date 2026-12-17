@@ -109,7 +109,7 @@ const LEGACY_LONGEST_CLEAR_WEATHER_SECONDS = 1_000_000;
 const LEGACY_WORLD_RULES: readonly string[] = ["gamerule doDaylightCycle false", NOON, `weather clear ${String(LEGACY_LONGEST_CLEAR_WEATHER_SECONDS)}`];
 
 export function baseJvmOptions(heapMb: number): string[] {
-  return ["-Xms512M", `-Xmx${heapMb}M`, "-XX:+UseG1GC", "-Djava.awt.headless=true"];
+  return [`-Xms${String(heapMb)}M`, `-Xmx${String(heapMb)}M`, "-XX:+UseG1GC", "-Djava.awt.headless=true"];
 }
 
 export type BungeeCordSettingFile = "spigot.yml" | "paper-global.yml";

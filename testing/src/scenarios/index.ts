@@ -51,7 +51,7 @@ import { replay } from "./replay";
 import { replayLoad } from "./replay-load";
 import { report } from "./report";
 import { setupConfigClaim, setupNoConsole, setupWizard } from "./setup";
-import type { KnownBreakageNote, KnownBreakageResult, SuiteResult, SuiteStatus, SuiteSummary, Teardown } from "./suite-summary";
+import { suiteCounts, type KnownBreakageNote, type KnownBreakageResult, type SuiteResult, type SuiteSummary, type Teardown } from "./suite-summary";
 import { smoke } from "./smoke";
 import { updateCheck, updateDocker } from "./update-check";
 import { updateEmbedded, updateEmbeddedRollback } from "./update-embedded";
@@ -263,7 +263,7 @@ async function runScenarios(names: readonly string[], options: SuiteOptions, log
       results.push(resultOf(first));
       continue;
     }
-    logger.warn(`${scenario.name} failed (${first.report.reason ?? "no reason"}); running it once more`);
+    logger.warn(`${scenario.name} ${first.judgement.status} (${first.report.reason ?? "no reason"}); running it once more`);
     throwIfCancelled();
     const retry = await runAttempt(scenario, environment, breakages, logger);
     const settled = settleRetry(first.judgement, retry.judgement);
@@ -271,10 +271,6 @@ async function runScenarios(names: readonly string[], options: SuiteOptions, log
     results.push({ ...resultOf({ report: decisive, judgement: settled.judgement }), firstAttempt: { seconds: secondsOf(first.report), reason: first.report.reason, report: first.report.file } });
   }
   return { topology: environment.state.topology, line: environment.state.options.line };
-}
-
-export function isFlaky(result: SuiteResult): boolean {
-  return result.status === "passed" && (result.firstAttempt !== undefined || result.knownOccurrences !== undefined);
 }
 
 function knownBreakageSection(results: readonly SuiteResult[]): KnownBreakageResult[] {
@@ -301,17 +297,13 @@ export async function runSuite(names: readonly string[], options: SuiteOptions, 
       teardown = removal.clean ? { clean: true } : { clean: false, leftovers: JSON.stringify(removal.leftovers) };
     }
   }
-  const count = (status: SuiteStatus) => results.filter((result) => result.status === status).length;
+  const counts = suiteCounts(results);
   return {
     topology: target?.topology ?? null,
     line: target?.line ?? null,
     interrupted,
-    passed: count("passed"),
-    failed: count("failed"),
-    skipped: count("skipped"),
-    knownBroken: count("known-broken"),
-    flaky: results.filter(isFlaky).length,
-    ok: interrupted === null && count("failed") === 0 && teardown?.clean !== false,
+    ...counts,
+    ok: interrupted === null && counts.failed === 0 && teardown?.clean !== false,
     teardown,
     results,
     knownBreakages: knownBreakageSection(results),

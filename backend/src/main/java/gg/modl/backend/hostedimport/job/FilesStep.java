@@ -90,7 +90,7 @@ public class FilesStep implements PhaseStep {
             run.context().fit().cut(fileName, FILE_NAME_LIMIT),
             planned.source().size(),
             planned.contentType(),
-            StorageKeyUtils.categorizeFile(planned.localKey()),
+            StorageKeyUtils.recordedCategory(planned.localKey()),
             Objects.requireNonNullElse(archived == null ? null : archived.createdAt(), run.context().exportTime()));
     }
 }

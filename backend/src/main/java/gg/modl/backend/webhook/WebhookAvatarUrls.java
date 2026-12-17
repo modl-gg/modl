@@ -1,6 +1,6 @@
 package gg.modl.backend.webhook;
 
-import gg.modl.backend.storage.StorageFolders;
+import gg.modl.backend.storage.StorageFolder;
 import gg.modl.backend.storage.StoredObjectRoute;
 import gg.modl.backend.storage.service.StorageKeyUtils;
 import java.net.URI;
@@ -8,8 +8,6 @@ import java.util.Optional;
 import org.jspecify.annotations.Nullable;
 
 public final class WebhookAvatarUrls {
-    private static final String PANEL_ICON_FOLDER = StorageFolders.icon(StorageFolders.PANEL_ICON_NAME);
-
     private WebhookAvatarUrls() {
     }
 
@@ -22,8 +20,7 @@ public final class WebhookAvatarUrls {
 
     private static boolean namesPanelIconUpload(String avatar) {
         return StoredObjectRoute.keyOf(avatar)
-            .map(StorageKeyUtils::folderOf)
-            .filter(PANEL_ICON_FOLDER::equalsIgnoreCase)
+            .filter(key -> StorageKeyUtils.inFolder(key, StorageFolder.PANEL_ICON))
             .isPresent();
     }
 

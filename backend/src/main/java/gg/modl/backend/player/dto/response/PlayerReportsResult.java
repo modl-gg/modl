@@ -1,7 +1,7 @@
 package gg.modl.backend.player.dto.response;
 
+import gg.modl.backend.ticket.dto.response.MinecraftReportView;
 import java.util.List;
-import java.util.Map;
 
-public record PlayerReportsResult(List<Map<String, Object>> reports) {
+public record PlayerReportsResult(List<MinecraftReportView> reports) {
 }

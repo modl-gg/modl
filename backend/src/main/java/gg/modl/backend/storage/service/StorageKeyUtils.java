@@ -2,7 +2,7 @@ package gg.modl.backend.storage.service;
 
 import gg.modl.backend.server.data.Server;
 import gg.modl.backend.storage.MediaCategory;
-import gg.modl.backend.storage.StorageFolders;
+import gg.modl.backend.storage.StorageFolder;
 import gg.modl.backend.storage.StorageKeySegments;
 import gg.modl.backend.storage.StorageNamespace;
 import org.jspecify.annotations.Nullable;
@@ -14,6 +14,7 @@ public final class StorageKeyUtils {
     private static final Pattern DISALLOWED_CHARACTERS = Pattern.compile("[^a-zA-Z0-9._-]");
     private static final Pattern LEADING_DOTS = Pattern.compile("^\\.+");
     private static final int MAX_SEGMENT_LENGTH = 128;
+    private static final String UNCATEGORIZED = "other";
 
     private StorageKeyUtils() {
     }
@@ -41,13 +42,20 @@ public final class StorageKeyUtils {
         return StorageNamespace.KEY_PREFIX + sanitizeSegment(uploadType, "other") + "/";
     }
 
-    public static String folderOf(String key) {
-        String[] segments = key.split("/");
-        return segments.length >= 2 ? segments[1] : "";
+    public static Optional<MediaCategory> categoryOf(String key) {
+        return namespaceFolder(key).flatMap(MediaCategory::fromKeyFolder);
     }
 
-    public static Optional<MediaCategory> mediaCategoryOf(String key) {
-        return MediaCategory.fromUploadType(normalizeUploadType(folderOf(key)));
+    public static boolean inFolder(String key, StorageFolder folder) {
+        return namespaceFolder(key).filter(folder.folderName()::equalsIgnoreCase).isPresent();
+    }
+
+    public static boolean belongsTo(String key, MediaCategory category) {
+        return categoryOf(key).filter(category::equals).isPresent();
+    }
+
+    public static String recordedCategory(String key) {
+        return categoryOf(key).map(MediaCategory::uploadType).orElse(UNCATEGORIZED);
     }
 
     public static String parentPrefix(String key) {
@@ -58,31 +66,16 @@ public final class StorageKeyUtils {
         return key.substring(key.lastIndexOf("/") + 1);
     }
 
-    public static String categorizeFile(String key) {
-        if (key.contains("/evidence/")) {
-            return "evidence";
-        }
-        if (key.contains("/tickets/") || key.contains("/ticket/")) {
-            return "ticket";
-        }
-        if (key.contains("/logs/")) {
-            return "logs";
-        }
-        if (key.contains("/backup/")) {
-            return "backup";
-        }
-        if (key.contains("/" + StorageFolders.REPLAYS + "/")) {
-            return "replay";
-        }
-        return "other";
-    }
-
-    public static String normalizeUploadType(String uploadType) {
-        return MediaCategory.TICKET.entityFolder().equals(uploadType) ? MediaCategory.TICKET.uploadType() : uploadType;
-    }
-
     public static String stripLeadingSlash(String key) {
         return key.startsWith("/") ? key.substring(1) : key;
+    }
+
+    private static Optional<String> namespaceFolder(String key) {
+        if (!key.startsWith(StorageNamespace.KEY_PREFIX)) {
+            return Optional.empty();
+        }
+        int folderEnd = key.indexOf('/', StorageNamespace.KEY_PREFIX.length());
+        return folderEnd < 0 ? Optional.empty() : Optional.of(key.substring(StorageNamespace.KEY_PREFIX.length(), folderEnd));
     }
 
     private static String sanitizeFileName(String fileName) {

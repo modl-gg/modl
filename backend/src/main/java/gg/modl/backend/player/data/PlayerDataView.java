@@ -153,17 +153,4 @@ public final class PlayerDataView {
             .toList();
     }
 
-    public List<Map<String, Object>> pendingNotifications() {
-        if (data == null || !(data.get(PlayerDataKeys.PENDING_NOTIFICATIONS) instanceof List<?> list)) {
-            return List.of();
-        }
-        return list.stream()
-            .filter(Map.class::isInstance)
-            .map(entry -> {
-                @SuppressWarnings("unchecked")
-                Map<String, Object> notification = (Map<String, Object>) entry;
-                return notification;
-            })
-            .toList();
-    }
 }

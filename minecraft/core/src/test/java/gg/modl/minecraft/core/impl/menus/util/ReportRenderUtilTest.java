@@ -1,10 +1,12 @@
 package gg.modl.minecraft.core.impl.menus.util;
 
 import gg.modl.minecraft.api.Account;
+import gg.modl.minecraft.api.http.response.ReportsResponse;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.support.LegacyLines;
 import gg.modl.minecraft.core.support.MapLocaleManager;
 import gg.modl.minecraft.core.support.TestAccounts;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -29,6 +31,13 @@ class ReportRenderUtilTest {
                 Arrays.asList(TestAccounts.username("oldername"), TestAccounts.username("modltarget")));
 
         assertEquals("modltarget", ReportRenderUtil.getPlayerName(account));
+    }
+
+    @Test
+    void aReportWithoutContentShowsItsSubject() {
+        assertEquals("Chat Report", ReportRenderUtil.getReportContent(report("Chat Report", "")));
+        assertEquals("Chat Report", ReportRenderUtil.getReportContent(report("Chat Report", null)));
+        assertEquals("spamming", ReportRenderUtil.getReportContent(report("Chat Report", "spamming")));
     }
 
     @Test
@@ -64,5 +73,10 @@ class ReportRenderUtilTest {
     void contentLinesCarryOnlyThePlayerText() {
         assertEquals(Arrays.asList("Reason: Chat Abuse", "", "one two three four five six seven", "eight"),
                 ReportRenderUtil.processContent("**Reason:** Chat Abuse\n\none two three four five six seven eight"));
+    }
+
+    private static ReportsResponse.Report report(String subject, @Nullable String content) {
+        return new ReportsResponse.Report("R-1", "chat", null, "Reporter", null, null, "Target", subject, content,
+                "Open", "normal", null, Collections.<String>emptyList(), Collections.emptyList());
     }
 }
