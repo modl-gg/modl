@@ -11,13 +11,10 @@ import {
   type ReplayKeyframe,
   type ReplayWorldSection,
 } from "@proto/modl/v1/replay_format_pb";
+import { BIOME_CELL_X_STRIDE, BIOME_CELL_Y_STRIDE, BIOME_CELL_Z_STRIDE, BIOME_CELLS_PER_AXIS, SECTION_STATES } from "./replay-limits";
 
 export const REPLAY_FORMAT_VERSION = 5;
 const MAGIC = "MODL";
-const SECTION_BLOCKS = 4096;
-
-const BIOME_CELLS_PER_AXIS = 4;
-
 const BLOCKS_PER_BIOME_CELL = 16 / BIOME_CELLS_PER_AXIS;
 
 export interface TimedEvent {
@@ -126,17 +123,20 @@ export function blockAtEnd(replay: ParsedReplay, world: number, x: number, y: nu
   return blockAt(replay, world, x, y, z, Number.MAX_SAFE_INTEGER);
 }
 
+function biomeCellOf(coordinate: number): number {
+  return Math.floor((coordinate & 15) / BLOCKS_PER_BIOME_CELL);
+}
+
 export function biomeAt(replay: ParsedReplay, world: number, x: number, y: number, z: number): string | null {
   const section = replay.sections.get(sectionKey(world, x >> 4, y >> 4, z >> 4));
-  const cell = (Math.floor((y & 15) / BLOCKS_PER_BIOME_CELL) * BIOME_CELLS_PER_AXIS + Math.floor((z & 15) / BLOCKS_PER_BIOME_CELL)) * BIOME_CELLS_PER_AXIS
-    + Math.floor((x & 15) / BLOCKS_PER_BIOME_CELL);
+  const cell = biomeCellOf(y) * BIOME_CELL_Y_STRIDE + biomeCellOf(z) * BIOME_CELL_Z_STRIDE + biomeCellOf(x) * BIOME_CELL_X_STRIDE;
   const index = section?.biomes[cell];
   return index === undefined ? null : stringAt(replay, index);
 }
 
 function sectionState(replay: ParsedReplay, world: number, x: number, y: number, z: number): number {
   const section = replay.sections.get(sectionKey(world, x >> 4, y >> 4, z >> 4));
-  if (section?.states.length !== SECTION_BLOCKS) return 0;
+  if (section?.states.length !== SECTION_STATES) return 0;
   return section.states[((y & 15) << 8) | ((z & 15) << 4) | (x & 15)] ?? 0;
 }
 

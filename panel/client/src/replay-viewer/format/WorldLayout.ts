@@ -1,4 +1,11 @@
-import { MAX_UNCOMPRESSED_BYTES, SECTION_STATES } from './ReplayLimits.ts';
+import {
+  BIOME_CELL_X_STRIDE,
+  BIOME_CELL_Y_STRIDE,
+  BIOME_CELL_Z_STRIDE,
+  BIOME_CELLS_PER_AXIS,
+  MAX_UNCOMPRESSED_BYTES,
+  SECTION_STATES,
+} from './ReplayLimits.ts';
 import { ReplayFormatError } from './ReplayModel.ts';
 
 const XZ_BITS = 2 ** 22;
@@ -8,7 +15,6 @@ const OFFSET_Y = Y_BITS / 2;
 
 export const SECTION_VOLUME = SECTION_STATES;
 export const LIGHT_BYTES = SECTION_VOLUME / 2;
-export const BIOME_CELLS = 64;
 const MAX_COMPACT_STATE = 0xffff;
 
 export type SectionStates = Uint16Array<ArrayBuffer> | Uint32Array<ArrayBuffer>;
@@ -48,8 +54,14 @@ export function localIndex(x: number, y: number, z: number): number {
   return blockIndex(x & 15, y & 15, z & 15);
 }
 
+const BLOCKS_PER_BIOME_CELL = 16 / BIOME_CELLS_PER_AXIS;
+
+function biomeCellOf(coordinate: number): number {
+  return Math.floor((coordinate & 15) / BLOCKS_PER_BIOME_CELL);
+}
+
 export function biomeCell(x: number, y: number, z: number): number {
-  return ((((y & 15) >> 2) * 4 + ((z & 15) >> 2)) * 4) + ((x & 15) >> 2);
+  return biomeCellOf(y) * BIOME_CELL_Y_STRIDE + biomeCellOf(z) * BIOME_CELL_Z_STRIDE + biomeCellOf(x) * BIOME_CELL_X_STRIDE;
 }
 
 export function nibble(array: Uint8Array, index: number): number {
