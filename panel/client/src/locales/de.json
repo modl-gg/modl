@@ -894,6 +894,8 @@
       "platformVelocity": "Velocity",
       "platformBungee": "BungeeCord",
       "platformFabric": "Fabric",
+      "platformNeoForge": "NeoForge",
+      "platformForge": "Forge",
       "copySnippet": "Konfiguration kopieren",
       "copySnippetFailed": "Die Konfiguration konnte nicht kopiert werden.",
       "addServer": "Server hinzufügen",

@@ -42,14 +42,6 @@ public class FeaturesLocaleManager {
         messages = next;
     }
 
-    public String getMessage(String key, Map<String, ?> values) {
-        return text(key, values).legacyText();
-    }
-
-    public String getMessage(String key) {
-        return getMessage(key, Collections.<String, String>emptyMap());
-    }
-
     public ChatText text(String key, Map<String, ?> values) {
         return messages.text(SECTION + key, values);
     }
@@ -58,16 +50,8 @@ public class FeaturesLocaleManager {
         return text(key, Collections.<String, String>emptyMap());
     }
 
-    public String colorize(String text) {
-        return markup(text).legacyText();
-    }
-
     public ChatText markup(String text) {
         return ChatText.fromMarkup(text);
-    }
-
-    public String render(String template, Map<String, ?> values) {
-        return ChatText.fromMarkup(template, values).legacyText();
     }
 
     private static LocaleManager load(Path dataFolder, PluginLogger logger) {

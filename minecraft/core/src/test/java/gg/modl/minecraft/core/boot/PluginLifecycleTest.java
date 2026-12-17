@@ -158,7 +158,7 @@ class PluginLifecycleTest {
         assertEquals(CoreState.KEY_REJECTED, lifecycle.availability().state());
         assertEquals("api_errors.connection_failed", lifecycle.availability().state().refusalMessageKey());
         assertFalse(loginVerdict().isAdmitted());
-        assertTrue(loginVerdict().refusal().contains("Connection to panel failed"), loginVerdict().refusal());
+        assertTrue(loginVerdict().refusalText().legacyText().contains("Connection to panel failed"), loginVerdict().refusalText().legacyText());
 
         keyOnDisk = "renewed_key";
 
@@ -228,7 +228,7 @@ class PluginLifecycleTest {
         awaitState(CoreState.INCOMPATIBLE);
         assertEquals("api_errors.version_mismatch", lifecycle.availability().state().refusalMessageKey());
         assertFalse(loginVerdict().isAdmitted());
-        assertTrue(loginVerdict().refusal().contains("being updated"), loginVerdict().refusal());
+        assertTrue(loginVerdict().refusalText().legacyText().contains("being updated"), loginVerdict().refusalText().legacyText());
         assertTrue(bootstrap.sessions.isEmpty());
 
         startupJson = STARTUP_JSON;
@@ -249,7 +249,7 @@ class PluginLifecycleTest {
 
         awaitState(CoreState.STARTING);
         assertFalse(loginVerdict().isAdmitted());
-        assertTrue(loginVerdict().refusal().contains("Connection to panel failed"), loginVerdict().refusal());
+        assertTrue(loginVerdict().refusalText().legacyText().contains("Connection to panel failed"), loginVerdict().refusalText().legacyText());
     }
 
     @Test
@@ -314,7 +314,7 @@ class PluginLifecycleTest {
 
         lifecycle.enable(REQUEST, bootstrap);
         assertFalse(loginVerdict().isAdmitted());
-        assertTrue(loginVerdict().refusal().contains("Connection to panel failed"));
+        assertTrue(loginVerdict().refusalText().legacyText().contains("Connection to panel failed"));
 
         assertEquals(1, bootstrap.preparations.get());
         awaitCoreStart(bootstrap);
@@ -348,7 +348,7 @@ class PluginLifecycleTest {
         lifecycle.enable(REQUEST, bootstrap);
 
         assertFalse(loginVerdict().isAdmitted());
-        assertTrue(loginVerdict().refusal().contains("Connection to panel failed"));
+        assertTrue(loginVerdict().refusalText().legacyText().contains("Connection to panel failed"));
         assertTrue(bootstrap.sessions.isEmpty());
         assertEquals(1, bootstrap.preparations.get());
         assertEquals(CoreState.STARTING, lifecycle.availability().state());
@@ -374,7 +374,7 @@ class PluginLifecycleTest {
 
         awaitSevere("modl is not running: The built-in panel made no startup progress for 180 seconds.");
         assertTrue(logger.severes().stream().anyMatch(line -> line.startsWith("Fix the problem and restart the server")));
-        assertTrue(loginVerdict().refusal().contains("not running"));
+        assertTrue(loginVerdict().refusalText().legacyText().contains("not running"));
         assertTrue(bootstrap.sessions.isEmpty());
         assertEquals(CoreState.UNAVAILABLE, lifecycle.availability().state());
         assertEquals(1, bootstrap.preparations.get());
@@ -430,7 +430,7 @@ class PluginLifecycleTest {
 
         assertTrue(bootstrap.sessions.isEmpty());
         assertFalse(loginVerdict().isAdmitted());
-        assertTrue(loginVerdict().refusal().contains("not running"));
+        assertTrue(loginVerdict().refusalText().legacyText().contains("not running"));
         assertTrue(logger.severes().stream().anyMatch(line -> line.contains("modl is not running: connection.yml: remote.api-key")));
         assertTrue(logger.severes().stream().anyMatch(line -> line.contains("Players cannot join")));
     }
@@ -499,7 +499,7 @@ class PluginLifecycleTest {
         assertEquals(singletonList(CoreState.UNAVAILABLE), bootstrap.statesWhenPrepared);
         assertTrue(bootstrap.sessions.isEmpty());
         assertFalse(loginVerdict().isAdmitted());
-        assertTrue(loginVerdict().refusal().contains("PacketEvents 2.15.1 or newer"));
+        assertTrue(loginVerdict().refusalText().legacyText().contains("PacketEvents 2.15.1 or newer"));
         assertTrue(logger.severes().stream().anyMatch(line ->
                 line.equals("modl is not running: PacketEvents is not installed, but modl needs PacketEvents 2.15.1 or newer.")));
         assertTrue(logger.severes().stream().anyMatch(line ->
@@ -611,7 +611,7 @@ class PluginLifecycleTest {
 
         lifecycle.enable(REQUEST, new RecordingBootstrap());
         assertFalse(loginVerdict().isAdmitted());
-        assertTrue(loginVerdict().refusal().contains("Connection to panel failed"));
+        assertTrue(loginVerdict().refusalText().legacyText().contains("Connection to panel failed"));
     }
 
     @Test

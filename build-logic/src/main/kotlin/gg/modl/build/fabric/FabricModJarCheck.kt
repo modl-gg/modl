@@ -5,6 +5,7 @@ import gg.modl.build.ModlPackages
 import gg.modl.build.PackageRelocation
 import gg.modl.build.PluginJarContents
 import gg.modl.build.linkage.ClassFile
+import gg.modl.build.mods.ModdedLayout
 
 class FabricModJarCheck(private val expected: Expectations) {
     data class Expectations(
@@ -149,7 +150,7 @@ class FabricModJarCheck(private val expected: Expectations) {
         problems += entrypointProblems(label, archive, metadata)
         problems += mixinProblems(label, archive, adapter, metadata)
         archive.files.filterNot { allowedInAdapter(it, adapter.id) }
-            .forEach { problems += "$label holds $it; an adapter carries only Fabric adapter classes and its mixin configuration" }
+            .forEach { problems += "$label holds $it; an adapter carries only adapter classes and its mixin configuration" }
         archive.classes().keys.filter(mod::has).forEach { problems += "$label repeats $it from the outer jar" }
         problems += relocationProblems(label, archive, parsedClasses(label, archive, problems))
         return problems
@@ -205,7 +206,7 @@ class FabricModJarCheck(private val expected: Expectations) {
     private fun pathOf(packageName: String): String = packageName.replace('.', '/') + "/"
 
     private fun allowedInAdapter(entry: String, adapterId: String): Boolean =
-        entry.startsWith(ADAPTER_CLASSES) || entry == PluginJarContents.MANIFEST || entry == FabricModLayout.MOD_METADATA ||
+        ADAPTER_CLASSES.any(entry::startsWith) || entry == PluginJarContents.MANIFEST || entry == FabricModLayout.MOD_METADATA ||
             entry == FabricModLayout.mixinConfig(adapterId) || entry == FabricModLayout.refmap(adapterId)
 
     private fun classEntry(binaryName: String): String = binaryName.replace('.', '/') + ".class"
@@ -216,7 +217,10 @@ class FabricModJarCheck(private val expected: Expectations) {
         private const val OUTER_LABEL = "the outer jar"
         private val TRAILING_ZEROS = Regex("(\\.0)+$")
         private val ADAPTER_INTERFACE_NAME = FabricModLayout.internalName(FabricModLayout.ADAPTER_INTERFACE)
-        private val ADAPTER_CLASSES = ADAPTER_INTERFACE_NAME.substringBeforeLast('/') + "/"
+        private val ADAPTER_CLASSES = listOf(
+            ADAPTER_INTERFACE_NAME.substringBeforeLast('/') + "/",
+            FabricModLayout.internalName(ModdedLayout.ADAPTER_PACKAGE) + "/",
+        )
         private val MODL_PATH = FabricModLayout.internalName(ModlPackages.ROOT) + "/"
         private val NESTED_PREFIX = "${FabricModLayout.NESTED_JARS_DIRECTORY}/"
         private val MIXIN_PATH = FabricModLayout.MIXIN_PACKAGE.replace('.', '/') + "/"

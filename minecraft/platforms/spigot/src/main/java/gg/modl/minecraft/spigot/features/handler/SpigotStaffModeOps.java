@@ -127,15 +127,15 @@ class SpigotStaffModeOps implements StaffModeOps {
     }
 
     @Override
-    public void setHotbarSlot(UUID uuid, int slot, String materialId, String displayName, List<String> lore) {
+    public void setHotbarSlot(UUID uuid, int slot, String materialId, ChatText displayName, List<ChatText> lore) {
         Player player = Bukkit.getPlayer(uuid);
         if (player == null) return;
         ItemStack item = hotbarItems.create(materialId);
         ItemMeta meta = item.getItemMeta();
         if (meta != null) {
-            meta.setDisplayName(displayName);
-            if (lore != null && !lore.isEmpty()) {
-                meta.setLore(lore);
+            meta.setDisplayName(displayName.legacyText());
+            if (!lore.isEmpty()) {
+                meta.setLore(lore.stream().map(ChatText::legacyText).collect(Collectors.toList()));
             }
             item.setItemMeta(meta);
         }

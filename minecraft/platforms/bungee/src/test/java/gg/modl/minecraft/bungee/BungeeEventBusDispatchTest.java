@@ -57,7 +57,7 @@ class BungeeEventBusDispatchTest {
     @Test
     void theProxyEventBusReachesTheLoginEntrance() {
         LoginEntrance entrance = mock(LoginEntrance.class);
-        when(entrance.admit(any())).thenReturn(CompletableFuture.completedFuture(LoginVerdict.refused("modl is starting")));
+        when(entrance.admit(any())).thenReturn(CompletableFuture.completedFuture(LoginVerdict.refused(ChatText.fromLegacy("modl is starting"))));
         eventBus.register(new BungeeLoginListener(mock(Plugin.class), entrance, PluginLogger.fromJul(Logger.getLogger("test")),
                 new BungeeSkinResolver(PluginLogger.fromJul(Logger.getLogger("test"))), CHAT));
         PendingConnection connection = mock(PendingConnection.class);

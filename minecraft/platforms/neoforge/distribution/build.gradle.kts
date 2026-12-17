@@ -7,6 +7,7 @@ import gg.modl.build.VerifyArchiveSize
 import gg.modl.build.WriteEmbeddedPayloadPin
 import gg.modl.build.library
 import gg.modl.build.modlArtifact
+import gg.modl.build.mods.ModdedLayout
 import gg.modl.build.mods.ModLoader
 import gg.modl.build.mods.ModRelocations
 import gg.modl.build.mods.ModTargets
@@ -57,6 +58,7 @@ val embeddedServerPayload = configurations.resolvable("embeddedServerPayload") {
 
 dependencies {
     implementation(project(ModLoader.NEOFORGE.modulePath(ModLoader.COMMON_MODULE)))
+    implementation(project(ModdedLayout.OUTER_PROJECT))
     implementation(project(":minecraft:core"))
     implementation(project(":minecraft:server-features"))
     implementation(project(":libs:cirrus:cirrus-common"))

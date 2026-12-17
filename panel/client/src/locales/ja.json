@@ -894,6 +894,8 @@
       "platformVelocity": "Velocity",
       "platformBungee": "BungeeCord",
       "platformFabric": "Fabric",
+      "platformNeoForge": "NeoForge",
+      "platformForge": "Forge",
       "copySnippet": "設定をコピー",
       "copySnippetFailed": "設定をコピーできませんでした。",
       "addServer": "サーバーを追加",

@@ -46,8 +46,8 @@ data class ModTargetSpec(
     val catalogKey: String
         get() = minecraft.replace('.', '-')
 
-    val release: List<Int>
-        get() = minecraft.split('.').map(String::toInt)
+    val release: MinecraftRelease
+        get() = MinecraftRelease.of(minecraft)
 }
 
 object ModTargets {
@@ -63,7 +63,7 @@ object ModTargets {
         val targets = ((document as Map<*, *>)["targets"] as List<*>).map { target(loader, it as Map<*, *>) }
         val duplicates = targets.groupBy { it.minecraft }.filterValues { it.size > 1 }.keys
         if (duplicates.isNotEmpty()) throw GradleException("$source lists Minecraft ${duplicates.sorted()} more than once")
-        if (targets.sortedWith(RELEASE_ORDER) != targets) throw GradleException("$source must list the targets from the oldest to the newest Minecraft release")
+        if (targets.sortedBy(ModTargetSpec::release) != targets) throw GradleException("$source must list the targets from the oldest to the newest Minecraft release")
         return targets
     }
 
@@ -80,13 +80,5 @@ object ModTargets {
             packetEventsBreaks = packetEvents["breaks"] as String?,
             proxyForwarding = ProxyForwardingSupport.of(forwarding["support"] as String, source),
         )
-    }
-
-    private val RELEASE_ORDER: Comparator<ModTargetSpec> = Comparator { first, second ->
-        val left = first.release
-        val right = second.release
-        (0 until maxOf(left.size, right.size)).asSequence()
-            .map { index -> left.getOrElse(index) { 0 }.compareTo(right.getOrElse(index) { 0 }) }
-            .firstOrNull { it != 0 } ?: 0
     }
 }

@@ -75,7 +75,7 @@ class LoginCheckTest {
         LoginVerdict verdict = check(TestHttpClients.connected(client)).check(ATTEMPT).join();
 
         assertFalse(verdict.isAdmitted());
-        assertEquals(BANNED, verdict.refusal());
+        assertEquals(BANNED, verdict.refusalText().legacyText());
         assertNull(admissions.take(PLAYER));
     }
 
@@ -88,7 +88,7 @@ class LoginCheckTest {
 
         LoginVerdict verdict = check(TestHttpClients.connected(client)).check(ATTEMPT).join();
 
-        assertEquals(STAT_WIPE, verdict.refusal());
+        assertEquals(STAT_WIPE, verdict.refusalText().legacyText());
         assertNull(admissions.take(PLAYER));
     }
 
@@ -97,7 +97,7 @@ class LoginCheckTest {
         LoginVerdict verdict = check(TestHttpClients.connected(client))
                 .check(new LoginAttempt(PLAYER, "Some Name!", "203.0.113.7", null)).join();
 
-        assertEquals(INVALID_NAME, verdict.refusal());
+        assertEquals(INVALID_NAME, verdict.refusalText().legacyText());
         assertTrue(client.requests.isEmpty());
     }
 
@@ -111,7 +111,7 @@ class LoginCheckTest {
 
         LoginVerdict verdict = check(TestHttpClients.connected(client)).check(ATTEMPT).join();
 
-        assertEquals(UNVERIFIABLE, verdict.refusal());
+        assertEquals(UNVERIFIABLE, verdict.refusalText().legacyText());
         assertNull(admissions.take(PLAYER));
     }
 
@@ -124,14 +124,14 @@ class LoginCheckTest {
 
         LoginVerdict verdict = check(TestHttpClients.connected(client)).check(ATTEMPT).join();
 
-        assertEquals(CONNECTION_FAILED, verdict.refusal());
+        assertEquals(CONNECTION_FAILED, verdict.refusalText().legacyText());
     }
 
     @Test
     void aCheckWithoutABackendConnectionIsRefused() {
         LoginVerdict verdict = check(new HttpClientHolder()).check(ATTEMPT).join();
 
-        assertEquals(UNVERIFIABLE, verdict.refusal());
+        assertEquals(UNVERIFIABLE, verdict.refusalText().legacyText());
     }
 
     private LoginCheck check(HttpClientHolder holder) {

@@ -2,11 +2,10 @@ import com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar
 import gg.modl.build.ModlArtifacts
 import gg.modl.build.ModlJavaExtension
 import gg.modl.build.ModuleHost
-import gg.modl.build.ShadedLibrary
 import gg.modl.build.VerifyPlatformLinkage
 import gg.modl.build.library
 import gg.modl.build.modlArtifact
-import gg.modl.build.mods.ModAdapterExtension
+import gg.modl.build.mods.ModAdapterSources
 import gg.modl.build.mods.ModLoader
 import gg.modl.build.mods.ModRelocations
 import gg.modl.build.mods.ModTarget
@@ -37,10 +36,6 @@ extensions.getByType<NeoForgeExtension>().enable {
     setDisableRecompilation(true)
 }
 
-val modlAdapter = extensions.create<ModAdapterExtension>(ModAdapterExtension.NAME).apply {
-    families.convention(emptyList())
-}
-
 the<ModlJavaExtension>().apply {
     host = ModuleHost.NEOFORGE
     toolchain = ModlJavaExtension.serverJava(providers).map { maxOf(target.java, it) }
@@ -54,11 +49,11 @@ listOf(JavaPlugin.COMPILE_CLASSPATH_CONFIGURATION_NAME, JavaPlugin.RUNTIME_CLASS
     }
 }
 
-val loaderRoot = layout.projectDirectory.dir("..")
+val adapterSources = ModAdapterSources.of(project, target)
 
 sourceSets.main {
-    java.srcDir(loaderRoot.dir("shared/java"))
-    java.srcDir(modlAdapter.families.map { names -> names.map { loaderRoot.dir("families/$it/java") } })
+    java.srcDir(adapterSources.directories(ModAdapterSources.JAVA))
+    resources.srcDir(adapterSources.directories(ModAdapterSources.RESOURCES))
 }
 
 tasks.withType<JavaCompile>().configureEach {
@@ -76,9 +71,8 @@ configurations.compileClasspath {
 
 dependencies {
     ModlClasspath.DEPENDENCIES(project(ModLoader.NEOFORGE.modulePath(ModLoader.COMMON_MODULE)))
-    ModlClasspath.DEPENDENCIES(project(":minecraft:core"))
-    ModlClasspath.DEPENDENCIES(project(":minecraft:api"))
-    ShadedLibrary.entries.forEach { ModlClasspath.DEPENDENCIES(catalog.library(it.catalogAlias)) }
+    ModlClasspath.ADAPTER_PROJECTS.forEach { ModlClasspath.DEPENDENCIES(project(it)) }
+    ModlClasspath.ADAPTER_LIBRARIES.forEach { ModlClasspath.DEPENDENCIES(catalog.library(it)) }
 }
 
 val adapterMixins = tasks.register<WriteNeoForgeAdapterMixins>("neoforgeAdapterMixins") {
@@ -98,7 +92,7 @@ val shadowJar = tasks.named<ShadowJar>("shadowJar") {
     archiveBaseName = "modl-neoforge-$adapterProject"
     archiveClassifier = ""
     configurations = emptyList()
-    relocate(NeoForgeModLayout.ADAPTER_SOURCE_PACKAGE, NeoForgeModLayout.relocated(NeoForgeModLayout.ADAPTER_SOURCE_PACKAGE, adapterProject))
+    NeoForgeModLayout.ADAPTER_SOURCE_PACKAGES.forEach { relocate(it, NeoForgeModLayout.relocated(it, adapterProject)) }
     ModRelocations.ALL.forEach { relocation -> relocate(relocation.pattern, relocation.destination) }
     exclude("**/module-info.class")
 }

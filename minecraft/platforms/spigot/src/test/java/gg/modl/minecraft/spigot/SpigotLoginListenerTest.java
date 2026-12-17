@@ -29,7 +29,7 @@ class SpigotLoginListenerTest {
 
     @Test
     void aRefusedLoginIsDisallowedWithTheRefusal() throws Exception {
-        when(entrance.admit(any())).thenReturn(CompletableFuture.completedFuture(LoginVerdict.refused("You are banned")));
+        when(entrance.admit(any())).thenReturn(CompletableFuture.completedFuture(LoginVerdict.refused(ChatText.fromLegacy("You are banned"))));
         AsyncPlayerPreLoginEvent event = event();
 
         listener.onAsyncPlayerPreLogin(event);

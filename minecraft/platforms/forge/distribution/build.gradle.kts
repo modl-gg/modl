@@ -9,6 +9,7 @@ import gg.modl.build.forge.ForgeModLayout
 import gg.modl.build.forge.VerifyForgeMod
 import gg.modl.build.library
 import gg.modl.build.modlArtifact
+import gg.modl.build.mods.ModdedLayout
 import gg.modl.build.mods.ModLoader
 import gg.modl.build.mods.ModRelocations
 import gg.modl.build.mods.ModTargets
@@ -54,6 +55,7 @@ val embeddedServerPayload = configurations.resolvable("embeddedServerPayload") {
 }
 
 dependencies {
+    implementation(project(ModdedLayout.OUTER_PROJECT))
     implementation(project(":minecraft:core"))
     implementation(project(":minecraft:server-features"))
     implementation(project(":libs:cirrus:cirrus-common"))

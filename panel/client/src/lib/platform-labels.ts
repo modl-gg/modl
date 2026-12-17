@@ -5,6 +5,8 @@ const PLATFORM_LABEL_KEYS: ReadonlyMap<string, string> = new Map([
   ['VELOCITY', 'settings.servers.platformVelocity'],
   ['BUNGEECORD', 'settings.servers.platformBungee'],
   ['FABRIC', 'settings.servers.platformFabric'],
+  ['NEOFORGE', 'settings.servers.platformNeoForge'],
+  ['FORGE', 'settings.servers.platformForge'],
 ]);
 
 export function platformLabelKey(platform: string): string | undefined {

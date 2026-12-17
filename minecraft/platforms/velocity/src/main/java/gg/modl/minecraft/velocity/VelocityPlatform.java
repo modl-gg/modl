@@ -292,19 +292,9 @@ public class VelocityPlatform implements Platform {
     }
 
     @Override
-    public void kickPlayer(AbstractPlayer player, String reason) {
-        kickPlayer(player, ChatText.fromLegacy(reason));
-    }
-
-    @Override
     public void kickPlayer(AbstractPlayer player, ChatText reason) {
         if (player == null) return;
         server.getPlayer(player.getUuid()).ifPresent(velocityPlayer -> velocityPlayer.disconnect(VelocityChat.component(reason)));
-    }
-
-    @Override
-    public void kick(PlayerConnection connection, String reason) {
-        kick(connection, ChatText.fromLegacy(reason));
     }
 
     @Override
@@ -379,8 +369,8 @@ public class VelocityPlatform implements Platform {
     }
 
     @Override
-    public void log(String msg) {
-        logger.info(msg);
+    public void log(ChatText message) {
+        logger.info(message.legacyText());
     }
 
 }

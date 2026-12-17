@@ -594,7 +594,7 @@ class StaffModeCoreTest {
 
         core.enterStaffMode(staff);
 
-        assertEquals(Arrays.asList(localeManager.getMessage("staff_mode.custody.not_saved")), ops.messages.get(staff));
+        assertEquals(Arrays.asList(localeManager.text("staff_mode.custody.not_saved").legacyText()), ops.messages.get(staff));
         assertNotEquals("staff_mode.custody.not_saved", ops.messages.get(staff).get(0));
     }
 
@@ -812,54 +812,11 @@ class StaffModeCoreTest {
 
         ScoreboardContent content = ops.scoreboards.get(staff);
         assertNotNull(content);
-        assertTrue(content.getTitle().contains("Lobby"));
-        assertEquals("Players: 1", content.getLines().get(0).getText());
-        assertEquals("Me: Staffer", content.getLines().get(1).getText());
+        assertTrue(content.getTitle().plainText().contains("Lobby"));
+        assertEquals("Players: 1", content.getLines().get(0).getText().plainText());
+        assertEquals("Me: Staffer", content.getLines().get(1).getText().plainText());
         assertEquals(2, content.getLines().get(0).getScore());
         assertEquals(1, content.getLines().get(1).getScore());
-    }
-
-    @Test
-    void scoreboardTruncatesLongLinesToFortyChars() throws IOException {
-        String longLine = repeat("ABCDEFGHIJ", 5);
-        StaffModeConfig config = config(
-                "staff_scoreboard:",
-                "  enabled: true",
-                "  title: \"Staff\"",
-                "  lines:",
-                "    - \"" + longLine + "\""
-        );
-        StaffModeCore core = newCore(config);
-        UUID staff = UUID.randomUUID();
-        ops.connect(staff, "Staffer");
-
-        core.enterStaffMode(staff);
-
-        List<ScoreboardContent.Line> lines = ops.scoreboards.get(staff).getLines();
-        assertEquals(40, lines.get(0).getText().length());
-        assertEquals(longLine.substring(0, 40), lines.get(0).getText());
-    }
-
-    @Test
-    void scoreboardDeduplicatesIdenticalLongLines() throws IOException {
-        String longLine = repeat("ABCDEFGHIJ", 5);
-        StaffModeConfig config = config(
-                "staff_scoreboard:",
-                "  enabled: true",
-                "  title: \"Staff\"",
-                "  lines:",
-                "    - \"" + longLine + "\"",
-                "    - \"" + longLine + "\""
-        );
-        StaffModeCore core = newCore(config);
-        UUID staff = UUID.randomUUID();
-        ops.connect(staff, "Staffer");
-
-        core.enterStaffMode(staff);
-
-        List<ScoreboardContent.Line> lines = ops.scoreboards.get(staff).getLines();
-        assertEquals(2, lines.size());
-        assertNotEquals(lines.get(0).getText(), lines.get(1).getText());
     }
 
     @Test
@@ -877,7 +834,7 @@ class StaffModeCoreTest {
 
         reload(config, scoreboards(true, true));
         scheduler.runTimerOnce();
-        assertEquals("Staff board", ops.scoreboards.get(staff).getTitle());
+        assertEquals("Staff board", ops.scoreboards.get(staff).getTitle().plainText());
     }
 
     @Test
@@ -890,7 +847,7 @@ class StaffModeCoreTest {
         ops.connect(target, "Target");
         core.enterStaffMode(staff);
         core.setTarget(staff, target);
-        assertEquals("Target board", ops.scoreboards.get(staff).getTitle());
+        assertEquals("Target board", ops.scoreboards.get(staff).getTitle().plainText());
 
         reload(config, scoreboards(true, false));
         scheduler.runTimerOnce();
@@ -898,7 +855,7 @@ class StaffModeCoreTest {
 
         reload(config, scoreboards(true, true));
         scheduler.runTimerOnce();
-        assertEquals("Target board", ops.scoreboards.get(staff).getTitle());
+        assertEquals("Target board", ops.scoreboards.get(staff).getTitle().plainText());
     }
 
     @Test
@@ -984,7 +941,7 @@ class StaffModeCoreTest {
         UUID staff = UUID.randomUUID();
         ops.connect(staff, "Staffer");
         core.enterStaffMode(staff);
-        String unavailable = localeManager.getMessage("network.unavailable");
+        String unavailable = localeManager.text("network.unavailable").legacyText();
 
         actions.outcome = MemberActionOutcome.NO_CORE;
         core.handleHotbarAction(staff, 8);
@@ -1134,14 +1091,6 @@ class StaffModeCoreTest {
                 "  lines:",
                 "    - \"{target_name}\""
         };
-    }
-
-    private static String repeat(String value, int times) {
-        StringBuilder builder = new StringBuilder();
-        for (int i = 0; i < times; i++) {
-            builder.append(value);
-        }
-        return builder.toString();
     }
 
     private static final class RecordingPluginLogger implements PluginLogger {

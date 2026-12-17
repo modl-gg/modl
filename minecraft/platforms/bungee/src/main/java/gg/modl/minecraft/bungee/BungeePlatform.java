@@ -200,20 +200,10 @@ public class BungeePlatform implements Platform {
     }
 
     @Override
-    public void kickPlayer(AbstractPlayer player, String reason) {
-        kickPlayer(player, ChatText.fromLegacy(reason));
-    }
-
-    @Override
     public void kickPlayer(AbstractPlayer player, ChatText reason) {
         if (player == null) return;
         ProxiedPlayer bungeePlayer = ProxyServer.getInstance().getPlayer(player.getUuid());
         if (bungeePlayer != null && bungeePlayer.isConnected()) bungeePlayer.disconnect(chat.component(reason));
-    }
-
-    @Override
-    public void kick(PlayerConnection connection, String reason) {
-        kick(connection, ChatText.fromLegacy(reason));
     }
 
     @Override
@@ -313,8 +303,8 @@ public class BungeePlatform implements Platform {
     }
 
     @Override
-    public void log(String msg) {
-        logger.info(msg);
+    public void log(ChatText message) {
+        logger.info(message.legacyText());
     }
 
 }

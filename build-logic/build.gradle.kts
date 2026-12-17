@@ -52,7 +52,7 @@ tasks.test {
     systemProperty("modl.serverLibraryIndexFixture", serverLibraryIndexFixture.asFile.absolutePath)
     inputs.file(embeddedPayloadPinFixture).withPropertyName("embeddedPayloadPinFixture").withPathSensitivity(PathSensitivity.NONE)
     systemProperty("modl.embeddedPayloadPinFixture", embeddedPayloadPinFixture.asFile.absolutePath)
-    inputs.files(fileTree(platformsDirectory) { include("targets.schema.json", "*/targets.json") })
+    inputs.files(fileTree(platformsDirectory) { include("targets.schema.json", "*/targets.json", "*/families/**") })
         .withPropertyName("modTargets").withPathSensitivity(PathSensitivity.RELATIVE)
     systemProperty("modl.platformsDirectory", platformsDirectory.asFile.absolutePath)
     inputs.file(versionCatalogFile).withPropertyName("versionCatalog").withPathSensitivity(PathSensitivity.NONE)

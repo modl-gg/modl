@@ -7,6 +7,7 @@ import org.gradle.api.initialization.Settings
 class ModProjects : Plugin<Settings> {
     override fun apply(settings: Settings) {
         if (settings.providers.gradleProperty(ModLoader.SKIP_PROPERTY).map(String::toBoolean).getOrElse(false)) return
+        settings.include(ModdedLayout.OUTER_PROJECT)
         ModLoader.entries.forEach { include(settings, it) }
     }
 

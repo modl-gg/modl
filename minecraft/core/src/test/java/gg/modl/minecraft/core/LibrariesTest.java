@@ -58,8 +58,10 @@ class LibrariesTest {
         lampPlatforms.put(PlatformType.BUNGEECORD, LibraryVersions.LAMP_BUNGEE);
         lampPlatforms.put(PlatformType.VELOCITY, LibraryVersions.LAMP_VELOCITY);
         Set<PlatformType> sharedClassLoaderPlatforms = EnumSet.of(PlatformType.FABRIC);
+        Set<PlatformType> bundlingPlatforms = EnumSet.of(PlatformType.NEOFORGE, PlatformType.FORGE);
 
-        assertEquals(EnumSet.allOf(PlatformType.class), union(lampPlatforms.keySet(), sharedClassLoaderPlatforms));
+        assertEquals(EnumSet.allOf(PlatformType.class),
+                union(union(lampPlatforms.keySet(), sharedClassLoaderPlatforms), bundlingPlatforms));
         lampPlatforms.forEach((platform, lamp) -> {
             List<LibraryRecord> libraries = Libraries.forPlatform(platform);
             assertTrue(libraries.containsAll(Arrays.asList(LibraryVersions.PROTOBUF_JAVA, Libraries.PROTO, LibraryVersions.GSON, lamp)),
@@ -78,6 +80,12 @@ class LibrariesTest {
         fabric.forEach(library -> assertEquals(LibraryVersions.SHARED_CLASS_LOADER_RELOCATIONS, library.getRelocations(),
                 library.toString()));
         assertTrue(LibraryVersions.SHARED_CLASS_LOADER_RELOCATIONS.containsAll(LibraryVersions.RELOCATIONS));
+    }
+
+    @Test
+    void neoForgeAndForgeLoadNothingBecauseTheModJarBundlesItsLibraries() {
+        assertTrue(Libraries.forPlatform(PlatformType.NEOFORGE).isEmpty());
+        assertTrue(Libraries.forPlatform(PlatformType.FORGE).isEmpty());
     }
 
     @Test

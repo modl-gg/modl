@@ -32,7 +32,7 @@ class FreezeCoreTest {
         assertTrue(core.isFrozen(target));
         assertEquals(1, ops.sent.size());
         assertEquals(target, ops.sent.get(0).uuid);
-        assertEquals(localeManager.getMessage("freeze.frozen"), ops.sent.get(0).message);
+        assertEquals(localeManager.text("freeze.frozen").legacyText(), ops.sent.get(0).message);
     }
 
     @Test
@@ -46,7 +46,7 @@ class FreezeCoreTest {
 
         assertFalse(core.isFrozen(target));
         assertEquals(1, ops.sent.size());
-        assertEquals(localeManager.getMessage("freeze.unfrozen"), ops.sent.get(0).message);
+        assertEquals(localeManager.text("freeze.unfrozen").legacyText(), ops.sent.get(0).message);
     }
 
     @Test

@@ -34,7 +34,7 @@ class LoginEntranceTest {
         LoginVerdict verdict = entrance.admit(ATTEMPT).join();
 
         assertFalse(verdict.isAdmitted());
-        assertEquals("modl is starting", verdict.refusal());
+        assertEquals("modl is starting", verdict.refusalText().legacyText());
         verify(check, never()).check(any(LoginAttempt.class));
         verify(check).forget(ATTEMPT.getUuid());
     }
@@ -53,7 +53,7 @@ class LoginEntranceTest {
         LoginVerdict verdict = entrance.admit(ATTEMPT).join();
 
         assertFalse(verdict.isAdmitted());
-        assertFalse(verdict.refusal().isEmpty());
+        assertFalse(verdict.refusalText().legacyText().isEmpty());
     }
 
     @Test
@@ -92,8 +92,8 @@ class LoginEntranceTest {
         when(check.unverifiable()).thenReturn(ChatText.literal("could not be checked"));
         entrance.close(ChatText.literal("modl is starting"));
 
-        assertEquals("modl is starting", entrance.refusalAfterFailure());
+        assertEquals("modl is starting", entrance.refusalTextAfterFailure().legacyText());
         entrance.attach(check);
-        assertEquals("could not be checked", entrance.refusalAfterFailure());
+        assertEquals("could not be checked", entrance.refusalTextAfterFailure().legacyText());
     }
 }

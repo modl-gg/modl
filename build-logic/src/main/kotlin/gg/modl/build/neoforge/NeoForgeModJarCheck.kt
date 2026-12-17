@@ -52,7 +52,7 @@ class NeoForgeModJarCheck(private val expected: Expectations) {
             ?: return problems + "missing ${NeoForgeModLayout.ADAPTERS_CLASS}, which maps Minecraft releases to adapters"
         expected.adapters.filterNot { NeoForgeModLayout.adapterClass(it.id) in adapters.stringConstants && it.minecraft in adapters.stringConstants }
             .forEach { problems += "${NeoForgeModLayout.ADAPTERS_CLASS} does not map Minecraft ${it.minecraft} to ${NeoForgeModLayout.adapterClass(it.id)}" }
-        jar.classes().keys.filter { it.startsWith(UNRELOCATED_ADAPTER_PATH) }
+        jar.classes().keys.filter { entry -> UNRELOCATED_ADAPTER_PATHS.any(entry::startsWith) }
             .forEach { problems += "$it is an adapter class that was not relocated into its version package" }
         return problems
     }
@@ -86,7 +86,7 @@ class NeoForgeModJarCheck(private val expected: Expectations) {
         const val REQUIRED = "required"
         const val SERVER_SIDE = "SERVER"
         val ADAPTER_INTERFACE_NAME = NeoForgeModLayout.internalName(NeoForgeModLayout.ADAPTER_INTERFACE)
-        val UNRELOCATED_ADAPTER_PATH = NeoForgeModLayout.internalName(NeoForgeModLayout.ADAPTER_SOURCE_PACKAGE) + "/"
+        val UNRELOCATED_ADAPTER_PATHS = NeoForgeModLayout.ADAPTER_SOURCE_PACKAGES.map { NeoForgeModLayout.internalName(it) + "/" }
         val GAME_PACKAGES = listOf("net/minecraft/", "net/neoforged/neoforge/", "org/spongepowered/asm/mixin/injection/")
     }
 }

@@ -10,9 +10,11 @@ import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerRe
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerScoreboardObjective;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerUpdateScore;
 import dev.simplix.cirrus.text.LegacyText;
+import gg.modl.minecraft.core.text.ChatText;
 import net.kyori.adventure.text.Component;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -70,12 +72,15 @@ public final class PacketSidebar {
     private void renderScores(PacketEventsAPI<?> api, UUID uuid, Object player, ScoreboardContent content) {
         RenderedSidebar previous = rendered.get(uuid);
         Map<String, Integer> scores = new HashMap<>();
-        for (ScoreboardContent.Line line : content.getLines()) {
-            scores.put(line.getText(), line.getScore());
-            if (previous != null && Integer.valueOf(line.getScore()).equals(previous.scores.get(line.getText()))) {
+        List<String> entries = SidebarEntries.of(content.getLines());
+        for (int index = 0; index < entries.size(); index++) {
+            ScoreboardContent.Line line = content.getLines().get(index);
+            String entry = entries.get(index);
+            scores.put(entry, line.getScore());
+            if (previous != null && Integer.valueOf(line.getScore()).equals(previous.scores.get(entry))) {
                 continue;
             }
-            send(api, player, new WrapperPlayServerUpdateScore(line.getText(),
+            send(api, player, new WrapperPlayServerUpdateScore(entry,
                     WrapperPlayServerUpdateScore.Action.CREATE_OR_UPDATE_ITEM, objectiveName,
                     line.getScore(), null, ScoreFormat.blankScore()));
         }
@@ -98,9 +103,9 @@ public final class PacketSidebar {
     }
 
     private WrapperPlayServerScoreboardObjective objective(
-            WrapperPlayServerScoreboardObjective.ObjectiveMode mode, String title) {
+            WrapperPlayServerScoreboardObjective.ObjectiveMode mode, ChatText title) {
         return new WrapperPlayServerScoreboardObjective(objectiveName, mode,
-                LegacyText.deserialize(title),
+                LegacyText.deserialize(title.legacyText()),
                 WrapperPlayServerScoreboardObjective.RenderType.INTEGER, ScoreFormat.blankScore());
     }
 
@@ -109,10 +114,10 @@ public final class PacketSidebar {
     }
 
     private static final class RenderedSidebar {
-        private final String title;
+        private final ChatText title;
         private final Map<String, Integer> scores;
 
-        private RenderedSidebar(String title, Map<String, Integer> scores) {
+        private RenderedSidebar(ChatText title, Map<String, Integer> scores) {
             this.title = title;
             this.scores = scores;
         }

@@ -1,5 +1,6 @@
 package gg.modl.build.mods
 
+import gg.modl.build.ShadedLibrary
 import org.gradle.api.Project
 import org.gradle.api.artifacts.Configuration
 import org.gradle.api.artifacts.DependencyScopeConfiguration
@@ -16,6 +17,18 @@ class ModlClasspath private constructor(val dependencies: Provider<DependencySco
         const val DEPENDENCIES = "modlCompile"
 
         val ANNOTATIONS = listOf(mapOf("group" to "org.jspecify"))
+
+        val ADAPTER_PROJECTS = listOf(
+            ModdedLayout.OUTER_PROJECT,
+            ":minecraft:core",
+            ":minecraft:api",
+            ":minecraft:server-features",
+            ":libs:cirrus:cirrus-common",
+            ":libs:libby:libby-core",
+            ":proto",
+        )
+
+        val ADAPTER_LIBRARIES = ShadedLibrary.entries.map(ShadedLibrary::catalogAlias) + listOf("packetevents-api", "adventure-api")
 
         private val LOADER_PROVIDED = listOf(
             mapOf("group" to "org.slf4j"),

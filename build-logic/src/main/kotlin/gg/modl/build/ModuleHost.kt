@@ -15,6 +15,7 @@ enum class ModuleHost(val descriptor: String?) {
     FABRIC(FabricModLayout.MOD_METADATA),
     NEOFORGE(NeoForgeModLayout.MOD_METADATA),
     FORGE(ForgeModLayout.MOD_METADATA),
+    MODDED(null),
     SERVER(null),
     COMPILE_ONLY(null);
 
@@ -22,6 +23,7 @@ enum class ModuleHost(val descriptor: String?) {
         ANY -> true
         BUNGEE_CHAT -> SPIGOT in hosts || BUNGEECORD in hosts
         ADVENTURE_CHAT -> SPIGOT in hosts || VELOCITY in hosts
+        MODDED -> FABRIC in hosts || NEOFORGE in hosts || FORGE in hosts
         else -> this in hosts
     }
 

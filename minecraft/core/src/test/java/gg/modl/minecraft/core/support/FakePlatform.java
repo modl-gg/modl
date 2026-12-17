@@ -196,8 +196,8 @@ public class FakePlatform implements Platform {
     }
 
     @Override
-    public void kickPlayer(AbstractPlayer player, String reason) {
-        kickReasons.put(player.getUuid(), reason);
+    public void kickPlayer(AbstractPlayer player, ChatText reason) {
+        kickReasons.put(player.getUuid(), reason.legacyText());
     }
 
     public @Nullable String kickReason(UUID uuid) {
@@ -205,8 +205,8 @@ public class FakePlatform implements Platform {
     }
 
     @Override
-    public void kick(PlayerConnection connection, String reason) {
-        connectionKicks.put(connection, reason);
+    public void kick(PlayerConnection connection, ChatText reason) {
+        connectionKicks.put(connection, reason.legacyText());
     }
 
     public @Nullable String kickReason(PlayerConnection connection) {
@@ -333,8 +333,8 @@ public class FakePlatform implements Platform {
     }
 
     @Override
-    public void log(String msg) {
-        logger.info(msg);
+    public void log(ChatText message) {
+        logger.info(message.legacyText());
     }
 
     @Override

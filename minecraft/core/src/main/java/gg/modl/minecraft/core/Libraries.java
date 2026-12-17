@@ -45,6 +45,8 @@ public final class Libraries {
         libraries.put(PlatformType.BUNGEECORD, onEveryPlatformAnd(LibraryVersions.SLF4J_API, LibraryVersions.LAMP_BUNGEE));
         libraries.put(PlatformType.VELOCITY, onEveryPlatformAnd(LibraryVersions.SLF4J_API, LibraryVersions.LAMP_VELOCITY));
         libraries.put(PlatformType.FABRIC, relocatedForSharedClassLoader(EVERY_PLATFORM));
+        libraries.put(PlatformType.NEOFORGE, Collections.<LibraryRecord>emptyList());
+        libraries.put(PlatformType.FORGE, Collections.<LibraryRecord>emptyList());
         return Collections.unmodifiableMap(libraries);
     }
 

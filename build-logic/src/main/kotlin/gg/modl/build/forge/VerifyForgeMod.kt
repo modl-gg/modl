@@ -2,6 +2,7 @@ package gg.modl.build.forge
 
 import gg.modl.build.ArchiveEntries
 import gg.modl.build.VerifyDistributionJar
+import gg.modl.build.mods.ModdedLayout
 import gg.modl.build.mods.ModsToml
 import org.gradle.api.provider.Property
 import org.gradle.api.provider.SetProperty
@@ -31,10 +32,10 @@ abstract class VerifyForgeMod : VerifyDistributionJar() {
     }
 
     override fun ownEntry(entry: String): Boolean =
-        entry.startsWith(ADAPTER_PATH) || entry.startsWith("${ForgeModLayout.JAR_IN_JAR_DIRECTORY}/") || entry == ForgeModLayout.MIXIN_CONFIG ||
+        ADAPTER_PATHS.any(entry::startsWith) || entry.startsWith("${ForgeModLayout.JAR_IN_JAR_DIRECTORY}/") || entry == ForgeModLayout.MIXIN_CONFIG ||
             entry == ForgeModLayout.REFMAP || entry == ModsToml.PACK_METADATA
 
     private companion object {
-        val ADAPTER_PATH = ForgeModLayout.internalName(ForgeModLayout.ROOT_PACKAGE) + "/"
+        val ADAPTER_PATHS = listOf(ForgeModLayout.ROOT_PACKAGE, ModdedLayout.ADAPTER_PACKAGE).map { ForgeModLayout.internalName(it) + "/" }
     }
 }

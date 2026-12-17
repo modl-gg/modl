@@ -126,7 +126,7 @@ final class GuardedStaffModeOps implements StaffModeOps {
     }
 
     @Override
-    public void setHotbarSlot(UUID uuid, int slot, String materialId, String displayName, List<String> lore) {
+    public void setHotbarSlot(UUID uuid, int slot, String materialId, ChatText displayName, List<ChatText> lore) {
         delegate.setHotbarSlot(uuid, slot, materialId, displayName, lore);
     }
 

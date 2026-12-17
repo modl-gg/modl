@@ -28,7 +28,7 @@ class FeaturesLocaleManagerTest {
         FeaturesLocaleManager manager = new FeaturesLocaleManager(new LocaleManager());
 
         assertEquals("§aTeleported to §fAlice§a.",
-                manager.getMessage("staff_mode.random_teleport.teleported", Collections.singletonMap("player", "Alice")));
+                manager.text("staff_mode.random_teleport.teleported", Collections.singletonMap("player", "Alice")).legacyText());
     }
 
     @Test
@@ -37,7 +37,7 @@ class FeaturesLocaleManagerTest {
 
         FeaturesLocaleManager manager = FeaturesLocaleManager.forDataFolder(dataFolder, LOGGER);
 
-        assertEquals("§aDu wurdest aufgetaut.", manager.getMessage("freeze.unfrozen"));
+        assertEquals("§aDu wurdest aufgetaut.", manager.text("freeze.unfrozen").legacyText());
     }
 
     @Test
@@ -45,13 +45,13 @@ class FeaturesLocaleManagerTest {
         write("config.yml", "locale: \"en_US\"");
         write("locale/en_US.yml", "server_features:", "  freeze:", "    unfrozen: \"&bYou may move again.\"");
         FeaturesLocaleManager manager = FeaturesLocaleManager.forDataFolder(dataFolder, LOGGER);
-        assertEquals("§bYou may move again.", manager.getMessage("freeze.unfrozen"));
-        assertEquals("§cTarget is no longer online.", manager.getMessage("staff_mode.teleport.target_offline"));
+        assertEquals("§bYou may move again.", manager.text("freeze.unfrozen").legacyText());
+        assertEquals("§cTarget is no longer online.", manager.text("staff_mode.teleport.target_offline").legacyText());
 
         write("locale/en_US.yml", "server_features:", "  freeze:", "    unfrozen: \"&eFree.\"");
         manager.use(manager.loadReplacement());
 
-        assertEquals("§eFree.", manager.getMessage("freeze.unfrozen"));
+        assertEquals("§eFree.", manager.text("freeze.unfrozen").legacyText());
     }
 
     @Test
@@ -62,7 +62,7 @@ class FeaturesLocaleManagerTest {
 
         FeaturesLocaleManager manager = FeaturesLocaleManager.forDataFolder(dataFolder, recording(warnings));
 
-        assertEquals("§aYou have been unfrozen.", manager.getMessage("freeze.unfrozen"));
+        assertEquals("§aYou have been unfrozen.", manager.text("freeze.unfrozen").legacyText());
         assertEquals(1, warnings.size());
         assertTrue(warnings.get(0).startsWith("Ignoring "), warnings.get(0));
     }
@@ -75,7 +75,7 @@ class FeaturesLocaleManagerTest {
 
         FeaturesLocaleManager manager = FeaturesLocaleManager.forDataFolder(dataFolder, LOGGER);
 
-        assertEquals("§bYou may move again.", manager.getMessage("freeze.unfrozen"));
+        assertEquals("§bYou may move again.", manager.text("freeze.unfrozen").legacyText());
     }
 
     @Test
@@ -86,26 +86,26 @@ class FeaturesLocaleManagerTest {
         write("config.yml", "locale: \"de_DE\"");
         manager.use(manager.loadReplacement());
 
-        assertEquals("§aDu wurdest aufgetaut.", manager.getMessage("freeze.unfrozen"));
+        assertEquals("§aDu wurdest aufgetaut.", manager.text("freeze.unfrozen").legacyText());
     }
 
     @Test
     void theStandaloneFeaturesReadTheCoreLocaleSoACoreReloadReachesThem() throws IOException {
         LocaleManager core = new LocaleManager("en_US", dataFolder.resolve("override.yml"));
         FeaturesLocaleManager manager = new FeaturesLocaleManager(core);
-        assertEquals("§aYou have been unfrozen.", manager.getMessage("freeze.unfrozen"));
+        assertEquals("§aYou have been unfrozen.", manager.text("freeze.unfrozen").legacyText());
         write("override.yml", "server_features:", "  freeze:", "    unfrozen: \"&eFree.\"");
 
         core.reloadLocale();
 
-        assertEquals("§eFree.", manager.getMessage("freeze.unfrozen"));
+        assertEquals("§eFree.", manager.text("freeze.unfrozen").legacyText());
     }
 
     @Test
     void aMissingMessageShowsTheMissingLocaleMarker() {
         FeaturesLocaleManager manager = new FeaturesLocaleManager(new LocaleManager());
 
-        assertTrue(manager.getMessage("missing.message", Collections.emptyMap()).contains("server_features.missing.message"));
+        assertTrue(manager.text("missing.message", Collections.emptyMap()).legacyText().contains("server_features.missing.message"));
     }
 
     private static PluginLogger recording(List<String> warnings) {

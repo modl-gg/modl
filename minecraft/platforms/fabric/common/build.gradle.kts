@@ -23,6 +23,7 @@ sourceSets.main {
 
 dependencies {
     compileOnly(project(":minecraft:core"))
+    compileOnly(project(":minecraft:platforms:modded:outer"))
     compileOnly(project(":minecraft:server-features"))
     compileOnly(project(":libs:libby:libby-core"))
     compileOnly(libs.fabric.loader) { isTransitive = false }

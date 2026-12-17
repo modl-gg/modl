@@ -41,7 +41,6 @@ import java.util.stream.Collectors;
 import static gg.modl.minecraft.core.util.Java8Collections.mapOf;
 
 public class StaffModeCore {
-    private static final int SCOREBOARD_MAX_LINE_LENGTH = 40;
     private static final int HOTBAR_MIN_SLOT = 0;
     private static final int HOTBAR_MAX_SLOT = 8;
     private static final long RESPAWN_SETTLE_TICKS = 1;
@@ -359,9 +358,8 @@ public class StaffModeCore {
         String name = useToggle && item.getToggleName() != null ? item.getToggleName() : item.getName();
         List<String> lore = useToggle && !item.getToggleLore().isEmpty() ? item.getToggleLore() : item.getLore();
 
-        String displayName = localeManager.colorize(name);
-        List<String> colorizedLore = lore.stream().map(localeManager::colorize).collect(Collectors.toList());
-        ops.setHotbarSlot(uuid, slot, materialId, displayName, colorizedLore);
+        List<ChatText> loreLines = lore.stream().map(localeManager::markup).collect(Collectors.toList());
+        ops.setHotbarSlot(uuid, slot, materialId, localeManager.markup(name), loreLines);
     }
 
     private Map<Integer, HotbarItem> getActiveHotbar(UUID uuid) {
@@ -598,36 +596,11 @@ public class StaffModeCore {
 
     private ScoreboardContent buildContent(UUID uuid, ScoreboardConfig config) {
         Map<String, Object> values = scoreboardValues(uuid);
-        String title = localeManager.render(config.getTitle(), values);
-
         List<String> configLines = config.getLines();
         List<ScoreboardContent.Line> lines = new ArrayList<>();
         int score = configLines.size();
-        Set<String> usedEntries = new HashSet<>();
-
-        for (String line : configLines) {
-            String resolved = localeManager.render(line, values);
-            String entry = uniqueEntry(truncateColorSafe(resolved, SCOREBOARD_MAX_LINE_LENGTH), usedEntries);
-            usedEntries.add(entry);
-            lines.add(new ScoreboardContent.Line(entry, score--));
-        }
-        return new ScoreboardContent(title, lines);
-    }
-
-    private static String uniqueEntry(String resolved, Set<String> usedEntries) {
-        String candidate = resolved;
-        StringBuilder suffix = new StringBuilder();
-        while (usedEntries.contains(candidate) && suffix.length() < SCOREBOARD_MAX_LINE_LENGTH) {
-            suffix.append('§').append('r');
-            candidate = truncateColorSafe(resolved, SCOREBOARD_MAX_LINE_LENGTH - suffix.length()) + suffix;
-        }
-        return candidate;
-    }
-
-    private static String truncateColorSafe(String s, int n) {
-        if (s == null || s.length() <= n) return s;
-        if (n > 0 && s.charAt(n - 1) == '§') return s.substring(0, n - 1);
-        return s.substring(0, n);
+        for (String line : configLines) lines.add(new ScoreboardContent.Line(ChatText.fromMarkup(line, values), score--));
+        return new ScoreboardContent(ChatText.fromMarkup(config.getTitle(), values), lines);
     }
 
     private Map<String, Object> scoreboardValues(UUID uuid) {

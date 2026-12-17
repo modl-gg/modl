@@ -9,6 +9,7 @@ import gg.modl.build.fabric.FabricModLayout
 import gg.modl.build.fabric.VerifyFabricMod
 import gg.modl.build.fabric.WriteFabricModMetadata
 import gg.modl.build.modlArtifact
+import gg.modl.build.mods.ModdedLayout
 import gg.modl.build.mods.ModLoader
 import gg.modl.build.mods.ModRelocations
 import gg.modl.build.mods.ModTargets
@@ -52,6 +53,7 @@ val embeddedServerPayload = configurations.resolvable("embeddedServerPayload") {
 
 dependencies {
     implementation(project(":minecraft:platforms:fabric:common"))
+    implementation(project(ModdedLayout.OUTER_PROJECT))
     implementation(project(":minecraft:core"))
     implementation(project(":minecraft:server-features"))
     implementation(project(":libs:cirrus:cirrus-common"))

@@ -1,5 +1,7 @@
 package gg.modl.build.neoforge
 
+import gg.modl.build.mods.ModdedLayout
+
 object NeoForgeModLayout {
     const val MOD_METADATA = "META-INF/neoforge.mods.toml"
     const val ROOT_PACKAGE = "gg.modl.minecraft.neoforge"
@@ -11,7 +13,7 @@ object NeoForgeModLayout {
     const val EVENT_BUS_CLASS = "net.neoforged.bus.api.IEventBus"
     const val ADAPTER_SOURCE_PACKAGE = "$ROOT_PACKAGE.adapter"
     const val ADAPTER_CLASS_NAME = "ModlNeoForgeAdapter"
-    const val MIXIN_SOURCE_PACKAGE = "$ADAPTER_SOURCE_PACKAGE.mixin"
+    const val MIXIN_SOURCE_PACKAGE = ModdedLayout.MIXIN_PACKAGE
     const val MIXIN_PLUGIN = "$ROOT_PACKAGE.AdapterMixins"
     const val MIXIN_LISTS_DIRECTORY = "META-INF/modl-mixins"
     const val MIXIN_LIST_SUFFIX = ".txt"
@@ -25,7 +27,9 @@ object NeoForgeModLayout {
     const val NEOVELOCITY_MOD = "neovelocity"
     const val NEOVELOCITY_NAME = "NeoVelocity"
 
-    val ADAPTER_SOURCE_PACKAGES = listOf(ADAPTER_SOURCE_PACKAGE)
+    private val RELOCATED_NAMES = linkedMapOf(ADAPTER_SOURCE_PACKAGE to "adapter", ModdedLayout.ADAPTER_PACKAGE to ModdedLayout.ID)
+
+    val ADAPTER_SOURCE_PACKAGES: List<String> = RELOCATED_NAMES.keys.toList()
 
     val SERVER_PROVIDED_PACKAGES = listOf(
         "com.google.common",
@@ -56,8 +60,10 @@ object NeoForgeModLayout {
 
     fun relocatedRoot(adapterId: String): String = "$ROOT_PACKAGE.$adapterId"
 
-    fun relocated(sourcePackage: String, adapterId: String): String =
-        relocatedRoot(adapterId) + sourcePackage.removePrefix(ROOT_PACKAGE)
+    fun relocated(sourcePackage: String, adapterId: String): String {
+        val source = ADAPTER_SOURCE_PACKAGES.single { sourcePackage == it || sourcePackage.startsWith("$it.") }
+        return "${relocatedRoot(adapterId)}.${RELOCATED_NAMES.getValue(source)}${sourcePackage.removePrefix(source)}"
+    }
 
     fun adapterClass(adapterId: String): String = "${relocated(ADAPTER_SOURCE_PACKAGE, adapterId)}.$ADAPTER_CLASS_NAME"
 

@@ -20,10 +20,6 @@ public final class LoginVerdict {
         return new LoginVerdict(message);
     }
 
-    public static LoginVerdict refused(String legacyMessage) {
-        return refused(ChatText.fromLegacy(legacyMessage));
-    }
-
     public boolean isAdmitted() {
         return refusal == null;
     }
@@ -32,9 +28,5 @@ public final class LoginVerdict {
         ChatText message = refusal;
         if (message == null) throw new IllegalStateException("an admitted login has no refusal");
         return message;
-    }
-
-    public String refusal() {
-        return refusalText().legacyText();
     }
 }

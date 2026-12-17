@@ -39,10 +39,6 @@ public final class LoginEntrance {
         return check == null ? current.refusal : check.unverifiable();
     }
 
-    public String refusalAfterFailure() {
-        return refusalTextAfterFailure().legacyText();
-    }
-
     synchronized void close(ChatText refusal) {
         door = new Door(false, refusal, door.check);
     }

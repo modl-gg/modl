@@ -8,7 +8,9 @@ import gg.modl.build.VerifyPlatformLinkage
 import gg.modl.build.fabric.FabricModLayout
 import gg.modl.build.fabric.WriteFabricAdapterMetadata
 import gg.modl.build.library
-import gg.modl.build.mods.ModAdapterExtension
+import gg.modl.build.mods.ModAdapterSources
+import gg.modl.build.mods.ModLoader
+import gg.modl.build.mods.ModdedLayout
 import gg.modl.build.mods.ModRelocations
 import gg.modl.build.mods.ModTarget
 import gg.modl.build.modlArtifact
@@ -40,10 +42,6 @@ val loom = extensions.getByType<LoomGradleExtensionAPI>()
 loom.serverOnlyMinecraftJar()
 LoomGradleExtension.get(project).libraryProcessors.set(emptyList())
 
-val modlAdapter = extensions.create<ModAdapterExtension>(ModAdapterExtension.NAME).apply {
-    families.convention(emptyList())
-}
-
 the<ModlJavaExtension>().apply {
     host = ModuleHost.FABRIC
     toolchain = ModlJavaExtension.serverJava(providers).map { maxOf(target.java, it) }
@@ -51,17 +49,15 @@ the<ModlJavaExtension>().apply {
     unmarkedPackages.add(FabricModLayout.MIXIN_PACKAGE)
 }
 
-val fabricRoot = layout.projectDirectory.dir("..")
+val adapterSources = ModAdapterSources.of(project, target)
 
 sourceSets.main {
-    java.srcDir(fabricRoot.dir("shared/java"))
-    java.srcDir(modlAdapter.families.map { names -> names.map { fabricRoot.dir("families/$it/java") } })
-    resources.srcDir(fabricRoot.dir("shared/resources"))
+    java.srcDir(adapterSources.directories(ModAdapterSources.JAVA))
+    resources.srcDir(adapterSources.directories(ModAdapterSources.RESOURCES))
 }
 
 sourceSets.test {
-    java.srcDir(fabricRoot.dir("shared/test"))
-    java.srcDir(modlAdapter.families.map { names -> names.map { fabricRoot.dir("families/$it/test") } })
+    java.srcDir(adapterSources.directories(ModAdapterSources.TEST))
 }
 
 tasks.withType<JavaCompile>().configureEach {
@@ -100,7 +96,8 @@ dependencies {
     gameConfiguration("net.fabricmc:fabric-loader:$loaderVersion")
     gameConfiguration(fabricApi)
 
-    "outerMod"(project(":minecraft:platforms:fabric:common"))
+    "outerMod"(project(ModLoader.FABRIC.modulePath(ModLoader.COMMON_MODULE)))
+    "outerMod"(project(ModdedLayout.OUTER_PROJECT))
     "outerMod"(project(":minecraft:core"))
     "outerMod"(project(":minecraft:server-features"))
     "outerMod"(project(":minecraft:api"))

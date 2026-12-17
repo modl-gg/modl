@@ -1,11 +1,13 @@
 package gg.modl.build.forge
 
+import gg.modl.build.mods.ModdedLayout
+
 object ForgeModLayout {
     const val MOD_METADATA = "META-INF/mods.toml"
     const val ROOT_PACKAGE = "gg.modl.minecraft.forge"
     const val MOD_CLASS = "$ROOT_PACKAGE.ForgeMod"
     const val MOD_IDS_CLASS = "$ROOT_PACKAGE.ForgeModIds"
-    const val MIXIN_PACKAGE = "$ROOT_PACKAGE.mixin"
+    const val MIXIN_PACKAGE = ModdedLayout.MIXIN_PACKAGE
     const val MIXIN_CONFIG = "modl-forge.mixins.json"
     const val REFMAP = "modl-forge.refmap.json"
     const val MIXIN_MIN_VERSION = "0.8"
@@ -19,6 +21,8 @@ object ForgeModLayout {
     const val ARCHIVE_NAME = "modl-forge"
     const val PROXY_COMPATIBLE_FORGE_MOD = "pcf"
     const val PROXY_COMPATIBLE_FORGE_NAME = "Proxy-Compatible-Forge"
+
+    val CHECKS_UNSOUND_ON_OBFUSCATED_PARAMETERS = listOf("OverridingMethodInconsistentArgumentNamesChecker")
 
     val SERVER_PROVIDED_PACKAGES = listOf(
         "com.google.common",

@@ -1,11 +1,12 @@
 package gg.modl.build.fabric
 
 import gg.modl.build.mods.ModLoader
+import gg.modl.build.mods.ModdedLayout
 
 object FabricModLayout {
     const val MOD_METADATA = "fabric.mod.json"
     const val NESTED_JARS_DIRECTORY = "META-INF/jars"
-    const val MIXIN_PACKAGE = "gg.modl.minecraft.fabric.mixin"
+    const val MIXIN_PACKAGE = ModdedLayout.MIXIN_PACKAGE
     const val MIXIN_MIN_VERSION = "0.8"
     const val SERVER_ENTRYPOINT = "gg.modl.minecraft.fabric.FabricMod"
     const val ADAPTER_CAPABILITY = "modl-fabric-adapter"

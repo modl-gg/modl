@@ -14,16 +14,8 @@ public interface PlatformPlayers extends PlayerLookup {
     @Nullable CirrusPlayerWrapper getPlayerWrapper(UUID uuid);
     int getMaxPlayers();
     Collection<ConnectedPlayer> getConnectedPlayers();
-    void kickPlayer(AbstractPlayer player, String reason);
-    void kick(PlayerConnection connection, String reason);
-
-    default void kickPlayer(AbstractPlayer player, ChatText reason) {
-        kickPlayer(player, reason.legacyText());
-    }
-
-    default void kick(PlayerConnection connection, ChatText reason) {
-        kick(connection, reason.legacyText());
-    }
+    void kickPlayer(AbstractPlayer player, ChatText reason);
+    void kick(PlayerConnection connection, ChatText reason);
 
     default @Nullable String getPlayerSkinTexture(UUID uuid) { return null; }
 

@@ -4,7 +4,9 @@ public enum PlatformType {
     SPIGOT,
     BUNGEECORD,
     VELOCITY,
-    FABRIC;
+    FABRIC,
+    NEOFORGE,
+    FORGE;
 
     public boolean isProxy() {
         return this == BUNGEECORD || this == VELOCITY;

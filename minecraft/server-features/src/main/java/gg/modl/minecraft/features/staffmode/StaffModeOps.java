@@ -29,7 +29,7 @@ public interface StaffModeOps {
 
     void setGameMode(UUID uuid, StaffGameMode mode);
 
-    void setHotbarSlot(UUID uuid, int slot, String materialId, String displayName, List<String> lore);
+    void setHotbarSlot(UUID uuid, int slot, String materialId, ChatText displayName, List<ChatText> lore);
 
     Optional<StartingLocation> currentLocation(UUID uuid);
 

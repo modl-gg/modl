@@ -1,6 +1,7 @@
 package gg.modl.minecraft.fabric.compat;
 
-import gg.modl.minecraft.fabric.player.ProxyVerdictGuard;
+import gg.modl.minecraft.modded.adapter.compat.Ids;
+import gg.modl.minecraft.modded.adapter.player.ProxyVerdictGuard;
 import io.github._4drian3d.signedvelocity.shared.SignedConstants;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.resources.ResourceLocation;

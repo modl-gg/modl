@@ -1,13 +1,12 @@
 import gg.modl.build.ModlArtifacts
 import gg.modl.build.ModlJavaExtension
 import gg.modl.build.ModuleHost
-import gg.modl.build.ShadedLibrary
 import gg.modl.build.VerifyPlatformLinkage
 import gg.modl.build.forge.ForgeModLayout
 import gg.modl.build.forge.WriteForgeMixinConfig
 import gg.modl.build.library
 import gg.modl.build.modlArtifact
-import gg.modl.build.mods.ModAdapterExtension
+import gg.modl.build.mods.ModAdapterSources
 import gg.modl.build.mods.ModLoader
 import gg.modl.build.mods.ModTarget
 import gg.modl.build.mods.ModlClasspath
@@ -35,10 +34,6 @@ extensions.getByType<LegacyForgeExtension>().enable {
     setDisableRecompilation(true)
 }
 
-val modlAdapter = extensions.create<ModAdapterExtension>(ModAdapterExtension.NAME).apply {
-    families.convention(emptyList())
-}
-
 the<ModlJavaExtension>().apply {
     host = ModuleHost.FORGE
     toolchain = ModlJavaExtension.serverJava(providers).map { maxOf(target.java, it) }
@@ -46,7 +41,7 @@ the<ModlJavaExtension>().apply {
     unmarkedPackages.add(ForgeModLayout.MIXIN_PACKAGE)
 }
 
-val loaderRoot = layout.projectDirectory.dir("..")
+val adapterSources = ModAdapterSources.of(project, target)
 
 val modIds = tasks.register<WriteJavaConstants>("forgeModIds") {
     group = "build"
@@ -57,13 +52,14 @@ val modIds = tasks.register<WriteJavaConstants>("forgeModIds") {
 }
 
 sourceSets.main {
-    java.srcDir(loaderRoot.dir("shared/java"))
-    java.srcDir(modlAdapter.families.map { names -> names.map { loaderRoot.dir("families/$it/java") } })
+    java.srcDir(adapterSources.directories(ModAdapterSources.JAVA))
     java.srcDir(modIds)
+    resources.srcDir(adapterSources.directories(ModAdapterSources.RESOURCES))
 }
 
 tasks.withType<JavaCompile>().configureEach {
     options.errorprone.excludedPaths = ".*/build/generated/.*|.*/${ForgeModLayout.MIXIN_PACKAGE.replace('.', '/')}/.*"
+    options.errorprone.disable(*ForgeModLayout.CHECKS_UNSOUND_ON_OBFUSCATED_PARAMETERS.toTypedArray())
 }
 
 val modl = ModlClasspath.compile(project, target.java)
@@ -76,9 +72,8 @@ configurations.compileClasspath {
 }
 
 dependencies {
-    ModlClasspath.DEPENDENCIES(project(":minecraft:core"))
-    ModlClasspath.DEPENDENCIES(project(":minecraft:api"))
-    ShadedLibrary.entries.forEach { ModlClasspath.DEPENDENCIES(catalog.library(it.catalogAlias)) }
+    ModlClasspath.ADAPTER_PROJECTS.forEach { ModlClasspath.DEPENDENCIES(project(it)) }
+    ModlClasspath.ADAPTER_LIBRARIES.forEach { ModlClasspath.DEPENDENCIES(catalog.library(it)) }
     compileOnly(catalog.library("mixinextras-common"))
     annotationProcessor(catalog.library("mixinextras-common"))
     annotationProcessor(catalog.library("mixin-processor"))
@@ -94,8 +89,7 @@ val mixinConfig = tasks.register<WriteForgeMixinConfig>("forgeMixinConfig") {
     group = "build"
     description = "Writes the mixin configuration of the Forge mod"
     java = target.java
-    sources.from(loaderRoot.dir("shared/java"))
-    sources.from(modlAdapter.families.map { names -> names.map { loaderRoot.dir("families/$it/java") } })
+    sources.from(adapterSources.directories(ModAdapterSources.JAVA))
     outputDirectory = layout.buildDirectory.dir("generated/forge-mixin-config")
 }
 

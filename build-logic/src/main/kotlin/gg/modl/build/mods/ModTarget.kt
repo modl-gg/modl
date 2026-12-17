@@ -26,7 +26,10 @@ class ModTarget private constructor(private val spec: ModTargetSpec, val lowestJ
         get() = spec.packetEventsBreaks
 
     val unobfuscated: Boolean
-        get() = spec.release[0] >= FIRST_UNOBFUSCATED_MAJOR
+        get() = spec.release.major >= FIRST_UNOBFUSCATED_MAJOR
+
+    val families: List<String>
+        get() = AdapterFamilies.of(spec.release)
 
     companion object {
         private const val FIRST_UNOBFUSCATED_MAJOR = 26

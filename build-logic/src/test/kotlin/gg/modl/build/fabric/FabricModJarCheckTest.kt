@@ -181,7 +181,7 @@ class FabricModJarCheckTest {
     fun anAdapterThatShadesCoreClassesIsRefused() {
         val shading = adapter(ADAPTER_26_4, "26.4", 25, extra = mapOf("gg/modl/minecraft/core/boot/PluginLifecycle.class" to CLASS))
 
-        assertContains(problems(mod(adapters = listOf(adapter(ADAPTER_1_20_1, "1.20.1", 17), shading))), "carries only Fabric adapter classes")
+        assertContains(problems(mod(adapters = listOf(adapter(ADAPTER_1_20_1, "1.20.1", 17), shading))), "carries only adapter classes")
     }
 
     private fun problems(mod: ArchiveEntries): List<String> = check.check(mod).problems
@@ -209,7 +209,7 @@ class FabricModJarCheckTest {
                 FabricModLayout.mixinConfig(id) to JsonOutput.toJson(mixins).toByteArray(),
                 FabricModLayout.refmap(id) to "{}".toByteArray(),
                 classEntry(ADAPTER_CLASS) to entrypoint,
-                "gg/modl/minecraft/fabric/mixin/LoginGateMixin.class" to CLASS,
+                "${FabricModLayout.MIXIN_PACKAGE.replace('.', '/')}/LoginGateMixin.class" to CLASS,
             ) + extra
         )
     }
