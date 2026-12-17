@@ -30,7 +30,7 @@ fun catalogVersion(alias: String): String = catalog.findVersion(alias).orElseThr
     GradleException("Missing version $alias in gradle/libs.versions.toml")
 }.requiredVersion
 
-val target = FabricTarget.of(project, FabricTargets.parse(providers.fileContents(layout.settingsDirectory.file(FabricTargets.FILE)).asText.get()))
+val target = FabricTarget.of(project, FabricTargets.read(providers, layout.settingsDirectory))
 val adapterModId = FabricModLayout.adapterId(project.name)
 val fabricApi = "${catalog.library("fabric-api").get().module}:${catalogVersion("fabric-api-${target.catalogKey}")}"
 val minecraft = "${catalog.library("fabric-minecraft").get().module}:${target.minecraft}"
