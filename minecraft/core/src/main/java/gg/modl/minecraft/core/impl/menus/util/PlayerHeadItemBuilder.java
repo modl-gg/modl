@@ -9,6 +9,8 @@ import gg.modl.minecraft.api.IPAddress;
 import gg.modl.minecraft.core.Platform;
 import gg.modl.minecraft.core.cache.CachedProfile;
 import gg.modl.minecraft.core.locale.LocaleManager;
+import gg.modl.minecraft.core.text.ChatText;
+import gg.modl.minecraft.core.text.NamedColor;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -35,11 +37,11 @@ public final class PlayerHeadItemBuilder {
 
     public CirrusItem create(Platform platform, Account targetAccount, String targetName, UUID targetUuid) {
         LocaleManager locale = PluginServices.locale();
-        String unknown = locale.getUnknownWord();
-        String notAvailable = locale.getMessage("general.not_available");
+        ChatText unknown = locale.text("general.unknown");
+        ChatText notAvailable = locale.text("general.not_available");
         List<String> lore = new ArrayList<>();
 
-        String firstLogin = Presence.firstJoinText(locale, targetAccount);
+        Object firstLogin = Presence.firstJoinText(locale, targetAccount);
 
         CachedProfile targetProfile = PluginServices.cache().getPlayerProfile(targetUuid);
         boolean isOnline = targetProfile != null;
@@ -54,32 +56,32 @@ public final class PlayerHeadItemBuilder {
             Object lastServer = targetAccount.getData().get("lastServer");
             if (lastServer instanceof String) knownServer = (String) lastServer;
         }
-        String server = knownServer != null ? knownServer : unknown;
-        String presence = Presence.describe(locale, isOnline, targetProfile != null ? targetProfile.getSessionDuration() : 0L,
+        Object server = knownServer != null ? knownServer : unknown;
+        ChatText presence = Presence.describe(locale, isOnline, targetProfile != null ? targetProfile.getSessionDuration() : 0L,
                 Presence.latestUsernameDate(targetAccount), knownServer);
 
-        String location = unknown;
+        Object location = unknown;
         if (!targetAccount.getIpList().isEmpty()) {
             IPAddress latestIp = targetAccount.getIpList().get(targetAccount.getIpList().size() - 1);
             location = location(latestIp, unknown);
         }
 
-        String playtime = notAvailable;
+        Object playtime = notAvailable;
         Object playtimeObj = targetAccount.getData().get("totalPlaytimeSeconds");
         long totalSeconds = 0;
         if (playtimeObj instanceof Number) totalSeconds = ((Number) playtimeObj).longValue();
         if (totalSeconds > 0) playtime = MenuItems.formatDuration(TimeUnit.SECONDS.toMillis(totalSeconds));
 
-        Map<String, String> vars = new HashMap<>();
+        Map<String, Object> vars = new HashMap<>();
         vars.put("player_name", targetName);
         vars.put("uuid", targetUuid.toString());
         vars.put("first_login", firstLogin);
-        vars.put("is_online", (isOnline ? "&a" : "&c") + locale.getYesNoWord(isOnline));
+        vars.put("is_online", answer(locale, isOnline, isOnline));
         vars.put("presence", presence);
         vars.put("playtime", playtime);
-        vars.put("real_ip_logged", (realIpLogged ? "&a" : "&c") + locale.getYesNoWord(realIpLogged));
-        vars.put("is_banned", (isBanned ? "&c" : "&a") + locale.getYesNoWord(isBanned));
-        vars.put("is_muted", (isMuted ? "&c" : "&a") + locale.getYesNoWord(isMuted));
+        vars.put("real_ip_logged", answer(locale, realIpLogged, realIpLogged));
+        vars.put("is_banned", answer(locale, isBanned, !isBanned));
+        vars.put("is_muted", answer(locale, isMuted, !isMuted));
         vars.put("server", server);
         vars.put("location", location);
 
@@ -97,7 +99,7 @@ public final class PlayerHeadItemBuilder {
         return textures.applyOrRequest(PluginServices.cache(), headItem, targetUuid);
     }
 
-    static String location(IPAddress address, String unknown) {
+    static Object location(IPAddress address, Object unknown) {
         Set<String> parts = new LinkedHashSet<>();
         for (String part : new String[] {address.getRegion(), address.getCountry()}) {
             if (part != null && !part.trim().isEmpty()) parts.add(part.trim());
@@ -105,12 +107,16 @@ public final class PlayerHeadItemBuilder {
         return parts.isEmpty() ? unknown : String.join(", ", parts);
     }
 
-    private static String displayValue(@Nullable String value, String fallback) {
-        return value != null && !value.trim().isEmpty() ? value : fallback;
+    public static ChatText answer(LocaleManager locale, boolean value, boolean good) {
+        return locale.yesNo(value).colored(good ? NamedColor.GREEN : NamedColor.RED);
     }
 
-    static List<String> renderLoreLines(List<String> loreLinesRaw, Map<String, String> vars, String missingValue) {
-        Map<String, String> displayed = new HashMap<>();
+    private static Object displayValue(@Nullable Object value, Object fallback) {
+        return value == null || MenuItems.isBlank(value) ? fallback : value;
+    }
+
+    static List<String> renderLoreLines(List<String> loreLinesRaw, Map<String, ?> vars, Object missingValue) {
+        Map<String, Object> displayed = new HashMap<>();
         vars.forEach((name, value) -> displayed.put(name, displayValue(value, missingValue)));
         List<String> lore = new ArrayList<>();
         for (String line : loreLinesRaw) lore.add(MenuItems.substitute(line, displayed));

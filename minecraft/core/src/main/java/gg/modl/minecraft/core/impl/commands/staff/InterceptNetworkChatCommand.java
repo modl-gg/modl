@@ -1,5 +1,6 @@
 package gg.modl.minecraft.core.impl.commands.staff;
 
+import gg.modl.minecraft.core.command.ChatTextActor;
 import gg.modl.minecraft.core.command.PlayerOnly;
 import gg.modl.minecraft.core.command.RequiresPermission;
 import gg.modl.minecraft.core.command.StaffOnly;
@@ -24,8 +25,8 @@ public class InterceptNetworkChatCommand {
         UUID senderUuid = actor.uniqueId();
         boolean nowIntercepting = interceptService.toggle(senderUuid);
 
-        if (nowIntercepting) actor.reply(localeManager.getMessage("intercept_chat.enabled"));
-        else actor.reply(localeManager.getMessage("intercept_chat.disabled"));
+        if (nowIntercepting) ChatTextActor.reply(actor, localeManager.text("intercept_chat.enabled"));
+        else ChatTextActor.reply(actor, localeManager.text("intercept_chat.disabled"));
     }
 }
 

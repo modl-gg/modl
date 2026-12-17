@@ -16,6 +16,7 @@ import gg.modl.minecraft.core.impl.menus.util.MenuItems;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.service.ChatMessageCache;
 import gg.modl.minecraft.core.service.ReplayService;
+import gg.modl.minecraft.core.text.NamedColor;
 
 import static gg.modl.minecraft.core.util.Java8Collections.listOf;
 import static gg.modl.minecraft.core.util.Java8Collections.mapOf;
@@ -82,7 +83,7 @@ public class ReportMenu extends SimpleMenu {
     private CirrusItem createCategoryItem(ReportGuiConfig.ReportSlotConfig slotConfig) {
         return CirrusItem.of(
                 CirrusItemType.of(slotConfig.getItem()),
-                CirrusChatElement.ofLegacyText(MenuItems.COLOR_RED + text.title(slotConfig)),
+                CirrusChatElement.ofLegacyText(NamedColor.RED.legacy() + text.title(slotConfig)),
                 MenuItems.lore(text.lore(slotConfig))
         ).actionHandler("category_" + slotConfig.getSlotNumber());
     }

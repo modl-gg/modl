@@ -13,6 +13,7 @@ import gg.modl.minecraft.core.config.ConfigManager.StandingGuiConfig;
 import gg.modl.minecraft.core.impl.menus.base.BaseListMenu;
 import gg.modl.minecraft.core.impl.menus.util.MenuItems;
 import gg.modl.minecraft.core.locale.LocaleManager;
+import gg.modl.minecraft.core.text.ChatText;
 import org.jspecify.annotations.Nullable;
 
 import java.time.Instant;
@@ -80,14 +81,14 @@ public class StandingMenu extends BaseListMenu<Entry> {
                 : localeManager.getMessage("general.permanent");
         String typeName = entry.getType() != null ? entry.getType() : localeManager.getUnknownWord();
 
-        Map<String, String> vars = mapOf(
+        Map<String, Object> vars = mapOf(
                 "id", entry.getId(),
                 "date", MenuItems.formatDate(Instant.ofEpochMilli(entry.getIssuedAt())),
                 "duration", duration,
                 "type", kindLabel(entry, typeName),
                 "type_name", typeName,
                 "status", buildStatusString(entry),
-                "reason", localeManager.reasonOrDefault(entry.getReason())
+                "reason", localeManager.renderedReason(entry.getReason())
         );
 
         String title = localeManager.getMessage("standing_gui.punishment_item.title", vars);
@@ -102,18 +103,18 @@ public class StandingMenu extends BaseListMenu<Entry> {
     protected void handleItemClick(Click click, Entry entry) {
     }
 
-    private String kindLabel(Entry entry, String typeName) {
-        if (entry.isBan()) return localeManager.getMessage("punishment_words.type_ban");
-        if (entry.isMute()) return localeManager.getMessage("punishment_words.type_mute");
+    private Object kindLabel(Entry entry, String typeName) {
+        if (entry.isBan()) return localeManager.text("punishment_words.type_ban");
+        if (entry.isMute()) return localeManager.text("punishment_words.type_mute");
         return typeName;
     }
 
     private CirrusItem buildStatusItem(String itemId, String localeBasePath, @Nullable String level, int points) {
         String status = level != null ? level : localeManager.getUnknownWord();
         String statusKey = "standing_gui.status_display." + status;
-        String displayStatus = localeManager.hasMessage(statusKey) ? localeManager.getMessage(statusKey) : status;
+        Object displayStatus = localeManager.hasMessage(statusKey) ? localeManager.text(statusKey) : status;
 
-        Map<String, String> placeholders = mapOf(
+        Map<String, Object> placeholders = mapOf(
                 "status", displayStatus,
                 "points", String.valueOf(points)
         );
@@ -127,7 +128,7 @@ public class StandingMenu extends BaseListMenu<Entry> {
                 MenuItems.lore(desc));
     }
 
-    private List<String> statusDescription(String descriptionPath, String status, Map<String, String> placeholders) {
+    private List<String> statusDescription(String descriptionPath, String status, Map<String, ?> placeholders) {
         String capitalized = status.isEmpty() ? status : status.substring(0, 1).toUpperCase(Locale.ROOT) + status.substring(1).toLowerCase(Locale.ROOT);
         for (String key : listOf(status, capitalized)) {
             if (localeManager.hasMessageList(descriptionPath + key)) return localeManager.getMessageList(descriptionPath + key, placeholders);
@@ -135,25 +136,25 @@ public class StandingMenu extends BaseListMenu<Entry> {
         return listOf();
     }
 
-    private String buildStatusString(Entry entry) {
+    private ChatText buildStatusString(Entry entry) {
         long now = System.currentTimeMillis();
         State state = entry.getState();
         Long endedAt = entry.getEndedAt();
         if (endedAt != null && state == State.PARDONED) return statusWithDuration("status_pardoned", now - endedAt);
         if (endedAt != null && state == State.ROLLED_BACK) return statusWithDuration("status_rolled_back", now - endedAt);
-        if (state == State.QUEUED) return localeManager.getMessage(STATUS_KEY + "status_queued");
+        if (state == State.QUEUED) return localeManager.text(STATUS_KEY + "status_queued");
 
         Long expiresAt = entry.getExpiresAt();
         if (state == State.ACTIVE) {
-            if (expiresAt == null) return localeManager.getMessage(STATUS_KEY + "status_permanent");
+            if (expiresAt == null) return localeManager.text(STATUS_KEY + "status_permanent");
             return statusWithDuration("status_expires", expiresAt - now);
         }
-        if (expiresAt == null) return localeManager.getMessage(STATUS_KEY + "status_expired");
+        if (expiresAt == null) return localeManager.text(STATUS_KEY + "status_expired");
         return statusWithDuration("status_expired_ago", now - expiresAt);
     }
 
-    private String statusWithDuration(String statusKey, long durationMs) {
-        return localeManager.getMessage(STATUS_KEY + statusKey,
+    private ChatText statusWithDuration(String statusKey, long durationMs) {
+        return localeManager.text(STATUS_KEY + statusKey,
                 mapOf("duration", MenuItems.formatDuration(durationMs > 0 ? durationMs : 0)));
     }
 }

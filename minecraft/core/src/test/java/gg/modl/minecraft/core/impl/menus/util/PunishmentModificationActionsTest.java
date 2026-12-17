@@ -190,7 +190,7 @@ class PunishmentModificationActionsTest {
         };
 
         new PunishmentModificationActions(platform, refusing, staff, "Staff", target,
-                Punishment.builder().id(MUTE_ID).build(), messages::add, refreshed -> { }, player -> { })
+                Punishment.builder().id(MUTE_ID).build(), text -> messages.add(text.legacyText()), refreshed -> { }, player -> { })
                 .handleToggleStatWipe(click());
 
         assertEquals(Collections.singletonList(PluginServices.locale().getMessage("general.no_permission")), messages);
@@ -270,7 +270,7 @@ class PunishmentModificationActionsTest {
         };
 
         new PunishmentModificationActions(platform, refusing, staff, "Staff", target,
-                Punishment.builder().id(MUTE_ID).build(), messages::add, refreshed -> { }, player -> { })
+                Punishment.builder().id(MUTE_ID).build(), text -> messages.add(text.legacyText()), refreshed -> { }, player -> { })
                 .handleToggleAltBlock(click());
 
         assertEquals(Collections.singletonList(PluginServices.locale().getMessage(ApiFailures.SHORTENING_NEEDS_PARDON_KEY)),
@@ -279,7 +279,7 @@ class PunishmentModificationActionsTest {
 
     private PunishmentModificationActions actionsFor(Punishment punishment, List<String> messages) {
         return new PunishmentModificationActions(platform, client, staff, "Staff", target,
-                punishment, messages::add, refreshed -> { }, player -> { });
+                punishment, text -> messages.add(text.legacyText()), refreshed -> { }, player -> { });
     }
 
     private void grant(String... permissions) {

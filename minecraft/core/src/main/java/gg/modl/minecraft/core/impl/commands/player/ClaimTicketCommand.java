@@ -1,5 +1,6 @@
 package gg.modl.minecraft.core.impl.commands.player;
 
+import gg.modl.minecraft.core.command.ChatTextActor;
 import revxrsal.commands.annotation.Command;
 import revxrsal.commands.annotation.Description;
 import revxrsal.commands.command.CommandActor;
@@ -35,12 +36,12 @@ public class ClaimTicketCommand {
     public void claimTicket(CommandActor actor, String ticketId, String accessKey) {
         AbstractPlayer player = platform.getAbstractPlayer(actor.uniqueId(), false);
         if (player == null) {
-            actor.reply(localeManager.getMessage("general.player_not_found"));
+            ChatTextActor.reply(actor, localeManager.text("general.player_not_found"));
             return;
         }
         if (onCooldown(actor)) return;
 
-        actor.reply(localeManager.getMessage("messages.claiming_ticket", mapOf("ticketId", ticketId)));
+        ChatTextActor.reply(actor, localeManager.text("messages.claiming_ticket", mapOf("ticketId", ticketId)));
 
         ClaimTicketRequest request = new ClaimTicketRequest(
             ticketId,
@@ -51,15 +52,15 @@ public class ClaimTicketCommand {
 
         httpClientHolder.getClient().claimTicket(request).thenAccept(response -> {
             if (response.isSuccess()) {
-                actor.reply(localeManager.getMessage("messages.ticket_claimed_success",
+                ChatTextActor.reply(actor, localeManager.text("messages.ticket_claimed_success",
                     mapOf("ticketId", ticketId, "subject", response.getSubject() != null ? response.getSubject() : localeManager.getUnknownWord())));
 
                 ticketUtil.sendTicketLink(actor, localeManager.getMessage("messages.view_ticket_label"), ticketId,
                         response.getPublicUrl());
-            } else actor.reply(localeManager.getMessage("messages.ticket_claim_failed",
+            } else ChatTextActor.reply(actor, localeManager.text("messages.ticket_claim_failed",
                     mapOf("error", localeManager.sanitizeErrorMessage(response.getMessage()))));
         }).exceptionally(throwable -> {
-            actor.reply(ApiFailures.describe(localeManager, "messages.ticket_claim_failed", throwable));
+            ChatTextActor.reply(actor, ApiFailures.describe(localeManager, "messages.ticket_claim_failed", throwable));
             return null;
         });
     }
@@ -71,7 +72,7 @@ public class ClaimTicketCommand {
 
         long remaining = profile.getCooldowns().getRemainingMs(COOLDOWN_KEY, COOLDOWN_MS);
         long seconds = Math.max(1, (remaining + 999) / 1000);
-        actor.reply(localeManager.getMessage("messages.ticket_claim_cooldown",
+        ChatTextActor.reply(actor, localeManager.text("messages.ticket_claim_cooldown",
                 mapOf("seconds", String.valueOf(seconds))));
         return true;
     }

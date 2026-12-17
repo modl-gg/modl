@@ -3,6 +3,7 @@ package gg.modl.minecraft.features.link;
 import gg.modl.minecraft.core.command.CommandOrigin;
 import gg.modl.minecraft.core.network.MemberAction;
 import gg.modl.minecraft.core.network.MemberActionOutcome;
+import gg.modl.minecraft.core.text.ChatText;
 import gg.modl.minecraft.core.util.PluginLogger;
 import gg.modl.minecraft.features.FeatureScheduler;
 import gg.modl.minecraft.features.locale.FeaturesLocaleManager;
@@ -29,44 +30,44 @@ public final class ProxyCommandRelay {
     public void relay(Sender sender, String commandLine) {
         CommandOrigin origin = sender.origin();
         if (!origin.isThisServersConsole()) {
-            sender.reply(localeManager.getMessage("command.proxycmd.console_only"));
+            sender.reply(localeManager.text("command.proxycmd.console_only"));
             return;
         }
         if (commandLine.trim().isEmpty()) {
-            sender.reply(localeManager.getMessage("command.proxycmd.usage"));
+            sender.reply(localeManager.text("command.proxycmd.usage"));
             return;
         }
         if (!coreLink.isConnected()) {
-            sender.reply(localeManager.getMessage("command.proxycmd.not_connected"));
+            sender.reply(localeManager.text("command.proxycmd.not_connected"));
             return;
         }
         logger.info("Forwarded /" + rootOf(commandLine) + " to the proxy.");
-        Consumer<String> answerTo = sender.answerRecipient();
+        Consumer<ChatText> answerTo = sender.answerRecipient();
         if (answersElsewhere(origin)) {
-            sender.reply(localeManager.getMessage("command.proxycmd.forwarded", mapOf("command", commandLine)));
+            sender.reply(localeManager.text("command.proxycmd.forwarded", mapOf("command", commandLine)));
         }
         coreLink.send(MemberAction.proxyCommand(commandLine),
                 outcome -> scheduler.runOnMainThread(() -> answerTo.accept(reply(outcome, commandLine))));
     }
 
-    public String usage() {
-        return localeManager.getMessage("command.proxycmd.usage");
+    public ChatText usage() {
+        return localeManager.text("command.proxycmd.usage");
     }
 
-    private String reply(MemberActionOutcome outcome, String commandLine) {
+    private ChatText reply(MemberActionOutcome outcome, String commandLine) {
         switch (outcome) {
             case ACCEPTED:
-                return localeManager.getMessage("command.proxycmd.sent", mapOf("command", commandLine));
+                return localeManager.text("command.proxycmd.sent", mapOf("command", commandLine));
             case DENIED:
-                return localeManager.getMessage("command.proxycmd.refused", mapOf("command", commandLine));
+                return localeManager.text("command.proxycmd.refused", mapOf("command", commandLine));
             case NOT_PERMITTED:
-                return localeManager.getMessage("command.proxycmd.disabled");
+                return localeManager.text("command.proxycmd.disabled");
             case NO_CORE:
-                return localeManager.getMessage("command.proxycmd.no_answer");
+                return localeManager.text("command.proxycmd.no_answer");
             case RATE_LIMITED:
-                return localeManager.getMessage("command.proxycmd.rate_limited");
+                return localeManager.text("command.proxycmd.rate_limited");
             case INVALID:
-                return localeManager.getMessage("command.proxycmd.invalid", mapOf("command", commandLine));
+                return localeManager.text("command.proxycmd.invalid", mapOf("command", commandLine));
         }
         throw new IllegalArgumentException("Unknown member action outcome " + outcome);
     }
@@ -84,8 +85,8 @@ public final class ProxyCommandRelay {
     public interface Sender {
         CommandOrigin origin();
 
-        void reply(String message);
+        void reply(ChatText message);
 
-        Consumer<String> answerRecipient();
+        Consumer<ChatText> answerRecipient();
     }
 }

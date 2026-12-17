@@ -1,6 +1,7 @@
 package gg.modl.minecraft.core.impl.commands.staff;
 
 import dev.simplix.cirrus.player.CirrusPlayerWrapper;
+import gg.modl.minecraft.core.command.ChatTextActor;
 import gg.modl.minecraft.core.connection.PanelUrl;
 import gg.modl.minecraft.api.http.PanelUnavailableException;
 import gg.modl.minecraft.api.http.request.PlayerLookupRequest;
@@ -19,6 +20,8 @@ import gg.modl.minecraft.core.staff.action.StaffActionGate;
 import gg.modl.minecraft.core.staff.action.StaffActors;
 import gg.modl.minecraft.core.staff.action.StaffRequirement;
 import gg.modl.minecraft.core.staff.action.StaffRequirements;
+import gg.modl.minecraft.core.text.ChatText;
+import gg.modl.minecraft.core.text.NamedColor;
 import gg.modl.minecraft.core.util.CommandUtil;
 import gg.modl.minecraft.core.util.Pagination;
 import gg.modl.minecraft.core.util.Permissions;
@@ -40,7 +43,7 @@ import static gg.modl.minecraft.core.util.Java8Collections.mapOf;
 
 @RequiredArgsConstructor
 public class ReportsCommand {
-    private static final String STATUS_OPEN_COLOR = "&a", STATUS_CLOSED_COLOR = "&7", STATUS_DEFAULT_COLOR = "&f";
+    private static final NamedColor STATUS_OPEN_COLOR = NamedColor.GREEN, STATUS_CLOSED_COLOR = NamedColor.GRAY, STATUS_DEFAULT_COLOR = NamedColor.WHITE;
     private static final int MAX_CONTENT_LENGTH = 80, TRUNCATED_LENGTH = 77;
     private static final String OPEN_STATUS = "open", PLAYER_ENTRY_KEY = "print.reports.entry",
             OPEN_ENTRY_KEY = "print.reports.open_entry";
@@ -104,12 +107,12 @@ public class ReportsCommand {
                     } else displayReports(actor, playerName, listOf(), page);
                 }).exceptionally(throwable -> {
                     if (throwable.getCause() instanceof PanelUnavailableException) {
-                        actor.reply(localeManager.getMessage("api_errors.panel_unavailable"));
+                        ChatTextActor.reply(actor, localeManager.text("api_errors.panel_unavailable"));
                     } else displayReports(actor, playerName, listOf(), page);
 
                     return null;
                 });
-            } else actor.reply(localeManager.getMessage("general.player_not_found"));
+            } else ChatTextActor.reply(actor, localeManager.text("general.player_not_found"));
         }).exceptionally(throwable -> {
             CommandUtil.handleException(actor, throwable, localeManager);
             return null;
@@ -118,7 +121,7 @@ public class ReportsCommand {
 
     private void printOpenReports(CommandActor actor, int page) {
         httpClientHolder.getClient().getReports(OPEN_STATUS).thenAccept(response -> printReports(actor,
-                localeManager.getMessage("print.reports.open_header"), OPEN_ENTRY_KEY, newestFirst(response), page))
+                localeManager.text("print.reports.open_header"), OPEN_ENTRY_KEY, newestFirst(response), page))
                 .exceptionally(throwable -> CommandUtil.handleException(actor, throwable, localeManager, "print.reports.error"));
     }
 
@@ -136,39 +139,39 @@ public class ReportsCommand {
     private static final int ENTRIES_PER_PAGE = 8;
 
     private void displayReports(CommandActor actor, String playerName, @Nullable List<ReportsResponse.Report> reports, int page) {
-        printReports(actor, localeManager.getMessage("print.reports.header", mapOf("player", playerName)),
+        printReports(actor, localeManager.text("print.reports.header", mapOf("player", playerName)),
                 PLAYER_ENTRY_KEY, reports == null ? listOf() : reports, page);
     }
 
-    private void printReports(CommandActor actor, String header, String entryKey, List<ReportsResponse.Report> reports, int page) {
-        actor.reply(header);
+    private void printReports(CommandActor actor, ChatText header, String entryKey, List<ReportsResponse.Report> reports, int page) {
+        ChatTextActor.reply(actor, header);
 
-        if (reports.isEmpty()) actor.reply(localeManager.getMessage("print.reports.empty"));
+        if (reports.isEmpty()) ChatTextActor.reply(actor, localeManager.text("print.reports.empty"));
         else PaginatedChatPrinter.printPageWithTotal(actor, localeManager, reports, ENTRIES_PER_PAGE, page,
                 "print.reports.total", (index, ordinal) -> replyReportEntry(actor, entryKey, reports.get(index), ordinal));
 
-        actor.reply(localeManager.getMessage("print.reports.footer"));
+        ChatTextActor.reply(actor, localeManager.text("print.reports.footer"));
     }
 
     private void replyReportEntry(CommandActor actor, String entryKey, ReportsResponse.Report report, int ordinal) {
         String date = localeManager.formatDate(report.getCreatedAt());
         String id = report.getId() != null ? report.getId() : "?";
         String status = report.getStatus() != null ? report.getStatus() : localeManager.getUnknownWord();
-        String type = ReportRenderUtil.reportTypeLabel(localeManager, report.getType());
+        ChatText type = ReportRenderUtil.reportTypeLabel(localeManager, report.getType());
         String reporter = report.getReporterName() != null ? report.getReporterName() : localeManager.getUnknownWord();
         String reported = report.getReportedPlayerName() != null ? report.getReportedPlayerName() : localeManager.getUnknownWord();
 
         String statusLower = status.toLowerCase(Locale.ROOT);
-        String coloredStatus;
+        ChatText coloredStatus;
         if ("open".equals(statusLower)) {
-            coloredStatus = STATUS_OPEN_COLOR + localeManager.getMessage("print.reports.status_open");
+            coloredStatus = localeManager.text("print.reports.status_open").colored(STATUS_OPEN_COLOR);
         } else if ("closed".equals(statusLower)) {
-            coloredStatus = STATUS_CLOSED_COLOR + localeManager.getMessage("print.reports.status_closed");
+            coloredStatus = localeManager.text("print.reports.status_closed").colored(STATUS_CLOSED_COLOR);
         } else {
-            coloredStatus = STATUS_DEFAULT_COLOR + status;
+            coloredStatus = ChatText.literal(status).colored(STATUS_DEFAULT_COLOR);
         }
 
-        actor.reply(localeManager.getMessage(entryKey, mapOf(
+        ChatTextActor.reply(actor, localeManager.text(entryKey, mapOf(
                 "ordinal", String.valueOf(ordinal),
                 "date", date,
                 "id", id,
@@ -184,8 +187,7 @@ public class ReportsCommand {
                 content = content.substring(0, TRUNCATED_LENGTH) + "...";
             }
 
-            actor.reply(localeManager.getMessageWithPlayerText("print.reports.entry_content", mapOf(),
-                    mapOf("content", content)));
+            ChatTextActor.reply(actor, localeManager.text("print.reports.entry_content", mapOf("content", content)));
         }
     }
 

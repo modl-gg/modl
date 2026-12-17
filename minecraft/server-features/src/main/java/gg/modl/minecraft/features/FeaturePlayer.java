@@ -8,8 +8,6 @@ public interface FeaturePlayer {
 
     String getName();
 
-    void sendMessage(String message);
-
     boolean isOnline();
 
     int getEntityId();

@@ -2,6 +2,7 @@ package gg.modl.minecraft.core.config;
 
 import gg.modl.minecraft.core.cache.Cache;
 import gg.modl.minecraft.core.locale.LocaleManager;
+import gg.modl.minecraft.core.text.ChatText;
 import gg.modl.minecraft.core.util.Throwables;
 import org.jspecify.annotations.Nullable;
 
@@ -27,8 +28,8 @@ public final class ConfigurationReload {
         this.runtimeConfigurationReload = runtimeConfigurationReload;
     }
 
-    public CompletableFuture<Void> reload(Consumer<String> reply) {
-        reply.accept(localeManager.getMessage("general.reloading"));
+    public CompletableFuture<Void> reload(Consumer<ChatText> reply) {
+        reply.accept(localeManager.text("general.reloading"));
         return start().handle((ignored, failure) -> {
             reply.accept(outcome(failure));
             return null;
@@ -49,11 +50,11 @@ public final class ConfigurationReload {
         cache.clearPunishmentTypes();
     }
 
-    private String outcome(@Nullable Throwable failure) {
-        if (failure == null) return localeManager.getMessage("general.reload_success");
+    private ChatText outcome(@Nullable Throwable failure) {
+        if (failure == null) return localeManager.text("general.reload_success");
         Throwable cause = Throwables.rootCause(failure);
-        if (cause instanceof RejectedExecutionException) return localeManager.getMessage("menus.common.action_failed");
-        return localeManager.getMessage("general.reload_error",
+        if (cause instanceof RejectedExecutionException) return localeManager.text("menus.common.action_failed");
+        return localeManager.text("general.reload_error",
                 mapOf("error", localeManager.sanitizeErrorMessage(cause.getMessage())));
     }
 }

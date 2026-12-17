@@ -78,7 +78,7 @@ class PresenceTest {
         Account account = account(Collections.<String, Object>emptyMap(), Collections.<IPAddress>emptyList());
 
         assertNull(Presence.firstJoin(account));
-        assertEquals(locale.getUnknownWord(), Presence.firstJoinText(locale, account));
+        assertEquals(locale.text("general.unknown"), Presence.firstJoinText(locale, account));
     }
 
     private static Account account(Map<String, Object> data, List<IPAddress> addresses) {

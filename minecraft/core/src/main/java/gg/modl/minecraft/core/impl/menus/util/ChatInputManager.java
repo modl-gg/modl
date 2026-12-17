@@ -2,6 +2,7 @@ package gg.modl.minecraft.core.impl.menus.util;
 
 import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.Platform;
+import gg.modl.minecraft.core.text.ChatText;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
@@ -39,7 +40,7 @@ public class ChatInputManager {
 
     @Getter @RequiredArgsConstructor
     private static final class PendingInput {
-        private final String prompt;
+        private final ChatText prompt;
         private final Consumer<String> callback;
         private final @Nullable Runnable skipCallback;
         private final Runnable cancelCallback;
@@ -50,23 +51,23 @@ public class ChatInputManager {
         }
     }
 
-    public void requestInput(UUID playerUuid, String prompt, Consumer<String> callback, Runnable cancelCallback) {
+    public void requestInput(UUID playerUuid, ChatText prompt, Consumer<String> callback, Runnable cancelCallback) {
         request(playerUuid, new PendingInput(prompt, callback, null, cancelCallback, clockMillis.getAsLong()));
     }
 
-    public void requestOptionalInput(UUID playerUuid, String prompt, Consumer<@Nullable String> callback, Runnable cancelCallback) {
+    public void requestOptionalInput(UUID playerUuid, ChatText prompt, Consumer<@Nullable String> callback, Runnable cancelCallback) {
         request(playerUuid, new PendingInput(prompt, input -> callback.accept(input), () -> callback.accept(null), cancelCallback,
             clockMillis.getAsLong()));
     }
 
     private void request(UUID playerUuid, PendingInput input) {
         pendingInputs.put(playerUuid, input);
-        platform.sendMessage(playerUuid, "");
-        platform.sendMessage(playerUuid, localeManager.getMessageWithRawValues("menus.chat_input.prompt", mapOf("prompt", input.getPrompt())));
+        platform.sendMessage(playerUuid, ChatText.empty());
+        platform.sendMessage(playerUuid, localeManager.text("menus.chat_input.prompt", mapOf("prompt", input.getPrompt())));
         platform.sendMessage(playerUuid, input.getSkipCallback() != null
-            ? localeManager.getMessage("menus.chat_input.optional_hint", mapOf("skip", SKIP_KEYWORD, "cancel", CANCEL_KEYWORD))
-            : localeManager.getMessage("menus.chat_input.hint", mapOf("cancel", CANCEL_KEYWORD)));
-        platform.sendMessage(playerUuid, "");
+            ? localeManager.text("menus.chat_input.optional_hint", mapOf("skip", SKIP_KEYWORD, "cancel", CANCEL_KEYWORD))
+            : localeManager.text("menus.chat_input.hint", mapOf("cancel", CANCEL_KEYWORD)));
+        platform.sendMessage(playerUuid, ChatText.empty());
     }
 
     public boolean handleChat(UUID playerUuid, String message) {
@@ -94,7 +95,7 @@ public class ChatInputManager {
 
     private void expire(UUID playerUuid, PendingInput pending) {
         platform.runOnMainThread(() -> {
-            platform.sendMessage(playerUuid, localeManager.getMessage("menus.chat_input.timed_out"));
+            platform.sendMessage(playerUuid, localeManager.text("menus.chat_input.timed_out"));
             pending.getCancelCallback().run();
         });
     }

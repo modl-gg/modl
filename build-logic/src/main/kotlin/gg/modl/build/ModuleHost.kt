@@ -11,6 +11,7 @@ enum class ModuleHost(val descriptor: String?) {
     VELOCITY("velocity-plugin.json"),
     BUNGEECORD("bungee.yml"),
     BUNGEE_CHAT(null),
+    ADVENTURE_CHAT(null),
     FABRIC(FabricModLayout.MOD_METADATA),
     NEOFORGE(NeoForgeModLayout.MOD_METADATA),
     FORGE(ForgeModLayout.MOD_METADATA),
@@ -20,6 +21,7 @@ enum class ModuleHost(val descriptor: String?) {
     fun isServedBy(hosts: Set<ModuleHost>): Boolean = when (this) {
         ANY -> true
         BUNGEE_CHAT -> SPIGOT in hosts || BUNGEECORD in hosts
+        ADVENTURE_CHAT -> SPIGOT in hosts || VELOCITY in hosts
         else -> this in hosts
     }
 

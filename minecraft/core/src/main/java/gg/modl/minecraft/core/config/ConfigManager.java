@@ -1,11 +1,11 @@
 package gg.modl.minecraft.core.config;
 
+import gg.modl.minecraft.core.text.ChatText;
 import gg.modl.minecraft.core.util.PluginLogger;
 import gg.modl.minecraft.core.util.YamlValues;
 import gg.modl.minecraft.core.config.yaml.ConfigUpdater;
 import gg.modl.minecraft.core.config.yaml.CoreManagedConfigs;
 import gg.modl.minecraft.core.config.yaml.ManagedConfig;
-import gg.modl.minecraft.core.locale.PlayerText;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.Value;
@@ -91,8 +91,8 @@ public class ConfigManager implements GuiConfigSource {
             return isPrefixed(message) ? message.substring(prefix.length()) : message;
         }
 
-        public String formatMessage(String inGameName, @Nullable String panelName, String message) {
-            return PlayerText.substitute(format, mapOf(
+        public ChatText formatMessage(String inGameName, @Nullable String panelName, String message) {
+            return ChatText.fromMarkup(format, mapOf(
                     "player", inGameName,
                     "panel-name", panelName != null ? panelName : inGameName,
                     "message", message));

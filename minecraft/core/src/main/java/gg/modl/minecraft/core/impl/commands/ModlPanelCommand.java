@@ -7,14 +7,18 @@ import gg.modl.minecraft.api.http.request.PanelLoginLinkRequest;
 import gg.modl.minecraft.api.http.response.PanelLoginLinkResponse;
 import gg.modl.minecraft.core.HttpClientHolder;
 import gg.modl.minecraft.core.Platform;
+import gg.modl.minecraft.core.command.ChatTextActor;
 import gg.modl.minecraft.core.command.OwnAccountOnly;
 import gg.modl.minecraft.core.command.PlayerOnly;
 import gg.modl.minecraft.core.command.Staff2faGated;
 import gg.modl.minecraft.core.config.ConfigManager;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.staff.StaffPermissionService;
+import gg.modl.minecraft.core.text.ChatText;
+import gg.modl.minecraft.core.text.Decoration;
+import gg.modl.minecraft.core.text.NamedColor;
+import gg.modl.minecraft.core.text.TextClick;
 import gg.modl.minecraft.core.util.ApiFailures;
-import gg.modl.minecraft.core.util.ClickableJsonMessage;
 import gg.modl.minecraft.core.util.Throwables;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
@@ -51,7 +55,7 @@ public class ModlPanelCommand {
     public void link(CommandActor actor, String code) {
         String trimmedCode = code.trim();
         if (!LINK_CODE.matcher(trimmedCode).matches()) {
-            actor.reply(localeManager.getMessage("panel_account.link_invalid_code"));
+            ChatTextActor.reply(actor, localeManager.text("panel_account.link_invalid_code"));
             return;
         }
 
@@ -78,7 +82,7 @@ public class ModlPanelCommand {
     public void panel(CommandActor actor) {
         UUID playerUuid = actor.uniqueId();
         if (!platform.isOnlineModeAuthenticated(playerUuid) && !configManager.getPanelLoginConfig().isAllowOfflineMode()) {
-            actor.reply(localeManager.getMessage("panel_account.login_offline_mode"));
+            ChatTextActor.reply(actor, localeManager.text("panel_account.login_offline_mode"));
             return;
         }
 
@@ -92,15 +96,14 @@ public class ModlPanelCommand {
     }
 
     private void sendLoginLink(UUID playerUuid, PanelLoginLinkResponse response) {
-        String json = ClickableJsonMessage.text(localeManager.getMessage("panel_account.login_link"))
-                .color("green")
-                .bold(true)
-                .underlined(true)
-                .openUrl(response.getUrl())
-                .hoverText(localeManager.getMessage("panel_account.login_link_hover",
-                        mapOf("minutes", String.valueOf(expiryMinutes(response.getExpiresInSeconds())))))
-                .toJson();
-        platform.sendJsonMessage(playerUuid, json);
+        ChatText link = localeManager.text("panel_account.login_link")
+                .colored(NamedColor.GREEN)
+                .decorated(Decoration.BOLD)
+                .decorated(Decoration.UNDERLINED)
+                .onClick(TextClick.openUrl(response.getUrl()))
+                .withHover(localeManager.text("panel_account.login_link_hover",
+                        mapOf("minutes", String.valueOf(expiryMinutes(response.getExpiresInSeconds())))));
+        platform.sendMessage(playerUuid, link);
     }
 
     static long expiryMinutes(long expiresInSeconds) {
@@ -125,20 +128,20 @@ public class ModlPanelCommand {
         return null;
     }
 
-    static String linkFailureMessage(LocaleManager localeManager, Throwable failure) {
+    static ChatText linkFailureMessage(LocaleManager localeManager, Throwable failure) {
         return failureMessage(localeManager, failure, ModlPanelCommand::linkFailureKey, "panel_account.link_error");
     }
 
-    static String loginFailureMessage(LocaleManager localeManager, Throwable failure) {
+    static ChatText loginFailureMessage(LocaleManager localeManager, Throwable failure) {
         return failureMessage(localeManager, failure, ModlPanelCommand::loginFailureKey, "panel_account.login_error");
     }
 
-    private static String failureMessage(LocaleManager localeManager, Throwable failure, FailureKeys failureKeys, String fallbackKey) {
+    private static ChatText failureMessage(LocaleManager localeManager, Throwable failure, FailureKeys failureKeys, String fallbackKey) {
         Throwable cause = Throwables.rootCause(failure);
         if (cause instanceof ApiClientException) {
             ApiClientException apiFailure = (ApiClientException) cause;
             String key = failureKeys.keyFor(apiFailure.getStatusCode(), apiFailure.getCode());
-            if (key != null) return localeManager.getMessage(key);
+            if (key != null) return localeManager.text(key);
         }
         return ApiFailures.describe(localeManager, fallbackKey, failure);
     }
@@ -153,10 +156,10 @@ public class ModlPanelCommand {
     }
 
     private void reply(CommandActor actor, String localeKey) {
-        replyMessage(actor, localeManager.getMessage(localeKey));
+        replyMessage(actor, localeManager.text(localeKey));
     }
 
-    private void replyMessage(CommandActor actor, String message) {
-        platform.runOnMainThread(() -> actor.reply(message));
+    private void replyMessage(CommandActor actor, ChatText message) {
+        platform.runOnMainThread(() -> ChatTextActor.reply(actor, message));
     }
 }

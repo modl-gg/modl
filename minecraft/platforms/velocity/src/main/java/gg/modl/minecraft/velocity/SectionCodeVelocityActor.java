@@ -3,6 +3,7 @@ package gg.modl.minecraft.velocity;
 import com.velocitypowered.api.command.CommandSource;
 import com.velocitypowered.api.proxy.ConsoleCommandSource;
 import com.velocitypowered.api.proxy.Player;
+import gg.modl.minecraft.core.command.ChatTextActor;
 import gg.modl.minecraft.core.command.CommandOrigin;
 import gg.modl.minecraft.core.command.CommandOriginActor;
 import gg.modl.minecraft.core.command.ConsoleDispatch;
@@ -14,7 +15,7 @@ import revxrsal.commands.velocity.actor.VelocityCommandActor;
 import java.util.UUID;
 import java.util.function.Supplier;
 
-class SectionCodeVelocityActor implements VelocityCommandActor, CommandOriginActor {
+class SectionCodeVelocityActor implements VelocityCommandActor, CommandOriginActor, ChatTextActor {
     private final CommandSource source;
     private final CommandOrigin origin;
     private final Lamp<VelocityCommandActor> lamp;
@@ -59,6 +60,11 @@ class SectionCodeVelocityActor implements VelocityCommandActor, CommandOriginAct
     @Override
     public final void sendRawMessage(String message) {
         sendRawMessage(VelocityChat.component(message));
+    }
+
+    @Override
+    public final void reply(ChatText text) {
+        sendRawMessage(VelocityChat.component(text));
     }
 
     @Override

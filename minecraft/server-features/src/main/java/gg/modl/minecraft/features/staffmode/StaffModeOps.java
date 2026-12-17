@@ -1,5 +1,6 @@
 package gg.modl.minecraft.features.staffmode;
 
+import gg.modl.minecraft.core.text.ChatText;
 import gg.modl.minecraft.features.TeleportOutcome;
 import org.jspecify.annotations.Nullable;
 
@@ -56,5 +57,5 @@ public interface StaffModeOps {
 
     void openTargetInventory(UUID viewerUuid, UUID targetUuid);
 
-    void sendMessage(UUID uuid, String message);
+    void sendMessage(UUID uuid, ChatText message);
 }

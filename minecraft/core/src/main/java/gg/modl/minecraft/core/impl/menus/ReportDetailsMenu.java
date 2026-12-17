@@ -18,6 +18,7 @@ import gg.modl.minecraft.core.impl.menus.util.MenuItems;
 import gg.modl.minecraft.core.impl.menus.util.ReportRenderUtil;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.service.ChatMessageCache;
+import gg.modl.minecraft.core.text.ChatText;
 
 import static gg.modl.minecraft.core.util.Java8Collections.mapOf;
 
@@ -81,7 +82,7 @@ public class ReportDetailsMenu extends SimpleMenu {
     protected void registerActionHandlers() {
         registerActionHandler("addDetails", click -> {
             click.clickedMenu().close();
-            String prompt = locale.getMessage("messages.report_details_prompt", mapOf("player", target.getUsername()));
+            ChatText prompt = locale.text("messages.report_details_prompt", mapOf("player", target.getUsername()));
             PluginServices.chatInput().requestInput(reporter.getUuid(), prompt, input -> {
                 reportData.setDetails(input);
                 displayMenu(new ReportConfirmMenu(

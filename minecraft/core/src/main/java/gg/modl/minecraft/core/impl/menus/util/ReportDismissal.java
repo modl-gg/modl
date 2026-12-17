@@ -22,9 +22,9 @@ public final class ReportDismissal {
 
     private static void dismiss(Platform platform, ModlHttpClient httpClient, UUID viewerUuid, String viewerName,
                                 String reportId, AuthorizedStaff issuer, Runnable onDismissed) {
-        platform.sendMessage(viewerUuid, PluginServices.locale().getMessage("menus.common.dismissing_report"));
+        platform.sendMessage(viewerUuid, PluginServices.locale().text("menus.common.dismissing_report"));
         httpClient.dismissReport(reportId, viewerName, REASON, issuer.actionIssuer()).thenAccept(v -> {
-            platform.sendMessage(viewerUuid, PluginServices.locale().getMessage("menus.common.report_dismissed"));
+            platform.sendMessage(viewerUuid, PluginServices.locale().text("menus.common.report_dismissed"));
             onDismissed.run();
         }).exceptionally(e -> {
             platform.sendMessage(viewerUuid,

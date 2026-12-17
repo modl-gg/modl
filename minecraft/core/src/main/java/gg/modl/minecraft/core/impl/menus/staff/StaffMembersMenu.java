@@ -15,6 +15,7 @@ import gg.modl.minecraft.core.cache.CachedProfile;
 import gg.modl.minecraft.core.cache.Cache;
 import gg.modl.minecraft.core.impl.menus.base.BaseStaffListMenu;
 import gg.modl.minecraft.core.impl.menus.util.MenuItems;
+import gg.modl.minecraft.core.impl.menus.util.PlayerHeadItemBuilder;
 import gg.modl.minecraft.core.impl.menus.util.Presence;
 import gg.modl.minecraft.core.impl.menus.util.OptionCycle;
 import gg.modl.minecraft.core.impl.menus.util.MenuSlots;
@@ -118,7 +119,7 @@ public class StaffMembersMenu extends BaseStaffListMenu<StaffMembersMenu.StaffMe
 
     private List<String> buildLore(StaffMemberEntry entry) {
         LocaleManager localeManager = PluginServices.locale();
-        Map<String, String> placeholders = buildLorePlaceholders(entry);
+        Map<String, Object> placeholders = buildLorePlaceholders(entry);
 
         return localeManager.getMessageList("menus.staff_members.lore", placeholders);
     }
@@ -129,14 +130,14 @@ public class StaffMembersMenu extends BaseStaffListMenu<StaffMembersMenu.StaffMe
         return entry.getLastServer();
     }
 
-    private Map<String, String> buildLorePlaceholders(StaffMemberEntry entry) {
+    private Map<String, Object> buildLorePlaceholders(StaffMemberEntry entry) {
         LocaleManager locale = localeManager();
-        Map<String, String> placeholders = new HashMap<>();
+        Map<String, Object> placeholders = new HashMap<>();
         placeholders.put("panel_name", entry.getPanelName() != null ? entry.getPanelName() : locale.getUnknownWord());
         placeholders.put("role", entry.getRole() != null ? entry.getRole() : locale.getUnknownWord());
         placeholders.put("minecraft_username", entry.getMinecraftUsername() != null
-                ? entry.getMinecraftUsername() : locale.getMessage("menus.staff_members.not_linked"));
-        placeholders.put("is_online", (entry.isOnline() ? "&a" : "&c") + locale.getYesNoWord(entry.isOnline()));
+                ? entry.getMinecraftUsername() : locale.text("menus.staff_members.not_linked"));
+        placeholders.put("is_online", PlayerHeadItemBuilder.answer(locale, entry.isOnline(), entry.isOnline()));
         String knownServer = knownServer(entry);
         placeholders.put("presence", Presence.describe(locale, entry.isOnline(), entry.getSessionDuration(),
                 entry.getLastSeen(), knownServer));

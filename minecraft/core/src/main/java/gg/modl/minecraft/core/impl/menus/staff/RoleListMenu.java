@@ -17,6 +17,7 @@ import gg.modl.minecraft.core.impl.menus.base.BaseStaffListMenu;
 import gg.modl.minecraft.core.impl.menus.util.MenuItems;
 import gg.modl.minecraft.core.impl.menus.util.MenuAsync;
 import gg.modl.minecraft.core.staff.action.StaffRequirements;
+import gg.modl.minecraft.core.text.NamedColor;
 import lombok.Getter;
 import org.jspecify.annotations.Nullable;
 
@@ -113,7 +114,7 @@ public class RoleListMenu extends BaseStaffListMenu<RoleListMenu.Role> {
         List<String> lore = new ArrayList<>();
 
         if (role.getDescription() != null && !role.getDescription().isEmpty()) {
-            lore.add(MenuItems.COLOR_WHITE + role.getDescription());
+            lore.add(MenuItems.literal(NamedColor.WHITE, role.getDescription()));
             lore.add("");
         }
 
@@ -124,7 +125,7 @@ public class RoleListMenu extends BaseStaffListMenu<RoleListMenu.Role> {
 
         return CirrusItem.of(
             CirrusItemType.PAPER,
-            CirrusChatElement.ofLegacyText((lock == RoleEditor.Lock.NONE ? MenuItems.COLOR_GOLD : MenuItems.COLOR_GRAY) + role.getName()),
+            CirrusChatElement.ofLegacyText(MenuItems.literal(lock == RoleEditor.Lock.NONE ? NamedColor.GOLD : NamedColor.GRAY, role.getName())),
                 MenuItems.lore(lore)
         );
     }
@@ -139,7 +140,7 @@ public class RoleListMenu extends BaseStaffListMenu<RoleListMenu.Role> {
 
         RoleEditor.Lock lock = editor.lockOf(role);
         if (lock != RoleEditor.Lock.NONE) {
-            sendMessage(localeManager().getMessage(lockMessageKey(lock)));
+            sendMessage(localeManager().text(lockMessageKey(lock)));
             return;
         }
 

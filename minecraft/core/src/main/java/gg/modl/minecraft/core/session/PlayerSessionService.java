@@ -22,6 +22,7 @@ import gg.modl.minecraft.core.service.ReplayService;
 import gg.modl.minecraft.core.service.Staff2faService;
 import gg.modl.minecraft.core.service.sync.SyncService;
 import gg.modl.minecraft.core.staff.PermissionUtil;
+import gg.modl.minecraft.core.text.ChatText;
 import gg.modl.minecraft.core.util.Futures;
 import lombok.Builder;
 import org.jspecify.annotations.Nullable;
@@ -91,7 +92,7 @@ public final class PlayerSessionService {
 
         if (verifiedStaff.includes(uuid)) {
             String displayName = cache.getDisplayName(uuid, playerName);
-            platform.staffBroadcast(localeManager.getMessage("staff_notifications.leave",
+            platform.staffBroadcast(localeManager.text("staff_notifications.leave",
                     mapOf("staff", displayName, "in-game-name", playerName)));
         }
         if (PermissionUtil.isStaff(uuid, cache)) {
@@ -122,7 +123,7 @@ public final class PlayerSessionService {
         if (verifiedStaff.includes(uuid)) {
             String panelName = cache.getStaffDisplayName(uuid);
             if (panelName == null) panelName = playerName;
-            platform.staffBroadcast(localeManager.getMessage("staff_notifications.join",
+            platform.staffBroadcast(localeManager.text("staff_notifications.join",
                     mapOf("staff", panelName, "in-game-name", playerName, "server", platform.getServerName())));
         }
     }
@@ -135,9 +136,9 @@ public final class PlayerSessionService {
 
     private void releaseModerationState(String playerName, LeftNetworkOutcome left) {
         if (left.isFrozen()) {
-            platform.staffBroadcast(localeManager.getMessage("freeze.logout_notification", mapOf("player", playerName)));
+            platform.staffBroadcast(localeManager.text("freeze.logout_notification", mapOf("player", playerName)));
         }
-        String targetLeft = localeManager.getMessage("target.target_left", mapOf("player", playerName));
+        ChatText targetLeft = localeManager.text("target.target_left", mapOf("player", playerName));
         for (UUID staff : left.getStaffWhoseTargetLeft()) platform.sendMessage(staff, targetLeft);
     }
 }

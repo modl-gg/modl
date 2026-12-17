@@ -4,6 +4,7 @@ import gg.modl.minecraft.api.http.ApiClientException;
 import gg.modl.minecraft.api.http.PanelUnavailableException;
 import gg.modl.minecraft.core.boot.VersionMismatchFailure;
 import gg.modl.minecraft.core.locale.LocaleManager;
+import gg.modl.minecraft.core.text.ChatText;
 import gg.modl.update.CompatibilityHeaders;
 
 import java.util.Map;
@@ -26,18 +27,18 @@ public final class ApiFailures {
     private ApiFailures() {
     }
 
-    public static String describe(LocaleManager localeManager, String errorKey, Throwable failure) {
+    public static ChatText describe(LocaleManager localeManager, String errorKey, Throwable failure) {
         Throwable cause = Throwables.rootCause(failure);
         if (cause instanceof PanelUnavailableException) return unavailable(localeManager, (PanelUnavailableException) cause);
         String refusalKey = REFUSAL_KEYS.get(ApiClientException.codeOf(cause));
-        if (refusalKey != null) return localeManager.getMessage(refusalKey);
-        if (ApiClientException.isPermissionDenied(cause)) return localeManager.getMessage("general.no_permission");
-        return localeManager.getMessage(errorKey,
+        if (refusalKey != null) return localeManager.text(refusalKey);
+        if (ApiClientException.isPermissionDenied(cause)) return localeManager.text("general.no_permission");
+        return localeManager.text(errorKey,
                 mapOf("error", localeManager.sanitizeErrorMessage(cause.getMessage())));
     }
 
-    public static String unavailable(LocaleManager localeManager, PanelUnavailableException failure) {
-        return localeManager.getMessage(isDatabaseMoving(failure) ? DATABASE_MOVING_KEY : PANEL_UNAVAILABLE_KEY);
+    public static ChatText unavailable(LocaleManager localeManager, PanelUnavailableException failure) {
+        return localeManager.text(isDatabaseMoving(failure) ? DATABASE_MOVING_KEY : PANEL_UNAVAILABLE_KEY);
     }
 
     public static ApiClientException versionRefused(VersionMismatchFailure refusal) {

@@ -1,5 +1,7 @@
 package gg.modl.minecraft.core.impl.commands.player;
 
+import gg.modl.minecraft.core.command.ChatTextActor;
+import gg.modl.minecraft.core.text.ChatText;
 import revxrsal.commands.annotation.Command;
 import revxrsal.commands.annotation.Description;
 import revxrsal.commands.command.CommandActor;
@@ -40,7 +42,7 @@ public class StandingCommand {
     @PlayerOnly
     public void standing(CommandActor actor) {
         if (!platform.areMenusAvailable()) {
-            actor.reply(localeManager.getMessage("general.gui_unavailable"));
+            ChatTextActor.reply(actor, localeManager.text("general.gui_unavailable"));
             return;
         }
 
@@ -52,13 +54,13 @@ public class StandingCommand {
         ModlHttpClient httpClient = httpClientHolder.getClient();
         httpClient.getPlayerStanding(uuid).thenAccept(standing -> {
             if (standing == null || standing.getPunishments() == null) {
-                fail(actor, reservation, localeManager.getMessage(ERROR_KEY));
+                fail(actor, reservation, localeManager.text(ERROR_KEY));
                 return;
             }
             platform.runOnMainThread(() -> {
                 if (!displayStandingMenu(httpClient, uuid, standing)) {
                     reservation.release();
-                    actor.reply(localeManager.getMessage(ERROR_KEY));
+                    ChatTextActor.reply(actor, localeManager.text(ERROR_KEY));
                 }
             });
         }).exceptionally(throwable -> {
@@ -75,14 +77,14 @@ public class StandingCommand {
 
         long remaining = profile.getCooldowns().getRemainingMs(COOLDOWN_KEY, COOLDOWN_MS);
         long seconds = Math.max(1, (remaining + 999) / 1000);
-        platform.runOnMainThread(() -> actor.reply(localeManager.getMessage("standing.cooldown",
+        platform.runOnMainThread(() -> ChatTextActor.reply(actor, localeManager.text("standing.cooldown",
                 mapOf("seconds", String.valueOf(seconds)))));
         return null;
     }
 
-    private void fail(CommandActor actor, CooldownReservation reservation, String message) {
+    private void fail(CommandActor actor, CooldownReservation reservation, ChatText message) {
         reservation.release();
-        platform.runOnMainThread(() -> actor.reply(message));
+        platform.runOnMainThread(() -> ChatTextActor.reply(actor, message));
     }
 
     private boolean displayStandingMenu(ModlHttpClient httpClient, UUID uuid, PlayerStandingResponse standing) {

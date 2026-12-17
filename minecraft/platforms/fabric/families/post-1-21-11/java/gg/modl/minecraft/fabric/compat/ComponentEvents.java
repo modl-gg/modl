@@ -22,6 +22,10 @@ public final class ComponentEvents {
         return new ClickEvent.SuggestCommand(command);
     }
 
+    public static ClickEvent copyToClipboard(String text) {
+        return new ClickEvent.CopyToClipboard(text);
+    }
+
     public static HoverEvent showText(Component text) {
         return new HoverEvent.ShowText(text);
     }

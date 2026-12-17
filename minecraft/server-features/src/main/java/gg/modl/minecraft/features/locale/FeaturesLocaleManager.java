@@ -3,9 +3,8 @@ package gg.modl.minecraft.features.locale;
 import gg.modl.minecraft.core.PluginConfiguration;
 import gg.modl.minecraft.core.config.RuntimeConfigSource;
 import gg.modl.minecraft.core.locale.ConfiguredLocale;
-import gg.modl.minecraft.core.locale.LegacyTextRenderer;
 import gg.modl.minecraft.core.locale.LocaleManager;
-import gg.modl.minecraft.core.locale.MessageRenderer;
+import gg.modl.minecraft.core.text.ChatText;
 import gg.modl.minecraft.core.util.PluginLogger;
 
 import java.nio.file.Path;
@@ -43,26 +42,37 @@ public class FeaturesLocaleManager {
         messages = next;
     }
 
-    public String getMessage(String key, Map<String, String> placeholders) {
-        return messages.getMessage(SECTION + key, placeholders);
-    }
-
-    public String getMessageWithPlayerText(String key, Map<String, String> placeholders, Map<String, String> playerText) {
-        return messages.getMessageWithPlayerText(SECTION + key, placeholders, playerText);
+    public String getMessage(String key, Map<String, ?> values) {
+        return messages.getMessage(SECTION + key, values);
     }
 
     public String getMessage(String key) {
         return getMessage(key, Collections.<String, String>emptyMap());
     }
 
+    public ChatText text(String key, Map<String, ?> values) {
+        return messages.text(SECTION + key, values);
+    }
+
+    public ChatText text(String key) {
+        return text(key, Collections.<String, String>emptyMap());
+    }
+
     public String colorize(String text) {
-        return LegacyTextRenderer.colorize(text);
+        return markup(text).legacyText();
+    }
+
+    public ChatText markup(String text) {
+        return ChatText.fromMarkup(text);
+    }
+
+    public String render(String template, Map<String, ?> values) {
+        return ChatText.fromMarkup(template, values).legacyText();
     }
 
     private static LocaleManager load(Path dataFolder, PluginLogger logger) {
         LocaleManager loaded = ConfiguredLocale.load(dataFolder,
             PluginConfiguration.configuredLocale(RuntimeConfigSource.load(dataFolder, logger), logger), logger);
-        loaded.setRenderer(new MessageRenderer());
         loaded.setMissingKeyReporter(logger::warning);
         return loaded;
     }

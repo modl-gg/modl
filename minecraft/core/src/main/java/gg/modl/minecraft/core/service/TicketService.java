@@ -1,5 +1,10 @@
 package gg.modl.minecraft.core.service;
 
+import gg.modl.minecraft.core.command.ChatTextActor;
+import gg.modl.minecraft.core.text.ChatText;
+import gg.modl.minecraft.core.text.Decoration;
+import gg.modl.minecraft.core.text.NamedColor;
+import gg.modl.minecraft.core.text.TextClick;
 import org.jspecify.annotations.Nullable;
 import revxrsal.commands.command.CommandActor;
 import gg.modl.minecraft.api.AbstractPlayer;
@@ -13,7 +18,6 @@ import gg.modl.minecraft.core.cache.CachedProfile;
 import gg.modl.minecraft.core.cache.CachedProfile.CooldownReservation;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.util.CommandUtil;
-import gg.modl.minecraft.core.util.ClickableJsonMessage;
 import gg.modl.minecraft.core.util.ApiFailures;
 import lombok.RequiredArgsConstructor;
 
@@ -40,15 +44,15 @@ public class TicketService {
         String cooldownKey = cooldownKey(kind);
         if (!profile.getCooldowns().isOnCooldown(cooldownKey, COOLDOWN_MS)) return false;
 
-        replyCooldown(actor::reply, profile, cooldownKey);
+        replyCooldown(text -> ChatTextActor.reply(actor, text), profile, cooldownKey);
         return true;
     }
 
     public @Nullable CooldownReservation reserve(CommandActor actor, TicketKind kind) {
-        return reserve(actor.uniqueId(), actor::reply, kind);
+        return reserve(actor.uniqueId(), text -> ChatTextActor.reply(actor, text), kind);
     }
 
-    public @Nullable CooldownReservation reserve(UUID playerUuid, Consumer<String> reply, TicketKind kind) {
+    public @Nullable CooldownReservation reserve(UUID playerUuid, Consumer<ChatText> reply, TicketKind kind) {
         CachedProfile profile = cache.getPlayerProfile(playerUuid);
         if (profile == null) return CooldownReservation.untracked();
 
@@ -58,10 +62,10 @@ public class TicketService {
         return reservation;
     }
 
-    private void replyCooldown(Consumer<String> reply, CachedProfile profile, String cooldownKey) {
+    private void replyCooldown(Consumer<ChatText> reply, CachedProfile profile, String cooldownKey) {
         long remainingMs = profile.getCooldowns().getRemainingMs(cooldownKey, COOLDOWN_MS);
         long remainingSeconds = Math.max(1, (remainingMs + 999) / 1000);
-        reply.accept(localeManager.getMessage("messages.ticket_cooldown",
+        reply.accept(localeManager.text("messages.ticket_cooldown",
                 mapOf("seconds", String.valueOf(remainingSeconds))));
     }
 
@@ -72,7 +76,7 @@ public class TicketService {
     public void submitPlayerFormTicket(CommandActor actor, String ticketType, TicketKind kind, @Nullable String titlePrefix) {
         AbstractPlayer player = platform.getAbstractPlayer(actor.uniqueId(), false);
         if (player == null) {
-            actor.reply(localeManager.getMessage("general.player_not_found"));
+            ChatTextActor.reply(actor, localeManager.text("general.player_not_found"));
             return;
         }
         CooldownReservation reservation = reserve(actor, kind);
@@ -103,14 +107,14 @@ public class TicketService {
         if (reporter == null || targetPlayer == null) return false;
         if (!reporter.getUuid().equals(targetPlayer.getUuid())) return false;
 
-        actor.reply(localeManager.getMessage("messages.cannot_report_self"));
+        ChatTextActor.reply(actor, localeManager.text("messages.cannot_report_self"));
         return true;
     }
 
     private void submitTicket(CommandActor actor, TicketKind kind, CooldownReservation reservation,
                               Supplier<CompletableFuture<CreateTicketResponse>> submitter, boolean finished) {
         String startKey = finished ? "messages.submitting" : "messages.creating";
-        actor.reply(localeManager.getMessage(startKey, mapOf("type", kind.inlineName(localeManager))));
+        ChatTextActor.reply(actor, localeManager.text(startKey, mapOf("type", kind.inlineName(localeManager))));
 
         CompletableFuture<CreateTicketResponse> future;
         try {
@@ -130,7 +134,7 @@ public class TicketService {
         }).exceptionally(throwable -> {
             reservation.release();
             if (throwable.getCause() instanceof PanelUnavailableException) {
-                actor.reply(ApiFailures.unavailable(localeManager, (PanelUnavailableException) throwable.getCause()));
+                ChatTextActor.reply(actor, ApiFailures.unavailable(localeManager, (PanelUnavailableException) throwable.getCause()));
             } else {
                 handleTicketFailure(actor, kind, throwable.getMessage(), finished);
             }
@@ -141,8 +145,8 @@ public class TicketService {
     private void handleTicketSuccess(CommandActor actor, String ticketId, @Nullable String publicUrl, TicketKind kind,
                                      boolean finished) {
         String successKey = finished ? "messages.success" : "messages.created";
-        actor.reply(localeManager.getMessage(successKey, mapOf("type", kind.displayName(localeManager))));
-        actor.reply(localeManager.getMessage("messages.ticket_id", mapOf("ticketId", ticketId)));
+        ChatTextActor.reply(actor, localeManager.text(successKey, mapOf("type", kind.displayName(localeManager))));
+        ChatTextActor.reply(actor, localeManager.text("messages.ticket_id", mapOf("ticketId", ticketId)));
 
         String label = finished
                 ? localeManager.getMessage("messages.view_ticket_label")
@@ -152,15 +156,15 @@ public class TicketService {
 
     private void handleTicketFailure(CommandActor actor, TicketKind kind, @Nullable String errorMessage, boolean finished) {
         String failureKey = finished ? "messages.failed_submit" : "messages.failed_create";
-        actor.reply(localeManager.getMessage(failureKey,
+        ChatTextActor.reply(actor, localeManager.text(failureKey,
                 mapOf("type", kind.inlineName(localeManager), "error", localeManager.sanitizeErrorMessage(errorMessage))));
-        actor.reply(localeManager.getMessage("messages.try_again"));
+        ChatTextActor.reply(actor, localeManager.text("messages.try_again"));
     }
 
     public void sendTicketLink(CommandActor actor, String label, String ticketId, @Nullable String publicUrl) {
         if (publicUrl == null || publicUrl.isEmpty()) return;
         if (CommandUtil.isConsole(actor)) {
-            actor.reply(localeManager.getMessage("messages.console_ticket_url", mapOf("message", label, "url", publicUrl)));
+            ChatTextActor.reply(actor, localeManager.text("messages.console_ticket_url", mapOf("message", label, "url", publicUrl)));
             return;
         }
         sendTicketLink(actor.uniqueId(), label, ticketId, publicUrl);
@@ -168,17 +172,12 @@ public class TicketService {
 
     public void sendTicketLink(UUID playerUuid, String label, String ticketId, @Nullable String publicUrl) {
         if (publicUrl == null || publicUrl.isEmpty()) return;
-        String clickText = localeManager.getMessage("messages.click_to_view");
-        String hoverText = localeManager.getMessage("messages.click_to_view_hover", mapOf("ticketId", ticketId));
-        String json = ClickableJsonMessage.empty()
-                .extra(ClickableJsonMessage.text("").color("gold"))
-                .extra(ClickableJsonMessage.text(label + ": ").color("gray"))
-                .extra(ClickableJsonMessage.text(clickText)
-                        .color("aqua")
-                        .underlined(true)
-                        .openUrl(publicUrl)
-                        .hoverText(hoverText))
-                .toJson();
-        platform.runOnMainThread(() -> platform.sendJsonMessage(playerUuid, json));
+        ChatText message = ChatText.fromLegacy(label + ": ").colored(NamedColor.GRAY)
+                .append(localeManager.text("messages.click_to_view")
+                        .colored(NamedColor.AQUA)
+                        .decorated(Decoration.UNDERLINED)
+                        .onClick(TextClick.openUrl(publicUrl))
+                        .withHover(localeManager.text("messages.click_to_view_hover", mapOf("ticketId", ticketId))));
+        platform.runOnMainThread(() -> platform.sendMessage(playerUuid, message));
     }
 }

@@ -5,10 +5,12 @@ import gg.modl.minecraft.core.HttpClientHolder;
 import gg.modl.minecraft.core.Platform;
 import gg.modl.minecraft.core.boot.CoreAvailability;
 import gg.modl.minecraft.core.command.AnyCoreState;
+import gg.modl.minecraft.core.command.ChatTextActor;
 import gg.modl.minecraft.core.command.LocalConsoleOnly;
 import gg.modl.minecraft.core.connection.PanelUrl;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.plugin.PluginInfo;
+import gg.modl.minecraft.core.text.ChatText;
 import org.jspecify.annotations.Nullable;
 import revxrsal.commands.annotation.Command;
 import revxrsal.commands.annotation.Description;
@@ -17,7 +19,6 @@ import revxrsal.commands.command.CommandActor;
 
 import java.util.List;
 import java.util.Optional;
-import java.util.function.Consumer;
 
 @Command("modl") @LocalConsoleOnly @AnyCoreState
 public class ModlStatusCommand {
@@ -44,22 +45,22 @@ public class ModlStatusCommand {
                 panelUrl.known().orElse("not known yet"));
         Optional<ModlHttpClient> client = httpClientHolder.connected();
         if (!client.isPresent()) {
-            print(actor::reply, plugin.alone(), "support_status.backend_unavailable");
+            print(actor, plugin.alone(), "support_status.backend_unavailable");
             return;
         }
-        actor.reply(localeManager.getMessage("support_status.collecting"));
+        ChatTextActor.reply(actor, localeManager.text("support_status.collecting"));
         client.get().getStatusReport()
-                .thenAccept(report -> platform.runOnMainThread(() -> print(actor::reply, plugin.withBackend(report), null)))
+                .thenAccept(report -> platform.runOnMainThread(() -> print(actor, plugin.withBackend(report), null)))
                 .exceptionally(failure -> {
-                    platform.runOnMainThread(() -> print(actor::reply, plugin.alone(), "support_status.backend_failed"));
+                    platform.runOnMainThread(() -> print(actor, plugin.alone(), "support_status.backend_failed"));
                     return null;
                 });
     }
 
-    private void print(Consumer<String> output, List<String> report, @Nullable String noteKey) {
-        output.accept(localeManager.getMessage("support_status.header"));
-        report.forEach(output);
-        if (noteKey != null) output.accept(localeManager.getMessage(noteKey));
-        output.accept(localeManager.getMessage("support_status.footer"));
+    private void print(CommandActor actor, List<String> report, @Nullable String noteKey) {
+        ChatTextActor.reply(actor, localeManager.text("support_status.header"));
+        for (String line : report) ChatTextActor.reply(actor, ChatText.literal(line));
+        if (noteKey != null) ChatTextActor.reply(actor, localeManager.text(noteKey));
+        ChatTextActor.reply(actor, localeManager.text("support_status.footer"));
     }
 }

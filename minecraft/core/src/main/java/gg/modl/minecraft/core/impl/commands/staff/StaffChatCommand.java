@@ -2,12 +2,14 @@ package gg.modl.minecraft.core.impl.commands.staff;
 
 import gg.modl.minecraft.core.Platform;
 import gg.modl.minecraft.core.cache.Cache;
+import gg.modl.minecraft.core.command.ChatTextActor;
 import gg.modl.minecraft.core.command.ConsumeRemaining;
 import gg.modl.minecraft.core.command.StaffOnly;
 import gg.modl.minecraft.core.config.ConfigManager.StaffChatConfig;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.service.StaffChatService;
 import gg.modl.minecraft.core.service.StaffChatService.ChatMode;
+import gg.modl.minecraft.core.text.ChatText;
 import gg.modl.minecraft.core.util.CommandUtil;
 import gg.modl.minecraft.core.staff.StaffCommandUtil;
 import gg.modl.minecraft.core.staff.StaffCommandUtil.StaffDisplay;
@@ -33,7 +35,7 @@ public class StaffChatCommand {
         if (message == null) message = "";
 
         if (!staffChatConfig.isEnabled()) {
-            actor.reply(localeManager.getMessage("staff_chat.feature_disabled"));
+            ChatTextActor.reply(actor, localeManager.text("staff_chat.feature_disabled"));
             return;
         }
 
@@ -43,23 +45,23 @@ public class StaffChatCommand {
         }
 
         if (CommandUtil.isConsole(actor)) {
-            actor.reply(localeManager.getMessage("general.players_only"));
+            ChatTextActor.reply(actor, localeManager.text("general.players_only"));
             return;
         }
 
         UUID senderUuid = actor.uniqueId();
         ChatMode newMode = staffChatService.toggleStaffChat(senderUuid);
 
-        if (newMode == ChatMode.STAFF) actor.reply(localeManager.getMessage("staff_chat.enabled"));
-        else actor.reply(localeManager.getMessage("staff_chat.disabled"));
+        if (newMode == ChatMode.STAFF) ChatTextActor.reply(actor, localeManager.text("staff_chat.enabled"));
+        else ChatTextActor.reply(actor, localeManager.text("staff_chat.disabled"));
     }
 
     private void sendStaffChatMessage(CommandActor actor, String message) {
         if (CommandUtil.isConsole(actor)) {
             String consoleName = localeManager.getMessage("general.console");
-            String line = staffChatConfig.formatMessage(consoleName, consoleName, message);
+            ChatText line = staffChatConfig.formatMessage(consoleName, consoleName, message);
             platform.staffBroadcast(line);
-            actor.reply(line);
+            ChatTextActor.reply(actor, line);
             return;
         }
 

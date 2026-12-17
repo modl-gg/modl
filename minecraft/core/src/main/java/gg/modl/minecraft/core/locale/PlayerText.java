@@ -2,15 +2,13 @@ package gg.modl.minecraft.core.locale;
 
 import org.jspecify.annotations.Nullable;
 
-import java.util.HashMap;
-import java.util.Map;
 import java.util.regex.Pattern;
 
 public final class PlayerText {
     private static final char FULLWIDTH_AMPERSAND = '＆';
     private static final char FULLWIDTH_REVERSE_SOLIDUS = '＼';
     private static final Pattern UNSAFE_CHARACTERS =
-            Pattern.compile("[\\u00a7\\p{Cc}\\u2028\\u2029\\u202a-\\u202e\\u2066-\\u2069]");
+            Pattern.compile("\\u00a7[0-9a-fk-orx]?|[\\p{Cc}\\u2028\\u2029\\u202a-\\u202e\\u2066-\\u2069]", Pattern.CASE_INSENSITIVE);
 
     private PlayerText() {
     }
@@ -20,12 +18,5 @@ public final class PlayerText {
         return UNSAFE_CHARACTERS.matcher(value).replaceAll("")
                 .replace('&', FULLWIDTH_AMPERSAND)
                 .replace('\\', FULLWIDTH_REVERSE_SOLIDUS);
-    }
-
-    public static String substitute(String rendered, Map<String, String> playerText) {
-        if (playerText.isEmpty()) return rendered;
-        Map<String, String> plainValues = new HashMap<>();
-        playerText.forEach((name, value) -> plainValues.put(name, plain(value)));
-        return YamlMessageResolver.substitute(rendered, plainValues);
     }
 }

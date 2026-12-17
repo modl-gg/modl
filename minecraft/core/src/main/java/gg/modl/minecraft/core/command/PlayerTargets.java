@@ -26,7 +26,7 @@ public final class PlayerTargets {
     public void withOnlinePlayer(CommandActor actor, PlayerName name, Consumer<AbstractPlayer> action) {
         AbstractPlayer player = platform.getAbstractPlayer(name.value(), false);
         if (player != null && player.isOnline()) action.accept(player);
-        else actor.reply(localeManager.getMessage(ApiFailures.PLAYER_NOT_ONLINE_KEY));
+        else ChatTextActor.reply(actor, localeManager.text(ApiFailures.PLAYER_NOT_ONLINE_KEY));
     }
 
     public void withPlayer(CommandActor actor, PlayerName name, Consumer<AbstractPlayer> action) {
@@ -55,6 +55,6 @@ public final class PlayerTargets {
             return;
         }
         if (target.isPresent()) action.accept(target.get());
-        else actor.reply(localeManager.getMessage("general.player_not_found"));
+        else ChatTextActor.reply(actor, localeManager.text("general.player_not_found"));
     }
 }

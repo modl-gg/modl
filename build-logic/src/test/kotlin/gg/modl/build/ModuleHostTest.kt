@@ -14,6 +14,14 @@ class ModuleHostTest {
     }
 
     @Test
+    fun adventureChatModulesAreServedWhereAdventureExists() {
+        assertTrue(ModuleHost.ADVENTURE_CHAT.isServedBy(setOf(ModuleHost.SPIGOT)))
+        assertTrue(ModuleHost.ADVENTURE_CHAT.isServedBy(setOf(ModuleHost.VELOCITY)))
+        assertFalse(ModuleHost.ADVENTURE_CHAT.isServedBy(setOf(ModuleHost.BUNGEECORD)))
+        assertFalse(ModuleHost.ADVENTURE_CHAT.isServedBy(setOf(ModuleHost.FABRIC)))
+    }
+
+    @Test
     fun aPlatformModuleIsServedOnlyByItsOwnHost() {
         assertTrue(ModuleHost.SPIGOT.isServedBy(setOf(ModuleHost.SPIGOT, ModuleHost.VELOCITY)))
         assertFalse(ModuleHost.SPIGOT.isServedBy(setOf(ModuleHost.FABRIC)))

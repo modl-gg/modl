@@ -7,6 +7,7 @@ import gg.modl.minecraft.core.staff.action.AuthorizedStaff;
 import gg.modl.minecraft.core.staff.action.StaffActor;
 import gg.modl.minecraft.core.staff.action.StaffActors;
 import gg.modl.minecraft.core.staff.action.StaffRequirement;
+import gg.modl.minecraft.core.text.ChatText;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Optional;
@@ -44,26 +45,26 @@ public final class StaffViewer {
         };
     }
 
-    public void promptFromMenu(Click click, StaffRequirement requirement, String prompt,
+    public void promptFromMenu(Click click, StaffRequirement requirement, ChatText prompt,
                                BiConsumer<AuthorizedStaff, String> onInput, Runnable onCancel) {
         if (!authorize(requirement)) return;
         click.clickedMenu().close();
         awaitInput(requirement, prompt, onInput, onCancel);
     }
 
-    public void promptOptionalFromMenu(Click click, StaffRequirement requirement, String prompt,
+    public void promptOptionalFromMenu(Click click, StaffRequirement requirement, ChatText prompt,
                                        BiConsumer<AuthorizedStaff, @Nullable String> onInput, Runnable onCancel) {
         if (!authorize(requirement)) return;
         click.clickedMenu().close();
         PluginServices.chatInput().requestOptionalInput(uuid, prompt, this.<@Nullable String>reauthorized(requirement, onInput), onCancel);
     }
 
-    public void prompt(StaffRequirement requirement, String prompt, BiConsumer<AuthorizedStaff, String> onInput,
+    public void prompt(StaffRequirement requirement, ChatText prompt, BiConsumer<AuthorizedStaff, String> onInput,
                        Runnable onCancel) {
         if (authorize(requirement)) awaitInput(requirement, prompt, onInput, onCancel);
     }
 
-    private void awaitInput(StaffRequirement requirement, String prompt, BiConsumer<AuthorizedStaff, String> onInput,
+    private void awaitInput(StaffRequirement requirement, ChatText prompt, BiConsumer<AuthorizedStaff, String> onInput,
                             Runnable onCancel) {
         PluginServices.chatInput().requestInput(uuid, prompt, reauthorized(requirement, onInput), onCancel);
     }

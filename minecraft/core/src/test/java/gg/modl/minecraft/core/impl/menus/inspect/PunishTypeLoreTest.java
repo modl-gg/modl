@@ -21,13 +21,13 @@ class PunishTypeLoreTest {
 
     @Test
     void aSingleSeverityTypeIsIssuedOnClick() {
-        assertEquals(locale.getMessage("menus.punish.click_to_issue"), PunishTypeLore.clickHint(type(true, null, null), locale));
+        assertEquals(locale.getMessage("menus.punish.click_to_issue"), PunishTypeLore.clickHint(type(true, null, null), locale).legacyText());
     }
 
     @Test
     void aTypeWithSeveritiesAsksForTheSeverity() {
         assertEquals(locale.getMessage("menus.punish.click_to_select_severity"),
-                PunishTypeLore.clickHint(type(false, null, null), locale));
+                PunishTypeLore.clickHint(type(false, null, null), locale).legacyText());
     }
 
     @Test
@@ -55,9 +55,9 @@ class PunishTypeLoreTest {
     @Test
     void offenderLevelLinesComeFromTheLocale() {
         assertEquals(locale.getMessage("menus.punish.social_offender_level", mapOf("status", "Low")),
-                PunishTypeLore.socialStatusLine("Low", locale));
+                PunishTypeLore.socialStatusLine("Low", locale).legacyText());
         assertEquals(locale.getMessage("menus.punish.gameplay_offender_level", mapOf("status", "Habitual")),
-                PunishTypeLore.gameplayStatusLine("Habitual", locale));
+                PunishTypeLore.gameplayStatusLine("Habitual", locale).legacyText());
     }
 
     private static Map<String, Object> packagedPunishGui() throws IOException {

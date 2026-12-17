@@ -172,7 +172,7 @@ public final class FabricServerFeatures extends AbstractServerFeatures {
         FabricServerFeatures features = active;
         Moderation running = features == null ? null : features.moderation;
         if (running == null || !running.coreOnAnotherServer || !running.guards.isFrozen(player.getUUID())) return true;
-        player.sendSystemMessage(FabricText.colored(running.localeManager.getMessage("freeze.no_commands")));
+        player.sendSystemMessage(FabricText.colored(running.localeManager.text("freeze.no_commands")));
         return false;
     }
 

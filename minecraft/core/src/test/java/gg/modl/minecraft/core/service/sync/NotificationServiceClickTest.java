@@ -2,8 +2,6 @@ package gg.modl.minecraft.core.service.sync;
 
 import gg.modl.minecraft.core.cache.PlayerConnection;
 import gg.modl.minecraft.core.connection.PanelUrl;
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 import gg.modl.minecraft.api.AbstractPlayer;
 import gg.modl.minecraft.api.http.request.NotificationAcknowledgeRequest;
 import gg.modl.minecraft.api.http.response.SyncResponse;
@@ -16,6 +14,8 @@ import gg.modl.minecraft.core.staff.StaffAudiences;
 import gg.modl.minecraft.core.support.FakeModlHttpClient;
 import gg.modl.minecraft.core.support.FakePlatform;
 import gg.modl.minecraft.core.support.RecordingPluginLogger;
+import gg.modl.minecraft.core.text.TextClick;
+import gg.modl.minecraft.core.text.TextRun;
 import org.junit.jupiter.api.Test;
 
 import java.util.Collections;
@@ -30,9 +30,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
-class NotificationServiceJsonTest {
+class NotificationServiceClickTest {
     @Test
-    void anInvalidReportedNameOpensTheTicketAndKeepsTheHoverEscaped() {
+    void anInvalidReportedNameOpensTheTicketAndKeepsTheHoverLiteral() {
         FakePlatform platform = new FakePlatform();
         LocaleManager localeManager = new LocaleManager();
         NotificationService service = service(platform, localeManager);
@@ -53,15 +53,11 @@ class NotificationServiceJsonTest {
 
         service.processStaffNotification(notification);
 
-        JsonObject link = JsonParser.parseString(platform.lastStaffJsonBroadcast())
-                .getAsJsonObject()
-                .getAsJsonArray("extra")
-                .get(0)
-                .getAsJsonObject();
-        assertEquals("[New \"ticket\"\\notice\nnext]", link.get("text").getAsString());
-        assertEquals("open_url", link.getAsJsonObject("clickEvent").get("action").getAsString());
+        TextRun link = platform.lastStaffTextBroadcast().runs().get(0);
+        assertEquals("[New \"ticket\"\\notice\nnext]", link.text());
+        assertEquals(TextClick.Action.OPEN_URL, link.click().action());
         assertEquals("Report \"subject\"\\line\nnext\n\nFirst reply \"quoted\"\\line\nnext",
-                link.getAsJsonObject("hoverEvent").get("value").getAsString());
+                link.hover().plainText());
     }
 
     @Test
@@ -79,16 +75,11 @@ class NotificationServiceJsonTest {
         service.processStaffNotification(new SyncResponse.StaffNotification(
                 "ticket_PLAYER-1", "TICKET_CREATED", "Alex: reported Steve", data, 1L));
 
-        JsonObject link = JsonParser.parseString(platform.lastStaffJsonBroadcast())
-                .getAsJsonObject()
-                .getAsJsonArray("extra")
-                .get(0)
-                .getAsJsonObject();
-        assertEquals("run_command", link.getAsJsonObject("clickEvent").get("action").getAsString());
-        assertEquals("/target Steve", link.getAsJsonObject("clickEvent").get("value").getAsString());
-        String targetHint = localeManager.getMessageWithRawValues("staff_notifications.click_to_target",
+        TextRun link = platform.lastStaffTextBroadcast().runs().get(0);
+        assertEquals(TextClick.runCommand("/target Steve"), link.click());
+        String targetHint = localeManager.getMessage("staff_notifications.click_to_target",
                 Collections.singletonMap("player", "Steve"));
-        assertEquals("Cheating\n\n" + targetHint, link.getAsJsonObject("hoverEvent").get("value").getAsString());
+        assertEquals("Cheating\n\n" + targetHint, link.hover().plainText());
     }
 
     @Test
@@ -153,7 +144,7 @@ class NotificationServiceJsonTest {
                 .replace("{reason}", "＆cspam <red>now");
         assertEquals(expected, platform.sentMessages().get(0).message());
         assertEquals(expected, platform.sentMessages().get(1).message());
-        assertTrue(platform.sentJsonMessages().isEmpty());
+        assertEquals(2, platform.sentTexts().size());
     }
 
     @Test
@@ -172,7 +163,7 @@ class NotificationServiceJsonTest {
                 "broadcast-2", "Hello everyone", "TICKET_REPLY", null, null, 1L));
 
         assertTrue(platform.sentMessages().isEmpty());
-        assertTrue(platform.sentJsonMessages().isEmpty());
+        assertTrue(platform.sentTexts().isEmpty());
         assertTrue(profile.getPendingNotifications().isEmpty());
     }
 
@@ -204,14 +195,8 @@ class NotificationServiceJsonTest {
         service.processStaffNotification(new SyncResponse.StaffNotification(
                 "ticket_CHAT-1", "TICKET_CREATED", "Alex: reported Steve (Chat)", data, 1L));
 
-        JsonObject click = JsonParser.parseString(platform.lastStaffJsonBroadcast())
-                .getAsJsonObject()
-                .getAsJsonArray("extra")
-                .get(0)
-                .getAsJsonObject()
-                .getAsJsonObject("clickEvent");
-        assertEquals("open_url", click.get("action").getAsString());
-        assertEquals("https://panel.example.com/panel/tickets/CHAT-1", click.get("value").getAsString());
+        assertEquals(TextClick.openUrl("https://panel.example.com/panel/tickets/CHAT-1"),
+                platform.lastStaffTextBroadcast().runs().get(0).click());
     }
 
     private static NotificationService service(FakePlatform platform, LocaleManager localeManager) {

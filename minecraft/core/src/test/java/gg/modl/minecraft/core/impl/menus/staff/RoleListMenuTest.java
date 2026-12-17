@@ -7,11 +7,11 @@ import gg.modl.minecraft.core.PluginServices;
 import gg.modl.minecraft.core.cache.Cache;
 import gg.modl.minecraft.core.cache.CachedProfileRegistry;
 import gg.modl.minecraft.core.connection.PanelUrl;
-import gg.modl.minecraft.core.impl.menus.util.MenuItems;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.support.FakeModlHttpClient;
 import gg.modl.minecraft.core.support.FakePlatform;
 import gg.modl.minecraft.core.support.TestPluginServices;
+import gg.modl.minecraft.core.text.NamedColor;
 import gg.modl.minecraft.core.util.Permissions;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -43,11 +43,11 @@ class RoleListMenuTest {
         RoleListMenu menu = menu();
 
         assertEquals(Arrays.asList("Head Admin", "Admin", "Moderator"), names(menu));
-        assertEquals(MenuItems.COLOR_GRAY + "Head Admin", name(menu, "Head Admin"));
+        assertEquals(NamedColor.GRAY.legacy() + "Head Admin", name(menu, "Head Admin"));
         assertEquals(locale.getMessage("menus.roles.cannot_edit_rank"), lastLoreLine(menu, "Head Admin"));
-        assertEquals(MenuItems.COLOR_GRAY + "Admin", name(menu, "Admin"));
+        assertEquals(NamedColor.GRAY.legacy() + "Admin", name(menu, "Admin"));
         assertEquals(locale.getMessage("menus.roles.cannot_edit_own"), lastLoreLine(menu, "Admin"));
-        assertEquals(MenuItems.COLOR_GOLD + "Moderator", name(menu, "Moderator"));
+        assertEquals(NamedColor.GOLD.legacy() + "Moderator", name(menu, "Moderator"));
         assertEquals(locale.getMessage("menus.roles.click_to_edit"), lastLoreLine(menu, "Moderator"));
     }
 

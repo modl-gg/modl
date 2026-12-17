@@ -34,11 +34,14 @@ final class BungeeCore implements CoreBootstrap {
     private final PluginLogger pluginLogger;
     private final DriverLibraries driverLibraries;
     private final BungeeSkinResolver skins;
+    private final BungeeChat chat;
     private @Nullable PreparedCore prepared;
     private @Nullable CirrusRegistration menus;
 
-    BungeeCore(Plugin plugin, PluginLogger pluginLogger, DriverLibraries driverLibraries, BungeeSkinResolver skins) {
+    BungeeCore(Plugin plugin, PluginLogger pluginLogger, DriverLibraries driverLibraries, BungeeSkinResolver skins,
+               BungeeChat chat) {
         this.plugin = plugin;
+        this.chat = chat;
         this.pluginLogger = pluginLogger;
         this.driverLibraries = driverLibraries;
         this.skins = skins;
@@ -53,7 +56,7 @@ final class BungeeCore implements CoreBootstrap {
 
         BungeePlatform platform = new BungeePlatform(plugin, plugin.getLogger(), plugin.getDataFolder(),
                 PluginConfiguration.configuredServerName(plugin.getDataFolder().toPath(), pluginLogger),
-                packetInterception, skins);
+                packetInterception, skins, chat);
         PluginLoader loader = PluginLoader.create(platform, plugin.getDataFolder().toPath(), new ChatMessageCache(),
                 availability, driverLibraries, configuration.getBoolean("debug", false),
                 configuration.getBoolean("server.query_mojang", false));
@@ -91,7 +94,7 @@ final class BungeeCore implements CoreBootstrap {
 
         registerListener(backend, new BungeeChatListener(loader.getChatService(), loader.getCommandInterceptService(),
                 loader.getChatCommandLogService(), loader.getAsyncCommandExecutor(), loader.getLocaleManager(),
-                plugin.getProxy()));
+                plugin.getProxy(), chat));
     }
 
     private void registerListener(BackendServices backend, Listener listener) {

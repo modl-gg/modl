@@ -5,12 +5,14 @@ import gg.modl.minecraft.api.Punishment;
 import gg.modl.minecraft.core.HttpClientHolder;
 import gg.modl.minecraft.core.Platform;
 import gg.modl.minecraft.core.cache.Cache;
+import gg.modl.minecraft.core.command.ChatTextActor;
 import gg.modl.minecraft.core.command.RequiresPlayerView;
 import gg.modl.minecraft.core.command.StaffOnly;
 import gg.modl.minecraft.core.impl.menus.inspect.HistoryMenu;
 import gg.modl.minecraft.core.impl.menus.util.MenuAsync;
 import gg.modl.minecraft.core.impl.menus.util.MenuItems;
 import gg.modl.minecraft.core.locale.LocaleManager;
+import gg.modl.minecraft.core.text.Placeholders;
 import gg.modl.minecraft.core.util.CommandUtil;
 import gg.modl.minecraft.core.util.Pagination;
 import gg.modl.minecraft.core.punishment.PunishmentTypeCacheManager;
@@ -66,7 +68,7 @@ public class HistoryCommand {
             if (profileResponse.getStatus() == 200) {
                 Account profile = profileResponse.getProfile();
                 displayHistory(actor, profile.currentUsernameOr(playerQuery), profile, page);
-            } else actor.reply(localeManager.getMessage("general.player_not_found"));
+            } else ChatTextActor.reply(actor, localeManager.text("general.player_not_found"));
         }).exceptionally(throwable -> {
             CommandUtil.handleException(actor, throwable, localeManager);
             return null;
@@ -77,13 +79,13 @@ public class HistoryCommand {
 
     private void displayHistory(CommandActor actor, String playerName, Account profile, int page) {
         List<Punishment> punishments = profile.getPunishments();
-        actor.reply(localeManager.getMessage("print.history.header", mapOf("player", playerName)));
+        ChatTextActor.reply(actor, localeManager.text("print.history.header", mapOf("player", playerName)));
 
-        if (punishments.isEmpty()) actor.reply(localeManager.getMessage("print.history.empty"));
+        if (punishments.isEmpty()) ChatTextActor.reply(actor, localeManager.text("print.history.empty"));
         else PaginatedChatPrinter.printPageWithTotal(actor, localeManager, punishments, ENTRIES_PER_PAGE, page,
                 "print.history.total", (index, ordinal) -> replyHistoryEntry(actor, punishments.get(index), ordinal));
 
-        actor.reply(localeManager.getMessage("print.history.footer"));
+        ChatTextActor.reply(actor, localeManager.text("print.history.footer"));
     }
 
     private void replyHistoryEntry(CommandActor actor, Punishment punishment, int ordinal) {
@@ -105,8 +107,7 @@ public class HistoryCommand {
         vars.put("duration", duration);
 
         String entryKey = isKick ? "print.history.entry_kick" : stateEntryKey(punishment, effectiveDuration, vars);
-        actor.reply(localeManager.getMessageWithRawValues(entryKey, vars,
-                mapOf("reason", localeManager.renderedReason(punishment.getIssuedReason()))));
+        ChatTextActor.reply(actor, localeManager.text(entryKey, Placeholders.merged(vars, mapOf("reason", localeManager.renderedReason(punishment.getIssuedReason())))));
     }
 
     private static String stateEntryKey(Punishment punishment, @Nullable Long effectiveDuration, Map<String, String> vars) {

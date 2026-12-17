@@ -25,6 +25,7 @@ import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerRespawnEvent;
 import org.bukkit.event.player.PlayerTeleportEvent;
 import gg.modl.minecraft.core.util.PluginLogger;
+import gg.modl.minecraft.spigot.SpigotChat;
 import gg.modl.minecraft.spigot.features.folia.AsyncTeleporter;
 import org.bukkit.event.vehicle.VehicleEnterEvent;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -43,10 +44,10 @@ public class FreezeHandler implements Listener {
     private volatile @Nullable FeatureTask anchorWatch;
 
     public FreezeHandler(JavaPlugin plugin, FeaturesLocaleManager localeManager, PluginLogger pluginLogger,
-                         FeatureScheduler scheduler) {
+                         FeatureScheduler scheduler, SpigotChat chat) {
         this.plugin = plugin;
         this.scheduler = scheduler;
-        this.ops = new SpigotFreezeOps(scheduler, new AsyncTeleporter(pluginLogger), pluginLogger, this::isFrozen);
+        this.ops = new SpigotFreezeOps(scheduler, new AsyncTeleporter(pluginLogger), pluginLogger, this::isFrozen, chat);
         this.freezeCore = new FreezeCore(localeManager, ops);
     }
 

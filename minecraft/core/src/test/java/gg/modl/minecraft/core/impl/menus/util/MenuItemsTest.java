@@ -7,6 +7,8 @@ import gg.modl.minecraft.core.cache.Cache;
 import gg.modl.minecraft.core.cache.CachedProfileRegistry;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.support.TestPluginServices;
+import gg.modl.minecraft.core.text.ChatText;
+import gg.modl.minecraft.core.text.NamedColor;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -90,8 +92,14 @@ class MenuItemsTest {
 
     @Test
     void substituteFillsKnownPlaceholdersAndKeepsUnknownOnes() {
-        assertEquals("&7Status: &aOPEN {missing}",
-                MenuItems.substitute("&7Status: {status} {missing}", mapOf("status", "&aOPEN")));
+        assertEquals("\u00a77Status: \u00a7aOPEN {missing}",
+                MenuItems.substitute("&7Status: {status} {missing}", mapOf("status", ChatText.literal("OPEN").colored(NamedColor.GREEN))));
+    }
+
+    @Test
+    void substituteInsertsAStringValueAsLiteralText() {
+        assertEquals("\u00a77Status: \uff06cX<red>",
+                MenuItems.substitute("&7Status: {status}", mapOf("status", "&c\u00a7lX<red>")));
     }
 
     @Test
@@ -101,10 +109,16 @@ class MenuItemsTest {
     }
 
     @Test
-    void renderLoreSplitsMultiLineValuesIntoSeparateLines() {
-        assertEquals(Arrays.asList("&7Notes:", "first", "second", "&7Id: {id}"),
-                MenuItems.renderLore(Arrays.asList("&7Notes:", "{notes}", "&7Id: {id}"),
-                        mapOf("notes", "first\nsecond")));
+    void renderLoreSplitsMultiLineRenderedValuesIntoSeparateLines() {
+        assertEquals(Arrays.asList("\u00a77Notes:", "\u00a77first", "\u00a77\uff06csecond", "\u00a77Id: {id}"),
+                MenuItems.renderLore(Arrays.asList("&7Notes:", "&7{notes}", "&7Id: {id}"),
+                        mapOf("notes", ChatText.literal("first\n&c\u00a7lsecond"))));
+    }
+
+    @Test
+    void aStringValueCannotAddLoreLines() {
+        assertEquals(Arrays.asList("\u00a77Notes: first\uff06csecond"),
+                MenuItems.renderLore(Arrays.asList("&7Notes: {notes}"), mapOf("notes", "first\n&c\u00a7lsecond")));
     }
 
     @Test

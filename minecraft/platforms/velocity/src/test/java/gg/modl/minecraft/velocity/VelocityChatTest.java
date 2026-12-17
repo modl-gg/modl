@@ -1,7 +1,9 @@
 package gg.modl.minecraft.velocity;
 
+import gg.modl.minecraft.core.text.ChatText;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
+import net.kyori.adventure.text.event.HoverEvent;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.Style;
 import net.kyori.adventure.text.format.TextColor;
@@ -35,6 +37,16 @@ class VelocityChatTest {
         assertEquals(Component.text("https://panel.example.com/appeal",
                         Style.style(NamedTextColor.AQUA, ClickEvent.openUrl("https://panel.example.com/appeal"))),
                 VelocityChat.component("&bhttps://panel.example.com/appeal"));
+    }
+
+    @Test
+    void clicksAndHoverTextBecomeComponentEvents() {
+        assertEquals(Component.text("[Copy]", Style.style()
+                        .clickEvent(ClickEvent.copyToClipboard("CODE"))
+                        .hoverEvent(HoverEvent.showText(Component.text("Copy the code", NamedTextColor.GRAY)))
+                        .build()),
+                VelocityChat.component(ChatText.fromMarkup(
+                        "<click:copy_to_clipboard:CODE><hover:show_text:'<gray>Copy the code'>[Copy]</hover></click>")));
     }
 
     @Test

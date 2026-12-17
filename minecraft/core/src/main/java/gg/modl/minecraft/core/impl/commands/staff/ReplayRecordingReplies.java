@@ -7,6 +7,7 @@ import gg.modl.minecraft.core.service.ReplayCaptureStatus;
 import gg.modl.minecraft.core.service.ReplayMemory;
 import gg.modl.minecraft.core.service.ReplayRecordingOutcome;
 import gg.modl.minecraft.core.service.ReplayRecordingResult;
+import gg.modl.minecraft.core.text.ChatText;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 
@@ -28,7 +29,7 @@ final class ReplayRecordingReplies {
 
     private final LocaleManager localeManager;
 
-    List<String> started(ReplayRecordingResult result, String player) {
+    List<ChatText> started(ReplayRecordingResult result, String player) {
         switch (result.getOutcome()) {
             case OK:
                 return line("replay.record_started", player);
@@ -39,7 +40,7 @@ final class ReplayRecordingReplies {
         }
     }
 
-    List<String> stopped(ReplayRecordingResult result, String player) {
+    List<ChatText> stopped(ReplayRecordingResult result, String player) {
         switch (result.getOutcome()) {
             case OK:
                 return line("replay.record_stopped", player);
@@ -50,21 +51,21 @@ final class ReplayRecordingReplies {
         }
     }
 
-    List<String> status(ReplayRecordingResult result, String player) {
+    List<ChatText> status(ReplayRecordingResult result, String player) {
         if (result.getOutcome() != ReplayRecordingOutcome.OK) return failure(result, player, STATUS_FAILED);
-        List<String> lines = new ArrayList<>();
+        List<ChatText> lines = new ArrayList<>();
         ActiveRecording recording = result.getRecording();
         if (recording == null) {
-            lines.add(localeManager.getMessage("replay.status_not_recording", mapOf("player", player)));
+            lines.add(localeManager.text("replay.status_not_recording", mapOf("player", player)));
         } else {
-            lines.add(localeManager.getMessage("replay.status_recording", mapOf(
+            lines.add(localeManager.text("replay.status_recording", mapOf(
                     "player", player,
                     "origin", origin(recording),
                     "duration", localeManager.formatSpan(recording.getRecordingMillis()))));
         }
         ReplayMemory memory = result.getMemory();
         if (memory != null) {
-            lines.add(localeManager.getMessage("replay.memory", mapOf(
+            lines.add(localeManager.text("replay.memory", mapOf(
                     "used", megabytes(memory.getUsedBytes()),
                     "limit", megabytes(memory.getLimitBytes()),
                     "recordings", String.valueOf(memory.getRecordings()))));
@@ -72,7 +73,7 @@ final class ReplayRecordingReplies {
         return lines;
     }
 
-    List<String> captureRefused(ReplayCaptureStatus status, String player) {
+    List<ChatText> captureRefused(ReplayCaptureStatus status, String player) {
         switch (status) {
             case NO_ACTIVE_RECORDING:
                 return line("replay.no_active_recording", player);
@@ -85,25 +86,25 @@ final class ReplayRecordingReplies {
         }
     }
 
-    List<String> captureFailed(String player) {
+    List<ChatText> captureFailed(String player) {
         return line(CAPTURE_FAILED, player);
     }
 
-    List<String> changeFailed(String player) {
+    List<ChatText> changeFailed(String player) {
         return line(RECORD_FAILED, player);
     }
 
-    List<String> statusFailed(String player) {
+    List<ChatText> statusFailed(String player) {
         return line(STATUS_FAILED, player);
     }
 
-    private List<String> kept(@Nullable ActiveRecording recording, String player) {
+    private List<ChatText> kept(@Nullable ActiveRecording recording, String player) {
         if (recording == null) return line("replay.status_not_recording", player);
-        return Collections.singletonList(localeManager.getMessage("replay.recording_kept",
+        return Collections.singletonList(localeManager.text("replay.recording_kept",
                 mapOf("player", player, "origin", origin(recording))));
     }
 
-    private List<String> failure(ReplayRecordingResult result, String player, String failedKey) {
+    private List<ChatText> failure(ReplayRecordingResult result, String player, String failedKey) {
         switch (result.getOutcome()) {
             case NOT_RECORDING:
                 return line("replay.status_not_recording", player);
@@ -112,18 +113,18 @@ final class ReplayRecordingReplies {
             case NO_SERVER_CONNECTED:
                 return line(SERVER_UNREACHABLE, player);
             case NOT_AVAILABLE:
-                return Collections.singletonList(localeManager.getMessage("replay.not_available"));
+                return Collections.singletonList(localeManager.text("replay.not_available"));
             default:
                 return line(failedKey, player);
         }
     }
 
-    private String origin(ActiveRecording recording) {
-        return localeManager.getMessage(originKey(recording.getOrigin()));
+    private ChatText origin(ActiveRecording recording) {
+        return localeManager.text(originKey(recording.getOrigin()));
     }
 
-    private List<String> line(String key, String player) {
-        return Collections.singletonList(localeManager.getMessage(key, mapOf("player", player)));
+    private List<ChatText> line(String key, String player) {
+        return Collections.singletonList(localeManager.text(key, mapOf("player", player)));
     }
 
     private static String originKey(RecordingOrigin origin) {

@@ -24,7 +24,7 @@ class SpigotLoginListenerTest {
 
     private final LoginEntrance entrance = mock(LoginEntrance.class);
     private final SpigotLoginListener listener =
-            new SpigotLoginListener(entrance, PluginLogger.fromJul(Logger.getLogger("test")));
+            new SpigotLoginListener(entrance, PluginLogger.fromJul(Logger.getLogger("test")), TestChats.disconnects());
 
     @Test
     void aRefusedLoginIsDisallowedWithTheRefusal() throws Exception {

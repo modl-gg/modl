@@ -2,7 +2,9 @@ package gg.modl.minecraft.core.punishment;
 
 import gg.modl.minecraft.core.Platform;
 import gg.modl.minecraft.core.locale.LocaleManager;
-import gg.modl.minecraft.core.util.ClickableJsonMessage;
+import gg.modl.minecraft.core.text.ChatText;
+import gg.modl.minecraft.core.text.NamedColor;
+import gg.modl.minecraft.core.text.TextClick;
 import org.jspecify.annotations.Nullable;
 
 import java.util.UUID;
@@ -23,29 +25,24 @@ public final class PunishmentActionMessageService {
     }
 
     public void sendPunishmentActions(UUID playerUuid, String punishmentId) {
-        String json = buildActionButtonsJson(punishmentId);
-        if (json == null) return;
-        platform.sendJsonMessage(playerUuid, json);
+        if (commandPath == null || commandPath.trim().isEmpty()) return;
+        platform.sendMessage(playerUuid, actionButtons(commandPath, punishmentId));
     }
 
-    private @Nullable String buildActionButtonsJson(String punishmentId) {
-        if (commandPath == null || commandPath.trim().isEmpty()) return null;
-
-        return ClickableJsonMessage.empty()
-                .extra(ClickableJsonMessage.text(localeManager.getMessageWithRawValues(BUTTONS_KEY + "label",
-                        mapOf("id", punishmentId))).color("yellow"))
-                .extra(actionButton("modify", "gold", "modify", punishmentId))
-                .extra(ClickableJsonMessage.text(" "))
-                .extra(actionButton("link_evidence", "aqua", "link-evidence", punishmentId))
-                .extra(ClickableJsonMessage.text(" "))
-                .extra(actionButton("upload_evidence", "green", "upload-evidence", punishmentId))
-                .toJson();
+    private ChatText actionButtons(String path, String punishmentId) {
+        ChatText space = ChatText.literal(" ");
+        return localeManager.text(BUTTONS_KEY + "label", mapOf("id", punishmentId)).colored(NamedColor.YELLOW)
+                .append(actionButton("modify", NamedColor.GOLD, path, "modify", punishmentId))
+                .append(space)
+                .append(actionButton("link_evidence", NamedColor.AQUA, path, "link-evidence", punishmentId))
+                .append(space)
+                .append(actionButton("upload_evidence", NamedColor.GREEN, path, "upload-evidence", punishmentId));
     }
 
-    private ClickableJsonMessage actionButton(String buttonKey, String color, String subcommand, String punishmentId) {
-        return ClickableJsonMessage.text(localeManager.getMessage(BUTTONS_KEY + buttonKey))
-                .color(color)
-                .runCommand("/" + commandPath + " " + subcommand + " " + punishmentId)
-                .hoverText(localeManager.getMessage(BUTTONS_KEY + buttonKey + "_hover"));
+    private ChatText actionButton(String buttonKey, NamedColor color, String path, String subcommand, String punishmentId) {
+        return localeManager.text(BUTTONS_KEY + buttonKey)
+                .colored(color)
+                .onClick(TextClick.runCommand("/" + path + " " + subcommand + " " + punishmentId))
+                .withHover(localeManager.text(BUTTONS_KEY + buttonKey + "_hover"));
     }
 }

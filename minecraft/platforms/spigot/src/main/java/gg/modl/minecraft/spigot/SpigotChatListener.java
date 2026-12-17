@@ -19,12 +19,13 @@ final class SpigotChatListener implements Listener {
     private final CommandInterceptService commandInterceptService;
     private final ChatCommandLogService chatCommandLogService;
     private final Supplier<String> serverName;
+    private final SpigotChat chat;
 
     @EventHandler(priority = EventPriority.LOWEST)
     public void onPlayerChat(AsyncPlayerChatEvent event) {
         Player player = event.getPlayer();
         ChatService.Result result = chatService.handleChat(player.getUniqueId(), player.getName(), event.getMessage(),
-                event.isCancelled(), reply -> SpigotChat.send(player, reply));
+                event.isCancelled(), reply -> chat.send(player, reply));
         if (result == ChatService.Result.CANCELLED) event.setCancelled(true);
     }
 
@@ -34,7 +35,7 @@ final class SpigotChatListener implements Listener {
         CommandInterceptService.CommandResult result = commandInterceptService.check(player.getUniqueId(), event.getMessage());
         if (result == CommandInterceptService.CommandResult.ALLOWED) return;
         event.setCancelled(true);
-        SpigotChat.send(player, commandInterceptService.getBlockMessage(result, player.getUniqueId()));
+        chat.send(player, commandInterceptService.getBlockMessage(result, player.getUniqueId()));
     }
 
     @EventHandler(priority = EventPriority.MONITOR)

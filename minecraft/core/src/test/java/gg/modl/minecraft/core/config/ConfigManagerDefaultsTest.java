@@ -43,7 +43,7 @@ class ConfigManagerDefaultsTest {
         ConfigManager.StaffChatConfig staffChat = manager.getStaffChatConfig();
         assertEquals(packagedBoolean("staff_chat.enabled"), staffChat.isEnabled());
         assertTrue(staffChat.isPrefixed(packaged("staff_chat.prefix") + "hello"));
-        assertEquals("&b[Staff] &fSteve: &7hello", staffChat.formatMessage("Steve", null, "hello"));
+        assertEquals("§b[Staff] §fSteve: §7hello", staffChat.formatMessage("Steve", null, "hello").legacyText());
         assertEquals(ConfigManager.StaffChatConfig.packagedDefaults(), staffChat);
     }
 

@@ -125,18 +125,15 @@ public class TicketsMenu extends BaseStaffListMenu<TicketsMenu.Ticket> {
     protected CirrusItem mapItem(Ticket ticket) {
         LocaleManager locale = PluginServices.locale();
 
-        Map<String, String> vars = new HashMap<>();
-        Map<String, String> playerText = new HashMap<>();
+        Map<String, Object> vars = new HashMap<>();
         vars.put("id", ticket.getId());
-        if (ticket.getPlayerName() != null) playerText.put("player", ticket.getPlayerName());
-        else vars.put("player", locale.getUnknownWord());
-        if (ticket.getTitle() != null) playerText.put("title", ticket.getTitle());
-        else vars.put("title", locale.getMessage("menus.ticket_item.no_title"));
+        vars.put("player", ticket.getPlayerName() != null ? ticket.getPlayerName() : locale.text("general.unknown"));
+        vars.put("title", ticket.getTitle() != null ? ticket.getTitle() : locale.text("menus.ticket_item.no_title"));
         vars.put("date", MenuItems.formatDate(ticket.getCreated()));
         vars.put("status", TicketStatusLabel.of(locale, ticket.getStatus()));
 
-        List<String> lore = locale.getMessageListWithPlayerText("menus.ticket_item.lore", vars, playerText);
-        String title = locale.getMessageWithPlayerText("menus.ticket_item.title", vars, playerText);
+        List<String> lore = locale.getMessageList("menus.ticket_item.lore", vars);
+        String title = locale.getMessage("menus.ticket_item.title", vars);
 
         CirrusItemType itemType = ticket.isHasStaffResponse() ? CirrusItemType.WRITABLE_BOOK : CirrusItemType.BOOK;
 
@@ -151,7 +148,7 @@ public class TicketsMenu extends BaseStaffListMenu<TicketsMenu.Ticket> {
     protected void handleItemClick(Click click, Ticket ticket) {
         click.clickedMenu().close();
 
-        platform.sendJsonMessage(viewerUuid, BrowserLink.ticketJson(ticket.getId(), panelUrl.staffTicket(ticket.getId())));
+        platform.sendMessage(viewerUuid, BrowserLink.ticket(ticket.getId(), panelUrl.staffTicket(ticket.getId())));
     }
 
     @Override

@@ -1,6 +1,7 @@
 package gg.modl.minecraft.spigot.features.handler;
 
 import com.github.retrooper.packetevents.PacketEvents;
+import gg.modl.minecraft.core.text.ChatText;
 import gg.modl.minecraft.core.util.PublicMethods;
 import gg.modl.minecraft.features.TeleportOutcome;
 import gg.modl.minecraft.features.FeatureScheduler;
@@ -45,11 +46,13 @@ class SpigotStaffModeOps implements StaffModeOps {
     private final FeatureScheduler scheduler;
     private final FeaturesLocaleManager localeManager;
     private final HotbarItems hotbarItems;
+    private final SpigotChat chat;
     private final PacketSidebar sidebar = new PacketSidebar(SCOREBOARD_OBJECTIVE_NAME);
 
     SpigotStaffModeOps(Logger logger, AsyncTeleporter teleporter, FeatureScheduler scheduler,
-                       FeaturesLocaleManager localeManager) {
+                       FeaturesLocaleManager localeManager, SpigotChat chat) {
         this.logger = logger;
+        this.chat = chat;
         this.teleporter = teleporter;
         this.scheduler = scheduler;
         this.localeManager = localeManager;
@@ -254,8 +257,8 @@ class SpigotStaffModeOps implements StaffModeOps {
     }
 
     @Override
-    public void sendMessage(UUID uuid, String message) {
+    public void sendMessage(UUID uuid, ChatText message) {
         Player player = Bukkit.getPlayer(uuid);
-        if (player != null && player.isOnline()) SpigotChat.send(player, message);
+        if (player != null && player.isOnline()) chat.send(player, message);
     }
 }

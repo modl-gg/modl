@@ -6,6 +6,7 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import gg.modl.minecraft.core.command.CommandOrigin;
+import gg.modl.minecraft.core.text.ChatText;
 import gg.modl.minecraft.fabric.FabricServer;
 import gg.modl.minecraft.fabric.command.CommandOrigins;
 import gg.modl.minecraft.fabric.command.ServerSources;
@@ -98,7 +99,7 @@ public final class FabricServerCommands {
         return 1;
     }
 
-    private static void reply(CommandSourceStack source, String message) {
+    private static void reply(CommandSourceStack source, ChatText message) {
         Replies.send(source, message);
     }
 
@@ -117,12 +118,12 @@ public final class FabricServerCommands {
         }
 
         @Override
-        public void reply(String message) {
+        public void reply(ChatText message) {
             FabricServerCommands.reply(source, message);
         }
 
         @Override
-        public Consumer<String> answerRecipient() {
+        public Consumer<ChatText> answerRecipient() {
             if (!ProxyCommandRelay.answersElsewhere(origin())) return this::reply;
             MinecraftServer server = source.getServer();
             return message -> Replies.send(FabricServer.consoleSource(server), message);

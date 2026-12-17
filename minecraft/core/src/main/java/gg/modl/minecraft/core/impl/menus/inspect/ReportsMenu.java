@@ -131,7 +131,7 @@ public class ReportsMenu extends BaseInspectListMenu<ReportsMenu.Report> {
     protected CirrusItem mapItem(Report report) {
         LocaleManager locale = PluginServices.locale();
 
-        Map<String, String> vars = new HashMap<>();
+        Map<String, Object> vars = new HashMap<>();
         vars.put("id", report.getId());
         vars.put("type", ReportRenderUtil.reportTypeLabel(locale, report.getType()));
         vars.put("date", MenuItems.formatDate(report.getDate()));

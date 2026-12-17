@@ -25,6 +25,7 @@ import gg.modl.minecraft.core.service.ReplayService;
 import gg.modl.minecraft.core.service.ReportTicket;
 import gg.modl.minecraft.core.service.TicketKind;
 import gg.modl.minecraft.core.service.TicketService;
+import gg.modl.minecraft.core.text.ChatText;
 import gg.modl.minecraft.core.util.ApiFailures;
 import org.jspecify.annotations.Nullable;
 
@@ -64,9 +65,9 @@ public class ReportConfirmMenu extends SimpleMenu {
 
     private void buildMenu() {
         List<String> confirmLore = new ArrayList<>();
-        confirmLore.add(locale.getMessageWithRawValues("messages.report_summary_reason", mapOf("reason", String.valueOf(reportData.getReason()))));
+        confirmLore.add(locale.getMessage("messages.report_summary_reason", mapOf("reason", String.valueOf(reportData.getReason()))));
         if (reportData.getDetails() != null)
-            confirmLore.add(locale.getMessageWithRawValues("messages.report_summary_details", mapOf("details", reportData.getDetails())));
+            confirmLore.add(locale.getMessage("messages.report_summary_details", mapOf("details", reportData.getDetails())));
         if (reportData.getChatLog() != null) confirmLore.add(locale.getMessage("messages.report_summary_chat_log"));
         if (reportData.isAttachReplay()) confirmLore.add(locale.getMessage("messages.report_summary_replay"));
 
@@ -147,7 +148,7 @@ public class ReportConfirmMenu extends SimpleMenu {
                 : CooldownReservation.untracked();
         if (reservation == null) return;
 
-        sendMessage(locale.getMessage("messages.submitting", mapOf("type", kind.inlineName(locale))));
+        sendMessage(locale.text("messages.submitting", mapOf("type", kind.inlineName(locale))));
 
         CompletableFuture<@Nullable String> replayFuture;
         ReplayService replayService = PluginServices.replay();
@@ -165,14 +166,14 @@ public class ReportConfirmMenu extends SimpleMenu {
             future.thenAccept(response -> {
                 String ticketId = response.getTicketId();
                 if (response.isSuccess() && ticketId != null) {
-                    sendMessage(locale.getMessage("messages.success", mapOf("type", kind.displayName(locale))));
-                    sendMessage(locale.getMessage("messages.ticket_id", mapOf("ticketId", ticketId)));
+                    sendMessage(locale.text("messages.success", mapOf("type", kind.displayName(locale))));
+                    sendMessage(locale.text("messages.ticket_id", mapOf("ticketId", ticketId)));
 
                     if (tickets != null) tickets.sendTicketLink(reporter.getUuid(),
                             locale.getMessage("messages.view_ticket_label"), ticketId, response.getPublicUrl());
                 } else {
                     reservation.release();
-                    sendMessage(locale.getMessage("messages.failed_submit",
+                    sendMessage(locale.text("messages.failed_submit",
                             mapOf("type", kind.inlineName(locale), "error", locale.sanitizeErrorMessage(response.getMessage()))));
                 }
             }).exceptionally(throwable -> {
@@ -180,7 +181,7 @@ public class ReportConfirmMenu extends SimpleMenu {
                 if (throwable.getCause() instanceof PanelUnavailableException) {
                     sendMessage(ApiFailures.unavailable(locale, (PanelUnavailableException) throwable.getCause()));
                 } else {
-                    sendMessage(locale.getMessage("messages.failed_submit",
+                    sendMessage(locale.text("messages.failed_submit",
                             mapOf("type", kind.inlineName(locale), "error", locale.sanitizeErrorMessage(throwable.getMessage()))));
                 }
                 return null;
@@ -188,7 +189,7 @@ public class ReportConfirmMenu extends SimpleMenu {
         });
     }
 
-    private void sendMessage(String message) {
+    private void sendMessage(ChatText message) {
         platform.sendMessage(reporter.getUuid(), message);
     }
 }

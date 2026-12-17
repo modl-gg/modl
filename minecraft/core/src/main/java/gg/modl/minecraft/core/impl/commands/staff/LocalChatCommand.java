@@ -3,6 +3,7 @@ package gg.modl.minecraft.core.impl.commands.staff;
 import gg.modl.minecraft.api.AbstractPlayer;
 import gg.modl.minecraft.core.Platform;
 import gg.modl.minecraft.core.chat.ChatService;
+import gg.modl.minecraft.core.command.ChatTextActor;
 import gg.modl.minecraft.core.command.ConsumeRemaining;
 import gg.modl.minecraft.core.command.PlayerOnly;
 import gg.modl.minecraft.core.command.StaffOnly;
@@ -36,17 +37,17 @@ public class LocalChatCommand {
         }
 
         if (staffChatService.getMode(senderUuid) == ChatMode.NORMAL) {
-            actor.reply(localeManager.getMessage("staff_chat.already_normal"));
+            ChatTextActor.reply(actor, localeManager.text("staff_chat.already_normal"));
             return;
         }
 
         staffChatService.setMode(senderUuid, ChatMode.NORMAL);
-        actor.reply(localeManager.getMessage("staff_chat.disabled"));
+        ChatTextActor.reply(actor, localeManager.text("staff_chat.disabled"));
     }
 
     private void sendLocalMessage(CommandActor actor, UUID senderUuid, String message) {
         AbstractPlayer player = platform.getPlayer(senderUuid);
         if (player == null) return;
-        chatService.sendLocalChat(senderUuid, player.getName(), message, actor::reply);
+        chatService.sendLocalChat(senderUuid, player.getName(), message, text -> ChatTextActor.reply(actor, text));
     }
 }

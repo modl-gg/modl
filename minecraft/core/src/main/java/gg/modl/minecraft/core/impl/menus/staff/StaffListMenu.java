@@ -20,6 +20,7 @@ import gg.modl.minecraft.core.impl.menus.util.SkinTextureCache;
 import gg.modl.minecraft.core.impl.menus.util.StaffViewer;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.staff.action.StaffRequirements;
+import gg.modl.minecraft.core.text.NamedColor;
 import lombok.Getter;
 import org.jspecify.annotations.Nullable;
 
@@ -177,7 +178,7 @@ public class StaffListMenu extends BaseStaffListMenu<StaffListMenu.StaffMember> 
         CirrusItem headItem = CirrusItem.of(
                 CirrusItemType.PLAYER_HEAD,
                 CirrusChatElement.ofLegacyText(
-                        (canMod ? MenuItems.COLOR_GOLD : MenuItems.COLOR_GRAY) + staff.getUsername()),
+                        MenuItems.literal(canMod ? NamedColor.GOLD : NamedColor.GRAY, staff.getUsername())),
                 MenuItems.lore(lore)
         );
 
@@ -237,7 +238,7 @@ public class StaffListMenu extends BaseStaffListMenu<StaffListMenu.StaffMember> 
     private void cycleRole(Click click, StaffMember staff) {
         List<String> grantable = grantableRoles();
         if (grantable.isEmpty()) {
-            sendMessage(localeManager().getMessage(KEY + "no_roles"));
+            sendMessage(localeManager().text(KEY + "no_roles"));
             return;
         }
 
@@ -247,7 +248,7 @@ public class StaffListMenu extends BaseStaffListMenu<StaffListMenu.StaffMember> 
         String nextRole = grantable.get(nextIndex);
 
         selectedRoles.put(staff.getId(), nextRole);
-        sendMessage(localeManager().getMessage(KEY + "role_chosen", mapOf("role", nextRole)));
+        sendMessage(localeManager().text(KEY + "role_chosen", mapOf("role", nextRole)));
 
         StaffListMenu newMenu = new StaffListMenu(platform, httpClient, viewerUuid, viewerName, isAdmin, panelUrl,
                 backAction, staffMembers, availableRoles, editor, selectedRoles);
@@ -258,18 +259,18 @@ public class StaffListMenu extends BaseStaffListMenu<StaffListMenu.StaffMember> 
         String selectedRole = selectedRoles.getOrDefault(staff.getId(), staff.getCurrentRole());
 
         if (selectedRole.equals(staff.getCurrentRole())) {
-            sendMessage(localeManager().getMessage(KEY + "already_current", mapOf("player", String.valueOf(staff.getUsername()))));
+            sendMessage(localeManager().text(KEY + "already_current", mapOf("player", String.valueOf(staff.getUsername()))));
             return;
         }
 
-        sendMessage(localeManager().getMessage(KEY + "applying", mapOf("role", selectedRole, "player", String.valueOf(staff.getUsername()))));
+        sendMessage(localeManager().text(KEY + "applying", mapOf("role", selectedRole, "player", String.valueOf(staff.getUsername()))));
         updateRole(staff, selectedRole, click.player());
     }
 
     void updateRole(StaffMember staff, String role, CirrusPlayerWrapper player) {
         String issuerId = PluginServices.cache().getStaffId(viewerUuid);
         MenuAsync.consume(platform, viewerUuid, httpClient.updateStaffRole(staff.getId(), role, issuerId), updated -> {
-            sendMessage(localeManager().getMessage(KEY + "updated"));
+            sendMessage(localeManager().text(KEY + "updated"));
             selectedRoles.remove(staff.getId());
 
             StaffListMenu newMenu = new StaffListMenu(platform, httpClient, viewerUuid, viewerName, isAdmin, panelUrl, backAction);

@@ -5,6 +5,7 @@ import gg.modl.minecraft.core.chat.ChatService;
 import gg.modl.minecraft.core.chat.CommandInterceptService;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.service.ChatCommandLogService;
+import gg.modl.minecraft.core.text.ChatText;
 import lombok.RequiredArgsConstructor;
 import net.md_5.bungee.api.ProxyServer;
 import net.md_5.bungee.api.connection.ProxiedPlayer;
@@ -24,6 +25,7 @@ public final class BungeeChatListener implements Listener {
     private final AsyncCommandExecutor asyncExecutor;
     private final LocaleManager localeManager;
     private final ProxyServer proxy;
+    private final BungeeChat chat;
 
     @EventHandler(priority = EventPriority.LOWEST)
     public void onChat(ChatEvent event) {
@@ -67,7 +69,7 @@ public final class BungeeChatListener implements Listener {
         if (isAsyncModlCommand(commandLine)) {
             event.setCancelled(true);
             asyncExecutor.execute(() -> proxy.getPluginManager().dispatchCommand(player, commandLine),
-                    () -> reply(player, localeManager.getMessage("menus.common.action_failed")));
+                    () -> reply(player, localeManager.text("menus.common.action_failed")));
         }
     }
 
@@ -77,8 +79,8 @@ public final class BungeeChatListener implements Listener {
         return asyncExecutor.isAsyncCommand(label) || asyncExecutor.isAsyncCommand(label.replace(MODL_NAMESPACE, ""));
     }
 
-    private static void reply(ProxiedPlayer player, String message) {
-        player.sendMessage(BungeeChat.component(message));
+    private void reply(ProxiedPlayer player, ChatText message) {
+        player.sendMessage(chat.component(message));
     }
 
     private static String serverNameOf(ProxiedPlayer player) {

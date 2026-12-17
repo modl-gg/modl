@@ -1,11 +1,13 @@
 package gg.modl.minecraft.core;
 
+import gg.modl.minecraft.core.command.ChatTextActor;
 import gg.modl.minecraft.core.command.NetworkConsoleActor;
 import gg.modl.minecraft.core.staff.action.AuthorizedStaff;
 import gg.modl.minecraft.core.staff.action.StaffActionDenied;
 import gg.modl.minecraft.core.staff.action.StaffActionGate;
 import gg.modl.minecraft.core.staff.action.StaffActors;
 import gg.modl.minecraft.core.staff.action.StaffRequirement;
+import gg.modl.minecraft.core.text.ChatText;
 import lombok.RequiredArgsConstructor;
 import revxrsal.commands.Lamp;
 import revxrsal.commands.annotation.list.AnnotationList;
@@ -20,7 +22,7 @@ public final class CommandAccessPolicy {
         try {
             gate.requireRunning();
         } catch (StaffActionDenied denied) {
-            throw deny(denied.getMessage());
+            throw deny(denied.reason());
         }
     }
 
@@ -42,25 +44,25 @@ public final class CommandAccessPolicy {
         try {
             return gate.require(StaffActors.of(actor), StaffRequirement.fromAnnotations(annotations));
         } catch (StaffActionDenied denied) {
-            if (actor instanceof NetworkConsoleActor) throw refuse((NetworkConsoleActor) actor, denied.getMessage());
-            throw deny(denied.getMessage());
+            if (actor instanceof NetworkConsoleActor) throw refuse((NetworkConsoleActor) actor, denied.reason());
+            throw deny(denied.reason());
         }
     }
 
-    private static SendableException refuse(NetworkConsoleActor actor, String message) {
+    private static SendableException refuse(NetworkConsoleActor actor, ChatText message) {
         actor.run().refuse();
-        return new SendableException(message) {
+        return new SendableException(message.plainText()) {
             @Override
             public void sendTo(CommandActor ignored) {
             }
         };
     }
 
-    static SendableException deny(String message) {
-        return new SendableException(message) {
+    static SendableException deny(ChatText message) {
+        return new SendableException(message.plainText()) {
             @Override
             public void sendTo(CommandActor actor) {
-                actor.reply(message);
+                ChatTextActor.reply(actor, message);
             }
         };
     }

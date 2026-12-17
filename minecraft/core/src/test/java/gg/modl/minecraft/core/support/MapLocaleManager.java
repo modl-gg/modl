@@ -1,6 +1,7 @@
 package gg.modl.minecraft.core.support;
 
 import gg.modl.minecraft.core.locale.LocaleManager;
+import gg.modl.minecraft.core.text.ChatText;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -25,16 +26,24 @@ public class MapLocaleManager extends LocaleManager {
     }
 
     @Override
+    public ChatText text(String path, Map<String, ?> values) {
+        String message = resolve(path);
+        return message == null ? ChatText.empty() : ChatText.fromMarkup(message, values);
+    }
+
+    @Override
     public String getMessage(String path) {
         return resolve(path);
     }
 
     @Override
-    public String getMessage(String path, Map<String, String> placeholders) {
+    public String getMessage(String path, Map<String, ?> placeholders) {
         String message = resolve(path);
         if (message == null) return null;
-        for (Map.Entry<String, String> entry : placeholders.entrySet()) {
-            message = message.replace("{" + entry.getKey() + "}", entry.getValue());
+        for (Map.Entry<String, ?> entry : placeholders.entrySet()) {
+            Object value = entry.getValue();
+            String shown = value instanceof ChatText text ? text.legacyText() : String.valueOf(value);
+            message = message.replace("{" + entry.getKey() + "}", shown);
         }
         return message;
     }

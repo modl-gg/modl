@@ -54,7 +54,7 @@ class PunishmentItemRendererTest {
     void noteTextKeepsStaffTypedColorCodesLiteral() {
         Note note = new Note("&cred text", NOTE_DATE, "Moderator", null);
 
-        String formatted = PunishmentItemRenderer.formatNote(locale, note);
+        String formatted = PunishmentItemRenderer.formatNote(locale, note).legacyText();
 
         assertTrue(formatted.contains("＆cred text"));
         assertTrue(formatted.contains("Moderator"));
@@ -80,7 +80,7 @@ class PunishmentItemRendererTest {
                 .issued(NOTE_DATE).started(NOTE_DATE)
                 .dataMap(Collections.<String, Object>singletonMap("active", false)).build();
 
-        String statusLine = PunishmentItemRenderer.buildStatusLine(locale, punishment, false, false);
+        String statusLine = PunishmentItemRenderer.buildStatusLine(locale, punishment, false, false).legacyText();
 
         assertEquals(locale.getMessage("menus.history_item.status_inactive",
                 Collections.singletonMap("expired", locale.getMessage("general.not_available"))), statusLine);
@@ -90,7 +90,7 @@ class PunishmentItemRendererTest {
     void aNoteWithoutAnIssuerNamesTheUnknownIssuer() {
         Note note = new Note("text", NOTE_DATE, null, null);
 
-        String formatted = PunishmentItemRenderer.formatNote(locale, note);
+        String formatted = PunishmentItemRenderer.formatNote(locale, note).legacyText();
 
         assertTrue(formatted.contains(locale.getUnknownWord()));
         assertTrue(formatted.contains(locale.formatDate(NOTE_DATE)));

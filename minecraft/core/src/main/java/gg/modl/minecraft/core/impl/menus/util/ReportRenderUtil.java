@@ -10,14 +10,13 @@ import gg.modl.minecraft.api.http.ModlHttpClient;
 import gg.modl.minecraft.api.http.response.ReportsResponse;
 import gg.modl.minecraft.core.Platform;
 import gg.modl.minecraft.core.locale.LocaleManager;
-import gg.modl.minecraft.core.locale.PlayerText;
+import gg.modl.minecraft.core.text.ChatText;
 import gg.modl.minecraft.core.util.StringUtil;
 import lombok.Value;
 import org.jspecify.annotations.Nullable;
 
 import java.time.Instant;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -42,13 +41,13 @@ public final class ReportRenderUtil {
 
     private ReportRenderUtil() {}
 
-    public static String reportTypeLabel(LocaleManager locale, @Nullable String type) {
-        if (type == null) return locale.getUnknownWord();
+    public static ChatText reportTypeLabel(LocaleManager locale, @Nullable String type) {
+        if (type == null) return locale.text("general.unknown");
         String id = type.toLowerCase(Locale.ROOT);
         if (PLAYER_REPORT_TYPE.equals(id) || GAMEPLAY_REPORT_TYPE.equals(id))
             return REPORT_TYPE_FILTERS.label(locale, GAMEPLAY_REPORT_TYPE);
         if (CHAT_REPORT_TYPE.equals(id)) return REPORT_TYPE_FILTERS.label(locale, CHAT_REPORT_TYPE);
-        return type;
+        return ChatText.literal(type);
     }
 
     public static List<String> replayToggleLore(LocaleManager locale, boolean attached) {
@@ -104,8 +103,8 @@ public final class ReportRenderUtil {
                                                LocaleManager locale) {
         boolean selected = selectedReportIds.contains(report.getId());
 
-        String unknown = locale.getUnknownWord();
-        Map<String, String> vars = new HashMap<>();
+        ChatText unknown = locale.text("general.unknown");
+        Map<String, Object> vars = new HashMap<>();
         vars.put("id", report.getId());
         vars.put("type", reportTypeLabel(locale, report.getType()));
         vars.put("date", report.getDate() != null ? MenuItems.formatDate(report.getDate()) : unknown);
@@ -189,28 +188,23 @@ public final class ReportRenderUtil {
         return wrapped;
     }
 
-    public static List<String> buildLore(LocaleManager locale, String localeKey, Map<String, String> vars,
+    public static List<String> buildLore(LocaleManager locale, String localeKey, Map<String, ?> vars,
                                          List<String> contentLines) {
         List<String> templateLines = new ArrayList<>();
         for (String line : locale.getMessageList(localeKey, vars))
             if (!line.isEmpty()) templateLines.add(line);
-        return withMultiLinePlayerText(templateLines, Collections.<String, String>emptyMap(), CONTENT, contentLines);
+        return withLinePerValue(templateLines, CONTENT, contentLines);
     }
 
-    public static List<String> withMultiLinePlayerText(List<String> renderedLines, Map<String, String> playerText,
-                                                       String name, List<String> textLines) {
+    public static List<String> withLinePerValue(List<String> renderedLines, String name, List<String> textLines) {
         String placeholder = "{" + name + "}";
         List<String> lines = new ArrayList<>();
         for (String line : renderedLines) {
             if (!line.contains(placeholder)) {
-                lines.add(PlayerText.substitute(line, playerText));
+                lines.add(line);
                 continue;
             }
-            for (String textLine : textLines) {
-                Map<String, String> values = new HashMap<>(playerText);
-                values.put(name, textLine);
-                lines.add(PlayerText.substitute(line, values));
-            }
+            for (String textLine : textLines) lines.add(MenuItems.substitute(line, mapOf(name, textLine)));
         }
         return lines;
     }

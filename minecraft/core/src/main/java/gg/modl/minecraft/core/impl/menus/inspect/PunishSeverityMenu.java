@@ -25,6 +25,8 @@ import gg.modl.minecraft.core.impl.menus.util.StaffViewer;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.staff.action.AuthorizedStaff;
 import gg.modl.minecraft.core.staff.action.StaffRequirements;
+import gg.modl.minecraft.core.text.ChatText;
+import gg.modl.minecraft.core.text.NamedColor;
 import gg.modl.minecraft.core.util.ApiFailures;
 import lombok.Getter;
 import lombok.Value;
@@ -200,8 +202,8 @@ public class PunishSeverityMenu extends BaseInspectMenu {
         String current = social ? response.getSocialStatus() : response.getGameplayStatus();
         String next = social ? preview.getNewSocialStatus() : preview.getNewGameplayStatus();
         return locale.getMessage(SEVERITY_KEY + "offender_level", mapOf(
-                "current", getOffenseLevelColor(current) + current,
-                "next", getOffenseLevelColor(next) + next));
+                "current", offenseLevel(current),
+                "next", offenseLevel(next)));
     }
 
     private void buildToggleButtons() {
@@ -255,7 +257,7 @@ public class PunishSeverityMenu extends BaseInspectMenu {
 
     private CirrusItem toggleItem(LocaleManager locale, String toggleKey, boolean enabled, CirrusItemType itemType,
                                   String enabledKey, String disabledKey) {
-        String state = locale.getMessage(enabled ? "menus.common.enabled" : "menus.common.disabled");
+        ChatText state = locale.text(enabled ? "menus.common.enabled" : "menus.common.disabled");
         List<String> lore = MenuItems.loreSections(
                 listOf(locale.getMessage(SEVERITY_KEY + (enabled ? enabledKey : disabledKey))),
                 listOf(locale.getMessage(MenuItems.CLICK_TO_TOGGLE)));
@@ -266,13 +268,17 @@ public class PunishSeverityMenu extends BaseInspectMenu {
         );
     }
 
-    private String getOffenseLevelColor(String offenseLevel) {
-        if (offenseLevel == null) return MenuItems.COLOR_GRAY;
+    private static ChatText offenseLevel(@Nullable String offenseLevel) {
+        return ChatText.literal(String.valueOf(offenseLevel)).colored(offenseLevelColor(offenseLevel));
+    }
+
+    private static NamedColor offenseLevelColor(@Nullable String offenseLevel) {
+        if (offenseLevel == null) return NamedColor.GRAY;
         String lower = offenseLevel.toLowerCase(Locale.ROOT);
-        if ("low".equals(lower)) return MenuItems.COLOR_GREEN;
-        if ("medium".equals(lower)) return MenuItems.COLOR_YELLOW;
-        if ("habitual".equals(lower)) return MenuItems.COLOR_RED;
-        return MenuItems.COLOR_GRAY;
+        if ("low".equals(lower)) return NamedColor.GREEN;
+        if ("medium".equals(lower)) return NamedColor.YELLOW;
+        if ("habitual".equals(lower)) return NamedColor.RED;
+        return NamedColor.GRAY;
     }
 
     private String capitalizeFirst(String str) {
@@ -321,7 +327,7 @@ public class PunishSeverityMenu extends BaseInspectMenu {
 
         viewer.promptOptionalFromMenu(click,
                 StaffRequirements.applyPunishment(punishmentType.getOrdinal()),
-                localeManager().getMessage(SEVERITY_KEY + "reason_prompt", mapOf("player", targetName)),
+                localeManager().text(SEVERITY_KEY + "reason_prompt", mapOf("player", targetName)),
                 (issuer, reason) -> {
                     Optional<AuthorizedStaff> reportCloser = linkedReportIds.isEmpty()
                             ? Optional.empty() : viewer.authorizeAs(StaffRequirements.CLOSE_REPORTS);
@@ -354,7 +360,7 @@ public class PunishSeverityMenu extends BaseInspectMenu {
                         if (response.isSuccess()) {
                             LocaleManager localeManager = PluginServices.locale();
 
-                            String successMessage = localeManager.punishment()
+                            ChatText successMessage = localeManager.punishment()
                                 .type(punishmentType.getName())
                                 .target(targetName)
                                 .punishmentId(response.getPunishmentId())
@@ -369,7 +375,7 @@ public class PunishSeverityMenu extends BaseInspectMenu {
                                     ReportResolution.resolveLinked(httpClient, linkedReportIds, viewerName,
                                             response.getPunishmentId(), closer.actionIssuer(), this::sendMessage)));
                         } else {
-                            sendMessage(PluginServices.locale().getMessage(SEVERITY_KEY + "issue_failed",
+                            sendMessage(PluginServices.locale().text(SEVERITY_KEY + "issue_failed",
                                     mapOf("error", String.valueOf(response.getMessage()))));
                         }
                     }).exceptionally(e -> {
@@ -378,7 +384,7 @@ public class PunishSeverityMenu extends BaseInspectMenu {
                     });
                 },
                 () -> {
-                    sendMessage(localeManager().getMessage(SEVERITY_KEY + "cancelled"));
+                    sendMessage(localeManager().text(SEVERITY_KEY + "cancelled"));
                     display(click.player());
                 }
         );

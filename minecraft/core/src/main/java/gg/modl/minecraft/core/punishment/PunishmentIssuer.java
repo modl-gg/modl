@@ -3,6 +3,7 @@ package gg.modl.minecraft.core.punishment;
 import gg.modl.minecraft.api.http.response.PunishmentCreateResponse;
 import gg.modl.minecraft.core.Platform;
 import gg.modl.minecraft.core.PluginServices;
+import gg.modl.minecraft.core.command.ChatTextActor;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.util.CommandUtil;
 import org.jspecify.annotations.Nullable;
@@ -29,12 +30,12 @@ public final class PunishmentIssuer {
                     .target(targetName)
                     .punishmentId(response.getPunishmentId());
                 if (confirmedDuration != null && confirmedDuration > 0) builder.duration(confirmedDuration);
-                actor.reply(builder.get("general.punishment_issued"));
+                ChatTextActor.reply(actor, builder.get("general.punishment_issued"));
 
                 if (!CommandUtil.isConsole(actor) && response.getPunishmentId() != null)
                     platform.runOnMainThread(() ->
                         PluginServices.punishmentActions().sendPunishmentActions(actor.uniqueId(), response.getPunishmentId()));
-            } else actor.reply(localeManager.getPunishmentMessage("general.punishment_error",
+            } else ChatTextActor.reply(actor, localeManager.getPunishmentMessage("general.punishment_error",
                     mapOf("error", localeManager.sanitizeErrorMessage(response.getMessage()))));
         }).exceptionally(throwable -> CommandUtil.handleApiError(actor, throwable, localeManager));
     }

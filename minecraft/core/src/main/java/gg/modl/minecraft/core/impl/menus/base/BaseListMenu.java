@@ -14,6 +14,8 @@ import gg.modl.minecraft.core.impl.menus.util.MenuItems;
 import gg.modl.minecraft.core.impl.menus.util.MenuSlots;
 import gg.modl.minecraft.core.locale.LocaleManager;
 
+import gg.modl.minecraft.core.text.ChatText;
+import gg.modl.minecraft.core.text.NamedColor;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -102,7 +104,7 @@ public abstract class BaseListMenu<T> extends AbstractBrowser<BrowserRow<T>> {
     protected CirrusItem createEmptyPlaceholder(String message) {
         return CirrusItem.of(
                 CirrusItemType.GRAY_STAINED_GLASS_PANE,
-                CirrusChatElement.ofLegacyText(MenuItems.COLOR_GRAY + message)
+                CirrusChatElement.ofLegacyText(NamedColor.GRAY.legacy() + message)
         );
     }
 
@@ -122,7 +124,7 @@ public abstract class BaseListMenu<T> extends AbstractBrowser<BrowserRow<T>> {
         MenuNavigation.handleBack(click, backAction);
     }
 
-    protected void sendMessage(String message) {
+    protected void sendMessage(ChatText message) {
         platform.sendMessage(viewerUuid, message);
     }
 

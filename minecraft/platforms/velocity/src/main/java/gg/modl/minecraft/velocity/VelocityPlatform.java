@@ -2,7 +2,6 @@ package gg.modl.minecraft.velocity;
 
 import com.velocitypowered.api.command.CommandMeta;
 import com.velocitypowered.api.proxy.Player;
-import com.velocitypowered.api.proxy.ConsoleCommandSource;
 import com.velocitypowered.api.proxy.ProxyServer;
 import com.velocitypowered.api.proxy.server.RegisteredServer;
 import dev.simplix.cirrus.player.CirrusPlayerWrapper;
@@ -22,6 +21,7 @@ import revxrsal.commands.velocity.actor.VelocityCommandActor;
 import gg.modl.minecraft.core.StaffAudience;
 import gg.modl.minecraft.core.command.NetworkConsoleRun;
 import gg.modl.minecraft.core.command.error.CommandErrorCatalog;
+import gg.modl.minecraft.core.text.ChatText;
 import gg.modl.minecraft.core.util.Futures;
 import gg.modl.minecraft.core.integration.mojang.MojangProfiles;
 import gg.modl.minecraft.core.integration.mojang.WebPlayer;
@@ -45,7 +45,6 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import gg.modl.minecraft.core.util.PluginLogger;
-import net.kyori.adventure.text.serializer.gson.GsonComponentSerializer;
 
 public class VelocityPlatform implements Platform {
     private final ProxyServer server;
@@ -78,8 +77,9 @@ public class VelocityPlatform implements Platform {
     }
 
     @Override
-    public void broadcast(String string) {
-        server.getAllPlayers().forEach(player -> player.sendMessage(VelocityChat.component(string)));
+    public void broadcast(ChatText text) {
+        Component message = VelocityChat.component(text);
+        server.getAllPlayers().forEach(player -> player.sendMessage(message));
     }
 
     @Override
@@ -89,16 +89,17 @@ public class VelocityPlatform implements Platform {
     }
 
     @Override
-    public void staffBroadcast(String string) {
+    public void staffBroadcast(ChatText text) {
         StaffAudience audience = staffAudience;
-        if (audience != null) staffBroadcast(string, audience);
+        if (audience != null) staffBroadcast(text, audience);
     }
 
     @Override
-    public void staffBroadcast(String string, StaffAudience audience) {
+    public void staffBroadcast(ChatText text, StaffAudience audience) {
+        Component message = VelocityChat.component(text);
         server.getAllPlayers().stream()
             .filter(player -> audience.includes(player.getUniqueId()))
-            .forEach(player -> player.sendMessage(VelocityChat.component(string)));
+            .forEach(player -> player.sendMessage(message));
     }
 
     @Override
@@ -111,40 +112,8 @@ public class VelocityPlatform implements Platform {
     }
 
     @Override
-    public void staffJsonBroadcast(String jsonMessage) {
-        StaffAudience audience = staffAudience;
-        if (audience != null) staffJsonBroadcast(jsonMessage, audience);
-    }
-
-    @Override
-    public void staffJsonBroadcast(String jsonMessage, StaffAudience audience) {
-        Component component = parseJson(jsonMessage);
-        if (component == null) return;
-        server.getAllPlayers().stream()
-            .filter(player -> audience.includes(player.getUniqueId()))
-            .forEach(player -> player.sendMessage(component));
-    }
-
-    @Override
-    public void sendMessage(UUID uuid, String message) {
+    public void sendMessage(UUID uuid, ChatText message) {
         server.getPlayer(uuid).ifPresent(player -> player.sendMessage(VelocityChat.component(message)));
-    }
-
-    @Override
-    public void sendJsonMessage(UUID uuid, String jsonMessage) {
-        server.getPlayer(uuid).ifPresent(player -> {
-            Component component = parseJson(jsonMessage);
-            if (component != null) player.sendMessage(component);
-        });
-    }
-
-    private @Nullable Component parseJson(String jsonMessage) {
-        try {
-            return GsonComponentSerializer.gson().deserialize(jsonMessage);
-        } catch (RuntimeException e) {
-            logger.warn("Dropped a chat message whose component JSON could not be parsed", e);
-            return null;
-        }
     }
 
     @Override
