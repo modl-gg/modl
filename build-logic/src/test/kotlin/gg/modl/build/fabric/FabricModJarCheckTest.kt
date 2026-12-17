@@ -1,7 +1,6 @@
 package gg.modl.build.fabric
 
-import gg.modl.build.EmbeddedPayloadPin
-import gg.modl.build.PluginJarContents
+import gg.modl.build.ArchiveEntries
 import gg.modl.build.PluginRelocations
 import groovy.json.JsonOutput
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -14,18 +13,12 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
 class FabricModJarCheckTest {
-    private val pin = EmbeddedPayloadPin(VERSION, "5".repeat(64), 1234)
     private val check = FabricModJarCheck(
         FabricModJarCheck.Expectations(
             modId = MOD_ID,
             version = VERSION,
             adapterIds = setOf(ADAPTER_1_20_1, ADAPTER_26_4),
-            bundledLibraries = setOf(PROTO_JAR),
-            bundledLibraryClasses = setOf("gg/modl/proto/modl/v1/Player.class"),
-            requiredFiles = listOf("${PluginJarContents.LICENSES_DIRECTORY}/libby-MIT.txt"),
-            payload = pin,
-            runtimeLoaded = PluginRelocations.SHARED_CLASS_LOADER,
-            shaded = FabricRelocations.SHADED_ONLY,
+            relocations = PluginRelocations.SHARED_CLASS_LOADER + FabricRelocations.SHADED_ONLY,
         )
     )
 
@@ -86,13 +79,6 @@ class FabricModJarCheckTest {
     }
 
     @Test
-    fun aClassOfABundledLibraryInTheOuterJarIsRefused() {
-        val problems = problems(mod(extra = mapOf("gg/modl/proto/modl/v1/Ticket.class" to CLASS)))
-
-        assertContains(problems, "gg/modl/proto/modl/v1/ belongs to a library bundled")
-    }
-
-    @Test
     fun twoAdaptersForTheSameReleaseSpelledDifferentlyAreRefused() {
         val problems = problems(mod(adapters = listOf(adapter(ADAPTER_1_20_1, "1.21", 17), adapter(ADAPTER_26_4, "1.21.0", 25))))
 
@@ -127,22 +113,6 @@ class FabricModJarCheckTest {
             extra = mapOf("gg/modl/minecraft/fabric/Yaml.class" to classFile(references = listOf("org/yaml/snakeyaml/Yaml"))))
 
         assertContains(problems(mod(adapters = listOf(adapter(ADAPTER_1_20_1, "1.20.1", 17), unrelocated))), "references the unrelocated org/yaml/snakeyaml/")
-    }
-
-    @Test
-    fun anUnrelocatedLibraryReferenceInTheOuterJarIsRefused() {
-        val problems = problems(mod(extra = mapOf("gg/modl/minecraft/core/Leak.class" to classFile(references = listOf("com/google/gson/Gson")))))
-
-        assertContains(problems, "references the unrelocated com/google/gson/")
-    }
-
-    @Test
-    fun aMissingShadedLibraryIsRefused() {
-        val entries = mod()
-        val withoutCirrus = ArchiveEntries.read(entries.name, jar(entries.files.filterNot { it.startsWith("gg/modl/libs/cirrus/") }
-            .associateWith { checkNotNull(entries.bytes(it)) }))
-
-        assertContains(problems(withoutCirrus), "no shaded classes under gg/modl/libs/cirrus/")
     }
 
     @Test
@@ -207,20 +177,6 @@ class FabricModJarCheckTest {
         assertContains(problems(mod(adapters = listOf(adapter(ADAPTER_1_20_1, "1.20.1", 17), shading))), "carries only Fabric adapter classes")
     }
 
-    @Test
-    fun runtimeLoadedLibrariesMustNotBeShaded() {
-        val problems = problems(mod(extra = mapOf("gg/modl/libs/lamp/Lamp.class" to CLASS)))
-
-        assertContains(problems, "ships gg/modl/libs/lamp/")
-    }
-
-    @Test
-    fun aPayloadPinForAnotherArchiveIsRefused() {
-        val other = EmbeddedPayloadPin(VERSION, "6".repeat(64), 1234)
-
-        assertContains(problems(mod(pinned = other)), "payload.txt pins")
-    }
-
     private fun problems(mod: ArchiveEntries): List<String> = check.check(mod).problems
 
     private fun assertContains(problems: List<String>, fragment: String) {
@@ -270,23 +226,13 @@ class FabricModJarCheckTest {
     private fun mod(
         metadata: Map<String, Any> = outerMetadata(),
         adapters: List<Pair<String, ByteArray>> = defaultAdapters(),
-        pinned: EmbeddedPayloadPin = pin,
         extra: Map<String, ByteArray> = emptyMap(),
     ): ArchiveEntries {
         val entries = linkedMapOf(
             FabricModLayout.MOD_METADATA to JsonOutput.toJson(metadata).toByteArray(),
             classEntry(FabricModLayout.SERVER_ENTRYPOINT) to classFile(references = listOf("net/fabricmc/loader/api/FabricLoader"), strings = listOf(FabricModLayout.ADAPTER_ENTRYPOINT_KEY)),
-            "${FabricModLayout.PAYLOAD_PIN_DIRECTORY}/${EmbeddedPayloadPin.FILE_NAME}" to pinned.write().toByteArray(),
-            "${FabricModLayout.BUNDLED_LIBRARIES_DIRECTORY}/$PROTO_JAR" to jar(emptyMap()),
-            "${PluginJarContents.LICENSES_DIRECTORY}/libby-MIT.txt" to "MIT".toByteArray(),
-            "LICENSE" to "AGPL".toByteArray(),
-            "THIRD_PARTY_NOTICES.md" to "notices".toByteArray(),
-            "gg/modl/update/release-keys.txt" to "keys".toByteArray(),
-            "gg/modl/minecraft/core/boot/PluginLifecycle.class" to CLASS,
             classEntry(FabricModLayout.ADAPTER_INTERFACE) to CLASS,
-            "gg/modl/libs/libby/LibraryManager.class" to CLASS,
             "gg/modl/libs/cirrus/common/CirrusRegistration.class" to CLASS,
-            "gg/modl/libs/signedvelocity/shared/SignedConstants.class" to CLASS,
         )
         adapters.forEach { (name, bytes) -> entries["${FabricModLayout.NESTED_JARS_DIRECTORY}/$name"] = bytes }
         entries.putAll(extra)
@@ -314,7 +260,6 @@ class FabricModJarCheckTest {
         const val VERSION = "3.0.0"
         const val ADAPTER_1_20_1 = "modl-fabric-1_20_1"
         const val ADAPTER_26_4 = "modl-fabric-26_4"
-        const val PROTO_JAR = "proto-3.0.0.jar"
         val PROJECT = FabricModMetadata.Project("modl", VERSION, "tigerbong, byteful", "https://example.invalid", "0.20.1")
         val DESCRIPTION = FabricModMetadata.Description(PROJECT, "moderation")
         const val ADAPTER_CLASS = "gg.modl.minecraft.fabric.ModlFabricAdapter"

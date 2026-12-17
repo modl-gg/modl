@@ -1,5 +1,8 @@
+import gg.modl.build.DistributionJarLayout
 import gg.modl.build.ModlArtifacts
+import gg.modl.build.ModuleHost
 import gg.modl.build.PluginJarContents
+import gg.modl.build.PluginRelocations
 import gg.modl.build.VerifyArchiveSize
 import gg.modl.build.WriteEmbeddedPayloadPin
 import gg.modl.build.fabric.FabricModLayout
@@ -82,19 +85,8 @@ val embeddedPayloadPin = tasks.register<WriteEmbeddedPayloadPin>("embeddedPayloa
 tasks.shadowJar {
     archiveBaseName = FabricModLayout.OUTER_ARCHIVE_NAME
     archiveClassifier = ""
-    FabricRelocations.ALL.forEach { relocation -> relocate(relocation.pattern, relocation.destination) }
-    exclude("**/module-info.class", "META-INF/maven/**", "META-INF/proguard/**", "META-INF/*.kotlin_module")
+    DistributionJarLayout.pack(this, layout.settingsDirectory, FabricRelocations.ALL, embeddedPayloadPin, runtimeLoadedLibraryFiles)
     from(modMetadata)
-    from(layout.settingsDirectory.file("LICENSE"), layout.settingsDirectory.file("THIRD_PARTY_NOTICES.md"))
-    from(layout.settingsDirectory.dir("licenses")) {
-        into(PluginJarContents.LICENSES_DIRECTORY)
-    }
-    from(embeddedPayloadPin) {
-        into(FabricModLayout.PAYLOAD_PIN_DIRECTORY)
-    }
-    from(runtimeLoadedLibraryFiles) {
-        into(FabricModLayout.BUNDLED_LIBRARIES_DIRECTORY)
-    }
     from(adapterJarFiles) {
         into(FabricModLayout.NESTED_JARS_DIRECTORY)
     }
@@ -104,15 +96,18 @@ val modJarFile = tasks.shadowJar.flatMap { it.archiveFile }
 
 val verifyFabricMod = tasks.register<VerifyFabricMod>("verifyFabricMod") {
     group = "verification"
-    description = "Verifies the Fabric mod jar: its metadata, the nested Minecraft adapters, the payload pin, the bundled libraries, " +
-        "and the shading boundaries"
-    modJar.set(modJarFile)
+    description = "Verifies the Fabric mod jar against the modules it packs: its metadata, the nested Minecraft adapters, " +
+        "the payload pin, the bundled libraries, license texts, and the shading boundaries"
+    distributionJar = modJarFile
     payload.from(embeddedServerPayload)
     bundledLibraries.from(runtimeLoadedLibraryFiles)
-    modId = providers.gradleProperty("plugin.id")
+    packs(configurations.runtimeClasspath.get())
+    hosts = setOf(ModuleHost.FABRIC)
     expectedVersion = project.version.toString()
+    runtimeLoaded = PluginRelocations.SHARED_CLASS_LOADER
+    shaded = FabricRelocations.SHADED_ONLY
+    modId = providers.gradleProperty("plugin.id")
     adapterIds = fabricTargets.map { it.adapterId }.toSet()
-    requiredLicenses = PluginJarContents.BUNDLED_LICENSES
     report = layout.buildDirectory.file("verify-fabric-mod/report.txt")
 }
 

@@ -1,5 +1,6 @@
 package gg.modl.minecraft.core.embedded;
 
+import gg.modl.minecraft.core.PluginJarLayout;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
@@ -27,7 +28,7 @@ class PayloadPinTest {
         for (String broken : new String[] {fixture.replace("sha256 ", "sha "), fixture.replace("version 3.0.0", "version 3.0"),
                 fixture.replace("size 12345678", "size 0"), fixture.replace(PayloadPin.HEADER, "modl-embedded-payload 2")}) {
             IOException refused = assertThrows(IOException.class, () -> PayloadPin.parse(broken));
-            assertTrue(refused.getMessage().contains(PayloadPin.RESOURCE), refused.getMessage());
+            assertTrue(refused.getMessage().contains(PluginJarLayout.EMBEDDED_PAYLOAD_PIN), refused.getMessage());
             assertTrue(refused.getMessage().contains("Download the full modl plugin jar"), refused.getMessage());
         }
     }

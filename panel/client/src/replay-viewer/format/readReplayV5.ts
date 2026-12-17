@@ -46,8 +46,8 @@ import {
   type ReplayWorld,
   type TargetStateData,
 } from './ReplayModel.ts';
-import { MAX_BLOCK_ENTITIES, MAX_BLOCK_STATES, MAX_EVENTS, MAX_FRAME_BYTES, MAX_KEYFRAMES, MAX_SECTIONS, MAX_STRINGS } from './ReplayLimits.ts';
-import { BIOME_CELLS, LIGHT_BYTES, SECTION_VOLUME, SectionBudget, createStates, requireBlock, requireSection } from './WorldLayout.ts';
+import { BIOME_CELLS, MAX_BLOCK_ENTITIES, MAX_BLOCK_STATES, MAX_EVENTS, MAX_FRAME_BYTES, MAX_KEYFRAMES, MAX_SECTIONS, MAX_STRINGS } from './ReplayLimits.ts';
+import { LIGHT_BYTES, SECTION_VOLUME, SectionBudget, createStates, requireBlock, requireSection } from './WorldLayout.ts';
 
 const FIXED_POINT = 4096;
 

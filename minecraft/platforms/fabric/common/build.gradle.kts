@@ -1,3 +1,4 @@
+import gg.modl.build.ModuleHost
 import gg.modl.build.fabric.WriteFabricContractSources
 
 plugins {
@@ -6,6 +7,7 @@ plugins {
 }
 
 modlJava {
+    host = ModuleHost.FABRIC
     release = 17
 }
 

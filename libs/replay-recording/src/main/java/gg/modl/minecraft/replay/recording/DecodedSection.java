@@ -1,13 +1,14 @@
 package gg.modl.minecraft.replay.recording;
 
+import gg.modl.minecraft.replay.format.ReplayLimits;
 import lombok.Getter;
 import org.jspecify.annotations.Nullable;
 
 @Getter
 final class DecodedSection {
-    static final int BLOCKS = 4096;
-    static final int LIGHT_BYTES = 2048;
-    static final int BIOMES = BiomeCells.PER_AXIS * BiomeCells.PER_AXIS * BiomeCells.PER_AXIS;
+    static final int BLOCKS = ReplayLimits.SECTION_STATES;
+    static final int LIGHT_BYTES = BLOCKS / 2;
+    static final int BIOMES = ReplayLimits.BIOME_CELLS;
 
     private final int sectionY;
     private int @Nullable [] states;

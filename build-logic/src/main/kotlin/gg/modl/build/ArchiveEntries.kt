@@ -1,4 +1,4 @@
-package gg.modl.build.fabric
+package gg.modl.build
 
 import groovy.json.JsonSlurper
 import java.io.ByteArrayInputStream

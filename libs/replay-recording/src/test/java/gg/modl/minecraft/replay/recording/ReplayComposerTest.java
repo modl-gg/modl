@@ -94,7 +94,7 @@ class ReplayComposerTest {
         TestPacketEvents.install(ServerVersion.V_26_4);
         Parsed replay = compose(ServerVersion.V_26_4, recording -> {
             recording.enterWorld(WorldPackets.OVERWORLD, "minecraft:overworld", -64, 384, true, DimensionTypes.OVERWORLD, 42);
-            byte[] chunk = modernChunk(ClientVersion.V_26_4, -64, 384, BiomeCells.PER_AXIS + 1, Biomes.DESERT.getId(ClientVersion.V_26_4));
+            byte[] chunk = modernChunk(ClientVersion.V_26_4, -64, 384, ReplayLimits.BIOME_CELLS_PER_AXIS + 1, Biomes.DESERT.getId(ClientVersion.V_26_4));
             recording.storeChunk(0, 0, RawPacket.compress(RawPacket.CHUNK_DATA, chunk, new DeflaterPool(1)), -1, 0, recording.now());
         });
 
@@ -572,7 +572,7 @@ class ReplayComposerTest {
 
         String biomeCell(int x, int y, int z, int cellX, int cellY, int cellZ) {
             ReplayWorldSection section = sections.get((x >> 4) + "," + (y >> 4) + "," + (z >> 4));
-            int cell = (cellY * BiomeCells.PER_AXIS + cellZ) * BiomeCells.PER_AXIS + cellX;
+            int cell = ReplayLimits.biomeCell(cellX, cellY, cellZ);
             return section == null || section.getBiomesCount() <= cell ? "" : strings.get(section.getBiomes(cell));
         }
 

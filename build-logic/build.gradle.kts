@@ -19,6 +19,10 @@ dependencies {
 
 gradlePlugin {
     plugins {
+        create("modlRepositories") {
+            id = "modl.repositories"
+            implementationClass = "gg.modl.build.ModlRepositories"
+        }
         create("modlFabricRepositories") {
             id = "modl.fabric-repositories"
             implementationClass = "gg.modl.build.fabric.FabricRepositories"

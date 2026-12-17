@@ -1,3 +1,8 @@
+biome-cell-x-stride 1
+biome-cell-y-stride 16
+biome-cell-z-stride 4
+biome-cells 64
+biome-cells-per-axis 4
 max-block-entities 65536
 max-block-states 131072
 max-compressed-bytes 10485760

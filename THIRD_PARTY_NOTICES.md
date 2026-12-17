@@ -1,10 +1,10 @@
 # Third-party notices
 
-modl is licensed under the [GNU Affero General Public License v3.0](LICENSE) and contains, or is built with, the third-party components below. Full license texts are in [`licenses/`](licenses/), and every release artifact carries them:
+modl is licensed under the [GNU Affero General Public License v3.0](LICENSE) and contains, or is built with, the third-party components below. Full license texts are in [`licenses/`](licenses/), and every release artifact carries the texts of the components it contains:
 
 | Artifact | `LICENSE` and this file | License texts |
 |---|---|---|
-| Plugin jar | jar root | `META-INF/licenses/` |
+| Plugin jar and Fabric mod jar | jar root | `META-INF/licenses/` |
 | `modl-server-<version>.jar`, and its plain jar in `lib/` of `modl-embedded-<version>.zip` | `META-INF/` | `META-INF/licenses/` |
 | Docker image | `/app` | `/app/licenses/` |
 

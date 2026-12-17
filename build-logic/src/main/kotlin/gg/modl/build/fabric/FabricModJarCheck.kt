@@ -1,8 +1,9 @@
 package gg.modl.build.fabric
 
-import gg.modl.build.EmbeddedPayloadPin
+import gg.modl.build.ArchiveEntries
 import gg.modl.build.ModlPackages
 import gg.modl.build.PackageRelocation
+import gg.modl.build.PluginJarContents
 import gg.modl.build.linkage.ClassFile
 
 class FabricModJarCheck(private val expected: Expectations) {
@@ -10,20 +11,13 @@ class FabricModJarCheck(private val expected: Expectations) {
         val modId: String,
         val version: String,
         val adapterIds: Set<String>,
-        val bundledLibraries: Set<String>,
-        val bundledLibraryClasses: Set<String>,
-        val requiredFiles: List<String>,
-        val payload: EmbeddedPayloadPin,
-        val runtimeLoaded: List<PackageRelocation>,
-        val shaded: List<PackageRelocation>,
+        val relocations: List<PackageRelocation>,
     )
 
     class Result(val problems: List<String>, val adapters: List<FabricAdapterJar>)
 
-    private val unrelocatedPackages = (expected.runtimeLoaded + expected.shaded).map { pathOf(it.pattern) }
-    private val runtimeLoadedPackages = expected.runtimeLoaded.map { pathOf(it.destination) }
-    private val shadedPackages = expected.shaded.map { pathOf(it.destination) }
-    private val bundledLibraryPackages = expected.bundledLibraryClasses.filter { '/' in it }.map { it.substringBeforeLast('/') + "/" }.toSet()
+    private val unrelocatedPackages = expected.relocations.map { pathOf(it.pattern) }
+    private val relocatedPackages = expected.relocations.map { pathOf(it.destination) }
 
     fun check(mod: ArchiveEntries): Result {
         val metadata = mod.json(FabricModLayout.MOD_METADATA)
@@ -34,7 +28,6 @@ class FabricModJarCheck(private val expected: Expectations) {
         problems += outerMetadataProblems(metadata, mod, nested)
         val outerClasses = parsedClasses(OUTER_LABEL, mod, problems)
         problems += outerContentProblems(mod, outerClasses)
-        problems += relocationProblems(OUTER_LABEL, mod, outerClasses)
         nested.forEach { (archive, adapter) -> problems += adapterProblems(archive, adapter, mod) }
         problems += overlapProblems(adapters)
         val ids = adapters.map { it.id }.toSet()
@@ -46,8 +39,8 @@ class FabricModJarCheck(private val expected: Expectations) {
 
     private fun relocationProblems(label: String, archive: ArchiveEntries, classes: Map<String, ClassFile>): List<String> {
         val problems = mutableListOf<String>()
-        (unrelocatedPackages + runtimeLoadedPackages).forEach { prefix ->
-            if (archive.names.any { it.startsWith(prefix) }) problems += "$label ships $prefix; it must be relocated, and runtime-loaded libraries must not ship"
+        (unrelocatedPackages + relocatedPackages).forEach { prefix ->
+            if (archive.names.any { it.startsWith(prefix) }) problems += "$label ships $prefix; only the outer jar carries relocated libraries"
         }
         classes.forEach { (entry, parsed) ->
             unrelocatedPackages.filter { prefix -> parsed.referencedClasses.any { it.startsWith(prefix) } }
@@ -130,25 +123,8 @@ class FabricModJarCheck(private val expected: Expectations) {
             GAME_PACKAGES.filter { prefix -> parsed.referencedClasses.any { it.startsWith(prefix) } }
                 .forEach { problems += "$entry references $it; only the Minecraft adapters may" }
         }
-        problems += payloadPinProblems(mod.text("${FabricModLayout.PAYLOAD_PIN_DIRECTORY}/${EmbeddedPayloadPin.FILE_NAME}"))
-        mod.files.filter { it.startsWith("${FabricModLayout.PAYLOAD_PIN_DIRECTORY}/") }
-            .filter { it != "${FabricModLayout.PAYLOAD_PIN_DIRECTORY}/${EmbeddedPayloadPin.FILE_NAME}" }
-            .forEach { problems += "$it must not ship; the embedded server is downloaded" }
-        val bundled = mod.files.filter { it.startsWith("${FabricModLayout.BUNDLED_LIBRARIES_DIRECTORY}/") }
-            .map { it.removePrefix("${FabricModLayout.BUNDLED_LIBRARIES_DIRECTORY}/") }.toSet()
-        if (bundled != expected.bundledLibraries) {
-            problems += "${FabricModLayout.BUNDLED_LIBRARIES_DIRECTORY}/ holds ${bundled.sorted()}, not the runtime-loaded ${expected.bundledLibraries.sorted()}"
-        }
         classNames.filterNot { it.startsWith(MODL_PATH) }
             .forEach { problems += "$it is not a modl class; the Fabric mod ships only modl's own and relocated classes, the server and other mods provide the rest" }
-        bundledLibraryPackages.filter { prefix -> classNames.any { it.startsWith(prefix) } }
-            .forEach { problems += "$it belongs to a library bundled in ${FabricModLayout.BUNDLED_LIBRARIES_DIRECTORY}/ and must not ship as classes" }
-        OTHER_MODULES.forEach { (prefix, label) ->
-            if (mod.names.any { it.startsWith(prefix) }) problems += "$label ($prefix) must not ship in the Fabric mod"
-        }
-        shadedPackages.filterNot { prefix -> mod.files.any { it.startsWith(prefix) && it.endsWith(CLASS_SUFFIX) } }
-            .forEach { problems += "the outer jar holds no shaded classes under $it" }
-        (REQUIRED_ENTRIES + expected.requiredFiles).filterNot(mod::has).forEach { problems += "missing $it" }
         return problems
     }
 
@@ -216,13 +192,6 @@ class FabricModJarCheck(private val expected: Expectations) {
             "the adapters ${claiming.map { it.id }.sorted()} all claim Minecraft $minecraft"
         } + adapters.groupBy { it.id }.filterValues { it.size > 1 }.keys.map { "two nested adapters share the id $it" }
 
-    private fun payloadPinProblems(content: String?): List<String> {
-        val pinPath = "${FabricModLayout.PAYLOAD_PIN_DIRECTORY}/${EmbeddedPayloadPin.FILE_NAME}"
-        if (content == null) return listOf("missing $pinPath")
-        val pin = runCatching { EmbeddedPayloadPin.parse(content) }.getOrElse { return listOf("$pinPath: ${it.message}") }
-        return if (pin == expected.payload) emptyList() else listOf("$pinPath pins ${pin.fileName} ${pin.sha256}, not the built ${expected.payload.fileName}")
-    }
-
     private fun parsedClasses(label: String, archive: ArchiveEntries, problems: MutableList<String>): Map<String, ClassFile> =
         archive.classes().mapNotNull { (entry, bytes) ->
             runCatching { entry to ClassFile.parse(bytes) }.getOrElse {
@@ -236,41 +205,25 @@ class FabricModJarCheck(private val expected: Expectations) {
     private fun pathOf(packageName: String): String = packageName.replace('.', '/') + "/"
 
     private fun allowedInAdapter(entry: String, adapterId: String): Boolean =
-        entry.startsWith(ADAPTER_CLASSES) || entry == MANIFEST || entry == FabricModLayout.MOD_METADATA ||
+        entry.startsWith(ADAPTER_CLASSES) || entry == PluginJarContents.MANIFEST || entry == FabricModLayout.MOD_METADATA ||
             entry == FabricModLayout.mixinConfig(adapterId) || entry == FabricModLayout.refmap(adapterId)
 
     private fun classEntry(binaryName: String): String = binaryName.replace('.', '/') + ".class"
 
-    private companion object {
-        const val SERVER_KEY = "server"
-        const val JAR_SUFFIX = ".jar"
-        const val MANIFEST = "META-INF/MANIFEST.MF"
-        const val CLASS_SUFFIX = ".class"
-        const val OUTER_LABEL = "the outer jar"
-        val TRAILING_ZEROS = Regex("(\\.0)+$")
-        val ADAPTER_INTERFACE_NAME = FabricModLayout.internalName(FabricModLayout.ADAPTER_INTERFACE)
-        val ADAPTER_CLASSES = ADAPTER_INTERFACE_NAME.substringBeforeLast('/') + "/"
-        val MODL_PATH = FabricModLayout.internalName(ModlPackages.ROOT) + "/"
-        val NESTED_PREFIX = "${FabricModLayout.NESTED_JARS_DIRECTORY}/"
-        val MIXIN_PATH = FabricModLayout.MIXIN_PACKAGE.replace('.', '/') + "/"
-        val ADAPTER_ID = Regex(Regex.escape(FabricModLayout.ADAPTER_ID_PREFIX) + "[0-9]+(_[0-9]+)+")
-        val EXACT_RELEASE = Regex("[0-9]+(\\.[0-9]+)+")
-        val GAME_PACKAGES = listOf("net/minecraft/", "net/fabricmc/fabric/", "org/spongepowered/")
+    companion object {
+        private const val SERVER_KEY = "server"
+        private const val JAR_SUFFIX = ".jar"
+        private const val OUTER_LABEL = "the outer jar"
+        private val TRAILING_ZEROS = Regex("(\\.0)+$")
+        private val ADAPTER_INTERFACE_NAME = FabricModLayout.internalName(FabricModLayout.ADAPTER_INTERFACE)
+        private val ADAPTER_CLASSES = ADAPTER_INTERFACE_NAME.substringBeforeLast('/') + "/"
+        private val MODL_PATH = FabricModLayout.internalName(ModlPackages.ROOT) + "/"
+        private val NESTED_PREFIX = "${FabricModLayout.NESTED_JARS_DIRECTORY}/"
+        private val MIXIN_PATH = FabricModLayout.MIXIN_PACKAGE.replace('.', '/') + "/"
+        private val ADAPTER_ID = Regex(Regex.escape(FabricModLayout.ADAPTER_ID_PREFIX) + "[0-9]+(_[0-9]+)+")
+        private val EXACT_RELEASE = Regex("[0-9]+(\\.[0-9]+)+")
+        private val GAME_PACKAGES = listOf("net/minecraft/", "net/fabricmc/fabric/", "org/spongepowered/")
 
-        val OTHER_MODULES = listOf(
-            "gg/modl/backend/" to "embedded server classes",
-            "gg/modl/minecraft/spigot/" to "Spigot platform classes",
-            "gg/modl/minecraft/velocity/" to "Velocity platform classes",
-            "gg/modl/minecraft/bungee/" to "BungeeCord platform classes",
-            "gg/modl/minecraft/replay/recording/" to "the replay recorder (Fabric servers record no replays)",
-        )
-
-        val REQUIRED_ENTRIES = listOf(
-            "gg/modl/minecraft/core/boot/PluginLifecycle.class",
-            FabricModLayout.internalName(FabricModLayout.ADAPTER_INTERFACE) + ".class",
-            "gg/modl/update/release-keys.txt",
-            "LICENSE",
-            "THIRD_PARTY_NOTICES.md",
-        )
+        fun isNestedJar(entry: String): Boolean = entry.startsWith(NESTED_PREFIX)
     }
 }

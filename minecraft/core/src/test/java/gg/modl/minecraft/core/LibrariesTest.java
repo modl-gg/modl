@@ -42,13 +42,13 @@ class LibrariesTest {
 
     @Test
     void theProtoClassesComeFromTheBundledLibrariesOfThePluginJar() {
-        assertEquals(Libraries.BUNDLED_DIRECTORY, Libraries.PROTO.getBundledDirectory());
+        assertEquals(PluginJarLayout.BUNDLED_LIBRARIES_DIRECTORY, Libraries.PROTO.getBundledDirectory());
         pinnedLibraries().stream()
                 .filter(library -> library.getGroupId().startsWith("gg{}modl"))
                 .forEach(library -> assertEquals("proto", library.getArtifactId(), library.toString()));
         assertTrue(everyPlatformLibrary().stream().filter(LibraryRecord::isBundled).allMatch(library ->
                 library.getArtifactId().equals(Libraries.PROTO.getArtifactId())
-                        && Libraries.BUNDLED_DIRECTORY.equals(library.getBundledDirectory())));
+                        && PluginJarLayout.BUNDLED_LIBRARIES_DIRECTORY.equals(library.getBundledDirectory())));
     }
 
     @Test

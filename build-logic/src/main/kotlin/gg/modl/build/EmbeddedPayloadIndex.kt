@@ -61,7 +61,7 @@ abstract class EmbeddedPayloadIndex : DefaultTask() {
         )
         val directory = outputDirectory.get().asFile
         directory.resolve(ServerLibraryIndex.FILE_NAME_IN_PAYLOAD).writeText(index.write())
-        directory.resolve(VERSION_FILE).writeText("${payloadVersion.get()}\n")
+        directory.resolve(EmbeddedPayloadArchive.VERSION_FILE).writeText("${payloadVersion.get()}\n")
     }
 
     data class ResolvedLibrary(val fileName: String, val downloadFrom: MavenCoordinates?) : Serializable {
@@ -84,9 +84,5 @@ abstract class EmbeddedPayloadIndex : DefaultTask() {
                 }
             }
         }
-    }
-
-    private companion object {
-        const val VERSION_FILE = "version.txt"
     }
 }

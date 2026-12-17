@@ -1,7 +1,12 @@
+import gg.modl.build.ModuleHost
 import gg.modl.build.VerifyVersionLine
 
 plugins {
     id("modl.cirrus-module")
+}
+
+modlJava {
+    host = ModuleHost.SPIGOT
 }
 
 dependencies {
