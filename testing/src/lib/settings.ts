@@ -6,7 +6,7 @@ import { HARNESS_ROOT } from "./paths";
 
 export interface MemoryProfile {
   limit: string;
-  heapMb: number;
+  nonHeapMb: number;
 }
 
 export interface HarnessSettings {
@@ -72,15 +72,15 @@ export function settings(): HarnessSettings {
     botVersionOverride: optionalText("MODL_TEST_BOT_VERSION"),
     embeddedHost: {
       limit: text("MODL_TEST_EMBEDDED_MEMORY", "3g"),
-      heapMb: integer("MODL_TEST_EMBEDDED_HEAP_MB", 2048),
+      nonHeapMb: integer("MODL_TEST_EMBEDDED_NON_HEAP_MB", 1536),
     },
     memberHost: {
       limit: text("MODL_TEST_MEMBER_MEMORY", "2g"),
-      heapMb: integer("MODL_TEST_MEMBER_HEAP_MB", 1280),
+      nonHeapMb: integer("MODL_TEST_MEMBER_NON_HEAP_MB", 768),
     },
     remotePaper: {
       limit: text("MODL_TEST_REMOTE_PAPER_MEMORY", "2g"),
-      heapMb: integer("MODL_TEST_REMOTE_PAPER_HEAP_MB", 1280),
+      nonHeapMb: integer("MODL_TEST_REMOTE_PAPER_NON_HEAP_MB", 768),
     },
     backendHeapMb: integer("MODL_TEST_BACKEND_HEAP_MB", 1024),
     pidsLimit: integer("MODL_TEST_PIDS_LIMIT", 512),

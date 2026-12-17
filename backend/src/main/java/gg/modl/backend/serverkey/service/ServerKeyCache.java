@@ -1,8 +1,8 @@
 package gg.modl.backend.serverkey.service;
 
 import com.github.benmanes.caffeine.cache.Cache;
-import com.github.benmanes.caffeine.cache.Caffeine;
 import com.github.benmanes.caffeine.cache.Expiry;
+import gg.modl.backend.infrastructure.util.Caches;
 import gg.modl.backend.serverkey.ServerKey;
 import gg.modl.backend.serverkey.ServerKeyChangedEvent;
 import gg.modl.backend.serverkey.ServerKeyRevokedEvent;
@@ -74,7 +74,7 @@ public class ServerKeyCache {
     }
 
     private static Cache<String, Optional<ServerKey>> newCache() {
-        return Caffeine.newBuilder()
+        return Caches.newBuilder()
             .maximumSize(MAXIMUM_ENTRIES)
             .expireAfter(new FoundOrMissingExpiry())
             .build();

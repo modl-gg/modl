@@ -19,6 +19,7 @@ public final class SignedVelocity {
             "signedvelocity", "main"
     );
     private final Cache<String, ModificationCache> modificationCache = Caffeine.newBuilder()
+            .executor(Runnable::run)
             .expireAfterWrite(Duration.of(1, ChronoUnit.SECONDS))
             .build();
 

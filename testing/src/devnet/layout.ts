@@ -56,10 +56,10 @@ export interface DevServer {
 }
 
 export const DEV_SERVERS: Record<DevServerName, DevServer> = {
-  proxy: { name: "proxy", kind: "velocity", role: "proxy", memory: { limit: "3328m", heapMb: 2048 } },
-  botgate: { name: "botgate", kind: "velocity", role: "proxy", memory: { limit: "704m", heapMb: 352 } },
-  latest: { name: "latest", kind: "paper", role: "member", memory: { limit: "1664m", heapMb: 1088 } },
-  legacy: { name: "legacy", kind: "paper", role: "member", memory: { limit: "1024m", heapMb: 512 } },
+  proxy: { name: "proxy", kind: "velocity", role: "proxy", memory: { limit: "3328m", nonHeapMb: 1280 } },
+  botgate: { name: "botgate", kind: "velocity", role: "proxy", memory: { limit: "704m", nonHeapMb: 352 } },
+  latest: { name: "latest", kind: "paper", role: "member", memory: { limit: "1664m", nonHeapMb: 576 } },
+  legacy: { name: "legacy", kind: "paper", role: "member", memory: { limit: "1024m", nonHeapMb: 512 } },
 };
 
 export function devContainerName(service: string): string {

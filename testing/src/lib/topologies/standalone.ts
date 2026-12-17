@@ -49,7 +49,7 @@ export const standalone: TopologyDefinition = {
 
   compose(context: PrepareContext): string {
     return renderCompose(context.state, {
-      [PAPER]: paperService({ state: context.state, spec: paperSpec(), heapMb: settings().embeddedHost.heapMb, hostsPanel: true }),
+      [PAPER]: paperService({ state: context.state, spec: paperSpec(), hostsPanel: true }),
     });
   },
 

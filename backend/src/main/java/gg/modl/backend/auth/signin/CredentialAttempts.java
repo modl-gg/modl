@@ -1,11 +1,11 @@
 package gg.modl.backend.auth.signin;
 
 import com.github.benmanes.caffeine.cache.Cache;
-import com.github.benmanes.caffeine.cache.Caffeine;
 import gg.modl.backend.auth.AuthFailures;
 import gg.modl.backend.email.EmailAddressUtil;
 import gg.modl.backend.infrastructure.ratelimit.BucketPool;
 import gg.modl.backend.infrastructure.ratelimit.BucketSpec;
+import gg.modl.backend.infrastructure.util.Caches;
 import gg.modl.backend.infrastructure.web.ClientNetwork;
 import io.github.bucket4j.Bucket;
 import io.github.bucket4j.ConsumptionProbe;
@@ -34,7 +34,7 @@ public class CredentialAttempts {
         new AttemptPolicy(EMAIL_CODE_CLIENT, Optional.empty(), Optional.empty());
 
     private final BucketPool bucketPool;
-    private final Cache<String, Boolean> signedInNetworks = Caffeine.newBuilder()
+    private final Cache<String, Boolean> signedInNetworks = Caches.newBuilder()
         .maximumSize(MAX_SIGNED_IN_NETWORKS)
         .expireAfterWrite(SIGNED_IN_NETWORK_MEMORY)
         .build();

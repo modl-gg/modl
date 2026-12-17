@@ -1,7 +1,6 @@
 package gg.modl.backend.ai.catalog;
 
 import com.github.benmanes.caffeine.cache.Cache;
-import com.github.benmanes.caffeine.cache.Caffeine;
 import gg.modl.backend.ai.model.AiConnection;
 import gg.modl.backend.ai.model.AiDeadline;
 import gg.modl.backend.ai.model.AiFailureKind;
@@ -9,6 +8,7 @@ import gg.modl.backend.ai.model.AiModelInfo;
 import gg.modl.backend.ai.model.AiModelListing;
 import gg.modl.backend.ai.model.AiModelMetadata;
 import gg.modl.backend.ai.protocol.AiProtocolClients;
+import gg.modl.backend.infrastructure.util.Caches;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -34,7 +34,7 @@ public class AiModelCatalogService implements AiModelMetadata {
 
     private final AiProtocolClients clients;
     private final Clock clock;
-    private final Cache<String, Listed> listings = Caffeine.newBuilder()
+    private final Cache<String, Listed> listings = Caches.newBuilder()
         .maximumSize(CAPACITY)
         .expireAfterWrite(RETENTION)
         .build();

@@ -1,10 +1,10 @@
 package gg.modl.backend.auth;
 
 import com.github.benmanes.caffeine.cache.Cache;
-import com.github.benmanes.caffeine.cache.Caffeine;
 import gg.modl.backend.email.EmailAddressUtil;
 import gg.modl.backend.email.ValidityPeriod;
 import gg.modl.backend.infrastructure.logging.OperatorNotice;
+import gg.modl.backend.infrastructure.util.Caches;
 import java.time.Duration;
 import java.time.Instant;
 import org.springframework.stereotype.Component;
@@ -19,7 +19,7 @@ public class LoginLockoutNotice {
 
     public LoginLockoutNotice(OperatorNotice operatorNotice, AuthConfiguration authConfiguration) {
         this.operatorNotice = operatorNotice;
-        this.announcedLockouts = Caffeine.newBuilder()
+        this.announcedLockouts = Caches.newBuilder()
             .expireAfterWrite(Duration.ofSeconds(authConfiguration.getEmailCodeFailureWindowSeconds()))
             .maximumSize(MAX_TRACKED_LOCKOUTS)
             .build();

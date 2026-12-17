@@ -1,9 +1,9 @@
 package gg.modl.backend.auth.signin;
 
 import com.github.benmanes.caffeine.cache.Cache;
-import com.github.benmanes.caffeine.cache.Caffeine;
 import gg.modl.backend.auth.session.AuthMethod;
 import gg.modl.backend.auth.totp.SecondFactorMethod;
+import gg.modl.backend.infrastructure.util.Caches;
 import gg.modl.backend.infrastructure.util.IdGenerator;
 import java.time.Duration;
 import java.util.List;
@@ -20,7 +20,7 @@ public class SecondFactorChallenges {
     static final int MAX_FAILURES = 5;
     private static final int MAX_CHALLENGES = 4096;
 
-    private final Cache<String, Entry> challenges = Caffeine.newBuilder()
+    private final Cache<String, Entry> challenges = Caches.newBuilder()
         .expireAfterWrite(LIFETIME)
         .maximumSize(MAX_CHALLENGES)
         .build();

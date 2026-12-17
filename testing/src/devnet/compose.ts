@@ -5,7 +5,7 @@ import { PANEL_JAVA_VERSION, temurinJre } from "../lib/java-runtime";
 import { jarEntry, PAPER_BUILDS, type PaperLaunch } from "../lib/paper";
 import { CONTAINER_ASSETS_DIR } from "../lib/paths";
 import { hostUser, settings } from "../lib/settings";
-import { CONTAINER_DATA_DIR, entryEnvironment, entryVolume, identityMounts, velocityJvmOptions, writeIdentityFiles } from "../lib/topologies/compose";
+import { CONTAINER_DATA_DIR, entryEnvironment, entryVolume, heapMegabytes, identityMounts, velocityJvmOptions, writeIdentityFiles } from "../lib/topologies/compose";
 import { embeddedServerDir } from "../lib/topologies/server-files";
 import { writeText } from "../lib/util";
 import {
@@ -46,7 +46,7 @@ function velocityLaunch(heapMb: number): DevLaunch {
 }
 
 function launchOf(name: DevServerName): DevLaunch {
-  const heapMb = DEV_SERVERS[name].memory.heapMb;
+  const heapMb = heapMegabytes(DEV_SERVERS[name].memory);
   switch (name) {
     case "proxy":
     case "botgate":

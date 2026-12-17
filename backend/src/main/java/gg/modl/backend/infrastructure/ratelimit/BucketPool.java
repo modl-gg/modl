@@ -1,7 +1,7 @@
 package gg.modl.backend.infrastructure.ratelimit;
 
 import com.github.benmanes.caffeine.cache.Cache;
-import com.github.benmanes.caffeine.cache.Caffeine;
+import gg.modl.backend.infrastructure.util.Caches;
 import io.github.bucket4j.Bandwidth;
 import io.github.bucket4j.Bucket;
 import io.github.bucket4j.TimeMeter;
@@ -34,7 +34,7 @@ public class BucketPool {
     }
 
     private static Cache<String, Bucket> newNamespace(BucketSpec spec) {
-        return Caffeine.newBuilder()
+        return Caches.newBuilder()
             .maximumSize(MAX_BUCKETS_PER_NAMESPACE)
             .expireAfterAccess(spec.refillDuration().plus(IDLE_EXPIRY_MARGIN))
             .build();
