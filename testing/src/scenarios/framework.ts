@@ -13,11 +13,26 @@ import { settings } from "../lib/settings";
 import type { LineName, TopologyName, UpOptions } from "../lib/state";
 import { errorDetail, errorMessage, sleep, type Awaitable, truncate, uniquePlayerName, writeJson } from "../lib/util";
 
+export interface Coverage {
+  lines: "every" | "reference";
+  topologies: "every" | "one-per-core-platform" | "one-per-backend" | "one";
+}
+
+export const COVERAGE = {
+  everywhere: { lines: "every", topologies: "every" },
+  referenceLine: { lines: "reference", topologies: "every" },
+  oneTopology: { lines: "every", topologies: "one" },
+  onePerCorePlatform: { lines: "every", topologies: "one-per-core-platform" },
+  referenceLinePerBackend: { lines: "reference", topologies: "one-per-backend" },
+  once: { lines: "reference", topologies: "one" },
+} as const satisfies Record<string, Coverage>;
+
 export interface Scenario {
   name: string;
   description: string;
   topologies: readonly TopologyName[];
   lines?: readonly LineName[];
+  coverage?: Coverage;
   setupPhase?: SetupPhase;
   unsupportedBy?(options: UpOptions): string | null;
   run(t: ScenarioContext): Promise<void>;

@@ -19,7 +19,7 @@ import { lineOf } from "../lib/lines";
 import { settings } from "../lib/settings";
 import { SETUP_REPLAY_CHOICE, SETUP_STEPS, setupStepEnum, type SetupStep } from "../lib/setup-choices";
 import { isMinecraftKind, type TopologyName, type UpOptions } from "../lib/state";
-import { defineScenario, type ScenarioContext } from "./framework";
+import { COVERAGE, defineScenario, type ScenarioContext } from "./framework";
 import { linkOwnerAccount } from "./support";
 
 const SETUP_TOPOLOGIES: readonly TopologyName[] = ["standalone", "network", "remote"];
@@ -379,6 +379,7 @@ export const setupNoConsole = defineScenario({
   name: "setup-no-console",
   description: "an owner without a working console claims a fresh instance with only the code from the setup code file at its documented location",
   topologies: SETUP_TOPOLOGIES,
+  coverage: COVERAGE.referenceLine,
   setupPhase: SetupPhases.unclaimed,
   unsupportedBy: requireNoPresetOwner,
   async run(t: ScenarioContext) {
@@ -408,6 +409,7 @@ export const setupConfigClaim = defineScenario({
   name: "setup-config-claim",
   description: "with the owner email preset in the configuration nobody can claim the instance, and the owner signs in once with the owner sign-in code from the code file",
   topologies: SETUP_TOPOLOGIES,
+  coverage: COVERAGE.referenceLine,
   setupPhase: SetupPhases.ownerSignIn,
   unsupportedBy: requirePresetOwner,
   async run(t: ScenarioContext) {

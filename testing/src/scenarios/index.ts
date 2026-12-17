@@ -179,9 +179,10 @@ export interface SuiteSummary {
 export interface SuiteResult {
   scenario: string;
   status: ScenarioReport["status"];
+  seconds?: number | undefined;
   reason?: string | undefined;
   report?: string | undefined;
-  firstAttempt?: { reason?: string | undefined; report?: string | undefined };
+  firstAttempt?: { seconds?: number | undefined; reason?: string | undefined; report?: string | undefined };
 }
 
 function sameEnvironment(current: UpOptions, wanted: UpOptions): boolean {
@@ -206,6 +207,11 @@ async function prepareEnvironment(wanted: UpOptions | null, logger: Logger): Pro
   return Environment.current(logger);
 }
 
+function secondsOf(outcome: ScenarioReport): number | undefined {
+  if (outcome.finishedAt === undefined) return undefined;
+  return (Date.parse(outcome.finishedAt) - Date.parse(outcome.startedAt)) / 1000;
+}
+
 interface SuiteTarget {
   topology: TopologyName;
   line: LineName;
@@ -217,7 +223,7 @@ async function runScenarios(names: readonly string[], options: SuiteOptions, log
     throwIfCancelled();
     const { report: outcome } = await runScenario(scenario, environment, logger);
     if (outcome.status !== "failed" || options.retryFailed !== true) {
-      results.push({ scenario: outcome.scenario, status: outcome.status, reason: outcome.reason, report: outcome.file });
+      results.push({ scenario: outcome.scenario, status: outcome.status, seconds: secondsOf(outcome), reason: outcome.reason, report: outcome.file });
       continue;
     }
     logger.warn(`${scenario.name} failed (${outcome.reason ?? "no reason"}); running it once more`);
@@ -226,9 +232,10 @@ async function runScenarios(names: readonly string[], options: SuiteOptions, log
     results.push({
       scenario: retry.scenario,
       status: retry.status,
+      seconds: secondsOf(retry),
       reason: retry.reason,
       report: retry.file,
-      firstAttempt: { reason: outcome.reason, report: outcome.file },
+      firstAttempt: { seconds: secondsOf(outcome), reason: outcome.reason, report: outcome.file },
     });
   }
   return { topology: environment.state.topology, line: environment.state.options.line };

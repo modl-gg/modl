@@ -7,7 +7,7 @@ import { ConsolePatterns } from "../lib/contract";
 import { runDocker } from "../lib/docker";
 import { REPO_ROOT } from "../lib/paths";
 import { connectionFile, embeddedServerDir, modlDir, patchConnection } from "../lib/topologies/server-files";
-import { defineScenario, type ScenarioContext } from "./framework";
+import { COVERAGE, defineScenario, type ScenarioContext } from "./framework";
 import { serverReloads } from "./support";
 
 const PINNED_RELEASE = join(REPO_ROOT, "backend/src/main/resources/gg/modl/backend/tunnel/cloudflared/cloudflared-release.txt");
@@ -80,6 +80,7 @@ export const cloudflareTunnel = defineScenario({
   name: "cloudflare-tunnel",
   description: "embedded.tunnel with a well-formed but unknown token: the pinned cloudflared is downloaded and verified, the panel listens on 127.0.0.1 only, the not-connected notice appears with no other unexpected line, and /reload leaves no cloudflared behind",
   topologies: ["standalone"],
+  coverage: COVERAGE.once,
   async run(t: ScenarioContext) {
     const server = t.coreServer;
     const dir = t.env.server(server).dataDir;

@@ -2,6 +2,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { yamlText } from "../config-files";
 import { harnessLabels } from "../docker";
+import { slotSubnetOctet } from "../host-slot";
 import { panelHostJava } from "../java-runtime";
 import { javaImage, lineOf } from "../lines";
 import { CHECKOUT_ID, CONTAINER_ASSETS_DIR, HARNESS_LANE } from "../paths";
@@ -74,7 +75,7 @@ export interface JavaService {
 
 const MEMORY_LIMIT = /^(\d+)([mg])$/i;
 
-function memoryMegabytes(limit: string): number {
+export function memoryMegabytes(limit: string): number {
   const match = MEMORY_LIMIT.exec(limit);
   if (!match?.[1] || !match[2]) throw new Error(`memory limit '${limit}' must look like 3g or 2048m`);
   return Number(match[1]) * (match[2].toLowerCase() === "g" ? 1024 : 1);
@@ -171,11 +172,11 @@ export interface ComposeInclude {
   project_directory: string;
 }
 
-const TOPOLOGY_SUBNETS: Record<TopologyName, string> = {
-  standalone: "10.231.10",
-  network: "10.231.20",
-  "network-bungee": "10.231.30",
-  remote: "10.231.40",
+const TOPOLOGY_SUBNETS: Record<TopologyName, number> = {
+  standalone: 10,
+  network: 20,
+  "network-bungee": 30,
+  remote: 40,
 };
 const FIRST_STATIC_HOST = 10;
 
@@ -190,7 +191,7 @@ function withStaticAddresses(prefix: string, services: Record<string, object>): 
 
 export function renderCompose(state: EnvironmentState, services: Record<string, object>, include: ComposeInclude[] = []): string {
   const mirror = state.options.updateFixture ? { [RELEASE_MIRROR_SERVICE]: releaseMirrorService(state.project) } : {};
-  const prefix = TOPOLOGY_SUBNETS[state.topology];
+  const prefix = `10.231.${String(slotSubnetOctet(TOPOLOGY_SUBNETS[state.topology]))}`;
   writeContainerIdentity(state);
   return yamlText({
     name: state.project,

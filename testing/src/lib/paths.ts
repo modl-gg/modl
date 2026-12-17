@@ -9,7 +9,7 @@ export const SOURCE_DIR = join(HARNESS_ROOT, "src");
 export const CACHE_DIR = join(HARNESS_ROOT, ".cache");
 export const UPDATE_FIXTURE_DIR = join(CACHE_DIR, "updates");
 export const ARTIFACT_DIR = join(CACHE_DIR, "artifacts");
-export const BUNDLER_DIR = join(CACHE_DIR, "bundler");
+export const BUNDLER_DIR = join(CACHE_DIR, "server-installs");
 const LANE_NAME = /^[a-z0-9-]{1,32}$/;
 
 function laneFromEnvironment(): string | null {

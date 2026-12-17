@@ -3,7 +3,7 @@ import { DatabaseMoveEndpoints, DatabaseMoveEnums, DatabaseMoveMessages, UpdateM
 import { HttpStatus, jsonField, jsonObject, jsonString, type HttpResult } from "../lib/http";
 import { PostgresSidecar, type PostgresConnection } from "../lib/postgres-sidecar";
 import { errorMessage, removePath } from "../lib/util";
-import { defineScenario, type ScenarioContext } from "./framework";
+import { COVERAGE, defineScenario, type ScenarioContext } from "./framework";
 import { expectJoinRefused, ownerSession } from "./support";
 import { awaitConsole, dataDirectory, expectDataIntact, expectSessionKept, seedBan, UPDATE_TIMEOUT_MS } from "./update-support";
 
@@ -105,6 +105,7 @@ export const databaseMove = defineScenario({
   name: "database-move",
   description: "Settings > System > Database moves the built-in SQLite database to PostgreSQL and back, restarting only the built-in panel",
   topologies: ["standalone"],
+  coverage: COVERAGE.once,
   async run(t: ScenarioContext) {
     try {
       await t.step("the PostgreSQL image is present", async () => PostgresSidecar.pull(), { timeoutMs: PULL_TIMEOUT_MS });

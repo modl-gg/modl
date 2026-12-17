@@ -1,4 +1,3 @@
-import { existsSync, mkdirSync } from "node:fs";
 import { basename, join } from "node:path";
 import { ARTIFACTS, artifactPath, ensureArtifact, jarsUnder, type ArtifactId, type FillPin, type PaperArtifactId } from "./artifacts";
 import { runOneShot } from "./docker";
@@ -7,9 +6,9 @@ import { ConnectedPlatforms, type ConnectedPlatform } from "./contract";
 import { temurinJre } from "./java-runtime";
 import type { Logger } from "./log";
 import { ARTIFACT_DIR, BUNDLER_DIR } from "./paths";
+import { publishOnce } from "./published-directory";
 import { hostUser } from "./settings";
 import { installPlugins, writePaperFiles, type ProxyForwarding } from "./topologies/server-files";
-import { writeText } from "./util";
 
 export interface PaperLaunch {
   jar: string;
@@ -175,20 +174,18 @@ export abstract class PaperBuild implements GameServerBuild {
 
   async prepare(logger: Logger): Promise<void> {
     await ensureArtifact(this.artifact, logger);
-    const marker = join(this.patchDir, ".patched");
-    if (existsSync(marker)) return;
-    mkdirSync(this.patchDir, { recursive: true });
-    logger.info(`pre-patching ${this.pin.file} once (downloads the vanilla server from Mojang)`);
-    await runOneShot({
-      image: temurinJre(this.java),
-      user: hostUser(),
-      workdir: this.patchWorkdir,
-      volumes: [`${ARTIFACT_DIR}:/server:ro`, `${this.patchDir}:/bundler`],
-      environment: { HOME: "/tmp" },
-      command: ["java", ...this.patchOptions, "-Dpaperclip.patchonly=true", "-jar", `/server/${this.pin.file}`],
-      timeoutMs: 600_000,
+    await publishOnce(this.patchDir, async (staging) => {
+      logger.info(`pre-patching ${this.pin.file} once (downloads the vanilla server from Mojang)`);
+      await runOneShot({
+        image: temurinJre(this.java),
+        user: hostUser(),
+        workdir: this.patchWorkdir,
+        volumes: [`${ARTIFACT_DIR}:/server:ro`, `${staging}:/bundler`],
+        environment: { HOME: "/tmp" },
+        command: ["java", ...this.patchOptions, "-Dpaperclip.patchonly=true", "-jar", `/server/${this.pin.file}`],
+        timeoutMs: 600_000,
+      });
     });
-    writeText(marker, new Date().toISOString());
   }
 
   patchedJars(): string[] {

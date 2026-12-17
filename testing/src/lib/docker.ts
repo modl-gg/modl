@@ -33,6 +33,23 @@ export async function dockerAvailability(): Promise<DockerAvailability> {
   }
 }
 
+export interface DockerResources {
+  cpus: number;
+  memoryMb: number;
+}
+
+const BYTES_PER_MEGABYTE = 1024 * 1024;
+
+export async function dockerResources(): Promise<DockerResources> {
+  const info = await runDocker(["info", "--format", "{{.NCPU}} {{.MemTotal}}"], { timeoutMs: 20_000 });
+  const [cpus = "", bytes = ""] = info.stdout.trim().split(/\s+/);
+  const resources = { cpus: Number(cpus), memoryMb: Math.floor(Number(bytes) / BYTES_PER_MEGABYTE) };
+  if (!Number.isInteger(resources.cpus) || resources.cpus < 1 || !Number.isFinite(resources.memoryMb) || resources.memoryMb < 1) {
+    throw new Error(`docker info reported no usable CPU count and memory: '${info.stdout.trim()}'`);
+  }
+  return resources;
+}
+
 export async function pullIfMissing(image: string, timeoutMs: number): Promise<void> {
   const present = await runDocker(["image", "inspect", image], { allowFailure: true });
   if (present.code !== 0) await runDocker(["pull", image], { timeoutMs });

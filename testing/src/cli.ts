@@ -13,11 +13,11 @@ import type { SetupCodeSource } from "./lib/instance";
 import { doctorReport, instanceOverview } from "./lib/overview";
 import { errorDetail, offlineUuid } from "./lib/util";
 import { runSuite, scenarioCatalog, scenarioMatrix, suiteAutoUp } from "./scenarios/index";
-import { isMatrixTier, MATRIX_TIERS, runMatrix } from "./matrix";
+import { isMatrixTier, MATRIX_TIERS, planMatrix, runMatrix } from "./matrix";
 
 const logger = createLogger("modl-testing");
 
-const BOOLEAN_FLAGS = new Set(["fresh", "keep-data", "down", "since-mark", "without-proxy-packetevents", "defer-setup", "update-fixture", "file", "help", "retry-failed", "real-client"]);
+const BOOLEAN_FLAGS = new Set(["fresh", "keep-data", "down", "since-mark", "without-proxy-packetevents", "defer-setup", "update-fixture", "file", "help", "retry-failed", "real-client", "plan"]);
 
 function upRequestFrom(flags: ParsedArgs["flags"]): Omit<UpRequest, "topology"> {
   return {
@@ -115,10 +115,15 @@ Bots (kept alive by a background daemon between calls)
 Scenarios
   scenario <name...|all> [--up <topology>] [--down] [--retry-failed] [up flags]   --down also tears down on Ctrl+C; --retry-failed runs a failed scenario once more and reports a pass as flaky
   list
-  matrix [--tier quick|full|ci|fabric] [--lanes 1|2]   run scenario jobs in parallel lanes (each boots fresh and tears down);
-                                        writes reports/matrix/<time>/summary.md; quick: standalone and network on latest; ci: standalone only;
+  matrix [--tier quick|full|ci|fabric] [--lanes <n>] [--plan]
+                                        run scenario jobs on parallel lanes (each boots fresh and tears down), longest first,
+                                        as many at once as the lanes and Docker's memory allow; writes reports/matrix/<time>/summary.md;
+                                        quick: standalone and network on latest; ci: standalone only; full: every Paper line and topology;
                                         fabric: every Fabric line standalone, the oldest and newest also remote and network;
-                                        with MODL_TEST_LANE=<name> set, the jobs run in the lanes <name>-main and <name>-network
+                                        a scenario's coverage decides whether it repeats on every line and topology or runs once;
+                                        long jobs are split into parts by the timings learned in .cache/scenario-timings.json;
+                                        --lanes defaults to one per 2 Docker CPUs (at most 5); lane n uses port slot n (MODL_TEST_SLOT);
+                                        --plan prints the jobs and the planned time without running anything
 
 Wiki videos
   video <id...|all>                     boot each video's topology fresh, record it, tear down (runtime data removed);
@@ -300,7 +305,12 @@ async function main(argv: readonly string[]): Promise<number> {
     case "matrix": {
       const tier = flagText(flags, "tier") ?? "quick";
       if (!isMatrixTier(tier)) throw new Error(`--tier must be one of ${MATRIX_TIERS.join(", ")}`);
-      const report = await runMatrix(tier, flagPositiveInteger(flags, "lanes") ?? 2, logger);
+      const lanes = flagPositiveInteger(flags, "lanes") ?? null;
+      if (flagSet(flags, "plan")) {
+        out(await planMatrix(tier, lanes));
+        return 0;
+      }
+      const report = await runMatrix(tier, lanes, logger);
       out(report);
       return report.ok ? 0 : 1;
     }

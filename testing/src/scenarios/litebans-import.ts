@@ -1,7 +1,7 @@
 import { ConsoleCommands, ConsolePatterns, Endpoints, ImportMessages } from "../lib/contract";
 import { HttpStatus, jsonArray, jsonField, jsonString } from "../lib/http";
 import { createSeed, importFilesLeft, installLiteBansFixture, removeLiteBansFixture, type LiteBansSeed } from "../lib/litebans-fixture";
-import { defineScenario, type ScenarioContext } from "./framework";
+import { COVERAGE, defineScenario, type ScenarioContext } from "./framework";
 import { awaitImportEnded, ensureSetupFinished, importedIdOf, isNoteOfKind, latestImportJob, latestImportStatus, playerProfile, typeOrdinalOf } from "./import-support";
 import { expectJoinRefused } from "./support";
 
@@ -62,6 +62,7 @@ export const litebansImport = defineScenario({
   name: "litebans-import",
   description: "the console-only LiteBans import: refusals, preview, choices, a restart while processing, one file per job, a second run and cancel",
   topologies: ["standalone", "remote"],
+  coverage: COVERAGE.referenceLinePerBackend,
   lines: ["latest"],
   async run(t: ScenarioContext) {
     const core = t.coreServer;

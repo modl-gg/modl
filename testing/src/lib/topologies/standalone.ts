@@ -1,4 +1,5 @@
 import { lineOf } from "../lines";
+import { slotPort } from "../host-slot";
 import { settings } from "../settings";
 import { requireServer } from "../state";
 import { paperService, renderCompose } from "./compose";
@@ -15,14 +16,14 @@ function paperSpec(): ServerSpec {
     role: "standalone",
     service: PAPER,
     memory: settings().embeddedHost,
-    ports: { game: 25700, rcon: 25750, http: 18123 },
+    ports: { game: slotPort(25700), rcon: slotPort(25750), http: slotPort(18123) },
   };
 }
 
 export const standalone: TopologyDefinition = {
   name: "standalone",
   description: "Paper (or Fabric) + PacketEvents + modl embedded: the panel runs inside the Minecraft server",
-  panelPort: 18123,
+  panelPort: slotPort(18123),
   roles: { entry: PAPER, core: PAPER, data: PAPER, notices: PAPER },
   servers: () => [paperSpec()],
   artifacts: (options) => lineOf(options).paper.artifacts("none", options.realClient),

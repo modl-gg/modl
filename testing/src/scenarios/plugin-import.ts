@@ -10,7 +10,7 @@ import { lineOf } from "../lib/lines";
 import { FABRIC_LINE_NAMES, type LineName, type TopologyName, type UpOptions } from "../lib/state";
 import { modlDir } from "../lib/topologies/server-files";
 import { offlineUuid, removePath } from "../lib/util";
-import { defineScenario, type Scenario, type ScenarioContext } from "./framework";
+import { COVERAGE, defineScenario, type Coverage, type Scenario, type ScenarioContext } from "./framework";
 import { awaitImportEnded, ensureSetupFinished, isNoteOfKind, latestImportJob, playerProfile, punishmentData, typeOrdinalOf } from "./import-support";
 import { expectJoinRefused } from "./support";
 
@@ -71,6 +71,7 @@ interface SourcePlugin {
   description: string;
   topologies: readonly TopologyName[];
   lines: readonly LineName[];
+  coverage?: Coverage;
   unavailableOn?: Partial<Record<LineName, string>>;
   proxies: Record<ProxyPlatform, ProxyVariant | string>;
   folders: readonly string[];
@@ -377,6 +378,7 @@ function pluginImportScenario(plugin: SourcePlugin): Scenario {
     description: plugin.description,
     topologies: plugin.topologies,
     lines: linesOf(plugin),
+    coverage: plugin.coverage ?? COVERAGE.onePerCorePlatform,
     unsupportedBy: (options) => unsupportedOn(plugin, options),
     async run(t: ScenarioContext) {
       const installed = onTopology(plugin, t.env.state.topology);
@@ -745,6 +747,7 @@ const ADVANCEDBAN_MARIADB: SourcePlugin = {
   description: "the real AdvancedBan 2.3.0 on a MariaDB server: punishments made with its commands arrive in modl, read over the network while it runs",
   topologies: PAPER_TOPOLOGIES,
   lines: ["latest", "1.21", "folia"],
+  coverage: COVERAGE.referenceLinePerBackend,
   runningDuringImport: true,
   prepare: async (t: ScenarioContext, pluginsDir: string) => {
     await MariaDbSidecar.pull();

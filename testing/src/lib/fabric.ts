@@ -1,4 +1,3 @@
-import { existsSync, mkdirSync, mkdtempSync, renameSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { ARTIFACT_IDS, ARTIFACTS, artifactPath, ensureArtifact, isArtifactId, jarsUnder, type ArtifactId } from "./artifacts";
 import type { ServerConsole } from "./console";
@@ -24,6 +23,7 @@ import {
 import { ARTIFACT_DIR, BUNDLER_DIR } from "./paths";
 import { catalogVersion, requireFabricModJar } from "./product";
 import { hostUser } from "./settings";
+import { publishOnce } from "./published-directory";
 import { installMods, writeServerProperties } from "./topologies/server-files";
 import { writeText } from "./util";
 
@@ -62,8 +62,6 @@ function fabricLoaderVersion(): string {
   return catalogVersion("fabric-loader");
 }
 
-const INSTALLED_MARKER = ".installed";
-
 function fabricInstallDir(minecraft: string): string {
   return join(BUNDLER_DIR, `fabric-${minecraft}-${fabricLoaderVersion()}`);
 }
@@ -71,16 +69,13 @@ function fabricInstallDir(minecraft: string): string {
 export async function installFabricServer(minecraft: string, java: number, logger: Logger): Promise<string> {
   await ensureArtifact("fabricInstaller", logger);
   const installDir = fabricInstallDir(minecraft);
-  if (existsSync(join(installDir, INSTALLED_MARKER))) return installDir;
-  logger.info(`installing Fabric loader ${fabricLoaderVersion()} for Minecraft ${minecraft} once (downloads the vanilla server from Mojang)`);
-  mkdirSync(BUNDLER_DIR, { recursive: true });
-  const stagingDir = mkdtempSync(`${installDir}.partial-`);
-  try {
+  await publishOnce(installDir, async (staging) => {
+    logger.info(`installing Fabric loader ${fabricLoaderVersion()} for Minecraft ${minecraft} once (downloads the vanilla server from Mojang)`);
     await runOneShot({
       image: temurinJre(java),
       user: hostUser(),
       workdir: "/tmp",
-      volumes: [`${ARTIFACT_DIR}:/artifacts:ro`, `${stagingDir}:/install`],
+      volumes: [`${ARTIFACT_DIR}:/artifacts:ro`, `${staging}:/install`],
       environment: { HOME: "/tmp" },
       command: [
         "java", "-jar", `/artifacts/${ARTIFACTS.fabricInstaller.file}`, "server", "-dir", "/install",
@@ -88,22 +83,8 @@ export async function installFabricServer(minecraft: string, java: number, logge
       ],
       timeoutMs: 600_000,
     });
-    writeText(join(stagingDir, INSTALLED_MARKER), new Date().toISOString());
-    publishInstall(stagingDir, installDir);
-  } finally {
-    rmSync(stagingDir, { recursive: true, force: true });
-  }
+  });
   return installDir;
-}
-
-function publishInstall(stagingDir: string, installDir: string): void {
-  if (existsSync(join(installDir, INSTALLED_MARKER))) return;
-  rmSync(installDir, { recursive: true, force: true });
-  try {
-    renameSync(stagingDir, installDir);
-  } catch (error) {
-    if (!existsSync(join(installDir, INSTALLED_MARKER))) throw error;
-  }
 }
 
 export interface FabricStartAttempt {

@@ -10,7 +10,7 @@ import {
 } from "../lib/sign-in";
 import { setupStepStatus } from "../lib/instance";
 import type { TotpDevice } from "../lib/totp";
-import { defineScenario, type ScenarioContext } from "./framework";
+import { COVERAGE, defineScenario, type ScenarioContext } from "./framework";
 
 const UNKNOWN_EMAIL = "nobody-here@modl.invalid";
 const TOO_SHORT_PASSWORD = "too short";
@@ -65,6 +65,7 @@ export const passwordLogin = defineScenario({
   name: "password-login",
   description: "the owner sets a password and switches to password sign-in; failures look the same, codes are refused, changing the password ends other sessions",
   topologies: ["standalone", "network", "remote"],
+  coverage: COVERAGE.referenceLinePerBackend,
   async run(t: ScenarioContext) {
     await t.instance.ensureOwnerSession();
     const owner = ownerClient(t);
@@ -130,6 +131,7 @@ export const totpLogin = defineScenario({
   name: "totp-login",
   description: "the owner enrols an authenticator; a replayed code is refused, a password sign-in is challenged, codes and recovery codes complete it once",
   topologies: ["standalone", "network", "remote"],
+  coverage: COVERAGE.referenceLinePerBackend,
   async run(t: ScenarioContext) {
     await t.instance.ensureOwnerSession();
     const owner = ownerClient(t);
@@ -184,6 +186,7 @@ export const secondFactorRequired = defineScenario({
   name: "second-factor-required",
   description: "the owner cannot require 2FA without one; once required, the last factor cannot be removed",
   topologies: ["standalone", "remote"],
+  coverage: COVERAGE.referenceLinePerBackend,
   async run(t: ScenarioContext) {
     await t.instance.ensureOwnerSession();
     const owner = ownerClient(t);
@@ -269,6 +272,7 @@ export const setupPasswordClaim = defineScenario({
   name: "setup-password-claim",
   description: "a fresh instance is claimed with the code and the email, then the sign-in step turns on password sign-in: password sign-in needs the owner's password, a bad length is refused, password login works and no login code is sent or printed",
   topologies: ["standalone", "network", "remote"],
+  coverage: COVERAGE.referenceLine,
   setupPhase: SetupPhases.unclaimed,
   unsupportedBy: (options) => (options.presetAdminEmail === null ? null : "the owner email is preset (--admin-email), so nobody can claim the instance"),
   async run(t: ScenarioContext) {
@@ -336,6 +340,7 @@ export const passwordStaff = defineScenario({
   name: "password-staff",
   description: "an invited staff member joins with a password, cannot manage credentials, and gets a single-use reset link from the owner that ends old sessions",
   topologies: ["standalone", "remote"],
+  coverage: COVERAGE.referenceLinePerBackend,
   async run(t: ScenarioContext) {
     await t.instance.ensureOwnerSession();
     const owner = ownerClient(t);
@@ -408,6 +413,7 @@ export const passwordRestart = defineScenario({
   name: "password-restart",
   description: "the password, the sign-in method and the authenticator survive a restart of the server that holds the data",
   topologies: ["standalone"],
+  coverage: COVERAGE.referenceLinePerBackend,
   async run(t: ScenarioContext) {
     await t.instance.ensureOwnerSession();
     const owner = ownerClient(t);

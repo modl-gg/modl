@@ -3,7 +3,7 @@ import { execInContainer } from "../lib/docker";
 import { RECORD_EVERY_PLAYER } from "../lib/contract";
 import { lineOf } from "../lib/lines";
 import { SETUP_REPLAY_CHOICE } from "../lib/setup-choices";
-import { defineScenario, type ScenarioContext } from "./framework";
+import { COVERAGE, defineScenario, type ScenarioContext } from "./framework";
 import { captureReplayOf } from "./support";
 
 const BOTS = 30;
@@ -92,6 +92,7 @@ export const replayLoad = defineScenario({
   name: "replay-load",
   description: "30 players travel to fresh chunks with replays off and then with every player auto-recorded; recording costs at most 5 percent of a tick",
   topologies: ["standalone", "remote"],
+  coverage: COVERAGE.oneTopology,
   lines: ["latest", "1.21", "folia"],
   async run(t: ScenarioContext) {
     const server = t.coreServer;

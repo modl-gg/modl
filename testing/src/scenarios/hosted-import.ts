@@ -17,7 +17,7 @@ import { HostedImportClient } from "../lib/hosted-import-client";
 import { createHostedImportFixture, type HostedImportFixture, type HostedImportSeed } from "../lib/hosted-import-fixture";
 import { setupStepStatus } from "../lib/instance";
 import type { LogMark } from "../lib/logs";
-import { defineScenario, type ScenarioContext } from "./framework";
+import { COVERAGE, defineScenario, type ScenarioContext } from "./framework";
 import { requireNoPresetOwner } from "./setup";
 import { expectJoinRefused, serverReloads } from "./support";
 
@@ -323,6 +323,7 @@ export const hostedImport = defineScenario({
   description:
     "a fresh instance imports a synthetic modl.gg export: refusals, an interrupted upload, the review, a restart while players import, exact counts, enforcement, settings, files and cleanup",
   topologies: ["standalone", "remote"],
+  coverage: COVERAGE.referenceLinePerBackend,
   setupPhase: SetupPhases.unclaimed,
   unsupportedBy: requireNoPresetOwner,
   async run(t: ScenarioContext) {

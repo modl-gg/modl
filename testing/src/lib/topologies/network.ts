@@ -1,6 +1,7 @@
 import { ARTIFACTS, type ArtifactId, type ProxyArtifactId } from "../artifacts";
 import { readYamlValue, type ProxyBackend } from "../config-files";
 import { ConsolePatterns } from "../contract";
+import { slotPort } from "../host-slot";
 import { panelHostJava } from "../java-runtime";
 import { lineOf, requireVelocity, type PlatformLine } from "../lines";
 import type { ForwardingKind } from "../paper";
@@ -37,7 +38,7 @@ const PROXY = "proxy";
 const MEMBERS = ["lobby", "survival"] as const;
 type MemberName = (typeof MEMBERS)[number];
 
-const MEMBER_RCON_PORTS: Record<MemberName, number> = { lobby: 25751, survival: 25752 };
+const MEMBER_RCON_PORTS: Record<MemberName, number> = { lobby: slotPort(25751), survival: slotPort(25752) };
 const MEMBER_PANEL_URL = `http://${PROXY}:${CONTAINER_PORTS.http}`;
 
 const FIRST_START_MEMBER_NOTICES: readonly RegExp[] = [ConsolePatterns.memberWaitsForKey];
@@ -90,7 +91,7 @@ function proxySpec(flavor: ProxyFlavor): ServerSpec {
     role: "proxy",
     service: PROXY,
     memory: settings().embeddedHost,
-    ports: { game: 25701, http: 18124 },
+    ports: { game: slotPort(25701), http: slotPort(18124) },
   };
 }
 
@@ -165,7 +166,7 @@ function networkTopology(flavor: ProxyFlavor): TopologyDefinition {
   return {
     name: flavor.topology,
     description: `${flavor.label} with modl embedded + two Paper (or Fabric) servers behind it (${MEMBERS.join(", ")}), ${flavor.forwardingMode}`,
-    panelPort: 18124,
+    panelPort: slotPort(18124),
     roles: { entry: PROXY, core: PROXY, data: PROXY, notices: PROXY },
     servers: () => [proxySpec(flavor), ...MEMBERS.map(memberSpec)],
     artifacts: (options: UpOptions): ArtifactId[] => [

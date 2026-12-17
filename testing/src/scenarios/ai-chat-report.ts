@@ -6,7 +6,7 @@ import { Endpoints, REPORT_TICKET_ID } from "../lib/contract";
 import { apiErrorCode, HttpStatus, jsonArray, jsonField, jsonObject, jsonString, retryAfterSeconds, type HttpMethod, type HttpResult } from "../lib/http";
 import { connectionFile, modlFolderOf, patchConnection } from "../lib/topologies/server-files";
 import { offlineUuid, sleep } from "../lib/util";
-import { defineScenario, type ScenarioContext } from "./framework";
+import { COVERAGE, defineScenario, type ScenarioContext } from "./framework";
 import { ownerSession } from "./support";
 
 const PROVIDER = "custom";
@@ -344,6 +344,7 @@ export const aiChatReport = defineScenario({
   name: "ai-chat-report",
   description: "chat reports reach a stub AI provider through the panel's connection: verdicts, negotiation, failures, limits, SSRF rules and configuration-managed fields",
   topologies: ["standalone"],
+  coverage: COVERAGE.once,
   async run(t: ScenarioContext) {
     await t.step("the owner has a panel session", async () => ownerSession(t));
     const original = await t.step("the current AI settings are read", async (): Promise<OriginalSettings> => {
