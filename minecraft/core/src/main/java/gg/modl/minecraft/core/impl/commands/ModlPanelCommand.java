@@ -7,6 +7,7 @@ import gg.modl.minecraft.api.http.request.PanelLoginLinkRequest;
 import gg.modl.minecraft.api.http.response.PanelLoginLinkResponse;
 import gg.modl.minecraft.core.HttpClientHolder;
 import gg.modl.minecraft.core.Platform;
+import gg.modl.minecraft.core.command.ChatTextActor;
 import gg.modl.minecraft.core.command.OwnAccountOnly;
 import gg.modl.minecraft.core.command.PlayerOnly;
 import gg.modl.minecraft.core.command.Staff2faGated;
@@ -54,7 +55,7 @@ public class ModlPanelCommand {
     public void link(CommandActor actor, String code) {
         String trimmedCode = code.trim();
         if (!LINK_CODE.matcher(trimmedCode).matches()) {
-            actor.reply(localeManager.getMessage("panel_account.link_invalid_code"));
+            ChatTextActor.reply(actor, localeManager.text("panel_account.link_invalid_code"));
             return;
         }
 
@@ -81,7 +82,7 @@ public class ModlPanelCommand {
     public void panel(CommandActor actor) {
         UUID playerUuid = actor.uniqueId();
         if (!platform.isOnlineModeAuthenticated(playerUuid) && !configManager.getPanelLoginConfig().isAllowOfflineMode()) {
-            actor.reply(localeManager.getMessage("panel_account.login_offline_mode"));
+            ChatTextActor.reply(actor, localeManager.text("panel_account.login_offline_mode"));
             return;
         }
 

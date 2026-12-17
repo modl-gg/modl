@@ -50,13 +50,13 @@ class PlayerFacingReasonMessagesTest {
         MUTE(1, 6) {
             @Override
             String render(PunishmentMessageService messages, SimplePunishment punishment) {
-                return messages.getMuteMessage(punishment);
+                return messages.getMuteMessage(punishment).legacyText();
             }
         },
         BROADCAST(2, 4) {
             @Override
             String render(PunishmentMessageService messages, SimplePunishment punishment) {
-                return messages.formatPunishmentBroadcast("Player", punishment);
+                return messages.formatPunishmentBroadcast("Player", punishment).legacyText();
             }
         };
 

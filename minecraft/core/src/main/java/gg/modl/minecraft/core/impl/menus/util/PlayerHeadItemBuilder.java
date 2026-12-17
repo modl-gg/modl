@@ -9,6 +9,7 @@ import gg.modl.minecraft.api.IPAddress;
 import gg.modl.minecraft.core.Platform;
 import gg.modl.minecraft.core.cache.CachedProfile;
 import gg.modl.minecraft.core.locale.LocaleManager;
+import gg.modl.minecraft.core.text.NamedColor;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -74,12 +75,12 @@ public final class PlayerHeadItemBuilder {
         vars.put("player_name", targetName);
         vars.put("uuid", targetUuid.toString());
         vars.put("first_login", firstLogin);
-        vars.put("is_online", (isOnline ? "&a" : "&c") + locale.getYesNoWord(isOnline));
+        vars.put("is_online", (isOnline ? NamedColor.GREEN.legacy() : NamedColor.RED.legacy()) + locale.getYesNoWord(isOnline));
         vars.put("presence", presence);
         vars.put("playtime", playtime);
-        vars.put("real_ip_logged", (realIpLogged ? "&a" : "&c") + locale.getYesNoWord(realIpLogged));
-        vars.put("is_banned", (isBanned ? "&c" : "&a") + locale.getYesNoWord(isBanned));
-        vars.put("is_muted", (isMuted ? "&c" : "&a") + locale.getYesNoWord(isMuted));
+        vars.put("real_ip_logged", (realIpLogged ? NamedColor.GREEN.legacy() : NamedColor.RED.legacy()) + locale.getYesNoWord(realIpLogged));
+        vars.put("is_banned", (isBanned ? NamedColor.RED.legacy() : NamedColor.GREEN.legacy()) + locale.getYesNoWord(isBanned));
+        vars.put("is_muted", (isMuted ? NamedColor.RED.legacy() : NamedColor.GREEN.legacy()) + locale.getYesNoWord(isMuted));
         vars.put("server", server);
         vars.put("location", location);
 

@@ -1,5 +1,6 @@
 package gg.modl.minecraft.bungee;
 
+import gg.modl.minecraft.core.command.ChatTextActor;
 import gg.modl.minecraft.core.command.CommandOrigin;
 import gg.modl.minecraft.core.command.CommandOriginActor;
 import gg.modl.minecraft.core.text.ChatText;
@@ -12,7 +13,7 @@ import revxrsal.commands.bungee.actor.BungeeCommandActor;
 
 import java.util.UUID;
 
-public final class ConsoleAwareBungeeActor implements BungeeCommandActor, CommandOriginActor {
+public final class ConsoleAwareBungeeActor implements BungeeCommandActor, CommandOriginActor, ChatTextActor {
     private final CommandSender sender;
     private final CommandOrigin origin;
     private final Lamp<BungeeCommandActor> lamp;
@@ -50,6 +51,11 @@ public final class ConsoleAwareBungeeActor implements BungeeCommandActor, Comman
     @Override
     public void sendRawMessage(String message) {
         sender.sendMessage(chat.component(message));
+    }
+
+    @Override
+    public void reply(ChatText text) {
+        sender.sendMessage(chat.component(text));
     }
 
     @Override

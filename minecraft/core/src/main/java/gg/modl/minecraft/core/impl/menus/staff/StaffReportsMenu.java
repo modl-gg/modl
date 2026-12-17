@@ -179,7 +179,7 @@ public class StaffReportsMenu extends BaseStaffListMenu<StaffReportsMenu.Report>
     private void inspectPlayer(Click click, Report report) {
         if (!new StaffViewer(platform, viewerUuid).authorize(StaffRequirements.VIEW_PLAYERS)) return;
         if (report.getReportedPlayerUuid() == null) {
-            sendMessage(localeManager().getMessage("menus.common.no_reported_player"));
+            sendMessage(localeManager().text("menus.common.no_reported_player"));
             return;
         }
 
@@ -194,10 +194,10 @@ public class StaffReportsMenu extends BaseStaffListMenu<StaffReportsMenu.Report>
                     })
                     .display(click.player());
             } else {
-                sendMessage(localeManager().getMessage("menus.common.load_profile_failed"));
+                sendMessage(localeManager().text("menus.common.load_profile_failed"));
             }
         }).exceptionally(e -> {
-            sendMessage(localeManager().getMessage("menus.common.load_profile_error", mapOf("error", String.valueOf(e.getMessage()))));
+            sendMessage(localeManager().text("menus.common.load_profile_error", mapOf("error", String.valueOf(e.getMessage()))));
             return null;
         });
     }

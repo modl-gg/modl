@@ -65,8 +65,8 @@ public class BungeePlatform implements Platform {
     }
 
     @Override
-    public void broadcast(String string) {
-        TextComponent message = chat.component(string);
+    public void broadcast(ChatText text) {
+        TextComponent message = chat.component(text);
         ProxyServer.getInstance().broadcast(message);
     }
 
@@ -77,9 +77,9 @@ public class BungeePlatform implements Platform {
     }
 
     @Override
-    public void staffBroadcast(String string) {
+    public void staffBroadcast(ChatText text) {
         StaffAudience audience = staffAudience;
-        if (audience != null) staffBroadcast(string, audience);
+        if (audience != null) staffBroadcast(text, audience);
     }
 
     @Override

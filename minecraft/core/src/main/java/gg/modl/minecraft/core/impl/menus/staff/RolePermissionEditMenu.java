@@ -188,16 +188,16 @@ public class RolePermissionEditMenu extends BaseStaffListMenu<RolePermissionEdit
         if (!mayEdit()) return;
         RolePermissionChange change = RolePermissionChange.between(originalPermissions, enabledPermissions);
         if (change.isEmpty()) {
-            sendMessage(localeManager().getMessage(KEY + "nothing_to_save"));
+            sendMessage(localeManager().text(KEY + "nothing_to_save"));
             return;
         }
 
-        sendMessage(localeManager().getMessage(KEY + "saving", mapOf("role", String.valueOf(role.getName()))));
+        sendMessage(localeManager().text(KEY + "saving", mapOf("role", String.valueOf(role.getName()))));
 
         String issuerId = PluginServices.cache().getStaffId(viewerUuid);
         MenuAsync.consume(platform, viewerUuid,
                 httpClient.updateRolePermissions(role.getId(), change, issuerId), saved -> {
-            sendMessage(localeManager().getMessage(KEY + "saved"));
+            sendMessage(localeManager().text(KEY + "saved"));
             if (backAction != null) backAction.accept(click.player());
         });
     }

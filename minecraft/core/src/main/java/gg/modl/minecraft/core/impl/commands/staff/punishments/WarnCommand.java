@@ -1,6 +1,7 @@
 package gg.modl.minecraft.core.impl.commands.staff.punishments;
 
 import gg.modl.minecraft.api.PlayerNoteKind;
+import gg.modl.minecraft.core.command.ChatTextActor;
 import org.jspecify.annotations.Nullable;
 import revxrsal.commands.annotation.Command;
 import revxrsal.commands.annotation.Named;
@@ -64,11 +65,11 @@ public class WarnCommand {
             final String targetName = target.currentUsernameOr(target.getMinecraftUuid().toString());
             platform.runOnMainThread(() -> {
                 Map<String, String> reason = mapOf("reason", warnArgs.getReason());
-                actor.reply(localeManager.getMessageWithPlayerText("warn.success",
+                ChatTextActor.reply(actor, localeManager.textWithPlayerText("warn.success",
                     mapOf("target", targetName), reason));
 
                 if (!warnArgs.isSilent()) {
-                    platform.staffBroadcast(localeManager.getMessageWithPlayerText("warn.staff_notification",
+                    platform.staffBroadcast(localeManager.textWithPlayerText("warn.staff_notification",
                         mapOf("issuer", issuerName, "target", targetName), reason), staffAudiences.playerViewers());
                 }
             });

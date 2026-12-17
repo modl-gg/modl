@@ -1,5 +1,6 @@
 package gg.modl.minecraft.features.staffmode;
 
+import gg.modl.minecraft.core.text.ChatText;
 import gg.modl.minecraft.features.config.StaffModeConfig;
 import gg.modl.minecraft.features.freeze.FreezeCore;
 import gg.modl.minecraft.features.freeze.FreezeOps;
@@ -1162,7 +1163,7 @@ class StaffModeCoreTest {
 
     private static final class NoOpFreezeOps implements FreezeOps {
         @Override
-        public void sendMessage(UUID uuid, String message) {
+        public void sendMessage(UUID uuid, ChatText message) {
         }
 
         @Override

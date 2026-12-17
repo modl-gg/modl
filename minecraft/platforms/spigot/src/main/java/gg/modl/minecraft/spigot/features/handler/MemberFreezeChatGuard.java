@@ -37,6 +37,6 @@ public class MemberFreezeChatGuard implements Listener {
     public void onCommand(PlayerCommandPreprocessEvent event) {
         if (!frozenPlayers.isFrozen(event.getPlayer().getUniqueId())) return;
         event.setCancelled(true);
-        chat.send(event.getPlayer(), localeManager.getMessage("freeze.no_commands"));
+        chat.send(event.getPlayer(), localeManager.text("freeze.no_commands"));
     }
 }

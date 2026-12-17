@@ -1,5 +1,6 @@
 package gg.modl.minecraft.core.impl.commands.staff;
 
+import gg.modl.minecraft.core.command.ChatTextActor;
 import gg.modl.minecraft.core.command.PlayerOnly;
 import gg.modl.minecraft.core.command.PlayerTargets;
 import gg.modl.minecraft.core.command.RequiresPermission;
@@ -30,7 +31,7 @@ public class TargetCommand {
         if (target != null) {
             targets.withPlayer(actor, target, player -> targetActions.select(staff, player));
         } else if (!targetActions.clear(staff)) {
-            actor.reply(localeManager.getMessage("target.usage"));
+            ChatTextActor.reply(actor, localeManager.text("target.usage"));
         }
     }
 }

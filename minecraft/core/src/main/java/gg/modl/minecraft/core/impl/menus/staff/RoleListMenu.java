@@ -139,7 +139,7 @@ public class RoleListMenu extends BaseStaffListMenu<RoleListMenu.Role> {
 
         RoleEditor.Lock lock = editor.lockOf(role);
         if (lock != RoleEditor.Lock.NONE) {
-            sendMessage(localeManager().getMessage(lockMessageKey(lock)));
+            sendMessage(localeManager().text(lockMessageKey(lock)));
             return;
         }
 

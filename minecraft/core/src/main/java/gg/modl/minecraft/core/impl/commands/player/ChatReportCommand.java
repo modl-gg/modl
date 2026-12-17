@@ -1,5 +1,6 @@
 package gg.modl.minecraft.core.impl.commands.player;
 
+import gg.modl.minecraft.core.command.ChatTextActor;
 import revxrsal.commands.annotation.Command;
 import revxrsal.commands.annotation.Description;
 import revxrsal.commands.command.CommandActor;
@@ -36,7 +37,7 @@ public class ChatReportCommand {
         AbstractPlayer reporter = platform.getAbstractPlayer(actor.uniqueId(), false);
 
         if (reporter == null) {
-            actor.reply(localeManager.getMessage("general.player_not_found"));
+            ChatTextActor.reply(actor, localeManager.text("general.player_not_found"));
             return;
         }
 
@@ -49,7 +50,7 @@ public class ChatReportCommand {
         ReportChatLog chatLog = chatMessageCache.getChatLogForReport(targetPlayer.getUuid().toString());
 
         if (chatLog.isEmpty()) {
-            actor.reply(localeManager.getMessage("messages.no_chat_logs_available", mapOf("player", targetPlayer.getUsername())));
+            ChatTextActor.reply(actor, localeManager.text("messages.no_chat_logs_available", mapOf("player", targetPlayer.getUsername())));
             return;
         }
 

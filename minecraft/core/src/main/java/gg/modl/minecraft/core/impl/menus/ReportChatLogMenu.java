@@ -146,7 +146,7 @@ public class ReportChatLogMenu extends SimpleMenu {
 
             if (chatLog.isEmpty()) {
                 platform.sendMessage(reporter.getUuid(),
-                        locale.getMessage("messages.no_chat_logs_available", mapOf("player", target.getUsername())));
+                        locale.text("messages.no_chat_logs_available", mapOf("player", target.getUsername())));
             } else {
                 reportData.setChatLog(chatLog);
             }
@@ -179,7 +179,7 @@ public class ReportChatLogMenu extends SimpleMenu {
                 ReportChatLog chatLog = chatMessageCache.getChatLogForReport(target.getUuid().toString());
                 if (chatLog.isEmpty()) {
                     platform.sendMessage(reporter.getUuid(),
-                            locale.getMessage("messages.no_chat_logs_available", mapOf("player", target.getUsername())));
+                            locale.text("messages.no_chat_logs_available", mapOf("player", target.getUsername())));
                     chatToggled = false;
                 } else {
                     reportData.setChatLog(chatLog);

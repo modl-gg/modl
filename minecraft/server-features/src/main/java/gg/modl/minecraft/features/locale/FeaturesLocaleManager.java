@@ -50,12 +50,28 @@ public class FeaturesLocaleManager {
         return messages.getMessageWithPlayerText(SECTION + key, placeholders, playerText);
     }
 
+    public ChatText text(String key, Map<String, String> values) {
+        return messages.text(SECTION + key, values);
+    }
+
+    public ChatText text(String key) {
+        return text(key, Collections.<String, String>emptyMap());
+    }
+
+    public ChatText textWithPlayerText(String key, Map<String, String> placeholders, Map<String, String> playerText) {
+        return messages.textWithPlayerText(SECTION + key, placeholders, playerText);
+    }
+
     public String getMessage(String key) {
         return getMessage(key, Collections.<String, String>emptyMap());
     }
 
     public String colorize(String text) {
         return ChatText.fromMarkup(text).legacyText();
+    }
+
+    public String render(String template, Map<String, String> values) {
+        return ChatText.fromMarkup(template, values).legacyText();
     }
 
     private static LocaleManager load(Path dataFolder, PluginLogger logger) {

@@ -461,7 +461,7 @@ public class StaffModeCore {
     private void forward(UUID actor, MemberAction action) {
         actions.send(action, outcome -> {
             if (CORE_UNREACHABLE.contains(outcome)) {
-                scheduler.runForPlayer(actor, () -> ops.sendMessage(actor, localeManager.getMessage("network.unavailable")));
+                scheduler.runForPlayer(actor, () -> ops.sendMessage(actor, localeManager.text("network.unavailable")));
             }
         });
     }
@@ -475,13 +475,13 @@ public class StaffModeCore {
         }
 
         if (candidates.isEmpty()) {
-            ops.sendMessage(uuid, localeManager.getMessage("staff_mode.random_teleport.no_players"));
+            ops.sendMessage(uuid, localeManager.text("staff_mode.random_teleport.no_players"));
             return;
         }
 
         UUID target = candidates.get(ThreadLocalRandom.current().nextInt(candidates.size()));
         ops.teleportToPlayer(uuid, target);
-        ops.sendMessage(uuid, localeManager.getMessage("staff_mode.random_teleport.teleported",
+        ops.sendMessage(uuid, localeManager.text("staff_mode.random_teleport.teleported",
                 mapOf("player", displayName(target))));
     }
 
@@ -496,10 +496,10 @@ public class StaffModeCore {
         UUID target = resolveTarget(uuid);
         if (target != null) {
             ops.teleportToPlayer(uuid, target);
-            ops.sendMessage(uuid, localeManager.getMessage("staff_mode.teleport.teleported",
+            ops.sendMessage(uuid, localeManager.text("staff_mode.teleport.teleported",
                     mapOf("player", displayName(target))));
         } else {
-            ops.sendMessage(uuid, localeManager.getMessage("staff_mode.teleport.target_offline"));
+            ops.sendMessage(uuid, localeManager.text("staff_mode.teleport.target_offline"));
         }
     }
 
@@ -596,7 +596,8 @@ public class StaffModeCore {
     }
 
     private ScoreboardContent buildContent(UUID uuid, ScoreboardConfig config) {
-        String title = localeManager.colorize(replacePlaceholders(config.getTitle(), uuid));
+        Map<String, String> values = scoreboardValues(uuid);
+        String title = localeManager.render(config.getTitle(), values);
 
         List<String> configLines = config.getLines();
         List<ScoreboardContent.Line> lines = new ArrayList<>();
@@ -604,7 +605,7 @@ public class StaffModeCore {
         Set<String> usedEntries = new HashSet<>();
 
         for (String line : configLines) {
-            String resolved = localeManager.colorize(replacePlaceholders(line, uuid));
+            String resolved = localeManager.render(line, values);
             String entry = uniqueEntry(truncateColorSafe(resolved, SCOREBOARD_MAX_LINE_LENGTH), usedEntries);
             usedEntries.add(entry);
             lines.add(new ScoreboardContent.Line(entry, score--));
@@ -628,40 +629,37 @@ public class StaffModeCore {
         return s.substring(0, n);
     }
 
-    private String replacePlaceholders(String line, UUID uuid) {
+    private Map<String, String> scoreboardValues(UUID uuid) {
         boolean isVanished = vanished.contains(uuid);
         ScoreboardConfig config = getScoreboardConfig(uuid);
-
-        String result = line
-                .replace("{player_name}", displayName(uuid))
-                .replace("{server}", serverName.get())
-                .replace("{online}", String.valueOf(ops.onlinePlayerCount()))
-                .replace("{max_players}", String.valueOf(ops.maxPlayerCount()))
-                .replace("{date}", LocalDate.now(ZoneId.systemDefault()).format(DATE_FORMAT))
-                .replace("{vanish}", isVanished ? config.getVanish() : "")
-                .replace("{vanish_status}", scoreboardWord(isVanished ? "vanish_on" : "vanish_off"))
-                .replace("{vanished}", scoreboardWord(isVanished ? "vanished" : "visible"))
-                .replace("{staff_online}", String.valueOf(staffModeActive.size()));
-        return replaceTargetPlaceholders(result, uuid);
+        Map<String, String> values = new HashMap<>();
+        values.put("player_name", displayName(uuid));
+        values.put("server", serverName.get());
+        values.put("online", String.valueOf(ops.onlinePlayerCount()));
+        values.put("max_players", String.valueOf(ops.maxPlayerCount()));
+        values.put("date", LocalDate.now(ZoneId.systemDefault()).format(DATE_FORMAT));
+        values.put("vanish", isVanished ? localeManager.colorize(config.getVanish()) : "");
+        values.put("vanish_status", scoreboardWord(isVanished ? "vanish_on" : "vanish_off"));
+        values.put("vanished", scoreboardWord(isVanished ? "vanished" : "visible"));
+        values.put("staff_online", String.valueOf(staffModeActive.size()));
+        putTargetValues(values, uuid);
+        return values;
     }
 
-    private String replaceTargetPlaceholders(String result, UUID staffUuid) {
+    private void putTargetValues(Map<String, String> values, UUID staffUuid) {
         UUID targetUuid = targetByStaff.get(staffUuid);
-
         if (targetUuid != null && ops.isOnline(targetUuid)) {
-            return result
-                    .replace("{target_name}", displayName(targetUuid))
-                    .replace("{target_health}", String.format("%.1f", ops.playerHealth(targetUuid)))
-                    .replace("{target_ping}", String.valueOf(ops.playerPing(targetUuid)))
-                    .replace("{freeze_status}", scoreboardWord(frozenPlayers.isFrozen(targetUuid) ? "frozen_yes" : "frozen_no"));
+            values.put("target_name", displayName(targetUuid));
+            values.put("target_health", String.format("%.1f", ops.playerHealth(targetUuid)));
+            values.put("target_ping", String.valueOf(ops.playerPing(targetUuid)));
+            values.put("freeze_status", scoreboardWord(frozenPlayers.isFrozen(targetUuid) ? "frozen_yes" : "frozen_no"));
+            return;
         }
-
         String notAvailable = scoreboardWord("not_available");
-        return result
-                .replace("{target_name}", scoreboardWord(targetUuid != null ? "target_offline" : "no_target"))
-                .replace("{target_health}", notAvailable)
-                .replace("{target_ping}", notAvailable)
-                .replace("{freeze_status}", notAvailable);
+        values.put("target_name", scoreboardWord(targetUuid != null ? "target_offline" : "no_target"));
+        values.put("target_health", notAvailable);
+        values.put("target_ping", notAvailable);
+        values.put("freeze_status", notAvailable);
     }
 
     private String scoreboardWord(String key) {
@@ -704,7 +702,7 @@ public class StaffModeCore {
 
         @Override
         public void notifyPlayer(UUID player, CustodyNotice notice) {
-            ops.sendMessage(player, localeManager.getMessage(notice.localeKey()));
+            ops.sendMessage(player, localeManager.text(notice.localeKey()));
         }
     }
 }

@@ -23,7 +23,6 @@ import gg.modl.minecraft.spigot.command.SpigotCommandActor;
 import gg.modl.minecraft.spigot.command.SpigotCommandOrigins;
 import gg.modl.minecraft.spigot.features.folia.FoliaScheduler;
 import lombok.Setter;
-import net.md_5.bungee.api.chat.BaseComponent;
 import org.bukkit.Bukkit;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.entity.Player;
@@ -72,13 +71,10 @@ public class SpigotPlatform implements Platform {
     }
 
     @Override
-    public void broadcast(String string) {
-        ChatText text = ChatText.fromLegacy(string);
-        List<BaseComponent[]> message = chat.lines(text);
-        String consoleLine = text.legacyText();
+    public void broadcast(ChatText text) {
         runOnMainThread(() -> {
-            Bukkit.getOnlinePlayers().forEach(player -> SpigotChat.send(player, message));
-            Bukkit.getConsoleSender().sendMessage(consoleLine);
+            Bukkit.getOnlinePlayers().forEach(player -> chat.send(player, text));
+            chat.send(Bukkit.getConsoleSender(), text);
         });
     }
 
@@ -89,17 +85,16 @@ public class SpigotPlatform implements Platform {
     }
 
     @Override
-    public void staffBroadcast(String string) {
+    public void staffBroadcast(ChatText text) {
         StaffAudience audience = staffAudience;
-        if (audience != null) staffBroadcast(string, audience);
+        if (audience != null) staffBroadcast(text, audience);
     }
 
     @Override
     public void staffBroadcast(ChatText text, StaffAudience audience) {
-        List<BaseComponent[]> message = chat.lines(text);
         runOnMainThread(() -> Bukkit.getOnlinePlayers().stream()
             .filter(player -> audience.includes(player.getUniqueId()))
-            .forEach(player -> SpigotChat.send(player, message)));
+            .forEach(player -> chat.send(player, text)));
     }
 
     @Override

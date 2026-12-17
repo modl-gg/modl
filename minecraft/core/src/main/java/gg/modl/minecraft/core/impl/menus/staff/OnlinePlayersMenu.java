@@ -271,10 +271,10 @@ public class OnlinePlayersMenu extends BaseStaffListMenu<OnlinePlayersMenu.Onlin
                     })
                     .display(click.player());
             } else {
-                sendMessage(localeManager().getMessage("menus.common.load_profile_failed"));
+                sendMessage(localeManager().text("menus.common.load_profile_failed"));
             }
         }).exceptionally(e -> {
-            sendMessage(localeManager().getMessage("menus.common.load_profile_error", mapOf("error", String.valueOf(e.getMessage()))));
+            sendMessage(localeManager().text("menus.common.load_profile_error", mapOf("error", String.valueOf(e.getMessage()))));
             return null;
         });
     }

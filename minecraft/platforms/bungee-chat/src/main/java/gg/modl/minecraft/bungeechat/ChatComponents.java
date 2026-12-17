@@ -2,6 +2,7 @@ package gg.modl.minecraft.bungeechat;
 
 import gg.modl.minecraft.core.text.ChatText;
 import gg.modl.minecraft.core.text.Decoration;
+import gg.modl.minecraft.core.text.NamedColor;
 import gg.modl.minecraft.core.text.RunColor;
 import gg.modl.minecraft.core.text.TextClick;
 import gg.modl.minecraft.core.text.TextRun;
@@ -117,13 +118,13 @@ public final class ChatComponents {
             try {
                 return (ChatColor) rgb.invoke(null, color.hex());
             } catch (ReflectiveOperationException | RuntimeException unsupported) {
-                return namedChatColor(color);
+                return namedChatColor(color.nearestNamed());
             }
         }
-        return namedChatColor(color);
+        return namedChatColor(color.nearestNamed());
     }
 
-    private static ChatColor namedChatColor(RunColor color) {
-        return ChatColor.getByChar(color.nearestNamed().code());
+    static ChatColor namedChatColor(NamedColor color) {
+        return ChatColor.getByChar(color.code());
     }
 }

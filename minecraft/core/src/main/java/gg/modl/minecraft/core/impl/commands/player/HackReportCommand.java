@@ -2,6 +2,7 @@ package gg.modl.minecraft.core.impl.commands.player;
 
 import gg.modl.minecraft.api.AbstractPlayer;
 import gg.modl.minecraft.core.Platform;
+import gg.modl.minecraft.core.command.ChatTextActor;
 import gg.modl.minecraft.core.command.ConsumeRemaining;
 import gg.modl.minecraft.core.command.PlayerOnly;
 import gg.modl.minecraft.core.locale.LocaleManager;
@@ -27,7 +28,7 @@ public class HackReportCommand {
     public void hackReport(CommandActor actor, @Named("player") String targetName, @Optional @ConsumeRemaining @Nullable String details) {
         AbstractPlayer target = platform.getAbstractPlayer(targetName, false);
         if (target == null) {
-            actor.reply(localeManager.getMessage("general.player_not_found"));
+            ChatTextActor.reply(actor, localeManager.text("general.player_not_found"));
             return;
         }
         hackReportActions.report(StaffActors.of(actor), target, details);

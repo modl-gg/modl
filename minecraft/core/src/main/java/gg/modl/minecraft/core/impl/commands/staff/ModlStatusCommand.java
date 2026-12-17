@@ -5,6 +5,7 @@ import gg.modl.minecraft.core.HttpClientHolder;
 import gg.modl.minecraft.core.Platform;
 import gg.modl.minecraft.core.boot.CoreAvailability;
 import gg.modl.minecraft.core.command.AnyCoreState;
+import gg.modl.minecraft.core.command.ChatTextActor;
 import gg.modl.minecraft.core.command.LocalConsoleOnly;
 import gg.modl.minecraft.core.connection.PanelUrl;
 import gg.modl.minecraft.core.locale.LocaleManager;
@@ -47,7 +48,7 @@ public class ModlStatusCommand {
             print(actor::reply, plugin.alone(), "support_status.backend_unavailable");
             return;
         }
-        actor.reply(localeManager.getMessage("support_status.collecting"));
+        ChatTextActor.reply(actor, localeManager.text("support_status.collecting"));
         client.get().getStatusReport()
                 .thenAccept(report -> platform.runOnMainThread(() -> print(actor::reply, plugin.withBackend(report), null)))
                 .exceptionally(failure -> {

@@ -10,7 +10,6 @@ import java.util.function.UnaryOperator;
 
 public final class ChatText {
     private static final char LINE_BREAK = '\n';
-    private static final String ERROR_COLOR = "&c";
     private static final ChatText EMPTY = new ChatText(Collections.<TextRun>emptyList());
 
     private final List<TextRun> runs;
@@ -36,14 +35,16 @@ public final class ChatText {
         return new ChatText(WebLinks.link(Markup.parse(markup)));
     }
 
-    public static ChatText fromMarkup(String markup, Map<String, String> literalValues) {
-        ChatText parsed = new ChatText(Markup.parse(markup));
-        if (!literalValues.isEmpty()) parsed = parsed.mapText(text -> Placeholders.substitute(text, literalValues));
-        return new ChatText(WebLinks.link(parsed.runs));
+    public static ChatText fromMarkup(String markup, Map<String, String> values) {
+        return new ChatText(WebLinks.link(PlaceholderValues.insert(Markup.parse(markup), values)));
+    }
+
+    static ChatText of(List<TextRun> runs) {
+        return runs.isEmpty() ? EMPTY : new ChatText(runs);
     }
 
     public static ChatText error(String legacyText) {
-        return fromLegacy(ERROR_COLOR + legacyText);
+        return fromLegacy(legacyText).colored(NamedColor.RED);
     }
 
     public List<TextRun> runs() {
@@ -115,16 +116,6 @@ public final class ChatText {
         }
         lines.add(new ChatText(line));
         return lines;
-    }
-
-    private ChatText mapText(UnaryOperator<String> mapping) {
-        return mapRuns(run -> {
-            TextClick click = run.click();
-            ChatText hover = run.hover();
-            return run.withText(mapping.apply(run.text()))
-                    .withClick(click == null ? null : click.withValue(mapping.apply(click.value())))
-                    .withHover(hover == null ? null : hover.mapText(mapping));
-        });
     }
 
     private ChatText mapRuns(UnaryOperator<TextRun> mapping) {

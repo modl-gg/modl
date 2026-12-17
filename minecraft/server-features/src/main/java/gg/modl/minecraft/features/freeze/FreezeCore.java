@@ -19,13 +19,13 @@ public class FreezeCore implements FrozenPlayers {
     public void freeze(UUID target, UUID staff) {
         if (frozenPlayerToStaff.putIfAbsent(target, staff) != null) return;
         ops.onFrozen(target);
-        ops.sendMessage(target, localeManager.getMessage("freeze.frozen"));
+        ops.sendMessage(target, localeManager.text("freeze.frozen"));
     }
 
     public void unfreeze(UUID target) {
         if (frozenPlayerToStaff.remove(target) == null) return;
         ops.onUnfrozen(target);
-        ops.sendMessage(target, localeManager.getMessage("freeze.unfrozen"));
+        ops.sendMessage(target, localeManager.text("freeze.unfrozen"));
     }
 
     public void releaseLocal(UUID target) {

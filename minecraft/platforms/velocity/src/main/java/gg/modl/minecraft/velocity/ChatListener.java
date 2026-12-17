@@ -10,7 +10,6 @@ import gg.modl.minecraft.core.chat.CommandInterceptService;
 import gg.modl.minecraft.core.service.ChatCommandLogService;
 import lombok.RequiredArgsConstructor;
 
-import java.util.Objects;
 
 @RequiredArgsConstructor
 public class ChatListener {
@@ -51,8 +50,7 @@ public class ChatListener {
         if (result == CommandInterceptService.CommandResult.ALLOWED) return;
 
         event.setResult(CommandExecuteEvent.CommandResult.denied());
-        String blockMessage = commandInterceptService.getBlockMessage(result, player.getUniqueId());
-        player.sendMessage(VelocityChat.component(Objects.requireNonNull(blockMessage)));
+        player.sendMessage(VelocityChat.component(commandInterceptService.getBlockMessage(result, player.getUniqueId())));
     }
 
     @SuppressWarnings("deprecation")

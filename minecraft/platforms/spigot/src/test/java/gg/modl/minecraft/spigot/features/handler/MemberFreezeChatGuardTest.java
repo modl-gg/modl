@@ -1,5 +1,6 @@
 package gg.modl.minecraft.spigot.features.handler;
 
+import gg.modl.minecraft.core.text.ChatText;
 import gg.modl.minecraft.features.locale.FeaturesLocaleManager;
 import gg.modl.minecraft.features.freeze.FrozenPlayers;
 import gg.modl.minecraft.spigot.TestChats;
@@ -83,7 +84,7 @@ class MemberFreezeChatGuardTest {
         ReceivedChat received = ReceivedChat.of(frozenPlayer);
         UUID frozenUuid = UUID.randomUUID();
         when(frozenPlayer.getUniqueId()).thenReturn(frozenUuid);
-        when(localeManager.getMessage("freeze.no_commands")).thenReturn("No commands while frozen");
+        when(localeManager.text("freeze.no_commands")).thenReturn(ChatText.literal("No commands while frozen"));
         frozenPlayers.frozen.add(frozenUuid);
 
         PlayerCommandPreprocessEvent event = mock(PlayerCommandPreprocessEvent.class);

@@ -23,15 +23,15 @@ class PunishmentMessageServiceTest {
     void aCustomMuteTypeIsAnnouncedAsAMute() {
         SimplePunishment mute = punishment(CUSTOM_ORDINAL, "MUTE");
 
-        assertEquals(publicDefault("mute_default"), messages.formatPunishmentBroadcast(TARGET, mute));
-        assertEquals(playerDefault("mute_default"), messages.formatMuteMessage(mute, PunishmentMessageContext.SYNC));
+        assertEquals(publicDefault("mute_default"), messages.formatPunishmentBroadcast(TARGET, mute).legacyText());
+        assertEquals(playerDefault("mute_default"), messages.formatMuteMessage(mute, PunishmentMessageContext.SYNC).legacyText());
     }
 
     @Test
     void aCustomBanTypeIsAnnouncedAsABan() {
         SimplePunishment ban = punishment(CUSTOM_ORDINAL, "BAN");
 
-        assertEquals(publicDefault("ban_default"), messages.formatPunishmentBroadcast(TARGET, ban));
+        assertEquals(publicDefault("ban_default"), messages.formatPunishmentBroadcast(TARGET, ban).legacyText());
         assertEquals(playerDefault("ban_default"), messages.formatBanMessage(ban, PunishmentMessageContext.SYNC));
     }
 
@@ -39,7 +39,7 @@ class PunishmentMessageServiceTest {
     void aCustomTypeWithoutAnEnforcedCategoryUsesTheGenericText() {
         SimplePunishment other = punishment(CUSTOM_ORDINAL, "OTHER");
 
-        assertEquals(publicDefault("default"), messages.formatPunishmentBroadcast(TARGET, other));
+        assertEquals(publicDefault("default"), messages.formatPunishmentBroadcast(TARGET, other).legacyText());
         assertEquals(playerDefault("default"), messages.formatKickMessage(other, PunishmentMessageContext.SYNC));
     }
 
@@ -48,7 +48,7 @@ class PunishmentMessageServiceTest {
         SimplePunishment namedKick = new SimplePunishment("KICK", "OTHER", null, "", ID, "Admin", null, null,
                 true, CUSTOM_ORDINAL, false);
 
-        assertEquals(publicDefault("default"), messages.formatPunishmentBroadcast(TARGET, namedKick));
+        assertEquals(publicDefault("default"), messages.formatPunishmentBroadcast(TARGET, namedKick).legacyText());
         assertEquals(playerDefault("default"), messages.formatKickMessage(namedKick, PunishmentMessageContext.SYNC));
     }
 

@@ -1,6 +1,7 @@
 package gg.modl.minecraft.fabric.text;
 
 import gg.modl.minecraft.core.text.ChatText;
+import gg.modl.minecraft.core.text.NamedColor;
 import gg.modl.minecraft.fabric.compat.ComponentEvents;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -8,6 +9,7 @@ import net.minecraft.network.chat.Style;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Objects;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -42,5 +44,13 @@ class FabricTextTest {
 
         assertEquals("Set command_sources.command_blocks in config.yml to true.", message.getString());
         for (Component part : message.getSiblings()) assertNull(part.getStyle().getClickEvent());
+    }
+
+    @Test
+    void everyNamedColorIsRenderedWithItsValue() {
+        for (NamedColor color : NamedColor.values()) {
+            Component part = FabricText.colored(ChatText.literal("x").colored(color)).getSiblings().get(0);
+            assertEquals(color.rgb(), Objects.requireNonNull(part.getStyle().getColor()).getValue(), color.name());
+        }
     }
 }

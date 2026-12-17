@@ -1,5 +1,6 @@
 package gg.modl.minecraft.spigot.command;
 
+import gg.modl.minecraft.core.command.ChatTextActor;
 import gg.modl.minecraft.core.command.CommandOrigin;
 import gg.modl.minecraft.core.command.CommandOriginActor;
 import gg.modl.minecraft.core.text.ChatText;
@@ -14,7 +15,7 @@ import revxrsal.commands.bukkit.actor.BukkitCommandActor;
 import java.util.Optional;
 import java.util.UUID;
 
-public final class SpigotCommandActor implements BukkitCommandActor, CommandOriginActor {
+public final class SpigotCommandActor implements BukkitCommandActor, CommandOriginActor, ChatTextActor {
     private final CommandSender sender;
     private final CommandOrigin origin;
     private final Lamp<BukkitCommandActor> lamp;
@@ -45,6 +46,11 @@ public final class SpigotCommandActor implements BukkitCommandActor, CommandOrig
     @Override
     public void sendRawMessage(String message) {
         chat.send(sender, message);
+    }
+
+    @Override
+    public void reply(ChatText text) {
+        chat.send(sender, text);
     }
 
     @Override

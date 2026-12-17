@@ -2,6 +2,7 @@ package gg.modl.minecraft.core.impl.commands.staff;
 
 import gg.modl.minecraft.api.http.request.PlayerLookupRequest;
 import gg.modl.minecraft.core.HttpClientHolder;
+import gg.modl.minecraft.core.command.ChatTextActor;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.util.CommandUtil;
 import gg.modl.minecraft.core.util.Pagination;
@@ -44,7 +45,7 @@ public abstract class AbstractLogCommand<T> {
                     CommandUtil.handleException(actor, throwable, localeManager, errorKey);
                     return null;
                 });
-            } else actor.reply(localeManager.getMessage("general.player_not_found"));
+            } else ChatTextActor.reply(actor, localeManager.text("general.player_not_found"));
         }).exceptionally(throwable -> {
             CommandUtil.handleException(actor, throwable, localeManager, errorKey);
             return null;
@@ -56,7 +57,7 @@ public abstract class AbstractLogCommand<T> {
         if (header != null && !header.isEmpty()) actor.reply(header);
 
         if (entries == null || entries.isEmpty()) {
-            actor.reply(localeManager.getMessage(localePrefix() + ".empty"));
+            ChatTextActor.reply(actor, localeManager.text(localePrefix() + ".empty"));
             return;
         }
 
@@ -64,11 +65,11 @@ public abstract class AbstractLogCommand<T> {
             T entry = entries.get(index);
             String timestamp = localeManager.formatDate(Instant.ofEpochMilli(getTimestamp(entry)));
             String server = getServer(entry) != null ? getServer(entry) : localeManager.getUnknownWord();
-            actor.reply(localeManager.getMessageWithPlayerText(localePrefix() + ".entry",
+            ChatTextActor.reply(actor, localeManager.textWithPlayerText(localePrefix() + ".entry",
                     entryPlaceholders(entry, playerName, timestamp, server), entryPlayerText(entry)));
         });
 
-        actor.reply(localeManager.getMessage(localePrefix() + ".footer", mapOf(
+        ChatTextActor.reply(actor, localeManager.text(localePrefix() + ".footer", mapOf(
                 "page", String.valueOf(pg.getPage()),
                 "total_pages", String.valueOf(pg.getTotalPages()),
                 "total", String.valueOf(entries.size())

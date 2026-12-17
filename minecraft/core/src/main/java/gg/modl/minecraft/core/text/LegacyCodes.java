@@ -9,6 +9,8 @@ import java.util.Objects;
 
 final class LegacyCodes {
     private static final char SECTION = '\u00a7';
+    private static final char AMPERSAND = '&';
+    private static final char FULLWIDTH_AMPERSAND = '\uff06';
     private static final char HEX_MARKER = 'x';
     private static final char RESET = 'r';
     private static final int CODE_LENGTH = 2;
@@ -20,7 +22,7 @@ final class LegacyCodes {
     private final RunWriter writer;
 
     private LegacyCodes(String text, RunWriter writer) {
-        this.text = LegacyColorCodes.translateAmpersandCodes(text);
+        this.text = text;
         this.writer = writer;
     }
 
@@ -31,7 +33,14 @@ final class LegacyCodes {
     }
 
     static void parse(String text, RunWriter writer) {
-        new LegacyCodes(text, writer).parse();
+        new LegacyCodes(LegacyColorCodes.translateAmpersandCodes(text), writer).parse();
+    }
+
+    static List<TextRun> parseSectionCodes(String rendered, TextStyle initial) {
+        RunWriter writer = new RunWriter();
+        writer.style(initial);
+        new LegacyCodes(rendered, writer).parse();
+        return writer.finish();
     }
 
     static String write(List<TextRun> runs) {
@@ -41,9 +50,18 @@ final class LegacyCodes {
             TextStyle style = run.style();
             if (!style.equals(written)) writeChange(legacy, written, style);
             written = style;
-            legacy.append(run.text());
+            appendLiteral(legacy, run.text());
         }
         return legacy.toString();
+    }
+
+    private static void appendLiteral(StringBuilder legacy, String text) {
+        String translated = LegacyColorCodes.translateAmpersandCodes(text);
+        for (int index = 0; index < text.length(); index++) {
+            char character = text.charAt(index);
+            boolean wouldBecomeACode = character == AMPERSAND && translated.charAt(index) == SECTION;
+            legacy.append(wouldBecomeACode ? FULLWIDTH_AMPERSAND : character);
+        }
     }
 
     private static void writeChange(StringBuilder legacy, TextStyle from, TextStyle to) {

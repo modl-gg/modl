@@ -10,6 +10,7 @@ import gg.modl.minecraft.core.PluginServices;
 import gg.modl.minecraft.core.impl.menus.util.MenuItems;
 import gg.modl.minecraft.core.impl.menus.util.MenuSlots;
 import gg.modl.minecraft.core.locale.LocaleManager;
+import gg.modl.minecraft.core.text.ChatText;
 import org.jspecify.annotations.Nullable;
 
 import java.util.UUID;
@@ -48,6 +49,10 @@ public abstract class BaseMenu extends SimpleMenu {
     }
 
     protected void sendMessage(String message) {
+        platform.sendMessage(viewerUuid, message);
+    }
+
+    protected void sendMessage(ChatText message) {
         platform.sendMessage(viewerUuid, message);
     }
 

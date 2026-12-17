@@ -28,7 +28,7 @@ class StaffNotificationDedupeTest {
         service.processStaffNotification(notification("punishment_ABC12345", "Mod: banned Griefer (Griefing)"));
         service.processStaffNotification(notification("pardon_ABC12345", "Mod: pardoned Griefer's ban"));
 
-        assertEquals(Arrays.asList("&7&o[Mod: banned Griefer (Griefing)&7&o]", "&7&o[Mod: pardoned Griefer's ban&7&o]"),
+        assertEquals(Arrays.asList("§7§o[Mod: banned Griefer (Griefing)]", "§7§o[Mod: pardoned Griefer's ban]"),
                 platform.staffBroadcasts());
     }
 

@@ -1,5 +1,6 @@
 package gg.modl.minecraft.fabric.features;
 
+import gg.modl.minecraft.core.text.ChatText;
 import gg.modl.minecraft.fabric.FabricServer;
 import gg.modl.minecraft.fabric.compat.Ids;
 import gg.modl.minecraft.fabric.compat.Teleports;
@@ -24,7 +25,7 @@ final class FabricFreeze implements FreezeOps {
     }
 
     @Override
-    public void sendMessage(UUID uuid, String message) {
+    public void sendMessage(UUID uuid, ChatText message) {
         server.execute(() -> {
             ServerPlayer player = server.player(uuid);
             if (player != null) player.sendSystemMessage(FabricText.colored(message));

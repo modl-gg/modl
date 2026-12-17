@@ -1,6 +1,7 @@
 package gg.modl.minecraft.adventurechat;
 
 import gg.modl.minecraft.core.text.ChatText;
+import gg.modl.minecraft.core.text.NamedColor;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.event.HoverEvent;
@@ -46,5 +47,12 @@ class AdventureComponentsTest {
     void hoverTextIsNeverInteractive() {
         assertEquals(Component.text("x", Style.style().hoverEvent(HoverEvent.showText(Component.text("https://example.com"))).build()),
                 AdventureComponents.of(ChatText.literal("x").withHover(ChatText.fromLegacy("https://example.com"))));
+    }
+
+    @Test
+    void everyNamedColorHasTheAdventureColorWithItsValue() {
+        for (NamedColor color : NamedColor.values()) {
+            assertEquals(color.rgb(), AdventureComponents.namedTextColor(color).value(), color.name());
+        }
     }
 }

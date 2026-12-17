@@ -1,6 +1,7 @@
 package gg.modl.minecraft.bungeechat;
 
 import gg.modl.minecraft.core.text.ChatText;
+import gg.modl.minecraft.core.text.NamedColor;
 import gg.modl.minecraft.core.text.TextClick;
 import gg.modl.minecraft.core.util.PluginLogger;
 import net.md_5.bungee.api.ChatColor;
@@ -80,5 +81,12 @@ class ChatComponentsTest {
 
         assertEquals(1, rendered.length);
         assertEquals("", BaseComponent.toPlainText(rendered));
+    }
+
+    @Test
+    void everyNamedColorHasTheChatColorWithItsCode() {
+        for (NamedColor color : NamedColor.values()) {
+            assertEquals(color.legacy(), ChatComponents.namedChatColor(color).toString(), color.name());
+        }
     }
 }

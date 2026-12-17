@@ -183,8 +183,8 @@ class CommandErrorLocalizationTest {
 
         new CommandErrorReplies(locale).send(actor, CommandError.invalidPlayer(input));
 
-        int template = expected("invalid_player", "input", "").length();
-        assertEquals(template + CommandErrorReplies.MAX_VALUE_LENGTH, actor.lastMessage().length());
+        String shown = String.join("", Collections.nCopies(CommandErrorReplies.MAX_VALUE_LENGTH - 3, "9")) + "...";
+        assertEquals(expected("invalid_player", "input", shown), actor.lastMessage());
     }
 
     private String expected(String key, String placeholder, String value) {

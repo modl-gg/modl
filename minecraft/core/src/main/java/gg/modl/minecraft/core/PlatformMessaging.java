@@ -10,12 +10,20 @@ public interface PlatformMessaging {
         return String.join("", Collections.nCopies(Math.max(0, lines), "\n"));
     }
 
-    void broadcast(String string);
+    void broadcast(ChatText text);
     void clearChat(int lines);
-    void staffBroadcast(String string);
+    void staffBroadcast(ChatText text);
     void staffBroadcast(ChatText text, StaffAudience audience);
     void sendMessage(UUID uuid, ChatText message);
     void setStaffAudience(StaffAudience staffAudience);
+
+    default void broadcast(String string) {
+        broadcast(ChatText.fromLegacy(string));
+    }
+
+    default void staffBroadcast(String string) {
+        staffBroadcast(ChatText.fromLegacy(string));
+    }
 
     default void staffBroadcast(String string, StaffAudience audience) {
         staffBroadcast(ChatText.fromLegacy(string), audience);

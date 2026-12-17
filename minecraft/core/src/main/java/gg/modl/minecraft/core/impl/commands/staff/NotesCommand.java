@@ -5,6 +5,7 @@ import gg.modl.minecraft.api.Note;
 import gg.modl.minecraft.core.HttpClientHolder;
 import gg.modl.minecraft.core.Platform;
 import gg.modl.minecraft.core.cache.Cache;
+import gg.modl.minecraft.core.command.ChatTextActor;
 import gg.modl.minecraft.core.command.RequiresPlayerView;
 import gg.modl.minecraft.core.command.StaffOnly;
 import gg.modl.minecraft.core.impl.menus.inspect.NotesMenu;
@@ -58,7 +59,7 @@ public class NotesCommand {
             if (profileResponse.getStatus() == 200) {
                 Account profile = profileResponse.getProfile();
                 displayNotes(actor, profile.currentUsernameOr(playerQuery), profile, page);
-            } else actor.reply(localeManager.getMessage("general.player_not_found"));
+            } else ChatTextActor.reply(actor, localeManager.text("general.player_not_found"));
         }).exceptionally(throwable -> {
             CommandUtil.handleException(actor, throwable, localeManager);
             return null;
@@ -69,20 +70,20 @@ public class NotesCommand {
 
     private void displayNotes(CommandActor actor, String playerName, Account profile, int page) {
         List<Note> notes = profile.getNotes();
-        actor.reply(localeManager.getMessage("print.notes.header", mapOf("player", playerName)));
+        ChatTextActor.reply(actor, localeManager.text("print.notes.header", mapOf("player", playerName)));
 
-        if (notes.isEmpty()) actor.reply(localeManager.getMessage("print.notes.empty"));
+        if (notes.isEmpty()) ChatTextActor.reply(actor, localeManager.text("print.notes.empty"));
         else PaginatedChatPrinter.printPageWithTotal(actor, localeManager, notes, ENTRIES_PER_PAGE, page,
                 "print.notes.total", (index, ordinal) -> {
                     Note note = notes.get(index);
-                    actor.reply(localeManager.getMessageWithRawValues("print.notes.entry", mapOf(
+                    ChatTextActor.reply(actor, localeManager.textWithRawValues("print.notes.entry", mapOf(
                             "ordinal", String.valueOf(ordinal),
                             "date", formatNoteDate(note),
                             "author", note.issuerNameOr(localeManager.getUnknownWord())
                     ), mapOf("content", NoteDisplay.renderedText(localeManager, note))));
                 });
 
-        actor.reply(localeManager.getMessage("print.notes.footer"));
+        ChatTextActor.reply(actor, localeManager.text("print.notes.footer"));
     }
 
     private String formatNoteDate(Note note) {

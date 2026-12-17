@@ -42,6 +42,7 @@ public class FakePlatform implements Platform {
     private boolean autoRunMainThread = true;
 
     private final List<String> broadcasts = new CopyOnWriteArrayList<>();
+    private final List<ChatText> broadcastTexts = new CopyOnWriteArrayList<>();
     private final List<Integer> chatClears = new CopyOnWriteArrayList<>();
     private final List<String> staffBroadcasts = new CopyOnWriteArrayList<>();
     private final List<ChatText> staffTextBroadcasts = new CopyOnWriteArrayList<>();
@@ -108,6 +109,10 @@ public class FakePlatform implements Platform {
         return chatClears;
     }
 
+    public List<ChatText> broadcastTexts() {
+        return broadcastTexts;
+    }
+
     public List<String> staffBroadcasts() {
         return staffBroadcasts;
     }
@@ -150,6 +155,12 @@ public class FakePlatform implements Platform {
     }
 
     @Override
+    public void broadcast(ChatText text) {
+        broadcastTexts.add(text);
+        broadcasts.add(text.legacyText());
+    }
+
+    @Override
     public void clearChat(int lines) {
         chatClears.add(lines);
     }
@@ -157,6 +168,12 @@ public class FakePlatform implements Platform {
     @Override
     public void staffBroadcast(String string) {
         staffBroadcasts.add(string);
+    }
+
+    @Override
+    public void staffBroadcast(ChatText text) {
+        staffTextBroadcasts.add(text);
+        staffBroadcasts.add(text.legacyText());
     }
 
     @Override
@@ -170,8 +187,9 @@ public class FakePlatform implements Platform {
     @Override
     public void staffBroadcast(ChatText text, StaffAudience audience) {
         staffTextBroadcasts.add(text);
+        staffBroadcasts.add(text.legacyText());
         for (UUID recipient : playersByUuid.keySet()) {
-            if (audience.includes(recipient)) sentTexts.add(new TextMessage(recipient, text));
+            if (audience.includes(recipient)) sendMessage(recipient, text);
         }
     }
 
@@ -183,6 +201,7 @@ public class FakePlatform implements Platform {
     @Override
     public void sendMessage(UUID uuid, ChatText message) {
         sentTexts.add(new TextMessage(uuid, message));
+        sentMessages.add(new Message(uuid, message.legacyText()));
     }
 
     @Override

@@ -1,5 +1,6 @@
 package gg.modl.minecraft.fabric.command;
 
+import gg.modl.minecraft.core.command.ChatTextActor;
 import gg.modl.minecraft.core.command.CommandOrigin;
 import gg.modl.minecraft.core.command.CommandOriginActor;
 import gg.modl.minecraft.core.text.ChatText;
@@ -14,7 +15,7 @@ import revxrsal.commands.command.CommandActor;
 
 import java.util.UUID;
 
-public class FabricCommandActor implements CommandActor, CommandOriginActor {
+public class FabricCommandActor implements CommandActor, CommandOriginActor, ChatTextActor {
     private final CommandSourceStack source;
     private final CommandOrigin origin;
     private final Lamp<FabricCommandActor> lamp;
@@ -50,6 +51,11 @@ public class FabricCommandActor implements CommandActor, CommandOriginActor {
     @Override
     public final void sendRawMessage(String message) {
         Replies.send(source, message);
+    }
+
+    @Override
+    public final void reply(ChatText text) {
+        Replies.send(source, text);
     }
 
     @Override

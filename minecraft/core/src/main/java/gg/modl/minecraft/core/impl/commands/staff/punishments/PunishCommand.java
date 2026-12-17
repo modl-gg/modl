@@ -1,5 +1,6 @@
 package gg.modl.minecraft.core.impl.commands.staff.punishments;
 
+import gg.modl.minecraft.core.command.ChatTextActor;
 import org.jspecify.annotations.Nullable;
 import revxrsal.commands.annotation.Command;
 import revxrsal.commands.annotation.Description;
@@ -74,7 +75,7 @@ public class PunishCommand {
         if ((args == null || args.length == 0) && !CommandUtil.isConsole(actor)) {
             if (platform.areMenusAvailable()) {
                 openPunishmentGui(actor, target);
-            } else actor.reply(localeManager.getMessage("general.gui_unavailable"));
+            } else ChatTextActor.reply(actor, localeManager.text("general.gui_unavailable"));
             return;
         }
 
@@ -111,7 +112,7 @@ public class PunishCommand {
             .severity(true).silent(true).altBlocking(true).statWipe(true).build()
             .parse(parsed.remainingArgs);
         if (punishmentArgs.getSeverity() != null && !VALID_SEVERITIES.contains(punishmentArgs.getSeverity())) {
-            actor.reply(localeManager.getMessage("punishment_commands.invalid_severity"));
+            ChatTextActor.reply(actor, localeManager.text("punishment_commands.invalid_severity"));
             return;
         }
 

@@ -36,7 +36,7 @@ public final class ServerSwitchService {
 
         String panelName = cache.getStaffDisplayName(uuid);
         if (panelName == null) panelName = username;
-        platform.staffBroadcast(localeManager.getMessage("staff_notifications.switch",
+        platform.staffBroadcast(localeManager.text("staff_notifications.switch",
                 mapOf("staff", panelName, "in-game-name", username, "server", serverName)));
     }
 }

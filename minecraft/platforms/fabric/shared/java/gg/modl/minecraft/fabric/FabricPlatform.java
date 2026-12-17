@@ -60,8 +60,8 @@ public final class FabricPlatform implements Platform {
     }
 
     @Override
-    public void broadcast(String string) {
-        Component message = FabricText.colored(string);
+    public void broadcast(ChatText text) {
+        Component message = FabricText.colored(text);
         server.execute(() -> {
             MinecraftServer running = server.current();
             if (running == null) return;
@@ -77,9 +77,9 @@ public final class FabricPlatform implements Platform {
     }
 
     @Override
-    public void staffBroadcast(String string) {
+    public void staffBroadcast(ChatText text) {
         StaffAudience audience = staffAudience;
-        if (audience != null) staffBroadcast(string, audience);
+        if (audience != null) staffBroadcast(text, audience);
     }
 
     @Override

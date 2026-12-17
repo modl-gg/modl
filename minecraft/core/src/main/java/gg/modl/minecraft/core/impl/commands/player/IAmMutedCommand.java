@@ -1,5 +1,6 @@
 package gg.modl.minecraft.core.impl.commands.player;
 
+import gg.modl.minecraft.core.command.ChatTextActor;
 import revxrsal.commands.annotation.Command;
 import revxrsal.commands.annotation.Description;
 import revxrsal.commands.annotation.Named;
@@ -35,29 +36,29 @@ public class IAmMutedCommand {
 
         CachedProfile senderProfile = cache.getPlayerProfile(senderUuid);
         if (senderProfile == null || !senderProfile.isMuted()) {
-            actor.reply(localeManager.getMessage("iammuted.not_muted"));
+            ChatTextActor.reply(actor, localeManager.text("iammuted.not_muted"));
             return;
         }
         if (!checkAndNotifyCooldown(actor, senderProfile)) return;
         AbstractPlayer targetPlayer = platform.getAbstractPlayer(target.value(), false);
         if (targetPlayer == null || !targetPlayer.isOnline()) {
-            actor.reply(localeManager.getMessage("messages.player_not_online"));
+            ChatTextActor.reply(actor, localeManager.text("messages.player_not_online"));
             return;
         }
         if (targetPlayer.getUuid().equals(senderUuid)) {
-            actor.reply(localeManager.getMessage("iammuted.cannot_message_self"));
+            ChatTextActor.reply(actor, localeManager.text("iammuted.cannot_message_self"));
             return;
         }
 
         AbstractPlayer senderPlayer = platform.getAbstractPlayer(senderUuid, false);
         if (senderPlayer == null) {
-            actor.reply(localeManager.getMessage("general.player_not_found"));
+            ChatTextActor.reply(actor, localeManager.text("general.player_not_found"));
             return;
         }
-        platform.sendMessage(targetPlayer.getUuid(), localeManager.getMessage("iammuted.notification_to_target", mapOf(
+        platform.sendMessage(targetPlayer.getUuid(), localeManager.text("iammuted.notification_to_target", mapOf(
             "sender", senderPlayer.getUsername()
         )));
-        actor.reply(localeManager.getMessage("iammuted.success_message", mapOf(
+        ChatTextActor.reply(actor, localeManager.text("iammuted.success_message", mapOf(
             "target", targetPlayer.getUsername()
         )));
 
@@ -70,7 +71,7 @@ public class IAmMutedCommand {
         long remaining = profile.getCooldowns().getRemainingMs(COOLDOWN_KEY, COOLDOWN_DURATION);
         long remainingMinutes = TimeUnit.MILLISECONDS.toMinutes(remaining);
         long remainingSeconds = TimeUnit.MILLISECONDS.toSeconds(remaining) % SECONDS_PER_MINUTE;
-        actor.reply(localeManager.getMessage("iammuted.cooldown_message", mapOf(
+        ChatTextActor.reply(actor, localeManager.text("iammuted.cooldown_message", mapOf(
             "minutes", String.valueOf(remainingMinutes),
             "seconds", String.valueOf(remainingSeconds)
         )));

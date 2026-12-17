@@ -22,6 +22,7 @@ import gg.modl.minecraft.core.impl.menus.util.Presence;
 import gg.modl.minecraft.core.impl.menus.util.ReportRenderUtil;
 import gg.modl.minecraft.core.impl.menus.util.SkinTextureCache;
 import gg.modl.minecraft.core.locale.LocaleManager;
+import gg.modl.minecraft.core.text.NamedColor;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -141,21 +142,21 @@ public class AltsMenu extends PaginatedInspectListMenu<Account> {
         vars.put("color", resolveStatusColor(activePunishments));
         vars.put("player_name", getPlayerName(alt));
         vars.put("uuid", alt.getMinecraftUuid().toString());
-        vars.put("is_online", (isOnline ? "&a" : "&c") + locale.getYesNoWord(isOnline));
+        vars.put("is_online", (isOnline ? NamedColor.GREEN.legacy() : NamedColor.RED.legacy()) + locale.getYesNoWord(isOnline));
         vars.put("presence", Presence.describe(locale, isOnline, onlineProfile != null ? onlineProfile.getSessionDuration() : 0L,
                 Presence.latestUsernameDate(alt), knownServer));
         vars.put("server", knownServer != null ? knownServer : locale.getUnknownWord());
         boolean realIpLogged = !alt.getIpList().isEmpty();
-        vars.put("real_ip", (realIpLogged ? "&a" : "&c") + locale.getYesNoWord(realIpLogged));
+        vars.put("real_ip", (realIpLogged ? NamedColor.GREEN.legacy() : NamedColor.RED.legacy()) + locale.getYesNoWord(realIpLogged));
         vars.put("first_login", Presence.firstJoinText(locale, alt));
         vars.put("punishments", buildPunishmentsSummary(locale, activePunishments, activeCount, inactiveCount));
         return vars;
     }
 
     private static String resolveStatusColor(List<Punishment> activePunishments) {
-        if (activePunishments.stream().anyMatch(Punishment::isBanType)) return "&c";
-        if (activePunishments.stream().anyMatch(Punishment::isMuteType)) return "&e";
-        return "&a";
+        if (activePunishments.stream().anyMatch(Punishment::isBanType)) return NamedColor.RED.legacy();
+        if (activePunishments.stream().anyMatch(Punishment::isMuteType)) return NamedColor.YELLOW.legacy();
+        return NamedColor.GREEN.legacy();
     }
 
     private @Nullable String knownServer(Account alt, boolean isOnline) {

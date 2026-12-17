@@ -84,7 +84,8 @@ class NotificationService {
             if (type == StaffNoticeType.TICKET_CREATED && data != null) {
                 processTicketCreatedNotification(notification, data, audience);
             } else {
-                platform.staffBroadcast("&7&o[" + notification.getMessage() + "&7&o]", audience);
+                platform.staffBroadcast(ChatText.literal("[" + notification.getMessage() + "]")
+                        .colored(NamedColor.GRAY).decorated(Decoration.ITALIC), audience);
             }
             if (debugMode) logger.info("Processed staff notification: " + notification.getMessage());
         } catch (Exception e) {

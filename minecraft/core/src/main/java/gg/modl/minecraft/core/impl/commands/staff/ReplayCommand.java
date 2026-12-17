@@ -1,5 +1,6 @@
 package gg.modl.minecraft.core.impl.commands.staff;
 
+import gg.modl.minecraft.core.command.ChatTextActor;
 import gg.modl.minecraft.core.connection.PanelUrl;
 import gg.modl.minecraft.core.PluginServices;
 import gg.modl.minecraft.api.AbstractPlayer;
@@ -80,7 +81,7 @@ public class ReplayCommand {
     public void capture(CommandActor actor, @Optional @Named("player") @Nullable String targetName) {
         ReplayService replayService = PluginServices.replay();
         if (replayService == null) {
-            actor.reply(localeManager.getMessage("replay.not_available"));
+            ChatTextActor.reply(actor, localeManager.text("replay.not_available"));
             return;
         }
 
@@ -89,13 +90,13 @@ public class ReplayCommand {
 
         String resolvedName = resolveTargetName(targetUuid, targetName);
 
-        actor.reply(localeManager.getMessage("replay.capturing", mapOf("player", resolvedName)));
+        ChatTextActor.reply(actor, localeManager.text("replay.capturing", mapOf("player", resolvedName)));
 
         replayService.captureReplayResult(targetUuid, resolvedName).thenAccept(result -> {
             String replayId = result.getReplayId();
             if (result.getStatus() == ReplayCaptureStatus.OK && replayId != null) {
                 String replayLink = panelUrl.replay(replayId);
-                actor.reply(localeManager.getMessage("replay.capture_success", mapOf("player", resolvedName)));
+                ChatTextActor.reply(actor, localeManager.text("replay.capture_success", mapOf("player", resolvedName)));
                 if (!CommandUtil.isConsole(actor)) {
                     ChatText link = localeManager.text("replay.click_to_view")
                             .colored(NamedColor.AQUA)
@@ -104,7 +105,7 @@ public class ReplayCommand {
                             .withHover(localeManager.text("replay.click_to_view_hover"));
                     platform.runOnMainThread(() -> platform.sendMessage(actor.uniqueId(), link));
                 } else {
-                    actor.reply(localeManager.getMessage("replay.capture_link", mapOf("url", replayLink)));
+                    ChatTextActor.reply(actor, localeManager.text("replay.capture_link", mapOf("url", replayLink)));
                 }
             } else {
                 replyAll(actor, recordingReplies.captureRefused(result.getStatus(), resolvedName));
@@ -120,7 +121,7 @@ public class ReplayCommand {
                                  Function<String, List<String>> failed) {
         ReplayService replayService = PluginServices.replay();
         if (replayService == null) {
-            actor.reply(localeManager.getMessage("replay.not_available"));
+            ChatTextActor.reply(actor, localeManager.text("replay.not_available"));
             return;
         }
         UUID targetUuid = resolveTargetUuid(actor, targetName);
@@ -141,7 +142,7 @@ public class ReplayCommand {
     private @Nullable UUID resolveTargetUuid(CommandActor actor, @Nullable String targetName) {
         if (targetName == null || targetName.isEmpty()) {
             if (CommandUtil.isConsole(actor)) {
-                actor.reply(localeManager.getMessage("replay.console_specify_player"));
+                ChatTextActor.reply(actor, localeManager.text("replay.console_specify_player"));
                 return null;
             }
             return actor.uniqueId();
@@ -149,7 +150,7 @@ public class ReplayCommand {
 
         AbstractPlayer target = platform.getAbstractPlayer(targetName, false);
         if (target == null) {
-            actor.reply(localeManager.getMessage("general.player_not_found"));
+            ChatTextActor.reply(actor, localeManager.text("general.player_not_found"));
             return null;
         }
         return target.getUuid();

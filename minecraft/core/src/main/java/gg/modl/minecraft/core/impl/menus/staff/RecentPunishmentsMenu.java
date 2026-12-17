@@ -115,7 +115,7 @@ public class RecentPunishmentsMenu extends BaseStaffListMenu<RecentPunishmentsMe
         UUID playerUuid = pwp.getPlayerUuid();
         click.clickedMenu().close();
         if (playerUuid == null) {
-            sendMessage(localeManager().getMessage("menus.common.load_profile_failed"));
+            sendMessage(localeManager().text("menus.common.load_profile_failed"));
             return;
         }
         httpClient.getPlayerProfile(playerUuid).thenAccept(response -> {
@@ -124,10 +124,10 @@ public class RecentPunishmentsMenu extends BaseStaffListMenu<RecentPunishmentsMe
                     response.getProfile(), pwp.getPunishment(), isAdmin, panelUrl, returnToPunishments)
                     .display(click.player());
             } else {
-                sendMessage(localeManager().getMessage("menus.common.load_profile_failed"));
+                sendMessage(localeManager().text("menus.common.load_profile_failed"));
             }
         }).exceptionally(e -> {
-            sendMessage(localeManager().getMessage("menus.common.load_profile_error", mapOf("error", String.valueOf(e.getMessage()))));
+            sendMessage(localeManager().text("menus.common.load_profile_error", mapOf("error", String.valueOf(e.getMessage()))));
             return null;
         });
     }

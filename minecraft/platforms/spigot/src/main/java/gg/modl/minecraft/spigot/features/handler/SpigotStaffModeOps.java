@@ -1,6 +1,7 @@
 package gg.modl.minecraft.spigot.features.handler;
 
 import com.github.retrooper.packetevents.PacketEvents;
+import gg.modl.minecraft.core.text.ChatText;
 import gg.modl.minecraft.core.util.PublicMethods;
 import gg.modl.minecraft.features.TeleportOutcome;
 import gg.modl.minecraft.features.FeatureScheduler;
@@ -256,7 +257,7 @@ class SpigotStaffModeOps implements StaffModeOps {
     }
 
     @Override
-    public void sendMessage(UUID uuid, String message) {
+    public void sendMessage(UUID uuid, ChatText message) {
         Player player = Bukkit.getPlayer(uuid);
         if (player != null && player.isOnline()) chat.send(player, message);
     }

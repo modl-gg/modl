@@ -62,7 +62,7 @@ public class ChatInputManager {
     private void request(UUID playerUuid, PendingInput input) {
         pendingInputs.put(playerUuid, input);
         platform.sendMessage(playerUuid, "");
-        platform.sendMessage(playerUuid, localeManager.getMessageWithRawValues("menus.chat_input.prompt", mapOf("prompt", input.getPrompt())));
+        platform.sendMessage(playerUuid, localeManager.text("menus.chat_input.prompt", mapOf("prompt", input.getPrompt())));
         platform.sendMessage(playerUuid, input.getSkipCallback() != null
             ? localeManager.getMessage("menus.chat_input.optional_hint", mapOf("skip", SKIP_KEYWORD, "cancel", CANCEL_KEYWORD))
             : localeManager.getMessage("menus.chat_input.hint", mapOf("cancel", CANCEL_KEYWORD)));
@@ -94,7 +94,7 @@ public class ChatInputManager {
 
     private void expire(UUID playerUuid, PendingInput pending) {
         platform.runOnMainThread(() -> {
-            platform.sendMessage(playerUuid, localeManager.getMessage("menus.chat_input.timed_out"));
+            platform.sendMessage(playerUuid, localeManager.text("menus.chat_input.timed_out"));
             pending.getCancelCallback().run();
         });
     }

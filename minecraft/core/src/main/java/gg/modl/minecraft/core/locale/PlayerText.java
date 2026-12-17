@@ -25,8 +25,12 @@ public final class PlayerText {
 
     public static String substitute(String rendered, Map<String, String> playerText) {
         if (playerText.isEmpty()) return rendered;
+        return Placeholders.substitute(rendered, plainValues(playerText));
+    }
+
+    public static Map<String, String> plainValues(Map<String, String> playerText) {
         Map<String, String> plainValues = new HashMap<>();
         playerText.forEach((name, value) -> plainValues.put(name, plain(value)));
-        return Placeholders.substitute(rendered, plainValues);
+        return plainValues;
     }
 }

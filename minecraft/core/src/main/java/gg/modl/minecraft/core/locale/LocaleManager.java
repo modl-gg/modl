@@ -54,7 +54,7 @@ public class LocaleManager {
         this.currentLocale = locale;
         this.overrideFile = overrideFile;
         this.configValues = new HashMap<>();
-        this.resolver = new YamlMessageResolver(this::colorize);
+        this.resolver = new YamlMessageResolver();
         publishMessages(composeMessages());
     }
 
@@ -117,43 +117,57 @@ public class LocaleManager {
     }
 
     public String getMessage(String path, Map<String, String> placeholders) {
-        Object value = resolveValue(path);
-        if (value instanceof String) return resolver.render((String) value, placeholders);
-        return colorize(reportMissing(MISSING_MESSAGE_PREFIX, path));
+        return text(path, placeholders).legacyText();
     }
 
     public ChatText text(String path) {
         return text(path, mapOf());
     }
 
-    public ChatText text(String path, Map<String, String> rawValues) {
+    public ChatText text(String path, Map<String, String> values) {
         Object value = resolveValue(path);
-        if (value instanceof String) return ChatText.fromMarkup(StringUtil.unescapeNewlines((String) value), rawValues);
+        if (value instanceof String) return render((String) value, values);
         return ChatText.fromMarkup(reportMissing(MISSING_MESSAGE_PREFIX, path));
     }
 
+    public ChatText textWithPlayerText(String path, Map<String, String> placeholders, Map<String, String> playerText) {
+        return text(path, merged(placeholders, PlayerText.plainValues(playerText)));
+    }
+
     public String getMessageWithRawValues(String path, Map<String, String> rawValues) {
-        return resolver.substituteRawValues(getMessage(path), rawValues);
+        return getMessage(path, rawValues);
     }
 
     public String getMessageWithRawValues(String path, Map<String, String> placeholders, Map<String, String> rawValues) {
-        return resolver.substituteRawValues(getMessage(path, placeholders), rawValues);
+        return getMessage(path, merged(placeholders, rawValues));
+    }
+
+    public ChatText textWithRawValues(String path, Map<String, String> placeholders, Map<String, String> rawValues) {
+        return text(path, merged(placeholders, rawValues));
     }
 
     public List<String> getMessageListWithRawValues(String path, Map<String, String> placeholders, Map<String, String> rawValues) {
-        return getMessageList(path, placeholders).stream()
-                .map(line -> resolver.substituteRawValues(line, rawValues))
-                .collect(Collectors.toList());
+        return getMessageList(path, merged(placeholders, rawValues));
     }
 
     public String getMessageWithPlayerText(String path, Map<String, String> placeholders, Map<String, String> playerText) {
-        return PlayerText.substitute(getMessage(path, placeholders), playerText);
+        return textWithPlayerText(path, placeholders, playerText).legacyText();
     }
 
     public List<String> getMessageListWithPlayerText(String path, Map<String, String> placeholders, Map<String, String> playerText) {
-        return getMessageList(path, placeholders).stream()
-                .map(line -> PlayerText.substitute(line, playerText))
-                .collect(Collectors.toList());
+        return getMessageList(path, merged(placeholders, PlayerText.plainValues(playerText)));
+    }
+
+    private static ChatText render(String template, Map<String, String> values) {
+        return ChatText.fromMarkup(StringUtil.unescapeNewlines(template), values);
+    }
+
+    private static Map<String, String> merged(Map<String, String> first, Map<String, String> second) {
+        if (second.isEmpty()) return first;
+        if (first.isEmpty()) return second;
+        Map<String, String> merged = new HashMap<>(first);
+        merged.putAll(second);
+        return merged;
     }
 
     private String reportMissing(String markerPrefix, String path) {
@@ -193,22 +207,20 @@ public class LocaleManager {
         if (value instanceof List) {
             List<String> list = (List<String>) value;
             return list.stream()
-                    .map(line -> resolver.render(line, placeholders))
+                    .map(line -> render(line, placeholders).legacyText())
                     .collect(Collectors.toList());
         }
         return listOf(colorize(reportMissing(MISSING_LIST_PREFIX, path)));
     }
 
-    private @Nullable String resolveAsJoinedLines(String path, Map<String, String> variables) {
+    private @Nullable ChatText joinedLines(String path, Map<String, String> variables) {
         Object value = resolver.lookup(messages, path);
         if (value instanceof List<?>) {
             @SuppressWarnings("unchecked")
             List<String> lines = (List<String>) value;
-            return lines.stream()
-                    .map(line -> resolver.render(line, variables))
-                    .collect(Collectors.joining("\n"));
+            return render(String.join("\n", lines), variables);
         }
-        if (value instanceof String) return getMessage(path, variables);
+        if (value instanceof String) return text(path, variables);
         return null;
     }
 
@@ -244,14 +256,22 @@ public class LocaleManager {
     }
 
     public String getPublicNotificationMessage(SimplePunishment punishment, Map<String, String> variables) {
+        return publicNotification(punishment, variables).legacyText();
+    }
+
+    public ChatText publicNotification(SimplePunishment punishment, Map<String, String> variables) {
         String path = typeNotificationPath(punishment, "public_notification");
-        if (hasMessage(path)) return getMessage(path, variables);
-        return getMessage("punishments.public_notification." + categorySuffix(punishment), variables);
+        if (hasMessage(path)) return text(path, variables);
+        return text("punishments.public_notification." + categorySuffix(punishment), variables);
     }
 
     public String getPlayerNotificationMessage(Map<String, String> baseVariables, SimplePunishment punishment, PunishmentMessageContext context) {
+        return playerNotification(baseVariables, punishment, context).legacyText();
+    }
+
+    public ChatText playerNotification(Map<String, String> baseVariables, SimplePunishment punishment, PunishmentMessageContext context) {
         Map<String, String> variables = new HashMap<>(baseVariables);
-        variables.put("target", getPlainText("punishment_words.you"));
+        variables.put("target", word("punishment_words.you"));
         variables.put("tense", getTenseForContext(context));
         variables.put("tense2", getTense2ForContext(context));
         variables.put("temp", punishment.isPermanent() ? getTempPermanent() : getTempTemporary());
@@ -266,10 +286,10 @@ public class LocaleManager {
         variables.put("issuer", issuer != null ? issuer : getStaffWord());
 
         variables.put("will_expire", getWillExpireMessage(punishment));
-        String typeTemplate = resolveAsJoinedLines(typeNotificationPath(punishment, "player_notification"), variables);
+        ChatText typeTemplate = joinedLines(typeNotificationPath(punishment, "player_notification"), variables);
         if (typeTemplate != null) return typeTemplate;
-        String categoryTemplate = resolveAsJoinedLines("punishments.player_notification." + categorySuffix(punishment), variables);
-        return categoryTemplate != null ? categoryTemplate : getMessage("punishments.player_notification.default", variables);
+        ChatText categoryTemplate = joinedLines("punishments.player_notification." + categorySuffix(punishment), variables);
+        return categoryTemplate != null ? categoryTemplate : text("punishments.player_notification.default", variables);
     }
 
     private static String typeNotificationPath(SimplePunishment punishment, String notification) {
@@ -302,31 +322,31 @@ public class LocaleManager {
     }
 
     private String getPunishmentTypeWord(SimplePunishment punishment) {
-        if (punishment.isBan()) return getPlainText("punishment_words.type_ban");
-        if (punishment.isMute()) return getPlainText("punishment_words.type_mute");
-        return getPlainText("punishment_words.type_punishment");
+        if (punishment.isBan()) return word("punishment_words.type_ban");
+        if (punishment.isMute()) return word("punishment_words.type_mute");
+        return word("punishment_words.type_punishment");
     }
 
     private String getTenseForContext(PunishmentMessageContext context) {
         if (context == PunishmentMessageContext.SYNC || context == PunishmentMessageContext.CHAT) {
-            return getPlainText("punishment_words.tense_active");
+            return word("punishment_words.tense_active");
         }
-        return getPlainText("punishment_words.tense_default");
+        return word("punishment_words.tense_default");
     }
 
     private String getTense2ForContext(PunishmentMessageContext context) {
         if (context == PunishmentMessageContext.SYNC || context == PunishmentMessageContext.CHAT) {
-            return getPlainText("punishment_words.tense2_active");
+            return word("punishment_words.tense2_active");
         }
-        return getPlainText("punishment_words.tense2_default");
+        return word("punishment_words.tense2_default");
     }
 
     private String getTempTemporary() {
-        return getPlainText("punishment_words.temporarily");
+        return word("punishment_words.temporarily");
     }
 
     private String getTempPermanent() {
-        return getPlainText("punishment_words.permanently");
+        return word("punishment_words.permanently");
     }
 
     public String getPlainText(String path) {
@@ -336,7 +356,11 @@ public class LocaleManager {
     }
 
     private String renderFragment(String path, Map<String, String> variables) {
-        return resolver.applyPlaceholders(getPlainText(path), variables);
+        return getMessage(path, variables);
+    }
+
+    private String word(String path) {
+        return getMessage(path);
     }
 
     private String formatExpiryTemplate(String path, @Nullable String type, long timeLeftMillis) {
@@ -367,20 +391,20 @@ public class LocaleManager {
 
     public String getPermanentDurationWord() {
         Object configuredOverride = resolver.lookup(configValues, "duration_format.permanent");
-        if (configuredOverride instanceof String) return resolver.render((String) configuredOverride, mapOf());
-        return getPlainText("punishment_words.duration_permanent");
+        if (configuredOverride instanceof String) return render((String) configuredOverride, mapOf()).legacyText();
+        return word("punishment_words.duration_permanent");
     }
 
     public String getUnknownWord() {
-        return getPlainText("general.unknown");
+        return word("general.unknown");
     }
 
     public String getStaffWord() {
-        return getPlainText("general.staff");
+        return word("general.staff");
     }
 
     public String getYesNoWord(boolean value) {
-        return getPlainText(value ? "general.answer_yes" : "general.answer_no");
+        return word(value ? "general.answer_yes" : "general.answer_no");
     }
 
     public String formatDuration(long durationMs) {

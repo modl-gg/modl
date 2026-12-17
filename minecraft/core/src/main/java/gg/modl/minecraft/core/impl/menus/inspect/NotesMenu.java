@@ -137,7 +137,7 @@ public class NotesMenu extends PaginatedInspectListMenu<Note> {
                     );
 
                     httpClient.createPlayerNote(request).thenAccept(v -> {
-                        sendMessage(PluginServices.locale().getMessage("menus.notes.created"));
+                        sendMessage(PluginServices.locale().text("menus.notes.created"));
                         MenuAsync.afterSave(platform, viewerUuid, httpClient.getPlayerProfile(targetUuid), response -> {
                             if (response.getStatus() != 200) {
                                 throw new IllegalStateException("The profile refresh answered " + response.getStatus());
@@ -152,7 +152,7 @@ public class NotesMenu extends PaginatedInspectListMenu<Note> {
                     });
                 },
                 () -> {
-                    sendMessage(PluginServices.locale().getMessage("menus.notes.cancelled"));
+                    sendMessage(PluginServices.locale().text("menus.notes.cancelled"));
                     display(click.player());
                 }
         );

@@ -1,5 +1,6 @@
 package gg.modl.minecraft.features.staffmode;
 
+import gg.modl.minecraft.core.text.ChatText;
 import gg.modl.minecraft.features.TeleportOutcome;
 import gg.modl.minecraft.features.staffmode.custody.Belongings;
 import gg.modl.minecraft.features.staffmode.custody.BelongingsException;
@@ -246,8 +247,8 @@ class FakeStaffModeOps implements StaffModeOps, BelongingsPort {
     }
 
     @Override
-    public void sendMessage(UUID uuid, String message) {
-        messages.computeIfAbsent(uuid, k -> new ArrayList<>()).add(message);
+    public void sendMessage(UUID uuid, ChatText message) {
+        messages.computeIfAbsent(uuid, k -> new ArrayList<>()).add(message.legacyText());
     }
 
     void connect(UUID uuid, String name) {

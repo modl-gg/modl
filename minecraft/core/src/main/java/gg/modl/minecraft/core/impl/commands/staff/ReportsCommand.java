@@ -1,6 +1,7 @@
 package gg.modl.minecraft.core.impl.commands.staff;
 
 import dev.simplix.cirrus.player.CirrusPlayerWrapper;
+import gg.modl.minecraft.core.command.ChatTextActor;
 import gg.modl.minecraft.core.connection.PanelUrl;
 import gg.modl.minecraft.api.http.PanelUnavailableException;
 import gg.modl.minecraft.api.http.request.PlayerLookupRequest;
@@ -19,6 +20,7 @@ import gg.modl.minecraft.core.staff.action.StaffActionGate;
 import gg.modl.minecraft.core.staff.action.StaffActors;
 import gg.modl.minecraft.core.staff.action.StaffRequirement;
 import gg.modl.minecraft.core.staff.action.StaffRequirements;
+import gg.modl.minecraft.core.text.NamedColor;
 import gg.modl.minecraft.core.util.CommandUtil;
 import gg.modl.minecraft.core.util.Pagination;
 import gg.modl.minecraft.core.util.Permissions;
@@ -40,7 +42,7 @@ import static gg.modl.minecraft.core.util.Java8Collections.mapOf;
 
 @RequiredArgsConstructor
 public class ReportsCommand {
-    private static final String STATUS_OPEN_COLOR = "&a", STATUS_CLOSED_COLOR = "&7", STATUS_DEFAULT_COLOR = "&f";
+    private static final String STATUS_OPEN_COLOR = NamedColor.GREEN.legacy(), STATUS_CLOSED_COLOR = NamedColor.GRAY.legacy(), STATUS_DEFAULT_COLOR = NamedColor.WHITE.legacy();
     private static final int MAX_CONTENT_LENGTH = 80, TRUNCATED_LENGTH = 77;
     private static final String OPEN_STATUS = "open", PLAYER_ENTRY_KEY = "print.reports.entry",
             OPEN_ENTRY_KEY = "print.reports.open_entry";
@@ -104,12 +106,12 @@ public class ReportsCommand {
                     } else displayReports(actor, playerName, listOf(), page);
                 }).exceptionally(throwable -> {
                     if (throwable.getCause() instanceof PanelUnavailableException) {
-                        actor.reply(localeManager.getMessage("api_errors.panel_unavailable"));
+                        ChatTextActor.reply(actor, localeManager.text("api_errors.panel_unavailable"));
                     } else displayReports(actor, playerName, listOf(), page);
 
                     return null;
                 });
-            } else actor.reply(localeManager.getMessage("general.player_not_found"));
+            } else ChatTextActor.reply(actor, localeManager.text("general.player_not_found"));
         }).exceptionally(throwable -> {
             CommandUtil.handleException(actor, throwable, localeManager);
             return null;
@@ -143,11 +145,11 @@ public class ReportsCommand {
     private void printReports(CommandActor actor, String header, String entryKey, List<ReportsResponse.Report> reports, int page) {
         actor.reply(header);
 
-        if (reports.isEmpty()) actor.reply(localeManager.getMessage("print.reports.empty"));
+        if (reports.isEmpty()) ChatTextActor.reply(actor, localeManager.text("print.reports.empty"));
         else PaginatedChatPrinter.printPageWithTotal(actor, localeManager, reports, ENTRIES_PER_PAGE, page,
                 "print.reports.total", (index, ordinal) -> replyReportEntry(actor, entryKey, reports.get(index), ordinal));
 
-        actor.reply(localeManager.getMessage("print.reports.footer"));
+        ChatTextActor.reply(actor, localeManager.text("print.reports.footer"));
     }
 
     private void replyReportEntry(CommandActor actor, String entryKey, ReportsResponse.Report report, int ordinal) {
@@ -168,7 +170,7 @@ public class ReportsCommand {
             coloredStatus = STATUS_DEFAULT_COLOR + status;
         }
 
-        actor.reply(localeManager.getMessage(entryKey, mapOf(
+        ChatTextActor.reply(actor, localeManager.text(entryKey, mapOf(
                 "ordinal", String.valueOf(ordinal),
                 "date", date,
                 "id", id,
@@ -184,7 +186,7 @@ public class ReportsCommand {
                 content = content.substring(0, TRUNCATED_LENGTH) + "...";
             }
 
-            actor.reply(localeManager.getMessageWithPlayerText("print.reports.entry_content", mapOf(),
+            ChatTextActor.reply(actor, localeManager.textWithPlayerText("print.reports.entry_content", mapOf(),
                     mapOf("content", content)));
         }
     }

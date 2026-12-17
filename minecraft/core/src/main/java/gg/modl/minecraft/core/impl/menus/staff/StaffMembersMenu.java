@@ -20,6 +20,7 @@ import gg.modl.minecraft.core.impl.menus.util.OptionCycle;
 import gg.modl.minecraft.core.impl.menus.util.MenuSlots;
 import gg.modl.minecraft.core.impl.menus.util.SkinTextureCache;
 import gg.modl.minecraft.core.locale.LocaleManager;
+import gg.modl.minecraft.core.text.NamedColor;
 import lombok.Getter;
 import lombok.Value;
 import org.jspecify.annotations.Nullable;
@@ -136,7 +137,7 @@ public class StaffMembersMenu extends BaseStaffListMenu<StaffMembersMenu.StaffMe
         placeholders.put("role", entry.getRole() != null ? entry.getRole() : locale.getUnknownWord());
         placeholders.put("minecraft_username", entry.getMinecraftUsername() != null
                 ? entry.getMinecraftUsername() : locale.getMessage("menus.staff_members.not_linked"));
-        placeholders.put("is_online", (entry.isOnline() ? "&a" : "&c") + locale.getYesNoWord(entry.isOnline()));
+        placeholders.put("is_online", (entry.isOnline() ? NamedColor.GREEN.legacy() : NamedColor.RED.legacy()) + locale.getYesNoWord(entry.isOnline()));
         String knownServer = knownServer(entry);
         placeholders.put("presence", Presence.describe(locale, entry.isOnline(), entry.getSessionDuration(),
                 entry.getLastSeen(), knownServer));

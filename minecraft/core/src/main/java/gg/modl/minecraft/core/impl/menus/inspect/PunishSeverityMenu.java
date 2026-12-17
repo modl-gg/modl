@@ -369,7 +369,7 @@ public class PunishSeverityMenu extends BaseInspectMenu {
                                     ReportResolution.resolveLinked(httpClient, linkedReportIds, viewerName,
                                             response.getPunishmentId(), closer.actionIssuer(), this::sendMessage)));
                         } else {
-                            sendMessage(PluginServices.locale().getMessage(SEVERITY_KEY + "issue_failed",
+                            sendMessage(PluginServices.locale().text(SEVERITY_KEY + "issue_failed",
                                     mapOf("error", String.valueOf(response.getMessage()))));
                         }
                     }).exceptionally(e -> {
@@ -378,7 +378,7 @@ public class PunishSeverityMenu extends BaseInspectMenu {
                     });
                 },
                 () -> {
-                    sendMessage(localeManager().getMessage(SEVERITY_KEY + "cancelled"));
+                    sendMessage(localeManager().text(SEVERITY_KEY + "cancelled"));
                     display(click.player());
                 }
         );

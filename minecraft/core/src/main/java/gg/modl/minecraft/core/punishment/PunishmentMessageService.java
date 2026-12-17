@@ -4,6 +4,7 @@ import gg.modl.minecraft.core.connection.PanelUrl;
 import gg.modl.minecraft.api.SimplePunishment;
 import gg.modl.minecraft.core.locale.LocaleManager;
 import gg.modl.minecraft.core.locale.PunishmentMessageContext;
+import gg.modl.minecraft.core.text.ChatText;
 import org.jspecify.annotations.Nullable;
 
 import java.util.HashMap;
@@ -27,28 +28,28 @@ public final class PunishmentMessageService {
     }
 
     public String formatBanMessage(SimplePunishment ban, PunishmentMessageContext context) {
-        return formatPunishmentNotification(ban, context);
+        return punishmentNotice(ban, context).legacyText();
     }
 
-    public String getMuteMessage(@Nullable SimplePunishment mute) {
+    public ChatText getMuteMessage(@Nullable SimplePunishment mute) {
         if (mute != null) return formatMuteMessage(mute, PunishmentMessageContext.CHAT);
-        return localeManager.getMessage("punishments.mute_fallback");
+        return localeManager.text("punishments.mute_fallback");
     }
 
-    public String formatMuteMessage(SimplePunishment mute, PunishmentMessageContext context) {
-        return formatPunishmentNotification(mute, context);
+    public ChatText formatMuteMessage(SimplePunishment mute, PunishmentMessageContext context) {
+        return punishmentNotice(mute, context);
     }
 
     public String formatKickMessage(SimplePunishment kick, PunishmentMessageContext context) {
-        return formatPunishmentNotification(kick, context);
+        return punishmentNotice(kick, context).legacyText();
     }
 
-    private String formatPunishmentNotification(SimplePunishment punishment, PunishmentMessageContext context) {
+    private ChatText punishmentNotice(SimplePunishment punishment, PunishmentMessageContext context) {
         Map<String, String> variables = buildBasicPunishmentVariables(punishment);
-        return localeManager.getPlayerNotificationMessage(variables, punishment, context);
+        return localeManager.playerNotification(variables, punishment, context);
     }
 
-    public String formatPunishmentBroadcast(String username, SimplePunishment punishment) {
+    public ChatText formatPunishmentBroadcast(String username, SimplePunishment punishment) {
         Map<String, String> variables = new HashMap<>();
         variables.put("target", username);
         putPlayerFacingReason(variables, punishment);
@@ -59,7 +60,7 @@ public final class PunishmentMessageService {
                 ? localeManager.getMessage("punishment_words.permanently")
                 : localeManager.getMessage("punishment_words.temporarily"));
 
-        return localeManager.getPublicNotificationMessage(punishment, variables);
+        return localeManager.publicNotification(punishment, variables);
     }
 
     private void putPlayerFacingReason(Map<String, String> variables, SimplePunishment punishment) {

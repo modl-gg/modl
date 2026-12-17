@@ -11,6 +11,7 @@ import gg.modl.minecraft.core.login.LoginVerdict;
 import gg.modl.minecraft.core.service.ChatCommandLogService;
 import gg.modl.minecraft.core.session.PlayerSessionService;
 import gg.modl.minecraft.core.session.ServerSwitchService;
+import gg.modl.minecraft.core.text.ChatText;
 import gg.modl.minecraft.core.util.PluginLogger;
 import net.md_5.bungee.api.ProxyServer;
 import net.md_5.bungee.api.chat.BaseComponent;
@@ -110,7 +111,7 @@ class BungeeEventBusDispatchTest {
             return null;
         }).when(busyExecutor).execute(any(), any());
         LocaleManager locale = mock(LocaleManager.class);
-        when(locale.getMessage("menus.common.action_failed")).thenReturn("That did not work; try again in a moment.");
+        when(locale.text("menus.common.action_failed")).thenReturn(ChatText.literal("That did not work; try again in a moment."));
         ProxyServer proxy = mock(ProxyServer.class);
         eventBus.register(new BungeeChatListener(mock(ChatService.class), intercept, mock(ChatCommandLogService.class),
                 busyExecutor, locale, proxy, CHAT));

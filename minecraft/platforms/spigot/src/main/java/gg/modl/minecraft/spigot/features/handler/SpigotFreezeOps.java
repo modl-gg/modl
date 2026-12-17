@@ -1,5 +1,6 @@
 package gg.modl.minecraft.spigot.features.handler;
 
+import gg.modl.minecraft.core.text.ChatText;
 import gg.modl.minecraft.core.util.Futures;
 import gg.modl.minecraft.core.util.PluginLogger;
 import gg.modl.minecraft.features.FeatureScheduler;
@@ -31,7 +32,7 @@ class SpigotFreezeOps implements FreezeOps {
     private final Set<UUID> returning = ConcurrentHashMap.newKeySet();
 
     @Override
-    public void sendMessage(UUID uuid, String message) {
+    public void sendMessage(UUID uuid, ChatText message) {
         scheduler.runForPlayer(uuid, () -> {
             Player player = Bukkit.getPlayer(uuid);
             if (player != null) chat.send(player, message);

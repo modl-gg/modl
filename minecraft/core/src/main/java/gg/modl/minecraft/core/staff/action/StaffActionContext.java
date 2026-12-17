@@ -29,11 +29,11 @@ public final class StaffActionContext {
     }
 
     void reply(StaffActor actor, String messageKey) {
-        actor.reply(localeManager.getMessage(messageKey));
+        actor.reply(localeManager.text(messageKey));
     }
 
     void reply(StaffActor actor, String messageKey, String player) {
-        actor.reply(localeManager.getMessage(messageKey, mapOf("player", player)));
+        actor.reply(localeManager.text(messageKey, mapOf("player", player)));
     }
 
     void broadcast(String messageKey, StaffDisplay display) {
@@ -45,6 +45,6 @@ public final class StaffActionContext {
         placeholders.put("staff", display.getPanelName());
         placeholders.put("in-game-name", display.getInGameName());
         if (player != null) placeholders.put("player", player);
-        platform.staffBroadcast(localeManager.getMessage(messageKey, placeholders));
+        platform.staffBroadcast(localeManager.text(messageKey, placeholders));
     }
 }

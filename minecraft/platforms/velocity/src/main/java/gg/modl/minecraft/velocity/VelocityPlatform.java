@@ -78,8 +78,9 @@ public class VelocityPlatform implements Platform {
     }
 
     @Override
-    public void broadcast(String string) {
-        server.getAllPlayers().forEach(player -> player.sendMessage(VelocityChat.component(string)));
+    public void broadcast(ChatText text) {
+        Component message = VelocityChat.component(text);
+        server.getAllPlayers().forEach(player -> player.sendMessage(message));
     }
 
     @Override
@@ -89,9 +90,9 @@ public class VelocityPlatform implements Platform {
     }
 
     @Override
-    public void staffBroadcast(String string) {
+    public void staffBroadcast(ChatText text) {
         StaffAudience audience = staffAudience;
-        if (audience != null) staffBroadcast(string, audience);
+        if (audience != null) staffBroadcast(text, audience);
     }
 
     @Override

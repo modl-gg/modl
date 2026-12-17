@@ -41,7 +41,7 @@ class StaffChatCommandTest {
         platform.lamp().dispatch(console, "staffchat hello from console");
 
         String consoleName = loader.getLocaleManager().getMessage("general.console");
-        String line = StaffChatConfig.packagedDefaults().formatMessage(consoleName, consoleName, "hello from console");
+        String line = StaffChatConfig.packagedDefaults().formatMessage(consoleName, consoleName, "hello from console").legacyText();
         assertEquals(singletonList(line), platform.staffBroadcasts());
         assertEquals(singletonList(line), console.messages());
     }
