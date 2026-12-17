@@ -2,6 +2,7 @@ package gg.modl.minecraft.spigot.features.handler;
 
 import gg.modl.minecraft.features.locale.FeaturesLocaleManager;
 import gg.modl.minecraft.features.freeze.FrozenPlayers;
+import gg.modl.minecraft.spigot.ReceivedChat;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -11,10 +12,12 @@ import org.bukkit.plugin.java.JavaPlugin;
 import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
 
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyBoolean;
@@ -34,6 +37,7 @@ class MemberFreezeChatGuardTest {
                 mock(JavaPlugin.class), mock(FeaturesLocaleManager.class), frozenPlayers);
 
         Player frozenPlayer = mock(Player.class);
+        ReceivedChat received = ReceivedChat.of(frozenPlayer);
         UUID frozenUuid = UUID.randomUUID();
         when(frozenPlayer.getUniqueId()).thenReturn(frozenUuid);
         frozenPlayers.frozen.add(frozenUuid);
@@ -49,6 +53,7 @@ class MemberFreezeChatGuardTest {
 
         verify(event).setCancelled(true);
         verify(frozenPlayer, never()).sendMessage(anyString());
+        assertTrue(received.messages().isEmpty());
     }
 
     @Test
@@ -74,6 +79,7 @@ class MemberFreezeChatGuardTest {
                 mock(JavaPlugin.class), localeManager, frozenPlayers);
 
         Player frozenPlayer = mock(Player.class);
+        ReceivedChat received = ReceivedChat.of(frozenPlayer);
         UUID frozenUuid = UUID.randomUUID();
         when(frozenPlayer.getUniqueId()).thenReturn(frozenUuid);
         when(localeManager.getMessage("freeze.no_commands")).thenReturn("No commands while frozen");
@@ -85,7 +91,7 @@ class MemberFreezeChatGuardTest {
         handler.onCommand(event);
 
         verify(event).setCancelled(true);
-        verify(frozenPlayer).sendMessage("No commands while frozen");
+        assertEquals(Collections.singletonList("No commands while frozen"), received.plainLines());
     }
 
     @Test

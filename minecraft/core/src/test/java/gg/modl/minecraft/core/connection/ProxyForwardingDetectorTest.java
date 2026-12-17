@@ -16,21 +16,21 @@ class ProxyForwardingDetectorTest {
 
     @Test
     void reportsNoForwardingWithoutServerConfigs() {
-        assertEquals(ProxyForwarding.NONE, detect());
+        assertEquals(DetectedForwarding.none(), detect());
     }
 
     @Test
     void detectsBungeeCordForwardingFromSpigotYml() throws IOException {
         TempConfigs.write(serverRoot.resolve("spigot.yml"), "settings:", "  bungeecord: true");
 
-        assertEquals(ProxyForwarding.BUNGEECORD, detect());
+        assertEquals(DetectedForwarding.by(ForwardingSetting.SPIGOT_BUNGEECORD), detect());
     }
 
     @Test
     void ignoresDisabledBungeeCordForwarding() throws IOException {
         TempConfigs.write(serverRoot.resolve("spigot.yml"), "settings:", "  bungeecord: false");
 
-        assertEquals(ProxyForwarding.NONE, detect());
+        assertEquals(DetectedForwarding.none(), detect());
     }
 
     @Test
@@ -40,7 +40,7 @@ class ProxyForwardingDetectorTest {
                 "proxies:", "  velocity:", "    enabled: true", "    online-mode: true", "    secret: 'abc'");
         TempConfigs.write(serverRoot.resolve("spigot.yml"), "settings:", "  bungeecord: false");
 
-        assertEquals(ProxyForwarding.VELOCITY, detect());
+        assertEquals(DetectedForwarding.by(ForwardingSetting.PAPER_VELOCITY), detect());
     }
 
     @Test
@@ -49,21 +49,31 @@ class ProxyForwardingDetectorTest {
         TempConfigs.write(serverRoot.resolve("config/paper-global.yml"),
                 "proxies:", "  bungee-cord:", "    enabled: true", "    online-mode: true", "  velocity:", "    enabled: false");
 
-        assertEquals(ProxyForwarding.BUNGEECORD, detect());
+        assertEquals(DetectedForwarding.by(ForwardingSetting.PAPER_BUNGEECORD), detect());
     }
 
     @Test
     void detectsVelocityForwardingFromLegacyPaperYml() throws IOException {
         TempConfigs.write(serverRoot.resolve("paper.yml"), "settings:", "  velocity-support:", "    enabled: true");
 
-        assertEquals(ProxyForwarding.VELOCITY, detect());
+        assertEquals(DetectedForwarding.by(ForwardingSetting.LEGACY_PAPER_VELOCITY), detect());
+    }
+
+    @Test
+    void namesOnlyTheSettingThatMatched() throws IOException {
+        TempConfigs.write(serverRoot.resolve("paper.yml"), "settings:", "  velocity-support:", "    enabled: true");
+
+        DetectedForwarding detected = detect();
+
+        assertEquals(ProxyForwarding.VELOCITY, detected.kind());
+        assertEquals("paper.yml settings.velocity-support.enabled", detected.source());
     }
 
     @Test
     void treatsUnreadableConfigsAsDisabled() throws IOException {
         TempConfigs.write(serverRoot.resolve("spigot.yml"), "settings: [unclosed");
 
-        assertEquals(ProxyForwarding.NONE, detect());
+        assertEquals(DetectedForwarding.none(), detect());
     }
 
     @Test
@@ -100,10 +110,10 @@ class ProxyForwardingDetectorTest {
                 "  default:",
                 "    verbose: true");
 
-        assertEquals(ProxyForwarding.BUNGEECORD, detect());
+        assertEquals(DetectedForwarding.by(ForwardingSetting.SPIGOT_BUNGEECORD), detect());
     }
 
-    private ProxyForwarding detect() {
+    private DetectedForwarding detect() {
         return new ProxyForwardingDetector(serverRoot).detect();
     }
 }

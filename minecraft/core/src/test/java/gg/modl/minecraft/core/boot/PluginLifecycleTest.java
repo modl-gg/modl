@@ -6,8 +6,8 @@ import gg.modl.minecraft.core.connection.BackendConnections;
 import gg.modl.minecraft.core.connection.BackendEndpoint;
 import gg.modl.minecraft.core.connection.ConnectionConfig;
 import gg.modl.minecraft.core.connection.ConnectionConfigLoader;
+import gg.modl.minecraft.core.connection.DetectedForwarding;
 import gg.modl.minecraft.core.connection.PanelUrl;
-import gg.modl.minecraft.core.connection.ProxyForwarding;
 import gg.modl.minecraft.core.embedded.EmbeddedServerException;
 import gg.modl.minecraft.core.login.LoginAttempt;
 import gg.modl.minecraft.core.login.LoginCheck;
@@ -746,7 +746,7 @@ class PluginLifecycleTest {
     }
 
     private ConnectionConfigLoader loader() {
-        return new ConnectionConfigLoader(dataFolder, PlatformType.SPIGOT, ProxyForwarding.NONE, logger);
+        return new ConnectionConfigLoader(dataFolder, PlatformType.SPIGOT, DetectedForwarding.none(), logger);
     }
 
     private BackendSource reachableSource() {

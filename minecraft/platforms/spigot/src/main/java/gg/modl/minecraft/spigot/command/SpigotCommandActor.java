@@ -2,6 +2,7 @@ package gg.modl.minecraft.spigot.command;
 
 import gg.modl.minecraft.core.command.CommandOrigin;
 import gg.modl.minecraft.core.command.CommandOriginActor;
+import gg.modl.minecraft.spigot.SpigotChat;
 import net.kyori.adventure.audience.Audience;
 import net.kyori.adventure.text.ComponentLike;
 import org.bukkit.command.CommandSender;
@@ -13,6 +14,8 @@ import java.util.Optional;
 import java.util.UUID;
 
 public final class SpigotCommandActor implements BukkitCommandActor, CommandOriginActor {
+    private static final String ERROR_COLOR = "&c";
+
     private final CommandSender sender;
     private final CommandOrigin origin;
     private final Lamp<BukkitCommandActor> lamp;
@@ -36,6 +39,16 @@ public final class SpigotCommandActor implements BukkitCommandActor, CommandOrig
     @Override
     public UUID uniqueId() {
         return origin.actorId();
+    }
+
+    @Override
+    public void sendRawMessage(String message) {
+        SpigotChat.send(sender, message);
+    }
+
+    @Override
+    public void sendRawError(String message) {
+        SpigotChat.send(sender, ERROR_COLOR + message);
     }
 
     @Override

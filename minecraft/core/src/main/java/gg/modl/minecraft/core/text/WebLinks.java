@@ -1,0 +1,56 @@
+package gg.modl.minecraft.core.text;
+
+import java.net.URI;
+import java.net.URISyntaxException;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+final class WebLinks {
+    private static final Pattern WEB_ADDRESS = Pattern.compile("(?<!\\S)https?://\\S+", Pattern.CASE_INSENSITIVE);
+    private static final String TRAILING_PUNCTUATION = ".,;:!?)'\"";
+
+    private WebLinks() {
+    }
+
+    static List<TextRun> link(List<TextRun> runs) {
+        List<TextRun> linked = new ArrayList<>(runs.size());
+        for (TextRun run : runs) linkInto(linked, run);
+        return linked;
+    }
+
+    private static void linkInto(List<TextRun> linked, TextRun run) {
+        String text = run.text();
+        Matcher matcher = WEB_ADDRESS.matcher(text);
+        int copiedUpTo = 0;
+        while (matcher.find()) {
+            int end = withoutTrailingPunctuation(text, matcher.start(), matcher.end());
+            String address = text.substring(matcher.start(), end);
+            if (!isWebAddress(address)) continue;
+            if (matcher.start() > copiedUpTo) linked.add(run.withText(text.substring(copiedUpTo, matcher.start())));
+            linked.add(run.withText(address).linkedTo(address));
+            copiedUpTo = end;
+        }
+        if (copiedUpTo == 0) {
+            linked.add(run);
+        } else if (copiedUpTo < text.length()) {
+            linked.add(run.withText(text.substring(copiedUpTo)));
+        }
+    }
+
+    private static int withoutTrailingPunctuation(String text, int start, int end) {
+        int trimmed = end;
+        while (trimmed > start && TRAILING_PUNCTUATION.indexOf(text.charAt(trimmed - 1)) >= 0) trimmed--;
+        return trimmed;
+    }
+
+    private static boolean isWebAddress(String address) {
+        try {
+            URI uri = new URI(address);
+            return uri.getHost() != null && !uri.getHost().isEmpty();
+        } catch (URISyntaxException malformed) {
+            return false;
+        }
+    }
+}

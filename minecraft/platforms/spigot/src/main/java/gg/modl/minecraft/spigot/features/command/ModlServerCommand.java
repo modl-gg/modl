@@ -1,6 +1,7 @@
 package gg.modl.minecraft.spigot.features.command;
 
 import gg.modl.minecraft.features.FeaturesReloadPresenter;
+import gg.modl.minecraft.spigot.SpigotChat;
 import lombok.RequiredArgsConstructor;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
@@ -21,14 +22,14 @@ public class ModlServerCommand implements CommandExecutor, TabCompleter {
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         if (!sender.hasPermission(RELOAD_PERMISSION)) {
-            sender.sendMessage(presenter.noPermission());
+            SpigotChat.send(sender, presenter.noPermission());
             return true;
         }
         if (args.length != 1 || !RELOAD_ARGUMENT.equalsIgnoreCase(args[0])) {
-            sender.sendMessage(presenter.usage());
+            SpigotChat.send(sender, presenter.usage());
             return true;
         }
-        presenter.reload(sender::sendMessage);
+        presenter.reload(line -> SpigotChat.send(sender, line));
         return true;
     }
 

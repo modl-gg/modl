@@ -11,6 +11,7 @@ import gg.modl.minecraft.core.cache.PlayerConnection;
 import gg.modl.minecraft.core.command.NetworkConsoleRun;
 import gg.modl.minecraft.core.command.error.CommandErrorCatalog;
 import gg.modl.minecraft.core.connection.ProxyForwarding;
+import gg.modl.minecraft.core.text.ChatText;
 import org.jspecify.annotations.Nullable;
 import revxrsal.commands.Lamp;
 import revxrsal.commands.command.CommandActor;
@@ -69,17 +70,18 @@ public class SpigotPlatform implements Platform {
 
     @Override
     public void broadcast(String string) {
-        String message = Colors.get(string);
+        ChatText message = ChatText.fromLegacy(string);
+        String consoleLine = Colors.get(string);
         runOnMainThread(() -> {
-            Bukkit.getOnlinePlayers().forEach(player -> player.sendMessage(message));
-            Bukkit.getConsoleSender().sendMessage(message);
+            Bukkit.getOnlinePlayers().forEach(player -> SpigotChat.send(player, message));
+            Bukkit.getConsoleSender().sendMessage(consoleLine);
         });
     }
 
     @Override
     public void clearChat(int lines) {
-        String blank = PlatformMessaging.blankLines(lines);
-        runOnMainThread(() -> Bukkit.getOnlinePlayers().forEach(player -> player.sendMessage(blank)));
+        ChatText blank = ChatText.fromLegacy(PlatformMessaging.blankLines(lines));
+        runOnMainThread(() -> Bukkit.getOnlinePlayers().forEach(player -> SpigotChat.send(player, blank)));
     }
 
     @Override
@@ -90,10 +92,10 @@ public class SpigotPlatform implements Platform {
 
     @Override
     public void staffBroadcast(String string, StaffAudience audience) {
-        String message = Colors.get(string);
+        ChatText message = ChatText.fromLegacy(string);
         runOnMainThread(() -> Bukkit.getOnlinePlayers().stream()
             .filter(player -> audience.includes(player.getUniqueId()))
-            .forEach(player -> player.sendMessage(message)));
+            .forEach(player -> SpigotChat.send(player, message)));
     }
 
     @Override
@@ -114,7 +116,7 @@ public class SpigotPlatform implements Platform {
     @Override
     public void sendMessage(UUID uuid, String message) {
         Player player = Bukkit.getPlayer(uuid);
-        if (player != null && player.isOnline()) player.sendMessage(Colors.get(message));
+        if (player != null && player.isOnline()) SpigotChat.send(player, ChatText.fromLegacy(message));
     }
 
     @Override

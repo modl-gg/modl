@@ -2,12 +2,14 @@ package gg.modl.minecraft.bungee;
 
 import net.md_5.bungee.api.ChatColor;
 import net.md_5.bungee.api.chat.BaseComponent;
+import net.md_5.bungee.api.chat.ClickEvent;
 import net.md_5.bungee.api.chat.TextComponent;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ColorsTest {
@@ -32,6 +34,22 @@ class ColorsTest {
 
         assertEquals("Notice", part.toPlainText());
         assertEquals(ChatColor.of("#ff8800"), part.getColor());
+    }
+
+    @Test
+    void aDottedWordGetsNoClickEvent() {
+        TextComponent message = Colors.get("&7Set command_sources.command_blocks in config.yml to true.");
+
+        assertEquals("Set command_sources.command_blocks in config.yml to true.", message.toPlainText());
+        for (BaseComponent part : message.getExtra()) assertNull(part.getClickEvent());
+    }
+
+    @Test
+    void aPanelAddressStaysClickable() {
+        BaseComponent part = onlyPart(Colors.get("&bhttps://panel.example.com/appeal"));
+
+        assertEquals(ClickEvent.Action.OPEN_URL, part.getClickEvent().getAction());
+        assertEquals("https://panel.example.com/appeal", part.getClickEvent().getValue());
     }
 
     private static BaseComponent onlyPart(TextComponent component) {

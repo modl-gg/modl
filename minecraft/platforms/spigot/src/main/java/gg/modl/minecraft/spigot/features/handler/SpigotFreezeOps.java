@@ -4,6 +4,7 @@ import gg.modl.minecraft.core.util.Futures;
 import gg.modl.minecraft.core.util.PluginLogger;
 import gg.modl.minecraft.features.FeatureScheduler;
 import gg.modl.minecraft.features.freeze.FreezeOps;
+import gg.modl.minecraft.spigot.SpigotChat;
 import gg.modl.minecraft.spigot.features.folia.AsyncTeleporter;
 import lombok.RequiredArgsConstructor;
 import org.bukkit.Bukkit;
@@ -32,9 +33,7 @@ class SpigotFreezeOps implements FreezeOps {
     public void sendMessage(UUID uuid, String message) {
         scheduler.runForPlayer(uuid, () -> {
             Player player = Bukkit.getPlayer(uuid);
-            if (player != null) {
-                player.sendMessage(message);
-            }
+            if (player != null) SpigotChat.send(player, message);
         });
     }
 

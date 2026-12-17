@@ -10,34 +10,25 @@ import java.nio.file.Path;
 import java.util.Map;
 
 public final class ProxyForwardingDetector {
-    static final String SPIGOT_CONFIG = "spigot.yml";
-    static final String PAPER_GLOBAL_CONFIG = "config/paper-global.yml";
-    static final String LEGACY_PAPER_CONFIG = "paper.yml";
-
     private final Path serverRoot;
 
     public ProxyForwardingDetector(Path serverRoot) {
         this.serverRoot = serverRoot;
     }
 
-    public ProxyForwarding detect() {
-        if (flag(PAPER_GLOBAL_CONFIG, "proxies.velocity.enabled")
-                || flag(LEGACY_PAPER_CONFIG, "settings.velocity-support.enabled")) {
-            return ProxyForwarding.VELOCITY;
+    public DetectedForwarding detect() {
+        for (ForwardingSetting setting : ForwardingSetting.values()) {
+            if (enabled(setting)) return DetectedForwarding.by(setting);
         }
-        if (flag(PAPER_GLOBAL_CONFIG, "proxies.bungee-cord.enabled")
-                || flag(SPIGOT_CONFIG, "settings.bungeecord")) {
-            return ProxyForwarding.BUNGEECORD;
-        }
-        return ProxyForwarding.NONE;
+        return DetectedForwarding.none();
     }
 
-    private boolean flag(String relativePath, String key) {
-        Path file = serverRoot.resolve(relativePath);
+    private boolean enabled(ForwardingSetting setting) {
+        Path file = serverRoot.resolve(setting.file());
         if (!Files.isRegularFile(file)) return false;
         try (InputStream input = Files.newInputStream(file)) {
             Object root = new Yaml().load(input);
-            return root instanceof Map && YamlValues.coerceBoolean(YamlValues.nested((Map<?, ?>) root, key), false);
+            return root instanceof Map && YamlValues.coerceBoolean(YamlValues.nested((Map<?, ?>) root, setting.key()), false);
         } catch (IOException | RuntimeException unreadable) {
             return false;
         }

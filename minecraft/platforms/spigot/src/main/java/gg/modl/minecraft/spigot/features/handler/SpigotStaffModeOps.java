@@ -10,6 +10,7 @@ import gg.modl.minecraft.features.staffmode.ScoreboardContent;
 import gg.modl.minecraft.features.staffmode.StaffGameMode;
 import gg.modl.minecraft.features.staffmode.StaffModeOps;
 import gg.modl.minecraft.features.staffmode.StartingLocation;
+import gg.modl.minecraft.spigot.SpigotChat;
 import gg.modl.minecraft.spigot.features.folia.AsyncTeleporter;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
@@ -255,8 +256,6 @@ class SpigotStaffModeOps implements StaffModeOps {
     @Override
     public void sendMessage(UUID uuid, String message) {
         Player player = Bukkit.getPlayer(uuid);
-        if (player != null && player.isOnline()) {
-            player.sendMessage(message);
-        }
+        if (player != null && player.isOnline()) SpigotChat.send(player, message);
     }
 }

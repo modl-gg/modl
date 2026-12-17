@@ -54,7 +54,7 @@ export const ConsolePatterns = {
   setupCode: /(?:Setup|Owner sign-in) code: ([A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4})\. Open (.+?\/setup) and enter it \(valid 1 hour\)\./,
   setupCodeFile: /The code is also saved in (\S+)\./,
   setupConfigFallback: /If this console is unreliable, stop the server, set /,
-  memberModeDetected: /Proxy forwarding is enabled on this server \([^)]*\), so \S+ was created with mode: behind-proxy\./,
+  memberModeDetected: /Proxy forwarding is enabled on this server \((?:\S+\.yml \S+|FabricProxy-Lite)\), so \S+ was created with mode: behind-proxy\./,
   networkProxyCommandRunning: /\[network\] Running \/(\S+) for (\S+) console/,
   networkProxyCommandRefused: /\[network\] Refused \/(\S+) from (\S+) console: this command does not run for another server's console\./,
   statWipeExecuted: /Executed (\d+) stat-wipe command\(s\) for (\w+) \(punishment: ([\w-]+)\)/,
