@@ -21,15 +21,15 @@ final class LockRelease {
         });
     }
 
-    boolean releaseNowOrOnceConnectionsClose(Runnable releaseLock) {
+    SealOutcome releaseNowOrOnceConnectionsClose(Runnable releaseLock) {
         PendingRelease pending = new PendingRelease(releaseLock);
-        if (tracker.sealThen(pending)) {
-            return true;
+        SealOutcome outcome = tracker.sealThen(pending);
+        if (outcome == SealOutcome.WAITING) {
+            log.warn("{} database connections are still open, so the database lock stays held until they close",
+                tracker.openConnections());
+            pending.retainUntilReleased();
         }
-        log.warn("{} database connections are still open, so the database lock stays held until they close",
-            tracker.openConnections());
-        pending.retainUntilReleased();
-        return false;
+        return outcome;
     }
 
     void releaseDrivers() {

@@ -96,7 +96,7 @@ final class AdvisoryInstanceLock implements InstanceLock {
         if (!destroyed.compareAndSet(false, true)) {
             return;
         }
-        if (!release.releaseNowOrOnceConnectionsClose(this::releaseSession)) {
+        if (release.releaseNowOrOnceConnectionsClose(this::releaseSession) == SealOutcome.WAITING) {
             mode.compareAndSet(Mode.SERVING, Mode.RETAINED);
         }
     }

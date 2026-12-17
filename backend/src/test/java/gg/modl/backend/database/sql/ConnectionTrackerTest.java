@@ -1,7 +1,6 @@
 package gg.modl.backend.database.sql;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
@@ -25,7 +24,7 @@ class ConnectionTrackerTest {
 
     @Test
     void anOpenAfterTheSealIsRefusedWhileTheLockConnectionsStillOpen() throws SQLException {
-        assertTrue(tracker.sealThen(released::incrementAndGet));
+        assertEquals(SealOutcome.RELEASED_NOW, tracker.sealThen(released::incrementAndGet));
 
         assertThrows(SQLException.class, () -> tracker.track(mockConnections(), ConnectionRole.POOL).getConnection());
         tracker.track(mockConnections(), ConnectionRole.LOCK).getConnection().close();
@@ -39,7 +38,7 @@ class ConnectionTrackerTest {
         Connection first = tracker.track(mockConnections(), ConnectionRole.POOL).getConnection();
         Connection second = tracker.track(mockConnections(), ConnectionRole.MIGRATION).getConnection();
 
-        assertFalse(tracker.sealThen(released::incrementAndGet));
+        assertEquals(SealOutcome.WAITING, tracker.sealThen(released::incrementAndGet));
         first.close();
         assertEquals(0, released.get());
 
@@ -63,12 +62,20 @@ class ConnectionTrackerTest {
         CompletableFuture<Connection> inFlight = CompletableFuture.supplyAsync(() -> openQuietly(tracked));
         assertTrue(opening.await(AWAIT.toMillis(), TimeUnit.MILLISECONDS));
 
-        assertFalse(tracker.sealThen(released::incrementAndGet));
+        assertEquals(SealOutcome.WAITING, tracker.sealThen(released::incrementAndGet));
         answer.countDown();
         Connection late = inFlight.get(AWAIT.toMillis(), TimeUnit.MILLISECONDS);
         assertEquals(0, released.get());
 
         late.close();
+        assertEquals(1, released.get());
+    }
+
+    @Test
+    void aSealThatLosesTheRaceToTheLastCloseReportsTheLockAsAlreadyReleased() {
+        assertEquals(SealOutcome.RELEASED_NOW, tracker.sealThen(released::incrementAndGet));
+
+        assertEquals(SealOutcome.ALREADY_RELEASED, tracker.sealThen(released::incrementAndGet));
         assertEquals(1, released.get());
     }
 
@@ -80,7 +87,7 @@ class ConnectionTrackerTest {
         assertThrows(SQLException.class, () -> tracker.track(failing, ConnectionRole.POOL).getConnection());
 
         assertEquals(0, tracker.openConnections());
-        assertTrue(tracker.sealThen(released::incrementAndGet));
+        assertEquals(SealOutcome.RELEASED_NOW, tracker.sealThen(released::incrementAndGet));
     }
 
     private static DataSource mockConnections() throws SQLException {

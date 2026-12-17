@@ -79,10 +79,13 @@ public final class ConnectionTracker {
         }
     }
 
-    boolean sealThen(Runnable allClosed) {
+    SealOutcome sealThen(Runnable allClosed) {
         onAllClosed = allClosed;
         sealed = true;
-        return heldByServer.get() == 0 && fireAllClosed();
+        if (heldByServer.get() == 0 && fireAllClosed()) {
+            return SealOutcome.RELEASED_NOW;
+        }
+        return allClosedFired.get() ? SealOutcome.ALREADY_RELEASED : SealOutcome.WAITING;
     }
 
     private boolean fireAllClosed() {
